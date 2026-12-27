@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
-import { Loader2, Users } from 'lucide-react'
+import { Users } from 'lucide-react'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { cn } from '@/lib/utils'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -12,7 +12,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Tooltip } from '@/components/feedback'
 import type { Member } from './types'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
-import { Badge } from '@ihui/ui-react'
+import { Loading, Badge } from '@ihui/ui-react'
 import { formatLocalDateTime } from '@/lib/date-utils'
 
 interface Props {
@@ -62,7 +62,7 @@ export function MemberTable({
   if (isLoading) {
     return (
       <div role="status" className="rounded-lg empty-state">
-        <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 inline h-4 w-4" />
         {t('loading')}
       </div>
     )

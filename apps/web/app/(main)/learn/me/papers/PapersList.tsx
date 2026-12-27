@@ -5,9 +5,9 @@
 'use client'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
-import { FileText, Loader2, Upload } from 'lucide-react'
+import { FileText, Upload } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Badge, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Badge, Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 
 import { STATUS_STYLE, statusKey } from './helpers'
@@ -34,7 +34,7 @@ export function PapersList({ list, isLoading, error, delPending, onDelete, onRet
   if (isLoading) {
     return (
       <div className="empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         {tc('loading')}
       </div>
     )

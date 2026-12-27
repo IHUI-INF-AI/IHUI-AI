@@ -4,11 +4,12 @@
 
 'use client'
 
-import { Loader2, FileText } from 'lucide-react'
+import { FileText } from 'lucide-react'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useTranslations } from 'next-intl'
 import {
+  Loading,
   Button,
   Label,
   Select,
@@ -91,7 +92,7 @@ export function PaperSelectCard({
         )}
         <Button onClick={onStart} disabled={!paperId || startPending || !!error || questions.length === 0}>
           {startPending ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="h-4 w-4" />
           ) : (
             <FileText className="h-4 w-4" />
           )}

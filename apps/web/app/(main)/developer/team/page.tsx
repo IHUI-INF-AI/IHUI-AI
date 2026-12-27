@@ -8,10 +8,10 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { Plus, Loader2 } from 'lucide-react'
+import { Plus } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 
 import { AuthGatePrompt, PageShell, toast } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -111,7 +111,7 @@ export default function TeamPage() {
     return (
       <PageShell className="space-y-4">
         <p className="flex items-center justify-center gap-2 py-10 text-center text-body text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           {tc('loading')}
         </p>
       </PageShell>

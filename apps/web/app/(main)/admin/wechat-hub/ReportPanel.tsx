@@ -8,8 +8,9 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { BarChart3, Copy, Download, Loader2 } from 'lucide-react'
+import { BarChart3, Copy, Download } from 'lucide-react'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -139,7 +140,7 @@ export default function ReportPanel({ accountId }: { accountId: string }) {
                 disabled={reportMutation.isPending || (needConversation && !conversationId)}
               >
                 {reportMutation.isPending ? (
-                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                  <Loading iconOnly size="md" className="mr-1.5 h-3.5 w-3.5" />
                 ) : null}
                 {t('generate')}
               </Button>

@@ -40,12 +40,11 @@ import {
   CheckCircle2,
   FileUp,
   History,
-  Loader2,
   Sparkles,
   Upload,
 } from 'lucide-react'
 
-import { Button, Card, CardContent, SelectableCard } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, SelectableCard } from '@ihui/ui-react'
 import {
   addConversationToKnowledge,
   commitConversationImport,
@@ -481,7 +480,7 @@ export function ConversationImportPanel() {
   if (!ready) {
     return (
       <div className="empty-state-center py-10">
-        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
         <span>{tc('loading')}</span>
       </div>
     )
@@ -555,7 +554,7 @@ export function ConversationImportPanel() {
             )}
             <Button size="sm" onClick={onParse} disabled={!file || parseMut.isPending}>
               {parseMut.isPending ? (
-                <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" />
               ) : (
                 <Upload className="mr-1.5 h-4 w-4" />
               )}
@@ -666,7 +665,7 @@ export function ConversationImportPanel() {
                   disabled={(selected.size === 0 && !preview.runtime) || commitMut.isPending}
                 >
                   {commitMut.isPending ? (
-                    <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                    <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" />
                   ) : (
                     <CheckCircle2 className="mr-1.5 h-4 w-4" />
                   )}
@@ -742,7 +741,7 @@ export function ConversationImportPanel() {
                         disabled
                         data-testid="import-result-knowledge"
                       >
-                        <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                        <Loading iconOnly size="md" className="mr-1.5 h-3.5 w-3.5" />
                         <span>{t('toKnowledge')}</span>
                       </Button>
                     ) : c.knowledge?.state === 'done' || c.knowledge?.state === 'deduped' ? (
@@ -787,7 +786,7 @@ export function ConversationImportPanel() {
           </p>
           {historyLoading ? (
             <div className="flex items-center text-label text-muted-foreground">
-              <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-3.5 w-3.5" />
               {t('parsing')}
             </div>
           ) : history.length === 0 ? (

@@ -9,7 +9,8 @@
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { AlertTriangle, Loader2, RefreshCw, Shield } from 'lucide-react'
+import { AlertTriangle, RefreshCw, Shield } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 
 import type { GenAppBlock } from '@ihui/shared/gen-app'
 import { escapeHtml } from '@ihui/shared/artifact/render'
@@ -309,7 +310,7 @@ export function CustomSandboxBlock({ block }: { block: GenAppBlock }) {
       )}
       {!ready && (
         <div className="font-[weight:inherit] flex items-center justify-center gap-2 py-2 text-label text-slate-400">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          <Loading iconOnly size="md" className="h-3.5 w-3.5" />
           {t('loading')}
         </div>
       )}

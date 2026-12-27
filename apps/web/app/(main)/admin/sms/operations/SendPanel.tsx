@@ -10,8 +10,9 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
 import { useConfirm } from '@/hooks/use-confirm'
-import { Loader2, Send } from 'lucide-react'
+import { Send } from 'lucide-react'
 import {
+  Loading,
   Badge,
   Button,
   Card,
@@ -419,7 +420,7 @@ export function SendPanel({ status }: { status: SmsStatus }) {
 
               <Button type="submit" size="sm" disabled={sendMut.isPending || sendBlocked}>
                 {sendMut.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loading iconOnly size="md" className="h-4 w-4" />
                 ) : (
                   <Send className="h-4 w-4" />
                 )}
@@ -583,7 +584,7 @@ export function SendPanel({ status }: { status: SmsStatus }) {
 
               <Button type="submit" size="sm" disabled={bcastMut.isPending || bcastBlocked}>
                 {bcastMut.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loading iconOnly size="md" className="h-4 w-4" />
                 ) : (
                   <Send className="h-4 w-4" />
                 )}

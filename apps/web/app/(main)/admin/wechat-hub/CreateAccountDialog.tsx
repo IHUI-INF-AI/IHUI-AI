@@ -7,8 +7,9 @@
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useTranslations } from 'next-intl'
 import * as React from 'react'
-import { Loader2, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import {
+  Loading,
   Button,
   Dialog,
   DialogContent,
@@ -166,7 +167,7 @@ export default function CreateAccountDialog({ onCreated }: { onCreated: () => vo
             {t('cancel')}
           </Button>
           <Button onClick={() => void submit()} disabled={pending}>
-            {pending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null}
+            {pending ? <Loading iconOnly size="md" className="mr-1 h-4 w-4" /> : null}
             {t('create')}
           </Button>
         </DialogFooter>

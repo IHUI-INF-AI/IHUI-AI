@@ -17,7 +17,6 @@ import {
   Pin,
   FileText,
   FolderOpen,
-  Loader2,
 } from 'lucide-react'
 
 import { getNews, getNewsCategories } from '@ihui/api-client'
@@ -28,7 +27,7 @@ import {
   normalizeNewsArticleList,
   normalizeNewsCategories,
 } from '@ihui/shared/news'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
 import { NewsCoverImage } from '@/components/news/NewsCoverImage'
 import { formatDateOnly } from '@/lib/date-utils'
 import { unwrapNewsResult } from '../../helpers'
@@ -72,7 +71,7 @@ export default function NewsCategoryPageClient() {
   if (categoriesQuery.isLoading) {
     return (
       <div className="mx-auto flex w-full max-w-6xl items-center justify-center py-12">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        <Loading iconOnly size="md" className="h-6 w-6 text-muted-foreground" />
       </div>
     )
   }
@@ -134,7 +133,7 @@ export default function NewsCategoryPageClient() {
 
       {articlesQuery.isLoading ? (
         <div className="flex items-center justify-center py-8">
-          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+          <Loading iconOnly size="md" className="h-6 w-6 text-muted-foreground" />
         </div>
       ) : articlesQuery.error ? (
         <div className="form-error-box flex flex-wrap items-center justify-between gap-2">

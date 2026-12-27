@@ -9,8 +9,8 @@ import { useEffect, useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Plus, Loader2, Brain, AlertCircle, Sparkles } from 'lucide-react'
-import { Button, Card, CardHeader, CardTitle, CardContent, Switch } from '@ihui/ui-react'
+import { Plus, Brain, AlertCircle, Sparkles } from 'lucide-react'
+import { Loading, Button, Card, CardHeader, CardTitle, CardContent, Switch } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { fetchMemory, deleteMemory } from '@/lib/memory-api'
 import { fetchApi } from '@/lib/api'
@@ -288,7 +288,7 @@ export default function MemoryListPage() {
 
       {loading && (
         <div className="flex items-center justify-center gap-2 py-8 text-body text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           加载中...
         </div>
       )}

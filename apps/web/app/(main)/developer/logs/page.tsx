@@ -8,10 +8,10 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { Loader2, ChevronDown, ChevronRight } from 'lucide-react'
+import { ChevronDown, ChevronRight } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent, Button, TapTarget } from '@ihui/ui-react'
+import { Loading, Card, CardContent, Button, TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt, PageShell } from '@/components/common'
@@ -85,7 +85,7 @@ export default function LogsPage() {
     return (
       <PageShell className="space-y-4">
         <p className="flex items-center justify-center gap-2 py-10 text-center text-body text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           {tc('loading')}
         </p>
       </PageShell>
@@ -147,7 +147,7 @@ export default function LogsPage() {
         <CardContent className="p-0">
           {isLoading ? (
             <div className="empty-state-center">
-              <Loader2 className="mr-2 h-4 w-4 shrink-0 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-4 w-4 shrink-0" />
               <span className="whitespace-nowrap">{t('loading')}</span>
             </div>
           ) : list.length === 0 ? (

@@ -8,7 +8,7 @@ import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Users, Link2, CalendarDays, Loader2 } from 'lucide-react'
+import { Users, Link2, CalendarDays } from 'lucide-react'
 
 import { eduParentChildren } from '@ihui/api-client'
 
@@ -16,7 +16,7 @@ import { AuthGatePrompt } from '@/components/common'
 import { FeaturePageShell } from '@/components/layout'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
+import { Loading, Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
 
 /* ─── Types ─── */
 import { type ChildInfo } from './parent-shared'
@@ -62,7 +62,7 @@ export default function ParentPortalPage() {
     >
       {!ready ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('checkingAuth')}
         </div>
       ) : !allow ? (

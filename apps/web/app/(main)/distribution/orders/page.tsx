@@ -8,10 +8,11 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { TrendingUp, Loader2, ArrowLeft, RefreshCw } from 'lucide-react'
+import { TrendingUp, ArrowLeft, RefreshCw } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import {
+  Loading,
   Badge,
   Button,
   Card,
@@ -109,7 +110,7 @@ export default function CommissionOrdersPage() {
 
       {!ready ? (
         <div className="flex items-center justify-center py-12 text-muted-foreground">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
           {t('loading')}
         </div>
       ) : !allow ? (
@@ -151,7 +152,7 @@ export default function CommissionOrdersPage() {
                 {listQ.isLoading ? (
                   <TableRow>
                     <TableCell colSpan={6} className="empty-state">
-                      <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
+                      <Loading iconOnly size="md" className="mr-2 inline h-4 w-4" />
                       {t('loading')}
                     </TableCell>
                   </TableRow>

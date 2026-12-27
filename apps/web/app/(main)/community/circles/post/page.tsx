@@ -8,12 +8,11 @@ import { Suspense, useCallback, useRef, useState, type ChangeEvent } from 'react
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
 
 import { uploadFileMultipart } from '@ihui/api-client'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { apiOrThrow } from '@/lib/api'
-import { Button, Card, CardContent, Input, NativeSelect, Textarea } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, Input, NativeSelect, Textarea } from '@ihui/ui-react'
 import { PageShell } from '@/components/common'
 import { useAuth } from '@/hooks/use-auth'
 import { LoginRequiredCard } from '../../_shared/ui'
@@ -200,7 +199,7 @@ function CirclePostPageInner() {
             <div className="flex flex-wrap gap-2 pt-1">
               <Button disabled={createMut.isPending || uploading} onClick={handleSubmit}>
                 {createMut.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  <Loading iconOnly size="md" className="h-4 w-4" />
                 ) : null}
                 {t('submit')}
               </Button>
@@ -220,7 +219,7 @@ export default function CirclePostPage() {
     <Suspense
       fallback={
         <div className="empty-state-center">
-          <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+          <Loading iconOnly size="md" className="h-5 w-5" />
         </div>
       }
     >

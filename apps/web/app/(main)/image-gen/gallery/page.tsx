@@ -9,14 +9,14 @@ import { formatDateYmd } from '@/lib/format'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { Loader2, ArrowLeft, Images } from 'lucide-react'
+import { ArrowLeft, Images } from 'lucide-react'
 import Image from 'next/image'
 
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt, Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { getImageGallery } from '@ihui/api-client'
-import { Card, CardContent } from '@ihui/ui-react'
+import { Loading, Card, CardContent } from '@ihui/ui-react'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 
 interface GalleryItem {
@@ -75,14 +75,14 @@ export default function ImageGenGalleryPage() {
 
       {!ready ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('checkingAuth')}
         </div>
       ) : !allow ? (
         <AuthGatePrompt message={t('loginRequired')} />
       ) : isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {tc('loading')}
         </div>
       ) : error ? (

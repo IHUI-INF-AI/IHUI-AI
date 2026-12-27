@@ -9,11 +9,11 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { Gift, Users, TrendingUp, Clock, Copy, Check, Crown, Loader2 } from 'lucide-react'
+import { Gift, Users, TrendingUp, Clock, Copy, Check, Crown } from 'lucide-react'
 
 import { getOverview, getCommissionRates } from '@ihui/api-client'
 import { buildInviteRegisterUrl } from '@ihui/shared'
-import { Button, Card, CardContent, CardHeader, CardTitle, Input } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, CardHeader, CardTitle, Input } from '@ihui/ui-react'
 import { Avatar, StatCard } from '@/components/data'
 import { AuthGatePrompt } from '@/components/common'
 import { MoneyNumberText } from '@/components/common/MoneyNumberText'
@@ -122,7 +122,7 @@ export default function CommissionPlanPage() {
 
       {!ready ? (
         <div className="flex justify-center py-10">
-          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+          <Loading iconOnly size="md" className="h-5 w-5 text-muted-foreground" />
         </div>
       ) : allow ? (
         <>
@@ -192,7 +192,7 @@ export default function CommissionPlanPage() {
             <CardContent className="pt-0">
               {invitedQ.isLoading ? (
                 <div className="flex justify-center py-4">
-                  <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                  <Loading iconOnly size="md" className="h-5 w-5 text-muted-foreground" />
                 </div>
               ) : invitedQ.isError ? (
                 <p className="text-label text-destructive">

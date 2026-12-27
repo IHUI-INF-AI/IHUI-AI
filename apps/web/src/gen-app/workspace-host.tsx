@@ -23,7 +23,6 @@ import {
   Database,
   ExternalLink,
   LayoutGrid,
-  Loader2,
   Lock,
   Maximize2,
   Minimize2,
@@ -38,7 +37,7 @@ import type { GenAppSpec } from '@ihui/shared/gen-app'
 import { cn } from '@/lib/utils'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { TOOLTIP_HOVER_MOTION_CLASS, TOOLTIP_SURFACE_CLASS } from '@ihui/ui-react/tooltip'
-import { ShareButton } from '@ihui/ui-react'
+import { Loading, ShareButton } from '@ihui/ui-react'
 import { shareOnWeb } from '@/lib/share'
 import { SITE_ORIGIN } from '@/lib/site-origin'
 import { AuthGatePrompt } from '@/components/common'
@@ -252,7 +251,7 @@ export function GenAppWorkspaceHost() {
   if (!ready) {
     return (
       <div className="font-[weight:inherit] flex min-h-[60vh] items-center justify-center gap-2 text-body text-slate-500">
-        <Loader2 className="h-4 w-4 animate-spin" />
+        <Loading iconOnly size="md" className="h-4 w-4" />
         {t('loadingAuth')}
       </div>
     )
@@ -263,7 +262,7 @@ export function GenAppWorkspaceHost() {
   if (loading) {
     return (
       <div className="font-[weight:inherit] flex min-h-[60vh] flex-col items-center justify-center gap-3 text-body text-slate-500">
-        <Loader2 className="h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="h-5 w-5" />
         {t('openingWorkspace')}
       </div>
     )

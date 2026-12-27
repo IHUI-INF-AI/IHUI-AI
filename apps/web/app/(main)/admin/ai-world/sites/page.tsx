@@ -8,10 +8,10 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
-import { Globe, Loader2, ExternalLink, Info } from 'lucide-react'
+import { Globe, ExternalLink, Info } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent, CardHeader, CardTitle, Button } from '@ihui/ui-react'
+import { Loading, Card, CardContent, CardHeader, CardTitle, Button } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -124,7 +124,7 @@ export default function AdminAiWorldSitesPage() {
 
       {isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
           {t('loading')}
         </div>
       ) : (

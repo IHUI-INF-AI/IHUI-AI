@@ -25,13 +25,12 @@ import {
   Ban,
   Send,
   History,
-  Loader2,
   ScrollText,
   Search,
   ChevronDown,
   ChevronUp,
 } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { Input } from '@ihui/ui-react'
 import { Label } from '@ihui/ui-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@ihui/ui-react'
@@ -532,7 +531,7 @@ export default function SmsReceivePage() {
         <div className="flex items-center gap-2 text-body text-muted-foreground">
           {t('balance')}
           {balanceLoading ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="h-4 w-4" />
           ) : balance !== null ? (
             <span className="font-mono font-semibold text-foreground">{balance}</span>
           ) : (
@@ -624,7 +623,7 @@ export default function SmsReceivePage() {
                 {t('autoModeLabel', { max: MAX_AUTO_ROUNDS })}
               </label>
               <Button type="submit" className="w-full" disabled={getting || phase === 'polling'}>
-                {getting && <Loader2 className="h-4 w-4 animate-spin" />}
+                {getting && <Loading iconOnly size="md" className="h-4 w-4" />}
                 {t('getPhone')}
               </Button>
             </form>
@@ -664,7 +663,7 @@ export default function SmsReceivePage() {
                 {phase === 'polling' && (
                   <div className="space-y-1">
                     <div className="flex items-center gap-2 text-body text-muted-foreground">
-                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <Loading iconOnly size="md" className="h-4 w-4" />
                       {t('pollingWait', { keyword: keyWord, seconds: POLL_INTERVAL_MS / 1000 })}
                     </div>
                     {autoRound > 0 && (
@@ -688,7 +687,7 @@ export default function SmsReceivePage() {
                     )}
                     <Button size="sm" disabled={querying} onClick={() => void handleQueryOnce()}>
                       {querying ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <Loading iconOnly size="md" className="h-4 w-4" />
                       ) : (
                         <Search className="h-4 w-4" />
                       )}
@@ -909,7 +908,7 @@ export default function SmsReceivePage() {
                     className="w-full"
                     disabled={sending || !phone}
                   >
-                    {sending && <Loader2 className="h-4 w-4 animate-spin" />}
+                    {sending && <Loading iconOnly size="md" className="h-4 w-4" />}
                     {t('send')}
                   </Button>
                 </form>
@@ -932,7 +931,7 @@ export default function SmsReceivePage() {
                     disabled={usedLoading || cooldown > 0}
                   >
                     {usedLoading ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <Loading iconOnly size="md" className="h-4 w-4" />
                     ) : (
                       <RefreshCw className="h-4 w-4" />
                     )}

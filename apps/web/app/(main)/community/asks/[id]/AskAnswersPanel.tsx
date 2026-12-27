@@ -5,8 +5,8 @@
 'use client'
 
 import { useLocale, useTranslations } from 'next-intl'
-import { CheckCircle2, Loader2, MessageSquare, Trash2 } from 'lucide-react'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { CheckCircle2, MessageSquare, Trash2 } from 'lucide-react'
+import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -57,7 +57,7 @@ export function AskAnswersPanel({
       <h2 className="section-title">{t('answersTotal', { count: totalAnswers })}</h2>
       {answersLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
           {tc('loading')}
         </div>
       ) : answersError ? (
@@ -96,9 +96,8 @@ export function AskAnswersPanel({
                             disabled={acceptPending}
                           >
                             {acceptPending && acceptVariables === a.id ? (
-                              <Loader2
-                                className="mr-1 h-3.5 w-3.5 animate-spin"
-                                aria-hidden="true"
+                              <Loading iconOnly size="md"
+                                className="mr-1 h-3.5 w-3.5"
                               />
                             ) : (
                               <CheckCircle2 className="mr-1 h-3.5 w-3.5" aria-hidden="true" />

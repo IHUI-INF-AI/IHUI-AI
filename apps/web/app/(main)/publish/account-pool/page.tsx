@@ -28,13 +28,12 @@ import {
   ShieldAlert,
   ShieldX,
   Plus,
-  Loader2,
   Activity,
   Clock3,
   QrCode,
   type LucideIcon,
 } from 'lucide-react'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import {
   listPublishPools,
@@ -287,7 +286,7 @@ export default function AccountPoolPage() {
           </Button>
           <Button size="sm" onClick={() => void bootstrap()} disabled={busy === 'bootstrap'}>
             {busy === 'bootstrap' ? (
-              <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" />
             ) : (
               <Plus className="mr-1.5 h-4 w-4" />
             )}
@@ -299,7 +298,7 @@ export default function AccountPoolPage() {
       {loading ? (
         <Card>
           <CardContent className="font-[weight:inherit] flex items-center justify-center gap-2 py-16 text-body text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" /> {t('loadingPools')}
+            <Loading iconOnly size="md" className="h-4 w-4" /> {t('loadingPools')}
           </CardContent>
         </Card>
       ) : pools.length === 0 ? (
@@ -372,7 +371,7 @@ export default function AccountPoolPage() {
                         disabled={busy === `probe:${pool.poolId}` || pool.total === 0}
                       >
                         {busy === `probe:${pool.poolId}` ? (
-                          <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                          <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" />
                         ) : (
                           <ShieldCheck className="mr-1.5 h-4 w-4" />
                         )}
@@ -448,7 +447,7 @@ export default function AccountPoolPage() {
                                 disabled={busy === `probe:${member.accountId}`}
                               >
                                 {busy === `probe:${member.accountId}` ? (
-                                  <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+                                  <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
                                 ) : null}
                                 {t('probe')}
                               </Button>

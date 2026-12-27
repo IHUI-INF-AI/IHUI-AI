@@ -7,9 +7,9 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
-import { Bot, Sparkles, Building2, Gift, Activity, RefreshCw, Loader2 } from 'lucide-react'
+import { Bot, Sparkles, Building2, Gift, Activity, RefreshCw } from 'lucide-react'
 import { resolveVendorDisplayName } from '@/components/chat/fallback-models'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, Button } from '@ihui/ui-react'
+import { Loading, Dialog, DialogContent, DialogHeader, DialogTitle, Button } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth'
@@ -204,7 +204,7 @@ function ProviderStatusSummary() {
               className="px-2 text-size-caption text-muted-foreground"
             >
               {isFetching ? (
-                <Loader2 className="h-3 w-3 animate-spin" />
+                <Loading iconOnly size="md" className="h-3 w-3" />
               ) : (
                 <RefreshCw className="h-3 w-3" />
               )}
@@ -309,7 +309,7 @@ function ProviderStatusDialog({
               className="px-2.5 text-label"
             >
               {isRefreshing ? (
-                <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+                <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
               ) : (
                 <RefreshCw className="mr-1 h-3.5 w-3.5" />
               )}

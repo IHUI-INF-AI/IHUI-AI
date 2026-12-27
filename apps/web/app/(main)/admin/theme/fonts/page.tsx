@@ -8,9 +8,9 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { confirmDialog } from '@/components/feedback'
-import { Upload, Loader2, Type } from 'lucide-react'
+import { Upload, Type } from 'lucide-react'
 
-import { Button, Card, CardContent, Switch } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, Switch } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
@@ -89,7 +89,7 @@ export default function FontsPage() {
     <AdminPageContainer>
       <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
 
-      {loading && <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />}
+      {loading && <Loading iconOnly size="md" className="h-5 w-5 text-muted-foreground" />}
       {error && (
         <AiAlert
           ctx={{ channel: 'list', errorCode: 'page.theme.fonts.error' }}

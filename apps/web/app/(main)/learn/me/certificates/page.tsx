@@ -7,11 +7,11 @@
 import { toFriendlyOr } from '@ihui/shared/utils'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Award, Loader2 } from 'lucide-react'
+import { Award } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { Badge, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Badge, Card, CardContent } from '@ihui/ui-react'
 import { formatDateOnly } from '@/lib/date-utils'
 import { AuthGatePrompt, ListPager, PageShell, Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -74,7 +74,7 @@ export default function MyCertificatesPage() {
         <AuthGatePrompt message={tc('loginRequired')} />
       ) : isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>
       ) : error ? (

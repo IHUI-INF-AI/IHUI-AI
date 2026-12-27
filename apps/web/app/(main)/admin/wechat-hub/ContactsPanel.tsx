@@ -9,8 +9,9 @@ import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { formatWechatMonthDayTime } from './format-time'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Loader2, Save, Search } from 'lucide-react'
+import { Save, Search } from 'lucide-react'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -125,7 +126,7 @@ export default function ContactsPanel({
           )}
           {contactsQuery.isLoading ? (
             <div className="font-[weight:inherit] flex items-center gap-2 py-4 text-body text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
               {t('loading')}
             </div>
           ) : contacts.length === 0 ? (
@@ -212,7 +213,7 @@ export default function ContactsPanel({
                     disabled={saveMutation.isPending || !contactId}
                   >
                     {saveMutation.isPending ? (
-                      <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                      <Loading iconOnly size="md" className="mr-1 h-4 w-4" />
                     ) : (
                       <Save className="mr-1 h-4 w-4" />
                     )}

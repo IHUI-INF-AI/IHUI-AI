@@ -8,9 +8,9 @@ import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Loader2, Network } from 'lucide-react'
+import { Network } from 'lucide-react'
 
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
+import { Loading, Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
 
 import { isGatewayTab, type GatewayTab } from './types'
 import { AuthGatePrompt, PageShell } from '@/components/common'
@@ -63,7 +63,7 @@ export default function GatewayDashboardPage() {
           <p className="text-label text-muted-foreground">{t('subtitle')}</p>
         </header>
         <p className="flex items-center justify-center gap-2 py-10 text-center text-body text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           {tc('loading')}
         </p>
       </PageShell>

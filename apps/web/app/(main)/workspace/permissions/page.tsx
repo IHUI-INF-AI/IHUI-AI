@@ -11,14 +11,13 @@ import { useTranslations } from 'next-intl'
 import {
   Compass,
   ChevronLeft,
-  Loader2,
   Shield,
   ShieldAlert,
   ShieldCheck,
   type LucideIcon,
 } from 'lucide-react'
 
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import {
   useAllWorkspacePermissions,
   useDeleteWorkspacePermission,
@@ -78,7 +77,7 @@ export default function WorkspacePermissionsPage() {
 
       {isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>
       ) : !permissions || permissions.length === 0 ? (

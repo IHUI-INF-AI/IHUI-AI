@@ -12,7 +12,7 @@ import * as React from 'react'
 import { confirmDialog } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
-import { Loader2, ShoppingCart, Download, Plus, Edit, Truck } from 'lucide-react'
+import { ShoppingCart, Download, Plus, Edit, Truck } from 'lucide-react'
 import type { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { exportToExcel } from '@/lib/export-utils'
@@ -30,6 +30,7 @@ import {
 } from './types'
 import { DataTable, type Column } from '@/components/data'
 import {
+  Loading,
   Badge,
   Button,
   Input,
@@ -601,7 +602,7 @@ export function OrdersTab({
                 {t('cancel')}
               </Button>
               <Button type="submit" disabled={saveMut.isPending}>
-                {saveMut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                {saveMut.isPending && <Loading iconOnly size="md" className="h-4 w-4" />}
                 {t('confirm')}
               </Button>
             </DialogFooter>

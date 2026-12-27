@@ -10,7 +10,6 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import {
   Bell,
-  Loader2,
   Save,
   AlertTriangle,
   Webhook,
@@ -20,7 +19,7 @@ import {
 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent, Button, Label, Switch } from '@ihui/ui-react'
+import { Loading, Card, CardContent, Button, Label, Switch } from '@ihui/ui-react'
 
 import { AuthGatePrompt, PageShell, toast } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -108,7 +107,7 @@ export default function NotificationsPage() {
   if (!ready) {
     return (
       <div className="px-4 empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         {tc('loading')}
       </div>
     )
@@ -141,7 +140,7 @@ export default function NotificationsPage() {
   if (!loaded) {
     return (
       <div className="px-4 empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         {t('loading')}
       </div>
     )
@@ -187,7 +186,7 @@ export default function NotificationsPage() {
       <div className="flex items-center gap-2">
         <Button size="sm" onClick={() => saveMut.mutate()} disabled={saveMut.isPending}>
           {saveMut.isPending ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="h-4 w-4" />
           ) : (
             <Save className="h-4 w-4" />
           )}

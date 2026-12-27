@@ -4,8 +4,8 @@
 
 'use client'
 
-import { Loader2 } from 'lucide-react'
 import {
+  Loading,
   Button,
   Input,
   Label,
@@ -88,7 +88,7 @@ export function WebhookDialog({
             取消
           </Button>
           <Button onClick={onSave} disabled={!url.trim() || events.length === 0 || isPending}>
-            {isPending && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
+            {isPending && <Loading iconOnly size="md" className="mr-1 h-4 w-4" />}
             保存
           </Button>
         </DialogFooter>

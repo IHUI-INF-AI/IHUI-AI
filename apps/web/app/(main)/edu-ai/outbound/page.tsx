@@ -10,7 +10,6 @@ import { useLocale, useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   BarChart3,
-  Loader2,
   Megaphone,
   Phone,
   PhoneOutgoing,
@@ -21,6 +20,7 @@ import {
 import { apiOrThrow } from '@/lib/api'
 import { formatDateOnly } from '@/lib/date-utils'
 import {
+  Loading,
   Badge,
   Button,
   Card,
@@ -235,7 +235,7 @@ export default function OutboundPage() {
             {formError && <Alert variant="warning" title={formError} />}
             {createMutation.isSuccess && <Alert variant="success" title={t('create')} />}
             <Button type="submit" disabled={createMutation.isPending}>
-              {createMutation.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+              {createMutation.isPending && <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" />}
               {createMutation.isPending ? t('loading') : t('create')}
             </Button>
           </form>
@@ -249,7 +249,7 @@ export default function OutboundPage() {
         </h2>
         {isLoading ? (
           <div className="empty-state-center">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
             {tc('loading')}
           </div>
         ) : isError ? (
@@ -342,7 +342,7 @@ export default function OutboundPage() {
           </DialogHeader>
           {statsQuery.isLoading ? (
             <div className="flex items-center justify-center gap-2 py-8 text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
               {tc('loading')}
             </div>
           ) : statsQuery.isError ? (

@@ -10,8 +10,8 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { ChevronLeft, ChevronRight, ChevronDown, Package, Loader2 } from 'lucide-react'
-import { Badge, Button, TapTarget } from '@ihui/ui-react'
+import { ChevronLeft, ChevronRight, ChevronDown, Package } from 'lucide-react'
+import { Loading, Badge, Button, TapTarget } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { AdminPageContainer } from '@/components/common'
@@ -131,7 +131,7 @@ export default function AdminProductCategoriesPage() {
       <div className="rounded-lg bg-card">
         {isLoading ? (
           <div className="empty-state">
-            <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 inline h-4 w-4" />
             {t('loading')}
           </div>
         ) : error ? (

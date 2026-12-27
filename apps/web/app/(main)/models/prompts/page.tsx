@@ -7,9 +7,10 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
-import { FileText, Plus, History, RotateCcw, Eye, Edit3, Loader2 } from 'lucide-react'
+import { FileText, Plus, History, RotateCcw, Eye, Edit3 } from 'lucide-react'
 
 import {
+  Loading,
   Card,
   CardContent,
   CardHeader,
@@ -337,7 +338,7 @@ export default function PromptsPage() {
               <AuthGatePrompt message={tGate('loginRequired')} />
             ) : loading ? (
               <div className="flex items-center justify-center py-12">
-                <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                <Loading iconOnly size="md" className="h-5 w-5 text-muted-foreground" />
                 <span className="ml-2 text-body text-muted-foreground">{t('prompts.loading')}</span>
               </div>
             ) : error ? (
@@ -489,7 +490,7 @@ export default function PromptsPage() {
                 {t('prompts.form.cancel')}
               </Button>
               <Button type="submit" disabled={formSaving}>
-                {formSaving && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
+                {formSaving && <Loading iconOnly size="md" className="mr-1 h-4 w-4" />}
                 {t('prompts.form.submit')}
               </Button>
             </DialogFooter>
@@ -529,7 +530,7 @@ export default function PromptsPage() {
               <span className="text-body font-medium">{t('prompts.detail.content')}</span>
               {viewLoading ? (
                 <div className="flex items-center justify-center py-8">
-                  <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                  <Loading iconOnly size="md" className="h-4 w-4 text-muted-foreground" />
                 </div>
               ) : (
                 <pre className="mt-2 max-h-96 overflow-auto rounded-md bg-muted p-3 text-label leading-relaxed">
@@ -559,7 +560,7 @@ export default function PromptsPage() {
           <div className="flex-1 space-y-3 py-4">
             {historyLoading ? (
               <div className="flex items-center justify-center py-12">
-                <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                <Loading iconOnly size="md" className="h-5 w-5 text-muted-foreground" />
               </div>
             ) : historyVersions.length === 0 ? (
               <p className="py-8 text-center text-body text-muted-foreground">
@@ -639,7 +640,7 @@ export default function PromptsPage() {
               {t('prompts.form.cancel')}
             </Button>
             <Button onClick={confirmRollback} disabled={rollbackPending}>
-              {rollbackPending && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
+              {rollbackPending && <Loading iconOnly size="md" className="mr-1 h-4 w-4" />}
               {t('prompts.rollback')}
             </Button>
           </DialogFooter>
@@ -667,7 +668,7 @@ export default function PromptsPage() {
               {t('prompts.form.cancel')}
             </Button>
             <Button variant="destructive" onClick={confirmDelete} disabled={deletePending}>
-              {deletePending && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
+              {deletePending && <Loading iconOnly size="md" className="mr-1 h-4 w-4" />}
               {t('prompts.delete')}
             </Button>
           </DialogFooter>

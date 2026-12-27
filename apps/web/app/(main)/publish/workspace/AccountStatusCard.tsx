@@ -9,9 +9,9 @@
  * 逻辑全部在页面侧,这里只做展示与回调,避免授权状态机被 UI 拆散。
  */
 import * as React from 'react'
-import { Button, QrImage } from '@ihui/ui-react'
+import { Loading, Button, QrImage } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
-import { Loader2, LogOut, QrCode, RefreshCw, ShieldCheck, ShieldAlert } from 'lucide-react'
+import { LogOut, QrCode, RefreshCw, ShieldCheck, ShieldAlert } from 'lucide-react'
 
 import type { DouyinAuthStatus } from './types'
 
@@ -62,7 +62,7 @@ export function AccountStatusCard({
     return (
       <div className="rounded-lg bg-card p-3 shadow-elevation-sm">
         <p className="flex items-center gap-2 text-label text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           {t('loginWaiting')}
         </p>
       </div>
@@ -111,7 +111,7 @@ export function AccountStatusCard({
               disabled={loggingOut}
             >
               {loggingOut ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loading iconOnly size="md" className="h-3.5 w-3.5" />
               ) : (
                 <LogOut className="h-3.5 w-3.5" />
               )}

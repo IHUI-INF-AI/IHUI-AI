@@ -14,7 +14,6 @@ import {
   TrendingUp,
   Wallet,
   Gift,
-  Loader2,
   ArrowRight,
   DollarSign,
   CheckCircle2,
@@ -25,7 +24,7 @@ import { AuthGatePrompt, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { MoneyNumberText } from '@/components/common/MoneyNumberText'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { Card, CardContent } from '@ihui/ui-react'
+import { Loading, Card, CardContent } from '@ihui/ui-react'
 import { StatCard } from '@/components/data'
 import {
   formatYuanMoneyNumber,
@@ -168,7 +167,7 @@ export default function DistributionHomePage() {
       {/* 2026-09-30 登录态门 */}
       {!ready ? (
         <div className="flex items-center justify-center py-12 text-muted-foreground">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
           {tc('loading')}
         </div>
       ) : !allow ? (
@@ -241,7 +240,7 @@ export default function DistributionHomePage() {
                 <div className="rounded-lg bg-muted/40 px-4 py-3">
                   <div className="text-label text-muted-foreground">{t('totalInvitees')}</div>
                   {inviteeQ.isLoading ? (
-                    <Loader2 className="mt-1 h-5 w-5 animate-spin text-muted-foreground" />
+                    <Loading iconOnly size="md" className="mt-1 h-5 w-5 text-muted-foreground" />
                   ) : (
                     <div className="mt-1 text-display font-bold">
                       {inviteeQ.error ? '—' : (inviteeQ.data?.totalInvitees ?? 0)}
@@ -251,7 +250,7 @@ export default function DistributionHomePage() {
                 <div className="rounded-lg bg-muted/40 px-4 py-3">
                   <div className="text-label text-muted-foreground">{t('vipInvitees')}</div>
                   {inviteeQ.isLoading ? (
-                    <Loader2 className="mt-1 h-5 w-5 animate-spin text-muted-foreground" />
+                    <Loading iconOnly size="md" className="mt-1 h-5 w-5 text-muted-foreground" />
                   ) : (
                     <div className="mt-1 text-display font-bold">
                       {inviteeQ.error ? '—' : (inviteeQ.data?.vipInvitees ?? 0)}

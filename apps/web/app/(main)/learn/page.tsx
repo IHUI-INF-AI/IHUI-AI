@@ -10,10 +10,10 @@ import Link from 'next/link'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
-import { GraduationCap, PlayCircle, Loader2 } from 'lucide-react'
+import { GraduationCap, PlayCircle } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { SELECT_CLASS } from '@/lib/select-class'
-import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from '@ihui/ui-react'
+import { Loading, Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { CourseCard } from '@/components/business'
 import { FeaturePageShell } from '@/components/layout'
@@ -146,7 +146,7 @@ export default function LearnPage() {
 
       {isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>
       ) : error ? (

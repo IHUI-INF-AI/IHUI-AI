@@ -10,13 +10,12 @@ import {
   ArrowRight,
   ArrowUpRight,
   Check,
-  Loader2,
   ShieldCheck,
   Sparkles,
   XCircle,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 
@@ -111,7 +110,7 @@ export function OAuthStatusView({ status, providerName, message, onAskAi }: OAut
           {status === 'error' && <XCircle className="h-7 w-7" />}
           {status === 'success' && <Check className="h-7 w-7" />}
           {status === 'loading' && (
-            <Loader2 className="h-7 w-7 animate-spin text-brand-accent-deep" aria-hidden="true" />
+            <Loading iconOnly size="md" className="h-7 w-7 text-brand-accent-deep" />
           )}
         </span>
         <div className="min-w-0 flex-1 pt-0.5">
@@ -353,7 +352,7 @@ export function OAuthStatusSkeleton() {
     <div aria-busy="true" className="mx-auto flex w-full max-w-[712px] flex-col">
       <div className="flex items-start gap-4">
         <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-muted">
-          <Loader2 className="h-7 w-7 animate-spin text-brand-accent-deep" aria-hidden="true" />
+          <Loading iconOnly size="md" className="h-7 w-7 text-brand-accent-deep" />
         </span>
         <div className="flex-1 pt-1">
           <span className="block h-3 w-20 rounded-xs bg-muted" />

@@ -6,12 +6,12 @@
 
 import { useParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { ArrowLeft, Circle, Loader2 } from 'lucide-react'
+import { ArrowLeft, Circle } from 'lucide-react'
 
 import { generateArticleSchema } from '@/lib/seo/schema-article'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
 import { navigateBackOr } from '@/lib/browser-back'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -47,7 +47,7 @@ export default function CircleDetailPage() {
   if (circleLoading) {
     return (
       <div className="empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         {tc('loading')}
       </div>
     )

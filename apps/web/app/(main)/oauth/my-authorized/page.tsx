@@ -7,10 +7,10 @@
 import * as React from 'react'
 import { formatLocalDateTime } from '@/lib/date-utils'
 import { useTranslations, useLocale } from 'next-intl'
-import { Loader2, KeyRound } from 'lucide-react'
+import { KeyRound } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@ihui/ui-react'
+import { Loading, Card, CardContent, CardHeader, CardTitle, CardDescription } from '@ihui/ui-react'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useConfirm } from '@/hooks/use-confirm'
@@ -87,7 +87,7 @@ export default function MyAuthorizedPage() {
         <AuthGatePrompt message={tGate('loginRequired')} />
       ) : loading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {tc('search')}...
         </div>
       ) : items.length === 0 ? (

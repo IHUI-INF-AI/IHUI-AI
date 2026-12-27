@@ -8,8 +8,8 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Save, Loader2 } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle, Button } from '@ihui/ui-react'
+import { Save } from 'lucide-react'
+import { Loading, Card, CardContent, CardHeader, CardTitle, Button } from '@ihui/ui-react'
 import {
   CHART_BLUE,
   CHART_GREEN,
@@ -159,7 +159,7 @@ export default function StatisticsPage() {
           </div>
         ) : !d ? (
           <div className="empty-state-center">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
             {t('loading')}
           </div>
         ) : (

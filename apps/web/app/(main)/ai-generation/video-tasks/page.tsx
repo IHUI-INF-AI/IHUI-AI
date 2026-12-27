@@ -12,10 +12,11 @@ import { useLocale, useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
-import { Loader2, Video, RefreshCw, ChevronRight, ChevronDown } from 'lucide-react'
+import { Video, RefreshCw, ChevronRight, ChevronDown } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import {
+  Loading,
   Card,
   CardContent,
   CardHeader,
@@ -114,14 +115,14 @@ export default function VideoTasksPage() {
         <CardContent className="p-0">
           {!ready ? (
             <div className="empty-state-center">
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
               {t('checkingAuth')}
             </div>
           ) : !allow ? (
             <AuthGatePrompt message={t('loginRequired')} actionLabel={tc('login')} />
           ) : listQuery.isLoading ? (
             <div className="empty-state-center">
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
               {t('loading')}
             </div>
           ) : listQuery.error ? (

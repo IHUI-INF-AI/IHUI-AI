@@ -7,8 +7,8 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Mic, Upload, FileAudio, Loader2, Play, X } from 'lucide-react'
-import { Button, Card, CardContent, Label, Textarea, NativeSelect } from '@ihui/ui-react'
+import { Mic, Upload, FileAudio, Play, X } from 'lucide-react'
+import { Loading, Button, Card, CardContent, Label, Textarea, NativeSelect } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { fetchAiServiceJson } from '@/lib/api'
 import { AiAlert } from '@/components/ai/ai-assist'
@@ -207,7 +207,7 @@ export default function VoiceSttPage() {
           <div className="flex items-center gap-3">
             <Button onClick={handleTranscribe} disabled={!canSubmit}>
               {loading ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
               ) : (
                 <Mic className="mr-2 h-4 w-4" />
               )}
@@ -229,7 +229,7 @@ export default function VoiceSttPage() {
       {/* 转写结果 */}
       {loading ? (
         <div className="flex items-center justify-center gap-2 rounded-lg py-8 text-muted-foreground">
-          <Loader2 className="h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="h-5 w-5" />
           {t('transcribing')}
         </div>
       ) : result ? (

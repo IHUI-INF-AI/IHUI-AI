@@ -8,13 +8,13 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
-import { Tag, Hash, Loader2 } from 'lucide-react'
+import { Tag, Hash } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { CHART_BLUE, CHART_GREEN, CHART_AMBER, CHART_RED, CHART_VIOLET } from '@ihui/design-tokens'
 import { PageShell } from '@/components/common'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { Tag as TagChip } from '@/components/data/Tag'
 
 interface TagItem {
@@ -67,7 +67,7 @@ export default function TagsPage() {
 
       {isLoading ? (
         <div className="py-10 text-center text-muted-foreground">
-          <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 inline h-4 w-4" />
           {t('loading')}
         </div>
       ) : error ? (

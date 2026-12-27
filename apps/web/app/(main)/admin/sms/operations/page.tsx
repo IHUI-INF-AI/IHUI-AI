@@ -8,8 +8,8 @@ import { toFriendlyOr } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2, RefreshCw, Send } from 'lucide-react'
-import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from '@ihui/ui-react'
+import { RefreshCw, Send } from 'lucide-react'
+import { Loading, Button, Tabs, TabsContent, TabsList, TabsTrigger } from '@ihui/ui-react'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { apiOrThrow } from '@/lib/api'
 import { BASE } from './helpers'
@@ -44,7 +44,7 @@ export default function SmsOperationsPage() {
 
       {isLoading ? (
         <div className="flex items-center justify-center rounded-lg py-16 text-muted-foreground">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('page.loadingStatus')}
         </div>
       ) : error ? (

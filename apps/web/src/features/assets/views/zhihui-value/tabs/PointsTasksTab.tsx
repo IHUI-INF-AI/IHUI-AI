@@ -7,11 +7,11 @@
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Check, Gift, Loader2, RotateCw } from 'lucide-react'
+import { Check, Gift, RotateCw } from 'lucide-react'
 
 import { POINTS_TASK_TYPES } from '@ihui/types'
 import { apiOrThrow } from '@/lib/api'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatZhihuiSigned } from '../format'
 
@@ -84,7 +84,7 @@ export function PointsTasksTab({ active }: { active: boolean }) {
 
       {tasksQ.isLoading ? (
         <div className="flex items-center justify-center py-12 text-muted-foreground">
-          <Loader2 className="mr-2 h-5 w-5 shrink-0 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5 shrink-0" />
           <span>{t('loading')}</span>
         </div>
       ) : tasksQ.isError ? (
@@ -147,7 +147,7 @@ export function PointsTasksTab({ active }: { active: boolean }) {
                         onClick={() => claimQ.mutate(task.id)}
                       >
                         {claimQ.isPending && claimQ.variables === task.id ? (
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
                         ) : (
                           <Gift className="mr-2 h-4 w-4" />
                         )}

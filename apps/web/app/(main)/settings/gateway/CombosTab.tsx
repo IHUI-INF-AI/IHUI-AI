@@ -11,6 +11,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { fetchCombos, createCombo, deleteCombo } from '@ihui/api-client'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -30,7 +31,7 @@ import {
   SelectItem,
   Textarea,
 } from '@ihui/ui-react'
-import { Loader2, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 
 import type { ComboChain, ComboStrategy } from './types'
 import { AuthGatePrompt, toast } from '@/components/common'
@@ -93,7 +94,7 @@ export function CombosTab() {
     <div className="space-y-3">
       {!ready ? (
         <div className="empty-state-center gap-2">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           <span>{tc('loading')}</span>
         </div>
       ) : !allow ? (
@@ -118,7 +119,7 @@ export function CombosTab() {
             <>
               {isLoading && (
                 <div className="empty-state-center">
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loading iconOnly size="md" className="h-4 w-4" />
                 </div>
               )}
 
@@ -324,7 +325,7 @@ function CreateComboDialog({
               {tc('cancel')}
             </Button>
             <Button type="submit" size="sm" disabled={submitting}>
-              {submitting && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}
+              {submitting && <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />}
               {t('create')}
             </Button>
           </DialogFooter>

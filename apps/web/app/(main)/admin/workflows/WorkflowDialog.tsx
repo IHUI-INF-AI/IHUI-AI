@@ -5,10 +5,10 @@
 'use client'
 
 import * as React from 'react'
-import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import {
+  Loading,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -121,7 +121,7 @@ export function WorkflowDialog({
               {tc('cancel')}
             </Button>
             <Button type="submit" disabled={isPending}>
-              {isPending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : null}
+              {isPending ? <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" /> : null}
               {editing ? tc('save') : t('create')}
             </Button>
           </DialogFooter>

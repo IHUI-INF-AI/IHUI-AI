@@ -5,10 +5,10 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Loader2, AlertCircle, ChevronRight, FileText } from 'lucide-react'
+import { AlertCircle, ChevronRight, FileText } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
-import { Card, CardHeader, CardTitle, CardContent, Badge, Button, TapTarget } from '@ihui/ui-react'
+import { Loading, Card, CardHeader, CardTitle, CardContent, Badge, Button, TapTarget } from '@ihui/ui-react'
 import {
   type StudyPlan,
   PLAN_STATUS_VARIANTS,
@@ -49,7 +49,7 @@ export function StudyPlanList({
       <CardContent className="p-0">
         {plansLoading ? (
           <div className="flex items-center justify-center py-12 text-muted-foreground">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
             {t('loading')}
           </div>
         ) : parentPlans.length === 0 ? (

@@ -28,9 +28,10 @@ import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { BarChart3, Loader2, Receipt, ScrollText } from 'lucide-react'
+import { BarChart3, Receipt, ScrollText } from 'lucide-react'
 
 import {
+  Loading,
   Badge,
   Card,
   CardHeader,
@@ -194,7 +195,7 @@ export default function BillingPage() {
     return (
       <PageShell className="space-y-4">
         <p className="flex items-center justify-center gap-2 py-10 text-center text-body text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           {t('billingLoading')}
         </p>
       </PageShell>

@@ -21,10 +21,10 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, Loader2, Network, Sparkles, AlertCircle } from 'lucide-react'
+import { ArrowLeft, Network, Sparkles, AlertCircle } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Button, Card, CardHeader, CardTitle, CardContent, CardFooter } from '@ihui/ui-react'
+import { Loading, Button, Card, CardHeader, CardTitle, CardContent, CardFooter } from '@ihui/ui-react'
 import { Textarea } from '@/components/form'
 import { Tooltip } from '@/components/feedback'
 import { AuthGatePrompt } from '@/components/common'
@@ -242,7 +242,7 @@ export default function KnowledgeGraphPage() {
                 disabled={buildMutation.isPending || !text.trim()}
               >
                 {buildMutation.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loading iconOnly size="md" className="h-4 w-4" />
                 ) : (
                   <Sparkles className="h-4 w-4" />
                 )}
@@ -264,7 +264,7 @@ export default function KnowledgeGraphPage() {
           <CardContent>
             {graphQuery.isLoading ? (
               <div className="flex items-center justify-center py-8 text-body text-muted-foreground">
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
                 {tCommon('loading')}
               </div>
             ) : graphQuery.isError ? (

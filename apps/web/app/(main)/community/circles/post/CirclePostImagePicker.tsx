@@ -6,8 +6,8 @@
 
 import type { ChangeEvent, RefObject } from 'react'
 import { useTranslations } from 'next-intl'
-import { ImagePlus, Loader2, X } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { ImagePlus, X } from 'lucide-react'
+import { Loading, Button } from '@ihui/ui-react'
 
 export interface PostImage {
   key: string
@@ -68,7 +68,7 @@ export function CirclePostImagePicker({
             className="flex aspect-square flex-col items-center justify-center gap-1 rounded-md bg-muted/50 text-label text-muted-foreground transition-colors hover:bg-muted"
           >
             {uploading ? (
-              <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+              <Loading iconOnly size="md" className="h-5 w-5" />
             ) : (
               <ImagePlus className="h-5 w-5" aria-hidden="true" />
             )}

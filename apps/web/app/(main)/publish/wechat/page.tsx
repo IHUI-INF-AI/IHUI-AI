@@ -9,7 +9,6 @@ import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import {
-  Loader2,
   FileText,
   CheckCircle2,
   XCircle,
@@ -25,6 +24,7 @@ import { fetchApi } from '@/lib/api'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { Tooltip } from '@/components/feedback'
 import {
+  Loading,
   Card,
   CardHeader,
   CardTitle,
@@ -316,7 +316,7 @@ export default function WechatPage() {
                 disabled={!title || running !== null}
               >
                 {running === 'generate' ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loading iconOnly size="md" className="h-4 w-4" />
                 ) : (
                   <FileText className="h-4 w-4" />
                 )}
@@ -328,7 +328,7 @@ export default function WechatPage() {
                 disabled={!mdPath || running !== null}
               >
                 {running === 'validate' ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loading iconOnly size="md" className="h-4 w-4" />
                 ) : (
                   <CheckCircle2 className="h-4 w-4" />
                 )}
@@ -348,7 +348,7 @@ export default function WechatPage() {
                 disabled={!mdPath || !title || running !== null}
               >
                 {running === 'publish' ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loading iconOnly size="md" className="h-4 w-4" />
                 ) : (
                   <Send className="h-4 w-4" />
                 )}
@@ -361,7 +361,7 @@ export default function WechatPage() {
                 className="ml-auto"
               >
                 {running === 'all' ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loading iconOnly size="md" className="h-4 w-4" />
                 ) : (
                   <MagicIcon className="h-4 w-4" />
                 )}

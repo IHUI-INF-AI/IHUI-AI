@@ -17,14 +17,13 @@ import {
   ClipboardCheck,
   FileText,
   Lightbulb,
-  Loader2,
   PenLine,
   Sparkles,
   TriangleAlert,
   XCircle,
 } from 'lucide-react'
 
-import { Card, CardContent, Label, NativeSelect, Input } from '@ihui/ui-react'
+import { Loading, Card, CardContent, Label, NativeSelect, Input } from '@ihui/ui-react'
 import { uploadFileMultipart, resolveFileUrl } from '@ihui/api-client'
 
 import { AiAlert } from '@/components/ai/ai-assist'
@@ -337,7 +336,7 @@ export default function EduAiMarkingPage() {
 
       {loading ? (
         <div className="flex items-center justify-center gap-2 rounded-lg py-8 text-muted-foreground">
-          <Loader2 className="h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="h-5 w-5" />
           {t('grading')}
         </div>
       ) : result ? (

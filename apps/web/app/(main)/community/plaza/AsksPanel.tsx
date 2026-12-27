@@ -6,10 +6,10 @@
 
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { MessageSquare, Eye, CheckCircle2, HelpCircle, Loader2, ArrowRight } from 'lucide-react'
+import { MessageSquare, Eye, CheckCircle2, HelpCircle, ArrowRight } from 'lucide-react'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
-import { Badge, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Loading, Badge, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { AskItem } from './types'
 import { Empty } from '@/components/common'
@@ -31,7 +31,7 @@ export function AsksPanel({ isLoading, error, asks, onRetry, emptyTitle }: Props
     <section className="space-y-4">
       {isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {ta('loading')}
         </div>
       ) : error ? (

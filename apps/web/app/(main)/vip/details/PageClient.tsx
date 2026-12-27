@@ -11,7 +11,7 @@ import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { Crown, Check, Loader2, ArrowLeft, CheckCircle2 } from 'lucide-react'
+import { Crown, Check, ArrowLeft, CheckCircle2 } from 'lucide-react'
 
 /** 支付二维码只在创建订单后展示，二维码库延迟到扫码页出现时再加载。 */
 const QRCodeCanvas = dynamic(() => import('qrcode.react').then((m) => m.QRCodeCanvas), {
@@ -28,7 +28,7 @@ import { useAnalytics } from '@/hooks/use-analytics'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useWalletStore } from '@/stores/wallet'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
-import { Button, Card, CardContent, CardHeader, CardTitle, Input } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, CardHeader, CardTitle, Input } from '@ihui/ui-react'
 import { isPermanentVipDuration, MONETIZATION_PRODUCTS } from '@ihui/shared'
 import { cn } from '@/lib/utils'
 import { formatYuan as formatCNY } from '@/lib/display-currency'
@@ -312,7 +312,7 @@ function DetailsContent() {
   if (loadingLevels || levelId === null) {
     return (
       <div className="flex items-center justify-center gap-2 py-8 text-muted-foreground">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         {slow ? (
           <>
             <span>{t('slowHint')}</span>
@@ -374,7 +374,7 @@ function DetailsContent() {
           {isAlipay ? t('scanHintAlipay') : t('scanHintWechat')}
         </p>
         <p className="flex items-center justify-center gap-1 text-label text-muted-foreground">
-          <Loader2 className="h-3 w-3 animate-spin" />
+          <Loading iconOnly size="md" className="h-3 w-3" />
           {t('waitingPay')}
         </p>
         <p className="text-label text-muted-foreground">
@@ -608,7 +608,7 @@ function DetailsContent() {
                 onClick={() => void handleSubscribe(level.id)}
               >
                 {(orderMut.isPending || balancePending) && (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
                 )}
                 {authReady && !authed ? `${tc('login')} · ${t('subscribe')}` : t('subscribe')}
               </Button>

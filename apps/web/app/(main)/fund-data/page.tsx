@@ -8,11 +8,12 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
-import { Calendar, DollarSign, Loader2, Search, TrendingUp } from 'lucide-react'
+import { Calendar, DollarSign, Search, TrendingUp } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import {
+  Loading,
   Badge,
   Button,
   Card,
@@ -127,7 +128,7 @@ export default function FundDataPage() {
 
           {isLoading ? (
             <div className="empty-state-center">
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
               {t('loading')}
             </div>
           ) : error ? (
@@ -212,7 +213,7 @@ export default function FundDataPage() {
 
           {historyQuery.isLoading ? (
             <div className="flex items-center justify-center gap-2 py-8 text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
               {t('loading')}
             </div>
           ) : historyQuery.isError ? (

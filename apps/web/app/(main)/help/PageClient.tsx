@@ -11,10 +11,10 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { Loader2, HelpCircle, BookOpen, Mail } from 'lucide-react'
+import { HelpCircle, BookOpen, Mail } from 'lucide-react'
 
 import { listHelpArticles, listHelpCategories } from '@ihui/api-client'
-import { Card, CardContent, Button } from '@ihui/ui-react'
+import { Loading, Card, CardContent, Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { excerptFromContent } from '@/lib/content'
@@ -117,7 +117,7 @@ export default function HelpPage() {
         <div>
           {isLoading ? (
             <div className="empty-state-center">
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
               {t('loading')}
             </div>
           ) : error ? (

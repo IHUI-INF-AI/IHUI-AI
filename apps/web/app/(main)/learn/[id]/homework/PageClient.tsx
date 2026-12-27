@@ -10,10 +10,10 @@ import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { ArrowLeft, Loader2, ClipboardList, Clock, Upload } from 'lucide-react'
+import { ArrowLeft, ClipboardList, Clock, Upload } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { createDateFormatter } from '@/lib/date-format'
@@ -134,7 +134,7 @@ export default function CourseHomeworkPage() {
   if (isLoading)
     return (
       <div className="empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         {t('loading')}
       </div>
     )
@@ -238,7 +238,7 @@ export default function CourseHomeworkPage() {
                       </Button>
                       <Button size="sm" onClick={() => handleSubmit(item.id)} disabled={submitting}>
                         {submitting ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
+                          <Loading iconOnly size="md" className="h-4 w-4" />
                         ) : (
                           <Upload className="h-4 w-4" />
                         )}

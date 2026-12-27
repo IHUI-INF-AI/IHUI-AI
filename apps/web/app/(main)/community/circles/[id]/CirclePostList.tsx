@@ -6,8 +6,8 @@
 
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
-import { Eye, Heart, Loader2, MessageSquare } from 'lucide-react'
-import { Card, CardContent } from '@ihui/ui-react'
+import { Eye, Heart, MessageSquare } from 'lucide-react'
+import { Loading, Card, CardContent } from '@ihui/ui-react'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -41,7 +41,7 @@ export function CirclePostList({
       <h2 className="section-title">{tCircles('postAction')}</h2>
       {isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
           {tc('loading')}
         </div>
       ) : error ? (

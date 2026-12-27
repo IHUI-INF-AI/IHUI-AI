@@ -7,7 +7,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
-import { Library, Loader2, Plug, Plus, Settings2 } from 'lucide-react'
+import { Library, Plug, Plus, Settings2 } from 'lucide-react'
 
 import {
   getConnectorCatalog,
@@ -19,7 +19,7 @@ import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
 import { Badge } from '@/components/data'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 
 import { ConnectorCard } from '@/components/connectors/connector-card'
 import { useConnectorActions } from '@/components/connectors/use-connector-actions'
@@ -183,7 +183,7 @@ export default function ConnectorsPageClient() {
       ) : (
         isLoading && (
           <div className="flex items-center justify-center gap-2 py-8 text-body text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="h-4 w-4" />
             <span>{t('loading')}</span>
           </div>
         )

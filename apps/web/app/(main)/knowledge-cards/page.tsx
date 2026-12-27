@@ -17,8 +17,8 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
-import { Bookmark, Check, Eye, Loader2, Pencil, Plus, RefreshCw, Search } from 'lucide-react'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Bookmark, Check, Eye, Pencil, Plus, RefreshCw, Search } from 'lucide-react'
+import { Loading, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import { confirmDialog } from '@/components/feedback'
@@ -335,7 +335,7 @@ export default function KnowledgeCardsPage() {
           disabled={markingId === card.id}
         >
           {markingId === card.id ? (
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+            <Loading iconOnly size="md" className="h-4 w-4" />
           ) : (
             <Check className="h-4 w-4" aria-hidden />
           )}
@@ -399,7 +399,7 @@ export default function KnowledgeCardsPage() {
               disabled={loadingList || !repoName.trim()}
             >
               {loadingList ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                <Loading iconOnly size="md" className="h-4 w-4" />
               ) : (
                 <RefreshCw className="h-4 w-4" aria-hidden />
               )}
@@ -489,7 +489,7 @@ export default function KnowledgeCardsPage() {
             </div>
             <div className="flex items-center gap-3">
               <Button onClick={() => void handleSubmit()} disabled={submitting}>
-                {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+                {submitting && <Loading iconOnly size="md" className="h-4 w-4" />}
                 {editingId ? t('update') : t('submit')}
               </Button>
               <Button
@@ -528,7 +528,7 @@ export default function KnowledgeCardsPage() {
           <CardContent>
             {loadingDetail || detailContent === null ? (
               <div className="flex items-center gap-2 py-8 text-body text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                <Loading iconOnly size="md" className="h-4 w-4" />
                 {t('loadingDetail')}
               </div>
             ) : (
@@ -561,7 +561,7 @@ export default function KnowledgeCardsPage() {
                 disabled={searching}
               >
                 {searching ? (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                  <Loading iconOnly size="md" className="h-4 w-4" />
                 ) : (
                   <Search className="h-4 w-4" aria-hidden />
                 )}
@@ -591,7 +591,7 @@ export default function KnowledgeCardsPage() {
             )
           ) : loadingList ? (
             <div className="flex items-center gap-2 py-6 text-body text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              <Loading iconOnly size="md" className="h-4 w-4" />
               {t('loadingList')}
             </div>
           ) : cards.length === 0 ? (

@@ -7,7 +7,6 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import {
-  Loader2,
   AlertCircle,
   CheckCircle2,
   ChevronLeft,
@@ -23,7 +22,7 @@ import {
 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
-import { Card, CardHeader, CardTitle, CardContent, Badge, Button, Checkbox } from '@ihui/ui-react'
+import { Loading, Card, CardHeader, CardTitle, CardContent, Badge, Button, Checkbox } from '@ihui/ui-react'
 import {
   type StudyPlan,
   type PlanItem,
@@ -312,7 +311,7 @@ export function StudyPlanDetail({
             {/* Week grid */}
             {itemsLoading ? (
               <div className="empty-state-center">
-                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
                 {t('loading')}
               </div>
             ) : (
@@ -381,7 +380,7 @@ export function StudyPlanDetail({
         {/* List view for items */}
         {itemsLoading ? (
           <div className="empty-state-center">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
             {t('loading')}
           </div>
         ) : parentItems.length === 0 ? (

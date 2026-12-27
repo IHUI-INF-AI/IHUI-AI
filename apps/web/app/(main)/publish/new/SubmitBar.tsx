@@ -15,8 +15,8 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, Send } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Send } from 'lucide-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { TaskProgressBar } from '@/components/publish/TaskProgressBar'
 import type { ScheduleMode } from './ScheduleCard'
@@ -113,7 +113,7 @@ export function SubmitBar({
       )}
       <div className="flex justify-end">
         <Button type="submit" disabled={submitting} onClick={onSubmit}>
-          {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+          {submitting ? <Loading iconOnly size="md" className="h-4 w-4" /> : <Send className="h-4 w-4" />}
           {submitting
             ? t('new.submitting')
             : scheduleMode === 'now'

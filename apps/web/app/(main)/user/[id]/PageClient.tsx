@@ -7,11 +7,11 @@
 import { useParams, useRouter } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { UserPlus, UserMinus, Loader2, AlertCircle, MessageCircle } from 'lucide-react'
+import { UserPlus, UserMinus, AlertCircle, MessageCircle } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { Avatar } from '@/components/data'
 import { PageShell } from '@/components/common'
 
@@ -89,7 +89,7 @@ export default function PublicUserProfilePage() {
   if (isLoading) {
     return (
       <div className="py-8 text-center text-muted-foreground">
-        <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 inline h-4 w-4" />
         {t('loading')}
       </div>
     )

@@ -9,7 +9,6 @@ import * as React from 'react'
 import Link from 'next/link'
 import {
   ArrowLeft,
-  Loader2,
   Maximize2,
   Minimize2,
   MoreHorizontal,
@@ -18,7 +17,7 @@ import {
   RotateCcw,
   Square,
 } from 'lucide-react'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { WorkspaceFrame, WorkspaceToolbar } from '@/components/layout/workspace-frame'
 import { useToast } from '@/hooks/use-toast'
@@ -166,7 +165,7 @@ export default function PaperTradingView() {
           返回资产
         </Link>
         <div className="text-muted-foreground flex items-center justify-center gap-2 py-16">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           <span>正在加载 AI 量化模拟盘…</span>
         </div>
       </div>
@@ -278,7 +277,7 @@ export default function PaperTradingView() {
                     aria-label="立即运行一轮"
                   >
                     {busy === 'run' ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <Loading iconOnly size="md" className="h-4 w-4" />
                     ) : (
                       <Play className="h-4 w-4" />
                     )}

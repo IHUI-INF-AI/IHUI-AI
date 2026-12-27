@@ -14,9 +14,9 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { Wallet, Loader2, Calculator, TriangleAlert, MailCheck } from 'lucide-react'
+import { Wallet, Calculator, TriangleAlert, MailCheck } from 'lucide-react'
 
-import { Card, CardContent, Button, Input } from '@ihui/ui-react'
+import { Loading, Card, CardContent, Button, Input } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
 import { AuthGatePrompt, toast } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -135,7 +135,7 @@ export default function MyPayrollPage() {
     <FeaturePageShell title={t('title')} description={t('subtitle')} icon={Wallet} domain="hr">
       {!ready ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('checkingAuth')}
         </div>
       ) : !allow ? (
@@ -231,7 +231,7 @@ export default function MyPayrollPage() {
 
           {isLoading ? (
             <div className="empty-state-center">
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
               {th('loading')}
             </div>
           ) : error ? (

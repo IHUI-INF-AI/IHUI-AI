@@ -4,10 +4,10 @@
 
 'use client'
 
-import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import {
+  Loading,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -159,7 +159,7 @@ export function NewsArticleDialog(props: Props) {
               {t('cancel')}
             </Button>
             <Button type="submit" disabled={saveMut.isPending}>
-              {saveMut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+              {saveMut.isPending && <Loading iconOnly size="md" className="h-4 w-4" />}
               {t('save')}
             </Button>
           </DialogFooter>

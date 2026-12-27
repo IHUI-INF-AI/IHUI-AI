@@ -8,9 +8,9 @@ import { toFriendlyOr } from '@ihui/shared/utils'
 import { useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { Loader2, Bot, LogIn } from 'lucide-react'
+import { Bot, LogIn } from 'lucide-react'
 import { useTranslations, useLocale } from 'next-intl'
-import { Card, CardContent, Button } from '@ihui/ui-react'
+import { Loading, Card, CardContent, Button } from '@ihui/ui-react'
 import { Grid } from '@/components/layout'
 import { VipBadge, Avatar } from '@/components/data'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
@@ -62,7 +62,7 @@ export function AgentGrid({ agents, isLoading, error, onRetry }: Props) {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12 text-muted-foreground">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         {t('loading')}
       </div>
     )

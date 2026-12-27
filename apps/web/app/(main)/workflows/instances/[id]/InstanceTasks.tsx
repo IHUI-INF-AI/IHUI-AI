@@ -5,13 +5,13 @@
 'use client'
 
 import * as React from 'react'
-import { ListChecks, ChevronRight, ChevronDown, Loader2 } from 'lucide-react'
+import { ListChecks, ChevronRight, ChevronDown } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { STATUS_BADGE } from './helpers'
 import { INSTANCE_STATUS_KEYS } from '../../helpers'
 import type { Task } from './types'
-import { TapTarget } from '@ihui/ui-react'
+import { Loading, TapTarget } from '@ihui/ui-react'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 
@@ -33,7 +33,7 @@ export function InstanceTasks({ tasks, isLoading, error, onRetry }: Props) {
       </h2>
       {isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
           {t('loading')}
         </div>
       ) : error ? (

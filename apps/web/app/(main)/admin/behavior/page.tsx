@@ -8,10 +8,10 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { Eye, Users, Loader2 } from 'lucide-react'
+import { Eye, Users } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Loading, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data'
 import { PageShell, AdminPageTitle } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -121,7 +121,7 @@ export default function BehaviorPage() {
         <h2 className="section-title">{t('overview')}</h2>
         {loadingStats ? (
           <div className="empty-state-center">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
             {t('loading')}
           </div>
         ) : statsError ? (

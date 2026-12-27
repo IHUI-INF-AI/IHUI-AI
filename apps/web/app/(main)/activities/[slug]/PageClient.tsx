@@ -10,11 +10,11 @@ import { formatDateTimeYmdHm } from '@/lib/format'
 import { useParams, useRouter } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { Loader2, ArrowLeft, Calendar, Users, Check, X, Sparkles } from 'lucide-react'
+import { ArrowLeft, Calendar, Users, Check, X, Sparkles } from 'lucide-react'
 import Image from 'next/image'
 
 import { apiOrThrow } from '@/lib/api'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -91,7 +91,7 @@ export default function ActivityDetailPage() {
   if (isLoading)
     return (
       <div className="empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         {t('loading')}
       </div>
     )
@@ -193,7 +193,7 @@ export default function ActivityDetailPage() {
       <div className="flex flex-wrap items-center gap-2">
         {!ready ? (
           <div className="empty-state-center">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
             {tc('loading')}
           </div>
         ) : !allow ? (
@@ -205,7 +205,7 @@ export default function ActivityDetailPage() {
             disabled={mut.isPending || ended}
           >
             {mut.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
             ) : a.joined ? (
               <X className="h-4 w-4" />
             ) : (

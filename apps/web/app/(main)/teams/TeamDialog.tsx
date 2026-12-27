@@ -6,8 +6,9 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import {
+  Loading,
   Button,
   Input,
   Label,
@@ -112,7 +113,7 @@ export function TeamDialog({
               {tc('cancel')}
             </Button>
             <Button type="submit" disabled={isPending}>
-              {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+              {isPending && <Loading iconOnly size="md" className="h-4 w-4" />}
               {isPending ? t('creating') : t('create')}
             </Button>
           </DialogFooter>

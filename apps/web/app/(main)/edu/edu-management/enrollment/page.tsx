@@ -13,7 +13,6 @@ import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   Plus,
-  Loader2,
   UserPlus,
   Calendar,
   BookOpen,
@@ -37,6 +36,7 @@ import {
 } from '@ihui/api-client'
 import { FeaturePageShell } from '@/components/layout'
 import {
+  Loading,
   Card,
   CardContent,
   Button,
@@ -330,7 +330,7 @@ export default function EnrollmentPage() {
               </Button>
               {leadQuery.isLoading && (
                 <div className="ml-auto flex items-center text-label text-muted-foreground">
-                  <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+                  <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
                   加载中...
                 </div>
               )}
@@ -346,7 +346,7 @@ export default function EnrollmentPage() {
           ) : leadQuery.isLoading ? (
             <Card>
               <CardContent className="flex items-center justify-center py-12 text-muted-foreground">
-                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
                 加载线索...
               </CardContent>
             </Card>
@@ -458,7 +458,7 @@ export default function EnrollmentPage() {
               </Button>
               {trialQuery.isLoading && (
                 <div className="ml-auto flex items-center text-label text-muted-foreground">
-                  <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+                  <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
                   加载中...
                 </div>
               )}
@@ -474,7 +474,7 @@ export default function EnrollmentPage() {
           ) : trialQuery.isLoading ? (
             <Card>
               <CardContent className="flex items-center justify-center py-12 text-muted-foreground">
-                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
                 加载试听预约...
               </CardContent>
             </Card>
@@ -655,7 +655,7 @@ export default function EnrollmentPage() {
               </Button>
               {enrollQuery.isLoading && (
                 <div className="ml-auto flex items-center text-label text-muted-foreground">
-                  <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+                  <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
                   加载中...
                 </div>
               )}
@@ -671,7 +671,7 @@ export default function EnrollmentPage() {
           ) : enrollQuery.isLoading ? (
             <Card>
               <CardContent className="flex items-center justify-center py-12 text-muted-foreground">
-                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
                 加载报名记录...
               </CardContent>
             </Card>
@@ -827,7 +827,7 @@ export default function EnrollmentPage() {
               </Button>
               {rosterQuery.isLoading && (
                 <div className="ml-auto flex items-center text-label text-muted-foreground">
-                  <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+                  <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
                   加载中...
                 </div>
               )}
@@ -843,7 +843,7 @@ export default function EnrollmentPage() {
           ) : rosterQuery.isLoading ? (
             <Card>
               <CardContent className="flex items-center justify-center py-12 text-muted-foreground">
-                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
                 加载名册...
               </CardContent>
             </Card>

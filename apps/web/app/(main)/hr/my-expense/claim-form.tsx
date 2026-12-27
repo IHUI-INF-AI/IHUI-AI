@@ -16,9 +16,9 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2, Plus, Upload } from 'lucide-react'
+import { Plus, Upload } from 'lucide-react'
 
-import { Button, SelectableChip, NativeSelect, Input } from '@ihui/ui-react'
+import { Loading, Button, SelectableChip, NativeSelect, Input } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
 import { categoryWord, EXPENSE_CATEGORIES, type T } from './labels'
 import { toast } from '@/components/common'
@@ -264,7 +264,7 @@ export function ClaimForm({ roster, onSubmitted }: { roster?: Roster; onSubmitte
       <div className="mt-3 flex justify-end">
         <Button size="sm" disabled={!canSubmit} onClick={() => submit.mutate()}>
           {submit.isPending ? (
-            <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+            <Loading iconOnly size="md" className="mr-1 h-3 w-3" />
           ) : (
             <Plus className="mr-1 h-3 w-3" />
           )}

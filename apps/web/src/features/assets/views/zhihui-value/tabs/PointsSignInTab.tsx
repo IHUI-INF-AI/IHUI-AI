@@ -7,14 +7,14 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { Calendar, Check, Flame, Gift, Loader2 } from 'lucide-react'
+import { Calendar, Check, Flame, Gift } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { formatDateTimeFields } from '@/lib/format'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useSignInMutation, useSignInToday } from '@/hooks/use-sign-in-today'
 import { AuthGatePrompt } from '@/components/common'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatZhihui, formatZhihuiSigned } from '../format'
 
@@ -76,7 +76,7 @@ export function PointsSignInTab({ active }: { active: boolean }) {
 
       {todayQ.isLoading ? (
         <div className="flex items-center justify-center py-10 text-muted-foreground">
-          <Loader2 className="mr-2 h-5 w-5 shrink-0 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5 shrink-0" />
           <span className="whitespace-nowrap">{t('loading')}</span>
         </div>
       ) : todayQ.error ? (
@@ -123,7 +123,7 @@ export function PointsSignInTab({ active }: { active: boolean }) {
                 disabled={signedIn || signMut.isPending}
               >
                 {signMut.isPending ? (
-                  <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+                  <Loading iconOnly size="md" className="h-4 w-4 shrink-0" />
                 ) : signedIn ? (
                   <Check className="h-4 w-4 shrink-0" />
                 ) : (
@@ -192,7 +192,7 @@ export function PointsSignInTab({ active }: { active: boolean }) {
         </h2>
         {historyQ.isLoading ? (
           <div className="flex items-center justify-center py-10 text-muted-foreground">
-            <Loader2 className="mr-2 h-5 w-5 shrink-0 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-5 w-5 shrink-0" />
             <span className="whitespace-nowrap">{t('loading')}</span>
           </div>
         ) : historyQ.error ? (

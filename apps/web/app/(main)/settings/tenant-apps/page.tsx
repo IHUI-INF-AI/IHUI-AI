@@ -7,9 +7,10 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Building2, Loader2, RefreshCw } from 'lucide-react'
+import { Building2, RefreshCw } from 'lucide-react'
 import { Alert, confirmDialog } from '@/components/feedback'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -210,7 +211,7 @@ export default function TenantAppsPage() {
           />
           <Button variant="outline" onClick={() => void load()} disabled={loading}>
             {loading ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
             ) : (
               <RefreshCw className="h-4 w-4" />
             )}
@@ -232,7 +233,7 @@ export default function TenantAppsPage() {
       {loading ? (
         <Card>
           <CardContent className="flex items-center gap-2 py-10 text-body text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="h-4 w-4" />
             {t('loadingData')}
           </CardContent>
         </Card>

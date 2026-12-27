@@ -10,9 +10,9 @@ import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { Loader2, ArrowLeft, ArrowRight, Megaphone, CheckCheck, Pin } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Megaphone, CheckCheck, Pin } from 'lucide-react'
 
-import { Badge, Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Badge, Button, Card, CardContent } from '@ihui/ui-react'
 import { PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { cn } from '@/lib/utils'
@@ -82,7 +82,7 @@ export default function AnnouncementDetailPage() {
           {tAnn('backToList')}
         </Link>
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {tAnn('loading')}
         </div>
       </div>
@@ -132,7 +132,7 @@ export default function AnnouncementDetailPage() {
             onClick={() => readMut.mutate()}
           >
             {readMut.isPending ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loading iconOnly size="md" className="h-3.5 w-3.5" />
             ) : isRead ? (
               <CheckCheck className="h-3.5 w-3.5" />
             ) : null}

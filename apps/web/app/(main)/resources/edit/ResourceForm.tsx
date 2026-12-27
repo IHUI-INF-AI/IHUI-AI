@@ -6,9 +6,10 @@
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
-import { Loader2, Upload, FileText, X } from 'lucide-react'
+import { Upload, FileText, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -235,7 +236,7 @@ export function ResourceForm({
 
         <div className="flex items-center gap-3 pt-2">
           <Button onClick={onSubmit} disabled={savePending}>
-            {savePending && <Loader2 className="h-4 w-4 animate-spin" />}
+            {savePending && <Loading iconOnly size="md" className="h-4 w-4" />}
             {isEdit ? t('submit.edit') : t('submit.create')}
           </Button>
           <Button variant="outline" onClick={onCancel}>

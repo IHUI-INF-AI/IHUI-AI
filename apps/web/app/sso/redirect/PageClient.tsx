@@ -7,7 +7,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 import { resolveApiBaseUrl } from '@/lib/api-base-url'
 import { isSafeNavigationTarget, parseAllowedOrigins } from '@/lib/sso-redirect-guard'
 import { buildSsoRedirectUrl } from '@ihui/shared'
@@ -178,7 +178,7 @@ export default function SsoRedirectPageClient() {
   return (
     <div className="px-4 py-4 flex min-h-0 flex-1 items-center justify-center overflow-y-auto">
       <div className="text-center space-y-2">
-        <Loader2 className="inline-block h-6 w-6 animate-spin text-muted-foreground" />
+        <Loading iconOnly size="md" className="inline-block h-6 w-6 text-muted-foreground" />
         <p className="text-muted-foreground text-body">正在跳转...</p>
       </div>
     </div>

@@ -12,7 +12,8 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { FileText, Loader2, Copy, ExternalLink, BookMarked } from 'lucide-react'
+import { FileText, Copy, ExternalLink, BookMarked } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { copyTextToClipboard } from '@/lib/clipboard'
@@ -145,7 +146,7 @@ export function VideoCard({ video, transcript, onLoadTranscript }: VideoCardProp
         <div className="mt-3 rounded-md bg-muted/40 p-3">
           {transcript?.loading ? (
             <p className="flex items-center gap-2 text-label text-muted-foreground">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loading iconOnly size="md" className="h-3.5 w-3.5" />
               {t('transcriptLoading')}
             </p>
           ) : transcript?.empty ? (
@@ -170,7 +171,7 @@ export function VideoCard({ video, transcript, onLoadTranscript }: VideoCardProp
                     disabled={saving || saved}
                   >
                     {saving ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <Loading iconOnly size="md" className="h-3.5 w-3.5" />
                     ) : (
                       <BookMarked className="h-3.5 w-3.5" />
                     )}

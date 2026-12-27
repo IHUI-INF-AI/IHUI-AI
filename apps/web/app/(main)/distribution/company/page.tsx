@@ -16,7 +16,6 @@ import {
   TrendingUp,
   Wallet,
   Crown,
-  Loader2,
 } from 'lucide-react'
 
 import { fetchApi, unwrapApiResult } from '@/lib/api'
@@ -26,7 +25,7 @@ import {
   getDayMonthSummary,
   type DayMonthSummary,
 } from '@ihui/api-client'
-import { Badge, Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Badge, Button, Card, CardContent } from '@ihui/ui-react'
 import { Avatar } from '@/components/data'
 import { useAuthStore } from '@/stores/auth'
 import { AuthGatePrompt } from '@/components/common'
@@ -169,7 +168,7 @@ export default function DistributionCompanyPage() {
       {/* 2026-09-30 登录态门 */}
       {!ready ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('checkingAuth')}
         </div>
       ) : !allow ? (
@@ -189,7 +188,7 @@ export default function DistributionCompanyPage() {
             <CardContent className="min-[640px]:p-3 flex flex-wrap items-center justify-between gap-4 p-3">
               <div className="flex items-center gap-3">
                 {loading ? (
-                  <Loader2 className="h-12 w-12 animate-spin text-muted-foreground" />
+                  <Loading iconOnly size="md" className="h-12 w-12 text-muted-foreground" />
                 ) : (
                   <Avatar src={user?.avatar} fallback={initials} name={user?.nickname} size="lg" />
                 )}
@@ -230,7 +229,7 @@ export default function DistributionCompanyPage() {
                       <Icon className={cn('h-4 w-4', s.tone)} />
                     </div>
                     {loading ? (
-                      <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                      <Loading iconOnly size="md" className="h-5 w-5 text-muted-foreground" />
                     ) : (
                       <div className={cn('page-heading', s.tone)}>
                         {s.valueCents !== undefined ? (
@@ -267,7 +266,7 @@ export default function DistributionCompanyPage() {
                   <div key={s.label} className="rounded-lg bg-muted/40 px-4 py-3 text-center">
                     <div className="text-label text-muted-foreground">{s.label}</div>
                     {teamLoading ? (
-                      <Loader2 className="mx-auto mt-1 h-5 w-5 animate-spin text-muted-foreground" />
+                      <Loading iconOnly size="md" className="mx-auto mt-1 h-5 w-5 text-muted-foreground" />
                     ) : (
                       <div className="mt-1 text-display font-bold">{s.value}</div>
                     )}

@@ -27,7 +27,6 @@ import {
   ExternalLink,
   Gauge,
   Gift,
-  Loader2,
   LogIn,
   RefreshCw,
   RotateCcw,
@@ -53,7 +52,7 @@ import { cn } from '@/lib/utils'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { FreeTokenClaimDialog } from './FreeTokenClaimDialog'
-import { Button, Textarea } from '@ihui/ui-react'
+import { Loading, Button, Textarea } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { formatYuanFromCents as fmtYuan } from './format'
 import { createDateFormatter } from '@/lib/date-format'
@@ -357,7 +356,7 @@ export function FreeTokenRadar({ embedded = false }: { embedded?: boolean } = {}
             className="inline-flex items-center gap-1.5 rounded-md border border-line-container px-2.5 py-1.5 text-label text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
           >
             {loading ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loading iconOnly size="md" className="h-3.5 w-3.5" />
             ) : (
               <RefreshCw className="h-3.5 w-3.5" />
             )}
@@ -473,7 +472,7 @@ export function FreeTokenRadar({ embedded = false }: { embedded?: boolean } = {}
               className="inline-flex items-center gap-1 rounded-md bg-cta px-2.5 py-1.5 text-size-badge font-medium text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
             >
               {reportBusy ? (
-                <Loader2 className="h-3 w-3 animate-spin" />
+                <Loading iconOnly size="md" className="h-3 w-3" />
               ) : (
                 <Send className="h-3 w-3" />
               )}
@@ -506,7 +505,7 @@ export function FreeTokenRadar({ embedded = false }: { embedded?: boolean } = {}
       {/* 加载 */}
       {loading && !data && (
         <div className="mt-4 flex items-center justify-center gap-2 py-8 text-label text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           {t('radarRetry')}
         </div>
       )}
@@ -722,7 +721,7 @@ export function FreeTokenRadar({ embedded = false }: { embedded?: boolean } = {}
                       )}
                     >
                       {busyId === offer.id ? (
-                        <Loader2 className="h-3 w-3 animate-spin" />
+                        <Loading iconOnly size="md" className="h-3 w-3" />
                       ) : offer.claimed ? (
                         <RotateCcw className="h-3 w-3" />
                       ) : (

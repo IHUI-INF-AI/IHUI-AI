@@ -8,9 +8,9 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { Loader2, Link2, Unlink } from 'lucide-react'
+import { Link2, Unlink } from 'lucide-react'
 
-import { Card, CardHeader, CardTitle, CardContent, Button } from '@ihui/ui-react'
+import { Loading, Card, CardHeader, CardTitle, CardContent, Button } from '@ihui/ui-react'
 import { PageShell, AuthGatePrompt } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { toast } from '@/components/common/Toaster'
@@ -140,14 +140,14 @@ export default function ConnectedAccountsPage() {
         <CardContent className="space-y-2">
           {!ready ? (
             <div className="py-10 text-center text-body text-muted-foreground">
-              <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 inline h-4 w-4" />
               {t('connectedAccountsLoading')}
             </div>
           ) : !allow ? (
             <AuthGatePrompt message={t('connectedAccountsLoginRequired')} />
           ) : isLoading ? (
             <div className="py-10 text-center text-body text-muted-foreground">
-              <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 inline h-4 w-4" />
               {t('connectedAccountsLoading')}
             </div>
           ) : error ? (

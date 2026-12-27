@@ -18,13 +18,12 @@ import {
   Database,
   Gauge,
   HeartPulse,
-  Loader2,
   Network,
   Radio,
   RefreshCw,
   XCircle,
 } from 'lucide-react'
-import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Loading, Badge, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 
 import { fetchAiServiceJson } from '@/lib/api'
 import { formatPercent } from '@/lib/format'
@@ -240,7 +239,7 @@ export default function OrchestrationPage() {
         <CardContent>
           {dashboardLoading && !dashboard ? (
             <div className="flex items-center justify-center gap-2 py-6 text-muted-foreground">
-              <Loader2 className="h-5 w-5 animate-spin" />
+              <Loading iconOnly size="md" className="h-5 w-5" />
               {t('loading')}
             </div>
           ) : dashboardError && !dashboard ? (
@@ -318,7 +317,7 @@ export default function OrchestrationPage() {
         <CardContent className="space-y-4">
           {dashboardLoading && !dashboard ? (
             <div className="flex items-center justify-center gap-2 py-6 text-muted-foreground">
-              <Loader2 className="h-5 w-5 animate-spin" />
+              <Loading iconOnly size="md" className="h-5 w-5" />
               {t('loading')}
             </div>
           ) : dashboardError && !dashboard ? (
@@ -463,7 +462,7 @@ export default function OrchestrationPage() {
         <CardContent>
           {eventsLoading && events.length === 0 ? (
             <div className="flex items-center justify-center gap-2 py-6 text-muted-foreground">
-              <Loader2 className="h-5 w-5 animate-spin" />
+              <Loading iconOnly size="md" className="h-5 w-5" />
               {t('loading')}
             </div>
           ) : eventsError && events.length === 0 ? (

@@ -11,10 +11,11 @@ import { formatMonthDayHm } from '@/lib/format'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { HelpCircle, Loader2, Send, MessageCircle } from 'lucide-react'
+import { HelpCircle, Send, MessageCircle } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -101,7 +102,7 @@ export default function EduQAPage() {
         domain="edu"
       >
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('checkingAuth')}
         </div>
       </FeaturePageShell>
@@ -139,7 +140,7 @@ export default function EduQAPage() {
             onClick={() => askMut.mutate()}
           >
             {askMut.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
             ) : (
               <Send className="h-4 w-4" />
             )}
@@ -170,7 +171,7 @@ export default function EduQAPage() {
 
       {isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>
       ) : error ? (

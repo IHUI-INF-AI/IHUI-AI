@@ -12,9 +12,10 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
-import { Plus, Save, Loader2, AlertCircle, RefreshCw, Play, Pencil } from 'lucide-react'
+import { Plus, Save, AlertCircle, RefreshCw, Play, Pencil } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import {
+  Loading,
   Card,
   CardHeader,
   CardTitle,
@@ -467,7 +468,7 @@ export default function AdminRelayParamOpsPage() {
               disabled={saveMut.isPending || !form.name.trim()}
             >
               {saveMut.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="h-4 w-4" />
               ) : (
                 <Save className="h-4 w-4" />
               )}
@@ -496,7 +497,7 @@ export default function AdminRelayParamOpsPage() {
             </div>
             <Button size="sm" onClick={() => dryRunMut.mutate()} disabled={dryRunMut.isPending}>
               {dryRunMut.isPending ? (
-                <Loader2 className="h-3 w-3 animate-spin" />
+                <Loading iconOnly size="md" className="h-3 w-3" />
               ) : (
                 <Play className="h-3 w-3" />
               )}

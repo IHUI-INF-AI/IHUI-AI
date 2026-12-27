@@ -7,14 +7,13 @@
 import { toFriendlyOr } from '@ihui/shared/utils'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { MoneyNumberText } from '@/components/common/MoneyNumberText'
 import { DataTable, type Column } from '@/components/data/DataTable'
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Loading, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import {
   formatYuan,
   formatYuanMoneyNumber,
@@ -93,7 +92,7 @@ export default function AdminMonetizationMarginPage() {
 
       {isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>
       ) : error ? (

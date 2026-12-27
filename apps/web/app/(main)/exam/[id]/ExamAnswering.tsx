@@ -6,9 +6,9 @@
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useTranslations } from 'next-intl'
-import { Loader2, Clock } from 'lucide-react'
+import { Clock } from 'lucide-react'
 
-import { Button, Card, CardContent, CardHeader, CardTitle, Textarea } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, CardHeader, CardTitle, Textarea } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 
 import { mmss } from './helpers'
@@ -116,7 +116,7 @@ export function ExamAnswering({
 
       <div className="flex items-center justify-between">
         <Button variant="outline" onClick={onSubmit} disabled={isPending}>
-          {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+          {isPending && <Loading iconOnly size="md" className="h-4 w-4" />}
           {t('submit')}
         </Button>
         {leftSec === 0 && <span className="text-label text-destructive">{t('timeUp')}</span>}

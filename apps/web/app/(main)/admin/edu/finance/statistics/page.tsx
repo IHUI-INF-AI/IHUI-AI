@@ -9,13 +9,14 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2, ChevronLeft, TrendingUp, DollarSign, ShoppingCart } from 'lucide-react'
+import { ChevronLeft, TrendingUp, DollarSign, ShoppingCart } from 'lucide-react'
 import { eduApi, buildQs, selectClass } from '@/lib/edu'
 import { cn } from '@/lib/utils'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { ErrorState } from '@/components/common/ErrorState'
 import {
+  Loading,
   Card,
   CardContent,
   Button,
@@ -110,7 +111,7 @@ export default function EduFinanceStatisticsPage() {
       </div>
       {isLoading ? (
         <div role="status" className="py-10 text-center text-muted-foreground">
-          <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 inline h-4 w-4" />
           {tc('loading')}
         </div>
       ) : !stats ? (

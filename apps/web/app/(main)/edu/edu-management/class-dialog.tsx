@@ -5,9 +5,9 @@
 'use client'
 
 import * as React from 'react'
-import { Loader2 } from 'lucide-react'
 
 import {
+  Loading,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -117,7 +117,7 @@ export function ClassDialogView({
 
         <DialogFooter>
           <Button onClick={handleSave} disabled={saving || !name.trim()}>
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {saving ? <Loading iconOnly size="md" className="h-4 w-4" /> : null}
             {labels.createButton}
           </Button>
         </DialogFooter>

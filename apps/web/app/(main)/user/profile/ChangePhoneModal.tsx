@@ -7,9 +7,8 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
-import { Loader2 } from 'lucide-react'
 import { toUserFriendlyMessage } from '@ihui/shared'
-import { Button, Input, Label } from '@ihui/ui-react'
+import { Loading, Button, Input, Label } from '@ihui/ui-react'
 import { Modal } from '@/components/feedback/Modal'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -174,7 +173,7 @@ export function ChangePhoneModal({ open, onClose, oldPhone, onSuccess }: Props) 
             {t('cancel')}
           </Button>
           <Button type="button" onClick={onSubmit} disabled={submitting}>
-            {submitting && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+            {submitting && <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" />}
             {t('confirmChange')}
           </Button>
         </>
@@ -204,7 +203,7 @@ export function ChangePhoneModal({ open, onClose, oldPhone, onSuccess }: Props) 
               disabled={oldCountdown > 0 || sendingOld}
               className="shrink-0 whitespace-nowrap"
             >
-              {sendingOld && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+              {sendingOld && <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" />}
               {oldCountdown > 0 ? t('resend', { seconds: oldCountdown }) : t('sendOldCode')}
             </Button>
           </div>
@@ -241,7 +240,7 @@ export function ChangePhoneModal({ open, onClose, oldPhone, onSuccess }: Props) 
               disabled={newCountdown > 0 || sendingNew}
               className="shrink-0 whitespace-nowrap"
             >
-              {sendingNew && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+              {sendingNew && <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" />}
               {newCountdown > 0 ? t('resend', { seconds: newCountdown }) : t('sendNewCode')}
             </Button>
           </div>

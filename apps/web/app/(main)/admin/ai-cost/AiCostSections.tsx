@@ -7,10 +7,10 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useTranslations, useLocale } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
-import { Users, AlertTriangle, Crown, Loader2 } from 'lucide-react'
+import { Users, AlertTriangle, Crown } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Loading, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatNumber as fmtNum } from '@/lib/date-utils'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -200,7 +200,7 @@ export function BudgetAlertsSection() {
       <CardContent>
         {isLoading ? (
           <div className="empty-state-center">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
             {t('loading')}
           </div>
         ) : error ? (

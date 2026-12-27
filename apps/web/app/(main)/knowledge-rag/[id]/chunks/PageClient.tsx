@@ -9,10 +9,10 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, Loader2, ChevronDown, ChevronUp, Hash, FileText } from 'lucide-react'
+import { ArrowLeft, ChevronDown, ChevronUp, Hash, FileText } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent } from '@ihui/ui-react'
+import { Loading, Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -72,7 +72,7 @@ export default function KnowledgeRagChunksPage() {
   if (isLoading || docLoading) {
     return (
       <div className="empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         {t('loading')}
       </div>
     )

@@ -8,10 +8,11 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { Activity, Download, Gauge, Loader2, TrendingUp, Zap } from 'lucide-react'
+import { Activity, Download, Gauge, TrendingUp, Zap } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { neutralizeFormulaCell } from '@/lib/export-utils'
 import {
+  Loading,
   Button,
   Input,
   Select,
@@ -271,7 +272,7 @@ export default function RelayUsagePage() {
     return (
       <PageShell className="space-y-4">
         <p className="flex items-center justify-center gap-2 py-10 text-center text-body text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           {tc('loading')}
         </p>
       </PageShell>
@@ -415,7 +416,7 @@ export default function RelayUsagePage() {
               {isLoading ? (
                 <tr>
                   <td colSpan={11} className="px-3 py-8 text-center text-muted-foreground">
-                    <Loader2 className="mr-2 inline h-4 w-4 animate-spin" aria-hidden />
+                    <Loading iconOnly size="md" className="mr-2 inline h-4 w-4" />
                     {t('loading')}
                   </td>
                 </tr>
@@ -494,7 +495,7 @@ export default function RelayUsagePage() {
             disabled={exporting || anaLoading}
           >
             {exporting ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              <Loading iconOnly size="md" className="h-4 w-4" />
             ) : (
               <Download className="h-4 w-4" aria-hidden />
             )}
@@ -544,7 +545,7 @@ export default function RelayUsagePage() {
           />
         ) : anaLoading ? (
           <div className="rounded-lg bg-card p-3 min-[640px]:p-3 text-center text-body text-muted-foreground">
-            <Loader2 className="mr-2 inline h-4 w-4 animate-spin" aria-hidden />
+            <Loading iconOnly size="md" className="mr-2 inline h-4 w-4" />
             {t('loading')}
           </div>
         ) : !analytics || analytics.latency.count === 0 ? (

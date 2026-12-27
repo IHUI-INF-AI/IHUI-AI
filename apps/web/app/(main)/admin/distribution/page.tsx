@@ -12,7 +12,6 @@ import {
   TrendingUp,
   Clock,
   CalendarPlus,
-  Loader2,
   ArrowRight,
   ShoppingCart,
   Receipt,
@@ -21,7 +20,7 @@ import {
 } from 'lucide-react'
 
 import { fetchApiOrFallback as safeFetch } from '@/lib/api'
-import { Card, CardContent } from '@ihui/ui-react'
+import { Loading, Card, CardContent } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { AdminPageContainer } from '@/components/common'
 import { MoneyNumberText } from '@/components/common/MoneyNumberText'
@@ -130,7 +129,7 @@ export default function AdminDistributionPage() {
                 </div>
                 <div className="mt-2 page-title">
                   {loading ? (
-                    <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                    <Loading iconOnly size="md" className="h-6 w-6 text-muted-foreground" />
                   ) : s.valueCents !== undefined ? (
                     <MoneyNumberText
                       value={s.valueCents}

@@ -15,7 +15,6 @@ import {
   Clock,
   ExternalLink,
   GraduationCap,
-  Loader2,
 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
@@ -24,6 +23,7 @@ import { ListPager, PageShell } from '@/components/common'
 
 import { AiAlert } from '@/components/ai/ai-assist'
 import {
+  Loading,
   Badge,
   Button,
   Card,
@@ -332,7 +332,7 @@ export default function EduAICoursesPage() {
 
         {isLoading ? (
           <div className="empty-state-center">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
             {t('loading')}
           </div>
         ) : error ? (
@@ -380,7 +380,7 @@ export default function EduAICoursesPage() {
           <div className="max-h-[60vh] space-y-3 overflow-y-auto pr-1">
             {detailQuery.isLoading ? (
               <div className="empty-state-center">
-                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
                 {t('loading')}
               </div>
             ) : detailQuery.isError ? (

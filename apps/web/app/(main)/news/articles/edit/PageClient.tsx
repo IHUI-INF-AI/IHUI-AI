@@ -11,7 +11,8 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, Edit, Loader2 } from 'lucide-react'
+import { ArrowLeft, Edit } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 
 import {
   getArticleDetail,
@@ -108,7 +109,7 @@ export default function ArticleEditPage() {
   if (loadingDetail && isEdit) {
     return (
       <div className="flex justify-center py-8">
-        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+        <Loading iconOnly size="md" className="h-5 w-5 text-muted-foreground" />
       </div>
     )
   }

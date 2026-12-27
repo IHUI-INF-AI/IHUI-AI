@@ -10,10 +10,11 @@ import { formatPrice } from '@ihui/shared/utils/format'
 import * as React from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { LineChart, TrendingUp, Loader2, History, Coins, Clock, ChevronRight } from 'lucide-react'
+import { LineChart, TrendingUp, History, Coins, Clock, ChevronRight } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -249,7 +250,7 @@ export default function StockAnalysePage() {
             className="gap-1.5"
           >
             {analysing ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
             ) : (
               <TrendingUp className="h-4 w-4" />
             )}
@@ -319,7 +320,7 @@ export default function StockAnalysePage() {
             <AuthGatePrompt />
           ) : historyQuery.isLoading ? (
             <div className="flex items-center justify-center gap-2 py-8 text-muted-foreground">
-              <Loader2 className="h-5 w-5 animate-spin" />
+              <Loading iconOnly size="md" className="h-5 w-5" />
               {tc('loading')}
             </div>
           ) : historyQuery.isError ? (

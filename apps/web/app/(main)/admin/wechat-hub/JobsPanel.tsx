@@ -9,8 +9,9 @@ import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CalendarClock, Loader2, Play, Plus } from 'lucide-react'
+import { CalendarClock, Play, Plus } from 'lucide-react'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -290,7 +291,7 @@ export default function JobsPanel({ accountId }: { accountId: string }) {
           <div className="flex flex-wrap items-center gap-2">
             <Button onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending}>
               {saveMutation.isPending ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
               ) : (
                 <Plus className="mr-2 h-4 w-4" />
               )}
@@ -302,7 +303,7 @@ export default function JobsPanel({ accountId }: { accountId: string }) {
               disabled={runNowMutation.isPending}
             >
               {runNowMutation.isPending ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
               ) : (
                 <Play className="mr-2 h-4 w-4" />
               )}
@@ -320,7 +321,7 @@ export default function JobsPanel({ accountId }: { accountId: string }) {
         <CardContent className="space-y-2">
           {jobsQuery.isLoading ? (
             <div className="font-[weight:inherit] flex items-center gap-2 text-body text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" /> {t('loading')}
+              <Loading iconOnly size="md" className="h-4 w-4" /> {t('loading')}
             </div>
           ) : jobs.length === 0 ? (
             <div className="font-[weight:inherit] text-body text-muted-foreground">

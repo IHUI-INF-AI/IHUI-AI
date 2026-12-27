@@ -10,10 +10,10 @@ import { createDateFormatter, formatWithDateFormatter } from '@/lib/date-format'
 import { useParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { ArrowLeft, Check, X, Loader2, Award } from 'lucide-react'
+import { ArrowLeft, Check, X, Award } from 'lucide-react'
 
 import { getMyRecords } from '@ihui/api-client'
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Loading, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -88,7 +88,7 @@ export default function ExamResultPage() {
       <div className="mx-auto w-full max-w-3xl space-y-4">
         {backLink}
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>
       </div>

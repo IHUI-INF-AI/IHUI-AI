@@ -6,9 +6,9 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
 
 import {
+  Loading,
   Button,
   Input,
   Label,
@@ -149,7 +149,7 @@ export function FeedbackForm({
               {tc('cancel')}
             </Button>
             <Button type="submit" disabled={isPending}>
-              {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {isPending && <Loading iconOnly size="md" className="mr-2 h-4 w-4" />}
               {isPending ? t('submitting') : t('submit')}
             </Button>
           </div>

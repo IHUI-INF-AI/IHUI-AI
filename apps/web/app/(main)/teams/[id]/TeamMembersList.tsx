@@ -6,9 +6,8 @@
 
 import { useTranslations } from 'next-intl'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
-import { Loader2 } from 'lucide-react'
 import { Avatar } from '@/components/data/Avatar'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import { fmt } from './helpers'
@@ -43,7 +42,7 @@ export function TeamMembersList({
   if (isLoading) {
     return (
       <div className="empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         {t('loading')}
       </div>
     )

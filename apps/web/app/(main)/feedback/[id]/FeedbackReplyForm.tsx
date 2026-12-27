@@ -6,9 +6,10 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, MessageSquare } from 'lucide-react'
+import { MessageSquare } from 'lucide-react'
 
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -113,7 +114,7 @@ export function FeedbackReplyForm({
 
           <div className="flex justify-end">
             <Button type="submit" disabled={isPending}>
-              {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {isPending && <Loading iconOnly size="md" className="mr-2 h-4 w-4" />}
               {isPending ? tc('submitting') : tc('submitReply')}
             </Button>
           </div>

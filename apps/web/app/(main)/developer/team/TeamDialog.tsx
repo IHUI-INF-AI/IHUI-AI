@@ -4,8 +4,7 @@
 
 'use client'
 
-import { Loader2 } from 'lucide-react'
-import { Button, Input, Label, SelectableChip } from '@ihui/ui-react'
+import { Loading, Button, Input, Label, SelectableChip } from '@ihui/ui-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@ihui/ui-react'
 import { ROLE_CONFIG, ROLE_OPTIONS } from './types'
 import type { TeamMember } from './types'
@@ -77,7 +76,7 @@ export function TeamDialog({
             disabled={!email.trim() || isPending}
             className="whitespace-nowrap"
           >
-            {isPending && <Loader2 className="mr-1 h-4 w-4 shrink-0 animate-spin" />}
+            {isPending && <Loading iconOnly size="md" className="mr-1 h-4 w-4 shrink-0" />}
             <span className="whitespace-nowrap">{isEdit ? '保存' : '邀请'}</span>
           </Button>
         </DialogFooter>

@@ -13,12 +13,12 @@ import { useRouter } from 'next/navigation'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
 import { useTranslations } from 'next-intl'
-import { Loader2, ChevronLeft, Clock, Send } from 'lucide-react'
+import { ChevronLeft, Clock, Send } from 'lucide-react'
 import { getExamById, getExamPaper, startExam, submitExamRecord } from '@ihui/api-client'
 import { fetchAllExams } from '@/lib/edu'
 import { cn } from '@/lib/utils'
 import { useDeadlineCountdown } from '@/hooks/use-deadline-countdown'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
 import { AnswerInput } from './AnswerInput'
 import { PaperSelectCard } from './PaperSelectCard'
 import { TYPE_LABEL_KEY } from './helpers'
@@ -174,7 +174,7 @@ function AnswerOnlineContent() {
               disabled={submitMut.isPending}
             >
               {submitMut.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="h-4 w-4" />
               ) : (
                 <Send className="h-4 w-4" />
               )}
@@ -184,7 +184,7 @@ function AnswerOnlineContent() {
 
           {isLoading ? (
             <div role="status" className="py-10 text-center text-muted-foreground">
-              <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 inline h-4 w-4" />
               {t('loadingQuestions')}
             </div>
           ) : questionsError ? (
@@ -236,7 +236,7 @@ export default function EduAnswerOnlinePage() {
     <React.Suspense
       fallback={
         <div role="status" className="flex items-center justify-center py-12 text-muted-foreground">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>
       }

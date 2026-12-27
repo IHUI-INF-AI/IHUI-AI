@@ -13,7 +13,6 @@ import {
   Activity,
   Bot,
   CheckCircle2,
-  Loader2,
   Network,
   Plus,
   RefreshCw,
@@ -21,6 +20,7 @@ import {
   XCircle,
 } from 'lucide-react'
 import {
+  Loading,
   Badge,
   Button,
   Card,
@@ -368,7 +368,7 @@ export default function A2APage() {
 
           {agentsLoading ? (
             <div className="flex items-center justify-center gap-2 rounded-lg py-10 text-muted-foreground">
-              <Loader2 className="h-5 w-5 animate-spin" />
+              <Loading iconOnly size="md" className="h-5 w-5" />
             </div>
           ) : agentsError ? (
             <AiAlert
@@ -487,7 +487,7 @@ export default function A2APage() {
             <div className="flex flex-wrap items-center gap-3">
               <Button onClick={() => void handleRegister()} disabled={registerLoading}>
                 {registerLoading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loading iconOnly size="md" className="h-4 w-4" />
                 ) : (
                   <Plus className="h-4 w-4" />
                 )}
@@ -576,7 +576,7 @@ export default function A2APage() {
               <div className="flex flex-wrap items-center gap-3">
                 <Button onClick={() => void handleSendTask()} disabled={sendLoading}>
                   {sendLoading ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loading iconOnly size="md" className="h-4 w-4" />
                   ) : (
                     <Send className="h-4 w-4" />
                   )}
@@ -620,7 +620,7 @@ export default function A2APage() {
                     ) : currentTask.status === 'failed' ? (
                       <XCircle className="h-3.5 w-3.5" />
                     ) : (
-                      <Loader2 className={cn('h-3.5 w-3.5', 'animate-spin')} />
+                      <Loading iconOnly size="md" className={cn('h-3.5 w-3.5', 'animate-spin')} />
                     )}
                     {t(STATUS_LABEL_KEYS[currentTask.status])}
                   </Badge>
@@ -634,7 +634,7 @@ export default function A2APage() {
 
                 {(currentTask.status === 'pending' || currentTask.status === 'running') && (
                   <p className="flex items-center gap-1.5 text-label text-muted-foreground">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <Loading iconOnly size="md" className="h-3.5 w-3.5" />
                     {t('pollHint')}
                   </p>
                 )}

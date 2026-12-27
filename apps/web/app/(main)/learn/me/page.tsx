@@ -12,7 +12,6 @@ import {
   BookOpen,
   Award,
   BarChart3,
-  Loader2,
   StickyNote,
   ScrollText,
   FileText,
@@ -27,7 +26,7 @@ import {
 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Loading, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { Button } from '@ihui/ui-react'
 import {
   DropdownMenu,
@@ -110,7 +109,7 @@ export default function StudentCenterPage() {
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="sm" disabled={generating}>
               {generating ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
               ) : (
                 <Download className="mr-2 h-4 w-4" />
               )}
@@ -138,7 +137,7 @@ export default function StudentCenterPage() {
         <AuthGatePrompt message={tc('loginRequired')} />
       ) : isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>
       ) : error ? (

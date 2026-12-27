@@ -9,9 +9,9 @@ import { useTranslations } from 'next-intl'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { confirmDialog } from '@/components/feedback'
 import Image from 'next/image'
-import { Upload, Loader2, Image as ImageIcon } from 'lucide-react'
+import { Upload, Image as ImageIcon } from 'lucide-react'
 
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
@@ -71,7 +71,7 @@ export default function AssetsPage() {
     <AdminPageContainer>
       <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
 
-      {loading && <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />}
+      {loading && <Loading iconOnly size="md" className="h-5 w-5 text-muted-foreground" />}
       {error && (
         <ErrorState
           message={t('loadFailedTitle')}

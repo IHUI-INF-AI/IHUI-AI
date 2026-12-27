@@ -4,8 +4,9 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Loader2, Save } from 'lucide-react'
+import { Save } from 'lucide-react'
 import {
+  Loading,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -70,7 +71,7 @@ export function GradesDialog({
         {err && <div className="form-error">{err}</div>}
         {loading ? (
           <div role="status" className="flex items-center justify-center gap-2 py-6 text-body text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="h-4 w-4" />
             {t('loading')}
           </div>
         ) : error ? (
@@ -129,7 +130,7 @@ export function GradesDialog({
             {t('cancel')}
           </Button>
           <Button onClick={onSubmit} disabled={cannotSubmit}>
-            {pending && <Loader2 className="h-4 w-4 animate-spin" />}
+            {pending && <Loading iconOnly size="md" className="h-4 w-4" />}
             <Save className="h-4 w-4" />
             {t('submit')}
           </Button>

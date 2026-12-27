@@ -12,7 +12,6 @@ import { useTranslations } from 'next-intl'
 import {
   Map as MapIcon,
   Layers,
-  Loader2,
   ChevronRight,
   BookOpen,
   Users,
@@ -21,7 +20,7 @@ import {
 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent, CardHeader, CardTitle, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@ihui/ui-react'
+import { Loading, Card, CardContent, CardHeader, CardTitle, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { ListPager, PageShell } from '@/components/common'
 import { formatCny } from '@/lib/display-currency'
@@ -239,7 +238,7 @@ export default function EduAiLearnMapPage() {
 
         {mapQuery.isLoading ? (
           <div className="empty-state-center">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
             {t('loading')}
           </div>
         ) : mapQuery.error ? (
@@ -320,7 +319,7 @@ export default function EduAiLearnMapPage() {
 
         {topicQuery.isLoading ? (
           <div className="empty-state-center">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
             {t('loading')}
           </div>
         ) : topicQuery.error ? (
@@ -413,7 +412,7 @@ export default function EduAiLearnMapPage() {
 
           {mapDetailQuery.isLoading ? (
             <div className="flex items-center justify-center gap-2 py-8 text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
               {t('loading')}
             </div>
           ) : mapDetailQuery.isError ? (
@@ -490,7 +489,7 @@ export default function EduAiLearnMapPage() {
 
           {topicDetailQuery.isLoading ? (
             <div className="flex items-center justify-center gap-2 py-8 text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
               {t('loading')}
             </div>
           ) : topicDetailQuery.isError ? (
@@ -529,7 +528,7 @@ export default function EduAiLearnMapPage() {
 
                 {topicLessonsQuery.isLoading ? (
                   <div className="flex items-center justify-center gap-2 py-6 text-muted-foreground">
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loading iconOnly size="md" className="h-4 w-4" />
                     {t('loading')}
                   </div>
                 ) : topicLessonsQuery.isError ? (

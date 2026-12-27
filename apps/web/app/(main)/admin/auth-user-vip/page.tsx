@@ -9,12 +9,13 @@ import { makeCloseFormHandler, makeOpenFormHandler, openEditFormDialog } from '@
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
-import { Loader2, Plus, Download, Crown } from 'lucide-react'
+import { Plus, Download, Crown } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { exportAllFromApi, stripPagingParams } from '@/lib/export-utils'
 import { HasPermi } from '@/components/auth/HasPermi'
 import {
+  Loading,
   Button,
   Dialog,
   DialogContent,
@@ -197,7 +198,7 @@ export default function AuthUserVipPage() {
               disabled={delMut.isPending}
               onClick={() => delId && delMut.mutate(delId)}
             >
-              {delMut.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+              {delMut.isPending && <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" />}
               {t('delete')}
             </Button>
           </DialogFooter>

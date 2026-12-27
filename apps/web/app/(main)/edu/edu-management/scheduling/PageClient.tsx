@@ -13,7 +13,6 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import {
   Plus,
-  Loader2,
   AlertCircle,
   CheckCircle2,
   XCircle,
@@ -46,6 +45,7 @@ import { ErrorState } from '@/components/common/ErrorState'
 import { FeaturePageShell } from '@/components/layout'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import {
+  Loading,
   Card,
   CardContent,
   Button,
@@ -402,7 +402,7 @@ export default function SchedulingPage() {
         domain="edu"
       >
         <div className="flex items-center justify-center py-16 text-muted-foreground">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading.text')}
         </div>
       </FeaturePageShell>
@@ -431,7 +431,7 @@ export default function SchedulingPage() {
         domain="edu"
       >
         <div className="flex items-center justify-center py-16 text-muted-foreground">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading.text')}
         </div>
       </FeaturePageShell>
@@ -523,7 +523,7 @@ export default function SchedulingPage() {
                 disabled={autoGenerate.isPending || !selectedTermId}
               >
                 {autoGenerate.isPending ? (
-                  <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+                  <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
                 ) : (
                   <MagicIcon className="mr-1 h-3.5 w-3.5" />
                 )}
@@ -536,7 +536,7 @@ export default function SchedulingPage() {
                 disabled={checkConflicts.isPending || !selectedTermId}
               >
                 {checkConflicts.isPending ? (
-                  <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+                  <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
                 ) : (
                   <Siren className="mr-1 h-3.5 w-3.5" />
                 )}
@@ -544,7 +544,7 @@ export default function SchedulingPage() {
               </Button>
               {rulesLoading && (
                 <div className="ml-auto flex items-center text-label text-muted-foreground">
-                  <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+                  <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
                   {t('loading.text')}
                 </div>
               )}
@@ -554,7 +554,7 @@ export default function SchedulingPage() {
           {rulesLoading ? (
             <Card>
               <CardContent className="flex items-center justify-center py-12 text-muted-foreground">
-                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
                 {t('loading.rules')}
               </CardContent>
             </Card>
@@ -673,7 +673,7 @@ export default function SchedulingPage() {
               </Button>
               {teacherSchedulesLoading && (
                 <div className="ml-auto flex items-center text-label text-muted-foreground">
-                  <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+                  <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
                   {t('loading.text')}
                 </div>
               )}
@@ -683,7 +683,7 @@ export default function SchedulingPage() {
           {teacherSchedulesLoading ? (
             <Card>
               <CardContent className="flex items-center justify-center py-12 text-muted-foreground">
-                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
                 {t('loading.teachers')}
               </CardContent>
             </Card>
@@ -788,7 +788,7 @@ export default function SchedulingPage() {
           {changesLoading ? (
             <Card>
               <CardContent className="flex items-center justify-center py-12 text-muted-foreground">
-                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
                 {t('loading.changes')}
               </CardContent>
             </Card>

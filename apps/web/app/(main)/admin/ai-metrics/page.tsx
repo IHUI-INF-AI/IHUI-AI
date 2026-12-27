@@ -8,11 +8,11 @@ import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations, useLocale } from 'next-intl'
-import { Activity, Database, Crown, AlertCircle, Loader2, RefreshCw, Code2 } from 'lucide-react'
+import { Activity, Database, Crown, AlertCircle, RefreshCw, Code2 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { getFimMetricsSummary } from '@ihui/api-client'
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Loading, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
 import { formatHitRate as hitRate } from '@/lib/format'
@@ -222,7 +222,7 @@ export default function AiMetricsPage() {
       </div>
 
       <div className="flex items-center justify-end gap-2 text-label text-muted-foreground">
-        {loading ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
+        {loading ? <Loading iconOnly size="md" className="h-3 w-3" /> : <RefreshCw className="h-3 w-3" />}
         <span>
           {showError
             ? t('loadFailed')

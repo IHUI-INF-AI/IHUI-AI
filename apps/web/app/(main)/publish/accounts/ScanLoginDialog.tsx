@@ -25,7 +25,6 @@
 
 import * as React from 'react'
 import {
-  Loader2,
   QrCode,
   CheckCircle2,
   XCircle,
@@ -53,6 +52,7 @@ import { openExternalUrl } from '@/lib/tauri-bridge'
 import { Textarea } from '@/components/form/Textarea'
 
 import {
+  Loading,
   Button,
   Dialog,
   DialogContent,
@@ -884,7 +884,7 @@ export function ScanLoginDialog({
         onClick={() => void handleFormSubmit('submit')}
         disabled={formBusy}
       >
-        {formBusy && <Loader2 className="h-4 w-4 animate-spin" />}
+        {formBusy && <Loading iconOnly size="md" className="h-4 w-4" />}
         {formBusy ? '正在登录…' : formMethod === 'email' ? '登录网易号' : '提交验证码登录'}
       </Button>
     </div>
@@ -991,7 +991,7 @@ export function ScanLoginDialog({
                     disabled={!platform || isBusy}
                     className="w-full"
                   >
-                    {isBusy && <Loader2 className="h-4 w-4 animate-spin" />}
+                    {isBusy && <Loading iconOnly size="md" className="h-4 w-4" />}
                     <QrCode className="h-4 w-4" />
                     {isBusy ? t('accounts.preparingQr') : t('accounts.startScanLogin')}
                   </Button>
@@ -1033,7 +1033,7 @@ export function ScanLoginDialog({
                     onClick={() => void handleChromeImport()}
                   >
                     {chromeLaunching ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <Loading iconOnly size="md" className="h-4 w-4" />
                     ) : (
                       <ImportIcon className="h-4 w-4" />
                     )}
@@ -1050,7 +1050,7 @@ export function ScanLoginDialog({
 
           {phase === 'starting' && (
             <div className="flex flex-col items-center gap-3 py-4">
-              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+              <Loading iconOnly size="md" className="h-8 w-8 text-muted-foreground" />
               <p className="text-body text-muted-foreground">
                 {t('accounts.loadingStage.booting')}
               </p>
@@ -1086,7 +1086,7 @@ export function ScanLoginDialog({
                     className="relative flex h-60 w-60 animate-pulse items-center justify-center rounded-md border border-dashed border-line-container bg-background"
                     data-testid="qr-placeholder"
                   >
-                    <Loader2 className="h-10 w-10 animate-spin text-primary" />
+                    <Loading iconOnly size="md" className="h-10 w-10 text-primary" />
                     <span className="absolute bottom-3 text-label tabular-nums text-muted-foreground">
                       {t('accounts.elapsedSeconds', { seconds: elapsedSeconds.toFixed(1) })}
                     </span>
@@ -1233,7 +1233,7 @@ export function ScanLoginDialog({
                 {t('accounts.back')}
               </Button>
               <Button onClick={handleImportCookies} disabled={!cookiesInput.trim() || importing}>
-                {importing && <Loader2 className="h-4 w-4 animate-spin" />}
+                {importing && <Loading iconOnly size="md" className="h-4 w-4" />}
                 {t('accounts.saveCookies')}
               </Button>
             </>

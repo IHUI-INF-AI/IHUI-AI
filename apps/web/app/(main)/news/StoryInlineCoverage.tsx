@@ -7,7 +7,8 @@
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { useNewsStoryDetail } from '@ihui/shared/hooks/use-news-story-detail'
-import { ChevronRight, Loader2, Sparkles } from 'lucide-react'
+import { ChevronRight, Sparkles } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 import { formatNewsClock, formatNewsCompactDateTime } from './helpers'
 
 interface Props {
@@ -33,7 +34,7 @@ export function StoryInlineCoverage({ storyId, excludeArticleId }: Props) {
         className="mx-4 mb-4 flex items-center gap-2 rounded-xl bg-muted/50 px-3 py-2.5 text-caption text-muted-foreground lg:mx-5"
         role="status"
       >
-        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+        <Loading iconOnly size="md" className="h-3.5 w-3.5" />
         {common('loading')}
       </div>
     )

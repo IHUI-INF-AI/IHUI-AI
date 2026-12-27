@@ -10,7 +10,8 @@ import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
-import { Bell, Loader2, ReceiptText, Settings, Wallet } from 'lucide-react'
+import { Bell, ReceiptText, Settings, Wallet } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 
 import { fetchApi } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth'
@@ -124,7 +125,7 @@ export default function ProfilePage() {
     return (
       <PageShell className="space-y-4">
         <div className="flex justify-center py-16 text-muted-foreground">
-          <Loader2 className="h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="h-5 w-5" />
         </div>
       </PageShell>
     )

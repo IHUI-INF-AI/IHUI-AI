@@ -11,9 +11,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt, PageShell } from '@/components/common'
-import { AlertCircle, ArrowRight, Loader2, RotateCw } from 'lucide-react'
+import { AlertCircle, ArrowRight, RotateCw } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchSources, fetchVisualization, updateSources } from '@/lib/context-api'
 import { SourceList } from '@/components/context/SourceList'
 import { TokenPieChart } from '@/components/context/TokenPieChart'
@@ -106,7 +106,7 @@ export default function ContextOverviewPage() {
         <AuthGatePrompt message={tGate('loginRequired')} />
       ) : isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
           {t('loading')}
         </div>
       ) : sourcesQ.error || vizQ.error ? (

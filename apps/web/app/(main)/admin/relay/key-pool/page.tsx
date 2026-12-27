@@ -24,7 +24,7 @@ import {
   Input,
   KeyRound,
   Label,
-  Loader2,
+  Loading,
   Plus,
   Power,
   RefreshCw,
@@ -464,7 +464,7 @@ export default function AdminRelayKeyPoolPage() {
                 {t('cancel')}
               </Button>
               <Button type="submit" size="sm" disabled={addMutation.isPending}>
-                {addMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                {addMutation.isPending && <Loading iconOnly size="md" className="h-4 w-4" />}
                 {t('save')}
               </Button>
             </DialogFooter>

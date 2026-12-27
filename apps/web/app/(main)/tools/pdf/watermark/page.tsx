@@ -5,9 +5,9 @@
 'use client'
 
 import * as React from 'react'
-import { Loader2, FileText, X } from 'lucide-react'
+import { FileText, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Button, Input, Label, SelectableChip } from '@ihui/ui-react'
+import { Loading, Button, Input, Label, SelectableChip } from '@ihui/ui-react'
 import { processPdfWatermark } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
 import {
@@ -181,7 +181,7 @@ export default function PdfWatermarkPage() {
       </div>
       <div className="flex items-center gap-3">
         <Button onClick={handleSubmit} disabled={loading || !file}>
-          {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+          {loading && <Loading iconOnly size="md" className="h-4 w-4" />}
           {loading ? t('submitting') : t('submit')}
         </Button>
       </div>

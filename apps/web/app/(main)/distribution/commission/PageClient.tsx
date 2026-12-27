@@ -10,11 +10,12 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { DollarSign, Loader2, ArrowLeft } from 'lucide-react'
+import { DollarSign, ArrowLeft } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 
 import {
+  Loading,
   Card,
   CardContent,
   Table,
@@ -156,7 +157,7 @@ export default function MyCommissionPage() {
       {/* 2026-09-30 登录态门；2026-12-11 文案走词库（原先英文态直接露中文） */}
       {!ready ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('checkingAuth')}
         </div>
       ) : !allow ? (
@@ -177,7 +178,7 @@ export default function MyCommissionPage() {
                 <CardContent className="min-[640px]:p-3 space-y-1 p-3">
                   <div className="text-label text-muted-foreground">{s.label}</div>
                   {s.loading ? (
-                    <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                    <Loading iconOnly size="md" className="h-4 w-4 text-muted-foreground" />
                   ) : (
                     <div className="page-heading">
                       {s.valueCents !== undefined ? (
@@ -215,7 +216,7 @@ export default function MyCommissionPage() {
                   {listQ.isLoading ? (
                     <TableRow>
                       <TableCell colSpan={6} className="empty-state">
-                        <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
+                        <Loading iconOnly size="md" className="mr-2 inline h-4 w-4" />
                         {t('loading')}
                       </TableCell>
                     </TableRow>

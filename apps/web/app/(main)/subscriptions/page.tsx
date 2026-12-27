@@ -8,10 +8,10 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { Bell, BellOff, User, Folder, Tag, FolderTree, Loader2 } from 'lucide-react'
+import { Bell, BellOff, User, Folder, Tag, FolderTree } from 'lucide-react'
 
 import { cancelSubscription, getSubscriptions } from '@ihui/api-client'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { ListPager, PageShell, AuthGatePrompt } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { toast } from '@/components/common/Toaster'
@@ -152,14 +152,14 @@ export default function SubscriptionsPage() {
 
       {!ready ? (
         <div className="py-10 text-center text-muted-foreground">
-          <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 inline h-4 w-4" />
           {tc('loading')}
         </div>
       ) : !allow ? (
         <AuthGatePrompt message={t('loginRequired')} actionLabel={tc('login')} />
       ) : isLoading ? (
         <div className="py-10 text-center text-muted-foreground">
-          <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 inline h-4 w-4" />
           {t('loading')}
         </div>
       ) : error ? (

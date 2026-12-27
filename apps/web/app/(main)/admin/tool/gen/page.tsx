@@ -8,9 +8,9 @@ import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
-import { Loader2 } from 'lucide-react'
 
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -147,7 +147,7 @@ export default function ToolGenPage() {
             <div className="flex gap-2">
               <Button type="submit" disabled={pending || loadingMeta}>
                 {pending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loading iconOnly size="md" className="h-4 w-4" />
                 ) : (
                   <MagicIcon className="h-4 w-4" />
                 )}

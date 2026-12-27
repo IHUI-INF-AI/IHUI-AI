@@ -16,7 +16,6 @@ import {
   Key,
   Webhook,
   CreditCard,
-  Loader2,
   ArrowRight,
   Code,
   FlaskConical,
@@ -29,7 +28,7 @@ import {
 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { formatQuotaTokens as formatTokens } from '@/lib/number-format'
@@ -426,7 +425,7 @@ export default function DeveloperHomePageClient() {
 
       {summaryQ.isLoading && (
         <div className="flex items-center justify-center py-6 text-muted-foreground">
-          <Loader2 className="mr-2 h-4 w-4 shrink-0 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-4 w-4 shrink-0" />
           <span className="whitespace-nowrap">{t('loading')}</span>
         </div>
       )}

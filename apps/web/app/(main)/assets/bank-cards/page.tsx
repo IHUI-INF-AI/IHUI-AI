@@ -7,12 +7,12 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { AlertCircle, CreditCard, Loader2, Plus, X } from 'lucide-react'
+import { AlertCircle, CreditCard, Plus, X } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
 import { AuthGatePrompt, Empty, PageShell, Skeleton } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { Badge, Button, Card, CardContent, Checkbox, Input, Label } from '@ihui/ui-react'
+import { Loading, Badge, Button, Card, CardContent, Checkbox, Input, Label } from '@ihui/ui-react'
 import type { BankCardInput, BankCardItem } from '@ihui/types'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 
@@ -327,7 +327,7 @@ export default function BankCardsPage() {
                   >
                     {formBusy ? (
                       <>
-                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <Loading iconOnly size="md" className="h-4 w-4" />
                         {tb('saving')}
                       </>
                     ) : (

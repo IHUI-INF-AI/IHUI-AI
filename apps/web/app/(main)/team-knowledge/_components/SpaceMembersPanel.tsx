@@ -13,8 +13,8 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, UserPlus } from 'lucide-react'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { UserPlus } from 'lucide-react'
+import { Loading, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { confirmDialog } from '@/components/feedback'
 import { Input, Select } from '@/components/form'
 import {
@@ -92,7 +92,7 @@ export function SpaceMembersPanel({ space }: { space: KnowledgeSpaceDTO }) {
     <Card>
       <CardHeader className="flex-row items-center gap-2">
         <CardTitle className="text-body">{t('membersTitle')}</CardTitle>
-        {loading && <Loader2 className="size-4 animate-spin" />}
+        {loading && <Loading iconOnly size="md" className="size-4" />}
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         {error && <span className="text-body text-red-600 dark:text-red-400">{error}</span>}

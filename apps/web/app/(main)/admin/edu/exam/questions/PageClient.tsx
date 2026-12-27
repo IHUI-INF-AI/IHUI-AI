@@ -12,7 +12,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 import { eduApi, fetchAllAdminExamPapers } from '@/lib/edu'
 
 import { EMPTY } from './helpers'
@@ -214,7 +214,7 @@ export default function EduExamQuestionsPage() {
     <React.Suspense
       fallback={
         <div role="status" className="flex items-center justify-center py-12 text-muted-foreground">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>
       }

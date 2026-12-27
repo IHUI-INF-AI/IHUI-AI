@@ -10,8 +10,8 @@ import { useParams, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useConfirm } from '@/hooks/use-confirm'
 import Link from 'next/link'
-import { Plus, Loader2, Brain, AlertCircle, ArrowLeft } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Plus, Brain, AlertCircle, ArrowLeft } from 'lucide-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { fetchMemory, deleteMemory, getMemoryScopeOption } from '@/lib/memory-api'
 import {
@@ -152,7 +152,7 @@ export default function MemoryScopePage() {
 
       {loading && (
         <div className="flex items-center justify-center gap-2 py-8 text-body text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           加载中...
         </div>
       )}

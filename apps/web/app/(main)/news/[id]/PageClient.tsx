@@ -14,7 +14,6 @@ import { useTranslations } from 'next-intl'
 import {
   ArrowLeft,
   ChevronRight,
-  Loader2,
   Eye,
   Heart,
   MessageSquare,
@@ -47,7 +46,7 @@ import { NewsFavoriteButton } from '@/components/news/NewsFavoriteButton'
 import { NEWS_WEB_STORAGE } from '../news-storage'
 import { useAuthStore } from '@/stores/auth'
 import { StoryTracePanel } from './StoryTracePanel'
-import { Card, CardContent } from '@ihui/ui-react'
+import { Loading, Card, CardContent } from '@ihui/ui-react'
 import { Badge } from '@/components/data'
 import { PageShell, Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -124,7 +123,7 @@ export default function NewsDetailPage() {
   if (isLoading)
     return (
       <div className="empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         {t('loading')}
       </div>
     )

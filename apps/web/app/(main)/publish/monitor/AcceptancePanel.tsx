@@ -11,10 +11,10 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { RefreshCw, Loader2, ShieldCheck, ShieldAlert, KeyRound, ScanLine } from 'lucide-react'
+import { RefreshCw, ShieldCheck, ShieldAlert, KeyRound, ScanLine } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { useToast } from '@/hooks/use-toast'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 
 interface AcceptanceItem {
@@ -160,7 +160,7 @@ export function AcceptancePanel() {
           </Button>
           <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
             {loading ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loading iconOnly size="md" className="h-3.5 w-3.5" />
             ) : (
               <RefreshCw className="h-3.5 w-3.5" />
             )}
@@ -171,7 +171,7 @@ export function AcceptancePanel() {
 
       {loading && !data ? (
         <div className="flex justify-center py-6">
-          <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+          <Loading iconOnly size="md" className="h-4 w-4 text-muted-foreground" />
         </div>
       ) : (
         <div className="space-y-1.5">

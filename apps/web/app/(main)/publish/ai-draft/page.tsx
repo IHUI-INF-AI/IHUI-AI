@@ -17,9 +17,9 @@ import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { ArrowRight, CheckCircle2, Loader2, PenLine, Sparkles, TriangleAlert } from 'lucide-react'
+import { ArrowRight, CheckCircle2, PenLine, Sparkles, TriangleAlert } from 'lucide-react'
 
-import { Button, Card, CardContent, SelectableChip } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, SelectableChip } from '@ihui/ui-react'
 import { Textarea } from '@/components/form'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useToast } from '@/hooks/use-toast'
@@ -295,7 +295,7 @@ export default function AiDraftPage() {
             <span className="text-caption text-muted-foreground">{t('fixedSpec')}</span>
             <Button onClick={generate} disabled={!canSubmit} className="gap-2">
               {generating ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                <Loading iconOnly size="md" className="h-4 w-4" />
               ) : (
                 <Sparkles className="h-4 w-4" aria-hidden />
               )}
@@ -308,7 +308,7 @@ export default function AiDraftPage() {
       {generating && (
         <Card>
           <CardContent className="flex items-center gap-3 p-4 text-body text-muted-foreground">
-            <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
+            <Loading iconOnly size="md" className="h-5 w-5" />
             {t('generatingHint')}
           </CardContent>
         </Card>

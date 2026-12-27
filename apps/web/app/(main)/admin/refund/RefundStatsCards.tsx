@@ -6,7 +6,8 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { AlertCircle, Loader2 } from 'lucide-react'
+import { AlertCircle } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
@@ -69,7 +70,7 @@ export function RefundStatsCards({ currencyFmt }: RefundStatsCardsProps) {
           <div key={c.label} className="rounded-lg p-3">
             <div className="text-label text-muted-foreground">{c.label}</div>
             <div className={cn('mt-1 text-heading font-bold tabular-nums', c.cls)}>
-              {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : c.value}
+              {isLoading ? <Loading iconOnly size="md" className="h-4 w-4" /> : c.value}
             </div>
           </div>
         ))}

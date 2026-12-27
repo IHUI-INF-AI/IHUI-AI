@@ -11,8 +11,9 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
 import { useConfirm } from '@/hooks/use-confirm'
-import { Star, Loader2, Download, Check, Upload, Bell, BellRing, Sparkles } from 'lucide-react'
+import { Star, Download, Check, Upload, Bell, BellRing, Sparkles } from 'lucide-react'
 import {
+  Loading,
   Card,
   CardContent,
   Button,
@@ -358,7 +359,7 @@ function SkillCard({
             onClick={onInstall}
           >
             {installing ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
             ) : installed ? (
               <Check className="h-4 w-4" />
             ) : (
@@ -386,7 +387,7 @@ function SkillCard({
                 className={cn(isSubscribed && 'bg-muted text-foreground')}
               >
                 {subscribeMut.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loading iconOnly size="md" className="h-4 w-4" />
                 ) : isSubscribed ? (
                   <BellRing className="h-4 w-4" />
                 ) : (
@@ -485,7 +486,7 @@ function RatingDialog({ skill, onClose }: { skill: SkillMarketEntry | null; onCl
             <span>{t('cancel')}</span>
           </Button>
           <Button disabled={rateMut.isPending} onClick={() => rateMut.mutate()}>
-            {rateMut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+            {rateMut.isPending && <Loading iconOnly size="md" className="h-4 w-4" />}
             <span>{t('submit')}</span>
           </Button>
         </DialogFooter>
@@ -630,7 +631,7 @@ function PublishDialog({ open, onClose }: { open: boolean; onClose: () => void }
             <span>{t('cancel')}</span>
           </Button>
           <Button disabled={!canSubmit} onClick={() => publishMut.mutate()}>
-            {publishMut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+            {publishMut.isPending && <Loading iconOnly size="md" className="h-4 w-4" />}
             <span>{t('publishSubmit')}</span>
           </Button>
         </DialogFooter>
@@ -694,7 +695,7 @@ function NotificationsDialog({ open, onClose }: { open: boolean; onClose: () => 
             disabled={!items?.length || markReadMut.isPending}
             onClick={() => markReadMut.mutate()}
           >
-            {markReadMut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+            {markReadMut.isPending && <Loading iconOnly size="md" className="h-4 w-4" />}
             <span>{t('markRead')}</span>
           </Button>
         </DialogFooter>

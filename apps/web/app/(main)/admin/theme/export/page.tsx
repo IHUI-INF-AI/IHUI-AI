@@ -6,9 +6,10 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Download, Upload, Loader2 } from 'lucide-react'
+import { Download, Upload } from 'lucide-react'
 
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -119,7 +120,7 @@ export default function ExportPage() {
   if (loading)
     return (
       <AdminPageContainer back={false}>
-        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+        <Loading iconOnly size="md" className="h-5 w-5 text-muted-foreground" />
       </AdminPageContainer>
     )
 

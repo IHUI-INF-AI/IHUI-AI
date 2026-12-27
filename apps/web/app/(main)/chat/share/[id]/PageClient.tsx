@@ -13,11 +13,11 @@ import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
-import { Loader2, ArrowLeft, Copy, User, Bot } from 'lucide-react'
+import { ArrowLeft, Copy, User, Bot } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { copyTextToClipboard } from '@/lib/clipboard'
-import { Button, Card, CardContent, ShareGlyph } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, ShareGlyph } from '@ihui/ui-react'
 import { plainTitleText } from '@ihui/shared'
 import { cn } from '@/lib/utils'
 import { SITE_ORIGIN } from '@/lib/site-origin'
@@ -135,7 +135,7 @@ export default function ChatSharePage() {
 
       {isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>
       ) : error ? (

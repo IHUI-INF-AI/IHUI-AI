@@ -8,11 +8,11 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2, Plus, AlertCircle, RefreshCw, Shield } from 'lucide-react'
+import { Plus, AlertCircle, RefreshCw, Shield } from 'lucide-react'
 import Link from 'next/link'
 
 import { fetchApi } from '@/lib/api'
-import { Button, CloseButton, Input, Label } from '@ihui/ui-react'
+import { Loading, Button, CloseButton, Input, Label } from '@ihui/ui-react'
 import { AiAssistButton, AiDiagnosisCard } from '@/components/ai/ai-assist'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -169,7 +169,7 @@ export default function WorkspacePage() {
                     {tc('cancel')}
                   </Button>
                   <Button type="submit" disabled={createMutation.isPending}>
-                    {createMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                    {createMutation.isPending && <Loading iconOnly size="md" className="h-4 w-4" />}
                     {createMutation.isPending ? t('creating') : t('create')}
                   </Button>
                 </DialogFooter>
@@ -183,7 +183,7 @@ export default function WorkspacePage() {
         <AuthGatePrompt className="my-auto" />
       ) : isLoading ? (
         <div className="my-auto empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>
       ) : error && !errorDismissed ? (

@@ -10,10 +10,10 @@ import { useMemo } from 'react'
 import { useParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Calendar, Loader2, Tag } from 'lucide-react'
+import { Calendar, Tag } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent } from '@ihui/ui-react'
+import { Loading, Card, CardContent } from '@ihui/ui-react'
 import { PageShell } from '@/components/common'
 import { htmlToBlocks } from '@ihui/shared/utils/agreement-html'
 import {
@@ -56,7 +56,7 @@ export default function AgreementTypePage() {
     return (
       <PageShell backFallbackHref="/" className="mx-auto w-full max-w-4xl">
         <div className="flex items-center justify-center gap-2 py-12 text-body text-muted-foreground">
-          <Loader2 className="h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="h-5 w-5" />
           {t('agreement.loading')}
         </div>
       </PageShell>

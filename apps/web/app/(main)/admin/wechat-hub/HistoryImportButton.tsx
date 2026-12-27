@@ -12,8 +12,8 @@
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Loader2, Upload } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Upload } from 'lucide-react'
+import { Loading, Button } from '@ihui/ui-react'
 import type { WechatImportMessageRow } from '@ihui/types'
 import { useTranslations } from 'next-intl'
 import { wechatHubApi } from './wechat-hub-api'
@@ -92,7 +92,7 @@ export default function HistoryImportButton({ accountId }: { accountId: string }
         onClick={() => inputRef.current?.click()}
       >
         {importMutation.isPending ? (
-          <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
         ) : (
           <Upload className="mr-1 h-3.5 w-3.5" />
         )}

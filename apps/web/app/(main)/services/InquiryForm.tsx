@@ -8,8 +8,8 @@ import * as React from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
-import { CheckCircle2, Loader2, Mail, Phone } from 'lucide-react'
-import { Button, Input } from '@ihui/ui-react'
+import { CheckCircle2, Mail, Phone } from 'lucide-react'
+import { Loading, Button, Input } from '@ihui/ui-react'
 import { Textarea, Select, Checkbox } from '@/components/form'
 import { fetchApi } from '@/lib/api'
 import { INQUIRY_BUDGET_RANGES, INQUIRY_SERVICE_TYPES, INQUIRY_TIMELINES } from '@ihui/types'
@@ -244,7 +244,7 @@ export function InquiryForm(): React.JSX.Element {
       <Button type="submit" disabled={submitting} className="w-full">
         {submitting ? (
           <>
-            <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="mr-1 h-4 w-4" />
             {t('inquiry.fields.submitting')}
           </>
         ) : (

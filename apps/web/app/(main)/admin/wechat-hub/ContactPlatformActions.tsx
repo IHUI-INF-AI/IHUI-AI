@@ -12,8 +12,8 @@
 import { useTranslations } from 'next-intl'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useMutation } from '@tanstack/react-query'
-import { Loader2, RefreshCw, UserMinus } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { RefreshCw, UserMinus } from 'lucide-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { Alert, confirmDialog } from '@/components/feedback'
 import { wechatHubApi } from './wechat-hub-api'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -52,7 +52,7 @@ export default function ContactPlatformActions({
           disabled={syncMutation.isPending}
         >
           {syncMutation.isPending ? (
-            <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+            <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
           ) : (
             <RefreshCw className="mr-1 h-3.5 w-3.5" />
           )}
@@ -75,7 +75,7 @@ export default function ContactPlatformActions({
             disabled={remoteDeleteMutation.isPending}
           >
             {remoteDeleteMutation.isPending ? (
-              <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+              <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
             ) : (
               <UserMinus className="mr-1 h-3.5 w-3.5" />
             )}

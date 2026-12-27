@@ -10,12 +10,12 @@ import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { ArrowLeft, Loader2, Eye, Newspaper } from 'lucide-react'
+import { ArrowLeft, Eye, Newspaper } from 'lucide-react'
 import * as React from 'react'
 
 import { getNewsById, recordBrowseVisit } from '@ihui/api-client'
 import { useAuthStore } from '@/stores/auth'
-import { Card, CardContent } from '@ihui/ui-react'
+import { Loading, Card, CardContent } from '@ihui/ui-react'
 import { Empty, SafeHtml } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { NewsCoverImage } from '@/components/news/NewsCoverImage'
@@ -103,7 +103,7 @@ export default function ArticleDetailPage() {
   if (isLoading)
     return (
       <div className="empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         {t('loading')}
       </div>
     )

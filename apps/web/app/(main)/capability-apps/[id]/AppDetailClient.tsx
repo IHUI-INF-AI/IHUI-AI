@@ -9,11 +9,11 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, Loader2 } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 
 import { getCapabilityApp } from '@ihui/api-client'
 import type { CapabilityAppRecord } from '@ihui/types'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { PageContainer } from '@/components/common'
 import { CapabilityAppIcon, CapabilityAppRenderer } from '@/components/capability-app/app-renderer'
 
@@ -68,7 +68,7 @@ export default function AppDetailClient() {
 
       {loading ? (
         <div className="font-[weight:inherit] flex items-center gap-2 text-body text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           正在加载应用…
         </div>
       ) : null}

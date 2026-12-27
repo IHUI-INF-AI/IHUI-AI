@@ -16,8 +16,8 @@ import {
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { QRCodeSVG } from 'qrcode.react'
-import { Loader2, RefreshCw, Wallet } from 'lucide-react'
-import { Button, Card, CardContent, Input, Label, NativeSelect } from '@ihui/ui-react'
+import { RefreshCw, Wallet } from 'lucide-react'
+import { Loading, Button, Card, CardContent, Input, Label, NativeSelect } from '@ihui/ui-react'
 import { availableZhihuiCents } from '@ihui/api-client'
 import { Tooltip } from '@/components/feedback/Tooltip'
 import { MoneyNumberText } from '@/components/common/MoneyNumberText'
@@ -398,7 +398,7 @@ export default function FiatAccountView() {
   if (loading && !summary) {
     return (
       <div className="flex items-center justify-center gap-2 py-16 text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin" />
+        <Loading iconOnly size="md" className="h-4 w-4" />
         <span>正在加载真钱账户…</span>
       </div>
     )

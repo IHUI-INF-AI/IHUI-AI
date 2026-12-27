@@ -8,11 +8,11 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2, LogIn, Star } from 'lucide-react'
+import { LogIn, Star } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
 import { sortPinnedFirst } from '@ihui/shared'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { ConversationList, type Conversation } from '@/components/chat/conversation-list'
 import { useAuthStore } from '@/stores/auth'
 import { useAuthBootstrap } from '@/hooks/use-auth-bootstrap'
@@ -48,7 +48,7 @@ export function ChatFavoritesPanel() {
 
       {!ready ? (
         <div className="py-10 text-center text-muted-foreground">
-          <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 inline h-4 w-4" />
           {t('loading')}
         </div>
       ) : !isAuthenticated ? (
@@ -61,7 +61,7 @@ export function ChatFavoritesPanel() {
         </div>
       ) : isLoading ? (
         <div className="py-10 text-center text-muted-foreground">
-          <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 inline h-4 w-4" />
           {t('loading')}
         </div>
       ) : error ? (

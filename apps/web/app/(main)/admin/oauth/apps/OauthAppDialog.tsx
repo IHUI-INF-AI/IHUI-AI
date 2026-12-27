@@ -5,9 +5,9 @@
 'use client'
 
 import * as React from 'react'
-import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import {
+  Loading,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -139,7 +139,7 @@ export function OauthAppDeleteDialog({
             {t('cancel')}
           </Button>
           <Button type="button" variant="destructive" disabled={deletePending} onClick={onConfirm}>
-            {deletePending && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
+            {deletePending && <Loading iconOnly size="md" className="mr-1 h-4 w-4" />}
             {t('deleteConfirm')}
           </Button>
         </DialogFooter>

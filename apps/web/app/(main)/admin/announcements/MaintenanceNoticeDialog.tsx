@@ -9,8 +9,8 @@ import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
 import {
+  Loading,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -175,7 +175,7 @@ export function MaintenanceNoticeDialog({ open, onClose }: Props) {
               {tc('cancel')}
             </Button>
             <Button type="submit" disabled={sendMut.isPending}>
-              {sendMut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+              {sendMut.isPending && <Loading iconOnly size="md" className="h-4 w-4" />}
               {t('send')}
             </Button>
           </DialogFooter>

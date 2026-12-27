@@ -7,7 +7,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { formatShortDateWithYear } from '@/lib/date-utils'
 import { useTranslations, useLocale } from 'next-intl'
-import { Loader2, ClipboardList } from 'lucide-react'
+import { ClipboardList } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -65,7 +66,7 @@ export default function UserSignUpPage() {
     <PageShell>
       {isLoading ? (
         <div className="py-10 text-center text-muted-foreground">
-          <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 inline h-4 w-4" />
           {t('loading', { default: '加载中…' })}
         </div>
       ) : items.length === 0 ? (

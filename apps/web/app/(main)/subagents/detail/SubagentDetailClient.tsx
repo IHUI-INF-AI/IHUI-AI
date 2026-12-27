@@ -9,8 +9,8 @@ import dynamic from 'next/dynamic'
 import { useLocale, useTranslations } from 'next-intl'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Ban, Play, Loader2 } from 'lucide-react'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { ArrowLeft, Ban, Play } from 'lucide-react'
+import { Loading, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { getAllSubagentDispatches } from '@ihui/api-client'
 import {
@@ -158,7 +158,7 @@ export default function SubagentDetailClient() {
                     onClick={() => resumeMut.mutate()}
                   >
                     {resumeMut.isPending ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <Loading iconOnly size="md" className="h-3.5 w-3.5" />
                     ) : (
                       <Play className="h-3.5 w-3.5" />
                     )}
@@ -175,7 +175,7 @@ export default function SubagentDetailClient() {
                     onClick={() => cancelMut.mutate()}
                   >
                     {cancelMut.isPending ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <Loading iconOnly size="md" className="h-3.5 w-3.5" />
                     ) : (
                       <Ban className="h-3.5 w-3.5" />
                     )}
@@ -266,7 +266,7 @@ export default function SubagentDetailClient() {
           <CardContent className="min-[640px]:p-3 p-3 pt-0">
             {dagQ.isLoading ? (
               <div className="flex items-center justify-center py-10 text-muted-foreground">
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
                 {t('loading')}
               </div>
             ) : (

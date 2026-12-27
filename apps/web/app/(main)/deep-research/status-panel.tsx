@@ -6,7 +6,8 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Check, Loader2 } from 'lucide-react'
+import { Check } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 
 import type { ResearchReportDto } from '@ihui/api-client'
 
@@ -99,7 +100,7 @@ export function RunStatusPanel({ state, activeId }: RunStatusPanelProps) {
               }`}
             >
               {active ? (
-                <Loader2 className="mr-1 inline h-3 w-3 animate-spin" />
+                <Loading iconOnly size="md" className="mr-1 inline h-3 w-3" />
               ) : done ? (
                 <Check className="mr-1 inline h-3 w-3" />
               ) : (

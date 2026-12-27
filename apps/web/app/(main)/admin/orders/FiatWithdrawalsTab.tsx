@@ -6,8 +6,8 @@
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
-import { ExternalLink, Loader2, RefreshCw } from 'lucide-react'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { ExternalLink, RefreshCw } from 'lucide-react'
+import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { fetchApi } from '@/lib/api'
 import { useToast } from '@/hooks/use-toast'
@@ -168,7 +168,7 @@ export function FiatWithdrawalsTab() {
           </div>
           {loading ? (
             <div className="flex items-center gap-2 py-6 text-label text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
               {t('loading')}
             </div>
           ) : rows.length === 0 ? (

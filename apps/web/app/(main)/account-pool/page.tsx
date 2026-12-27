@@ -11,7 +11,7 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
-import { CalendarCheck, Loader2, Plus, RefreshCw } from 'lucide-react'
+import { CalendarCheck, Plus, RefreshCw } from 'lucide-react'
 
 import {
   checkinAccountPool,
@@ -20,7 +20,7 @@ import {
   listAccountPool,
   updateAccountPool,
 } from '@ihui/api-client'
-import { Button, Card, CardContent, Input, Label, NativeSelect, Textarea } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, Input, Label, NativeSelect, Textarea } from '@ihui/ui-react'
 import { ACCOUNT_POOL_PROVIDERS } from '@ihui/types'
 import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -225,7 +225,7 @@ export default function AccountPoolPage() {
                     disabled={!form.name.trim() || !form.token.trim() || addMut.isPending}
                     onClick={() => addMut.mutate()}
                   >
-                    {addMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                    {addMut.isPending ? <Loading iconOnly size="md" className="h-4 w-4" /> : null}
                     {t('save')}
                   </Button>
                 </div>
@@ -235,7 +235,7 @@ export default function AccountPoolPage() {
 
           {listQ.isLoading ? (
             <div className="flex items-center justify-center gap-2 py-10 text-body text-muted-foreground">
-              <Loader2 className="h-5 w-5 animate-spin" />
+              <Loading iconOnly size="md" className="h-5 w-5" />
               {t('loading')}
             </div>
           ) : listQ.error ? (

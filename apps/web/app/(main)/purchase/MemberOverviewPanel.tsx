@@ -15,11 +15,11 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
-import { Crown, Coins, Loader2, ShoppingBag, Ticket } from 'lucide-react'
+import { Crown, Coins, ShoppingBag, Ticket } from 'lucide-react'
 import { getCoupons, getOrders, getUserStatistics, type Order } from '@ihui/api-client'
 import { formatPrice, formatZhihui } from '@ihui/shared/utils/format'
 
-import { Card, CardContent } from '@ihui/ui-react'
+import { Loading, Card, CardContent } from '@ihui/ui-react'
 import { ErrorState } from '@/components/common/ErrorState'
 import { apiOrThrow } from '@/lib/api'
 import { formatWithDateFormatter, createDateFormatter } from '@/lib/date-format'
@@ -147,7 +147,7 @@ export function MemberOverviewPanel() {
           />
         ) : loading ? (
           <div className="flex items-center py-2 text-label text-muted-foreground">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
             {t('loading')}
           </div>
         ) : (

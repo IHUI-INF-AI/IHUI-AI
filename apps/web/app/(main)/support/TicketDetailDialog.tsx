@@ -7,10 +7,11 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Loader2, Star, Send } from 'lucide-react'
+import { Star, Send } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import {
+  Loading,
   Badge,
   Button,
   Label,
@@ -183,7 +184,7 @@ export function TicketDetailDialog({
                 }}
               >
                 {replyMut.isPending ? (
-                  <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                  <Loading iconOnly size="md" className="mr-1 h-4 w-4" />
                 ) : (
                   <Send className="mr-1 h-4 w-4" />
                 )}
@@ -254,7 +255,7 @@ export function TicketDetailDialog({
                     ratingMut.mutate()
                   }}
                 >
-                  {ratingMut.isPending && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
+                  {ratingMut.isPending && <Loading iconOnly size="md" className="mr-1 h-4 w-4" />}
                   {t('submitRating')}
                 </Button>
               </div>

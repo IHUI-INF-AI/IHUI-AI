@@ -20,13 +20,13 @@ import {
   ChevronRight,
   Zap,
   RotateCcw,
-  Loader2,
   FlaskConical,
   Power,
 } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import { useRelayOpsWs } from '@/hooks/use-relay-ops-ws'
 import {
+  Loading,
   Card,
   CardHeader,
   CardTitle,
@@ -775,7 +775,7 @@ export default function AdminRelayChannelsPage() {
                 {t('cancel')}
               </Button>
               <Button type="submit" disabled={actMut.isPending}>
-                {actMut.isPending && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}{' '}
+                {actMut.isPending && <Loading iconOnly size="md" className="mr-1 h-3 w-3" />}{' '}
                 {t('create')}
               </Button>
             </DialogFooter>
@@ -816,7 +816,7 @@ export default function AdminRelayChannelsPage() {
                   {t('cancel')}
                 </Button>
                 <Button type="submit" disabled={actMut.isPending}>
-                  {actMut.isPending && <Loader2 className="mr-1 h-3 w-3 animate-spin" />} {t('add')}
+                  {actMut.isPending && <Loading iconOnly size="md" className="mr-1 h-3 w-3" />} {t('add')}
                 </Button>
               </DialogFooter>
             </form>
@@ -900,7 +900,7 @@ export default function AdminRelayChannelsPage() {
                   {t('close')}
                 </Button>
                 <Button type="submit" disabled={testChannelMut.isPending}>
-                  {testChannelMut.isPending && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}{' '}
+                  {testChannelMut.isPending && <Loading iconOnly size="md" className="mr-1 h-3 w-3" />}{' '}
                   {t('test')}
                 </Button>
               </DialogFooter>

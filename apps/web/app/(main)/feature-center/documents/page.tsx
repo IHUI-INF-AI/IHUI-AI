@@ -8,7 +8,6 @@ import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useQuery } from '@tanstack/react-query'
 import {
-  Loader2,
   FileText,
   Eye,
   FileType2,
@@ -22,7 +21,7 @@ import { useTranslations } from 'next-intl'
 
 import { fetchApi } from '@/lib/api'
 import { Tooltip } from '@/components/feedback'
-import { Card, CardContent, Button, TapTarget, SelectableChip } from '@ihui/ui-react'
+import { Loading, Card, CardContent, Button, TapTarget, SelectableChip } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import { FeatureCenterHeader, FeatureCenterNav } from '@/components/feature-center'
@@ -482,7 +481,7 @@ export default function DocumentsPage() {
 
       {isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>
       ) : list.length === 0 ? (
@@ -645,7 +644,7 @@ export default function DocumentsPage() {
             )}
             {displayLoading ? (
               <div className="empty-state-center">
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
                 {t('loading')}
               </div>
             ) : (

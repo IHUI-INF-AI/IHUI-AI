@@ -8,8 +8,9 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Loader2, RefreshCw, Users } from 'lucide-react'
+import { RefreshCw, Users } from 'lucide-react'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -90,7 +91,7 @@ export default function GroupMembersCard({ accountId }: { accountId: string }) {
             onClick={() => syncMutation.mutate()}
           >
             {syncMutation.isPending ? (
-              <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="mr-1 h-4 w-4" />
             ) : (
               <RefreshCw className="mr-1 h-4 w-4" />
             )}
@@ -117,7 +118,7 @@ export default function GroupMembersCard({ accountId }: { accountId: string }) {
           <p className="font-[weight:inherit] text-body text-muted-foreground">{t('selectFirst')}</p>
         ) : membersQuery.isLoading ? (
           <div className="font-[weight:inherit] flex items-center gap-2 text-body text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="h-4 w-4" />
             {t('loadingMembers')}
           </div>
         ) : (membersQuery.data ?? []).length === 0 ? (

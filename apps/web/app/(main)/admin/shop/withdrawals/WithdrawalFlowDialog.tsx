@@ -4,10 +4,10 @@
 
 'use client'
 
-import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import {
+  Loading,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -106,7 +106,7 @@ export function WithdrawalFlowDialog(props: Props) {
               {t('withdrawals.flow.dialog.cancel')}
             </Button>
             <Button type="submit" disabled={fSaveMut.isPending}>
-              {fSaveMut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+              {fSaveMut.isPending && <Loading iconOnly size="md" className="h-4 w-4" />}
               {t('withdrawals.flow.dialog.save')}
             </Button>
           </DialogFooter>

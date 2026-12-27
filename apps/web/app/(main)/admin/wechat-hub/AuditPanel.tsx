@@ -7,8 +7,8 @@
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
-import { Loader2, RefreshCw, ShieldCheck } from 'lucide-react'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { RefreshCw, ShieldCheck } from 'lucide-react'
+import { Loading, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import type { WechatActionLogView } from '@ihui/types'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Badge } from '@/components/data'
@@ -85,7 +85,7 @@ export default function AuditPanel({ accountId }: { accountId: string }) {
           />
         ) : actionsQuery.isLoading ? (
           <div className="font-[weight:inherit] flex items-center gap-2 py-6 text-body text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="h-4 w-4" />
             {t('loadingAudit')}
           </div>
         ) : (actionsQuery.data ?? []).length === 0 ? (

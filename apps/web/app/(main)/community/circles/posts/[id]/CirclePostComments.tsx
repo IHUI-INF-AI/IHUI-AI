@@ -6,8 +6,8 @@
 
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { Loader2, MessageSquare, Send, Trash2 } from 'lucide-react'
-import { Button, Card, CardContent, Textarea } from '@ihui/ui-react'
+import { MessageSquare, Send, Trash2 } from 'lucide-react'
+import { Loading, Button, Card, CardContent, Textarea } from '@ihui/ui-react'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -46,7 +46,7 @@ export function CirclePostCommentsPanel({
       <h2 className="section-title">{t('comments')}</h2>
       {commentsLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
           {tc('loading')}
         </div>
       ) : commentsError ? (
@@ -131,7 +131,7 @@ export function CirclePostCommentForm({
       />
       <Button type="submit" disabled={isPending}>
         {isPending ? (
-          <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" />
+          <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" />
         ) : (
           <Send className="mr-1.5 h-4 w-4" aria-hidden="true" />
         )}

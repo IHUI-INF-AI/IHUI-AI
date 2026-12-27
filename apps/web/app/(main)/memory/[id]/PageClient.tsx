@@ -10,8 +10,8 @@ import { useParams, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useConfirm } from '@/hooks/use-confirm'
 import Link from 'next/link'
-import { ArrowLeft, Brain, Loader2, AlertCircle, Save, Pencil, X } from 'lucide-react'
-import { Button, Input, Textarea } from '@ihui/ui-react'
+import { ArrowLeft, Brain, AlertCircle, Save, Pencil, X } from 'lucide-react'
+import { Loading, Button, Input, Textarea } from '@ihui/ui-react'
 import {
   fetchMemory,
   deleteMemory,
@@ -114,7 +114,7 @@ export default function MemoryDetailPage() {
     return (
       <div className="mx-auto w-full max-w-3xl">
         <div className="flex items-center justify-center gap-2 py-12 text-body text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           加载中...
         </div>
       </div>
@@ -226,7 +226,7 @@ export default function MemoryDetailPage() {
                 </Button>
                 <Button size="sm" onClick={handleSave} disabled={saving || deleting}>
                   {saving ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loading iconOnly size="md" className="h-4 w-4" />
                   ) : (
                     <Save className="h-4 w-4" />
                   )}

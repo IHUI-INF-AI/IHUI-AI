@@ -12,12 +12,12 @@ import { formatLocalDateTime } from '@/lib/date-utils'
 import { useParams, useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { Loader2, ArrowLeft, Pencil, Sparkles, Tag } from 'lucide-react'
+import { ArrowLeft, Pencil, Sparkles, Tag } from 'lucide-react'
 import Image from 'next/image'
 
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { Badge, Button, Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
+import { Loading, Badge, Button, Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
 import { Avatar, VipBadge } from '@/components/data'
 import { toast } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -40,7 +40,7 @@ const RUNTIME_POLL_HIDDEN_MS = 30_000
 function AgentPanelLoading() {
   return (
     <div className="flex min-h-[120px] items-center justify-center" aria-hidden="true">
-      <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+      <Loading iconOnly size="md" className="h-5 w-5 text-muted-foreground" />
     </div>
   )
 }
@@ -275,7 +275,7 @@ export default function AgentDetailPage() {
                 disabled={linking}
               >
                 {linking ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loading iconOnly size="md" className="h-4 w-4" />
                 ) : (
                   <Sparkles className="h-4 w-4" />
                 )}
@@ -293,7 +293,7 @@ export default function AgentDetailPage() {
 
       {isLoading ? (
         <div className="flex items-center justify-center py-20 text-muted-foreground">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>
       ) : error ? (
@@ -370,7 +370,7 @@ export default function AgentDetailPage() {
                   {/* VIP 权限校验状态（调用 getAgentPermission 实时显示） */}
                   {permLoading ? (
                     <div className="flex items-center gap-1.5 text-label text-muted-foreground">
-                      <Loader2 className="h-3 w-3 animate-spin" />
+                      <Loading iconOnly size="md" className="h-3 w-3" />
                       {t('permissionLoading')}
                     </div>
                   ) : permInfo ? (

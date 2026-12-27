@@ -11,6 +11,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
 import { fetchModelSyncStatus, triggerModelSync } from '@ihui/api-client'
 import {
+  Loading,
   Card,
   CardContent,
   Badge,
@@ -32,7 +33,7 @@ import {
   type ProviderHealthStatus,
 } from '@/lib/models-api'
 import { ProviderStatusBadge } from '../../models/ProviderStatusBadge'
-import { Loader2, RefreshCw, ChevronRight, Eye, Clock } from 'lucide-react'
+import { RefreshCw, ChevronRight, Eye, Clock } from 'lucide-react'
 
 import type { ModelSyncResult } from './types'
 import { AiAlert } from '@/components/ai/ai-assist'
@@ -255,7 +256,7 @@ export function ProvidersHealthTab() {
                     className="px-2.5 text-label"
                   >
                     {dryRunMutation.isPending ? (
-                      <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+                      <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
                     ) : (
                       <Eye className="mr-1 h-3.5 w-3.5" />
                     )}
@@ -271,7 +272,7 @@ export function ProvidersHealthTab() {
                 className="px-2.5 text-label"
               >
                 {syncMutation.isPending || syncStatus?.is_syncing ? (
-                  <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+                  <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
                 ) : (
                   <RefreshCw className="mr-1 h-3.5 w-3.5" />
                 )}
@@ -326,7 +327,7 @@ export function ProvidersHealthTab() {
       {/* Loading */}
       {isLoading && (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
         </div>
       )}
 
@@ -532,7 +533,7 @@ function ProviderRow({
               className="px-2.5 text-label"
             >
               {isSyncing ? (
-                <Loader2 className="h-3.5 w-3.5" />
+                <Loading iconOnly size="md" className="h-3.5 w-3.5" />
               ) : (
                 <RefreshCw className="h-3.5 w-3.5" />
               )}
@@ -678,7 +679,7 @@ function DryRunDialog({
             {tm('cancel')}
           </Button>
           <Button size="sm" onClick={onConfirm} disabled={isSyncing}>
-            {isSyncing && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}
+            {isSyncing && <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />}
             {tm('confirmSync')}
           </Button>
         </DialogFooter>

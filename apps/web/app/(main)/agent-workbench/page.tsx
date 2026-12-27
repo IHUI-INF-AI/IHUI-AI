@@ -10,8 +10,9 @@ import { useTranslations } from 'next-intl'
 
 import * as React from 'react'
 import dynamic from 'next/dynamic'
-import { Loader2, Plus, RefreshCw, Sparkles, AlertCircle, GitBranch, Activity } from 'lucide-react'
+import { Plus, RefreshCw, Sparkles, AlertCircle, GitBranch, Activity } from 'lucide-react'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -338,7 +339,7 @@ export default function AgentWorkbenchPage() {
           {loading && agents.length === 0 ? (
             <Card>
               <CardContent className="flex items-center justify-center py-8 text-body text-muted-foreground">
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" /> 加载中...
+                <Loading iconOnly size="md" className="mr-2 h-4 w-4" /> 加载中...
               </CardContent>
             </Card>
           ) : err ? (
@@ -373,7 +374,7 @@ export default function AgentWorkbenchPage() {
               ))}
               {actionLoading && (
                 <div className="flex items-center justify-center gap-2 py-2 text-label text-muted-foreground">
-                  <Loader2 className="h-3 w-3 animate-spin" /> 操作中...
+                  <Loading iconOnly size="md" className="h-3 w-3" /> 操作中...
                 </div>
               )}
             </>

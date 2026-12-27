@@ -7,11 +7,11 @@
 'use client'
 
 import * as React from 'react'
-import { Check, Copy, Loader2 } from 'lucide-react'
+import { Check, Copy } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
@@ -175,7 +175,7 @@ export default function PresetsPage() {
   if (loading)
     return (
       <div>
-        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+        <Loading iconOnly size="md" className="h-5 w-5 text-muted-foreground" />
       </div>
     )
 

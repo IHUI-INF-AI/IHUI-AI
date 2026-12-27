@@ -12,10 +12,10 @@ import { ErrorState } from '@/components/common/ErrorState'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { Loader2, Tag, ArrowLeft, CreditCard, Calendar } from 'lucide-react'
+import { Tag, ArrowLeft, CreditCard, Calendar } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent } from '@ihui/ui-react'
+import { Loading, Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 
@@ -66,7 +66,7 @@ export default function AgentCategoriesPage() {
 
       {isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {tc('loading')}
         </div>
       ) : error ? (

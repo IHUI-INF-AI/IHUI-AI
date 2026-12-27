@@ -10,11 +10,11 @@ import Link from 'next/link'
 import { createDateFormatter, formatWithDateFormatter } from '@/lib/date-format'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { Loader2, UserPlus, Copy, Gift, Clock, Check, Users, ExternalLink } from 'lucide-react'
+import { UserPlus, Copy, Gift, Clock, Check, Users, ExternalLink } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { copyTextToClipboard } from '@/lib/clipboard'
-import { Badge, Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Badge, Button, Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Avatar } from '@/components/data/Avatar'
 import { AuthGatePrompt, PageShell } from '@/components/common'
@@ -102,7 +102,7 @@ export default function InvitationsPage() {
     return (
       <PageShell className="mx-auto w-full max-w-5xl">
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {tc('loading')}
         </div>
       </PageShell>
@@ -134,7 +134,7 @@ export default function InvitationsPage() {
         </div>
         <Button onClick={() => genMut.mutate()} disabled={genMut.isPending}>
           {genMut.isPending ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="h-4 w-4" />
           ) : (
             <Gift className="h-4 w-4" />
           )}
@@ -168,7 +168,7 @@ export default function InvitationsPage() {
         <h2 className="section-title-sm text-muted-foreground">{t('myCodes')}</h2>
         {codesQ.isLoading ? (
           <div className="flex items-center justify-center py-10 text-muted-foreground">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
             {t('loading')}
           </div>
         ) : codesQ.error ? (
@@ -269,7 +269,7 @@ export default function InvitationsPage() {
         </h2>
         {inviteesQ.isLoading ? (
           <div className="flex items-center justify-center py-10 text-muted-foreground">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
             {t('loading')}
           </div>
         ) : inviteesQ.error ? (

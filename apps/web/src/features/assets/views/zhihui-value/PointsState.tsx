@@ -5,7 +5,8 @@
 'use client'
 
 import type * as React from 'react'
-import { Loader2, Star } from 'lucide-react'
+import { Star } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 
 type IconType = React.ComponentType<{ className?: string }>
 
@@ -22,7 +23,7 @@ export function PointsState({
   if (kind === 'loading') {
     return (
       <div className="flex items-center justify-center py-10 text-muted-foreground">
-        <Loader2 className="mr-2 h-5 w-5 shrink-0 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5 shrink-0" />
         <span className="whitespace-nowrap">{text}</span>
       </div>
     )

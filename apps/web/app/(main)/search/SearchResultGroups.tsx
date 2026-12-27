@@ -9,8 +9,8 @@ import { escapeRegExp } from '@ihui/shared/utils/escape-regexp'
 import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations, useLocale } from 'next-intl'
-import { Search, User, FolderOpen, FileText, Loader2 } from 'lucide-react'
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@ihui/ui-react'
+import { Search, User, FolderOpen, FileText } from 'lucide-react'
+import { Loading, Card, CardHeader, CardTitle, CardContent, CardDescription } from '@ihui/ui-react'
 import { AiAssistButton, AiDiagnosisCard } from '@/components/ai/ai-assist'
 import { formatSize } from './helpers'
 import type { UserResult, ProjectResult, FileResult, TabKey } from './types'
@@ -112,7 +112,7 @@ export function SearchResultGroups({
   if (isLoading)
     return (
       <div className="whitespace-nowrap py-10 text-center text-muted-foreground">
-        <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 inline h-4 w-4" />
         {t('loading')}
       </div>
     )

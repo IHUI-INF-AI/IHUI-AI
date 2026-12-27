@@ -9,7 +9,8 @@ import { useRouter } from 'next/navigation'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { History, Clock, Loader2, Search } from 'lucide-react'
+import { History, Clock, Search } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 
 import { fetchApi } from '@/lib/api'
 import { AuthGatePrompt, PageShell } from '@/components/common'
@@ -118,13 +119,13 @@ export default function HistoryPage() {
 
       {!ready ? (
         <div className="py-10 text-center text-muted-foreground">
-          <Loader2 className="inline h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="inline h-4 w-4" />
         </div>
       ) : !allow ? (
         <AuthGatePrompt message={t('loginRequired')} />
       ) : isLoading ? (
         <div className="py-10 text-center text-muted-foreground">
-          <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 inline h-4 w-4" />
           {t('loading')}
         </div>
       ) : error ? (

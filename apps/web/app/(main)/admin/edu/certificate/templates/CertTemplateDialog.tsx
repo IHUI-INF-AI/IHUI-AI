@@ -6,10 +6,10 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
 import { textareaClass, selectClass } from '@/lib/edu'
 import { cn } from '@/lib/utils'
 import {
+  Loading,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -273,7 +273,7 @@ export function CertTemplateDialog({
                 <span className="whitespace-nowrap">{t('cancel')}</span>
               </Button>
               <Button type="submit" disabled={savePending} className="shrink-0">
-                {savePending && <Loader2 className="h-4 w-4 animate-spin shrink-0" />}
+                {savePending && <Loading iconOnly size="md" className="h-4 w-4 shrink-0" />}
                 <span className="whitespace-nowrap">{t('save')}</span>
               </Button>
             </div>

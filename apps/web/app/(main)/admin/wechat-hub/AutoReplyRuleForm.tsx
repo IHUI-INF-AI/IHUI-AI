@@ -9,8 +9,9 @@ import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useMutation } from '@tanstack/react-query'
-import { Loader2, Save } from 'lucide-react'
+import { Save } from 'lucide-react'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -251,7 +252,7 @@ export default function AutoReplyRuleForm({ accountId, rule, visible, onSaved, o
                 disabled={saveMutation.isPending || !form.name.trim() || !form.replyText.trim()}
               >
                 {saveMutation.isPending ? (
-                  <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                  <Loading iconOnly size="md" className="mr-1 h-4 w-4" />
                 ) : (
                   <Save className="mr-1 h-4 w-4" />
                 )}

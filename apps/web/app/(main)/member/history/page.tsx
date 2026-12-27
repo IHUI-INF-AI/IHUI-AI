@@ -8,7 +8,8 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { ChevronRight, FileText, Folder, History, Loader2 } from 'lucide-react'
+import { ChevronRight, FileText, Folder, History } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 
 import { clearBrowseHistory, listBrowseHistory } from '@ihui/api-client'
 
@@ -117,14 +118,14 @@ export default function MemberHistoryPage() {
 
       {!ready ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 shrink-0 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5 shrink-0" />
           <span className="whitespace-nowrap">{t('checkingAuth')}</span>
         </div>
       ) : !allow ? (
         <AuthGatePrompt message={t('loginRequired')} />
       ) : isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 shrink-0 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5 shrink-0" />
           <span className="whitespace-nowrap">{t('loading')}</span>
         </div>
       ) : error ? (

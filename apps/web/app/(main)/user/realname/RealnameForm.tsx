@@ -6,13 +6,13 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useQueryClient } from '@tanstack/react-query'
-import { Loader2 } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 import { useTranslations } from 'next-intl'
 
 import { fetchApi } from '@/lib/api'
 import { pushError } from '@/stores/error-banner'
 import {
+  Loading,
   Button,
   Input,
   Label,
@@ -140,7 +140,7 @@ export function RealnameForm({ isResubmit }: { isResubmit: boolean }) {
           </div>
 
           <Button type="submit" className="w-full" disabled={isSubmitting}>
-            {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {isSubmitting && <Loading iconOnly size="md" className="mr-2 h-4 w-4" />}
             {t('realname.form.submit')}
           </Button>
         </form>

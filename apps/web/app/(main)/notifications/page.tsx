@@ -7,10 +7,10 @@
 import * as React from 'react'
 import { useIsFetching, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Archive, ArrowUp, Bell, CheckCheck, Loader2, RefreshCw, RotateCcw } from 'lucide-react'
+import { Archive, ArrowUp, Bell, CheckCheck, RefreshCw, RotateCcw } from 'lucide-react'
 import { getUnreadCount, markAllNotificationsRead } from '@ihui/api-client'
 import type { NotificationPartition } from '@ihui/types'
-import { Button, SearchInput } from '@ihui/ui-react'
+import { Loading, Button, SearchInput } from '@ihui/ui-react'
 import { formatUnreadBadgeText } from '@ihui/shared/ui/unread-badge-spec'
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt, PageShell } from '@/components/common'
@@ -240,7 +240,7 @@ export default function NotificationsPage() {
               className="shrink-0 whitespace-nowrap"
             >
               {readAllMut.isPending ? (
-                <Loader2 className="mr-1.5 h-4 w-4 shrink-0 animate-spin" />
+                <Loading iconOnly size="md" className="mr-1.5 h-4 w-4 shrink-0" />
               ) : (
                 <CheckCheck className="mr-1.5 h-4 w-4 shrink-0" />
               )}
@@ -355,7 +355,7 @@ export default function NotificationsPage() {
 
       {!ready ? (
         <div className="py-10 text-center text-muted-foreground">
-          <Loader2 className="inline h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="inline h-4 w-4" />
         </div>
       ) : !allow ? (
         <AuthGatePrompt message={t('loginRequired')} />

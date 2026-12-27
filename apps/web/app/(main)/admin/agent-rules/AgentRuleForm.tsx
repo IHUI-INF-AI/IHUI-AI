@@ -6,8 +6,8 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
 import {
+  Loading,
   Button,
   Input,
   Label,
@@ -153,7 +153,7 @@ export function AgentRuleForm({
               {t('cancel')}
             </Button>
             <Button type="submit" disabled={savePending}>
-              {savePending && <Loader2 className="h-4 w-4 animate-spin" />}
+              {savePending && <Loading iconOnly size="md" className="h-4 w-4" />}
               {t('save')}
             </Button>
           </div>

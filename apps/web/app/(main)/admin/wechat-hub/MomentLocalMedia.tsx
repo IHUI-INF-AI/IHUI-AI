@@ -13,8 +13,8 @@
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Image as ImageIcon, Loader2, Play } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Image as ImageIcon, Play } from 'lucide-react'
+import { Loading, Button } from '@ihui/ui-react'
 import type { WechatMomentMediaFileView } from '@ihui/types'
 import { formatBytes } from '@/lib/format'
 import { wechatHubApi } from './wechat-hub-api'
@@ -124,7 +124,7 @@ export default function MomentLocalMedia({
         disabled={loading}
       >
         {loading ? (
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
         ) : (
           <ImageIcon className="mr-2 h-4 w-4" />
         )}
@@ -196,7 +196,7 @@ export default function MomentLocalMedia({
                         disabled={loadingName === file.name}
                       >
                         {loadingName === file.name ? (
-                          <Loader2 className="h-3 w-3 animate-spin" />
+                          <Loading iconOnly size="md" className="h-3 w-3" />
                         ) : (
                           <Play className="h-3 w-3" />
                         )}

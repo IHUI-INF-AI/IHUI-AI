@@ -19,10 +19,10 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Loader2, QrCode, RadioTower, RefreshCw, ShieldAlert, XCircle } from 'lucide-react'
+import { QrCode, RadioTower, RefreshCw, ShieldAlert, XCircle } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 
-import { Badge, Button } from '@ihui/ui-react'
+import { Loading, Badge, Button } from '@ihui/ui-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { apiOrThrow } from '@/lib/api'
 import { copyTextToClipboard } from '@/lib/clipboard'
@@ -178,7 +178,7 @@ export default function RelayAuthSessionsPage() {
             disabled={listQuery.isFetching}
           >
             {listQuery.isFetching ? (
-              <Loader2 className="animate-spin" />
+              <Loading iconOnly size="md" />
             ) : (
               <RefreshCw className="size-4" aria-hidden />
             )}
@@ -286,7 +286,7 @@ export default function RelayAuthSessionsPage() {
                         onClick={() => pollOne.mutate(s.id)}
                         disabled={pollOne.isPending}
                       >
-                        {pollOne.isPending ? <Loader2 className="animate-spin" /> : <RefreshCw />}
+                        {pollOne.isPending ? <Loading iconOnly size="md" /> : <RefreshCw />}
                         {t('check')}
                       </Button>
                       <Button

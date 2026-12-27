@@ -10,7 +10,8 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { MessageSquare, Loader2, FileText, Newspaper, BookOpen } from 'lucide-react'
+import { MessageSquare, FileText, Newspaper, BookOpen } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 import { apiOrThrow } from '@/lib/api'
 import { ConfirmDialog } from '@/components/feedback'
 import { CommentItem } from '@/components/business'
@@ -114,7 +115,7 @@ export default function MyCommentsPage() {
         <AuthGatePrompt message={tCommon('loginRequired')} />
       ) : isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {tc('loading')}
         </div>
       ) : error ? (

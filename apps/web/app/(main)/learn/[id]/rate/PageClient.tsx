@@ -11,14 +11,14 @@ import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, Star, Loader2, MessageSquare } from 'lucide-react'
+import { ArrowLeft, Star, MessageSquare } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { formatDate } from '@/lib/date-utils'
 import { AuthGatePrompt } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { Button, Card, CardContent, CardHeader, CardTitle, Textarea } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, CardHeader, CardTitle, Textarea } from '@ihui/ui-react'
 import { Avatar } from '@/components/data/Avatar'
 
 interface RateItem {
@@ -81,7 +81,7 @@ export default function CourseRatePage() {
   if (!ready)
     return (
       <div className="empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         {tc('loading')}
       </div>
     )
@@ -103,7 +103,7 @@ export default function CourseRatePage() {
   if (isLoading)
     return (
       <div className="empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         {t('loading')}
       </div>
     )
@@ -194,7 +194,7 @@ export default function CourseRatePage() {
               <p className="text-label text-destructive">{t('submitFailed')}</p>
             )}
             <Button type="submit" disabled={submitMut.isPending || !content.trim()}>
-              {submitMut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+              {submitMut.isPending && <Loading iconOnly size="md" className="h-4 w-4" />}
               {t('submit')}
             </Button>
           </form>

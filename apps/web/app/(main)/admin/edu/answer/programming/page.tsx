@@ -12,10 +12,10 @@ import Link from 'next/link'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
 import { useTranslations } from 'next-intl'
-import { Loader2, ChevronLeft } from 'lucide-react'
+import { ChevronLeft } from 'lucide-react'
 import { eduApi, fetchAllExams } from '@/lib/edu'
 import { getExamById, startExam, submitExamRecord } from '@ihui/api-client'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 
 import type { Paper, Question } from './types'
 import { ProgrammingSelector } from './ProgrammingSelector'
@@ -192,7 +192,7 @@ export default function EduAnswerProgrammingPage() {
     <React.Suspense
       fallback={
         <div role="status" className="flex items-center justify-center py-12 text-muted-foreground">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>
       }

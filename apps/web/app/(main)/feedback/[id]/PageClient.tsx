@@ -10,7 +10,8 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2, ArrowLeft, FileText } from 'lucide-react'
+import { ArrowLeft, FileText } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 
 import { useAuthStore } from '@/stores/auth'
 import { api } from '@/lib/feedback'
@@ -68,7 +69,7 @@ export default function FeedbackDetailPage() {
   if (isLoading) {
     return (
       <div className="empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         {t('loading')}
       </div>
     )

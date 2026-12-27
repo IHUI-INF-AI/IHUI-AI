@@ -9,11 +9,11 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { AlertCircle, Loader2, ChevronDown, ChevronRight } from 'lucide-react'
+import { AlertCircle, ChevronDown, ChevronRight } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { Card, CardContent, TapTarget } from '@ihui/ui-react'
+import { Loading, Card, CardContent, TapTarget } from '@ihui/ui-react'
 import { CHART_BLUE, CHART_AMBER, CHART_VIOLET, CHART_PINK } from '@ihui/design-tokens'
 import { AdminPageContainer, AdminPageTitle, Empty, ListPager } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -129,7 +129,7 @@ export default function I18nMissingPage() {
 
         {isLoading ? (
           <div className="empty-state-center">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
             {t('loading')}
           </div>
         ) : error ? (

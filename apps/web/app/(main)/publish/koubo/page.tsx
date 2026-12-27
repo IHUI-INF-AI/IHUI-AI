@@ -8,13 +8,14 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, Mic, CheckCircle2, XCircle, History, Copy, Check } from 'lucide-react'
+import { Mic, CheckCircle2, XCircle, History, Copy, Check } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Tooltip } from '@/components/feedback'
 import {
+  Loading,
   Card,
   CardHeader,
   CardTitle,
@@ -257,7 +258,7 @@ export default function KouboPage() {
                 disabled={!date || !/^\d{4}$/.test(date) || running !== null}
               >
                 {running === 'generate' || running === 'all' ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loading iconOnly size="md" className="h-4 w-4" />
                 ) : (
                   <Mic className="h-4 w-4" />
                 )}
@@ -271,7 +272,7 @@ export default function KouboPage() {
                 disabled={!filePath || running !== null}
               >
                 {running === 'validate' ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loading iconOnly size="md" className="h-4 w-4" />
                 ) : (
                   <CheckCircle2 className="h-4 w-4" />
                 )}
@@ -284,7 +285,7 @@ export default function KouboPage() {
                 className="ml-auto"
               >
                 {running === 'all' ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loading iconOnly size="md" className="h-4 w-4" />
                 ) : (
                   <MagicIcon className="h-4 w-4" />
                 )}

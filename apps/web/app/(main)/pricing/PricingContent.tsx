@@ -7,8 +7,8 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
-import { Check, Crown, Loader2, Server, Sparkles } from 'lucide-react'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Check, Crown, Server, Sparkles } from 'lucide-react'
+import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { isRetiredCatalogOffer, MONETIZATION_PRODUCTS } from '@ihui/shared'
 import { AiAssistButton } from '@/components/ai/ai-assist'
@@ -211,7 +211,7 @@ export function PricingContent(): React.JSX.Element {
         {isLoading && levels.length === 0 ? (
           <div className="col-span-full flex flex-col items-center justify-center gap-2 py-8 text-muted-foreground">
             <span className="flex items-center">
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
               {tc('loading')}
             </span>
             {slow && (

@@ -15,9 +15,9 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2, RefreshCw } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
 import { AuthGatePrompt } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -52,7 +52,7 @@ export default function MyExpensePage() {
     return (
       <FeaturePageShell title={t('myExpenseTitle')}>
         <div className="flex items-center justify-center gap-2 py-6 text-body text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           {t('checkingAuth')}
         </div>
       </FeaturePageShell>
@@ -103,7 +103,7 @@ export default function MyExpensePage() {
         />
       ) : listQ.isLoading ? (
         <div className="font-[weight:inherit] mt-2 flex items-center gap-2 text-label text-muted-foreground">
-          <Loader2 className="h-3 w-3 animate-spin" />
+          <Loading iconOnly size="md" className="h-3 w-3" />
           {t('loading')}
         </div>
       ) : (

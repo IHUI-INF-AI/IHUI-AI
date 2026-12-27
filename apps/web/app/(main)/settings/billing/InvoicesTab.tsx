@@ -5,9 +5,8 @@
 'use client'
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
-import { Loader2 } from 'lucide-react'
 
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import type { useTranslations } from 'next-intl'
@@ -74,7 +73,7 @@ export function InvoicesTab({
           {isLoading ? (
             <tr>
               <td colSpan={5} className="empty-state">
-                <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="mr-2 inline h-4 w-4" />
                 {t('billingLoading')}
               </td>
             </tr>

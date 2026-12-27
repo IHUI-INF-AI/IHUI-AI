@@ -6,12 +6,13 @@
 
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Loader2, type LucideIcon } from 'lucide-react'
+import { type LucideIcon } from 'lucide-react'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 
 import { selectClassNarrow } from '@/lib/form-styles'
 import { apiOrThrow } from '@/lib/api'
 import {
+  Loading,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -167,7 +168,7 @@ export function EduAiDirectoryPage<TItem extends { id: string }, TDetailResponse
 
       {isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {labels.loading}
         </div>
       ) : isError ? (
@@ -218,7 +219,7 @@ export function EduAiDirectoryPage<TItem extends { id: string }, TDetailResponse
 
           {detailLoading ? (
             <div className="empty-state-center">
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
               {labels.loading}
             </div>
           ) : detailError ? (

@@ -18,7 +18,6 @@ import { useParams, useRouter } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
 import {
-  Loader2,
   ArrowLeft,
   Play,
   Square,
@@ -46,6 +45,7 @@ import { AuthGatePrompt, ListPager } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import {
+  Loading,
   Button,
   Input,
   Label,
@@ -285,7 +285,7 @@ export default function WorkflowDetailPage() {
   if (!ready)
     return (
       <div className="empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         {t('checkingAuth')}
       </div>
     )
@@ -300,7 +300,7 @@ export default function WorkflowDetailPage() {
   if (wfQ.isLoading)
     return (
       <div className="empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         {t('loading')}
       </div>
     )
@@ -465,7 +465,7 @@ export default function WorkflowDetailPage() {
             </Button>
             <Button onClick={handleSaveInfo} disabled={saveInfoMut.isPending || !editName.trim()}>
               {saveInfoMut.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="h-4 w-4" />
               ) : (
                 <Save className="h-4 w-4" />
               )}
@@ -581,7 +581,7 @@ export default function WorkflowDetailPage() {
         {tab === 'instances' ? (
           instQ.isLoading ? (
             <div className="empty-state-center">
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
               {t('loading')}
             </div>
           ) : instQ.error ? (
@@ -704,7 +704,7 @@ export default function WorkflowDetailPage() {
                   disabled={saveStepsMut.isPending}
                 >
                   {saveStepsMut.isPending ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <Loading iconOnly size="md" className="h-3.5 w-3.5" />
                   ) : (
                     <Save className="h-3.5 w-3.5" />
                   )}

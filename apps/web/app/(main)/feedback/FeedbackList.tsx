@@ -8,14 +8,14 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import Link from 'next/link'
 import { formatLocalDateTime } from '@/lib/date-utils'
 import { useTranslations, useLocale } from 'next-intl'
-import { Loader2, MessageSquare } from 'lucide-react'
+import { MessageSquare } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { TYPE_ICON, TYPE_BADGE, STATUS_BADGE, STATUS_KEY, TYPE_KEY } from '@/lib/feedback'
 import type { FeedbackItem } from './types'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
-import { Badge } from '@ihui/ui-react'
+import { Loading, Badge } from '@ihui/ui-react'
 
 interface Props {
   list: FeedbackItem[]
@@ -31,7 +31,7 @@ export function FeedbackList({ list, isLoading, error, onRetry }: Props) {
   if (isLoading) {
     return (
       <div className="empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         {t('loading')}
       </div>
     )

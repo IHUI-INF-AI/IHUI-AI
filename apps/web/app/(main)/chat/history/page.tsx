@@ -11,11 +11,11 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Clock, Loader2, LogIn, Plus, Star } from 'lucide-react'
+import { Clock, LogIn, Plus, Star } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
 import { sortPinnedFirst } from '@ihui/shared'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { Tooltip } from '@/components/feedback'
 import { ConversationList, type Conversation } from '@/components/chat/conversation-list'
@@ -127,7 +127,7 @@ export default function ChatHistoryPage() {
         // 进行中的这一格只给加载态,绝不渲染「请先登录」、绝不触发登录弹窗副作用,
         // 否则凭据有效的用户会被画成"被踢出"→ 手动重登。
         <div className="py-10 text-center text-muted-foreground">
-          <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 inline h-4 w-4" />
           {t('loading')}
         </div>
       ) : !isAuthenticated ? (
@@ -141,7 +141,7 @@ export default function ChatHistoryPage() {
         </div>
       ) : isLoading ? (
         <div className="py-10 text-center text-muted-foreground">
-          <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 inline h-4 w-4" />
           {t('loading')}
         </div>
       ) : error ? (

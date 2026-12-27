@@ -10,10 +10,11 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, CreditCard, Loader2, Save, User } from 'lucide-react'
+import { ArrowLeft, CreditCard, Save, User } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -187,7 +188,7 @@ export default function BusinessCardEditPage() {
 
       {isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>
       ) : (
@@ -254,7 +255,7 @@ export default function BusinessCardEditPage() {
                 </Button>
                 <Button type="submit" disabled={saveMut.isPending}>
                   {saveMut.isPending ? (
-                    <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                    <Loading iconOnly size="md" className="mr-1 h-4 w-4" />
                   ) : (
                     <Save className="mr-1 h-4 w-4" />
                   )}

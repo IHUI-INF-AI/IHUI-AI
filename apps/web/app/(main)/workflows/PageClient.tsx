@@ -16,7 +16,8 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Workflow, Loader2 } from 'lucide-react'
+import { Workflow } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { WorkflowCardList } from './WorkflowCardList'
 import { createWorkflow, listWorkflows } from '@ihui/api-client'
@@ -143,7 +144,7 @@ export default function WorkflowsPageClient() {
       </div>
       {!ready ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('checkingAuth')}
         </div>
       ) : !allow ? (

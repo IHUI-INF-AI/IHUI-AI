@@ -7,8 +7,9 @@
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { KeyRound, Loader2 } from 'lucide-react'
+import { KeyRound } from 'lucide-react'
 import {
+  Loading,
   Button,
   Select,
   SelectTrigger,
@@ -166,7 +167,7 @@ export function RoleAssignDialog({
           </p>
           {rbacQ.isLoading ? (
             <div className="mt-1.5 flex items-center gap-1 text-label text-muted-foreground">
-              <Loader2 className="h-3 w-3 animate-spin" />
+              <Loading iconOnly size="md" className="h-3 w-3" />
               {t('loading')}
             </div>
           ) : rbacQ.data?.list?.length ? (

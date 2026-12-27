@@ -8,11 +8,11 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Activity, Brain, Clock, Loader2, RefreshCw, Zap } from 'lucide-react'
+import { Activity, Brain, Clock, RefreshCw, Zap } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { formatShortDateTime } from '@/lib/date-utils'
-import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Loading, Badge, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -123,7 +123,7 @@ function EmptyState({
 function LoadingRow({ label }: { label: string }) {
   return (
     <div className="empty-state-center">
-      <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+      <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
       {label}
     </div>
   )
@@ -281,7 +281,7 @@ export default function MetaLearnerPage() {
             data-testid="meta-learner-refresh"
           >
             {refreshMutation.isPending ? (
-              <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" />
             ) : (
               <RefreshCw className="mr-1.5 h-4 w-4" />
             )}
@@ -289,7 +289,7 @@ export default function MetaLearnerPage() {
           </Button>
           <Button onClick={() => triggerMutation.mutate()} disabled={triggerMutation.isPending}>
             {triggerMutation.isPending ? (
-              <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" />
             ) : (
               <Zap className="mr-1.5 h-4 w-4" />
             )}

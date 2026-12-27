@@ -14,7 +14,6 @@ import { useLocale, useTranslations } from 'next-intl'
 import {
   ArrowLeft,
   PlayCircle,
-  Loader2,
   Send,
   NotebookPen,
   HelpCircle,
@@ -24,6 +23,7 @@ import {
 
 import { apiOrThrow } from '@/lib/api'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -141,7 +141,7 @@ export default function EduCourseLearnPage() {
   if (isLoading)
     return (
       <div className="empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         {t('loading')}
       </div>
     )
@@ -236,7 +236,7 @@ export default function EduCourseLearnPage() {
                 disabled={!noteText.trim() || noteMut.isPending}
                 onClick={() => noteMut.mutate()}
               >
-                {noteMut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                {noteMut.isPending && <Loading iconOnly size="md" className="h-4 w-4" />}
                 {t('saveNote')}
               </Button>
               {noteMut.isError && (

@@ -4,10 +4,10 @@
 
 'use client'
 
-import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
 import {
+  Loading,
   Button,
   Dialog,
   DialogContent,
@@ -85,7 +85,7 @@ export function CreateKeyDialog({ open, form, isPending, onFormChange, onClose, 
               {tc('cancel')}
             </Button>
             <Button type="submit" disabled={isPending}>
-              {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+              {isPending && <Loading iconOnly size="md" className="h-4 w-4" />}
               {tc('save')}
             </Button>
           </DialogFooter>

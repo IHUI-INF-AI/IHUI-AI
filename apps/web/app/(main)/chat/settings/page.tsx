@@ -12,12 +12,12 @@ import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { fetchProvidersV2 } from '../../settings/llm/helpers-v2'
 import { toast } from 'sonner'
-import { ArrowLeft, Loader2, Settings } from 'lucide-react'
+import { ArrowLeft, Settings } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { openChatHome } from '@/lib/open-chat-home'
 import { FALLBACK_MODELS } from '@ihui/shared'
-import { Button, Card, CardContent, Input, Label, Textarea, NativeSelect } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, Input, Label, Textarea, NativeSelect } from '@ihui/ui-react'
 
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -205,7 +205,7 @@ export default function ChatSettingsPage() {
               {t('cancel')}
             </Button>
             <Button type="submit" disabled={saveMut.isPending}>
-              {saveMut.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {saveMut.isPending && <Loading iconOnly size="md" className="mr-2 h-4 w-4" />}
               {saveMut.isPending ? t('saving') : t('save')}
             </Button>
           </div>

@@ -7,9 +7,10 @@
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { BarChart3, Clock, Loader2 } from 'lucide-react'
+import { BarChart3, Clock } from 'lucide-react'
 
 import {
+  Loading,
   Badge,
   Button,
   Dialog,
@@ -90,7 +91,7 @@ export function RunDetailDialog({ run, onClose }: RunDetailDialogProps) {
         </DialogHeader>
         {loading ? (
           <div className="flex items-center justify-center gap-2 py-8 text-body text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="h-4 w-4" />
             {t('eval.runs.loading')}
           </div>
         ) : loadError ? (

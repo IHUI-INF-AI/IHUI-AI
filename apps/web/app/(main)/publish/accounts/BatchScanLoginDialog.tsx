@@ -41,7 +41,6 @@
 
 import * as React from 'react'
 import {
-  Loader2,
   QrCode,
   CheckCircle2,
   XCircle,
@@ -66,6 +65,7 @@ import { sleep } from '@ihui/shared/utils/async'
 import { useToast } from '@/hooks/use-toast'
 import { openExternalUrl } from '@/lib/tauri-bridge'
 import {
+  Loading,
   Button,
   Dialog,
   DialogContent,
@@ -748,7 +748,7 @@ export function BatchScanLoginDialog({
                   </p>
                 </>
               ) : (
-                <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                <Loading iconOnly size="md" className="h-6 w-6 text-primary" />
               )}
               <p className="text-body font-medium">
                 {stopping
@@ -785,7 +785,7 @@ export function BatchScanLoginDialog({
 
           {!items.length && !platMapReady && (
             <div className="flex items-center justify-center gap-2 py-6 text-body text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
               {t('accounts.batchScanLoading')}
             </div>
           )}
@@ -805,7 +805,7 @@ export function BatchScanLoginDialog({
                     {idx + 1}.
                   </span>
                   {it.status === 'active' ? (
-                    <Loader2 className="h-3 w-3 shrink-0 animate-spin" />
+                    <Loading iconOnly size="md" className="h-3 w-3 shrink-0" />
                   ) : it.status === 'success' ? (
                     <CheckCircle2 className="h-3 w-3 shrink-0" />
                   ) : it.status === 'error' ? (
@@ -839,7 +839,7 @@ export function BatchScanLoginDialog({
                 {t('accounts.batchScanSkip')}
               </Button>
               <Button variant="tertiary" onClick={cancelQueue} disabled={stopping}>
-                {stopping && <Loader2 className="h-4 w-4 animate-spin" />}
+                {stopping && <Loading iconOnly size="md" className="h-4 w-4" />}
                 {stopping ? t('accounts.batchScanStopping') : t('accounts.batchScanStop')}
               </Button>
             </>

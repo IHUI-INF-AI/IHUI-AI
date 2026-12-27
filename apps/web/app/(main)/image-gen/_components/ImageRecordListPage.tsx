@@ -8,7 +8,8 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
-import { ArrowLeft, Loader2, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, type LucideIcon } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 
 import { AuthGatePrompt } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -86,14 +87,14 @@ export function ImageRecordListPage({
 
   const content = !ready ? (
     <div className="text-muted-foreground flex items-center justify-center py-8">
-      <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+      <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
       {loadingLabel}
     </div>
   ) : !allow ? (
     <AuthGatePrompt message={loginRequiredLabel} />
   ) : isLoading ? (
     <div className="text-muted-foreground flex items-center justify-center py-8">
-      <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+      <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
       {loadingLabel}
     </div>
   ) : error ? (

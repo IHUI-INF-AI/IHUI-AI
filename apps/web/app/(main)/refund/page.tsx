@@ -9,10 +9,10 @@ import Link from 'next/link'
 import { formatLocalDateTime } from '@/lib/date-utils'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { Loader2, RotateCcw, Clock, CheckCircle, XCircle, Wallet } from 'lucide-react'
+import { RotateCcw, Clock, CheckCircle, XCircle, Wallet } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
-import { Badge, Card, CardContent, Button } from '@ihui/ui-react'
+import { Loading, Badge, Card, CardContent, Button } from '@ihui/ui-react'
 import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -93,14 +93,14 @@ export default function RefundPage() {
 
       {!ready ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {tc('loading')}
         </div>
       ) : !allow ? (
         <AuthGatePrompt message={tGate('loginRequired')} />
       ) : isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('listLoading')}
         </div>
       ) : error ? (

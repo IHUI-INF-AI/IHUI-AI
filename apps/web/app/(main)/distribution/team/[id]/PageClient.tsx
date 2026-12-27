@@ -11,13 +11,13 @@ import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { Loader2, ArrowLeft, Users, Crown, Calendar, ChevronRight } from 'lucide-react'
+import { ArrowLeft, Users, Crown, Calendar, ChevronRight } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
-import { Card, CardContent } from '@ihui/ui-react'
+import { Loading, Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Avatar } from '@/components/data/Avatar'
 
@@ -100,7 +100,7 @@ export default function DistributionTeamDetailPage() {
       <div className="px-4 py-4 mx-auto w-full max-w-3xl space-y-4">
         {backLink}
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('checkingAuth')}
         </div>
       </div>
@@ -125,7 +125,7 @@ export default function DistributionTeamDetailPage() {
       <div className="px-4 py-4 mx-auto w-full max-w-3xl space-y-4">
         {backLink}
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>
       </div>

@@ -16,9 +16,9 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
-import { BrainCircuit, Loader2, RefreshCw } from 'lucide-react'
+import { BrainCircuit, RefreshCw } from 'lucide-react'
 
-import { Badge, Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Badge, Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { ADMIN_INSIGHTS_QUERY_KEY, useAdminInsightsStream } from '@/hooks/use-admin-insights-stream'
@@ -143,7 +143,7 @@ export default function InsightsPage() {
 
       {isLoading ? (
         <div className="flex items-center justify-center py-12 text-muted-foreground">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+          <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
           {t('analyzing')}
         </div>
       ) : insights.length === 0 ? (

@@ -7,8 +7,9 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Loader2, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -66,7 +67,7 @@ export default function AutoReplyPanel({ accountId }: { accountId: string }) {
           </Button>
           {rulesQuery.isLoading ? (
             <div className="font-[weight:inherit] flex items-center gap-2 py-4 text-body text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
               {t('loading')}
             </div>
           ) : rules.length === 0 ? (

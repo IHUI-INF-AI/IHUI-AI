@@ -11,7 +11,8 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, FileText, Loader2 } from 'lucide-react'
+import { ArrowLeft, FileText } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 
 import { ExamIntro } from './ExamIntro'
 import { ExamResult } from './ExamResult'
@@ -110,7 +111,7 @@ export default function ExamTakePage() {
   if (isLoading)
     return (
       <div className="empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         {t('loading')}
       </div>
     )

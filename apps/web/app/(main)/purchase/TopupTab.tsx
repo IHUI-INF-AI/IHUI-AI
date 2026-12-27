@@ -30,9 +30,10 @@ import {
 } from '@ihui/shared/utils/topup'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Loader2, Wallet } from 'lucide-react'
+import { Wallet } from 'lucide-react'
 
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -87,7 +88,7 @@ export function TopupTab() {
   if (!ready) {
     return (
       <div className="flex items-center justify-center py-12 text-muted-foreground">
-        <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+        <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
         <span>{t('checkingAuth')}</span>
       </div>
     )
@@ -200,7 +201,7 @@ export function TopupTab() {
           <Button type="submit" size="default" className="w-full" disabled={submitting}>
             {submitting ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                <Loading iconOnly size="md" className="h-4 w-4" />
                 <span>{t('creating')}</span>
               </>
             ) : (

@@ -6,10 +6,10 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Copy, Loader2, RotateCw } from 'lucide-react'
+import { Copy, RotateCw } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Button, Card, CardContent, ShareGlyph } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, ShareGlyph } from '@ihui/ui-react'
 import { buildSiteShareUrl } from '@ihui/shared/share'
 import { PageShell, AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -76,7 +76,7 @@ export default function QrCodePage() {
         <AuthGatePrompt />
       ) : q.isLoading ? (
         <div className="flex items-center justify-center py-12 text-muted-foreground">
-          <Loader2 className="mr-2 h-5 w-5 shrink-0 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5 shrink-0" />
           <span>{t('loading')}</span>
         </div>
       ) : q.isError ? (

@@ -7,8 +7,8 @@
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, RefreshCw } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { RefreshCw } from 'lucide-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { fetchApi } from '@/lib/api'
 import { useToast } from '@/hooks/use-toast'
@@ -168,7 +168,7 @@ export function MallOrdersPanel() {
         <div className="text-label text-muted-foreground">{t('ordersSummary', { total })}</div>
         {loading ? (
           <div className="flex items-center gap-2 py-6 text-label text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="h-4 w-4" />
             {t('loading')}
           </div>
         ) : rows.length === 0 ? (

@@ -9,12 +9,12 @@ import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { Loader2, ArrowLeft, Sparkles } from 'lucide-react'
+import { ArrowLeft, Sparkles } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { formatYuan } from '@/lib/display-currency'
 import * as React from 'react'
-import { Avatar, Badge, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Avatar, Badge, Card, CardContent } from '@ihui/ui-react'
 import { ListPager, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { cn } from '@/lib/utils'
@@ -94,7 +94,7 @@ export default function AgentCategoryDetailPage() {
   if (isLoading) {
     return (
       <div className="empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         {t('loading')}
       </div>
     )
@@ -227,7 +227,7 @@ export default function AgentCategoryDetailPage() {
           )
         ) : (
           <div className="flex items-center justify-center py-10 text-muted-foreground">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
             {t('loadingAgents')}
           </div>
         )}

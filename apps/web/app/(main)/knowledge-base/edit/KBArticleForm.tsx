@@ -4,9 +4,10 @@
 
 'use client'
 
-import { Loader2, Send } from 'lucide-react'
+import { Send } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -132,7 +133,7 @@ export function KBArticleForm({
             </Button>
             <Button type="submit" disabled={submitting}>
               {submitting ? (
-                <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="mr-1 h-4 w-4" />
               ) : (
                 <Send className="mr-1 h-4 w-4" />
               )}

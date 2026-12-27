@@ -15,7 +15,6 @@ import {
   CheckCircle2,
   Clock,
   Gauge,
-  Loader2,
   Play,
   RefreshCw,
   RotateCcw,
@@ -23,6 +22,7 @@ import {
   XCircle,
 } from 'lucide-react'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -351,7 +351,7 @@ export default function ForgePage() {
         </div>
         <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
           {loading ? (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
           ) : (
             <RefreshCw className="mr-2 h-4 w-4" />
           )}
@@ -464,7 +464,7 @@ export default function ForgePage() {
                 disabled={submitting || !objective.trim()}
               >
                 {submitting ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
                 ) : (
                   <Play className="mr-2 h-4 w-4" />
                 )}
@@ -579,7 +579,7 @@ export default function ForgePage() {
                           ) : stage.status === 'failed' || stage.status === 'rework' ? (
                             <XCircle className="h-4 w-4 text-amber-500" />
                           ) : stage.status === 'running' ? (
-                            <Loader2 className="h-4 w-4 animate-spin text-sky-500" />
+                            <Loading iconOnly size="md" className="h-4 w-4 text-sky-500" />
                           ) : (
                             <Clock className="h-4 w-4 text-muted-foreground" />
                           )}

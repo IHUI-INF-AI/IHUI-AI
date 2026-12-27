@@ -8,10 +8,10 @@ import { toFriendlyOr } from '@ihui/shared/utils'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { Loader2, ArrowLeft, BarChart3, Users, Star, Phone } from 'lucide-react'
+import { ArrowLeft, BarChart3, Users, Star, Phone } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent } from '@ihui/ui-react'
+import { Loading, Card, CardContent } from '@ihui/ui-react'
 import { AuthGatePrompt } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -121,7 +121,7 @@ export default function AgentStatsPage() {
         <AuthGatePrompt message={tc('loginRequired')} />
       ) : isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>
       ) : error ? (

@@ -12,8 +12,8 @@
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { History, Loader2 } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { History } from 'lucide-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { wechatHubApi } from './wechat-hub-api'
 
@@ -61,7 +61,7 @@ export default function HistorySyncButton({ accountId }: { accountId: string }) 
         onClick={() => syncMutation.mutate()}
       >
         {syncMutation.isPending ? (
-          <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
         ) : (
           <History className="mr-1 h-3.5 w-3.5" />
         )}

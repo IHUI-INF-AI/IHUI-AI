@@ -9,10 +9,11 @@ import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2, Users } from 'lucide-react'
+import { Users } from 'lucide-react'
 
 import { eduAttendanceBatchCheckIn } from '@ihui/api-client'
 import {
+  Loading,
   Button,
   Dialog,
   DialogContent,
@@ -171,7 +172,7 @@ export function BatchCheckInDialog({
             }}
             disabled={!canSubmit}
           >
-            {mutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {mutation.isPending ? <Loading iconOnly size="md" className="h-4 w-4" /> : null}
             <Users className="mr-1 h-4 w-4" />
             {result ? t('batchCheckIn') : t('batchConfirm')}
           </Button>

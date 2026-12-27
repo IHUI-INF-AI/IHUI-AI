@@ -16,8 +16,8 @@ import { TEAM_MEMORY_KINDS } from '@ihui/types'
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, Plus, RefreshCw, Search } from 'lucide-react'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Plus, RefreshCw, Search } from 'lucide-react'
+import { Loading, Button, TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { confirmDialog } from '@/components/feedback'
 import { Input } from '@/components/form'
@@ -179,7 +179,7 @@ export default function TeamMemoryPage() {
           onClick={() => load(scopeId, kindFilter, keyword)}
           disabled={!scopeId.trim() || loading}
         >
-          {loading ? <Loader2 className="size-4 animate-spin" /> : <Search className="size-4" />}
+          {loading ? <Loading iconOnly size="md" className="size-4" /> : <Search className="size-4" />}
           <span>{t('searchBtn')}</span>
         </Button>
         <div className="ml-auto flex items-center gap-2">
@@ -230,7 +230,7 @@ export default function TeamMemoryPage() {
 
       {loading && !rows.length ? (
         <div className="text-muted-foreground flex items-center gap-2 text-body">
-          <Loader2 className="size-4 animate-spin" />
+          <Loading iconOnly size="md" className="size-4" />
           <span>{t('loading')}</span>
         </div>
       ) : rows.length === 0 && scopeId.trim() ? (

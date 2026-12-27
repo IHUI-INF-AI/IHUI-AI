@@ -11,7 +11,6 @@ import { useTranslations } from 'next-intl'
 import {
   Download,
   Trash2,
-  Loader2,
   AlertTriangle,
   FileJson,
   CheckCircle2,
@@ -20,6 +19,7 @@ import {
   LogIn,
 } from 'lucide-react'
 import {
+  Loading,
   Card,
   CardHeader,
   CardTitle,
@@ -272,7 +272,7 @@ export default function DataRightsPage() {
       {!ready ? (
         /* ============ 登录态确认中(冷启动 bootstrap 未收束,不得当游客踢回登录页) ============ */
         <div className="flex items-center justify-center gap-2 py-8 text-body text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           {ct('loading')}
         </div>
       ) : erased ? (
@@ -310,7 +310,7 @@ export default function DataRightsPage() {
 
               <Button onClick={handleExport} disabled={exporting}>
                 {exporting ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loading iconOnly size="md" className="h-4 w-4" />
                 ) : (
                   <Download className="h-4 w-4" />
                 )}
@@ -377,7 +377,7 @@ export default function DataRightsPage() {
                 className="bg-emerald-600 hover:bg-emerald-700"
               >
                 {portabilityLoading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loading iconOnly size="md" className="h-4 w-4" />
                 ) : (
                   <ShareGlyph className="h-4 w-4" />
                 )}
@@ -490,7 +490,7 @@ export default function DataRightsPage() {
               disabled={!canConfirmErase}
               className="flex-1 min-[640px]:flex-none"
             >
-              {erasing && <Loader2 className="h-4 w-4 animate-spin" />}
+              {erasing && <Loading iconOnly size="md" className="h-4 w-4" />}
               {ct('confirm')}
             </Button>
           </DialogFooter>

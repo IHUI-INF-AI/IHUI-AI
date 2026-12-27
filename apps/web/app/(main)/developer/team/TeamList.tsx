@@ -4,9 +4,9 @@
 
 'use client'
 
-import { Loader2, Pencil } from 'lucide-react'
+import { Pencil } from 'lucide-react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
-import { Card, CardContent, Button } from '@ihui/ui-react'
+import { Loading, Card, CardContent, Button } from '@ihui/ui-react'
 import { Avatar } from '@/components/data/Avatar'
 import { TruncatedText } from '@/components/common'
 import { useConfirm } from '@/hooks/use-confirm'
@@ -31,7 +31,7 @@ export function TeamList({ list, isLoading, dateFmt, removePending, onEdit, onRe
       <CardContent className="p-0">
         {isLoading ? (
           <div className="empty-state-center">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
             加载中...
           </div>
         ) : list.length === 0 ? (

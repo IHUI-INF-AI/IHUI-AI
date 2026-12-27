@@ -7,8 +7,8 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Mail, CheckCircle2, Loader2, ArrowRight } from 'lucide-react'
-import { Button, Card, CardContent, Input, Label, Checkbox } from '@ihui/ui-react'
+import { Mail, CheckCircle2, ArrowRight } from 'lucide-react'
+import { Loading, Button, Card, CardContent, Input, Label, Checkbox } from '@ihui/ui-react'
 import {
   NEWSLETTER_INTERESTS as INTEREST_TAGS,
   NEWSLETTER_RECOMMENDED as RECOMMENDED_ARTICLES,
@@ -194,7 +194,7 @@ export function NewsletterContent(): React.JSX.Element {
                 >
                   {status === 'loading' ? (
                     <>
-                      <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                      <Loading iconOnly size="md" className="mr-1 h-4 w-4" />
                       {t('form.submitting')}
                     </>
                   ) : (

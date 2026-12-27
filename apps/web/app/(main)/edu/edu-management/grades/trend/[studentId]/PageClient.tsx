@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Loader2, AlertCircle, TrendingUp, BookOpen, AlertTriangle } from 'lucide-react'
+import { AlertCircle, TrendingUp, BookOpen, AlertTriangle } from 'lucide-react'
 import {
   LineChart,
   Line,
@@ -36,6 +36,7 @@ import {
 import { ChartTip } from '@/components/charts/ChartTip'
 import { FeaturePageShell } from '@/components/layout'
 import {
+  Loading,
   Badge,
   Button,
   Card,
@@ -216,7 +217,7 @@ export default function TrendPage() {
         domain="edu"
       >
         <div className="flex items-center justify-center py-12 text-muted-foreground">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           <span>{t('loading')}</span>
         </div>
       </FeaturePageShell>
@@ -263,7 +264,7 @@ export default function TrendPage() {
           <CardTitle className="flex items-center gap-2 text-body font-medium">
             <TrendingUp className="h-4 w-4" />
             {t('scoreTrend')}
-            {trendLoading && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+            {trendLoading && <Loading iconOnly size="md" className="h-4 w-4 text-muted-foreground" />}
           </CardTitle>
         </CardHeader>
         <CardContent>

@@ -10,10 +10,10 @@ import { formatLocalDateTime } from '@/lib/date-utils'
 import { confirmDialog } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { ClipboardList, Loader2, CalendarClock, Lock } from 'lucide-react'
+import { ClipboardList, CalendarClock, Lock } from 'lucide-react'
 
 import { getMySignUps, cancelSignUp, submitSignUp } from '@ihui/api-client'
-import { Badge, Button } from '@ihui/ui-react'
+import { Loading, Badge, Button } from '@ihui/ui-react'
 import { AuthGatePrompt, ListPager, PageShell, toast } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -154,7 +154,7 @@ export default function MemberExamSignUpPage() {
 
       {!ready ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('checkingAuth')}
         </div>
       ) : !allow ? (
@@ -176,7 +176,7 @@ export default function MemberExamSignUpPage() {
         )
       ) : isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>
       ) : rows.length === 0 ? (

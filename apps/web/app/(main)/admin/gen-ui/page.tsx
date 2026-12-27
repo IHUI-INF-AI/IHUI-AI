@@ -23,12 +23,11 @@ import {
   CheckCircle2,
   Eye,
   ExternalLink,
-  Loader2,
   RefreshCw,
   Table2,
   Upload,
 } from 'lucide-react'
-import { Button, TapTarget, Textarea } from '@ihui/ui-react'
+import { Loading, Button, TapTarget, Textarea } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/hooks/use-auth'
 import { useConfirm } from '@/hooks/use-confirm'
@@ -440,7 +439,7 @@ export default function GenUiConsolePage() {
           </Button>
           <Button variant="outline" onClick={refresh} disabled={listQuery.isFetching}>
             {listQuery.isFetching ? (
-              <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="mr-1 h-4 w-4" />
             ) : (
               <RefreshCw className="mr-1 h-4 w-4" />
             )}
@@ -458,7 +457,7 @@ export default function GenUiConsolePage() {
           </div>
           {listQuery.isLoading ? (
             <div className="font-[weight:inherit] px-3 py-6 text-center text-label text-muted-foreground">
-              <Loader2 className="mr-1 inline h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="mr-1 inline h-4 w-4" />
               读取中
             </div>
           ) : ids.length === 0 ? (
@@ -529,7 +528,7 @@ export default function GenUiConsolePage() {
               <div className="flex flex-wrap items-center gap-2">
                 <Button onClick={() => saveDraft.mutate()} disabled={busy}>
                   {saveDraft.isPending ? (
-                    <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                    <Loading iconOnly size="md" className="mr-1 h-4 w-4" />
                   ) : (
                     <CheckCircle2 className="mr-1 h-4 w-4" />
                   )}
@@ -566,7 +565,7 @@ export default function GenUiConsolePage() {
                   }
                 >
                   {publish.isPending ? (
-                    <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                    <Loading iconOnly size="md" className="mr-1 h-4 w-4" />
                   ) : (
                     <Upload className="mr-1 h-4 w-4" />
                   )}
@@ -645,7 +644,7 @@ export default function GenUiConsolePage() {
                   data-testid="gen-ui-drift-panel"
                   className="font-[weight:inherit] flex items-center rounded-lg px-3 py-2 text-label text-muted-foreground"
                 >
-                  <Loader2 className="mr-2 h-3 w-3 animate-spin" />
+                  <Loading iconOnly size="md" className="mr-2 h-3 w-3" />
                   正在核对来源表结构…
                 </div>
               ) : drift.report ? (

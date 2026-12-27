@@ -8,7 +8,7 @@
  * - 部分运行 → warning
  * - 全运行 → success
  */
-import { Loader2 } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 
 interface ContainerStatusCellProps {
@@ -26,7 +26,7 @@ export function ContainerStatusCell({ running, total }: ContainerStatusCellProps
       : 'text-amber-600 dark:text-amber-400'
   return (
     <span className={cn('inline-flex items-center gap-1.5 font-mono text-body', colorClass)}>
-      {!allUp && !allDown ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
+      {!allUp && !allDown ? <Loading iconOnly size="md" className="h-3 w-3" /> : null}
       {running} / {total}
     </span>
   )

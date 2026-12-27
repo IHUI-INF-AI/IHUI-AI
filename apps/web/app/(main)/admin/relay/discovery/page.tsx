@@ -24,7 +24,7 @@ import {
   DialogTitle,
   Input,
   Label,
-  Loader2,
+  Loading,
   ScanLine,
   Select,
   SelectContent,
@@ -404,7 +404,7 @@ export default function AdminRelayDiscoveryPage() {
                 {t('cancel')}
               </Button>
               <Button type="submit" disabled={scanMutation.isPending}>
-                {scanMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                {scanMutation.isPending && <Loading iconOnly size="md" className="h-4 w-4" />}
                 {t('startScan')}
               </Button>
             </DialogFooter>
@@ -440,7 +440,7 @@ export default function AdminRelayDiscoveryPage() {
                 {t('cancel')}
               </Button>
               <Button type="submit" disabled={rejectMutation.isPending}>
-                {rejectMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                {rejectMutation.isPending && <Loading iconOnly size="md" className="h-4 w-4" />}
                 {t('confirmReject')}
               </Button>
             </DialogFooter>

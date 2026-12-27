@@ -7,8 +7,8 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { FileText, Loader2, Eye, Pin, Newspaper } from 'lucide-react'
-import { Card, CardContent } from '@ihui/ui-react'
+import { FileText, Eye, Pin, Newspaper } from 'lucide-react'
+import { Loading, Card, CardContent } from '@ihui/ui-react'
 import { fmtDate, PAGE_SIZE } from './helpers'
 import type { ArticleItem } from './types'
 import { ListPager, Empty } from '@/components/common'
@@ -46,7 +46,7 @@ export function ArticlesList({
     <div className="min-w-0 flex-1 space-y-4">
       {isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>
       ) : error ? (

@@ -9,11 +9,11 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, Loader2 } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 
 import { apiOrThrow } from '@/lib/api'
-import { Button, Card, CardContent, Input, Textarea } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, Input, Textarea } from '@ihui/ui-react'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { PageShell } from '@/components/common'
 import { useAuth } from '@/hooks/use-auth'
@@ -107,7 +107,7 @@ export default function CircleCreatePage() {
             <div className="flex flex-wrap gap-2 pt-1">
               <Button disabled={createMut.isPending} onClick={() => createMut.mutate()}>
                 {createMut.isPending ? (
-                  <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" />
+                  <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" />
                 ) : null}
                 {t('submit')}
               </Button>

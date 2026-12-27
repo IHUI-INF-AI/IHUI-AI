@@ -13,9 +13,9 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { ToneBadge } from '@/components/common/tone-badge'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Blocks, Loader2, RefreshCw } from 'lucide-react'
+import { Blocks, RefreshCw } from 'lucide-react'
 
-import { Button, Input, Textarea, NativeSelect } from '@ihui/ui-react'
+import { Loading, Button, Input, Textarea, NativeSelect } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
@@ -173,7 +173,7 @@ export default function RelayPluginsPage() {
       {/* 插件列表 */}
       {q.isLoading ? (
         <div className="flex items-center justify-center py-12 text-muted-foreground">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+          <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
           {t('loading')}
         </div>
       ) : (q.data ?? []).length === 0 ? (

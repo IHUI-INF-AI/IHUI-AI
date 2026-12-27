@@ -4,12 +4,13 @@
 
 'use client'
 
-import { Loader2, Workflow, Zap } from 'lucide-react'
+import { Workflow, Zap } from 'lucide-react'
 import { formatLocalDateTime } from '@/lib/date-utils'
 import { useTranslations, useLocale } from 'next-intl'
 
 import { cn } from '@/lib/utils'
 import {
+  Loading,
   Badge,
   Dialog,
   DialogContent,
@@ -128,7 +129,7 @@ export function WorkflowDeleteDialog({
             {tc('cancel')}
           </Button>
           <Button type="button" variant="destructive" disabled={isPending} onClick={onConfirm}>
-            {isPending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : null}
+            {isPending ? <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" /> : null}
             {tc('delete')}
           </Button>
         </DialogFooter>

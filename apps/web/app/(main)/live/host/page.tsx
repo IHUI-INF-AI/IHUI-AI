@@ -9,10 +9,10 @@ import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Copy, Loader2, Play, Square, Video } from 'lucide-react'
+import { Copy, Play, Square, Video } from 'lucide-react'
 
 import { createSrsStream, getSrsStreams, updateSrsStream, type SrsStream } from '@ihui/api-client'
-import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
 import { toast } from '@/components/common/Toaster'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -98,7 +98,7 @@ export default function LiveHostPage() {
             onClick={() => createQ.mutate()}
           >
             {createQ.isPending ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
             ) : (
               <Video className="mr-2 h-4 w-4" />
             )}
@@ -151,7 +151,7 @@ export default function LiveHostPage() {
 
           {myStreamsQ.isLoading ? (
             <div className="empty-state-center">
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
               <span>{t('loading')}</span>
             </div>
           ) : (myStreamsQ.data ?? []).length === 0 ? (
@@ -179,7 +179,7 @@ export default function LiveHostPage() {
                         onClick={() => endQ.mutate(stream.id)}
                       >
                         {endQ.isPending ? (
-                          <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                          <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" />
                         ) : (
                           <Square className="mr-1.5 h-4 w-4" />
                         )}

@@ -10,9 +10,10 @@ import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
-import { Plus, Save, Calculator, Loader2, AlertCircle, RefreshCw, X } from 'lucide-react'
+import { Plus, Save, Calculator, AlertCircle, RefreshCw, X } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import {
+  Loading,
   Card,
   CardHeader,
   CardTitle,
@@ -276,7 +277,7 @@ export default function AdminTopupConfigPage() {
         />
         <Button onClick={() => saveMut.mutate()} disabled={saveMut.isPending}>
           {saveMut.isPending ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="h-4 w-4" />
           ) : (
             <Save className="h-4 w-4" />
           )}
@@ -453,7 +454,7 @@ export default function AdminTopupConfigPage() {
             </NativeSelect>
             <Button size="sm" onClick={runPreview} disabled={previewMut.isPending}>
               {previewMut.isPending ? (
-                <Loader2 className="h-3 w-3 animate-spin" />
+                <Loading iconOnly size="md" className="h-3 w-3" />
               ) : (
                 <Calculator className="h-3 w-3" />
               )}

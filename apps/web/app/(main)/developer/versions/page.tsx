@@ -8,10 +8,10 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useQuery } from '@tanstack/react-query'
 import { formatShortDateWithYear } from '@/lib/date-utils'
 import { useLocale, useTranslations } from 'next-intl'
-import { GitBranch, Loader2, CheckCircle, AlertTriangle, XCircle } from 'lucide-react'
+import { GitBranch, CheckCircle, AlertTriangle, XCircle } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Badge, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Badge, Card, CardContent } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt, PageShell } from '@/components/common'
@@ -72,7 +72,7 @@ export default function VersionsPage() {
       <PageShell className="space-y-4">
         {!ready ? (
           <p className="flex items-center justify-center gap-2 py-10 text-center text-body text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="h-4 w-4" />
             {tc('loading')}
           </p>
         ) : (
@@ -112,7 +112,7 @@ export default function VersionsPage() {
 
       {isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
           {t('loading')}
         </div>
       ) : list.length === 0 ? (

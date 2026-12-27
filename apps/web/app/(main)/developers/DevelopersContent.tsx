@@ -9,7 +9,6 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import {
-  Loader2,
   BookOpen,
   Key,
   Code2,
@@ -18,7 +17,7 @@ import {
   ArrowRight,
   Terminal,
 } from 'lucide-react'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -88,7 +87,7 @@ export function DevelopersContent(): React.JSX.Element {
     return (
       <div className="flex items-center justify-center py-20 text-muted-foreground">
         <h1 className="sr-only">开发者门户</h1>
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         加载中...
       </div>
     )

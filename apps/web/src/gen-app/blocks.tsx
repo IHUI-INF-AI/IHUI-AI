@@ -14,7 +14,7 @@ import * as React from 'react';
 
 import { useRouter } from 'next/navigation';
 
-import { ArrowRight, CalendarDays, CheckCircle2, CircleAlert, Clock3, ExternalLink, FileText, Image as ImageIcon, Loader2, Mail, Phone, RefreshCw, Send, ShieldCheck } from 'lucide-react';
+import { ArrowRight, CalendarDays, CheckCircle2, CircleAlert, Clock3, ExternalLink, FileText, Image as ImageIcon, Mail, Phone, RefreshCw, Send, ShieldCheck } from 'lucide-react';
 
 import type { GenAppBlock, GenAppField } from '@ihui/shared/gen-app';
 
@@ -32,7 +32,7 @@ import type { GenAppApiRecord } from './types';
 
 import { asNumber, asString, asStringArray, blockProp, fieldLabel, statusLabel, statusTone } from './spec';
 
-import { TapTarget, Textarea, NativeSelect, Input } from '@ihui/ui-react';
+import { Loading, TapTarget, Textarea, NativeSelect, Input } from '@ihui/ui-react';
 
 function PrimaryButton({
   children,
@@ -418,7 +418,7 @@ function AssetRef({ field, value }: { field: GenAppField; value: string }) {
   if (!url) {
     return (
       <span className="font-[weight:inherit] inline-flex items-center gap-1 text-label text-slate-400">
-        <Loader2 className="h-3 w-3 animate-spin" />
+        <Loading iconOnly size="md" className="h-3 w-3" />
         加载中
       </span>
     )
@@ -558,7 +558,7 @@ export function RecordListBlock({ block }: { block: GenAppBlock }) {
       <PromptDialogRenderer />
       {loading ? (
         <div className="font-[weight:inherit] flex items-center justify-center gap-2 py-12 text-body text-slate-500">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           加载记录中…
         </div>
       ) : error ? (
@@ -798,7 +798,7 @@ function FileField({
       <div className="flex flex-wrap items-center gap-2">
         <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-white px-3 py-2 text-label font-medium text-slate-700 shadow-elevation-sm ring-1 ring-line-container hover:bg-slate-100">
           {uploading ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loading iconOnly size="md" className="h-3.5 w-3.5" />
           ) : (
             <FileText className="h-3.5 w-3.5" />
           )}
@@ -1083,7 +1083,7 @@ export function FormBlock({ block }: { block: GenAppBlock }) {
           </div>
         )}
         <PrimaryButton type="submit" disabled={submitting}>
-          {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+          {submitting ? <Loading iconOnly size="md" className="h-4 w-4" /> : <Send className="h-4 w-4" />}
           {submitting ? '提交中…' : submitText}
         </PrimaryButton>
         {collection.permissions?.requireReview && (
@@ -1144,7 +1144,7 @@ export function RecordDetailBlock({ block }: { block: GenAppBlock }) {
     >
       {loading ? (
         <div className="font-[weight:inherit] flex items-center gap-2 py-10 text-body text-slate-500">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           加载中…
         </div>
       ) : error || !record ? (
@@ -1212,7 +1212,7 @@ export function ChartBlock({ block }: { block: GenAppBlock }) {
     <SectionShell title={title} description={asString(blockProp(block, 'description'))}>
       {loading ? (
         <div className="font-[weight:inherit] flex items-center gap-2 py-10 text-body text-slate-500">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           统计中…
         </div>
       ) : error ? (

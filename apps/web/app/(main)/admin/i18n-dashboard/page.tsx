@@ -9,10 +9,10 @@ import { unwrapApiResult } from '@/lib/api-result'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Globe, AlertCircle, Clock, Loader2, ArrowRight } from 'lucide-react'
+import { Globe, AlertCircle, Clock, ArrowRight } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Loading, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { CHART_BLUE } from '@ihui/design-tokens'
 import { RingChart } from './RingChart'
 import { EMPTY, LOCALE_COLORS, fmtTime } from './helpers'
@@ -98,7 +98,7 @@ type TFn = (key: string, values?: Record<string, string | number>) => string
 
       {isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>
       ) : (

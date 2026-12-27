@@ -4,12 +4,12 @@
 
 'use client'
 
-import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { LazyRichTextEditor } from '@/components/editor/LazyRichTextEditor'
 import { DatePicker } from '@/components/form/DatePicker'
 import {
+  Loading,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -174,7 +174,7 @@ export function NewsInfoDialog(props: Props) {
               {t('cancel')}
             </Button>
             <Button type="submit" disabled={saveInfoMut.isPending}>
-              {saveInfoMut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+              {saveInfoMut.isPending && <Loading iconOnly size="md" className="h-4 w-4" />}
               {tc('confirm')}
             </Button>
           </DialogFooter>

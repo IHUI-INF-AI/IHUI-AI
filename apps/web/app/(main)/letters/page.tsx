@@ -9,11 +9,11 @@ import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2, Mail, MessageSquare } from 'lucide-react'
+import { Mail, MessageSquare } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { Card, TapTarget } from '@ihui/ui-react'
+import { Loading, Card, TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { ChatWindow } from './ChatWindow'
@@ -78,7 +78,7 @@ export default function LettersPage() {
 
       {!ready ? (
         <Card className="flex items-center justify-center gap-2 py-12 text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           {t('loading')}
         </Card>
       ) : !allow ? (
@@ -107,7 +107,7 @@ export default function LettersPage() {
               <div className="flex-1 overflow-y-auto">
                 {isLoading ? (
                   <div className="flex items-center justify-center gap-2 py-8 text-muted-foreground">
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loading iconOnly size="md" className="h-4 w-4" />
                     {t('loading')}
                   </div>
                 ) : isError ? (

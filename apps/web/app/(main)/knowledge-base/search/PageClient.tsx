@@ -10,7 +10,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { Search, Loader2, FileText, ArrowLeft } from 'lucide-react'
+import { Search, FileText, ArrowLeft } from 'lucide-react'
 
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt, ListPager } from '@/components/common'
@@ -18,7 +18,7 @@ import { ErrorState } from '@/components/common/ErrorState'
 import { withPageLoadingSuspense } from '@/components/common/PageSuspense'
 import { searchKnowledgeBase } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
-import { Card, CardHeader, CardTitle, CardDescription, CardFooter } from '@ihui/ui-react'
+import { Loading, Card, CardHeader, CardTitle, CardDescription, CardFooter } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { createDateFormatter, formatWithDateFormatter } from '@/lib/date-format'
 
@@ -146,7 +146,7 @@ function SearchContent() {
 
       {!ready ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {tCommon('loading')}
         </div>
       ) : !allow ? (
@@ -158,7 +158,7 @@ function SearchContent() {
         </div>
       ) : isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('searching')}
         </div>
       ) : error ? (

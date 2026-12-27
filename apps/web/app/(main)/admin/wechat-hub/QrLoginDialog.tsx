@@ -6,8 +6,8 @@
 
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Loader2 } from 'lucide-react'
 import {
+  Loading,
   Button,
   Dialog,
   DialogContent,
@@ -64,7 +64,7 @@ export default function QrLoginDialog({
         </DialogHeader>
         <div className="flex flex-col items-center gap-3 py-2">
           {qrQuery.isLoading ? (
-            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            <Loading iconOnly size="md" className="h-6 w-6 text-muted-foreground" />
           ) : qrQuery.data?.imageUrl ? (
             <QrImage src={qrQuery.data.imageUrl} alt={t('alt')} size="2xl" />
           ) : qrQuery.data?.qrcode ? (

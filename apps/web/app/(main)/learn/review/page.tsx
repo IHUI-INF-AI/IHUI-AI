@@ -7,8 +7,8 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, CheckCircle2, Brain, Calendar, Flame, Gauge } from 'lucide-react'
-import { Card, CardContent, Button, StatCard as UiStatCard } from '@ihui/ui-react'
+import { CheckCircle2, Brain, Calendar, Flame, Gauge } from 'lucide-react'
+import { Loading, Card, CardContent, Button, StatCard as UiStatCard } from '@ihui/ui-react'
 import { FeaturePageShell } from '@/components/layout'
 import { ErrorState } from '@/components/common/ErrorState'
 import {
@@ -130,7 +130,7 @@ export default function ReviewPage() {
   if (loading) {
     return (
       <div className="px-4 flex items-center justify-center py-16 text-muted-foreground">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         {t('loading')}
       </div>
     )
@@ -217,7 +217,7 @@ export default function ReviewPage() {
                 </div>
                 {submitting && (
                   <div className="flex items-center text-label text-muted-foreground">
-                    <Loader2 className="mr-2 h-3 w-3 animate-spin" />
+                    <Loading iconOnly size="md" className="mr-2 h-3 w-3" />
                     {t('submitting')}
                   </div>
                 )}

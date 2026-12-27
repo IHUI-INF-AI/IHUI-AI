@@ -15,7 +15,6 @@ import {
   CheckCircle2,
   Clock,
   Plus,
-  Loader2,
   Calendar,
   CalendarDays,
   Users,
@@ -38,6 +37,7 @@ import { TruncatedText } from '@/components/common'
 import { confirmDialog } from '@/components/feedback'
 import { FeaturePageShell } from '@/components/layout/FeaturePageShell'
 import {
+  Loading,
   Card,
   CardContent,
   CardDescription,
@@ -374,7 +374,7 @@ export default function AttendancePage() {
               </Button>
               {attendanceQuery.isLoading && (
                 <div className="ml-auto flex items-center text-label text-muted-foreground">
-                  <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+                  <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
                   {t('loading')}
                 </div>
               )}
@@ -395,7 +395,7 @@ export default function AttendancePage() {
           ) : attendanceQuery.isLoading ? (
             <Card>
               <CardContent className="flex items-center justify-center py-12 text-muted-foreground">
-                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
                 {t('loadingRecords')}
               </CardContent>
             </Card>
@@ -590,7 +590,7 @@ export default function AttendancePage() {
                 />
               </div>
               {statsQuery.isLoading && (
-                <Loader2 className="ml-auto h-4 w-4 animate-spin text-muted-foreground" />
+                <Loading iconOnly size="md" className="ml-auto h-4 w-4 text-muted-foreground" />
               )}
             </CardContent>
           </Card>
@@ -615,7 +615,7 @@ export default function AttendancePage() {
           ) : statsQuery.isLoading ? (
             <Card>
               <CardContent className="flex items-center justify-center py-12 text-muted-foreground">
-                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
                 {t('loadingStats')}
               </CardContent>
             </Card>
@@ -806,7 +806,7 @@ export default function AttendancePage() {
               </Button>
               {leaveQuery.isLoading && (
                 <div className="ml-auto flex items-center text-label text-muted-foreground">
-                  <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+                  <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
                   {t('loading')}
                 </div>
               )}
@@ -823,7 +823,7 @@ export default function AttendancePage() {
           ) : leaveQuery.isLoading ? (
             <Card>
               <CardContent className="flex items-center justify-center py-12 text-muted-foreground">
-                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
                 {t('loadingLeaves')}
               </CardContent>
             </Card>

@@ -7,9 +7,9 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
-import { Building2, ChevronDown, ChevronRight, Loader2, Users } from 'lucide-react'
+import { Building2, ChevronDown, ChevronRight, Users } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { TapTarget } from '@ihui/ui-react'
+import { Loading, TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { fetchDeptList } from './helpers'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -177,7 +177,7 @@ export function DeptTree({ selectedId, onSelect }: Props) {
         </TapTarget>
         {isLoading ? (
           <div className="flex items-center justify-center py-6 text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="h-4 w-4" />
           </div>
         ) : error ? (
           <ErrorState

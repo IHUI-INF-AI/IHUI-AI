@@ -21,13 +21,12 @@ import {
   ChevronDown,
   FileText,
   Lightbulb,
-  Loader2,
   Trash2,
   TriangleAlert,
   XCircle,
 } from 'lucide-react'
 
-import { Card, CardContent, StatCard as UiStatCard } from '@ihui/ui-react'
+import { Loading, Card, CardContent, StatCard as UiStatCard } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
@@ -192,7 +191,7 @@ export function MarkingHistoryPanel() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center gap-2 rounded-xl py-8 text-muted-foreground">
-        <Loader2 className="h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="h-5 w-5" />
         {t('loading')}
       </div>
     )
@@ -266,7 +265,7 @@ export function MarkingHistoryPanel() {
               {open ? (
                 detailLoading ? (
                   <div className="flex items-center gap-2 py-2 text-label text-muted-foreground">
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loading iconOnly size="md" className="h-4 w-4" />
                     {t('loading')}
                   </div>
                 ) : detail && detail.id === rec.id ? (
@@ -358,7 +357,7 @@ export function MarkingAnalysisPanel() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center gap-2 rounded-xl py-8 text-muted-foreground">
-        <Loader2 className="h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="h-5 w-5" />
         {t('loading')}
       </div>
     )
@@ -497,7 +496,7 @@ export function MarkingReportPanel() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center gap-2 rounded-xl py-8 text-muted-foreground">
-        <Loader2 className="h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="h-5 w-5" />
         {t('loading')}
       </div>
     )

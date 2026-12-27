@@ -8,8 +8,7 @@ import { useTranslations } from 'next-intl'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Loader2 } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { formatYuan } from '@/lib/display-currency'
@@ -87,7 +86,7 @@ export default function AdminVipFunnelPage() {
         <CardContent className="space-y-4">
           {isLoading ? (
             <div className="font-[weight:inherit] flex items-center gap-2 text-body text-text-secondary">
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
               {t('loading')}
             </div>
           ) : error ? (

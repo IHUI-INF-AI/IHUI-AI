@@ -8,12 +8,12 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { bizDaysAgoKey as daysAgo } from '@/lib/biz-day'
 import { useQuery } from '@tanstack/react-query'
-import { AlertCircle, Eye, Loader2, MapPin, RefreshCw, Search, Users } from 'lucide-react'
+import { AlertCircle, Eye, MapPin, RefreshCw, Search, Users } from 'lucide-react'
 import { eduApi, buildQs } from '@/lib/edu'
 import { CHART_ORANGE } from '@ihui/design-tokens'
 import { StatCard } from '@/components/data'
 import { BarChart } from '@/components/charts'
-import { Button, Card, CardContent, CardHeader, CardTitle, Input } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, CardHeader, CardTitle, Input } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { TruncatedText, ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
@@ -397,7 +397,7 @@ export default function VisitTrackingPage() {
             <CardContent>
               {lt ? (
                 <div className="flex items-center justify-center py-10 text-muted-foreground">
-                  <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                  <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
                   {translate('loading')}
                 </div>
               ) : trendError ? (
@@ -458,7 +458,7 @@ export default function VisitTrackingPage() {
         <CardContent>
           {lp ? (
             <div className="flex items-center justify-center py-10 text-muted-foreground">
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
               {translate('loading')}
             </div>
           ) : pageError ? (

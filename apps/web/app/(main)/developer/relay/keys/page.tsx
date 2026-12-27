@@ -17,7 +17,6 @@ import {
   Copy,
   Eye,
   EyeOff,
-  Loader2,
   Power,
   Wallet,
   Terminal,
@@ -27,6 +26,7 @@ import { apiOrThrow } from '@/lib/api'
 import { availableZhihuiCents } from '@ihui/api-client'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import {
+  Loading,
   Badge,
   Button,
   Input,
@@ -282,7 +282,7 @@ export default function RelayKeysPage() {
     return (
       <PageShell className="space-y-4">
         <p className="flex items-center justify-center gap-2 py-10 text-center text-body text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           {tc('loading')}
         </p>
       </PageShell>
@@ -384,7 +384,7 @@ export default function RelayKeysPage() {
       <div className="rounded-lg bg-card">
         {isLoading ? (
           <div className="empty-state-center">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
             {td('loading')}
           </div>
         ) : list.length === 0 ? (
@@ -535,7 +535,7 @@ export default function RelayKeysPage() {
                         }}
                       >
                         {probeState[k.id]?.status === 'loading' ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          <Loading iconOnly size="md" className="h-3.5 w-3.5" />
                         ) : (
                           <Wifi className="h-3.5 w-3.5" aria-hidden />
                         )}
@@ -738,7 +738,7 @@ export default function RelayKeysPage() {
               onClick={() => createMut.mutate()}
               disabled={!name.trim() || createMut.isPending}
             >
-              {createMut.isPending && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
+              {createMut.isPending && <Loading iconOnly size="md" className="mr-1 h-4 w-4" />}
               {t('create')}
             </Button>
           </DialogFooter>
@@ -906,7 +906,7 @@ export default function RelayKeysPage() {
                 }}
               >
                 {testState.status === 'loading' ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <Loading iconOnly size="md" className="h-3.5 w-3.5" />
                 ) : (
                   <Wifi className="h-3.5 w-3.5" aria-hidden />
                 )}
@@ -991,7 +991,7 @@ export default function RelayKeysPage() {
                   })
                 }}
               >
-                {rechargeMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                {rechargeMut.isPending ? <Loading iconOnly size="md" className="h-4 w-4" /> : null}
                 {t('rechargeConfirm')}
               </Button>
             </DialogFooter>

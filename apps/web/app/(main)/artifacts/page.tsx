@@ -30,7 +30,6 @@ import {
   Eye,
   FolderInput,
   Import,
-  Loader2,
   MessageSquare,
   PackageOpen,
   Pencil,
@@ -43,6 +42,7 @@ import {
 } from 'lucide-react'
 
 import {
+  Loading,
   Badge,
   Button,
   Card,
@@ -956,7 +956,7 @@ export default function ArtifactsPage() {
                       disabled={loadingMore}
                       onClick={() => void load(page + 1, true)}
                     >
-                      {loadingMore ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : null}
+                      {loadingMore ? <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" /> : null}
                       {t('loadMore')}
                     </Button>
                   )}
@@ -1120,7 +1120,7 @@ export default function ArtifactsPage() {
                 }
                 onClick={() => void submitDialog()}
               >
-                {busy && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}
+                {busy && <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />}
                 {dialog.type === 'clear' ? copy('confirmClear') : copy('save')}
               </Button>
             </DialogFooter>

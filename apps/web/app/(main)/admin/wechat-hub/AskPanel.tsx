@@ -9,8 +9,9 @@ import { useTranslations } from 'next-intl'
 
 import * as React from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Loader2, MessageCircleQuestion, Search } from 'lucide-react'
+import { MessageCircleQuestion, Search } from 'lucide-react'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -197,7 +198,7 @@ export default function AskPanel({ accountId }: { accountId: string }) {
           <div className="flex flex-wrap items-center gap-2">
             <Button onClick={submit} disabled={pending || question.trim().length === 0}>
               {pending ? (
-                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                <Loading iconOnly size="md" className="mr-1.5 h-3.5 w-3.5" />
               ) : (
                 <Search className="mr-1.5 h-3.5 w-3.5" />
               )}

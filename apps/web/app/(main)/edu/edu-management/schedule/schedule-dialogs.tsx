@@ -7,10 +7,10 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import {
+  Loading,
   Button,
   Input,
   Dialog,
@@ -255,7 +255,7 @@ export function ScheduleEditDialog({
             </RowDeleteButton>
           )}
           <Button onClick={handleSave} disabled={saving || !form.courseName.trim()}>
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {saving ? <Loading iconOnly size="md" className="h-4 w-4" /> : null}
             {initial ? t('save') : t('add')}
           </Button>
         </DialogFooter>
@@ -389,7 +389,7 @@ export function TermDialog({
 
         <DialogFooter>
           <Button onClick={handleSave} disabled={saving || !name.trim() || !startDate || !endDate}>
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {saving ? <Loading iconOnly size="md" className="h-4 w-4" /> : null}
             {editTerm ? t('saveChanges') : t('createTermButton')}
           </Button>
         </DialogFooter>

@@ -13,9 +13,9 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { CalendarDays, ChevronDown, Loader2, Send } from 'lucide-react'
+import { CalendarDays, ChevronDown, Send } from 'lucide-react'
 
-import { Card, CardContent, Button, Textarea, Input } from '@ihui/ui-react'
+import { Loading, Card, CardContent, Button, Textarea, Input } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
 import { bizTodayKey } from '@/lib/biz-day'
 import { AuthGatePrompt, toast } from '@/components/common'
@@ -191,14 +191,14 @@ export default function MyLeavePage() {
     >
       {!ready ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('checkingAuth')}
         </div>
       ) : !allow ? (
         <AuthGatePrompt message={t('loginRequiredLeave')} />
       ) : meQuery.isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>
       ) : meQuery.error ? (
@@ -272,7 +272,7 @@ export default function MyLeavePage() {
                 </span>
                 <Button size="sm" disabled={submit.isPending} onClick={() => submit.mutate()}>
                   {submit.isPending ? (
-                    <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                    <Loading iconOnly size="md" className="mr-1 h-4 w-4" />
                   ) : (
                     <Send className="mr-1 h-4 w-4" />
                   )}
@@ -286,7 +286,7 @@ export default function MyLeavePage() {
             <h2 className="text-label font-semibold text-muted-foreground">{t('myLeavesTitle')}</h2>
             {leavesQuery.isLoading ? (
               <div className="flex items-center justify-center py-6 text-muted-foreground">
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
                 {t('loading')}
               </div>
             ) : leavesQuery.error ? (

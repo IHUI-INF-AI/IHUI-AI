@@ -25,9 +25,10 @@ import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
-import { ChevronDown, Code2, Copy, Loader2, Settings2, Sparkles } from 'lucide-react'
+import { ChevronDown, Code2, Copy, Settings2, Sparkles } from 'lucide-react'
 
 import {
+  Loading,
   Badge,
   Button,
   Dialog,
@@ -453,7 +454,7 @@ export function ModelFormDialog({ open, provider, model, onClose, onSaved }: Pro
               <span className="whitespace-nowrap">{t('cancel')}</span>
             </Button>
             <Button type="submit" disabled={isPending} className="shrink-0">
-              {isPending ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin shrink-0" /> : null}
+              {isPending ? <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5 shrink-0" /> : null}
               <span className="whitespace-nowrap">{isEdit ? t('save') : t('create')}</span>
             </Button>
           </DialogFooter>

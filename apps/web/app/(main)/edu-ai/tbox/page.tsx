@@ -12,7 +12,6 @@ import {
   Battery,
   ChevronRight,
   Cpu,
-  Loader2,
   Lock,
   MapPin,
   Power,
@@ -24,6 +23,7 @@ import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { formatShortDateTime } from '@/lib/date-utils'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -203,7 +203,7 @@ export default function TboxPage() {
               />
             )}
             <Button type="submit" disabled={registerMutation.isPending}>
-              {registerMutation.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+              {registerMutation.isPending && <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" />}
               {registerMutation.isPending ? t('loading') : t('registerDevice')}
             </Button>
           </form>
@@ -217,7 +217,7 @@ export default function TboxPage() {
         </h2>
         {isLoading ? (
           <div className="empty-state-center">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
             {t('loading')}
           </div>
         ) : isError ? (
@@ -287,7 +287,7 @@ export default function TboxPage() {
           </DialogHeader>
           {detailQuery.isLoading ? (
             <div className="flex items-center justify-center gap-2 py-8 text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
               {t('loading')}
             </div>
           ) : detailQuery.isError ? (
@@ -369,7 +369,7 @@ export default function TboxPage() {
                 </h3>
                 {commandsQuery.isLoading ? (
                   <div className="flex items-center gap-2 py-4 text-muted-foreground">
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loading iconOnly size="md" className="h-4 w-4" />
                     {t('loading')}
                   </div>
                 ) : commands.length === 0 ? (

@@ -9,8 +9,9 @@ import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
-import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import {
+  Loading,
   Button,
   Dialog,
   DialogContent,
@@ -148,7 +149,7 @@ export default function AdminCirclesDynamicsPage() {
               onClick={confirmDelete}
               disabled={deleteMut.isPending}
             >
-              {deleteMut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+              {deleteMut.isPending && <Loading iconOnly size="md" className="h-4 w-4" />}
               {t('delete')}
             </Button>
           </DialogFooter>

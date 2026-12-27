@@ -24,8 +24,7 @@ import type {
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import {
   deleteCheckinAccount,
   fetchAiServiceJson,
@@ -775,14 +774,14 @@ export default function CheckinPage() {
       {!ready ? (
         // 登录态确认中:转圈,绝不误显「请先登录」(已登录用户会误判被踢出)
         <div className="flex items-center justify-center py-16 text-muted-foreground">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>
       ) : !allow ? (
         <AuthGatePrompt message={tGate('loginRequired')} />
       ) : loading ? (
         <div className="flex items-center justify-center py-16 text-muted-foreground">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>
       ) : loadError ? (

@@ -6,8 +6,8 @@
 
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, Loader2, MessageSquare, Pencil, Trash2 } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { ArrowLeft, MessageSquare, Pencil, Trash2 } from 'lucide-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -59,7 +59,7 @@ export function AskDetailHeader({
           </Button>
           <Button variant="outline" size="sm" onClick={onDelete} disabled={isDeleting}>
             {isDeleting ? (
-              <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              <Loading iconOnly size="md" className="mr-1.5 h-3.5 w-3.5" />
             ) : (
               <Trash2 className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
             )}

@@ -8,8 +8,8 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { AudioLines, Loader2 } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { AudioLines } from 'lucide-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { Alert, Tooltip } from '@/components/feedback'
 import type { WechatVoiceTranscribeBatchResult, WechatVoiceTranscribeResult } from '@ihui/types'
 type TFn = (key: string, values?: Record<string, string | number>) => string
@@ -190,7 +190,7 @@ export default function VoiceTranscribeButton({ accountId }: { accountId: string
             disabled={mutation.isPending}
           >
             {mutation.isPending ? (
-              <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+              <Loading iconOnly size="md" className="mr-1 h-3 w-3" />
             ) : (
               <AudioLines className="mr-1 h-3 w-3" />
             )}

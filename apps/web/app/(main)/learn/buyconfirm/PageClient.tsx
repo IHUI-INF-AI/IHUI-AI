@@ -10,11 +10,11 @@ import * as React from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, Loader2, ShoppingCart, Tag, Check } from 'lucide-react'
+import { ArrowLeft, ShoppingCart, Tag, Check } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { navigateBackOr } from '@/lib/browser-back'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { Input } from '@/components/form'
 import { cn } from '@/lib/utils'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -134,7 +134,7 @@ function BuyConfirmContent() {
 
       {isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {tLearn('loading')}
         </div>
       ) : error ? (
@@ -237,7 +237,7 @@ function BuyConfirmContent() {
           {formError && <p className="text-body text-destructive">{formError}</p>}
           <div className="flex items-center gap-3">
             <Button onClick={() => createMut.mutate()} disabled={createMut.isPending || price <= 0}>
-              {createMut.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+              {createMut.isPending && <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" />}
               {t('confirmPurchase')}
             </Button>
             <Button variant="tertiary" onClick={() => navigateBackOr(router, courseId ? `/learn/${courseId}` : '/learn')}>
@@ -255,7 +255,7 @@ export default function BuyConfirmPage() {
     <React.Suspense
       fallback={
         <div className="py-10 text-center text-muted-foreground">
-          <Loader2 className="inline h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="inline h-4 w-4" />
         </div>
       }
     >

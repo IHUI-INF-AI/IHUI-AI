@@ -17,7 +17,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Plus,
-  Loader2,
   School,
   Users,
   AlertCircle,
@@ -42,6 +41,7 @@ import { ErrorState } from '@/components/common/ErrorState'
 import { FeaturePageShell } from '@/components/layout'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import {
+  Loading,
   Card,
   CardContent,
   CardHeader,
@@ -430,7 +430,7 @@ export default function SchedulePage() {
     return (
       <PageShell className="space-y-4">
         <div className="flex items-center justify-center py-12 text-muted-foreground">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('checkingAuth')}
         </div>
       </PageShell>
@@ -449,7 +449,7 @@ export default function SchedulePage() {
     return (
       <PageShell className="space-y-4">
         <div className="flex items-center justify-center py-12 text-muted-foreground">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>
       </PageShell>
@@ -560,7 +560,7 @@ export default function SchedulePage() {
               disabled={copyingLastWeek || !selectedClassId}
             >
               {copyingLastWeek ? (
-                <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+                <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
               ) : (
                 <Copy className="mr-1 h-3.5 w-3.5" />
               )}
@@ -573,7 +573,7 @@ export default function SchedulePage() {
               disabled={exporting || !selectedClassId}
             >
               {exporting ? (
-                <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+                <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
               ) : (
                 <Download className="mr-1 h-3.5 w-3.5" />
               )}
@@ -617,7 +617,7 @@ export default function SchedulePage() {
           </div>
         ) : schedulesLoading ? (
           <div className="flex items-center justify-center py-12 text-muted-foreground">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
             {t('loadingSchedule')}
           </div>
         ) : schedulesError ? (

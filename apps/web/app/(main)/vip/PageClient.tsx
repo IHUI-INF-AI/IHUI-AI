@@ -10,11 +10,11 @@ import * as React from 'react'
 import { formatShortDateWithYear } from '@/lib/date-utils'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { Crown, Check, Loader2, Sparkles, Clock } from 'lucide-react'
+import { Crown, Check, Sparkles, Clock } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { useAnalytics } from '@/hooks/use-analytics'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { isPermanentVipDuration, MONETIZATION_PRODUCTS, isRetiredCatalogOffer } from '@ihui/shared'
 import { Badge } from '@/components/data'
 import { AuthGatePrompt, PageShell } from '@/components/common'
@@ -329,7 +329,7 @@ export default function VipPage() {
       {!ready ? (
         // 登录态确认前先显示加载，避免登录用户首屏误见登录引导
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>
       ) : !allow ? (
@@ -337,7 +337,7 @@ export default function VipPage() {
         <AuthGatePrompt message={t('needLogin')} actionLabel={tc('login')} />
       ) : myLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>
       ) : myError ? (
@@ -394,7 +394,7 @@ export default function VipPage() {
 
       {levelsLoading && !showingFallback ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>
       ) : levelsError && !showingFallback ? (

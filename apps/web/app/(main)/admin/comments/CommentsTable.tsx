@@ -8,8 +8,9 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
-import { Loader2, MessageSquare, Eye, X } from 'lucide-react'
+import { MessageSquare, Eye, X } from 'lucide-react'
 import {
+  Loading,
   Badge,
   Button,
   Dialog,
@@ -200,7 +201,7 @@ export function CommentDrawer({ open, commentId, onClose }: DrawerProps) {
         </DialogHeader>
         {isLoading || !comment ? (
           <div className="flex items-center justify-center py-10 text-muted-foreground">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
             {t('loading')}
           </div>
         ) : (

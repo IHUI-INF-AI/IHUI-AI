@@ -6,9 +6,9 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
 
 import {
+  Loading,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -146,7 +146,7 @@ export function PlanItemEditDialog({
             </RowDeleteButton>
           )}
           <Button onClick={handleSave} disabled={saving || !form.content.trim()}>
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {saving ? <Loading iconOnly size="md" className="h-4 w-4" /> : null}
             {isStudentMode ? t('saveNotes') : initial ? t('save') : t('add')}
           </Button>
         </DialogFooter>

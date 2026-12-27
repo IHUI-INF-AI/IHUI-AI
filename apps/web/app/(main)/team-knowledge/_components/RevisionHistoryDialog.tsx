@@ -12,8 +12,7 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
+import { Loading, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
 import { formatShortLocaleDateTimeOrRaw as formatDate } from '@/lib/format'
 import {
   listKnowledgeItemRevisions,
@@ -58,7 +57,7 @@ export function RevisionHistoryDialog({
           <DialogTitle className="text-body">{t('historyTitle')}</DialogTitle>
         </DialogHeader>
         <div className="flex flex-col gap-2 p-3">
-          {loading && <Loader2 className="size-4 animate-spin" />}
+          {loading && <Loading iconOnly size="md" className="size-4" />}
           {error && <span className="text-body text-red-600 dark:text-red-400">{error}</span>}
           {!loading && rows.length === 0 && (
             <div className="text-muted-foreground text-body">{t('emptyHistory')}</div>

@@ -10,7 +10,7 @@ import {
   Copy,
   Cpu,
   FileText,
-  Loader2,
+  Loading,
   LogIn,
   MonitorDown,
   PartyPopper,
@@ -536,7 +536,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
                   onClick={() => healthMut.mutate(k.id)}
                 >
                   {healthMut.isPending && healthMut.variables === k.id ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loading iconOnly size="md" className="h-4 w-4" />
                   ) : (
                     <RefreshCw className="h-4 w-4" />
                   )}
@@ -553,7 +553,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
                   onClick={() => resyncMut.mutate(k.id)}
                 >
                   {resyncMut.isPending && resyncMut.variables === k.id ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loading iconOnly size="md" className="h-4 w-4" />
                   ) : (
                     <CalendarCheck className="h-4 w-4" />
                   )}
@@ -570,7 +570,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
                   onClick={() => checkinRunMut.mutate(k.id)}
                 >
                   {checkinRunMut.isPending && checkinRunMut.variables === k.id ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loading iconOnly size="md" className="h-4 w-4" />
                   ) : (
                     <PartyPopper className="h-4 w-4" />
                   )}
@@ -613,7 +613,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
                       }}
                     >
                       {loginLocalMut.isPending && loginLocalMut.variables === k.id ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <Loading iconOnly size="md" className="h-4 w-4" />
                       ) : (
                         <MonitorDown className="h-4 w-4" />
                       )}
@@ -640,7 +640,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
                   onClick={() => startRelogin(k)}
                 >
                   {relogin?.id === k.id ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loading iconOnly size="md" className="h-4 w-4" />
                   ) : (
                     <LogIn className="h-4 w-4" />
                   )}
@@ -656,7 +656,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
                   onClick={() => quotaMut.mutate(k.id)}
                 >
                   {quotaMut.isPending && quotaMut.variables === k.id ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loading iconOnly size="md" className="h-4 w-4" />
                   ) : (
                     <Wallet className="h-4 w-4" />
                   )}
@@ -672,7 +672,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
                   onClick={() => modelsMut.mutate(k.id)}
                 >
                   {modelsMut.isPending && modelsMut.variables === k.id ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loading iconOnly size="md" className="h-4 w-4" />
                   ) : (
                     <Cpu className="h-4 w-4" />
                   )}

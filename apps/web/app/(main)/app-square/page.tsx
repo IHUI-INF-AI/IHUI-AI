@@ -9,7 +9,7 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Compass, Flame, Loader2, Sparkles, TrendingUp } from 'lucide-react'
+import { Compass, Flame, Sparkles, TrendingUp } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { getSquare, reportSquareApp, toggleFavorite } from '@/gen-app/client'
@@ -17,7 +17,7 @@ import type { GenAppSquareItem } from '@/gen-app/types'
 import { SquareAppCard } from '@/gen-app/square-app-card'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { usePrompt } from '@/hooks/use-confirm'
-import { Button, SelectableChip } from '@ihui/ui-react'
+import { Loading, Button, SelectableChip } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { toast } from '@/components/common/Toaster'
 
@@ -215,7 +215,7 @@ export default function AppSquarePage() {
 
       {loading ? (
         <div className="font-[weight:inherit] flex items-center justify-center gap-2 py-20 text-body text-slate-500">
-          <Loader2 className="h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="h-5 w-5" />
           正在加载广场…
         </div>
       ) : error ? (
@@ -247,7 +247,7 @@ export default function AppSquarePage() {
                 onClick={() => void load(page + 1)}
                 className="inline-flex items-center gap-2"
               >
-                {loadingMore && <Loader2 className="h-4 w-4 animate-spin" />}
+                {loadingMore && <Loading iconOnly size="md" className="h-4 w-4" />}
                 {loadingMore ? '正在加载…' : '加载更多'}
               </Button>
             </div>

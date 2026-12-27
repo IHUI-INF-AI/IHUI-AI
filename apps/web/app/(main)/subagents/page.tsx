@@ -10,8 +10,8 @@ import dynamic from 'next/dynamic'
 import { useLocale, useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
-import { Plus, Network, Loader2, Eye } from 'lucide-react'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Plus, Network, Eye } from 'lucide-react'
+import { Loading, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchActiveDispatches, fetchStats, fetchQueue } from '@/lib/subagents-api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { StatsCards } from '@/components/subagents/StatsCards'
@@ -117,7 +117,7 @@ export default function SubagentsListPage() {
           <CardContent className="min-[640px]:p-3 p-3 pt-0">
             {activeQ.isLoading ? (
               <div className="flex items-center justify-center py-10 text-muted-foreground">
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
                 {t('loading')}
               </div>
             ) : activeQ.error ? (

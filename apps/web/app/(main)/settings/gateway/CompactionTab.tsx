@@ -9,6 +9,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { demoCompaction } from '@ihui/api-client'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -26,7 +27,7 @@ import {
   Textarea,
 } from '@ihui/ui-react'
 
-import { Loader2, ChevronDown } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 
 import type { CompactionDemoResult, CompactionStrategy } from './types'
 import { AiAlert } from '@/components/ai/ai-assist'
@@ -138,7 +139,7 @@ export function CompactionTab() {
               />
             </div>
             <Button size="sm" onClick={run} disabled={loading || !text.trim()}>
-              {loading && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}
+              {loading && <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />}
               {t('run')}
             </Button>
           </div>
@@ -163,7 +164,7 @@ export function CompactionTab() {
 
           {loading && (
             <div className="empty-state-center">
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
             </div>
           )}
 

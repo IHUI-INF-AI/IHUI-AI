@@ -10,7 +10,7 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { Users, Loader2, ArrowLeft, Crown } from 'lucide-react'
+import { Users, ArrowLeft, Crown } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -18,6 +18,7 @@ import { AuthGatePrompt, ListPager } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { MoneyNumberText } from '@/components/common/MoneyNumberText'
 import {
+  Loading,
   Badge,
   Card,
   CardContent,
@@ -125,7 +126,7 @@ export default function DistributionTeamPage() {
       {/* 2026-09-30 登录态门 */}
       {!ready ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('checkingAuth')}
         </div>
       ) : allow ? (
@@ -150,7 +151,7 @@ export default function DistributionTeamPage() {
                       <Icon className="h-4 w-4 text-primary" />
                     </div>
                     {teamQ.isLoading ? (
-                      <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                      <Loading iconOnly size="md" className="h-5 w-5 text-muted-foreground" />
                     ) : (
                       <div className="page-heading">
                         {s.valueCents !== undefined ? (
@@ -186,7 +187,7 @@ export default function DistributionTeamPage() {
                   {listQ.isLoading ? (
                     <TableRow>
                       <TableCell colSpan={3} className="empty-state">
-                        <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
+                        <Loading iconOnly size="md" className="mr-2 inline h-4 w-4" />
                         {t('loading')}
                       </TableCell>
                     </TableRow>

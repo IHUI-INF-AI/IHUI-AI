@@ -20,9 +20,9 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common'
-import { Gauge, Loader2, RotateCcw } from 'lucide-react'
+import { Gauge, RotateCcw } from 'lucide-react'
 
-import { Badge, Button, Input, Label, Switch } from '@ihui/ui-react'
+import { Loading, Badge, Button, Input, Label, Switch } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
@@ -324,7 +324,7 @@ export default function KeySchedulingPage() {
 
       {listQ.isLoading && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/60">
-          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-hidden />
+          <Loading iconOnly size="md" className="h-6 w-6 text-muted-foreground" />
         </div>
       )}
           </AdminPageContainer>

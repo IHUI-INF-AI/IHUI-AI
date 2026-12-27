@@ -7,11 +7,11 @@
 import { unwrapApiResult } from '@/lib/api-result'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
-import { Loader2, Package, Bot, FileText, Cpu, Code2, ArrowRight } from 'lucide-react'
+import { Package, Bot, FileText, Cpu, Code2, ArrowRight } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { fetchApi } from '@/lib/api'
-import { Button, Card, CardContent, CardHeader, CardTitle, CardDescription } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, CardHeader, CardTitle, CardDescription } from '@ihui/ui-react'
 import { FeatureCenterHeader, FeatureCenterNav } from '@/components/feature-center'
 import { PageShell } from '@/components/common'
 
@@ -101,7 +101,7 @@ export default function FeatureCenterPage() {
 
       {isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>
       ) : (

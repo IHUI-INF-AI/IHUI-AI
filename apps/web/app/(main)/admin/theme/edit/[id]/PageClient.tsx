@@ -11,10 +11,10 @@ import { useTranslations } from 'next-intl'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { confirmDialog } from '@/components/feedback'
 import { useRouter, useParams } from 'next/navigation'
-import { Save, Copy, Loader2 } from 'lucide-react'
+import { Save, Copy } from 'lucide-react'
 
 type TFn = (key: string, values?: Record<string, string | number>) => string
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { PageShell, AdminPageTitle } from '@/components/common'
 import { EMPTY_THEME_FORM, ThemeEditorForm, type ThemeFormData } from '../../theme-form'
@@ -95,7 +95,7 @@ export default function EditThemePage() {
     else setErr(r.error ?? t('copyFailed'))
   }
 
-  if (loading) return <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+  if (loading) return <Loading iconOnly size="md" className="h-5 w-5 text-muted-foreground" />
 
   return (
     <PageShell adminSurface className="space-y-sm">

@@ -9,8 +9,9 @@ import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
-import { Loader2, UploadCloud, FileText, CheckCircle2, XCircle } from 'lucide-react'
+import { UploadCloud, FileText, CheckCircle2, XCircle } from 'lucide-react'
 import {
+  Loading,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -216,7 +217,7 @@ export function MemberImportDialog({
               {t('close')}
             </Button>
             <Button type="submit" disabled={uploadMut.isPending || !file}>
-              {uploadMut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+              {uploadMut.isPending && <Loading iconOnly size="md" className="h-4 w-4" />}
               {t('submit')}
             </Button>
           </DialogFooter>

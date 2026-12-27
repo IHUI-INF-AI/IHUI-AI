@@ -16,10 +16,10 @@ import * as React from 'react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Loader2, Pause, Pencil, Play, Plus, RefreshCw, Zap } from 'lucide-react'
+import { Pause, Pencil, Play, Plus, RefreshCw, Zap } from 'lucide-react'
 import { Empty, ListPager } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
-import { Button, Badge, Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
+import { Loading, Button, Badge, Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
 import {
   listAutomations,
   updateAutomation,
@@ -247,7 +247,7 @@ export default function AutomationsPage() {
 
           {loading && items.length === 0 ? (
             <div className="flex items-center justify-center gap-2 py-16 text-body text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
               {t('loading')}
             </div>
           ) : loadError ? (
@@ -307,7 +307,7 @@ export default function AutomationsPage() {
                             disabled={runningId === a.id}
                           >
                             {runningId === a.id ? (
-                              <Loader2 className="h-4 w-4 animate-spin" />
+                              <Loading iconOnly size="md" className="h-4 w-4" />
                             ) : (
                               <Zap className="h-4 w-4" />
                             )}

@@ -7,10 +7,10 @@
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Download, Loader2 } from 'lucide-react'
+import { Download } from 'lucide-react'
 
 import { eduAttendanceExport } from '@ihui/api-client'
-import { Button, Input, Label } from '@ihui/ui-react'
+import { Loading, Button, Input, Label } from '@ihui/ui-react'
 
 import { ClassSelect } from './ClassSelect'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -99,7 +99,7 @@ export function ExportButton({
       </div>
       <Button size="sm" variant="outline" onClick={handleExport} disabled={!classId || exporting}>
         {exporting ? (
-          <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
         ) : (
           <Download className="mr-1 h-3.5 w-3.5" />
         )}

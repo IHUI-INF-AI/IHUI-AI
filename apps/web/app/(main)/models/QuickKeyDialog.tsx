@@ -29,9 +29,10 @@ import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
-import { CheckCircle2, KeyRound, Loader2, ShieldCheck, Sparkles, XCircle } from 'lucide-react'
+import { CheckCircle2, KeyRound, ShieldCheck, Sparkles, XCircle } from 'lucide-react'
 
 import {
+  Loading,
   Button,
   Dialog,
   DialogContent,
@@ -344,7 +345,7 @@ export function QuickKeyDialog({ model, open, onOpenChange, onSaved }: Props) {
               disabled={!canTest || previewMut.isPending || saveMut.isPending}
             >
               {previewMut.isPending ? (
-                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                <Loading iconOnly size="md" className="mr-1.5 h-3.5 w-3.5" />
               ) : (
                 <ShieldCheck className="mr-1.5 h-3.5 w-3.5" />
               )}
@@ -368,7 +369,7 @@ export function QuickKeyDialog({ model, open, onOpenChange, onSaved }: Props) {
               disabled={!canSave || saveMut.isPending}
             >
               {saveMut.isPending ? (
-                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                <Loading iconOnly size="md" className="mr-1.5 h-3.5 w-3.5" />
               ) : (
                 <Sparkles className="mr-1.5 h-3.5 w-3.5" />
               )}

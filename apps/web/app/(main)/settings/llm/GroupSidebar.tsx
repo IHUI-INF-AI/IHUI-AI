@@ -21,9 +21,9 @@ import { confirmDialog } from '@/components/feedback'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
-import { ChevronRight, FolderPlus, Layers, Loader2 } from 'lucide-react'
+import { ChevronRight, FolderPlus, Layers } from 'lucide-react'
 
-import { Button, Input } from '@ihui/ui-react'
+import { Loading, Button, Input } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { TruncatedText } from '@/components/common'
 import { createGroupV2, deleteGroupV2 } from './helpers-v2'
@@ -150,7 +150,7 @@ export function GroupSidebar({ groups, activeGroup, onChange }: Props) {
               className="h-6 flex-1 text-label"
               disabled={!newGroupName.trim() || createGroupMut.isPending}
             >
-              {createGroupMut.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : t('add')}
+              {createGroupMut.isPending ? <Loading iconOnly size="md" className="h-3 w-3" /> : t('add')}
             </Button>
             <Button
               type="button"

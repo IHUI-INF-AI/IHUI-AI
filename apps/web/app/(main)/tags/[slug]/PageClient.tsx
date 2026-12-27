@@ -17,8 +17,8 @@ import {
   User,
   MessageSquare,
   FileCode,
-  Loader2,
 } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { createDateFormatter } from '@/lib/date-format'
@@ -98,7 +98,7 @@ export default function TagDetailPageClient() {
   if (tagQuery.isLoading) {
     return (
       <div className="mx-auto flex max-w-3xl items-center justify-center py-12">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        <Loading iconOnly size="md" className="h-6 w-6 text-muted-foreground" />
       </div>
     )
   }
@@ -145,7 +145,7 @@ export default function TagDetailPageClient() {
         <h2 className="section-title-sm">{t('resourcesTitle')}</h2>
         {resourcesQuery.isLoading ? (
           <div className="flex items-center justify-center py-10">
-            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+            <Loading iconOnly size="md" className="h-5 w-5 text-muted-foreground" />
           </div>
         ) : list.length === 0 ? (
           <div className="py-10 text-center text-body text-muted-foreground">

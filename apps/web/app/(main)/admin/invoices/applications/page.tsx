@@ -13,7 +13,7 @@ import { formatLocalDateTime } from '@/lib/date-utils'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
-import { Loader2, FileText } from 'lucide-react'
+import { FileText } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -21,6 +21,7 @@ import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { DataTable, type Column } from '@/components/data'
 import {
+  Loading,
   Badge,
   Button,
   Label,
@@ -300,7 +301,7 @@ export default function AdminInvoiceApplicationsPage() {
                 {t('cancel')}
               </Button>
               <Button type="submit" disabled={mut.isPending}>
-                {mut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                {mut.isPending && <Loading iconOnly size="md" className="h-4 w-4" />}
                 {t('save')}
               </Button>
             </DialogFooter>

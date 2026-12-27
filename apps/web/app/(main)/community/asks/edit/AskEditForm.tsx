@@ -4,9 +4,8 @@
 
 'use client'
 
-import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
 import { Input, Textarea } from '@/components/form'
 
 interface Props {
@@ -63,7 +62,7 @@ export function AskEditForm({
         {formError && <p className="text-body text-destructive">{formError}</p>}
         <div className="flex items-center gap-3 pt-2">
           <Button onClick={onSubmit} disabled={pending}>
-            {pending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+            {pending && <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" />}
             {isEdit ? t('saveButton') : t('publishButton')}
           </Button>
           <Button variant="outline" onClick={onCancel}>

@@ -8,8 +8,7 @@ import { useTranslations } from 'next-intl'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Loader2 } from 'lucide-react'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { LogPager, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { apiOrThrow } from '@/lib/api'
@@ -85,7 +84,7 @@ export default function AdminVipEnterpriseLeadsPage() {
         <CardContent className="space-y-3">
           {isLoading ? (
             <div className="font-[weight:inherit] flex items-center gap-2 text-body text-text-secondary">
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
               {t('loading')}
             </div>
           ) : error ? (

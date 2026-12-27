@@ -18,8 +18,8 @@ import {
   resolveSafeRedirectTarget,
 } from '@/lib/sso-redirect-guard'
 import { resolvePostLoginLanding } from '@/lib/post-login-landing'
-import { Button, Input, Label } from '@ihui/ui-react'
-import { Loader2, ArrowRight, Check } from 'lucide-react'
+import { Loading, Button, Input, Label } from '@ihui/ui-react'
+import { ArrowRight, Check } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 import { AuthShell, AuthShellPage } from '@/components/auth/AuthShell'
 import { AgreementCheckbox } from '@/components/auth/AgreementCheckbox'
@@ -238,7 +238,7 @@ export default function SsoRegisterPage() {
             disabled={exchanging}
           >
             {exchanging ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
             ) : (
               <ArrowRight className="mr-2 h-4 w-4" />
             )}
@@ -347,7 +347,7 @@ export default function SsoRegisterPage() {
           )}
           <Button size="lg" type="submit" className="w-full px-4" disabled={loading || exchanging}>
             {loading || exchanging ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
             ) : (
               <Check className="mr-2 h-4 w-4" />
             )}

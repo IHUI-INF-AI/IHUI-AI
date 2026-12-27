@@ -14,11 +14,11 @@ import Image from 'next/image'
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { Loader2, ArrowLeft, Sparkles, Star } from 'lucide-react'
+import { ArrowLeft, Sparkles, Star } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { formatYuan } from '@/lib/display-currency'
-import { Card, CardContent } from '@ihui/ui-react'
+import { Loading, Card, CardContent } from '@ihui/ui-react'
 import { resolveAgentAvatarPath } from '@ihui/shared/constants'
 import { cn } from '@/lib/utils'
 import { AiAssistButton } from '@/components/ai/ai-assist'
@@ -87,7 +87,7 @@ export default function FeaturedAgentsPage() {
 
       {isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {tc('loading')}
         </div>
       ) : error ? (

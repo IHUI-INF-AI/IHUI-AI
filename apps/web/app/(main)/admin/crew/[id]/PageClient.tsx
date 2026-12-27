@@ -13,8 +13,8 @@ import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
-import { FileText, Loader2, MessageSquare, Play, StopCircle, Terminal } from 'lucide-react'
-import { Button, Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
+import { FileText, MessageSquare, Play, StopCircle, Terminal } from 'lucide-react'
+import { Loading, Button, Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
 
 import {
   getCrewSession,
@@ -133,7 +133,7 @@ export default function CrewSessionDetailPage() {
   if (sessionQ.isLoading) {
     return (
       <div className="empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" /> {tr('loadingSession')}
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" /> {tr('loadingSession')}
       </div>
     )
   }

@@ -18,7 +18,6 @@ import {
   MousePointerClick,
   TrendingUp,
   ArrowRight,
-  Loader2,
   AlertCircle,
   ShoppingBag,
   KeyRound,
@@ -29,7 +28,7 @@ import {
 import { ADMIN_DASHBOARD_MODULE_SHORTCUTS } from '@/components/layout/admin-workspace-tabs-data'
 import { eduApi } from '@/lib/edu'
 import { StatCard } from '@/components/data'
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Loading, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { createNumberFormatter } from '@/lib/format'
 
@@ -185,7 +184,7 @@ export function AdminDataMonitor() {
           <CardContent className="space-y-2">
             {loading && (
               <div className="empty-state-center">
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="h-4 w-4" />
               </div>
             )}
             {!loading && hotPagesQ.isError && (

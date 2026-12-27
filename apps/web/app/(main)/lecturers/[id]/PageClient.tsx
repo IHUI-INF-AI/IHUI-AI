@@ -8,11 +8,11 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { PlayCircle, Eye, ArrowLeft, Loader2 } from 'lucide-react'
+import { PlayCircle, Eye, ArrowLeft } from 'lucide-react'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { apiOrThrow } from '@/lib/api'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { Avatar } from '@/components/data/Avatar'
 
 interface Lecturer {
@@ -68,7 +68,7 @@ export default function LecturerDetailPageClient() {
   if (lecturerQuery.isLoading) {
     return (
       <div className="mx-auto flex w-full max-w-6xl items-center justify-center py-12">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        <Loading iconOnly size="md" className="h-6 w-6 text-muted-foreground" />
       </div>
     )
   }
@@ -147,7 +147,7 @@ export default function LecturerDetailPageClient() {
         <h2 className="section-title tracking-tight">{t('courses')}</h2>
         {channelsQuery.isLoading ? (
           <div className="flex items-center justify-center py-8">
-            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+            <Loading iconOnly size="md" className="h-5 w-5 text-muted-foreground" />
           </div>
         ) : channelsQuery.error ? (
           <div className="form-error-box flex flex-wrap items-center justify-between gap-2">

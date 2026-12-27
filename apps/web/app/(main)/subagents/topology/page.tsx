@@ -9,8 +9,8 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, Network, Loader2 } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { ArrowLeft, Network } from 'lucide-react'
+import { Loading, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchTopology } from '@/lib/subagents-api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import {
@@ -107,7 +107,7 @@ export default function SubagentTopologyPage() {
         <CardContent className="min-[640px]:p-3 p-3 pt-0">
           {topoQ.isLoading ? (
             <div className="empty-state-center">
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
               {t('pageLoading')}
             </div>
           ) : topoQ.error ? (

@@ -13,10 +13,10 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { BadgeCheck, Boxes, Coins, Layers, Loader2, RefreshCw } from 'lucide-react'
+import { BadgeCheck, Boxes, Coins, Layers, RefreshCw } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
-import { Card, CardContent, CardHeader, CardTitle, SelectableChip, Button } from '@ihui/ui-react'
+import { Loading, Card, CardContent, CardHeader, CardTitle, SelectableChip, Button } from '@ihui/ui-react'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -107,7 +107,7 @@ export default function ModelPricingPage() {
 
         {isLoading && (
           <div className="flex items-center justify-center gap-2 rounded-xl py-16 text-body text-muted-foreground">
-            <Loader2 className="h-5 w-5 animate-spin" /> {t('loading')}
+            <Loading iconOnly size="md" className="h-5 w-5" /> {t('loading')}
           </div>
         )}
 

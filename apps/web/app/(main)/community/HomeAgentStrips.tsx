@@ -6,7 +6,8 @@
 
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Bot, ChevronRight, Clock3, Loader2 } from 'lucide-react'
+import { Bot, ChevronRight, Clock3 } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 import { Avatar } from '@/components/data/Avatar'
 
 export interface RecentRow {
@@ -46,7 +47,7 @@ export function HomeRecentSection({
       </div>
       {isLoading ? (
         <div className="flex items-center text-body text-muted-foreground">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
           {ta('loading')}
         </div>
       ) : recent.length > 0 ? (
@@ -104,7 +105,7 @@ export function HomeMyAgentsSection({
       </div>
       {loading ? (
         <div className="flex items-center text-body text-muted-foreground">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
           {ta('loading')}
         </div>
       ) : (

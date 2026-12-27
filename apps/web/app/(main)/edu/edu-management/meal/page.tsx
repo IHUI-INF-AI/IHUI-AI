@@ -15,7 +15,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Plus,
-  Loader2,
   List,
   ClipboardList,
   BarChart3,
@@ -41,6 +40,7 @@ import {
 import { toast, PageShell } from '@/components/common'
 import { FeaturePageShell } from '@/components/layout'
 import {
+  Loading,
   Card,
   CardContent,
   CardHeader,
@@ -546,7 +546,7 @@ export default function MealPage() {
             disabled={generatingShopping}
           >
             {generatingShopping ? (
-              <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+              <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
             ) : (
               <ShoppingCart className="mr-1 h-3.5 w-3.5" />
             )}
@@ -556,7 +556,7 @@ export default function MealPage() {
           {/* Loading indicator */}
           {mealsLoading && (
             <div className="ml-auto flex items-center text-label text-muted-foreground">
-              <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+              <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
               {t('page.loading')}
             </div>
           )}
@@ -601,7 +601,7 @@ export default function MealPage() {
             <CardContent>
               {mealsLoading ? (
                 <div className="flex items-center justify-center py-12 text-muted-foreground">
-                  <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                  <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
                   {t('page.loadingMeals')}
                 </div>
               ) : (
@@ -652,7 +652,7 @@ export default function MealPage() {
             <CardContent className="overflow-x-auto p-0">
               {mealsLoading ? (
                 <div className="flex items-center justify-center py-12 text-muted-foreground">
-                  <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                  <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
                   {t('page.loadingMeals')}
                 </div>
               ) : (
@@ -768,7 +768,7 @@ export default function MealPage() {
             <CardContent className="overflow-x-auto p-0">
               {mealsLoading ? (
                 <div className="flex items-center justify-center py-12 text-muted-foreground">
-                  <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                  <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
                   {t('page.loadingMeals')}
                 </div>
               ) : (
@@ -853,7 +853,7 @@ export default function MealPage() {
           <div className="space-y-4 py-2">
             {nutritionQuery.isFetching ? (
               <div className="empty-state-center">
-                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
                 {t('page.loading')}
               </div>
             ) : nutritionQuery.data ? (
@@ -1000,7 +1000,7 @@ export default function MealPage() {
             </div>
           ) : (
             <div className="empty-state-center">
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
               {t('shopping.generating')}
             </div>
           )}

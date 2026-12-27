@@ -12,7 +12,8 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, BarChart3 } from 'lucide-react'
+import { BarChart3 } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 import { apiOrThrow } from '@/lib/api'
 import { SchedulerBanner, type SchedulerSnapshot } from '@/components/publish/SchedulerBanner'
 import { StatsCards } from './StatsCards'
@@ -218,7 +219,7 @@ export default function HistoryPage() {
       />
       {loading ? (
         <div className="flex items-center justify-center py-8">
-          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+          <Loading iconOnly size="md" className="h-5 w-5 text-muted-foreground" />
         </div>
       ) : loadError ? (
         <ErrorState

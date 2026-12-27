@@ -12,10 +12,10 @@ import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, Clock, Users, PlayCircle, Play, Check, Loader2 } from 'lucide-react'
+import { ArrowLeft, Clock, Users, PlayCircle, Play, Check } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Button, Card, CardContent, CardHeader, CardTitle, TapTarget } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, CardHeader, CardTitle, TapTarget } from '@ihui/ui-react'
 import { ProgressBar } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { cn } from '@/lib/utils'
@@ -87,7 +87,7 @@ export default function CourseDetailPage() {
   if (isLoading)
     return (
       <div className="empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         <span>{t('loading')}</span>
       </div>
     )
@@ -291,7 +291,7 @@ export default function CourseDetailPage() {
                   disabled={signUpMut.isPending}
                   onClick={() => signUpMut.mutate()}
                 >
-                  {signUpMut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                  {signUpMut.isPending && <Loading iconOnly size="md" className="h-4 w-4" />}
                   {t('signUp')}
                 </Button>
               )}

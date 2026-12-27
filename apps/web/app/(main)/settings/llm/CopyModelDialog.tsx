@@ -18,9 +18,10 @@ import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
-import { Copy, Loader2 } from 'lucide-react'
+import { Copy } from 'lucide-react'
 
 import {
+  Loading,
   Button,
   Checkbox,
   Dialog,
@@ -241,7 +242,7 @@ export function CopyModelDialog({
             className="shrink-0"
           >
             {copyMut.isPending ? (
-              <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin shrink-0" />
+              <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5 shrink-0" />
             ) : null}
             <span className="whitespace-nowrap">{t('confirm')}</span>
           </Button>

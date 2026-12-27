@@ -5,9 +5,9 @@
 'use client'
 
 import * as React from 'react'
-import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import {
+  Loading,
   Button,
   Input,
   Label,
@@ -70,7 +70,7 @@ export function PaperDialog({ open, form, setForm, err, createPending, onSubmit,
               {t('cancel')}
             </Button>
             <Button type="submit" disabled={createPending}>
-              {createPending && <Loader2 className="h-4 w-4 animate-spin" />}
+              {createPending && <Loading iconOnly size="md" className="h-4 w-4" />}
               {t('upload')}
             </Button>
           </DialogFooter>

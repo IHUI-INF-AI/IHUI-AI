@@ -11,7 +11,6 @@ import { useTranslations } from 'next-intl'
 import {
   LogIn,
   RefreshCw,
-  Loader2,
   CheckCircle2,
   ShieldCheck,
   KeyRound,
@@ -21,6 +20,7 @@ import {
 } from 'lucide-react'
 import { Tooltip } from '@/components/feedback'
 import {
+  Loading,
   Badge,
   Button,
   Card,
@@ -433,7 +433,7 @@ export default function LoginSecurityPage() {
     return (
       <PageShell className="space-y-4">
         <div className="empty-state-center py-10">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
           <span>{t('activityLoading')}</span>
         </div>
       </PageShell>
@@ -467,7 +467,7 @@ export default function LoginSecurityPage() {
               </p>
             </div>
             {loading ? (
-              <Loader2 className="h-5 w-5 shrink-0 animate-spin text-muted-foreground" />
+              <Loading iconOnly size="md" className="h-5 w-5 shrink-0 text-muted-foreground" />
             ) : (
               <Switch
                 checked={prefs.autoLogin}
@@ -497,7 +497,7 @@ export default function LoginSecurityPage() {
               </p>
             </div>
             {loading ? (
-              <Loader2 className="h-5 w-5 shrink-0 animate-spin text-muted-foreground" />
+              <Loading iconOnly size="md" className="h-5 w-5 shrink-0 text-muted-foreground" />
             ) : (
               <Switch
                 checked={prefs.autoRenew}
@@ -522,7 +522,7 @@ export default function LoginSecurityPage() {
           <p className="text-body text-muted-foreground">{s('mfaDesc')}</p>
 
           {mfaLoading ? (
-            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+            <Loading iconOnly size="md" className="h-5 w-5 text-muted-foreground" />
           ) : mfaStatus?.enabled ? (
             <>
               <div className="flex flex-wrap items-center gap-2">
@@ -547,7 +547,7 @@ export default function LoginSecurityPage() {
                   disabled={mfaBusy}
                 >
                   {mfaBusy ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loading iconOnly size="md" className="h-4 w-4" />
                   ) : (
                     <RefreshCw className="h-4 w-4" />
                   )}
@@ -610,7 +610,7 @@ export default function LoginSecurityPage() {
                 </div>
                 <Button onClick={enableMfa} disabled={mfaBusy || mfaToken.trim().length !== 6}>
                   {mfaBusy ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loading iconOnly size="md" className="h-4 w-4" />
                   ) : (
                     <CheckCircle2 className="h-4 w-4" />
                   )}
@@ -629,7 +629,7 @@ export default function LoginSecurityPage() {
           ) : (
             <Button onClick={startMfaSetup} disabled={mfaBusy}>
               {mfaBusy ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="h-4 w-4" />
               ) : (
                 <ShieldCheck className="h-4 w-4" />
               )}
@@ -691,7 +691,7 @@ export default function LoginSecurityPage() {
           <div className="space-y-2">
             <p className="text-label font-medium">{s('passkeyListTitle')}</p>
             {passkeysLoading ? (
-              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+              <Loading iconOnly size="md" className="h-5 w-5 text-muted-foreground" />
             ) : passkeys.length === 0 ? (
               <p className="text-label text-muted-foreground">{s('passkeyEmpty')}</p>
             ) : (
@@ -737,7 +737,7 @@ export default function LoginSecurityPage() {
             size="sm"
           >
             {passkeyBusy ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
             ) : (
               <KeyRound className="h-4 w-4" />
             )}
@@ -797,7 +797,7 @@ export default function LoginSecurityPage() {
             </Button>
             <Button onClick={addPasskey} disabled={passkeyBusy || !passkeyPassword}>
               {passkeyBusy ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="h-4 w-4" />
               ) : (
                 <KeyRound className="h-4 w-4" />
               )}
@@ -895,7 +895,7 @@ export default function LoginSecurityPage() {
               disabled={mfaBusy || !disablePassword}
               className="flex-1 min-[640px]:flex-none"
             >
-              {mfaBusy && <Loader2 className="h-4 w-4 animate-spin" />}
+              {mfaBusy && <Loading iconOnly size="md" className="h-4 w-4" />}
               {s('confirm')}
             </Button>
           </DialogFooter>

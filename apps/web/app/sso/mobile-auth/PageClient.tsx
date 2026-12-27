@@ -9,7 +9,8 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Loader2, ShieldAlert } from 'lucide-react'
+import { ShieldAlert } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 import { SSO_CLIENT_IDS } from '@ihui/shared'
 import { isSafeNavigationTarget } from '@/lib/sso-redirect-guard'
 
@@ -92,7 +93,7 @@ export default function SsoMobileAuthPage() {
     <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 px-4 py-4">
       {state === 'processing' ? (
         <>
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <Loading iconOnly size="md" className="h-8 w-8 text-primary" />
           <p className="text-body text-muted-foreground">{t('processing')}</p>
         </>
       ) : (

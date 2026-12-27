@@ -13,10 +13,10 @@ import { useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt, ListPager } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
-import { Clock, CalendarClock, Loader2, PlayCircle, CheckCircle2, XCircle } from 'lucide-react'
+import { Clock, CalendarClock, PlayCircle, CheckCircle2, XCircle } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Loading, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { FeaturePageShell } from '@/components/layout'
 import { formatDate } from '@/lib/date-utils'
@@ -98,14 +98,14 @@ export default function SchedulePage() {
 
       {!ready ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {tc('loading')}
         </div>
       ) : !allow ? (
         <AuthGatePrompt message={tGate('loginRequired')} />
       ) : isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>
       ) : error ? (

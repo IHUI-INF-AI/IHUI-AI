@@ -22,9 +22,9 @@ import { RowDeleteButton } from '@/components/common/row-delete-button'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
-import { Loader2, Plus, Tags, UserSearch } from 'lucide-react'
+import { Plus, Tags, UserSearch } from 'lucide-react'
 
-import { Badge, Button, Input, Label, Loader2 as LoaderIcon } from '@ihui/ui-react'
+import { Loading, Badge, Button, Input, Label } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { TruncatedText, AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
@@ -254,7 +254,7 @@ export default function UserAttributesPage() {
                 }
               >
                 {setMut.isPending ? (
-                  <LoaderIcon className="h-4 w-4 animate-spin" aria-hidden />
+                  <Loading iconOnly size="md" className="h-4 w-4" />
                 ) : (
                   <Plus className="h-4 w-4" aria-hidden />
                 )}
@@ -296,7 +296,7 @@ export default function UserAttributesPage() {
             onClick={() => findMut.mutate()}
           >
             {findMut.isPending ? (
-              <LoaderIcon className="h-4 w-4 animate-spin" aria-hidden />
+              <Loading iconOnly size="md" className="h-4 w-4" />
             ) : (
               <UserSearch className="h-4 w-4" aria-hidden />
             )}
@@ -324,7 +324,7 @@ export default function UserAttributesPage() {
       <ConfirmDialogRenderer />
       {attrsQ.isLoading && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/60">
-          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-hidden />
+          <Loading iconOnly size="md" className="h-6 w-6 text-muted-foreground" />
         </div>
       )}
     </AdminPageContainer>

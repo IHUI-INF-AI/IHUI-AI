@@ -5,7 +5,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Button, Loader2, MonitorDown, Plus, RefreshCw } from '@ihui/ui-react'
+import { Button, Loading, MonitorDown, Plus, RefreshCw } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { STORE_CATEGORY_LABEL, STORE_PLATFORMS } from '@ihui/shared/constants/store-platforms'
 import type { StoreProbeReport } from '@/lib/tauri-bridge'
@@ -102,7 +102,7 @@ export function StoreAccountsTab(props: StoreAccountsTabProps) {
               onClick={onSeed}
             >
               {seedPending ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="h-4 w-4" />
               ) : (
                 <Plus className="h-4 w-4" />
               )}

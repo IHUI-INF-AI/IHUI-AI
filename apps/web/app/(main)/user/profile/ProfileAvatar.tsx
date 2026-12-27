@@ -5,9 +5,9 @@
 'use client'
 
 import * as React from 'react'
-import { Loader2, Camera } from 'lucide-react'
+import { Camera } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { Avatar } from '@/components/data/Avatar'
 import { Tooltip } from '@/components/feedback'
 import { AvatarCropper } from './AvatarCropper'
@@ -73,7 +73,7 @@ export function ProfileAvatar({ avatar, nickname, uploading, fileInputRef, onCro
               className="border border-line-container bg-background shadow-elevation-sm hover:bg-accent"
               variant="icon-muted"
             >
-              {uploading ? <Loader2 className="animate-spin" /> : <Camera />}
+              {uploading ? <Loading iconOnly size="md" /> : <Camera />}
             </Button>
           </span>
         </Tooltip>

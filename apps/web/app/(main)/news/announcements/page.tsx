@@ -9,12 +9,12 @@ import { useMemo } from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { Loader2, Megaphone, Pin } from 'lucide-react'
+import { Megaphone, Pin } from 'lucide-react'
 
 import { FeaturePageShell } from '@/components/layout'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
-import { Badge, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Badge, Card, CardContent } from '@ihui/ui-react'
 import { api, type Announcement, ANN_TYPE_BADGE, ANN_TYPE_KEY } from '@/lib/content'
 import { cn } from '@/lib/utils'
 import { createDateFormatter, formatWithDateFormatter } from '@/lib/date-format'
@@ -52,7 +52,7 @@ export default function AnnouncementsPage() {
     >
       {isLoading ? (
         <div className="flex items-center justify-center py-12 text-muted-foreground">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
           {tA('loading')}
         </div>
       ) : error ? (

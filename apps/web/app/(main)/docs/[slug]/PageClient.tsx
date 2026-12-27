@@ -9,7 +9,8 @@ import { formatShortDateWithYear } from '@/lib/date-utils'
 import { useParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { BookOpen, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
+import { BookOpen, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { type DocDetail } from '@/lib/content'
@@ -63,7 +64,7 @@ export default function DocsDetailPageClient({ initialDetail }: PageClientProps)
 
       {isLoading ? (
         <p className="font-[weight:inherit] rounded-lg border border-line-container px-3 py-6 text-center text-body text-muted-foreground">
-          <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 inline h-4 w-4" />
           {tc('loading')}
         </p>
       ) : doc ? (

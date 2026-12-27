@@ -8,7 +8,7 @@ import Link from 'next/link'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useTranslations } from 'next-intl'
 import { useMemo, useState } from 'react'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import {
   AlertTriangle,
@@ -16,7 +16,6 @@ import {
   BookOpen,
   Clock,
   Database,
-  Loader2,
   Play,
   RefreshCw,
   ShieldCheck,
@@ -214,7 +213,7 @@ export default function GenUiAuditLedgerPage() {
           className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-line-container px-3 py-1.5 text-body text-muted-foreground hover:bg-muted disabled:opacity-50"
         >
           {query.isFetching ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="h-4 w-4" />
           ) : (
             <RefreshCw className="h-4 w-4" />
           )}
@@ -259,7 +258,7 @@ export default function GenUiAuditLedgerPage() {
             className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-line-container px-3 py-1.5 text-body text-muted-foreground hover:bg-muted disabled:opacity-50"
           >
             {runPatrol.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
             ) : (
               <Play className="h-4 w-4" />
             )}
@@ -321,7 +320,7 @@ export default function GenUiAuditLedgerPage() {
 
       {query.isLoading && (
         <div className="font-[weight:inherit] flex items-center gap-2 rounded-lg bg-shell-panel px-4 py-8 text-body text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           {t('loadingLedger')}
         </div>
       )}

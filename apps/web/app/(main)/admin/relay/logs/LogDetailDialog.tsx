@@ -9,10 +9,11 @@ import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { Check, Copy, Loader2 } from 'lucide-react'
+import { Check, Copy } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import { useClipboard } from '@/hooks/use-clipboard'
 import {
+  Loading,
   Button,
   Dialog,
   DialogContent,
@@ -191,7 +192,7 @@ export function LogDetailDialog({
 
         {isLoading ? (
           <div className="flex items-center gap-2 py-6 text-label text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="h-4 w-4" />
             {t('loadingDetail')}
           </div>
         ) : isError ? (

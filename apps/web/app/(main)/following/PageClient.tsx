@@ -9,14 +9,14 @@ import * as React from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Users, UserPlus, UserMinus, Loader2 } from 'lucide-react'
+import { Users, UserPlus, UserMinus } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { UserCard } from '@/components/business'
 import { AuthGatePrompt, LogPager, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { toast } from '@/components/common/Toaster'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { TapTarget } from '@ihui/ui-react'
+import { Loading, TapTarget } from '@ihui/ui-react'
 
 interface FollowUser {
   id: string
@@ -155,13 +155,13 @@ function FollowingContent() {
       <div key={tab} className="animate-in fade-in-0 duration-(--duration-unified) ease-unified">
         {!ready ? (
           <div className="py-10 text-center text-muted-foreground">
-            <Loader2 className="inline h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="inline h-4 w-4" />
           </div>
         ) : !allow ? (
           <AuthGatePrompt message={t('loginRequired')} />
         ) : isLoading ? (
           <div className="py-10 text-center text-muted-foreground">
-            <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 inline h-4 w-4" />
             {t('loading')}
           </div>
         ) : error ? (
@@ -221,7 +221,7 @@ export default function FollowingPage() {
     <React.Suspense
       fallback={
         <div className="py-10 text-center text-muted-foreground">
-          <Loader2 className="inline h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="inline h-4 w-4" />
         </div>
       }
     >

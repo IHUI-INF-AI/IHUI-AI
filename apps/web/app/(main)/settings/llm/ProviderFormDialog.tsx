@@ -22,9 +22,10 @@ import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
-import { CheckCircle2, ChevronDown, ClipboardPaste, Loader2, Star } from 'lucide-react'
+import { CheckCircle2, ChevronDown, ClipboardPaste, Star } from 'lucide-react'
 
 import {
+  Loading,
   Button,
   Dialog,
   DialogContent,
@@ -293,7 +294,7 @@ export function ProviderFormDialog({
                   </Tooltip>
                 ) : templatesLoading ? (
                   <>
-                    <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+                    <Loading iconOnly size="md" className="mr-2 h-3.5 w-3.5" />
                     {t('templatesLoading')}
                   </>
                 ) : (
@@ -561,7 +562,7 @@ export function ProviderFormDialog({
               <span className="whitespace-nowrap">{t('cancel')}</span>
             </Button>
             <Button type="submit" disabled={isPending} className="shrink-0">
-              {isPending ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin shrink-0" /> : null}
+              {isPending ? <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5 shrink-0" /> : null}
               <span className="whitespace-nowrap">
                 {isEdit ? t('save') : isPending ? t('creatingAuto') : t('createAuto')}
               </span>

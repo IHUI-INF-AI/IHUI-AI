@@ -6,9 +6,9 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
 
 import {
+  Loading,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -212,7 +212,7 @@ export function StudyPlanEditDialog({
             onClick={handleSave}
             disabled={saving || !form.title.trim() || !form.startDate || !form.endDate}
           >
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {saving ? <Loading iconOnly size="md" className="h-4 w-4" /> : null}
             {initial ? t('save') : t('create')}
           </Button>
         </DialogFooter>

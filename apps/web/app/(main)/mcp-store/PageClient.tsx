@@ -13,7 +13,6 @@ import { toast } from '@/components/common/Toaster'
 import {
   Store,
   Plug,
-  Loader2,
   FolderOpen,
   GitBranch,
   Globe,
@@ -48,6 +47,7 @@ import { Tooltip, TooltipProvider } from '@/components/feedback'
 import { McpQualityDashboard } from '@/components/mcp/mcp-quality-dashboard'
 import { ReviewBadge, ScoringBadges } from '@/components/mcp/mcp-scoring-badges'
 import {
+  Loading,
   Button,
   Dialog,
   DialogContent,
@@ -363,7 +363,7 @@ export default function McpStorePageClient() {
         {/* 目录列表(含安装状态) */}
         {isLoading && (
           <div className="flex items-center justify-center gap-2 py-8 text-body text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="h-4 w-4" />
             <span>{t('loading')}</span>
           </div>
         )}
@@ -437,7 +437,7 @@ export default function McpStorePageClient() {
                           data-testid={`mcp-clear-auth-${srv.name}`}
                         >
                           {actingName === srv.name ? (
-                            <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                            <Loading iconOnly size="md" className="mr-1.5 h-3.5 w-3.5" />
                           ) : (
                             <KeyRound className="mr-1.5 h-3.5 w-3.5" />
                           )}
@@ -482,7 +482,7 @@ export default function McpStorePageClient() {
               <Button onClick={() => void handleEnvInstall()} disabled={installingKey !== null}>
                 {installingKey ? (
                   <>
-                    <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                    <Loading iconOnly size="md" className="mr-1.5 h-3.5 w-3.5" />
                     {t('installing')}
                   </>
                 ) : (
@@ -511,7 +511,7 @@ export default function McpStorePageClient() {
             <div className="space-y-3">
               {riskLoading && (
                 <div className="flex items-center gap-2 text-body text-muted-foreground">
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loading iconOnly size="md" className="h-4 w-4" />
                   {t('loading')}
                 </div>
               )}
@@ -546,7 +546,7 @@ export default function McpStorePageClient() {
               >
                 {installingKey ? (
                   <>
-                    <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                    <Loading iconOnly size="md" className="mr-1.5 h-3.5 w-3.5" />
                     {t('installing')}
                   </>
                 ) : (
@@ -662,7 +662,7 @@ function DirectoryCard({
           >
             {installing ? (
               <>
-                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                <Loading iconOnly size="md" className="mr-1.5 h-3.5 w-3.5" />
                 {t('installing')}
               </>
             ) : (
@@ -681,7 +681,7 @@ function DirectoryCard({
               className="flex-1"
             >
               {acting ? (
-                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                <Loading iconOnly size="md" className="mr-1.5 h-3.5 w-3.5" />
               ) : entry.enabled ? (
                 <>
                   <PowerOff className="mr-1.5 h-3.5 w-3.5" />

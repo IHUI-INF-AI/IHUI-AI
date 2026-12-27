@@ -16,8 +16,8 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
-import { Eye, FolderOpen, Loader2, RefreshCw } from 'lucide-react'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Eye, FolderOpen, RefreshCw } from 'lucide-react'
+import { Loading, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { confirmDialog } from '@/components/feedback'
 import { Input } from '@/components/form'
 import { AiAlert } from '@/components/ai/ai-assist'
@@ -348,7 +348,7 @@ export default function RepoWikiPage() {
               disabled={collecting || generating}
             >
               {collecting ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                <Loading iconOnly size="md" className="h-4 w-4" />
               ) : (
                 <FolderOpen className="h-4 w-4" aria-hidden />
               )}
@@ -364,7 +364,7 @@ export default function RepoWikiPage() {
 
           <div>
             <Button onClick={handleGenerate} disabled={generating || collecting || !folderName}>
-              {generating && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+              {generating && <Loading iconOnly size="md" className="h-4 w-4" />}
               {generating ? t('generating') : t('generate')}
             </Button>
           </div>
@@ -386,7 +386,7 @@ export default function RepoWikiPage() {
                   disabled={generating || collecting || !folderName || collectedFiles.length === 0}
                 >
                   {generating ? (
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                    <Loading iconOnly size="md" className="h-4 w-4" />
                   ) : (
                     <RefreshCw className="h-4 w-4" aria-hidden />
                   )}
@@ -411,7 +411,7 @@ export default function RepoWikiPage() {
             )}
             {loadingDetail || detailContent === null ? (
               <div className="flex items-center gap-2 py-8 text-body text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                <Loading iconOnly size="md" className="h-4 w-4" />
                 {t('loadingDetail')}
               </div>
             ) : (
@@ -440,7 +440,7 @@ export default function RepoWikiPage() {
         <CardContent>
           {loadingDocs ? (
             <div className="flex items-center gap-2 py-6 text-body text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              <Loading iconOnly size="md" className="h-4 w-4" />
               {t('loadingDocs')}
             </div>
           ) : docs.length === 0 ? (

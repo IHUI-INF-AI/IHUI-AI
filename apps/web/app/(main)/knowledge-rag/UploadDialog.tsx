@@ -9,10 +9,11 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2, Upload, FileText, AlertCircle } from 'lucide-react'
+import { Upload, FileText, AlertCircle } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
 import {
+  Loading,
   Button,
   Dialog,
   DialogContent,
@@ -224,7 +225,7 @@ export function UploadDialog({
           </Button>
           <Button onClick={onSubmit} disabled={pending || !canSubmit}>
             {pending ? (
-              <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" />
             ) : (
               <Upload className="mr-1.5 h-4 w-4" />
             )}

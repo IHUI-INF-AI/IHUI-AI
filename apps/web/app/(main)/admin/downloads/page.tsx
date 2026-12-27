@@ -9,8 +9,7 @@ import { unwrapApiResult } from '@/lib/api-result'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle, NativeSelect, Input } from '@ihui/ui-react'
+import { Loading, Card, CardContent, CardHeader, CardTitle, NativeSelect, Input } from '@ihui/ui-react'
 import {
   CHART_BLUE,
   CHART_GREEN,
@@ -290,7 +289,7 @@ export default function DownloadsPage() {
 
       {isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="h-5 w-5" />
         </div>
       ) : error ? (
         <div className="rounded-md bg-destructive/5 p-3 text-body text-destructive">

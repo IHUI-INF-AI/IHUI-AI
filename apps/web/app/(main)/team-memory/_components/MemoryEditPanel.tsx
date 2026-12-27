@@ -11,8 +11,7 @@ import { TEAM_MEMORY_KINDS } from '@ihui/types'
  */
 
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
-import { Button, Card, CardContent, CardHeader, CardTitle, TapTarget } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, CardHeader, CardTitle, TapTarget } from '@ihui/ui-react'
 import { Input, Textarea } from '@/components/form'
 import type { TeamMemoryKind } from '@ihui/api-client'
 
@@ -95,7 +94,7 @@ export function MemoryEditPanel({
             <span>{t('cancelBtn')}</span>
           </Button>
           <Button onClick={onSave} disabled={saving}>
-            {saving && <Loader2 className="size-4 animate-spin" />}
+            {saving && <Loading iconOnly size="md" className="size-4" />}
             <span>{t('saveBtn')}</span>
           </Button>
         </div>

@@ -17,7 +17,6 @@ import {
   FileText,
   Film,
   Images,
-  Loader2,
   RefreshCw,
   Subtitles,
 } from 'lucide-react'
@@ -29,7 +28,7 @@ import {
   openPaidConsentFromError,
   takePaidConsentToken,
 } from '@/stores/ai-paid-consent-dialog'
-import { Button, Card, CardContent, Input, Label, TapTarget, Textarea } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, Input, Label, TapTarget, Textarea } from '@ihui/ui-react'
 
 import { Empty, PageShell } from '@/components/common'
 import { AiAlert, AiAssistButton } from '@/components/ai/ai-assist'
@@ -355,7 +354,7 @@ export default function EduAiVideoComposePage() {
               className="gap-1.5"
             >
               {creating ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="h-4 w-4" />
               ) : (
                 <Clapperboard className="h-4 w-4" />
               )}
@@ -475,7 +474,7 @@ export default function EduAiVideoComposePage() {
                           }}
                         >
                           {isRegenerating ? (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            <Loading iconOnly size="md" className="h-3.5 w-3.5" />
                           ) : (
                             <RefreshCw className="h-3.5 w-3.5" />
                           )}

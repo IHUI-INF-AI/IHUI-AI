@@ -9,9 +9,9 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt, PageShell } from '@/components/common'
-import { Plus, FileText, Loader2, AlertCircle, Layers } from 'lucide-react'
+import { Plus, FileText, AlertCircle, Layers } from 'lucide-react'
 import { formatZhDateTimeOrRaw as formatDate } from '@/lib/format'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
 import {
   SPEC_BUILTIN_TEMPLATES,
   type SpecHistoryEntry,
@@ -91,7 +91,7 @@ export default function SpecListPage() {
             <AuthGatePrompt message={tGate('loginRequired')} />
           ) : isLoading ? (
             <div className="flex items-center py-8 text-muted-foreground">
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
               加载中…
             </div>
           ) : error ? (

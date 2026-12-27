@@ -5,7 +5,8 @@
 'use client'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
-import { Loader2, FolderOpen } from 'lucide-react'
+import { FolderOpen } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { ErrorBoundary } from '@/components/common'
 import { AiDiagnosisCard } from '@/components/ai/ai-assist'
@@ -127,7 +128,7 @@ export function FilesSection({
         </div>
       ) : filesLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>
       ) : (

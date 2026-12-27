@@ -9,12 +9,13 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
-import { BookOpen, Loader2, RotateCcw } from 'lucide-react'
+import { BookOpen, RotateCcw } from 'lucide-react'
 import { eduApi, buildQs } from '@/lib/edu'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { ErrorState } from '@/components/common/ErrorState'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -154,7 +155,7 @@ export default function EduReportsSignupPage() {
           role="status"
           className="flex items-center justify-center gap-2 rounded-lg py-10 text-muted-foreground"
         >
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           {t('loading')}
         </div>
       ) : error ? (

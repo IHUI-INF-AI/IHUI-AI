@@ -9,11 +9,11 @@ import * as React from 'react'
 import { bizDaysAgoKey as daysAgo } from '@/lib/biz-day'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { AlertCircle, BarChart3, MousePointerClick, RefreshCw, Loader2, Users2 } from 'lucide-react'
+import { AlertCircle, BarChart3, MousePointerClick, RefreshCw, Users2 } from 'lucide-react'
 import { eduApi } from '@/lib/edu'
 import { StatCard } from '@/components/data'
 import { AdminPageContainer } from '@/components/common'
-import { Card, CardContent, CardHeader, CardTitle, Button, Input } from '@ihui/ui-react'
+import { Loading, Card, CardContent, CardHeader, CardTitle, Button, Input } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { createNumberFormatter } from '@/lib/format'
@@ -249,7 +249,7 @@ export default function BehaviorAnalyticsPage() {
 
       {loading ? (
         <div className="flex items-center justify-center py-16 text-muted-foreground">
-          <Loader2 className="h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="h-5 w-5" />
           {translate('loading')}
         </div>
       ) : (

@@ -10,8 +10,8 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, Loader2, AlertCircle, GitCompare, FileText, Activity } from 'lucide-react'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { ArrowLeft, AlertCircle, GitCompare, FileText, Activity } from 'lucide-react'
+import { Loading, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { AuthGatePrompt } from '@/components/common'
 import { formatZhDateTimeOrRaw as formatDate } from '@/lib/format'
 import { loadSpec, diffSpec } from '@/lib/spec-api'
@@ -73,7 +73,7 @@ export default function SpecDetailPage() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-16 text-muted-foreground">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         加载中…
       </div>
     )
@@ -116,7 +116,7 @@ export default function SpecDetailPage() {
         </div>
         <Button variant="outline" size="sm" onClick={handleDiff} disabled={diffLoading}>
           {diffLoading ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="h-4 w-4" />
           ) : (
             <GitCompare className="h-4 w-4" />
           )}

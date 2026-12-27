@@ -9,7 +9,7 @@ import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2, CheckCircle2, XCircle, UserPlus, Link as LinkIcon } from 'lucide-react'
+import { CheckCircle2, XCircle, UserPlus, Link as LinkIcon } from 'lucide-react'
 
 import {
   eduParentBindingConfirm,
@@ -18,6 +18,7 @@ import {
   eduParentBindingReject,
 } from '@ihui/api-client'
 import {
+  Loading,
   Card,
   CardContent,
   CardHeader,
@@ -142,7 +143,7 @@ export default function ParentBindPage() {
           <p className="text-label text-muted-foreground">{t('bind.subtitle')}</p>
         </header>
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {tParent('checkingAuth')}
         </div>
       </PageShell>
@@ -204,7 +205,7 @@ export default function ParentBindPage() {
             </div>
             <Button type="submit" disabled={createMutation.isPending || !studentId.trim()}>
               {createMutation.isPending ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
               ) : (
                 <LinkIcon className="mr-2 h-4 w-4" />
               )}
@@ -248,7 +249,7 @@ export default function ParentBindPage() {
             />
           ) : isLoading ? (
             <div className="flex items-center justify-center py-4 text-muted-foreground">
-              <Loader2 className="h-5 w-5 animate-spin" />
+              <Loading iconOnly size="md" className="h-5 w-5" />
             </div>
           ) : bindings.length === 0 ? (
             <p className="py-4 text-center text-body text-muted-foreground">{t('bind.empty')}</p>

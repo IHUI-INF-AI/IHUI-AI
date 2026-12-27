@@ -7,8 +7,8 @@
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { Download, Loader2 } from 'lucide-react'
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Download } from 'lucide-react'
+import { Loading, Button, NativeSelect } from '@ihui/ui-react'
 import type { WechatExportFormat } from '@ihui/types'
 import { downloadBlob } from '@/lib/download'
 import { useTranslations } from 'next-intl'
@@ -94,7 +94,7 @@ export default function ConversationExportButton({
         disabled={exportMutation.isPending}
       >
         {exportMutation.isPending ? (
-          <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
         ) : (
           <Download className="mr-1 h-3.5 w-3.5" />
         )}

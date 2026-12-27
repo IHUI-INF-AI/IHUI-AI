@@ -25,7 +25,6 @@ import {
   CheckCircle2,
   ExternalLink,
   Info,
-  Loader2,
   LogIn,
   ShieldQuestion,
   X,
@@ -41,7 +40,7 @@ import {
   type FreeTokenOffer,
 } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Loading, Button, TapTarget } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 
 /** 还在跑（含停着等人）的状态。 */
@@ -205,14 +204,14 @@ export function FreeTokenClaimDialog({ offer, onClose, onClaimed }: Props) {
 
           {!serverError && (starting || status === 'queued') && (
             <div className="flex items-center gap-2 text-label text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
               {t('claimAgentOpening')}
             </div>
           )}
 
           {!serverError && status === 'running' && (
             <div className="flex items-center gap-2 text-label text-violet-200">
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
               {run?.stepLabel || t('claimAgentRunning')}
             </div>
           )}
@@ -277,7 +276,7 @@ export function FreeTokenClaimDialog({ offer, onClose, onClaimed }: Props) {
             className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-cta px-3 py-2 text-label font-medium text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
             data-testid="free-token-claim-resume"
           >
-            {resuming ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+            {resuming ? <Loading iconOnly size="md" className="h-3.5 w-3.5" /> : null}
             {t('claimAgentResume')}
           </Button>
         )}

@@ -8,10 +8,10 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Circle, Loader2, Plus, Users } from 'lucide-react'
+import { Circle, Plus, Users } from 'lucide-react'
 
 import { FeaturePageShell } from '@/components/layout'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -81,7 +81,7 @@ export default function CirclesPageClient() {
 
       {isLoading ? (
         <div className="flex items-center justify-center py-12 text-muted-foreground">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+          <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
           {tCircles('loading')}
         </div>
       ) : error ? (

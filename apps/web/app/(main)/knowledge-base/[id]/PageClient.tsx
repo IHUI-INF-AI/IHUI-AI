@@ -11,12 +11,12 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { ArrowLeft, Loader2, Eye, ChevronLeft, ChevronRight, Calendar } from 'lucide-react'
+import { ArrowLeft, Eye, ChevronLeft, ChevronRight, Calendar } from 'lucide-react'
 
 import { getKnowledgeBase, getKnowledgeBaseCategories } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
 import { extractToc } from '@/lib/content'
-import { Card, CardContent } from '@ihui/ui-react'
+import { Loading, Card, CardContent } from '@ihui/ui-react'
 import { createDateFormatter, formatWithDateFormatter } from '@/lib/date-format'
 
 /** 正文 Markdown 渲染栈直接按需取单文件，避免经媒体组件总入口把其它查看器一并带入。 */
@@ -91,7 +91,7 @@ export default function KBDetailPage() {
   if (isLoading)
     return (
       <div className="empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         {tCommon('loading')}
       </div>
     )

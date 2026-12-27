@@ -7,10 +7,10 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, Sparkles, PenLine } from 'lucide-react'
+import { Sparkles, PenLine } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent, CardHeader, CardTitle, Button, Textarea, Input } from '@ihui/ui-react'
+import { Loading, Card, CardContent, CardHeader, CardTitle, Button, Textarea, Input } from '@ihui/ui-react'
 
 import { AiAlert } from '@/components/ai/ai-assist'
 import { PageShell } from '@/components/common'
@@ -132,7 +132,7 @@ export default function DramaPage() {
               />
               <Button type="submit" size="sm" disabled={enhanceLoading}>
                 {enhanceLoading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loading iconOnly size="md" className="h-4 w-4" />
                 ) : (
                   <Sparkles className="h-4 w-4" />
                 )}
@@ -219,7 +219,7 @@ export default function DramaPage() {
             />
             <Button type="submit" size="sm" disabled={lineLoading}>
               {lineLoading ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="h-4 w-4" />
               ) : (
                 <PenLine className="h-4 w-4" />
               )}

@@ -20,6 +20,7 @@ import {
   updateSyncConfig,
 } from '@ihui/api-client'
 import {
+  Loading,
   Card,
   CardContent,
   Badge,
@@ -34,7 +35,7 @@ import {
 } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { Loader2, ChevronRight, History, RotateCcw, Save } from 'lucide-react'
+import { ChevronRight, History, RotateCcw, Save } from 'lucide-react'
 
 import type { ModelSyncHistoryRecord, SyncStatsResult } from './types'
 import { createDateFormatter } from '@/lib/date-format'
@@ -151,7 +152,7 @@ export function SyncHistoryTimeline() {
           <span aria-hidden className="absolute bottom-0 left-0 top-0 w-px bg-line-container/60" />
           {isLoading ? (
             <div className="flex items-center gap-2 py-2 text-label text-muted-foreground">
-              <Loader2 className="h-3 w-3 animate-spin" />
+              <Loading iconOnly size="md" className="h-3 w-3" />
               {tm('loading')}
             </div>
           ) : error ? (
@@ -306,7 +307,7 @@ function ResetProviderButton({ provider, disabled }: { provider: string; disable
               onClick={() => resetMutation.mutate()}
               disabled={resetMutation.isPending}
             >
-              {resetMutation.isPending && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}
+              {resetMutation.isPending && <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />}
               {tm('resetProvider')}
             </Button>
           </DialogFooter>
@@ -393,7 +394,7 @@ export function SyncConfigPanel() {
             className="px-2.5 text-label"
           >
             {configMutation.isPending ? (
-              <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+              <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
             ) : (
               <Save className="mr-1 h-3.5 w-3.5" />
             )}
@@ -449,7 +450,7 @@ export function SyncStatsCard() {
         </div>
         {isLoading ? (
           <div className="flex items-center gap-2 py-4 text-label text-muted-foreground">
-            <Loader2 className="h-3 w-3 animate-spin" />
+            <Loading iconOnly size="md" className="h-3 w-3" />
             {tm('loading')}
           </div>
         ) : error ? (
@@ -630,7 +631,7 @@ function CleanupHistoryButton() {
               onClick={() => cleanupMutation.mutate()}
               disabled={cleanupMutation.isPending}
             >
-              {cleanupMutation.isPending && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}
+              {cleanupMutation.isPending && <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />}
               {tm('cleanup')}
             </Button>
           </DialogFooter>

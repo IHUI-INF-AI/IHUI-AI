@@ -14,7 +14,6 @@ import {
   Image as ImageIcon,
   KeyRound,
   ListChecks,
-  Loader2,
   Wallet,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -26,7 +25,7 @@ import {
   listKnowledgeBases,
   type PublishAccount,
 } from '@ihui/api-client'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
 
 import { AuthGatePrompt } from '@/components/common'
 import { CategoryTabBar } from '@/components/layout/CategoryTabBar'
@@ -193,7 +192,7 @@ export default function AssetsPage() {
   if (!ready) {
     return (
       <div className="text-muted-foreground mx-auto flex w-full max-w-3xl items-center justify-center gap-2 px-4 py-16 text-body">
-        <Loader2 className="h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="h-5 w-5" />
         {t('checkingAuth')}
       </div>
     )

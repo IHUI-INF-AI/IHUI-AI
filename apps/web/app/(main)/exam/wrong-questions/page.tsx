@@ -8,7 +8,7 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { FileText, ListChecks, AlertCircle, CheckCircle2, Loader2, Sparkles, X } from 'lucide-react'
+import { FileText, ListChecks, AlertCircle, CheckCircle2, Sparkles, X } from 'lucide-react'
 
 import {
   explainWrongQuestion,
@@ -17,6 +17,7 @@ import {
   resolveWrongQuestion,
 } from '@ihui/api-client'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -132,7 +133,7 @@ export default function WrongQuestionsPage() {
     return (
       <FeaturePageShell title={t('title')} description={t('subtitle')} icon={FileText} domain="edu">
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('checkingAuth')}
         </div>
       </FeaturePageShell>
@@ -231,7 +232,7 @@ export default function WrongQuestionsPage() {
             {isLoading ? (
               <TableRow>
                 <TableCell colSpan={5} className="py-10 text-center text-muted-foreground">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
+                  <Loading iconOnly size="md" className="mr-2 inline h-4 w-4" />
                   {t('loading')}
                 </TableCell>
               </TableRow>
@@ -280,7 +281,7 @@ export default function WrongQuestionsPage() {
                     >
                       {explainMut.isPending &&
                       explainMut.variables?.questionId === wq.questionId ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <Loading iconOnly size="md" className="h-4 w-4" />
                       ) : (
                         <Sparkles className="h-4 w-4" />
                       )}

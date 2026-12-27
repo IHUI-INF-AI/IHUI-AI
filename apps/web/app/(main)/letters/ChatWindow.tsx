@@ -7,11 +7,11 @@
 import * as React from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, Loader2, MessageSquare, Send } from 'lucide-react'
+import { ArrowLeft, MessageSquare, Send } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { Button, Input } from '@ihui/ui-react'
+import { Loading, Button, Input } from '@ihui/ui-react'
 import { ConfirmDialog, Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import { formatLetterTime } from './helpers'
@@ -191,7 +191,7 @@ export function ChatWindow({ memberId, memberName, onBack }: ChatWindowProps) {
       <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto p-3">
         {isLoading ? (
           <div className="flex h-full items-center justify-center gap-2 text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="h-4 w-4" />
             {t('loading')}
           </div>
         ) : isError ? (
@@ -217,7 +217,7 @@ export function ChatWindow({ memberId, memberName, onBack }: ChatWindowProps) {
                   onClick={() => void loadOlder()}
                   disabled={loadingOlder}
                 >
-                  {loadingOlder ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
+                  {loadingOlder ? <Loading iconOnly size="md" className="mr-1.5 h-3.5 w-3.5" /> : null}
                   {t('loadOlder')}
                 </Button>
               </div>
@@ -302,7 +302,7 @@ export function ChatWindow({ memberId, memberName, onBack }: ChatWindowProps) {
             disabled={sending || !draft.trim()}
             className="shrink-0"
           >
-            {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+            {sending ? <Loading iconOnly size="md" className="h-4 w-4" /> : <Send className="h-4 w-4" />}
             {t('send')}
           </Button>
         </div>

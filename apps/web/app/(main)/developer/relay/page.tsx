@@ -9,9 +9,9 @@ import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import Link from 'next/link'
-import { Zap, Key, Activity, Coins, TrendingUp, Loader2, ArrowRight, Bot } from 'lucide-react'
+import { Zap, Key, Activity, Coins, TrendingUp, ArrowRight, Bot } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
-import { Badge, Card, CardContent, Button, StatCard as UiStatCard } from '@ihui/ui-react'
+import { Loading, Badge, Card, CardContent, Button, StatCard as UiStatCard } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
@@ -102,7 +102,7 @@ export default function RelayOverviewPage() {
     return (
       <PageShell className="space-y-4">
         <p className="flex items-center justify-center gap-2 py-10 text-center text-body text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           {tc('loading')}
         </p>
       </PageShell>
@@ -224,7 +224,7 @@ export default function RelayOverviewPage() {
       <div className="rounded-lg bg-card">
         {keysLoading ? (
           <div className="empty-state-center">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
             {t('loading')}
           </div>
         ) : list.length === 0 ? (

@@ -11,7 +11,6 @@ import Link from 'next/link'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import {
-  Loader2,
   ImageIcon,
   Sparkles,
   Download,
@@ -23,7 +22,7 @@ import {
 
 import { generateImage } from '@ihui/api-client'
 import type { ImageGenResult } from '@ihui/types'
-import { Button, Card, CardContent, Label, Textarea, NativeSelect } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, Label, Textarea, NativeSelect } from '@ihui/ui-react'
 
 import { AiAlert } from '@/components/ai/ai-assist'
 import { PageShell, toast } from '@/components/common'
@@ -151,7 +150,7 @@ export default function ImageGenPage() {
         <div className="flex justify-end">
           <Button type="submit" disabled={genMut.isPending}>
             {genMut.isPending ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
             ) : (
               <Sparkles className="mr-2 h-4 w-4" />
             )}

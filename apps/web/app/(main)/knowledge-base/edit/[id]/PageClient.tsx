@@ -10,7 +10,8 @@ import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Edit, Loader2 } from 'lucide-react'
+import { ArrowLeft, Edit } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 
 import { getKnowledgeBase, getKnowledgeBaseCategories, updateKnowledgeBase } from '@ihui/api-client'
 import { KBArticleForm } from '../KBArticleForm'
@@ -99,7 +100,7 @@ export default function KBEditByIdPage() {
   if (isLoading)
     return (
       <div className="empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         {t('loading')}
       </div>
     )

@@ -8,8 +8,8 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Loader2, LogIn, LogOut, MessageSquare, QrCode, Settings } from 'lucide-react'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { LogIn, LogOut, MessageSquare, QrCode, Settings } from 'lucide-react'
+import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
 
 import type { WechatAccountView } from '@ihui/types'
 import { Badge } from '@/components/data'
@@ -212,7 +212,7 @@ export default function AccountsPanel({
                         }}
                       >
                         {disconnectMutation.isPending ? (
-                          <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+                          <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
                         ) : (
                           <LogOut className="mr-1 h-3.5 w-3.5" />
                         )}
@@ -225,7 +225,7 @@ export default function AccountsPanel({
                         onClick={() => connectMutation.mutate(account.id)}
                       >
                         {connectMutation.isPending ? (
-                          <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+                          <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
                         ) : account.backend === 'ilink' ? (
                           <QrCode className="mr-1 h-3.5 w-3.5" />
                         ) : (

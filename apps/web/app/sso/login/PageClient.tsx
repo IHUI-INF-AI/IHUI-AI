@@ -21,8 +21,8 @@ import {
 import { handOffSsoCodeToMiniapp, isWechatMiniProgramHost } from './miniapp-bridge'
 import { protectedPathOf } from '@/lib/protected-paths'
 import { resolvePostLoginLanding } from '@/lib/post-login-landing'
-import { Button } from '@ihui/ui-react'
-import { Loader2, ArrowRight } from 'lucide-react'
+import { Loading, Button } from '@ihui/ui-react'
+import { ArrowRight } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 import { AuthShell, AuthShellPage } from '@/components/auth/AuthShell'
 import { LoginFormContent } from '@/components/login/LoginFormContent'
@@ -337,7 +337,7 @@ export default function SsoLoginPage() {
               disabled={exchanging}
             >
               {exchanging ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
               ) : (
                 <ArrowRight className="mr-2 h-4 w-4" />
               )}
@@ -363,7 +363,7 @@ export default function SsoLoginPage() {
             disabled={exchanging}
           >
             {exchanging ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
             ) : (
               <ArrowRight className="mr-2 h-4 w-4" />
             )}
@@ -390,7 +390,7 @@ export default function SsoLoginPage() {
           onClose={handleClose}
         >
           <div className="flex items-center justify-center py-12">
-            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            <Loading iconOnly size="md" className="h-6 w-6 text-muted-foreground" />
           </div>
         </AuthShell>
       </AuthShellPage>

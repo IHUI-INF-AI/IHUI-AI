@@ -9,8 +9,8 @@ import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
-import { Ban, Loader2, Plus, RefreshCw } from 'lucide-react'
-import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
+import { Ban, Plus, RefreshCw } from 'lucide-react'
+import { Loading, Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
 import { useConfirm } from '@/hooks/use-confirm'
 import { apiOrThrow } from '@/lib/api'
 import { BASE, PHONE_RE, codeLabel, fmtTime, maskPhone, normalizePhoneInput } from './helpers'
@@ -173,7 +173,7 @@ export function UnsubscribePanel() {
             </div>
             <Button type="submit" size="sm" disabled={addMut.isPending}>
               {addMut.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="h-4 w-4" />
               ) : (
                 <Plus className="h-4 w-4" />
               )}

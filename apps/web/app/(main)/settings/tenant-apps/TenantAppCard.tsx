@@ -6,8 +6,8 @@
 
 import { useTranslations } from 'next-intl'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
-import { Loader2, Save } from 'lucide-react'
-import { Button, Card, CardContent, CardHeader, CardTitle, Input } from '@ihui/ui-react'
+import { Save } from 'lucide-react'
+import { Loading, Button, Card, CardContent, CardHeader, CardTitle, Input } from '@ihui/ui-react'
 import { PasswordInput } from '@/components/ui/password-input'
 import { SOURCE_KEYS, type PlatformMeta, type TenantApp } from './types'
 
@@ -75,7 +75,7 @@ export default function TenantAppCard({
         })}
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <Button size="sm" onClick={onSave} disabled={busy}>
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+            {busy ? <Loading iconOnly size="md" className="h-4 w-4" /> : <Save className="h-4 w-4" />}
             <span>{t('save')}</span>
           </Button>
           <Button size="sm" variant="outline" onClick={() => onPatch({ enabled: !app.enabled })}>

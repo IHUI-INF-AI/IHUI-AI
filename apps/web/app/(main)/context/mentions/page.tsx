@@ -9,8 +9,8 @@ import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, Loader2 } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { ArrowLeft } from 'lucide-react'
+import { Loading, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchMentions, fetchSymbols, fetchTableSchema } from '@/lib/context-api'
 import { MentionSearch } from '@/components/context/MentionSearch'
 import { SymbolSearchResult } from '@/components/context/SymbolSearchResult'
@@ -208,7 +208,7 @@ function DetailPanel({
       {mention.type === 'database' &&
         (isLoadingSchema ? (
           <div className="flex items-center gap-2 text-label text-muted-foreground">
-            <Loader2 className="h-3 w-3 animate-spin" />
+            <Loading iconOnly size="md" className="h-3 w-3" />
             {t('loadingSchema')}
           </div>
         ) : schema ? (

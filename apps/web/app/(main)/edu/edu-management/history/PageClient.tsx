@@ -15,7 +15,6 @@ import {
   CalendarCheck,
   CheckCircle2,
   Database,
-  Loader2,
   RefreshCw,
   Utensils,
   Users,
@@ -25,6 +24,7 @@ import {
 
 import { FeaturePageShell } from '@/components/layout'
 import {
+  Loading,
   Badge,
   Button,
   Card,
@@ -440,7 +440,7 @@ export default function PageClient() {
 
                 {studentsQuery.isLoading ? (
                   <div className="font-[weight:inherit] flex items-center gap-2 text-body text-muted-foreground">
-                    <Loader2 className="h-4 w-4 animate-spin" /> {t('loadingShort')}
+                    <Loading iconOnly size="md" className="h-4 w-4" /> {t('loadingShort')}
                   </div>
                 ) : (
                   <TableShell>
@@ -531,7 +531,7 @@ export default function PageClient() {
                 </div>
                 {paymentsQuery.isLoading ? (
                   <div className="font-[weight:inherit] flex items-center gap-2 text-body text-muted-foreground">
-                    <Loader2 className="h-4 w-4 animate-spin" /> {t('loadingShort')}
+                    <Loading iconOnly size="md" className="h-4 w-4" /> {t('loadingShort')}
                   </div>
                 ) : (
                   <TableShell>
@@ -644,7 +644,7 @@ export default function PageClient() {
                 </div>
                 {attendanceQuery.isLoading ? (
                   <div className="font-[weight:inherit] flex items-center gap-2 text-body text-muted-foreground">
-                    <Loader2 className="h-4 w-4 animate-spin" /> {t('loadingShort')}
+                    <Loading iconOnly size="md" className="h-4 w-4" /> {t('loadingShort')}
                   </div>
                 ) : (
                   <TableShell>
@@ -700,7 +700,7 @@ export default function PageClient() {
               <CardContent className="space-y-4">
                 {mealsQuery.isLoading ? (
                   <div className="font-[weight:inherit] flex items-center gap-2 text-body text-muted-foreground">
-                    <Loader2 className="h-4 w-4 animate-spin" /> {t('loadingShort')}
+                    <Loading iconOnly size="md" className="h-4 w-4" /> {t('loadingShort')}
                   </div>
                 ) : (
                   (mealsQuery.data?.weeks ?? []).map((week) => (
@@ -752,7 +752,7 @@ export default function PageClient() {
               <CardContent>
                 {sourcesQuery.isLoading ? (
                   <div className="font-[weight:inherit] flex items-center gap-2 text-body text-muted-foreground">
-                    <Loader2 className="h-4 w-4 animate-spin" /> {t('loadingShort')}
+                    <Loading iconOnly size="md" className="h-4 w-4" /> {t('loadingShort')}
                   </div>
                 ) : (
                   <TableShell>
@@ -823,7 +823,7 @@ export default function PageClient() {
               <CardContent className="space-y-3">
                 {issuesQuery.isLoading ? (
                   <div className="font-[weight:inherit] flex items-center gap-2 text-body text-muted-foreground">
-                    <Loader2 className="h-4 w-4 animate-spin" /> {t('loadingShort')}
+                    <Loading iconOnly size="md" className="h-4 w-4" /> {t('loadingShort')}
                   </div>
                 ) : (issuesQuery.data?.list ?? []).length === 0 ? (
                   <div className="font-[weight:inherit] flex items-center gap-2 text-body text-emerald-600">
@@ -903,7 +903,7 @@ export default function PageClient() {
               <CardContent className="space-y-3">
                 {ignoredIssuesQuery.isLoading ? (
                   <div className="font-[weight:inherit] flex items-center gap-2 text-body text-muted-foreground">
-                    <Loader2 className="h-4 w-4 animate-spin" /> {t('loadingShort')}
+                    <Loading iconOnly size="md" className="h-4 w-4" /> {t('loadingShort')}
                   </div>
                 ) : (ignoredIssuesQuery.data?.list ?? []).length === 0 ? (
                   <div className="font-[weight:inherit] text-body text-muted-foreground">

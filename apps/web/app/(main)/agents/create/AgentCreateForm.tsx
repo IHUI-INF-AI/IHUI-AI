@@ -5,11 +5,11 @@
 'use client'
 
 import * as React from 'react'
-import { Loader2 } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import {
+  Loading,
   Button,
   Input,
   Label,
@@ -188,7 +188,7 @@ export function AgentCreateForm({
           {tc('cancel')}
         </Button>
         <Button type="submit" disabled={isPending}>
-          {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          {isPending && <Loading iconOnly size="md" className="mr-2 h-4 w-4" />}
           {isPending ? t('submitting') : tc('submit')}
         </Button>
       </div>
@@ -226,7 +226,7 @@ function SkillCheckboxList({ selected, onChange }: SkillCheckboxListProps) {
   if (isLoading) {
     return (
       <div className="flex items-center gap-1.5 text-label text-muted-foreground">
-        <Loader2 className="h-3 w-3 animate-spin" />
+        <Loading iconOnly size="md" className="h-3 w-3" />
         {t('loading')}
       </div>
     )

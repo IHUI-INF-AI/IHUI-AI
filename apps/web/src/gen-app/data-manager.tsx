@@ -15,7 +15,6 @@ import {
   Database,
   FileUp,
   ChevronLeft,
-  Loader2,
   RefreshCw,
   ShieldCheck,
   XCircle,
@@ -28,7 +27,7 @@ import { useDebounce } from '@/hooks/use-debounce'
 import { cn } from '@/lib/utils'
 import { formatDateTimeWithSeconds } from '@/lib/format'
 import { fieldLabel, statusLabel, statusTone } from './spec'
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Loading, Button, NativeSelect } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 function parseCsv(text: string): { headers: string[]; rows: Array<Record<string, string>> } {
   const lines = text
@@ -229,7 +228,7 @@ export function AppDataManager({
         <div className="flex flex-wrap gap-2">
           <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-line-container bg-white px-4 py-2 text-body font-medium text-slate-700 hover:bg-slate-50">
             {importing ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
             ) : (
               <FileUp className="h-4 w-4" />
             )}
@@ -299,7 +298,7 @@ export function AppDataManager({
       <div className="overflow-x-auto rounded-2xl bg-white shadow-elevation-sm">
         {loading ? (
           <div className="font-[weight:inherit] flex items-center justify-center gap-2 py-16 text-body text-slate-500">
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="h-4 w-4" />
             加载中…
           </div>
         ) : error && records.length === 0 ? (

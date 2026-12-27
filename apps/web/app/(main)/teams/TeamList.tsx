@@ -7,8 +7,9 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Loader2, Users, UserPlus, ArrowRight } from 'lucide-react'
+import { Users, UserPlus, ArrowRight } from 'lucide-react'
 import {
+  Loading,
   Button,
   Card,
   CardHeader,
@@ -33,7 +34,7 @@ export function TeamList({ data, isLoading, error }: Props) {
     <>
       {isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>
       ) : error ? (

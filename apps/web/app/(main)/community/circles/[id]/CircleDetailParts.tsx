@@ -6,9 +6,9 @@
 
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Loader2, MessageSquare, PenSquare, UserMinus, UserPlus, Users } from 'lucide-react'
+import { MessageSquare, PenSquare, UserMinus, UserPlus, Users } from 'lucide-react'
 import { resolveCircleCover } from '@ihui/shared/constants'
-import { Button, Card, CardDescription, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Loading, Button, Card, CardDescription, CardHeader, CardTitle } from '@ihui/ui-react'
 import { CommunityCover } from '../../_shared/ui'
 import type { CommunityCircle } from '../../_shared/types'
 
@@ -42,7 +42,7 @@ export function CircleDetailActions({
           </Button>
           <Button variant="outline" size="sm" onClick={onLeave} disabled={leavePending}>
             {leavePending ? (
-              <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              <Loading iconOnly size="md" className="mr-1.5 h-3.5 w-3.5" />
             ) : (
               <UserMinus className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
             )}
@@ -52,7 +52,7 @@ export function CircleDetailActions({
       ) : (
         <Button size="sm" onClick={onJoin} disabled={joinPending}>
           {joinPending ? (
-            <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            <Loading iconOnly size="md" className="mr-1.5 h-3.5 w-3.5" />
           ) : (
             <UserPlus className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
           )}

@@ -11,10 +11,10 @@ import { confirmDialog } from '@/components/feedback'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { HelpCircle, Loader2, Eye, MessageSquare, Plus } from 'lucide-react'
+import { HelpCircle, Eye, MessageSquare, Plus } from 'lucide-react'
 
 import { deleteAsk, getMyAsks } from '@ihui/api-client'
-import { Badge, Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Badge, Button, Card, CardContent } from '@ihui/ui-react'
 import { formatDateOnly as fmtDate } from '@/lib/date-utils'
 import { AuthGatePrompt, ListPager, PageShell, Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -108,7 +108,7 @@ export default function MyAsksPage() {
         <AuthGatePrompt message={tc('loginRequired')} />
       ) : isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>
       ) : error ? (

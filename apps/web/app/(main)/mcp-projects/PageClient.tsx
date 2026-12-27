@@ -9,9 +9,10 @@ import { useState } from 'react'
 import dynamic from 'next/dynamic'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2, Boxes } from 'lucide-react'
+import { Boxes } from 'lucide-react'
 
 import {
+  Loading,
   Button,
   Select,
   SelectContent,
@@ -138,7 +139,7 @@ function McpResourceBrowser() {
   if (isLoading) {
     return (
       <div className="flex justify-center py-8">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        <Loading iconOnly size="md" className="h-6 w-6 text-muted-foreground" />
       </div>
     )
   }

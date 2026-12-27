@@ -8,9 +8,9 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { confirmDialog } from '@/components/feedback'
-import { Plus, Edit, Loader2 } from 'lucide-react'
+import { Plus, Edit } from 'lucide-react'
 
-import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { fetchApi } from '@/lib/api'
 import { AdminPageContainer } from '@/components/common'
@@ -92,7 +92,7 @@ export default function ColorsPage() {
         </Button>
       </div>
 
-      {loading && <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />}
+      {loading && <Loading iconOnly size="md" className="h-5 w-5 text-muted-foreground" />}
       {error && (
         <AiAlert
           ctx={{ channel: 'list', errorCode: 'page.theme.colors.error' }}

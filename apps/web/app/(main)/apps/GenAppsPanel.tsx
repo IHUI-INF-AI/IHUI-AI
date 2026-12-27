@@ -8,7 +8,7 @@ import * as React from 'react'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
-import { ArchiveRestore, Loader2, Plus, Settings2, Sparkles } from 'lucide-react'
+import { ArchiveRestore, Plus, Settings2, Sparkles } from 'lucide-react'
 
 import { useLocale, useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
@@ -16,7 +16,7 @@ import { toast } from '@/components/common'
 import { useConfirm } from '@/hooks/use-confirm'
 import { deleteGenApp, listMyApps, listTrashApps, restoreGenApp } from '@/gen-app/client'
 import type { GenAppDetail } from '@/gen-app/types'
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Loading, Button, NativeSelect } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { createDateFormatter } from '@/lib/date-format'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
@@ -212,18 +212,18 @@ export function GenAppsPanel() {
           <option value="published">{t('statusPublished')}</option>
           <option value="archived">{t('statusArchived')}</option>
         </NativeSelect>
-        {loading ? <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /> : null}
+        {loading ? <Loading iconOnly size="md" className="h-4 w-4 text-muted-foreground" /> : null}
       </div>
 
       {trashOpen ? (
         <div className="rounded-lg bg-muted/30 p-3">
           <div className="mb-2 flex items-center justify-between">
             <p className="text-caption font-medium">{t('trashTitle')}</p>
-            {trashLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {trashLoading ? <Loading iconOnly size="md" className="h-4 w-4" /> : null}
           </div>
           {trashLoading ? (
             <div className="flex items-center justify-center gap-2 py-4 text-caption text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
               {tc('loading')}
             </div>
           ) : trash.length === 0 ? (
@@ -253,7 +253,7 @@ export function GenAppsPanel() {
                     className="inline-flex items-center gap-1 rounded-md border border-line-container px-2 text-caption hover:bg-accent disabled:opacity-50"
                   >
                     {busyId === item.id ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <Loading iconOnly size="md" className="h-3.5 w-3.5" />
                     ) : (
                       <ArchiveRestore className="h-3.5 w-3.5" />
                     )}
@@ -286,7 +286,7 @@ export function GenAppsPanel() {
 
       {loading && items.length === 0 ? (
         <div className="flex h-40 items-center justify-center text-caption text-muted-foreground">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" /> {t('loadingApps')}
+          <Loading iconOnly size="md" className="mr-2 h-4 w-4" /> {t('loadingApps')}
         </div>
       ) : items.length === 0 ? (
         error ? null : (
@@ -398,7 +398,7 @@ export function GenAppsPanel() {
                 onClick={() => void load(page + 1)}
                 className="inline-flex items-center gap-1.5"
               >
-                {loadingMore ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                {loadingMore ? <Loading iconOnly size="md" className="h-4 w-4" /> : null}
                 {loadingMore ? tc('loading') : t('loadMore')}
               </Button>
             </div>

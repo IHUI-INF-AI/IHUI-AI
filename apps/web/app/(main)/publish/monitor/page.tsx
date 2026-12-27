@@ -15,10 +15,10 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { RefreshCw, BarChart3, Loader2, Plus } from 'lucide-react'
+import { RefreshCw, BarChart3, Plus } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { useToast } from '@/hooks/use-toast'
-import { Button, StatCard, StatGrid } from '@ihui/ui-react'
+import { Loading, Button, StatCard, StatGrid } from '@ihui/ui-react'
 import { MonitorCard, type MonitorItem } from './MonitorCard'
 import { AcceptancePanel } from './AcceptancePanel'
 import { PageShell } from '@/components/common'
@@ -90,7 +90,7 @@ export default function MonitorPage() {
           disabled={retrying || loading}
         >
           {retrying ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loading iconOnly size="md" className="h-3.5 w-3.5" />
           ) : (
             <RefreshCw className="h-3.5 w-3.5" />
           )}
@@ -98,7 +98,7 @@ export default function MonitorPage() {
         </Button>
         <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
           {loading ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loading iconOnly size="md" className="h-3.5 w-3.5" />
           ) : (
             <RefreshCw className="h-3.5 w-3.5" />
           )}
@@ -110,7 +110,7 @@ export default function MonitorPage() {
 
       {loading ? (
         <div className="flex items-center justify-center py-8">
-          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+          <Loading iconOnly size="md" className="h-5 w-5 text-muted-foreground" />
         </div>
       ) : items.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-3 rounded-lg py-10">

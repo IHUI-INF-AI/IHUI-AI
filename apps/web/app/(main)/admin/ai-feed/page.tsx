@@ -9,11 +9,11 @@ import { useTranslations } from 'next-intl'
 import { formatDate } from '@/lib/date-utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Loading, Badge, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { toast } from '@/components/common/Toaster'
 import { PageHeader } from '@/components/layout'
 import { fetchApi } from '@/lib/api'
-import { Loader2, RefreshCw, Activity, AlertTriangle } from 'lucide-react'
+import { RefreshCw, Activity, AlertTriangle } from 'lucide-react'
 import { AdminPageContainer } from '@/components/common'
 
 /**
@@ -114,7 +114,7 @@ export default function AiFeedHealthPage() {
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
               {isFetching ? (
-                <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="mr-1 h-4 w-4" />
               ) : (
                 <RefreshCw className="mr-1 h-4 w-4" />
               )}
@@ -127,7 +127,7 @@ export default function AiFeedHealthPage() {
               disabled={collectMut.isPending}
             >
               {collectMut.isPending ? (
-                <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="mr-1 h-4 w-4" />
               ) : (
                 <Activity className="mr-1 h-4 w-4" />
               )}
@@ -161,7 +161,7 @@ export default function AiFeedHealthPage() {
         <CardContent className="space-y-0">
           {isLoading ? (
             <div className="flex items-center justify-center py-10 text-body text-muted-foreground">
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" /> {t('loading')}
+              <Loading iconOnly size="md" className="mr-2 h-4 w-4" /> {t('loading')}
             </div>
           ) : list.length === 0 ? (
             <div className="py-10 text-center text-body text-muted-foreground">{t('noSources')}</div>

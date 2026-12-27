@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { Button, Textarea, Input } from '@ihui/ui-react'
+import { Loading, Button, Textarea, Input } from '@ihui/ui-react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
@@ -17,7 +17,6 @@ import {
   Download,
   ExternalLink,
   FileText,
-  Loader2,
   Sparkles,
   CheckCircle2,
   Send,
@@ -126,7 +125,7 @@ export default function AiSkillDetailPage() {
     return (
       <div className="mx-auto w-full max-w-3xl py-8">
         <div className="flex items-center justify-center gap-2 text-body text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           <span>{tp('loading')}</span>
         </div>
       </div>
@@ -412,7 +411,7 @@ export default function AiSkillDetailPage() {
             >
               {running ? (
                 <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <Loading iconOnly size="md" className="h-3.5 w-3.5" />
                   <span>{t('invokeRunning')}</span>
                 </>
               ) : (
@@ -627,7 +626,7 @@ function FeedbackSection({
             >
               {submitting ? (
                 <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <Loading iconOnly size="md" className="h-3.5 w-3.5" />
                   <span>{t('feedbackSubmit')}</span>
                 </>
               ) : (
@@ -667,7 +666,7 @@ function RecommendationsSection({
       </div>
       {isLoading ? (
         <div className="flex items-center gap-2 text-body text-muted-foreground">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          <Loading iconOnly size="md" className="h-3.5 w-3.5" />
           <span>{t('relatedLoading')}</span>
         </div>
       ) : recommendations.length === 0 ? (

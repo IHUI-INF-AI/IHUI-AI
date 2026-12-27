@@ -8,10 +8,10 @@ import { toFriendlyOr } from '@ihui/shared/utils'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2, CheckCircle2, TrendingUp, Users, Award, Target, ArrowRight } from 'lucide-react'
+import { CheckCircle2, TrendingUp, Users, Award, Target, ArrowRight } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { PageShell, Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -47,7 +47,7 @@ export default function RecruitmentPage() {
     return (
       <div className="px-4 empty-state-center">
         <h1 className="sr-only">{t('defaultSubtitle')}</h1>
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         {t('loading')}
       </div>
     )

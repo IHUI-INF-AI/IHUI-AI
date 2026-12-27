@@ -9,8 +9,9 @@ import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { formatWechatMonthDayTime } from './format-time'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Clock, Loader2, Play, Save } from 'lucide-react'
+import { Clock, Play, Save } from 'lucide-react'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -144,7 +145,7 @@ export default function DigestPanel({ accountId }: { accountId: string }) {
         <div className="flex flex-wrap items-center gap-2">
           <Button onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending}>
             {saveMutation.isPending ? (
-              <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="mr-1 h-4 w-4" />
             ) : (
               <Save className="mr-1 h-4 w-4" />
             )}
@@ -156,7 +157,7 @@ export default function DigestPanel({ accountId }: { accountId: string }) {
             disabled={runMutation.isPending}
           >
             {runMutation.isPending ? (
-              <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="mr-1 h-4 w-4" />
             ) : (
               <Play className="mr-1 h-4 w-4" />
             )}

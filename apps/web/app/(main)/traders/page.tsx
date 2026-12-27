@@ -13,7 +13,6 @@ import {
   CalendarDays,
   CheckCircle2,
   ChevronRight,
-  Loader2,
   Percent,
   TrendingUp,
   UserRound,
@@ -24,6 +23,7 @@ import { cn } from '@/lib/utils'
 import { makeDetailOpener } from '@/lib/ui-handlers'
 import { formatDateOnly } from '@/lib/date-utils'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -265,7 +265,7 @@ export default function TradersPage() {
 
             <div className="flex items-center gap-2">
               <Button type="submit" disabled={applyMutation.isPending}>
-                {applyMutation.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+                {applyMutation.isPending && <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" />}
                 {applyMutation.isPending ? t('submitting') : t('submit')}
               </Button>
               {applyMutation.isSuccess && <CheckCircle2 className="h-4 w-4 text-emerald-500" />}
@@ -282,7 +282,7 @@ export default function TradersPage() {
 
         {isLoading ? (
           <div className="empty-state-center">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
             {tc('loading')}
           </div>
         ) : isError ? (
@@ -364,7 +364,7 @@ export default function TradersPage() {
 
           {detailQuery.isLoading ? (
             <div className="flex items-center justify-center gap-2 py-8 text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
               {tc('loading')}
             </div>
           ) : detailQuery.isError ? (

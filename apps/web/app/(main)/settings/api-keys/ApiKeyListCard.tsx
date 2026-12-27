@@ -6,9 +6,10 @@
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
-import { KeyRound, Loader2, Plus, RefreshCw } from 'lucide-react'
+import { KeyRound, Plus, RefreshCw } from 'lucide-react'
 import { useTranslations, useLocale } from 'next-intl'
 import {
+  Loading,
   Badge,
   Button,
   Card,
@@ -106,7 +107,7 @@ export function ApiKeyListCard({
       <CardContent>
         {isLoading ? (
           <div className="empty-state-center">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
             <span>{tc('loading')}</span>
           </div>
         ) : error ? (
@@ -240,7 +241,7 @@ export function ApiKeyListCard({
               onClick={confirm.onConfirm}
               disabled={confirm.pending}
             >
-              {confirm.pending && <Loader2 className="h-4 w-4 animate-spin" />}
+              {confirm.pending && <Loading iconOnly size="md" className="h-4 w-4" />}
               <span>{tc('confirm')}</span>
             </Button>
           </DialogFooter>

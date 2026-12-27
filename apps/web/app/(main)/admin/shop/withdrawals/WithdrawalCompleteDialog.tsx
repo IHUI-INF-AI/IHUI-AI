@@ -4,10 +4,10 @@
 
 'use client'
 
-import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import {
+  Loading,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -80,7 +80,7 @@ export function WithdrawalCompleteDialog(props: Props) {
               <span className="whitespace-nowrap">{t('withdrawals.detail.dialog.cancel')}</span>
             </Button>
             <Button type="submit" disabled={completeMut.isPending} className="shrink-0">
-              {completeMut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+              {completeMut.isPending && <Loading iconOnly size="md" className="h-4 w-4" />}
               <span className="whitespace-nowrap">{t('withdrawals.detail.complete.confirm')}</span>
             </Button>
           </DialogFooter>

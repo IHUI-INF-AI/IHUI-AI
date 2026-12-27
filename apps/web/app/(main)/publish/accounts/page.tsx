@@ -12,7 +12,6 @@ import { useTranslations } from 'next-intl'
 import {
   Plus,
   Pencil,
-  Loader2,
   CheckCircle2,
   AlertCircle,
   QrCode,
@@ -25,6 +24,7 @@ import {
   CloudUpload,
 } from 'lucide-react'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -409,7 +409,7 @@ export default function AccountsPage() {
 
       {loading ? (
         <div className="flex items-center justify-center py-8">
-          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+          <Loading iconOnly size="md" className="h-5 w-5 text-muted-foreground" />
         </div>
       ) : accounts.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
@@ -557,7 +557,7 @@ export default function AccountsPage() {
                         disabled={isVerifying}
                       >
                         {isVerifying ? (
-                          <Loader2 className="h-3 w-3 animate-spin" />
+                          <Loading iconOnly size="md" className="h-3 w-3" />
                         ) : (
                           <CheckCircle2 className="h-3 w-3" />
                         )}
@@ -681,7 +681,7 @@ export default function AccountsPage() {
                 {tc('cancel')}
               </Button>
               <Button type="submit" disabled={saving}>
-                {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+                {saving && <Loading iconOnly size="md" className="h-4 w-4" />}
                 {editing ? tc('save') : tc('create')}
               </Button>
             </DialogFooter>

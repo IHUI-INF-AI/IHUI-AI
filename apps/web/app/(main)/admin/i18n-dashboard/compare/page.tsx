@@ -12,10 +12,10 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2, GitCompare } from 'lucide-react'
+import { GitCompare } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent, CardHeader, CardTitle, NativeSelect } from '@ihui/ui-react'
+import { Loading, Card, CardContent, CardHeader, CardTitle, NativeSelect } from '@ihui/ui-react'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -144,7 +144,7 @@ export default function I18nComparePage() {
 
         {isLoading ? (
           <div className="empty-state-center">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
             {tc('loading')}
           </div>
         ) : error ? (

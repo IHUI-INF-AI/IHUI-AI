@@ -10,7 +10,7 @@ import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { MapPin, Loader2, Plus } from 'lucide-react'
+import { MapPin, Plus } from 'lucide-react'
 
 import {
   createAddress,
@@ -19,7 +19,7 @@ import {
   setDefaultAddress,
   updateAddress,
 } from '@ihui/api-client'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 
 import { AddressForm } from './AddressForm'
 import { AddressesList } from './AddressesList'
@@ -134,14 +134,14 @@ export default function MemberAddressesPage() {
 
       {!ready ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('checkingAuth')}
         </div>
       ) : !allow ? (
         <AuthGatePrompt message={t('loginRequired')} />
       ) : isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>
       ) : error ? (

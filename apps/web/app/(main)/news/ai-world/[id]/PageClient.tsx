@@ -11,7 +11,7 @@ import Image from 'next/image'
 import { useParams, useRouter } from 'next/navigation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Calendar, Eye, ExternalLink, Loader2, Sparkles, Star, Tag } from 'lucide-react'
+import { Calendar, Eye, ExternalLink, Sparkles, Star, Tag } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { navigateBackOr } from '@/lib/browser-back'
@@ -20,7 +20,7 @@ import { asStringOrEmpty as asText } from '@ihui/shared/utils/string-guards'
 import { addFavorite, checkFavorite, deleteFavorite } from '@ihui/api-client'
 import { useAuthStore } from '@/stores/auth'
 import { AiAssistButton } from '@/components/ai/ai-assist'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
 import { PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { formatDateTimeYmdHm } from '@ihui/shared/utils/date-utils'
@@ -177,7 +177,7 @@ export default function AiWorldDetailPage() {
           </h1>
         </div>
         <div className="flex items-center justify-center py-12 text-muted-foreground">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
           {t('common.loading')}
         </div>
       </PageShell>

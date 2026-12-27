@@ -11,10 +11,10 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { BookMarked, Search, FileText, Loader2, Settings, Upload } from 'lucide-react'
+import { BookMarked, Search, FileText, Settings, Upload } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardHeader, CardTitle, CardContent, CardFooter, Button } from '@ihui/ui-react'
+import { Loading, Card, CardHeader, CardTitle, CardContent, CardFooter, Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { UploadDialog } from './UploadDialog'
 import { PageShell } from '@/components/common'
@@ -119,7 +119,7 @@ export default function KnowledgeRagPageClient() {
 
       {isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>
       ) : error ? (

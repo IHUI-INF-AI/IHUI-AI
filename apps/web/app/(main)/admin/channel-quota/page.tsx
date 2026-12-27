@@ -10,9 +10,10 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
-import { RefreshCw, Save, Loader2, Settings2 } from 'lucide-react'
+import { RefreshCw, Save, Settings2 } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import {
+  Loading,
   Card,
   CardContent,
   Button,
@@ -330,7 +331,7 @@ export default function AdminChannelQuotaPage() {
             onClick={() => saveMut.mutate(c)}
           >
             {saveMut.isPending ? (
-              <Loader2 className="h-3 w-3 animate-spin" />
+              <Loading iconOnly size="md" className="h-3 w-3" />
             ) : (
               <Save className="h-3 w-3" />
             )}

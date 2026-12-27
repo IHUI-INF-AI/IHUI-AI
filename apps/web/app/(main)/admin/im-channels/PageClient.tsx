@@ -8,8 +8,9 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Loader2, MessageSquare, Settings } from 'lucide-react'
+import { MessageSquare, Settings } from 'lucide-react'
 import {
+  Loading,
   Card,
   CardContent,
   CardDescription,
@@ -105,7 +106,7 @@ export default function PageClient() {
           {isLoadingMeta ? (
             <Card>
               <CardContent className="flex items-center gap-2 py-10 text-body text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="h-4 w-4" />
                 {t('loadingMeta')}
               </CardContent>
             </Card>

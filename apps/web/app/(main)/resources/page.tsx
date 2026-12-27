@@ -14,7 +14,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { BookOpen, FileText, Loader2, Eye, Download, Plus, Wrench } from 'lucide-react'
+import { BookOpen, FileText, Eye, Download, Plus, Wrench } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { FeaturePageShell } from '@/components/layout'
@@ -22,6 +22,7 @@ import { ListPager } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthStore } from '@/stores/auth'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -147,7 +148,7 @@ export default function ResourcesPage() {
 
       {isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>
       ) : error ? (

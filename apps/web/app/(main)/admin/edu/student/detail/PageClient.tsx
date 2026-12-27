@@ -12,7 +12,6 @@ import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import {
-  Loader2,
   ChevronLeft,
   TrendingUp,
   BookOpen,
@@ -25,7 +24,7 @@ import {
 import { fetchRaw } from '@/lib/api'
 import { eduApi } from '@/lib/edu'
 import { cn } from '@/lib/utils'
-import { Card, CardContent, Button } from '@ihui/ui-react'
+import { Loading, Card, CardContent, Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Avatar } from '@/components/data/Avatar'
 import {
@@ -129,7 +128,7 @@ export default function EduStudentDetailPage() {
           </Link>
         </Button>
         <div role="status" className="text-center text-muted-foreground">
-          <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 inline h-4 w-4" />
           {t('loading')}
         </div>
       </PageShell>
@@ -201,7 +200,7 @@ export default function EduStudentDetailPage() {
           <DropdownMenuTrigger {...{ asChild: true }}>
             <Button variant="outline" size="sm" disabled={exporting !== null}>
               {exporting !== null ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
               ) : (
                 <Download className="mr-2 h-4 w-4" />
               )}

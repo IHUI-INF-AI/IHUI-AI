@@ -7,9 +7,9 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
-import { Loader2, ShieldCheck, ShieldX } from 'lucide-react'
+import { ShieldCheck, ShieldX } from 'lucide-react'
 
-import { Button, Card, CardContent, Input } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, Input } from '@ihui/ui-react'
 import { PageShell } from '@/components/common'
 import { apiOrThrow } from '@/lib/api'
 import { canUseBrowserBack } from '@/lib/browser-back'
@@ -85,7 +85,7 @@ export default function CertVerifyPageClient() {
           </div>
           <div className="flex flex-wrap gap-2">
             <Button disabled={loading || !certNo.trim()} onClick={() => void onVerify(certNo)}>
-              {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+              {loading ? <Loading iconOnly size="md" className="h-4 w-4" /> : null}
               {t('verifyBtn')}
             </Button>
             <Button variant="outline" onClick={goBack}>

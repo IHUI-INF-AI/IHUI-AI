@@ -5,10 +5,10 @@
 'use client'
 
 import * as React from 'react'
-import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import {
+  Loading,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -118,7 +118,7 @@ export function TagFormDialog({
               {tc('cancel')}
             </Button>
             <Button type="submit" disabled={savePending}>
-              {savePending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : null}
+              {savePending ? <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" /> : null}
               {editing ? tc('save') : t('create')}
             </Button>
           </DialogFooter>
@@ -155,7 +155,7 @@ export function TagDeleteDialog({ delId, delPending, onConfirm, onClose }: Delet
             {tc('cancel')}
           </Button>
           <Button type="button" variant="destructive" disabled={delPending} onClick={onConfirm}>
-            {delPending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : null}
+            {delPending ? <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" /> : null}
             {tc('delete')}
           </Button>
         </DialogFooter>

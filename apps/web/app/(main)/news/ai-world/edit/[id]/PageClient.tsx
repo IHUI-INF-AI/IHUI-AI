@@ -10,12 +10,11 @@ import { useCallback, useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 
 import { apiOrThrow } from '@/lib/api'
 import { navigateBackOr } from '@/lib/browser-back'
-import { Button, Card, CardContent, Input, NativeSelect, Textarea } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, Input, NativeSelect, Textarea } from '@ihui/ui-react'
 import { PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 
@@ -115,7 +114,7 @@ export default function AiWorldEditPage() {
           {t('back')}
         </Button>
         <div className="flex items-center justify-center py-12 text-muted-foreground">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
           {t('loading')}
         </div>
       </PageShell>
@@ -225,7 +224,7 @@ export default function AiWorldEditPage() {
           <div className="flex flex-wrap gap-2 pt-1">
             <Button disabled={updateMut.isPending} onClick={onSubmit}>
               {updateMut.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                <Loading iconOnly size="md" className="h-4 w-4" />
               ) : null}
               {updateMut.isPending ? t('submitting') : t('save')}
             </Button>

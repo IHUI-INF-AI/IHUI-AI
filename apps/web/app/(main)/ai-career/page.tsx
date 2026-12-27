@@ -8,7 +8,6 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import {
   GraduationCap,
-  Loader2,
   Sparkles,
   Download,
   FileText,
@@ -17,7 +16,7 @@ import {
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { Card, CardHeader, CardTitle, CardContent, Button, Input } from '@ihui/ui-react'
+import { Loading, Card, CardHeader, CardTitle, CardContent, Button, Input } from '@ihui/ui-react'
 import { PageShell } from '@/components/common'
 import { Textarea } from '@/components/form'
 import {
@@ -264,7 +263,7 @@ export default function AICareerPage() {
           <Button onClick={handleSubmit} disabled={!canSubmit || loading} className="w-full">
             {loading ? (
               <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
                 {t('submitting')}
               </>
             ) : (
@@ -297,7 +296,7 @@ export default function AICareerPage() {
                 <DropdownMenuTrigger asChild>
                   <Button variant="outline" size="sm" className="shrink-0" disabled={exporting}>
                     {exporting ? (
-                      <Loader2 className="mr-2 h-4 w-4 shrink-0 animate-spin" />
+                      <Loading iconOnly size="md" className="mr-2 h-4 w-4 shrink-0" />
                     ) : (
                       <Download className="mr-2 h-4 w-4 shrink-0" />
                     )}

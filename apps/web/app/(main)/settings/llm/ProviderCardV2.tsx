@@ -28,7 +28,6 @@ import {
   CheckCircle2,
   Copy,
   Edit3,
-  Loader2,
   Plus,
   RefreshCw,
   ShieldCheck,
@@ -38,7 +37,7 @@ import {
   Zap,
 } from 'lucide-react'
 
-import { Badge, Button, Card, CardContent, Switch } from '@ihui/ui-react'
+import { Loading, Badge, Button, Card, CardContent, Switch } from '@ihui/ui-react'
 import { Alert, Tooltip } from '@/components/feedback'
 import { TruncatedText } from '@/components/common'
 import { formatDate } from '@/lib/date-utils'
@@ -397,7 +396,7 @@ export function ProviderCardV2({
                     aria-label={t('refreshBalance')}
                   >
                     {balanceFetching ? (
-                      <Loader2 className="h-2.5 w-2.5 animate-spin" />
+                      <Loading iconOnly size="md" className="h-2.5 w-2.5" />
                     ) : (
                       <RefreshCw className="h-2.5 w-2.5" />
                     )}
@@ -433,7 +432,7 @@ export function ProviderCardV2({
 
           {modelsLoading ? (
             <div className="flex items-center justify-center gap-1.5 py-2 text-label text-muted-foreground">
-              <Loader2 className="h-3 w-3 animate-spin" />
+              <Loading iconOnly size="md" className="h-3 w-3" />
               {t('loading')}
             </div>
           ) : models.length === 0 ? (
@@ -481,7 +480,7 @@ export function ProviderCardV2({
                           disabled={testModelMut.isPending || !provider.hasApiKey}
                         >
                           {testModelMut.isPending ? (
-                            <Loader2 className="h-3 w-3 animate-spin" />
+                            <Loading iconOnly size="md" className="h-3 w-3" />
                           ) : (
                             <Zap className="h-3 w-3" />
                           )}
@@ -562,7 +561,7 @@ export function ProviderCardV2({
           <div className="rounded-md border bg-muted/30 p-2">
             {fetchMut.isPending ? (
               <div className="flex items-center justify-center gap-1.5 py-3 text-label text-muted-foreground">
-                <Loader2 className="h-3 w-3 animate-spin" />
+                <Loading iconOnly size="md" className="h-3 w-3" />
                 {t('fetching')}
               </div>
             ) : upstreamModels.length === 0 ? (
@@ -604,7 +603,7 @@ export function ProviderCardV2({
                   disabled={testProvMut.isPending || !provider.hasApiKey}
                 >
                   {testProvMut.isPending ? (
-                    <Loader2 className="mr-1 h-3 w-3 shrink-0 animate-spin" />
+                    <Loading iconOnly size="md" className="mr-1 h-3 w-3 shrink-0" />
                   ) : (
                     <ShieldCheck className="mr-1 h-3 w-3 shrink-0" />
                   )}
@@ -622,7 +621,7 @@ export function ProviderCardV2({
                   disabled={syncMut.isPending || !provider.hasApiKey}
                 >
                   {syncMut.isPending ? (
-                    <Loader2 className="mr-1 h-3 w-3 shrink-0 animate-spin" />
+                    <Loading iconOnly size="md" className="mr-1 h-3 w-3 shrink-0" />
                   ) : (
                     <RefreshCw className="mr-1 h-3 w-3 shrink-0" />
                   )}

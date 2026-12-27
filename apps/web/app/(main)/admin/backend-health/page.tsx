@@ -19,12 +19,11 @@ import {
   CheckCircle2,
   XCircle,
   HelpCircle,
-  Loader2,
 } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
 import { getHealth } from '@ihui/api-client'
-import { Badge, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Loading, Badge, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { AdminPageContainer, Empty } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
@@ -143,7 +142,7 @@ export default function BackendHealthPage() {
         </div>
         {isLoading ? (
           <div className="empty-state-center">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
             {tc('loading')}
           </div>
         ) : servicesError ? (
@@ -256,7 +255,7 @@ export default function BackendHealthPage() {
         <h2 className="section-title">{t('backendHealth.recentEvents')}</h2>
         {eventsLoading ? (
           <div className="empty-state-center">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
             {tc('loading')}
           </div>
         ) : eventsError ? (

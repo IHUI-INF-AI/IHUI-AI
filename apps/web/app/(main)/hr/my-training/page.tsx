@@ -10,7 +10,7 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 
 import { apiOrThrow as api } from '@/lib/api'
 import { AuthGatePrompt, Empty } from '@/components/common'
@@ -49,7 +49,7 @@ export default function MyTrainingPage() {
     return (
       <FeaturePageShell title={t('myTrainingTitle')}>
         <div className="flex items-center justify-center gap-2 py-6 text-body text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           {ready ? t('loading') : t('checkingAuth')}
         </div>
       </FeaturePageShell>

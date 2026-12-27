@@ -20,7 +20,6 @@ import {
   AlertTriangle,
   Power,
   PowerOff,
-  Loader2,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
@@ -34,7 +33,7 @@ import {
   type CapabilityListResponse,
 } from '@ihui/api-client/endpoints/mcp'
 import { Badge } from '@/components/data'
-import { Button, Tabs, TabsList, TabsTrigger, NativeSelect } from '@ihui/ui-react'
+import { Loading, Button, Tabs, TabsList, TabsTrigger, NativeSelect } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { ListPager, PageShell } from '@/components/common'
 import { AiAssistButton } from '@/components/ai/ai-assist'
@@ -202,7 +201,7 @@ export default function CapabilityMarketPageClient() {
 
           {isLoading && (
             <div className="flex items-center justify-center gap-2 py-8 text-body text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
               <span>{t('loading')}</span>
             </div>
           )}
@@ -329,7 +328,7 @@ function CapabilityCard({
         className="mt-auto w-full"
       >
         {acting ? (
-          <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-1.5 h-3.5 w-3.5" />
         ) : cap.enabled ? (
           <>
             <PowerOff className="mr-1.5 h-3.5 w-3.5" />

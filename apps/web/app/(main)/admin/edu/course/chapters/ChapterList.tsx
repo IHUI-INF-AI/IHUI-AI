@@ -4,8 +4,8 @@
 
 'use client'
 import { useQuery } from '@tanstack/react-query'
-import { Edit, Loader2, ListOrdered, ChevronDown, ChevronRight, Plus } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Edit, ListOrdered, ChevronDown, ChevronRight, Plus } from 'lucide-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { eduApi } from '@/lib/edu'
@@ -73,7 +73,7 @@ function ChapterSections({
       </div>
       {isLoading ? (
         <p role="status" className="py-2 text-label text-muted-foreground">
-          <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 inline h-4 w-4" />
           {t('loading')}
         </p>
       ) : error ? (
@@ -155,7 +155,7 @@ export function ChapterList({
   if (isLoading) {
     return (
       <div role="status" className="rounded-lg border border-line-container empty-state">
-        <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 inline h-4 w-4" />
         {t('loading')}
       </div>
     )

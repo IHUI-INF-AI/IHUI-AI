@@ -14,7 +14,6 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import {
   Plus,
-  Loader2,
   School,
   Users,
   ArrowUp,
@@ -46,6 +45,7 @@ import { neutralizeFormulaCell } from '@/lib/export-utils'
 import { FeaturePageShell } from '@/components/layout'
 import { useConfirm } from '@/hooks/use-confirm'
 import {
+  Loading,
   Card,
   CardContent,
   CardHeader,
@@ -496,7 +496,7 @@ export default function GradesPage() {
           <CardContent className="p-0">
             {scoresLoading ? (
               <div className="flex items-center justify-center py-12 text-muted-foreground">
-                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
                 <span>{t('loading')}</span>
               </div>
             ) : sortedScores.length === 0 ? (
@@ -609,7 +609,7 @@ export default function GradesPage() {
               </div>
             ) : !rankingData ? (
               <div className="flex items-center justify-center py-12 text-muted-foreground">
-                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
                 <span>{t('loadingRanking')}</span>
               </div>
             ) : (

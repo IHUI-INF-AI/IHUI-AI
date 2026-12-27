@@ -21,7 +21,6 @@ import {
   Coins,
   Download,
   Image as ImageIcon,
-  Loader2,
   Maximize2,
   MessageSquare,
   Minimize2,
@@ -37,7 +36,7 @@ import {
 
 import { fetchApi } from '@/lib/api'
 import { unwrapApiResult } from '@/lib/api-result'
-import { Button, SelectableChip, NativeSelect } from '@ihui/ui-react'
+import { Loading, Button, SelectableChip, NativeSelect } from '@ihui/ui-react'
 import { Tooltip } from '@ihui/ui-react/tooltip'
 import { formatPrice, toFriendlyOr } from '@ihui/shared/utils'
 import { cn } from '@/lib/utils'
@@ -1790,7 +1789,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
 
         {query.isLoading && !data ? (
           <div className="flex items-center gap-2 rounded-lg border border-line-container bg-shell-panel p-4 text-label text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" /> {t('calculating')}
+            <Loading iconOnly size="md" className="h-4 w-4" /> {t('calculating')}
           </div>
         ) : data && s ? (
           <>

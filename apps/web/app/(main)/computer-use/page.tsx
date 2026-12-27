@@ -11,7 +11,7 @@
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
-import { Button, Textarea, Input } from '@ihui/ui-react'
+import { Loading, Button, Textarea, Input } from '@ihui/ui-react'
 import {
   Camera,
   Check,
@@ -20,7 +20,6 @@ import {
   FileText,
   Globe,
   Keyboard,
-  Loader2,
   MousePointerClick,
   ScanSearch,
   XCircle,
@@ -211,7 +210,7 @@ export default function ComputerUsePage() {
             className="inline-flex items-center gap-2 rounded-md bg-cta px-4 py-2 text-body font-medium text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
           >
             {busy ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
             ) : (
               <ExternalLink className="h-4 w-4" />
             )}

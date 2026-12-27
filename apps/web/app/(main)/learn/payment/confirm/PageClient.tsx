@@ -11,7 +11,7 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { Loader2, CheckCircle2, XCircle, Clock, ArrowLeft } from 'lucide-react'
+import { CheckCircle2, XCircle, Clock, ArrowLeft } from 'lucide-react'
 
 import { fetchApi, apiOrThrow } from '@/lib/api'
 import {
@@ -20,7 +20,7 @@ import {
 } from '@ihui/shared/constants/webview-bridge'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { usePaymentStatusPoll } from '@/hooks/use-payment-status-poll'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { AiDiagnosisCard } from '@/components/ai/ai-assist'
 import { AuthGatePrompt, Empty } from '@/components/common'
@@ -150,7 +150,7 @@ function PaymentConfirmContent() {
   if (orderLoading)
     return (
       <div className="empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         {t('loadingOrder')}
       </div>
     )
@@ -299,7 +299,7 @@ export default function PaymentConfirmPage() {
     <React.Suspense
       fallback={
         <div className="py-10 text-center text-muted-foreground">
-          <Loader2 className="inline h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="inline h-4 w-4" />
         </div>
       }
     >

@@ -7,14 +7,13 @@
 // 买家“我的购买”页（2026-11-28 立）：查看已购 Skill、提交退款申请、跟踪审核结果。
 // 申请只创建待审记录；真正退款由运营在后台审核通过后执行。
 import * as React from 'react'
-import { Button, Textarea } from '@ihui/ui-react'
+import { Loading, Button, Textarea } from '@ihui/ui-react'
 import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeft,
   CheckCircle2,
   Clock,
-  Loader2,
   Receipt,
   ShoppingBag,
   Undo2,
@@ -116,7 +115,7 @@ export default function MySkillPurchasesPage() {
         <AuthGatePrompt />
       ) : query.isLoading ? (
         <div className="flex items-center justify-center gap-2 rounded-lg py-12 text-body text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           加载中…
         </div>
       ) : query.error ? (
@@ -292,7 +291,7 @@ export default function MySkillPurchasesPage() {
                   requestMutation.mutate({ purchaseId: target.id, reason: reason.trim() })
                 }
               >
-                {requestMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                {requestMutation.isPending && <Loading iconOnly size="md" className="h-3.5 w-3.5" />}
                 提交申请
               </Button>
             </div>

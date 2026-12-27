@@ -5,10 +5,10 @@
 'use client'
 
 import Link from 'next/link'
-import { HelpCircle, Loader2, MessageSquare, Eye, CheckCircle2 } from 'lucide-react'
+import { HelpCircle, MessageSquare, Eye, CheckCircle2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
-import { Badge, Card, CardHeader, CardTitle, CardContent } from '@ihui/ui-react'
+import { Loading, Badge, Card, CardHeader, CardTitle, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { AskItem } from './types'
 import { Empty } from '@/components/common'
@@ -33,7 +33,7 @@ export function AsksList({ list, isLoading, error, onRetry }: Props) {
   if (isLoading)
     return (
       <div className="empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         {t('loading')}
       </div>
     )

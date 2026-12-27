@@ -8,8 +8,8 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Mail, Phone, MapPin, Globe, MessageCircle, Sparkles, Loader2 } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Mail, Phone, MapPin, Globe, MessageCircle, Sparkles } from 'lucide-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { PageShell } from '@/components/common'
 
@@ -112,7 +112,7 @@ export function ContactContent({
       <section className="mt-16 grid grid-cols-1 gap-6 min-[640px]:grid-cols-2">
         {isLoading && (
           <div className="col-span-full empty-state-center">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
             {t('loading')}
           </div>
         )}

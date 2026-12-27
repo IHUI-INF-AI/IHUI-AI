@@ -7,8 +7,9 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Boxes, ChevronDown, Loader2, RefreshCw } from 'lucide-react'
+import { Boxes, ChevronDown, RefreshCw } from 'lucide-react'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -364,7 +365,7 @@ export function ModelsPricingContent(): React.JSX.Element {
         {isLoading ? (
           <div className="flex flex-col items-center justify-center gap-3 py-8 text-muted-foreground">
             <span className="flex items-center">
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
               {t('loading')}
             </span>
             {slow && (
@@ -506,7 +507,7 @@ export function ModelsPricingContent(): React.JSX.Element {
             onClick={() => void loadPricing(page + 1, true)}
           >
             {isLoadingMore ? (
-              <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+              <Loading iconOnly size="md" className="mr-1.5 h-3.5 w-3.5" />
             ) : (
               <ChevronDown className="mr-1.5 h-3.5 w-3.5" />
             )}

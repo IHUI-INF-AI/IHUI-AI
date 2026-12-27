@@ -12,7 +12,6 @@ import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import {
-  Loader2,
   AlertCircle,
   CheckCircle2,
   Clock,
@@ -32,6 +31,7 @@ import {
 import { TruncatedText } from '@/components/common'
 import { FeaturePageShell } from '@/components/layout'
 import {
+  Loading,
   Card,
   CardContent,
   CardHeader,
@@ -223,7 +223,7 @@ function GradeDialog({
 
             {loading ? (
               <div className="flex items-center gap-2 rounded-md p-3 text-body text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="h-4 w-4" />
                 {t('aiGrading')}
               </div>
             ) : error ? (
@@ -280,7 +280,7 @@ function GradeDialog({
             {t('aiReGrade')}
           </Button>
           <Button onClick={handleSave} disabled={!result || saving || loading}>
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {saving ? <Loading iconOnly size="md" className="h-4 w-4" /> : null}
             {t('aiAdopt')}
           </Button>
         </DialogFooter>
@@ -476,7 +476,7 @@ export default function HomeworkPage() {
                   </div>
                   <p className="mt-1 text-display font-bold">
                     {statsLoading ? (
-                      <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                      <Loading iconOnly size="md" className="h-5 w-5 text-muted-foreground" />
                     ) : (
                       card.value
                     )}
@@ -510,7 +510,7 @@ export default function HomeworkPage() {
               </SelectContent>
             </Select>
             {submissionsLoading && (
-              <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+              <Loading iconOnly size="md" className="h-4 w-4 text-muted-foreground" />
             )}
           </div>
         </CardHeader>
@@ -522,7 +522,7 @@ export default function HomeworkPage() {
             </div>
           ) : submissionsLoading ? (
             <div className="flex items-center justify-center py-12 text-muted-foreground">
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
               {t('loadingSubmissions')}
             </div>
           ) : submissions.length === 0 ? (

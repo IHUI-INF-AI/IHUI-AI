@@ -20,9 +20,10 @@ import { RowDeleteButton } from '@/components/common/row-delete-button'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
-import { BellRing, Loader2, Plus, RefreshCw } from 'lucide-react'
+import { BellRing, Plus, RefreshCw } from 'lucide-react'
 
 import {
+  Loading,
   Button,
   Dialog,
   DialogContent,
@@ -31,7 +32,6 @@ import {
   DialogTitle,
   Input,
   Label,
-  Loader2 as LoaderIcon,
   Select,
   SelectContent,
   SelectItem,
@@ -343,7 +343,7 @@ export default function AlertRulesPage() {
             disabled={evaluateMut.isPending}
           >
             {evaluateMut.isPending ? (
-              <LoaderIcon className="h-4 w-4 animate-spin" aria-hidden />
+              <Loading iconOnly size="md" className="h-4 w-4" />
             ) : (
               <RefreshCw className="h-4 w-4" aria-hidden />
             )}
@@ -467,7 +467,7 @@ export default function AlertRulesPage() {
               <span>{translate('cancel')}</span>
             </Button>
             <Button onClick={() => saveMut.mutate()} disabled={saveMut.isPending}>
-              {saveMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
+              {saveMut.isPending ? <Loading iconOnly size="md" className="h-4 w-4" /> : null}
               <span>{translate('save')}</span>
             </Button>
           </DialogFooter>
@@ -477,7 +477,7 @@ export default function AlertRulesPage() {
       <ConfirmDialogRenderer />
       {rulesQ.isLoading && !dialogOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/60">
-          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-hidden />
+          <Loading iconOnly size="md" className="h-6 w-6 text-muted-foreground" />
         </div>
       )}
     </AdminPageContainer>

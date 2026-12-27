@@ -8,9 +8,10 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Save, Loader2, Moon } from 'lucide-react'
+import { Save, Moon } from 'lucide-react'
 
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -104,7 +105,7 @@ export default function DarkModePage() {
     return (
       <PageShell adminSurface className="space-y-sm">
         <div>
-          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+          <Loading iconOnly size="md" className="h-5 w-5 text-muted-foreground" />
         </div>
       </PageShell>
     )

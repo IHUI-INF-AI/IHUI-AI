@@ -8,8 +8,9 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Loader2, Send } from 'lucide-react'
+import { Send } from 'lucide-react'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -204,7 +205,7 @@ export default function SendPanel({ accountId }: { accountId: string }) {
             disabled={sendMutation.isPending || !target.trim()}
           >
             {sendMutation.isPending ? (
-              <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="mr-1 h-4 w-4" />
             ) : (
               <Send className="mr-1 h-4 w-4" />
             )}

@@ -20,9 +20,10 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, Monitor, RefreshCw, ShieldCheck } from 'lucide-react'
+import { Monitor, RefreshCw, ShieldCheck } from 'lucide-react'
 
 import {
+  Loading,
   Badge,
   Button,
   Card,
@@ -605,7 +606,7 @@ export default function DevicesPage() {
               onClick={() => void handleIssuePairCode()}
               disabled={pairLoading}
             >
-              {pairLoading ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null}
+              {pairLoading ? <Loading iconOnly size="md" className="mr-1 h-4 w-4" /> : null}
               {t('devices.pairGenerate')}
             </Button>
           )}
@@ -705,7 +706,7 @@ export default function DevicesPage() {
             disabled={!delegateSessionId || !delegateDeviceId || delegateSubmitting}
             onClick={() => void handleDelegate()}
           >
-            {delegateSubmitting ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null}
+            {delegateSubmitting ? <Loading iconOnly size="md" className="mr-1 h-4 w-4" /> : null}
             {t('devices.delegateSubmit')}
           </Button>
         </CardContent>

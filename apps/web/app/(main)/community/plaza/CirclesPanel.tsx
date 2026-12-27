@@ -6,11 +6,11 @@
 
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Users, MessageSquare, Circle, Loader2, ArrowRight } from 'lucide-react'
+import { Users, MessageSquare, Circle, ArrowRight } from 'lucide-react'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { resolveCircleCover } from '@ihui/shared/constants'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@ihui/ui-react'
+import { Loading, Card, CardContent, CardHeader, CardTitle, CardDescription } from '@ihui/ui-react'
 import type { CircleItem } from './types'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -32,7 +32,7 @@ export function CirclesPanel({ isLoading, error, circles, onRetry, emptyTitle }:
     <section className="space-y-4">
       {isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {tc('loading')}
         </div>
       ) : error ? (

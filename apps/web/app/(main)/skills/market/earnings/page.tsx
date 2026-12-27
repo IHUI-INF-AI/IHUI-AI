@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { Button, Input } from '@ihui/ui-react'
+import { Loading, Button, Input } from '@ihui/ui-react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -13,7 +13,6 @@ import {
   ArrowLeft,
   ArrowUpRight,
   CalendarDays,
-  Loader2,
   Receipt,
   Undo2,
   Wallet,
@@ -147,7 +146,7 @@ export default function SkillEarningsPage() {
 
       {settlementQuery.isLoading ? (
         <div className="mt-4 flex items-center gap-2 text-body text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           {t('loading')}
         </div>
       ) : settlementQuery.error ? (
@@ -258,7 +257,7 @@ export default function SkillEarningsPage() {
         <AuthGatePrompt message={tGate('loginRequired')} />
       ) : query.isLoading ? (
         <div className="flex items-center justify-center gap-2 rounded-lg py-12 text-body text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           {t('loading')}
         </div>
       ) : query.error ? (
@@ -320,7 +319,7 @@ export default function SkillEarningsPage() {
                 <div className="text-label text-muted-foreground">{tWallet('availableAmount')}</div>
                 <div className="text-title font-semibold tabular-nums">
                   {availableQuery.isLoading ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loading iconOnly size="md" className="h-4 w-4" />
                   ) : availableQuery.error ? (
                     <button
                       type="button"

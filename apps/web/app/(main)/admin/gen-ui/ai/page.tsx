@@ -24,12 +24,11 @@ import {
   Database,
   ExternalLink,
   ChevronLeft,
-  Loader2,
   Rocket,
   Sparkles,
   Square,
 } from 'lucide-react'
-import { Button, Textarea, NativeSelect, Input } from '@ihui/ui-react'
+import { Loading, Button, Textarea, NativeSelect, Input } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
 import {
@@ -556,7 +555,7 @@ export default function GenUiAiPage() {
             disabled={loadingExisting}
           >
             {loadingExisting ? (
-              <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="mr-1 h-4 w-4" />
             ) : (
               <Database className="mr-1 h-4 w-4" />
             )}
@@ -595,7 +594,7 @@ export default function GenUiAiPage() {
           />
           <Button variant="outline" onClick={loadTableStructure} disabled={loadingTable}>
             {loadingTable ? (
-              <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="mr-1 h-4 w-4" />
             ) : (
               <Database className="mr-1 h-4 w-4" />
             )}
@@ -629,7 +628,7 @@ export default function GenUiAiPage() {
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <Button onClick={generate} disabled={generating || revising || !requirement.trim()}>
             {generating ? (
-              <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="mr-1 h-4 w-4" />
             ) : (
               <Sparkles className="mr-1 h-4 w-4" />
             )}
@@ -705,7 +704,7 @@ export default function GenUiAiPage() {
             <>
               <Button onClick={saveDraft} disabled={busy}>
                 {busy ? (
-                  <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                  <Loading iconOnly size="md" className="mr-1 h-4 w-4" />
                 ) : (
                   <CheckCircle2 className="mr-1 h-4 w-4" />
                 )}
@@ -837,7 +836,7 @@ export default function GenUiAiPage() {
                 data-testid="gen-ui-ai-drift-panel"
                 className="flex items-center text-size-caption text-muted-foreground"
               >
-                <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                <Loading iconOnly size="md" className="mr-1 h-3 w-3" />
                 正在核对来源表结构…
               </p>
             ) : drift.report?.applicable ? (
@@ -969,7 +968,7 @@ export default function GenUiAiPage() {
                 disabled={revising || generating || !revision.trim()}
               >
                 {revising ? (
-                  <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                  <Loading iconOnly size="md" className="mr-1 h-4 w-4" />
                 ) : (
                   <MagicIcon className="mr-1 h-4 w-4" />
                 )}

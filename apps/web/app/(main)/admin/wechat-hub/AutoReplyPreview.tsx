@@ -8,8 +8,9 @@ import { useTranslations } from 'next-intl'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { Loader2, Sparkles } from 'lucide-react'
+import { Sparkles } from 'lucide-react'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -65,7 +66,7 @@ export default function AutoReplyPreview({
             disabled={previewMutation.isPending || !text.trim()}
           >
             {previewMutation.isPending ? (
-              <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+              <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
             ) : (
               <Sparkles className="mr-1 h-3.5 w-3.5" />
             )}

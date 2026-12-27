@@ -12,8 +12,9 @@ import { useTranslations } from 'next-intl'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { Loader2, Megaphone } from 'lucide-react'
+import { Megaphone } from 'lucide-react'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -128,7 +129,7 @@ export default function BroadcastCard({ accountId }: { accountId: string }) {
           }}
           disabled={mutation.isPending || !text.trim()}
         >
-          {mutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+          {mutation.isPending ? <Loading iconOnly size="md" className="mr-2 h-4 w-4" /> : null}
           <span>{t('start')}</span>
         </Button>
       </CardContent>

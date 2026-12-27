@@ -21,9 +21,9 @@ import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { useQuery, useMutation } from '@tanstack/react-query'
-import { Building2, Check, Loader2, Sparkles, Zap } from 'lucide-react'
+import { Building2, Check, Sparkles, Zap } from 'lucide-react'
 
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
 
 import { AuthGatePrompt } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -205,7 +205,7 @@ export function SubscribeTab() {
   if (!ready) {
     return (
       <div className="flex items-center justify-center py-12 text-muted-foreground">
-        <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+        <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
         <span>{t('checkingAuth')}</span>
       </div>
     )
@@ -218,7 +218,7 @@ export function SubscribeTab() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12 text-muted-foreground">
-        <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+        <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
         <span>{t('loading')}</span>
       </div>
     )

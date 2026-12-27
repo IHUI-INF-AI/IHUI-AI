@@ -11,9 +11,10 @@ import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { FlaskConical, Database, Play, BarChart3, Plus, Eye, Loader2 } from 'lucide-react'
+import { FlaskConical, Database, Play, BarChart3, Plus, Eye } from 'lucide-react'
 
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -155,7 +156,7 @@ export default function EvalPage() {
               <CardContent className="px-0">
                 {datasetsQ.isLoading ? (
                   <div className="flex items-center justify-center gap-2 py-10 text-body text-muted-foreground">
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loading iconOnly size="md" className="h-4 w-4" />
                     {t('eval.datasets.loading')}
                   </div>
                 ) : datasetsQ.isError ? (
@@ -256,7 +257,7 @@ export default function EvalPage() {
               <CardContent className="px-0">
                 {runsQ.isLoading ? (
                   <div className="flex items-center justify-center gap-2 py-10 text-body text-muted-foreground">
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loading iconOnly size="md" className="h-4 w-4" />
                     {t('eval.runs.loading')}
                   </div>
                 ) : runsQ.isError ? (

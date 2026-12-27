@@ -7,8 +7,8 @@
 import * as React from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Loader2, ShieldCheck } from 'lucide-react'
-import { AgreementCheckbox, Button } from '@ihui/ui-react'
+import { ShieldCheck } from 'lucide-react'
+import { Loading, AgreementCheckbox, Button } from '@ihui/ui-react'
 
 import { useThirdPartyAuth } from '@/hooks/use-third-party-auth'
 import { isAuthSubdomainHost, buildMainDomainUrl } from '@/lib/auth-domains'
@@ -146,7 +146,7 @@ export default function SsoAuthPage() {
             void handleContinue()
           }}
         >
-          {starting && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
+          {starting && <Loading iconOnly size="md" className="mr-2 h-4 w-4" />}
           {t('authorizeAndRedirect')}
         </Button>
       </div>

@@ -12,8 +12,8 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Loader2 } from 'lucide-react'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -188,7 +188,7 @@ export default function MomentCard({
               }}
               disabled={fetchMutation.isPending}
             >
-              {fetchMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              {fetchMutation.isPending ? <Loading iconOnly size="md" className="mr-2 h-4 w-4" /> : null}
               <span>{t('fetchBtn')}</span>
             </Button>
           </div>
@@ -333,7 +333,7 @@ export default function MomentCard({
               }}
               disabled={mutation.isPending || text.trim().length === 0}
             >
-              {mutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              {mutation.isPending ? <Loading iconOnly size="md" className="mr-2 h-4 w-4" /> : null}
               <span>{t('publish')}</span>
             </Button>
           </>

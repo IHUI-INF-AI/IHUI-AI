@@ -7,7 +7,7 @@
 import { useTranslations } from 'next-intl'
 import {
   Button,
-  Loader2,
+  Loading,
   MonitorDown,
   Plus,
   RefreshCw,
@@ -229,7 +229,7 @@ export function AccountPoolToolbar(props: AccountPoolToolbarProps) {
             onClick={() => sweepMut.mutate(selectedIds)}
           >
             {sweepMut.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
             ) : (
               <ShieldAlert className="h-4 w-4" />
             )}

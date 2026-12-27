@@ -10,11 +10,11 @@ import { navigateBackOr } from '@/lib/browser-back'
 import { useParams, useRouter } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { ArrowLeft, Loader2 } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
 import { syncPaymentStatus } from '@ihui/api-client'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { TruncatedText } from '@/components/common'
 import { AiDiagnosisCard } from '@/components/ai/ai-assist'
@@ -92,7 +92,7 @@ export default function OrderDetailPage() {
   if (!ready) {
     return (
       <div className="empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         {tc('loading')}
       </div>
     )
@@ -104,7 +104,7 @@ export default function OrderDetailPage() {
   if (isLoading) {
     return (
       <div className="empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         {t('loading')}
       </div>
     )
@@ -280,7 +280,7 @@ export default function OrderDetailPage() {
             disabled={cancelMut.isPending}
             className="shrink-0 whitespace-nowrap text-destructive hover:bg-destructive/10 hover:text-destructive"
           >
-            {cancelMut.isPending && <Loader2 className="mr-1.5 h-4 w-4 shrink-0 animate-spin" />}
+            {cancelMut.isPending && <Loading iconOnly size="md" className="mr-1.5 h-4 w-4 shrink-0" />}
             {tc('cancel')}
           </Button>
         </div>

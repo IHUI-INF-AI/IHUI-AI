@@ -6,8 +6,9 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import {
+  Loading,
   Button,
   Input,
   Label,
@@ -157,7 +158,7 @@ export function WorkflowCreateDialog({
               {tc('cancel')}
             </Button>
             <Button type="submit" disabled={createPending}>
-              {createPending && <Loader2 className="h-4 w-4 animate-spin" />}
+              {createPending && <Loading iconOnly size="md" className="h-4 w-4" />}
               {t('create.submit')}
             </Button>
           </DialogFooter>

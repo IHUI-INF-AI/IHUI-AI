@@ -9,9 +9,9 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { CalendarDays, Loader2, UserRound } from 'lucide-react'
+import { CalendarDays, UserRound } from 'lucide-react'
 
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
 import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { getPlazaDetail } from '@ihui/api-client'
 import { PageShell } from '@/components/common'
@@ -44,7 +44,7 @@ export default function PlazaDetailPageClient() {
   if (query.isLoading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
-        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+        <Loading iconOnly size="md" className="h-5 w-5 text-muted-foreground" />
       </div>
     )
   }

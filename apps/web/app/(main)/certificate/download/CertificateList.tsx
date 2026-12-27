@@ -5,9 +5,9 @@
 'use client'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
-import { Award, Loader2, Download, Printer } from 'lucide-react'
+import { Award, Download, Printer } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Loading, Badge, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatDate } from '@/lib/date-utils'
 import { STATUS_STYLE } from './helpers'
@@ -44,7 +44,7 @@ export function CertificateList({
   if (isLoading) {
     return (
       <div className="empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         {t('download.loading')}
       </div>
     )
@@ -118,7 +118,7 @@ export function CertificateList({
                   disabled={isPrinting || isRevoked}
                 >
                   {isPrinting ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loading iconOnly size="md" className="h-4 w-4" />
                   ) : (
                     <Printer className="h-4 w-4" />
                   )}
@@ -130,7 +130,7 @@ export function CertificateList({
                   disabled={isDownloading || isRevoked}
                 >
                   {isDownloading ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loading iconOnly size="md" className="h-4 w-4" />
                   ) : (
                     <Download className="h-4 w-4" />
                   )}

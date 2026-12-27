@@ -10,8 +10,8 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, Award, Download, Loader2, Printer } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { ArrowLeft, Award, Download, Printer } from 'lucide-react'
+import { Loading, Button } from '@ihui/ui-react'
 
 import { CertificateTemplate } from '@/components/certificate'
 import { fetchApi } from '@/lib/api'
@@ -100,7 +100,7 @@ export default function CertificateDetailClient() {
           </Button>
           <Button size="sm" onClick={onDownload} disabled={!data || downloading}>
             {downloading ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
             ) : (
               <Download className="h-4 w-4" />
             )}
@@ -111,7 +111,7 @@ export default function CertificateDetailClient() {
 
       {isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>
       ) : error ? (

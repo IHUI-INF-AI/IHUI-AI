@@ -13,11 +13,11 @@ import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt, ListPager } from '@/components/common'
-import { BookOpen, FileText, Loader2 } from 'lucide-react'
+import { BookOpen, FileText } from 'lucide-react'
 
 import { getKnowledgeBaseCategories, listKnowledgeBases } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
-import { Card, CardHeader, CardTitle, CardDescription, CardFooter, Button } from '@ihui/ui-react'
+import { Loading, Card, CardHeader, CardTitle, CardDescription, CardFooter, Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { createDateFormatter, formatWithDateFormatter } from '@/lib/date-format'
 
@@ -157,14 +157,14 @@ export default function KnowledgeBasePageClient() {
             // 登录态确认中 ≠ 未登录:bootstrap 静默刷新还没跑完时就显「请先登录」,
             // 已登录用户会误判被踢出(与签到助手 HEAD 三态同型,2026-10-15 改判)。
             <div className="empty-state-center">
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
               {tCommon('loading')}
             </div>
           ) : !allow ? (
             <AuthGatePrompt message={tGate('loginRequired')} />
           ) : isLoading ? (
             <div className="empty-state-center">
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
               {tCommon('loading')}
             </div>
           ) : error ? (

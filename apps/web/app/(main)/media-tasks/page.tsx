@@ -11,7 +11,6 @@ import * as React from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
 import {
-  Loader2,
   RefreshCw,
   Clapperboard,
   XCircle,
@@ -25,7 +24,7 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
-import { Button, SelectableCard, SelectableChip } from '@ihui/ui-react'
+import { Loading, Button, SelectableCard, SelectableChip } from '@ihui/ui-react'
 import { AuthGatePrompt, ListPager } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useConfirm } from '@/hooks/use-confirm'
@@ -330,7 +329,7 @@ export default function MediaTasksPage() {
                   )}
                 >
                   {statsQuery.isFetching && stats === undefined ? (
-                    <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                    <Loading iconOnly size="md" className="h-4 w-4 text-muted-foreground" />
                   ) : (
                     c.value
                   )}
@@ -451,7 +450,7 @@ export default function MediaTasksPage() {
             <div className="overflow-hidden rounded-md bg-card">
               {listQuery.isLoading ? (
                 <div className="flex items-center justify-center py-10 text-muted-foreground">
-                  <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                  <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
                   {t('loading')}
                 </div>
               ) : listQuery.error ? (
@@ -508,7 +507,7 @@ export default function MediaTasksPage() {
                                 onClick={() => cancelTask(task.task_id)}
                               >
                                 {cancelling === task.task_id ? (
-                                  <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                                  <Loading iconOnly size="md" className="mr-1 h-3 w-3" />
                                 ) : (
                                   <XCircle className="mr-1 h-3 w-3" />
                                 )}

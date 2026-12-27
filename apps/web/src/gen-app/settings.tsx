@@ -27,7 +27,6 @@ import {
   ExternalLink,
   FileClock,
   Globe2,
-  Loader2,
   Plus,
   RefreshCw,
   Rocket,
@@ -66,7 +65,7 @@ import {
 } from './client'
 import { cn } from '@/lib/utils'
 import { formatDateTimeWithSeconds } from '@/lib/format'
-import { TapTarget, Textarea, NativeSelect, Input } from '@ihui/ui-react'
+import { Loading, TapTarget, Textarea, NativeSelect, Input } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { IconDeleteButton } from '@/components/common/row-delete-button'
 
@@ -370,7 +369,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
             className="inline-flex items-center gap-2 rounded-xl bg-[var(--gen-primary,#0f766e)] px-4 py-2 text-body font-medium text-white disabled:opacity-50"
           >
             {busy === 'publish' ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
             ) : (
               <Rocket className="h-4 w-4" />
             )}
@@ -434,7 +433,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                   className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-body font-medium text-white disabled:opacity-50"
                 >
                   {busy === 'generate' ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loading iconOnly size="md" className="h-4 w-4" />
                   ) : (
                     <Sparkles className="h-4 w-4" />
                   )}
@@ -485,7 +484,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                 className="inline-flex items-center gap-2 rounded-xl bg-[var(--gen-primary,#0f766e)] px-4 py-2 text-body font-medium text-white disabled:opacity-50"
               >
                 {busy === 'basic' ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loading iconOnly size="md" className="h-4 w-4" />
                 ) : (
                   <Check className="h-4 w-4" />
                 )}
@@ -951,7 +950,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                                     className="font-[weight:inherit] inline-flex items-center gap-1 rounded-lg border border-line-container-strong bg-white px-2.5 py-1 text-label text-slate-700 disabled:opacity-40"
                                   >
                                     {busy === `save-notify-${draftKey}` ? (
-                                      <Loader2 className="h-3 w-3 animate-spin" />
+                                      <Loading iconOnly size="md" className="h-3 w-3" />
                                     ) : (
                                       <Check className="h-3 w-3" />
                                     )}
@@ -1161,7 +1160,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                     className="inline-flex items-center gap-2 rounded-xl bg-[var(--gen-primary,#0f766e)] px-4 py-2 text-body font-medium text-white disabled:opacity-50"
                   >
                     {busy === 'code-save' ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <Loading iconOnly size="md" className="h-4 w-4" />
                     ) : (
                       <Code2 className="h-4 w-4" />
                     )}
@@ -1234,7 +1233,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                             className="font-[weight:inherit] inline-flex items-center gap-1 rounded-lg border border-line-container px-3 py-1.5 text-label text-slate-600 hover:bg-slate-50 disabled:opacity-50"
                           >
                             {busy === `code-compile-${block.blockId}` && (
-                              <Loader2 className="h-3 w-3 animate-spin" />
+                              <Loading iconOnly size="md" className="h-3 w-3" />
                             )}
                             编译
                           </button>

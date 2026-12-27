@@ -11,7 +11,7 @@ import Image from 'next/image'
 import { useParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Bot, Check, ChevronDown, ChevronRight, Link2, Loader2 } from 'lucide-react'
+import { Bot, Check, ChevronDown, ChevronRight, Link2 } from 'lucide-react'
 
 import { fetchShareContent, type ShareContent } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
@@ -19,7 +19,7 @@ import { copyTextToClipboard } from '@/lib/clipboard'
 import { shareOnWeb } from '@/lib/share'
 import { buildSiteShareUrl } from '@ihui/shared/share'
 import { formatDate } from '@/lib/date-utils'
-import { Avatar, Button, Card, CardContent, ShareButton } from '@ihui/ui-react'
+import { Loading, Avatar, Button, Card, CardContent, ShareButton } from '@ihui/ui-react'
 import { PageShell, toast } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 
@@ -137,7 +137,7 @@ export default function H5SharePage(): React.JSX.Element {
 
           {isLoading ? (
             <div className="flex items-center justify-center py-12 text-muted-foreground">
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
               {th('loading')}
             </div>
           ) : error || !data ? (

@@ -13,8 +13,8 @@
 import { toFriendlyOr, toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
-import { Button, Textarea, Input } from '@ihui/ui-react'
-import { Loader2, Play, FileText, RefreshCw, Search } from 'lucide-react'
+import { Loading, Button, Textarea, Input } from '@ihui/ui-react'
+import { Play, FileText, RefreshCw, Search } from 'lucide-react'
 
 import { useTranslations } from 'next-intl'
 import { getResearchReport, startResearch, type ResearchReportDto } from '@ihui/api-client'
@@ -149,7 +149,7 @@ export default function DeepResearchPage() {
             disabled={loading || !query.trim()}
             className="inline-flex items-center gap-2 rounded-md bg-cta px-4 py-2 text-body font-medium text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
           >
-            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
+            {loading ? <Loading iconOnly size="md" className="h-4 w-4" /> : <Play className="h-4 w-4" />}
             {t('start')}
           </Button>
         </div>

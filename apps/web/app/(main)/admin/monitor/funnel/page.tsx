@@ -7,10 +7,10 @@
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2, Filter, TrendingDown } from 'lucide-react'
+import { Filter, TrendingDown } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Loading, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatNumber } from '@/lib/date-utils'
 import { AdminPageContainer, Empty } from '@/components/common'
@@ -171,7 +171,7 @@ export default function AdminMonitorFunnelPage() {
             />
           ) : isLoading ? (
             <div className="flex items-center justify-center py-10 text-muted-foreground">
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
             </div>
           ) : stages.length === 0 ? (
             <Empty icon={TrendingDown} title={t('noData')} />

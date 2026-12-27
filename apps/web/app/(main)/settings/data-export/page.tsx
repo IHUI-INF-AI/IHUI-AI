@@ -9,9 +9,9 @@ import { useTranslations, useLocale } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt, PageShell, toast } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
-import { FileJson, FileText, Download, RefreshCw, Loader2 } from 'lucide-react'
+import { FileJson, FileText, Download, RefreshCw } from 'lucide-react'
 
-import { Card, CardHeader, CardTitle, CardContent, Button } from '@ihui/ui-react'
+import { Loading, Card, CardHeader, CardTitle, CardContent, Button } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { fetchApi } from '@/lib/api'
 import { createDateFormatter, formatWithDateFormatterOrRaw } from '@/lib/date-format'
@@ -123,7 +123,7 @@ export default function DataExportPage() {
 
       {!ready ? (
         <p className="flex items-center justify-center gap-2 py-8 text-center text-body text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           {t('activityLoading')}
         </p>
       ) : !allow ? (
@@ -146,7 +146,7 @@ export default function DataExportPage() {
                   disabled={creatingFormat !== null}
                 >
                   {creatingFormat === 'json' ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loading iconOnly size="md" className="h-4 w-4" />
                   ) : (
                     <FileJson className="h-4 w-4" />
                   )}
@@ -172,7 +172,7 @@ export default function DataExportPage() {
                   disabled={creatingFormat !== null}
                 >
                   {creatingFormat === 'csv' ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loading iconOnly size="md" className="h-4 w-4" />
                   ) : (
                     <Download className="h-4 w-4" />
                   )}

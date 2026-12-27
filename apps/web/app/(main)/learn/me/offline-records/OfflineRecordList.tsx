@@ -5,9 +5,9 @@
 'use client'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
-import { Loader2, CalendarClock, Edit, Clock } from 'lucide-react'
+import { CalendarClock, Edit, Clock } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Badge, Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Badge, Button, Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { TYPE_COLORS } from './helpers'
 import type { OfflineRecord } from './types'
@@ -42,7 +42,7 @@ export function OfflineRecordList({
   if (isLoading) {
     return (
       <div className="empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         {tc('loading')}
       </div>
     )

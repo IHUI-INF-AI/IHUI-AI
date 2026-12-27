@@ -11,10 +11,11 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { ArrowLeft, Loader2, Settings, AlertCircle } from 'lucide-react'
+import { ArrowLeft, Settings, AlertCircle } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import {
+  Loading,
   Checkbox,
   Button,
   Dialog,
@@ -155,7 +156,7 @@ export default function KnowledgeRagManagePage() {
       )}
       {!ready ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {tCommon('loading')}
         </div>
       ) : !allow ? (
@@ -188,7 +189,7 @@ export default function KnowledgeRagManagePage() {
           </div>
           {isLoading ? (
             <div className="empty-state-center">
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
               {t('loading')}
             </div>
           ) : error ? (
@@ -247,7 +248,7 @@ export default function KnowledgeRagManagePage() {
               onClick={() => batchDeleteMut.mutate([...selected])}
             >
               {batchDeleteMut.isPending ? (
-                <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" />
               ) : null}
               {tCommon('confirm')}
             </Button>

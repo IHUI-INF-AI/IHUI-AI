@@ -6,8 +6,8 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, Send } from 'lucide-react'
-import { Button, Textarea } from '@ihui/ui-react'
+import { Send } from 'lucide-react'
+import { Loading, Button, Textarea } from '@ihui/ui-react'
 
 export function AskAnswerForm({
   content,
@@ -37,7 +37,7 @@ export function AskAnswerForm({
       />
       <Button type="submit" disabled={isPending}>
         {isPending ? (
-          <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" />
         ) : (
           <Send className="mr-1.5 h-4 w-4" />
         )}

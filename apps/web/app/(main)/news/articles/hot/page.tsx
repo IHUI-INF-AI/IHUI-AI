@@ -10,10 +10,10 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { Flame, Loader2, Eye, Newspaper, ArrowLeft } from 'lucide-react'
+import { Flame, Eye, Newspaper, ArrowLeft } from 'lucide-react'
 
 import { getNews } from '@ihui/api-client'
-import { Card, CardContent } from '@ihui/ui-react'
+import { Loading, Card, CardContent } from '@ihui/ui-react'
 import { Empty, ListPager } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { NewsCoverImage } from '@/components/news/NewsCoverImage'
@@ -71,7 +71,7 @@ export default function HotArticlesPage() {
 
       {isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>
       ) : error ? (

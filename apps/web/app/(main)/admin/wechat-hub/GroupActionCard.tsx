@@ -12,8 +12,9 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Loader2, Users } from 'lucide-react'
+import { Users } from 'lucide-react'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -262,7 +263,7 @@ export default function GroupActionCard({
             }}
             disabled={previewDisabled}
           >
-            {planMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+            {planMutation.isPending ? <Loading iconOnly size="md" className="mr-2 h-4 w-4" /> : null}
             <span>{t('preview')}</span>
           </Button>
           {plan ? (

@@ -17,9 +17,10 @@ import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
-import { Download, FileJson, FileText, Loader2, Upload } from 'lucide-react'
+import { Download, FileJson, FileText, Upload } from 'lucide-react'
 
 import {
+  Loading,
   Button,
   Dialog,
   DialogContent,
@@ -410,7 +411,7 @@ export function BulkImportExportDialog({ open, onClose }: Props) {
                 disabled={isPending || !parsed}
                 className="shrink-0"
               >
-                {isPending ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin shrink-0" /> : null}
+                {isPending ? <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5 shrink-0" /> : null}
                 <span className="whitespace-nowrap">{t('importSubmit')}</span>
               </Button>
             </>

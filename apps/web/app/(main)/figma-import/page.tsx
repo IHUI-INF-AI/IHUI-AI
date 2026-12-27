@@ -7,11 +7,11 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Palette, Copy, Check, Loader2, AlertTriangle, Code2 } from 'lucide-react'
+import { Palette, Copy, Check, AlertTriangle, Code2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
 import { copyTextToClipboard } from '@/lib/clipboard'
-import { Button, Input } from '@ihui/ui-react'
+import { Loading, Button, Input } from '@ihui/ui-react'
 
 /** D31 设计稿转码(2026-09-26 立):Figma Frame/组件 → 可运行前端代码。
  *  贴 fileKey + nodeId → 选 target(React+Tailwind / Taro)→ 展示生成代码。
@@ -135,7 +135,7 @@ export default function FigmaImportPage() {
         <div className="flex items-center gap-2">
           <Button size="default" disabled={running} onClick={() => void run()}>
             {running ? (
-              <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="mr-1 h-4 w-4" />
             ) : (
               <Palette className="mr-1 h-4 w-4" />
             )}

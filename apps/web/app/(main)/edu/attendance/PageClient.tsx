@@ -9,7 +9,7 @@ import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Calendar, ChevronLeft, ChevronRight, Loader2, LogOut, UserCheck } from 'lucide-react'
+import { Calendar, ChevronLeft, ChevronRight, LogOut, UserCheck } from 'lucide-react'
 
 import {
   eduAttendanceSelfCheckIn,
@@ -17,7 +17,7 @@ import {
   eduMyAttendance,
 } from '@ihui/api-client'
 import { useAuth } from '@/hooks/use-auth'
-import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { FeaturePageShell } from '@/components/layout/FeaturePageShell'
 import { SelfAttendanceTable, type StudentAttendanceRecord } from './SelfAttendanceTable'
@@ -190,7 +190,7 @@ export default function MyAttendancePageClient() {
                 disabled={selfCheckInMutation.isPending || !!todayRecord?.checkInTime}
               >
                 {selfCheckInMutation.isPending ? (
-                  <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+                  <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
                 ) : (
                   <UserCheck className="mr-1 h-3.5 w-3.5" />
                 )}
@@ -203,7 +203,7 @@ export default function MyAttendancePageClient() {
                 disabled={selfCheckOutMutation.isPending || !canSelfCheckOut}
               >
                 {selfCheckOutMutation.isPending ? (
-                  <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+                  <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
                 ) : (
                   <LogOut className="mr-1 h-3.5 w-3.5" />
                 )}
@@ -213,7 +213,7 @@ export default function MyAttendancePageClient() {
           )}
           {recordsQuery.isLoading && (
             <div className="font-[weight:inherit] ml-auto flex items-center text-label text-muted-foreground">
-              <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+              <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
               {t('loading')}
             </div>
           )}

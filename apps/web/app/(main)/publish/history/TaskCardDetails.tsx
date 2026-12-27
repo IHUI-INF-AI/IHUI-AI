@@ -7,8 +7,8 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { ExternalLink, Loader2 } from 'lucide-react'
-import { Button, Input, SelectableChip, Textarea } from '@ihui/ui-react'
+import { ExternalLink } from 'lucide-react'
+import { Loading, Button, Input, SelectableChip, Textarea } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { fetchApi } from '@/lib/api'
 import { useToast } from '@/hooks/use-toast'
@@ -342,7 +342,7 @@ export function TaskCardDetails({ task, onChanged }: TaskCardDetailsProps) {
           <div className="space-y-1">
             <div className="text-muted-foreground">{t('history.draftPreview')}</div>
             {previewLoading ? (
-              <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />
+              <Loading iconOnly size="md" className="h-3 w-3 text-muted-foreground" />
             ) : (
               <pre className="thin-scroll max-h-40 overflow-auto whitespace-pre-wrap rounded bg-background p-2 text-size-badge">
                 {draftPreview || t('history.draftNoText')}
@@ -392,7 +392,7 @@ export function TaskCardDetails({ task, onChanged }: TaskCardDetailsProps) {
             )}
             <div className="flex items-center gap-2">
               <Button size="sm" disabled={saving} onClick={() => void handleSaveDraft()}>
-                {saving ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
+                {saving ? <Loading iconOnly size="md" className="h-3 w-3" /> : null}
                 {saving ? t('history.saving') : t('history.saveDraft')}
               </Button>
               <Button
@@ -442,7 +442,7 @@ export function TaskCardDetails({ task, onChanged }: TaskCardDetailsProps) {
                 disabled={!task.taskId || acting !== null}
                 onClick={() => void handleReschedule()}
               >
-                {acting === 'reschedule' ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
+                {acting === 'reschedule' ? <Loading iconOnly size="md" className="h-3 w-3" /> : null}
                 {t('history.rescheduleSave')}
               </Button>
               <Button
@@ -530,9 +530,9 @@ export function TaskCardDetails({ task, onChanged }: TaskCardDetailsProps) {
                 onClick={() => void handleConfirm()}
               >
                 {acting === 'confirm' ? (
-                  <Loader2 className="h-3 w-3 animate-spin" />
+                  <Loading iconOnly size="md" className="h-3 w-3" />
                 ) : (
-                  <Loader2 className="h-3 w-3 opacity-0" />
+                  <Loading iconOnly size="md" className="h-3 w-3 opacity-0" />
                 )}
                 {confirmMode === 'later' ? t('history.confirmLater') : t('history.confirm')}
               </Button>
@@ -555,9 +555,9 @@ export function TaskCardDetails({ task, onChanged }: TaskCardDetailsProps) {
                 onClick={() => void handleAction('cancel')}
               >
                 {acting === 'cancel' ? (
-                  <Loader2 className="h-3 w-3 animate-spin" />
+                  <Loading iconOnly size="md" className="h-3 w-3" />
                 ) : (
-                  <Loader2 className="h-3 w-3 opacity-0" />
+                  <Loading iconOnly size="md" className="h-3 w-3 opacity-0" />
                 )}
                 {t('history.cancel')}
               </Button>
@@ -570,9 +570,9 @@ export function TaskCardDetails({ task, onChanged }: TaskCardDetailsProps) {
                 onClick={() => void handleAction('retry')}
               >
                 {acting === 'retry' ? (
-                  <Loader2 className="h-3 w-3 animate-spin" />
+                  <Loading iconOnly size="md" className="h-3 w-3" />
                 ) : (
-                  <Loader2 className="h-3 w-3 opacity-0" />
+                  <Loading iconOnly size="md" className="h-3 w-3 opacity-0" />
                 )}
                 {t('history.retry')}
               </Button>

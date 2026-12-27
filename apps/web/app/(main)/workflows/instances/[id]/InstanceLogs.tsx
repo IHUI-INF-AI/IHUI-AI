@@ -4,9 +4,9 @@
 
 'use client'
 
-import { ScrollText, Loader2 } from 'lucide-react'
+import { ScrollText } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from '@ihui/ui-react'
+import { Loading, Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { LEVEL_COLOR, LEVELS } from './helpers'
 import type { Log, LogLevel } from './types'
@@ -57,7 +57,7 @@ export function InstanceLogs({
       </div>
       {isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
           {t('loading')}
         </div>
       ) : error ? (

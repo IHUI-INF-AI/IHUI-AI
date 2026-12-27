@@ -17,11 +17,12 @@ import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
-import { Loader2, Play, RefreshCw, TriangleAlert, Zap } from 'lucide-react'
+import { Play, RefreshCw, TriangleAlert, Zap } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { formatZhDateTimeSecondsOrRaw as fmtTime } from '@/lib/format'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -182,7 +183,7 @@ export default function RelayTasksPage() {
             onClick={() => runMut.mutate(t.id)}
           >
             {runMut.isPending && runMut.variables === t.id ? (
-              <Loader2 className="size-4 animate-spin" />
+              <Loading iconOnly size="md" className="size-4" />
             ) : (
               <Play className="size-4" />
             )}
@@ -212,7 +213,7 @@ export default function RelayTasksPage() {
             disabled={query.isFetching}
           >
             {query.isFetching ? (
-              <Loader2 className="size-4 animate-spin" />
+              <Loading iconOnly size="md" className="size-4" />
             ) : (
               <RefreshCw className="size-4" />
             )}
@@ -223,7 +224,7 @@ export default function RelayTasksPage() {
 
       {query.isLoading ? (
         <div className="text-muted-foreground flex items-center gap-2 p-8 text-body">
-          <Loader2 className="size-4 animate-spin" /> {tr('pageLoading')}
+          <Loading iconOnly size="md" className="size-4" /> {tr('pageLoading')}
         </div>
       ) : (
         <DataTable columns={columns} data={tasks} rowKey={(t) => t.id} />
@@ -374,7 +375,7 @@ function WorkbuddyAutomation() {
             disabled={!accountId || tasks.isFetching}
           >
             {tasks.isFetching ? (
-              <Loader2 className="size-4 animate-spin" />
+              <Loading iconOnly size="md" className="size-4" />
             ) : (
               <RefreshCw className="size-4" />
             )}
@@ -387,7 +388,7 @@ function WorkbuddyAutomation() {
           <p className="text-muted-foreground text-body">{t('wbNoAccount')}</p>
         ) : tasks.isPending ? (
           <p className="text-muted-foreground flex items-center gap-2 text-body">
-            <Loader2 className="size-4 animate-spin" />
+            <Loading iconOnly size="md" className="size-4" />
             {t('wbLoading')}
           </p>
         ) : tasks.isError ? (
@@ -418,7 +419,7 @@ function WorkbuddyAutomation() {
               onClick={() => runMut.mutate(kind)}
             >
               {runMut.isPending && runMut.variables === kind ? (
-                <Loader2 className="size-4 animate-spin" />
+                <Loading iconOnly size="md" className="size-4" />
               ) : (
                 <Play className="size-4" />
               )}

@@ -26,7 +26,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { safeDecodeURIComponent } from '@ihui/shared/utils/safe-decode-uri'
 
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
 import { Container } from '@/components/layout'
 import { PortalPanel } from '@/components/feedback/portal-panel'
 import { AuthGatePrompt } from '@/components/common'
@@ -36,7 +36,6 @@ import {
   ChevronDown,
   ExternalLink,
   KeyRound,
-  Loader2,
   MoreHorizontal,
   PackagePlus,
   ShieldCheck,
@@ -352,7 +351,7 @@ export default function UserLlmConfigsPage() {
         </header>
         {!ready ? (
           <p className="flex items-center justify-center gap-2 py-10 text-center text-body text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="h-4 w-4" />
             {tc('loading')}
           </p>
         ) : (
@@ -515,7 +514,7 @@ export default function UserLlmConfigsPage() {
                   </p>
                   <span className="flex shrink-0 items-center gap-1 text-size-caption text-muted-foreground">
                     {freeChannelsLoading && !freeChannelsData ? (
-                      <Loader2 className="h-3 w-3 animate-spin" />
+                      <Loading iconOnly size="md" className="h-3 w-3" />
                     ) : (
                       tV2('byok.freeProvidersCount', { count: freeChannels.length })
                     )}
@@ -524,7 +523,7 @@ export default function UserLlmConfigsPage() {
 
                 {freeChannelsLoading && !freeChannelsData ? (
                   <div className="flex h-[180px] items-center justify-center gap-2 rounded-lg bg-card text-size-caption text-muted-foreground">
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loading iconOnly size="md" className="h-4 w-4" />
                     <span>{tV2('byok.freeProvidersLoading')}</span>
                   </div>
                 ) : (
@@ -681,7 +680,7 @@ export default function UserLlmConfigsPage() {
 
             {isLoading ? (
               <div className="empty-state-center">
-                <Loader2 className="mr-2 h-4 w-4 shrink-0 animate-spin" />
+                <Loading iconOnly size="md" className="mr-2 h-4 w-4 shrink-0" />
                 <span className="whitespace-nowrap">{t('loading')}</span>
               </div>
             ) : isError ? (

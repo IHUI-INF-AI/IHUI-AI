@@ -6,8 +6,8 @@
 
 import { useTranslations, useLocale } from 'next-intl'
 import { formatLocalDateTime } from '@/lib/date-utils'
-import { Loader2, Workflow, Zap, Clock, Play, Plus } from 'lucide-react'
-import { Button, Card, CardHeader, CardTitle, CardDescription, CardContent } from '@ihui/ui-react'
+import { Workflow, Zap, Clock, Play, Plus } from 'lucide-react'
+import { Loading, Button, Card, CardHeader, CardTitle, CardDescription, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { TRIGGER_BADGE, STATUS_DOT, TRIGGER_KEYS, WF_STATUS_KEYS } from './helpers'
 import type { WfStatus, WorkflowItem } from './types'
@@ -26,7 +26,7 @@ export function WorkflowCardList({ wfs, isLoading, onItemClick, onCreate }: Prop
   if (isLoading) {
     return (
       <div className="empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         {t('loading')}
       </div>
     )

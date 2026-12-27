@@ -5,10 +5,11 @@
 'use client'
 
 import * as React from 'react'
-import { Loader2, Check, X } from 'lucide-react'
+import { Check, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import {
+  Loading,
   Button,
   Dialog,
   DialogContent,
@@ -112,7 +113,7 @@ export function RefundDialog({
                     disabled={isApprovePending || !canApprove}
                     className="shrink-0"
                   >
-                    {isApprovePending && <Loader2 className="h-4 w-4 animate-spin shrink-0" />}
+                    {isApprovePending && <Loading iconOnly size="md" className="h-4 w-4 shrink-0" />}
                     <Check className="mr-1 h-4 w-4 shrink-0" />
                     <span className="whitespace-nowrap">{t('approve')}</span>
                   </Button>
@@ -126,7 +127,7 @@ export function RefundDialog({
                     }}
                     className="shrink-0"
                   >
-                    {isRejectPending && <Loader2 className="h-4 w-4 animate-spin shrink-0" />}
+                    {isRejectPending && <Loading iconOnly size="md" className="h-4 w-4 shrink-0" />}
                     <X className="mr-1 h-4 w-4 shrink-0" />
                     <span className="whitespace-nowrap">{t('reject')}</span>
                   </Button>
@@ -142,7 +143,7 @@ export function RefundDialog({
                   }}
                   className="shrink-0"
                 >
-                  {isRejectPending && <Loader2 className="h-4 w-4 animate-spin shrink-0" />}
+                  {isRejectPending && <Loading iconOnly size="md" className="h-4 w-4 shrink-0" />}
                   <span className="whitespace-nowrap">{t('reject')}</span>
                 </Button>
               )}

@@ -8,9 +8,9 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
-import { Loader2 } from 'lucide-react'
 import type { useTranslations } from 'next-intl'
 import {
+  Loading,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -121,7 +121,7 @@ export function MemberResetPwdDialog({
               {t('cancel')}
             </Button>
             <Button type="submit" disabled={resetPwdMut.isPending}>
-              {resetPwdMut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+              {resetPwdMut.isPending && <Loading iconOnly size="md" className="h-4 w-4" />}
               {t('save')}
             </Button>
           </DialogFooter>

@@ -12,7 +12,6 @@ import { useTranslations } from 'next-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeft,
-  Loader2,
   QrCode,
   Copy,
   Check,
@@ -28,7 +27,7 @@ import { apiOrThrow } from '@/lib/api'
 import { SITE_ORIGIN } from '@/lib/site-origin'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { cn } from '@/lib/utils'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { Avatar } from '@/components/data/Avatar'
 import { Empty } from '@/components/common'
@@ -112,7 +111,7 @@ export default function CardSharePage() {
   if (isLoading)
     return (
       <div className="empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         {t('loading')}
       </div>
     )

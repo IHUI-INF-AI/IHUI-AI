@@ -8,8 +8,8 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AudioLines, Loader2, MessageSquare, RefreshCw, Users } from 'lucide-react'
-import { Button, Card, CardContent, UnreadCountBadge } from '@ihui/ui-react'
+import { AudioLines, MessageSquare, RefreshCw, Users } from 'lucide-react'
+import { Loading, Button, Card, CardContent, UnreadCountBadge } from '@ihui/ui-react'
 
 import type { WechatMessageView } from '@ihui/types'
 import { cn } from '@/lib/utils'
@@ -123,7 +123,7 @@ function MessageBubble({
               disabled={transcribeMutation.isPending}
             >
               {transcribeMutation.isPending ? (
-                <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                <Loading iconOnly size="md" className="mr-1 h-3 w-3" />
               ) : (
                 <AudioLines className="mr-1 h-3 w-3" />
               )}
@@ -250,7 +250,7 @@ export default function ConversationsPanel({
 
               {conversationsQuery.isLoading ? (
                 <div className="flex items-center gap-2 px-2.5 py-4 text-body text-muted-foreground">
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loading iconOnly size="md" className="h-4 w-4" />
                   {t('loadingConversations')}
                 </div>
               ) : conversations.length === 0 ? (
@@ -392,7 +392,7 @@ export default function ConversationsPanel({
                       disabled={switchMutation.isPending}
                     >
                       {switchMutation.isPending ? (
-                        <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+                        <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
                       ) : null}
                       {t('switchToWechat')}
                     </Button>
@@ -437,7 +437,7 @@ export default function ConversationsPanel({
                   />
                 ) : messagesQuery.isLoading ? (
                   <div className="flex min-h-[220px] flex-col items-center justify-center gap-2 rounded-xl bg-muted/30 p-4 text-body text-muted-foreground">
-                    <Loader2 className="h-5 w-5 animate-spin" />
+                    <Loading iconOnly size="md" className="h-5 w-5" />
                     {t('loadingMessages')}
                   </div>
                 ) : messages.length === 0 ? (

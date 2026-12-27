@@ -15,17 +15,20 @@ import {
   CheckCircle2,
   XCircle,
   AlertTriangle,
-  Loader2,
   Server,
 } from 'lucide-react'
 
 import { fetchProvidersAvailability } from '@ihui/api-client'
-import { Card, CardContent, CardHeader, CardTitle, Button } from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, Button, Loading } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { resolveVendorDisplayName } from '@/components/chat/fallback-models'
+
+const SpinnerIcon = ({ className }: { className?: string }) => (
+  <Loading iconOnly size="md" className={className} />
+)
 
 /** 状态 → 显示配置 */
 type StatusConfig = {
@@ -40,7 +43,7 @@ const STATUS_CONFIG: Record<string, StatusConfig> = {
   not_configured: { label: 'statusNotConfigured', color: 'text-muted-foreground', icon: XCircle },
   local: { label: 'statusLocal', color: 'text-emerald-600', icon: Server },
   zero_cost: { label: 'statusZeroCost', color: 'text-emerald-600', icon: CheckCircle2 },
-  pending: { label: 'statusPending', color: 'text-muted-foreground', icon: Loader2 },
+  pending: { label: 'statusPending', color: 'text-muted-foreground', icon: SpinnerIcon },
 }
 
 /** 获取状态配置(保证返回非 undefined) */
@@ -202,7 +205,7 @@ export default function ProvidersHealthPage() {
         <h2 className="section-title">{t('detailTitle')}</h2>
         {isLoading ? (
           <div className="empty-state-center">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
             {t('loading')}
           </div>
         ) : providers.length === 0 ? (

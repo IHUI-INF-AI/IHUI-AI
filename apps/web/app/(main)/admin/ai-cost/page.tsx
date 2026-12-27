@@ -14,7 +14,6 @@ import {
   Database,
   BarChart3,
   Zap,
-  Loader2,
   Layers,
   Boxes,
   AlertCircle,
@@ -22,7 +21,7 @@ import {
 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent, CardHeader, CardTitle, NativeSelect } from '@ihui/ui-react'
+import { Loading, Card, CardContent, CardHeader, CardTitle, NativeSelect } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatNumber as fmtNum } from '@/lib/date-utils'
 import { TopUsersSection, BudgetAlertsSection, VipQuotasSection } from './AiCostSections'
@@ -340,7 +339,7 @@ export default function AiCostPage() {
 
       {isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>
       ) : isError || !data ? (

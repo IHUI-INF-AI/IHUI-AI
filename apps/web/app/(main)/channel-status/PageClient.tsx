@@ -13,9 +13,9 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
-import { Activity, Loader2, RefreshCw } from 'lucide-react'
+import { Activity, RefreshCw } from 'lucide-react'
 
-import { Badge, Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Badge, Button, Card, CardContent } from '@ihui/ui-react'
 
 import { fetchApi } from '@/lib/api'
 import { formatRelativeElapsed } from '@ihui/shared/utils/date-utils'
@@ -76,7 +76,7 @@ export default function ChannelStatusClient() {
 
       {isLoading ? (
         <div className="flex items-center justify-center py-12 text-muted-foreground">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+          <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
           <span>{t('loading')}</span>
         </div>
       ) : error && !data ? (

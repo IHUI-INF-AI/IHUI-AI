@@ -11,10 +11,10 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { ShoppingCart, Loader2, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react'
+import { ShoppingCart, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react'
 
 import { fetchApi, apiOrThrow } from '@/lib/api'
-import { Button, Card, CardContent, Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
 
 import { ConfirmDialog } from '@/components/feedback'
 import { AuthGatePrompt, toast } from '@/components/common'
@@ -188,7 +188,7 @@ export default function EduShopPage() {
         <TabsContent value="all" className="space-y-4">
           {coursesQuery.isLoading ? (
             <div className="empty-state-center">
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
               {t('loading')}
             </div>
           ) : coursesQuery.isError ? (
@@ -277,14 +277,14 @@ export default function EduShopPage() {
         <TabsContent value="orders" className="space-y-4">
           {!ready ? (
             <div className="empty-state-center">
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
               {t('checkingAuth')}
             </div>
           ) : !allow ? (
             <AuthGatePrompt message={t('loginRequired')} />
           ) : ordersQuery.isLoading ? (
             <div className="empty-state-center">
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
               {t('loading')}
             </div>
           ) : ordersQuery.isError ? (

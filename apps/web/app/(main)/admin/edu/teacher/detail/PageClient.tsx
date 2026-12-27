@@ -9,9 +9,9 @@ import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2, ChevronLeft, BookOpen, Users, Star } from 'lucide-react'
+import { ChevronLeft, BookOpen, Users, Star } from 'lucide-react'
 import { eduApi } from '@/lib/edu'
-import { Card, CardContent, Button } from '@ihui/ui-react'
+import { Loading, Card, CardContent, Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Avatar } from '@/components/data/Avatar'
 import { PageShell } from '@/components/common'
@@ -70,7 +70,7 @@ export default function EduTeacherDetailPage() {
       <PageShell adminSurface className="space-y-sm">
         {backButton}
         <div role="status" className="text-center text-muted-foreground">
-          <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 inline h-4 w-4" />
           {t('loading')}
         </div>
       </PageShell>

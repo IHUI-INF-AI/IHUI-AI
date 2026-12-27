@@ -17,7 +17,6 @@ import {
   Users,
   Plus,
   Pencil,
-  Loader2,
   UserPlus,
   ChevronDown,
   Shield,
@@ -30,6 +29,7 @@ import { cn } from '@/lib/utils'
 import { Alert } from '@/components/feedback'
 import { AiAlert } from '@/components/ai/ai-assist'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -178,7 +178,7 @@ function MemberPanel({ group }: { group: Group }) {
       <div className="space-y-2">
         {membersQuery.isLoading ? (
           <div className="flex items-center gap-2 text-label text-muted-foreground">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loading iconOnly size="md" className="h-3.5 w-3.5" />
             <span>{t('loadingMembers')}</span>
           </div>
         ) : membersQuery.isError ? (
@@ -245,7 +245,7 @@ function MemberPanel({ group }: { group: Group }) {
           className="shrink-0"
         >
           {addMember.isPending ? (
-            <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" />
           ) : (
             <UserPlus className="mr-1.5 h-4 w-4" />
           )}
@@ -342,7 +342,7 @@ function EditGroupDialog({ group, open, onOpenChange, onSave }: EditGroupDialogP
             {tc('cancel')}
           </Button>
           <Button onClick={handleSave} disabled={saving}>
-            {saving && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+            {saving && <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" />}
             {t('save')}
           </Button>
         </DialogFooter>
@@ -566,7 +566,7 @@ export default function GroupsPage() {
             className="shrink-0"
           >
             {createGroup.isPending ? (
-              <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" />
             ) : (
               <Plus className="mr-1.5 h-4 w-4" />
             )}
@@ -580,7 +580,7 @@ export default function GroupsPage() {
         <AuthGatePrompt message={tGate('loginRequired')} />
       ) : isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="h-5 w-5" />
         </div>
       ) : error ? (
         <AiAlert

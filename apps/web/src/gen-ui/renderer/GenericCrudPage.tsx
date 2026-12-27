@@ -24,9 +24,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useTranslations } from 'next-intl';
 
-import { Loader2, Pencil, Plus } from 'lucide-react';
+import { Pencil, Plus } from 'lucide-react';
 
-import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TapTarget } from '@ihui/ui-react';
+import { Loading, Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TapTarget } from '@ihui/ui-react';
 
 import { SearchInput } from '@ihui/ui-react/search-input';
 
@@ -547,7 +547,7 @@ export function GenericCrudPage({
             ) : listQuery.isLoading ? (
               <TableRow>
                 <TableCell colSpan={colSpan} className="empty-state">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
+                  <Loading iconOnly size="md" className="mr-2 inline h-4 w-4" />
                   {compiled.texts.loading}
                 </TableCell>
               </TableRow>
@@ -666,7 +666,7 @@ export function GenericCrudPage({
                 {t('common.cancel')}
               </Button>
               <Button type="submit" disabled={saveMutation.isPending}>
-                {saveMutation.isPending && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
+                {saveMutation.isPending && <Loading iconOnly size="md" className="mr-1 h-4 w-4" />}
                 {compiled.form.submit}
               </Button>
             </DialogFooter>
@@ -694,7 +694,7 @@ export function GenericCrudPage({
               disabled={deleteMutation.isPending}
               onClick={() => deleteMutation.mutate()}
             >
-              {deleteMutation.isPending && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
+              {deleteMutation.isPending && <Loading iconOnly size="md" className="mr-1 h-4 w-4" />}
               {deleteAction?.label ?? '删除'}
             </Button>
           </DialogFooter>

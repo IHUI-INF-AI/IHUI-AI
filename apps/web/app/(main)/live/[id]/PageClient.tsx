@@ -9,11 +9,11 @@ import { useParams } from 'next/navigation'
 import Image from 'next/image'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { PlayCircle, Eye, Loader2, ArrowLeft, Radio, Calendar } from 'lucide-react'
+import { PlayCircle, Eye, ArrowLeft, Radio, Calendar } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { Card, CardContent } from '@ihui/ui-react'
+import { Loading, Card, CardContent } from '@ihui/ui-react'
 import { LiveStreamPlayer } from '@/components/media'
 import { createDateFormatter, formatWithDateFormatter } from '@/lib/date-format'
 
@@ -66,7 +66,7 @@ export default function LiveDetailPage() {
       <div className="mx-auto w-full max-w-6xl space-y-4">
         {backLink}
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>
       </div>

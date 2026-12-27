@@ -8,10 +8,10 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { CheckCircle2, Loader2, RotateCw, UserPlus } from 'lucide-react'
+import { CheckCircle2, RotateCw, UserPlus } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
 import { toast } from '@/components/common/Toaster'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -61,14 +61,14 @@ export default function ReferrerPage() {
       {/* 2026-09-30 登录态门 */}
       {!ready ? (
         <div className="flex items-center justify-center py-12 text-muted-foreground">
-          <Loader2 className="mr-2 h-5 w-5 shrink-0 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5 shrink-0" />
           <span>{tc('loading')}</span>
         </div>
       ) : !allow ? (
         <AuthGatePrompt message={t('loginRequired')} actionLabel={tc('login')} />
       ) : q.isLoading ? (
         <div className="flex items-center justify-center py-12 text-muted-foreground">
-          <Loader2 className="mr-2 h-5 w-5 shrink-0 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5 shrink-0" />
           <span>{t('loading')}</span>
         </div>
       ) : q.isError ? (
@@ -121,7 +121,7 @@ export default function ReferrerPage() {
                   onClick={() => bindQ.mutate(code.trim())}
                 >
                   {bindQ.isPending ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
                   ) : (
                     <UserPlus className="mr-2 h-4 w-4" />
                   )}

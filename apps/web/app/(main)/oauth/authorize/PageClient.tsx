@@ -7,13 +7,13 @@
 import * as React from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Loader2, ShieldCheck, ShieldAlert, Check } from 'lucide-react'
+import { ShieldCheck, ShieldAlert, Check } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth'
 import { useAuthBootstrap } from '@/hooks/use-auth-bootstrap'
 import { useLoginDialogStore } from '@/stores/login-dialog'
-import { Button, Card, CardContent, CardHeader, CardTitle, CardDescription } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, CardHeader, CardTitle, CardDescription } from '@ihui/ui-react'
 
 interface ScopeInfo {
   scope: string
@@ -132,7 +132,7 @@ function AuthorizeContent() {
   if (loading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        <Loading iconOnly size="md" className="h-6 w-6 text-muted-foreground" />
       </div>
     )
   }
@@ -203,7 +203,7 @@ function AuthorizeContent() {
               {t('deny')}
             </Button>
             <Button type="button" className="flex-1" onClick={onApprove} disabled={submitting}>
-              {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+              {submitting && <Loading iconOnly size="md" className="h-4 w-4" />}
               {t('approve')}
             </Button>
           </div>
@@ -218,7 +218,7 @@ export default function AuthorizePage() {
     <React.Suspense
       fallback={
         <div className="flex min-h-[60vh] items-center justify-center">
-          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+          <Loading iconOnly size="md" className="h-6 w-6 text-muted-foreground" />
         </div>
       }
     >

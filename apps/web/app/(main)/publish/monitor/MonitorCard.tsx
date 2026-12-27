@@ -25,9 +25,8 @@ import {
   Search,
   RotateCcw,
   BarChart3,
-  Loader2,
 } from 'lucide-react'
-import { Badge, Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Badge, Button, Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { CenteredText } from '@/components/common/CenteredText'
 import { fetchApi } from '@/lib/api'
@@ -276,7 +275,7 @@ export function MonitorCard({ item, onChanged }: { item: MonitorItem; onChanged:
               onClick={() => void handleVerify()}
             >
               {verifying ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loading iconOnly size="md" className="h-3.5 w-3.5" />
               ) : (
                 <Search className="h-3.5 w-3.5" />
               )}
@@ -317,7 +316,7 @@ export function MonitorCard({ item, onChanged }: { item: MonitorItem; onChanged:
               onClick={() => void handleRefreshMetrics()}
             >
               {refreshing ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loading iconOnly size="md" className="h-3.5 w-3.5" />
               ) : (
                 <RotateCcw className="h-3.5 w-3.5" />
               )}

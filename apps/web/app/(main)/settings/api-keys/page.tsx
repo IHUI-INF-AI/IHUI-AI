@@ -8,7 +8,8 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { KeyRound, Loader2 } from 'lucide-react'
+import { KeyRound } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { toast } from '@/components/common/Toaster'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -92,7 +93,7 @@ export default function ApiKeysSettingsPage() {
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto">
         {!ready ? (
           <div className="empty-state-center py-10">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
             <span>{tc('loading')}</span>
           </div>
         ) : !allow ? (

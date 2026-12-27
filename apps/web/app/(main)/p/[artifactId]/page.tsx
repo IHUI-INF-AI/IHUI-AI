@@ -18,9 +18,9 @@
 
 import * as React from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import { ArrowLeft, Copy, Loader2, RefreshCw } from 'lucide-react'
+import { ArrowLeft, Copy, RefreshCw } from 'lucide-react'
 
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { AuthGatePrompt, PageContainer } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useClipboard } from '@/hooks/use-clipboard'
@@ -88,7 +88,7 @@ export default function ArtifactProjectPage() {
         padded={false}
         className="fixed inset-0 z-[80] flex items-center justify-center gap-2 bg-background"
       >
-        <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-hidden />
+        <Loading iconOnly size="md" className="h-4 w-4 text-muted-foreground" />
         <span className="text-body text-muted-foreground">页面加载中…</span>
       </PageContainer>
     )

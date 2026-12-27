@@ -19,10 +19,10 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Loader2, ShieldCheck } from 'lucide-react'
+import { ShieldCheck } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -67,7 +67,7 @@ export function RemoteAccessPanel({ users }: Props) {
       <div className="max-h-60 overflow-auto px-4 py-2">
         {isLoading ? (
           <div className="py-8 text-center text-label text-muted-foreground">
-            <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 inline h-4 w-4" />
             {t('loading')}
           </div>
         ) : rows.length === 0 ? (

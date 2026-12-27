@@ -9,12 +9,12 @@ import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2, QrCode, RefreshCw, KeyRound } from 'lucide-react'
+import { QrCode, RefreshCw, KeyRound } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 
 import { eduAttendanceQrcode, eduAttendanceRuleRotateQrSecret } from '@ihui/api-client'
 
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { ClassSelect } from './ClassSelect'
 import { ErrorState } from '@/components/common/ErrorState'
 
@@ -123,7 +123,7 @@ export function CheckInQrPanel({
           </p>
         ) : qrQuery.isLoading ? (
           <div className="flex items-center gap-2 py-6 text-muted-foreground">
-            <Loader2 className="h-5 w-5 animate-spin" />
+            <Loading iconOnly size="md" className="h-5 w-5" />
             {t('qrLoading')}
           </div>
         ) : qr ? (

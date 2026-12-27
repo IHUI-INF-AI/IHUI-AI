@@ -12,12 +12,12 @@ import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
-import { Loader2, ArrowLeft, Copy, Eye, Calendar, Sparkles } from 'lucide-react'
+import { ArrowLeft, Copy, Eye, Calendar, Sparkles } from 'lucide-react'
 import Image from 'next/image'
 
 import { apiOrThrow } from '@/lib/api'
 import { copyTextToClipboard } from '@/lib/clipboard'
-import { Button, Card, CardContent, Input, ShareGlyph } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, Input, ShareGlyph } from '@ihui/ui-react'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { SITE_ORIGIN } from '@/lib/site-origin'
@@ -73,7 +73,7 @@ export default function AiWorldSharePage() {
   if (isLoading) {
     return (
       <div className="empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         {t('loading')}
       </div>
     )

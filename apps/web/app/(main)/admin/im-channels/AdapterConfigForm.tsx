@@ -6,10 +6,11 @@
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
-import { Loader2, Send } from 'lucide-react'
+import { Send } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -226,7 +227,7 @@ export default function AdapterConfigForm({ platform, adapter, onSaved }: Adapte
 
           <div className="flex items-center gap-2 pt-1">
             <Button type="submit" disabled={saving}>
-              {saving ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : null}
+              {saving ? <Loading iconOnly size="md" className="mr-1 h-3 w-3" /> : null}
               {t('saveConfig')}
             </Button>
             <Button
@@ -237,7 +238,7 @@ export default function AdapterConfigForm({ platform, adapter, onSaved }: Adapte
               className={cn(testing && 'opacity-70')}
             >
               {testing ? (
-                <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                <Loading iconOnly size="md" className="mr-1 h-3 w-3" />
               ) : (
                 <Send className="mr-1 h-3 w-3" />
               )}

@@ -5,11 +5,11 @@
 'use client'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
-import { Loader2, Tag, Hash, Edit } from 'lucide-react'
+import { Tag, Hash, Edit } from 'lucide-react'
 import { formatShortDateWithYear } from '@/lib/date-utils'
 import { useTranslations, useLocale } from 'next-intl'
 
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { Tag as TagChip } from '@/components/data/Tag'
@@ -37,7 +37,7 @@ export function TagTable({ tags, isLoading, error, onEdit, onDelete }: Props) {
   if (isLoading) {
     return (
       <div className="empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         {t('loading')}
       </div>
     )

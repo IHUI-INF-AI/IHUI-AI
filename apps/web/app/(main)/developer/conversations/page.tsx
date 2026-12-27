@@ -9,11 +9,11 @@ import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { MessageSquare, ChevronDown, ChevronUp, Pencil, Loader2 } from 'lucide-react'
+import { MessageSquare, ChevronDown, ChevronUp, Pencil } from 'lucide-react'
 
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent, Button, Input } from '@ihui/ui-react'
+import { Loading, Card, CardContent, Button, Input } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { formatCnyCents } from '@/lib/display-currency'
@@ -158,7 +158,7 @@ export default function ConversationsPage() {
     return (
       <PageShell className="space-y-4">
         <p className="flex items-center justify-center gap-2 py-10 text-center text-body text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           {tc('loading')}
         </p>
       </PageShell>
@@ -203,7 +203,7 @@ export default function ConversationsPage() {
         <CardContent className="p-0">
           {isLoading ? (
             <div className="empty-state-center">
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
               {tc('loading')}
             </div>
           ) : items.length === 0 ? (
@@ -301,7 +301,7 @@ export default function ConversationsPage() {
                       <div className="mt-3 space-y-2 rounded-md bg-muted/40 p-3">
                         {messagesLoading ? (
                           <div className="flex items-center gap-2 py-2 text-label text-muted-foreground">
-                            <Loader2 className="h-3 w-3 animate-spin" />
+                            <Loading iconOnly size="md" className="h-3 w-3" />
                             {t('loadingMessages')}
                           </div>
                         ) : messagesError ? (

@@ -14,7 +14,7 @@ import Link from 'next/link'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useTranslations } from 'next-intl'
 import { useMemo, useState } from 'react'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import {
   AlertTriangle,
@@ -22,7 +22,6 @@ import {
   CheckCircle2,
   Clock,
   Database,
-  Loader2,
   Play,
   RefreshCw,
   ShieldAlert,
@@ -220,7 +219,7 @@ export default function GenUiDriftPage() {
           className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-line-container px-3 py-1.5 text-body text-muted-foreground hover:bg-muted disabled:opacity-50"
         >
           {patrolQuery.isFetching ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="h-4 w-4" />
           ) : (
             <RefreshCw className="h-4 w-4" />
           )}
@@ -267,7 +266,7 @@ export default function GenUiDriftPage() {
             className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-line-container px-3 py-1.5 text-body text-muted-foreground hover:bg-muted disabled:opacity-50"
           >
             {runPatrol.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
             ) : (
               <Play className="h-4 w-4" />
             )}

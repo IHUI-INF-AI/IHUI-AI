@@ -10,8 +10,8 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { AlertTriangle, Loader2, Users } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { AlertTriangle, Users } from 'lucide-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import type { WechatGroupActionPlan } from '@ihui/types'
 
@@ -89,7 +89,7 @@ export default function GroupActionPlanCard({
         />
       ) : null}
       <Button onClick={onConfirm} disabled={expired || confirming || !writeEnabled}>
-        {confirming ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+        {confirming ? <Loading iconOnly size="md" className="mr-2 h-4 w-4" /> : null}
         <span>{t('confirm')}</span>
       </Button>
     </div>

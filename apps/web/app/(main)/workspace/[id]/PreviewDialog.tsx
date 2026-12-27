@@ -5,9 +5,8 @@
 'use client'
 
 import * as React from 'react'
-import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
+import { Loading, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
 import { FileViewerDialog, type FileViewerTarget } from '@/components/media/file-viewer-dialog'
 import type { PreviewState } from './types'
 
@@ -55,7 +54,7 @@ export function PreviewDialog({ preview, projectId, onClose }: Props) {
           <div className="flex min-h-[300px] items-center justify-center text-muted-foreground">
             {preview.loading ? (
               <>
-                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
                 {t('loading')}
               </>
             ) : (

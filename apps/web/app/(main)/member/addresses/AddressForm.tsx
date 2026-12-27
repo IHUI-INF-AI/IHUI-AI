@@ -4,9 +4,9 @@
 
 'use client'
 
-import { Loader2, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Card, CardContent, Button, Input, Label } from '@ihui/ui-react'
+import { Loading, Card, CardContent, Button, Input, Label } from '@ihui/ui-react'
 
 import type { AddressInput } from './types'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -85,7 +85,7 @@ export function AddressForm({
           </label>
           <div className="flex gap-2">
             <Button type="submit" size="sm" disabled={isPending}>
-              {isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+              {isPending && <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" />}
               {t('save')}
             </Button>
             <Button type="button" variant="tertiary" size="sm" onClick={onCancel}>

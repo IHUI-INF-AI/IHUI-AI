@@ -8,13 +8,13 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Code, Loader2, Copy, Rocket, KeyRound, Zap, Coins } from 'lucide-react'
+import { Code, Copy, Rocket, KeyRound, Zap, Coins } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 
 import { apiOrThrow } from '@/lib/api'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { IconSectionCard as Section } from '@/components/common/icon-section-card'
-import { TapTarget } from '@ihui/ui-react'
+import { Loading, TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { ErrorCodeTable } from '@/components/api-docs/ErrorCodeTable'
@@ -236,7 +236,7 @@ export default function ApiDocsPage() {
         />
         {isLoading ? (
           <div className="flex items-center justify-center py-6 text-muted-foreground">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
             {t('loading')}
           </div>
         ) : filtered.length === 0 ? (

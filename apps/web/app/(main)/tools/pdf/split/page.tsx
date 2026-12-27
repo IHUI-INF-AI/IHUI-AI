@@ -6,8 +6,8 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, FileText, X } from 'lucide-react'
-import { Button, Input, Label } from '@ihui/ui-react'
+import { FileText, X } from 'lucide-react'
+import { Loading, Button, Input, Label } from '@ihui/ui-react'
 import { processPdfSplit } from '@ihui/api-client'
 import {
   ToolHeader,
@@ -70,7 +70,7 @@ export default function PdfSplitPage() {
       </div>
       <div className="flex items-center gap-3">
         <Button onClick={handleSubmit} disabled={loading || !file}>
-          {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+          {loading && <Loading iconOnly size="md" className="h-4 w-4" />}
           {loading ? t('submitting') : t('submit')}
         </Button>
       </div>

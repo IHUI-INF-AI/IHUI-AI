@@ -8,8 +8,8 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { UserCircle, FileJson, Loader2, ChevronDown } from 'lucide-react'
-import { Button, Card, CardContent, CardHeader } from '@ihui/ui-react'
+import { UserCircle, FileJson, ChevronDown } from 'lucide-react'
+import { Loading, Button, Card, CardContent, CardHeader } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { fetchAiServiceJson } from '@/lib/api'
@@ -243,7 +243,7 @@ function PersonasContent() {
         />
       ) : loading ? (
         <div className="flex items-center justify-center gap-2 rounded-lg py-12 text-muted-foreground">
-          <Loader2 className="h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="h-5 w-5" />
           {t('loading')}
         </div>
       ) : filtered.length === 0 ? (
@@ -309,7 +309,7 @@ function PersonasContent() {
 
           {detailLoading ? (
             <div className="flex items-center justify-center gap-2 rounded-lg py-12 text-muted-foreground">
-              <Loader2 className="h-5 w-5 animate-spin" />
+              <Loading iconOnly size="md" className="h-5 w-5" />
               {t('loading')}
             </div>
           ) : detailError ? (

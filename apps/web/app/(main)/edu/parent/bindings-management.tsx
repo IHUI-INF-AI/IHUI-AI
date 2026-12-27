@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { UserPlus, Link2, Loader2, CheckCircle2, XCircle } from 'lucide-react'
+import { UserPlus, Link2, CheckCircle2, XCircle } from 'lucide-react'
 import {
   eduParentBindingDelete,
   eduParentBindingList,
@@ -11,6 +11,7 @@ import {
 } from '@ihui/api-client'
 import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 import {
+  Loading,
   Card,
   CardContent,
   CardHeader,
@@ -136,7 +137,7 @@ export function BindingsManagement() {
             </div>
             <Button type="submit" disabled={createMutation.isPending || !studentId.trim()}>
               {createMutation.isPending ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
               ) : (
                 <Link2 className="mr-2 h-4 w-4" />
               )}
@@ -176,7 +177,7 @@ export function BindingsManagement() {
             <ParentErrorState message={t('bindingRecordsLoadFailed')} onRetry={() => refetch()} />
           ) : isLoading ? (
             <div className="flex items-center justify-center py-4 text-muted-foreground">
-              <Loader2 className="h-5 w-5 animate-spin" />
+              <Loading iconOnly size="md" className="h-5 w-5" />
             </div>
           ) : bindings.length === 0 ? (
             <p className="py-4 text-center text-body text-muted-foreground">

@@ -14,7 +14,6 @@ import { toast } from '@/components/common/Toaster'
 import {
   Sparkles,
   ExternalLink,
-  Loader2,
   Code,
   FileText,
   ChevronRight,
@@ -34,7 +33,7 @@ import {
 } from '@ihui/api-client/endpoints/ai-skills'
 import { Badge } from '@/components/data'
 import { Tooltip } from '@/components/feedback'
-import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, TapTarget, Textarea } from '@ihui/ui-react'
+import { Loading, Button, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, TapTarget, Textarea } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 
@@ -280,7 +279,7 @@ export default function AiSkillsPageClient() {
         <>
           {isLoading && (
             <div className="flex items-center justify-center gap-2 py-8 text-body text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
               <span>{t('loading')}</span>
             </div>
           )}
@@ -341,7 +340,7 @@ export default function AiSkillsPageClient() {
             <Button onClick={handleImport} disabled={importing}>
               {importing ? (
                 <>
-                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                  <Loading iconOnly size="md" className="mr-1.5 h-3.5 w-3.5" />
                   {t('importing')}
                 </>
               ) : (
@@ -485,7 +484,7 @@ function RecommendSection() {
           </Link>
         </div>
         <div className="flex items-center justify-center py-4 text-body text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="h-4 w-4" />
         </div>
       </section>
     )

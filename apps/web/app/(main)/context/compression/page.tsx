@@ -10,8 +10,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt } from '@/components/common'
-import { AlertCircle, ArrowLeft, Loader2, RotateCw } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle, Button, StatCard as UiStatCard } from '@ihui/ui-react'
+import { AlertCircle, ArrowLeft, RotateCw } from 'lucide-react'
+import { Loading, Card, CardContent, CardHeader, CardTitle, Button, StatCard as UiStatCard } from '@ihui/ui-react'
 import { fetchCompressionStats } from '@/lib/context-api'
 import { CompressionStatsTable } from '@/components/context/CompressionStatsTable'
 import { ContextCompactionSection } from '@/components/context-compaction/ContextCompactionSection'
@@ -59,7 +59,7 @@ export default function ContextCompressionPage() {
         <AuthGatePrompt message={tGate('loginRequired')} />
       ) : statsQ.isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
           {t('loading')}
         </div>
       ) : statsQ.error ? (

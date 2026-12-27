@@ -8,8 +8,8 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { Gift, Loader2, Ticket, TrendingUp } from 'lucide-react'
-import { Card, CardContent, Button, Input } from '@ihui/ui-react'
+import { Gift, Ticket, TrendingUp } from 'lucide-react'
+import { Loading, Card, CardContent, Button, Input } from '@ihui/ui-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { useToast } from '@/hooks/use-toast'
@@ -147,7 +147,7 @@ export default function RelayBenefitsPage() {
           </div>
           {tierQ.isLoading && (
             <div className="flex items-center gap-2 py-4 text-body text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
               {t('loading')}
             </div>
           )}
@@ -224,7 +224,7 @@ export default function RelayBenefitsPage() {
             >
               {claimM.isPending ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  <Loading iconOnly size="md" className="h-4 w-4" />
                   {t('couponClaiming')}
                 </>
               ) : (
@@ -238,7 +238,7 @@ export default function RelayBenefitsPage() {
           <p className="text-label font-medium text-muted-foreground">{t('couponList')}</p>
           {couponsQ.isLoading ? (
             <div className="flex items-center gap-2 py-3 text-body text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
               {t('loading')}
             </div>
           ) : couponsQ.error ? (

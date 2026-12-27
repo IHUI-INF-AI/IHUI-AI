@@ -9,8 +9,9 @@ import { confirmDialog } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
-import { Ban, Loader2, Search, ShieldAlert, ShieldCheck } from 'lucide-react'
+import { Ban, Search, ShieldAlert, ShieldCheck } from 'lucide-react'
 import {
+  Loading,
   Badge,
   Button,
   Card,
@@ -131,7 +132,7 @@ export default function IpReputationPage() {
           wrapperClassName="flex-1 max-w-sm"
         />
         <Button onClick={handleQuery} disabled={busy}>
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+          {busy ? <Loading iconOnly size="md" className="h-4 w-4" /> : <Search className="h-4 w-4" />}
           {t('query')}
         </Button>
       </div>
@@ -139,7 +140,7 @@ export default function IpReputationPage() {
       {queryIp && busy && !data && (
         <Card>
           <CardContent className="flex items-center justify-center py-8">
-            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+            <Loading iconOnly size="md" className="h-5 w-5 text-muted-foreground" />
           </CardContent>
         </Card>
       )}
@@ -244,7 +245,7 @@ export default function IpReputationPage() {
                   disabled={mutPending || isFetching}
                 >
                   {blockMut.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loading iconOnly size="md" className="h-4 w-4" />
                   ) : (
                     <Ban className="h-4 w-4" />
                   )}

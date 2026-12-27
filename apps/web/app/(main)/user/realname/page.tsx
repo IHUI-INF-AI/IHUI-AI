@@ -6,14 +6,14 @@
 
 import dynamic from 'next/dynamic'
 import { useQuery } from '@tanstack/react-query'
-import { Loader2, ShieldCheck, Clock, XCircle } from 'lucide-react'
+import { ShieldCheck, Clock, XCircle } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { apiOrThrow } from '@/lib/api'
 import { formatDate } from '@/lib/date-utils'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { Card, CardContent } from '@ihui/ui-react'
+import { Loading, Card, CardContent } from '@ihui/ui-react'
 
 /** 未认证/驳回时才加载实名提交表单,已认证与审核中只保留轻量状态卡。 */
 const RealnameForm = dynamic(() => import('./RealnameForm').then((m) => m.RealnameForm), {
@@ -50,7 +50,7 @@ export default function RealnamePage() {
         <AuthGatePrompt />
       ) : isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('realname.loading')}
         </div>
       ) : status === 'approved' ? (

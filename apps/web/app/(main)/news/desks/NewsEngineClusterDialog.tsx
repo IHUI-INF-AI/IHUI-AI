@@ -7,8 +7,9 @@
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { GitMerge, Loader2, Lock, Trash2, WandSparkles } from 'lucide-react'
+import { GitMerge, Lock, Trash2, WandSparkles } from 'lucide-react'
 import {
+  Loading,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -245,7 +246,7 @@ export function NewsEngineClusterDialog({
               className="inline-flex items-center gap-1.5 rounded-md bg-foreground px-3 text-caption font-medium text-background disabled:opacity-50"
             >
               {busy === 'triage' ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+                <Loading iconOnly size="md" className="h-3.5 w-3.5" />
               ) : (
                 <WandSparkles className="h-3.5 w-3.5" aria-hidden />
               )}

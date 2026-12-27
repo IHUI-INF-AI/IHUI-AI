@@ -7,9 +7,9 @@
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Loader2, Send } from 'lucide-react'
+import { Send } from 'lucide-react'
 
-import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
 import { Textarea } from '@/components/form'
 import { toast } from '@/components/common/Toaster'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
@@ -133,7 +133,7 @@ export default function PlazaNewPage() {
             onClick={() => void onSubmit()}
           >
             {submitting ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
             ) : (
               <Send className="mr-2 h-4 w-4" />
             )}

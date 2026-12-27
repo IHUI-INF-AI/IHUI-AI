@@ -12,8 +12,7 @@
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useTranslations } from 'next-intl'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { Loader2 } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import type { WechatMomentArchiveView } from '@ihui/types'
 import { formatWechatMonthDayTime } from './format-time'
@@ -76,7 +75,7 @@ export default function MomentArchivePanel({ accountId }: { accountId: string })
 
       {archiveQuery.isLoading ? (
         <div className="font-[weight:inherit] flex items-center gap-2 text-label text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           <span>{t('loading')}</span>
         </div>
       ) : null}

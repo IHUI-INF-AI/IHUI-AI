@@ -6,9 +6,9 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
 import { DatePicker } from '@/components/form/DatePicker'
 import {
+  Loading,
   Button,
   Input,
   Label,
@@ -124,7 +124,7 @@ export function UserMarginDeleteDialog({ delId, setDelId, delPending, onConfirm 
             {t('cancel')}
           </Button>
           <Button type="button" variant="destructive" disabled={delPending} onClick={onConfirm}>
-            {delPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}{t('delete')}
+            {delPending && <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" />}{t('delete')}
           </Button>
         </DialogFooter>
       </DialogContent>

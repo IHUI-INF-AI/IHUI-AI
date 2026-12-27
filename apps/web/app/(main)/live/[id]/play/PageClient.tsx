@@ -10,12 +10,12 @@ import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { ArrowLeft, Loader2, Radio, Bell } from 'lucide-react'
+import { ArrowLeft, Radio, Bell } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { shareOnWeb } from '@/lib/share'
 import { buildSiteShareUrl } from '@ihui/shared/share'
-import { Card, CardContent, Button, ShareButton } from '@ihui/ui-react'
+import { Loading, Card, CardContent, Button, ShareButton } from '@ihui/ui-react'
 import { LiveStreamPlayer } from '@/components/media'
 import { toast } from '@/components/common/Toaster'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -118,7 +118,7 @@ export default function LivePlayPage() {
       <div className="mx-auto w-full max-w-4xl space-y-4">
         {backLink}
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>
       </div>
@@ -179,7 +179,7 @@ export default function LivePlayPage() {
               disabled={!ready || subscribeMutation.isPending}
             >
               {subscribeMutation.isPending ? (
-                <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+                <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
               ) : (
                 <Bell className="mr-1 h-3.5 w-3.5" />
               )}

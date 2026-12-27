@@ -4,10 +4,10 @@
 
 'use client'
 
-import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import {
+  Loading,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -97,7 +97,7 @@ export function WithdrawalReviewDialog(props: Props) {
             onClick={() => submitReview('approve')}
             className="shrink-0"
           >
-            {reviewMut.isPending && <Loader2 className="h-4 w-4 animate-spin shrink-0" />}
+            {reviewMut.isPending && <Loading iconOnly size="md" className="h-4 w-4 shrink-0" />}
             <span className="whitespace-nowrap">{t('withdrawals.review.approve')}</span>
           </Button>
         </DialogFooter>

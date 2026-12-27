@@ -10,8 +10,9 @@ import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
 import { useTranslations } from 'next-intl'
-import { FileClock, Loader2 } from 'lucide-react'
+import { FileClock } from 'lucide-react'
 import {
+  Loading,
   Button,
   Dialog,
   DialogContent,
@@ -152,7 +153,7 @@ export default function JobLogsPage() {
               disabled={clearMut.isPending}
               onClick={() => clearMut.mutate()}
             >
-              {clearMut.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+              {clearMut.isPending && <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" />}
               {t('confirmClear')}
             </Button>
           </DialogFooter>

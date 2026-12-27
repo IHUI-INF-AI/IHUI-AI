@@ -11,7 +11,6 @@ import {
   Circle as CircleIcon,
   HelpCircle,
   LayoutGrid,
-  Loader2,
   Users,
 } from 'lucide-react'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
@@ -20,7 +19,7 @@ import { cn } from '@/lib/utils'
 import { excerptOf, formatCommunityDate } from './_shared/format'
 import { CommunityCover, LoginRequiredCard } from './_shared/ui'
 import type { CommunityAsk, CommunityCircle } from './_shared/types'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 
 export interface HomeCategory {
   categoryId: string
@@ -107,7 +106,7 @@ export function HomeDynamicsSection({
           </div>
           {circlesLoading ? (
             <div className="flex items-center text-body text-muted-foreground">
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
               {tc('loading')}
             </div>
           ) : circlesError ? (
@@ -163,7 +162,7 @@ export function HomeDynamicsSection({
             />
           ) : asksLoading ? (
             <div className="flex items-center text-body text-muted-foreground">
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
               {tc('loading')}
             </div>
           ) : asksError ? (

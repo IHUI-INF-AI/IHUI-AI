@@ -7,12 +7,12 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Gift, Loader2 } from 'lucide-react'
+import { Gift } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 
 import { apiOrThrow } from '@/lib/api'
 import { formatDateTimeWithSeconds } from '@/lib/format'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
 import { formatZhihui } from '../format'
 
 interface MallItem {
@@ -98,7 +98,7 @@ export function PointsMallTab({ active }: { active: boolean }) {
 
       {mallQ.isLoading ? (
         <div className="flex items-center justify-center py-12 text-muted-foreground">
-          <Loader2 className="mr-2 h-5 w-5 shrink-0 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5 shrink-0" />
           <span>{t('loading')}</span>
         </div>
       ) : mallQ.error ? (
@@ -149,7 +149,7 @@ export function PointsMallTab({ active }: { active: boolean }) {
                     disabled={disabled}
                     onClick={() => redeemQ.mutate(item.id)}
                   >
-                    {pending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                    {pending ? <Loading iconOnly size="md" className="mr-2 h-4 w-4" /> : null}
                     {tm('redeem')}
                   </Button>
                 </CardContent>
@@ -164,7 +164,7 @@ export function PointsMallTab({ active }: { active: boolean }) {
           <p className="text-body font-medium">我的兑换记录</p>
           {ordersQ.isLoading ? (
             <div className="flex items-center gap-2 py-3 text-label text-muted-foreground">
-              <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4 shrink-0" />
               <span>{t('loading')}</span>
             </div>
           ) : (ordersQ.data?.list ?? []).length === 0 ? (

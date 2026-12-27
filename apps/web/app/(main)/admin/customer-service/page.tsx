@@ -6,10 +6,10 @@
 
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { Send, Loader2, MessageCircle, Users } from 'lucide-react'
+import { Send, MessageCircle, Users } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { Button, Input, TapTarget, UnreadCountBadge } from '@ihui/ui-react'
+import { Loading, Button, Input, TapTarget, UnreadCountBadge } from '@ihui/ui-react'
 
 import { MessageBubble, type CsMessage } from '@/components/customer-service/MessageBubble'
 import { Avatar } from '@/components/data/Avatar'
@@ -111,7 +111,7 @@ export default function AdminCustomerServicePage() {
     return (
       <AdminPageContainer>
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" /> {tc('loading')}
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" /> {tc('loading')}
         </div>
       </AdminPageContainer>
     )
@@ -217,7 +217,7 @@ export default function AdminCustomerServicePage() {
                   disabled={sending || !draft.trim()}
                 >
                   {sending ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loading iconOnly size="md" className="h-4 w-4" />
                   ) : (
                     <Send className="h-4 w-4" />
                   )}

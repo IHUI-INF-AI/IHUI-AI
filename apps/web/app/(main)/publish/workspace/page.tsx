@@ -13,9 +13,9 @@
  */
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
-import { Download, Loader2 } from 'lucide-react'
+import { Download } from 'lucide-react'
 
 import { Empty, PageShell } from '@/components/common'
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
@@ -107,7 +107,7 @@ export default function WorkspacePage() {
             disabled={ws.items.length === 0 || exporting}
           >
             {exporting ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loading iconOnly size="md" className="h-3.5 w-3.5" />
             ) : (
               <Download className="h-3.5 w-3.5" />
             )}
@@ -151,7 +151,7 @@ export default function WorkspacePage() {
 
       {ws.listLoading && ws.items.length === 0 ? (
         <div className="flex items-center justify-center py-10">
-          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+          <Loading iconOnly size="md" className="h-5 w-5 text-muted-foreground" />
         </div>
       ) : ws.items.length === 0 ? (
         <Empty

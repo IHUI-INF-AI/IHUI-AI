@@ -7,9 +7,9 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { type UseFormReturn } from 'react-hook-form'
-import { Loader2, Check } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Button, Input, Label, Textarea, NativeSelect } from '@ihui/ui-react'
+import { Loading, Button, Input, Label, Textarea, NativeSelect } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { ProfileForm } from './types'
 import { ChangePhoneModal } from './ChangePhoneModal'
@@ -126,7 +126,7 @@ export function ProfileEditForm({ form, onSubmit, isSubmitting, saved, errorMsg 
         <Button type="submit" disabled={isSubmitting} className="shrink-0 whitespace-nowrap">
           {isSubmitting ? (
             <>
-              <Loader2 className="mr-1.5 h-4 w-4 shrink-0 animate-spin" />
+              <Loading iconOnly size="md" className="mr-1.5 h-4 w-4 shrink-0" />
               <span className="whitespace-nowrap">{t('saving')}</span>
             </>
           ) : (

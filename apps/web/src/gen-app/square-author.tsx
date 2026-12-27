@@ -9,11 +9,11 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
-import { ArrowLeft, Loader2, UserRound } from 'lucide-react'
+import { ArrowLeft, UserRound } from 'lucide-react'
 
 import { Avatar } from '@/components/data/Avatar'
 import { toast } from '@/components/common/Toaster'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { getSquareAuthor, toggleFavorite } from './client'
 import { SquareAppCard } from './square-app-card'
 import type { GenAppSquareAuthor, GenAppSquareItem } from './types'
@@ -81,7 +81,7 @@ export function AppSquareAuthorPage() {
       </Link>
       {loading ? (
         <div className="font-[weight:inherit] flex items-center justify-center gap-2 py-20 text-body text-slate-500">
-          <Loader2 className="h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="h-5 w-5" />
           正在加载作者主页…
         </div>
       ) : error || !data ? (

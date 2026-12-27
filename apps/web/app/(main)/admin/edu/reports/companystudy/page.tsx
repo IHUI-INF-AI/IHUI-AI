@@ -9,7 +9,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
-import { Loader2, RotateCcw } from 'lucide-react'
+import { RotateCcw } from 'lucide-react'
 import { eduApi, buildQs } from '@/lib/edu'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { AdminPageContainer } from '@/components/common'
@@ -18,6 +18,7 @@ import { ErrorState } from '@/components/common/ErrorState'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import {
+  Loading,
   Building2,
   Button,
   Card,
@@ -206,7 +207,7 @@ export default function EduReportsCompanyStudyPage() {
           role="status"
           className="flex items-center justify-center gap-2 rounded-lg py-10 text-muted-foreground"
         >
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           {t('loading')}
         </div>
       ) : error ? (

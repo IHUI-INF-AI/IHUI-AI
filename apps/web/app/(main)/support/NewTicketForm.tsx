@@ -8,9 +8,10 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2, MessageSquare } from 'lucide-react'
+import { MessageSquare } from 'lucide-react'
 
 import {
+  Loading,
   Button,
   Input,
   Label,
@@ -166,7 +167,7 @@ export function NewTicketForm({ onDone }: { onDone: () => void }) {
               {t('cancel')}
             </Button>
             <Button type="submit" disabled={createMut.isPending}>
-              {createMut.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {createMut.isPending && <Loading iconOnly size="md" className="mr-2 h-4 w-4" />}
               <MessageSquare className="mr-1 h-4 w-4" />
               {t('submit')}
             </Button>

@@ -6,9 +6,9 @@
 
 import * as React from 'react'
 import { useTranslations, useLocale } from 'next-intl'
-import { AlertTriangle, Send, Loader2, CheckCircle2 } from 'lucide-react'
+import { AlertTriangle, Send, CheckCircle2 } from 'lucide-react'
 
-import { Card, CardHeader, CardTitle, CardContent, Button, Switch } from '@ihui/ui-react'
+import { Loading, Card, CardHeader, CardTitle, CardContent, Button, Switch } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { Input } from '@/components/form'
 import { AuthGatePrompt, PageShell, toast } from '@/components/common'
@@ -136,14 +136,14 @@ export default function AccountDeletionPage() {
 
       {!ready ? (
         <p className="flex items-center justify-center gap-2 py-8 text-center text-body text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           {t('activityLoading')}
         </p>
       ) : !allow ? (
         <AuthGatePrompt message={t('accountDeletionLoginRequired')} />
       ) : loading ? (
         <p className="flex items-center justify-center gap-2 py-8 text-center text-body text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           {t('activityLoading')}
         </p>
       ) : statusError ? (
@@ -169,7 +169,7 @@ export default function AccountDeletionPage() {
             )}
             {status.canCancel && (
               <Button variant="outline" size="sm" onClick={handleCancel} disabled={submitting}>
-                {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                {submitting ? <Loading iconOnly size="md" className="h-4 w-4" /> : null}
                 {t('accountDeletionCancel')}
               </Button>
             )}
@@ -205,7 +205,7 @@ export default function AccountDeletionPage() {
                 disabled={sending || countdown > 0 || !phone}
               >
                 {sending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loading iconOnly size="md" className="h-4 w-4" />
                 ) : (
                   <Send className="h-4 w-4" />
                 )}
@@ -228,7 +228,7 @@ export default function AccountDeletionPage() {
               onClick={handleSubmit}
               disabled={!confirmed || !code || submitting}
             >
-              {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              {submitting ? <Loading iconOnly size="md" className="h-4 w-4" /> : null}
               {submitting ? t('accountDeletionSubmitting') : t('accountDeletionSubmit')}
             </Button>
           </CardContent>

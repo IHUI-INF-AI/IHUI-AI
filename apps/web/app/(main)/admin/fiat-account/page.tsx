@@ -7,8 +7,8 @@
 import { useTranslations } from 'next-intl'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
-import { Loader2, RefreshCw } from 'lucide-react'
-import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
+import { RefreshCw } from 'lucide-react'
+import { Loading, Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { fetchApi } from '@/lib/api'
@@ -264,7 +264,7 @@ export default function AdminFiatAccountPage() {
 
               {loading ? (
                 <div className="flex items-center gap-2 py-6 text-label text-muted-foreground">
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loading iconOnly size="md" className="h-4 w-4" />
                   {translate('loading')}
                 </div>
               ) : null}

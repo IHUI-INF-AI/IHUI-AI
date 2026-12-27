@@ -11,10 +11,11 @@ import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
 import { useRouter } from 'next/navigation'
-import { Radio, PlayCircle, Loader2, Calendar, ExternalLink } from 'lucide-react'
+import { Radio, PlayCircle, Calendar, ExternalLink } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -176,7 +177,7 @@ export default function LivePage() {
 
       {isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>
       ) : error ? (
@@ -336,7 +337,7 @@ export default function LivePage() {
             </div>
           ) : (
             <div className="flex items-center justify-center gap-2 py-8 text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
               {t('loading')}
             </div>
           )}

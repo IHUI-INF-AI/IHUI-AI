@@ -10,8 +10,9 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
-import { Loader2, Plus, Users, Pencil } from 'lucide-react'
+import { Plus, Users, Pencil } from 'lucide-react'
 import {
+  Loading,
   Badge,
   Button,
   Dialog,
@@ -231,7 +232,7 @@ export default function AdminMemberGroupsPage() {
               disabled={delMut.isPending}
               onClick={() => delId && delMut.mutate(delId)}
             >
-              {delMut.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+              {delMut.isPending && <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" />}
               {t('delete')}
             </Button>
           </DialogFooter>

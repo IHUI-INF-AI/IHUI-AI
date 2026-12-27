@@ -10,10 +10,10 @@ import { useRouter } from 'next/navigation'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
-import { ArrowLeft, Loader2 } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Button, Card, CardContent, Input, Label, Textarea, NativeSelect } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, Input, Label, Textarea, NativeSelect } from '@ihui/ui-react'
 
 import { ErrorState } from '@/components/common/ErrorState'
 
@@ -176,7 +176,7 @@ export default function AiWorldCreatePage() {
             {t('cancel')}
           </Button>
           <Button type="submit" disabled={createMut.isPending}>
-            {createMut.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {createMut.isPending && <Loading iconOnly size="md" className="mr-2 h-4 w-4" />}
             {createMut.isPending ? t('submitting') : t('create')}
           </Button>
         </div>

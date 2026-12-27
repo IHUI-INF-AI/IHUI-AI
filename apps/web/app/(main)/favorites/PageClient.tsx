@@ -7,7 +7,7 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { useSearchParams } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
@@ -15,7 +15,6 @@ import {
   Star,
   Folder,
   FileText,
-  Loader2,
   MessageSquare,
   Globe,
   Cpu,
@@ -258,13 +257,13 @@ export default function FavoritesPageClient() {
 
           {!ready ? (
             <div className="py-10 text-center text-muted-foreground">
-              <Loader2 className="inline h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="inline h-4 w-4" />
             </div>
           ) : !allow ? (
             <AuthGatePrompt message={t('loginRequired')} />
           ) : isLoading ? (
             <div className="py-10 text-center text-muted-foreground">
-              <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 inline h-4 w-4" />
               {t('loading')}
             </div>
           ) : error ? (

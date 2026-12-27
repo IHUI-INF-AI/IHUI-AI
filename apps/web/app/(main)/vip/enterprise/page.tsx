@@ -9,8 +9,8 @@
 import { toFriendlyOr } from '@ihui/shared/utils'
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { Building2, Loader2, MailCheck, Server, Sparkles } from 'lucide-react'
-import { Button, Card, CardContent, Input, Textarea } from '@ihui/ui-react'
+import { Building2, MailCheck, Server, Sparkles } from 'lucide-react'
+import { Loading, Button, Card, CardContent, Input, Textarea } from '@ihui/ui-react'
 import { MONETIZATION_PRODUCTS } from '@ihui/shared'
 import { apiOrThrow } from '@/lib/api'
 import { formatNumber } from '@/lib/format'
@@ -339,7 +339,7 @@ export default function VipEnterprisePage() {
             </div>
           ) : null}
           <Button disabled={!canSubmit} onClick={() => mutation.mutate()} className="w-full">
-            {mutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+            {mutation.isPending ? <Loading iconOnly size="md" className="mr-2 h-4 w-4" /> : null}
             {INTENT_SUBMIT[intent]}
           </Button>{' '}
           <div className="font-[weight:inherit] text-label text-text-medium">

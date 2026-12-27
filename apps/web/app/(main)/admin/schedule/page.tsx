@@ -7,9 +7,9 @@
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { Clock, Calendar, Play, Pause, Edit, Plus, Loader2 } from 'lucide-react'
+import { Clock, Calendar, Play, Pause, Edit, Plus } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
-import { Button, Card, CardHeader, CardTitle, CardContent, Switch } from '@ihui/ui-react'
+import { Loading, Button, Card, CardHeader, CardTitle, CardContent, Switch } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { CronEditor } from '@/components/cron/CronEditor'
@@ -91,7 +91,7 @@ export default function AdminSchedulePage() {
       <div className="space-y-2">
         {isLoading ? (
           <div className="flex justify-center py-10 text-muted-foreground">
-            <Loader2 className="h-5 w-5 animate-spin" />
+            <Loading iconOnly size="md" className="h-5 w-5" />
           </div>
         ) : list.length === 0 ? (
           <Card>

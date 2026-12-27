@@ -5,10 +5,11 @@
 'use client'
 
 import { useRef } from 'react'
-import { Loader2, Sparkles, Upload } from 'lucide-react'
+import { Sparkles, Upload } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import {
+  Loading,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -85,7 +86,7 @@ export function WithdrawalFailDialog(props: Props) {
                     onClick={() => fileInputRef.current?.click()}
                   >
                     {failAiLoading ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <Loading iconOnly size="md" className="h-4 w-4" />
                     ) : (
                       <Upload className="h-4 w-4" />
                     )}
@@ -212,7 +213,7 @@ export function WithdrawalFailDialog(props: Props) {
               disabled={failMut.isPending}
               className="shrink-0"
             >
-              {failMut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+              {failMut.isPending && <Loading iconOnly size="md" className="h-4 w-4" />}
               <span className="whitespace-nowrap">{t('withdrawals.detail.fail.confirm')}</span>
             </Button>
           </DialogFooter>

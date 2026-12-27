@@ -18,7 +18,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Layers, Loader2, Sparkles, Stamp } from 'lucide-react'
+import { Layers, Sparkles, Stamp } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 
 import { listFreeTokenCards, type FreeTokenCard, type FreeTokenCardLevel } from '@ihui/api-client'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -143,7 +144,7 @@ export function FreeTokenCards() {
 
       {loading && !cards && (
         <div className="flex items-center justify-center gap-2 py-6 text-label text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           {t('cardsTitle')}
         </div>
       )}

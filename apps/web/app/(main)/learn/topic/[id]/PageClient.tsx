@@ -16,7 +16,6 @@ import {
   Layers,
   BookOpen,
   Users,
-  Loader2,
   PlayCircle,
   Sparkles,
   Info,
@@ -24,6 +23,7 @@ import {
 import Image from 'next/image'
 
 import {
+  Loading,
   Card,
   CardContent,
   CardHeader,
@@ -67,7 +67,7 @@ export default function LearnTopicDetailPage() {
   if (isLoading)
     return (
       <div className="empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         {t('loading')}
       </div>
     )

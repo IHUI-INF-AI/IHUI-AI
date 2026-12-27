@@ -12,8 +12,9 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BookOpen, Loader2, Search } from 'lucide-react'
+import { BookOpen, Search } from 'lucide-react'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -139,7 +140,7 @@ export default function KnowledgeDocsCard({ accountId }: { accountId: string }) 
             onClick={() => ingestMutation.mutate()}
             disabled={ingestMutation.isPending || !title.trim() || !text.trim()}
           >
-            {ingestMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+            {ingestMutation.isPending ? <Loading iconOnly size="md" className="mr-2 h-4 w-4" /> : null}
             <span>{t('ingest')}</span>
           </Button>
           {ingestMutation.data ? (
@@ -192,7 +193,7 @@ export default function KnowledgeDocsCard({ accountId }: { accountId: string }) 
             disabled={searchMutation.isPending || !query.trim()}
           >
             {searchMutation.isPending ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
             ) : (
               <Search className="mr-2 h-4 w-4" />
             )}

@@ -14,8 +14,9 @@ import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
 import { AdminTable } from '@/components/common/AdminTable'
-import { Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Pencil, Plus, Trash2 } from 'lucide-react'
 import {
+  Loading,
   Button,
   Dialog,
   DialogContent,
@@ -225,7 +226,7 @@ export function PromotionPanel() {
       <div className="mt-3 overflow-x-auto">
         {isLoading ? (
           <div className="flex items-center gap-2 py-4 text-label text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="h-4 w-4" />
             {t('loading')}
           </div>
         ) : isError ? (
@@ -417,7 +418,7 @@ export function PromotionPanel() {
                 {t('cancel')}
               </Button>
               <Button type="submit" size="sm" disabled={saveMutation.isPending}>
-                {saveMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                {saveMutation.isPending && <Loading iconOnly size="md" className="h-4 w-4" />}
                 {t('save')}
               </Button>
             </DialogFooter>

@@ -14,13 +14,13 @@ import {
   CheckCircle2,
   FileUp,
   History,
-  Loader2,
   PackagePlus,
   Upload,
   AlertTriangle,
 } from 'lucide-react'
 
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -191,7 +191,7 @@ function CliImportSection() {
   if (!ready) {
     return (
       <div className="empty-state-center py-10">
-        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
         <span>{tc('loading')}</span>
       </div>
     )
@@ -211,7 +211,7 @@ function CliImportSection() {
           <p className="text-body font-medium">{t('sources')}</p>
           {sourcesLoading ? (
             <div className="flex items-center text-label text-muted-foreground">
-              <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-3.5 w-3.5" />
               {t('parsing')}
             </div>
           ) : (
@@ -262,7 +262,7 @@ function CliImportSection() {
             <form onSubmit={onParse} className="flex items-center gap-2">
               <Button type="submit" size="sm" disabled={!file || parseMut.isPending}>
                 {parseMut.isPending ? (
-                  <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                  <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" />
                 ) : (
                   <Upload className="mr-1.5 h-4 w-4" />
                 )}
@@ -375,7 +375,7 @@ function CliImportSection() {
               disabled={selected.size === 0 || commitMut.isPending}
             >
               {commitMut.isPending ? (
-                <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" />
               ) : (
                 <PackagePlus className="mr-1.5 h-4 w-4" />
               )}
@@ -394,7 +394,7 @@ function CliImportSection() {
           </p>
           {historyLoading ? (
             <div className="flex items-center text-label text-muted-foreground">
-              <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-3.5 w-3.5" />
               {t('parsing')}
             </div>
           ) : history.length === 0 ? (

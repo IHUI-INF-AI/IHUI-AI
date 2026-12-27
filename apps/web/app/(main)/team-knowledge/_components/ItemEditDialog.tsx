@@ -14,8 +14,7 @@ import { TEAM_KNOWLEDGE_KINDS } from '@ihui/types'
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
-import { Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
+import { Loading, Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
 import { Input, Select, Textarea } from '@/components/form'
 import {
   createKnowledgeSpaceItem,
@@ -135,7 +134,7 @@ export function ItemEditDialog({ space, item, onClose, onSaved }: ItemEditDialog
               <span>{t('cancelBtn')}</span>
             </Button>
             <Button onClick={save} disabled={saving}>
-              {saving && <Loader2 className="size-4 animate-spin" />}
+              {saving && <Loading iconOnly size="md" className="size-4" />}
               <span>{t('saveBtn')}</span>
             </Button>
           </div>

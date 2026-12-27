@@ -10,7 +10,7 @@
 'use client'
 
 import * as React from 'react'
-import { Button, TapTarget, Input } from '@ihui/ui-react'
+import { Loading, Button, TapTarget, Input } from '@ihui/ui-react'
 import {
   Activity,
   Bookmark,
@@ -19,7 +19,6 @@ import {
   CircleX,
   Coins,
   History,
-  Loader2,
   Minimize2,
   Search,
   ShieldAlert,
@@ -235,7 +234,7 @@ export default function AgentTimelinePage() {
           disabled={loading || !sessionId.trim()}
           className="inline-flex items-center gap-2 rounded-md bg-cta px-4 py-2 text-body font-medium text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
         >
-          {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+          {loading ? <Loading iconOnly size="md" className="h-4 w-4" /> : <Search className="h-4 w-4" />}
           {t('load')}
         </Button>
       </div>

@@ -6,10 +6,10 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
 
 import { DatePicker } from '@/components/form/DatePicker'
 import {
+  Loading,
   Button,
   Input,
   Label,
@@ -120,7 +120,7 @@ export function VipDeleteDialog({ open, isPending, onClose, onConfirm }: VipDele
             {t('cancel')}
           </Button>
           <Button type="button" variant="destructive" disabled={isPending} onClick={onConfirm}>
-            {isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+            {isPending && <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" />}
             {t('delete')}
           </Button>
         </DialogFooter>

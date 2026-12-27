@@ -8,11 +8,11 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useMutation } from '@tanstack/react-query'
-import { Loader2, Mic, Phone, PhoneOff } from 'lucide-react'
+import { Mic, Phone, PhoneOff } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 
-import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, CardHeader, CardTitle, Input, Label } from '@ihui/ui-react'
 import { ErrorState } from '@/components/common/ErrorState'
 import { PageShell } from '@/components/common'
 
@@ -195,7 +195,7 @@ export default function VoicePage() {
 
             {!isCallActive && (
               <Button type="submit" disabled={startCall.isPending || !calleeId.trim()}>
-                {startCall.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+                {startCall.isPending && <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" />}
                 {startCall.isPending ? t('calling') : t('submitCall')}
               </Button>
             )}
@@ -221,7 +221,7 @@ export default function VoicePage() {
                 disabled={endCall.isPending}
               >
                 {endCall.isPending ? (
-                  <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                  <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" />
                 ) : (
                   <PhoneOff className="mr-1.5 h-4 w-4" />
                 )}

@@ -9,7 +9,7 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { CreditCard, Plus, Star, Loader2, Pencil } from 'lucide-react'
+import { CreditCard, Plus, Star, Pencil } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { formatWithDateFormatter, createDateFormatter } from '@/lib/date-format'
@@ -17,7 +17,7 @@ import { AuthGatePrompt, PageShell, Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useConfirm } from '@/hooks/use-confirm'
-import { Button, Card, CardContent, ShareGlyph } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, ShareGlyph } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { Avatar } from '@/components/data/Avatar'
 import { IconDeleteButton } from '@/components/common/row-delete-button'
@@ -157,7 +157,7 @@ export default function BusinessCardPage() {
           <AuthGatePrompt message={tc('loginRequired')} />
         ) : mineLoading ? (
           <div className="flex items-center justify-center py-10 text-muted-foreground">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
             {t('loading')}
           </div>
         ) : mineErr ? (
@@ -240,7 +240,7 @@ export default function BusinessCardPage() {
           <AuthGatePrompt message={tc('loginRequired')} />
         ) : favLoading ? (
           <div className="flex items-center justify-center py-10 text-muted-foreground">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
             {t('loading')}
           </div>
         ) : favErr ? (

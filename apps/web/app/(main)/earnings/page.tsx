@@ -13,9 +13,9 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Coins, KeyRound, Loader2, ArrowRight, Sparkles } from 'lucide-react'
+import { Coins, KeyRound, ArrowRight, Sparkles } from 'lucide-react'
 
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
 
 import { useEarnings } from '@/hooks/use-earnings'
 import { EarningsOverview } from '@/components/earnings/EarningsOverview'
@@ -88,7 +88,7 @@ export default function EarningsPage() {
 
       {loading && (
         <div className="flex items-center justify-center py-4 text-muted-foreground">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
           {t('loading')}
         </div>
       )}

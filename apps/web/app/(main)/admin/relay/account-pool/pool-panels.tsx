@@ -24,7 +24,7 @@ import {
   DialogTitle,
   Input,
   Label,
-  Loader2,
+  Loading,
   RefreshCw,
   Select,
   SelectContent,
@@ -389,7 +389,7 @@ export function ProxyPoolPanel() {
                 {t('cancel')}
               </Button>
               <Button type="submit" disabled={createMut.isPending}>
-                {createMut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                {createMut.isPending && <Loading iconOnly size="md" className="h-4 w-4" />}
                 {t('save')}
               </Button>
             </DialogFooter>
@@ -689,7 +689,7 @@ export function ModelCatalogPanel() {
                 {t('cancel')}
               </Button>
               <Button type="submit" disabled={createMut.isPending}>
-                {createMut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                {createMut.isPending && <Loading iconOnly size="md" className="h-4 w-4" />}
                 {t('save')}
               </Button>
             </DialogFooter>

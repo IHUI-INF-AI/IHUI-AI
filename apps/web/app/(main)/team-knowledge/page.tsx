@@ -15,8 +15,9 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { BookOpen, Library, Loader2, Plus, Users } from 'lucide-react'
+import { BookOpen, Library, Plus, Users } from 'lucide-react'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -117,7 +118,7 @@ export default function TeamKnowledgePage() {
           aria-label={t('teamLabel')}
         />
         <Button variant="outline" onClick={() => load(teamId)} disabled={!teamId.trim() || loading}>
-          {loading ? <Loader2 className="size-4 animate-spin" /> : <BookOpen className="size-4" />}
+          {loading ? <Loading iconOnly size="md" className="size-4" /> : <BookOpen className="size-4" />}
           <span>{t('searchBtn')}</span>
         </Button>
         <Button className="ml-auto" onClick={() => setCreateOpen(true)} disabled={!teamId.trim()}>
@@ -214,7 +215,7 @@ export default function TeamKnowledgePage() {
                 <span>{t('cancelBtn')}</span>
               </Button>
               <Button onClick={handleCreateSpace} disabled={creating}>
-                {creating && <Loader2 className="size-4 animate-spin" />}
+                {creating && <Loading iconOnly size="md" className="size-4" />}
                 <span>{t('saveBtn')}</span>
               </Button>
             </div>

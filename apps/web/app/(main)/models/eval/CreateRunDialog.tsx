@@ -8,9 +8,10 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
-import { Loader2, Play } from 'lucide-react'
+import { Play } from 'lucide-react'
 
 import {
+  Loading,
   Button,
   Dialog,
   DialogContent,
@@ -138,7 +139,7 @@ export function CreateRunDialog({ open, onOpenChange, onSuccess, datasets }: Cre
             <Button type="submit" size="sm" disabled={submitting}>
               {submitting ? (
                 <>
-                  <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+                  <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
                   {t('eval.runs.form.running')}
                 </>
               ) : (

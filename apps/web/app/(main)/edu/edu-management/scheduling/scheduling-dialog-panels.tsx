@@ -7,9 +7,9 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
 
 import {
+  Loading,
   Button,
   Input,
   Select,
@@ -325,12 +325,12 @@ export function RuleDialog({
         <DialogFooter>
           {initial && onDelete && (
             <Button variant="destructive" size="sm" onClick={handleDelete} disabled={deleting}>
-              {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              {deleting ? <Loading iconOnly size="md" className="h-4 w-4" /> : null}
               {t('actions.delete')}
             </Button>
           )}
           <Button onClick={handleSave} disabled={saving || !form.subject.trim() || !form.teacherId}>
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {saving ? <Loading iconOnly size="md" className="h-4 w-4" /> : null}
             {initial ? t('actions.save') : t('actions.add')}
           </Button>
         </DialogFooter>
@@ -498,12 +498,12 @@ export function TeacherScheduleDialog({
         <DialogFooter>
           {initial && onDelete && (
             <Button variant="destructive" size="sm" onClick={handleDelete} disabled={deleting}>
-              {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              {deleting ? <Loading iconOnly size="md" className="h-4 w-4" /> : null}
               {t('actions.delete')}
             </Button>
           )}
           <Button onClick={handleSave} disabled={saving || !form.teacherId}>
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {saving ? <Loading iconOnly size="md" className="h-4 w-4" /> : null}
             {initial ? t('actions.save') : t('actions.add')}
           </Button>
         </DialogFooter>

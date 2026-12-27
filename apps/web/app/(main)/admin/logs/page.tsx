@@ -9,8 +9,9 @@ import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { Loader2, ScrollText, BarChart3, Activity, Timer } from 'lucide-react'
+import { ScrollText, BarChart3, Activity, Timer } from 'lucide-react'
 import {
+  Loading,
   Button,
   Label,
   Dialog,
@@ -162,7 +163,7 @@ export default function AdminLogsPage() {
 
         {statsLoading ? (
           <div className="flex items-center py-6 text-body text-muted-foreground">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
             {t('loading')}
           </div>
         ) : (
@@ -313,7 +314,7 @@ export default function AdminLogsPage() {
                   disabled={cleanupMut.isPending}
                   onClick={doCleanup}
                 >
-                  {cleanupMut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                  {cleanupMut.isPending && <Loading iconOnly size="md" className="h-4 w-4" />}
                   {t('cleanupConfirm')}
                 </Button>
               </>

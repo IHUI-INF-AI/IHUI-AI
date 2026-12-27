@@ -11,7 +11,7 @@ import { useSearchParams } from 'next/navigation'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { QRCodeCanvas } from 'qrcode.react'
-import { CheckCircle2, CircleAlert, Loader2 } from 'lucide-react'
+import { CheckCircle2, CircleAlert } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
 import {
@@ -30,7 +30,7 @@ import {
   readRechargeQr,
   type RechargeQrCredentials,
 } from '@/lib/recharge-qr-session'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
 import { formatCny } from '@/lib/display-currency'
 
 interface OrderDetail {
@@ -131,7 +131,7 @@ function SuccessContent() {
   if (!ready) {
     return (
       <div className="empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         {t('loading')}
       </div>
     )
@@ -242,7 +242,7 @@ function SuccessContent() {
             {status === 'timeout' ? (
               <CircleAlert className="h-3 w-3" />
             ) : (
-              <Loader2 className="h-3 w-3 animate-spin" />
+              <Loading iconOnly size="md" className="h-3 w-3" />
             )}
             {status === 'timeout' ? t('rechargeSuccessTimeoutHelp') : t('rechargeSuccessWaiting')}
           </p>
@@ -266,7 +266,7 @@ function RechargeSuccessFallback() {
   const t = useTranslations('wallet')
   return (
     <div className="empty-state-center">
-      <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+      <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
       {t('loading')}
     </div>
   )

@@ -6,8 +6,8 @@
 
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
-import { GripVertical, Loader2 } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { GripVertical } from 'lucide-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { processPdfMerge } from '@ihui/api-client'
 import {
   ToolHeader,
@@ -100,7 +100,7 @@ export default function PdfMergePage() {
       )}
       <div className="flex items-center gap-3">
         <Button onClick={handleSubmit} disabled={loading || items.length < 2}>
-          {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+          {loading && <Loading iconOnly size="md" className="h-4 w-4" />}
           {loading ? '合并中...' : '合并'}
         </Button>
         {items.length > 0 && items.length < 2 && (

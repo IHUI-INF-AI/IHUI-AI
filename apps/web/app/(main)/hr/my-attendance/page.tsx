@@ -13,9 +13,9 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { CalendarCheck, Loader2, LogIn, LogOut } from 'lucide-react'
+import { CalendarCheck, LogIn, LogOut } from 'lucide-react'
 
-import { Card, CardContent, Button } from '@ihui/ui-react'
+import { Loading, Card, CardContent, Button } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
 import { bizTodayKey } from '@/lib/biz-day'
 import { AuthGatePrompt, Empty, toast } from '@/components/common'
@@ -156,14 +156,14 @@ export default function MyAttendancePage() {
     >
       {!ready ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('checkingAuth')}
         </div>
       ) : !allow ? (
         <AuthGatePrompt message={t('loginRequiredAttendance')} />
       ) : meQuery.isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>
       ) : meQuery.error ? (
@@ -204,7 +204,7 @@ export default function MyAttendancePage() {
                   onClick={() => punch.mutate('in')}
                 >
                   {punch.isPending && punch.variables === 'in' ? (
-                    <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                    <Loading iconOnly size="md" className="mr-1 h-4 w-4" />
                   ) : (
                     <LogIn className="mr-1 h-4 w-4" />
                   )}
@@ -217,7 +217,7 @@ export default function MyAttendancePage() {
                   onClick={() => punch.mutate('out')}
                 >
                   {punch.isPending && punch.variables === 'out' ? (
-                    <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                    <Loading iconOnly size="md" className="mr-1 h-4 w-4" />
                   ) : (
                     <LogOut className="mr-1 h-4 w-4" />
                   )}
@@ -233,7 +233,7 @@ export default function MyAttendancePage() {
             </h2>
             {recordsQuery.isLoading ? (
               <div className="flex items-center justify-center py-6 text-muted-foreground">
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
                 {t('loading')}
               </div>
             ) : recordsQuery.error ? (
@@ -280,7 +280,7 @@ export default function MyAttendancePage() {
             </h2>
             {monthlyQuery.isLoading ? (
               <div className="flex items-center justify-center py-6 text-muted-foreground">
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
                 {t('loading')}
               </div>
             ) : monthlyQuery.error ? (

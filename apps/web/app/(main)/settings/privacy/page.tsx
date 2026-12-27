@@ -18,10 +18,9 @@ import {
   Brain,
   ChartNoAxesColumn,
   Activity,
-  Loader2,
 } from 'lucide-react'
 
-import { Card, CardHeader, CardTitle, CardContent, Switch } from '@ihui/ui-react'
+import { Loading, Card, CardHeader, CardTitle, CardContent, Switch } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { isRumConsentGranted, setRumConsent } from '@/lib/rum/consent'
 
@@ -273,14 +272,14 @@ export default function PrivacyPage() {
           // 登录态确认中 ≠ 未登录:bootstrap 静默刷新还没跑完时就显「请先登录」,
           // 已登录用户会误判被踢出(与签到助手 HEAD 三态同型,2026-10-15 改判)。
           <div className="flex items-center justify-center gap-2 py-8 text-body text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="h-4 w-4" />
             {tc('loading')}
           </div>
         ) : !allow ? (
           <AuthGatePrompt message={tGate('loginRequired')} />
         ) : loading ? (
           <div className="flex items-center justify-center gap-2 py-8 text-body text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="h-4 w-4" />
             {tc('loading')}
           </div>
         ) : error ? (

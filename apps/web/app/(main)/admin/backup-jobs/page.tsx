@@ -21,9 +21,10 @@ import { RowDeleteButton } from '@/components/common/row-delete-button'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
-import { HardDriveDownload, Loader2, Play, RefreshCw, Settings2 } from 'lucide-react'
+import { HardDriveDownload, Play, RefreshCw, Settings2 } from 'lucide-react'
 
 import {
+  Loading,
   Badge,
   Button,
   Dialog,
@@ -33,7 +34,6 @@ import {
   DialogTitle,
   Input,
   Label,
-  Loader2 as LoaderIcon,
   Switch,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
@@ -311,7 +311,7 @@ export default function BackupJobsPage() {
             disabled={jobsQ.isFetching || busy}
           >
             {jobsQ.isFetching ? (
-              <LoaderIcon className="h-4 w-4 animate-spin" aria-hidden />
+              <Loading iconOnly size="md" className="h-4 w-4" />
             ) : (
               <RefreshCw className="h-4 w-4" aria-hidden />
             )}
@@ -374,7 +374,7 @@ export default function BackupJobsPage() {
         <div className="mt-3 flex items-center gap-2">
           <Button size="sm" disabled={busy} onClick={() => settingsMut.mutate()}>
             {settingsMut.isPending ? (
-              <LoaderIcon className="h-4 w-4 animate-spin" aria-hidden />
+              <Loading iconOnly size="md" className="h-4 w-4" />
             ) : null}
             <span>{translate('saveConfig')}</span>
           </Button>
@@ -431,7 +431,7 @@ export default function BackupJobsPage() {
               <span>{translate('cancel')}</span>
             </Button>
             <Button onClick={() => runMut.mutate(newName.trim())} disabled={runMut.isPending}>
-              {runMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
+              {runMut.isPending ? <Loading iconOnly size="md" className="h-4 w-4" /> : null}
               <span>{runMut.isPending ? translate('backingUp') : translate('startBackup')}</span>
             </Button>
           </DialogFooter>
@@ -441,7 +441,7 @@ export default function BackupJobsPage() {
       <ConfirmDialogRenderer />
       {jobsQ.isLoading && !dialogOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/60">
-          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-hidden />
+          <Loading iconOnly size="md" className="h-6 w-6 text-muted-foreground" />
         </div>
       )}
     </AdminPageContainer>

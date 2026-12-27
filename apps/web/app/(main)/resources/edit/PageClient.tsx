@@ -10,7 +10,8 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, Loader2 } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 
 import { fetchApi } from '@/lib/api'
 import { useAuth } from '@/hooks/use-auth'
@@ -173,7 +174,7 @@ export default function ResourceEditPage() {
   if (!ready && !isAuthenticated) {
     return (
       <div className="empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         {t('loading')}
       </div>
     )
@@ -182,7 +183,7 @@ export default function ResourceEditPage() {
   if (isAuthenticated && !user) {
     return (
       <div className="empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         {t('loading')}
       </div>
     )
@@ -214,7 +215,7 @@ export default function ResourceEditPage() {
   if (id && loadingDetail)
     return (
       <div className="empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         {t('loading')}
       </div>
     )

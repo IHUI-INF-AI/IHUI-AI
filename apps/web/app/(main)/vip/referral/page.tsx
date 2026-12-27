@@ -8,11 +8,11 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useCallback, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { Check, Copy, Loader2, TrendingUp, Users } from 'lucide-react'
+import { Check, Copy, TrendingUp, Users } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { copyTextToClipboard } from '@/lib/clipboard'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -86,7 +86,7 @@ export default function ReferralPage() {
   if (!ready) {
     return (
       <div className="mx-auto flex w-full max-w-5xl items-center justify-center px-4 py-12 text-body text-[var(--color-text-secondary)]">
-        <Loader2 className="mr-2 h-4 w-4 animate-spin" /> {tc('loading')}
+        <Loading iconOnly size="md" className="mr-2 h-4 w-4" /> {tc('loading')}
       </div>
     )
   }
@@ -101,7 +101,7 @@ export default function ReferralPage() {
 
       {isLoading ? (
         <div className="font-[weight:inherit] flex items-center gap-2 text-body text-[var(--color-text-secondary)]">
-          <Loader2 className="h-4 w-4 animate-spin" /> {tc('loading')}
+          <Loading iconOnly size="md" className="h-4 w-4" /> {tc('loading')}
         </div>
       ) : error ? (
         <ErrorState

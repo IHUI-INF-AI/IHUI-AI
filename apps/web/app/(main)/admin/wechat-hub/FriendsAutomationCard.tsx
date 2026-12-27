@@ -15,8 +15,8 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Loader2, ShieldCheck, UserPlus } from 'lucide-react'
-import { Button, Card, CardContent, Input, Label, Switch } from '@ihui/ui-react'
+import { ShieldCheck, UserPlus } from 'lucide-react'
+import { Loading, Button, Card, CardContent, Input, Label, Switch } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { ApiError } from '@ihui/api-client'
 // AGENTS §4:原生 confirm() 禁用，二次确认走项目自有 useConfirm 弹窗出口
@@ -171,7 +171,7 @@ export default function FriendsAutomationCard({ accountId }: { accountId: string
     return (
       <Card>
         <CardContent className="font-[weight:inherit] flex items-center gap-2 py-2 text-body text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           <span>{t('loadingRequests')}</span>
         </CardContent>
       </Card>
@@ -202,7 +202,7 @@ export default function FriendsAutomationCard({ accountId }: { accountId: string
               disabled={exporting || overviewQuery.isLoading}
               onClick={() => void handleExportAudit()}
             >
-              {exporting ? <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> : null}
+              {exporting ? <Loading iconOnly size="md" className="mr-2 h-3.5 w-3.5" /> : null}
               <span>{t('exportAudit')}</span>
             </Button>
             <Button
@@ -216,7 +216,7 @@ export default function FriendsAutomationCard({ accountId }: { accountId: string
               }}
             >
               {overviewQuery.isFetching ? (
-                <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+                <Loading iconOnly size="md" className="mr-2 h-3.5 w-3.5" />
               ) : null}
               <span>{t('scanNow')}</span>
             </Button>
@@ -269,7 +269,7 @@ export default function FriendsAutomationCard({ accountId }: { accountId: string
                   }}
                 >
                   {policyMutation.isPending ? (
-                    <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+                    <Loading iconOnly size="md" className="mr-2 h-3.5 w-3.5" />
                   ) : null}
                   <span>{t('saveLimit')}</span>
                 </Button>
@@ -368,7 +368,7 @@ export default function FriendsAutomationCard({ accountId }: { accountId: string
                         onClick={() => handleAccept(request)}
                       >
                         {pendingRequestId === request.requestId ? (
-                          <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+                          <Loading iconOnly size="md" className="mr-2 h-3.5 w-3.5" />
                         ) : null}
                         <span>{t('pass')}</span>
                       </Button>

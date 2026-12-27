@@ -7,8 +7,7 @@
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@ihui/ui-react'
+import { Loading, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@ihui/ui-react'
 import { Avatar } from '@/components/data/Avatar'
 import { fetchDynamicComments, PAGE_SIZE } from './helpers'
 import type { CirclePost } from './types'
@@ -52,7 +51,7 @@ export function CommentsDialog({ post, onClose }: Props) {
         <div className="max-h-[60vh] space-y-2 overflow-y-auto">
           {isLoading ? (
             <div className="py-10 text-center text-body text-muted-foreground">
-              <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 inline h-4 w-4" />
               {t('loading')}
             </div>
           ) : list.length === 0 ? (

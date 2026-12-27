@@ -12,8 +12,8 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Loader2, ShieldCheck } from 'lucide-react'
-import { Button, Input, Label, Switch } from '@ihui/ui-react'
+import { ShieldCheck } from 'lucide-react'
+import { Loading, Button, Input, Label, Switch } from '@ihui/ui-react'
 
 import type { WechatGroupWritePolicy } from '@ihui/types'
 import { wechatHubApi } from './wechat-hub-api'
@@ -75,7 +75,7 @@ export default function GroupWritePolicyCard({
   if (loading && !policy) {
     return (
       <div className="font-[weight:inherit] flex items-center gap-2 py-2 text-body text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin" />
+        <Loading iconOnly size="md" className="h-4 w-4" />
         <span>{t('loading')}</span>
       </div>
     )
@@ -165,7 +165,7 @@ export default function GroupWritePolicyCard({
                 })
               }}
             >
-              {mutation.isPending ? <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> : null}
+              {mutation.isPending ? <Loading iconOnly size="md" className="mr-2 h-3.5 w-3.5" /> : null}
               <span>{t('save')}</span>
             </Button>
             {targetsDraft && targetsLimit === null ? (

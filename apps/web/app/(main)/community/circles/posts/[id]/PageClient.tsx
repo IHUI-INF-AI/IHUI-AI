@@ -7,11 +7,11 @@
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { ArrowLeft, Loader2, MessageSquare, Trash2 } from 'lucide-react'
+import { ArrowLeft, MessageSquare, Trash2 } from 'lucide-react'
 
 import { generateArticleSchema } from '@/lib/seo/schema-article'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -79,7 +79,7 @@ export default function CirclePostDetailPage() {
   if (isLoading) {
     return (
       <div className="empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         {tc('loading')}
       </div>
     )
@@ -141,7 +141,7 @@ export default function CirclePostDetailPage() {
             disabled={deletePostMut.isPending}
           >
             {deletePostMut.isPending ? (
-              <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              <Loading iconOnly size="md" className="mr-1.5 h-3.5 w-3.5" />
             ) : (
               <Trash2 className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
             )}
