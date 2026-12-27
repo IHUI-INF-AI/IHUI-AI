@@ -398,6 +398,7 @@ describe('全部官方事项的脚本初稿', () => {
       true,
     )
     expect(officialStopReasonFor('personnel_stop', '个人申请停保')).toBe('个人原因解除')
+    expect(officialStopReasonFor('personnel_stop', '解除劳动合同')).toBe('用人单位辞退')
     expect(officialStopReasonFor('personnel_stop', '终止劳动合同')).toBe('劳动合同到期')
     expect(officialStopReasonFor('medical_stop', '个人申请停保')).toBe('在职人员解除/终止劳动合同')
     expect(officialStopReasonFor('medical_stop', '解除劳动合同')).toBe('在职人员解除/终止劳动合同')

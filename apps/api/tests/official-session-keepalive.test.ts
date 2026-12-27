@@ -25,6 +25,7 @@ import {
   encryptMedicalPayload,
   unwrapMedicalRefreshResponse,
 } from '../src/services/official-channel/medical-gateway-crypto.js'
+import { buildHrssProbeExpression } from '../src/services/official-channel/official-session-keepalive-scripts.js'
 import {
   bestMedicalTokenCookie,
   hashOfficialToken,
@@ -61,20 +62,16 @@ describe('官方网厅会话保活解析', () => {
   })
 
   it('医保单位网厅与个人网厅地址分开识别，单位业务页不参与个人网厅保活', () => {
-    expect(
-      isMedicalUnitHallUrl(
-        'https://wt.hs.ybj.jl.gov.cn:18443/hallUnit/#/insu-psn-redc',
-      ),
-    ).toBe(true)
+    expect(isMedicalUnitHallUrl('https://wt.hs.ybj.jl.gov.cn:18443/hallUnit/#/insu-psn-redc')).toBe(
+      true,
+    )
     expect(isMedicalUnitHallUrl('https://wt.hs.ybj.jl.gov.cn:18443/hallUnit/#/Home')).toBe(true)
-    expect(
-      isMedicalUnitHallUrl(
-        'https://wt.hs.ybj.jl.gov.cn:18443/hallPersonal/#/index',
-      ),
-    ).toBe(false)
-    expect(
-      isMedicalUnitHallUrl('https://wt.hs.ybj.jl.gov.cn:18443/hallEnter/#/personLogin'),
-    ).toBe(false)
+    expect(isMedicalUnitHallUrl('https://wt.hs.ybj.jl.gov.cn:18443/hallPersonal/#/index')).toBe(
+      false,
+    )
+    expect(isMedicalUnitHallUrl('https://wt.hs.ybj.jl.gov.cn:18443/hallEnter/#/personLogin')).toBe(
+      false,
+    )
   })
 
   it('旧页面防覆盖与刷新时间保留统一按票据语义识别 Cookie，兼容改版后的 Cookie 名', () => {
@@ -266,6 +263,48 @@ describe('官方网厅会话保活解析', () => {
     expect(isHrssProbeSuccess({ success: true })).toBe(true)
     expect(isHrssProbeSuccess({ code: '-1', message: '登录已过期' })).toBe(false)
     expect(isHrssProbeSuccess(undefined)).toBe(false)
+  })
+
+  it('人社页内探活必须再调用用户信息接口，getH5Url 通过但登录态失效时判失败', async () => {
+    const runProbe = async (userResponse: Record<string, unknown>) => {
+      const calls: string[] = []
+      const base = {
+        sendRequest(
+          path: string,
+          _payload: unknown,
+          ok: (value: Record<string, unknown>) => void,
+          _fail: (value: Record<string, unknown>) => void,
+        ) {
+          calls.push(path)
+          if (path === '/api/page/getH5Url.do') {
+            ok({ code: '1', resultData: { code: '1', message: '认证通过' } })
+            return
+          }
+          if (path === '/api/user/getUserInfo.do') {
+            ok(userResponse)
+            return
+          }
+          ok({ code: '-1', message: 'unexpected path' })
+        },
+      }
+      const doc = {
+        querySelector: () => ({ __vue__: { Base: base } }),
+        body: { firstElementChild: null },
+      }
+      const fn = new Function('document', 'window', `return ${buildHrssProbeExpression(1000)}`)
+      return { result: await fn(doc, {}), calls }
+    }
+
+    const expired = await runProbe({ code: '1', resultData: { data: null } })
+    expect(expired.result.ok).toBe(false)
+    expect(expired.calls).toEqual(['/api/page/getH5Url.do', '/api/user/getUserInfo.do'])
+
+    const alive = await runProbe({
+      code: '1',
+      resultData: { data: { currentUser: { name: '测试' } } },
+    })
+    expect(alive.result.ok).toBe(true)
+    expect(alive.calls).toEqual(['/api/page/getH5Url.do', '/api/user/getUserInfo.do'])
   })
 
   it('保活文件锁存在时自动入池应避让，避免旧页面 Cookie 覆盖刚刷新的号池', async () => {

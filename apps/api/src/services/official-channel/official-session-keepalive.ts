@@ -238,7 +238,6 @@ export function isMedicalRefreshSuccess(body: unknown): boolean {
   return MEDICAL_GATEWAY_SUCCESS_CODES.has(textOf(data.code).trim())
 }
 
-
 interface PageInfo {
   url: string
   title: string
@@ -1032,6 +1031,72 @@ async function runMedicalKeepalive(): Promise<OfficialKeepaliveChannelResult> {
   }
 }
 
+interface HrssServerCandidateOutcome {
+  usable: OfficialSessionPayload | null
+  probed: Awaited<ReturnType<typeof probeHrssServerSession>> | null
+  renewDetail: string
+}
+
+/**
+ * 用服务端直连探测号池里的人社会话，失效时尝试统一认证静默换票。
+ * 返回已写回续期票据和 lastRefreshedAt 的可用载荷，避免页面探活误判后继续用失效 Cookie。
+ */
+async function probeHrssServerCandidates(
+  payloads: OfficialSessionPayload[],
+): Promise<HrssServerCandidateOutcome> {
+  let lastResult: Awaited<ReturnType<typeof probeHrssServerSession>> | null = null
+  let lastRenewDetail = ''
+  const proactiveIntervalMs = 30 * 60_000
+  for (const candidate of payloads) {
+    const probed = await probeHrssServerSession(candidate)
+    lastResult = probed
+    let activeProbed = probed
+    let usable: OfficialSessionPayload | null = probed.ok ? candidate : null
+    if (probed.ok) {
+      // 业务票仍有效时也定期回访一次官方统一认证链：既确认主会话仍存活，
+      // 能换到新票就提前轮换并复核，不能换也保持当前有效会话，避免等票据过期才发现。
+      const lastAttempt = candidate.lastSsoRenewAt
+        ? Date.parse(candidate.lastSsoRenewAt)
+        : Number.NaN
+      if (!Number.isFinite(lastAttempt) || Date.now() - lastAttempt > proactiveIntervalMs) {
+        const renewed = await renewHrssSessionViaSso(candidate)
+        lastRenewDetail = renewed.detail
+        if (renewed.renewed) {
+          const recheck = await probeHrssServerSession(renewed.payload)
+          if (recheck.ok) {
+            usable = renewed.payload
+            activeProbed = recheck
+          } else {
+            // 新票复核未通过时不替换原有效会话，但同样记录尝试时间，避免下一轮继续高频回访。
+            usable = { ...candidate, lastSsoRenewAt: new Date().toISOString() }
+          }
+        } else {
+          usable = { ...candidate, lastSsoRenewAt: new Date().toISOString() }
+        }
+      }
+    }
+    if (!probed.ok && probed.status === 'expired') {
+      // 业务票过期时，若号池里的吉林省统一认证 Cookie 仍有效，先走官方 loginByJsb 静默换票再复核。
+      const renewed = await renewHrssSessionViaSso(candidate)
+      lastRenewDetail = renewed.detail
+      if (renewed.renewed) {
+        const recheck = await probeHrssServerSession(renewed.payload)
+        lastResult = recheck
+        if (recheck.ok) {
+          usable = renewed.payload
+          activeProbed = recheck
+        }
+      }
+    }
+    if (usable) {
+      const updated = applyHrssSetCookies(usable, activeProbed.setCookies)
+      updated.lastRefreshedAt = new Date().toISOString()
+      return { usable: updated, probed: activeProbed, renewDetail: lastRenewDetail }
+    }
+  }
+  return { usable: null, probed: lastResult, renewDetail: lastRenewDetail }
+}
+
 async function runHrssKeepalive(): Promise<OfficialKeepaliveChannelResult> {
   const startedAt = Date.now()
   const payload = await loadLatestOfficialSessionPayload('hrss')
@@ -1047,74 +1112,26 @@ async function runHrssKeepalive(): Promise<OfficialKeepaliveChannelResult> {
         durationMs: Date.now() - startedAt,
       }
     }
-    // 没有打开的人社页面时，直接由服务端按官方国密协议逐个探测号池账号，
-    // 最近一次失效但其他已保存账号仍有效时自动切换并置顶，避免整渠道误判掉线。
-    let lastResult: Awaited<ReturnType<typeof probeHrssServerSession>> | null = null
-    let lastRenewDetail = ''
-    const proactiveIntervalMs = 30 * 60_000
-    for (const candidate of payloads) {
-      const probed = await probeHrssServerSession(candidate)
-      lastResult = probed
-      let activeProbed = probed
-      let usable = probed.ok ? candidate : null
-      if (probed.ok) {
-        // 业务票仍有效时也定期回访一次官方统一认证链：既确认主会话仍存活，
-        // 能换到新票就提前轮换并复核，不能换也保持当前有效会话，避免等票据过期才发现。
-        const lastAttempt = candidate.lastSsoRenewAt
-          ? Date.parse(candidate.lastSsoRenewAt)
-          : Number.NaN
-        if (!Number.isFinite(lastAttempt) || Date.now() - lastAttempt > proactiveIntervalMs) {
-          const renewed = await renewHrssSessionViaSso(candidate)
-          lastRenewDetail = renewed.detail
-          if (renewed.renewed) {
-            const recheck = await probeHrssServerSession(renewed.payload)
-            if (recheck.ok) {
-              usable = renewed.payload
-              activeProbed = recheck
-            } else {
-              // 新票复核未通过时不替换原有效会话，但同样记录尝试时间，避免下一轮继续高频回访。
-              usable = { ...candidate, lastSsoRenewAt: new Date().toISOString() }
-            }
-          } else {
-            usable = { ...candidate, lastSsoRenewAt: new Date().toISOString() }
-          }
-        }
-      }
-      if (!probed.ok && probed.status === 'expired') {
-        // 业务票过期时，若号池里的吉林省统一认证 Cookie 仍有效，先走官方 loginByJsb 静默换票再复核。
-        const renewed = await renewHrssSessionViaSso(candidate)
-        lastRenewDetail = renewed.detail
-        if (renewed.renewed) {
-          const recheck = await probeHrssServerSession(renewed.payload)
-          lastResult = recheck
-          if (recheck.ok) {
-            usable = renewed.payload
-            activeProbed = recheck
-          }
-        }
-      }
-      if (usable) {
-        const updated = applyHrssSetCookies(usable, activeProbed.setCookies)
-        updated.lastRefreshedAt = new Date().toISOString()
-        const saved = await saveOfficialSessionPayload(updated)
-        return {
-          channel: 'hrss',
-          action: 'probed',
-          ok: true,
-          code: activeProbed.code || '1',
-          message: HRSS_KEEPALIVE_SUCCESS_MESSAGE,
-          saved: !!saved,
-          durationMs: Date.now() - startedAt,
-        }
+    const outcome = await probeHrssServerCandidates(payloads)
+    if (outcome.usable) {
+      const saved = await saveOfficialSessionPayload(outcome.usable)
+      return {
+        channel: 'hrss',
+        action: 'probed',
+        ok: true,
+        code: outcome.probed?.code || '1',
+        message: HRSS_KEEPALIVE_SUCCESS_MESSAGE,
+        saved: !!saved,
+        durationMs: Date.now() - startedAt,
       }
     }
-    const probed = lastResult
+    const probed = outcome.probed
     return {
       channel: 'hrss',
       action: probed?.status === 'expired' ? 'expired' : 'error',
       ok: false,
       code: probed?.code,
-      message: probed?.message || lastRenewDetail || '人社服务端探活未通过',
+      message: probed?.message || outcome.renewDetail || '人社服务端探活未通过',
       durationMs: Date.now() - startedAt,
     }
   }
@@ -1167,12 +1184,49 @@ async function runHrssKeepalive(): Promise<OfficialKeepaliveChannelResult> {
       probed = await probeHrssInPage(session)
     }
     if (!probed.ok) {
+      // 页内探活失败时再走服务端直连复核与统一认证静默换票；页面上的旧 Cookie 不能作为成功依据。
+      const poolPayloads = await listOfficialSessionPayloads('hrss')
+      const recovered = await probeHrssServerCandidates(poolPayloads)
+      if (recovered.usable && recovered.probed) {
+        const savedPool = await saveOfficialSessionPayload(recovered.usable)
+        const restored = await restoreLatestOfficialSession(
+          'hrss',
+          session,
+          OFFICIAL_SESSION_ENTRY_URLS.hrss,
+        ).catch(() => null)
+        if (restored) {
+          const after = await readPageInfo(session)
+          const saved = await saveAfterKeepalive('hrss', session, after, recovered.usable)
+          return {
+            channel: 'hrss',
+            action: 'restored',
+            ok: true,
+            code: recovered.probed.code || '1',
+            message: recovered.probed.message || '人社登录态已续期并恢复',
+            saved: saved || !!savedPool,
+            durationMs: Date.now() - startedAt,
+          }
+        }
+        return {
+          channel: 'hrss',
+          action: 'probed',
+          ok: true,
+          code: recovered.probed.code || '1',
+          message: recovered.probed.message || '人社登录态已续期（页面恢复待下次）',
+          saved: !!savedPool,
+          durationMs: Date.now() - startedAt,
+        }
+      }
       return {
         channel: 'hrss',
-        action: textLoggedIn ? 'expired' : 'idle',
+        action: textLoggedIn || recovered.probed?.status === 'expired' ? 'expired' : 'idle',
         ok: false,
-        code: probed.code,
-        message: probed.message || '人社会话探活未通过',
+        code: recovered.probed?.code || probed.code,
+        message:
+          recovered.probed?.message ||
+          recovered.renewDetail ||
+          probed.message ||
+          '人社会话探活未通过',
         durationMs: Date.now() - startedAt,
       }
     }
