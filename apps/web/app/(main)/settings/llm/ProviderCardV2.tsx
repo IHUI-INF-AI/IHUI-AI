@@ -478,7 +478,7 @@ export function ProviderCardV2({
                           onClick={() => testModelMut.mutate(m.id)}
                           disabled={testModelMut.isPending || !provider.hasApiKey}
                         >
-                          {testModelMut.isPending ? <Loading iconOnly size="md" className="h-3 w-3" /> : <Zap />}
+                          {testModelMut.isPending ? <Loading iconOnly size="md" /> : <Zap />}
                         </Button>
                       </span>
                     </Tooltip>
