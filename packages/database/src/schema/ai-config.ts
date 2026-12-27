@@ -145,6 +145,12 @@ export const aiModelConfigModels = pgTable(
       scale: 6,
       mode: 'number',
     }),
+    // 2026-12-27 成本来源分账：官方指导价/售价倒推/历史未核验均不得冒充真实采购成本。
+    // 只有带凭证核验后的 verified_purchase / account_pool_package 计入真实毛利。
+    costSource: varchar('cost_source', { length: 32 }).default('unverified').notNull(),
+    costEvidenceRef: varchar('cost_evidence_ref', { length: 500 }),
+    costVerifiedAt: timestamp('cost_verified_at', { withTimezone: true }),
+    costNote: text('cost_note'),
     enabled: boolean('enabled').default(true),
     defaultParams: jsonb('default_params').default({}),
     isDefault: boolean('is_default').default(false),

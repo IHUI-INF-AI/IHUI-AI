@@ -166,6 +166,11 @@ export const aiPricing = pgTable(
     perUnitPrice: numeric('per_unit_price', { precision: 18, scale: 6, mode: 'number' }),
     // 平台上游成本价(分/单位),仅媒体行使用;null = 未配置,不写 ai_cost_records
     costUnitPrice: numeric('cost_unit_price', { precision: 18, scale: 6, mode: 'number' }),
+    // 2026-12-27 媒体成本来源分账：只有带凭证核验的真实采购/号池套餐可计入真实毛利
+    costSource: varchar('cost_source', { length: 32 }).default('unverified').notNull(),
+    costEvidenceRef: varchar('cost_evidence_ref', { length: 500 }),
+    costVerifiedAt: timestamp('cost_verified_at', { withTimezone: true }),
+    costNote: text('cost_note'),
     // per_call 三档价(分/次):{ le256k, mid, gt512k }
     tieredCallPrices: jsonb('tiered_call_prices'),
     // per_video 计价单位:'call'(按次) | 'second'(按秒)

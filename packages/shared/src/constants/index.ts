@@ -27,6 +27,8 @@ export * from './model-catalog'
 export * from './model-names'
 // 2026-11-03 跨端对齐:模型编辑只读字段清单上收共享(web 置灰 / RN 编辑 / 驱动层 payload 同源)
 export * from './model-edit'
+// 成本来源单一真相源（2026-12-27）：官方指导价 ≠ 真实上游采购成本；API/后台/大屏同读
+export * from './model-cost-source'
 export * from './web-portal'
 export * from './webview-bridge'
 export * from './about-sections'
