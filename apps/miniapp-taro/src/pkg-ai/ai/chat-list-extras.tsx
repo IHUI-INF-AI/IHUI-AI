@@ -27,7 +27,7 @@ const recordBackIcon = '/pkg-ai/assets/record_back.png'
 
 type Translate = (key: string) => string
 
-/** 列表头:加载更早 + 智能体引导(tishi)+ 欢迎区/建议项。 */
+/** 列表头:加载更早 + 智能体引导(tishi)+ 欢迎区。 */
 interface ChatListHeaderProps {
   t: Translate
   earlierHasMore: boolean
@@ -36,8 +36,6 @@ interface ChatListHeaderProps {
   agent?: { prologue?: string } | null
   tishiShow: boolean
   onToggleTishi: () => void
-  suggestions: readonly string[]
-  onSuggestion: (text: string) => void
   /** 仅在列表为空时展示欢迎区(与页面 `!messages.length` 同判据) */
   showWelcome: boolean
   tokenBalance?: number
@@ -53,8 +51,6 @@ export function ChatListHeader({
   agent,
   tishiShow,
   onToggleTishi,
-  suggestions,
-  onSuggestion,
   showWelcome,
   tokenBalance,
   isLoggedIn,
@@ -65,7 +61,12 @@ export function ChatListHeader({
       {/* D20 留尾2:加载更早消息入口(仅服务端回放且首页 hasMore=true 时出现;
           失败不清已回放内容,入口保留可重试;前插后不强制滚底,不拽走阅读位置) */}
       {earlierHasMore ? (
-        <Button variant="bare" className="load-earlier" onClick={onLoadEarlier} hoverClass="opacity-60">
+        <Button
+          variant="bare"
+          className="load-earlier"
+          onClick={onLoadEarlier}
+          hoverClass="opacity-60"
+        >
           <Text className="load-earlier-text">
             {loadingEarlier ? t('ai.chat.earlierLoading') : t('ai.chat.loadEarlier')}
           </Text>
@@ -73,7 +74,12 @@ export function ChatListHeader({
       ) : null}
       {/* 智能体引导说明(对齐原 ai_assistant.vue tishi_block + tishi_box,仅选中智能体时显示) */}
       {agent ? (
-        <Button variant="bare" className="tishi-block" onClick={onToggleTishi} hoverClass="opacity-60">
+        <Button
+          variant="bare"
+          className="tishi-block"
+          onClick={onToggleTishi}
+          hoverClass="opacity-60"
+        >
           {tishiShow ? (
             <LineIcon
               name="x"
@@ -130,18 +136,6 @@ export function ChatListHeader({
               onRecharge={onRecharge}
             />
           ) : null}
-          <View className="suggest-list">
-            {suggestions.map((s, i) => (
-              <Button variant="bare"
-                key={i}
-                className="suggest-item"
-                onClick={() => onSuggestion(s)}
-                hoverClass="opacity-60"
-              >
-                <Text>{s}</Text>
-              </Button>
-            ))}
-          </View>
         </View>
       ) : null}
     </>

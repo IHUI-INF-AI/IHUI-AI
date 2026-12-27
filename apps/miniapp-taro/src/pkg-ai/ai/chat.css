@@ -10,8 +10,8 @@
   height: 100vh;
   background: var(--color-background);
   /* input-box-content 改 fixed 后,page 需要预留底部空间避免 ScrollView 底部内容被遮挡
-     高度估算:tool-icons 40rpx + 间距 8rpx + input-area ~120rpx + safe-area ~34rpx ≈ 210rpx */
-  padding-bottom: 210rpx;
+     高度估算:快捷按钮行 ~80rpx + tool-icons 40rpx + 间距 8rpx + input-area ~120rpx + safe-area ~34rpx ≈ 290rpx */
+  padding-bottom: 300rpx;
   box-sizing: border-box;
 }
 .safe-area-bottom {
@@ -62,20 +62,6 @@
   margin-top: var(--spacing-sm);
   font-size: var(--text-body-sm);
   color: var(--color-muted-foreground);
-}
-.suggest-list {
-  margin-top: var(--spacing-2xl);
-}
-.suggest-item {
-  display: inline-block;
-  margin: var(--spacing-xs-loose);
-  padding: var(--spacing-sm) var(--spacing-md-loose);
-  background: var(--color-card);
-  border: 2rpx solid var(--color-line-container);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-elevation-sm);
-  font-size: var(--text-body-sm);
-  color: var(--color-foreground);
 }
 .msg-item {
   display: flex;
@@ -191,6 +177,13 @@
   margin-right: var(--spacing-md);
 }
 
+/* 作业拍照批改快捷按钮行:对齐 RN ChatInputBar.quickPromptRow
+   (水平 padding 走 spacing-md、底部 spacing-sm),按钮本体样式全部由 QuickActionButton 固定。 */
+.quick-action-row {
+  display: flex;
+  align-items: center;
+  padding: 0 var(--spacing-md) var(--spacing-sm);
+}
 .tool-icons {
   display: flex;
   align-items: center;

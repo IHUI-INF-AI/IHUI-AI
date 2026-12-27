@@ -513,12 +513,6 @@
     },
     "title": "AI 어시스턴트",
     "inputPlaceholder": "질문 입력…",
-    "suggestions": [
-      "시를 써주세요",
-      "양자역학을 설명해주세요",
-      "코드를 작성해주세요",
-      "이 문장을 번역해주세요"
-    ],
     "stop": "중지",
     "clear": "삭제",
     "clearConfirm": "현재 대화를 삭제하시겠습니까?",
@@ -7147,7 +7141,10 @@
     "suggestions": "개선 제안",
     "emptyHint": "사진을 찍고 전송하면 점수, 총평, 문항별 해설을 함께 받습니다",
     "tipOne": "페이지 전체를 고르게 밝게, 반사 없이 촬영하세요",
-    "tipTwo": "여러 장은 순서대로 찍으면 같은 문항 번호를 자동으로 합칩니다"
+    "tipTwo": "여러 장은 순서대로 찍으면 같은 문항 번호를 자동으로 합칩니다",
+    "uploadFailed": "이미지 업로드 실패",
+    "chatQuickPrompt": "이 숙제를 채점해줘",
+    "chatQuickPromptHint": "숙제 사진을 올린 뒤 한 번 누르면 바로 전송, 입력 필요 없음"
   },
   "functionCatalog": {
     "title": "모든 기능",

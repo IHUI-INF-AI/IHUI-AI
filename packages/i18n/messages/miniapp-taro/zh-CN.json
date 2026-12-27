@@ -513,12 +513,6 @@
     },
     "title": "AI 助手",
     "inputPlaceholder": "输入你的问题…",
-    "suggestions": [
-      "帮我写一首诗",
-      "解释量子力学",
-      "写一段代码",
-      "翻译这段话"
-    ],
     "stop": "停止",
     "clear": "清空",
     "clearConfirm": "确定要清空当前对话吗?",
@@ -7147,7 +7141,10 @@
     "suggestions": "改进建议",
     "emptyHint": "拍照后点发送，AI 会把分数、评语和逐题解析一起给你",
     "tipOne": "尽量拍全整页、光线均匀、字迹不反光",
-    "tipTwo": "多页作业按顺序拍，AI 会自动合并同一题号"
+    "tipTwo": "多页作业按顺序拍，AI 会自动合并同一题号",
+    "uploadFailed": "图片上传失败",
+    "chatQuickPrompt": "帮我批改这份作业",
+    "chatQuickPromptHint": "上传作业图后点一下直接发送，不用打字"
   },
   "functionCatalog": {
     "title": "全部功能",

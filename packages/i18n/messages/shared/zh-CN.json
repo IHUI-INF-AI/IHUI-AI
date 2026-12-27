@@ -5124,12 +5124,6 @@
     },
     "title": "AI 助手",
     "inputPlaceholder": "输入你的问题…",
-    "suggestions": [
-      "帮我写一首诗",
-      "解释量子力学",
-      "写一段代码",
-      "翻译这段话"
-    ],
     "stop": "停止",
     "clear": "清空",
     "clearConfirm": "确定要清空当前对话吗?",

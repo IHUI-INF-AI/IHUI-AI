@@ -506,7 +506,7 @@ export function GenAppWorkspaceHost() {
               type="button"
               onClick={() => activeTab && setFullscreen(activeTab.key, !activeTab.fullscreen)}
               aria-label={isFullscreen ? t('exitFullscreen') : t('fullscreen')}
-              className="rounded-lg border border-line-container text-slate-600 hover:bg-slate-50"
+              className="rounded-md border border-line-container text-slate-600 hover:bg-slate-50"
             >
               {isFullscreen ? <Minimize2 /> : <Maximize2 />}
             </Button>

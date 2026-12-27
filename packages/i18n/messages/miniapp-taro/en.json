@@ -513,12 +513,6 @@
     },
     "title": "AI Assistant",
     "inputPlaceholder": "Ask a question…",
-    "suggestions": [
-      "Write me a poem",
-      "Explain quantum mechanics",
-      "Write some code",
-      "Translate this text"
-    ],
     "stop": "Stop",
     "clear": "Clear",
     "clearConfirm": "Clear the current conversation?",
@@ -7147,7 +7141,10 @@
     "suggestions": "Suggestions",
     "emptyHint": "Take a photo and tap send; AI returns scores, comments and per-question analysis",
     "tipOne": "Capture the whole page with even light and no glare",
-    "tipTwo": "Shoot multiple pages in order; AI merges the same question numbers"
+    "tipTwo": "Shoot multiple pages in order; AI merges the same question numbers",
+    "uploadFailed": "Image upload failed",
+    "chatQuickPrompt": "Grade this homework",
+    "chatQuickPromptHint": "Upload homework photos and tap to send directly, no typing needed"
   },
   "functionCatalog": {
     "title": "All features",
