@@ -337,7 +337,14 @@ Chromium)的纸面判据;本版把 `classify_browser_action` 第一次真正接�
   `zoom/find/reader/translate/print/print_pdf/page_source/save_page/downloads/permissions/
   clear_data/extensions/site_mode/network` 仅停靠浏览器实现,独立窗遗留分支未做对等(已无入口)。
 - `clipboard operation=read` 需要开启 `computer_control`(默认关),未开启返回
-  `COMPUTER_CONTROL_REQUIRED`;不提供 raw eval(固定脚本模板)。
+  `COMPUTER_CONTROL_REQUIRED`;不提供 raw eval(固定脚本模板)。P6 真机自检只验证默认权限拦截
+  与空文本写入参数拒绝,不自动写/读系统剪贴板,避免改动用户当前剪贴板内容;实际读写清走同一
+  `computer_control` 授权边界。
+- `print` 动作会拉起 WebView2 原生打印界面(含系统对话框),无人值守的自动自检不触发它,避免
+  原生模态框卡住进程;无界面导出由 `print_pdf` 承担(P6 真机已验证生成 `%PDF-` 文件)。
+- `translate` 在线翻译调用免费 MyMemory 接口,受外网连通与每日免费配额影响;P6 自检在纯中文
+  页面走真实动作链路返回 `state:"noop"`,不消耗外网配额;联网译文由 `browser_translate` 单测
+  与人工页面验证覆盖,不作为离线自检的硬依赖。
 - 工作流上限 50 条、每条 200 步;定时最小周期 30 秒,重试最多 5 次 / 间隔 5000ms。
 - `type` 对 React 受控组件先清 `_valueTracker` 记账(2026-12-04):只走原型 setter
   会让 DOM 值变了而 React 认为"没变",`onChange` 不触发 —— 表现为「填进去了,提交时
@@ -465,7 +472,7 @@ new_tab(验开窗)→ 收尾关窗。
 提示条/确认条",也证明不了哨兵回路带 per-webview 令牌能走通。
 
 2026-12-27 起在「new_tab after closed」之后追加 **44 步扩展真机自检**(右侧停靠浏览器形态,
-自检进程 `navigate` 走 dock 停靠标签):wait_for_element → snapshot → get_attribute(ref 句柄) → hover →
+自检进程 `navigate` 走 dock 停靠标签;截至 P6 全量 137 步 = 29 基础 + 44 扩展 + 64 P6 收口):wait_for_element → snapshot → get_attribute(ref 句柄) → hover →
 press_key(Enter) → select_option → fill_form(两字段) → extract_data(outline) →
 page_markdown(full) → wait_for(text) → wait_for(networkIdle) → click #fetchBtn →
 console_messages → network_requests → network_har → wait_for_response →
@@ -484,7 +491,28 @@ emulate get 状态回读 → emulate reset → 页面恢复原始宽度/时区/�
 测试页由本地两个端口提供(主页面 + 跨域 iframe 页 = 不同源)、`/api/ping` 回 JSON、
 `/frame.html` 回同源 iframe 页、`/download/<name>` 以 `Content-Disposition: attachment` 回附件。
 
-**本次实测(2026-12-27,P5,本机真实 WebView2,右侧停靠浏览器形态,独立标识 `com.ihui.desktop.selftest`)**:
+**本次实测(2026-12-27,P6,本机真实 WebView2,右侧停靠浏览器形态,独立标识 `com.ihui.desktop.selftest`)**:
+`ok=true`,137 步(131 步通过 + 6 步预期否定断言),全程 53,978ms,截图 96,788 字节(1701×1245)。
+P6 收口在 `wait_for_download` 之后再加 **64 步**(`p6:` 前缀,独立 selftest profile):control / history →
+containers list/create/rename/delete → 第二历史页 + back/forward/back → library 书签 add/update/list/
+export/remove/import + history list → request_rules add mock → 页面 fetch 真命中伪造响应 → remove 计数复原 →
+session 导出 Cookie+local/sessionStorage → 清除 → 导入还原 → page_source saveTo → save_page `.html`/`.mhtml` →
+print_pdf 校验 `%PDF-` 魔数与字节数 → downloads list/clear → permissions list/set geolocation/clear →
+zoom 125% 视口变化+reset → find 命中计数+清空 → reader 进入/退出还原 → site_mode 移动版 UA 真重载+桌面版恢复 →
+network offline 让 fetch 失败+reset 恢复 → clipboard 默认权限拦截与空写入参数拒绝(不碰系统剪贴板) →
+workflow record_start→type+click→record_stop→清空页面→run 还原真实结果→delete →
+translate 纯中文页 zh-CN 返回 noop(不消耗外网配额) → clear_data origin/autofill/site →
+extensions 临时本地扩展 add/list/disable/open options 新标签/切回关标签/remove → home 导航到主页。
+P6 阶段 64 步中 62 步通过 + 2 步预期否定断言(`COMPUTER_CONTROL_REQUIRED` / `PARAM_INVALID`)。
+关键真机读数:request_rules mock 命中返回 `ok:200:P6MOCK:...`;session 导出 `cookieCount=1 /
+localStorageCount=2 / sessionStorageCount=1` 并导入还原;print_pdf 235,695 字节、`%PDF-` 魔数;
+find 命中 `count=2`;workflow 录制 2 步回放 `executed=2 / succeeded=2 / failed=0` 且页面 `#out`
+变「结果:工作流自检」;extensions 临时扩展加载成功并打开 `chrome-extension://<id>/options.html`;
+home 同步把活动标签导航到 `https://aizhs.top/`。P6 期间另发现并修复自检自身栈溢出:展开后的
+async 状态机过大导致 tokio worker 栈溢出,已把 P6 段拆成 5 个 `Box::pin(async { ... })` 段执行。
+证据:`docs/benchmark-evidence/2026-12/desktop-browser-ai-selftest-2026-12-27-p6.json` 与同名 `.png`。
+
+**P5 实测留档(2026-12-27,P5,本机真实 WebView2,右侧停靠浏览器形态,独立标识 `com.ihui.desktop.selftest`)**:
 `ok=true`,73 步(69 步通过 + 4 步预期否定断言),全程 39,340ms,截图 97,135 字节。
 扩展 44 步全 ok,覆盖上列全部动作;关键真机事实:跨域 iframe 点击后框内标题变为
 「跨域已点击」、跨域 iframe 内发起 `/api/ping` 后 `wait_for {frameId, networkIdle}` 实测通过
@@ -519,8 +547,8 @@ P4 实测留档:跨域 iframe 整页截图返回 `source="cdp-frame-tiles"`、`w
 `navigator.language/languages` 与 `Accept-Language` 仍停宿主语言;现在 locale 模拟同时按当前 UA
 下发 `acceptLanguage`,并记录覆盖前 UA/语言基线用于 reset 还原,页面语言检测与 Intl 一致。
 
-证据:`docs/benchmark-evidence/2026-12/desktop-browser-ai-selftest-2026-12-27-p5.json` 与同名 `.png`
-(P4 73 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p4.json` / `.png`,
+证据:P6 最新见 `docs/benchmark-evidence/2026-12/desktop-browser-ai-selftest-2026-12-27-p6.json` 与同名 `.png`
+(137 步);P5 73 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p5.json` / `.png`;P4 73 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p4.json` / `.png`,
 P3 72 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p3.json` / `.png`,
 67 步版本见 `desktop-browser-ai-selftest-2026-12-27-p2.json` / `.png`,
 62 步版本见 `desktop-browser-ai-selftest-2026-12-27.json` / `.png`)。
