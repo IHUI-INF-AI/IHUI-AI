@@ -68,6 +68,7 @@ bash scripts/build-ios-simulator.sh
 | 4 | App 里版本还是 `1.40.7` / `104007000`，源码已是 1.40.8 | `expo prebuild` 只在生成工程那一刻把 `app.json` 的版本**写死**进 `ios/AI/Info.plist`，之后升版本重编不会自更新 | 每次构建前用 `PlistBuddy` 回填并自检（脚本第 5、7 步） |
 | 5 | `xcrun simctl io booted screenshot <共享目录>/x.png` 报 Cocoa 513 权限错 | 模拟器进程无共享目录写权限 | 先写 `$HOME/x.png` 再 `cp` 到共享目录 |
 | 6 | 有些 `vm type` 命令没生效、`nohup` 类操作难确认 | 虚拟机桌面焦点不在终端窗口，键盘输入落到别的窗口 | 先确认焦点（`Cmd+Tab` / 点终端窗口）再输；关键动作落文件自证（`*.txt` 日志） |
+| 7 | 2026-12-28 重编自检失败：`Print: Entry, ":CFBundleVersion", Does Not Exist`（`[ios-sim] 版本 104008000 → 构建号 ` 空） | 脚本第 2 步用 `node -e` 把 `scripts/app-version-code.mjs` 路径塞进 `process.argv[1]` 再 `import`，正好撞上它末尾的 `isDirectRun` 判断 → 模块 CLI 的 `main()` 先多打一行纯数字 `104008000`，`read` 把首行当成 `APP_VERSION`、`APP_BUILD` 拿空 | 第 2 步改走 CLI `node scripts/app-version-code.mjs --json`（单 token `{"version":"1.40.8","code":104008000}`）再解析；实测打印 `版本 1.40.8 → 构建号 104008000`、回填与自检通过 |
 
 ## 验收判据（构建后必须现读）
 
@@ -105,7 +106,7 @@ xcrun simctl install booted "$APP" && xcrun simctl launch booted ai.ihui.mobile 
 - **踩坑（QMP 逐键输入不可靠）**：用 QEMU QMP 逐键敲 361 位令牌（13s）后点「用令牌登录」，`log show` 里 `Task <E8E4…>.<80> response_status=401`（request_bytes=463）；同一枚 `tok.txt` 原文在虚拟机里 `urllib /api/auth/me` 返回 200 ⇒ 逐键模拟丢/错了字符（对比可见尾串由 `E6wJ25pWarTff3ckk` 变成 `E6w5parTff3ckk`）。
 - **正解（走模拟器剪贴板）**：`xcrun simctl pbcopy booted < tok.txt` 把原文塞进模拟器剪贴板；先点输入框聚焦，再用 QMP 发 ⌘A（`meta_l+a`）+ ⌘V（`meta_l+v`）粘贴原文，然后点「用令牌登录」→ 立刻进主页（`/api/auth/me` 200）。
 - **冷启动复验**：`simctl terminate` + `launch` 后直接进「智能体」主页（不回登录页），钥匙串登录态跨冷启动保持；随后在主页点「重试」加载列表。
-- **小缺口已修（2026-12-28）**：原主页列表错误态的「重试」按钮只调 `load()` 重取智能体列表，不调 `loadTokenBalance()`（`AgentScreen.tsx` `onRetry`）——超时重试后「剩余智汇值」仍显示「—」，切一次页签（回屏 focus 刷新）才补上 50.1 万。修法：`AgentScreen` 抽 `reloadAll = Promise.allSettled([load(), loadTokenBalance()])`，回屏刷新 `useRefreshOnFocus(reloadAll)`、下拉刷新 `onRefresh`、列表错误态 `onRetry` 三处统一调 `reloadAll()`；回归用例 `apps/mobile-rn/tests/agent-screen.test.tsx`「列表『重试』与『下拉刷新』都会连带重取智汇值余额」钉住（7/7 通过，ESLint 0 错，改动文件 tsc 0 错）。
+- **小缺口已修（2026-12-28）**：原主页列表错误态的「重试」按钮只调 `load()` 重取智能体列表，不调 `loadTokenBalance()`（`AgentScreen.tsx` `onRetry`）——超时重试后「剩余智汇值」仍显示「—」，切一次页签（回屏 focus 刷新）才补上 50.1 万。修法：`AgentScreen` 抽 `reloadAll = Promise.allSettled([load(), loadTokenBalance()])`，回屏刷新 `useRefreshOnFocus(reloadAll)`、下拉刷新 `onRefresh`、列表错误态 `onRetry` 三处统一调 `reloadAll()`；回归用例 `apps/mobile-rn/tests/agent-screen.test.tsx`「列表『重试』与『下拉刷新』都会连带重取智汇值余额」钉住（7/7 通过，ESLint 0 错，改动文件 tsc 0 错）。重编模拟器复验（2026-12-28 00:51，构建自检通过、install rc=0、launch pid 64942）：新包启动后主页正常、钥匙串登录态保持、「剩余智汇值」显示 50.1 万。
 - **「我的」页签实测**：系统管理员、5***@qq.com、186\*\*\*\*9808、已认证、智汇值 501303、我的订单 4。
 - **网络注意再证**：`fast.aizhs.top:8443` 断断续续超时（`Operation timed out @30s`），点重试或重启 App 即可恢复。
 - **截图存档**：`dist/ios/ios-simulator-1-40-8-ui-login-home.png`（本机交付物，界面登录后主页全量加载态）。
