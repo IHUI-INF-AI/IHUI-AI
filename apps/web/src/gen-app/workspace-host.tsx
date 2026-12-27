@@ -372,7 +372,7 @@ export function GenAppWorkspaceHost() {
                   )}
                   <span className="truncate">{tab.title}</span>
                   {tab.mode === 'public' && (
-                    <span className="rounded bg-slate-200 px-1 text-size-badge text-slate-500">
+                    <span className="rounded-md bg-slate-200 px-1 text-size-badge text-slate-500">
                       {t('publicLabel')}
                     </span>
                   )}
@@ -510,7 +510,7 @@ export function GenAppWorkspaceHost() {
               type="button"
               onClick={() => activeTab && setFullscreen(activeTab.key, !activeTab.fullscreen)}
               aria-label={isFullscreen ? t('exitFullscreen') : t('fullscreen')}
-              className="rounded-lg border border-line-container text-slate-600 hover:bg-slate-50"
+              className="rounded-md border border-line-container text-slate-600 hover:bg-slate-50"
             >
               {isFullscreen ? <Minimize2 /> : <Maximize2 />}
             </Button>
