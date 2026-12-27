@@ -988,9 +988,8 @@ export async function runSteps(
           break
         }
         case 'uploadFile': {
-          const rawValue = step.value ?? ''
-          const value = substitutePlaceholders(rawValue, vars)
-          if (!isPlaceFilled(rawValue) || !isPlaceFilled(value)) {
+          const value = substitutePlaceholders(step.value ?? '', vars)
+          if (!isPlaceFilled(value)) {
             if (step.optional) {
               log.push(`${label} 未提供材料,已跳过上传`)
               break
