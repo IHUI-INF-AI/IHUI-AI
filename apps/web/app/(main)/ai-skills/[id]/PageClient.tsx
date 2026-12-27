@@ -356,7 +356,9 @@ export default function AiSkillDetailPage() {
                       rows={key === 'content' || key === 'text' ? 4 : 3}
                       className={cn(
                         'thin-scroll w-full resize-none rounded-md border bg-background px-3 py-1.5 text-body leading-snug outline-none placeholder:text-muted-foreground/60 focus:border-line-focus focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
-                        isMissing ? '' : 'border-line-container',
+                        isMissing
+                          ? ''
+                          : 'border-line-container focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
                       )}
                     />
                   ) : (
@@ -381,7 +383,9 @@ export default function AiSkillDetailPage() {
                       aria-label={t(labelKey)}
                       className={`${cn(
                         'w-full rounded-md border bg-background px-3 py-1.5 text-body outline-none placeholder:text-muted-foreground/60 focus:border-line-focus',
-                        isMissing ? '' : 'border-line-container',
+                        isMissing
+                          ? ''
+                          : 'border-line-container focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
                       )} h-auto`}
                     />
                   )}

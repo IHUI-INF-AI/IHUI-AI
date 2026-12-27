@@ -11,7 +11,8 @@ import { BUSINESS_CARD_TEMPLATES } from '@ihui/types'
 import { asString as textOf } from '@ihui/shared/utils/trim-string'
 import { updateFieldValue } from '@ihui/shared/utils/form-field'
 import { useEffect, useState } from 'react'
-import { View, Text, Input, Textarea, Picker, Button } from '@tarojs/components'
+import { View, Text, Picker, Button } from '@tarojs/components'
+import { FocusInput, FocusTextarea } from '@/components/FocusField'
 import Taro, { useRouter } from '@tarojs/taro'
 import * as api from '@/api'
 import { useI18n } from '@/i18n'
@@ -152,7 +153,7 @@ export default function BusinessCardEditPage() {
               <Text className="text-label text-muted-foreground">
                 {t('businessCardEditor.fieldName')}
               </Text>
-              <Input
+              <FocusInput
                 className="h-xl rounded-md border border-line-container px-md text-body bg-card"
                 value={form.name}
                 placeholder={t('businessCardEditor.fieldNamePlaceholder')}
@@ -164,7 +165,7 @@ export default function BusinessCardEditPage() {
               <Text className="text-label text-muted-foreground">
                 {t('businessCardEditor.fieldTitle')}
               </Text>
-              <Input
+              <FocusInput
                 className="h-xl rounded-md border border-line-container px-md text-body bg-card"
                 value={form.title}
                 placeholder={t('businessCardEditor.fieldTitlePlaceholder')}
@@ -176,7 +177,7 @@ export default function BusinessCardEditPage() {
               <Text className="text-label text-muted-foreground">
                 {t('businessCardEditor.fieldCompany')}
               </Text>
-              <Input
+              <FocusInput
                 className="h-xl rounded-md border border-line-container px-md text-body bg-card"
                 value={form.company}
                 placeholder={t('businessCardEditor.fieldCompanyPlaceholder')}
@@ -188,7 +189,7 @@ export default function BusinessCardEditPage() {
               <Text className="text-label text-muted-foreground">
                 {t('businessCardEditor.fieldPhone')}
               </Text>
-              <Input
+              <FocusInput
                 className="h-xl rounded-md border border-line-container px-md text-body bg-card"
                 type="number"
                 value={form.phone}
@@ -201,7 +202,7 @@ export default function BusinessCardEditPage() {
               <Text className="text-label text-muted-foreground">
                 {t('businessCardEditor.fieldEmail')}
               </Text>
-              <Input
+              <FocusInput
                 className="h-xl rounded-md border border-line-container px-md text-body bg-card"
                 value={form.email}
                 placeholder={t('businessCardEditor.fieldEmailPlaceholder')}
@@ -213,7 +214,7 @@ export default function BusinessCardEditPage() {
               <Text className="text-label text-muted-foreground">
                 {t('businessCardEditor.fieldWechat')}
               </Text>
-              <Input
+              <FocusInput
                 className="h-xl rounded-md border border-line-container px-md text-body bg-card"
                 value={form.wechat}
                 placeholder={t('businessCardEditor.fieldWechatPlaceholder')}
@@ -225,7 +226,7 @@ export default function BusinessCardEditPage() {
               <Text className="text-label text-muted-foreground">
                 {t('businessCardEditor.fieldAddress')}
               </Text>
-              <Input
+              <FocusInput
                 className="h-xl rounded-md border border-line-container px-md text-body bg-card"
                 value={form.address}
                 placeholder={t('businessCardEditor.fieldAddressPlaceholder')}
@@ -237,7 +238,7 @@ export default function BusinessCardEditPage() {
               <Text className="text-label text-muted-foreground">
                 {t('businessCardEditor.fieldAvatar')}
               </Text>
-              <Input
+              <FocusInput
                 className="h-xl rounded-md border border-line-container px-md text-body bg-card"
                 value={form.avatar}
                 placeholder={t('businessCardEditor.fieldAvatarPlaceholder')}
@@ -249,7 +250,7 @@ export default function BusinessCardEditPage() {
               <Text className="text-label text-muted-foreground">
                 {t('businessCardEditor.fieldBio')}
               </Text>
-              <Textarea
+              <FocusTextarea
                 className="h-4xl rounded-md border border-line-container p-md text-body bg-card"
                 value={form.intro}
                 placeholder={t('businessCardEditor.fieldBioPlaceholder')}

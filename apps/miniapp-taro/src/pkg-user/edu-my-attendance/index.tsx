@@ -9,7 +9,8 @@
 //        身份与班级均由后端按登录态/在册学籍现取,客户端不传 studentId/classId)
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useCallback, useState } from 'react'
-import { View, Text, Input } from '@tarojs/components'
+import { View, Text } from '@tarojs/components'
+import { FocusInput } from '@/components/FocusField'
 import Taro, { useDidShow } from '@tarojs/taro'
 import { useI18n } from '@/i18n'
 import { parseAttendanceQrToken as parseAttendanceToken } from '@ihui/shared/utils/edu-attendance-qr'
@@ -171,7 +172,7 @@ export default function Page() {
             {t('eduMyAttendance.classByBackendHint')}
             {echo?.status ? ` (${statusLabelOf(echo.status, t)})` : ''}
           </Text>
-          <Input
+          <FocusInput
             className="rounded-md border border-line-container bg-card px-md py-sm text-body text-foreground"
             value={remark}
             // 备注占位符取通用单源键 share.remarkPlaceholder(本端五语言在册),
