@@ -5632,23 +5632,40 @@ async fn do_workflow_run(app: &AppHandle, params: &Value) -> Result<Value, Strin
             }
             continue;
         }
+        let (max_retries, retry_delay_ms) = workflows::step_retry_policy(step, &workflow, params);
         let started = Instant::now();
-        let outcome = Box::pin(embedded_browser_agent_inner(
-            app.clone(),
-            step_action.clone(),
-            Some(step_params.clone()),
-        ))
-        .await;
-        let duration_ms = started.elapsed().as_millis() as u64;
-        let (ok, code, error) = match &outcome {
-            Ok(value) => {
-                let ok = value.get("ok").and_then(Value::as_bool).unwrap_or(true);
-                let code = value.get("code").and_then(Value::as_str).map(|s| s.to_string());
-                let error = value.get("error").and_then(Value::as_str).map(|s| s.to_string());
-                (ok, code, error)
+        let mut attempts = 0u64;
+        let mut ok;
+        let mut code: Option<String>;
+        let mut error: Option<String>;
+        loop {
+            attempts += 1;
+            let outcome = Box::pin(embedded_browser_agent_inner(
+                app.clone(),
+                step_action.clone(),
+                Some(step_params.clone()),
+            ))
+            .await;
+            let attempt = match &outcome {
+                Ok(value) => {
+                    let ok = value.get("ok").and_then(Value::as_bool).unwrap_or(true);
+                    let code = value.get("code").and_then(Value::as_str).map(|s| s.to_string());
+                    let error = value.get("error").and_then(Value::as_str).map(|s| s.to_string());
+                    (ok, code, error)
+                }
+                Err(err) => (false, None, Some(err.clone())),
+            };
+            ok = attempt.0;
+            code = attempt.1;
+            error = attempt.2;
+            if ok || attempts > max_retries {
+                break;
             }
-            Err(err) => (false, None, Some(err.clone())),
-        };
+            if retry_delay_ms > 0 {
+                tokio::time::sleep(Duration::from_millis(retry_delay_ms)).await;
+            }
+        }
+        let duration_ms = started.elapsed().as_millis() as u64;
         agent_tools::record_action(
             &step_action,
             &step_params,
@@ -5662,6 +5679,7 @@ async fn do_workflow_run(app: &AppHandle, params: &Value) -> Result<Value, Strin
             "action": step_action,
             "ok": ok,
             "durationMs": duration_ms,
+            "attempts": attempts,
         });
         if let Some(c) = &code {
             if !c.is_empty() {
@@ -5913,10 +5931,12 @@ async fn embedded_browser_agent_inner(
                 "delete" => workflows::workflow_delete(&p_str(&params, "id").unwrap_or_default()),
                 "record_start" => workflows::workflow_start(&params),
                 "record_stop" => workflows::workflow_stop(&params),
+                "update" => workflows::workflow_update(&params),
+                "schedule" => workflows::workflow_schedule(&params),
                 other => json!({
                     "ok": false, "action": "workflow", "operation": other,
                     "code": "PARAM_INVALID",
-                    "error": format!("workflow 不支持的操作: {other}(可用 status/list/get/record_start/record_stop/run/delete)"),
+                    "error": format!("workflow 不支持的操作: {other}(可用 status/list/get/record_start/record_stop/run/delete/update/schedule)"),
                 }),
             });
         }

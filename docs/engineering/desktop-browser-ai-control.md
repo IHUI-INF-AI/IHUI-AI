@@ -13,8 +13,11 @@
 
 桌面 App 的**原生内置浏览器**(Tauri + WebView2,用户在里面登过企鹅号/知乎的那个窗口)
 现在有了一条页面级执行面:Rust `embedded_browser_agent` → Tauri IPC → 前端 agent-control
-桥 → WebSocket 派发 → api → ai-service 工具 `desktop_browser`。AI 能 state/navigate/click/type
-/读 DOM/滚动/等元素/截图/开切关标签/前进后退刷新。
+桥 → WebSocket 派发 → api → ai-service 工具 `desktop_browser`。截至 2026-12-27 共 **65 个动作**:
+基础 19 个(state/navigate/click/type/读 DOM/滚动/等元素/截图/标签页/前进后退刷新/交收权/页内确认),
+加 2026-12-21/22 补齐的 46 个(语义快照与句柄、悬停/按键/下拉/表单/上传/拖拽、等待与网络日志/HAR、
+弹窗策略、跨域 iframe、选区/高亮/剪贴板、样式检查/整页体检、存储/书签历史/请求规则、
+下载/权限/扩展/设备模拟、会话导出导入、网页转 Markdown、录制回放工作流[支持失败重试与定时触发])。
 
 ## 三条浏览器线,不得混用
 
@@ -22,7 +25,7 @@
 |---|---|---|---|---|
 | Browser Hub | 服务端 Chromium(工作区面板) | 服务端 profile | `browser_*` 带 `session_id` | Playwright + CDP 画面流 |
 | 扩展 | 用户日常 Chrome | Chrome 自己的 | `browser_*`(12 个分工具) | content script |
-| **内置浏览器** | App 自己的 WebView2 窗口 | **用户在这个窗口里登的** | `desktop_browser`(单工具多动作) | WebView2 `ExecuteScript` |
+| **内置浏览器** | App 自己的 WebView2 窗口 | **用户在这个窗口里登的** | `desktop_browser`(单工具 65 动作) | WebView2 `ExecuteScript` |
 
 选错的典型症状:
 
@@ -32,9 +35,14 @@
 
 ## 协议契约(四处逐项一致)
 
-动作 19 个(2026-12-03 增 `control/handoff/resume` 三枚交收权动作;2026-12-05 增 `confirm`):
-`state / navigate / click / type / extract_dom / scroll / wait_for_element / screenshot /
-new_tab / switch_tab / close_tab / back / forward / reload / home / control / handoff / resume / confirm`
+动作 65 个(2026-12-03 增 `control/handoff/resume` 三枚交收权动作;2026-12-05 增 `confirm`;
+2026-12-21/22 增 46 个):
+
+- 导航与标签(12):`state / navigate / new_tab / switch_tab / close_tab / back / forward / reload / home / tabs / containers / history`
+- 页面交互(13):`click / type / hover / press_key / select_option / get_attribute / fill_form / scroll / drag / upload_file / wait_for_element / wait_for / wait_for_response`
+- 观测提取(12):`snapshot / extract_dom / extract_data / page_source / page_markdown / screenshot / console_messages / network_requests / network_har / frames / inspect / audit`
+- 会话调试(19):`dialog / storage / session / library / permissions / clear_data / request_rules / selection / highlight / clipboard / zoom / find / reader / translate / site_mode / network / emulate / downloads / wait_for_download`
+- 工具系统(9):`print / print_pdf / save_page / extensions / workflow / control / handoff / resume / confirm`
 
 同步点:
 
@@ -42,6 +50,10 @@ new_tab / switch_tab / close_tab / back / forward / reload / home / control / ha
 2. Web `apps/web/src/hooks/use-agent-control.ts` · `DESKTOP_BROWSER_ACTIONS`
 3. AI `apps/ai-service/app/services/mcp_server.py` · `_DESKTOP_BROWSER_ACTIONS`
 4. 类型 `packages/types/src/agent-control.ts` · `DesktopBrowserActionType`
+
+2026-12-27 实测:`node scripts/check-desktop-browser-actions-parity.mjs --worktree` 三处
+(Rust / Web / ai-service)65/65/65 逐项一致;`packages/types` 的 `DesktopBrowserActionType`
+联合类型同轮比对同为 65 项、与 Rust `AGENT_ACTIONS` 无差集。
 
 category 与端点:
 
@@ -86,6 +98,46 @@ AI 工具 desktop_browser
 | switch_tab / close_tab | `tabId` 或 `index` | `window` | 复用 `handle_sentinel` 状态机 |
 | back/forward/reload/home | — | `ok` | 同上 |
 | confirm | `targetAction,targetParams,message?,waitSecs?` | `approved,action,code` | 在页面顶部弹确认条,阻塞等用户真实点击(默认 60s,`waitSecs` 可调 5..180 秒,条子上带剩余秒数倒计时);同意后签发一次性凭据,AI 再带 `preApproved=true` 执行原动作。条上另有「同意并记住 5 分钟」:只对这一对**完全相同的动作+目标指纹**免问,换选择器/换地址/换动作照旧弹条,用户点「我自己来」立刻收回。整单超时自动抬到等待上限 + 5s(至少 65s)。已有一张未决条时再发返回 `CONFIRM_BUSY` |
+
+### 2026-12-21/22 新增动作(46 个,速查)
+
+| 组 | 动作 | 关键参数与行为 |
+|---|---|---|
+| 观测 | snapshot | 语义化快照 `rows[{handle,role,name,text,value,...}]`;`ref` 参数即 `handle`,后续动作可直接传 `ref`。跨域 iframe 检测到 `counts.crossOriginFrames` 时带提示,需用 `frames` 取 frameId |
+| | extract_data | `modes`:tables / links / forms / meta / jsonld / outline / article / all;可限 `selector` 与各项预算 |
+| | page_source / page_markdown | 源码可 `saveTo`;Markdown 支持 `mode=article/full`、`maxChars`、`saveTo` |
+| | console_messages / network_requests / network_har | 页面 console 与请求观测;HAR 1.2 可脱敏、可 `saveTo` 写文件 |
+| | inspect / audit | 指定元素 `props` 样式/布局/对比度检查;整页体检(无障碍/SEO/性能等分类可筛) |
+| | frames / history | 列出全部框架与 frameId(标 `crossOrigin`);最近动作时间线(最多 60 条)+ 控制态 |
+| 交互 | hover / press_key / drag | 走 CDP 真实鼠标/键盘;`drag` 支持 `fromSelector`、`fromX/fromY` 起点,`toSelector/toRef/toX/toY`、`steps` |
+| | select_option / fill_form | 下拉按 `value/text/optionLabel/index`;`fill_form` 批量 `fields`,支持 `dryRun`、`stopOnError` |
+| | get_attribute / upload_file | 批量 `attributes`(默认 id/class/type/aria-label 等);`upload_file` 把本地文件写入 `input[type=file]` 并触发 change |
+| | wait_for / wait_for_response | 等 selector/ref/文本/URL/readyState/`networkIdle`;等响应支持 `urlContains/urlRegex/method/status` 与 `kind`(fetch/xhr 等) |
+| | dialog | `choice`(一次性 accept/dismiss)、`defaultChoice`、`promptText`、`reset`;页内弹窗引擎同步裁决,不阻塞页面 |
+| 存储会话 | storage / session | local/session/cookie 读写清;`session` 导出/导入站点登录态(凭据只写文件,不回传模型) |
+| | library / request_rules | 书签/历史查询管理;自定义请求规则(block/allow/mock/redirect) |
+| | permissions / clear_data | 站点权限 list/set/clear/decide;清站点/源/自动填充数据 |
+| | selection / highlight / clipboard | 选区 read/select/select_all/clear/copy;页面标注 show/list/clear;剪贴板 read/write/clear(`read` 需开启 `computer_control`) |
+| 浏览器 | zoom / find / reader / translate | 缩放、页内查找、阅读模式、翻译(仅右侧停靠浏览器可用) |
+| | print / print_pdf / save_page | 打印、导出 PDF(`path/landscape/printBackground/scale/overwrite`)、存 `.mhtml/.html` |
+| | downloads / wait_for_download | 下载列表与暂停/恢复/取消/打开/定位;等待下载完成(仅停靠浏览器) |
+| | extensions / site_mode / network | 本地未打包扩展安装/启停/删除/打开 popup/options;移动版切换;离线/延迟/限速 |
+| | emulate | 设备与环境模拟(预设/宽高/DPR/UA/时区等)— 仅右侧停靠浏览器 |
+| 工具 | workflow | 录制/回放/status/list/get/delete/update/schedule;上限 50 条工作流、每条 200 步 |
+
+#### 工作流失败重试与定时触发(2026-12-27 补)
+
+- `workflow operation=run`:步骤失败按重试策略重试,回放结果每步带 `attempts`;
+  优先级:步骤级 `retries/retryDelayMs` > 工作流 `retry.maxRetries/retryDelayMs` >
+  run 参数的 `maxRetries/retries/retryDelayMs`;默认 0 次 / 300ms,夹紧 5 次 / 5000ms;
+  重试用尽仍失败按 `stopOnError` 收尾,动作审计只在最终结果记一次。
+- `workflow operation=update`:改 `newName/description/retry/schedule`(不允许改 steps;
+  找不到回 `WORKFLOW_NOT_FOUND`,校验失败 `PARAM_INVALID`,保存失败 `WORKFLOW_SAVE_FAILED`)。
+- `workflow operation=schedule`:接受 `schedule` 对象或平铺 `everySecs/enabled/vars/runNow`,
+  `schedule=null` 关闭;周期 30 秒..7 天;保留未来的 `nextRunAt`。
+- 调度器:`lib.rs` setup 注册 `embedded_browser_workflows::spawn_scheduler`,每 20 秒轮询到期任务,
+  推进 `nextRunAt`/记录 `lastRunAt`,经 `embedded_browser_agent(app,"workflow",{"operation":"run","id","vars"})`
+  执行,并回写 `lastOk/lastError`;定时配置随工作流落 `ai-browser-workflows.json`。
 
 ## 交收权(2026-12-03 补)
 
@@ -240,9 +292,28 @@ Chromium)的纸面判据;本版把 `classify_browser_action` 第一次真正接�
 
 ## 已知边界(如实写)
 
-- 只操作**活动标签顶层帧**;跨域 iframe 内的元素点不到。
-- 点击是 DOM 合成事件(`isTrusted=false`)。少数强校验真实指针的站点(如部分
-  滑块/签名控件)会拒;此时退回 `computer_mouse_click` 屏幕级方案。
+- 页面动作只作用于**当前活动标签**(click/type 等不接受 tabId;操作别的标签先 `switch_tab`)。
+- 跨域 iframe(2026-12-21 起支持):先用 `frames` 拿 frameId,再在该框架内
+  snapshot/click/type/hover/select_option/get_attribute/wait_for/wait_for_element/
+  extract_dom/scroll/screenshot/upload_file/drag/press_key;`snapshot` 返回的 ref 也可直接用。
+  自检已实测跨域 iframe 内点击(2026-12-27)。**仍不支持的边界**:跨域 iframe 内 fullPage 整页截图、
+  `networkIdle` 等待、跨框架拖拽(拖拽起止须在同一框架)。
+- 点击默认走 CDP 真实鼠标事件(`Input.dispatchMouseEvent`,`isTrusted=true`),CDP 失败才回落
+  JS 合成点击;强校验真实指针的站点(如部分滑块/签名控件)仍可能拒,此时退回整机键鼠
+  `computer_mouse_click`(需开启 computer_control)。
+- **AI 操作锁罩不判遮挡(2026-12-27 真机自检发现并修复)**:`operating` 期间锁罩
+  `__ihui_agent_shield` 为 `pointer-events:auto`,发送鼠标键前才 `set_busy` 放行;此前
+  `prepare` 命中检测把锁罩当成遮挡层,页面按钮全被误报 `ELEMENT_OCCLUDED`。现在
+  `ihui-agent-tools.js` 的 `prepare` 用 `elementsFromPoint` 跳过 `__ihui_agent_shield` /
+  `__ihui_agent_cursor` 再判遮挡。
+- **独立窗 vs 右侧停靠**:AI 操作的主形态是右侧停靠浏览器。`emulate`、`wait_for_download`
+  仅停靠可用(独立窗返回 `EMULATION_UNAVAILABLE` / `DOWNLOAD_UNAVAILABLE`);
+  `zoom/find/reader/translate/print/print_pdf/page_source/save_page/downloads/permissions/
+  clear_data/extensions/site_mode/network` 也实现于停靠浏览器,独立窗形态下未做对等。
+  独立窗可用的动作以"自检与验收"一节的实测为准。
+- `clipboard operation=read` 需要开启 `computer_control`(默认关),未开启返回
+  `COMPUTER_CONTROL_REQUIRED`;不提供 raw eval(固定脚本模板)。
+- 工作流上限 50 条、每条 200 步;定时最小周期 30 秒,重试最多 5 次 / 间隔 5000ms。
 - `type` 对 React 受控组件先清 `_valueTracker` 记账(2026-12-04):只走原型 setter
   会让 DOM 值变了而 React 认为"没变",`onChange` 不触发 —— 表现为「填进去了,提交时
   是空的」。清 tracker 只改 React 内部记账、不动 DOM,是社区标准做法。
@@ -335,6 +406,9 @@ node scripts/check-desktop-browser-actions-parity.mjs --worktree   # 三处动�
 真机(真实 WebView2 + 本地测试页,无登录态依赖):
 
 ```
+# 本机常驻着生产/开发实例时,单实例锁会把自检进程转发给已有实例并直接退出;
+# 自检用独立标识编译(同时与真实用户数据目录隔离):
+set TAURI_CONFIG={"identifier":"com.ihui.desktop.selftest"}
 cargo build --features desktop-browser-selftest --bin ihui-desktop
 set IHUI_DESKTOP_BROWSER_SELFTEST=1
 set IHUI_DESKTOP_BROWSER_SELFTEST_OUT=D:\IHUI-Build\desktop-browser-selftest.json
@@ -363,7 +437,31 @@ new_tab(验开窗)→ 收尾关窗。
 这 8 组读的是真实 DOM、点的是真实按钮:只调 Rust 函数证明不了"用户屏幕上真的看得到
 提示条/确认条",也证明不了哨兵回路带 per-webview 令牌能走通。
 
-**本次实测(2026-12-05,双远端同源 + 本机真实 WebView2 + 停靠形态)**:
+2026-12-27 起在「new_tab after closed」之后追加 **33 步扩展真机自检**(独立窗形态,
+停靠专属动作不在其中):wait_for_element → snapshot → get_attribute(ref 句柄) → hover →
+press_key(Enter) → select_option → fill_form(两字段) → extract_data(outline) →
+page_markdown(full) → wait_for(text) → wait_for(networkIdle) → click #fetchBtn →
+console_messages → network_requests → network_har → wait_for_response →
+dialog(setup/click/log) → storage(set/get) → selection(select/read) → highlight(show/list) →
+inspect → audit → frames(同源 + 跨域)→ 同源 iframe 点击 → 跨域 iframe 点击 → drag → upload_file。
+每一步除断言工具返回外,还回读页面真实状态(文本/输入值/选区/标题/drop/change 事件)。
+测试页由本地两个端口提供(主页面 + 跨域 iframe 页 = 不同源)、`/api/ping` 回 JSON、
+`/frame.html` 回同源 iframe 页。
+
+**本次实测(2026-12-27,本机真实 WebView2,独立窗形态,独立标识 `com.ihui.desktop.selftest`)**:
+`ok=true`,62 步(58 步通过 + 4 步预期否定断言),全程 28,354ms,截图 99,186 字节。
+扩展 33 步全 ok,覆盖上列全部动作;关键真机事实:跨域 iframe 点击后框内标题变为
+「跨域已点击」、drag 后页面 `#dragOut` 变为「已拖拽」、upload_file 后 `#fileOut` 变为「已选择:1」、
+dialog 记录 `自检弹窗` 且 `accepted`、network_har 落盘 HAR 1.2 含 `/api/ping`、
+wait_for_response 命中 `/api/ping`、snapshot 句柄可作为 `ref` 取到 `id=go`/`type=button`。
+
+同轮修掉一个真机缺陷:AI 操作锁罩 `__ihui_agent_shield` 在 `operating` 期间 `pointer-events:auto`,
+`prepare` 命中检测把锁罩当遮挡层,`click` 被 `ELEMENT_OCCLUDED` 误拦;现在 `prepare` 用
+`elementsFromPoint` 跳过锁罩/光标层再判遮挡(见"已知边界")。
+
+证据:`docs/benchmark-evidence/2026-12/desktop-browser-ai-selftest-2026-12-27.json` 与同名 `.png`。
+
+**历史实测(2026-12-05,双远端同源 + 本机真实 WebView2 + 停靠形态)**:
 `ok=true`,29 步全程 20,589ms,截图 133,741 字节。本轮收口:
 
 - `handoff` 在无可见页时先开兜底页(返回体带 `openedPage`),不再"AI 说交权了、用户屏幕上什么都没有";
@@ -525,3 +623,4 @@ new_tab(验开窗)→ 收尾关窗。
 > 2026-12-01 生产 web/api 上线后重跑,已拿到 `success=true`、`executedBy=desktop` 的绿证。
 
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
+

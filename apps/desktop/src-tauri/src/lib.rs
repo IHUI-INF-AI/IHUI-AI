@@ -8409,6 +8409,7 @@ pub fn run() {
             if let Ok(dir) = app.path().app_data_dir() {
                 embedded_browser_agent_tools::init_timeline_store(dir.join("ai-browser-timeline.json"));
                 embedded_browser_workflows::init_workflow_store(dir.join("ai-browser-workflows.json"));
+                embedded_browser_workflows::spawn_scheduler(app.handle().clone());
                 browser_adblock::init_rules_store(
                     dir.join(browser_adblock::REQUEST_RULES_FILE_NAME),
                 );

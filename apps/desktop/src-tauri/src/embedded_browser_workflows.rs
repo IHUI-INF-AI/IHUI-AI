@@ -19,6 +19,12 @@ pub(crate) const MAX_STEPS: usize = 200;
 const MAX_NAME_CHARS: usize = 80;
 const MAX_DESC_CHARS: usize = 400;
 const MAX_STEP_DELAY_MS: u64 = 1200;
+/// 单步失败后的最大重试次数与重试间隔上限(2026-12-27 补工作流重试能力)。
+pub(crate) const MAX_STEP_RETRIES: u64 = 5;
+const MAX_RETRY_DELAY_MS: u64 = 5000;
+/// 定时工作流的最小/最大周期(秒)。
+const MIN_SCHEDULE_SECS: u64 = 30;
+const MAX_SCHEDULE_SECS: u64 = 7 * 24 * 3600;
 
 /// 回放期间为真: 录制钩子跳过, 防止把回放步骤重复录进去。
 static RUNNING: AtomicBool = AtomicBool::new(false);
@@ -181,6 +187,20 @@ fn persist_workflows(workflows: &[Value]) -> Result<(), String> {
     Ok(())
 }
 
+fn schedule_summary(workflow: &Value) -> Value {
+    match workflow.get("schedule") {
+        Some(s) if s.is_object() => json!({
+            "enabled": s.get("enabled").and_then(Value::as_bool).unwrap_or(false),
+            "everySecs": s.get("everySecs").cloned().unwrap_or(Value::Null),
+            "nextRunAt": s.get("nextRunAt").cloned().unwrap_or(Value::Null),
+            "lastRunAt": s.get("lastRunAt").cloned().unwrap_or(Value::Null),
+            "lastOk": s.get("lastOk").cloned().unwrap_or(Value::Null),
+            "lastError": s.get("lastError").cloned().unwrap_or(Value::Null),
+        }),
+        _ => Value::Null,
+    }
+}
+
 fn summary_of(workflow: &Value) -> Value {
     let steps = workflow
         .get("steps")
@@ -194,6 +214,8 @@ fn summary_of(workflow: &Value) -> Value {
         "createdAt": workflow.get("createdAt").cloned().unwrap_or(Value::Null),
         "updatedAt": workflow.get("updatedAt").cloned().unwrap_or(Value::Null),
         "stepCount": steps,
+        "retry": workflow.get("retry").cloned().unwrap_or(Value::Null),
+        "schedule": schedule_summary(workflow),
     })
 }
 
@@ -453,6 +475,328 @@ pub(crate) fn workflow_delete(id: &str) -> Value {
     })
 }
 
+/// 工作流级重试配置校验: `retry = { maxRetries: 0-5, retryDelayMs: 0-5000 }`。
+fn normalize_retry_config(raw: &Value) -> Result<Value, String> {
+    let obj = raw
+        .as_object()
+        .ok_or_else(|| "retry 必须是对象 {maxRetries, retryDelayMs}".to_string())?;
+    let max_retries = match obj.get("maxRetries") {
+        None | Some(Value::Null) => 0,
+        Some(v) => v
+            .as_u64()
+            .ok_or_else(|| "retry.maxRetries 必须是 0-5 的整数".to_string())?,
+    };
+    if max_retries > MAX_STEP_RETRIES {
+        return Err(format!(
+            "retry.maxRetries 必须在 0-{MAX_STEP_RETRIES} 之间"
+        ));
+    }
+    let retry_delay_ms = match obj.get("retryDelayMs") {
+        None | Some(Value::Null) => 300,
+        Some(v) => v
+            .as_u64()
+            .ok_or_else(|| "retry.retryDelayMs 必须是 0-5000 的整数".to_string())?
+            .min(MAX_RETRY_DELAY_MS),
+    };
+    Ok(json!({ "maxRetries": max_retries, "retryDelayMs": retry_delay_ms }))
+}
+
+/// 定时配置校验: `schedule = { everySecs: 30-604800, enabled, vars, runNow }`。
+/// 保留原 nextRunAt(仍在未来且不超过一个周期时), 避免每次 update 都重置倒计时。
+fn normalize_schedule_config(raw: &Value, now: u64, prev: Option<&Value>) -> Result<Value, String> {
+    let obj = raw
+        .as_object()
+        .ok_or_else(|| "schedule 必须是对象 {everySecs, enabled, vars}".to_string())?;
+    let every_secs = obj.get("everySecs").and_then(Value::as_u64).ok_or_else(|| {
+        format!("schedule.everySecs 必须是 {MIN_SCHEDULE_SECS}-{MAX_SCHEDULE_SECS} 的整数(秒)")
+    })?;
+    if !(MIN_SCHEDULE_SECS..=MAX_SCHEDULE_SECS).contains(&every_secs) {
+        return Err(format!(
+            "schedule.everySecs 必须在 {MIN_SCHEDULE_SECS}-{MAX_SCHEDULE_SECS} 秒之间"
+        ));
+    }
+    let enabled = obj.get("enabled").and_then(Value::as_bool).unwrap_or(true);
+    let vars = obj
+        .get("vars")
+        .filter(|v| v.is_object())
+        .cloned()
+        .unwrap_or_else(|| json!({}));
+    let run_now = obj.get("runNow").and_then(Value::as_bool).unwrap_or(false);
+    let keep_next = prev
+        .and_then(|p| p.get("nextRunAt"))
+        .and_then(Value::as_u64)
+        .filter(|n| *n > now && *n <= now + every_secs * 1000);
+    let next_run_at = if !enabled {
+        0
+    } else if run_now {
+        now
+    } else {
+        keep_next.unwrap_or(now + every_secs * 1000)
+    };
+    Ok(json!({
+        "enabled": enabled,
+        "everySecs": every_secs,
+        "vars": vars,
+        "nextRunAt": next_run_at,
+        "lastRunAt": prev.and_then(|p| p.get("lastRunAt")).cloned().unwrap_or(Value::Null),
+        "lastOk": prev.and_then(|p| p.get("lastOk")).cloned().unwrap_or(Value::Null),
+        "lastError": prev.and_then(|p| p.get("lastError")).cloned().unwrap_or(Value::Null),
+    }))
+}
+
+/// 更新工作流元配置(2026-12-27): 支持改名/描述、失败重试配置、定时调度配置。
+/// 步骤内容不改(由录制/重录产生), 避免绕过录制白名单与敏感输入过滤。
+pub(crate) fn workflow_update(params: &Value) -> Value {
+    let key = params
+        .get("id")
+        .and_then(Value::as_str)
+        .or_else(|| params.get("name").and_then(Value::as_str))
+        .map(str::trim)
+        .unwrap_or("");
+    if key.is_empty() {
+        return json!({
+            "ok": false, "action": "workflow", "operation": "update",
+            "code": "WORKFLOW_NOT_FOUND", "error": "workflow update 需要 id 或 name。",
+        });
+    }
+    let Some(obj) = params.as_object() else {
+        return json!({
+            "ok": false, "action": "workflow", "operation": "update",
+            "code": "PARAM_INVALID", "error": "workflow update 参数必须是对象。",
+        });
+    };
+    if obj.contains_key("steps") {
+        return json!({
+            "ok": false, "action": "workflow", "operation": "update",
+            "code": "PARAM_INVALID",
+            "error": "workflow update 不支持直接改 steps；步骤内容由录制/重录产生，可用 retry / schedule 调整行为。",
+        });
+    }
+    let mut guard = store_lock();
+    let Some(idx) = guard.workflows.iter().position(|w| {
+        w.get("id").and_then(Value::as_str) == Some(key)
+            || w.get("name").and_then(Value::as_str) == Some(key)
+    }) else {
+        return json!({
+            "ok": false, "action": "workflow", "operation": "update",
+            "code": "WORKFLOW_NOT_FOUND", "error": format!("未找到工作流: {key}"),
+        });
+    };
+    let now = now_ms();
+    let mut wf = guard.workflows[idx].clone();
+    if let Some(new_name) = obj.get("newName").and_then(Value::as_str) {
+        let clipped = clip_chars(new_name, MAX_NAME_CHARS);
+        if !clipped.is_empty() {
+            wf["name"] = json!(clipped);
+        }
+    }
+    if let Some(desc) = obj.get("description").and_then(Value::as_str) {
+        wf["description"] = json!(clip_chars(desc, MAX_DESC_CHARS));
+    }
+    if obj.contains_key("retry") {
+        if obj["retry"].is_null() {
+            if let Some(map) = wf.as_object_mut() {
+                map.remove("retry");
+            }
+        } else {
+            match normalize_retry_config(&obj["retry"]) {
+                Ok(r) => wf["retry"] = r,
+                Err(err) => {
+                    return json!({
+                        "ok": false, "action": "workflow", "operation": "update",
+                        "code": "PARAM_INVALID", "error": err,
+                    });
+                }
+            }
+        }
+    }
+    if obj.contains_key("schedule") {
+        if obj["schedule"].is_null() {
+            if let Some(map) = wf.as_object_mut() {
+                map.remove("schedule");
+            }
+        } else {
+            match normalize_schedule_config(&obj["schedule"], now, wf.get("schedule")) {
+                Ok(s) => wf["schedule"] = s,
+                Err(err) => {
+                    return json!({
+                        "ok": false, "action": "workflow", "operation": "update",
+                        "code": "PARAM_INVALID", "error": err,
+                    });
+                }
+            }
+        }
+    }
+    wf["updatedAt"] = json!(now);
+    let mut next = guard.workflows.clone();
+    next[idx] = wf.clone();
+    if let Err(err) = persist_workflows(&next) {
+        return json!({
+            "ok": false, "action": "workflow", "operation": "update",
+            "code": "WORKFLOW_SAVE_FAILED", "error": err,
+        });
+    }
+    guard.workflows = next;
+    json!({
+        "ok": true, "action": "workflow", "operation": "update",
+        "workflow": wf,
+        "summary": summary_of(&wf),
+    })
+}
+
+/// `workflow operation=schedule` 入口: 接受 `schedule` 对象或平铺的
+/// `everySecs / enabled / vars / runNow`, 统一转给 workflow_update。
+pub(crate) fn workflow_schedule(params: &Value) -> Value {
+    let Some(obj) = params.as_object() else {
+        return json!({
+            "ok": false, "action": "workflow", "operation": "schedule",
+            "code": "PARAM_INVALID", "error": "workflow schedule 参数必须是对象。",
+        });
+    };
+    let mut next = serde_json::Map::new();
+    if let Some(id) = obj.get("id") {
+        next.insert("id".to_string(), id.clone());
+    }
+    if let Some(name) = obj.get("name") {
+        next.insert("name".to_string(), name.clone());
+    }
+    if obj.contains_key("schedule") {
+        next.insert("schedule".to_string(), obj["schedule"].clone());
+    } else if obj.contains_key("everySecs") || obj.contains_key("enabled") {
+        let mut sched = serde_json::Map::new();
+        for k in ["everySecs", "enabled", "vars", "runNow"] {
+            if let Some(v) = obj.get(k) {
+                sched.insert(k.to_string(), v.clone());
+            }
+        }
+        next.insert("schedule".to_string(), Value::Object(sched));
+    } else {
+        return json!({
+            "ok": false, "action": "workflow", "operation": "schedule",
+            "code": "PARAM_INVALID",
+            "error": "workflow schedule 需要 schedule 对象或 everySecs(30-604800)/enabled/vars；schedule=null 关闭定时。",
+        });
+    }
+    workflow_update(&Value::Object(next))
+}
+
+/// 单步重试策略: 步骤级 > 工作流级 > 本次 run 参数; 次数上限 5、间隔上限 5000ms。
+pub(crate) fn step_retry_policy(step: &Value, workflow: &Value, run_params: &Value) -> (u64, u64) {
+    let step_retries = step.get("retries").and_then(Value::as_u64);
+    let wf_retries = workflow
+        .get("retry")
+        .and_then(|r| r.get("maxRetries"))
+        .and_then(Value::as_u64);
+    let run_retries = run_params
+        .get("maxRetries")
+        .and_then(Value::as_u64)
+        .or_else(|| run_params.get("retries").and_then(Value::as_u64));
+    let retries = step_retries
+        .or(wf_retries)
+        .or(run_retries)
+        .unwrap_or(0)
+        .min(MAX_STEP_RETRIES);
+    let step_delay = step.get("retryDelayMs").and_then(Value::as_u64);
+    let wf_delay = workflow
+        .get("retry")
+        .and_then(|r| r.get("retryDelayMs"))
+        .and_then(Value::as_u64);
+    let run_delay = run_params.get("retryDelayMs").and_then(Value::as_u64);
+    let delay = step_delay
+        .or(wf_delay)
+        .or(run_delay)
+        .unwrap_or(300)
+        .min(MAX_RETRY_DELAY_MS);
+    (retries, delay)
+}
+
+/// 取出到期的定时工作流并把 nextRunAt 推进一个周期(防止重入/重复触发)。
+/// 返回 (workflow id, vars) 列表; 执行结果由 [`workflow_schedule_finish`] 回写。
+pub(crate) fn workflow_take_due(now: u64) -> Vec<(String, Value)> {
+    let mut guard = store_lock();
+    let mut next = guard.workflows.clone();
+    let mut due: Vec<(String, Value)> = Vec::new();
+    let mut changed = false;
+    for wf in next.iter_mut() {
+        let id = wf.get("id").and_then(Value::as_str).unwrap_or("").to_string();
+        let Some(sched) = wf.get_mut("schedule").and_then(Value::as_object_mut) else {
+            continue;
+        };
+        let enabled = sched.get("enabled").and_then(Value::as_bool).unwrap_or(false);
+        let every = sched.get("everySecs").and_then(Value::as_u64).unwrap_or(0);
+        let next_run = sched.get("nextRunAt").and_then(Value::as_u64).unwrap_or(0);
+        if !enabled || every == 0 || next_run == 0 || next_run > now {
+            continue;
+        }
+        let vars = sched.get("vars").cloned().unwrap_or_else(|| json!({}));
+        sched.insert("nextRunAt".to_string(), json!(now + every * 1000));
+        sched.insert("lastRunAt".to_string(), json!(now));
+        changed = true;
+        if !id.is_empty() {
+            due.push((id, vars));
+        }
+    }
+    if changed {
+        let _ = persist_workflows(&next);
+        guard.workflows = next;
+    }
+    due
+}
+
+/// 回写定时运行结果(lastOk/lastError), 供 workflow status 查看。
+pub(crate) fn workflow_schedule_finish(id: &str, ok: bool, error: Option<String>) {
+    let mut guard = store_lock();
+    let mut next = guard.workflows.clone();
+    let Some(wf) = next
+        .iter_mut()
+        .find(|w| w.get("id").and_then(Value::as_str) == Some(id))
+    else {
+        return;
+    };
+    let Some(sched) = wf.get_mut("schedule").and_then(Value::as_object_mut) else {
+        return;
+    };
+    sched.insert("lastOk".to_string(), json!(ok));
+    match (ok, error) {
+        (false, Some(err)) => {
+            sched.insert("lastError".to_string(), json!(clip_chars(&err, 300)));
+        }
+        _ => {
+            sched.insert("lastError".to_string(), Value::Null);
+        }
+    }
+    let _ = persist_workflows(&next);
+    guard.workflows = next;
+}
+
+/// 桌面端进程存活期间的定时工作流调度器: 每 20 秒查一次到期项并顺序回放。
+/// 应用退出后不触发(不装系统计划任务); 用户接管/等待用户时由执行面返回
+/// USER_TAKEOVER/AWAITING_USER 并记为 lastError, 不会偷偷操作页面。
+pub(crate) fn spawn_scheduler(app: tauri::AppHandle) {
+    tauri::async_runtime::spawn(async move {
+        loop {
+            tokio::time::sleep(std::time::Duration::from_secs(20)).await;
+            let due = workflow_take_due(now_ms());
+            for (id, vars) in due {
+                let result = crate::embedded_browser_agent::embedded_browser_agent(
+                    app.clone(),
+                    "workflow".to_string(),
+                    Some(json!({ "operation": "run", "id": id, "vars": vars })),
+                )
+                .await;
+                let (ok, err) = match &result {
+                    Ok(v) => (
+                        v.get("ok").and_then(Value::as_bool).unwrap_or(false),
+                        v.get("error").and_then(Value::as_str).map(|s| s.to_string()),
+                    ),
+                    Err(e) => (false, Some(e.clone())),
+                };
+                workflow_schedule_finish(&id, ok, err);
+            }
+        }
+    });
+}
+
 /// 按 id 或名称取完整工作流; 找不到返回 (错误码, 人话)。
 pub(crate) fn workflow_plan(id: &str, name: Option<&str>) -> Result<Value, (String, String)> {
     let id = id.trim();
@@ -681,5 +1025,95 @@ mod tests {
         end_run();
         assert!(!is_running());
         reset_store();
+    }
+
+    #[test]
+    fn workflow_update_sets_retry_and_schedule_and_clears() {
+        let _lock = test_lock();
+        reset_store();
+        workflow_start(&json!({"name": "定时流程"}));
+        capture_if_recording("click", &json!({"selector": "#go"}), true, false);
+        let saved = workflow_stop(&json!({}));
+        assert_eq!(saved["ok"], true);
+        let id = saved["workflow"]["id"].as_str().unwrap().to_string();
+
+        let upd = workflow_update(&json!({"id": id, "retry": {"maxRetries": 2, "retryDelayMs": 120}}));
+        assert_eq!(upd["ok"], true);
+        assert_eq!(upd["workflow"]["retry"]["maxRetries"], 2);
+        assert_eq!(upd["workflow"]["retry"]["retryDelayMs"], 120);
+
+        let bad = workflow_update(&json!({"id": id, "retry": {"maxRetries": 99}}));
+        assert_eq!(bad["ok"], false);
+        assert_eq!(bad["code"], "PARAM_INVALID");
+
+        let bad_steps = workflow_update(&json!({"id": id, "steps": []}));
+        assert_eq!(bad_steps["code"], "PARAM_INVALID");
+
+        let sched = workflow_schedule(&json!({"id": id, "everySecs": 60, "vars": {"q": "x"}}));
+        assert_eq!(sched["ok"], true);
+        assert_eq!(sched["workflow"]["schedule"]["enabled"], true);
+        assert_eq!(sched["workflow"]["schedule"]["everySecs"], 60);
+        assert!(sched["workflow"]["schedule"]["nextRunAt"].as_u64().unwrap() > now_ms());
+        assert_eq!(workflow_status()["workflows"][0]["schedule"]["everySecs"], 60);
+        assert_eq!(workflow_status()["workflows"][0]["retry"]["maxRetries"], 2);
+
+        let too_fast = workflow_schedule(&json!({"id": id, "everySecs": 5}));
+        assert_eq!(too_fast["ok"], false);
+
+        let got = workflow_get(&id);
+        assert_eq!(got["workflow"]["schedule"]["everySecs"], 60);
+
+        let cleared = workflow_update(&json!({"id": id, "schedule": null, "retry": null}));
+        assert_eq!(cleared["ok"], true);
+        assert!(cleared["workflow"].get("schedule").is_none());
+        assert!(cleared["workflow"].get("retry").is_none());
+        reset_store();
+    }
+
+    #[test]
+    fn due_schedule_fires_once_and_advances() {
+        let _lock = test_lock();
+        reset_store();
+        workflow_start(&json!({}));
+        capture_if_recording("click", &json!({"selector": "#go"}), true, false);
+        let saved = workflow_stop(&json!({}));
+        let id = saved["workflow"]["id"].as_str().unwrap().to_string();
+        let sched = workflow_schedule(&json!({"id": id, "everySecs": 30, "runNow": true}));
+        assert_eq!(sched["ok"], true);
+        let now = now_ms();
+        let due = workflow_take_due(now);
+        assert_eq!(due.len(), 1);
+        assert_eq!(due[0].0, id);
+        let again = workflow_take_due(now + 1000);
+        assert!(again.is_empty(), "下一周期未到前不得重复触发");
+        let after = workflow_take_due(now + 31_000);
+        assert_eq!(after.len(), 1);
+        workflow_schedule_finish(&id, false, Some("USER_TAKEOVER: 用户已接管".to_string()));
+        let status = workflow_status();
+        let s = &status["workflows"][0]["schedule"];
+        assert_eq!(s["lastOk"], false);
+        assert!(s["lastError"].as_str().unwrap().contains("USER_TAKEOVER"));
+        workflow_schedule_finish(&id, true, None);
+        assert_eq!(workflow_status()["workflows"][0]["schedule"]["lastOk"], true);
+        reset_store();
+    }
+
+    #[test]
+    fn step_retry_policy_prefers_step_then_workflow_then_run() {
+        let step = json!({"retries": 2, "retryDelayMs": 50});
+        let wf = json!({"retry": {"maxRetries": 3, "retryDelayMs": 400}});
+        let run = json!({"maxRetries": 4, "retryDelayMs": 900});
+        assert_eq!(step_retry_policy(&step, &wf, &run), (2, 50));
+        assert_eq!(step_retry_policy(&json!({}), &wf, &run), (3, 400));
+        assert_eq!(step_retry_policy(&json!({}), &json!({}), &run), (4, 900));
+        assert_eq!(step_retry_policy(&json!({}), &json!({}), &json!({})), (0, 300));
+        assert_eq!(
+            step_retry_policy(
+                &json!({"retries": 99, "retryDelayMs": 99999}),
+                &json!({}),
+                &json!({})
+            ),
+            (5, 5000)
+        );
     }
 }

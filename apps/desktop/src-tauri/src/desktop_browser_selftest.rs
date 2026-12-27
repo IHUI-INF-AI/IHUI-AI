@@ -26,46 +26,133 @@ use base64::Engine;
 use serde_json::{json, Value};
 use tauri::{AppHandle, Manager};
 
-/// 测试页:一个输入框 + 一个按钮 + 结果节点。
+/// 测试页:一个输入框 + 一个按钮 + 结果节点(基础流程),外加 2026-12-27
+/// 新增动作自检夹具:下拉框/属性按钮/悬停区/按键输入/网络请求/原生拖拽/
+/// 文件选择框/弹窗/列表/表单/同源与跨域 iframe/长页锚点。
 /// 按钮用 onclick 写 `#out` 和 `document.title`,这样 click/type/extract 三面
 /// 都能在页面真实状态里互相验证,而不是各说各话。
-const TEST_HTML: &str = r#"<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><title>内置浏览器自检</title></head>
+const TEST_HTML_TEMPLATE: &str = r#"<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>内置浏览器自检</title>
+<style>#drop{width:140px;height:60px;background:#ddd}#hoverBox{width:140px;height:40px;background:#eee}</style>
+</head>
 <body>
   <h1>IHUI Desktop Browser Selftest</h1>
   <input id="kw" placeholder="在这里输入" />
   <button id="go" type="button">搜索</button>
   <div id="out">未点击</div>
+  <select id="sel"><option value="a">选项A</option><option value="b">选项B</option></select>
+  <button id="attrBtn" type="button" data-k="v1" aria-label="属性按钮">属性按钮</button>
+  <div id="hoverBox">悬停区</div>
+  <div id="hoverOut">未悬停</div>
+  <input id="keyInput" placeholder="按键测试" />
+  <div id="keyOut">未按键</div>
+  <button id="fetchBtn" type="button">发起请求</button>
+  <div id="netOut">未请求</div>
+  <div id="drag" draggable="true">拖我</div>
+  <div id="drop">拖到这</div>
+  <div id="dragOut">未拖拽</div>
+  <input id="file" type="file" multiple />
+  <div id="fileOut">未上传</div>
+  <button id="alertBtn" type="button">弹窗</button>
+  <ul id="list"><li class="item">甲</li><li class="item">乙</li></ul>
+  <div id="textBox">自检文本内容 自检文本内容</div>
+  <form><input id="f1" placeholder="字段一" /><input id="f2" placeholder="字段二" /></form>
+  <iframe id="sameFrame" src="/frame.html" width="200" height="60"></iframe>
+  <iframe id="crossFrame" src="__CROSS_ORIGIN__" width="200" height="60"></iframe>
+  <div style="height:1600px"></div>
+  <div id="bottomAnchor">底部锚点</div>
   <script>
     document.getElementById('go').onclick = function () {
       var v = document.getElementById('kw').value;
       document.getElementById('out').textContent = '结果:' + v;
       document.title = '已点击:' + v;
     };
+    var hoverBox = document.getElementById('hoverBox');
+    function markHover() { document.getElementById('hoverOut').textContent = '已悬停'; }
+    hoverBox.addEventListener('mouseenter', markHover);
+    hoverBox.addEventListener('mouseover', markHover);
+    hoverBox.addEventListener('mousemove', markHover);
+    document.getElementById('keyInput').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { document.getElementById('keyOut').textContent = '已按键'; }
+    });
+    document.getElementById('fetchBtn').onclick = function () {
+      console.log('自检控制台日志');
+      fetch('/api/ping').then(function (r) { return r.text(); }).then(function (t) {
+        document.getElementById('netOut').textContent = '已请求:' + t;
+      });
+    };
+    var dragEl = document.getElementById('drag');
+    var dropEl = document.getElementById('drop');
+    dragEl.addEventListener('dragstart', function (e) {
+      if (e.dataTransfer) { try { e.dataTransfer.setData('text/plain', 'ok'); e.dataTransfer.effectAllowed = 'move'; } catch (_) {} }
+    });
+    dropEl.addEventListener('dragover', function (e) { e.preventDefault(); });
+    dropEl.addEventListener('drop', function (e) { e.preventDefault(); document.getElementById('dragOut').textContent = '已拖拽'; });
+    document.getElementById('file').addEventListener('change', function (e) {
+      var n = (e.target.files && e.target.files.length) || 0;
+      document.getElementById('fileOut').textContent = '已选择:' + n;
+    });
+    document.getElementById('alertBtn').onclick = function () { alert('自检弹窗'); };
   </script>
 </body></html>"#;
 
-fn start_test_server() -> Result<(u16, thread::JoinHandle<()>), String> {
+const FRAME_HTML: &str = r#"<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>同源框架</title></head>
+<body><button id="frameBtn" type="button">同源按钮</button>
+<script>document.getElementById('frameBtn').onclick = function () { document.title = '同源已点击'; };</script>
+</body></html>"#;
+
+const CROSS_FRAME_HTML: &str = r#"<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>跨域框架</title></head>
+<body><button id="crossBtn" type="button">跨域按钮</button>
+<script>document.getElementById('crossBtn').onclick = function () { document.title = '跨域已点击'; };</script>
+</body></html>"#;
+
+fn test_html(cross_origin: &str) -> String {
+    TEST_HTML_TEMPLATE.replace("__CROSS_ORIGIN__", cross_origin)
+}
+
+/// 只监听 127.0.0.1 的最小 HTTP 服务:首页回页面 HTML,`/api/ping` 回 JSON,
+/// `/frame.html` 回同源 iframe 页。跨域 iframe 用另一个监听端口(= 另一个源)承载。
+fn spawn_test_server(page_html: String) -> Result<(u16, thread::JoinHandle<()>), String> {
     let listener = TcpListener::bind("127.0.0.1:0").map_err(|e| format!("绑定测试端口失败: {e}"))?;
     let port = listener
         .local_addr()
         .map_err(|e| format!("读取测试端口失败: {e}"))?
         .port();
     let handle = thread::spawn(move || {
-        for stream in listener.incoming().take(80) {
+        for stream in listener.incoming().take(200) {
             let Ok(mut stream) = stream else { continue };
-            let mut buf = [0u8; 1024];
-            let _ = stream.read(&mut buf);
-            let body = TEST_HTML;
+            let mut buf = [0u8; 4096];
+            let n = stream.read(&mut buf).unwrap_or(0);
+            let req = String::from_utf8_lossy(&buf[..n]);
+            let path = req.split_whitespace().nth(1).unwrap_or("/");
+            let (content_type, body): (&str, String) = if path.starts_with("/api/ping") {
+                (
+                    "application/json; charset=utf-8",
+                    "{\"ok\":true,\"tag\":\"selftest-ping\"}".to_string(),
+                )
+            } else if path.starts_with("/frame.html") {
+                ("text/html; charset=utf-8", FRAME_HTML.to_string())
+            } else {
+                ("text/html; charset=utf-8", page_html.clone())
+            };
             let response = format!(
-                "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\nCache-Control: no-store\r\n\r\n{}",
-                body.len(),
-                body
+                "HTTP/1.1 200 OK\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nConnection: close\r\nCache-Control: no-store\r\n\r\n{body}",
+                body.len()
             );
             let _ = stream.write_all(response.as_bytes());
         }
     });
     Ok((port, handle))
+}
+
+fn start_test_server() -> Result<(u16, u16, thread::JoinHandle<()>, thread::JoinHandle<()>), String> {
+    // 先起跨域页(另一个端口 = 另一个 origin),再把地址写进主测试页 iframe。
+    let (cross_port, cross_handle) = spawn_test_server(CROSS_FRAME_HTML.to_string())?;
+    let html = test_html(&format!("http://127.0.0.1:{cross_port}/"));
+    let (port, main_handle) = spawn_test_server(html)?;
+    Ok((port, cross_port, main_handle, cross_handle))
 }
 
 async fn call(app: &AppHandle, action: &str, params: Value) -> Result<Value, String> {
@@ -504,7 +591,7 @@ pub async fn run(app: AppHandle) -> Result<Value, String> {
     // 实际只是页面没就绪。真机第一次跑就撞的是这个假故障。
     wait_main_ready(&app, Duration::from_secs(120)).await?;
 
-    let (port, _server) = start_test_server()?;
+    let (port, _cross_port, _server, _cross_server) = start_test_server()?;
     let url = format!("http://127.0.0.1:{port}/");
     let mut steps: Vec<Value> = Vec::new();
     let started_all = Instant::now();
@@ -570,7 +657,16 @@ pub async fn run(app: AppHandle) -> Result<Value, String> {
         .and_then(Value::as_str)
         .unwrap_or("");
     if !out_text.contains(sample) {
-        return Err(format!("点击后 #out 内容不含输入值:实际 {out_text:?}"));
+        let title = eval_page(&app, "document.title").await.unwrap_or(Value::Null);
+        let body = eval_page(
+            &app,
+            "document.body ? document.body.innerText.slice(0,200) : 'null'",
+        )
+        .await
+        .unwrap_or(Value::Null);
+        return Err(format!(
+            "点击后 #out 内容不含输入值:实际 {out_text:?}; clicked={clicked}; title={title}; body={body}"
+        ));
     }
 
     // ===== 交收权四相 + 页内确认(2026-12-05) =====
@@ -1008,6 +1104,487 @@ pub async fn run(app: AppHandle) -> Result<Value, String> {
         .unwrap_or(false);
     if !reopened_open {
         return Err(format!("关窗后 new_tab 没有重新开窗: {reopened}"));
+    }
+
+    // ===== 2026-12-27 新增动作真机自检 =====
+    // 自检跑在独立窗形态(不是右侧停靠),只覆盖对独立窗同样生效的动作;
+    // 停靠专属动作(emulate/wait_for_download/zoom 等)不在这里断言,避免把形态差异误报成缺陷。
+    // 每个动作除工具返回 ok 外,还读页面真实状态交叉验证。
+    let t = Instant::now();
+    let ext_wait = call(
+        &app,
+        "wait_for_element",
+        json!({ "selector": "#kw", "waitMs": 15000 }),
+    )
+    .await?;
+    step(&mut steps, "extended: wait_for_element #kw", t, &ext_wait);
+    if ext_wait.get("found").and_then(Value::as_bool) != Some(true) {
+        return Err(format!("扩展段测试页未加载:#kw 未出现({ext_wait})"));
+    }
+
+    // 1) snapshot:语义化快照 + 句柄,后续直接用 ref 定位。
+    let t = Instant::now();
+    let snap = call(&app, "snapshot", json!({ "maxRows": 160 })).await?;
+    step(&mut steps, "extended: snapshot", t, &snap);
+    let snap_rows = snap
+        .get("rows")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    if snap.get("ok").and_then(Value::as_bool) != Some(true) || snap_rows.len() < 3 {
+        return Err(format!("snapshot 返回异常: {snap}"));
+    }
+    let go_handle = snap_rows
+        .iter()
+        .find(|r| {
+            ["name", "text", "label"].iter().any(|k| {
+                r.get(*k)
+                    .and_then(Value::as_str)
+                    .map(|s| s.contains("搜索"))
+                    .unwrap_or(false)
+            })
+        })
+        .and_then(|r| {
+            r.get("handle")
+                .and_then(Value::as_str)
+                .or_else(|| r.get("ref").and_then(Value::as_str))
+        })
+        .map(str::to_string)
+        .ok_or_else(|| format!("snapshot 未产出「搜索」按钮句柄: {snap_rows:?}"))?;
+
+    // 2) get_attribute:用 snapshot 句柄当 ref 取属性。
+    let t = Instant::now();
+    let attrs = call(
+        &app,
+        "get_attribute",
+        json!({ "ref": go_handle, "attributes": ["id", "type"] }),
+    )
+    .await?;
+    step(&mut steps, "extended: get_attribute(ref)", t, &attrs);
+    let attrs_text = attrs.to_string();
+    if attrs.get("ok").and_then(Value::as_bool) != Some(true)
+        || !attrs_text.contains("\"go\"")
+        || !attrs_text.contains("\"button\"")
+    {
+        return Err(format!("get_attribute 未取到 id/type: {attrs}"));
+    }
+
+    // 3) hover:CDP 真实鼠标悬停 → 页面 mouseenter 生效。
+    let t = Instant::now();
+    let hover = call(&app, "hover", json!({ "selector": "#hoverBox" })).await?;
+    step(&mut steps, "extended: hover", t, &hover);
+    tokio::time::sleep(Duration::from_millis(150)).await;
+    let hover_text = eval_page(&app, "document.getElementById('hoverOut').textContent").await?;
+    if hover.get("ok").and_then(Value::as_bool) != Some(true) || hover_text.as_str() != Some("已悬停") {
+        return Err(format!("hover 未触发 mouseenter: {hover} / {hover_text}"));
+    }
+
+    // 4) press_key:聚焦输入框后回车 → keydown 生效。
+    let t = Instant::now();
+    let keyed = call(
+        &app,
+        "press_key",
+        json!({ "selector": "#keyInput", "key": "Enter" }),
+    )
+    .await?;
+    step(&mut steps, "extended: press_key Enter", t, &keyed);
+    tokio::time::sleep(Duration::from_millis(120)).await;
+    let key_text = eval_page(&app, "document.getElementById('keyOut').textContent").await?;
+    if keyed.get("ok").and_then(Value::as_bool) != Some(true) || key_text.as_str() != Some("已按键") {
+        return Err(format!("press_key Enter 未生效: {keyed} / {key_text}"));
+    }
+
+    // 5) select_option:选下拉项。
+    let t = Instant::now();
+    let selected = call(
+        &app,
+        "select_option",
+        json!({ "selector": "#sel", "value": "b" }),
+    )
+    .await?;
+    step(&mut steps, "extended: select_option", t, &selected);
+    let sel_value = eval_page(&app, "document.getElementById('sel').value").await?;
+    if selected.get("ok").and_then(Value::as_bool) != Some(true) || sel_value.as_str() != Some("b") {
+        return Err(format!("select_option 未选中 b: {selected} / {sel_value}"));
+    }
+
+    // 6) fill_form:一次填多个字段。
+    let t = Instant::now();
+    let filled = call(
+        &app,
+        "fill_form",
+        json!({
+            "fields": [
+                { "selector": "#f1", "value": "甲字段" },
+                { "selector": "#f2", "value": "乙字段" }
+            ]
+        }),
+    )
+    .await?;
+    step(&mut steps, "extended: fill_form", t, &filled);
+    let f1_value = eval_page(&app, "document.getElementById('f1').value").await?;
+    let f2_value = eval_page(&app, "document.getElementById('f2').value").await?;
+    if filled.get("ok").and_then(Value::as_bool) != Some(true)
+        || f1_value.as_str() != Some("甲字段")
+        || f2_value.as_str() != Some("乙字段")
+    {
+        return Err(format!(
+            "fill_form 未写入字段: {filled} / {f1_value} / {f2_value}"
+        ));
+    }
+
+    // 7) extract_data:按 outline 模式抽出标题。
+    let t = Instant::now();
+    let extracted = call(
+        &app,
+        "extract_data",
+        json!({ "modes": ["outline"] }),
+    )
+    .await?;
+    step(&mut steps, "extended: extract_data outline", t, &extracted);
+    if extracted.get("ok").and_then(Value::as_bool) != Some(true)
+        || !extracted.to_string().contains("IHUI Desktop Browser Selftest")
+    {
+        return Err(format!("extract_data 未抽到标题大纲: {extracted}"));
+    }
+
+    // 8) page_markdown:全文转 Markdown。
+    let t = Instant::now();
+    let md = call(&app, "page_markdown", json!({ "mode": "full" })).await?;
+    step(&mut steps, "extended: page_markdown", t, &md);
+    if md.get("ok").and_then(Value::as_bool) != Some(true)
+        || !md.to_string().contains("自检文本内容")
+    {
+        return Err(format!("page_markdown 未包含页面正文: {md}"));
+    }
+
+    // 9) wait_for:等文本出现 + 等网络空闲。
+    let t = Instant::now();
+    let waited_text = call(
+        &app,
+        "wait_for",
+        json!({ "text": "底部锚点", "waitMs": 4000 }),
+    )
+    .await?;
+    step(&mut steps, "extended: wait_for text", t, &waited_text);
+    if waited_text.get("matched").and_then(Value::as_bool) != Some(true) {
+        return Err(format!("wait_for 文本未匹配: {waited_text}"));
+    }
+    let t = Instant::now();
+    let waited_idle = call(
+        &app,
+        "wait_for",
+        json!({ "networkIdle": true, "quietMs": 300, "waitMs": 8000 }),
+    )
+    .await?;
+    step(&mut steps, "extended: wait_for networkIdle", t, &waited_idle);
+    if waited_idle.get("matched").and_then(Value::as_bool) != Some(true) {
+        return Err(format!("wait_for networkIdle 未匹配: {waited_idle}"));
+    }
+
+    // 10) 网络与日志观测:click 发 fetch → console_messages / network_requests /
+    //     network_har / wait_for_response 四路都能对上这次请求。
+    let t = Instant::now();
+    let fetch_clicked = call(&app, "click", json!({ "selector": "#fetchBtn" })).await?;
+    step(&mut steps, "extended: click #fetchBtn", t, &fetch_clicked);
+    tokio::time::sleep(Duration::from_millis(700)).await;
+    let net_text = eval_page(&app, "document.getElementById('netOut').textContent").await?;
+    if !net_text.as_str().unwrap_or("").contains("selftest-ping") {
+        return Err(format!("fetch 未完成: {net_text}"));
+    }
+
+    let t = Instant::now();
+    let console_msgs = call(&app, "console_messages", json!({ "limit": 100 })).await?;
+    step(&mut steps, "extended: console_messages", t, &console_msgs);
+    if console_msgs.get("ok").and_then(Value::as_bool) != Some(true)
+        || !console_msgs.to_string().contains("自检控制台日志")
+    {
+        return Err(format!("console_messages 未捕获页面日志: {console_msgs}"));
+    }
+
+    let t = Instant::now();
+    let net_reqs = call(
+        &app,
+        "network_requests",
+        json!({ "filter": "/api/ping", "limit": 20 }),
+    )
+    .await?;
+    step(&mut steps, "extended: network_requests", t, &net_reqs);
+    if net_reqs.get("ok").and_then(Value::as_bool) != Some(true)
+        || !net_reqs.to_string().contains("/api/ping")
+    {
+        return Err(format!("network_requests 未记录 /api/ping: {net_reqs}"));
+    }
+
+    let har_path = std::env::temp_dir().join(format!(
+        "ihui-browser-selftest-{}.har",
+        std::process::id()
+    ));
+    let har_path_text = har_path.to_string_lossy().to_string();
+    let t = Instant::now();
+    let har = call(
+        &app,
+        "network_har",
+        json!({ "saveTo": har_path_text, "includeBodies": true }),
+    )
+    .await?;
+    step(&mut steps, "extended: network_har", t, &har);
+    let har_text = std::fs::read_to_string(&har_path).unwrap_or_default();
+    let _ = std::fs::remove_file(&har_path);
+    if har.get("ok").and_then(Value::as_bool) != Some(true)
+        || !har_text.contains("\"version\": \"1.2\"")
+        || !har_text.contains("/api/ping")
+    {
+        return Err(format!("network_har 未写出 HAR 1.2: {har}"));
+    }
+
+    let t = Instant::now();
+    let resp = call(
+        &app,
+        "wait_for_response",
+        json!({ "urlContains": "/api/ping", "waitMs": 5000 }),
+    )
+    .await?;
+    step(&mut steps, "extended: wait_for_response", t, &resp);
+    if resp.get("matched").and_then(Value::as_bool) != Some(true) {
+        return Err(format!("wait_for_response 未匹配 /api/ping: {resp}"));
+    }
+
+    // 11) dialog:一次性 accept 策略 → alert 被页内弹窗引擎接受且不阻塞。
+    let t = Instant::now();
+    let dlg_set = call(&app, "dialog", json!({ "reset": true, "choice": "accept" })).await?;
+    step(&mut steps, "extended: dialog setup", t, &dlg_set);
+    let t = Instant::now();
+    let alert_clicked = call(&app, "click", json!({ "selector": "#alertBtn" })).await?;
+    step(&mut steps, "extended: click #alertBtn", t, &alert_clicked);
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    // 第一次 dialog 调用把页内事件收回宿主,第二次才读到刚发生的那条。
+    let _ = call(&app, "dialog", json!({})).await?;
+    let dlg_after = call(&app, "dialog", json!({})).await?;
+    step(&mut steps, "extended: dialog log", t, &dlg_after);
+    let dlg_text = dlg_after.to_string();
+    if dlg_after.get("ok").and_then(Value::as_bool) != Some(true)
+        || !dlg_text.contains("自检弹窗")
+        || !dlg_text.contains("accepted")
+    {
+        return Err(format!("dialog 未记录 alert 被接受: {dlg_after}"));
+    }
+    let _ = call(
+        &app,
+        "dialog",
+        json!({ "reset": true, "defaultChoice": "dismiss" }),
+    )
+    .await?;
+
+    // 12) storage:localStorage 写入 → 读回。
+    let t = Instant::now();
+    let st_set = call(
+        &app,
+        "storage",
+        json!({ "area": "local", "operation": "set", "key": "selftest-key", "value": "selftest-value" }),
+    )
+    .await?;
+    step(&mut steps, "extended: storage set", t, &st_set);
+    let t = Instant::now();
+    let st_get = call(
+        &app,
+        "storage",
+        json!({ "area": "local", "operation": "get", "key": "selftest-key" }),
+    )
+    .await?;
+    step(&mut steps, "extended: storage get", t, &st_get);
+    if st_set.get("ok").and_then(Value::as_bool) != Some(true)
+        || st_get.get("ok").and_then(Value::as_bool) != Some(true)
+        || !st_get.to_string().contains("selftest-value")
+    {
+        return Err(format!("storage set/get 未往返: {st_set} / {st_get}"));
+    }
+
+    // 13) selection:选中整块文字(非输入框用元素范围选择) → 读回选区。
+    let t = Instant::now();
+    let sel_sel = call(
+        &app,
+        "selection",
+        json!({ "operation": "select", "selector": "#textBox" }),
+    )
+    .await?;
+    step(&mut steps, "extended: selection select", t, &sel_sel);
+    let sel_read = call(&app, "selection", json!({ "operation": "read" })).await?;
+    step(&mut steps, "extended: selection read", t, &sel_read);
+    if sel_sel.get("ok").and_then(Value::as_bool) != Some(true)
+        || sel_read.get("ok").and_then(Value::as_bool) != Some(true)
+        || !sel_read.to_string().contains("自检")
+    {
+        return Err(format!("selection select/read 未生效: {sel_sel} / {sel_read}"));
+    }
+
+    // 14) highlight:页面标注 → 列表可查 → 清空。
+    let t = Instant::now();
+    let hl_show = call(
+        &app,
+        "highlight",
+        json!({ "operation": "show", "selector": "#textBox", "annotation": "自检标注" }),
+    )
+    .await?;
+    step(&mut steps, "extended: highlight show", t, &hl_show);
+    let hl_list = call(&app, "highlight", json!({ "operation": "list" })).await?;
+    step(&mut steps, "extended: highlight list", t, &hl_list);
+    let hl_clear = call(&app, "highlight", json!({ "operation": "clear" })).await?;
+    if hl_show.get("ok").and_then(Value::as_bool) != Some(true)
+        || !hl_list.to_string().contains("自检标注")
+        || hl_clear.get("ok").and_then(Value::as_bool) != Some(true)
+    {
+        return Err(format!(
+            "highlight show/list/clear 未闭环: {hl_show} / {hl_list} / {hl_clear}"
+        ));
+    }
+
+    // 15) inspect / audit:元素样式体检 + 整页质量体检。
+    let t = Instant::now();
+    let inspected = call(
+        &app,
+        "inspect",
+        json!({ "selector": "#textBox", "props": ["color", "fontSize", "display"] }),
+    )
+    .await?;
+    step(&mut steps, "extended: inspect", t, &inspected);
+    let inspected_text = inspected.to_string();
+    if inspected.get("ok").and_then(Value::as_bool) != Some(true)
+        || !inspected_text.contains("font-size")
+    {
+        return Err(format!("inspect 未返回样式属性: {inspected}"));
+    }
+    let t = Instant::now();
+    let audited = call(&app, "audit", json!({})).await?;
+    step(&mut steps, "extended: audit", t, &audited);
+    if audited.get("ok").and_then(Value::as_bool) != Some(true) {
+        return Err(format!("audit 失败: {audited}"));
+    }
+
+    // 16) frames:能同时列出同源与跨域 iframe,并能用 frameId 在跨域 iframe 里点按钮。
+    let t = Instant::now();
+    let frames1 = call(&app, "frames", json!({})).await?;
+    step(&mut steps, "extended: frames", t, &frames1);
+    let cross_count = frames1
+        .get("crossOriginCount")
+        .and_then(Value::as_u64)
+        .unwrap_or(0);
+    if frames1.get("ok").and_then(Value::as_bool) != Some(true) || cross_count < 1 {
+        return Err(format!("frames 未识别跨域 iframe: {frames1}"));
+    }
+    let cross_fid = frames1
+        .get("frames")
+        .and_then(Value::as_array)
+        .and_then(|arr| {
+            arr.iter()
+                .find(|f| f.get("crossOrigin").and_then(Value::as_bool) == Some(true))
+        })
+        .and_then(|f| f.get("frameId").and_then(Value::as_str))
+        .map(str::to_string)
+        .ok_or_else(|| format!("frames 里没有 crossOrigin=true 的项: {frames1}"))?;
+    let same_fid = frames1
+        .get("frames")
+        .and_then(Value::as_array)
+        .and_then(|arr| {
+            arr.iter().find(|f| {
+                f.get("crossOrigin").and_then(Value::as_bool) == Some(false)
+                    && f.get("url")
+                        .and_then(Value::as_str)
+                        .map(|u| u.contains("/frame.html"))
+                        .unwrap_or(false)
+            })
+        })
+        .and_then(|f| f.get("frameId").and_then(Value::as_str))
+        .map(str::to_string);
+    if let Some(same) = same_fid {
+        let t = Instant::now();
+        let same_click = call(
+            &app,
+            "click",
+            json!({ "selector": "#frameBtn", "frameId": same }),
+        )
+        .await?;
+        step(&mut steps, "extended: click in same-origin frame", t, &same_click);
+        if same_click.get("ok").and_then(Value::as_bool) != Some(true) {
+            return Err(format!("同源 iframe 点击失败: {same_click}"));
+        }
+    }
+    let t = Instant::now();
+    let cross_click = call(
+        &app,
+        "click",
+        json!({ "selector": "#crossBtn", "frameId": cross_fid }),
+    )
+    .await?;
+    step(&mut steps, "extended: click in cross-origin frame", t, &cross_click);
+    if cross_click.get("ok").and_then(Value::as_bool) != Some(true) {
+        return Err(format!("跨域 iframe 点击失败: {cross_click}"));
+    }
+    let mut cross_title_ok = false;
+    for _ in 0..12 {
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        let frames2 = call(&app, "frames", json!({})).await?;
+        cross_title_ok = frames2
+            .get("frames")
+            .and_then(Value::as_array)
+            .map(|arr| {
+                arr.iter()
+                    .any(|f| f.get("title").and_then(Value::as_str) == Some("跨域已点击"))
+            })
+            .unwrap_or(false);
+        if cross_title_ok {
+            break;
+        }
+    }
+    steps.push(json!({
+        "step": "extended: cross-origin frame title",
+        "ms": t.elapsed().as_millis() as u64,
+        "ok": cross_title_ok,
+        "result": { "title": if cross_title_ok { "跨域已点击" } else { "未变化" } },
+    }));
+    if !cross_title_ok {
+        return Err("跨域 iframe 点击后标题未变为「跨域已点击」".to_string());
+    }
+
+    // 17) drag:CDP 真实拖拽 → 页面 drop 事件生效。
+    let t = Instant::now();
+    let dragged = call(
+        &app,
+        "drag",
+        json!({ "fromSelector": "#drag", "toSelector": "#drop", "steps": 12 }),
+    )
+    .await?;
+    step(&mut steps, "extended: drag", t, &dragged);
+    tokio::time::sleep(Duration::from_millis(250)).await;
+    let drag_text = eval_page(&app, "document.getElementById('dragOut').textContent").await?;
+    if dragged.get("ok").and_then(Value::as_bool) != Some(true) || drag_text.as_str() != Some("已拖拽") {
+        return Err(format!("drag 未触发 drop: {dragged} / {drag_text}"));
+    }
+
+    // 18) upload_file:临时文件写入文件选择框并触发 change。
+    let up_path = std::env::temp_dir().join(format!(
+        "ihui-browser-selftest-upload-{}.txt",
+        std::process::id()
+    ));
+    std::fs::write(&up_path, "自检上传文件内容").map_err(|e| format!("写上传夹具失败: {e}"))?;
+    let t = Instant::now();
+    let uploaded = call(
+        &app,
+        "upload_file",
+        json!({
+            "selector": "#file",
+            "files": [up_path.to_string_lossy().to_string()]
+        }),
+    )
+    .await?;
+    step(&mut steps, "extended: upload_file", t, &uploaded);
+    tokio::time::sleep(Duration::from_millis(150)).await;
+    let file_text = eval_page(&app, "document.getElementById('fileOut').textContent").await?;
+    let _ = std::fs::remove_file(&up_path);
+    if uploaded.get("ok").and_then(Value::as_bool) != Some(true) || file_text.as_str() != Some("已选择:1") {
+        return Err(format!(
+            "upload_file 未写入文件选择框: {uploaded} / {file_text}"
+        ));
     }
 
     crate::embedded_browser::embedded_browser_close(app.clone())

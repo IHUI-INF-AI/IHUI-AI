@@ -494,7 +494,26 @@
       }
       var occluder = null;
       try {
-        var hit = document.elementFromPoint(cx, cy);
+        // AI 自己的操作锁罩(__ihui_agent_shield)在 AI operating 期间 pointer-events:auto,
+        // 真正发鼠标键前 cdp_* 会 set_busy 放行；命中检测必须把它当透明层跳过，
+        // 否则 click/hover/drag 的 prepare 会把锁罩当成遮挡层误报 ELEMENT_OCCLUDED
+        // （2026-12-27 真机自检撞到：页面按钮全被自己的锁罩判成"被遮挡"）。
+        var hits = (typeof document.elementsFromPoint === 'function')
+          ? (document.elementsFromPoint(cx, cy) || [])
+          : [];
+        var hit = null;
+        for (var hi = 0; hi < hits.length; hi++) {
+          var cand = hits[hi];
+          if (!cand) continue;
+          var cid = cand.id ? String(cand.id) : '';
+          if (cid === '__ihui_agent_shield' || cid === '__ihui_agent_cursor') continue;
+          hit = cand;
+          break;
+        }
+        if (!hits.length) {
+          hit = document.elementFromPoint(cx, cy);
+          if (hit && (hit.id === '__ihui_agent_shield' || hit.id === '__ihui_agent_cursor')) hit = null;
+        }
         var top = topFrameOwner(el);
         if (hit && !(composedContains(el, hit) || composedContains(hit, el) || hit === top)) {
           occluder = { tag: String(hit.tagName || '').toLowerCase(), id: hit.id ? String(hit.id).slice(0, 60) : undefined, cls: typeof hit.className === 'string' ? hit.className.slice(0, 80) : undefined };
