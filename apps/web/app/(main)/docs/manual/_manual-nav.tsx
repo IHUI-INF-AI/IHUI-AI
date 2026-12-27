@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import Link from 'next/link'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { getTranslations } from 'next-intl/server'
 import { MANUAL_CHAPTERS, manualTitleKey, type ManualChapter } from './_manual-chapters'
 
@@ -26,9 +27,7 @@ export async function ManualNav({ prev, next, topic }: ManualNavProps) {
             <span className="mr-2 text-label text-muted-foreground">{t('common.topicLabel')}</span>
             <span className="font-medium">{t(topic.labelKey)}</span>
           </span>
-          <span aria-hidden className="text-label text-muted-foreground">
-            →
-          </span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
         </Link>
       ) : null}
       <nav
@@ -39,15 +38,17 @@ export async function ManualNav({ prev, next, topic }: ManualNavProps) {
             href={prev.href}
             className="group rounded-lg border border-line-container bg-card p-3 transition-colors hover:bg-accent"
           >
-            <div className="font-[weight:inherit] text-label font-mono text-muted-foreground">
-              ← {t('common.chapterBadge', { num: prev.num })}
+            <div className="flex items-center gap-1 font-[weight:inherit] text-label font-mono text-muted-foreground">
+              <ChevronLeft className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              <span>{t('common.chapterBadge', { num: prev.num })}</span>
             </div>
             <div className="mt-1 text-body font-medium">{t(manualTitleKey(prev))}</div>
           </Link>
         ) : (
           <div className="rounded-lg bg-muted/20 p-3 opacity-50">
-            <div className="font-[weight:inherit] text-label font-mono text-muted-foreground">
-              ← {t('common.firstChapter')}
+            <div className="flex items-center gap-1 font-[weight:inherit] text-label font-mono text-muted-foreground">
+              <ChevronLeft className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              <span>{t('common.firstChapter')}</span>
             </div>
             <div className="mt-1 text-body">无</div>
           </div>
@@ -57,15 +58,17 @@ export async function ManualNav({ prev, next, topic }: ManualNavProps) {
             href={next.href}
             className="group rounded-lg border border-line-container bg-card p-3 text-right transition-colors hover:bg-accent"
           >
-            <div className="font-[weight:inherit] text-label font-mono text-muted-foreground">
-              {t('common.chapterBadge', { num: next.num })} →
+            <div className="flex items-center justify-end gap-1 font-[weight:inherit] text-label font-mono text-muted-foreground">
+              <span>{t('common.chapterBadge', { num: next.num })}</span>
+              <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden />
             </div>
             <div className="mt-1 text-body font-medium">{t(manualTitleKey(next))}</div>
           </Link>
         ) : (
           <div className="rounded-lg bg-muted/20 p-3 text-right opacity-50">
-            <div className="font-[weight:inherit] text-label font-mono text-muted-foreground">
-              {t('common.lastChapter')} →
+            <div className="flex items-center justify-end gap-1 font-[weight:inherit] text-label font-mono text-muted-foreground">
+              <span>{t('common.lastChapter')}</span>
+              <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden />
             </div>
             <div className="mt-1 text-body">无</div>
           </div>

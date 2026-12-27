@@ -446,8 +446,8 @@ export function RemoteScreen() {
               <View
                 className="items-center justify-center"
                 style={{
-                  width: 40,
-                  height: 40,
+                  width: rnSpacing['4xl'],
+                  height: rnSpacing['4xl'],
                   borderRadius: rnRadius.lg,
                   backgroundColor: tokens.surface.muted,
                 }}
@@ -578,8 +578,8 @@ export function RemoteScreen() {
                     <View
                       className="items-center justify-center"
                       style={{
-                        width: 40,
-                        height: 40,
+                        width: rnSpacing['4xl'],
+                        height: rnSpacing['4xl'],
                         borderRadius: rnRadius.lg,
                         backgroundColor: tokens.surface.muted,
                       }}
@@ -622,7 +622,7 @@ export function RemoteScreen() {
         )}
 
         {offlineDevices.length > 0 ? (
-          <View style={{ gap: rnSpacing.sm }}>
+          <View style={{ gap: rnSpacingFor.cardGap }}>
             <Text className="text-xs font-medium" style={{ color: tokens.text.secondary }}>
               离线设备
             </Text>
@@ -632,14 +632,14 @@ export function RemoteScreen() {
               return (
                 <View
                   key={device.deviceId}
-                  style={[cardSurface(tokens), { padding: CARD_PADDING, gap: rnSpacing.sm }]}
+                  style={[cardSurface(tokens), { padding: CARD_PADDING, gap: rnSpacingFor.cardGap }]}
                 >
                   <View className="flex-row items-center gap-3">
                     <View
                       className="items-center justify-center"
                       style={{
-                        width: 40,
-                        height: 40,
+                        width: rnSpacing['4xl'],
+                        height: rnSpacing['4xl'],
                         borderRadius: rnRadius.lg,
                         backgroundColor: tokens.surface.muted,
                       }}
@@ -695,8 +695,8 @@ export function RemoteScreen() {
           <View
             className="items-center justify-center"
             style={{
-              width: 40,
-              height: 40,
+              width: rnSpacing['4xl'],
+              height: rnSpacing['4xl'],
               borderRadius: rnRadius.lg,
               backgroundColor: tokens.surface.muted,
             }}

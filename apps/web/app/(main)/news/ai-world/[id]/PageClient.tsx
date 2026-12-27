@@ -11,7 +11,7 @@ import Image from 'next/image'
 import { useParams, useRouter } from 'next/navigation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Calendar, Sparkles, Star, Tag } from 'lucide-react'
+import { Calendar, ChevronLeft, Sparkles, Star, Tag } from 'lucide-react'
 import { Eye, ExternalLink } from '@/components/icons/lucide-safe'
 
 import { apiOrThrow } from '@/lib/api'
@@ -161,6 +161,7 @@ export default function AiWorldDetailPage() {
 
   const backLink = (
     <Button variant="ghost" size="sm" onClick={() => navigateBackOr(router, '/news/ai-world')}>
+      <ChevronLeft className="h-4 w-4" aria-hidden="true" />
       {t('common.back')}
     </Button>
   )

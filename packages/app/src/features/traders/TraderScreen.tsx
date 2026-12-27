@@ -11,6 +11,8 @@
  */
 import { useMemo } from 'react'
 import { ScrollView, Text, View } from 'react-native'
+import { ICON_SIZES } from '@ihui/design-tokens'
+import { ChevronRight } from 'lucide-react-native'
 import {
   AppModal,
   Button,
@@ -162,7 +164,10 @@ export function TraderScreen({
                     {item.intro}
                   </Text>
                 ) : null}
-                <Text style={styles.more}>{t('trader.viewDetail')} ›</Text>
+                <View style={styles.moreRow}>
+                  <Text style={styles.more}>{t('trader.viewDetail')}</Text>
+                  <ChevronRight size={ICON_SIZES.xs} color={tk.brandAccent.deep} />
+                </View>
               </View>
             </Tappable>
           ))

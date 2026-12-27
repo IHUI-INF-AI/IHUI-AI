@@ -3503,7 +3503,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                     data-testid={`doc-edit-table-cell-color-clear-${table.sourceIndex}`}
                                     className="h-auto rounded-md px-1 text-muted-foreground hover:bg-muted hover:text-foreground"
                                   >
-                                    ×
+                                    <X className="h-4 w-4" aria-hidden="true" />
                                   </Button>
                                 ) : null}
                               </label>

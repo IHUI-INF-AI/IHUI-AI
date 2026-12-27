@@ -17,8 +17,9 @@ import {
   type CompanyHrOverviewView,
   type CompanyWorkflowTodoView,
 } from '@ihui/shared/utils/company-ai-workflow'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, ICON_SIZES, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { badgeBox, badgeTextStyle, cardSurface, Tappable } from '@ihui/ui-native'
+import { ChevronRight } from 'lucide-react-native'
 import { useAuth } from '../context/AuthContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { tokens as tk } from '../theme/active-tokens'
@@ -278,7 +279,10 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
           <Text style={[styles.priorityText, { color: tk.text.primary }]} numberOfLines={2}>
             {priorityText}
           </Text>
-          <Text style={[styles.priorityAction, muted]}>AI 接手 ›</Text>
+          <View style={styles.priorityActionRow}>
+            <Text style={[styles.priorityAction, muted]}>AI 接手</Text>
+            <ChevronRight size={ICON_SIZES.xs} color={tk.text.secondary} />
+          </View>
         </Tappable>
       ) : null}
 
@@ -321,7 +325,7 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
             </Text>
           ) : null}
         </View>
-        <Text style={[styles.arrow, faint]}>›</Text>
+        <ChevronRight size={ICON_SIZES.sm} color={tk.text.tertiary} />
       </Tappable>
 
       <Tappable
@@ -340,7 +344,7 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
             {loading ? '正在汇总最新进度…' : hrDesc}
           </Text>
         </View>
-        <Text style={[styles.arrow, faint]}>›</Text>
+        <ChevronRight size={ICON_SIZES.sm} color={tk.text.tertiary} />
       </Tappable>
 
       <Tappable
@@ -360,7 +364,7 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
             </Text>
           ) : null}
         </View>
-        <Text style={[styles.arrow, faint]}>›</Text>
+        <ChevronRight size={ICON_SIZES.sm} color={tk.text.tertiary} />
       </Tappable>
 
       <Tappable
@@ -375,7 +379,7 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
             带上当前真实进度，按紧要程度直接开始处理；提交申报、扣款或外发前先向你确认。
           </Text>
         </View>
-        <Text style={[styles.arrow, faint]}>›</Text>
+        <ChevronRight size={ICON_SIZES.sm} color={tk.text.tertiary} />
       </Tappable>
     </View>
   )
@@ -437,6 +441,11 @@ const styles = StyleSheet.create({
     lineHeight: rnType.caption.lineHeight,
     fontWeight: FONT_WEIGHTS.medium,
   },
+  priorityActionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rnSpacing['2xs'],
+  },
   priorityAction: {
     fontSize: rnType.caption.size,
     fontWeight: FONT_WEIGHTS.medium,
@@ -473,19 +482,16 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   progressTrack: {
-    height: 4,
-    borderRadius: 2,
+    height: rnSpacing.xs,
+    borderRadius: rnRadiusFor.chip,
     overflow: 'hidden',
   },
   progressFill: {
-    height: 4,
-    borderRadius: 2,
+    height: rnSpacing.xs,
+    borderRadius: rnRadiusFor.chip,
   },
   meta: {
     fontSize: rnType.caption.size,
     marginTop: rnSpacing.xs,
-  },
-  arrow: {
-    fontSize: rnType.strong.size,
   },
 })

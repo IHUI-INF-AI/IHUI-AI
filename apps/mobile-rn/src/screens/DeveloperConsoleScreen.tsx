@@ -645,9 +645,12 @@ export function DeveloperConsoleScreen() {
                     onPress={() => navigation.navigate(g.route as never)}
                     style={styles.guideLink}
                   >
-                    <Text style={{ color: tk.brand.DEFAULT, fontSize: rnType.caption.size }}>
-                      打开 →
-                    </Text>
+                    <View style={styles.guideLinkRow}>
+                      <Text style={{ color: tk.brand.DEFAULT, fontSize: rnType.caption.size }}>
+                        打开
+                      </Text>
+                      <ChevronRight size={ICON_SIZES.sm} color={tk.brand.DEFAULT} />
+                    </View>
                   </Button>
                 ) : null}
               </View>
@@ -1039,6 +1042,7 @@ const styles = StyleSheet.create({
   },
   guideRow: { gap: rnSpacing['2xs'], paddingVertical: rnSpacing.xs },
   guideLink: { alignSelf: 'flex-start', paddingVertical: rnSpacing['2xs'] },
+  guideLinkRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['2xs'] },
   accountRow: {
     alignItems: 'center',
     flexDirection: 'row',

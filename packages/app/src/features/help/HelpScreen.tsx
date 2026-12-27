@@ -32,7 +32,7 @@ import {
   Tappable,
   Refreshable,
 } from '@ihui/ui-native'
-import { ChevronLeft, ChevronRight } from 'lucide-react-native'
+import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react-native'
 /** 帮助列表共享屏 — props 注入式跨端组件 */
 
 export function HelpScreen({
@@ -273,9 +273,15 @@ export function HelpScreen({
               <Text style={styles.questionText} numberOfLines={2}>
                 {item.question}
               </Text>
-              <Text style={styles.toggle}>
-                {onOpenArticle && item.slug ? '›' : expandedId === item.id ? '−' : '+'}
-              </Text>
+              <View style={styles.toggle}>
+                {onOpenArticle && item.slug ? (
+                  <ChevronRight size={ICON_SIZES.md} color={tk.success.deepText} />
+                ) : expandedId === item.id ? (
+                  <ChevronDown size={ICON_SIZES.md} color={tk.success.deepText} />
+                ) : (
+                  <ChevronRight size={ICON_SIZES.md} color={tk.success.deepText} />
+                )}
+              </View>
             </Tappable>
             {showSummary && item.summary ? (
               <Text style={styles.itemSummary} numberOfLines={2}>
@@ -344,9 +350,8 @@ function createStyles(tk: AppThemeTokens) {
       color: buttonForeground(tk, 'outline'),
     },
     toggle: {
-      fontSize: rnType.heading.size,
-      lineHeight: rnType.heading.lineHeight,
-      color: tk.success.deepText,
+      justifyContent: 'center',
+      alignItems: 'center',
       marginLeft: rnSpacing.sm,
     },
     answerText: {

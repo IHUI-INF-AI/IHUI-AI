@@ -5,6 +5,7 @@
 import { t } from '@/i18n'
 import { View, Text, Input, type InputProps } from '@tarojs/components'
 import { useState } from 'react'
+import { taroGeometry } from '@ihui/design-tokens'
 import LineIcon from '@/components/LineIcon'
 import { useUiField } from '@/lib/ui-field-registry'
 import { useSearchHistory } from '@/hooks/use-search-history'
@@ -102,7 +103,7 @@ export default function SearchBar({
             hoverClass="opacity-60"
             onClick={onClear}
           >
-            <Text>×</Text>
+            <LineIcon name="x" size={taroGeometry.glyphSm} color="var(--color-muted-foreground)" />
           </Button>
         )}
       </View>

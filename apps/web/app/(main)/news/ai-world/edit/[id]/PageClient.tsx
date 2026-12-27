@@ -10,6 +10,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
+import { ChevronLeft } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 
 import { apiOrThrow } from '@/lib/api'
@@ -111,6 +112,7 @@ export default function AiWorldEditPage() {
     return (
       <PageShell backFallbackHref="/news/ai-world" className="mx-auto w-full max-w-2xl space-y-5">
         <Button variant="ghost" size="sm" onClick={() => navigateBackOr(router, '/news/ai-world')}>
+          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           {t('back')}
         </Button>
         <div className="flex items-center justify-center py-12 text-muted-foreground">
@@ -125,6 +127,7 @@ export default function AiWorldEditPage() {
     return (
       <PageShell backFallbackHref="/news/ai-world" className="mx-auto w-full max-w-2xl space-y-5">
         <Button variant="ghost" size="sm" onClick={() => navigateBackOr(router, '/news/ai-world')}>
+          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           {t('back')}
         </Button>
         <ErrorState
@@ -140,6 +143,7 @@ export default function AiWorldEditPage() {
     <PageShell backFallbackHref="/news/ai-world" className="mx-auto w-full max-w-2xl space-y-5">
       <div className="flex items-center gap-2">
         <Button variant="ghost" size="sm" onClick={() => navigateBackOr(router, '/news/ai-world')}>
+          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           {t('back')}
         </Button>
       </div>

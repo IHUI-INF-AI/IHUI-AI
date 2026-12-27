@@ -12,6 +12,7 @@
  * - 搜索:word / translation 子串匹配,前端游标扫描(1000 词 < 5ms)
  */
 import { toFriendlyOr } from '@ihui/shared/utils'
+import { X } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { sendMessage } from '../../../lib/message-router'
 import { useI18n } from '../../../src/i18n'
@@ -245,7 +246,7 @@ export default function VocabularyPage() {
                     aria-label={`移除单词 ${e.word}`}
                     onClick={() => onRemove(e.word)}
                   >
-                    ×
+                    <X className="h-4 w-4" aria-hidden />
                   </Button>
                 </div>
               ))}
