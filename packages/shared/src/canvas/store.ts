@@ -3,7 +3,12 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { CANVAS_HISTORY_LIMIT, CANVAS_MAX_TITLE_LENGTH } from './constants'
-import { runCanvasActionNode, type CanvasActionNodeRunOutcome } from './ai-ops'
+import {
+  runCanvasActionNode,
+  runCanvasSurfaceNode,
+  type CanvasActionNodeRunOutcome,
+  type CanvasSurfaceNodeRunOutcome,
+} from './ai-ops'
 import {
   alignCanvasNodes,
   autoLayoutCanvasNodes,
@@ -349,6 +354,13 @@ export class CanvasStore {
   /** 运行「功能调用」节点:结果写回节点并推给下游,整次运行只产生一条撤销记录 */
   runActionNode(nodeId: string): CanvasActionNodeRunOutcome {
     const outcome = runCanvasActionNode(this.state.doc, nodeId)
+    if (outcome.document !== this.state.doc) this.commit(outcome.document)
+    return outcome
+  }
+
+  /** 输出「功能界面」节点的界面上下文:写回节点并推给下游,整次输出只产生一条撤销记录 */
+  runSurfaceNode(nodeId: string): CanvasSurfaceNodeRunOutcome {
+    const outcome = runCanvasSurfaceNode(this.state.doc, nodeId)
     if (outcome.document !== this.state.doc) this.commit(outcome.document)
     return outcome
   }

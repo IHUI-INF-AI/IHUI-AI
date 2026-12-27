@@ -5,25 +5,52 @@
 'use client'
 
 import * as React from 'react'
-import { SlidersHorizontal } from 'lucide-react'
+import { Play, SlidersHorizontal } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { ExternalLink } from '@/components/icons/lucide-safe'
 import { canvasSurfaceUrlOf, getCanvasNodeSpec, type CanvasNode } from '@ihui/shared/canvas'
+import { cn } from '@/lib/utils'
+import { CanvasWorkbenchContext } from './canvas-context'
 import { CanvasWorkNodeBody } from './canvas-work-node-body'
 
 /**
  * 功能界面节点正文(surface:screen):
  * 缩小/未选中时显示功能卡片摘要,选中或放大后用同源 iframe 在画布里直接打开对应界面。
  * 打开地址统一走共享 canvasSurfaceUrlOf:页面路径 + 界面参数(params,支持上游模板)。
- * 顶栏「界面配置」按钮复用通用配置字段编辑(功能路由/页面路径/界面参数 + 上游输入卡片)。
+ * 顶栏「界面配置」按钮复用通用配置字段编辑(功能路由/页面路径/界面参数 + 上游输入卡片);
+ * 顶栏「输出界面上下文」按钮复用共享 CanvasStore.runSurfaceNode,把界面上下文推给下游节点。
  */
 export function CanvasSurfaceNodeBody({ node, live = true }: { node: CanvasNode; live?: boolean }) {
+  const workbench = React.useContext(CanvasWorkbenchContext)
   const [configOpen, setConfigOpen] = React.useState(false)
   const spec = getCanvasNodeSpec(node.type)
   const route = String(node.data.route ?? '').trim()
   const path = canvasSurfaceUrlOf(node)
   const label = String(node.data.label ?? '').trim() || node.title || spec.label
   const params = String(node.data.params ?? '').trim()
+  const runStatus = String(node.data.runStatus ?? '')
+  const runSummary = typeof node.data.runSummary === 'string' ? node.data.runSummary : ''
+
+  const run = () => {
+    const store = workbench?.store
+    if (!store) return
+    try {
+      store.runSurfaceNode(node.id)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      store.setNodeData(
+        node.id,
+        {
+          runStatus: 'error',
+          runSummary: `输出失败：${message}`,
+          runOutput: null,
+          runError: message,
+          lastRunAt: new Date().toISOString(),
+        },
+        { history: true },
+      )
+    }
+  }
 
   if (!live || !path) {
     return (
@@ -40,6 +67,18 @@ export function CanvasSurfaceNodeBody({ node, live = true }: { node: CanvasNode;
         </span>
         {params && (
           <span className="line-clamp-2 text-size-caption text-muted-foreground">{params}</span>
+        )}
+        {runSummary && (
+          <span
+            data-testid={`canvas-surface-run-summary-${node.id}`}
+            data-run-status={runStatus || 'idle'}
+            className={cn(
+              'line-clamp-2 text-size-caption',
+              runStatus === 'error' ? 'text-destructive' : 'text-muted-foreground',
+            )}
+          >
+            {runSummary}
+          </span>
         )}
         {path ? (
           <a
@@ -70,6 +109,20 @@ export function CanvasSurfaceNodeBody({ node, live = true }: { node: CanvasNode;
           {route || label}
         </span>
         <div className="flex shrink-0 items-center gap-1">
+          {workbench ? (
+            <Button
+              type="button"
+              size="icon-sm"
+              variant="icon-muted"
+              data-testid={`canvas-surface-run-${node.id}`}
+              data-run-status={runStatus || 'idle'}
+              aria-label="输出界面上下文"
+              onClick={run}
+              className="nodrag nopan h-5 w-5"
+            >
+              <Play className="h-3 w-3" />
+            </Button>
+          ) : null}
           <Button
             type="button"
             size="icon-sm"
@@ -93,6 +146,18 @@ export function CanvasSurfaceNodeBody({ node, live = true }: { node: CanvasNode;
           </a>
         </div>
       </div>
+      {runSummary ? (
+        <div
+          data-testid={`canvas-surface-run-summary-${node.id}`}
+          data-run-status={runStatus || 'idle'}
+          className={cn(
+            'shrink-0 truncate border-b border-line-container px-2 py-0.5 text-size-caption',
+            runStatus === 'error' ? 'text-destructive' : 'text-muted-foreground',
+          )}
+        >
+          {runSummary}
+        </div>
+      ) : null}
       {configOpen && (
         <div
           data-testid={`canvas-surface-config-${node.id}`}

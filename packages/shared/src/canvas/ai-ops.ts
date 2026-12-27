@@ -24,11 +24,13 @@ import {
 import {
   canvasCapabilityCounts,
   canvasCapabilityNodeSeed,
+  canvasSurfaceContextOf,
   getCanvasCapability,
   searchCanvasCapabilities,
   type CanvasCapabilityKind,
+  type CanvasSurfaceContext,
 } from './capabilities'
-import { CANVAS_ACTION_NODE_TYPE, CANVAS_MAX_NODES } from './constants'
+import { CANVAS_ACTION_NODE_TYPE, CANVAS_MAX_NODES, CANVAS_SURFACE_NODE_TYPE } from './constants'
 import {
   addCanvasEdge,
   addCanvasNode,
@@ -444,6 +446,44 @@ function safePropagationOutput(value: unknown): unknown {
   }
 }
 
+/**
+ * 把上游节点的结果作为 upstreamOutput 推给所有直接下游节点(功能调用节点与功能界面节点共用这一份口径)。
+ * 下游节点 data.upstreamOutput 供 {{upstream.output.xxx}} 模板与上游输入卡片消费。
+ */
+function pushCanvasUpstreamOutput(
+  document: CanvasDocument,
+  nodeId: string,
+  payload: { action: string; ok: boolean; summary: string; output: unknown; at: string },
+): CanvasDocument {
+  const sourceNode = document.nodes.find((item) => item.id === nodeId)
+  if (!sourceNode) return document
+  const downstreamIds = new Set(
+    document.edges
+      .filter((edge) => edge.source === nodeId)
+      .map((edge) => edge.target)
+      .filter((targetId) => targetId !== nodeId),
+  )
+  if (downstreamIds.size === 0) return document
+  let nextDoc = document
+  for (const targetId of downstreamIds) {
+    if (!nextDoc.nodes.some((item) => item.id === targetId)) continue
+    nextDoc = updateCanvasNode(nextDoc, targetId, {
+      data: {
+        upstreamOutput: {
+          fromNodeId: nodeId,
+          fromTitle: sourceNode.title,
+          action: payload.action,
+          ok: payload.ok,
+          summary: payload.summary,
+          output: payload.ok ? payload.output : null,
+          at: payload.at,
+        },
+      },
+    })
+  }
+  return nextDoc
+}
+
 interface CanvasActionNodeExecution {
   document: CanvasDocument
   output: unknown
@@ -643,32 +683,13 @@ export function runCanvasActionNode(
       lastRunAt: startedAt,
     },
   })
-  const sourceNode = nextDoc.nodes.find((item) => item.id === nodeId)!
-  const downstreamIds = new Set(
-    nextDoc.edges
-      .filter((edge) => edge.source === nodeId)
-      .map((edge) => edge.target)
-      .filter((targetId) => targetId !== nodeId),
-  )
-  if (downstreamIds.size > 0) {
-    const propagated = safePropagationOutput(output)
-    for (const targetId of downstreamIds) {
-      if (!nextDoc.nodes.some((item) => item.id === targetId)) continue
-      nextDoc = updateCanvasNode(nextDoc, targetId, {
-        data: {
-          upstreamOutput: {
-            fromNodeId: nodeId,
-            fromTitle: sourceNode.title,
-            action: actionRaw,
-            ok,
-            summary,
-            output: ok ? propagated : null,
-            at: startedAt,
-          },
-        },
-      })
-    }
-  }
+  nextDoc = pushCanvasUpstreamOutput(nextDoc, nodeId, {
+    action: actionRaw,
+    ok,
+    summary,
+    output: safePropagationOutput(output),
+    at: startedAt,
+  })
   return {
     ok,
     nodeId,
@@ -676,6 +697,70 @@ export function runCanvasActionNode(
     status: ok ? 'success' : 'error',
     summary,
     ...(ok ? { output } : { error: errorMessage }),
+    document: nextDoc,
+  }
+}
+
+/** 功能界面节点一次「输出界面上下文」的结果(Web / RN / AI 共用同一份口径) */
+export interface CanvasSurfaceNodeRunOutcome {
+  ok: boolean
+  nodeId: string
+  status: 'success' | 'error'
+  summary: string
+  context?: CanvasSurfaceContext
+  error?: string
+  document: CanvasDocument
+}
+
+/**
+ * 输出画布「功能界面」节点(surface:screen)的界面上下文。
+ *
+ * 与 runCanvasActionNode 同一套运行口径:把解析后的界面信息(标签/功能路由/打开地址/界面参数)
+ * 写回节点 data(runStatus/runSummary/runOutput/runError/lastRunAt),并作为 upstreamOutput 推给下游节点,
+ * 下游用 {{upstream.output.path}} / {{upstream.output.label}} / {{upstream.output.params.xxx}} 继续串联。
+ * 节点不存在/不是功能界面节点才抛错;路径不可用会落成节点失败状态而不是抛错。
+ */
+export function runCanvasSurfaceNode(
+  input: CanvasDocument,
+  nodeId: string,
+): CanvasSurfaceNodeRunOutcome {
+  const document = normalizeCanvasDocument(input)
+  const node = document.nodes.find((item) => item.id === nodeId)
+  if (!node) throw new CanvasAiOperationError(`节点不存在: ${nodeId}`)
+  if (node.type !== CANVAS_SURFACE_NODE_TYPE) {
+    throw new CanvasAiOperationError(
+      `节点 ${nodeId} 不是功能界面节点(${CANVAS_SURFACE_NODE_TYPE})，当前类型: ${node.type}`,
+    )
+  }
+  const startedAt = new Date().toISOString()
+  const context = canvasSurfaceContextOf(node)
+  const ok = Boolean(context)
+  const errorMessage = ok ? '' : '界面上下文不可用：请先填写功能路由或安全的站内页面路径(以 / 开头)'
+  const summary = context
+    ? `界面上下文：${context.label}（${context.path}）`
+    : `输出失败：${errorMessage}`
+  let nextDoc = updateCanvasNode(document, nodeId, {
+    data: {
+      runStatus: ok ? 'success' : 'error',
+      runSummary: summary,
+      runOutput: context ?? null,
+      runError: errorMessage,
+      lastRunAt: startedAt,
+    },
+  })
+  nextDoc = pushCanvasUpstreamOutput(nextDoc, nodeId, {
+    action: 'surface',
+    ok,
+    summary,
+    output: safePropagationOutput(context),
+    at: startedAt,
+  })
+  return {
+    ok,
+    nodeId,
+    status: ok ? 'success' : 'error',
+    summary,
+    ...(context ? { context } : { error: errorMessage }),
     document: nextDoc,
   }
 }
@@ -829,6 +914,21 @@ export function applyCanvasAiOperations(
         case 'run_node': {
           const targetId = trimmed(op.nodeId) || trimmed(op.id)
           if (!targetId) throw new CanvasAiOperationError('run_node 缺少 nodeId')
+          const targetNode = document.nodes.find((item) => item.id === targetId)
+          if (targetNode?.type === CANVAS_SURFACE_NODE_TYPE) {
+            const outcome = runCanvasSurfaceNode(document, targetId)
+            document = outcome.document
+            result = {
+              nodeId: outcome.nodeId,
+              action: 'surface',
+              ok: outcome.ok,
+              status: outcome.status,
+              summary: outcome.summary,
+              ...(outcome.context ? { context: outcome.context } : {}),
+              ...(outcome.error ? { error: outcome.error } : {}),
+            }
+            break
+          }
           const outcome = runCanvasActionNode(document, targetId, {
             runDepth: (options.runDepth ?? 0) + 1,
             runningNodeIds: options.runningNodeIds ?? [],

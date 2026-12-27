@@ -126,6 +126,41 @@ describe('CanvasSurfaceNodeBody · 功能界面节点', () => {
       ),
     ).toBe('/timetable?tab=day')
   })
+
+  it('顶栏「输出界面上下文」按钮调用共享 runSurfaceNode,并显示最近输出摘要', () => {
+    const node = surfaceNode({ path: '/timetable', label: '课表' })
+    const store = {
+      setNodeData: vi.fn(),
+      updateNode: vi.fn(),
+      runSurfaceNode: vi.fn(),
+    } as unknown as CanvasStore
+    const context = { store, beginEdit: vi.fn(), endEdit: vi.fn() }
+    const { rerender } = render(
+      <CanvasWorkbenchContext.Provider value={context}>
+        <CanvasSurfaceNodeBody node={node} live />
+      </CanvasWorkbenchContext.Provider>,
+    )
+    fireEvent.click(screen.getByTestId(`canvas-surface-run-${node.id}`))
+    expect(store.runSurfaceNode).toHaveBeenCalledWith(node.id)
+    rerender(
+      <CanvasWorkbenchContext.Provider value={context}>
+        <CanvasSurfaceNodeBody
+          node={{
+            ...node,
+            data: {
+              ...node.data,
+              runStatus: 'success',
+              runSummary: '界面上下文：课表（/timetable）',
+            },
+          }}
+          live
+        />
+      </CanvasWorkbenchContext.Provider>,
+    )
+    const summary = screen.getByTestId(`canvas-surface-run-summary-${node.id}`)
+    expect(summary.textContent).toContain('界面上下文：课表')
+    expect(summary.getAttribute('data-run-status')).toBe('success')
+  })
 })
 
 describe('CanvasSidebar · 全域能力检索', () => {

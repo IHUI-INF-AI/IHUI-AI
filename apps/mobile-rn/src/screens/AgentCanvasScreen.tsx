@@ -33,6 +33,7 @@ import {
 } from '@ihui/design-tokens'
 import {
   CANVAS_GRID_GAP,
+  CANVAS_SURFACE_NODE_TYPE,
   CanvasSyncController,
   aiPanelTabOfNodeType,
   autoLayoutGridTargets,
@@ -947,6 +948,15 @@ export function AgentCanvasScreen({ onClose }: { onClose?: () => void } = {}) {
                     }
                   >
                     {`打开${selectedSurfaceTarget.label}`}
+                  </Button>
+                ) : null}
+                {selectedNode.type === CANVAS_SURFACE_NODE_TYPE ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onPress={() => store.runSurfaceNode(selectedNode.id)}
+                  >
+                    输出界面上下文
                   </Button>
                 ) : null}
                 <Button variant="outline" size="sm" onPress={() => setSheet('editor')}>

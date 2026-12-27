@@ -48,11 +48,13 @@ CANVAS_OPS_DESCRIPTION = (
     "align(mode=left|center-x|right|top|middle-y|bottom,nodeIds?)、"
     "distribute(axis=horizontal|vertical,nodeIds?)、set_locked(nodeIds,locked)、import_ai_panels、"
     "set_title(title)、set_viewport(x?,y?,zoom?)、clear_canvas、"
-    "run_node(nodeId:运行画布里的功能调用节点 action:invoke,执行其配置的 action 与 args,"
+    "run_node(nodeId:可运行画布里的功能调用节点 action:invoke(执行其 action 与 args),"
+    "或功能界面节点 surface:screen(输出界面上下文 {kind,label,route,path,params,mobileOnly,webOnly}),"
     "结果写回节点 runStatus/runSummary/runOutput 并推给下游节点;先用 connect 把上游 out 连到下游 in,"
-    "下游功能调用节点的 args 或功能界面节点的 data.params 可用 {{upstream.output.xxx}} 引用上游输出,"
-    "如 capability='{{upstream.output.capabilities.0.id}}';功能界面节点 data.params 支持 JSON 对象"
-    "或 id=123&tab=2 查询串,会拼进打开地址)。"
+    "下游功能调用节点的 args 或功能界面节点的 data.path/data.params 可用 {{upstream.output.xxx}} 引用上游输出,"
+    "如 capability='{{upstream.output.capabilities.0.id}}'、path='{{upstream.output.path}}'、"
+    "params 里引用 {{upstream.output.params.week}};功能界面节点 data.path 与 data.params 均支持上游模板,"
+    "data.params 支持 JSON 对象或 id=123&tab=2 查询串,会拼进打开地址)。"
     "默认操作当前网页打开的活跃画布;只有用户明确指定其他画布才传 projectId 或 projectTitle。"
     "用户提到某个功能界面、页面、样式或功能想放进画布时,先用 action=capabilities 搜到能力 ID 再落节点;"
     "不确定节点类型或端口时先调用 action=catalog。修改完成后可用 action=get 或 undo 核对。"
@@ -134,7 +136,7 @@ CANVAS_OPS_INPUT_SCHEMA: dict[str, Any] = {
                     "op": {"type": "string", "enum": _APPLY_OPS},
                     "nodeId": {
                         "type": "string",
-                        "description": "update_node / delete_node / run_node 等操作的节点 ID；run_node 用于运行 action:invoke 功能调用节点",
+                        "description": "update_node / delete_node / run_node 等操作的节点 ID；run_node 用于运行 action:invoke 功能调用节点或 surface:screen 功能界面节点(输出界面上下文)",
                     },
                     "nodeIds": {"type": "array", "items": {"type": "string"}},
                     "type": {

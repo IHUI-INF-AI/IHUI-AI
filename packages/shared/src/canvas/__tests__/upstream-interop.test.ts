@@ -8,7 +8,9 @@ import {
   CanvasUpstreamTemplateError,
   addCanvasEdge,
   addCanvasNode,
+  applyCanvasAiOperations,
   canvasNodeSummaryOf,
+  canvasSurfaceContextOf,
   canvasSurfaceParamsRecord,
   canvasSurfaceUrlOf,
   canvasUpstreamOutputOf,
@@ -16,6 +18,7 @@ import {
   createEmptyCanvasDocument,
   resolveCanvasUpstreamTemplates,
   runCanvasActionNode,
+  runCanvasSurfaceNode,
   type CanvasUpstreamOutput,
 } from '../index'
 
@@ -241,5 +244,158 @@ describe('功能界面节点参数(params)拼入打开地址', () => {
     expect(canvasSurfaceUrlOf(unresolved)).toBe(
       '/edu/schedule?recordId=%7B%7Bupstream.output.results.0.nodeId%7D%7D',
     )
+  })
+
+  it('data.path 里的上游模板按 upstreamOutput 解析,解析后不是安全站内路径时返回 null', () => {
+    const upstream = {
+      fromNodeId: 'src',
+      fromTitle: '上游',
+      action: 'apply',
+      ok: true,
+      summary: '已执行 1 个画布操作',
+      output: { classId: 'class-42', url: 'https://evil.example/x' },
+      at: '2026-12-27T10:00:00.000Z',
+    }
+    const withTemplate = createCanvasNode(
+      CANVAS_SURFACE_NODE_TYPE,
+      { x: 0, y: 0 },
+      { data: { path: '/edu/schedule/{{upstream.output.classId}}', upstreamOutput: upstream } },
+    )
+    expect(canvasSurfaceUrlOf(withTemplate)).toBe('/edu/schedule/class-42')
+
+    const unresolved = createCanvasNode(
+      CANVAS_SURFACE_NODE_TYPE,
+      { x: 0, y: 0 },
+      { data: { path: '/edu/schedule/{{upstream.output.classId}}' } },
+    )
+    expect(canvasSurfaceUrlOf(unresolved)).toBe('/edu/schedule/{{upstream.output.classId}}')
+
+    const unsafe = createCanvasNode(
+      CANVAS_SURFACE_NODE_TYPE,
+      { x: 0, y: 0 },
+      { data: { path: '{{upstream.output.url}}', upstreamOutput: upstream } },
+    )
+    expect(canvasSurfaceUrlOf(unsafe)).toBeNull()
+  })
+})
+
+describe('功能界面节点输出界面上下文', () => {
+  it('canvasSurfaceContextOf 汇总标签/路由/打开地址/参数,全站页面标记 webOnly', () => {
+    const schedule = createCanvasNode(
+      CANVAS_SURFACE_NODE_TYPE,
+      { x: 0, y: 0 },
+      { title: '课表', data: { route: 'EduSchedule', label: '课表', params: 'week=12' } },
+    )
+    expect(canvasSurfaceContextOf(schedule)).toEqual({
+      kind: 'surface',
+      label: '课表',
+      route: 'EduSchedule',
+      path: '/edu/schedule?week=12',
+      params: { week: '12' },
+      mobileOnly: false,
+      webOnly: false,
+    })
+
+    const sitePage = createCanvasNode(
+      CANVAS_SURFACE_NODE_TYPE,
+      { x: 0, y: 0 },
+      { title: '公告管理', data: { path: '/admin/announcements', label: '公告管理' } },
+    )
+    expect(canvasSurfaceContextOf(sitePage)).toEqual({
+      kind: 'surface',
+      label: '公告管理',
+      route: '',
+      path: '/admin/announcements',
+      params: null,
+      mobileOnly: false,
+      webOnly: true,
+    })
+
+    const unsafe = createCanvasNode(
+      CANVAS_SURFACE_NODE_TYPE,
+      { x: 0, y: 0 },
+      { data: { path: '//evil.example/x' } },
+    )
+    expect(canvasSurfaceContextOf(unsafe)).toBeNull()
+    expect(canvasSurfaceContextOf(createCanvasNode('text', { x: 0, y: 0 }))).toBeNull()
+  })
+
+  it('运行功能界面节点:写回运行状态并把界面上下文推给下游,下游路径用 {{upstream.output.path}} 拼出打开地址', () => {
+    const source = createCanvasNode(
+      CANVAS_SURFACE_NODE_TYPE,
+      { x: 0, y: 0 },
+      { title: '课表', data: { route: 'EduSchedule', label: '课表', params: 'week=12' } },
+    )
+    const downstream = createCanvasNode(
+      CANVAS_SURFACE_NODE_TYPE,
+      { x: 420, y: 0 },
+      { title: '下游界面', data: { path: '/edu/schedule/detail/{{upstream.output.params.week}}' } },
+    )
+    let document = createEmptyCanvasDocument('界面上下文画布')
+    document = addCanvasNode(document, source)
+    document = addCanvasNode(document, downstream)
+    document = addCanvasEdge(document, source.id, downstream.id, {
+      sourcePort: 'out',
+      targetPort: 'in',
+    }).document
+
+    const outcome = runCanvasSurfaceNode(document, source.id)
+    expect(outcome.ok).toBe(true)
+    expect(outcome.status).toBe('success')
+    expect(outcome.summary).toContain('界面上下文：课表')
+    expect(outcome.context?.path).toBe('/edu/schedule?week=12')
+
+    const stored = outcome.document.nodes.find((node) => node.id === source.id)!
+    expect(stored.data.runStatus).toBe('success')
+    expect(stored.data.runOutput).toMatchObject({
+      kind: 'surface',
+      label: '课表',
+      path: '/edu/schedule?week=12',
+      params: { week: '12' },
+    })
+
+    const target = outcome.document.nodes.find((node) => node.id === downstream.id)!
+    expect(canvasUpstreamOutputOf(target)).toMatchObject({
+      fromNodeId: source.id,
+      action: 'surface',
+      ok: true,
+    })
+    expect(canvasSurfaceUrlOf(target)).toBe('/edu/schedule/detail/12')
+  })
+
+  it('路径不可用时记录失败状态而不是抛错', () => {
+    const broken = createCanvasNode(CANVAS_SURFACE_NODE_TYPE, { x: 0, y: 0 }, { data: {} })
+    let document = createEmptyCanvasDocument('坏界面')
+    document = addCanvasNode(document, broken)
+
+    const outcome = runCanvasSurfaceNode(document, broken.id)
+    expect(outcome.ok).toBe(false)
+    expect(outcome.status).toBe('error')
+    expect(outcome.error).toContain('界面上下文不可用')
+    const stored = outcome.document.nodes.find((node) => node.id === broken.id)!
+    expect(stored.data.runStatus).toBe('error')
+    expect(stored.data.runSummary).toContain('输出失败')
+  })
+
+  it('AI 的 run_node 也能运行功能界面节点并回传界面上下文', () => {
+    const surface = createCanvasNode(
+      CANVAS_SURFACE_NODE_TYPE,
+      { x: 0, y: 0 },
+      { title: '公告管理', data: { path: '/admin/announcements', label: '公告管理' } },
+    )
+    let document = createEmptyCanvasDocument()
+    document = addCanvasNode(document, surface)
+
+    const applied = applyCanvasAiOperations(document, [{ op: 'run_node', nodeId: surface.id }])
+    expect(applied.results[0]).toMatchObject({
+      op: 'run_node',
+      nodeId: surface.id,
+      action: 'surface',
+      ok: true,
+      context: { kind: 'surface', label: '公告管理', path: '/admin/announcements', webOnly: true },
+    })
+    const stored = applied.document.nodes.find((node) => node.id === surface.id)!
+    expect(stored.data.runStatus).toBe('success')
+    expect(stored.data.runOutput).toMatchObject({ path: '/admin/announcements' })
   })
 })

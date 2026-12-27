@@ -405,13 +405,19 @@ export function canvasSurfaceParamsRecord(raw: unknown): Record<string, string> 
 
 /**
  * 功能界面节点最终要打开的站内地址:路径 + 界面参数(query)。
- * params 里的上游模板({{upstream.xxx}})会按节点 data.upstreamOutput 解析,缺失时占位符原样保留;
+ * 路径与 params 里的上游模板({{upstream.xxx}})都按节点 data.upstreamOutput 解析,缺失时占位符原样保留;
  * 路径不是安全的站内相对路径(以 / 开头且非 //)时返回 null,Web 内嵌与外部打开共用这一份判断。
  */
 export function canvasSurfaceUrlOf(node: CanvasNode | null | undefined): string | null {
   if (!node || node.type !== CANVAS_SURFACE_NODE_TYPE) return null
   // 显式填写的站内路径优先(保持旧节点与自定义深链页面的行为),没有时再回落到功能目录里的标准路径
-  const explicitPath = typeof node.data?.path === 'string' ? node.data.path.trim() : ''
+  let explicitPath = typeof node.data?.path === 'string' ? node.data.path.trim() : ''
+  if (explicitPath.includes('{{')) {
+    const resolved = resolveCanvasUpstreamTemplates(explicitPath, canvasUpstreamOutputOf(node), {
+      missing: 'keep',
+    })
+    explicitPath = typeof resolved === 'string' ? resolved.trim() : ''
+  }
   let path: string
   if (explicitPath) {
     if (!explicitPath.startsWith('/') || explicitPath.startsWith('//')) return null
@@ -445,6 +451,57 @@ export function canvasSurfaceUrlOf(node: CanvasNode | null | undefined): string 
     .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
     .join('&')
   return `${pathname}${qs ? `?${qs}` : ''}${hash}`
+}
+
+/** 功能界面节点输出的「界面上下文」:下游节点用 {{upstream.output.xxx}} 引用它续接或打开界面 */
+export interface CanvasSurfaceContext {
+  readonly kind: 'surface'
+  readonly label: string
+  /** 功能目录路由名(全站页面没有原生路由时为空串) */
+  readonly route: string
+  /** 解析后的站内打开地址(路径 + 界面参数,含已代换的上游模板) */
+  readonly path: string
+  /** 解析后的界面参数键值对,没有参数时为 null */
+  readonly params: Record<string, string> | null
+  readonly mobileOnly: boolean
+  /** 是否只能 Web 内嵌(全站页面这类不在原生功能目录里的界面) */
+  readonly webOnly: boolean
+}
+
+/**
+ * 汇总「功能界面」节点当前的界面上下文(标签/功能路由/打开地址/界面参数)。
+ * 与画布内嵌 iframe、外链、RN 原生跳转共用 canvasSurfaceUrlOf 的解析结果,不另算一套;
+ * 路径不可用(未填路由/路径或不是安全站内路径)时返回 null。
+ */
+export function canvasSurfaceContextOf(
+  node: CanvasNode | null | undefined,
+): CanvasSurfaceContext | null {
+  if (!node || node.type !== CANVAS_SURFACE_NODE_TYPE) return null
+  const url = canvasSurfaceUrlOf(node)
+  if (!url) return null
+  const target = canvasSurfaceTargetOf(node)
+  const data = node.data ?? {}
+  const rawLabel = typeof data.label === 'string' ? data.label.trim() : ''
+  const label = rawLabel || target?.label || node.title.trim() || '功能界面'
+  const hashIndex = url.indexOf('#')
+  const beforeHash = hashIndex >= 0 ? url.slice(0, hashIndex) : url
+  const queryIndex = beforeHash.indexOf('?')
+  const search = queryIndex >= 0 ? beforeHash.slice(queryIndex + 1) : ''
+  const pairs = surfaceQueryPairsOf(search)
+  let params: Record<string, string> | null = null
+  if (pairs.length > 0) {
+    params = {}
+    for (const [key, value] of pairs) params[key] = value
+  }
+  return {
+    kind: 'surface',
+    label,
+    route: target?.route ?? '',
+    path: url,
+    params,
+    mobileOnly: target?.mobileOnly ?? false,
+    webOnly: !target?.route,
+  }
 }
 
 export interface CanvasCapabilityNodeSeed {
