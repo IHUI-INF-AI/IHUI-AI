@@ -164,4 +164,22 @@
   - 改动：`MasterCreatedAgentsPanel.tsx` 增加 `useTranslations('createdAgentsAll')`，有关键字时徽章复用现成 `createdAgentsAll.hitCount` 五语言词条（筛出 {shown}/{total} 个 / 篩出 {shown}/{total} 個 / {shown}/{total} matched / {shown}/{total} 件 / {shown}/{total}개 표시），无关键字时继续显示总数，不新增文案键、接口或第二套样式。
   - 测试：`MasterCreatedAgentsPanel.test.tsx` 新增 1 条「我的智能体按关键字筛选时计数徽章写出「筛出」含义，不只显示裸分数」，该文件 56 条中 54 passed / 2 failed（两条既有基线不变）；Prettier 通过；隔离临时 tsconfig 检查本轮源文件 0 条错误（仅有既有 `tiff-preview.ts` 的 `utif` 声明缺失）。
   - 真实页面验收（`localhost:8801/master`，内置浏览器，837×537，系统管理员）：在「我的智能体」搜索框输入「报表」后，标题旁徽章显示「筛出 10/15 个」，共 15 条中命中 10 条；截图存工作区 `p15/screenshot-search-hit-count.png`；验收后已清空搜索框，未新建、删除或修改任何真实数据。
-- **下一步（未动）**：本文清单内 P1（入口目录单一真相源 + Web/RN/小程序同批）、P2-3（四件巨组件全部拆到 ≤250 行）、P2-4（动态栏三选一 / 进度时间线）、P3（三端入口对账）、P4（Web 手机网页观察与设置入口）、P9（首屏加载态防误报空态）、P10（加载骨架卡片）、P11（切页签清旧清单与旧请求防覆盖）、P12（三套汇总加载骨架复用同一来源）、P13（搜索无结果空态一键清空搜索）、P14（「我的任务」搜索无结果就地看全部）及 P15（搜索命中计数可读化）均已落地；后续体验深化按新一轮现读审计继续。
+- **P16 已落地（2026-12-27，回收站空态给出回到「在用的」入口）**：
+  - 问题：回收站为空时只有「回收站是空的」说明，没有下一步动作，是死胡同；用户要回在用清单只能自己回头找页签。
+  - 改动：`created-agents-data.ts` 抽出唯一 `switchCreatedAgentsView(ctx, view)`（切换时清勾选/批量回执，真正换页才清错误、清旧清单、进读取态），`created-agents-header.tsx` 页签与 `MasterCreatedAgentsPanel.tsx` 回收站空态共用这一份逻辑；空态动作复用 `MasterButton size="caption"` + `ArrowRight` 图标 + 现成 `createdAgents.tabActive` 文案「在用的」，`created-agents-card-meta.tsx` 的 `EmptyState` 动作容器由 `mt-4 w-full` 改为 `mt-4 flex justify-center` 让按钮居中。不新增接口、文案键或第二套按钮样式。
+  - 测试：`MasterCreatedAgentsPanel.test.tsx` mock 增加可开关的空回收站返回，并新增「回收站为空时给出「在用的」恢复入口，点击回到在用清单」；该文件 57 passed。
+  - 真实页面验收（`localhost:8801/master`，内置浏览器，837×537，系统管理员）：切「回收站」显示「回收站是空的」与居中「在用的 →」按钮（截图 `p16/screenshot-recycle-empty-back.png`）；真实点击后回到在用清单、「回收站是空的」消失，清单正常显示；未新建、删除或修改任何真实数据。
+- **P17 已落地（2026-12-27，搜索无结果清空后焦点回到搜索框）**：
+  - 问题：点完空态里的「清空搜索 / 看全部」后按钮自身卸载，焦点掉到页面空白，键盘或读屏用户要重新从页头找搜索框。
+  - 改动：`MasterCreatedAgentsPanel.tsx`、`created-agents-unified.tsx`、`WebMasterTasksPanel.tsx` 的 `SearchInput` 接 `useRef<HTMLInputElement>`，清空动作改走统一的 `clearSearch`（清关键字后 `.focus()`）；`created-agents-unified-toolbar.tsx` 的 `UnifiedSearchRow` 增加可选 `inputRef` 透传给共享 `SearchInput`。单测替身 `search-input-stub.tsx` 改为 `forwardRef` 挂到真实 `<input>`，不改任何业务 props。
+  - 测试：`MasterCreatedAgentsPanel.test.tsx`、`created-agents-unified-org-search.test.tsx`、`WebMasterTasksPanel.interactions.test.tsx` 均补断言 `document.activeElement` 为搜索框；三个文件分别 57 / 6 / 5 passed。
+  - 真实页面验收（`localhost:8801/master`，837×537）：我的智能体输入「没有这个人」后点空态「清空搜索」，输入值恢复为空且 `document.activeElement` 的 `aria-label` 为「搜索智能体」；任务页点空态「看全部」后输入值为空且 `document.activeElement` 的 placeholder 为「搜索任务」；均未修改真实业务数据。
+- **P18 已落地（2026-12-27，任务搜索时收起不匹配的层级卡）**：
+  - 问题：任务页搜索无结果时，上方仍挂着与关键字无关的「总管派发 · 任务分解」层级卡，空态出现时页面仍被无关卡占据；清空搜索后层级卡应自然回来。
+  - 改动：`WebMasterTasksPanel.tsx` 将层级卡条件由 `{hierarchy ? ... : null}` 改为 `{hierarchy && !model.trimmedQuery ? ... : null}`，只在无搜索关键字时展示，不改数据、接口或其他视图。
+  - 测试：`WebMasterTasksPanel.interactions.test.tsx` 新增「搜索任务时先收起不匹配的「总管派发 · 任务分解」层级卡，清空后恢复」，该文件 5 passed。
+  - 真实页面验收（`localhost:8801/master?view=tasks`，837×537）：任务搜索输入「没有这个人」时层级卡隐藏、出现「没有匹配的任务」与「看全部」（截图 `p16/screenshot-tasks-search-hides-hierarchy.png`）；点击「看全部」后层级卡恢复、焦点回搜索框；未修改任何真实任务。
+- **P19 已落地（2026-12-27，清理总管单测既有基线并修角色编辑重复取数）**：
+  - 问题与修复：① `master-role-edit-dialog.tsx` 的详情 `useEffect` 依赖不稳定翻译函数 `t`，编辑输入引发重渲染时重复取数并闪回「正在读取角色内容…」；改为先取稳定文案 `roleLoadFailedText` 并以其为依赖。② `MasterCreatedAgentsPanel.test.tsx` 的消耗文案断言过期，更新为现行 `agentCard.cost7d` 的「近 7 天用 8.5 智汇值」。③ `created-agents-delete-dialogs.test.tsx` 补与其他总管测试一致的 `next-intl` mock。④ `MasterCockpit.test.tsx` 补 `next/dynamic` 替身：按动态导入目标名直接返回已加载组件，避免单测没有 Next 懒加载运行时导致 30 条同步断言撞 loading 占位。
+  - 验证：`MasterCreatedAgentsPanel.test.tsx` 57 passed、`created-agents-unified-org-search.test.tsx` 6 passed、`WebMasterTasksPanel.interactions.test.tsx` 5 passed、`created-agents-delete-dialogs.test.tsx` 6 passed、`MasterCockpit.test.tsx` 30 passed；Prettier 检查通过；隔离临时 tsconfig 检查本轮 8 个源文件 0 条错误（另有既有 `heic-preview.ts` / `tiff-preview.ts` 第三方声明缺失 3 条，不在本轮文件）。
+- **收尾结论（2026-12-27）**：本文清单 P1–P19 已全部落地、测试通过、真实页面验收并记入本文；总管入口收敛与体验打磨后续清单清零。全程未新增接口、五语言文案键或第二套共享组件。

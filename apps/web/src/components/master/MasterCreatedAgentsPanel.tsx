@@ -12,8 +12,9 @@
  */
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import { ArrowRight } from 'lucide-react'
 import { formatDateTimeFields } from '@/lib/format'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { CreatedAgentsLoadingSkeleton, CreatedAgentsNoMatch } from './created-agents-card-meta'
@@ -21,7 +22,7 @@ import { CreatedAgentsLoadingSkeleton, CreatedAgentsNoMatch } from './created-ag
 import { CreatedAgentsDialogs } from './created-agents-dialogs'
 import { AgentDefinitionCard, EmptyState } from './created-agents-card'
 import { CreatedAgentsHeader } from './created-agents-header'
-import { useCreatedAgents } from './created-agents-data'
+import { switchCreatedAgentsView, useCreatedAgents } from './created-agents-data'
 import { CreatedAgentsUnified } from './created-agents-unified'
 import { CreatedAgentsEmptyStart } from './created-agents-empty-starters'
 import { matchesUnifiedKeyword } from './created-agents-unified-label'
@@ -39,6 +40,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
   const roleT = useTranslations('masterAgentForm')
   const locale = useLocale()
   const ctx = useCreatedAgents(className)
+  const searchInputRef = useRef<HTMLInputElement>(null)
   const setNotice = ctx.setNotice
   // 2026-12-13 真实页面：删除提示从 02:35 一直挂到 02:41，切页也不走。
   // 成功提示只负责「刚才那一下」的确认，6 秒后自动收起；错误仍常驻等处理。
@@ -67,6 +69,10 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
     keyword,
     setKeyword,
   } = ctx
+  const clearSearch = () => {
+    setKeyword('')
+    searchInputRef.current?.focus()
+  }
 
   // 搜索只在本地过滤（2026-12-11）：两份视图各握整份清单，边打边滤比远程搜索快。
   // 2026-12-20：命中范围改用与「全部（三套）」共用的 matchesUnifiedKeyword，
@@ -96,7 +102,20 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
           </div>
         ) : !hasDefinitions ? (
           view === 'deleted' ? (
-            <EmptyState title={t('recycleEmptyTitle')} body={t('recycleEmptyBody')} />
+            <EmptyState
+              title={t('recycleEmptyTitle')}
+              body={t('recycleEmptyBody')}
+              action={
+                <MasterButton
+                  size="caption"
+                  type="button"
+                  onClick={() => switchCreatedAgentsView(ctx, 'active')}
+                >
+                  <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                  {t('tabActive')}
+                </MasterButton>
+              }
+            />
           ) : (
             // 2026-12-14：这里不再用 `!error` 卡住空态。清单读失败（常见 429）时
             // 过去整块空态会被换成一条红条，主区又回到大片空白；而「能派活的」那份
@@ -139,12 +158,13 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                     </MasterButton>
                   )}
                   <SearchInput
+                    ref={searchInputRef}
                     value={keyword}
                     onChange={(event) => setKeyword(event.target.value)}
                     onKeyDown={(event) => {
                       if (event.key === 'Escape' && keyword) {
                         event.stopPropagation()
-                        setKeyword('')
+                        clearSearch()
                       }
                     }}
                     placeholder={t('searchPlaceholder')}
@@ -156,7 +176,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                   <CreatedAgentsNoMatch
                     message={t('noMatch', { keyword: keyword.trim() })}
                     actionLabel={masterT('clearSearch')}
-                    onAction={() => setKeyword('')}
+                    onAction={clearSearch}
                   />
                 ) : (
                   <ul className="grid gap-2.5 @md:grid-cols-2">

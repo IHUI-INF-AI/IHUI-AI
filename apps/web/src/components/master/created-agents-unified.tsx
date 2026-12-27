@@ -12,7 +12,7 @@
  */
 
 import { useTranslations } from 'next-intl'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import {
   CreatedAgentsLoadingSkeleton,
@@ -51,6 +51,11 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
   // 切过来不该丢失；它只筛当前清单，不改任何接口口径。
   const keyword = ctx.keyword
   const setKeyword = ctx.setKeyword
+  const searchInputRef = useRef<HTMLInputElement>(null)
+  const clearSearch = () => {
+    setKeyword('')
+    searchInputRef.current?.focus()
+  }
   // 工作台动辄上百条，一次全量铺开会把页面拉到两万像素；每组先给 24 条，按需再加。
   const [extraPages, setExtraPages] = useState<Record<string, number>>({})
   /**
@@ -155,6 +160,7 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
           <UnifiedSearchRow
             keyword={keyword}
             onChangeKeyword={setKeyword}
+            inputRef={searchInputRef}
             shownCount={ctx.layout === 'org' ? orgItems.length : shownItems.length}
             totalCount={unified.items.length}
           />
@@ -186,7 +192,7 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
               <CreatedAgentsNoMatch
                 message={t('noMatch', { keyword: keyword.trim() })}
                 actionLabel={keywordLc ? masterT('clearSearch') : undefined}
-                onAction={keywordLc ? () => setKeyword('') : undefined}
+                onAction={keywordLc ? clearSearch : undefined}
               />
             ) : (
               <MasterOrgChart items={orgItems} ctx={ctx} queryActive={Boolean(keywordLc)} />
@@ -209,7 +215,7 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
               }
               onAction={
                 keywordLc
-                  ? () => setKeyword('')
+                  ? clearSearch
                   : statusFilter === 'all'
                     ? undefined
                     : () => setStatusFilter('all')

@@ -121,6 +121,7 @@ let failDisableIds: string[] = []
 // 切页签竞态回归用：把回收站请求挂在门外，等断言完再放行。
 let holdDeletedDefinitions = false
 let releaseDeletedDefinitions: (() => void) | null = null
+let emptyDeletedDefinitions = false
 let unifiedPayload = {
   items: [
     {
@@ -183,6 +184,7 @@ beforeEach(() => {
   failDisableIds = []
   holdDeletedDefinitions = false
   releaseDeletedDefinitions = null
+  emptyDeletedDefinitions = false
   unifiedPayload = {
     ...unifiedPayload,
     items: [...baseUnifiedItems],
@@ -214,6 +216,7 @@ beforeEach(() => {
               releaseDeletedDefinitions = resolve
             })
           }
+          if (emptyDeletedDefinitions) return ok({ items: [], total: 0 })
           return ok({
             items: [
               {
@@ -683,7 +686,7 @@ describe('MasterCreatedAgentsPanel', () => {
     ]
     render(<MasterCreatedAgentsPanel />)
     await waitFor(() => expect(screen.getByText('花钱助手')).toBeTruthy())
-    expect(screen.getByText(/近 7 天用 8\.5 积分/)).toBeTruthy()
+    expect(screen.getByText(/近 7 天用 8\.5 智汇值/)).toBeTruthy()
     expect(screen.queryByText(/近 7 天用 0/)).toBeNull()
   })
 
@@ -790,6 +793,21 @@ describe('MasterCreatedAgentsPanel', () => {
     await waitFor(() => expect(screen.getAllByText('已删除助手').length).toBeGreaterThan(0))
     expect(screen.queryByText('内容策划助手')).toBeNull()
     expect(screen.getByRole('button', { name: /恢复/ })).toBeTruthy()
+  })
+
+  it('回收站为空时给出「在用的」恢复入口，点击回到在用清单', async () => {
+    emptyDeletedDefinitions = true
+    render(<MasterCreatedAgentsPanel />)
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: '回收站' }))
+
+    const emptyTitle = await screen.findByText('回收站是空的')
+    const empty = emptyTitle.parentElement!
+    const back = within(empty).getByRole('button', { name: '在用的' })
+    fireEvent.click(back)
+
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    expect(screen.queryByText('回收站是空的')).toBeNull()
   })
 
   it('点编辑会先拉定义详情，再把编辑抽屉打开', async () => {
@@ -920,6 +938,7 @@ describe('MasterCreatedAgentsPanel', () => {
     const empty = screen.getByText(/没有匹配「没有这个人」的智能体/).parentElement!
     fireEvent.click(within(empty).getByRole('button', { name: '清空搜索' }))
     expect(search.value).toBe('')
+    expect(document.activeElement).toBe(search)
     await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
   })
 

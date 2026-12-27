@@ -214,7 +214,7 @@ export function EmptyState({
       <p className="mt-1.5 max-w-[420px] text-size-label leading-5 text-master-ink-subtle">
         {body}
       </p>
-      {action ? <div className="mt-4 w-full">{action}</div> : null}
+      {action ? <div className="mt-4 flex justify-center">{action}</div> : null}
       {ctx ? (
         <div className="mt-3">
           <AiAssistButton ctx={ctx} />

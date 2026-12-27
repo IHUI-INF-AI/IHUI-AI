@@ -18,7 +18,7 @@ import { TapTarget } from '@ihui/ui-react'
 import { MasterButton } from './master-button'
 import { MasterInlineNotice } from './master-inline-notice'
 import { MasterAgentCreateForm } from './MasterAgentCreateForm'
-import type { CreatedAgentsCtx } from './created-agents-data'
+import { switchCreatedAgentsView, type CreatedAgentsCtx } from './created-agents-data'
 import { MasterDispatchButton } from './master-dispatch-composer'
 import { CreatedAgentsTransfer } from './CreatedAgentsTransfer'
 import { CreatedAgentsBulkBar, CreatedAgentsBulkReceipt } from './CreatedAgentsBulkFeedback'
@@ -26,19 +26,6 @@ import { CreatedAgentsDuplicateNotice } from './created-agents-duplicate-notice'
 
 export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
   const t = useTranslations('createdAgents')
-  const switchView = (view: 'active' | 'deleted' | 'all') => {
-    const changed = view !== ctx.view
-    ctx.setView(view)
-    ctx.setSelected(new Set())
-    ctx.setBulkReceipt(null)
-    if (changed) {
-      // 切页签先收起上一页签的旧清单并进入读取态，避免「回收站」短暂挂着在用的卡片。
-      ctx.setError('')
-      ctx.clearDefinitions()
-      ctx.setUpdatedAt(null)
-      ctx.setLoading(true)
-    }
-  }
   return (
     <>
       <header className="flex shrink-0 flex-wrap items-start justify-between gap-3 px-7 py-6">
@@ -58,7 +45,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
                 <TapTarget
                   key={tab.key}
                   type="button"
-                  onClick={() => switchView(tab.key)}
+                  onClick={() => switchCreatedAgentsView(ctx, tab.key)}
                   aria-pressed={ctx.view === tab.key}
                   className={`shrink-0 whitespace-nowrap rounded-md px-2 py-1 text-size-caption transition ${
                     ctx.view === tab.key

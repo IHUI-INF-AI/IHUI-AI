@@ -4,6 +4,7 @@
 
 'use client'
 
+import { useRef } from 'react'
 import { RefreshCw } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
@@ -86,6 +87,11 @@ export function WebMasterTasksPanel({
     onTalkRun,
     onLoadSteps,
   })
+  const searchInputRef = useRef<HTMLInputElement>(null)
+  const clearSearch = () => {
+    model.setQuery('')
+    searchInputRef.current?.focus()
+  }
   const renderCard = (run: MasterRunView) => (
     <WebMasterTaskCard
       key={run.id}
@@ -152,6 +158,7 @@ export function WebMasterTasksPanel({
               <div className="space-y-3">
                 {searchable ? (
                   <SearchInput
+                    ref={searchInputRef}
                     value={model.query}
                     onChange={(e) => model.setQuery(e.target.value)}
                     placeholder={t('masterTasks.searchPlaceholder')}
@@ -189,7 +196,7 @@ export function WebMasterTasksPanel({
               </div>
             ) : null}
 
-            {hierarchy ? (
+            {hierarchy && !model.trimmedQuery ? (
               <WebMasterTasksHierarchy
                 t={t}
                 hierarchy={hierarchy}
@@ -202,12 +209,7 @@ export function WebMasterTasksPanel({
               <div className="flex flex-col items-center gap-2 py-6 text-center">
                 <p className="text-body text-muted-foreground">{t('masterTasks.noMatch')}</p>
                 {showAllLabel ? (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    type="button"
-                    onClick={() => model.setQuery('')}
-                  >
+                  <Button variant="outline" size="sm" type="button" onClick={clearSearch}>
                     {showAllLabel}
                   </Button>
                 ) : null}
