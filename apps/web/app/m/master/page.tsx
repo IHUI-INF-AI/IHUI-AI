@@ -12,6 +12,7 @@ import type { LucideIcon } from 'lucide-react'
 
 import { MasterChatPanel } from '@/components/master/MasterChatPanel'
 import { MasterOperationLogDialog } from '@/components/master/MasterOperationLogDialog'
+import { MobileMasterObserveSection } from '@/components/master/mobile-master-observe-section'
 import {
   MASTER_MORE_GROUPS,
   MASTER_PINNED_KEYS,
@@ -23,7 +24,7 @@ import { MASTER_FOCUS_RING } from '@/components/master/master-form-fields'
 import { useMasterHealth } from '@/hooks/use-master-health'
 import { useMasterPendingCount } from '@/hooks/use-master-pending-count'
 import { useMasterRunPulse } from '@/hooks/use-master-run-pulse'
-import { useAiPanelStore } from '@/stores/ai-panel'
+import { hydrateAiPanelStore, useAiPanelStore } from '@/stores/ai-panel'
 import { useMasterLayerEscape } from '@/components/master/use-master-layer-escape'
 import { Button } from '@ihui/ui-react'
 
@@ -74,7 +75,11 @@ export default function MobileMasterPage() {
       setHydrated(true)
       return
     }
-    return useAiPanelStore.persist.onFinishHydration(() => setHydrated(true))
+    // 2026-12-27：store 改为 skipHydration 后不能只等别人水合；手机网页直达本页时
+    // 自己调幂等入口（与 GlobalShell/AISidePanel 同一个），不依赖全局外壳先挂载。
+    const off = useAiPanelStore.persist.onFinishHydration(() => setHydrated(true))
+    void hydrateAiPanelStore()
+    return off
   }, [])
 
   // 这一页本身就是总管对话：水合完把全局面板收起来。手机档（<640）面板是全屏抽屉，
@@ -240,6 +245,7 @@ export default function MobileMasterPage() {
                     操作记录
                   </button>
                 </div>
+                <MobileMasterObserveSection onNavigate={() => setMoreOpen(false)} />
               </div>
             </div>
           ) : null}

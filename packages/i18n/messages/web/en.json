@@ -44816,6 +44816,8 @@
     "backAria": "Back to home",
     "mobileTitle": "AI Supervisor",
     "mobileSubtitle": "Dispatch tasks, check runs, collect deliverables",
+    "observeGroup": "Observe & settings",
+    "observeOrg": "Org chart",
     "defaultMasterName": "Supervisor"
   },
   "masterTierPicker": {

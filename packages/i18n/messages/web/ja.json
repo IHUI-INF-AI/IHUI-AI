@@ -44821,6 +44821,8 @@
     "backAria": "ホームに戻る",
     "mobileTitle": "AI スーパーバイザー",
     "mobileSubtitle": "仕事を任せ、タスクを確認し、成果物を受け取る",
+    "observeGroup": "観察と設定",
+    "observeOrg": "組織図",
     "defaultMasterName": "スーパーバイザー"
   },
   "masterTierPicker": {

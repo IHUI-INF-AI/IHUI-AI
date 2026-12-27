@@ -62,6 +62,29 @@ vi.mock('@/components/master/MasterOperationLogDialog', () => ({
     ) : null,
 }))
 
+vi.mock('@/components/master/master-cockpit-dialogs', () => ({
+  MasterMemoryDialog: ({ open, onClose }: { open: boolean; onClose: () => void }) =>
+    open ? (
+      <div role="dialog" aria-label="总管记忆" data-testid="mobile-memory-dialog">
+        <button type="button" onClick={onClose}>
+          关闭记忆
+        </button>
+      </div>
+    ) : null,
+  MasterPersonaDialog: ({ open, onClose }: { open: boolean; onClose: () => void }) =>
+    open ? (
+      <div role="dialog" aria-label="沟通偏好" data-testid="mobile-persona-dialog">
+        <button type="button" onClick={onClose}>
+          关闭偏好
+        </button>
+      </div>
+    ) : null,
+}))
+
+vi.mock('@/hooks/use-master-persona', () => ({
+  useMasterPersona: () => ({ persona: null, save: async () => undefined, guest: false }),
+}))
+
 import { useAiPanelStore } from '@/stores/ai-panel'
 import MobileMasterPage from '../page'
 
@@ -151,6 +174,27 @@ describe('手机端总管页', () => {
     expect(screen.getByTestId('mobile-operation-log')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: '关闭操作记录' }))
     expect(screen.queryByTestId('mobile-operation-log')).toBeNull()
+  })
+
+  it('2026-12-27 更多菜单补齐观察与设置：记忆、沟通偏好弹层与组织架构入口', async () => {
+    render(<MobileMasterPage />)
+    await screen.findByTestId('chat-panel')
+    fireEvent.click(screen.getByTestId('mobile-master-more'))
+    expect(screen.getByRole('group', { name: '观察与设置' })).toBeTruthy()
+    expect(screen.getByRole('menuitem', { name: '组织架构' }).getAttribute('href')).toBe('/master')
+
+    fireEvent.click(screen.getByTestId('mobile-master-memory'))
+    expect(screen.getByTestId('mobile-master-more-menu').hidden).toBe(true)
+    expect(screen.getByTestId('mobile-memory-dialog')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '关闭记忆' }))
+    expect(screen.queryByTestId('mobile-memory-dialog')).toBeNull()
+
+    fireEvent.click(screen.getByTestId('mobile-master-more'))
+    fireEvent.click(screen.getByTestId('mobile-master-persona'))
+    expect(screen.getByTestId('mobile-master-more-menu').hidden).toBe(true)
+    expect(screen.getByTestId('mobile-persona-dialog')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '关闭偏好' }))
+    expect(screen.queryByTestId('mobile-persona-dialog')).toBeNull()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
