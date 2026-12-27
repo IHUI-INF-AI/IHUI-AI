@@ -50,8 +50,21 @@ function Write-Log([string]$Text) {
 }
 
 try {
+  Write-Log 'ensure-voice-stack start'
   function Test-Port([int]$Port) {
-    return [bool](Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue)
+    # 2026-12-27 修复：Get-NetTCPConnection 走 CIM/WMI，在系统连接多或资源紧张时
+    # 单次可卡数分钟（实测计划任务进程 5 分钟停在第一个端口探测、连一行日志都没写）。
+    # 本地端口探测只用 TCP 直连，250ms 超时、不依赖 WMI。
+    $client = New-Object System.Net.Sockets.TcpClient
+    try {
+      $task = $client.ConnectAsync('127.0.0.1', $Port)
+      if ($task.Wait(250) -and $client.Connected) { return $true }
+      return $false
+    } catch {
+      return $false
+    } finally {
+      $client.Dispose()
+    }
   }
 
   function Rotate-LogPair([string]$Base) {
@@ -132,13 +145,26 @@ try {
   }
   Set-VoicePriority 'llama-server' '' 6
 
+  function Get-VoiceServicePids {
+    @(Get-CimInstance Win32_Process -Filter "Name='python.exe' OR Name='pythonw.exe'" -ErrorAction SilentlyContinue |
+      Where-Object { $_.CommandLine -and $_.CommandLine -like '*voice_only_app*' } |
+      ForEach-Object { [int]$_.ProcessId })
+  }
+
   # ── 8808：语音专用进程（只挂 voice_stt / voice_tts / voice_stream）──────
   if (-not (Test-Port 8808)) {
     $Python = Join-Path $Root 'apps\ai-service\.venv\Scripts\python.exe'
     # 代码取运行副本（voice-new 里有最新改动），没有才回落到主仓。
     $AiDir = if (Test-Path -LiteralPath (Join-Path $VoiceRoot 'apps\ai-service\voice_only_app.py')) { Join-Path $VoiceRoot 'apps\ai-service' } else { Join-Path $Root 'apps\ai-service' }
-    $hfHome = if ($env:HF_HOME) { $env:HF_HOME } else { 'D:\IHUI-AI\.DevEnv\cache\userhome\.cache\huggingface' }
-    if ((Test-Path -LiteralPath $Python) -and (Test-Path -LiteralPath $AiDir)) {
+    $hfHome = if ($env:HF_HOME) { $env:HF_HOME } else { Join-Path $Root '.cache\huggingface' }
+    # 2026-12-27 修复：模型加载/预热期间 8808 尚未监听，计划任务每 5 分钟又会
+    # 走到这里；旧逻辑不认“正在加载的进程”，反复再拉起一份把内存/磁盘/页文件
+    # 挤爆，结果多份模型加载全部卡在 PageIn（实测 19:10 起 13 分钟起不来）。
+    # 已有 voice_only_app 进程在跑（无论监听与否）一律不重复拉起，等它自己就绪。
+    $existingVoice = @(Get-VoiceServicePids)
+    if ($existingVoice.Count -gt 0) {
+      Write-Log ("voice-service loading (pid {0}) skip duplicate start" -f ($existingVoice -join ','))
+    } elseif ((Test-Path -LiteralPath $Python) -and (Test-Path -LiteralPath $AiDir)) {
       Rotate-LogPair 'voice-service'
       $out = Join-Path $LogDir 'voice-service.out.log'
       $err = Join-Path $LogDir 'voice-service.err.log'
@@ -161,7 +187,9 @@ try {
   } else {
     Write-Log 'voice-service ok (8808)'
   }
-  Set-VoicePriority 'pythonw' 'voice_only_app' 12
+  # 启动器实际拉起的是 .venv\Scripts\python.exe（不是 pythonw），旧调用名对不上，
+  # 导致语音进程从未被提到 High 优先级；这里按真实进程名补上。
+  Set-VoicePriority 'python' 'voice_only_app' 12
 } finally {
   if ($Mutex) {
     if ($Held) { try { [void]$Mutex.ReleaseMutex() } catch { } }

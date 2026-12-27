@@ -97,6 +97,9 @@ impl Default for HudState {
 
 static HUD_STATE: LazyLock<Mutex<HudState>> = LazyLock::new(|| Mutex::new(HudState::default()));
 static HUD_IDLE_REAPER_STARTED: AtomicBool = AtomicBool::new(false);
+/// HUD 建窗进行中标志:WebView2 建窗时的嵌套消息泵会再次泵到语音状态更新,若不拦住会
+/// 在窗口尚未注册前递归进入 `builder.build()` 并卡死主线程(语音面板一直停在"正在接通")。
+static HUD_CREATING: AtomicBool = AtomicBool::new(false);
 /// 当前真正注册在系统里的协作条全局快捷键(用于改键时安全注销旧键)。
 static HUD_SHORTCUT: LazyLock<Mutex<Option<String>>> = LazyLock::new(|| Mutex::new(None));
 /// Windows 等价官方 Mac 的 Cmd+D:语音会话进行中随时在语音/打字之间切换(固定键,不走改键存储)。
@@ -575,10 +578,14 @@ fn ensure_hud_window(app: &AppHandle) {
         show_existing_hud(app);
         return;
     }
+    if HUD_CREATING.swap(true, Ordering::SeqCst) {
+        return;
+    }
     let build_app = app.clone();
     // WebView2 必须在 UI 线程建窗;run_on_main_thread 只排队不阻塞调用方。
-    let _ = app.run_on_main_thread(move || {
+    let queued = app.run_on_main_thread(move || {
         if build_app.get_webview_window(HUD_WINDOW_LABEL).is_some() {
+            HUD_CREATING.store(false, Ordering::SeqCst);
             show_existing_hud(&build_app);
             return;
         }
@@ -636,10 +643,17 @@ fn ensure_hud_window(app: &AppHandle) {
                     }
                 }
                 log::info!("[desktop-hud] 协作条窗口已创建");
+                HUD_CREATING.store(false, Ordering::SeqCst);
             }
-            Err(error) => log::error!("[desktop-hud] 创建协作条窗口失败: {error}"),
+            Err(error) => {
+                log::error!("[desktop-hud] 创建协作条窗口失败: {error}");
+                HUD_CREATING.store(false, Ordering::SeqCst);
+            }
         }
     });
+    if queued.is_err() {
+        HUD_CREATING.store(false, Ordering::SeqCst);
+    }
 }
 
 /// 收起前记住 HUD 所在角落:拖到左半边记左、右半边记右、居中附近记居中;

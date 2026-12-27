@@ -59,13 +59,48 @@ async def _conn():
     yield _client()
 
 
+_local_client: httpx.AsyncClient | None = None
+
+
+def _loopback_client() -> httpx.AsyncClient:
+    """本机账号池网关专用连接池:绕过系统代理,避免 localhost 被代理拖慢/502。"""
+    global _local_client
+    if _local_client is None or _local_client.is_closed:
+        _local_client = httpx.AsyncClient(
+            timeout=_DEFAULT_TIMEOUT,
+            limits=httpx.Limits(max_keepalive_connections=16, keepalive_expiry=180.0),
+            trust_env=False,
+        )
+    return _local_client
+
+
+@contextlib.asynccontextmanager
+async def _loopback_conn():
+    yield _loopback_client()
+
+
+def _resolved_model_id(model: str | None) -> str:
+    """解析实际要用的模型 id：显式模型与配置模型都跳过退役档，兜底走唯一真相源。"""
+    raw = (model or "").strip()
+    settings_model = str(getattr(settings, "litellm_model", "") or "").strip()
+    try:
+        from .default_model import default_chat_model, is_retired_model
+    except Exception:  # noqa: BLE001 - 解析失败保持旧行为，由调用方兜底
+        return raw or settings_model
+    if raw and not is_retired_model(raw):
+        return raw
+    if settings_model and not is_retired_model(settings_model):
+        return settings_model
+    return default_chat_model(settings_model).strip()
+
+
 def _split_model(model: str | None) -> tuple[str, str]:
     """把 `ihui_relay/DeepSeek-V4.1-Flash` 拆成 (provider, 真实模型名)。
 
     无前缀时按默认 provider 处理,模型名原样使用 —— 与 llm_gateway 的
     `provider/模型` 约定一致,不另立规矩。
     """
-    raw = (model or getattr(settings, "litellm_model", "") or "").strip()
+    raw = _resolved_model_id(model)
     if "/" in raw:
         provider, real = raw.split("/", 1)
         return provider or _DEFAULT_PROVIDER, real
@@ -89,10 +124,24 @@ def _credentials(provider: str) -> tuple[str, str, str] | None:
     return base, token, ""
 
 
+def _account_pool_route(model: str | None) -> tuple[str, str, str] | None:
+    """账号池模型解析(单一真相源 account_pool_route);非池模型返回 None。"""
+    provider, real = _split_model(model)
+    from .account_pool_route import account_pool_resolution
+
+    return account_pool_resolution(f"{provider}/{real}", provider)
+
+
 def available(model: str | None = None) -> bool:
-    """直连是否可用(只看配置,不探网)。"""
+    """直连是否可用(只看配置,不探网)。账号池模型走本机 8802,不要求厂商 key。"""
     provider, _ = _split_model(model)
-    return _credentials(provider) is not None
+    if _credentials(provider) is not None:
+        return True
+    try:
+        return _account_pool_route(model) is not None
+    except Exception as exc:  # noqa: BLE001 - 解析失败只代表直连不可用,交由引擎兜底
+        logger.warning("[voice-direct] 账号池路由解析失败: %s", exc)
+        return False
 
 
 # ── 本机保底直连(2026-12-03 立) ───────────────────────────────────────────
@@ -189,35 +238,60 @@ async def stream_reply(
     失败一律抛异常,由调用方决定"回落到引擎"还是"直接报错" —— 这里不做静默降级,
     否则空回复会被当成正常结果。
     """
-    provider, real_model = _split_model(model)
+    resolved_model = _resolved_model_id(model)
+    provider, real_model = _split_model(resolved_model)
+    canonical_model = f"{provider}/{real_model}"
     from .paid_channel_policy import assert_paid_model_allowed
 
-    await assert_paid_model_allowed(provider, f"{provider}/{real_model}")
-    creds = _credentials(provider)
-    if creds is None:
-        raise RuntimeError(f"provider {provider} 未配置 api_base/api_key")
-    if _in_cooldown() and local_fallback_worth_trying(model):
-        # 刚失败过:直接抛,让调用方立刻走本机保底,不再白等一次超时/403。
-        raise RuntimeError(
-            f"主通道 {provider} 处于失败冷却期({_PRIMARY_COOLDOWN_SECONDS:.0f}s),直接走本机保底"
+    await assert_paid_model_allowed(provider, canonical_model)
+    pool = _account_pool_route(canonical_model)
+    if pool is not None:
+        bearer, base, gateway_model = pool
+        pool_model = (
+            gateway_model.split("/", 1)[1]
+            if gateway_model.startswith("openai/")
+            else gateway_model
         )
-    base, key, secret = creds
+        pool_call: dict[str, Any] = {
+            "api_key": bearer,
+            "api_base": base,
+            "extra_headers": {},
+        }
+        from .account_pool_route import apply_account_pool_call
 
-    headers = {"Content-Type": "application/json"}
-    if key:
-        headers["Authorization"] = f"Bearer {key}"
-    if secret:
-        headers["X-Api-Secret"] = secret
+        apply_account_pool_call(pool_call, base)
+        headers = {"Content-Type": "application/json"}
+        headers.update(pool_call.get("extra_headers") or {})
+        headers["Authorization"] = f"Bearer {pool_call.get('api_key') or bearer}"
+        base = str(pool_call.get("api_base") or base)
+        request_model = pool_model
+    else:
+        creds = _credentials(provider)
+        if creds is None:
+            raise RuntimeError(f"provider {provider} 未配置 api_base/api_key")
+        if _in_cooldown() and local_fallback_worth_trying(resolved_model):
+            # 刚失败过:直接抛,让调用方立刻走本机保底,不再白等一次超时/403。
+            raise RuntimeError(
+                f"主通道 {provider} 处于失败冷却期({_PRIMARY_COOLDOWN_SECONDS:.0f}s),直接走本机保底"
+            )
+        base, key, secret = creds
+        headers = {"Content-Type": "application/json"}
+        if key:
+            headers["Authorization"] = f"Bearer {key}"
+        if secret:
+            headers["X-Api-Secret"] = secret
+        request_model = real_model
 
     payload = {
-        "model": real_model,
+        "model": request_model,
         "messages": messages,
         "stream": True,
         "max_tokens": max_tokens,
         "temperature": temperature,
     }
 
-    async with _conn() as client:
+    client_ctx = _loopback_conn() if pool is not None else _conn()
+    async with client_ctx as client:
         async with client.stream(
             "POST", f"{base}/chat/completions", json=payload, headers=headers
         ) as resp:

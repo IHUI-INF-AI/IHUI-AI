@@ -1184,8 +1184,18 @@ async def voice_stream_ws(ws: WebSocket) -> None:
             snap, task = pre
             if pcm.startswith(snap) and (len(pcm) - len(snap)) <= _PRE_STT_SLACK_BYTES:
                 try:
-                    transcript = (await task).strip()
+                    # 预转写同样必须有超时:线程里的原生转写取消不掉,若卡死,
+                    # 这里无限 await 会让整轮永远没有 stt/final,语音面板停在“正在接通”。
+                    transcript = (
+                        await asyncio.wait_for(task, timeout=_STT_TIMEOUT_SECONDS)
+                    ).strip()
                     stt_hit = True
+                except TimeoutError:
+                    logger.warning(
+                        "[voice-stream] 预转写超时(%.0fs),改为整段重转", _STT_TIMEOUT_SECONDS
+                    )
+                    task.cancel()
+                    stt_hit = False
                 except asyncio.CancelledError:
                     raise
                 except Exception:  # noqa: BLE001 - 预转失败就老实重转一次

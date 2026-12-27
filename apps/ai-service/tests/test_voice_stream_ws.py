@@ -725,6 +725,48 @@ def test_reconnect_attaches_running_turn_and_streams_remaining_chunks(client, mo
     assert tid not in voice_stream._VOICE_PENDING_TURNS
 
 
+def test_pre_stt_hang_times_out_instead_of_blocking_turn(client, monkeypatch):
+    """预转写卡死时不能无限 await:超时后改走整段重转,回合照常收尾。"""
+    calls = {"n": 0}
+
+    async def _fake_stt(_wav: bytes, _language):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            await asyncio.Event().wait()  # 永远挂起,模拟原生线程卡死
+        return "超时后重转"
+
+    monkeypatch.setattr(voice_stream, "_stt", _fake_stt)
+    monkeypatch.setattr(voice_stream, "_STT_TIMEOUT_SECONDS", 0.2)
+
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        ws.receive_json()  # ready
+        ws.send_json({"type": "start", "autoCommit": False})
+        ws.receive_json()  # started
+        # 至少 1 秒有声帧进入 buffer,再用 3 帧静音(300ms)触发预转写。
+        for _ in range(10):
+            ws.send_bytes(b"\xff\x7f" * 1600)
+        for _ in range(3):
+            ws.send_bytes(b"\x00\x00" * 1600)
+        ws.send_json({"type": "commit"})
+        stt = None
+        final = None
+        for _ in range(40):
+            msg = ws.receive()
+            if not msg.get("text"):
+                continue
+            ev = json.loads(msg["text"])
+            if ev["type"] == "stt":
+                stt = ev
+            if ev["type"] == "final":
+                final = ev
+            if ev["type"] == "turn_end":
+                break
+        assert stt is not None and stt["text"] == "超时后重转"
+        assert stt["preStt"] is False
+        assert final is not None and "你好" in final["text"]
+        assert calls["n"] >= 2
+
+
 def test_close_marks_session_closed(client):
     """close:回 closed 并正常收尾会话(账本状态置 closed 后才退出循环)。"""
     with client.websocket_connect("/api/voice/stream?token=t") as ws:
