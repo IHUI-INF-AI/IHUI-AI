@@ -35,7 +35,7 @@ import { AddPanel, type AddPanelItem } from '../../components/AddPanel'
 import { InputArea, type InputImageItem } from '../../components/InputArea'
 import { InputDock } from '../../components/InputDock'
 import { VoiceNote } from './VoiceNote'
-import { OptionChip } from '@ihui/ui-native'
+import { OptionChip, QuickActionButton } from '@ihui/ui-native'
 import { ICON_SIZES, FONT_WEIGHTS, rnSpacing } from '@ihui/design-tokens'
 import { BOTTOM_ACTION_BAR_CHIP_FONT_PX } from '@ihui/shared/ui/bottom-action-bar-spec'
 import { tokens } from '../../theme/active-tokens'
@@ -228,18 +228,13 @@ export function ChatInputBar(props: ChatInputBarProps) {
       ) : null}
       {props.onQuickMarkingPrompt !== undefined && props.isLoading !== true ? (
         <View style={styles.quickPromptRow}>
-          <OptionChip
-            role="button"
-            variant="outline"
-            selected={false}
-            onPress={props.onQuickMarkingPrompt}
-            disabled={props.quickMarkingBusy === true}
-            leading={<PenLine size={ICON_SIZES.md} color={tokens.text.secondary} />}
+          <QuickActionButton
+            icon={PenLine}
             label={t('eduMarking.chatQuickPrompt')}
             accessibilityLabel={`${t('eduMarking.chatQuickPrompt')} · ${t('eduMarking.chatQuickPromptHint')}`}
             testID="ai-marking-quick-prompt"
-            style={styles.quickPromptChip}
-            textStyle={styles.quickPromptChipText}
+            busy={props.quickMarkingBusy === true}
+            onPress={props.onQuickMarkingPrompt}
           />
         </View>
       ) : null}
@@ -343,13 +338,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: rnSpacing.md,
     paddingBottom: rnSpacing.sm,
-  },
-  quickPromptChip: {
-    paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing.xs,
-  },
-  quickPromptChipText: {
-    fontSize: BOTTOM_ACTION_BAR_CHIP_FONT_PX,
   },
 })
 

@@ -105,7 +105,6 @@ import type { AiModelData, ChatModelType } from '@ihui/types'
 import { apiFailureToText, toUserFriendlyMessage, UPLOAD_DOCUMENT_MIMES } from '@ihui/shared/utils'
 import { formatModelDisplayLabel } from '@ihui/shared/chat/model-picker'
 import { AI_MARKING_QUICK_PROMPT } from '@ihui/shared/constants/edu-marking-quick-prompt'
-import { BOTTOM_ACTION_BAR_CHIP_FONT_PX } from '@ihui/shared/ui/bottom-action-bar-spec'
 import { formatZhihui } from '@ihui/shared/utils/format'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
 import AiModelCard from '../components/AiModelCard'
@@ -172,7 +171,7 @@ import {
   Button,
   Loading,
   log,
-  OptionChip,
+  QuickActionButton,
   Refreshable,
   Tappable,
 } from '@ihui/ui-native'
@@ -1840,18 +1839,13 @@ export function HomeScreen() {
         ) : null}
         {!plusUploading ? (
           <View style={shellStyles.quickPromptRow}>
-            <OptionChip
-              role="button"
-              variant="outline"
-              selected={false}
-              onPress={() => void handleQuickMarkingPrompt()}
-              disabled={quickMarkingBusy}
-              leading={<PenLine size={ICON_SIZES.md} color={tokens.text.secondary} />}
+            <QuickActionButton
+              icon={PenLine}
               label={t('eduMarking.chatQuickPrompt')}
               accessibilityLabel={`${t('eduMarking.chatQuickPrompt')} · ${t('eduMarking.chatQuickPromptHint')}`}
               testID="ai-marking-quick-prompt"
-              style={shellStyles.quickPromptChip}
-              textStyle={shellStyles.quickPromptChipText}
+              busy={quickMarkingBusy}
+              onPress={() => void handleQuickMarkingPrompt()}
             />
           </View>
         ) : null}
@@ -1955,13 +1949,6 @@ const shellStyles = {
     alignItems: 'center',
     paddingHorizontal: rnSpacing.md,
     paddingBottom: rnSpacing.sm,
-  } as const,
-  quickPromptChip: {
-    paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing.xs,
-  } as const,
-  quickPromptChipText: {
-    fontSize: BOTTOM_ACTION_BAR_CHIP_FONT_PX,
   } as const,
   materialCardsWrap: {
     paddingHorizontal: rnSpacing.md,

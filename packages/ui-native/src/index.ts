@@ -115,6 +115,11 @@ export {
   type OptionChipRole,
   type OptionChipInactiveSurface,
 } from './option-chip'
+export {
+  QuickActionButton,
+  type QuickActionButtonProps,
+  type QuickActionIcon,
+} from './quick-action-button'
 export { ProgressBar, type ProgressBarProps } from './progress-bar'
 export { AppColorSchemeContext, AppColorSchemeProvider, useAppColorScheme } from './color-scheme'
 export {

@@ -21047,7 +21047,7 @@
     },
     "addContextHint": "컨텍스트 파일 또는 참조 추가",
     "addContextReference": "컨텍스트 참조로 추가",
-    "addMenuDesc": "추가 메뉴(템플릿/참조/Skill/첨부/플러그인/압축)",
+    "addMenuDesc": "추가 메뉴(참조/Skill/첨부/플러그인/압축)",
     "addMenuLabel": "추가",
     "artifactCode": "코드",
     "artifactPreview": "미리보기",
