@@ -221,7 +221,7 @@ export async function aiffBlobToWavBlob(source: Blob): Promise<Blob> {
   if (source.size > MAX_AUDIO_BYTES * 2) throw new RasterPreviewError('tooLarge')
   const bytes = new Uint8Array(await source.arrayBuffer())
   const wav = aiffBytesToWav(bytes)
-  return new Blob([wav.buffer.slice(wav.byteOffset, wav.byteOffset + wav.byteLength)], {
+  return new Blob([wav.slice()], {
     type: 'audio/wav',
   })
 }
