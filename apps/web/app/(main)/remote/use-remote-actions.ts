@@ -16,6 +16,7 @@ import {
   isRemoteClipboardTextAllowed,
   isRemoteClipboardTextTooLarge,
 } from '@ihui/shared/constants/remote-clipboard'
+import { createSha256 } from '@ihui/shared/utils/sha256'
 import { bytesToBase64 } from './remote-shared'
 import type {
   RemoteTermLine,
@@ -132,8 +133,10 @@ export function useRemoteActions(ctx: RemoteActionsContext) {
       sendJson({ type: 'file_begin', id, name: safeName, size: file.size })
       // 逐片从磁盘切片读取，不再把最高 200MB 的整文件一次性读进内存导致标签页卡顿/OOM。
       const chunk = REMOTE_FILE_CHUNK_BYTES
+      const hasher = createSha256()
       for (let off = 0; off < file.size; off += chunk) {
         const part = new Uint8Array(await file.slice(off, off + chunk).arrayBuffer())
+        hasher.update(part)
         sendJson({ type: 'file_chunk', id, data: bytesToBase64(part) })
         setTransfer({
           name: safeName,
@@ -143,7 +146,7 @@ export function useRemoteActions(ctx: RemoteActionsContext) {
         // 让出主线程，否则连续 base64 会让画面卡住
         await new Promise((resolve) => window.setTimeout(resolve, 8))
       }
-      sendJson({ type: 'file_end', id })
+      sendJson({ type: 'file_end', id, sha256: hasher.digestHex() })
     },
     [sendJson],
   )
