@@ -54,6 +54,7 @@ import {
   UnsupportedFormatError,
   decodePlainTextBuffer,
   extractDocumentText,
+  sliceCanvasFileText,
   FileTooLargeError,
 } from '../services/document-text-extract.js'
 import { CanvasAiOperationError, applyCanvasAiOperations } from '../services/canvas-ai-ops.js'
@@ -127,6 +128,8 @@ const aiActionSchema = z.looseObject({
   filename: z.string().max(240).optional(),
   mimeType: z.string().max(120).optional(),
   maxChars: z.number().int().min(200).max(60_000).optional(),
+  /** read_file 从该字符位置开始续读(中文/emoji 均按 UTF-16 码元计算) */
+  charOffset: z.number().int().min(0).max(10_000_000).optional(),
 })
 
 const MAX_CANVAS_DOCUMENT_BYTES = 2_000_000
@@ -739,9 +742,16 @@ export const agentCanvasRoutes: FastifyPluginAsync = async (server) => {
         if (!fullText) {
           return reply.status(422).send(error(422, '文件未提取到正文文本'))
         }
-        const maxChars = body.maxChars ?? 12_000
-        const truncated = fullText.length > maxChars
-        const text = truncated ? fullText.slice(0, maxChars) : fullText
+        const charOffset = body.charOffset ?? 0
+        if (charOffset >= fullText.length) {
+          return reply
+            .status(400)
+            .send(error(400, `charOffset 超出文件字符数（共 ${fullText.length} 个字符）`))
+        }
+        const slice = sliceCanvasFileText(fullText, {
+          charOffset,
+          ...(body.maxChars !== undefined ? { maxChars: body.maxChars } : {}),
+        })
         return reply.send(
           success({
             action: 'read_file',
@@ -754,10 +764,12 @@ export const agentCanvasRoutes: FastifyPluginAsync = async (server) => {
               mimeType,
               size,
             },
-            text,
-            chars: fullText.length,
-            returnedChars: text.length,
-            truncated,
+            text: slice.text,
+            chars: slice.chars,
+            charOffset: slice.charOffset,
+            returnedChars: slice.returnedChars,
+            truncated: slice.truncated,
+            nextCharOffset: slice.nextCharOffset,
           }),
         )
       } catch (err) {

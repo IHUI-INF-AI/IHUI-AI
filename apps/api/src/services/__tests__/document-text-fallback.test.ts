@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { decodePlainTextBuffer } from '../document-parser.js'
+import { sliceCanvasFileText } from '../document-text-extract.js'
 
 describe('decodePlainTextBuffer — 任意纯文本格式按内容安全解码', () => {
   it('未登记扩展名的代码文件按 UTF-8 返回原文', () => {
@@ -29,5 +30,31 @@ describe('decodePlainTextBuffer — 任意纯文本格式按内容安全解码',
     expect(decodePlainTextBuffer(Buffer.from([0x00, 0x01, 0x02, 0x03]))).toBeNull()
     expect(decodePlainTextBuffer(Buffer.from([0xc3, 0x28, 0xff]))).toBeNull()
     expect(decodePlainTextBuffer(Buffer.alloc(0))).toBe('')
+  })
+
+  it('大文件可按 charOffset 与 maxChars 分页续读且末段不标记截断', () => {
+    const full = '0123456789abcdef'
+    const first = sliceCanvasFileText(full, { charOffset: 0, maxChars: 6 })
+    expect(first).toMatchObject({
+      text: '012345',
+      chars: 16,
+      returnedChars: 6,
+      charOffset: 0,
+      truncated: true,
+      nextCharOffset: 6,
+    })
+    const second = sliceCanvasFileText(full, {
+      charOffset: first.nextCharOffset ?? 0,
+      maxChars: 6,
+    })
+    expect(second).toMatchObject({ text: '6789ab', truncated: true, nextCharOffset: 12 })
+    const last = sliceCanvasFileText(full, { charOffset: 12, maxChars: 6 })
+    expect(last).toMatchObject({
+      text: 'cdef',
+      returnedChars: 4,
+      truncated: false,
+      nextCharOffset: null,
+    })
+    expect(sliceCanvasFileText(full, { charOffset: 99, maxChars: 6 }).text).toBe('')
   })
 })

@@ -30,7 +30,7 @@ CANVAS_OPS_DESCRIPTION = (
     "rename(重命名); duplicate(复制画布); delete(删除画布,必须明确 projectId 或 projectTitle); "
     "set_active(切换当前画布); undo(撤销上一次 AI 修改); "
     "apply(原子执行 operations 数组,任一失败整批不落库,成功后会保存并让网页画布自动刷新); "
-    "read_file(读取画布文件节点 nodeId 或已上传文件 url 的正文文本,支持 PDF/Word/Excel/PPT/ODT/RTF/EPUB/CSV/TSV/HTML/TXT/Markdown/JSON 等文档,以及任意 UTF-8/UTF-16 纯文本与代码/配置/日志档,返回 text 与 truncated); "
+    "read_file(读取画布文件节点 nodeId 或已上传文件 url 的正文文本,支持 PDF/Word/Excel/PPT/ODT/RTF/EPUB/CSV/TSV/HTML/TXT/Markdown/JSON 等文档,以及任意 UTF-8/UTF-16 纯文本与代码/配置/日志档;返回 text、truncated 与 nextCharOffset,大文件可传 charOffset 续读); "
     "generate_media(用 Agnes 免费模型生成图片/视频并直接写入新建或已有 nodeId 节点)。"
     "apply 支持 op: add_node(type,title?,x?,y?,width?,height?,data?,accent?,locked?,capability?;"
     "capability 可直接传 action=capabilities 返回的能力 ID,如 screen:EduSchedule、style:compact、action:apply,"
@@ -193,6 +193,10 @@ CANVAS_OPS_INPUT_SCHEMA: dict[str, Any] = {
         "maxChars": {
             "type": "integer",
             "description": "read_file 返回文本的最大字符数(默认 12000,最大 60000)",
+        },
+        "charOffset": {
+            "type": "integer",
+            "description": "read_file 从该字符位置开始续读(默认 0);响应 truncated=true 时用返回的 nextCharOffset 继续读下一段",
         },
         "prompt": {"type": "string", "description": "generate_media 的画面描述"},
         "size": {"type": "string", "description": "generate_media 尺寸:图片默认 1024x1024;视频默认 720P"},
@@ -790,6 +794,7 @@ async def handle_canvas_ops(arguments: dict[str, Any]) -> dict[str, Any]:
         "name",
         "mimeType",
         "maxChars",
+        "charOffset",
     ):
         value = arguments.get(key)
         if value is not None and value != "":

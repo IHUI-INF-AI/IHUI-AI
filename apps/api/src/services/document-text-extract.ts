@@ -110,5 +110,38 @@ export function clearDocumentTextCache(): void {
 
 /** 给调用方判断错误类型用;不在本模块重新包一层错误类,避免第二套错误判据。 */
 export { FileTooLargeError, UnsupportedFormatError, OfficeConversionError, decodePlainTextBuffer }
+
+export interface CanvasFileTextSlice {
+  text: string
+  chars: number
+  returnedChars: number
+  charOffset: number
+  truncated: boolean
+  nextCharOffset: number | null
+}
+
+/**
+ * 画布 read_file 的纯文本分页切片(单一实现):支持 AI 用 charOffset 续读大文件,
+ * truncated 只表示「后面还有」,nextCharOffset 为 null 时已到文件末尾。
+ */
+export function sliceCanvasFileText(
+  fullText: string,
+  opts: { charOffset?: number; maxChars?: number } = {},
+): CanvasFileTextSlice {
+  const chars = fullText.length
+  const start = Math.max(0, Math.min(Math.floor(opts.charOffset ?? 0), chars))
+  const maxChars = opts.maxChars ?? 12_000
+  const end = Math.min(chars, start + maxChars)
+  const text = fullText.slice(start, end)
+  const truncated = end < chars
+  return {
+    text,
+    chars,
+    returnedChars: text.length,
+    charOffset: start,
+    truncated,
+    nextCharOffset: truncated ? end : null,
+  }
+}
 export type { OfficeConversionError as OfficeConversionErrorType }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
