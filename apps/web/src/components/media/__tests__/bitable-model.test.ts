@@ -11,8 +11,10 @@ import {
   bitableTableToCsv,
   bitableViewSorts,
   bitableResolvedText,
+  buildBitableDashboard,
   buildBitableGantt,
   buildBitablePivot,
+  createBitableDashboardWidget,
   BitableFormatError,
   bitableRecordTitle,
   bitableToPlainText,
@@ -692,6 +694,124 @@ describe('bitable-model 多维表格文件模型', () => {
     expect(view.sort).toBeUndefined()
     expect(view.sorts).toBeUndefined()
     expect(bitableViewSorts(view)).toEqual([])
+  })
+
+  it('仪表盘视图：默认生成指标卡与分组条形图，支持配置清洗、聚合计算和持久化', () => {
+    let doc = createBitableDoc('经营仪表盘')
+    const tableId = doc.tables[0]!.id
+    doc = addBitableField(doc, tableId, '金额', 'number')
+    doc = addBitableField(doc, tableId, '标签', 'multi_select')
+    const field = (name: string) => doc.tables[0]!.fields.find((item) => item.name === name)!
+    const add = (title: string, status: string, amount: string, tags: string): void => {
+      doc = addBitableRecord(doc, tableId)
+      const recordId = doc.tables[0]!.records.at(-1)!.id
+      doc = updateBitableCell(doc, tableId, recordId, field('任务名称').id, title)
+      doc = updateBitableCell(doc, tableId, recordId, field('状态').id, status)
+      doc = updateBitableCell(doc, tableId, recordId, field('金额').id, amount)
+      doc = updateBitableCell(doc, tableId, recordId, field('标签').id, tags)
+      doc = updateBitableCell(doc, tableId, recordId, field('已完成').id, status === '已完成')
+    }
+    add('甲', '进行中', '10', '前端')
+    add('乙', '已完成', '20', '前端,后端')
+    add('丙', '已完成', '30', '后端')
+
+    doc = addBitableView(doc, tableId, 'dashboard')
+    const dashboard = doc.tables[0]!.views.at(-1)!
+    expect(dashboard.type).toBe('dashboard')
+    expect(dashboard.name).toBe('仪表盘视图')
+    expect(dashboard.dashboardWidgets).toHaveLength(2)
+    expect(dashboard.dashboardWidgets![0]).toMatchObject({ chart: 'kpi', aggregation: 'count' })
+    expect(dashboard.dashboardWidgets![1]).toMatchObject({
+      chart: 'bar',
+      aggregation: 'count',
+      groupBy: field('状态').id,
+    })
+
+    const table = doc.tables[0]!
+    const defaults = buildBitableDashboard(table, table.records, dashboard)
+    expect(defaults[0]!.value).toBe(3)
+    expect(defaults[1]!.slices).toEqual([
+      { key: '已完成', value: 2 },
+      { key: '进行中', value: 1 },
+    ])
+
+    // 配置清洗：无效字段回退、非计数聚合缺少数值字段时降级为计数、缺分组字段时降级为指标卡。
+    doc = updateBitableView(doc, tableId, dashboard.id, {
+      dashboardWidgets: [
+        {
+          id: 'widget-pie',
+          title: '  状态金额  ',
+          chart: 'pie',
+          aggregation: 'sum',
+          valueFieldId: field('金额').id,
+          groupBy: field('状态').id,
+        },
+        {
+          id: 'widget-kpi',
+          chart: 'kpi',
+          aggregation: 'avg',
+          valueFieldId: field('金额').id,
+        },
+        {
+          id: 'widget-invalid',
+          chart: 'bar',
+          aggregation: 'sum',
+          valueFieldId: 'missing',
+          groupBy: 'missing',
+        },
+      ],
+    })
+    const configured = doc.tables[0]!.views.find((view) => view.id === dashboard.id)!
+    expect(configured.dashboardWidgets![0]!.title).toBe('状态金额')
+    expect(configured.dashboardWidgets![2]).toMatchObject({
+      chart: 'bar',
+      aggregation: 'count',
+      groupBy: field('状态').id,
+    })
+    expect(configured.dashboardWidgets![2]!.valueFieldId).toBeUndefined()
+    const built = buildBitableDashboard(doc.tables[0]!, doc.tables[0]!.records, configured)
+    expect(built[0]!.slices).toEqual([
+      { key: '已完成', value: 50 },
+      { key: '进行中', value: 10 },
+    ])
+    expect(built[1]!.value).toBe(20)
+
+    // 多选字段按每个已选标签分别计数；自定义指标卡 + 饼图往返序列化后保持。
+    const kpi = createBitableDashboardWidget(doc.tables[0]!.fields, 'kpi')
+    expect(kpi.chart).toBe('kpi')
+    const multi = updateBitableView(doc, tableId, dashboard.id, {
+      dashboardWidgets: [
+        { id: 'w-tag', chart: 'pie', aggregation: 'count', groupBy: field('标签').id },
+        { id: 'w-done', chart: 'kpi', aggregation: 'avg', valueFieldId: field('金额').id },
+        { id: 'w-check', chart: 'bar', aggregation: 'count', groupBy: field('已完成').id },
+      ],
+    })
+    const roundTripped = parseBitable(serializeBitable(multi)).tables[0]!
+    const persisted = roundTripped.views.find((view) => view.id === dashboard.id)!
+    expect(persisted.dashboardWidgets).toHaveLength(3)
+    const multiResult = buildBitableDashboard(roundTripped, roundTripped.records, persisted)
+    expect(multiResult[0]!.slices).toEqual([
+      { key: '前端', value: 2 },
+      { key: '后端', value: 2 },
+    ])
+    expect(multiResult[1]!.value).toBe(20)
+    expect(multiResult[2]!.slices).toEqual([
+      { key: 'true', value: 2 },
+      { key: 'false', value: 1 },
+    ])
+
+    // 空组件列表允许保存且不被默认组件覆盖；复制视图会深拷贝组件。
+    const emptyDoc = updateBitableView(multi, tableId, dashboard.id, { dashboardWidgets: [] })
+    const emptyPersisted = parseBitable(serializeBitable(emptyDoc)).tables[0]!.views.find(
+      (view) => view.id === dashboard.id,
+    )!
+    expect(emptyPersisted.dashboardWidgets).toEqual([])
+    const copied = duplicateBitableView(multi, tableId, dashboard.id)
+    const copiedView = copied.tables[0]!.views.find(
+      (view) => view.id !== dashboard.id && view.type === 'dashboard',
+    )!
+    expect(copiedView.dashboardWidgets).toEqual(persisted.dashboardWidgets)
+    expect(copiedView.dashboardWidgets).not.toBe(persisted.dashboardWidgets)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

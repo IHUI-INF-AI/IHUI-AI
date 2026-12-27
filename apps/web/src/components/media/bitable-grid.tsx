@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react'
 import { Button, Input, NativeSelect, SearchInput, Textarea } from '@ihui/ui-react'
+import { CHART_PALETTE } from '@ihui/design-tokens'
 import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import {
@@ -33,8 +34,10 @@ import {
   bitableResolvedText,
   bitableTableToCsv,
   bitableViewSorts,
+  buildBitableDashboard,
   buildBitableGantt,
   buildBitablePivot,
+  createBitableDashboardWidget,
   duplicateBitableView,
   duplicateBitableRecords,
   groupBitableRecords,
@@ -53,6 +56,8 @@ import {
   updateBitableCell,
   updateBitableField,
   updateBitableView,
+  type BitableDashboardChart,
+  type BitableDashboardWidget,
   type BitableDoc,
   type BitableField,
   type BitableFieldType,
@@ -99,6 +104,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
   const [activeViewId, setActiveViewId] = React.useState('')
   const [selectedRecordIds, setSelectedRecordIds] = React.useState<string[]>([])
   const [viewQuery, setViewQuery] = React.useState('')
+  const [dashboardAddChart, setDashboardAddChart] = React.useState<BitableDashboardChart>('kpi')
   const [fieldFormOpen, setFieldFormOpen] = React.useState(false)
   const [newFieldName, setNewFieldName] = React.useState('')
   const [newFieldType, setNewFieldType] = React.useState<BitableFieldType>('text')
@@ -169,6 +175,13 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
     activeView.type === 'gantt' ? buildBitableGantt(table, visibleRecords, activeView) : null
   const pivotData =
     activeView.type === 'pivot' ? buildBitablePivot(table, visibleRecords, activeView) : null
+  const dashboardData =
+    activeView.type === 'dashboard' ? buildBitableDashboard(table, visibleRecords, activeView) : []
+  const groupableFields = table.fields.filter(
+    (field) =>
+      field.type === 'single_select' || field.type === 'multi_select' || field.type === 'checkbox',
+  )
+  const canGroupDashboard = groupableFields.length > 0
   const selectedSet = new Set(selectedRecordIds)
   const visibleSelectedIds = visibleRecords
     .filter((record) => selectedSet.has(record.id))
@@ -367,6 +380,52 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
     commitSortRows([...sortRows, { fieldId: candidate.id, direction: 'asc' }])
   }
 
+  const commitDashboardWidgets = (widgets: BitableDashboardWidget[]): void => {
+    patch((current) =>
+      updateBitableView(current, table.id, activeView.id, { dashboardWidgets: widgets }),
+    )
+  }
+
+  const addDashboardWidget = (): void => {
+    if (dashboardAddChart !== 'kpi' && !canGroupDashboard) return
+    const widget = createBitableDashboardWidget(table.fields, dashboardAddChart)
+    commitDashboardWidgets([...(activeView.dashboardWidgets ?? []), widget])
+  }
+
+  const updateDashboardWidget = (
+    id: string,
+    patchWidget: Partial<BitableDashboardWidget>,
+  ): void => {
+    commitDashboardWidgets(
+      (activeView.dashboardWidgets ?? []).map((widget) =>
+        widget.id === id ? { ...widget, ...patchWidget } : widget,
+      ),
+    )
+  }
+
+  const removeDashboardWidget = (id: string): void => {
+    commitDashboardWidgets((activeView.dashboardWidgets ?? []).filter((widget) => widget.id !== id))
+  }
+
+  const dashboardWidgetTitle = (widget: BitableDashboardWidget): string => {
+    if (widget.title?.trim()) return widget.title.trim()
+    const valueField = table.fields.find((field) => field.id === widget.valueFieldId)
+    const aggregation = pivotAggregationLabel(widget.aggregation)
+    if (widget.chart === 'kpi') {
+      return valueField ? `${valueField.name} · ${aggregation}` : t('bitableDashboardRecords')
+    }
+    const groupField = table.fields.find((field) => field.id === widget.groupBy)
+    return groupField ? `${groupField.name} · ${aggregation}` : aggregation
+  }
+
+  const dashboardSliceLabel = (widget: BitableDashboardWidget, key: string): string => {
+    const groupField = table.fields.find((field) => field.id === widget.groupBy)
+    if (groupField?.type === 'checkbox') {
+      return key === 'true' ? t('bitableDashboardChecked') : t('bitableDashboardUnchecked')
+    }
+    return key || t('bitableDashboardEmptyKey')
+  }
+
   const exportCsv = (): void => {
     if (
       typeof document === 'undefined' ||
@@ -488,9 +547,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
         )
       }
       return value ? (
-        <span className="inline-flex rounded-md bg-secondary px-2 py-0.5 text-label">
-          {value}
-        </span>
+        <span className="inline-flex rounded-md bg-secondary px-2 py-0.5 text-label">{value}</span>
       ) : (
         <span className="text-muted-foreground">—</span>
       )
@@ -558,10 +615,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
       return selected.length > 0 ? (
         <div className="flex flex-wrap gap-1">
           {selected.map((item) => (
-            <span
-              key={item}
-              className="inline-flex rounded-md bg-secondary px-2 py-0.5 text-label"
-            >
+            <span key={item} className="inline-flex rounded-md bg-secondary px-2 py-0.5 text-label">
               {item}
             </span>
           ))}
@@ -831,6 +885,20 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
             >
               <Plus className="mr-1 h-3.5 w-3.5" />
               {t('bitableViewPivot')}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              data-testid="bitable-add-dashboard-view"
+              onClick={() => {
+                const next = addBitableView(doc, table.id, 'dashboard')
+                const added = next.tables.find((item) => item.id === table.id)?.views.at(-1)
+                patch(() => next)
+                if (added) setActiveViewId(added.id)
+              }}
+            >
+              <Plus className="mr-1 h-3.5 w-3.5" />
+              {t('bitableViewDashboard')}
             </Button>
             <Tooltip content={t('bitableDeleteView')}>
               <span className="inline-flex">
@@ -1122,6 +1190,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
               <option value="kanban">{t('bitableViewKanban')}</option>
               <option value="gantt">{t('bitableViewGantt')}</option>
               <option value="pivot">{t('bitableViewPivot')}</option>
+              <option value="dashboard">{t('bitableViewDashboard')}</option>
             </NativeSelect>
           </label>
         ) : null}
@@ -1273,6 +1342,52 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
               </NativeSelect>
             </label>
           </>
+        ) : null}
+        {activeView.type === 'dashboard' ? (
+          <div
+            className="flex w-full flex-wrap items-center gap-2 rounded-md border border-line-container bg-background/60 p-2"
+            data-testid="bitable-dashboard-toolbar"
+          >
+            <span className="text-label font-medium text-foreground">
+              {t('bitableDashboardWidgets')}
+            </span>
+            {editable ? (
+              <>
+                <NativeSelect
+                  aria-label={t('bitableDashboardChart')}
+                  data-testid="bitable-dashboard-add-chart"
+                  value={dashboardAddChart}
+                  onChange={(event) =>
+                    setDashboardAddChart(event.target.value as BitableDashboardChart)
+                  }
+                  className="h-8 w-28 text-body"
+                >
+                  <option value="kpi">{t('bitableDashboardChartKpi')}</option>
+                  <option value="bar" disabled={!canGroupDashboard}>
+                    {t('bitableDashboardChartBar')}
+                  </option>
+                  <option value="pie" disabled={!canGroupDashboard}>
+                    {t('bitableDashboardChartPie')}
+                  </option>
+                </NativeSelect>
+                <Button
+                  variant="outline"
+                  size="xs"
+                  data-testid="bitable-dashboard-add"
+                  disabled={dashboardAddChart !== 'kpi' && !canGroupDashboard}
+                  onClick={addDashboardWidget}
+                >
+                  <Plus className="mr-1 h-3 w-3" />
+                  {t('bitableDashboardAdd')}
+                </Button>
+                {!canGroupDashboard ? (
+                  <span className="text-label text-muted-foreground">
+                    {t('bitableDashboardNoGroupField')}
+                  </span>
+                ) : null}
+              </>
+            ) : null}
+          </div>
         ) : null}
       </div>
 
@@ -1556,6 +1671,222 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                 </tr>
               </tbody>
             </table>
+          )}
+        </div>
+      ) : activeView.type === 'dashboard' ? (
+        <div
+          className="min-h-[180px] shrink-0 overflow-auto rounded-md border border-line-container bg-muted/20 p-2"
+          data-testid="bitable-dashboard"
+        >
+          {dashboardData.length === 0 ? (
+            <div
+              className="rounded border border-dashed border-line-container px-3 py-8 text-center text-body text-muted-foreground"
+              data-testid="bitable-dashboard-empty"
+            >
+              {t('bitableDashboardEmpty')}
+            </div>
+          ) : (
+            <div className="grid gap-2 md:grid-cols-2">
+              {dashboardData.map(({ widget, value, slices }) => {
+                const maxValue = Math.max(1, ...slices.map((slice) => Math.abs(slice.value)))
+                const totalForPie = slices.reduce(
+                  (total, slice) => total + Math.max(0, slice.value),
+                  0,
+                )
+                let pieOffset = 0
+                const pieStops = slices
+                  .map((slice, index) => {
+                    const start = totalForPie > 0 ? (pieOffset / totalForPie) * 100 : 0
+                    pieOffset += Math.max(0, slice.value)
+                    const end = totalForPie > 0 ? (pieOffset / totalForPie) * 100 : 0
+                    return `${CHART_PALETTE[index % CHART_PALETTE.length]} ${start}% ${end}%`
+                  })
+                  .join(', ')
+                return (
+                  <div
+                    key={widget.id}
+                    className="grid gap-2 rounded-md border border-line-container bg-background p-3"
+                    data-testid={`bitable-dashboard-widget-${widget.chart}`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div
+                          className="truncate text-body font-medium"
+                          data-testid="bitable-dashboard-widget-title"
+                          title={dashboardWidgetTitle(widget)}
+                        >
+                          {dashboardWidgetTitle(widget)}
+                        </div>
+                        {widget.chart === 'kpi' ? (
+                          <div
+                            className="mt-1 text-2xl font-semibold tabular-nums"
+                            data-testid="bitable-dashboard-kpi-value"
+                          >
+                            {formatPivotNumber(value)}
+                          </div>
+                        ) : null}
+                      </div>
+                      {editable ? (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          data-testid="bitable-dashboard-remove"
+                          aria-label={`${t('bitableDashboardDelete')} ${dashboardWidgetTitle(widget)}`}
+                          onClick={() => removeDashboardWidget(widget.id)}
+                          className="h-6 px-1.5"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      ) : null}
+                    </div>
+                    {widget.chart !== 'kpi' ? (
+                      slices.length === 0 ? (
+                        <div className="rounded border border-dashed border-line-container px-3 py-6 text-center text-label text-muted-foreground">
+                          {t('bitableDashboardEmpty')}
+                        </div>
+                      ) : widget.chart === 'pie' ? (
+                        <div
+                          className="flex items-center gap-3"
+                          data-testid="bitable-dashboard-pie-wrap"
+                        >
+                          <div
+                            className="h-24 w-24 shrink-0 rounded-full border border-line-container bg-secondary"
+                            data-testid="bitable-dashboard-pie"
+                            style={
+                              totalForPie > 0
+                                ? { background: `conic-gradient(${pieStops})` }
+                                : undefined
+                            }
+                          />
+                          <div className="grid min-w-0 gap-1 text-label">
+                            {slices.map((slice, index) => (
+                              <div key={slice.key} className="flex items-center gap-1.5">
+                                <span
+                                  className="h-2.5 w-2.5 shrink-0 rounded-full"
+                                  style={{
+                                    background: CHART_PALETTE[index % CHART_PALETTE.length],
+                                  }}
+                                />
+                                <span className="truncate">
+                                  {dashboardSliceLabel(widget, slice.key)}
+                                </span>
+                                <span className="ml-auto pl-2 tabular-nums text-muted-foreground">
+                                  {formatPivotNumber(slice.value)}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="grid gap-1.5" data-testid="bitable-dashboard-bars">
+                          {slices.map((slice, index) => (
+                            <div
+                              key={slice.key}
+                              className="flex items-center gap-2 text-label"
+                              data-testid="bitable-dashboard-bar-row"
+                            >
+                              <span
+                                className="w-20 shrink-0 truncate"
+                                title={dashboardSliceLabel(widget, slice.key)}
+                              >
+                                {dashboardSliceLabel(widget, slice.key)}
+                              </span>
+                              <div className="h-4 min-w-0 flex-1 overflow-hidden rounded bg-secondary">
+                                <div
+                                  className="h-full rounded"
+                                  data-testid="bitable-dashboard-bar"
+                                  style={{
+                                    width: `${Math.max(2, (Math.abs(slice.value) / maxValue) * 100)}%`,
+                                    background: CHART_PALETTE[index % CHART_PALETTE.length],
+                                  }}
+                                />
+                              </div>
+                              <span className="w-12 shrink-0 text-right tabular-nums">
+                                {formatPivotNumber(slice.value)}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )
+                    ) : null}
+                    {editable ? (
+                      <div
+                        className="grid gap-1.5 border-t border-line-container pt-2 text-label"
+                        data-testid="bitable-dashboard-widget-config"
+                      >
+                        <Input
+                          aria-label={t('bitableDashboardTitle')}
+                          data-testid="bitable-dashboard-widget-title-input"
+                          value={widget.title ?? ''}
+                          placeholder={t('bitableDashboardTitlePlaceholder')}
+                          onChange={(event) =>
+                            updateDashboardWidget(widget.id, { title: event.target.value })
+                          }
+                          className="h-7 text-label"
+                        />
+                        <div className="flex flex-wrap gap-1.5">
+                          {widget.chart !== 'kpi' ? (
+                            <NativeSelect
+                              aria-label={t('bitableDashboardGroupField')}
+                              data-testid="bitable-dashboard-widget-group"
+                              value={widget.groupBy ?? groupableFields[0]?.id ?? ''}
+                              onChange={(event) =>
+                                updateDashboardWidget(widget.id, {
+                                  groupBy: event.target.value || undefined,
+                                })
+                              }
+                              className="h-7 w-28 text-label"
+                            >
+                              {groupableFields.map((field) => (
+                                <option key={field.id} value={field.id}>
+                                  {field.name}
+                                </option>
+                              ))}
+                            </NativeSelect>
+                          ) : null}
+                          <NativeSelect
+                            aria-label={t('bitableDashboardValueField')}
+                            data-testid="bitable-dashboard-widget-value"
+                            value={widget.valueFieldId ?? ''}
+                            onChange={(event) =>
+                              updateDashboardWidget(widget.id, {
+                                valueFieldId: event.target.value || undefined,
+                              })
+                            }
+                            className="h-7 w-28 text-label"
+                          >
+                            <option value="">{t('bitableDashboardValueCount')}</option>
+                            {numberFields.map((field) => (
+                              <option key={field.id} value={field.id}>
+                                {field.name}
+                              </option>
+                            ))}
+                          </NativeSelect>
+                          <NativeSelect
+                            aria-label={t('bitableDashboardAggregation')}
+                            data-testid="bitable-dashboard-widget-agg"
+                            value={widget.aggregation}
+                            disabled={!widget.valueFieldId}
+                            onChange={(event) =>
+                              updateDashboardWidget(widget.id, {
+                                aggregation: event.target.value as BitablePivotAggregation,
+                              })
+                            }
+                            className="h-7 w-20 text-label"
+                          >
+                            {BITABLE_PIVOT_AGGREGATIONS.map((aggregation) => (
+                              <option key={aggregation} value={aggregation}>
+                                {pivotAggregationLabel(aggregation)}
+                              </option>
+                            ))}
+                          </NativeSelect>
+                        </div>
+                      </div>
+                    ) : null}
+                  </div>
+                )
+              })}
+            </div>
           )}
         </div>
       ) : activeView.type === 'kanban' ? (
