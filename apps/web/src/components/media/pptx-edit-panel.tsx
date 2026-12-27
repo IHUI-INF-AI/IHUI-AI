@@ -21,7 +21,9 @@ import {
   Plus,
   Palette,
   RotateCcw,
+  Redo2,
   Save,
+  Undo2,
   Sparkles,
   Strikethrough,
   Table2,
@@ -41,10 +43,7 @@ import { OfficeCollabPresence } from './office-collab-presence'
 import { PptxAiOutlinePanel } from './pptx-ai-outline-panel'
 import { buildAiOutlineBlankSlides, type PptxAiOutlineSlide } from './pptx-ai-outline'
 import { PptxSpeakerNotesPanel } from './pptx-speaker-notes-panel'
-import {
-  PptxSlideRewritePanel,
-  type PptxSlideRewriteResult,
-} from './pptx-slide-rewrite-panel'
+import { PptxSlideRewritePanel, type PptxSlideRewriteResult } from './pptx-slide-rewrite-panel'
 import { PptxBeautifyPanel } from './pptx-beautify-panel'
 import {
   beautifyTextStyle,
@@ -588,6 +587,30 @@ interface UiSlide {
   readonly otherShapeCount: number
 }
 
+/** 一次可撤销的演示文稿编辑快照：覆盖影响预览、改动计数与保存写回的全部编辑状态。 */
+interface PptxEditorSnapshot {
+  readonly slides: UiSlide[]
+  readonly drafts: Record<string, string>
+  readonly tableOpsDrafts: Record<string, PptxTableStructureOp[]>
+  readonly cellStyleDrafts: Record<string, PptxTableCellStyle>
+  readonly styleDrafts: Record<string, PptxTextStyleState>
+  readonly boxDrafts: Record<string, PptxTextBoxGeometry>
+  readonly blockLinkDrafts: Record<string, string>
+  readonly tableLinkDrafts: Record<string, string>
+  readonly imageDrafts: Record<string, string>
+  readonly imageBoxDrafts: Record<string, PptxTextBoxGeometry>
+  readonly imageDraftStates: Record<string, ImageDraftState>
+  readonly shapeDrafts: Record<string, ShapeDraftState>
+  readonly chartDrafts: Record<string, PptxChartData>
+  readonly notesDrafts: Record<string, string>
+  readonly backgroundDrafts: Record<string, string | null>
+  readonly transitionDrafts: Record<string, PptxSlideTransition | null>
+  readonly hiddenDrafts: Record<string, boolean>
+  readonly slideSizeDraft: PptxSlideSize | null
+}
+
+const PPTX_HISTORY_LIMIT = 50
+
 function uiSlidesFromSeed(seed: PptxEditorSeed): UiSlide[] {
   return seed.slides.map((slide) => {
     const key = `orig-${slide.index}`
@@ -876,9 +899,166 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
   const nextTableSource = React.useRef(1000)
   const imageInputRef = React.useRef<HTMLInputElement>(null)
   const imageInputTarget = React.useRef<string | null>(null)
+  const historyRef = React.useRef<{
+    past: PptxEditorSnapshot[]
+    future: PptxEditorSnapshot[]
+    present: PptxEditorSnapshot | null
+  }>({ past: [], future: [], present: null })
+  const restoringHistoryRef = React.useRef(false)
+  const resetHistoryRef = React.useRef(true)
+  const [historyState, setHistoryState] = React.useState({ canUndo: false, canRedo: false })
+
+  const editorSnapshot = React.useMemo<PptxEditorSnapshot>(
+    () => ({
+      slides,
+      drafts,
+      tableOpsDrafts,
+      cellStyleDrafts,
+      styleDrafts,
+      boxDrafts,
+      blockLinkDrafts,
+      tableLinkDrafts,
+      imageDrafts,
+      imageBoxDrafts,
+      imageDraftStates,
+      shapeDrafts,
+      chartDrafts,
+      notesDrafts,
+      backgroundDrafts,
+      transitionDrafts,
+      hiddenDrafts,
+      slideSizeDraft,
+    }),
+    [
+      slides,
+      drafts,
+      tableOpsDrafts,
+      cellStyleDrafts,
+      styleDrafts,
+      boxDrafts,
+      blockLinkDrafts,
+      tableLinkDrafts,
+      imageDrafts,
+      imageBoxDrafts,
+      imageDraftStates,
+      shapeDrafts,
+      chartDrafts,
+      notesDrafts,
+      backgroundDrafts,
+      transitionDrafts,
+      hiddenDrafts,
+      slideSizeDraft,
+    ],
+  )
+
+  const restoreSnapshot = React.useCallback((snapshot: PptxEditorSnapshot) => {
+    setSlides(snapshot.slides)
+    setDrafts(snapshot.drafts)
+    setTableOpsDrafts(snapshot.tableOpsDrafts)
+    setCellStyleDrafts(snapshot.cellStyleDrafts)
+    setStyleDrafts(snapshot.styleDrafts)
+    setBoxDrafts(snapshot.boxDrafts)
+    setBlockLinkDrafts(snapshot.blockLinkDrafts)
+    setTableLinkDrafts(snapshot.tableLinkDrafts)
+    setImageDrafts(snapshot.imageDrafts)
+    setImageBoxDrafts(snapshot.imageBoxDrafts)
+    setImageDraftStates(snapshot.imageDraftStates)
+    setShapeDrafts(snapshot.shapeDrafts)
+    setChartDrafts(snapshot.chartDrafts)
+    setNotesDrafts(snapshot.notesDrafts)
+    setBackgroundDrafts(snapshot.backgroundDrafts)
+    setTransitionDrafts(snapshot.transitionDrafts)
+    setHiddenDrafts(snapshot.hiddenDrafts)
+    setSlideSizeDraft(snapshot.slideSizeDraft)
+    setTableSelections({})
+    setActiveSlideKey((currentKey) =>
+      snapshot.slides.some((slide) => slide.key === currentKey)
+        ? currentKey
+        : ((snapshot.slides.find((slide) => !slide.hidden) ?? snapshot.slides[0])?.key ?? ''),
+    )
+  }, [])
+
+  const undo = React.useCallback(() => {
+    const history = historyRef.current
+    const previous = history.past[history.past.length - 1]
+    if (!previous) return
+    history.past = history.past.slice(0, -1)
+    if (history.present) {
+      history.future = [history.present, ...history.future].slice(0, PPTX_HISTORY_LIMIT)
+    }
+    history.present = previous
+    restoringHistoryRef.current = true
+    restoreSnapshot(previous)
+    setHistoryState({ canUndo: history.past.length > 0, canRedo: history.future.length > 0 })
+  }, [restoreSnapshot])
+
+  const redo = React.useCallback(() => {
+    const history = historyRef.current
+    const next = history.future[0]
+    if (!next) return
+    history.future = history.future.slice(1)
+    if (history.present) {
+      history.past = [...history.past.slice(-(PPTX_HISTORY_LIMIT - 1)), history.present]
+    }
+    history.present = next
+    restoringHistoryRef.current = true
+    restoreSnapshot(next)
+    setHistoryState({ canUndo: history.past.length > 0, canRedo: history.future.length > 0 })
+  }, [restoreSnapshot])
+
+  const handleRootKeyDown = React.useCallback(
+    (event: React.KeyboardEvent<HTMLDivElement>) => {
+      const mod = event.metaKey || event.ctrlKey
+      if (!mod) return
+      const key = event.key.toLowerCase()
+      if (key === 'z') {
+        event.preventDefault()
+        if (event.shiftKey) redo()
+        else undo()
+        return
+      }
+      if (key === 'y') {
+        event.preventDefault()
+        redo()
+      }
+    },
+    [redo, undo],
+  )
+
+  // 任意编辑状态发生变化就记入历史；撤销/重做回放与协同远端覆盖不记为新的本地步骤。
+  React.useEffect(() => {
+    if (loading || loadError) return
+    const snapshot = editorSnapshot
+    const history = historyRef.current
+    if (resetHistoryRef.current) {
+      resetHistoryRef.current = false
+      restoringHistoryRef.current = false
+      history.past = []
+      history.future = []
+      history.present = snapshot
+      setHistoryState({ canUndo: false, canRedo: false })
+      return
+    }
+    if (restoringHistoryRef.current) {
+      restoringHistoryRef.current = false
+      history.present = snapshot
+      setHistoryState({ canUndo: history.past.length > 0, canRedo: history.future.length > 0 })
+      return
+    }
+    if (!history.present) {
+      history.present = snapshot
+      setHistoryState({ canUndo: history.past.length > 0, canRedo: history.future.length > 0 })
+      return
+    }
+    history.past = [...history.past.slice(-(PPTX_HISTORY_LIMIT - 1)), history.present]
+    history.future = []
+    history.present = snapshot
+    setHistoryState({ canUndo: history.past.length > 0, canRedo: false })
+  }, [editorSnapshot, loading, loadError])
 
   React.useEffect(() => {
     let cancelled = false
+    resetHistoryRef.current = true
     setLoading(true)
     setLoadError('')
     setSeed(null)
@@ -1480,12 +1660,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
 
     if (nextBlocks.length === 0) {
       const addedBlocks: UiTextBlock[] = [
-        nextAddedBlock(
-          BLANK_TITLE_STYLE,
-          { x: 0.07, y: 0.08, w: 0.86, h: 0.18 },
-          result.title,
-          1,
-        ),
+        nextAddedBlock(BLANK_TITLE_STYLE, { x: 0.07, y: 0.08, w: 0.86, h: 0.18 }, result.title, 1),
       ]
       if (bodyText) {
         addedBlocks.push(
@@ -1537,10 +1712,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
     toast.success(t('aiRewriteApplied'))
   }
 
-  const applyBeautifyToSlides = (
-    targets: readonly UiSlide[],
-    themeId: PptxBeautifyThemeId,
-  ) => {
+  const applyBeautifyToSlides = (targets: readonly UiSlide[], themeId: PptxBeautifyThemeId) => {
     const theme = beautifyThemeOf(themeId)
     const blockStyles: Record<string, PptxTextStyleState> = {}
     const cellStyles: Record<string, PptxTableCellStyle> = {}
@@ -3443,6 +3615,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
   )
 
   const applyRemoteFields = React.useCallback((patch: Record<string, unknown>) => {
+    resetHistoryRef.current = true
     if (Array.isArray(patch.slides)) {
       const nextSlides = (patch.slides as CollabUiSlide[]).map((slide) => ({
         ...slide,
@@ -3518,7 +3691,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
   })
 
   return (
-    <div data-testid="pptx-edit-panel" className="flex min-h-0 flex-1 flex-col bg-shell-panel">
+    <div
+      data-testid="pptx-edit-panel"
+      className="flex min-h-0 flex-1 flex-col bg-shell-panel"
+      onKeyDown={handleRootKeyDown}
+    >
       <input
         ref={imageInputRef}
         type="file"
@@ -3539,6 +3716,34 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
           ) : null}
         </div>
         <div className="flex shrink-0 items-center gap-1">
+          <Tooltip content={t('undoAction')}>
+            <span className="inline-flex">
+              <Button
+                variant="ghost"
+                size="icon-2xs"
+                onClick={undo}
+                disabled={loading || saving || !!loadError || !historyState.canUndo}
+                aria-label={t('undoAction')}
+                data-testid="pptx-edit-undo"
+              >
+                <Undo2 className="h-3.5 w-3.5" />
+              </Button>
+            </span>
+          </Tooltip>
+          <Tooltip content={t('redoAction')}>
+            <span className="inline-flex">
+              <Button
+                variant="ghost"
+                size="icon-2xs"
+                onClick={redo}
+                disabled={loading || saving || !!loadError || !historyState.canRedo}
+                aria-label={t('redoAction')}
+                data-testid="pptx-edit-redo"
+              >
+                <Redo2 className="h-3.5 w-3.5" />
+              </Button>
+            </span>
+          </Tooltip>
           <OfficeCollabPresence
             active={collab.active}
             connected={collab.connected}

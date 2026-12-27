@@ -49069,6 +49069,8 @@
     "commentAnchorPreview": "当前段落：{text}"
   },
   "pptxEdit": {
+    "undoAction": "撤销",
+    "redoAction": "重做",
     "aiSlidesToggle": "AI 生成幻灯片",
     "aiSlidesTitle": "用 AI 生成演示大纲",
     "aiSlidesHint": "描述主题、受众和要点，AI 会生成可编辑的幻灯片标题与要点。",

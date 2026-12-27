@@ -302,6 +302,88 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     expect(last?.kind === 'text' && last.paragraphs[0]?.runs[0]?.text).toBe('第二页标题')
   })
 
+  it('支持撤销与重做幻灯片结构及文本修改，并支持快捷键', async () => {
+    const bytes = await makePptx()
+    render(
+      <PptxEditPanel
+        file={
+          new Blob([bytes], {
+            type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          })
+        }
+        name="撤销重做验证.pptx"
+        onClose={() => {}}
+        onSaved={() => {}}
+      />,
+    )
+
+    await screen.findByTestId('pptx-edit-slide-2')
+    const undoButton = screen.getByTestId('pptx-edit-undo') as HTMLButtonElement
+    const redoButton = screen.getByTestId('pptx-edit-redo') as HTMLButtonElement
+    await waitFor(() => expect(undoButton.disabled).toBe(true))
+    expect(redoButton.disabled).toBe(true)
+
+    fireEvent.click(screen.getByTestId('pptx-edit-add-slide'))
+    await screen.findByTestId('pptx-edit-slide-3')
+    await waitFor(() => expect(undoButton.disabled).toBe(false))
+    expect(redoButton.disabled).toBe(true)
+
+    fireEvent.click(undoButton)
+    await waitFor(() => expect(screen.queryByTestId('pptx-edit-slide-3')).toBeNull())
+    expect(undoButton.disabled).toBe(true)
+    expect(redoButton.disabled).toBe(false)
+
+    fireEvent.click(redoButton)
+    await screen.findByTestId('pptx-edit-slide-3')
+    expect(undoButton.disabled).toBe(false)
+    expect(redoButton.disabled).toBe(true)
+
+    fireEvent.click(screen.getByTestId('pptx-edit-slide-1'))
+    const titleInput = screen.getByTestId('pptx-edit-textarea-1-0') as HTMLTextAreaElement
+    expect(titleInput.value).toBe('第一页标题')
+    fireEvent.change(titleInput, { target: { value: '改后的标题' } })
+    await waitFor(() => expect(titleInput.value).toBe('改后的标题'))
+
+    fireEvent.click(undoButton)
+    await waitFor(() =>
+      expect((screen.getByTestId('pptx-edit-textarea-1-0') as HTMLTextAreaElement).value).toBe(
+        '第一页标题',
+      ),
+    )
+    fireEvent.click(redoButton)
+    await waitFor(() =>
+      expect((screen.getByTestId('pptx-edit-textarea-1-0') as HTMLTextAreaElement).value).toBe(
+        '改后的标题',
+      ),
+    )
+
+    const panel = screen.getByTestId('pptx-edit-panel')
+    fireEvent.keyDown(panel, { key: 'z', ctrlKey: true })
+    await waitFor(() =>
+      expect((screen.getByTestId('pptx-edit-textarea-1-0') as HTMLTextAreaElement).value).toBe(
+        '第一页标题',
+      ),
+    )
+    fireEvent.keyDown(panel, { key: 'z', ctrlKey: true, shiftKey: true })
+    await waitFor(() =>
+      expect((screen.getByTestId('pptx-edit-textarea-1-0') as HTMLTextAreaElement).value).toBe(
+        '改后的标题',
+      ),
+    )
+    fireEvent.keyDown(panel, { key: 'z', metaKey: true })
+    await waitFor(() =>
+      expect((screen.getByTestId('pptx-edit-textarea-1-0') as HTMLTextAreaElement).value).toBe(
+        '第一页标题',
+      ),
+    )
+    fireEvent.keyDown(panel, { key: 'y', ctrlKey: true })
+    await waitFor(() =>
+      expect((screen.getByTestId('pptx-edit-textarea-1-0') as HTMLTextAreaElement).value).toBe(
+        '改后的标题',
+      ),
+    )
+  })
+
   it('AI 生成大纲插入为可编辑幻灯片并可写回演示文稿', async () => {
     const bytes = await makePptx()
     const saved: { blob: Blob; name: string }[] = []

@@ -49059,6 +49059,8 @@
     "commentAnchorPreview": "現在の段落：{text}"
   },
   "pptxEdit": {
+    "undoAction": "元に戻す",
+    "redoAction": "やり直し",
     "aiSlidesToggle": "AI スライド生成",
     "aiSlidesTitle": "AI でスライド構成を生成",
     "aiSlidesHint": "テーマ、対象、要点を入力すると、編集可能なスライドのタイトルと箇条書きを生成します。",

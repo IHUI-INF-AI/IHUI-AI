@@ -4,8 +4,15 @@
  * <html class> 变化后的首帧关闭全页过渡,避免按钮底色停在旧主题的白色/浅色首帧,
  * 与暗色背景、暗色文字出现混合态;两帧或 80ms 后脚本自动摘除属性。
  */
+html[data-theme-switching],
 html[data-theme-switching] *,
 html[data-theme-switching] *::before,
 html[data-theme-switching] *::after {
+  transition: none !important;
+}
+
+/* 滚动条颜色属于主题色令牌,不能走 .thin-scroll 的 0.2s 滚动条过渡:
+   冻结环境下旧滚动条色会停在过渡首帧,与已切换的背景/文字混合。 */
+.thin-scroll {
   transition: none !important;
 }
