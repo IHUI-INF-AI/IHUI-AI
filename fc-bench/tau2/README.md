@@ -150,6 +150,8 @@ apps/ai-service/.venv/Scripts/python.exe fc-bench/tau2/run_tau2_bench.py `
   逐题得失与失败分类见 `docs/benchmarks/tau2-bench-2026-12-27.md` §10。
 - 第三轮 v3（「允许即执行」14 条）同尺复测 **96/150=64.00%**（airline 25/50、retail 37/50、
   telecom 34/50），总分低于基线与 v2，未采用并已回退到 v2 代码；负结果归档见报告 §11。
+- 第四轮 v4（v2 + 两条正交规则：不做未请求补偿写操作、不重复读调用）同尺复测同样为
+  **96/150=64.00%**（airline 23/50、retail 33/50、telecom 40/50），未采用并回退到 v2；归档见报告 §12。
 - 用户模拟器、判官、官方题集均未改动；只改被测 agent 的 system prompt，且显式开关默认关闭，
   关闭时行为与 §7 基线一致。
 
