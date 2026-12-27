@@ -73,6 +73,14 @@ const MESSAGES: Record<string, string> = {
   bitableFilterOr: '任一满足（或）',
   bitableFilterAdd: '添加筛选条件',
   bitableFilterRemove: '删除筛选条件',
+  bitableUndo: '撤销',
+  bitableRedo: '重做',
+  bitableSelectAllRecords: '全选当前记录',
+  bitableSelectRecord: '选择第 {index} 条记录',
+  bitableSelectedCount: '已选 {count} 条记录',
+  bitableDuplicateRecords: '复制所选记录',
+  bitableDeleteRecords: '删除所选记录',
+  bitableClearSelection: '取消选择',
 }
 
 vi.mock('next-intl', () => ({
@@ -506,6 +514,98 @@ describe('BitableEditPanel 多维表格编辑面板', () => {
     expect(savedPivot.pivotColumnFieldId).toBe(fieldId('优先级'))
     expect(savedPivot.pivotAggregation).toBe('avg')
     expect(savedPivot.pivotValueFieldId).toBe(fieldId('工时'))
+  })
+
+  it('支持按钮与快捷键撤销重做编辑并保存恢复后的结果', async () => {
+    const blob = new Blob([serializeBitable(createBitableDoc('撤销重做'))], {
+      type: 'application/json',
+    })
+    const onSaved = vi.fn()
+    render(
+      <BitableEditPanel file={blob} name="撤销重做.ibase" onClose={vi.fn()} onSaved={onSaved} />,
+    )
+    expect(await screen.findByTestId('bitable-edit-panel')).toBeTruthy()
+    const undoButton = screen.getByTestId('bitable-undo') as HTMLButtonElement
+    const redoButton = screen.getByTestId('bitable-redo') as HTMLButtonElement
+    expect(undoButton.disabled).toBe(true)
+    expect(redoButton.disabled).toBe(true)
+
+    fireEvent.click(screen.getByTestId('bitable-add-record'))
+    const cell = () => screen.getByLabelText('任务名称 · 1') as HTMLInputElement
+    fireEvent.change(cell(), { target: { value: '第一版' } })
+    fireEvent.change(cell(), { target: { value: '第二版' } })
+    fireEvent.click(screen.getByTestId('bitable-undo'))
+    expect(cell().value).toBe('第一版')
+    fireEvent.click(screen.getByTestId('bitable-undo'))
+    expect(cell().value).toBe('')
+    expect((screen.getByTestId('bitable-redo') as HTMLButtonElement).disabled).toBe(false)
+    fireEvent.click(screen.getByTestId('bitable-redo'))
+    expect(cell().value).toBe('第一版')
+
+    fireEvent.keyDown(screen.getByTestId('bitable-edit-panel'), { key: 'z', ctrlKey: true })
+    expect(cell().value).toBe('')
+    fireEvent.keyDown(screen.getByTestId('bitable-edit-panel'), {
+      key: 'z',
+      ctrlKey: true,
+      shiftKey: true,
+    })
+    expect(cell().value).toBe('第一版')
+    fireEvent.keyDown(screen.getByTestId('bitable-edit-panel'), { key: 'y', ctrlKey: true })
+    expect(cell().value).toBe('第二版')
+
+    fireEvent.click(screen.getByTestId('bitable-save'))
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
+    const [savedBlob] = onSaved.mock.calls[0] as [Blob, string]
+    const saved = parseBitable(await savedBlob.text())
+    expect(saved.tables[0]!.records).toHaveLength(1)
+    expect(saved.tables[0]!.records[0]!.cells[saved.tables[0]!.fields[0]!.id]).toBe('第二版')
+  })
+
+  it('支持勾选记录批量复制与批量删除并保存', async () => {
+    const blob = new Blob([serializeBitable(createBitableDoc('批量操作'))], {
+      type: 'application/json',
+    })
+    const onSaved = vi.fn()
+    render(
+      <BitableEditPanel file={blob} name="批量操作.ibase" onClose={vi.fn()} onSaved={onSaved} />,
+    )
+    expect(await screen.findByTestId('bitable-edit-panel')).toBeTruthy()
+    for (let index = 0; index < 3; index += 1) {
+      fireEvent.click(screen.getByTestId('bitable-add-record'))
+    }
+    fireEvent.change(screen.getByLabelText('任务名称 · 1'), { target: { value: '甲' } })
+    fireEvent.change(screen.getByLabelText('任务名称 · 2'), { target: { value: '乙' } })
+    fireEvent.change(screen.getByLabelText('任务名称 · 3'), { target: { value: '丙' } })
+
+    fireEvent.click(screen.getByLabelText('选择第 1 条记录'))
+    fireEvent.click(screen.getByLabelText('选择第 2 条记录'))
+    expect(screen.getByTestId('bitable-batch-bar')).toBeTruthy()
+    expect(screen.getByText('已选 2 条记录')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('bitable-duplicate-selected'))
+    expect(screen.queryByTestId('bitable-batch-bar')).toBeNull()
+    expect(screen.getAllByLabelText(/^选择第 /)).toHaveLength(5)
+
+    fireEvent.click(screen.getByLabelText('选择第 1 条记录'))
+    fireEvent.click(screen.getByLabelText('选择第 2 条记录'))
+    fireEvent.click(screen.getByTestId('bitable-delete-selected'))
+    expect(screen.queryByTestId('bitable-batch-bar')).toBeNull()
+    expect(screen.getAllByLabelText(/^选择第 /)).toHaveLength(3)
+
+    fireEvent.click(screen.getByTestId('bitable-save'))
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
+    const [savedBlob] = onSaved.mock.calls[0] as [Blob, string]
+    const saved = parseBitable(await savedBlob.text())
+    const table = saved.tables[0]!
+    expect(table.records.map((record) => record.cells[table.fields[0]!.id])).toEqual([
+      '丙',
+      '甲',
+      '乙',
+    ])
+
+    fireEvent.click(screen.getByLabelText('全选当前记录'))
+    expect(screen.getByText('已选 3 条记录')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('bitable-clear-selection'))
+    expect(screen.queryByTestId('bitable-batch-bar')).toBeNull()
   })
 })
 

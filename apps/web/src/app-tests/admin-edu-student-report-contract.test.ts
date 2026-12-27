@@ -1,0 +1,38 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
+const here = path.dirname(fileURLToPath(import.meta.url))
+const repo = path.resolve(here, '../../../..')
+const read = (rel: string) => fs.readFileSync(path.join(repo, rel), 'utf8')
+describe('教育后台学员学习报告与错题本统计口径守护', () => {
+  it('报告统计走全量聚合而非前 100 条列表', () => {
+    const eduPublic = read('apps/api/src/routes/edu-public.ts')
+    expect(eduPublic).toContain('getCoreStudyStats')
+    expect(eduPublic).toContain('findAllMyExamRecords')
+    expect(eduPublic).not.toContain('findMyLessons(userId, { page: 1, pageSize: 100 })')
+    expect(eduPublic).not.toContain('findMyExamRecords')
+    expect(eduPublic).not.toContain('pageSize: 100')
+    expect(eduPublic).not.toContain('recordsResult.list')
+    const service = read('apps/api/src/services/edu-study-stats.ts')
+    expect(service).toContain('export async function getCoreStudyStats')
+    expect(service).toContain('getUserLessonReportStats')
+    expect(service).toContain('getUserExamReportStats')
+    const learn = read('apps/api/src/db/learn-queries.ts')
+    expect(learn).toContain('export async function getUserLessonReportStats')
+    const exam = read('apps/api/src/db/exam-queries.ts')
+    expect(exam).toContain('export async function getUserExamReportStats')
+    expect(exam).toContain('export async function findAllMyExamRecords')
+    const frontend = read('apps/api/src/routes/edu-frontend-routes.ts')
+    expect(frontend).toContain('getCoreStudyStats')
+    expect(frontend).not.toContain('findMyLessons(userId, { page: 1, pageSize: 100 })')
+    expect(frontend).not.toContain('findMyExamRecords(userId, { page: 1, pageSize: 100 })')
+    const supplementary = read('apps/api/src/routes/edu-supplementary-routes.ts')
+    expect(supplementary).toContain('findCertificateForCourse')
+    expect(supplementary).not.toContain('findCertificates({ page: 1, pageSize: 100, userId })')
+    const cert = read('apps/api/src/db/certificate-queries.ts')
+    expect(cert).toContain('export async function findCertificateForCourse')
+    expect(eduPublic).toContain('offlineConds')
+    expect(eduPublic).toContain('and(...offlineConds)')
+  })
+})

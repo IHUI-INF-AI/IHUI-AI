@@ -87,6 +87,20 @@ describe('WebMasterComposer（跨端共享 MasterComposer 的 Web 薄壳）', ()
     expect(onSend).toHaveBeenCalledWith('你好总管', undefined)
   })
 
+  it('发送与停止按钮与主对话输入统一走 24×24 紧凑档、14px 图标', () => {
+    renderComposer()
+    const send = screen.getByTestId('master-composer-send')
+    expect(send.className).toContain('h-6')
+    expect(send.className).toContain('w-6')
+    expect(send.querySelector('svg')?.getAttribute('class')).toContain('h-3.5')
+    cleanup()
+    renderComposer({ isStreaming: true })
+    const stop = screen.getByTestId('master-composer-stop')
+    expect(stop.className).toContain('h-6')
+    expect(stop.className).toContain('w-6')
+    expect(stop.querySelector('svg')?.getAttribute('class')).toContain('h-3.5')
+  })
+
   it('Enter 发送、Shift+Enter 换行，发送成功后清空草稿', () => {
     const { onSend } = renderComposer()
     const input = screen.getByPlaceholderText('给总管发消息') as HTMLTextAreaElement

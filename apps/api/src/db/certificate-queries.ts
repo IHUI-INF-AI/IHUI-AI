@@ -189,6 +189,36 @@ export async function findCertificates(opts: {
   return { list, total: totalRows[0]?.count ?? 0, page: opts.page, pageSize: opts.pageSize }
 }
 
+/** 按课程直查学员证书：避免课程证书查询只扫描前 100 张证书导致漏查。 */
+export async function findCertificateForCourse(
+  userId: string,
+  courseId: string,
+): Promise<CertificateWithUser | undefined> {
+  const rows = await db
+    .select({
+      cert: certificates,
+      nickname: users.nickname,
+      templateName: certificateTemplates.name,
+    })
+    .from(certificates)
+    .leftJoin(users, eq(certificates.userId, users.id))
+    .leftJoin(certificateTemplates, eq(certificates.templateId, certificateTemplates.id))
+    .where(
+      and(
+        eq(certificates.userId, userId),
+        or(
+          eq(certificates.sourceId, courseId),
+          and(eq(certificates.source, 'learn'), ilike(certificates.title, `%${courseId}%`)),
+        ),
+      ),
+    )
+    .orderBy(desc(certificates.issuedAt))
+    .limit(1)
+  const row = rows[0]
+  if (!row) return undefined
+  return { ...row.cert, nickname: row.nickname, templateName: row.templateName }
+}
+
 export async function findCertificateById(id: string): Promise<CertificateWithUser | undefined> {
   const rows = await db
     .select({

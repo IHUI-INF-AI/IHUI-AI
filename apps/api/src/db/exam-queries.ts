@@ -460,6 +460,36 @@ export async function findMyExamRecords(
   }
 }
 
+/** 学员考试报告聚合：全量统计总考试数、通过数与平均分。 */
+export async function getUserExamReportStats(userId: string): Promise<{
+  total: number
+  passed: number
+  avgScore: number
+}> {
+  const [row] = await db
+    .select({
+      total: sql<number>`count(*)::int`,
+      passed: sql<number>`count(*) filter (where ${examRecords.isPassed} = true)::int`,
+      avgScore: sql<number>`coalesce(round(avg(coalesce(${examRecords.score}, 0))), 0)::int`,
+    })
+    .from(examRecords)
+    .where(eq(examRecords.userId, userId))
+  return {
+    total: Number(row?.total ?? 0),
+    passed: Number(row?.passed ?? 0),
+    avgScore: Number(row?.avgScore ?? 0),
+  }
+}
+
+/** 查询学员全部考试记录（错题本聚合使用，避免只取前 100 条漏题）。 */
+export async function findAllMyExamRecords(userId: string): Promise<ExamRecord[]> {
+  return db
+    .select()
+    .from(examRecords)
+    .where(eq(examRecords.userId, userId))
+    .orderBy(desc(examRecords.createdAt))
+}
+
 export async function findExamRecordById(id: string): Promise<ExamRecord | undefined> {
   const rows = await db.select().from(examRecords).where(eq(examRecords.id, id)).limit(1)
   return rows[0]
