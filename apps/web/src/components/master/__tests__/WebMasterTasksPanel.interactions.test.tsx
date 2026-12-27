@@ -4,7 +4,7 @@
 
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { MasterRunStep, MasterRunView } from '@ihui/shared'
+import type { MasterHierarchyView, MasterRunStep, MasterRunView } from '@ihui/shared'
 
 vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
 
@@ -91,6 +91,33 @@ describe('WebMasterTasksPanel 拆分后的交互接线', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '看全部' }))
     expect(input.value).toBe('')
+    expect(document.activeElement).toBe(input)
     expect(screen.getByText('整理销售数据并出图')).toBeTruthy()
+  })
+
+  it('搜索任务时先收起不匹配的「总管派发 · 任务分解」层级卡，清空后恢复', () => {
+    const hierarchy: MasterHierarchyView = {
+      parent: run('running'),
+      children: [],
+    }
+    render(
+      <WebMasterTasksPanel
+        t={t}
+        runs={[run('succeeded')]}
+        hierarchy={hierarchy}
+        showStats={false}
+        searchable
+        showAllLabel="看全部"
+      />,
+    )
+    expect(screen.getByText(t('masterTasks.hierarchyTitle'))).toBeTruthy()
+
+    const input = screen.getByPlaceholderText(t('masterTasks.searchPlaceholder'))
+    fireEvent.change(input, { target: { value: '不存在的任务' } })
+    expect(screen.queryByText(t('masterTasks.hierarchyTitle'))).toBeNull()
+    expect(screen.getByText(t('masterTasks.noMatch'))).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: '看全部' }))
+    expect(screen.getByText(t('masterTasks.hierarchyTitle'))).toBeTruthy()
   })
 })

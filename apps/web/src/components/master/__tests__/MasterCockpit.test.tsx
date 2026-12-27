@@ -134,6 +134,28 @@ vi.mock('@/hooks/use-master-pending-count', () => ({
   useMasterPendingCount: () => 2,
 }))
 
+vi.mock('next/dynamic', async () => {
+  const modules: Record<string, unknown> = {
+    MasterCockpitWorkspace: (await import('../master-cockpit-workspace')).MasterCockpitWorkspace,
+    MasterScheduleDialog: (await import('../MasterScheduleDialog')).MasterScheduleDialog,
+    MasterMemoryDialog: (await import('../master-cockpit-dialogs')).MasterMemoryDialog,
+    MasterPersonaDialog: (await import('../master-cockpit-dialogs')).MasterPersonaDialog,
+    MasterProjectDialog: (await import('../MasterProjectDialog')).MasterProjectDialog,
+    MasterOperationLogDialog: (await import('../MasterOperationLogDialog')).MasterOperationLogDialog,
+    MasterCreatedAgentsPanel: (await import('../MasterCreatedAgentsPanel')).MasterCreatedAgentsPanel,
+    MasterPulseRail: (await import('../MasterPulseRail')).MasterPulseRail,
+    MasterQuickAsk: (await import('../MasterQuickAsk')).MasterQuickAsk,
+  }
+  return {
+    // 单测没有 Next 的懒加载运行时：按动态导入目标组件名直接返回已加载组件，
+    // 否则所有断言都会撞上尚未 resolve 的 loading 占位。
+    default: (loader: () => Promise<unknown>) => {
+      const name = loader.toString().match(/m\.(\w+)/)?.[1]
+      return (name && modules[name]) || (() => null)
+    },
+  }
+})
+
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { pushOverlay } from '@/lib/overlay-stack'
 import { __resetOverlayStack } from '@ihui/ui-react'

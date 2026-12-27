@@ -15,7 +15,7 @@
  *     SearchInput: (await import('./search-input-stub')).SearchInputStub,
  *   }))
  */
-import type * as React from 'react'
+import { forwardRef } from 'react'
 
 type StubKeyEvent = {
   key: string
@@ -34,38 +34,42 @@ export interface SearchInputStubProps {
   open?: boolean
 }
 
-export function SearchInputStub(props: SearchInputStubProps): React.ReactElement {
-  const label = props['aria-label'] ?? props.placeholder
-  const emit = (value: string) => props.onChange?.({ target: { value }, currentTarget: { value } })
+export const SearchInputStub = forwardRef<HTMLInputElement, SearchInputStubProps>(
+  function SearchInputStub(props, ref) {
+    const label = props['aria-label'] ?? props.placeholder
+    const emit = (value: string) =>
+      props.onChange?.({ target: { value }, currentTarget: { value } })
 
-  return (
-    <div data-search-open={props.open ? 'true' : 'false'}>
-      <input
-        type="search"
-        value={props.value ?? ''}
-        aria-label={label}
-        placeholder={props.placeholder}
-        onChange={(event) => emit(event.target.value)}
-        onKeyDown={(event) => {
-          // 共享壳把消费方的 onKeyDown 桥到原生 input（Esc 清空、Enter 提交都走这里），替身照做。
-          props.onKeyDown?.({
-            key: event.key,
-            defaultPrevented: event.defaultPrevented,
-            preventDefault: () => event.preventDefault(),
-            stopPropagation: () => event.stopPropagation(),
-          })
-        }}
-      />
-      {props.value ? (
-        <button
-          type="button"
-          aria-label={props.clearAriaLabel ?? '清空搜索'}
-          onClick={() => emit('')}
-        >
-          ×
-        </button>
-      ) : null}
-    </div>
-  )
-}
+    return (
+      <div data-search-open={props.open ? 'true' : 'false'}>
+        <input
+          ref={ref}
+          type="search"
+          value={props.value ?? ''}
+          aria-label={label}
+          placeholder={props.placeholder}
+          onChange={(event) => emit(event.target.value)}
+          onKeyDown={(event) => {
+            // 共享壳把消费方的 onKeyDown 桥到原生 input（Esc 清空、Enter 提交都走这里），替身照做。
+            props.onKeyDown?.({
+              key: event.key,
+              defaultPrevented: event.defaultPrevented,
+              preventDefault: () => event.preventDefault(),
+              stopPropagation: () => event.stopPropagation(),
+            })
+          }}
+        />
+        {props.value ? (
+          <button
+            type="button"
+            aria-label={props.clearAriaLabel ?? '清空搜索'}
+            onClick={() => emit('')}
+          >
+            ×
+          </button>
+        ) : null}
+      </div>
+    )
+  },
+)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

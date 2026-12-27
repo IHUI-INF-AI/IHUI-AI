@@ -60,6 +60,7 @@ export function MasterRoleEditDialog({
   onSaved: (text: string) => void
 }) {
   const t = useTranslations('createdAgentsOps')
+  const roleLoadFailedText = t('roleLoadFailed')
   const [role, setRole] = useState('')
   const [displayName, setDisplayName] = useState(target.displayName || '')
   const [systemPrompt, setSystemPrompt] = useState('')
@@ -97,7 +98,7 @@ export function MasterRoleEditDialog({
         )
         setLoaded(true)
       } catch (err) {
-        if (!cancelled) setError(describeMasterError(err, t('roleLoadFailed')))
+        if (!cancelled) setError(describeMasterError(err, roleLoadFailedText))
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -105,7 +106,7 @@ export function MasterRoleEditDialog({
     return () => {
       cancelled = true
     }
-  }, [target.id, reloadKey, t])
+  }, [target.id, reloadKey, roleLoadFailedText])
 
   // Esc 由共享焦点陷阱接管：只退本弹层，不再连带关掉底层 AI 面板；保存中按 Esc 不打断。
   // Tab 圈在表单内循环，关闭后焦点归还触发按钮。
@@ -188,7 +189,9 @@ export function MasterRoleEditDialog({
         ) : loaded ? (
           <div className="mt-4 min-h-0 flex-1 space-y-3 overflow-y-auto pr-0.5">
             <label className="block">
-              <span className="text-size-caption font-medium text-master-ink-muted">{t('roleDisplayName')}</span>
+              <span className="text-size-caption font-medium text-master-ink-muted">
+                {t('roleDisplayName')}
+              </span>
               <Input
                 value={displayName}
                 onChange={(event) => setDisplayName(event.target.value)}

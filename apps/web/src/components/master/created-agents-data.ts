@@ -6,9 +6,10 @@
 
 import { useTranslations } from 'next-intl'
 
-import { isTestDefinition, } from './master-utils'
-import type { } from './MasterAgentChatDrawer'
+import { isTestDefinition } from './master-utils'
+import type {} from './MasterAgentChatDrawer'
 import { useCreatedAgentsSource } from './created-agents-source'
+import type { CreatedAgentsSourceView } from './created-agents-source-contracts'
 import { createLifecycleActions } from './created-agents-actions'
 import { createDeleteActions } from './created-agents-delete-actions'
 
@@ -54,3 +55,18 @@ export function useCreatedAgents(className = '') {
 }
 
 export type CreatedAgentsCtx = ReturnType<typeof useCreatedAgents>
+
+/** 「我的智能体」同一份切页签动作：页头页签与回收站空态恢复入口共用，避免两处清状态逻辑漂移。 */
+export function switchCreatedAgentsView(ctx: CreatedAgentsCtx, view: CreatedAgentsSourceView) {
+  const changed = view !== ctx.view
+  ctx.setView(view)
+  ctx.setSelected(new Set())
+  ctx.setBulkReceipt(null)
+  if (changed) {
+    // 切页签先收起上一页签的旧清单并进入读取态，避免「回收站」短暂挂着在用的卡片。
+    ctx.setError('')
+    ctx.clearDefinitions()
+    ctx.setUpdatedAt(null)
+    ctx.setLoading(true)
+  }
+}

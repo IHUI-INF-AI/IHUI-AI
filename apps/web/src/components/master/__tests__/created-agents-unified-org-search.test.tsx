@@ -132,6 +132,7 @@ describe('全部（三套）· 组织视图搜索', () => {
     const empty = screen.getByText(/没有匹配「财务」的智能体/).parentElement!
     fireEvent.click(within(empty).getByRole('button', { name: '清空搜索' }))
     expect(ctx.setKeyword).toHaveBeenCalledWith('')
+    expect(document.activeElement).toBe(screen.getByLabelText('搜索全部智能体'))
   })
 
   it('清单视图筛选无结果时，点「清空搜索」恢复清单', () => {

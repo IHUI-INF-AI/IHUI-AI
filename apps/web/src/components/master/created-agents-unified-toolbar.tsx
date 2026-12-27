@@ -4,6 +4,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
+import type { Ref } from 'react'
 import { TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 
@@ -92,17 +93,20 @@ export function UnifiedSearchRow({
   onChangeKeyword,
   shownCount,
   totalCount,
+  inputRef,
 }: {
   keyword: string
   onChangeKeyword: (value: string) => void
   shownCount: number
   totalCount: number
+  inputRef?: Ref<HTMLInputElement>
 }) {
   const t = useTranslations('createdAgentsAll')
   const keywordLc = keyword.trim().toLowerCase()
   return (
     <div className="mb-3 flex flex-wrap items-center gap-2">
       <SearchInput
+        ref={inputRef}
         value={keyword}
         onChange={(event) => onChangeKeyword(event.target.value)}
         onKeyDown={(event) => {
