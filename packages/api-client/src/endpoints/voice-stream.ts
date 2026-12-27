@@ -66,7 +66,13 @@ export type VoiceStreamEvent =
   | { type: 'segment_end'; index: number }
   | { type: 'turn_end'; metrics: VoiceTurnMetrics }
   | { type: 'interrupted'; reason: string }
-  | { type: 'screen_watch'; enabled: boolean; focusWindow?: string }
+  | {
+      type: 'screen_watch'
+      enabled: boolean
+      focusWindow?: string
+      reason?: string
+      message?: string
+    }
   | {
       type: 'background_action'
       enabled?: boolean

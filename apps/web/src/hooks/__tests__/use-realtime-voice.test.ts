@@ -1008,6 +1008,31 @@ describe('useRealtimeVoice', () => {
     )
   })
 
+  it('后台看屏启动失败时展示服务端失败原因而不是一直无提示等待', async () => {
+    const { result } = renderHook(() => useRealtimeVoice())
+    act(() => result.current.toggleBackgroundWatch())
+    await waitFor(() => expect(FakeSocket.instances.length).toBe(1))
+    const sock = FakeSocket.instances[0]!
+    await waitFor(() =>
+      expect(sock.sent.some((s) => typeof s === 'string' && s.includes('"watch_start"'))).toBe(true),
+    )
+    act(() =>
+      sock.emit({
+        type: 'screen_watch',
+        enabled: false,
+        focusWindow: '',
+        reason: 'unavailable',
+        message: '现在读不到你的屏幕，请确认桌面端在线且已开启电脑控制。',
+      }),
+    )
+    await waitFor(() =>
+      expect(result.current.errorText).toBe('现在读不到你的屏幕，请确认桌面端在线且已开启电脑控制。'),
+    )
+    expect(result.current.backgroundWatchEnabled).toBe(true)
+    expect(result.current.backgroundWatchWatching).toBe(false)
+    expect(result.current.state).toBe('idle')
+  })
+
   it('后台看屏开启时开语音复用同一连接；语音结束后待命自动恢复后台看屏，不重复开麦', async () => {
     const { result } = renderHook(() => useRealtimeVoice())
     act(() => result.current.toggleBackgroundWatch())

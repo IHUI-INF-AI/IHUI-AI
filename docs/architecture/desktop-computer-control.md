@@ -1410,6 +1410,13 @@ cargo test --lib desktop_background_watch
 - **验证**：隔离切片基于最新 HEAD，`py_compile` 通过；`tests/test_voice_desktop_actions.py` 全文件 **112 passed**（新增 2 条回归：规划期间改写条件时旧动作不执行且新条件从当前画面重新规划；动作执行期间改写条件时旧结果不记入新条件历史、不外显 acted/failed，新条件可继续执行）。
 - **边界**：仍是单进程单连接内存调度器，不改变 §3.1 剩余架构或硬件项。
 
+### 9.41 官方 Skydive 对齐第九十二至九十四批：语音建连基址、能力申报单一化与看屏失败原因回传
+
+- **第九十二批**：实时语音客户端改用共享 resolveWsApiBaseUrl()，空基址回退 location.origin，修复空地址 new URL('') 抛错导致真实页面从未建立语音 WebSocket；use-realtime-voice.test.ts 41 passed。
+- **第九十三批**：Web 页面桥不再上报 computerActions，电脑控制能力唯一申报方为 Rust 原生桥 desktop_agent_bridge.rs（desktop-native- 前缀）；前端收到 screen_watch enabled:true 时清掉旧「请先登录」错误；use-realtime-voice.test.ts 41 passed。
+- **第九十四批**：watch_start 启动失败时服务端回传 reason:"unavailable" 与中文 message，VoiceStreamEvent 补字段，语音 hook 在面板显示失败原因（不再无限停在「后台看屏：连接中…」）；新增回归用例。
+- **未完成边界（诚实标注）**：隔离调试版桌面端加载真实页面后主线程会无响应（复测约 60–107 秒），生产已安装版心跳正常但默认 IHUI_DESKTOP_COMPUTER_CONTROL 未开启时 comp=0；生产端真实截图、真实 active_window 成功回执与跨进程常驻看屏仍待后续收口。
+
 ## 9. 验证
 
 ```powershell
