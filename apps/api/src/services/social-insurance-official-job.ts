@@ -357,6 +357,18 @@ export async function ensureOfficialJob(
     const defaultNote = defaultStopNoteFor(jobType, stopReason)
     if (defaultNote) stopNote = defaultNote
   }
+  // 单位辞退属于“非因本人意愿中断就业”的停保口径，必须把真实解除情况作为官方备注一并提交
+  if (
+    jobType === 'personnel_stop' &&
+    stopReason &&
+    officialStopReasonFor('personnel_stop', stopReason) === '用人单位辞退' &&
+    !stopNote
+  ) {
+    throw jobInputError(
+      '停保原因选择单位辞退/单位提出解除劳动合同时，请填写解除劳动合同情况说明（将作为官方备注提交）',
+      'STOP_NOTE_REQUIRED',
+    )
+  }
 
   const scopeFilter =
     subjectKind === 'employee' && employeeId

@@ -14,6 +14,7 @@ import {
 } from '../src/services/official-channel/official-domains.js'
 import {
   checkProfileStopEligibility,
+  DEFAULT_STOP_REASON,
   defaultScriptFor,
   defaultStopNoteFor,
   invalidStopReasonMessage,
@@ -22,6 +23,7 @@ import {
   JOB_TYPE_LABELS,
   officialJobChannel,
   officialStopReasonFor,
+  STOP_REASON_OPTIONS,
   stopNoteDefaultsFor,
   stopReasonOptionsFor,
   stopSubjectKind,
@@ -553,6 +555,28 @@ describe('全部官方事项的脚本初稿', () => {
     expect(
       residentMedical.steps.some((step) => step.type === 'extract' && step.name === 'officialRef'),
     ).toBe(true)
+  })
+
+  it('单位职工停保必须由用户按真实离职情形选择，不默认个人申请停保', () => {
+    expect(stopReasonOptionsFor('personnel_stop')).toEqual([
+      '单位辞退或单位提出解除劳动合同',
+      '个人主动辞职',
+      '劳动合同到期终止',
+      '达到法定退休年龄',
+      '其他',
+    ])
+    expect(stopReasonOptionsFor('medical_stop')).toEqual(stopReasonOptionsFor('personnel_stop'))
+    expect(DEFAULT_STOP_REASON.personnel_stop).toBe('')
+    expect(DEFAULT_STOP_REASON.medical_stop).toBe('')
+    expect(STOP_REASON_OPTIONS.personnel_stop).not.toContain('个人申请停保')
+    expect(officialStopReasonFor('personnel_stop', '单位辞退或单位提出解除劳动合同')).toBe('用人单位辞退')
+    expect(officialStopReasonFor('personnel_stop', '个人主动辞职')).toBe('个人原因解除')
+    expect(officialStopReasonFor('personnel_stop', '劳动合同到期终止')).toBe('劳动合同到期')
+    expect(officialStopReasonFor('medical_stop', '单位辞退或单位提出解除劳动合同')).toBe('在职人员解除/终止劳动合同')
+    expect(officialStopReasonFor('medical_stop', '个人主动辞职')).toBe('在职人员解除/终止劳动合同')
+    // 旧任务/旧调用传历史简写仍兼容映射，但界面选项不再展示
+    expect(officialStopReasonFor('personnel_stop', '解除劳动合同')).toBe('用人单位辞退')
+    expect(officialStopReasonFor('personnel_stop', '个人申请停保')).toBe('个人原因解除')
   })
 
   it('停保官方原因选项目录与官方页面口径一致', () => {

@@ -18,8 +18,7 @@
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { toast } from '@/components/common/Toaster'
-import { AlertTriangle, Download, RefreshCw, ShieldCheck } from 'lucide-react'
-import { ExternalLink } from '@/components/icons/lucide-safe'
+import { AlertTriangle, Download, ExternalLink, RefreshCw, ShieldCheck } from 'lucide-react'
 
 import { Button, NativeSelect } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
@@ -174,8 +173,14 @@ interface StopMetaLite {
 }
 
 const UNIT_STOP_TYPES = ['personnel_stop', 'medical_stop']
-/** 接口暂未返回时的兜底原因（与平台口径一致；选项值必须是正常中文字符串） */
-const FALLBACK_STOP_REASONS = ['个人申请停保', '解除劳动合同', '终止劳动合同', '达到法定退休年龄', '其他']
+/** 接口暂未返回时的兜底原因：必须按真实离职情形拆分，不再默认“个人申请停保” */
+const FALLBACK_STOP_REASONS = [
+  '单位辞退或单位提出解除劳动合同',
+  '个人主动辞职',
+  '劳动合同到期终止',
+  '达到法定退休年龄',
+  '其他',
+]
 /** 官方原因 → 多语言文案键（仅用于显示，提交值始终是官方中文原因） */
 const STOP_REASON_LABEL_KEYS: Record<string, string> = {
   个人申请停保: 'reasonPersonal',
@@ -202,7 +207,8 @@ export function UnitOfficialPanel({
   const [error, setError] = React.useState<string | null>(null)
   const [busyKey, setBusyKey] = React.useState<string | null>(null)
   const [employeeId, setEmployeeId] = React.useState('')
-  const [stopReason, setStopReason] = React.useState<string>(FALLBACK_STOP_REASONS[0] ?? '')
+  const [stopReason, setStopReason] = React.useState<string>('')
+  const [stopNote, setStopNote] = React.useState('')
   const [materials, setMaterials] = React.useState<File[]>([])
   const [fileInputKey, setFileInputKey] = React.useState(0)
   const requestId = React.useRef(0)
@@ -387,13 +393,12 @@ export function UnitOfficialPanel({
     return merged.length > 0 ? merged : FALLBACK_STOP_REASONS
   }, [meta])
 
-  // 官方选项加载后，若当前选的原因不在官方列表里（或为空），自动回到默认项
+  // 离职情形必须由用户自己选；接口加载后不自动回填默认项，避免不问情况就按“个人原因”提交
   React.useEffect(() => {
-    if (reasonOptions.length === 0) return
-    if (reasonOptions.includes(stopReason)) return
-    const preferred = meta.find((item) => UNIT_STOP_TYPES.includes(item.jobType))?.defaultReason
-    setStopReason(preferred && reasonOptions.includes(preferred) ? preferred : (reasonOptions[0] ?? ''))
-  }, [meta, reasonOptions, stopReason])
+    if (stopReason && reasonOptions.length > 0 && !reasonOptions.includes(stopReason)) {
+      setStopReason('')
+    }
+  }, [reasonOptions, stopReason])
 
   const createAndRunStop = async (
     jobType: string,
@@ -402,6 +407,18 @@ export function UnitOfficialPanel({
     if (busyKey) return
     if (!employeeId) {
       toast.error(t('pickEmployee'))
+      return
+    }
+    if (!stopReason) {
+      toast.error('请先选择实际离职情形（单位辞退、个人主动辞职、合同到期等），系统不会默认按个人原因提交')
+      return
+    }
+    if (
+      jobType === 'personnel_stop' &&
+      stopReason === '单位辞退或单位提出解除劳动合同' &&
+      !stopNote.trim()
+    ) {
+      toast.error('请填写解除劳动合同情况说明（将作为官方备注提交）')
       return
     }
     const item = STOP_ITEMS.find((entry) => entry.jobType === jobType)
@@ -417,7 +434,13 @@ export function UnitOfficialPanel({
     try {
       const created = await api<{ job: JobRow }>(`${OFFICIAL}/jobs`, {
         method: 'POST',
-        body: JSON.stringify({ periodMonth: period, jobType, employeeId, stopReason }),
+        body: JSON.stringify({
+          periodMonth: period,
+          jobType,
+          employeeId,
+          stopReason,
+          stopNote: stopNote.trim() || undefined,
+        }),
       })
       // 建任务时系统会自动生成一份申请材料；用户自选的材料只要还没挂载过就照常上传
       const pending = pendingOfficialMaterials(created.job.materials, fileList)
@@ -438,6 +461,8 @@ export function UnitOfficialPanel({
       toast.success(
         t('itemDone', { label: item ? t(item.label) : t('stopDefault'), official: result.officialRef ? t('officialNo', { ref: result.officialRef }) : '', evidence: result.hasEvidence ? t('evidenceSaved') : '' }),
       )
+      setStopReason('')
+      setStopNote('')
       await load()
       await onChanged?.()
     } catch (err) {
@@ -699,12 +724,23 @@ export function UnitOfficialPanel({
               value={stopReason}
               onChange={(e) => setStopReason(e.target.value)}
             >
+              <option value="">请选择实际离职情形</option>
               {reasonOptions.map((option) => (
                 <option key={option} value={option}>
                   {STOP_REASON_LABEL_KEYS[option] ? t(STOP_REASON_LABEL_KEYS[option]) : option}
                 </option>
               ))}
             </NativeSelect>
+          </label>
+          <label className="text-label">
+            解除劳动合同情况说明（单位辞退时必填）
+            <input
+              className={`${field} mt-1 h-8 min-w-72`}
+              value={stopNote}
+              maxLength={200}
+              onChange={(e) => setStopNote(e.target.value)}
+              placeholder="例如：公司经营困难解除劳动合同"
+            />
           </label>
           {STOP_ITEMS.map((item) => (
             <Button
@@ -718,6 +754,9 @@ export function UnitOfficialPanel({
             </Button>
           ))}
         </div>
+        <p className="mt-2 text-label text-muted-foreground">
+          系统不会默认按“个人原因”提交：请先按真实情况选择离职情形；选“单位辞退或单位提出解除劳动合同”时按官方“用人单位辞退”提交，并必须填写情况说明（官方备注）。
+        </p>
         <ul className="mt-2 list-disc pl-5 text-label text-muted-foreground">
           {STOP_ITEMS.map((item) => (
             <li key={item.jobType}>

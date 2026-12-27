@@ -119,17 +119,30 @@ type StopSubjectKind = 'employee' | 'profile'
  *   · 医保个人网厅暂停原因官方答复:可选“其他原因中断缴费”,备注填写“转参加灵活就业职工保险”。
  * 页面实际选项以预检/校准时的下拉内容为准;找不到选项会原样列出页面可见选项。
  */
+/**
+ * 单位职工停保的“实际离职情形”选项(界面必须由用户按真实情况选择，不再默认“个人申请停保”)。
+ * 官方页面只认映射后的原因编码；这里把单位原因和个人原因拆开问清楚，避免默认个人原因影响失业金认定。
+ */
+const EMPLOYEE_STOP_REASON_OPTIONS = [
+  '单位辞退或单位提出解除劳动合同',
+  '个人主动辞职',
+  '劳动合同到期终止',
+  '达到法定退休年龄',
+  '其他',
+]
+
 export const STOP_REASON_OPTIONS: Record<string, string[]> = {
-  personnel_stop: ['个人申请停保', '解除劳动合同', '终止劳动合同', '达到法定退休年龄', '其他'],
-  medical_stop: ['个人申请停保', '解除劳动合同', '终止劳动合同', '达到法定退休年龄', '其他'],
+  personnel_stop: EMPLOYEE_STOP_REASON_OPTIONS,
+  medical_stop: EMPLOYEE_STOP_REASON_OPTIONS,
   flexible_hrss_stop: ['个体人员再就业', '人员跨制度转出', '人员转出统筹范围外', '其他'],
   flexible_medical_stop: ['其他原因中断缴费', '转参加职工医保', '出国（境）定居', '死亡', '其他'],
   resident_medical_stop: ['其他原因中断缴费', '转参加职工医保', '出国（境）定居', '死亡', '其他'],
 }
 
 export const DEFAULT_STOP_REASON: Record<string, string> = {
-  personnel_stop: '个人申请停保',
-  medical_stop: '个人申请停保',
+  // 单位职工停保不设默认原因:必须由用户按真实离职情形显式选择，服务端缺省即拒绝
+  personnel_stop: '',
+  medical_stop: '',
   flexible_hrss_stop: '个体人员再就业',
   flexible_medical_stop: '其他原因中断缴费',
   resident_medical_stop: '其他原因中断缴费',
@@ -142,13 +155,20 @@ export const DEFAULT_STOP_REASON: Record<string, string> = {
  * 我方简化原因到官方原因的映射集中在这里一份，脚本与页面展示共用。
  */
 const HRSS_PERSONNEL_STOP_REASON_MAP: Record<string, string> = {
-  个人申请停保: '个人原因解除',
-  // 单位选择“解除劳动合同”属于单位原因解除，必须对应官方非本人意愿选项「用人单位辞退」，
-  // 不能映射成「个人原因解除」，否则影响失业金“非因本人意愿中断就业”认定。
-  解除劳动合同: '用人单位辞退',
-  终止劳动合同: '劳动合同到期',
+  单位辞退或单位提出解除劳动合同: '用人单位辞退',
+  个人主动辞职: '个人原因解除',
+  劳动合同到期终止: '劳动合同到期',
   达到法定退休年龄: '人员达到享受养老待遇条件',
   其他: '其他原因中断缴费',
+  // 兼容历史任务/旧调用仍可能传入的简化原因
+  个人申请停保: '个人原因解除',
+  解除劳动合同: '用人单位辞退',
+  终止劳动合同: '劳动合同到期',
+  用人单位辞退: '用人单位辞退',
+  个人原因解除: '个人原因解除',
+  劳动合同到期: '劳动合同到期',
+  人员达到享受养老待遇条件: '人员达到享受养老待遇条件',
+  其他原因中断缴费: '其他原因中断缴费',
 }
 
 /**
@@ -159,11 +179,16 @@ const HRSS_PERSONNEL_STOP_REASON_MAP: Record<string, string> = {
  * 我方简化原因到官方原因的映射集中在这里一份，脚本与页面展示共用。
  */
 export const MEDICAL_UNIT_STOP_REASON_MAP: Record<string, string> = {
+  单位辞退或单位提出解除劳动合同: '在职人员解除/终止劳动合同',
+  个人主动辞职: '在职人员解除/终止劳动合同',
+  劳动合同到期终止: '在职人员解除/终止劳动合同',
+  达到法定退休年龄: '人员达到享受待遇条件',
+  其他: '其他原因中断缴费',
+  // 兼容历史任务/旧调用
   个人申请停保: '在职人员解除/终止劳动合同',
   解除劳动合同: '在职人员解除/终止劳动合同',
   终止劳动合同: '在职人员解除/终止劳动合同',
-  达到法定退休年龄: '人员达到享受待遇条件',
-  其他: '其他原因中断缴费',
+  其他原因中断缴费: '其他原因中断缴费',
 }
 
 /** 把代办任务里选的原因换成官方页面上的下拉选项文字;其他渠道原样返回 */
@@ -215,7 +240,14 @@ export function invalidStopReasonMessage(jobType: string, reason: string | null 
   const value = (reason ?? '').trim()
   if (!value) return null
   const options = stopReasonOptionsFor(jobType)
-  if (options.length === 0 || options.includes(value)) return null
+  if (options.length === 0) return null
+  const legacyAliases =
+    jobType === 'personnel_stop'
+      ? Object.keys(HRSS_PERSONNEL_STOP_REASON_MAP)
+      : jobType === 'medical_stop'
+        ? Object.keys(MEDICAL_UNIT_STOP_REASON_MAP)
+        : []
+  if (options.includes(value) || legacyAliases.includes(value)) return null
   return `停保原因「${value}」不在官方选项中，请从以下原因里选：${options.join('、')}`
 }
 
