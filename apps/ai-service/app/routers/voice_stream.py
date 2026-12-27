@@ -1640,7 +1640,13 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                         user_id, watch_continuity_id, owner_id=session_id
                     )
                     await conn.text(
-                        {"type": "screen_watch", "enabled": False, "focusWindow": ""}
+                        {
+                            "type": "screen_watch",
+                            "enabled": False,
+                            "focusWindow": "",
+                            "reason": "unavailable",
+                            "message": "现在读不到你的屏幕，请确认桌面端在线且已开启电脑控制。",
+                        }
                     )
                 continue
 

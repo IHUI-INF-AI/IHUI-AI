@@ -608,6 +608,24 @@
 - **验证**：隔离切片 `tests/test_voice_desktop_actions.py` **112 passed**（新增 2 条回归：规划期间改写条件时旧动作不执行且新条件从当前画面重新规划；执行期间改写条件时旧结果不污染新条件历史与事件），`py_compile` 通过。
 - **边界**：仍是单进程单连接内存调度器，不改变 §3.1 剩余架构或硬件项。
 
+
+**第九十二批（2026-12-27，实时语音 WebSocket 基址兜底与空基址建连修复）：**
+
+- **问题**：apps/web/src/hooks/use-realtime-voice.ts 以空字符串作为 VoiceStreamClient 基址时，空基址 new URL('') 抛错，真实页面里实时语音客户端从未建立 WebSocket。
+- **修复**：改用共享 resolveWsApiBaseUrl()，buildVoiceWsUrl 在空基址时回退 location.origin；隔离测试 use-realtime-voice.test.ts **41 passed**。
+- **边界**：仅修客户端建连，不改变服务端协议；真实生产链路仍受桌面端运行实例与电脑控制开关约束（见下）。
+
+**第九十三批（2026-12-27，Web 页面桥不再重复申报电脑控制能力，清理旧登录错误提示）：**
+
+- **修复**：use-agent-control.ts 的页面桥不再上报 computerActions，屏幕级电脑控制的唯一申报方收敛为 Rust 原生桥 desktop_agent_bridge.rs（实例前缀 desktop-native-）；use-realtime-voice.ts 在收到 screen_watch enabled:true 时清掉旧的「请先登录」错误。
+- **验证**：use-realtime-voice.test.ts **41 passed**；use-agent-control-desktop-browser 3 passed / 1 个 HEAD 既有基线失败（期望 62、实收 65，非本批引入）。
+
+**第九十四批（2026-12-27，后台看屏启动失败原因回传与面板明示）：**
+
+- **问题**：voice_stream.py 在 watch_start 启动失败（桌面端未在线、未开电脑控制或读不到前台窗口）时只回 screen_watch enabled:false，前端每 4 秒重试且永远停在「后台看屏：连接中…」，用户看不到失败原因。
+- **修复**：voice_stream.py 在该分支回传 reason:"unavailable" 与中文 message；packages/api-client 的 VoiceStreamEvent 补齐可选字段；use-realtime-voice.ts 在 reason==='unavailable' 时把原因显示到面板错误文案，成功确认后清空。新增 Web hook 回归用例覆盖失败原因展示与开关保留。
+- **运行态观测（诚实记录）**：生产已安装桌面端 ihui-app.exe 日志显示原生桥心跳与通知 WebSocket 可持续正常（含 401 撤销后自动恢复、502 后重连）；但隔离调试版桌面端在加载真实页面后出现进程主线程无响应、原生桥任务停摆（本次复测旧调试版约 15–20 秒、最新源码调试版约 60–107 秒），因此生产端真实截图与 active_window 成功回执仍未取得，不能把隔离单测当成生产端到端完成。另生产安装版默认未设置 IHUI_DESKTOP_COMPUTER_CONTROL=1 时能力上报 comp=0，后台看屏/电脑动作需要该开关开启；这一安全默认开关与跨进程常驻看屏仍属 §3.1 未完成边界。
+
 ## 3. 仍未补齐的差距(不藏着)
 
 按对"像官方一样顺手"的影响排序:

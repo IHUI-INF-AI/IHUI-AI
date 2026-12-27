@@ -687,7 +687,12 @@ function useRealtimeVoiceController(
           })
           // 后台看屏在鉴权水合完成前重试时可能先写入“请先登录”提示;真正的看屏连接
           // 建立成功后该提示已过期,必须同步清掉,否则面板会一直红字挂着未登录。
-          if (ev.enabled === true) setErrorText('')
+          if (ev.enabled === true) {
+            setErrorText('')
+          } else if (ev.reason === 'unavailable') {
+            const reason = typeof ev.message === 'string' ? ev.message.trim() : ''
+            setErrorText(reason || '现在读不到你的屏幕，请确认桌面端在线且已开启电脑控制。')
+          }
           break
         case 'background_action':
           setBackgroundActionNotice(typeof ev.message === 'string' ? ev.message : '')
