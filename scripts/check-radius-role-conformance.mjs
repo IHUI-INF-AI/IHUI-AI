@@ -88,7 +88,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { catBatch, gitRaw, readWorktreeFile, Undetermined } from './lib/face-reader.mjs'
-import { radiusLookup, blockOwnerOf, constantMapOf } from './lib/radius-tokens.mjs'
+import { radiusLookup, blockOwnerOf, constantMapOf, PX_WRAPPERS, pxWrappersOf } from './lib/radius-tokens.mjs'
 import { makeCountByKey } from './lib/script-utils.mjs'
 /**
  * 单位换算系数(`TARO_RPX_PER_PX`)与长度折算**共用 `lib/length-units.mjs` 那一份**:
@@ -144,7 +144,7 @@ import { parseAnchorsBaseline as parseBaseline } from './lib/json-baseline.mjs'
  * 在判定面之外),但除法形态半径的被除数(`SECONDARY_BTN_SIZE / 2`)常常定义在那里 —— 不取这张表,
  * 那一族就永远停在「未判定」,而它恰恰是胶囊最惯用的写法。
  */
-const TIER_SOURCE_RE = /(^|[\\/])geometry\.[jt]s$|^packages\/shared\/src\/ui\/[A-Za-z0-9._-]+\.ts$/
+const TIER_SOURCE_RE = /(^|[\\/])geometry\.[jt]s$|^packages\/shared\/src\/ui\/[A-Za-z0-9._-]+\.ts$|^apps\/miniapp-taro\/src\/utils\/rpx\.ts$/
 
 /**
  * 具名档表 + **单位换算系数**的一张合并常量表。
@@ -165,13 +165,23 @@ function radiusTierConstsOf(tierSources) {
 }
 
 function baseConstsOf(tierSources) {
-  return new Map(
+  const map = new Map(
     [
       ...Object.entries(unitCoefficientsOfSources(tierSources)),
       ...Object.entries(specTiers(tierSources)),
       ...Object.entries(radiusTierConstsOf(tierSources)),
     ].map(([k, v]) => [k, String(v)]),
   )
+  // 共享单位换算助手(apps/miniapp-taro/src/utils/rpx.ts 的 toUnit)也要进换算器登记表:
+  // 源码 import 的保形换算器只由读源码的常量表自证,不在本地重新定义一个同名函数。
+  const wrappers = new Map()
+  for (const [rel, src] of Object.entries(tierSources || {})) {
+    if (!/^apps[\\/]miniapp-taro[\\/]src[\\/]utils[\\/]rpx\.ts$/.test(rel)) continue
+    if (typeof src !== 'string') continue
+    for (const [k, v] of pxWrappersOf(src)) wrappers.set(k, v)
+  }
+  if (wrappers.size) map.set(PX_WRAPPERS, wrappers)
+  return map
 }
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -313,7 +323,15 @@ function auditFileText(rel, src, table, baseConsts) {
   const rawLines = src.split('\n')
   // 注释与字符串的抹法只有一份实现(lib/code-mask.mjs);本门要的两面都由它派生(见 radius-roles)。
   const { code, kept, strings } = maskFaces(src)
-  const consts = new Map([...(baseConsts ?? []), ...constantMapOf(src)])
+  const localConsts = constantMapOf(src)
+  const consts = new Map([...(baseConsts ?? []), ...localConsts])
+  const inheritedWrappers = baseConsts instanceof Map ? baseConsts.get(PX_WRAPPERS) : null
+  const localWrappers = localConsts.get(PX_WRAPPERS)
+  if (inheritedWrappers instanceof Map || localWrappers instanceof Map) {
+    const mergedWrappers = new Map(inheritedWrappers instanceof Map ? inheritedWrappers : [])
+    for (const [k, v] of localWrappers instanceof Map ? localWrappers : []) mergedWrappers.set(k, v)
+    consts.set(PX_WRAPPERS, mergedWrappers)
+  }
   const codeLines = code.split('\n')
   const keptLines = kept.split('\n')
   /**
