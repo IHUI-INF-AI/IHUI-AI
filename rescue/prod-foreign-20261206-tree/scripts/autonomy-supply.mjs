@@ -1,0 +1,226 @@
+#!/usr/bin/env node
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * autonomy-supply — 自治派单的供给器(2026-12-04 立,全链路自动化的第一段)。
+ *
+ * 立因:auto-evolve 只消费 `PROJECT_PLAN` 里已登记的票;可派面空窗时整环空转
+ * (2026-12-04 01:00 实测 `no-whitelist-hit`,2 行全是结构票)。环要自己转,
+ * 就必须能从**可观测缺口**造出低风险票,而不是等人往台账里写。
+ *
+ * 只认两类缺口,不编语义:
+ *  1) `docs/engineering/autonomy/<today>.md` 不在 HEAD ⇒ 当天的自治环读数日报(文档票)。
+ *     这是全链路的"黑匣子":把四步现读、未通过项、下一步写进仓,次日可回查。
+ *  2) HEAD 里 `scripts/*.mjs` 缺 `--self-test` 且没有同题未完成票 ⇒ 补自测断言(测试票)。
+ *     只对**已在 HEAD**的脚本造票;未入仓的新脚本不造(否则票面点名的文件在基线里不存在)。
+ *
+ * 纪律:
+ *  - 一次只造一张票;同题已有 `- [ ]` ⇒ 跳过,不重复登记。
+ *  - 插入点固定为任务区末(锚点 = `## 号段租约登记区` 前一行),不碰租约区。
+ *  - 取号走 `live-doc-edit` 的 `{{NEXT_ID:O}}`(唯一取号出口),本器不自己数号。
+ *  - 票类写 `scripts/data/ticket-classes.jsonl`,让白名单读机读类词而不是标题窗。
+ *  - `live-doc-edit` 的 post-commit 台账自愈可能 rc=2(内容已进 HEAD、旁路门未判绿);
+ *    只要输出含"回读:本块每一条非空行都在 HEAD"就认落地,但仍原样打印它的告警。
+ *
+ * 用法:
+ *   node scripts/autonomy-supply.mjs            # 预览:只打印下一条票,不落盘
+ *   node scripts/autonomy-supply.mjs --apply    # 造一条(经 live-doc-edit 入库)
+ *   node scripts/autonomy-supply.mjs --json     # 机器可读
+ *   node scripts/autonomy-supply.mjs --self-test
+ */
+import { appendFileSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { spawnSync } from 'node:child_process'
+import { ticketKeyOf } from './lib/ticket-key.mjs'
+
+const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
+const PLAN = 'PROJECT_PLAN.md'
+const PLAN_ABS = join(ROOT, PLAN)
+const CLASS_LEDGER = join(ROOT, 'scripts', 'data', 'ticket-classes.jsonl')
+const LIVE_DOC_EDIT = join(ROOT, 'scripts', 'live-doc-edit.mjs')
+const SUPPLY_SCRIPTS = ['mainline-sync.mjs', 'guardian-pacemaker.mjs', 'ticket-classes.mjs']
+const SECTION_ANCHOR = '## 号段租约登记区(取号器专用,千段租约制)'
+
+function todayLocal() {
+  const d = new Date()
+  const p = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+}
+
+function git(args) {
+  const r = spawnSync('git', ['-C', ROOT, ...args], { encoding: 'utf8', timeout: 60_000 })
+  return { ok: r.status === 0, out: (r.stdout ?? '').trim(), err: (r.stderr ?? '').trim() }
+}
+
+function headText(path) {
+  const r = git(['show', `HEAD:${path}`])
+  return r.ok ? r.out : null
+}
+
+function openRows() {
+  const text = headText(PLAN) ?? ''
+  return text
+    .split(/\r?\n/)
+    .map((l) => /^-\s*\[ \]\s*(.*)$/.exec(l)?.[1]?.trim())
+    .filter(Boolean)
+}
+
+function hasOpen(marker) {
+  return openRows().some((t) => t.includes(marker))
+}
+
+function auditTicketText(date) {
+  const outPath = `docs/engineering/autonomy/${date}.md`
+  return (
+    `- [ ] {{NEXT_ID:O}} 文档: 生成 ${date} 自治环全链路读数日报 ${outPath}:` +
+    `**直接 write_file 新建**(目录不存在会自动创建,禁止先 list_dir docs 或 state);` +
+    '只读三处:`guardian-pacemaker.heartbeat.json`、`mainline-sync.heartbeat.json`、' +
+    '`auto-evolve-ledger.jsonl` 末 5 条;最多 3 次读工具,随后必须动笔;' +
+    '报告写四节:守护者/主线/派发/未通过项,每节带读到的 ts 或 mtime;' +
+    '验收:文件存在、读数可回查、不碰业务代码。'
+  )
+}
+
+function auditCandidate(date = todayLocal()) {
+  const outPath = `docs/engineering/autonomy/${date}.md`
+  if (headText(outPath) !== null) return null
+  if (hasOpen('自治环全链路读数日报')) return null
+  return {
+    kind: 'audit-doc',
+    classes: ['文档'],
+    marker: '自治环全链路读数日报',
+    text: auditTicketText(date),
+  }
+}
+
+function selfTestTicketText(name) {
+  return (
+    `- [ ] {{NEXT_ID:O}} 测试: 为 scripts/${name} 补 --self-test 断言` +
+    `(正常/拒绝/幂等至少 3 条,失败退出码非 0);验收:node scripts/${name}.mjs --self-test 全绿且不联网。`
+  )
+}
+
+function selfTestCandidate() {
+  for (const name of SUPPLY_SCRIPTS) {
+    const src = headText(`scripts/${name}`)
+    if (src === null || src.includes('--self-test')) continue
+    const marker = `为 scripts/${name} 补 --self-test`
+    if (hasOpen(marker)) continue
+    return {
+      kind: 'self-test',
+      classes: ['测试'],
+      marker,
+      text: selfTestTicketText(name),
+    }
+  }
+  return null
+}
+
+function nextCandidate() {
+  return auditCandidate() ?? selfTestCandidate()
+}
+
+function anchorLine() {
+  const text = headText(PLAN) ?? ''
+  const lines = text.split(/\r?\n/)
+  const idx = lines.findIndex((l) => l === SECTION_ANCHOR)
+  if (idx <= 0) return null
+  let i = idx - 1
+  while (i >= 0 && lines[i].trim() === '') i--
+  return i >= 0 ? lines[i] : null
+}
+
+function appendClassRecord(id, text, classes) {
+  const rowText = text.replace(/^- \[ \] /, '').replace('{{NEXT_ID:O}}', `O${id}`)
+  const rec = {
+    key: ticketKeyOf(rowText),
+    id: `O${id}`,
+    classes,
+    note: rowText.slice(0, 100),
+    updatedAt: new Date().toISOString(),
+    by: 'autonomy-supply',
+  }
+  appendFileSync(CLASS_LEDGER, JSON.stringify(rec) + '\n', 'utf8')
+  return rec
+}
+
+function apply(candidate) {
+  if (!existsSync(LIVE_DOC_EDIT)) return { ok: false, why: 'live-doc-edit.mjs missing' }
+  const anchor = anchorLine()
+  if (!anchor) return { ok: false, why: 'anchor not found (任务区与租约区之间没有可锚定行)' }
+  const dir = mkdtempSync(join(tmpdir(), 'ihui-supply-'))
+  const blockFile = join(dir, 'block.md')
+  const anchorFile = join(dir, 'anchor.md')
+  writeFileSync(blockFile, candidate.text + '\n', 'utf8')
+  writeFileSync(anchorFile, anchor + '\n', 'utf8')
+  const r = spawnSync(process.execPath, [LIVE_DOC_EDIT], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    timeout: 300_000,
+    maxBuffer: 20 * 1024 * 1024,
+    env: {
+      ...process.env,
+      LIVE_ROOT: ROOT,
+      LIVE_DOC: PLAN,
+      LIVE_BLOCK_FILE: blockFile,
+      LIVE_ANCHOR_FILE: anchorFile,
+      LIVE_MSG: `docs(autonomy): 供给 — ${candidate.kind} ${todayLocal()}`,
+    },
+  })
+  const out = `${r.stdout ?? ''}\n${r.stderr ?? ''}`
+  const landed = /回读:本块每一条非空行都在 HEAD/.test(out)
+  const idMatch = /令牌取号[^=]*=O(\d+)/.exec(out) ?? /HEAD=[0-9a-f]{40}[^\n]*\n?[^\n]*=O(\d+)/.exec(out)
+  if (!landed || !idMatch) {
+    return { ok: false, why: 'live-doc-edit did not prove landing', rc: r.status, tail: out.slice(-1200) }
+  }
+  const id = idMatch[1]
+  const cls = appendClassRecord(id, candidate.text, candidate.classes)
+  return { ok: true, id: `O${id}`, key: cls.key, classes: candidate.classes, rc: r.status, tail: out.slice(-600) }
+}
+
+function selfTest() {
+  let ok = true
+  const assert = (name, cond) => {
+    if (!cond) ok = false
+    console.log(`${cond ? 'ok' : 'FAIL'} ${name}`)
+  }
+  const a = auditTicketText('2026-12-04')
+  assert('日报票题面含文档类词', a.includes('文档:'))
+  assert('取号令牌是唯一出口', a.includes('{{NEXT_ID:O}}'))
+  assert('日报票不写绝对路径', !/[A-Za-z]:\\/.test(a))
+  assert('自测票题面含测试类词', selfTestTicketText('mainline-sync.mjs').includes('测试:'))
+  const cand = nextCandidate()
+  assert('候选要么为空要么类词合法', cand === null || (Array.isArray(cand.classes) && cand.classes.length > 0))
+  process.exit(ok ? 0 : 1)
+}
+
+function main() {
+  const argv = process.argv.slice(2)
+  if (argv.includes('--self-test')) return selfTest()
+  const c = nextCandidate()
+  if (!c) {
+    const payload = { ok: true, action: 'no-supply-needed', reason: '两类缺口都已有票或在位' }
+    console.log(argv.includes('--json') ? JSON.stringify(payload) : '✅ 无需供给:当天日报已在位/在册,且 HEAD 内脚本自测已齐')
+    return 0
+  }
+  if (!argv.includes('--apply')) {
+    const payload = { ok: true, action: 'preview', kind: c.kind, classes: c.classes, text: c.text }
+    console.log(argv.includes('--json') ? JSON.stringify(payload) : `🔎 下一条票(${c.kind}/${c.classes.join(',')}):\n${c.text}`)
+    return 0
+  }
+  const r = apply(c)
+  console.log(JSON.stringify({ action: 'apply', kind: c.kind, ...r }, null, 2))
+  return r.ok ? 0 : 2
+}
+
+try {
+  process.exitCode = main()
+} catch (e) {
+  console.error(`❌ autonomy-supply: ${e?.message ?? e}`)
+  process.exitCode = 2
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675" role="img" aria-label="AI 教育方法论课程封面">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1c1235"/>
+      <stop offset="0.5" stop-color="#5b2340"/>
+      <stop offset="1" stop-color="#c2410c"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.78" cy="0.2" r="0.55">
+      <stop offset="0" stop-color="#fdba74" stop-opacity="0.58"/>
+      <stop offset="1" stop-color="#fdba74" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="46" height="46" patternUnits="userSpaceOnUse">
+      <path d="M46 0H0V46" fill="none" stroke="#ffffff" stroke-opacity="0.07" stroke-width="1"/>
+    </pattern>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="18" stdDeviation="24" flood-color="#2a0a12" flood-opacity="0.48"/>
+    </filter>
+  </defs>
+  <rect width="1200" height="675" fill="url(#bg)"/>
+  <rect width="1200" height="675" fill="url(#grid)"/>
+  <rect width="1200" height="675" fill="url(#glow)"/>
+  <circle cx="1080" cy="610" r="240" fill="#fb923c" fill-opacity="0.13"/>
+  <circle cx="720" cy="60" r="150" fill="#fcd34d" fill-opacity="0.09"/>
+
+  <g transform="translate(76 118)">
+    <rect width="206" height="46" rx="23" fill="#ffffff" fill-opacity="0.13"/>
+    <circle cx="30" cy="23" r="7" fill="#fcd34d"/>
+    <text x="48" y="30" font-family="'Segoe UI','Microsoft YaHei','PingFang SC',sans-serif" font-size="21" font-weight="600" fill="#fef3c7">基础课程 · 6 课时</text>
+    <text x="0" y="168" font-family="'Segoe UI','Microsoft YaHei','PingFang SC',sans-serif" font-size="78" font-weight="800" fill="#ffffff">AI 教育方法论</text>
+    <text x="2" y="240" font-family="'Segoe UI','Microsoft YaHei','PingFang SC',sans-serif" font-size="31" font-weight="500" fill="#fed7aa">把 AI 用进每一堂真实的课</text>
+    <text x="2" y="304" font-family="'Segoe UI','Microsoft YaHei','PingFang SC',sans-serif" font-size="23" fill="#ffedd5" fill-opacity="0.8">教学设计 · 个性化学习路径 · 学情分析 · 教育伦理</text>
+  </g>
+
+  <g transform="translate(738 110)" filter="url(#shadow)">
+    <rect width="406" height="418" rx="26" fill="#2a1226" fill-opacity="0.7" stroke="#fdba74" stroke-opacity="0.28"/>
+    <g>
+      <path d="M203 190c-44-28-100-32-148-18v148c48-14 104-10 148 18z" fill="#fff7ed" fill-opacity="0.95"/>
+      <path d="M203 190c44-28 100-32 148-18v148c-48-14-104-10-148 18z" fill="#ffedd5" fill-opacity="0.92"/>
+      <path d="M203 190v148" stroke="#9a3412" stroke-width="4"/>
+      <g stroke="#c2410c" stroke-width="3" stroke-opacity="0.42" stroke-linecap="round">
+        <path d="M82 216c34-6 66-3 96 10"/>
+        <path d="M82 246c34-6 66-3 96 10"/>
+        <path d="M82 276c34-6 66-3 96 10"/>
+        <path d="M228 226c30-13 62-16 96-10"/>
+        <path d="M228 256c30-13 62-16 96-10"/>
+        <path d="M228 286c30-13 62-16 96-10"/>
+      </g>
+      <circle cx="203" cy="108" r="44" fill="#fbbf24"/>
+      <path d="M186 108l12 12 24-26" fill="none" stroke="#431407" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+      <g fill="#fdba74">
+        <circle cx="76" cy="92" r="8"/>
+        <circle cx="332" cy="86" r="6"/>
+        <circle cx="350" cy="122" r="9" fill="#fde68a"/>
+      </g>
+    </g>
+    <rect x="108" y="358" width="190" height="34" rx="17" fill="#fb923c" fill-opacity="0.25"/>
+    <text x="203" y="381" text-anchor="middle" font-family="'Segoe UI','Microsoft YaHei',sans-serif" font-size="16" font-weight="700" fill="#ffedd5">AI + 因材施教</text>
+  </g>
+</svg>

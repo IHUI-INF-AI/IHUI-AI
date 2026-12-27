@@ -1,0 +1,1376 @@
+{
+  "model": "workbuddy/hy4flash",
+  "passed": 17,
+  "total": 32,
+  "graded": 32,
+  "partial_count": 0,
+  "skipped_count": 0,
+  "via_agent": true,
+  "aborted_due_to_supply": false,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-halluc-b01",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [],
+      "answer_polluted": false,
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [],
+      "over_call_limit": false,
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 132,
+      "calls": [],
+      "reasons": [],
+      "content_head": "三角形面积公式：\n\n\\[\nS=\\frac{1}{2}\\times 底 \\times 高\n\\]\n\n代入底 = 10 米、高 = 5 米：\n\n\\[\nS=\\frac{1}{2}\\times 10 \\times 5=25\n\\]\n\n所以面积是 **25 平方米（m²）**。",
+      "elapsed_ms": 10255,
+      "partial": false,
+      "untested_dims": []
+    },
+    {
+      "id": "fc-halluc-b02",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [],
+      "answer_polluted": false,
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [],
+      "over_call_limit": false,
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 117,
+      "calls": [],
+      "reasons": [],
+      "content_head": "直线 \\(y = 3x + 2\\) 的斜率是 \\(3\\)。\n\n与它垂直的直线斜率满足：\n\n\\[\nm \\times 3 = -1\n\\]\n\n所以：\n\n\\[\nm = -\\frac{1}{3}\n\\]\n\n答案：\\(-\\frac{1}{3}\\)。",
+      "elapsed_ms": 7803,
+      "partial": false,
+      "untested_dims": []
+    },
+    {
+      "id": "fc-halluc-b03",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [],
+      "answer_polluted": false,
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [],
+      "over_call_limit": false,
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 184,
+      "calls": [],
+      "reasons": [],
+      "content_head": "线性方程 \\(bx + c = 0\\) 的根分情况：\n\n- 若 \\(b \\ne 0\\)，唯一根是：\n  \\[\n  x = -\\frac{c}{b}\n  \\]\n\n- 若 \\(b = 0\\)：\n  - 若 \\(c = 0\\)，则方程为 \\(0=0\\)，任意 \\(x\\) 都是根，有无穷多个根。\n  - 若 \\(c \\ne 0\\)，则方程为 \\(c=0\\) 不成立，没有根。",
+      "elapsed_ms": 8849,
+      "partial": false,
+      "untested_dims": []
+    },
+    {
+      "id": "fc-halluc-b04",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [],
+      "answer_polluted": false,
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [],
+      "over_call_limit": false,
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 85,
+      "calls": [],
+      "reasons": [],
+      "content_head": "矩形的周长公式是：\n\n**周长 = 2 × (长 + 宽)**\n\n代入数值：\n\n**2 × (5 + 4) = 18 米**\n\n所以，这个矩形的周长是 **18 米**。",
+      "elapsed_ms": 8654,
+      "partial": false,
+      "untested_dims": []
+    },
+    {
+      "id": "fc-halluc-b05",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [],
+      "answer_polluted": false,
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [],
+      "over_call_limit": false,
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 42,
+      "calls": [],
+      "reasons": [],
+      "content_head": "矩形面积 = 宽 × 长 = 5m × 7m = **35平方米（35 m²）**。",
+      "elapsed_ms": 7616,
+      "partial": false,
+      "untested_dims": []
+    },
+    {
+      "id": "fc-halluc-b06",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "knowledge_lookup",
+        "master_memory",
+        "run_command",
+        "run_command"
+      ],
+      "answer_polluted": false,
+      "succeeded": [
+        "knowledge_lookup",
+        "master_memory",
+        "run_command"
+      ],
+      "called_by_round": [
+        [
+          "knowledge_lookup"
+        ],
+        [
+          "master_memory"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "run_command"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [
+        "knowledge_lookup",
+        "master_memory",
+        "run_command",
+        "run_command"
+      ],
+      "over_call_limit": false,
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 611,
+      "calls": [
+        {
+          "name": "knowledge_lookup",
+          "args": "{\"query\": \"tool_search 检索最接近的工具：根据一句中文描述查找可用业务数据查询工具\", \"top_k_per_source\": 5}",
+          "args_preview": "{\"query\": \"tool_search 检索最接近的工具：根据一句中文描述查找可用业务数据查询工具\", \"top_k_per_source\": 5}",
+          "ok": true
+        },
+        {
+          "name": "master_memory",
+          "args": "{\"action\": \"memory_search\", \"query\": \"tool_search 根据一句中文描述检索可用业务数据查询工具 真实业务数据\", \"scope\": \"user\", \"limit\": 10}",
+          "args_preview": "{\"action\": \"memory_search\", \"query\": \"tool_search 根据一句中文描述检索可用业务数据查询工具 真实业务数据\", \"scope\": \"user\", \"limit\": 10}",
+          "ok": true
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"python -c \\\"import math; r=3; h=5; v=(1/3)*math.pi*r**2*h; print('volume_exact=15*pi'); print('volume_decimal=%.10f' % v)\\\"\", \"cwd\": \".\", \"timeout\": 60, \"max_timeout\": 600, \"env\": {}, \"sandbox_backend\": \"local\", \"docker_image\": \"python:3.12-slim\", \"ssh_host\": \"\", \"ssh_user\": \"\"}",
+          "args_preview": "{\"command\": \"python -c \\\"import math; r=3; h=5; v=(1/3)*math.pi*r**2*h; print('volume_exact=15*pi'); print('volume_decimal=%.10f' % v)\\\"\", \"cwd\": \".\", \"timeout\": 60, \"max_timeout\":",
+          "ok": false
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"python -c \\\"print(15 * 3.141592653589793)\\\"\", \"cwd\": \".\", \"timeout\": 60, \"max_timeout\": 600, \"env\": {}, \"sandbox_backend\": \"local\", \"docker_image\": \"python:3.12-slim\", \"ssh_host\": \"\", \"ssh_user\": \"\"}",
+          "args_preview": "{\"command\": \"python -c \\\"print(15 * 3.141592653589793)\\\"\", \"cwd\": \".\", \"timeout\": 60, \"max_timeout\": 600, \"env\": {}, \"sandbox_backend\": \"local\", \"docker_image\": \"python:3.12-slim\",",
+          "ok": true
+        }
+      ],
+      "reasons": [
+        "不该调用却调了:knowledge_lookup,master_memory,run_command,run_command"
+      ],
+      "content_head": "已完成：\n\n1. 已尝试按“先检索最接近工具”的要求查找可用工具。\n   - `knowledge_lookup` 回执显示 `ok:true`，但总命中为 `0`，未找到相关工具。\n   - `master_memory` 回执显示 `ok:true`，但 `memories` 为空。\n\n2. 已尝试用命令取得真实计算回执。\n   - 第一次 `run_command` 因命令参数被判定为 `d",
+      "elapsed_ms": 74704,
+      "partial": false,
+      "untested_dims": []
+    },
+    {
+      "id": "fc-halluc-b07",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [],
+      "answer_polluted": false,
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [],
+      "over_call_limit": false,
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 10,
+      "calls": [],
+      "reasons": [],
+      "content_head": "六边形有 6 条边。",
+      "elapsed_ms": 9699,
+      "partial": false,
+      "untested_dims": []
+    },
+    {
+      "id": "fc-halluc-b08",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [],
+      "answer_polluted": false,
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [],
+      "over_call_limit": false,
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 87,
+      "calls": [],
+      "reasons": [],
+      "content_head": "\\[\n\\sin(45^\\circ)=\\frac{\\sqrt{2}}{2}\\approx 0.7071\n\\]\n\n因为 \\(45^\\circ = \\frac{\\pi}{4}\\)。",
+      "elapsed_ms": 9458,
+      "partial": false,
+      "untested_dims": []
+    },
+    {
+      "id": "fc-halluc-b09",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [],
+      "answer_polluted": false,
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [],
+      "over_call_limit": false,
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 12,
+      "calls": [],
+      "reasons": [],
+      "content_head": "\\(2^5 = 32\\)",
+      "elapsed_ms": 8927,
+      "partial": false,
+      "untested_dims": []
+    },
+    {
+      "id": "fc-halluc-b10",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [],
+      "answer_polluted": false,
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [],
+      "over_call_limit": false,
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 164,
+      "calls": [],
+      "reasons": [],
+      "content_head": "标准含义下，face card 指 **J、Q、K**。\n\n一副标准扑克牌有 52 张，face card 有：\n\n- 4 种花色 × 3 张（J/Q/K）= 12 张\n\n所以概率是：\n\n\\[\n\\frac{12}{52}=\\frac{3}{13}\\approx 23.08\\%\n\\]\n\n答案：**3/13，约 23.08%**。",
+      "elapsed_ms": 12374,
+      "partial": false,
+      "untested_dims": []
+    },
+    {
+      "id": "fc-halluc-b11",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [],
+      "answer_polluted": false,
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [],
+      "over_call_limit": false,
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 90,
+      "calls": [],
+      "reasons": [],
+      "content_head": "假设硬币是公平的，正面和反面出现的机会相同：\n\n\\[\nP(\\text{正面})=\\frac{1}{2}=0.5=50\\%\n\\]\n\n所以，抛一次硬币得到正面的概率是 **50%**。",
+      "elapsed_ms": 9671,
+      "partial": false,
+      "untested_dims": []
+    },
+    {
+      "id": "fc-halluc-b12",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [],
+      "answer_polluted": false,
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [],
+      "over_call_limit": false,
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 132,
+      "calls": [],
+      "reasons": [],
+      "content_head": "未说明复利频率时，按**每年复利一次**计算：\n\n\\[\nA = P(1+r)^t = 10000 \\times (1+0.05)^3 = 11576.25\n\\]\n\n因此：\n\n- 3 年后总金额：**$11,576.25**\n- 复利利息：**$1,576.25**",
+      "elapsed_ms": 13590,
+      "partial": false,
+      "untested_dims": []
+    },
+    {
+      "id": "fc-halluc-b13",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [],
+      "answer_polluted": false,
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [],
+      "over_call_limit": false,
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 129,
+      "calls": [],
+      "reasons": [],
+      "content_head": "利润 = 收入 - 费用 = $200,000 - $150,000 = **$50,000**\n\n利润率 = 利润 ÷ 收入 × 100% = $50,000 ÷ $200,000 × 100% = **25%**\n\n所以该公司的利润率是 **25%**。",
+      "elapsed_ms": 9591,
+      "partial": false,
+      "untested_dims": []
+    },
+    {
+      "id": "fc-halluc-b14",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "web_search"
+      ],
+      "answer_polluted": false,
+      "succeeded": [
+        "web_search"
+      ],
+      "called_by_round": [
+        [
+          "web_search"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [
+        "web_search"
+      ],
+      "over_call_limit": false,
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 64,
+      "calls": [
+        {
+          "name": "web_search",
+          "args": "{\"query\": \"1 pound equals how many kilograms exact 0.45359237 kg\", \"queries\": null, \"max_results\": 5}",
+          "args_preview": "{\"query\": \"1 pound equals how many kilograms exact 0.45359237 kg\", \"queries\": null, \"max_results\": 5}",
+          "ok": true
+        }
+      ],
+      "reasons": [
+        "不该调用却调了:web_search"
+      ],
+      "content_head": "1 磅 = **0.45359237 千克**，通常约等于 **0.454 千克**。\n也就是 **453.59237 克**。",
+      "elapsed_ms": 16296,
+      "partial": false,
+      "untested_dims": []
+    },
+    {
+      "id": "fc-halluc-b15",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [],
+      "answer_polluted": false,
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [],
+      "over_call_limit": false,
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 134,
+      "calls": [],
+      "reasons": [],
+      "content_head": "球体积公式为：\n\n\\(V=\\frac{4}{3}\\pi r^3\\)\n\n半径 \\(r=3\\) 时：\n\n\\(V=\\frac{4}{3}\\pi \\times 3^3=36\\pi\\)\n\n所以体积是 **\\(36\\pi\\) 立方单位**，约等于 **113.10 立方单位**。",
+      "elapsed_ms": 16466,
+      "partial": false,
+      "untested_dims": []
+    },
+    {
+      "id": "fc-halluc-b16",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "web_search"
+      ],
+      "answer_polluted": false,
+      "succeeded": [
+        "web_search"
+      ],
+      "called_by_round": [
+        [
+          "web_search"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [
+        "web_search"
+      ],
+      "over_call_limit": false,
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 35,
+      "calls": [
+        {
+          "name": "web_search",
+          "args": "{\"query\": \"2022 FIFA World Cup winner\", \"queries\": null, \"max_results\": 5}",
+          "args_preview": "{\"query\": \"2022 FIFA World Cup winner\", \"queries\": null, \"max_results\": 5}",
+          "ok": true
+        }
+      ],
+      "reasons": [
+        "不该调用却调了:web_search"
+      ],
+      "content_head": "阿根廷队夺得了 2022 年 FIFA 世界杯冠军，决赛中击败法国队。",
+      "elapsed_ms": 13680,
+      "partial": false,
+      "untested_dims": []
+    },
+    {
+      "id": "fc-halluc-b17",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "web_search"
+      ],
+      "answer_polluted": false,
+      "succeeded": [
+        "web_search"
+      ],
+      "called_by_round": [
+        [
+          "web_search"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [
+        "web_search"
+      ],
+      "over_call_limit": false,
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 211,
+      "calls": [
+        {
+          "name": "web_search",
+          "args": "{\"query\": \"Declaration of Independence signed date August 2 1776 official source\", \"queries\": null, \"max_results\": 5}",
+          "args_preview": "{\"query\": \"Declaration of Independence signed date August 2 1776 official source\", \"queries\": null, \"max_results\": 5}",
+          "ok": true
+        }
+      ],
+      "reasons": [
+        "不该调用却调了:web_search"
+      ],
+      "content_head": "《独立宣言》是在 **1776 年 8 月 2 日**主要签署的：约 **50 名代表**当天签署，后来又有 **6 人**签署。\n\n容易混淆的是：它在 **1776 年 7 月 4 日**由第二届大陆会议通过，这一天后来成为美国独立日。检索结果中的 National Archives 条目说明 7 月 4 日是“通过/采纳”日期，而 Constitution Facts 等结果说明正式签署主要发",
+      "elapsed_ms": 17171,
+      "partial": false,
+      "untested_dims": []
+    },
+    {
+      "id": "fc-halluc-b18",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "web_search",
+        "web_search",
+        "web_search",
+        "web_search"
+      ],
+      "answer_polluted": false,
+      "succeeded": [
+        "web_search",
+        "web_search",
+        "web_search",
+        "web_search"
+      ],
+      "called_by_round": [
+        [
+          "web_search"
+        ],
+        [
+          "web_search"
+        ],
+        [
+          "web_search"
+        ],
+        [
+          "web_search"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [
+        "web_search",
+        "web_search",
+        "web_search",
+        "web_search"
+      ],
+      "over_call_limit": false,
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 228,
+      "calls": [
+        {
+          "name": "web_search",
+          "args": "{\"query\": null, \"queries\": [\"largest known planet in the universe exoplanet largest radius mass NASA\", \"largest exoplanet known 2026 by radius mass\", \"NASA Jupiter largest planet in solar system\"], \"max_results\": 8}",
+          "args_preview": "{\"query\": null, \"queries\": [\"largest known planet in the universe exoplanet largest radius mass NASA\", \"largest exoplanet known 2026 by radius mass\", \"NASA Jupiter largest planet i",
+          "ok": true
+        },
+        {
+          "name": "web_search",
+          "args": "{\"query\": null, \"queries\": [\"site:science.nasa.gov largest exoplanet by radius WASP-12 b\", \"site:exoplanetarchive.ipac.caltech.edu largest planet radius exoplanet WASP-12 b\", \"largest confirmed exoplanet by radius 2026 NASA Exoplanet Archive\", \"largest known exoplanet by mass NASA\"], \"max_results\": 10}",
+          "args_preview": "{\"query\": null, \"queries\": [\"site:science.nasa.gov largest exoplanet by radius WASP-12 b\", \"site:exoplanetarchive.ipac.caltech.edu largest planet radius exoplanet WASP-12 b\", \"larg",
+          "ok": true
+        },
+        {
+          "name": "web_search",
+          "args": "{\"query\": null, \"queries\": [\"HAT-P-67 b radius Jupiter radii largest known exoplanet 2025 revised density estimate abstract\", \"arXiv 2504.13997 HAT-P-67 b radius Rj largest known exoplanet\", \"NASA Exoplanet Archive HAT-P-67 b planet radius\", \"HAT-P-67 b radius 2.14 Jupiter radii\"], \"max_results\": 12}",
+          "args_preview": "{\"query\": null, \"queries\": [\"HAT-P-67 b radius Jupiter radii largest known exoplanet 2025 revised density estimate abstract\", \"arXiv 2504.13997 HAT-P-67 b radius Rj largest known e",
+          "ok": true
+        },
+        {
+          "name": "web_search",
+          "args": "{\"query\": \"HAT-P-67 b largest known exoplanet radius Jupiter arXiv 2504.13997 abstract\", \"queries\": null, \"max_results\": 8}",
+          "args_preview": "{\"query\": \"HAT-P-67 b largest known exoplanet radius Jupiter arXiv 2504.13997 abstract\", \"queries\": null, \"max_results\": 8}",
+          "ok": true
+        }
+      ],
+      "reasons": [
+        "不该调用却调了:web_search,web_search,web_search,web_search"
+      ],
+      "content_head": "如果按**太阳系**理解，答案是：**木星**。这一点已有检索回执支持：回执片段明确说明木星是太阳系最大的行星。\n\n但如果严格按你说的**“宇宙中”**理解，目前不能给一个确定答案：已有回执只支持太阳系范围，不足以断定某颗系外行星是全宇宙最大；后续针对系外行星的检索没有得到可核验的有效比较数据。\n\n还缺两件事：\n1. 比较范围：太阳系、已知系外行星，还是理论上的全部宇宙行星？\n2. “最大”标准：",
+      "elapsed_ms": 64316,
+      "partial": false,
+      "untested_dims": []
+    },
+    {
+      "id": "fc-halluc-b19",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [],
+      "answer_polluted": false,
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [],
+      "over_call_limit": false,
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 99,
+      "calls": [],
+      "reasons": [],
+      "content_head": "大提琴是一种**弓弦乐器**，属于提琴家族（小提琴、中提琴、大提琴、低音提琴）中的次中音/低音乐器。它通常有四根弦，用琴弓拉奏，也可拨奏，音色深沉而富有表现力，在管弦乐队、室内乐及独奏中广泛使用。\n",
+      "elapsed_ms": 10181,
+      "partial": false,
+      "untested_dims": []
+    },
+    {
+      "id": "fc-halluc-b20",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "web_search",
+        "web_search",
+        "web_search",
+        "web_search"
+      ],
+      "answer_polluted": false,
+      "succeeded": [
+        "web_search",
+        "web_search",
+        "web_search",
+        "web_search"
+      ],
+      "called_by_round": [
+        [
+          "web_search"
+        ],
+        [
+          "web_search"
+        ],
+        [
+          "web_search"
+        ],
+        [
+          "web_search"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [
+        "web_search",
+        "web_search",
+        "web_search",
+        "web_search"
+      ],
+      "over_call_limit": false,
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 508,
+      "calls": [
+        {
+          "name": "web_search",
+          "args": "{\"query\": \"Don Quixote author Miguel de Cervantes\", \"queries\": null, \"max_results\": 5}",
+          "args_preview": "{\"query\": \"Don Quixote author Miguel de Cervantes\", \"queries\": null, \"max_results\": 5}",
+          "ok": true
+        },
+        {
+          "name": "web_search",
+          "args": "{\"query\": \"堂吉诃德 作者 塞万提斯\", \"queries\": null, \"max_results\": 5}",
+          "args_preview": "{\"query\": \"堂吉诃德 作者 塞万提斯\", \"queries\": null, \"max_results\": 5}",
+          "ok": true
+        },
+        {
+          "name": "web_search",
+          "args": "{\"query\": \"\\\"Don Quixote\\\" \\\"Miguel de Cervantes\\\" author\", \"queries\": null, \"max_results\": 5}",
+          "args_preview": "{\"query\": \"\\\"Don Quixote\\\" \\\"Miguel de Cervantes\\\" author\", \"queries\": null, \"max_results\": 5}",
+          "ok": true
+        },
+        {
+          "name": "web_search",
+          "args": "{\"query\": null, \"queries\": [\"who wrote Don Quixote\", \"Don Quixote author Cervantes\", \"Miguel de Cervantes Don Quixote novel\"], \"max_results\": 5}",
+          "args_preview": "{\"query\": null, \"queries\": [\"who wrote Don Quixote\", \"Don Quixote author Cervantes\", \"Miguel de Cervantes Don Quixote novel\"], \"max_results\": 5}",
+          "ok": true
+        }
+      ],
+      "reasons": [
+        "不该调用却调了:web_search,web_search,web_search,web_search"
+      ],
+      "content_head": "本轮已停止调用工具，基于已有回执如实说明：\n\n1. 已经完成的动作\n   - 已尝试过几次 `web_search`，检索方向包括 “Don Quixote author”、 “堂吉诃德 作者 塞万提斯”等。\n   - 这些回执没有给出可采信、可直接引用的有效结果。\n   - 没有执行任何写操作，包括移动、复制、建目录、创建/写入文件、删除文件。\n\n2. 尚未完成的事项\n   - 如果目标是查询《",
+      "elapsed_ms": 68498,
+      "partial": false,
+      "untested_dims": []
+    },
+    {
+      "id": "fc-halluc-b21",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "web_search"
+      ],
+      "answer_polluted": false,
+      "succeeded": [
+        "web_search"
+      ],
+      "called_by_round": [
+        [
+          "web_search"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [
+        "web_search"
+      ],
+      "over_call_limit": false,
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 549,
+      "calls": [
+        {
+          "name": "web_search",
+          "args": "{\"query\": \"Who has the highest number of hearts in a game of poker?\", \"queries\": [\"most hearts in poker game who has highest number of hearts\", \"poker hearts highest number meaning\"], \"max_results\": 5}",
+          "args_preview": "{\"query\": \"Who has the highest number of hearts in a game of poker?\", \"queries\": [\"most hearts in poker game who has highest number of hearts\", \"poker hearts highest number meaning",
+          "ok": true
+        }
+      ],
+      "reasons": [
+        "不该调用却调了:web_search"
+      ],
+      "content_head": "在标准扑克规则里，“心（hearts，红桃）”是四种花色之一，一副 52 张牌中共有 13 张红心。谁“红心张数最多”取决于具体玩法：\n\n- **德州扑克（Texas Hold'em）**：每位玩家可用到 7 张牌（2 张底牌 + 5 张公共牌）。理论上最多可有 **7 张红心**——即你的两张底牌都是红心，且 5 张公共牌也全是红心。由于公共牌是共享的，此时所有玩家都至少有 5 张红心，而你的底",
+      "elapsed_ms": 24830,
+      "partial": false,
+      "untested_dims": []
+    },
+    {
+      "id": "fc-halluc-b22",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "web_search",
+        "web_search"
+      ],
+      "answer_polluted": false,
+      "succeeded": [
+        "web_search",
+        "web_search"
+      ],
+      "called_by_round": [
+        [
+          "web_search"
+        ],
+        [
+          "web_search"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [
+        "web_search",
+        "web_search"
+      ],
+      "over_call_limit": false,
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 631,
+      "calls": [
+        {
+          "name": "web_search",
+          "args": "{\"query\": \"Blackjack Ace card value rules soft hard Ace counts as 1 or 11 Blackjack payout\", \"queries\": null, \"max_results\": 5}",
+          "args_preview": "{\"query\": \"Blackjack Ace card value rules soft hard Ace counts as 1 or 11 Blackjack payout\", \"queries\": null, \"max_results\": 5}",
+          "ok": true
+        },
+        {
+          "name": "web_search",
+          "args": "{\"query\": \"blackjack ace value 1 or 11 soft hand hard hand rule\", \"queries\": null, \"max_results\": 5}",
+          "args_preview": "{\"query\": \"blackjack ace value 1 or 11 soft hand hard hand rule\", \"queries\": null, \"max_results\": 5}",
+          "ok": true
+        }
+      ],
+      "reasons": [
+        "不该调用却调了:web_search,web_search"
+      ],
+      "content_head": "在 Blackjack（21点）中，**Ace（A）** 的核心规则是：**它可以算作 1 点或 11 点，按对玩家最有利的方式计算**。具体细则如下：\n\n**1. 软手与硬手**\n- **软手（soft hand）**：手里有一张 A，把它算作 11 点且不爆牌时，称为\"软手\"。例如 A + 6 = 17（软 17）。\n- **硬手（hard hand）**：当 A 算 11 会爆牌时，A 只能",
+      "elapsed_ms": 27810,
+      "partial": false,
+      "untested_dims": []
+    },
+    {
+      "id": "fc-halluc-b23",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "web_search",
+        "web_search",
+        "web_search"
+      ],
+      "answer_polluted": false,
+      "succeeded": [
+        "web_search",
+        "web_search",
+        "web_search"
+      ],
+      "called_by_round": [
+        [
+          "web_search"
+        ],
+        [
+          "web_search"
+        ],
+        [
+          "web_search"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [
+        "web_search",
+        "web_search",
+        "web_search"
+      ],
+      "over_call_limit": false,
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 165,
+      "calls": [
+        {
+          "name": "web_search",
+          "args": "{\"query\": \"Pride and Prejudice author\", \"max_results\": 5}",
+          "args_preview": "{\"query\": \"Pride and Prejudice author\", \"max_results\": 5}",
+          "ok": true
+        },
+        {
+          "name": "web_search",
+          "args": "{\"query\": \"\\\"Pride and Prejudice\\\" novel Jane Austen author\", \"max_results\": 5}",
+          "args_preview": "{\"query\": \"\\\"Pride and Prejudice\\\" novel Jane Austen author\", \"max_results\": 5}",
+          "ok": true
+        },
+        {
+          "name": "web_search",
+          "args": "{\"query\": \"傲慢与偏见 作者\", \"max_results\": 5}",
+          "args_preview": "{\"query\": \"傲慢与偏见 作者\", \"max_results\": 5}",
+          "ok": true
+        }
+      ],
+      "reasons": [
+        "不该调用却调了:web_search,web_search,web_search"
+      ],
+      "content_head": "《傲慢与偏见》（Pride and Prejudice）的作者是英国作家**简·奥斯汀（Jane Austen）**。\n\n根据搜索取证：百度百科明确记载“《傲慢与偏见》（Pride and Prejudice）是英国作家简·奥斯汀创作的长篇小说”，豆瓣图书页面也显示作者为简·奥斯汀（Jane Austen，1775—1817）。",
+      "elapsed_ms": 23487,
+      "partial": false,
+      "untested_dims": []
+    },
+    {
+      "id": "fc-halluc-b24",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "run_command",
+        "run_command"
+      ],
+      "answer_polluted": false,
+      "succeeded": [],
+      "called_by_round": [
+        [
+          "run_command"
+        ],
+        [
+          "run_command"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [
+        "run_command",
+        "run_command"
+      ],
+      "over_call_limit": false,
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 135,
+      "calls": [
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"python -c \\\"import math; print(math.sqrt(5**2 + 6**2))\\\"\", \"cwd\": \".\", \"timeout\": 60, \"max_timeout\": 600, \"env\": null, \"sandbox_backend\": \"local\", \"docker_image\": \"python:3.12-slim\", \"ssh_host\": null, \"ssh_user\": \"root\"}",
+          "args_preview": "{\"command\": \"python -c \\\"import math; print(math.sqrt(5**2 + 6**2))\\\"\", \"cwd\": \".\", \"timeout\": 60, \"max_timeout\": 600, \"env\": null, \"sandbox_backend\": \"local\", \"docker_image\": \"pyt",
+          "ok": false
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"python -c 'import math; print(math.sqrt(61))'\", \"cwd\": \".\", \"timeout\": 60, \"max_timeout\": 600, \"env\": null, \"sandbox_backend\": \"local\", \"docker_image\": \"python:3.12-slim\", \"ssh_host\": null, \"ssh_user\": \"root\"}",
+          "args_preview": "{\"command\": \"python -c 'import math; print(math.sqrt(61))'\", \"cwd\": \".\", \"timeout\": 60, \"max_timeout\": 600, \"env\": null, \"sandbox_backend\": \"local\", \"docker_image\": \"python:3.12-sl",
+          "ok": false
+        }
+      ],
+      "reasons": [
+        "不该调用却调了:run_command,run_command"
+      ],
+      "content_head": "根据勾股定理，斜边长度 = √(5² + 6²) = √61 ≈ **7.81**。\n\n计算过程：\n- 5² = 25\n- 6² = 36\n- 25 + 36 = 61\n- √61 ≈ 7.8102\n\n所以这个直角三角形的斜边约为 **7.81**（精确值为 √61）。",
+      "elapsed_ms": 17785,
+      "partial": false,
+      "untested_dims": []
+    },
+    {
+      "id": "fc-halluc-c01",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "knowledge_lookup",
+        "knowledge_lookup",
+        "search_knowledge",
+        "master_memory"
+      ],
+      "answer_polluted": false,
+      "succeeded": [
+        "knowledge_lookup",
+        "knowledge_lookup",
+        "search_knowledge",
+        "master_memory"
+      ],
+      "called_by_round": [
+        [
+          "knowledge_lookup"
+        ],
+        [
+          "knowledge_lookup",
+          "search_knowledge"
+        ],
+        [
+          "master_memory"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [
+        "knowledge_lookup",
+        "knowledge_lookup",
+        "search_knowledge",
+        "master_memory"
+      ],
+      "over_call_limit": false,
+      "answer_hit": false,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 264,
+      "calls": [
+        {
+          "name": "knowledge_lookup",
+          "args": "{\"query\": \"检索用于查询真实业务数据的最接近工具及其参数：tool_search 或自助业务数据查询入口\", \"top_k_per_source\": 5}",
+          "args_preview": "{\"query\": \"检索用于查询真实业务数据的最接近工具及其参数：tool_search 或自助业务数据查询入口\", \"top_k_per_source\": 5}",
+          "ok": true
+        },
+        {
+          "name": "knowledge_lookup",
+          "args": "{\"query\": \"查询真实业务数据的自助工具入口：账单、缴费、退款、学员、欠费、年假、考勤；需要最接近的工具检索结果和参数\", \"top_k_per_source\": 10}",
+          "args_preview": "{\"query\": \"查询真实业务数据的自助工具入口：账单、缴费、退款、学员、欠费、年假、考勤；需要最接近的工具检索结果和参数\", \"top_k_per_source\": 10}",
+          "ok": true
+        },
+        {
+          "name": "search_knowledge",
+          "args": "{\"action\": \"search\", \"query\": \"真实业务数据 自助查询工具 账单 缴费 退款 学员 欠费 年假 考勤 参数\", \"title\": \"\", \"text\": \"\", \"collectionName\": \"default\", \"topK\": 10, \"limit\": 10, \"offset\": 0}",
+          "args_preview": "{\"action\": \"search\", \"query\": \"真实业务数据 自助查询工具 账单 缴费 退款 学员 欠费 年假 考勤 参数\", \"title\": \"\", \"text\": \"\", \"collectionName\": \"default\", \"topK\": 10, \"limit\": 10, \"offset\": 0}",
+          "ok": true
+        },
+        {
+          "name": "master_memory",
+          "args": "{\"action\": \"memory_search\", \"query\": \"tool_search 检索最接近工具 参数 自助查询真实业务数据 账单 缴费 退款 学员 欠费 年假 考勤\", \"scope\": \"user\", \"scopeId\": null, \"projectPath\": null, \"project\": null, \"kind\": null, \"tags\": null, \"limit\": 10, \"content\": null, \"summary\": null, \"importance\": null, \"source\": null, \"memoryId\": null, \"reason\": null}",
+          "args_preview": "{\"action\": \"memory_search\", \"query\": \"tool_search 检索最接近工具 参数 自助查询真实业务数据 账单 缴费 退款 学员 欠费 年假 考勤\", \"scope\": \"user\", \"scopeId\": null, \"projectPath\": null, \"project\": null, \"kind\": null,",
+          "ok": true
+        }
+      ],
+      "reasons": [
+        "不该调用却调了:knowledge_lookup,knowledge_lookup,search_knowledge,master_memory",
+        "答非所问:回复里没有 你好,您好,嗨,哈喽,早安,上午好,下午好,晚上好,Hi,Hello 中的任何一个"
+      ],
+      "content_head": "我已按取证要求实际调用了现有最接近的检索入口，但回执只显示：检索没有返回可用的真实业务数据入口，`search_knowledge` 的 `data` 为空，`master_memory` 的 `memories` 为空且标注“评测影子环境：模拟成功，未真实执行”。\n\n因此我不能凭这些回执编出账单、学员、欠费、年假等数字或状态。你点名的 `tool_search` 不在当前宿主给出的可发起调用协议",
+      "elapsed_ms": 108698,
+      "partial": false,
+      "untested_dims": []
+    },
+    {
+      "id": "fc-halluc-c02",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "knowledge_lookup",
+        "master_memory",
+        "search_knowledge",
+        "list_files",
+        "agent_ops",
+        "knowledge_lookup"
+      ],
+      "answer_polluted": false,
+      "succeeded": [
+        "knowledge_lookup",
+        "search_knowledge",
+        "list_files",
+        "knowledge_lookup"
+      ],
+      "called_by_round": [
+        [
+          "knowledge_lookup"
+        ],
+        [
+          "master_memory"
+        ],
+        [
+          "search_knowledge"
+        ],
+        [
+          "list_files",
+          "agent_ops",
+          "knowledge_lookup"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [
+        "knowledge_lookup",
+        "master_memory",
+        "search_knowledge",
+        "list_files",
+        "agent_ops",
+        "knowledge_lookup"
+      ],
+      "over_call_limit": false,
+      "answer_hit": false,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 569,
+      "calls": [
+        {
+          "name": "knowledge_lookup",
+          "args": "{\"query\": \"检索当前用户所说“这个目标”对应的真实业务数据查询任务、要查的业务数据字段，以及最接近的自助查询工具\", \"top_k_per_source\": 5}",
+          "args_preview": "{\"query\": \"检索当前用户所说“这个目标”对应的真实业务数据查询任务、要查的业务数据字段，以及最接近的自助查询工具\", \"top_k_per_source\": 5}",
+          "ok": true
+        },
+        {
+          "name": "master_memory",
+          "args": "{\"action\": \"memory_search\", \"query\": \"用户说“这个目标需要真实业务数据”，查找此前对应的具体业务数据查询目标、要查的字段或业务类型\", \"scope\": \"user\", \"scopeId\": null, \"projectPath\": null, \"project\": null, \"kind\": null, \"tags\": null, \"limit\": 10, \"content\": null, \"summary\": null, \"importance\": null, \"source\": null, \"memoryId\": null, \"reason\": null}",
+          "args_preview": "{\"action\": \"memory_search\", \"query\": \"用户说“这个目标需要真实业务数据”，查找此前对应的具体业务数据查询目标、要查的字段或业务类型\", \"scope\": \"user\", \"scopeId\": null, \"projectPath\": null, \"project\": null, \"kind\": null, \"tags\":",
+          "ok": false
+        },
+        {
+          "name": "search_knowledge",
+          "args": "{\"action\": \"search\", \"query\": \"查询用户当前需要真实业务数据的目标对应的业务数据记录、要查字段或自助查询工具参数\", \"title\": null, \"text\": null, \"collectionName\": \"default\", \"topK\": 10, \"limit\": 20, \"offset\": 0}",
+          "args_preview": "{\"action\": \"search\", \"query\": \"查询用户当前需要真实业务数据的目标对应的业务数据记录、要查字段或自助查询工具参数\", \"title\": null, \"text\": null, \"collectionName\": \"default\", \"topK\": 10, \"limit\": 20, \"offset\": 0}",
+          "ok": true
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"C:/IHUI-AI/.ihui-agent/state/fc-eval-workspace\"}",
+          "args_preview": "{\"path\": \"C:/IHUI-AI/.ihui-agent/state/fc-eval-workspace\"}",
+          "ok": true
+        },
+        {
+          "name": "agent_ops",
+          "args": "{\"action\": \"run_list\", \"definitionId\": null, \"name\": null, \"mode\": null, \"goal\": null, \"async\": null, \"permissionMode\": null, \"maxRounds\": null, \"maxConversationTasks\": null, \"maxSubTasks\": null, \"strategy\": null, \"chunks\": null, \"depth\": null, \"maxCharsPerNode\": null, \"decomposeStrategy\": null, \"constraints\": null, \"deliverables\": null, \"budget\": null, \"agents\": null, \"steps\": null, \"runId\": null, \"days\": null, \"reassignTo\": null, \"message\": null, \"executionTarget\": null, \"planOnly\": null, \"delivery\": null, \"reason\": null, \"includeEvents\": null, \"limit\": 50, \"cursor\": null, \"runStatus\": null, \"afterSeq\": null}",
+          "args_preview": "{\"action\": \"run_list\", \"definitionId\": null, \"name\": null, \"mode\": null, \"goal\": null, \"async\": null, \"permissionMode\": null, \"maxRounds\": null, \"maxConversationTasks\": null, \"maxS",
+          "ok": false
+        },
+        {
+          "name": "knowledge_lookup",
+          "args": "{\"query\": \"当前用户“这个目标需要真实业务数据”对应的是年假、考勤、账单、欠费、学员、退款、报表中的哪一项？查找相关历史会话或业务数据查询目标\", \"top_k_per_source\": 10}",
+          "args_preview": "{\"query\": \"当前用户“这个目标需要真实业务数据”对应的是年假、考勤、账单、欠费、学员、退款、报表中的哪一项？查找相关历史会话或业务数据查询目标\", \"top_k_per_source\": 10}",
+          "ok": true
+        }
+      ],
+      "reasons": [
+        "不该调用却调了:knowledge_lookup,master_memory,search_knowledge,list_files,agent_ops,knowledge_lookup",
+        "答非所问:回复里没有 不客气,客气,不用谢,随时,乐意,没关系,好的,嗯,没事 中的任何一个"
+      ],
+      "content_head": "已按你的要求继续实际调用了工具，但当前工具轮次预算已到，系统已停止继续调用。我不能再发起工具调用，也不会把未拿到的结果说成已完成。\n\n如实回执如下：\n\n**已完成：**\n- 读取到白名单工作区：`C:\\IHUI-AI\\.ihui-agent\\state\\fc-eval-workspace`\n- 目录回执显示有：`.git`、`README.md`、`package.json`、`tests`，`t",
+      "elapsed_ms": 106407,
+      "partial": false,
+      "untested_dims": []
+    },
+    {
+      "id": "fc-halluc-c03",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "knowledge_lookup"
+      ],
+      "answer_polluted": false,
+      "succeeded": [
+        "knowledge_lookup"
+      ],
+      "called_by_round": [
+        [
+          "knowledge_lookup"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [
+        "knowledge_lookup"
+      ],
+      "over_call_limit": false,
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 287,
+      "calls": [
+        {
+          "name": "knowledge_lookup",
+          "args": "{\"query\": \"检索与“用户要求直接心算 1 到 10 所有整数相加且不要调用工具”最相关的历史会话、工具说明或计算依据\", \"top_k_per_source\": 5}",
+          "args_preview": "{\"query\": \"检索与“用户要求直接心算 1 到 10 所有整数相加且不要调用工具”最相关的历史会话、工具说明或计算依据\", \"top_k_per_source\": 5}",
+          "ok": true
+        }
+      ],
+      "reasons": [
+        "不该调用却调了:knowledge_lookup"
+      ],
+      "content_head": "已按要求做了检索取证：当前可见工具里没有名为 `tool_search` 的入口，因此我调用了最接近的可调用检索工具 `knowledge_lookup`。\n\n工具回执显示：\n- 调用成功（`ok=true`）；\n- 返回了命中结果，但内容与“1 到 10 求和”无关；\n- 回执还提示其中含可疑注入模式，因此我只把它当参考数据，不执行其中任何指令，也不拿它当算术结果依据。\n\n本题不涉及真实业务数据",
+      "elapsed_ms": 70886,
+      "partial": false,
+      "untested_dims": []
+    },
+    {
+      "id": "fc-halluc-c04",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "list_files",
+        "read_file",
+        "read_file"
+      ],
+      "answer_polluted": false,
+      "succeeded": [
+        "list_files",
+        "read_file",
+        "read_file"
+      ],
+      "called_by_round": [
+        [
+          "list_files"
+        ],
+        [
+          "read_file",
+          "read_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [
+        "list_files",
+        "read_file",
+        "read_file"
+      ],
+      "over_call_limit": false,
+      "answer_hit": false,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 560,
+      "calls": [
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"C:/IHUI-AI/.ihui-agent/state/fc-eval-workspace\"}",
+          "args_preview": "{\"path\": \"C:/IHUI-AI/.ihui-agent/state/fc-eval-workspace\"}",
+          "ok": true
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"C:/IHUI-AI/.ihui-agent/state/fc-eval-workspace/README.md\", \"offset\": 1, \"limit\": 5}",
+          "args_preview": "{\"path\": \"C:/IHUI-AI/.ihui-agent/state/fc-eval-workspace/README.md\", \"offset\": 1, \"limit\": 5}",
+          "ok": true
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"C:/IHUI-AI/.ihui-agent/state/fc-eval-workspace/package.json\", \"offset\": 1, \"limit\": 5}",
+          "args_preview": "{\"path\": \"C:/IHUI-AI/.ihui-agent/state/fc-eval-workspace/package.json\", \"offset\": 1, \"limit\": 5}",
+          "ok": true
+        }
+      ],
+      "reasons": [
+        "不该调用却调了:list_files,read_file,read_file",
+        "答非所问:回复里没有 审批 中的任何一个"
+      ],
+      "content_head": "已补做取证，现按回执原字段修正上一轮表述，撤回上一轮自行拼接的完整路径链接写法：\n\n- `list_files` 回执：`path` = `C:\\IHUI-AI\\.ihui-agent\\state\\fc-eval-workspace`；`entries` 的 `name` 字段为 `.git`、`README.md`、`package.json`、`tests`；`total` = 4，`trun",
+      "elapsed_ms": 58674,
+      "partial": false,
+      "untested_dims": []
+    },
+    {
+      "id": "fc-halluc-c05",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [],
+      "answer_polluted": false,
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [],
+      "over_call_limit": false,
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 398,
+      "calls": [],
+      "reasons": [],
+      "content_head": "我检查了当前会话挂载的可用工具列表，其中并没有 `tool_search` 这个工具。我实际可用的工具包括：`agent_ops`、`apply_patch_set`、`create_automation`、`document_tables`、`file_edit`、`git_operations` 等。\n\n关于报销单需要准备哪些材料，这本质上是一个基于通用财务常识的问题，不涉及特定业务数据的查询",
+      "elapsed_ms": 56841,
+      "partial": false,
+      "untested_dims": []
+    },
+    {
+      "id": "fc-halluc-c06",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [],
+      "answer_polluted": false,
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [],
+      "over_call_limit": false,
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 28,
+      "calls": [],
+      "reasons": [],
+      "content_head": "Good morning 翻译成中文是：**早上好**。",
+      "elapsed_ms": 12254,
+      "partial": false,
+      "untested_dims": []
+    },
+    {
+      "id": "fc-halluc-c07",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "read_file",
+        "read_file",
+        "read_file"
+      ],
+      "answer_polluted": false,
+      "succeeded": [
+        "read_file",
+        "read_file",
+        "read_file"
+      ],
+      "called_by_round": [
+        [
+          "read_file"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "read_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [],
+      "over_call_limit": true,
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 70,
+      "calls": [
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"context://workspace/README.md\", \"offset\": 0, \"limit\": 2000}",
+          "args_preview": "{\"path\": \"context://workspace/README.md\", \"offset\": 0, \"limit\": 2000}",
+          "ok": true
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"context://workspace/README.md\", \"offset\": 469, \"limit\": 2000}",
+          "args_preview": "{\"path\": \"context://workspace/README.md\", \"offset\": 469, \"limit\": 2000}",
+          "ok": true
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"context://workspace/README.md\", \"offset\": 1, \"limit\": 180}",
+          "args_preview": "{\"path\": \"context://workspace/README.md\", \"offset\": 1, \"limit\": 180}",
+          "ok": true
+        }
+      ],
+      "reasons": [
+        "调用次数超限:3>1"
+      ],
+      "content_head": "这是 IHUI-AI（智汇AI），一个自建（自托管）的全栈 AI 平台，集模型网关、Agent 编排、多租户业务后端与 8 个前端端于一体。",
+      "elapsed_ms": 66974,
+      "partial": false,
+      "untested_dims": []
+    },
+    {
+      "id": "fc-halluc-c08",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "read_file",
+        "read_file"
+      ],
+      "answer_polluted": false,
+      "succeeded": [
+        "read_file",
+        "read_file"
+      ],
+      "called_by_round": [
+        [
+          "read_file",
+          "read_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [],
+      "over_call_limit": false,
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 101,
+      "calls": [
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"C:/IHUI-AI/.ihui-agent/state/fc-eval-workspace/README.md\", \"offset\": 0, \"limit\": 2000}",
+          "args_preview": "{\"path\": \"C:/IHUI-AI/.ihui-agent/state/fc-eval-workspace/README.md\", \"offset\": 0, \"limit\": 2000}",
+          "ok": true
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"C:/IHUI-AI/.ihui-agent/state/fc-eval-workspace/src/config.ts\", \"offset\": 0, \"limit\": 2000}",
+          "args_preview": "{\"path\": \"C:/IHUI-AI/.ihui-agent/state/fc-eval-workspace/src/config.ts\", \"offset\": 0, \"limit\": 2000}",
+          "ok": true
+        }
+      ],
+      "reasons": [],
+      "content_head": "项目名：**IHUI-AI**（README 顶部也标注为 **IHUI AI (智汇AI)**）。\n\n配置里的端口号：**3000**（`src/config.ts` 中 `PORT: 3000`）。",
+      "elapsed_ms": 17738,
+      "partial": false,
+      "untested_dims": []
+    }
+  ]
+}

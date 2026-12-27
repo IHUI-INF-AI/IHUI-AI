@@ -1,0 +1,88 @@
+{
+ "at": "2026-12-15T07:29:52.481Z",
+ "reason": "同名重复通道且测试失败，保留 PASS 通道，禁用冗余行以消除选择器重复条目",
+ "before": [
+  {
+   "id": "2505",
+   "model_id": "hy4",
+   "config_id": "31",
+   "display_name": "Hunyuan 4",
+   "last_test_status": "FAIL",
+   "enabled": true
+  },
+  {
+   "id": "3916",
+   "model_id": "hy4-flash-free",
+   "config_id": "55",
+   "display_name": "Hunyuan 4 Flash Free",
+   "last_test_status": "FAIL",
+   "enabled": true
+  },
+  {
+   "id": "214188",
+   "model_id": "hy4-preview-x",
+   "config_id": "58",
+   "display_name": "Hunyuan 4 Preview",
+   "last_test_status": "FAIL",
+   "enabled": true
+  },
+  {
+   "id": "214197",
+   "model_id": "Hy4-Flash",
+   "config_id": "54",
+   "display_name": "Hunyuan 4 Flash",
+   "last_test_status": "FAIL",
+   "enabled": true
+  },
+  {
+   "id": "220716",
+   "model_id": "hy4",
+   "config_id": "36",
+   "display_name": "Hunyuan 4",
+   "last_test_status": "FAIL",
+   "enabled": true
+  }
+ ],
+ "after": [
+  {
+   "id": "2505",
+   "model_id": "hy4",
+   "config_id": "31",
+   "display_name": "Hunyuan 4",
+   "last_test_status": "FAIL",
+   "enabled": false
+  },
+  {
+   "id": "3916",
+   "model_id": "hy4-flash-free",
+   "config_id": "55",
+   "display_name": "Hunyuan 4 Flash Free",
+   "last_test_status": "FAIL",
+   "enabled": false
+  },
+  {
+   "id": "214188",
+   "model_id": "hy4-preview-x",
+   "config_id": "58",
+   "display_name": "Hunyuan 4 Preview",
+   "last_test_status": "FAIL",
+   "enabled": false
+  },
+  {
+   "id": "214197",
+   "model_id": "Hy4-Flash",
+   "config_id": "54",
+   "display_name": "Hunyuan 4 Flash",
+   "last_test_status": "FAIL",
+   "enabled": false
+  },
+  {
+   "id": "220716",
+   "model_id": "hy4",
+   "config_id": "36",
+   "display_name": "Hunyuan 4",
+   "last_test_status": "FAIL",
+   "enabled": false
+  }
+ ]
+}

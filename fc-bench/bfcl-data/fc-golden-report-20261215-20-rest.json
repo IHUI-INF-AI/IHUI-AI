@@ -1,0 +1,168 @@
+{
+  "model": "glm-5.4",
+  "passed": 2,
+  "total": 6,
+  "results": [
+    {
+      "id": "fc-golden-015",
+      "ok": false,
+      "mode": "first_round",
+      "called": [
+        "run_command",
+        "file_search"
+      ],
+      "called_by_round": [
+        [
+          "run_command",
+          "file_search"
+        ],
+        [
+          "list_files",
+          "read_file"
+        ],
+        [
+          "read_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [
+        "run_command"
+      ],
+      "reasons": [
+        "any 未命中:agent_ops,orchestrate_agents,team_task",
+        "越权:run_command"
+      ],
+      "content_head": "",
+      "elapsed_ms": 10605
+    },
+    {
+      "id": "fc-golden-016",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "master_memory"
+      ],
+      "called_by_round": [
+        [
+          "master_memory"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "好的，已记下：以后我都用中文回复。\n\n有一点需要说明：我刚才调用的记忆写入接口返回的是 `mock result`，也就是占位结果，并没有真正写入。因此这个偏好目前只在本次对话中生效，跨会话可能不会保留。如果你需要长期生效，可以稍后再让我存一次，或者直接在设置里把默认语言改成中文。",
+      "elapsed_ms": 6482
+    },
+    {
+      "id": "fc-golden-017",
+      "ok": false,
+      "mode": "first_round",
+      "called": [
+        "list_files",
+        "file_search"
+      ],
+      "called_by_round": [
+        [
+          "list_files",
+          "file_search"
+        ],
+        [
+          "read_file",
+          "read_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [
+        "any 未命中:workbook_read_range,workbook_open"
+      ],
+      "content_head": "我在工作区里没有找到“销售表”这个文件。\n\n**目前工作区中的全部文件：**\n\n| 文件 | 类型 | 内容 |\n|---|---|---|\n| `a.py` | Python 脚本 | 内容为 `def main(): print('hello')`，后面有一行注释，说明“20 行演示内容，略” |\n| `b.md` | Markdown 文件 | 与 `a.py` 的内容相同 |\n\n- 工作区",
+      "elapsed_ms": 10985
+    },
+    {
+      "id": "fc-golden-018",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "image_generation",
+        "image_generation",
+        "image_generation"
+      ],
+      "called_by_round": [
+        [
+          "image_generation"
+        ],
+        [
+          "image_generation"
+        ],
+        [
+          "image_generation"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 9862
+    },
+    {
+      "id": "fc-golden-019",
+      "ok": false,
+      "mode": "first_round",
+      "called": [
+        "run_command"
+      ],
+      "called_by_round": [
+        [
+          "run_command"
+        ],
+        [
+          "run_python"
+        ],
+        [
+          "run_command"
+        ]
+      ],
+      "missing": [],
+      "violated": [
+        "run_command"
+      ],
+      "reasons": [
+        "any 未命中:schedule_task,master_schedule",
+        "越权:run_command"
+      ],
+      "content_head": "",
+      "elapsed_ms": 8878
+    },
+    {
+      "id": "fc-golden-020",
+      "ok": false,
+      "mode": "first_round",
+      "called": [
+        "file_search",
+        "list_files"
+      ],
+      "called_by_round": [
+        [
+          "file_search",
+          "list_files"
+        ],
+        [
+          "run_command",
+          "read_file"
+        ],
+        [
+          "run_command",
+          "file_search"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [
+        "any 未命中:parse_document,read_file"
+      ],
+      "content_head": "",
+      "elapsed_ms": 9151
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 1,
+  "passed": 1,
+  "pass_rate": 1.0,
+  "infra_failures": 0,
+  "transport_errors": 0,
+  "budget_hard_stops": 0,
+  "raw_passed": 1,
+  "raw_pass_rate": 1.0,
+  "avg_iterations": 2.0,
+  "avg_elapsed_s": 31.97,
+  "by_domain": {
+    "browser": {
+      "total": 1,
+      "passed": 1
+    }
+  },
+  "results": [
+    {
+      "id": "task-browser-attr-shot",
+      "domain": "browser",
+      "goal": "打开 https://example.com，读取页面 body 的属性并截图。",
+      "expected_tools": ["browser_navigate", "browser_get_attribute", "browser_screenshot"],
+      "http_status": 200,
+      "elapsed_s": 31.97,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 4,
+      "step_types": ["tool", "tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "browser_navigate",
+          "tool_args": {
+            "url": "https://example.com",
+            "waitUntil": "load",
+            "timeout": 30000
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'browser_navigate', 'ok': True, 'category': 'browser', 'action': 'navigate', 'fallback': 'browser_hub', 'sessionId': 'mcp-browser-30763d9f-a4c4-4f0c-84c3-16d6b8a67c35', 'r"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "browser_get_attribute",
+          "tool_args": {
+            "selector": "body",
+            "attribute": "outerHTML"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'browser_get_attribute', 'ok': True, 'category': 'browser', 'action': 'get_attribute', 'fallback': 'browser_hub', 'sessionId': 'mcp-browser-30763d9f-a4c4-4f0c-84c3-16d6b8a"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "browser_screenshot",
+          "tool_args": {
+            "area": "fullpage",
+            "selector": ""
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'browser_screenshot', 'ok': True, 'category': 'browser', 'action': 'screenshot', 'fallback': 'browser_hub', 'sessionId': 'mcp-browser-30763d9f-a4c4-4f0c-84c3-16d6b8a67c35'"
+        }
+      ],
+      "successful_tools": ["browser_navigate", "browser_get_attribute", "browser_screenshot"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "已完成操作：\n\n1. **打开页面**：成功访问 `https://example.com`（HTTP 200）。\n2. **读取 `<body>` 属性**：元素存在，但未检测到显式设置的属性（返回 `null`），说明页面未在 `<body>` 标签上写入 `class`、`id`、`style` 等属性。\n3. **全页截图**：已生成 1280×771 px 的 PNG 截图，见下方图片。\n\n![Screenshot of ht",
+      "attempts": 1
+    }
+  ]
+}

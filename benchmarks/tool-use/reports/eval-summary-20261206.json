@@ -1,0 +1,23 @@
+{
+  "generatedAt": "2026-12-06T16:09:32+0800",
+  "layers": [
+    {
+      "layer": "retrieval",
+      "status": "ok",
+      "metrics": {
+        "cases": 200,
+        "recall@1": 0.595,
+        "recall@5": 0.895,
+        "mrr": 0.7302
+      },
+      "artifacts": [
+        "D:\\DevCaches\\Temp\\ihui-eval-daxb4kbl\\retrieval.json"
+      ]
+    }
+  ],
+  "counts": {
+    "ok": 1,
+    "unjudged": 0,
+    "fail": 0
+  }
+}

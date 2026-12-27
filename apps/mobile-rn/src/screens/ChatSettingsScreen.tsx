@@ -1,0 +1,191 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * ChatSettingsScreen — 原生聊天参数设置。
+ *
+ * 与 Web `/chat/settings` 同取 GET/PUT /api/chat/settings：
+ * 模型、温度、最大 token、系统提示词，保存后聊天按同一份后端配置执行。
+ */
+
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
+import { useCallback, useEffect, useState } from 'react'
+import { FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
+import { Button, Input } from '@ihui/ui-native'
+import BlockLoading from '../components/common/Loading'
+import { ScrollView, StyleSheet, Text } from 'react-native'
+import { useNavigation } from '@react-navigation/native'
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
+import { fetchApi } from '@ihui/api-client'
+import { ErrorToast, FieldError, PageShell } from '@ihui/rn-app'
+import { tokens } from '../theme/active-tokens'
+import { useTheme } from '../context/ThemeContext'
+import { useI18n } from '../i18n'
+import type { RootStackParamList } from '../navigation/RootNavigator'
+
+type NavigationProp = NativeStackNavigationProp<RootStackParamList>
+
+interface ChatSettings {
+  model?: string
+  temperature?: number | string
+  maxTokens?: number | string
+  systemPrompt?: string
+}
+
+export function ChatSettingsScreen() {
+  const navigation = useNavigation<NavigationProp>()
+  const { resolvedTheme } = useTheme()
+  const { t } = useI18n()
+  const [form, setForm] = useState({
+    model: '',
+    temperature: '0.7',
+    maxTokens: '2048',
+    systemPrompt: '',
+  })
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const [toastError, setToastError] = useState('')
+  const [saved, setSaved] = useState(false)
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    setToastError('')
+    try {
+      const res = await fetchApi<ChatSettings>('/api/chat/settings')
+      if (!res.success) throw new Error(res.error || '聊天设置加载失败')
+      const data = res.data ?? {}
+      setForm({
+        model: data.model ?? '',
+        temperature: String(data.temperature ?? '0.7'),
+        maxTokens: String(data.maxTokens ?? '2048'),
+        systemPrompt: data.systemPrompt ?? '',
+      })
+    } catch (e) {
+      setToastError(toFriendlyOr(e, '聊天设置加载失败'))
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  const save = async () => {
+    setError('')
+    setToastError('')
+    setSaved(false)
+    const temp = Number(form.temperature)
+    const maxTokens = Number(form.maxTokens)
+    if (Number.isNaN(temp) || temp < 0 || temp > 2) {
+      setError('温度必须在 0 到 2 之间')
+      return
+    }
+    if (!Number.isInteger(maxTokens) || maxTokens < 1 || maxTokens > 32768) {
+      setError('最大 token 必须是 1 到 32768 的整数')
+      return
+    }
+    setSaving(true)
+    try {
+      const res = await fetchApi<unknown>('/api/chat/settings', {
+        method: 'PUT',
+        body: JSON.stringify({
+          model: form.model,
+          temperature: temp,
+          maxTokens,
+          systemPrompt: form.systemPrompt.trim() || undefined,
+        }),
+      })
+      if (!res.success) throw new Error(res.error || '保存失败')
+      setSaved(true)
+      navigation.goBack()
+    } catch (e) {
+      setToastError(toFriendlyOr(e, '保存失败'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const tk = tokens
+
+  return (
+    <PageShell
+      style={styles.shell}
+      colorScheme={resolvedTheme}
+      onBack={() => navigation.goBack()}
+      backLabel="聊天参数"
+      title={'聊天参数'}
+    >
+      {loading ? (
+        <BlockLoading fill text="正在加载聊天设置…" />
+      ) : (
+        <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+          <ErrorToast message={toastError} />
+          <Text style={[styles.label, { color: tk.text.secondary }]}>默认模型 ID</Text>
+          <Input
+            value={form.model}
+            onChangeText={(text) => setForm((prev) => ({ ...prev, model: text }))}
+            placeholder="例如 gpt-4o-mini"
+            autoCapitalize="none"
+          />
+          <Text style={[styles.label, { color: tk.text.secondary }]}>温度（0–2）</Text>
+          <Input
+            value={form.temperature}
+            onChangeText={(text) => setForm((prev) => ({ ...prev, temperature: text }))}
+            keyboardType="decimal-pad"
+          />
+          <Text style={[styles.label, { color: tk.text.secondary }]}>最大 token（1–32768）</Text>
+          <Input
+            value={form.maxTokens}
+            onChangeText={(text) => setForm((prev) => ({ ...prev, maxTokens: text }))}
+            keyboardType="number-pad"
+          />
+          <Text style={[styles.label, { color: tk.text.secondary }]}>
+            {t('chatSettingsPage.systemPrompt')}
+          </Text>
+          <Input
+            value={form.systemPrompt}
+            onChangeText={(text) => setForm((prev) => ({ ...prev, systemPrompt: text }))}
+            multiline
+            placeholder="留空则不追加系统提示"
+            style={styles.textarea}
+          />
+          {error ? <FieldError message={error} colorScheme={resolvedTheme} /> : null}
+          {saved ? <Text style={[styles.hint, { color: tk.text.secondary }]}>已保存</Text> : null}
+          <Button onPress={() => void save()} disabled={saving} style={{ marginTop: rnSpacing.sm }}>
+            {saving ? '保存中…' : '保存设置'}
+          </Button>
+        </ScrollView>
+      )}
+    </PageShell>
+  )
+}
+
+const styles = StyleSheet.create({
+  shell: { flex: 1 },
+  title: {
+    fontSize: rnType.headline.size,
+    lineHeight: rnType.headline.lineHeight,
+    fontWeight: FONT_WEIGHTS.bold,
+  },
+  body: {
+    paddingTop: rnSpacingFor.pagePadTop,
+    paddingBottom: rnSpacingFor.pageBottom,
+    gap: rnSpacing.sm,
+  },
+  label: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    marginTop: rnSpacing.xs,
+  },
+  input: {
+    borderRadius: rnRadiusFor.card,
+    paddingVertical: rnSpacing['sm-loose'],
+    fontSize: rnType.body.size,
+  },
+  textarea: { minHeight: 110, textAlignVertical: 'top' },
+  hint: { fontSize: rnType.body.size, textAlign: 'center', lineHeight: rnType.body.lineHeight },
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

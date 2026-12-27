@@ -1,0 +1,37 @@
+{
+  "date": "2026-12-02",
+  "startedAt": "2026-12-02T01:19:19.962Z",
+  "finishedAt": "2026-12-02T01:20:16.897Z",
+  "models": [
+    "agnes/agnes-3.0-flash"
+  ],
+  "taskFilter": [
+    "08-py-fix-fizzbuzz"
+  ],
+  "results": [
+    {
+      "model": "agnes/agnes-3.0-flash",
+      "wallMs": 56931,
+      "total": 1,
+      "passed": 1,
+      "passRate": 100,
+      "avgIterations": 10,
+      "avgPromptTokens": 150321,
+      "p50WallMs": 54642,
+      "p95WallMs": 54642,
+      "infraFails": 0,
+      "capabilityFails": 0,
+      "stopReasons": {
+        "end_turn": 1
+      },
+      "failures": [],
+      "tasks": [
+        {
+          "id": "08-py-fix-fizzbuzz",
+          "passCount": 1,
+          "failCount": 0
+        }
+      ]
+    }
+  ]
+}

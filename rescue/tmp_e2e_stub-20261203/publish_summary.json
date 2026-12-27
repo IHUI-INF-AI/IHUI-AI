@@ -1,0 +1,24 @@
+{
+  "error": null,
+  "status_code": 200,
+  "elapsed": 12.14,
+  "raw_len": 1432,
+  "status": "completed",
+  "iterations": 3,
+  "steps_count": 3,
+  "tool_steps": [
+    {
+      "iteration": 1,
+      "tool_name": "tool_search",
+      "status": "completed",
+      "content_preview": "{'ok': True, 'query': '查看发布任务队列，列出任务ID、状态和平台', 'count': 1, 'tools': [{'name': 'list_publish_tasks', 'description': '列出当前用户的发布任务队列:taskId、标题、格式、状态、目标账号、正文前 200 字、错误摘要与时间。可按 status/d"
+    },
+    {
+      "iteration": 2,
+      "tool_name": "invoke_tool",
+      "status": "completed",
+      "content_preview": "{'tool': 'list_publish_tasks', 'ok': True, 'days': 30, 'status': None, 'items': [], 'count': 0, 'hint': '没有匹配的发布任务'}"
+    }
+  ],
+  "final_preview": "你当前的发布任务队列里没有任务（最近 30 天，任何状态均为 0 条）。"
+}

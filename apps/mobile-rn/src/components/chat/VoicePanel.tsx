@@ -1,0 +1,251 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// i18n-content-exempt-file: 多语言常量数据定义(label/title/description等选项值,内容体系定为中文单语,产品决策2026-11-15) until 2027-05-31
+
+import { useI18n, t as tStatic } from '../../i18n'
+
+// 纯抽取:从 ChatScreen 抽出「转语音(TTS)」弹窗(D126)。零行为/视觉变更。
+
+import { StyleSheet, Text, View } from 'react-native'
+import { ListDialog } from '../common/ListDialog'
+import { Loader2, Mic } from 'lucide-react-native'
+import { tokens } from '../../theme/active-tokens'
+import { ICON_SIZES, rnType, rnSpacing } from '@ihui/design-tokens'
+import { Button } from '@ihui/ui-native'
+import { ErrorToast } from '@ihui/rn-app'
+
+/** TTS 语音类型选项(P1.1 转语音 Modal,真实 TTS 已接入) */
+const TTS_VOICE_OPTIONS: readonly string[] = ['男声', '女声', '儿童'] as const
+
+/**
+ * 实时语音对话状态(FF/D126)。
+ *
+ * 取证结论:RN 端目前**没有**原生 WebRTC SDK(apps/mobile-rn/package.json 仅 expo-audio),
+ * `@ihui/api-client` 也无 realtime/webrtc 封装,故本组件只做**契约 + 三态 UI**,
+ * 真实连接由调用方(ChatScreen)拿到原生能力后接线,此处不臆造依赖。
+ */
+type RealtimeVoiceState = 'idle' | 'connecting' | 'live' | 'error'
+
+/** 实时语音按钮文案(硬编码中文,与 TTS 口径一致;不新增 i18n key) */
+const REALTIME_BTN_LABEL: Record<RealtimeVoiceState, string> = {
+  idle: 'voice.realStart',
+  connecting: 'voice.realConnecting',
+  live: 'voice.realLive',
+  error: 'voice.reconnect',
+}
+
+/** 实时语音失败兜底文案(realtimeErrorText 缺省值) */
+const DEFAULT_REALTIME_ERROR_TEXT = 'voice.realFailDefault'
+
+const styles = StyleSheet.create({
+  // ── P1.1 转语音 Modal ──
+  ttsLoadingWrap: {
+    paddingVertical: rnSpacing['3xl'],
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ttsLoadingText: {
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    color: tokens.text.secondary,
+  },
+  ttsOptions: {
+    paddingVertical: rnSpacing.sm,
+    gap: rnSpacing.xs,
+  },
+  // 守门 131 改型:ttsOptionBtn 的 marginHorizontal 搬到外层槽位档,可视盒原样留内层。
+  ttsOptionBtnSlot: {
+    marginHorizontal: rnSpacing.lg,
+  },
+  ttsOptionText: {
+    fontSize: rnType.strong.size,
+    lineHeight: rnType.strong.lineHeight,
+    color: tokens.text.primary,
+  },
+  // ── FF(D126)实时语音对话区 ──
+  realtimeSection: {
+    paddingHorizontal: rnSpacing.lg,
+    paddingTop: rnSpacing['xs-loose'],
+    paddingBottom: rnSpacing['xs-loose'],
+  },
+  realtimeTitle: {
+    fontSize: rnType.bodySm.size,
+    color: tokens.text.secondary,
+  },
+  realtimeBtn: {
+    marginTop: rnSpacing['xs-loose'],
+    gap: rnSpacing.xs,
+  },
+  realtimeBtnText: {
+    fontSize: rnType.strong.size,
+    lineHeight: rnType.strong.lineHeight,
+    color: tokens.text.primary,
+  },
+  // ── D126 语音回合「按住说话」──
+  talkBtn: {
+    marginTop: rnSpacing.sm,
+    gap: rnSpacing.xs,
+  },
+  turnNoteText: {
+    marginTop: rnSpacing.xs,
+    fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
+    color: tokens.text.secondary,
+  },
+  ttsCancelBtn: {
+    marginTop: rnSpacing.md,
+    marginBottom: rnSpacing.lg,
+  },
+})
+
+interface VoicePanelProps {
+  /** 弹窗可见性(对齐 ChatScreen ttsVisible) */
+  visible: boolean
+  /** TTS 转换中(对齐 ChatScreen ttsLoading;转换中禁止关闭) */
+  loading: boolean
+  /** 选中语音类型回调(对齐 handleTtsSelect) */
+  onSelect: (voiceType: string) => void
+  /** 关闭弹窗(对齐 setTtsVisible(false);内部按 loading 守卫) */
+  onClose: () => void
+  /**
+   * FF(D126)发起实时语音对话(可选)。未传时按钮点击为空操作。
+   * 返回值可为 Promise —— 连接状态由调用方通过 realtimeState 回传。
+   */
+  onStartRealtimeVoice?: () => void | Promise<void>
+  /** FF(D126)实时语音连接状态(缺省 'idle') */
+  realtimeState?: RealtimeVoiceState
+  /** FF(D126)实时语音失败文案(缺省「连接失败,请重试」) */
+  realtimeErrorText?: string
+  /**
+   * D126 语音回合「按住说话」按压回调(可选)。
+   * 按下 onPressIn→true、松开 onPressOut→false;录音由上层 use-voice-recorder
+   * 体系管理,面板只发按压事件,不在面板内做录音。
+   */
+  onTalkPress?: (pressed: boolean) => void
+  /** D126 语音回合处理中(true 时「按住说话」禁用并显示「思考中…」) */
+  turnBusy?: boolean
+  /** D126 服务端备注(turn 结果 note,非空显示一行灰字) */
+  turnNote?: string
+}
+
+/**
+ * 转语音(TTS)弹窗:语音类型选项 + 真实 TTS loading。
+ * 关闭行为与原 ChatScreen 一致:loading 中仅取消按钮可关闭(其余关闭入口被 loading 守卫拦截)。
+ */
+export function VoicePanel({
+  visible,
+  loading,
+  onSelect,
+  onClose,
+  onStartRealtimeVoice,
+  realtimeState = 'idle',
+  realtimeErrorText = DEFAULT_REALTIME_ERROR_TEXT,
+  onTalkPress,
+  turnBusy = false,
+  turnNote,
+}: VoicePanelProps) {
+  const { t } = useI18n()
+  const errText = realtimeErrorText ?? t(DEFAULT_REALTIME_ERROR_TEXT)
+  if (!visible) return null
+  // connecting/live 期间禁止重复发起;error 态允许再点重试
+  const realtimeBusy = realtimeState === 'connecting' || realtimeState === 'live'
+  const realtimeLabel = t(REALTIME_BTN_LABEL[realtimeState])
+  // 加载中禁止关闭(遮罩/关闭钮/返回键三条入口同一 guard;收编前是各写一遍)
+  const requestClose = () => {
+    if (!loading) onClose()
+  }
+  return (
+    <ListDialog
+      visible={visible}
+      onClose={requestClose}
+      title={tStatic('chat.menuToVoice')}
+      closeLabel={t('common.close')}
+    >
+      {/* FF(D126)实时语音对话区:三态 UI 与回调契约(真实连接由调用方接线) */}
+      <View style={styles.realtimeSection}>
+        <Text style={styles.realtimeTitle}>{tStatic('uiText.realtimeVoiceChat')}</Text>
+        {realtimeState === 'error' ? <ErrorToast message={errText} /> : null}
+        <Button
+          variant="tertiary"
+          size="touch"
+          style={styles.realtimeBtn}
+          onPress={() => {
+            void onStartRealtimeVoice?.()
+          }}
+          disabled={realtimeBusy}
+          accessibilityLabel={realtimeLabel}
+        >
+          {realtimeState === 'connecting' ? (
+            <Loader2 size={ICON_SIZES.md} color={tokens.text.secondary} />
+          ) : (
+            <Mic size={ICON_SIZES.md} color={tokens.text.primary} />
+          )}
+          <Text style={styles.realtimeBtnText}>{realtimeLabel}</Text>
+        </Button>
+        {/* D126 语音回合:live 态下在三态区下渲染「按住说话」按压入口。
+                只发按压事件(onPressIn/onPressOut),录音/回合调用都由上层接线。 */}
+        {realtimeState === 'live' ? (
+          <>
+            <Button
+              variant="tertiary"
+              size="touch"
+              style={styles.talkBtn}
+              onPressIn={() => onTalkPress?.(true)}
+              onPressOut={() => onTalkPress?.(false)}
+              disabled={turnBusy}
+              accessibilityLabel={turnBusy ? t('chat.thinkingShort') : t('voice.holdToTalk')}
+            >
+              {turnBusy ? (
+                <Loader2 size={ICON_SIZES.md} color={tokens.text.secondary} />
+              ) : (
+                <Mic size={ICON_SIZES.md} color={tokens.text.primary} />
+              )}
+              <Text style={styles.realtimeBtnText}>
+                {turnBusy ? t('chat.thinking') : t('voice.holdToTalk')}
+              </Text>
+            </Button>
+            {typeof turnNote === 'string' && turnNote.trim() !== '' ? (
+              <Text style={styles.turnNoteText}>{turnNote}</Text>
+            ) : null}
+          </>
+        ) : null}
+      </View>
+      {loading ? (
+        <View style={styles.ttsLoadingWrap}>
+          <Text style={styles.ttsLoadingText}>{tStatic('uiText.ttsConverting')}</Text>
+        </View>
+      ) : (
+        <View style={styles.ttsOptions}>
+          {TTS_VOICE_OPTIONS.map((opt) => (
+            // 守门 131 改型:marginHorizontal 槽位留外层,可视盒(ttsOptionBtn)+pressed
+            // 淡出落内层数组形态(ttsOptionBtn 的边距已搬到 slot 档,数值原样)。
+            <Button
+              key={opt}
+              variant="tertiary"
+              size="touch"
+              onPress={() => onSelect(opt)}
+              style={styles.ttsOptionBtnSlot}
+              accessibilityLabel={opt}
+            >
+              <Text style={styles.ttsOptionText}>{opt}</Text>
+            </Button>
+          ))}
+        </View>
+      )}
+      {!loading ? (
+        <Button
+          variant="tertiary"
+          size="touch"
+          onPress={onClose}
+          style={styles.ttsCancelBtn}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.cancel')}
+        >
+          {t('common.cancel')}
+        </Button>
+      ) : null}
+    </ListDialog>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

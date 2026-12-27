@@ -1,0 +1,744 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 三类代办业务的步骤脚本模板(2026-12-14)。
+ *
+ * 模板只是“官方办理路线”的初稿,统一带 `calibrated: false`:
+ * 电子税务局各省页面差异很大,拿没在真实页面上跑通过的脚本去点“缴款”,
+ * 轻则失败,重则点错按钮。因此模板不执行,只在页面里展示;
+ * 校准入口是页面上“查看步骤 → 我已走通并核对 → 标记为已校准”(PUT /unit/official/scripts/:jobType),
+ * 由经办人确认后才置 calibrated=true,之后才允许自动执行。
+ *
+ * 已确认的官方事实:
+ *   · 单位社保费申报、费款缴纳、完税/缴费证明开具都在电子税务局(社保费模块);
+ *   · 缴款走企业自己签的三方协议扣款,钱从企业账户扣,本系统只负责触发;
+ *   · 证明是官方 PDF,只能下载,不能由本系统生成。
+ */
+import type { OfficialChannel } from './official-domains.js'
+import type { OfficialStep } from './step-runner.js'
+
+export const JOB_TYPE_LABELS: Record<string, string> = {
+  salary: '年度缴费工资申报',
+  personnel: '参保人员增减',
+  personnel_change: '参保人员信息变更',
+  personnel_stop: '单位职工停保登记（社保）',
+  medical_stop: '参保人员暂停缴费（医保）',
+  flexible_hrss_stop: '灵活就业人员停保登记（社保）',
+  flexible_medical_stop: '灵活就业人员暂停缴费（医保）',
+  resident_medical_stop: '城乡居民停保登记（医保）',
+  declaration: '单位社保申报',
+  assessment: '费款核定',
+  payment: '费款缴款',
+  proof: '开具完税/缴费证明',
+  records: '申报与缴费记录',
+  agreement: '三方协议',
+  statistics: '查询统计',
+  project: '工程项目与多单位',
+  transfer: '数据导入导出',
+  refund: '退费申请',
+  personal: '个人灵活就业/居民缴费',
+}
+
+/**
+ * 吉林省电子税务局(全国统一规范电子税务局吉林站)。
+ *
+ * 社保业务的官方入口是「地方特色 → 社保业务」，不是首页的「社保费」菜单
+ * —— 依据吉林省税务局 2025 年第 9 号通告里年度缴费工资申报的操作路径。
+ */
+export const TAX_PORTAL_ENTRY = 'https://etax.jilin.chinatax.gov.cn:8443/'
+
+/**
+ * 吉林省社会保险公共服务平台:养老、失业、工伤的增减员都在这里办。
+ * 企业登录会跳到吉林省统一身份认证,用“吉事办”APP 扫码。
+ */
+export const HRSS_PORTAL_ENTRY = 'https://ggfw.jlsi.jl.gov.cn/'
+
+/**
+ * 吉林省医疗保障信息平台网上服务大厅:医疗、生育的增减员在这里办,
+ * 单位经办人账号登录,每月 1—20 日受理。
+ */
+export const MEDICAL_PORTAL_ENTRY =
+  'https://wt.hs.ybj.jl.gov.cn:18443/hallEnter/#/unitLogin'
+
+/**
+ * 医保个人网厅:灵活就业人员暂停缴费、城乡居民停保登记等个人业务在这里办,
+ * 用“国家医保服务平台”APP 扫码登录个人账号(个人网厅与单位网厅同一大厅)。
+ */
+export const MEDICAL_PERSONAL_PORTAL_ENTRY =
+  'https://wt.hs.ybj.jl.gov.cn:18443/hallEnter/#/personLogin'
+
+/** 人社个人网厅与单位共用吉林省社会保险公共服务平台入口,进页面选“个人登录”(吉事办扫码) */
+export const HRSS_PERSONAL_PORTAL_ENTRY = HRSS_PORTAL_ENTRY
+
+/** 每类事项在哪个官方平台办理:税务、人社(社保)、医保 */
+const OFFICIAL_JOB_CHANNEL: Record<string, OfficialChannel> = {
+  salary: 'tax',
+  personnel: 'tax',
+  personnel_change: 'tax',
+  personnel_stop: 'hrss',
+  medical_stop: 'medical',
+  flexible_hrss_stop: 'hrss',
+  flexible_medical_stop: 'medical',
+  resident_medical_stop: 'medical',
+  declaration: 'tax',
+  assessment: 'tax',
+  payment: 'tax',
+  proof: 'tax',
+  records: 'tax',
+  agreement: 'tax',
+  statistics: 'tax',
+  project: 'tax',
+  transfer: 'tax',
+  refund: 'tax',
+  personal: 'tax',
+}
+
+/** 单位职工停保类事项:必须指定职工档案,成功后把结果写回职工台账 */
+const EMPLOYEE_STOP_JOB_TYPES = new Set<string>(['personnel_stop', 'medical_stop'])
+
+/** 个人停保类事项:必须指定个人参保档案,成功后把结果写回个人台账 */
+export const PROFILE_STOP_JOB_TYPES = new Set<string>([
+  'flexible_hrss_stop',
+  'flexible_medical_stop',
+  'resident_medical_stop',
+])
+
+/** 全部停保类事项 */
+const STOP_JOB_TYPES = new Set<string>([
+  ...EMPLOYEE_STOP_JOB_TYPES,
+  ...PROFILE_STOP_JOB_TYPES,
+])
+
+type StopSubjectKind = 'employee' | 'profile'
+
+/**
+ * 停保原因官方口径(2026-12-19 对照官方页面与官方答复整理):
+ *   · 人社「个体人员停保登记」页面实证选项:个体人员再就业 / 人员跨制度转出 / 人员转出统筹范围外;
+ *   · 医保个人网厅暂停原因官方答复:可选“其他原因中断缴费”,备注填写“转参加灵活就业职工保险”。
+ * 页面实际选项以预检/校准时的下拉内容为准;找不到选项会原样列出页面可见选项。
+ */
+export const STOP_REASON_OPTIONS: Record<string, string[]> = {
+  personnel_stop: ['个人申请停保', '解除劳动合同', '终止劳动合同', '达到法定退休年龄', '其他'],
+  medical_stop: ['个人申请停保', '解除劳动合同', '终止劳动合同', '达到法定退休年龄', '其他'],
+  flexible_hrss_stop: ['个体人员再就业', '人员跨制度转出', '人员转出统筹范围外', '其他'],
+  flexible_medical_stop: ['其他原因中断缴费', '转参加职工医保', '出国（境）定居', '死亡', '其他'],
+  resident_medical_stop: ['其他原因中断缴费', '转参加职工医保', '出国（境）定居', '死亡', '其他'],
+}
+
+export const DEFAULT_STOP_REASON: Record<string, string> = {
+  personnel_stop: '个人申请停保',
+  medical_stop: '个人申请停保',
+  flexible_hrss_stop: '个体人员再就业',
+  flexible_medical_stop: '其他原因中断缴费',
+  resident_medical_stop: '其他原因中断缴费',
+}
+
+export const STOP_NOTE_HINT: Record<string, string> = {
+  flexible_hrss_stop: '非必填；如官方要求补充说明可填写，例如“已与单位建立劳动关系”。',
+  flexible_medical_stop: '非必填；如官方要求备注可填写，例如“转参加职工医保”。',
+  resident_medical_stop: '暂停原因选“其他原因中断缴费”时，按官方答复在备注填写“转参加灵活就业职工保险”。',
+}
+
+/**
+ * 官方答复明确的停保备注默认值：按“事项 + 停保原因”自动带出，
+ * 用户未填写备注时前后端都使用这一份，不再让人手抄官方固定话术。
+ */
+const STOP_NOTE_DEFAULTS: Record<string, Record<string, string>> = {
+  resident_medical_stop: {
+    其他原因中断缴费: '转参加灵活就业职工保险',
+  },
+}
+
+export function stopNoteDefaultsFor(jobType: string): Record<string, string> {
+  return { ...(STOP_NOTE_DEFAULTS[jobType] ?? {}) }
+}
+
+export function defaultStopNoteFor(jobType: string, reason: string | null | undefined): string {
+  const key = (reason ?? '').trim()
+  if (!key) return ''
+  return STOP_NOTE_DEFAULTS[jobType]?.[key] ?? ''
+}
+
+export function stopReasonOptionsFor(jobType: string): string[] {
+  return STOP_REASON_OPTIONS[jobType] ?? []
+}
+
+/**
+ * 校验停保原因是否落在官方选项内。
+ * 合法、未填或该事项没有选项目录时返回 null；不在目录内返回可直接展示的提示（列出官方可选原因）。
+ */
+export function invalidStopReasonMessage(jobType: string, reason: string | null | undefined): string | null {
+  const value = (reason ?? '').trim()
+  if (!value) return null
+  const options = stopReasonOptionsFor(jobType)
+  if (options.length === 0 || options.includes(value)) return null
+  return `停保原因「${value}」不在官方选项中，请从以下原因里选：${options.join('、')}`
+}
+
+/** 官方页面是否必填停保原因(灵活就业医保暂停缴费部分页面只需勾选后提交,原因选填) */
+export function isStopReasonRequired(jobType: string): boolean {
+  return jobType === 'flexible_hrss_stop' || jobType === 'resident_medical_stop' || jobType === 'personnel_stop' || jobType === 'medical_stop'
+}
+
+/** 停保对象属于职工档案还是个人参保档案;非停保返回 null */
+export function stopSubjectKind(jobType: string): StopSubjectKind | null {
+  if (EMPLOYEE_STOP_JOB_TYPES.has(jobType)) return 'employee'
+  if (PROFILE_STOP_JOB_TYPES.has(jobType)) return 'profile'
+  return null
+}
+
+interface StopProfileLike {
+  insuredType: string
+  pensionStatus: string
+  medicalStatus: string
+}
+
+type ProfileStopEligibility =
+  | { ok: true }
+  | { ok: false; code: string; message: string }
+
+function insuredTypeLabel(value: string): string {
+  if (value === 'unit') return '单位职工'
+  if (value === 'resident') return '城乡居民'
+  if (value === 'flexible') return '灵活就业'
+  return '未知类型'
+}
+
+/**
+ * 个人参保档案能不能办这类停保(纯规则,服务层与单测共用):
+ *   · 灵活就业社保停保:灵活就业身份 + 养老在缴;
+ *   · 灵活就业医保停保:灵活就业身份 + 医疗在缴;
+ *   · 居民医保停保:城乡居民身份 + 医疗在缴。
+ */
+export function checkProfileStopEligibility(
+  jobType: string,
+  profile: StopProfileLike,
+): ProfileStopEligibility {
+  const check = (
+    insuredType: 'flexible' | 'resident',
+    statusField: 'pensionStatus' | 'medicalStatus',
+    insuranceLabel: string,
+  ): ProfileStopEligibility => {
+    if (profile.insuredType !== insuredType) {
+      return {
+        ok: false,
+        code: 'PROFILE_INSURED_TYPE_MISMATCH',
+        message: `当前参保档案是${insuredTypeLabel(profile.insuredType)}，该停保事项只适用于${insuredTypeLabel(insuredType)}参保人员`,
+      }
+    }
+    if (profile[statusField] === 'suspended') {
+      return {
+        ok: false,
+        code: 'PROFILE_ALREADY_STOPPED',
+        message: `当前${insuranceLabel}已是暂停状态，无需重复办理`,
+      }
+    }
+    if (profile[statusField] !== 'active') {
+      return {
+        ok: false,
+        code: 'PROFILE_NOT_ENROLLED',
+        message: `当前档案没有在缴的${insuranceLabel}，无需办理停保`,
+      }
+    }
+    return { ok: true }
+  }
+  if (jobType === 'flexible_hrss_stop') return check('flexible', 'pensionStatus', '养老保险')
+  if (jobType === 'flexible_medical_stop') return check('flexible', 'medicalStatus', '医疗保险')
+  if (jobType === 'resident_medical_stop') return check('resident', 'medicalStatus', '居民医疗保险')
+  return { ok: true }
+}
+
+export function officialJobChannel(jobType: string): OfficialChannel {
+  return OFFICIAL_JOB_CHANNEL[jobType] ?? 'tax'
+}
+
+export function isStopJobType(jobType: string): boolean {
+  return STOP_JOB_TYPES.has(jobType)
+}
+
+/** 每份脚本都要能独立跑:先回到官方入口,确认已登录,再进具体模块 */
+function portalPreamble(): OfficialStep[] {
+  return [
+    { type: 'goto', url: TAX_PORTAL_ENTRY },
+    { type: 'waitFor', expression: "document.readyState === 'complete'", timeoutMs: 30000 },
+    { type: 'assertText', expression: 'document.body.innerText', expect: '登录' },
+  ]
+}
+
+/** 地方特色 → 社保业务,吉林站进社保模块的固定两步 */
+function enterSocialBusiness(): OfficialStep[] {
+  return [
+    { type: 'clickText', text: '地方特色' },
+    { type: 'waitFor', expression: "document.body.innerText.includes('社保业务')", timeoutMs: 30000 },
+    { type: 'clickText', text: '社保业务' },
+    { type: 'sleep', ms: 1200 },
+  ]
+}
+
+/** 查询类事项没有受理编号,取一段页面摘要作为官方结果 */
+function summaryStep(): OfficialStep {
+  return {
+    type: 'extract',
+    name: 'summary',
+    expression: "document.body.innerText.replace(/\\s+/g, ' ').slice(0, 300)",
+  }
+}
+
+function declarationDraft(): OfficialStep[] {
+  return [
+    ...portalPreamble(),
+    ...enterSocialBusiness(),
+    { type: 'clickText', text: '单位社会保险费申报' },
+    {
+      type: 'waitFor',
+      expression: "document.body.innerText.includes('${period}')",
+      timeoutMs: 30000,
+    },
+    {
+      type: 'extract',
+      name: 'officialRef',
+      expression:
+        "(document.body.innerText.match(/受理编号[:：]?[\\s]*([A-Za-z0-9\\-]{6,})/) || [])[1] || ''",
+      expect: '^[A-Za-z0-9-]{6,}$',
+    },
+  ]
+}
+
+function paymentDraft(): OfficialStep[] {
+  return [
+    ...portalPreamble(),
+    ...enterSocialBusiness(),
+    { type: 'clickText', text: '单位社保费扣款' },
+    {
+      type: 'waitFor',
+      expression: "document.body.innerText.includes('三方协议')",
+      timeoutMs: 30000,
+    },
+    { type: 'clickText', text: '三方协议扣款' },
+    { type: 'clickText', text: '确认缴款' },
+    {
+      type: 'waitFor',
+      expression: "document.body.innerText.includes('缴款成功')",
+      timeoutMs: 45000,
+    },
+    {
+      type: 'extract',
+      name: 'officialRef',
+      expression:
+        "(document.body.innerText.match(/缴款(?:流水|凭证)号[:：]?[\\s]*([A-Za-z0-9\\-]{6,})/) || [])[1] || ''",
+      expect: '^[A-Za-z0-9-]{6,}$',
+    },
+    {
+      type: 'extract',
+      name: 'amount',
+      expression:
+        "(document.body.innerText.match(/实缴金额[:：]?[\\s]*([0-9,]+(?:\\.[0-9]{1,2})?)/) || [])[1] || ''",
+      expect: '^[0-9,]+',
+    },
+  ]
+}
+
+function proofDraft(): OfficialStep[] {
+  return [
+    ...portalPreamble(),
+    ...enterSocialBusiness(),
+    { type: 'clickText', text: '税收完税证明' },
+    {
+      type: 'waitFor',
+      expression: "document.body.innerText.includes('${period}')",
+      timeoutMs: 30000,
+    },
+    {
+      type: 'extract',
+      name: 'certificateUrl',
+      expression:
+        "(() => { const links = Array.from(document.querySelectorAll('a[href]')); const hit = links.find((a) => /pdf|download|证明/i.test(a.href) || /pdf|download/i.test(a.innerText)); return hit ? new URL(hit.getAttribute('href'), location.href).href : ''; })()",
+    },
+    { type: 'fetchFile', name: 'certificate', url: '${certificateUrl}' },
+  ]
+}
+
+function salaryDraft(): OfficialStep[] {
+  return [
+    ...portalPreamble(),
+    ...enterSocialBusiness(),
+    { type: 'clickText', text: '年度缴费工资申报' },
+    { type: 'waitFor', expression: "document.body.innerText.includes('缴费工资')", timeoutMs: 30000 },
+    {
+      type: 'extract',
+      name: 'officialRef',
+      expression:
+        "(document.body.innerText.match(/受理编号[:：]?[\\s]*([A-Za-z0-9\\-]{6,})/) || [])[1] || ''",
+      expect: '^[A-Za-z0-9-]{6,}$',
+    },
+  ]
+}
+
+function personnelDraft(): OfficialStep[] {
+  return [
+    ...portalPreamble(),
+    ...enterSocialBusiness(),
+    { type: 'clickText', text: '职工参保信息查询' },
+    { type: 'waitFor', expression: "document.body.innerText.includes('参保')", timeoutMs: 30000 },
+    summaryStep(),
+  ]
+}
+
+/** 查询类:进入指定菜单、确认页面已切换,再取回页面摘要 */
+function queryDraft(menu: string, anchor: string): OfficialStep[] {
+  return [
+    ...portalPreamble(),
+    ...enterSocialBusiness(),
+    { type: 'clickText', text: menu },
+    { type: 'waitFor', expression: `document.body.innerText.includes('${anchor}')`, timeoutMs: 30000 },
+    summaryStep(),
+  ]
+}
+
+function recordsDraft(): OfficialStep[] {
+  return queryDraft('申报查询', '申报日期')
+}
+
+function agreementDraft(): OfficialStep[] {
+  return queryDraft('三方协议', '协议状态')
+}
+
+function statisticsDraft(): OfficialStep[] {
+  return queryDraft('查询统计', '统计')
+}
+
+function projectDraft(): OfficialStep[] {
+  return queryDraft('工程项目', '工程项目')
+}
+
+function transferDraft(): OfficialStep[] {
+  return queryDraft('数据导入', '导入')
+}
+
+function personalDraft(): OfficialStep[] {
+  return queryDraft('灵活就业人员社保费', '缴费')
+}
+
+function personnelChangeDraft(): OfficialStep[] {
+  return [
+    ...portalPreamble(),
+    ...enterSocialBusiness(),
+    { type: 'clickText', text: '职工参保信息查询' },
+    { type: 'waitFor', expression: "document.body.innerText.includes('参保')", timeoutMs: 30000 },
+    summaryStep(),
+  ]
+}
+
+/**
+ * 停保回执里常见的官方编号字段:受理编号 / 受理号 / 业务流水号 / 业务编号 / 申请编号。
+ * 取不到就按“没有办成”处理,绝不当成功。
+ */
+const STOP_REF_EXPRESSION =
+  "(document.body.innerText.match(/(?:受理编号|受理号|业务流水号|业务编号|申请编号)[:：]?[\\s]*([A-Za-z0-9\\-]{6,})/) || [])[1] || ''"
+
+function hrssPreamble(): OfficialStep[] {
+  return [
+    { type: 'goto', url: HRSS_PORTAL_ENTRY },
+    { type: 'waitFor', expression: "document.readyState === 'complete'", timeoutMs: 30000 },
+    { type: 'assertText', expression: 'document.body.innerText', expect: '单位' },
+  ]
+}
+
+/** 吉林省社会保险公共服务平台 → 单位职工停保登记(养老、失业、工伤) */
+function personnelStopDraft(): OfficialStep[] {
+  return [
+    ...hrssPreamble(),
+    { type: 'clickText', text: '单位业务' },
+    { type: 'sleep', ms: 1200 },
+    { type: 'clickText', text: '参保登记' },
+    { type: 'sleep', ms: 800 },
+    { type: 'clickText', text: '单位职工停保登记' },
+    { type: 'waitFor', expression: "document.body.innerText.includes('证件号码')", timeoutMs: 30000 },
+    { type: 'typeByLabel', label: '证件号码', value: '${subjectIdCard}' },
+    { type: 'clickText', text: '查询' },
+    {
+      type: 'waitFor',
+      expression: "document.body.innerText.includes('${subjectName}')",
+      timeoutMs: 30000,
+    },
+    { type: 'clickText', text: '${subjectName}' },
+    { type: 'sleep', ms: 800 },
+    { type: 'selectByLabel', label: '原因', value: '${stopReason}' },
+    // 平台要求上传解除或终止劳动合同证明书；有材料就自动上传，没有就留给用户后续补传
+    { type: 'uploadFile', index: 0, value: '${material1}', optional: true },
+    { type: 'uploadFile', index: 1, value: '${material2}', optional: true },
+    { type: 'uploadFile', index: 2, value: '${material3}', optional: true },
+    { type: 'clickAnyText', texts: ['提交', '保存'], commit: true },
+    { type: 'waitForAnyText', texts: ['成功', '受理'], timeoutMs: 45000 },
+    { type: 'extract', name: 'officialRef', expression: STOP_REF_EXPRESSION, expect: '^[A-Za-z0-9-]{6,}$', optional: true },
+    summaryStep(),
+  ]
+}
+
+function medicalPreamble(): OfficialStep[] {
+  return [
+    { type: 'goto', url: MEDICAL_PORTAL_ENTRY },
+    { type: 'waitFor', expression: "document.readyState === 'complete'", timeoutMs: 30000 },
+    { type: 'assertText', expression: 'document.body.innerText', expect: '单位' },
+  ]
+}
+
+/**
+ * 吉林省医疗保障信息平台网上服务大厅（单位网厅）→ 职工暂停参保（旧版界面文案为「参保人员暂停缴费」）。
+ * 官方口径：按证件号码查询 → 列表行内点「减员申报」→ 弹窗填人员信息 → 材料上传 → 提交。
+ */
+function medicalStopDraft(): OfficialStep[] {
+  return [
+    ...medicalPreamble(),
+    { type: 'clickAnyText', texts: ['单位业务', '更多服务'] },
+    { type: 'sleep', ms: 1200 },
+    { type: 'clickAnyText', texts: ['职工暂停参保', '参保人员暂停缴费'] },
+    { type: 'waitFor', expression: "document.body.innerText.includes('证件号码')", timeoutMs: 30000 },
+    { type: 'typeByLabel', label: '证件号码', value: '${subjectIdCard}' },
+    { type: 'clickText', text: '查询' },
+    {
+      type: 'waitFor',
+      expression: "document.body.innerText.includes('${subjectName}')",
+      timeoutMs: 30000,
+    },
+    // 官方列表行内按钮为「减员申报」，兼容旧版直接点人员姓名进入
+    { type: 'clickAnyText', texts: ['减员申报', '${subjectName}'] },
+    { type: 'sleep', ms: 800 },
+    {
+      type: 'waitForAnyText',
+      texts: ['人员信息', '减员申报信息', '停保原因', '暂停原因'],
+      timeoutMs: 30000,
+    },
+    { type: 'selectOptionalByLabel', label: '原因', value: '${stopReason}' },
+    { type: 'typeOptionalByLabel', label: '备注', value: '${stopNote}' },
+    // 官方要求上传加盖公章的《职工基本医疗保险参保登记表》等材料；有材料就自动上传
+    { type: 'uploadFile', index: 0, value: '${material1}', optional: true },
+    { type: 'uploadFile', index: 1, value: '${material2}', optional: true },
+    { type: 'uploadFile', index: 2, value: '${material3}', optional: true },
+    { type: 'clickAnyText', texts: ['提交', '保存'], commit: true },
+    { type: 'waitForAnyText', texts: ['成功', '受理'], timeoutMs: 45000 },
+    { type: 'extract', name: 'officialRef', expression: STOP_REF_EXPRESSION, expect: '^[A-Za-z0-9-]{6,}$', optional: true },
+    summaryStep(),
+  ]
+}
+
+/** 吉林省社会保险公共服务平台 → 个人网厅 → 个体人员停保登记(灵活就业养老) */
+function hrssPersonalStopDraft(): OfficialStep[] {
+  return [
+    { type: 'goto', url: HRSS_PERSONAL_PORTAL_ENTRY },
+    { type: 'waitFor', expression: "document.readyState === 'complete'", timeoutMs: 30000 },
+    { type: 'clickAnyText', texts: ['个人登录'], optional: true },
+    { type: 'waitForAnyText', texts: ['个体人员停保登记', '社会保险'], timeoutMs: 30000 },
+    { type: 'clickAnyText', texts: ['个体人员停保登记'] },
+    { type: 'waitForAnyText', texts: ['停保原因', '停保日期'], timeoutMs: 30000 },
+    { type: 'assertAnyText', texts: ['${subjectName}', '${subjectIdCard}'], timeoutMs: 15000 },
+    // 官方表单为日期/原因选择器,不是自由输入;原因用下拉选择,日期支持原生日期框与只读选择器
+    { type: 'selectByLabel', label: '原因', value: '${stopReason}' },
+    { type: 'selectByLabel', label: '停保日期', value: '${stopDate}' },
+    { type: 'typeOptionalByLabel', label: '备注', value: '${stopNote}' },
+    // 官方“个体人员停保登记”页实际按钮为「保存」(小程序流程图实证),兼容“提交”
+    { type: 'clickAnyText', texts: ['保存', '提交'], commit: true },
+    { type: 'waitForAnyText', texts: ['成功', '受理', '已提交'], timeoutMs: 45000 },
+    { type: 'extract', name: 'officialRef', expression: STOP_REF_EXPRESSION, expect: '^[A-Za-z0-9-]{6,}$', optional: true },
+    summaryStep(),
+  ]
+}
+
+function medicalPersonalPreamble(): OfficialStep[] {
+  return [
+    { type: 'goto', url: MEDICAL_PERSONAL_PORTAL_ENTRY },
+    { type: 'waitFor', expression: "document.readyState === 'complete'", timeoutMs: 30000 },
+    { type: 'assertText', expression: 'document.body.innerText', expect: '个人' },
+  ]
+}
+
+/** 医保个人网厅 → 我要办 → 灵活就业人员暂停缴费(勾选需要暂停的参保信息 → 提交申请) */
+function flexibleMedicalStopDraft(): OfficialStep[] {
+  return [
+    ...medicalPersonalPreamble(),
+    {
+      type: 'clickAnyText',
+      texts: ['灵活就业人员暂停缴费', '灵活就业人员暂停参保'],
+    },
+    {
+      type: 'waitForAnyText',
+      texts: ['${subjectName}', '${subjectIdCard}', '暂停原因', '参保信息'],
+      timeoutMs: 30000,
+    },
+    { type: 'checkRowByText', text: '${subjectName}', optional: true },
+    { type: 'selectOptionalByLabel', label: '原因', value: '${stopReason}' },
+    { type: 'typeOptionalByLabel', label: '备注', value: '${stopNote}' },
+    { type: 'clickAnyText', texts: ['提交申请', '提交', '保存'], commit: true },
+    { type: 'waitForAnyText', texts: ['成功', '受理', '已提交'], timeoutMs: 45000 },
+    { type: 'extract', name: 'officialRef', expression: STOP_REF_EXPRESSION, expect: '^[A-Za-z0-9-]{6,}$', optional: true },
+    summaryStep(),
+  ]
+}
+
+/** 医保个人网厅 → 我要办 → 城乡居民停保登记(参保状态变更暂停参保) */
+function residentMedicalStopDraft(): OfficialStep[] {
+  return [
+    ...medicalPersonalPreamble(),
+    {
+      type: 'clickAnyText',
+      texts: ['城乡居民停保登记', '城乡居民参保状态变更（暂停参保）', '城乡居民暂停参保'],
+    },
+    {
+      type: 'waitForAnyText',
+      texts: ['${subjectName}', '${subjectIdCard}', '停保原因', '暂停原因'],
+      timeoutMs: 30000,
+    },
+    { type: 'checkRowByText', text: '${subjectName}', optional: true },
+    { type: 'selectByLabel', label: '原因', value: '${stopReason}' },
+    { type: 'typeOptionalByLabel', label: '备注', value: '${stopNote}' },
+    // 居民停保按官方要求上传有效身份证件/参保登记表等材料;用户上传几个就按顺序挂几个
+    { type: 'uploadFile', index: 0, value: '${material1}', optional: true },
+    { type: 'uploadFile', index: 1, value: '${material2}', optional: true },
+    { type: 'uploadFile', index: 2, value: '${material3}', optional: true },
+    { type: 'clickAnyText', texts: ['提交', '提交申请', '保存'], commit: true },
+    { type: 'waitForAnyText', texts: ['成功', '受理', '已提交'], timeoutMs: 45000 },
+    { type: 'extract', name: 'officialRef', expression: STOP_REF_EXPRESSION, expect: '^[A-Za-z0-9-]{6,}$', optional: true },
+    summaryStep(),
+  ]
+}
+
+function assessmentDraft(): OfficialStep[] {
+  return [
+    ...portalPreamble(),
+    ...enterSocialBusiness(),
+    { type: 'clickText', text: '费款核定' },
+    { type: 'waitFor', expression: "document.body.innerText.includes('核定')", timeoutMs: 30000 },
+    {
+      type: 'extract',
+      name: 'officialRef',
+      expression:
+        "(document.body.innerText.match(/核定(?:编号|单号)[:：]?[\\s]*([A-Za-z0-9\\-]{6,})/) || [])[1] || ''",
+      expect: '^[A-Za-z0-9-]{6,}$',
+    },
+  ]
+}
+
+function refundDraft(): OfficialStep[] {
+  return [
+    ...portalPreamble(),
+    ...enterSocialBusiness(),
+    { type: 'clickText', text: '退费申请' },
+    { type: 'waitFor', expression: "document.body.innerText.includes('退费')", timeoutMs: 30000 },
+    {
+      type: 'extract',
+      name: 'officialRef',
+      expression:
+        "(document.body.innerText.match(/申请(?:编号|单号)[:：]?[\\s]*([A-Za-z0-9\\-]{6,})/) || [])[1] || ''",
+      expect: '^[A-Za-z0-9-]{6,}$',
+    },
+  ]
+}
+
+export function defaultScriptFor(jobType: string): { steps: OfficialStep[]; note: string } {
+  if (jobType === 'declaration') {
+    return {
+      steps: declarationDraft(),
+      note: '吉林站：地方特色 → 社保业务 → 单位社会保险费申报。初稿，需在真实页面校准后启用。',
+    }
+  }
+  if (jobType === 'payment') {
+    return {
+      steps: paymentDraft(),
+      note: '吉林站：地方特色 → 社保业务 → 单位社保费扣款。走企业三方协议扣款，需确认协议有效、账户余额充足，校准后启用。',
+    }
+  }
+  if (jobType === 'proof') {
+    return {
+      steps: proofDraft(),
+      note: '初稿：从官方页面下载完税/缴费证明 PDF，本系统只保存官方文件、不生成凭证。',
+    }
+  }
+  if (jobType === 'salary') {
+    return {
+      steps: salaryDraft(),
+      note: '吉林站：地方特色 → 社保业务 → 年度缴费工资申报。同页可切换年度缴费工资调整，校准后启用。',
+    }
+  }
+  if (jobType === 'personnel') {
+    return {
+      steps: personnelDraft(),
+      note: '增减员在人社、医保渠道办理，税务端只体现参保结果，因此本脚本只读职工参保信息；名单在本系统职工档案里维护。',
+    }
+  }
+  if (jobType === 'personnel_stop') {
+    return {
+      steps: personnelStopDraft(),
+      note: '人社渠道：吉林省社会保险公共服务平台 → 单位业务 → 参保登记 → 单位职工停保登记（养老、失业、工伤）。需先用吉事办扫码登录并确认单位，再对照真实页面校准按钮文字；按平台要求上传解除或终止劳动合同证明书（办理时选好的参保材料会自动上传）。',
+    }
+  }
+  if (jobType === 'medical_stop') {
+    return {
+      steps: medicalStopDraft(),
+      note: '医保渠道：吉林省医疗保障信息平台网上服务大厅 → 单位业务 → 职工暂停参保（旧版文案「参保人员暂停缴费」）→ 按证件号码查询 → 点「减员申报」→ 填人员信息并上传加盖公章的《职工基本医疗保险参保登记表》等材料 → 提交。需先用单位经办人账号登录并确认单位；先预检校准再执行。',
+    }
+  }
+  if (jobType === 'flexible_hrss_stop') {
+    return {
+      steps: hrssPersonalStopDraft(),
+      note: '人社渠道（个人）：吉林省社会保险公共服务平台 → 个人登录（“吉事办”扫码）→ 个体人员停保登记 → 核对本人信息 → 选择停保原因和停保日期 → 保存。官方页面按钮为「保存」，支持原因/日期选择器；先预检校准再执行。',
+    }
+  }
+  if (jobType === 'flexible_medical_stop') {
+    return {
+      steps: flexibleMedicalStopDraft(),
+      note: '医保渠道（个人）：吉林省医疗保障信息平台网上服务大厅个人网厅 → 我要办 → 灵活就业人员暂停缴费 → 勾选本人参保信息 → 提交申请。用“国家医保服务平台”APP 扫码登录个人账号；有欠费时需先缴清欠费或按官方流程撤销欠费数据。先预检校准再执行。',
+    }
+  }
+  if (jobType === 'resident_medical_stop') {
+    return {
+      steps: residentMedicalStopDraft(),
+      note: '医保渠道（个人）：吉林省医疗保障信息平台网上服务大厅个人网厅 → 我要办 → 城乡居民停保登记。用“国家医保服务平台”APP 扫码登录个人账号；暂停原因可选“其他原因中断缴费”，备注按官方答复填写“转参加灵活就业职工保险”；按页面要求上传身份证件/参保登记表等材料后提交。先预检校准再执行。',
+    }
+  }
+  if (jobType === 'personnel_change') {
+    return {
+      steps: personnelChangeDraft(),
+      note: '信息变更同样在人社、医保渠道办理；税务端只读参保信息核对结果，不在这里提交变更。',
+    }
+  }
+  if (jobType === 'assessment') {
+    return {
+      steps: assessmentDraft(),
+      note: '初稿：费款核定（补缴、基数调整产生的应缴核定），按“社保费—费款核定”路径编写，需校准。',
+    }
+  }
+  if (jobType === 'refund') {
+    return {
+      steps: refundDraft(),
+      note: '初稿：退费申请，按“社保费—退费申请”路径编写；退费到账以国库退回为准，需校准。',
+    }
+  }
+  if (jobType === 'records') {
+    return { steps: recordsDraft(), note: '查询类：进入申报查询读取官方记录摘要，只读不办，需校准菜单文字。' }
+  }
+  if (jobType === 'agreement') {
+    return { steps: agreementDraft(), note: '查询类：读取三方协议与协议状态，只读不办（签约仍需税局侧操作），需校准。' }
+  }
+  if (jobType === 'statistics') {
+    return { steps: statisticsDraft(), note: '查询类：读取查询统计结果摘要，只读不办，需校准。' }
+  }
+  if (jobType === 'project') {
+    return {
+      steps: projectDraft(),
+      note: '查询类：工程项目工伤保险费等按项目参保的入口，只读；多单位切换以税局登录单位为准。',
+    }
+  }
+  if (jobType === 'transfer') {
+    return { steps: transferDraft(), note: '工具类：官方数据导入入口，导入模板需从官方下载，本系统只打开入口并读取结果。' }
+  }
+  if (jobType === 'personal') {
+    return {
+      steps: personalDraft(),
+      note: '个人业务：灵活就业/居民缴费需以个人身份登录电子税务局，单位登录态下无法办理。',
+    }
+  }
+  return { steps: [], note: '未知业务类型' }
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

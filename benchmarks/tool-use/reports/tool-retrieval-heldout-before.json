@@ -1,0 +1,328 @@
+{
+  "engine": "app.services.tool_search.ToolSearchIndex.search (offline bm25+signals)",
+  "embedding": false,
+  "cases": 200,
+  "recall@1": 0.59,
+  "recall@5": 0.88,
+  "mrr": 0.7233,
+  "misses": [
+    {
+      "id": "held-code-005",
+      "domain": "code",
+      "user": "编辑器里现在有哪些红线报错",
+      "expected": "get_diagnostics",
+      "rank": 15,
+      "top5": [
+        "browser_selfcheck",
+        "present_files",
+        "browser_console_messages",
+        "resolve_conflict",
+        "list_publish_tasks"
+      ]
+    },
+    {
+      "id": "held-web-007",
+      "domain": "web",
+      "user": "把这篇长文转成可读正文",
+      "expected": "fetch_readable",
+      "rank": 9,
+      "top5": [
+        "audio_transcription",
+        "search_knowledge",
+        "list_project_rules",
+        "create_artifact",
+        "read_tool_output"
+      ]
+    },
+    {
+      "id": "held-desk-006",
+      "domain": "desktop",
+      "user": "把光标移到右上角",
+      "expected": "computer_mouse_move",
+      "rank": 10,
+      "top5": [
+        "subagent_roles",
+        "desktop_browser",
+        "computer_mouse_click",
+        "ai_bookkeeping",
+        "workspace_agents"
+      ]
+    },
+    {
+      "id": "held-office-003",
+      "domain": "office",
+      "user": "这份合同太长了，帮我提炼一下关键条款和风险点",
+      "expected": "summarize_artifacts",
+      "rank": null,
+      "top5": [
+        "desktop_browser",
+        "ai_bookkeeping",
+        "social_insurance_calc",
+        "hr_insurance_readiness",
+        "ai_tutor"
+      ]
+    },
+    {
+      "id": "held-office-008",
+      "domain": "office",
+      "user": "给新员工写一份入职指引，分步骤那种",
+      "expected": "generate_content",
+      "rank": 20,
+      "top5": [
+        "hr_lifecycle_ops",
+        "workbook_write_cells",
+        "hr_org_ops",
+        "hr_gap_ops",
+        "hr_my_attendance"
+      ]
+    },
+    {
+      "id": "held-sheet-003",
+      "domain": "sheet",
+      "user": "在第 3 行第 2 列写个 2026，然后保存",
+      "expected": "workbook_write_cells",
+      "rank": 22,
+      "top5": [
+        "subagent_roles",
+        "agent_ops",
+        "list_symbol_definitions",
+        "invoke_tools_batch",
+        "todo_write"
+      ]
+    },
+    {
+      "id": "held-sheet-007",
+      "domain": "sheet",
+      "user": "统计表里每个月的销售额总和",
+      "expected": "workbook_read_range",
+      "rank": 14,
+      "top5": [
+        "ai_tax_filing",
+        "ai_bookkeeping",
+        "special_deduction_calc",
+        "hr_my_payroll",
+        "edu_payment_summary"
+      ]
+    },
+    {
+      "id": "held-sheet-008",
+      "domain": "sheet",
+      "user": "把这张表的 B 列改成日期格式",
+      "expected": "workbook_write_cells",
+      "rank": 16,
+      "top5": [
+        "workbook_read_range",
+        "hr_settle_ops",
+        "audio_transcription",
+        "ai_bookkeeping",
+        "edu_create_payment_record"
+      ]
+    },
+    {
+      "id": "held-doc-002",
+      "domain": "office",
+      "user": "这个 PPT 里每页的标题和要点帮我提取出来",
+      "expected": "parse_document",
+      "rank": 8,
+      "top5": [
+        "extract_document_assets",
+        "ai_tutor",
+        "ai_bookkeeping",
+        "configure_automation_task",
+        "desktop_browser"
+      ]
+    },
+    {
+      "id": "held-tool-001",
+      "domain": "tooling",
+      "user": "把文件读写这几个工具打包成一个工具集给我",
+      "expected": "tool_pack",
+      "rank": 7,
+      "top5": ["read_file", "list_files", "write_file", "present_files", "create_artifact"]
+    },
+    {
+      "id": "held-tool-003",
+      "domain": "tooling",
+      "user": "把刚才那个后台任务的完整输出读出来",
+      "expected": "read_tool_output",
+      "rank": 9,
+      "top5": [
+        "bg_command_output",
+        "run_in_background",
+        "run_command_background",
+        "voice_tts",
+        "run_workflow"
+      ]
+    },
+    {
+      "id": "held-auto-015",
+      "domain": "automation",
+      "user": "在隔离沙箱里跑这段脚本，别影响本机",
+      "expected": "sandbox_session",
+      "rank": 9,
+      "top5": ["run_command", "terminal", "run_python", "run_command_background", "skill"]
+    },
+    {
+      "id": "held-auto-016",
+      "domain": "automation",
+      "user": "把那个卡住的后台进程中断掉",
+      "expected": "terminal",
+      "rank": 7,
+      "top5": [
+        "subagent_job",
+        "run_command_background",
+        "ask_user_question",
+        "bg_command_output",
+        "run_in_background"
+      ]
+    },
+    {
+      "id": "held-auto-017",
+      "domain": "automation",
+      "user": "每周一早上九点自动生成上周周报",
+      "expected": "schedule_task",
+      "rank": 9,
+      "top5": [
+        "generate_report",
+        "create_automation",
+        "generate_chart",
+        "finance_ledger_ops",
+        "ai_bookkeeping"
+      ]
+    },
+    {
+      "id": "held-auto-018",
+      "domain": "automation",
+      "user": "把下午三点的那个提醒改到四点",
+      "expected": "schedule_task",
+      "rank": 25,
+      "top5": [
+        "schedule_wakeup",
+        "edu_send_fee_reminder_batch",
+        "edu_send_fee_reminder",
+        "edu_list_fee_reminders",
+        "create_artifact"
+      ]
+    },
+    {
+      "id": "held-auto-019",
+      "domain": "automation",
+      "user": "今天还剩哪些日程安排",
+      "expected": "list_scheduled_tasks",
+      "rank": 9,
+      "top5": [
+        "hr_my_leaves",
+        "list_publish_tasks",
+        "hr_lifecycle_ops",
+        "team_task",
+        "get_tool_schema"
+      ]
+    },
+    {
+      "id": "held-auto-022",
+      "domain": "automation",
+      "user": "看看这个工作流的历史执行记录",
+      "expected": "workflow_instance_status",
+      "rank": 17,
+      "top5": ["workflow_resume", "session_search", "run_workflow", "review_pr", "tool_pack"]
+    },
+    {
+      "id": "held-team-001",
+      "domain": "team",
+      "user": "把整理竞品资料这个活派给下面的人",
+      "expected": "team_task",
+      "rank": 18,
+      "top5": [
+        "search_knowledge",
+        "ai_bookkeeping",
+        "orchestrate_agents",
+        "workspace_agents",
+        "subagent_roles"
+      ]
+    },
+    {
+      "id": "held-team-007",
+      "domain": "team",
+      "user": "对那个代理做一次运维操作，重启它",
+      "expected": "agent_ops",
+      "rank": 8,
+      "top5": [
+        "subagent_roles",
+        "hr_import_ops",
+        "edu_create_payment_record",
+        "hr_settle_ops",
+        "hr_payout_ops"
+      ]
+    },
+    {
+      "id": "held-team-015",
+      "domain": "team",
+      "user": "看看这个代理最近一次执行用了多少 token",
+      "expected": "agent_ops",
+      "rank": 18,
+      "top5": [
+        "get_publish_stats",
+        "list_publish_tasks",
+        "review_pr",
+        "find_import_edges",
+        "edu_my_bills"
+      ]
+    },
+    {
+      "id": "held-team-016",
+      "domain": "team",
+      "user": "让子代理把这份报告翻译成英文",
+      "expected": "subagent_job",
+      "rank": 8,
+      "top5": [
+        "generate_report",
+        "send_team_message",
+        "create_artifact",
+        "resolve_conflict",
+        "orchestrate_agents"
+      ]
+    },
+    {
+      "id": "held-media-101",
+      "domain": "media_meta",
+      "user": "根据这段描述生成一张海报",
+      "expected": "image_generation",
+      "rank": 7,
+      "top5": [
+        "generate_report",
+        "generate_content",
+        "music_generation",
+        "vision_analyze",
+        "generate_chart"
+      ]
+    },
+    {
+      "id": "held-browser-104",
+      "domain": "web",
+      "user": "把页面上的表格数据抓成 JSON",
+      "expected": "browser_extract_dom",
+      "rank": 8,
+      "top5": [
+        "workbook_write_cells",
+        "fetch_url",
+        "sheet_formula_eval",
+        "extract_web",
+        "tool_pack"
+      ]
+    },
+    {
+      "id": "held-hr-101",
+      "domain": "finance_hr",
+      "user": "算一下我这个月工资扣完五险一金还剩多少",
+      "expected": "hr_payroll_calc",
+      "rank": 8,
+      "top5": [
+        "hr_my_payroll",
+        "hr_insurance_readiness",
+        "hr_my_leaves",
+        "social_insurance_calc",
+        "ai_payroll_handoff"
+      ]
+    }
+  ]
+}

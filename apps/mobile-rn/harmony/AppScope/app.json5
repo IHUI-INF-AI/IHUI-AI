@@ -1,0 +1,10 @@
+{
+  "app": {
+    "bundleName": "zh.ai.sq.hm",
+    "vendor": "ihui",
+    "versionCode": 1000000,
+    "versionName": "1.28.6",
+    "icon": "$media:app_icon",
+    "label": "$string:app_name"
+  }
+}

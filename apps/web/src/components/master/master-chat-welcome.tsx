@@ -1,0 +1,69 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { useTranslations } from 'next-intl'
+import { ONBOARDING_DEMO_PROMPT, ONBOARDING_DEMO_TITLE } from '@ihui/shared/master'
+import { MasterButton } from './master-button'
+
+/**
+ * 总管对话的空态引导（2026-12-10 O76 第三十七刀），从 MasterChatPanel 原样抽出。
+ *
+ * 只写"直接跟我说"等于把冷启动成本全丢给用户，所以给几句能被照抄的开口。
+ * 每句都要真能落地：**第一句是派活的试水** —— 此前五句全是「查清单 / 建智能体 /
+ * 查账 / 复盘」，没有一句会让总管真的把活交出去，用户也就看不到这个面板最核心的能力。
+ * 派活那句刻意选了一个能秒回的小任务（数包），第一次点就有结果，才敢点第二次。
+ *
+ * 2026-12-15：按钮上挂的是一整句 20+ 字的提示词，380px 宽的右栏里折成五行，
+ * 看上去像一堵文字墙，扫读成本比读说明还高。改成分开两件事：
+ * 按钮只写短标签（一行两三个，两行放下五句），点下去仍把完整那句话填进输入框。
+ */
+const PROMPTS = [
+  { label: ONBOARDING_DEMO_TITLE, prompt: ONBOARDING_DEMO_PROMPT },
+  { labelKey: 'welcomeTryLabel', promptKey: 'welcomeTryPrompt' },
+  { labelKey: 'welcomeAgentsLabel', promptKey: 'welcomeAgentsPrompt' },
+  { labelKey: 'welcomeWriterLabel', promptKey: 'welcomeWriterPrompt' },
+  { labelKey: 'welcomeTodayLabel', promptKey: 'welcomeTodayPrompt' },
+  { labelKey: 'welcomeReviewLabel', promptKey: 'welcomeReviewPrompt' },
+  // 2026-12-18：体检 / 扩编 / 变现是 12-16/17 上线的主打能力，冷启动引导补齐，
+  // 新用户第一眼就能看到「一人公司」这条主线，不必先摸进驾驶舱右栏。
+  { labelKey: 'welcomeHealthLabel', promptKey: 'welcomeHealthPrompt' },
+  { labelKey: 'welcomeExpandLabel', promptKey: 'welcomeExpandPrompt' },
+  { labelKey: 'welcomeMonetizeLabel', promptKey: 'welcomeMonetizePrompt' },
+] as const
+
+interface MasterChatWelcomeProps {
+  masterName: string
+  onPrompt: (prompt: string) => void
+}
+
+export function MasterChatWelcome({ masterName, onPrompt }: MasterChatWelcomeProps) {
+  const t = useTranslations('masterChat')
+  return (
+    <div className="rounded-xl bg-master-surface px-4 py-3 text-left text-body leading-6 text-master-ink-muted">
+      <p>{t('welcomeLead')}</p>
+      <p className="mt-1.5">{t('welcomeName', { name: masterName })}</p>
+      <div className="mt-3">
+        <p className="text-size-label font-medium text-master-ink">{t('welcomeTry')}</p>
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
+          {PROMPTS.map((item) => {
+            const label = 'label' in item ? item.label : t(item.labelKey)
+            const prompt = 'prompt' in item ? item.prompt : t(item.promptKey)
+            return (
+              <MasterButton
+                size="caption"
+                key={prompt}
+                type="button"
+                onClick={() => onPrompt(prompt)}
+                className="border-line-container py-1 hover:text-master-ink"
+              >
+                {label}
+              </MasterButton>
+            )
+          })}
+        </div>
+      </div>
+    </div>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

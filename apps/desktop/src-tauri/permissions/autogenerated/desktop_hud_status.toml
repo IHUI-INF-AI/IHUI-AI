@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-desktop-hud-status"
+description = "Enables the desktop_hud_status command without any pre-configured scope."
+commands.allow = ["desktop_hud_status"]
+
+[[permission]]
+identifier = "deny-desktop-hud-status"
+description = "Denies the desktop_hud_status command without any pre-configured scope."
+commands.deny = ["desktop_hud_status"]

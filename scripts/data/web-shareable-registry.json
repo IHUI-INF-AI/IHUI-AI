@@ -1,0 +1,17 @@
+{
+  "$schema": "ihui.web-shareable-registry/v2",
+  "generatedAt": "2026-12-08T07:04:14.159Z",
+  "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
+  "counts": {
+    "redirect": 29,
+    "desktop-only": 685,
+    "adopted": 82,
+    "detail": 59,
+    "not-a-screen": 46,
+    "marketing": 54,
+    "missing": 14,
+    "mirror": 26,
+    "web-richer": 1
+  },
+  "updatedAt": "2026-12-07T19:45:00.406Z"
+}

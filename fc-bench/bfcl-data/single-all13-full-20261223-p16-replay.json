@@ -1,0 +1,106 @@
+{
+  "bench": "bfcl-v4-single-turn-p16-replay",
+  "source": "fc-bench/bfcl-data/single-all13-full-20261223.json",
+  "scope": "原始单轮输出在判分前复用生产 coerce_tool_arguments + 可选参数默认值护栏 + Java/JS 官方字面量适配 + P16 输出控制默认值恢复/短州名规范化/搜索词清理/英尺原值恢复/Java MultiPoint与ByteBuffer构造/JS函数引用还原，零模型调用",
+  "base": 2980,
+  "prevValid": 2989,
+  "new": 2989,
+  "delta": 9,
+  "deltaFromPrev": 0,
+  "total": 3641,
+  "macroScore": 0.8365,
+  "fixed": [
+    "simple_python_13",
+    "simple_python_82",
+    "simple_python_87",
+    "simple_python_103",
+    "simple_java_7",
+    "parallel_multiple_67",
+    "live_parallel_0-0-0",
+    "live_parallel_3-0-3",
+    "live_simple_116-72-0"
+  ],
+  "fixedFromPrev": [],
+  "broke": [],
+  "brokeFromPrev": [],
+  "categoryStats": {
+    "simple_python": {
+      "base": 372,
+      "prev": 376,
+      "new": 376,
+      "total": 400
+    },
+    "simple_java": {
+      "base": 72,
+      "prev": 73,
+      "new": 73,
+      "total": 100
+    },
+    "simple_javascript": {
+      "base": 41,
+      "prev": 41,
+      "new": 41,
+      "total": 50
+    },
+    "multiple": {
+      "base": 187,
+      "prev": 187,
+      "new": 187,
+      "total": 200
+    },
+    "parallel": {
+      "base": 181,
+      "prev": 181,
+      "new": 181,
+      "total": 200
+    },
+    "parallel_multiple": {
+      "base": 179,
+      "prev": 180,
+      "new": 180,
+      "total": 200
+    },
+    "irrelevance": {
+      "base": 201,
+      "prev": 201,
+      "new": 201,
+      "total": 240
+    },
+    "live_relevance": {
+      "base": 15,
+      "prev": 15,
+      "new": 15,
+      "total": 16
+    },
+    "live_parallel": {
+      "base": 10,
+      "prev": 12,
+      "new": 12,
+      "total": 16
+    },
+    "live_parallel_multiple": {
+      "base": 17,
+      "prev": 17,
+      "new": 17,
+      "total": 24
+    },
+    "live_simple": {
+      "base": 230,
+      "prev": 231,
+      "new": 231,
+      "total": 258
+    },
+    "live_multiple": {
+      "base": 838,
+      "prev": 838,
+      "new": 838,
+      "total": 1053
+    },
+    "live_irrelevance": {
+      "base": 637,
+      "prev": 637,
+      "new": 637,
+      "total": 884
+    }
+  }
+}

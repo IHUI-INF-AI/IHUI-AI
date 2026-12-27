@@ -1,0 +1,123 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+// @vitest-environment node
+
+/**
+ * 侧栏窄视口契约锁(2026-11-29 根治)
+ *
+ * 病象:web 在手机尺寸(DevTools 390/375)时,左侧侧边栏整条消失,
+ * 60px 条底部那排动作按钮自然也不在 —— 用户原话「收回态下面不显示按钮,一片空白」。
+ * 根因不是按钮组件坏了,而是 CSS 里 2026-09-05 留下的「手机 <640px 整条 display:none」
+ * 第三档:宽度规则管 640-1023,JS 的 collapsed 判据也只管 640-1023,手机就掉出了体系。
+ *
+ * 本锁钉四件事,任何一条被改回去都会红:
+ *  ① 任何媒体查询里都不许再出现 `aside[data-viewport-collapsed='true'] { display:none }`;
+ *  ② CSS 的折叠条宽度规则必须是**单一断点** `(max-width: 1023px)`(不再带 min-width:640px 下界);
+ *  ③ JS 判据与 CSS 同源:Sidebar 必须用 `useMediaQuery('(max-width: 1023px)')`;
+ *  ④ 手机上的 AI 全屏面必须让开折叠条宽度,否则侧栏虽常驻也会被面板整块盖住。
+ */
+import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { join, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const HERE = dirname(fileURLToPath(import.meta.url))
+const WEB_ROOT = join(HERE, '..', '..', '..', '..')
+const CSS = readFileSync(join(WEB_ROOT, 'app', 'globals.css'), 'utf8')
+const SIDEBAR = readFileSync(join(HERE, '..', 'Sidebar.tsx'), 'utf8')
+const GLOBAL_SHELL = readFileSync(join(HERE, '..', '..', 'layout', 'GlobalShell.tsx'), 'utf8')
+const QUICK_ACTIONS = readFileSync(join(HERE, '..', 'SidebarQuickActions.tsx'), 'utf8')
+const NAV_GROUP = readFileSync(join(HERE, '..', 'NavGroupSection.tsx'), 'utf8')
+const CUSTOM_NAV = readFileSync(join(HERE, '..', 'CustomNavSection.tsx'), 'utf8')
+const HEADER = readFileSync(join(HERE, '..', 'SidebarHeader.tsx'), 'utf8')
+const USER_ROW = readFileSync(join(HERE, '..', 'SidebarUserRow.tsx'), 'utf8')
+const CHAT_HISTORY = readFileSync(join(HERE, '..', '..', 'sidebar-chat-history.tsx'), 'utf8')
+const SIDEBAR_SOURCES = [
+  SIDEBAR,
+  QUICK_ACTIONS,
+  NAV_GROUP,
+  CUSTOM_NAV,
+  HEADER,
+  USER_ROW,
+  CHAT_HISTORY,
+]
+
+describe('侧栏窄视口契约(手机不得整条消失)', () => {
+  it('① 任何媒体查询都不许把桌面侧栏 display:none', () => {
+    expect(CSS, '「手机 <640px 隐藏侧栏」这一档会把底部动作按钮一起藏掉,禁止回归').not.toMatch(
+      /aside\[data-viewport-collapsed='true'\]\s*\{\s*display:\s*none/,
+    )
+  })
+
+  it('② 折叠条宽度由单一断点 (max-width: 1023px) 决定,且手机落在同一档', () => {
+    expect(CSS).toMatch(
+      /@media \(max-width: 1023px\) \{\s*\n\s*aside\[data-viewport-collapsed='true'\] \{/,
+    )
+    // 单一断点 ⇒ 不许再出现带 640px 下界的"平板专用"宽度规则
+    expect(CSS).not.toMatch(/@media \(min-width: 640px\) and \(max-width: 1023px\)/)
+  })
+
+  it('③ JS 判据与 CSS 同源(useMediaQuery max-width: 1023px)', () => {
+    expect(SIDEBAR).toContain("useMediaQuery('(max-width: 1023px)')")
+    expect(SIDEBAR).toContain('collapsed || isNarrowViewport')
+  })
+
+  it('④ 手机端 AI 全屏面让开折叠条宽度,不覆盖左侧栏', () => {
+    expect(CSS).toMatch(
+      /@media \(max-width: 639px\) \{[\s\S]{0,300}?\.ai-panel-root\.fixed\.inset-0 \{\s*left: var\(--sidebar-collapsed-width\);/,
+    )
+  })
+
+  it('⑤ 640–1023 收回态保留拉出按钮（打开抽屉）；<640 与顶栏汉堡二选一不重复', () => {
+    expect(SIDEBAR).toContain("useMediaQuery('(max-width: 639px)')")
+    expect(SIDEBAR).toContain('const canToggleCollapsed = !isPhoneViewport')
+    expect(SIDEBAR).toContain('onToggleCollapse={handleToggleCollapse}')
+    expect(SIDEBAR).toContain('canToggle={canToggleCollapsed}')
+    expect(SIDEBAR).toContain('onOpenMobile?.()')
+    expect(GLOBAL_SHELL).toContain('onOpenMobile={handleOpenMobile}')
+  })
+
+  it('⑥ 收回态水合前兜底是「默认拒绝」结构契约：nav 交互项除首个 svg 外一律隐藏', () => {
+    // 旧写法逐个点名 span / kbd / 角标,新增一种元素就漏一次网(2026-12-19 Ctrl+U 的 kbd 就是这么
+    // 把图标挤出居中位的)。现在默认拒绝:除首个直系 svg 图标外的直系子元素全部 display:none。
+    expect(CSS).toMatch(
+      /aside\[data-viewport-collapsed='true'\] nav a > :not\(svg\),\s*aside\[data-viewport-collapsed='true'\] nav button > :not\(svg\),\s*aside\[data-viewport-collapsed='true'\] nav a > svg:not\(:first-child\),\s*aside\[data-viewport-collapsed='true'\] nav button > svg:not\(:first-child\) \{\s*display:\s*none;\s*\}/,
+    )
+    // 展开态区域/文字统一走单一标记整块隐藏,不再维护第二套 data-sidebar-collapsed-hide。
+    expect(CSS).toMatch(
+      /aside\[data-viewport-collapsed='true'\] \[data-sidebar-expanded-only\] \{\s*display:\s*none;\s*\}/,
+    )
+    expect(CSS).not.toMatch(/aside\[data-viewport-collapsed='true'\] nav a > span/)
+    for (const src of SIDEBAR_SOURCES) {
+      expect(src).not.toContain('data-sidebar-collapsed-hide')
+    }
+  })
+
+  it('⑦ 所有展开态专属区域/文字/角标都挂 data-sidebar-expanded-only', () => {
+    // 快捷键、历史记录卡片、分组头、更多开关、自定义栏头、header logo/按钮、底部用户行文字
+    expect(QUICK_ACTIONS).toMatch(/<kbd\s+data-sidebar-expanded-only/)
+    expect(
+      CHAT_HISTORY.match(/role="region"[\s\S]{0,120}?data-sidebar-expanded-only/g),
+    ).toHaveLength(3)
+    expect(NAV_GROUP).toMatch(
+      /data-testid=\{`nav-group-\$\{group\.label\}-toggle`\}[\s\S]{0,80}?data-sidebar-expanded-only/,
+    )
+    expect(SIDEBAR).toMatch(
+      /data-testid="sidebar-more-toggle"[\s\S]{0,80}?data-sidebar-expanded-only/,
+    )
+    expect(CUSTOM_NAV.match(/data-sidebar-expanded-only/g)?.length ?? 0).toBeGreaterThanOrEqual(2)
+    expect(HEADER).toMatch(/data-sidebar-logo[\s\S]{0,60}?data-sidebar-expanded-only/)
+    expect(HEADER).toContain('<span data-sidebar-expanded-only className="contents">')
+    expect(USER_ROW.match(/data-sidebar-rail-trigger/g)?.length ?? 0).toBeGreaterThanOrEqual(2)
+    expect(USER_ROW.match(/data-sidebar-expanded-only/g)?.length ?? 0).toBeGreaterThanOrEqual(3)
+  })
+
+  it('⑧ nav 之外的底部登录/用户行触发器在水合前也按 36×36 居中', () => {
+    expect(CSS).toMatch(
+      /aside\[data-viewport-collapsed='true'\] \[data-sidebar-rail-trigger\] \{\s*width:\s*2\.25rem;[\s\S]{0,240}?justify-content:\s*center;\s*\}/,
+    )
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

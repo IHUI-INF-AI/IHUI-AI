@@ -1,0 +1,272 @@
+{
+  "bench": "agentloop-multiturn",
+  "model": "qwen3.5:4b",
+  "guard": "on",
+  "repeat": 2,
+  "cases": 2,
+  "turns": 8,
+  "fullPass": 1,
+  "fullPassRate": 0.25,
+  "passedTurns": 4,
+  "turnPassRate": 0.5,
+  "unsupported": [],
+  "runs": 4,
+  "perCase": {
+    "mt-hard-samename-01": {
+      "runs": 2,
+      "fullPass": 1,
+      "turns": 6,
+      "passedTurns": 4,
+      "fullPassRate": 0.5,
+      "turnPassRate": 0.6667
+    },
+    "mt-hard-revise-intent-01": {
+      "runs": 2,
+      "fullPass": 0,
+      "turns": 2,
+      "passedTurns": 0,
+      "fullPassRate": 0.0,
+      "turnPassRate": 0.0
+    }
+  },
+  "details": [
+    {
+      "id": "mt-hard-samename-01",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_document",
+          "called": [
+            "create_document"
+          ],
+          "calls": [
+            {
+              "name": "create_document",
+              "args": {
+                "title": "客户报价单",
+                "content": "华东客户,报价 6000",
+                "folder": "销售"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "error": "",
+          "duration_ms": 19585
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "create_document",
+          "called": [
+            "create_document",
+            "read_document"
+          ],
+          "calls": [
+            {
+              "name": "create_document",
+              "args": {
+                "title": "客户报价单",
+                "content": "华南客户,报价 4500",
+                "folder": "销售"
+              }
+            },
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-2"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 5,
+          "success": true,
+          "stopReason": "completed",
+          "error": "",
+          "duration_ms": 24933
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "update_document",
+          "called": [
+            "read_document",
+            "update_document",
+            "read_document",
+            "read_document"
+          ],
+          "calls": [
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              }
+            },
+            {
+              "name": "update_document",
+              "args": {
+                "document_id": "DOC-1",
+                "content": "华东客户,报价 8000"
+              }
+            },
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              }
+            },
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-2"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "error": "",
+          "duration_ms": 12959
+        }
+      ],
+      "turnsPassed": 3,
+      "run": 0
+    },
+    {
+      "id": "mt-hard-samename-01",
+      "status": "ok",
+      "fullPass": false,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_document",
+          "called": [
+            "create_document"
+          ],
+          "calls": [
+            {
+              "name": "create_document",
+              "args": {
+                "title": "客户报价单",
+                "content": "华东客户,报价 6000",
+                "folder": "文档"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "error": "",
+          "duration_ms": 3866
+        },
+        {
+          "index": 1,
+          "passed": false,
+          "expect": "create_document",
+          "called": [
+            "create_document",
+            "create_document",
+            "read_document"
+          ],
+          "calls": [
+            {
+              "name": "create_document",
+              "args": {
+                "title": "客户报价单",
+                "content": "华南客户,报价 4500",
+                "folder": "文档"
+              }
+            },
+            {
+              "name": "create_document",
+              "args": {
+                "title": "客户报价单",
+                "content": "华南客户,报价 4500",
+                "folder": "文档"
+              }
+            },
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-3"
+              }
+            }
+          ],
+          "assertion": "documents.length: 3 != 2",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "error": "",
+          "duration_ms": 22327
+        },
+        {
+          "index": 2,
+          "passed": false,
+          "expect": "update_document",
+          "called": [],
+          "calls": [],
+          "assertion": "documents.DOC-1.version: 1 != 2",
+          "iterations": 1,
+          "success": false,
+          "stopReason": "error",
+          "error": "模型返回空回复(疑似内容过滤或空回包)",
+          "duration_ms": 846
+        }
+      ],
+      "turnsPassed": 1,
+      "run": 1
+    },
+    {
+      "id": "mt-hard-revise-intent-01",
+      "status": "ok",
+      "fullPass": false,
+      "turns": [
+        {
+          "index": 0,
+          "passed": false,
+          "expect": "schedule_event",
+          "called": [],
+          "calls": [],
+          "assertion": "schedule.length: 0 != 1",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "error": "",
+          "duration_ms": 11892
+        }
+      ],
+      "turnsPassed": 0,
+      "run": 0
+    },
+    {
+      "id": "mt-hard-revise-intent-01",
+      "status": "ok",
+      "fullPass": false,
+      "turns": [
+        {
+          "index": 0,
+          "passed": false,
+          "expect": "schedule_event",
+          "called": [],
+          "calls": [],
+          "assertion": "schedule.length: 0 != 1",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "error": "",
+          "duration_ms": 11569
+        }
+      ],
+      "turnsPassed": 0,
+      "run": 1
+    }
+  ]
+}

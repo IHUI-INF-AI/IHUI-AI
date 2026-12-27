@@ -1,0 +1,1774 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+import * as React from 'react'
+import { useTranslations } from 'next-intl'
+import {
+  ArrowDown,
+  ArrowUp,
+  Check,
+  Copy,
+  Download,
+  Minus,
+  Plus,
+  Search,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react'
+import { Button, Input, NativeSelect } from '@ihui/ui-react'
+import { Tooltip } from '@/components/feedback'
+import { cn } from '@/lib/utils'
+import {
+  addBitableField,
+  addBitableRecord,
+  addBitableTable,
+  addBitableView,
+  BITABLE_FIELD_TYPES,
+  BITABLE_FILTER_OPERATORS,
+  BITABLE_PIVOT_AGGREGATIONS,
+  bitableRecordTitle,
+  bitableResolvedText,
+  bitableTableToCsv,
+  buildBitableGantt,
+  buildBitablePivot,
+  duplicateBitableView,
+  groupBitableRecords,
+  importBitableCsv,
+  isSafeAttachmentUrl,
+  moveBitableView,
+  parseBitableAttachments,
+  queryBitableRecords,
+  removeBitableField,
+  removeBitableRecord,
+  removeBitableTable,
+  removeBitableView,
+  renameBitableTable,
+  summarizeBitableRecords,
+  updateBitableCell,
+  updateBitableField,
+  updateBitableView,
+  type BitableDoc,
+  type BitableField,
+  type BitableFieldType,
+  type BitableFilterCondition,
+  type BitableFilterLogic,
+  type BitableFilterOperator,
+  type BitablePivotAggregation,
+  type BitableRecord,
+  type BitableViewType,
+} from './bitable-model'
+
+interface BitableGridProps {
+  readonly doc: BitableDoc
+  readonly editable?: boolean
+  readonly onChange?: (updater: (doc: BitableDoc) => BitableDoc) => void
+  readonly className?: string
+}
+
+function splitOptions(text: string): string[] {
+  return text
+    .split(/[,，、]/)
+    .map((item) => item.trim())
+    .filter(Boolean)
+}
+
+function formatGanttDate(ms: number): string {
+  return new Intl.DateTimeFormat('zh-CN', { month: '2-digit', day: '2-digit' }).format(new Date(ms))
+}
+
+function formatPivotNumber(value: number): string {
+  if (!Number.isFinite(value)) return '0'
+  if (Number.isInteger(value)) return String(value)
+  return value.toFixed(2).replace(/\.?0+$/, '')
+}
+
+/**
+ * 多维表格网格（预览与编辑共用同一渲染）。
+ * 预览态只读展示；编辑态提供数据表/字段/记录增删改，保存由外层编辑面板负责。
+ */
+export function BitableGrid({ doc, editable = false, onChange, className }: BitableGridProps) {
+  const t = useTranslations('docs.projectFiles')
+  const [activeTableId, setActiveTableId] = React.useState(doc.tables[0]?.id ?? '')
+  const [activeViewId, setActiveViewId] = React.useState('')
+  const [viewQuery, setViewQuery] = React.useState('')
+  const [fieldFormOpen, setFieldFormOpen] = React.useState(false)
+  const [newFieldName, setNewFieldName] = React.useState('')
+  const [newFieldType, setNewFieldType] = React.useState<BitableFieldType>('text')
+  const [newFieldOptions, setNewFieldOptions] = React.useState('')
+  const [newFieldFormula, setNewFieldFormula] = React.useState('')
+  const [fieldError, setFieldError] = React.useState('')
+  const [csvStatus, setCsvStatus] = React.useState<{ kind: 'ok' | 'error'; text: string } | null>(
+    null,
+  )
+  const csvInputRef = React.useRef<HTMLInputElement>(null)
+  const formId = React.useId()
+
+  const table = doc.tables.find((item) => item.id === activeTableId) ?? doc.tables[0]
+
+  React.useEffect(() => {
+    if (!doc.tables.some((item) => item.id === activeTableId)) {
+      setActiveTableId(doc.tables[doc.tables.length - 1]?.id ?? '')
+    }
+  }, [doc.tables, activeTableId])
+
+  const views = table?.views ?? []
+  const activeView = views.find((item) => item.id === activeViewId) ?? views[0]
+
+  React.useEffect(() => {
+    if (!activeView || activeView.id === activeViewId) return
+    setActiveViewId(activeView.id)
+  }, [activeView, activeViewId])
+
+  if (!table || !activeView) return null
+
+  const activeViewIndex = views.findIndex((view) => view.id === activeView.id)
+  const filterConditions: BitableFilterCondition[] =
+    activeView.filters && activeView.filters.length > 0
+      ? activeView.filters
+      : activeView.filterFieldId
+        ? [
+            {
+              fieldId: activeView.filterFieldId,
+              operator: activeView.filterOp ?? 'contains',
+              value: activeView.filterValue ?? '',
+            },
+          ]
+        : []
+  const filterRows: BitableFilterCondition[] =
+    filterConditions.length > 0
+      ? filterConditions
+      : [{ fieldId: '', operator: 'contains', value: '' }]
+  const filterLogic: BitableFilterLogic = activeView.filterLogic ?? 'and'
+  const visibleRecords = queryBitableRecords(table, activeView, viewQuery)
+  const summary = summarizeBitableRecords(table, visibleRecords)
+  const singleSelectFields = table.fields.filter((field) => field.type === 'single_select')
+  const hasCheckbox = table.fields.some((field) => field.type === 'checkbox')
+  const groupField = table.fields.find((field) => field.id === activeView.groupBy)
+  const kanbanGroups =
+    activeView.type === 'kanban'
+      ? groupBitableRecords(table, visibleRecords, activeView.groupBy)
+      : []
+  const dateFields = table.fields.filter((field) => field.type === 'date')
+  const numberFields = table.fields.filter((field) => field.type === 'number')
+  const ganttData =
+    activeView.type === 'gantt' ? buildBitableGantt(table, visibleRecords, activeView) : null
+  const pivotData =
+    activeView.type === 'pivot' ? buildBitablePivot(table, visibleRecords, activeView) : null
+
+  const fieldTypeLabel = (type: BitableFieldType): string => {
+    switch (type) {
+      case 'text':
+        return t('bitableFieldTypeText')
+      case 'number':
+        return t('bitableFieldTypeNumber')
+      case 'single_select':
+        return t('bitableFieldTypeSingleSelect')
+      case 'multi_select':
+        return t('bitableFieldTypeMultiSelect')
+      case 'date':
+        return t('bitableFieldTypeDate')
+      case 'checkbox':
+        return t('bitableFieldTypeCheckbox')
+      case 'attachment':
+        return t('bitableFieldTypeAttachment')
+      case 'formula':
+        return t('bitableFieldTypeFormula')
+    }
+  }
+
+  const pivotAggregationLabel = (aggregation: BitablePivotAggregation): string => {
+    switch (aggregation) {
+      case 'count':
+        return t('bitablePivotCount')
+      case 'sum':
+        return t('bitablePivotSum')
+      case 'avg':
+        return t('bitablePivotAvg')
+      case 'min':
+        return t('bitablePivotMin')
+      case 'max':
+        return t('bitablePivotMax')
+    }
+  }
+
+  const filterOperatorLabel = (operator: BitableFilterOperator): string => {
+    switch (operator) {
+      case 'contains':
+        return t('bitableFilterOpContains')
+      case 'not_contains':
+        return t('bitableFilterOpNotContains')
+      case 'equals':
+        return t('bitableFilterOpEquals')
+      case 'not_equals':
+        return t('bitableFilterOpNotEquals')
+      case 'is_empty':
+        return t('bitableFilterOpIsEmpty')
+      case 'is_not_empty':
+        return t('bitableFilterOpIsNotEmpty')
+    }
+  }
+
+  const patch = (updater: (current: BitableDoc) => BitableDoc): void => {
+    onChange?.(updater)
+  }
+
+  const commitFilterConditions = (conditions: BitableFilterCondition[]): void => {
+    const cleaned = conditions.filter((condition) => condition.fieldId)
+    patch((current) => {
+      if (cleaned.length >= 2) {
+        return updateBitableView(current, table.id, activeView.id, {
+          filters: cleaned,
+          filterLogic: filterLogic === 'or' ? 'or' : 'and',
+        })
+      }
+      const first = cleaned[0]
+      return updateBitableView(current, table.id, activeView.id, {
+        filters: null,
+        filterLogic: null,
+        filterFieldId: first?.fieldId ?? null,
+        filterOp: first?.operator ?? null,
+        filterValue: first?.value ?? null,
+      })
+    })
+  }
+
+  const updateFilterRow = (
+    index: number,
+    update: Partial<BitableFilterCondition>,
+    sourceRows: BitableFilterCondition[] = filterRows,
+  ): void => {
+    const next = sourceRows.map((condition, position) =>
+      position === index ? { ...condition, ...update } : condition,
+    )
+    commitFilterConditions(next)
+  }
+
+  const removeFilterRow = (index: number): void => {
+    commitFilterConditions(filterRows.filter((_, position) => position !== index))
+  }
+
+  const addFilterCondition = (): void => {
+    const firstField = table.fields[0]?.id ?? ''
+    if (!firstField) return
+    if (filterConditions.length === 0) {
+      commitFilterConditions([{ fieldId: firstField, operator: 'contains', value: '' }])
+      return
+    }
+    commitFilterConditions([
+      ...filterConditions,
+      { fieldId: firstField, operator: 'contains', value: '' },
+    ])
+  }
+
+  const filterNeedsValue = (operator: BitableFilterOperator): boolean =>
+    operator !== 'is_empty' && operator !== 'is_not_empty'
+
+  const exportCsv = (): void => {
+    if (
+      typeof document === 'undefined' ||
+      typeof URL === 'undefined' ||
+      typeof URL.createObjectURL !== 'function'
+    ) {
+      return
+    }
+    const csv = bitableTableToCsv(table, visibleRecords)
+    const blob = new Blob([`\ufeff${csv}`], { type: 'text/csv;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    const safeName = (table.name.trim() || '多维表格').replace(/[\\/:*?"<>|]/g, '_')
+    anchor.href = url
+    anchor.download = `${safeName}.csv`
+    document.body.appendChild(anchor)
+    anchor.click()
+    anchor.remove()
+    URL.revokeObjectURL(url)
+  }
+
+  const importCsvFile = async (file: File): Promise<void> => {
+    try {
+      const text = await file.text()
+      const result = importBitableCsv(doc, table.id, text)
+      patch(() => result.doc)
+      setCsvStatus({
+        kind: 'ok',
+        text: t('bitableImportDone', {
+          records: result.addedRecords,
+          fields: result.addedFields,
+        }),
+      })
+    } catch (error) {
+      setCsvStatus({
+        kind: 'error',
+        text: error instanceof Error && error.message ? error.message : t('bitableImportFailed'),
+      })
+    }
+  }
+
+  const submitNewField = (): void => {
+    if (!newFieldName.trim()) {
+      setFieldError(t('bitableFieldRequired'))
+      return
+    }
+    patch((current) =>
+      addBitableField(
+        current,
+        table.id,
+        newFieldName.trim(),
+        newFieldType,
+        splitOptions(newFieldOptions),
+        newFieldFormula.trim(),
+      ),
+    )
+    setNewFieldName('')
+    setNewFieldType('text')
+    setNewFieldOptions('')
+    setNewFieldFormula('')
+    setFieldError('')
+    setFieldFormOpen(false)
+  }
+
+  const addTable = (): void => {
+    setActiveTableId('')
+    patch((current) => addBitableTable(current))
+  }
+
+  const cellInput = (field: BitableField, record: BitableRecord): React.ReactNode => {
+    const raw = record.cells[field.id]
+    const label = `${field.name} · ${table.records.indexOf(record) + 1}`
+    if (field.type === 'checkbox') {
+      const checked = raw === true
+      if (editable) {
+        return (
+          <input
+            type="checkbox"
+            aria-label={label}
+            checked={checked}
+            onChange={(event) =>
+              patch((current) =>
+                updateBitableCell(current, table.id, record.id, field.id, event.target.checked),
+              )
+            }
+            className="h-4 w-4 cursor-pointer"
+          />
+        )
+      }
+      return checked ? (
+        <Check className="h-4 w-4 text-primary" aria-label="✓" />
+      ) : (
+        <Minus className="h-4 w-4 text-muted-foreground" aria-label="—" />
+      )
+    }
+    if (field.type === 'single_select') {
+      const value = typeof raw === 'string' ? raw : ''
+      const options = field.options ?? []
+      if (editable) {
+        return (
+          <NativeSelect
+            aria-label={label}
+            value={value}
+            onChange={(event) =>
+              patch((current) =>
+                updateBitableCell(current, table.id, record.id, field.id, event.target.value),
+              )
+            }
+            className="h-8 min-w-[7rem] text-body"
+          >
+            <option value="">{t('bitableNoOptions')}</option>
+            {value && !options.includes(value) ? <option value={value}>{value}</option> : null}
+            {options.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </NativeSelect>
+        )
+      }
+      return value ? (
+        <span className="inline-flex rounded-full bg-secondary px-2 py-0.5 text-label">
+          {value}
+        </span>
+      ) : (
+        <span className="text-muted-foreground">—</span>
+      )
+    }
+    if (field.type === 'formula') {
+      const computed = bitableResolvedText(table, field, record)
+      const isError = computed === '#公式错误'
+      return (
+        <span
+          data-testid="bitable-formula-cell"
+          className={cn('whitespace-pre-wrap', isError && 'text-destructive')}
+        >
+          {computed || '—'}
+        </span>
+      )
+    }
+    if (field.type === 'multi_select') {
+      const selected = Array.isArray(raw) ? raw : []
+      const options = Array.from(new Set([...(field.options ?? []), ...selected]))
+      if (editable) {
+        return (
+          <div
+            role="group"
+            aria-label={label}
+            className="flex min-w-[9rem] flex-wrap gap-1"
+            data-testid="bitable-multi-select"
+          >
+            {options.length === 0 ? (
+              <span className="text-label text-muted-foreground">—</span>
+            ) : null}
+            {options.map((option) => {
+              const active = selected.includes(option)
+              return (
+                <Button
+                  variant="bare"
+                  key={option}
+                  type="button"
+                  aria-pressed={active}
+                  data-testid="bitable-multi-option"
+                  onClick={() =>
+                    patch((current) =>
+                      updateBitableCell(
+                        current,
+                        table.id,
+                        record.id,
+                        field.id,
+                        active ? selected.filter((item) => item !== option) : [...selected, option],
+                      ),
+                    )
+                  }
+                  className={cn(
+                    'h-auto rounded-full border px-2 py-0.5 text-label transition-colors',
+                    active
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : 'border-line-container bg-background text-muted-foreground hover:bg-muted',
+                  )}
+                >
+                  {option}
+                </Button>
+              )
+            })}
+          </div>
+        )
+      }
+      return selected.length > 0 ? (
+        <div className="flex flex-wrap gap-1">
+          {selected.map((item) => (
+            <span
+              key={item}
+              className="inline-flex rounded-full bg-secondary px-2 py-0.5 text-label"
+            >
+              {item}
+            </span>
+          ))}
+        </div>
+      ) : (
+        <span className="text-muted-foreground">—</span>
+      )
+    }
+    if (field.type === 'attachment') {
+      const value = typeof raw === 'string' ? raw : ''
+      if (editable) {
+        return (
+          <textarea
+            aria-label={label}
+            data-testid="bitable-attachment-input"
+            value={value}
+            onChange={(event) =>
+              patch((current) =>
+                updateBitableCell(current, table.id, record.id, field.id, event.target.value),
+              )
+            }
+            placeholder={t('bitableAttachmentPlaceholder')}
+            rows={2}
+            className="min-h-14 w-full min-w-[10rem] resize-y rounded-md border border-line-container bg-background px-2 py-1 text-body outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          />
+        )
+      }
+      const attachments = parseBitableAttachments(value)
+      return attachments.length > 0 ? (
+        <div className="grid gap-0.5">
+          {attachments.map((item, index) =>
+            isSafeAttachmentUrl(item.url) ? (
+              <a
+                key={`${item.url}-${index}`}
+                href={item.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-label text-primary underline-offset-2 hover:underline"
+              >
+                {item.name}
+              </a>
+            ) : (
+              <span key={`${item.url}-${index}`} className="text-label text-muted-foreground">
+                {item.name}
+              </span>
+            ),
+          )}
+        </div>
+      ) : (
+        <span className="text-muted-foreground">—</span>
+      )
+    }
+    const value = typeof raw === 'string' ? raw : ''
+    if (editable) {
+      return (
+        <Input
+          aria-label={label}
+          type={field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : 'text'}
+          value={value}
+          onChange={(event) =>
+            patch((current) =>
+              updateBitableCell(current, table.id, record.id, field.id, event.target.value),
+            )
+          }
+          className="h-8 min-w-[8rem] text-body"
+        />
+      )
+    }
+    return value ? (
+      <span className="whitespace-pre-wrap">{value}</span>
+    ) : (
+      <span className="text-muted-foreground">—</span>
+    )
+  }
+
+  return (
+    <div
+      className={cn(
+        'flex min-h-0 flex-col gap-2 overflow-auto rounded-lg border border-line-container bg-background p-3',
+        className,
+      )}
+      data-testid="bitable-grid"
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <NativeSelect
+          aria-label={t('bitableTables')}
+          value={table.id}
+          onChange={(event) => setActiveTableId(event.target.value)}
+          className="h-8 w-auto min-w-[8rem] max-w-[14rem] text-body"
+        >
+          {doc.tables.map((item, index) => (
+            <option key={item.id} value={item.id}>
+              {item.name.trim() || `${t('bitableTableName')} ${index + 1}`}
+            </option>
+          ))}
+        </NativeSelect>
+        {editable ? (
+          <>
+            <Input
+              aria-label={t('bitableTableName')}
+              value={table.name}
+              onChange={(event) =>
+                patch((current) => renameBitableTable(current, table.id, event.target.value))
+              }
+              placeholder={t('bitableTableName')}
+              className="h-8 w-44 text-body"
+            />
+            <Button variant="outline" size="sm" onClick={addTable}>
+              <Plus className="mr-1 h-3.5 w-3.5" />
+              {t('bitableNewTable')}
+            </Button>
+            <Tooltip content={t('bitableDeleteTable')}>
+              <span className="inline-flex">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={doc.tables.length <= 1}
+                  aria-label={t('bitableDeleteTable')}
+                  onClick={() => patch((current) => removeBitableTable(current, table.id))}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
+              </span>
+            </Tooltip>
+            <span className="ml-auto text-label text-muted-foreground">
+              {t('bitableRecordCount', { count: table.records.length })}
+            </span>
+          </>
+        ) : null}
+      </div>
+
+      <div
+        className="flex flex-wrap items-center gap-2 rounded-md border border-line-container bg-muted/20 px-2 py-1.5"
+        data-testid="bitable-view-bar"
+      >
+        <NativeSelect
+          aria-label={t('bitableViews')}
+          data-testid="bitable-view-select"
+          value={activeView.id}
+          onChange={(event) => setActiveViewId(event.target.value)}
+          className="h-8 w-auto min-w-[7rem] max-w-[12rem] text-body"
+        >
+          {views.map((view) => (
+            <option key={view.id} value={view.id}>
+              {view.name}
+            </option>
+          ))}
+        </NativeSelect>
+        {editable ? (
+          <>
+            <Input
+              aria-label={t('bitableViewName')}
+              data-testid="bitable-view-name"
+              value={activeView.name}
+              onChange={(event) =>
+                patch((current) =>
+                  updateBitableView(current, table.id, activeView.id, { name: event.target.value }),
+                )
+              }
+              className="h-8 w-32 text-body"
+            />
+            <Tooltip content={t('bitableDuplicateView')}>
+              <span className="inline-flex">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  data-testid="bitable-duplicate-view"
+                  aria-label={t('bitableDuplicateView')}
+                  onClick={() => {
+                    const beforeIds = new Set(views.map((view) => view.id))
+                    const next = duplicateBitableView(doc, table.id, activeView.id)
+                    const added = next.tables
+                      .find((item) => item.id === table.id)
+                      ?.views.find((view) => !beforeIds.has(view.id))
+                    patch(() => next)
+                    if (added) setActiveViewId(added.id)
+                  }}
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                </Button>
+              </span>
+            </Tooltip>
+            <Tooltip content={t('bitableMoveViewUp')}>
+              <span className="inline-flex">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  data-testid="bitable-move-view-up"
+                  aria-label={t('bitableMoveViewUp')}
+                  disabled={activeViewIndex <= 0}
+                  onClick={() =>
+                    patch((current) => moveBitableView(current, table.id, activeView.id, 'up'))
+                  }
+                >
+                  <ArrowUp className="h-3.5 w-3.5" />
+                </Button>
+              </span>
+            </Tooltip>
+            <Tooltip content={t('bitableMoveViewDown')}>
+              <span className="inline-flex">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  data-testid="bitable-move-view-down"
+                  aria-label={t('bitableMoveViewDown')}
+                  disabled={activeViewIndex < 0 || activeViewIndex >= views.length - 1}
+                  onClick={() =>
+                    patch((current) => moveBitableView(current, table.id, activeView.id, 'down'))
+                  }
+                >
+                  <ArrowDown className="h-3.5 w-3.5" />
+                </Button>
+              </span>
+            </Tooltip>
+            <Button
+              variant="outline"
+              size="sm"
+              data-testid="bitable-add-grid-view"
+              onClick={() => {
+                const next = addBitableView(doc, table.id, 'grid')
+                const added = next.tables.find((item) => item.id === table.id)?.views.at(-1)
+                patch(() => next)
+                if (added) setActiveViewId(added.id)
+              }}
+            >
+              <Plus className="mr-1 h-3.5 w-3.5" />
+              {t('bitableViewGrid')}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              data-testid="bitable-add-kanban-view"
+              onClick={() => {
+                const next = addBitableView(doc, table.id, 'kanban')
+                const added = next.tables.find((item) => item.id === table.id)?.views.at(-1)
+                patch(() => next)
+                if (added) setActiveViewId(added.id)
+              }}
+            >
+              <Plus className="mr-1 h-3.5 w-3.5" />
+              {t('bitableViewKanban')}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              data-testid="bitable-add-gantt-view"
+              onClick={() => {
+                const next = addBitableView(doc, table.id, 'gantt')
+                const added = next.tables.find((item) => item.id === table.id)?.views.at(-1)
+                patch(() => next)
+                if (added) setActiveViewId(added.id)
+              }}
+            >
+              <Plus className="mr-1 h-3.5 w-3.5" />
+              {t('bitableViewGantt')}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              data-testid="bitable-add-pivot-view"
+              onClick={() => {
+                const next = addBitableView(doc, table.id, 'pivot')
+                const added = next.tables.find((item) => item.id === table.id)?.views.at(-1)
+                patch(() => next)
+                if (added) setActiveViewId(added.id)
+              }}
+            >
+              <Plus className="mr-1 h-3.5 w-3.5" />
+              {t('bitableViewPivot')}
+            </Button>
+            <Tooltip content={t('bitableDeleteView')}>
+              <span className="inline-flex">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  data-testid="bitable-delete-view"
+                  disabled={views.length <= 1}
+                  aria-label={t('bitableDeleteView')}
+                  onClick={() => {
+                    const remaining = views.filter((view) => view.id !== activeView.id)
+                    patch((current) => removeBitableView(current, table.id, activeView.id))
+                    setActiveViewId(remaining[0]?.id ?? '')
+                  }}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
+              </span>
+            </Tooltip>
+          </>
+        ) : null}
+        <span
+          className="ml-auto text-label text-muted-foreground"
+          data-testid="bitable-visible-count"
+        >
+          {t('bitableVisibleCount', {
+            visible: visibleRecords.length,
+            total: table.records.length,
+          })}
+        </span>
+      </div>
+
+      <div className="flex flex-wrap items-end gap-2" data-testid="bitable-view-controls">
+        <label className="relative min-w-[10rem] flex-1">
+          <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            aria-label={t('bitableSearchPlaceholder')}
+            data-testid="bitable-search"
+            value={viewQuery}
+            onChange={(event) => setViewQuery(event.target.value)}
+            placeholder={t('bitableSearchPlaceholder')}
+            className="h-8 w-full pl-7 text-body"
+          />
+        </label>
+        <div
+          className="flex w-full flex-col gap-1.5 rounded-md border border-line-container bg-background/60 p-2"
+          data-testid="bitable-filter-panel"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-label font-medium text-foreground">
+              {t('bitableFilterField')}
+            </span>
+            {filterConditions.length >= 2 ? (
+              <NativeSelect
+                aria-label={t('bitableFilterAnd')}
+                data-testid="bitable-filter-logic"
+                value={filterLogic}
+                onChange={(event) => {
+                  const nextLogic: BitableFilterLogic = event.target.value === 'or' ? 'or' : 'and'
+                  patch((current) =>
+                    updateBitableView(current, table.id, activeView.id, {
+                      filterLogic: nextLogic,
+                    }),
+                  )
+                }}
+                className="h-7 w-32 text-label"
+              >
+                <option value="and">{t('bitableFilterAnd')}</option>
+                <option value="or">{t('bitableFilterOr')}</option>
+              </NativeSelect>
+            ) : null}
+            {editable ? (
+              <Button
+                variant="outline"
+                size="xs"
+                data-testid="bitable-filter-add"
+                onClick={addFilterCondition}
+                disabled={table.fields.length === 0}
+                className="ml-auto"
+              >
+                <Plus className="mr-1 h-3 w-3" />
+                {t('bitableFilterAdd')}
+              </Button>
+            ) : null}
+          </div>
+          {filterRows.map((condition, index) => {
+            const operator = condition.operator ?? 'contains'
+            const fieldTestId =
+              index === 0 ? 'bitable-filter-field' : `bitable-filter-field-${index}`
+            const opTestId = index === 0 ? 'bitable-filter-op' : `bitable-filter-op-${index}`
+            const valueTestId =
+              index === 0 ? 'bitable-filter-value' : `bitable-filter-value-${index}`
+            const removeTestId =
+              index === 0 ? 'bitable-filter-remove' : `bitable-filter-remove-${index}`
+            return (
+              <div key={index} className="flex flex-wrap items-end gap-2">
+                <label className="flex flex-col gap-0.5 text-label text-muted-foreground">
+                  {t('bitableFilterField')}
+                  <NativeSelect
+                    aria-label={t('bitableFilterField')}
+                    data-testid={fieldTestId}
+                    value={condition.fieldId}
+                    onChange={(event) => updateFilterRow(index, { fieldId: event.target.value })}
+                    className="h-8 w-28 text-body"
+                  >
+                    <option value="">{t('bitableFilterNone')}</option>
+                    {table.fields.map((field) => (
+                      <option key={field.id} value={field.id}>
+                        {field.name}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                </label>
+                {condition.fieldId ? (
+                  <label className="flex flex-col gap-0.5 text-label text-muted-foreground">
+                    {t('bitableFilterOp')}
+                    <NativeSelect
+                      aria-label={t('bitableFilterOp')}
+                      data-testid={opTestId}
+                      value={operator}
+                      onChange={(event) =>
+                        updateFilterRow(index, {
+                          operator: event.target.value as BitableFilterOperator,
+                        })
+                      }
+                      className="h-8 w-28 text-body"
+                    >
+                      {BITABLE_FILTER_OPERATORS.map((item) => (
+                        <option key={item} value={item}>
+                          {filterOperatorLabel(item)}
+                        </option>
+                      ))}
+                    </NativeSelect>
+                  </label>
+                ) : null}
+                {condition.fieldId && filterNeedsValue(operator) ? (
+                  <label className="flex min-w-[8rem] flex-1 flex-col gap-0.5 text-label text-muted-foreground">
+                    {t('bitableFilterValue')}
+                    <Input
+                      aria-label={t('bitableFilterValue')}
+                      data-testid={valueTestId}
+                      value={condition.value ?? ''}
+                      onChange={(event) => updateFilterRow(index, { value: event.target.value })}
+                      className="h-8 w-full text-body"
+                    />
+                  </label>
+                ) : null}
+                {editable && (condition.fieldId || index > 0) ? (
+                  <Tooltip content={t('bitableFilterRemove')}>
+                    <span className="inline-flex">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        data-testid={removeTestId}
+                        aria-label={t('bitableFilterRemove')}
+                        onClick={() => removeFilterRow(index)}
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </Button>
+                    </span>
+                  </Tooltip>
+                ) : null}
+              </div>
+            )
+          })}
+        </div>
+        <label className="flex flex-col gap-0.5 text-label text-muted-foreground">
+          {t('bitableSortField')}
+          <NativeSelect
+            aria-label={t('bitableSortField')}
+            data-testid="bitable-sort-field"
+            value={activeView.sort?.fieldId ?? ''}
+            onChange={(event) => {
+              const fieldId = event.target.value
+              patch((current) =>
+                updateBitableView(current, table.id, activeView.id, {
+                  sort: fieldId
+                    ? { fieldId, direction: activeView.sort?.direction ?? 'asc' }
+                    : null,
+                }),
+              )
+            }}
+            className="h-8 w-28 text-body"
+          >
+            <option value="">{t('bitableSortNone')}</option>
+            {table.fields.map((field) => (
+              <option key={field.id} value={field.id}>
+                {field.name}
+              </option>
+            ))}
+          </NativeSelect>
+        </label>
+        {activeView.sort ? (
+          <NativeSelect
+            aria-label={t('bitableSortDirection')}
+            data-testid="bitable-sort-direction"
+            value={activeView.sort.direction}
+            onChange={(event) =>
+              patch((current) =>
+                updateBitableView(current, table.id, activeView.id, {
+                  sort: {
+                    fieldId: activeView.sort!.fieldId,
+                    direction: event.target.value === 'desc' ? 'desc' : 'asc',
+                  },
+                }),
+              )
+            }
+            className="h-8 w-24 text-body"
+          >
+            <option value="asc">{t('bitableSortAsc')}</option>
+            <option value="desc">{t('bitableSortDesc')}</option>
+          </NativeSelect>
+        ) : null}
+        {activeView.type === 'kanban' ? (
+          <label className="flex flex-col gap-0.5 text-label text-muted-foreground">
+            {t('bitableGroupBy')}
+            <NativeSelect
+              aria-label={t('bitableGroupBy')}
+              data-testid="bitable-group-by"
+              value={activeView.groupBy ?? ''}
+              disabled={singleSelectFields.length === 0}
+              onChange={(event) =>
+                patch((current) =>
+                  updateBitableView(current, table.id, activeView.id, {
+                    groupBy: event.target.value || null,
+                  }),
+                )
+              }
+              className="h-8 w-28 text-body"
+            >
+              <option value="">{t('bitableUngrouped')}</option>
+              {singleSelectFields.map((field) => (
+                <option key={field.id} value={field.id}>
+                  {field.name}
+                </option>
+              ))}
+            </NativeSelect>
+          </label>
+        ) : null}
+        {editable ? (
+          <label className="flex flex-col gap-0.5 text-label text-muted-foreground">
+            {t('bitableViewType')}
+            <NativeSelect
+              aria-label={t('bitableViewType')}
+              data-testid="bitable-view-type"
+              value={activeView.type}
+              onChange={(event) =>
+                patch((current) =>
+                  updateBitableView(current, table.id, activeView.id, {
+                    type: event.target.value as BitableViewType,
+                  }),
+                )
+              }
+              className="h-8 w-24 text-body"
+            >
+              <option value="grid">{t('bitableViewGrid')}</option>
+              <option value="kanban">{t('bitableViewKanban')}</option>
+              <option value="gantt">{t('bitableViewGantt')}</option>
+              <option value="pivot">{t('bitableViewPivot')}</option>
+            </NativeSelect>
+          </label>
+        ) : null}
+        {activeView.type === 'gantt' ? (
+          <>
+            <label className="flex flex-col gap-0.5 text-label text-muted-foreground">
+              {t('bitableGanttStart')}
+              <NativeSelect
+                aria-label={t('bitableGanttStart')}
+                data-testid="bitable-gantt-start"
+                value={activeView.startFieldId ?? ''}
+                disabled={!editable || dateFields.length === 0}
+                onChange={(event) =>
+                  patch((current) =>
+                    updateBitableView(current, table.id, activeView.id, {
+                      startFieldId: event.target.value || null,
+                    }),
+                  )
+                }
+                className="h-8 w-32 text-body"
+              >
+                {dateFields.map((field) => (
+                  <option key={field.id} value={field.id}>
+                    {field.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            </label>
+            <label className="flex flex-col gap-0.5 text-label text-muted-foreground">
+              {t('bitableGanttEnd')}
+              <NativeSelect
+                aria-label={t('bitableGanttEnd')}
+                data-testid="bitable-gantt-end"
+                value={activeView.endFieldId ?? ''}
+                disabled={!editable || dateFields.length === 0}
+                onChange={(event) =>
+                  patch((current) =>
+                    updateBitableView(current, table.id, activeView.id, {
+                      endFieldId: event.target.value || null,
+                    }),
+                  )
+                }
+                className="h-8 w-32 text-body"
+              >
+                {dateFields.map((field) => (
+                  <option key={field.id} value={field.id}>
+                    {field.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            </label>
+          </>
+        ) : null}
+        {activeView.type === 'pivot' ? (
+          <>
+            <label className="flex flex-col gap-0.5 text-label text-muted-foreground">
+              {t('bitablePivotRow')}
+              <NativeSelect
+                aria-label={t('bitablePivotRow')}
+                data-testid="bitable-pivot-row"
+                value={activeView.pivotRowFieldId ?? ''}
+                disabled={!editable}
+                onChange={(event) =>
+                  patch((current) =>
+                    updateBitableView(current, table.id, activeView.id, {
+                      pivotRowFieldId: event.target.value || null,
+                    }),
+                  )
+                }
+                className="h-8 w-28 text-body"
+              >
+                {table.fields.map((field) => (
+                  <option key={field.id} value={field.id}>
+                    {field.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            </label>
+            <label className="flex flex-col gap-0.5 text-label text-muted-foreground">
+              {t('bitablePivotColumn')}
+              <NativeSelect
+                aria-label={t('bitablePivotColumn')}
+                data-testid="bitable-pivot-column"
+                value={activeView.pivotColumnFieldId ?? ''}
+                disabled={!editable}
+                onChange={(event) =>
+                  patch((current) =>
+                    updateBitableView(current, table.id, activeView.id, {
+                      pivotColumnFieldId: event.target.value || null,
+                    }),
+                  )
+                }
+                className="h-8 w-28 text-body"
+              >
+                <option value="">{t('bitablePivotNone')}</option>
+                {table.fields.map((field) => (
+                  <option key={field.id} value={field.id}>
+                    {field.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            </label>
+            <label className="flex flex-col gap-0.5 text-label text-muted-foreground">
+              {t('bitablePivotValue')}
+              <NativeSelect
+                aria-label={t('bitablePivotValue')}
+                data-testid="bitable-pivot-value"
+                value={activeView.pivotValueFieldId ?? ''}
+                disabled={!editable}
+                onChange={(event) =>
+                  patch((current) =>
+                    updateBitableView(current, table.id, activeView.id, {
+                      pivotValueFieldId: event.target.value || null,
+                      ...(event.target.value ? {} : { pivotAggregation: 'count' as const }),
+                    }),
+                  )
+                }
+                className="h-8 w-28 text-body"
+              >
+                <option value="">{t('bitablePivotCount')}</option>
+                {numberFields.map((field) => (
+                  <option key={field.id} value={field.id}>
+                    {field.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            </label>
+            <label className="flex flex-col gap-0.5 text-label text-muted-foreground">
+              {t('bitablePivotAggregation')}
+              <NativeSelect
+                aria-label={t('bitablePivotAggregation')}
+                data-testid="bitable-pivot-aggregation"
+                value={activeView.pivotAggregation ?? 'count'}
+                disabled={!editable || !activeView.pivotValueFieldId}
+                onChange={(event) =>
+                  patch((current) =>
+                    updateBitableView(current, table.id, activeView.id, {
+                      pivotAggregation: event.target.value as BitablePivotAggregation,
+                    }),
+                  )
+                }
+                className="h-8 w-24 text-body"
+              >
+                {BITABLE_PIVOT_AGGREGATIONS.map((aggregation) => (
+                  <option key={aggregation} value={aggregation}>
+                    {pivotAggregationLabel(aggregation)}
+                  </option>
+                ))}
+              </NativeSelect>
+            </label>
+          </>
+        ) : null}
+      </div>
+
+      {editable && fieldFormOpen ? (
+        <div className="flex flex-wrap items-end gap-2 rounded-md border border-line-container bg-muted/40 p-2">
+          <div className="grid gap-1">
+            <label htmlFor={`${formId}-name`} className="text-label text-muted-foreground">
+              {t('bitableFieldName')}
+            </label>
+            <Input
+              id={`${formId}-name`}
+              data-testid="bitable-new-field-name"
+              value={newFieldName}
+              onChange={(event) => {
+                setNewFieldName(event.target.value)
+                if (fieldError) setFieldError('')
+              }}
+              className="h-8 w-40 text-body"
+            />
+          </div>
+          <div className="grid gap-1">
+            <label htmlFor={`${formId}-type`} className="text-label text-muted-foreground">
+              {t('bitableFieldType')}
+            </label>
+            <NativeSelect
+              id={`${formId}-type`}
+              data-testid="bitable-new-field-type"
+              value={newFieldType}
+              onChange={(event) => setNewFieldType(event.target.value as BitableFieldType)}
+              className="h-8 w-28 text-body"
+            >
+              {BITABLE_FIELD_TYPES.map((type) => (
+                <option key={type} value={type}>
+                  {fieldTypeLabel(type)}
+                </option>
+              ))}
+            </NativeSelect>
+          </div>
+          {newFieldType === 'single_select' || newFieldType === 'multi_select' ? (
+            <div className="grid min-w-[12rem] flex-1 gap-1">
+              <label htmlFor={`${formId}-options`} className="text-label text-muted-foreground">
+                {t('bitableFieldOptions')}
+              </label>
+              <Input
+                id={`${formId}-options`}
+                data-testid="bitable-new-field-options"
+                value={newFieldOptions}
+                onChange={(event) => setNewFieldOptions(event.target.value)}
+                placeholder={t('bitableFieldOptions')}
+                className="h-8 text-body"
+              />
+            </div>
+          ) : null}
+          {newFieldType === 'formula' ? (
+            <div className="grid min-w-[14rem] flex-1 gap-1">
+              <label htmlFor={`${formId}-formula`} className="text-label text-muted-foreground">
+                {t('bitableFieldFormula')}
+              </label>
+              <Input
+                id={`${formId}-formula`}
+                data-testid="bitable-new-field-formula"
+                value={newFieldFormula}
+                onChange={(event) => setNewFieldFormula(event.target.value)}
+                placeholder={t('bitableFieldFormulaPlaceholder')}
+                className="h-8 text-body"
+              />
+            </div>
+          ) : null}
+          <Button size="sm" data-testid="bitable-submit-field" onClick={submitNewField}>
+            {t('bitableAddField')}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setFieldFormOpen(false)
+              setFieldError('')
+            }}
+          >
+            {t('bitableCancel')}
+          </Button>
+          {fieldError ? (
+            <span className="w-full text-label text-destructive">{fieldError}</span>
+          ) : null}
+        </div>
+      ) : null}
+
+      {activeView.type === 'gantt' && ganttData ? (
+        <div
+          className="min-h-[180px] shrink-0 overflow-auto rounded-md border border-line-container bg-muted/20 p-3"
+          data-testid="bitable-gantt"
+        >
+          {dateFields.length === 0 ? (
+            <div
+              className="rounded border border-dashed border-line-container px-3 py-8 text-center text-body text-muted-foreground"
+              data-testid="bitable-gantt-empty"
+            >
+              {t('bitableGanttNoDateField')}
+            </div>
+          ) : ganttData.items.length === 0 ? (
+            <div
+              className="rounded border border-dashed border-line-container px-3 py-8 text-center text-body text-muted-foreground"
+              data-testid="bitable-gantt-empty"
+            >
+              {t('bitableGanttEmpty')}
+            </div>
+          ) : (
+            <div className="grid gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-label text-muted-foreground">
+                <span>
+                  {table.fields.find((field) => field.id === ganttData.startFieldId)?.name ?? ''}
+                  {' → '}
+                  {table.fields.find((field) => field.id === ganttData.endFieldId)?.name ?? ''}
+                </span>
+                <span data-testid="bitable-gantt-range">
+                  {formatGanttDate(ganttData.minMs)} – {formatGanttDate(ganttData.maxMs)}
+                </span>
+              </div>
+              <div className="grid gap-1">
+                {ganttData.items.map((item) => {
+                  const hasDates = item.startMs !== undefined && item.endMs !== undefined
+                  const totalRange = Math.max(1, ganttData.maxMs - ganttData.minMs)
+                  const rawLeft = hasDates
+                    ? ((item.startMs! - ganttData.minMs) / totalRange) * 100
+                    : 0
+                  const left = Math.max(0, Math.min(97, rawLeft))
+                  const rawWidth = hasDates ? ((item.endMs! - item.startMs!) / totalRange) * 100 : 0
+                  const width = Math.max(3, Math.min(100 - left, rawWidth))
+                  return (
+                    <div
+                      key={item.recordId}
+                      className="flex items-center gap-2 rounded-md border border-line-container bg-background p-1.5"
+                      data-testid="bitable-gantt-row"
+                    >
+                      <div
+                        className="w-36 shrink-0 truncate text-body font-medium"
+                        title={item.title}
+                      >
+                        {item.title || t('bitableUntitledRecord')}
+                      </div>
+                      <div className="relative h-7 min-w-0 flex-1 overflow-hidden rounded bg-secondary/60">
+                        {hasDates ? (
+                          <div
+                            data-testid="bitable-gantt-bar"
+                            className="absolute top-1 flex h-5 items-center rounded bg-primary px-1.5 text-label text-primary-foreground"
+                            style={{ left: `${left}%`, width: `${width}%` }}
+                            title={`${item.start} ~ ${item.end}`}
+                          >
+                            <span className="truncate">
+                              {formatGanttDate(item.startMs!)} – {formatGanttDate(item.endMs!)}
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="flex h-full items-center px-2 text-label text-muted-foreground">
+                            {t('bitableGanttNoDate')}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      ) : activeView.type === 'pivot' && pivotData ? (
+        <div
+          className="min-h-[180px] shrink-0 overflow-auto rounded-md border border-line-container bg-muted/20 p-2"
+          data-testid="bitable-pivot"
+        >
+          {pivotData.rows.length === 0 ? (
+            <div
+              className="rounded border border-dashed border-line-container px-3 py-8 text-center text-body text-muted-foreground"
+              data-testid="bitable-pivot-empty"
+            >
+              {t('bitablePivotEmptyRecords')}
+            </div>
+          ) : (
+            <table className="w-full min-w-max border-separate border-spacing-0 text-body">
+              <thead>
+                <tr>
+                  <th className="border-b border-line-container bg-muted/60 px-2 py-1.5 text-left text-label font-medium">
+                    {table.fields.find((field) => field.id === pivotData.rowFieldId)?.name ?? ''}
+                  </th>
+                  {pivotData.columns.map((columnKey) => (
+                    <th
+                      key={columnKey}
+                      className="border-b border-l border-line-container bg-muted/60 px-2 py-1.5 text-left text-label font-medium"
+                      data-testid={`bitable-pivot-col-${columnKey}`}
+                    >
+                      {columnKey === '__all__'
+                        ? t('bitablePivotResult')
+                        : columnKey || t('bitablePivotEmptyKey')}
+                    </th>
+                  ))}
+                  <th className="border-b border-l border-line-container bg-muted/60 px-2 py-1.5 text-left text-label font-medium">
+                    {t('bitablePivotTotal')}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {pivotData.rows.map((rowKey) => (
+                  <tr key={rowKey} data-testid={`bitable-pivot-row-${rowKey || 'empty'}`}>
+                    <th
+                      scope="row"
+                      className="border-b border-line-container px-2 py-1.5 text-left font-medium"
+                    >
+                      {rowKey || t('bitablePivotEmptyKey')}
+                    </th>
+                    {pivotData.columns.map((columnKey) => (
+                      <td
+                        key={columnKey}
+                        className="border-b border-l border-line-container px-2 py-1.5"
+                        data-testid="bitable-pivot-cell"
+                      >
+                        {formatPivotNumber(pivotData.cells[rowKey]?.[columnKey] ?? 0)}
+                      </td>
+                    ))}
+                    <td
+                      className="border-b border-l border-line-container px-2 py-1.5 font-medium"
+                      data-testid="bitable-pivot-row-total"
+                    >
+                      {formatPivotNumber(pivotData.rowTotals[rowKey] ?? 0)}
+                    </td>
+                  </tr>
+                ))}
+                <tr className="bg-muted/30 font-medium">
+                  <th className="px-2 py-1.5 text-left">{t('bitablePivotTotal')}</th>
+                  {pivotData.columns.map((columnKey) => (
+                    <td
+                      key={columnKey}
+                      className="border-l border-line-container px-2 py-1.5"
+                      data-testid="bitable-pivot-col-total"
+                    >
+                      {formatPivotNumber(pivotData.columnTotals[columnKey] ?? 0)}
+                    </td>
+                  ))}
+                  <td
+                    className="border-l border-line-container px-2 py-1.5"
+                    data-testid="bitable-pivot-grand-total"
+                  >
+                    {formatPivotNumber(pivotData.grandTotal)}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          )}
+        </div>
+      ) : activeView.type === 'kanban' ? (
+        <div
+          className="min-h-[180px] shrink-0 overflow-auto rounded-md border border-line-container bg-muted/20 p-2"
+          data-testid="bitable-kanban"
+        >
+          <div className="flex min-w-max items-start gap-2">
+            {kanbanGroups.map((group) => (
+              <div
+                key={group.key || '__ungrouped'}
+                className="w-64 shrink-0 rounded-md border border-line-container bg-background"
+                data-testid={`bitable-kanban-col-${group.key || 'ungrouped'}`}
+              >
+                <div className="flex items-center justify-between gap-2 border-b border-line-container bg-muted/40 px-2 py-1.5 text-label font-medium">
+                  <span>{group.key || t('bitableUngrouped')}</span>
+                  <span className="text-muted-foreground">{group.records.length}</span>
+                </div>
+                <div className="grid gap-2 p-2">
+                  {group.records.length === 0 ? (
+                    <div className="rounded border border-dashed border-line-container px-2 py-4 text-center text-label text-muted-foreground">
+                      {t('bitableEmptyGroup')}
+                    </div>
+                  ) : null}
+                  {group.records.map((record) => {
+                    const title = bitableRecordTitle(table, record)
+                    const cardFields = groupField
+                      ? [
+                          groupField,
+                          ...table.fields.filter((field) => field.id !== groupField.id).slice(0, 3),
+                        ]
+                      : table.fields.slice(0, 4)
+                    return (
+                      <div
+                        key={record.id}
+                        className="grid gap-1.5 rounded-md border border-line-container bg-background p-2 text-body shadow-sm"
+                        data-testid="bitable-kanban-card"
+                      >
+                        <div className="break-words font-medium">
+                          {title || t('bitableUntitledRecord')}
+                        </div>
+                        {cardFields.map((field) => (
+                          <label
+                            key={field.id}
+                            className="grid gap-0.5 text-label text-muted-foreground"
+                          >
+                            <span>{field.name}</span>
+                            {cellInput(field, record)}
+                          </label>
+                        ))}
+                        {editable ? (
+                          <div className="flex justify-end">
+                            <Tooltip content={t('bitableDeleteRecord')}>
+                              <span className="inline-flex">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  aria-label={`${t('bitableDeleteRecord')} ${title || record.id}`}
+                                  onClick={() =>
+                                    patch((current) =>
+                                      removeBitableRecord(current, table.id, record.id),
+                                    )
+                                  }
+                                  className="h-6 px-1.5"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </Button>
+                              </span>
+                            </Tooltip>
+                          </div>
+                        ) : null}
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="min-h-[160px] flex-1 overflow-auto rounded-md border border-line-container">
+          <table className="w-full min-w-max border-separate border-spacing-0 text-body">
+            <thead className="sticky top-0 z-10 bg-muted/70">
+              <tr>
+                <th className="w-10 border-b border-line-container px-2 py-2 text-left text-label font-medium text-muted-foreground">
+                  #
+                </th>
+                {table.fields.map((field) => (
+                  <th
+                    key={field.id}
+                    className="min-w-[10rem] border-b border-l border-line-container px-2 py-2 text-left align-top font-medium"
+                  >
+                    {editable ? (
+                      <div className="grid gap-1">
+                        <Input
+                          aria-label={t('bitableFieldName')}
+                          value={field.name}
+                          onChange={(event) =>
+                            patch((current) =>
+                              updateBitableField(current, table.id, field.id, {
+                                name: event.target.value,
+                              }),
+                            )
+                          }
+                          className="h-8 text-body font-medium"
+                        />
+                        <div className="flex items-center gap-1">
+                          <NativeSelect
+                            aria-label={`${t('bitableFieldType')} ${field.name}`}
+                            value={field.type}
+                            onChange={(event) =>
+                              patch((current) =>
+                                updateBitableField(current, table.id, field.id, {
+                                  type: event.target.value as BitableFieldType,
+                                }),
+                              )
+                            }
+                            className="h-7 text-label"
+                          >
+                            {BITABLE_FIELD_TYPES.map((type) => (
+                              <option key={type} value={type}>
+                                {fieldTypeLabel(type)}
+                              </option>
+                            ))}
+                          </NativeSelect>
+                          <Tooltip content={t('bitableDeleteField')}>
+                            <span className="inline-flex shrink-0">
+                              <Button
+                                variant="ghost"
+                                size="xs"
+                                disabled={table.fields.length <= 1}
+                                aria-label={`${t('bitableDeleteField')} ${field.name}`}
+                                onClick={() =>
+                                  patch((current) =>
+                                    removeBitableField(current, table.id, field.id),
+                                  )
+                                }
+                                className="shrink-0 px-1.5"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            </span>
+                          </Tooltip>
+                        </div>
+                        {field.type === 'single_select' || field.type === 'multi_select' ? (
+                          <FieldOptionsInput
+                            field={field}
+                            placeholder={t('bitableFieldOptions')}
+                            onCommit={(options) =>
+                              patch((current) =>
+                                updateBitableField(current, table.id, field.id, { options }),
+                              )
+                            }
+                          />
+                        ) : null}
+                        {field.type === 'formula' ? (
+                          <Input
+                            aria-label={`${t('bitableFieldFormula')} ${field.name}`}
+                            data-testid="bitable-field-formula"
+                            value={field.formula ?? ''}
+                            onChange={(event) =>
+                              patch((current) =>
+                                updateBitableField(current, table.id, field.id, {
+                                  formula: event.target.value,
+                                }),
+                              )
+                            }
+                            placeholder={t('bitableFieldFormulaPlaceholder')}
+                            className="h-7 text-label"
+                          />
+                        ) : null}
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-1.5">
+                        <span>{field.name}</span>
+                        <span className="rounded bg-background px-1.5 py-0.5 text-label font-normal text-muted-foreground">
+                          {fieldTypeLabel(field.type)}
+                        </span>
+                      </div>
+                    )}
+                  </th>
+                ))}
+                {editable ? <th className="w-10 border-b border-l border-line-container" /> : null}
+              </tr>
+            </thead>
+            <tbody>
+              {table.records.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={table.fields.length + (editable ? 2 : 1)}
+                    className="px-3 py-8 text-center text-body text-muted-foreground"
+                  >
+                    {t('bitableEmptyRecords')}
+                  </td>
+                </tr>
+              ) : visibleRecords.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={table.fields.length + (editable ? 2 : 1)}
+                    className="px-3 py-8 text-center text-body text-muted-foreground"
+                    data-testid="bitable-no-matching-records"
+                  >
+                    {t('bitableNoMatchingRecords')}
+                  </td>
+                </tr>
+              ) : (
+                visibleRecords.map((record, recordIndex) => (
+                  <tr key={record.id} className="hover:bg-muted/20">
+                    <td className="border-b border-line-container px-2 py-1.5 text-label text-muted-foreground">
+                      {recordIndex + 1}
+                    </td>
+                    {table.fields.map((field) => (
+                      <td
+                        key={field.id}
+                        className="border-b border-l border-line-container px-2 py-1.5 align-middle"
+                      >
+                        {cellInput(field, record)}
+                      </td>
+                    ))}
+                    {editable ? (
+                      <td className="border-b border-l border-line-container px-1 py-1.5 text-center">
+                        <Tooltip content={t('bitableDeleteRecord')}>
+                          <Button
+                            variant="ghost"
+                            size="xs"
+                            aria-label={`${t('bitableDeleteRecord')} ${recordIndex + 1}`}
+                            onClick={() =>
+                              patch((current) => removeBitableRecord(current, table.id, record.id))
+                            }
+                            className="px-1.5"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </Tooltip>
+                      </td>
+                    ) : null}
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <div
+        className="flex flex-wrap items-center gap-2 text-label text-muted-foreground"
+        data-testid="bitable-summary"
+      >
+        {hasCheckbox ? (
+          <span
+            className="rounded-full bg-secondary px-2 py-0.5"
+            data-testid="bitable-checked-summary"
+          >
+            {t('bitableCheckedCount', { count: summary.checked })}
+          </span>
+        ) : null}
+        {summary.numbers.slice(0, 4).map((item) => (
+          <span
+            key={item.fieldId}
+            className="rounded-full bg-secondary px-2 py-0.5"
+            data-testid={`bitable-summary-${item.fieldId}`}
+          >
+            {t('bitableNumberSummary', {
+              name: item.name,
+              sum: Number.isInteger(item.sum) ? item.sum : item.sum.toFixed(2),
+            })}
+          </span>
+        ))}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        {editable ? (
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              data-testid="bitable-add-record"
+              onClick={() => patch((current) => addBitableRecord(current, table.id))}
+            >
+              <Plus className="mr-1 h-3.5 w-3.5" />
+              {t('bitableAddRecord')}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              data-testid="bitable-open-field-form"
+              onClick={() => {
+                setNewFieldName('')
+                setNewFieldType('text')
+                setNewFieldOptions('')
+                setNewFieldFormula('')
+                setFieldError('')
+                setFieldFormOpen(true)
+              }}
+            >
+              <Plus className="mr-1 h-3.5 w-3.5" />
+              {t('bitableAddField')}
+            </Button>
+          </>
+        ) : null}
+        <Button variant="ghost" size="sm" data-testid="bitable-export-csv" onClick={exportCsv}>
+          <Download className="mr-1 h-3.5 w-3.5" />
+          {t('bitableExportCsv')}
+        </Button>
+        {editable ? (
+          <>
+            <input
+              ref={csvInputRef}
+              type="file"
+              accept=".csv,text/csv"
+              className="hidden"
+              data-testid="bitable-import-csv-input"
+              onChange={(event) => {
+                const file = event.target.files?.[0]
+                event.target.value = ''
+                if (file) void importCsvFile(file)
+              }}
+            />
+            <Button
+              variant="ghost"
+              size="sm"
+              data-testid="bitable-import-csv"
+              onClick={() => csvInputRef.current?.click()}
+            >
+              <Upload className="mr-1 h-3.5 w-3.5" />
+              {t('bitableImportCsv')}
+            </Button>
+          </>
+        ) : null}
+        {csvStatus ? (
+          <span
+            data-testid="bitable-csv-status"
+            className={cn(
+              'text-label',
+              csvStatus.kind === 'error' ? 'text-destructive' : 'text-muted-foreground',
+            )}
+          >
+            {csvStatus.text}
+          </span>
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
+function FieldOptionsInput({
+  field,
+  placeholder,
+  onCommit,
+}: {
+  readonly field: BitableField
+  readonly placeholder: string
+  readonly onCommit: (options: string[]) => void
+}) {
+  const [value, setValue] = React.useState((field.options ?? []).join(', '))
+
+  React.useEffect(() => {
+    setValue((field.options ?? []).join(', '))
+  }, [field.id, field.options])
+
+  const commit = (): void => {
+    const next = splitOptions(value)
+    const current = field.options ?? []
+    if (next.join('|') !== current.join('|')) onCommit(next)
+    setValue((next.length > 0 ? next : ['选项一', '选项二']).join(', '))
+  }
+
+  return (
+    <Input
+      aria-label={placeholder}
+      value={value}
+      onChange={(event) => setValue(event.target.value)}
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault()
+          commit()
+        }
+      }}
+      placeholder={placeholder}
+      className="h-7 text-label"
+    />
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

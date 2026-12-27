@@ -1,0 +1,145 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { unwrapApiResult } from '@/lib/api-result'
+import { useAiTask } from '@/lib/ai-task-query'
+import { aiTaskStatusLabel } from '@/lib/ai-task-status-label'
+import * as React from 'react'
+import { Download, Loader2 } from 'lucide-react'
+import { useMutation } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
+import { toast } from '@/components/common'
+
+import { Input, Label } from '@ihui/ui-react'
+import { fetchApi } from '@/lib/api'
+import { extractMediaUrls } from '@/lib/ai-media'
+import {
+  openPaidConsentFromError,
+  takePaidConsentToken,
+} from '@/stores/ai-paid-consent-dialog'
+import { AiGenerateButton, AiGenerationCard, AiPromptField } from './generation-ui'
+import { AiDiagnosisCard } from '@/components/ai/ai-assist'
+
+export function Model3dGenHunyuan() {
+  const t = useTranslations('aiGeneration')
+  const [prompt, setPrompt] = React.useState('')
+  const [image, setImage] = React.useState('')
+  const [taskId, setTaskId] = React.useState<string | null>(null)
+
+  const mutation = useMutation({
+    mutationFn: async (payload: { Prompt: string; ImageUrl?: string; ResultFormat: string }) => {
+      const consentToken = takePaidConsentToken('hunyuan3d')
+      const headers: Record<string, string> = {}
+      if (consentToken) headers['x-ihui-paid-consent'] = consentToken
+      const res = await fetchApi<{ JobId: string; taskId: string }>(
+        '/api/ai/tencent/hunyuan3d/submit',
+        { method: 'POST', headers, body: JSON.stringify(payload) },
+      )
+      if (!res.success) {
+        if (res.errorCode === 'PAID_CHANNEL_NOT_AUTHORIZED' && !consentToken) {
+          openPaidConsentFromError(
+            res.errorCode,
+            { providerCode: 'tencent', modelId: 'hunyuan3d' },
+            res.error,
+            undefined,
+            () => {
+              mutation.mutate(payload)
+            },
+          )
+        }
+        throw new Error(res.error || 'Request failed')
+      }
+      return unwrapApiResult(res)
+    },
+    onSuccess: (data) => {
+      setTaskId(data.taskId)
+      toast.success(t('taskSubmitted'))
+    },
+    onError: (err: Error) => toast.error(toUserFriendlyMessage(err)),
+  })
+
+  const { data: task } = useAiTask(taskId)
+
+  const models = task?.status === 'succeeded' ? extractMediaUrls(task.result) : []
+
+  const onSubmit = () => {
+    if (!prompt.trim() && !image.trim()) {
+      toast.error(t('promptRequired'))
+      return
+    }
+    const payload: { Prompt: string; ImageUrl?: string; ResultFormat: string } = {
+      Prompt: prompt.trim(),
+      ResultFormat: 'FBX,GLB,USDZ',
+    }
+    if (image.trim()) payload.ImageUrl = image.trim()
+    setTaskId(null)
+    mutation.mutate(payload)
+  }
+
+  return (
+    <AiGenerationCard title={t('hunyuan3dTitle')} subtitle={t('hunyuan3dSubtitle')}>
+      <AiPromptField id="hunyuan-prompt" value={prompt} onChange={setPrompt} />
+      <div className="space-y-2">
+        <Label htmlFor="hunyuan-image">{t('optionalImage')}</Label>
+        <Input
+          id="hunyuan-image"
+          value={image}
+          onChange={(e) => setImage(e.target.value)}
+          placeholder={t('imageUrlPlaceholder')}
+        />
+      </div>
+      <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
+
+      {taskId && (
+        <div className="space-y-3">
+          <div className="text-body text-muted-foreground">
+            {t('taskId')}: {taskId} · {t('status')}: {aiTaskStatusLabel(task?.status, t)}
+          </div>
+          {task?.status === 'pending' || task?.status === 'running' ? (
+            <div className="flex items-center gap-2 text-body text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              {t('polling')}
+            </div>
+          ) : null}
+          {task?.status === 'failed' && task.error ? (
+            <div className="space-y-2">
+              <p className="text-body text-destructive">{task.error}</p>
+              <AiDiagnosisCard
+                ctx={{
+                  channel: 'generic',
+                  errorCode: 'aiGen.task_failed',
+                  errorText: task.error,
+                }}
+              />
+            </div>
+          ) : null}
+          {task?.status === 'succeeded' && models.length === 0 ? (
+            <p className="text-body text-muted-foreground">{t('noResult')}</p>
+          ) : null}
+          <div className="space-y-2">
+            {models.map((url) => (
+              <a
+                key={url}
+                href={url}
+                download
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-body text-primary hover:underline"
+              >
+                <Download className="h-4 w-4" />
+                {t('downloadModel')}
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
+    </AiGenerationCard>
+  )
+}
+
+export default Model3dGenHunyuan
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

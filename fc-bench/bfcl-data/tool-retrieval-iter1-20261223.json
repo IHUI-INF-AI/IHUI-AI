@@ -1,0 +1,24 @@
+{
+  "engine": "app.services.tool_search.ToolSearchIndex.search (offline bm25+signals)",
+  "embedding": false,
+  "cases": 100,
+  "recall@1": 0.9,
+  "recall@5": 0.99,
+  "mrr": 0.9433,
+  "misses": [
+    {
+      "id": "web-015",
+      "domain": "web",
+      "user": "搜一下 2026 AI Agent 趋势",
+      "expected": "search_web",
+      "rank": null,
+      "top5": [
+        "web_search",
+        "generate_chart",
+        "vision_analyze",
+        "agent_registry",
+        "master_schedule"
+      ]
+    }
+  ]
+}

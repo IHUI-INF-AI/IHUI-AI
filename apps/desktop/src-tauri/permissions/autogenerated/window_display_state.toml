@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-window-display-state"
+description = "Enables the window_display_state command without any pre-configured scope."
+commands.allow = ["window_display_state"]
+
+[[permission]]
+identifier = "deny-window-display-state"
+description = "Denies the window_display_state command without any pre-configured scope."
+commands.deny = ["window_display_state"]

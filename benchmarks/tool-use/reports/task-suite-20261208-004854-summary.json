@@ -1,0 +1,59 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 1,
+  "passed": 1,
+  "pass_rate": 1.0,
+  "infra_failures": 0,
+  "transport_errors": 0,
+  "budget_hard_stops": 0,
+  "raw_passed": 1,
+  "raw_pass_rate": 1.0,
+  "avg_iterations": 2.0,
+  "avg_elapsed_s": 37.19,
+  "by_domain": {
+    "finance_hr": {
+      "total": 1,
+      "passed": 1
+    }
+  },
+  "results": [
+    {
+      "id": "task-hr-leave-insurance",
+      "domain": "finance_hr",
+      "goal": "查我剩余年假；再按 2026-11、长春、只有我一人、月薪 10000，算社保和公积金合计。",
+      "expected_tools": ["hr_my_leaves", "social_insurance_calc"],
+      "http_status": 200,
+      "elapsed_s": 37.19,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "hr_my_leaves",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'tool': 'hr_my_leaves', 'ok': True, 'leaves': [], 'count': 0, 'employee': None, 'message': '暂无请假单(或未绑定员工档案)。'}"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "social_insurance_calc",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'tool': 'social_insurance_calc', 'ok': True, 'progress': {'phase': 'compute', 'phaseIndex': 1, 'of': 1, 'completed': 1.0, 'next': None}, 'phaseResult': {'summary': {'headcount': 1"
+        }
+      ],
+      "successful_tools": ["hr_my_leaves", "social_insurance_calc"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "## 查询结果\n\n### 1. 年假余额\n**暂无请假单记录（或未绑定员工档案）**。  \n`hr_my_leaves` 返回的列表为空，说明当前账号下没有请假单数据，也无法直接读取年假剩余天数。如需查看年假余额，请确认是否已在人事系统绑定员工档案，或联系 HR 核实。\n\n---\n\n### 2. 2026-11 长春社保＋公积金精算（月薪 10000，单人）\n\n| 项目 | 单位缴费 | 个人代扣 | 备注 |\n|------|----",
+      "attempts": 1
+    }
+  ]
+}

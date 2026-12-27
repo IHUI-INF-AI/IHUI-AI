@@ -1,0 +1,193 @@
+{
+  "summary": {
+    "total": 174,
+    "tooShort": 30,
+    "withWhen": 37,
+    "withNever": 25,
+    "withExamples": 15,
+    "withOutput": 112,
+    "avgLen": 219.5
+  },
+  "worst": [
+    {
+      "name": "browser_console_messages",
+      "len": 69,
+      "has_when": false,
+      "has_never": true,
+      "has_examples": false,
+      "has_output": false,
+      "params": 4
+    },
+    {
+      "name": "list_files",
+      "len": 72,
+      "has_when": false,
+      "has_never": false,
+      "has_examples": true,
+      "has_output": true,
+      "params": 1
+    },
+    {
+      "name": "browser_network_requests",
+      "len": 72,
+      "has_when": false,
+      "has_never": false,
+      "has_examples": false,
+      "has_output": false,
+      "params": 6
+    },
+    {
+      "name": "edu_list_tuition_fees",
+      "len": 74,
+      "has_when": false,
+      "has_never": false,
+      "has_examples": false,
+      "has_output": true,
+      "params": 4
+    },
+    {
+      "name": "browser_screenshot",
+      "len": 75,
+      "has_when": false,
+      "has_never": false,
+      "has_examples": true,
+      "has_output": false,
+      "params": 2
+    },
+    {
+      "name": "video_edit",
+      "len": 75,
+      "has_when": false,
+      "has_never": false,
+      "has_examples": false,
+      "has_output": true,
+      "params": 9
+    },
+    {
+      "name": "edu_list_refunds",
+      "len": 76,
+      "has_when": false,
+      "has_never": false,
+      "has_examples": false,
+      "has_output": true,
+      "params": 5
+    },
+    {
+      "name": "summarize_artifacts",
+      "len": 77,
+      "has_when": false,
+      "has_never": false,
+      "has_examples": false,
+      "has_output": true,
+      "params": 3
+    },
+    {
+      "name": "schedule_task",
+      "len": 78,
+      "has_when": false,
+      "has_never": false,
+      "has_examples": false,
+      "has_output": true,
+      "params": 6
+    },
+    {
+      "name": "subtitle_add",
+      "len": 81,
+      "has_when": false,
+      "has_never": true,
+      "has_examples": false,
+      "has_output": true,
+      "params": 8
+    },
+    {
+      "name": "image_batch",
+      "len": 82,
+      "has_when": false,
+      "has_never": false,
+      "has_examples": false,
+      "has_output": true,
+      "params": 9
+    },
+    {
+      "name": "workflow_instance_status",
+      "len": 83,
+      "has_when": false,
+      "has_never": false,
+      "has_examples": false,
+      "has_output": true,
+      "params": 1
+    },
+    {
+      "name": "list_publish_accounts",
+      "len": 84,
+      "has_when": false,
+      "has_never": false,
+      "has_examples": false,
+      "has_output": true,
+      "params": 4
+    },
+    {
+      "name": "proactive_suggestion",
+      "len": 87,
+      "has_when": false,
+      "has_never": false,
+      "has_examples": false,
+      "has_output": true,
+      "params": 3
+    },
+    {
+      "name": "edu_reject_refund",
+      "len": 91,
+      "has_when": false,
+      "has_never": false,
+      "has_examples": false,
+      "has_output": false,
+      "params": 2
+    },
+    {
+      "name": "edu_approve_refund",
+      "len": 93,
+      "has_when": false,
+      "has_never": false,
+      "has_examples": false,
+      "has_output": false,
+      "params": 2
+    },
+    {
+      "name": "read_image",
+      "len": 95,
+      "has_when": false,
+      "has_never": true,
+      "has_examples": false,
+      "has_output": true,
+      "params": 1
+    },
+    {
+      "name": "workflow_trigger",
+      "len": 95,
+      "has_when": false,
+      "has_never": false,
+      "has_examples": false,
+      "has_output": true,
+      "params": 2
+    },
+    {
+      "name": "send_to_session",
+      "len": 97,
+      "has_when": false,
+      "has_never": false,
+      "has_examples": false,
+      "has_output": true,
+      "params": 3
+    },
+    {
+      "name": "render_repo_tree",
+      "len": 98,
+      "has_when": false,
+      "has_never": false,
+      "has_examples": false,
+      "has_output": true,
+      "params": 3
+    }
+  ]
+}

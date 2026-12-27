@@ -1,0 +1,9 @@
+# 本目录的 JS 组件（证书/准备/加速器）必须随仓库跟踪：根 .gitignore 有全局 `*.cjs`，这里显式放行
+!*.cjs
+# 二进制与数据库不随仓库分发（体积 60MB+），由 scripts/desktop-net-accel-bundle.mjs 在打包前备好
+mihomo.exe
+geoip.metadb
+geosite.dat
+country.mmdb
+# 运行期日志（万一有人把数据目录指到这里）
+*.log

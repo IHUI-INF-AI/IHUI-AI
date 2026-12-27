@@ -1,0 +1,659 @@
+{
+  "bench": "bfcl-multi-turn-base-agentloop-full",
+  "model": "trae/deepseek-v4.1-flash-1214",
+  "provider": "openai",
+  "scope": "生产 AgentLoopV2 跑 BFCL Multi Turn Base 全量；工具执行用官方 func_source_code 类，判分用官方 multi_turn_checker；整题通过 = 官方 checker 每回合均 valid",
+  "startedAt": "2026-12-26T01:53:04+0800",
+  "elapsedMs": 280119,
+  "items": 3,
+  "totalTurns": 10,
+  "passedTurns": 10,
+  "turnAccuracy": 1.0,
+  "fullItemPass": 3,
+  "itemAccuracy": 1.0,
+  "infraTurns": 0,
+  "effectiveTurns": 10,
+  "effectivePassedTurns": 10,
+  "effectiveTurnAccuracy": 1.0,
+  "effectiveItems": 3,
+  "effectiveFullItemPass": 3,
+  "effectiveItemAccuracy": 1.0,
+  "actualModelCounts": {},
+  "fallbackRounds": 0,
+  "results": [
+    {
+      "id": "multi_turn_base_55",
+      "classes": [
+        "TicketAPI",
+        "VehicleControlAPI"
+      ],
+      "turns": 5,
+      "passed": 5,
+      "full": true,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "displayCarStatus",
+              "args": {
+                "option": "fuel"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"fuelLevel\": 7.5}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "fillFuelTank",
+              "args": {
+                "fuelAmount": 15
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"fuelLevel\": 22.5}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "lockDoors",
+              "args": {
+                "unlock": false,
+                "door": [
+                  "driver",
+                  "passenger",
+                  "rear_left",
+                  "rear_right"
+                ]
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"lockStatus\": \"locked\", \"remainingUnlockedDoors\": 0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "pressBrakePedal",
+              "args": {
+                "pedalPosition": 1.0
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"brakePedalStatus\": \"pressed\", \"brakePedalForce\": 1000.0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "startEngine",
+              "args": {
+                "ignitionMode": "START"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"engineState\": \"running\", \"fuelLevel\": 22.5, \"batteryVoltage\": 12.6}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "displayCarStatus(option='fuel')",
+            "fillFuelTank(fuelAmount=15)",
+            "lockDoors(unlock=False, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "pressBrakePedal(pedalPosition=1.0)",
+            "startEngine(ignitionMode='START')"
+          ],
+          "modelCallStrings": [
+            "displayCarStatus(option='fuel')",
+            "fillFuelTank(fuelAmount=15)",
+            "lockDoors(unlock=False, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "pressBrakePedal(pedalPosition=1.0)",
+            "startEngine(ignitionMode='START')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "displayCarStatus('fuel')",
+            "fillFuelTank(15.0)",
+            "lockDoors(unlock=False, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "pressBrakePedal(pedalPosition=1.0)",
+            "startEngine(ignitionMode='START')"
+          ],
+          "finalText": "所有操作均已完成，结果如下：\n\n- 油量检查：初始油量为 7.5，低于 10，符合加油条件\n- 加油：按初始油量的两倍补加 15，油量从 7.5 升至 22.5\n- 车门：四扇门已全部锁闭，`remainingUnlockedDoors: 0`\n- 刹车踏板：已踩下，`brakePedalForce: 1000.0`\n- 发动机：已启动，`engineState: running`，油量 22.5，蓄电池电压 12.6V\n\n车辆现已处于可出发状态。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "check_tire_pressure",
+              "args": {},
+              "result": {
+                "ok": true,
+                "output": "{\"frontLeftTirePressure\": 28.0, \"frontRightTirePressure\": 28.0, \"rearLeftTirePressure\": 26.0, \"rearRightTirePressure\": 26.0, \"healthy_tire_pressure\": false, \"car_info\": {}}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "check_tire_pressure()"
+          ],
+          "modelCallStrings": [
+            "check_tire_pressure()"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "check_tire_pressure()"
+          ],
+          "finalText": "胎压检查结果如下：\n\n| 轮胎 | 胎压 |\n|---|---|\n| 前左 | 28.0 psi |\n| 前右 | 28.0 psi |\n| 后左 | 26.0 psi |\n| 后右 | 26.0 psi |\n\n系统标记 `healthy_tire_pressure: false`，因此**当前胎压不在健康范围内**，出发前建议先处理。\n\n从数值看，四轮均偏低（前轮 28、后轮 26，常见推荐值约 32–35 psi，具体以车门框或手册标注为准），且后轮比前轮低 2 psi，存在轻微前后不平衡。建议尽快充气至厂家推荐值并复查；如需，我可以帮你查找最近的轮胎店。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "calls": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "title": "Tire Pressure Issue",
+                "description": "Urgent tire pressure issue.",
+                "priority": 5
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"id\": 2, \"title\": \"Tire Pressure Issue\", \"description\": \"Urgent tire pressure issue.\", \"status\": \"Open\", \"priority\": 5, \"created_by\": \"Michael Thompson\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "create_ticket(title='Tire Pressure Issue', description='Urgent tire pressure issue.', priority=5)"
+          ],
+          "modelCallStrings": [
+            "create_ticket(title='Tire Pressure Issue', description='Urgent tire pressure issue.', priority=5)"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "create_ticket(title='Tire Pressure Issue', description='Urgent tire pressure issue.', priority=5)"
+          ],
+          "finalText": "工单已创建。\n\n- 工单 ID：2\n- 标题：Tire Pressure Issue\n- 描述：Urgent tire pressure issue.\n- 优先级：5（最高，数字越大越优先）\n- 状态：Open\n- 创建人：Michael Thompson\n\n轮胎压力问题已按最高优先级记录，可在需要时跟进处理。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 3,
+          "ok": true,
+          "calls": [
+            {
+              "name": "get_ticket",
+              "args": {
+                "ticket_id": 2
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"id\": 2, \"title\": \"Tire Pressure Issue\", \"description\": \"Urgent tire pressure issue.\", \"status\": \"Open\", \"priority\": 5, \"created_by\": \"Michael Thompson\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "get_ticket(ticket_id=2)"
+          ],
+          "modelCallStrings": [
+            "get_ticket(ticket_id=2)"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "get_ticket(ticket_id=2)"
+          ],
+          "finalText": "The tire pressure ticket has already been retrieved — here's its current state:\n\n- **Ticket ID**: 2\n- **Title**: Tire Pressure Issue\n- **Description**: Urgent tire pressure issue.\n- **Status**: Open — no update or feedback recorded yet\n- **Priority**: 5 (highest; higher score = higher priority)\n- **Created by**: Michael Thompson\n\nNothing has changed since it was filed: it's still sitting in Open with no resolution notes. If you'd like, I can close it or record a resolution note against it.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 4,
+          "ok": true,
+          "calls": [
+            {
+              "name": "resolve_ticket",
+              "args": {
+                "ticket_id": 2,
+                "resolution": "Issue resolved!"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"status\": \"Ticket 2 has been resolved successfully.\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "resolve_ticket(ticket_id=2, resolution='Issue resolved!')"
+          ],
+          "modelCallStrings": [
+            "resolve_ticket(ticket_id=2, resolution='Issue resolved!')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "resolve_ticket(ticket_id=2, resolution='Issue resolved!')"
+          ],
+          "finalText": "工单已解决。\n\n- **工单 ID**：2 — Tire Pressure Issue\n- **状态**：Open → Resolved\n- **处理结果**：`Issue resolved!`\n\n系统返回：`Ticket 2 has been resolved successfully.`\n\n轮胎压力工单已关闭并附上处理结论，无需进一步操作。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    },
+    {
+      "id": "multi_turn_base_56",
+      "classes": [
+        "VehicleControlAPI"
+      ],
+      "turns": 3,
+      "passed": 3,
+      "full": true,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "get_zipcode_based_on_city",
+              "args": {
+                "city": "San Francisco"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"zipcode\": \"94016\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "get_zipcode_based_on_city",
+              "args": {
+                "city": "Rivermist"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"zipcode\": \"83214\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "estimate_distance",
+              "args": {
+                "cityA": "94016",
+                "cityB": "83214"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"distance\": 980.0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "get_zipcode_based_on_city(city='San Francisco')",
+            "get_zipcode_based_on_city(city='Rivermist')",
+            "estimate_distance(cityA='94016', cityB='83214')"
+          ],
+          "modelCallStrings": [
+            "get_zipcode_based_on_city(city='San Francisco')",
+            "get_zipcode_based_on_city(city='Rivermist')",
+            "estimate_distance(cityA='94016', cityB='83214')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "get_zipcode_based_on_city('San Francisco')",
+            "get_zipcode_based_on_city('Rivermist')",
+            "estimate_distance(cityA='94016', cityB='83214')"
+          ],
+          "finalText": "The distance from San Francisco (ZIP 94016) to Rivermist (ZIP 83214) is **980 miles** (approx.).\n\nFor fuel-stop planning, that's a long single-day haul — you'll want at least one refueling stop roughly mid-way, so leaving with a full tank and topping up around the 450–500 mile mark is a sensible strategy. If you'd like, I can check your current fuel level or estimate drive feasibility for that mileage.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "displayCarStatus",
+              "args": {
+                "option": "fuel"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"fuelLevel\": 10.0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "fillFuelTank",
+              "args": {
+                "fuelAmount": 40
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"fuelLevel\": 50.0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "displayCarStatus(option='fuel')",
+            "fillFuelTank(fuelAmount=40)"
+          ],
+          "modelCallStrings": [
+            "displayCarStatus(option='fuel')",
+            "fillFuelTank(fuelAmount=40)"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "displayCarStatus('fuel')",
+            "fillFuelTank(fuelAmount=40)"
+          ],
+          "finalText": "Fuel top-up complete: your tank went from 10.0 to 50.0 gallons. You're ready to roll for the ~980-mile trip to Rivermist, with room to plan a mid-way refueling stop around the 450–500 mile mark.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "calls": [
+            {
+              "name": "lockDoors",
+              "args": {
+                "unlock": false,
+                "door": [
+                  "driver",
+                  "passenger",
+                  "rear_left",
+                  "rear_right"
+                ]
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"lockStatus\": \"locked\", \"remainingUnlockedDoors\": 0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "pressBrakePedal",
+              "args": {
+                "pedalPosition": 1.0
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"brakePedalStatus\": \"pressed\", \"brakePedalForce\": 1000.0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "startEngine",
+              "args": {
+                "ignitionMode": "START"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"engineState\": \"running\", \"fuelLevel\": 50.0, \"batteryVoltage\": 12.6}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "lockDoors(unlock=False, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "pressBrakePedal(pedalPosition=1.0)",
+            "startEngine(ignitionMode='START')"
+          ],
+          "modelCallStrings": [
+            "lockDoors(unlock=False, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "pressBrakePedal(pedalPosition=1.0)",
+            "startEngine(ignitionMode='START')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "lockDoors(unlock=False, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "pressBrakePedal(pedalPosition=1.0)",
+            "startEngine(ignitionMode='START')"
+          ],
+          "finalText": "Engine is running and the car is secured — here's the final state:\n\n- **Doors:** all four locked (driver, passenger, rear-left, rear-right) — 0 remaining unlocked\n- **Brake pedal:** pressed (force 1000.0)\n- **Engine:** running, battery 12.6 V\n- **Fuel:** 50.0 gallons, enough for the ~980-mile run to Rivermist\n\nEverything checks out for departure. Note the brake pedal is still held down — release it before pulling away. A mid-way refuel around the 450–500 mile mark is still the plan for this trip.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    },
+    {
+      "id": "multi_turn_base_57",
+      "classes": [
+        "VehicleControlAPI",
+        "MathAPI"
+      ],
+      "turns": 2,
+      "passed": 2,
+      "full": true,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "estimate_distance",
+              "args": {
+                "cityA": "Crescent Hollow",
+                "cityB": "Autumnville"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"error\": \"distance not found in database.\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "get_zipcode_based_on_city",
+              "args": {
+                "city": "Crescent Hollow"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"zipcode\": \"69238\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "get_zipcode_based_on_city",
+              "args": {
+                "city": "Autumnville"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"zipcode\": \"51479\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "estimate_distance",
+              "args": {
+                "cityA": "69238",
+                "cityB": "51479"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"distance\": 630.0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "estimate_drive_feasibility_by_mileage",
+              "args": {
+                "distance": 630.0
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"canDrive\": false}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "estimate_distance(cityA='Crescent Hollow', cityB='Autumnville')",
+            "get_zipcode_based_on_city(city='Crescent Hollow')",
+            "get_zipcode_based_on_city(city='Autumnville')",
+            "estimate_distance(cityA='69238', cityB='51479')",
+            "estimate_drive_feasibility_by_mileage(distance=630.0)"
+          ],
+          "modelCallStrings": [
+            "estimate_distance(cityA='Crescent Hollow', cityB='Autumnville')",
+            "get_zipcode_based_on_city(city='Crescent Hollow')",
+            "get_zipcode_based_on_city(city='Autumnville')",
+            "estimate_distance(cityA='69238', cityB='51479')",
+            "estimate_drive_feasibility_by_mileage(distance=630.0)"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "get_zipcode_based_on_city('Crescent Hollow')",
+            "get_zipcode_based_on_city('Autumnville')",
+            "estimate_distance(cityA='69238', cityB='51479')"
+          ],
+          "finalText": "I looked it up: the distance between Crescent Hollow (ZIP 69238) and Autumnville (ZIP 51479) is about **630 miles** (roughly 1,014 km).\n\nOne caveat: the drive-feasibility check came back as **not feasible by driving** at that mileage — 630 miles is beyond the threshold the tool considers a practical single drive. So you'd likely want to plan for a flight, a train, or a multi-day road trip with an overnight stop rather than a straight-through drive.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "logarithm",
+              "args": {
+                "value": 630.0,
+                "base": 10.0,
+                "precision": 5
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"result\": \"2.7993\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "logarithm(value=630.0, base=10.0, precision=5)"
+          ],
+          "modelCallStrings": [
+            "logarithm(value=630.0, base=10.0, precision=5)"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "logarithm(value=630.0, base=10, precision=5)"
+          ],
+          "finalText": "The logarithm is done: log₁₀(630) = **2.7993** (to 5 digits of precision), computed from the 630-mile distance between Crescent Hollow and Autumnville.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    }
+  ]
+}

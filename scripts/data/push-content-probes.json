@@ -1,0 +1,27 @@
+[
+  {
+    "path": "apps/mobile-rn/src/screens/ChatScreen.tsx",
+    "requirePattern": "sendRef.current(pendingAsk)",
+    "reason": "空态「问 AI」自动发送出口（曾被并发合并回退过一次）"
+  },
+  {
+    "path": "docs/acceptance/2026-12-09-three-end-ask-ai-autosend.md",
+    "requirePattern": "1.29.4 发布到公网",
+    "reason": "1.29.4 发布实证段（sha 相等但内容被回退的第二次事故）"
+  },
+  {
+    "path": "docs/acceptance/assets/2026-12-09-rn-ask-ai-autosent.png",
+    "mustExist": true,
+    "reason": "真机自动发送截图证据（曾被批量摘除误删）"
+  },
+  {
+    "path": "scripts/check-acceptance-assets.mjs",
+    "requirePattern": "ACCEPTANCE-ASSETS",
+    "reason": "门 339 守门本体"
+  },
+  {
+    "path": "scripts/verify-push-content.mjs",
+    "requirePattern": "PUSH-CONTENT",
+    "reason": "推送内容核对工具本体"
+  }
+]

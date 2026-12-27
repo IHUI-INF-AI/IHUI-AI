@@ -1,0 +1,166 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { unwrapApiResult } from '@/lib/api-result'
+import { useAiTask } from '@/lib/ai-task-query'
+import * as React from 'react'
+import { useMutation } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
+import { toast } from '@/components/common'
+
+import { fetchApi } from '@/lib/api'
+import { extractMediaUrls } from '@/lib/ai-media'
+import {
+  AiGenerateButton,
+  AiGenerationCard,
+  AiImageUrlField,
+  AiPromptField,
+  AiSelectField,
+  VideoGenTaskResult,
+} from './generation-ui'
+
+// Agnes 视频模型(2026-10-10 /v1/models 实测仅 2.5 系列 2 个,v2.0 已下架;默认 agnes-video-2.5-flash 最新)
+const MODELS = ['agnes-video-2.5-flash', 'agnes-video-2.5'] as const
+// 2.5 系列:size 仅支持 720P(2026-09-20 实测)
+const V25_SIZES = ['720P'] as const
+// v2.0 常用尺寸档位(上游会自动映射到最近 preset;默认 1152x768)
+const V2_SIZES = ['1152x768', '768x1152', '960x960', '1440x960', '960x1440'] as const
+// num_frames 约束:≤441 且满足 8n+1
+const FRAME_OPTIONS = ['41', '73', '121', '201'] as const
+// frame_rate 约束:1-60
+const RATE_OPTIONS = ['16', '24', '30'] as const
+
+export function VideoGenAgnes() {
+  const t = useTranslations('aiGeneration')
+  const [prompt, setPrompt] = React.useState('')
+  const [imageUrl, setImageUrl] = React.useState('')
+  const [model, setModel] = React.useState<string>(MODELS[0])
+  const isV25 = model.startsWith('agnes-video-2.5')
+  const [v25Mode, setV25Mode] = React.useState<'text' | 'image'>('text')
+  const [v25Size, setV25Size] = React.useState<string>(V25_SIZES[0])
+  const [size, setSize] = React.useState<string>(V2_SIZES[0])
+  const [numFrames, setNumFrames] = React.useState<string>(FRAME_OPTIONS[2])
+  const [frameRate, setFrameRate] = React.useState<string>(RATE_OPTIONS[1])
+  const [taskId, setTaskId] = React.useState<string | null>(null)
+
+  const mutation = useMutation({
+    mutationFn: async (
+      payload:
+        | { prompt: string; model: string; mode: string; size: string; image?: string }
+        | {
+            prompt: string
+            model: string
+            width: number
+            height: number
+            num_frames: number
+            frame_rate: number
+            image?: string
+          },
+    ) => {
+      const res = await fetchApi<{ taskId: string; status: string }>('/api/ai/agnes/video', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      })
+      return unwrapApiResult(res)
+    },
+    onSuccess: (data) => {
+      setTaskId(data.taskId)
+      toast.success(t('taskSubmitted'))
+    },
+    onError: (err: Error) => toast.error(toUserFriendlyMessage(err)),
+  })
+
+  const { data: task } = useAiTask(taskId, { path: (id) => `/api/ai/agnes/video/tasks/${id}` })
+
+  const videos = task?.status === 'succeeded' ? extractMediaUrls(task.result) : []
+
+  const onSubmit = () => {
+    if (!prompt.trim()) {
+      toast.error(t('promptRequired'))
+      return
+    }
+    if (isV25 && v25Mode === 'image' && !imageUrl.trim()) {
+      toast.error(t('imageUrlPlaceholder'))
+      return
+    }
+    setTaskId(null)
+    if (isV25) {
+      mutation.mutate({
+        prompt: prompt.trim(),
+        model,
+        mode: v25Mode,
+        size: v25Size,
+        ...(imageUrl.trim() ? { image: imageUrl.trim() } : {}),
+      })
+    } else {
+      const [width = 1152, height = 768] = size.split('x').map(Number)
+      mutation.mutate({
+        prompt: prompt.trim(),
+        model,
+        width,
+        height,
+        num_frames: Number(numFrames),
+        frame_rate: Number(frameRate),
+        ...(imageUrl.trim() ? { image: imageUrl.trim() } : {}),
+      })
+    }
+  }
+
+  return (
+    <AiGenerationCard title={t('agnesVideoTitle')} subtitle={t('agnesVideoSubtitle')}>
+      <AiPromptField id="agnes-video-prompt" value={prompt} onChange={setPrompt} />
+      <AiImageUrlField id="agnes-video-image" value={imageUrl} onChange={setImageUrl} />
+      <AiSelectField label={t('model')} value={model} onValueChange={setModel} options={MODELS} />
+      {isV25 ? (
+        <div className="grid grid-cols-2 gap-4">
+          <AiSelectField
+            label={t('generationMode')}
+            value={v25Mode}
+            onValueChange={(v) => setV25Mode(v as 'text' | 'image')}
+            options={[
+              { value: 'text', label: t('textToVideo') },
+              { value: 'image', label: t('imageToVideo') },
+            ]}
+          />
+          <AiSelectField
+            label={t('size')}
+            value={v25Size}
+            onValueChange={setV25Size}
+            options={V25_SIZES}
+          />
+        </div>
+      ) : (
+        <div className="grid grid-cols-3 gap-4">
+          <AiSelectField
+            label={t('size')}
+            value={size}
+            onValueChange={setSize}
+            options={V2_SIZES}
+          />
+          <AiSelectField
+            label={t('numFrames')}
+            value={numFrames}
+            onValueChange={setNumFrames}
+            options={FRAME_OPTIONS}
+          />
+          <AiSelectField
+            label={t('frameRate')}
+            value={frameRate}
+            onValueChange={setFrameRate}
+            options={RATE_OPTIONS.map((v) => ({ value: v, label: `${v}fps` }))}
+          />
+        </div>
+      )}
+      <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
+
+      <VideoGenTaskResult taskId={taskId} task={task} videos={videos} showEmptyResult />
+    </AiGenerationCard>
+  )
+}
+
+export default VideoGenAgnes
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

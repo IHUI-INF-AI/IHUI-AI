@@ -1,0 +1,198 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * AI 接力 RN 三件套之按钮 + 诊断卡(2026-12-06,O45)。
+ * 纯 UI / props 注入:文案、诊断结果、动作回调全部由宿主屏提供,
+ * 组件自身不依赖任何平台 API(不 fetch、不读存储、不 import store)。
+ * 契约与执行器单一真相源 = @ihui/types/ai-assist。
+ */
+import { StyleSheet, Text, View } from 'react-native'
+import { Check, Sparkles, ArrowRight } from 'lucide-react-native'
+import type { StyleProp, ViewStyle } from 'react-native'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnType,
+  rnSpacing,
+  rnSpacingFor,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
+import type { AiAssistContext, AiAssistDiagnosis, AiAssistPlan } from '@ihui/types/ai-assist'
+import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
+
+import { Button, cardSurface, Loading } from '@ihui/ui-native'
+
+type AiAssistButtonState = 'idle' | 'pending' | 'sent' | 'drafted'
+
+interface AiAssistButtonProps {
+  label: string
+  sentLabel: string
+  draftedLabel: string
+  state: AiAssistButtonState
+  onPress: () => void
+  colorScheme?: AppThemeMode
+  style?: StyleProp<ViewStyle>
+  testID?: string
+}
+
+/** 「交给 AI」按钮:与 web 端 data-state 语义一致(idle/pending/sent/drafted)。 */
+function AiAssistButton({
+  label,
+  sentLabel,
+  draftedLabel,
+  state,
+  onPress,
+  colorScheme = 'light',
+  style,
+  testID = 'ai-assist-button',
+}: AiAssistButtonProps) {
+  const tk = getTokens(colorScheme)
+  const styles = createStyles(tk)
+  const settled = state === 'sent' || state === 'drafted'
+  if (settled) {
+    return (
+      <View style={[styles.settledRow, style]} testID={testID}>
+        <Check size={ICON_SIZES.xs} color={tk.text.secondary} />
+        <Text style={styles.settledText}>{state === 'sent' ? sentLabel : draftedLabel}</Text>
+      </View>
+    )
+  }
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      accessibilityLabel={label}
+      disabled={state === 'pending'}
+      onPress={onPress}
+      style={[styles.button, style]}
+      testID={testID}
+    >
+      {state === 'pending' ? (
+        <Loading size={ICON_SIZES.md} color={tk.text.primary} />
+      ) : (
+        <Sparkles size={ICON_SIZES.md} color={tk.text.primary} />
+      )}
+      {label}
+      <ArrowRight size={ICON_SIZES.md} color={tk.text.secondary} />
+    </Button>
+  )
+}
+
+interface AiDiagnosisCardLabels {
+  title: string
+  causeLabel: string
+  stepsLabel: string
+  sourceAi: string
+  sourceRules: string
+  loading: string
+  failedLabel: string
+  retry: string
+  loginAction: string
+  anonymousHint: string
+  assistAction: string
+  assistSent: string
+  assistDrafted: string
+  planRun: string
+  planRunning: string
+  planStepRead: string
+  planStepWrite: string
+  planDone: string
+  planRolledBack: string
+  planRollbackFailed: string
+  planConfirmTitle: string
+  planConfirmDesc: string
+  planConfirmOk: string
+  planCancel: string
+}
+
+type AiDiagnosisCardState = 'anonymous' | 'loading' | 'ready' | 'failed'
+
+interface AiDiagnosisCardProps {
+  ctx: AiAssistContext
+  labels: AiDiagnosisCardLabels
+  state: AiDiagnosisCardState
+  diagnosis?: AiAssistDiagnosis | null
+  /** causeCode → 人话(宿主用自家词条映射;缺省显示通用兜底文案) */
+  causeText?: string
+  /** stepId → 人话(未知码由宿主过滤,传 undefined 即不渲染该步) */
+  stepText?: (stepId: string) => string | undefined
+  plan?: AiAssistPlan
+  onRetry?: () => void
+  onLogin?: () => void
+  onAssist: () => void
+  assistState?: AiAssistButtonState
+  colorScheme?: AppThemeMode
+  testID?: string
+}
+
+/** 页内 AI 诊断卡:能诊断什么、下一步做什么,由宿主算好传进来,组件只负责呈现。 */
+
+function createStyles(tk: AppThemeTokens) {
+  return StyleSheet.create({
+    card: {
+      ...cardSurface(tk),
+      padding: rnSpacingFor.cardPad,
+      gap: rnSpacing.sm,
+    },
+    loadingRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['sm-loose'] },
+    titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    cardTitle: {
+      fontSize: rnType.strong.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
+    sourceText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
+    fieldLabel: {
+      fontSize: rnType.caption.size,
+      color: tk.text.secondary,
+      marginTop: rnSpacing['2xs'],
+    },
+    bodyText: {
+      fontSize: rnType.bodySm.size,
+      color: tk.text.primary,
+      lineHeight: rnType.bodySm.lineHeight,
+    },
+    summaryBox: {
+      borderRadius: rnRadiusFor.card,
+      paddingHorizontal: rnSpacing['sm-loose'],
+      paddingVertical: rnSpacing.sm,
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.primary,
+    },
+    hintText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
+    mutedText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
+    actionRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: rnSpacing.sm,
+      marginTop: rnSpacing.xs,
+    },
+    button: {
+      gap: rnSpacing['xs-loose'],
+    },
+    settledRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
+    settledText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
+    srOnly: { height: 0, opacity: 0 },
+  })
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

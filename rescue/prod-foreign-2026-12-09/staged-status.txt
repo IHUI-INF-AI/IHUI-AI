@@ -1,0 +1,1262 @@
+ M .github/workflows/visual-regression.yml
+ M .gitignore
+ M PROJECT_PLAN.md
+M  README.en.md
+M  README.ja.md
+M  README.ko.md
+M  README.md
+ M app-version.json
+ M apps/ai-service/app/agents/master.md
+ M apps/ai-service/app/core/doom_loop.py
+ M apps/ai-service/app/middleware/llm_metrics.py
+ M apps/ai-service/app/services/agent_loop.py
+ M apps/ai-service/app/services/agent_loop_v2.py
+ M apps/ai-service/app/services/bg_commands.py
+ M apps/ai-service/app/services/checkin_scheduler.py
+ M apps/ai-service/app/services/code_exec_tool.py
+ M apps/ai-service/app/services/doubao_client_leg.py
+ M apps/ai-service/app/services/douyin_cli.py
+ M apps/ai-service/app/services/image_search.py
+ M apps/ai-service/app/services/master_tools/ops.py
+ M apps/ai-service/app/services/minimax_token_broker.py
+ M apps/ai-service/app/services/token_journal.py
+ M apps/ai-service/app/services/tool_output_schemas.py
+ M apps/ai-service/app/services/tool_scheduler.py
+ M apps/ai-service/app/tools/contracts.py
+ M apps/ai-service/scripts/llm_reason_probe.py
+ M apps/ai-service/scripts/llm_thinking_probe.py
+ M apps/ai-service/scripts/llm_ttft_probe.py
+ M apps/ai-service/tests/test_engine_harness_eleventh.py
+ M apps/ai-service/tests/test_image_search_error_detail.py
+ M apps/ai-service/tests/test_master_ops_async_dispatch.py
+ M apps/ai-service/tests/test_readonly_observe_tools.py
+ M apps/ai-service/tests/test_tool_output_schemas_generated.py
+ M apps/api/openapi.json
+ M apps/api/package.json
+ M apps/api/scripts/backfill-usage-cost-snapshot.ts
+ M apps/api/scripts/qoder-pool-balance.ts
+ M apps/api/src/db/agent-team-queries.ts
+ M apps/api/src/plugins/__tests__/ws-remote.test.ts
+ M apps/api/src/plugins/internal-service-ticket.ts
+ M apps/api/src/plugins/ws-remote.ts
+ M apps/api/src/routes/__tests__/terminal.test.ts
+M  apps/api/src/routes/admin-extended/user-routes.ts
+ M apps/api/src/routes/agent-registry.ts
+ M apps/api/src/routes/agents.ts
+ M apps/api/src/routes/chat-cost-estimate.ts
+ M apps/api/src/routes/master-profile.ts
+ M apps/api/src/routes/terminal.ts
+ M apps/api/src/routes/user/settings-routes.ts
+ M apps/api/src/routes/v1-responses.ts
+ M apps/api/src/services/__tests__/relay-pool-model-discovery-sync.test.ts
+ M apps/api/src/services/__tests__/terminal-ssh-auth-mutex-g-1059134.test.ts
+M  apps/api/src/services/agent-registry-service.ts
+ M apps/api/src/services/agent-team-service.ts
+ M apps/api/src/services/fin-accounting/tax-period.ts
+ M apps/api/src/services/relay-account-pool-scheduler.ts
+ M apps/api/src/services/relay-account-shared-state.ts
+ M apps/api/src/services/relay-model-spec.ts
+ M apps/api/src/services/relay-token-rotation-journal.ts
+ M apps/api/src/services/relay-upstream-adapters.ts
+ M apps/api/src/services/terminal-service.ts
+ M apps/api/test/auth.test.ts
+ M apps/api/tests/admin-relay-renewal-capability.test.ts
+ M apps/api/tests/agent-team-db.real.test.ts
+ M apps/api/tests/diff-bridge.test.ts
+ M apps/api/tests/f-148-vip-quantity-delivery.test.ts
+ M apps/api/tests/f-627-serialize-once.test.ts
+ M apps/api/tests/hash-bridge.test.ts
+ M apps/api/tests/master-profile.test.ts
+ M apps/api/tests/prompt-optimizer-service.test.ts
+ M apps/api/tests/relay-cursor-adapter.test.ts
+ M apps/api/tests/relay-doubao-adapter.test.ts
+ M apps/api/tests/relay-model-spec.test.ts
+ M apps/api/tests/sdb32-refresh-cas.test.ts
+ M apps/cli/src/tools/ai-endpoints.generated.ts
+ M apps/cli/src/tools/api-endpoints.generated.ts
+ M apps/cli/tests/f-026-output-encoding-gbk.test.ts
+ M apps/cli/tests/terminal.test.ts
+ M apps/desktop/package.json
+ M apps/desktop/src-tauri/offline/index.html
+ M apps/desktop/src-tauri/offline/source/shell.css
+ M apps/desktop/src-tauri/tauri.conf.json
+ M apps/extension/package.json
+ M apps/miniapp-taro/config/index.ts
+ M apps/miniapp-taro/package.json
+ M apps/miniapp-taro/src/components/AgentListPanel.tsx
+ M apps/miniapp-taro/src/components/LearningStreak.tsx
+ M apps/miniapp-taro/src/constants/remote-icons.ts
+ M apps/miniapp-taro/src/constants/ui-routes.generated.ts
+ M apps/miniapp-taro/src/pages/member/index.css
+ M apps/miniapp-taro/src/pkg-ai/ai/chat.css
+ M apps/miniapp-taro/src/pkg-ai/ai/context-usage-strip.tsx
+ M apps/miniapp-taro/src/pkg-ai/ai/image.tsx
+ M apps/miniapp-taro/src/pkg-ai/ai/tool-approval-card.css
+ M apps/miniapp-taro/src/pkg-ai/ai/video.tsx
+ M apps/miniapp-taro/src/pkg-content/news/list.css
+ M apps/miniapp-taro/src/rn-compat/icons-generated.tsx
+ M apps/miniapp-taro/tests/network-banner.test.tsx
+ M apps/mobile-cap/package.json
+ M apps/mobile-rn/App.tsx
+ M apps/mobile-rn/app.json
+ M apps/mobile-rn/package.json
+ M apps/mobile-rn/src/components/AutoInstallGuide.tsx
+ M apps/mobile-rn/src/components/Drawer.tsx
+ M apps/mobile-rn/src/components/FenLeiOverlay.tsx
+ M apps/mobile-rn/src/components/ModelConfigDialog.tsx
+ M apps/mobile-rn/src/components/NotificationPanel.tsx
+ M apps/mobile-rn/src/components/OfflineBanner.tsx
+ M apps/mobile-rn/src/components/PrivacyPolicyModal.tsx
+ M apps/mobile-rn/src/components/SearchOverlay.tsx
+ M apps/mobile-rn/src/components/ShareSheet.tsx
+ M apps/mobile-rn/src/components/SideMenu.tsx
+ M apps/mobile-rn/src/components/TabBar.styles.ts
+ M apps/mobile-rn/src/components/UpdatePrompt.tsx
+ M apps/mobile-rn/src/components/UserInfoCard.tsx
+ M apps/mobile-rn/src/components/VerifyCodeModal.tsx
+ M apps/mobile-rn/src/components/VoiceInput.tsx
+ M apps/mobile-rn/src/components/WorkbuddyTaskSection.tsx
+ M apps/mobile-rn/src/components/ai/BusinessFormSheet.tsx
+ M apps/mobile-rn/src/components/ai/QuestionSheet.tsx
+ M apps/mobile-rn/src/components/ai/ToolApprovalSheet.tsx
+ M apps/mobile-rn/src/components/chat/AgentSelector.tsx
+ M apps/mobile-rn/src/components/chat/ChatSearchModal.tsx
+ M apps/mobile-rn/src/components/chat/GoalCard.tsx
+ M apps/mobile-rn/src/components/chat/NotesPanel.tsx
+ M apps/mobile-rn/src/components/chat/SlashCommandPalette.tsx
+ M apps/mobile-rn/src/components/chat/StreamInspectorSheet.tsx
+ M apps/mobile-rn/src/components/chat/TurnTraceSheet.tsx
+ M apps/mobile-rn/src/components/chat/VoiceNote.tsx
+ M apps/mobile-rn/src/components/chat/VoicePanel.tsx
+ M apps/mobile-rn/src/components/spec/SpecAdvancedPanel.tsx
+ M apps/mobile-rn/src/components/spec/SpecGeneratePanel.tsx
+ M apps/mobile-rn/src/components/spec/SpecOpsPanel.tsx
+ M apps/mobile-rn/src/constants/ui-routes.generated.ts
+ M apps/mobile-rn/src/screens/AiWorldCreateScreen.tsx
+ M apps/mobile-rn/src/screens/ArticleEditScreen.tsx
+ M apps/mobile-rn/src/screens/BusinessCardEditScreen.tsx
+ M apps/mobile-rn/src/screens/ChatTemplatesScreen.tsx
+ M apps/mobile-rn/src/screens/CheckinAssistantScreen.tsx
+ M apps/mobile-rn/src/screens/KnowledgeBaseEditScreen.tsx
+ M apps/mobile-rn/src/screens/MemoryNewScreen.tsx
+ M apps/mobile-rn/src/screens/PublishAnalyticsScreen.tsx
+ M apps/mobile-rn/src/screens/PublishNewScreen.tsx
+ M apps/mobile-rn/src/screens/ResourcesScreen.tsx
+ M apps/mobile-rn/src/screens/SubagentsScreen.tsx
+ M apps/mobile-rn/src/screens/VoiceSttScreen.tsx
+ M apps/mobile-rn/src/screens/WorkspaceScreen.tsx
+ M apps/mobile-rn/tests/__mocks__/design-tokens.ts
+ M apps/mobile-rn/tests/__mocks__/ihui-rn-app.ts
+ M apps/mobile-rn/tests/chat-stream-execution-wiring.test.ts
+ M apps/mobile-rn/tests/d135-seam-wiring.test.ts
+ M apps/mobile-rn/tests/edu-attendance-screens.test.tsx
+ M apps/mobile-rn/tests/glass-bar-surface.test.ts
+ M apps/mobile-rn/tests/i18n-resend-countdown.test.tsx
+ M apps/mobile-rn/tests/nav-chrome-route-parity.test.ts
+ M apps/mobile-rn/tests/nav-glass-overlay.test.ts
+ M apps/mobile-rn/tests/offline-banner-grades.test.tsx
+ M apps/mobile-rn/tests/rn-hardcoded-hex-retire.test.ts
+ M apps/mobile-rn/tests/rn-sheet-keyboard-cta.test.tsx
+ M apps/mobile-rn/tests/rn-verify-code-modal-avoid.test.tsx
+ M apps/mobile-rn/tests/update-prompt-mandatory-block.test.tsx
+ M apps/mobile-rn/tests/wallet.test.tsx
+ M apps/mobile-rn/tests/webview-mobile-details.test.ts
+ M apps/web/app/(float)/master-float/page.tsx
+ M apps/web/app/(main)/account-pool/__tests__/page.test.tsx
+M  apps/web/app/(main)/admin/edu/exam/questions/[type]/helpers.ts
+M  apps/web/app/(main)/admin/edu/exam/questions/[type]/page.tsx
+ M apps/web/app/(main)/admin/vip-enterprise-leads/page.tsx
+ M apps/web/app/(main)/admin/vip-funnel/page.tsx
+M  apps/web/app/(main)/agreement/[type]/page.tsx
+ M apps/web/app/(main)/artifacts/__tests__/artifacts-page.test.tsx
+ M apps/web/app/(main)/community/__tests__/page.test.tsx
+ M apps/web/app/(main)/edu/dashboard/__tests__/page.test.tsx
+ M apps/web/app/(main)/edu/dashboard/page.tsx
+ M apps/web/app/(main)/exam/wrong-questions/page.tsx
+ M apps/web/app/(main)/groups/__tests__/page.test.tsx
+ M apps/web/app/(main)/master/page.tsx
+ M apps/web/app/(main)/ranking/__tests__/page.test.tsx
+MM apps/web/app/(main)/remote/page.tsx
+ M apps/web/app/(main)/self-media/wechat/page.tsx
+ M apps/web/app/(main)/settings/llm/page.tsx
+M  apps/web/app/(main)/skills-market/PageClient.tsx
+ M apps/web/app/(main)/skills-market/__tests__/page.test.tsx
+M  apps/web/app/(main)/skills-market/earnings/page.tsx
+M  apps/web/app/(main)/skills-market/page.tsx
+M  apps/web/app/(main)/skills-market/purchases/page.tsx
+ M apps/web/app/(main)/skills-market/skill-detail-dialog.tsx
+ M apps/web/app/(main)/support/__tests__/page.test.tsx
+ M apps/web/app/(main)/teams/__tests__/page.test.tsx
+ M apps/web/app/(main)/user/fans/page.tsx
+ M apps/web/app/(main)/vip/details/PageClient.tsx
+ M apps/web/app/(main)/vip/enterprise/page.tsx
+ M apps/web/app/(main)/vip/page.tsx
+M  apps/web/app/not-found.tsx
+M  apps/web/next.config.ts
+ M apps/web/package.json
+ M apps/web/playwright.visual.config.ts
+ M apps/web/src/components/ai/__tests__/import-analysis-ui.test.tsx
+ M apps/web/src/components/ai/tool-call-card.tsx
+M  apps/web/src/components/company/capability-library.tsx
+ M apps/web/src/components/company/company-access.ts
+M  apps/web/src/components/company/company-overview.tsx
+M  apps/web/src/components/company/department-detail.tsx
+M  apps/web/src/components/ecosystem/__tests__/ecosystem-hub.test.tsx
+M  apps/web/src/components/ecosystem/expert-packs.ts
+M  apps/web/src/components/layout/GlobalTopBar.tsx
+ M apps/web/src/components/layout/__tests__/admin-nav-label-keys.test.ts
+M  apps/web/src/components/layout/__tests__/global-topbar-ecosystem.test.tsx
+ M apps/web/src/components/marketing/SiteFooter.tsx
+ M apps/web/src/components/master/MasterAgentCreateForm.tsx
+M  apps/web/src/components/master/MasterCockpit.tsx
+ M apps/web/src/components/master/MasterDispatchPlanCard.tsx
+ M apps/web/src/components/remote/RemoteChannelBar.tsx
+ M apps/web/src/components/remote/RemoteCommandsPanel.tsx
+ M apps/web/src/components/remote/RemoteEmptyState.tsx
+ M apps/web/src/components/remote/RemoteHostForm.tsx
+ M apps/web/src/components/remote/RemoteTuneupPanel.tsx
+ M apps/web/src/components/sidebar/SidebarQuickActions.tsx
+M  apps/web/src/config/public-html-cache.ts
+M  apps/web/src/data/company/__tests__/departments.test.ts
+M  apps/web/src/data/company/departments.ts
+ M apps/web/src/hooks/use-chat/__tests__/send-chain-pane-addressing.test.ts
+D  apps/web/src/lib/__tests__/static-export-params.test.ts
+D  apps/web/src/lib/__tests__/static-preview.test.ts
+ M apps/web/src/lib/agent-team.ts
+M  apps/web/src/lib/command-registry.ts
+ M apps/web/src/lib/content.tsx
+ M apps/web/src/lib/path-labels.ts
+M  apps/web/src/lib/rn-pilot/agreement-view-model.ts
+D  apps/web/src/lib/static-preview.ts
+ M apps/web/src/lib/subagents-api.ts
+ M apps/web/src/lib/ui-routes.generated.ts
+ M apps/web/tests/family-i18n-contract.test.ts
+ M apps/web/tests/model-vendor.test.ts
+ M apps/web/tests/page-governance-redirects.test.ts
+ M benchmarks/tool-use/gen_output_schemas.py
+ M docs/engineering/autonomy/2026-12-06-autonomy-hardening.md
+ M docs/engineering/autonomy/2026-12-06-autonomy-round2.md
+ M knip-baseline.json
+ M knip.jsonc
+ M ops/edge/edge-switch-task.xml
+ M packages/app/src/components/ErrorToast.tsx
+ M packages/app/src/components/GenericListScreen.tsx
+ M packages/app/src/components/category/CategoryDropdown.tsx
+ M packages/app/src/components/category/CategoryInlineBar.tsx
+ M packages/app/src/components/category/index.ts
+ M packages/app/src/components/index.ts
+ M packages/app/src/features/account-cancel/AccountCancelScreen.tsx
+ M packages/app/src/features/account-pool/AccountPoolScreen.tsx
+ M packages/app/src/features/account-pool/account-pool-styles.ts
+ M packages/app/src/features/agent-edit/AgentEditScreen.tsx
+ M packages/app/src/features/agent-teams/AgentTeamsScreen.tsx
+ M packages/app/src/features/ai-assist/useAiDiagnosis.ts
+ M packages/app/src/features/ai-assistant/AiAssistantScreen.tsx
+ M packages/app/src/features/ai-world/AiWorldEditScreen.tsx
+ M packages/app/src/features/ai-world/AiWorldScreen.tsx
+ M packages/app/src/features/aigc-list/AigcListScreen.tsx
+ M packages/app/src/features/announcement/AnnouncementScreen.tsx
+ M packages/app/src/features/artifacts/ArtifactsScreen.tsx
+ M packages/app/src/features/ask-create/AskCreateScreen.tsx
+ M packages/app/src/features/cert-list/CertListScreen.tsx
+ M packages/app/src/features/chat/ChatPickers.tsx
+ M packages/app/src/features/chat/ChatVoiceTurn.tsx
+ M packages/app/src/features/chat/ConversationHistoryScreen.tsx
+ M packages/app/src/features/circle-index/CircleIndexScreen.tsx
+ M packages/app/src/features/circle-index/__tests__/circle-screens.test.tsx
+ M packages/app/src/features/community-home/CommunityHomeScreen.tsx
+ M packages/app/src/features/community/CirclePostScreen.tsx
+ M packages/app/src/features/conversation-import/ImportAnalysisSheet.tsx
+ M packages/app/src/features/coupon/CouponScreen.tsx
+ M packages/app/src/features/course-filter/CourseFilterScreen.tsx
+ M packages/app/src/features/edu-ai/EduAiHubScreen.tsx
+ M packages/app/src/features/edu-ai/edu-ai-styles.ts
+ M packages/app/src/features/edu-dashboard/EduDashboardScreen.tsx
+ M packages/app/src/features/edu-grade-trend/EduGradeTrendScreen.tsx
+ M packages/app/src/features/edu-grade-trend/__tests__/EduDataRows.test.tsx
+ M packages/app/src/features/edu-notes/EduNotesScreen.tsx
+ M packages/app/src/features/edu-shop/EduShopScreen.tsx
+ M packages/app/src/features/edu-teacher-study-plan/EduTeacherStudyPlanScreen.tsx
+ M packages/app/src/features/help/HelpScreen.tsx
+ M packages/app/src/features/image-gen-templates/ImageGenTemplatesScreen.tsx
+ M packages/app/src/features/knowledge-base/KnowledgeBaseListScreen.tsx
+ M packages/app/src/features/live-playback-screen/LivePlaybackScreen.tsx
+ M packages/app/src/features/llm-settings/LlmSettingsScreen.tsx
+ M packages/app/src/features/llm-settings/bulk-dialog.tsx
+ M packages/app/src/features/llm-settings/compare-dialog.tsx
+ M packages/app/src/features/llm-settings/copy-model-dialog.tsx
+ M packages/app/src/features/llm-settings/model-form-sheet.tsx
+ M packages/app/src/features/llm-settings/provider-form-sheet.tsx
+M  packages/app/src/features/master/MasterAgentCreateSheet.tsx
+M  packages/app/src/features/master/MasterApprovalsScreen.tsx
+M  packages/app/src/features/master/MasterTasksScreen.tsx
+ M packages/app/src/features/memory-detail/MemoryDetailScreen.tsx
+ M packages/app/src/features/memory/MemoryScreen.tsx
+ M packages/app/src/features/model-plaza/ModelPlazaScreen.tsx
+ M packages/app/src/features/note/NoteScreen.tsx
+ M packages/app/src/features/notes/quick-notes-styles.ts
+ M packages/app/src/features/points-mall/PointsMallScreen.tsx
+ M packages/app/src/features/promotion/PromotionScreen.tsx
+ M packages/app/src/features/search/SearchScreen.tsx
+ M packages/app/src/features/support/SupportScreen.tsx
+ M packages/app/src/features/support/support-styles.ts
+ M packages/app/src/features/tags/TagDetailScreen.tsx
+ M packages/app/src/features/task-center/TaskCenterScreen.tsx
+ M packages/app/src/features/team/TeamScreen.tsx
+ M packages/app/src/features/wrong-questions/WrongQuestionsScreen.tsx
+ M packages/app/src/index.ts
+ M packages/app/tests/help-screen-states.test.tsx
+ D packages/database/drizzle/20261209100000_monetization_referral_funnel_tables.sql
+ M packages/database/drizzle/meta/_journal.json
+ M packages/design-tokens/src/token-registry.ts
+ M packages/i18n/messages/mobile-rn/en.json
+ M packages/i18n/messages/mobile-rn/ja.json
+ M packages/i18n/messages/mobile-rn/ko.json
+ M packages/i18n/messages/mobile-rn/zh-TW.json
+M  packages/i18n/messages/shared/en.json
+M  packages/i18n/messages/shared/ja.json
+M  packages/i18n/messages/shared/ko.json
+M  packages/i18n/messages/shared/zh-CN.json
+M  packages/i18n/messages/shared/zh-TW.json
+ M packages/shared/src/__tests__/model-vendor.test.ts
+ M packages/shared/src/agent/doom-loop-detector.ts
+M  packages/shared/src/chat/page-names.ts
+ M packages/shared/src/chat/step-decision.ts
+M  packages/shared/src/constants/__tests__/web-portal-company.test.ts
+M  packages/shared/src/constants/web-portal.ts
+ M packages/shared/src/model-vendor.ts
+ M packages/shared/src/navigation/drawer-ui-contract.ts
+M  packages/shared/src/navigation/sidebar-nav.ts
+ M packages/shared/src/subagents/index.ts
+ M packages/shared/tests/chat/step-decision.test.ts
+ M packages/types/src/app-shared.ts
+ M pnpm-lock.yaml
+ M rust/README.md
+M  scripts/auto-evolve.mjs
+M  scripts/check-acceptance-assets.mjs
+ M scripts/check-migration-from-zero.mjs
+ M scripts/cross-end-ui-parity-baseline.json
+M  scripts/data/auto-evolve-gates.json
+ M scripts/data/hand-migration-snapshot-baseline.json
+ M scripts/data/intentional-file-deletions.jsonl
+ M scripts/data/service-inventory.json
+ M scripts/miniapp-css-dead-rule-baseline.json
+A  scripts/mobile-release-auto-loop.vbs
+ M scripts/ops/promote-missing-models.py
+ M scripts/ops/reconcile-upstream-models.py
+ M scripts/ops/reprobe-provider-models.py
+ M scripts/staged-deletions-allowlist.json
+ D scripts/tests/legacy-model-retire.test.mjs
+?? apps/ai-service/.tmp_decrypt_check.py
+?? apps/ai-service/app/skills/auto/audit-publication-accounts.md
+?? apps/ai-service/app/skills/auto/bill-publish-pending-summary.md
+?? apps/ai-service/app/skills/auto/check-pending-refunds.md
+?? apps/ai-service/app/skills/auto/query-personal-hr-data.md
+?? apps/ai-service/app/skills/auto/reconcile-tuition-payments.md
+?? apps/ai-service/app/skills/auto/social-insurance-calc-verify.md
+?? apps/ai-service/app/skills/auto/social-insurance-calc.md
+?? apps/ai-service/app/skills/auto/subagent-dispatch-guide.md
+?? apps/ai-service/app/skills/auto/verify-excel-formula.md
+?? apps/ai-service/app/skills/auto/verify-publish-task-account-consistency.md
+?? apps/api/.e2e-pool-probe.ts
+?? apps/api/.tmp_cols.mjs
+?? apps/api/.tmp_list_tables.mjs
+?? apps/api/.tmp_sample_asks.mjs
+?? apps/api/.tmp_users.mjs
+?? apps/api/coerce-probe.tmp.mjs
+?? apps/api/models-sync-call.ts
+?? apps/api/probe-ai-service-status.ts
+?? apps/api/probe-google-direct.ts
+?? apps/api/qc-probe.tmp.mjs
+?? apps/api/src/db/openclaw-queries.ts
+?? apps/api/src/routes/__tests__/openclaw-routes.test.ts
+?? apps/api/src/routes/openclaw-routes.ts
+?? apps/api/src/routes/user/openclaw-routes.ts
+?? apps/api/tmp-qr-probe.ts
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3.crx
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/assets/style-D55dScA5.css
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/background.js
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/chunks/index-C8Ul2be2.js
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/chunks/popup-ThiWT768.js
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/chunks/sidepanel-Dsx4UUQc.js
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/chunks/style-Qptd0zuI.js
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/content-scripts/content.js
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/icon/128.png
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/icon/16.png
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/icon/32.png
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/icon/48.png
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/images/baiwelcome.svg
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/images/logo.png
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/images/welcome.svg
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/manifest.json
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/model-vendors/agnes-dark.svg
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/model-vendors/agnes.svg
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/model-vendors/anthropic-dark.svg
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/model-vendors/anthropic.svg
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/model-vendors/cursor-dark.svg
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/model-vendors/cursor.svg
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/model-vendors/deepseek-dark.svg
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/model-vendors/deepseek.svg
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/model-vendors/doubao-dark.svg
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/model-vendors/doubao.svg
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/model-vendors/google-dark.svg
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/model-vendors/google.svg
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/model-vendors/grok-dark.svg
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/model-vendors/grok.svg
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/model-vendors/huawei-dark.svg
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/model-vendors/huawei.svg
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/model-vendors/hunyuan-dark.svg
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/model-vendors/hunyuan.svg
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/model-vendors/minimax-dark.svg
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/model-vendors/minimax.svg
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/model-vendors/moonshot-dark.svg
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/model-vendors/moonshot.svg
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/model-vendors/openai-dark.svg
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/model-vendors/openai.svg
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/model-vendors/platform.png
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/model-vendors/qwen-dark.svg
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/model-vendors/qwen.svg
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/model-vendors/sensenova-dark.svg
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/model-vendors/sensenova.svg
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/model-vendors/spark-dark.svg
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/model-vendors/spark.svg
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/model-vendors/stepfun-dark.svg
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/model-vendors/stepfun.svg
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/model-vendors/xiaomi_mimo-dark.svg
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/model-vendors/xiaomi_mimo.svg
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/model-vendors/zhipu-dark.svg
+?? apps/extension/.output.stale-20261208172544616/chrome-mv3/model-vendors/zhipu.svg
+?? apps/miniapp-taro/src/pages/sag2/index.tsx
+?? apps/miniapp-taro/src/pages/share/components/CenterItem.tsx
+?? apps/miniapp-taro/src/pages/share/components/InformationItem.tsx
+?? apps/miniapp-taro/src/pages/share/components/InterestTrackModal.tsx
+?? apps/miniapp-taro/src/pages/share/components/NewTitle.tsx
+?? apps/miniapp-taro/src/pages/share/components/ShareCard.tsx
+?? apps/miniapp-taro/src/pages/share/index.config.ts
+?? apps/miniapp-taro/src/pages/share/index.css
+?? apps/miniapp-taro/src/pages/share/index.tsx
+?? apps/mobile-rn/assets/images/assistant-avatar-256.jpg
+?? apps/mobile-rn/assets/images/assistant-avatar-robot.png
+?? apps/mobile-rn/assets/images/logo-wordmark-dark.png
+?? apps/mobile-rn/assets/images/logo-wordmark-dark.svg
+?? apps/mobile-rn/assets/images/logo-wordmark-dark@2x.png
+?? apps/mobile-rn/assets/images/logo-wordmark-dark@3x.png
+?? apps/mobile-rn/assets/images/logo-wordmark.png
+?? apps/mobile-rn/assets/images/logo-wordmark.svg
+?? apps/mobile-rn/assets/images/logo-wordmark@2x.png
+?? apps/mobile-rn/assets/images/logo-wordmark@3x.png
+?? apps/mobile-rn/src/components/CommissionFloatingIcon.tsx
+?? apps/mobile-rn/src/components/EarningsStatisticsCard.tsx
+?? apps/mobile-rn/src/components/FloatingActionButton.tsx
+?? apps/mobile-rn/src/components/PersonalInformationCard.tsx
+?? apps/mobile-rn/src/components/UserMembershipBenefits.tsx
+?? apps/mobile-rn/src/components/agent-runtime-panel-labels.ts
+?? apps/mobile-rn/src/components/assistantAvatarData.ts
+?? apps/mobile-rn/src/components/automation/AutomationCard.tsx
+?? apps/mobile-rn/src/components/dashboard/MetricCard.tsx
+?? apps/mobile-rn/src/screens/LegalDocsHubScreen.tsx
+?? apps/mobile-rn/src/screens/NewsCategoryPagedScreen.tsx
+?? apps/mobile-rn/tests/assistant-card-redesign.test.tsx
+?? apps/mobile-rn/tests/category-menu-unified.test.tsx
+?? apps/mobile-rn/tests/tab-bar-safe-area.test.ts
+?? apps/web/.shots/01-teams-empty.png
+?? apps/web/.shots/02-team-detail.png
+?? apps/web/.shots/03-team-inbox.png
+?? apps/web/.shots/04-teams-list.png
+?? apps/web/.shots/05-master-mobile-tabs.png
+?? apps/web/.shots/09-teams-click-probe.png
+?? apps/web/.shots/10-teams-page-empty.png
+?? apps/web/.shots/11-teams-list.png
+?? apps/web/.shots/12-team-detail.png
+?? apps/web/.shots/13-dispatching.png
+?? apps/web/.shots/14-replied.png
+?? apps/web/.shots/15-after-click.png
+?? apps/web/.shots/16-teams-direct.png
+?? apps/web/.shots/17-teams-created.png
+?? apps/web/.shots/18-dispatch-pending.png
+?? apps/web/.shots/19-dispatch-replied.png
+?? apps/web/.shots/21-read-all.png
+?? apps/web/.shots/22-shared-teams.png
+?? apps/web/.shots/23-shared-teams-30s.png
+?? apps/web/.shots/24-shared-teams-list.png
+?? apps/web/.shots/25-team-detail.png
+?? apps/web/.shots/26-team-detail.png
+?? apps/web/.shots/27-candidates.png
+?? apps/web/.shots/30-candidates.png
+?? apps/web/.shots/31-member-added.png
+?? apps/web/.shots/34-dispatched.png
+?? apps/web/.shots/35-replied.png
+?? apps/web/.shots/36-agent-replied.png
+?? apps/web/.shots/40-dashboard-fixed.png
+?? apps/web/.shots/41-aiworld-benchmark.png
+?? apps/web/.shots/50-aiworld-benchmark.png
+?? apps/web/.shots/51-aiworld-tab.png
+?? apps/web/.shots/52-aiworld-tab.png
+?? apps/web/.shots/53-aiworld-tab.png
+?? apps/web/.shots/54-aiworld-tab.png
+?? apps/web/.shots/55-aiworld-tab.png
+?? apps/web/.shots/56-aiworld-tab.png
+?? apps/web/.shots/60-llm-settings-full.png
+?? apps/web/.shots/61-llm-settings-viewport.png
+?? apps/web/.shots/62-llm-settings-main.png
+?? apps/web/.shots/64-llm-settings-data.png
+?? apps/web/.shots/65-llm-settings-data-full.png
+?? apps/web/.shots/66-provider-form-open.png
+?? apps/web/.shots/67-provider-form-open-full.png
+?? apps/web/.shots/68-model-form-open.png
+?? apps/web/.shots/69-model-form-open-full.png
+?? apps/web/.shots/70-bulk-dialog-open.png
+?? apps/web/.shots/71-bulk-dialog-open-full.png
+?? apps/web/.shots/75-llm-settings-shared-final.png
+?? apps/web/.shots/76-api-keys-shared.png
+?? apps/web/.shots/80-master-tasks-shared.png
+?? apps/web/.shots/81-master-tasks-shared-full.png
+?? apps/web/app/(main)/admin/agent-rule/AgentRuleDialog.tsx
+?? apps/web/app/(main)/admin/agent-rule/AgentRuleFilter.tsx
+?? apps/web/app/(main)/admin/agent-rule/AgentRuleTable.tsx
+?? apps/web/app/(main)/admin/agent-rule/helpers.ts
+?? apps/web/app/(main)/admin/agent-rule/page.tsx
+?? apps/web/app/(main)/admin/agent-rule/types.ts
+?? apps/web/app/(main)/admin/certificate/page.tsx
+?? apps/web/app/(main)/admin/certificate/templates/page.tsx
+?? apps/web/app/(main)/admin/clawdbot/analytics/page.tsx
+?? apps/web/app/(main)/admin/clawdbot/bots/page.tsx
+?? apps/web/app/(main)/admin/clawdbot/health/page.tsx
+?? apps/web/app/(main)/admin/clawdbot/messages/page.tsx
+?? apps/web/app/(main)/admin/clawdbot/page.tsx
+?? apps/web/app/(main)/admin/clawdbot/permissions/page.tsx
+?? apps/web/app/(main)/admin/clawdbot/sessions/page.tsx
+?? apps/web/app/(main)/admin/clawdbot/tools/page.tsx
+?? apps/web/app/(main)/admin/edu/answer/page.tsx
+?? apps/web/app/(main)/admin/exam/categories/page.tsx
+?? apps/web/app/(main)/admin/exam/page.tsx
+?? apps/web/app/(main)/admin/exam/questions/PageClient.tsx
+?? apps/web/app/(main)/admin/exam/questions/page.tsx
+?? apps/web/app/(main)/admin/exam/records/PageClient.tsx
+?? apps/web/app/(main)/admin/exam/records/page.tsx
+?? apps/web/app/(main)/admin/finance-ai/automation-card.tsx
+?? apps/web/app/(main)/admin/finance-ai/page.tsx
+?? apps/web/app/(main)/admin/invoices/page.tsx
+?? apps/web/app/(main)/admin/learn/page.tsx
+?? apps/web/app/(main)/admin/login-logs/page.tsx
+?? apps/web/app/(main)/admin/monitoring-dashboard/MonitorAlerts.tsx
+?? apps/web/app/(main)/admin/monitoring-dashboard/MonitorLogs.tsx
+?? apps/web/app/(main)/admin/monitoring-dashboard/MonitorStatCards.tsx
+?? apps/web/app/(main)/admin/monitoring-dashboard/helpers.ts
+?? apps/web/app/(main)/admin/monitoring-dashboard/page.tsx
+?? apps/web/app/(main)/admin/monitoring-dashboard/types.ts
+?? apps/web/app/(main)/admin/oauth-apps/page.tsx
+?? apps/web/app/(main)/admin/operlog/page.tsx
+?? apps/web/app/(main)/admin/resource-product/page.tsx
+?? apps/web/app/(main)/admin/resource-product/types.ts
+?? apps/web/app/(main)/admin/resource-tag/page.tsx
+?? apps/web/app/(main)/admin/resource-tag/types.ts
+?? apps/web/app/(main)/admin/sensitive-words/page.tsx
+?? apps/web/app/(main)/article/page.tsx
+?? apps/web/app/(main)/ask/page.tsx
+?? apps/web/app/(main)/certificate/page.tsx
+?? apps/web/app/(main)/cloud-agent/page.tsx
+?? apps/web/app/(main)/developer/keys/page.tsx
+?? apps/web/app/(main)/download/page.tsx
+?? apps/web/app/(main)/edu-ai/page.tsx
+?? apps/web/app/(main)/edu/page.tsx
+?? apps/web/app/(main)/exam/__tests__/page.test.tsx
+?? apps/web/app/(main)/home/loading.tsx
+?? apps/web/app/(main)/home/page.tsx
+?? apps/web/app/(main)/member/page.tsx
+?? apps/web/app/(main)/messages/page.tsx
+?? apps/web/app/(main)/models/api-docs/page.tsx
+?? apps/web/app/(main)/models/billing/page.tsx
+?? apps/web/app/(main)/models/chats/page.tsx
+?? apps/web/app/(main)/models/groups/page.tsx
+?? apps/web/app/(main)/models/keys/page.tsx
+?? apps/web/app/(main)/models/logs/page.tsx
+?? apps/web/app/(main)/models/openclaw/page.tsx
+?? apps/web/app/(main)/models/overview/page.tsx
+?? apps/web/app/(main)/models/redeem/page.tsx
+?? apps/web/app/(main)/models/referral/page.tsx
+?? apps/web/app/(main)/models/skills/page.tsx
+?? apps/web/app/(main)/models/users/page.tsx
+?? apps/web/app/(main)/openclaw/layout.tsx
+?? apps/web/app/(main)/openclaw/page.tsx
+?? apps/web/app/(main)/share/page.tsx
+?? apps/web/app/(main)/skills/page.tsx
+?? apps/web/app/(main)/tools/__tests__/page.test.tsx
+?? apps/web/app/(main)/tools/pdf/convert/page.tsx
+?? apps/web/app/(main)/user/page.tsx
+?? apps/web/public/brands/ai-world/tools/openclaw.jpg
+?? apps/web/src/components/ai/agent-tasks-panel.tsx
+?? apps/web/src/components/ai/turn-trace-table.tsx
+?? apps/web/src/components/capability-app/app-proposal-card.tsx
+?? apps/web/src/components/capability-app/capability-app-rail.tsx
+?? apps/web/src/components/common/CurrencySwitcher.tsx
+?? apps/web/src/components/connectors/__tests__/wechat-clawbot.test.ts
+?? apps/web/src/components/connectors/wechat-clawbot-merge.ts
+?? apps/web/src/components/connectors/wechat-clawbot-section.tsx
+?? apps/web/src/components/home/AnnouncementBar.tsx
+?? apps/web/src/components/home/HomeGreeting.tsx
+?? apps/web/src/components/home/LearningProgressCard.tsx
+?? apps/web/src/components/master/MasterPersonaSettings.tsx
+?? apps/web/src/components/master/MasterPulseRail.tsx
+?? apps/web/src/components/master/MasterVoiceButton.tsx
+?? apps/web/src/components/master/SharedMasterApprovalsView.tsx
+?? apps/web/src/components/master/__tests__/MasterCockpit.test.tsx
+?? apps/web/src/components/master/__tests__/MasterConsoleNav.test.tsx
+?? apps/web/src/components/master/__tests__/MasterDispatchPlanCard.test.tsx
+?? apps/web/src/components/master/__tests__/MasterPersonaSettings.test.tsx
+?? apps/web/src/components/master/__tests__/MasterPulseRail.test.tsx
+?? apps/web/src/components/master/__tests__/MasterVoiceButton.test.tsx
+?? apps/web/src/components/master/__tests__/SharedMasterApprovalsView.test.tsx
+?? apps/web/src/components/master/__tests__/master-agent-draft.test.ts
+?? apps/web/src/components/master/master-agent-draft.ts
+?? apps/web/src/components/openclaw/automation-panel.tsx
+?? apps/web/src/components/openclaw/browser-panel.tsx
+?? apps/web/src/components/openclaw/canvas-panel.tsx
+?? apps/web/src/components/openclaw/index.ts
+?? apps/web/src/components/openclaw/integrations-panel.tsx
+?? apps/web/src/components/openclaw/memory-panel.tsx
+?? apps/web/src/components/openclaw/models-panel.tsx
+?? apps/web/src/components/openclaw/skills-panel.tsx
+?? apps/web/src/components/openclaw/voice-panel.tsx
+?? apps/web/src/components/settings/shortcut-recorder.tsx
+?? apps/web/src/components/sidebar/MasterStatusPill.tsx
+?? apps/web/src/components/sidebar/SidebarScrollFades.tsx
+?? apps/web/src/components/sidebar/__tests__/MasterStatusPill.test.tsx
+?? apps/web/src/components/sidebar/__tests__/nav-lite.test.ts
+?? apps/web/src/components/sidebar/nav-lite.ts
+?? apps/web/src/config/backend-paths.ts
+?? apps/web/src/gen-app/result-card.tsx
+?? apps/web/src/hooks/use-master-persona.ts
+?? apps/web/src/hooks/use-master-run-pulse.ts
+?? apps/web/src/hooks/use-textarea-auto-height.ts
+?? apps/web/src/lib/openclaw-api.ts
+?? apps/web/src/stores/__tests__/master-followup.test.ts
+?? apps/web/src/stores/master-followup.ts
+?? benchmarks/tool-use/reports/model-selector-production-heldout-ihui_glm-5.3-flash.json
+?? benchmarks/tool-use/reports/task-suite-20261207-215347-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261207-215347.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261207-222648-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261207-222648.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261207-222706-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261207-222706.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261207-222737-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261207-222737.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-004854-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-004945-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-005014-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-005041-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-005105-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-005119-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-005138-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-005150-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-005742-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-005908-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-010408-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-011012-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-011544-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-014329-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-014329.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-014909-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-014909.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-020239-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-020239.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-021145-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-021145.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-021442-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-021442.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-023659-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-023659.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-024654-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-024654.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-025222-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-025222.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-025226-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-025226.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-025836-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-025836.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-025840-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-025840.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-034123-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-034123.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-034629-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-034629.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-035735-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-035735.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-035952-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-035952.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-040132-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-040132.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-040552-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-040552.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-041655-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-041655.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-041714-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-041714.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-113642.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-114144-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-114144.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-114720-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-114720.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-115129-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-115129.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-115449-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-115449.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-115924-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-115924.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-120403-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-120403.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-120848-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-120848.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-121534-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-121534.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-123030-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-123030.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-123336-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-123336.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-123442.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-124414-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-124414.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-124540-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-124540.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-124725-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-124725.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-124901-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-124901.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-141030-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-141030.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-141222-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-141222.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-141429-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-141429.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-141531-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-141531.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-141604.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-155801-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-155801.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-155912-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-155912.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-160140-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-160140.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-171154-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-171154.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-171607-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-171607.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-171936-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-171936.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-172702-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-172702.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-172835-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-172835.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-172906-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-172906.jsonl
+?? benchmarks/tool-use/reports/task-suite-20261208-205600-summary.json
+?? benchmarks/tool-use/reports/task-suite-20261208-205600.jsonl
+?? benchmarks/tool-use/reports/tool-retrieval-golden-after-alias.json
+?? benchmarks/tool-use/reports/tool-retrieval-golden-v3.json
+?? benchmarks/tool-use/reports/tool-retrieval-golden-v4.json
+?? benchmarks/tool-use/reports/tool-retrieval-heldout-after-alias.json
+?? benchmarks/tool-use/reports/tool-retrieval-heldout-before.json
+?? benchmarks/tool-use/reports/tool-retrieval-heldout-stemoff.json
+?? benchmarks/tool-use/reports/tool-retrieval-heldout-stemon.json
+?? benchmarks/tool-use/reports/tool-retrieval-heldout-v3.json
+?? benchmarks/tool-use/reports/tool-retrieval-heldout-v4.json
+?? deploy/local-prod/IhuiApiServiceHost.cs
+?? docs/acceptance/2026-12-09-o70-async-multi.md
+?? docs/engineering/evidence/2026-12-07-monetization-v2/prod-vip-credits.png
+?? docs/engineering/evidence/2026-12-07-monetization-v2/prod-vip-details-3y.png
+?? docs/engineering/evidence/2026-12-07-monetization-v2/prod-vip-details-year.png
+?? docs/engineering/evidence/2026-12-07-monetization-v2/prod-vip-page.png
+?? docs/engineering/evidence/2026-12-07-monetization-v2/prod-vip-trader.png
+?? docs/engineering/evidence/2026-12-07-monetization-v2/prod-vip-with-credits.png
+?? docs/engineering/evidence/2026-12-07-web-vip/web-vip-public-prod.png
+?? docs/engineering/evidence/2026-12-08-monetization-v2-deploy/PAYMENT-FIX-NOTES.md
+?? docs/engineering/evidence/2026-12-08-monetization-v2-deploy/PROD-RECOVERY-2026-12-08.md
+?? docs/engineering/evidence/2026-12-09-monetization-funnel/local-vip-enterprise-diagnosis.png
+?? docs/engineering/evidence/2026-12-09-monetization-funnel/local-vip-refund.png
+?? docs/engineering/evidence/2026-12-09-monetization-funnel/prod-credits-1990-qr.png
+?? docs/rust-migration-plan.md
+?? fc-bench/enterprise/agentloop-all-on-after-coerce.json
+?? fc-bench/enterprise/agentloop-doubao-8809-all27.json
+?? fc-bench/enterprise/agentloop-doubao-8809-doc01-probe.json
+?? fc-bench/enterprise/agentloop-doubao-8809-doc02-probe.json
+?? fc-bench/enterprise/agentloop-doubao-8809-hard1.json
+?? fc-bench/enterprise/agentloop-doubao-8809-hard7b.json
+?? fc-bench/enterprise/agentloop-fix2.json
+?? fc-bench/enterprise/agentloop-fix3.json
+?? fc-bench/enterprise/agentloop-fix4.json
+?? fc-bench/enterprise/agentloop-fix5.json
+?? fc-bench/enterprise/agentloop-mt-hard-on.json
+?? fc-bench/enterprise/agentloop-mt-negate-r2.json
+?? packages/api-client/dist.__lock.stale-1796703213985
+?? packages/api-client/dist.__lock.stale-1796703791611
+?? packages/api-client/dist.__lock.stale-1796717757289
+?? packages/api-client/dist.__lock.stale-1796717993987
+?? packages/api-client/dist.__lock.stale-1796718640381
+?? packages/api-client/dist.__lock.stale-1796718650157
+?? packages/api-client/dist.__lock.stale-1796721932275
+?? packages/api-client/dist.__lock.stale-1796722183802
+?? packages/api-client/dist.__lock.stale-1796722379420
+?? packages/api-client/dist.__lock.stale-1796722875550
+?? packages/api-client/dist.__lock.stale-1796722899338
+?? packages/api-client/dist.__lock.stale-1796723389481
+?? packages/api-client/dist.__lock.stale-1796723838112
+?? packages/api-client/dist.__lock.stale-1796724217741
+?? packages/api-client/dist.__lock.stale-1796724616198
+?? packages/api-client/dist.__lock.stale-1796726350203
+?? packages/api-client/dist.__lock.stale-1796726486358
+?? packages/api-client/dist.__lock.stale-1796735726356
+?? packages/api-client/dist.__lock.stale-1796740303337
+?? packages/api-client/dist.__lock.stale-1796743231170
+?? packages/api-client/dist.__lock.stale-1796743546159
+?? packages/api-client/dist.__lock.stale-1796748672972
+?? packages/api-client/dist.__lock.stale-1796756867456
+?? packages/api-client/dist.__lock.stale-1796760682495
+?? packages/api-client/dist.__lock.stale-1796767079790
+?? packages/api-client/dist.__lock.stale-1796793550287
+?? packages/api-client/dist.__lock.stale-1796793814208
+?? packages/api-client/dist.__lock.stale-1796798801364
+?? packages/api-client/dist.__lock.stale-1796800863468
+?? packages/api-client/dist.__lock.stale-1796802982863
+?? packages/api-client/dist.__lock.stale-1796803535348
+?? packages/api-client/src/endpoints/agent-combo.ts
+?? packages/api-client/src/endpoints/category.ts
+?? packages/api-client/src/endpoints/chat-search.ts
+?? packages/api-client/src/endpoints/llm-settings.ts
+?? packages/api-client/src/endpoints/reasoning-translation.ts
+?? packages/api-client/src/endpoints/user-compat.ts
+?? packages/app/src/components/category/CategoryMenu.tsx
+?? packages/database/src/schema/openclaw-items.ts
+?? packages/design-tokens/dist.__lock.stale-1796696076486
+?? packages/design-tokens/dist.__lock.stale-1796699750565
+?? packages/design-tokens/dist.__lock.stale-1796721921777
+?? packages/design-tokens/dist.__lock.stale-1796722182467
+?? packages/design-tokens/dist.__lock.stale-1796722376923
+?? packages/design-tokens/dist.__lock.stale-1796722765863
+?? packages/design-tokens/dist.__lock.stale-1796722782922
+?? packages/design-tokens/dist.__lock.stale-1796722808648
+?? packages/design-tokens/dist.__lock.stale-1796722850517
+?? packages/design-tokens/dist.__lock.stale-1796722861393
+?? packages/design-tokens/dist.__lock.stale-1796722874151
+?? packages/design-tokens/dist.__lock.stale-1796722897948
+?? packages/design-tokens/dist.__lock.stale-1796723387896
+?? packages/design-tokens/dist.__lock.stale-1796723833587
+?? packages/design-tokens/dist.__lock.stale-1796724215013
+?? packages/design-tokens/dist.__lock.stale-1796724613577
+?? packages/design-tokens/dist.__lock.stale-1796726315267
+?? packages/design-tokens/dist.__lock.stale-1796756815686
+?? packages/design-tokens/dist.__lock.stale-1796758624449
+?? packages/design-tokens/dist.__lock.stale-1796760636169
+?? packages/design-tokens/dist.__lock.stale-1796760979529
+?? packages/design-tokens/dist.__lock.stale-1796762465018
+?? packages/design-tokens/dist.__lock.stale-1796799341752
+?? packages/design-tokens/dist.__lock.stale-1796799528172
+?? packages/design-tokens/dist.__lock.stale-1796802841166
+?? packages/design-tokens/dist.__lock.stale-1796802964811
+?? packages/design-tokens/dist.__lock.stale-1796803449138
+?? packages/design-tokens/dist.__lock.stale-1796805736183
+?? packages/design-tokens/dist.__lock.stale-1796806723752
+?? packages/design-tokens/dist.__old__.stale-202615-1/button-variants.d.ts
+?? packages/design-tokens/dist.__old__.stale-202615-1/button-variants.d.ts.map
+?? packages/design-tokens/dist.__old__.stale-202615-1/button-variants.js
+?? packages/design-tokens/dist.__old__.stale-202615-1/button-variants.js.map
+?? packages/design-tokens/dist.__old__.stale-202615-1/chart-colors.d.ts
+?? packages/design-tokens/dist.__old__.stale-202615-1/chart-colors.d.ts.map
+?? packages/design-tokens/dist.__old__.stale-202615-1/chart-colors.js
+?? packages/design-tokens/dist.__old__.stale-202615-1/chart-colors.js.map
+?? packages/design-tokens/dist.__old__.stale-202615-1/chart-templates.d.ts
+?? packages/design-tokens/dist.__old__.stale-202615-1/chart-templates.d.ts.map
+?? packages/design-tokens/dist.__old__.stale-202615-1/chart-templates.js
+?? packages/design-tokens/dist.__old__.stale-202615-1/chart-templates.js.map
+?? packages/design-tokens/dist.__old__.stale-202615-1/close-button.d.ts
+?? packages/design-tokens/dist.__old__.stale-202615-1/close-button.d.ts.map
+?? packages/design-tokens/dist.__old__.stale-202615-1/close-button.js
+?? packages/design-tokens/dist.__old__.stale-202615-1/close-button.js.map
+?? packages/design-tokens/dist.__old__.stale-202615-1/cn.d.ts
+?? packages/design-tokens/dist.__old__.stale-202615-1/cn.d.ts.map
+?? packages/design-tokens/dist.__old__.stale-202615-1/cn.js
+?? packages/design-tokens/dist.__old__.stale-202615-1/cn.js.map
+?? packages/design-tokens/dist.__old__.stale-202615-1/component-props.d.ts
+?? packages/design-tokens/dist.__old__.stale-202615-1/component-props.d.ts.map
+?? packages/design-tokens/dist.__old__.stale-202615-1/component-props.js
+?? packages/design-tokens/dist.__old__.stale-202615-1/component-props.js.map
+?? packages/design-tokens/dist.__old__.stale-202615-1/control-height.d.ts
+?? packages/design-tokens/dist.__old__.stale-202615-1/control-height.d.ts.map
+?? packages/design-tokens/dist.__old__.stale-202615-1/control-height.js
+?? packages/design-tokens/dist.__old__.stale-202615-1/control-height.js.map
+?? packages/design-tokens/dist.__old__.stale-202615-1/doc-colors.d.ts
+?? packages/design-tokens/dist.__old__.stale-202615-1/doc-colors.d.ts.map
+?? packages/design-tokens/dist.__old__.stale-202615-1/doc-colors.js
+?? packages/design-tokens/dist.__old__.stale-202615-1/doc-colors.js.map
+?? packages/design-tokens/dist.__old__.stale-202615-1/elevation.d.ts
+?? packages/design-tokens/dist.__old__.stale-202615-1/elevation.d.ts.map
+?? packages/design-tokens/dist.__old__.stale-202615-1/elevation.js
+?? packages/design-tokens/dist.__old__.stale-202615-1/elevation.js.map
+?? packages/design-tokens/dist.__old__.stale-202615-1/geometry.d.ts
+?? packages/design-tokens/dist.__old__.stale-202615-1/geometry.js
+?? packages/design-tokens/dist.__old__.stale-202615-1/hue-tints.d.ts
+?? packages/design-tokens/dist.__old__.stale-202615-1/hue-tints.js
+?? packages/design-tokens/dist.__old__.stale-202615-1/icon-button.d.ts
+?? packages/design-tokens/dist.__old__.stale-202615-1/icon-button.d.ts.map
+?? packages/design-tokens/dist.__old__.stale-202615-1/icon-button.js
+?? packages/design-tokens/dist.__old__.stale-202615-1/icon-button.js.map
+?? packages/design-tokens/dist.__old__.stale-202615-1/index.d.ts
+?? packages/design-tokens/dist.__old__.stale-202615-1/index.d.ts.map
+?? packages/design-tokens/dist.__old__.stale-202615-1/index.js
+?? packages/design-tokens/dist.__old__.stale-202615-1/index.js.map
+?? packages/design-tokens/dist.__old__.stale-202615-1/oauth-colors.d.ts
+?? packages/design-tokens/dist.__old__.stale-202615-1/oauth-colors.d.ts.map
+?? packages/design-tokens/dist.__old__.stale-202615-1/oauth-colors.js
+?? packages/design-tokens/dist.__old__.stale-202615-1/oauth-colors.js.map
+?? packages/design-tokens/dist.__old__.stale-202615-1/radius.d.ts
+?? packages/design-tokens/dist.__old__.stale-202615-1/radius.js
+?? packages/design-tokens/dist.__old__.stale-202615-1/rn-tokens.d.ts
+?? packages/design-tokens/dist.__old__.stale-202615-1/rn-tokens.d.ts.map
+?? packages/design-tokens/dist.__old__.stale-202615-1/rn-tokens.js
+?? packages/design-tokens/dist.__old__.stale-202615-1/rn-tokens.js.map
+?? packages/design-tokens/dist.__old__.stale-202615-1/skins.d.ts
+?? packages/design-tokens/dist.__old__.stale-202615-1/skins.d.ts.map
+?? packages/design-tokens/dist.__old__.stale-202615-1/skins.js
+?? packages/design-tokens/dist.__old__.stale-202615-1/skins.js.map
+?? packages/design-tokens/dist.__old__.stale-202615-1/spacing.d.ts
+?? packages/design-tokens/dist.__old__.stale-202615-1/spacing.d.ts.map
+?? packages/design-tokens/dist.__old__.stale-202615-1/spacing.js
+?? packages/design-tokens/dist.__old__.stale-202615-1/spacing.js.map
+?? packages/design-tokens/dist.__old__.stale-202615-1/styles/base.css
+?? packages/design-tokens/dist.__old__.stale-202615-1/styles/tailwind-text-aliases.css
+?? packages/design-tokens/dist.__old__.stale-202615-1/styles/tokens.css
+?? packages/design-tokens/dist.__old__.stale-202615-1/tailwind-alpha-plugin.d.ts
+?? packages/design-tokens/dist.__old__.stale-202615-1/tailwind-alpha-plugin.d.ts.map
+?? packages/design-tokens/dist.__old__.stale-202615-1/tailwind-alpha-plugin.js
+?? packages/design-tokens/dist.__old__.stale-202615-1/tailwind-alpha-plugin.js.map
+?? packages/design-tokens/dist.__old__.stale-202615-1/tailwind-preset.d.ts
+?? packages/design-tokens/dist.__old__.stale-202615-1/tailwind-preset.d.ts.map
+?? packages/design-tokens/dist.__old__.stale-202615-1/tailwind-preset.js
+?? packages/design-tokens/dist.__old__.stale-202615-1/tailwind-preset.js.map
+?? packages/design-tokens/dist.__old__.stale-202615-1/token-registry.d.ts
+?? packages/design-tokens/dist.__old__.stale-202615-1/token-registry.d.ts.map
+?? packages/design-tokens/dist.__old__.stale-202615-1/token-registry.js
+?? packages/design-tokens/dist.__old__.stale-202615-1/token-registry.js.map
+?? packages/design-tokens/dist.__old__.stale-202615-1/typography.d.ts
+?? packages/design-tokens/dist.__old__.stale-202615-1/typography.d.ts.map
+?? packages/design-tokens/dist.__old__.stale-202615-1/typography.js
+?? packages/design-tokens/dist.__old__.stale-202615-1/typography.js.map
+?? packages/design-tokens/dist.__old__.stale-202615-1/update-format.d.ts
+?? packages/design-tokens/dist.__old__.stale-202615-1/update-format.d.ts.map
+?? packages/design-tokens/dist.__old__.stale-202615-1/update-format.js
+?? packages/design-tokens/dist.__old__.stale-202615-1/update-format.js.map
+?? packages/design-tokens/dist.__old__.stale-202615-1/update-prompt.d.ts
+?? packages/design-tokens/dist.__old__.stale-202615-1/update-prompt.d.ts.map
+?? packages/design-tokens/dist.__old__.stale-202615-1/update-prompt.js
+?? packages/design-tokens/dist.__old__.stale-202615-1/update-prompt.js.map
+?? packages/design-tokens/dist.__old__.stale-204116/button-variants.d.ts
+?? packages/design-tokens/dist.__old__.stale-204116/button-variants.d.ts.map
+?? packages/design-tokens/dist.__old__.stale-204116/button-variants.js
+?? packages/design-tokens/dist.__old__.stale-204116/button-variants.js.map
+?? packages/design-tokens/dist.__old__.stale-204116/chart-colors.d.ts
+?? packages/design-tokens/dist.__old__.stale-204116/chart-colors.d.ts.map
+?? packages/design-tokens/dist.__old__.stale-204116/chart-colors.js
+?? packages/design-tokens/dist.__old__.stale-204116/chart-colors.js.map
+?? packages/design-tokens/dist.__old__.stale-204116/chart-templates.d.ts
+?? packages/design-tokens/dist.__old__.stale-204116/chart-templates.d.ts.map
+?? packages/design-tokens/dist.__old__.stale-204116/chart-templates.js
+?? packages/design-tokens/dist.__old__.stale-204116/chart-templates.js.map
+?? packages/design-tokens/dist.__old__.stale-204116/close-button.d.ts
+?? packages/design-tokens/dist.__old__.stale-204116/close-button.d.ts.map
+?? packages/design-tokens/dist.__old__.stale-204116/close-button.js
+?? packages/design-tokens/dist.__old__.stale-204116/close-button.js.map
+?? packages/design-tokens/dist.__old__.stale-204116/cn.d.ts
+?? packages/design-tokens/dist.__old__.stale-204116/cn.d.ts.map
+?? packages/design-tokens/dist.__old__.stale-204116/cn.js
+?? packages/design-tokens/dist.__old__.stale-204116/cn.js.map
+?? packages/design-tokens/dist.__old__.stale-204116/component-props.d.ts
+?? packages/design-tokens/dist.__old__.stale-204116/component-props.d.ts.map
+?? packages/design-tokens/dist.__old__.stale-204116/component-props.js
+?? packages/design-tokens/dist.__old__.stale-204116/component-props.js.map
+?? packages/design-tokens/dist.__old__.stale-204116/control-height.d.ts
+?? packages/design-tokens/dist.__old__.stale-204116/control-height.d.ts.map
+?? packages/design-tokens/dist.__old__.stale-204116/control-height.js
+?? packages/design-tokens/dist.__old__.stale-204116/control-height.js.map
+?? packages/design-tokens/dist.__old__.stale-204116/doc-colors.d.ts
+?? packages/design-tokens/dist.__old__.stale-204116/doc-colors.d.ts.map
+?? packages/design-tokens/dist.__old__.stale-204116/doc-colors.js
+?? packages/design-tokens/dist.__old__.stale-204116/doc-colors.js.map
+?? packages/design-tokens/dist.__old__.stale-204116/elevation.d.ts
+?? packages/design-tokens/dist.__old__.stale-204116/elevation.d.ts.map
+?? packages/design-tokens/dist.__old__.stale-204116/elevation.js
+?? packages/design-tokens/dist.__old__.stale-204116/elevation.js.map
+?? packages/design-tokens/dist.__old__.stale-204116/geometry.d.ts
+?? packages/design-tokens/dist.__old__.stale-204116/geometry.js
+?? packages/design-tokens/dist.__old__.stale-204116/hue-tints.d.ts
+?? packages/design-tokens/dist.__old__.stale-204116/hue-tints.js
+?? packages/design-tokens/dist.__old__.stale-204116/icon-button.d.ts
+?? packages/design-tokens/dist.__old__.stale-204116/icon-button.d.ts.map
+?? packages/design-tokens/dist.__old__.stale-204116/icon-button.js
+?? packages/design-tokens/dist.__old__.stale-204116/icon-button.js.map
+?? packages/design-tokens/dist.__old__.stale-204116/index.d.ts
+?? packages/design-tokens/dist.__old__.stale-204116/index.d.ts.map
+?? packages/design-tokens/dist.__old__.stale-204116/index.js
+?? packages/design-tokens/dist.__old__.stale-204116/index.js.map
+?? packages/design-tokens/dist.__old__.stale-204116/oauth-colors.d.ts
+?? packages/design-tokens/dist.__old__.stale-204116/oauth-colors.d.ts.map
+?? packages/design-tokens/dist.__old__.stale-204116/oauth-colors.js
+?? packages/design-tokens/dist.__old__.stale-204116/oauth-colors.js.map
+?? packages/design-tokens/dist.__old__.stale-204116/radius.d.ts
+?? packages/design-tokens/dist.__old__.stale-204116/radius.js
+?? packages/design-tokens/dist.__old__.stale-204116/rn-tokens.d.ts
+?? packages/design-tokens/dist.__old__.stale-204116/rn-tokens.d.ts.map
+?? packages/design-tokens/dist.__old__.stale-204116/rn-tokens.js
+?? packages/design-tokens/dist.__old__.stale-204116/rn-tokens.js.map
+?? packages/design-tokens/dist.__old__.stale-204116/skins.d.ts
+?? packages/design-tokens/dist.__old__.stale-204116/skins.d.ts.map
+?? packages/design-tokens/dist.__old__.stale-204116/skins.js
+?? packages/design-tokens/dist.__old__.stale-204116/skins.js.map
+?? packages/design-tokens/dist.__old__.stale-204116/spacing.d.ts
+?? packages/design-tokens/dist.__old__.stale-204116/spacing.d.ts.map
+?? packages/design-tokens/dist.__old__.stale-204116/spacing.js
+?? packages/design-tokens/dist.__old__.stale-204116/spacing.js.map
+?? packages/design-tokens/dist.__old__.stale-204116/styles/base.css
+?? packages/design-tokens/dist.__old__.stale-204116/styles/tailwind-text-aliases.css
+?? packages/design-tokens/dist.__old__.stale-204116/styles/tokens.css
+?? packages/design-tokens/dist.__old__.stale-204116/tailwind-alpha-plugin.d.ts
+?? packages/design-tokens/dist.__old__.stale-204116/tailwind-alpha-plugin.d.ts.map
+?? packages/design-tokens/dist.__old__.stale-204116/tailwind-alpha-plugin.js
+?? packages/design-tokens/dist.__old__.stale-204116/tailwind-alpha-plugin.js.map
+?? packages/design-tokens/dist.__old__.stale-204116/tailwind-preset.d.ts
+?? packages/design-tokens/dist.__old__.stale-204116/tailwind-preset.d.ts.map
+?? packages/design-tokens/dist.__old__.stale-204116/tailwind-preset.js
+?? packages/design-tokens/dist.__old__.stale-204116/tailwind-preset.js.map
+?? packages/design-tokens/dist.__old__.stale-204116/token-registry.d.ts
+?? packages/design-tokens/dist.__old__.stale-204116/token-registry.d.ts.map
+?? packages/design-tokens/dist.__old__.stale-204116/token-registry.js
+?? packages/design-tokens/dist.__old__.stale-204116/token-registry.js.map
+?? packages/design-tokens/dist.__old__.stale-204116/typography.d.ts
+?? packages/design-tokens/dist.__old__.stale-204116/typography.d.ts.map
+?? packages/design-tokens/dist.__old__.stale-204116/typography.js
+?? packages/design-tokens/dist.__old__.stale-204116/typography.js.map
+?? packages/design-tokens/dist.__old__.stale-204116/update-format.d.ts
+?? packages/design-tokens/dist.__old__.stale-204116/update-format.d.ts.map
+?? packages/design-tokens/dist.__old__.stale-204116/update-format.js
+?? packages/design-tokens/dist.__old__.stale-204116/update-format.js.map
+?? packages/design-tokens/dist.__old__.stale-204116/update-prompt.d.ts
+?? packages/design-tokens/dist.__old__.stale-204116/update-prompt.d.ts.map
+?? packages/design-tokens/dist.__old__.stale-204116/update-prompt.js
+?? packages/design-tokens/dist.__old__.stale-204116/update-prompt.js.map
+?? packages/dom-actions/dist.__lock.stale-1796721936167
+?? packages/dom-actions/dist.__lock.stale-1796721940211
+?? packages/dom-actions/dist.__lock.stale-1796722183802
+?? packages/dom-actions/dist.__lock.stale-1796722379450
+?? packages/dom-actions/dist.__lock.stale-1796722875750
+?? packages/dom-actions/dist.__lock.stale-1796722899353
+?? packages/dom-actions/dist.__lock.stale-1796723389658
+?? packages/dom-actions/dist.__lock.stale-1796723838113
+?? packages/dom-actions/dist.__lock.stale-1796724217741
+?? packages/dom-actions/dist.__lock.stale-1796724616197
+?? packages/dom-actions/dist.__lock.stale-1796726340932
+?? packages/i18n/dist.__lock.stale-1796696077242
+?? packages/i18n/dist.__lock.stale-1796699751064
+?? packages/i18n/dist.__lock.stale-1796702313413
+?? packages/i18n/dist.__lock.stale-1796703782693
+?? packages/i18n/dist.__lock.stale-1796706261806
+?? packages/i18n/dist.__lock.stale-1796709083268
+?? packages/i18n/dist.__lock.stale-1796710533053
+?? packages/i18n/dist.__lock.stale-1796711558453
+?? packages/i18n/dist.__lock.stale-1796714599861
+?? packages/i18n/dist.__lock.stale-1796716736054
+?? packages/i18n/dist.__lock.stale-1796717496363
+?? packages/i18n/dist.__lock.stale-1796718619242
+?? packages/i18n/dist.__lock.stale-1796719889594
+?? packages/i18n/dist.__lock.stale-1796721922654
+?? packages/i18n/dist.__lock.stale-1796722182481
+?? packages/i18n/dist.__lock.stale-1796722377481
+?? packages/i18n/dist.__lock.stale-1796722766199
+?? packages/i18n/dist.__lock.stale-1796722782906
+?? packages/i18n/dist.__lock.stale-1796722808639
+?? packages/i18n/dist.__lock.stale-1796722850516
+?? packages/i18n/dist.__lock.stale-1796722863082
+?? packages/i18n/dist.__lock.stale-1796722874168
+?? packages/i18n/dist.__lock.stale-1796722897979
+?? packages/i18n/dist.__lock.stale-1796723388018
+?? packages/i18n/dist.__lock.stale-1796723833632
+?? packages/i18n/dist.__lock.stale-1796724215013
+?? packages/i18n/dist.__lock.stale-1796724613671
+?? packages/i18n/dist.__lock.stale-1796726316021
+?? packages/i18n/dist.__lock.stale-1796726466482
+?? packages/i18n/dist.__lock.stale-1796729826090
+?? packages/i18n/dist.__lock.stale-1796729865065
+?? packages/i18n/dist.__lock.stale-1796731542596
+?? packages/i18n/dist.__lock.stale-1796739808998
+?? packages/i18n/dist.__lock.stale-1796741655693
+?? packages/i18n/dist.__lock.stale-1796742123122
+?? packages/i18n/dist.__lock.stale-1796743534556
+?? packages/i18n/dist.__lock.stale-1796748667489
+?? packages/i18n/dist.__lock.stale-1796750274191
+?? packages/i18n/dist.__lock.stale-1796756813627
+?? packages/i18n/dist.__lock.stale-1796762463514
+?? packages/i18n/dist.__lock.stale-1796763201190
+?? packages/i18n/dist.__lock.stale-1796764482818
+?? packages/i18n/dist.__lock.stale-1796791821869
+?? packages/i18n/dist.__lock.stale-1796793172894
+?? packages/i18n/dist.__lock.stale-1796795166939
+?? packages/i18n/dist.__lock.stale-1796798793269
+?? packages/i18n/dist.__lock.stale-1796802963082
+?? packages/i18n/dist.__lock.stale-1796803465341
+?? packages/i18n/dist.__lock.stale-1796808034879
+?? packages/i18n/dist.__lock.stale-1796808673529
+?? packages/i18n/dist.__lock.stale-1796809272867
+?? packages/i18n/dist.__old__.stale-202615-2/icu.d.ts
+?? packages/i18n/dist.__old__.stale-202615-2/icu.d.ts.map
+?? packages/i18n/dist.__old__.stale-202615-2/icu.js
+?? packages/i18n/dist.__old__.stale-202615-2/icu.js.map
+?? packages/i18n/dist.__old__.stale-202615-2/index.d.ts
+?? packages/i18n/dist.__old__.stale-202615-2/index.d.ts.map
+?? packages/i18n/dist.__old__.stale-202615-2/index.js
+?? packages/i18n/dist.__old__.stale-202615-2/index.js.map
+?? packages/i18n/dist.__old__.stale-202615-2/loader.d.ts
+?? packages/i18n/dist.__old__.stale-202615-2/loader.d.ts.map
+?? packages/i18n/dist.__old__.stale-202615-2/loader.js
+?? packages/i18n/dist.__old__.stale-202615-2/loader.js.map
+?? packages/i18n/dist.__old__.stale-202615-2/types.d.ts
+?? packages/i18n/dist.__old__.stale-202615-2/types.d.ts.map
+?? packages/i18n/dist.__old__.stale-202615-2/types.js
+?? packages/i18n/dist.__old__.stale-202615-2/types.js.map
+?? packages/i18n/dist.__old__.stale-204116/icu.d.ts
+?? packages/i18n/dist.__old__.stale-204116/icu.d.ts.map
+?? packages/i18n/dist.__old__.stale-204116/icu.js
+?? packages/i18n/dist.__old__.stale-204116/icu.js.map
+?? packages/i18n/dist.__old__.stale-204116/index.d.ts
+?? packages/i18n/dist.__old__.stale-204116/index.d.ts.map
+?? packages/i18n/dist.__old__.stale-204116/index.js
+?? packages/i18n/dist.__old__.stale-204116/index.js.map
+?? packages/i18n/dist.__old__.stale-204116/loader.d.ts
+?? packages/i18n/dist.__old__.stale-204116/loader.d.ts.map
+?? packages/i18n/dist.__old__.stale-204116/loader.js
+?? packages/i18n/dist.__old__.stale-204116/loader.js.map
+?? packages/i18n/dist.__old__.stale-204116/types.d.ts
+?? packages/i18n/dist.__old__.stale-204116/types.d.ts.map
+?? packages/i18n/dist.__old__.stale-204116/types.js
+?? packages/i18n/dist.__old__.stale-204116/types.js.map
+?? packages/i18n/messages/web/en.json.broken-bak
+?? packages/i18n/messages/web/ja.json.broken-bak
+?? packages/i18n/messages/web/ko.json.broken-bak
+?? packages/i18n/messages/web/zh-CN.json.broken-bak
+?? packages/i18n/messages/web/zh-TW.json.broken-bak
+?? packages/ptc-runtime/dist.__lock.stale-1796696076912
+?? packages/shared/src/chat/aigc-label.ts
+?? packages/shared/src/ui/menu-spec.ts
+?? packages/shared/src/utils/fetch-protocols.ts
+?? packages/types/dist.__lock.stale-1796696080327
+?? packages/types/dist.__lock.stale-1796701600241
+?? packages/types/dist.__lock.stale-1796701690927
+?? packages/types/dist.__lock.stale-1796701834679
+?? packages/types/dist.__lock.stale-1796701898266
+?? packages/types/dist.__lock.stale-1796702316488
+?? packages/types/dist.__lock.stale-1796705074283
+?? packages/types/dist.__lock.stale-1796706264481
+?? packages/types/dist.__lock.stale-1796706278724
+?? packages/types/dist.__lock.stale-1796707335984
+?? packages/types/dist.__lock.stale-1796709032755
+?? packages/types/dist.__lock.stale-1796709085563
+?? packages/types/dist.__lock.stale-1796711312117
+?? packages/types/dist.__lock.stale-1796711561428
+?? packages/types/dist.__lock.stale-1796716739154
+?? packages/types/dist.__lock.stale-1796717735323
+?? packages/types/dist.__lock.stale-1796718623634
+?? packages/types/dist.__lock.stale-1796719574985
+?? packages/types/dist.__lock.stale-1796719894022
+?? packages/types/dist.__lock.stale-1796721924903
+?? packages/types/dist.__lock.stale-1796722182456
+?? packages/types/dist.__lock.stale-1796722210828
+?? packages/types/dist.__lock.stale-1796722377482
+?? packages/types/dist.__lock.stale-1796722764226
+?? packages/types/dist.__lock.stale-1796722782906
+?? packages/types/dist.__lock.stale-1796722808664
+?? packages/types/dist.__lock.stale-1796722850454
+?? packages/types/dist.__lock.stale-1796722861348
+?? packages/types/dist.__lock.stale-1796722874205
+?? packages/types/dist.__lock.stale-1796722897995
+?? packages/types/dist.__lock.stale-1796723388018
+?? packages/types/dist.__lock.stale-1796723833618
+?? packages/types/dist.__lock.stale-1796724215012
+?? packages/types/dist.__lock.stale-1796724613671
+?? packages/types/dist.__lock.stale-1796726318330
+?? packages/types/dist.__lock.stale-1796726469512
+?? packages/types/dist.__lock.stale-1796736178232
+?? packages/types/dist.__lock.stale-1796743208941
+?? packages/types/dist.__lock.stale-1796743537886
+?? packages/types/dist.__lock.stale-1796750654638
+?? packages/types/dist.__lock.stale-1796756818609
+?? packages/types/dist.__lock.stale-1796760638372
+?? packages/types/dist.__lock.stale-1796762467138
+?? packages/types/dist.__lock.stale-1796763515108
+?? packages/types/dist.__lock.stale-1796763524166
+?? packages/types/dist.__lock.stale-1796795128149
+?? packages/types/dist.__lock.stale-1796795148245
+?? packages/types/dist.__lock.stale-1796795169153
+?? packages/types/dist.__lock.stale-1796802966150
+?? packages/types/dist.__lock.stale-1796803489152
+?? packages/types/dist.__lock.stale-1796807035344
+?? packages/types/dist.__lock.stale-1796808037359
+?? packages/types/dist.__lock.stale-1796810317636
+?? rescue/prod-foreign-2026-12-09/staged-48.patch
+?? rescue/prod-foreign-2026-12-09/staged-status.txt
+?? rescue/tmp_e2e_stub-20261203/api_probe.json
+?? rescue/tmp_e2e_stub-20261203/bad_loop_tools.json
+?? rescue/tmp_e2e_stub-20261203/bad_schema_report.json
+?? rescue/tmp_e2e_stub-20261203/batch_e2e.py
+?? rescue/tmp_e2e_stub-20261203/batch_e2e_results.jsonl
+?? rescue/tmp_e2e_stub-20261203/check_edu_auth.py
+?? rescue/tmp_e2e_stub-20261203/check_file_search.py
+?? rescue/tmp_e2e_stub-20261203/check_two_stage_local.py
+?? rescue/tmp_e2e_stub-20261203/edu_response.json
+?? rescue/tmp_e2e_stub-20261203/edu_summary.json
+?? rescue/tmp_e2e_stub-20261203/find_bad_loop_tools.py
+?? rescue/tmp_e2e_stub-20261203/find_bad_schema.py
+?? rescue/tmp_e2e_stub-20261203/gen_token.py
+?? rescue/tmp_e2e_stub-20261203/inspect_actual_loop.py
+?? rescue/tmp_e2e_stub-20261203/inspect_actual_loop2.py
+?? rescue/tmp_e2e_stub-20261203/inspect_pool.py
+?? rescue/tmp_e2e_stub-20261203/internal_ticket.txt
+?? rescue/tmp_e2e_stub-20261203/listfiles2_response.json
+?? rescue/tmp_e2e_stub-20261203/listfiles2_summary.json
+?? rescue/tmp_e2e_stub-20261203/listfiles_response.json
+?? rescue/tmp_e2e_stub-20261203/listfiles_summary.json
+?? rescue/tmp_e2e_stub-20261203/llm_tools_test.json
+?? rescue/tmp_e2e_stub-20261203/loop_actual_tools.json
+?? rescue/tmp_e2e_stub-20261203/merge_evidence.py
+?? rescue/tmp_e2e_stub-20261203/nofilter_response.json
+?? rescue/tmp_e2e_stub-20261203/nofilter_summary.json
+?? rescue/tmp_e2e_stub-20261203/one_agent.py
+?? rescue/tmp_e2e_stub-20261203/plan_response.json
+?? rescue/tmp_e2e_stub-20261203/plan_summary.json
+?? rescue/tmp_e2e_stub-20261203/pool_schema_report.json
+?? rescue/tmp_e2e_stub-20261203/probe_api.py
+?? rescue/tmp_e2e_stub-20261203/publish_response.json
+?? rescue/tmp_e2e_stub-20261203/publish_summary.json
+?? rescue/tmp_e2e_stub-20261203/query_edu_users.py
+?? rescue/tmp_e2e_stub-20261203/query_user_status.py
+?? rescue/tmp_e2e_stub-20261203/readfile_response.json
+?? rescue/tmp_e2e_stub-20261203/readfile_summary.json
+?? rescue/tmp_e2e_stub-20261203/readme_recent_backup.patch
+?? rescue/tmp_e2e_stub-20261203/request_edu.py
+?? rescue/tmp_e2e_stub-20261203/request_listfiles.py
+?? rescue/tmp_e2e_stub-20261203/request_listfiles2.py
+?? rescue/tmp_e2e_stub-20261203/request_nofilter.py
+?? rescue/tmp_e2e_stub-20261203/request_plan.py
+?? rescue/tmp_e2e_stub-20261203/request_publish.py
+?? rescue/tmp_e2e_stub-20261203/request_readfile.py
+?? rescue/tmp_e2e_stub-20261203/request_run_tool_plan.py
+?? rescue/tmp_e2e_stub-20261203/request_two_stage.py
+?? rescue/tmp_e2e_stub-20261203/run_server.py
+?? rescue/tmp_e2e_stub-20261203/run_server_8011.py
+?? rescue/tmp_e2e_stub-20261203/run_server_8012.py
+?? rescue/tmp_e2e_stub-20261203/scan_budget_keys.py
+?? rescue/tmp_e2e_stub-20261203/sitecustomize.py
+?? rescue/tmp_e2e_stub-20261203/test_edu_ticket.py
+?? rescue/tmp_e2e_stub-20261203/test_edu_ticket_only.py
+?? rescue/tmp_e2e_stub-20261203/test_file_search.py
+?? rescue/tmp_e2e_stub-20261203/test_llm_tools.py
+?? rescue/tmp_e2e_stub-20261203/token.txt
+?? rescue/tmp_e2e_stub-20261203/two_stage_response.json
+?? rescue/tmp_e2e_stub-20261203/which_app.py
+?? scripts/exec-broker-client.mjs
+?? scripts/exec-broker.mjs

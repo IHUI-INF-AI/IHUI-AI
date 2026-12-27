@@ -1,0 +1,70 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 1,
+  "passed": 0,
+  "pass_rate": 0.0,
+  "infra_failures": 0,
+  "transport_errors": 0,
+  "budget_hard_stops": 0,
+  "raw_passed": 0,
+  "raw_pass_rate": 0.0,
+  "avg_iterations": 2.0,
+  "avg_elapsed_s": 156.05,
+  "by_domain": {
+    "desktop": {
+      "total": 1,
+      "passed": 0
+    }
+  },
+  "results": [
+    {
+      "id": "task-desktop-screen-read",
+      "domain": "desktop",
+      "goal": "截屏并把当前剪贴板文字一起给我，方便我核对屏幕上的内容。",
+      "expected_tools": [
+        "computer_screenshot_screen",
+        "computer_clipboard_get"
+      ],
+      "http_status": 200,
+      "elapsed_s": 156.05,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 4,
+      "step_types": [
+        "assistant",
+        "tool",
+        "tool",
+        "assistant"
+      ],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "computer_screenshot_screen",
+          "tool_args": null,
+          "status": "failed",
+          "content_preview": "Approval timeout"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "computer_clipboard_get",
+          "tool_args": null,
+          "status": "failed",
+          "content_preview": "Approval timeout"
+        }
+      ],
+      "successful_tools": [],
+      "missing": [
+        "computer_screenshot_screen",
+        "computer_clipboard_get"
+      ],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "两个工具都返回了 **Approval timeout（审批超时）**，这意味着它们需要你在宿主端先批准授权后才能执行。\n\n请在弹出的授权提示中点击 **“批准/允许”**，然后我再重新调用一次截屏和读取剪贴板。",
+      "attempts": 1
+    }
+  ]
+}

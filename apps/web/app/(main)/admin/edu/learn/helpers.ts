@@ -1,0 +1,58 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import {
+  FileStack,
+  FolderTree,
+  ListOrdered,
+  ClipboardList,
+  Bell,
+  Users,
+  MapIcon,
+  Layers,
+} from 'lucide-react'
+import type { LForm, Lesson } from './types'
+
+export const PAGE_SIZE = 10
+
+export const EMPTY: LForm = {
+  title: '',
+  categoryId: '',
+  intro: '',
+  coverImage: '',
+  lecturerName: '',
+  difficulty: '',
+  price: '0',
+  originalPrice: '',
+  isFree: false,
+  isPublished: false,
+  sort: '0',
+}
+
+export const SUB_LINKS = [
+  { href: '/admin/edu/learn/recorded', label: 'subLink.recorded', icon: FileStack },
+  { href: '/admin/edu/learn/materials', label: 'subLink.materials', icon: FolderTree },
+  { href: '/admin/edu/learn/homework', label: 'subLink.homework', icon: ClipboardList },
+  { href: '/admin/edu/learn/records', label: 'subLink.records', icon: ListOrdered },
+  { href: '/admin/edu/learn/maps', label: 'subLink.maps', icon: MapIcon },
+  { href: '/admin/edu/learn/topics', label: 'subLink.topics', icon: Layers },
+  { href: '/admin/edu/learn/remind', label: 'subLink.remind', icon: Bell },
+  { href: '/admin/edu/learn/community', label: 'subLink.community', icon: Users },
+]
+
+export function lessonToForm(l: Lesson): LForm {
+  return {
+    title: l.title,
+    categoryId: l.categoryId ?? '',
+    intro: l.intro ?? '',
+    coverImage: l.coverImage ?? '',
+    lecturerName: l.lecturerName ?? '',
+    difficulty: l.difficulty ?? '',
+    price: l.price,
+    originalPrice: l.originalPrice ?? '',
+    isFree: l.isFree,
+    isPublished: l.isPublished,
+    sort: String(l.sort),
+  }
+}

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-embedded-browser-add-bookmark"
+description = "Enables the embedded_browser_add_bookmark command without any pre-configured scope."
+commands.allow = ["embedded_browser_add_bookmark"]
+
+[[permission]]
+identifier = "deny-embedded-browser-add-bookmark"
+description = "Denies the embedded_browser_add_bookmark command without any pre-configured scope."
+commands.deny = ["embedded_browser_add_bookmark"]

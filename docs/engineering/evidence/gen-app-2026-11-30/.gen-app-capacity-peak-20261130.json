@@ -1,0 +1,78 @@
+{
+  "api": "http://127.0.0.1:8900",
+  "tenant": "aizhihui",
+  "appId": "1b1ed8e7-ffec-455b-965d-6cda7ad7db43",
+  "collection": "signups",
+  "testAppId": "3e5127ef-61ee-4a3a-82e9-ab781bf52a08",
+  "requested": {
+    "submit": 100,
+    "duplicate": 20,
+    "generation": 20
+  },
+  "cleanupSql": [
+    "delete from gen_app_records where app_id='1b1ed8e7-ffec-455b-965d-6cda7ad7db43' and data->>'phone' like '199%';",
+    "delete from gen_apps where id='3e5127ef-61ee-4a3a-82e9-ab781bf52a08';"
+  ],
+  "ok": true,
+  "results": [
+    {
+      "name": "unique_submit_peak",
+      "ok": true,
+      "detail": {
+        "requested": 100,
+        "ok": 100,
+        "conflict409": 0,
+        "failed": 0,
+        "failedSamples": [],
+        "p50": 876,
+        "p95": 2095,
+        "p99": 2310
+      }
+    },
+    {
+      "name": "duplicate_phone_race",
+      "ok": true,
+      "detail": {
+        "requested": 20,
+        "created": 1,
+        "conflict409": 19,
+        "failed": 0,
+        "p95": 122
+      }
+    },
+    {
+      "name": "duplicate_cleanup_phone",
+      "ok": true,
+      "detail": "19900999999"
+    },
+    {
+      "name": "create_test_app",
+      "ok": true,
+      "detail": {
+        "status": 201,
+        "appId": "3e5127ef-61ee-4a3a-82e9-ab781bf52a08"
+      }
+    },
+    {
+      "name": "generation_concurrency",
+      "ok": true,
+      "detail": {
+        "requested": 20,
+        "ok": 20,
+        "failed": 0,
+        "failedSamples": [],
+        "p50": 242,
+        "p95": 299,
+        "p99": 299
+      }
+    },
+    {
+      "name": "generation_jobs_listed",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "jobs": 20
+      }
+    }
+  ]
+}

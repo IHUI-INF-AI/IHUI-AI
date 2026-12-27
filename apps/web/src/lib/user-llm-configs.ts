@@ -1,0 +1,81 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 用户 LLM 配置 API 客户端
+ *
+ * 桥接 apps/web/src/components/chat/model-selector.tsx 与
+ * apps/web/app/(main)/models/*(模型广场)等需要"查询/创建用户 LLM 配置"的客户端。
+ *
+ * 后端接口:
+ *   - GET  /api/user/llm-configs                    列表
+ *   - GET  /api/user/llm-configs/templates          平台模板(15+ 预置)
+ *   - POST /api/user/llm-configs                    创建
+ *   - PUT  /api/user/llm-configs/:id                更新
+ *   - DELETE /api/user/llm-configs/:id              删除
+ *   - POST /api/user/llm-configs/:id/test           测试已保存配置
+ *   - POST /api/user/llm-configs/:id/fetch-models   拉取上游模型
+ *   - POST /api/user/llm-configs/preview-test       临时测试(未保存)
+ */
+
+import { apiOrThrow } from './api'
+
+// =============================================================================
+// 类型定义(单一真相源:@ihui/api-client)
+// =============================================================================
+
+import type { UserLlmConfig, TestResult } from '@ihui/api-client/endpoints/llm-settings-types'
+
+interface FetchConfigsResult {
+  list: UserLlmConfig[]
+  total: number
+}
+
+// =============================================================================
+// API 方法
+// =============================================================================
+
+// 模型选择器、总管网关等可能在同一轮首屏同时读取配置；共享在途请求避免重复拉取。
+let pendingConfigs: Promise<FetchConfigsResult> | null = null
+
+/** 拉取当前用户的所有 LLM 配置(登录态下后端按 userId 过滤) */
+export function fetchConfigs(): Promise<FetchConfigsResult> {
+  if (!pendingConfigs) {
+    pendingConfigs = apiOrThrow<FetchConfigsResult>('/api/user/llm-configs', {
+      fallbackError: '请求失败',
+    }).finally(() => {
+      pendingConfigs = null
+    })
+  }
+  return pendingConfigs
+}
+
+/** 临时测试连通(表单未保存时也可用) */
+export function previewTest(input: {
+  templateCode: string
+  apiKey: string
+  modelId: string
+  baseUrlOverride?: string
+}) {
+  return apiOrThrow<TestResult>('/api/user/llm-configs/preview-test', {
+    method: 'POST',
+    body: JSON.stringify(input),
+    fallbackError: '请求失败',
+  })
+}
+
+// =============================================================================
+// 工具函数
+// =============================================================================
+
+/**
+ * 判定某个模型/厂商是否已被用户配置且启用。
+ *
+ * 匹配规则:user config 的 providerCode 命中 providerToTemplateCode(model.provider / model.id)。
+ *  - 例如模型 'gpt-4o' 推断 vendor='openai' → templateCode='openai' → 命中 user_config.providerCode='openai'
+ *
+ * 用于 model-selector 徽章 + 模型广场页配置状态判断。
+ */
+
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

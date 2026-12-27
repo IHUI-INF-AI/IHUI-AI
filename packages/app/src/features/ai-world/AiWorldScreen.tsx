@@ -1,0 +1,552 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { useMemo, type ReactNode } from 'react'
+import {
+  FlatList,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native'
+import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import type { TFunction } from '../../types'
+
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { Heart, History } from 'lucide-react-native'
+import { BackChevron } from '../../components/BackChevron'
+import { HeaderIconButton } from '../../components/HeaderIconButton'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { SearchInput } from '../../components/SearchInput'
+import { AiWorldBrandImage } from './AiWorldBrandImage'
+import { PageShell } from '../../components/PageShell'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
+
+import { cardSurface, Button, OptionChip, Tappable, Refreshable } from '@ihui/ui-native'
+/** AI 世界 Tab key(工具/应用/资讯/论文/项目) */
+export type AiWorldTab = 'tools' | 'apps' | 'news' | 'papers' | 'projects'
+
+/** AI 世界条目(卡片流)— 由 wrapper 从 /api/ai-world DTO 映射 */
+export interface AiWorldEntry {
+  id: string
+  kind: 'news' | 'paper' | 'project' | 'tool' | 'app'
+  title: string
+  summary: string | null
+  coverImage: string | null
+  source: string
+  viewCount: number
+  /** 应用/工具地域;论文/项目/资讯恒为 null */
+  region?: 'cn' | 'global' | null
+  /** 工具 GitHub Stars;其他类型为 null */
+  stars?: number | null
+}
+
+/** 条目分类 chip(feed.categories) */
+interface AiWorldCategoryOption {
+  id: string
+  name: string
+  slug: string
+}
+
+/** 通用横向 chip(分类) */
+
+/** AiWorldScreen props(wrapper 注入数据+回调) */
+export interface AiWorldScreenProps {
+  t: TFunction
+  colorScheme?: 'light' | 'dark'
+  /** 首屏加载中(loading && !feed) */
+  loading: boolean
+  /** 条目 pane 下拉刷新中 */
+  refreshing: boolean
+  /** 搜索/分类过滤请求进行中 */
+  filterLoading: boolean
+  /** 主 feed 加载错误(非空显示整屏错误+重试) */
+  error: string
+  tab: AiWorldTab
+  onSwitchTab: (tab: AiWorldTab) => void
+  onBack: () => void
+  /** 收藏/浏览历史入口(占位,接入路由后由 wrapper 注入) */
+  onPressFavorites?: () => void
+  onPressHistory?: () => void
+  /** 条目 pane:搜索词(受控) */
+  search: string
+  onSearchChange: (v: string) => void
+  filterActive: boolean
+  onClearFilter: () => void
+  categories: AiWorldCategoryOption[]
+  activeCategorySlug: string | null
+  onSelectCategory: (slug: string | null) => void
+  items: AiWorldEntry[]
+  onRefresh: () => void
+  /** 点击条目进入详情;不传则卡片只读 */
+  onPressItem?: (item: AiWorldEntry) => void
+  /** 应用/工具地域筛选 */
+  showRegion: boolean
+  region: 'all' | 'cn' | 'global'
+  onSelectRegion: (region: 'all' | 'cn' | 'global') => void
+  /** 分页 */
+  hasMore: boolean
+  loadingMore: boolean
+  onEndReached: () => void
+  /** 统一模型榜入口：站内三套模型排行已收口到 Web 模型中心，RN 只留入口卡 */
+  onPressModelCenter?: () => void
+  /** Tab 行之上的平台增强区(Web 传热门应用卡;RN/小程序不传则不占位) */
+  renderHeaderExtra?: () => ReactNode
+  /** 主 feed 重试 */
+  onRetry: () => void
+}
+
+const TABS: readonly AiWorldTab[] = ['tools', 'apps', 'news', 'papers', 'projects']
+
+/**
+ * AiWorldScreen AI 世界(共享层)
+ *
+ * 2026-09-15 承接 mobile-rn AiWorldScreen 1:1 迁移(Web 对应路由 /ai-world*):
+ * - 结构:顶栏(返回/标题/收藏+浏览历史入口)→ Tab(工具/应用/资讯/论文/项目)
+ *   → 模型榜入口卡 → 条目 pane(搜索框 + 分类 chips + FlatList 卡片流)
+ * - 平台无关:API(fetchApi /api/ai-world*)、搜索防抖、导航由 wrapper 注入
+ * - 样式:getTokens(colorScheme) 语义 token(零 hex)
+ * - i18n:沿用 aiWorld.*(mobile-rn i18n 既有 key)
+ */
+export function AiWorldScreen({
+  t,
+  colorScheme = 'light',
+  loading,
+  refreshing,
+  filterLoading,
+  error,
+  tab,
+  onSwitchTab,
+  onBack,
+  onPressFavorites,
+  onPressHistory,
+  search,
+  onSearchChange,
+  filterActive,
+  onClearFilter,
+  categories,
+  activeCategorySlug,
+  onSelectCategory,
+  items,
+  onRefresh,
+  onPressItem,
+  showRegion,
+  region,
+  onSelectRegion,
+  hasMore,
+  loadingMore,
+  onEndReached,
+  onPressModelCenter,
+  renderHeaderExtra,
+  onRetry,
+}: AiWorldScreenProps) {
+  const tk = getTokens(colorScheme)
+  const styles = useMemo(() => createStyles(tk), [tk])
+
+  if (loading) {
+    return (
+      <View style={styles.container}>
+        <ScreenSkeleton variant="card" count={4} colorScheme={colorScheme} />
+      </View>
+    )
+  }
+
+  // 分类 chips:「全部」+ feed.categories(原屏在共享层内组装)
+  const categoryChips: AiWorldCategoryOption[] = [
+    { id: '__all__', name: t('aiWorld.categoryAll'), slug: '' },
+    ...categories,
+  ]
+
+  return (
+    <PageShell
+      style={styles.container}
+      header={
+        <PageShell.Header
+          footer={
+            /* 页签条与标题行同壳(2026-12-14):整个头是一块悬浮玻璃,正文从它背后穿过 */
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.tabScrollInHeader}
+              contentContainerStyle={styles.tabRow}
+            >
+              {TABS.map((key) => {
+                const active = key === tab
+                return (
+                  <OptionChip
+                    key={key}
+                    selected={active}
+                    role="tab"
+                    onPress={() => onSwitchTab(key)}
+                    label={t(`aiWorld.${key}`)}
+                    variant="solid"
+                    bordered={false}
+                    palette={{
+                      activeBg: tk.brand.cta,
+                      activeBorder: 'transparent',
+                      activeText: tk.brand.ctaForeground,
+                      activeWeight: FONT_WEIGHTS.regular,
+                      inactiveBg: 'transparent',
+                      inactiveBorder: 'transparent',
+                      inactiveText: tk.text.primary,
+                      inactiveWeight: FONT_WEIGHTS.regular,
+                    }}
+                    style={styles.tabChip}
+                    textStyle={styles.tabText}
+                  />
+                )
+              })}
+            </ScrollView>
+          }
+        >
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text numberOfLines={1}>{t('aiWorld.title')}</Text>
+          <View style={styles.headerActions}>
+            <HeaderIconButton
+              icon={Heart}
+              onPress={() => onPressFavorites?.()}
+              accessibilityLabel={t('aiWorld.favorites')}
+              colorScheme={colorScheme}
+            />
+            {onPressHistory ? (
+              <HeaderIconButton
+                icon={History}
+                onPress={() => onPressHistory?.()}
+                accessibilityLabel={t('aiWorld.history')}
+                colorScheme={colorScheme}
+              />
+            ) : null}
+          </View>
+        </PageShell.Header>
+      }
+    >
+      {renderHeaderExtra ? <View>{renderHeaderExtra()}</View> : null}
+      {onPressModelCenter ? (
+        <View style={styles.modelCenterCard}>
+          <Text style={styles.modelCenterTitle}>{t('aiWorld.benchmark')}</Text>
+          <Text style={styles.modelCenterDesc}>{t('aiWorld.benchmarkHint')}</Text>
+          <Button style={styles.modelCenterAction} onPress={onPressModelCenter}>
+            <Text style={styles.modelCenterActionText}>{t('aiWorld.openBenchmark')}</Text>
+          </Button>
+        </View>
+      ) : null}
+
+      {error ? (
+        <ErrorState
+          message={error}
+          onRetry={onRetry}
+          retryLabel={t('common.retry')}
+          colorScheme={colorScheme}
+        />
+      ) : (
+        <View style={styles.pane}>
+          {/* 搜索 + 分类 chips */}
+          <View style={styles.filterSection}>
+            <View style={styles.searchRow}>
+              <View style={styles.searchGrow}>
+                <SearchInput
+                  colorScheme={colorScheme}
+                  value={search}
+                  onChangeText={onSearchChange}
+                  placeholder={t('aiWorld.searchPlaceholder')}
+                />
+              </View>
+              {filterActive || filterLoading ? (
+                <Button
+                  variant="ghost"
+                  size="mini"
+                  className="shrink-0"
+                  onPress={onClearFilter}
+                  accessibilityLabel={t('common.cancel')}
+                >
+                  {t('common.cancel')}
+                </Button>
+              ) : null}
+            </View>
+            {categories.length > 0 ? (
+              <CategoryMenu
+                items={categoryChips.map((item) => ({ id: item.slug, label: item.name }))}
+                selectedId={activeCategorySlug ?? ''}
+                onSelect={(id) => onSelectCategory(id || null)}
+                colorScheme={colorScheme}
+                style={styles.chipListSpaced}
+                testID="ai-world-category-bar"
+              />
+            ) : null}
+            {showRegion ? (
+              <CategoryMenu
+                items={[
+                  { id: 'all', label: t('aiWorld.regionAll') },
+                  { id: 'cn', label: t('aiWorld.regionCn') },
+                  { id: 'global', label: t('aiWorld.regionGlobal') },
+                ]}
+                selectedId={region}
+                onSelect={(id) => onSelectRegion(id as 'all' | 'cn' | 'global')}
+                colorScheme={colorScheme}
+                style={styles.regionRow}
+                testID="ai-world-region-bar"
+              />
+            ) : null}
+          </View>
+          <FlatList
+            data={items}
+            keyExtractor={(item) => item.id}
+            onEndReached={hasMore ? onEndReached : undefined}
+            onEndReachedThreshold={0.35}
+            refreshControl={
+              <Refreshable refreshing={refreshing || filterLoading} onRefresh={onRefresh} />
+            }
+            ListEmptyComponent={
+              filterLoading ? null : (
+                <EmptyState
+                  title={t('aiWorld.empty')}
+                  desc={t('aiWorld.emptyHint')}
+                  colorScheme={colorScheme}
+                />
+              )
+            }
+            ListFooterComponent={
+              loadingMore ? <Text style={styles.loadMoreText}>{t('common.loading')}</Text> : null
+            }
+            contentContainerStyle={styles.listContent}
+            renderItem={({ item }) => (
+              <EntryCard
+                item={item}
+                t={t}
+                styles={styles}
+                onPress={onPressItem ? () => onPressItem(item) : undefined}
+              />
+            )}
+          />
+        </View>
+      )}
+    </PageShell>
+  )
+}
+
+// ── 私有子组件 ──
+
+type AiWorldStyles = ReturnType<typeof createStyles>
+
+/** 条目卡片:封面(64dp)+ 标题/摘要/浏览数+来源 */
+function EntryCard({
+  item,
+  t,
+  styles,
+  onPress,
+}: {
+  item: AiWorldEntry
+  t: TFunction
+  styles: AiWorldStyles
+  onPress?: () => void
+}) {
+  const formattedStars =
+    item.stars !== null && item.stars !== undefined && Number.isFinite(item.stars)
+      ? item.stars >= 1000
+        ? `${(item.stars / 1000).toFixed(1)}K`
+        : String(item.stars)
+      : null
+  const body = (
+    <View style={styles.entryRow}>
+      {item.coverImage ? (
+        <AiWorldBrandImage uri={item.coverImage} style={styles.entryCover} resizeMode="cover" />
+      ) : (
+        <View style={[styles.entryCoverFallback, styles.entryCoverBg]}>
+          <Text style={styles.coverFallbackText}>{t('aiWorld.kindLabel')}</Text>
+        </View>
+      )}
+      <View style={styles.entryBody}>
+        <Text style={styles.entryTitle} numberOfLines={1}>
+          {item.title}
+        </Text>
+        {item.summary ? (
+          <Text style={styles.entrySummary} numberOfLines={2}>
+            {item.summary}
+          </Text>
+        ) : null}
+        <View style={styles.entryMetaRow}>
+          <Text style={styles.entryMeta}>
+            {item.viewCount} {t('aiWorld.viewCount')}
+          </Text>
+          {item.source ? <Text style={styles.entryMeta}>@{item.source}</Text> : null}
+          {formattedStars ? (
+            <Text style={styles.entryMeta}>
+              {t('aiWorld.stars')} {formattedStars}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+    </View>
+  )
+
+  if (!onPress) return <View style={styles.entryCard}>{body}</View>
+  return (
+    <Tappable
+      style={styles.entryCard}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={item.title || t('aiWorld.kindLabel')}
+    >
+      {body}
+    </Tappable>
+  )
+}
+
+/**
+ * 样式:对齐原屏 NativeWind 尺寸(xxx-2 → dp,py-1.5 → 6 等),全部颜色走
+ * AppThemeTokens 语义 token,零 hex。
+ */
+function createStyles(tk: AppThemeTokens) {
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: tk.surface.bg,
+    },
+    pane: {
+      flex: 1,
+    },
+    /* 顶栏 */
+    headerActions: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.xs,
+    },
+    /* Tab 行 */
+    /** 塞进玻璃头里的页签条(2026-12-14):头壳自己收口,这里只留一点点底距。 */
+    tabScrollInHeader: {
+      flexGrow: 0,
+      marginBottom: rnSpacing.xs,
+    },
+    tabRow: {
+      flexDirection: 'row',
+      gap: rnSpacing.sm,
+      // 页签条挂在 PageShell.Header 的 footer 里,是自成一面的悬浮页头卡:卡片内距归页头自己(不叠页面 gut)\n      paddingHorizontal: rnSpacing.lg,
+      paddingBottom: rnSpacing.xs,
+    },
+    tabChip: {
+      borderRadius: rnRadiusFor.chip,
+      paddingHorizontal: rnSpacing.md,
+      paddingVertical: rnSpacing['xs-loose'],
+    },
+    tabText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+    },
+    /* 过滤区(搜索/分类/榜单 chips) */
+    filterSection: {
+      paddingBottom: rnSpacing.sm,
+    },
+    searchRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.md,
+    },
+    searchGrow: { flex: 1 },
+    chipList: {
+      flexGrow: 0,
+    },
+    chipListSpaced: {
+      flexGrow: 0,
+      marginTop: rnSpacing.sm,
+    },
+    regionRow: {
+      marginTop: rnSpacing.sm,
+    },
+    /* 列表 */
+    listContent: {
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom,
+    },
+    /* 条目卡片 */
+    entryCard: {
+      ...cardSurface(tk),
+      marginBottom: rnSpacingFor.cardGap,
+      padding: rnSpacing.md,
+    },
+    entryRow: {
+      flexDirection: 'row',
+    },
+    entryCover: {
+      width: 64,
+      height: 64,
+      borderRadius: rnRadiusFor.card,
+      backgroundColor: tk.surface.muted,
+    },
+    entryCoverFallback: {
+      width: 64,
+      height: 64,
+      borderRadius: rnRadiusFor.popover,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    entryCoverBg: {
+      backgroundColor: tk.surface.muted,
+    },
+    coverFallbackText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
+    entryBody: {
+      marginLeft: rnSpacing.md,
+      flex: 1,
+    },
+    entryTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.medium,
+      color: tk.text.primary,
+    },
+    entrySummary: {
+      marginTop: rnSpacing.xs,
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
+    entryMetaRow: {
+      marginTop: rnSpacing.sm,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.md,
+    },
+    entryMeta: {
+      fontSize: rnType.label.size,
+      color: tk.text.medium,
+    },
+    loadMoreText: {
+      paddingVertical: rnSpacing.md,
+      textAlign: 'center',
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
+    /* 模型榜入口卡 */
+    modelCenterCard: {
+      ...cardSurface(tk),
+      marginBottom: rnSpacingFor.cardGap,
+      padding: rnSpacing.lg,
+    },
+    modelCenterTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
+    modelCenterDesc: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
+    modelCenterAction: {
+      marginTop: rnSpacing.lg,
+      alignSelf: 'flex-start',
+    },
+    modelCenterActionText: {
+      fontSize: rnType.body.size,
+      color: tk.brand.ctaForeground,
+    },
+  } satisfies Record<string, ViewStyle | TextStyle>)
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

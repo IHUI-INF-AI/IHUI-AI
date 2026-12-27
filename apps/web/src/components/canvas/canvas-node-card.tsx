@@ -1,0 +1,265 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+import * as React from 'react'
+import { useTranslations } from 'next-intl'
+import { Handle, NodeResizer, Position, useStore, type Node, type NodeProps } from '@xyflow/react'
+import {
+  AppWindow,
+  BarChart3,
+  BookOpen,
+  Bot,
+  Clock,
+  FileText,
+  GitBranch,
+  GripVertical,
+  Image as ImageIcon,
+  Lock,
+  Music,
+  Paperclip,
+  SlidersHorizontal,
+  Sparkles,
+  Terminal,
+  Type,
+  Video,
+  Wrench,
+} from 'lucide-react'
+import {
+  CANVAS_ACTION_NODE_TYPE,
+  CANVAS_FILE_NODE_TYPE,
+  CANVAS_SURFACE_NODE_TYPE,
+  canvasInputPortsOf,
+  canvasOutputPortsOf,
+  canvasToneOfNode,
+  getCanvasNodeSpec,
+  isCanvasNodeLive,
+  type CanvasNode,
+  type CanvasNodeCategory,
+} from '@ihui/shared/canvas'
+import { useCanvasWorkbench } from './canvas-context'
+import { CANVAS_TONE_ICON_CLASS } from './canvas-appearance'
+import { CanvasActionNodeBody } from './canvas-action-node-body'
+import { CanvasFileNodeBody } from './canvas-file-node-body'
+import { CanvasMediaNodeBody } from './canvas-media-node-body'
+import { CanvasAiPanelNodeBody } from './canvas-ai-panel-body'
+import { CanvasAiPanelTabIcon } from './canvas-ai-panel-icon'
+import { CanvasSurfaceNodeBody } from './canvas-surface-node-body'
+import { CanvasWorkNodeBody } from './canvas-work-node-body'
+import { cn } from '@/lib/utils'
+import { Tooltip } from '@/components/feedback'
+
+export type CanvasFlowNode = Node<
+  { node: CanvasNode; aiActive?: boolean; aiBadge?: string },
+  'ihuiCanvasNode'
+>
+
+const CATEGORY_ICON: Record<CanvasNodeCategory, React.ComponentType<{ className?: string }>> = {
+  media: Type,
+  'ai-panel': Sparkles,
+  control: GitBranch,
+  context: SlidersHorizontal,
+  knowledge: BookOpen,
+  document: FileText,
+  data: BarChart3,
+  tool: Wrench,
+  environment: Terminal,
+  app: AppWindow,
+  agent: Bot,
+  structure: Clock,
+}
+
+const ACCENT_DOT_CLASS: Record<string, string> = {
+  neutral: 'bg-muted-foreground',
+  blue: 'bg-sky-500',
+  green: 'bg-emerald-500',
+  amber: 'bg-amber-500',
+  red: 'bg-rose-500',
+  purple: 'bg-violet-500',
+}
+
+function NodeIcon({ node }: { node: CanvasNode }) {
+  const cls = 'h-3.5 w-3.5 shrink-0'
+  if (node.type.startsWith('ai-panel:'))
+    return <CanvasAiPanelTabIcon type={node.type} className={cls} />
+  if (node.type === 'image') return <ImageIcon className={cls} />
+  if (node.type === 'video') return <Video className={cls} />
+  if (node.type === 'audio') return <Music className={cls} />
+  if (node.type === CANVAS_FILE_NODE_TYPE) return <Paperclip className={cls} />
+  if (node.type === 'script') return <FileText className={cls} />
+  const spec = getCanvasNodeSpec(node.type)
+  const Icon = CATEGORY_ICON[spec.category] ?? Type
+  return <Icon className={cls} />
+}
+
+function handleTop(index: number, total: number): string {
+  if (total <= 1) return '50%'
+  return `${Math.round(((index + 1) / (total + 1)) * 100)}%`
+}
+
+const MEDIA_TYPES = new Set(['text', 'script', 'image', 'video', 'audio'])
+
+/**
+ * 无限画布节点卡片(Web,ReactFlow 自定义节点)。
+ * 头部可拖拽;缩放走 NodeResizer;内容区按节点类型渲染媒体编辑器或 AI 面板组件。
+ */
+export const CanvasNodeCard = React.memo(function CanvasNodeCard({
+  data,
+  selected,
+}: NodeProps<CanvasFlowNode>) {
+  const t = useTranslations('canvasUi')
+  const { store, beginEdit, endEdit } = useCanvasWorkbench()
+  // 只订阅「是否达到放大阈值」这个布尔值:平移画布时不再每帧重渲染 28 张节点卡片。
+  const liveZoom = useStore((state) => isCanvasNodeLive(false, state.transform[2]))
+  const node = data.node
+  if (!node) return null
+  const aiActive = Boolean(data.aiActive)
+  const aiGenerating = String(node.data?.status ?? '') === 'generating'
+  const aiBadge =
+    typeof data.aiBadge === 'string' && data.aiBadge.trim() ? data.aiBadge.trim() : null
+  const aiBadgeBusy = aiGenerating || (aiBadge ? aiBadge.includes('中') : true)
+  const aiBadgeText = aiBadge ?? (aiGenerating ? t('aiGenerating') : t('aiOperating'))
+  const aiBadgeAria = aiBadgeBusy
+    ? aiGenerating
+      ? t('aiGeneratingNode')
+      : t('aiOperatingNode')
+    : aiBadgeText.includes('失败')
+      ? t('aiFailedNode')
+      : t('aiDoneNode')
+  const spec = getCanvasNodeSpec(node.type)
+  const isAiPanel = node.type.startsWith('ai-panel:')
+  const isSurface = node.type === CANVAS_SURFACE_NODE_TYPE
+  const isAction = node.type === CANVAS_ACTION_NODE_TYPE
+  const isFile = node.type === CANVAS_FILE_NODE_TYPE
+  const isMedia = MEDIA_TYPES.has(node.type)
+  // AI 面板画布默认总览态只显示内容型摘要卡片;单独选中或放大到 175% 以上才挂载完整组件。
+  const live = Boolean(selected) || liveZoom
+  const inputPorts = canvasInputPortsOf(node.type)
+  const outputPorts = canvasOutputPortsOf(node.type)
+  const accent = node.accent && node.accent !== 'neutral' ? node.accent : null
+  const tone = canvasToneOfNode(node)
+
+  return (
+    <>
+      {!node.locked && (
+        <NodeResizer
+          isVisible={Boolean(selected)}
+          minWidth={spec.minWidth}
+          minHeight={spec.minHeight}
+          onResizeStart={() => beginEdit()}
+          onResize={(_, params) =>
+            store.resizeNode(node.id, params.width, params.height, { history: false })
+          }
+          onResizeEnd={() => endEdit()}
+          lineClassName="!border-line-focus"
+          handleClassName="!h-2 !w-2 !rounded-xs !border !border-line-focus !bg-card"
+        />
+      )}
+      {inputPorts.map((port, index) => (
+        <Handle
+          key={port.id}
+          id={port.id}
+          type="target"
+          position={Position.Left}
+          style={{ top: handleTop(index, inputPorts.length) }}
+          aria-label={t('portInput', { label: port.label, type: port.dataType })}
+          className="!h-3 !w-3 !min-h-0 !min-w-0 !rounded-xs !border-2 !border-line-container-strong !bg-card transition-transform hover:!scale-125 hover:!border-line-focus"
+        />
+      ))}
+      <div
+        data-testid={`canvas-node-${node.id}`}
+        data-node-type={node.type}
+        data-locked={node.locked ? 'true' : 'false'}
+        data-accent={node.accent ?? 'neutral'}
+        data-tone={tone}
+        data-ai-active={aiActive ? 'true' : 'false'}
+        style={{ borderRadius: 'var(--canvas-node-radius, 0.5rem)' }}
+        className={cn(
+          'group relative flex h-full w-full flex-col overflow-hidden rounded-lg border bg-card text-foreground transition-[border-color,box-shadow] duration-150',
+          selected
+            ? 'border-line-focus shadow-elevation-md ring-1 ring-line-focus'
+            : aiActive
+              ? 'border-line-selected shadow-elevation-md ring-2 ring-line-selected'
+              : 'border-line-container shadow-elevation-sm hover:border-line-container-strong',
+        )}
+      >
+        <div className="canvas-node-drag-handle flex h-9 shrink-0 cursor-grab items-center gap-2 bg-card px-3 transition-colors group-hover:bg-muted/30 active:cursor-grabbing">
+          <span
+            className={cn(
+              'inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md',
+              CANVAS_TONE_ICON_CLASS[tone],
+            )}
+          >
+            <NodeIcon node={node} />
+          </span>
+          <span className="min-w-0 flex-1 truncate text-label font-medium">{node.title}</span>
+          {accent && (
+            <Tooltip content={t('accentLabel', { color: accent })}>
+              <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', ACCENT_DOT_CLASS[accent])} />
+            </Tooltip>
+          )}
+          {node.locked && (
+            <Tooltip content={t('nodeLocked')}>
+              <span
+                aria-label={t('nodeLocked')}
+                className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-xs bg-muted text-muted-foreground"
+              >
+                <Lock className="h-2.5 w-2.5" />
+              </span>
+            </Tooltip>
+          )}
+          {aiActive && (
+            <span
+              data-testid="canvas-node-ai-badge"
+              data-ai-badge={aiBadgeText}
+              aria-label={aiBadgeAria}
+              className="inline-flex shrink-0 items-center gap-1 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-caption font-medium text-primary"
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'h-1.5 w-1.5 shrink-0 rounded-full bg-primary',
+                  aiBadgeBusy && 'animate-pulse',
+                )}
+              />
+              {aiBadgeText}
+            </span>
+          )}
+          <GripVertical
+            aria-hidden="true"
+            className="h-3 w-3 shrink-0 text-muted-foreground/50 opacity-0 transition-opacity group-hover:opacity-100"
+          />
+        </div>
+        <div className={cn('min-h-0 flex-1', isAiPanel || isSurface ? 'overflow-hidden' : 'p-2')}>
+          {isAiPanel ? (
+            <CanvasAiPanelNodeBody node={node} live={live} />
+          ) : isSurface ? (
+            <CanvasSurfaceNodeBody node={node} live={live} />
+          ) : isAction ? (
+            <CanvasActionNodeBody node={node} live={live} />
+          ) : isFile ? (
+            <CanvasFileNodeBody node={node} />
+          ) : isMedia ? (
+            <CanvasMediaNodeBody node={node} />
+          ) : (
+            <CanvasWorkNodeBody node={node} live={live} />
+          )}
+        </div>
+      </div>
+      {outputPorts.map((port, index) => (
+        <Handle
+          key={port.id}
+          id={port.id}
+          type="source"
+          position={Position.Right}
+          style={{ top: handleTop(index, outputPorts.length) }}
+          aria-label={t('portOutput', { label: port.label, type: port.dataType })}
+          className="!h-3 !w-3 !min-h-0 !min-w-0 !rounded-xs !border-2 !border-line-container-strong !bg-card transition-transform hover:!scale-125 hover:!border-line-focus"
+        />
+      ))}
+    </>
+  )
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

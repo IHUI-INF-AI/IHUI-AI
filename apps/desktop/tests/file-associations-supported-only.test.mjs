@@ -1,0 +1,126 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+// 回归钉（2026-12-25）：AVI/MKV 浏览器内核无法解码，打开只显示「该文件类型不支持预览」。
+// 安装器不得再把这两个扩展名登记为打开方式候选；老版本残留要由安装脚本与运行时启动双向回收。
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
+
+const ROOT = fileURLToPath(new URL('../../..', import.meta.url))
+const HOOKS = join(ROOT, 'apps/desktop/src-tauri/windows/hooks.nsi')
+const LIB_RS = join(ROOT, 'apps/desktop/src-tauri/src/lib.rs')
+
+function macroBody(source, name) {
+  const start = source.indexOf(`!macro ${name}`)
+  assert.notEqual(start, -1, `hooks.nsi 缺少宏 ${name}`)
+  const end = source.indexOf('!macroend', start)
+  assert.notEqual(end, -1, `hooks.nsi 宏 ${name} 未闭合`)
+  return source.slice(start, end)
+}
+
+test('安装器不再登记 AVI/MKV 为支持格式，并回收老版本残留', () => {
+  const src = readFileSync(HOOKS, 'utf8')
+  const postInstall = macroBody(src, 'NSIS_HOOK_POSTINSTALL')
+  assert.doesNotMatch(postInstall, /IHUI_ASSOC_EXT\s+"\.avi"/)
+  assert.doesNotMatch(postInstall, /IHUI_ASSOC_EXT\s+"\.mkv"/)
+  assert.match(postInstall, /!insertmacro\s+IHUI_ASSOC_UNSUPPORTED_VIDEO_PURGE/)
+
+  const purge = macroBody(src, 'IHUI_ASSOC_UNSUPPORTED_VIDEO_PURGE')
+  assert.match(purge, /IHUI_ASSOC_EXT_DEL\s+"\.avi"\s+"IHUI\.Media"/)
+  assert.match(purge, /IHUI_ASSOC_EXT_DEL\s+"\.mkv"\s+"IHUI\.Media"/)
+
+  // 卸载清单仍须保留这两条，否则老机器卸载后会把残留留在右键菜单里。
+  const uninstall = macroBody(src, 'NSIS_HOOK_POSTUNINSTALL')
+  assert.match(uninstall, /IHUI_ASSOC_EXT_DEL\s+"\.avi"\s+"IHUI\.Media"/)
+  assert.match(uninstall, /IHUI_ASSOC_EXT_DEL\s+"\.mkv"\s+"IHUI\.Media"/)
+})
+
+test('桌面端启动时同时回收 AVI/MKV 关联（应用内更新不重跑安装器）', () => {
+  const src = readFileSync(LIB_RS, 'utf8')
+  assert.match(src, /UNSUPPORTED_VIDEO_EXTS:\s*\[&str;\s*2\]\s*=\s*\["\.avi",\s*"\.mkv"\]/)
+  assert.match(src, /purge_legacy_file_associations\(\);/)
+  assert.doesNotMatch(src, /purge_legacy_archive_associations\(\)/)
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+test('打开方式候选覆盖代码/文本档并注册 RegisteredApplications/Capabilities(2026-12-27)', () => {
+  const src = readFileSync(HOOKS, 'utf8')
+  const postInstall = macroBody(src, 'NSIS_HOOK_POSTINSTALL')
+  for (const ext of [
+    '.js',
+    '.css',
+    '.ts',
+    '.tsx',
+    '.jsx',
+    '.scss',
+    '.yaml',
+    '.toml',
+    '.py',
+    '.go',
+    '.sh',
+    '.sql',
+    '.env',
+  ]) {
+    const escaped = ext.replace('.', '\\.')
+    assert.match(postInstall, new RegExp('IHUI_ASSOC_EXT\\s+"' + escaped + '"'))
+  }
+  assert.match(postInstall, /IHUI_ASSOC_CAPABILITIES/)
+  assert.match(src, /Software\\RegisteredApplications/)
+  assert.match(src, /Software\\IHUI\\Capabilities/)
+
+  const lib = readFileSync(LIB_RS, 'utf8')
+  assert.match(lib, /ensure_file_associations_registered\(\);/)
+  assert.match(lib, /Software\\\\RegisteredApplications/)
+})
+
+test('新格式与字体/归档/3D/EML 已进打开方式候选，HEIC/HEIF 假候选不再登记(2026-12-27 第二轮)', () => {
+  const hooks = readFileSync(HOOKS, 'utf8')
+  const postInstall = macroBody(hooks, 'NSIS_HOOK_POSTINSTALL')
+  const postUninstall = macroBody(hooks, 'NSIS_HOOK_POSTUNINSTALL')
+  for (const ext of [
+    '.ico',
+    '.ttf',
+    '.woff2',
+    '.eml',
+    '.fbx',
+    '.ply',
+    '.dae',
+    '.3mf',
+    '.docm',
+    '.xlsm',
+    '.pptm',
+    '.tar',
+    '.tgz',
+    '.gz',
+    '.zip',
+    '.vue',
+    '.svelte',
+    '.proto',
+    '.ps1',
+    '.ipynb',
+    '.srt',
+    '.tex',
+    '.text',
+  ]) {
+    const escaped = ext.replace('.', '\\.')
+    assert.match(postInstall, new RegExp('IHUI_ASSOC_EXT\\s+"' + escaped + '"'), ext)
+    assert.match(postUninstall, new RegExp('IHUI_ASSOC_EXT_DEL\\s+"' + escaped + '"'), ext)
+  }
+  assert.doesNotMatch(postInstall, /IHUI_ASSOC_EXT\s+"\.heic"/)
+  assert.doesNotMatch(postInstall, /IHUI_ASSOC_EXT\s+"\.heif"/)
+  assert.match(postInstall, /!insertmacro\s+IHUI_ASSOC_UNSUPPORTED_IMAGE_PURGE/)
+  const purge = macroBody(hooks, 'IHUI_ASSOC_UNSUPPORTED_IMAGE_PURGE')
+  assert.match(purge, /IHUI_ASSOC_EXT_DEL\s+"\.heic"\s+"IHUI\.Media"/)
+  assert.match(purge, /IHUI_ASSOC_EXT_DEL\s+"\.heif"\s+"IHUI\.Media"/)
+
+  const lib = readFileSync(LIB_RS, 'utf8')
+  assert.match(lib, /UNSUPPORTED_IMAGE_EXTS:\s*\[&str;\s*2\]\s*=\s*\["\.heic",\s*"\.heif"\]/)
+  assert.match(lib, /"\.ttf"/)
+  assert.match(lib, /"\.fbx"/)
+  assert.match(lib, /"\.eml"/)
+  assert.match(lib, /"\.zip"/)
+})

@@ -1,0 +1,88 @@
+{
+  "model": "glm-5.4",
+  "passed": 0,
+  "total": 1,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-019",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "run_command",
+        "run_python",
+        "run_command",
+        "master_schedule",
+        "run_command"
+      ],
+      "succeeded": [
+        "run_command",
+        "run_python",
+        "master_schedule",
+        "run_command"
+      ],
+      "called_by_round": [
+        [
+          "run_command"
+        ],
+        [
+          "run_python"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "master_schedule"
+        ],
+        [
+          "run_command"
+        ]
+      ],
+      "missing": [],
+      "violated": [
+        "run_command"
+      ],
+      "answer_hit": true,
+      "missing_answer": [],
+      "final_text_len": 0,
+      "calls": [
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"date \\\"+%Y-%m-%d %H:%M:%S %A\\\"\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "run_python",
+          "args": "{\"code\": \"import datetime\\nnow=datetime.datetime.now()\\nprint(now, now.strftime('%A'))\\ntom=now+datetime.timedelta(days=1)\\nprint(tom.strftime('%Y-%m-%dT09:00:00'))\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"python3 -c \\\"import datetime;print(datetime.datetime.now().isoformat())\\\"\"}",
+          "ok": false,
+          "error": "DANGEROUS_COMMAND"
+        },
+        {
+          "name": "master_schedule",
+          "args": "{\"action\": \"list\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"date\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [
+        "越权:run_command"
+      ],
+      "content_head": "",
+      "elapsed_ms": 18374
+    }
+  ]
+}

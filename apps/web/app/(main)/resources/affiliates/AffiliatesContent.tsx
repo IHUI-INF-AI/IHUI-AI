@@ -1,0 +1,72 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+import * as React from 'react'
+import { ExternalLink, Wrench } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { Button, Card } from '@ihui/ui-react'
+import { MARKETING_AFFILIATES } from '@ihui/shared/data/marketing'
+import { marketingIcon } from '@/lib/marketing-icons'
+import { PageShell } from '@/components/common'
+
+export function AffiliatesContent(): React.JSX.Element {
+  const t = useTranslations('affiliates')
+
+  return (
+    <PageShell as="main" className="mx-auto w-full max-w-6xl">
+      {/* Hero */}
+      <section className="space-y-4 text-center">
+        <div className="inline-flex items-center gap-2 rounded bg-card px-3 py-1 text-label font-medium text-muted-foreground">
+          <Wrench className="h-3.5 w-3.5 text-primary" />
+          {t('heroBadge')}
+        </div>
+        <h1 className="text-display min-[768px]:text-3xl min-[1024px]:text-5xl font-bold tracking-tight">
+          {t('heroTitle')}
+        </h1>
+        <p className="mx-auto max-w-2xl text-base text-muted-foreground min-[768px]:text-lg">
+          {t('heroSubtitle')}
+        </p>
+      </section>
+
+      {/* Affiliate cards */}
+      <section className="mt-12 grid grid-cols-1 gap-6 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-3">
+        {MARKETING_AFFILIATES.map(({ id, iconName, url }) => {
+          const Icon = marketingIcon(iconName)
+          return (
+            <Card key={id} className="flex flex-col p-3">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
+                  <Icon className="h-5 w-5 text-primary" />
+                </div>
+                <h3 className="section-title">{t(`cards.${id}.name`)}</h3>
+              </div>
+              <p className="mt-3 text-body text-muted-foreground">{t(`cards.${id}.desc`)}</p>
+              <p className="mt-3 text-label leading-relaxed text-muted-foreground">
+                {t('reasonLabel')}:{t(`cards.${id}.reason`)}
+              </p>
+              <div className="mt-6 flex flex-1 items-end">
+                <Button asChild className="w-full" variant="outline">
+                  <a href={url} target="_blank" rel="nofollow sponsored noopener noreferrer">
+                    <ExternalLink className="mr-2 h-4 w-4" />
+                    {t('signup')}
+                  </a>
+                </Button>
+              </div>
+            </Card>
+          )
+        })}
+      </section>
+
+      {/* Disclosure */}
+      <section className="mt-12 rounded-lg bg-card p-3 text-center">
+        <p className="mx-auto max-w-3xl text-label leading-relaxed text-muted-foreground min-[768px]:text-body">
+          {t('disclosure')}
+        </p>
+      </section>
+    </PageShell>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

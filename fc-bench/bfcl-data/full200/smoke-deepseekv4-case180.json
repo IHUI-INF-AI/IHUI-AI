@@ -1,0 +1,70 @@
+{
+  "bench": "bfcl-multi-turn-base-agentloop-full",
+  "model": "trae/DeepSeek-V4-Pro-Official",
+  "provider": "trae",
+  "scope": "生产 AgentLoopV2 跑 BFCL Multi Turn Base 全量；工具执行用官方 func_source_code 类，判分用官方 multi_turn_checker；整题通过 = 官方 checker 每回合均 valid",
+  "startedAt": "2026-12-13T12:30:14+0800",
+  "elapsedMs": 300021,
+  "items": 1,
+  "totalTurns": 6,
+  "passedTurns": 0,
+  "turnAccuracy": 0.0,
+  "fullItemPass": 0,
+  "itemAccuracy": 0.0,
+  "infraTurns": 6,
+  "effectiveTurns": 0,
+  "effectivePassedTurns": 0,
+  "effectiveTurnAccuracy": 0,
+  "effectiveItems": 0,
+  "effectiveFullItemPass": 0,
+  "effectiveItemAccuracy": 0,
+  "results": [
+    {
+      "id": "multi_turn_base_180",
+      "classes": [
+        "TicketAPI",
+        "TravelAPI"
+      ],
+      "turns": 6,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 6,
+      "effective": false,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": "TimeoutError: ",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "compute_exchange_rate(base_currency='RMB', target_currency='USD', value=20000.0)",
+            "set_budget_limit(access_token='abc123xyz', budget_limit=2857.14)"
+          ],
+          "finalText": "",
+          "error": "TimeoutError: ",
+          "infra": true,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 0",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "{\"exchanged_value\": 2857.14}",
+                    "{\"budget_limit\": 2857.14}"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

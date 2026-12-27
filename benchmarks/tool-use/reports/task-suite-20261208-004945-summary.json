@@ -1,0 +1,59 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 1,
+  "passed": 1,
+  "pass_rate": 1.0,
+  "infra_failures": 0,
+  "transport_errors": 0,
+  "budget_hard_stops": 0,
+  "raw_passed": 1,
+  "raw_pass_rate": 1.0,
+  "avg_iterations": 2.0,
+  "avg_elapsed_s": 29.27,
+  "by_domain": {
+    "mixed": {
+      "total": 1,
+      "passed": 1
+    }
+  },
+  "results": [
+    {
+      "id": "task-edu-publish",
+      "domain": "mixed",
+      "goal": "查我的账单，再看看有没有发布任务，汇总待处理项。",
+      "expected_tools": ["edu_my_bills", "list_publish_tasks"],
+      "http_status": 200,
+      "elapsed_s": 29.27,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "edu_my_bills",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': True, 'enrollments': [], 'payments': [], 'ledgers': []}"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "list_publish_tasks",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'tool': 'list_publish_tasks', 'ok': True, 'days': 30, 'status': None, 'items': [{'taskId': 'pub-aaa4d4d19758-1795956888', 'title': 'AI超级App分水岭：闭环成核心', 'format': 'md', 'status': 'd"
+        }
+      ],
+      "successful_tools": ["edu_my_bills", "list_publish_tasks"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "## 📊 账单与发布任务汇总\n\n### 💰 **我的学费账单**\n| 项目 | 状态 |\n|------|------|\n| 报名记录（应缴/已缴/欠费） | **空** — 无任何报名/账单数据 |\n| 近期缴费记录 | **空** |\n| 账本流水 | **空** |\n\n> 当前账户下没有任何教育业务相关的报名、缴费或欠费记录。\n\n---\n\n### 📋 **发布任务队列（最近 30 天，共 38 条）**\n\n| 状态 | 数量 | ",
+      "attempts": 1
+    }
+  ]
+}

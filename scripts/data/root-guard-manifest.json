@@ -1,0 +1,70 @@
+{
+  "$comment": "O6501 根护栏清单:改动本清单内目标须先 --unlock 再 --seal;部署环对非 0 退出 fail-closed。",
+  "version": 1,
+  "sealedAt": "2026-12-26T18:53:52.603Z",
+  "sealedBy": "root-guard --seal",
+  "reason": "全仓统一 nssm 路径时 git-guardian 改为复用 resolveNssmExe，复核为等价替换，重封根护栏清单",
+  "targets": [
+    {
+      "id": "guardian-runner",
+      "path": "scripts/guardian-runner.mjs",
+      "mode": "file",
+      "sha256": "f0090b23540cce99e0acad5eb7f58b157529e8e6f408d645ea815a55d91ec077"
+    },
+    {
+      "id": "judgement-libs",
+      "path": "scripts/lib/judgement-libs.json",
+      "mode": "file",
+      "sha256": "3c0c9911433d755ed746336a32c264b7bb62a86b3e20dc53d8b3be3f5668d0f2"
+    },
+    {
+      "id": "agents-ironlaw",
+      "path": "AGENTS.md",
+      "mode": "section",
+      "start": "## 0. 全局铁律",
+      "sha256": "dff1b2d5f857097771c0b64bd4106665fe316342dd6870f511bfb220b451c9a3"
+    },
+    {
+      "id": "git-guardian",
+      "path": "scripts/git-guardian.mjs",
+      "mode": "file",
+      "sha256": "1bda857278d3e2705e38fe549eb6e407d1bd70f661b8488c77533e484fbfd4cb"
+    },
+    {
+      "id": "gate-scope",
+      "path": "scripts/lib/gate-scope.mjs",
+      "mode": "file",
+      "sha256": "28e24487dd5e86eb68f83615c825c438453d78319fbae34cefacf59dec0cc0d9"
+    },
+    {
+      "id": "guardian-executor",
+      "path": "scripts/lib/guardian-executor.mjs",
+      "mode": "file",
+      "sha256": "1804c8ca5d765cf5e4e6d0fa68ac26f84b689e6db691f705f675b4d868d6c5c9"
+    },
+    {
+      "id": "gate-failure-kind",
+      "path": "scripts/lib/gate-failure-kind.mjs",
+      "mode": "file",
+      "sha256": "c7057c8ad8f0031a094518ab46c075ffbadc69458144b38c302b90d9874817fd"
+    },
+    {
+      "id": "land-gate-rerun",
+      "path": "scripts/lib/land-gate-rerun.mjs",
+      "mode": "file",
+      "sha256": "7ebe9335810dd252dda0078f394e346354aff7bf81a37703ab354e3627388bd4"
+    },
+    {
+      "id": "guardian-pushgate-cache",
+      "path": "scripts/lib/guardian-pushgate-cache.mjs",
+      "mode": "file",
+      "sha256": "7fb8cd4df1185ee7fd72fb5aeb8974c7a0a30f9a525d3229067486e18d01ce28"
+    },
+    {
+      "id": "push-attempt-triage",
+      "path": "scripts/lib/push-attempt-triage.mjs",
+      "mode": "file",
+      "sha256": "117aeb5d61689805c630b396c00437913cfeda08e1ebb6b2c600a39989c71784"
+    }
+  ]
+}

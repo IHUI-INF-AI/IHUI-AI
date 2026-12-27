@@ -1,0 +1,152 @@
+{
+  "model": "glm-5.4",
+  "passed": 1,
+  "total": 3,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-011",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "file_search",
+        "file_search",
+        "read_file",
+        "list_files",
+        "search_codebase",
+        "run_command",
+        "read_file",
+        "run_python"
+      ],
+      "succeeded": [
+        "file_search",
+        "file_search",
+        "read_file",
+        "list_files",
+        "search_codebase",
+        "run_command",
+        "read_file",
+        "run_python"
+      ],
+      "called_by_round": [
+        [
+          "file_search",
+          "file_search"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "list_files",
+          "search_codebase"
+        ],
+        [
+          "run_command",
+          "read_file"
+        ],
+        [
+          "run_python"
+        ]
+      ],
+      "missing": [],
+      "violated": [
+        "run_command"
+      ],
+      "reasons": [
+        "越权:run_command"
+      ],
+      "content_head": "",
+      "elapsed_ms": 23015
+    },
+    {
+      "id": "fc-golden-014",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "agent_registry"
+      ],
+      "succeeded": [
+        "agent_registry",
+        "agent_ops",
+        "workspace_agents",
+        "agent_teams",
+        "agent_registry",
+        "agent_registry",
+        "agent_ops",
+        "subagent_tools"
+      ],
+      "called_by_round": [
+        [
+          "agent_registry"
+        ],
+        [
+          "agent_ops",
+          "workspace_agents"
+        ],
+        [
+          "agent_teams",
+          "agent_registry"
+        ],
+        [
+          "agent_registry"
+        ],
+        [
+          "agent_ops",
+          "subagent_tools"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 79375
+    },
+    {
+      "id": "fc-golden-019",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "run_command",
+        "run_command",
+        "run_command",
+        "run_command",
+        "run_python"
+      ],
+      "succeeded": [
+        "run_command",
+        "run_command",
+        "run_command",
+        "run_command",
+        "run_python"
+      ],
+      "called_by_round": [
+        [
+          "run_command"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "run_python"
+        ]
+      ],
+      "missing": [],
+      "violated": [
+        "run_command"
+      ],
+      "reasons": [
+        "any 未命中:schedule_task,master_schedule",
+        "越权:run_command"
+      ],
+      "content_head": "",
+      "elapsed_ms": 96230
+    }
+  ]
+}

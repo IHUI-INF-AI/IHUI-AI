@@ -1,0 +1,53 @@
+{
+  "ok": true,
+  "envFile": "D:\\DevEnv\\ihui-prod\\apps\\api\\.env",
+  "storageMode": "local",
+  "blocking": [],
+  "checks": [
+    {
+      "name": "database_url",
+      "ok": true,
+      "detail": "set len=74"
+    },
+    {
+      "name": "database_app_url_separate",
+      "ok": true,
+      "detail": "set len=78"
+    },
+    {
+      "name": "redis_url",
+      "ok": true,
+      "detail": "set len=22"
+    },
+    {
+      "name": "jwt_secret",
+      "ok": true,
+      "detail": "set len=64"
+    },
+    {
+      "name": "asset_secret",
+      "ok": true,
+      "detail": "set len=64"
+    },
+    {
+      "name": "asset_storage_local",
+      "ok": true,
+      "detail": "local dir=D:\\DevEnv\\ihui-prod\\apps\\api\\.data\\gen-app-assets writable=D:\\DevEnv\\ihui-prod\\apps\\api"
+    },
+    {
+      "name": "clamav_required_ready",
+      "ok": true,
+      "detail": "host=::1 port=3310 tcp=open"
+    },
+    {
+      "name": "mail_channel",
+      "ok": true,
+      "detail": "smtp ready"
+    },
+    {
+      "name": "platform_switch",
+      "ok": true,
+      "detail": "GEN_APP_PLATFORM_ENABLED=true (default true; use false for first deployment)"
+    }
+  ]
+}

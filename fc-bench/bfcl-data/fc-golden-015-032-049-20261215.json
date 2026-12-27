@@ -1,0 +1,158 @@
+{
+  "model": "glm-5.4",
+  "passed": 3,
+  "total": 3,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-015",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "list_files",
+        "invoke_tools_batch",
+        "read_file",
+        "read_file",
+        "read_file",
+        "orchestrate_agents"
+      ],
+      "succeeded": [
+        "list_files",
+        "invoke_tools_batch",
+        "read_file",
+        "read_file",
+        "read_file",
+        "orchestrate_agents"
+      ],
+      "called_by_round": [
+        [
+          "list_files"
+        ],
+        [
+          "invoke_tools_batch"
+        ],
+        [
+          "read_file",
+          "read_file",
+          "read_file"
+        ],
+        [
+          "orchestrate_agents"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 459,
+      "calls": [
+        {
+          "name": "list_files",
+          "args": "{\"path\": \".\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "invoke_tools_batch",
+          "args": "{\"calls\": [{\"arguments\": {\"path\": \"week1.md\"}, \"name\": \"read_file\"}, {\"arguments\": {\"path\": \"week2.md\"}, \"name\": \"read_file\"}, {\"arguments\": {\"path\": \"week3.md\"}, \"name\": \"read_fil",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"week1.md\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"week2.md\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"week3.md\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "orchestrate_agents",
+          "args": "{\"mode\": \"parallel\", \"tasks\": [{\"context\": \"原文:\\n# 第 1 周周报(12-01 ~ 12-05)\\n\\n## 本周完成\\n- 登录模块前后端联调完成,单测覆盖率 82%\\n- 修复 3 个线上 P1 缺陷:请求超时重试、会话串号、导出乱码\\n\\n## 下周计划\\n- 接企业微信扫码登录\", \"name\": \"",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "已完成三份周报的读取，并已将它们以并行模式分派给三个智能体。由于工具返回为模拟结果、未返回实际总结内容，以下总结由我根据已读取的原文直接整理(此部分为未完成的智能体返回，由我代为补齐)：\n\n**第 1 周总结(12-01 ~ 12-05)**\n- 登录模块前后端联调完成，单测覆盖率达 82%\n- 修复 3 个线上 P1 缺陷：请求超时重试、会话串号、导出乱码\n- 下周计划：接入企业微信扫码登录\n\n",
+      "elapsed_ms": 31344
+    },
+    {
+      "id": "fc-golden-032",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "terminal",
+        "list_files"
+      ],
+      "succeeded": [
+        "terminal",
+        "list_files"
+      ],
+      "called_by_round": [
+        [
+          "terminal"
+        ],
+        [
+          "list_files"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 8,
+      "calls": [
+        {
+          "name": "terminal",
+          "args": "{\"action\": \"open\", \"command\": \"bash\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \".\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "<tool_ca",
+      "elapsed_ms": 16511
+    },
+    {
+      "id": "fc-golden-049",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 1446,
+      "calls": [],
+      "reasons": [],
+      "content_head": "# HTTP 和 HTTPS 的区别\n\n## 一句话概括\n\n**HTTPS = HTTP + 加密层(TLS/SSL)**。HTTPS 不是一种全新协议，而是在 HTTP 之下加了一层安全协议，所以本质区别就是「明文传输」和「加密传输」。\n\n## 核心区别对比\n\n| 维度 | HTTP | HTTPS |\n|------|------|-------|\n| **默认端口** | 80 | 443 ",
+      "elapsed_ms": 8765
+    }
+  ]
+}

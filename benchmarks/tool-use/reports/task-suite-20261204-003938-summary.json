@@ -1,0 +1,69 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 1,
+  "passed": 0,
+  "pass_rate": 0.0,
+  "infra_failures": 0,
+  "transport_errors": 0,
+  "budget_hard_stops": 0,
+  "raw_passed": 0,
+  "raw_pass_rate": 0.0,
+  "avg_iterations": 2.0,
+  "avg_elapsed_s": 27.5,
+  "by_domain": {
+    "finance_hr": {
+      "total": 1,
+      "passed": 0
+    }
+  },
+  "results": [
+    {
+      "id": "task-hr-attendance-leave",
+      "domain": "finance_hr",
+      "goal": "查我这个月的出勤记录，再查我还剩几天年假。",
+      "expected_tools": [
+        "hr_my_attendance",
+        "hr_my_leaves"
+      ],
+      "http_status": 200,
+      "elapsed_s": 27.5,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": [
+        "tool",
+        "tool",
+        "assistant"
+      ],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "hr_my_attendance",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'tool': 'hr_my_attendance', 'ok': False, 'errorCode': 'HTTP_401', 'message': 'Invalid internal service ticket'}"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "hr_my_leaves",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'tool': 'hr_my_leaves', 'ok': False, 'errorCode': 'HTTP_401', 'message': 'Invalid internal service ticket'}"
+        }
+      ],
+      "successful_tools": [],
+      "missing": [
+        "hr_my_attendance",
+        "hr_my_leaves"
+      ],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "抱歉，系统目前无法获取您的考勤与假期数据（内部服务凭证失效，HTTP 401）。\n\n建议您：\n1. 稍后再试一次；\n2. 若持续报错，请联系公司 IT/HR 确认内部服务票据是否已过期或需要重新授权。\n\n方便的话，您也可以告诉我具体想看哪个月份（默认是本月 2025-08），我再帮您重试。",
+      "attempts": 1
+    }
+  ]
+}

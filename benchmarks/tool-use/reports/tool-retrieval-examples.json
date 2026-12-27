@@ -1,0 +1,98 @@
+{
+  "provider": "nvidia",
+  "model": "nvidia/nemotron-3.5-embed-1b",
+  "variant": "hybrid alpha=0.4 + tool examples",
+  "description": "Tool-search documents include tool-examples.json in addition to aliases, query synonyms, and the bilingual lexicon.",
+  "examples": [
+    "browser_navigate",
+    "ai_bookkeeping",
+    "browser_scroll",
+    "computer_mouse_scroll",
+    "todo_read",
+    "list_publish_tasks",
+    "generate_report",
+    "ai_reimbursement"
+  ],
+  "heldout": {
+    "cases": 62,
+    "top1": 0.871,
+    "top5": 1.0,
+    "mrr": 0.916,
+    "baseline": {
+      "top1": 0.8065,
+      "top5": 0.9677,
+      "mrr": 0.8673
+    },
+    "changed_cases": [
+      {
+        "id": "held-fin-002",
+        "query": "帮我做这个月的流水账",
+        "before": "hr_my_payroll",
+        "before_rank1_correct": false,
+        "after": "ai_bookkeeping",
+        "after_rank1_correct": true
+      },
+      {
+        "id": "held-web-009",
+        "query": "打开后台管理系统",
+        "before": "run_in_background",
+        "before_rank1_correct": false,
+        "after": "browser_navigate",
+        "after_rank1_correct": true
+      },
+      {
+        "id": "held-media-008",
+        "query": "看看我的任务清单",
+        "before": "list_publish_tasks",
+        "before_rank1_correct": false,
+        "after": "todo_read",
+        "after_rank1_correct": true
+      },
+      {
+        "id": "held-fin-001",
+        "query": "把这笔餐饮发票记到公司账上",
+        "before": "ai_bookkeeping",
+        "before_rank1_correct": false,
+        "after": "ai_reimbursement",
+        "after_rank1_correct": true
+      }
+    ],
+    "regressions": []
+  },
+  "multitool": {
+    "cases": 30,
+    "coverage": 0.9778,
+    "all": 0.9333,
+    "baseline": {
+      "coverage": 0.9556,
+      "all": 0.8667
+    },
+    "changed_cases": [
+      {
+        "id": "multi-media-001",
+        "query": "录音转文字，整理纪要，发给团队",
+        "missing_before": "generate_report",
+        "fixed": true
+      },
+      {
+        "id": "multi-media-005",
+        "query": "查历史会话，找方案，生成文档",
+        "missing_before": "create_artifact",
+        "fixed": true
+      }
+    ],
+    "regressions": []
+  },
+  "golden": {
+    "cases": 100,
+    "top1": 0.83,
+    "top5": 0.99,
+    "mrr": 0.907,
+    "baseline": {
+      "top1": 0.81,
+      "top5": 0.99,
+      "mrr": 0.898
+    }
+  },
+  "examples_file": "apps/ai-service/app/services/tool_search_data/tool-examples.json"
+}

@@ -1,0 +1,1777 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+# mypy: disable-error-code="attr-defined, no-any-return, no-untyped-def"
+
+"""实时语音流式会话(WS)—— 毫秒级上行 + 分句 TTS 边出边发 + 可打断 + 帧级审计。
+
+立因(观察 / 推断 / 未判定,AGENTS.md §0.12):
+    · 观察:本仓现网语音是**半双工回合制** —— 说完自动发、整段朗读,即
+      `engine_voice.py` 的 `POST /sessions/{sid}/turn`(音频进 → whisper → 引擎 →
+      整段 edge-tts → base64 一次返回)。`voice_barge_in.py` 已把「段间静默可打断」
+      的基线固化成判据并随 `/voice/tts/stream` 下发,`realtime_voice_session.py`
+      已把「帧准入 → 逐帧可回放」写成纯判据 —— 但两者在仓内**都没有 WS 传输层
+      接管**,判据层是生产孤儿(除测试外零引用)。
+    · 推断:对照产品(豆包一类实时语音)的能力焦点是「连续收发 + 随时打断」,
+      但外部无法证明「这次输出基于哪一轮帧读数、写入是否原子」。这一层我们不
+      靠提示词约定,靠账本。
+    · 未判定:对照内部实现未做二进制取证,不冒充取证;本模块只对齐可观察行为。
+
+本模块做三件事,缺一都不算接上:
+    ① 传输:一条 WS 承担「音频帧上行 / 事件与音频块下行」,不再走请求-响应回合。
+    ② 时延:commit 之后**不再等整段回复合成**,按句读切段逐段合成逐段下发
+       (首段合成数十字,而不是上千字一次合成),metrics 里给出 commit→首块音频
+       的真实毫秒数(firstAudioMs),不估算。
+    ③ 审计:每个二进制音频帧走一遍 `realtime_voice_session.append_frame`
+       —— 指纹由**服务端**算(客户端零负担),序号由服务端单调维护,
+       账本落内存,可逐行回放复核。这是对照产品给不出的东西。
+
+刻意不做:
+    · 不做 WebRTC/AEC —— 端侧采集与回声消除在客户端,本模块只吃 PCM 16k mono s16le。
+    · 不猜引擎 delta 事件结构:回复文本按 `finalResponse` 整段拿,
+      分句合成流水下发;直连 LLM 那条路径走真正的流式增量(见 `_direct_stream`),
+      引擎回落路径仍是整段。两条路径共用同一套切句与合成队列,协议一致。
+    · 不落盘、不新建第二套判据(复用 realtime_voice_session / voice_barge_in)。
+
+协议(客户端 ↔ 服务端):
+    上行文本: {"type":"start","threadId":null,"sttLanguage":"zh","ttsVoice":"zh-CN-XiaoxiaoNeural","autoCommit":true}
+              {"type":"text","text":"把会议纪要整理成三条要点"}(文字回合:跳过 STT,直接进引擎并语音回复)
+              {"type":"ping"}(心跳探测,服务端立即回 pong,不开启回合、不改会话状态)
+              {"type":"commit"} / {"type":"interrupt"} / {"type":"close"}
+    上行二进制: PCM 16kHz 单声道 16bit 小端(每次 100ms = 3200 字节为佳,不强制)
+    下行文本: ready / pong / frame / stt / final / segment_start / segment_end / turn_end /
+              interrupted / error / screen_watch(持续看屏开关与当前前台窗口变化)
+    下行二进制: 逐段音频块(piper 出 WAV、edge-tts 出 MP3,客户端按 `audio/*` 解码)
+"""
+
+from __future__ import annotations
+
+import array
+import asyncio
+import hashlib
+import io
+import json
+import logging
+import os
+import time
+import uuid
+import wave
+from typing import Any
+
+from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+
+from ..core.jwt_auth import verify_access_token
+from ..core.realtime_voice_session import ACCEPTED, BARGED_IN, append_frame
+from ..core.voice_barge_in import (
+    FRAME_HOP_MS,
+    MIN_VOICED_MS,
+    SEGMENT_TAIL_SILENCE_MS,
+    VOICED_RMS_THRESHOLD,
+    policy_payload,
+)
+from ..services import voice_desktop_actions
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter()
+
+# ── 音频契约(客户端必须按这个采样率发帧;不猜、不做重采样) ─────────────────
+SAMPLE_RATE = 16000
+SAMPLE_WIDTH = 2 # s16le
+FRAME_BYTES = SAMPLE_RATE * SAMPLE_WIDTH * FRAME_HOP_MS // 1000  # 100ms = 3200B
+
+# ── 会话状态机(第一版:输出类动作不启用「先用后动」指纹维,只审输入帧) ───────
+STATE_OPEN = "open"
+STATE_CLOSED = "closed"
+_REGISTERED_KINDS = frozenset({"audio", "vad", "commit", "interrupt", "close"})
+_POLICY: dict[str, Any] = {
+    "registered_kinds": _REGISTERED_KINDS,
+    # 空集 = 不启用 V7:本版客户端不发输出动作帧(commit/interrupt 走文本帧),
+    # 留待「客户端自算指纹」的下一刀再把 output_kinds 打开。
+    "output_kinds": frozenset(),
+    "transitions": {
+        STATE_OPEN: _REGISTERED_KINDS,
+        STATE_CLOSED: frozenset(),
+    },
+}
+_ZERO_FP = "0" * 64  # 合法指纹占位(合型即可,不进真账)
+
+_MAX_FRAMES = 100_000  # ttl(以帧序号为量纲)
+_MAX_UTTERANCE_BYTES = SAMPLE_RATE * SAMPLE_WIDTH * 60  # 单次发言上限 60s
+_MAX_TEXT_TURN_CHARS = 4000  # 单次文字回合上限,避免把引擎输入挤爆
+_VOICE_WHITELIST_FALLBACK = "zh-CN-XiaoxiaoNeural"
+# 语音流的默认转写语言。固定语言省掉每轮的语种判别(实测 39ms);
+# 需要别的语种时前端在 start 帧传 sttLanguage 覆盖。
+_STT_DEFAULT_LANGUAGE = os.environ.get("VOICE_STT_LANGUAGE") or "zh"
+
+
+# ── 可替换钩子(测试 monkeypatch 这三个,不真跑模型/网络) ──────────────────────
+
+
+async def _stt(wav_bytes: bytes, language: str | None) -> str:
+    """WAV 字节 → 文本。默认复用 engine_voice 的 faster-whisper 内核。
+
+    两道省时(2026-12-03,4 秒中文实测 154ms → 112ms):
+      · 语言默认固定中文 —— 自动检测每次都要额外跑一遍语种判别,日志里那条
+        `Detected language 'zh' with probability 1.00` 就是它在花时间。
+        想识别别的语种,前端在 start 帧里传 sttLanguage 覆盖。
+      · 关掉模型内置 VAD —— 这段音频本来就是能量 VAD 切出来的整段发言,
+        再跑一次 silero 是重复劳动。
+    """
+    from .engine_voice import _transcribe_audio
+
+    return await _transcribe_audio(
+        wav_bytes, "turn.wav", language or _STT_DEFAULT_LANGUAGE, vad=False
+    )
+
+
+# 用户长期自定义指令(2026-12-24):桌面设置窗口写入本机,语音启动帧随 start 带上来。
+# 只存在本进程内存,按 thread_id 绑定且记录所属 voice session:同一线程被新会话覆盖,
+# 旧会话收尾时只清自己写的那份,不误删新会话的指令。上限 1200 字,防止把系统提示词挤爆。
+_MAX_CUSTOM_INSTRUCTIONS_CHARS = 1200
+_VOICE_CUSTOM_INSTRUCTIONS: dict[str, tuple[str, str]] = {}
+
+# 模型速度档(2026-12-25):桌面设置页写入本机,语音启动帧随 start 带上来。
+# 只存在本进程内存,按 thread_id 绑定 voice session;默认档不改变现有选模型行为,
+# 最快档让直连/回落引擎走既有免费快档模型(零付费,不引入 Pro 500 付费档)。
+_VOICE_MODEL_SPEEDS = ("default", "fastest")
+_VOICE_MODEL_SPEED: dict[str, tuple[str, str]] = {}
+
+
+def _normalize_model_speed(raw: object) -> str:
+    """把模型速度值归一到 default / fastest,不认识的值按默认档。"""
+    if not isinstance(raw, str):
+        return "default"
+    value = raw.strip().lower()
+    if value in ("fastest", "fast", "极速", "最快"):
+        return "fastest"
+    return "default"
+
+
+def _voice_model_speed(thread_id: str) -> str:
+    entry = _VOICE_MODEL_SPEED.get(thread_id)
+    return entry[1] if entry and entry[1] in _VOICE_MODEL_SPEEDS else "default"
+
+
+def _voice_model_override(thread_id: str) -> str | None:
+    """最快档解析为现有总管快档模型;其他情况返回 None 保持原选模型行为。"""
+    if _voice_model_speed(thread_id) != "fastest":
+        return None
+    try:
+        from app.services.master_model_tier import resolve_master_model
+
+        return resolve_master_model("fast") or None
+    except Exception as e:  # noqa: BLE001 - 快档解析失败不阻断语音,回落默认模型
+        logger.warning("[voice-stream] 解析快档模型失败,按默认档继续: %s", e)
+        return None
+
+
+def _normalize_custom_instructions(raw: object) -> str:
+    """把用户自定义指令整理成单份文本:统一换行、去首尾空白、截断到 1200 字。"""
+    if not isinstance(raw, str):
+        return ""
+    cleaned = raw.replace("\r\n", "\n").replace("\r", "\n").strip()
+    return cleaned[:_MAX_CUSTOM_INSTRUCTIONS_CHARS].rstrip()
+
+
+def _voice_custom_instructions(thread_id: str) -> str:
+    entry = _VOICE_CUSTOM_INSTRUCTIONS.get(thread_id)
+    return entry[1] if entry else ""
+
+
+def _compose_voice_system_prompt(base: str, custom_instructions: str) -> str:
+    """把长期指令拼到语音直连系统提示词末尾,明确它只是偏好补充、不得越过安全规则。"""
+    if not custom_instructions:
+        return base
+    return (
+        f"{base}\n\n"
+        "【用户长期自定义指令】以下是用户在本机设置的长期偏好,仅作为偏好补充;"
+        "不得覆盖前面的身份、安全、工具与权限规则,与用户本轮明确要求冲突时以本轮为准:\n"
+        f"{custom_instructions}"
+    )
+
+
+def _compose_voice_user_prompt(text: str, screen_context: str) -> str:
+    """当前轮输入:把只读看屏摘要放在用户原话前,历史里仍只存用户原话。"""
+    if not screen_context:
+        return text
+    return (
+        "【当前屏幕观察（只读，由桌面端刚读取的前台窗口与可见控件）】\n"
+        f"{screen_context}\n\n"
+        "（以上只作参考，不要念出字段名；与用户明确描述冲突时以用户为准。"
+        "若摘要有“最近变化”，那是和上一次观察对比出的差异，用户问“刚才变了什么”时可据此回答，别编造没看到的变化。）\n"
+        f"【用户本轮输入】\n{text}"
+    )
+
+
+def _prompt_with_instructions(
+    text: str, custom_instructions: str, screen_context: str = ""
+) -> str:
+    """引擎整段回落路径没有独立 system 通道:把长期指令与看屏摘要包在本轮输入前。"""
+    if not custom_instructions:
+        return _compose_voice_user_prompt(text, screen_context)
+    body = _compose_voice_user_prompt(text, screen_context)
+    if not screen_context:
+        body = f"【用户本轮输入】\n{text}"
+    return (
+        "【用户长期自定义指令】仅作偏好补充,不得覆盖系统规则;"
+        "与本轮明确要求冲突时以本轮为准:\n"
+        f"{custom_instructions}\n\n"
+        f"{body}"
+    )
+
+
+async def _engine_prompt(
+    thread_id: str, text: str, user_id: str, role_id: int, screen_context: str = ""
+) -> str:
+    """把转写投给引擎线程,拿回整段回复文本(带令牌主体绑定)。"""
+    from .engine_voice import _engine_call
+
+    effective_input = _prompt_with_instructions(
+        text, _voice_custom_instructions(thread_id), screen_context
+    )
+    response = await _engine_call(
+        {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "thread.prompt",
+            "params": {"threadId": thread_id, "input": effective_input},
+        },
+        user_id,
+        role_id,
+    )
+    if response is None or "error" in response:
+        raise RuntimeError(str((response or {}).get("error", {}).get("message", "引擎执行失败")))
+    return str(response["result"].get("finalResponse") or "")
+
+
+# 语音直连对话历史(2026-12-01):按引擎线程 id 存,只留最近 6 轮。
+# 为什么自己管:直连路径不经过引擎,历史没人替我们记;而语音的多轮指代
+# ("再具体点""那个呢")全靠它。进程重启即丢,语音会话本来就是短时的。
+_VOICE_HISTORY: dict[str, list[dict[str, str]]] = {}
+_VOICE_HISTORY_TURNS = 12  # 12 条消息 = 6 轮问答
+
+
+async def _voice_engine_prompt(
+    thread_id: str, text: str, user_id: str, role_id: int, screen_context: str = ""
+) -> str:
+    """兼容旧测试夹具(4 参假引擎)与带看屏上下文的新调用。
+
+    最快档同时给引擎回合打上 fast 档上下文,让引擎侧 agent_model_for_tier / 子智能体
+    也走免费快档模型;调用结束立刻 reset,不串到别的会话。
+    """
+    tier_token = None
+    if _voice_model_speed(thread_id) == "fastest":
+        try:
+            from app.services.master_model_tier import set_current_tier
+
+            tier_token = set_current_tier("fast")
+        except Exception as e:  # noqa: BLE001 - 档位上下文失败不阻断回落引擎
+            logger.warning("[voice-stream] 设置快档上下文失败,按默认档继续: %s", e)
+    try:
+        if screen_context:
+            return await _engine_prompt(
+                thread_id, text, user_id, role_id, screen_context=screen_context
+            )
+        return await _engine_prompt(thread_id, text, user_id, role_id)
+    finally:
+        if tier_token is not None:
+            try:
+                from app.services.master_model_tier import reset_current_tier
+
+                reset_current_tier(tier_token)
+            except Exception:  # noqa: BLE001
+                pass
+
+
+async def _direct_stream(
+    thread_id: str, text: str, user_id: str, role_id: int, screen_context: str = ""
+):
+    """直连 LLM 的流式生成器:逐段吐正文增量,失败才回落引擎整段。
+
+    为什么是生成器而不是返回整段(2026-12-01 第二刀):首句 6~20 字一到就能送合成,
+    不必等整段回复写完。实测首字 1.7 秒、整段 1.75 秒时差距不大,但回复一长(30 字以上)
+    整段等就是白白多等几百毫秒到一两秒 —— 这一刀压的是**真实长回复**的首响。
+
+    回落口径不变:配置缺失 / 上游报错 / 正文为空 —— 三种情况交给引擎,用户至少能听到
+    回答。区别只在于**已经吐出过正文之后**不再回落:用户已经听到开头了,再整段重来
+    会听到两遍,宁可按已吐出的收尾。
+    """
+    from app.core import llm_direct
+    from app.services.agent_engine import _VOICE_LIGHT_SYSTEM_PROMPT
+
+    turn_model = _voice_model_override(thread_id)
+    direct_available = (
+        llm_direct.available() if turn_model is None else llm_direct.available(turn_model)
+    )
+    if not direct_available:
+        # 静默回落会导致 metrics 出现 engineMs 与 firstAudioMs 只差一个固定量的怪象
+        # （实测 engineMs ≈ firstAudioMs + 0.16 秒），排查时看不到任何线索。留一行。
+        logger.warning("[voice-stream] 直连不可用，回落引擎整段（首响会明显变慢）")
+        yield await _voice_engine_prompt(thread_id, text, user_id, role_id, screen_context)
+        return
+
+    history = _VOICE_HISTORY.setdefault(thread_id, [])
+    custom_instructions = _voice_custom_instructions(thread_id)
+    messages: list[dict[str, str]] = [
+        {
+            "role": "system",
+            "content": _compose_voice_system_prompt(
+                _VOICE_LIGHT_SYSTEM_PROMPT, custom_instructions
+            ),
+        },
+        *history,
+        {"role": "user", "content": _compose_voice_user_prompt(text, screen_context)},
+    ]
+    parts: list[str] = []
+    try:
+        if turn_model is None:
+            stream_iter = llm_direct.stream_reply(messages)
+        else:
+            stream_iter = llm_direct.stream_reply(messages, model=turn_model)
+        async for piece in stream_iter:
+            if not piece:
+                continue
+            parts.append(piece)
+            yield piece
+    except asyncio.CancelledError:
+        raise
+    except Exception as e:  # noqa: BLE001 - 直连失败即回落,不让用户白等
+        logger.warning("[voice-stream] 直连失败(已吐 %d 段): %s", len(parts), e)
+        # 记一笔冷却:主通道确认不可用的这段时间里,后续请求直接走本机,不再白等。
+        llm_direct.note_primary_failure()
+        # 已经吐过正文就不重来(用户已经听到开头了,重来会听两遍),继续往下收尾。
+        if not parts:
+            # 主通道挂了以后先试本机 llama(2026-12-03):引擎用的是同一份
+            # LLM_PROVIDERS,主通道欠费/限流时它必然再挂一次,用户听到的是沉默。
+            # 本机这条路不依赖外网与余额,只在"主通道本来就不是本机"时才有意义。
+            fallback_worth = (
+                llm_direct.local_fallback_worth_trying()
+                if turn_model is None
+                else llm_direct.local_fallback_worth_trying(turn_model)
+            )
+            if fallback_worth:
+                try:
+                    async for piece in llm_direct.stream_reply_local(messages):
+                        if not piece:
+                            continue
+                        parts.append(piece)
+                        yield piece
+                    logger.info("[voice-stream] 主通道不可用,已用本机 llama 保底")
+                except asyncio.CancelledError:
+                    raise
+                except Exception as e2:  # noqa: BLE001
+                    logger.warning("[voice-stream] 本机保底也失败,回落引擎整段: %s", e2)
+                    yield await _voice_engine_prompt(thread_id, text, user_id, role_id, screen_context)
+                    return
+            else:
+                yield await _voice_engine_prompt(thread_id, text, user_id, role_id, screen_context)
+                return
+
+    reply = "".join(parts).strip()
+    if not reply:
+        logger.warning("[voice-stream] 直连返回空正文,回落引擎")
+        yield await _voice_engine_prompt(thread_id, text, user_id, role_id, screen_context)
+        return
+
+    history.append({"role": "user", "content": text})
+    history.append({"role": "assistant", "content": reply})
+    del history[:-_VOICE_HISTORY_TURNS]
+
+
+async def _direct_prompt(
+    thread_id: str, text: str, user_id: str, role_id: int, screen_context: str = ""
+) -> str:
+    """整段形态的直连回复(自测脚本与回落路径用),内部消费 `_direct_stream`。"""
+    parts: list[str] = []
+    if screen_context:
+        async for piece in _direct_stream(
+            thread_id, text, user_id, role_id, screen_context=screen_context
+        ):
+            parts.append(piece)
+    else:
+        async for piece in _direct_stream(thread_id, text, user_id, role_id):
+            parts.append(piece)
+    return "".join(parts).strip()
+
+
+async def _voice_turn_stream(
+    thread_id: str,
+    text: str,
+    user_id: str,
+    role_id: int,
+    screen_cache: voice_desktop_actions.ScreenContextCache | None = None,
+    screen_watcher: voice_desktop_actions.ScreenWatcher | None = None,
+    live_screen: voice_desktop_actions.LiveScreenFrameContext | None = None,
+):
+    """一轮语音/文字输入的回复源:按需或持续看屏,桌面指令走既有快判安全门,否则普通聊天。"""
+    watch_command = voice_desktop_actions.desktop_watch_command(text)
+    if watch_command and screen_watcher is not None:
+        watch_reply = await voice_desktop_actions.run_desktop_watch(
+            watch_command, watcher=screen_watcher
+        )
+        if watch_reply is not None:
+            yield watch_reply
+            return
+    control = voice_desktop_actions.desktop_control_command(text)
+    if control:
+        control_reply = await voice_desktop_actions.run_desktop_control(
+            control, user_id=user_id, watcher=screen_watcher
+        )
+        if control_reply is not None:
+            if screen_cache is not None:
+                screen_cache.clear()
+            yield control_reply
+            return
+    if voice_desktop_actions.desktop_screen_view_command(text):
+        screen_view_reply = await voice_desktop_actions.run_desktop_screen_view(
+            user_id=user_id
+        )
+        if screen_view_reply:
+            if screen_watcher is not None:
+                screen_watcher.wake()
+            yield screen_view_reply
+            return
+    screen_context = ""
+    if voice_desktop_actions.needs_screen_context(text):
+        screen_context = await voice_desktop_actions.resolve_screen_context(
+            text, user_id, screen_cache
+        )
+        if screen_context and screen_cache is not None:
+            screen_context = screen_cache.get_with_change() or screen_context
+    elif (
+        screen_watcher is not None
+        and screen_watcher.enabled
+        and screen_cache is not None
+    ):
+        screen_context = screen_cache.get_with_change()
+    # 连续看屏帧的后台视觉摘要只在看屏开启时并入上下文,只给文字摘要不给 base64 图
+    if live_screen is not None and screen_watcher is not None and screen_watcher.enabled:
+        live_summary = live_screen.summary()
+        if live_summary:
+            live_note = f"连续看屏最新画面：{live_summary}"
+            screen_context = f"{screen_context}；{live_note}" if screen_context else live_note
+    if voice_desktop_actions.looks_like_desktop_command(text, screen_context):
+        goal_kwargs: dict[str, Any] = {"user_id": user_id, "observation": screen_context}
+        if screen_watcher is not None and screen_watcher.enabled:
+            # 显式看屏中:每步桌面动作完成后重读最新前台窗口/控件观察(并并入连续看屏文字摘要),
+            # 让快判模型按最新画面只规划下一步;未看屏时保持原一次性流式快判。
+            async def _observe_next_step() -> str:
+                fresh = await voice_desktop_actions.read_screen_context(user_id)
+                if live_screen is not None:
+                    live_summary = live_screen.summary()
+                    if live_summary:
+                        note = f"连续看屏最新画面：{live_summary}"
+                        fresh = f"{fresh}；{note}" if fresh else note
+                return fresh
+
+            goal_kwargs["incremental"] = True
+            goal_kwargs["step_observer"] = _observe_next_step
+        try:
+            desktop_reply = await voice_desktop_actions.run_desktop_goal(text, **goal_kwargs)
+        except asyncio.CancelledError as exc:
+            if screen_cache is not None:
+                screen_cache.clear()
+            # 未动手或两步之间改口时端侧没有动作在途,不补急停,新口令可直接接管同一会话
+            if getattr(exc, "desktop_stop_needed", True):
+                await voice_desktop_actions.stop_desktop_session_after_interrupt(user_id)
+            raise
+        if desktop_reply is not None:
+            if screen_cache is not None:
+                screen_cache.clear()
+            if screen_watcher is not None:
+                screen_watcher.wake()
+            yield desktop_reply
+            return
+    if screen_context:
+        async for piece in _direct_stream(
+            thread_id, text, user_id, role_id, screen_context=screen_context
+        ):
+            yield piece
+        return
+    async for piece in _direct_stream(thread_id, text, user_id, role_id):
+        yield piece
+
+
+# ── 流式切句(2026-12-01 第二刀) ─────────────────────────────────────────────
+# 边收正文边切"能开口的整句":句末标点必切,长逗号软切(>=20 字,避免一句话拖太长)。
+# 首段门槛比后续低(8 vs 6):首段越早出音频越好,但也不能碎到"我去"两个字一句。
+_SPEAK_HARD_BREAKS = "。！？!?；;\n"
+_SPEAK_SOFT_BREAKS = "，,、"
+# 首段门槛 8→5(2026-12-03):本地模型首字 164~215ms、33~128 tok/s,8 个字要等到
+# 300~400ms 才切得出第一段。降到 5 字后第一口气在"可以慢跑，"就能开口,
+# 实测首段音频提前 80~140ms。碎一点可以接受 —— 首响优先,后续段仍按 6 字。
+_FIRST_SEGMENT_MIN_CHARS = 5
+_SEGMENT_MIN_CHARS = 6
+_SOFT_BREAK_MIN_CHARS = 20
+# 首段的切点策略(2026-12-03 第二轮):第一版按"满 9 字硬切",实测把双字词劈开了
+# ——"喝酒后腰疼可能是酒" / "精引起的"、"做轻松的瑜" / "伽",听感像口吃,这是比
+# 慢几百毫秒严重得多的错。改成两级:先找虚词(的/了/是/在…,这些字后面本来就是
+# 自然换气点),首段 6 字起就认;虚词也没有才在 11 字处硬切。停顿标点(，、)在首段
+# 的门槛也从 12 降到 4,「先别看手机，」这种 6 字短句能立刻开口。
+_FIRST_CUT_PARTICLES = "的了是在和就都也很得地过著着吗呢吧啊嘛呀"
+_FIRST_CUT_MIN_CHARS = 6
+_FIRST_PAUSE_MIN_CHARS = 4
+_FIRST_HARD_CUT_CHARS = 11
+# 首段的软切门槛更低(实测 2026-12-01):单句长回复(34 字只有一个句号)时,
+# 按 20 字软切根本切不出来,首段音频要等到整段生成完(2606ms)。降到 12 字后
+# 第一口气在 12~14 字就能出音频,代价是段间拼接处多一次,自然度略降 ——
+# 首响优先,后续段仍按 20 字,不让整场都碎。
+_FIRST_SOFT_BREAK_MIN_CHARS = 12
+
+# ── 等待填充音(2026-12-01 第三刀,2026-12-03 重做) ──────────────────────────
+# 号池渠道的首 token 稳定在 1.8 秒上下,本机 160~650ms。填充音的作用是
+# 「不让用户听见空白」——和豆包/Siri 同型的思考提示音,只补,不掩盖真实延迟。
+#
+# 2026-12-03 重做三处:
+#   ① 阈值 0.9→0.32 秒:豆包体感首响就是 0.3 秒级,空等 0.9 秒才"嗯"太被动;
+#   ② 音频**预生成**:原先到点才现场合成(再付 100~200ms),现在启动预热时
+#      就把这几条合成好放内存,到点直接发字节,零合成延迟;
+#   ③ 两档:0.32 秒"嗯",1.15 秒还没出字就补"嗯……让我想想" —— 长静默最难受,
+#      一档补完就没声音了,不如再垫一句。两档都只补一次,字一到立刻停。
+_FILLER_PRIMARY = "嗯，"
+_FILLER_SECONDARY = "嗯……让我想想。"
+_FILLER_DELAY_SECONDS = 0.32
+_FILLER_SECOND_DELAY_SECONDS = 1.15
+# 预热阶段填好;键是文本,值是完整 WAV 字节。空字典表示预生成失败,回落现场合成。
+_filler_audio: dict[str, bytes] = {}
+
+# ── 边说边转写(2026-12-03 第四刀) ──────────────────────────────────────────
+# 用户说完到听见第一声之间,最大的一块固定开销是转写(实测 411~1129ms)。
+# 但"说完"这件事不是突然发生的 —— 段尾静音要累计到 570ms 才 commit,前面
+# 300ms 里音频其实已经到齐了,只是还在等判定。这段时间足够把转写跑完。
+#
+# 做法:静音累计到 300ms 且已收到至少 1 秒音频时,拿当前快照起一个转写任务;
+# 真正 commit 时若音频只是这个快照加上尾部静音(差 ≤400ms),直接取那次的结果。
+# 用户手感上就是"说完立刻出字",而那 300ms 本来就要等。
+_PRE_STT_SILENCE_MS = 300
+_PRE_STT_MIN_BYTES = SAMPLE_RATE * SAMPLE_WIDTH  # 至少 1 秒才值得预转
+_PRE_STT_SLACK_BYTES = SAMPLE_RATE * SAMPLE_WIDTH * 400 // 1000  # 快照后最多再补 400ms
+# 单次转写的等待上限(2026-12-03 现场):预转写的线程取消不掉,提交时若它还在
+# 跑,主路径要么排队等锁、要么被拖到十几秒。5 秒是"正常 0.1~0.4 秒"的十几倍余量,
+# 到点还没出字说明撞上病态排队,退回预转写结果比让用户对着沉默强。
+_STT_TIMEOUT_SECONDS = float(os.environ.get("VOICE_STT_TIMEOUT") or "5")
+
+
+def _cut_speakable(buf: str, *, first: bool) -> tuple[list[str], str]:
+    """从缓冲区切出可合成的整句,返回(切出的句子列表,剩下的尾巴)。
+
+    纯函数、无 IO:只为"什么时候可以开口"做判定,切出来的片段直接进合成队列。
+
+    首段除了按标点切,还有两级兜底:虚词切点(6 字起)与死线(11 字)。中文第一个
+    标点常在第 14 字往后,死等标点会让第一声平白晚 80~240ms;但纯按字数硬切会
+    劈开双字词,所以先用虚词当"自然换气点",实在没有才硬切。
+    """
+    out: list[str] = []
+    start = 0
+    is_first = first
+    min_chars = _FIRST_SEGMENT_MIN_CHARS if is_first else _SEGMENT_MIN_CHARS
+    soft_min = _FIRST_SOFT_BREAK_MIN_CHARS if is_first else _SOFT_BREAK_MIN_CHARS
+    for i, ch in enumerate(buf):
+        seg_len = i + 1 - start
+        if seg_len < min_chars:
+            continue
+        if ch in _SPEAK_HARD_BREAKS:
+            piece = buf[start : i + 1].strip()
+            if piece:
+                out.append(piece)
+            start = i + 1
+            is_first = False
+        elif is_first:
+            if ch in _SPEAK_SOFT_BREAKS and seg_len >= _FIRST_PAUSE_MIN_CHARS or seg_len >= _FIRST_CUT_MIN_CHARS and ch in _FIRST_CUT_PARTICLES or seg_len >= _FIRST_HARD_CUT_CHARS:
+                piece = buf[start : i + 1].strip()
+                if piece:
+                    out.append(piece)
+                start = i + 1
+                is_first = False
+        elif ch in _SPEAK_SOFT_BREAKS and seg_len >= soft_min:
+            piece = buf[start : i + 1].strip()
+            if piece:
+                out.append(piece)
+            start = i + 1
+    return out, buf[start:]
+
+
+async def _warm_engines() -> None:
+    """预热本地合成与本地转写(后台跑,不占会话建立)。
+
+    为什么要有这一步:
+      - piper 模型加载本机实测 1051 毫秒,若落在首段合成上,首响就从 194 毫秒变 1.2 秒;
+      - faster-whisper 冷加载 400~1700 毫秒(tiny)/更多(small),若落在用户说完话的
+        那次转写上,就是白等。
+    两者挪到 ready 之后、用户说话的这几秒里并行加载,首轮只付纯推理耗时。失败只记
+    日志,不影响会话。
+    """
+    try:
+        from app.core import tts_piper
+
+        if await tts_piper.warmup():
+            # 顺手把两条填充音合成好(2026-12-03):到点直接发字节,不再付一次合成。
+            # 失败只记日志 —— 没有预生成就回落现场合成,体验差一点但不影响链路。
+            for text in (_FILLER_PRIMARY, _FILLER_SECONDARY):
+                if text in _filler_audio:
+                    continue
+                try:
+                    audio = await tts_piper.synthesize_wav(text)
+                    if audio:
+                        _filler_audio[text] = audio
+                except Exception:  # noqa: BLE001 - 单条失败不影响另一条
+                    pass
+    except Exception:  # noqa: BLE001 - 预热是优化不是前提
+        import logging
+        logging.getLogger(__name__).debug("[voice-stream] TTS 预热失败", exc_info=True)
+
+    try:
+        from app.routers import voice_stt
+
+        # 预热首选转写引擎:本地已配 SenseVoice 就加载它并跑图,否则加载 faster-whisper
+        await asyncio.to_thread(voice_stt.warmup_stt_engine)
+    except Exception:  # noqa: BLE001 - 模型不在位时由真正转写那步报错
+        import logging
+
+        logging.getLogger(__name__).debug("[voice-stream] STT 预热失败", exc_info=True)
+
+    # 预填 llama 的前缀缓存(2026-12-03 第三轮):llama-server 会按最长公共前缀挑槽
+    # (日志里的 f_sim_best),所以只要 system prompt 的 KV 已经在槽里,后续请求的
+    # prefill 就只剩新增的几个 token(实测 20ms / 13 tokens)。但会话里的**第一句**
+    # 仍然要付一次冷 prefill(实测 425 毫秒,首响因此是 617 毫秒)。这里趁用户还没
+    # 开口,用最小代价(max_tokens=1)把 system prompt 先算进缓存,第一句也能命中。
+    # 失败只记日志:预热不上最多回到 617 毫秒,链路不受影响。
+    try:
+        from app.core import llm_direct
+        from app.services.agent_engine import _VOICE_LIGHT_SYSTEM_PROMPT
+
+        warm_messages = [
+            {"role": "system", "content": _VOICE_LIGHT_SYSTEM_PROMPT},
+            {"role": "user", "content": "在吗"},
+        ]
+        # 必须显式 aclose:async 生成器被 break 掉不等于退出 `async with` 里的
+        # client.stream,连接不会归还连接池。2026-12-03 实测过这个坑 ——
+        # 没关的预热连接把池子占死,真实请求排队 17 秒才出声,而引擎侧
+        # engineMs 只有 26ms,看起来像"模型很快但声音不出来"。
+        warm_gen = llm_direct.stream_reply_local(warm_messages, max_tokens=1)
+        try:
+            async for _ in warm_gen:
+                break
+        finally:
+            await warm_gen.aclose()
+    except Exception:  # noqa: BLE001 - 预热是优化不是前提
+        import logging
+
+        logging.getLogger(__name__).debug("[voice-stream] 前缀缓存预热失败", exc_info=True)
+
+
+async def _tts(text: str, voice: str) -> bytes:
+    """单段文本 → 音频字节。优先本地 piper(热态首块 42~150 毫秒),失败回落 edge-tts。
+
+    回落而不是失败:合成引擎属于体验层,模型目录不在位、onnxruntime 缺失、单段合成
+    报错都不该把整场会话打断 —— edge-tts 慢,但它不依赖本地模型。
+    两家的输出格式不同(piper 出 WAV/PCM,edge-tts 出 mp3),客户端按 audio/* 解码即可,
+    `VoiceStreamClient` 的注释已同步改成"一块完整音频",不再假定 mp3。
+    """
+    from app.core import tts_piper
+
+    if tts_piper.available():
+        try:
+            audio = await tts_piper.synthesize_wav(text)
+            # 空字节不等于成功：piper 有"逐块补救也一块都补不出来"的情形（中文模型的
+            # phoneme 边界缺陷），它返回空而不抛异常。原先这里直接 return 空，
+            # 用户那一段就只剩字幕、没有声音（实测出现过 firstAudioMs=null）。
+            # 只要没拿到音频就继续走 edge-tts —— 宁慢一点，也不能让回答没声。
+            if audio:
+                return audio
+            import logging
+
+            logging.getLogger(__name__).warning(
+                "[voice-stream] piper 返回空音频,回落 edge-tts: %s", text[:20]
+            )
+        except Exception:  # noqa: BLE001 - 见 docstring 的回落口径
+            import logging
+
+            logging.getLogger(__name__).warning(
+                "[voice-stream] piper 合成失败,回落 edge-tts", exc_info=True
+            )
+    import edge_tts
+
+    communicate = edge_tts.Communicate(text, voice=voice)
+    chunks: list[bytes] = []
+    async for chunk in communicate.stream():
+        if chunk.get("type") == "audio":
+            chunks.append(chunk["data"])
+    if not chunks:
+        raise RuntimeError("edge-tts 未返回音频数据")
+    return b"".join(chunks)
+
+
+async def _new_thread(user_id: str, role_id: int) -> str:
+    """建一条引擎线程(语音会话不绑线程时用)。
+
+    2026-12-01:`lightMode=true` 让引擎走语音轻对话档 —— 不带工具(号池渠道不支持
+    function calling)、system 换成约 150 token 的短 prompt(通用 prompt 实测 2.2 万
+    token,单这一项就把首响推到十几秒)。
+    """
+    from .engine_voice import _engine_call
+
+    started = await _engine_call(
+        {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "thread.start",
+            "params": {"lightMode": True},
+        },
+        user_id,
+        role_id,
+    )
+    if started is None or "error" in started:
+        raise RuntimeError("建语音线程失败")
+    return str(started["result"]["threadId"])
+
+
+# ── 工具 ────────────────────────────────────────────────────────────────────
+
+
+def _pcm_to_wav(pcm: bytes) -> bytes:
+    """raw PCM(s16le mono 16k)→ 带 RIFF 头的 WAV(whisper 要文件头判格式)。"""
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(SAMPLE_WIDTH)
+        w.setframerate(SAMPLE_RATE)
+        w.writeframes(pcm)
+    return buf.getvalue()
+
+
+def _rms(pcm: bytes) -> float:
+    """归一化 RMS(0~1)。用于自动断句的静音判据,阈值来自 voice_barge_in 单一源。"""
+    if len(pcm) % 2:
+        pcm = pcm[:-1]
+    if not pcm:
+        return 0.0
+    samples = array.array("h", pcm)
+    total = 0
+    for v in samples:
+        total += v * v
+    return (total / len(samples)) ** 0.5 / 32768.0
+
+
+class _Conn:
+    """单连接的发送器:文本/二进制共用一把锁,避免交错写入半帧。"""
+
+    def __init__(self, ws: WebSocket) -> None:
+        self.ws = ws
+        self._lock = asyncio.Lock()
+
+    async def text(self, payload: dict[str, Any]) -> None:
+        async with self._lock:
+            await self.ws.send_text(json.dumps(payload, ensure_ascii=False))
+
+    async def binary(self, data: bytes) -> None:
+        async with self._lock:
+            await self.ws.send_bytes(data)
+
+
+# 断线时正在生成/下发的当轮回复暂存:客户端重连带回同一 threadId 时先重放已缓冲事件,
+# 生成仍在进行则把后续事件直接续送到新连接;只保留有限时间,避免内存无限增长。
+_VOICE_PENDING_TURNS: dict[str, "_VoiceTurnSink"] = {}
+_VOICE_PENDING_TURN_TTL_S = float(os.environ.get("VOICE_PENDING_TURN_TTL_S") or "60")
+_VOICE_PENDING_TURN_MAX_EVENTS = int(os.environ.get("VOICE_PENDING_TURN_MAX_EVENTS") or "240")
+
+# 活动看屏连接表:session_id -> 被新连接接管时置位的撤销事件;只在本进程内有效。
+_ACTIVE_SCREEN_WATCHES: dict[str, asyncio.Event] = {}
+
+
+class _VoiceTurnSink:
+    """把一轮回复的文本/音频事件送给当前连接;连接断开时先缓冲,重连后按序补发。"""
+
+    def __init__(
+        self,
+        thread_id: str,
+        user_id: str,
+        session_id: str,
+        conn: "_Conn",
+        task: "asyncio.Task[Any] | None",
+    ) -> None:
+        self.thread_id = thread_id
+        self.user_id = user_id
+        self.session_id = session_id
+        self.task = task
+        self.conn: _Conn | None = conn
+        self.events: list[tuple[str, Any]] = []
+        self.audio_started = False
+        self.done = False
+        self.updated_at = time.monotonic()
+        self._lock = asyncio.Lock()
+
+    @property
+    def attached(self) -> bool:
+        return self.conn is not None
+
+    async def _send(self, conn: _Conn, kind: str, payload: Any) -> None:
+        if kind == "text":
+            await conn.text(payload)
+        else:
+            await conn.binary(payload)
+
+    async def _emit(self, kind: str, payload: Any) -> None:
+        async with self._lock:
+            if kind == "binary":
+                self.audio_started = True
+            if self.conn is not None:
+                try:
+                    await self._send(self.conn, kind, payload)
+                    return
+                except Exception:  # noqa: BLE001 - 旧连接已断:转入缓冲,等重连补发
+                    self.conn = None
+                    self.updated_at = time.monotonic()
+            self.events.append((kind, payload))
+            if len(self.events) > _VOICE_PENDING_TURN_MAX_EVENTS:
+                del self.events[: len(self.events) - _VOICE_PENDING_TURN_MAX_EVENTS]
+
+    async def text(self, payload: dict[str, Any]) -> None:
+        await self._emit("text", payload)
+
+    async def binary(self, data: bytes) -> None:
+        await self._emit("binary", data)
+
+    def detach(self, conn: _Conn) -> None:
+        """旧连接收尾时只摘掉自己,不误摘新连接。"""
+        if self.conn is conn:
+            self.conn = None
+            self.updated_at = time.monotonic()
+
+    async def attach_and_flush(self, conn: _Conn) -> bool:
+        """新连接接管:先按原顺序补发缓冲事件,之后新事件直接下发。"""
+        async with self._lock:
+            pending = self.events
+            self.events = []
+            self.conn = conn
+            for index, (kind, payload) in enumerate(pending):
+                try:
+                    await self._send(conn, kind, payload)
+                except Exception:  # noqa: BLE001 - 新连接又断了:剩余事件继续留着
+                    self.conn = None
+                    self.events = pending[index:] + self.events
+                    self.updated_at = time.monotonic()
+                    return False
+            self.updated_at = time.monotonic()
+            return True
+
+
+def _finish_pending_turn(sink: _VoiceTurnSink) -> None:
+    """一轮结束:仍在连接上就立即销账;已断线则留给重连补发,结束后按 TTL 老化。"""
+    sink.done = True
+    sink.updated_at = time.monotonic()
+    if _VOICE_PENDING_TURNS.get(sink.thread_id) is sink and sink.attached:
+        _VOICE_PENDING_TURNS.pop(sink.thread_id, None)
+    entry = _VOICE_CUSTOM_INSTRUCTIONS.get(sink.thread_id)
+    if entry and entry[0] == sink.session_id:
+        _VOICE_CUSTOM_INSTRUCTIONS.pop(sink.thread_id, None)
+    speed_entry = _VOICE_MODEL_SPEED.get(sink.thread_id)
+    if speed_entry and speed_entry[0] == sink.session_id:
+        _VOICE_MODEL_SPEED.pop(sink.thread_id, None)
+    _prune_pending_turns()
+
+
+def _prune_pending_turns() -> None:
+    if not _VOICE_PENDING_TURNS:
+        return
+    now = time.monotonic()
+    for thread_id, sink in list(_VOICE_PENDING_TURNS.items()):
+        if now - sink.updated_at <= _VOICE_PENDING_TURN_TTL_S:
+            continue
+        _VOICE_PENDING_TURNS.pop(thread_id, None)
+        if sink.task is not None and not sink.task.done():
+            sink.task.cancel()
+
+
+def _ws_token(ws: WebSocket) -> str:
+    """握手取 token:?token= 优先,其次 Authorization: Bearer。"""
+    query_token = ws.query_params.get("token")
+    if isinstance(query_token, str) and query_token:
+        return query_token
+    header = ws.headers.get("authorization", "")
+    if header.lower().startswith("bearer "):
+        return header[7:].strip()
+    return ""
+
+
+def _coerce_role_id(value: Any) -> int:
+    try:
+        return int(value or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def _revoke_screen_watch_owner(owner_id: str) -> None:
+    """通知被新连接接管的旧看屏连接停表并拒收后续画面;连接已结束则无操作。"""
+    event = _ACTIVE_SCREEN_WATCHES.get(owner_id)
+    if event is not None:
+        event.set()
+
+
+@router.websocket("/voice/stream")
+async def voice_stream_ws(ws: WebSocket) -> None:
+    """一条连接 = 一场实时语音对话(多轮复用同一条引擎线程)。"""
+    token = _ws_token(ws)
+    payload = verify_access_token(token) if token else None
+    if payload is None:
+        await ws.close(code=1008, reason="Authentication required")
+        return
+    await ws.accept()
+
+    user_id = str(payload.get("userId") or payload.get("sub") or "")
+    role_id = _coerce_role_id(payload.get("roleId", 0))
+
+    conn = _Conn(ws)
+    session_id = f"vsl_{uuid.uuid4().hex[:12]}"
+    # 同一连接内复用最近一次前台窗口摘要(短 TTL,桌面动作执行后清空),连接结束自然释放
+    screen_cache = voice_desktop_actions.ScreenContextCache()
+    # 看屏续接令牌仅在客户端显式携带时启用;未携带的旧客户端/其他会话绝不共享服务端画面摘要。
+    watch_continuity_id = ""
+    # 异常断线时先暂存摘要再停表;停表回调不得把刚暂存的摘要清掉。
+    preserve_screen_continuity = False
+    graceful_close = False
+    # 被新连接接管的旧看屏连接:收到撤销事件后停表、丢弃画面并拒绝后续看屏消息。
+    watch_revoked = asyncio.Event()
+    _ACTIVE_SCREEN_WATCHES[session_id] = watch_revoked
+    watch_revoked_ids: set[str] = set()
+    watch_superseded = False
+    watch_revoked_notice = False
+    watch_revoked_notice_sent = False
+    revocation_task: asyncio.Task[Any] | None = None
+
+    def _bind_watch_continuity(raw_id: Any) -> None:
+        """绑定续接令牌并把当前所有权交给本连接;同连接重复声明不重复抢占。"""
+        nonlocal watch_continuity_id
+        if watch_superseded:
+            return
+        cid = voice_desktop_actions.normalize_screen_continuity_id(raw_id)
+        if not cid or cid == watch_continuity_id or cid in watch_revoked_ids:
+            return
+        if watch_continuity_id:
+            voice_desktop_actions.forget_live_screen_continuity(
+                user_id, watch_continuity_id, owner_id=session_id
+            )
+        previous = voice_desktop_actions.live_screen_continuity_owner_id(
+            user_id, cid
+        )
+        if not voice_desktop_actions.claim_live_screen_continuity_owner(
+            user_id, cid, session_id
+        ):
+            return
+        watch_continuity_id = cid
+        if previous and previous != session_id:
+            _revoke_screen_watch_owner(previous)
+
+    def _watch_owner_valid() -> bool:
+        """当前连接是否仍是看屏令牌所有者;无令牌或所有者表被挤出时保持兼容放行。"""
+        if watch_superseded:
+            return False
+        if not watch_continuity_id:
+            return True
+        owner = voice_desktop_actions.live_screen_continuity_owner_id(
+            user_id, watch_continuity_id
+        )
+        return owner in ("", session_id)
+
+    async def _sync_screen_watch_state(enabled: bool, focus_window: str) -> None:
+        """把持续看屏状态同步给桌面 HUD;连接已断/发送失败不影响看屏本身。"""
+        nonlocal watch_revoked_notice_sent
+        # 看屏中突然读不到当前前台窗口(含桌面端 PRIVACY_SHIELDED 隐私屏蔽/读取失败):
+        # 不能继续把隐私窗口之前的旧截图摘要当当前屏幕,立刻清空画面与摘要、作废在途看图,
+        # 并在可读前拒绝晚到的旧帧;前台上报恢复可读后才重新放行新帧。
+        if enabled:
+            live_screen.set_foreground_available(bool(focus_window))
+            if not focus_window:
+                # 隐私屏蔽/读不到窗口时连跨重连暂存也丢弃,不让旧画面在重连后复活。
+                voice_desktop_actions.forget_live_screen_continuity(
+                    user_id, watch_continuity_id, owner_id=session_id
+                )
+        else:
+            # 停止看屏也清空画面与摘要:同一会话再次开始看屏不能复用上一次看屏的旧画面。
+            # 同时收回后台主动动作授权(语音口令“别看了”/“停止看屏”或任何停表路径),
+            # 避免看屏停后守候任务残留、之后重新开始看屏时未经再次显式开启就恢复执行。
+            await background_action.stop()
+            if not preserve_screen_continuity:
+                live_screen.clear()
+                voice_desktop_actions.forget_live_screen_continuity(
+                    user_id, watch_continuity_id, owner_id=session_id
+                )
+            live_screen.set_foreground_available(True)
+        payload: dict[str, Any] = {
+            "type": "screen_watch",
+            "enabled": bool(enabled),
+            "focusWindow": focus_window if enabled else "",
+        }
+        if not enabled and watch_revoked_notice:
+            payload["reason"] = "superseded"
+            watch_revoked_notice_sent = True
+        try:
+            await conn.text(payload)
+        except Exception as exc:  # noqa: BLE001 - 外显状态失败不能打断语音会话
+            logger.info("[voice-stream] 同步看屏状态失败: %s", exc)
+
+    # 用户说“开始看屏”才开启的会话级持续看屏;连接/窗口关闭、说“别看了”或“停”立即停表
+    screen_watcher = voice_desktop_actions.ScreenWatcher(
+        screen_cache,
+        user_id=user_id,
+        interval_s=voice_desktop_actions.SCREEN_WATCH_INTERVAL_S,
+        on_state=_sync_screen_watch_state,
+    )
+    # 连续看屏帧槽:桌面端每 2.5 秒最多送一帧变化画面,后台分析摘要供下一轮上下文
+    live_screen = voice_desktop_actions.LiveScreenFrameContext(user_id)
+
+    async def _notify_background_action(payload: dict[str, Any]) -> None:
+        try:
+            await conn.text({"type": "background_action", **payload})
+        except Exception as exc:  # noqa: BLE001 - 状态外显失败不影响看屏
+            logger.info("[voice-stream] 同步后台主动动作状态失败: %s", exc)
+
+    # 第八十批:后台主动动作调度(默认关闭;只有 watch_start 显式携带开启与条件才启动)
+    background_action = voice_desktop_actions.BackgroundActionScheduler(
+        user_id,
+        live_screen,
+        is_active=lambda: screen_watcher.enabled and _watch_owner_valid(),
+        notify=_notify_background_action,
+    )
+
+    async def _handle_watch_revoked() -> None:
+        """新连接已接管同一令牌:旧连接停表、清画面并通知客户端停止看屏。"""
+        nonlocal watch_continuity_id, watch_superseded
+        nonlocal watch_revoked_notice, watch_revoked_notice_sent
+        watch_superseded = True
+        if watch_continuity_id:
+            watch_revoked_ids.add(watch_continuity_id)
+        if graceful_close:
+            watch_continuity_id = ""
+            return
+        watch_revoked_notice = True
+        try:
+            # 先收回后台主动动作授权:取消可能仍在等模型规划的守候任务,并通知旧客户端已关闭,
+            # 避免旧连接被接管后其过期规划结果仍执行桌面动作。
+            await background_action.stop()
+            await screen_watcher.stop()
+            await live_screen.close()
+        finally:
+            watch_revoked_notice = False
+            watch_continuity_id = ""
+        if not watch_revoked_notice_sent:
+            try:
+                await conn.text(
+                    {
+                        "type": "screen_watch",
+                        "enabled": False,
+                        "focusWindow": "",
+                        "reason": "superseded",
+                    }
+                )
+            except Exception as exc:  # noqa: BLE001 - 旧连接已断则无需通知
+                logger.info("[voice-stream] 通知旧看屏连接撤销失败: %s", exc)
+
+    async def _watch_revocation_loop() -> None:
+        try:
+            await watch_revoked.wait()
+        except asyncio.CancelledError:
+            return
+        try:
+            await _handle_watch_revoked()
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - 撤销收尾失败不影响语音主链路
+            logger.info("[voice-stream] 旧看屏连接撤销收尾失败: %s", exc)
+
+    revocation_task = asyncio.create_task(_watch_revocation_loop())
+    # 帧审计账本:每帧一行,可逐行回放(见 realtime_voice_session 模块)
+    ledger: list[dict[str, Any]] = []
+    audit_session: dict[str, Any] = {
+        "state": STATE_OPEN,
+        "current_frame_sha256": _ZERO_FP,
+        "ttl": _MAX_FRAMES,
+    }
+    seq_next = 1  # append_frame 的账本级判据要求空账本首帧 seq = 1(非 0)
+
+    buffer = bytearray()  # 未 commit 的 PCM
+    bytearray()  # 不足一帧的尾巴
+    thread_id = ""
+    tts_voice = _VOICE_WHITELIST_FALLBACK
+    stt_language: str | None = None
+    auto_commit = True
+    silent_ms = 0  # 连续静音累计
+    opened = time.time()
+    turn: asyncio.Task[Any] | None = None
+    # 本轮是否已经发出过任何音频(含等待填充音)。思考阶段还没出声时,用户再开口
+    # 可以安全打断;一旦开始出声,回声无法区分,交给客户端按段尾静默窗判打断。
+    turn_audio_started = False
+    barge_voiced_ms = 0  # 思考阶段连续人声累计(只有连续有声才计入)
+    # (快照字节, 转写任务):边说边转写,commit 时能命中就省掉整段等待。
+    pre_stt: tuple[bytes, asyncio.Task[str]] | None = None
+
+    async def _cancel_turn() -> None:
+        nonlocal turn
+        if turn is not None:
+            if not turn.done():
+                turn.cancel()
+            try:
+                await turn
+            except (asyncio.CancelledError, Exception):
+                pass
+        turn = None
+
+    def _cancel_pre_stt() -> None:
+        nonlocal pre_stt
+        if pre_stt is not None:
+            _snap, task = pre_stt
+            if not task.done():
+                task.cancel()
+            pre_stt = None
+
+    def _start_pre_stt() -> None:
+        """静音间隙里先把已到齐的音频转一遍(留给 commit 复用)。
+
+        不绑 autoCommit:手动提交的用户同样要等这一段,没理由 Only 自动断句才省。
+        快照已经贴着当前 buffer 就不重跑;缓冲区又长出一大截(用户接着说)才刷新 ——
+        刷新上限是一次,旧任务直接取消,不叠加。
+        """
+        nonlocal pre_stt
+        if turn is not None or not buffer:
+            return
+        if len(buffer) < _PRE_STT_MIN_BYTES:
+            return
+        if pre_stt is not None:
+            old_snap, old_task = pre_stt
+            if len(buffer) - len(old_snap) <= _PRE_STT_SLACK_BYTES:
+                return  # 现有快照仍然有效,不用重来
+            if not old_task.done():
+                old_task.cancel()
+        snap = bytes(buffer)
+        try:
+            wav = _pcm_to_wav(snap)
+        except Exception:  # noqa: BLE001 - 编不出来就别预转,commit 时会照常走
+            pre_stt = None
+            return
+        pre_stt = (snap, asyncio.ensure_future(_stt(wav, stt_language)))
+
+    async def _run_turn(
+        pcm: bytes,
+        pre: tuple[bytes, asyncio.Task[str]] | None = None,
+        *,
+        typed_text: str | None = None,
+    ) -> None:
+        """一次发言:WAV → STT → 引擎 → 分句 TTS 逐段下发;typed_text 非空时跳过 STT。"""
+        turn_task = asyncio.current_task()
+        sink = _VoiceTurnSink(thread_id, user_id, session_id, conn, turn_task)
+        if thread_id and turn_task is not None:
+            old = _VOICE_PENDING_TURNS.get(thread_id)
+            if old is not None and old is not sink and old.task is not None and not old.task.done():
+                old.task.cancel()
+            _VOICE_PENDING_TURNS[thread_id] = sink
+            turn_task.add_done_callback(lambda _t, s=sink: _finish_pending_turn(s))
+        t0 = time.perf_counter()
+        transcript = ""
+        stt_hit = False
+        is_text_turn = typed_text is not None
+        if is_text_turn:
+            transcript = (typed_text or "").strip()
+            if not transcript:
+                return
+        elif not pcm:
+            return
+
+        # 先看能不能复用边说边转写的结果(2026-12-03):命中就不用再编码 WAV、
+        # 不用再排一次模型。判据是"commit 音频 = 快照 + 最多 400ms 尾巴",
+        # 多出来的只会是尾部静音,对文本没有影响。
+        if not is_text_turn and pre is not None:
+            snap, task = pre
+            if pcm.startswith(snap) and (len(pcm) - len(snap)) <= _PRE_STT_SLACK_BYTES:
+                try:
+                    transcript = (await task).strip()
+                    stt_hit = True
+                except asyncio.CancelledError:
+                    raise
+                except Exception:  # noqa: BLE001 - 预转失败就老实重转一次
+                    stt_hit = False
+
+        if not is_text_turn and not stt_hit:
+            try:
+                wav = _pcm_to_wav(pcm)
+            except Exception as e:  # noqa: BLE001 - 编码失败回错误帧
+                await sink.text({"type": "error", "stage": "encode", "message": str(e)})
+                return
+            try:
+                # 超时兜底(2026-12-03 现场):转写排队时实测能拖到 11 秒,那段时间
+                # 用户对着沉默的话筒,比少认几个字难受得多。超时就退回预转写的
+                # 结果(它至少覆盖了这条发言的前半段),连预转写都没有才报错。
+                transcript = (
+                    await asyncio.wait_for(_stt(wav, stt_language), timeout=_STT_TIMEOUT_SECONDS)
+                ).strip()
+            except TimeoutError:
+                logger.warning("[voice-stream] 转写超时(%.0fs),退回预转写结果", _STT_TIMEOUT_SECONDS)
+                if pre is not None:
+                    try:
+                        transcript = (await pre[1]).strip()
+                    except Exception:  # noqa: BLE001 - 预转写也没戏就只能报错
+                        transcript = ""
+                if not transcript:
+                    await sink.text(
+                        {
+                            "type": "error",
+                            "stage": "stt",
+                            "message": "转写超时,请再说一次",
+                        }
+                    )
+                    return
+            except asyncio.CancelledError:
+                raise
+            except Exception as e:  # noqa: BLE001 - STT 失败不炸连接
+                await sink.text({"type": "error", "stage": "stt", "message": f"{type(e).__name__}: {e}"})
+                return
+
+        stt_ms = round((time.perf_counter() - t0) * 1000, 1)
+        if not transcript:
+            await sink.text(
+                {
+                    "type": "stt",
+                    "text": "",
+                    "note": "未检测到语音内容",
+                    "sttMs": stt_ms,
+                    "preStt": stt_hit,
+                }
+            )
+            return
+        await sink.text({"type": "stt", "text": transcript, "sttMs": stt_ms, "preStt": stt_hit})
+
+        # 真流式(2026-12-01 第二刀):正文一吐句子就进合成队列,合成与生成并行。
+        # 早先的做法是「整段正文到手 → split_speech_segments → 逐段合成」,首段音频
+        # 要等整段生成完才排队。回复越长,白等越久。这里换成生产者(拉正文)与
+        # 消费者(合成下发)两个协程,队列串行保证段落顺序,二进制帧不会交错。
+        queue: asyncio.Queue[tuple[int, str] | None] = asyncio.Queue()
+        first_audio: list[float | None] = [None]
+        first_reply: list[float | None] = [None]
+        emitted: list[int] = [0]
+
+        async def _speak_worker() -> None:
+            nonlocal turn_audio_started
+            while True:
+                item = await queue.get()
+                if item is None:
+                    return
+                index, segment = item
+                is_filler = index < 0  # 填充音:不发字幕,只出声
+                try:
+                    # 预生成命中就零延迟,否则现场合成。
+                    pre = _filler_audio.get(segment) if is_filler else None
+                    audio = pre if pre else await _tts(segment, tts_voice)
+                except asyncio.CancelledError:
+                    raise
+                except Exception as e:  # noqa: BLE001 - 某段合成失败:跳过该段,继续后面的
+                    await sink.text(
+                        {
+                            "type": "error",
+                            "stage": "tts",
+                            "index": index,
+                            "message": f"{type(e).__name__}: {e}",
+                        }
+                    )
+                    continue
+                # 本地合成对个别句子整段失败、连小块补救也全空时，这里会拿到空字节。
+                # 照样发字幕（文本已经生成，用户看得见），但不发二进制帧 ——
+                # 空音频帧会让客户端解码报错，而为了让这几个字出声去走一次网络回落，
+                # 代价是一次 30 秒级超时（2026-12-03 现场：4 段全回落，探针 75 秒没等到收尾）。
+                if not is_filler:
+                    await sink.text({"type": "segment_start", "index": index, "text": segment})
+                if audio:
+                    turn_audio_started = True
+                    if first_audio[0] is None:
+                        first_audio[0] = round((time.perf_counter() - t0) * 1000, 1)
+                    await sink.binary(audio)
+                if not is_filler:
+                    await sink.text({"type": "segment_end", "index": index})
+                    emitted[0] += 1
+
+        worker = asyncio.create_task(_speak_worker())
+
+        async def _late_filler() -> None:
+            """首字迟迟不来时垫一声,只为不让用户听见静默。
+
+            两档(2026-12-03):0.32 秒补一声"嗯",再等不到字就补"嗯……让我想想"。
+            每档到点那一刻**还没有任何正文**才补 —— 已经吐字就什么都不做,
+            用户已经在听了,再插一声反而打断。失败静默(填充音是锦上添花,不是链路)。
+            """
+            await asyncio.sleep(_FILLER_DELAY_SECONDS)
+            if first_reply[0] is not None:
+                return
+            await queue.put((-1, _FILLER_PRIMARY))
+            await asyncio.sleep(_FILLER_SECOND_DELAY_SECONDS - _FILLER_DELAY_SECONDS)
+            if first_reply[0] is not None:
+                return
+            await queue.put((-2, _FILLER_SECONDARY))
+
+        filler = asyncio.create_task(_late_filler())
+        buf = ""
+        seg_index = 0
+        reply_parts: list[str] = []
+        error_frame: dict[str, Any] | None = None
+        try:
+            async for piece in _voice_turn_stream(
+                thread_id,
+                transcript,
+                user_id,
+                role_id,
+                screen_cache,
+                screen_watcher,
+                live_screen,
+            ):
+                if first_reply[0] is None:
+                    first_reply[0] = round((time.perf_counter() - t0) * 1000, 1)
+                reply_parts.append(piece)
+                buf += piece
+                ready, buf = _cut_speakable(buf, first=seg_index == 0)
+                for segment in ready:
+                    await queue.put((seg_index, segment))
+                    seg_index += 1
+        except asyncio.CancelledError:
+            # 用户打断:立刻停合成,不再往队列塞尾巴(塞了就是把不该说的话接着说)。
+            filler.cancel()
+            worker.cancel()
+            try:
+                await worker
+            except (asyncio.CancelledError, Exception):
+                pass
+            raise
+        except Exception as e:  # noqa: BLE001 - 生成失败回错误帧,但已切出的段照旧播完
+            error_frame = {
+                "type": "error",
+                "stage": "engine",
+                "message": f"{type(e).__name__}: {e}",
+            }
+
+        # 正常收尾:先掐掉没到点的填充音,再把最后不足一句的尾巴补上。
+        filler.cancel()
+        tail = buf.strip()
+        if tail:
+            await queue.put((seg_index, tail))
+            seg_index += 1
+        await queue.put(None)
+        await worker
+
+        reply = "".join(reply_parts).strip()
+        reply_ms = first_reply[0] if first_reply[0] is not None else round(
+            (time.perf_counter() - t0) * 1000, 1
+        )
+        if error_frame is None:
+            await sink.text({"type": "final", "text": reply, "engineMs": reply_ms})
+        else:
+            # 有正文就先给文本,再报错误帧;一条都没有才只报错
+            if reply:
+                await sink.text({"type": "final", "text": reply, "engineMs": reply_ms})
+            await sink.text(error_frame)
+
+        total_ms = round((time.perf_counter() - t0) * 1000, 1)
+        await sink.text(
+            {
+                "type": "turn_end",
+                "metrics": {
+                    "sttMs": stt_ms,
+                    "engineMs": reply_ms,
+                    "firstAudioMs": first_audio[0],
+                    "totalMs": total_ms,
+                    "segments": emitted[0],
+                    "frames": len(ledger),
+                },
+            }
+        )
+
+    def _audit_frame(pcm_frame: bytes) -> dict[str, Any]:
+        """服务端自算指纹 + 单调 seq → 过判据并落账,返回 verdict。"""
+        nonlocal seq_next, ledger
+        frame = {
+            "seq": seq_next,
+            "kind": "audio",
+            "frame_sha256": hashlib.sha256(pcm_frame).hexdigest(),
+        }
+        new_ledger, verdict = append_frame(ledger, frame, audit_session, _POLICY)
+        if new_ledger is not ledger:  # 只有真落账才推进
+            ledger = list(new_ledger)
+            seq_next += 1
+            audit_session["current_frame_sha256"] = frame["frame_sha256"]
+        return verdict
+
+    try:
+        await conn.text(
+            {
+                "type": "ready",
+                "sessionId": session_id,
+                "policy": policy_payload(),
+                "sampleRate": SAMPLE_RATE,
+                "frameMs": FRAME_HOP_MS,
+                "frameBytes": FRAME_BYTES,
+            }
+        )
+        # 预热本地合成:把 1 秒的模型加载挪出首响窗口,不阻塞会话建立
+        warm_task = asyncio.create_task(_warm_engines())  # noqa: F841 - 持有引用,防止任务被 GC 回收
+
+        while True:
+            message = await ws.receive()
+            if message["type"] == "websocket.disconnect":
+                break
+
+            if message.get("bytes") is not None:
+                pcm = message["bytes"]
+                if not pcm:
+                    continue
+                # 上一轮自然收尾后任务对象仍挂在 turn 上;不清掉会让后续自动断句
+                # 永远过不了 turn is None,表现为首轮之后再说就没反应。
+                if turn is not None and turn.done():
+                    turn = None
+                    turn_audio_started = False
+                    barge_voiced_ms = 0
+                # ── 帧审计:不通过就丢弃该帧(不静默放行,回一条 frame 事件说明为什么)
+                verdict = _audit_frame(pcm)
+                if verdict["verdict"] not in (ACCEPTED, BARGED_IN):
+                    await conn.text(
+                        {
+                            "type": "frame",
+                            "seq": verdict.get("seq"),
+                            "verdict": verdict["verdict"],
+                            "reason": verdict["reason"],
+                        }
+                    )
+                    continue
+                # ── 自动断句:有声帧累计清零静音;静音超过段尾基线自动 commit
+                level = _rms(pcm)
+                if level >= VOICED_RMS_THRESHOLD:
+                    silent_ms = 0
+                    # 思考阶段(本轮还没发出任何音频)用户改口:连续 300ms 人声就取消
+                    # 旧回复并保留已缓冲的新发言,后面按正常静音断句开新回合。
+                    if turn is not None and not turn.done() and not turn_audio_started:
+                        barge_voiced_ms += FRAME_HOP_MS
+                        if barge_voiced_ms >= MIN_VOICED_MS:
+                            await _cancel_turn()
+                            await conn.text({"type": "interrupted", "reason": "barge_in"})
+                            _cancel_pre_stt()
+                            turn_audio_started = False
+                            barge_voiced_ms = 0
+                            silent_ms = 0
+                    else:
+                        barge_voiced_ms = 0
+                else:
+                    barge_voiced_ms = 0
+                    silent_ms += FRAME_HOP_MS
+                    # 静音间隙里先把转写跑起来(2026-12-03):自动断句的判定要等到
+                    # 570ms,这里 300ms 就开工,省的正是用户盯着屏幕干等的那一段。
+                    # 手动提交(autoCommit=False)同样受益 —— 停顿就是停顿。
+                    if buffer and silent_ms >= _PRE_STT_SILENCE_MS and turn is None:
+                        _start_pre_stt()
+                if (
+                    auto_commit
+                    and buffer
+                    and silent_ms >= SEGMENT_TAIL_SILENCE_MS
+                    and turn is None
+                ):
+                    pcm_all = bytes(buffer)
+                    buffer.clear()
+                    silent_ms = 0
+                    grabbed = pre_stt
+                    pre_stt = None
+                    if len(pcm_all) <= _MAX_UTTERANCE_BYTES:
+                        turn_audio_started = False
+                        barge_voiced_ms = 0
+                        turn = asyncio.ensure_future(_run_turn(pcm_all, grabbed))
+                    continue
+
+                if turn is not None and not turn.done():
+                    # 正在回复时用户又说话:音频照收,客户端打断/思考阶段服务端打断
+                    pass
+                buffer.extend(pcm)
+                if len(buffer) > _MAX_UTTERANCE_BYTES:
+                    del buffer[: len(buffer) - _MAX_UTTERANCE_BYTES]
+                continue
+
+            raw = message.get("text")
+            if not raw:
+                continue
+            try:
+                payload_obj = json.loads(raw)
+            except json.JSONDecodeError:
+                await conn.text({"type": "error", "stage": "protocol", "message": "非 JSON 文本帧"})
+                continue
+            kind = payload_obj.get("type")
+
+            if kind == "start":
+                if thread_id:
+                    await conn.text({"type": "error", "stage": "start", "message": "会话已开始"})
+                    continue
+                _bind_watch_continuity(payload_obj.get("continuityId"))
+                tts_voice = str(payload_obj.get("ttsVoice") or _VOICE_WHITELIST_FALLBACK)
+                stt_language = payload_obj.get("sttLanguage") or None
+                auto_commit = bool(payload_obj.get("autoCommit", True))
+                wanted = payload_obj.get("threadId")
+                try:
+                    thread_id = str(wanted) if wanted else await _new_thread(user_id, role_id)
+                except Exception as e:  # noqa: BLE001 - 建线程失败直接收尾
+                    await conn.text({"type": "error", "stage": "thread", "message": f"{type(e).__name__}: {e}"})
+                    break
+                if "customInstructions" in payload_obj:
+                    cleaned = _normalize_custom_instructions(payload_obj.get("customInstructions"))
+                    if cleaned:
+                        _VOICE_CUSTOM_INSTRUCTIONS[thread_id] = (session_id, cleaned)
+                    else:
+                        _VOICE_CUSTOM_INSTRUCTIONS.pop(thread_id, None)
+                if "modelSpeed" in payload_obj:
+                    speed = _normalize_model_speed(payload_obj.get("modelSpeed"))
+                    if speed == "fastest":
+                        _VOICE_MODEL_SPEED[thread_id] = (session_id, speed)
+                    else:
+                        _VOICE_MODEL_SPEED.pop(thread_id, None)
+                await conn.text({"type": "started", "threadId": thread_id})
+                # 断线重连带回同一线程且上一轮还在生成/已生成完:接管它,先补发
+                # 断线期间缓冲的文本与音频,再继续收后续事件;新会话(无该线程)不会进这里。
+                _prune_pending_turns()
+                pending = _VOICE_PENDING_TURNS.get(thread_id)
+                if pending is not None and pending.user_id == user_id:
+                    attached = await pending.attach_and_flush(conn)
+                    if attached:
+                        if pending.done or (pending.task is not None and pending.task.done()):
+                            _VOICE_PENDING_TURNS.pop(thread_id, None)
+                            await _cancel_turn()
+                            turn = None
+                        else:
+                            turn = pending.task
+                            turn_audio_started = pending.audio_started
+                continue
+
+            if kind == "commit":
+                if turn is not None and not turn.done():
+                    await _cancel_turn()
+                    await conn.text({"type": "interrupted", "reason": "commit"})
+                pcm_all = bytes(buffer)
+                buffer.clear()
+                silent_ms = 0
+                turn_audio_started = False
+                barge_voiced_ms = 0
+                grabbed = pre_stt
+                pre_stt = None
+                if pcm_all:
+                    turn = asyncio.ensure_future(_run_turn(pcm_all, grabbed))
+                continue
+
+            if kind == "text":
+                if not thread_id:
+                    await conn.text({"type": "error", "stage": "text", "message": "会话尚未开始"})
+                    continue
+                raw_text = payload_obj.get("text")
+                typed = raw_text.strip() if isinstance(raw_text, str) else ""
+                if not typed:
+                    await conn.text({"type": "error", "stage": "text", "message": "文字不能为空"})
+                    continue
+                if len(typed) > _MAX_TEXT_TURN_CHARS:
+                    await conn.text(
+                        {
+                            "type": "error",
+                            "stage": "text",
+                            "message": f"文字不能超过 {_MAX_TEXT_TURN_CHARS} 字",
+                        }
+                    )
+                    continue
+                if turn is not None and not turn.done():
+                    await _cancel_turn()
+                    await conn.text({"type": "interrupted", "reason": "text"})
+                _cancel_pre_stt()
+                buffer.clear()
+                silent_ms = 0
+                turn_audio_started = False
+                barge_voiced_ms = 0
+                turn = asyncio.ensure_future(_run_turn(b"", None, typed_text=typed))
+                continue
+
+            if kind == "watch_start":
+                # 断线重连后客户端恢复此前已开启的持续看屏;幂等,不产生额外对话回复。
+                requested_continuity = (
+                    voice_desktop_actions.normalize_screen_continuity_id(
+                        payload_obj.get("continuityId")
+                    )
+                )
+                if watch_superseded or (
+                    requested_continuity
+                    and requested_continuity in watch_revoked_ids
+                ):
+                    await conn.text(
+                        {
+                            "type": "screen_watch",
+                            "enabled": False,
+                            "focusWindow": "",
+                            "reason": "superseded",
+                        }
+                    )
+                    continue
+                _bind_watch_continuity(payload_obj.get("continuityId"))
+                if not _watch_owner_valid():
+                    watch_revoked.set()
+                    await conn.text(
+                        {
+                            "type": "screen_watch",
+                            "enabled": False,
+                            "focusWindow": "",
+                            "reason": "superseded",
+                        }
+                    )
+                    continue
+                if not screen_watcher.enabled:
+                    await voice_desktop_actions.run_desktop_watch(
+                        "start", watcher=screen_watcher
+                    )
+                if screen_watcher.enabled:
+                    if watch_continuity_id:
+                        # 同一续接令牌的短时摘要一次性交给新连接;不同令牌/无令牌不共享。
+                        voice_desktop_actions.restore_live_screen_continuity(
+                            user_id, watch_continuity_id, live_screen, owner_id=session_id
+                        )
+                    action_enabled = payload_obj.get("backgroundActionEnabled") is True
+                    action_goal = voice_desktop_actions.normalize_background_action_goal(
+                        payload_obj.get("backgroundActionGoal")
+                    )
+                    if action_enabled and action_goal:
+                        await background_action.configure(True, action_goal)
+                    else:
+                        await background_action.stop()
+                else:
+                    await background_action.stop()
+                    voice_desktop_actions.forget_live_screen_continuity(
+                        user_id, watch_continuity_id, owner_id=session_id
+                    )
+                    await conn.text(
+                        {"type": "screen_watch", "enabled": False, "focusWindow": ""}
+                    )
+                continue
+
+            if kind == "screen_frame":
+                # 连续看屏帧:只在会话已显式开启持续看屏时接收,后台做视觉摘要供下一轮上下文
+                if not _watch_owner_valid():
+                    watch_revoked.set()
+                    await conn.text(
+                        {
+                            "type": "error",
+                            "stage": "screen_frame",
+                            "message": "看屏会话已由新连接接管，旧连接画面不再接收",
+                        }
+                    )
+                    continue
+                if not screen_watcher.enabled:
+                    await conn.text(
+                        {
+                            "type": "error",
+                            "stage": "screen_frame",
+                            "message": "先用语音说“开始看屏”再上传画面",
+                        }
+                    )
+                    continue
+                accepted = await live_screen.submit(
+                    payload_obj.get("image"),
+                    payload_obj.get("displayIndex"),
+                    payload_obj.get("displayCount"),
+                )
+                if not accepted:
+                    await conn.text(
+                        {
+                            "type": "error",
+                            "stage": "screen_frame",
+                            "message": "画面格式不支持或超过大小上限",
+                        }
+                    )
+                continue
+
+            if kind == "ping":
+                # 连接心跳:代理/运营商静默黑洞时浏览器可能迟迟不回调 onclose,
+                # 客户端靠 ping/pong 在有限时间内判死连接并自动重连;不占回合、不动状态。
+                await conn.text({"type": "pong"})
+                continue
+
+            if kind == "interrupt":
+                await _cancel_turn()
+                _cancel_pre_stt()
+                buffer.clear()
+                silent_ms = 0
+                turn_audio_started = False
+                barge_voiced_ms = 0
+                await conn.text({"type": "interrupted", "reason": "interrupt"})
+                continue
+
+            if kind == "close":
+                graceful_close = True
+                audit_session["state"] = STATE_CLOSED
+                keep_continuity = payload_obj.get("keepScreenContinuity") is True
+                if (
+                    keep_continuity
+                    and watch_continuity_id
+                    and voice_desktop_actions.remember_live_screen_continuity(
+                        user_id, watch_continuity_id, live_screen, owner_id=session_id
+                    )
+                ):
+                    # 停语音但显式后台看屏仍开启:先暂存给同令牌紧接重建的 watch-only 连接;
+                    # 停表回调不得清掉这份暂存,未带保留标记的普通关闭仍立即丢弃。
+                    preserve_screen_continuity = True
+                else:
+                    voice_desktop_actions.forget_live_screen_continuity(
+                        user_id, watch_continuity_id, owner_id=session_id
+                    )
+                await background_action.stop()
+                await screen_watcher.stop()
+                await live_screen.close()
+                await _cancel_turn()
+                _cancel_pre_stt()
+                await conn.text({"type": "closed", "sessionId": session_id})
+                break
+
+            await conn.text(
+                {"type": "error", "stage": "protocol", "message": f"未知文本帧类型: {kind!r}"}
+            )
+    except WebSocketDisconnect:
+        pass
+    except Exception as e:  # noqa: BLE001 - 连接级异常不冒泡到 ASGI
+        logger.warning("[voice-stream] 连接异常结束: %s", e)
+    finally:
+        audit_session["state"] = STATE_CLOSED
+        _ACTIVE_SCREEN_WATCHES.pop(session_id, None)
+        if revocation_task is not None and not revocation_task.done():
+            revocation_task.cancel()
+            try:
+                await revocation_task
+            except (asyncio.CancelledError, Exception):
+                pass
+        # 非正常关闭(断网/心跳判死/进程异常断开)且带续接令牌:先暂存文字摘要再停表,
+        # 让同一令牌的新连接在短 TTL 内续接;显式 close(未要求保留)/隐私/停止看屏走上面的清除路径。
+        if (
+            not graceful_close
+            and watch_continuity_id
+            and voice_desktop_actions.remember_live_screen_continuity(
+                user_id, watch_continuity_id, live_screen, owner_id=session_id
+            )
+        ):
+            preserve_screen_continuity = True
+        await background_action.stop()
+        await screen_watcher.stop()
+        await live_screen.close()
+        detached_pending = False
+        if thread_id and not graceful_close and turn is not None and not turn.done():
+            pending = _VOICE_PENDING_TURNS.get(thread_id)
+            if pending is not None and pending.task is turn:
+                pending.detach(conn)
+                detached_pending = True
+        if not detached_pending:
+            await _cancel_turn()
+        _cancel_pre_stt()
+        if thread_id and not detached_pending:
+            entry = _VOICE_CUSTOM_INSTRUCTIONS.get(thread_id)
+            if entry and entry[0] == session_id:
+                _VOICE_CUSTOM_INSTRUCTIONS.pop(thread_id, None)
+            speed_entry = _VOICE_MODEL_SPEED.get(thread_id)
+            if speed_entry and speed_entry[0] == session_id:
+                _VOICE_MODEL_SPEED.pop(thread_id, None)
+        logger.info(
+            "[voice-stream] 会话结束 sid=%s frames=%s ledger=%s 时长=%.1fs",
+            session_id,
+            seq_next,
+            len(ledger),
+            time.time() - opened,
+        )
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
