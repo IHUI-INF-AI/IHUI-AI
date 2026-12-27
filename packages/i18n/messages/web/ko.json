@@ -48837,8 +48837,6 @@
   "docEdit": {
     "undoAction": "실행 취소",
     "redoAction": "다시 실행",
-        "undoAction": "실행 취소",
-    "redoAction": "다시 실행",
 "aiRewrite": "AI 다시 쓰기",
     "aiClose": "AI 다시 쓰기 닫기",
     "aiPolish": "다듬기",

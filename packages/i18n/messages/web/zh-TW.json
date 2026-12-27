@@ -48847,8 +48847,6 @@
   "docEdit": {
     "undoAction": "復原",
     "redoAction": "重做",
-        "undoAction": "復原",
-    "redoAction": "重做",
 "aiRewrite": "AI 改寫",
     "aiClose": "關閉 AI 改寫",
     "aiPolish": "潤色",

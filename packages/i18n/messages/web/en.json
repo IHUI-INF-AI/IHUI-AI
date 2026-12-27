@@ -48832,8 +48832,6 @@
   "docEdit": {
     "undoAction": "Undo",
     "redoAction": "Redo",
-        "undoAction": "Undo",
-    "redoAction": "Redo",
 "aiRewrite": "AI rewrite",
     "aiClose": "Close AI rewrite",
     "aiPolish": "Polish",
