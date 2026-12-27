@@ -6359,7 +6359,7 @@ const DEEP_LINK_SENSITIVE_KEYS: [&str; 4] = ["sso_code", "auth_code", "code", "t
 
 /// 日志形态的 URL:结构保留、敏感参数的**取值**换成 `***`。
 /// 只掩值不掩键,是因为排查时"带没带 code、还带了哪些参数"正是需要的信息。
-fn deep_link_log_form(url: &str) -> String {
+pub(crate) fn deep_link_log_form(url: &str) -> String {
     let (head, query) = match url.split_once('?') {
         Some((h, q)) => (h, Some(q)),
         None => (url, None),
@@ -6850,7 +6850,7 @@ pub(crate) fn dispatch_file_open(app: &tauri::AppHandle, file: &str) {
 }
 
 /// on_open_url 的唯一投递入口:逐条按闸门状态决定去向。绝不只取 first,绝不静默返回。
-fn dispatch_deep_links(app: &tauri::AppHandle, urls: &[String]) {
+pub(crate) fn dispatch_deep_links(app: &tauri::AppHandle, urls: &[String]) {
     if urls.is_empty() {
         log::warn!("[deep-link] on_open_url 抵达但 URL 列表为空 —— 无内容可投递,留这一行而不是静默返回");
         return;
@@ -7958,7 +7958,7 @@ pub fn run() {
         let external_activation = focus_request
             || file_open_arg(&args).is_some()
             || crate::default_browser::url_from_args(&args).is_some()
-            || args.iter().any(|a| a.starts_with("ihui://"));
+            || args.iter().any(|a| a.to_ascii_lowercase().starts_with("ihui://"));
         if external_activation {
             unsafe {
                 let _ = windows::Win32::UI::WindowsAndMessaging::AllowSetForegroundWindow(u32::MAX);
@@ -8273,7 +8273,7 @@ pub fn run() {
             }
             let deep_links: Vec<String> = argv
                 .iter()
-                .filter(|a| a.starts_with("ihui://"))
+                .filter(|a| a.to_ascii_lowercase().starts_with("ihui://"))
                 .cloned()
                 .collect();
             if !deep_links.is_empty() {
@@ -8913,7 +8913,15 @@ pub fn run() {
             // 生产版 Windows 不写注册表 → ihui:// SSO 扫码登录闭环失效。
             #[cfg(any(target_os = "linux", windows))]
             {
-                let _ = app.deep_link().register_all();
+                if crate::default_browser::should_register_system_links() {
+                    if let Err(e) = app.deep_link().register_all() {
+                        log::warn!("[deep-link] 注册 ihui 协议失败(不拦启动): {e}");
+                    }
+                } else {
+                    log::info!(
+                        "[deep-link] 当前为自检/开发运行路径，跳过写系统 ihui:// 关联（保留安装版注册）"
+                    );
+                }
                 // F-046:冷启动深链补投。Windows/Linux 上插件在 setup 阶段就已 emit
                 // `deep-link://new-url`,而此刻前端必然还没订阅 —— 旧实现只挂了
                 // on_open_url,于是"点链接拉起未运行 App"这一整条冷启动路径被静默丢掉。

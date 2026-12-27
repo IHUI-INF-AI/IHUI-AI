@@ -20600,6 +20600,36 @@ fn create_tab(
         .initialization_script(PAGE_CONTEXT_MENU_JS)
         .initialization_script(PAGE_HOST_BRIDGE_SHIM_JS)
         .on_navigation(move |u| {
+            // 2026-12-27(李总实报:网页登录授权跳回桌面端不好使、授权不过去):
+            // 本机已是默认浏览器时,SSO 登录页会在停靠标签里打开;登录成功后页面执行
+            // `window.location.href = 'ihui://sso?sso_code=...'`。WebView2 不会把自定义协议
+            // 交给系统协议处理程序,直接导航只会报 ERR_UNKNOWN_URL_SCHEME、Rust 侧永远收不到
+            // 回跳。这里在导航发起前截住,复用 on_open_url 同一道 dispatch_deep_links 闸门。
+            if u.scheme().eq_ignore_ascii_case("ihui") {
+                let url = u.to_string();
+                let is_sso = matches!(
+                    u.host_str().map(|h| h.to_ascii_lowercase()).as_deref(),
+                    Some("sso") | Some("oauth") | Some("auth")
+                );
+                log::info!(
+                    "[deep-link] 停靠浏览器标签 {id} 捕获自定义协议回跳: {}",
+                    crate::deep_link_log_form(&url)
+                );
+                let app_dl = app_nav.clone();
+                tauri::async_runtime::spawn(async move {
+                    crate::dispatch_deep_links(&app_dl, &[url]);
+                });
+                if is_sso {
+                    // 登录回调已交给主窗处理,停靠标签留在登录页会遮住主界面且像"没跳回来";
+                    // 稍后收起该标签。即使兑换失败,登录对话框仍在主窗可重试。
+                    let app_close = app_nav.clone();
+                    tauri::async_runtime::spawn(async move {
+                        tokio::time::sleep(Duration::from_millis(600)).await;
+                        let _ = close_tab(&app_close, id);
+                    });
+                }
+                return false;
+            }
             if let Some(data) = is_pick_navigation(u, &token_nav) {
                 state(&app_nav).picked = false;
                 let _ = app_nav.emit_to(

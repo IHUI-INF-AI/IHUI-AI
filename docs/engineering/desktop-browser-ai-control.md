@@ -832,4 +832,25 @@ P3 72 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p3.json` / `
 > `desktopBrowserActions=0` 而失败 —— 这是发布边界,不是代码缺陷。
 > 2026-12-01 生产 web/api 上线后重跑,已拿到 `success=true`、`executedBy=desktop` 的绿证。
 
+## 外部链接唤起秒开与 ihui:// 登录授权回跳闭环(2026-12-27)
+
+**李总实报**:点击网址链接、或系统自动跳转打开网页时,桌面端不立刻响应;网页登录授权跳到本程序时授权不过去。
+
+**根因**:
+1. 系统默认浏览器已是本应用时,SSO 登录页实际开在停靠浏览器/独立内置浏览器里,页面执行 window.location.href = 'ihui://sso?sso_code=...';WebView2 不处理自定义协议跳转,只报未知协议,Rust 侧收不到深链,登录授权回跳不过去。
+2. 旧版系统关联命令直指 ersions\<版本>\ihui-app.exe(43MB 壳),每次点链接都要重新加载整个壳约 1s+ 才进单实例转交。
+
+**修复(复用现有单实例回调、dispatch_deep_links 深链闸门与 Launcher)**:
+- default_browser.rs:新增 launch_exe_path(),安装态把默认浏览器命令与 ihui:// 协议命令统一指向根目录稳定 Launcher(约 500KB),升级换版本目录无需重写注册表;新增 should_register_system_links(),自检/开发副本临时路径(\temp\、\devcaches\、	arget\debug|release、.ihui-agent)启动时跳过自动写系统关联,防止并发自检把默认浏览器劫持到临时副本;前端显式「设为默认」入口仍走 egister_explicit() 写盘。
+- Launcher(platform.rs/main.rs):新增 ast_handoff_running(),枚举并核验已有壳的隐藏单实例窗({id}-sic/{id}-siw 成对且映像为 ihui-app.exe),用 WM_COPYDATA(dwData=1542,负载 cwd|argv...\0)把本次参数直投已有壳并立即退出;失败回退原起壳路径。
+- startup_guard.rs:壳的预检健康路径同样先 send_fast_handoff,成功即退出,免完整 Tauri 初始化;外部唤起时保留「快速移交」日志。
+- mbedded_browser_dock.rs / mbedded_browser.rs:在 .on_navigation 顶部拦截 ihui 协议,记录 [deep-link] 停靠浏览器标签 {id} 捕获自定义协议回跳,异步复用 dispatch_deep_links 投递并取消真实导航;sso/oauth/uth 回跳 600ms 后收起登录标签,非 sso 的 ihui:// 不误关。
+- lib.rs:deep_link_log_form/dispatch_deep_links 供内置浏览器复用;单实例深链过滤与外部激活判断改为大小写不敏感;egister_all() 前过 should_register_system_links() 闸门。
+
+**真实环境验证(本机安装版 ersions\1.40.9\ihui-app.exe + 根 智汇AI.exe Launcher)**:
+- 真实 ShellExecute 打开外链(xample.com):single_instance_url 113ms → dd_child id=1 114ms → dd_child ok 396ms(另一轮 115ms/116ms/178ms),页面在停靠标签正常显示,地址栏与标签标题正确;证据截图 `docs/benchmark-evidence/2026-12/desktop-external-url-fast-open-2026-12-27.png`。
+- 真实 ShellExecute 打开 ihui://sso?sso_code=...:Launcher 快投 → 应用日志 92ms 单实例转发、93ms 本次 1 条:直投 1 / 入队 0、95ms deep_link_dispatch 置前。
+- 停靠标签页面回跳 ihui://sso?...:日志 [deep-link] 停靠浏览器标签 N 捕获自定义协议回跳: ihui://sso?sso_code=***...、本次 1 条:直投 1 / 入队 0 / 重复跳过 0、deep_link_dispatch;截图核对 sso 登录标签已自动收起;ihui://probe 非 sso 回跳同型投递且标签保留。
+- 冷启动(壳完全退出后 ShellExecute 外链):Launcher 主实例拉起壳并带 --ihui-url 透传,目标页自动在停靠标签打开;前端就绪后标签栏/地址栏/标题同步正常。
+- 启动后系统注册表核对:IHUI.AI.Browser\shell\open\command 与 ihui\shell\open\command 均指向 "D:\software\智汇AI\智汇AI.exe"。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
