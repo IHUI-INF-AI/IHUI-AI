@@ -210,13 +210,6 @@ interface RelayKeyRow {
   tokenBalance?: number
   tokenUsedTotal?: number
   lastUsedAt?: string | null
-  mcp?: string[]
-  mcpAll?: boolean
-}
-
-interface McpServerRow {
-  name: string
-  title?: string
 }
 
 interface UsageSummary {
@@ -328,9 +321,6 @@ export function DeveloperConsoleScreen() {
   const [bills, setBills] = useState<BillRow[]>([])
   const [hooks, setHooks] = useState<HookRow[]>([])
   const [keys, setKeys] = useState<RelayKeyRow[]>([])
-  const [mcpServers, setMcpServers] = useState<McpServerRow[]>([])
-  const [mcpDrafts, setMcpDrafts] = useState<Record<string, string>>({})
-  const [savingMcpId, setSavingMcpId] = useState<string | null>(null)
   const [usage, setUsage] = useState<UsageSummary | null>(null)
   const [mcpData, setMcpData] = useState<GatewayMcpData | null>(null)
   const [mcpDrafts, setMcpDrafts] = useState<Record<string, string>>({})
@@ -365,19 +355,13 @@ export function DeveloperConsoleScreen() {
         if (!res.success) throw new Error(res.error || 'Webhook 接口返回失败')
         setHooks(Array.isArray(res.data) ? res.data : [])
       } else if (active === 'relay') {
-<<<<<<< 9ef38e5282eb2a6fb7cdb2b79a4e741ece98ecce
-        const [keysRes, usageRes] = await Promise.all([
-          fetchApi<{ list?: RelayKeyRow[]; servers?: McpServerRow[] }>('/api/developer/relay/keys'),
-=======
         const [keysRes, usageRes, mcpRes] = await Promise.all([
           fetchApi<{ list?: RelayKeyRow[] }>('/api/developer/relay/keys'),
->>>>>>> c25e63be62b2597f96bd882a754f3fd43c9132d5
           fetchApi<UsageSummary>('/api/developer/relay/usage?groupBy=model'),
           fetchApi<GatewayMcpData>('/api/developer/relay/magpie-gateway-keys'),
         ])
         if (!keysRes.success) throw new Error(keysRes.error || '密钥接口返回失败')
         setKeys(keysRes.data?.list ?? [])
-        setMcpServers(keysRes.data?.servers ?? [])
         setUsage(usageRes.success ? (usageRes.data ?? null) : null)
         setMcpData(mcpRes.success ? (mcpRes.data ?? null) : null)
       } else if (active === 'sandbox') {
@@ -395,55 +379,6 @@ export function DeveloperConsoleScreen() {
   useEffect(() => {
     void load()
   }, [load])
-
-  /** P14 批次 A1：网关 Key 的 MCP 白名单用户自助（只调 /api/developer 用户态接口）。 */
-  const saveKeyMcp = useCallback(
-    async (key: RelayKeyRow) => {
-      const draft = (mcpDrafts[key.id] ?? (key.mcp ?? []).join(', ')).trim()
-      const mcp = draft
-        ? Array.from(
-            new Set(
-              draft
-                .split(/[\s,]+/)
-                .map((s) => s.trim())
-                .filter(Boolean),
-            ),
-          )
-        : null
-      setSavingMcpId(key.id)
-      setError(null)
-      try {
-        const res = await fetchApi<{
-          key?: { id: string; mcp?: string[]; mcpAll?: boolean }
-          servers?: McpServerRow[]
-        }>(`/api/developer/relay/keys/${encodeURIComponent(key.id)}/mcp`, {
-          method: 'POST',
-          body: JSON.stringify({ mcp }),
-        })
-        if (!res.success) throw new Error(res.error || '保存 MCP 白名单失败')
-        const updated = res.data?.key
-        setKeys((prev) =>
-          prev.map((k) =>
-            k.id === key.id
-              ? { ...k, mcp: updated?.mcp ?? [], mcpAll: updated?.mcpAll ?? true }
-              : k,
-          ),
-        )
-        setMcpServers(res.data?.servers ?? [])
-        setMcpDrafts((prev) => {
-          const next = { ...prev }
-          delete next[key.id]
-          return next
-        })
-        setNotice(mcp === null ? '已允许全部 MCP 服务' : 'MCP 白名单已保存')
-      } catch (e) {
-        setError(toFriendlyOr(e, '保存 MCP 白名单失败'))
-      } finally {
-        setSavingMcpId(null)
-      }
-    },
-    [mcpDrafts],
-  )
 
   const addHook = useCallback(async () => {
     const url = newHookUrl.trim()
@@ -988,31 +923,6 @@ export function DeveloperConsoleScreen() {
                       {key.status ?? '—'} · 限速 {key.rateLimit ?? '—'}/分 · 余额{' '}
                       {key.tokenBalance ?? '—'} token
                     </Text>
-                    <Text style={caption}>
-                      MCP：
-                      {key.mcpAll || !key.mcp?.length ? '全部允许' : key.mcp.join(', ')}
-                    </Text>
-                    <View style={styles.row}>
-                      <Input
-                        value={mcpDrafts[key.id] ?? (key.mcp ?? []).join(', ')}
-                        onChangeText={(v) => setMcpDrafts((prev) => ({ ...prev, [key.id]: v }))}
-                        placeholder="MCP 白名单（留空=全部，逗号分隔）"
-                        style={styles.flex1}
-                      />
-                      <Button
-                        variant="outline"
-                        size="mini"
-                        disabled={savingMcpId === key.id}
-                        onPress={() => void saveKeyMcp(key)}
-                      >
-                        {savingMcpId === key.id ? '保存中' : '保存 MCP'}
-                      </Button>
-                    </View>
-                    {mcpServers.length > 0 ? (
-                      <Text style={caption}>
-                        已配置 MCP：{mcpServers.map((s) => s.name).join('、')}
-                      </Text>
-                    ) : null}
                     <View style={styles.hookFoot}>
                       <Button
                         variant="outline"

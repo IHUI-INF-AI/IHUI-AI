@@ -13,7 +13,7 @@ const KEY_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 const KEY_ID_OTHER = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
 
 const h = vi.hoisted(() => ({
-  getKey: vi.fn(),
+  listKeys: vi.fn(),
   setMcp: vi.fn(),
   listMcp: vi.fn(),
 }))
@@ -29,7 +29,7 @@ vi.mock('../src/services/relay-magpie-gateway-keys.js', async (importOriginal) =
   const actual = await importOriginal<typeof GatewayKeysModule>()
   return {
     ...actual,
-    getMagpieGatewayKey: h.getKey,
+    listMagpieGatewayKeys: h.listKeys,
     setMagpieGatewayKeyListSetting: h.setMcp,
     listMagpieKeyMcp: h.listMcp,
   }
@@ -58,7 +58,7 @@ async function buildApp() {
 
 describe('developer gateway key MCP whitelist routes', () => {
   beforeEach(() => {
-    h.getKey.mockReset()
+    h.listKeys.mockReset()
     h.setMcp.mockReset()
     h.listMcp.mockReset()
     h.listMcp.mockResolvedValue({
@@ -66,51 +66,46 @@ describe('developer gateway key MCP whitelist routes', () => {
     })
   })
 
-  it('returns own gateway key MCP whitelist and available servers without admin APIs', async () => {
-    h.getKey.mockImplementation(async (caller: { userId: string }, id: string) => {
-      if (caller.userId !== OWNER || id !== KEY_ID) {
-        throw new MagpieAdminError('网关 Key 不存在', 404, 'gateway_key_not_found')
-      }
-      return keyView()
-    })
+  it('lists only the logged-in user gateway keys with available servers', async () => {
+    h.listKeys.mockResolvedValue([keyView()])
     const app = await buildApp()
     const res = await app.inject({
       method: 'GET',
-      url: `/api/developer/relay/keys/${KEY_ID}/mcp`,
+      url: '/api/developer/relay/magpie-gateway-keys',
       headers: { 'x-test-user': OWNER },
     })
     expect(res.statusCode).toBe(200)
     const body = res.json()
     expect(body.code).toBe(0)
-    expect(body.data.key).toMatchObject({ id: KEY_ID, mcp: ['ihui-magpie-search'], mcpAll: false })
+    expect(body.data.keys).toEqual([
+      expect.objectContaining({ id: KEY_ID, mcp: ['ihui-magpie-search'], mcpAll: false }),
+    ])
     expect(body.data.servers).toEqual([
       { name: 'github', title: 'GitHub MCP', tools: ['search'], own: false },
     ])
-    expect(h.getKey).toHaveBeenCalledWith(expect.objectContaining({ userId: OWNER }), KEY_ID)
+    expect(h.listKeys).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: OWNER,
+        keyId: 'developer-web',
+        permissions: ['magpie:gateway:user'],
+      }),
+    )
     await app.close()
   })
 
-  it('returns the same 404 for another user key and missing key', async () => {
-    h.getKey.mockImplementation(async (caller: { userId: string }, id: string) => {
-      if (caller.userId !== OWNER || id !== KEY_ID) {
-        throw new MagpieAdminError('网关 Key 不存在', 404, 'gateway_key_not_found')
-      }
-      return keyView()
-    })
+  it('passes each caller user id so another user only sees their own keys', async () => {
+    h.listKeys.mockImplementation(async (caller: { userId: string }) =>
+      caller.userId === OWNER ? [keyView()] : [keyView({ id: KEY_ID_OTHER, name: 'Other' })],
+    )
     const app = await buildApp()
-    const other = await app.inject({
+    const res = await app.inject({
       method: 'GET',
-      url: `/api/developer/relay/keys/${KEY_ID}/mcp`,
+      url: '/api/developer/relay/magpie-gateway-keys',
       headers: { 'x-test-user': OTHER },
     })
-    const missing = await app.inject({
-      method: 'GET',
-      url: `/api/developer/relay/keys/${KEY_ID_OTHER}/mcp`,
-      headers: { 'x-test-user': OWNER },
-    })
-    expect(other.statusCode).toBe(404)
-    expect(missing.statusCode).toBe(404)
-    expect(other.json().message).toBe(missing.json().message)
+    expect(res.statusCode).toBe(200)
+    expect(res.json().data.keys).toEqual([expect.objectContaining({ id: KEY_ID_OTHER })])
+    expect(h.listKeys).toHaveBeenCalledWith(expect.objectContaining({ userId: OTHER }))
     await app.close()
   })
 
@@ -119,13 +114,17 @@ describe('developer gateway key MCP whitelist routes', () => {
     const app = await buildApp()
     const res = await app.inject({
       method: 'POST',
-      url: `/api/developer/relay/keys/${KEY_ID}/mcp`,
+      url: `/api/developer/relay/magpie-gateway-keys/${KEY_ID}/mcp`,
       headers: { 'x-test-user': OWNER, 'content-type': 'application/json' },
       payload: { mcp: ['github/search'] },
     })
     expect(res.statusCode).toBe(200)
     expect(h.setMcp).toHaveBeenCalledWith(
-      expect.objectContaining({ userId: OWNER }),
+      expect.objectContaining({
+        userId: OWNER,
+        keyId: 'developer-web',
+        permissions: ['magpie:gateway:user'],
+      }),
       { id: KEY_ID, mcp: ['github/search'] },
       'mcp',
     )
@@ -134,11 +133,27 @@ describe('developer gateway key MCP whitelist routes', () => {
     await app.close()
   })
 
+  it('returns the service 404 for another user key or a missing key', async () => {
+    h.setMcp.mockRejectedValue(
+      new MagpieAdminError('网关 Key 不存在', 404, 'gateway_key_not_found'),
+    )
+    const app = await buildApp()
+    const res = await app.inject({
+      method: 'POST',
+      url: `/api/developer/relay/magpie-gateway-keys/${KEY_ID}/mcp`,
+      headers: { 'x-test-user': OTHER, 'content-type': 'application/json' },
+      payload: { mcp: ['github/search'] },
+    })
+    expect(res.statusCode).toBe(404)
+    expect(res.json()).toMatchObject({ code: 404, message: '网关 Key 不存在' })
+    await app.close()
+  })
+
   it('rejects malformed payload before touching the service', async () => {
     const app = await buildApp()
     const res = await app.inject({
       method: 'POST',
-      url: `/api/developer/relay/keys/${KEY_ID}/mcp`,
+      url: `/api/developer/relay/magpie-gateway-keys/${KEY_ID}/mcp`,
       headers: { 'x-test-user': OWNER, 'content-type': 'application/json' },
       payload: { mcp: ['github'], admin: true },
     })
@@ -147,9 +162,25 @@ describe('developer gateway key MCP whitelist routes', () => {
     await app.close()
   })
 
+  it('rejects malformed key id before touching the service', async () => {
+    const app = await buildApp()
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/developer/relay/magpie-gateway-keys/not-a-uuid/mcp',
+      headers: { 'x-test-user': OWNER, 'content-type': 'application/json' },
+      payload: { mcp: ['github'] },
+    })
+    expect(res.statusCode).toBe(400)
+    expect(h.setMcp).not.toHaveBeenCalled()
+    await app.close()
+  })
+
   it('rejects unauthenticated request', async () => {
     const app = await buildApp()
-    const res = await app.inject({ method: 'GET', url: `/api/developer/relay/keys/${KEY_ID}/mcp` })
+    const res = await app.inject({
+      method: 'GET',
+      url: '/api/developer/relay/magpie-gateway-keys',
+    })
     expect(res.statusCode).toBe(401)
     await app.close()
   })
