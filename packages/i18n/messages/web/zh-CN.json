@@ -25049,6 +25049,8 @@
       "bitableFieldLookupNoLink": "当前数据表没有关联字段，请先创建关联记录字段",
       "bitableFieldLookupRequired": "请选择关联字段和引用字段",
       "bitableRollupFunction": "汇总方式",
+      "bitableFieldLinkMultiple": "允许多个记录",
+      "bitableFieldLinkBidirectional": "双向关联",
       "bitableAutomationRemoveAction": "删除动作",
       "bitableFieldFormula": "公式",
       "bitableFieldFormulaPlaceholder": "输入公式，例如 SUM(数量) 或 数量 * 单价",

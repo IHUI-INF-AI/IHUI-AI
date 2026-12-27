@@ -25039,6 +25039,8 @@
       "bitableFieldLookupNoLink": "このテーブルに関連フィールドがありません。先に関連レコードフィールドを作成してください。",
       "bitableFieldLookupRequired": "関連フィールドと参照フィールドを選択してください",
       "bitableRollupFunction": "集計方法",
+      "bitableFieldLinkMultiple": "複数レコードを許可",
+      "bitableFieldLinkBidirectional": "双方向関連",
       "bitableAutomationRemoveAction": "アクションを削除",
       "bitableFieldFormula": "数式",
       "bitableFieldFormulaPlaceholder": "数式を入力（例：SUM(数量) や 数量 * 単価）",

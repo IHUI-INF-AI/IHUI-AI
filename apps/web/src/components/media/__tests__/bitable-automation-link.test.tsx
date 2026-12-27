@@ -142,6 +142,8 @@ const MESSAGES: Record<string, string> = {
   bitableFieldLookupNoLink: '当前数据表没有关联字段，请先创建关联记录字段',
   bitableFieldLookupRequired: '请选择关联字段和引用字段',
   bitableRollupFunction: '汇总方式',
+  bitableFieldLinkMultiple: '允许多个记录',
+  bitableFieldLinkBidirectional: '双向关联',
   bitablePivotCount: '计数',
   bitablePivotSum: '求和',
   bitablePivotAvg: '平均',
@@ -462,5 +464,88 @@ describe('BitableGrid 自动化与关联字段', () => {
       lookupTargetFieldId: budgetField.id,
       rollupFunction: 'sum',
     })
+  })
+
+  it('支持创建多记录双向关联并通过标签选择多个目标记录', async () => {
+    let doc = createBitableDoc('多记录关联')
+    const tableId = doc.tables[0]!.id
+    const taskTitle = doc.tables[0]!.fields.find((field) => field.name === '任务名称')!
+    doc = addBitableTable(doc, '客户档案')
+    const customerId = doc.tables[1]!.id
+    const customerTitle = doc.tables[1]!.fields.find((field) => field.name === '任务名称')!
+    doc = addBitableRecord(doc, customerId)
+    doc = addBitableRecord(doc, customerId)
+    const customer1 = doc.tables[1]!.records[0]!.id
+    const customer2 = doc.tables[1]!.records[1]!.id
+    doc = updateBitableCell(doc, customerId, customer1, customerTitle.id, '客户甲')
+    doc = updateBitableCell(doc, customerId, customer2, customerTitle.id, '客户乙')
+    doc = addBitableRecord(doc, tableId)
+    const orderId = doc.tables[0]!.records[0]!.id
+    doc = updateBitableCell(doc, tableId, orderId, taskTitle.id, '订单A')
+
+    const blob = new Blob([serializeBitable(doc)], { type: 'application/json' })
+    const onSaved = vi.fn()
+    render(
+      <BitableEditPanel
+        file={blob}
+        name="多记录关联.ibase"
+        onClose={vi.fn()}
+        onSaved={onSaved}
+      />,
+    )
+    expect(await screen.findByTestId('bitable-edit-panel')).toBeTruthy()
+
+    fireEvent.click(screen.getByTestId('bitable-open-field-form'))
+    fireEvent.change(screen.getByTestId('bitable-new-field-name'), {
+      target: { value: '关联客户' },
+    })
+    fireEvent.change(screen.getByTestId('bitable-new-field-type'), { target: { value: 'link' } })
+    expect(screen.getByTestId('bitable-new-field-link-multiple')).toBeTruthy()
+    expect(screen.getByTestId('bitable-new-field-link-bidirectional')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('bitable-new-field-link-multiple'))
+    fireEvent.click(screen.getByTestId('bitable-new-field-link-bidirectional'))
+    fireEvent.click(screen.getByTestId('bitable-submit-field'))
+
+    const group = await screen.findByTestId('bitable-link-multi')
+    expect(group.textContent).toContain('客户甲')
+    expect(group.textContent).toContain('客户乙')
+    const findOption = (name: string) =>
+      screen
+        .getAllByTestId('bitable-link-multi-option')
+        .find((button) => button.textContent?.trim() === name)!
+    fireEvent.click(findOption('客户甲'))
+    fireEvent.click(findOption('客户乙'))
+    expect(findOption('客户甲').getAttribute('aria-pressed')).toBe('true')
+    expect(findOption('客户乙').getAttribute('aria-pressed')).toBe('true')
+
+    fireEvent.click(screen.getByTestId('bitable-save'))
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
+    const saved = parseBitable(await (onSaved.mock.calls[0]![0] as Blob).text())
+    const savedTable = saved.tables[0]!
+    const linkField = savedTable.fields.find((field) => field.name === '关联客户')!
+    expect(linkField).toMatchObject({
+      type: 'link',
+      linkTableId: customerId,
+      linkMultiple: true,
+    })
+    expect(linkField.linkReverseFieldId).toBeTruthy()
+    const reverseField = saved.tables[1]!.fields.find(
+      (field) => field.id === linkField.linkReverseFieldId,
+    )!
+    expect(reverseField).toMatchObject({
+      type: 'link',
+      linkTableId: tableId,
+      linkMultiple: true,
+      linkReverseFieldId: linkField.id,
+    })
+    expect(savedTable.records.find((record) => record.id === orderId)!.cells[linkField.id]).toEqual(
+      [customer1, customer2],
+    )
+    expect(
+      saved.tables[1]!.records.find((record) => record.id === customer1)!.cells[reverseField.id],
+    ).toEqual([orderId])
+    expect(
+      saved.tables[1]!.records.find((record) => record.id === customer2)!.cells[reverseField.id],
+    ).toEqual([orderId])
   })
 })

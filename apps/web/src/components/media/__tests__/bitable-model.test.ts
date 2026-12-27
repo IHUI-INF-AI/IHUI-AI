@@ -1425,5 +1425,154 @@ describe('bitable-model 多维表格文件模型', () => {
     expect(clearedRollup.lookupLinkFieldId).toBe(linkField.id)
     expect(clearedRollup.lookupTargetFieldId).toBeUndefined()
   })
+
+  it('多记录关联与双向关联：多选目标记录、反向字段同步、查找汇总适配与删除清理', () => {
+    let doc = createBitableDoc('多记录关联')
+    const tasksId = doc.tables[0]!.id
+    doc = addBitableTable(doc, '客户档案')
+    const customersId = doc.tables[1]!.id
+    const customerTitle = doc.tables[1]!.fields.find((field) => field.name === '任务名称')!
+    doc = addBitableField(doc, customersId, '预算', 'number')
+    const budgetField = doc.tables[1]!.fields.find((field) => field.name === '预算')!
+    doc = addBitableRecord(doc, customersId)
+    doc = addBitableRecord(doc, customersId)
+    const customer1 = doc.tables[1]!.records[0]!.id
+    const customer2 = doc.tables[1]!.records[1]!.id
+    doc = updateBitableCell(doc, customersId, customer1, customerTitle.id, '客户甲')
+    doc = updateBitableCell(doc, customersId, customer1, budgetField.id, '100')
+    doc = updateBitableCell(doc, customersId, customer2, customerTitle.id, '客户乙')
+    doc = updateBitableCell(doc, customersId, customer2, budgetField.id, '300')
+
+    doc = addBitableField(doc, tasksId, '关联客户', 'link', [], '', customersId, {}, {
+      linkMultiple: true,
+      linkBidirectional: true,
+    })
+    const linkField = doc.tables[0]!.fields.find((field) => field.name === '关联客户')!
+    expect(linkField.linkMultiple).toBe(true)
+    expect(linkField.linkReverseFieldId).toBeTruthy()
+    const reverseField = doc.tables[1]!.fields.find(
+      (field) => field.id === linkField.linkReverseFieldId,
+    )!
+    expect(reverseField.type).toBe('link')
+    expect(reverseField.linkTableId).toBe(tasksId)
+    expect(reverseField.linkMultiple).toBe(true)
+    expect(reverseField.linkReverseFieldId).toBe(linkField.id)
+
+    doc = addBitableRecord(doc, tasksId)
+    doc = addBitableRecord(doc, tasksId)
+    const task1 = doc.tables[0]!.records[0]!.id
+    const task2 = doc.tables[0]!.records[1]!.id
+    const taskOf = (id: string) => doc.tables[0]!.records.find((record) => record.id === id)!
+    const customerOf = (id: string) => doc.tables[1]!.records.find((record) => record.id === id)!
+    expect(taskOf(task1).cells[linkField.id]).toEqual([])
+    expect(customerOf(customer1).cells[reverseField.id]).toEqual([])
+
+    // 多记录关联：一个任务可同时关联多个客户，反向字段自动写入任务 ID。
+    doc = updateBitableCell(doc, tasksId, task1, linkField.id, [customer1, customer2])
+    expect(taskOf(task1).cells[linkField.id]).toEqual([customer1, customer2])
+    expect(customerOf(customer1).cells[reverseField.id]).toEqual([task1])
+    expect(customerOf(customer2).cells[reverseField.id]).toEqual([task1])
+    doc = updateBitableCell(doc, tasksId, task2, linkField.id, [customer1])
+    expect(customerOf(customer1).cells[reverseField.id]).toEqual([task1, task2])
+    expect(customerOf(customer2).cells[reverseField.id]).toEqual([task1])
+
+    // 修改一侧的多记录关联会同步增删另一侧反向记录。
+    doc = updateBitableCell(doc, tasksId, task1, linkField.id, [customer2])
+    expect(customerOf(customer1).cells[reverseField.id]).toEqual([task2])
+    expect(customerOf(customer2).cells[reverseField.id]).toEqual([task1])
+    doc = updateBitableCell(doc, tasksId, task2, linkField.id, [customer2])
+    expect(customerOf(customer1).cells[reverseField.id]).toEqual([])
+    expect(customerOf(customer2).cells[reverseField.id]).toEqual([task1, task2])
+
+    // 从反向字段取消关联，同样会回写来源任务的多记录关联。
+    doc = updateBitableCell(doc, customersId, customer2, reverseField.id, [task1])
+    expect(taskOf(task1).cells[linkField.id]).toEqual([customer2])
+    expect(taskOf(task2).cells[linkField.id]).toEqual([])
+
+    // 查找引用与汇总统计适配多条关联记录。
+    doc = addBitableField(doc, tasksId, '客户名称', 'lookup', [], '', '', {
+      lookupLinkFieldId: linkField.id,
+      lookupTargetFieldId: customerTitle.id,
+    })
+    const lookupField = doc.tables[0]!.fields.find((field) => field.name === '客户名称')!
+    doc = addBitableField(doc, tasksId, '预算合计', 'rollup', [], '', '', {
+      lookupLinkFieldId: linkField.id,
+      lookupTargetFieldId: budgetField.id,
+      rollupFunction: 'sum',
+    })
+    const rollupField = doc.tables[0]!.fields.find((field) => field.name === '预算合计')!
+    doc = addBitableField(doc, tasksId, '关联客户数', 'rollup', [], '', '', {
+      lookupLinkFieldId: linkField.id,
+      lookupTargetFieldId: customerTitle.id,
+      rollupFunction: 'count',
+    })
+    const countField = doc.tables[0]!.fields.find((field) => field.name === '关联客户数')!
+    doc = updateBitableCell(doc, tasksId, task2, linkField.id, [customer1, customer2])
+    expect(bitableResolvedText(doc.tables[0]!, lookupField, taskOf(task2), doc)).toBe(
+      '客户甲、客户乙',
+    )
+    expect(bitableLinkLabel(doc, linkField, taskOf(task2).cells[linkField.id])).toBe(
+      '客户甲、客户乙',
+    )
+    expect(bitableResolvedText(doc.tables[0]!, rollupField, taskOf(task2), doc)).toBe('400')
+    expect(bitableResolvedText(doc.tables[0]!, countField, taskOf(task2), doc)).toBe('2')
+    expect(
+      queryBitableRecords(doc.tables[0]!, doc.tables[0]!.views[0], '客户甲', doc).map(
+        (record) => record.id,
+      ),
+    ).toContain(task2)
+    const csv = bitableTableToCsv(doc.tables[0]!, doc.tables[0]!.records, doc)
+    expect(csv).toContain('客户甲、客户乙')
+    expect(csv).toContain('400')
+
+    // 持久化保留多记录关联、双向字段与反向关联值。
+    const roundTripped = parseBitable(serializeBitable(doc))
+    const savedLink = roundTripped.tables[0]!.fields.find((field) => field.id === linkField.id)!
+    expect(savedLink).toMatchObject({
+      type: 'link',
+      linkTableId: customersId,
+      linkMultiple: true,
+      linkReverseFieldId: reverseField.id,
+    })
+    const savedReverse = roundTripped.tables[1]!.fields.find((field) => field.id === reverseField.id)!
+    expect(savedReverse).toMatchObject({
+      type: 'link',
+      linkTableId: tasksId,
+      linkMultiple: true,
+      linkReverseFieldId: linkField.id,
+    })
+    const savedTask2 = roundTripped.tables[0]!.records.find((record) => record.id === task2)!
+    expect(savedTask2.cells[linkField.id]).toEqual([customer1, customer2])
+    const savedRollup = roundTripped.tables[0]!.fields.find((field) => field.id === rollupField.id)!
+    expect(
+      bitableResolvedText(roundTripped.tables[0]!, savedRollup, savedTask2, roundTripped),
+    ).toBe('400')
+
+    // 删除目标记录：自动从所有单记录/多记录关联中清除悬空引用。
+    const withoutCustomer1 = removeBitableRecord(roundTripped, customersId, customer1)
+    const task2AfterDelete = withoutCustomer1.tables[0]!.records.find(
+      (record) => record.id === task2,
+    )!
+    expect(task2AfterDelete.cells[linkField.id]).toEqual([customer2])
+    const lookupAfterDelete = withoutCustomer1.tables[0]!.fields.find(
+      (field) => field.id === lookupField.id,
+    )!
+    const rollupAfterDelete = withoutCustomer1.tables[0]!.fields.find(
+      (field) => field.id === rollupField.id,
+    )!
+    expect(
+      bitableResolvedText(withoutCustomer1.tables[0]!, lookupAfterDelete, task2AfterDelete, withoutCustomer1),
+    ).toBe('客户乙')
+    expect(
+      bitableResolvedText(withoutCustomer1.tables[0]!, rollupAfterDelete, task2AfterDelete, withoutCustomer1),
+    ).toBe('300')
+
+    // 删除关联字段：双向两侧字段成对移除，依赖它的查找/汇总配置自动失效清理。
+    const withoutLink = removeBitableField(roundTripped, tasksId, linkField.id)
+    expect(withoutLink.tables[1]!.fields.some((field) => field.id === reverseField.id)).toBe(false)
+    const orphanLookup = withoutLink.tables[0]!.fields.find((field) => field.id === lookupField.id)!
+    expect(orphanLookup.lookupLinkFieldId).toBeUndefined()
+    expect(orphanLookup.lookupTargetFieldId).toBeUndefined()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
