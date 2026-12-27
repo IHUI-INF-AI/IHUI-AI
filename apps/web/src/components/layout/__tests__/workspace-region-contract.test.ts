@@ -1,0 +1,54 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+// @vitest-environment node
+
+/**
+ * 「工作区」区域契约锁(2026-12-27 李总确认,术语定死)
+ *
+ * 用户确认:「工作区」= 顶部标签栏下方、独立背景色(bg-shell-panel)的内容容器(不含顶部标签栏那一行)。
+ * 唯一实现 = MainShell 的工作区卡片 [data-workspace-card]。本锁钉死:
+ *  ① MainShell 里 data-workspace-card 只出现一处定义,且同节点带 role="region" + aria-label="工作区";
+ *  ② 卡片是 bg-shell-panel + rounded-xl 容器,内部唯一 main#main 滚动容器;
+ *  ③ docs/UI_GUIDELINES.md §15 记着同一口径(防"别人看了也不知道")。
+ * 任何把「工作区」另起别名、把左侧 AI 面板的「空工作区」绑定 chip 当工作区、或删改 ARIA 锚点的改动,本锁判红。
+ */
+import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { join, dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const HERE = dirname(fileURLToPath(import.meta.url))
+const LAYOUT_DIR = resolve(HERE, '..')
+const REPO_ROOT = resolve(HERE, '../../../../../..')
+
+const MAIN_SHELL = readFileSync(join(LAYOUT_DIR, 'MainShell.tsx'), 'utf8')
+const UI_GUIDELINES = readFileSync(join(REPO_ROOT, 'docs', 'UI_GUIDELINES.md'), 'utf8')
+
+describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约锁)', () => {
+  it('① MainShell 的 data-workspace-card 定义唯一,同节点带 role="region" + aria-label="工作区"', () => {
+    const attrDefs = MAIN_SHELL.match(/^\s*data-workspace-card\s*$/gm) ?? []
+    expect(attrDefs.length, 'MainShell 只允许一个 data-workspace-card 节点').toBe(1)
+    expect(MAIN_SHELL).toMatch(/role="region"\s+aria-label="工作区"\s+data-workspace-card/)
+  })
+
+  it('② 工作区卡片是 bg-shell-panel 圆角容器,内部唯一 main#main 滚动容器', () => {
+    const attrMatch = MAIN_SHELL.match(/^[ \t]*data-workspace-card[ \t]*$/m)
+    expect(attrMatch?.index, '找不到 data-workspace-card 属性定义行').toBeTypeOf('number')
+    const idx = attrMatch!.index!
+    const cardStart = MAIN_SHELL.lastIndexOf('<div', idx)
+    const cardHead = MAIN_SHELL.slice(cardStart, idx)
+    expect(cardHead).toContain('bg-shell-panel')
+    expect(cardHead).toContain('rounded-xl')
+    expect(MAIN_SHELL.match(/^\s*<main\b/gm)?.length ?? 0).toBe(1)
+    expect(MAIN_SHELL).toMatch(/<main\s+ref=\{mainRef\}\s+id="main"/)
+  })
+
+  it('③ docs/UI_GUIDELINES.md §15 记着同一口径(别人看了也知道)', () => {
+    expect(UI_GUIDELINES).toContain('## 15. 「工作区」区域定义')
+    expect(UI_GUIDELINES).toContain('data-workspace-card')
+    expect(UI_GUIDELINES).toContain('aria-label="工作区"')
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

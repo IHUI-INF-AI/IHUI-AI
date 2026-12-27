@@ -23,6 +23,17 @@ import { useFlushWorkspaceScrollMemory } from '@/hooks/use-flush-workspace-scrol
 /**
  * MainShell — (main) 路由组的工作区卡片容器(2026-07-30 第十四次修订:精简)
  *
+ * ── 术语定死:「工作区」= 本文件渲染的这张卡片容器(2026-12-27 李总确认,勿改口径) ──
+ * 全项目(含用户与 AI 对话)说「工作区」,唯一所指 = 下面的工作区卡片 [data-workspace-card]:
+ *   顶部标签栏/顶栏下方、AI 面板右侧、独立背景色(bg-shell-panel)的整块圆角内容容器,
+ *   右/下各留 8px 到窗口边,内部唯一滚动容器是 <main id="main">。
+ * ❌ 不是左侧「AI 面板」(黑色竖栏,data-testid="ai-panel-root");
+ * ❌ 也不是 AI 面板顶部工作区绑定选择器显示的「空工作区」(那是本机文件夹绑定 chip,另一概念)。
+ * 约定:布局/预览/文件/漂移/层级类需求说「工作区」一律指这里;DOM 选择器统一 [data-workspace-card]
+ *   (同节点带 role="region" + aria-label="工作区");新增页面内容必须挂在 <main id="main"> 内,
+ *   不得绕开卡片另起容器或让浮层盖住 AI 面板/标签栏。
+ * 口径文档:docs/UI_GUIDELINES.md §15;契约锁:__tests__/workspace-region-contract.test.ts。
+ *
  * 历史沿革(2026-07-30 修订):
  * - 原 MainShell 内含顶栏(拖拽 + 窗口控制 + TagsView + Globe 入口)
  * - 现顶栏逻辑已迁移至 GlobalTopBar(GlobalShell 全局挂载,所有路由组共享)
@@ -98,6 +109,8 @@ export function MainShell({ children }: { children: React.ReactNode }) {
           - cursor-default:覆盖外层(工作区内是默认光标) */}
       <div
         className="bg-shell-panel relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl cursor-default"
+        role="region"
+        aria-label="工作区"
         data-workspace-card
       >
         <main
