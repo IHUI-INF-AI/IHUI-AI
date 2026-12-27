@@ -15,13 +15,13 @@
  */
 
 import { safeDecodeURIComponent } from '@ihui/shared/utils/safe-decode-uri'
-import { DEFAULT_LOCALE, isLocale, UI_LOCALES, type Locale } from '@ihui/types'
+import { DEFAULT_LOCALE, isLocale, type Locale } from '@ihui/types'
 
 export type LocaleCode = Locale
 
 export const LOCALE_COOKIE = 'locale'
 
-export const SUPPORTED_LOCALES: readonly LocaleCode[] = UI_LOCALES
+export { UI_LOCALES as SUPPORTED_LOCALES } from '@ihui/types'
 
 export { DEFAULT_LOCALE }
 

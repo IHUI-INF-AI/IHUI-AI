@@ -47,7 +47,7 @@ export function dispatchTitle(dispatch: SubagentDispatch, t: DispatchT): string 
   return goal || t('dispatchFallbackTitle', { id: dispatch.id.slice(0, 8) })
 }
 
-export function dispatchStatusLabel(status: string, t: DispatchT): string {
+export function dispatchStatusText(status: string, t: DispatchT): string {
   const key = STATUS_LABEL_KEYS[status]
   return key ? t(key) : status
 }

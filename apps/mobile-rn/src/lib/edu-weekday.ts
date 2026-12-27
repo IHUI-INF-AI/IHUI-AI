@@ -15,7 +15,7 @@
  */
 import { EDU_WEEKDAY_KEYS as SHARED_EDU_WEEKDAY_KEYS, type EduWeekdayKey } from '@ihui/types'
 
-export const EDU_WEEKDAY_KEYS = SHARED_EDU_WEEKDAY_KEYS
+export { EDU_WEEKDAY_KEYS } from '@ihui/types'
 
 type WeekdayKey = EduWeekdayKey
 
@@ -39,7 +39,7 @@ type Translate = (key: string, params?: Record<string, string | number>) => stri
  * 词条未命中时回落为序号本身 —— 原四屏同语义:宁可显示 3,也不显示裸 key。
  */
 export function eduWeekdayLabel(t: Translate, n: number): string {
-  const weekday = EDU_WEEKDAY_KEYS[n - 1]
+  const weekday = SHARED_EDU_WEEKDAY_KEYS[n - 1]
   const key = weekday ? EDU_WEEKDAY_I18N_KEYS[weekday] : ''
   const v = t(key)
   return v === key ? String(n) : v

@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 import type { AgentDefinitionView } from '../created-agents-card-meta'
 import {
   findDuplicateAgentSummary,
-  normalizeAgentName,
+  normalizeAgentNameKey,
 } from '../created-agents-duplicates'
 
 function makeAgent(
@@ -32,8 +32,8 @@ function makeAgent(
 
 describe('created-agents-duplicates', () => {
   it('同名归组时忽略首尾空白、连续空白与大小写', () => {
-    expect(normalizeAgentName('  Data   Helper  ')).toBe('data helper')
-    expect(normalizeAgentName('数据助手')).toBe('数据助手')
+    expect(normalizeAgentNameKey('  Data   Helper  ')).toBe('data helper')
+    expect(normalizeAgentNameKey('数据助手')).toBe('数据助手')
   })
 
   it('每组保留启用优先、派活多优先的一项，其余作为可整理项', () => {

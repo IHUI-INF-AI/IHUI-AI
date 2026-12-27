@@ -25,7 +25,7 @@ export interface DuplicateAgentSummary {
   groups: DuplicateAgentGroup[]
 }
 
-export function normalizeAgentName(name: string): string {
+export function normalizeAgentNameKey(name: string): string {
   return (name || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase()
 }
 
@@ -52,7 +52,7 @@ export function findDuplicateAgentSummary(
   const byName = new Map<string, AgentDefinitionView[]>()
   for (const item of items) {
     if (item.isBuiltin) continue
-    const key = normalizeAgentName(item.displayName || item.name)
+    const key = normalizeAgentNameKey(item.displayName || item.name)
     if (!key) continue
     const existing = byName.get(key)
     if (existing) existing.push(item)

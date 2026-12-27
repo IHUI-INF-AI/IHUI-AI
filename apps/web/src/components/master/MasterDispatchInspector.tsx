@@ -25,7 +25,7 @@ import { DispatchDetail } from './dispatch-inspector-detail'
 import {
   STATUS_FALLBACK,
   STATUS_STYLES,
-  dispatchStatusLabel,
+  dispatchStatusText,
   dispatchTitle,
   timeText,
 } from './dispatch-inspector-meta'
@@ -113,7 +113,7 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
               <p className="truncate text-size-caption text-master-ink-faint">
                 {selected
                   ? t('detailSubtitle', {
-                      status: dispatchStatusLabel(selected.status, t),
+                      status: dispatchStatusText(selected.status, t),
                       time: timeText(selected.createdAt, locale),
                     })
                   : t('listSubtitle')}
@@ -188,7 +188,7 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
                           STATUS_STYLES[dispatch.status] ?? STATUS_FALLBACK
                         }`}
                       >
-                        {dispatchStatusLabel(dispatch.status, t)}
+                        {dispatchStatusText(dispatch.status, t)}
                       </span>
                     </div>
                     <div className="mt-1 flex flex-wrap items-center gap-1.5 text-size-caption text-master-ink-faint">

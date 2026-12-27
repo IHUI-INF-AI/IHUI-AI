@@ -5,9 +5,7 @@
 import type { ChatAttachmentInput } from '@ihui/types'
 import { fetchApi } from '@ihui/api-client'
 import {
-  buildMasterChatBody as buildMasterChatBodyShared,
   projectMasterHistory,
-  toMasterToolCalls as toMasterToolCallsShared,
 } from '@ihui/shared/master/chat'
 import {
   MASTER_MAX_ATTACHMENTS_PER_TURN,
@@ -16,7 +14,9 @@ import {
 } from '@ihui/shared/master/attachments'
 import type { ChatMessage } from '@/stores/chat'
 import { describeMasterError } from './master-error-text'
-import type { MasterHistoryMessage, MasterToolCallRecord } from './master-chat-panel-types'
+import type { MasterHistoryMessage } from './master-chat-panel-types'
+
+export { buildMasterChatBody, toMasterToolCalls } from '@ihui/shared/master/chat'
 
 /**
  * 总管对话的取数与翻译层（2026-12-10 O76 第三十七刀），从 MasterChatPanel 原样抽出。
@@ -70,13 +70,6 @@ export async function readAttachmentContext(
   )
 }
 
-/** 总管工具记录 → 共用消息组件的工具卡数据；形状判据在共享层，Web/RN 同一份。 */
-export function toMasterToolCalls(
-  records: MasterToolCallRecord[] | undefined,
-): NonNullable<ChatMessage['toolCalls']> {
-  return toMasterToolCallsShared(records)
-}
-
 /** 后端历史 → 共用消息形状；旧会话没有 metadata 时只回放文字。 */
 export function historyMessageToChat(row: MasterHistoryMessage, index: number): ChatMessage | null {
   const projected = projectMasterHistory([row])[0]
@@ -98,19 +91,4 @@ export function historyMessageToChat(row: MasterHistoryMessage, index: number): 
  * 附件正文走 attachment_context 而不是拼进 message：message 上限 8000 字，
  * 一份 PDF 动辄数万字，拼进去只会被截掉。
  */
-export function buildMasterChatBody(input: {
-  message: string
-  sessionId?: string
-  masterName: string
-  attachmentContext?: string
-  pageContext?: {
-    pageName: string
-    pathname: string
-    heading?: string | null
-    alert?: string | null
-  } | null
-  model: string
-}): string {
-  return buildMasterChatBodyShared(input)
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

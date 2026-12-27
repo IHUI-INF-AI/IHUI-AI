@@ -407,6 +407,29 @@ const WHITELIST = [
     reviewBy: '2027-06-30',
   },
 
+  // ---- A4:2026-12-27 共享层同名不同物登记 ----
+  {
+    app: 'miniapp-taro',
+    name: 'Button',
+    file: 'apps/miniapp-taro/src/components/Button.tsx',
+    reason: '端内按钮组件（基于设计令牌的 Button 组件）；shared 同名导出是博客内容数据模型类型，语义无关',
+    reviewBy: '2027-06-30',
+  },
+  {
+    app: 'web',
+    name: 'textareaClass',
+    file: 'apps/web/src/lib/edu.ts',
+    reason: '基于 shared textareaClass 追加 font-mono 的教育域派生类，不是独立重复实现',
+    reviewBy: '2027-06-30',
+  },
+  {
+    app: 'web',
+    name: 'MASTER_PINNED_KEYS',
+    file: 'apps/web/src/components/master/master-quick-links.ts',
+    reason: '投影:值只取 shared 的 MASTER_PINNED_KEYS,这里包成 Set 供 O(1) 判定',
+    reviewBy: '2027-06-30',
+  },
+
   // ---- B:合法端内投影(shared 给数据/判据,端内只补图标、样式类或用 Set 包装) ----
   {
     app: 'web',

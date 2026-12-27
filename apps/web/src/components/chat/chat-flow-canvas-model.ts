@@ -11,9 +11,6 @@ import type { ChatMessage, ToolCall } from '@/stores/chat'
 import type { InlineDiffInfo } from '@/components/ai/types'
 import type { MessageVersionInfo } from '@/lib/message-version-family-index'
 import {
-  buildFlowNodes as buildSharedFlowNodes,
-  reuseFlowNodes as reuseSharedFlowNodes,
-  sameFlowNode as sameSharedFlowNode,
   type FlowBuildCache as SharedFlowBuildCache,
   type FlowNode as SharedFlowNode,
 } from '@ihui/shared/chat'
@@ -31,6 +28,7 @@ export {
   WORLD_MAX_WIDTH,
   WORLD_MIN_WIDTH,
   appendFlowQuote,
+  buildFlowNodes,
   clamp,
   classifyFlowError,
   flowConversationMarkdown,
@@ -42,7 +40,9 @@ export {
   flowSearchNodeFocus,
   formatClock,
   lastFlowOutputNodeId,
+  reuseFlowNodes,
   safePreview,
+  sameFlowNode,
   searchFlowNodes,
   stepFlowSearchIndex,
   splitFlowContentBlocks,
@@ -58,14 +58,6 @@ export type {
 
 export type FlowNode = SharedFlowNode<ToolCall>
 export type FlowBuildCache = SharedFlowBuildCache<ToolCall>
-
-export function sameFlowNode(a: FlowNode, b: FlowNode): boolean {
-  return sameSharedFlowNode(a, b)
-}
-
-export function reuseFlowNodes(next: FlowNode[], previous: FlowNode[] | undefined): FlowNode[] {
-  return reuseSharedFlowNodes(next, previous)
-}
 
 export interface ChatFlowCanvasProps {
   messages: ChatMessage[]
@@ -96,13 +88,5 @@ export interface ChatFlowCanvasProps {
   /** 切换版本族激活版本 */
 
   onSelectMessageVersion?: (rootId: string, messageId: string) => void
-}
-
-export function buildFlowNodes(
-  messages: ChatMessage[],
-  isStreaming: boolean,
-  cache?: FlowBuildCache,
-): FlowNode[] {
-  return buildSharedFlowNodes(messages, isStreaming, cache)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

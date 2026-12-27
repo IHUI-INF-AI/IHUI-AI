@@ -28,7 +28,7 @@ export const TARO_UI_CONTROL_TOOLS = [
 ] as const
 
 /** 后端能力入口工具(服务端执行,与端无关,故与 web 端同名;词表唯一源在 shared) */
-export const API_CONTROL_TOOLS = SHARED_API_CONTROL_TOOLS
+export { API_CONTROL_TOOLS } from '@ihui/shared/utils/app-control-intent'
 
 /**
  * 「操控本站」意图 → 本次请求要带的工具名。

@@ -30,12 +30,12 @@ import {
   Workflow,
 } from 'lucide-react'
 import {
-  MASTER_MORE_GROUPS as SHARED_MASTER_MORE_GROUPS,
   MASTER_PINNED_KEYS as SHARED_MASTER_PINNED_KEYS,
   MASTER_QUICK_LINK_KEYS,
-  type MasterQuickLinkGroup,
   type MasterQuickLinkKey,
 } from '@ihui/shared/master'
+
+export { MASTER_MORE_GROUPS } from '@ihui/shared/master'
 
 export interface MasterQuickLinkDef {
   key: MasterQuickLinkKey
@@ -147,5 +147,4 @@ export const MASTER_QUICK_LINKS: readonly MasterQuickLinkDef[] = MASTER_QUICK_LI
 /** 常驻区固定保留的四项；其余进「更多」。带角标的入口由调用方自动晋升。 */
 export const MASTER_PINNED_KEYS: ReadonlySet<string> = new Set(SHARED_MASTER_PINNED_KEYS)
 
-/** 「更多」分组菜单的三组；只写 key，图标/链接/文案统一从 MASTER_QUICK_LINKS 取。 */
-export const MASTER_MORE_GROUPS: readonly MasterQuickLinkGroup[] = SHARED_MASTER_MORE_GROUPS
+/** 「更多」分组菜单的三组由 shared 直接转出（见上方 export）。 */

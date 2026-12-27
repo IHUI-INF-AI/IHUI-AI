@@ -97,7 +97,7 @@ export const PROJECT_ALLOWED_SETTINGS_KEYS = [
 /** 校验失败时返回可读原因;通过返回 null。 */
 export type ProjectKeyValidator = (value: unknown) => string | null;
 
-export const isBoolean: ProjectKeyValidator = (v) => (typeof v === 'boolean' ? null : '期望 boolean');
+export const isBooleanKey: ProjectKeyValidator = (v) => (typeof v === 'boolean' ? null : '期望 boolean');
 export const isNonEmptyString: ProjectKeyValidator = (v) =>
   typeof v === 'string' && v.length > 0 ? null : '期望非空字符串';
 // isHttpUrl 的唯一消费方(providerBaseUrl)已于第 20 批移入安全敏感表,校验器
@@ -129,8 +129,8 @@ export const PROJECT_KEY_VALIDATORS: Readonly<Record<string, ProjectKeyValidator
   maxIterations: isPositiveInteger,
   mermaid: isPlainObject,
   nativeFunctionCalling: isNativeFunctionCalling,
-  offline: isBoolean,
-  planFirst: isBoolean,
+  offline: isBooleanKey,
+  planFirst: isBooleanKey,
   pluginMarketplace: isPlainObject,
   plugins: isPlainObject,
   provider: enumOf(['ollama', 'openai-compatible']),

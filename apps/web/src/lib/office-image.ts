@@ -15,7 +15,7 @@ export interface ParsedOfficeImage {
   readonly height: number
 }
 
-export function imageMimeOfFile(file: File): string | null {
+export function imageFileMime(file: File): string | null {
   const declared = file.type.toLowerCase()
   if (declared === 'image/png' || declared === 'image/jpeg' || declared === 'image/gif') {
     return declared
@@ -29,7 +29,7 @@ export function imageMimeOfFile(file: File): string | null {
 }
 
 export async function readImageFileAsDataUrl(file: File): Promise<string | null> {
-  const mime = imageMimeOfFile(file)
+  const mime = imageFileMime(file)
   if (!mime) return null
   try {
     const buffer =
