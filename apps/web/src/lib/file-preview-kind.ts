@@ -44,7 +44,29 @@ type PreviewKind =
   | 'email'
   | 'download'
 
-/** 图片档:从 shared 图片 MIME 档派生,svg/avif/ico/tif/tiff/psd/heic/heif 仅渲染。 */
+/** 相机 RAW 档:统一提取内嵌 JPEG 预览图(各品牌容器共用 raw-preview.ts)。 */
+export const RAW_IMAGE_EXTS: ReadonlySet<string> = new Set([
+  '3fr',
+  'arw',
+  'cr2',
+  'cr3',
+  'dng',
+  'erf',
+  'iiq',
+  'nef',
+  'nrw',
+  'orf',
+  'pef',
+  'raf',
+  'raw',
+  'rwl',
+  'rw2',
+  'sr2',
+  'srf',
+  'srw',
+  'x3f',
+])
+/** 图片档:从 shared 图片 MIME 档派生,svg/avif/ico/tif/tiff/psd/psb/heic/heif/tga/dds/raw 仅渲染。 */
 const IMAGE_EXTS: ReadonlySet<string> = new Set([
   ...Object.keys(UPLOAD_IMAGE_MIME_BY_EXT),
   'svg',
@@ -53,15 +75,33 @@ const IMAGE_EXTS: ReadonlySet<string> = new Set([
   'tif',
   'tiff',
   'psd',
+  'psb',
   'heic',
   'heif',
   'tga',
   'dds',
+  'jfif',
+  'pjpeg',
+  'pjp',
+  'apng',
+  'svgz',
+  'cur',
+  ...RAW_IMAGE_EXTS,
 ])
 /** 视频档:全仓唯一“档 → 视频渲染器”判据;能力口径仍以 shared 媒体 MIME 档为准。 */
 const VIDEO_EXTS: ReadonlySet<string> = new Set(['mp4', 'webm', 'mov', 'm4v', 'ogg'])
-/** 音频档:全仓唯一“档 → 音频渲染器”判据;ogg 归视频判据,避免双分支。opus/oga 为 Ogg Opus/Vorbis 音频,weba 为 WebM 音频。 */
-const AUDIO_EXTS: ReadonlySet<string> = new Set(['m4a', 'mp3', 'wav', 'aac', 'flac', 'opus', 'oga', 'weba'])
+/** 音频档:全仓唯一“档 → 音频渲染器”判据;ogg 归视频判据,避免双分支。opus/oga 为 Ogg Opus/Vorbis 音频,weba 为 WebM 音频,m4b 为 MP4 有声书。 */
+const AUDIO_EXTS: ReadonlySet<string> = new Set([
+  'm4a',
+  'm4b',
+  'mp3',
+  'wav',
+  'aac',
+  'flac',
+  'opus',
+  'oga',
+  'weba',
+])
 /** 浏览器内真渲染的 Office 扩展名(OfficePreview 能力边界,全仓唯一一份)。 */
 export const OFFICE_RENDER_EXTS: ReadonlySet<string> = new Set(['docx', 'xlsx', 'xls', 'pptx'])
 /**
@@ -381,7 +421,7 @@ export function previewKindOf(ext: string): PreviewKind {
   if (IMAGE_EXTS.has(normalized)) return 'image'
   if (VIDEO_EXTS.has(normalized)) return 'video'
   if (AUDIO_EXTS.has(normalized)) return 'audio'
-  if (normalized === 'pdf') return 'pdf'
+  if (normalized === 'pdf' || normalized === 'ai') return 'pdf'
   if (OFFICE_EXTS.has(normalized)) return 'office'
   if (normalized === 'csv' || normalized === 'tsv') return 'delimited'
   if (BITABLE_EXTS.has(normalized)) return 'bitable'

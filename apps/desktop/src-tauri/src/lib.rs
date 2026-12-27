@@ -2762,20 +2762,24 @@ fn mime_from_extension(path: &str) -> String {
         .unwrap_or_default();
     match ext.as_str() {
         "png" => "image/png".to_string(),
-        "jpg" | "jpeg" => "image/jpeg".to_string(),
+        "jpg" | "jpeg" | "jfif" | "pjpeg" | "pjp" => "image/jpeg".to_string(),
         "gif" => "image/gif".to_string(),
         "webp" => "image/webp".to_string(),
-        "svg" => "image/svg+xml".to_string(),
+        "png" => "image/png".to_string(),
+        "apng" => "image/apng".to_string(),
+        "svg" | "svgz" => "image/svg+xml".to_string(),
         "bmp" => "image/bmp".to_string(),
-        "ico" => "image/x-icon".to_string(),
+        "ico" | "cur" => "image/x-icon".to_string(),
         "tif" | "tiff" => "image/tiff".to_string(),
-        "psd" => "image/vnd.adobe.photoshop".to_string(),
+        "psd" | "psb" => "image/vnd.adobe.photoshop".to_string(),
         "avif" => "image/avif".to_string(),
         "heic" => "image/heic".to_string(),
         "heif" => "image/heif".to_string(),
         "tga" => "image/x-tga".to_string(),
         "dds" => "image/vnd-ms.dds".to_string(),
-        "pdf" => "application/pdf".to_string(),
+        "dng" | "3fr" | "arw" | "cr2" | "cr3" | "erf" | "iiq" | "nef" | "nrw" | "orf" | "pef"
+        | "raf" | "raw" | "rw2" | "rwl" | "sr2" | "srf" | "srw" | "x3f" => "image/x-dcraw".to_string(),
+        "pdf" | "ai" => "application/pdf".to_string(),
         "epub" => "application/epub+zip".to_string(),
         "eml" => "message/rfc822".to_string(),
         "msg" => "application/vnd.ms-outlook".to_string(),
@@ -2786,7 +2790,7 @@ fn mime_from_extension(path: &str) -> String {
         "mp3" => "audio/mpeg".to_string(),
         "wav" => "audio/wav".to_string(),
         "ogg" => "audio/ogg".to_string(),
-        "m4a" | "aac" => "audio/mp4".to_string(),
+        "m4a" | "m4b" | "aac" => "audio/mp4".to_string(),
         "flac" => "audio/flac".to_string(),
         "opus" => "audio/opus".to_string(),
         "oga" => "audio/ogg".to_string(),
@@ -6561,9 +6565,9 @@ fn ensure_file_associations_registered() {
     use winreg::enums::HKEY_CURRENT_USER;
     use winreg::RegKey;
 
-    // 与 apps/web/src/lib/file-preview-kind.ts(TEXT/OFFICE/3D/FONT/ARCHIVE/EPUB/EMAIL/表格/pdf)同集,共 234 项:
+    // 与 apps/web/src/lib/file-preview-kind.ts(TEXT/OFFICE/3D/FONT/ARCHIVE/EPUB/EMAIL/表格/pdf/AI)同集,共 235 项:
     const DOCUMENT_EXTS: &[&str] = &[
-        ".3ds", ".3mf", ".adoc", ".amf", ".asciidoc", ".asm", ".ass", ".astro",
+        ".3ds", ".3mf", ".adoc", ".ai", ".amf", ".asciidoc", ".asm", ".ass", ".astro",
         ".authors", ".avsc", ".awk", ".babelrc", ".bash", ".bat", ".bib", ".browserslistrc",
         ".c", ".cfg", ".changelog", ".cjs", ".clj", ".cljs", ".cls", ".cmake",
         ".cmd", ".conf", ".cpp", ".cs", ".csh", ".csproj", ".css", ".csv",
@@ -6594,11 +6598,13 @@ fn ensure_file_associations_registered() {
         ".xsd", ".xsl", ".xslt", ".yaml", ".yarnrc", ".yml", ".zig", ".zip",
         ".zsh",
     ];
-    // 与 file-preview-kind.ts 的 IMAGE_EXTS / VIDEO_EXTS / AUDIO_EXTS 同集,共 29 项:
+    // 与 file-preview-kind.ts 的 IMAGE_EXTS / VIDEO_EXTS / AUDIO_EXTS 同集,共 56 项:
     const MEDIA_EXTS: &[&str] = &[
-        ".aac", ".avif", ".bmp", ".dds", ".flac", ".gif", ".heic", ".heif", ".ico", ".jpeg", ".jpg",
-        ".m4a", ".m4v", ".mov", ".mp3", ".mp4", ".oga", ".ogg", ".opus", ".png", ".psd", ".svg",
-        ".tga", ".tif", ".tiff", ".wav", ".weba", ".webm", ".webp",
+        ".3fr", ".aac", ".apng", ".arw", ".avif", ".bmp", ".cr2", ".cr3", ".cur", ".dds", ".dng", ".erf",
+        ".flac", ".gif", ".heic", ".heif", ".ico", ".iiq", ".jfif", ".jpeg", ".jpg", ".m4a", ".m4b",
+        ".m4v", ".mov", ".mp3", ".mp4", ".nef", ".nrw", ".oga", ".ogg", ".opus", ".orf", ".pef", ".pjpeg",
+        ".pjp", ".png", ".psb", ".psd", ".raf", ".raw", ".rw2", ".rwl", ".sr2", ".srf", ".srw", ".svg",
+        ".svgz", ".tga", ".tif", ".tiff", ".wav", ".weba", ".webm", ".webp", ".x3f",
     ];
 
     let Some(root) = crate::update_v2::install_root() else {

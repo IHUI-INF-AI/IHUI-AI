@@ -43,6 +43,7 @@ function packBitsRow(row: readonly number[]): number[] {
 
 function buildPsd(options: BuildPsdOptions): ArrayBuffer {
   const { width, height, channels, mode = 3, depth = 8, version = 1, compression = 0 } = options
+  const isPsb = version === 2
   const rowCount = channels * height
   let payload: number[]
   if (compression === 0) {
@@ -63,11 +64,21 @@ function buildPsd(options: BuildPsdOptions): ArrayBuffer {
     }
     if (encodedRows.length !== rowCount) throw new Error('row count mismatch')
     payload = []
-    for (const row of encodedRows) payload.push((row.length >> 8) & 0xff, row.length & 0xff)
+    for (const row of encodedRows) {
+      if (isPsb)
+        payload.push(
+          (row.length >>> 24) & 0xff,
+          (row.length >>> 16) & 0xff,
+          (row.length >>> 8) & 0xff,
+          row.length & 0xff,
+        )
+      else payload.push((row.length >> 8) & 0xff, row.length & 0xff)
+    }
     for (const row of encodedRows) payload.push(...row)
   }
 
-  const bytes = new Uint8Array(40 + payload.length)
+  const headerBytes = isPsb ? 44 : 40
+  const bytes = new Uint8Array(headerBytes + payload.length)
   const view = new DataView(bytes.buffer)
   view.setUint32(0, 0x38425053, false)
   view.setUint16(4, version, false)
@@ -76,8 +87,9 @@ function buildPsd(options: BuildPsdOptions): ArrayBuffer {
   view.setUint32(18, width, false)
   view.setUint16(22, depth, false)
   view.setUint16(24, mode, false)
-  view.setUint16(38, compression, false)
-  bytes.set(payload, 40)
+  // 颜色模式数据与图像资源段长度均为 0(4 字节);PSB 图层与蒙版段长度为 8 字节 0。
+  view.setUint16(headerBytes - 2, compression, false)
+  bytes.set(payload, headerBytes)
   return bytes.buffer
 }
 
@@ -92,10 +104,11 @@ function expectPsdFailure(run: () => unknown, failure: string): void {
 }
 
 describe('psd-preview', () => {
-  it('识别 .psd 且大小写与前导点无关', () => {
+  it('识别 .psd/.psb 且大小写与前导点无关', () => {
     expect(isPsdExt('psd')).toBe(true)
     expect(isPsdExt('.PSD')).toBe(true)
-    expect(isPsdExt('psb')).toBe(false)
+    expect(isPsdExt('psb')).toBe(true)
+    expect(isPsdExt('.PSB')).toBe(true)
     expect(isPsdExt('png')).toBe(false)
     expect(isPsdExt(undefined)).toBe(false)
   })
@@ -116,10 +129,7 @@ describe('psd-preview', () => {
     expect(decoded.width).toBe(2)
     expect(decoded.height).toBe(2)
     expect(Array.from(decoded.rgba)).toEqual([
-      255, 0, 0, 255,
-      0, 255, 0, 255,
-      0, 0, 255, 255,
-      10, 20, 30, 255,
+      255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 10, 20, 30, 255,
     ])
   })
 
@@ -130,13 +140,12 @@ describe('psd-preview', () => {
       [255, 255, 255, 255],
     ]
     const raw = decodePsdRgba(buildPsd({ width: 2, height: 2, channels: 3, planes }))
-    const rle = decodePsdRgba(buildPsd({ width: 2, height: 2, channels: 3, compression: 1, planes }))
+    const rle = decodePsdRgba(
+      buildPsd({ width: 2, height: 2, channels: 3, compression: 1, planes }),
+    )
     expect(Array.from(rle.rgba)).toEqual(Array.from(raw.rgba))
     expect(Array.from(rle.rgba.slice(0, 16))).toEqual([
-      200, 0, 255, 255,
-      200, 0, 255, 255,
-      200, 0, 255, 255,
-      50, 0, 255, 255,
+      200, 0, 255, 255, 200, 0, 255, 255, 200, 0, 255, 255, 50, 0, 255, 255,
     ])
   })
 
@@ -163,14 +172,35 @@ describe('psd-preview', () => {
     expect(Array.from(gray.rgba)).toEqual([0, 0, 0, 255, 128, 128, 128, 255])
   })
 
+  it('解码 PSB 大文档合成图(8 字节图层段长 + 4 字节 RLE 行表)', () => {
+    const planes = [
+      [200, 200, 200, 50],
+      [0, 0, 0, 0],
+      [255, 255, 255, 255],
+    ]
+    const rawPsd = decodePsdRgba(buildPsd({ width: 2, height: 2, channels: 3, planes }))
+    const rawPsb = decodePsdRgba(buildPsd({ width: 2, height: 2, channels: 3, version: 2, planes }))
+    const rlePsb = decodePsdRgba(
+      buildPsd({ width: 2, height: 2, channels: 3, version: 2, compression: 1, planes }),
+    )
+    expect(Array.from(rawPsb.rgba)).toEqual(Array.from(rawPsd.rgba))
+    expect(Array.from(rlePsb.rgba)).toEqual(Array.from(rawPsd.rgba))
+  })
+
   it('损坏/不支持/过大分别返回明确失败码', () => {
     expectPsdFailure(() => decodePsdRgba(new TextEncoder().encode('bad psd').buffer), 'corrupt')
     expectPsdFailure(
-      () => decodePsdRgba(buildPsd({ width: 1, height: 1, channels: 3, depth: 16, planes: [[1], [2], [3]] })),
+      () =>
+        decodePsdRgba(
+          buildPsd({ width: 1, height: 1, channels: 3, depth: 16, planes: [[1], [2], [3]] }),
+        ),
       'unsupported',
     )
     expectPsdFailure(
-      () => decodePsdRgba(buildPsd({ width: 1, height: 1, channels: 3, version: 2, planes: [[1], [2], [3]] })),
+      () =>
+        decodePsdRgba(
+          buildPsd({ width: 1, height: 1, channels: 3, version: 3, planes: [[1], [2], [3]] }),
+        ),
       'unsupported',
     )
     expectPsdFailure(
