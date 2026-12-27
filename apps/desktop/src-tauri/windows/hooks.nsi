@@ -421,7 +421,7 @@
   !insertmacro IHUI_ASSOC_EXT_DEL ".zig" "IHUI.Document"
   !insertmacro IHUI_ASSOC_EXT_DEL ".zip" "IHUI.Document"
   !insertmacro IHUI_ASSOC_EXT_DEL ".zsh" "IHUI.Document"
-  ; 图片/音视频共 21 项
+  ; 图片/音视频共 22 项
   !insertmacro IHUI_ASSOC_EXT_DEL ".aac" "IHUI.Media"
   !insertmacro IHUI_ASSOC_EXT_DEL ".avif" "IHUI.Media"
   !insertmacro IHUI_ASSOC_EXT_DEL ".bmp" "IHUI.Media"
@@ -437,6 +437,7 @@
   !insertmacro IHUI_ASSOC_EXT_DEL ".mp4" "IHUI.Media"
   !insertmacro IHUI_ASSOC_EXT_DEL ".ogg" "IHUI.Media"
   !insertmacro IHUI_ASSOC_EXT_DEL ".png" "IHUI.Media"
+  !insertmacro IHUI_ASSOC_EXT_DEL ".psd" "IHUI.Media"
   !insertmacro IHUI_ASSOC_EXT_DEL ".svg" "IHUI.Media"
   !insertmacro IHUI_ASSOC_EXT_DEL ".tif" "IHUI.Media"
   !insertmacro IHUI_ASSOC_EXT_DEL ".tiff" "IHUI.Media"
@@ -721,7 +722,7 @@
   !insertmacro IHUI_ASSOC_EXT ".zig" "IHUI.Document"
   !insertmacro IHUI_ASSOC_EXT ".zip" "IHUI.Document"
   !insertmacro IHUI_ASSOC_EXT ".zsh" "IHUI.Document"
-  ; 图片/音视频共 21 项(与 IMAGE_EXTS / VIDEO_EXTS / AUDIO_EXTS 同集)
+  ; 图片/音视频共 22 项(与 IMAGE_EXTS / VIDEO_EXTS / AUDIO_EXTS 同集)
   !insertmacro IHUI_ASSOC_EXT ".aac" "IHUI.Media"
   !insertmacro IHUI_ASSOC_EXT ".avif" "IHUI.Media"
   !insertmacro IHUI_ASSOC_EXT ".bmp" "IHUI.Media"
@@ -737,6 +738,7 @@
   !insertmacro IHUI_ASSOC_EXT ".mp4" "IHUI.Media"
   !insertmacro IHUI_ASSOC_EXT ".ogg" "IHUI.Media"
   !insertmacro IHUI_ASSOC_EXT ".png" "IHUI.Media"
+  !insertmacro IHUI_ASSOC_EXT ".psd" "IHUI.Media"
   !insertmacro IHUI_ASSOC_EXT ".svg" "IHUI.Media"
   !insertmacro IHUI_ASSOC_EXT ".tif" "IHUI.Media"
   !insertmacro IHUI_ASSOC_EXT ".tiff" "IHUI.Media"

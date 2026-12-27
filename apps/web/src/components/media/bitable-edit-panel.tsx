@@ -5,8 +5,9 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, Save, X } from 'lucide-react'
+import { Loader2, Redo2, Save, Undo2, X } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
+import { Tooltip } from '@/components/feedback'
 import { useOfficeCollabDocument } from '@/hooks/use-office-collab-document'
 import { OfficeCollabPresence } from './office-collab-presence'
 import { BitableGrid } from './bitable-grid'
@@ -27,6 +28,13 @@ interface BitableEditPanelProps {
   readonly collabFileId?: string
 }
 
+const HISTORY_LIMIT = 50
+
+interface EditHistory {
+  readonly past: BitableDoc[]
+  readonly future: BitableDoc[]
+}
+
 /** 多维表格编辑面板：加载 .ibase → 网格编辑 → 实时协同 → 保存为新的文件版本。 */
 export function BitableEditPanel({
   file,
@@ -39,14 +47,18 @@ export function BitableEditPanel({
   const [doc, setDoc] = React.useState<BitableDoc | null>(null)
   const [error, setError] = React.useState<'invalid' | 'load' | null>(null)
   const [dirty, setDirty] = React.useState(false)
+  const [history, setHistory] = React.useState<EditHistory>({ past: [], future: [] })
+  const docRef = React.useRef<BitableDoc | null>(null)
 
   const handleRemoteFields = React.useCallback((fields: Record<string, unknown>) => {
     const remote = fields.document
     if (!remote || typeof remote !== 'object') return
     const candidate = remote as BitableDoc
     if (!Array.isArray(candidate.tables) || candidate.tables.length === 0) return
+    docRef.current = candidate
     setDoc(candidate)
     setDirty(true)
+    setHistory({ past: [], future: [] })
   }, [])
 
   const collabFields = React.useMemo(() => ({ document: doc }), [doc])
@@ -59,14 +71,18 @@ export function BitableEditPanel({
 
   React.useEffect(() => {
     let cancelled = false
+    docRef.current = null
     setDoc(null)
     setError(null)
     setDirty(false)
+    setHistory({ past: [], future: [] })
     void file
       .text()
       .then((text) => {
         if (cancelled) return
-        setDoc(parseBitable(text))
+        const parsed = parseBitable(text)
+        docRef.current = parsed
+        setDoc(parsed)
       })
       .catch((err) => {
         if (cancelled) return
@@ -78,8 +94,57 @@ export function BitableEditPanel({
   }, [file])
 
   const handleChange = (updater: (current: BitableDoc) => BitableDoc): void => {
-    setDoc((current) => (current ? updater(current) : current))
+    const current = docRef.current
+    if (!current) return
+    const next = updater(current)
+    if (next === current) return
+    docRef.current = next
+    setDoc(next)
+    setHistory((previous) => ({
+      past: [...previous.past.slice(-(HISTORY_LIMIT - 1)), current],
+      future: [],
+    }))
     setDirty(true)
+  }
+
+  const undo = (): void => {
+    const previous = history.past[history.past.length - 1]
+    const current = docRef.current
+    if (!previous || !current) return
+    docRef.current = previous
+    setDoc(previous)
+    setHistory({
+      past: history.past.slice(0, -1),
+      future: [current, ...history.future].slice(0, HISTORY_LIMIT),
+    })
+    setDirty(true)
+  }
+
+  const redo = (): void => {
+    const next = history.future[0]
+    const current = docRef.current
+    if (!next || !current) return
+    docRef.current = next
+    setDoc(next)
+    setHistory({
+      past: [...history.past.slice(-(HISTORY_LIMIT - 1)), current],
+      future: history.future.slice(1),
+    })
+    setDirty(true)
+  }
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
+    const mod = event.metaKey || event.ctrlKey
+    if (!mod) return
+    const key = event.key.toLowerCase()
+    if (key === 'z') {
+      event.preventDefault()
+      if (event.shiftKey) redo()
+      else undo()
+    } else if (key === 'y') {
+      event.preventDefault()
+      redo()
+    }
   }
 
   const save = (): void => {
@@ -93,6 +158,7 @@ export function BitableEditPanel({
     <div
       className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-4"
       data-testid="bitable-edit-panel"
+      onKeyDown={handleKeyDown}
     >
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-body font-medium">{doc?.name || name}</span>
@@ -107,6 +173,34 @@ export function BitableEditPanel({
             connected={collab.connected}
             peers={collab.peers}
           />
+          <Tooltip content={t('bitableUndo')}>
+            <span className="inline-flex">
+              <Button
+                variant="ghost"
+                size="sm"
+                data-testid="bitable-undo"
+                aria-label={t('bitableUndo')}
+                disabled={!doc || history.past.length === 0}
+                onClick={undo}
+              >
+                <Undo2 className="h-3.5 w-3.5" />
+              </Button>
+            </span>
+          </Tooltip>
+          <Tooltip content={t('bitableRedo')}>
+            <span className="inline-flex">
+              <Button
+                variant="ghost"
+                size="sm"
+                data-testid="bitable-redo"
+                aria-label={t('bitableRedo')}
+                disabled={!doc || history.future.length === 0}
+                onClick={redo}
+              >
+                <Redo2 className="h-3.5 w-3.5" />
+              </Button>
+            </span>
+          </Tooltip>
           <Button variant="ghost" size="sm" onClick={onClose}>
             <X className="mr-1 h-3.5 w-3.5" />
             {t('bitableCancel')}
