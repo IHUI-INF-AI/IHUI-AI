@@ -1,10 +1,13 @@
 'use client'
 
 import * as React from 'react'
-import { RefreshCw, Sparkles, Wand2, X } from 'lucide-react'
+import { RefreshCw, Sparkles, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Loading, Button, Textarea } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
+
+const MagicIcon = semanticIconComponent('aiMagic')
 
 export interface SheetInsightsPayload {
   sheetName: string
@@ -166,7 +169,7 @@ export function SheetAiInsightsPanel({
           ) : analysis ? (
             <RefreshCw className="h-3.5 w-3.5" />
           ) : (
-            <Wand2 className="h-3.5 w-3.5" />
+            <MagicIcon className="h-3.5 w-3.5" />
           )}
           {busy
             ? t('aiInsightsRunning')
