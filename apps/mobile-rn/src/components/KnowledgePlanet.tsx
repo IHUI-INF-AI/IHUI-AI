@@ -298,8 +298,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   } as ViewStyle,
   headerIcon: {
-    width: 24,
-    height: 24,
+    width: rnSpacing['2xl'],
+    height: rnSpacing['2xl'],
     borderRadius: rnRadiusFor.popover,
     backgroundColor: tokens.brand.cta,
     marginRight: rnSpacing.sm,

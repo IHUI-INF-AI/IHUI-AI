@@ -920,7 +920,7 @@ function createStyles(tk: AppThemeTokens) {
     cardHalf: { width: '48%' },
     cardOff: { opacity: BUTTON_DISABLED_OPACITY },
     cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    cardHeadMain: { flex: 1, minWidth: 0, gap: rnSpacing['2xs'] },
+    cardHeadMain: { flex: 1, minWidth: rnSpacing.none, gap: rnSpacing['2xs'] },
     cardName: { ...rnType.title, color: tk.text.primary },
     badgeRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: rnSpacing.xs },
     badgeOn: {
@@ -1004,7 +1004,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.xs,
       flex: 1,
-      minWidth: 0,
+      minWidth: rnSpacing.none,
     },
     modelName: {
       fontSize: rnType.label.size,
@@ -1047,7 +1047,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
       fontFamily: RN_FONT_FAMILIES.mono,
       flex: 1,
-      minWidth: 0,
+      minWidth: rnSpacing.none,
     },
     upstreamCtx: {
       fontSize: rnType.label.size,
@@ -1096,7 +1096,7 @@ function createStyles(tk: AppThemeTokens) {
     stepRow: { flexDirection: 'row', gap: rnSpacing.sm, paddingHorizontal: rnSpacing.lg },
     stepDot: {
       flex: 1,
-      height: 4,
+      height: rnSpacing.xs,
       borderRadius: rnRadiusFor.tiny,
       backgroundColor: tk.surface.muted,
     },

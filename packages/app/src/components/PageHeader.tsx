@@ -491,8 +491,8 @@ const styles = StyleSheet.create({
   },
   textGroup: {
     position: 'absolute',
-    top: 0,
-    bottom: 0,
+    top: rnSpacing.none,
+    bottom: rnSpacing.none,
     alignItems: 'center',
     justifyContent: 'center',
   },

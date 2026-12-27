@@ -50,7 +50,7 @@ export function groupedListRowStyle(tk: AppThemeTokens, colorScheme: 'light' | '
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    minHeight: 60,
+    minHeight: rnSpacing['2xs'] * 30,
     paddingVertical: rnSpacing['md-loose'],
     paddingHorizontal: rnSpacing.md,
     backgroundColor: groupedListRowBg(tk, colorScheme),
@@ -60,7 +60,7 @@ const groupedSectionStyles = StyleSheet.create({
   section: { gap: rnSpacing.sm },
   head: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
   accent: {
-    width: 3,
+    width: rnSpacing['2xs'] * 1.5,
     height: rnSpacing.lg,
     borderRadius: rnRadiusFor.tiny,
     flexShrink: 0,

@@ -78,7 +78,7 @@ export function NoteScreen({
       colorScheme={colorScheme}
     >
       <View style={styles.actionRow}>
-        <Button onPress={onOpenCreate} hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}>
+        <Button onPress={onOpenCreate} hitSlop={{ top: rnSpacing.xs, bottom: rnSpacing.xs, left: rnSpacing.xs, right: rnSpacing.xs}}>
           {t('note.add')}
         </Button>
       </View>
@@ -111,7 +111,7 @@ export function NoteScreen({
                 size="sm"
                 style={styles.editBtn}
                 onPress={() => onOpenEdit(item)}
-                hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+                hitSlop={{ top: rnSpacing.xs, bottom: rnSpacing.xs, left: rnSpacing.xs, right: rnSpacing.xs}}
               >
                 <Text style={styles.editBtnText}>{t('note.edit')}</Text>
               </Button>
@@ -119,7 +119,7 @@ export function NoteScreen({
                 variant="destructive-soft"
                 size="sm"
                 onPress={() => onDelete(item)}
-                hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+                hitSlop={{ top: rnSpacing.xs, bottom: rnSpacing.xs, left: rnSpacing.xs, right: rnSpacing.xs}}
               >
                 {t('common.delete')}
               </Button>
@@ -161,7 +161,7 @@ export function NoteScreen({
             style={styles.cancelBtn}
             onPress={onCloseModal}
             disabled={saving}
-            hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+            hitSlop={{ top: rnSpacing.xs, bottom: rnSpacing.xs, left: rnSpacing.xs, right: rnSpacing.xs}}
           >
             <Text style={styles.cancelBtnText}>{t('common.cancel')}</Text>
           </Button>
@@ -170,7 +170,7 @@ export function NoteScreen({
             onPress={onSave}
             disabled={saving}
             loading={saving}
-            hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+            hitSlop={{ top: rnSpacing.xs, bottom: rnSpacing.xs, left: rnSpacing.xs, right: rnSpacing.xs}}
           >
             {t('common.save')}
           </Button>
@@ -247,8 +247,8 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,
-      minHeight: 120,
-      maxHeight: 200,
+      minHeight: rnSpacing['2xs'] * 60,
+      maxHeight: rnSpacing['2xs'] * 100,
     },
     modalActions: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing.md },
     cancelBtn: {

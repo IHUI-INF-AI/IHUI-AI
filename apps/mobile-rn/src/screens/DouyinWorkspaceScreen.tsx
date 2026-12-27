@@ -330,7 +330,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.card,
     backgroundColor: rnCssLight.surfaceLight,
   },
-  qrImage: { width: 220, height: 220, backgroundColor: rnCssLight.surfaceLight },
+  qrImage: { width: rnSpacing['2xs'] * 110, height: rnSpacing['2xs'] * 110, backgroundColor: rnCssLight.surfaceLight },
   qrHint: {
     fontSize: rnType.caption.size,
     lineHeight: rnType.caption.lineHeight,

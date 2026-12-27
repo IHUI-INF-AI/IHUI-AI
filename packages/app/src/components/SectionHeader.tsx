@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
   left: {
     flexDirection: 'row',
     alignItems: 'center',
-    minWidth: 0,
+    minWidth: rnSpacing.none,
     flex: 1,
   } as ViewStyle,
   accent: {

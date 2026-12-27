@@ -205,10 +205,10 @@ const styles = StyleSheet.create({
   },
   center: {
     position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
+    top: rnSpacing.none,
+    left: rnSpacing.none,
+    right: rnSpacing.none,
+    bottom: rnSpacing.none,
     alignItems: 'center',
     justifyContent: 'center',
     gap: rnSpacing.sm,
@@ -246,8 +246,8 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.overlay.modal,
   },
   dot: {
-    width: 8,
-    height: 8,
+    width: rnSpacing.sm,
+    height: rnSpacing.sm,
     borderRadius: rnRadiusFor.tiny,
   },
   tagText: {

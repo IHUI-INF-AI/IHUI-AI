@@ -176,13 +176,13 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     qrWrap: {
-      width: 48,
-      height: 48,
+      width: rnSpacing['5xl'],
+      height: rnSpacing['5xl'],
       borderRadius: rnRadiusFor.panel,
       overflow: 'hidden',
       backgroundColor: tk.surface.inputBg,
     },
-    qrImg: { width: 48, height: 48, backgroundColor: QR_SURFACE_COLOR },
+    qrImg: { width: rnSpacing['5xl'], height: rnSpacing['5xl'], backgroundColor: QR_SURFACE_COLOR },
     bio: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,

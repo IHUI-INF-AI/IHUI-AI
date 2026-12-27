@@ -470,7 +470,7 @@ const styles = StyleSheet.create({
   field: { gap: rnSpacing['xs-loose'] },
   label: { fontSize: rnType.label.size, color: tokens.text.secondary },
   input: { color: tokens.text.primary, fontSize: rnType.body.size },
-  textarea: { minHeight: 100, lineHeight: RN_TEXTAREA_LINE_HEIGHT },
+  textarea: { minHeight: rnSpacing['2xs'] * 50, lineHeight: RN_TEXTAREA_LINE_HEIGHT },
   primaryBtn: {
     gap: rnSpacing['xs-loose'],
   },

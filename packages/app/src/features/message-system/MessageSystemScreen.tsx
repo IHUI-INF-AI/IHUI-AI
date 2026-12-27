@@ -114,8 +114,8 @@ function createStyles(tk: AppThemeTokens) {
       marginRight: rnSpacing.sm,
     },
     dot: {
-      width: 8,
-      height: 8,
+      width: rnSpacing.sm,
+      height: rnSpacing.sm,
       borderRadius: rnRadius.md,
       backgroundColor: tk.danger.DEFAULT,
     },

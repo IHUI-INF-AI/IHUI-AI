@@ -255,8 +255,8 @@ function createStyles(tk: AppThemeTokens) {
     // 商品图 130×130 圆角(对齐 Uniapp card-img;无图不渲染)
     cardBodyRow: { flexDirection: 'row', gap: rnSpacing.md },
     cardImg: {
-      width: 130,
-      height: 130,
+      width: rnSpacing['2xs'] * 65,
+      height: rnSpacing['2xs'] * 65,
       borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.card,
     },

@@ -258,7 +258,7 @@ export function VideoPlayerScreen({
               <View style={styles.actionsRow}>
                 <Tappable
                   style={styles.actionItem}
-                  hitSlop={{ top: 2, bottom: 2 }}
+                  hitSlop={{ top: rnSpacing['2xs'], bottom: rnSpacing['2xs']}}
                   onPress={actions.onLike}
                   accessibilityRole="button"
                   accessibilityLabel={t('articleDetail.likes')}
@@ -273,7 +273,7 @@ export function VideoPlayerScreen({
                 </Tappable>
                 <Tappable
                   style={styles.actionItem}
-                  hitSlop={{ top: 2, bottom: 2 }}
+                  hitSlop={{ top: rnSpacing['2xs'], bottom: rnSpacing['2xs']}}
                   onPress={actions.onFavorite}
                   accessibilityRole="button"
                   accessibilityLabel={t('ai.image.favorite')}
@@ -298,7 +298,7 @@ export function VideoPlayerScreen({
                   iconSize={ICON_SIZES.xl}
                   textStyle={[styles.actionCount, { fontWeight: FONT_WEIGHTS.regular }]}
                   style={styles.actionItem}
-                  hitSlop={{ top: 2, bottom: 2 }}
+                  hitSlop={{ top: rnSpacing['2xs'], bottom: rnSpacing['2xs']}}
                   onPress={actions.onShare}
                   accessibilityLabel={t('ai.video.share')}
                 />
@@ -406,7 +406,7 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       /* 视频播放全屏黑底,画面四周不能有浅色亮边  */ backgroundColor: tk.gray.black,
     },
-    headerSpacer: { width: 40 },
+    headerSpacer: { width: rnSpacing['4xl']},
     noUrlBox: {
       aspectRatio: 16 / 9,
       alignItems: 'center',
@@ -481,7 +481,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     /** 互动动作：图标 20 + 可选计数；去掉文案后高度会塌到图标本体，
      *  这里锁 40 高命中盒(宽度 56 已够)，与全仓纯图标按钮同档。 */
-    actionItem: { alignItems: 'center', justifyContent: 'center', minWidth: 56, minHeight: 40 },
+    actionItem: { alignItems: 'center', justifyContent: 'center', minWidth: rnSpacing['2xs'] * 28, minHeight: rnSpacing['4xl']},
     actionCount: {
       marginTop: rnSpacing.xs,
       fontSize: rnType.caption.size,
@@ -500,7 +500,7 @@ function createStyles(tk: AppThemeTokens) {
      * 铺满父容器的绝对定位层。**不用 `StyleSheet.absoluteFillObject`**:它只挂在 RN 的具名导出上,
      * 本包按 `react-native` 的类型面取值时该属性不存在(tsc 报 TS2551),而运行时形状就是这四边 0。
      */
-    sheetBackdropFill: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
+    sheetBackdropFill: { position: 'absolute', top: rnSpacing.none, right: rnSpacing.none, bottom: rnSpacing.none, left: rnSpacing.none},
     sheetCard: {
       padding: rnSpacing['md-loose'],
       borderTopLeftRadius: rnRadius.lg,

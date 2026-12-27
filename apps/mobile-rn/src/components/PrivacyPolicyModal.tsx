@@ -138,7 +138,7 @@ export function PrivacyPolicyModal({ visible, onAgree }: PrivacyPolicyModalProps
               onPress={handleDisagree}
               // 触控热区外扩 10:真机「同意并继续」连点无反应的排查中,先排除"手指落在
               // 按钮描边外 1-2px"这一类坐标问题;两个按钮同档,不改变视觉。
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              hitSlop={{ top: rnSpacing['sm-loose'], bottom: rnSpacing['sm-loose'], left: rnSpacing['sm-loose'], right: rnSpacing['sm-loose']}}
               accessibilityRole="button"
               accessibilityLabel={t('privacy.disagreeA11y')}
             >
@@ -149,7 +149,7 @@ export function PrivacyPolicyModal({ visible, onAgree }: PrivacyPolicyModalProps
               size="touch"
               style={styles.agreeButton}
               onPress={handleAgree}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              hitSlop={{ top: rnSpacing['sm-loose'], bottom: rnSpacing['sm-loose'], left: rnSpacing['sm-loose'], right: rnSpacing['sm-loose']}}
               accessibilityRole="button"
               accessibilityLabel={t('privacy.agreeA11y')}
             >

@@ -18,6 +18,7 @@
  *
  * 新屏一律从这里出,不要再裸写 ActivityIndicator(守门 check-rn-ui-single-source.mjs)。
  */
+import { rnSpacing } from '@ihui/design-tokens'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import { StyleSheet, Text, View } from 'react-native'
 import {
@@ -92,10 +93,10 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   fullscreen: {
     position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
+    top: rnSpacing.none,
+    left: rnSpacing.none,
+    right: rnSpacing.none,
+    bottom: rnSpacing.none,
     backgroundColor: tokens.overlay.loading,
     zIndex: 999,
   },

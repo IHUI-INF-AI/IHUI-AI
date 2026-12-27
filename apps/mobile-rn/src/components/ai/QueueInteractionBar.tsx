@@ -354,7 +354,7 @@ const styles = StyleSheet.create({
   },
   itemText: {
     flex: 1,
-    minWidth: 0,
+    minWidth: rnSpacing.none,
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,
     color: tokens.text.primary,
@@ -371,7 +371,7 @@ const styles = StyleSheet.create({
   },
   editInput: {
     flex: 1,
-    minWidth: 0,
+    minWidth: rnSpacing.none,
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,
     color: tokens.text.primary,

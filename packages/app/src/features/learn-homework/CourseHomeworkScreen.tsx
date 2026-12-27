@@ -264,7 +264,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     /* 顶部导航行 */
     headerSpacer: {
-      width: 32,
+      width: rnSpacing['3xl'],
     },
     scroll: {
       paddingBottom: rnSpacingFor.pageBottom,
@@ -334,7 +334,7 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.xs,
-      minHeight: 32,
+      minHeight: rnSpacing['3xl'],
       paddingHorizontal: rnSpacing.sm,
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.card,

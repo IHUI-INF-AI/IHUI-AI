@@ -461,7 +461,7 @@ function createStyles(tk: AppThemeTokens) {
     statGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.md },
     statCard: {
       ...cardSurface(tk),
-      minWidth: 96,
+      minWidth: rnSpacing['2xs'] * 48,
       width: '30%',
       flexGrow: 1,
       padding: rnSpacing.md,

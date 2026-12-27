@@ -104,7 +104,7 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacingFor.cardGap,
     },
     idx: {
-      width: 28,
+      width: rnSpacing['2xs'] * 14,
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,

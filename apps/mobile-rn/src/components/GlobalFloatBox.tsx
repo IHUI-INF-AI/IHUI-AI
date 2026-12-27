@@ -121,7 +121,7 @@ export function GlobalFloatBox({ onPromote, onConsult, onFeedback }: GlobalFloat
         size="icon-sm"
         style={styles.arrow}
         onPress={toggleBox}
-        hitSlop={{ top: 8, bottom: 8, right: 8 }}
+        hitSlop={{ top: rnSpacing.sm, bottom: rnSpacing.sm, right: rnSpacing.sm}}
         accessibilityLabel={isOpen ? t('globalBox.collapse') : t('globalBox.expand')}
       >
         {isOpen ? (
@@ -201,8 +201,8 @@ const styles = StyleSheet.create({
   },
   // 竖线(原图片右侧的竖条,独立渲染保证翻转箭头时位置不动)
   arrowBar: {
-    width: 3,
-    height: 34,
+    width: rnSpacing['2xs'] * 1.5,
+    height: rnSpacing['2xs'] * 17,
     borderRadius: rnRadius.xs,
     backgroundColor: ARROW_GRAY,
   },

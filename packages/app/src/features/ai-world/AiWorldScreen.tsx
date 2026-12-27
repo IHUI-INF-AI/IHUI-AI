@@ -470,14 +470,14 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
     },
     entryCover: {
-      width: 64,
-      height: 64,
+      width: rnSpacing['6xl'],
+      height: rnSpacing['6xl'],
       borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.muted,
     },
     entryCoverFallback: {
-      width: 64,
-      height: 64,
+      width: rnSpacing['6xl'],
+      height: rnSpacing['6xl'],
       borderRadius: rnRadiusFor.popover,
       alignItems: 'center',
       justifyContent: 'center',

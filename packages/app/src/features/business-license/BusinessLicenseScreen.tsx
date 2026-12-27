@@ -168,7 +168,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.popover,
     },
     imageFallback: {
-      height: 260,
+      height: rnSpacing['2xs'] * 130,
     },
   })
 }

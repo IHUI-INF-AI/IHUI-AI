@@ -146,7 +146,7 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.lg,
     },
     textInput: {
-      minHeight: 220,
+      minHeight: rnSpacing['2xs'] * 110,
       textAlignVertical: 'top',
     },
     hint: {

@@ -145,7 +145,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
     },
-    itemBody: { flex: 1, minWidth: 0 },
+    itemBody: { flex: 1, minWidth: rnSpacing.none},
     itemName: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,

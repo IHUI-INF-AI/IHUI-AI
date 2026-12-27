@@ -287,12 +287,12 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     pathCard: {
       ...cardSurface(tk),
-      width: 140,
+      width: rnSpacing['2xs'] * 70,
       overflow: 'hidden',
     } as ViewStyle,
     pathCover: {
       width: '100%',
-      height: 100,
+      height: rnSpacing['2xs'] * 50,
       backgroundColor: tk.surface.muted,
       alignItems: 'center',
       justifyContent: 'center',
@@ -339,8 +339,8 @@ function createStyles(tk: AppThemeTokens) {
       overflow: 'hidden',
     } as ViewStyle,
     courseImageWrap: {
-      width: 110,
-      height: 110,
+      width: rnSpacing['2xs'] * 55,
+      height: rnSpacing['2xs'] * 55,
       backgroundColor: tk.surface.muted,
       alignItems: 'center',
       justifyContent: 'center',

@@ -294,7 +294,7 @@ const createStyles = (tk: RnThemeTokens) =>
     cardBody: {
       flex: 1,
       marginLeft: rnSpacing.md,
-      minWidth: 0,
+      minWidth: rnSpacing.none,
       gap: rnSpacing.xs,
     },
     name: {

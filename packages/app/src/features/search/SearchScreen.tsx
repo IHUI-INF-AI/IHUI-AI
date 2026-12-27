@@ -188,7 +188,7 @@ export function SearchScreen({
                 accessibilityRole="button"
                 style={styles.card}
                 onPress={() => onPressItem(item)}
-                hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+                hitSlop={{ top: rnSpacing.xs, bottom: rnSpacing.xs, left: rnSpacing.xs, right: rnSpacing.xs}}
               >
                 <View style={styles.cardHead}>
                   <Text style={styles.typeBadge}>{t(SEARCH_TYPE_KEYS[item.type])}</Text>
@@ -238,7 +238,7 @@ function createStyles(tk: AppThemeTokens) {
       alignSelf: 'stretch',
     },
     discoverHint: {
-      maxWidth: 300,
+      maxWidth: rnSpacing['2xs'] * 150,
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,

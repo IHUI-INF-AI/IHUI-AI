@@ -213,7 +213,7 @@ function makeStyles() {
       color: tokens.text.primary,
     },
     countBadge: {
-      minWidth: 18,
+      minWidth: rnSpacing['2xs'] * 9,
       paddingHorizontal: rnSpacing.xs,
       borderRadius: rnRadiusFor.chip,
       backgroundColor: tokens.brand.cta,

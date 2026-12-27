@@ -268,9 +268,9 @@ const styles = StyleSheet.create({
   // ── 容器(共用) ──
   container: {
     position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
+    left: rnSpacing.none,
+    right: rnSpacing.none,
+    bottom: rnSpacing.none,
     width: '100%',
     paddingHorizontal: CONTAINER_PADDING_HORIZONTAL,
     paddingTop: CONTAINER_PADDING_VERTICAL,

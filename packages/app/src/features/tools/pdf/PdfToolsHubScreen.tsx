@@ -30,7 +30,7 @@ import { PageShell } from '../../../components/PageShell'
 import { SegmentedTabs } from '../../../components/common/SegmentedTabs'
 
 import { Button, ProgressBar, Tappable } from '@ihui/ui-native'
-import { ICON_SIZES, rnRadius } from '@ihui/design-tokens'
+import { ICON_SIZES, rnRadius, rnSpacing } from '@ihui/design-tokens'
 /** 三入口（对齐 web /tools/pdf/{merge,split,watermark} 三路由）。 */
 export type PdfToolTab = 'merge' | 'split' | 'watermark'
 
@@ -332,7 +332,7 @@ export function PdfToolsHubScreen({
         variant="icon-muted"
         size="icon-2xs"
 
-        hitSlop={{ top: 6, bottom: 6 }}
+        hitSlop={{ top: rnSpacing['xs-loose'], bottom: rnSpacing['xs-loose']}}
 
         accessibilityLabel={t('pdfToolsPage.removeFile')}
         onPress={onRemove}
@@ -401,7 +401,7 @@ export function PdfToolsHubScreen({
               variant="icon-muted"
               size="icon-2xs"
 
-              hitSlop={{ top: 6, bottom: 6 }}
+              hitSlop={{ top: rnSpacing['xs-loose'], bottom: rnSpacing['xs-loose']}}
 
               accessibilityLabel={t('pdfToolsPage.moveUp')}
               onPress={() => moveMergeItem(index, -1)}
@@ -412,7 +412,7 @@ export function PdfToolsHubScreen({
               variant="icon-muted"
               size="icon-2xs"
 
-              hitSlop={{ top: 6, bottom: 6 }}
+              hitSlop={{ top: rnSpacing['xs-loose'], bottom: rnSpacing['xs-loose']}}
 
               accessibilityLabel={t('pdfToolsPage.moveDown')}
               onPress={() => moveMergeItem(index, 1)}
@@ -424,7 +424,7 @@ export function PdfToolsHubScreen({
             variant="icon-muted"
             size="icon-2xs"
 
-            hitSlop={{ top: 6, bottom: 6 }}
+            hitSlop={{ top: rnSpacing['xs-loose'], bottom: rnSpacing['xs-loose']}}
 
             accessibilityLabel={t('pdfToolsPage.removeFile')}
             onPress={() => setMergeItems((prev) => prev.filter((x) => x.id !== it.id))}

@@ -254,7 +254,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: rnSpacing.xs,
-    minHeight: 40,
+    minHeight: rnSpacing['4xl'],
   } as ViewStyle,
   actionCount: {
     fontSize: rnType.bodySm.size,

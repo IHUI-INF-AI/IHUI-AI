@@ -335,24 +335,24 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing.xs,
   },
   seq: {
-    width: 46,
+    width: rnSpacing['2xs'] * 23,
     fontSize: rnType.caption.size,
     lineHeight: rnType.caption.lineHeight,
     color: tokens.text.secondary,
   },
   time: {
-    width: 48,
+    width: rnSpacing['5xl'],
     fontSize: rnType.caption.size,
     color: tokens.text.secondary,
   },
   kind: {
-    width: 78,
+    width: rnSpacing['2xs'] * 39,
     fontSize: rnType.caption.size,
     fontWeight: FONT_WEIGHTS.medium,
     color: tokens.brandAccent.deep,
   },
   bytes: {
-    width: 42,
+    width: rnSpacing['2xs'] * 21,
     fontSize: rnType.caption.size,
     lineHeight: rnType.caption.lineHeight,
     color: tokens.text.secondary,

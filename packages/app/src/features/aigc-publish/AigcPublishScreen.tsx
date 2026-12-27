@@ -289,7 +289,7 @@ export function AigcPublishScreen({
             <Text style={styles.submitText}>{t('aigcPublish.submitBtn')}</Text>
           )}
         </Button>
-        <View style={{ height: 32 }} />
+        <View style={{ height: rnSpacing['3xl']}} />
       </ScrollView>
     </PageShell>
   )
@@ -349,7 +349,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     typeChipDescActive: { color: tk.surface.light },
     input: { fontSize: rnType.title.size, color: tk.text.primary },
-    textarea: { minHeight: 88, maxHeight: 180, textAlignVertical: 'top' },
+    textarea: { minHeight: rnSpacing['2xs'] * 44, maxHeight: rnSpacing['2xs'] * 90, textAlignVertical: 'top' },
     urlRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -393,8 +393,8 @@ function createStyles(tk: AppThemeTokens) {
     uploadProgress: { marginTop: rnSpacing['sm-loose'] },
     fileGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['sm-loose'] },
     fileItem: {
-      width: 76,
-      height: 76,
+      width: rnSpacing['2xs'] * 38,
+      height: rnSpacing['2xs'] * 38,
       borderRadius: rnRadiusFor.panel,
       overflow: 'hidden',
       backgroundColor: tk.surface.muted,
@@ -402,13 +402,13 @@ function createStyles(tk: AppThemeTokens) {
     fileImage: { width: '100%', height: '100%' },
     fileRemove: {
       position: 'absolute',
-      top: -6,
-      right: -6,
+      top: -rnSpacing['xs-loose'],
+      right: -rnSpacing['xs-loose'],
     },
     // button-exempt: 附件添加瓦片是 76×76 方形虚线占位框,不是常规文本按钮
     fileAdd: {
-      width: 76,
-      height: 76,
+      width: rnSpacing['2xs'] * 38,
+      height: rnSpacing['2xs'] * 38,
       borderRadius: rnRadiusFor.panel,
       borderWidth: STROKE_WIDTH.base,
       borderColor: tk.line.container,

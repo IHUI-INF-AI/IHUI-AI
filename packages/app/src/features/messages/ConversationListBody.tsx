@@ -138,7 +138,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     content: {
       flex: 1,
-      minWidth: 0,
+      minWidth: rnSpacing.none,
     },
     titleRow: {
       flexDirection: 'row',

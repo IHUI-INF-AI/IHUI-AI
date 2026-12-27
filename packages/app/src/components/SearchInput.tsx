@@ -166,9 +166,9 @@ const PANEL_FLOATING_WIDTH = 520
 // 面板内比常驻条更从容一档:高度 44、字号 17、放大镜 20,输入区是这张卡片唯一的主角
 // (2026-12-19 第 12 轮:去掉灰底输入井,改成无框大字号输入行 —— 见 panelInputArea 注释)
 const PANEL_ROW_HEIGHT = 44
-const CLEAR_BUTTON_HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 } as const
-const VOICE_TOGGLE_HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 } as const
-const SEARCH_ICON_HIT_SLOP = { top: 8, bottom: 8, left: 4, right: 8 } as const
+const CLEAR_BUTTON_HIT_SLOP = { top: rnSpacing.sm, bottom: rnSpacing.sm, left: rnSpacing.sm, right: rnSpacing.sm} as const
+const VOICE_TOGGLE_HIT_SLOP = { top: rnSpacing.sm, bottom: rnSpacing.sm, left: rnSpacing.sm, right: rnSpacing.sm} as const
+const SEARCH_ICON_HIT_SLOP = { top: rnSpacing.sm, bottom: rnSpacing.sm, left: rnSpacing.xs, right: rnSpacing.sm} as const
 const VOICE_LONG_PRESS_DELAY = 500
 const VOICE_IDLE_TEXT = '按住说话'
 const VOICE_RECORDING_TEXT = '松开结束'
@@ -827,8 +827,8 @@ const styles = StyleSheet.create({
   },
   // 键帽:18 高小圆角浅底(tokens.surface.bg),与卡片底错开一档,像键盘上的那一颗键
   kbdCap: {
-    minWidth: 18,
-    height: 18,
+    minWidth: rnSpacing['2xs'] * 9,
+    height: rnSpacing['2xs'] * 9,
     paddingHorizontal: rnSpacing.xs,
     borderRadius: rnRadiusFor.tiny,
     alignItems: 'center',

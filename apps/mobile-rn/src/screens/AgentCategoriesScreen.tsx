@@ -310,15 +310,15 @@ function makeStyles() {
     },
     cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['sm-loose'] },
     iconBox: {
-      width: 40,
-      height: 40,
+      width: rnSpacing['4xl'],
+      height: rnSpacing['4xl'],
       borderRadius: rnRadiusFor.card,
       backgroundColor: tokens.surface.muted,
       alignItems: 'center',
       justifyContent: 'center',
       overflow: 'hidden',
     },
-    iconImage: { width: 40, height: 40 },
+    iconImage: { width: rnSpacing['4xl'], height: rnSpacing['4xl']},
     cardMain: { flex: 1, gap: rnSpacing.xs },
     itemName: {
       fontSize: rnType.strong.size,

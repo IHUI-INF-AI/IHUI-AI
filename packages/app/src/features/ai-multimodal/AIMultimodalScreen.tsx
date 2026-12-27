@@ -276,8 +276,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     input: {
       flex: 1,
-      minHeight: 50,
-      maxHeight: 100,
+      minHeight: rnSpacing['2xs'] * 25,
+      maxHeight: rnSpacing['2xs'] * 50,
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,

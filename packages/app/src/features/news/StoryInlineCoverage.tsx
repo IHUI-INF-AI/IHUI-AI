@@ -170,7 +170,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     rowText: {
       flex: 1,
-      minWidth: 0,
+      minWidth: rnSpacing.none,
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,

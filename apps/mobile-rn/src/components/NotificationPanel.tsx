@@ -221,9 +221,9 @@ export function PushBanner({
 const styles = StyleSheet.create({
   bannerWrap: {
     position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
+    top: rnSpacing.none,
+    left: rnSpacing.none,
+    right: rnSpacing.none,
     paddingHorizontal: rnSpacing['sm-loose'],
     paddingBottom: rnSpacing['sm-loose'],
   } as ViewStyle,
@@ -248,15 +248,15 @@ const styles = StyleSheet.create({
     marginBottom: rnSpacing.sm,
   } as ViewStyle,
   icon: {
-    width: 30,
-    height: 30,
+    width: rnSpacing['2xs'] * 15,
+    height: rnSpacing['2xs'] * 15,
     borderRadius: rnRadius['2xl'],
     backgroundColor: tokens.surface.muted,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: rnSpacing['sm-loose'],
   } as ViewStyle,
-  info: { flex: 1, minWidth: 0 } as ViewStyle,
+  info: { flex: 1, minWidth: rnSpacing.none} as ViewStyle,
   title: {
     fontSize: rnType.title.size,
     lineHeight: rnType.title.lineHeight,

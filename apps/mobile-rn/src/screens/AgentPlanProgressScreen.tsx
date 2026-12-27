@@ -294,7 +294,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.popover,
     padding: rnSpacing.sm,
   },
-  dot: { width: 8, height: 8, borderRadius: rnRadiusFor.tiny },
+  dot: { width: rnSpacing.sm, height: rnSpacing.sm, borderRadius: rnRadiusFor.tiny },
   taskText: { flex: 1, fontSize: rnType.bodySm.size },
   taskStatus: { fontSize: rnType.caption.size },
 })

@@ -223,8 +223,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     // 头像框一律无描边(李总定档,门 344 R36):名次色只给名次徽章/名次文字,头像框不叠 border。
     podiumAvatar: {
-      width: 48,
-      height: 48,
+      width: rnSpacing['5xl'],
+      height: rnSpacing['5xl'],
       borderRadius: rnRadius['2xl'],
       alignItems: 'center',
       justifyContent: 'center',
@@ -273,7 +273,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     cardMe: { borderColor: tk.line.selected, backgroundColor: tk.surface.muted },
     rankText: {
-      width: 36,
+      width: rnSpacing['2xs'] * 18,
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,

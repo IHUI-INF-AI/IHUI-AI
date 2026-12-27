@@ -56,9 +56,9 @@ const RADIUS = rnRadiusFor.panel
 
 const styles = StyleSheet.create({
   shell: {
-    minWidth: 0,
+    minWidth: rnSpacing.none,
     borderRadius: RADIUS,
-    shadowOffset: { width: 0, height: 3 },
+    shadowOffset: { width: rnSpacing.none, height: rnSpacing['2xs'] * 1.5},
     // 豁免类别：品牌黑金按钮立体效果光,不是层级投影
     shadowRadius: 8,
     shadowOpacity: 0.2,
@@ -73,7 +73,7 @@ const styles = StyleSheet.create({
     shadowColor: GOLD_END,
   },
   shellCompact: {
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: { width: rnSpacing.none, height: rnSpacing['2xs']},
     // 豁免类别：品牌紧凑按钮效果光,不是层级投影
     shadowRadius: 6,
     shadowOpacity: 0.2,
@@ -127,17 +127,17 @@ const styles = StyleSheet.create({
   },
   backdrop: {
     position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
+    top: rnSpacing.none,
+    right: rnSpacing.none,
+    bottom: rnSpacing.none,
+    left: rnSpacing.none,
   },
   shine: {
     position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
+    top: rnSpacing.none,
+    right: rnSpacing.none,
+    bottom: rnSpacing.none,
+    left: rnSpacing.none,
   },
   iconTile: {
     width: rnControlHeight.compact + rnSpacing.xs,
@@ -164,7 +164,7 @@ const styles = StyleSheet.create({
   },
   title: {
     flex: 1,
-    minWidth: 0,
+    minWidth: rnSpacing.none,
     fontSize: rnType.titleLg.size,
     lineHeight: rnType.titleLg.lineHeight,
     fontWeight: FONT_WEIGHTS.bold,

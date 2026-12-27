@@ -230,8 +230,8 @@ function makeStyles() {
       padding: rnSpacing.md,
     },
     cover: {
-      width: 84,
-      height: 64,
+      width: rnSpacing['2xs'] * 42,
+      height: rnSpacing['6xl'],
       borderRadius: rnRadiusFor.popover,
       backgroundColor: tokens.surface.muted,
     },

@@ -195,7 +195,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       color: tk.text.primary,
     },
-    inputMultiline: { minHeight: 80, maxHeight: 160 },
+    inputMultiline: { minHeight: rnSpacing['2xs'] * 40, maxHeight: rnSpacing['2xs'] * 80},
     rowToggleCard: {
       ...cardSurface(tk),
       marginTop: rnSpacingFor.cardGap,

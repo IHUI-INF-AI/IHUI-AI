@@ -143,7 +143,7 @@ function createStyles(colorScheme: AppThemeMode) {
     item: {
       ...cardSurface(tokens),
       alignItems: 'center',
-      minWidth: 60,
+      minWidth: rnSpacing['2xs'] * 30,
       // 左侧由 scroll 的页面留白承担,这里只留项间距
       marginRight: rnSpacing.xs,
       paddingVertical: rnSpacing['sm-loose'],
@@ -153,7 +153,7 @@ function createStyles(colorScheme: AppThemeMode) {
       fontSize: rnType.label.size,
       color: tokens.text.secondary,
       textAlign: 'center',
-      maxWidth: 160,
+      maxWidth: rnSpacing['2xs'] * 80,
     },
   })
 }

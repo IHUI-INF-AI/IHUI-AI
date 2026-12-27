@@ -638,8 +638,8 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     },
     cardHead: { flexDirection: 'row', alignItems: 'flex-start', gap: rnSpacing['sm-loose'] },
     iconBox: {
-      width: 36,
-      height: 36,
+      width: rnSpacing['2xs'] * 18,
+      height: rnSpacing['2xs'] * 18,
       borderRadius: rnRadius.md,
       alignItems: 'center',
       justifyContent: 'center',
@@ -736,9 +736,9 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.primary,
     },
-    inputMultiline: { minHeight: 56, textAlignVertical: 'top' },
+    inputMultiline: { minHeight: rnSpacing['2xs'] * 28, textAlignVertical: 'top' },
     stepsInput: {
-      minHeight: 160,
+      minHeight: rnSpacing['2xs'] * 80,
       textAlignVertical: 'top',
       fontFamily: RN_FONT_FAMILIES.mono,
       fontSize: rnType.label.size,
@@ -812,7 +812,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
-      width: 26,
+      width: rnSpacing['2xs'] * 13,
     },
     stepBody: { flex: 1, gap: rnSpacing['2xs'] },
     stepName: {

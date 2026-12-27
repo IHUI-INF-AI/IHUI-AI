@@ -442,7 +442,7 @@ function createStyles(tk: AppThemeTokens) {
     } as TextStyle,
     cardImage: {
       width: '100%',
-      height: 160,
+      height: rnSpacing['2xs'] * 80,
       borderRadius: rnRadiusFor.card,
       marginBottom: rnSpacing.sm,
     } as ImageStyle,
@@ -510,9 +510,9 @@ function createStyles(tk: AppThemeTokens) {
     } as TextStyle,
     fabWrap: {
       position: 'absolute',
-      bottom: 24,
-      left: 0,
-      right: 0,
+      bottom: rnSpacing['2xl'],
+      left: rnSpacing.none,
+      right: rnSpacing.none,
       alignItems: 'center',
     } as ViewStyle,
     fabPressed: {
@@ -520,8 +520,8 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     // button-exempt: 悬浮发布主钮保留 50×50 品牌圆钮几何，共享按钮尺寸档最大 40
     fabCircle: {
-      width: 50,
-      height: 50,
+      width: rnSpacing['2xs'] * 25,
+      height: rnSpacing['2xs'] * 25,
       borderRadius: rnRadius['2xl'],
       backgroundColor: tk.brand.cta,
       alignItems: 'center',

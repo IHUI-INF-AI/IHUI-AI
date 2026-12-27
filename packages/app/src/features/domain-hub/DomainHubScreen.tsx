@@ -111,7 +111,7 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.md,
-      minHeight: 56,
+      minHeight: rnSpacing['2xs'] * 28,
       paddingVertical: rnSpacing.md,
     },
     rowLabel: {

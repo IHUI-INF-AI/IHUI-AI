@@ -184,8 +184,8 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     cardIcon: {
-      width: 40,
-      height: 40,
+      width: rnSpacing['4xl'],
+      height: rnSpacing['4xl'],
       flexShrink: 0,
       alignItems: 'center',
       justifyContent: 'center',
@@ -200,7 +200,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     cardTitle: {
       flex: 1,
-      minWidth: 0,
+      minWidth: rnSpacing.none,
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,

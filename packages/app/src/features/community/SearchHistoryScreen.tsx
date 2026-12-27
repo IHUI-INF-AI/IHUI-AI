@@ -128,7 +128,7 @@ export function SearchHistoryScreen({
                   accessibilityLabel={t('common.delete')}
                   onPress={() => onDelete(item.id)}
                   disabled={deletingId !== null}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  hitSlop={{ top: rnSpacing.sm, bottom: rnSpacing.sm, left: rnSpacing.sm, right: rnSpacing.sm}}
                 >
                   {deletingId === item.id ? (
                     <Loading size={ICON_SIZES.sm} color={tk.text.secondary} />

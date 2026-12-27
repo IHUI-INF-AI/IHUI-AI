@@ -197,7 +197,7 @@ export function MessageInput({
             isVoiceMode ? t('messageInput.switchToKeyboard') : t('messageInput.switchToVoice')
           }
           onPress={onVoiceToggle}
-          hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+          hitSlop={{ top: rnSpacing.xs, bottom: rnSpacing.xs, left: rnSpacing.xs, right: rnSpacing.xs}}
         >
           {isVoiceMode ? (
             <Keyboard size={ICON_SIZES.md} color={tk.text.secondary} />
@@ -264,7 +264,7 @@ export function MessageInput({
                 isFullscreen ? t('messageInput.exitFullscreen') : t('messageInput.fullscreen')
               }
               onPress={onFullscreenToggle}
-              hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+              hitSlop={{ top: rnSpacing.xs, bottom: rnSpacing.xs, left: rnSpacing.xs, right: rnSpacing.xs}}
             >
               {isFullscreen ? (
                 <Minimize size={ICON_SIZES.md} color={tk.text.secondary} />
@@ -280,7 +280,7 @@ export function MessageInput({
 
               accessibilityLabel={t('messageInput.addImage')}
               onPress={onAddImage}
-              hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+              hitSlop={{ top: rnSpacing.xs, bottom: rnSpacing.xs, left: rnSpacing.xs, right: rnSpacing.xs}}
             >
               <Plus size={ICON_SIZES.md} color={tk.text.secondary} />
             </Button>
@@ -292,7 +292,7 @@ export function MessageInput({
 
               accessibilityLabel={t('messageInput.addFile')}
               onPress={onAddFile}
-              hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+              hitSlop={{ top: rnSpacing.xs, bottom: rnSpacing.xs, left: rnSpacing.xs, right: rnSpacing.xs}}
             >
               <Paperclip size={ICON_SIZES.md} color={tk.text.secondary} />
             </Button>
@@ -304,7 +304,7 @@ export function MessageInput({
 
               accessibilityLabel={t('common.clear')}
               onPress={onClear}
-              hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+              hitSlop={{ top: rnSpacing.xs, bottom: rnSpacing.xs, left: rnSpacing.xs, right: rnSpacing.xs}}
             >
               <X size={ICON_SIZES.md} color={tk.text.secondary} />
             </Button>
@@ -391,8 +391,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     agentVarImageBtn: {
-      width: 80,
-      height: 80,
+      width: rnSpacing['2xs'] * 40,
+      height: rnSpacing['2xs'] * 40,
       paddingHorizontal: 0,
     },
     agentVarImage: { width: '100%', height: '100%' },
@@ -405,8 +405,8 @@ function createStyles(tk: AppThemeTokens) {
     filesRow: { gap: rnSpacing.sm, paddingHorizontal: rnSpacing.xs },
     fileItem: {
       position: 'relative',
-      width: 72,
-      height: 72,
+      width: rnSpacing['2xs'] * 36,
+      height: rnSpacing['2xs'] * 36,
       borderRadius: rnRadiusFor.panel,
       overflow: 'hidden',
       backgroundColor: tk.surface.muted,
@@ -438,8 +438,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     fileRemove: {
       position: 'absolute',
-      top: 2.5,
-      right: 2.5,
+      top: rnSpacing['2xs'] * 1.25,
+      right: rnSpacing['2xs'] * 1.25,
     },
     inputRow: {
       flexDirection: 'row',
@@ -461,13 +461,13 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['xs-loose'],
       fontSize: rnType.subtitle.size,
       color: tk.text.primary,
-      minHeight: 40,
-      maxHeight: 120,
+      minHeight: rnSpacing['4xl'],
+      maxHeight: rnSpacing['2xs'] * 60,
     },
-    inputFullscreen: { flex: 1, minHeight: 200, textAlignVertical: 'top' },
+    inputFullscreen: { flex: 1, minHeight: rnSpacing['2xs'] * 100, textAlignVertical: 'top' },
     voiceBarWrap: {
       flex: 1,
-      height: 32,
+      height: rnSpacing['3xl'],
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -480,12 +480,12 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing['2xs'],
-      height: 20,
+      height: rnSpacing.xl,
     },
-    voiceBarLine: { width: 1, borderRadius: rnRadiusFor.tiny },
+    voiceBarLine: { width: rnSpacing['2xs'] / 2, borderRadius: rnRadiusFor.tiny },
     rightActions: { flexDirection: 'row', alignItems: 'flex-end', gap: rnSpacing.xs },
     sendBtn: {
-      minWidth: 50,
+      minWidth: rnSpacing['2xs'] * 25,
     },
     sendBtnText: {
       color: tk.surface.light,

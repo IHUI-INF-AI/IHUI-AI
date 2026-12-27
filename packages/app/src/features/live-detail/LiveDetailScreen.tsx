@@ -348,7 +348,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       marginBottom: rnSpacing.sm,
     },
-    statusDot: { width: 8, height: 8, borderRadius: rnRadiusFor.tiny },
+    statusDot: { width: rnSpacing.sm, height: rnSpacing.sm, borderRadius: rnRadiusFor.tiny },
     chatStatusText: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,

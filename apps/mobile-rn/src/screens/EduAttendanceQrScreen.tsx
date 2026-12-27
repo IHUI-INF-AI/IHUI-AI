@@ -514,18 +514,18 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
       textAlign: 'center',
       ...CAMERA_SHADOW,
     },
-    scanFrame: { width: 220, height: 220, position: 'relative' },
+    scanFrame: { width: rnSpacing['2xs'] * 110, height: rnSpacing['2xs'] * 110, position: 'relative' },
     corner: {
       position: 'absolute',
-      width: 26,
-      height: 26,
+      width: rnSpacing['2xs'] * 13,
+      height: rnSpacing['2xs'] * 13,
       borderColor: CAMERA_TEXT, // stroke-exempt: 相机取景框装饰线(固定白线,非主题语义描边)
       borderWidth: STROKE_WIDTH.emphasis,
     },
-    cornerTL: { top: 0, left: 0, borderRightWidth: 0, borderBottomWidth: 0 },
-    cornerTR: { top: 0, right: 0, borderLeftWidth: 0, borderBottomWidth: 0 },
-    cornerBL: { bottom: 0, left: 0, borderRightWidth: 0, borderTopWidth: 0 },
-    cornerBR: { bottom: 0, right: 0, borderLeftWidth: 0, borderTopWidth: 0 },
+    cornerTL: { top: rnSpacing.none, left: rnSpacing.none, borderRightWidth: 0, borderBottomWidth: 0 },
+    cornerTR: { top: rnSpacing.none, right: rnSpacing.none, borderLeftWidth: 0, borderBottomWidth: 0 },
+    cornerBL: { bottom: rnSpacing.none, left: rnSpacing.none, borderRightWidth: 0, borderTopWidth: 0 },
+    cornerBR: { bottom: rnSpacing.none, right: rnSpacing.none, borderLeftWidth: 0, borderTopWidth: 0 },
     // 相机取景层反色取消钮:半透明黑底/白描边走共享 Button overlay 变体,这里只留横向内距
     camCancel: {
       paddingHorizontal: rnSpacing.xl,
@@ -544,7 +544,7 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
 const CAMERA_TEXT = rnCssLight.white98
 const CAMERA_SHADOW = {
   textShadowColor: rnCssLight.black75,
-  textShadowOffset: { width: 0, height: 1 },
+  textShadowOffset: { width: rnSpacing.none, height: rnSpacing['2xs'] / 2},
   textShadowRadius: 3,
 }
 

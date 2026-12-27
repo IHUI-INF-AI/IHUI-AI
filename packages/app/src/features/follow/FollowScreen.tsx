@@ -151,7 +151,7 @@ export function FollowScreen({
                   accessibilityRole="button"
                   onPress={() => onUnfollow(item)}
                   style={styles.unfollowBtn}
-                  hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+                  hitSlop={{ top: rnSpacing.xs, bottom: rnSpacing.xs, left: rnSpacing.xs, right: rnSpacing.xs}}
                 >
                   <Text style={styles.unfollowBtnText}>{t('follow.unfollow')}</Text>
                 </Button>

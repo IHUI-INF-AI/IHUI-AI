@@ -207,14 +207,14 @@ function createAiWorldCollectionStyles(tk: AppThemeTokens) {
       padding: rnSpacing.md,
     },
     rowCover: {
-      width: 48,
-      height: 48,
+      width: rnSpacing['5xl'],
+      height: rnSpacing['5xl'],
       borderRadius: rnRadiusFor.popover,
       backgroundColor: tk.surface.muted,
     },
     rowCoverFallback: {
-      width: 48,
-      height: 48,
+      width: rnSpacing['5xl'],
+      height: rnSpacing['5xl'],
       borderRadius: rnRadiusFor.popover,
       alignItems: 'center',
       justifyContent: 'center',

@@ -23,6 +23,7 @@ import {
   formatUpdateEta,
   formatUpdateSpeed,
   formatUpdateTransfer,
+  rnSpacing,
 } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
@@ -299,18 +300,18 @@ export function ApkUpdatePromptView({
 const styles = StyleSheet.create({
   layer: {
     position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
+    top: rnSpacing.none,
+    left: rnSpacing.none,
+    right: rnSpacing.none,
+    bottom: rnSpacing.none,
   },
   // 辉光与卡片共用的滑动容器：同一 translateY，避免光圈先露出再等卡片。
   slide: {
     position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
+    top: rnSpacing.none,
+    left: rnSpacing.none,
+    right: rnSpacing.none,
+    bottom: rnSpacing.none,
   },
   // 位置/层级与 OTA 卡完全一致(两者互斥,不会同屏出现):见 UpdatePrompt.tsx 的渲染顺序。
   // 卡片皮肤(圆角/内边距/间距/边框)统一取 UPDATE_CARD_STYLES.cardSurface。

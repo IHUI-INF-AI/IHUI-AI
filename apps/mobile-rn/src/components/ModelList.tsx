@@ -790,7 +790,7 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   },
   sectionCount: {
-    minWidth: 20,
+    minWidth: rnSpacing.xl,
     paddingHorizontal: rnSpacing.xs,
     paddingVertical: rnSpacing['2xs'],
     borderRadius: rnRadiusFor.card,
@@ -820,11 +820,11 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.muted,
   },
   iconWrap: {
-    width: 40,
+    width: rnSpacing['4xl'],
     // 44 = 块高(与宽不等方形):小程序同一位是 20×20(80rpx 行高内),两端行结构整体分叉
     // (RN 由 SectionList 自增高、小程序行盒在 pages/index/index.css 的 .ai-chu-row)——
     // 收同一档必然改一端整行高度,属设计裁决项而非取值分叉,登记在 spec 头注,不经 spec。
-    height: 44,
+    height: rnSpacing['2xs'] * 22,
     // 圆角与小程序同一枚 logo 块同档:小程序默认列表位是 `w-10 h-10 rounded-lg bg-muted`
     // (40 见方 +  muted 底 + 首字母),此前本端写 xl 属跨端不同档,现收 card 档(用户定档:
     // 卡片一律 lg=8;40 见方的字块不是 panel,panel 档归弹窗/面板容器)。
@@ -937,7 +937,7 @@ const styles = StyleSheet.create({
   pickerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 48,
+    minHeight: rnSpacing['5xl'],
   },
   pickerMain: {
     flex: 1,
@@ -952,7 +952,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: rnSpacing.sm,
-    minWidth: 0,
+    minWidth: rnSpacing.none,
   },
   pickerName: {
     fontSize: rnType.title.size,

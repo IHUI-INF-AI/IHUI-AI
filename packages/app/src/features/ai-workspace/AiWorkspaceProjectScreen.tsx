@@ -371,7 +371,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     /* 顶部导航行 */
     headerSpacer: {
-      width: 32,
+      width: rnSpacing['3xl'],
     },
     scroll: {
       paddingBottom: rnSpacingFor.pageBottom,

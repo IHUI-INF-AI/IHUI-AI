@@ -147,7 +147,7 @@ export function HomeScreen({
               size="icon-sm"
               onPress={onOpenNotifications}
               style={styles.bellBtn}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              hitSlop={{ top: rnSpacing.sm, bottom: rnSpacing.sm, left: rnSpacing.sm, right: rnSpacing.sm}}
             >
               <Bell size={ICON_SIZES.md} color={tk.text.medium} />
               <UnreadCountBadge count={unreadCount} style={styles.badge} />
@@ -354,15 +354,15 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.bodySm.size,
       color: tk.text.secondary,
     },
-    dot: { marginRight: rnSpacing.sm, width: 8, height: 8, borderRadius: rnRadiusFor.tiny },
+    dot: { marginRight: rnSpacing.sm, width: rnSpacing.sm, height: rnSpacing.sm, borderRadius: rnRadiusFor.tiny },
     dotOn: { backgroundColor: tk.success.DEFAULT },
     dotOff: { backgroundColor: tk.text.secondary },
     bellBtn: { position: 'relative' },
     // 未读角标外观走唯一组件 `UnreadCountBadge`，这里只负责定位。
     badge: {
       position: 'absolute',
-      right: -4,
-      top: -4,
+      right: -rnSpacing.xs,
+      top: -rnSpacing.xs,
     },
     section: { paddingHorizontal: HOME_PAGE_GUTTER_X_PX, marginTop: rnSpacing['2xl'] },
     // 「发现」是入口区里唯一没有卡片底的板块，和下方 AI 卡/进度卡读成两层底；
@@ -377,10 +377,10 @@ function createStyles(tk: AppThemeTokens) {
     /* 金色微光装饰层:absoluteFill + 同圆角,pointerEvents none,只做"光"不做底 */
     discoverGlow: {
       position: 'absolute',
-      top: 0,
-      right: 0,
-      bottom: 0,
-      left: 0,
+      top: rnSpacing.none,
+      right: rnSpacing.none,
+      bottom: rnSpacing.none,
+      left: rnSpacing.none,
       borderRadius: rnRadiusFor.card,
       backgroundColor: tk.glow.goldSoft,
     },

@@ -156,8 +156,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     headRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
     iconBox: {
-      width: 48,
-      height: 48,
+      width: rnSpacing['5xl'],
+      height: rnSpacing['5xl'],
       borderRadius: rnRadiusFor.panel,
       backgroundColor: ICON_TINT,
       alignItems: 'center',
@@ -165,7 +165,7 @@ function createStyles(tk: AppThemeTokens) {
       overflow: 'hidden',
     },
     iconEmoji: { fontSize: GLYPH_BOX_SIZES.md, lineHeight: GLYPH_BOX_SIZES.md },
-    iconImg: { width: 48, height: 48, borderRadius: rnRadiusFor.panel },
+    iconImg: { width: rnSpacing['5xl'], height: rnSpacing['5xl'], borderRadius: rnRadiusFor.panel },
     meta: { flex: 1, gap: rnSpacing.xs },
     name: {
       fontSize: rnType.subtitle.size,
@@ -201,7 +201,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.warning.amberText,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    footerSpacer: { flex: 1, minWidth: 8 },
+    footerSpacer: { flex: 1, minWidth: rnSpacing.sm},
     price: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.bold,

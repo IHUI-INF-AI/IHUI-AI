@@ -315,7 +315,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
     },
-inputMultiline: { minHeight: 132 },
+inputMultiline: { minHeight: rnSpacing['2xs'] * 66},
     // 聚焦反馈:只换描边色,不碰几何(门 212 RN 档禁几何键)
 judgmentRow: { flexDirection: 'row', gap: rnSpacing.sm },
     judgmentOption: {

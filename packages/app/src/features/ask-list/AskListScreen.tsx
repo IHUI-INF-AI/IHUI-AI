@@ -158,7 +158,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.line.divider,
       backgroundColor: tk.surface.muted,
     },
-    cardMain: { flex: 1, minWidth: 0 },
+    cardMain: { flex: 1, minWidth: rnSpacing.none},
     cardTitle: {
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,

@@ -940,7 +940,7 @@ const styles = StyleSheet.create({
     marginTop: rnSpacing['sm-loose'],
     marginBottom: rnSpacing.sm,
   },
-  viewport: { minHeight: 400, paddingHorizontal: rnSpacingFor.pagePadX },
+  viewport: { minHeight: rnSpacing['2xs'] * 200, paddingHorizontal: rnSpacingFor.pagePadX },
   // 已选模型操作条(模型选择视图下方,消费 selectedModelIds)
   modelSelectionBar: {
     ...cardSurface(tokens),
