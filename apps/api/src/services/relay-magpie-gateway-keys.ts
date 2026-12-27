@@ -14,7 +14,6 @@
  */
 import { readFileSync } from 'node:fs'
 import { and, desc, eq } from 'drizzle-orm'
-import { z } from 'zod'
 import {
   aiModelConfig,
   aiModelConfigModels,
@@ -37,6 +36,11 @@ import {
   MAGPIE_MODELS_NONE,
   MAGPIE_MODELS_NONE_PERMISSION as TOKEN_MODELS_NONE,
 } from './relay-magpie-key-mcp.js'
+import {
+  gatewayKeyMcpBodySchema,
+  sanitizeGatewayKeyView,
+  type GatewayKeyView,
+} from './relay-magpie-gateway-key-view.js'
 
 const PREFIX_ACCOUNTS = 'magpie:accounts:'
 const PREFIX_MCP = 'magpie:mcp:'
@@ -168,39 +172,14 @@ export function gatewayKeyMcpSettings(rawPermissions: unknown): {
   return { mcp, mcpAll: mcp.length === 0 }
 }
 
-/** 管理端与用户自助端共用的 MCP 白名单请求体校验。 */
-export const gatewayKeyMcpBodySchema = z
-  .object({
-    mcp: z.union([z.array(z.string()), z.string(), z.null()]),
-  })
-  .strict()
+/** 管理端与用户自助端共用的 MCP 白名单请求体校验（实现统一在 `relay-magpie-gateway-key-view.ts`）。 */
+export { gatewayKeyMcpBodySchema }
 
-export interface AdminGatewayKeyView {
-  id: string
-  name: string
-  keyMasked: string
-  enabled: boolean
-  modelsUnrestricted: boolean
-  modelCount: number
-  mcp: string[]
-  mcpAll: boolean
-}
+export type AdminGatewayKeyView = GatewayKeyView
 
-/** 列表脱敏：只保留后台表单需要的字段，不暴露 permissions 原文与 secret。 */
+/** 列表脱敏：统一委托 `relay-magpie-gateway-key-view.ts`，只暴露后台表单需要的字段。 */
 export function sanitizeGatewayKeyForAdmin(row: SerializedGatewayKey): AdminGatewayKeyView {
-  const mcp = Array.isArray(row.mcp)
-    ? row.mcp.filter((x): x is string => typeof x === 'string')
-    : []
-  return {
-    id: row.id,
-    name: row.name,
-    keyMasked: row.keyMasked,
-    enabled: row.enabled,
-    modelsUnrestricted: row.modelsUnrestricted,
-    modelCount: row.models?.length ?? 0,
-    mcp,
-    mcpAll: mcp.length === 0,
-  }
+  return sanitizeGatewayKeyView(row)
 }
 
 function serializeGatewayKey(row: DeveloperApiKey): SerializedGatewayKey {
