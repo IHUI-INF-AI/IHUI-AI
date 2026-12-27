@@ -143,6 +143,11 @@ apps/ai-service/.venv/Scripts/python.exe fc-bench/tau2/run_tau2_bench.py `
   telecom 40/50）。retail +2、telecom +3，但 airline -4（其中 #9 是规则 2「确认后立即执行」
   压过政策判断导致改了本不该改的预订）。详细得失与下一轮「政策合规优先」修订见
   `docs/benchmarks/tau2-bench-2026-12-27.md` §9。
+- 2026-12-27 第二轮同尺复测（v2，政策合规优先，12 条规则）：**102/150 = 68.00%**
+  （airline 29/50=0.58、retail 34/50=0.68、telecom 39/50=0.78；三域汇总分 0.6800），
+  高于基线 100/150=66.67%（+2 题）与第一轮 101/150=67.33%（+1 题）。airline 的 3 条
+  `infrastructure_error` 已删除后补跑至 0 error（#5/#6 通过、#12 重跑仍失败）。详细
+  逐题得失与失败分类见 `docs/benchmarks/tau2-bench-2026-12-27.md` §10。
 - 用户模拟器、判官、官方题集均未改动；只改被测 agent 的 system prompt，且显式开关默认关闭，
   关闭时行为与 §7 基线一致。
 
