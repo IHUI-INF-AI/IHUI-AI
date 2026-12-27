@@ -96,6 +96,8 @@ export interface OfficialStep {
     | 'click'
     | 'clickText'
     | 'clickAnyText'
+    | 'clickInGroup'
+    | 'switchTab'
     | 'type'
     | 'typeByLabel'
     | 'typeOptionalByLabel'
@@ -118,6 +120,10 @@ export interface OfficialStep {
   text?: string
   /** 多个候选文字任选其一(兼容官网菜单/按钮改版后的不同叫法) */
   texts?: string[]
+  /** 定位于某一行/卡片/弹窗(锚文本)内再点目标按钮 */
+  groupText?: string
+  /** 切换到新打开的标签页(按地址片段匹配) */
+  urlPattern?: string
   /** 按字段名定位输入框/下拉框 */
   label?: string
   value?: string

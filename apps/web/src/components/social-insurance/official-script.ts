@@ -16,6 +16,8 @@ interface StepLike {
   selector?: string
   text?: string
   texts?: string[]
+  groupText?: string
+  urlPattern?: string
   label?: string
   value?: string
   name?: string
@@ -40,6 +42,8 @@ export function describeStep(step: StepLike, index: number, t: TFunc): string {
     case 'click': return suffix('clickButton')
     case 'clickText': return suffix('clickText', { text: step.text ?? '' })
     case 'clickAnyText': return suffix('clickAny', { texts })
+    case 'clickInGroup': return suffix('clickInGroup', { group: step.groupText ?? '', text: step.text ?? '' })
+    case 'switchTab': return suffix('switchTab')
     case 'type': return suffix('typeInput')
     case 'typeByLabel': return suffix('typeLabel', { label: step.label ?? '' })
     case 'typeOptionalByLabel': return suffix('typeOptional', { label: step.label ?? '' })
