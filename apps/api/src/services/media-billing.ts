@@ -105,6 +105,9 @@ async function resolveMediaPointsQuote(
       perUnitPrice,
       videoUnit: pricing.videoUnit,
       costUnitPrice: pricing.costUnitPrice,
+      costSource: pricing.costSource,
+      costEvidenceRef: pricing.costEvidenceRef,
+      costVerifiedAt: pricing.costVerifiedAt,
     },
   })
 }
@@ -156,6 +159,7 @@ export async function ensureMediaPointsBalance(
           quote.costCents === null || quote.appliedUnits <= 0
             ? null
             : quote.costCents / quote.appliedUnits,
+        costSource: quote.costSource,
         frozenAt: new Date().toISOString(),
       },
     })
@@ -245,6 +249,9 @@ function quoteFromHoldSnapshot(
         typeof costUnit === 'number' && Number.isFinite(costUnit) && costUnit >= 0
           ? costUnit
           : null,
+      // 预扣快照里的来源已经由报价时按凭证解析过，结算沿用冻结口径，不被后续改价/改来源影响。
+      costSource: typeof snapshot.costSource === 'string' ? snapshot.costSource : null,
+      costSourceResolved: true,
     },
   })
 }
@@ -408,6 +415,7 @@ export async function chargeMediaPoints(
             holdReferenceId,
             userPricePoints: quote.points,
             priceSource: quote.source,
+            costSource: quote.costSource,
             costStatus: costCents > 0 ? 'priced' : 'zero_cost',
           }),
         })

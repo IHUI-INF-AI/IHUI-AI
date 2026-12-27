@@ -90,6 +90,9 @@ import { traceIdFromRequest } from '../utils/trace-context.js'
 import { currentPrincipalScope } from '../plugins/principal.js'
 import { incrementUsage } from './api-key-share-service.js'
 import { stripLiteLLMPrefix } from '../utils/litellm-prefix.js'
+import type { ModelCostSource } from '@ihui/shared/constants/model-cost-source'
+import { isVerifiedModelCostSource } from '@ihui/shared/constants/model-cost-source'
+import { effectiveRowCostSource } from './model-cost-source.js'
 // 定价选行/倍率归一单一真相源：公开目录展示与计费共用同一套口径
 import {
   nonNegativeNumber,
@@ -352,8 +355,10 @@ export interface CalculateCostResult {
   dynamicCostFallback?: boolean
   /** 平台采购成本(分):在线落账用,仅当模型配置有成本价或上游回传真实成本时存在 */
   providerCostCents?: number
-  /** 平台采购成本口径:模型配置成本列=actual,动态成本上游回传=actual */
-  providerCostBasis?: 'actual'
+  /** 平台采购成本口径：仅带凭证的真实采购/号池套餐或上游动态实传计入 actual；估算/参考/未核验只算 reference */
+  providerCostBasis?: 'actual' | 'reference'
+  /** 平台采购成本来源，随调用日志留痕，历史回填与真实成本统计只认 actual */
+  providerCostSource?: ModelCostSource
 }
 
 /** calculateCost 第 4 个参数:cache 折扣计费选项 + 多模态计费选项(2026-09-13) */
@@ -830,6 +835,9 @@ async function queryPricingRows(
       // 平台采购成本列(分/千 token):仅用于利润/毛利落账,不参与对客计费
       costInputPricePer1k: aiModelConfigModels.costInputPricePer1k,
       costOutputPricePer1k: aiModelConfigModels.costOutputPricePer1k,
+      costSource: aiModelConfigModels.costSource,
+      costEvidenceRef: aiModelConfigModels.costEvidenceRef,
+      costVerifiedAt: aiModelConfigModels.costVerifiedAt,
       relayPriceMultiplier: aiModelConfigModels.relayPriceMultiplier,
       isRelayPublic: aiModelConfigModels.isRelayPublic,
       enabled: aiModelConfigModels.enabled,
@@ -896,6 +904,20 @@ interface ProviderCostModelRow {
   outputPricePer1k?: number | string | null
   costInputPricePer1k?: number | string | null
   costOutputPricePer1k?: number | string | null
+  costSource?: string | null
+  costEvidenceRef?: string | null
+  costVerifiedAt?: Date | string | null
+}
+
+/** 配置成本列的分账口径：只有凭证齐全的真实采购/号池套餐才计入 actual，其余只作参考。 */
+function configuredCostAccounting(modelRow: ProviderCostModelRow | null | undefined): {
+  providerCostBasis: 'actual' | 'reference'
+  providerCostSource: ModelCostSource
+} {
+  const source = effectiveRowCostSource(modelRow)
+  return isVerifiedModelCostSource(source)
+    ? { providerCostBasis: 'actual', providerCostSource: source }
+    : { providerCostBasis: 'reference', providerCostSource: source }
 }
 
 /**
@@ -921,7 +943,13 @@ export function resolveProviderCost(args: {
   providerCode?: string | null
   pointsMultiplier?: number | string | null
   credits?: number
-}): { providerCostCents: number; providerCostBasis: 'actual' } | Record<string, never> {
+}):
+  | {
+      providerCostCents: number
+      providerCostBasis: 'actual' | 'reference'
+      providerCostSource?: ModelCostSource
+    }
+  | Record<string, never> {
   // 个人号池优先按真实口径：Qoder 订阅覆盖 0 成本；WorkBuddy 0.25 分/积分、Trae 2.5 分/积分。
   // 有上游 credits 时优先 credits × 对应积分采购价；否则用配置分项成本列；
   // 不再拿 points_multiplier（已是售价）当积分倍率，否则会把成本高估数十倍。
@@ -930,7 +958,11 @@ export function resolveProviderCost(args: {
     const rate = personalPoolCreditCostCents(personalProvider) ?? 0
     const credits = Math.max(0, args.credits ?? 0)
     if (credits > 0 && rate > 0) {
-      return { providerCostCents: roundCents(credits * rate), providerCostBasis: 'actual' }
+      return {
+        providerCostCents: roundCents(credits * rate),
+        providerCostBasis: 'actual',
+        providerCostSource: 'account_pool_package',
+      }
     }
     const costIn = Number(args.modelRow?.costInputPricePer1k ?? 0)
     const costOut = Number(args.modelRow?.costOutputPricePer1k ?? 0)
@@ -938,11 +970,20 @@ export function resolveProviderCost(args: {
       const costCents =
         (Math.max(0, args.promptTokens) / 1000) * Math.max(0, costIn) +
         (Math.max(0, args.completionTokens) / 1000) * Math.max(0, costOut)
-      return { providerCostCents: roundCents(costCents), providerCostBasis: 'actual' }
+      return {
+        providerCostCents: roundCents(costCents),
+        ...configuredCostAccounting(args.modelRow),
+      }
     }
     // Qoder 由自有订阅覆盖：只有拿到真实 credits 或配置成本时才记成本，否则保持“未知”
     if (personalProvider === 'qoder') {
-      return credits > 0 ? { providerCostCents: 0, providerCostBasis: 'actual' } : {}
+      return credits > 0
+        ? {
+            providerCostCents: 0,
+            providerCostBasis: 'actual',
+            providerCostSource: 'account_pool_package',
+          }
+        : {}
     }
   }
   const personalPoolCost = computePersonalPoolCostCents({
@@ -953,7 +994,11 @@ export function resolveProviderCost(args: {
     upstreamMultiplier: null,
   })
   if (personalPoolCost !== null) {
-    return { providerCostCents: roundCents(personalPoolCost), providerCostBasis: 'actual' }
+    return {
+      providerCostCents: roundCents(personalPoolCost),
+      providerCostBasis: 'actual',
+      providerCostSource: 'account_pool_package',
+    }
   }
   const dynamicUsd =
     typeof args.dynamicCostUsd === 'number' &&
@@ -965,12 +1010,17 @@ export function resolveProviderCost(args: {
     return {
       providerCostCents: roundCents(dynamicUsd * usdToCny() * 100),
       providerCostBasis: 'actual',
+      providerCostSource: 'dynamic_upstream',
     }
   }
   // 免费模型(:free)上游未回传 USD 成本时,真实采购成本就是 0;
   // 显式落 0 让毛利看板有成本口径,不再留下"成本未知"缺口。
   if (args.billingMode === 'dynamic_cost' && args.isFreeModel === true) {
-    return { providerCostCents: 0, providerCostBasis: 'actual' }
+    return {
+      providerCostCents: 0,
+      providerCostBasis: 'actual',
+      providerCostSource: 'dynamic_upstream',
+    }
   }
 
   const costIn = nonNegativeNumber(args.modelRow?.costInputPricePer1k)
@@ -993,7 +1043,7 @@ export function resolveProviderCost(args: {
         (cacheCreationTokens / 1000) * (costIn ?? 0) * 1.25 +
         (args.completionTokens / 1000) * (costOut ?? 0),
     )
-    return { providerCostCents, providerCostBasis: 'actual' }
+    return { providerCostCents, ...configuredCostAccounting(args.modelRow) }
   }
 
   const inputPrice = nonNegativeNumber(args.modelRow?.inputPricePer1k) ?? 0
@@ -1004,7 +1054,7 @@ export function resolveProviderCost(args: {
   if (costRatio === null) return {}
   return {
     providerCostCents: roundCents(args.totalCostCents * costRatio),
-    providerCostBasis: 'actual',
+    ...configuredCostAccounting(args.modelRow),
   }
 }
 
@@ -1997,6 +2047,7 @@ async function recordCallInternal(input: RecordCallInput): Promise<RecordCallRes
   delete metadata.providerCostCents
   delete metadata.profitCents
   delete metadata.costBasis
+  delete metadata.providerCostSource
   delete metadata.costedRevenueCents
   if (isCacheHit) {
     // F-181 台账字段(覆盖入参同名键,防止调用方漏标/错标):
@@ -2097,7 +2148,8 @@ async function recordCallInternal(input: RecordCallInput): Promise<RecordCallRes
     const providerCostCents = roundCents(relayCost.providerCostCents)
     metadata.providerCostCents = providerCostCents
     metadata.profitCents = roundCents(costCentsToDeduct - providerCostCents)
-    metadata.costBasis = relayCost.providerCostBasis ?? 'actual'
+    metadata.costBasis = relayCost.providerCostBasis ?? 'reference'
+    metadata.providerCostSource = relayCost.providerCostSource ?? 'unverified'
     metadata.costedRevenueCents = costCentsToDeduct
   }
 

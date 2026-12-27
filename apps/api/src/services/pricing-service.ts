@@ -223,6 +223,14 @@ export async function upsertPricing(input: UpsertPricingInput): Promise<AiPricin
   const effectiveAt = existing?.effectiveAt ?? input.effectiveAt ?? new Date()
 
   if (existing) {
+    const nextCostUnitPrice =
+      input.costUnitPrice !== undefined ? input.costUnitPrice : existing.costUnitPrice
+    const costChanged =
+      input.costUnitPrice !== undefined &&
+      (existing.costUnitPrice === null
+        ? input.costUnitPrice !== null
+        : input.costUnitPrice === null ||
+          Number(existing.costUnitPrice) !== Number(input.costUnitPrice))
     const rows = await db
       .update(aiPricing)
       .set({
@@ -230,8 +238,10 @@ export async function upsertPricing(input: UpsertPricingInput): Promise<AiPricin
         outputTokenPrice: input.outputTokenPrice,
         billingMode: input.billingMode ?? existing.billingMode,
         perUnitPrice: input.perUnitPrice !== undefined ? input.perUnitPrice : existing.perUnitPrice,
-        costUnitPrice:
-          input.costUnitPrice !== undefined ? input.costUnitPrice : existing.costUnitPrice,
+        costUnitPrice: nextCostUnitPrice,
+        ...(costChanged
+          ? { costSource: 'unverified', costEvidenceRef: null, costVerifiedAt: null }
+          : {}),
         tieredCallPrices:
           input.tieredCallPrices !== undefined ? input.tieredCallPrices : existing.tieredCallPrices,
         videoUnit: input.videoUnit !== undefined ? input.videoUnit : existing.videoUnit,
@@ -259,6 +269,7 @@ export async function upsertPricing(input: UpsertPricingInput): Promise<AiPricin
       billingMode: input.billingMode ?? 'token',
       perUnitPrice: input.perUnitPrice ?? null,
       costUnitPrice: input.costUnitPrice ?? null,
+      costSource: 'unverified',
       tieredCallPrices: input.tieredCallPrices ?? null,
       videoUnit: input.videoUnit ?? null,
       regionPricing: input.regionPricing ?? { cn: 1.0 },

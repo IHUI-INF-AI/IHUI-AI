@@ -280,6 +280,9 @@ describe('relay-billing-service — 缓存调用采购成本口径', () => {
       outputPricePer1k: 6,
       costInputPricePer1k: 1,
       costOutputPricePer1k: 2,
+      costSource: 'verified_purchase',
+      costEvidenceRef: 'bill-2026-12',
+      costVerifiedAt: new Date('2026-12-27T00:00:00.000Z'),
     }
     const res = resolveProviderCost({
       modelRow: row,
@@ -291,6 +294,7 @@ describe('relay-billing-service — 缓存调用采购成本口径', () => {
       cacheCreationTokens: 100,
     })
     expect(res.providerCostBasis).toBe('actual')
+    expect(res.providerCostSource).toBe('verified_purchase')
     // 100 普通输入×1 + 800 缓存读×0.1 + 100 缓存写×1.25 + 1000 输出×2 = 2.305
     expect(res.providerCostCents).toBeCloseTo(2.305, 6)
   })
@@ -302,6 +306,9 @@ describe('relay-billing-service — 缓存调用采购成本口径', () => {
       outputPricePer1k: 6,
       costInputPricePer1k: 1,
       costOutputPricePer1k: 2,
+      costSource: 'verified_purchase',
+      costEvidenceRef: 'bill-2026-12',
+      costVerifiedAt: new Date('2026-12-27T00:00:00.000Z'),
     }
     const res = resolveProviderCost({
       modelRow: row,
@@ -324,6 +331,7 @@ describe('relay-billing-service — 缓存调用采购成本口径', () => {
       isFreeModel: true,
     })
     expect(res.providerCostBasis).toBe('actual')
+    expect(res.providerCostSource).toBe('dynamic_upstream')
     expect(res.providerCostCents).toBe(0)
   })
 
@@ -347,6 +355,9 @@ describe('relay-billing-service — 缓存调用采购成本口径', () => {
         outputPricePer1k: 0.3672,
         costInputPricePer1k: 0.00828,
         costOutputPricePer1k: 0.1224,
+        costSource: 'verified_purchase',
+        costEvidenceRef: 'bill-2026-12',
+        costVerifiedAt: new Date('2026-12-27T00:00:00.000Z'),
       },
       billingMode: 'dynamic_cost',
       promptTokens: 24,
@@ -356,8 +367,62 @@ describe('relay-billing-service — 缓存调用采购成本口径', () => {
       isFreeModel: false,
     })
     expect(res.providerCostBasis).toBe('actual')
+    expect(res.providerCostSource).toBe('verified_purchase')
     // 24/1000×0.00828 + 512/1000×0.1224 = 0.06286752,而不是 1.2×(0.1224/0.3672)=0.4
     expect(res.providerCostCents).toBeCloseTo(0.062868, 6)
+  })
+
+  it('配置成本未核验时只算参考口径，不冒充真实采购成本', () => {
+    const res = resolveProviderCost({
+      modelRow: {
+        inputPricePer1k: 3,
+        outputPricePer1k: 6,
+        costInputPricePer1k: 1,
+        costOutputPricePer1k: 2,
+        costSource: 'unverified',
+      },
+      billingMode: 'token',
+      promptTokens: 1000,
+      completionTokens: 1000,
+      totalCostCents: 9,
+    })
+    expect(res.providerCostCents).toBeCloseTo(3, 6)
+    expect(res.providerCostBasis).toBe('reference')
+    expect(res.providerCostSource).toBe('unverified')
+  })
+
+  it('声称已验证但缺少凭证或核验时间时降级为未核验参考', () => {
+    const missingEvidence = resolveProviderCost({
+      modelRow: {
+        costInputPricePer1k: 1,
+        costOutputPricePer1k: 2,
+        costSource: 'verified_purchase',
+        costEvidenceRef: '',
+        costVerifiedAt: new Date('2026-12-27T00:00:00.000Z'),
+      },
+      billingMode: 'token',
+      promptTokens: 1000,
+      completionTokens: 1000,
+      totalCostCents: 9,
+    })
+    expect(missingEvidence.providerCostBasis).toBe('reference')
+    expect(missingEvidence.providerCostSource).toBe('unverified')
+
+    const missingVerifiedAt = resolveProviderCost({
+      modelRow: {
+        costInputPricePer1k: 1,
+        costOutputPricePer1k: 2,
+        costSource: 'verified_purchase',
+        costEvidenceRef: 'bill-1',
+        costVerifiedAt: null,
+      },
+      billingMode: 'token',
+      promptTokens: 1000,
+      completionTokens: 1000,
+      totalCostCents: 9,
+    })
+    expect(missingVerifiedAt.providerCostBasis).toBe('reference')
+    expect(missingVerifiedAt.providerCostSource).toBe('unverified')
   })
 })
 
@@ -845,6 +910,9 @@ describe('relay-billing-service — BYOK 计费链路', () => {
               outputPricePer1k: 2,
               costInputPricePer1k: 0.5,
               costOutputPricePer1k: 1,
+              costSource: 'verified_purchase',
+              costEvidenceRef: 'bill-2026-12',
+              costVerifiedAt: new Date('2026-12-27T00:00:00.000Z'),
               relayPriceMultiplier: '1.0000',
             },
           ]),
@@ -884,6 +952,7 @@ describe('relay-billing-service — BYOK 计费链路', () => {
       expect(meta.providerCostCents).toBe(1.5)
       expect(meta.profitCents).toBe(1.5)
       expect(meta.costBasis).toBe('actual')
+      expect(meta.providerCostSource).toBe('verified_purchase')
       expect(meta.costedRevenueCents).toBe(3)
     })
 
@@ -931,6 +1000,57 @@ describe('relay-billing-service — BYOK 计费链路', () => {
       const meta = inserted.metadata as Record<string, unknown>
       expect('providerCostCents' in meta).toBe(false)
       expect('profitCents' in meta).toBe(false)
+    })
+
+    it('未核验配置成本写入金额但只标参考口径，且不被调用方伪造来源覆盖', async () => {
+      mockDbReadSelect
+        .mockReturnValueOnce(
+          chain([
+            {
+              inputPricePer1k: 3,
+              outputPricePer1k: 6,
+              costInputPricePer1k: 0.5,
+              costOutputPricePer1k: 1,
+              costSource: 'unverified',
+              relayPriceMultiplier: '1.0000',
+            },
+          ]),
+        )
+        .mockReturnValueOnce(
+          chain([{ inputTokenPrice: 1, outputTokenPrice: 2, billingMode: 'token' }]),
+        )
+      const valuesFn = vi.fn().mockReturnValue({
+        returning: vi.fn().mockResolvedValue([{ id: 'log-reference-cost' }]),
+      })
+      mockDbInsert.mockReturnValue({ values: valuesFn })
+      mockDbUpdate.mockReturnValue({
+        set: vi.fn().mockReturnValue({
+          where: vi.fn().mockReturnValue({
+            returning: vi.fn().mockResolvedValue([{ tokenBalance: 8000, costBalanceCents: 900 }]),
+          }),
+        }),
+      })
+
+      await recordCall({
+        apiKeyId: 'key-1',
+        userId: 'user-1',
+        model: 'reference-cost-model',
+        prompt: 'hello',
+        response: 'world',
+        promptTokens: 1000,
+        completionTokens: 1000,
+        totalTokens: 2000,
+        latencyMs: 50,
+        status: 'success',
+        metadata: { costBasis: 'actual', providerCostSource: 'verified_purchase' },
+      })
+
+      const inserted = valuesFn.mock.calls[0]?.[0] as Record<string, unknown>
+      const meta = inserted.metadata as Record<string, unknown>
+      expect(meta.providerCostCents).toBe(1.5)
+      expect(meta.profitCents).toBe(7.5)
+      expect(meta.costBasis).toBe('reference')
+      expect(meta.providerCostSource).toBe('unverified')
     })
   })
 

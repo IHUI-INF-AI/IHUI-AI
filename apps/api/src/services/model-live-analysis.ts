@@ -1072,9 +1072,13 @@ export function buildMonitorInsights(input: {
   }
 
   if (s.negativeModels > 0) {
+    const isRealNegative = (r: (typeof profit.rows)[number]): boolean =>
+      r.source !== 'gateway' &&
+      r.realCostCalls > 0 &&
+      r.realCostedRevenueCents - r.realCostCents < 0
     const negativeLoss = profit.rows
-      .filter((r) => r.source !== 'gateway' && r.realCost && r.profitCents !== null && r.profitCents < 0)
-      .reduce((sum, r) => sum + (r.profitCents ?? 0), 0)
+      .filter(isRealNegative)
+      .reduce((sum, r) => sum + (r.realCostedRevenueCents - r.realCostCents), 0)
     insights.push({
       id: 'negative-models',
       level: 'bad',
@@ -1083,9 +1087,7 @@ export function buildMonitorInsights(input: {
       detail: `负毛利只统计真实采购/号池套餐/上游动态实传成本高于实收的调用，不含官方参考、售价倒推与历史未核验参考成本；单个模型明细见下方“模型成本与利润明细”表。`,
       suggestion: '优先核对负毛利模型的挂牌价、倍率与采购成本，必要时调整倍率或下线渠道。',
       link: '/admin/relay/models',
-      model: profit.rows.find(
-        (r) => r.source !== 'gateway' && r.realCost && r.profitCents !== null && r.profitCents < 0,
-      )?.model,
+      model: profit.rows.find(isRealNegative)?.model,
       target: 'profit',
       actionLabel: '查看负毛利模型',
     })
