@@ -12,7 +12,7 @@ import {
   CANVAS_WEB_SCREEN_ROUTES,
 } from '../data/function-catalog/web-screens.generated'
 import { CANVAS_NODE_ACTIONS } from './actions'
-import { canvasUpstreamOutputOf, resolveCanvasUpstreamTemplates } from './upstream'
+import { resolveCanvasNodeTemplates } from './upstream'
 import {
   CANVAS_ACTION_NODE_TYPE,
   CANVAS_STYLE_NODE_TYPE,
@@ -413,7 +413,7 @@ export function canvasSurfaceUrlOf(node: CanvasNode | null | undefined): string 
   // 显式填写的站内路径优先(保持旧节点与自定义深链页面的行为),没有时再回落到功能目录里的标准路径
   let explicitPath = typeof node.data?.path === 'string' ? node.data.path.trim() : ''
   if (explicitPath.includes('{{')) {
-    const resolved = resolveCanvasUpstreamTemplates(explicitPath, canvasUpstreamOutputOf(node), {
+    const resolved = resolveCanvasNodeTemplates(explicitPath, node, {
       missing: 'keep',
     })
     explicitPath = typeof resolved === 'string' ? resolved.trim() : ''
@@ -430,7 +430,7 @@ export function canvasSurfaceUrlOf(node: CanvasNode | null | undefined): string 
   }
   let rawParams: unknown = node.data?.params
   if (typeof rawParams === 'string' && rawParams.includes('{{')) {
-    rawParams = resolveCanvasUpstreamTemplates(rawParams, canvasUpstreamOutputOf(node), {
+    rawParams = resolveCanvasNodeTemplates(rawParams, node, {
       missing: 'keep',
     })
   }

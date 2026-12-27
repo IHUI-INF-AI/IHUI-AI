@@ -4,11 +4,10 @@
 
 'use client'
 
-import { Maximize2 } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
-
+import { Maximize2 } from 'lucide-react'
 import { Button, Input } from '@ihui/ui-react'
 import {
   CANVAS_AI_ACTIVITY_EVENT,
@@ -196,6 +195,14 @@ export const CanvasAiPanelNodeBody = React.memo(
           <p className="mt-2 line-clamp-2 text-size-caption leading-relaxed text-foreground/75">
             {spec.description}
           </p>
+          {typeof node.data.runSummary === 'string' && node.data.runSummary.trim() ? (
+            <p
+              data-testid={`canvas-panel-run-summary-${node.id}`}
+              className="mt-1 line-clamp-1 text-size-badge text-muted-foreground"
+            >
+              {node.data.runSummary.trim()}
+            </p>
+          ) : null}
         </div>
       )
     }

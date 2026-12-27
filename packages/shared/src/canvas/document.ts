@@ -128,7 +128,10 @@ export function canvasNodeSummaryOf(node: CanvasNode): string {
     if (parts.length >= 2) break
   }
   const summary = parts.join(' · ') || getCanvasNodeSpec(node.type).description
-  return upstream ? `${summary} · 上游：${upstreamHint}` : summary
+  const runSummary = typeof node.data.runSummary === 'string' ? node.data.runSummary.trim() : ''
+  const withRun = summary
+  if (withRun && runSummary && !withRun.includes(runSummary)) return `${withRun} · ${runSummary}`
+  return upstream ? `${withRun} · 上游：${upstreamHint}` : withRun
 }
 
 export function createCanvasNode(

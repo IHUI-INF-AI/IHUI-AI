@@ -18,8 +18,8 @@ import {
 } from './actions'
 import {
   CanvasUpstreamTemplateError,
-  canvasUpstreamOutputOf,
-  resolveCanvasUpstreamTemplates,
+  canvasUpstreamInputsOf,
+  resolveCanvasNodeTemplates,
 } from './upstream'
 import {
   canvasCapabilityCounts,
@@ -40,10 +40,18 @@ import { canvasStyleContextOf, type CanvasStyleContext } from './style-presets'
 import {
   canvasContentContextOf,
   canvasContentEmptyMessageOf,
+  canvasContentKindLabelOf,
   canvasContentRunSummaryOf,
   isCanvasContentNodeType,
   type CanvasContentContext,
 } from './content-node'
+import {
+  canvasNodeContextEmptyMessageOf,
+  canvasNodeContextOf,
+  canvasNodeContextRunSummaryOf,
+  isCanvasNodeContextType,
+  type CanvasNodeContext,
+} from './node-context'
 import {
   addCanvasEdge,
   addCanvasNode,
@@ -71,6 +79,7 @@ import {
   CANVAS_NODE_SPECS,
   canvasInputPortsOf,
   canvasOutputPortsOf,
+  isAiPanelNodeType,
   isCanvasPortConnectionAllowed,
 } from './registry'
 import { asTrimmedString as trimmed } from '../utils/trim-string'
@@ -460,8 +469,9 @@ function safePropagationOutput(value: unknown): unknown {
 }
 
 /**
- * 把上游节点的结果作为 upstreamOutput 推给所有直接下游节点(功能调用节点与功能界面节点共用这一份口径)。
- * 下游节点 data.upstreamOutput 供 {{upstream.output.xxx}} 模板与上游输入卡片消费。
+ * 把上游节点的结果推给所有直接下游节点(内容/能力/工作节点/面板节点共用这一份口径)。
+ * 下游 data.upstreamOutput 保存最近一路(供 {{upstream.xxx}} 模板与上游输入卡片消费),
+ * data.upstreamInputs[目标端口] 按入口端口分槽保存多路上游(供 {{inputs.<端口>.output.xxx}} 消费,互不覆盖)。
  */
 function pushCanvasUpstreamOutput(
   document: CanvasDocument,
@@ -470,27 +480,27 @@ function pushCanvasUpstreamOutput(
 ): CanvasDocument {
   const sourceNode = document.nodes.find((item) => item.id === nodeId)
   if (!sourceNode) return document
-  const downstreamIds = new Set(
-    document.edges
-      .filter((edge) => edge.source === nodeId)
-      .map((edge) => edge.target)
-      .filter((targetId) => targetId !== nodeId),
-  )
-  if (downstreamIds.size === 0) return document
+  const outgoing = document.edges.filter((edge) => edge.source === nodeId && edge.target !== nodeId)
+  if (outgoing.length === 0) return document
+  const record = {
+    fromNodeId: nodeId,
+    fromTitle: sourceNode.title,
+    action: payload.action,
+    ok: payload.ok,
+    summary: payload.summary,
+    output: payload.ok ? payload.output : null,
+    at: payload.at,
+  }
   let nextDoc = document
-  for (const targetId of downstreamIds) {
-    if (!nextDoc.nodes.some((item) => item.id === targetId)) continue
-    nextDoc = updateCanvasNode(nextDoc, targetId, {
+  for (const edge of outgoing) {
+    const targetNode = nextDoc.nodes.find((item) => item.id === edge.target)
+    if (!targetNode) continue
+    const targetPort = (edge.targetPort ?? 'in').trim() || 'in'
+    const previousInputs = canvasUpstreamInputsOf(targetNode)
+    nextDoc = updateCanvasNode(nextDoc, edge.target, {
       data: {
-        upstreamOutput: {
-          fromNodeId: nodeId,
-          fromTitle: sourceNode.title,
-          action: payload.action,
-          ok: payload.ok,
-          summary: payload.summary,
-          output: payload.ok ? payload.output : null,
-          at: payload.at,
-        },
+        upstreamOutput: record,
+        upstreamInputs: { ...previousInputs, [targetPort]: record },
       },
     })
   }
@@ -662,7 +672,7 @@ export function runCanvasActionNode(
     const parsedArgs = parseCanvasActionNodeArgs(node)
     let args: Record<string, unknown>
     try {
-      args = resolveCanvasUpstreamTemplates(parsedArgs, canvasUpstreamOutputOf(node))
+      args = resolveCanvasNodeTemplates(parsedArgs, node)
     } catch (error) {
       if (error instanceof CanvasUpstreamTemplateError) {
         throw new CanvasAiOperationError(error.message)
@@ -905,6 +915,94 @@ export function runCanvasContentNode(
   }
 }
 
+/** 通用节点(AI 面板/工作节点)一次「输出上下文」的结果(Web / RN / AI 共用同一份口径) */
+export interface CanvasNodeContextRunOutcome {
+  ok: boolean
+  nodeId: string
+  action: string
+  status: 'success' | 'error'
+  summary: string
+  context?: CanvasNodeContext
+  error?: string
+  document: CanvasDocument
+}
+
+/**
+ * 输出通用节点(控制/上下文/知识/文档/数据/工具/环境/应用/智能体工作节点与 AI 面板节点)的上下文。
+ *
+ * 与内容/样式/界面节点同一套运行口径:工作节点把配置字段(解析上游模板后)与各入口端口收到的上游
+ * 汇总成 CanvasWorkNodeContext;AI 面板节点输出 {kind:'panel',tab,label,...};
+ * 结果写回节点 data(runStatus/runSummary/runOutput/runError/lastRunAt)并推给下游节点。
+ * 没有配置且没有上游输入时落成节点失败状态而不是抛错;节点不存在/类型不支持才抛错。
+ */
+export function runCanvasNodeContext(
+  input: CanvasDocument,
+  nodeId: string,
+): CanvasNodeContextRunOutcome {
+  const document = normalizeCanvasDocument(input)
+  const node = document.nodes.find((item) => item.id === nodeId)
+  if (!node) throw new CanvasAiOperationError(`节点不存在: ${nodeId}`)
+  if (!isCanvasNodeContextType(node.type)) {
+    throw new CanvasAiOperationError(
+      `节点 ${nodeId} 不是可输出上下文的通用节点或 AI 面板节点，当前类型: ${node.type}`,
+    )
+  }
+  const startedAt = new Date().toISOString()
+  let context: CanvasNodeContext | null = null
+  let errorMessage = ''
+  try {
+    context = canvasNodeContextOf(node, { resolveTemplates: true })
+    if (!context) errorMessage = canvasNodeContextEmptyMessageOf(node)
+  } catch (error) {
+    if (!(error instanceof CanvasUpstreamTemplateError)) throw error
+    errorMessage = error.message
+  }
+  const ok = Boolean(context)
+  const summary = context ? canvasNodeContextRunSummaryOf(context) : `输出失败：${errorMessage}`
+  let nextDoc = updateCanvasNode(document, nodeId, {
+    data: {
+      runStatus: ok ? 'success' : 'error',
+      runSummary: summary,
+      runOutput: context ?? null,
+      runError: ok ? '' : errorMessage,
+      lastRunAt: startedAt,
+    },
+  })
+  nextDoc = pushCanvasUpstreamOutput(nextDoc, nodeId, {
+    action: node.type,
+    ok,
+    summary,
+    output: safePropagationOutput(context),
+    at: startedAt,
+  })
+  return {
+    ok,
+    nodeId,
+    action: node.type,
+    status: ok ? 'success' : 'error',
+    summary,
+    ...(context ? { context } : { error: errorMessage }),
+    document: nextDoc,
+  }
+}
+
+/** 节点运行/输出上下文按钮的统一文案(Web / RN 共用,避免各写一套判断) */
+export function canvasNodeRunLabelOf(
+  node:
+    | (Pick<CanvasNode, 'type'> & Partial<Pick<CanvasNode, 'data'>> & { title?: string })
+    | null
+    | undefined,
+): string {
+  if (!node) return '运行节点'
+  if (node.type === CANVAS_ACTION_NODE_TYPE) return '运行功能调用'
+  if (node.type === CANVAS_SURFACE_NODE_TYPE) return '输出界面上下文'
+  if (node.type === CANVAS_STYLE_NODE_TYPE) return '输出样式上下文'
+  if (isCanvasContentNodeType(node.type)) return `输出${canvasContentKindLabelOf(node.type)}上下文`
+  if (isAiPanelNodeType(node.type)) return '输出面板上下文'
+  if (isCanvasNodeContextType(node.type)) return '输出节点上下文'
+  return '运行节点'
+}
+
 /** 可无条件运行的能力节点类型：功能调用 / 功能界面 / 画布样式 */
 const CANVAS_RUNNABLE_NODE_TYPES: readonly string[] = [
   CANVAS_ACTION_NODE_TYPE,
@@ -914,7 +1012,8 @@ const CANVAS_RUNNABLE_NODE_TYPES: readonly string[] = [
 
 /**
  * 节点能否被运行：功能调用/功能界面/画布样式三类能力节点，
- * 或内容不为空的文本/脚本/图片/视频/音频/文件节点(空内容节点不参与链路，避免全选时误报失败)。
+ * 内容不为空的文本/脚本/图片/视频/音频/文件节点(空内容节点不参与链路，避免全选时误报失败)，
+ * 以及通用工作节点与 AI 面板节点(输出节点/面板上下文，参与上下游互通)。
  */
 export function isCanvasRunnableNode(
   node:
@@ -924,19 +1023,20 @@ export function isCanvasRunnableNode(
 ): boolean {
   if (!node) return false
   if (CANVAS_RUNNABLE_NODE_TYPES.includes(node.type)) return true
-  return isCanvasContentNodeType(node.type) && Boolean(canvasContentContextOf(node))
+  if (isCanvasContentNodeType(node.type)) return Boolean(canvasContentContextOf(node))
+  return isCanvasNodeContextType(node.type)
 }
 
 /** 链路运行里单个节点的结果（Web / RN / AI 共用同一份口径） */
 export interface CanvasNodeChainStepResult {
   nodeId: string
   nodeType: string
-  /** 节点对应的动作标识：surface / style / 内容节点类型 / 功能动作 ID */
+  /** 节点对应的动作标识：surface / style / 内容节点类型 / 功能动作 ID / 工作节点或面板节点类型 */
   action: string
   ok: boolean
   status: 'success' | 'error'
   summary: string
-  context?: CanvasSurfaceContext | CanvasStyleContext | CanvasContentContext
+  context?: CanvasSurfaceContext | CanvasStyleContext | CanvasContentContext | CanvasNodeContext
   error?: string
 }
 
@@ -991,7 +1091,7 @@ export function runCanvasNodeChain(
   }
   if (targetIds.size === 0) {
     throw new CanvasAiOperationError(
-      '没有可运行的节点：请选择有内容的文本/脚本/图片/视频/音频/文件节点，或功能调用(action:invoke)、功能界面(surface:screen)、画布样式(style:theme)节点',
+      '没有可运行的节点：请选择有内容的文本/脚本/图片/视频/音频/文件节点、工作节点/AI 面板节点，或功能调用(action:invoke)、功能界面(surface:screen)、画布样式(style:theme)节点',
     )
   }
   // 只统计目标集合内部的连线（去重、去自环），按入度做拓扑排序；环里的节点最后按文档顺序补齐
@@ -1093,6 +1193,21 @@ export function runCanvasNodeChain(
         })
         continue
       }
+      if (isCanvasNodeContextType(node.type)) {
+        const outcome = runCanvasNodeContext(document, nodeId)
+        document = outcome.document
+        results.push({
+          nodeId: outcome.nodeId,
+          nodeType: node.type,
+          action: outcome.action,
+          ok: outcome.ok,
+          status: outcome.status,
+          summary: outcome.summary,
+          ...(outcome.context ? { context: outcome.context } : {}),
+          ...(outcome.error ? { error: outcome.error } : {}),
+        })
+        continue
+      }
       const outcome = runCanvasActionNode(document, nodeId, {
         ...options,
         runningNodeIds: options.runningNodeIds ?? [],
@@ -1114,7 +1229,9 @@ export function runCanvasNodeChain(
           ? trimmed(node.data?.action)
           : node.type === CANVAS_SURFACE_NODE_TYPE
             ? 'surface'
-            : 'style'
+            : node.type === CANVAS_STYLE_NODE_TYPE
+              ? 'style'
+              : node.type
       results.push({
         nodeId,
         nodeType: node.type,
@@ -1317,6 +1434,20 @@ export function applyCanvasAiOperations(
             result = {
               nodeId: outcome.nodeId,
               action: 'style',
+              ok: outcome.ok,
+              status: outcome.status,
+              summary: outcome.summary,
+              ...(outcome.context ? { context: outcome.context } : {}),
+              ...(outcome.error ? { error: outcome.error } : {}),
+            }
+            break
+          }
+          if (targetNode && isCanvasNodeContextType(targetNode.type)) {
+            const outcome = runCanvasNodeContext(document, targetId)
+            document = outcome.document
+            result = {
+              nodeId: outcome.nodeId,
+              action: outcome.action,
               ok: outcome.ok,
               status: outcome.status,
               summary: outcome.summary,

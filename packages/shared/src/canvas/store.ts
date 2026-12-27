@@ -7,11 +7,13 @@ import {
   runCanvasActionNode,
   runCanvasContentNode,
   runCanvasNodeChain,
+  runCanvasNodeContext,
   runCanvasStyleNode,
   runCanvasSurfaceNode,
   type CanvasActionNodeRunOutcome,
   type CanvasContentNodeRunOutcome,
   type CanvasNodeChainRunOutcome,
+  type CanvasNodeContextRunOutcome,
   type CanvasStyleNodeRunOutcome,
   type CanvasSurfaceNodeRunOutcome,
 } from './ai-ops'
@@ -374,6 +376,13 @@ export class CanvasStore {
   /** 输出「画布样式」节点的样式上下文:写回节点并推给下游,整次输出只产生一条撤销记录 */
   runStyleNode(nodeId: string): CanvasStyleNodeRunOutcome {
     const outcome = runCanvasStyleNode(this.state.doc, nodeId)
+    if (outcome.document !== this.state.doc) this.commit(outcome.document)
+    return outcome
+  }
+
+  /** 输出通用工作节点或 AI 面板节点的上下文:写回节点并推给下游,整次输出只产生一条撤销记录 */
+  runNodeContext(nodeId: string): CanvasNodeContextRunOutcome {
+    const outcome = runCanvasNodeContext(this.state.doc, nodeId)
     if (outcome.document !== this.state.doc) this.commit(outcome.document)
     return outcome
   }

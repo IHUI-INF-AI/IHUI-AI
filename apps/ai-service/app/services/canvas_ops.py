@@ -51,19 +51,24 @@ CANVAS_OPS_DESCRIPTION = (
     "run_node(nodeId:可运行画布里的功能调用节点 action:invoke(执行其 action 与 args),"
     "功能界面节点 surface:screen(输出界面上下文 {kind,label,route,path,params,mobileOnly,webOnly}),"
     "画布样式节点 style:theme(输出样式上下文 {kind,preset,label,nodeRadius,gridGap,hideMiniMap}),"
-    "或内容不为空的文本/脚本/图片/视频/音频/文件节点(输出内容上下文 {kind,title,text,chars}/{kind,title,url,prompt}/{kind,title,url,filename,mimeType,size},空内容节点返回失败),"
-    "结果写回节点 runStatus/runSummary/runOutput 并推给下游节点;先用 connect 把上游 out 连到下游 in,"
-    "下游功能调用节点的 args 或功能界面节点的 data.path/data.params 可用 {{upstream.output.xxx}} 引用上游输出,"
+    "内容不为空的文本/脚本/图片/视频/音频/文件节点(输出内容上下文 {kind,title,text,chars}/{kind,title,url,prompt}/{kind,title,url,filename,mimeType,size},空内容节点返回失败),"
+    "通用工作节点 control/context/knowledge/document/data/tool/environment/app/agent(输出节点上下文 {kind:'node',nodeType,title,label,group,description,fields,inputs,inputCount,value?,strategy?},fields 为解析上游模板后的配置字段,control:merge 按 strategy=all|first|last|merge 算出 value),"
+    "或 AI 面板节点 ai-panel:*(输出面板上下文 {kind:'panel',nodeType,tab,title,label,group,description}),"
+    "结果写回节点 runStatus/runSummary/runOutput 并推给下游节点;先用 connect 把上游 out 连到下游目标端口(默认 in,合并汇聚为 a/b,智能体为 in/context),"
+    "下游功能调用节点 args、功能界面节点 data.path/data.params 或工作节点配置字段可用 {{upstream.output.xxx}} 引用最近一路上游输出,"
+    "多路输入用 {{inputs.<目标端口>.output.xxx}} 精确引用对应入口的上游输出互不覆盖,"
     "如 capability='{{upstream.output.capabilities.0.id}}'、path='{{upstream.output.path}}'、"
-    "params 里引用 {{upstream.output.params.week}}、args 里 query='{{upstream.output.text}}'、path='{{upstream.output.url}}';功能界面节点 data.path 与 data.params 均支持上游模板,"
+    "params 里引用 {{upstream.output.params.week}}、args 里 query='{{upstream.output.text}}'、path='{{upstream.output.url}}'、"
+    "合并汇聚配置里引用 {{inputs.a.output.fields.content}};功能界面节点 data.path 与 data.params 均支持上游模板,"
     "data.params 支持 JSON 对象或 id=123&tab=2 查询串,会拼进打开地址;"
     "run_nodes(nodeIds? 或 all:true:一键运行节点链路,按节点间连线拓扑排序先跑上游再跑下游,"
-    "自动补全所选节点的可运行上游(功能调用/功能界面/画布样式及内容不为空的文本/脚本/图片/视频/音频/文件节点),每个节点跑完立刻用最新文档继续,返回 ran/succeeded/failed/results,"
+    "自动补全所选节点的可运行上游(功能调用/功能界面/画布样式、内容不为空的文本/脚本/图片/视频/音频/文件节点、工作节点与 AI 面板节点),每个节点跑完立刻用最新文档继续,返回 ran/succeeded/failed/results,"
     "不传 nodeIds 时需传 all:true 运行整张画布全部可运行节点)。"
     "默认操作当前网页打开的活跃画布;只有用户明确指定其他画布才传 projectId 或 projectTitle。"
     "用户提到某个功能界面、页面、样式或功能想放进画布时,先用 action=capabilities 搜到能力 ID 再落节点;"
     "不确定节点类型或端口时先调用 action=catalog。修改完成后可用 action=get 或 undo 核对。"
-    "所有节点都能连线成链路:上游功能调用节点运行后输出自动推到下游,下游用 {{upstream.output.xxx}} 消费。"
+    "所有节点都能连线成链路:上游节点运行后输出自动推到下游,下游用 {{upstream.output.xxx}} 消费最近一路,"
+    "多路输入用 {{inputs.<端口>.output.xxx}} 消费对应入口。"
 )
 
 _APPLY_OPS = [
@@ -142,7 +147,7 @@ CANVAS_OPS_INPUT_SCHEMA: dict[str, Any] = {
                     "op": {"type": "string", "enum": _APPLY_OPS},
                     "nodeId": {
                         "type": "string",
-                        "description": "update_node / delete_node / run_node 等操作的节点 ID；run_node 用于运行 action:invoke 功能调用节点、surface:screen 功能界面节点(输出界面上下文)或 style:theme 画布样式节点(输出样式上下文)",
+                        "description": "update_node / delete_node / run_node 等操作的节点 ID；run_node 用于运行 action:invoke 功能调用节点、surface:screen 功能界面节点(输出界面上下文)、style:theme 画布样式节点(输出样式上下文)、内容节点、通用工作节点(输出节点上下文)或 AI 面板节点(输出面板上下文)",
                     },
                     "nodeIds": {
                         "type": "array",

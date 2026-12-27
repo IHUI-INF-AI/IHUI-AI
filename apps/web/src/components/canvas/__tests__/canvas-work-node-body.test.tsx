@@ -63,22 +63,81 @@ describe('CanvasWorkNodeBody · 通用工作节点配置', () => {
     expect(screen.getByText('规格文档')).toBeTruthy()
     expect(screen.queryByPlaceholderText('目标、范围、约束、验收标准…')).toBeNull()
   })
+
+  it('通用工作节点显示输出节点上下文按钮并写回运行摘要', () => {
+    const store = createCanvasStore(createEmptyCanvasDocument('通用节点'))
+    const docNode = store.addNode('document:doc', { x: 0, y: 0 })!
+    store.setNodeData(docNode.id, { content: '课表计划' }, { history: true })
+    const current = store.getState().doc.nodes.find((item) => item.id === docNode.id)!
+    const value = {
+      store,
+      beginEdit: () => store.beginTransaction(),
+      endEdit: () => store.endTransaction(),
+    }
+    const { rerender } = render(
+      <CanvasWorkbenchContext.Provider value={value}>
+        <CanvasWorkNodeBody node={current} live />
+      </CanvasWorkbenchContext.Provider>,
+    )
+    fireEvent.click(screen.getByTestId(`canvas-node-context-run-${docNode.id}`))
+    const stored = store.getState().doc.nodes.find((item) => item.id === docNode.id)!
+    expect(stored.data.runSummary).toBe('节点上下文：文档（文档内容：课表计划）')
+    rerender(
+      <CanvasWorkbenchContext.Provider value={value}>
+        <CanvasWorkNodeBody node={stored} live />
+      </CanvasWorkbenchContext.Provider>,
+    )
+    expect(
+      screen.getByTestId(`canvas-node-context-run-summary-${docNode.id}`).textContent,
+    ).toContain('节点上下文：文档')
+  })
 })
 
 describe('CanvasInspector · 节点锁定与强调色', () => {
   it('可切换强调色与锁定;锁定后尺寸输入禁用', () => {
     const { store, node, value } = setupNode('document:doc')
     const current = store.getState().doc.nodes.find((item) => item.id === node.id)!
+    const messages = {
+      canvasUi: {
+        nodeProps: '节点属性',
+        closeAria: '关闭',
+        title: '标题',
+        width: '宽度',
+        height: '高度',
+        upstream: '上游 {count}',
+        downstream: '下游 {count}',
+        accent: '强调色',
+        accentAria: '强调色',
+        accentNeutral: '默认',
+        accentBlue: '蓝色',
+        accentGreen: '绿色',
+        accentAmber: '琥珀色',
+        accentRed: '红色',
+        accentPurple: '紫色',
+        accentOption: '强调色 {label}',
+        ports: '端口',
+        inputPorts: '输入端口',
+        outputPorts: '输出端口',
+        none: '无',
+        lock: '锁定节点位置',
+        unlock: '解锁节点位置',
+        duplicate: '复制',
+        bringFront: '置顶',
+        delete: '删除',
+      },
+    }
     render(
-      <CanvasWorkbenchContext.Provider value={value}>
-        <CanvasInspector
-          node={current}
-          onClose={vi.fn()}
-          onDelete={vi.fn()}
-          onDuplicate={vi.fn()}
-          onBringToFront={vi.fn()}
-        />
-      </CanvasWorkbenchContext.Provider>,
+      <NextIntlClientProvider locale="zh-CN" messages={messages}>
+        <CanvasWorkbenchContext.Provider value={value}>
+          <CanvasInspector
+            node={current}
+            onClose={vi.fn()}
+            onDelete={vi.fn()}
+            onDuplicate={vi.fn()}
+            onBringToFront={vi.fn()}
+          />
+        </CanvasWorkbenchContext.Provider>
+      </NextIntlClientProvider>,
     )
     fireEvent.click(screen.getByRole('button', { name: '强调色 绿色' }))
     expect(store.getState().doc.nodes.find((item) => item.id === node.id)?.accent).toBe('green')
@@ -128,11 +187,10 @@ describe('CanvasSidebar · 物料搜索与工作流模板', () => {
         />,
       ),
     )
-    fireEvent.click(screen.getByRole('button', { name: '搜索节点物料' }))
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: '条件分支' } })
     expect(screen.queryByTestId('canvas-add-control:condition')).toBeTruthy()
     expect(screen.queryByTestId('canvas-add-text')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: '取消' }))
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '' } })
     fireEvent.click(screen.getByRole('button', { name: /工作流画布/ }))
     expect(onCreateWorkflow).toHaveBeenCalledTimes(1)
   })
@@ -196,6 +254,45 @@ describe('画布节点互通 · 上游输入卡片', () => {
     fireEvent.click(screen.getByTestId(`canvas-upstream-fill-${textNode.id}`))
     const stored = store.getState().doc.nodes.find((item) => item.id === textNode.id)!
     expect(String(stored.data.text)).toContain('screen:EduSchedule')
+  })
+
+  it('多路上游按端口分别展示并各自填入下游节点', () => {
+    const textNode = createCanvasNode(
+      'text',
+      { x: 0, y: 0 },
+      {
+        title: '合并后的文本',
+        data: {
+          text: '',
+          upstreamInputs: {
+            a: { ...upstreamOutput, fromTitle: '文本 A', summary: '文本上下文：课表' },
+            b: {
+              ...upstreamOutput,
+              fromNodeId: 'src-b',
+              fromTitle: '文本 B',
+              summary: '文本上下文：作业',
+              output: { kind: 'text', title: '文本 B', text: '作业', chars: 2 },
+            },
+          },
+        },
+      },
+    )
+    const document = addCanvasNode(createEmptyCanvasDocument('多路'), textNode)
+    const store = new CanvasStore(document)
+    const messages = { canvasUi: { textPlaceholder: '写下文字', scriptPlaceholder: '写下剧本' } }
+    render(
+      <NextIntlClientProvider locale="zh-CN" messages={messages}>
+        <CanvasWorkbenchContext.Provider value={{ store, beginEdit: () => {}, endEdit: () => {} }}>
+          <CanvasMediaNodeBody node={textNode} />
+        </CanvasWorkbenchContext.Provider>
+      </NextIntlClientProvider>,
+    )
+    const card = screen.getByTestId(`canvas-upstream-card-${textNode.id}`)
+    expect(card.textContent).toContain('上游输入 · 2 路')
+    expect(card.textContent).toContain('文本 A')
+    expect(card.textContent).toContain('文本 B')
+    expect(screen.getByTestId(`canvas-upstream-fill-${textNode.id}-a`)).toBeTruthy()
+    expect(screen.getByTestId(`canvas-upstream-fill-${textNode.id}-b`)).toBeTruthy()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

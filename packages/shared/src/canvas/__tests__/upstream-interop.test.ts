@@ -12,19 +12,24 @@ import {
   addCanvasNode,
   applyCanvasAiOperations,
   canvasContentContextOf,
+  canvasNodeContextOf,
   canvasNodeSummaryOf,
+  canvasPanelContextOf,
   canvasSurfaceContextOf,
   canvasSurfaceParamsRecord,
   canvasSurfaceUrlOf,
+  canvasUpstreamInputsOf,
   canvasUpstreamOutputOf,
   createCanvasNode,
   createCanvasStore,
   createEmptyCanvasDocument,
   isCanvasRunnableNode,
+  resolveCanvasNodeTemplates,
   resolveCanvasUpstreamTemplates,
   runCanvasActionNode,
   runCanvasContentNode,
   runCanvasNodeChain,
+  runCanvasNodeContext,
   runCanvasStyleNode,
   runCanvasSurfaceNode,
   type CanvasUpstreamOutput,
@@ -962,5 +967,205 @@ describe('内容节点上下文互通:文本/脚本/图片/视频/音频/文件�
     expect(all.document.nodes.find((node) => node.id === search.id)!.data.runSummary).toBe(
       '能力检索完成：找到 2 项（课表）',
     )
+  })
+})
+
+describe('多路上游分端口与合并汇聚', () => {
+  it('把两路上游按入口端口 a/b 分别保存,合并且下游用 {{upstream.output.value.a.text}} 串起链路', () => {
+    const textA = createCanvasNode(
+      'text',
+      { x: 0, y: 0 },
+      { id: 'node-text-a', title: '文本 A', data: { text: '课表' } },
+    )
+    const textB = createCanvasNode(
+      'text',
+      { x: 0, y: 160 },
+      { id: 'node-text-b', title: '文本 B', data: { text: '作业' } },
+    )
+    const merge = createCanvasNode(
+      'control:merge',
+      { x: 360, y: 60 },
+      { id: 'node-merge', title: '合并汇聚', data: { strategy: 'merge' } },
+    )
+    const search = createCanvasNode(
+      CANVAS_ACTION_NODE_TYPE,
+      { x: 720, y: 60 },
+      {
+        id: 'node-search',
+        title: '能力检索',
+        data: {
+          action: 'capabilities',
+          args: '{"query":"{{upstream.output.value.a.text}}","limit":3}',
+        },
+      },
+    )
+    let document = createEmptyCanvasDocument('多路互通')
+    for (const node of [textA, textB, merge, search]) {
+      document = addCanvasNode(document, node)
+    }
+    document = addCanvasEdge(document, textA.id, merge.id, {
+      sourcePort: 'out',
+      targetPort: 'a',
+    }).document
+    document = addCanvasEdge(document, textB.id, merge.id, {
+      sourcePort: 'out',
+      targetPort: 'b',
+    }).document
+    document = addCanvasEdge(document, merge.id, search.id, {
+      sourcePort: 'out',
+      targetPort: 'in',
+    }).document
+
+    const outcome = runCanvasNodeChain(document, [search.id])
+    expect(outcome.ok).toBe(true)
+    expect(outcome.results.map((item) => item.nodeId)).toEqual([
+      textA.id,
+      textB.id,
+      merge.id,
+      search.id,
+    ])
+
+    const mergedNode = outcome.document.nodes.find((node) => node.id === merge.id)!
+    expect(mergedNode.data.runSummary).toBe('节点上下文：合并汇聚（合并为对象 · 2 路上游）')
+    const mergeContext = canvasNodeContextOf(mergedNode)
+    expect(mergeContext).toMatchObject({
+      kind: 'node',
+      nodeType: 'control:merge',
+      strategy: 'merge',
+      inputCount: 2,
+    })
+    if (mergeContext?.kind !== 'node') throw new Error('merge context unavailable')
+    expect(mergeContext.value).toMatchObject({
+      a: { kind: 'text', text: '课表' },
+      b: { kind: 'text', text: '作业' },
+    })
+    const inputs = canvasUpstreamInputsOf(mergedNode)
+    expect(inputs.a).toMatchObject({ fromNodeId: textA.id, ok: true })
+    expect(inputs.b).toMatchObject({ fromNodeId: textB.id, ok: true })
+    expect(['a', 'b'].every((port) => port in inputs)).toBe(true)
+    expect(inputs.a?.output).toMatchObject({ kind: 'text', text: '课表' })
+    expect(inputs.b?.output).toMatchObject({ kind: 'text', text: '作业' })
+
+    const searchNode = outcome.document.nodes.find((node) => node.id === search.id)!
+    expect(searchNode.data.runSummary).toBe('能力检索完成：找到 2 项（课表）')
+    expect(
+      resolveCanvasNodeTemplates('{{inputs.a.output.text}} + {{inputs.b.output.text}}', mergedNode),
+    ).toBe('课表 + 作业')
+  })
+
+  it('缺少指定入口上游时给出中文错误;多个上游会互相保留不覆盖', () => {
+    const merge = createCanvasNode('control:merge', { x: 0, y: 0 })
+    expect(() => resolveCanvasNodeTemplates('{{inputs.b.output.text}}', merge)).toThrow(
+      /输入端口「b」还没有上游输入/,
+    )
+    expect(resolveCanvasNodeTemplates('{{inputs.b.output.text}}', merge, { missing: 'keep' })).toBe(
+      '{{inputs.b.output.text}}',
+    )
+  })
+})
+
+describe('通用工作节点与 AI 面板节点输出上下文', () => {
+  it('文本 → 文档(配置字段引用 {{inputs.in.output.text}}) → 能力检索 全链路串通', () => {
+    const text = createCanvasNode(
+      'text',
+      { x: 0, y: 0 },
+      { id: 'node-text', title: '文本', data: { text: '课表' } },
+    )
+    const docNode = createCanvasNode(
+      'document:doc',
+      { x: 320, y: 0 },
+      {
+        id: 'node-doc',
+        title: '文档模板',
+        data: { content: '{{inputs.in.output.text}}' },
+      },
+    )
+    const search = createCanvasNode(
+      CANVAS_ACTION_NODE_TYPE,
+      { x: 680, y: 0 },
+      {
+        id: 'node-search',
+        title: '能力检索',
+        data: {
+          action: 'capabilities',
+          args: '{"query":"{{upstream.output.fields.content}}","limit":3}',
+        },
+      },
+    )
+    let document = createEmptyCanvasDocument('通用节点链路')
+    for (const node of [text, docNode, search]) document = addCanvasNode(document, node)
+    document = addCanvasEdge(document, text.id, docNode.id, {
+      sourcePort: 'out',
+      targetPort: 'in',
+    }).document
+    document = addCanvasEdge(document, docNode.id, search.id, {
+      sourcePort: 'out',
+      targetPort: 'in',
+    }).document
+
+    const outcome = runCanvasNodeChain(document, [search.id])
+    expect(outcome.ok).toBe(true)
+    const storedDoc = outcome.document.nodes.find((node) => node.id === docNode.id)!
+    expect(storedDoc.data.runSummary).toBe('节点上下文：文档（文档内容：课表）')
+    expect(storedDoc.data.runOutput).toMatchObject({
+      kind: 'node',
+      nodeType: 'document:doc',
+      fields: { content: '课表' },
+      inputCount: 1,
+    })
+    const storedSearch = outcome.document.nodes.find((node) => node.id === search.id)!
+    expect(storedSearch.data.runSummary).toBe('能力检索完成：找到 2 项（课表）')
+  })
+
+  it('空工作节点落失败状态并提示先填配置或连上游;缺上游模板给中文原因', () => {
+    const emptySpec = createCanvasNode('context:spec', { x: 0, y: 0 })
+    const emptyOutcome = runCanvasNodeContext(
+      addCanvasNode(createEmptyCanvasDocument('空节点'), emptySpec),
+      emptySpec.id,
+    )
+    expect(emptyOutcome.ok).toBe(false)
+    expect(emptyOutcome.error).toContain('还没有可输出的内容')
+    expect(emptyOutcome.document.nodes[0]!.data.runStatus).toBe('error')
+
+    const templated = createCanvasNode(
+      'document:doc',
+      { x: 0, y: 0 },
+      { data: { content: '{{inputs.in.output.text}}' } },
+    )
+    const applied = applyCanvasAiOperations(
+      addCanvasNode(createEmptyCanvasDocument('缺上游'), templated),
+      [{ op: 'run_node', nodeId: templated.id }],
+    )
+    expect(applied.results[0]).toMatchObject({
+      op: 'run_node',
+      nodeId: templated.id,
+      ok: false,
+    })
+    expect(String(applied.results[0]!.error)).toContain('输入端口「in」还没有上游输入')
+  })
+
+  it('AI 面板节点输出面板上下文,可继续传给下游并支持 run_node', () => {
+    const panel = createCanvasNode(
+      'ai-panel:tasks',
+      { x: 0, y: 0 },
+      { id: 'node-panel', title: '任务面板' },
+    )
+    expect(canvasPanelContextOf(panel)).toMatchObject({
+      kind: 'panel',
+      tab: 'tasks',
+      label: '任务',
+    })
+    const applied = applyCanvasAiOperations(
+      addCanvasNode(createEmptyCanvasDocument('面板互通'), panel),
+      [{ op: 'run_node', nodeId: panel.id }],
+    )
+    expect(applied.results[0]).toMatchObject({
+      op: 'run_node',
+      nodeId: panel.id,
+      action: 'ai-panel:tasks',
+      ok: true,
+      summary: '面板上下文：任务（tasks）',
+    })
+    expect(applied.document.nodes[0]!.data.runStatus).toBe('success')
   })
 })

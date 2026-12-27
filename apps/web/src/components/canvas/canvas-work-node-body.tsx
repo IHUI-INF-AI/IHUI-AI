@@ -10,8 +10,10 @@ import { Button, Input, NativeSelect, Textarea } from '@ihui/ui-react'
 import {
   CANVAS_STYLE_NODE_TYPE,
   canvasConfigFieldsOf,
+  canvasNodeRunLabelOf,
   canvasNodeSummaryOf,
   getCanvasNodeSpec,
+  isCanvasRunnableNode,
   type CanvasConfigFieldSpec,
   type CanvasNode,
 } from '@ihui/shared/canvas'
@@ -40,12 +42,21 @@ export function CanvasWorkNodeBody({
   const spec = getCanvasNodeSpec(node.type)
   const fields = canvasConfigFieldsOf(node.type)
   const isStyleNode = node.type === CANVAS_STYLE_NODE_TYPE
+  const runnable = isCanvasRunnableNode(node)
   const runStatus = String(node.data.runStatus ?? '')
   const runSummary = typeof node.data.runSummary === 'string' ? node.data.runSummary.trim() : ''
+  const runLabel = isStyleNode ? '输出样式上下文' : canvasNodeRunLabelOf(node)
+  const runTestId = isStyleNode
+    ? `canvas-style-run-${node.id}`
+    : `canvas-node-context-run-${node.id}`
+  const runSummaryTestId = isStyleNode
+    ? `canvas-style-run-summary-${node.id}`
+    : `canvas-node-context-run-summary-${node.id}`
 
-  const runStyle = () => {
+  const runNode = () => {
     try {
-      store.runStyleNode(node.id)
+      if (isStyleNode) store.runStyleNode(node.id)
+      else store.runNodeContext(node.id)
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
       store.setNodeData(
@@ -62,10 +73,10 @@ export function CanvasWorkNodeBody({
     }
   }
 
-  const styleRunSummary =
-    isStyleNode && runSummary ? (
+  const nodeRunSummary =
+    runnable && runSummary ? (
       <span
-        data-testid={`canvas-style-run-summary-${node.id}`}
+        data-testid={runSummaryTestId}
         data-run-status={runStatus || 'idle'}
         className={cn(
           'line-clamp-2 text-size-caption',
@@ -76,17 +87,36 @@ export function CanvasWorkNodeBody({
       </span>
     ) : null
 
+  const runAction = runnable ? (
+    <div className="mt-auto flex shrink-0 flex-col gap-1.5">
+      <Button
+        type="button"
+        size="2xs"
+        variant="outline"
+        data-testid={runTestId}
+        data-run-status={runStatus || 'idle'}
+        aria-label={runLabel}
+        onClick={runNode}
+        className="nodrag nopan w-fit"
+      >
+        <Play className="h-3 w-3" />
+        <span>{runLabel}</span>
+      </Button>
+      {nodeRunSummary}
+    </div>
+  ) : null
+
   if (!live) {
     return (
       <div className="flex h-full flex-col justify-center gap-1.5 p-3">
-        <span className="w-fit rounded-md bg-muted px-1.5 py-0.5 text-size-badge font-medium text-muted-foreground">
+        <span className="w-fit rounded-xs bg-muted px-1.5 py-0.5 text-size-badge font-medium text-muted-foreground">
           {spec.group}
         </span>
         <span className="text-label font-medium text-foreground">{spec.label}</span>
         <span className="line-clamp-3 text-size-caption leading-relaxed text-muted-foreground">
           {canvasNodeSummaryOf(node)}
         </span>
-        {styleRunSummary}
+        {nodeRunSummary}
       </div>
     )
   }
@@ -96,6 +126,7 @@ export function CanvasWorkNodeBody({
       <div className="flex h-full flex-col justify-center gap-1 p-3 text-size-caption text-muted-foreground">
         <span>{spec.description}</span>
         <CanvasUpstreamCard node={node} />
+        {runAction}
       </div>
     )
   }
@@ -177,24 +208,7 @@ export function CanvasWorkNodeBody({
           </label>
         )
       })}
-      {isStyleNode && (
-        <div className="mt-auto flex shrink-0 flex-col gap-1.5">
-          <Button
-            type="button"
-            size="2xs"
-            variant="outline"
-            data-testid={`canvas-style-run-${node.id}`}
-            data-run-status={runStatus || 'idle'}
-            aria-label="输出样式上下文"
-            onClick={runStyle}
-            className="nodrag nopan w-fit"
-          >
-            <Play className="h-3 w-3" />
-            <span>输出样式上下文</span>
-          </Button>
-          {styleRunSummary}
-        </div>
-      )}
+      {runAction}
       {footer}
     </div>
   )

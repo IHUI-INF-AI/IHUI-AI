@@ -5,13 +5,15 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Copy, Layers, Lock, Palette, Unlock, X } from 'lucide-react'
+import { Copy, Layers, Lock, Play, Palette, Unlock, X } from 'lucide-react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { Button, Input } from '@ihui/ui-react'
 import {
   canvasInputPortsOf,
+  canvasNodeRunLabelOf,
   canvasOutputPortsOf,
   getCanvasNodeSpec,
+  isCanvasRunnableNode,
   useCanvasStoreState,
   type CanvasNode,
   type CanvasNodeAccent,
@@ -54,6 +56,10 @@ export function CanvasInspector({
   const inputPorts = canvasInputPortsOf(node.type)
   const outputPorts = canvasOutputPortsOf(node.type)
   const locked = Boolean(node.locked)
+  const runnable = isCanvasRunnableNode(node)
+  const runStatus = String(node.data.runStatus ?? '')
+  const runSummary = typeof node.data.runSummary === 'string' ? node.data.runSummary.trim() : ''
+  const runLabel = canvasNodeRunLabelOf(node)
 
   return (
     <aside
@@ -170,6 +176,36 @@ export function CanvasInspector({
             : outputPorts.map((port) => `${port.label}(${port.dataType})`).join('、')}
         </div>
       </div>
+
+      {runnable ? (
+        <div className="mb-3 flex flex-col gap-1.5">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            data-testid="canvas-inspector-run"
+            data-run-status={runStatus || 'idle'}
+            className="w-full"
+            onClick={() => store.runNodeChain([node.id])}
+          >
+            <Play className="h-3.5 w-3.5" />
+            <span>{runLabel}</span>
+          </Button>
+          {runSummary ? (
+            <span
+              data-testid="canvas-inspector-run-summary"
+              data-run-status={runStatus || 'idle'}
+              className={
+                runStatus === 'error'
+                  ? 'text-size-caption text-destructive'
+                  : 'text-size-caption text-muted-foreground'
+              }
+            >
+              {runSummary}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
 
       <Button
         type="button"

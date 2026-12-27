@@ -43,6 +43,7 @@ import {
   canvasContentKindLabelOf,
   canvasEdgeArrowPath,
   canvasEdgeToneHexes,
+  canvasNodeRunLabelOf,
   canvasStylePresetOfDocument,
   canvasSurfaceTargetOf,
   centerOnWorldPoint,
@@ -56,6 +57,7 @@ import {
   getCanvasNodeSpec,
   isAiPanelNodeType,
   isCanvasContentNodeType,
+  isCanvasNodeContextType,
   isCanvasRunnableNode,
   nodeInputPoint,
   nodeOutputPoint,
@@ -234,7 +236,7 @@ export function AgentCanvasScreen({ onClose }: { onClose?: () => void } = {}) {
     setConnectFromIdState(id)
   }, [])
 
-  const [canvasSize, setCanvasSize] = useState({ width: rnSpacing.none, height: rnSpacing.none})
+  const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 })
   const canvasSizeRef = useRef(canvasSize)
   canvasSizeRef.current = canvasSize
   const canvasRef = useRef<View>(null)
@@ -981,6 +983,15 @@ export function AgentCanvasScreen({ onClose }: { onClose?: () => void } = {}) {
                     输出样式上下文
                   </Button>
                 ) : null}
+                {isCanvasNodeContextType(selectedNode.type) ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onPress={() => store.runNodeContext(selectedNode.id)}
+                  >
+                    {canvasNodeRunLabelOf(selectedNode)}
+                  </Button>
+                ) : null}
                 {isCanvasRunnableNode(selectedNode) ? (
                   <Button
                     variant="outline"
@@ -1161,7 +1172,7 @@ function makeStyles(tk: AppTokens) {
     zoomText: {
       ...rnType.caption,
       color: tk.text.secondary,
-      minWidth: rnSpacing['2xs'] * 18,
+      minWidth: 36,
       textAlign: 'center',
     },
     statusRow: {
@@ -1225,7 +1236,7 @@ function makeStyles(tk: AppTokens) {
     },
     canvasHost: {
       flex: 1,
-      minHeight: rnSpacing['2xs'] * 160,
+      minHeight: 320,
       position: 'relative',
     },
     canvasSurface: {
@@ -1275,11 +1286,11 @@ function makeStyles(tk: AppTokens) {
       color: tk.text.secondary,
     },
     dagFieldTall: {
-      minHeight: rnSpacing['2xs'] * 70,
+      minHeight: 140,
       textAlignVertical: 'top',
     },
     dagInputTall: {
-      minHeight: rnSpacing['2xs'] * 40,
+      minHeight: 80,
       textAlignVertical: 'top',
     },
     dagMono: {
