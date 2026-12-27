@@ -300,6 +300,25 @@ export function useResolvedTheme(): ResolvedTheme {
   return useResolvedThemeState()[0]
 }
 
+/** 订阅主题事件并返回当前偏好档（系统主题切换/云端回写后同样触发重渲染）。 */
+export function useThemePreference(): ThemePreference {
+  const [preference, setPreference] = useState<ThemePreference>(() => getThemePreference())
+
+  useEffect(() => {
+    const sync = () => setPreference(getThemePreference())
+    Taro.eventCenter.on(THEME_EVENT, sync)
+    return () => {
+      try {
+        Taro.eventCenter.off(THEME_EVENT, sync)
+      } catch {
+        // ignore
+      }
+    }
+  }, [])
+
+  return preference
+}
+
 export function useAppTheme(): { resolved: ResolvedTheme } {
   return { resolved: useResolvedTheme() }
 }

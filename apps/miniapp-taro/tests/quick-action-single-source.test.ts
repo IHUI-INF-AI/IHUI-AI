@@ -61,6 +61,18 @@ describe('小程序快捷按钮单一实现与旧提示词清理回归锁(2026-1
     )
   })
 
+  it('小程序 RN 主题兼容层切换主题不再引用未定义 setter，并订阅偏好与系统配色变化', () => {
+    const shim = read('apps/miniapp-taro/src/rn-compat/theme.tsx')
+    expect(shim).toContain('useThemePreference()')
+    expect(shim).toContain('setThemePreference(toPreference(next))')
+    expect(shim).not.toContain('setResolved(')
+    const lib = read('apps/miniapp-taro/src/lib/theme.ts')
+    expect(lib).toContain('export function useThemePreference()')
+    const apis = read('apps/miniapp-taro/src/rn-compat/apis.ts')
+    expect(apis).toContain('export function useColorScheme()')
+    expect(apis).toContain('return useResolvedTheme()')
+  })
+
   it('五语言包删除旧五连提示词并补齐小程序批改快捷文案(与 RN 单一源逐字一致)', () => {
     for (const locale of LOCALES) {
       const shared = JSON.parse(read(`packages/i18n/messages/shared/${locale}.json`)) as {

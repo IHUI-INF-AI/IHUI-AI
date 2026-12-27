@@ -15,7 +15,7 @@ import { createElement, useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 
 
-import { getThemePreference, resolveTheme } from '@/lib/theme';
+import { getThemePreference, resolveTheme, useResolvedTheme } from '@/lib/theme';
 
 import { Image as CompatImage, ScrollView, Text, View } from './primitives';
 
@@ -1059,9 +1059,9 @@ function readColorScheme(): 'light' | 'dark' {
   }
 }
 
-/** RN 的 useColorScheme:小程序取微信 theme(auto 时由系统给),读不到按 light */
+/** RN 的 useColorScheme:订阅端内主题事件读取解析后的亮暗,随主题切换即时重渲染 */
 export function useColorScheme(): 'light' | 'dark' | null {
-  return readColorScheme()
+  return useResolvedTheme()
 }
 
 export const Appearance = {

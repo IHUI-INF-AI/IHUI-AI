@@ -13,10 +13,15 @@
  * 这些在小程序里没有对应物;搬 RN 壳到小程序时由 webpack 按路径替换接住
  * (见 apps/miniapp-taro/config/index.ts 的 rnShellReplacements)。
  */
-import { useCallback, useState } from 'react'
+import { useCallback } from 'react'
 
 import { CompatPassthrough } from './passthrough'
-import { getThemePreference, setThemePreference, useResolvedTheme } from '@/lib/theme'
+import {
+  getThemePreference,
+  setThemePreference,
+  useResolvedTheme,
+  useThemePreference,
+} from '@/lib/theme'
 
 type ThemeMode = 'light' | 'dark' | 'system'
 type ResolvedTheme = 'light' | 'dark'
@@ -39,12 +44,11 @@ export function useTheme(): {
   resolvedTheme: ResolvedTheme
   setThemeMode: (next: ThemeMode) => void
 } {
-  const [themeMode, setMode] = useState<ThemeMode>(() => toThemeMode(getThemePreference()))
+  const themeMode = toThemeMode(useThemePreference())
   const resolvedTheme = useResolvedTheme()
 
   const setThemeMode = useCallback((next: ThemeMode) => {
-    setMode(next)
-    setResolved(setThemePreference(toPreference(next)))
+    setThemePreference(toPreference(next))
   }, [])
 
   return { themeMode, resolvedTheme, setThemeMode }
