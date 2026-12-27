@@ -607,6 +607,81 @@ fn selftest_process_tree() -> Vec<u32> {
     pids
 }
 
+/// P11: 列出当前所有进程 pid，用于判断打开文件后触发的新进程是否由本次自检拉起。
+#[cfg(target_os = "windows")]
+fn selftest_all_pids() -> Vec<u32> {
+    use windows::Win32::Foundation::CloseHandle;
+    use windows::Win32::System::Diagnostics::ToolHelp::{
+        CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W,
+        TH32CS_SNAPPROCESS,
+    };
+    let mut pids: Vec<u32> = Vec::new();
+    unsafe {
+        if let Ok(snap) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) {
+            let mut entry = PROCESSENTRY32W {
+                dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32,
+                ..Default::default()
+            };
+            if Process32FirstW(snap, &mut entry).is_ok() {
+                loop {
+                    pids.push(entry.th32ProcessID);
+                    if Process32NextW(snap, &mut entry).is_err() {
+                        break;
+                    }
+                }
+            }
+            let _ = CloseHandle(snap);
+        }
+    }
+    pids
+}
+
+/// P11: 仅终止本次自检新拉起且不在自检前进程清单中的进程，避免默认应用留下后台进程。
+#[cfg(target_os = "windows")]
+fn selftest_pid_alive(pid: u32) -> bool {
+    use windows::Win32::Foundation::CloseHandle;
+    use windows::Win32::System::Threading::{OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION};
+    if pid == 0 {
+        return false;
+    }
+    unsafe {
+        if let Ok(h) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) {
+            let _ = CloseHandle(h);
+            true
+        } else {
+            false
+        }
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn selftest_terminate_pid(pid: u32) -> bool {
+    use windows::Win32::Foundation::CloseHandle;
+    use windows::Win32::System::Threading::{
+        OpenProcess, TerminateProcess, WaitForSingleObject, PROCESS_TERMINATE,
+    };
+    if pid == 0 || !selftest_pid_alive(pid) {
+        return false;
+    }
+    let mut terminated = false;
+    for _ in 0..3 {
+        unsafe {
+            if let Ok(h) = OpenProcess(PROCESS_TERMINATE, false, pid) {
+                if TerminateProcess(h, 1).is_ok() {
+                    terminated = true;
+                }
+                let _ = WaitForSingleObject(h, 1000);
+                let _ = CloseHandle(h);
+            }
+        }
+        std::thread::sleep(std::time::Duration::from_millis(150));
+        if !selftest_pid_alive(pid) {
+            return true;
+        }
+    }
+    terminated && !selftest_pid_alive(pid)
+}
+
 /// P7: 列出本自检进程树(含 WebView2 子进程)的顶层窗口,供受控打印验收捕获并关闭原生打印窗口。
 #[cfg(target_os = "windows")]
 fn selftest_top_windows() -> Vec<SelftestTopWindow> {
@@ -5929,6 +6004,152 @@ pub async fn run(app: AppHandle) -> Result<Value, String> {
         if !p10_ok {
             return Err(format!(
                 "P10 downloads reveal 未按预期拉起并受控关闭资源管理器窗口: found={} closed={closed} title={window_title} result={p10_reveal}",
+                found.is_some()
+            ));
+        }
+        Ok::<(), String>(())
+    })
+    .await?;
+
+    // ===== P11(2026-12-27): downloads open 真实用系统默认关联应用打开唯一 PNG，断言新窗口后受控关闭 =====
+    Box::pin(async {
+        const TINY_PNG: &[u8] = &[
+            0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48,
+            0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x04, 0x00, 0x00,
+            0x00, 0xB5, 0x1C, 0x0C, 0x02, 0x00, 0x00, 0x00, 0x0B, 0x49, 0x44, 0x41, 0x54, 0x78,
+            0xDA, 0x63, 0x64, 0xF8, 0x0F, 0x00, 0x01, 0x05, 0x01, 0x01, 0x27, 0x18, 0xE3, 0x66,
+            0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
+        ];
+        let p11_stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_millis())
+            .unwrap_or(0);
+        let p11_dir = std::env::temp_dir().join(format!("ihui-p11-open-{p11_stamp}"));
+        std::fs::create_dir_all(&p11_dir)
+            .map_err(|e| format!("P11 创建临时目录失败: {e}"))?;
+        let p11_name = format!("ihui-open-{}.png", p11_stamp % 1_000_000);
+        let p11_file = p11_dir.join(&p11_name);
+        std::fs::write(&p11_file, TINY_PNG)
+            .map_err(|e| format!("P11 写入临时 PNG 失败: {e}"))?;
+        let before_windows: Vec<(isize, u32)> = selftest_top_windows()
+            .into_iter()
+            .filter(|w| w.top && w.visible)
+            .map(|w| (w.hwnd, w.pid))
+            .collect();
+        let before_hwnds: Vec<isize> = before_windows.iter().map(|(h, _)| *h).collect();
+        let before_window_pids: Vec<u32> = before_windows.iter().map(|(_, p)| *p).collect();
+        let before_all_pids = selftest_all_pids();
+
+        let t = Instant::now();
+        let open_path = p11_file.to_string_lossy().to_string();
+        let p11_open = call(
+            &app,
+            "downloads",
+            json!({ "operation": "open", "path": open_path }),
+        )
+        .await?;
+        let mut found: Option<SelftestTopWindow> = None;
+        for _ in 0..100 {
+            tokio::time::sleep(Duration::from_millis(150)).await;
+            if let Some(w) = selftest_top_windows().into_iter().find(|w| {
+                w.top
+                    && w.visible
+                    && !before_hwnds.contains(&w.hwnd)
+                    && w.title.contains(&p11_name)
+            }) {
+                found = Some(w);
+                break;
+            }
+        }
+        let hwnd = found.as_ref().map(|w| w.hwnd).unwrap_or(0);
+        let window_title = found
+            .as_ref()
+            .map(|w| w.title.clone())
+            .unwrap_or_default();
+        let window_class = found
+            .as_ref()
+            .map(|w| w.class.clone())
+            .unwrap_or_default();
+        let window_pid = found.as_ref().map(|w| w.pid).unwrap_or(0);
+        if let Some(w) = &found {
+            close_top_window(w.hwnd);
+        }
+        let mut closed = false;
+        if found.is_some() {
+            for _ in 0..30 {
+                tokio::time::sleep(Duration::from_millis(120)).await;
+                let still_visible = selftest_top_windows()
+                    .into_iter()
+                    .any(|w| w.top && w.hwnd == hwnd && w.visible);
+                if !still_visible {
+                    closed = true;
+                    break;
+                }
+            }
+            if !closed {
+                close_top_window(hwnd);
+            }
+        }
+        // 兜底清理：窗口标题未及时刷新时，关闭本次新出现且标题含唯一文件名的窗口。
+        let mut cleanup_extra: Vec<isize> = Vec::new();
+        for w in selftest_top_windows() {
+            if w.top
+                && w.visible
+                && !before_hwnds.contains(&w.hwnd)
+                && w.title.contains(&p11_name)
+                && (w.hwnd != hwnd || !closed)
+            {
+                close_top_window(w.hwnd);
+                cleanup_extra.push(w.hwnd);
+            }
+        }
+        if !cleanup_extra.is_empty() {
+            tokio::time::sleep(Duration::from_millis(300)).await;
+        }
+        let new_process = found.is_some()
+            && window_pid != 0
+            && !before_window_pids.contains(&window_pid)
+            && !before_all_pids.contains(&window_pid);
+        let mut process_terminated = false;
+        if new_process {
+            tokio::time::sleep(Duration::from_millis(350)).await;
+            process_terminated = selftest_terminate_pid(window_pid);
+        }
+        for _ in 0..5 {
+            if std::fs::remove_dir_all(&p11_dir).is_ok() {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+        let p11_ok = p11_open.get("ok").and_then(Value::as_bool) == Some(true)
+            && found.is_some()
+            && closed
+            && !before_hwnds.contains(&hwnd);
+        step(
+            &mut steps,
+            "p11: downloads open launches default app window and closes cleanly",
+            t,
+            &json!({
+                "ok": p11_ok,
+                "action": "downloads",
+                "operation": "open",
+                "path": open_path,
+                "fileName": p11_name,
+                "appWindowFound": found.is_some(),
+                "windowHwnd": hwnd,
+                "windowPid": window_pid,
+                "windowClass": window_class,
+                "windowTitle": window_title,
+                "closed": closed,
+                "newProcess": new_process,
+                "processTerminated": process_terminated,
+                "cleanupExtraWindows": cleanup_extra,
+                "result": p11_open
+            }),
+        );
+        if !p11_ok {
+            return Err(format!(
+                "P11 downloads open 未按预期拉起默认关联应用窗口并受控关闭: found={} closed={closed} class={window_class} title={window_title} result={p11_open}",
                 found.is_some()
             ));
         }
