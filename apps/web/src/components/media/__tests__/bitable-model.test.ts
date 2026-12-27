@@ -1079,5 +1079,121 @@ describe('bitable-model 多维表格文件模型', () => {
     const removedRule = removeBitableAutomation(imported.doc, tableId, rule.id)
     expect(removedRule.tables[0]!.automations ?? []).toHaveLength(0)
   })
+
+  it('自动化多条件多动作：且/或判断、写入多个字段、旧单条件格式兼容与字段删除收敛', () => {
+    let doc = createBitableDoc('自动化工单')
+    const tableId = doc.tables[0]!.id
+    const field = (name: string) => doc.tables[0]!.fields.find((item) => item.name === name)!
+    const titleField = field('任务名称')
+    const statusField = field('状态')
+    const ownerField = field('负责人')
+    const doneField = field('已完成')
+
+    doc = addBitableAutomation(doc, tableId)
+    const rule = doc.tables[0]!.automations![0]!
+    doc = updateBitableAutomation(doc, tableId, rule.id, {
+      triggerLogic: 'and',
+      triggerConditions: [
+        { fieldId: statusField.id, operator: 'equals', value: '已完成' },
+        { fieldId: titleField.id, operator: 'contains', value: '订单' },
+      ],
+      actions: [
+        { fieldId: doneField.id, value: '是' },
+        { fieldId: ownerField.id, value: '自动负责人' },
+      ],
+    })
+    const multi = doc.tables[0]!.automations![0]!
+    expect(multi.triggerFieldId).toBe(statusField.id)
+    expect(multi.actionFieldId).toBe(doneField.id)
+    expect(multi.triggerConditions).toHaveLength(2)
+    expect(multi.actions).toHaveLength(2)
+
+    doc = addBitableRecord(doc, tableId)
+    const firstId = doc.tables[0]!.records[0]!.id
+    doc = updateBitableCell(doc, tableId, firstId, titleField.id, '订单A')
+    doc = updateBitableCell(doc, tableId, firstId, statusField.id, '已完成')
+    expect(doc.tables[0]!.records[0]!.cells[doneField.id]).toBe(true)
+    expect(doc.tables[0]!.records[0]!.cells[ownerField.id]).toBe('自动负责人')
+
+    // 全部满足：标题不包含“订单”时不写入任何动作。
+    doc = addBitableRecord(doc, tableId)
+    const secondId = doc.tables[0]!.records[1]!.id
+    doc = updateBitableCell(doc, tableId, secondId, titleField.id, '普通任务')
+    doc = updateBitableCell(doc, tableId, secondId, statusField.id, '已完成')
+    expect(doc.tables[0]!.records[1]!.cells[doneField.id]).toBe(false)
+    expect(doc.tables[0]!.records[1]!.cells[ownerField.id]).toBe('')
+
+    // 任一满足：状态改为进行中后，仅标题包含“订单”也能触发双动作。
+    doc = updateBitableAutomation(doc, tableId, rule.id, { triggerLogic: 'or' })
+    doc = updateBitableCell(doc, tableId, secondId, statusField.id, '进行中')
+    expect(doc.tables[0]!.records[1]!.cells[doneField.id]).toBe(false)
+    doc = updateBitableCell(doc, tableId, secondId, titleField.id, '订单B')
+    expect(doc.tables[0]!.records[1]!.cells[doneField.id]).toBe(true)
+    expect(doc.tables[0]!.records[1]!.cells[ownerField.id]).toBe('自动负责人')
+
+    // 持久化后多条件/多动作与镜像字段完整保留。
+    const roundTripped = parseBitable(serializeBitable(doc))
+    expect(roundTripped.tables[0]!.automations).toEqual(doc.tables[0]!.automations)
+    const persisted = roundTripped.tables[0]!.automations![0]!
+    expect(persisted.triggerLogic).toBe('or')
+    expect(persisted.triggerConditions).toHaveLength(2)
+    expect(persisted.actions).toHaveLength(2)
+
+    // 旧文件只有单条件字段时回退为单元素列表，并可正常执行。
+    const legacy = parseBitable(
+      JSON.stringify({
+        version: 1,
+        name: '旧版自动化',
+        tables: [
+          {
+            id: tableId,
+            name: '任务清单',
+            fields: doc.tables[0]!.fields,
+            records: [],
+            views: doc.tables[0]!.views,
+            automations: [
+              {
+                id: 'aut_legacy',
+                enabled: true,
+                triggerFieldId: statusField.id,
+                triggerOperator: 'equals',
+                triggerValue: '已完成',
+                actionFieldId: doneField.id,
+                actionValue: '是',
+              },
+            ],
+          },
+        ],
+      }),
+    )
+    const legacyRule = legacy.tables[0]!.automations![0]!
+    expect(legacyRule.triggerConditions).toEqual([
+      { fieldId: statusField.id, operator: 'equals', value: '已完成' },
+    ])
+    expect(legacyRule.actions).toEqual([{ fieldId: doneField.id, value: '是' }])
+    let legacyDoc = addBitableRecord(legacy, tableId)
+    legacyDoc = updateBitableCell(
+      legacyDoc,
+      tableId,
+      legacyDoc.tables[0]!.records[0]!.id,
+      statusField.id,
+      '已完成',
+    )
+    expect(legacyDoc.tables[0]!.records[0]!.cells[doneField.id]).toBe(true)
+
+    // 删除字段后自动收掉失效条件/动作；全部失效时整条规则移除。
+    const withoutOwner = removeBitableField(doc, tableId, ownerField.id)
+    const shrunkAction = withoutOwner.tables[0]!.automations![0]!
+    expect(shrunkAction.triggerConditions).toHaveLength(2)
+    expect(shrunkAction.actions).toEqual([{ fieldId: doneField.id, value: '是' }])
+    const withoutTitle = removeBitableField(withoutOwner, tableId, titleField.id)
+    const shrunk = withoutTitle.tables[0]!.automations![0]!
+    expect(shrunk.triggerConditions).toEqual([
+      { fieldId: statusField.id, operator: 'equals', value: '已完成' },
+    ])
+    expect(shrunk.triggerFieldId).toBe(statusField.id)
+    const withoutDone = removeBitableField(withoutTitle, tableId, doneField.id)
+    expect(withoutDone.tables[0]!.automations ?? []).toHaveLength(0)
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

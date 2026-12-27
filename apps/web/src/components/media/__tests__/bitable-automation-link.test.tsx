@@ -117,6 +117,10 @@ const MESSAGES: Record<string, string> = {
   bitableAutomationAction: '则设置',
   bitableAutomationActionField: '写入字段',
   bitableAutomationDelete: '删除规则',
+  bitableAutomationAddCondition: '添加条件',
+  bitableAutomationRemoveCondition: '删除条件',
+  bitableAutomationAddAction: '添加动作',
+  bitableAutomationRemoveAction: '删除动作',
   bitableAutomationValue: '条件值',
   bitableAutomationYes: '是',
   bitableAutomationNo: '否',
@@ -222,5 +226,79 @@ describe('BitableGrid 自动化与关联字段', () => {
       triggerOperator: 'equals',
       triggerValue: '已完成',
     })
+  })
+
+  it('自动化面板支持增加条件、切换且/或关系与增加多个写入动作', async () => {
+    const doc = createBitableDoc('多条件多动作')
+    const tableId = doc.tables[0]!.id
+    const fields = doc.tables[0]!.fields
+    const nameField = fields.find((field) => field.name === '任务名称')!
+    const statusField = fields.find((field) => field.name === '状态')!
+    const ownerField = fields.find((field) => field.name === '负责人')!
+    const blob = new Blob([serializeBitable(doc)], { type: 'application/json' })
+    const onSaved = vi.fn()
+    render(
+      <BitableEditPanel
+        file={blob}
+        name="多条件多动作.ibase"
+        onClose={vi.fn()}
+        onSaved={onSaved}
+      />,
+    )
+    expect(await screen.findByTestId('bitable-edit-panel')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('bitable-toggle-automations'))
+    fireEvent.click(screen.getByTestId('bitable-automation-add'))
+
+    // 第一条条件：状态等于进行中。
+    fireEvent.change(screen.getByTestId('bitable-automation-trigger-operator-0'), {
+      target: { value: 'equals' },
+    })
+    fireEvent.change(screen.getByTestId('bitable-automation-trigger-value-0'), {
+      target: { value: '进行中' },
+    })
+
+    // 增加第二条条件：任务名称包含“订单”，并切换为任一满足。
+    fireEvent.click(screen.getByTestId('bitable-automation-add-condition-0'))
+    fireEvent.change(screen.getByTestId('bitable-automation-trigger-operator-0-1'), {
+      target: { value: 'contains' },
+    })
+    fireEvent.change(screen.getByTestId('bitable-automation-trigger-value-0-1'), {
+      target: { value: '订单' },
+    })
+    expect(
+      (screen.getByTestId('bitable-automation-trigger-field-0-1') as HTMLSelectElement).value,
+    ).toBe(nameField.id)
+    fireEvent.change(screen.getByTestId('bitable-automation-trigger-logic-0'), {
+      target: { value: 'or' },
+    })
+
+    // 增加第二个动作：负责人写为自动负责人。
+    fireEvent.click(screen.getByTestId('bitable-automation-add-action-0'))
+    fireEvent.change(screen.getByTestId('bitable-automation-action-field-0-1'), {
+      target: { value: ownerField.id },
+    })
+    fireEvent.change(screen.getByTestId('bitable-automation-action-value-0-1'), {
+      target: { value: '自动负责人' },
+    })
+    expect(screen.getByTestId('bitable-automation-remove-condition-0-1')).toBeTruthy()
+    expect(screen.getByTestId('bitable-automation-remove-action-0-1')).toBeTruthy()
+
+    fireEvent.click(screen.getByTestId('bitable-save'))
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
+    const saved = parseBitable(await (onSaved.mock.calls[0]![0] as Blob).text())
+    expect(saved.tables[0]!.id).toBe(tableId)
+    const savedRule = saved.tables[0]!.automations![0]!
+    expect(savedRule.triggerLogic).toBe('or')
+    expect(savedRule.triggerFieldId).toBe(statusField.id)
+    expect(savedRule.triggerOperator).toBe('equals')
+    expect(savedRule.triggerValue).toBe('进行中')
+    expect(savedRule.triggerConditions).toEqual([
+      { fieldId: statusField.id, operator: 'equals', value: '进行中' },
+      { fieldId: nameField.id, operator: 'contains', value: '订单' },
+    ])
+    expect(savedRule.actions).toEqual([
+      { fieldId: fields.find((field) => field.name === '已完成')!.id, value: '是' },
+      { fieldId: ownerField.id, value: '自动负责人' },
+    ])
   })
 })

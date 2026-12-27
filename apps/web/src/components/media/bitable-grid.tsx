@@ -29,9 +29,13 @@ import {
   addBitableRecord,
   addBitableTable,
   addBitableView,
+  BITABLE_AUTOMATION_MAX_ACTIONS,
+  BITABLE_AUTOMATION_MAX_CONDITIONS,
   BITABLE_FIELD_TYPES,
   BITABLE_FILTER_OPERATORS,
   BITABLE_PIVOT_AGGREGATIONS,
+  bitableAutomationActions,
+  bitableAutomationTriggerConditions,
   bitableLinkLabel,
   bitableRecordTitle,
   bitableResolvedText,
@@ -41,6 +45,7 @@ import {
   buildBitableGantt,
   buildBitablePivot,
   createBitableDashboardWidget,
+  defaultAutomationActionValue,
   duplicateBitableView,
   duplicateBitableRecords,
   groupBitableRecords,
@@ -1798,118 +1803,331 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
           ) : (
             <div className="grid gap-2">
               {automationRules.map((rule, index) => {
-                const triggerField = table.fields.find((field) => field.id === rule.triggerFieldId)
-                const actionField = table.fields.find((field) => field.id === rule.actionFieldId)
+                const conditions = bitableAutomationTriggerConditions(rule)
+                const actions = bitableAutomationActions(rule)
+                const conditionTestId = (base: string, position: number): string =>
+                  position === 0 ? `${base}-${index}` : `${base}-${index}-${position}`
+                const updateCondition = (
+                  position: number,
+                  change: (condition: BitableFilterCondition) => BitableFilterCondition,
+                ): void => {
+                  updateRule(rule.id, {
+                    triggerConditions: conditions.map((condition, current) =>
+                      current === position ? change(condition) : condition,
+                    ),
+                  })
+                }
+                const addCondition = (): void => {
+                  if (conditions.length >= BITABLE_AUTOMATION_MAX_CONDITIONS) return
+                  const used = new Set(conditions.map((condition) => condition.fieldId))
+                  const field = table.fields.find((item) => !used.has(item.id)) ?? table.fields[0]
+                  if (!field) return
+                  updateRule(rule.id, {
+                    triggerConditions: [
+                      ...conditions,
+                      { fieldId: field.id, operator: 'is_not_empty' as BitableFilterOperator },
+                    ],
+                  })
+                }
+                const removeCondition = (position: number): void => {
+                  if (conditions.length <= 1) return
+                  updateRule(rule.id, {
+                    triggerConditions: conditions.filter((_, current) => current !== position),
+                  })
+                }
+                const updateAction = (
+                  position: number,
+                  change: (action: { fieldId: string; value: string }) => {
+                    fieldId: string
+                    value: string
+                  },
+                ): void => {
+                  updateRule(rule.id, {
+                    actions: actions.map((action, current) =>
+                      current === position ? change(action) : action,
+                    ),
+                  })
+                }
+                const addAction = (): void => {
+                  if (actions.length >= BITABLE_AUTOMATION_MAX_ACTIONS) return
+                  const used = new Set(actions.map((action) => action.fieldId))
+                  const field =
+                    automationWritableFields.find((item) => !used.has(item.id)) ??
+                    automationWritableFields[0]
+                  if (!field) return
+                  updateRule(rule.id, {
+                    actions: [
+                      ...actions,
+                      { fieldId: field.id, value: defaultAutomationActionValue(field) },
+                    ],
+                  })
+                }
+                const removeAction = (position: number): void => {
+                  if (actions.length <= 1) return
+                  updateRule(rule.id, {
+                    actions: actions.filter((_, current) => current !== position),
+                  })
+                }
                 return (
                   <div
                     key={rule.id}
                     data-testid={`bitable-automation-rule-${index}`}
-                    className="flex flex-wrap items-end gap-2 rounded-md border border-line-container bg-background/70 p-2"
+                    className="flex flex-col gap-2 rounded-md border border-line-container bg-background/70 p-2"
                   >
-                    <label className="inline-flex h-8 items-center gap-1.5 text-label text-foreground">
-                      <input
-                        type="checkbox"
-                        checked={rule.enabled}
-                        aria-label={`${t('bitableAutomationEnabled')} ${index + 1}`}
-                        onChange={(event) => updateRule(rule.id, { enabled: event.target.checked })}
-                        className="h-4 w-4 cursor-pointer"
-                      />
-                      {t('bitableAutomationEnabled')}
-                    </label>
-                    <div className="grid gap-1">
-                      <span className="text-label text-muted-foreground">
-                        {t('bitableAutomationTrigger')}
-                      </span>
-                      <div className="flex flex-wrap items-center gap-1">
-                        <NativeSelect
-                          aria-label={`${t('bitableAutomationTriggerField')} ${index + 1}`}
-                          data-testid={`bitable-automation-trigger-field-${index}`}
-                          value={rule.triggerFieldId}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className="inline-flex h-8 items-center gap-1.5 text-label text-foreground">
+                        <input
+                          type="checkbox"
+                          checked={rule.enabled}
+                          aria-label={`${t('bitableAutomationEnabled')} ${index + 1}`}
                           onChange={(event) =>
-                            updateRule(rule.id, {
-                              triggerFieldId: event.target.value,
-                              triggerValue: '',
-                            })
+                            updateRule(rule.id, { enabled: event.target.checked })
                           }
-                          className="h-8 w-28 text-body"
-                        >
-                          {table.fields.map((field) => (
-                            <option key={field.id} value={field.id}>
-                              {field.name}
-                            </option>
-                          ))}
-                        </NativeSelect>
-                        <NativeSelect
-                          aria-label={`${t('bitableAutomationTriggerOperator')} ${index + 1}`}
-                          data-testid={`bitable-automation-trigger-operator-${index}`}
-                          value={rule.triggerOperator}
-                          onChange={(event) =>
-                            updateRule(rule.id, {
-                              triggerOperator: event.target.value as BitableFilterOperator,
-                            })
-                          }
-                          className="h-8 w-24 text-body"
-                        >
-                          {BITABLE_FILTER_OPERATORS.map((operator) => (
-                            <option key={operator} value={operator}>
-                              {filterOperatorLabel(operator)}
-                            </option>
-                          ))}
-                        </NativeSelect>
-                        {ruleValueNeedsInput(rule.triggerOperator)
-                          ? renderRuleValue(
-                              triggerField,
-                              rule.triggerValue ?? '',
-                              (value) => updateRule(rule.id, { triggerValue: value }),
-                              `bitable-automation-trigger-value-${index}`,
+                          className="h-4 w-4 cursor-pointer"
+                        />
+                        {t('bitableAutomationEnabled')}
+                      </label>
+                      <Tooltip content={t('bitableAutomationDelete')}>
+                        <span className="ml-auto inline-flex">
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={`${t('bitableAutomationDelete')} ${index + 1}`}
+                            data-testid={`bitable-automation-delete-${index}`}
+                            onClick={() => removeRule(rule.id)}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </span>
+                      </Tooltip>
+                    </div>
+                    <div className="flex flex-wrap items-start gap-3">
+                      <div className="grid gap-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-label text-muted-foreground">
+                            {t('bitableAutomationTrigger')}
+                          </span>
+                          {conditions.length > 1 ? (
+                            <NativeSelect
+                              aria-label={t('bitableAutomationTriggerOperator')}
+                              data-testid={`bitable-automation-trigger-logic-${index}`}
+                              value={rule.triggerLogic === 'or' ? 'or' : 'and'}
+                              onChange={(event) =>
+                                updateRule(rule.id, {
+                                  triggerLogic: event.target.value as BitableFilterLogic,
+                                })
+                              }
+                              className="h-8 w-32 text-body"
+                            >
+                              <option value="and">{t('bitableFilterAnd')}</option>
+                              <option value="or">{t('bitableFilterOr')}</option>
+                            </NativeSelect>
+                          ) : null}
+                        </div>
+                        <div className="grid gap-1">
+                          {conditions.map((condition, conditionIndex) => {
+                            const triggerField = table.fields.find(
+                              (field) => field.id === condition.fieldId,
                             )
-                          : null}
-                      </div>
-                    </div>
-                    <div className="grid gap-1">
-                      <span className="text-label text-muted-foreground">
-                        {t('bitableAutomationAction')}
-                      </span>
-                      <div className="flex flex-wrap items-center gap-1">
-                        <NativeSelect
-                          aria-label={`${t('bitableAutomationActionField')} ${index + 1}`}
-                          data-testid={`bitable-automation-action-field-${index}`}
-                          value={rule.actionFieldId}
-                          onChange={(event) =>
-                            updateRule(rule.id, {
-                              actionFieldId: event.target.value,
-                              actionValue: '',
-                            })
-                          }
-                          className="h-8 w-28 text-body"
-                        >
-                          {automationWritableFields.map((field) => (
-                            <option key={field.id} value={field.id}>
-                              {field.name}
-                            </option>
-                          ))}
-                        </NativeSelect>
-                        {renderRuleValue(
-                          actionField,
-                          rule.actionValue,
-                          (value) => updateRule(rule.id, { actionValue: value }),
-                          `bitable-automation-action-value-${index}`,
-                        )}
-                      </div>
-                    </div>
-                    <Tooltip content={t('bitableAutomationDelete')}>
-                      <span className="ml-auto inline-flex">
+                            return (
+                              <div
+                                key={`${rule.id}-condition-${conditionIndex}`}
+                                className="flex flex-wrap items-center gap-1"
+                              >
+                                <NativeSelect
+                                  aria-label={
+                                    conditionIndex === 0
+                                      ? `${t('bitableAutomationTriggerField')} ${index + 1}`
+                                      : `${t('bitableAutomationTriggerField')} ${index + 1}-${conditionIndex + 1}`
+                                  }
+                                  data-testid={conditionTestId(
+                                    'bitable-automation-trigger-field',
+                                    conditionIndex,
+                                  )}
+                                  value={condition.fieldId}
+                                  onChange={(event) =>
+                                    updateCondition(conditionIndex, (current) => {
+                                      const next = { ...current, fieldId: event.target.value }
+                                      if (
+                                        next.operator !== 'is_empty' &&
+                                        next.operator !== 'is_not_empty'
+                                      ) {
+                                        next.value = ''
+                                      } else {
+                                        delete next.value
+                                      }
+                                      return next
+                                    })
+                                  }
+                                  className="h-8 w-28 text-body"
+                                >
+                                  {table.fields.map((field) => (
+                                    <option key={field.id} value={field.id}>
+                                      {field.name}
+                                    </option>
+                                  ))}
+                                </NativeSelect>
+                                <NativeSelect
+                                  aria-label={
+                                    conditionIndex === 0
+                                      ? `${t('bitableAutomationTriggerOperator')} ${index + 1}`
+                                      : `${t('bitableAutomationTriggerOperator')} ${index + 1}-${conditionIndex + 1}`
+                                  }
+                                  data-testid={conditionTestId(
+                                    'bitable-automation-trigger-operator',
+                                    conditionIndex,
+                                  )}
+                                  value={condition.operator}
+                                  onChange={(event) =>
+                                    updateCondition(conditionIndex, (current) => {
+                                      const next = {
+                                        ...current,
+                                        operator: event.target.value as BitableFilterOperator,
+                                      }
+                                      if (
+                                        next.operator === 'is_empty' ||
+                                        next.operator === 'is_not_empty'
+                                      ) {
+                                        delete next.value
+                                      }
+                                      return next
+                                    })
+                                  }
+                                  className="h-8 w-24 text-body"
+                                >
+                                  {BITABLE_FILTER_OPERATORS.map((operator) => (
+                                    <option key={operator} value={operator}>
+                                      {filterOperatorLabel(operator)}
+                                    </option>
+                                  ))}
+                                </NativeSelect>
+                                {ruleValueNeedsInput(condition.operator)
+                                  ? renderRuleValue(
+                                      triggerField,
+                                      condition.value ?? '',
+                                      (value) =>
+                                        updateCondition(conditionIndex, (current) => ({
+                                          ...current,
+                                          value,
+                                        })),
+                                      conditionTestId(
+                                        'bitable-automation-trigger-value',
+                                        conditionIndex,
+                                      ),
+                                    )
+                                  : null}
+                                {conditions.length > 1 ? (
+                                  <Tooltip content={t('bitableAutomationRemoveCondition')}>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon-sm"
+                                      aria-label={`${t('bitableAutomationRemoveCondition')} ${conditionIndex + 1}`}
+                                      data-testid={`bitable-automation-remove-condition-${index}-${conditionIndex}`}
+                                      onClick={() => removeCondition(conditionIndex)}
+                                    >
+                                      <X className="h-3.5 w-3.5" />
+                                    </Button>
+                                  </Tooltip>
+                                ) : null}
+                              </div>
+                            )
+                          })}
+                        </div>
                         <Button
                           variant="ghost"
-                          size="icon-sm"
-                          aria-label={`${t('bitableAutomationDelete')} ${index + 1}`}
-                          data-testid={`bitable-automation-delete-${index}`}
-                          onClick={() => removeRule(rule.id)}
+                          size="xs"
+                          data-testid={`bitable-automation-add-condition-${index}`}
+                          onClick={addCondition}
+                          disabled={conditions.length >= BITABLE_AUTOMATION_MAX_CONDITIONS}
+                          className="justify-self-start"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Plus className="mr-1 h-3 w-3" />
+                          {t('bitableAutomationAddCondition')}
                         </Button>
-                      </span>
-                    </Tooltip>
+                      </div>
+                      <div className="grid gap-1">
+                        <span className="text-label text-muted-foreground">
+                          {t('bitableAutomationAction')}
+                        </span>
+                        <div className="grid gap-1">
+                          {actions.map((action, actionIndex) => {
+                            const actionField = table.fields.find(
+                              (field) => field.id === action.fieldId,
+                            )
+                            return (
+                              <div
+                                key={`${rule.id}-action-${actionIndex}`}
+                                className="flex flex-wrap items-center gap-1"
+                              >
+                                <NativeSelect
+                                  aria-label={
+                                    actionIndex === 0
+                                      ? `${t('bitableAutomationActionField')} ${index + 1}`
+                                      : `${t('bitableAutomationActionField')} ${index + 1}-${actionIndex + 1}`
+                                  }
+                                  data-testid={conditionTestId(
+                                    'bitable-automation-action-field',
+                                    actionIndex,
+                                  )}
+                                  value={action.fieldId}
+                                  onChange={(event) =>
+                                    updateAction(actionIndex, (current) => ({
+                                      ...current,
+                                      fieldId: event.target.value,
+                                      value: '',
+                                    }))
+                                  }
+                                  className="h-8 w-28 text-body"
+                                >
+                                  {automationWritableFields.map((field) => (
+                                    <option key={field.id} value={field.id}>
+                                      {field.name}
+                                    </option>
+                                  ))}
+                                </NativeSelect>
+                                {renderRuleValue(
+                                  actionField,
+                                  action.value,
+                                  (value) =>
+                                    updateAction(actionIndex, (current) => ({
+                                      ...current,
+                                      value,
+                                    })),
+                                  conditionTestId('bitable-automation-action-value', actionIndex),
+                                )}
+                                {actions.length > 1 ? (
+                                  <Tooltip content={t('bitableAutomationRemoveAction')}>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon-sm"
+                                      aria-label={`${t('bitableAutomationRemoveAction')} ${actionIndex + 1}`}
+                                      data-testid={`bitable-automation-remove-action-${index}-${actionIndex}`}
+                                      onClick={() => removeAction(actionIndex)}
+                                    >
+                                      <X className="h-3.5 w-3.5" />
+                                    </Button>
+                                  </Tooltip>
+                                ) : null}
+                              </div>
+                            )
+                          })}
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="xs"
+                          data-testid={`bitable-automation-add-action-${index}`}
+                          onClick={addAction}
+                          disabled={
+                            actions.length >= BITABLE_AUTOMATION_MAX_ACTIONS ||
+                            automationWritableFields.length === 0
+                          }
+                          className="justify-self-start"
+                        >
+                          <Plus className="mr-1 h-3 w-3" />
+                          {t('bitableAutomationAddAction')}
+                        </Button>
+                      </div>
+                    </div>
                   </div>
                 )
               })}
