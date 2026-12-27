@@ -35,9 +35,11 @@ type IdleCallbackWindow = Window & {
  *     「只要公司内容、不要站点壳」—— 套上左侧二十多个后台菜单 + 480px AI 对话面板，
  *     在手机浏览器里就是双重导航（RN 自己的胶囊底栏 + Web 侧栏），版式也按桌面算。
  *     页面本身由 (float) 路由组承载，壳在这一层剥掉才是真正的嵌入版。
+ *   - /master-float（2026-12-27）：托盘「AI 总管」/ Ctrl+Shift+U 独立悬浮窗（420×640），
+ *     与 /company-float 同属 (float) 纯内容页；套上全站侧栏/顶栏/TagsView 会撑破悬浮窗版式。
  * 守门 scripts/check-ai-entry-coverage.mjs 直接解析本块，不得在别处再抄一份白名单。
  */
-const AI_ENTRY_EXEMPT_PATHS = ['/login', '/browser-pip', '/company-float'] as const
+const AI_ENTRY_EXEMPT_PATHS = ['/login', '/browser-pip', '/company-float', '/master-float'] as const
 
 /**
  * 轻壳路由(2026-12-11 立,机主反馈「界面这么复杂啊 用户都看懵了」)

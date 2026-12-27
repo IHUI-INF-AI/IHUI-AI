@@ -163,9 +163,10 @@ export const TagsViewChevronButton = React.memo(function TagsViewChevronButton()
       key: 'copy',
       label: tCommon('copyPath'),
       onSelect: () => {
-        // 复制当前 activePath 到剪贴板(SSR 安全:可选链 + catch 吞权限拒绝)
+        // 复制当前 activePath 完整地址(含 query);SSR 安全:可选链 + catch 吞权限拒绝
         if (activePath) {
-          void copyTextToClipboard(activePath)
+          const activeTag = tags.find((t) => t.path === activePath)
+          void copyTextToClipboard(activeTag ? buildHref(activeTag) : activePath)
         }
       },
     },
@@ -390,9 +391,7 @@ export function TagsView() {
     const url = nativeDock?.url || browserSession?.url
     if (url) openPanelDockedTab(url)
   }
-  const handleCloseBrowserTag = (e: React.MouseEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
+  const closeBrowserTag = () => {
     const wasLast = panelTabs.filter((t) => t.state.mode !== 'docked').length === 0
     if (dockBrowserTab) closePanelTab(dockBrowserTab.id)
     // 关闭 = 彻底销毁原生停靠层,否则它只是被隐藏、下一轮对账又把标签拉回来
@@ -400,6 +399,15 @@ export function TagsView() {
     setNativeDock(null)
     setBrowserSession(null)
     if (wasLast) closePanel()
+  }
+  // Alt+W 快捷键在 effect 里只依赖 browserActive,通过 ref 取到最新面板状态,
+  // 避免闭包过期或每个渲染重挂监听。
+  const closeBrowserTagRef = React.useRef<() => void>(() => {})
+  closeBrowserTagRef.current = closeBrowserTag
+  const handleCloseBrowserTag = (e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    closeBrowserTagRef.current()
   }
 
   // 路由切换:把当前 path 加入标签栏(只存 path+query,标题由渲染时派生)
@@ -433,6 +441,13 @@ export function TagsView() {
       }
       if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
       if (key !== 'w') return
+      // 「浏览器」页签激活时,当前高亮的是它而不是背后的路由标签;Alt+W 必须关浏览器页签,
+      // 否则用户看到的是浏览器却把背后的路由标签关掉/跳走。
+      if (browserActive) {
+        e.preventDefault()
+        closeBrowserTagRef.current()
+        return
+      }
       const state = useTagsViewStore.getState()
       const current = state.activePath
       if (!current) return
@@ -447,7 +462,7 @@ export function TagsView() {
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [navigate])
+  }, [navigate, browserActive])
 
   // 关闭全部入口：有未保存的普通标签时先确认，确认后再统一关闭并跳到剩余标签。
   React.useEffect(() => {
@@ -537,7 +552,8 @@ export function TagsView() {
   const [dragIndex, setDragIndex] = React.useState<number | null>(null)
   const [overIndex, setOverIndex] = React.useState<number | null>(null)
   const onDragStart = (e: React.DragEvent, index: number) => {
-    if (tags[index]?.path === activePath) {
+    const tag = tags[index]
+    if (!tag || tag.path === activePath || pinnedPaths.has(tag.path)) {
       e.preventDefault()
       return
     }
@@ -548,13 +564,24 @@ export function TagsView() {
   }
   const onDragOver = (e: React.DragEvent, index: number) => {
     if (dragIndex === null) return
+    const dragged = tags[dragIndex]
+    const target = tags[index]
+    // pinned 区与普通区不能交叉拖放,否则固定标签会散落在普通标签中间。
+    if (!dragged || !target || pinnedPaths.has(dragged.path) !== pinnedPaths.has(target.path)) {
+      if (overIndex !== null) setOverIndex(null)
+      return
+    }
     e.preventDefault()
     e.dataTransfer.dropEffect = 'move'
     if (overIndex !== index) setOverIndex(index)
   }
   const onDrop = (e: React.DragEvent, index: number) => {
     e.preventDefault()
-    if (dragIndex === null || dragIndex === index) {
+    const dragged = dragIndex !== null ? tags[dragIndex] : undefined
+    const target = tags[index]
+    const compatible =
+      dragged && target && pinnedPaths.has(dragged.path) === pinnedPaths.has(target.path)
+    if (dragIndex === null || dragIndex === index || !compatible) {
       setDragIndex(null)
       setOverIndex(null)
       return
@@ -951,6 +978,17 @@ const TagLabel = React.memo(function TagLabel({ path }: { path: string }) {
   // (见 use-intl 内部 resolvePath 只判 next == null),而 t() 对非字符串抛 FORMATTING_ERROR
   // 后回退成裸键名 —— 那是比英文兜底更糟的形态,必须在这里挡住。
   if (!t.has(spec.key) || typeof t.raw(spec.key) !== 'string') {
+    // 2026-12-27 纵深防御:路由首屏切片已由 gen-route-i18n-map 纳入标签命名空间;
+    // 万一未来新路由或接口返回对不上,这里主动调一次 t() 触发 next-intl 的 MISSING_MESSAGE
+    // 回调,由 I18nProvider 按命名空间定向补词,补丁落地后本组件随 context 重渲染自动恢复中文,
+    // 不再像旧实现只检查 t.has() 静默回退英文 slug 且永不补词。
+    if (typeof window !== 'undefined') {
+      try {
+        void t(spec.key)
+      } catch {
+        /* 缺词由 provider onError 接管,这里只做触发 */
+      }
+    }
     return (
       <span className="min-w-0 flex-1 truncate text-body leading-none">{deriveTitle(path)}</span>
     )

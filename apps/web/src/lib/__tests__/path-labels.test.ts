@@ -133,6 +133,34 @@ describe('resolvePathLabelSpec i18n 路由前缀剥离', () => {
   })
 })
 
+describe('2026-12-27 标签栏全覆盖审计回归', () => {
+  it('补齐此前缺规格的动态路由与非主路由', () => {
+    expect(resolvePathLabelSpec('/m/master')).toEqual({ ns: 'nav', key: 'masterConsole' })
+    expect(resolvePathDynamicLabel('/m/master')).toBe('AI总管')
+    expect(resolvePathDynamicLabel('/capability-apps/demo')).toBe('应用详情')
+    expect(resolvePathDynamicLabel('/p/demo')).toBe('AI 页面')
+    expect(resolvePathLabelSpec('/s/demo')).toEqual({ ns: 'apps', key: 'genTitle' })
+    expect(resolvePathLabelSpec('/s/demo/foo/bar')).toEqual({ ns: 'apps', key: 'genTitle' })
+    expect(resolvePathLabelSpec('/h5/share/demo')).toEqual({ ns: 'aiChat', key: 'share' })
+    expect(resolvePathLabelSpec('/gen-ui-audit-verify')).toEqual({
+      ns: 'genUiPanels',
+      key: 'publicVerify',
+    })
+  })
+
+  it('具体路由优先于父级前缀与可选 catch-all', () => {
+    expect(resolvePathDynamicLabel('/apps/demo/data/items')).toBe('应用数据')
+    expect(resolvePathDynamicLabel('/apps/demo/settings')).toBe('应用设置')
+    expect(resolvePathDynamicLabel('/apps/demo/pages')).toBe('应用页面')
+    expect(resolvePathDynamicLabel('/assets/recharge/fail')).toBe('充值失败')
+    expect(resolvePathDynamicLabel('/business-card/edit')).toBe('编辑名片')
+    expect(resolvePathDynamicLabel('/admin/gen/123')).toBe('生成式 UI 详情')
+    expect(resolvePathDynamicLabel('/community/circles/posts/1')).toBe('帖子详情')
+    expect(resolvePathDynamicLabel('/memory/1')).toBe('记忆详情')
+    expect(resolvePathDynamicLabel('/memory/scope/global')).toBe('记忆范围')
+  })
+})
+
 describe('resolvePathDynamicLabel 后台标签栏错名回归', () => {
   it('标签栏不再显示提示语/泛化名', () => {
     expect(resolvePathDynamicLabel('/admin/member/companies')).toBe('公司管理')
