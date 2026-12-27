@@ -15,6 +15,7 @@ import {
   CheckCircle2,
   Cpu,
   Gift,
+  Info,
   KeyRound,
   Sparkles,
   Tags,
@@ -31,6 +32,7 @@ import {
 } from '@ihui/ui-react'
 import { BrandIcon } from '@/components/ai/brand-icon'
 import { formatCny, formatUsd } from '@/lib/display-currency'
+import { OFFICIAL_PRICE_STATUS_I18N } from '@/lib/official-price-status'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useChatStore } from '@/stores/chat'
 
@@ -283,6 +285,18 @@ export function ModelDetailDialog({
                     </div>
                   </div>
                 </div>
+                {!model.relayOfficialPriceVerified &&
+                  model.relayOfficialPriceStatus &&
+                  model.relayOfficialPriceStatus !== 'verified' && (
+                    <p className="mt-2 flex items-start gap-1.5 text-size-caption text-muted-foreground">
+                      <Info className="mt-0.5 h-3 w-3 shrink-0" />
+                      <span>
+                        {t('relay.officialPriceStatus')}：
+                        {t(OFFICIAL_PRICE_STATUS_I18N[model.relayOfficialPriceStatus].label)}。
+                        {t(OFFICIAL_PRICE_STATUS_I18N[model.relayOfficialPriceStatus].desc)}
+                      </span>
+                    </p>
+                  )}
               </div>
             )}
 
