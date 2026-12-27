@@ -2,8 +2,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 
 /**
- * PSD 合成图预览：只读取文件尾部的合成图（maximize compatibility），不解析图层，
- * 支持最常见的 8 位 RGB / 灰度，以及 RAW / PackBits RLE 两种压缩。
+ * PSD/PSB 合成图预览：只读取文件尾部的合成图（maximize compatibility），不解析图层，
+ * 支持最常见的 8 位 RGB / 灰度，以及 RAW / PackBits RLE 两种压缩（PSB 按版本 2 的 8 字节段长与 4 字节行表解析）。
  * 浏览器原生 `<img>` 不能解码 PSD，解码后复用 `raster-preview.ts` 的 RGBA→PNG。
  */
 
@@ -29,18 +29,25 @@ const PSD_COLOR_MODE_GRAYSCALE = 1
 const PSD_COLOR_MODE_RGB = 3
 
 export function isPsdExt(ext: string | undefined): boolean {
-  return (ext?.replace(/^\./, '').toLowerCase() ?? '') === 'psd'
+  const normalized = ext?.replace(/^\./, '').toLowerCase() ?? ''
+  return normalized === 'psd' || normalized === 'psb'
 }
 
 export function psdFailureOf(error: unknown): PsdPreviewFailure {
   return error instanceof RasterPreviewError ? error.failure : 'failed'
 }
 
-function readSectionEnd(view: DataView, offset: number): { start: number; next: number } {
-  if (offset + 4 > view.byteLength) throw new PsdPreviewError('corrupt')
-  const length = view.getUint32(offset, false)
-  const start = offset + 4
-  const next = start + length
+function readSectionEnd(
+  view: DataView,
+  offset: number,
+  lengthBytes: 4 | 8,
+): { start: number; next: number } {
+  if (offset + lengthBytes > view.byteLength) throw new PsdPreviewError('corrupt')
+  const length =
+    lengthBytes === 8 ? view.getBigUint64(offset, false) : BigInt(view.getUint32(offset, false))
+  if (length > BigInt(view.byteLength)) throw new PsdPreviewError('corrupt')
+  const start = offset + lengthBytes
+  const next = start + Number(length)
   if (next > view.byteLength) throw new PsdPreviewError('corrupt')
   return { start, next }
 }
@@ -83,7 +90,8 @@ export function decodePsdRgba(buffer: ArrayBuffer): DecodedRaster {
     throw new PsdPreviewError('corrupt')
   }
   const version = view.getUint16(4, false)
-  if (version !== 1) throw new PsdPreviewError('unsupported')
+  const isPsb = version === 2
+  if (version !== 1 && !isPsb) throw new PsdPreviewError('unsupported')
 
   const channels = view.getUint16(12, false)
   const height = view.getUint32(14, false)
@@ -102,10 +110,11 @@ export function decodePsdRgba(buffer: ArrayBuffer): DecodedRaster {
   }
 
   // 跳过颜色模式数据、图像资源、图层与蒙版信息，定位到合成图 image data。
+  // PSB(版本 2)的图层与蒙版段长度是 8 字节，RLE 行字节数表每行用 4 字节，其余布局与 PSD 一致。
   let offset = 26
-  offset = readSectionEnd(view, offset).next
-  offset = readSectionEnd(view, offset).next
-  offset = readSectionEnd(view, offset).next
+  offset = readSectionEnd(view, offset, 4).next
+  offset = readSectionEnd(view, offset, 4).next
+  offset = readSectionEnd(view, offset, isPsb ? 8 : 4).next
   if (offset + 2 > view.byteLength) throw new PsdPreviewError('corrupt')
   const compression = view.getUint16(offset, false)
   offset += 2
@@ -119,9 +128,12 @@ export function decodePsdRgba(buffer: ArrayBuffer): DecodedRaster {
     const base = y * width * 4
     if (mode === PSD_COLOR_MODE_RGB) {
       if (channel === 0) for (let x = 0; x < width; x += 1) rgba[base + x * 4] = row[x] ?? 0
-      else if (channel === 1) for (let x = 0; x < width; x += 1) rgba[base + x * 4 + 1] = row[x] ?? 0
-      else if (channel === 2) for (let x = 0; x < width; x += 1) rgba[base + x * 4 + 2] = row[x] ?? 0
-      else if (channel === 3) for (let x = 0; x < width; x += 1) rgba[base + x * 4 + 3] = row[x] ?? 0
+      else if (channel === 1)
+        for (let x = 0; x < width; x += 1) rgba[base + x * 4 + 1] = row[x] ?? 0
+      else if (channel === 2)
+        for (let x = 0; x < width; x += 1) rgba[base + x * 4 + 2] = row[x] ?? 0
+      else if (channel === 3)
+        for (let x = 0; x < width; x += 1) rgba[base + x * 4 + 3] = row[x] ?? 0
     } else if (channel === 0) {
       for (let x = 0; x < width; x += 1) {
         const value = row[x] ?? 0
@@ -147,12 +159,16 @@ export function decodePsdRgba(buffer: ArrayBuffer): DecodedRaster {
     }
   } else {
     const rowCount = channels * height
-    if (offset + rowCount * 2 > view.byteLength) throw new PsdPreviewError('corrupt')
-    let cursor = offset + rowCount * 2
+    const rowBytes = isPsb ? 4 : 2
+    if (offset + rowCount * rowBytes > view.byteLength) throw new PsdPreviewError('corrupt')
+    let cursor = offset + rowCount * rowBytes
     const row = new Uint8Array(width)
     for (let channel = 0; channel < channels; channel += 1) {
       for (let y = 0; y < height; y += 1) {
-        const count = view.getUint16(offset + (channel * height + y) * 2, false)
+        const countOffset = offset + (channel * height + y) * rowBytes
+        const count = isPsb
+          ? view.getUint32(countOffset, false)
+          : view.getUint16(countOffset, false)
         const end = cursor + count
         if (end > view.byteLength) throw new PsdPreviewError('corrupt')
         decodePackBitsRow(bytes, cursor, end, row, width)
@@ -173,7 +189,9 @@ export async function psdBufferToPngBlob(buffer: ArrayBuffer): Promise<Blob> {
   try {
     return await rgbaToPngBlob(decoded.width, decoded.height, decoded.rgba)
   } catch (error) {
-    throw error instanceof RasterPreviewError ? new PsdPreviewError(error.failure) : new PsdPreviewError('failed')
+    throw error instanceof RasterPreviewError
+      ? new PsdPreviewError(error.failure)
+      : new PsdPreviewError('failed')
   }
 }
 

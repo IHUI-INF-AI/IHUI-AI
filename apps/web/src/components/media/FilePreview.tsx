@@ -43,6 +43,9 @@ import { isTiffExt, tiffBlobToPngBlob } from '@/lib/tiff-preview'
 import { isPsdExt, psdBlobToPngBlob } from '@/lib/psd-preview'
 import { isHeicExt, heicBlobToPngBlob } from '@/lib/heic-preview'
 import { isTextureExt, textureBlobToPngBlob } from '@/lib/texture-preview'
+import { isRawExt, rawBlobToJpegBlob } from '@/lib/raw-preview'
+import { isSvgzExt, svgzBlobToSvgBlob } from '@/lib/svgz-preview'
+import { isCurExt, curBlobToIcoBlob } from '@/lib/cur-preview'
 import { rasterFailureOf, type RasterPreviewFailure } from '@/lib/raster-preview'
 import { PreviewErrorCard } from '@/components/file-preview/preview-error-card'
 // 外部 http(s) 图片经同源代理走 /api/media/image,满足收窄后的 CSP img-src
@@ -333,7 +336,17 @@ function ImagePreview({
   const currentIsPsd = !currentIsVideo && isPsdExt(currentExt)
   const currentIsHeic = !currentIsVideo && isHeicExt(currentExt)
   const currentIsTexture = !currentIsVideo && isTextureExt(currentExt)
-  const currentNeedsRasterDecode = currentIsTiff || currentIsPsd || currentIsHeic || currentIsTexture
+  const currentIsRaw = !currentIsVideo && isRawExt(currentExt)
+  const currentIsSvgz = !currentIsVideo && isSvgzExt(currentExt)
+  const currentIsCur = !currentIsVideo && isCurExt(currentExt)
+  const currentNeedsRasterDecode =
+    currentIsTiff ||
+    currentIsPsd ||
+    currentIsHeic ||
+    currentIsTexture ||
+    currentIsRaw ||
+    currentIsSvgz ||
+    currentIsCur
   const videoRef = React.useRef<HTMLVideoElement | null>(null)
   const [videoState, setVideoState] = React.useState<'loading' | 'ready' | 'unsupported'>('loading')
 
@@ -351,7 +364,7 @@ function ImagePreview({
     }
   }, [active, current.url])
 
-  // 浏览器 <img> 不能解码 TIFF / PSD / HEIC / TGA / DDS:取原始字节 → 解首帧/合成图 → 转 PNG blob 交给统一图片视口。
+  // 浏览器 <img> 不能直接解码 TIFF / PSD / PSB / HEIC / TGA / DDS / 相机 RAW / SVGZ / CUR:取原始字节 → 解出可显示的 Blob 交给统一图片视口。
   const [rasterState, setRasterState] = React.useState<{
     sourceUrl: string
     status: 'loading' | 'ready' | 'error'
@@ -367,14 +380,20 @@ function ImagePreview({
     void (async () => {
       try {
         const source = await fetchGatedBlob(current.url)
-        const png = currentIsTexture
+        const decoded = currentIsTexture
           ? await textureBlobToPngBlob(source, currentExt)
           : currentIsPsd
             ? await psdBlobToPngBlob(source)
             : currentIsHeic
               ? await heicBlobToPngBlob(source)
-              : await tiffBlobToPngBlob(source)
-        objectUrl = URL.createObjectURL(png)
+              : currentIsRaw
+                ? await rawBlobToJpegBlob(source)
+                : currentIsSvgz
+                  ? await svgzBlobToSvgBlob(source)
+                  : currentIsCur
+                    ? await curBlobToIcoBlob(source)
+                    : await tiffBlobToPngBlob(source)
+        objectUrl = URL.createObjectURL(decoded)
         if (cancelled) {
           URL.revokeObjectURL(objectUrl)
           return
@@ -394,14 +413,26 @@ function ImagePreview({
       cancelled = true
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
-  }, [current.url, currentNeedsRasterDecode, currentIsPsd, currentIsHeic, currentIsTexture, currentExt])
+  }, [
+    current.url,
+    currentNeedsRasterDecode,
+    currentIsPsd,
+    currentIsHeic,
+    currentIsTexture,
+    currentIsRaw,
+    currentIsSvgz,
+    currentIsCur,
+    currentExt,
+  ])
 
   const rasterStateForCurrent =
     currentNeedsRasterDecode && rasterState.sourceUrl === current.url ? rasterState : null
-  const rasterReadyUrl = rasterStateForCurrent?.status === 'ready' ? (rasterStateForCurrent.url ?? null) : null
+  const rasterReadyUrl =
+    rasterStateForCurrent?.status === 'ready' ? (rasterStateForCurrent.url ?? null) : null
   const rasterFailure =
     rasterStateForCurrent?.status === 'error' ? (rasterStateForCurrent.failure ?? 'failed') : null
-  const rasterLoading = currentNeedsRasterDecode && rasterReadyUrl === null && rasterFailure === null
+  const rasterLoading =
+    currentNeedsRasterDecode && rasterReadyUrl === null && rasterFailure === null
 
   const [zoom, setZoom] = React.useState<number>(1)
   const zoomBy = (direction: 'in' | 'out') => setZoom((prev) => zoomStep(prev, direction))
@@ -671,7 +702,11 @@ function ImagePreview({
           />
         ) : (
           <Image
-            src={currentNeedsRasterDecode ? (rasterReadyUrl ?? current.url) : toMediaImageUrl(current.url)}
+            src={
+              currentNeedsRasterDecode
+                ? (rasterReadyUrl ?? current.url)
+                : toMediaImageUrl(current.url)
+            }
             alt={current.name ?? 'preview'}
             width={800}
             height={600}

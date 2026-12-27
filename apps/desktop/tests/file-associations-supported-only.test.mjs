@@ -138,17 +138,21 @@ test('TGA/DDS 纹理与 OPUS/OGA/WEBA 音频进出打开方式候选且三处清
   const lib = readFileSync(LIB_RS, 'utf8')
 
   const matchAll = (text, pattern) => [...text.matchAll(pattern)].map((m) => m[1])
-  const installMedia = [...new Set(matchAll(postInstall, /IHUI_ASSOC_EXT\s+"(\.\w+)"\s+"IHUI\.Media"/g))].sort()
+  const installMedia = [
+    ...new Set(matchAll(postInstall, /IHUI_ASSOC_EXT\s+"(\.\w+)"\s+"IHUI\.Media"/g)),
+  ].sort()
   const uninstallMedia = [
     ...new Set(matchAll(postUninstall, /IHUI_ASSOC_EXT_DEL\s+"(\.\w+)"\s+"IHUI\.Media"/g)),
-  ].filter((ext) => ext !== '.avi' && ext !== '.mkv').sort()
+  ]
+    .filter((ext) => ext !== '.avi' && ext !== '.mkv')
+    .sort()
   const rustMediaBlock = lib.match(/const MEDIA_EXTS: &\[&str\] = &\[([\s\S]*?)\];/)?.[1] ?? ''
   const rustMedia = [...new Set(matchAll(rustMediaBlock, /"(\.\w+)"/g))].sort()
 
   for (const ext of ['.tga', '.dds', '.opus', '.oga', '.weba']) {
     assert.ok(installMedia.includes(ext), `install 缺 ${ext}`)
   }
-  assert.equal(installMedia.length, 29)
+  assert.equal(installMedia.length, 56)
   assert.deepEqual(installMedia, uninstallMedia, '安装与卸载媒体清单必须同集')
   assert.deepEqual(installMedia, rustMedia, '运行时与安装器媒体清单必须同集')
 
@@ -157,4 +161,69 @@ test('TGA/DDS 纹理与 OPUS/OGA/WEBA 音频进出打开方式候选且三处清
   assert.match(lib, /"opus" => "audio\/opus"/)
   assert.match(lib, /"oga" => "audio\/ogg"/)
   assert.match(lib, /"weba" => "audio\/webm"/)
+})
+
+test('AI/PSB/RAW/SVGZ/CUR/图片别名与 M4B 进出打开方式候选且三处清单逐项一致(2026-12-27 第五轮)', () => {
+  const hooks = readFileSync(HOOKS, 'utf8')
+  const postInstall = macroBody(hooks, 'NSIS_HOOK_POSTINSTALL')
+  const postUninstall = macroBody(hooks, 'NSIS_HOOK_POSTUNINSTALL')
+  const lib = readFileSync(LIB_RS, 'utf8')
+  const matchAll = (text, pattern) => [...text.matchAll(pattern)].map((m) => m[1])
+
+  const installMedia = [
+    ...new Set(matchAll(postInstall, /IHUI_ASSOC_EXT\s+"(\.\w+)"\s+"IHUI\.Media"/g)),
+  ].sort()
+  const uninstallMedia = [
+    ...new Set(matchAll(postUninstall, /IHUI_ASSOC_EXT_DEL\s+"(\.\w+)"\s+"IHUI\.Media"/g)),
+  ]
+    .filter((ext) => ext !== '.avi' && ext !== '.mkv')
+    .sort()
+  const rustMediaBlock = lib.match(/const MEDIA_EXTS: &\[&str\] = &\[([\s\S]*?)\];/)?.[1] ?? ''
+  const rustMedia = [...new Set(matchAll(rustMediaBlock, /"(\.\w+)"/g))].sort()
+  const rustDocumentBlock =
+    lib.match(/const DOCUMENT_EXTS: &\[&str\] = &\[([\s\S]*?)\];/)?.[1] ?? ''
+
+  for (const ext of [
+    '.ai',
+    '.jfif',
+    '.pjpeg',
+    '.pjp',
+    '.apng',
+    '.svgz',
+    '.cur',
+    '.psb',
+    '.m4b',
+    '.arw',
+    '.cr2',
+    '.cr3',
+    '.dng',
+    '.nef',
+    '.nrw',
+    '.orf',
+    '.pef',
+    '.raf',
+    '.rw2',
+    '.srw',
+  ]) {
+    const inMedia = installMedia.includes(ext)
+    const inDocument = postInstall.includes(`IHUI_ASSOC_EXT "${ext}" "IHUI.Document"`)
+    assert.ok(inMedia || inDocument, `安装清单缺 ${ext}`)
+    if (inMedia) {
+      assert.ok(uninstallMedia.includes(ext), `卸载媒体清单缺 ${ext}`)
+      assert.ok(rustMedia.includes(ext), `运行时媒体清单缺 ${ext}`)
+    }
+  }
+  assert.ok(rustDocumentBlock.includes('".ai"'), '运行时文档清单缺 .ai')
+  assert.match(postInstall, /IHUI_ASSOC_EXT\s+"\.ai"\s+"IHUI\.Document"/)
+  assert.match(postUninstall, /IHUI_ASSOC_EXT_DEL\s+"\.ai"\s+"IHUI\.Document"/)
+  assert.deepEqual(installMedia, uninstallMedia, '安装与卸载媒体清单必须同集')
+  assert.deepEqual(installMedia, rustMedia, '运行时与安装器媒体清单必须同集')
+
+  assert.match(lib, /"pdf" \| "ai" => "application\/pdf"/)
+  assert.match(lib, /"psd" \| "psb" => "image\/vnd\.adobe\.photoshop"/)
+  assert.match(lib, /"ico" \| "cur" => "image\/x-icon"/)
+  assert.match(lib, /"svg" \| "svgz" => "image\/svg\+xml"/)
+  assert.match(lib, /"jpg" \| "jpeg" \| "jfif" \| "pjpeg" \| "pjp" => "image\/jpeg"/)
+  assert.match(lib, /"m4a" \| "m4b" \| "aac" => "audio\/mp4"/)
+  assert.match(lib, /"dng" \| "3fr".*"x3f" => "image\/x-dcraw"/s)
 })

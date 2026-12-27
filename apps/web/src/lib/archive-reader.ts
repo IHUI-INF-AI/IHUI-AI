@@ -143,7 +143,8 @@ function parseTar(bytes: Uint8Array): TarRecord[] {
   return records
 }
 
-async function gunzip(bytes: Uint8Array): Promise<Uint8Array> {
+/** gzip 解压单一实现:归档预览与 SVGZ 图片预览共用(浏览器原生 DecompressionStream)。 */
+export async function gunzipBytes(bytes: Uint8Array): Promise<Uint8Array> {
   if (typeof DecompressionStream === 'undefined') {
     throw new Error('当前环境不支持 DecompressionStream,gzip 解压不可用')
   }
@@ -224,7 +225,7 @@ export async function openArchive(
 ): Promise<ArchiveListing> {
   if (kind === 'zip') return buildZipListing(bytes)
   if (kind === 'tar') return buildTarListing(bytes)
-  if (kind === 'tgz') return buildTarListing(await gunzip(bytes))
-  const decompressed = await gunzip(bytes)
+  if (kind === 'tgz') return buildTarListing(await gunzipBytes(bytes))
+  const decompressed = await gunzipBytes(bytes)
   return buildGzipListing(decompressed, sourceName)
 }
