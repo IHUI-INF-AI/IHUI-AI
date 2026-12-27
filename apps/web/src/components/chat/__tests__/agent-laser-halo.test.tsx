@@ -121,17 +121,21 @@ describe('接线面:停止键 + 单源动画', () => {
     expect(css).not.toContain('agent-laser-ring-tail')
     const laserBlock = css.match(/\.agent-laser-ring \{[^}]*\}/)?.[0] ?? ''
     expect(laserBlock).toContain('pointer-events: none')
-    expect(laserBlock).toContain('inset: -2px')
+    expect(laserBlock).toContain('inset: -8px')
     expect(laserBlock).not.toMatch(/mask-image/i)
     expect(laserBlock).not.toContain('stroke-dash')
   })
 
-  it('进行中光带为连续 conic-gradient 画布环，不得回退成碎段/虚线拼接', () => {
+  it('进行中光带为连续 conic-gradient 画布环 + 外发光/亮头光斑，不得回退成碎段/虚线拼接', () => {
     const source = readFace('components/chat/laser-halo-ring.tsx')
     expect(source).toContain('createConicGradient')
     expect(source).toContain('requestAnimationFrame')
     expect(source).toContain('prefers-reduced-motion: reduce')
     expect(source).toContain("fill('evenodd')")
+    expect(source).toContain('laserPalette')
+    expect(source).toContain('shadowBlur')
+    expect(source).toContain('createRadialGradient')
+    expect(source).toContain('HALO_PAD = 8')
     expect(source).not.toContain('TAIL_LAYERS')
     expect(source).not.toContain('SEGMENT_LEN')
     expect(source).not.toContain('strokeDasharray')
