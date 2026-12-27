@@ -13,6 +13,7 @@ import type { ReactNode } from 'react'
 import { Sparkles } from 'lucide-react'
 
 import { AiAssistButton } from '@/components/ai/ai-assist'
+import { Skeleton } from '@ihui/ui-react'
 import { formatDateTimeFields } from '@/lib/format'
 import type { AiAssistContext } from '@ihui/types/ai-assist'
 
@@ -88,13 +89,16 @@ const LAST_RUN_KEYS: Record<string, string> = {
 type CardT = (key: string, values?: Record<string, string | number>) => string
 
 export function statsLineOf(
-  stats: {
-    runs7d: number
-    runsTotal: number
-    successRate: number
-    lastRunAt: string | null
-    lastRunStatus?: string | null
-  } | null | undefined,
+  stats:
+    | {
+        runs7d: number
+        runsTotal: number
+        successRate: number
+        lastRunAt: string | null
+        lastRunStatus?: string | null
+      }
+    | null
+    | undefined,
   t: CardT,
 ): string {
   if (!stats || stats.runsTotal <= 0) return t('statsNever')
@@ -123,6 +127,45 @@ export function retentionText(purgeAfter: string | null | undefined, t: CardT): 
   const days = Math.ceil((end.getTime() - Date.now()) / 86_400_000)
   if (days <= 0) return t('retentionToday')
   return t('retentionDays', { days })
+}
+
+/**
+ * 「我的智能体」与「全部（三套）」共用的首次读取骨架（2026-12-27 P12）：
+ * 同一份卡片骨架、同一套读屏状态语义，避免两个页签各写一套加载样式。
+ */
+export function CreatedAgentsLoadingSkeleton({ label }: { label: string }) {
+  return (
+    <div role="status" aria-busy="true">
+      <span className="sr-only">{label}</span>
+      <div className="grid gap-2.5 @md:grid-cols-2" aria-hidden="true">
+        {Array.from({ length: 4 }, (_, index) => (
+          <div
+            key={index}
+            className="rounded-lg border border-line-container bg-master-canvas px-4 py-3.5"
+          >
+            <div className="flex items-start gap-3">
+              <Skeleton className="h-10 w-10 shrink-0 rounded-md" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <div className="flex items-center gap-2">
+                  <Skeleton className="h-5 w-28 rounded" />
+                  <Skeleton className="h-5 w-12 rounded" />
+                </div>
+                <Skeleton className="h-4 w-full rounded-xs" />
+                <Skeleton className="h-4 w-2/3 rounded-xs" />
+                <Skeleton className="h-3 w-1/2 rounded-xs" />
+                <div className="flex gap-2 pt-1">
+                  <Skeleton className="h-8 w-16 rounded" />
+                  <Skeleton className="h-8 w-16 rounded" />
+                  <Skeleton className="h-8 w-16 rounded" />
+                  <Skeleton className="h-8 w-16 rounded" />
+                </div>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
 }
 
 export function EmptyState({

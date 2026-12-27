@@ -107,6 +107,16 @@ describe('全部（三套）· 组织视图搜索', () => {
     expect(screen.getByText('筛出 1/2 个')).toBeTruthy()
   })
 
+  it('首次汇总还在路上时显示共用卡片骨架，不再是孤立一行文字', () => {
+    const ctx = { ...makeCtx(), unified: null, unifiedLoading: true } as unknown as CreatedAgentsCtx
+    const { container } = render(<CreatedAgentsUnified ctx={ctx} />)
+
+    const status = screen.getByRole('status')
+    expect(status.getAttribute('aria-busy')).toBe('true')
+    expect(status.textContent).toContain('正在把三套体系的智能体汇到一起…')
+    expect(container.querySelectorAll('.animate-pulse').length).toBeGreaterThan(0)
+  })
+
   it('按已翻译的角色名也能搜到组织成员', () => {
     render(<CreatedAgentsUnified ctx={makeCtx({ layout: 'org', keyword: '编码' })} />)
 

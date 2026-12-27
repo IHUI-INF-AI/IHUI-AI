@@ -14,7 +14,7 @@
 import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
 
-import { EmptyState } from './created-agents-card-meta'
+import { CreatedAgentsLoadingSkeleton, EmptyState } from './created-agents-card-meta'
 import { MasterButton } from './master-button'
 import { MasterInlineNotice } from './master-inline-notice'
 import { MasterOrgChart } from './MasterOrgChart'
@@ -106,7 +106,7 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
   return (
     <div className="pt-5">
       {unifiedLoading && !unified ? (
-        <p className="py-16 text-center text-size-label text-master-ink-faint">{t('loading')}</p>
+        <CreatedAgentsLoadingSkeleton label={t('loading')} />
       ) : unifiedError ? (
         <MasterInlineNotice
           tone="error"
