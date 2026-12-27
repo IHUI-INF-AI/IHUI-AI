@@ -52,10 +52,13 @@ import {
   removeBitableTable,
   removeBitableView,
   renameBitableTable,
+  sanitizeBitableFormConfig,
+  submitBitableForm,
   summarizeBitableRecords,
   updateBitableCell,
   updateBitableField,
   updateBitableView,
+  type BitableCellValue,
   type BitableDashboardChart,
   type BitableDashboardWidget,
   type BitableDoc,
@@ -64,6 +67,7 @@ import {
   type BitableFilterCondition,
   type BitableFilterLogic,
   type BitableFilterOperator,
+  type BitableFormConfig,
   type BitablePivotAggregation,
   type BitableRecord,
   type BitableViewSort,
@@ -103,6 +107,12 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
   const [activeTableId, setActiveTableId] = React.useState(doc.tables[0]?.id ?? '')
   const [activeViewId, setActiveViewId] = React.useState('')
   const [selectedRecordIds, setSelectedRecordIds] = React.useState<string[]>([])
+  const [formValues, setFormValues] = React.useState<Record<string, BitableCellValue>>({})
+  const [formMissing, setFormMissing] = React.useState<string[]>([])
+  const [formStatus, setFormStatus] = React.useState<{
+    kind: 'ok' | 'error'
+    text: string
+  } | null>(null)
   const [viewQuery, setViewQuery] = React.useState('')
   const [dashboardAddChart, setDashboardAddChart] = React.useState<BitableDashboardChart>('kpi')
   const [fieldFormOpen, setFieldFormOpen] = React.useState(false)
@@ -135,6 +145,9 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
 
   React.useEffect(() => {
     setSelectedRecordIds([])
+    setFormValues({})
+    setFormMissing([])
+    setFormStatus(null)
   }, [activeTableId, activeViewId])
 
   if (!table || !activeView) return null
@@ -182,6 +195,19 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
       field.type === 'single_select' || field.type === 'multi_select' || field.type === 'checkbox',
   )
   const canGroupDashboard = groupableFields.length > 0
+  const eligibleFormFields = table.fields.filter((field) => field.type !== 'formula')
+  const formConfig =
+    activeView.type === 'form' ? sanitizeBitableFormConfig(activeView.formConfig, table.fields) : null
+  const formFieldIds = formConfig?.fieldIds ?? []
+  const formFieldIdSet = new Set(formFieldIds)
+  const formFields = formFieldIds
+    .map((fieldId) => table.fields.find((field) => field.id === fieldId))
+    .filter((field): field is BitableField => Boolean(field))
+  const formRequiredSet = new Set(formConfig?.requiredFieldIds ?? [])
+  const formTitle = formConfig?.title?.trim() || table.name.trim() || t('bitableFormDefaultTitle')
+  const formDescription = formConfig?.description?.trim() ?? ''
+  const formSubmitLabel = formConfig?.submitLabel?.trim() || t('bitableFormSubmit')
+  const formSuccessMessage = formConfig?.successMessage?.trim() || t('bitableFormSuccess')
   const selectedSet = new Set(selectedRecordIds)
   const visibleSelectedIds = visibleRecords
     .filter((record) => selectedSet.has(record.id))
@@ -279,6 +305,66 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
 
   const patch = (updater: (current: BitableDoc) => BitableDoc): void => {
     onChange?.(updater)
+  }
+
+  const commitFormConfig = (update: Partial<BitableFormConfig>): void => {
+    if (!formConfig) return
+    patch((current) =>
+      updateBitableView(current, table.id, activeView.id, {
+        formConfig: { ...formConfig, ...update },
+      }),
+    )
+  }
+
+  const toggleFormField = (fieldId: string, included: boolean): void => {
+    if (!formConfig) return
+    const currentIds = formConfig.fieldIds ?? []
+    const nextIds = included
+      ? currentIds.includes(fieldId)
+        ? currentIds
+        : [...currentIds, fieldId]
+      : currentIds.filter((id) => id !== fieldId)
+    const nextRequired = (formConfig.requiredFieldIds ?? []).filter((id) => nextIds.includes(id))
+    setFormMissing([])
+    setFormStatus(null)
+    commitFormConfig({ fieldIds: nextIds, requiredFieldIds: nextRequired })
+  }
+
+  const toggleFormRequired = (fieldId: string, required: boolean): void => {
+    if (!formConfig) return
+    const currentRequired = formConfig.requiredFieldIds ?? []
+    const nextRequired = required
+      ? currentRequired.includes(fieldId)
+        ? currentRequired
+        : [...currentRequired, fieldId]
+      : currentRequired.filter((id) => id !== fieldId)
+    setFormMissing([])
+    setFormStatus(null)
+    commitFormConfig({ requiredFieldIds: nextRequired })
+  }
+
+  const updateFormValue = (fieldId: string, value: BitableCellValue): void => {
+    setFormValues((current) => ({ ...current, [fieldId]: value }))
+    setFormMissing((current) => current.filter((id) => id !== fieldId))
+    if (formStatus) setFormStatus(null)
+  }
+
+  const submitForm = (): void => {
+    if (!editable) return
+    const result = submitBitableForm(doc, table.id, activeView.id, formValues)
+    if (result.limitReached) {
+      setFormStatus({ kind: 'error', text: t('bitableFormLimitReached') })
+      return
+    }
+    if (!result.submitted) {
+      setFormMissing(result.missingFieldIds)
+      setFormStatus({ kind: 'error', text: t('bitableFormRequiredError') })
+      return
+    }
+    patch(() => result.doc)
+    setFormValues({})
+    setFormMissing([])
+    setFormStatus({ kind: 'ok', text: formSuccessMessage })
   }
 
   const commitFilterConditions = (conditions: BitableFilterCondition[]): void => {
@@ -495,22 +581,35 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
     patch((current) => addBitableTable(current))
   }
 
-  const cellInput = (field: BitableField, record: BitableRecord): React.ReactNode => {
+  const cellInput = (
+    field: BitableField,
+    record: BitableRecord,
+    options?: {
+      onValueChange?: (value: BitableCellValue) => void
+      label?: string
+      forceEditable?: boolean
+    },
+  ): React.ReactNode => {
     const raw = record.cells[field.id]
-    const label = `${field.name} · ${table.records.indexOf(record) + 1}`
+    const isEditable = editable || options?.forceEditable === true
+    const label = options?.label ?? `${field.name} · ${table.records.indexOf(record) + 1}`
+    const inForm = options?.label !== undefined
+    const setValue = (value: BitableCellValue): void => {
+      if (options?.onValueChange) {
+        options.onValueChange(value)
+        return
+      }
+      patch((current) => updateBitableCell(current, table.id, record.id, field.id, value))
+    }
     if (field.type === 'checkbox') {
       const checked = raw === true
-      if (editable) {
+      if (isEditable) {
         return (
           <input
             type="checkbox"
             aria-label={label}
             checked={checked}
-            onChange={(event) =>
-              patch((current) =>
-                updateBitableCell(current, table.id, record.id, field.id, event.target.checked),
-              )
-            }
+            onChange={(event) => setValue(event.target.checked)}
             className="h-4 w-4 cursor-pointer"
           />
         )
@@ -524,17 +623,13 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
     if (field.type === 'single_select') {
       const value = typeof raw === 'string' ? raw : ''
       const options = field.options ?? []
-      if (editable) {
+      if (isEditable) {
         return (
           <NativeSelect
             aria-label={label}
             value={value}
-            onChange={(event) =>
-              patch((current) =>
-                updateBitableCell(current, table.id, record.id, field.id, event.target.value),
-              )
-            }
-            className="h-8 min-w-[7rem] text-body"
+            onChange={(event) => setValue(event.target.value)}
+            className={cn('h-8 text-body', inForm ? 'w-full min-w-[7rem]' : 'min-w-[7rem]')}
           >
             <option value="">{t('bitableNoOptions')}</option>
             {value && !options.includes(value) ? <option value={value}>{value}</option> : null}
@@ -567,12 +662,12 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
     if (field.type === 'multi_select') {
       const selected = Array.isArray(raw) ? raw : []
       const options = Array.from(new Set([...(field.options ?? []), ...selected]))
-      if (editable) {
+      if (isEditable) {
         return (
           <div
             role="group"
             aria-label={label}
-            className="flex min-w-[9rem] flex-wrap gap-1"
+            className={cn('flex flex-wrap gap-1', inForm ? 'min-w-0' : 'min-w-[9rem]')}
             data-testid="bitable-multi-select"
           >
             {options.length === 0 ? (
@@ -588,15 +683,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                   aria-pressed={active}
                   data-testid="bitable-multi-option"
                   onClick={() =>
-                    patch((current) =>
-                      updateBitableCell(
-                        current,
-                        table.id,
-                        record.id,
-                        field.id,
-                        active ? selected.filter((item) => item !== option) : [...selected, option],
-                      ),
-                    )
+                    setValue(active ? selected.filter((item) => item !== option) : [...selected, option])
                   }
                   className={cn(
                     'h-auto rounded-md border px-2 py-0.5 text-label transition-colors',
@@ -626,20 +713,19 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
     }
     if (field.type === 'attachment') {
       const value = typeof raw === 'string' ? raw : ''
-      if (editable) {
+      if (isEditable) {
         return (
           <Textarea
             aria-label={label}
             data-testid="bitable-attachment-input"
             value={value}
-            onChange={(event) =>
-              patch((current) =>
-                updateBitableCell(current, table.id, record.id, field.id, event.target.value),
-              )
-            }
+            onChange={(event) => setValue(event.target.value)}
             placeholder={t('bitableAttachmentPlaceholder')}
             rows={2}
-            className="min-h-14 w-full min-w-[10rem] resize-y rounded-md border border-line-container bg-background px-2 py-1 text-body outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className={cn(
+              'min-h-14 resize-y rounded-md border border-line-container bg-background px-2 py-1 text-body outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              inForm ? 'w-full min-w-0' : 'w-full min-w-[10rem]',
+            )}
           />
         )
       }
@@ -669,18 +755,14 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
       )
     }
     const value = typeof raw === 'string' ? raw : ''
-    if (editable) {
+    if (isEditable) {
       return (
         <Input
           aria-label={label}
           type={field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : 'text'}
           value={value}
-          onChange={(event) =>
-            patch((current) =>
-              updateBitableCell(current, table.id, record.id, field.id, event.target.value),
-            )
-          }
-          className="h-8 min-w-[8rem] text-body"
+          onChange={(event) => setValue(event.target.value)}
+          className={cn('h-8 text-body', inForm ? 'w-full min-w-0' : 'min-w-[8rem]')}
         />
       )
     }
@@ -900,6 +982,20 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
               <Plus className="mr-1 h-3.5 w-3.5" />
               {t('bitableViewDashboard')}
             </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              data-testid="bitable-add-form-view"
+              onClick={() => {
+                const next = addBitableView(doc, table.id, 'form')
+                const added = next.tables.find((item) => item.id === table.id)?.views.at(-1)
+                patch(() => next)
+                if (added) setActiveViewId(added.id)
+              }}
+            >
+              <Plus className="mr-1 h-3.5 w-3.5" />
+              {t('bitableViewForm')}
+            </Button>
             <Tooltip content={t('bitableDeleteView')}>
               <span className="inline-flex">
                 <Button
@@ -938,10 +1034,15 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
           value={viewQuery}
           onChange={(event) => setViewQuery(event.target.value)}
           placeholder={t('bitableSearchPlaceholder')}
-          wrapperClassName="min-w-[10rem] flex-1"
+          wrapperClassName={
+            activeView.type === 'form' ? 'hidden' : 'min-w-[10rem] flex-1'
+          }
         />
         <div
-          className="flex w-full flex-col gap-1.5 rounded-md border border-line-container bg-background/60 p-2"
+          className={cn(
+            'flex w-full flex-col gap-1.5 rounded-md border border-line-container bg-background/60 p-2',
+            activeView.type === 'form' && 'hidden',
+          )}
           data-testid="bitable-filter-panel"
         >
           <div className="flex flex-wrap items-center gap-2">
@@ -1063,7 +1164,10 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
           })}
         </div>
         <div
-          className="flex w-full flex-col gap-1.5 rounded-md border border-line-container bg-background/60 p-2"
+          className={cn(
+            'flex w-full flex-col gap-1.5 rounded-md border border-line-container bg-background/60 p-2',
+            activeView.type === 'form' && 'hidden',
+          )}
           data-testid="bitable-sort-panel"
         >
           <div className="flex flex-wrap items-center gap-2">
@@ -1191,6 +1295,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
               <option value="gantt">{t('bitableViewGantt')}</option>
               <option value="pivot">{t('bitableViewPivot')}</option>
               <option value="dashboard">{t('bitableViewDashboard')}</option>
+              <option value="form">{t('bitableViewForm')}</option>
             </NativeSelect>
           </label>
         ) : null}
@@ -1512,7 +1617,204 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
         </div>
       ) : null}
 
-      {activeView.type === 'gantt' && ganttData ? (
+      {activeView.type === 'form' && formConfig ? (
+        <React.Fragment>
+          <div
+            className="min-h-[200px] shrink-0 overflow-auto rounded-md border border-line-container bg-muted/20 p-3"
+            data-testid="bitable-form"
+          >
+            <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 rounded-lg border border-line-container bg-background p-4 shadow-elevation-sm">
+              <div className="grid gap-1">
+                <h3 className="text-h3 font-semibold" data-testid="bitable-form-heading">
+                  {formTitle}
+                </h3>
+                {formDescription ? (
+                  <p className="whitespace-pre-wrap text-body text-muted-foreground">
+                    {formDescription}
+                  </p>
+                ) : null}
+              </div>
+              {formStatus ? (
+                <div
+                  data-testid="bitable-form-status"
+                  role="status"
+                  className={cn(
+                    'rounded-md border px-3 py-2 text-body',
+                    formStatus.kind === 'ok'
+                      ? 'border-line-container bg-secondary text-foreground'
+                      : 'border-destructive/40 bg-destructive/10 text-destructive',
+                  )}
+                >
+                  {formStatus.text}
+                </div>
+              ) : null}
+              {formFields.length === 0 ? (
+                <div
+                  data-testid="bitable-form-empty"
+                  className="rounded-md border border-dashed border-line-container px-3 py-6 text-center text-body text-muted-foreground"
+                >
+                  {t('bitableFormEmptyFields')}
+                </div>
+              ) : (
+                <div className="grid gap-3">
+                  {formFields.map((field) => {
+                    const required = formRequiredSet.has(field.id)
+                    const missing = formMissing.includes(field.id)
+                    const draftRecord: BitableRecord = { id: '__form_draft__', cells: formValues }
+                    return (
+                      <div
+                        key={field.id}
+                        className="grid gap-1"
+                        data-testid={`bitable-form-field-${field.id}`}
+                      >
+                        <label className="flex items-center gap-1 text-label font-medium text-foreground">
+                          <span>{field.name}</span>
+                          {required ? (
+                            <span
+                              className="text-destructive"
+                              aria-label={t('bitableFormRequired')}
+                            >
+                              *
+                            </span>
+                          ) : null}
+                          <span className="text-label font-normal text-muted-foreground">
+                            {fieldTypeLabel(field.type)}
+                          </span>
+                        </label>
+                        {cellInput(field, draftRecord, {
+                          label: field.name,
+                          forceEditable: true,
+                          onValueChange: (value) => updateFormValue(field.id, value),
+                        })}
+                        {missing ? (
+                          <span
+                            data-testid={`bitable-form-missing-${field.id}`}
+                            className="text-label text-destructive"
+                          >
+                            {t('bitableFormFieldRequired', { name: field.name })}
+                          </span>
+                        ) : null}
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  data-testid="bitable-form-submit"
+                  onClick={submitForm}
+                  disabled={!editable || formFields.length === 0}
+                >
+                  {formSubmitLabel}
+                </Button>
+                {!editable ? (
+                  <span
+                    data-testid="bitable-form-readonly"
+                    className="text-label text-muted-foreground"
+                  >
+                    {t('bitableFormReadonlyHint')}
+                  </span>
+                ) : null}
+              </div>
+            </div>
+          </div>
+          {editable ? (
+            <div
+              data-testid="bitable-form-config"
+              className="flex w-full flex-col gap-2 rounded-md border border-line-container bg-background/60 p-2"
+            >
+              <div className="text-label font-medium text-foreground">
+                {t('bitableFormDesign')}
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <label className="grid gap-0.5 text-label text-muted-foreground">
+                  {t('bitableFormTitleLabel')}
+                  <Input
+                    data-testid="bitable-form-title-input"
+                    value={formConfig.title ?? ''}
+                    onChange={(event) => commitFormConfig({ title: event.target.value })}
+                    placeholder={formTitle}
+                    className="h-8 w-full text-body"
+                  />
+                </label>
+                <label className="grid gap-0.5 text-label text-muted-foreground">
+                  {t('bitableFormDescriptionLabel')}
+                  <Input
+                    data-testid="bitable-form-description-input"
+                    value={formConfig.description ?? ''}
+                    onChange={(event) => commitFormConfig({ description: event.target.value })}
+                    placeholder={t('bitableFormDescriptionPlaceholder')}
+                    className="h-8 w-full text-body"
+                  />
+                </label>
+                <label className="grid gap-0.5 text-label text-muted-foreground">
+                  {t('bitableFormSubmitLabel')}
+                  <Input
+                    data-testid="bitable-form-submit-label-input"
+                    value={formConfig.submitLabel ?? ''}
+                    onChange={(event) => commitFormConfig({ submitLabel: event.target.value })}
+                    placeholder={t('bitableFormSubmit')}
+                    className="h-8 w-full text-body"
+                  />
+                </label>
+                <label className="grid gap-0.5 text-label text-muted-foreground">
+                  {t('bitableFormSuccessLabel')}
+                  <Input
+                    data-testid="bitable-form-success-input"
+                    value={formConfig.successMessage ?? ''}
+                    onChange={(event) => commitFormConfig({ successMessage: event.target.value })}
+                    placeholder={t('bitableFormSuccess')}
+                    className="h-8 w-full text-body"
+                  />
+                </label>
+              </div>
+              <div className="grid gap-1.5">
+                <span className="text-label text-muted-foreground">
+                  {t('bitableFormFields')}
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {eligibleFormFields.map((field) => {
+                    const included = formFieldIdSet.has(field.id)
+                    const required = included && formRequiredSet.has(field.id)
+                    return (
+                      <div
+                        key={field.id}
+                        className={cn(
+                          'flex items-center gap-2 rounded-md border px-2 py-1 text-label',
+                          included
+                            ? 'border-primary/40 bg-background'
+                            : 'border-line-container bg-muted/20 text-muted-foreground',
+                        )}
+                      >
+                        <label className="flex items-center gap-1.5">
+                          <input
+                            type="checkbox"
+                            checked={included}
+                            data-testid={`bitable-form-config-field-${field.id}`}
+                            onChange={(event) => toggleFormField(field.id, event.target.checked)}
+                          />
+                          <span>{field.name}</span>
+                        </label>
+                        {included ? (
+                          <label className="flex items-center gap-1 text-label text-muted-foreground">
+                            <input
+                              type="checkbox"
+                              checked={required}
+                              data-testid={`bitable-form-config-required-${field.id}`}
+                              onChange={(event) => toggleFormRequired(field.id, event.target.checked)}
+                            />
+                            <span>{t('bitableFormRequired')}</span>
+                          </label>
+                        ) : null}
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            </div>
+          ) : null}
+        </React.Fragment>
+      ) : activeView.type === 'gantt' && ganttData ? (
         <div
           className="min-h-[180px] shrink-0 overflow-auto rounded-md border border-line-container bg-muted/20 p-3"
           data-testid="bitable-gantt"

@@ -47,7 +47,7 @@ export interface BitableField {
 
 export type BitableCellValue = string | boolean | string[]
 
-export type BitableViewType = 'grid' | 'kanban' | 'gantt' | 'pivot' | 'dashboard'
+export type BitableViewType = 'grid' | 'kanban' | 'gantt' | 'pivot' | 'dashboard' | 'form'
 
 export const BITABLE_VIEW_TYPES: readonly BitableViewType[] = [
   'grid',
@@ -55,6 +55,7 @@ export const BITABLE_VIEW_TYPES: readonly BitableViewType[] = [
   'gantt',
   'pivot',
   'dashboard',
+  'form',
 ]
 
 export type BitablePivotAggregation = 'count' | 'sum' | 'avg' | 'min' | 'max'
@@ -90,6 +91,24 @@ export interface BitableDashboardWidgetResult {
   widget: BitableDashboardWidget
   value: number
   slices: BitableDashboardSlice[]
+}
+
+/** 表单视图配置：按字段收集数据并追加为一条新记录，不另建存储。 */
+export interface BitableFormConfig {
+  title?: string
+  description?: string
+  fieldIds?: string[]
+  requiredFieldIds?: string[]
+  submitLabel?: string
+  successMessage?: string
+}
+
+export interface BitableFormSubmitResult {
+  doc: BitableDoc
+  submitted: boolean
+  missingFieldIds: string[]
+  recordId?: string
+  limitReached?: boolean
 }
 
 export interface BitablePivotResult {
@@ -183,6 +202,8 @@ export interface BitableView {
   pivotAggregation?: BitablePivotAggregation
   /** 仪表盘视图：可增删改的指标卡/条形图/饼图组件。 */
   dashboardWidgets?: BitableDashboardWidget[]
+  /** 表单视图：标题、说明、展示字段、必填字段与提交提示。 */
+  formConfig?: BitableFormConfig
 }
 
 export interface BitableViewFilter {
@@ -243,6 +264,10 @@ const MAX_FIELDS = 80
 const MAX_RECORDS = 5000
 const MAX_VIEWS = 20
 const MAX_DASHBOARD_WIDGETS = 12
+const MAX_FORM_TITLE = 80
+const MAX_FORM_DESCRIPTION = 500
+const MAX_FORM_BUTTON = 30
+const MAX_FORM_SUCCESS = 120
 
 function makeId(prefix: string): string {
   const cryptoApi = globalThis.crypto as Crypto | undefined
@@ -275,6 +300,7 @@ function defaultViewName(type: BitableViewType): string {
   if (type === 'gantt') return '甘特视图'
   if (type === 'pivot') return '透视视图'
   if (type === 'dashboard') return '仪表盘视图'
+  if (type === 'form') return '表单视图'
   return '表格视图'
 }
 
@@ -463,6 +489,123 @@ function sanitizeDashboardWidgets(
     })
   }
   return widgets
+}
+
+function formEligibleFields(fields: readonly BitableField[]): BitableField[] {
+  return fields.filter((field) => field.type !== 'formula')
+}
+
+export function defaultBitableFormConfig(fields: readonly BitableField[]): BitableFormConfig {
+  return { fieldIds: formEligibleFields(fields).map((field) => field.id) }
+}
+
+/** 清洗表单配置：只保留可填写字段并保序，必填字段必须包含在展示字段中。 */
+export function sanitizeBitableFormConfig(
+  raw: unknown,
+  fields: readonly BitableField[],
+): BitableFormConfig {
+  const eligibleIds = new Set(formEligibleFields(fields).map((field) => field.id))
+  const source = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {}
+  const rawFieldIds = Array.isArray(source.fieldIds)
+    ? source.fieldIds
+    : Array.from(eligibleIds)
+  const fieldIds: string[] = []
+  const included = new Set<string>()
+  for (const item of rawFieldIds) {
+    if (typeof item !== 'string' || !eligibleIds.has(item) || included.has(item)) continue
+    included.add(item)
+    fieldIds.push(item)
+  }
+  const requiredFieldIds: string[] = []
+  if (Array.isArray(source.requiredFieldIds)) {
+    for (const item of source.requiredFieldIds) {
+      if (typeof item !== 'string' || !included.has(item) || requiredFieldIds.includes(item)) continue
+      requiredFieldIds.push(item)
+    }
+  }
+  const title =
+    typeof source.title === 'string' && source.title.trim()
+      ? source.title.trim().slice(0, MAX_FORM_TITLE)
+      : undefined
+  const description =
+    typeof source.description === 'string' && source.description.trim()
+      ? source.description.trim().slice(0, MAX_FORM_DESCRIPTION)
+      : undefined
+  const submitLabel =
+    typeof source.submitLabel === 'string' && source.submitLabel.trim()
+      ? source.submitLabel.trim().slice(0, MAX_FORM_BUTTON)
+      : undefined
+  const successMessage =
+    typeof source.successMessage === 'string' && source.successMessage.trim()
+      ? source.successMessage.trim().slice(0, MAX_FORM_SUCCESS)
+      : undefined
+  return {
+    fieldIds,
+    ...(requiredFieldIds.length > 0 ? { requiredFieldIds } : {}),
+    ...(title ? { title } : {}),
+    ...(description ? { description } : {}),
+    ...(submitLabel ? { submitLabel } : {}),
+    ...(successMessage ? { successMessage } : {}),
+  }
+}
+
+export function isBitableFormValueEmpty(field: BitableField, value: unknown): boolean {
+  if (field.type === 'checkbox') return value !== true
+  if (field.type === 'multi_select') {
+    return normalizeMultiValue(value).length === 0
+  }
+  if (field.type === 'attachment') {
+    return typeof value !== 'string' || parseBitableAttachments(value).length === 0
+  }
+  if (field.type === 'number') {
+    const text = typeof value === 'string' || typeof value === 'number' ? String(value).trim() : ''
+    return text === '' || !Number.isFinite(Number(text))
+  }
+  if (field.type === 'formula') return false
+  return typeof value !== 'string' || value.trim() === ''
+}
+
+/** 提交表单：校验必填项后追加一条新记录；不修改视图配置，不新建数据表。 */
+export function submitBitableForm(
+  doc: BitableDoc,
+  tableId: string,
+  viewId: string,
+  values: Record<string, BitableCellValue | undefined>,
+): BitableFormSubmitResult {
+  const table = doc.tables.find((item) => item.id === tableId)
+  const view = table?.views.find((item) => item.id === viewId)
+  if (!table || !view || view.type !== 'form') {
+    return { doc, submitted: false, missingFieldIds: [] }
+  }
+  const config = sanitizeBitableFormConfig(view.formConfig, table.fields)
+  const fieldIds = new Set(config.fieldIds ?? [])
+  const formFields = table.fields.filter((field) => fieldIds.has(field.id))
+  const required = new Set(config.requiredFieldIds ?? [])
+  const missingFieldIds = formFields
+    .filter((field) => required.has(field.id) && isBitableFormValueEmpty(field, values[field.id]))
+    .map((field) => field.id)
+  if (missingFieldIds.length > 0) {
+    return { doc, submitted: false, missingFieldIds }
+  }
+  if (table.records.length >= MAX_RECORDS) {
+    return { doc, submitted: false, missingFieldIds: [], limitReached: true }
+  }
+  const cells: Record<string, BitableCellValue> = {}
+  for (const field of table.fields) cells[field.id] = emptyCellValue(field.type)
+  for (const field of formFields) {
+    if (!Object.prototype.hasOwnProperty.call(values, field.id)) continue
+    const value = values[field.id]
+    if (value === undefined) continue
+    cells[field.id] = normalizeCellForField(field, value)
+  }
+  const record: BitableRecord = { id: makeId('rec'), cells }
+  const nextTable: BitableTable = { ...table, records: [...table.records, record] }
+  return {
+    doc: { ...doc, tables: doc.tables.map((item) => (item.id === tableId ? nextTable : item)) },
+    submitted: true,
+    missingFieldIds: [],
+    recordId: record.id,
+  }
 }
 
 export function createBitableTable(name = '任务清单'): BitableTable {
@@ -743,6 +886,9 @@ function normalizeViews(table: Pick<BitableTable, 'views' | 'fields'>): BitableV
       next.dashboardWidgets = Array.isArray(view.dashboardWidgets)
         ? sanitizeDashboardWidgets(view.dashboardWidgets, fields)
         : defaultDashboardWidgets(fields)
+    }
+    if (type === 'form') {
+      next.formConfig = sanitizeBitableFormConfig(view.formConfig, fields)
     }
     views.push(next)
     if (views.length >= MAX_VIEWS) break
@@ -1047,6 +1193,7 @@ export function addBitableView(
       }
     }
     if (type === 'dashboard') view.dashboardWidgets = defaultDashboardWidgets(table.fields)
+    if (type === 'form') view.formConfig = defaultBitableFormConfig(table.fields)
     return { ...table, views: [...views, view] }
   })
 }
@@ -1071,6 +1218,19 @@ export function duplicateBitableView(doc: BitableDoc, tableId: string, viewId: s
       ...(source.sort ? { sort: { ...source.sort } } : {}),
       ...(source.dashboardWidgets
         ? { dashboardWidgets: source.dashboardWidgets.map((widget) => ({ ...widget })) }
+        : {}),
+      ...(source.formConfig
+        ? {
+            formConfig: {
+              ...source.formConfig,
+              ...(source.formConfig.fieldIds
+                ? { fieldIds: [...source.formConfig.fieldIds] }
+                : {}),
+              ...(source.formConfig.requiredFieldIds
+                ? { requiredFieldIds: [...source.formConfig.requiredFieldIds] }
+                : {}),
+            },
+          }
         : {}),
     }
     return {
@@ -1122,6 +1282,7 @@ export function updateBitableView(
     pivotValueFieldId?: string | null
     pivotAggregation?: BitablePivotAggregation | null
     dashboardWidgets?: BitableDashboardWidget[] | null
+    formConfig?: BitableFormConfig | null
   },
 ): BitableDoc {
   return mapTable(doc, tableId, (table) => {
@@ -1200,6 +1361,13 @@ export function updateBitableView(
           next.dashboardWidgets = sanitizeDashboardWidgets(patch.dashboardWidgets, table.fields)
         }
       }
+      if (patch.formConfig !== undefined) {
+        if (patch.formConfig === null) {
+          delete next.formConfig
+        } else {
+          next.formConfig = sanitizeBitableFormConfig(patch.formConfig, table.fields)
+        }
+      }
       if (next.type === 'gantt') {
         const range = defaultGanttFields(table.fields)
         if (!next.startFieldId || !dateIds.has(next.startFieldId)) {
@@ -1242,6 +1410,10 @@ export function updateBitableView(
         next.dashboardWidgets = defaultDashboardWidgets(table.fields)
       }
       if (next.type !== 'dashboard') delete next.dashboardWidgets
+      if (next.type === 'form' && !next.formConfig) {
+        next.formConfig = defaultBitableFormConfig(table.fields)
+      }
+      if (next.type !== 'form') delete next.formConfig
       if (patch.sorts !== undefined) {
         const sorts = sanitizeBitableSortList(patch.sorts, fieldIds)
         if (sorts.length >= 2) {
