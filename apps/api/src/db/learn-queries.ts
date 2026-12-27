@@ -795,6 +795,33 @@ export async function findMyLessons(
 }
 
 /**
+ * 学员学习报告聚合：按全量报名记录统计完成/进行中/平均进度。
+ * 用于学习报告与导出，避免只取前 100 条导致统计失真。
+ */
+export async function getUserLessonReportStats(userId: string): Promise<{
+  total: number
+  completed: number
+  inProgress: number
+  avgProgress: number
+}> {
+  const [row] = await db
+    .select({
+      total: sql<number>`count(*)::int`,
+      completed: sql<number>`count(*) filter (where ${lessonSignUps.status} = 2)::int`,
+      inProgress: sql<number>`count(*) filter (where ${lessonSignUps.status} = 1)::int`,
+      avgProgress: sql<number>`coalesce(round(avg(coalesce(${lessonSignUps.progress}, 0))), 0)::int`,
+    })
+    .from(lessonSignUps)
+    .where(eq(lessonSignUps.userId, userId))
+  return {
+    total: Number(row?.total ?? 0),
+    completed: Number(row?.completed ?? 0),
+    inProgress: Number(row?.inProgress ?? 0),
+    avgProgress: Number(row?.avgProgress ?? 0),
+  }
+}
+
+/**
  * 更新学习进度（0-100）。
  */
 export async function updateProgress(

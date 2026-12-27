@@ -28,8 +28,9 @@ import {
   deleteUploadedPaper,
 } from '../db/edu-extended-queries.js'
 import { findCertificates } from '../db/certificate-queries.js'
-import { findMyExamRecords } from '../db/exam-queries.js'
+import { findAllMyExamRecords } from '../db/exam-queries.js'
 import { findMyLessons } from '../db/learn-queries.js'
+import { getCoreStudyStats } from '../services/edu-study-stats.js'
 import { db } from '../db/index.js'
 import { lessonRecords, eduNotes, eduOfflineRecords, eduUploadedCerts } from '@ihui/database'
 import { exportToExcel } from '../services/excel-export-service.js'
@@ -196,34 +197,7 @@ async function getStudentReportData(
   userId: string,
   dateRange?: { start: string; end: string },
 ): Promise<StudentReportData> {
-  // 课程
-  const lessonsResult = await findMyLessons(userId, { page: 1, pageSize: 100 })
-  const totalLessons = lessonsResult.total
-  const completedLessons = lessonsResult.list.filter((s) => s.status === 2).length
-  const inProgressLessons = lessonsResult.list.filter((s) => s.status === 1).length
-  const avgProgress =
-    lessonsResult.list.length > 0
-      ? Math.round(
-          lessonsResult.list.reduce((sum, s) => sum + (s.progress ?? 0), 0) /
-            lessonsResult.list.length,
-        )
-      : 0
-
-  // 考试
-  const examResult = await findMyExamRecords(userId, { page: 1, pageSize: 100 })
-  const totalExams = examResult.total
-  const passedExams = examResult.list.filter((r) => r.isPassed).length
-  const avgScore =
-    examResult.list.length > 0
-      ? Math.round(
-          examResult.list.reduce((sum, r) => sum + Number(r.score ?? 0), 0) /
-            examResult.list.length,
-        )
-      : 0
-
-  // 证书
-  const certResult = await findCertificates({ page: 1, pageSize: 100, userId, status: 1 })
-  const totalCertificates = certResult.total
+  const coreStats = await getCoreStudyStats(userId)
 
   // 视频学习记录
   const [lrAgg] = await db
@@ -247,14 +221,21 @@ async function getStudentReportData(
     .from(eduNotes)
     .where(and(...notesConds))
 
-  // 线下记录
+  // 线下记录（与笔记一致，dateRange 可选过滤）
+  const offlineConds = [eq(eduOfflineRecords.userId, userId)]
+  if (dateRange) {
+    offlineConds.push(
+      gte(eduOfflineRecords.createdAt, new Date(dateRange.start)),
+      lte(eduOfflineRecords.createdAt, new Date(`${dateRange.end}T23:59:59.999Z`)),
+    )
+  }
   const [offlineAgg] = await db
     .select({
       total: sql<number>`count(*)::int`,
       totalHours: sql<number>`coalesce(sum(${eduOfflineRecords.hours}), 0)::float`,
     })
     .from(eduOfflineRecords)
-    .where(eq(eduOfflineRecords.userId, userId))
+    .where(and(...offlineConds))
 
   // 自传证书
   const [certUploadAgg] = await db
@@ -266,14 +247,7 @@ async function getStudentReportData(
     .where(eq(eduUploadedCerts.userId, userId))
 
   return {
-    lessons: {
-      total: totalLessons,
-      completed: completedLessons,
-      inProgress: inProgressLessons,
-      avgProgress,
-    },
-    exams: { total: totalExams, passed: passedExams, avgScore },
-    certificates: { total: totalCertificates },
+    ...coreStats,
     lessonRecords: {
       totalDuration: lrAgg?.totalDuration ?? 0,
       completedSections: lrAgg?.completedSections ?? 0,
@@ -596,14 +570,14 @@ export const eduPublicRoutes: FastifyPluginAsync = async (server) => {
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
-    const recordsResult = await findMyExamRecords(request.userId!, { page: 1, pageSize: 100 })
+    const records = await findAllMyExamRecords(request.userId!)
     const wrongItems: Array<{
       recordId: string
       questionId: string
       answer: unknown
       isCorrect: boolean
     }> = []
-    for (const record of recordsResult.list) {
+    for (const record of records) {
       const answers = (record.answers ?? []) as Array<{
         questionId: string
         answer: unknown
@@ -635,44 +609,8 @@ export const eduPublicRoutes: FastifyPluginAsync = async (server) => {
   // ----- 学习报告（聚合统计）-----
   server.get('/edu/my-report', async (request, reply) => {
     const userId = request.userId!
-    // 我的课程
-    const lessonsResult = await findMyLessons(userId, { page: 1, pageSize: 100 })
-    const totalLessons = lessonsResult.total
-    const completedLessons = lessonsResult.list.filter((s) => s.status === 2).length
-    const inProgressLessons = lessonsResult.list.filter((s) => s.status === 1).length
-    const avgProgress =
-      lessonsResult.list.length > 0
-        ? Math.round(
-            lessonsResult.list.reduce((sum, s) => sum + (s.progress ?? 0), 0) /
-              lessonsResult.list.length,
-          )
-        : 0
-    // 我的考试
-    const examResult = await findMyExamRecords(userId, { page: 1, pageSize: 100 })
-    const totalExams = examResult.total
-    const passedExams = examResult.list.filter((r) => r.isPassed).length
-    const avgScore =
-      examResult.list.length > 0
-        ? Math.round(
-            examResult.list.reduce((sum, r) => sum + Number(r.score ?? 0), 0) /
-              examResult.list.length,
-          )
-        : 0
-    // 我的证书
-    const certResult = await findCertificates({ page: 1, pageSize: 100, userId, status: 1 })
-    const totalCertificates = certResult.total
-    return reply.send(
-      success({
-        lessons: {
-          total: totalLessons,
-          completed: completedLessons,
-          inProgress: inProgressLessons,
-          avgProgress,
-        },
-        exams: { total: totalExams, passed: passedExams, avgScore },
-        certificates: { total: totalCertificates },
-      }),
-    )
+    const stats = await getCoreStudyStats(userId)
+    return reply.send(success(stats))
   })
 
   // ----- 导出学习报告(PDF / Excel / JSON)-----
