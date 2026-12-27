@@ -5,6 +5,7 @@
 import * as React from 'react'
 import { cn } from '../lib/utils'
 import {
+  fieldFocusRingClass,
   fieldFrameClass,
   fieldHeightClass,
   fieldPaddingXClass,
@@ -39,6 +40,7 @@ import {
 const NativeSelect = React.forwardRef<HTMLSelectElement, React.ComponentProps<'select'>>(
   ({ className, children, ...props }, ref) => {
     const inShell = useInInputShell()
+    const focus = inShell ? '' : fieldFocusRingClass(className)
     return (
       <select
         ref={ref}
@@ -47,7 +49,7 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, React.ComponentProps<'s
           fieldHeightClass(),
           fieldPaddingXClass(),
           fieldTextClass(),
-          fieldFrameClass(className, inShell),
+          fieldFrameClass(className, inShell, focus),
           className,
         )}
         {...props}

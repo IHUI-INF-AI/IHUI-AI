@@ -6,7 +6,13 @@
 
 import * as React from 'react'
 import { cn } from '../lib/utils'
-import { fieldFrameClass, fieldPaddingXClass, fieldTextClass, useInInputShell } from './input'
+import {
+  fieldFocusRingClass,
+  fieldFrameClass,
+  fieldPaddingXClass,
+  fieldTextClass,
+  useInInputShell,
+} from './input'
 
 /**
  * 多行输入框(2026-12-15 补):与 input.tsx 同源的几何薄壳。
@@ -25,6 +31,7 @@ import { fieldFrameClass, fieldPaddingXClass, fieldTextClass, useInInputShell } 
 const Textarea = React.forwardRef<HTMLTextAreaElement, React.ComponentProps<'textarea'>>(
   ({ className, ...props }, ref) => {
     const inShell = useInInputShell()
+    const focus = inShell ? '' : fieldFocusRingClass(className)
     return (
       <textarea
         ref={ref}
@@ -32,7 +39,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, React.ComponentProps<'tex
           'flex w-full bg-transparent py-2 transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50',
           fieldPaddingXClass(),
           fieldTextClass(),
-          fieldFrameClass(className, inShell),
+          fieldFrameClass(className, inShell, focus),
           className,
         )}
         {...props}

@@ -95,13 +95,17 @@ function fieldTextClass(): string | undefined {
  *  - 输入壳内自动去描边与聚焦环,由外层壳独占;
  *  - 独立使用时使用统一的 1px 描边、圆角、控件投影与默认聚焦环。
  */
-function fieldFrameClass(className: string | undefined, inShell: boolean): string {
+function fieldFrameClass(
+  className: string | undefined,
+  inShell: boolean,
+  focusClassName: string = fieldFocusRingClass(className),
+): string {
   if (inShell) return 'rounded-none border-0 shadow-none outline-none focus-visible:outline-none'
   return cn(
     RADIUS_CLASS[INPUT_RADIUS_TIER],
     BORDER_WIDTH_CLASS[INPUT_BORDER_WIDTH_PX],
     'border-line-container shadow-elevation-sm',
-    fieldFocusRingClass(className),
+    focusClassName,
   )
 }
 
@@ -138,6 +142,7 @@ const InputShellProvider = ({ children }: { children: React.ReactNode }) => {
 const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<'input'>>(
   ({ className, type, ...props }, ref) => {
     const inShell = useInInputShell()
+    const focus = inShell ? '' : fieldFocusRingClass(className)
     return (
       <input
         type={type}
@@ -146,7 +151,7 @@ const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<'input'>>(
           fieldHeightClass(),
           fieldPaddingXClass(),
           fieldTextClass(),
-          fieldFrameClass(className, inShell),
+          fieldFrameClass(className, inShell, focus),
           className,
         )}
         ref={ref}
