@@ -85,4 +85,10 @@
   - `use-master-run-pulse.ts` 的 `MasterPulseRun` 补映射后端本就返回的 `goal` 字段。
   - 未新增后端接口/HTTP 动作：三选一沿用既有做法给总管队列塞人话，由总管按 `run_retry`（含 `reassignTo`）/ `run_cancel` 工具链去办；RN 任务屏早已用同一 `buildRunFollowupText` 实现，本轮为 Web 补齐同口径。
   - 测试：`MasterPulseRail.test.tsx` + `MasterSessionTasks.test.tsx` 合计 34 passed；临时排除他席坏文件跑 web tsc，本轮 5 文件 0 条；真实页面（localhost:8801/master，系统管理员，1280×960，点页头「动态」页签）两条失败运行行下方真实出现「原样重试 / 换人重跑 / 我接手」。
-- **下一步（未动）**：P2-3（巨组件拆分）、P2-4 余项（派活进度时间线）、P3（三端逐项对账）。
+- **P2-4-b 已落地（2026-12-27，提交 `9bd0c56471`，派活进度时间线统一为一份公共件）**：P2-4 余项「派活进度时间线」此前只有「派单实况」抽屉里一份 `MasterDispatchTimeline`，运行步骤本身在 Web 三处各画各的（对话内任务坞日志纯文本只取最近 4 步、任务详情弹层卡片行耗时给毫秒数、我的任务展开行箭头行耗时四舍五入成 N 秒）——
+  - 新增 `apps/web/src/components/master/master-run-step-timeline.tsx`：公共件 `MasterRunStepTimeline`（+ `MasterRunStepLike`）画「竖线 + 状态色点 + 智能体名 + 状态词 + 耗时」，缺名字走调用方兜底、缺状态/耗时不补造。
+  - `master-utils.ts` 新增 `masterStatusDotStyle(status)`：色点语义档唯一取自共享层 `masterStatusTone`（在跑/等确认金、成功绿、没跑成红、其余中性灰），Web 只翻成 `master-*` 颜色令牌。
+  - 三处消费方改走同一份：`MasterSessionTaskRow.tsx`（会话任务坞「日志」仍取最近 4 步，数据仍是 `/api/agent-registry/runs/{id}/logs` 的 step 日志）、`shared-master-tasks-run-detail.tsx`（任务详情「执行明细」）、`WebMasterTasksPanel.tsx`（我的任务展开行，移除随之不再用的 `ChevronRight` 导入）。
+  - 复用既有实现零新增文案键：状态词走 `masterRunLabels`（`masterStatusLabelKey`）、智能体名走共享层 `agentDisplayName`（英文角色名译中文）、耗时走共享层 `@ihui/shared/master` 的 `executionDurationLabel`；未新增接口与 HTTP 动作。
+  - 测试：新增 `master-run-step-timeline.test.tsx` 3 条（顺序/名字/状态/耗时、色点语义档、兜底与缺字段不补造），`MasterSessionTasks.test.tsx` 追加 1 条日志画成时间线；与 `SharedMasterTasksRunDetail.test.tsx`、`WebMasterTasksPanel.recap.test.tsx` 合计 4 文件 22 passed；隔离临时 tsconfig 跑 tsc 本轮 7 文件 0 条；真实页面（localhost:8801/master?view=tasks，系统管理员，1280×960）点「已成功 · 分别总结三份周报」详情，「执行明细」真实画出绿点竖线时间线（开发工程师 · 已成功 · 22 秒 / 26 秒 / 10 秒）。
+- **下一步（未动）**：P2-3（巨组件拆分）、P3（三端逐项对账）。
