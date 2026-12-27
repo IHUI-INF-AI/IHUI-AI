@@ -1,7 +1,14 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 import { describe, expect, it } from 'vitest'
 import {
+  buildOpenRouterPriceIndex,
+  matchOpenRouterModelPrice,
   matchSwiftApiGroupRatio,
   parseSwiftApiGroupRatios,
+  resolveOpenRouterCostDecision,
   resolvePackageCostVerification,
 } from '../src/services/provider-cost-sync.js'
 
@@ -98,3 +105,58 @@ describe('provider-cost-sync package pool verification', () => {
     ).toBeNull()
   })
 })
+
+describe('provider-cost-sync OpenRouter interface pricing', () => {
+  const payload = {
+    data: [
+      {
+        id: 'aion-labs/aion-3.0',
+        pricing: { prompt: '0.000003', completion: '0.000006' },
+      },
+      { id: 'openai/gpt-5', pricing: { prompt: '0.00000125', completion: '0.00001' } },
+      { id: 'free/model', pricing: { prompt: '0', completion: '0' } },
+      { id: 'broken/model', pricing: { prompt: 'n/a', completion: '0.000001' } },
+    ],
+  }
+
+  it('parses model-level pricing and matches exact or unique suffix ids', () => {
+    const index = buildOpenRouterPriceIndex(payload)
+    expect(index).not.toBeNull()
+    expect(matchOpenRouterModelPrice('aion-labs/aion-3.0', index!)?.id).toBe('aion-labs/aion-3.0')
+    expect(matchOpenRouterModelPrice('gpt-5', index!)?.id).toBe('openai/gpt-5')
+    expect(matchOpenRouterModelPrice('missing-model', index!)).toBeNull()
+    expect(buildOpenRouterPriceIndex({})).toBeNull()
+  })
+
+  it('refuses ambiguous suffix matches and never guesses', () => {
+    const index = buildOpenRouterPriceIndex({
+      data: [
+        { id: 'vendor-a/shared-model', pricing: { prompt: '0.000001', completion: '0.000002' } },
+        { id: 'vendor-b/shared-model', pricing: { prompt: '0.000003', completion: '0.000004' } },
+      ],
+    })
+    expect(matchOpenRouterModelPrice('shared-model', index!)).toBeNull()
+    expect(matchOpenRouterModelPrice('vendor-a/shared-model', index!)?.id).toBe(
+      'vendor-a/shared-model',
+    )
+  })
+
+  it('converts USD/token interface pricing to cents per 1k tokens with CNY rate', () => {
+    const index = buildOpenRouterPriceIndex(payload)!
+    const price = matchOpenRouterModelPrice('aion-labs/aion-3.0', index)!
+    const decision = resolveOpenRouterCostDecision({ price, usdToCny: 7.2 })
+    expect(decision?.source).toBe('verified_purchase')
+    expect(decision?.costInputPricePer1k).toBe(2.16)
+    expect(decision?.costOutputPricePer1k).toBe(4.32)
+    expect(decision?.evidenceRef).toBe('https://openrouter.ai/api/v1/models#aion-labs/aion-3.0')
+  })
+
+  it('skips zero-priced free models and invalid exchange rates', () => {
+    const index = buildOpenRouterPriceIndex(payload)!
+    const free = matchOpenRouterModelPrice('free/model', index)!
+    expect(resolveOpenRouterCostDecision({ price: free, usdToCny: 7.2 })).toBeNull()
+    const paid = matchOpenRouterModelPrice('openai/gpt-5', index)!
+    expect(resolveOpenRouterCostDecision({ price: paid, usdToCny: 0 })).toBeNull()
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

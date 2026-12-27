@@ -1,6 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​‌‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍‌​‌‌‌‌‌‌‍‍​‌‌‌​​​‍⁠
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * 从上游渠道接口核验采购成本来源（2026-12-27）。
@@ -16,24 +16,28 @@
  *   按套餐 5 元 / 2000 积分 = 0.25 分/积分 折算，且与当前成本列一致。
  * - Trae：模型目录接口返回 upstreamCreditRates（积分/千 token），
  *   按套餐 25 元 / 1000 积分 = 2.5 分/积分 折算，且与当前成本列一致。
+ * - OpenRouter（openrouter.ai/api/v1/models）：使用模型级接口定价（USD/token），
+ *   按实时汇率换算为分/千 token 并同步成本列；免费零价模型不认定。
  */
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { aiModelConfig, aiModelConfigModels } from '@ihui/database'
 import { db } from '../db/index.js'
 import { logger } from '../utils/logger.js'
 import { safeFetch } from '../utils/ssrf-guard.js'
+import { getUsdToCnyRate } from './litellm-price-sync.js'
 import {
   isVerifiedModelCostSource,
   type ModelCostSource,
 } from '@ihui/shared/constants/model-cost-source'
 
 export const SWIFT_API_PRICING_URL = 'https://new.x5m5x.com/api/pricing'
+export const OPENROUTER_MODELS_URL = 'https://openrouter.ai/api/v1/models'
 const SWIFT_PRICING_TIMEOUT_MS = 15_000
 
 const WORKBUDDY_CREDIT_CENTS = 0.25
 const TRAE_CREDIT_CENTS = 2.5
 
-const SYNC_PROVIDERS = ['swiftapi', 'swiftapi_foreign', 'workbuddy', 'trae'] as const
+const SYNC_PROVIDERS = ['swiftapi', 'swiftapi_foreign', 'workbuddy', 'trae', 'openrouter'] as const
 
 type SyncProvider = (typeof SYNC_PROVIDERS)[number]
 
@@ -63,6 +67,22 @@ export interface CostVerificationDecision {
   source: 'verified_purchase' | 'account_pool_package'
   evidenceRef: string
   note: string
+}
+
+export interface OpenRouterModelPrice {
+  id: string
+  promptUsdPerToken: number
+  completionUsdPerToken: number
+}
+
+export interface OpenRouterPriceIndex {
+  byId: Map<string, OpenRouterModelPrice>
+  bySuffix: Map<string, OpenRouterModelPrice[]>
+}
+
+export interface OpenRouterCostDecision extends CostVerificationDecision {
+  costInputPricePer1k: number
+  costOutputPricePer1k: number
 }
 
 function round6(value: number): number {
@@ -140,6 +160,75 @@ export function matchSwiftApiGroupRatio(
   return null
 }
 
+/** 解析 OpenRouter /api/v1/models 返回的模型级上游接口定价（USD/token）。 */
+export function buildOpenRouterPriceIndex(payload: unknown): OpenRouterPriceIndex | null {
+  const root = asRecord(payload)
+  const data = Array.isArray(root?.data) ? root.data : null
+  if (!data) return null
+  const byId = new Map<string, OpenRouterModelPrice>()
+  const bySuffix = new Map<string, OpenRouterModelPrice[]>()
+  for (const item of data) {
+    const rec = asRecord(item)
+    const id = typeof rec?.id === 'string' ? rec.id.trim() : ''
+    const pricing = asRecord(rec?.pricing)
+    const prompt = toFiniteNumber(pricing?.prompt)
+    const completion = toFiniteNumber(pricing?.completion)
+    if (!id || prompt === null || completion === null || prompt < 0 || completion < 0) continue
+    const price: OpenRouterModelPrice = {
+      id,
+      promptUsdPerToken: prompt,
+      completionUsdPerToken: completion,
+    }
+    const lower = id.toLowerCase()
+    byId.set(lower, price)
+    const parts = lower.split('/')
+    for (let i = 1; i < parts.length; i += 1) {
+      const suffix = parts.slice(i).join('/')
+      const list = bySuffix.get(suffix) ?? []
+      list.push(price)
+      bySuffix.set(suffix, list)
+    }
+  }
+  return byId.size > 0 ? { byId, bySuffix } : null
+}
+
+/** 精确命中优先；裸模型名按唯一后缀命中，多候选歧义时不猜。 */
+export function matchOpenRouterModelPrice(
+  modelId: string,
+  index: OpenRouterPriceIndex,
+): OpenRouterModelPrice | null {
+  const normalized = modelId.trim().toLowerCase().replace(/^~/, '')
+  if (!normalized) return null
+  const exact = index.byId.get(normalized)
+  if (exact) return exact
+  const suffix = index.bySuffix.get(normalized)
+  return suffix && suffix.length === 1 ? suffix[0]! : null
+}
+
+/**
+ * 将 OpenRouter 官方模型接口返回的 USD/token 换算成 分/千 token（CNY），
+ * 并与当前成本列对齐；接口返回双零（免费模型）不认定为采购成本。
+ */
+export function resolveOpenRouterCostDecision(args: {
+  price: OpenRouterModelPrice
+  usdToCny: number
+}): OpenRouterCostDecision | null {
+  const { price, usdToCny } = args
+  if (!Number.isFinite(usdToCny) || usdToCny <= 0) return null
+  const input = round6(price.promptUsdPerToken * 100_000 * usdToCny)
+  const output = round6(price.completionUsdPerToken * 100_000 * usdToCny)
+  if (!Number.isFinite(input) || !Number.isFinite(output) || (input <= 0 && output <= 0)) {
+    return null
+  }
+  return {
+    source: 'verified_purchase',
+    costInputPricePer1k: input,
+    costOutputPricePer1k: output,
+    evidenceRef: `${OPENROUTER_MODELS_URL}#${price.id}`,
+    note: `OpenRouter 上游模型接口定价 输入 $${price.promptUsdPerToken}/token、输出 $${price.completionUsdPerToken}/token，按 ${usdToCny} 汇率折算为分/千token`,
+  }
+}
+
 /** 根据模型目录接口写入的积分消耗率与套餐积分单价，核验号池渠道成本列。 */
 export function resolvePackageCostVerification(row: {
   providerCode: string
@@ -200,6 +289,19 @@ async function fetchSwiftApiGroupRatios(): Promise<Record<string, number>> {
   return ratios
 }
 
+async function fetchOpenRouterPriceIndex(): Promise<OpenRouterPriceIndex> {
+  const res = await safeFetch(OPENROUTER_MODELS_URL, {
+    method: 'GET',
+    headers: { accept: 'application/json' },
+    signal: AbortSignal.timeout(SWIFT_PRICING_TIMEOUT_MS),
+  })
+  if (!res.ok) throw new Error(`OpenRouter 模型接口 HTTP ${res.status}`)
+  const payload: unknown = await res.json()
+  const index = buildOpenRouterPriceIndex(payload)
+  if (!index) throw new Error('OpenRouter 模型接口未返回有效的模型定价')
+  return index
+}
+
 function emptyProviderStats(): Record<
   SyncProvider,
   { verified: number; alreadyVerified: number; skipped: number }
@@ -209,6 +311,7 @@ function emptyProviderStats(): Record<
     swiftapi_foreign: { verified: 0, alreadyVerified: 0, skipped: 0 },
     workbuddy: { verified: 0, alreadyVerified: 0, skipped: 0 },
     trae: { verified: 0, alreadyVerified: 0, skipped: 0 },
+    openrouter: { verified: 0, alreadyVerified: 0, skipped: 0 },
   }
 }
 
@@ -219,6 +322,8 @@ function emptyProviderStats(): Record<
 export async function syncProviderCosts(options?: {
   operatorId?: string | null
   fetchSwiftApiGroupRatios?: () => Promise<Record<string, number>>
+  fetchOpenRouterPriceIndex?: () => Promise<OpenRouterPriceIndex>
+  usdToCny?: number
 }): Promise<ProviderCostSyncResult> {
   const now = new Date()
   const fetchedAt = now.toISOString()
@@ -257,6 +362,17 @@ export async function syncProviderCosts(options?: {
     }
   }
 
+  let openRouterIndex: OpenRouterPriceIndex | null = null
+  const hasOpenRouterRows = rows.some((row) => row.providerCode === 'openrouter')
+  if (hasOpenRouterRows) {
+    try {
+      openRouterIndex = await (options?.fetchOpenRouterPriceIndex ?? fetchOpenRouterPriceIndex)()
+    } catch (err) {
+      errors.push(err instanceof Error ? err.message : String(err))
+    }
+  }
+
+  const usdToCny = options?.usdToCny ?? getUsdToCnyRate()
   for (const row of rows) {
     const provider = row.providerCode as SyncProvider
     if (!(provider in providerStats)) continue
@@ -268,6 +384,7 @@ export async function syncProviderCosts(options?: {
     }
 
     let decision: CostVerificationDecision | null = null
+    let costUpdate: { input: number; output: number } | null = null
     if (provider === 'swiftapi' || provider === 'swiftapi_foreign') {
       if (!swiftRatios) {
         stats.skipped++
@@ -287,6 +404,29 @@ export async function syncProviderCosts(options?: {
         evidenceRef: match.evidenceRef,
         note: `上游定价接口 group_ratio 已核验：${match.matchedGroup} = ${match.ratio}；成本列由官方牌价×分组倍率得出`,
       }
+    } else if (provider === 'openrouter') {
+      if (!openRouterIndex) {
+        stats.skipped++
+        continue
+      }
+      const meta = asRecord(row.metadata)
+      const billingMode = typeof meta?.billingMode === 'string' ? meta.billingMode : 'token'
+      if (billingMode !== 'token') {
+        stats.skipped++
+        continue
+      }
+      const price = matchOpenRouterModelPrice(row.modelId, openRouterIndex)
+      if (!price) {
+        stats.skipped++
+        continue
+      }
+      const d = resolveOpenRouterCostDecision({ price, usdToCny })
+      if (!d) {
+        stats.skipped++
+        continue
+      }
+      decision = { source: d.source, evidenceRef: d.evidenceRef, note: d.note }
+      costUpdate = { input: d.costInputPricePer1k, output: d.costOutputPricePer1k }
     } else {
       decision = resolvePackageCostVerification({
         providerCode: provider,
@@ -303,6 +443,8 @@ export async function syncProviderCosts(options?: {
 
     const evidence = decision.evidenceRef.slice(0, 500)
     const note = decision.note.slice(0, 1000)
+    const newIn = costUpdate ? costUpdate.input : row.costInputPricePer1k
+    const newOut = costUpdate ? costUpdate.output : row.costOutputPricePer1k
     await db
       .update(aiModelConfigModels)
       .set({
@@ -310,6 +452,12 @@ export async function syncProviderCosts(options?: {
         costEvidenceRef: evidence,
         costVerifiedAt: now,
         costNote: note,
+        ...(costUpdate
+          ? {
+              costInputPricePer1k: costUpdate.input,
+              costOutputPricePer1k: costUpdate.output,
+            }
+          : {}),
         updatedAt: now,
       })
       .where(eq(aiModelConfigModels.id, row.id))
@@ -321,7 +469,7 @@ export async function syncProviderCosts(options?: {
            new_output_per_1k, change_source, change_tier, ref_model, operator_id, note)
         values
           (${row.modelId}, ${row.configId}, ${row.costInputPricePer1k}, ${row.costOutputPricePer1k},
-           ${row.costInputPricePer1k}, ${row.costOutputPricePer1k},
+           ${newIn}, ${newOut},
            ${'cost_source'}, ${null}, ${null}, ${options?.operatorId ?? null},
            ${`成本来源自动核验为 ${decision.source}；${evidence}；${note}`})
       `,
@@ -345,3 +493,4 @@ export async function syncProviderCosts(options?: {
     providers: providerStats,
   }
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
