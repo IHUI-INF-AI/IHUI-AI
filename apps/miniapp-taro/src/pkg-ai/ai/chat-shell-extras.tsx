@@ -262,6 +262,20 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
         {t('chat.title')}
       </Text>
       <View className="nav-right">
+        {/* 无限画布入口(2026-12-27):与 Web AI 面板画布按钮、RN 聊天画布入口同一能力;
+            小程序此前只有跳转壳、没有任何可见入口,画布实际打不开。 */}
+        <Button
+          variant="bare"
+          ariaLabel="无限画布"
+          hoverClass="opacity-60"
+          onClick={() => Taro.navigateTo({ url: '/pkg-mirror3/agent-canvas/index' })}
+        >
+          <Text
+            style={{ fontSize: taroType.strong.fontSize, fontWeight: FONT_WEIGHTS.semibold }}
+          >
+            画布
+          </Text>
+        </Button>
         {agent ? (
           <Button
             variant="bare"

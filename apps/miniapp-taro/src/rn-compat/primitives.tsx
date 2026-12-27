@@ -52,7 +52,6 @@ import type {
   AccessibilityRole,
   ColorValue,
   GestureResponderEvent,
-  GestureState,
   ImageLoadEventData,
   ImageSourcePropType,
   LayoutChangeEvent,
@@ -157,7 +156,8 @@ export interface RNCompatProps {
   /**
    * responder 族(RN View 的原生事件面)。共享层会直接在 `<Animated.View onResponderRelease>` 上挂
    * 手势回调(ui-native/sheet 的遮罩点穿);不声明这一格,回调形参就没有上下文类型(TS7006)。
-   * 小程序端不派发这几个事件(见 PanResponder 的降级点名),声明位只为让共享层写得出类型。
+   * 原始 responder prop 小程序端不直接派发,声明位为让共享层写得出类型;
+   * 需要拖拽/缩放等手势请使用 PanResponder(已桥接 Taro 触摸事件,见 pan-responder.ts)。
    */
   onStartShouldSetResponder?: (e: GestureResponderEvent) => boolean
   onResponderGrant?: (e: GestureResponderEvent) => void
@@ -1567,45 +1567,8 @@ export function ImageBackground(props: RNBaseProps) {
   )
 }
 
-/**
- * RN 手势Responder 族:小程序的事件模型是 tap/longpress,没有 MoveResponder。
- * 这里给"能编译、能点"的最小实现 —— 拖动/滑动类交互在小程序端需按端能力另写,
- * 本层不假装有(降级在此点名,与 Animated 的"落终值"同一处置纪律)。
- */
-interface PanResponderConfig {
-  onStartShouldSetPanResponder?: (e: GestureResponderEvent, g: GestureState) => boolean
-  onStartShouldSetPanResponderCapture?: (e: GestureResponderEvent, g: GestureState) => boolean
-  onMoveShouldSetPanResponder?: (e: GestureResponderEvent, g: GestureState) => boolean
-  onMoveShouldSetPanResponderCapture?: (e: GestureResponderEvent, g: GestureState) => boolean
-  onPanResponderGrant?: (e: GestureResponderEvent, g: GestureState) => void
-  onPanResponderMove?: (e: GestureResponderEvent, g: GestureState) => void
-  onPanResponderRelease?: (e: GestureResponderEvent, g: GestureState) => void
-  onPanResponderTerminate?: (e: GestureResponderEvent, g: GestureState) => void
-}
-export const PanResponder = {
-  create: (config: PanResponderConfig) => {
-    // 运行时口径不变:仍只读下面这几枚**旧键**(View 的 responder 原始名,不是 PanResponder 的配置名)。
-    // 类型面按 RN 0.86 的 `create(config)` 收口 ⇒ 旧键不在该面上,这里单点断言把它取出来,
-    // 取值行为一行未动(改成读 onStartShouldSetPanResponder 会真的改变手势放行条件)。
-    const legacy = config as PanResponderConfig & {
-      onStartShouldSetResponder?: () => boolean
-      onResponderGrant?: (e: GestureResponderEvent) => void
-      onResponderMove?: (e: GestureResponderEvent) => void
-      onResponderRelease?: (e: GestureResponderEvent) => void
-    }
-    const onStart = legacy.onStartShouldSetResponder
-    return {
-      get panHandlers() {
-        return {
-          onStartShouldSetResponder: onStart ? () => true : undefined,
-          onResponderGrant: legacy.onResponderGrant ?? undefined,
-          onResponderMove: legacy.onResponderMove ?? undefined,
-          onResponderRelease: legacy.onResponderRelease ?? undefined,
-        }
-      },
-    }
-  },
-}
+export { PanResponder } from './pan-responder'
+
 
 export const NativeModules: Record<string, unknown> = {}
 export const DevSettings = {
