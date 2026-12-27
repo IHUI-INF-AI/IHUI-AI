@@ -56,7 +56,7 @@ export interface OfficialRateQuote {
   officialOutputPer1k: number
 }
 
-const VERIFIED_AT = '2026-12-26'
+const VERIFIED_AT = '2026-12-27'
 const USD_CNY = OFFICIAL_LIST_USD_TO_CNY
 
 const dup = (v: number): number => Math.round(v * 1e6) / 1e6
@@ -68,6 +68,8 @@ const XAI_PRICING = 'https://docs.x.ai/docs/models'
 const KIMI_PRICING = 'https://platform.kimi.com/docs/pricing/chat'
 const GLM_PRICING = 'https://docs.bigmodel.cn/cn/guide/start/pricing'
 const QWEN_PRICING = 'https://help.aliyun.com/zh/model-studio/model-pricing'
+const QWEN_CONFIDENTIAL_PRICING = 'https://help.aliyun.com/zh/model-studio/confidential-inference-billing'
+const QWEN_PRIME_PRICING = 'https://help.aliyun.com/zh/model-studio/prime-mode'
 const GEMINI_PRICING = 'https://ai.google.dev/gemini-api/docs/pricing'
 const DEEPSEEK_PRICING = 'https://api-docs.deepseek.com/zh-cn/quick_start/pricing/'
 const MINIMAX_PRICING = 'https://platform.minimaxi.com/docs/guides/pricing-paygo'
@@ -146,10 +148,10 @@ const OFFICIAL_LIST_PRICES: readonly OfficialListPriceEntry[] = [
   usdEntry(['claude-haiku-4-5', 'claude-haiku-4.5'], 1, 5, CLAUDE_PRICING),
   // OpenAI:标准短上下文档,长上下文/快速/批处理档单列
   usdEntry(['gpt-6.3-astra', 'gpt-astra-latest'], 8, 40, OPENAI_PRICING, '短上下文标准价;长上下文 $16/$60'),
-  usdEntry(['gpt-6.2-astra'], 8, 40, OPENAI_PRICING, '短上下文标准价;长上下文 $16/$60'),
-  usdEntry(['gpt-6.2-sol', 'gpt-sol-latest'], 2, 10, OPENAI_PRICING, '短上下文标准价;长上下文 $4/$15'),
-  usdEntry(['gpt-6.1-sol'], 2, 10, OPENAI_PRICING),
-  usdEntry(['gpt-6.1-terra', 'gpt-terra-latest'], 1, 5, OPENAI_PRICING, '短上下文标准价;长上下文 $2/$7.50'),
+  usdEntry(['gpt-6.2-astra', 'gpt-6.2-astra-pro'], 8, 40, OPENAI_PRICING, '短上下文标准价;长上下文 $16/$60;Pro 档同价'),
+  usdEntry(['gpt-6.2-sol', 'gpt-sol-latest', 'gpt-6.2-sol-pro'], 2, 10, OPENAI_PRICING, '短上下文标准价;长上下文 $4/$15;Pro 档同价'),
+  usdEntry(['gpt-6.1-sol', 'gpt-6.1-sol-pro'], 2, 10, OPENAI_PRICING, 'Pro 档同价'),
+  usdEntry(['gpt-6.1-terra', 'gpt-terra-latest', 'gpt-6.1-terra-pro'], 1, 5, OPENAI_PRICING, '短上下文标准价;长上下文 $2/$7.50;Pro 档同价'),
   usdEntry(['gpt-6-luna', 'gpt-luna-latest'], 0.1, 0.5, OPENAI_PRICING, '短上下文标准价;长上下文 $0.20/$0.75'),
   usdEntry(['gpt-6-astra'], 10, 50, OPENAI_PRICING, '历史官方牌价;短上下文 $10/$50,长上下文 $20/$75'),
   usdEntry(['gpt-5.6-sol'], 4, 20, OPENAI_PRICING, '短上下文标准价;Fast 为 $8/$40,长上下文 $8/$30'),
@@ -206,9 +208,11 @@ const OFFICIAL_LIST_PRICES: readonly OfficialListPriceEntry[] = [
   cnyEntry(['kimi-k3.1-pro-highspeed', 'kimi-k3-1-pro-highspeed'], 26, 136, KIMI_PRICING, '不支持 Batch'),
   cnyEntry(['kimi-k2.7-code'], 6.5, 27, KIMI_PRICING),
   cnyEntry(['kimi-k2.7-code-highspeed'], 13, 54, KIMI_PRICING),
+  cnyEntry(['kimi-k2-thinking'], 4, 16, KIMI_PRICING, '官方历史牌价;K2 Thinking 已于 2026-05-25 停用'),
   cnyEntry(['kimi-k2.6'], 6.5, 27, KIMI_PRICING, 'K2 系列计划 2026 年 12 月底下线'),
   cnyEntry(['glm-5.4'], 8, 28, GLM_PRICING),
   cnyEntry(['glm-5.3', 'glm-5p3'], 8, 28, GLM_PRICING),
+  cnyEntry(['glm-5.3-prime'], 16, 56, QWEN_PRIME_PRICING, '阿里云百炼 Prime 高吞吐档官方价;标准 GLM-5.3 的 2 倍'),
   cnyEntry(['glm-5.3-flash', 'glm-5p3-flash'], 0.8, 2.8, GLM_PRICING),
   cnyEntry(['glm-5.3-flashx', 'glm-5.3-flashx-legal'], 2, 7, GLM_PRICING),
   cnyEntry(['glm-5.2'], 8, 28, GLM_PRICING),
@@ -221,7 +225,9 @@ const OFFICIAL_LIST_PRICES: readonly OfficialListPriceEntry[] = [
   cnyEntry(['glm-4-long'], 1, 1, GLM_PRICING),
   cnyEntry(['qwen4-max', 'qwen3.7-max', 'qwen3.7-max-2026-05-20'], 10, 30, QWEN_PRICING),
   cnyEntry(['qwen3.8-max', 'qwen3.8-max-0902', 'qwen3.8-2.4t-a95b'], 12, 36, QWEN_PRICING),
+  cnyEntry(['qwen3.8-max-prime'], 24, 72, QWEN_PRIME_PRICING, '阿里云百炼 Prime 高吞吐档;标准 Qwen3.8 Max 的 2 倍;国际 $4/$12'),
   cnyEntry(['qwen3.8-flash'], 0.8, 2.7, QWEN_PRICING),
+  cnyEntry(['cmaas-qwen3.8-flash'], 3.2, 10, QWEN_CONFIDENTIAL_PRICING, '机密推理按量目录价'),
   cnyEntry(['qwen3.8-27b'], 3, 12, QWEN_PRICING),
   cnyEntry(['qwen3.8-omni-flash'], 0.8, 2.7, QWEN_PRICING, '文本/图片/视频输入与文本输出价;音频输入另计'),
   cnyEntry(
@@ -232,6 +238,7 @@ const OFFICIAL_LIST_PRICES: readonly OfficialListPriceEntry[] = [
     '0-128K 非思考输出价;思考输出 8;128K-256K 2.4/20/24;256K-1M 4.8/48/64',
   ),
   cnyEntry(['qwen-plus-2025-07-14', 'qwen-plus-2025-04-28'], 0.8, 2, QWEN_PRICING, '无阶梯;思考输出 8'),
+  cnyEntry(['qwen-plus-2025-01-25'], 0.8, 2, QWEN_PRICING, '无阶梯;不支持批量推理'),
   cnyEntry(['qwen-max'], 2.4, 9.6, QWEN_PRICING, '仅非思考模式'),
   cnyEntry(['qwen-flash', 'qwen-flash-2025-07-28'], 0.15, 1.5, QWEN_PRICING, '0-128K 档;128K-256K 为 0.6/6'),
   cnyEntry(['qwen3.5-flash', 'qwen3.5-flash-2026-02-23'], 0.2, 2, QWEN_PRICING),
@@ -262,6 +269,41 @@ const OFFICIAL_LIST_PRICES: readonly OfficialListPriceEntry[] = [
   cnyEntry(['qwen-deep-research', 'qwen-deep-research-2025-12-15'], 54, 163, QWEN_PRICING),
   cnyEntry(['tongyi-xiaomi-analysis-flash'], 0.2, 0.4, QWEN_PRICING),
   cnyEntry(['tongyi-xiaomi-analysis-pro'], 1, 2.7, QWEN_PRICING),
+  cnyEntry(
+    ['deepseek-chat'],
+    2,
+    3,
+    DEEPSEEK_PRICING,
+    'DeepSeek-V3.2 旧别名下线前最后官方价(2026-07-24 停用);缓存命中 0.2 元',
+  ),
+  cnyEntry(
+    ['deepseek-chat-v3-0324'],
+    2,
+    8,
+    DEEPSEEK_PRICING,
+    '官方历史牌价(DeepSeek-V3-0324)',
+  ),
+  cnyEntry(
+    ['deepseek-chat-v3.1', 'deepseek-v3.1'],
+    4,
+    12,
+    DEEPSEEK_PRICING,
+    '官方历史牌价(DeepSeek-V3.1);缓存命中 0.5 元',
+  ),
+  cnyEntry(
+    ['deepseek-r1', 'deepseek-r1-0528'],
+    4,
+    16,
+    DEEPSEEK_PRICING,
+    '官方历史牌价(DeepSeek-R1/R1-0528);缓存命中 1 元',
+  ),
+  cnyEntry(
+    ['deepseek-v4-flash-0731'],
+    3,
+    9,
+    DEEPSEEK_PRICING,
+    '2026-08-17 起官方高峰价;空闲 1.5/4.5 元;旧快照已由 V4.1 Flash 承接',
+  ),
   cnyEntry(
     ['deepseek-v4-pro', 'deepseek-v4-pro-0813', 'deepseek-v4-pro-official'],
     9,
@@ -326,7 +368,7 @@ const OFFICIAL_LIST_PRICES: readonly OfficialListPriceEntry[] = [
     HY_PRICING,
     'Hy4.1 flash 与 Hy4 flash 官方同价;腾讯云 API 参数均为 hy4-flash',
   ),
-  cnyEntry(['hy4', 'hy4-preview'], 6, 18, HY_PRICING, 'Hy4 preview 海外价 $0.834/$2.501 折合人民币约 6/18'),
+  cnyEntry(['hy4', 'hy4-preview', 'hy4std'], 6, 18, HY_PRICING, 'Hy4 preview 海外价 $0.834/$2.501 折合人民币约 6/18;hy4std 为 WorkBuddy 的 Hy4 标准档别名'),
   cnyEntry(['hy3'], 1, 4, HY_PRICING),
   cnyEntry(
     ['ernie-light-dt-1.0-intl', 'ernie-light-dt-1.0'],
