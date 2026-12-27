@@ -86,6 +86,19 @@ xcrun simctl install booted "$APP" && xcrun simctl launch booted ai.ihui.mobile 
 - 模拟器 iPhone 17（iOS 26.5）：启动出隐私政策弹窗 → 点「同意并继续」→ 进 IHUI 登录页（邮箱登录 / 验证码登录 / 密码登录、微信登录、第三方登录图标、立即注册、访问令牌入口）
 - 截图存档：`dist/ios/ios-simulator-1-40-8-privacy.png`、`dist/ios/ios-simulator-1-40-8-login.png`（`dist/` 被 `.gitignore` 忽略，属本机交付物）
 
+## 登录闭环：钥匙串授权（2026-12-27 晚补，同日第 10 次构建）
+
+- **现象**：免签名构建能到登录页，但「用访问令牌登录」点下后回到登录页；`xcrun simctl spawn booted log show --last 90s --style compact --predicate 'process == "AI"'` 里抓到 `[rn-auth] initApi: credential storage is unreadable, continuing startup as "no credentials"` 与 `[expo-notifications] ... ERR_NOTIFICATIONS_KEYCHAIN_ACCESS ... code: '-34018'`（errSecMissingEntitlement，缺钥匙串授权）。
+- **根因**：`CODE_SIGNING_ALLOWED=NO` 的免签产物没有钥匙串访问授权 → `expo-secure-store` 的 `getItemAsync/setItemAsync` 直接抛错 → `initApi` 把读失败当「无凭据」；即使 `/api/auth/me` 成功，`setAuth → tokenStore.setToken → setSecureItem` 也会抛、被 `handleTokenLogin` 的 catch 吞掉 → 永远停在登录页。
+- **死路（别再试）**：事后手工 `codesign --force --sign - --entitlements <带 keychain-access-groups>` 补签 → SpringBoard 拒启动 `Code has restricted entitlements, but the validation of its code signature failed`（restricted entitlement 没有描述文件，模拟器也不认）。
+- **正解**：用 xcodebuild 自带的 ad-hoc 签名 `CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=YES CODE_SIGN_IDENTITY=-`（脚本第 6 步已固化）；产物 `codesign -d --entitlements :-` 是空 `<dict/>`，但钥匙串可用、App 正常启动。同时构建前 `xcrun simctl shutdown all`、`-jobs 2`：`-jobs 3` 且模拟器还开着时曾把虚拟机 macOS 干到 kernel panic。
+- **实测（1.40.8 / 104008000，iPhone 17 · iOS 26.5 模拟器）**：
+  - 启动后日志无 `-34018`、无 `rn-auth` 报错；
+  - 新装 App 后向 `<data container>/Library/Application Support/ai.ihui.mobile/RCTAsyncLocalStorage_V1/manifest.json` 写入 `ihui_token`（现签短期令牌）与 `ihui_privacy_policy_accepted="true"` → 冷启动后旧明文被 `secure-store.ts` 的迁移路径自动搬进钥匙串（manifest 里 `ihui_token` 键消失），App 直接进登录后主页：横幅轮播、最近使用、小方卡片「剩余智汇值 50.1 万」、底部 AI 应用 / 社区 / 公司 / 资讯 / 我的；
+  - 再次 terminate + launch：从钥匙串读回令牌，仍直接进主页且数据正常加载（登录态跨冷启动保持）；
+  - 截图存档：`dist/ios/ios-simulator-1-40-8-home-logged-in-1.png`、`-2.png`（本机交付物）。
+- **网络注意**：`fast.aizhs.top:8443` 偶发 TLS 握手被重置（本机与虚拟机都实测约 1/3 次），App 会显示「请求超时 (30s)」+ 重试按钮；重新 launch 或点重试即可恢复，不是 App 缺陷。
+
 ## 已知限制
 
 - 只编 `x86_64` 模拟器切片（受微信 SDK 限制，见坑 1）；在 ARM 的 Mac 上需要 Rosetta 转译跑模拟器，本虚拟机本身是 x86_64，不受影响。

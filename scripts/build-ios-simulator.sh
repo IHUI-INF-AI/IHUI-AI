@@ -18,7 +18,14 @@
 #   2. 版本号/构建号 = 仓库根 app-version.json + scripts/app-version-code.mjs 的 versionToCode
 #                   (1.40.8 → 104008000);Info.plist 必须回填,prebuild 只在生成工程那一刻写死一次
 #   3. 构建参数   = ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO(libWeChatSDK.a 只有真机 arm64 切片,
-#                   模拟器 arm64 链接必挂;x86_64 模拟器切片可链)、-jobs 3(不加时虚拟机 ~25 分钟 kernel panic)
+#                   模拟器 arm64 链接必挂;x86_64 模拟器切片可链)、-jobs 2(虚拟机内存紧,并发高会 kernel panic)
+#   4. 签名       = Xcode 自带 ad-hoc 签名(CODE_SIGNING_ALLOWED=YES / CODE_SIGN_IDENTITY=-),**不得**改回
+#                   CODE_SIGNING_ALLOWED=NO 免签名!2026-12-27 实测:免签构建的 App 没有钥匙串授权,
+#                   expo-secure-store 读写抛 errSecMissingEntitlement(-34018),令牌登录 setAuth→
+#                   setSecureItem 抛错被 catch 吞掉又回登录页(表象"用令牌登录没反应");改用 xcodebuild
+#                   自带签名后(entitlements 为空 dict 但钥匙串可用)登录成功、冷启动保持登录态。
+#                   注意:不能事后手工 codesign 补 keychain-access-groups(restricted entitlement 无描述文件
+#                   会被 SpringBoard 拒启动 "Code has restricted entitlements...")。
 #
 # 用法(在任意目录执行皆可,脚本自推仓库根):
 #   bash scripts/build-ios-simulator.sh
@@ -27,7 +34,7 @@
 #   IHUI_IOS_SIM_SCHEME        scheme 名,默认 AI
 #   IHUI_IOS_SIM_DESTINATION   xcodebuild -destination,默认 'platform=iOS Simulator,name=iPhone 17'
 #   IHUI_IOS_SIM_ARCH          默认 x86_64
-#   IHUI_IOS_SIM_JOBS          默认 3
+#   IHUI_IOS_SIM_JOBS          默认 2(虚拟机内存紧,jobs 3 + 模拟器还开着曾把 macOS 干到 kernel panic)
 #   IHUI_IOS_SIM_DERIVED       默认 apps/mobile-rn/ios/build-sim
 #   IHUI_IOS_SIM_SKIP_DEPS=1   跳过 workspace 依赖闭包重编(确认共享包 dist 还新时才可跳)
 #
@@ -41,7 +48,7 @@ IOS_DIR="$MOBILE/ios"
 SCHEME="${IHUI_IOS_SIM_SCHEME:-AI}"
 DEST="${IHUI_IOS_SIM_DESTINATION:-platform=iOS Simulator,name=iPhone 17}"
 ARCH="${IHUI_IOS_SIM_ARCH:-x86_64}"
-JOBS="${IHUI_IOS_SIM_JOBS:-3}"
+JOBS="${IHUI_IOS_SIM_JOBS:-2}"
 DERIVED="${IHUI_IOS_SIM_DERIVED:-$IOS_DIR/build-sim}"
 
 if ! command -v xcodebuild >/dev/null 2>&1; then
@@ -101,7 +108,10 @@ if [ -n "$PLIST" ] && /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionStr
   echo "[ios-sim] 已回填 $(basename "$(dirname "$PLIST")")/Info.plist → $APP_VERSION ($APP_BUILD)"
 fi
 
-# ── 6) xcodebuild(iphonesimulator, 免签名, x86_64) ───────────────────────────────
+# ── 6) xcodebuild(iphonesimulator, Xcode 自带 ad-hoc 签名, x86_64) ───────────────
+# 构建前先关掉所有模拟器:模拟器（尤其 iOS 26 的 iPhone 17）常驻吃内存,叠加 xcodebuild 并发
+# 曾把虚拟机 macOS 干到 kernel panic(2026-12-27 实测);关机后再编、编完由下面提示重新 boot。
+xcrun simctl shutdown all >/dev/null 2>&1 || true
 WORKSPACE="$(cd "$IOS_DIR" && ls -d ./*.xcworkspace | head -1)"
 echo "[ios-sim] xcodebuild $WORKSPACE -scheme $SCHEME -arch $ARCH -jobs $JOBS"
 cd "$IOS_DIR"
@@ -113,9 +123,9 @@ xcodebuild \
   -destination "$DEST" \
   -derivedDataPath "$DERIVED" \
   -jobs "$JOBS" \
-  CODE_SIGNING_ALLOWED=NO \
-  CODE_SIGNING_REQUIRED=NO \
-  CODE_SIGN_IDENTITY="" \
+  CODE_SIGNING_ALLOWED=YES \
+  CODE_SIGNING_REQUIRED=YES \
+  CODE_SIGN_IDENTITY=- \
   ARCHS="$ARCH" \
   ONLY_ACTIVE_ARCH=NO \
   build
@@ -134,6 +144,12 @@ if [ "$GOT_VER" != "$APP_VERSION" ] || [ "$GOT_BUILD" != "$APP_BUILD" ]; then
   exit 1
 fi
 
+# 签名自检:产物必须是 Xcode 签过名的(免签名构建缺钥匙串授权 → SecureStore 抛 -34018 → 令牌登录必失败)
+if ! codesign -dv "$APP" >/dev/null 2>&1; then
+  echo "[ios-sim] 签名自检失败:产物没有代码签名(免签名构建没有钥匙串授权,登录写 token 会抛 -34018)" >&2
+  exit 1
+fi
+
 # JS 包里的 API 域必须是 eas.json 配的正式域,不能残留本机回环地址
 API_HOST="${EXPO_PUBLIC_API_BASE_URL#*://}"
 API_HITS="$(strings "$APP/main.jsbundle" | grep -c -F "$API_HOST" || true)"
@@ -145,7 +161,8 @@ fi
 
 echo "[ios-sim] 构建成功: $APP"
 echo "[ios-sim] 自检通过: 版本 $GOT_VER ($GOT_BUILD), JS 包命中 $API_HOST ×$API_HITS, 回环 ×$LOOP_HITS"
-echo "[ios-sim] 装机看效果(先确认模拟器已 boot):"
+echo "[ios-sim] 装机看效果(构建前已 shutdown all,先重新把模拟器开机):"
+echo "  xcrun simctl boot 'iPhone 17' 2>/dev/null || true; open -a Simulator"
 echo "  xcrun simctl uninstall booted ai.ihui.mobile || true"
 echo "  xcrun simctl install booted \"$APP\""
 echo "  xcrun simctl launch booted ai.ihui.mobile"
