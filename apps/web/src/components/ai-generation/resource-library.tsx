@@ -6,11 +6,11 @@
 
 import * as React from 'react'
 import Image from 'next/image'
-import { Loader2 } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 
 import {
+  Loading,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -178,7 +178,7 @@ export function ResourceLibrary({ type }: ResourceLibraryProps) {
 
       {isLoading ? (
         <div className="flex items-center gap-2 text-body text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           {t('polling')}
         </div>
       ) : pageItems.length === 0 ? (

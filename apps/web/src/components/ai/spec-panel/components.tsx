@@ -9,7 +9,6 @@ import {
   History,
   Download,
   GitCompare,
-  Loader2,
   Eye,
   EyeOff,
   Play,
@@ -20,7 +19,7 @@ import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { SCOPE_OPTIONS, TAB_OPTIONS } from './constants'
 import type { SpecPanelApi } from './useSpecPanel'
-import { Button, TapTarget, NativeSelect, Input } from '@ihui/ui-react'
+import { Loading, Button, TapTarget, NativeSelect, Input } from '@ihui/ui-react'
 
 export function SpecScopeSelector({ p }: { p: SpecPanelApi }) {
   const { t } = p
@@ -81,7 +80,7 @@ export function SpecScopeSelector({ p }: { p: SpecPanelApi }) {
         )}
       >
         {p.loading ? (
-          <Loader2 className="h-3 w-3 animate-spin" />
+          <Loading iconOnly size="md" className="h-3 w-3" />
         ) : (
           <Sparkles className="h-3 w-3" />
         )}
@@ -135,7 +134,7 @@ export function SpecResultHeader({ p }: { p: SpecPanelApi }) {
             )}
           >
             {p.diffLoading ? (
-              <Loader2 className="h-3 w-3 animate-spin" />
+              <Loading iconOnly size="md" className="h-3 w-3" />
             ) : (
               <GitCompare className="h-3 w-3" />
             )}

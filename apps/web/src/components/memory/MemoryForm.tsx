@@ -7,8 +7,7 @@
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useId, useState, type FormEvent } from 'react'
 import { useTranslations } from 'next-intl'
-import { Button, Input, Textarea, NativeSelect } from '@ihui/ui-react'
-import { Loader2 } from 'lucide-react'
+import { Loading, Button, Input, Textarea, NativeSelect } from '@ihui/ui-react'
 import { MEMORY_SCOPE_OPTIONS, MEMORY_TYPE_OPTIONS } from '@/lib/memory-api'
 import type { MemoryCreateInput } from '@/lib/memory-api'
 import type { MemoryScope, MemoryEntryType } from '@ihui/types'
@@ -180,7 +179,7 @@ export function MemoryForm({ initial, onSubmit, submitLabel }: MemoryFormProps) 
 
       <div className="flex justify-end">
         <Button type="submit" disabled={submitting}>
-          {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+          {submitting && <Loading iconOnly size="md" className="h-4 w-4" />}
           {submitLabelText}
         </Button>
       </div>

@@ -7,7 +7,7 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
-import { ExternalLink, Loader2, Music, Video, X } from 'lucide-react'
+import { ExternalLink, Music, Video, X } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { formatMonthDayTime } from '@/lib/format'
@@ -22,7 +22,7 @@ import {
   MediaTaskStatusBadge,
   type MediaTask,
 } from './task-parts'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { IconDeleteButton } from '@/components/common/row-delete-button'
 
 /**
@@ -114,7 +114,7 @@ export function TaskKanban({
   if (loading) {
     return (
       <div className="flex items-center justify-center py-10 text-muted-foreground">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         {t('loading')}
       </div>
     )
@@ -251,7 +251,7 @@ function TaskKanbanCard({
             data-testid={`kanban-cancel-${task.task_id || task.id}`}
           >
             {cancelling ? (
-              <Loader2 className="h-2.5 w-2.5 animate-spin" />
+              <Loading iconOnly size="md" className="h-2.5 w-2.5" />
             ) : (
               <X className="h-2.5 w-2.5" />
             )}

@@ -5,7 +5,8 @@
 'use client'
 
 import * as React from 'react'
-import { Check, ChevronRight, CircleDashed, Loader2, Minus, TriangleAlert, X } from 'lucide-react'
+import { Check, ChevronRight, CircleDashed, Minus, TriangleAlert, X } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 import type { LucideIcon } from 'lucide-react'
 import { SEMANTIC_ICON_COMPONENTS } from '@/lib/generated/semantic-icons'
 import { useTranslations } from 'next-intl'
@@ -177,9 +178,8 @@ export function StreamStatusIcon({
   switch (status) {
     case 'running':
       return (
-        <Loader2
+        <Loading iconOnly size="md"
           className={cn(ICON_CLASS, 'animate-spin text-foreground', className)}
-          aria-hidden
         />
       )
     case 'success':

@@ -9,10 +9,10 @@ import { useI18n, t as tStatic } from '../../i18n'
 
 import { StyleSheet, Text, View } from 'react-native'
 import { ListDialog } from '../common/ListDialog'
-import { Loader2, Mic } from 'lucide-react-native'
+import { Mic } from 'lucide-react-native'
 import { tokens } from '../../theme/active-tokens'
 import { ICON_SIZES, rnType, rnSpacing } from '@ihui/design-tokens'
-import { Button } from '@ihui/ui-native'
+import { Button, Loading } from '@ihui/ui-native'
 import { ErrorToast } from '@ihui/rn-app'
 
 /** TTS 语音类型选项(P1.1 转语音 Modal,真实 TTS 已接入) */
@@ -177,7 +177,7 @@ export function VoicePanel({
           accessibilityLabel={realtimeLabel}
         >
           {realtimeState === 'connecting' ? (
-            <Loader2 size={ICON_SIZES.md} color={tokens.text.secondary} />
+            <Loading size={ICON_SIZES.md} color={tokens.text.secondary} />
           ) : (
             <Mic size={ICON_SIZES.md} color={tokens.text.primary} />
           )}
@@ -197,7 +197,7 @@ export function VoicePanel({
               accessibilityLabel={turnBusy ? t('chat.thinkingShort') : t('voice.holdToTalk')}
             >
               {turnBusy ? (
-                <Loader2 size={ICON_SIZES.md} color={tokens.text.secondary} />
+                <Loading size={ICON_SIZES.md} color={tokens.text.secondary} />
               ) : (
                 <Mic size={ICON_SIZES.md} color={tokens.text.primary} />
               )}

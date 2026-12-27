@@ -35,9 +35,8 @@ import {
   GitCommit,
   Upload,
   Download,
-  Loader2,
 } from 'lucide-react'
-import { TapTarget, Button, Textarea } from '@ihui/ui-react'
+import { Loading, TapTarget, Button, Textarea } from '@ihui/ui-react'
 
 export function SourceControlPanel() {
   const t = useTranslations('ide')
@@ -357,7 +356,7 @@ export function SourceControlPanel() {
           className="h-auto mt-1 flex w-full items-center justify-center gap-1 rounded-md bg-foreground py-1 text-label text-background hover:bg-foreground/90 disabled:opacity-50"
         >
           {committing ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loading iconOnly size="md" className="h-3.5 w-3.5" />
           ) : (
             <Check className="h-3.5 w-3.5" />
           )}

@@ -8,7 +8,6 @@ import * as React from 'react'
 import {
   Check,
   X,
-  Loader2,
   FileText,
   MessageSquarePlus,
   Eye,
@@ -19,6 +18,7 @@ import {
 } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -542,7 +542,7 @@ export function InlineDiffCard({
               className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-label font-medium disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isApplying ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loading iconOnly size="md" className="h-3.5 w-3.5" />
               ) : (
                 <Check className="h-3.5 w-3.5" />
               )}

@@ -5,8 +5,8 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import { Button } from '@ihui/ui-react'
-import { Check, ChevronDown, Loader2, Users } from 'lucide-react'
+import { Loading, Button } from '@ihui/ui-react'
+import { Check, ChevronDown, Users } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import {
   DropdownMenu,
@@ -110,7 +110,7 @@ export function AgentPicker({ variant = 'pill' }: { variant?: 'pill' | 'row' }) 
                   <Users className={COMPOSER_MENU_ROW_ICON_CLASS} />
                   <span className="min-w-0 flex-1 truncate">{t('agentPicker.label')}</span>
                   {isLoading ? (
-                    <Loader2 className="agent-picker-loading h-3.5 w-3.5 shrink-0 animate-spin text-muted-foreground" />
+                    <Loading iconOnly size="md" className="agent-picker-loading h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                   ) : (
                     <span
                       className={cn(
@@ -127,7 +127,7 @@ export function AgentPicker({ variant = 'pill' }: { variant?: 'pill' | 'row' }) 
                 <>
                   <Users className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                   {isLoading ? (
-                    <Loader2 className="agent-picker-loading h-3.5 w-3.5 shrink-0 animate-spin text-muted-foreground" />
+                    <Loading iconOnly size="md" className="agent-picker-loading h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                   ) : (
                     <span className="agent-picker-label min-w-0 max-w-[6rem] truncate">
                       {selectedLabel}

@@ -5,9 +5,9 @@
 'use client'
 
 import * as React from 'react'
-import { Button, Textarea } from '@ihui/ui-react'
+import { Loading, Button, Textarea } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
-import { Loader2, GitCommit, ArrowDownToLine } from 'lucide-react'
+import { GitCommit, ArrowDownToLine } from 'lucide-react'
 import { toast } from '@/components/common'
 import { Modal } from '@/components/feedback'
 import { useEnvironmentInfoStore } from '@/stores/environment-info'
@@ -126,7 +126,7 @@ export function EnvironmentCommitDialog() {
             data-testid="env-commit-only"
           >
             {busy === 'commit' ? (
-              <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+              <Loading iconOnly size="md" className="h-3 w-3" />
             ) : (
               <GitCommit className="h-3 w-3" aria-hidden />
             )}
@@ -142,7 +142,7 @@ export function EnvironmentCommitDialog() {
             data-testid="env-commit-push"
           >
             {busy === 'push' ? (
-              <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+              <Loading iconOnly size="md" className="h-3 w-3" />
             ) : (
               <ArrowDownToLine className="h-3 w-3" aria-hidden />
             )}

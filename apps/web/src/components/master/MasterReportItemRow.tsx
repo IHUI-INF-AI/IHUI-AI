@@ -9,7 +9,6 @@
  */
 
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
 
 import {
   canRequestReportFollowup,
@@ -24,7 +23,7 @@ import {
   type MasterReportItem,
   type MasterReportSuggesting,
 } from '@ihui/shared/master'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { formatSessionTime } from './master-chat-panel-types'
 import { reportDotClass } from './master-report-inbox-model'
 import { ReportHighlightedText } from './MasterReportHighlightedText'
@@ -108,7 +107,7 @@ export function ReportItemRow({
             onClick={() => onExecute(item)}
             className="mt-1.5 gap-1 border border-line-container px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
           >
-            {running ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> : null}
+            {running ? <Loading iconOnly size="md" className="h-3 w-3" /> : null}
             {executing
               ? t('execRequesting')
               : liveRunning
@@ -163,7 +162,7 @@ export function ReportItemRow({
             }}
             className="mt-1.5 gap-1 border border-line-container px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
           >
-            {followupRunning ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> : null}
+            {followupRunning ? <Loading iconOnly size="md" className="h-3 w-3" /> : null}
             {followupRunning ? t('suggestRunning') : suggested ? t('suggestDone') : t('suggestAsk')}
           </Button>
         ) : null}

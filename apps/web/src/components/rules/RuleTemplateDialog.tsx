@@ -7,7 +7,6 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
@@ -15,7 +14,7 @@ import type { RuleTemplate, RuleTemplatesResponse } from './types'
 import { matchTypeLabel, priorityVariant } from '@/stores/rules'
 import { useRules } from '@/hooks/use-rules'
 import type { RuleInput } from '@ihui/types'
-import { Badge, Button, CloseButton } from '@ihui/ui-react'
+import { Loading, Badge, Button, CloseButton } from '@ihui/ui-react'
 
 interface RuleTemplateDialogProps {
   onClose: () => void
@@ -87,7 +86,7 @@ function RuleTemplateDialog({ onClose }: RuleTemplateDialogProps) {
 
         {loading ? (
           <div className="empty-state-center">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
             {t('loadingTemplates')}
           </div>
         ) : error ? (

@@ -16,7 +16,6 @@ import {
   BookOpen,
   Bot,
   Command,
-  Loader2,
   Plug,
   RotateCcw,
   Send,
@@ -30,7 +29,7 @@ import { buildWsUrl } from '@/lib/ws-url'
 import { useAuthStore } from '@/stores/auth'
 import { cn } from '@/lib/utils'
 import { isRecord } from '@ihui/shared/utils/record-guard'
-import { Button, TapTarget, Textarea } from '@ihui/ui-react'
+import { Loading, Button, TapTarget, Textarea } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { createClientId } from '@/lib/client-id'
 interface AgentRow {
@@ -351,7 +350,7 @@ export function AgentPanel() {
           <div className="max-h-32 overflow-y-auto rounded-md">
             {loadingAgents ? (
               <div className="flex items-center gap-2 px-3 py-3 text-label text-muted-foreground">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loading iconOnly size="md" className="h-3.5 w-3.5" />
                 {t('loading')}
               </div>
             ) : loadError ? (
@@ -404,7 +403,7 @@ export function AgentPanel() {
 
           {loadingDetail ? (
             <div className="flex items-center gap-2 text-caption text-muted-foreground">
-              <Loader2 className="h-3 w-3 animate-spin" />
+              <Loading iconOnly size="md" className="h-3 w-3" />
               {t('loadingCapabilities')}
             </div>
           ) : (

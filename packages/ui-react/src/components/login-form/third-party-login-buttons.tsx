@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { Loader2 } from 'lucide-react'
+import { Loading } from '../loading'
 
 import { reorderByPriority } from '@ihui/shared/auth/login-region-policy'
 import { Button } from '../button'
@@ -62,7 +62,7 @@ export function sortByPlatformPriority<T extends { key: ThirdPartyPlatform }>(
  *   - 标题:"第三方登录" + 居中文本(uppercase + text-muted-foreground)
  *   - 网格:grid grid-cols-3 gap-3(3 列)
  *   - 每个按钮:Button variant="outline" h-10 内含 icon + span label
- *   - 加载中:<Loader2 className="h-4 w-4 animate-spin" />
+ *   - 加载中:<Loading iconOnly size="md" className="h-4 w-4" />
  *   - forceDisabled:加 grayscale opacity-50
  *   - mono 图标:dark:invert
  *
@@ -172,7 +172,7 @@ function FeaturedPlatformButton({
       data-testid={`third-party-featured-${provider.key}`}
     >
       {isBusy ? (
-        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+        <Loading iconOnly size="md" className="h-4 w-4" />
       ) : (
         <>
           {/* brightness-0 invert:把彩色品牌图标反白,保证绿底上可见(仅主推大按钮场景) */}
@@ -248,7 +248,7 @@ function ThirdPartyGrid({
               data-testid={`third-party-${p.key}`}
             >
               {isBusy ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                <Loading iconOnly size="md" className="h-4 w-4" />
               ) : (
                 <span
                   className={cn(

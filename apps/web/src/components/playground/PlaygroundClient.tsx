@@ -13,8 +13,8 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
-import { Send, Loader2, Eraser } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Send, Eraser } from 'lucide-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { callPlayground } from '@/lib/playground-api'
 import { usePlaygroundHistory } from '@/hooks/use-playground-history'
 import { MessageEditor } from './MessageEditor'
@@ -122,7 +122,7 @@ export function PlaygroundClient() {
       <div className="flex items-center gap-2">
         <Button onClick={handleSend} disabled={isStreaming}>
           {isStreaming ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="h-4 w-4" />
           ) : (
             <Send className="h-4 w-4" />
           )}

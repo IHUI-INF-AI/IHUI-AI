@@ -10,7 +10,6 @@ import {
   Download,
   FileText,
   History,
-  Loader2,
   Maximize2,
   MessageSquare,
   Minimize2,
@@ -20,7 +19,7 @@ import {
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import dynamic from 'next/dynamic'
-import { Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
+import { Loading, Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
 import { toast } from '@/components/common'
 import { cn } from '@/lib/utils'
 import {
@@ -537,7 +536,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                         className="gap-1.5"
                       >
                         {printPreparing ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
+                          <Loading iconOnly size="md" className="h-4 w-4" />
                         ) : (
                           <Printer className="h-4 w-4" />
                         )}
@@ -710,7 +709,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                 ) : null}
                 {loading ? (
                   <div className="empty-state-center">
-                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                    <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
                     {t('loading')}
                   </div>
                 ) : failed ? (

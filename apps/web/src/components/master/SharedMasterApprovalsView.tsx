@@ -7,9 +7,9 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Check, Loader2, RefreshCw, ShieldAlert, X } from 'lucide-react'
+import { Check, RefreshCw, ShieldAlert, X } from 'lucide-react'
 
-import { Button, Card, CardContent, Input } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, Input } from '@ihui/ui-react'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { masterApi } from './master-api'
@@ -169,7 +169,7 @@ export function SharedMasterApprovalsView() {
 
         {loading && items.length === 0 ? (
           <div className="flex items-center justify-center py-12 text-muted-foreground">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
             {t('common.loading')}
           </div>
         ) : error && items.length === 0 ? (

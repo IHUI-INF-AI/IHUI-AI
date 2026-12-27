@@ -7,8 +7,8 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { ArrowRight, Code, FileText, Loader2, Newspaper, Plus, RefreshCw } from 'lucide-react'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { ArrowRight, Code, FileText, Newspaper, Plus, RefreshCw } from 'lucide-react'
+import { Loading, Button, TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
@@ -409,7 +409,7 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
                 className="h-auto gap-1 px-1.5 py-0.5 text-size-caption text-muted-foreground [&_svg]:size-3"
               >
                 {reloading ? (
-                  <Loader2 className="h-3 w-3 animate-spin" />
+                  <Loading iconOnly size="md" className="h-3 w-3" />
                 ) : (
                   <RefreshCw className="h-3 w-3" />
                 )}
@@ -430,7 +430,7 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
                 className="h-auto gap-1 px-1.5 py-0.5 text-size-caption text-muted-foreground [&_svg]:size-3"
               >
                 {pluginsReloading ? (
-                  <Loader2 className="h-3 w-3 animate-spin" />
+                  <Loading iconOnly size="md" className="h-3 w-3" />
                 ) : (
                   <RefreshCw className="h-3 w-3" />
                 )}
@@ -611,7 +611,7 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
       <div className="thin-scroll max-h-[320px] space-y-0.5 overflow-y-auto">
         {loading && (
           <div className="flex items-center justify-center gap-1.5 py-6 text-label text-muted-foreground">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loading iconOnly size="md" className="h-3.5 w-3.5" />
             <span>{t('loading')}</span>
           </div>
         )}
@@ -704,7 +704,7 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
             )}
             {aiSkillsLoading && (
               <div className="flex items-center justify-center gap-1.5 py-6 text-label text-muted-foreground">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loading iconOnly size="md" className="h-3.5 w-3.5" />
                 <span>{t('loading')}</span>
               </div>
             )}

@@ -6,9 +6,9 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, Sparkles, Loader2, Target, Zap, Lock, FileText, Wrench } from 'lucide-react'
+import { ArrowLeft, Sparkles, Target, Zap, Lock, FileText, Wrench } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Loading, Button, TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
@@ -394,7 +394,7 @@ export function SlashCommandPalette({
                 </span>
                 {/* skill 分组 loading 状态(2026-07-29 立) */}
                 {group.items.some((c) => c.loading) && (
-                  <Loader2 className="ml-auto h-3 w-3 animate-spin text-muted-foreground/60" />
+                  <Loading iconOnly size="md" className="ml-auto h-3 w-3 text-muted-foreground/60" />
                 )}
               </div>
               {/* 分组命令项 */}

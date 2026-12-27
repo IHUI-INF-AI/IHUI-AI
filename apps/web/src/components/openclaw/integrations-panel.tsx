@@ -8,9 +8,10 @@ import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
-import { Plug, PlugZap, Plus, Loader2, Radio } from 'lucide-react'
+import { Plug, PlugZap, Plus, Radio } from 'lucide-react'
 
 import {
+  Loading,
   Button,
   Input,
   Label,
@@ -132,7 +133,7 @@ export function IntegrationsPanel() {
         <CardContent>
           {channelsQuery.isLoading ? (
             <div className="flex items-center justify-center py-6 text-muted-foreground">
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
             </div>
           ) : merged.length === 0 ? (
             <p className="rounded-md bg-muted/40 px-3 py-6 text-center text-body text-muted-foreground">
@@ -279,7 +280,7 @@ function AddChannelDialog() {
               {t('confirmDeleteChannel')}
             </Button>
             <Button type="submit" disabled={!type || !name.trim() || createMutation.isPending}>
-              {createMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+              {createMutation.isPending && <Loading iconOnly size="md" className="h-4 w-4" />}
               {t('addChannel')}
             </Button>
           </DialogFooter>

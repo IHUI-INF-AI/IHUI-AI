@@ -7,7 +7,7 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Activity, History, Loader2, ThumbsDown, ThumbsUp, TrendingUp } from 'lucide-react'
+import { Activity, History, ThumbsDown, ThumbsUp, TrendingUp } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
@@ -22,7 +22,7 @@ import {
   type RuleStats,
 } from './types'
 import type { Rule } from '@ihui/types'
-import { Button, CloseButton, TapTarget, Textarea } from '@ihui/ui-react'
+import { Loading, Button, CloseButton, TapTarget, Textarea } from '@ihui/ui-react'
 import { HitsBarChart, SatisfactionPie, StatCard } from './RuleDetailCharts'
 
 interface RuleDetailDialogProps {
@@ -215,7 +215,7 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
 
         {loading ? (
           <div className="empty-state-center">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
             {tCommon('loading')}
           </div>
         ) : tab === 'stats' ? (

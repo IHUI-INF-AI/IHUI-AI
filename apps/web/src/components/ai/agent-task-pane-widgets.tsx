@@ -6,10 +6,10 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Ban, Check, ChevronDown, ChevronRight, Loader2, Maximize2 } from 'lucide-react'
+import { Ban, Check, ChevronDown, ChevronRight, Maximize2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { stepDecisionLabel, stepDecisionState } from '@ihui/shared/chat'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { TruncatedText } from '@/components/common'
 import { Tooltip } from '@/components/feedback'
 import type { AgentPlanStepEvent } from '@/hooks/use-agent-runtime'
@@ -39,7 +39,7 @@ export function MinimizedSummaryBar({
       role="status"
       aria-live="polite"
     >
-      <Loader2 className="h-3 w-3 animate-spin text-primary" aria-hidden />
+      <Loading iconOnly size="md" className="h-3 w-3 text-primary" />
       <span className="font-medium text-foreground">{t('minimizedRunning')}</span>
       <span className="text-muted-foreground">·</span>
       <span className="text-muted-foreground">
@@ -105,7 +105,7 @@ export function RuntimeStepRow({ step }: { step: AgentPlanStepEvent }) {
       ) : step.status === 'blocked' ? (
         <Ban className="h-3 w-3 shrink-0 text-amber-500" aria-hidden />
       ) : (
-        <Loader2 className="h-3 w-3 shrink-0 animate-spin text-primary" aria-hidden />
+        <Loading iconOnly size="md" className="h-3 w-3 shrink-0 text-primary" />
       )}
       <span className="w-5 shrink-0 text-right tabular-nums text-muted-foreground/60">
         {step.stepIndex + 1}

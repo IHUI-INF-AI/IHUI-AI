@@ -12,9 +12,9 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, Pencil } from 'lucide-react'
+import { Pencil } from 'lucide-react'
 
-import { Textarea, Input } from '@ihui/ui-react'
+import { Loading, Textarea, Input } from '@ihui/ui-react'
 import { MasterButton } from './master-button'
 import { MASTER_FOCUS_RING } from './master-form-fields'
 import { MasterInlineNotice } from './master-inline-notice'
@@ -182,7 +182,7 @@ export function MasterRoleEditDialog({
 
         {loading ? (
           <p className="mt-5 flex items-center gap-1.5 text-size-label text-master-ink-faint">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loading iconOnly size="md" className="h-3.5 w-3.5" />
             {t('roleLoading')}
           </p>
         ) : loaded ? (
@@ -254,7 +254,7 @@ export function MasterRoleEditDialog({
             {t('roleCancel')}
           </MasterButton>
           <MasterButton tone="inkSolid" size="label" type="submit" disabled={!canSave}>
-            {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+            {saving && <Loading iconOnly size="md" className="h-3.5 w-3.5" />}
             {saving ? t('roleSaving') : t('roleSave')}
           </MasterButton>
         </div>

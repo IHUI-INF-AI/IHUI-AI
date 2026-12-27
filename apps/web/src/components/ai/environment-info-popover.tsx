@@ -14,7 +14,6 @@ import {
   FileDiff,
   GitBranch,
   GitCommit,
-  Loader2,
   Monitor,
   Plus,
   RefreshCw,
@@ -24,7 +23,7 @@ import {
 import { useTranslations } from 'next-intl'
 import { truncateText } from '@ihui/shared/utils/truncate'
 import { cn } from '@/lib/utils'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Loading, Button, TapTarget } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { useRouter } from 'next/navigation'
 import { useEnvironmentInfoStore } from '@/stores/environment-info'
@@ -127,7 +126,7 @@ export function EnvironmentInfoPopover() {
             className="flex items-center gap-1.5 px-3 py-4 text-muted-foreground"
             data-testid="env-info-loading"
           >
-            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+            <Loading iconOnly size="md" className="h-3.5 w-3.5" />
             <span>{t('loading')}</span>
           </div>
         )}
@@ -512,7 +511,7 @@ function LocalServersSection({
         >
           {probing && servers === null ? (
             <div className="flex items-center gap-1.5" data-testid="env-info-local-servers-probing">
-              <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+              <Loading iconOnly size="md" className="h-3 w-3" />
               <span>{t('loading')}</span>
             </div>
           ) : !servers || servers.length === 0 ? (

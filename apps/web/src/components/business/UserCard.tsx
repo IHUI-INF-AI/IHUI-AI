@@ -5,11 +5,11 @@
 'use client'
 
 import * as React from 'react'
-import { UserPlus, UserCheck, Loader2 } from 'lucide-react'
+import { UserPlus, UserCheck } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { Avatar } from '@/components/data'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 
 interface UserCardProps {
   avatar?: string
@@ -84,7 +84,7 @@ function UserCardImpl({
           aria-busy={followPending}
         >
           {followPending ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="h-4 w-4" />
           ) : followed ? (
             <UserCheck className="h-4 w-4" />
           ) : (

@@ -45,7 +45,6 @@ import {
   RotateCcw,
   SquareTerminal,
   Columns2,
-  Loader2,
   GitPullRequest,
   MoreHorizontal,
   Check,
@@ -62,7 +61,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 // 2026-11-16 立:浮层与视口边缘的统一安全间距(单一源)
 import { FLOATING_VIEWPORT_PADDING_PX } from '@ihui/shared/ui/floating-layer-spec'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Loading, Button, TapTarget } from '@ihui/ui-react'
 import { toast } from '@/components/common/Toaster'
 import {
   isDocumentPictureInPictureSupported,
@@ -4122,7 +4121,7 @@ export function AISidePanel() {
                         }}
                       >
                         {creatingDraftPR ? (
-                          <Loader2 className={cn(MENU_ITEM_ICON_CLASS, 'animate-spin')} />
+                          <Loading iconOnly size="md" className={cn(MENU_ITEM_ICON_CLASS, 'animate-spin')} />
                         ) : (
                           <GitPullRequest className={MENU_ITEM_ICON_CLASS} />
                         )}

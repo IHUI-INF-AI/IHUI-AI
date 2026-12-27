@@ -4,7 +4,7 @@
 
 'use client'
 
-import { Loader2, Package, FileCheck } from 'lucide-react'
+import { Package, FileCheck } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { formatRelativeTime } from '@/lib/date-utils'
@@ -13,7 +13,7 @@ import { CitationBar } from '@/components/ai/progress-sections/citation-bar'
 import { TruncatedText } from '@/components/common/TruncatedText'
 import { openWorkspaceFileInIde } from '@/lib/workspace-file-open'
 import type { DeliverableFileChange, TaskDeliverables } from '@/types/agent-delivery'
-import { TapTarget } from '@ihui/ui-react'
+import { Loading, TapTarget } from '@ihui/ui-react'
 
 /**
  * DeliveryReviewPanel — D27(2026-09-20 立)交付审查视图核心面板。
@@ -123,7 +123,7 @@ export function DeliveryReviewPanel({ deliverables, loading = false }: DeliveryR
           className="flex items-center justify-center gap-1.5 py-6 text-label text-muted-foreground"
           data-testid="delivery-review-loading"
         >
-          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+          <Loading iconOnly size="md" className="h-3.5 w-3.5" />
           <span>{t('loading')}</span>
         </div>
       )

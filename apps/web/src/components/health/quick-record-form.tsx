@@ -11,9 +11,9 @@ import { formatDateTimeLocalInput } from '@/lib/format'
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Loading, Button, NativeSelect } from '@ihui/ui-react'
 import { createHealthRecord } from '@ihui/api-client'
 import { HEALTH_METRICS, HEALTH_METRIC_BY_KEY, type HealthMetricKey } from '@ihui/shared/health'
 
@@ -153,7 +153,7 @@ export function QuickRecordForm({ onCreated }: QuickRecordFormProps) {
         <span className="font-[weight:inherit] text-label text-destructive">{error}</span>
         <Button size="sm" disabled={saving} onClick={() => void submit()}>
           {saving ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loading iconOnly size="md" className="h-3.5 w-3.5" />
           ) : (
             <Plus className="h-3.5 w-3.5" />
           )}

@@ -20,10 +20,11 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import * as React from 'react'
-import { Loader2, Pencil, Play, Plus } from 'lucide-react'
+import { Pencil, Play, Plus } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
 import {
+  Loading,
   Button,
   Dialog,
   DialogContent,
@@ -507,7 +508,7 @@ export function BrowserTaskTemplateEditor({
                     {t('pictureInPicture.templateCancel')}
                   </Button>
                   <Button type="button" onClick={() => void save()} disabled={saving}>
-                    {saving && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
+                    {saving && <Loading iconOnly size="md" className="mr-1 h-4 w-4" />}
                     {t('pictureInPicture.templateSave')}
                   </Button>
                 </div>

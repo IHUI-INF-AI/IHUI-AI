@@ -14,11 +14,11 @@
  */
 
 import * as React from 'react'
-import { Loader2, Server, X } from 'lucide-react'
+import { Server, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import type { RemoteAuthMethod, RemoteHost } from './remote-hosts'
-import { Button, TapTarget, Textarea, Input } from '@ihui/ui-react'
+import { Loading, Button, TapTarget, Textarea, Input } from '@ihui/ui-react'
 
 const INPUT_CLS =
   'h-9 w-full rounded-md border border-line-container bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-line-focus focus:outline-none'
@@ -228,7 +228,7 @@ export function RemoteHostForm({
           disabled={busy || loading}
           className="flex items-center gap-1.5 rounded-md bg-cta px-3.5 py-2 text-label font-medium text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
         >
-          {busy || loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+          {busy || loading ? <Loading iconOnly size="md" className="h-3.5 w-3.5" /> : null}
           {t('saveConnect')}
         </Button>
         <TapTarget

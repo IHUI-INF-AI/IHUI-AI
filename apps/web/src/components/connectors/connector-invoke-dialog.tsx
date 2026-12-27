@@ -6,7 +6,7 @@
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
-import { Loader2, Play, ShieldAlert } from 'lucide-react'
+import { Play, ShieldAlert } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 import { useTranslations } from 'next-intl'
 
@@ -16,6 +16,7 @@ import {
   type ConnectorInvokeResult,
 } from '@ihui/api-client/endpoints/connectors'
 import {
+  Loading,
   Badge,
   Button,
   Dialog,
@@ -205,7 +206,7 @@ export function ConnectorInvokeDialog({ entry, open, onOpenChange }: Props) {
             disabled={running || operations.length === 0 || !!operation?.disabled}
           >
             {running ? (
-              <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+              <Loading iconOnly size="md" className="mr-1.5 h-3.5 w-3.5" />
             ) : (
               <Play className="mr-1.5 h-3.5 w-3.5" />
             )}

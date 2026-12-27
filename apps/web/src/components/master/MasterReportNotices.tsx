@@ -9,11 +9,10 @@
  * 2026-12-18 从 MasterReportInbox.tsx 拆出。
  */
 
-import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { reportBatchSkipReasonLabel } from '@ihui/shared/master'
-import { TapTarget } from '@ihui/ui-react'
+import { Loading, TapTarget } from '@ihui/ui-react'
 import type { BatchReceiptState } from './master-report-inbox-model'
 import type { useMasterReportBatch } from './use-master-report-batch'
 import type { useMasterReportInbox } from './use-master-report-inbox'
@@ -87,9 +86,8 @@ export function MasterReportNotices({
           role="status"
           className="mx-1 mb-1.5 flex items-start gap-1.5 rounded-md bg-master-soft px-2 py-1.5 text-size-caption leading-5 text-master-ink-subtle"
         >
-          <Loader2
-            className="mt-0.5 h-3 w-3 shrink-0 animate-spin text-master-ink-muted"
-            aria-hidden
+          <Loading iconOnly size="md"
+            className="mt-0.5 h-3 w-3 shrink-0 text-master-ink-muted"
           />
           <span>
             {t('suggestingMany', { count: v.suggestingByReport.size })}

@@ -9,9 +9,10 @@ import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
-import { Clock, Webhook, Plug, Plus, Loader2 } from 'lucide-react'
+import { Clock, Webhook, Plug, Plus } from 'lucide-react'
 
 import {
+  Loading,
   Button,
   Input,
   Label,
@@ -133,7 +134,7 @@ function CronSection({ items }: { items: CronJobItem[] }) {
                   {t('confirmDeleteCron')}
                 </Button>
                 <Button type="submit" disabled={createMutation.isPending}>
-                  {createMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                  {createMutation.isPending && <Loading iconOnly size="md" className="h-4 w-4" />}
                   {t('addCronJob')}
                 </Button>
               </DialogFooter>
@@ -283,7 +284,7 @@ function WebhookSection({ items }: { items: WebhookItem[] }) {
                   {t('confirmDeleteWebhook')}
                 </Button>
                 <Button type="submit" disabled={createMutation.isPending}>
-                  {createMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                  {createMutation.isPending && <Loading iconOnly size="md" className="h-4 w-4" />}
                   {t('addWebhook')}
                 </Button>
               </DialogFooter>
@@ -420,7 +421,7 @@ function HookSection({ items }: { items: HookItem[] }) {
                   {t('confirmDeleteHook')}
                 </Button>
                 <Button type="submit" disabled={createMutation.isPending}>
-                  {createMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                  {createMutation.isPending && <Loading iconOnly size="md" className="h-4 w-4" />}
                   {t('addHook')}
                 </Button>
               </DialogFooter>
@@ -492,7 +493,7 @@ export function AutomationPanel() {
       </TabsList>
       {isLoading ? (
         <div className="flex items-center justify-center py-10 text-muted-foreground">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         </div>
       ) : (
         <>

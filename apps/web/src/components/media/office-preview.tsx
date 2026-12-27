@@ -9,7 +9,7 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
-import { ExternalLink, Loader2, Sparkles, Circle } from 'lucide-react'
+import { ExternalLink, Sparkles, Circle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
   reviewDocumentBlocks,
@@ -30,7 +30,7 @@ import {
 } from './preview-view-switch'
 import { PptxPreview } from './pptx-visual'
 import type { WorkBook } from 'xlsx'
-import { TapTarget, Button } from '@ihui/ui-react'
+import { Loading, TapTarget, Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { HoverPreviewCard } from '@/components/ai/progress-sections/hover-preview-card'
 import {
@@ -504,7 +504,7 @@ function XlsxGrid({
   if (!state.book) {
     return (
       <p className="flex items-center gap-1.5 p-3 text-label text-muted-foreground">
-        <Loader2 className="h-3 w-3 animate-spin" />
+        <Loading iconOnly size="md" className="h-3 w-3" />
         {t('officeLoading')}
       </p>
     )
@@ -933,7 +933,7 @@ export function OfficePreview({
                   className="h-auto flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-violet-700 transition-colors hover:bg-violet-50 disabled:opacity-60 dark:text-violet-300 dark:hover:bg-violet-950/40"
                 >
                   {aiReviewBusy ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <Loading iconOnly size="md" className="h-3.5 w-3.5" />
                   ) : (
                     <Sparkles className="h-3.5 w-3.5" />
                   )}
@@ -994,7 +994,7 @@ export function OfficePreview({
           )}
           {status === 'loading' && (
             <p className="flex items-center gap-1.5 p-3 text-label text-muted-foreground">
-              <Loader2 className="h-3 w-3 animate-spin" />
+              <Loading iconOnly size="md" className="h-3 w-3" />
               <span>{t('officeLoading')}</span>
             </p>
           )}

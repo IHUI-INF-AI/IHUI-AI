@@ -14,10 +14,10 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Bot, Cable, FileText, ListTodo, Loader2, Puzzle, X } from 'lucide-react'
+import { Bot, Cable, FileText, ListTodo, Puzzle, X } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 
-import { Button, TapTarget, Textarea } from '@ihui/ui-react'
+import { Loading, Button, TapTarget, Textarea } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { PortalPanel } from '@/components/feedback/portal-panel'
@@ -253,7 +253,7 @@ export function UnifiedSuggestionPanel({
                 </span>
                 {section.status === 'loading' && (
                   <>
-                    <Loader2 className="h-3 w-3 animate-spin text-muted-foreground/60" />
+                    <Loading iconOnly size="md" className="h-3 w-3 text-muted-foreground/60" />
                     <span className="text-size-badge text-muted-foreground/60">
                       {t('loadingLabel')}
                     </span>

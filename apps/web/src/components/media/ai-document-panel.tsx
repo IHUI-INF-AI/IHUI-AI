@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { Check, Copy, Loader2, Send, Sparkles, X } from 'lucide-react'
+import { Check, Copy, Send, Sparkles, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { fetchApi } from '@/lib/api'
@@ -13,7 +13,7 @@ import { streamOfficeAnalyze } from '@ihui/api-client'
 import { AI_ANALYZE_EXTS, previewExtOf } from '@/lib/file-preview-kind'
 import { bitableToPlainText, parseBitable } from './bitable-model'
 import { MarkdownBody } from '@/components/docs/markdown-body'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Loading, Button, TapTarget } from '@ihui/ui-react'
 import { useCopyFeedback } from '@/hooks/use-copy-feedback'
 
 type AiAnalyzeMode = 'summary' | 'keypoints' | 'qa'
@@ -404,7 +404,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
         {loading ? (
           <div className="font-[weight:inherit] flex items-center gap-2 rounded-lg p-3 text-label text-muted-foreground">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loading iconOnly size="md" className="h-3.5 w-3.5" />
             {t('aiReading')}
           </div>
         ) : null}
@@ -488,7 +488,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
             aria-label={t('aiSend')}
             variant="icon-muted"
           >
-            {loading ? <Loader2 className="animate-spin" /> : <Send />}
+            {loading ? <Loading iconOnly size="md" /> : <Send />}
           </Button>
         </div>
       </form>

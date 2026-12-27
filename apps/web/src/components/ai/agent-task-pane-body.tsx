@@ -8,7 +8,6 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import {
   ChevronDown,
-  Loader2,
   Package,
   ShieldAlert,
   ShieldCheck,
@@ -40,7 +39,7 @@ import { AgentTaskPlanList } from './agent-task-plan-list'
 import { DeliveryReviewPanel } from '@/components/agents/DeliveryReviewPanel'
 import { ReviewStatsBar, RuntimeStepRow } from './agent-task-pane-widgets'
 import type { FailedAgentSummary } from './progress-sections/failed-agent-summary'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 
 export const EMPTY_TOOLS: readonly AgentToolCall[] = Object.freeze(
   [] as AgentToolCall[],
@@ -171,9 +170,8 @@ export function AgentTaskPaneBody(props: AgentTaskPaneBodyProps) {
           data-testid="pane-waiting-for-plan"
           aria-live="polite"
         >
-          <Loader2
-            className="h-3 w-3 shrink-0 animate-spin text-primary"
-            aria-hidden
+          <Loading iconOnly size="md"
+            className="h-3 w-3 shrink-0 text-primary"
             data-testid="pane-waiting-spinner"
           />
           <span>{t('waitingForPlan')}</span>
@@ -339,7 +337,7 @@ export function AgentTaskPaneBody(props: AgentTaskPaneBodyProps) {
                 data-testid="pane-current-task-summary"
                 data-task-kind={currentTask.kind}
               >
-                <Loader2 className="h-3 w-3 shrink-0 animate-spin text-primary" aria-hidden />
+                <Loading iconOnly size="md" className="h-3 w-3 shrink-0 text-primary" />
                 <TruncatedText value={currentTask.label} className="min-w-0 flex-1" />
               </div>
             )}

@@ -7,7 +7,7 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useAiTask } from '@/lib/ai-task-query'
 import * as React from 'react'
-import { Loader2 } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
@@ -108,7 +108,7 @@ export function ImageGenFreepik() {
           </div>
           {status !== 'COMPLETED' && status !== 'FAILED' ? (
             <div className="flex items-center gap-2 text-body text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
               {t('polling')}
             </div>
           ) : null}

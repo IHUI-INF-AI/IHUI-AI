@@ -9,10 +9,10 @@ import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
 import { toast } from '@/components/common'
 
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -220,7 +220,7 @@ export function McpQuickCall({ serverId: fixedServerId }: McpQuickCallProps) {
 
       {serverId && toolsLoading && (
         <div className="flex justify-center py-6">
-          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+          <Loading iconOnly size="md" className="h-5 w-5 text-muted-foreground" />
         </div>
       )}
 
@@ -260,7 +260,7 @@ export function McpQuickCall({ serverId: fixedServerId }: McpQuickCallProps) {
 
       {callMutation.isPending && (
         <div className="flex items-center justify-center gap-2 py-4 text-body text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           {t('executing')}
         </div>
       )}

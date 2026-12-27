@@ -15,9 +15,8 @@ import {
   ChevronLeft,
   ChevronRight,
   ImageOff,
-  Loader2,
 } from 'lucide-react'
-import { CloseButton, Button, TapTarget } from '@ihui/ui-react'
+import { Loading, CloseButton, Button, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 // CSP img-src 收窄后,所有外部 http(s) 图片必须走同源代理 /api/media/image,否则被 CSP 拦
 import { toMediaImageUrl } from '@/lib/media-proxy'
@@ -118,7 +117,7 @@ export function ImageViewer({
       data-image-viewer-state="loading"
       className="absolute inset-0 flex items-center justify-center gap-1.5 text-label text-muted-foreground"
     >
-      <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+      <Loading iconOnly size="md" className="h-4 w-4" />
       {t('loading')}
     </span>
   )

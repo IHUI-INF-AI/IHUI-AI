@@ -19,10 +19,10 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { ChevronRight, Clock, Loader2, Plus, ShieldCheck, X } from 'lucide-react'
+import { ChevronRight, Clock, Plus, ShieldCheck, X } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Loading, Button, TapTarget } from '@ihui/ui-react'
 import { MasterScheduleComposer } from './MasterScheduleComposer'
 import { MasterScheduleItemRow } from './MasterScheduleItemRow'
 import { useMasterSchedule } from './use-master-schedule'
@@ -200,7 +200,7 @@ function MasterScheduleDialogBody({
         <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
           {s.items === null && !s.unavailable ? (
             <p className="inline-flex items-center gap-2 text-size-label text-master-ink-subtle">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+              <Loading iconOnly size="md" className="h-3.5 w-3.5" />
               {t('loading')}
             </p>
           ) : s.unavailable ? (

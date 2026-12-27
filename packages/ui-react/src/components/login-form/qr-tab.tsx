@@ -8,13 +8,13 @@ import * as React from 'react'
 import {
   QrCode,
   ExternalLink,
-  Loader2,
   MessageCircle,
   Building2,
   MapPin,
   Plane,
   RefreshCw,
 } from 'lucide-react'
+import { Loading } from '../loading'
 
 import { Button } from '../button'
 import { cn } from '../../lib/utils'
@@ -179,7 +179,7 @@ export function QrTab({
               data-testid="qr-open-web"
             >
               {loading ? (
-                <Loader2 className="mr-1 h-3 w-3 animate-spin" aria-hidden="true" />
+                <Loading iconOnly size="md" className="mr-1 h-3 w-3" />
               ) : (
                 <ExternalLink className="mr-1 h-3 w-3" aria-hidden="true" />
               )}

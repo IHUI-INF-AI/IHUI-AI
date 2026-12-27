@@ -17,7 +17,6 @@ import {
   FileText,
   ImagePlus,
   Italic,
-  Loader2,
   Plus,
   Palette,
   RotateCcw,
@@ -34,7 +33,7 @@ import {
   X,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Button, Textarea, NativeSelect, Input } from '@ihui/ui-react'
+import { Loading, Button, Textarea, NativeSelect, Input } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { toast } from '@/components/common'
 import { downloadBlob } from '@/lib/download'
@@ -3762,7 +3761,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
             className="gap-1.5"
             data-testid="pptx-edit-save"
           >
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+            {saving ? <Loading iconOnly size="md" className="h-4 w-4" /> : <Save className="h-4 w-4" />}
             {saving ? t('generating') : t('saveAsPpt')}
           </Button>
         </div>
@@ -3771,7 +3770,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
       <div className="flex min-h-0 flex-1">
         {loading ? (
           <div className="empty-state-center flex-1">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
             {t('preparing')}
           </div>
         ) : loadError ? (

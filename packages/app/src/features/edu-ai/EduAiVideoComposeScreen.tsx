@@ -14,7 +14,6 @@ import {
   FileText,
   Film,
   Images,
-  Loader2,
   RefreshCw,
   Subtitles,
 } from 'lucide-react-native'
@@ -28,7 +27,7 @@ import { PageShell } from '../../components/PageShell'
 import { EmptyState } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 
-import { Button, Tappable, openExternal } from '@ihui/ui-native'
+import { Button, Loading, Tappable, openExternal } from '@ihui/ui-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
 /** 步骤名/状态与 packages/api-client/src/endpoints/edu-ai.ts VideoComposeStep* 逐字段同形(结构兼容,薄壳直传)。 */
 export type EduAiVideoStepName = EduVideoComposeStep
@@ -324,7 +323,7 @@ export function EduAiVideoComposeScreen({
               onPress={onCreate}
             >
               {creating ? (
-                <Loader2 size={ICON_SIZES.md} color={tk.brand.ctaForeground} strokeWidth={2} />
+                <Loading size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
               ) : (
                 <Clapperboard size={ICON_SIZES.md} color={tk.brand.ctaForeground} strokeWidth={2} />
               )}
@@ -434,7 +433,7 @@ export function EduAiVideoComposeScreen({
                         onPress={() => onRegenerate(viewTask.id, stepKey)}
                       >
                         {isRegenerating ? (
-                          <Loader2 size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
+                          <Loading size={ICON_SIZES.md} color={tk.text.secondary} />
                         ) : (
                           <RefreshCw
                             size={ICON_SIZES.md}

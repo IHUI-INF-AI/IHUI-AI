@@ -12,7 +12,6 @@ import {
   BarChart3,
   FlaskConical,
   LayoutTemplate,
-  Loader2,
   Plus,
   ScrollText,
   Sparkles,
@@ -22,7 +21,7 @@ import {
 import { useRules } from '@/hooks/use-rules'
 import { useRulesStore } from '@/stores/rules'
 import type { Rule } from '@ihui/types'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 
 import { RuleItem } from './RuleItem'
 import { RuleEditDialog } from './RuleEditDialog'
@@ -100,7 +99,7 @@ export function RulesManager() {
 
       {loading ? (
         <div className="flex items-center justify-center py-16 text-muted-foreground">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {tCommon('loading')}
         </div>
       ) : error ? (

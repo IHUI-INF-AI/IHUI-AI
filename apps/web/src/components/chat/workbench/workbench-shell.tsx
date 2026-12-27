@@ -30,7 +30,7 @@ import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Columns2, Loader2, Plus } from 'lucide-react'
+import { Columns2, Plus } from 'lucide-react'
 
 import { PaneSplitContainer } from '@/components/ai/pane-split-container'
 import { ChatPaneProvider } from '@/stores/chat-pane-context'
@@ -38,7 +38,7 @@ import { useAiPanelStore } from '@/stores/ai-panel'
 import { usePaneSplitStore } from '@/stores/pane-split'
 import { useChatPaneSync } from '@/hooks/use-chat-pane-sync'
 import { cn } from '@/lib/utils'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { plainTitleText } from '@ihui/shared/utils/conversation-title-text'
 import { sortPinnedFirst } from '@ihui/shared/utils/conversation-org'
 import {
@@ -241,7 +241,7 @@ export function WorkbenchShell({ conversationId }: WorkbenchShellProps) {
           </div>
           {isLoading ? (
             <div className="flex items-center justify-center gap-2 py-8 text-label text-muted-foreground">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+              <Loading iconOnly size="md" className="h-3.5 w-3.5" />
               {t('loading')}
             </div>
           ) : (

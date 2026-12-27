@@ -11,7 +11,6 @@ import {
   Cable,
   Check,
   FileText,
-  Loader2,
   Mic,
   Package,
   Plus,
@@ -34,7 +33,7 @@ import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { Tooltip } from '@/components/feedback'
 import { createPortal } from 'react-dom'
 import type { PromptTemplate } from '@/hooks/use-slash-action'
-import { TapTarget } from '@ihui/ui-react'
+import { Loading, TapTarget } from '@ihui/ui-react'
 
 // 子面板只在用户切到对应模式时加载，避免把技能库/模板/录音整套低频 UI 塞进首屏主包。
 const PromptTemplates = dynamic(
@@ -499,7 +498,7 @@ export function AddMenuPopover(props: {
                     className={MENU_ITEM_CLASS}
                   >
                     {compacting ? (
-                      <Loader2 className={cn(MENU_ITEM_ICON_CLASS, 'animate-spin')} />
+                      <Loading iconOnly size="md" className={cn(MENU_ITEM_ICON_CLASS, 'animate-spin')} />
                     ) : (
                       <Scissors className={MENU_ITEM_ICON_CLASS} />
                     )}

@@ -10,7 +10,6 @@ import {
   Bot,
   Play,
   Square,
-  Loader2,
   AlertCircle,
   CheckCircle2,
   FileText,
@@ -29,7 +28,7 @@ import { permissionDecisionWord } from '@ihui/shared/chat'
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 // 2026-09-14 接线 CollapsibleOutput 孤儿组件(规划 5.8 长输出折叠):运行时输出不再裸 pre-wrap 撑爆面板
 import { CollapsibleOutput } from '@/components/ai/collapsible-output'
-import { Button, TapTarget, Textarea } from '@ihui/ui-react'
+import { Loading, Button, TapTarget, Textarea } from '@ihui/ui-react'
 
 interface AgentRuntimePanelProps {
   className?: string
@@ -194,9 +193,9 @@ export function AgentRuntimePanel({ className }: AgentRuntimePanelProps) {
             </Tooltip>
           )}
           {status === 'running' && (
-            <Loader2
+            <Loading iconOnly size="md"
               data-testid="status-running"
-              className="h-3.5 w-3.5 animate-spin text-primary"
+              className="h-3.5 w-3.5 text-primary"
             />
           )}
           {status === 'completed' && (
@@ -365,7 +364,7 @@ export function AgentRuntimePanel({ className }: AgentRuntimePanelProps) {
                 className="inline-flex items-center gap-1 rounded-md bg-cta px-3 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90 disabled:opacity-40"
               >
                 {pausePending ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <Loading iconOnly size="md" className="h-3.5 w-3.5" />
                 ) : (
                   <Pause className="h-3.5 w-3.5" />
                 )}
@@ -379,7 +378,7 @@ export function AgentRuntimePanel({ className }: AgentRuntimePanelProps) {
                 className="inline-flex items-center gap-1 rounded-md bg-cta px-3 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90 disabled:opacity-40"
               >
                 {pausePending ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <Loading iconOnly size="md" className="h-3.5 w-3.5" />
                 ) : (
                   <Play className="h-3.5 w-3.5" />
                 )}

@@ -5,7 +5,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, RefreshCw } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 
 import {
   authorizeWecomRobot,
@@ -13,7 +13,7 @@ import {
   listWecomRobotTools,
 } from '@ihui/api-client/endpoints/connectors'
 import { Badge } from '@/components/data'
-import { Button, Input } from '@ihui/ui-react'
+import { Loading, Button, Input } from '@ihui/ui-react'
 
 import { PlatformIcon } from './platform-icon'
 
@@ -115,7 +115,7 @@ export function WecomRobotSection() {
           onClick={() => void submit()}
           disabled={busy || !config.trim()}
         >
-          {busy ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
+          {busy ? <Loading iconOnly size="md" className="mr-1.5 h-3.5 w-3.5" /> : null}
           {t('wecomRobotSubmit')}
         </Button>
         {status?.authorized ? (

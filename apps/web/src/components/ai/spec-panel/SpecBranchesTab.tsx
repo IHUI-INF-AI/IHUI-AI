@@ -3,13 +3,13 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 // Spec 模式面板:版本树标签页(2026-07-23 超越创新)
-import { GitBranch, GitMerge, GitCompare, Square, Loader2, History } from 'lucide-react'
+import { GitBranch, GitMerge, GitCompare, Square, History } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import type { SpecPanelApi } from './useSpecPanel'
 import { BRANCH_STATUS_BADGE, BRANCH_STATUS_LABEL } from './constants'
 import { DiffView } from './components'
-import { Button, NativeSelect, Input } from '@ihui/ui-react'
+import { Loading, Button, NativeSelect, Input } from '@ihui/ui-react'
 
 export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
   const { t } = p
@@ -51,7 +51,7 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
           )}
         >
           {p.branchLoading ? (
-            <Loader2 className="h-3 w-3 animate-spin" />
+            <Loading iconOnly size="md" className="h-3 w-3" />
           ) : (
             <GitBranch className="h-3 w-3" />
           )}

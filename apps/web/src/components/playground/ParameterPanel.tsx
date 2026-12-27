@@ -11,8 +11,9 @@
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, RefreshCw } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -142,7 +143,7 @@ export function ParameterPanel({
               aria-label={t('refreshModelsAria')}
             >
               {loadingModels ? (
-                <Loader2 className="h-3 w-3 animate-spin" />
+                <Loading iconOnly size="md" className="h-3 w-3" />
               ) : (
                 <RefreshCw className="h-3 w-3" />
               )}

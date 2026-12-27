@@ -10,7 +10,6 @@ import { useTranslations } from 'next-intl'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import {
   Check,
-  Loader2,
   MessageSquare,
   RefreshCw,
   RotateCcw,
@@ -18,7 +17,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react'
-import { Button, Textarea } from '@ihui/ui-react'
+import { Loading, Button, Textarea } from '@ihui/ui-react'
 
 import {
   createDocumentAnnotation,
@@ -327,7 +326,7 @@ export function DocumentAnnotationsPanel({
             className="gap-1 px-2 text-size-caption"
           >
             {submitting ? (
-              <Loader2 className="h-3 w-3 animate-spin" />
+              <Loading iconOnly size="md" className="h-3 w-3" />
             ) : (
               <Send className="h-3 w-3" />
             )}
@@ -345,7 +344,7 @@ export function DocumentAnnotationsPanel({
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
         {loading ? (
           <div className="font-[weight:inherit] flex items-center justify-center py-8 text-label text-muted-foreground">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
             {t('loading')}
           </div>
         ) : roots.length === 0 ? (
@@ -450,7 +449,7 @@ export function DocumentAnnotationsPanel({
                         onClick={() => void submitReply(root.id)}
                       >
                         {replyBusy ? (
-                          <Loader2 className="h-3 w-3 animate-spin" />
+                          <Loading iconOnly size="md" className="h-3 w-3" />
                         ) : (
                           <Send className="h-3 w-3" />
                         )}

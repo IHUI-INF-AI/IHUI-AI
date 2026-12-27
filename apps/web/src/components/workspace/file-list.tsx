@@ -4,12 +4,12 @@
 
 'use client'
 
-import { Download, FileText, FileCode, Loader2, Eye } from 'lucide-react'
+import { Download, FileText, FileCode, Eye } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { formatDate } from '@/lib/date-utils'
 import { MARKDOWN_CONVERT_EXTS, previewExtOf } from '@/lib/file-preview-kind'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { formatFileSize } from '@ihui/shared/utils/format'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
@@ -105,7 +105,7 @@ export function FileList({
                             disabled={isConverting}
                           >
                             {isConverting ? (
-                              <Loader2 className="h-4 w-4 animate-spin" />
+                              <Loading iconOnly size="md" className="h-4 w-4" />
                             ) : (
                               <FileCode className="h-4 w-4" />
                             )}
@@ -129,7 +129,7 @@ export function FileList({
                           disabled={isDownloading}
                         >
                           {isDownloading ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
+                            <Loading iconOnly size="md" className="h-4 w-4" />
                           ) : (
                             <Download className="h-4 w-4" />
                           )}

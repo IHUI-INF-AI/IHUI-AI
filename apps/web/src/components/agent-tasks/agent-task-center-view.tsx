@@ -22,7 +22,6 @@ import {
   Folder,
   Info,
   ListChecks,
-  Loader2,
   MessageSquare,
   PencilLine,
   Plus,
@@ -37,7 +36,7 @@ import {
   XCircle,
 } from 'lucide-react'
 
-import { Badge, Button, TapTarget, Input } from '@ihui/ui-react'
+import { Loading, Badge, Button, TapTarget, Input } from '@ihui/ui-react'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { Tooltip } from '@/components/feedback'
 import { LocalFolderPicker } from '@/components/workspace/local-folder-picker'
@@ -533,7 +532,7 @@ export function TaskDetail({
         {task.status === 'running' ? (
           <div className="mt-4 space-y-2">
             <div className="flex items-center gap-2 rounded-lg bg-muted/30 p-3 text-label text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin text-amber-500" />
+              <Loading iconOnly size="md" className="h-4 w-4 text-amber-500" />
               {outcome.kind === 'running' ? outcomeText(task, t) : t('summaryRunning')}
             </div>
             {/* 保留原 AgentTasksPanel 的“中途插话”能力：运行中的任务不必切到技术面板。 */}
@@ -560,7 +559,7 @@ export function TaskDetail({
                 data-testid="agent-task-inject"
               >
                 {injecting ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <Loading iconOnly size="md" className="h-3.5 w-3.5" />
                 ) : (
                   <Send className="h-3.5 w-3.5" />
                 )}
@@ -580,7 +579,7 @@ export function TaskDetail({
           {task.status === 'running' ? (
             <Button variant="outline" size="sm" onClick={onStop} disabled={stopping}>
               {stopping ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loading iconOnly size="md" className="h-3.5 w-3.5" />
               ) : (
                 <Square className="h-3.5 w-3.5" />
               )}

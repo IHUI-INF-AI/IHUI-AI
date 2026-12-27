@@ -7,11 +7,11 @@
  * 分域探测 / 按域接入入口挂在分组头部。
  */
 import * as React from 'react'
-import { ChevronDown, ChevronRight, Loader2, Plug, Radar } from 'lucide-react'
+import { ChevronDown, ChevronRight, Plug, Radar } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { Badge } from '@/components/data'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 
 import type { CoverageApi, CoverageDomain, CoverageProbeItem } from './types'
 import { CoverageApiRow } from './api-row'
@@ -73,7 +73,7 @@ export function CoverageDomainTree({
           onClick={() => onProbeDomain(domain.key)}
         >
           {probing ? (
-            <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+            <Loading iconOnly size="md" className="mr-1.5 h-3.5 w-3.5" />
           ) : (
             <Radar className="mr-1.5 h-3.5 w-3.5" />
           )}

@@ -9,9 +9,10 @@
 // 支持展开单文件 diff(复用 DiffPreview);确认后才由父级执行恢复。
 
 import * as React from 'react'
-import { Loader2, Check, ChevronDown, AlertTriangle } from 'lucide-react'
+import { Check, ChevronDown, AlertTriangle } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import {
+  Loading,
   Button,
   Badge,
   Dialog,
@@ -113,7 +114,7 @@ export function CheckpointRollbackConfirm({
         <div className="min-h-0 flex-1 overflow-auto">
           {loading && (
             <div className="flex items-center gap-2 py-8 text-body text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              <Loading iconOnly size="md" className="h-4 w-4" />
               <span>{t('rollbackConfirmLoading')}</span>
             </div>
           )}
@@ -228,7 +229,7 @@ export function CheckpointRollbackConfirm({
             disabled={confirming || loading || error !== null}
           >
             {confirming ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              <Loading iconOnly size="md" className="h-4 w-4" />
             ) : (
               <Check className="h-4 w-4" aria-hidden />
             )}

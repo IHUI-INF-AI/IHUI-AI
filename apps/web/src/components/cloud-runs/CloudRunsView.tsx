@@ -6,9 +6,9 @@
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
-import { Clock, Loader2, RefreshCw, Cloud, FileText } from 'lucide-react'
+import { Clock, RefreshCw, Cloud, FileText } from 'lucide-react'
 
 import { getCloudRun, listCloudRuns } from '@ihui/api-client'
 import { useTopBarBack } from '@/stores/topbar-back'
@@ -185,7 +185,7 @@ export function CloudRunsView() {
           className="inline-flex items-center gap-2 rounded-md border border-line-container px-3 py-1.5 text-body transition hover:bg-muted disabled:opacity-40"
         >
           {loading ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="h-4 w-4" />
           ) : (
             <RefreshCw className="h-4 w-4" />
           )}
@@ -201,7 +201,7 @@ export function CloudRunsView() {
 
       {loading && !data ? (
         <div className="flex items-center justify-center gap-2 py-16 text-body text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" /> {t('loading')}
+          <Loading iconOnly size="md" className="h-4 w-4" /> {t('loading')}
         </div>
       ) : !data || data.list.length === 0 ? (
         <div className="flex items-center justify-center gap-2 rounded-xl py-16 text-body text-muted-foreground">

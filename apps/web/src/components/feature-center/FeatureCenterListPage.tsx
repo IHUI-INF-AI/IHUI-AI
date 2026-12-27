@@ -6,10 +6,9 @@
 
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { Card, CardContent, SelectableChip } from '@ihui/ui-react'
+import { Loading, Card, CardContent, SelectableChip } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { FeatureCard } from './FeatureCard'
 import { FeatureCenterHeader } from './FeatureCenterHeader'
@@ -103,7 +102,7 @@ export function FeatureCenterListPage<T extends FeatureCenterListItem>({
 
       {isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>
       ) : list.length === 0 ? (

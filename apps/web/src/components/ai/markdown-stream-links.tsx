@@ -5,7 +5,8 @@
 'use client'
 
 import * as React from 'react'
-import { Download, FileText, ImageOff, Play, Loader2 } from 'lucide-react'
+import { Download, FileText, ImageOff, Play } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { useWorkPanelStore } from '@/stores/work-panel'
@@ -84,7 +85,7 @@ export function MarkdownImage({ src, alt }: { src?: string; alt?: string }) {
               data-markdown-image-state="loading"
               className="flex min-h-24 w-full items-center justify-center gap-1.5 px-3 py-2 text-label text-muted-foreground"
             >
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              <Loading iconOnly size="md" className="h-4 w-4" />
               {tA11y('loading')}
             </span>
           )}

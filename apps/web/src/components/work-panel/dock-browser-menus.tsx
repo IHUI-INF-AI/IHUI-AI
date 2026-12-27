@@ -11,7 +11,6 @@ import {
   Globe,
   History,
   Layers,
-  Loader2,
   Pencil,
   Plus,
   Search,
@@ -20,7 +19,7 @@ import {
   X,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button, Input, NativeSelect, Switch } from '@ihui/ui-react'
+import { Loading, Button, Input, NativeSelect, Switch } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import {
   dockedBrowserContainerCheckProxy,
@@ -1766,7 +1765,7 @@ export function DockContainersMenu({
                           onClick={() => void checkProxy(c)}
                         >
                           {proxyCheckBusy ? (
-                            <Loader2 aria-hidden="true" className="h-3 w-3 animate-spin" />
+                            <Loading iconOnly size="md" className="h-3 w-3" />
                           ) : null}
                           {proxyCheckBusy
                             ? t('dockContainerProxyChecking')

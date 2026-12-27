@@ -9,8 +9,9 @@ import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2, Plus, AlertCircle, RefreshCw, Wifi, WifiOff } from 'lucide-react'
+import { Plus, AlertCircle, RefreshCw, Wifi, WifiOff } from 'lucide-react'
 import {
+  Loading,
   Button,
   Input,
   Label,
@@ -373,7 +374,7 @@ export function KanbanBoard() {
                     {t('kanban.cancel')}
                   </Button>
                   <Button type="submit" disabled={createMutation.isPending}>
-                    {createMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                    {createMutation.isPending && <Loading iconOnly size="md" className="h-4 w-4" />}
                     {createMutation.isPending ? tc('submit') : tc('create')}
                   </Button>
                 </DialogFooter>
@@ -406,7 +407,7 @@ export function KanbanBoard() {
       {/* 看板区域 */}
       {isLoading ? (
         <div className="flex items-center justify-center py-16 text-muted-foreground">
-          <Loader2 className="h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="h-5 w-5" />
         </div>
       ) : isError ? (
         <div className="flex items-start gap-3 rounded-lg bg-destructive/5 p-3">

@@ -10,7 +10,8 @@
 
 import { useRef } from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, Trash2 } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 
 import { MasterButton } from './master-button'
 import { MasterInlineNotice } from './master-inline-notice'
@@ -107,7 +108,7 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
                 {t('cancel')}
               </MasterButton>
               <MasterButton tone="dangerSolid" size="label" type="submit" disabled={ctx.deleteBusy}>
-                {ctx.deleteBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                {ctx.deleteBusy && <Loading iconOnly size="md" className="h-3.5 w-3.5" />}
                 {ctx.deleteBusy ? t('deleting') : t('confirmDelete')}
               </MasterButton>
             </div>
@@ -174,7 +175,7 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
                 onClick={() => void ctx.confirmRoleDelete()}
                 disabled={ctx.roleDeleteBusy}
               >
-                {ctx.roleDeleteBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                {ctx.roleDeleteBusy && <Loading iconOnly size="md" className="h-3.5 w-3.5" />}
                 {ctx.roleDeleteBusy ? t('deleting') : t('confirmRoleDelete')}
               </MasterButton>
             </div>
@@ -241,7 +242,7 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
                 onClick={() => void ctx.confirmWorkspaceDelete()}
                 disabled={ctx.workspaceDeleteBusy}
               >
-                {ctx.workspaceDeleteBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                {ctx.workspaceDeleteBusy && <Loading iconOnly size="md" className="h-3.5 w-3.5" />}
                 {ctx.workspaceDeleteBusy ? t('deleting') : t('confirmWorkspaceDelete')}
               </MasterButton>
             </div>

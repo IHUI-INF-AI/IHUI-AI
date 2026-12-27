@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import * as React from 'react'
-import { AlertCircle, ChevronRight, Loader2, Sparkles } from 'lucide-react'
+import { AlertCircle, ChevronRight, Sparkles } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { resolveContextDenominatorModel } from '@/lib/usage-fallback'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
@@ -15,7 +15,7 @@ import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
  */
 const AGENT_TASK_PANE_ID = 'agent-task-progress-pane'
 const AGENT_TASK_HELP_ID = 'agent-task-progress-pane-help'
-import { TapTarget } from '@ihui/ui-react'
+import { Loading, TapTarget } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { TooltipProvider } from '@/components/feedback'
 import {
@@ -1080,7 +1080,7 @@ function AgentTaskProgressPaneInner() {
             aria-live="polite"
             data-testid="pane-runtime-agent-status"
           >
-            <Loader2 className="h-3 w-3 shrink-0 animate-spin" aria-hidden />
+            <Loading iconOnly size="md" className="h-3 w-3 shrink-0" />
             <span className="flex-1 truncate">
               {runtimeAgentStatus.status === 'resuming'
                 ? t('runtimeStatusResuming')

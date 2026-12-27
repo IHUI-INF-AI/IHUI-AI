@@ -4,7 +4,8 @@
 'use client'
 
 import * as React from 'react'
-import { AlertCircle, Loader2 } from 'lucide-react'
+import { AlertCircle } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 import { fetchPreviewBytes } from '@/lib/preview-source'
 import { cn } from '@/lib/utils'
 
@@ -71,7 +72,7 @@ export function FontPreview({ src, name, ext, className }: FontPreviewProps) {
           className,
         )}
       >
-        <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden="true" />
+        <Loading iconOnly size="md" className="h-6 w-6 text-primary" />
         <p className="text-body text-muted-foreground">正在加载字体 {name}…</p>
       </div>
     )

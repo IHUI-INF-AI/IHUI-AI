@@ -11,9 +11,9 @@
  */
 
 import * as React from 'react'
-import { Loader2, Play, ShieldCheck, Search } from 'lucide-react'
+import { Play, ShieldCheck, Search } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Button, Badge, Input, Label } from '@ihui/ui-react'
+import { Loading, Button, Badge, Input, Label } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { formatDateTimeWithSeconds } from '@/lib/format'
 import { useToast } from '@/hooks/use-toast'
@@ -167,7 +167,7 @@ export function AtomicRollbackPanel() {
             disabled={loading || !workspacePath.trim()}
           >
             {loading ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
             ) : (
               <Search className="h-4 w-4" />
             )}
@@ -210,7 +210,7 @@ export function AtomicRollbackPanel() {
                   disabled={planning}
                 >
                   {planning && planId === s.id ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <Loading iconOnly size="md" className="h-3.5 w-3.5" />
                   ) : (
                     <ShieldCheck className="h-3.5 w-3.5" />
                   )}
@@ -266,7 +266,7 @@ export function AtomicRollbackPanel() {
               disabled={!confirmed || executing}
             >
               {executing ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loading iconOnly size="md" className="h-3.5 w-3.5" />
               ) : (
                 <Play className="h-3.5 w-3.5" />
               )}

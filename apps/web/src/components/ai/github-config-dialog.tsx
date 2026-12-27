@@ -5,9 +5,9 @@
 'use client'
 
 import * as React from 'react'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
-import { Copy, Loader2 } from 'lucide-react'
+import { Copy } from 'lucide-react'
 import { toast } from '@/components/common'
 import { Modal } from '@/components/feedback'
 import { useEnvironmentInfoStore } from '@/stores/environment-info'
@@ -291,7 +291,7 @@ export function GithubConfigDialog() {
               className="inline-flex shrink-0 items-center justify-center gap-1 rounded-md border border-line-container px-3 text-label font-medium text-foreground transition-colors hover:bg-accent disabled:opacity-50"
               data-testid="github-token-clear"
             >
-              {busy === 'clear' && <Loader2 className="h-3 w-3 animate-spin" aria-hidden />}
+              {busy === 'clear' && <Loading iconOnly size="md" className="h-3 w-3" />}
               {t('tokenClear')}
             </Button>
           )}
@@ -307,7 +307,7 @@ export function GithubConfigDialog() {
               disabled={busy !== null || !workspacePath}
               data-testid="github-auth-start"
             >
-              {busy === 'auth' && <Loader2 className="h-3 w-3 animate-spin" aria-hidden />}
+              {busy === 'auth' && <Loading iconOnly size="md" className="h-3 w-3" />}
               {busy === 'auth' ? t('authorizing') : t('authorize')}
             </Button>
 
@@ -345,7 +345,7 @@ export function GithubConfigDialog() {
                     data-testid="github-token-save"
                     className="self-start"
                   >
-                    {busy === 'save' && <Loader2 className="h-3 w-3 animate-spin" aria-hidden />}
+                    {busy === 'save' && <Loading iconOnly size="md" className="h-3 w-3" />}
                     {tcommon('save')}
                   </Button>
                 </>
@@ -402,7 +402,7 @@ export function GithubConfigDialog() {
             </Button>
 
             <div className="flex items-center gap-2 text-label text-muted-foreground">
-              {polling && <Loader2 className="h-3 w-3 animate-spin" aria-hidden />}
+              {polling && <Loading iconOnly size="md" className="h-3 w-3" />}
               <span>{t('authorizePending')}</span>
             </div>
 

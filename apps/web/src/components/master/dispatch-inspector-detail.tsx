@@ -8,12 +8,12 @@
 import { useTranslations } from 'next-intl'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
-import { Clock, Gauge, GitBranch, Loader2, MessagesSquare } from 'lucide-react'
+import { Clock, Gauge, GitBranch, MessagesSquare } from 'lucide-react'
 
 import { AgentMessageList } from '@/components/subagents/AgentMessageList'
 import { DagGraph } from '@/components/subagents/DagGraph'
 import { QuotaBar } from '@/components/subagents/QuotaBar'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import {
   fetchDispatchDag,
   fetchDispatchMessages,
@@ -145,7 +145,7 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
         </h3>
         {loading ? (
           <p className="flex items-center gap-1.5 py-6 text-size-caption text-master-ink-faint">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loading iconOnly size="md" className="h-3.5 w-3.5" />
             {t('loading')}
           </p>
         ) : error ? (

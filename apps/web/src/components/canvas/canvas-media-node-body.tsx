@@ -6,10 +6,10 @@
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
-import { Download, Image as ImageIcon, Loader2, Music, Sparkles, Upload, Video } from 'lucide-react'
+import { Download, Image as ImageIcon, Music, Sparkles, Upload, Video } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
-import { Button, Input, Textarea } from '@ihui/ui-react'
+import { Loading, Button, Input, Textarea } from '@ihui/ui-react'
 import {
   fetchMediaDownload,
   generateAgnesVideo,
@@ -429,7 +429,7 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
         )}
         {busy && busy !== 'download' && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-background/80 text-size-caption text-muted-foreground">
-            <Loader2 className="h-4 w-4 motion-safe:animate-spin" />
+            <Loading iconOnly size="md" motionSafe className="h-4 w-4" />
             <span className="px-3 text-center">{generateNote || busyLabel}</span>
           </div>
         )}
@@ -441,7 +441,7 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
             className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1.5 bg-background/85 px-3 text-center text-size-caption text-muted-foreground backdrop-blur-[1px]"
           >
             <span className="inline-flex items-center gap-1.5 font-medium text-primary">
-              <Loader2 className="h-4 w-4 motion-safe:animate-spin" />
+              <Loading iconOnly size="md" motionSafe className="h-4 w-4" />
               {isVideo ? t('busyVideo') : t('busyImage')}
             </span>
             <span>{t('remoteElapsed', { elapsed: remoteElapsed })}</span>
@@ -486,7 +486,7 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
             className="shrink-0"
           >
             {busy === 'generate' ? (
-              <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin" />
+              <Loading iconOnly size="md" motionSafe className="h-3.5 w-3.5" />
             ) : (
               <Sparkles className="h-3.5 w-3.5" />
             )}
@@ -521,7 +521,7 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
           className="min-w-0 flex-1"
         >
           {busy === 'upload' ? (
-            <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin" />
+            <Loading iconOnly size="md" motionSafe className="h-3.5 w-3.5" />
           ) : (
             <Upload className="h-3.5 w-3.5" />
           )}
@@ -547,7 +547,7 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
             className="shrink-0"
           >
             {busy === 'download' ? (
-              <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin" />
+              <Loading iconOnly size="md" motionSafe className="h-3.5 w-3.5" />
             ) : (
               <Download className="h-3.5 w-3.5" />
             )}

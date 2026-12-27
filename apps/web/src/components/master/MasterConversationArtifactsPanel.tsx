@@ -19,7 +19,8 @@
 
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Loader2, PackageOpen, RefreshCw } from 'lucide-react'
+import { PackageOpen, RefreshCw } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 import { formatDateTimeFields } from '@/lib/format'
@@ -138,7 +139,7 @@ export function MasterConversationArtifactsPanel({
       <div className="min-h-0 flex-1 overflow-y-auto px-7 pb-8">
         {loading && items.length === 0 ? (
           <div className="flex items-center justify-center gap-2 py-16 text-size-label text-master-ink-faint">
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="h-4 w-4" />
             {t('loading')}
           </div>
         ) : !masterSessionId ? (

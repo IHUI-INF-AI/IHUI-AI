@@ -5,8 +5,8 @@
 
 import * as React from 'react'
 import DOMPurify from 'dompurify'
-import { AlertCircle, Loader2, Mail, Paperclip } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { AlertCircle, Mail, Paperclip } from 'lucide-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { parseEml, type ParsedEmail } from '@/lib/eml-parser'
 import { blobForBytes, fetchPreviewBytes, formatPreviewBytes } from '@/lib/preview-source'
 import { cn } from '@/lib/utils'
@@ -112,7 +112,7 @@ export function EmailPreview({ src, name, className }: EmailPreviewProps) {
           className,
         )}
       >
-        <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden="true" />
+        <Loading iconOnly size="md" className="h-6 w-6 text-primary" />
         <p className="text-body text-muted-foreground">正在解析邮件 {name}…</p>
       </div>
     )

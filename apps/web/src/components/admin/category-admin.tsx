@@ -18,8 +18,9 @@ import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
 import { useTranslations } from 'next-intl'
-import { ChevronLeft, Edit, FolderTree, Loader2, Plus } from 'lucide-react'
+import { ChevronLeft, Edit, FolderTree, Plus } from 'lucide-react'
 import {
+  Loading,
   Badge,
   Button,
   Dialog,
@@ -319,7 +320,7 @@ export function AdminCategoryDialog({
               {labels.cancel}
             </Button>
             <Button type="submit" disabled={savePending}>
-              {savePending && <Loader2 className="h-4 w-4 animate-spin" />}
+              {savePending && <Loading iconOnly size="md" className="h-4 w-4" />}
               {labels.save}
             </Button>
           </DialogFooter>

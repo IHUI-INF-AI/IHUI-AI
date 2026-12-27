@@ -11,7 +11,6 @@ import {
   ChevronDown,
   ChevronRight,
   DollarSign,
-  Loader2,
   RefreshCw,
   Shield,
   XCircle,
@@ -21,7 +20,7 @@ import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { fetchApi } from '@/lib/api'
 import { formatNumber } from '@/lib/date-utils'
-import { TapTarget, Button } from '@ihui/ui-react'
+import { Loading, TapTarget, Button } from '@ihui/ui-react'
 import {
   PILLAR_ORDER,
   pillarStyle,
@@ -392,7 +391,7 @@ export function DecisionsTab() {
                   )}
                 >
                   {isToggling ? (
-                    <Loader2 className="h-2.5 w-2.5 animate-spin" />
+                    <Loading iconOnly size="md" className="h-2.5 w-2.5" />
                   ) : (
                     <span
                       className={cn(

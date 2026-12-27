@@ -14,7 +14,6 @@ import {
   Columns2,
   Copy,
   Download,
-  Loader2,
   RotateCcw,
   Rows2,
   Save,
@@ -37,7 +36,7 @@ import {
 } from '@/lib/document-revision'
 import { previewExtOf } from '@/lib/file-preview-kind'
 import type { DiffHunk, HunkDiff } from '@/lib/hunk-diff'
-import { Button, TapTarget, Textarea, NativeSelect } from '@ihui/ui-react'
+import { Loading, Button, TapTarget, Textarea, NativeSelect } from '@ihui/ui-react'
 import { useCopyFeedback } from '@/hooks/use-copy-feedback'
 import { HighlightedLine, HunkBar } from './ai-revision-panel-parts'
 
@@ -550,7 +549,7 @@ export function AiRevisionPanel({
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-size-caption font-medium transition-colors disabled:opacity-50"
           >
             {running ? (
-              <Loader2 className="h-3 w-3 animate-spin" />
+              <Loading iconOnly size="md" className="h-3 w-3" />
             ) : result ? (
               <RotateCcw className="h-3 w-3" />
             ) : (
@@ -588,7 +587,7 @@ export function AiRevisionPanel({
 
       {running ? (
         <div className="font-[weight:inherit] mx-3 mt-3 flex items-center gap-2 rounded-lg p-3 text-label text-muted-foreground">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          <Loading iconOnly size="md" className="h-3.5 w-3.5" />
           {t('reviseReading')}
         </div>
       ) : null}
@@ -866,7 +865,7 @@ export function AiRevisionPanel({
                 className="ml-auto inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-size-caption font-medium text-violet-700 hover:bg-violet-50 disabled:opacity-50 dark:text-violet-300 dark:hover:bg-violet-950/40"
               >
                 {saving ? (
-                  <Loader2 className="h-3 w-3 animate-spin" />
+                  <Loading iconOnly size="md" className="h-3 w-3" />
                 ) : (
                   <Save className="h-3 w-3" />
                 )}
@@ -883,7 +882,7 @@ export function AiRevisionPanel({
               )}
             >
               {exporting ? (
-                <Loader2 className="h-3 w-3 animate-spin" />
+                <Loading iconOnly size="md" className="h-3 w-3" />
               ) : (
                 <Download className="h-3 w-3" />
               )}
@@ -898,7 +897,7 @@ export function AiRevisionPanel({
               <span className="text-muted-foreground">{t('revisePickProject')}</span>
               {loadingProjects ? (
                 <span className="inline-flex items-center gap-1 text-muted-foreground">
-                  <Loader2 className="h-3 w-3 animate-spin" />
+                  <Loading iconOnly size="md" className="h-3 w-3" />
                   {t('reviseLoadingProjects')}
                 </span>
               ) : projects && projects.length > 0 ? (

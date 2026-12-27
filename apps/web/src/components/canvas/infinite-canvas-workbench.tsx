@@ -55,9 +55,9 @@ import {
   type CanvasAiActivityDetail,
   type CanvasNode,
 } from '@ihui/shared/canvas'
-import { Loader2, Sparkles } from 'lucide-react'
+import { Sparkles } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { toast } from '@/components/common'
 import { usePaneChatStore } from '@/stores/chat-pane-context'
 import { CanvasAiCursor } from './canvas-ai-cursor'
@@ -1098,7 +1098,7 @@ export function InfiniteCanvasWorkbench() {
             >
               <div className="flex items-start gap-2 text-label font-medium text-foreground">
                 {activeLabel ? (
-                  <Loader2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary motion-safe:animate-spin" />
+                  <Loading iconOnly size="md" motionSafe className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
                 ) : (
                   <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
                 )}

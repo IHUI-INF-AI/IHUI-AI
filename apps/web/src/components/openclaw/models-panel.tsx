@@ -6,9 +6,9 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Cpu, Loader2 } from 'lucide-react'
+import { Cpu } from 'lucide-react'
 
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Loading, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { listOpenclawModels, type OpenclawModelItem } from '@/lib/openclaw-api'
 
 export function ModelsPanel() {
@@ -33,7 +33,7 @@ export function ModelsPanel() {
         <CardContent>
           {isLoading ? (
             <div className="flex items-center justify-center py-6 text-muted-foreground">
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
             </div>
           ) : models.length === 0 ? (
             <p className="rounded-md bg-muted/40 px-3 py-6 text-center text-body text-muted-foreground">

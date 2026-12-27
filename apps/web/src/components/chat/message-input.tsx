@@ -7,13 +7,13 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
-import { ArrowUp, Square, ListFilter, ListTodo, Monitor, PenLine, Loader2 } from 'lucide-react'
+import { ArrowUp, Square, ListFilter, ListTodo, Monitor, PenLine } from 'lucide-react'
 import {
   ICON_BUTTON_ACTION_DISABLED_CLASS,
   SHARED_QUICK_ACTION_BORDER_CLASS,
 } from '@ihui/design-tokens'
 import { AI_MARKING_QUICK_PROMPT } from '@ihui/shared/constants/edu-marking-quick-prompt'
-import { InputShellProvider, Button } from '@ihui/ui-react'
+import { Loading, InputShellProvider, Button } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 
@@ -623,7 +623,7 @@ function MessageInputImpl(props: MessageInputProps) {
               )}
             >
               {quickMarkingBusy ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" aria-hidden />
+                <Loading iconOnly size="md" className="h-3.5 w-3.5 text-muted-foreground" />
               ) : (
                 <PenLine className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
               )}

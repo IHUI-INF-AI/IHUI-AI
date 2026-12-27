@@ -7,8 +7,8 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, Sparkles, Lightbulb, HelpCircle, Send } from 'lucide-react'
-import { Card, CardContent, Button, Input } from '@ihui/ui-react'
+import { Sparkles, Lightbulb, HelpCircle, Send } from 'lucide-react'
+import { Loading, Card, CardContent, Button, Input } from '@ihui/ui-react'
 import {
   explainConcept,
   getHint,
@@ -208,7 +208,7 @@ export function AiTutorPanel({ chapterTitle, knowledgePoints }: AiTutorPanelProp
             onClick={handleAsk}
           >
             {loading ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loading iconOnly size="md" className="h-3.5 w-3.5" />
             ) : (
               <Send className="h-3.5 w-3.5" />
             )}

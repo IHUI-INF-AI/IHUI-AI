@@ -10,9 +10,8 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
 
-import { Button, Input, Label } from '@ihui/ui-react'
+import { Loading, Button, Input, Label } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import {
   sendCode,
@@ -308,7 +307,7 @@ export function RegisterAccountForm({
         <p className="text-label text-destructive">{t('agreeRequired')}</p>
       )}
       <Button size="lg" type="submit" className="w-full px-4" disabled={submitting || !agreed}>
-        {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+        {submitting && <Loading iconOnly size="md" className="mr-2 h-4 w-4" />}
         {t('registerBtn')}
       </Button>
 

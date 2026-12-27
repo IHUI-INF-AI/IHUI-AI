@@ -6,9 +6,9 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { ShieldCheck, Loader2 } from 'lucide-react'
+import { ShieldCheck } from 'lucide-react'
 
-import { Card, CardHeader, CardTitle, CardContent } from '@ihui/ui-react'
+import { Loading, Card, CardHeader, CardTitle, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { OverviewError } from './OverviewError'
@@ -102,7 +102,7 @@ export function SecurityScore() {
       <CardContent>
         {loading ? (
           <div className="flex justify-center py-6">
-            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+            <Loading iconOnly size="md" className="h-5 w-5 text-muted-foreground" />
           </div>
         ) : error ? (
           <OverviewError onRetry={load} />

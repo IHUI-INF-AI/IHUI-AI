@@ -6,8 +6,8 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Check, X, Loader2, Sparkles, AlertCircle } from 'lucide-react'
-import { Button, CloseButton, TapTarget } from '@ihui/ui-react'
+import { Check, X, Sparkles, AlertCircle } from 'lucide-react'
+import { Loading, Button, CloseButton, TapTarget } from '@ihui/ui-react'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { useInlineEditStore } from '@/stores/inline-edit'
 import { useInlineEdit } from '@/hooks/use-inline-edit'
@@ -114,7 +114,7 @@ export function InlineEditDialog() {
             className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
             aria-label={t('stopAriaLabel')}
           >
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loading iconOnly size="md" className="h-3.5 w-3.5" />
           </TapTarget>
         ) : (
           <CloseButton onClick={() => closeInlineEdit()} aria-label={t('closeAriaLabel')} />

@@ -17,10 +17,11 @@
 // - 工具条/配色/线宽全部 lucide 图标 + 项目 Tooltip/Button/Dialog,无原生 dialog/title。
 
 import * as React from 'react'
-import { ArrowUpRight, Loader2, Pencil, Redo2, Square, Type, Undo2 } from 'lucide-react'
+import { ArrowUpRight, Pencil, Redo2, Square, Type, Undo2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import {
+  Loading,
   Button,
   Dialog,
   DialogContent,
@@ -497,7 +498,7 @@ export function ImageAnnotator({ open, imageUrl, onClose, onApply }: ImageAnnota
         >
           {status === 'loading' && (
             <span className="flex items-center gap-2 text-body text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              <Loading iconOnly size="md" className="h-4 w-4" />
               {t('contextUsage.annotator.loading')}
             </span>
           )}

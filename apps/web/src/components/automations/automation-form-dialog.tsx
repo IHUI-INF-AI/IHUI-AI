@@ -13,8 +13,8 @@
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
 import {
+  Loading,
   Button,
   Input,
   Label,
@@ -341,7 +341,7 @@ export function AutomationFormDialog({ open, onOpenChange, editing, onSaved }: P
               {t('cancel')}
             </Button>
             <Button type="submit" disabled={pending}>
-              {pending && <Loader2 className="h-4 w-4 animate-spin" />}
+              {pending && <Loading iconOnly size="md" className="h-4 w-4" />}
               {editing ? t('save') : t('create')}
             </Button>
           </DialogFooter>

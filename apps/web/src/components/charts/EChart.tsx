@@ -7,7 +7,7 @@
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useTheme } from 'next-themes'
-import { Loader2 } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 import type { EChartsOption } from 'echarts'
 import { cn } from '@/lib/utils'
 import { chartText, TYPE_STEPS, STROKE_WIDTH } from '@ihui/design-tokens'
@@ -148,7 +148,7 @@ export function EChart({
         className={cn('flex items-center justify-center text-muted-foreground', className)}
         style={{ height: heightStyle }}
       >
-        <Loader2 className="h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="h-5 w-5" />
       </div>
     )
   }

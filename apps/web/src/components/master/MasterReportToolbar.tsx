@@ -9,10 +9,9 @@
  */
 
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
 
 import { REPORT_FILTERS } from '@ihui/shared/master'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Loading, Button, TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import type { useMasterReportBatch } from './use-master-report-batch'
 import type { useMasterReportInbox } from './use-master-report-inbox'
@@ -78,7 +77,7 @@ export function MasterReportToolbar({
                 onClick={() => void b.handleAllPending()}
                 className="gap-1 border border-line-container bg-master-soft-3 px-2 text-size-caption text-master-ink hover:bg-master-soft disabled:opacity-45"
               >
-                {b.autoHandling ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> : null}
+                {b.autoHandling ? <Loading iconOnly size="md" className="h-3 w-3" /> : null}
                 {b.autoHandling
                   ? t('autoHandling')
                   : t('handleAll', { count: v.batchTargets.length + v.batchFollowupTargets.length })}
@@ -93,7 +92,7 @@ export function MasterReportToolbar({
                 onClick={() => void b.executeBatch()}
                 className="gap-1 border border-line-container px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
               >
-                {b.batchExecuting ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> : null}
+                {b.batchExecuting ? <Loading iconOnly size="md" className="h-3 w-3" /> : null}
                 {b.batchExecuting ? t('batchExecuting') : t('batchExecute', { count: v.batchTargets.length })}
               </Button>
             ) : null}
@@ -107,7 +106,7 @@ export function MasterReportToolbar({
                 className="gap-1 border border-line-container px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
               >
                 {b.batchFollowupExecuting ? (
-                  <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+                  <Loading iconOnly size="md" className="h-3 w-3" />
                 ) : null}
                 {b.batchFollowupExecuting
                   ? t('batchFollowupExecuting')

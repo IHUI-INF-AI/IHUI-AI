@@ -4,12 +4,12 @@
 
 'use client'
 
-import { Check, Loader2, Lock, X } from 'lucide-react'
+import { Check, Lock, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import type { DiffHunk } from '@/lib/hunk-diff'
 import { computeHunkDiff } from '@/lib/hunk-diff'
-import { TapTarget, Button } from '@ihui/ui-react'
+import { Loading, TapTarget, Button } from '@ihui/ui-react'
 
 /**
  * Hunk 级 diff 控制条(2026-09-18 立,W5:hunk 级接受/拒绝/部分应用)。
@@ -163,7 +163,7 @@ export function HunkToolbar({
         )}
         data-testid="diff-hunk-apply-selected"
       >
-        {applying ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3" />}
+        {applying ? <Loading iconOnly size="md" className="h-3 w-3" /> : <Check className="h-3 w-3" />}
         <span>
           {applying
             ? t('diffHunk.applyingSelected')

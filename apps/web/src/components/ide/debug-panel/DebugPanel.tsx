@@ -13,7 +13,8 @@ import { toast } from '@/components/common'
 import { useIDEWorkspace } from '@/stores/ide-workspace'
 import { useDebugStore } from '@/stores/debug'
 import { cn } from '@/lib/utils'
-import { Play, Square, SkipForward, ArrowDown, ArrowUp, RotateCcw, Loader2 } from 'lucide-react'
+import { Play, Square, SkipForward, ArrowDown, ArrowUp, RotateCcw } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 import {
   launchDebugSession,
   setBreakpoints as setBreakpointsApi,
@@ -262,7 +263,7 @@ export function DebugPanel() {
 
   const ctrlBtn =
     'rounded p-1 transition-colors hover:bg-muted/50 disabled:opacity-50 disabled:pointer-events-none'
-  const spinner = <Loader2 className="h-3.5 w-3.5 animate-spin" />
+  const spinner = <Loading iconOnly size="md" className="h-3.5 w-3.5" />
 
   return (
     <div className="flex w-72 shrink-0 flex-col bg-muted/20">

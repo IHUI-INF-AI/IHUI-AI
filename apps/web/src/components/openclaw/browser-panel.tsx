@@ -9,9 +9,9 @@ import { useQuery, useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import Image from 'next/image'
 import { toast } from '@/components/common'
-import { Globe, Camera, ExternalLink, Loader2, Wrench, Download, MessageSquare } from 'lucide-react'
+import { Globe, Camera, ExternalLink, Wrench, Download, MessageSquare } from 'lucide-react'
 
-import { Button, Input, Label, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Loading, Button, Input, Label, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { listOpenclawTools, executeBrowserTool, type OpenclawToolItem } from '@/lib/openclaw-api'
 import { triggerAnchorDownload } from '@/lib/download'
 // CSP img-src 收窄后,所有外部 http(s) 图片必须走同源代理 /api/media/image,否则被 CSP 拦
@@ -102,7 +102,7 @@ export function BrowserPanel() {
               />
               <Button type="submit" variant="outline" disabled={navigateMutation.isPending}>
                 {navigateMutation.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loading iconOnly size="md" className="h-4 w-4" />
                 ) : (
                   <ExternalLink className="h-4 w-4" />
                 )}
@@ -115,7 +115,7 @@ export function BrowserPanel() {
                 disabled={screenshotMutation.isPending}
               >
                 {screenshotMutation.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loading iconOnly size="md" className="h-4 w-4" />
                 ) : (
                   <Camera className="h-4 w-4" />
                 )}
@@ -159,7 +159,7 @@ export function BrowserPanel() {
           <p className="text-body text-muted-foreground">{t('browserPanelIntro')}</p>
           {toolsQuery.isLoading ? (
             <div className="flex items-center justify-center py-6 text-muted-foreground">
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
             </div>
           ) : browserTools.length === 0 ? (
             <p className="rounded-md bg-muted/40 px-3 py-6 text-center text-body text-muted-foreground">

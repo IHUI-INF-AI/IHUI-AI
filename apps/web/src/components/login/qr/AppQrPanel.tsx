@@ -5,8 +5,8 @@
 'use client'
 
 import * as React from 'react'
-import { Button } from '@ihui/ui-react'
-import { Loader2, RefreshCw, CheckCircle2, XCircle } from 'lucide-react'
+import { Loading, Button } from '@ihui/ui-react'
+import { RefreshCw, CheckCircle2, XCircle } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useQueryClient } from '@tanstack/react-query'
 import { QRCodeSVG } from 'qrcode.react'
@@ -228,7 +228,7 @@ export function AppQrPanel({ refreshKey, agreementAccepted, onSuccess }: AppQrPa
   if (status === 'loading') {
     return (
       <div className={QR_PANEL_STATE_BOX}>
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        <Loading iconOnly size="md" className="h-6 w-6 text-muted-foreground" />
       </div>
     )
   }

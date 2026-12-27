@@ -4,9 +4,8 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
 
-import { TapTarget } from '@ihui/ui-react'
+import { Loading, TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { MasterButton } from './master-button'
 import { MasterInlineNotice } from './master-inline-notice'
@@ -78,7 +77,7 @@ export function AgentChatHistoryPanel({
           {sessionsTotal ? t('historyTitleCount', { count: sessionsTotal }) : t('historyTitle')}
         </p>
         {(sessionsLoading || historyLoading) && (
-          <Loader2 className="h-3 w-3 animate-spin text-master-ink-faint" aria-hidden />
+          <Loading iconOnly size="md" className="h-3 w-3 text-master-ink-faint" />
         )}
       </div>
       {sessionsFailed && !sessionsLoading ? (

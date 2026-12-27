@@ -4,7 +4,8 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Ban, Loader2 } from 'lucide-react'
+import { Ban } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 import { formatTokenCount } from '@ihui/shared/utils'
 import type { AgentTaskStatus } from '@ihui/types'
 import { cn } from '@/lib/utils'
@@ -371,7 +372,7 @@ export function AgentTaskPlanList(props: AgentTaskPlanListProps) {
         </span>
         {isStreaming && (
           <span className="flex items-center gap-0.5 text-primary" role="status">
-            <Loader2 className="h-2.5 w-2.5 animate-spin" />
+            <Loading iconOnly size="md" className="h-2.5 w-2.5" />
             {t('executing')}
           </span>
         )}

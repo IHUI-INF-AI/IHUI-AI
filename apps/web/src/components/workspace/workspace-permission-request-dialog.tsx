@@ -6,9 +6,9 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Check, ChevronRight, Code, FileText, Folder, Loader2, X } from 'lucide-react'
+import { Check, ChevronRight, Code, FileText, Folder, X } from 'lucide-react'
 
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import {
   Dialog,
   DialogContent,
@@ -168,7 +168,7 @@ export function WorkspacePermissionRequestDialog({
                 className="shrink-0"
               >
                 {busy ? (
-                  <Loader2 className="h-4 w-4 animate-spin shrink-0" />
+                  <Loading iconOnly size="md" className="h-4 w-4 shrink-0" />
                 ) : (
                   <X className="h-4 w-4 shrink-0" />
                 )}
@@ -181,7 +181,7 @@ export function WorkspacePermissionRequestDialog({
                 className="shrink-0"
               >
                 {busy ? (
-                  <Loader2 className="h-4 w-4 animate-spin shrink-0" />
+                  <Loading iconOnly size="md" className="h-4 w-4 shrink-0" />
                 ) : (
                   <Check className="h-4 w-4 shrink-0" />
                 )}

@@ -11,7 +11,6 @@ import {
   RotateCw,
   X,
   Plus,
-  Loader2,
   Lock,
   Star,
   ChevronDown,
@@ -25,6 +24,7 @@ import {
   Code2,
   Settings2,
 } from 'lucide-react'
+import { Loading } from './loading'
 import { cn } from '../lib/utils'
 import { isTopOverlay, popOverlay, pushOverlay } from '../lib/overlay-stack'
 import { Input, InputShell, InputShellProvider } from './input'
@@ -495,7 +495,7 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
                       className="h-5 min-w-0 flex-1 px-0 text-label"
                     />
                     {isLoading && (
-                      <Loader2 className="h-3 w-3 shrink-0 animate-spin text-muted-foreground" />
+                      <Loading iconOnly size="md" className="h-3 w-3 shrink-0 text-muted-foreground" />
                     )}
                   </div>
                 </InputShellProvider>

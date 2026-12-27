@@ -7,8 +7,8 @@
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { Loader2, ArrowRightCircle } from 'lucide-react'
-import { Button, Input, Label, cn, TapTarget } from '@ihui/ui-react'
+import { ArrowRightCircle } from 'lucide-react'
+import { Loading, Button, Input, Label, cn, TapTarget } from '@ihui/ui-react'
 import {
   Badge,
   Dialog,
@@ -495,7 +495,7 @@ export function TaskDetailDialog({
               disabled={!canConfirm || submitting || deleting}
               className="shrink-0"
             >
-              {submitting && <Loader2 className="h-4 w-4 animate-spin shrink-0" />}
+              {submitting && <Loading iconOnly size="md" className="h-4 w-4 shrink-0" />}
               <span className="whitespace-nowrap">{t('confirm')}</span>
             </Button>
           </div>

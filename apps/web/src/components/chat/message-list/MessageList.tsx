@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import dynamic from 'next/dynamic'
-import { Loader2 } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import type { FallbackEvent } from '@ihui/api-client'
 import type { ChatMessage } from '@/stores/chat'
@@ -1145,7 +1145,7 @@ export function MessageList({
         {/* #8 顶部加载更多历史指示器 */}
         {loadingMoreHistory && (
           <div className="flex items-center justify-center gap-2 py-2 text-label text-muted-foreground">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loading iconOnly size="md" className="h-3.5 w-3.5" />
             {t('loading')}
           </div>
         )}

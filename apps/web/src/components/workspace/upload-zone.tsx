@@ -5,7 +5,8 @@
 'use client'
 
 import * as React from 'react'
-import { UploadCloud, Loader2 } from 'lucide-react'
+import { UploadCloud } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 
 import { toast } from '@/components/common'
@@ -115,7 +116,7 @@ export function UploadZone({
         }}
       />
       {uploading ? (
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <Loading iconOnly size="md" className="h-8 w-8 text-primary" />
       ) : (
         <UploadCloud className="h-8 w-8 text-muted-foreground" />
       )}

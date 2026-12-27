@@ -6,7 +6,7 @@
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
-import { Loader2 } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 
@@ -131,7 +131,7 @@ export function DingtalkQrPanel({ refreshKey }: DingtalkQrPanelProps) {
     <div className={QR_PANEL_BOX}>
       <div ref={containerRef} id={containerId} className="absolute inset-0" />
       {status === 'loading' && (
-        <Loader2 className="relative h-6 w-6 animate-spin text-muted-foreground" />
+        <Loading iconOnly size="md" className="relative h-6 w-6 text-muted-foreground" />
       )}
     </div>
   )

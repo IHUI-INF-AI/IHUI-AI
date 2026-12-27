@@ -17,9 +17,9 @@
  */
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { Activity, Loader2, X } from 'lucide-react'
+import { Activity, X } from 'lucide-react'
 
-import { TapTarget } from '@ihui/ui-react'
+import { Loading, TapTarget } from '@ihui/ui-react'
 import { agentAvatarStatus } from '@ihui/shared'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { setPendingAiPrompt } from '@/lib/ai-handoff-pending'
@@ -186,7 +186,7 @@ export function MasterAgentBriefDrawer({
 
           {loading && !runs ? (
             <p className="mt-3 flex items-center gap-1.5 text-size-caption text-master-ink-faint">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loading iconOnly size="md" className="h-3.5 w-3.5" />
               {t('loading')}
             </p>
           ) : error ? (

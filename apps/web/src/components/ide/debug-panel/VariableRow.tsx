@@ -6,7 +6,8 @@
 // 2026-09-10 0-6 组件拆分:变量树行从 debug-panel.tsx 抽出(自订阅 debug store)
 import { useDebugStore, type VariableNode } from '@/stores/debug'
 import { cn } from '@/lib/utils'
-import { ChevronRight, ChevronDown, Loader2 } from 'lucide-react'
+import { ChevronRight, ChevronDown } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 
 /** 变量树行:子树经 variablesByRef 懒加载(首次展开时按 variablesReference 拉取) */
 export function VariableRow({ v, depth = 0 }: { v: VariableNode; depth?: number }) {
@@ -30,7 +31,7 @@ export function VariableRow({ v, depth = 0 }: { v: VariableNode; depth?: number 
             aria-label={`expand ${v.name}`}
           >
             {loading ? (
-              <Loader2 className="h-3 w-3 animate-spin" />
+              <Loading iconOnly size="md" className="h-3 w-3" />
             ) : expanded ? (
               <ChevronDown className="h-3 w-3" />
             ) : (

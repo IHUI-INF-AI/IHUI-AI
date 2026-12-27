@@ -22,7 +22,6 @@ import { useTranslations } from 'next-intl'
 import {
   AlertCircle,
   ArrowRight,
-  Loader2,
   Plus,
   RefreshCw,
   ShieldCheck,
@@ -31,6 +30,7 @@ import {
 } from 'lucide-react'
 
 import {
+  Loading,
   Button,
   Dialog,
   DialogContent,
@@ -426,7 +426,7 @@ export function AgentTaskCenter({
           data-testid="agent-task-auth-pending"
           className="flex min-h-[220px] flex-col items-center justify-center gap-3 rounded-xl bg-muted/10 text-label text-muted-foreground"
         >
-          <Loader2 className="h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="h-5 w-5" />
           {t('loading')}
         </div>
       ) : !allow ? (
@@ -481,7 +481,7 @@ export function AgentTaskCenter({
                 <div className="flex items-center gap-2">
                   {loading ? (
                     <span className="inline-flex items-center gap-1 text-caption text-muted-foreground">
-                      <Loader2 className="h-3 w-3 animate-spin" />
+                      <Loading iconOnly size="md" className="h-3 w-3" />
                       {t('loading')}
                     </span>
                   ) : null}
@@ -518,7 +518,7 @@ export function AgentTaskCenter({
 
               {!loadError && loading ? (
                 <div className="flex min-h-[220px] flex-col items-center justify-center gap-3 rounded-xl border border-line-container bg-muted/10 text-label text-muted-foreground">
-                  <Loader2 className="h-5 w-5 animate-spin" />
+                  <Loading iconOnly size="md" className="h-5 w-5" />
                   {t('loading')}
                 </div>
               ) : null}
@@ -668,7 +668,7 @@ export function AgentTaskCenter({
               data-testid="agent-task-start"
             >
               {creating ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="h-4 w-4" />
               ) : (
                 <Sparkles className="h-4 w-4" />
               )}

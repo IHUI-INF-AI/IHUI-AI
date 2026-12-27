@@ -19,12 +19,12 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Globe, Loader2, ShieldQuestion, X } from 'lucide-react'
+import { Globe, ShieldQuestion, X } from 'lucide-react'
 
 import { hostnameOfUrl } from '@ihui/shared/utils/url-hostname'
 import { cn } from '@/lib/utils'
 import type { LinkPreviewState } from '@/hooks/use-link-preview'
-import { TapTarget } from '@ihui/ui-react'
+import { Loading, TapTarget } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 
 interface LinkPreviewCardProps {
@@ -96,7 +96,7 @@ export function LinkPreviewCard({
 
   const icon =
     preview.status === 'loading' ? (
-      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+      <Loading iconOnly size="md" className="h-3.5 w-3.5" />
     ) : preview.status === 'unavailable' ? (
       <X className="h-3.5 w-3.5" aria-hidden />
     ) : preview.status === 'undetermined' ? (

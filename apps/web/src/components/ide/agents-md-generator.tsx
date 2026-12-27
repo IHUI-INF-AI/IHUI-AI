@@ -17,9 +17,9 @@
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
-import { Button, Textarea } from '@ihui/ui-react'
+import { Loading, Button, Textarea } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
-import { FilePlus2, Loader2 } from 'lucide-react'
+import { FilePlus2 } from 'lucide-react'
 import { confirmDialog } from '@/components/feedback'
 import { saveWorkspaceTextFile } from '@/lib/workspace-file-save'
 import { AGENTS_MD_FILENAME, generateAgentsMdDraft } from '@/lib/agents-md-init'
@@ -120,7 +120,7 @@ export function AgentsMdGenerator({ workspacePath }: AgentsMdGeneratorProps) {
           )}
         >
           {busy === 'generate' ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loading iconOnly size="md" className="h-3.5 w-3.5" />
           ) : (
             <FilePlus2 className="h-3.5 w-3.5" />
           )}
@@ -154,7 +154,7 @@ export function AgentsMdGenerator({ workspacePath }: AgentsMdGeneratorProps) {
                 (busy !== null || !draft.trim()) && 'cursor-not-allowed opacity-60',
               )}
             >
-              {busy === 'write' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              {busy === 'write' && <Loading iconOnly size="md" className="h-3.5 w-3.5" />}
               <span>{busy === 'write' ? t('agentsMd.writing') : t('agentsMd.write')}</span>
             </Button>
             <Button

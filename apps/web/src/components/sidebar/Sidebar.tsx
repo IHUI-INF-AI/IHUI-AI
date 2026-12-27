@@ -8,7 +8,7 @@ import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { ChevronDown, Loader2 } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { cn, prefersReducedMotion } from '@/lib/utils'
 import { useNavigationStore, useOptimisticNavStore } from '@/stores/navigation'
 import { useMediaQuery } from '@/hooks/use-media-query'
@@ -43,7 +43,7 @@ import {
   SIDEBAR_COLLAPSED_WIDTH,
   SIDEBAR_WIDTH_STORAGE_KEY,
 } from '../sidebar'
-import { TapTarget } from '@ihui/ui-react'
+import { Loading, TapTarget } from '@ihui/ui-react'
 
 // 2026-09-13 性能重构:侧栏"与路由无关"的子组件统一包 memo。
 // Sidebar 自身订阅 pathname,每次导航落地都会重渲染(这是乐观/真实 active 高亮所必需),
@@ -68,7 +68,7 @@ function SidebarChatHistoryFallback() {
         <span>{tAiChat('history')}</span>
       </div>
       <div className="flex items-center gap-1.5 px-2 py-3 font-[weight:inherit] text-label text-muted-foreground">
-        <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+        <Loading iconOnly size="md" className="h-3.5 w-3.5 shrink-0" />
         <span className="min-w-0 flex-1 truncate">{tChatHistory('loading')}</span>
       </div>
     </div>

@@ -5,8 +5,8 @@
 
 import * as React from 'react'
 import DOMPurify from 'dompurify'
-import { AlertCircle, BookOpen, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { AlertCircle, BookOpen, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { openEpub, resolveEpubHref, type EpubBook } from '@/lib/epub-reader'
 import { previewExtOf } from '@/lib/file-preview-kind'
 import { blobForBytes, fetchPreviewBytes } from '@/lib/preview-source'
@@ -190,7 +190,7 @@ export function EpubPreview({ src, name, className }: EpubPreviewProps) {
           className,
         )}
       >
-        <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden="true" />
+        <Loading iconOnly size="md" className="h-6 w-6 text-primary" />
         <p className="text-body text-muted-foreground">正在解析电子书 {name}…</p>
       </div>
     )
@@ -269,7 +269,7 @@ export function EpubPreview({ src, name, className }: EpubPreviewProps) {
         <main className="min-w-0 flex-1 overflow-y-auto">
           {chapterLoading ? (
             <div className="flex h-full flex-col items-center justify-center gap-2">
-              <Loader2 className="h-5 w-5 animate-spin text-primary" aria-hidden="true" />
+              <Loading iconOnly size="md" className="h-5 w-5 text-primary" />
               <p className="text-label text-muted-foreground">正在加载章节…</p>
             </div>
           ) : chapterError ? (

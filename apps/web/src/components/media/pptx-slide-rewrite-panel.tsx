@@ -1,9 +1,9 @@
 'use client'
 
 import * as React from 'react'
-import { Loader2, RefreshCw, Sparkles, Wand2, X } from 'lucide-react'
+import { RefreshCw, Sparkles, Wand2, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Button, NativeSelect, Textarea } from '@ihui/ui-react'
+import { Loading, Button, NativeSelect, Textarea } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import type { PptxSpeakerNotesPayload } from './pptx-speaker-notes'
 
@@ -161,7 +161,7 @@ export function PptxSlideRewritePanel({
           data-testid="pptx-rewrite-run"
         >
           {busy ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loading iconOnly size="md" className="h-3.5 w-3.5" />
           ) : result ? (
             <RefreshCw className="h-3.5 w-3.5" />
           ) : (

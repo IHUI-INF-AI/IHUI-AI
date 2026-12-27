@@ -10,8 +10,8 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
-import { Bot, Loader2, Send, Stethoscope, X } from 'lucide-react'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Bot, Send, Stethoscope, X } from 'lucide-react'
+import { Loading, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { healthChat } from '@ihui/api-client'
 import {
   buildHealthFallbackReply,
@@ -293,7 +293,7 @@ export function StructureChat({
           ))}
           {sending ? (
             <div className="font-[weight:inherit] flex items-center gap-1.5 text-label text-muted-foreground">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+              <Loading iconOnly size="md" className="h-3.5 w-3.5" />
               {t('thinking')}
             </div>
           ) : null}
@@ -325,7 +325,7 @@ export function StructureChat({
             </div>
             <Button size="sm" disabled={sending || !input.trim()} onClick={() => void send()}>
               {sending ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loading iconOnly size="md" className="h-3.5 w-3.5" />
               ) : (
                 <Send className="h-3.5 w-3.5" />
               )}

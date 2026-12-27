@@ -18,7 +18,6 @@ import {
   ExternalLink,
   Hand,
   Info,
-  Loader2,
   Pin,
   ShieldAlert,
   ShieldCheck,
@@ -65,7 +64,7 @@ import { isBrowserHandleWorkspaceKey } from '@/lib/workspace-context-loader'
 // 79 号票(2026-10-25 立):双轴的本机记忆。本弹层由输入框常驻渲染,是最早的稳定挂载点;
 // 在此读回 localStorage,并在 store 的 permissionAxes 变化时落盘(含"跟随单轴"时的清空)。
 import { usePermissionAxesPersistence } from '@/lib/permission-axes-prefs'
-import { TapTarget } from '@ihui/ui-react'
+import { Loading, TapTarget } from '@ihui/ui-react'
 
 /** 层栈 id(见 @/lib/overlay-stack):本弹层的 Esc 只在栈顶时被消费 */
 const PERMISSION_MODE_OVERLAY_ID = 'permission-mode-popover'
@@ -634,7 +633,7 @@ export function PermissionModePopover({
                   </div>
                   <div className="flex shrink-0 items-center self-center">
                     {updateMode.isPending && isSel ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
+                      <Loading iconOnly size="md" className="h-3.5 w-3.5 text-muted-foreground" />
                     ) : isSel ? (
                       <Check className="h-3.5 w-3.5 text-primary" />
                     ) : null}
@@ -686,7 +685,7 @@ export function PermissionModePopover({
                 className="flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-left text-size-caption text-muted-foreground transition-colors hover:bg-muted/30 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {setDefault.isPending ? (
-                  <Loader2 className="h-3 w-3 animate-spin" />
+                  <Loading iconOnly size="md" className="h-3 w-3" />
                 ) : (
                   <Pin className="h-3 w-3 shrink-0" />
                 )}

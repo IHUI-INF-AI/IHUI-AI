@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { ChevronDown, Hammer, ListTodo, Loader2 } from 'lucide-react'
+import { ChevronDown, Hammer, ListTodo } from 'lucide-react'
 import {
   COMPOSER_MENU_ROW_CHEVRON_CLASS,
   COMPOSER_MENU_ROW_CLASS,
@@ -22,7 +22,7 @@ import {
 } from '@/stores/agent-progress-pane'
 import { usePaneChatStore } from '@/stores/chat-pane-context'
 import { useAgentProgress } from '@/hooks/use-agent-progress'
-import { TapTarget, Button } from '@ihui/ui-react'
+import { Loading, TapTarget, Button } from '@ihui/ui-react'
 
 // 2026-11-16 用户定档:ChatMode 手动入口全部移除,进度条标题恒按"构建"语义展示
 // (发送链固定全工具开放,由 AI 自主决定是否使用工具)。
@@ -198,9 +198,8 @@ export function AgentProgressTrigger({
         data-mode="build"
       >
         {hasLiveActivity ? (
-          <Loader2
-            className="h-3.5 w-3.5 shrink-0 animate-spin"
-            aria-hidden="true"
+          <Loading iconOnly size="md"
+            className="h-3.5 w-3.5 shrink-0"
             data-testid="agent-progress-status-spinner"
           />
         ) : (
@@ -253,9 +252,8 @@ export function AgentProgressTrigger({
           <RowIcon className={COMPOSER_MENU_ROW_ICON_CLASS} aria-hidden="true" />
           <span className="min-w-0 flex-1 truncate">{t('taskProgressOpen')}</span>
           {hasLiveActivity && (
-            <Loader2
-              className="h-3 w-3 shrink-0 animate-spin text-primary"
-              aria-hidden="true"
+            <Loading iconOnly size="md"
+              className="h-3 w-3 shrink-0 text-primary"
               data-testid="agent-progress-live-spinner"
             />
           )}
@@ -269,9 +267,8 @@ export function AgentProgressTrigger({
           <ModeIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           {!iconOnly && <span>{modeLabel}</span>}
           {hasLiveActivity && (
-            <Loader2
-              className="h-3 w-3 shrink-0 animate-spin"
-              aria-hidden="true"
+            <Loading iconOnly size="md"
+              className="h-3 w-3 shrink-0"
               data-testid="agent-progress-live-spinner"
             />
           )}

@@ -18,7 +18,7 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, Sparkles, Tag, FileText, Search, ImageIcon, Zap } from 'lucide-react'
+import { Sparkles, Tag, FileText, Search, ImageIcon, Zap } from 'lucide-react'
 import {
   streamChat,
   analyzePublishSeo,
@@ -26,7 +26,7 @@ import {
   analyzePublishAll,
 } from '@ihui/api-client'
 import type { SeoReport, AiAnalyzeAllResult } from '@ihui/api-client'
-import { Button, Collapsible, CollapsibleTrigger, CollapsibleContent } from '@ihui/ui-react'
+import { Loading, Button, Collapsible, CollapsibleTrigger, CollapsibleContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { loadDesktopCustomInstructionsDirective } from '@/lib/desktop-custom-instructions'
 import { useChatStore } from '@/stores/chat'
@@ -303,7 +303,7 @@ export function AiWritingAssistant({
               >
                 <Icon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                 <span className="flex-1">{t(labelKey as never)}</span>
-                {state.loading && <Loader2 className="h-3 w-3 animate-spin text-primary" />}
+                {state.loading && <Loading iconOnly size="md" className="h-3 w-3 text-primary" />}
               </CollapsibleTrigger>
               <CollapsibleContent>
                 <div className="space-y-1.5 rounded-b-md bg-muted/20 px-2.5 py-2">

@@ -9,10 +9,10 @@
  */
 
 import { useTranslations } from 'next-intl'
-import { Loader2, Sparkles } from 'lucide-react'
+import { Sparkles } from 'lucide-react'
 
 import type { DraftState, ListingDraft } from '@ihui/shared/master'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { MasterMonetizeDraftCard } from './MasterMonetizeDraftCard'
 
 export function MasterMonetizeDraftStep({
@@ -50,7 +50,7 @@ export function MasterMonetizeDraftStep({
           className="shrink-0 gap-1 px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
         >
           {draftState.status === 'loading' ? (
-            <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+            <Loading iconOnly size="md" className="h-3 w-3" />
           ) : (
             <Sparkles className="h-3 w-3" aria-hidden />
           )}

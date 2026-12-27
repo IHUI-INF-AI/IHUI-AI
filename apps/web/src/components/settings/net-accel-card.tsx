@@ -15,9 +15,9 @@
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Clapperboard, Gauge, Loader2, Play, Power, RefreshCw } from 'lucide-react'
+import { Clapperboard, Gauge, Play, Power, RefreshCw } from 'lucide-react'
 
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 
 import { isTauriRuntime } from '@/lib/api-base-url'
 import {
@@ -130,7 +130,7 @@ export function NetAccelCard() {
             onClick={() => void toggle(!on)}
           >
             {busy || pendingPhase ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              <Loading iconOnly size="md" className="h-4 w-4" />
             ) : (
               <Power className="h-4 w-4" aria-hidden />
             )}
@@ -202,7 +202,7 @@ export function NetAccelCard() {
                   onClick={() => void watch8k()}
                 >
                   {watchInProgress ? (
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                    <Loading iconOnly size="md" className="h-4 w-4" />
                   ) : watch?.phase === 'playing' ? (
                     <Clapperboard className="h-4 w-4" aria-hidden />
                   ) : (

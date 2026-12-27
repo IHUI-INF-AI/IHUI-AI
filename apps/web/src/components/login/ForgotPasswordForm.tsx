@@ -6,11 +6,10 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
 import { toast } from '@/components/common'
 import { z } from 'zod'
 
-import { Button, Input, Label, Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
+import { Loading, Button, Input, Label, Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
 import { sendCode, resetPassword } from '@ihui/api-client'
 import { useDeadlineCountdown } from '@/hooks/use-deadline-countdown'
 import { useTurnstile } from './LoginWithTurnstile'
@@ -201,7 +200,7 @@ export function ForgotPasswordForm() {
         disabled={submitting}
         onClick={handleReset}
       >
-        {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+        {submitting && <Loading iconOnly size="md" className="mr-2 h-4 w-4" />}
         {t('resetPassword')}
       </Button>
     </div>

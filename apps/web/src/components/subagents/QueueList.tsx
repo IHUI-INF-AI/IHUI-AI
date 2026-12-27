@@ -6,8 +6,8 @@
 
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { ListOrdered, Loader2 } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { ListOrdered } from 'lucide-react'
+import { Loading, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { formatDateTimeFields } from '@/lib/format'
 import type { SubagentQueueEntry, DispatchPriority } from '@ihui/shared/subagents/index'
 
@@ -50,7 +50,7 @@ export function QueueList({ queue, isLoading, onItemClick }: QueueListProps) {
       <CardContent className="min-[640px]:p-3 p-3 pt-0">
         {isLoading ? (
           <div className="flex items-center justify-center py-6 text-muted-foreground">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
             {t('loading')}
           </div>
         ) : sorted.length === 0 ? (

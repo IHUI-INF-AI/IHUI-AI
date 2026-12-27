@@ -21,11 +21,10 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
 
 import { toast } from '@/components/common/Toaster'
 import { cn } from '@/lib/utils'
-import { TapTarget, Button, Textarea } from '@ihui/ui-react'
+import { Loading, TapTarget, Button, Textarea } from '@ihui/ui-react'
 import { fetchApi } from '@ihui/api-client'
 
 import { masterApi } from './master-api'
@@ -258,7 +257,7 @@ export function MasterScheduleComposer({
           disabled={busy}
           className="h-auto inline-flex items-center gap-1 rounded-md bg-master-gold px-2.5 py-1 text-size-label font-medium text-master-surface hover:opacity-90 disabled:opacity-60"
         >
-          {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : null}
+          {busy ? <Loading iconOnly size="md" className="h-3.5 w-3.5" /> : null}
           {isEdit ? t('saveEdit') : t('saveCreate')}
         </Button>
       </div>

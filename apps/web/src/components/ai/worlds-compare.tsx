@@ -5,9 +5,9 @@
 'use client'
 
 import * as React from 'react'
-import { Check, GitFork, Loader2, X } from 'lucide-react'
+import { Check, GitFork, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Button, Input, Label, Textarea } from '@ihui/ui-react'
+import { Loading, Button, Input, Label, Textarea } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { TruncatedText } from '@/components/common'
 import { useWorldsStore, type WorldBranch } from '@/stores/worlds'
@@ -97,7 +97,7 @@ export function WorldsCompare({ onAdopt, currentModel }: WorldsCompareProps) {
         </div>
         {formErr && <p className="text-label text-destructive">{formErr}</p>}
         <Button size="sm" onClick={handleFork} disabled={running}>
-          {running ? <Loader2 className="h-4 w-4 animate-spin" /> : <GitFork className="h-4 w-4" />}
+          {running ? <Loading iconOnly size="md" className="h-4 w-4" /> : <GitFork className="h-4 w-4" />}
           {t('fork')}
         </Button>
       </div>
@@ -112,7 +112,7 @@ export function WorldsCompare({ onAdopt, currentModel }: WorldsCompareProps) {
             />
             {running && (
               <span className="inline-flex shrink-0 items-center gap-1 text-label text-primary">
-                <Loader2 className="h-3 w-3 animate-spin" />
+                <Loading iconOnly size="md" className="h-3 w-3" />
                 {t('running')}
               </span>
             )}
@@ -184,7 +184,7 @@ function WorldBranchCard({
           {branch.label}
         </span>
         {branch.status === 'running' && (
-          <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
+          <Loading iconOnly size="md" className="h-3.5 w-3.5 text-primary" />
         )}
         {branch.status === 'success' && <Check className="h-3.5 w-3.5 text-green-500" />}
         {isError && <X className="h-3.5 w-3.5 text-red-500" />}

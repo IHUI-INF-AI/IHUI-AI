@@ -47,4 +47,20 @@ describe('Loading iconOnly 图标体型', () => {
     expect(html).not.toContain('flex items-center')
     expect(html).not.toContain('text-muted-foreground')
   })
+
+  it('iconOnly 支持测试标识、可读名称与减少动效档', () => {
+    const html = renderToStaticMarkup(
+      React.createElement(Loading, {
+        iconOnly: true,
+        size: 'md',
+        motionSafe: true,
+        'data-testid': 'spinner',
+        'aria-label': '加载中',
+      }),
+    )
+    expect(html).toContain('data-testid="spinner"')
+    expect(html).toContain('aria-label="加载中"')
+    expect(html).toContain('motion-safe:animate-spin')
+    expect(html).not.toContain('aria-hidden')
+  })
 })

@@ -9,7 +9,6 @@ import {
   Check,
   CloudOff,
   Grid2X2,
-  Loader2,
   Maximize,
   PanelLeft,
   Redo2,
@@ -20,7 +19,7 @@ import {
   ZoomOut,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Button, Input } from '@ihui/ui-react'
+import { Loading, Button, Input } from '@ihui/ui-react'
 import type { CanvasSyncState } from '@ihui/shared/canvas'
 import { Tooltip } from '@/components/feedback'
 
@@ -64,7 +63,7 @@ function syncChip(
   }
   if (sync.status === 'saving') {
     return {
-      icon: <Loader2 className="h-3.5 w-3.5 animate-spin" />,
+      icon: <Loading iconOnly size="md" className="h-3.5 w-3.5" />,
       text: translate('saving'),
       tone: 'text-muted-foreground',
     }
@@ -85,7 +84,7 @@ function syncChip(
   }
   if (dirty) {
     return {
-      icon: <Loader2 className="h-3.5 w-3.5" />,
+      icon: <Loading iconOnly size="md" className="h-3.5 w-3.5" />,
       text: translate('dirtySaving'),
       tone: 'text-muted-foreground',
     }
@@ -247,7 +246,7 @@ export function CanvasToolbar({
           disabled={sync.saving}
         >
           {sync.saving ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loading iconOnly size="md" className="h-3.5 w-3.5" />
           ) : (
             <Save className="h-3.5 w-3.5" />
           )}

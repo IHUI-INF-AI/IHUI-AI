@@ -16,7 +16,7 @@ import {
 import { FLOATING_VIEWPORT_PADDING_PX } from '@ihui/shared/ui/floating-layer-spec'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Check, Folder, FolderPlus, Loader2, X } from 'lucide-react'
+import { Check, Folder, FolderPlus, X } from 'lucide-react'
 import {
   browseDirectory,
   getRecentWorkspaces,
@@ -25,7 +25,7 @@ import {
 } from '@ihui/api-client/endpoints/workspace'
 
 import { cn } from '@/lib/utils'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { toast } from '@/components/common'
 import { isTauri } from '@/lib/tauri-bridge'
@@ -322,7 +322,7 @@ export function WorkspaceSelector() {
           <div className="max-h-72 overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-md [&::-webkit-scrollbar-thumb]:bg-muted-foreground/30">
             {recentLoading ? (
               <div className="flex items-center justify-center gap-2 px-2 py-4 text-label text-muted-foreground">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loading iconOnly size="md" className="h-3.5 w-3.5" />
                 {tw('loading')}
               </div>
             ) : recentList.length === 0 ? (

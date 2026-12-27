@@ -14,9 +14,9 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Cpu, Loader2, Play, RefreshCw, Square, Zap } from 'lucide-react'
+import { Cpu, Play, RefreshCw, Square, Zap } from 'lucide-react'
 
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { getBaseUrl, issueSelfDeviceToken } from '@ihui/api-client'
 
 import {
@@ -154,7 +154,7 @@ export function DeviceExecutorCard() {
               onClick={() => void enable()}
             >
               {busy ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                <Loading iconOnly size="md" className="h-4 w-4" />
               ) : (
                 <Zap className="h-4 w-4" aria-hidden />
               )}
@@ -168,7 +168,7 @@ export function DeviceExecutorCard() {
               onClick={() => void toggle(running ? 'stop' : 'start')}
             >
               {busy ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                <Loading iconOnly size="md" className="h-4 w-4" />
               ) : running ? (
                 <Square className="h-4 w-4" aria-hidden />
               ) : (

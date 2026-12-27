@@ -7,11 +7,11 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { BarChart3, Loader2 } from 'lucide-react'
+import { BarChart3 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import type { RuleGlobalStats } from './types'
-import { Button, CloseButton } from '@ihui/ui-react'
+import { Loading, Button, CloseButton } from '@ihui/ui-react'
 import { rnRadius } from '@ihui/design-tokens'
 import { StatCard } from './RuleDetailCharts'
 
@@ -100,7 +100,7 @@ function RuleGlobalStatsDialog({ onClose }: RuleGlobalStatsDialogProps) {
 
         {loading ? (
           <div className="empty-state-center">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
             {tCommon('loading')}
           </div>
         ) : error ? (

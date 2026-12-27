@@ -6,7 +6,7 @@
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useCallback, useEffect, useState } from 'react'
-import { CheckCircle2, Loader2, QrCode, RefreshCw } from 'lucide-react'
+import { CheckCircle2, QrCode, RefreshCw } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
 import {
@@ -19,7 +19,7 @@ import {
 } from '@ihui/api-client'
 import type { WechatAccountView, WechatQrCodeView, WechatAccountStatusView } from '@ihui/types'
 import { Badge } from '@/components/data'
-import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, QrImage } from '@ihui/ui-react'
+import { Loading, Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, QrImage } from '@ihui/ui-react'
 import { PlatformIcon } from './platform-icon'
 
 function masterMeta(metadata: Record<string, unknown>): { enabled: boolean; notifyChatId: string } {
@@ -105,7 +105,7 @@ function WechatQrConnectDialog({
             <p className="text-label text-destructive">{error}</p>
           ) : (
             <div className="flex items-center gap-2 text-label text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
               {t('requestingQr')}
             </div>
           )}
@@ -241,7 +241,7 @@ export function WechatMasterConnectSection() {
 
       {loading ? (
         <div className="flex items-center gap-2 py-2 text-label text-muted-foreground">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          <Loading iconOnly size="md" className="h-3.5 w-3.5" />
           {t('loadingStatus')}
         </div>
       ) : error ? (
@@ -292,7 +292,7 @@ export function WechatMasterConnectSection() {
             {!(online && master.enabled) ? (
               <Button onClick={() => void handleConnect()} disabled={busy}>
                 {busy ? (
-                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                  <Loading iconOnly size="md" className="mr-1.5 h-3.5 w-3.5" />
                 ) : (
                   <QrCode className="mr-1.5 h-3.5 w-3.5" />
                 )}

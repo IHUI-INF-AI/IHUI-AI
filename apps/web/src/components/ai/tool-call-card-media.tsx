@@ -9,7 +9,6 @@ import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import {
-  Loader2,
   Check,
   ExternalLink,
   Copy,
@@ -32,7 +31,7 @@ import { ActivitySourcesButton } from './tool-activity-line'
 import { StreamLabel } from '@/components/chat/stream/stream-ui'
 import { type ImagePreviewItem } from '@/components/media'
 import type { InlineDiffInfo } from './types'
-import { Button, ShareButton, TapTarget } from '@ihui/ui-react'
+import { Loading, Button, ShareButton, TapTarget } from '@ihui/ui-react'
 import {
   COMMAND_TOOL_NAMES,
   DELETE_TOOL_NAMES,
@@ -47,7 +46,7 @@ const UniversalFilePreview = dynamic(
     ssr: false,
     loading: () => (
       <div className="flex h-48 items-center justify-center rounded-md bg-muted/30">
-        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+        <Loading iconOnly size="md" className="h-5 w-5 text-muted-foreground" />
       </div>
     ),
   },
@@ -202,7 +201,7 @@ export function ChartArtifactBlock({
       <div className="overflow-hidden rounded-md bg-white">
         {tokenLoading || !iframeSrc ? (
           <div className="flex h-[280px] w-full items-center justify-center">
-            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+            <Loading iconOnly size="md" className="h-5 w-5 text-muted-foreground" />
           </div>
         ) : (
           <iframe
@@ -532,7 +531,7 @@ export function ImageResultBlock({
         <div className="relative overflow-hidden rounded-md bg-muted/30">
           {!loaded && !errored && (
             <div className="flex h-48 items-center justify-center">
-              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+              <Loading iconOnly size="md" className="h-5 w-5 text-muted-foreground" />
             </div>
           )}
           {errored && (
@@ -576,7 +575,7 @@ export function ImageResultBlock({
           className={actionBtn}
         >
           {saving ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loading iconOnly size="md" className="h-3.5 w-3.5" />
           ) : saved ? (
             <Check className="h-3.5 w-3.5 text-green-600" />
           ) : (
@@ -746,7 +745,7 @@ export function VideoResultBlock({ videoUrl, prompt }: { videoUrl: string; promp
           className={actionBtn}
         >
           {saving ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loading iconOnly size="md" className="h-3.5 w-3.5" />
           ) : saved ? (
             <Check className="h-3.5 w-3.5 text-green-600" />
           ) : (

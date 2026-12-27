@@ -22,11 +22,10 @@ import {
   ChevronDown,
   ChevronUp,
   History,
-  Loader2,
   Settings,
   Sparkles,
 } from 'lucide-react'
-import { TapTarget, Button } from '@ihui/ui-react'
+import { Loading, TapTarget, Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
@@ -662,7 +661,7 @@ export function ModelSelector({
             className="shrink-0 text-muted-foreground"
           />
           {loading ? (
-            <Loader2 className="model-selector-loading h-3.5 w-3.5 shrink-0 animate-spin text-muted-foreground" />
+            <Loading iconOnly size="md" className="model-selector-loading h-3.5 w-3.5 shrink-0 text-muted-foreground" />
           ) : (
             // 2026-11-18 修覆盖图标回归:2026-11-11 摘掉 6rem 上限后,模型名在
             // globals.css「.ai-input-toolbar-actions > * 不压缩、只换行」护栏下无任何收敛

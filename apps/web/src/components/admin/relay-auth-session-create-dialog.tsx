@@ -19,10 +19,10 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useMutation } from '@tanstack/react-query'
-import { Loader2 } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 
 import {
+  Loading,
   Button,
   Dialog,
   DialogContent,
@@ -215,7 +215,7 @@ export function RelayAuthSessionCreateDialog({
               (kind === 'pat' && !secret.trim())
             }
           >
-            {create.isPending && <Loader2 className="animate-spin" />}
+            {create.isPending && <Loading iconOnly size="md" />}
             {t('submit')}
           </Button>
         </DialogFooter>

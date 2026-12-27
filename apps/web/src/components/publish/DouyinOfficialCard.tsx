@@ -14,9 +14,9 @@
 
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
-import { ArrowUpRight, Loader2, RefreshCw } from 'lucide-react'
+import { ArrowUpRight, RefreshCw } from 'lucide-react'
 
-import { Card, CardContent } from '@ihui/ui-react'
+import { Loading, Card, CardContent } from '@ihui/ui-react'
 
 interface DouyinSnapshot {
   snapshotDate: string
@@ -54,7 +54,7 @@ export function DouyinOfficialCard({ data, loading, refreshing, onRefresh }: Pro
     return (
       <Card>
         <CardContent className="flex items-center justify-center py-8">
-          <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+          <Loading iconOnly size="md" className="h-4 w-4 text-muted-foreground" />
         </CardContent>
       </Card>
     )

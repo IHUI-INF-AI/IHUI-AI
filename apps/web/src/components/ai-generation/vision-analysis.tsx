@@ -8,14 +8,14 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
-import { Loader2, Upload } from 'lucide-react'
+import { Upload } from 'lucide-react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
-import { Button, Input, Label, Textarea } from '@ihui/ui-react'
+import { Loading, Button, Input, Label, Textarea } from '@ihui/ui-react'
 import { AiGenerationCard } from './generation-ui'
 import { fetchApi } from '@/lib/api'
 import { extractText } from '@/lib/ai-media'
@@ -171,7 +171,7 @@ export function VisionAnalysis() {
       </div>
       <AdvancedParamsPanel fields={QWEN_VL_FIELDS} values={advanced} onChange={setAdvanced} />
       <Button onClick={onSubmit} disabled={mutation.isPending} aria-busy={mutation.isPending}>
-        {mutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+        {mutation.isPending && <Loading iconOnly size="md" className="h-4 w-4" />}
         {mutation.isPending ? t('generating') : t('generate')}
       </Button>
 

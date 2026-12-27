@@ -7,9 +7,9 @@
 import * as React from 'react'
 import { useTranslations, useLocale } from 'next-intl'
 import Link from 'next/link'
-import { History, Loader2, ChevronRight } from 'lucide-react'
+import { History, ChevronRight } from 'lucide-react'
 
-import { Card, CardHeader, CardTitle, CardContent } from '@ihui/ui-react'
+import { Loading, Card, CardHeader, CardTitle, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { formatDateTime } from '@/lib/format'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -78,7 +78,7 @@ export function LoginHistory() {
       <CardContent>
         {loading ? (
           <div className="flex justify-center py-4">
-            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+            <Loading iconOnly size="md" className="h-5 w-5 text-muted-foreground" />
           </div>
         ) : error ? (
           <OverviewError onRetry={load} />

@@ -1,9 +1,9 @@
 'use client'
 
 import * as React from 'react'
-import { Loader2, RefreshCw, Sparkles, Wand2, X } from 'lucide-react'
+import { RefreshCw, Sparkles, Wand2, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Button, Textarea } from '@ihui/ui-react'
+import { Loading, Button, Textarea } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 
 export interface SheetInsightsPayload {
@@ -162,7 +162,7 @@ export function SheetAiInsightsPanel({
           data-testid="xlsx-edit-ai-insights-run"
         >
           {busy ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loading iconOnly size="md" className="h-3.5 w-3.5" />
           ) : analysis ? (
             <RefreshCw className="h-3.5 w-3.5" />
           ) : (

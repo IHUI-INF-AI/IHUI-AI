@@ -10,7 +10,7 @@ import { useTranslations } from 'next-intl'
 import dynamic from 'next/dynamic'
 import { Canvas } from '@react-three/fiber'
 import { OrbitControls, Grid } from '@react-three/drei'
-import { Loader2, RotateCcw } from 'lucide-react'
+import { RotateCcw } from 'lucide-react'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { AMFLoader } from 'three/examples/jsm/loaders/AMFLoader.js'
 import { ColladaLoader } from 'three/examples/jsm/loaders/ColladaLoader.js'
@@ -25,7 +25,7 @@ import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { PreviewErrorCard } from '@/components/file-preview/preview-error-card'
 import { ErrorBoundary } from '@/components/common/ErrorBoundary'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 
 interface ThreeDViewerProps {
   url: string
@@ -142,7 +142,7 @@ function ThreeDViewerImpl({ url, format = 'glb', className }: ThreeDViewerProps)
         </div>
       ) : !model || !fit ? (
         <div className="flex min-h-[320px] h-full w-full items-center justify-center gap-2 p-4 text-body text-muted-foreground">
-          <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+          <Loading iconOnly size="md" className="h-5 w-5" />
           <span>正在解析 3D 模型…</span>
         </div>
       ) : (
@@ -202,7 +202,7 @@ export const ThreeDViewer = dynamic(() => Promise.resolve(ThreeDViewerImpl), {
   ssr: false,
   loading: () => (
     <div className="flex h-full w-full items-center justify-center">
-      <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+      <Loading iconOnly size="md" className="h-5 w-5 text-muted-foreground" />
     </div>
   ),
 }) as React.ComponentType<ThreeDViewerProps>

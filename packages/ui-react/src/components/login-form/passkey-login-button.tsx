@@ -18,7 +18,8 @@
  */
 
 import * as React from 'react'
-import { KeyRound, Loader2 } from 'lucide-react'
+import { KeyRound } from 'lucide-react'
+import { Loading } from '../loading'
 import type { PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/browser'
 
 import { Button } from '../button'
@@ -109,7 +110,7 @@ export function PasskeyLoginButton({
         disabled={busy}
         data-testid="login-passkey-button"
       >
-        {busy ? <Loader2 className="animate-spin" aria-hidden /> : <KeyRound aria-hidden />}
+        {busy ? <Loading iconOnly size="md" /> : <KeyRound aria-hidden />}
         <span>{t('eduAi.security.passkeyTitle')}</span>
       </Button>
       {error && (

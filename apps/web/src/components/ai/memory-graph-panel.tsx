@@ -8,10 +8,10 @@
 
 import * as React from 'react'
 import { TYPE_STEPS } from '@ihui/design-tokens'
-import { Loader2, Network, Search } from 'lucide-react'
+import { Network, Search } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { getMemoryGraph } from '@ihui/api-client'
-import { SelectableChip, Button } from '@ihui/ui-react'
+import { Loading, SelectableChip, Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 /**
  * MemoryGraphPanel — 记忆图谱可视化(P3 #41 阶段3 v1,2026-09-16 立)。
@@ -209,7 +209,7 @@ export function MemoryGraphPanel() {
           className=" inline-flex shrink-0 items-center gap-1 rounded-md border border-line-container bg-card px-2 text-label text-foreground transition-colors hover:bg-accent/40 disabled:opacity-50"
           data-testid="memory-graph-search"
         >
-          {loading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Search className="h-3 w-3" />}
+          {loading ? <Loading iconOnly size="md" className="h-3 w-3" /> : <Search className="h-3 w-3" />}
           {t('searchBtn')}
         </Button>
       </div>

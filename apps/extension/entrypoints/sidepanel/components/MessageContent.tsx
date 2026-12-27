@@ -14,7 +14,8 @@
  * 链接仅放行 http(s) / mailto / # 协议,其余降级为纯文本,杜绝 javascript: 注入。
  */
 import { type ComponentType, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Check, CircleDashed, Keyboard, Loader2, Terminal, X } from 'lucide-react'
+import { Check, CircleDashed, Keyboard, Terminal, X } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 import {
   buildRenderModel,
   describeMcpToolActivity,
@@ -349,11 +350,15 @@ const METRIC_UNIT_KEY: Record<ToolMetricKind, string> = {
 const BADGE_CLASS =
   'inline-flex h-4 shrink-0 items-center justify-center rounded-md px-1 text-size-badge font-semibold leading-none tabular-nums'
 
+const SpinnerIcon = ({ className }: { className?: string }) => (
+  <Loading iconOnly size="md" className={className} />
+)
+
 /** 工具状态图标:running 转圈 / success 对勾 / error 叉 / 其余(取消、待执行)虚线圆 */
 function toolStatusIcon(block: ToolRenderBlock): ComponentType<{ className?: string }> {
   if (block.isError || block.status === 'error') return X
   if (block.status === 'success') return Check
-  if (block.status === 'running') return Loader2
+  if (block.status === 'running') return SpinnerIcon
   return CircleDashed
 }
 
@@ -369,7 +374,7 @@ function toolStatusIconClass(block: ToolRenderBlock): string {
 function statusIconByString(status: string): ComponentType<{ className?: string }> {
   if (status === 'failed' || status === 'error') return X
   if (status === 'completed' || status === 'success' || status === 'ok') return Check
-  if (status === 'running' || status === 'in_progress') return Loader2
+  if (status === 'running' || status === 'in_progress') return SpinnerIcon
   return CircleDashed
 }
 

@@ -11,13 +11,12 @@ import {
   ArrowRight,
   Check,
   CircleAlert,
-  Loader2,
   RefreshCw,
   RotateCcw,
   Sparkles,
 } from 'lucide-react'
 
-import { Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
+import { Loading, Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import { fetchApi } from '@/lib/api'
@@ -307,7 +306,7 @@ export function AiDiagnosisCard({
         )}
         aria-live="polite"
       >
-        <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+        <Loading iconOnly size="md" className="h-4 w-4 shrink-0" />
         {t('diagnosisLoading')}
       </section>
     )
@@ -450,7 +449,7 @@ export function AiDiagnosisCard({
 /** 计划步状态图标:执行中转圈、完成勾、失败叹号、已回滚回转箭头、等待留白。 */
 function PlanStepIcon({ state }: { state: AiAssistPlanStepState }) {
   if (state === 'running') {
-    return <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" aria-hidden="true" />
+    return <Loading iconOnly size="md" className="h-3.5 w-3.5 text-muted-foreground" />
   }
   if (state === 'done') {
     return <Check className="h-3.5 w-3.5 text-foreground" aria-hidden="true" />
@@ -548,7 +547,7 @@ export function AiPlanCard({ plan, className }: { plan: AiAssistPlan; className?
           }}
         >
           {running ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            <Loading iconOnly size="md" className="h-3.5 w-3.5" />
           ) : (
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
           )}

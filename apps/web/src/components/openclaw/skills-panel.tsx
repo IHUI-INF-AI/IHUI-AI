@@ -9,10 +9,10 @@ import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
-import { Download, Loader2, CheckCircle2 } from 'lucide-react'
+import { Download, CheckCircle2 } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import {
   listAvailableSkills,
@@ -89,7 +89,7 @@ export function SkillsPanel() {
         <CardContent>
           {installedQuery.isLoading ? (
             <div className="flex items-center justify-center py-6 text-muted-foreground">
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
             </div>
           ) : installedList.length === 0 ? (
             <p className="rounded-md bg-muted/40 px-3 py-6 text-center text-body text-muted-foreground">
@@ -147,7 +147,7 @@ export function SkillsPanel() {
         <CardContent>
           {availableQuery.isLoading ? (
             <div className="flex items-center justify-center py-6 text-muted-foreground">
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
             </div>
           ) : noMatch ? (
             <p className="rounded-md bg-muted/40 px-3 py-6 text-center text-body text-muted-foreground">

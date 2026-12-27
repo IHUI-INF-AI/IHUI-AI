@@ -24,9 +24,10 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { ExternalLink, Link2, Loader2, Search, Unlink } from 'lucide-react'
+import { ExternalLink, Link2, Search, Unlink } from 'lucide-react'
 
 import {
+  Loading,
   Button,
   Dialog,
   DialogContent,
@@ -268,7 +269,7 @@ export function IssueBindDialog({
               data-testid="issue-unbind-action"
             >
               {unbindMutation.isPending ? (
-                <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+                <Loading iconOnly size="md" className="h-3 w-3" />
               ) : (
                 <Unlink className="h-3 w-3" aria-hidden />
               )}
@@ -316,7 +317,7 @@ export function IssueBindDialog({
               data-testid="issue-search-submit"
             >
               {search.isFetching ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+                <Loading iconOnly size="md" className="h-3.5 w-3.5" />
               ) : (
                 <Search className="h-3.5 w-3.5" aria-hidden />
               )}

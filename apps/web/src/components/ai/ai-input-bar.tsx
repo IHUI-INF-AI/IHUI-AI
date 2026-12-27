@@ -25,10 +25,10 @@ import {
   DropdownMenuLabel,
   DropdownMenuItem,
 } from '@/components/ui/dropdown-menu'
-import { Camera, Check, ChevronDown, ImagePlus, Loader2, Send, Sparkles, X } from 'lucide-react'
+import { Camera, Check, ChevronDown, ImagePlus, Send, Sparkles, X } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
-import { Button, InputShell, Textarea } from '@ihui/ui-react'
+import { Loading, Button, InputShell, Textarea } from '@ihui/ui-react'
 
 export interface AiInputImage {
   url: string
@@ -131,7 +131,7 @@ export function AiInputBar({
           ))}
           {uploading && (
             <div className="flex h-20 w-20 items-center justify-center rounded-md border border-dashed border-line-container text-muted-foreground">
-              <Loader2 className="h-5 w-5 animate-spin" />
+              <Loading iconOnly size="md" className="h-5 w-5" />
             </div>
           )}
         </div>
@@ -256,7 +256,7 @@ export function AiInputBar({
 
         <Button type="button" size="sm" onClick={onSubmit} disabled={!canSubmit}>
           {loading ? (
-            <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="mr-1 h-4 w-4" />
           ) : (
             <Send className="mr-1 h-4 w-4" />
           )}

@@ -5,8 +5,8 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Pencil, X, Check, Ban, Loader2 } from 'lucide-react'
-import { Button, Badge } from '@ihui/ui-react'
+import { Pencil, X, Check, Ban } from 'lucide-react'
+import { Loading, Button, Badge } from '@ihui/ui-react'
 import { Textarea } from '@/components/form'
 import { Tooltip } from '@/components/feedback/Tooltip'
 import type { AgentPlanDetail } from '@ihui/api-client'
@@ -100,7 +100,7 @@ export function AgentPlanView({
         <Button onClick={onApprove} disabled={busy}>
           {busy ? (
             <>
-              <Loader2 className="animate-spin" />
+              <Loading iconOnly size="md" />
               {t('executing')}
             </>
           ) : (
@@ -118,7 +118,7 @@ export function AgentPlanView({
 
       {busy && (
         <p className="flex items-center gap-2 text-body text-muted-foreground">
-          <Loader2 className="animate-spin" />
+          <Loading iconOnly size="md" />
           {t('executing')}
         </p>
       )}

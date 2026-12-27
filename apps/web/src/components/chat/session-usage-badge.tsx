@@ -6,7 +6,8 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Building2, Coins, Loader2, Receipt, Zap } from 'lucide-react'
+import { Building2, Coins, Receipt, Zap } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 
 import {
   getAgentTokenUsage,
@@ -313,7 +314,7 @@ export function SessionUsageBadge({
         className="inline-flex h-6 shrink-0 items-center gap-1 rounded-md bg-muted px-2 text-size-badge font-medium leading-none tabular-nums text-muted-foreground"
       >
         {loading ? (
-          <Loader2 className="h-3 w-3 shrink-0 animate-spin" aria-hidden="true" />
+          <Loading iconOnly size="md" className="h-3 w-3 shrink-0" />
         ) : (
           <Coins className="h-3 w-3 shrink-0" aria-hidden="true" />
         )}

@@ -11,14 +11,13 @@ import {
   Download,
   FileText,
   ListTodo,
-  Loader2,
   RefreshCw,
   Sparkles,
   X,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { voiceSttFromBlob } from '@ihui/api-client'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Loading, Button, TapTarget } from '@ihui/ui-react'
 import { isSttFailureText } from '@/components/chat/stt-failure'
 import { toast } from '@/components/common'
 import { useCopyFeedback } from '@/hooks/use-copy-feedback'
@@ -470,7 +469,7 @@ export function MeetingMinutesPanel({ file, name, className, onClose }: MeetingM
             data-testid="meeting-minutes-loading"
             className="font-[weight:inherit] flex items-center gap-2 rounded-lg p-3 text-label text-muted-foreground"
           >
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loading iconOnly size="md" className="h-3.5 w-3.5" />
             {phase === 'transcribing' ? t('minutesTranscribing') : t('minutesGenerating')}
           </div>
         ) : null}
@@ -671,7 +670,7 @@ export function MeetingMinutesPanel({ file, name, className, onClose }: MeetingM
                               onClick={() => void submitTodo(index, item)}
                             >
                               {todoBusy === index ? (
-                                <Loader2 className="h-3 w-3 animate-spin" />
+                                <Loading iconOnly size="md" className="h-3 w-3" />
                               ) : (
                                 <Check className="h-3 w-3" />
                               )}
@@ -733,7 +732,7 @@ export function MeetingMinutesPanel({ file, name, className, onClose }: MeetingM
                 onClick={() => void exportWord()}
               >
                 {exporting ? (
-                  <Loader2 className="h-3 w-3 animate-spin" />
+                  <Loading iconOnly size="md" className="h-3 w-3" />
                 ) : (
                   <Download className="h-3 w-3" />
                 )}

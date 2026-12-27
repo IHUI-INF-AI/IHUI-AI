@@ -5,7 +5,8 @@
 'use client'
 
 import * as React from 'react'
-import { Loader2, RefreshCw, Check } from 'lucide-react'
+import { RefreshCw, Check } from 'lucide-react'
+import { Loading } from '../loading'
 
 import { Button } from '../button'
 import { Input } from '../input'
@@ -579,7 +580,7 @@ export function PasswordLoginForm({
         disabled={submitting}
         data-testid="login-submit"
       >
-        {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
+        {submitting && <Loading iconOnly size="md" className="mr-2 h-4 w-4" />}
         {t('auth.loginBtn')}
       </Button>
     </form>

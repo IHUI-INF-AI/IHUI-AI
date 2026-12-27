@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import {
   GitBranch,
@@ -14,7 +14,6 @@ import {
   Globe,
   ArrowUp,
   ArrowDown,
-  Loader2,
   RefreshCw,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -88,7 +87,7 @@ export function EnvironmentInfoFullDialog() {
           </Button>
           {loading && (
             <span className="flex items-center gap-1 text-muted-foreground/70">
-              <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+              <Loading iconOnly size="md" className="h-3 w-3" />
               {t('loading')}
             </span>
           )}

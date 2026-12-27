@@ -14,7 +14,6 @@
  */
 'use client'
 
-import { Loader2 } from 'lucide-react'
 import { AGENT_ROLE_VALUES } from '@ihui/shared'
 
 import { Field, TokenListField, inputClass } from './master-form-fields'
@@ -22,7 +21,7 @@ import { MasterInlineNotice } from './master-inline-notice'
 import { AgentCreateSeedPanel } from './agent-create-seed-panel'
 import { useAgentCreateModel } from './agent-create-model'
 import type { AgentCreateDraft } from './agent-create-types'
-import { TapTarget, Textarea, NativeSelect, Input } from '@ihui/ui-react'
+import { Loading, TapTarget, Textarea, NativeSelect, Input } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 
 import { masterRoleLabelKey } from './master-role-label-keys'
@@ -230,7 +229,7 @@ export function MasterAgentCreateForm({
           {t('cancel')}
         </TapTarget>
         <MasterButton tone="inkSolid" size="compact" onClick={() => void submit()} disabled={busy}>
-          {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+          {busy && <Loading iconOnly size="md" className="h-3.5 w-3.5" />}
           {busy ? t('creating') : t('create')}
         </MasterButton>
       </div>

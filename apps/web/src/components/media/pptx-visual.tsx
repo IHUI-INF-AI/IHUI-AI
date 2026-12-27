@@ -11,7 +11,7 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { rnRadius } from '@ihui/design-tokens'
 import { createPortal } from 'react-dom'
-import { ChevronLeft, ChevronRight, Loader2, MessageSquare, Play, Sparkles, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, MessageSquare, Play, Sparkles, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { AiReviewFinding, PreviewAnnotationPin } from '@/lib/document-annotations'
 import {
@@ -21,7 +21,7 @@ import {
 } from '@/lib/document-annotations'
 import { AnnotationAnchorCapture } from '@/components/chat/annotation-anchor'
 import { toast } from '@/components/common'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Loading, Button, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import {
@@ -67,7 +67,7 @@ function PptxOutline({ data }: { data: ArrayBuffer }) {
   if (!slides) {
     return (
       <p className="flex items-center gap-1.5 p-3 text-label text-muted-foreground">
-        <Loader2 className="h-3 w-3 animate-spin" />
+        <Loading iconOnly size="md" className="h-3 w-3" />
         {t('officeLoading')}
       </p>
     )
@@ -916,7 +916,7 @@ function VisualSlideView({
             aria-label={tv('aiReviewSlideAria', { n: slide.index })}
           >
             {aiReviewBusy ? (
-              <Loader2 className="h-3 w-3 animate-spin" />
+              <Loading iconOnly size="md" className="h-3 w-3" />
             ) : (
               <Sparkles className="h-3 w-3" />
             )}
@@ -1237,7 +1237,7 @@ export function PptxPreview({
     }
     return (
       <p className="flex items-center gap-1.5 p-3 text-label text-muted-foreground">
-        <Loader2 className="h-3 w-3 animate-spin" />
+        <Loading iconOnly size="md" className="h-3 w-3" />
         {t('officeLoading')}
       </p>
     )
@@ -1277,7 +1277,7 @@ export function PptxPreview({
             className="h-auto flex items-center gap-1 rounded-md px-2 py-1 text-size-caption font-medium text-violet-700 transition-colors hover:bg-violet-50 disabled:opacity-60 dark:text-violet-300 dark:hover:bg-violet-950/40"
           >
             {aiFullReviewBusy ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loading iconOnly size="md" className="h-3.5 w-3.5" />
             ) : (
               <Sparkles className="h-3.5 w-3.5" />
             )}

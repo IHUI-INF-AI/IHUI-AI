@@ -7,12 +7,12 @@
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { ExternalLink, Loader2, RefreshCw, Workflow } from 'lucide-react'
+import { ExternalLink, RefreshCw, Workflow } from 'lucide-react'
 
 import { fetchWechatAccounts, fetchWechatCapabilities } from '@ihui/api-client'
 import type { WechatAccountView, WechatBackendCapability } from '@ihui/types'
 import { Badge } from '@/components/data'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { useAuthStore } from '@/stores/auth'
 
 import { PlatformIcon } from './platform-icon'
@@ -104,7 +104,7 @@ export function WechatHubSection() {
 
       {loading ? (
         <div className="flex items-center gap-2 py-2 text-label text-muted-foreground">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          <Loading iconOnly size="md" className="h-3.5 w-3.5" />
           {t('wechatHubLoading')}
         </div>
       ) : error ? (

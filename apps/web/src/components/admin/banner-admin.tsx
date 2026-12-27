@@ -8,10 +8,11 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { closeFormDialog, openFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
-import { Download, Edit, Loader2, Plus, type LucideIcon } from 'lucide-react'
+import { Download, Edit, Plus, type LucideIcon } from 'lucide-react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
 import {
+  Loading,
   Button,
   Dialog,
   DialogContent,
@@ -485,7 +486,7 @@ export function BannerAdminPage({
                 {copy.cancel}
               </Button>
               <Button type="submit" disabled={saveMut.isPending}>
-                {saveMut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                {saveMut.isPending && <Loading iconOnly size="md" className="h-4 w-4" />}
                 {copy.save}
               </Button>
             </DialogFooter>

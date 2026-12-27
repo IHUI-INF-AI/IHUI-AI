@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { FileJson, Loader2, Plus, Settings2, Upload } from 'lucide-react'
+import { FileJson, Plus, Settings2, Upload } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 import { useTranslations } from 'next-intl'
 
@@ -18,6 +18,7 @@ import {
   type SaveConnectorConfigInput,
 } from '@ihui/api-client/endpoints/connectors'
 import {
+  Loading,
   Badge,
   Button,
   Dialog,
@@ -615,7 +616,7 @@ export function ConnectorConfigDialog({
               {t('cancel')}
             </Button>
             <Button onClick={submit} disabled={saving}>
-              {saving ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
+              {saving ? <Loading iconOnly size="md" className="mr-1.5 h-3.5 w-3.5" /> : null}
               {t('submit')}
             </Button>
           </DialogFooter>
@@ -776,7 +777,7 @@ export function ConnectorConfigDialog({
               {t('cancel')}
             </Button>
             <Button onClick={() => void handleImport()} disabled={parsing}>
-              {parsing ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
+              {parsing ? <Loading iconOnly size="md" className="mr-1.5 h-3.5 w-3.5" /> : null}
               {t('openapiPreview')}
             </Button>
           </DialogFooter>

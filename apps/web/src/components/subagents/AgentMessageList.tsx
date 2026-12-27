@@ -4,8 +4,8 @@
 
 'use client'
 
-import { MessagesSquare, Loader2, ArrowRight } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { MessagesSquare, ArrowRight } from 'lucide-react'
+import { Loading, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import type { AgentMessage } from '@ihui/shared/subagents/index'
 import { formatDateTimeFields } from '@/lib/format'
@@ -46,7 +46,7 @@ export function AgentMessageList({ messages, isLoading }: AgentMessageListProps)
       <CardContent className="min-[640px]:p-3 p-3 pt-0">
         {isLoading ? (
           <div className="flex items-center justify-center py-6 text-muted-foreground">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
             {t('loading')}
           </div>
         ) : list.length === 0 ? (

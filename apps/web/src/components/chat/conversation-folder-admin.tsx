@@ -17,12 +17,12 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Check, FolderOpen, Loader2, Pencil, Pin, X } from 'lucide-react'
+import { Check, FolderOpen, Pencil, Pin, X } from 'lucide-react'
 
 import { ORG_FOLDER_MAX_LENGTH } from '@ihui/shared'
 
 import { cn } from '@/lib/utils'
-import { Button, Input, TapTarget } from '@ihui/ui-react'
+import { Loading, Button, Input, TapTarget } from '@ihui/ui-react'
 import { useOrgSyncState } from '@/stores/conversation-org'
 import { useAuthStore } from '@/stores/auth'
 import {
@@ -119,7 +119,7 @@ export function ConversationFolderAdmin() {
           <FolderOpen className="h-3.5 w-3.5" />
           {t('adminTitle')}
         </span>
-        {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" /> : null}
+        {busy ? <Loading iconOnly size="md" className="h-3.5 w-3.5 text-muted-foreground" /> : null}
       </div>
 
       {folders.length === 0 ? (

@@ -7,8 +7,8 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, PlayCircle, RefreshCw } from 'lucide-react'
-import { Button, Label, NativeSelect } from '@ihui/ui-react'
+import { PlayCircle, RefreshCw } from 'lucide-react'
+import { Loading, Button, Label, NativeSelect } from '@ihui/ui-react'
 import type { CheckinSchedulerStatusResponse } from '@ihui/types'
 import {
   composeWbSweepText,
@@ -333,7 +333,7 @@ export function WorkbuddyTaskExpanded({ wbAccounts }: { wbAccounts: TaskPanelAcc
           onClick={() => void loadTasks()}
         >
           {busy === 'list' ? (
-            <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+            <Loading iconOnly size="md" className="mr-1 h-3 w-3" />
           ) : (
             <RefreshCw className="mr-1 h-3 w-3" />
           )}
@@ -349,7 +349,7 @@ export function WorkbuddyTaskExpanded({ wbAccounts }: { wbAccounts: TaskPanelAcc
         </Button>
         <Button size="sm" disabled={busy !== null} onClick={() => void runFamily('run')}>
           {busy === 'run' ? (
-            <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+            <Loading iconOnly size="md" className="mr-1 h-3 w-3" />
           ) : (
             <PlayCircle className="mr-1 h-3 w-3" />
           )}

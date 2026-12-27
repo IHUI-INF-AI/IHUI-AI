@@ -14,10 +14,9 @@ import {
   FileSpreadsheet,
   FileText,
   FileVideo,
-  Loader2,
   Upload,
 } from 'lucide-react'
-import { Button, Input } from '@ihui/ui-react'
+import { Loading, Button, Input } from '@ihui/ui-react'
 import { resolveFileUrl, uploadFileMultipart } from '@ihui/api-client'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import {
@@ -274,7 +273,7 @@ export function CanvasFileNodeBody({ node }: { node: CanvasNode }) {
             }`}
           >
             {busy ? (
-              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-hidden />
+              <Loading iconOnly size="md" className="h-5 w-5 text-muted-foreground" />
             ) : (
               <Upload className="h-5 w-5 text-muted-foreground" aria-hidden />
             )}
@@ -352,7 +351,7 @@ export function CanvasFileNodeBody({ node }: { node: CanvasNode }) {
                 disabled={busy}
                 data-testid="canvas-file-replace"
               >
-                {busy ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" aria-hidden /> : null}
+                {busy ? <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" /> : null}
                 更换文件
               </Button>
             </div>

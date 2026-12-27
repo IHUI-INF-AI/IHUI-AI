@@ -15,6 +15,12 @@ export interface LoadingProps {
   text?: string
   /** 只输出旋转图标本体（无外层布局 div），用于按钮内/自定义栈式排版的加载态；字色由调用方 className 或父级决定 */
   iconOnly?: boolean
+  /** 仅 iconOnly：尊重系统「减少动态效果」偏好，输出 motion-safe:animate-spin 而非常转 */
+  motionSafe?: boolean
+  /** 仅 iconOnly：透传测试标识 */
+  'data-testid'?: string
+  /** 仅 iconOnly：提供可读名称时不再 aria-hidden */
+  'aria-label'?: string
 }
 
 const SIZE_CLASS: Record<LoadingSize, string> = {
@@ -27,12 +33,23 @@ const SIZE_CLASS: Record<LoadingSize, string> = {
  * 加载态唯一实现（Web / 浏览器扩展共用）：spinner / skeleton / dots 三型。
  * 业务侧只用 variant/size/text 组合，不再各自拼 Loader2 旋转或骨屏占位。
  */
-export function Loading({ variant = 'spinner', size = 'md', className, text, iconOnly = false }: LoadingProps) {
+export function Loading({
+  variant = 'spinner',
+  size = 'md',
+  className,
+  text,
+  iconOnly = false,
+  motionSafe = false,
+  'data-testid': testId,
+  'aria-label': ariaLabel,
+}: LoadingProps) {
   if (iconOnly) {
     return (
       <Loader2
-        aria-hidden="true"
-        className={cn('animate-spin', SIZE_CLASS[size], className)}
+        data-testid={testId}
+        aria-label={ariaLabel}
+        aria-hidden={ariaLabel ? undefined : true}
+        className={cn(motionSafe ? 'motion-safe:animate-spin' : 'animate-spin', SIZE_CLASS[size], className)}
       />
     )
   }

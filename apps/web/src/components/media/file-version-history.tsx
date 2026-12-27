@@ -6,11 +6,11 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Download, FileDiff, Loader2, RotateCcw, X } from 'lucide-react'
+import { Download, FileDiff, RotateCcw, X } from 'lucide-react'
 import { fetchApi, fetchRaw } from '@/lib/api'
 import { downloadBlob } from '@/lib/download'
 import { formatDateTimeWithSeconds } from '@/lib/format'
-import { TapTarget, Button } from '@ihui/ui-react'
+import { Loading, TapTarget, Button } from '@ihui/ui-react'
 import { formatFileSize } from '@ihui/shared/utils/format'
 import { toast } from '@/components/common'
 import { compareDocxDocuments } from '@/lib/docx-track-changes'
@@ -241,7 +241,7 @@ export function FileVersionHistory({
   if (rows === null) {
     return (
       <div className="font-[weight:inherit] flex items-center justify-center gap-2 py-10 text-body text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin" />
+        <Loading iconOnly size="md" className="h-4 w-4" />
         {t('loading')}
       </div>
     )
@@ -288,7 +288,7 @@ export function FileVersionHistory({
               className="shrink-0 rounded p-1.5 text-muted-foreground hover:bg-muted disabled:opacity-50"
             >
               {comparing === row.version ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="h-4 w-4" />
               ) : (
                 <FileDiff className="h-4 w-4" />
               )}
@@ -305,7 +305,7 @@ export function FileVersionHistory({
               className="shrink-0 rounded p-1.5 text-muted-foreground hover:bg-muted disabled:opacity-50"
             >
               {restoring === row.version ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="h-4 w-4" />
               ) : (
                 <RotateCcw className="h-4 w-4" />
               )}
@@ -320,7 +320,7 @@ export function FileVersionHistory({
             className="shrink-0 rounded p-1.5 text-muted-foreground hover:bg-muted disabled:opacity-50"
           >
             {downloading === row.version ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
             ) : (
               <Download className="h-4 w-4" />
             )}

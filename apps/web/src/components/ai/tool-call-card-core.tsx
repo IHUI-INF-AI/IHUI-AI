@@ -6,13 +6,13 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, ExternalLink, FilePlus2, FileDiff, FileX2, FileText } from 'lucide-react'
+import { ExternalLink, FilePlus2, FileDiff, FileX2, FileText } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import { type StreamStatus } from '@/components/chat/stream/stream-ui'
 import { type ImagePreviewItem } from '@/components/media'
 import type { InlineDiffInfo } from './types'
 import type { DiffApplyStatus } from '@/stores/chat'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 
 export interface ToolCallCardProps {
   toolName: string
@@ -427,7 +427,7 @@ export function ToolArtifactMountBlock({
           className="ml-auto h-auto gap-1 px-1.5 py-0.5 text-size-badge font-medium text-primary hover:bg-primary/5 hover:text-primary [&_svg]:size-3"
         >
           {busy === 'loading' ? (
-            <Loader2 className="h-3 w-3 animate-spin" />
+            <Loading iconOnly size="md" className="h-3 w-3" />
           ) : (
             <FileText className="h-3 w-3" />
           )}
@@ -464,7 +464,7 @@ export function ToolArtifactMountBlock({
               onClick={handleMore}
               className="h-auto gap-1 px-1.5 py-0.5 text-size-badge font-medium text-primary hover:bg-primary/5 hover:text-primary [&_svg]:size-3"
             >
-              {busy === 'fetching' ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
+              {busy === 'fetching' ? <Loading iconOnly size="md" className="h-3 w-3" /> : null}
               {t('toolOutputMore')}
             </Button>
           )}

@@ -12,7 +12,6 @@ import Link from 'next/link'
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
 import {
-  Loader2,
   Trash2,
   MessageCirclePlus,
   MoreVertical,
@@ -128,6 +127,7 @@ import {
   DropdownMenuSubContent,
 } from '@/components/ui/dropdown-menu'
 import {
+  Loading,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -470,7 +470,7 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
           <span>{tc('history')}</span>
         </div>
         <div className="font-[weight:inherit] flex items-center gap-1.5 px-2 py-3 text-label text-muted-foreground">
-          <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+          <Loading iconOnly size="md" className="h-3.5 w-3.5 shrink-0" />
           <span className="min-w-0 flex-1 truncate">{t('loading')}</span>
         </div>
       </div>
@@ -927,7 +927,7 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
               )}
             >
               {busyId === item.id ? (
-                <Loader2 className="h-3 w-3 animate-spin" />
+                <Loading iconOnly size="md" className="h-3 w-3" />
               ) : (
                 <MoreVertical className="h-3 w-3" />
               )}
@@ -1365,7 +1365,7 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
 
         {isLoading ? (
           <div className="font-[weight:inherit] flex items-center gap-2 px-2 py-3 text-label text-muted-foreground">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loading iconOnly size="md" className="h-3.5 w-3.5" />
             <span>{t('loading')}</span>
           </div>
         ) : queryError && rawItems.length === 0 ? (
@@ -1423,7 +1423,7 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
               {isFetchingNextPage ? (
                 // D190:翻页加载态补文案(此前仅 Loader 图标,对齐竞品 sidebarView.loadingMore)
                 <div className="flex items-center justify-center gap-1.5 py-1.5 text-size-badge text-muted-foreground">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <Loading iconOnly size="md" className="h-3.5 w-3.5" />
                   <span>{t('loadingMore')}</span>
                 </div>
               ) : queryError && hasNextPage ? (

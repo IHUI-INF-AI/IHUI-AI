@@ -7,13 +7,13 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { AlertTriangle, Loader2, Sparkles } from 'lucide-react'
+import { AlertTriangle, Sparkles } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
 import type { RuleConflict, RuleConflictsResponse, RuleResolveConflictsResult } from './types'
 import type { Rule } from '@ihui/types'
-import { Button, CloseButton, Textarea } from '@ihui/ui-react'
+import { Loading, Button, CloseButton, Textarea } from '@ihui/ui-react'
 
 interface RuleConflictDialogProps {
   rules: Rule[]
@@ -120,7 +120,7 @@ function RuleConflictDialog({ rules, onClose }: RuleConflictDialogProps) {
 
         {loading ? (
           <div className="empty-state-center">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
             {t('detecting')}
           </div>
         ) : error ? (

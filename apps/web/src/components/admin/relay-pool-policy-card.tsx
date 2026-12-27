@@ -15,10 +15,10 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { AlertTriangle, Loader2, RefreshCw } from 'lucide-react'
+import { AlertTriangle, RefreshCw } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 
 interface PoolPolicyKnob {
   name: string
@@ -74,7 +74,7 @@ export function RelayPoolPolicyCard() {
             disabled={q.isFetching}
           >
             {q.isFetching ? (
-              <Loader2 className="size-4 animate-spin" aria-hidden />
+              <Loading iconOnly size="md" className="size-4" />
             ) : (
               <RefreshCw className="size-4" aria-hidden />
             )}

@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 import { BitableGrid } from './bitable-grid'
 import { BitableFormatError, parseBitable, type BitableDoc } from './bitable-model'
 
@@ -58,7 +58,7 @@ export function BitablePreview({ src, className }: BitablePreviewProps) {
         data-testid="bitable-preview-loading"
         className="flex items-center justify-center gap-2 rounded-lg border border-line-container p-8 text-body text-muted-foreground"
       >
-        <Loader2 className="h-4 w-4 animate-spin" />
+        <Loading iconOnly size="md" className="h-4 w-4" />
         {t('loading')}
       </div>
     )

@@ -6,8 +6,8 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { MessageSquare, Send, Loader2 } from 'lucide-react'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { MessageSquare, Send } from 'lucide-react'
+import { Loading, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { Textarea } from '@/components/form/Textarea'
 import { CommentItem } from '@/components/business'
 import { fetchApi } from '@/lib/api'
@@ -151,7 +151,7 @@ export function NewsComments({ articleId, className }: NewsCommentsProps) {
         <div className="space-y-5 pt-2">
           {loading ? (
             <div className="flex items-center justify-center py-6 text-muted-foreground">
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
               {tCommon('loading')}
             </div>
           ) : comments.length === 0 ? (

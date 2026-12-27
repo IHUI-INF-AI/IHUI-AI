@@ -6,11 +6,12 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { ShieldCheck, Loader2, Copy, Check } from 'lucide-react'
+import { ShieldCheck, Copy, Check } from 'lucide-react'
 import { toast } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 
 import {
+  Loading,
   Card,
   CardHeader,
   CardTitle,
@@ -187,7 +188,7 @@ export function TwoFactorAuth() {
     return (
       <Card>
         <CardContent className="flex justify-center py-8">
-          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+          <Loading iconOnly size="md" className="h-5 w-5 text-muted-foreground" />
         </CardContent>
       </Card>
     )
@@ -309,7 +310,7 @@ export function TwoFactorAuth() {
               disabled={submitting || code.length !== 6}
               onClick={handleVerify}
             >
-              {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+              {submitting && <Loading iconOnly size="md" className="h-4 w-4" />}
               {t('twofa.verify')}
             </Button>
           </div>

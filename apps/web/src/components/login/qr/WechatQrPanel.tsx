@@ -6,7 +6,7 @@
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
-import { Loader2 } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 
 import { getPlatformConfig } from '@/lib/third-party-config'
@@ -130,7 +130,7 @@ export function WechatQrPanel({ refreshKey }: WechatQrPanelProps) {
         className="absolute inset-0 flex items-center justify-center [&_iframe]:block [&_iframe]:mx-auto [&_iframe]:static [&_iframe]:max-w-full"
       />
       {status === 'loading' && (
-        <Loader2 className="relative h-6 w-6 animate-spin text-muted-foreground" />
+        <Loading iconOnly size="md" className="relative h-6 w-6 text-muted-foreground" />
       )}
     </div>
   )

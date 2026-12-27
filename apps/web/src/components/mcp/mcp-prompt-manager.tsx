@@ -9,11 +9,12 @@ import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Eye, Loader2, Play } from 'lucide-react'
+import { Eye, Play } from 'lucide-react'
 import { toast } from '@/components/common'
 import { Tooltip } from '@/components/feedback'
 
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -93,7 +94,7 @@ export function McpPromptManager() {
 
       {isLoading ? (
         <div className="flex justify-center py-12">
-          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+          <Loading iconOnly size="md" className="h-6 w-6 text-muted-foreground" />
         </div>
       ) : !prompts || prompts.length === 0 ? (
         <div className="rounded-lg p-12 text-center text-body text-muted-foreground">
@@ -190,7 +191,7 @@ export function McpPromptManager() {
               />
               {execMutation.isPending && (
                 <div className="flex items-center justify-center gap-2 text-body text-muted-foreground">
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loading iconOnly size="md" className="h-4 w-4" />
                   {t('executing')}
                 </div>
               )}

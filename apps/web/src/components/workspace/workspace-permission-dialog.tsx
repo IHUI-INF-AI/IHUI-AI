@@ -12,7 +12,6 @@ import { useTranslations } from 'next-intl'
 import {
   AlertTriangle,
   Check,
-  Loader2,
   Plus,
   RotateCcw,
   Shield,
@@ -22,7 +21,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
-import { Button, Input, Label, SelectableCard } from '@ihui/ui-react'
+import { Loading, Button, Input, Label, SelectableCard } from '@ihui/ui-react'
 import {
   Dialog,
   DialogContent,
@@ -277,7 +276,7 @@ export function WorkspacePermissionDialog({
             disabled={saveMutation.isPending}
             className="shrink-0"
           >
-            {saveMutation.isPending && <Loader2 className="h-4 w-4 animate-spin shrink-0" />}
+            {saveMutation.isPending && <Loading iconOnly size="md" className="h-4 w-4 shrink-0" />}
             <span className="whitespace-nowrap">
               {saveMutation.isPending ? t('saving') : t('saveAndOpen')}
             </span>
@@ -394,7 +393,7 @@ function RulesEditor({
       {/* 规则列表 */}
       {loading ? (
         <div className="font-[weight:inherit] flex items-center justify-center py-4 text-label text-muted-foreground">
-          <Loader2 className="mr-2 h-3 w-3 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-3 w-3" />
           {t('loadingRules')}
         </div>
       ) : rules.length === 0 ? (

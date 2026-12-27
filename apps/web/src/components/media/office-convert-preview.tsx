@@ -7,7 +7,8 @@
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { AlertCircle, Loader2 } from 'lucide-react'
+import { AlertCircle } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 import { PDFViewer } from './PDFViewer'
 import { fetchRaw } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -95,7 +96,7 @@ export function OfficeConvertPreview({ src, name, ext, className }: OfficeConver
           className,
         )}
       >
-        <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden="true" />
+        <Loading iconOnly size="md" className="h-6 w-6 text-primary" />
         <p className="text-body text-muted-foreground">{t('officeLoading')}</p>
         <p className="text-label text-muted-foreground">{ext.toUpperCase()} → PDF · LibreOffice</p>
       </div>

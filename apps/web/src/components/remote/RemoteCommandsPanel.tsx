@@ -14,10 +14,10 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { createPortal } from 'react-dom'
-import { Loader2, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { QuickCommand } from './remote-commands'
-import { TapTarget, Button, Textarea, Input } from '@ihui/ui-react'
+import { Loading, TapTarget, Button, Textarea, Input } from '@ihui/ui-react'
 import { IconDeleteButton } from '@/components/common/row-delete-button'
 
 interface Props {
@@ -131,7 +131,7 @@ export function RemoteCommandsPanel({ open, commands, onClose, onRemove, onSave 
           disabled={!canSave}
           className="h-auto flex w-full items-center justify-center gap-1.5 rounded-md bg-cta px-3 py-1.5 text-label font-medium text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
         >
-          {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+          {saving ? <Loading iconOnly size="md" className="h-3.5 w-3.5" /> : null}
           {t('saveCommand')}
         </Button>
       </div>

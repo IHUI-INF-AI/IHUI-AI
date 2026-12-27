@@ -11,7 +11,6 @@ import {
   Bot,
   Check,
   ClipboardCopy,
-  Loader2,
   RefreshCw,
   ShieldCheck,
   Trash2,
@@ -26,7 +25,7 @@ import {
 import type { PersonalWechatSecretaryStatus } from '@ihui/types'
 import { Badge } from '@/components/data'
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
-import { Button, Input, Label } from '@ihui/ui-react'
+import { Loading, Button, Input, Label } from '@ihui/ui-react'
 import { PlatformIcon } from './platform-icon'
 
 function formatHelperTime(iso: string | null | undefined): string {
@@ -181,7 +180,7 @@ export function PersonalWechatSecretaryCard() {
 
       {loading ? (
         <div className="flex items-center gap-2 py-2 text-label text-muted-foreground">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          <Loading iconOnly size="md" className="h-3.5 w-3.5" />
           {t('loading')}
         </div>
       ) : error ? (
@@ -262,7 +261,7 @@ export function PersonalWechatSecretaryCard() {
             </div>
             <Button type="button" onClick={() => void handleGenerate()} disabled={busy !== null}>
               {busy === 'generate' ? (
-                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                <Loading iconOnly size="md" className="mr-1.5 h-3.5 w-3.5" />
               ) : (
                 <Bot className="mr-1.5 h-3.5 w-3.5" />
               )}

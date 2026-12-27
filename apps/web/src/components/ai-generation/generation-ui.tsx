@@ -6,9 +6,10 @@
 
 import type { ReactNode } from 'react'
 import Image from 'next/image'
-import { Download, Loader2 } from 'lucide-react'
+import { Download } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -152,7 +153,7 @@ export function AiGenerateButton({
   const t = useTranslations('aiGeneration')
   return (
     <Button onClick={onClick} disabled={pending} aria-busy={pending}>
-      {pending && <Loader2 className="h-4 w-4 animate-spin" />}
+      {pending && <Loading iconOnly size="md" className="h-4 w-4" />}
       {pending ? t('generating') : (label ?? t('generate'))}
     </Button>
   )
@@ -194,7 +195,7 @@ export function VideoGenTaskResult({
       </div>
       {isPolling ? (
         <div className="flex items-center gap-2 text-body text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           {t('polling')}
         </div>
       ) : null}
@@ -273,7 +274,7 @@ export function ImageGenTaskResult({
       </div>
       {status === 'pending' || status === 'running' ? (
         <div className="flex items-center gap-2 text-body text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           {t('polling')}
         </div>
       ) : null}

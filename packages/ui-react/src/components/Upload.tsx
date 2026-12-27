@@ -5,7 +5,8 @@
 'use client'
 
 import * as React from 'react'
-import { UploadCloud, X, Loader2, FileIcon, ImageIcon } from 'lucide-react'
+import { UploadCloud, X, FileIcon, ImageIcon } from 'lucide-react'
+import { Loading } from './loading'
 import { cn } from '../lib/utils'
 import { TapTarget } from './tap-target'
 
@@ -473,7 +474,7 @@ export const Upload = React.forwardRef<HTMLDivElement, UploadProps>(function Upl
           )}
         >
           {hasUploading ? (
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            <Loading iconOnly size="md" className="h-8 w-8 text-primary" />
           ) : (
             <UploadCloud className="h-8 w-8 text-muted-foreground" />
           )}

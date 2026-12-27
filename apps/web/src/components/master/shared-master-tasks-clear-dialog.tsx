@@ -6,11 +6,10 @@
 'use client'
 
 import { useRef } from 'react'
-import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { stripInternalIds, type MasterHierarchyView } from '@ihui/shared'
 import { MasterButton } from './master-button'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { useMasterOverlayTrap } from './use-master-overlay-trap'
 
 export function ClearConfirmDialog({
@@ -72,7 +71,7 @@ export function ClearConfirmDialog({
             disabled={busy}
             className="h-auto inline-flex items-center gap-2 rounded-lg bg-master-green px-4 py-2 text-size-label font-medium text-master-green-foreground hover:bg-master-green disabled:opacity-60"
           >
-            {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+            {busy && <Loading iconOnly size="md" className="h-3.5 w-3.5" />}
             {busy ? t('clearing') : t('clearAction')}
           </Button>
         </div>

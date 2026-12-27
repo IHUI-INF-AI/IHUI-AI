@@ -22,8 +22,7 @@ import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Input, Button } from '@ihui/ui-react'
-import { Loader2 } from 'lucide-react'
+import { Loading, Input, Button } from '@ihui/ui-react'
 import {
   subscribeUserBroadcast,
   listMessageComments,
@@ -133,7 +132,7 @@ export function MessageCommentPanel({
 
       {commentsQuery.isLoading ? (
         <div className="flex items-center gap-2 py-2 text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           {tc('loading')}
         </div>
       ) : comments.length === 0 ? (

@@ -6,7 +6,7 @@
 
 import { useTranslations } from 'next-intl'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
-import { Clock, FileText, Loader2, RefreshCw, Settings2, ShieldCheck, Zap } from 'lucide-react'
+import { Clock, FileText, RefreshCw, Settings2, ShieldCheck, Zap } from 'lucide-react'
 
 import {
   type ConnectorCapability,
@@ -14,7 +14,7 @@ import {
   type ConnectorSyncItem,
 } from '@ihui/api-client/endpoints/connectors'
 import { Badge } from '@/components/data'
-import { Button, Switch } from '@ihui/ui-react'
+import { Loading, Button, Switch } from '@ihui/ui-react'
 
 import { CAPABILITY_LABEL_KEY } from './connector-utils'
 import { PlatformIcon } from './platform-icon'
@@ -125,7 +125,7 @@ export function ConnectorCard({
         </Button>
         <Button variant="outline" onClick={onSync} disabled={syncing || !entry.configured}>
           {syncing ? (
-            <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+            <Loading iconOnly size="md" className="mr-1.5 h-3.5 w-3.5" />
           ) : (
             <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
           )}
@@ -133,7 +133,7 @@ export function ConnectorCard({
         </Button>
         <Button variant="outline" onClick={onCheck} disabled={checking || !entry.configured}>
           {checking ? (
-            <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+            <Loading iconOnly size="md" className="mr-1.5 h-3.5 w-3.5" />
           ) : (
             <ShieldCheck className="mr-1.5 h-3.5 w-3.5" />
           )}
@@ -175,7 +175,7 @@ export function ConnectorCard({
                   disabled={reading === item.doc_id}
                 >
                   {reading === item.doc_id ? (
-                    <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                    <Loading iconOnly size="md" className="mr-1 h-3 w-3" />
                   ) : (
                     <FileText className="mr-1 h-3 w-3" />
                   )}

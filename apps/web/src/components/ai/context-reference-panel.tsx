@@ -16,13 +16,12 @@ import {
   Film,
   ChevronDown,
   X,
-  Loader2,
   TriangleAlert,
   RotateCw,
   Pencil,
 } from 'lucide-react'
 
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { toMediaImageUrl, toMediaStreamUrl } from '@/lib/media-proxy'
 import { Tooltip } from '@/components/feedback'
@@ -121,8 +120,8 @@ export function ContextReferencePanel({
                   {ref.uploadState === 'uploading' && (
                     <Tooltip content={t('contextUsage.uploading')}>
                       <span className="shrink-0">
-                        <Loader2
-                          className="h-3.5 w-3.5 animate-spin text-muted-foreground"
+                        <Loading iconOnly size="md"
+                          className="h-3.5 w-3.5 text-muted-foreground"
                           aria-label={t('contextUsage.uploading')}
                         />
                       </span>

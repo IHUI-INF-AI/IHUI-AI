@@ -5,8 +5,8 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, Redo2, Save, Undo2, X } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Redo2, Save, Undo2, X } from 'lucide-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { useOfficeCollabDocument } from '@/hooks/use-office-collab-document'
 import { OfficeCollabPresence } from './office-collab-presence'
@@ -221,7 +221,7 @@ export function BitableEditPanel({
         </div>
       ) : !doc ? (
         <div className="flex items-center justify-center gap-2 rounded-lg border border-line-container p-8 text-body text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           {t('loading')}
         </div>
       ) : (

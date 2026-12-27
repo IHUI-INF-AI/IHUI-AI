@@ -5,9 +5,9 @@
 'use client'
 
 import * as React from 'react'
-import { Button, Input, InputShellProvider } from '@ihui/ui-react'
+import { Loading, Button, Input, InputShellProvider } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
-import { AlertTriangle, Bookmark, Globe, History, Loader2, Lock } from 'lucide-react'
+import { AlertTriangle, Bookmark, Globe, History, Lock } from 'lucide-react'
 import {
   useWorkPanelStore,
   normalizeUrl,
@@ -312,9 +312,8 @@ export const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
               className="font-[weight:inherit] h-5 min-w-0 flex-1 px-0 text-label"
             />
             {isLoading && (
-              <Loader2
-                aria-hidden
-                className="h-3 w-3 shrink-0 animate-spin text-muted-foreground"
+              <Loading iconOnly size="md"
+                className="h-3 w-3 shrink-0 text-muted-foreground"
               />
             )}
           </div>

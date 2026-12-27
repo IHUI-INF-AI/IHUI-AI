@@ -16,9 +16,9 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
-import { Check, Loader2, ShieldCheck, TriangleAlert, X } from 'lucide-react'
+import { Check, ShieldCheck, TriangleAlert, X } from 'lucide-react'
 
-import { Card, CardContent, Button } from '@ihui/ui-react'
+import { Loading, Card, CardContent, Button } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
 
 interface HrSelfEmployee {
@@ -83,7 +83,7 @@ export function HrSelfLinkPanel({ hint }: { hint?: string }) {
   if (meQuery.isLoading) {
     return (
       <div className="empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         {t('loading')}
       </div>
     )
@@ -132,7 +132,7 @@ export function HrSelfLinkPanel({ hint }: { hint?: string }) {
                 {decide.isPending &&
                 decide.variables?.id === p.id &&
                 decide.variables.action === 'accept' ? (
-                  <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                  <Loading iconOnly size="md" className="mr-1 h-4 w-4" />
                 ) : (
                   <Check className="mr-1 h-4 w-4" />
                 )}

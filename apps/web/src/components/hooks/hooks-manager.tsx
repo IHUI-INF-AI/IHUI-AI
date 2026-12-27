@@ -6,10 +6,11 @@
 
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
-import { Loader2, Pencil, Play, Plus, ScrollText } from 'lucide-react'
+import { Pencil, Play, Plus, ScrollText } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import {
+  Loading,
   Badge as UiBadge,
   Button,
   Card,
@@ -200,7 +201,7 @@ export function HooksManager() {
 
       {isLoading ? (
         <div className="flex items-center justify-center py-12 text-muted-foreground">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
           <span>{t('loading')}</span>
         </div>
       ) : hooks.length === 0 ? (
@@ -513,7 +514,7 @@ function HookEditor({
                 disabled={isTesting || !draft.id}
               >
                 {isTesting ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loading iconOnly size="md" className="h-4 w-4" />
                 ) : (
                   <Play className="h-4 w-4" />
                 )}
@@ -526,7 +527,7 @@ function HookEditor({
               <span>{tc('cancel')}</span>
             </Button>
             <Button size="sm" onClick={onSave} disabled={isSaving || !draft.name.trim()}>
-              {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              {isSaving ? <Loading iconOnly size="md" className="h-4 w-4" /> : null}
               <span>{isEdit ? tc('save') : tc('create')}</span>
             </Button>
           </div>
@@ -701,7 +702,7 @@ function HookLogsDialog({ hookId, onClose }: { hookId: string; onClose: () => vo
         <div className="flex-1 overflow-y-auto px-5 py-3 thin-scroll">
           {isLoading ? (
             <div className="empty-state-center">
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
               <span>{t('loading')}</span>
             </div>
           ) : logs.length === 0 ? (

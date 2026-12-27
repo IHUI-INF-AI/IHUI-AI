@@ -8,8 +8,9 @@ import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Eye, FolderOpen, Loader2, Plus } from 'lucide-react'
+import { Eye, FolderOpen, Plus } from 'lucide-react'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -182,7 +183,7 @@ export function ProjectFilesSection() {
     return (
       <Card>
         <CardContent className="flex items-center gap-2 p-4 text-body text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           {t('loading')}
         </CardContent>
       </Card>
@@ -316,7 +317,7 @@ export function ProjectFilesSection() {
               >
                 {creating ? (
                   <>
-                    <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+                    <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
                     {t('bitableCreating')}
                   </>
                 ) : (

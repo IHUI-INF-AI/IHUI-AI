@@ -7,13 +7,13 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, TrendingUp } from 'lucide-react'
+import { TrendingUp } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
 import type { RuleKnowledgeGraph } from './types'
 import type { Rule } from '@ihui/types'
-import { Button, CloseButton } from '@ihui/ui-react'
+import { Loading, Button, CloseButton } from '@ihui/ui-react'
 
 interface RuleKnowledgeGraphDialogProps {
   rules: Rule[]
@@ -153,7 +153,7 @@ function RuleKnowledgeGraphDialog({ rules, onClose }: RuleKnowledgeGraphDialogPr
 
         {loading ? (
           <div className="empty-state-center">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
             {t('buildingGraph')}
           </div>
         ) : error ? (

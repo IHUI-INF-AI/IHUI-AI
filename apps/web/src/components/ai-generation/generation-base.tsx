@@ -6,8 +6,9 @@
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
-import { Sparkles, Loader2 } from 'lucide-react'
+import { Sparkles } from 'lucide-react'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -102,7 +103,7 @@ export function GenerationFrame({
           aria-busy={isLoading}
         >
           {isLoading ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="h-4 w-4" />
           ) : (
             <Sparkles className="h-4 w-4" />
           )}

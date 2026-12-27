@@ -6,11 +6,11 @@
 
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { ArrowUpRight, Copy, Check, Loader2, Trash2 } from 'lucide-react'
+import { ArrowUpRight, Copy, Check, Trash2 } from 'lucide-react'
 
 import type { NoticeDetailData } from '@ihui/types'
 import { noticeDetailCopyText } from '@ihui/shared/notifications'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { Modal } from '@/components/feedback'
 import { formatDate } from '@/lib/date-utils'
 import { useCopyFeedback } from '@/hooks/use-copy-feedback'
@@ -110,7 +110,7 @@ export function NoticeDetailDialog({
                   data-testid="notice-detail-delete"
                 >
                   {deletePending ? (
-                    <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+                    <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
                   ) : (
                     <Trash2 className="mr-1 h-3.5 w-3.5" />
                   )}

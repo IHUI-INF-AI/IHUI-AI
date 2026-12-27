@@ -23,12 +23,11 @@
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
-import { Button, Textarea } from '@ihui/ui-react'
+import { Loading, Button, Textarea } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { createPortal } from 'react-dom'
 import { useCopyFeedback } from '@/hooks/use-copy-feedback'
 import {
-  Loader2,
   ArrowLeft,
   ArrowRight,
   RotateCw,
@@ -785,7 +784,7 @@ export function CdpBrowserView({
       />
       {loading && !error && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-background/60">
-          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+          <Loading iconOnly size="md" className="h-6 w-6 text-muted-foreground" />
         </div>
       )}
       {error && (

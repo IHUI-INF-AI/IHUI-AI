@@ -9,9 +9,9 @@
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, Save } from 'lucide-react'
+import { Save } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
-import { Button, Card, CardContent, CardHeader, CardTitle, NativeSelect } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, CardHeader, CardTitle, NativeSelect } from '@ihui/ui-react'
 import { updateHealthProfile } from '@ihui/api-client'
 import { bmiCategory, computeBmi, type HealthProfile, type HealthRecord } from '@ihui/shared/health'
 
@@ -171,7 +171,7 @@ export function ProfileForm({ profile, records, onSaved }: ProfileFormProps) {
         <div className="flex justify-end">
           <Button size="sm" disabled={saving} onClick={() => void save()}>
             {saving ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loading iconOnly size="md" className="h-3.5 w-3.5" />
             ) : (
               <Save className="h-3.5 w-3.5" />
             )}

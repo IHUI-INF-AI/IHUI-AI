@@ -26,7 +26,6 @@ import {
   AtSign,
   Boxes,
   Check,
-  Loader2,
   MessageSquare,
   Pencil,
   Play,
@@ -35,7 +34,7 @@ import {
   Square,
   X,
 } from 'lucide-react'
-import { Badge, Button, Input, TapTarget, SelectableChip } from '@ihui/ui-react'
+import { Loading, Badge, Button, Input, TapTarget, SelectableChip } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
@@ -486,7 +485,7 @@ export function UnifiedTaskDashboard() {
       {/* 任务列表 */}
       {filtered.length === 0 && (kanban.isLoading || activeDispatches.isLoading) ? (
         <div className="flex items-center justify-center py-6">
-          <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+          <Loading iconOnly size="md" className="h-4 w-4 text-muted-foreground" />
         </div>
       ) : filtered.length === 0 ? (
         <div className="rounded-md bg-muted/40 px-3 py-6 text-center text-label text-muted-foreground">
@@ -528,7 +527,7 @@ export function UnifiedTaskDashboard() {
                     data-testid="unified-rename-confirm"
                   >
                     {renameTask.isPending ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <Loading iconOnly size="md" className="h-3.5 w-3.5" />
                     ) : (
                       <Check className="h-3.5 w-3.5" />
                     )}
@@ -656,7 +655,7 @@ export function UnifiedTaskDashboard() {
           <div className="mt-1.5 max-h-52 space-y-1.5 overflow-y-auto">
             {messages.isLoading ? (
               <div className="flex justify-center py-3">
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
+                <Loading iconOnly size="md" className="h-3.5 w-3.5 text-muted-foreground" />
               </div>
             ) : (messages.data?.messages ?? []).length === 0 ? (
               <p className="py-3 text-center text-label text-muted-foreground">
@@ -737,7 +736,7 @@ export function UnifiedTaskDashboard() {
               data-testid="unified-send-btn"
             >
               {sendMessage.isPending ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loading iconOnly size="md" className="h-3.5 w-3.5" />
               ) : (
                 <Send className="h-3.5 w-3.5" />
               )}

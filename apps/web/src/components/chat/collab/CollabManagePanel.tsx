@@ -19,8 +19,8 @@ import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Button, TapTarget, NativeSelect } from '@ihui/ui-react'
-import { ChevronDown, ChevronRight, Loader2, Mic, Users } from 'lucide-react'
+import { Loading, Button, TapTarget, NativeSelect } from '@ihui/ui-react'
+import { ChevronDown, ChevronRight, Mic, Users } from 'lucide-react'
 import {
   subscribeUserBroadcast,
   listConversationCollaborators,
@@ -186,7 +186,7 @@ export function CollabManagePanel({ conversationId }: CollabManagePanelProps) {
               {t('lockTitle')}
             </span>
             {lockQuery.isLoading ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+              <Loading iconOnly size="md" className="h-3.5 w-3.5" />
             ) : lock ? (
               <span className="flex min-w-0 items-center justify-end gap-2">
                 <span className="truncate text-muted-foreground" data-testid="collab-lock-holder">
@@ -236,7 +236,7 @@ export function CollabManagePanel({ conversationId }: CollabManagePanelProps) {
           </div>
           {collaboratorsQuery.isLoading ? (
             <div className="flex items-center py-1 text-muted-foreground">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+              <Loading iconOnly size="md" className="h-3.5 w-3.5" />
             </div>
           ) : collaborators.length === 0 ? (
             <div className="py-1 text-muted-foreground">{t('collaboratorsEmpty')}</div>

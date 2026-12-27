@@ -18,7 +18,6 @@ import {
   Bell,
   ChevronDown,
   FolderGit,
-  Loader2,
   MessageSquare,
   RefreshCw,
   ShoppingCart,
@@ -39,7 +38,7 @@ import type {
 } from '@ihui/types'
 import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { buildNoticeDetail, readNoticeSessionId } from '@ihui/shared/notifications'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { NoticeDetailDialog } from '@/components/feature-center/NoticeDetailDialog'
 import { Timeline } from '@/components/data/Timeline'
 import { formatDateOnly } from '@/lib/date-utils'
@@ -332,7 +331,7 @@ export function NotificationFeed({
             onClick={() => void fetchNextPage()}
             disabled={isFetchingNextPage}
           >
-            {isFetchingNextPage ? <Loader2 className="animate-spin" /> : <ChevronDown />}
+            {isFetchingNextPage ? <Loading iconOnly size="md" /> : <ChevronDown />}
             {isFetchingNextPage ? t('loading') : t('loadMore')}
           </Button>
         )}
@@ -360,7 +359,7 @@ export function NotificationFeed({
         }}
       >
         {st?.pending ? (
-          <Loader2 className="animate-spin" />
+          <Loading iconOnly size="md" />
         ) : isArchivedView ? (
           <ArchiveRestore />
         ) : (
@@ -374,7 +373,7 @@ export function NotificationFeed({
   if (isLoading) {
     return (
       <div className="whitespace-nowrap py-10 text-center text-muted-foreground">
-        <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
+        <Loading iconOnly size="md" className="mr-2 inline h-4 w-4" />
         {t('loading')}
       </div>
     )

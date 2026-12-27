@@ -6,8 +6,9 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, Image as ImageIcon } from 'lucide-react'
+import { Image as ImageIcon } from 'lucide-react'
 import {
+  Loading,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -90,7 +91,7 @@ export function CommunityPublishDialog({
             <Label htmlFor="cp-circle">{t('communityPublishCircle')}</Label>
             {loadingCircles ? (
               <div className="flex items-center gap-2 text-body text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="h-4 w-4" />
                 <span>{t('communityPublishLoading')}</span>
               </div>
             ) : circles.length === 0 ? (
@@ -136,7 +137,7 @@ export function CommunityPublishDialog({
           >
             {publishing ? (
               <>
-                <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" />
                 {t('communityPublishing')}
               </>
             ) : (

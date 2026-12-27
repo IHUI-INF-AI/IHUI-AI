@@ -7,8 +7,8 @@
 import { unwrapApiResult } from '@/lib/api-result'
 import { useTranslations, useLocale } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
-import { Calendar, FileText, Loader2, Tag } from 'lucide-react'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@ihui/ui-react'
+import { Calendar, FileText, Tag } from 'lucide-react'
+import { Loading, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@ihui/ui-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { SafeHtml } from '@/components/common/SafeHtml'
@@ -82,7 +82,7 @@ export function AgreementDialog({
 
         {isLoading ? (
           <div className="flex items-center justify-center py-10 text-body text-muted-foreground">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
             {t('loading')}
           </div>
         ) : error || !data ? (

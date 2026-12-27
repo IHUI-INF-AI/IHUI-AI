@@ -9,9 +9,9 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { ArrowLeft, LayoutTemplate, Loader2, Sparkles } from 'lucide-react'
+import { ArrowLeft, LayoutTemplate, Sparkles } from 'lucide-react'
 
-import { Card, CardContent, TapTarget } from '@ihui/ui-react'
+import { Loading, Card, CardContent, TapTarget } from '@ihui/ui-react'
 import { formatDateTimeFields } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { AiAssistButton } from '@/components/ai/ai-assist'
@@ -152,14 +152,14 @@ export function TemplateGalleryPage<T extends TemplateGalleryItem>({
 
       {!ready ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {tg('checkingAuth')}
         </div>
       ) : !allow ? (
         <AuthGatePrompt message={authMessage} />
       ) : isLoading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {tc('loading')}
         </div>
       ) : error ? (

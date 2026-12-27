@@ -6,7 +6,7 @@
 
 import type { ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
-import { Loader2 } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 import { PromptTemplates } from '@/components/ai/prompt-templates'
 import { BrandSlogan } from '@/components/brand/BrandSlogan'
 import { Xiaofang } from '@/components/brand/Xiaofang'
@@ -154,7 +154,7 @@ export function EmptyState({
         <span className="ihui-empty-deco">
           <Xiaofang variant="wave" size={144} alt="" />
         </span>
-        {isLoading && <Loader2 className="h-7 w-7 animate-spin" />}
+        {isLoading && <Loading iconOnly size="md" className="h-7 w-7" />}
         {isLoading ? (
           <p className="text-body text-muted-foreground">{loadingLabel}</p>
         ) : (

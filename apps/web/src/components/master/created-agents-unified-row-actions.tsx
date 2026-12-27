@@ -7,7 +7,6 @@ import Link from 'next/link'
 import {
   Copy,
   Eye,
-  Loader2,
   MessageCircle,
   PauseCircle,
   Pencil,
@@ -18,7 +17,7 @@ import {
 } from 'lucide-react'
 import { ExternalLink } from '@/components/icons/lucide-safe'
 
-import { TapTarget } from '@ihui/ui-react'
+import { Loading, TapTarget } from '@ihui/ui-react'
 import { MasterButton, MasterDeleteButton, masterButtonVariants } from './master-button'
 import { MasterDispatchButton } from './master-dispatch-composer'
 import { CreatedAgentsRowMenu, type RowMenuItem } from './created-agents-row-menu'
@@ -176,7 +175,7 @@ export function UnifiedRowActions({
               disabled={ctx.busyId === item.id}
             >
               {ctx.busyId === item.id ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loading iconOnly size="md" className="h-3.5 w-3.5" />
               ) : (
                 <Sparkles className="h-3.5 w-3.5" />
               )}

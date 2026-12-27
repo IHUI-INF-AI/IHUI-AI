@@ -8,7 +8,7 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
-import { Loader2, Plug, Radar, RefreshCw, Unplug } from 'lucide-react'
+import { Plug, Radar, RefreshCw, Unplug } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import {
@@ -19,7 +19,7 @@ import {
   type ConnectorEntry,
   type CoveragePlanResponse,
 } from '@ihui/api-client/endpoints/connectors'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import {
   Dialog,
   DialogContent,
@@ -258,7 +258,7 @@ export function CoveragePanel({ connectors, onRefresh }: CoveragePanelProps) {
           onClick={() => void runProbe([])}
         >
           {probing ? (
-            <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+            <Loading iconOnly size="md" className="mr-1.5 h-3.5 w-3.5" />
           ) : (
             <Radar className="mr-1.5 h-3.5 w-3.5" />
           )}
@@ -277,7 +277,7 @@ export function CoveragePanel({ connectors, onRefresh }: CoveragePanelProps) {
 
       {isLoading ? (
         <div className="flex items-center justify-center gap-2 py-8 text-label text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           {t('loadingCatalog')}
         </div>
       ) : error ? (
@@ -407,7 +407,7 @@ export function CoveragePanel({ connectors, onRefresh }: CoveragePanelProps) {
               {t('cancel')}
             </Button>
             <Button size="sm" disabled={planState.saving} onClick={() => void confirmPlan()}>
-              {planState.saving ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
+              {planState.saving ? <Loading iconOnly size="md" className="mr-1.5 h-3.5 w-3.5" /> : null}
               {t('confirmCreate')}
             </Button>
           </DialogFooter>

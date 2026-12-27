@@ -6,7 +6,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Loader2, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { stripInternalIds, type MasterRunStep, type MasterRunView } from '@ihui/shared'
 
 import { useMasterOverlayTrap } from './use-master-overlay-trap'
@@ -20,7 +20,7 @@ import { MasterRunErrorNotice } from './master-run-error'
 import { MasterInlineNotice } from './master-inline-notice'
 import { MasterRunStepTimeline } from './master-run-step-timeline'
 import { durationText, whenText } from './master-failure-brief'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 
 /**
  * 这一层的栈身份（2026-12-14）。
@@ -138,7 +138,7 @@ export function RunDetailDialog({
           <p className="text-size-label font-medium text-master-ink-muted">{t('detailsTitle')}</p>
           {loading ? (
             <p className="mt-2 flex items-center gap-1.5 text-size-caption text-master-ink-faint">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loading iconOnly size="md" className="h-3.5 w-3.5" />
               {t('loading')}
             </p>
           ) : error ? (

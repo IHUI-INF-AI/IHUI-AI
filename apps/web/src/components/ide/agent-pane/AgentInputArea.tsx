@@ -5,8 +5,8 @@
 'use client'
 // 2026-09-09 0-6 组件拆分:顶部 Agent 任务输入区从 agent-pane.tsx 抽出
 import { useTranslations } from 'next-intl'
-import { Button, Textarea, NativeSelect } from '@ihui/ui-react'
-import { Loader2, Play } from 'lucide-react'
+import { Loading, Button, Textarea, NativeSelect } from '@ihui/ui-react'
+import { Play } from 'lucide-react'
 import { MODEL_OPTIONS } from './model'
 
 interface AgentInputAreaProps {
@@ -95,7 +95,7 @@ export function AgentInputArea({
           data-testid="agent-pane-run-btn"
         >
           {isRunning ? (
-            <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+            <Loading iconOnly size="md" className="h-3 w-3" />
           ) : (
             <Play className="h-3 w-3" aria-hidden />
           )}

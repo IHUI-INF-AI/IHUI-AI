@@ -5,9 +5,9 @@
 'use client'
 
 import * as React from 'react'
-import { Button, Textarea } from '@ihui/ui-react'
+import { Loading, Button, Textarea } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
-import { AlertTriangle, Check, Globe, Loader2, ShieldAlert, ShieldCheck } from 'lucide-react'
+import { AlertTriangle, Check, Globe, ShieldAlert, ShieldCheck } from 'lucide-react'
 import {
   postToolApprovalResponse,
   refreshAccessTokenOnce,
@@ -410,7 +410,7 @@ export function ToolApprovalDialog() {
             }
           >
             {state.sending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
             ) : (
               <Check className="h-4 w-4" />
             )}

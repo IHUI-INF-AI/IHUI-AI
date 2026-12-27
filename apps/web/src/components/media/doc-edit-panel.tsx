@@ -9,7 +9,6 @@ import { useTranslations } from 'next-intl'
 import {
   FileDiff,
   ImagePlus,
-  Loader2,
   RefreshCw,
   RotateCcw,
   Save,
@@ -20,7 +19,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import { Button, NativeSelect, Textarea, Input } from '@ihui/ui-react'
+import { Loading, Button, NativeSelect, Textarea, Input } from '@ihui/ui-react'
 import { toast } from '@/components/common'
 import { fetchApi } from '@/lib/api'
 import { RichTextEditor, type RichTextEditorHandle } from '@/components/editor/RichTextEditor'
@@ -2176,7 +2175,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
             disabled={loading || saving || !!loadError}
             className="gap-1.5"
           >
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+            {saving ? <Loading iconOnly size="md" className="h-4 w-4" /> : <Save className="h-4 w-4" />}
             {saving ? t('generating') : t('saveAsWord')}
           </Button>
         </div>
@@ -2185,7 +2184,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
         {loading ? (
           <div className="empty-state-center">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
             {t('preparing')}
           </div>
         ) : loadError ? (
@@ -4293,7 +4292,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                       className="gap-1.5"
                     >
                       {aiBusyAction === item.action ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        <Loading iconOnly size="md" className="h-3.5 w-3.5" />
                       ) : null}
                       {t(item.labelKey)}
                     </Button>
@@ -4333,7 +4332,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                     className="gap-1.5"
                   >
                     {aiBusyAction === 'custom' ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <Loading iconOnly size="md" className="h-3.5 w-3.5" />
                     ) : (
                       <Sparkles className="h-3.5 w-3.5" />
                     )}

@@ -7,8 +7,8 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { toggleOptionSelection } from '@ihui/shared/chat/question-response'
-import { Button, Input } from '@ihui/ui-react'
-import { ChevronDown, ChevronUp, Lightbulb, Loader2 } from 'lucide-react'
+import { Loading, Button, Input } from '@ihui/ui-react'
+import { ChevronDown, ChevronUp, Lightbulb } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { PendingQuestion, PendingSubQuestion } from '@/stores/chat'
 import type {
@@ -564,7 +564,7 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
             onClick={() => void respond('answer')}
           >
             {phase === 'submitting' && (
-              <Loader2 className="mr-1 size-3.5 animate-spin" aria-hidden />
+              <Loading iconOnly size="md" className="mr-1 size-3.5" />
             )}
             {phase === 'submitting' ? t('submitting') : t('submit')}
           </Button>

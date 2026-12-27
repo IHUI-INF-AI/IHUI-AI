@@ -15,11 +15,11 @@ import {
   Folder,
   FolderOpen,
   HardDrive,
-  Loader2,
   RefreshCw,
   X,
 } from 'lucide-react'
 import {
+  Loading,
   Button,
   Tooltip,
   TooltipContent,
@@ -592,7 +592,7 @@ export function LocalFolderPicker({
                 {browsing ? (
                   <li>
                     <div className="font-[weight:inherit] flex items-center justify-center gap-2 py-12 text-body text-muted-foreground">
-                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <Loading iconOnly size="md" className="h-4 w-4" />
                       {t('loading')}
                     </div>
                   </li>
@@ -749,7 +749,7 @@ export function LocalFolderPicker({
                   disabled={!canOpen}
                   className="font-[weight:inherit] min-w-[7rem] px-4 text-body"
                 >
-                  {openMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {openMutation.isPending && <Loading iconOnly size="md" className="h-3.5 w-3.5" />}
                   <span className="truncate">
                     {openMutation.isPending
                       ? t('opening')

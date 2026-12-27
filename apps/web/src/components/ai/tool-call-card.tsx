@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, ExternalLink } from 'lucide-react'
+import { ExternalLink } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import { useWorkPanelStore } from '@/stores/work-panel'
 import {
@@ -35,7 +35,7 @@ import { InlineDiffCard } from './inline-diff-card'
 import { ToolDiffJumpButton } from './open-tool-diff'
 import { streamKindForTool } from './progress-sections/tool-category'
 import type { InlineDiffInfo } from './types'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import type { ToolCallCardProps } from './tool-call-card-core'
 import {
   STREAM_STATUS,
@@ -201,7 +201,7 @@ function PendingTaskBlock({
   return (
     <div className="space-y-1.5">
       <div className="flex items-center gap-1.5 text-label">
-        <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
+        <Loading iconOnly size="md" className="h-3.5 w-3.5 text-primary" />
         <span className="font-medium text-muted-foreground">{t('pendingTaskTitle')}</span>
         {checkedAt && (
           <span className="text-size-caption text-muted-foreground/50">
@@ -225,7 +225,7 @@ function PendingTaskBlock({
         >
           {checking ? (
             <>
-              <Loader2 className="h-3 w-3 animate-spin" />
+              <Loading iconOnly size="md" className="h-3 w-3" />
               <span>{t('pendingCheckingShort')}</span>
             </>
           ) : (

@@ -15,7 +15,7 @@
  */
 'use client'
 
-import { History, Loader2, Save, X } from 'lucide-react'
+import { History, Save, X } from 'lucide-react'
 import { useId, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { createPortal } from 'react-dom'
@@ -26,7 +26,7 @@ import { useAgentEditorModel } from './master-agent-editor-model'
 import { AgentEditorRollbackDialog } from './master-agent-editor-rollback-dialog'
 import { AgentEditorVersions } from './master-agent-editor-versions'
 import { unifiedRowLabel } from './created-agents-unified-label'
-import { TapTarget, Button } from '@ihui/ui-react'
+import { Loading, TapTarget, Button } from '@ihui/ui-react'
 import { useMasterOverlayTrap } from './use-master-overlay-trap'
 import { MasterButton } from '@/components/master/master-button'
 import { MasterInlineNotice } from './master-inline-notice'
@@ -201,7 +201,7 @@ export function MasterAgentEditor({
               disabled={saving}
             >
               {saving ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loading iconOnly size="md" className="h-3.5 w-3.5" />
               ) : (
                 <Save className="h-3.5 w-3.5" />
               )}

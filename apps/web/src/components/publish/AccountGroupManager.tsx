@@ -20,9 +20,10 @@
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
-import { Plus, Pencil, Loader2, Users, ChevronRight, X } from 'lucide-react'
+import { Plus, Pencil, Users, ChevronRight, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -256,7 +257,7 @@ export function AccountGroupManager({ accounts, onGroupsChanged }: AccountGroupM
 
       {loading ? (
         <div className="flex items-center justify-center py-4">
-          <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+          <Loading iconOnly size="md" className="h-4 w-4 text-muted-foreground" />
         </div>
       ) : groups.length === 0 ? (
         <div className="rounded-lg p-3 text-center">
@@ -410,7 +411,7 @@ export function AccountGroupManager({ accounts, onGroupsChanged }: AccountGroupM
                 {tCommon('cancel')}
               </Button>
               <Button type="submit" disabled={saving}>
-                {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+                {saving && <Loading iconOnly size="md" className="h-4 w-4" />}
                 {editTarget ? tCommon('save') : tCommon('create')}
               </Button>
             </DialogFooter>

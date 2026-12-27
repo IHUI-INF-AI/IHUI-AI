@@ -15,7 +15,7 @@
 // 进行中态沿用 Loader2 + animate-spin 惯例。
 
 import * as React from 'react'
-import { Loader2 } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
@@ -138,9 +138,8 @@ export function MultiAgentActionCard({
                 className="flex items-center gap-1.5 text-size-caption"
               >
                 {entry.phase === 'inProgress' && (
-                  <Loader2
-                    className="h-3 w-3 shrink-0 animate-spin text-muted-foreground"
-                    aria-hidden
+                  <Loading iconOnly size="md"
+                    className="h-3 w-3 shrink-0 text-muted-foreground"
                   />
                 )}
                 <span className={cn(PHASE_TONE[entry.phase])} data-action-phase={entry.phase}>

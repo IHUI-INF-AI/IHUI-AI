@@ -7,13 +7,13 @@
 import * as React from 'react'
 import type Hls from 'hls.js'
 import { useTranslations } from 'next-intl'
-import { Play, Pause, Volume2, VolumeX, Maximize, Loader2, AlertCircle } from 'lucide-react'
+import { Play, Pause, Volume2, VolumeX, Maximize, AlertCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { releaseMediaElement } from './media-release'
 // CSP media-src 为 'self' blob:(无 https: 通配)⇒ 外部 http(s) 源必须走同源代理 /api/media/stream
 // CSP img-src 已收窄为 'self' data: blob: + 白名单域名 ⇒ poster(图片加载)同理走 /api/media/image
 import { toMediaImageUrl, toMediaStreamUrl } from '@/lib/media-proxy'
-import { TapTarget } from '@ihui/ui-react'
+import { Loading, TapTarget } from '@ihui/ui-react'
 
 interface LivePlayerProps {
   src: string
@@ -250,7 +250,7 @@ export function LivePlayer({
 
       {loading && (
         <div className="absolute top-2 bottom-2 left-2 right-2 flex items-center justify-center bg-black/40">
-          <Loader2 className="h-8 w-8 animate-spin text-white" />
+          <Loading iconOnly size="md" className="h-8 w-8 text-white" />
         </div>
       )}
 

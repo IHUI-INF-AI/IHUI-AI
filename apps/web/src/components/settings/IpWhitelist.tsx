@@ -7,14 +7,14 @@
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Shield, Plus, Loader2 } from 'lucide-react'
+import { Shield, Plus } from 'lucide-react'
 import { z } from 'zod'
 import { toast } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { Card, CardHeader, CardTitle, CardContent, Button, Input } from '@ihui/ui-react'
+import { Loading, Card, CardHeader, CardTitle, CardContent, Button, Input } from '@ihui/ui-react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 const ipSchema = z.union([z.ipv4(), z.ipv6()])
@@ -140,14 +140,14 @@ export function IpWhitelist() {
             onClick={handleAdd}
             className="shrink-0"
           >
-            {adding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+            {adding ? <Loading iconOnly size="md" className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
           </Button>
         </div>
         {error && <p className="font-[weight:inherit] text-label text-destructive">{error}</p>}
 
         {loading ? (
           <div className="flex justify-center py-4">
-            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+            <Loading iconOnly size="md" className="h-5 w-5 text-muted-foreground" />
           </div>
         ) : loadError ? (
           <ErrorState

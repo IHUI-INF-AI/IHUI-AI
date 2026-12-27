@@ -7,7 +7,7 @@
 import { isRecord } from '@ihui/shared/utils/record-guard'
 
 import * as React from 'react'
-import { ChevronRight, Loader2, AlertCircle, FileText, RotateCcw } from 'lucide-react'
+import { ChevronRight, AlertCircle, FileText, RotateCcw } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { cn } from '@/lib/utils'
@@ -35,7 +35,7 @@ import {
   type TimelineEventType,
 } from '@/stores/timeline-store'
 import { useIDEWorkspace } from '@/stores/ide-workspace'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Loading, Button, TapTarget } from '@ihui/ui-react'
 
 // 语义档直接从全端真相源(shared/icons/semantic-icons.ts → 生成物)取,
 // 不再本地手工同步 STREAM_KIND_ICONS(历史上这里手工对齐,极易漂移)。
@@ -644,7 +644,7 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
                       className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-line-divider px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-accent/30 disabled:cursor-default disabled:opacity-50"
                     >
                       {rollbackState === 'rolling' ? (
-                        <Loader2 className="h-2.5 w-2.5 animate-spin" aria-hidden />
+                        <Loading iconOnly size="md" className="h-2.5 w-2.5" />
                       ) : (
                         <RotateCcw className="h-2.5 w-2.5" aria-hidden />
                       )}

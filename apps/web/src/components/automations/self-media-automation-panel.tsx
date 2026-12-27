@@ -9,7 +9,6 @@ import { useTranslations, useLocale } from 'next-intl'
 import {
   Clock,
   Play,
-  Loader2,
   CheckCircle2,
   XCircle,
   History,
@@ -28,6 +27,7 @@ import { richAnchorRenderer } from '@/components/chat/rich-anchor-text'
 import { fetchApi } from '@/lib/api'
 import { formatDateTimeFields, formatDurationMinute } from '@/lib/format'
 import {
+  Loading,
   Card,
   CardHeader,
   CardTitle,
@@ -313,7 +313,7 @@ export default function SelfMediaAutomationPanel() {
   if (loading) {
     return (
       <div className="px-4 flex items-center justify-center py-12">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        <Loading iconOnly size="md" className="h-6 w-6 text-muted-foreground" />
       </div>
     )
   }
@@ -393,7 +393,7 @@ export default function SelfMediaAutomationPanel() {
                   <div className="flex items-center gap-1.5">
                     {task.running && (
                       <span className="inline-flex items-center gap-1 rounded-md bg-blue-50 px-2 py-0.5 text-label font-medium text-blue-700 dark:bg-blue-950/40 dark:text-blue-300">
-                        <Loader2 className="h-3 w-3 animate-spin" />
+                        <Loading iconOnly size="md" className="h-3 w-3" />
                         {t('running')}
                       </span>
                     )}
@@ -456,7 +456,7 @@ export default function SelfMediaAutomationPanel() {
                           ) : task.lastRun.status === 'failed' ? (
                             <XCircle className="h-3 w-3 text-rose-600" />
                           ) : (
-                            <Loader2 className="h-3 w-3 animate-spin" />
+                            <Loading iconOnly size="md" className="h-3 w-3" />
                           )}
                           <span>
                             {formatTime(task.lastRun.triggered_at)} ·{' '}
@@ -543,7 +543,7 @@ export default function SelfMediaAutomationPanel() {
                         disabled={saving !== null}
                         className="text-label"
                       >
-                        {saving === 'saving' ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
+                        {saving === 'saving' ? <Loading iconOnly size="md" className="h-3 w-3" /> : null}
                         {t('save')}
                       </Button>
                     </div>
@@ -561,7 +561,7 @@ export default function SelfMediaAutomationPanel() {
                       className="text-label"
                     >
                       {isTriggering ? (
-                        <Loader2 className="h-3 w-3 animate-spin" />
+                        <Loading iconOnly size="md" className="h-3 w-3" />
                       ) : (
                         <Play className="h-3 w-3" />
                       )}
@@ -645,7 +645,7 @@ export default function SelfMediaAutomationPanel() {
                         ) : h.status === 'failed' ? (
                           <XCircle className="h-3 w-3 shrink-0 text-rose-600" />
                         ) : (
-                          <Loader2 className="h-3 w-3 shrink-0 animate-spin" />
+                          <Loading iconOnly size="md" className="h-3 w-3 shrink-0" />
                         )}
                         <span className="truncate font-medium">{taskName}</span>
                       </div>

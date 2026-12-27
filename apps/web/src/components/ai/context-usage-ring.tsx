@@ -10,7 +10,6 @@ import {
   ChevronDown,
   ChevronRight,
   Gauge,
-  Loader2,
   Minimize2,
   CheckCircle2,
   AlertCircle,
@@ -26,7 +25,7 @@ import {
   COMPOSER_MENU_ROW_VALUE_CLASS,
 } from '@/lib/composer-menu-row'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
-import { TapTarget, Button } from '@ihui/ui-react'
+import { Loading, TapTarget, Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { createPortal } from 'react-dom'
 import { usePaneChatStore } from '@/stores/chat-pane-context'
@@ -645,7 +644,7 @@ export function ContextUsageRing({
                     )}
                   >
                     {compressing ? (
-                      <Loader2 className="h-3 w-3 animate-spin" />
+                      <Loading iconOnly size="md" className="h-3 w-3" />
                     ) : (
                       <Minimize2 className="h-3 w-3" />
                     )}
@@ -665,7 +664,7 @@ export function ContextUsageRing({
                     )}
                   >
                     {compressing ? (
-                      <Loader2 className="h-3 w-3 animate-spin" />
+                      <Loading iconOnly size="md" className="h-3 w-3" />
                     ) : (
                       <Minimize2 className="h-3 w-3" />
                     )}

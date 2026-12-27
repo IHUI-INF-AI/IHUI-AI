@@ -13,14 +13,13 @@ import {
   AlertTriangle,
   FileText,
   Info,
-  Loader2,
   Megaphone,
   RefreshCw,
   Smartphone,
   Sparkles,
   Wrench,
 } from 'lucide-react'
-import { Button, Card } from '@ihui/ui-react'
+import { Loading, Button, Card } from '@ihui/ui-react'
 import { apiOrThrow, fetchApi, unwrapApiResultValue as unwrap } from '@/lib/api'
 import { formatDateByTemplate } from '@ihui/shared'
 import { toMediaImageUrl } from '@/lib/media-proxy'
@@ -587,7 +586,7 @@ export function HomePage3Magazine() {
             className="inline-flex items-center gap-1.5 rounded-md border border-line-container px-3 py-1.5 text-label font-medium transition-colors hover:bg-accent hover:text-foreground disabled:opacity-60"
           >
             {activeRefetching ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              <Loading iconOnly size="md" className="h-3.5 w-3.5" />
             ) : (
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
             )}

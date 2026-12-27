@@ -20,7 +20,6 @@ import {
   Italic,
   Link2,
   ListChecks,
-  Loader2,
   Merge as MergeIcon,
   Plus,
   Printer,
@@ -41,7 +40,7 @@ import {
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { OfficeCollabScope } from '@ihui/types'
-import { Button, NativeSelect, Input } from '@ihui/ui-react'
+import { Loading, Button, NativeSelect, Input } from '@ihui/ui-react'
 import { TYPE_STEPS } from '@ihui/design-tokens'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { toast } from '@/components/common'
@@ -3506,7 +3505,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
             disabled={loading || saving || !!loadError}
             className="gap-1.5"
           >
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+            {saving ? <Loading iconOnly size="md" className="h-4 w-4" /> : <Save className="h-4 w-4" />}
             {saving ? t('generating') : saveLabel(ext, t)}
           </Button>
         </div>
@@ -3514,7 +3513,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
 
       {loading ? (
         <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('preparing')}
         </div>
       ) : loadError ? (
@@ -4438,7 +4437,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                   className="shrink-0 gap-1 px-2.5 text-size-badge"
                 >
                   {formulaAiBusy ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <Loading iconOnly size="md" className="h-3.5 w-3.5" />
                   ) : (
                     <Sparkles className="h-3.5 w-3.5" />
                   )}

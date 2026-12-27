@@ -26,9 +26,10 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, Sparkles } from 'lucide-react'
+import { Sparkles } from 'lucide-react'
 
 import {
+  Loading,
   Button,
   Dialog,
   DialogContent,
@@ -169,7 +170,7 @@ export function ImportAnalysisDialog({
             className="flex items-center py-6 text-label text-muted-foreground"
             data-testid="import-analysis-loading"
           >
-            <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-3.5 w-3.5" />
             {t('analysisLoading')}
           </div>
         )}
@@ -323,7 +324,7 @@ export function ImportAnalysisDialog({
                 onClick={handleSubmit}
               >
                 {submitting ? (
-                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                  <Loading iconOnly size="md" className="mr-1.5 h-3.5 w-3.5" />
                 ) : (
                   <Sparkles className="mr-1.5 h-3.5 w-3.5" />
                 )}

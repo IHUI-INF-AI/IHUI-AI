@@ -1,9 +1,9 @@
 'use client'
 
 import * as React from 'react'
-import { Loader2, Mic, RefreshCw, Sparkles, X } from 'lucide-react'
+import { Mic, RefreshCw, Sparkles, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Loading, Button, NativeSelect } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import {
   SPEAKER_NOTES_DURATIONS,
@@ -183,7 +183,7 @@ export function PptxSpeakerNotesPanel({
           data-testid="pptx-speaker-run"
         >
           {busy ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loading iconOnly size="md" className="h-3.5 w-3.5" />
           ) : result ? (
             <RefreshCw className="h-3.5 w-3.5" />
           ) : (

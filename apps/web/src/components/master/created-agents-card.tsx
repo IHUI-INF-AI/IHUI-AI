@@ -11,13 +11,13 @@
 
 import {
   Copy,
-  Loader2,
   MessageCircle,
   PauseCircle,
   Pencil,
   PlayCircle,
   RotateCcw,
 } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 
 import { Tooltip, TooltipProvider } from '@/components/feedback'
@@ -182,7 +182,7 @@ export function AgentDefinitionCard({
         {deleted ? (
           <MasterButton onClick={onRestore} disabled={busy || item.isBuiltin}>
             {busy ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loading iconOnly size="md" className="h-3.5 w-3.5" />
             ) : (
               <RotateCcw className="h-3.5 w-3.5" />
             )}
@@ -208,7 +208,7 @@ export function AgentDefinitionCard({
             )}
             <MasterButton onClick={onCopy} disabled={copying}>
               {copying ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loading iconOnly size="md" className="h-3.5 w-3.5" />
               ) : (
                 <Copy className="h-3.5 w-3.5" />
               )}
@@ -216,7 +216,7 @@ export function AgentDefinitionCard({
             </MasterButton>
             <MasterButton onClick={onToggle} disabled={busy}>
               {busy ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loading iconOnly size="md" className="h-3.5 w-3.5" />
               ) : active ? (
                 <PauseCircle className="h-3.5 w-3.5" />
               ) : (

@@ -7,12 +7,11 @@
 
 import { useCallback, useRef } from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
 
 import type { AgentEditorModel } from './master-agent-editor-model'
 import { MasterButton } from '@/components/master/master-button'
 import { useMasterOverlayTrap } from './use-master-overlay-trap'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 
 const ROLLBACK_OVERLAY_ID = 'agent-editor-rollback'
 
@@ -89,7 +88,7 @@ function AgentEditorRollbackDialogBody({
             disabled={saving}
             className="text-size-label"
           >
-            {saving && <Loader2 className="h-3 w-3 animate-spin" />}
+            {saving && <Loading iconOnly size="md" className="h-3 w-3" />}
             {t('confirmRollback')}
           </MasterButton>
         </div>

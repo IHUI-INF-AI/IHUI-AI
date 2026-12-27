@@ -4,12 +4,11 @@
 
 // Spec 模式面板:智能生成标签页(2026-07-23 超越创新)
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
-import { Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { MarkdownViewer } from '@/components/media/MarkdownViewer'
 import type { SpecPanelApi } from './useSpecPanel'
-import { Button, Textarea, NativeSelect } from '@ihui/ui-react'
+import { Loading, Button, Textarea, NativeSelect } from '@ihui/ui-react'
 const MagicIcon = semanticIconComponent('aiMagic')
 
 export function SpecGenerateTab({ p }: { p: SpecPanelApi }) {
@@ -43,7 +42,7 @@ export function SpecGenerateTab({ p }: { p: SpecPanelApi }) {
           )}
         >
           {p.genLoading ? (
-            <Loader2 className="h-3 w-3 animate-spin" />
+            <Loading iconOnly size="md" className="h-3 w-3" />
           ) : (
             <MagicIcon className="h-3 w-3" />
           )}

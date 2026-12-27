@@ -9,8 +9,8 @@ import { selectClassLg } from '@/lib/form-styles'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useTranslations } from 'next-intl'
-import { Loader2, Plus, ChevronDown } from 'lucide-react'
-import { Button, Input, Card, CardContent, Textarea, NativeSelect } from '@ihui/ui-react'
+import { Plus, ChevronDown } from 'lucide-react'
+import { Loading, Button, Input, Card, CardContent, Textarea, NativeSelect } from '@ihui/ui-react'
 import type {
   SubagentDispatchInput,
   AgentRole,
@@ -468,7 +468,7 @@ export function DispatchForm({ onSubmit, isSubmitting, error }: DispatchFormProp
         <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? (
             <>
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
               <span>{t('formSubmitting')}</span>
             </>
           ) : (

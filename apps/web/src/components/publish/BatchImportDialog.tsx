@@ -24,13 +24,13 @@ import {
   Upload,
   Download,
   FileText,
-  Loader2,
   CheckCircle2,
   AlertCircle,
   FileDown,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import {
+  Loading,
   Button,
   Dialog,
   DialogContent,
@@ -211,7 +211,7 @@ export function BatchImportDialog({ open, onOpenChange, onSuccess }: BatchImport
                   disabled={exporting}
                 >
                   {exporting ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loading iconOnly size="md" className="h-4 w-4" />
                   ) : (
                     <FileDown className="h-4 w-4" />
                   )}
@@ -272,7 +272,7 @@ export function BatchImportDialog({ open, onOpenChange, onSuccess }: BatchImport
 
           {phase === 'importing' && (
             <div className="flex flex-col items-center gap-2 py-6">
-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              <Loading iconOnly size="md" className="h-8 w-8 text-primary" />
               <p className="text-body text-muted-foreground">{t('batchImport.importing')}</p>
             </div>
           )}

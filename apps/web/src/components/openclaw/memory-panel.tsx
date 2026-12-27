@@ -9,9 +9,9 @@ import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
-import { Brain, Search, Plus, Loader2, MessageSquareText } from 'lucide-react'
+import { Brain, Search, Plus, MessageSquareText } from 'lucide-react'
 
-import { Button, Input, Label, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Loading, Button, Input, Label, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@ihui/ui-react'
 import {
@@ -104,7 +104,7 @@ export function MemoryPanel() {
               disabled={searchQuery.isFetching}
             >
               {searchQuery.isFetching ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="h-4 w-4" />
               ) : (
                 <Search className="h-4 w-4" />
               )}
@@ -200,7 +200,7 @@ export function MemoryPanel() {
               </div>
               <Button type="submit" disabled={!content.trim() || createMutation.isPending}>
                 {createMutation.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loading iconOnly size="md" className="h-4 w-4" />
                 ) : (
                   <Brain className="h-4 w-4" />
                 )}

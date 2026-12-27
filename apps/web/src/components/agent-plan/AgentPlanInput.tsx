@@ -6,8 +6,8 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Sparkles, Loader2 } from 'lucide-react'
-import { Button, Input } from '@ihui/ui-react'
+import { Sparkles } from 'lucide-react'
+import { Loading, Button, Input } from '@ihui/ui-react'
 import { Textarea } from '@/components/form'
 import type { CreateAgentPlanInput } from '@ihui/api-client'
 
@@ -80,7 +80,7 @@ export function AgentPlanInput({ busy, onGenerate }: Props) {
         <Button onClick={submit} disabled={!canSubmit}>
           {busy ? (
             <>
-              <Loader2 className="animate-spin" />
+              <Loading iconOnly size="md" />
               {t('generating')}
             </>
           ) : (

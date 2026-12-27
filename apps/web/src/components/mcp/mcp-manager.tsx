@@ -9,10 +9,11 @@ import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2, Plug, PlugZap, Plus, Server } from 'lucide-react'
+import { Plug, PlugZap, Plus, Server } from 'lucide-react'
 import { toast } from '@/components/common'
 
 import {
+  Loading,
   Badge,
   Button,
   Card,
@@ -129,7 +130,7 @@ function AddServerDialog({ open, onOpenChange, onSubmit, submitting }: AddServer
               {t('cancel')}
             </Button>
             <Button type="submit" disabled={submitting}>
-              {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+              {submitting && <Loading iconOnly size="md" className="h-4 w-4" />}
               {t('create')}
             </Button>
           </DialogFooter>
@@ -220,7 +221,7 @@ export function McpManager() {
 
       {isLoading ? (
         <div className="flex justify-center py-12">
-          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+          <Loading iconOnly size="md" className="h-6 w-6 text-muted-foreground" />
         </div>
       ) : isError ? (
         // D92:加载失败必须走分类学面板。此前无 isError 分支,查询失败时 servers 为
@@ -278,7 +279,7 @@ export function McpManager() {
                       onClick={() => toggleMutation.mutate(server)}
                     >
                       {toggling ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        <Loading iconOnly size="md" className="h-3.5 w-3.5" />
                       ) : connected ? (
                         <PlugZap className="h-3.5 w-3.5" />
                       ) : (

@@ -4,8 +4,8 @@
 'use client'
 
 import * as React from 'react'
-import { AlertCircle, Archive, File as FileIcon, Folder, Loader2 } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { AlertCircle, Archive, File as FileIcon, Folder } from 'lucide-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { UniversalFilePreview } from './universal-file-preview'
 import {
   looksLikeUtf8Text,
@@ -148,7 +148,7 @@ export function ArchivePreview({ src, name, ext, className }: ArchivePreviewProp
           className,
         )}
       >
-        <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden="true" />
+        <Loading iconOnly size="md" className="h-6 w-6 text-primary" />
         <p className="text-body text-muted-foreground">正在读取压缩包 {name}…</p>
       </div>
     )
@@ -246,7 +246,7 @@ export function ArchivePreview({ src, name, ext, className }: ArchivePreviewProp
             </div>
           ) : selected.loading ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6">
-              <Loader2 className="h-5 w-5 animate-spin text-primary" aria-hidden="true" />
+              <Loading iconOnly size="md" className="h-5 w-5 text-primary" />
               <p className="text-label text-muted-foreground">正在解包 {selected.path}…</p>
             </div>
           ) : selected.error ? (

@@ -18,7 +18,7 @@
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
-import { RefreshCw, Loader2 } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { formatDateTimeFields } from '@/lib/format'
@@ -31,7 +31,7 @@ import {
 import { Tooltip } from '@/components/feedback'
 import { TOOLTIP_MOTION_CLASS, TOOLTIP_SURFACE_CLASS } from '@ihui/ui-react/tooltip'
 import { useToast } from '@/hooks/use-toast'
-import { TapTarget } from '@ihui/ui-react'
+import { Loading, TapTarget } from '@ihui/ui-react'
 
 /**
  * 展示形态:
@@ -190,7 +190,7 @@ export function CookieHealthIndicator({
               aria-label={t('cookieHealth.refresh')}
             >
               {refreshing ? (
-                <Loader2 className="h-2.5 w-2.5 animate-spin" />
+                <Loading iconOnly size="md" className="h-2.5 w-2.5" />
               ) : (
                 <RefreshCw className="h-2.5 w-2.5" />
               )}

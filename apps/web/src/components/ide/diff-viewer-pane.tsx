@@ -39,7 +39,6 @@ import {
   Minimize2,
   Plus,
   Minus,
-  Loader2,
   Eye,
   ExternalLink,
   Copy,
@@ -47,7 +46,7 @@ import {
   RotateCcw,
   GitMerge,
 } from 'lucide-react'
-import { Button, SelectableChip, TapTarget } from '@ihui/ui-react'
+import { Loading, Button, SelectableChip, TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 /**
@@ -550,7 +549,7 @@ export function DiffViewerPane({ pullRequestUrl, pullRequestNumber }: DiffViewer
           data-testid="diff-copy-git-apply"
         >
           {exporting ? (
-            <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+            <Loading iconOnly size="md" className="h-3 w-3" />
           ) : (
             <Copy className="h-3 w-3" aria-hidden />
           )}
@@ -661,7 +660,7 @@ export function DiffViewerPane({ pullRequestUrl, pullRequestNumber }: DiffViewer
                 className="flex h-full items-center justify-center text-label text-muted-foreground"
                 data-testid="diff-content-loading"
               >
-                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                <Loading iconOnly size="md" className="mr-1.5 h-3.5 w-3.5" />
                 {t('diffReview.loading')}
               </div>
             )}
@@ -670,7 +669,7 @@ export function DiffViewerPane({ pullRequestUrl, pullRequestNumber }: DiffViewer
                 className="flex items-center gap-1.5 px-3 py-2 text-label text-muted-foreground"
                 data-testid="diff-3way-loading"
               >
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+                <Loading iconOnly size="md" className="h-3.5 w-3.5" />
                 <span>{t('diffReview.loading')}</span>
               </div>
             )}

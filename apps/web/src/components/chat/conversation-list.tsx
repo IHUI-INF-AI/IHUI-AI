@@ -21,7 +21,6 @@ import {
   Shrink,
   FileCode,
   FileText,
-  Loader2,
   MessageSquare,
   MoreVertical,
   Pencil,
@@ -37,6 +36,7 @@ import { formatMonthDayTime } from '@/lib/format'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useChatStore } from '@/stores/chat'
 import {
+  Loading,
   Button,
   Checkbox,
   Dialog,
@@ -494,7 +494,7 @@ export function ConversationList({
                       data-testid="conversation-more-menu"
                     >
                       {busyId === item.id ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        <Loading iconOnly size="md" className="h-3.5 w-3.5" />
                       ) : (
                         <MoreVertical className="h-3.5 w-3.5" />
                       )}

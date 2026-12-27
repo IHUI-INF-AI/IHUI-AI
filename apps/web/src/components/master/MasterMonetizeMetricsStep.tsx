@@ -9,10 +9,10 @@
  */
 
 import { useTranslations } from 'next-intl'
-import { Loader2, Sparkles } from 'lucide-react'
+import { Sparkles } from 'lucide-react'
 
 import { buildMetricsPrompt, metricsSummaryText } from '@ihui/shared/master'
-import { Button, Input } from '@ihui/ui-react'
+import { Loading, Button, Input } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { useListingMetrics } from './use-listing-metrics'
 
@@ -82,7 +82,7 @@ export function MasterMonetizeMetricsStep({
         >
           {m.metricSaving ? (
             <>
-              <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+              <Loading iconOnly size="md" className="h-3 w-3" />
               {t('saving')}
             </>
           ) : (

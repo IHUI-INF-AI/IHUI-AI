@@ -6,8 +6,9 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, Printer, RefreshCw } from 'lucide-react'
+import { Printer, RefreshCw } from 'lucide-react'
 import {
+  Loading,
   Button,
   Dialog,
   DialogContent,
@@ -346,7 +347,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
             </div>
             {printersLoading && printers.length === 0 ? (
               <p className="flex items-center gap-1.5 text-muted-foreground">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loading iconOnly size="md" className="h-3.5 w-3.5" />
                 {t('loadingPrinters')}
               </p>
             ) : printersSupported && printers.length > 0 ? (
@@ -714,7 +715,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
               className="gap-1.5"
             >
               {busy === 'system' ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="h-4 w-4" />
               ) : (
                 <Printer className="h-4 w-4" />
               )}
@@ -730,7 +731,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                 className="gap-1.5"
               >
                 {busy === 'local' ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loading iconOnly size="md" className="h-4 w-4" />
                 ) : (
                   <Printer className="h-4 w-4" />
                 )}

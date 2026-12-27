@@ -6,8 +6,8 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { CheckCheck, FileDiff, Loader2, RotateCcw, Upload, X } from 'lucide-react'
-import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, Input } from '@ihui/ui-react'
+import { CheckCheck, FileDiff, RotateCcw, Upload, X } from 'lucide-react'
+import { Loading, Button, Dialog, DialogContent, DialogHeader, DialogTitle, Input } from '@ihui/ui-react'
 import { toast } from '@/components/common'
 import { downloadBlob } from '@/lib/download'
 import {
@@ -202,7 +202,7 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
 
             {checking ? (
               <p className="flex items-center gap-1.5 text-muted-foreground">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loading iconOnly size="md" className="h-3.5 w-3.5" />
                 {t('checking')}
               </p>
             ) : loadFailed ? (
@@ -258,7 +258,7 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
                     className="gap-1.5"
                   >
                     {busy === 'accept' ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <Loading iconOnly size="md" className="h-3.5 w-3.5" />
                     ) : (
                       <CheckCheck className="h-3.5 w-3.5" />
                     )}
@@ -274,7 +274,7 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
                     className="gap-1.5"
                   >
                     {busy === 'reject' ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <Loading iconOnly size="md" className="h-3.5 w-3.5" />
                     ) : (
                       <RotateCcw className="h-3.5 w-3.5" />
                     )}
@@ -321,7 +321,7 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
                 className="gap-1.5"
               >
                 {busy === 'compare' ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <Loading iconOnly size="md" className="h-3.5 w-3.5" />
                 ) : (
                   <Upload className="h-3.5 w-3.5" />
                 )}
@@ -349,7 +349,7 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
             </div>
             {busy === 'compare' ? (
               <p className="flex items-center gap-1.5 text-muted-foreground">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loading iconOnly size="md" className="h-3.5 w-3.5" />
                 {t('comparing')}
               </p>
             ) : null}

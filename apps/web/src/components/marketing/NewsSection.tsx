@@ -8,8 +8,8 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
-import { FileText, Loader2 } from 'lucide-react'
-import { Card } from '@ihui/ui-react'
+import { FileText } from 'lucide-react'
+import { Loading, Card } from '@ihui/ui-react'
 import { fetchApi, unwrapApiResultValue as unwrap } from '@/lib/api'
 import { toMediaImageUrl } from '@/lib/media-proxy'
 import { ViewMoreLink } from '@/components/common/view-more-link'
@@ -46,7 +46,7 @@ export function NewsSection() {
       </div>
       {isLoading ? (
         <div className="flex h-40 items-center justify-center text-muted-foreground">
-          <Loader2 className="h-5 w-5 animate-spin" />
+          <Loading iconOnly size="md" className="h-5 w-5" />
         </div>
       ) : items.length === 0 ? (
         <Card className="flex h-40 items-center justify-center text-body text-muted-foreground">

@@ -11,7 +11,6 @@ import {
   Cpu,
   RefreshCw,
   X,
-  Loader2,
   CheckCircle2,
   XCircle,
   MinusCircle,
@@ -19,7 +18,7 @@ import {
   AlertTriangle,
   Clock,
 } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { formatTimeOnly } from '@/lib/date-utils'
@@ -63,8 +62,8 @@ interface BackgroundAgentsPanelProps {
 /** D64 ④:八态图标全集(判定层词汇表的端内图标映射,缺一态即 TS 报错;pending/timeout 无产生方但展示就绪) */
 const TASK_STATE_ICON: Record<BackgroundTaskState, React.ReactNode> = {
   pending: <Clock className="h-4 w-4 text-muted-foreground" />,
-  running: <Loader2 className="h-4 w-4 animate-spin text-primary" />,
-  stopping: <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />,
+  running: <Loading iconOnly size="md" className="h-4 w-4 text-primary" />,
+  stopping: <Loading iconOnly size="md" className="h-4 w-4 text-muted-foreground" />,
   stopFailed: <AlertTriangle className="h-4 w-4 text-red-500" />,
   completed: <CheckCircle2 className="h-4 w-4 text-emerald-500" />,
   failed: <XCircle className="h-4 w-4 text-red-500" />,

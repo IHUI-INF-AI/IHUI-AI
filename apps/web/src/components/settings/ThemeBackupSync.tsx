@@ -9,9 +9,9 @@ import { useTheme } from 'next-themes'
 import { useTranslations, useLocale } from 'next-intl'
 import { useLanguageStore } from '@/stores/language'
 import { isSupportedLocale } from '@/lib/locale-cookie'
-import { Download, Upload, Sparkles, Loader2 } from 'lucide-react'
+import { Download, Upload, Sparkles } from 'lucide-react'
 
-import { Card, CardHeader, CardTitle, CardContent, Button } from '@ihui/ui-react'
+import { Loading, Card, CardHeader, CardTitle, CardContent, Button } from '@ihui/ui-react'
 import { toast } from '@/components/common'
 import { downloadBlob } from '@/lib/download'
 import { SIDEBAR_KEY } from '@/lib/sidebar-preference'
@@ -131,7 +131,7 @@ export function ThemeBackupSync() {
         {/* 过渡遮罩 */}
         {transitioning && (
           <div className="fixed inset-0 z-modal flex items-center justify-center bg-background/60 transition-opacity">
-            <Loader2 className="h-6 w-6 animate-spin text-primary" />
+            <Loading iconOnly size="md" className="h-6 w-6 text-primary" />
           </div>
         )}
       </CardContent>

@@ -8,9 +8,10 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Activity, CheckCircle2, Clock, Loader2 } from 'lucide-react'
+import { Activity, CheckCircle2, Clock } from 'lucide-react'
 
 import {
+  Loading,
   Button,
   Select,
   SelectContent,
@@ -84,7 +85,7 @@ export function McpUseManager() {
 
       {isLoading ? (
         <div className="flex justify-center py-12">
-          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+          <Loading iconOnly size="md" className="h-6 w-6 text-muted-foreground" />
         </div>
       ) : isError ? (
         <div className="rounded-lg bg-card p-6 text-center">

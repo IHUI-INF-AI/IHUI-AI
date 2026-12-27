@@ -6,9 +6,10 @@
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
-import { Loader2, Sparkles } from 'lucide-react'
+import { Sparkles } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import {
+  Loading,
   Card,
   CardContent,
   CardHeader,
@@ -214,7 +215,7 @@ export function SpecGenerateForm({
           </div>
 
           <Button type="submit" disabled={loading} className="w-full">
-            {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+            {loading && <Loading iconOnly size="md" className="h-4 w-4" />}
             {loading ? t('generating') : t('generateSpec')}
           </Button>
         </form>

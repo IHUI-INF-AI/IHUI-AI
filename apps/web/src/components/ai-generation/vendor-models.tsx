@@ -6,11 +6,12 @@
 
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
-import { ChevronDown, Loader2 } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 
 import {
+  Loading,
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
@@ -162,7 +163,7 @@ export function ModelSelect({
     <div className="space-y-2">
       <div className="flex items-center gap-2">
         <Label>{t('model')}</Label>
-        {isLoading ? <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" /> : null}
+        {isLoading ? <Loading iconOnly size="md" className="h-3 w-3 text-muted-foreground" /> : null}
         {isDynamic ? (
           <span className="text-label text-muted-foreground">{t('officialModels')}</span>
         ) : null}

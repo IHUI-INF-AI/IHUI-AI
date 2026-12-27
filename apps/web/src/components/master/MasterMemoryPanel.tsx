@@ -16,10 +16,10 @@
  * 三个二次确认弹层在 `master-memory-dialogs.tsx`，壳与类型在 `master-memory-confirm-dialog.tsx` / `master-memory-model.ts`。
  */
 
-import { Brain, Loader2, LogIn, RefreshCw } from 'lucide-react'
+import { Brain, LogIn, RefreshCw } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Loading, Button, TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { MasterInlineNotice } from './master-inline-notice'
@@ -58,7 +58,7 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
             aria-label={t('refreshAria')}
           >
             {m.loading ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              <Loading iconOnly size="md" className="h-4 w-4" />
             ) : (
               <RefreshCw className="h-4 w-4" aria-hidden />
             )}

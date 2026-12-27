@@ -5,7 +5,8 @@
 'use client'
 
 import * as React from 'react'
-import { ExternalLink, Loader2, AlertTriangle, ImageIcon } from 'lucide-react'
+import { ExternalLink, AlertTriangle, ImageIcon } from 'lucide-react'
+import { Loading } from './loading'
 import { cn } from '../lib/utils'
 import { Tooltip, TooltipTrigger, TooltipContent } from './tooltip'
 import { Button } from './button'
@@ -288,7 +289,7 @@ export const WebViewFrame = React.forwardRef<HTMLDivElement, WebViewFrameProps>(
         {status === 'loading' && (
           <div className="absolute inset-0 z-20 flex items-center justify-center bg-background">
             <div className="flex flex-col items-center gap-2 text-muted-foreground">
-              <Loader2 className="h-6 w-6 animate-spin" />
+              <Loading iconOnly size="md" className="h-6 w-6" />
               <span className="text-xs">{labels.loadingText}</span>
             </div>
           </div>
@@ -339,7 +340,7 @@ export const WebViewFrame = React.forwardRef<HTMLDivElement, WebViewFrameProps>(
               </>
             ) : (
               <div className="flex flex-1 items-center justify-center text-muted-foreground">
-                <Loader2 className="h-6 w-6 animate-spin" />
+                <Loading iconOnly size="md" className="h-6 w-6" />
               </div>
             )}
           </div>

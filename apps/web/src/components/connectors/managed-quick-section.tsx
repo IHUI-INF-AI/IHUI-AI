@@ -5,14 +5,14 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Loader2, Plus, ShieldCheck, Zap } from 'lucide-react'
+import { Plus, ShieldCheck, Zap } from 'lucide-react'
 
 import {
   type ConnectorCatalogItem,
   type ConnectorEntry,
 } from '@ihui/api-client/endpoints/connectors'
 import { Badge } from '@/components/data'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 
 import { PlatformIcon } from './platform-icon'
 
@@ -105,7 +105,7 @@ export function ManagedQuickSection({
                     onClick={() => onConnect(tpl.type, tpl.label)}
                   >
                     {connecting ? (
-                      <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                      <Loading iconOnly size="md" className="mr-1.5 h-3.5 w-3.5" />
                     ) : (
                       <Plus className="mr-1.5 h-3.5 w-3.5" />
                     )}

@@ -8,9 +8,9 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BellRing, Check, Clock, Loader2, Moon } from 'lucide-react'
+import { BellRing, Check, Clock, Moon } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
-import { Button, Card, CardContent, Input, Label, Switch } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, Input, Label, Switch } from '@ihui/ui-react'
 import type { WechatMasterReportCategory, WechatMasterReportingPrefs } from '@ihui/types'
 import { fetchWechatMasterReporting, updateWechatMasterReporting } from '@ihui/api-client'
 
@@ -131,7 +131,7 @@ export default function MasterReportingCard({
         onClick={handleSave}
       >
         {mutation.isPending ? (
-          <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" aria-hidden />
+          <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
         ) : dirty ? (
           <Check className="mr-1 h-3.5 w-3.5" aria-hidden />
         ) : null}
@@ -173,7 +173,7 @@ export default function MasterReportingCard({
         </div>
       ) : query.isLoading || !draft ? (
         <div className="flex items-center gap-2 py-3 text-label text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           {t('reportLoading')}
         </div>
       ) : (

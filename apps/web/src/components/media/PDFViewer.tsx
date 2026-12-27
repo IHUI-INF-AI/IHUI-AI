@@ -13,7 +13,6 @@ import {
   ChevronRight,
   ZoomIn,
   ZoomOut,
-  Loader2,
   AlertCircle,
   Type,
   MessageSquare,
@@ -31,7 +30,7 @@ import {
 } from '@/lib/document-annotations'
 import { AnnotationAnchorCapture } from '@/components/chat/annotation-anchor'
 import { PDFTextLayer } from './PDFTextLayer'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Loading, Button, TapTarget } from '@ihui/ui-react'
 
 interface PDFViewerProps {
   url: string
@@ -322,7 +321,7 @@ export function PDFViewer({
   if (loading) {
     return (
       <div className={cn('flex items-center justify-center bg-muted', className)}>
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        <Loading iconOnly size="md" className="h-8 w-8 text-muted-foreground" />
       </div>
     )
   }
@@ -401,7 +400,7 @@ export function PDFViewer({
                   className="flex items-center gap-1 rounded-md px-2 py-1 text-size-caption font-medium transition-colors disabled:opacity-60"
                 >
                   {aiReviewBusy ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <Loading iconOnly size="md" className="h-3.5 w-3.5" />
                   ) : (
                     <Sparkles className="h-3.5 w-3.5" />
                   )}
@@ -422,7 +421,7 @@ export function PDFViewer({
                   className="h-auto flex items-center gap-1 rounded-md px-2 py-1 text-size-caption font-medium text-violet-700 transition-colors hover:bg-violet-50 disabled:opacity-60 dark:text-violet-300 dark:hover:bg-violet-950/40"
                 >
                   {aiFullReviewBusy ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <Loading iconOnly size="md" className="h-3.5 w-3.5" />
                   ) : (
                     <Sparkles className="h-3.5 w-3.5" />
                   )}

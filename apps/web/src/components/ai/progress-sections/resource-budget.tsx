@@ -5,7 +5,8 @@
 'use client'
 
 import * as React from 'react'
-import { Sparkles, Loader2 } from 'lucide-react'
+import { Sparkles } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 import { TOOLTIP_HOVER_MOTION_CLASS, TOOLTIP_SURFACE_CLASS } from '@ihui/ui-react/tooltip'
 import { cn } from '@/lib/utils'
 import { createNumberFormatter } from '@/lib/format'
@@ -37,7 +38,7 @@ export const ResourceBudget = React.memo(function ResourceBudget({
   const safeTotal = Math.max(0, total)
   const safeUsed = Math.max(0, Math.min(used, safeTotal))
   const pct = safeTotal > 0 ? Math.round((safeUsed / safeTotal) * 100) : 0
-  const Icon = active ? Loader2 : Sparkles
+  const iconClass = cn('h-2.5 w-2.5', pct >= 70 ? 'text-amber-500' : 'text-primary')
 
   if (variant === 'block') {
     const fillCls =
@@ -50,14 +51,7 @@ export const ResourceBudget = React.memo(function ResourceBudget({
       >
         <div className="flex items-center justify-between gap-1.5 text-size-badge text-muted-foreground/70">
           <span className="inline-flex items-center gap-0.5">
-            <Icon
-              className={cn(
-                'h-2.5 w-2.5',
-                pct >= 70 ? 'text-amber-500' : 'text-primary',
-                active && 'animate-spin',
-              )}
-              aria-hidden
-            />
+            {active ? <Loading iconOnly size="md" className={iconClass} /> : <Sparkles className={iconClass} aria-hidden />}
             <span>
               Current usage: <span className="font-medium text-foreground/80">{safeUsed}</span>
               {' / '}
@@ -103,14 +97,7 @@ export const ResourceBudget = React.memo(function ResourceBudget({
       data-testid={testId ?? 'resource-budget-inline'}
       aria-label={`Current usage: ${safeUsed} / ${safeTotal} ${label}`}
     >
-      <Icon
-        className={cn(
-          'h-2.5 w-2.5',
-          pct >= 70 ? 'text-amber-500' : 'text-primary',
-          active && 'animate-spin',
-        )}
-        aria-hidden
-      />
+      {active ? <Loading iconOnly size="md" className={iconClass} /> : <Sparkles className={iconClass} aria-hidden />}
       <span className="tabular-nums">
         Current usage: {safeUsed} / {safeTotal} {label}
       </span>
