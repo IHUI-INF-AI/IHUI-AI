@@ -22,26 +22,46 @@ type LocaleMessageBundle = {
   full: AbstractIntlMessages
 }
 
+// 标签栏标题独立成片：整本 web 词库被并发编辑整体覆盖时，标签标题不会随之丢失。
+function withTagsviewTitles(web: Messages, titles: Messages): Messages {
+  return mergeMessages(web, { tagsview: { titles } } as unknown as Messages)
+}
+
 const LOADERS: Record<string, () => Promise<[Messages, Messages]>> = {
   'zh-CN': async () => [
     (await import('@ihui/i18n/messages/shared/zh-CN.json')).default as Messages,
-    (await import('@ihui/i18n/messages/web/zh-CN.json')).default as Messages,
+    withTagsviewTitles(
+      (await import('@ihui/i18n/messages/web/zh-CN.json')).default as Messages,
+      (await import('@ihui/i18n/messages/web/tagsview-titles/zh-CN.json')).default as Messages,
+    ),
   ],
   en: async () => [
     (await import('@ihui/i18n/messages/shared/en.json')).default as Messages,
-    (await import('@ihui/i18n/messages/web/en.json')).default as Messages,
+    withTagsviewTitles(
+      (await import('@ihui/i18n/messages/web/en.json')).default as Messages,
+      (await import('@ihui/i18n/messages/web/tagsview-titles/en.json')).default as Messages,
+    ),
   ],
   ja: async () => [
     (await import('@ihui/i18n/messages/shared/ja.json')).default as Messages,
-    (await import('@ihui/i18n/messages/web/ja.json')).default as Messages,
+    withTagsviewTitles(
+      (await import('@ihui/i18n/messages/web/ja.json')).default as Messages,
+      (await import('@ihui/i18n/messages/web/tagsview-titles/ja.json')).default as Messages,
+    ),
   ],
   ko: async () => [
     (await import('@ihui/i18n/messages/shared/ko.json')).default as Messages,
-    (await import('@ihui/i18n/messages/web/ko.json')).default as Messages,
+    withTagsviewTitles(
+      (await import('@ihui/i18n/messages/web/ko.json')).default as Messages,
+      (await import('@ihui/i18n/messages/web/tagsview-titles/ko.json')).default as Messages,
+    ),
   ],
   'zh-TW': async () => [
     (await import('@ihui/i18n/messages/shared/zh-TW.json')).default as Messages,
-    (await import('@ihui/i18n/messages/web/zh-TW.json')).default as Messages,
+    withTagsviewTitles(
+      (await import('@ihui/i18n/messages/web/zh-TW.json')).default as Messages,
+      (await import('@ihui/i18n/messages/web/tagsview-titles/zh-TW.json')).default as Messages,
+    ),
   ],
 }
 

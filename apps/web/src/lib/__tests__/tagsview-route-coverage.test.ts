@@ -111,8 +111,17 @@ const messagesByLocale = Object.fromEntries(
   LOCALES.map((locale) => [
     locale,
     mergeMessageTrees(
-      readMessageTree(join(MESSAGES_DIR, 'shared', `${locale}.json`)),
-      readMessageTree(join(MESSAGES_DIR, 'web', `${locale}.json`)),
+      mergeMessageTrees(
+        readMessageTree(join(MESSAGES_DIR, 'shared', `${locale}.json`)),
+        readMessageTree(join(MESSAGES_DIR, 'web', `${locale}.json`)),
+      ),
+      {
+        tagsview: {
+          titles: readMessageTree(
+            join(MESSAGES_DIR, 'web', 'tagsview-titles', `${locale}.json`),
+          ),
+        },
+      },
     ),
   ]),
 ) as Record<Locale, AbstractIntlMessages>
@@ -130,6 +139,19 @@ describe('顶栏标签栏全路由覆盖', () => {
 
   it('扫描到的路由数量非零(防止扫描路径写错导致空集假绿)', () => {
     expect(templates.length).toBeGreaterThan(500)
+  })
+
+  it('标签栏标题专用词片五语言键集一致且覆盖状态页（防止整本词库被并发覆盖后标签退回英文 slug）', () => {
+    const keySets = LOCALES.map((locale) =>
+      Object.keys(
+        readMessageTree(join(MESSAGES_DIR, 'web', 'tagsview-titles', `${locale}.json`)),
+      ).sort(),
+    )
+    expect(keySets[0]).toContain('systemStatus')
+    for (const keys of keySets) {
+      expect(keys.length).toBeGreaterThanOrEqual(100)
+      expect(keys).toEqual(keySets[0])
+    }
   })
 
   it('除 GlobalShell 显式豁免的 4 条纯嵌入路由外,所有路由都能解析到标签标题', () => {

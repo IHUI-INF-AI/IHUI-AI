@@ -11,13 +11,18 @@ import { makeMessageFallback, reportI18nError } from './fallback'
 // 阶段 2:用 mergeMessages 合并 shared + web(端 key 覆盖 shared,功能无变化)
 import sharedZhCN from '@ihui/i18n/messages/shared/zh-CN.json'
 import webZhCN from '@ihui/i18n/messages/web/zh-CN.json'
+// 标签栏标题独立成片：整本 web 词库被并发编辑整体覆盖时，标签标题不会随之丢失。
+import tagsviewTitlesZhCN from '@ihui/i18n/messages/web/tagsview-titles/zh-CN.json'
 
 // 2026-12-20 服务端词库单语言化：下方 locale 一直写死 'zh-CN'（其余 4 种语言由客户端 I18nProvider
 // 按需加载），旧版却静态 import 5 语言 × 2 本共 10 份 JSON（每份 1.3~1.6MB）并逐本合并，
 // 进程启动与内存都白背约 15MB 死数据。现在只保留实际使用的 zh-CN，且整本合并只在模块加载时做一次。
 const messages = mergeMessages(
   sharedZhCN as unknown as Messages,
-  webZhCN as unknown as Messages,
+  mergeMessages(
+    webZhCN as unknown as Messages,
+    { tagsview: { titles: tagsviewTitlesZhCN } } as unknown as Messages,
+  ),
 ) as unknown as AbstractIntlMessages
 
 export default getRequestConfig(async () => {

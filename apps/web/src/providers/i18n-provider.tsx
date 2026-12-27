@@ -49,32 +49,49 @@ import { makeMessageFallback, missingNamespaceOf, reportI18nError, setRuntimeMes
 // 空闲时再补全量，首页首包因此不再携带整份词库。
 const EMPTY_MESSAGES: AbstractIntlMessages = {}
 
+// 标签栏标题独立成片：整本 web 词库被并发编辑整体覆盖时，标签标题不会随之丢失。
+function mergeSharedWebAndTagsviewTitles(
+  shared: Messages,
+  web: Messages,
+  titles: Messages,
+): AbstractIntlMessages {
+  return mergeMessages(
+    mergeMessages(shared, web),
+    { tagsview: { titles } } as unknown as Messages,
+  ) as unknown as AbstractIntlMessages
+}
+
 const LOADERS: Record<string, () => Promise<AbstractIntlMessages>> = {
   'zh-CN': async () =>
-    mergeMessages(
+    mergeSharedWebAndTagsviewTitles(
       (await import('@ihui/i18n/messages/shared/zh-CN.json')).default as Messages,
       (await import('@ihui/i18n/messages/web/zh-CN.json')).default as Messages,
-    ) as unknown as AbstractIntlMessages,
+      (await import('@ihui/i18n/messages/web/tagsview-titles/zh-CN.json')).default as Messages,
+    ),
   en: async () =>
-    mergeMessages(
+    mergeSharedWebAndTagsviewTitles(
       (await import('@ihui/i18n/messages/shared/en.json')).default as Messages,
       (await import('@ihui/i18n/messages/web/en.json')).default as Messages,
-    ) as unknown as AbstractIntlMessages,
+      (await import('@ihui/i18n/messages/web/tagsview-titles/en.json')).default as Messages,
+    ),
   ja: async () =>
-    mergeMessages(
+    mergeSharedWebAndTagsviewTitles(
       (await import('@ihui/i18n/messages/shared/ja.json')).default as Messages,
       (await import('@ihui/i18n/messages/web/ja.json')).default as Messages,
-    ) as unknown as AbstractIntlMessages,
+      (await import('@ihui/i18n/messages/web/tagsview-titles/ja.json')).default as Messages,
+    ),
   ko: async () =>
-    mergeMessages(
+    mergeSharedWebAndTagsviewTitles(
       (await import('@ihui/i18n/messages/shared/ko.json')).default as Messages,
       (await import('@ihui/i18n/messages/web/ko.json')).default as Messages,
-    ) as unknown as AbstractIntlMessages,
+      (await import('@ihui/i18n/messages/web/tagsview-titles/ko.json')).default as Messages,
+    ),
   'zh-TW': async () =>
-    mergeMessages(
+    mergeSharedWebAndTagsviewTitles(
       (await import('@ihui/i18n/messages/shared/zh-TW.json')).default as Messages,
       (await import('@ihui/i18n/messages/web/zh-TW.json')).default as Messages,
-    ) as unknown as AbstractIntlMessages,
+      (await import('@ihui/i18n/messages/web/tagsview-titles/zh-TW.json')).default as Messages,
+    ),
 }
 
 // 2026-12-11 重点页 title 客户端覆写：全站 metadata 仍是构建期中文(NEXT metadata 与
