@@ -183,4 +183,123 @@ def test_empty_or_unknown_tool_plan_is_blocked() -> None:
         )
     ) is not None
 
+
+def test_master_tool_read_actions_allowed_on_readonly_turn() -> None:
+    loop = _loop("查一下我名下有哪些智能体、团队和角色。")
+    assert loop._turn_is_read_only is True
+    cases = [
+        ("agent_registry", {"action": "list"}),
+        ("agent_registry", {"action": "inspect", "definitionId": "d1"}),
+        ("agent_registry", {"action": "batch", "items": [{"action": "list"}, {"action": "inspect"}]}),
+        ("agent_teams", {"action": "list"}),
+        ("agent_teams", {"action": "get", "teamId": "t1"}),
+        ("agent_teams", {"action": "list_inbox", "teamId": "t1"}),
+        ("workspace_agents", {"action": "list"}),
+        ("subagent_roles", {"action": "list"}),
+        ("tool_pack", {"action": "list"}),
+        ("tool_pack", {"action": "search", "query": "智能体"}),
+        ("tool_pack", {"action": "schema", "tool": "agent_registry"}),
+        ("subagent_tools", {"action": "list"}),
+        ("subagent_tools", {"action": "schema", "tool": "read_file"}),
+    ]
+    for name, args in cases:
+        tc = ToolCall(id="c1", name=name, args=args)
+        assert loop._readonly_turn_block(tc) is None, (name, args)
+
+
+def test_master_tool_write_actions_blocked_on_readonly_turn() -> None:
+    loop = _loop("查一下我名下有哪些智能体、团队和角色。")
+    assert loop._turn_is_read_only is True
+    cases = [
+        ("agent_registry", {"action": "create", "name": "x"}),
+        ("agent_registry", {"action": "update", "id": "d1"}),
+        ("agent_registry", {"action": "disable", "id": "d1"}),
+        ("agent_registry", {"action": "delete", "id": "d1"}),
+        ("agent_registry", {"action": "restore", "id": "d1"}),
+        ("agent_registry", {"action": "batch", "items": [{"action": "list"}, {"action": "delete"}]}),
+        ("agent_registry", {}),
+        ("agent_registry", {"action": "mystery"}),
+        ("agent_teams", {"action": "create", "name": "t"}),
+        ("agent_teams", {"action": "add_member", "teamId": "t1"}),
+        ("agent_teams", {"action": "dissolve", "teamId": "t1"}),
+        ("agent_teams", {"action": "send_message", "teamId": "t1"}),
+        ("agent_teams", {"action": "mark_inbox_read", "teamId": "t1"}),
+        ("workspace_agents", {"action": "create", "name": "x"}),
+        ("workspace_agents", {"action": "link", "id": "w1"}),
+        ("workspace_agents", {"action": "delete", "id": "w1"}),
+        ("subagent_roles", {"action": "create", "name": "x"}),
+        ("subagent_roles", {"action": "delete", "id": "r1"}),
+        ("tool_pack", {"action": "call", "tool": "write_file", "arguments": {"path": "a.txt"}}),
+        ("tool_pack", {"action": "call", "tool": "agent_registry", "arguments": {"action": "delete", "id": "d1"}}),
+        ("tool_pack", {"action": "call"}),
+        ("subagent_tools", {"action": "call", "tool": "write_file", "arguments": {"path": "a.txt"}}),
+        ("subagent_tools", {"action": "call", "tool": "run_tool_plan", "arguments": {"steps": [{"tool": "write_file"}]}}),
+    ]
+    for name, args in cases:
+        tc = ToolCall(id="c1", name=name, args=args)
+        reason = loop._readonly_turn_block(tc)
+        assert reason is not None, (name, args)
+
+
+def test_wrapper_readonly_inner_calls_allowed() -> None:
+    loop = _loop("帮我查一下今天长春的天气。")
+    assert loop._turn_is_read_only is True
+    for args in (
+        {"action": "call", "tool": "web_search", "arguments": {"query": "长春天气"}},
+        {"action": "call", "tool": "read_file", "arguments": {"path": "a.txt"}},
+        {"action": "call", "tool": "agent_registry", "arguments": {"action": "list"}},
+    ):
+        assert loop._readonly_turn_block(ToolCall(id="c1", name="tool_pack", args=args)) is None
+        assert loop._readonly_turn_block(ToolCall(id="c1", name="subagent_tools", args=args)) is None
+
+
+def test_run_tool_plan_checks_wrapped_and_action_tools() -> None:
+    loop = _loop("帮我查一下今天长春的天气。")
+    allowed = ToolCall(
+        id="c1",
+        name="run_tool_plan",
+        args={
+            "steps": [
+                {"id": "w1", "tool": "tool_pack", "arguments": {"action": "call", "tool": "web_search", "arguments": {"query": "天气"}}},
+                {"id": "w2", "tool": "agent_registry", "arguments": {"action": "list"}},
+            ]
+        },
+    )
+    assert loop._readonly_turn_block(allowed) is None
+    blocked_cases = [
+        {"steps": [{"tool": "agent_registry", "arguments": {"action": "delete", "id": "d1"}}]},
+        {"steps": [{"tool": "tool_pack", "arguments": {"action": "call", "tool": "write_file", "arguments": {}}}]},
+        {"steps": [{"tool": "subagent_tools", "arguments": {"action": "call", "tool": "write_file", "arguments": {}}}]},
+        {"steps": [{"tool": "agent_registry"}]},
+    ]
+    for args in blocked_cases:
+        tc = ToolCall(id="c1", name="run_tool_plan", args=args)
+        assert loop._readonly_turn_block(tc) is not None, args
+
+
+def test_static_mutating_check_is_conservative_for_action_tools() -> None:
+    from app.services.tool_approval_descriptor import is_mutating_tool, is_mutating_tool_call
+
+    for name in (
+        "agent_registry",
+        "agent_teams",
+        "workspace_agents",
+        "subagent_roles",
+        "tool_pack",
+        "subagent_tools",
+    ):
+        assert is_mutating_tool(name) is True, name
+        assert is_mutating_tool_call(name, {"action": "list"}) is False, name
+        assert is_mutating_tool_call(name, {}) is True, name
+        assert is_mutating_tool_call(name, None) is True, name
+
+
+def test_wrapper_recursion_depth_fails_closed() -> None:
+    from app.services.tool_approval_descriptor import is_mutating_tool_call
+
+    payload: dict = {"action": "list"}
+    for _ in range(10):
+        payload = {"action": "call", "tool": "tool_pack", "arguments": payload}
+    assert is_mutating_tool_call("tool_pack", payload) is True
+
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

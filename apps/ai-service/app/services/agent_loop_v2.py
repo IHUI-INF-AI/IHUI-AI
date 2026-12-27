@@ -295,7 +295,7 @@ from .task_contract import (
     missing_requirements,
 )
 from .task_reasoning import PlanLedger, build_plan_nudge
-from .tool_approval_descriptor import is_mutating_tool
+from .tool_approval_descriptor import is_mutating_tool_call
 from .tool_plan_policy import (
     plan_has_write_steps,
     plan_requires_user_approval,
@@ -4723,7 +4723,7 @@ class AgentLoopV2:
         归一成同一键;参数里含不可序列化对象时退化不做幂等(宁可重复执行,
         也不拿 repr 当身份误杀不同调用)。
         """
-        if not is_mutating_tool(tc.name):
+        if not is_mutating_tool_call(tc.name, tc.args):
             return None
         if not isinstance(tc.args, dict):
             return None
@@ -10463,12 +10463,12 @@ class AgentLoopV2:
         if not self._resume_receipts_active:
             # 2026-12-08:这条路径放过工具却没有任何痕迹,排障时分不清"没开回执"
             # 与"开了但写失败";只在有副作用的调用上留一行,量可控。
-            if describe_tool_scope(tc.name).mutating:
+            if describe_tool_scope(tc.name, arguments=tc.args).mutating:
                 logger.warning(
                     "续跑:回执未开启,有副作用工具直接执行(tool=%s)", tc.name
                 )
             return True
-        scope = describe_tool_scope(tc.name)
+        scope = describe_tool_scope(tc.name, arguments=tc.args)
         if not scope.mutating:
             return True
         record = ToolReceipt(
@@ -10561,7 +10561,7 @@ class AgentLoopV2:
             tc = by_id.get(tr.tool_call_id)
             if tc is None:
                 continue
-            scope = describe_tool_scope(tc.name)
+            scope = describe_tool_scope(tc.name, arguments=tc.args)
             record = ToolReceipt(
                 state=(
                     RECEIPT_STATE_SETTLED_ERROR if tr.error else RECEIPT_STATE_SETTLED_OK
@@ -14863,7 +14863,7 @@ class AgentLoopV2:
             "name": tc.name,
             "content": text,
         }
-        scope = describe_tool_scope(tc.name)
+        scope = describe_tool_scope(tc.name, arguments=tc.args)
         record = ToolReceipt(
             state=RECEIPT_STATE_SETTLED_ERROR,
             scope=scope.scope,
@@ -16476,7 +16476,7 @@ class AgentLoopV2:
         }
         for tr in tool_results:
             name = str(getattr(tr, "name", "") or "").strip()
-            if not name or not is_mutating_tool(name):
+            if not name or not is_mutating_tool_call(name):
                 continue
             if str(getattr(tr, "error_type", "") or "") in intentional:
                 continue
@@ -18894,19 +18894,10 @@ class AgentLoopV2:
         """
         if not self._readonly_turn_guard or not self._turn_is_read_only:
             return None
-        if tc.name == "run_tool_plan" and isinstance(tc.args, dict):
-            # 2026-12-16:计划器是只读轮的标准入口(PTC 强切也会锁它),不能因为
-            # 它自身不在读写清单里就把整份只读计划拦死。逐步骤核写动作:
-            # 全为只读才放行;含任一写动作/未知工具仍按保守方向拦下。
-            plan_steps = tc.args.get("steps")
-            if isinstance(plan_steps, list) and plan_steps and all(
-                isinstance(step, dict)
-                and str(step.get("tool") or "").strip()
-                and not is_mutating_tool(str(step.get("tool") or "").strip())
-                for step in plan_steps
-            ):
-                return None
-        if not is_mutating_tool(tc.name):
+        # 读写判定统一走 is_mutating_tool_call：run_tool_plan 逐步骤递归核对；
+        # agent_registry / agent_teams / workspace_agents / subagent_roles 按 action；
+        # tool_pack / subagent_tools 的 action=call 按被包装工具递归核对。
+        if not is_mutating_tool_call(tc.name, tc.args):
             return None
         return (
             f"本轮用户只要求查看/查询,但调用了写动作 {tc.name};已拦下不执行。"

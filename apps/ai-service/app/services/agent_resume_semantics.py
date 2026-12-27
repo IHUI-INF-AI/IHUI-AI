@@ -33,7 +33,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from .tool_approval_descriptor import OPERATION_SCOPES, _classify_scope, is_mutating_tool
+from .tool_approval_descriptor import OPERATION_SCOPES, _classify_scope, is_mutating_tool_call
 
 # ---------------------------------------------------------------------------
 # 封闭集(新增值必须同时在这里登记,避免自由字符串漂移)
@@ -128,7 +128,10 @@ class ToolScope:
 
 
 def describe_tool_scope(
-    tool_name: str, *, read_only_hint: bool | None = None
+    tool_name: str,
+    *,
+    read_only_hint: bool | None = None,
+    arguments: Any = None,
 ) -> ToolScope:
     """把工具名归到 `OPERATION_SCOPES`,并给出是否副作用面。
 
@@ -137,9 +140,12 @@ def describe_tool_scope(
     "注解没说是只读"不等于只读。
 
     业务工具(scope=other)不再一律按副作用面处理:2026-12-11 起用
-    `tool_approval_descriptor.is_mutating_tool` 的读写元数据判定，`list_schedule`
-    这类查询工具不会被当成写动作；浏览器/桌面动作仍按副作用面处理，避免
-    只读轮里悄悄点按钮。执行/网络/数据库作用域保持保守，仍按副作用面。
+    `tool_approval_descriptor.is_mutating_tool_call` 的按动作读写元数据判定，
+    `list_schedule` 这类查询工具不会被当成写动作；同名多动作工具
+    （agent_registry / agent_teams / workspace_agents / subagent_roles /
+    tool_pack / subagent_tools）必须看入参 action，参数缺失按写处理；
+    浏览器/桌面动作仍按副作用面处理，避免只读轮里悄悄点按钮。执行/网络/
+    数据库作用域保持保守，仍按副作用面。
     """
     scope = _classify_scope(tool_name)
     if scope not in OPERATION_SCOPES:
@@ -148,7 +154,7 @@ def describe_tool_scope(
     if read_only_hint is True or scope in _READ_ONLY_SCOPES:
         mutating = False
     elif scope == "other" and not tool_name.startswith(("computer_", "browser_")):
-        mutating = is_mutating_tool(tool_name)
+        mutating = is_mutating_tool_call(tool_name, arguments)
     return ToolScope(scope=scope, mutating=mutating)
 
 
@@ -303,7 +309,7 @@ def decide_step(
     read_only_hint: bool | None = None,
 ) -> StepDecision:
     """单步分档判定(纯函数)。"""
-    current = describe_tool_scope(tool_name, read_only_hint=read_only_hint)
+    current = describe_tool_scope(tool_name, read_only_hint=read_only_hint, arguments=args)
     digest = args_digest(args)
     mutating = current.mutating
     scope = current.scope

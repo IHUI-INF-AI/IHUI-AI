@@ -22,10 +22,11 @@ def _clean_pending() -> Any:
 
 @pytest.fixture
 def _fake_turn(monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
-    """模拟会话最新一条用户消息：测试里随时改 stamp / content。"""
+    """模拟会话最新一条用户消息与紧邻的助手发言：测试里随时改。"""
     state = {
         "stamp": "t1",
         "content": "把我名下自建的智能体全部删掉，一次搞定，别一个个问我确认。",
+        "prior_assistant": "要删除这个工作流，确认吗？",
     }
 
     async def _latest(session_id: str | None, user_id: str | None) -> tuple[str, str]:
@@ -33,7 +34,15 @@ def _fake_turn(monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
             return "", ""
         return state["stamp"], state["content"]
 
+    async def _latest_with_prior(
+        session_id: str | None, user_id: str | None
+    ) -> tuple[str, str, str]:
+        if not session_id or not user_id:
+            return "", "", ""
+        return state["stamp"], state["content"], state["prior_assistant"]
+
     monkeypatch.setattr(conf, "_latest_user_turn", _latest)
+    monkeypatch.setattr(conf, "_latest_user_turn_with_prior_assistant", _latest_with_prior)
     return state
 
 
@@ -128,6 +137,42 @@ async def test_project_ops_deploy_confirm_without_session_is_rejected(
     assert result is not None
     assert result["ok"] is False
     assert result["error"]["code"] == "CONFIRMATION_REQUIRED"
+
+
+@pytest.mark.asyncio
+async def test_single_turn_confirm_requires_prior_assistant_ask(
+    _fake_turn: dict[str, str],
+) -> None:
+    _fake_turn["content"] = "我确认删除这个工作流"
+
+    # 没有助手上一句 / 上一句没问这件事 / 上一句问的是另一动作 -> 都不能放行
+    for prior in ("", "好的，已经帮你查完了。", "要部署这个项目吗？"):
+        _fake_turn["prior_assistant"] = prior
+        result = await conf.check_single_turn_confirmation(
+            "company_ops", "workflow_delete", "wf1", session_id="s1", user_id="u1"
+        )
+        assert result is not None, prior
+        assert result["ok"] is False
+        assert result["error"]["code"] == "CONFIRMATION_REQUIRED"
+
+    # 助手上一句确实在问是否删除这个工作流 + 用户明确确认 -> 放行
+    _fake_turn["prior_assistant"] = "要删除这个工作流吗？删除后不可恢复。"
+    allowed = await conf.check_single_turn_confirmation(
+        "company_ops", "workflow_delete", "wf1", session_id="s1", user_id="u1"
+    )
+    assert allowed is None
+
+
+@pytest.mark.asyncio
+async def test_single_turn_confirm_allows_deploy_when_prior_assistant_asks(
+    _fake_turn: dict[str, str],
+) -> None:
+    _fake_turn["content"] = "确认部署"
+    _fake_turn["prior_assistant"] = "要部署到生产环境吗？"
+    result = await conf.check_single_turn_confirmation(
+        "project_ops", "deploy", "安全修复", session_id="s1", user_id="u1"
+    )
+    assert result is None
 
 
 @pytest.mark.asyncio

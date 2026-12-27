@@ -104,6 +104,17 @@ _CONFIRM_BYPASS = (
     "直接执行",
 )
 
+# 单轮确认动作在助手上一句里的关键词：上一句必须确实在就这件事询问用户，
+# 防止用户上一条「好的/确认」是在回答别的问题时被模型张冠李戴拿去执行破坏性动作。
+_SINGLE_ACTION_ASSISTANT_CUES: dict[str, tuple[str, ...]] = {
+    "workflow_delete": ("删除", "删掉", "删了", "移除", "delete"),
+    "workflow_trigger": ("触发", "运行", "启动", "执行", "trigger", "run"),
+    "workflow_instance_cancel": ("取消", "中止", "停止", "cancel"),
+    "workflow_instance_retry": ("重试", "重新执行", "retry"),
+    "deploy": ("部署", "发布", "上线", "deploy"),
+}
+_ASSISTANT_ASK_CUES = ("确认", "确定", "是否", "要不要", "需要我", "同意", "吗", "？", "?")
+
 
 def gated_action(tool_name: str, arguments: Any) -> tuple[str, str, bool] | None:
     """命中两段式破坏性动作时返回 (action, target, confirm)；否则 None。"""
@@ -194,6 +205,73 @@ async def _latest_user_turn(session_id: str | None, user_id: str | None) -> tupl
             content = str(row.get("content") or "")
             return stamp, content
     return "", ""
+
+
+def _row_text(row: Any) -> str:
+    """把会话记忆里的一条消息内容尽量还原成文本（兼容字符串与分段列表）。"""
+    if not isinstance(row, dict):
+        return ""
+    content = row.get("content")
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts: list[str] = []
+        for item in content:
+            if isinstance(item, str):
+                parts.append(item)
+            elif isinstance(item, dict):
+                text = item.get("text") or item.get("content") or ""
+                if isinstance(text, str):
+                    parts.append(text)
+        return "\n".join(parts)
+    return ""
+
+
+async def _latest_user_turn_with_prior_assistant(
+    session_id: str | None, user_id: str | None
+) -> tuple[str, str, str]:
+    """返回最后一条用户消息的 (timestamp, content) 及紧邻其前的助手发言文本。
+
+    读不到会话或找不到用户消息返回空串；找不到助手发言时第三项为空串（由上层 fail-closed）。
+    """
+    if not session_id:
+        return "", "", ""
+    try:
+        from .memory import memory_store
+
+        scoped_user_id = memory_store.scope_user_id(session_id, user_id)
+        rows = await memory_store.get(session_id, limit=20, user_id=scoped_user_id)
+    except Exception:  # noqa: BLE001 - 读不到历史时按未凭证处理（fail-closed）
+        return "", "", ""
+    latest_index = -1
+    for index in range(len(rows or []) - 1, -1, -1):
+        row = rows[index]
+        if isinstance(row, dict) and str(row.get("role") or "") == "user":
+            latest_index = index
+            break
+    if latest_index < 0:
+        return "", "", ""
+    user_row = rows[latest_index]
+    stamp = str(user_row.get("timestamp") or "").strip()
+    user_text = _row_text(user_row)
+    prior_assistant = ""
+    for index in range(latest_index - 1, -1, -1):
+        row = rows[index]
+        if isinstance(row, dict) and str(row.get("role") or "") == "assistant":
+            prior_assistant = _row_text(row)
+            break
+    return stamp, user_text, prior_assistant
+
+
+def _assistant_asked_for_action(prior_assistant: str, action: str) -> bool:
+    """助手上一句是否确实在就这个破坏性动作向用户发问。"""
+    text = (prior_assistant or "").strip()
+    if not text:
+        return False
+    action_cues = _SINGLE_ACTION_ASSISTANT_CUES.get(action, ())
+    if action_cues and not any(cue in text.lower() for cue in action_cues):
+        return False
+    return any(cue in text for cue in _ASSISTANT_ASK_CUES)
 
 
 async def remember_preview(
@@ -346,7 +424,9 @@ async def check_single_turn_confirmation(
             "这次操作没有可校验的对话上下文，不能凭模型自填确认直接执行。",
             "先向用户说明将执行什么并等用户明确回复确认/同意，再带 confirm=true 调用。",
         )
-    stamp, latest_text = await _latest_user_turn(session_id, user_id)
+    stamp, latest_text, prior_assistant = await _latest_user_turn_with_prior_assistant(
+        session_id, user_id
+    )
     if not stamp:
         return _deny(
             "CONFIRMATION_REQUIRED",
@@ -358,6 +438,12 @@ async def check_single_turn_confirmation(
             "USER_CONFIRMATION_NOT_CLEAR",
             f"用户最新一条消息没有明确确认执行（{detail}）。",
             "把要执行的内容与影响告诉用户，等用户下一条消息明确说确认/同意后再试；用户催办也不能跳过确认。",
+        )
+    if not _assistant_asked_for_action(prior_assistant, action):
+        return _deny(
+            "CONFIRMATION_REQUIRED",
+            f"助手上一句没有就 {action} 向用户说明并询问，不能用用户回复别的问题时的「好的/确认」直接执行。",
+            "先把要做的事和影响告诉用户并明确询问是否执行；等用户下一条消息针对这件事明确确认后再带 confirm=true 重试。",
         )
     return None
 

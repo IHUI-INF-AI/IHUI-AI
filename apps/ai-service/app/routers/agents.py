@@ -1089,7 +1089,7 @@ def _build_run_tool_plan_tool(
     """
     from ..services.agent_loop_v2 import ToolDefinition, _matches_high_risk_name
     from ..services.mcp_server import _ADMIN_ONLY_TOOLS, mcp_server
-    from ..services.tool_approval_descriptor import is_mutating_tool
+    from ..services.tool_approval_descriptor import is_mutating_tool_call
     from ..services.tool_schema import coerce_tool_arguments
 
     # 计划内层写幂等（2026-12-11）：同一循环实例内重复提交同一写计划/同一步
@@ -1477,7 +1477,7 @@ def _build_run_tool_plan_tool(
                     }
                 resolved_args = coerced
 
-            if not is_mutating_tool(item["tool"]):
+            if not is_mutating_tool_call(item["tool"], resolved_args):
                 return await _execute(item, resolved_args, remaining)
 
             key = _write_key(item["tool"], resolved_args)

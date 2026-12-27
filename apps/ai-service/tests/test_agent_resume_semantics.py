@@ -52,6 +52,21 @@ def test_scope_read_only_hint_only_trusts_true():
     assert sem.describe_tool_scope("some_mcp_tool", read_only_hint=None).mutating is True
 
 
+def test_scope_mutating_is_action_aware_for_polymorphic_tools():
+    # 同名多动作工具：没有参数时 fail-closed；按 action 与包装目标细化。
+    assert sem.describe_tool_scope("agent_registry").mutating is True
+    assert sem.describe_tool_scope("agent_registry", arguments={"action": "list"}).mutating is False
+    assert sem.describe_tool_scope("agent_registry", arguments={"action": "delete"}).mutating is True
+    assert sem.describe_tool_scope("agent_teams", arguments={"action": "get"}).mutating is False
+    assert sem.describe_tool_scope("agent_teams", arguments={"action": "dissolve"}).mutating is True
+    assert sem.describe_tool_scope(
+        "tool_pack", arguments={"action": "call", "tool": "write_file", "arguments": {}}
+    ).mutating is True
+    assert sem.describe_tool_scope(
+        "tool_pack", arguments={"action": "call", "tool": "web_search", "arguments": {}}
+    ).mutating is False
+
+
 def test_args_digest_is_key_order_stable_and_value_sensitive():
     a = sem.args_digest({"b": 2, "a": 1})
     b = sem.args_digest({"a": 1, "b": 2})
