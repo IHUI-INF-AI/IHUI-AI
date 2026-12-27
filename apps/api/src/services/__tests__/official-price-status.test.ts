@@ -106,6 +106,33 @@ describe('官方牌价状态分型', () => {
     ).toBe('open_weight')
   })
 
+  it('同一型号跨渠道命中已核实的型号属性,不误报待核实', () => {
+    expect(
+      resolveOfficialPriceStatus({
+        modelId: 'gemini-nano-banana-2.1',
+        providerCode: 'openrouter',
+        billingMode: 'token',
+        verified: false,
+      }),
+    ).toBe('specialized_capability')
+    expect(
+      resolveOfficialPriceStatus({
+        modelId: 'glm-4.6',
+        providerCode: 'zhipu',
+        billingMode: 'token',
+        verified: false,
+      }),
+    ).toBe('retired_or_unlisted')
+    expect(
+      resolveOfficialPriceStatus({
+        modelId: 'reflection/beam-1.0-501b-a23b',
+        providerCode: 'huggingface',
+        billingMode: 'token',
+        verified: false,
+      }),
+    ).toBe('proprietary_unpublished')
+  })
+
   it('新出现的未分类模型落到待核实,不硬套私有模型原因', () => {
     expect(
       resolveOfficialPriceStatus({
