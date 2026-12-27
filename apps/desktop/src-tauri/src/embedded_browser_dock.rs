@@ -15635,7 +15635,7 @@ fn permission_sites_snapshot(app: &AppHandle) -> Vec<Value> {
 /// 接管下载：统一存到 `Downloads\IHUI`，记录进度并推送前端；不再弹 WebView2
 /// 自带下载窗。文件名优先 Content-Disposition，缺省取 URL 最后一段。
 #[cfg(target_os = "windows")]
-fn install_dock_downloads(
+pub(crate) fn install_dock_downloads(
     app: &AppHandle,
     core: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2,
     tab_id: u64,
@@ -18391,7 +18391,7 @@ fn schedule_dock_screen_cdp_sync(app: &AppHandle, tab_id: u64) {
     });
 }
 
-fn emulation_viewport(v: &Value) -> Result<DockEmulationViewport, String> {
+pub(crate) fn emulation_viewport(v: &Value) -> Result<DockEmulationViewport, String> {
     let obj = v.as_object().ok_or_else(|| {
         "emulate 的 viewport 必须是对象，例如 {width:390,height:844,deviceScaleFactor:2,mobile:true}"
             .to_string()
@@ -18451,7 +18451,7 @@ fn emulation_optional_string(v: &Value, field: &str) -> Result<Option<String>, S
     Ok(Some(s.to_string()))
 }
 
-fn emulation_color_scheme(v: &Value) -> Result<Option<String>, String> {
+pub(crate) fn emulation_color_scheme(v: &Value) -> Result<Option<String>, String> {
     if v.is_null() {
         return Ok(None);
     }
@@ -18467,7 +18467,7 @@ fn emulation_color_scheme(v: &Value) -> Result<Option<String>, String> {
     }
 }
 
-fn emulation_reduced_motion(v: &Value) -> Result<Option<String>, String> {
+pub(crate) fn emulation_reduced_motion(v: &Value) -> Result<Option<String>, String> {
     if v.is_null() {
         return Ok(None);
     }
@@ -18483,7 +18483,7 @@ fn emulation_reduced_motion(v: &Value) -> Result<Option<String>, String> {
     }
 }
 
-fn emulation_forced_colors(v: &Value) -> Result<Option<String>, String> {
+pub(crate) fn emulation_forced_colors(v: &Value) -> Result<Option<String>, String> {
     if v.is_null() {
         return Ok(None);
     }
@@ -18499,7 +18499,7 @@ fn emulation_forced_colors(v: &Value) -> Result<Option<String>, String> {
     }
 }
 
-fn emulation_prefers_contrast(v: &Value) -> Result<Option<String>, String> {
+pub(crate) fn emulation_prefers_contrast(v: &Value) -> Result<Option<String>, String> {
     if v.is_null() {
         return Ok(None);
     }
@@ -18515,7 +18515,7 @@ fn emulation_prefers_contrast(v: &Value) -> Result<Option<String>, String> {
     }
 }
 
-fn emulation_geolocation(v: &Value) -> Result<Option<DockEmulationGeolocation>, String> {
+pub(crate) fn emulation_geolocation(v: &Value) -> Result<Option<DockEmulationGeolocation>, String> {
     if v.is_null() {
         return Ok(None);
     }
@@ -18553,7 +18553,7 @@ fn emulation_geolocation(v: &Value) -> Result<Option<DockEmulationGeolocation>, 
     }))
 }
 
-fn emulation_timezone(v: &Value) -> Result<Option<String>, String> {
+pub(crate) fn emulation_timezone(v: &Value) -> Result<Option<String>, String> {
     let Some(s) = emulation_optional_string(v, "timezone")? else {
         return Ok(None);
     };
@@ -18568,7 +18568,7 @@ fn emulation_timezone(v: &Value) -> Result<Option<String>, String> {
     Ok(Some(s))
 }
 
-fn emulation_locale(v: &Value) -> Result<Option<String>, String> {
+pub(crate) fn emulation_locale(v: &Value) -> Result<Option<String>, String> {
     let Some(s) = emulation_optional_string(v, "locale")? else {
         return Ok(None);
     };
@@ -18584,7 +18584,7 @@ fn emulation_locale(v: &Value) -> Result<Option<String>, String> {
 }
 
 #[cfg(target_os = "windows")]
-async fn apply_emulation_fields(
+pub(crate) async fn apply_emulation_fields(
     wv: &Webview,
     next: &DockEmulationState,
     viewport: bool,
@@ -18642,12 +18642,7 @@ async fn apply_emulation_fields(
     }
     if locale {
         let loc = next.locale.clone().unwrap_or_default();
-        call_dock_cdp_method(
-            wv,
-            "Emulation.setLocaleOverride",
-            json!({ "locale": loc }).to_string(),
-        )
-        .await?;
+        apply_emulation_locale(wv, &loc).await?;
     }
     if geolocation {
         if let Some(geo) = &next.geolocation {
@@ -18661,6 +18656,96 @@ async fn apply_emulation_fields(
         } else {
             call_dock_cdp_method(wv, "Emulation.clearGeolocationOverride", "{}".to_string())
                 .await?;
+        }
+    }
+    Ok(())
+}
+
+static EMULATION_LOCALE_BASELINE: OnceLock<Mutex<HashMap<String, (String, String)>>> =
+        OnceLock::new();
+
+fn emulation_locale_baseline() -> &'static Mutex<HashMap<String, (String, String)>> {
+    EMULATION_LOCALE_BASELINE.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+/// 页面模拟 locale：同步 setLocaleOverride(Intl) 与 setUserAgentOverride.acceptLanguage
+/// (navigator.languages / Accept-Language)；清空时按首次覆盖前记下的原始语言列表还原。
+#[cfg(target_os = "windows")]
+async fn apply_emulation_locale(wv: &Webview, loc: &str) -> Result<(), String> {
+    call_dock_cdp_method(
+        wv,
+        "Emulation.setLocaleOverride",
+        json!({ "locale": loc }).to_string(),
+    )
+    .await?;
+    let label = wv.label().to_string();
+    if !loc.is_empty() {
+        let baseline = {
+            let store = emulation_locale_baseline()
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
+            store.get(&label).cloned()
+        };
+        let base = match baseline {
+            Some(b) => Some(b),
+            None => {
+                let measured = call_dock_cdp_method(
+                    wv,
+                    "Runtime.evaluate",
+                    json!({
+                        "expression": "JSON.stringify({ua:navigator.userAgent,langs:(navigator.languages||[]).join(',')})",
+                        "returnByValue": true
+                    })
+                    .to_string(),
+                )
+                .await
+                .ok()
+                .and_then(|v| {
+                    v.get("result")
+                        .and_then(|r| r.get("value"))
+                        .and_then(Value::as_str)
+                        .map(str::to_string)
+                })
+                .and_then(|raw| serde_json::from_str::<Value>(&raw).ok())
+                .map(|v| {
+                    (
+                        v.get("ua")
+                            .and_then(Value::as_str)
+                            .unwrap_or("")
+                            .to_string(),
+                        v.get("langs")
+                            .and_then(Value::as_str)
+                            .unwrap_or("")
+                            .to_string(),
+                    )
+                })
+                .filter(|(ua, _)| !ua.is_empty());
+                if let Some(b) = measured.clone() {
+                    emulation_locale_baseline()
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .insert(label.clone(), b);
+                }
+                measured
+            }
+        };
+        if let Some((ua, _)) = base {
+            let (method, payload) = ua_override_cdp_call(&ua, None, Some(loc));
+            call_dock_cdp_method(wv, method, payload).await?;
+        }
+    } else {
+        let baseline = emulation_locale_baseline()
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .remove(&label);
+        if let Some((ua, langs)) = baseline {
+            let (method, payload_text) = ua_override_cdp_call(&ua, None, None);
+            let mut payload: Value = serde_json::from_str(&payload_text)
+                .unwrap_or_else(|_| json!({ "userAgent": ua }));
+            if !langs.is_empty() {
+                payload["acceptLanguage"] = json!(langs);
+            }
+            call_dock_cdp_method(wv, method, payload.to_string()).await?;
         }
     }
     Ok(())
