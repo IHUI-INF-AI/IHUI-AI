@@ -83,6 +83,7 @@ describe('upload-policy(上传准入与分型唯一源)', () => {
       'ipynb',
       'nfo',
       'eml',
+      'msg',
       'tar',
       'tgz',
       'gz',

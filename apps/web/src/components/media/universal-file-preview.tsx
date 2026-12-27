@@ -41,7 +41,7 @@ import { cn } from '@/lib/utils'
  *  - font          → 浏览器原生 FontFace 字形预览(ttf/otf/woff/woff2)
  *  - archive       → 压缩包目录浏览(ZIP/TAR/TGZ/GZ,条目按同一判型表内嵌预览)
  *  - epub          → EPUB 电子书阅读器(目录/翻章/净化正文/包内图片)
- *  - email         → EML 邮件只读预览(头/正文/附件下载)
+ *  - email         → EML / Outlook MSG 邮件只读预览(头/正文/附件下载)
  *  - download      → 能力边界卡(保留下载出口,未知档落此)
  */
 

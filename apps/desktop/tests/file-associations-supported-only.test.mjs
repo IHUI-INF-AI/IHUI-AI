@@ -77,7 +77,7 @@ test('打开方式候选覆盖代码/文本档并注册 RegisteredApplications/C
   assert.match(lib, /Software\\\\RegisteredApplications/)
 })
 
-test('新格式与字体/归档/3D/EML 已进打开方式候选，HEIC/HEIF 假候选不再登记(2026-12-27 第二轮)', () => {
+test('新格式与字体/归档/3D/EML/MSG 及 HEIC/HEIF 已进打开方式候选(2026-12-27 第三轮)', () => {
   const hooks = readFileSync(HOOKS, 'utf8')
   const postInstall = macroBody(hooks, 'NSIS_HOOK_POSTINSTALL')
   const postUninstall = macroBody(hooks, 'NSIS_HOOK_POSTUNINSTALL')
@@ -86,6 +86,9 @@ test('新格式与字体/归档/3D/EML 已进打开方式候选，HEIC/HEIF 假�
     '.ttf',
     '.woff2',
     '.eml',
+    '.msg',
+    '.heic',
+    '.heif',
     '.fbx',
     '.ply',
     '.dae',
@@ -110,17 +113,20 @@ test('新格式与字体/归档/3D/EML 已进打开方式候选，HEIC/HEIF 假�
     assert.match(postInstall, new RegExp('IHUI_ASSOC_EXT\\s+"' + escaped + '"'), ext)
     assert.match(postUninstall, new RegExp('IHUI_ASSOC_EXT_DEL\\s+"' + escaped + '"'), ext)
   }
-  assert.doesNotMatch(postInstall, /IHUI_ASSOC_EXT\s+"\.heic"/)
-  assert.doesNotMatch(postInstall, /IHUI_ASSOC_EXT\s+"\.heif"/)
+  assert.match(postInstall, /IHUI_ASSOC_EXT\s+"\.heic"\s+"IHUI\.Media"/)
+  assert.match(postInstall, /IHUI_ASSOC_EXT\s+"\.heif"\s+"IHUI\.Media"/)
   assert.match(postInstall, /!insertmacro\s+IHUI_ASSOC_UNSUPPORTED_IMAGE_PURGE/)
   const purge = macroBody(hooks, 'IHUI_ASSOC_UNSUPPORTED_IMAGE_PURGE')
+  // 安装前先清旧版残留,再按支持清单重新登记为 IHUI.Media(HEIC/HEIF 已可预览)。
   assert.match(purge, /IHUI_ASSOC_EXT_DEL\s+"\.heic"\s+"IHUI\.Media"/)
   assert.match(purge, /IHUI_ASSOC_EXT_DEL\s+"\.heif"\s+"IHUI\.Media"/)
 
   const lib = readFileSync(LIB_RS, 'utf8')
-  assert.match(lib, /UNSUPPORTED_IMAGE_EXTS:\s*\[&str;\s*2\]\s*=\s*\["\.heic",\s*"\.heif"\]/)
+  assert.match(lib, /"\.heic"/)
+  assert.match(lib, /"\.heif"/)
   assert.match(lib, /"\.ttf"/)
   assert.match(lib, /"\.fbx"/)
   assert.match(lib, /"\.eml"/)
+  assert.match(lib, /"\.msg"/)
   assert.match(lib, /"\.zip"/)
 })

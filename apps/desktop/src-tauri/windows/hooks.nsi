@@ -187,7 +187,7 @@
   !insertmacro IHUI_ASSOC_EXT_DEL ".mkv" "IHUI.Media"
   !insertmacro IHUI_ASSOC_EXT_DEL ".heic" "IHUI.Media"
   !insertmacro IHUI_ASSOC_EXT_DEL ".heif" "IHUI.Media"
-  ; 文档/文本/代码/办公/3D/字体/归档/EPUB/EML 共 233 项
+  ; 文档/文本/代码/办公/3D/字体/归档/EPUB/EML/MSG 共 234 项
   !insertmacro IHUI_ASSOC_EXT_DEL ".3ds" "IHUI.Document"
   !insertmacro IHUI_ASSOC_EXT_DEL ".3mf" "IHUI.Document"
   !insertmacro IHUI_ASSOC_EXT_DEL ".adoc" "IHUI.Document"
@@ -306,6 +306,7 @@
   !insertmacro IHUI_ASSOC_EXT_DEL ".mk" "IHUI.Document"
   !insertmacro IHUI_ASSOC_EXT_DEL ".mkd" "IHUI.Document"
   !insertmacro IHUI_ASSOC_EXT_DEL ".mm" "IHUI.Document"
+  !insertmacro IHUI_ASSOC_EXT_DEL ".msg" "IHUI.Document"
   !insertmacro IHUI_ASSOC_EXT_DEL ".nfo" "IHUI.Document"
   !insertmacro IHUI_ASSOC_EXT_DEL ".nim" "IHUI.Document"
   !insertmacro IHUI_ASSOC_EXT_DEL ".nix" "IHUI.Document"
@@ -489,8 +490,8 @@
   ; AVI/MKV 浏览器内核不支持预览,不再登记,并回收老机器残留
   !insertmacro IHUI_ASSOC_UNSUPPORTED_VIDEO_PURGE
   !insertmacro IHUI_ASSOC_UNSUPPORTED_IMAGE_PURGE
-  ; 文档/文本/代码/办公/3D/字体/归档/EPUB/EML 共 233 项
-  ; (与 file-preview-kind.ts 的 TEXT_EXTS + 办公档 + 3D 档 + 字体/归档/EPUB/EML 同集)
+  ; 文档/文本/代码/办公/3D/字体/归档/EPUB/EML/MSG 共 234 项
+  ; (与 file-preview-kind.ts 的 TEXT_EXTS + 办公档 + 3D 档 + 字体/归档/EPUB/EML/MSG 同集)
   !insertmacro IHUI_ASSOC_EXT ".3ds" "IHUI.Document"
   !insertmacro IHUI_ASSOC_EXT ".3mf" "IHUI.Document"
   !insertmacro IHUI_ASSOC_EXT ".adoc" "IHUI.Document"
@@ -609,6 +610,7 @@
   !insertmacro IHUI_ASSOC_EXT ".mk" "IHUI.Document"
   !insertmacro IHUI_ASSOC_EXT ".mkd" "IHUI.Document"
   !insertmacro IHUI_ASSOC_EXT ".mm" "IHUI.Document"
+  !insertmacro IHUI_ASSOC_EXT ".msg" "IHUI.Document"
   !insertmacro IHUI_ASSOC_EXT ".nfo" "IHUI.Document"
   !insertmacro IHUI_ASSOC_EXT ".nim" "IHUI.Document"
   !insertmacro IHUI_ASSOC_EXT ".nix" "IHUI.Document"

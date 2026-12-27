@@ -2776,6 +2776,7 @@ fn mime_from_extension(path: &str) -> String {
         "pdf" => "application/pdf".to_string(),
         "epub" => "application/epub+zip".to_string(),
         "eml" => "message/rfc822".to_string(),
+        "msg" => "application/vnd.ms-outlook".to_string(),
         "ttf" => "font/ttf".to_string(),
         "otf" => "font/otf".to_string(),
         "woff" => "font/woff".to_string(),
@@ -6555,7 +6556,7 @@ fn ensure_file_associations_registered() {
     use winreg::enums::HKEY_CURRENT_USER;
     use winreg::RegKey;
 
-    // 与 apps/web/src/lib/file-preview-kind.ts(TEXT/OFFICE/3D/FONT/ARCHIVE/EPUB/EMAIL/表格/pdf)同集,共 233 项:
+    // 与 apps/web/src/lib/file-preview-kind.ts(TEXT/OFFICE/3D/FONT/ARCHIVE/EPUB/EMAIL/表格/pdf)同集,共 234 项:
     const DOCUMENT_EXTS: &[&str] = &[
         ".3ds", ".3mf", ".adoc", ".amf", ".asciidoc", ".asm", ".ass", ".astro",
         ".authors", ".avsc", ".awk", ".babelrc", ".bash", ".bat", ".bib", ".browserslistrc",
@@ -6571,7 +6572,7 @@ fn ensure_file_associations_registered() {
         ".java", ".jenkinsfile", ".jl", ".js", ".json", ".json5", ".jsonc", ".jsonl",
         ".jsx", ".ksh", ".kt", ".kts", ".less", ".licence", ".license", ".lock",
         ".log", ".lrc", ".lua", ".m", ".makefile", ".map", ".markdown", ".md",
-        ".mdown", ".mdx", ".mjs", ".mk", ".mkd", ".mm", ".nfo", ".nim",
+        ".mdown", ".mdx", ".mjs", ".mk", ".mkd", ".mm", ".msg", ".nfo", ".nim",
         ".nix", ".notice", ".npmrc", ".nvmrc", ".obj", ".odp", ".ods", ".odt",
         ".org", ".otf", ".pas", ".patch", ".pdf", ".php", ".pl", ".plist",
         ".ply", ".pm", ".pot", ".potm", ".potx", ".pps", ".ppsm", ".ppsx",
