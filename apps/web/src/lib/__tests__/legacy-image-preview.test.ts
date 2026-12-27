@@ -173,6 +173,10 @@ describe('legacy-image-preview', () => {
       ['qoi', encoder.encode('qoif')],
       ['wbmp', new Uint8Array([0, 0, 2])],
       ['ppm', encoder.encode('P6\n2 2\n255\n')],
+      ['dib', new Uint8Array([40, 0, 0, 0])],
+      ['sgi', encoder.encode('not sgi')],
+      ['ras', new Uint8Array(32)],
+      ['fits', encoder.encode('not fits')],
     ] as const) {
       try {
         decode(bytes, ext)
@@ -181,5 +185,105 @@ describe('legacy-image-preview', () => {
         expect(rasterFailureOf(error)).toBe('corrupt')
       }
     }
+  })
+
+  it('DIB:无文件头 BMP 的 24 位行填充与上下方向解码正确', () => {
+    const header = new Uint8Array(40)
+    const view = new DataView(header.buffer)
+    view.setUint32(0, 40, true)
+    view.setInt32(4, 2, true)
+    view.setInt32(8, 2, true)
+    view.setUint16(12, 1, true)
+    view.setUint16(14, 24, true)
+    const bottomRow = [0, 0, 255, 0, 255, 0, 0, 0]
+    const topRow = [255, 0, 0, 255, 255, 255, 0, 0]
+    const decoded = decode(joinBytes(header, bottomRow, topRow), 'dib')
+    expect(decoded.width).toBe(2)
+    expect(decoded.height).toBe(2)
+    expect(rgbaAt(decoded, 0, 0)).toEqual([0, 0, 255, 255])
+    expect(rgbaAt(decoded, 1, 0)).toEqual([255, 255, 255, 255])
+    expect(rgbaAt(decoded, 0, 1)).toEqual([255, 0, 0, 255])
+    expect(rgbaAt(decoded, 1, 1)).toEqual([0, 255, 0, 255])
+  })
+
+  it('SGI/RGB:未压缩分平面与 RLE 都正确还原', () => {
+    const header = new Uint8Array(512)
+    const view = new DataView(header.buffer)
+    view.setUint16(0, 474, false)
+    header[2] = 0
+    header[3] = 1
+    view.setUint16(4, 3, false)
+    view.setUint16(6, 2, false)
+    view.setUint16(8, 2, false)
+    view.setUint16(10, 3, false)
+    const planes = [255, 0, 0, 255, 0, 255, 0, 0, 0, 0, 255, 255]
+    const decoded = decode(joinBytes(header, planes), 'sgi')
+    expect(rgbaAt(decoded, 0, 0)).toEqual([255, 0, 0, 255])
+    expect(rgbaAt(decoded, 1, 0)).toEqual([0, 255, 0, 255])
+    expect(rgbaAt(decoded, 0, 1)).toEqual([0, 0, 255, 255])
+    expect(rgbaAt(decoded, 1, 1)).toEqual([255, 0, 255, 255])
+
+    const rleHeader = new Uint8Array(512)
+    const rleView = new DataView(rleHeader.buffer)
+    rleView.setUint16(0, 474, false)
+    rleHeader[2] = 1
+    rleHeader[3] = 1
+    rleView.setUint16(4, 2, false)
+    rleView.setUint16(6, 1, false)
+    rleView.setUint16(8, 1, false)
+    rleView.setUint16(10, 1, false)
+    const channel: number[] = [0, 0, 0, 8, 0, 0, 0, 2, 0x81, 200]
+    const rle = decode(joinBytes(rleHeader, channel), 'rgb')
+    expect(rgbaAt(rle, 0, 0)).toEqual([200, 200, 200, 255])
+  })
+
+  it('Sun Raster:标准 24 位 BGR 与 RLE 字节流解码正确', () => {
+    const header = new Uint8Array(32)
+    const view = new DataView(header.buffer)
+    view.setUint32(0, 0x59a66a95, false)
+    view.setUint32(4, 2, false)
+    view.setUint32(8, 2, false)
+    view.setUint32(12, 24, false)
+    view.setUint32(16, 12, false)
+    view.setUint32(20, 1, false)
+    const data = [0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255]
+    const decoded = decode(joinBytes(header, data), 'ras')
+    expect(rgbaAt(decoded, 0, 0)).toEqual([255, 0, 0, 255])
+    expect(rgbaAt(decoded, 1, 0)).toEqual([0, 255, 0, 255])
+    expect(rgbaAt(decoded, 0, 1)).toEqual([0, 0, 255, 255])
+    expect(rgbaAt(decoded, 1, 1)).toEqual([255, 255, 255, 255])
+
+    const rleHeader = new Uint8Array(32)
+    const rleView = new DataView(rleHeader.buffer)
+    rleView.setUint32(0, 0x59a66a95, false)
+    rleView.setUint32(4, 2, false)
+    rleView.setUint32(8, 1, false)
+    rleView.setUint32(12, 8, false)
+    rleView.setUint32(16, 3, false)
+    rleView.setUint32(20, 2, false)
+    const rle = decode(joinBytes(rleHeader, [0x80, 0x01, 0xaa]), 'ras')
+    expect(rgbaAt(rle, 0, 0)).toEqual([170, 170, 170, 255])
+    expect(rgbaAt(rle, 1, 0)).toEqual([170, 170, 170, 255])
+  })
+
+  it('FITS:解析 2880 字节头卡、BZERO 无符号 16 位与自动拉伸', () => {
+    const card = (key: string, value: string): string =>
+      `${key.padEnd(8)}=${value.padStart(20)}`.padEnd(80)
+    const headerText = [
+      card('SIMPLE', 'T'),
+      card('BITPIX', '16'),
+      card('NAXIS', '2'),
+      card('NAXIS1', '2'),
+      card('NAXIS2', '1'),
+      card('BZERO', '32768'),
+      card('BSCALE', '1'),
+      `${'END'.padEnd(80)}`,
+    ].join('')
+    const header = encoder.encode(headerText.padEnd(2880, ' '))
+    const decoded = decode(joinBytes(header, [0x80, 0x00, 0x7f, 0xff]), 'fits')
+    expect(decoded.width).toBe(2)
+    expect(decoded.height).toBe(1)
+    expect(rgbaAt(decoded, 0, 0)).toEqual([0, 0, 0, 255])
+    expect(rgbaAt(decoded, 1, 0)).toEqual([255, 255, 255, 255])
   })
 })

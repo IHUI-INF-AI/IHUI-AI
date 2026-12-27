@@ -94,6 +94,13 @@ export const ADDITIONAL_IMAGE_EXTS: ReadonlySet<string> = new Set([
   'ppm',
   'qoi',
   'wbmp',
+  'dib',
+  'sgi',
+  'rgb',
+  'ras',
+  'fits',
+  'fit',
+  'fts',
 ])
 /** 图片档:从 shared 图片 MIME 档派生,svg/avif/ico/tif/tiff/psd/psb/heic/heif/tga/dds/raw/小众位图 仅渲染。 */
 const IMAGE_EXTS: ReadonlySet<string> = new Set([
@@ -246,6 +253,20 @@ const ARCHIVE_EXTS: ReadonlySet<string> = new Set([
   'cbr',
   'usdz',
   'fbz',
+  'xps',
+  'oxps',
+  'pages',
+  'numbers',
+  'key',
+  'ora',
+  'kra',
+  'sketch',
+  'odg',
+  'odf',
+  'sxw',
+  'sxc',
+  'sxi',
+  'hwpx',
 ])
 /** 电子书档:EPUB 走 JSZip+OPF;FB2 与 MOBI/AZW/AZW3 复用同一 EpubBook 模型与阅读器。 */
 const EPUB_EXTS: ReadonlySet<string> = new Set(['epub', 'fb2', 'mobi', 'azw', 'azw3'])
@@ -782,6 +803,26 @@ const TEXT_EXTS: ReadonlySet<string> = new Set([
   'hip',
   'ispc',
   'fsscript',
+  'mht',
+  'mhtml',
+  'emlx',
+  'vcs',
+  'warc',
+  'bdf',
+  'afm',
+  'pfa',
+  'htaccess',
+  'htpasswd',
+  'gitconfig',
+  'bashrc',
+  'bash_profile',
+  'zshrc',
+  'zprofile',
+  'vimrc',
+  'curlrc',
+  'wgetrc',
+  'inputrc',
+  'screenrc',
 ])
 
 /** 无后缀常见文本文件名:统一归到同名小写键,进 TEXT_EXTS 走文本预览。 */

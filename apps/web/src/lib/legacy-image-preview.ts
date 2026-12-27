@@ -74,6 +74,12 @@ export function decodeLegacyImageRgba(buffer: ArrayBuffer, ext: string | undefin
   }
   if (normalized === 'qoi') return decodeQoi(bytes)
   if (normalized === 'wbmp') return decodeWbmp(bytes)
+  if (normalized === 'dib') return decodeDib(bytes)
+  if (normalized === 'sgi' || normalized === 'rgb') return decodeSgi(bytes)
+  if (normalized === 'ras') return decodeSunRaster(bytes)
+  if (normalized === 'fits' || normalized === 'fit' || normalized === 'fts') {
+    return decodeFits(bytes)
+  }
   fail('unsupported')
 }
 
@@ -667,6 +673,404 @@ function decodeWbmp(bytes: Uint8Array): DecodedRaster {
       const bit = ((bytes[rowStart + (x >> 3)] ?? 0) >> (7 - (x & 7))) & 1
       const value = bit === 1 ? 0 : 255
       setPixel(rgba, width, x, y, value, value, value)
+    }
+  }
+  return { width, height, rgba }
+}
+
+// ───────────────────────────── DIB (无文件头 BMP) ─────────────────────────────
+
+function decodeDib(bytes: Uint8Array): DecodedRaster {
+  if (bytes.length < 40) fail('corrupt')
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  const headerSize = view.getUint32(0, true)
+  if (headerSize < 40 || headerSize > bytes.length) fail('corrupt')
+  const width = view.getInt32(4, true)
+  const rawHeight = view.getInt32(8, true)
+  const planes = view.getUint16(12, true)
+  const bpp = view.getUint16(14, true)
+  const compression = view.getUint32(16, true)
+  const clrUsed = view.getUint32(32, true)
+  if (planes !== 1 || width <= 0 || rawHeight === 0) fail('corrupt')
+  const height = Math.abs(rawHeight)
+  const topDown = rawHeight < 0
+  if (bpp !== 1 && bpp !== 4 && bpp !== 8 && bpp !== 24 && bpp !== 32) fail('unsupported')
+  if (compression !== 0 && !(compression === 3 && bpp === 32)) fail('unsupported')
+  const paletteCount = bpp <= 8 ? Math.min(256, clrUsed || 1 << bpp) : 0
+  let pixelOffset = headerSize + paletteCount * 4
+  let redMask = 0x00ff0000
+  let greenMask = 0x0000ff00
+  let blueMask = 0x000000ff
+  if (compression === 3) {
+    const maskOffset = headerSize === 40 ? headerSize : 40
+    if (maskOffset + 12 > bytes.length) fail('corrupt')
+    redMask = view.getUint32(maskOffset, true)
+    greenMask = view.getUint32(maskOffset + 4, true)
+    blueMask = view.getUint32(maskOffset + 8, true)
+    if (headerSize === 40) pixelOffset += 12
+  }
+  if (pixelOffset > bytes.length) fail('corrupt')
+  const palette = new Uint8Array(paletteCount * 3)
+  for (let i = 0; i < paletteCount; i++) {
+    const base = headerSize + i * 4
+    if (base + 3 > bytes.length) fail('corrupt')
+    palette[i * 3] = bytes[base + 2] ?? 0
+    palette[i * 3 + 1] = bytes[base + 1] ?? 0
+    palette[i * 3 + 2] = bytes[base] ?? 0
+  }
+  const rgba = allocateRgba(width, height)
+  const rowStride = Math.floor((width * bpp + 31) / 32) * 4
+  if (pixelOffset + rowStride * height > bytes.length) fail('corrupt')
+  const maskValue = (pixel: number, mask: number): number => {
+    if (mask === 0) return 0
+    const shift = countTrailingZeros(mask)
+    const max = mask >>> shift
+    return Math.round((((pixel & mask) >>> shift) * 255) / max)
+  }
+  for (let y = 0; y < height; y++) {
+    const rowStart = pixelOffset + (topDown ? y : height - 1 - y) * rowStride
+    for (let x = 0; x < width; x++) {
+      if (bpp === 24) {
+        const p = rowStart + x * 3
+        setPixel(rgba, width, x, y, bytes[p + 2] ?? 0, bytes[p + 1] ?? 0, bytes[p] ?? 0)
+      } else if (bpp === 32) {
+        const p = rowStart + x * 4
+        const pixel =
+          (bytes[p] ?? 0) |
+          ((bytes[p + 1] ?? 0) << 8) |
+          ((bytes[p + 2] ?? 0) << 16) |
+          ((bytes[p + 3] ?? 0) << 24)
+        if (compression === 3) {
+          setPixel(
+            rgba,
+            width,
+            x,
+            y,
+            maskValue(pixel, redMask),
+            maskValue(pixel, greenMask),
+            maskValue(pixel, blueMask),
+          )
+        } else {
+          setPixel(rgba, width, x, y, bytes[p + 2] ?? 0, bytes[p + 1] ?? 0, bytes[p] ?? 0)
+        }
+      } else {
+        const bitIndex = x * bpp
+        const byteValue = bytes[rowStart + (bitIndex >> 3)] ?? 0
+        const shift = 8 - bpp - (bitIndex & 7)
+        const index = (byteValue >> shift) & ((1 << bpp) - 1)
+        const pal = index * 3
+        if (pal + 2 < palette.length) {
+          setPixel(
+            rgba,
+            width,
+            x,
+            y,
+            palette[pal] ?? 0,
+            palette[pal + 1] ?? 0,
+            palette[pal + 2] ?? 0,
+          )
+        } else {
+          setPixel(rgba, width, x, y, 0, 0, 0)
+        }
+      }
+    }
+  }
+  return { width, height, rgba }
+}
+
+function countTrailingZeros(mask: number): number {
+  let shift = 0
+  let value = mask >>> 0
+  while ((value & 1) === 0 && shift < 32) {
+    value >>>= 1
+    shift += 1
+  }
+  return shift
+}
+
+// ───────────────────────────── SGI RGB ─────────────────────────────
+
+function decodeSgi(bytes: Uint8Array): DecodedRaster {
+  if (bytes.length < 512) fail('corrupt')
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  if (view.getUint16(0, false) !== 474) fail('corrupt')
+  const storage = bytes[2] ?? 0
+  const bpc = bytes[3] ?? 0
+  const dimension = view.getUint16(4, false)
+  const width = view.getUint16(6, false)
+  const height = view.getUint16(8, false)
+  const channels = view.getUint16(10, false)
+  if (dimension < 2 || dimension > 3 || width === 0 || height === 0) fail('corrupt')
+  if (channels < 1 || channels > 4) fail('unsupported')
+  if (bpc !== 1 && bpc !== 2) fail('unsupported')
+  if (storage !== 0 && storage !== 1) fail('unsupported')
+  if (storage === 1 && bpc !== 1) fail('unsupported')
+  const samples = new Uint8Array(width * height * channels)
+  if (storage === 0) {
+    let cursor = 512
+    const planeBytes = width * height * bpc
+    if (cursor + planeBytes * channels > bytes.length) fail('corrupt')
+    for (let c = 0; c < channels; c++) {
+      for (let i = 0; i < width * height; i++) {
+        const value =
+          bpc === 1
+            ? (bytes[cursor] ?? 0)
+            : Math.round((((bytes[cursor] ?? 0) << 8) | (bytes[cursor + 1] ?? 0)) / 257)
+        cursor += bpc
+        samples[c * width * height + i] = value
+      }
+    }
+  } else {
+    let cursor = 512
+    for (let c = 0; c < channels; c++) {
+      const channelStart = cursor
+      const tableBytes = height * 4 * 2
+      if (cursor + tableBytes > bytes.length) fail('corrupt')
+      for (let y = 0; y < height; y++) {
+        const offset = view.getUint32(cursor + y * 4, false)
+        const length = view.getUint32(cursor + height * 4 + y * 4, false)
+        const rowStart = channelStart + offset
+        const rowEnd = rowStart + length
+        if (rowEnd > bytes.length) fail('corrupt')
+        let p = rowStart
+        let x = 0
+        while (x < width) {
+          if (p >= rowEnd) fail('corrupt')
+          const control = bytes[p] ?? 0
+          p += 1
+          if ((control & 0x80) !== 0) {
+            const count = control & 0x7f
+            if (count === 0 || x + count > width || p + count > rowEnd) fail('corrupt')
+            for (let i = 0; i < count; i++)
+              samples[c * width * height + y * width + x + i] = bytes[p + i] ?? 0
+            p += count
+            x += count
+          } else {
+            const count = control & 0x7f
+            if (count === 0 || x + count > width || p >= rowEnd) fail('corrupt')
+            const value = bytes[p] ?? 0
+            p += 1
+            for (let i = 0; i < count; i++) samples[c * width * height + y * width + x + i] = value
+            x += count
+          }
+        }
+      }
+      cursor += tableBytes
+    }
+  }
+  const rgba = allocateRgba(width, height)
+  const plane = width * height
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = y * width + x
+      if (channels >= 3) {
+        const a = channels === 4 ? (samples[3 * plane + i] ?? 255) : 255
+        setPixel(
+          rgba,
+          width,
+          x,
+          y,
+          samples[i] ?? 0,
+          samples[plane + i] ?? 0,
+          samples[2 * plane + i] ?? 0,
+          a,
+        )
+      } else {
+        const gray = samples[i] ?? 0
+        const a = channels === 2 ? (samples[plane + i] ?? 255) : 255
+        setPixel(rgba, width, x, y, gray, gray, gray, a)
+      }
+    }
+  }
+  return { width, height, rgba }
+}
+
+// ───────────────────────────── Sun Raster (RAS) ─────────────────────────────
+
+function decodeSunRaster(bytes: Uint8Array): DecodedRaster {
+  if (bytes.length < 32) fail('corrupt')
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  if (view.getUint32(0, false) !== 0x59a66a95) fail('corrupt')
+  const width = view.getUint32(4, false)
+  const height = view.getUint32(8, false)
+  const depth = view.getUint32(12, false)
+  const length = view.getUint32(16, false)
+  const rasType = view.getUint32(20, false)
+  const mapType = view.getUint32(24, false)
+  const mapLength = view.getUint32(28, false)
+  if (width === 0 || height === 0) fail('corrupt')
+  if (depth !== 1 && depth !== 8 && depth !== 24 && depth !== 32) fail('unsupported')
+  if (rasType !== 1 && rasType !== 2) fail('unsupported')
+  const mapStart = 32
+  if (mapStart + mapLength > bytes.length) fail('corrupt')
+  let red: Uint8Array | null = null
+  let green: Uint8Array | null = null
+  let blue: Uint8Array | null = null
+  if (depth === 8 && mapLength > 0) {
+    if (mapType === 1 && mapLength >= 3) {
+      const each = Math.floor(mapLength / 3)
+      red = bytes.subarray(mapStart, mapStart + each)
+      green = bytes.subarray(mapStart + each, mapStart + each * 2)
+      blue = bytes.subarray(mapStart + each * 2, mapStart + each * 3)
+    } else if (mapType === 2 && mapLength >= 3) {
+      const entries = Math.min(256, Math.floor(mapLength / 3))
+      red = new Uint8Array(256)
+      green = new Uint8Array(256)
+      blue = new Uint8Array(256)
+      for (let i = 0; i < entries; i++) {
+        red[i] = bytes[mapStart + i * 3] ?? 0
+        green[i] = bytes[mapStart + i * 3 + 1] ?? 0
+        blue[i] = bytes[mapStart + i * 3 + 2] ?? 0
+      }
+    }
+  }
+  const dataStart = mapStart + mapLength
+  const rowBytes = Math.floor((width * depth + 15) / 16) * 2
+  const rawSize = rowBytes * height
+  let pixels: Uint8Array
+  if (rasType === 1) {
+    const available = Math.min(length || bytes.length - dataStart, bytes.length - dataStart)
+    if (available < rawSize) fail('corrupt')
+    pixels = bytes.subarray(dataStart, dataStart + rawSize)
+  } else {
+    pixels = new Uint8Array(rawSize)
+    let p = dataStart
+    let out = 0
+    while (out < rawSize) {
+      if (p >= bytes.length) fail('corrupt')
+      const control = bytes[p] ?? 0
+      p += 1
+      if (control === 0x80) {
+        if (p >= bytes.length) fail('corrupt')
+        const count = bytes[p] ?? 0
+        p += 1
+        if (count === 0) {
+          pixels[out++] = 0x80
+        } else {
+          if (p >= bytes.length) fail('corrupt')
+          const value = bytes[p] ?? 0
+          p += 1
+          for (let i = 0; i < count + 1 && out < rawSize; i++) pixels[out++] = value
+        }
+      } else {
+        pixels[out++] = control
+      }
+    }
+  }
+  const rgba = allocateRgba(width, height)
+  for (let y = 0; y < height; y++) {
+    const row = y * rowBytes
+    for (let x = 0; x < width; x++) {
+      if (depth === 1) {
+        const bit = ((pixels[row + (x >> 3)] ?? 0) >> (7 - (x & 7))) & 1
+        const value = bit === 1 ? 255 : 0
+        setPixel(rgba, width, x, y, value, value, value)
+      } else if (depth === 8) {
+        const index = pixels[row + x] ?? 0
+        if (red && green && blue && index < red.length) {
+          setPixel(rgba, width, x, y, red[index] ?? 0, green[index] ?? 0, blue[index] ?? 0)
+        } else {
+          setPixel(rgba, width, x, y, index, index, index)
+        }
+      } else {
+        const p = row + x * (depth / 8)
+        setPixel(rgba, width, x, y, pixels[p + 2] ?? 0, pixels[p + 1] ?? 0, pixels[p] ?? 0)
+      }
+    }
+  }
+  return { width, height, rgba }
+}
+
+// ───────────────────────────── FITS ─────────────────────────────
+
+function fitsCardValue(raw: string): string {
+  const slash = raw.indexOf('/')
+  const body = (slash >= 0 ? raw.slice(0, slash) : raw).trim()
+  if (body.startsWith("'") && body.endsWith("'")) return body.slice(1, -1).trim()
+  return body
+}
+
+function decodeFits(bytes: Uint8Array): DecodedRaster {
+  if (bytes.length < 2880) fail('corrupt')
+  const decoder = new TextDecoder('latin1')
+  const cards = new Map<string, string>()
+  let headerBlocks = 0
+  let foundEnd = false
+  for (let blockStart = 0; blockStart + 2880 <= bytes.length; blockStart += 2880) {
+    headerBlocks += 1
+    const text = decoder.decode(bytes.subarray(blockStart, blockStart + 2880))
+    for (let i = 0; i < 36; i++) {
+      const line = text.slice(i * 80, i * 80 + 80)
+      const key = line.slice(0, 8).trim()
+      if (key === 'END') {
+        foundEnd = true
+        break
+      }
+      if (key && line[8] === '=') cards.set(key, fitsCardValue(line.slice(10)))
+    }
+    if (foundEnd) break
+  }
+  if (!foundEnd || cards.get('SIMPLE') !== 'T') fail('corrupt')
+  const bitpix = Number(cards.get('BITPIX'))
+  const naxis = Number(cards.get('NAXIS'))
+  const width = Number(cards.get('NAXIS1'))
+  const height = naxis >= 2 ? Number(cards.get('NAXIS2')) : 1
+  const planes = naxis >= 3 ? Number(cards.get('NAXIS3')) : 1
+  if (![8, 16, 32, -32, -64].includes(bitpix)) fail('unsupported')
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0)
+    fail('corrupt')
+  if (!Number.isFinite(planes) || planes <= 0) fail('corrupt')
+  const channels = planes >= 3 ? 3 : 1
+  if (planes !== 1 && planes < 3) fail('unsupported')
+  const bscale = cards.has('BSCALE') ? Number(cards.get('BSCALE')) : 1
+  const bzero = cards.has('BZERO') ? Number(cards.get('BZERO')) : 0
+  const bytesPer = Math.abs(bitpix) / 8
+  const dataStart = headerBlocks * 2880
+  const needed = width * height * channels * bytesPer
+  if (dataStart + needed > bytes.length) fail('corrupt')
+  const view = new DataView(bytes.buffer, bytes.byteOffset + dataStart, needed)
+  const samples = new Float32Array(width * height * channels)
+  let min = Number.POSITIVE_INFINITY
+  let max = Number.NEGATIVE_INFINITY
+  for (let c = 0; c < channels; c++) {
+    for (let i = 0; i < width * height; i++) {
+      const offset = (c * width * height + i) * bytesPer
+      let raw: number
+      if (bitpix === 8) raw = view.getUint8(offset)
+      else if (bitpix === 16) raw = view.getInt16(offset, false)
+      else if (bitpix === 32) raw = view.getInt32(offset, false)
+      else if (bitpix === -32) raw = view.getFloat32(offset, false)
+      else raw = view.getFloat64(offset, false)
+      const value = Number.isFinite(raw) ? raw * bscale + bzero : 0
+      samples[c * width * height + i] = value
+      if (Number.isFinite(value)) {
+        min = Math.min(min, value)
+        max = Math.max(max, value)
+      }
+    }
+  }
+  const scale = max > min ? 255 / (max - min) : 0
+  const toByte = (value: number): number =>
+    max > min ? Math.max(0, Math.min(255, Math.round((value - min) * scale))) : 128
+  const rgba = allocateRgba(width, height)
+  const plane = width * height
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = y * width + x
+      if (channels === 3) {
+        setPixel(
+          rgba,
+          width,
+          x,
+          y,
+          toByte(samples[i] ?? 0),
+          toByte(samples[plane + i] ?? 0),
+          toByte(samples[2 * plane + i] ?? 0),
+        )
+      } else {
+        const gray = toByte(samples[i] ?? 0)
+        setPixel(rgba, width, x, y, gray, gray, gray)
+      }
     }
   }
   return { width, height, rgba }
