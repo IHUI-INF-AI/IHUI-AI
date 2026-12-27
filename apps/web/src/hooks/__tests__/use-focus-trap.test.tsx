@@ -102,6 +102,48 @@ describe('useFocusTrap 焦点圈闭', () => {
     nested.remove()
   })
 
+  it('触发按钮在打开期间被重挂载时，关闭后仍还原到新的展开按钮', () => {
+    function RemountHost() {
+      const [open, setOpen] = React.useState(false)
+      const containerRef = React.useRef<HTMLDivElement>(null)
+      const triggerRef = React.useRef<HTMLButtonElement>(null)
+      const restoreFocus = React.useCallback(() => triggerRef.current, [])
+      useFocusTrap(containerRef, open, { restoreFocus })
+      return (
+        <div>
+          {/* 模拟 SidebarHeader 的 Tooltip content 在抽屉打开时置空：返回结构变化会把按钮重挂载 */}
+          {open ? (
+            <button ref={triggerRef} data-sidebar-toggle="" onClick={() => setOpen(true)}>
+              展开侧栏
+            </button>
+          ) : (
+            <span data-tooltip-wrapper="">
+              <button ref={triggerRef} data-sidebar-toggle="" onClick={() => setOpen(true)}>
+                展开侧栏
+              </button>
+            </span>
+          )}
+          {open && (
+            <div ref={containerRef} role="dialog" aria-modal="true" tabIndex={-1}>
+              <button data-autofocus="" onClick={() => setOpen(false)}>
+                关闭
+              </button>
+            </div>
+          )}
+        </div>
+      )
+    }
+    render(<RemountHost />)
+    const initialTrigger = screen.getByRole('button', { name: '展开侧栏' })
+    initialTrigger.focus()
+    fireEvent.click(initialTrigger)
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: '关闭' }))
+    fireEvent.click(screen.getByRole('button', { name: '关闭' }))
+    const restored = screen.getByRole('button', { name: '展开侧栏' })
+    expect(restored).not.toBe(initialTrigger)
+    expect(document.activeElement).toBe(restored)
+  })
+
   it('容器内没有可聚焦元素时聚焦容器本身，Tab 不会逃出', () => {
     function EmptyHost() {
       const containerRef = React.useRef<HTMLDivElement>(null)

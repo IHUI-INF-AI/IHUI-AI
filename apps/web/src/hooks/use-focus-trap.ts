@@ -68,7 +68,7 @@ export function useFocusTrap(
     if (!active) return
     const container = containerRef.current
     if (!container || !container.isConnected) return
-    const { initialFocusRef, restoreFocus, overlayId } = optionsRef.current ?? {}
+    const { initialFocusRef, overlayId } = optionsRef.current ?? {}
 
     const activeElement = document.activeElement
     const previous =
@@ -77,7 +77,6 @@ export function useFocusTrap(
       !container.contains(activeElement)
         ? activeElement
         : null
-    const fallbackRestore = restoreFocus?.() ?? null
 
     // 容器没有可聚焦子元素时必须能接住焦点（已带 tabindex 的调用方不重复写）
     const addedTabIndex = !container.hasAttribute('tabindex')
@@ -142,7 +141,13 @@ export function useFocusTrap(
       document.removeEventListener('keydown', onKeyDown, true)
       document.removeEventListener('focusin', onFocusIn, true)
       if (addedTabIndex) container.removeAttribute('tabindex')
-      const target = previous?.isConnected ? previous : fallbackRestore
+      // 2026-12-27 彻底根治关闭后焦点丢失：还原目标必须在**关闭这一刻现查**。
+      // 打开期间触发按钮可能因条件渲染/提示气泡切换结构被重挂载（如 SidebarHeader 的
+      // Tooltip content 置空再恢复），打开时缓存下来的旧节点 isConnected=false，焦点就还原失败。
+      // 因此只在关闭时调用 restoreFocus() 取当前在位的展开按钮，避免拿陈旧 DOM 引用。
+      const target = previous?.isConnected
+        ? previous
+        : (optionsRef.current?.restoreFocus?.() ?? null)
       if (target?.isConnected) target.focus({ preventScroll: true })
     }
   }, [active, containerRef])

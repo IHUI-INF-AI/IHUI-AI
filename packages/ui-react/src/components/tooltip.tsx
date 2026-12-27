@@ -219,13 +219,18 @@ function TooltipWithContent({
   React.useEffect(() => {
     bindInputModality()
   }, [])
-  const handleOpenChange = React.useCallback((next: boolean) => {
-    // 只拦截「非指针/非键盘导航」触发的展开(focus 自动聚焦);关闭永远放行。
-    if (next && !allowOpenRef.current) return
-    setOpen(next)
-  }, [])
   const hasContent =
     content !== null && content !== undefined && content !== '' && content !== false
+  const handleOpenChange = React.useCallback(
+    (next: boolean) => {
+      // 只拦截「非指针/非键盘导航」触发的展开(focus 自动聚焦);关闭永远放行。
+      // 空内容抑制期（如抽屉打开时收起「展开」气泡）也必须拒绝展开，
+      // 否则悬停会把内部 open 置回 true，内容恢复时旧气泡会立刻弹回。
+      if (next && (!allowOpenRef.current || !hasContent)) return
+      setOpen(next)
+    },
+    [hasContent],
+  )
   React.useEffect(() => {
     if (hasContent) return
     // 2026-12-27 隐性残留修复:抽屉打开等场景把 content 置空时组件实例并未卸载,
@@ -234,13 +239,16 @@ function TooltipWithContent({
     allowOpenRef.current = false
     setOpen(false)
   }, [hasContent])
-  // 空内容(条件提示里的 undefined / 空串 / null / false)直接不挂气泡,避免悬停冒出空白小框。
-  if (!hasContent) {
-    return children
-  }
+  // 2026-12-27 彻底根治关闭抽屉后焦点丢失：空内容不能提前 `return children`。
+  // SidebarHeader 在抽屉打开时把 Tooltip content 置空来抑制气泡，若这里切换返回结构
+  // （Root/Trigger → 裸子按钮），React 会把桌面侧栏的「展开」按钮整颗重挂载：
+  //   ① 打开瞬间正在聚焦的触发按钮被卸载，focus trap 抓不到打开前焦点；
+  //   ② 关闭时 content 恢复又重挂载，打开时缓存的还原目标变成 disconnected，焦点还原失败。
+  // 因此无论有没有内容都走同一条 Root/Trigger 结构，只按条件挂载 TooltipContent，
+  // 让触发按钮 DOM 节点在抑制期与恢复期始终是同一颗。
   const root = (
     <TooltipPrimitive.Root
-      open={open}
+      open={hasContent && open}
       onOpenChange={handleOpenChange}
       delayDuration={delayDuration}
     >
@@ -253,7 +261,7 @@ function TooltipWithContent({
           该属性是 Radix 内部 a11y 增强,不影响功能,只在这一行压制 hydration 检查即可彻底根除 warning。 */}
       <TooltipPrimitive.Trigger
         asChild
-        aria-describedby={open ? tipId : undefined}
+        aria-describedby={hasContent && open ? tipId : undefined}
         onPointerMove={() => {
           allowOpenRef.current = true
         }}
@@ -272,9 +280,11 @@ function TooltipWithContent({
           'data-unified-tooltip': 'true',
         } as React.HTMLAttributes<HTMLElement>)}
       </TooltipPrimitive.Trigger>
-      <TooltipContent id={tipId} role="tooltip" side={side} align={align} className={className}>
-        {content}
-      </TooltipContent>
+      {hasContent ? (
+        <TooltipContent id={tipId} role="tooltip" side={side} align={align} className={className}>
+          {content}
+        </TooltipContent>
+      ) : null}
     </TooltipPrimitive.Root>
   )
   return hasProvider ? (
