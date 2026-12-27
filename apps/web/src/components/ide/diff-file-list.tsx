@@ -14,6 +14,7 @@ import { useDiffViewModeStore } from '@/lib/diff-view-mode'
 import { Tooltip } from '@/components/feedback'
 import { useClipboard } from '@/hooks/use-clipboard'
 import { useToast } from '@/hooks/use-toast'
+import { clampWorkspaceFixedPos } from '@/lib/workspace-fixed-layer'
 import {
   Plus,
   RotateCcw,
@@ -236,7 +237,9 @@ export function DiffFileList({
           <div key={key} className="flex flex-col gap-0.5">
             <div className="flex items-center gap-1 px-2 py-0.5 text-muted-foreground">
               <span className="font-medium">{t(labelKey)}</span>
-              <span className="rounded-md bg-muted px-2 py-0.5 text-size-badge">{files.length}</span>
+              <span className="rounded-md bg-muted px-2 py-0.5 text-size-badge">
+                {files.length}
+              </span>
             </div>
             {files.map((file) => (
               <FileRow
@@ -456,8 +459,8 @@ function FileRow({
         <div
           className="fixed z-popover min-w-36 rounded-md border border-line-container-strong bg-popover py-1 text-label shadow-elevation-md"
           style={{
-            left: Math.min(menuPos.x, window.innerWidth - 180),
-            top: Math.min(menuPos.y, window.innerHeight - 170),
+            // 封闭画框:卡内 fixed 以卡片为包含块,把鼠标视口坐标换成卡内坐标并 clamp
+            ...clampWorkspaceFixedPos(menuPos.x, menuPos.y, 180, 170),
           }}
           onClick={(e) => e.stopPropagation()}
           data-testid={`diff-row-menu-${file.id}`}

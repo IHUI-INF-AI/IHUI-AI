@@ -14,6 +14,7 @@ import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import type { EditorTab } from '@ihui/types'
 import { Button, TapTarget } from '@ihui/ui-react'
 import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
+import { clampWorkspaceFixedPos } from '@/lib/workspace-fixed-layer'
 
 /** 层栈 id(见 @/lib/overlay-stack):编辑器 tab 右键菜单的 Esc 只在栈顶时被消费 */
 const EDITOR_TAB_MENU_OVERLAY_ID = 'editor-tab-context-menu'
@@ -222,9 +223,8 @@ export function EditorTabBar() {
         <div
           className="fixed z-popover min-w-[160px] rounded-md border border-line-container-strong bg-popover py-1 text-label shadow-elevation-md"
           style={{
-            // 视口 clamp:右键菜单 5 项约 170px 高,防止贴近屏幕边缘时溢出
-            left: Math.min(menu.x, window.innerWidth - 176),
-            top: Math.min(menu.y, window.innerHeight - 180),
+            // 封闭画框:卡内 fixed 以卡片为包含块,把鼠标视口坐标换成卡内坐标并 clamp(5 项约 170px 高)
+            ...clampWorkspaceFixedPos(menu.x, menu.y, 176, 180),
           }}
           onClick={(e) => e.stopPropagation()}
           onContextMenu={(e) => {

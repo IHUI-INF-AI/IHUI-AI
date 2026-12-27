@@ -36,6 +36,7 @@ import {
   BITABLE_FILTER_OPERATORS,
   BITABLE_PIVOT_AGGREGATIONS,
   bitableAutomationActions,
+  bitableAutomationScheduleInterval,
   bitableAutomationTriggerConditions,
   bitableLinkLabel,
   bitableLinkIds,
@@ -64,6 +65,8 @@ import {
   removeBitableTable,
   removeBitableView,
   renameBitableTable,
+  runBitableScheduledAutomations,
+  runBitableScheduledRule,
   sanitizeBitableFormConfig,
   submitBitableForm,
   summarizeBitableRecords,
@@ -72,6 +75,7 @@ import {
   updateBitableField,
   updateBitableView,
   type BitableAutomationEvent,
+  type BitableAutomationScheduleInterval,
   type BitableAutomationRule,
   type BitableCellValue,
   type BitableDashboardChart,
@@ -162,6 +166,8 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
   )
   const csvInputRef = React.useRef<HTMLInputElement>(null)
   const formId = React.useId()
+  const onChangeRef = React.useRef(onChange)
+  onChangeRef.current = onChange
 
   const table = doc.tables.find((item) => item.id === activeTableId) ?? doc.tables[0]
 
@@ -185,6 +191,17 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
     setFormMissing([])
     setFormStatus(null)
   }, [activeTableId, activeViewId])
+
+  // 编辑态打开后立即检查一次到期定时规则，并每分钟检查一次；无到期规则时保持原文档引用不变。
+  React.useEffect(() => {
+    if (!editable) return
+    const runScheduled = (): void => {
+      onChangeRef.current?.((current) => runBitableScheduledAutomations(current, new Date()))
+    }
+    runScheduled()
+    const timer = window.setInterval(runScheduled, 60_000)
+    return () => window.clearInterval(timer)
+  }, [editable])
 
   if (!table || !activeView) return null
 
@@ -2136,18 +2153,122 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                           aria-label={`${t('bitableAutomationTriggerEvent')} ${index + 1}`}
                           data-testid={`bitable-automation-trigger-event-${index}`}
                           value={rule.triggerEvent ?? 'any'}
-                          onChange={(event) =>
-                            updateRule(rule.id, {
-                              triggerEvent: event.target.value as BitableAutomationEvent,
-                            })
-                          }
-                          className="h-8 w-28 text-body"
+                          onChange={(event) => {
+                            const triggerEvent = event.target.value as BitableAutomationEvent
+                            const nextPatch: Partial<Omit<BitableAutomationRule, 'id'>> = {
+                              triggerEvent,
+                            }
+                            if (
+                              triggerEvent === 'field_changed' &&
+                              !(rule.triggerChangedFieldIds?.length)
+                            ) {
+                              const firstFieldId = conditions[0]?.fieldId
+                              if (firstFieldId) nextPatch.triggerChangedFieldIds = [firstFieldId]
+                            }
+                            if (triggerEvent === 'scheduled' && !rule.scheduleInterval) {
+                              nextPatch.scheduleInterval = 'daily'
+                            }
+                            updateRule(rule.id, nextPatch)
+                          }}
+                          className="h-8 w-32 text-body"
                         >
                           <option value="any">{t('bitableAutomationEventAny')}</option>
                           <option value="created">{t('bitableAutomationEventCreated')}</option>
                           <option value="updated">{t('bitableAutomationEventUpdated')}</option>
+                          <option value="field_changed">
+                            {t('bitableAutomationEventFieldChanged')}
+                          </option>
+                          <option value="scheduled">{t('bitableAutomationEventScheduled')}</option>
                         </NativeSelect>
                       </label>
+                      {rule.triggerEvent === 'field_changed' ? (
+                        <div
+                          className="flex w-full flex-wrap items-center gap-2 text-label text-muted-foreground"
+                          data-testid={`bitable-automation-watched-fields-${index}`}
+                        >
+                          <span>{t('bitableAutomationWatchedFields')}</span>
+                          {table.fields.map((field, fieldIndex) => {
+                            const watched = rule.triggerChangedFieldIds ?? []
+                            return (
+                              <label
+                                key={field.id}
+                                className="inline-flex items-center gap-1 text-foreground"
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={watched.includes(field.id)}
+                                  aria-label={`${t('bitableAutomationWatchedFields')} ${field.name}`}
+                                  data-testid={`bitable-automation-watch-field-${index}-${fieldIndex}`}
+                                  onChange={(event) => {
+                                    const nextWatched = event.target.checked
+                                      ? Array.from(new Set([...watched, field.id]))
+                                      : watched.filter((id) => id !== field.id)
+                                    updateRule(rule.id, { triggerChangedFieldIds: nextWatched })
+                                  }}
+                                  className="h-4 w-4 cursor-pointer"
+                                />
+                                {field.name}
+                              </label>
+                            )
+                          })}
+                          <span className="w-full text-label text-muted-foreground">
+                            {t('bitableAutomationWatchedFieldsHint')}
+                          </span>
+                        </div>
+                      ) : null}
+                      {rule.triggerEvent === 'scheduled' ? (
+                        <div
+                          className="flex w-full flex-wrap items-center gap-2 text-label text-muted-foreground"
+                          data-testid={`bitable-automation-schedule-row-${index}`}
+                        >
+                          <label className="inline-flex h-8 items-center gap-1.5">
+                            <span>{t('bitableAutomationSchedule')}</span>
+                            <NativeSelect
+                              aria-label={`${t('bitableAutomationSchedule')} ${index + 1}`}
+                              data-testid={`bitable-automation-schedule-${index}`}
+                              value={bitableAutomationScheduleInterval(rule)}
+                              onChange={(event) =>
+                                updateRule(rule.id, {
+                                  scheduleInterval: event.target
+                                    .value as BitableAutomationScheduleInterval,
+                                })
+                              }
+                              className="h-8 w-24 text-body"
+                            >
+                              <option value="hourly">{t('bitableAutomationScheduleHourly')}</option>
+                              <option value="daily">{t('bitableAutomationScheduleDaily')}</option>
+                              <option value="weekly">{t('bitableAutomationScheduleWeekly')}</option>
+                              <option value="monthly">{t('bitableAutomationScheduleMonthly')}</option>
+                            </NativeSelect>
+                          </label>
+                          <Button
+                            variant="outline"
+                            size="xs"
+                            data-testid={`bitable-automation-run-now-${index}`}
+                            disabled={!rule.enabled}
+                            onClick={() =>
+                              patch((current) =>
+                                runBitableScheduledRule(current, table.id, rule.id),
+                              )
+                            }
+                          >
+                            {t('bitableAutomationRunNow')}
+                          </Button>
+                          {rule.lastRunAt ? (
+                            <span data-testid={`bitable-automation-last-run-${index}`}>
+                              {t('bitableAutomationLastRun', {
+                                time: formatAutomationLogTime(rule.lastRunAt),
+                              })}
+                            </span>
+                          ) : null}
+                          <span
+                            className="w-full text-label text-muted-foreground"
+                            data-testid={`bitable-automation-schedule-hint-${index}`}
+                          >
+                            {t('bitableAutomationScheduleHint')}
+                          </span>
+                        </div>
+                      ) : null}
                       <Tooltip content={t('bitableAutomationDelete')}>
                         <span className="ml-auto inline-flex">
                           <Button
@@ -2449,6 +2570,11 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-medium text-foreground">{ruleLabel}</span>
                         <span className="text-muted-foreground">{recordLabel}</span>
+                        {entry.event === 'scheduled' ? (
+                          <span className="rounded bg-muted px-1 text-muted-foreground">
+                            {t('bitableAutomationEventScheduled')}
+                          </span>
+                        ) : null}
                         <span className="ml-auto text-muted-foreground">
                           {formatAutomationLogTime(entry.at)}
                         </span>
