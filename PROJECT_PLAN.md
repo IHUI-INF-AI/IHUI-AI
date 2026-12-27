@@ -44,7 +44,7 @@
   误报红线（李总 2026-12-27 追加，最高优先级发布门）：本功能必须在所有受测安全软件中保持病毒/木马/恶意软件/风险程序判定为零、隔离为零、清除为零、拦截为零；任何一款引擎出现任一判定即整项不通过、禁止上线，禁止以关闭杀毒、添加排除目录、加入信任或绕过安全提示作为解决办法。因零付费不购买商业签名证书，若出现未签名相关误报，只能通过代码整改与微软/各厂商免费误报申诉消除，并保留申诉与复扫证据。
 -->
 
-- [ ] RP-59 远程电源P1｜需求冻结、现有实现盘点与硬件/系统前置核验（登记@2026-12-27；归属:李总，待李总发话后开发）
+- [ ] RP-59 远程电源P1｜需求冻结、现有实现盘点与硬件/系统前置核验（2026-12-27 盘点完成：只读矩阵与前置核验见 docs/audits/2026-12-27-远程电源P1盘点与前置核验.md；未判定/待确认：BitLocker 需管理员、BIOS/网卡 WOL 需人工、无第二台同 LAN 中继、多引擎安全软件未安装；待李总确认 D1～D7 后进入 RP-60 开发）
   - 范围冻结：第一版交付「锁定、休眠、休眠（可选 hibernate）、关机、重启、倒计时取消、防自动休眠、离线远程开机（WOL）」；明确不做：强制结束未保存应用（默认绝不加 /f）、绕过 Windows 登录/锁屏、未经批准修改 BIOS/UEFI/电源计划/路由器端口映射、默认开启自动登录、付费硬件或第三方云服务。
   - 代码盘点（只读）：逐项核对 `apps/desktop/remote-host/host.py`（SetThreadExecutionState、primary_mac、lan_broadcast、wol_send、IHUI_REMOTE_NO_POWER）、`apps/desktop/remote-host/daemon.py`、`scripts/remote-host-start.ps1`、`scripts/remote-host-daemon.ps1`；`apps/api/src/routes/remote-devices.ts` 的 `/remote/devices`、`/remote/host-ticket`、`/remote/wake`；`apps/api/src/plugins/ws-remote.ts` 的 devicesByUser、knownWol、requestWake、wol_send/wol_ack；`apps/web/src/components/remote/auto-host-standby.tsx`、`apps/web/app/(main)/remote/page.tsx`、`apps/mobile-rn/src/screens/RemoteScreen.tsx` 与共享 API 客户端；输出「文件—接口—数据—权限—保留/改造/新增」矩阵，确认零重复实现。
   - 硬件/系统前置检查清单（只核验、不改配置）：目标机是否使用有线物理网卡；主板/UEFI 是否支持并开启 Wake on LAN/PCI-E 唤醒、ErP 是否关断待机供电；Windows 网卡属性是否开启魔术封包唤醒；是否启用快速启动；`powercfg /a` 可用的睡眠/休眠状态；是否启用 BitLocker 预启动 PIN；当前用户是否具备关机/休眠权限；同账号是否存在同局域网可常开的中继设备（另一台被控端/常开主机）。
