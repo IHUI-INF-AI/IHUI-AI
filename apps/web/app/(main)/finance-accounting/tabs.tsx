@@ -514,7 +514,7 @@ export function ReportsTab({
           </Button>
           <Button
             size="sm"
-            variant="outline"
+            variant="tertiary"
             disabled={closeMut.isPending}
             onClick={() => setConfirmAction(null)}
           >

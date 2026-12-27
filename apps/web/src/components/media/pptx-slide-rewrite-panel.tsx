@@ -1,11 +1,14 @@
 'use client'
 
 import * as React from 'react'
-import { RefreshCw, Sparkles, Wand2, X } from 'lucide-react'
+import { RefreshCw, Sparkles, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Loading, Button, NativeSelect, Textarea } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import type { PptxSpeakerNotesPayload } from './pptx-speaker-notes'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
+
+const MagicIcon = semanticIconComponent('aiMagic')
 
 export const SLIDE_REWRITE_TONES = ['concise', 'formal', 'engaging'] as const
 export type SlideRewriteTone = (typeof SLIDE_REWRITE_TONES)[number]
@@ -113,7 +116,7 @@ export function PptxSlideRewritePanel({
       <div className="mb-2 flex items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5 text-body font-medium text-foreground">
-            <Wand2 className="h-4 w-4 shrink-0" />
+            <MagicIcon className="h-4 w-4 shrink-0" />
             {t('aiRewriteTitle')}
           </div>
           <p className="mt-1 text-size-badge text-muted-foreground">
