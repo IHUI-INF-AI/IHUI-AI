@@ -27,6 +27,7 @@ import { Loading, Button, Textarea } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { createPortal } from 'react-dom'
 import { useCopyFeedback } from '@/hooks/use-copy-feedback'
+import { clientToBrowserDeviceCoords } from '@/lib/browser-canvas-coords'
 import {
   ArrowLeft,
   ArrowRight,
@@ -494,9 +495,10 @@ export function CdpBrowserView({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- next-intl 4.13.4 的 t 每次渲染换新引用(实测 same=false),补进依赖会让本 effect 每渲染重跑
   }, [sessionId, syncViewport])
 
-  // 坐标转换:canvas 显示坐标 → 设备坐标(后端 Chromium 视口)
-  // 2026-08-17 重构:视口实时同步为前端容器尺寸(WS set_viewport) → 截图 = 容器 = canvas,
-  // **1:1 无缩放、无 letterbox** —— 像正常浏览器一样,点哪打哪(device = clientX)。
+  // 坐标转换:鼠标视口坐标(clientX/clientY) → 后端 Chromium 设备坐标。
+  // 2026-08-17 重构:视口实时同步为前端容器尺寸(WS set_viewport) → 截图 = 容器 = canvas(1:1 不缩放);
+  // 2026-12-28 修正:画布挂在停靠/悬浮工作面板里,左上角不在屏幕原点(clientX 是视口坐标),
+  // 必须减去画布 left/top 再按内部分辨率换算(见 clientToBrowserDeviceCoords),否则点击/悬停整体右/下偏一个画布原点。
   // 容器 resize 时通过 WS 通知后端调整 Playwright 视口,截图帧按新尺寸推送。
   React.useEffect(() => {
     const container = containerRef.current
@@ -507,8 +509,17 @@ export function CdpBrowserView({
   }, [syncViewport])
 
   const toDeviceCoords = React.useCallback((clientX: number, clientY: number) => {
-    // 视口 = 容器(canvas 1:1),CSS 坐标 = 设备坐标
-    return { x: clientX, y: clientY }
+    const canvas = canvasRef.current
+    if (!canvas) return { x: clientX, y: clientY }
+    const rect = canvas.getBoundingClientRect()
+    return clientToBrowserDeviceCoords(clientX, clientY, {
+      left: rect.left,
+      top: rect.top,
+      width: rect.width,
+      height: rect.height,
+      deviceWidth: canvas.width,
+      deviceHeight: canvas.height,
+    })
   }, [])
 
   const sendMouse = React.useCallback(
