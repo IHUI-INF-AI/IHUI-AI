@@ -156,6 +156,9 @@ apps/ai-service/.venv/Scripts/python.exe fc-bench/tau2/run_tau2_bench.py `
   telecom 40/50），airline 3 条 `infrastructure_error` 过滤补跑后 0 error。v2 两次独立
   运行 102/150=68.00% 与 109/150=72.67%，均高于基线 100/150=66.67%，均值 70.33%。
   详见报告 §13。
+- 第六轮 v5（仅收紧 v2 规则 10/11：转人工仅限政策明确要求、数据超量必先 refuel）先跑
+  airline 筛选：50 题中 2 条基础设施错误、48 条计分 28/48=58.33%，上限 60% 低于 v2 的
+  62%，未继续跑另两域、不采用并已回退 v2；归档见报告 §14。
 - 用户模拟器、判官、官方题集均未改动；只改被测 agent 的 system prompt，且显式开关默认关闭，
   关闭时行为与 §7 基线一致。
 
