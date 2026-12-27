@@ -5,6 +5,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
+import { Skeleton } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import {
   RICH_TEXT_FRAME_CLASS,
@@ -31,7 +32,7 @@ export function RichTextEditorSkeleton({
     >
       <div className={RICH_TEXT_TOOLBAR_CLASS}>
         {Array.from({ length: 9 }, (_, index) => (
-          <span key={index} className="h-8 w-8 rounded-md bg-muted" />
+          <Skeleton key={index} className="h-8 w-8 rounded-md" />
         ))}
       </div>
       <div className={RICH_TEXT_SKELETON_BODY_CLASS[variant]}>

@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { ReactNode } from 'react'
+import { Skeleton } from '@ihui/ui-react'
 
 /** 路由加载骨架统一外壳：后台页面默认带内边距，个别页面可覆盖。 */
 export function RouteLoadingPage({
@@ -27,8 +28,8 @@ export function RouteLoadingHeader({
 }) {
   return (
     <div className="space-y-2">
-      <div className={`skeleton ${titleHeight} ${titleClass} rounded`} />
-      <div className={`skeleton h-4 ${subtitleClass} rounded-xs`} />
+      <Skeleton className={`${titleHeight} ${titleClass} rounded`} />
+      <Skeleton className={`h-4 ${subtitleClass} rounded-xs`} />
     </div>
   )
 }
@@ -46,9 +47,9 @@ export function RouteLoadingFilterBar({
   return (
     <div className="flex gap-2">
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className={`skeleton h-9 ${chipClass} rounded`} />
+        <Skeleton key={i} className={`h-9 ${chipClass} rounded`} />
       ))}
-      {withSearch ? <div className="skeleton h-9 flex-1 rounded" /> : null}
+      {withSearch ? <Skeleton className="h-9 flex-1 rounded" /> : null}
     </div>
   )
 }
@@ -87,47 +88,42 @@ export function RouteLoadingCardGrid({
     <div className={columns}>
       {Array.from({ length: count }).map((_, i) => (
         <div key={i} className={cardClass}>
-          {mediaClass ? <div className={`skeleton ${mediaClass}`} /> : null}
+          {mediaClass ? <Skeleton className={mediaClass} /> : null}
           {avatarClass ? (
             <div className="flex items-center gap-3">
-              <div className={`skeleton ${avatarClass}`} />
+              <Skeleton className={avatarClass} />
               <div className="flex-1 space-y-1">
-                <div className={`skeleton h-5 ${avatarTitleClass} rounded`} />
-                <div className={`skeleton h-4 ${avatarSubtitleClass} rounded-xs`} />
+                <Skeleton className={`h-5 ${avatarTitleClass} rounded`} />
+                <Skeleton className={`h-4 ${avatarSubtitleClass} rounded-xs`} />
               </div>
-              {avatarTrailingClass ? (
-                <div className={`skeleton ${avatarTrailingClass}`} />
-              ) : null}
+              {avatarTrailingClass ? <Skeleton className={avatarTrailingClass} /> : null}
             </div>
           ) : null}
-          {titleClass ? <div className={`skeleton h-5 ${titleClass} rounded`} /> : null}
+          {titleClass ? <Skeleton className={`h-5 ${titleClass} rounded`} /> : null}
           {Array.from({ length: lines }).map((_, j) => (
-            <div
+            <Skeleton
               key={j}
-              className={`skeleton h-4 ${j === lines - 1 && lines > 1 ? 'w-2/3' : 'w-full'} rounded-xs`}
+              className={`h-4 ${j === lines - 1 && lines > 1 ? 'w-2/3' : 'w-full'} rounded-xs`}
             />
           ))}
           {footer === 'tags' ? (
             <div className="flex gap-2">
               {Array.from({ length: tagCount }).map((_, j) => (
-                <div key={j} className="skeleton h-6 w-16 rounded" />
+                <Skeleton key={j} className="h-6 w-16 rounded" />
               ))}
             </div>
           ) : null}
           {footer === 'meta' ? (
             <div className="flex gap-3">
               {Array.from({ length: tagCount }).map((_, j) => (
-                <div
-                  key={j}
-                  className={`skeleton h-4 ${j === 0 ? 'w-20' : 'w-24'} rounded-xs`}
-                />
+                <Skeleton key={j} className={`h-4 ${j === 0 ? 'w-20' : 'w-24'} rounded-xs`} />
               ))}
             </div>
           ) : null}
           {footer === 'smallTags' ? (
             <div className="flex gap-2">
               {Array.from({ length: tagCount }).map((_, j) => (
-                <div key={j} className="skeleton h-4 w-16 rounded-xs" />
+                <Skeleton key={j} className="h-4 w-16 rounded-xs" />
               ))}
             </div>
           ) : null}

@@ -11,9 +11,9 @@
  * 这是「傻瓜式」的落点 —— 用户第一次进来只看见一个按钮,不用先理解 SSH 参数。
  */
 
-import { Loader2, Plus, Server, Zap } from 'lucide-react'
+import { Plus, Server, Zap } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Button } from '@ihui/ui-react'
+import { Button, Loading } from '@ihui/ui-react'
 import type { RemoteHost } from './remote-hosts'
 import type { SuggestState } from './remote-types'
 
@@ -59,7 +59,7 @@ export function RemoteEmptyState({ suggest, busy, loading, onAddSuggestion, onMa
             className="flex items-center gap-1.5 rounded-md bg-cta px-4 py-2.5 text-body font-medium text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
           >
             {busy || loading ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="sm" />
             ) : (
               <Zap className="h-4 w-4" />
             )}
@@ -70,13 +70,14 @@ export function RemoteEmptyState({ suggest, busy, loading, onAddSuggestion, onMa
               {t('tunnelHandshaking')}
             </p>
           ) : null}
-          <button
+          <Button
             type="button"
+            variant="link"
             onClick={onManual}
-            className="font-[weight:inherit] text-label text-muted-foreground underline-offset-2 hover:underline"
+            className="h-auto px-0 py-0 font-[weight:inherit] text-label text-muted-foreground underline-offset-2"
           >
             {t('fillManually')}
-          </button>
+          </Button>
         </>
       ) : (
         <>
