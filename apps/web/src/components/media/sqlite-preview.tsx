@@ -6,6 +6,7 @@
 import * as React from 'react'
 import { AlertCircle } from '@/components/icons/lucide-safe'
 import { Database } from 'lucide-react'
+import { TruncatedText } from '@/components/common'
 import { Button, Loading } from '@ihui/ui-react'
 import { fetchPreviewBytes } from '@/lib/preview-source'
 import { readSqliteDatabase, type SqliteDatabase, type SqliteValue } from '@/lib/sqlite-reader'
@@ -188,10 +189,9 @@ export function SqlitePreview({ src, name, ext, className }: SqlitePreviewProps)
                       {columns.map((_, cellIndex) => (
                         <td
                           key={cellIndex}
-                          className="max-w-[280px] truncate border-b border-line-container/60 px-3 py-1.5 text-body"
-                          title={formatCell(row[cellIndex])}
+                          className="max-w-[280px] border-b border-line-container/60 px-3 py-1.5 text-body"
                         >
-                          {formatCell(row[cellIndex])}
+                          <TruncatedText value={formatCell(row[cellIndex])} className="max-w-[280px]" />
                         </td>
                       ))}
                     </tr>

@@ -6,6 +6,7 @@
 import * as React from 'react'
 import { AlertCircle } from '@/components/icons/lucide-safe'
 import { Table2 } from 'lucide-react'
+import { TruncatedText } from '@/components/common'
 import { Loading } from '@ihui/ui-react'
 import {
   datasetKindOf,
@@ -172,10 +173,9 @@ export function DatasetPreview({ src, name, ext, className }: DatasetPreviewProp
                   {table.columns.map((_, cellIndex) => (
                     <td
                       key={cellIndex}
-                      className="max-w-[280px] truncate border-b border-line-container/60 px-3 py-1.5 text-body"
-                      title={formatDatasetCell(row[cellIndex])}
+                      className="max-w-[280px] border-b border-line-container/60 px-3 py-1.5 text-body"
                     >
-                      {formatDatasetCell(row[cellIndex])}
+                      <TruncatedText value={formatDatasetCell(row[cellIndex])} className="max-w-[280px]" />
                     </td>
                   ))}
                 </tr>

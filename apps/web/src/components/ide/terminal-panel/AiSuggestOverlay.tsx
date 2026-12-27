@@ -39,17 +39,19 @@ export function AiSuggestOverlay({
         </div>
         <div className="flex items-center gap-0.5">
           <Tooltip content={t('terminalPanel.refreshSuggest')}>
-            <Button
-              variant="bare"
-              size="icon-3xs"
-              type="button"
-              className="flex text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
-              onClick={onRefresh}
-              disabled={loading}
-              aria-label={t('terminalPanel.refreshSuggest')}
-            >
-              <RefreshCw className={cn('h-3 w-3', loading && 'animate-spin')} />
-            </Button>
+            <span className="inline-flex">
+              <Button
+                variant="bare"
+                size="icon-3xs"
+                type="button"
+                className="flex text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
+                onClick={onRefresh}
+                disabled={loading}
+                aria-label={t('terminalPanel.refreshSuggest')}
+              >
+                <RefreshCw className={cn('h-3 w-3', loading && 'animate-spin')} />
+              </Button>
+            </span>
           </Tooltip>
           <Tooltip content={t('terminalPanel.close')}>
             <Button

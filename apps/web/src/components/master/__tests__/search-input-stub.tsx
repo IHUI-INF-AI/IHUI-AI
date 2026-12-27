@@ -16,6 +16,7 @@
  *   }))
  */
 import { forwardRef } from 'react'
+import { X } from 'lucide-react'
 
 type StubKeyEvent = {
   key: string
@@ -65,7 +66,7 @@ export const SearchInputStub = forwardRef<HTMLInputElement, SearchInputStubProps
             aria-label={props.clearAriaLabel ?? '清空搜索'}
             onClick={() => emit('')}
           >
-            ×
+            <X className="h-3 w-3" aria-hidden />
           </button>
         ) : null}
       </div>
