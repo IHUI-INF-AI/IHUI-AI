@@ -44831,8 +44831,6 @@
     "backAria": "返回首頁",
     "mobileTitle": "AI 總管",
     "mobileSubtitle": "派活、查任務、收交付物",
-    "observeGroup": "觀察與設定",
-    "observeOrg": "組織架構",
     "defaultMasterName": "總管"
   },
   "masterTierPicker": {
@@ -48846,8 +48844,6 @@
   },
   "docEdit": {
     "undoAction": "復原",
-    "redoAction": "重做",
-        "undoAction": "復原",
     "redoAction": "重做",
 "aiRewrite": "AI 改寫",
     "aiClose": "關閉 AI 改寫",

@@ -44821,8 +44821,6 @@
     "backAria": "ホームに戻る",
     "mobileTitle": "AI スーパーバイザー",
     "mobileSubtitle": "仕事を任せ、タスクを確認し、成果物を受け取る",
-    "observeGroup": "観察と設定",
-    "observeOrg": "組織図",
     "defaultMasterName": "スーパーバイザー"
   },
   "masterTierPicker": {
@@ -48836,8 +48834,6 @@
   },
   "docEdit": {
     "undoAction": "元に戻す",
-    "redoAction": "やり直し",
-        "undoAction": "元に戻す",
     "redoAction": "やり直し",
 "aiRewrite": "AI 書き換え",
     "aiClose": "AI 書き換えを閉じる",

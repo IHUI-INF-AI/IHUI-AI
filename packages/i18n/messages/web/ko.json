@@ -44821,8 +44821,6 @@
     "backAria": "홈으로 돌아가기",
     "mobileTitle": "AI 슈퍼바이저",
     "mobileSubtitle": "작업 배정, 실행 확인, 산출물 수집",
-    "observeGroup": "관찰 및 설정",
-    "observeOrg": "조직도",
     "defaultMasterName": "슈퍼바이저"
   },
   "masterTierPicker": {
@@ -48836,8 +48834,6 @@
   },
   "docEdit": {
     "undoAction": "실행 취소",
-    "redoAction": "다시 실행",
-        "undoAction": "실행 취소",
     "redoAction": "다시 실행",
 "aiRewrite": "AI 다시 쓰기",
     "aiClose": "AI 다시 쓰기 닫기",
