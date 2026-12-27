@@ -30,7 +30,7 @@ CANVAS_OPS_DESCRIPTION = (
     "rename(重命名); duplicate(复制画布); delete(删除画布,必须明确 projectId 或 projectTitle); "
     "set_active(切换当前画布); undo(撤销上一次 AI 修改); "
     "apply(原子执行 operations 数组,任一失败整批不落库,成功后会保存并让网页画布自动刷新); "
-    "read_file(读取画布文件节点 nodeId 或已上传文件 url 的正文文本,支持 PDF/Word/Excel/PPT/ODT/RTF/EPUB/CSV/TSV/HTML/TXT/Markdown/JSON 等,返回 text 与 truncated); "
+    "read_file(读取画布文件节点 nodeId 或已上传文件 url 的正文文本,支持 PDF/Word/Excel/PPT/ODT/RTF/EPUB/CSV/TSV/HTML/TXT/Markdown/JSON 等文档,以及任意 UTF-8/UTF-16 纯文本与代码/配置/日志档,返回 text 与 truncated); "
     "generate_media(用 Agnes 免费模型生成图片/视频并直接写入新建或已有 nodeId 节点)。"
     "apply 支持 op: add_node(type,title?,x?,y?,width?,height?,data?,accent?,locked?,capability?;"
     "capability 可直接传 action=capabilities 返回的能力 ID,如 screen:EduSchedule、style:compact、action:apply,"

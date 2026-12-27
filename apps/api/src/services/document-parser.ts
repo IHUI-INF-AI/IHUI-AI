@@ -82,6 +82,48 @@ function looksBinary(buffer: Buffer): boolean {
   return probe.length > 0 && control / probe.length > 0.1
 }
 
+/** 解码后的文本是否控制字符过多(UTF-16 BOM 兜底用,避免把含 NUL 的二进制当文本)。 */
+function looksBinaryText(text: string): boolean {
+  const probe = text.slice(0, 8192)
+  let control = 0
+  for (const char of probe) {
+    const code = char.charCodeAt(0)
+    if (code === 0 || (code < 0x20 && code !== 0x09 && code !== 0x0a && code !== 0x0d)) control++
+  }
+  return probe.length > 0 && control / probe.length > 0.1
+}
+
+/**
+ * 把未知扩展名的纯文本按内容安全解码(UTF-8 / 带 BOM 的 UTF-16),二进制返回 null。
+ * 供画布「AI 读取文件」等入口兜底:代码、配置、日志、字幕等任意文本档无需逐个登记扩展名。
+ */
+export function decodePlainTextBuffer(buffer: Buffer): string | null {
+  if (buffer.length === 0) return ''
+  if (buffer.length >= 2 && buffer[0] === 0xff && buffer[1] === 0xfe) {
+    try {
+      const text = new TextDecoder('utf-16le', { fatal: true }).decode(buffer.subarray(2))
+      return looksBinaryText(text) ? null : text
+    } catch {
+      return null
+    }
+  }
+  if (buffer.length >= 2 && buffer[0] === 0xfe && buffer[1] === 0xff) {
+    try {
+      const text = new TextDecoder('utf-16be', { fatal: true }).decode(buffer.subarray(2))
+      return looksBinaryText(text) ? null : text
+    } catch {
+      return null
+    }
+  }
+  if (looksBinary(buffer)) return null
+  try {
+    const text = new TextDecoder('utf-8', { fatal: true }).decode(buffer)
+    return looksBinaryText(text) ? null : text
+  } catch {
+    return null
+  }
+}
+
 function assertContentMatchesMime(buffer: Buffer, mime: string): void {
   if (TEXT_MIMES.has(mime)) {
     if (looksBinary(buffer)) {
