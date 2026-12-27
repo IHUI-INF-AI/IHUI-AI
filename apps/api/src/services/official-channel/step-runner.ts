@@ -480,15 +480,20 @@ async function pickDateFromDialog(session: CdpSession, rawValue: string): Promis
           const navButtons = Array.from(panel.querySelectorAll('button,[role=button],.el-picker-panel__icon-btn,.ant-picker-header-next-btn,.ant-picker-header-prev-btn,.ant-calendar-next-month-btn,.ant-calendar-prev-month-btn,.ant-calendar-next-year-btn,.ant-calendar-prev-year-btn,.el-date-picker__next-btn,.el-date-picker__prev-btn'))
             .filter((el) => __ihuiVisible(el));
           const wantNext = diff > 0;
-          const nav = navButtons.find((el) => {
+          const pickNav = (wantYear) => navButtons.find((el) => {
             const meta = ((el.getAttribute('aria-label') || '') + ' ' + (el.getAttribute('title') || '') + ' ' + String(el.className || '')).toLowerCase();
+            const isYearBtn = /year/.test(meta) || /年/.test(meta);
+            if (wantYear !== isYearBtn) return false;
             if (wantNext) return /next|arrow-right|d-arrow-right|下一|后一/.test(meta);
             return /prev|arrow-left|d-arrow-left|上一|前一/.test(meta);
           });
+          let nav = null;
+          if (year !== cur.year) nav = pickNav(true);
+          if (!nav) nav = pickNav(false);
           if (!nav) break;
           await clickEl(nav, 160);
         }
-        await wait(450);
+        await wait(350);
         const cur = readYearMonth();
         if (cur && cur.year === year && cur.month === month) {
           const allCells = Array.from(panel.querySelectorAll('td,[role=gridcell],.ant-picker-cell,.el-date-table td')).filter((el) => __ihuiVisible(el));
@@ -520,7 +525,8 @@ async function pickDateFromDialog(session: CdpSession, rawValue: string): Promis
       }
       return 'NO_DIALOG';
     })()`,
-    12000,
+    18000,
+    { noEarlyRetry: true },
   )
 }
 

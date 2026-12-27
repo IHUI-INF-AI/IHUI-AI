@@ -332,15 +332,27 @@ export class CdpSession {
     await bestEffort('Emulation.setFocusEmulationEnabled', { enabled: true })
   }
 
-  /** 在页面里求值,返回值而非 RemoteObject;后台标签超时自动唤醒后重试一次 */
-  async evaluate<T = unknown>(expression: string, timeoutMs = 15000): Promise<T> {
+  /**
+   * 在页面里求值,返回值而非 RemoteObject;后台标签超时自动唤醒后重试一次。
+   * noEarlyRetry:已知会多次异步等待的脚本(如日历翻页选日期)关闭 2.5 秒试探超时,
+   * 否则第一次求值会在脚本仍在跑时被超时丢弃并重放,两个脚本并发操作同一弹层。
+   */
+  async evaluate<T = unknown>(
+    expression: string,
+    timeoutMs = 15000,
+    options: { noEarlyRetry?: boolean } = {},
+  ): Promise<T> {
     const deadline = Date.now() + timeoutMs
     let lastError: Error = new Error('页面执行超时')
     for (let attempt = 0; attempt < 2; attempt += 1) {
       const remaining = Math.max(300, deadline - Date.now())
       // 先给活跃页一个较短窗口:正常页面毫秒级返回;超时多半是后台标签休眠,
       // 立刻唤醒再用剩余预算重试,避免每个后台页白等满 15 秒。
-      const budget = attempt === 0 && timeoutMs > 4000 ? Math.min(remaining, 2500) : remaining
+      const budget = options.noEarlyRetry
+        ? remaining
+        : attempt === 0 && timeoutMs > 4000
+          ? Math.min(remaining, 2500)
+          : remaining
       try {
         const result = await Promise.race([
           this.send<{
@@ -364,7 +376,9 @@ export class CdpSession {
       } catch (error) {
         lastError = error instanceof Error ? error : new Error(String(error))
         const isTimeout = /页面执行超时/.test(lastError.message)
-        if (!isTimeout || attempt > 0 || deadline - Date.now() <= 300) throw lastError
+        if (!isTimeout || attempt > 0 || options.noEarlyRetry || deadline - Date.now() <= 300) {
+          throw lastError
+        }
         await this.wakePage()
         await new Promise((resolve) => setTimeout(resolve, 120))
       }
