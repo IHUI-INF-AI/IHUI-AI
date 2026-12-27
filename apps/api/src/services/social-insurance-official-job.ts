@@ -1364,7 +1364,11 @@ export function officialStopMeta(): OfficialStopMetaItem[] {
     })
 }
 
-/** 停保日期默认取北京时间的今天（人社官方页面默认回填的参保开始日期可能早于本次缴费开始年月，会被官方校验拦截）。 */
+/**
+ * 停保日期默认取北京时间的上月最后一天。
+ * 人社官方页面默认回填的参保开始日期可能早于本次缴费开始年月；而选当月又会因当月尚未实缴被拦（“于YYYYMM期没有缴费记录”），
+ * 所以默认按“上月最后一天”办理次月起停保，用户显式填写 stopDate 时以用户为准。
+ */
 function defaultStopDateFor(jobType: string): string {
   if (jobType !== 'personnel_stop' && jobType !== 'medical_stop') return ''
   const parts = new Intl.DateTimeFormat('en-CA', {
@@ -1374,7 +1378,14 @@ function defaultStopDateFor(jobType: string): string {
     day: '2-digit',
   }).formatToParts(new Date())
   const pick = (type: string) => parts.find((part) => part.type === type)?.value ?? ''
-  return `${pick('year')}-${pick('month')}-${pick('day')}`
+  const year = Number(pick('year'))
+  const month = Number(pick('month'))
+  if (!year || !month) return ''
+  const lastDayPrevMonth = new Date(Date.UTC(year, month - 1, 0))
+  const y = lastDayPrevMonth.getUTCFullYear()
+  const m = String(lastDayPrevMonth.getUTCMonth() + 1).padStart(2, '0')
+  const d = String(lastDayPrevMonth.getUTCDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
 }
 
 function buildOfficialJobVars(job: OfficialJobRow): Record<string, string> {
