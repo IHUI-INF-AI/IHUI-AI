@@ -361,6 +361,10 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
           data-file-viewer-dialog=""
           data-testid={isWorkspace ? 'desktop-file-workspace' : undefined}
           data-workspace-portaled={isWorkspace && workspaceHost ? '1' : undefined}
+          // 层级：工作区文件预览必须压过工作区页面里的 fixed 浮层（如首页分页圆点 PageIndicator 用
+          // z-sticky=990）。旧值 70 比 z-sticky 低 → 那些浮层会压在预览上面（实测「层级不对」）。
+          // 取 z-overlay=1000：> z-sticky(990) 且 < z-modal(2000)；仍被 [data-workspace-card] 的
+          // overflow-hidden 裁在工作区内，不会盖到 AI 面板/标签栏。
           style={
             isWorkspace
               ? workspaceHost
@@ -373,7 +377,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                     maxHeight: 'none',
                     transform: 'none',
                     translate: 'none',
-                    zIndex: 70,
+                    zIndex: 1000,
                     display: 'grid',
                     gridTemplateRows: 'auto minmax(0, 1fr)',
                     gap: 0,
@@ -394,7 +398,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                     maxHeight: 'none',
                     transform: 'none',
                     translate: 'none',
-                    zIndex: 70,
+                    zIndex: 1000,
                     display: 'grid',
                     gridTemplateRows: 'auto minmax(0, 1fr)',
                     gap: 0,
@@ -407,7 +411,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
           }
           className={cn(
             isWorkspace
-              ? (workspaceHost ? '!absolute !inset-0 !z-[70]' : '!fixed !z-[70]') +
+              ? (workspaceHost ? '!absolute !inset-0 !z-[1000]' : '!fixed !z-[1000]') +
                   ' !gap-0 !rounded-none !border-0 !bg-shell-panel !p-0 !shadow-none min-[640px]:!gap-0 min-[640px]:!rounded-none'
               : panel === 'revision'
                 ? 'h-[92vh] max-w-[min(96vw,112rem)] grid-rows-[auto_minmax(0,1fr)]'
