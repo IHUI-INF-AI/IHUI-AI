@@ -2659,6 +2659,20 @@ export function WebWorkPanel() {
     /** 上次是被「切到别的页面标签」收起的:重开时只恢复,不把页面导回 Tab 记的 URL。 */
     paused?: boolean
   }>({ open: false, url: '' })
+  // 面板随路由卸载时 React 不会执行依赖 effect 的“收窗唯一出口”(那只在组件存活期内
+  // 监听 dockedVisible/effectiveOpen 变化)。若此时不停掉原生子窗，它会作为幽灵窗继续
+  // 压在工作区/首页上，遮住其他容器——离开路由必须在卸载清理里关闭原生停靠层。
+  const dockUnmountedRef = React.useRef(false)
+  React.useEffect(() => {
+    dockUnmountedRef.current = false
+    return () => {
+      dockUnmountedRef.current = true
+      if (dockedRef.current.open) {
+        dockedRef.current = { open: false, url: '' }
+        void closeDockedBrowser()
+      }
+    }
+  }, [])
   React.useEffect(() => {
     if (!dockedTabId || !effectiveOpen || !desktop) return
     const targetUrl = dockedTabUrl || 'about:blank'
@@ -2735,6 +2749,11 @@ export function WebWorkPanel() {
         const err = await openDockedBrowser(targetUrl, { ...rect, occluders }, !st.paused)
         if (err) {
           console.warn('[work-panel] docked open failed:', err)
+          return
+        }
+        // 打开命令跨越了卸载：原生窗已建好但面板已经离开路由，立刻收回避免幽灵遮挡。
+        if (dockUnmountedRef.current) {
+          void closeDockedBrowser()
           return
         }
         let appliedSig = dockLayoutSignature(rect, [])

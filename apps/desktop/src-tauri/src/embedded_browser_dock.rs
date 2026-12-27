@@ -24274,10 +24274,14 @@ pub fn embedded_browser_dock_page_visible(app: AppHandle, visible: bool) -> Resu
             // 先忘掉上次已落位缓存，再按当前几何重新落位一次：重新 SetWindowPos
             // 会把宿主抬回主 WebView2 之上并恢复被遮挡区挖掉的区域。
             forget_applied_bounds(id);
+            // 先取走几何再落位：`state(&app)` 的锁守卫如果在 match 里存活到 arm 结束，
+            // `set_bounds` 在主线程同步执行 `set_bounds_impl` 会再次锁同一把 STATE，
+            // 造成主线程自锁（菜单/弹层关闭恢复时整窗卡死）。
+            let current_rect = { state(&app).rect };
             let restored = if !DOCK_HIDDEN.load(Ordering::SeqCst)
                 && DOCK_GEOMETRY_TRUSTED.load(Ordering::SeqCst)
             {
-                match state(&app).rect {
+                match current_rect {
                     Some(rect) => {
                         let _ = set_bounds(&app, id, rect);
                         true
