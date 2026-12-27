@@ -12,7 +12,7 @@ import {
 } from '@/components/sidebar/nav-data'
 import { UI_ROUTES } from '@/lib/ui-routes.generated'
 import { collectSearchableNavItems, matchFunctionEntries } from '@/lib/search-functions'
-import { resolvePathDynamicLabel, resolvePathLabelSpec } from '@/lib/path-labels'
+import { resolvePathLabelSpec } from '@/lib/path-labels'
 
 describe('全部功能 · 补录清单（ALL_EXTRA_FEATURE_GROUPS）', () => {
   const items = ALL_EXTRA_FEATURE_GROUPS.flatMap((g) => g.items)
@@ -354,7 +354,7 @@ describe('全部功能 · 补录清单（ALL_EXTRA_FEATURE_GROUPS）', () => {
     const searchable = collectSearchableNavItems()
     expect(searchable.length).toBeGreaterThan(400)
     const unnamed = searchable
-      .filter((item) => !resolvePathDynamicLabel(item.href) && !resolvePathLabelSpec(item.href))
+      .filter((item) => !resolvePathLabelSpec(item.href))
       .map((item) => item.href)
     expect(unnamed).toEqual([])
   })

@@ -24,11 +24,7 @@ import { fileURLToPath } from 'node:url'
 import type { AbstractIntlMessages } from 'next-intl'
 import { describe, expect, it } from 'vitest'
 import { sliceRouteMessages } from '../../i18n/route-messages'
-import {
-  hasPathLabelTemplate,
-  resolvePathDynamicLabel,
-  resolvePathLabelSpec,
-} from '../path-labels'
+import { hasPathLabelTemplate, resolvePathLabelSpec } from '../path-labels'
 
 // 与 GlobalShell AI_ENTRY_EXEMPT_PATHS 同口径:纯 iframe/画中画/悬浮窗,不渲染顶栏标签。
 const SHELL_EXEMPT_ROUTES = new Set(['/login', '/browser-pip', '/company-float', '/master-float'])
@@ -123,8 +119,6 @@ const messagesByLocale = Object.fromEntries(
 
 function labelOf(templateOrPath: string, locale: Locale): string | null {
   const sample = templateOrPath.includes('/[') ? samplePathOf(templateOrPath) : templateOrPath
-  const dynamicLabel = resolvePathDynamicLabel(sample)
-  if (dynamicLabel) return dynamicLabel
   const spec = resolvePathLabelSpec(sample)
   if (!spec) return null
   return lookupMessage(messagesByLocale[locale], spec.ns, spec.key)
@@ -142,7 +136,7 @@ describe('顶栏标签栏全路由覆盖', () => {
     const missing: string[] = []
     for (const template of bodyTemplates) {
       const sample = samplePathOf(template)
-      if (!resolvePathLabelSpec(sample) && !resolvePathDynamicLabel(sample)) {
+      if (!resolvePathLabelSpec(sample)) {
         missing.push(template)
       }
     }
@@ -166,11 +160,20 @@ describe('顶栏标签栏全路由覆盖', () => {
     expect(missing).toEqual([])
   })
 
+  it('英文界面标签不得出现中文汉字（动态详情不得再用硬编码中文绕过五语言词条）', () => {
+    const cjk = /[\u4e00-\u9fff]/
+    const bad: string[] = []
+    for (const template of bodyTemplates) {
+      const label = labelOf(template, 'en') ?? ''
+      if (cjk.test(label)) bad.push(`${template} «${label}»`)
+    }
+    expect(bad).toEqual([])
+  })
+
   it('所有正文路由的标签命名空间都在首屏词库切片内（含动态详情页的父级兜底与多语言路由）', () => {
     const missing: string[] = []
     for (const template of bodyTemplates) {
       const sample = samplePathOf(template)
-      if (resolvePathDynamicLabel(sample)) continue
       const spec = resolvePathLabelSpec(sample)
       if (!spec) continue
       for (const locale of LOCALES) {
@@ -203,7 +206,7 @@ describe('顶栏标签栏全路由覆盖', () => {
 
   it('文档中心详情与手册章节使用独立标签（/docs/[slug] 为「文档详情」，/docs/manual/faq 等不再全部叫「文档」）', () => {
     expect(hasPathLabelTemplate('/docs/[slug]')).toBe(true)
-    expect(resolvePathDynamicLabel('/docs/demo')).toBe('文档详情')
+    expect(labelOf('/docs/demo', 'zh-CN')).toBe('文档详情')
     const docsRoot = labelOf('/docs', 'zh-CN')
     expect(docsRoot).toBe('文档')
     expect(labelOf('/docs/quickstart', 'zh-CN')).not.toBe(docsRoot)

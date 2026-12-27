@@ -164,9 +164,6 @@ vi.mock('@/lib/path-labels', () => ({
     if (!pathname || pathname === '/') return { ns: 'nav', key: 'home' }
     return null
   },
-  // 2026-10-19:TagLabel 新增消费(与侧边栏同源的 dynamicLabel ?? t(labelKey))。
-  // mock 必须同步提供,否则 vi.mock 的模块缺导出会在渲染期抛错。
-  resolvePathDynamicLabel: (_pathname: string) => null,
   resolvePathIcon: (_pathname: string) => null,
 }))
 

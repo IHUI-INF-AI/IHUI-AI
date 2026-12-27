@@ -28,7 +28,7 @@ import { safeDecodeURIComponent } from '@ihui/shared/utils/safe-decode-uri'
 import { Dropdown, type DropdownItem } from '@/components/feedback'
 // 2026-12-04 修(报告 P1-26):顶栏纯图标按钮补悬停文字,不再只能靠猜
 import { Tooltip } from '@/components/feedback'
-import { resolvePathLabelSpec, resolvePathDynamicLabel } from '@/lib/path-labels'
+import { resolvePathLabelSpec } from '@/lib/path-labels'
 import { PAGE_TAB_STRIP_MARKER } from '@/lib/workspace-tag-bar'
 import { TOPBAR_BTN_BASE } from '@/lib/nav-styles'
 
@@ -960,14 +960,9 @@ export function TagsView() {
  */
 const TagLabel = React.memo(function TagLabel({ path }: { path: string }) {
   const spec = resolvePathLabelSpec(path)
-  // 2026-10-19:与侧边栏同源的取名规则 `dynamicLabel ?? t(labelKey)`。
-  // AdminNav 的 dynamicLabel 是已定稿中文名(如「操作日志」),侧边栏短路用它;
-  // 标签栏若绕过它直接 t(labelKey),同一页面侧边栏中文 / 标签栏英文兜底或裸键名。
-  const dynamicLabel = resolvePathDynamicLabel(path)
+  // 标签名唯一走 i18n spec:任何语言下都按词条翻译,不再有中文硬编码旁路。
   // spec 为 null 时也必须无条件调用 useTranslations(React hook 规则)
   const t = useTranslations(spec?.ns ?? 'common')
-  if (dynamicLabel)
-    return <span className="min-w-0 flex-1 truncate text-body leading-none">{dynamicLabel}</span>
   if (!spec)
     return (
       <span className="min-w-0 flex-1 truncate text-body leading-none">{deriveTitle(path)}</span>

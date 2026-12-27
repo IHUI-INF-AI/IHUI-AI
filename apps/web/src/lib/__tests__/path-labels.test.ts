@@ -16,7 +16,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, it, expect } from 'vitest'
-import { resolvePathDynamicLabel, resolvePathLabelSpec } from '../path-labels'
+import { __ALL_PATH_LABEL_MAP, resolvePathLabelSpec } from '../path-labels'
 
 describe('resolvePathLabelSpec i18n 路由前缀剥离', () => {
   it('根路径 / 命中 nav.home(回归)', () => {
@@ -111,7 +111,6 @@ describe('resolvePathLabelSpec i18n 路由前缀剥离', () => {
 
   it('/admin/ai-skills 精确命中后台导航条目(走五语言词条 adminNavAiSkills)', () => {
     expect(resolvePathLabelSpec('/admin/ai-skills')).toEqual({ ns: 'nav', key: 'adminNavAiSkills' })
-    expect(resolvePathDynamicLabel('/admin/ai-skills')).toBeNull()
   })
 
   it('/download/desktop 命中 download.title(下载平台动态页)', () => {
@@ -131,14 +130,22 @@ describe('resolvePathLabelSpec i18n 路由前缀剥离', () => {
     expect(hrefs.length).toBeGreaterThan(0)
     expect(new Set(hrefs).size).toBe(hrefs.length)
   })
+
+  it('最终规范化映射每个 href 只保留一条规格(不再依赖拼接顺序/动态旁路)', () => {
+    const hrefs = __ALL_PATH_LABEL_MAP.map((e) => e.href)
+    expect(hrefs.length).toBeGreaterThan(600)
+    expect(new Set(hrefs).size).toBe(hrefs.length)
+  })
 })
 
 describe('2026-12-27 标签栏全覆盖审计回归', () => {
   it('补齐此前缺规格的动态路由与非主路由', () => {
-    expect(resolvePathLabelSpec('/m/master')).toEqual({ ns: 'nav', key: 'masterConsole' })
-    expect(resolvePathDynamicLabel('/m/master')).toBe('AI总管')
-    expect(resolvePathDynamicLabel('/capability-apps/demo')).toBe('应用详情')
-    expect(resolvePathDynamicLabel('/p/demo')).toBe('AI 页面')
+    expect(resolvePathLabelSpec('/m/master')).toEqual({ ns: 'aiChat', key: 'masterTitle' })
+    expect(resolvePathLabelSpec('/capability-apps/demo')).toEqual({
+      ns: 'tagsview',
+      key: 'titles.capabilityAppDetail',
+    })
+    expect(resolvePathLabelSpec('/p/demo')).toEqual({ ns: 'tagsview', key: 'titles.aiPage' })
     expect(resolvePathLabelSpec('/s/demo')).toEqual({ ns: 'apps', key: 'genTitle' })
     expect(resolvePathLabelSpec('/s/demo/foo/bar')).toEqual({ ns: 'apps', key: 'genTitle' })
     expect(resolvePathLabelSpec('/h5/share/demo')).toEqual({ ns: 'aiChat', key: 'share' })
@@ -149,35 +156,75 @@ describe('2026-12-27 标签栏全覆盖审计回归', () => {
   })
 
   it('具体路由优先于父级前缀与可选 catch-all', () => {
-    expect(resolvePathDynamicLabel('/apps/demo/data/items')).toBe('应用数据')
-    expect(resolvePathDynamicLabel('/apps/demo/settings')).toBe('应用设置')
-    expect(resolvePathDynamicLabel('/apps/demo/pages')).toBe('应用页面')
-    expect(resolvePathDynamicLabel('/assets/recharge/fail')).toBe('充值失败')
-    expect(resolvePathDynamicLabel('/business-card/edit')).toBe('编辑名片')
-    expect(resolvePathDynamicLabel('/admin/gen/123')).toBe('生成式 UI 详情')
-    expect(resolvePathDynamicLabel('/community/circles/posts/1')).toBe('帖子详情')
-    expect(resolvePathDynamicLabel('/memory/1')).toBe('记忆详情')
-    expect(resolvePathDynamicLabel('/memory/scope/global')).toBe('记忆范围')
+    expect(resolvePathLabelSpec('/apps/demo/data/items')).toEqual({
+      ns: 'tagsview',
+      key: 'titles.appData',
+    })
+    expect(resolvePathLabelSpec('/apps/demo/settings')).toEqual({
+      ns: 'tagsview',
+      key: 'titles.appSettings',
+    })
+    expect(resolvePathLabelSpec('/apps/demo/pages')).toEqual({
+      ns: 'tagsview',
+      key: 'titles.appPage',
+    })
+    expect(resolvePathLabelSpec('/assets/recharge/fail')).toEqual({
+      ns: 'wallet',
+      key: 'rechargeFail',
+    })
+    expect(resolvePathLabelSpec('/business-card/edit')).toEqual({
+      ns: 'businessCardEditPage',
+      key: 'editTitle',
+    })
+    expect(resolvePathLabelSpec('/admin/gen/123')).toEqual({
+      ns: 'tagsview',
+      key: 'titles.adminGenSpecDetail',
+    })
+    expect(resolvePathLabelSpec('/community/circles/posts/1')).toEqual({
+      ns: 'tagsview',
+      key: 'titles.circlePostDetail',
+    })
+    expect(resolvePathLabelSpec('/memory/1')).toEqual({ ns: 'tagsview', key: 'titles.memoryDetail' })
+    expect(resolvePathLabelSpec('/memory/scope/global')).toEqual({
+      ns: 'tagsview',
+      key: 'titles.memoryScope',
+    })
   })
 })
 
-describe('resolvePathDynamicLabel 后台标签栏错名回归', () => {
+describe('后台标签栏错名回归(统一走五语言词条)', () => {
   it('标签栏不再显示提示语/泛化名', () => {
-    expect(resolvePathDynamicLabel('/admin/member/companies')).toBe('公司管理')
-    expect(resolvePathDynamicLabel('/admin/point/rules')).toBe('积分规则')
-    expect(resolvePathDynamicLabel('/admin/resources/categories')).toBe('资源分类管理')
-    expect(resolvePathDynamicLabel('/admin/distribution/orders')).toBe('分销订单')
-    expect(resolvePathDynamicLabel('/admin/edu/class/members')).toBe('班级成员')
-    expect(resolvePathDynamicLabel('/admin/schedule/logs')).toBe('任务日志')
+    expect(resolvePathLabelSpec('/admin/member/companies')).toEqual({
+      ns: 'admin',
+      key: 'member.companiesTitle',
+    })
+    expect(resolvePathLabelSpec('/admin/point/rules')).toEqual({
+      ns: 'adminWorkspace',
+      key: 'pointRules',
+    })
+    expect(resolvePathLabelSpec('/admin/resources/categories')).toEqual({
+      ns: 'admin',
+      key: 'resources.categoriesTitle',
+    })
+    expect(resolvePathLabelSpec('/admin/distribution/orders')).toEqual({
+      ns: 'admin',
+      key: 'ordersPage.title',
+    })
+    expect(resolvePathLabelSpec('/admin/edu/class/members')).toEqual({
+      ns: 'admin',
+      key: 'eduClassMembers.title',
+    })
+    expect(resolvePathLabelSpec('/admin/schedule/logs')).toEqual({
+      ns: 'admin',
+      key: 'scheduleLogs.title',
+    })
   })
 
-  it('后台分组条目改走多语言词条, 不再依赖硬编码 dynamicLabel', () => {
-    expect(resolvePathDynamicLabel('/admin/i18n-dashboard/compare')).toBeNull()
+  it('后台分组条目改走多语言词条, 不再依赖硬编码中文旁路', () => {
     expect(resolvePathLabelSpec('/admin/i18n-dashboard/compare')).toEqual({
       ns: 'nav',
       key: 'adminNavI18nDashboardCompare',
     })
-    expect(resolvePathDynamicLabel('/admin/edu/certificate')).toBeNull()
     expect(resolvePathLabelSpec('/admin/edu/certificate')).toEqual({
       ns: 'nav',
       key: 'adminNavEduCertificate',
@@ -211,13 +258,16 @@ describe('页面标签名语义回归(不再指向提示语/报错文案)', () =
       key: 'aiWorldCreate',
     })
     expect(resolvePathLabelSpec('/live/host')).toEqual({ ns: 'liveHost', key: 'title' })
-    expect(resolvePathDynamicLabel('/exam/1/result')).toBe('考试结果')
-    expect(resolvePathDynamicLabel('/lecturers/1')).toBe('讲师详情')
+    expect(resolvePathLabelSpec('/exam/1/result')).toEqual({ ns: 'tagsview', key: 'titles.examResult' })
+    expect(resolvePathLabelSpec('/lecturers/1')).toEqual({
+      ns: 'tagsview',
+      key: 'titles.lecturerDetail',
+    })
     expect(resolvePathLabelSpec('/settings/api-keys')).toEqual({
       ns: 'settings',
       key: 'apiKeysNavTitle',
     })
-    expect(resolvePathDynamicLabel('/status')).toBe('系统状态')
+    expect(resolvePathLabelSpec('/status')).toEqual({ ns: 'tagsview', key: 'titles.systemStatus' })
     expect(resolvePathLabelSpec('/learn/me/notes')).toEqual({ ns: 'nav', key: 'eduNotes' })
     expect(resolvePathLabelSpec('/learn/me/offline-records')).toEqual({
       ns: 'offlineRecords',
@@ -331,8 +381,8 @@ describe('后台页签专属页与前台无标签页(2026-12-24 体检整改第 
       ns: 'skillMarket',
       key: 'earningsTitle',
     })
-    expect(resolvePathDynamicLabel('/vip/enterprise')).toBe('企业版')
-    expect(resolvePathDynamicLabel('/vip/license')).toBe('授权说明')
+    expect(resolvePathLabelSpec('/vip/enterprise')).toEqual({ ns: 'nav', key: 'vipEnterprise' })
+    expect(resolvePathLabelSpec('/vip/license')).toEqual({ ns: 'nav', key: 'vipLicense' })
   })
 
   it('顶栏标签规格指向页面真实词条(修复错配与同模块串名)', () => {
@@ -374,8 +424,11 @@ describe('后台页签专属页与前台无标签页(2026-12-24 体检整改第 
     })
     expect(resolvePathLabelSpec('/learn/me/papers')).toEqual({ ns: 'nav', key: 'examPapers' })
     expect(resolvePathLabelSpec('/mcp-store')).toEqual({ ns: 'mcpStore', key: 'title' })
-    expect(resolvePathDynamicLabel('/openclaw')).toBe('OpenClaw 工作台')
-    expect(resolvePathDynamicLabel('/tools/pdf/merge')).toBe('PDF 合并')
+    expect(resolvePathLabelSpec('/openclaw')).toEqual({ ns: 'nav', key: 'openclawWorkspace' })
+    expect(resolvePathLabelSpec('/tools/pdf/merge')).toEqual({
+      ns: 'tagsview',
+      key: 'titles.pdfMerge',
+    })
   })
 
   it('前台 17 个原无标签页已命名(不再回退英文 slug)', () => {
@@ -391,8 +444,7 @@ describe('后台页签专属页与前台无标签页(2026-12-24 体检整改第 
       key: 'tabs.workspace',
     })
     expect(resolvePathLabelSpec('/channel-status')).toEqual({ ns: 'channelStatus', key: 'title' })
-    expect(resolvePathDynamicLabel('/free-ai')).toBe('免费 AI')
-    expect(resolvePathDynamicLabel('/dashboard')).toBeNull()
+    expect(resolvePathLabelSpec('/free-ai')).toEqual({ ns: 'tagsview', key: 'titles.freeAi' })
     expect(resolvePathLabelSpec('/dashboard')).toEqual({ ns: 'nav', key: 'workbench' })
     expect(resolvePathLabelSpec('/team-memory')).toEqual({ ns: 'nav', key: 'teamMemory' })
     expect(resolvePathLabelSpec('/edu')).toEqual({ ns: 'eduHub', key: 'title' })
