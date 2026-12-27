@@ -11312,7 +11312,7 @@
       "serverToolName": "서버 이름/도구 이름",
       "platformOnly": "플랫폼 전용: Web 관리 콘솔",
       "loading": "게이트웨이 Key 불러오는 중…",
-      "noKeys": "현재 관리자에게 게이트웨이 Key가 없습니다. 먼저 API Key 관리에서 만드세요.",
+      "noKeys": "아직 게이트웨이 Key가 없습니다. 먼저 API Key 관리에서 만드세요.",
       "disabled": "중지됨",
       "modelAll": "전체",
       "modelCount": "{count}개",

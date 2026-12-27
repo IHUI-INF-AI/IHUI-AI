@@ -177,6 +177,24 @@ function lookupKeyOf(providerCode: string | null | undefined, modelId: string): 
 }
 
 /**
+ * 型号能力本身不随渠道改变:同一模型在另一个渠道配置下也要给出相同分型,
+ * 否则后台会出现公开页已归类、其它渠道却仍标「待核实」的假待核实。
+ * 先精确匹配「渠道/型号」,再按型号尾段兜底。
+ */
+function matchesKnownModelKey(
+  keys: ReadonlySet<string>,
+  providerCode: string | null | undefined,
+  modelId: string,
+): boolean {
+  if (keys.has(lookupKeyOf(providerCode, modelId))) return true
+  if (!modelId) return false
+  for (const known of keys) {
+    if (known === modelId || known.endsWith(`/${modelId}`)) return true
+  }
+  return false
+}
+
+/**
  * 解析未核实官方牌的准确原因。
  *
  * 优先级:已核实 > 非 token 计费 > 动态/免费 > 无官方批量折扣的 batch
@@ -194,9 +212,16 @@ export function resolveOfficialPriceStatus(input: OfficialPriceStatusInput): Off
   if (NON_TOKEN_BILLING_MODES.has(billingMode)) return 'non_token_billing'
   if (DYNAMIC_OR_FREE_KEYS.has(key) || billingMode === 'dynamic_cost') return 'dynamic_or_free'
   if (modelId.endsWith(':batch')) return 'batch_no_official_price'
-  if (RETIRED_OR_UNLISTED_KEYS.has(key)) return 'retired_or_unlisted'
-  if (SPECIALIZED_CAPABILITY_KEYS.has(key)) return 'specialized_capability'
-  if (PROPRIETARY_UNPUBLISHED_KEYS.has(key) || modelId.includes('~')) {
+  if (matchesKnownModelKey(RETIRED_OR_UNLISTED_KEYS, input.providerCode, modelId)) {
+    return 'retired_or_unlisted'
+  }
+  if (matchesKnownModelKey(SPECIALIZED_CAPABILITY_KEYS, input.providerCode, modelId)) {
+    return 'specialized_capability'
+  }
+  if (
+    matchesKnownModelKey(PROPRIETARY_UNPUBLISHED_KEYS, input.providerCode, modelId) ||
+    modelId.includes('~')
+  ) {
     return 'proprietary_unpublished'
   }
   if (OPEN_WEIGHT_RE.test(modelId) && !modelId.includes('command-a')) return 'open_weight'

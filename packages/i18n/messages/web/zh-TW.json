@@ -11312,7 +11312,7 @@
       "serverToolName": "伺服器名稱/工具名稱",
       "platformOnly": "平台獨佔：Web 管理端",
       "loading": "載入閘道 Key 中…",
-      "noKeys": "目前管理員還沒有閘道 Key，請先在 API Key 管理中建立。",
+      "noKeys": "你還沒有閘道 Key，請先在 API Key 管理中建立。",
       "disabled": "已停用",
       "modelAll": "全部",
       "modelCount": "{count} 個",

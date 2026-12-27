@@ -11312,7 +11312,7 @@
       "serverToolName": "server name/tool name",
       "platformOnly": "Platform-only: Web admin",
       "loading": "Loading gateway Keys…",
-      "noKeys": "The current administrator has no gateway Key yet. Create one in API Key management first.",
+      "noKeys": "You have no gateway Key yet. Create one in API Key management first.",
       "disabled": "Disabled",
       "modelAll": "All",
       "modelCount": "{count}",

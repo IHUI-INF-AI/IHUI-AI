@@ -11312,7 +11312,7 @@
       "serverToolName": "サーバー名/ツール名",
       "platformOnly": "プラットフォーム専用：Web 管理画面",
       "loading": "ゲートウェイ Key を読み込み中…",
-      "noKeys": "現在の管理者にはゲートウェイ Key がありません。先に API Key 管理で作成してください。",
+      "noKeys": "まだゲートウェイ Key がありません。先に API Key 管理で作成してください。",
       "disabled": "停止中",
       "modelAll": "すべて",
       "modelCount": "{count} 件",
