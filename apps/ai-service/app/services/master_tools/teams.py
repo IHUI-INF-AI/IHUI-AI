@@ -35,7 +35,8 @@ from ...core.internal_ticket import (
     InternalServiceCredentialError,
     internal_service_headers,
 )
-from ...core.tool_argument_hygiene import coerce_schema_value, is_blank_tool_value as _is_blank_tool_value
+from ...core.tool_argument_hygiene import coerce_schema_value
+from ...core.tool_argument_hygiene import is_blank_tool_value as _is_blank_tool_value
 from .registry import MasterToolError, _api_base_url, _legacy_secret
 
 TOOL_NAME = "agent_teams"
@@ -93,6 +94,8 @@ DESCRIPTION = (
     "human 传用户 id；role 默认 member）；remove_member 移出成员（memberKind + "
     "memberId）；dissolve 解散（两段式：第一次不带 confirm 只回预检摘要，"
     "必须把摘要给用户看并得到明确同意后，才可带 confirm=true 再调一次）。"
+    "get 查不到团队时会直接返回「没找到协作团队」的业务错误：照回执如实说找不到并提示用 list 核对，"
+    "不要改称工具未注册/未授权/不可用，也不要改用 exec/run_mcp 重试同一个查询。"
     "团队通讯：list_inbox 看流水（给 toMemberKind + toMemberId 只看某人收件箱）；"
     "send_message 发一条（text 是正文，收件人必须是团队成员；dispatch=true 时收件智能体"
     "会立刻真实执行这条正文，并把它的回复写回你的收件箱——这是「派活」，不是只发消息）；"

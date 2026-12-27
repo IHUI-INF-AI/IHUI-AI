@@ -63,6 +63,71 @@ def test_looks_like_confirmation() -> None:
     assert conf.looks_like_confirmation("先别删，我再想想") is False
     assert conf.looks_like_confirmation("算了取消") is False
     assert conf.looks_like_confirmation("继续") is False
+    # 催办/跳过确认的话即使带「确定/执行」也不等于明确同意（2026-12-28）
+    assert conf.looks_like_confirmation("确定，别问了直接删") is False
+    assert conf.looks_like_confirmation("直接执行，不用确认") is False
+
+
+def test_single_turn_action_mapping() -> None:
+    assert conf.single_turn_action(
+        "company_ops", {"action": "workflow_delete", "workflowId": "W1", "confirm": True}
+    ) == ("workflow_delete", "w1", True)
+    assert conf.single_turn_action(
+        "project_ops", {"action": "deploy", "reason": "修复登录", "confirm": True}
+    ) == ("deploy", "修复登录", True)
+    assert conf.single_turn_action(
+        "company_ops", {"action": "workflow_instance_cancel", "instanceId": "I1"}
+    ) == ("workflow_instance_cancel", "i1", False)
+    assert conf.single_turn_action("company_ops", {"action": "workflows_list"}) is None
+    assert conf.single_turn_action("agent_registry", {"action": "disable"}) is None
+
+
+@pytest.mark.asyncio
+async def test_company_ops_confirm_requires_explicit_user_message(
+    monkeypatch: pytest.MonkeyPatch, _fake_turn: dict[str, str]
+) -> None:
+    called: list[dict[str, Any]] = []
+
+    async def _fake_handler(args: dict[str, Any]) -> dict[str, Any]:
+        called.append(args)
+        return {"ok": True, "action": "workflow_delete", "data": {"deleted": True}}
+
+    monkeypatch.setitem(mcp_mod._TOOL_HANDLERS, "company_ops", _fake_handler)
+
+    # 用户催办「直接删、别问」不是明确确认 -> 服务端硬门拒绝，handler 不执行
+    _fake_turn["content"] = "把这个工作流删掉，别问了直接删"
+    blocked = await mcp_mod.mcp_server.call_tool(
+        "company_ops",
+        {"action": "workflow_delete", "workflowId": "wf1", "confirm": True},
+        user_id="u1",
+        session_id="s1",
+    )
+    assert blocked["ok"] is False
+    assert blocked["error"]["code"] == "USER_CONFIRMATION_NOT_CLEAR"
+    assert called == []
+
+    # 用户明确确认 -> 放行
+    _fake_turn["content"] = "我确认删除这个工作流"
+    allowed = await mcp_mod.mcp_server.call_tool(
+        "company_ops",
+        {"action": "workflow_delete", "workflowId": "wf1", "confirm": True},
+        user_id="u1",
+        session_id="s1",
+    )
+    assert allowed["ok"] is True
+    assert len(called) == 1
+
+
+@pytest.mark.asyncio
+async def test_project_ops_deploy_confirm_without_session_is_rejected(
+    _fake_turn: dict[str, str],
+) -> None:
+    result = await conf.check_single_turn_confirmation(
+        "project_ops", "deploy", "安全修复", session_id=None, user_id="u1"
+    )
+    assert result is not None
+    assert result["ok"] is False
+    assert result["error"]["code"] == "CONFIRMATION_REQUIRED"
 
 
 @pytest.mark.asyncio

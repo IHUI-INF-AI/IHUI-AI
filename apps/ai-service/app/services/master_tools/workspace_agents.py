@@ -176,6 +176,13 @@ class WorkspaceAgentsTool:
                 data={
                     "total": result.get("total", len(items)),
                     "count": len(items),
+                    # 2026-12-28：模型只看列表就凭名称/描述写「智能体说明书」并漏掉
+                    # agent_registry.inspect；把下一步写进回执，避免拿概览冒充完整配置。
+                    "note": (
+                        "本列表只含工作台草稿概览，不含工具、模型、提示词等定义级配置；"
+                        "要查看完整配置、写智能体说明书或体检，请用 definitionId 调 "
+                        "agent_registry.inspect（或先 agent_registry.list 拿 inspectName）。"
+                    ),
                     "items": [
                         {
                             key: item.get(key)

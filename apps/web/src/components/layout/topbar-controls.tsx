@@ -15,7 +15,7 @@ import {
   postWebviewBridgeEvent,
 } from '@ihui/shared/constants/webview-bridge'
 import { cn } from '@/lib/utils'
-import { canUseBrowserBack } from '@/lib/browser-back'
+import { runBackOr } from '@/lib/browser-back'
 import { useTopBarBackStore } from '@/stores/topbar-back'
 import { TOPBAR_BTN_BASE } from '@/lib/nav-styles'
 import { Tooltip } from '@/components/feedback'
@@ -78,21 +78,19 @@ export function TopBarBackButton() {
       cfg.onBack()
       return
     }
-    if (canUseBrowserBack()) {
-      router.back()
-      return
-    }
-    // 无 H5 历史且跑在 App 内 WebView：让原生收掉承载页，不要用 router.push 硬造一条
-    // 无返回栈的 H5 记录。普通浏览器没有桥，post 返回 false，仍走 fallbackHref。
-    if (
-      typeof window !== 'undefined' &&
-      postWebviewBridgeEvent(
-        createWebviewBridgeEvent({ type: 'nav', action: 'back', status: 'ok' }),
-      )
-    ) {
-      return
-    }
-    router.push(cfg.fallbackHref ?? '/')
+    runBackOr(router, () => {
+      // 无 H5 历史且跑在 App 内 WebView：让原生收掉承载页，不要用 router.push 硬造一条
+      // 无返回栈的 H5 记录。普通浏览器没有桥，post 返回 false，仍走 fallbackHref。
+      if (
+        typeof window !== 'undefined' &&
+        postWebviewBridgeEvent(
+          createWebviewBridgeEvent({ type: 'nav', action: 'back', status: 'ok' }),
+        )
+      ) {
+        return
+      }
+      router.push(cfg.fallbackHref ?? '/')
+    })
   }, [router])
 
   if (!mounted) return null

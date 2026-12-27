@@ -163,6 +163,15 @@ fn run() -> i32 {
     let guard = platform::primary_guard(&root);
 
     if !guard.is_primary() {
+        // 已有 Launcher 在跑：说明应用实例也在运行。先用轻量 Launcher 直接把本次
+        // argv 投给壳的单实例隐藏窗并立即退出（2026-12-27：实测 518KB Launcher 比
+        // 重新加载 43MB ihui-app.exe 快一个数量级，点链接/授权回跳不再等 1s+）。
+        // 投递失败（壳还在启动相位/隐藏窗暂未出现/不应答）才落回原「起壳」路径。
+        platform::allow_foreground_handoff();
+        if platform::fast_handoff_running() {
+            log::line(&root, "secondary: fast-handoff via WM_COPYDATA");
+            return 0;
+        }
         // 已有 Launcher 在跑：只起 current 让壳的单实例插件把窗口拉到前台，绝不切 pending。
         let state = match State::load(&root) {
             Ok(state) => state,

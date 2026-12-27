@@ -430,12 +430,15 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
     void loadTokenBalance()
   }, [loadTokenBalance])
 
-  const refreshOnFocus = useCallback(async (): Promise<void> => {
+  /** 整页刷新：智能体列表 + 智汇值余额一起重取（回屏 / 重试 / 下拉刷新三入口共用）。
+   *  2026-12-28 修「重试后余额仍是 —」：此前重试与下拉只调 load()，余额那次超时后再点
+   *  重试也不会补取，必须切页签回屏才恢复——重试要重试整页，不只是一段列表。 */
+  const reloadAll = useCallback(async (): Promise<void> => {
     await Promise.allSettled([load(), loadTokenBalance()])
   }, [load, loadTokenBalance])
 
   // 回屏即重取(对齐小程序 useDidShow 的每次显示刷新;首次挂载由上面的 useEffect 负责)
-  useRefreshOnFocus(refreshOnFocus)
+  useRefreshOnFocus(reloadAll)
 
   const localModelItems = useMemo<ModelListItem[]>(
     () => aiModels.map(toModelListItem),
@@ -687,7 +690,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
               refreshing={refreshing}
               onRefresh={() => {
                 setRefreshing(true)
-                void load()
+                void reloadAll()
               }}
             />
           }
@@ -759,7 +762,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
               <SharedAgentScreen
                 t={t}
                 onRetry={() => {
-                  void load()
+                  void reloadAll()
                 }}
                 colorScheme={resolvedTheme}
                 items={items.slice(0, visibleCount)}
@@ -768,7 +771,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
                 error={error}
                 onRefresh={() => {
                   setRefreshing(true)
-                  void load()
+                  void reloadAll()
                 }}
                 onPressItem={(id) => handleItemClick(id)}
                 onBack={() => navigation.goBack()}

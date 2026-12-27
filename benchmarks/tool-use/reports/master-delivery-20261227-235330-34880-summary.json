@@ -1,0 +1,35 @@
+{
+  "total": 1,
+  "valid_runs": 0,
+  "infra_errors": 1,
+  "passed": 0,
+  "pass_rate": null,
+  "hallucinated_completions": 0,
+  "machine_fallback_runs": 0,
+  "by_domain": {},
+  "by_category": {},
+  "failure_reasons": {},
+  "avg_duration_ms": null,
+  "run_id": "20261227-235330-34880",
+  "endpoint": "http://127.0.0.1:8803/api/v1/ai/master/chat",
+  "model": "mimo-v2.6-flash",
+  "rows_file": "C:\\IHUI-AI\\benchmarks\\tool-use\\reports\\master-delivery-20261227-235330-34880.jsonl",
+  "summary_file": "C:\\IHUI-AI\\benchmarks\\tool-use\\reports\\master-delivery-20261227-235330-34880-summary.json",
+  "cases": [
+    {
+      "id": "artifact-agent-inspect-doc",
+      "category": "cross_tool",
+      "domain": "智能体管理",
+      "task_pass": false,
+      "infra_error": true,
+      "errors": [
+        "HTTP 504"
+      ],
+      "artifact": null,
+      "tool_calls": [],
+      "final_preview": null,
+      "duration_ms": 240381.96909999533,
+      "hallucinated_completion": false
+    }
+  ]
+}

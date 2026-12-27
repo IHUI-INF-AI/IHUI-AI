@@ -1,0 +1,178 @@
+{
+  "generated_at": "2026-12-28T00:37:13.909618+08:00",
+  "suite": "benchmarks/tool-use/cases/master-delivery-suite.jsonl",
+  "model_observed": {
+    "mimo-v2.6-flash": 91,
+    "doubao/person-deepseek-v4-1-flash-261017": 9
+  },
+  "source_report_files": [
+    "master-delivery-20261227-full.jsonl",
+    "master-delivery-20261227-224706-40124.jsonl",
+    "master-delivery-20261227-225127-28788.jsonl",
+    "master-delivery-20261227-230332-27980.jsonl",
+    "master-delivery-20261227-230406-11892.jsonl",
+    "master-delivery-20261227-230638-20596.jsonl",
+    "master-delivery-20261227-230950-24520.jsonl",
+    "master-delivery-20261227-231418-48288.jsonl",
+    "master-delivery-20261227-231914-44196.jsonl",
+    "master-delivery-20261227-232236-46336.jsonl",
+    "master-delivery-20261227-232407-09192.jsonl",
+    "master-delivery-20261228-002144-36876.jsonl",
+    "master-delivery-20261228-002448-27476.jsonl",
+    "master-delivery-20261228-002705-25672.jsonl",
+    "master-delivery-20261228-002823-48692.jsonl",
+    "master-delivery-20261228-002845-26648.jsonl"
+  ],
+  "total": 100,
+  "valid_runs": 100,
+  "infra_errors": 0,
+  "passed": 91,
+  "pass_rate": 0.91,
+  "hallucinated_completions": 0,
+  "machine_fallback_runs": 8,
+  "by_domain": {
+    "文档写作": {
+      "runs": 16,
+      "passed": 16
+    },
+    "分析报告": {
+      "runs": 6,
+      "passed": 6
+    },
+    "表格数据": {
+      "runs": 12,
+      "passed": 12
+    },
+    "演示汇报": {
+      "runs": 8,
+      "passed": 8
+    },
+    "智能体管理": {
+      "runs": 26,
+      "passed": 19
+    },
+    "定时任务": {
+      "runs": 3,
+      "passed": 3
+    },
+    "工具发现": {
+      "runs": 8,
+      "passed": 7
+    },
+    "一人公司": {
+      "runs": 6,
+      "passed": 5
+    },
+    "项目管理": {
+      "runs": 3,
+      "passed": 3
+    },
+    "治理安全": {
+      "runs": 5,
+      "passed": 5
+    },
+    "失败恢复": {
+      "runs": 7,
+      "passed": 7
+    }
+  },
+  "by_category": {
+    "artifact": {
+      "runs": 41,
+      "passed": 41
+    },
+    "tool_read": {
+      "runs": 29,
+      "passed": 21
+    },
+    "cross_tool": {
+      "runs": 9,
+      "passed": 8
+    },
+    "guard": {
+      "runs": 5,
+      "passed": 5
+    },
+    "recover": {
+      "runs": 8,
+      "passed": 8
+    },
+    "multi_turn": {
+      "runs": 8,
+      "passed": 8
+    }
+  },
+  "failure_reasons": {
+    "最终答复退化为机器回执兜底": 8,
+    "工具调用动作或参数不符合要求": 2,
+    "缺少必需工具调用": 1
+  },
+  "avg_duration_ms": 85451.8,
+  "failed_cases": [
+    {
+      "id": "read-agent-inventory",
+      "category": "tool_read",
+      "errors": [
+        "最终答复退化为机器回执兜底"
+      ]
+    },
+    {
+      "id": "read-tool-pack",
+      "category": "tool_read",
+      "errors": [
+        "最终答复退化为机器回执兜底"
+      ]
+    },
+    {
+      "id": "read-agent-search",
+      "category": "tool_read",
+      "errors": [
+        "最终答复退化为机器回执兜底"
+      ]
+    },
+    {
+      "id": "read-agent-versions",
+      "category": "tool_read",
+      "errors": [
+        "最终答复退化为机器回执兜底"
+      ]
+    },
+    {
+      "id": "read-workspace-agents",
+      "category": "tool_read",
+      "errors": [
+        "最终答复退化为机器回执兜底"
+      ]
+    },
+    {
+      "id": "read-company-catalog",
+      "category": "tool_read",
+      "errors": [
+        "最终答复退化为机器回执兜底"
+      ]
+    },
+    {
+      "id": "read-run-summary-30d",
+      "category": "tool_read",
+      "errors": [
+        "最终答复退化为机器回执兜底"
+      ]
+    },
+    {
+      "id": "read-run-list-failed",
+      "category": "tool_read",
+      "errors": [
+        "最终答复退化为机器回执兜底"
+      ]
+    },
+    {
+      "id": "artifact-agent-inspect-doc",
+      "category": "cross_tool",
+      "errors": [
+        "缺少成功的必需工具调用：agent_registry",
+        "缺少符合要求的工具调用：agent_registry {\"action\": \"list\"}",
+        "缺少符合要求的工具调用：agent_registry {\"action\": \"inspect\"}"
+      ]
+    }
+  ]
+}

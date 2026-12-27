@@ -552,7 +552,7 @@ pub fn preflight(app_id: &str, log_stem: &str) {
     };
     use winapi::um::winuser::{
         EnumWindows, FindWindowW, GetWindowThreadProcessId, IsWindowVisible, SendMessageTimeoutW,
-        SMTO_ABORTIFHUNG, SMTO_BLOCK, WM_NULL,
+        COPYDATASTRUCT, SMTO_ABORTIFHUNG, SMTO_BLOCK, WM_COPYDATA, WM_NULL,
     };
 
     /// 隐藏消息窗口应答探测超时(毫秒)。插件自身的 `SendMessageW` 无超时,
@@ -577,9 +577,44 @@ pub fn preflight(app_id: &str, log_stem: &str) {
         std::ffi::OsStr::new(s).encode_wide().chain(std::iter::once(0)).collect()
     }
 
+    /// 2026-12-27(李总实报:点网址链接/系统拉起浏览器时桌面端不立刻响应、要等一两秒):
+    /// 健康实例的隐藏消息窗已在、2s 内也应答时,直接把与 tauri-plugin-single-instance
+    /// 2.4.3 完全同形的 `WM_COPYDATA`(dwData=1542,负载 `cwd|argv0|argv1|...\0`)投给
+    /// 已有实例并立刻退出本进程,不再走完整 Tauri Builder/插件初始化(实测那条路约 1.4s)。
+    /// 对方隐藏窗 WndProc 会回调单实例回调:URL 走右侧工作区标签、ihui:// 走深链闸门、
+    /// 文件走文件打开、普通双击仅唤起主窗 —— 与插件移交链同一出口,不另造协议。
+    /// 用带超时的 SendMessageTimeoutW,挂死实例不会把本进程卡死;失败返回 false 交回原兜底。
+    unsafe fn send_fast_handoff(class_name: &[u16], window_name: &[u16]) -> bool {
+        let hwnd = FindWindowW(class_name.as_ptr(), window_name.as_ptr());
+        if hwnd.is_null() {
+            return false;
+        }
+        let cwd = std::env::current_dir().unwrap_or_default();
+        let cwd = cwd.to_str().unwrap_or_default();
+        let args = std::env::args().collect::<Vec<String>>().join("|");
+        let data = format!("{cwd}|{args}\0");
+        let bytes = data.as_bytes();
+        let cds = COPYDATASTRUCT {
+            dwData: 1542,
+            cbData: bytes.len() as u32,
+            lpData: bytes.as_ptr() as *mut _,
+        };
+        let mut result: usize = 0;
+        SendMessageTimeoutW(
+            hwnd,
+            WM_COPYDATA,
+            0,
+            &cds as *const _ as isize,
+            SMTO_ABORTIFHUNG | SMTO_BLOCK,
+            3000,
+            &mut result as *mut usize,
+        ) != 0
+    }
+
     let mutex_name = encode_wide(&format!("{app_id}-sim"));
     let class_name = encode_wide(&format!("{app_id}-sic"));
     let window_name = encode_wide(&format!("{app_id}-siw"));
+    let preflight_started = std::time::Instant::now();
 
     unsafe {
         // 本轮预检的取数槽:每一条出口都必须先填账再离开(模块头注第 7 条)。
@@ -655,10 +690,13 @@ pub fn preflight(app_id: &str, log_stem: &str) {
                     // 所有离开的路径都必须关掉探针句柄(见模块头注第 4 条),
                     // 包括立刻退出的那条 —— 不把"关句柄"变成一条依赖路径的规矩。
                     CloseHandle(hmutex);
-                    if !(sample.found && sample.responsive) {
-                        // 插件的移交链已坏:隐藏窗口缺失时它**放行第二实例继续启动**
-                        // (第 1b 条),不应答时它的无超时 `SendMessageW` 会把本进程永久
-                        // 挂住(第 1a 条)。所以这里自己结束本进程 —— 此刻 Builder 尚未
+                    let fast_ok = sample.found
+                        && sample.responsive
+                        && send_fast_handoff(&class_name, &window_name);
+                    if !fast_ok {
+                        // 插件的移交链已坏(或快速直投失败):隐藏窗口缺失时它**放行第二实例
+                        // 继续启动**(第 1b 条),不应答时它的无超时 `SendMessageW` 会把本进程
+                        // 永久挂住(第 1a 条)。所以这里自己结束本进程 —— 此刻 Builder 尚未
                         // 运行,无窗口无资源,终态与插件移交一致(exit 0)。
                         //
                         // 2026-12-12(默认浏览器):不能只是退出 —— 默认浏览器拉起时
@@ -698,10 +736,30 @@ pub fn preflight(app_id: &str, log_stem: &str) {
                         );
                         std::process::exit(0);
                     }
-                    // 健康路径:插件唤醒对方并结束本进程。**不落盘**(每次正常双击都走
-                    // 这条,落盘等于把日志刷满);仍填账,因为此刻本进程还没交出去。
+                    // 健康路径(2026-12-27 起):WM_COPYDATA 已直投成功,已有实例会按同一
+                    // 单实例回调打开标签/深链/文件或唤起主窗;本进程立刻退出,不再把
+                    // 1.4s 花在 Tauri Builder 与全部插件初始化上。普通双击不落盘避免刷日志;
+                    // 外部唤起(URL/深链/文件)留一行快速移交证据,便于核对耗时链路。
                     record_last_reading(&reading);
-                    return;
+                    let args: Vec<String> = std::env::args().collect();
+                    let external = args.iter().skip(1).any(|a| {
+                        let l = a.to_ascii_lowercase();
+                        l.starts_with("--ihui-url")
+                            || l.starts_with("ihui://")
+                            || l.starts_with("http://")
+                            || l.starts_with("https://")
+                    }) || crate::file_open_arg(&args).is_some();
+                    if external {
+                        let _ = append_to_app_log(
+                            app_id,
+                            log_stem,
+                            &format!(
+                                "[startup-guard] 快速移交:WM_COPYDATA 已直投已有实例并立即退出(免 Tauri 初始化,预检耗时 {}ms)",
+                                preflight_started.elapsed().as_millis()
+                            ),
+                        );
+                    }
+                    std::process::exit(0);
                 }
                 PreflightAction::KillStaleThenContinue => {
                     let killed = kill_collected_instances(sample.cleanable);

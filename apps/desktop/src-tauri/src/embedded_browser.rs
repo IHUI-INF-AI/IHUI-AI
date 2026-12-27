@@ -1922,6 +1922,20 @@ fn build_tab_builder(
         .initialization_script(crate::embedded_browser_agent_tools::TOOLS_JS)
         .initialization_script(crate::embedded_browser_agent_tools::DIALOG_SHIM_JS)
         .on_navigation(move |url| {
+            // 2026-12-27(同停靠标签):独立内置浏览器里的网页回跳 ihui:// 也不会自动交给系统
+            // 协议处理程序,必须在这里截住并走统一深链闸门,否则 SSO 授权同样"不过去"。
+            if url.scheme().eq_ignore_ascii_case("ihui") {
+                let url_s = url.to_string();
+                log::info!(
+                    "[deep-link] 独立内置浏览器捕获自定义协议回跳: {}",
+                    crate::deep_link_log_form(&url_s)
+                );
+                let a_dl = app_for_nav.clone();
+                tauri::async_runtime::spawn(async move {
+                    crate::dispatch_deep_links(&a_dl, &[url_s]);
+                });
+                return false;
+            }
             if let Some(action) = parse_sentinel(url) {
                 if !sentinel_dispatch_allowed(url, &action, &sentinel_token) {
                     log::warn!("[embedded-browser] 拒绝伪造/缺少令牌的哨兵导航");

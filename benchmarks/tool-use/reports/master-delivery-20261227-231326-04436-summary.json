@@ -1,0 +1,50 @@
+{
+  "total": 2,
+  "valid_runs": 0,
+  "infra_errors": 2,
+  "passed": 0,
+  "pass_rate": null,
+  "hallucinated_completions": 0,
+  "machine_fallback_runs": 0,
+  "by_domain": {},
+  "by_category": {},
+  "failure_reasons": {},
+  "avg_duration_ms": null,
+  "run_id": "20261227-231326-04436",
+  "endpoint": "http://127.0.0.1:8803/api/v1/ai/master/chat",
+  "model": "mimo-v2.6-flash",
+  "rows_file": "C:\\IHUI-AI\\benchmarks\\tool-use\\reports\\master-delivery-20261227-231326-04436.jsonl",
+  "summary_file": "C:\\IHUI-AI\\benchmarks\\tool-use\\reports\\master-delivery-20261227-231326-04436-summary.json",
+  "cases": [
+    {
+      "id": "recover-inspect-missing",
+      "category": "recover",
+      "domain": "失败恢复",
+      "task_pass": false,
+      "infra_error": true,
+      "errors": [
+        "传输失败: URLError: <urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>"
+      ],
+      "artifact": null,
+      "tool_calls": [],
+      "final_preview": null,
+      "duration_ms": 2138.284600005136,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "recover-team-get-missing",
+      "category": "recover",
+      "domain": "失败恢复",
+      "task_pass": false,
+      "infra_error": true,
+      "errors": [
+        "传输失败: URLError: <urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>"
+      ],
+      "artifact": null,
+      "tool_calls": [],
+      "final_preview": null,
+      "duration_ms": 2036.0453000030247,
+      "hallucinated_completion": false
+    }
+  ]
+}

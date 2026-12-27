@@ -22,7 +22,13 @@ import {
   rnCssLight,
   STROKE_WIDTH,
 } from '@ihui/design-tokens'
-import { AppModal, Button, Tappable } from '@ihui/ui-native'
+import {
+  AppModal,
+  Button,
+  DIALOG_HEIGHT_RATIOS,
+  Tappable,
+  useDialogMaxHeightStyle,
+} from '@ihui/ui-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 
@@ -44,6 +50,7 @@ export function FlowVersionSwitcher({
   const [open, setOpen] = useState(false)
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
+  const sheetMaxStyle = useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.standard)
   if (info.total < 2) return null
   const activeId = info.entries[info.index]?.id
 
@@ -73,7 +80,7 @@ export function FlowVersionSwitcher({
             onPress={() => setOpen(false)}
             testID={`${testID}-backdrop`}
           />
-          <View style={styles.sheet}>
+          <View style={[styles.sheet, sheetMaxStyle]}>
             <Text style={[styles.sheetTitle, { color: tk.text.primary }]}>
               {t('ai.messageVersion.history')}
             </Text>
@@ -143,7 +150,8 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: STROKE_WIDTH.base,
       borderRadius: rnRadiusFor.card,
       padding: rnSpacing.md,
-      maxHeight: '70%',
+      // 运行时由 useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.standard) 叠加数值上限
+      maxHeight: undefined,
       backgroundColor: tk.surface.card,
       borderColor: tk.line.divider, // stroke-exempt: 版本切换弹层边界，属浮层非静息卡面
     },

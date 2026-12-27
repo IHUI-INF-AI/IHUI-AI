@@ -26,15 +26,92 @@ fn exe_path() -> Result<PathBuf, String> {
     std::env::current_exe().map_err(|e| format!("取当前程序路径失败: {e}"))
 }
 
+/// 是否允许本次进程写入系统默认浏览器 / ihui:// 协议注册表。
+///
+/// 2026-12-27(实测并发自检把李总的默认浏览器劫持到临时副本后补的闸):
+/// 自检/开发副本(`D:\DevCaches\Temp\...`、cargo target、.ihui-agent 临时目录)
+/// 启动时同样会跑 setup;若照常 register,会把安装版的默认浏览器与 ihui:// 关联
+/// 覆盖成几百 KB 的测试 exe/临时 exe,用户点外链就落到测试进程或根本打不开。
+/// 只有真实安装运行路径才自动接管系统关联;显式 UI 设置入口的写盘仍走 `register()`
+/// 同一实现,但被测副本不会再偷偷改写注册表。
+pub fn should_register_system_links() -> bool {
+    if std::env::var("IHUI_DESKTOP_BROWSER_SELFTEST").as_deref() == Ok("1")
+        || std::env::var("IHUI_R8_SELFTEST").as_deref() == Ok("1")
+    {
+        return false;
+    }
+    let Ok(exe) = std::env::current_exe() else {
+        return true;
+    };
+    let lower = exe
+        .to_string_lossy()
+        .replace('/', "\\")
+        .to_ascii_lowercase();
+    !(lower.contains("\\temp\\")
+        || lower.contains("\\devcaches\\")
+        || lower.contains("\\target\\debug\\")
+        || lower.contains("\\target\\release\\")
+        || lower.contains("\\.ihui-agent\\"))
+}
+
+/// 2026-12-27:安装态(`<root>\versions\<ver>\ihui-app.exe`)把默认浏览器/ihui:// 的命令
+/// 统一指向根目录稳定 Launcher(`<root>\<产品名>.exe`,约 500KB)。原因:直接指版本目录
+/// 的 43MB 壳时,每次点链接都要重新加载整个壳约 1.06s 才轮到单实例转交;而 Launcher
+/// 已在运行,会在 50ms 级把参数用 WM_COPYDATA 直投给壳的隐藏窗并立即退出。升级换版本目录
+/// 后也无需重写注册表(Launcher 路径稳定)。非安装态(dev/自检)仍返回当前 exe。
+fn launch_exe_path() -> Result<PathBuf, String> {
+    let exe = exe_path()?;
+    if let Some(version_dir) = exe.parent() {
+        let is_versions = version_dir
+            .parent()
+            .and_then(|p| p.file_name())
+            .and_then(|n| n.to_str())
+            .map(|n| n.eq_ignore_ascii_case("versions"))
+            .unwrap_or(false);
+        if is_versions {
+            if let Some(root) = version_dir.parent().and_then(|p| p.parent()) {
+                if let Some(name) = root.file_name().and_then(|n| n.to_str()) {
+                    let candidate = root.join(format!("{name}.exe"));
+                    if candidate.is_file() {
+                        return Ok(candidate);
+                    }
+                }
+                // 根目录被改名时仍优先用已知安装根里唯一的稳定启动器；
+                // 找不到就退回当前 exe，绝不让注册命令指向不存在的路径。
+                let fallback = root.join("智汇AI.exe");
+                if fallback.is_file() {
+                    return Ok(fallback);
+                }
+            }
+        }
+    }
+    Ok(exe)
+}
+
 /// 幂等注册：每次启动都写一遍，升级换路径后自动修正。
+/// 自动入口会跳过自检/开发副本，只有真实安装运行路径才接管系统默认浏览器/协议关联。
 #[cfg(windows)]
 pub fn register() -> Result<(), String> {
+    if !should_register_system_links() {
+        log::info!(
+            "[default-browser] 当前为自检/开发运行路径，跳过自动注册系统默认浏览器与 ihui:// 关联（保留安装版注册）"
+        );
+        return Ok(());
+    }
+    register_explicit()
+}
+
+/// 显式「设为默认/注册」入口（用户在前端点一次时才走这里，允许覆盖写注册表）。
+#[cfg(windows)]
+pub fn register_explicit() -> Result<(), String> {
     use winreg::enums::HKEY_CURRENT_USER;
     use winreg::RegKey;
 
     let exe = exe_path()?;
     let exe_s = exe.to_string_lossy().to_string();
-    let open_cmd = format!("\"{}\" --ihui-url \"%1\"", exe_s);
+    // 默认浏览器/htt(ps) 打开命令指向稳定 Launcher（见 launch_exe_path 注释，2026-12-27）。
+    let launch_s = launch_exe_path()?.to_string_lossy().to_string();
+    let open_cmd = format!("\"{}\" --ihui-url \"%1\"", launch_s);
     let icon = format!("{},0", exe_s);
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
 
@@ -120,11 +197,35 @@ pub fn register() -> Result<(), String> {
         .set_value(APP_NAME, &caps_path)
         .map_err(|e| format!("登记默认应用失败: {e}"))?;
 
+    // 2026-12-27:ihui:// 协议回跳也指稳定 Launcher（tauri-plugin-deep-link 的
+    // register_all 每次启动会把命令写回当前版本 exe；本函数在其之后执行，覆盖回
+    // Launcher）。Launcher 已在运行 → 轻量 WM_COPYDATA 直投壳的隐藏窗；未运行 →
+    // Launcher 按原参数起当前版本壳，壳 setup 里的 deep-link get_current 照常接住。
+    // 这样升级换版本目录、或点登录授权回跳，都不再为启动 43MB 壳多等 1s+。
+    let proto_path = r"Software\Classes\ihui";
+    let (proto, _) = hkcu
+        .create_subkey(proto_path)
+        .map_err(|e| format!("写 ihui 协议键失败: {e}"))?;
+    proto
+        .set_value("URL Protocol", &"")
+        .map_err(|e| format!("写 ihui 协议标记失败: {e}"))?;
+    let (proto_cmd, _) = hkcu
+        .create_subkey(format!(r"{}\shell\open\command", proto_path))
+        .map_err(|e| format!("写 ihui 协议命令键失败: {e}"))?;
+    proto_cmd
+        .set_value("", &format!("\"{}\" \"%1\"", launch_s))
+        .map_err(|e| format!("写 ihui 协议命令失败: {e}"))?;
+
     Ok(())
 }
 
 #[cfg(not(windows))]
 pub fn register() -> Result<(), String> {
+    Ok(())
+}
+
+#[cfg(not(windows))]
+pub fn register_explicit() -> Result<(), String> {
     Ok(())
 }
 
@@ -230,13 +331,13 @@ pub fn default_browser_status() -> serde_json::Value {
 /// 把本应用注册为系统默认浏览器（写用户级注册表）。
 #[tauri::command]
 pub fn default_browser_register() -> Result<(), String> {
-    register()
+    register_explicit()
 }
 
 /// 打开系统「默认应用」设置页，由用户手动确认默认浏览器。
 #[tauri::command]
 pub fn default_browser_open_settings() -> Result<(), String> {
-    register()?;
+    register_explicit()?;
     open_default_apps_settings()
 }
 
