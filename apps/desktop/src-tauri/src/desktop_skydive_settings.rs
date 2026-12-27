@@ -309,6 +309,8 @@ pub struct SkydiveSettings {
     pub hud_corner: HudCorner,
     pub hud_shortcut: String,
     pub custom_instructions: String,
+    /// 电脑控制总开关(默认关闭,只允许本机「桌面操控」设置窗口切换;开启后原生桥才申报读屏/键鼠动作)。
+    pub computer_control: bool,
 }
 
 impl Default for SkydiveSettings {
@@ -320,6 +322,7 @@ impl Default for SkydiveSettings {
             hud_corner: HudCorner::Center,
             hud_shortcut: String::new(),
             custom_instructions: String::new(),
+            computer_control: false,
         }
     }
 }
@@ -479,6 +482,18 @@ pub fn set_custom_instructions(text: &str) -> Result<SkydiveSettings, String> {
     update(next)
 }
 
+/// 电脑控制总开关是否开启(仅内存设置;环境变量 IHUI_DESKTOP_COMPUTER_CONTROL=1 由 lib.rs 另行放行)。
+pub fn computer_control_enabled() -> bool {
+    current().computer_control
+}
+
+/// 切换电脑控制总开关并持久化;只由本机设置窗口的专用 Tauri 命令调用。
+pub fn set_computer_control(enabled: bool) -> Result<SkydiveSettings, String> {
+    let mut next = current();
+    next.computer_control = enabled;
+    update(next)
+}
+
 /// 查询本机 Skydive 设置(操作速度/鼠标速度/模型速度/HUD 贴角/快捷键/自定义长期指令),
 /// 供主窗语音启动、文字对话与设置页读取。
 #[tauri::command]
@@ -494,7 +509,17 @@ pub fn desktop_skydive_settings_get() -> Value {
         "hudCorner": settings.hud_corner.as_str(),
         "hudShortcut": effective_hud_shortcut(),
         "customInstructions": settings.custom_instructions,
+        "computerControlEnabled": settings.computer_control,
     })
+}
+
+/// 切换「电脑控制」总开关(仅 desktop-skydive-settings 本机窗口能力放行,远程网页无权调用)。
+#[tauri::command]
+pub fn desktop_skydive_settings_set_computer_control(enabled: bool) -> Result<Value, String> {
+    let settings = set_computer_control(enabled)?;
+    Ok(json!({
+        "computerControlEnabled": settings.computer_control,
+    }))
 }
 
 #[cfg(test)]
@@ -524,6 +549,7 @@ mod tests {
             hud_corner: HudCorner::Left,
             hud_shortcut: "shift+alt+h".to_string(),
             custom_instructions: "  先说结论\r\n再给步骤  ".to_string(),
+            computer_control: true,
         }
         .normalized();
         save_to(&path, &settings).unwrap();
@@ -534,6 +560,7 @@ mod tests {
         assert_eq!(loaded.hud_corner, HudCorner::Left);
         assert_eq!(loaded.hud_shortcut, "Alt+Shift+H");
         assert_eq!(loaded.custom_instructions, "先说结论\n再给步骤");
+        assert!(loaded.computer_control);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -550,6 +577,7 @@ mod tests {
         assert_eq!(loaded.model_speed, ModelSpeed::Default);
         assert_eq!(loaded.hud_shortcut, "");
         assert_eq!(loaded.custom_instructions, "");
+        assert!(!loaded.computer_control);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -571,6 +599,18 @@ mod tests {
         }
         .normalized();
         assert!(cleared.custom_instructions.is_empty());
+    }
+
+    #[test]
+    fn 电脑控制默认关闭并可按开关持久化() {
+        let dir = std::env::temp_dir().join(format!("ihui-skydive-cc-{}", std::process::id()));
+        let path = dir.join(SETTINGS_FILE_NAME);
+        assert!(!SkydiveSettings::default().computer_control);
+        let mut on = SkydiveSettings::default();
+        on.computer_control = true;
+        save_to(&path, &on).unwrap();
+        assert!(load_from(&path).computer_control);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

@@ -1962,6 +1962,7 @@ fn parse_key(key: &str) -> Result<Key, String> {
 /// IHUI_COMPUTER_USE_ENABLED 同型)。
 fn computer_control_enabled() -> bool {
     matches!(std::env::var("IHUI_DESKTOP_COMPUTER_CONTROL").as_deref(), Ok("1"))
+        || desktop_skydive_settings::computer_control_enabled()
 }
 
 fn require_computer_control() -> Result<(), String> {
@@ -1969,7 +1970,7 @@ fn require_computer_control() -> Result<(), String> {
         Ok(())
     } else {
         Err(
-            "电脑控制未启用:请在桌面端配置 IHUI_DESKTOP_COMPUTER_CONTROL=1 并重启(agent-control 功能需要;默认关闭以防网页脚本滥用键鼠/截屏)"
+            "电脑控制未启用:请在本机桌面端设置页开启「电脑控制」,或配置 IHUI_DESKTOP_COMPUTER_CONTROL=1 并重启(agent-control 功能需要;默认关闭以防网页脚本滥用键鼠/截屏)"
                 .into(),
         )
     }
@@ -9351,6 +9352,7 @@ pub fn run() {
             desktop_hud_window::desktop_hud_status,
             desktop_hud_window::desktop_hud_action,
             desktop_skydive_settings::desktop_skydive_settings_get,
+            desktop_skydive_settings::desktop_skydive_settings_set_computer_control,
             desktop_quick_commands::desktop_quick_command_parse,
             desktop_quick_commands::desktop_quick_command_execute,
             clipboard_get,

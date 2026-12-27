@@ -362,6 +362,24 @@
         </p>
       </section>
 
+      <section class="card" aria-labelledby="title-computer-control">
+        <div class="card-title">
+          <h2 id="title-computer-control">电脑控制</h2>
+          <span class="hint">默认关闭，仅本机设置页可开启</span>
+        </div>
+        <div class="seg" role="radiogroup" aria-labelledby="title-computer-control">
+          <button type="button" data-computer-control="false" role="radio" aria-checked="false">
+            <strong>关闭</strong><span>不允许读屏与键鼠操作</span>
+          </button>
+          <button type="button" data-computer-control="true" role="radio" aria-checked="false">
+            <strong>开启</strong><span>允许智能体读屏与键鼠操作</span>
+          </button>
+        </div>
+        <p class="note">
+          开启后桌面端会在下一次能力上报（约 1 分钟内）向服务端申报电脑控制动作；只在本机设置窗口可切换，网页脚本无权开启。关闭后立即停止申报，并在下次上报时撤回。
+        </p>
+      </section>
+
       <section class="card" aria-labelledby="title-corner">
         <div class="card-title">
           <h2 id="title-corner">协作条位置</h2>
