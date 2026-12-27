@@ -3,8 +3,6 @@
 
 'use client'
 
-import * as React from 'react'
-
 interface RemoteConnectGuideProps {
   show: boolean
   onRefresh: () => void
