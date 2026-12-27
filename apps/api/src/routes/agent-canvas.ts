@@ -52,6 +52,7 @@ import {
   DOCUMENT_TEXT_EXTS,
   OfficeConversionError,
   UnsupportedFormatError,
+  decodePlainTextBuffer,
   extractDocumentText,
   FileTooLargeError,
 } from '../services/document-text-extract.js'
@@ -694,16 +695,7 @@ export const agentCanvasRoutes: FastifyPluginAsync = async (server) => {
         canvasFileNameFromUrl(fileUrl)
       mimeType = trimmedField(body.mimeType) || mimeType
       const ext = canvasFileExtOf(fileName)
-      if (!ext || !DOCUMENT_TEXT_EXTS.has(ext)) {
-        return reply
-          .status(400)
-          .send(
-            error(
-              400,
-              `文件格式 .${ext || '(无后缀)'} 暂不支持提取纯文本；请在画布文件节点中打开统一文件查看器查看，或在节点中下载后转换`,
-            ),
-          )
-      }
+      const isKnownTextExt = ext !== '' && DOCUMENT_TEXT_EXTS.has(ext)
       const diskPath = resolveUploadedDiskPath(fileUrl)
       if (!diskPath) {
         return reply.status(400).send(error(400, '仅支持读取本系统上传的文件（/uploads/... 地址）'))
@@ -719,7 +711,31 @@ export const agentCanvasRoutes: FastifyPluginAsync = async (server) => {
       }
       try {
         const buffer = await readFile(diskPath)
-        const fullText = (await extractDocumentText(buffer, fileName, mimeType)).trim()
+        let fullText: string
+        if (isKnownTextExt) {
+          try {
+            fullText = (await extractDocumentText(buffer, fileName, mimeType)).trim()
+          } catch (err) {
+            if (!(err instanceof UnsupportedFormatError)) throw err
+            const plain = decodePlainTextBuffer(buffer)
+            if (plain === null) throw err
+            fullText = plain.trim()
+          }
+        } else {
+          // 任意未登记扩展名的纯文本/代码/配置/日志:按内容判定后直接读取,无需逐格式写表。
+          const plain = decodePlainTextBuffer(buffer)
+          if (plain === null) {
+            return reply
+              .status(400)
+              .send(
+                error(
+                  400,
+                  `文件 .${ext || '(无后缀)'} 是二进制或非 UTF-8/UTF-16 文本，暂不支持提取正文；请在画布文件节点中打开统一文件查看器查看`,
+                ),
+              )
+          }
+          fullText = plain.trim()
+        }
         if (!fullText) {
           return reply.status(422).send(error(422, '文件未提取到正文文本'))
         }

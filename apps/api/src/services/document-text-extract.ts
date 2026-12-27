@@ -15,7 +15,12 @@
 
 import { createHash } from 'node:crypto'
 import { AI_ANALYZE_EXTS, fileExtOf } from '@ihui/shared/utils'
-import { parseDocument, FileTooLargeError, UnsupportedFormatError } from './document-parser.js'
+import {
+  decodePlainTextBuffer,
+  parseDocument,
+  FileTooLargeError,
+  UnsupportedFormatError,
+} from './document-parser.js'
 import {
   convertOfficeToPdf,
   OFFICE_CONVERT_INPUT_EXTS,
@@ -104,6 +109,6 @@ export function clearDocumentTextCache(): void {
 }
 
 /** 给调用方判断错误类型用;不在本模块重新包一层错误类,避免第二套错误判据。 */
-export { FileTooLargeError, UnsupportedFormatError, OfficeConversionError }
+export { FileTooLargeError, UnsupportedFormatError, OfficeConversionError, decodePlainTextBuffer }
 export type { OfficeConversionError as OfficeConversionErrorType }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
