@@ -26,6 +26,13 @@ import {
   type RemoteQualityTier,
 } from '@ihui/shared/constants/remote-quality-controller'
 import {
+  REMOTE_UI_PREFS_STORAGE_KEY,
+  mergeRemoteUiPreferences,
+  parseRemoteUiPreferences,
+  serializeRemoteUiPreferences,
+  type RemoteUiPreferences,
+} from '@ihui/shared/constants/remote-preferences'
+import {
   QUALITY_PRESETS,
   base64ToBytes,
   type MonitorInfo,
@@ -63,6 +70,15 @@ export default function RemotePage() {
   const [quality, setQuality] = React.useState<QualityKey>('smooth')
   // 自动画质默认从流畅档开始、上限高清档；用户手动选档后锁定为手动，不再自动覆盖。
   const qualityAutoRef = React.useRef(createRemoteQualityState('smooth', 'hd'))
+  const persistUiPrefs = React.useCallback((patch: RemoteUiPreferences) => {
+    try {
+      const current = parseRemoteUiPreferences(window.localStorage.getItem(REMOTE_UI_PREFS_STORAGE_KEY))
+      const next = mergeRemoteUiPreferences(current, patch)
+      window.localStorage.setItem(REMOTE_UI_PREFS_STORAGE_KEY, serializeRemoteUiPreferences(next))
+    } catch {
+      // 隐私模式/禁用存储时静默降级，不影响远程控制
+    }
+  }, [])
   const [monitor, setMonitor] = React.useState(0)
   const [monitors, setMonitors] = React.useState<MonitorInfo[]>([])
   // 被控端自报的能力表（ready.caps）。空数组 = 旧版被控端没报，按"全都试"处理，不藏按钮。
@@ -665,12 +681,13 @@ export default function RemotePage() {
       }
       if (markManual) {
         qualityAutoRef.current = lockRemoteQuality(qualityAutoRef.current, key as RemoteQualityTier)
+        persistUiPrefs({ quality: key as RemoteQualityTier })
       }
       setQuality(key)
       // 档位变了必须重建管线：force=true 跳过 1.5 秒去重
       sendStart(true)
     },
-    [sendStart],
+    [persistUiPrefs, sendStart],
   )
 
   const applyQuality = React.useCallback(
@@ -776,6 +793,37 @@ export default function RemotePage() {
   React.useEffect(() => {
     touchModeRef.current = touchMode
   }, [touchMode])
+  // 恢复上次手动选定的画质与触控模式；只读白名单字段，不涉及登录凭据。
+  React.useEffect(() => {
+    try {
+      const saved = parseRemoteUiPreferences(window.localStorage.getItem(REMOTE_UI_PREFS_STORAGE_KEY))
+      if (saved.quality) {
+        const preset = QUALITY_PRESETS[saved.quality]
+        if (preset) {
+          qualityRef.current = {
+            fps: preset.fps,
+            bitrateMbps: preset.bitrateMbps,
+            width: preset.width,
+          }
+          qualityAutoRef.current = lockRemoteQuality(
+            createRemoteQualityState(saved.quality, saved.quality),
+            saved.quality as RemoteQualityTier,
+          )
+          setQuality(saved.quality)
+        }
+      }
+      if (saved.touchMode) setTouchMode(saved.touchMode)
+    } catch {
+      // 存储不可用按默认值
+    }
+  }, [])
+  const changeTouchMode = React.useCallback(
+    (mode: TouchMode) => {
+      setTouchMode(mode)
+      persistUiPrefs({ touchMode: mode })
+    },
+    [persistUiPrefs],
+  )
   useRemoteGestures({
     canvasRef,
     videoRef,
@@ -1124,7 +1172,7 @@ export default function RemotePage() {
         immersive={immersive}
         isPhoneUi={isPhoneUi}
         touchMode={touchMode}
-        setTouchMode={setTouchMode}
+        setTouchMode={changeTouchMode}
         zoom={zoom}
         setZoom={setZoom}
         setPan={setPan}
@@ -1174,7 +1222,7 @@ export default function RemotePage() {
           link,
           stats,
           touchMode,
-          onTouchModeChange: setTouchMode,
+          onTouchModeChange: changeTouchMode,
           zoom,
           onZoomChange: setZoom,
           onResetView: () => {
