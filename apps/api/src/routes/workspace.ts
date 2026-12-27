@@ -8,6 +8,7 @@ import { z } from 'zod'
 import {
   createReadStream,
   createWriteStream,
+  copyFileSync,
   existsSync,
   mkdirSync,
   renameSync,
@@ -23,6 +24,11 @@ import { agentRuntimeSessions } from '@ihui/database'
 import { attributeError } from '@ihui/shared/utils/error-attribution'
 import { validateUploadFile } from '../utils/file-type-validator.js'
 import { BLANK_OFFICE_KINDS, buildBlankOfficeFile, normalizeBlankFileName } from '../utils/office-blank.js'
+import {
+  buildCopyFileName,
+  normalizeFileRename,
+  uniqueFileName,
+} from '../utils/office-file-name.js'
 import {
   WORKSPACE_ROOTS_ENV,
   getRegisteredWorkspaceRoots,
@@ -51,6 +57,7 @@ import {
   getLatestVersion,
   createFileVersion,
   updateFileStorage,
+  updateFileName,
 } from '../db/workspace-queries.js'
 import { success, error } from '../utils/response.js'
 // 批量写的 affected 一律由库确认集合经唯一出口推出,不得由请求侧自算(2026-09-26 静默失真修复)
@@ -114,6 +121,16 @@ const createBlankFileSchema = z.object({
   kind: z.enum(BLANK_OFFICE_KINDS),
   name: z.string().max(120).optional(),
 })
+
+const renameFileSchema = z.object({
+  name: z.string().trim().min(1, '文件名称不能为空').max(120, '文件名称最多 120 字符'),
+})
+
+const copyFileSchema = z
+  .object({
+    name: z.string().trim().min(1).max(120).optional(),
+  })
+  .optional()
 
 const idParamSchema = z.object({ id: z.uuid({ error: '无效的 ID' }) })
 
@@ -790,6 +807,116 @@ export const workspaceRoutes: FastifyPluginAsync = async (server) => {
         attribution.failureReason === 'concurrency-limit'
       ) {
         return reply.status(503).send(error(503, '文件上传并发数已达上限,请稍后重试'))
+      }
+      throw err
+    }
+  })
+
+  // PATCH /files/:id - 重命名文件（P16，2026-12-27 立）
+  // 只改展示名：保留原扩展名，不动磁盘 blob、版本链与文件 id。
+  server.patch('/files/:id', async (request, reply) => {
+    await requireAuth(request, reply)
+    if (!request.userId) return
+    const userId = request.userId
+
+    const { id } = idParam.parse(request.params)
+    const file = await findFileById(id)
+    if (!file) {
+      return reply.status(404).send(error(404, '文件不存在'))
+    }
+
+    const project = await findProjectById(file.projectId)
+    if (!project || project.userId !== userId) {
+      return reply.status(403).send(error(403, '无权重命名该文件'))
+    }
+
+    const parsed = renameFileSchema.safeParse(request.body)
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+    }
+    const nextName = normalizeFileRename(parsed.data.name, file.name)
+    if (!nextName) {
+      return reply.status(400).send(error(400, '文件名不能为空'))
+    }
+
+    const updated = await updateFileName(id, nextName)
+    if (!updated) {
+      return reply.status(404).send(error(404, '文件不存在'))
+    }
+    return reply.send(success({ file: serializeFile(updated) }))
+  })
+
+  // POST /files/:id/copy - 创建文件副本（P16，2026-12-27 立）
+  // 复制当前 blob 为新文件记录：新 id/新路径，副本名在项目内自动去重；原文件与版本链不变。
+  server.post('/files/:id/copy', async (request, reply) => {
+    await requireAuth(request, reply)
+    if (!request.userId) return
+    const userId = request.userId
+
+    const { id } = idParam.parse(request.params)
+    const file = await findFileById(id)
+    if (!file) {
+      return reply.status(404).send(error(404, '文件不存在'))
+    }
+
+    const project = await findProjectById(file.projectId)
+    if (!project || project.userId !== userId) {
+      return reply.status(403).send(error(403, '无权复制该文件'))
+    }
+    if (!existsSync(file.path)) {
+      return reply.status(404).send(error(404, '文件已被移除'))
+    }
+
+    const parsed = copyFileSchema.safeParse(request.body ?? {})
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+    }
+
+    const siblings = await listFilesByProject(file.projectId)
+    const existingNames = siblings.map((item) => item.name)
+    let copyName: string
+    if (parsed.data?.name) {
+      const desired = normalizeFileRename(parsed.data.name, file.name)
+      if (!desired) {
+        return reply.status(400).send(error(400, '文件名不能为空'))
+      }
+      copyName = uniqueFileName(desired, existingNames)
+    } else {
+      copyName = buildCopyFileName(file.name, existingNames)
+    }
+
+    ensureUploadDir()
+    const copyId = randomUUID()
+    const tmpPath = join(UPLOAD_DIR, `${copyId}.tmp`)
+    const finalPath = join(UPLOAD_DIR, copyId)
+    try {
+      copyFileSync(file.path, tmpPath)
+      renameSync(tmpPath, finalPath)
+    } catch (err) {
+      try {
+        if (existsSync(tmpPath)) unlinkSync(tmpPath)
+      } catch {
+        // ignore
+      }
+      request.log.error({ err, fileId: id }, '创建文件副本失败')
+      return reply.status(500).send(error(500, '创建副本失败，请稍后重试'))
+    }
+
+    try {
+      const copied = await createFile({
+        projectId: file.projectId,
+        name: copyName,
+        path: finalPath,
+        size: Number(file.size),
+        mimeType: file.mimeType,
+        uploadedBy: userId,
+      })
+      return reply.status(201).send(success({ file: serializeFile(copied) }))
+    } catch (err) {
+      try {
+        if (existsSync(finalPath)) unlinkSync(finalPath)
+      } catch {
+        // ignore
       }
       throw err
     }

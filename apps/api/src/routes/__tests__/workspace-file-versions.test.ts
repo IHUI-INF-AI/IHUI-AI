@@ -48,7 +48,9 @@ vi.mock('../../db/workspace-queries.js', () => ({
   getLatestVersion: q.getLatestVersion,
   createFileVersion: q.createFileVersion,
   updateFileStorage: q.updateFileStorage,
+  updateFileName: vi.fn(),
 }))
+// P16: workspace.ts 新增 updateFileName 导入，mock 必须同步导出
 
 vi.mock('../../db/file-queries.js', () => ({ canAccessFile: q.canAccessFile }))
 

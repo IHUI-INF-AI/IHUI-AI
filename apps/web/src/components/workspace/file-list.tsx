@@ -4,7 +4,7 @@
 
 'use client'
 
-import { Download, FileText, FileCode, Eye } from 'lucide-react'
+import { Copy, Download, FileText, FileCode, Eye, Loader2, Pencil } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { formatDate } from '@/lib/date-utils'
@@ -29,9 +29,12 @@ function isConvertibleToMarkdown(name: string): boolean {
 interface FileListProps {
   files: FileItem[]
   downloadingId?: string | null
+  copyingId?: string | null
   onDownload: (file: FileItem) => void
   onDelete: (file: FileItem) => void
   onPreview?: (file: FileItem) => void
+  onRename?: (file: FileItem) => void
+  onCopy?: (file: FileItem) => void
   onConvertMarkdown?: (file: FileItem) => void
   convertingId?: string | null
 }
@@ -41,9 +44,12 @@ const formatSize = formatFileSize
 export function FileList({
   files,
   downloadingId,
+  copyingId,
   onDownload,
   onDelete,
   onPreview,
+  onRename,
+  onCopy,
   onConvertMarkdown,
   convertingId,
 }: FileListProps) {
@@ -108,6 +114,39 @@ export function FileList({
                               <Loading iconOnly size="md" className="h-4 w-4" />
                             ) : (
                               <FileCode className="h-4 w-4" />
+                            )}
+                          </Button>
+                        </span>
+                      </Tooltip>
+                    )}
+                    {onRename && (
+                      <Tooltip content={t('renameFile')}>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          data-testid={`file-rename-${file.id}`}
+                          aria-label={t('renameFile')}
+                          onClick={() => onRename(file)}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                      </Tooltip>
+                    )}
+                    {onCopy && (
+                      <Tooltip content={t('copyFile')}>
+                        <span className="inline-flex">
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            data-testid={`file-copy-${file.id}`}
+                            aria-label={t('copyFile')}
+                            onClick={() => onCopy(file)}
+                            disabled={copyingId === file.id}
+                          >
+                            {copyingId === file.id ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <Copy className="h-4 w-4" />
                             )}
                           </Button>
                         </span>
