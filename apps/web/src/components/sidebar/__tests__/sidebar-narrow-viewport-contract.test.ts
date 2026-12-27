@@ -33,6 +33,11 @@ const QUICK_ACTIONS = readFileSync(join(HERE, '..', 'SidebarQuickActions.tsx'), 
 const NAV_GROUP = readFileSync(join(HERE, '..', 'NavGroupSection.tsx'), 'utf8')
 const CUSTOM_NAV = readFileSync(join(HERE, '..', 'CustomNavSection.tsx'), 'utf8')
 const HEADER = readFileSync(join(HERE, '..', 'SidebarHeader.tsx'), 'utf8')
+const OVERLAY_STACK = readFileSync(join(WEB_ROOT, 'src', 'lib', 'overlay-stack.ts'), 'utf8')
+const DROPDOWN_MENU = readFileSync(
+  join(WEB_ROOT, 'src', 'components', 'ui', 'dropdown-menu.tsx'),
+  'utf8',
+)
 const USER_ROW = readFileSync(join(HERE, '..', 'SidebarUserRow.tsx'), 'utf8')
 const CHAT_HISTORY = readFileSync(join(HERE, '..', '..', 'sidebar-chat-history.tsx'), 'utf8')
 const SIDEBAR_SOURCES = [
@@ -74,7 +79,9 @@ describe('侧栏窄视口契约(手机不得整条消失)', () => {
   it('⑤ 收回/打开按钮全断点归位侧栏头部（<640 也在侧栏内），顶栏不再出汉堡', () => {
     // 2026-12-27 李总实报：侧边栏收回/打开按钮不应变到顶栏标签栏显示。
     expect(SIDEBAR).not.toContain("useMediaQuery('(max-width: 639px)')")
-    expect(SIDEBAR).toContain('const canToggleCollapsed = !isNarrowViewport || Boolean(onOpenMobile)')
+    expect(SIDEBAR).toContain(
+      'const canToggleCollapsed = !isNarrowViewport || Boolean(onOpenMobile)',
+    )
     expect(SIDEBAR).toContain('onToggleCollapse={handleToggleCollapse}')
     expect(SIDEBAR).toContain('canToggle={canToggleCollapsed}')
     expect(SIDEBAR).toContain('onOpenMobile?.()')
@@ -162,6 +169,29 @@ describe('侧栏窄视口契约(手机不得整条消失)', () => {
     // 2026-12-27 线上实测：抽屉首次打开后 logo 的 img.complete=false、naturalWidth=0；
     // 手动改 eager 后立即解码为 240×77。抽屉只在首次打开才挂载，eager 不增加首屏成本。
     expect(HEADER).toMatch(/<ThemeLogo[\s\S]{0,260}?loading="eager"/)
+  })
+
+  it('⑬ 移动抽屉打开必须圈闭焦点、关闭还原到侧栏展开按钮，并与 Esc 层栈共用层 id', () => {
+    // 2026-12-27 线上实测：打开后 activeElement=BODY，Tab 第 46 次逃到顶栏搜索按钮，关闭不还原。
+    // 接线锁：Sidebar 用 useFocusTrap 接管抽屉；展开按钮带 data-sidebar-toggle 作为关闭恢复目标；
+    // 关闭按钮带 data-autofocus 作为打开首焦点；层 id 单一来源在 overlay-stack.ts，GlobalShell 不得再自建。
+    expect(SIDEBAR).toContain('useFocusTrap(mobileDrawerRef, mobileOpen && mobileMounted')
+    expect(SIDEBAR).toContain('overlayId: MOBILE_MENU_OVERLAY_ID')
+    expect(SIDEBAR).toContain('restoreFocus: restoreDrawerFocus')
+    expect(SIDEBAR).toContain("querySelector<HTMLElement>('[data-sidebar-toggle]')")
+    expect(SIDEBAR).toContain('ref={desktopSidebarRef}')
+    expect(SIDEBAR).toContain('ref={mobileDrawerRef}')
+    expect(SIDEBAR).toContain('tabIndex={-1}')
+    expect(HEADER).toContain('data-autofocus=""')
+    expect(HEADER.match(/data-sidebar-toggle=""/g)?.length ?? 0).toBe(2)
+    expect(OVERLAY_STACK).toContain(
+      "export const MOBILE_MENU_OVERLAY_ID = 'global-shell-mobile-menu'",
+    )
+    expect(GLOBAL_SHELL).not.toContain('const MOBILE_MENU_OVERLAY_ID')
+    expect(GLOBAL_SHELL).toContain('MOBILE_MENU_OVERLAY_ID')
+    // 抽屉内的用户菜单是 Radix Dropdown：必须接同一层栈，否则打开菜单时圈闭会把焦点抢回抽屉。
+    expect(DROPDOWN_MENU).toContain('mergeEscStackRef')
+    expect(DROPDOWN_MENU).toContain('guardEscKeyDown')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -177,6 +177,7 @@ export function SidebarHeader({
             onClick={onCloseMobile}
             className={cn(SIDEBAR_TOGGLE_BTN_CLASS, 'group/toggle')}
             aria-label={tc('close')}
+            data-autofocus=""
           >
             {/* 2026-09-05:图标 14px→20px(h-5 w-5),与桌面端折叠按钮 2026-08-01 用户要求"图标加大"对齐,
                 移动端触屏更易辨识/命中 */}
@@ -260,6 +261,7 @@ export function SidebarHeader({
                 onClick={onToggleCollapse}
                 className={cn(SIDEBAR_TOGGLE_BTN_CLASS, 'group/toggle')}
                 aria-label={t('expand')}
+                data-sidebar-toggle=""
               >
                 <PanelLeftRounded open className="h-5 w-5" nudge={SIDEBAR_ARROW_NUDGE_RIGHT} />
               </Button>
@@ -358,6 +360,7 @@ export function SidebarHeader({
             // 按钮恒 flex(旧规则曾在 640-1023px 把按钮藏成空白)
             className={cn(SIDEBAR_TOGGLE_BTN_CLASS, 'group/toggle')}
             aria-label={t('collapse')}
+            data-sidebar-toggle=""
           >
             {/* 图标 20px (h-5 w-5),2026-08-01 用户要求加大 */}
             <PanelLeftRounded className="h-5 w-5" nudge={SIDEBAR_ARROW_NUDGE_LEFT} />

@@ -9,7 +9,7 @@ import * as React from 'react'
 import { usePathname } from 'next/navigation'
 import dynamic from 'next/dynamic'
 import { cn } from '@/lib/utils'
-import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
+import { MOBILE_MENU_OVERLAY_ID, isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { SIDEBAR_WIDTH, Sidebar } from '@/components/sidebar'
 import { Skeleton } from '@/components/ui/skeleton'
 import { TooltipProvider } from '@/components/feedback/Tooltip'
@@ -19,9 +19,6 @@ import { AIQuestionAutoOpen } from '@/components/ai/ai-question-auto-open'
 // 移动端实时语音常驻入口(2026-12-03):桌面输入框整片挂在 ai-panel-root(hidden min-[640px]:block),
 // 手机宽度下连按钮一起被 display:none,必须挂在面板树之外才有得点。
 import { MobileVoiceFab } from '@/components/chat/mobile-voice-fab'
-
-/** 层栈 id(见 @/lib/overlay-stack):移动端菜单的 Esc 只在栈顶时被消费 */
-const MOBILE_MENU_OVERLAY_ID = 'global-shell-mobile-menu'
 
 type IdleCallbackWindow = Window & {
   requestIdleCallback?: (cb: () => void, opts?: { timeout?: number }) => number

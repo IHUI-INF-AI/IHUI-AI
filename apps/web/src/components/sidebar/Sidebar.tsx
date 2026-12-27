@@ -12,6 +12,8 @@ import { ChevronDown } from 'lucide-react'
 import { cn, prefersReducedMotion } from '@/lib/utils'
 import { useNavigationStore, useOptimisticNavStore } from '@/stores/navigation'
 import { useMediaQuery } from '@/hooks/use-media-query'
+import { useFocusTrap } from '@/hooks/use-focus-trap'
+import { MOBILE_MENU_OVERLAY_ID } from '@/lib/overlay-stack'
 import type { SidebarChatHistoryProps } from '@/components/sidebar-chat-history'
 import {
   NAV_GROUPS,
@@ -262,6 +264,20 @@ const Sidebar = React.memo(function Sidebar({
   //   让 CSS transition 播放滑入动画;此后保持挂载,开合动画与旧实现一致。
   const [mobileMounted, setMobileMounted] = React.useState(false)
   const [mobileEntered, setMobileEntered] = React.useState(false)
+
+  // 2026-12-27 移动抽屉焦点圈闭（李总「彻底根治」）：
+  // 打开即把焦点移入抽屉、Tab 首尾循环不逃到顶栏/正文、关闭后还原到侧栏头部的展开按钮。
+  // 传 MOBILE_MENU_OVERLAY_ID 与 Esc 层栈共用 id：抽屉内再开 Dropdown/Dialog 时自动让位。
+  const desktopSidebarRef = React.useRef<HTMLElement>(null)
+  const mobileDrawerRef = React.useRef<HTMLElement>(null)
+  const restoreDrawerFocus = React.useCallback(
+    () => desktopSidebarRef.current?.querySelector<HTMLElement>('[data-sidebar-toggle]') ?? null,
+    [],
+  )
+  useFocusTrap(mobileDrawerRef, mobileOpen && mobileMounted, {
+    overlayId: MOBILE_MENU_OVERLAY_ID,
+    restoreFocus: restoreDrawerFocus,
+  })
 
   // 挂载闩:首次打开前不挂载,首次打开后保持挂载(供后续开合动画)
   React.useEffect(() => {
@@ -631,6 +647,7 @@ const Sidebar = React.memo(function Sidebar({
         // 移动抽屉 aside(line ~2249)不设 id,保证 DOM id 唯一,
         // 测试可用 aside#main-sidebar 精准锁定桌面侧边栏(避免 strict mode violation)。
         id={id}
+        ref={desktopSidebarRef}
         aria-label={t('mainNav')}
         // 2026-12-27 抽屉打开时桌面侧栏被遮罩压住：整体 inert + 对辅助技术隐藏，
         // 键盘 Tab 与读屏不再进到遮罩后面的重复导航里。
@@ -727,6 +744,7 @@ const Sidebar = React.memo(function Sidebar({
           - 2026-09-02 P2 优化:mobileMounted 懒挂载(见上),SSR/首屏不含移动导航副本 */}
       {mobileMounted && (
         <aside
+          ref={mobileDrawerRef}
           // 2026-12-27 隐性可访问性修复：抽屉首次打开后关闭仍留在 DOM 里（-translate-x-full 移出屏幕），
           // 旧写法永远挂着 role="dialog" aria-modal="true"，里面的链接/按钮也一直可被 Tab 聚焦。
           // 关闭态整体 inert + aria-hidden，并摘掉对话框语义；打开态才恢复 dialog/aria-modal。
@@ -735,12 +753,13 @@ const Sidebar = React.memo(function Sidebar({
           aria-modal={mobileOpen ? true : undefined}
           aria-label={t('mainNav')}
           role={mobileOpen ? 'dialog' : undefined}
+          tabIndex={-1}
           className={cn(
             // 2026-07-31 第十七次微调(用户反馈"底部语言/通知/登录按钮没显示在侧边栏底部"):
             // 改 overflow-y-auto → overflow-hidden,让 nav 自己处理 overflow-y-auto
             // 之前 aside 整体 overflow-y-auto,内容超长时 footer 被推下屏幕外不可见
             // 现在 footer (shrink-0) 固定在底部,nav (flex-1 overflow-y-auto) 独立滚动
-            'fixed inset-y-0 left-0 z-modal flex flex-col overflow-hidden bg-background shadow-elevation-xl transition-transform duration-200 ease-out min-[1024px]:hidden',
+            'fixed inset-y-0 left-0 z-modal flex flex-col overflow-hidden bg-background shadow-elevation-xl transition-transform duration-200 ease-out outline-none min-[1024px]:hidden',
             mobileEntered ? 'translate-x-0' : '-translate-x-full',
           )}
           style={{
