@@ -91,4 +91,9 @@
   - 三处消费方改走同一份：`MasterSessionTaskRow.tsx`（会话任务坞「日志」仍取最近 4 步，数据仍是 `/api/agent-registry/runs/{id}/logs` 的 step 日志）、`shared-master-tasks-run-detail.tsx`（任务详情「执行明细」）、`WebMasterTasksPanel.tsx`（我的任务展开行，移除随之不再用的 `ChevronRight` 导入）。
   - 复用既有实现零新增文案键：状态词走 `masterRunLabels`（`masterStatusLabelKey`）、智能体名走共享层 `agentDisplayName`（英文角色名译中文）、耗时走共享层 `@ihui/shared/master` 的 `executionDurationLabel`；未新增接口与 HTTP 动作。
   - 测试：新增 `master-run-step-timeline.test.tsx` 3 条（顺序/名字/状态/耗时、色点语义档、兜底与缺字段不补造），`MasterSessionTasks.test.tsx` 追加 1 条日志画成时间线；与 `SharedMasterTasksRunDetail.test.tsx`、`WebMasterTasksPanel.recap.test.tsx` 合计 4 文件 22 passed；隔离临时 tsconfig 跑 tsc 本轮 7 文件 0 条；真实页面（localhost:8801/master?view=tasks，系统管理员，1280×960）点「已成功 · 分别总结三份周报」详情，「执行明细」真实画出绿点竖线时间线（开发工程师 · 已成功 · 22 秒 / 26 秒 / 10 秒）。
-- **下一步（未动）**：P2-3（巨组件拆分）、P3（三端逐项对账）。
+- **P3 已落地（2026-12-27，三端入口逐项对账 + 小程序补漏）**：按共享入口目录 20 枚键（artifacts + 手机抽屉 19 枚）逐枚核对三端是否点到、落到真页面——
+  - 对账结果：Web 桌面 14 枚快捷入口（常驻 4 + 更多三组）落到 `/master?view=*`、`/master/approvals`、`/subagents`、`/orchestration`、`/agent-runtime`、`/agent-timeline`，其余 6 枚由驾驶舱/会话条原生控件承载（值班汇报 `MasterReportInbox`、组织架构 `MasterOrgChart`、记忆/沟通偏好/操作记录三弹窗、历史对话 `MasterSessionHistoryDropdown`）；RN 的 15 个原生目标路由全部登记在 `RootNavigator`；小程序的 15 个分包页面全部登记在 `app.config.ts` 且页面文件均存在。
+  - 查出并修掉的缺口：小程序宿主 `apps/miniapp-taro/src/pages/master/index.tsx` 漏传 `request`，而共享浮层 `master-screen-overlays.tsx` 用 `onOpenOperationLog={request ? toggleOperationLog : undefined}` 控行 → 小程序「更多」抽屉静默少一行「操作记录」；现补 `request={request}`（与 RN 宿主同一条 `masterChatRequest`），两端 19 项一致。RN 宿主本已传 `request`，其余入口三端无缺。
+  - 防回归：新增 `packages/app/src/features/master/__tests__/master-more-all-entries.test.tsx` 4 条——共享分组 19 枚键与展示词一一对应且宿主给齐回调时一行不少；点「操作记录」先关抽屉再开审计面板；未注入时整行不出现、不留空按钮；RN 与小程序两个宿主源码必须含 19 项入口各自的 prop 注入标记（漏一行即红）。该文件 4 passed。
+  - 新发现（留待下一批，本轮未动）：Web 手机网页版 `/m/master` 页头只有 14 枚快捷入口 + 「操作记录」，缺值班汇报 / 组织架构 / 记忆 / 沟通偏好 / 历史对话 5 项（桌面 Web 由驾驶舱原生控件承载，手机网页版尚未搬齐）。
+- **下一步（未动）**：P2-3（巨组件拆分）、Web 手机网页版 `/m/master` 补齐 5 项观察设置入口。
