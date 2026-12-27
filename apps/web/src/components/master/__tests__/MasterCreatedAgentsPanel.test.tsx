@@ -118,6 +118,9 @@ let unifiedFail = false
 // 复现“定义曾被停用”：第二次点接进调度时服务端返回 reactivated，而不是 created。
 let linkReactivated = false
 let failDisableIds: string[] = []
+// 切页签竞态回归用：把回收站请求挂在门外，等断言完再放行。
+let holdDeletedDefinitions = false
+let releaseDeletedDefinitions: (() => void) | null = null
 let unifiedPayload = {
   items: [
     {
@@ -178,6 +181,8 @@ beforeEach(() => {
   unifiedFail = false
   linkReactivated = false
   failDisableIds = []
+  holdDeletedDefinitions = false
+  releaseDeletedDefinitions = null
   unifiedPayload = {
     ...unifiedPayload,
     items: [...baseUnifiedItems],
@@ -203,6 +208,25 @@ beforeEach(() => {
         return ok(unifiedPayload)
       }
       if (url.includes('/definitions?mine=1')) {
+        if (url.includes('status=deleted')) {
+          if (holdDeletedDefinitions) {
+            await new Promise<void>((resolve) => {
+              releaseDeletedDefinitions = resolve
+            })
+          }
+          return ok({
+            items: [
+              {
+                ...activeDefinition,
+                id: 'd-deleted',
+                name: 'deleted-agent',
+                displayName: '已删除助手',
+                status: 'deleted',
+              },
+            ],
+            total: 1,
+          })
+        }
         return ok({ items: definitionItems, total: definitionItems.length })
       }
       // 工作台条目「接进总管调度」：成功后同一条目变成已接、并给出定义名。
@@ -748,6 +772,24 @@ describe('MasterCreatedAgentsPanel', () => {
     await waitFor(() => {
       expect(calls.some((call) => call.url.includes('/restore'))).toBe(true)
     })
+  })
+
+  it('切到回收站先收起在用的清单并显示读取骨架，不让旧数据串页签', async () => {
+    holdDeletedDefinitions = true
+    render(<MasterCreatedAgentsPanel />)
+
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: '回收站' }))
+
+    // 回收站回包还没到，旧页签的卡片必须先让位给读取骨架。
+    expect(screen.queryByText('内容策划助手')).toBeNull()
+    expect(screen.getByRole('status').textContent).toContain('正在读取你创建的智能体')
+    await waitFor(() => expect(releaseDeletedDefinitions).not.toBeNull())
+    releaseDeletedDefinitions?.()
+
+    await waitFor(() => expect(screen.getAllByText('已删除助手').length).toBeGreaterThan(0))
+    expect(screen.queryByText('内容策划助手')).toBeNull()
+    expect(screen.getByRole('button', { name: /恢复/ })).toBeTruthy()
   })
 
   it('点编辑会先拉定义详情，再把编辑抽屉打开', async () => {

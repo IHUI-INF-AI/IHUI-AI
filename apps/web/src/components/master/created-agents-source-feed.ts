@@ -28,6 +28,8 @@ export function useCreatedAgentsSourceFeed({
   /** 上一次写入状态的定义清单（2026-12-23 性能）：5 秒轮询多数拍内容一字未变，
    *  用它做同比，内容不变就不 setDefinitions，避免每 5 秒把整块面板重渲染一遍。 */
   const definitionsRef = useRef<AgentDefinitionView[]>([])
+  /** 每次取数发一个递增序号（2026-12-27）：切页签/刷新时旧请求晚回不能覆盖新页签的清单。 */
+  const loadSeqRef = useRef(0)
   // 首帧就按“还在读取”呈现：初始 false 会让空清单抢在首拍请求之前先渲染一帧
   // “还没有你自己的智能体”，和总账已读出的数量自相矛盾；读完后由 load 的 finally 关掉。
   const [loading, setLoading] = useState(true)
@@ -57,6 +59,7 @@ export function useCreatedAgentsSourceFeed({
 
   const load = useCallback(
     async (silent = false) => {
+      const seq = ++loadSeqRef.current
       // all 视图也要一份注册表明细：卡片上的对话/编辑/停用/删除要靠它带 version 与 isBuiltin。
       if (!silent) setLoading(true)
       try {
@@ -69,6 +72,7 @@ export function useCreatedAgentsSourceFeed({
         const defs = await api<{ items?: AgentDefinitionView[] } | null>(
           `/api/agent-registry/definitions?mine=1&limit=${limit}${suffix}`,
         )
+        if (seq !== loadSeqRef.current) return
         const nextItems = defs?.items ?? []
         // 2026-12-23 性能：5 秒轮询回来的绝大多数拍内容一字未变。旧写法每拍都
         // setDefinitions(新数组) + setUpdatedAt(new Date())，整块面板连同卡片重渲染
@@ -85,9 +89,9 @@ export function useCreatedAgentsSourceFeed({
         const now = new Date()
         setUpdatedAt((prev) => nextUpdatedAt(prev, !same, now))
       } catch (err) {
-        setError(describeMasterError(err, loadFailedText))
+        if (seq === loadSeqRef.current) setError(describeMasterError(err, loadFailedText))
       } finally {
-        if (!silent) setLoading(false)
+        if (seq === loadSeqRef.current) setLoading(false)
       }
     },
     [loadFailedText, view],
@@ -195,8 +199,15 @@ export function useCreatedAgentsSourceFeed({
     { active: false, idleMs: view === 'all' ? 15_000 : 5_000, resetKey: view },
   )
 
+  const clearDefinitions = useCallback(() => {
+    // 切页签收场要和同比基准一起清，否则清空后第一拍相同内容会被误判“没变化”而不写回。
+    definitionsRef.current = []
+    setDefinitions([])
+  }, [])
+
   return {
     definitions,
+    clearDefinitions,
     loading,
     error,
     updatedAt,

@@ -27,9 +27,17 @@ import { CreatedAgentsDuplicateNotice } from './created-agents-duplicate-notice'
 export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
   const t = useTranslations('createdAgents')
   const switchView = (view: 'active' | 'deleted' | 'all') => {
+    const changed = view !== ctx.view
     ctx.setView(view)
     ctx.setSelected(new Set())
     ctx.setBulkReceipt(null)
+    if (changed) {
+      // 切页签先收起上一页签的旧清单并进入读取态，避免「回收站」短暂挂着在用的卡片。
+      ctx.setError('')
+      ctx.clearDefinitions()
+      ctx.setUpdatedAt(null)
+      ctx.setLoading(true)
+    }
   }
   return (
     <>
