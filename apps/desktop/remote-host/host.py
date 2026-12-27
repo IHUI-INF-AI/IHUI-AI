@@ -400,6 +400,22 @@ def clipboard_text_allowed(text: str) -> bool:
     return isinstance(text, str) and 0 < len(text) <= CLIP_TEXT_LIMIT
 
 
+def unique_remote_upload_path(directory: str, raw_name: str) -> str:
+    """生成不覆盖已有文件的安全上传路径：去路径分隔符/控制字符，重名追加 (1)(2)。"""
+    cleaned = "".join(ch for ch in str(raw_name or "") if ch >= " " and ch not in '/\\:*?"<>|')
+    base = os.path.basename(cleaned).strip().strip(".") or "upload.bin"
+    os.makedirs(directory, exist_ok=True)
+    candidate = os.path.join(directory, base)
+    if not os.path.exists(candidate):
+        return candidate
+    stem, ext = os.path.splitext(base)
+    for index in range(1, 10001):
+        candidate = os.path.join(directory, f"{stem} ({index}){ext}")
+        if not os.path.exists(candidate):
+            return candidate
+    return os.path.join(directory, f"{stem}-{int(time.time() * 1000)}{ext}")
+
+
 def write_clipboard_text(text: str) -> bool:
     """把控制端剪贴板写进 Windows 剪贴板；失败返回 False，不抛异常。"""
     if not clipboard_text_allowed(text):
@@ -2595,10 +2611,9 @@ async def run(
                     )
                     continue
                 try:
-                    os.makedirs(REMOTE_FILE_DIR, exist_ok=True)
-                    target = os.path.join(REMOTE_FILE_DIR, name)
+                    target = unique_remote_upload_path(REMOTE_FILE_DIR, name)
                     uploads[file_id] = {"fh": open(target, "wb"), "path": target, "bytes": 0}
-                    print(f"[host] 接收文件 {name}", flush=True)
+                    print(f"[host] 接收文件 {os.path.basename(target)}", flush=True)
                 except Exception as exc:  # noqa: BLE001
                     await main_ws.send(json.dumps({"type": "file_error", "id": file_id, "message": str(exc)}))
             elif kind == "file_chunk":

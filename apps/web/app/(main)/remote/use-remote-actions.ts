@@ -124,13 +124,14 @@ export function useRemoteActions(ctx: RemoteActionsContext) {
       const id = window.crypto?.randomUUID?.() ?? String(Date.now())
       setTransfer({ name: file.name, pct: 0, note: tr('uploading') })
       sendJson({ type: 'file_begin', id, name: file.name, size: file.size })
-      const buffer = new Uint8Array(await file.arrayBuffer())
-      const chunk = 128 * 1024
-      for (let off = 0; off < buffer.length; off += chunk) {
-        sendJson({ type: 'file_chunk', id, data: bytesToBase64(buffer.subarray(off, off + chunk)) })
+      // 逐片从磁盘切片读取，不再把最高 200MB 的整文件一次性读进内存导致标签页卡顿/OOM。
+      const chunk = 64 * 1024
+      for (let off = 0; off < file.size; off += chunk) {
+        const part = new Uint8Array(await file.slice(off, off + chunk).arrayBuffer())
+        sendJson({ type: 'file_chunk', id, data: bytesToBase64(part) })
         setTransfer({
           name: file.name,
-          pct: Math.min(99, Math.round(((off + chunk) / buffer.length) * 100)),
+          pct: Math.min(99, Math.round(((off + part.length) / file.size) * 100)),
           note: tr('uploading'),
         })
         // 让出主线程，否则连续 base64 会让画面卡住
