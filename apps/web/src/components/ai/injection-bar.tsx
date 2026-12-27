@@ -147,7 +147,7 @@ export function ContextAssemblyBar({
           {t('injectionAssemblyBadge', { count: injections.length })}
         </span>
         <span
-          className="shrink-0 rounded-md bg-muted px-1.5 py-px text-size-badge leading-4 text-muted-foreground"
+          className="shrink-0 rounded-md bg-muted px-1.5 py-[calc(var(--spacing-2xs)_-_1px)] text-size-badge leading-4 text-muted-foreground"
           data-testid="context-assembly-count"
         >
           {injections.length}

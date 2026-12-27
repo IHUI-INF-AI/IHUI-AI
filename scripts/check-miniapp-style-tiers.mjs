@@ -247,8 +247,9 @@ function scanText(text, table) {
     void m
     out.spaceProjectNamed++
   }
+  // 尾随 / 或 % 是分数/百分比(width: w-1/3、w-2/3),不是间距数字档,不得计成 default。
   const defSpaceCls = new RegExp(
-    `\\b(?:${TW_SPACING_CLASSES.map((c) => esc(c)).join('|')})-(\\d+(?:\\.\\d+)?)\\b`,
+    `\\b(?:${TW_SPACING_CLASSES.map((c) => esc(c)).join('|')})-(\\d+(?:\\.\\d+)?)(?![\\d./%])\\b`,
     'g',
   )
   for (const m of text.matchAll(defSpaceCls)) {

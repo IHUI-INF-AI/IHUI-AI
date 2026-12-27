@@ -40,7 +40,7 @@
 .image-gen-create-chip {
   flex: 1;
   min-width: 180rpx;
-  height: 72rpx;
+  height: var(--glyph-lg);
   line-height: 72rpx;
   margin: 0;
   padding: 0 var(--spacing-sm);
@@ -59,7 +59,7 @@
 
 .image-gen-create-primary,
 .image-gen-create-secondary {
-  height: 88rpx;
+  height: calc(var(--spacing-2xs) * 22);
   line-height: 88rpx;
   border-radius: var(--radius-lg);
   font-size: var(--text-body);

@@ -87,7 +87,7 @@
   text-align: center;
   font-size: var(--text-body-sm);
   color: var(--color-muted-foreground);
-  padding: 60rpx 0;
+  padding: calc(var(--spacing-2xs) * 15) 0;
 }
 .wc-withdraw-btn {
   position: fixed;

@@ -292,7 +292,7 @@ export default function AgentDetailPage() {
       ) : null}
 
       {isLoading ? (
-        <div className="flex items-center justify-center py-20 text-muted-foreground">
+        <div className="flex items-center justify-center py-[calc(var(--spacing-6xl)_+_var(--spacing-lg))] text-muted-foreground">
           <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('loading')}
         </div>

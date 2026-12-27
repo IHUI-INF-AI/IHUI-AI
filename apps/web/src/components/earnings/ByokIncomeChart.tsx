@@ -54,7 +54,7 @@ export function ByokIncomeChart({ data, loading }: Props) {
               ))}
             </div>
           ) : (
-            <div className="flex h-full items-end gap-px">
+            <div className="flex h-full items-end gap-[calc(var(--spacing-2xs)_-_1px)]">
               {data.map((p, i) => {
                 const h = Math.max(4, (p.amount / max) * 100)
                 const isHover = hoverIdx === i

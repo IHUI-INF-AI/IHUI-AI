@@ -63,7 +63,7 @@ export function RegistryDefinitionDrawer({ ctx }: { ctx: RegistryConsoleData }) 
             <dd className="mt-1 break-all text-master-ink-muted">{selected.updatedAt}</dd>
           </div>
         </dl>
-        <h3 className="mt-7 text-size-caption uppercase tracking-[0.14em] text-master-ink-faint">
+        <h3 className="mt-[calc(var(--spacing-2xl)_+_var(--spacing-xs))] text-size-caption uppercase tracking-[0.14em] text-master-ink-faint">
           {t('historyVersions')}
         </h3>
         <ul className="mt-2 space-y-1 overflow-hidden rounded-lg p-1">

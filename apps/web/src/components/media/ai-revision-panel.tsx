@@ -685,7 +685,7 @@ export function AiRevisionPanel({
           <div className="min-h-0 flex-1 overflow-auto">
             {viewMode === 'split' ? (
               <div className="min-w-[42rem]">
-                <div className="sticky top-0 z-10 grid grid-cols-2 gap-px bg-background text-size-caption font-medium text-muted-foreground">
+                <div className="sticky top-0 z-10 grid grid-cols-2 gap-[calc(var(--spacing-2xs)_-_1px)] bg-background text-size-caption font-medium text-muted-foreground">
                   <div className="px-3 py-1.5">{t('reviseOriginal')}</div>
                   <div className="px-3 py-1.5">{t('reviseRevised')}</div>
                 </div>
@@ -695,7 +695,7 @@ export function AiRevisionPanel({
                     <React.Fragment key={`${row.op}-${index}`}>
                       <div
                         className={cn(
-                          'font-[weight:inherit] grid grid-cols-2 gap-px text-label leading-relaxed',
+                          'font-[weight:inherit] grid grid-cols-2 gap-[calc(var(--spacing-2xs)_-_1px)] text-label leading-relaxed',
                           row.op === 'delete' && 'bg-rose-50/80 dark:bg-rose-950/20',
                           row.op === 'insert' && 'bg-emerald-50/80 dark:bg-emerald-950/20',
                         )}

@@ -625,7 +625,7 @@ export function PermissionModePopover({
                         {tierText.title}
                       </span>
                       {opt.risk === 'high' && (
-                        <span className="rounded-md bg-amber-500/10 px-1 py-px text-size-badge font-medium uppercase tracking-wide text-amber-600 dark:text-amber-400">
+                        <span className="rounded-md bg-amber-500/10 px-1 py-[calc(var(--spacing-2xs)_-_1px)] text-size-badge font-medium uppercase tracking-wide text-amber-600 dark:text-amber-400">
                           {t('highRisk')}
                         </span>
                       )}
@@ -699,21 +699,21 @@ export function PermissionModePopover({
 
           {/* 键盘提示(2026-07-25 深化):底部小字,提醒用户可用 ↑/↓/Enter/1-3 键盘操作 */}
           <div className="flex items-center gap-1.5 px-1 pt-0.5 text-size-badge text-muted-foreground">
-            <kbd className="rounded-md border border-line-container bg-muted px-1 py-px font-mono text-size-badge">
+            <kbd className="rounded-md border border-line-container bg-muted px-1 py-[calc(var(--spacing-2xs)_-_1px)] font-mono text-size-badge">
               ↑
             </kbd>
-            <kbd className="rounded-md border border-line-container bg-muted px-1 py-px font-mono text-size-badge">
+            <kbd className="rounded-md border border-line-container bg-muted px-1 py-[calc(var(--spacing-2xs)_-_1px)] font-mono text-size-badge">
               ↓
             </kbd>
             <span>{t('kbdNavigate')}</span>
             <span className="ml-auto inline-flex items-center gap-0.5">
-              <kbd className="rounded-md border border-line-container bg-muted px-1 py-px font-mono text-size-badge">
+              <kbd className="rounded-md border border-line-container bg-muted px-1 py-[calc(var(--spacing-2xs)_-_1px)] font-mono text-size-badge">
                 1
               </kbd>
-              <kbd className="rounded-md border border-line-container bg-muted px-1 py-px font-mono text-size-badge">
+              <kbd className="rounded-md border border-line-container bg-muted px-1 py-[calc(var(--spacing-2xs)_-_1px)] font-mono text-size-badge">
                 2
               </kbd>
-              <kbd className="rounded-md border border-line-container bg-muted px-1 py-px font-mono text-size-badge">
+              <kbd className="rounded-md border border-line-container bg-muted px-1 py-[calc(var(--spacing-2xs)_-_1px)] font-mono text-size-badge">
                 3
               </kbd>
             </span>

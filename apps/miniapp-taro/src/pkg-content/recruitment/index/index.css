@@ -12,13 +12,13 @@
 .recruit-empty {
   text-align: center;
   color: var(--color-muted-foreground);
-  padding: 120rpx 0;
+  padding: calc(var(--spacing-2xs) * 30) 0;
   font-size: var(--text-body);
 }
 .recruit-header {
   position: relative;
   width: 100%;
-  height: 320rpx;
+  height: var(--glyph-decor-lg);
   background: var(--color-primary);
   overflow: hidden;
 }
@@ -181,7 +181,7 @@
   box-shadow: 0 -2rpx 12rpx var(--color-black-6);
 }
 .apply-btn {
-  height: 88rpx;
+  height: calc(var(--spacing-2xs) * 22);
   background: var(--color-cta);
   color: var(--color-cta-foreground);
   font-size: var(--text-title);

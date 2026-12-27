@@ -162,7 +162,7 @@ export function DeptTree({ selectedId, onSelect }: Props) {
           placeholder={t('searchPlaceholder')}
           aria-label={t('searchAria')}
           size="sm"
-          className="pl-7 text-label"
+          className="pl-[calc(var(--spacing-2xl)_+_var(--spacing-xs))] text-label"
         />
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-1">

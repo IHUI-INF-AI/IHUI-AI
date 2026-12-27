@@ -51,7 +51,7 @@ export default function LearningStreak({
         {weekDays.map((day, idx) => (
           <View
             key={idx}
-            className={`flex flex-col items-center justify-center w-9 h-5xl rounded-lg ${
+            className={`flex flex-col items-center justify-center w-[calc(var(--spacing-3xl)+var(--spacing-xs))] h-5xl rounded-lg ${
               day.signed
                 ? 'bg-warning/10'
                 : day.isToday

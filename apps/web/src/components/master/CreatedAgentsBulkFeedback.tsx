@@ -34,7 +34,7 @@ export function CreatedAgentsBulkBar({ ctx, t }: { ctx: CreatedAgentsCtx; t: Hea
   const activeSelectedCount = selectedItems.filter((item) => item.status === 'active').length
   const stoppedSelectedCount = selectedItems.length - activeSelectedCount
   return (
-    <div className="shrink-0 px-7 pt-4">
+    <div className="shrink-0 px-[calc(var(--spacing-2xl)_+_var(--spacing-xs))] pt-4">
       <div className="flex flex-wrap items-center gap-2 rounded-md bg-master-soft-2 px-3 py-2 text-size-label text-master-ink-muted">
         <span>{t('selected', { count: ctx.selectedCount })}</span>
         {ctx.bulkBusy ? (
@@ -98,7 +98,7 @@ export function CreatedAgentsBulkReceipt({ ctx, t }: { ctx: CreatedAgentsCtx; t:
   const receipt = ctx.bulkReceipt
   const label = bulkLabelOf(receipt.action, t)
   return (
-    <div className="shrink-0 px-7 pt-4">
+    <div className="shrink-0 px-[calc(var(--spacing-2xl)_+_var(--spacing-xs))] pt-4">
       <div
         data-testid="created-agents-bulk-receipt"
         className="rounded-md bg-master-canvas px-4 py-2.5 text-size-label text-master-ink-muted"

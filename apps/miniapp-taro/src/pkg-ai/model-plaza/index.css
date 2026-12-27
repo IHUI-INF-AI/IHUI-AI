@@ -56,7 +56,7 @@
   justify-content: center;
   gap: var(--spacing-xs-loose);
   padding: 0 var(--spacing-md-loose);
-  height: 72rpx;
+  height: var(--glyph-lg);
   border-radius: var(--radius-2xl);
   background: var(--color-background);
   box-shadow: var(--shadow-elevation-sm);
@@ -67,8 +67,8 @@
 }
 /* RN providerTabIcon:18x18 radius 9 色块圆;小程序用 LineIcon,圆底取中性 token(厂商品牌色未 token 化) */
 .provider-icon-wrap {
-  width: 36rpx;
-  height: 36rpx;
+  width: calc(var(--spacing-2xs) * 9);
+  height: calc(var(--spacing-2xs) * 9);
   border-radius: 18rpx;
   background: var(--color-secondary);
   display: flex;
@@ -163,7 +163,7 @@
 .model-type-tag {
   font-size: var(--text-label);
   font-weight: var(--font-weight-semibold);
-  padding: 6rpx 14rpx;
+  padding: calc(var(--spacing-2xs) * 1.5) calc(var(--spacing-2xs) * 3.5);
   border-radius: var(--radius-md);
   flex-shrink: 0;
   margin-left: var(--spacing-sm);
@@ -237,7 +237,7 @@
   font-size: var(--text-label);
   color: var(--color-muted-foreground);
   background: var(--color-muted);
-  padding: 6rpx var(--spacing-xs-loose);
+  padding: calc(var(--spacing-2xs) * 1.5) var(--spacing-xs-loose);
   border-radius: var(--radius-xs);
 }
 /* RN payMode:marginLeft auto fontSize 12 text.tertiary */

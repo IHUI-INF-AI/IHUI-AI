@@ -544,7 +544,7 @@ function XlsxGrid({
         }}
         className={cn(
           'h-auto',
-          'ml-1 inline-flex h-4 w-4 items-center justify-center rounded-md bg-violet-100 text-[9px] leading-none text-violet-700',
+          'ml-1 inline-flex h-4 w-4 items-center justify-center rounded-md bg-violet-100 text-[length:calc(var(--text-badge)_-_1px)] leading-none text-violet-700',
           pin.id === focusedAnnotationId && 'ring-2 ring-line-selected',
         )}
       >

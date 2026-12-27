@@ -151,7 +151,7 @@
   gap: var(--spacing-sm);
 }
 .refund-action-btn {
-  padding: 10rpx var(--spacing-md);
+  padding: calc(var(--spacing-2xs) * 2.5) var(--spacing-md);
   font-size: var(--text-body);
   color: var(--color-muted-foreground);
   background: var(--color-background);
@@ -183,18 +183,18 @@
   flex-shrink: 0;
 }
 .refund-step-dot {
-  width: 18rpx;
-  height: 18rpx;
+  width: calc(var(--spacing-2xs) * 4.5);
+  height: calc(var(--spacing-2xs) * 4.5);
   border-radius: var(--radius-xs);
   background: var(--color-muted);
   flex-shrink: 0;
 }
 .refund-step-line {
-  width: 2rpx;
+  width: calc(var(--spacing-2xs) * 0.5);
   flex: 1;
   min-height: var(--spacing-lg);
   background: var(--color-line-container);
-  margin: 6rpx 0;
+  margin: calc(var(--spacing-2xs) * 1.5) 0;
 }
 .refund-step-done .refund-step-dot {
   background: var(--color-success);

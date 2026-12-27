@@ -478,21 +478,21 @@ export function SlashCommandPalette({
        * 参数补全模式下提示 ESC 返回;普通模式提示 ESC 关闭 */}
       <div className="flex items-center gap-2 bg-muted/20 px-3 py-1.5 text-size-badge text-muted-foreground">
         <span className="flex items-center gap-1">
-          <kbd className="rounded-md border border-line-container bg-background px-1 py-px font-mono text-size-badge leading-none">
+          <kbd className="rounded-md border border-line-container bg-background px-1 py-[calc(var(--spacing-2xs)_-_1px)] font-mono text-size-badge leading-none">
             ↑↓
           </kbd>
           {t('hintSelect')}
         </span>
         <span className="text-muted-foreground/40">·</span>
         <span className="flex items-center gap-1">
-          <kbd className="rounded-md border border-line-container bg-background px-1 py-px font-mono text-size-badge leading-none">
+          <kbd className="rounded-md border border-line-container bg-background px-1 py-[calc(var(--spacing-2xs)_-_1px)] font-mono text-size-badge leading-none">
             Enter
           </kbd>
           {t('hintConfirm')}
         </span>
         <span className="text-muted-foreground/40">·</span>
         <span className="flex items-center gap-1">
-          <kbd className="rounded-md border border-line-container bg-background px-1 py-px font-mono text-size-badge leading-none">
+          <kbd className="rounded-md border border-line-container bg-background px-1 py-[calc(var(--spacing-2xs)_-_1px)] font-mono text-size-badge leading-none">
             ESC
           </kbd>
           {argMode ? t('hintBack') : t('hintClose')}
@@ -501,7 +501,7 @@ export function SlashCommandPalette({
           <>
             <span className="text-muted-foreground/40">·</span>
             <span className="flex items-center gap-1">
-              <kbd className="rounded-md border border-line-container bg-background px-1 py-px font-mono text-size-badge leading-none">
+              <kbd className="rounded-md border border-line-container bg-background px-1 py-[calc(var(--spacing-2xs)_-_1px)] font-mono text-size-badge leading-none">
                 ⌫
               </kbd>
               {t('hintBack')}

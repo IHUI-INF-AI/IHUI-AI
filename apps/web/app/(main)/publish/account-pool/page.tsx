@@ -303,7 +303,7 @@ export default function AccountPoolPage() {
         </Card>
       ) : pools.length === 0 ? (
         <Card>
-          <CardContent className="space-y-4 py-14 text-center">
+          <CardContent className="space-y-4 py-[calc(var(--spacing-4xl)_+_var(--spacing-lg))] text-center">
             <div className="font-[weight:inherit] text-body text-muted-foreground">
               {t('emptyDesc')}
             </div>

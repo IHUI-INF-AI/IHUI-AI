@@ -47,9 +47,9 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
               'flex h-10 w-full rounded-md border border-line-container bg-background px-3 py-2 text-body transition-colors',
               'placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
               'disabled:cursor-not-allowed disabled:opacity-50',
-              Icon && 'pl-9',
-              prefix && 'pl-9',
-              suffix && 'pr-9',
+              Icon && 'pl-[calc(var(--spacing-3xl)_+_var(--spacing-xs))]',
+              prefix && 'pl-[calc(var(--spacing-3xl)_+_var(--spacing-xs))]',
+              suffix && 'pr-[calc(var(--spacing-3xl)_+_var(--spacing-xs))]',
               error && 'border-line-danger',
               className,
             )}

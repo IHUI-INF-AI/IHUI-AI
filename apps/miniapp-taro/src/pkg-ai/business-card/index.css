@@ -67,7 +67,7 @@
 }
 .action-btn {
   width: 100%;
-  height: 88rpx;
+  height: calc(var(--spacing-2xs) * 22);
   line-height: 88rpx;
   padding: 0;
   background: transparent;
@@ -86,7 +86,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--spacing-sm-loose);
-  padding: 120rpx 30rpx;
+  padding: calc(var(--spacing-2xs) * 30) calc(var(--spacing-2xs) * 7.5);
   background: var(--color-card);
   border: 2rpx dashed var(--color-line-container-strong);
   border-radius: var(--radius-2xl);

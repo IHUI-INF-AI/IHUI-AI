@@ -99,7 +99,7 @@ interface SidebarItemProps {
   className?: string
 }
 
-const levelPadding = ['pl-3', 'pl-8', 'pl-13']
+const levelPadding = ['pl-3', 'pl-8', 'pl-[calc(var(--spacing-5xl)_+_var(--spacing-xs))]']
 
 function setRef<T extends HTMLElement>(ref: React.Ref<T>, element: T | null) {
   if (element === null) return

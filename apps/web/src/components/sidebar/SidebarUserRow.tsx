@@ -444,7 +444,7 @@ export function SidebarUserRow({
         <span className="flex w-full min-w-0 items-start gap-2.5">
           <span
             className={cn(
-              'mt-px flex h-8 w-8 shrink-0 items-center justify-center rounded-md',
+              'mt-[calc(var(--spacing-2xs)_-_1px)] flex h-8 w-8 shrink-0 items-center justify-center rounded-md',
               Meta.tone,
             )}
           >
@@ -594,12 +594,12 @@ export function SidebarUserRow({
                 {t(dl.labelKey)}
               </span>
               {version && available && (
-                <span className="shrink-0 rounded-md bg-muted px-1 py-px text-badge font-medium text-muted-foreground">
+                <span className="shrink-0 rounded-md bg-muted px-1 py-[calc(var(--spacing-2xs)_-_1px)] text-badge font-medium text-muted-foreground">
                   v{version}
                 </span>
               )}
               {!available && (
-                <span className="shrink-0 rounded-md bg-muted px-1 py-px text-badge font-medium text-muted-foreground">
+                <span className="shrink-0 rounded-md bg-muted px-1 py-[calc(var(--spacing-2xs)_-_1px)] text-badge font-medium text-muted-foreground">
                   {t('downloadComingSoon')}
                 </span>
               )}

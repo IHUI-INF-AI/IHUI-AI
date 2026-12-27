@@ -60,7 +60,7 @@
   background: var(--color-danger);
   color: var(--color-danger-foreground);
   font-size: var(--text-badge);
-  padding: 2rpx var(--spacing-xs-loose);
+  padding: calc(var(--spacing-2xs) * 0.5) var(--spacing-xs-loose);
   border-radius: var(--radius-md);
 }
 .plan-name {
@@ -128,7 +128,7 @@
   bottom: var(--spacing-lg);
   left: var(--spacing-lg);
   right: var(--spacing-lg);
-  height: 88rpx;
+  height: calc(var(--spacing-2xs) * 22);
   line-height: 88rpx;
   background: var(--color-cta);
   color: var(--color-cta-foreground);

@@ -64,7 +64,7 @@
 .task-status-bar-steps {
   display: flex;
   flex-direction: column;
-  gap: 10rpx;
+  gap: calc(var(--spacing-2xs) * 2.5);
   padding: 0 var(--spacing-sm-loose) var(--spacing-sm);
 }
 
@@ -112,8 +112,8 @@
 /* 展开/收起指示(CSS 画的小箭头,非分割线) */
 .tsb-caret {
   flex-shrink: 0;
-  width: 14rpx;
-  height: 14rpx;
+  width: calc(var(--spacing-2xs) * 3.5);
+  height: calc(var(--spacing-2xs) * 3.5);
   border-right: 2rpx solid var(--color-line-container-strong);
   border-bottom: 2rpx solid var(--color-line-container-strong);
   transform: rotate(-45deg);

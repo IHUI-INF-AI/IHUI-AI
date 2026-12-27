@@ -15,7 +15,7 @@
   align-items: center;
   box-sizing: border-box;
   width: 100%;
-  padding: 18rpx var(--spacing-sm-loose) 18rpx 10rpx;
+  padding: calc(var(--spacing-2xs) * 4.5) var(--spacing-sm-loose) calc(var(--spacing-2xs) * 4.5) calc(var(--spacing-2xs) * 2.5);
   overflow-x: auto;
 }
 
@@ -24,7 +24,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 44rpx;
+  height: var(--glyph-xs);
   padding: 0 var(--spacing-xs);
   margin-right: var(--spacing-2xs);
   border-radius: var(--radius-md);
@@ -48,8 +48,8 @@
 }
 
 .title-switch-type-bar__icon {
-  width: 44rpx;
-  height: 44rpx;
+  width: var(--glyph-xs);
+  height: var(--glyph-xs);
   margin-right: var(--spacing-xs);
 }
 
@@ -80,8 +80,8 @@
   right: 0;
   margin: auto;
   z-index: 996;
-  width: 427rpx;
-  height: 303rpx;
+  width: calc(var(--spacing-2xs) * 106.75);
+  height: calc(var(--spacing-2xs) * 75.75);
   border-radius: var(--radius-xl);
   background: var(--color-card);
   border: 2rpx solid var(--color-line-container);
@@ -100,8 +100,8 @@
 }
 
 .title-switch-type-bar__modal-input {
-  width: 321rpx;
-  height: 49rpx;
+  width: calc(var(--spacing-2xs) * 80.25);
+  height: calc(var(--spacing-2xs) * 12.25);
   border: 2rpx solid var(--color-line-container);
   border-radius: var(--radius-md);
   margin-bottom: 50rpx;
@@ -112,7 +112,7 @@
 }
 
 .title-switch-type-bar__modal-btn {
-  width: 100rpx;
+  width: calc(var(--spacing-2xs) * 25);
   height: var(--spacing-2xl);
   display: flex;
   align-items: center;

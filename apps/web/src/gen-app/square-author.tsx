@@ -80,7 +80,7 @@ export function AppSquareAuthorPage() {
         返回应用广场
       </Link>
       {loading ? (
-        <div className="font-[weight:inherit] flex items-center justify-center gap-2 py-20 text-body text-slate-500">
+        <div className="font-[weight:inherit] flex items-center justify-center gap-2 py-[calc(var(--spacing-6xl)_+_var(--spacing-lg))] text-body text-slate-500">
           <Loading iconOnly size="md" className="h-5 w-5" />
           正在加载作者主页…
         </div>

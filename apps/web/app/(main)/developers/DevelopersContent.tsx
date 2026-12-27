@@ -85,7 +85,7 @@ export function DevelopersContent(): React.JSX.Element {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-20 text-muted-foreground">
+      <div className="flex items-center justify-center py-[calc(var(--spacing-6xl)_+_var(--spacing-lg))] text-muted-foreground">
         <h1 className="sr-only">开发者门户</h1>
         <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         加载中...

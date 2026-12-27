@@ -101,7 +101,7 @@ export function MasterRunControlPanel({
           : 'flex h-full min-h-0 flex-col bg-master-surface'
       }
     >
-      <header className={compact ? '' : 'shrink-0 px-7 py-6'}>
+      <header className={compact ? '' : 'shrink-0 px-[calc(var(--spacing-2xl)_+_var(--spacing-xs))] py-6'}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2
@@ -129,7 +129,7 @@ export function MasterRunControlPanel({
         </div>
       </header>
 
-      <div className={compact ? 'mt-3' : 'min-h-0 flex-1 overflow-y-auto px-7 py-6'}>
+      <div className={compact ? 'mt-3' : 'min-h-0 flex-1 overflow-y-auto px-[calc(var(--spacing-2xl)_+_var(--spacing-xs))] py-6'}>
         <div className={compact ? '' : 'w-full max-w-[820px]'}>
           <label
             htmlFor="master-run-id"
@@ -202,7 +202,7 @@ export function MasterRunControlPanel({
           )}
 
           <p
-            className={`${compact ? 'mt-5' : 'mt-7'} pt-3 text-size-label leading-5 text-master-ink-faint`}
+            className={`${compact ? 'mt-5' : 'mt-[calc(var(--spacing-2xl)_+_var(--spacing-xs))]'} pt-3 text-size-label leading-5 text-master-ink-faint`}
           >
             {t('footnote')}
           </p>

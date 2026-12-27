@@ -355,7 +355,7 @@ export function RemoteDeviceSections(props: RemoteDeviceSectionsProps) {
                     </Button>
                   </div>
                   {blocked && (
-                    <span className="font-[weight:inherit] pl-[52px] text-label text-black/55 dark:text-white/55">
+                    <span className="font-[weight:inherit] pl-[calc(var(--spacing-5xl)_+_var(--spacing-xs))] text-label text-black/55 dark:text-white/55">
                       {blocked}
                     </span>
                   )}

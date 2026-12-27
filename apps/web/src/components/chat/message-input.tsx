@@ -439,7 +439,7 @@ function MessageInputImpl(props: MessageInputProps) {
   return (
     <div>
       <div
-        className={cn('mx-auto px-4 pb-px', compactTop ? 'pt-0' : 'pt-3')}
+        className={cn('mx-auto px-4 pb-[calc(var(--spacing-2xs)_-_1px)]', compactTop ? 'pt-0' : 'pt-3')}
         style={{ maxWidth: 'var(--chat-content-width, 48rem)' }}
       >
         {/* 高风险模式持久化视觉警告(2026-07-25 深化,深度对齐统一规范)
@@ -1104,9 +1104,9 @@ function MessageInputImpl(props: MessageInputProps) {
           </div>
         </div>
         {/* AI 免责提示行放输入卡片外(2026-09-30 用户指定:对齐 ChatGPT "can make mistakes" 在框外,
-            不进圆角描边卡内;字号 text-size-badge + muted;上下间距对称各 1px:上方 mt-px(卡→字),
-            下方由 wrapper pb-px 承担(字→底),2026-09-30 用户指定 6px→1px) */}
-        <p className="mt-px text-center text-size-badge text-muted-foreground">
+            不进圆角描边卡内;字号 text-size-badge + muted;上下间距对称各 1px:上方 mt-[calc(var(--spacing-2xs)_-_1px)](卡→字),
+            下方由 wrapper pb-[calc(var(--spacing-2xs)_-_1px)] 承担(字→底),2026-09-30 用户指定 6px→1px) */}
+        <p className="mt-[calc(var(--spacing-2xs)_-_1px)] text-center text-size-badge text-muted-foreground">
           {t('aiDisclaimer')}
         </p>
         {/* 2026-07-28 用户规则调整:删除外层 hint 行,字符数固定在输入框第三行末尾(不随内容滚动),

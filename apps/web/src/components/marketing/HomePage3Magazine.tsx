@@ -247,7 +247,7 @@ function SideCard({ item }: { item: CardItem }) {
         />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 p-2.5">
-        <span className="inline-flex w-fit items-center rounded bg-muted px-1.5 py-px text-label font-semibold uppercase tracking-wider text-foreground/80">
+        <span className="inline-flex w-fit items-center rounded bg-muted px-1.5 py-[calc(var(--spacing-2xs)_-_1px)] text-label font-semibold uppercase tracking-wider text-foreground/80">
           {item.tag}
         </span>
         <h3 className="line-clamp-2 text-label font-semibold leading-snug">{item.title}</h3>
@@ -285,7 +285,7 @@ function MiniCard({ item }: { item: CardItem }) {
           onImageError={image.onError}
         />
         {item.showTagOnCover && (
-          <span className="absolute left-1.5 top-1.5 rounded bg-card/90 px-1.5 py-px text-label font-semibold tracking-wider text-foreground/80">
+          <span className="absolute left-1.5 top-1.5 rounded bg-card/90 px-1.5 py-[calc(var(--spacing-2xs)_-_1px)] text-label font-semibold tracking-wider text-foreground/80">
             {item.tag}
           </span>
         )}

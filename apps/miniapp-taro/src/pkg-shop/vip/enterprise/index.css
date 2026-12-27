@@ -47,7 +47,7 @@
 }
 
 .vip-enterprise-input {
-  height: 88rpx;
+  height: calc(var(--spacing-2xs) * 22);
 }
 
 .vip-enterprise-textarea {
@@ -78,7 +78,7 @@
 
 .vip-enterprise-submit,
 .vip-enterprise-secondary {
-  height: 88rpx;
+  height: calc(var(--spacing-2xs) * 22);
   line-height: 88rpx;
   border-radius: var(--radius-lg);
   font-size: var(--text-body);

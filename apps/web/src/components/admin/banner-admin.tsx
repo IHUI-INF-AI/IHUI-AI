@@ -468,7 +468,7 @@ export function BannerAdminPage({
                   }
                 />
               </div>
-              <div className="flex items-center gap-2 pt-7">
+              <div className="flex items-center gap-2 pt-[calc(var(--spacing-2xl)_+_var(--spacing-xs))]">
                 <Switch
                   checked={form.status}
                   onCheckedChange={(v: boolean) => setForm({ ...form, status: v })}

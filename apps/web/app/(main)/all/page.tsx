@@ -288,7 +288,7 @@ export default function AllFeaturesPage() {
                         </span>
                       </Link>
                       {item.children && item.children.length > 0 ? (
-                        <div className="relative z-10 mt-2 flex flex-wrap gap-1.5 pl-7">
+                        <div className="relative z-10 mt-2 flex flex-wrap gap-1.5 pl-[calc(var(--spacing-2xl)_+_var(--spacing-xs))]">
                           {item.children.map((child) => (
                             <Link
                               key={child.href}

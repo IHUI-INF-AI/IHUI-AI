@@ -251,7 +251,7 @@ export function RealtimeVoiceDialog({
                 {secondary}
               </span>
             </div>
-            <div className="mt-1 flex h-4 items-center gap-[3px]" aria-hidden>
+            <div className="mt-1 flex h-4 items-center gap-[calc(var(--spacing-2xs)_+_1px)]" aria-hidden>
               {WAVE_WEIGHTS.map((weight, index) => (
                 <span
                   key={index}

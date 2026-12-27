@@ -39,7 +39,7 @@
 .following-search {
   display: flex;
   align-items: center;
-  height: 72rpx;
+  height: var(--glyph-lg);
   padding: 0 var(--spacing-sm-loose);
   background: var(--color-card);
   border: 2rpx solid var(--color-line-container);

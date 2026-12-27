@@ -121,7 +121,7 @@ export function MasterPulseHeader({
           {t('todo')}
           {/* 角标只在真读到条数且 >0 时出现:读不到不画 0,与侧栏/托盘同一份读数。 */}
           {typeof pending === 'number' && pending > 0 ? (
-            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-master-gold-soft px-1 pt-px text-size-badge leading-none tabular-nums text-master-gold">
+            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-master-gold-soft px-1 pt-[calc(var(--spacing-2xs)_-_1px)] text-size-badge leading-none tabular-nums text-master-gold">
               {pending}
             </span>
           ) : null}
@@ -157,7 +157,7 @@ export function MasterPulseHeader({
           <Stethoscope className="h-3 w-3" aria-hidden />
           <span className="hidden @[400px]:inline">{t('health')}</span>
           {typeof sickCount === 'number' && sickCount > 0 ? (
-            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-master-red-soft px-1 pt-px text-size-badge leading-none tabular-nums text-master-red">
+            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-master-red-soft px-1 pt-[calc(var(--spacing-2xs)_-_1px)] text-size-badge leading-none tabular-nums text-master-red">
               {sickCount}
             </span>
           ) : null}

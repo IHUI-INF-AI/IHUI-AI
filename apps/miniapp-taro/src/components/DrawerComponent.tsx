@@ -299,7 +299,7 @@ export default function DrawerComponent(props: DrawerComponentProps) {
           {/* 头部:logo + 关闭按钮 */}
           <View
             className="flex items-center justify-between"
-            style={{ padding: '15rpx 28rpx 25rpx' }}
+            style={{ padding: `${rpx(15)} ${rpx(28)} ${rpx(25)}` }}
           >
             <View className="flex items-center">
               {logoUrl ? (
@@ -406,7 +406,7 @@ export default function DrawerComponent(props: DrawerComponentProps) {
               groupedData.map((modelGroup) => (
                 <View key={modelGroup.modelName}>
                   {/* 模型标题:有官方 modelLogo 用图,兜底改矢量 bot(与 RN 端 Bot 同字),不再拿位图冒充图标 */}
-                  <View className="inline-flex items-center" style={{ padding: '10rpx 23rpx' }}>
+                  <View className="inline-flex items-center" style={{ padding: `${rpx(10)} ${rpx(23)}` }}>
                     {modelGroup.modelLogo ? (
                       <Image
                         src={modelGroup.modelLogo}
@@ -436,7 +436,7 @@ export default function DrawerComponent(props: DrawerComponentProps) {
                   {/* 日期分组 */}
                   {modelGroup.dateGroups.map((dateGroup) => (
                     <View key={dateGroup.date}>
-                      <View style={{ padding: '10rpx 23rpx' }}>
+                      <View style={{ padding: `${rpx(10)} ${rpx(23)}` }}>
                         <Text
                           style={{
                             fontSize: rpx(taroGeometry.textCaption),
@@ -459,7 +459,7 @@ export default function DrawerComponent(props: DrawerComponentProps) {
                             style={{ padding: 'var(--spacing-sm-loose) 23rpx' }}
                           >
                             <Button variant="bare"
-                              className="flex-1 min-w-0"
+                              className="flex-1 min-w-[var(--spacing-none)]"
                               onClick={() => onChatItemClick?.(chat)}
                               hoverClass="opacity-60"
                             >
@@ -626,7 +626,7 @@ export default function DrawerComponent(props: DrawerComponentProps) {
         hoverClass="opacity-60"
       >
         <View className="flex justify-center pt-sm pb-xs">
-          <View className="w-9 h-xs rounded-lg bg-muted" />
+          <View className="w-[calc(var(--spacing-3xl)+var(--spacing-xs))] h-xs rounded-lg bg-muted" />
         </View>
         {children}
       </View>

@@ -516,8 +516,8 @@ const Sidebar = React.memo(function Sidebar({
         className={cn(
           'hover-scroll min-h-0 flex-1 space-y-1 overflow-x-hidden overflow-y-auto py-2',
           // 滚动条已完全隐藏(globals.css .hover-scroll),不占布局空间。
-          // px-2 左右各 8px 对称,折叠态 aside border-r(1px)用 pl-[9px] pr-2 补偿图标视觉中心。
-          collapsedState ? 'pl-[9px] pr-2' : 'px-2',
+          // px-2 左右各 8px 对称,折叠态 aside border-r(1px)用 pl-[calc(var(--spacing-sm)_+_1px)] pr-2 补偿图标视觉中心。
+          collapsedState ? 'pl-[calc(var(--spacing-sm)_+_1px)] pr-2' : 'px-2',
         )}
       >
         {/* 顶部快捷操作区:新建任务 / 插件市场 / 自动化任务 */}

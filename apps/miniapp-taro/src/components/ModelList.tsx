@@ -52,7 +52,7 @@ import LineIcon from '@/components/LineIcon'
 import { useTheme } from '@/rn-compat/theme'
 import { publicModelLabel, resolveModelVendorAsset } from '@ihui/shared/model-vendor'
 import { modelVendorAsset } from '@/utils/model-brand-assets'
-import { rpx, toUnit } from '@/utils/rpx'
+import { rpx, rpx, toUnit } from '@/utils/rpx'
 import {
   categoryLabel as categoryLabelOf,
   categoryOf,
@@ -308,7 +308,7 @@ export default function ModelList({
           // 顶部 10rpx 是端内既有档(与上方骨架屏容器同值,不属本票收口的跨端档),按原样保留;
           // 底部留白取共享源 —— RN `listBody.paddingBottom` 此前是端内独有一档,
           // 规则 3「一端有档另一端无 ⇒ 取较大者并让缺失端补同档」→ 本端补 24。
-          paddingTop: '10rpx',
+          paddingTop: `${rpx(10)}`,
           paddingBottom: toUnit(MODEL_LIST_CONTENT_BOTTOM_PADDING_PX),
           ...(style ?? {}),
         }}

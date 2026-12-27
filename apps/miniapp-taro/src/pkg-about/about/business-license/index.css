@@ -29,7 +29,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 400rpx;
+  height: calc(var(--spacing-2xs) * 100);
   background: var(--color-muted);
   border-radius: var(--radius-md);
 }

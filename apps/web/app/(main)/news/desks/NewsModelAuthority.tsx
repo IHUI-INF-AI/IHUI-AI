@@ -122,7 +122,7 @@ export function NewsModelAuthority({
       </div>
 
       {!hasAny ? (
-        <div className="mt-4 flex flex-col items-center gap-2 rounded-xl bg-muted/30 px-4 py-7 text-center">
+        <div className="mt-4 flex flex-col items-center gap-2 rounded-xl bg-muted/30 px-4 py-[calc(var(--spacing-2xl)_+_var(--spacing-xs))] text-center">
           <Radar className="h-5 w-5 text-muted-foreground" aria-hidden />
           <p className="max-w-xl text-body-sm text-muted-foreground">{t('authorityEmpty')}</p>
         </div>

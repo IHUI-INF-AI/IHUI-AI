@@ -35,7 +35,7 @@
   gap: var(--spacing-xs-loose);
 }
 .pf-tag {
-  padding: 6rpx var(--spacing-sm);
+  padding: calc(var(--spacing-2xs) * 1.5) var(--spacing-sm);
   border-radius: var(--radius-md);
   font-size: var(--text-body-sm);
 }

@@ -53,7 +53,7 @@
 }
 .phone-input {
   width: 100%;
-  height: 72rpx;
+  height: var(--glyph-lg);
   background: var(--color-background);
   border-radius: var(--radius-md);
   padding: 0 200rpx 0 var(--spacing-sm-loose);
@@ -73,7 +73,7 @@
   color: var(--color-muted-foreground);
 }
 .phone-submit {
-  height: 88rpx;
+  height: calc(var(--spacing-2xs) * 22);
   line-height: 88rpx;
   text-align: center;
   background: var(--color-cta);

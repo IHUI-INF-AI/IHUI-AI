@@ -196,7 +196,7 @@ export function NotificationCenter({
                   {/* 飞书式:左侧圆形类型图标,替代原先的小色点 */}
                   <span
                     className={
-                      'mt-px flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ' +
+                      'mt-[calc(var(--spacing-2xs)_-_1px)] flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ' +
                       Meta.tone
                     }
                   >

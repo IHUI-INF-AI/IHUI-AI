@@ -512,7 +512,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 8,
     justifyContent: 'center',
-    gap: 3, // spacing-role-exempt: 画布节点迷你预览线距 3dp，非页面布局间距
+    gap: rnSpacing['2xs'] + rnSpacing['2xs'] / 2, // spacing-role-exempt: 画布节点迷你预览线距 3dp，由 2xs 档令牌组合，非页面布局间距
     paddingHorizontal: rnSpacing['xs-loose'],
     borderRadius: rnRadiusFor.tiny,
   },

@@ -59,7 +59,7 @@
 }
 .status-tab {
   flex: 1;
-  height: 56rpx;
+  height: calc(var(--spacing-2xs) * 14);
   line-height: 56rpx;
   text-align: center;
   font-size: var(--text-body);
@@ -76,7 +76,7 @@
 .sub-tabs {
   display: flex;
   margin: 0 var(--spacing-sm-loose) var(--spacing-xs-loose);
-  gap: 36rpx;
+  gap: calc(var(--spacing-2xs) * 9);
 }
 .sub-tab {
   font-size: var(--text-body);
@@ -174,7 +174,7 @@
 }
 .agent-action {
   font-size: var(--text-label);
-  padding: 6rpx var(--spacing-sm-loose);
+  padding: calc(var(--spacing-2xs) * 1.5) var(--spacing-sm-loose);
   border-radius: var(--radius-md);
 }
 .agent-action.edit {
@@ -191,7 +191,7 @@
   color: var(--color-muted-foreground);
   font-size: var(--text-body);
   display: block;
-  padding: 60rpx 0;
+  padding: calc(var(--spacing-2xs) * 15) 0;
 }
 .list-end {
   text-align: center;

@@ -93,7 +93,7 @@
 .fab {
   position: fixed;
   right: var(--spacing-xl);
-  bottom: 60rpx;
+  bottom: calc(var(--spacing-2xs) * 15);
   width: var(--spacing-5xl);
   height: var(--spacing-5xl);
   line-height: 96rpx;

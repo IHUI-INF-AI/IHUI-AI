@@ -65,10 +65,10 @@ export default function Page() {
 
   return (
     <ThemeRoot className="min-h-screen bg-background">
-      <View className="p-4 space-y-4">
+      <View className="p-lg space-y-lg">
         <Text className="text-title text-foreground">通知可达性自检</Text>
 
-        <View className="card p-4 space-y-2">
+        <View className="card p-lg space-y-sm">
           <Text className="text-title text-foreground">本机状态</Text>
           <View className="flex justify-between">
             <Text className="text-muted-foreground">通知通道</Text>
@@ -83,7 +83,7 @@ export default function Page() {
           </Text>
         </View>
 
-        <View className="card p-4 space-y-2">
+        <View className="card p-lg space-y-sm">
           <Text className="text-title text-foreground">服务端通道</Text>
           <View className="flex justify-between">
             <Text className="text-muted-foreground">当前通道</Text>
@@ -105,7 +105,7 @@ export default function Page() {
           </View>
         </View>
 
-        <View className="card p-4 space-y-2">
+        <View className="card p-lg space-y-sm">
           <Text className="text-title text-foreground">一键处理</Text>
           <Button className="w-full" onClick={() => void onSubscribe()}>
             授权订阅消息

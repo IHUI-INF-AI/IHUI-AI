@@ -161,8 +161,8 @@
   border-radius: var(--radius-md);
 }
 .py-radio {
-  width: 36rpx;
-  height: 36rpx;
+  width: calc(var(--spacing-2xs) * 9);
+  height: calc(var(--spacing-2xs) * 9);
   border: 2rpx solid var(--color-line-container);
   border-radius: var(--radius-md);
   background: var(--color-secondary);
@@ -221,7 +221,7 @@
   left: var(--spacing-lg);
   right: var(--spacing-lg);
   /* 对齐 RN primaryBtn:高 50dp→100rpx / 圆角 12dp→24rpx / brand 黑底白字 */
-  height: 100rpx;
+  height: calc(var(--spacing-2xs) * 25);
   line-height: 100rpx;
   background: var(--color-cta);
   color: var(--color-cta-foreground);

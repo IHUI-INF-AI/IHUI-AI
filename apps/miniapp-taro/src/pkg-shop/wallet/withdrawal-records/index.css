@@ -100,7 +100,7 @@
 }
 
 .withdrawal-records-retry {
-  height: 80rpx;
+  height: var(--glyph-xl);
   line-height: 80rpx;
   border-radius: var(--radius-lg);
   font-size: var(--text-body);

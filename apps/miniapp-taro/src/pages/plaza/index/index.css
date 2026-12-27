@@ -61,8 +61,8 @@
    三枚动作推到标题上(实测 grid 中心 266 vs RN 305)。 */
 .pza-nav-btn {
   position: relative;
-  width: 40rpx;
-  height: 40rpx;
+  width: calc(var(--spacing-2xs) * 10);
+  height: calc(var(--spacing-2xs) * 10);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -105,7 +105,7 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 18rpx;
+  gap: calc(var(--spacing-2xs) * 4.5);
   min-width: 0;
 }
 
@@ -128,7 +128,7 @@
 .pza-cover {
   display: block;
   width: 100%;
-  height: 320rpx;
+  height: var(--glyph-decor-lg);
   border-radius: var(--radius-lg);
   margin-bottom: var(--spacing-sm);
 }
@@ -306,8 +306,8 @@
 }
 
 .pza-fab-icon {
-  width: 100rpx;
-  height: 100rpx;
+  width: calc(var(--spacing-2xs) * 25);
+  height: calc(var(--spacing-2xs) * 25);
   border-radius: var(--radius-2xl);
   background: var(--color-brand);
   color: var(--color-primary-foreground);

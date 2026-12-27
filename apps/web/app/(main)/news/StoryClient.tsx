@@ -157,7 +157,7 @@ export function StoryClient({ storyId }: { storyId?: string } = {}) {
         </div>
       ) : storyQ.error || !story ? (
         <Card>
-          <CardContent className="flex flex-col items-center gap-3 py-14 text-center">
+          <CardContent className="flex flex-col items-center gap-3 py-[calc(var(--spacing-4xl)_+_var(--spacing-lg))] text-center">
             <Flame className="h-6 w-6 text-muted-foreground" aria-hidden />
             <div className="text-body font-medium">事件暂时无法加载</div>
             <div className="text-label text-muted-foreground">可能已下线或上游暂不可用</div>

@@ -697,7 +697,7 @@ export function InsightsPanel({
         {insights.length > 0 ? (
           <span
             aria-hidden="true"
-            className="hidden h-3 shrink-0 items-end gap-[1.5px] min-[560px]:inline-flex"
+            className="hidden h-3 shrink-0 items-end gap-[calc(var(--spacing-2xs)_-_0.5px)] min-[560px]:inline-flex"
           >
             {insights.slice(0, 10).map((item, idx) => (
               <span
@@ -723,7 +723,7 @@ export function InsightsPanel({
               <span
                 key={item.key}
                 className={cn(
-                  'inline-flex items-center gap-1 rounded-md border px-1.5 py-px tabular-nums',
+                  'inline-flex items-center gap-1 rounded-md border px-1.5 py-[calc(var(--spacing-2xs)_-_1px)] tabular-nums',
                   item.cls,
                 )}
               >
@@ -1101,7 +1101,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
               <span
                 key={item.label}
                 className={cn(
-                  'inline-flex items-center gap-1 rounded-md border px-1.5 py-px tabular-nums',
+                  'inline-flex items-center gap-1 rounded-md border px-1.5 py-[calc(var(--spacing-2xs)_-_1px)] tabular-nums',
                   item.cls,
                 )}
               >
@@ -1938,7 +1938,7 @@ export function ConnectivityAnalysisPanel({
         >
           {t('ratedBadge', { rated: ratedCalls, test: testCalls })}
         </span>
-        <span className="inline-flex items-center gap-1 rounded-md bg-info/[0.06] px-1.5 py-px text-size-badge text-info-text">
+        <span className="inline-flex items-center gap-1 rounded-md bg-info/[0.06] px-1.5 py-[calc(var(--spacing-2xs)_-_1px)] text-size-badge text-info-text">
           <LiveSignalMeter />
           <span>{t('realtimeMonitor')}</span>
         </span>
@@ -1977,7 +1977,7 @@ export function ConnectivityAnalysisPanel({
         </span>
         <span
           className={cn(
-            'inline-flex items-center gap-1 rounded-md border px-1.5 py-px text-size-badge',
+            'inline-flex items-center gap-1 rounded-md border px-1.5 py-[calc(var(--spacing-2xs)_-_1px)] text-size-badge',
             silentNow
               ? 'bg-warning/10 text-warning-text'
               : 'border-line-container bg-muted/30 text-muted-foreground',
@@ -2314,7 +2314,7 @@ export function ConnectivityAnalysisPanel({
         <span className="text-muted-foreground">{t('errCategory')}</span>
         <span
           aria-hidden="true"
-          className="relative flex h-1.5 w-16 shrink-0 items-stretch gap-px overflow-hidden rounded-xs bg-muted/60 min-[520px]:w-20"
+          className="relative flex h-1.5 w-16 shrink-0 items-stretch gap-[calc(var(--spacing-2xs)_-_1px)] overflow-hidden rounded-xs bg-muted/60 min-[520px]:w-20"
         >
           {totalErrors > 0
             ? ERROR_KIND_LABEL.filter(({ key }) => s.errorBreakdown[key] > 0).map(({ key }) => (
@@ -2732,7 +2732,7 @@ export function ConnectivityAnalysisPanel({
                                       <div className="mt-1 flex flex-wrap items-center gap-1.5">
                                         <span
                                           aria-hidden="true"
-                                          className="relative flex h-1.5 w-14 shrink-0 items-stretch gap-px overflow-hidden rounded-xs bg-muted/60"
+                                          className="relative flex h-1.5 w-14 shrink-0 items-stretch gap-[calc(var(--spacing-2xs)_-_1px)] overflow-hidden rounded-xs bg-muted/60"
                                         >
                                           {ERROR_KIND_LABEL.filter(
                                             ({ key }) => r.errorBreakdown[key] > 0,

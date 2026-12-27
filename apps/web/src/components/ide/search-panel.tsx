@@ -234,14 +234,14 @@ export function SearchPanel() {
       </div>
 
       {showReplace && (
-        <div className="flex items-center gap-1 px-2 pb-1.5 pl-7">
+        <div className="flex items-center gap-1 px-2 pb-1.5 pl-[calc(var(--spacing-2xl)_+_var(--spacing-xs))]">
           <div className="relative flex-1">
             <Replace className="absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={replaceValue}
               onChange={(e) => setReplaceValue(e.target.value)}
               placeholder={t('searchPanel.replacePlaceholder')}
-              className="w-full rounded-md border border-line-container bg-background py-1 pl-7 pr-2 text-label h-auto focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+              className="w-full rounded-md border border-line-container bg-background py-1 pl-[calc(var(--spacing-2xl)_+_var(--spacing-xs))] pr-2 text-label h-auto focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
             />
           </div>
           <Button

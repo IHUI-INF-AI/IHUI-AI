@@ -36,7 +36,7 @@
   font-size: var(--text-body-sm);
   color: var(--color-muted-foreground);
   flex-shrink: 0;
-  width: 160rpx;
+  width: calc(var(--spacing-2xs) * 40);
 }
 .cell-value {
   flex: 1;
@@ -65,7 +65,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 300rpx;
+  height: calc(var(--spacing-2xs) * 75);
 }
 
 .image-fallback-text {

@@ -39,14 +39,14 @@ const PADDING_X_CLASS: Record<number, string> = { 10: 'px-2.5' }
  * 键必须是 spec 常量 2(改动 spec 时由 badge-wiring 判据拦下)。
  */
 const PADDING_Y_CLASS: Record<number, string> = {
-  2: 'pt-[3px] pb-[1px]',
+  2: 'pt-[calc(var(--spacing-2xs)_+_1px)] pb-[calc(var(--spacing-2xs)_-_1px)]',
 }
 const TEXT_CLASS: Record<typeof BADGE_TEXT_TIER, string> = { xs: 'text-xs' }
 
 /**
  * 尺寸档(2026-12-15 立,徽章文字垂直居中单一源):
  * - default 固定 22px 视觉高度(与历史一致,不改全站布局),用 `leading-none` 把行盒
- *   压到 12px,再用 `pt-[3px] pb-[1px]` 做 1px 顶部光学补偿;
+ *   压到 12px,再用 `pt-[calc(var(--spacing-2xs)_+_1px)] pb-[calc(var(--spacing-2xs)_-_1px)]` 做 1px 顶部光学补偿;
  * - md 是模型行/菜单行专用的 24px 档,固定 24px 高 + `leading-none` + `pt-0.5`。
  * 两档都靠固定高度 + `leading-none` 让 flex 居中作用在字形上,而不是 16px 行盒上。
  * 禁止调用方再手写 `py-0.5 + leading-tight` 这套旧几何(门 350 会报错)。

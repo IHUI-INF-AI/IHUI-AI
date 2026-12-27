@@ -51,7 +51,7 @@
 }
 .nick-input {
   width: 100%;
-  height: 100rpx;
+  height: calc(var(--spacing-2xs) * 25);
   padding: 0 var(--spacing-md);
   background: var(--color-muted);
   border: 2rpx solid var(--color-line-container);
@@ -98,7 +98,7 @@
 .nick-submit {
   margin: var(--spacing-xs) 0 0;
   width: 100%;
-  height: 100rpx;
+  height: calc(var(--spacing-2xs) * 25);
   line-height: 100rpx;
   text-align: center;
   background: var(--color-cta);

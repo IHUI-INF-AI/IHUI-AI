@@ -344,7 +344,7 @@ function PlusMinusGlyph() {
   return (
     <span className="flex items-center text-size-badge font-bold leading-none">
       <span className="text-emerald-600 dark:text-emerald-400">+</span>
-      <span className="-ml-px text-red-500 dark:text-red-400">-</span>
+      <span className="ml-[calc(1px_-_var(--spacing-2xs))] text-red-500 dark:text-red-400">-</span>
     </span>
   )
 }

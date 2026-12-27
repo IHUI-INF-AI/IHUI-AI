@@ -130,7 +130,7 @@
 /* 资讯卡片样式由 InformationItem 组件内联实现,此处仅保留空状态/加载样式 */
 .share-empty {
   text-align: center;
-  padding: 160rpx 0;
+  padding: calc(var(--spacing-2xs) * 40) 0;
 }
 /* 对齐 RN emptyText:fontSize 16 → 32rpx,text.secondary → muted-foreground */
 .share-empty-text {

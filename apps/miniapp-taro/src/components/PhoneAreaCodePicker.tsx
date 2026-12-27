@@ -7,6 +7,7 @@ import { PHONE_AREA_CODES, type PhoneAreaCodeKey } from '@ihui/types'
 import { View, Text, ScrollView } from '@tarojs/components'
 import { useState, type ReactElement } from 'react'
 import Button from '@/components/Button'
+import { rpx } from '@/utils/rpx'
 
 /**
  * 手机区号选择器共享组件 — 对齐 zhs_app-ZZ login.vue 的 xiaicc + nation-box
@@ -72,7 +73,7 @@ export default function PhoneAreaCodePicker({
       {nationShow ? (
         <View className="nation-box" catchMove>
           <View className="nation-boo">
-            <ScrollView scrollY style={{ height: '280rpx' }}>
+            <ScrollView scrollY style={{ height: `${rpx(280)}` }}>
               {NATION_DATA(tt).map((item) => (
                 <View className="nationInfo" key={item.id}>
                   <Button variant="bare"

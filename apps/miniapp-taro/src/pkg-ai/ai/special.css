@@ -85,7 +85,7 @@
   display: inline-flex;
   flex-direction: column;
   align-items: center;
-  width: 200rpx;
+  width: calc(var(--spacing-2xs) * 50);
   margin-right: var(--spacing-sm);
   padding: var(--spacing-md) var(--spacing-sm);
   background: var(--color-card);
@@ -130,7 +130,7 @@
 .special-tab {
   display: inline-flex;
   align-items: center;
-  gap: 6rpx;
+  gap: calc(var(--spacing-2xs) * 1.5);
   height: var(--spacing-3xl);
   padding: 0 var(--spacing-md);
   margin-right: var(--spacing-xs-loose);
@@ -218,7 +218,7 @@
 .special-card-btn {
   align-self: flex-start;
   margin-top: var(--spacing-sm);
-  padding: 10rpx var(--spacing-md-loose);
+  padding: calc(var(--spacing-2xs) * 2.5) var(--spacing-md-loose);
   background: var(--color-line-container);
   border: 2rpx solid var(--color-line-container);
   border-radius: var(--radius-md);

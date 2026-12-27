@@ -48,11 +48,11 @@ export default function PrivateMessageList({ list, onClick }: PrivateMessageList
             {item.userAvatar ? (
               <Image
                 src={item.userAvatar}
-                className="w-11 h-11 rounded-xl bg-muted"
+                className="w-[calc(var(--spacing-3xl)+var(--spacing-md))] h-[calc(var(--spacing-3xl)+var(--spacing-md))] rounded-xl bg-muted"
                 mode="aspectFill"
               />
             ) : (
-              <View className="w-11 h-11 rounded-xl bg-muted flex items-center justify-center">
+              <View className="w-[calc(var(--spacing-3xl)+var(--spacing-md))] h-[calc(var(--spacing-3xl)+var(--spacing-md))] rounded-xl bg-muted flex items-center justify-center">
                 <Text className="text-body text-muted-foreground">{item.userName.charAt(0)}</Text>
               </View>
             )}

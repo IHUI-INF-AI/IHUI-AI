@@ -178,7 +178,7 @@ function FieldRenderer({ field, value, onChange, onPaste, onClear, disabled }: F
             disabled={disabled}
             rows={3}
             placeholder={field.placeholder}
-            className="font-[weight:inherit] flex w-full resize-y rounded-md border border-line-container bg-transparent px-3 py-2 pr-20 text-label font-mono shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:cursor-not-allowed disabled:opacity-50"
+            className="font-[weight:inherit] flex w-full resize-y rounded-md border border-line-container bg-transparent px-3 py-2 pr-[calc(var(--spacing-6xl)_+_var(--spacing-lg))] text-label font-mono shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:cursor-not-allowed disabled:opacity-50"
           />
           <div className="absolute right-1.5 top-1.5 flex gap-1">
             <Button
@@ -220,7 +220,7 @@ function FieldRenderer({ field, value, onChange, onPaste, onClear, disabled }: F
           onChange={(e) => onChange(e.target.value)}
           disabled={disabled}
           placeholder={field.placeholder}
-          className={cn('font-[weight:inherit] h-8 text-label', hasValue ? 'pr-28' : 'pr-20')}
+          className={cn('font-[weight:inherit] h-8 text-label', hasValue ? 'pr-[calc(var(--spacing-6xl)_+_var(--spacing-5xl))]' : 'pr-[calc(var(--spacing-6xl)_+_var(--spacing-lg))]')}
           endAdornment={
             <>
               <Button
@@ -262,7 +262,7 @@ function FieldRenderer({ field, value, onChange, onPaste, onClear, disabled }: F
           onChange={(e) => onChange(e.target.value)}
           disabled={disabled}
           placeholder={field.placeholder}
-          className={cn('font-[weight:inherit] h-8 text-label', hasValue ? 'pr-20' : 'pr-10')}
+          className={cn('font-[weight:inherit] h-8 text-label', hasValue ? 'pr-[calc(var(--spacing-6xl)_+_var(--spacing-lg))]' : 'pr-10')}
         />
         <div className="absolute right-1 top-1/2 flex -translate-y-1/2 gap-0.5">
           <Button

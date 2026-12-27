@@ -69,7 +69,7 @@ export function DeliveryFileChangeList({ files }: { files: DeliverableFileChange
         >
           <span
             className={cn(
-              'shrink-0 rounded-md px-1 py-px text-size-badge font-medium uppercase',
+              'shrink-0 rounded-md px-1 py-[calc(var(--spacing-2xs)_-_1px)] text-size-badge font-medium uppercase',
               FILE_KIND_BADGE_CLS[f.kind],
             )}
             data-testid={`delivery-review-kind-${i}`}
@@ -92,7 +92,7 @@ export function DeliveryFileChangeList({ files }: { files: DeliverableFileChange
               }
             >
               <span
-                className="shrink-0 rounded-md border border-line-divider px-1 py-px text-size-badge text-muted-foreground cursor-default"
+                className="shrink-0 rounded-md border border-line-divider px-1 py-[calc(var(--spacing-2xs)_-_1px)] text-size-badge text-muted-foreground cursor-default"
                 data-testid={`delivery-review-steps-${i}`}
               >
                 S{f.stepIds.length}

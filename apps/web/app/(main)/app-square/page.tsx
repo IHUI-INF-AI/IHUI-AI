@@ -214,7 +214,7 @@ export default function AppSquarePage() {
       </div>
 
       {loading ? (
-        <div className="font-[weight:inherit] flex items-center justify-center gap-2 py-20 text-body text-slate-500">
+        <div className="font-[weight:inherit] flex items-center justify-center gap-2 py-[calc(var(--spacing-6xl)_+_var(--spacing-lg))] text-body text-slate-500">
           <Loading iconOnly size="md" className="h-5 w-5" />
           正在加载广场…
         </div>
@@ -226,7 +226,7 @@ export default function AppSquarePage() {
           </Button>
         </div>
       ) : items.length === 0 ? (
-        <div className="font-[weight:inherit] rounded-2xl bg-white py-20 text-center text-body text-slate-500">
+        <div className="font-[weight:inherit] rounded-2xl bg-white py-[calc(var(--spacing-6xl)_+_var(--spacing-lg))] text-center text-body text-slate-500">
           <p>还没有应用。回对话里说一句“给我做一个应用”就能开始。</p>
           <div className="mt-3 flex justify-center">
             <AiAssistButton ctx={{ channel: 'list', errorCode: 'app_square.empty' }} />

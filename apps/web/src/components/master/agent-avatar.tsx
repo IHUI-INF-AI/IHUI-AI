@@ -67,9 +67,9 @@ export function AgentAvatar({
         fallback={agentInitials(label)}
         size="lg"
         className={cn(
-          // 文字盒光学居中：固定高度 + leading-none + pt-px（门 350 同一口径）。
+          // 文字盒光学居中：固定高度 + leading-none + pt-[calc(var(--spacing-2xs)_-_1px)]（门 350 同一口径）。
           // 头像框无描边（李总定档）：底色本身区分身份，不再叠任何 border。
-          'pt-px font-semibold leading-none text-master-ink',
+          'pt-[calc(var(--spacing-2xs)_-_1px)] font-semibold leading-none text-master-ink',
           tone,
           SIZE_CLASS[size],
         )}

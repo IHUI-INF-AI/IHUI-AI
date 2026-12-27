@@ -674,7 +674,7 @@ export default function AdminRelayChannelsPage() {
                   </CardHeader>
                   {isOpen && (
                     <CardContent className="pt-0">
-                      <div className="ml-9 space-y-3">
+                      <div className="ml-[calc(var(--spacing-3xl)_+_var(--spacing-xs))] space-y-3">
                         <div className="flex flex-wrap items-center gap-2">
                           <Button
                             variant="outline"

@@ -104,7 +104,7 @@ export function EmptyState({ title, body }: { title: string; body: string }) {
   return (
     <div
       data-testid="master-artifact-empty"
-      className="flex flex-col items-center justify-center py-20 text-center"
+      className="flex flex-col items-center justify-center py-[calc(var(--spacing-6xl)_+_var(--spacing-lg))] text-center"
     >
       <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-master-soft-2">
         <PackageOpen className="h-5 w-5 text-master-gold" />

@@ -93,8 +93,8 @@
   border-bottom: none;
 }
 .ai-card-plan-dot {
-  width: 36rpx;
-  height: 36rpx;
+  width: calc(var(--spacing-2xs) * 9);
+  height: calc(var(--spacing-2xs) * 9);
   border-radius: 18rpx;
   display: flex;
   align-items: center;
@@ -149,7 +149,7 @@
 .ai-card-tool-item {
   display: flex;
   align-items: flex-start;
-  padding: 14rpx 0;
+  padding: calc(var(--spacing-2xs) * 3.5) 0;
 }
 .ai-card-tool-item:last-child {
   border-bottom: none;
@@ -157,7 +157,7 @@
 .ai-card-tool-item.error {
   background: var(--color-danger-tint);
   border-radius: var(--radius-md);
-  padding: 14rpx var(--spacing-xs-loose);
+  padding: calc(var(--spacing-2xs) * 3.5) var(--spacing-xs-loose);
 }
 .ai-card-tool-icon {
   width: var(--spacing-xl);
@@ -213,7 +213,7 @@
   color: var(--color-muted-foreground);
   background: var(--color-muted);
   border-radius: var(--radius-md);
-  padding: 2rpx 10rpx;
+  padding: calc(var(--spacing-2xs) * 0.5) calc(var(--spacing-2xs) * 2.5);
   flex-shrink: 0;
 }
 .ai-card-tool-status {
@@ -265,7 +265,7 @@
    .ai-card-term-output-wrap 与 web StreamCode 的 rounded-md),不用描边分隔、不加文案。 */
 .ai-card-tool-partial-diff {
   margin-top: 6rpx;
-  padding: 10rpx var(--spacing-xs-loose);
+  padding: calc(var(--spacing-2xs) * 2.5) var(--spacing-xs-loose);
   background: var(--color-muted);
   border-radius: var(--radius-md);
 }
@@ -281,7 +281,7 @@
 
 /* ============ 终端输出卡片 ============ */
 .ai-card-term-item {
-  padding: 14rpx 0;
+  padding: calc(var(--spacing-2xs) * 3.5) 0;
 }
 .ai-card-term-item:last-child {
   border-bottom: none;
@@ -289,7 +289,7 @@
 .ai-card-term-item.error {
   background: var(--color-danger-tint);
   border-radius: var(--radius-md);
-  padding: 14rpx var(--spacing-xs-loose);
+  padding: calc(var(--spacing-2xs) * 3.5) var(--spacing-xs-loose);
 }
 .ai-card-term-head {
   display: flex;
@@ -358,8 +358,8 @@
 }
 .ai-card-term-copy {
   position: absolute;
-  top: 10rpx;
-  right: 10rpx;
+  top: calc(var(--spacing-2xs) * 2.5);
+  right: calc(var(--spacing-2xs) * 2.5);
   display: flex;
   align-items: center;
   background: var(--color-card);

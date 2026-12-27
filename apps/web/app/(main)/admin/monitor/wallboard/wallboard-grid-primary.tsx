@@ -131,7 +131,7 @@ export function WallboardGridPrimary() {
               {(services?.windows ?? []).map((s) => (
                 <div
                   key={s.name}
-                  className="flex items-center justify-between rounded-md border border-transparent bg-muted/50 px-2 py-[5px] transition-colors hover:bg-muted"
+                  className="flex items-center justify-between rounded-md border border-transparent bg-muted/50 px-2 py-[calc(var(--spacing-xs)_+_1px)] transition-colors hover:bg-muted"
                 >
                   <span className="wb-num truncate text-size-caption text-foreground">
                     {s.name}

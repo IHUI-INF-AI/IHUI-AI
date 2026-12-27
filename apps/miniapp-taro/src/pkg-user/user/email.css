@@ -39,7 +39,7 @@
 .email-input-box {
   display: flex;
   align-items: center;
-  height: 100rpx;
+  height: calc(var(--spacing-2xs) * 25);
   border: 2rpx solid var(--color-line-container);
   border-radius: var(--radius-xl);
   background: var(--color-muted);
@@ -72,7 +72,7 @@
 }
 /* RN submitBtn */
 .email-submit {
-  height: 100rpx;
+  height: calc(var(--spacing-2xs) * 25);
   display: flex;
   align-items: center;
   justify-content: center;

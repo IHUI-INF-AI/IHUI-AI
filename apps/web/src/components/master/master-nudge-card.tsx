@@ -36,7 +36,7 @@ export function Nudge({ tone, icon: Icon, title, body, className, onClose }: Nud
     >
       <Icon
         className={cn(
-          'mt-[1px] h-3.5 w-3.5 shrink-0',
+          'mt-[calc(var(--spacing-2xs)_-_1px)] h-3.5 w-3.5 shrink-0',
           tone === 'gold' && 'text-master-gold',
           tone === 'red' && 'text-master-red',
           tone === 'green' && 'text-master-green',

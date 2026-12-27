@@ -269,7 +269,7 @@ export function WebMasterComposer({
   return (
     <div
       ref={rootRef}
-      className="mx-auto w-full px-4 pt-3 pb-px"
+      className="mx-auto w-full px-4 pt-3 pb-[calc(var(--spacing-2xs)_-_1px)]"
       style={{ maxWidth: 'var(--chat-content-width, 48rem)' }}
       onDragOver={(event) => {
         if (event.dataTransfer?.types?.includes('Files')) event.preventDefault()

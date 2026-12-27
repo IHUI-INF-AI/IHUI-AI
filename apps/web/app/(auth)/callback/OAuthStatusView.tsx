@@ -197,7 +197,7 @@ function ErrorEvidence({
         <ol className="mt-5 space-y-5">
           {[t('step1'), t('step2'), t('step3')].map((step, index) => (
             <li key={step} className="flex items-start gap-3">
-              <span className="mt-px font-mono text-caption leading-5 tabular-nums text-muted-foreground">
+              <span className="mt-[calc(var(--spacing-2xs)_-_1px)] font-mono text-caption leading-5 tabular-nums text-muted-foreground">
                 {String(index + 1).padStart(2, '0')}
               </span>
               <span className="text-label leading-5 text-foreground">{step}</span>

@@ -351,7 +351,7 @@ const TerminalItem = React.memo(function TerminalItem({ term }: { term: Terminal
                 <TapTarget
                   type="button"
                   onClick={() => setShowAllOutput(true)}
-                  className="rounded-md px-1 py-px text-label text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
+                  className="rounded-md px-1 py-[calc(var(--spacing-2xs)_-_1px)] text-label text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
                   data-testid={`terminal-show-more-${term.id}`}
                 >
                   {tStatus('showMore')}

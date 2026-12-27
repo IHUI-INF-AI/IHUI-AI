@@ -21,7 +21,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 120rpx var(--spacing-lg) var(--spacing-md);
+  padding: calc(var(--spacing-2xs) * 30) var(--spacing-lg) var(--spacing-md);
   background: var(--color-card);
 }
 .nav-title {
@@ -73,8 +73,8 @@
   flex-direction: row-reverse;
 }
 .avatar {
-  width: 72rpx;
-  height: 72rpx;
+  width: var(--glyph-lg);
+  height: var(--glyph-lg);
   border-radius: var(--radius-lg);
   display: flex;
   align-items: center;
@@ -540,8 +540,8 @@
 /* 豁免类别:浮层上浮贴边影(负 y offset + 负 spread),翻转即失真,非层级投影 */
 .input-area-active {
   position: fixed;
-  top: 120rpx;
-  bottom: 112rpx !important;
+  top: var(--glyph-4xl);
+  bottom: var(--glyph-3xl) !important;
   z-index: 999;
   left: 0;
   right: 0;
@@ -627,7 +627,7 @@
   flex-direction: row;
   align-items: center;
   justify-content: flex-start;
-  gap: 10rpx;
+  gap: calc(var(--spacing-2xs) * 2.5);
   left: 0;
   right: 0;
   z-index: 1;
@@ -643,22 +643,22 @@
   position: relative;
   flex: none;
   width: auto;
-  height: 120rpx;
+  height: var(--glyph-4xl);
   display: inline-block;
 }
 .imgs-list-close {
   position: absolute;
-  top: 5rpx;
-  right: 5rpx;
-  width: 30rpx;
-  height: 30rpx;
+  top: calc(var(--spacing-2xs) * 1.25);
+  right: calc(var(--spacing-2xs) * 1.25);
+  width: calc(var(--spacing-2xs) * 7.5);
+  height: calc(var(--spacing-2xs) * 7.5);
   z-index: 10;
   background: var(--color-card);
   border-radius: var(--radius-md);
 }
 .imgs-list-item-img {
   width: 100%;
-  height: 120rpx;
+  height: var(--glyph-4xl);
   border-radius: var(--radius-lg);
 }
 
@@ -683,7 +683,7 @@
   will-change: transform;
 }
 .scroll-separator {
-  width: 100rpx;
+  width: calc(var(--spacing-2xs) * 25);
   display: inline-block;
 }
 @keyframes scroll {
@@ -705,14 +705,14 @@
   align-items: center;
   justify-content: center;
   gap: 2px;
-  width: 300rpx;
+  width: calc(var(--spacing-2xs) * 75);
   height: var(--spacing-xl);
   flex: none;
   margin: 0 auto;
 }
 .voice-bar-animation .line {
-  width: 6rpx;
-  height: 6rpx;
+  width: calc(var(--spacing-2xs) * 1.5);
+  height: calc(var(--spacing-2xs) * 1.5);
   background-color: var(--color-card);
   border-radius: 50%; /* 半径 = 6rpx 见方盒的边长一半 ⇒ 几何真圆(门 77 量得出,不需标记) */
   animation: voiceMove 0.75s linear infinite alternate;
@@ -811,11 +811,11 @@
 @keyframes voiceMove {
   0% {
     top: 0;
-    height: 65rpx;
+    height: calc(var(--spacing-2xs) * 16.25);
   }
   100% {
-    top: 15rpx;
-    height: 25rpx;
+    top: calc(var(--spacing-2xs) * 3.75);
+    height: calc(var(--spacing-2xs) * 6.25);
   }
 }
 
@@ -823,7 +823,7 @@
 .thinking-progress-container {
   position: relative;
   width: 100%;
-  height: 36rpx;
+  height: calc(var(--spacing-2xs) * 9);
   background: var(--color-muted);
   border-radius: var(--radius-md); /* 项目不允许胶囊:进度容器取控件档 md(6px) */
   overflow: hidden;
@@ -940,7 +940,7 @@
   max-height: 50vh;
   background: var(--color-card);
   border-radius: var(--radius-md);
-  padding: 2rpx;
+  padding: calc(var(--spacing-2xs) * 0.5);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -996,7 +996,7 @@
 
 /* ============ tishi 渐变边框(对齐原项目 .tishi_box + .tishi_box_back) ============ */
 .tishi-box-gradient {
-  padding: 2rpx;
+  padding: calc(var(--spacing-2xs) * 0.5);
   background: linear-gradient(81deg, var(--color-text-tertiary) 54%, transparent 126%);
   border-radius: var(--radius-md);
   margin: var(--spacing-xs-loose) var(--spacing-sm);
@@ -1004,7 +1004,7 @@
 .tishi-box-inner {
   background: var(--color-card);
   border-radius: var(--radius-lg);
-  padding: 10rpx 0;
+  padding: calc(var(--spacing-2xs) * 2.5) 0;
 }
 
 /* ============ 思考标题(对齐原项目 .agent_content_title_top) ============ */
@@ -1016,7 +1016,7 @@
 
 /* ============ 用户消息复用按钮(对齐原 ai_assistant.vue .fuyong-btn) ============ */
 .fuyong-btn {
-  width: 100rpx;
+  width: calc(var(--spacing-2xs) * 25);
   height: var(--spacing-xl);
   margin-right: var(--spacing-xs);
   flex-shrink: 0;
@@ -1146,8 +1146,8 @@
 
 /* ============ 用户消息图片(对齐原 ai_assistant.vue .agent-question-item-img) ============ */
 .agent-question-item-img {
-  width: 100rpx;
-  height: 100rpx;
+  width: calc(var(--spacing-2xs) * 25);
+  height: calc(var(--spacing-2xs) * 25);
   display: block;
   margin-bottom: 10rpx;
 }
@@ -1170,7 +1170,7 @@
 
 /* ============ search-box 紫色描边圆角(对齐原 .search_box_bor) ============ */
 .search-box-bor {
-  padding: 10rpx 15rpx 10rpx 25rpx;
+  padding: calc(var(--spacing-2xs) * 2.5) calc(var(--spacing-2xs) * 3.75) calc(var(--spacing-2xs) * 2.5) calc(var(--spacing-2xs) * 6.25);
   /* 与 web .ai-input-shell 同档:常态 1px field 灰描边(聚焦只加紫辉光,不换墨色)。
      聚焦辉光由 InputArea.tsx 的 --color-ai-input-glow-* 内联样式叠加。 */
   border: 2rpx solid var(--color-line-container);
@@ -1197,8 +1197,8 @@
 
 /* ============ 语音切换按钮(对齐原 .search-box1) ============ */
 .search-box1 {
-  width: 50rpx;
-  height: 44rpx;
+  width: calc(var(--spacing-2xs) * 12.5);
+  height: var(--glyph-xs);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1208,7 +1208,7 @@
   opacity: 1;
 }
 .search-box1-img {
-  width: 38rpx;
+  width: calc(var(--spacing-2xs) * 9.5);
   height: var(--spacing-xl);
   display: block;
 }
@@ -1228,7 +1228,7 @@
 
 /* 放大态图标栏展开时上移(对齐原 .textarea_input_isShowIcon) */
 .textarea-input-isShowIcon {
-  bottom: 292rpx !important;
+  bottom: calc(var(--spacing-2xs) * 73) !important;
 }
 
 /* ============ 右侧图标组(对齐原 .search-right 绝对定位) ============ */
@@ -1242,19 +1242,19 @@
   justify-content: space-around;
   align-items: center;
   position: absolute;
-  right: 6rpx;
+  right: calc(var(--spacing-2xs) * 1.5);
   bottom: calc(50% - 26rpx);
   z-index: 2;
 }
 
 /* ============ 附件按钮(对齐原 .search-box2,默认可见,opacity 由 inline showFile 控制) ============ */
 .search-box2 {
-  width: 44rpx;
-  height: 44rpx;
+  width: var(--glyph-xs);
+  height: var(--glyph-xs);
 }
 .search-box2-img {
-  width: 44rpx;
-  height: 44rpx;
+  width: var(--glyph-xs);
+  height: var(--glyph-xs);
   transition: transform 0.5s ease;
   display: block;
 }
@@ -1268,7 +1268,7 @@
 }
 .search-box3-img {
   width: var(--spacing-xl);
-  height: 23rpx;
+  height: calc(var(--spacing-2xs) * 5.75);
   display: block;
 }
 
@@ -1466,7 +1466,7 @@
   flex-direction: row;
   align-items: center;
   gap: var(--spacing-xs);
-  padding: 2rpx 0;
+  padding: calc(var(--spacing-2xs) * 0.5) 0;
 }
 .ctx-usage-detail-text {
   flex: 1;
@@ -1484,7 +1484,7 @@
 }
 .business-form-send-failed {
   display: block;
-  margin: 6rpx var(--spacing-sm-loose) 0;
+  margin: calc(var(--spacing-2xs) * 1.5) var(--spacing-sm-loose) 0;
   font-size: var(--text-badge);
   color: var(--color-danger);
 }

@@ -25,7 +25,7 @@ export function Guarantee(): React.JSX.Element {
   const t = useTranslations('pricingPage')
 
   return (
-    <section className="mx-auto mt-14 max-w-5xl">
+    <section className="mx-auto mt-[calc(var(--spacing-4xl)_+_var(--spacing-lg))] max-w-5xl">
       <div className="text-center">
         <h2 className="page-heading">{t('guarantee.title')}</h2>
       </div>

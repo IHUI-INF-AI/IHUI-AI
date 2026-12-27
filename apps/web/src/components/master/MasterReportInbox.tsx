@@ -107,7 +107,7 @@ export function MasterReportInbox({
           <UnreadCountBadge count={v.unread} />
         ) : v.pendingCount > 0 ? (
           <Tooltip content={t('pendingTitle', { count: v.pendingCount })}>
-            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-master-red-soft px-1 pt-px text-size-badge leading-none tabular-nums text-master-red">
+            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-master-red-soft px-1 pt-[calc(var(--spacing-2xs)_-_1px)] text-size-badge leading-none tabular-nums text-master-red">
               {formatUnreadBadgeText(v.pendingCount)}
             </span>
           </Tooltip>

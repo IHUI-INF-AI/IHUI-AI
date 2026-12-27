@@ -77,7 +77,7 @@ export const CitationBar = React.memo(function CitationBar({ citations }: Citati
           const cls = SOURCE_CLS[c.source] ?? 'bg-muted text-muted-foreground'
           const chip = (
             <>
-              <span className={cn('rounded-md px-1 py-px text-size-badge font-medium', cls)}>
+              <span className={cn('rounded-md px-1 py-[calc(var(--spacing-2xs)_-_1px)] text-size-badge font-medium', cls)}>
                 {c.source}
               </span>
               <span className="truncate">{c.label}</span>

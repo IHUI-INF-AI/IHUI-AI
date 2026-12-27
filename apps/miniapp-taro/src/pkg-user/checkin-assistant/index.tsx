@@ -16,6 +16,7 @@ import { CHECKIN_PLATFORMS } from '@ihui/types'
 import WorkbuddyTaskSection from './WorkbuddyTaskSection'
 import { onToast } from '@/host/on-toast'
 import Button from '@/components/Button'
+import { rpx } from '@/utils/rpx'
 
 const PLATFORMS = CHECKIN_PLATFORMS
 
@@ -148,7 +149,7 @@ export default function CheckinAssistant() {
     }
   }
 
-  const inputStyle = `height:88rpx;background:var(--color-muted);border-radius:${rnRadius.xl}px;padding:0 var(--spacing-md);font-size:var(--text-strong);color:var(--color-foreground);width:100%;box-sizing:border-box;margin-top:var(--spacing-xs-loose);`
+  const inputStyle = `height:${rpx(88)};background:var(--color-muted);border-radius:${rnRadius.xl}px;padding:0 var(--spacing-md);font-size:var(--text-strong);color:var(--color-foreground);width:100%;box-sizing:border-box;margin-top:var(--spacing-xs-loose);`
 
   return (
     <ThemeRoot>

@@ -29,8 +29,8 @@
   color: var(--color-foreground);
 }
 .cal-nav-btn {
-  width: 56rpx;
-  height: 56rpx;
+  width: calc(var(--spacing-2xs) * 14);
+  height: calc(var(--spacing-2xs) * 14);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -108,8 +108,8 @@
   font-weight: var(--font-weight-bold);
 }
 .cal-dot {
-  width: 10rpx;
-  height: 10rpx;
+  width: calc(var(--spacing-2xs) * 2.5);
+  height: calc(var(--spacing-2xs) * 2.5);
   background: var(--color-primary);
   border-radius: var(--radius-md);
   margin-top: 6rpx;
@@ -131,7 +131,7 @@
 }
 .cal-card-cover {
   width: 100%;
-  height: 220rpx;
+  height: calc(var(--spacing-2xs) * 55);
   background: var(--color-muted);
   border-radius: var(--radius-md);
 }

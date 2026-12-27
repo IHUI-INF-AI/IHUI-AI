@@ -41,7 +41,7 @@ function matchItem(item: CapabilityItem, q: string): boolean {
 }
 
 const CHIP_BASE =
-  'inline-flex h-5 items-center justify-center gap-1 rounded-lg border px-1.5 pt-px text-size-caption leading-none shadow-elevation-sm transition-all min-[800px]:px-2 min-[760px]:w-[calc((100%_-_1.25rem)/6)] min-[840px]:w-auto'
+  'inline-flex h-5 items-center justify-center gap-1 rounded-lg border px-1.5 pt-[calc(var(--spacing-2xs)_-_1px)] text-size-caption leading-none shadow-elevation-sm transition-all min-[800px]:px-2 min-[760px]:w-[calc((100%_-_1.25rem)/6)] min-[840px]:w-auto'
 const CHIP_ON = 'border-transparent bg-foreground text-background'
 const CHIP_OFF =
   'border-line-divider bg-card text-muted-foreground hover:border-line-container hover:text-foreground'

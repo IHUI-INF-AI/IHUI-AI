@@ -28,7 +28,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
   const t = useTranslations('createdAgents')
   return (
     <>
-      <header className="flex shrink-0 flex-wrap items-start justify-between gap-3 px-7 py-6">
+      <header className="flex shrink-0 flex-wrap items-start justify-between gap-3 px-[calc(var(--spacing-2xl)_+_var(--spacing-xs))] py-6">
         <div className="min-w-[240px] flex-1">
           <div className="flex flex-wrap items-center gap-2.5">
             <h2 className="whitespace-nowrap text-size-headline font-semibold leading-8 text-master-ink">
@@ -134,7 +134,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
       </header>
 
       {ctx.createOpen && ctx.view !== 'deleted' && (
-        <div className="shrink-0 px-7 pt-4">
+        <div className="shrink-0 px-[calc(var(--spacing-2xl)_+_var(--spacing-xs))] pt-4">
           <MasterAgentCreateForm
             knownTools={ctx.knownTools}
             knownSkills={ctx.knownSkills}
@@ -153,7 +153,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
           限流/断网把整条红条糊在主区顶部，反而盖掉了「现成能派活的」那块。
           这种情况把错误下沉到空态里的一行淡提示（空态自带重试），不在这里抢视线。 */}
       {(ctx.notice || (ctx.error && (ctx.hasDefinitions || ctx.view === 'deleted'))) && (
-        <div className="flex shrink-0 flex-col gap-2 px-7 pt-4">
+        <div className="flex shrink-0 flex-col gap-2 px-[calc(var(--spacing-2xl)_+_var(--spacing-xs))] pt-4">
           {ctx.notice && (
             <MasterInlineNotice
               tone="success"
@@ -182,7 +182,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
           回车直接交给总管派发（`@名字 任务`）；不再是只预填「@名字 」让人再补一路。
           想先单独聊聊的，卡片上有「对话」入口。 */}
       {ctx.justCreated && ctx.view !== 'deleted' && (
-        <div className="shrink-0 px-7 pt-4">
+        <div className="shrink-0 px-[calc(var(--spacing-2xl)_+_var(--spacing-xs))] pt-4">
           <div className="flex flex-wrap items-center gap-2 rounded-md bg-master-green-soft px-4 py-2.5 text-size-label text-master-ink">
             <Sparkles className="h-4 w-4 shrink-0 text-master-green" />
             <span className="min-w-0 flex-1">

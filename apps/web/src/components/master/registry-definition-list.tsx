@@ -34,7 +34,7 @@ export function RegistryDefinitionList({
   const filtersActive = ctx.query.trim().length > 0 || ctx.status !== 'active'
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex shrink-0 flex-wrap items-start justify-between gap-3 px-7 py-6">
+      <div className="flex shrink-0 flex-wrap items-start justify-between gap-3 px-[calc(var(--spacing-2xl)_+_var(--spacing-xs))] py-6">
         <div>
           <h2 className="text-size-headline font-semibold leading-8 text-master-ink">
             {t('title')}
@@ -48,7 +48,7 @@ export function RegistryDefinitionList({
       </div>
 
       {ctx.showCreate && (
-        <div className="shrink-0 px-7 py-4">
+        <div className="shrink-0 px-[calc(var(--spacing-2xl)_+_var(--spacing-xs))] py-4">
           <MasterAgentCreateForm
             knownTools={ctx.knownTools}
             knownSkills={[]}
@@ -60,7 +60,7 @@ export function RegistryDefinitionList({
         </div>
       )}
 
-      <div className="flex shrink-0 flex-wrap gap-2 px-7 py-3">
+      <div className="flex shrink-0 flex-wrap gap-2 px-[calc(var(--spacing-2xl)_+_var(--spacing-xs))] py-3">
         <SearchInput
           placeholder={t('searchPlaceholder')}
           aria-label={t('searchAria')}
@@ -94,11 +94,11 @@ export function RegistryDefinitionList({
         </Button>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-7 pb-6">
+      <div className="min-h-0 flex-1 overflow-y-auto px-[calc(var(--spacing-2xl)_+_var(--spacing-xs))] pb-6">
         {ctx.loading ? (
-          <p className="py-14 text-center text-size-label text-master-ink-faint">{t('loading')}</p>
+          <p className="py-[calc(var(--spacing-4xl)_+_var(--spacing-lg))] text-center text-size-label text-master-ink-faint">{t('loading')}</p>
         ) : ctx.visibleItems.length === 0 ? (
-          <div className="rounded-lg border border-line-divider bg-master-canvas py-14 text-center">
+          <div className="rounded-lg border border-line-divider bg-master-canvas py-[calc(var(--spacing-4xl)_+_var(--spacing-lg))] text-center">
             <p className="text-size-label text-master-ink-faint">
               {filtersActive ? t('noMatch') : t('empty')}
             </p>

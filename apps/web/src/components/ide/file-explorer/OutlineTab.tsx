@@ -49,7 +49,7 @@ export function OutlineTab({ source }: OutlineTabProps) {
               return (
                 <div
                   key={c.id}
-                  className="flex cursor-pointer items-center gap-1 rounded-md pl-7 pr-2 py-0.5 text-label text-muted-foreground hover:bg-muted/50"
+                  className="flex cursor-pointer items-center gap-1 rounded-md pl-[calc(var(--spacing-2xl)_+_var(--spacing-xs))] pr-2 py-0.5 text-label text-muted-foreground hover:bg-muted/50"
                 >
                   <CIcon className="h-3.5 w-3.5 shrink-0" />
                   <span className="truncate">{c.label}</span>

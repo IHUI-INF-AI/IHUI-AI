@@ -372,7 +372,7 @@ export function AiDiagnosisCard({
             <ol className="mt-1 space-y-1">
               {steps.map((step, index) => (
                 <li key={step} className="flex items-start gap-2 text-label text-foreground">
-                  <span className="mt-px font-mono text-caption tabular-nums text-muted-foreground">
+                  <span className="mt-[calc(var(--spacing-2xs)_-_1px)] font-mono text-caption tabular-nums text-muted-foreground">
                     {String(index + 1).padStart(2, '0')}
                   </span>
                   <span>{step}</span>

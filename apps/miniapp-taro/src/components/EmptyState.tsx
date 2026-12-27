@@ -39,7 +39,7 @@ export default function EmptyState({
       {prompt ? (
         <Button
           variant="ghost"
-          className="mt-3 rounded-md border border-line-container px-4 py-1.5"
+          className="mt-md rounded-md border border-line-container px-lg py-xs-loose"
           style={{ height: 'auto' }}
           onClick={handleAskAi}
           hoverClass="opacity-60"

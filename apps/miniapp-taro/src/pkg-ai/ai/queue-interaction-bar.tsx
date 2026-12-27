@@ -157,7 +157,7 @@ export default function QueueInteractionBar({
         }}
       >
         <LineIcon name="list-todo" size={28} color="var(--color-muted-foreground)" />
-        <Text className="ml-[12rpx] min-w-0 flex-1 truncate text-caption text-muted-foreground">
+        <Text className="ml-[12rpx] min-w-[var(--spacing-none)] flex-1 truncate text-caption text-muted-foreground">
           {t(qk('queueTitle'), { count: items.length })}
         </Text>
         <View

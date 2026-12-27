@@ -323,7 +323,7 @@ export function AiModelsTelemetry({
               {totals.calls > 0 ? (
                 <>
                   <div
-                    className="flex h-9 items-end gap-px"
+                    className="flex h-9 items-end gap-[calc(var(--spacing-2xs)_-_1px)]"
                     role="img"
                     aria-label={t('telemetry.chartTitle')}
                   >

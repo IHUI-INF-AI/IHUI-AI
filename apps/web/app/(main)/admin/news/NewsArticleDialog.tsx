@@ -121,7 +121,7 @@ export function NewsArticleDialog(props: Props) {
                 onChange={(e) => setForm({ ...form, sort: e.target.value })}
               />
             </div>
-            <div className="flex items-center gap-2 pt-7">
+            <div className="flex items-center gap-2 pt-[calc(var(--spacing-2xl)_+_var(--spacing-xs))]">
               <Switch
                 id="art-published"
                 checked={form.isPublished}
@@ -129,7 +129,7 @@ export function NewsArticleDialog(props: Props) {
               />
               <Label htmlFor="art-published">{t('fieldPublished')}</Label>
             </div>
-            <div className="flex items-center gap-2 pt-7">
+            <div className="flex items-center gap-2 pt-[calc(var(--spacing-2xl)_+_var(--spacing-xs))]">
               <Switch
                 id="art-pinned"
                 checked={form.isPinned}

@@ -45,7 +45,7 @@ export function ContactDialog({
 
         <div className="space-y-3 text-body">
           <div className="flex items-start gap-2">
-            <MapPin className="mt-px h-4 w-4 shrink-0 text-primary" />
+            <MapPin className="mt-[calc(var(--spacing-2xs)_-_1px)] h-4 w-4 shrink-0 text-primary" />
             <div>
               <div className="font-medium">{t('companyName')}</div>
               <div className="text-label text-muted-foreground">
@@ -57,14 +57,14 @@ export function ContactDialog({
           </div>
 
           <div className="flex items-start gap-2">
-            <Phone className="mt-px h-4 w-4 shrink-0 text-primary" />
+            <Phone className="mt-[calc(var(--spacing-2xs)_-_1px)] h-4 w-4 shrink-0 text-primary" />
             <div className="text-label">
               <div>{t('companyContact')}</div>
             </div>
           </div>
 
           <div className="flex items-start gap-2">
-            <Mail className="mt-px h-4 w-4 shrink-0 text-primary" />
+            <Mail className="mt-[calc(var(--spacing-2xs)_-_1px)] h-4 w-4 shrink-0 text-primary" />
             <div className="text-label text-muted-foreground">{t('companyEmail')}</div>
           </div>
 

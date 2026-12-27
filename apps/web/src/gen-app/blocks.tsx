@@ -153,7 +153,7 @@ export function HeroBlock({ block }: { block: GenAppBlock }) {
           </p>
         )}
         {actions.length > 0 && (
-          <div className="mt-7 flex flex-wrap gap-3">
+          <div className="mt-[calc(var(--spacing-2xl)_+_var(--spacing-xs))] flex flex-wrap gap-3">
             {actions.map((action, index) =>
               action.href || action.page ? (
                 <a

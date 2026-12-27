@@ -516,7 +516,7 @@ function AllTrafficOverview({
           {t('overviewOpenDetail')}
         </Button>
       </div>
-      <div className="grid gap-px border-t border-line-container bg-line-container/70 [grid-template-columns:repeat(auto-fit,minmax(190px,1fr))]">
+      <div className="grid gap-[calc(var(--spacing-2xs)_-_1px)] border-t border-line-container bg-line-container/70 [grid-template-columns:repeat(auto-fit,minmax(190px,1fr))]">
         <SecondaryMetric
           label={t('overviewCalls')}
           value={`${s.calls.toLocaleString('zh-CN')} 次`}
@@ -1072,7 +1072,7 @@ function BusinessFunnel({
           })}
         </span>
         {s.refundedCalls > 0 ? (
-          <span className="inline-flex items-center rounded-md bg-warning/10 px-1.5 py-px text-size-badge text-warning-text">
+          <span className="inline-flex items-center rounded-md bg-warning/10 px-1.5 py-[calc(var(--spacing-2xs)_-_1px)] text-size-badge text-warning-text">
             {t('funnelRefundedBadge', {
               calls: s.refundedCalls,
               revenue: fmtYuan(s.refundedRevenueCents),
@@ -1213,7 +1213,7 @@ function TrafficScopeCompare({
           {t('compareCostNote')}
         </span>
       </div>
-      <div className="grid gap-px bg-line-container/70 md:grid-cols-2">
+      <div className="grid gap-[calc(var(--spacing-2xs)_-_1px)] bg-line-container/70 md:grid-cols-2">
         {cards.map(({ key, label, split, costCents, tone }) => {
           const successRate = split.errorRate === null ? null : 1 - split.errorRate
           const failures = errorKinds.filter(({ key: k }) => split.errorBreakdown[k] > 0)
@@ -1246,7 +1246,7 @@ function TrafficScopeCompare({
                   failures.map(({ key: k, label: kindLabel }) => (
                     <span
                       key={k}
-                      className="inline-flex items-center gap-1 rounded bg-warning/10 px-1.5 py-px tabular-nums text-warning-text"
+                      className="inline-flex items-center gap-1 rounded bg-warning/10 px-1.5 py-[calc(var(--spacing-2xs)_-_1px)] tabular-nums text-warning-text"
                     >
                       {kindLabel} {split.errorBreakdown[k]}
                     </span>
@@ -1616,10 +1616,8 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
   const zeroUsageCalls = data?.internalCompute.zeroUsageCalls ?? 0
 
   return (
-    // 剧场模式(fixed inset-0)的包含块 = 工作区卡片(封闭画框 isolate+translateZ)，
-    // 天然从工作区左边界铺到右/下边缘；不得再叠 left:var(--work-area-left) 手工偏移
-    // （2026-12-28：卡片成为 fixed 包含块后，再叠加视口偏移会让剧场整块右移并被卡片裁掉右侧）。
     <div
+      style={theater ? { left: 'var(--work-area-left, var(--sidebar-width, 160px))' } : undefined}
       className={cn(
         'flex min-h-full shrink-0 flex-col',
         theater && 'fixed inset-0 z-[90] overflow-auto bg-background p-0',
@@ -1844,7 +1842,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
               </div>
             ) : null}
             <div className="overflow-hidden rounded-lg border border-line-container bg-line-container/70">
-              <div className="grid gap-px [grid-template-columns:repeat(auto-fit,minmax(160px,1fr))]">
+              <div className="grid gap-[calc(var(--spacing-2xs)_-_1px)] [grid-template-columns:repeat(auto-fit,minmax(160px,1fr))]">
                 <KpiCard
                   label={t('kpiRevenue')}
                   value={fmtYuan(s.revenueCents)}
@@ -1899,7 +1897,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                   tone={fullCoverageTone}
                 />
               </div>
-              <div className="mt-px grid gap-px [grid-template-columns:repeat(auto-fit,minmax(210px,1fr))]">
+              <div className="mt-[calc(var(--spacing-2xs)_-_1px)] grid gap-[calc(var(--spacing-2xs)_-_1px)] [grid-template-columns:repeat(auto-fit,minmax(210px,1fr))]">
                 <SecondaryMetric
                   label={t('secGateway')}
                   value={fmtYuan(s.gatewayCostCents)}
@@ -1969,7 +1967,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             </div>
 
             <div className="overflow-hidden rounded-lg border border-line-container bg-line-container/70">
-              <div className="grid gap-px [grid-template-columns:repeat(auto-fit,minmax(210px,1fr))]">
+              <div className="grid gap-[calc(var(--spacing-2xs)_-_1px)] [grid-template-columns:repeat(auto-fit,minmax(210px,1fr))]">
                 <SecondaryMetric
                   label={t('secRealCost')}
                   value={fmtYuan(s.realCostCents ?? 0)}

@@ -182,7 +182,7 @@ export default function ChatMessageItem({
                     name="refresh-cw"
                     size={24}
                     color="var(--color-destructive)"
-                    style={{ marginRight: '6rpx' }}
+                    style={{ marginRight: `${rpx(6)}` }}
                   />
                   <Text className="text-label text-destructive">
                     {t('ai.chatMessageItem.retry')}
@@ -249,7 +249,7 @@ export default function ChatMessageItem({
         <Video
           key={`video-${i}`}
           src={url}
-          style={{ width: '100%', marginTop: '10rpx' }}
+          style={{ width: '100%', marginTop: `${rpx(10)}` }}
           controls
           showPlayBtn
           showCenterPlayBtn

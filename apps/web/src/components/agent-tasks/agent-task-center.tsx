@@ -373,7 +373,7 @@ export function AgentTaskCenter({
         'w-full space-y-5',
         isPanel
           ? 'relative z-10 space-y-3 rounded-xl bg-background p-2'
-          : 'mx-auto max-w-[1180px] px-4 py-5 pb-20 sm:pb-5',
+          : 'mx-auto max-w-[1180px] px-4 py-5 pb-[calc(var(--spacing-6xl)_+_var(--spacing-lg))] sm:pb-5',
       )}
       data-testid="agent-task-center"
       data-variant={variant}

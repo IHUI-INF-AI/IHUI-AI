@@ -83,7 +83,7 @@
 .vip-service-primary,
 .vip-service-secondary {
   flex: 1;
-  height: 88rpx;
+  height: calc(var(--spacing-2xs) * 22);
   line-height: 88rpx;
   border-radius: var(--radius-lg);
   font-size: var(--text-body);

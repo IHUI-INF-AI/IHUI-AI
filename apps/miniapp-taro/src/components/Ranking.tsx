@@ -44,7 +44,7 @@ export default function Ranking({ list, title, unit = '', loading = false }: Ran
         {Array.from({ length: 5 }).map((_, i) => (
           <View key={i} className="flex items-center py-md animate-pulse">
             <View className="w-2xl h-lg mr-md bg-muted rounded-xs" />
-            <View className="w-9 h-9 mr-md rounded-lg bg-muted" />
+            <View className="w-[calc(var(--spacing-3xl)+var(--spacing-xs))] h-[calc(var(--spacing-3xl)+var(--spacing-xs))] mr-md rounded-lg bg-muted" />
             <View className="flex-1 h-md bg-muted rounded" />
           </View>
         ))}
@@ -77,12 +77,12 @@ export default function Ranking({ list, title, unit = '', loading = false }: Ran
             </View>
             {item.avatar ? (
               <Image
-                className="w-9 h-9 mr-md rounded-lg bg-muted"
+                className="w-[calc(var(--spacing-3xl)+var(--spacing-xs))] h-[calc(var(--spacing-3xl)+var(--spacing-xs))] mr-md rounded-lg bg-muted"
                 src={item.avatar}
                 mode="aspectFill"
               />
             ) : (
-              <View className="flex items-center justify-center w-9 h-9 mr-md rounded-lg bg-muted">
+              <View className="flex items-center justify-center w-[calc(var(--spacing-3xl)+var(--spacing-xs))] h-[calc(var(--spacing-3xl)+var(--spacing-xs))] mr-md rounded-lg bg-muted">
                 <Text className="text-label font-medium text-muted-foreground">
                   {getName(item).charAt(0)}
                 </Text>

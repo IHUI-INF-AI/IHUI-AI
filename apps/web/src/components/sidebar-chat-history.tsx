@@ -794,11 +794,11 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
             e.dataTransfer.effectAllowed = 'copy'
           }}
           className={cn(
-            'relative block w-full rounded-md px-2.5 py-1.5 pr-7 text-left transition-colors',
+            'relative block w-full rounded-md px-2.5 py-1.5 pr-[calc(var(--spacing-2xl)_+_var(--spacing-xs))] text-left transition-colors',
             'before:absolute before:inset-x-2 before:inset-y-0 before:rounded-md before:transition-colors',
             'before:content-[""] before:-z-10',
             // 多选态给左侧复选框让出 20px,否则行首文字被压在框下
-            selection.selectionMode && 'pl-7',
+            selection.selectionMode && 'pl-[calc(var(--spacing-2xl)_+_var(--spacing-xs))]',
             active ? 'text-cta before:bg-primary/10' : 'hover:text-cta hover:before:bg-muted',
           )}
         >
@@ -900,7 +900,7 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
                 data-testid="attention-badge-running"
                 role="status"
                 aria-label={tTask('activityRunning')}
-                className="inline-flex h-5 shrink-0 items-center gap-0.5 rounded-md bg-emerald-500/10 px-1 pt-px text-size-badge font-medium leading-none text-emerald-700 dark:text-emerald-400"
+                className="inline-flex h-5 shrink-0 items-center gap-0.5 rounded-md bg-emerald-500/10 px-1 pt-[calc(var(--spacing-2xs)_-_1px)] text-size-badge font-medium leading-none text-emerald-700 dark:text-emerald-400"
               >
                 <span
                   aria-hidden

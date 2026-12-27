@@ -93,7 +93,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
     <section className={`@container flex h-full min-h-0 flex-col bg-transparent ${className}`}>
       <CreatedAgentsHeader ctx={ctx} />
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-7 pb-8">
+      <div className="min-h-0 flex-1 overflow-y-auto px-[calc(var(--spacing-2xl)_+_var(--spacing-xs))] pb-8">
         {view === 'all' ? (
           <CreatedAgentsUnified ctx={ctx} />
         ) : loading && !hasDefinitions ? (

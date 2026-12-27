@@ -28,7 +28,7 @@
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 10rpx;
+  gap: calc(var(--spacing-2xs) * 2.5);
 }
 
 .tac-title {
@@ -58,7 +58,7 @@
   justify-content: space-between;
   gap: var(--spacing-xs-loose);
   margin-top: 14rpx;
-  padding: 10rpx var(--spacing-sm);
+  padding: calc(var(--spacing-2xs) * 2.5) var(--spacing-sm);
   border: 2rpx solid var(--color-line-container);
   border-radius: var(--radius-md);
   background: var(--color-muted);
@@ -74,7 +74,7 @@
 
 .tac-danger {
   flex-shrink: 0;
-  padding: 2rpx var(--spacing-xs-loose);
+  padding: calc(var(--spacing-2xs) * 0.5) var(--spacing-xs-loose);
   border-radius: var(--radius-md);
   background: var(--color-danger-tint);
   font-size: var(--text-badge);
@@ -110,12 +110,12 @@
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 10rpx;
+  gap: calc(var(--spacing-2xs) * 2.5);
 }
 
 .tac-scope-btn {
   flex: 1;
-  padding: 10rpx var(--spacing-xs);
+  padding: calc(var(--spacing-2xs) * 2.5) var(--spacing-xs);
   border: 2rpx solid var(--color-line-container);
   border-radius: var(--radius-md);
   background: var(--color-background);
@@ -147,7 +147,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--spacing-xs);
-  padding: 14rpx 0;
+  padding: calc(var(--spacing-2xs) * 3.5) 0;
   border-radius: var(--radius-md);
   font-size: var(--text-label);
 }
@@ -170,7 +170,7 @@
 /* 已处理记录:住在卡外(页级 state 驱动),卡片不挂载时仍在 */
 .tac-records {
   margin: var(--spacing-xs-loose) var(--spacing-sm-loose) 0;
-  padding: 14rpx var(--spacing-sm);
+  padding: calc(var(--spacing-2xs) * 3.5) var(--spacing-sm);
   border: 2rpx solid var(--color-line-container);
   border-radius: var(--radius-md);
   background: var(--color-muted);
@@ -224,7 +224,7 @@
 .tac-override {
   flex-shrink: 0;
   max-width: 260rpx;
-  padding: 10rpx 14rpx;
+  padding: calc(var(--spacing-2xs) * 2.5) calc(var(--spacing-2xs) * 3.5);
   border: 2rpx solid var(--color-line-container-strong);
   border-radius: var(--radius-md);
   background: var(--color-card);

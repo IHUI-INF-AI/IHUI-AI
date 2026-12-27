@@ -179,7 +179,7 @@ export function CustomNavDialog({
         className={cn(
           'flex h-9 w-full min-w-0 items-center gap-2.5 rounded-xl px-2.5 text-body font-medium leading-none transition-colors',
           'hover:bg-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
-          indented && 'pl-7',
+          indented && 'pl-[calc(var(--spacing-2xl)_+_var(--spacing-xs))]',
           added ? 'text-foreground' : 'text-foreground/70',
         )}
       >

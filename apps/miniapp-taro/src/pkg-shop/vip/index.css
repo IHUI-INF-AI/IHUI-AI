@@ -29,7 +29,7 @@
 /* ===== 头部 400rpx(依赖 vip_back.png 深色背景图,图上方保留白字) ===== */
 .header {
   position: relative;
-  height: 400rpx;
+  height: calc(var(--spacing-2xs) * 100);
   overflow: hidden;
 }
 .bg-image {
@@ -41,7 +41,7 @@
 .content {
   position: relative;
   z-index: 2;
-  padding: 60rpx var(--spacing-xl);
+  padding: calc(var(--spacing-2xs) * 15) var(--spacing-xl);
   color: var(--color-white-98);
 }
 .title {
@@ -213,8 +213,8 @@
   padding: var(--spacing-xs) 0;
 }
 .auto-check {
-  width: 36rpx;
-  height: 36rpx;
+  width: calc(var(--spacing-2xs) * 9);
+  height: calc(var(--spacing-2xs) * 9);
   margin-right: var(--spacing-sm);
   display: flex;
   align-items: center;
@@ -291,7 +291,7 @@
 .buy-btn {
   /* 对齐 RN subscribeButton:高 36dp→72rpx / CTA 底 + 反白文字 13dp→26rpx 600;圆角按角色档 control→sm */
   flex: 1;
-  height: 72rpx;
+  height: var(--glyph-lg);
   line-height: 72rpx;
   padding: 0 var(--spacing-2xl);
   background: var(--color-cta);
@@ -324,7 +324,7 @@
   justify-content: center;
 }
 .pp-card {
-  width: 600rpx;
+  width: calc(var(--spacing-2xs) * 150);
   background: var(--color-card);
   border: 2rpx solid var(--color-line-container);
   border-radius: var(--radius-lg);
@@ -350,7 +350,7 @@
 }
 .pp-btn {
   width: 100%;
-  height: 88rpx;
+  height: calc(var(--spacing-2xs) * 22);
   line-height: 88rpx;
   background: var(--color-cta);
   color: var(--color-cta-foreground);
@@ -399,8 +399,8 @@
   margin-top: var(--spacing-md);
 }
 .pp-checkbox {
-  width: 36rpx;
-  height: 36rpx;
+  width: calc(var(--spacing-2xs) * 9);
+  height: calc(var(--spacing-2xs) * 9);
   border: 2rpx solid var(--color-line-container);
   border-radius: var(--radius-md);
   margin-right: var(--spacing-sm);

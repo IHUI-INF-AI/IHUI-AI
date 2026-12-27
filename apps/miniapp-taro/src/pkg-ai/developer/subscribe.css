@@ -25,8 +25,8 @@
   flex-shrink: 0;
 }
 .dev-avatar {
-  width: 112rpx;
-  height: 112rpx;
+  width: var(--glyph-3xl);
+  height: var(--glyph-3xl);
   border-radius: var(--radius-md);
   background: var(--color-muted);
 }
@@ -61,7 +61,7 @@
   align-self: flex-start;
   margin-top: var(--spacing-xs);
   padding: 0 var(--spacing-md-loose);
-  height: 60rpx;
+  height: calc(var(--spacing-2xs) * 15);
   line-height: 60rpx;
   font-size: var(--text-body-sm);
   color: var(--color-cta-foreground);
@@ -139,8 +139,8 @@
   flex-shrink: 0;
 }
 .dev-model-icon {
-  width: 88rpx;
-  height: 88rpx;
+  width: calc(var(--spacing-2xs) * 22);
+  height: calc(var(--spacing-2xs) * 22);
   border-radius: var(--radius-md);
   background: var(--color-muted);
 }
@@ -184,7 +184,7 @@
 }
 .dev-model-btn {
   flex-shrink: 0;
-  padding: 10rpx var(--spacing-md);
+  padding: calc(var(--spacing-2xs) * 2.5) var(--spacing-md);
   font-size: var(--text-label);
   color: var(--color-primary);
   background: var(--color-line-container);
@@ -243,7 +243,7 @@
 /* ===== 联系开发者 / 状态文案 ===== */
 .dev-contact-btn {
   margin: var(--spacing-md);
-  height: 84rpx;
+  height: calc(var(--spacing-2xs) * 21);
   line-height: 84rpx;
   font-size: var(--text-strong);
   color: var(--color-cta-foreground);
@@ -259,7 +259,7 @@
   text-align: center;
   font-size: var(--text-body-sm);
   color: var(--color-muted-foreground);
-  padding: 60rpx 0;
+  padding: calc(var(--spacing-2xs) * 15) 0;
 }
 .dev-loading {
   display: block;

@@ -12,7 +12,7 @@ export function renderShareVideo(video: ShareLandingVideo) {
   return (
     <Video
       className="w-full"
-      style={{ height: '420rpx' }}
+      style={{ height: `${rpx(420)}` }}
       src={video.url}
       poster={video.cover}
       controls

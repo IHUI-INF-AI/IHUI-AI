@@ -53,7 +53,7 @@ export default function CourseHeader({ data = { title: '' }, onTeacherClick }: C
           <Button variant="bare" className="flex items-center" hoverClass="opacity-60" onClick={onTeacherClick}>
             {data.teacherAvatar && (
               <Image
-                className="w-7 h-7 mr-sm rounded-md bg-muted"
+                className="w-[calc(var(--spacing-2xl)+var(--spacing-xs))] h-[calc(var(--spacing-2xl)+var(--spacing-xs))] mr-sm rounded-md bg-muted"
                 src={data.teacherAvatar}
                 mode="aspectFill"
               />

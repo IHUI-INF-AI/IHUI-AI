@@ -38,7 +38,7 @@ export default function MessageActions({
       <Button
         variant="ghost"
         style={{ padding: 0 }}
-        className="w-7 h-7 flex items-center justify-center rounded-md "
+        className="w-[calc(var(--spacing-2xl)+var(--spacing-xs))] h-[calc(var(--spacing-2xl)+var(--spacing-xs))] flex items-center justify-center rounded-md "
         onClick={() => setExpanded(!expanded)}
         hoverClass="opacity-60"
       >
@@ -46,7 +46,7 @@ export default function MessageActions({
       </Button>
 
       {expanded && (
-        <View className="absolute right-none top-9 z-10 bg-card rounded-lg shadow-elevation-lg py-xs min-w-[240rpx]">
+        <View className="absolute right-none top-[calc(var(--spacing-3xl)+var(--spacing-xs))] z-10 bg-card rounded-lg shadow-elevation-lg py-xs min-w-[240rpx]">
           {/* 与共享屏 spec 同口径:操作位只在给了处理函数时渲染,不挂"点了没反应"的假按钮 */}
           {onMarkRead ? (
             <Button

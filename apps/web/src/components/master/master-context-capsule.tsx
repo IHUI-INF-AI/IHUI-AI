@@ -61,11 +61,11 @@ export function MasterContextCapsule({
             ) : (
               <Eye className="h-3 w-3 shrink-0 text-master-gold" aria-hidden />
             )}
-            <span className="shrink-0 pt-px">{off ? t('labelOff') : t('labelOn')}</span>
+            <span className="shrink-0 pt-[calc(var(--spacing-2xs)_-_1px)]">{off ? t('labelOff') : t('labelOn')}</span>
             {off ? null : (
               <TooltipProvider>
                 <Tooltip content={context.heading ?? context.pageName}>
-                  <span className="truncate pt-px font-medium text-master-ink">
+                  <span className="truncate pt-[calc(var(--spacing-2xs)_-_1px)] font-medium text-master-ink">
                     {context.pageName}
                   </span>
                 </Tooltip>
@@ -108,7 +108,7 @@ export function MasterContextCapsule({
           )}
         </div>
         {!off && alert ? (
-          <p className="mt-1 line-clamp-1 pl-[18px] text-size-badge leading-4 text-master-red">
+          <p className="mt-1 line-clamp-1 pl-[calc(var(--spacing-lg)_+_var(--spacing-2xs))] text-size-badge leading-4 text-master-red">
             {alert}
           </p>
         ) : null}

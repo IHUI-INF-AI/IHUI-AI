@@ -455,7 +455,7 @@ export function PluginMarketplace() {
             aria-label={t('filterCategory')}
             value={category}
             onChange={(e) => updatePrefs({ category: e.target.value as CategoryFilter })}
-            className="h-8 appearance-none rounded-md border-0 bg-muted/60 py-1 pl-2.5 pr-7 text-label font-medium text-foreground shadow-none outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-line-focus"
+            className="h-8 appearance-none rounded-md border-0 bg-muted/60 py-1 pl-2.5 pr-[calc(var(--spacing-2xl)_+_var(--spacing-xs))] text-label font-medium text-foreground shadow-none outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-line-focus"
           >
             <option value="all">{t('categoryAll')}</option>
             {categoryOptions.map((opt) => (

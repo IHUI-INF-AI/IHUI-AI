@@ -16,7 +16,7 @@
   display: flex;
   flex-direction: row;
   align-items: center;
-  height: 88rpx;
+  height: calc(var(--spacing-2xs) * 22);
   padding: 0 var(--spacing-md);
   background: var(--color-card);
   flex-shrink: 0;
@@ -43,7 +43,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 56rpx;
+  height: calc(var(--spacing-2xs) * 14);
   padding: 0 var(--spacing-sm-loose);
   background: var(--color-background);
   border-radius: var(--radius-md);
@@ -304,7 +304,7 @@
 .drawer-empty {
   display: block;
   text-align: center;
-  padding: 60rpx 0;
+  padding: calc(var(--spacing-2xs) * 15) 0;
   font-size: var(--text-body);
   color: var(--color-muted-foreground);
 }

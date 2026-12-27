@@ -78,8 +78,8 @@
   right: var(--spacing-sm-loose);
   top: 50%;
   transform: translateY(-50%);
-  width: 60rpx;
-  height: 60rpx;
+  width: calc(var(--spacing-2xs) * 15);
+  height: calc(var(--spacing-2xs) * 15);
   display: flex;
   align-items: center;
   justify-content: center;

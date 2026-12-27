@@ -170,7 +170,7 @@ export function NewsSearchCommandModal({
       >
         <DialogTitle className="sr-only">{tSearch('dialogTitle')}</DialogTitle>
         <form onSubmit={handleSubmit} className="">
-          <div className="flex items-center gap-2 px-4 py-2 pr-11">
+          <div className="flex items-center gap-2 px-4 py-2 pr-[calc(var(--spacing-4xl)_+_var(--spacing-xs))]">
             <SearchInput
               ref={inputRef}
               value={query}

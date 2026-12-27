@@ -777,7 +777,7 @@ export function ChatFlowCanvas({
           transform: `translate3d(${transform.x}px, ${transform.y}px, 0) scale(${transform.scale})`,
         }}
       >
-        <div className={cn('relative flex flex-col gap-6 px-1 pb-8', compact ? 'pt-16' : 'pt-24')}>
+        <div className={cn('relative flex flex-col gap-6 px-1 pb-8', compact ? 'pt-16' : 'pt-[calc(var(--spacing-6xl)_+_var(--spacing-3xl))]')}>
           {hasMoreHistory && onLoadMoreHistory && (
             <div className="flex justify-center" data-flow-no-pan>
               <Button

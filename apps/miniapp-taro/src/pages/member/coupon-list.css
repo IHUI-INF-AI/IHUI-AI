@@ -15,7 +15,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 120rpx 0;
+  padding: calc(var(--spacing-2xs) * 30) 0;
   color: var(--color-muted-foreground);
   font-size: var(--text-body-sm);
 }
@@ -39,7 +39,7 @@
   overflow: hidden;
 }
 .coupon-left {
-  width: 200rpx;
+  width: calc(var(--spacing-2xs) * 50);
   background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
   color: var(--color-primary-foreground);
   display: flex;
@@ -103,7 +103,7 @@
 
 .empty {
   text-align: center;
-  padding: 120rpx 0;
+  padding: calc(var(--spacing-2xs) * 30) 0;
   color: var(--color-muted-foreground);
   font-size: var(--text-body-sm);
 }

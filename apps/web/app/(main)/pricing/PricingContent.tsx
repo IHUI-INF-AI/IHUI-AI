@@ -434,7 +434,7 @@ export function PricingContent(): React.JSX.Element {
         </Link>
       </p>
 
-      <section className="mt-14 rounded-lg border border-line-selected bg-cta/5 p-3 text-center">
+      <section className="mt-[calc(var(--spacing-4xl)_+_var(--spacing-lg))] rounded-lg border border-line-selected bg-cta/5 p-3 text-center">
         <h2 className="text-heading font-bold tracking-tight text-foreground min-[768px]:text-display">
           {t('trialTitle')}
         </h2>

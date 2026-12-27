@@ -41,7 +41,7 @@
 .purchase-input {
   box-sizing: border-box;
   width: 100%;
-  height: 96rpx;
+  height: var(--glyph-2xl);
   padding: var(--spacing-sm) var(--spacing-md);
   background: var(--color-background);
   border: 2rpx solid var(--color-line-container);
@@ -61,7 +61,7 @@
 .purchase-quick {
   flex: 1;
   min-width: 150rpx;
-  height: 68rpx;
+  height: calc(var(--spacing-2xs) * 17);
   line-height: 68rpx;
   margin: 0;
   padding: 0 var(--spacing-xs);
@@ -86,7 +86,7 @@
 
 .purchase-method {
   flex: 1;
-  height: 76rpx;
+  height: calc(var(--spacing-2xs) * 19);
   line-height: 76rpx;
   margin: 0;
   border-radius: var(--radius-md);
@@ -116,7 +116,7 @@
 
 .purchase-primary,
 .purchase-secondary {
-  height: 88rpx;
+  height: calc(var(--spacing-2xs) * 22);
   line-height: 88rpx;
   border-radius: var(--radius-lg);
   font-size: var(--text-body);

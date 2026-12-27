@@ -95,8 +95,8 @@
   margin-bottom: var(--spacing-lg);
 }
 .dist-verify-avatar-img {
-  width: 120rpx;
-  height: 120rpx;
+  width: var(--glyph-4xl);
+  height: var(--glyph-4xl);
   border-radius: var(--radius-md);
 }
 .dist-verify-input {
@@ -120,7 +120,7 @@
 }
 .dist-verify-btn {
   margin-top: var(--spacing-lg);
-  height: 88rpx;
+  height: calc(var(--spacing-2xs) * 22);
   line-height: 88rpx;
   text-align: center;
   background: var(--color-cta);

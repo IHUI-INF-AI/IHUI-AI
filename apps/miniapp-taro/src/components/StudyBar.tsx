@@ -23,10 +23,10 @@ const styles: Record<string, CSSProperties> = {
   headBar: {
     width: '100%',
     boxSizing: 'border-box',
-    marginBottom: '18rpx',
+    marginBottom: `${rpx(18)}`,
   },
   colorBg: {
-    padding: '2rpx',
+    padding: `${rpx(2)}`,
     borderRadius: rnRadius.lg,
     overflow: 'hidden',
     width: '100%',
@@ -46,7 +46,7 @@ const styles: Record<string, CSSProperties> = {
   barItem: {
     flex: 1,
     margin: '0 6rpx',
-    height: '52rpx',
+    height: `${rpx(52)}`,
     borderRadius: rnRadius.lg,
     color: 'var(--color-muted-foreground)',
     fontSize: taroType.body.fontSize,
@@ -58,7 +58,7 @@ const styles: Record<string, CSSProperties> = {
   barItemSelect: {
     flex: 1,
     margin: '0 6rpx',
-    height: '52rpx',
+    height: `${rpx(52)}`,
     borderRadius: rnRadius.md,
     color: 'var(--color-foreground)',
     fontSize: taroType.body.fontSize,

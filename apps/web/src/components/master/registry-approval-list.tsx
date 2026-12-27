@@ -26,7 +26,7 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
   const t = useTranslations('registryConsole')
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex shrink-0 flex-wrap items-end justify-between gap-3 px-7 py-5">
+      <div className="flex shrink-0 flex-wrap items-end justify-between gap-3 px-[calc(var(--spacing-2xl)_+_var(--spacing-xs))] py-5">
         <div>
           <h2 className="text-size-headline font-semibold leading-8 text-master-ink">
             {ctx.approvalTab === 'pending' ? t('navApprovals') : t('tabHistory')}
@@ -86,7 +86,7 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
           </Button>
         </div>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-7 py-5">
+      <div className="min-h-0 flex-1 overflow-y-auto px-[calc(var(--spacing-2xl)_+_var(--spacing-xs))] py-5">
         {((ctx.approvalTab === 'pending' && ctx.expiredApprovalCount > 0) ||
           (ctx.approvals.length > 0 && ctx.approvalApiCount < ctx.approvalTotal)) && (
           <MasterInlineNotice
@@ -118,7 +118,7 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
           </MasterInlineNotice>
         )}
         {ctx.approvals.length === 0 ? (
-          <p className="rounded-lg border border-line-divider bg-master-canvas py-14 text-center text-size-label text-master-ink-faint">
+          <p className="rounded-lg border border-line-divider bg-master-canvas py-[calc(var(--spacing-4xl)_+_var(--spacing-lg))] text-center text-size-label text-master-ink-faint">
             {ctx.approvalTab === 'pending' ? t('emptyPending') : t('emptyHistory')}
           </p>
         ) : (

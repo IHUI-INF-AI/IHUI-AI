@@ -422,7 +422,7 @@ export default function InputArea({
         style={
           {
             bottom: `${inputBottom}px`,
-            padding: '10rpx 20rpx 20rpx',
+            padding: `${rpx(10)} ${rpx(20)} ${rpx(20)}`,
             top: 'auto',
             ...fangdaStyle,
           } as CSSProperties
@@ -538,7 +538,7 @@ export default function InputArea({
                           position: 'absolute',
                           right: 0,
                           bottom: 0,
-                          padding: '2rpx 10rpx',
+                          padding: `${rpx(2)} ${rpx(10)}`,
                           fontSize: toUnit(INPUT_AREA_ATTACHMENT_BADGE_FONT_PX),
                           lineHeight: toUnit(INPUT_AREA_ATTACHMENT_BADGE_LINE_PX),
                           background: 'var(--color-scrim)',
@@ -876,13 +876,13 @@ export default function InputArea({
   return (
     <View className="w-full">
       {showEmoji ? (
-        <ScrollView scrollY className="h-48 mb-sm">
+        <ScrollView scrollY className="h-[calc(var(--spacing-6xl)*3)] mb-sm">
           <View className="flex flex-wrap p-sm">
             {EMOJI_LIST.map((e, i) => (
               // 在 weapp 端为死样式(:active 伪类对 View 不生效),改用 hoverClass 按压反馈
               <Button variant="bare"
                 key={i}
-                className="w-11 h-11 flex items-center justify-center text-display"
+                className="w-[calc(var(--spacing-3xl)+var(--spacing-md))] h-[calc(var(--spacing-3xl)+var(--spacing-md))] flex items-center justify-center text-display"
                 onClick={() => handleEmojiPick(e)}
                 hoverClass="opacity-60"
               >
@@ -899,7 +899,7 @@ export default function InputArea({
           <Button variant="bare"
             ariaRole="button"
             ariaLabel={t(mode === 'text' ? 'aiMultimodal.audioMode' : 'aiMultimodal.textMode')}
-            className={`w-9 h-9 flex items-center justify-center rounded-md ${mode === 'voice' ? 'text-primary' : 'text-muted-foreground'}`}
+            className={`w-[calc(var(--spacing-3xl)+var(--spacing-xs))] h-[calc(var(--spacing-3xl)+var(--spacing-xs))] flex items-center justify-center rounded-md ${mode === 'voice' ? 'text-primary' : 'text-muted-foreground'}`}
             onClick={toggleMode}
             hoverClass="opacity-60"
           >
@@ -983,7 +983,7 @@ export default function InputArea({
             <Button variant="bare"
               ariaRole="button"
               ariaLabel={t('a11y.addAttachment')}
-              className="w-9 h-9 flex items-center justify-center rounded-md text-muted-foreground"
+              className="w-[calc(var(--spacing-3xl)+var(--spacing-xs))] h-[calc(var(--spacing-3xl)+var(--spacing-xs))] flex items-center justify-center rounded-md text-muted-foreground"
               onClick={handleUploadToggle}
               hoverClass="opacity-60"
             >
@@ -999,7 +999,7 @@ export default function InputArea({
         {mode === 'text' ? (
           // active:bg-primary 在 weapp 端为死样式(:active 伪类对 View 不生效),改用 hoverClass 按压反馈
           <Button variant="bare"
-            className={`ml-sm px-lg h-9 leading-9 rounded-md text-body flex-shrink-0 ${canSend ? 'bg-cta text-cta-foreground' : 'bg-muted text-muted-foreground'}`}
+            className={`ml-sm px-lg h-[calc(var(--spacing-3xl)+var(--spacing-xs))] leading-9 rounded-md text-body flex-shrink-0 ${canSend ? 'bg-cta text-cta-foreground' : 'bg-muted text-muted-foreground'}`}
             onClick={handleSend}
             hoverClass="opacity-60"
           >

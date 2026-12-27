@@ -243,7 +243,7 @@ export function NewsDailyDesk({
               {error}
             </div>
           ) : !report ? (
-            <div className="flex flex-col items-center gap-2 rounded-2xl bg-card px-5 py-14 text-center shadow-elevation-sm">
+            <div className="flex flex-col items-center gap-2 rounded-2xl bg-card px-5 py-[calc(var(--spacing-4xl)_+_var(--spacing-lg))] text-center shadow-elevation-sm">
               <FileText className="h-6 w-6 text-muted-foreground" aria-hidden />
               <p className="text-body-sm text-muted-foreground">{t('newsDaily.empty')}</p>
             </div>

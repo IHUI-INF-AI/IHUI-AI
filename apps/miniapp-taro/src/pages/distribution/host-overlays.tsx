@@ -9,6 +9,7 @@ import { taroGeometry } from '@ihui/design-tokens'
 import { FocusInput } from '@/components/FocusField'
 import LineIcon from '@/components/LineIcon'
 import SharedButton from '@/components/Button'
+import { rpx } from '@/utils/rpx'
 
 interface VerifySheetProps {
   title: string
@@ -72,7 +73,7 @@ export function renderVerifySheet(props: VerifySheetProps) {
         <Text className="dist-verify-copyright">{props.copyright}</Text>
         <SharedButton
           className="dist-verify-btn"
-          style={{ height: '88rpx', padding: 0 }}
+          style={{ height: `${rpx(88)}`, padding: 0 }}
           onClick={props.onConfirm}
           hoverClass="opacity-60"
         >
