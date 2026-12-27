@@ -29,7 +29,10 @@ import {
   useMasterArtifacts,
   type MasterArtifactApiPayload,
 } from '@ihui/rn-app/features/master/use-master-artifacts'
-import { masterChatRequest as request, masterChatStorage as storage } from '@/utils/master-chat-bridge'
+import {
+  masterChatRequest as request,
+  masterChatStorage as storage,
+} from '@/utils/master-chat-bridge'
 import {
   TARO_ORIGIN_ROUTES,
   originFromRoute,
@@ -403,9 +406,7 @@ export default function MasterPage() {
         onOpenOrchestration={() =>
           void Taro.navigateTo({ url: '/pkg-mirror3/ai-orchestration/index' })
         }
-        onOpenAgentRuntime={() =>
-          void Taro.navigateTo({ url: '/pkg-mirror3/agent-runtime/index' })
-        }
+        onOpenAgentRuntime={() => void Taro.navigateTo({ url: '/pkg-mirror3/agent-runtime/index' })}
         onOpenAgentTimeline={() =>
           void Taro.navigateTo({ url: '/pkg-mirror3/agent-timeline/index' })
         }
@@ -424,6 +425,9 @@ export default function MasterPage() {
           }
         }}
         artifactsCount={artifacts.items.length}
+        // 2026-12-27 三端对账 P3：共享屏「更多」里的操作记录入口以 request 是否存在决定出不出行，
+        // 漏传会让小程序少一行「操作记录」（RN 宿主一直传）。这里与 RN 同口径注入同一条请求函数。
+        request={request}
         onVoiceToggle={toggleVoice}
         voiceRecording={voiceRecording}
         voiceBusy={voiceBusy}
