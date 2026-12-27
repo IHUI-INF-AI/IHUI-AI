@@ -24804,6 +24804,8 @@
       "bitableFilterNone": "フィルターなし",
       "bitableFilterValue": "フィルター値",
       "bitableSortField": "並べ替え項目",
+      "bitableSortAdd": "並べ替え条件を追加",
+      "bitableSortRemove": "並べ替え条件を削除",
       "bitableSortNone": "並べ替えなし",
       "bitableSortDirection": "並べ替え方向",
       "bitableSortAsc": "昇順",

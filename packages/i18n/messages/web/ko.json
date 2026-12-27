@@ -24804,6 +24804,8 @@
       "bitableFilterNone": "필터 없음",
       "bitableFilterValue": "필터 값",
       "bitableSortField": "정렬 필드",
+      "bitableSortAdd": "정렬 조건 추가",
+      "bitableSortRemove": "정렬 조건 삭제",
       "bitableSortNone": "정렬 없음",
       "bitableSortDirection": "정렬 방향",
       "bitableSortAsc": "오름차순",

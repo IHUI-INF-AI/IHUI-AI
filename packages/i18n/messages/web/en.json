@@ -24799,6 +24799,8 @@
       "bitableFilterNone": "No filter",
       "bitableFilterValue": "Filter value",
       "bitableSortField": "Sort field",
+      "bitableSortAdd": "Add sort rule",
+      "bitableSortRemove": "Remove sort rule",
       "bitableSortNone": "No sorting",
       "bitableSortDirection": "Sort direction",
       "bitableSortAsc": "Ascending",

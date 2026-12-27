@@ -126,10 +126,10 @@ export const WALLBOARD_CSS = `
 @container (min-width: 620px) {
   .wb-split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-/* 窄容器:状态区落到第二行右对齐,标题不再被逐字挤压 */
+/* 窄容器:状态区落到第二行右对齐并允许换行;只右对齐不换行时,超宽会把最左侧「状态未知」挤出容器裁掉 */
 @container (max-width: 1023px) {
   .wb-header { flex-wrap: wrap; }
-  .wb-hdr-status { width: 100%; justify-content: flex-end; }
+  .wb-hdr-status { width: 100%; flex-wrap: wrap; justify-content: flex-end; }
 }
 /* fill-mode 用 backwards 而不是 both:both 会在动画结束后**永久占住 transform**
  * (动画优先级高于普通作者声明),把 hover 浮起的 transform 整个吃掉 —— 实测这些卡片

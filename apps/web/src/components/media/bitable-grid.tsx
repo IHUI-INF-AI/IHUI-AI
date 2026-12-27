@@ -32,6 +32,7 @@ import {
   bitableRecordTitle,
   bitableResolvedText,
   bitableTableToCsv,
+  bitableViewSorts,
   buildBitableGantt,
   buildBitablePivot,
   duplicateBitableView,
@@ -60,6 +61,7 @@ import {
   type BitableFilterOperator,
   type BitablePivotAggregation,
   type BitableRecord,
+  type BitableViewSort,
   type BitableViewType,
 } from './bitable-model'
 
@@ -149,6 +151,9 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
       ? filterConditions
       : [{ fieldId: '', operator: 'contains', value: '' }]
   const filterLogic: BitableFilterLogic = activeView.filterLogic ?? 'and'
+  const sortRows = bitableViewSorts(activeView).filter((item) =>
+    table.fields.some((field) => field.id === item.fieldId),
+  )
   const visibleRecords = queryBitableRecords(table, activeView, viewQuery)
   const summary = summarizeBitableRecords(table, visibleRecords)
   const singleSelectFields = table.fields.filter((field) => field.type === 'single_select')
@@ -313,6 +318,54 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
 
   const filterNeedsValue = (operator: BitableFilterOperator): boolean =>
     operator !== 'is_empty' && operator !== 'is_not_empty'
+
+  const commitSortRows = (rows: BitableViewSort[]): void => {
+    const seen = new Set<string>()
+    const cleaned = rows
+      .filter((row) => table.fields.some((field) => field.id === row.fieldId))
+      .filter((row) => {
+        if (seen.has(row.fieldId)) return false
+        seen.add(row.fieldId)
+        return true
+      })
+    patch((current) =>
+      updateBitableView(
+        current,
+        table.id,
+        activeView.id,
+        cleaned.length >= 2
+          ? { sorts: cleaned }
+          : cleaned.length === 1
+            ? { sort: cleaned[0]! }
+            : { sorts: null },
+      ),
+    )
+  }
+
+  const setSortFieldAt = (index: number, fieldId: string): void => {
+    if (!fieldId) {
+      if (index < sortRows.length)
+        commitSortRows(sortRows.filter((_, position) => position !== index))
+      return
+    }
+    const next = sortRows.map((row, position) => (position === index ? { ...row, fieldId } : row))
+    if (index >= next.length) next.push({ fieldId, direction: 'asc' })
+    commitSortRows(next)
+  }
+
+  const setSortDirectionAt = (index: number, direction: 'asc' | 'desc'): void => {
+    commitSortRows(
+      sortRows.map((row, position) => (position === index ? { ...row, direction } : row)),
+    )
+  }
+
+  const addSortRow = (): void => {
+    const candidate = table.fields.find(
+      (field) => !sortRows.some((row) => row.fieldId === field.id),
+    )
+    if (!candidate) return
+    commitSortRows([...sortRows, { fieldId: candidate.id, direction: 'asc' }])
+  }
 
   const exportCsv = (): void => {
     if (
@@ -941,53 +994,88 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
             )
           })}
         </div>
-        <label className="flex flex-col gap-0.5 text-label text-muted-foreground">
-          {t('bitableSortField')}
-          <NativeSelect
-            aria-label={t('bitableSortField')}
-            data-testid="bitable-sort-field"
-            value={activeView.sort?.fieldId ?? ''}
-            onChange={(event) => {
-              const fieldId = event.target.value
-              patch((current) =>
-                updateBitableView(current, table.id, activeView.id, {
-                  sort: fieldId
-                    ? { fieldId, direction: activeView.sort?.direction ?? 'asc' }
-                    : null,
-                }),
+        <div
+          className="flex w-full flex-col gap-1.5 rounded-md border border-line-container bg-background/60 p-2"
+          data-testid="bitable-sort-panel"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-label font-medium text-foreground">{t('bitableSortField')}</span>
+            {editable ? (
+              <Button
+                variant="outline"
+                size="xs"
+                data-testid="bitable-sort-add"
+                onClick={addSortRow}
+                disabled={sortRows.length >= table.fields.length}
+                className="ml-auto"
+              >
+                <Plus className="mr-1 h-3 w-3" />
+                {t('bitableSortAdd')}
+              </Button>
+            ) : null}
+          </div>
+          {(sortRows.length > 0 ? sortRows : [{ fieldId: '', direction: 'asc' as const }]).map(
+            (sortRow, index) => {
+              const fieldTestId = index === 0 ? 'bitable-sort-field' : `bitable-sort-field-${index}`
+              const directionTestId =
+                index === 0 ? 'bitable-sort-direction' : `bitable-sort-direction-${index}`
+              const removeTestId =
+                index === 0 ? 'bitable-sort-remove' : `bitable-sort-remove-${index}`
+              return (
+                <div key={index} className="flex flex-wrap items-end gap-2">
+                  <label className="flex flex-col gap-0.5 text-label text-muted-foreground">
+                    {t('bitableSortField')}
+                    <NativeSelect
+                      aria-label={t('bitableSortField')}
+                      data-testid={fieldTestId}
+                      value={sortRow.fieldId}
+                      onChange={(event) => setSortFieldAt(index, event.target.value)}
+                      className="h-8 w-28 text-body"
+                    >
+                      <option value="">{t('bitableSortNone')}</option>
+                      {table.fields.map((field) => (
+                        <option key={field.id} value={field.id}>
+                          {field.name}
+                        </option>
+                      ))}
+                    </NativeSelect>
+                  </label>
+                  {sortRow.fieldId ? (
+                    <NativeSelect
+                      aria-label={t('bitableSortDirection')}
+                      data-testid={directionTestId}
+                      value={sortRow.direction}
+                      onChange={(event) =>
+                        setSortDirectionAt(index, event.target.value === 'desc' ? 'desc' : 'asc')
+                      }
+                      className="h-8 w-24 text-body"
+                    >
+                      <option value="asc">{t('bitableSortAsc')}</option>
+                      <option value="desc">{t('bitableSortDesc')}</option>
+                    </NativeSelect>
+                  ) : null}
+                  {editable && sortRow.fieldId ? (
+                    <Tooltip content={t('bitableSortRemove')}>
+                      <span className="inline-flex">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          data-testid={removeTestId}
+                          aria-label={t('bitableSortRemove')}
+                          onClick={() =>
+                            commitSortRows(sortRows.filter((_, position) => position !== index))
+                          }
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </Button>
+                      </span>
+                    </Tooltip>
+                  ) : null}
+                </div>
               )
-            }}
-            className="h-8 w-28 text-body"
-          >
-            <option value="">{t('bitableSortNone')}</option>
-            {table.fields.map((field) => (
-              <option key={field.id} value={field.id}>
-                {field.name}
-              </option>
-            ))}
-          </NativeSelect>
-        </label>
-        {activeView.sort ? (
-          <NativeSelect
-            aria-label={t('bitableSortDirection')}
-            data-testid="bitable-sort-direction"
-            value={activeView.sort.direction}
-            onChange={(event) =>
-              patch((current) =>
-                updateBitableView(current, table.id, activeView.id, {
-                  sort: {
-                    fieldId: activeView.sort!.fieldId,
-                    direction: event.target.value === 'desc' ? 'desc' : 'asc',
-                  },
-                }),
-              )
-            }
-            className="h-8 w-24 text-body"
-          >
-            <option value="asc">{t('bitableSortAsc')}</option>
-            <option value="desc">{t('bitableSortDesc')}</option>
-          </NativeSelect>
-        ) : null}
+            },
+          )}
+        </div>
         {activeView.type === 'kanban' ? (
           <label className="flex flex-col gap-0.5 text-label text-muted-foreground">
             {t('bitableGroupBy')}

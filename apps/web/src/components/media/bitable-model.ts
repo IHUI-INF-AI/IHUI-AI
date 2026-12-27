@@ -132,6 +132,8 @@ export interface BitableView {
   /** 看板按单选字段分组；网格视图忽略该配置。 */
   groupBy?: string
   sort?: BitableViewSort
+  /** 多字段排序：主排序并列时依次按后续字段比较；单字段排序仍沿用 sort 字段以兼容旧文件。 */
+  sorts?: BitableViewSort[]
   /** 单条件筛选的旧格式字段，继续兼容旧版 .ibase 与单条筛选配置。 */
   filterFieldId?: string
   /** 缺省等价于「包含」，仅在非默认时落盘以保持旧文件兼容。 */
@@ -447,6 +449,36 @@ function parseFilterConditions(raw: unknown[], fieldIds: Set<string>): BitableFi
   return conditions
 }
 
+/** 清洗排序条件：忽略无效字段、统一方向、同一字段只保留第一次出现。 */
+function sanitizeBitableSortList(raw: unknown, fieldIds: Set<string>): BitableViewSort[] {
+  if (!Array.isArray(raw)) return []
+  const result: BitableViewSort[] = []
+  const seen = new Set<string>()
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue
+    const entry = item as Record<string, unknown>
+    if (typeof entry.fieldId !== 'string' || !fieldIds.has(entry.fieldId)) continue
+    if (seen.has(entry.fieldId)) continue
+    const direction = entry.direction === 'desc' ? 'desc' : entry.direction === 'asc' ? 'asc' : null
+    if (!direction) continue
+    result.push({ fieldId: entry.fieldId, direction })
+    seen.add(entry.fieldId)
+    if (result.length >= MAX_FIELDS) break
+  }
+  return result
+}
+
+/** 读取视图的排序列表：多字段排序优先，旧文件只有单排序时回退为单元素列表。 */
+export function bitableViewSorts(
+  view?: Pick<BitableView, 'sort' | 'sorts'> | null,
+): BitableViewSort[] {
+  if (!view) return []
+  if (Array.isArray(view.sorts) && view.sorts.length > 0) {
+    return view.sorts.map((item) => ({ fieldId: item.fieldId, direction: item.direction }))
+  }
+  return view.sort ? [{ fieldId: view.sort.fieldId, direction: view.sort.direction }] : []
+}
+
 function defaultGanttFields(fields: BitableField[]): {
   startFieldId?: string
   endFieldId?: string
@@ -494,7 +526,13 @@ function normalizeViews(table: Pick<BitableTable, 'views' | 'fields'>): BitableV
       type,
     }
     if (typeof view.groupBy === 'string' && selectIds.has(view.groupBy)) next.groupBy = view.groupBy
-    if (
+    const sorts = sanitizeBitableSortList(view.sorts, fieldIds)
+    if (sorts.length >= 2) {
+      next.sorts = sorts
+      next.sort = sorts[0]!
+    } else if (sorts.length === 1) {
+      next.sort = sorts[0]
+    } else if (
       view.sort &&
       typeof view.sort.fieldId === 'string' &&
       fieldIds.has(view.sort.fieldId) &&
@@ -920,6 +958,7 @@ export function updateBitableView(
     type?: BitableViewType
     groupBy?: string | null
     sort?: BitableViewSort | null
+    sorts?: BitableViewSort[] | null
     filterFieldId?: string | null
     filterOp?: BitableFilterOperator | null
     filterValue?: string | null
@@ -1040,9 +1079,27 @@ export function updateBitableView(
           next.pivotAggregation = 'count'
         }
       }
+      if (patch.sorts !== undefined) {
+        const sorts = sanitizeBitableSortList(patch.sorts, fieldIds)
+        if (sorts.length >= 2) {
+          next.sorts = sorts
+          next.sort = sorts[0]!
+        } else if (sorts.length === 1) {
+          delete next.sorts
+          next.sort = sorts[0]
+        } else {
+          delete next.sorts
+          delete next.sort
+        }
+      }
       if (patch.sort !== undefined) {
-        if (patch.sort && fieldIds.has(patch.sort.fieldId)) next.sort = patch.sort
-        else delete next.sort
+        if (patch.sort && fieldIds.has(patch.sort.fieldId)) {
+          next.sort = { fieldId: patch.sort.fieldId, direction: patch.sort.direction }
+          delete next.sorts
+        } else {
+          delete next.sort
+          delete next.sorts
+        }
       }
       if (patch.filters !== undefined) {
         const conditions = Array.isArray(patch.filters)
@@ -1516,26 +1573,38 @@ export function filterBitableRecords(
 export function sortBitableRecords(
   table: BitableTable,
   records: BitableRecord[],
-  sort?: BitableViewSort,
+  sort?: BitableViewSort | readonly BitableViewSort[],
 ): BitableRecord[] {
-  const field = sort ? table.fields.find((item) => item.id === sort.fieldId) : undefined
-  if (!field || !sort) return records
-  const direction = sort.direction === 'desc' ? -1 : 1
-  const valueOf = (record: BitableRecord): number | string => {
-    const raw = resolveBitableFieldValue(table, field, record)
-    if (field.type === 'checkbox') return raw === true ? 1 : 0
-    if (field.type === 'number' || field.type === 'formula') {
-      const parsed = bitableNumberValue(table, field, record)
-      if (parsed !== undefined) return parsed
-      return field.type === 'number' ? Number.NEGATIVE_INFINITY : bitableCellText(raw)
+  const sorts = (Array.isArray(sort) ? sort : sort ? [sort] : []).filter((item) =>
+    table.fields.some((field) => field.id === item.fieldId),
+  )
+  if (sorts.length === 0) return records
+  const sorters = sorts.map((sortItem) => {
+    const field = table.fields.find((item) => item.id === sortItem.fieldId)!
+    const direction = sortItem.direction === 'desc' ? -1 : 1
+    const valueOf = (record: BitableRecord): number | string => {
+      const raw = resolveBitableFieldValue(table, field, record)
+      if (field.type === 'checkbox') return raw === true ? 1 : 0
+      if (field.type === 'number' || field.type === 'formula') {
+        const parsed = bitableNumberValue(table, field, record)
+        if (parsed !== undefined) return parsed
+        return field.type === 'number' ? Number.NEGATIVE_INFINITY : bitableCellText(raw)
+      }
+      return bitableCellText(raw)
     }
-    return bitableCellText(raw)
-  }
+    return { direction, valueOf }
+  })
   return [...records].sort((a, b) => {
-    const av = valueOf(a)
-    const bv = valueOf(b)
-    if (typeof av === 'number' && typeof bv === 'number') return (av - bv) * direction
-    return String(av).localeCompare(String(bv), 'zh-CN', { numeric: true }) * direction
+    for (const sorter of sorters) {
+      const av = sorter.valueOf(a)
+      const bv = sorter.valueOf(b)
+      const diff =
+        typeof av === 'number' && typeof bv === 'number'
+          ? av - bv
+          : String(av).localeCompare(String(bv), 'zh-CN', { numeric: true })
+      if (diff !== 0) return diff * sorter.direction
+    }
+    return 0
   })
 }
 
@@ -1555,7 +1624,7 @@ export function queryBitableRecords(
           value: view?.filterValue,
         }),
   })
-  return sortBitableRecords(table, filtered, view?.sort)
+  return sortBitableRecords(table, filtered, bitableViewSorts(view))
 }
 
 /** 导出当前数据表（可传入当前视图筛选排序后的记录）为 RFC 4180 CSV 文本。 */

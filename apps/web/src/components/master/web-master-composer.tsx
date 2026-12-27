@@ -322,12 +322,13 @@ export function WebMasterComposer({
             {value.length > 0 ? (
               <Button
                 variant="bare"
+                size="icon-3xs"
                 type="button"
                 onClick={() => setValue('')}
                 aria-label={t('clearInputAriaLabel')}
-                className="absolute right-0 top-1 inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                className="absolute right-0 top-1 text-muted-foreground transition hover:bg-muted hover:text-foreground"
               >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                <X aria-hidden="true" />
               </Button>
             ) : null}
           </div>
@@ -377,9 +378,9 @@ export function WebMasterComposer({
                 data-stream-slot={MASTER_COMPOSER_STREAM_SLOTS[0]}
                 aria-label={t('stop')}
                 onClick={() => onStop?.()}
-                className="inline-flex items-center justify-center rounded-md bg-cta text-cta-foreground transition hover:opacity-90"
+                className="bg-cta text-cta-foreground transition hover:opacity-90"
               >
-                <Square className="h-3.5 w-3.5" aria-hidden="true" />
+                <Square aria-hidden="true" />
               </Button>
             ) : (
               <Button
@@ -390,9 +391,9 @@ export function WebMasterComposer({
                 aria-label={t('send')}
                 disabled={!canSubmit}
                 onClick={submit}
-                className="inline-flex items-center justify-center rounded-md bg-cta text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
+                className="bg-cta text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
               >
-                <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+                <ArrowUp aria-hidden="true" />
               </Button>
             )}
           </div>
