@@ -79,6 +79,9 @@ describe('桌面端内置浏览器桥', () => {
   it('能力上报:endpoint=desktop 且带全量 desktopBrowserActions', () => {
     const cap = buildCapability()
     expect(cap.endpoint).toBe('desktop')
+    // 页面桥不申报屏幕级电脑动作:远程线上页面无这些 Tauri 命令授权,统一由
+    // Rust 原生桥(desktop-native-*)申报,避免 API 把 active_window 错投到页面桥恒失败。
+    expect(cap.computerActions).toBeUndefined()
     expect(cap.desktopBrowserActions).toEqual(
       expect.arrayContaining([
         'state',

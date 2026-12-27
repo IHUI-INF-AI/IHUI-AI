@@ -550,6 +550,21 @@ describe('useRealtimeVoice', () => {
     )
   })
 
+  it('看屏真正建立后清掉鉴权水合前遗留的“请先登录”旧错误提示', async () => {
+    const { result } = renderHook(() => useRealtimeVoice())
+    await act(async () => {
+      await result.current.start()
+    })
+    const sock = FakeSocket.instances[0]!
+    act(() => {
+      sock.emit({ type: 'ready', sessionId: 'vsl_watch_clear', sampleRate: 16000, frameMs: 100, frameBytes: 3200 })
+      sock.emit({ type: 'error', stage: 'auth', message: '请先登录' })
+    })
+    await waitFor(() => expect(result.current.errorText).toBe('请先登录'))
+    act(() => sock.emit({ type: 'screen_watch', enabled: true, focusWindow: '记事本' }))
+    await waitFor(() => expect(result.current.errorText).toBe(''))
+  })
+
   it('连续看屏开启后自动把桌面变化帧经 VoiceStream 上送并按多屏轮询', async () => {
     vi.mocked(captureDesktopWatchFrame).mockClear()
     vi.mocked(captureDesktopWatchFrame)
