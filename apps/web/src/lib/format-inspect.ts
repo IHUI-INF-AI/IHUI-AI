@@ -1,0 +1,1132 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+
+/**
+ * 高级格式只读解析(2026-12-27 第十批)。
+ * 覆盖 EXR/JP2/J2K/JXL 图像元数据、CHM/DjVu/WPD/HWP 文档、DMG 磁盘镜像、
+ * WMA/APE/AMR/MKA 音频容器元数据与 MIDI 标准文件(含音符/钢琴卷帘数据)。
+ * 只做结构解析与信息展示,不执行解码器代码、不写盘。
+ */
+
+export interface InspectField {
+  readonly label: string
+  readonly value: string
+}
+
+export interface InspectSection {
+  readonly title: string
+  readonly columns: string[]
+  readonly rows: string[][]
+}
+
+export interface MidiNote {
+  readonly track: number
+  readonly channel: number
+  readonly pitch: number
+  readonly start: number
+  readonly duration: number
+  readonly velocity: number
+}
+
+export interface MidiInspectData {
+  readonly ppq: number
+  readonly durationTicks: number
+  readonly bpm: number | null
+  readonly timeSignature: string | null
+  readonly trackNames: string[]
+  readonly notes: MidiNote[]
+  readonly totalNotes: number
+}
+
+export interface InspectResult {
+  readonly kind: string
+  readonly title: string
+  readonly subtitle: string
+  readonly fields: InspectField[]
+  readonly sections: InspectSection[]
+  readonly midi?: MidiInspectData
+}
+
+const utf8 = new TextDecoder('utf-8')
+
+function u16le(b: Uint8Array, o: number): number {
+  return (b[o] ?? 0) | ((b[o + 1] ?? 0) << 8)
+}
+function u32leReal(b: Uint8Array, o: number): number {
+  return (
+    ((b[o] ?? 0) | ((b[o + 1] ?? 0) << 8) | ((b[o + 2] ?? 0) << 16) | ((b[o + 3] ?? 0) << 24)) >>> 0
+  )
+}
+function i32le(b: Uint8Array, o: number): number {
+  return new DataView(b.buffer, b.byteOffset + o, 4).getInt32(0, true)
+}
+function u16be(b: Uint8Array, o: number): number {
+  return ((b[o] ?? 0) << 8) | (b[o + 1] ?? 0)
+}
+function u32be(b: Uint8Array, o: number): number {
+  return (
+    (((b[o] ?? 0) << 24) | ((b[o + 1] ?? 0) << 16) | ((b[o + 2] ?? 0) << 8) | (b[o + 3] ?? 0)) >>> 0
+  )
+}
+function u64le(b: Uint8Array, o: number): number {
+  return Number(new DataView(b.buffer, b.byteOffset + o, 8).getBigUint64(0, true))
+}
+function f64be(b: Uint8Array, o: number): number {
+  return new DataView(b.buffer, b.byteOffset + o, 8).getFloat64(0, false)
+}
+function ascii(b: Uint8Array, o: number, n: number): string {
+  let s = ''
+  for (let i = 0; i < n && o + i < b.length; i++) s += String.fromCharCode(b[o + i] ?? 0)
+  return s
+}
+function readCString(b: Uint8Array, o: number): readonly [string, number] {
+  let end = o
+  while (end < b.length && b[end] !== 0) end++
+  return [utf8.decode(b.subarray(o, end)), end + 1]
+}
+function hasBytes(b: Uint8Array, start: number, sig: readonly number[]): boolean {
+  if (start + sig.length > b.length) return false
+  for (let i = 0; i < sig.length; i++) if (b[start + i] !== sig[i]) return false
+  return true
+}
+function fmtBytes(n: number): string {
+  if (n < 1024) return `${n} B`
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`
+  return `${(n / 1024 / 1024).toFixed(2)} MB`
+}
+function fmtDuration(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds < 0) return '未知'
+  const m = Math.floor(seconds / 60)
+  const s = Math.floor(seconds % 60)
+  return `${m}:${String(s).padStart(2, '0')}`
+}
+
+async function inflateBytes(
+  data: Uint8Array,
+  format: 'deflate' | 'deflate-raw',
+): Promise<Uint8Array> {
+  const copy = data.slice()
+  const stream = new Blob([copy]).stream().pipeThrough(new DecompressionStream(format))
+  return new Uint8Array(await new Response(stream).arrayBuffer())
+}
+
+function parseExr(bytes: Uint8Array): InspectResult {
+  if (!hasBytes(bytes, 0, [0x76, 0x2f, 0x31, 0x01])) throw new Error('不是有效的 OpenEXR 文件')
+  const version = u32leReal(bytes, 4)
+  const fields: InspectField[] = [
+    { label: '版本', value: `${version & 0xff}.${(version >> 8) & 0xff}` },
+    { label: '文件大小', value: fmtBytes(bytes.length) },
+  ]
+  const attrs = new Map<string, Uint8Array>()
+  let pos = 8
+  while (pos < bytes.length) {
+    const [name, next] = readCString(bytes, pos)
+    if (!name) break
+    const [type, afterType] = readCString(bytes, next)
+    if (afterType + 4 > bytes.length) throw new Error('EXR 属性头损坏')
+    const size = u32leReal(bytes, afterType)
+    const valueStart = afterType + 4
+    if (valueStart + size > bytes.length) throw new Error('EXR 属性数据被截断')
+    attrs.set(name, bytes.subarray(valueStart, valueStart + size))
+    void type
+    pos = valueStart + size
+  }
+  const compressionNames = [
+    'NO_COMPRESSION',
+    'RLE',
+    'ZIPS (1 行)',
+    'ZIP (16 行)',
+    'PIZ',
+    'PXR24',
+    'B44',
+    'B44A',
+    'DWAA',
+    'DWAB',
+  ]
+  const win = attrs.get('dataWindow')
+  let width = 0
+  let height = 0
+  if (win && win.length >= 16) {
+    const xMin = i32le(win, 0)
+    const yMin = i32le(win, 4)
+    const xMax = i32le(win, 8)
+    const yMax = i32le(win, 12)
+    width = xMax - xMin + 1
+    height = yMax - yMin + 1
+    fields.unshift({ label: '画面尺寸', value: `${width} × ${height} 像素` })
+  }
+  const comp = attrs.get('compression')
+  if (comp?.[0] !== undefined) {
+    fields.push({ label: '压缩方式', value: compressionNames[comp[0]] ?? `#${comp[0]}` })
+  }
+  const lineOrder = attrs.get('lineOrder')
+  if (lineOrder?.[0] !== undefined) {
+    fields.push({
+      label: '扫描顺序',
+      value: ['递增 Y', '递减 Y', '无序'][lineOrder[0]] ?? `#${lineOrder[0]}`,
+    })
+  }
+  const aspect = attrs.get('pixelAspectRatio')
+  if (aspect && aspect.length >= 4) {
+    fields.push({
+      label: '像素宽高比',
+      value: String(new DataView(aspect.buffer, aspect.byteOffset, 4).getFloat32(0, true)),
+    })
+  }
+  const rows: string[][] = []
+  const chlist = attrs.get('channels')
+  if (chlist) {
+    let p = 0
+    while (p < chlist.length) {
+      const [name, next] = readCString(chlist, p)
+      if (!name) break
+      if (next + 16 > chlist.length) break
+      const pixelType = i32le(chlist, next)
+      const samplingX = i32le(chlist, next + 8)
+      const samplingY = i32le(chlist, next + 12)
+      const typeName =
+        ['UINT 32 位', 'HALF 16 位浮点', 'FLOAT 32 位浮点'][pixelType] ?? `#${pixelType}`
+      rows.push([name, typeName, `${samplingX}×${samplingY}`])
+      p = next + 16
+    }
+  }
+  return {
+    kind: 'exr',
+    title: 'OpenEXR 高动态范围图像',
+    subtitle: '已解析文件头、通道表与压缩元数据；像素解码由专业 DCC 软件处理',
+    fields,
+    sections:
+      rows.length > 0 ? [{ title: '通道表', columns: ['通道', '采样类型', '采样率'], rows }] : [],
+  }
+}
+
+function parseJp2(bytes: Uint8Array): InspectResult {
+  const fields: InspectField[] = [{ label: '文件大小', value: fmtBytes(bytes.length) }]
+  let width = 0
+  let height = 0
+  let components = 0
+  let bitDepth = 0
+  let brand = ''
+  if (hasBytes(bytes, 0, [0xff, 0x4f])) {
+    fields.push({ label: '容器形态', value: 'JPEG 2000 裸码流 (J2K/J2C)' })
+    if (hasBytes(bytes, 2, [0xff, 0x51]) && bytes.length >= 44) {
+      // SIZ marker: Lsiz(2) Rsiz(2) Xsiz..YTOsiz(32) Csiz(2) Ssiz...
+      width = u32be(bytes, 8) - u32be(bytes, 16)
+      height = u32be(bytes, 12) - u32be(bytes, 20)
+      components = u16be(bytes, 40)
+      const ssiz = bytes[42] ?? 0
+      bitDepth = (ssiz & 0x7f) + 1
+      fields.unshift({ label: '图像尺寸', value: `${width} × ${height} 像素` })
+      fields.push({
+        label: '分量/位深',
+        value: `${components} 个分量 · 每分量 ${bitDepth} 位${ssiz & 0x80 ? '（有符号）' : ''}`,
+      })
+    }
+  } else if (hasBytes(bytes, 4, [0x6a, 0x50, 0x20, 0x20])) {
+    fields.push({ label: '容器形态', value: 'JPEG 2000 JP2 标准容器' })
+    let pos = 0
+    while (pos + 8 <= bytes.length) {
+      const length = u32be(bytes, pos)
+      const type = ascii(bytes, pos + 4, 4)
+      const boxEnd =
+        length === 0 ? bytes.length : length === 1 ? pos + u64be(bytes, pos + 8) : pos + length
+      if (length === 0 || boxEnd > bytes.length || boxEnd <= pos) break
+      if (type === 'ftyp' && pos + 12 <= bytes.length) brand = ascii(bytes, pos + 8, 4)
+      if (type === 'jp2h') {
+        let p = pos + 8
+        while (p + 8 <= boxEnd) {
+          const subLen = u32be(bytes, p)
+          const subType = ascii(bytes, p + 4, 4)
+          if (subLen < 8 || p + subLen > boxEnd) break
+          if (subType === 'ihdr' && p + 8 + 14 <= boxEnd) {
+            height = u32be(bytes, p + 8)
+            width = u32be(bytes, p + 12)
+            components = u16be(bytes, p + 16)
+            const bpc = bytes[p + 18] ?? 0
+            bitDepth = (bpc & 0x7f) + 1
+          }
+          p += subLen
+        }
+      }
+      pos = boxEnd
+    }
+    if (brand) fields.push({ label: '品牌', value: brand })
+    if (width > 0) {
+      fields.unshift({ label: '图像尺寸', value: `${width} × ${height} 像素` })
+      fields.push({ label: '分量/位深', value: `${components} 个分量 · 每分量 ${bitDepth} 位` })
+    }
+  } else if (hasBytes(bytes, 0, [0x00, 0x00, 0x00, 0x0c, 0x6a, 0x58, 0x4c, 0x20])) {
+    return parseJxl(bytes)
+  } else {
+    throw new Error('不是有效的 JPEG 2000 文件(缺少 JP2 签名盒或 FF4F 码流标记)')
+  }
+  return {
+    kind: 'jp2',
+    title: 'JPEG 2000 图像',
+    subtitle: '已解析文件头/尺寸/分量元数据；小波像素解码由浏览器图像引擎决定',
+    fields,
+    sections: [],
+  }
+}
+function u64be(b: Uint8Array, o: number): number {
+  return Number(new DataView(b.buffer, b.byteOffset + o, 8).getBigUint64(0, false))
+}
+
+function parseJxl(bytes: Uint8Array): InspectResult {
+  if (
+    !hasBytes(bytes, 0, [0x00, 0x00, 0x00, 0x0c, 0x4a, 0x58, 0x4c, 0x20, 0x0d, 0x0a, 0x87, 0x0a]) &&
+    !hasBytes(bytes, 0, [0xff, 0x0a])
+  ) {
+    throw new Error('不是有效的 JPEG XL 文件')
+  }
+  const container = bytes[0] === 0x00
+  const fields: InspectField[] = [
+    {
+      label: '容器形态',
+      value: container ? 'JPEG XL 容器 (ISOBMFF 签名盒)' : 'JPEG XL 裸码流 (FF0A)',
+    },
+    { label: '文件大小', value: fmtBytes(bytes.length) },
+  ]
+  if (container && bytes.length >= 28) {
+    let pos = 12
+    while (pos + 8 <= bytes.length) {
+      const len = u32be(bytes, pos)
+      const type = ascii(bytes, pos + 4, 4)
+      if (len < 8 && type !== 'jxlc') break
+      if (type === 'ftyp' && pos + 12 <= bytes.length)
+        fields.push({ label: '兼容品牌', value: ascii(bytes, pos + 8, 4) })
+      if (type === 'jxlc')
+        fields.push({ label: '码流数据块', value: `${fmtBytes(Math.max(0, len - 8))} (jxlc)` })
+      if (len === 0) break
+      pos += len
+    }
+  }
+  return {
+    kind: 'jxl',
+    title: 'JPEG XL 图像',
+    subtitle: '已识别 JPEG XL 容器/码流；像素解码由支持 JPEG XL 的浏览器内核决定',
+    fields,
+    sections: [],
+  }
+}
+
+function parseChm(bytes: Uint8Array): InspectResult {
+  if (ascii(bytes, 0, 4) !== 'ITSF') throw new Error('不是有效的 CHM 帮助文件(缺少 ITSF 文件头)')
+  const version = u32leReal(bytes, 4)
+  const headerLen = u32leReal(bytes, 8)
+  const langId = u32leReal(bytes, 20)
+  const fields: InspectField[] = [
+    { label: '格式版本', value: `ITSF v${version}` },
+    { label: '文件大小', value: fmtBytes(bytes.length) },
+    { label: '头部长度', value: `${headerLen} 字节` },
+    { label: '语言 ID', value: `0x${langId.toString(16).padStart(4, '0')}` },
+  ]
+  let chunkSize = 0
+  if (headerLen > 0 && headerLen + 8 <= bytes.length && ascii(bytes, headerLen, 4) === 'ITSP') {
+    chunkSize = u32leReal(bytes, headerLen + 4)
+    fields.push({ label: '目录块大小', value: `${chunkSize} 字节` })
+  }
+  return {
+    kind: 'chm',
+    title: 'CHM 编译帮助文档',
+    subtitle: '已解析 ITSF/ITSP 头部元数据；正文采用 LZX 压缩，需专用阅读器查看完整页面',
+    fields,
+    sections: [],
+  }
+}
+
+function parseDjvu(bytes: Uint8Array): InspectResult {
+  if (ascii(bytes, 0, 4) !== 'AT&T') throw new Error('不是有效的 DjVu 文档(缺少 AT&T 文件头)')
+  const formType = ascii(bytes, 12, 4)
+  const fields: InspectField[] = [
+    { label: '容器形态', value: formType || 'FORM' },
+    { label: '文件大小', value: fmtBytes(bytes.length) },
+  ]
+  const infoIndex = findAscii(bytes, 'INFO', 20)
+  if (infoIndex >= 0 && infoIndex + 16 <= bytes.length) {
+    // INFO 块:4 字节块标识 + 4 字节块长度 + width/height/version/dpi
+    const width = u16be(bytes, infoIndex + 8)
+    const height = u16be(bytes, infoIndex + 10)
+    const version = bytes[infoIndex + 12] ?? 0
+    const dpi = u16be(bytes, infoIndex + 14)
+    fields.unshift({ label: '页面尺寸', value: `${width} × ${height} 像素` })
+    fields.push({ label: '版本', value: `v${version}` })
+    if (dpi > 0) fields.push({ label: '分辨率', value: `${dpi} DPI` })
+  }
+  return {
+    kind: 'djvu',
+    title: 'DjVu 扫描文档',
+    subtitle: '已解析 DjVu 容器与 INFO 页面信息；正文由分层像素编码组成',
+    fields,
+    sections: [],
+  }
+}
+function findAscii(b: Uint8Array, text: string, from: number): number {
+  const target = Array.from(text, (c) => c.charCodeAt(0))
+  for (let i = from; i <= b.length - target.length; i++) {
+    let hit = true
+    for (let k = 0; k < target.length; k++)
+      if (b[i + k] !== target[k]) {
+        hit = false
+        break
+      }
+    if (hit) return i
+  }
+  return -1
+}
+
+function readCfbStreams(bytes: Uint8Array): Map<string, Uint8Array> {
+  if (!hasBytes(bytes, 0, [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])) {
+    throw new Error('不是有效的 OLE 复合文档 (CFB)')
+  }
+  const sectorShift = u16le(bytes, 30)
+  const sectorSize = 1 << sectorShift
+  const miniSectorSize = 1 << u16le(bytes, 32)
+  const firstDir = u32leReal(bytes, 48)
+  const miniCutoff = u32leReal(bytes, 56)
+  const firstMiniFat = u32leReal(bytes, 60)
+  const firstDifat = u32leReal(bytes, 68)
+  const difatCount = u32leReal(bytes, 72)
+  const fatSectorIds: number[] = []
+  for (let i = 0; i < 109; i++) fatSectorIds.push(u32leReal(bytes, 76 + i * 4))
+  let difatSector = firstDifat
+  const perDifat = sectorSize / 4 - 1
+  for (let d = 0; d < difatCount && difatSector < 0xfffffffa; d++) {
+    const off = (difatSector + 1) * sectorSize
+    if (off + sectorSize > bytes.length) break
+    for (let i = 0; i < perDifat; i++) fatSectorIds.push(u32leReal(bytes, off + i * 4))
+    difatSector = u32leReal(bytes, off + perDifat * 4)
+  }
+  const fat: number[] = []
+  for (const id of fatSectorIds) {
+    if (id >= 0xfffffffa) continue
+    const off = (id + 1) * sectorSize
+    if (off + sectorSize > bytes.length) continue
+    for (let i = 0; i < sectorSize / 4; i++) fat.push(u32leReal(bytes, off + i * 4))
+  }
+  const readChain = (start: number, table: number[], unitSize: number, base = 0): Uint8Array => {
+    const chunks: Uint8Array[] = []
+    let sector = start
+    const seen = new Set<number>()
+    while (sector < 0xfffffffa && !seen.has(sector)) {
+      seen.add(sector)
+      // 常规扇区 0 紧跟在 512 字节文件头之后
+      const off = base + (sector + 1) * unitSize
+      if (off < 0 || off + unitSize > bytes.length) break
+      chunks.push(bytes.subarray(off, off + unitSize))
+      sector = table[sector] ?? 0xfffffffe
+    }
+    const out = new Uint8Array(chunks.reduce((s, c) => s + c.length, 0))
+    let p = 0
+    for (const chunk of chunks) {
+      out.set(chunk, p)
+      p += chunk.length
+    }
+    return out
+  }
+  const dirBytes = readChain(firstDir, fat, sectorSize)
+  interface Entry {
+    name: string
+    type: number
+    start: number
+    size: number
+  }
+  const entries: Entry[] = []
+  for (let off = 0; off + 128 <= dirBytes.length; off += 128) {
+    const nameLen = u16le(dirBytes, off + 64)
+    const type = dirBytes[off + 66] ?? 0
+    const name =
+      nameLen >= 2
+        ? new TextDecoder('utf-16le').decode(
+            dirBytes.subarray(off, off + Math.min(64, nameLen - 2)),
+          )
+        : ''
+    entries.push({
+      name,
+      type,
+      start: u32leReal(dirBytes, off + 116),
+      size: u32leReal(dirBytes, off + 120),
+    })
+  }
+  const root = entries.find((e) => e.type === 5)
+  const miniStream = root
+    ? readChain(root.start, fat, sectorSize).subarray(0, root.size)
+    : new Uint8Array(0)
+  const miniFatBytes =
+    firstMiniFat < 0xfffffffa ? readChain(firstMiniFat, fat, sectorSize) : new Uint8Array(0)
+  const miniFat: number[] = []
+  for (let i = 0; i + 4 <= miniFatBytes.length; i += 4) miniFat.push(u32leReal(miniFatBytes, i))
+  const readMiniChain = (start: number, size: number): Uint8Array => {
+    const chunks: Uint8Array[] = []
+    let sector = start
+    const seen = new Set<number>()
+    while (sector < 0xfffffffa && !seen.has(sector)) {
+      seen.add(sector)
+      const off = sector * miniSectorSize
+      if (off + miniSectorSize > miniStream.length) break
+      chunks.push(miniStream.subarray(off, off + miniSectorSize))
+      sector = miniFat[sector] ?? 0xfffffffe
+    }
+    const merged = new Uint8Array(chunks.reduce((sum, chunk) => sum + chunk.length, 0))
+    let cursor = 0
+    for (const chunk of chunks) {
+      merged.set(chunk, cursor)
+      cursor += chunk.length
+    }
+    return merged.subarray(0, Math.min(size, merged.length))
+  }
+  const streams = new Map<string, Uint8Array>()
+  for (const e of entries) {
+    if (e.type !== 2 || !e.name) continue
+    const data =
+      e.size < miniCutoff && e.start < 0xfffffffa
+        ? readMiniChain(e.start, e.size)
+        : readChain(e.start, fat, sectorSize).subarray(0, e.size)
+    streams.set(e.name, data)
+  }
+  return streams
+}
+
+async function parseHwp(bytes: Uint8Array): Promise<InspectResult> {
+  if (ascii(bytes, 0, 14) === 'HWP Document F') {
+    const version = ascii(bytes, 18, 10).replace(/\0/g, '')
+    return {
+      kind: 'hwp',
+      title: 'HWP 文档',
+      subtitle: '已识别旧版 HWP 3 文档头；正文排版需专用阅读器',
+      fields: [
+        { label: '版本', value: version || '3.x' },
+        { label: '文件大小', value: fmtBytes(bytes.length) },
+      ],
+      sections: [],
+    }
+  }
+  const streams = readCfbStreams(bytes)
+  const fileHeader = streams.get('FileHeader')
+  if (!fileHeader) throw new Error('HWP 复合文档缺少 FileHeader 流')
+  const version = u32leReal(fileHeader, 32)
+  const flags = u32leReal(fileHeader, 36)
+  const compressed = (flags & 1) !== 0
+  const fields: InspectField[] = [
+    {
+      label: '格式版本',
+      value: `${(version >> 24) & 0xff}.${(version >> 16) & 0xff}.${(version >> 8) & 0xff}.${version & 0xff}`,
+    },
+    { label: '正文压缩', value: compressed ? '是(Deflate)' : '否' },
+    { label: '内部流数量', value: String(streams.size) },
+    { label: '文件大小', value: fmtBytes(bytes.length) },
+  ]
+  const body = streams.get('BodyText/Section0')
+  let paragraphs: string[] = []
+  if (body) {
+    let raw = body
+    if (compressed) {
+      try {
+        raw = await inflateBytes(body, 'deflate')
+      } catch {
+        try {
+          raw = await inflateBytes(body, 'deflate-raw')
+        } catch {
+          raw = new Uint8Array(0)
+        }
+      }
+    }
+    let pos = 0
+    const parts: string[] = []
+    while (pos + 4 <= raw.length) {
+      const header = u32leReal(raw, pos)
+      pos += 4
+      const tag = header & 0x3ff
+      let size = (header >>> 20) & 0xfff
+      if (size === 0xfff) {
+        if (pos + 4 > raw.length) break
+        size = u32leReal(raw, pos)
+        pos += 4
+      }
+      if (pos + size > raw.length) break
+      if (tag === 67) {
+        const chunk = raw.subarray(pos, pos + size)
+        let text = ''
+        for (let i = 0; i + 2 <= chunk.length; i += 2) {
+          const code = u16le(chunk, i)
+          if (code >= 32) text += String.fromCharCode(code)
+          else if (code === 9) text += ' '
+        }
+        if (text.trim()) parts.push(text)
+      }
+      pos += size
+    }
+    paragraphs = parts
+  }
+  return {
+    kind: 'hwp',
+    title: 'HWP 5 韩文文字处理文档',
+    subtitle: body
+      ? '已解包 OLE 复合文档并提取 BodyText/Section0 正文记录'
+      : '已识别 HWP 复合文档结构，但未找到 Section0 正文流',
+    fields,
+    sections:
+      paragraphs.length > 0
+        ? [{ title: '正文摘录', columns: ['段落'], rows: paragraphs.slice(0, 60).map((p) => [p]) }]
+        : [],
+  }
+}
+
+function parseWpd(bytes: Uint8Array): InspectResult {
+  const fields: InspectField[] = [{ label: '文件大小', value: fmtBytes(bytes.length) }]
+  if (hasBytes(bytes, 0, [0xff, 0x57, 0x50, 0x43])) {
+    const version = bytes[4] ?? 0
+    fields.unshift({ label: '文件标识', value: 'WordPerfect WPC 文档头 (ÿWPC)' })
+    fields.push({ label: '版本字节', value: `0x${version.toString(16).padStart(2, '0')}` })
+  } else if (hasBytes(bytes, 0, [0x50, 0x4b, 0x03, 0x04])) {
+    fields.unshift({ label: '文件标识', value: 'ZIP 复合容器(新版 WordPerfect 文档)' })
+  } else {
+    throw new Error('不是有效的 WordPerfect 文档(缺少 ÿWPC 头或 ZIP 容器)')
+  }
+  return {
+    kind: 'wpd',
+    title: 'WordPerfect 文档',
+    subtitle: '已识别 WordPerfect 文件结构；正文编码由专用文字处理软件解析',
+    fields,
+    sections: [],
+  }
+}
+
+/** 统计 plist 中 resource-fork.blkx 数组的块描述条目数(真实 DMG 使用 <key>blkx</key> + <array>)。 */
+function countBlkxEntries(xml: string): number {
+  const keyMatch = /<key>\s*blkx\s*<\/key>/i.exec(xml)
+  if (keyMatch) {
+    const arrayStart = xml.indexOf('<array>', keyMatch.index)
+    const arrayEnd = arrayStart >= 0 ? xml.indexOf('</array>', arrayStart) : -1
+    if (arrayStart >= 0 && arrayEnd > arrayStart) {
+      let depth = 0
+      let count = 0
+      const tag = /<(\/?)dict\b[^>]*>/gi
+      tag.lastIndex = arrayStart + '<array>'.length
+      for (;;) {
+        const match = tag.exec(xml)
+        if (!match || match.index >= arrayEnd) break
+        if (match[1] === '/') {
+          depth -= 1
+        } else {
+          if (depth === 0) count += 1
+          depth += 1
+        }
+      }
+      if (count > 0) return count
+    }
+  }
+  return (xml.match(/<blkx\b/gi) ?? []).length
+}
+
+function parseDmg(bytes: Uint8Array): InspectResult {
+  if (bytes.length < 512 || ascii(bytes, bytes.length - 512, 4) !== 'koly') {
+    throw new Error('不是有效的 DMG 磁盘映像(缺少 koly 尾部)')
+  }
+  const t = bytes.length - 512
+  // UDIF koly 尾部全部字段为大端序
+  const version = u32be(bytes, t + 4)
+  const headerSize = u32be(bytes, t + 8)
+  const flags = u32be(bytes, t + 12)
+  const dataForkOffset = u64be(bytes, t + 24)
+  const dataForkLength = u64be(bytes, t + 32)
+  const segmentNumber = u32be(bytes, t + 56)
+  const segmentCount = u32be(bytes, t + 60)
+  const xmlOffset = u64be(bytes, t + 216)
+  const xmlLength = u64be(bytes, t + 224)
+  const fields: InspectField[] = [
+    { label: 'UDIF 版本', value: String(version) },
+    { label: '头部大小', value: `${headerSize} 字节` },
+    { label: '数据区', value: `偏移 ${dataForkOffset} · ${fmtBytes(dataForkLength)}` },
+    { label: '分卷', value: `${segmentNumber + 1} / ${Math.max(1, segmentCount)}` },
+    { label: '标志位', value: `0x${flags.toString(16)}` },
+    { label: '文件大小', value: fmtBytes(bytes.length) },
+  ]
+  let blocks = 0
+  if (xmlLength > 0 && xmlOffset + xmlLength <= bytes.length) {
+    const xml = utf8.decode(bytes.subarray(xmlOffset, xmlOffset + xmlLength))
+    blocks = countBlkxEntries(xml)
+    fields.push({ label: '属性表', value: `${fmtBytes(xmlLength)} · ${blocks} 个块描述 (blkx)` })
+  }
+  return {
+    kind: 'dmg',
+    title: 'Apple DMG 磁盘映像',
+    subtitle: '已解析 UDIF koly 尾部与分卷/数据区元数据；解包安装需 macOS 磁盘工具或转换工具',
+    fields,
+    sections: [],
+  }
+}
+
+function parseWma(bytes: Uint8Array): InspectResult {
+  if (
+    !hasBytes(
+      bytes,
+      0,
+      [
+        0x30, 0x26, 0xb2, 0x75, 0x8e, 0x66, 0xcf, 0x11, 0xa6, 0xd9, 0x00, 0xaa, 0x00, 0x62, 0xce,
+        0x6c,
+      ],
+    )
+  ) {
+    throw new Error('不是有效的 WMA/ASF 文件(缺少 ASF 头部 GUID)')
+  }
+  const headerSize = u64le(bytes, 16)
+  const objectCount = u32leReal(bytes, 24)
+  const fields: InspectField[] = [
+    { label: '容器', value: 'Advanced Systems Format (ASF / WMA)' },
+    { label: '头部大小', value: fmtBytes(headerSize) },
+    { label: '对象数量', value: String(objectCount) },
+    { label: '文件大小', value: fmtBytes(bytes.length) },
+  ]
+  const filePropsGuid = [
+    0xa1, 0xdc, 0xab, 0x8c, 0x47, 0xa9, 0xcf, 0x11, 0x8e, 0xe4, 0x00, 0xc0, 0x0c, 0x20, 0x53, 0x65,
+  ]
+  let pos = 30
+  while (pos + 24 <= Math.min(bytes.length, headerSize)) {
+    const objSize = u64le(bytes, pos + 16)
+    if (objSize < 24 || pos + objSize > bytes.length) break
+    if (hasBytes(bytes, pos, filePropsGuid) && objSize >= 104) {
+      const fileSize = u64le(bytes, pos + 40)
+      const playDuration = u64le(bytes, pos + 64)
+      const preroll = u64le(bytes, pos + 80)
+      const maxBitrate = u32leReal(bytes, pos + 100)
+      fields.push({ label: '媒体时长', value: fmtDuration(playDuration / 1e7 - preroll / 1000) })
+      fields.push({ label: '最大码率', value: `${Math.round(maxBitrate / 1000)} kbps` })
+      fields.push({ label: '媒体负载大小', value: fmtBytes(fileSize) })
+      break
+    }
+    pos += objSize
+  }
+  return {
+    kind: 'wma',
+    title: 'WMA 音频(ASF 容器)',
+    subtitle: '已解析 ASF 头部与文件属性对象；Windows Media 编码播放由系统解码器决定',
+    fields,
+    sections: [],
+  }
+}
+
+function parseApe(bytes: Uint8Array): InspectResult {
+  if (ascii(bytes, 0, 4) !== 'MAC ')
+    throw new Error("不是有效的 Monkey's Audio 文件(缺少 MAC 文件头)")
+  const version = u16le(bytes, 4)
+  const fields: InspectField[] = [
+    { label: '编码版本', value: `v${(version / 1000).toFixed(3)}` },
+    { label: '文件大小', value: fmtBytes(bytes.length) },
+  ]
+  const candidates: number[] = []
+  if (version >= 3980 && bytes.length >= 12) {
+    const descriptorBytes = u32leReal(bytes, 8)
+    if (descriptorBytes > 0 && descriptorBytes < 4096 && 8 + descriptorBytes + 24 <= bytes.length)
+      candidates.push(8 + descriptorBytes)
+  } else {
+    candidates.push(6)
+  }
+  for (let off = 8; off + 24 <= Math.min(bytes.length, 160); off += 2) candidates.push(off)
+  for (const off of candidates) {
+    if (off + 24 > bytes.length) continue
+    const compression = u16le(bytes, off)
+    const formatFlags = u16le(bytes, off + 2)
+    const blocksPerFrame = u32leReal(bytes, off + 4)
+    const finalFrameBlocks = u32leReal(bytes, off + 8)
+    const totalFrames = u32leReal(bytes, off + 12)
+    const bitsPerSample = u16le(bytes, off + 16)
+    const channels = u16le(bytes, off + 18)
+    const sampleRate = u32leReal(bytes, off + 20)
+    if (
+      sampleRate < 8000 ||
+      sampleRate > 768000 ||
+      channels < 1 ||
+      channels > 8 ||
+      ![8, 16, 24, 32].includes(bitsPerSample) ||
+      totalFrames === 0
+    )
+      continue
+    const totalBlocks = Math.max(0, totalFrames - 1) * blocksPerFrame + finalFrameBlocks
+    fields.unshift({
+      label: '音频参数',
+      value: `${channels} 声道 · ${sampleRate} Hz · ${bitsPerSample} 位 · ${fmtDuration(totalBlocks / sampleRate)}`,
+    })
+    fields.push({
+      label: '压缩等级',
+      value: `${compression} · 格式标志 0x${formatFlags.toString(16)}`,
+    })
+    fields.push({ label: '帧结构', value: `${totalFrames} 帧 · 每帧 ${blocksPerFrame} 采样块` })
+    break
+  }
+  return {
+    kind: 'ape',
+    title: "Monkey's Audio (APE) 无损音频",
+    subtitle: '已解析 MAC 头部与音频参数；浏览器未内置 APE 解码器，可下载后用本地播放器播放',
+    fields,
+    sections: [],
+  }
+}
+
+const AMR_NB_SIZES = [12, 13, 15, 17, 19, 20, 26, 31]
+const AMR_WB_SIZES = [17, 23, 32, 36, 40, 46, 50, 58]
+
+function parseAmr(bytes: Uint8Array): InspectResult {
+  const head = ascii(bytes, 0, 12)
+  let wideband = false
+  let offset = 0
+  if (head.startsWith('#!AMR-WB\n')) {
+    wideband = true
+    offset = 9
+  } else if (head.startsWith('#!AMR\n')) {
+    offset = 6
+  } else if (head.startsWith('#!AMR_MC1.0\n')) {
+    offset = 12
+  } else throw new Error('不是有效的 AMR 音频(缺少 #!AMR 文件头)')
+  const sizes = wideband ? AMR_WB_SIZES : AMR_NB_SIZES
+  let frames = 0
+  let pos = offset
+  while (pos < bytes.length) {
+    const toc = bytes[pos] ?? 0
+    const ft = (toc >> 3) & 0x0f
+    if (ft >= sizes.length) break
+    const frameSize = sizes[ft]!
+    if (pos + frameSize > bytes.length) break
+    frames += 1
+    pos += frameSize
+  }
+  return {
+    kind: 'amr',
+    title: wideband ? 'AMR-WB 宽带语音音频' : 'AMR-NB 窄带语音音频',
+    subtitle: '已按帧头统计帧数与时长；AMR 语音编码需系统/专用解码器播放',
+    fields: [
+      { label: '采样率', value: wideband ? '16000 Hz (宽带)' : '8000 Hz (窄带)' },
+      { label: '音频帧数', value: `${frames} 帧` },
+      { label: '估算时长', value: fmtDuration(frames * 0.02) },
+      { label: '文件大小', value: fmtBytes(bytes.length) },
+    ],
+    sections: [],
+  }
+}
+
+function readEbmlVint(
+  bytes: Uint8Array,
+  pos: number,
+  keepMarker: boolean,
+): readonly [number, number, boolean] {
+  const first = bytes[pos]
+  if (first === undefined) throw new Error('EBML 数据结束')
+  let length = 1
+  let mask = 0x80
+  while (length <= 8 && (first & mask) === 0) {
+    length += 1
+    mask >>= 1
+  }
+  if (length > 8 || pos + length > bytes.length) throw new Error('EBML 变长整数损坏')
+  let value = keepMarker ? first : first & (mask - 1)
+  let allOnes = (first & (mask - 1)) === mask - 1
+  for (let i = 1; i < length; i++) {
+    const b = bytes[pos + i] ?? 0
+    value = value * 256 + b
+    if (b !== 0xff) allOnes = false
+  }
+  return [value, pos + length, !keepMarker && allOnes]
+}
+
+function parseMka(bytes: Uint8Array): InspectResult {
+  if (!hasBytes(bytes, 0, [0x1a, 0x45, 0xdf, 0xa3]))
+    throw new Error('不是有效的 Matroska/MKA 文件(缺少 EBML 头)')
+  const fields: InspectField[] = [
+    { label: '容器', value: 'Matroska (EBML)' },
+    { label: '文件大小', value: fmtBytes(bytes.length) },
+  ]
+  const tracks: string[][] = []
+  let docType = 'matroska'
+  let timecodeScale = 1000000
+  let duration = 0
+  let samplingRate = 0
+  let channels = 0
+  let codecId = ''
+  const scan = (start: number, end: number, depth: number): void => {
+    let pos = start
+    while (pos < end && depth < 5) {
+      let id: number
+      let afterId: number
+      try {
+        ;[id, afterId] = readEbmlVint(bytes, pos, true)
+      } catch {
+        break
+      }
+      let size: number
+      let dataStart: number
+      let unknown: boolean
+      try {
+        ;[size, dataStart, unknown] = readEbmlVint(bytes, afterId, false)
+      } catch {
+        break
+      }
+      const dataEnd = unknown ? end : Math.min(end, dataStart + size)
+      if (dataEnd < dataStart) break
+      const payload = bytes.subarray(dataStart, dataEnd)
+      if (id === 0x4282) docType = utf8.decode(payload).replace(/\0+$/, '')
+      else if (id === 0x2ad7b1) timecodeScale = readUnsigned(payload)
+      else if (id === 0x4489)
+        duration =
+          payload.length >= 8
+            ? f64be(payload, 0)
+            : payload.length >= 4
+              ? new DataView(payload.buffer, payload.byteOffset, 4).getFloat32(0, false)
+              : 0
+      else if (id === 0x86) codecId = utf8.decode(payload).replace(/\0+$/, '')
+      else if (id === 0x83) {
+        /* TrackType */
+      } else if (id === 0xb5)
+        samplingRate =
+          payload.length >= 8
+            ? f64be(payload, 0)
+            : payload.length >= 4
+              ? new DataView(payload.buffer, payload.byteOffset, 4).getFloat32(0, false)
+              : 0
+      else if (id === 0x9f) channels = readUnsigned(payload)
+      else if (id === 0xae) {
+        const before = { codecId, samplingRate, channels }
+        scan(dataStart, dataEnd, depth + 1)
+        if (codecId)
+          tracks.push([
+            codecId,
+            samplingRate ? `${Math.round(samplingRate)} Hz` : '—',
+            channels ? `${channels} 声道` : '—',
+          ])
+        codecId = ''
+        void before
+      } else if ([0x1a45dfa3, 0x18538067, 0x1549a966, 0x1654ae6b, 0xe1].includes(id)) {
+        scan(dataStart, dataEnd, depth + 1)
+      }
+      if (id === 0x1f43b675) break // 进入 Cluster 后不再扫描
+      if (dataEnd <= pos) break
+      pos = dataEnd
+    }
+  }
+  scan(0, bytes.length, 0)
+  fields.push({ label: '文档类型', value: docType })
+  if (duration > 0)
+    fields.push({ label: '时长', value: fmtDuration((duration * timecodeScale) / 1e9) })
+  fields.push({ label: '轨道数量', value: String(tracks.length) })
+  return {
+    kind: 'mka',
+    title: docType === 'webm' ? 'WebM 音频容器' : 'Matroska (MKA/MKV) 媒体容器',
+    subtitle: '已解析 EBML 头、Segment Info 与 TrackEntry 元数据；音轨解码由浏览器内核决定',
+    fields,
+    sections:
+      tracks.length > 0
+        ? [{ title: '轨道列表', columns: ['编码', '采样率', '声道'], rows: tracks }]
+        : [],
+  }
+}
+function readUnsigned(bytes: Uint8Array): number {
+  let v = 0
+  for (const b of bytes) v = v * 256 + b
+  return v
+}
+
+function parseMidiInspection(rawBytes: Uint8Array): InspectResult {
+  let bytes = rawBytes
+  // RMID:RIFF 外壳包裹标准 MIDI 数据,先定位 data 子块
+  if (ascii(bytes, 0, 4) === 'RIFF' && ascii(bytes, 8, 4) === 'RMID') {
+    let chunk = 12
+    const riffEnd = Math.min(bytes.length, 8 + u32leReal(bytes, 4))
+    while (chunk + 8 <= riffEnd) {
+      const id = ascii(bytes, chunk, 4)
+      const length = u32leReal(bytes, chunk + 4)
+      const start = chunk + 8
+      const end = Math.min(riffEnd, start + length)
+      if (id === 'data') {
+        bytes = bytes.subarray(start, end)
+        break
+      }
+      chunk = end + (length & 1)
+    }
+  }
+  if (ascii(bytes, 0, 4) !== 'MThd') throw new Error('不是有效的 MIDI 文件(缺少 MThd 头)')
+  const headerLen = u32be(bytes, 4)
+  const format = u16be(bytes, 8)
+  const trackCount = u16be(bytes, 10)
+  const division = u16be(bytes, 12)
+  const ppq = division & 0x8000 ? 480 : division || 480
+  const notes: MidiNote[] = []
+  const trackNames: string[] = []
+  let bpm: number | null = null
+  let timeSignature: string | null = null
+  let maxTick = 0
+  let pos = 8 + headerLen
+  let trackNumber = 0
+  while (pos + 8 <= bytes.length) {
+    const chunkId = ascii(bytes, pos, 4)
+    const chunkLen = u32be(bytes, pos + 4)
+    const end = Math.min(bytes.length, pos + 8 + chunkLen)
+    if (chunkId !== 'MTrk') {
+      pos = pos + 8 + chunkLen
+      continue
+    }
+    let p = pos + 8
+    let tick = 0
+    let running = 0
+    const active = new Map<number, { start: number; velocity: number }>()
+    let name = `轨道 ${trackNumber + 1}`
+    const variable = (): number => {
+      let value = 0
+      for (let i = 0; i < 4 && p < end; i++) {
+        const b = bytes[p++] ?? 0
+        value = (value << 7) | (b & 0x7f)
+        if ((b & 0x80) === 0) break
+      }
+      return value
+    }
+    while (p < end) {
+      tick += variable()
+      if (p >= end) break
+      let status = bytes[p] ?? 0
+      if (status & 0x80) p += 1
+      else status = running
+      if (status < 0xf0) running = status
+      const type = status & 0xf0
+      const channel = status & 0x0f
+      if (type === 0x80 || type === 0x90 || type === 0xa0 || type === 0xb0 || type === 0xe0) {
+        const d1 = bytes[p] ?? 0
+        const d2 = bytes[p + 1] ?? 0
+        p += 2
+        if (type === 0x90 && d2 > 0) {
+          active.set(d1 * 16 + channel, { start: tick, velocity: d2 })
+        } else if (type === 0x80 || type === 0x90) {
+          const key = d1 * 16 + channel
+          const start = active.get(key)
+          if (start) {
+            notes.push({
+              track: trackNumber,
+              channel,
+              pitch: d1,
+              start: start.start,
+              duration: Math.max(1, tick - start.start),
+              velocity: start.velocity,
+            })
+            active.delete(key)
+          }
+        }
+      } else if (type === 0xc0 || type === 0xd0) {
+        p += 1
+      } else if (status === 0xf0 || status === 0xf7) {
+        const length = variable()
+        p += length
+      } else if (status === 0xff) {
+        const metaType = bytes[p++] ?? 0
+        const length = variable()
+        const data = bytes.subarray(p, p + length)
+        p += length
+        if (metaType === 0x51 && length === 3)
+          bpm = Math.round(
+            60000000 / (((data[0] ?? 0) << 16) | ((data[1] ?? 0) << 8) | (data[2] ?? 0)),
+          )
+        else if (metaType === 0x58 && length >= 2)
+          timeSignature = `${data[0]}/${2 ** (data[1] ?? 0)}`
+        else if (metaType === 0x03) name = utf8.decode(data) || name
+        else if (metaType === 0x2f) {
+          maxTick = Math.max(maxTick, tick)
+          break
+        }
+      } else {
+        break
+      }
+    }
+    for (const [key, value] of active) {
+      notes.push({
+        track: trackNumber,
+        channel: key % 16,
+        pitch: Math.floor(key / 16),
+        start: value.start,
+        duration: 1,
+        velocity: value.velocity,
+      })
+    }
+    trackNames.push(name)
+    maxTick = Math.max(maxTick, tick)
+    pos = end
+    trackNumber += 1
+  }
+  for (const note of notes) maxTick = Math.max(maxTick, note.start + note.duration)
+  const bpmValue = bpm ?? 120
+  const durationSeconds = (maxTick / ppq) * (60 / bpmValue)
+  return {
+    kind: 'midi',
+    title: 'MIDI 音乐序列',
+    subtitle: '已解析标准 MIDI 文件并生成钢琴卷帘预览',
+    fields: [
+      { label: 'SMF 格式', value: `Format ${format}` },
+      { label: '轨道数', value: String(Math.max(trackCount, trackNames.length)) },
+      { label: '时间分辨率', value: `${ppq} PPQ (每四分音符脉冲数)` },
+      { label: '音符数量', value: String(notes.length) },
+      { label: '速度', value: `${bpmValue} BPM` },
+      { label: '拍号', value: timeSignature ?? '4/4' },
+      { label: '估算时长', value: fmtDuration(durationSeconds) },
+    ],
+    sections:
+      trackNames.length > 0
+        ? [
+            {
+              title: '轨道名称',
+              columns: ['轨号', '名称'],
+              rows: trackNames.map((n, i) => [`${i + 1}`, n]),
+            },
+          ]
+        : [],
+    midi: {
+      ppq,
+      durationTicks: Math.max(1, maxTick),
+      bpm,
+      timeSignature,
+      trackNames,
+      notes,
+      totalNotes: notes.length,
+    },
+  }
+}
+
+/** 按扩展名分发到对应的高级格式解析器。 */
+export async function inspectAdvancedFormat(
+  ext: string,
+  bytes: Uint8Array,
+): Promise<InspectResult> {
+  switch (ext) {
+    case 'exr':
+      return parseExr(bytes)
+    case 'jp2':
+    case 'j2k':
+    case 'jpf':
+    case 'jpx':
+    case 'jpm':
+      return parseJp2(bytes)
+    case 'jxl':
+      return parseJxl(bytes)
+    case 'chm':
+      return parseChm(bytes)
+    case 'djvu':
+    case 'djv':
+      return parseDjvu(bytes)
+    case 'wpd':
+      return parseWpd(bytes)
+    case 'hwp':
+    case 'hwt':
+      return parseHwp(bytes)
+    case 'dmg':
+      return parseDmg(bytes)
+    case 'wma':
+      return parseWma(bytes)
+    case 'ape':
+      return parseApe(bytes)
+    case 'amr':
+      return parseAmr(bytes)
+    case 'mka':
+      return parseMka(bytes)
+    case 'mid':
+    case 'midi':
+    case 'rmi':
+    case 'kar':
+      return parseMidiInspection(bytes)
+    default:
+      throw new Error(`未注册的高级格式:${ext}`)
+  }
+}

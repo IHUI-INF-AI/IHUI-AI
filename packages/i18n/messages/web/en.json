@@ -48640,6 +48640,7 @@
     "alignBottom": "Align bottom",
     "toolbarAria": "Arrange selected nodes",
     "selectedCount": "{count} selected",
+    "runSelectedChain": "Run selected chain",
     "distributeH": "Distribute horizontally",
     "distributeV": "Distribute vertically",
     "rowLayout": "Arrange in a row",

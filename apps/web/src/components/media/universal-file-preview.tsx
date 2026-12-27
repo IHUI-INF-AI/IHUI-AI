@@ -14,6 +14,9 @@ import { ArchivePreview } from './archive-preview'
 import { EmailPreview } from './email-preview'
 import { EpubPreview } from './epub-preview'
 import { FontPreview } from './font-preview'
+import { SqlitePreview } from './sqlite-preview'
+import { DatasetPreview } from './dataset-preview'
+import { FormatInspectPreview } from './format-inspect-preview'
 import { PreviewErrorCard, fileNameOf } from '@/components/file-preview/preview-error-card'
 import {
   OFFICE_CONVERT_EXTS,
@@ -194,9 +197,22 @@ export function UniversalFilePreview({
     case 'archive':
       return <ArchivePreview src={src} name={displayName} ext={resolvedExt} className={className} />
     case 'epub':
-      return <EpubPreview src={src} name={displayName} ext={resolvedExt} className={className} />
+      return <EpubPreview src={src} name={displayName} className={className} />
     case 'email':
       return <EmailPreview src={src} name={displayName} className={className} />
+    case 'database':
+      return <SqlitePreview src={src} name={displayName} ext={resolvedExt} className={className} />
+    case 'dataset':
+      return <DatasetPreview src={src} name={displayName} ext={resolvedExt} className={className} />
+    case 'inspect':
+      return (
+        <FormatInspectPreview
+          src={src}
+          name={displayName}
+          ext={resolvedExt}
+          className={className}
+        />
+      )
     case 'download':
       return (
         <PreviewErrorCard

@@ -5,9 +5,11 @@
 import { CANVAS_HISTORY_LIMIT, CANVAS_MAX_TITLE_LENGTH } from './constants'
 import {
   runCanvasActionNode,
+  runCanvasNodeChain,
   runCanvasStyleNode,
   runCanvasSurfaceNode,
   type CanvasActionNodeRunOutcome,
+  type CanvasNodeChainRunOutcome,
   type CanvasStyleNodeRunOutcome,
   type CanvasSurfaceNodeRunOutcome,
 } from './ai-ops'
@@ -370,6 +372,13 @@ export class CanvasStore {
   /** 输出「画布样式」节点的样式上下文:写回节点并推给下游,整次输出只产生一条撤销记录 */
   runStyleNode(nodeId: string): CanvasStyleNodeRunOutcome {
     const outcome = runCanvasStyleNode(this.state.doc, nodeId)
+    if (outcome.document !== this.state.doc) this.commit(outcome.document)
+    return outcome
+  }
+
+  /** 一键运行节点链路:按上游→下游顺序运行所选节点及其可运行上游,整次只产生一条撤销记录 */
+  runNodeChain(nodeIds?: readonly string[]): CanvasNodeChainRunOutcome {
+    const outcome = runCanvasNodeChain(this.state.doc, nodeIds)
     if (outcome.document !== this.state.doc) this.commit(outcome.document)
     return outcome
   }

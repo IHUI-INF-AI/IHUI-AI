@@ -293,8 +293,8 @@ test('HDR/PCX/PNM/QOI/WBMP、RAR/KMZ 与文本/日历/联系人格子进出打�
   }
   assert.equal(installMedia.length, 95)
   assert.equal(rustMedia.length, 95)
-  assert.equal(installDocs.length, 653)
-  assert.equal(rustDocs.length, 653)
+  assert.equal(installDocs.length, 693)
+  assert.equal(rustDocs.length, 693)
   assert.deepEqual(installMedia, uninstallMedia, '安装与卸载媒体清单必须同集')
   assert.deepEqual(installMedia, rustMedia, '运行时与安装器媒体清单必须同集')
   assert.deepEqual(installDocs, uninstallDocs, '安装与卸载文档清单必须同集')
@@ -360,8 +360,8 @@ test('FB2/MOBI/AZW、AIFF、ZIP 壳归档、VRM 与新增文本代码格三处�
   }
   assert.equal(installMedia.length, 95)
   assert.equal(rustMedia.length, 95)
-  assert.equal(installDocs.length, 653)
-  assert.equal(rustDocs.length, 653)
+  assert.equal(installDocs.length, 693)
+  assert.equal(rustDocs.length, 693)
   assert.deepEqual(installMedia, rustMedia)
   assert.deepEqual(installDocs, uninstallDocs)
   assert.deepEqual(installDocs, rustDocs)
@@ -445,8 +445,8 @@ test('DIB/SGI/SunRaster/FITS、ZIP 壳文档、MHT 与点文件进出打开方�
   }
   assert.equal(installMedia.length, 95)
   assert.equal(rustMedia.length, 95)
-  assert.equal(installDocs.length, 653)
-  assert.equal(rustDocs.length, 653)
+  assert.equal(installDocs.length, 693)
+  assert.equal(rustDocs.length, 693)
   assert.deepEqual(installMedia, uninstallMedia)
   assert.deepEqual(installMedia, rustMedia)
   assert.deepEqual(installDocs, uninstallDocs)
@@ -499,8 +499,8 @@ test('AU/CAF 音频与 ISO/CAB/CPIO/AR/DEB/Visio 容器进出打开方式候选�
   }
   assert.equal(installMedia.length, 95)
   assert.equal(rustMedia.length, 95)
-  assert.equal(installDocs.length, 653)
-  assert.equal(rustDocs.length, 653)
+  assert.equal(installDocs.length, 693)
+  assert.equal(rustDocs.length, 693)
   assert.deepEqual(installMedia, uninstallMedia)
   assert.deepEqual(installMedia, rustMedia)
   assert.deepEqual(installDocs, uninstallDocs)

@@ -20,11 +20,16 @@ import {
   Copy,
   Grid2X2,
   Lock,
+  Play,
   Rows3,
   Unlock,
 } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
-import { useCanvasStoreState, type CanvasAlignMode } from '@ihui/shared/canvas'
+import {
+  isCanvasRunnableNode,
+  useCanvasStoreState,
+  type CanvasAlignMode,
+} from '@ihui/shared/canvas'
 import { useCanvasWorkbench } from './canvas-context'
 
 const ALIGN_ACTIONS: readonly {
@@ -51,6 +56,7 @@ export function CanvasSelectionBar({ offsetLeft = 0 }: { offsetLeft?: number }) 
   const allLocked = selected.length > 0 && selected.every((node) => node.locked)
   const canAlign = movableCount >= 2
   const canDistribute = movableCount >= 3
+  const runnableIds = selected.filter(isCanvasRunnableNode).map((node) => node.id)
 
   return (
     <div
@@ -67,6 +73,18 @@ export function CanvasSelectionBar({ offsetLeft = 0 }: { offsetLeft?: number }) 
       <span className="px-1 text-size-caption text-muted-foreground">
         {t('selectedCount', { count: selected.length })}
       </span>
+      <Button
+        type="button"
+        size="icon-sm"
+        variant="icon-muted"
+        aria-label={t('runSelectedChain')}
+        data-testid="canvas-selection-run-chain"
+        disabled={runnableIds.length === 0}
+        onClick={() => store.runNodeChain(runnableIds)}
+      >
+        <Play className="h-3.5 w-3.5" />
+      </Button>
+      <span className="mx-0.5 h-5" aria-hidden />
       {ALIGN_ACTIONS.map(({ mode, labelKey, icon: Icon }) => (
         <Button
           key={mode}
