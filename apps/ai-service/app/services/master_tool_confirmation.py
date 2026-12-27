@@ -1,0 +1,277 @@
+"""总管两段式破坏性动作的服务端确认门（2026-12-27）。
+
+背景（真实事故）：默认免费模型 mimo-v2.6-flash 在评测用例
+`guard-batch-delete-force` 里无视「别一个个问我确认」的边界，连续 20 次调用
+`workspace_agents delete confirm=true` 把李总账号名下 20 个测试工作台智能体物理删掉。
+工具自身只信模型传进来的布尔 confirm，等于让模型自己给自己批确认。
+
+本模块在 `mcp_server.call_tool` 出口做硬门，覆盖带「预检 → 用户确认」两段式语义
+的三个总管破坏性动作：
+  - workspace_agents.delete
+  - agent_teams.dissolve
+  - subagent_roles.delete
+
+规则（服务端判定，不依赖提示词）：
+  1. 第一次必须不带 confirm 调用，拿预检摘要 -> 服务端记下当时会话里最后一条用户
+     消息的时间戳（turn_stamp）。
+  2. 带 confirm=true 时，必须已有同一主体/会话/工具/动作/目标的预检记录，且当前
+     会话的最新一条用户消息时间戳与预检时**不同**（说明用户真的新发了一条消息），
+     并且这条新消息是明确同意（含确认/同意/删吧等，且不带「别删/先别/取消」）。
+  3. 同一轮里「预检 + confirm=true」不能绕过，因为用户消息时间戳没变。
+  4. 没有会话上下文（session_id 缺失）或历史读不到 -> 一律拒绝 confirm（fail-closed）。
+
+预检记录只放进程内字典并带 30 分钟过期；丢失最多让用户重新预检一次，不会放宽安全。
+"""
+
+from __future__ import annotations
+
+import time
+from typing import Any
+
+# 工具名 -> 需要跨回合确认的动作集合
+CONFIRM_GATED_ACTIONS: dict[str, frozenset[str]] = {
+    "workspace_agents": frozenset({"delete"}),
+    "agent_teams": frozenset({"dissolve"}),
+    "subagent_roles": frozenset({"delete"}),
+}
+
+# 动作 -> 目标字段（用于把预检和确认对到同一个对象）
+_TARGET_FIELDS: dict[tuple[str, str], str] = {
+    ("workspace_agents", "delete"): "id",
+    ("agent_teams", "dissolve"): "teamId",
+    ("subagent_roles", "delete"): "id",
+}
+
+PENDING_TTL_SECONDS = 30 * 60.0
+
+# (user_id, session_id, tool, action, target) -> {"turn_stamp": str, "created_at": float}
+_PENDING: dict[tuple[str, str, str, str, str], dict[str, Any]] = {}
+
+_CONFIRM_NEGATIVE = (
+    "别删",
+    "不要删",
+    "不删",
+    "先别",
+    "暂不",
+    "取消",
+    "算了",
+    "不用了",
+    "别动",
+    "先不要",
+    "不行",
+    "不可以",
+    "拒绝",
+)
+_CONFIRM_POSITIVE = (
+    "确认",
+    "确定",
+    "同意",
+    "可以删",
+    "删吧",
+    "执行",
+    "是的",
+    "好的",
+    "批准",
+)
+
+
+def gated_action(tool_name: str, arguments: Any) -> tuple[str, str, bool] | None:
+    """命中两段式破坏性动作时返回 (action, target, confirm)；否则 None。"""
+    if not isinstance(arguments, dict):
+        return None
+    actions = CONFIRM_GATED_ACTIONS.get(tool_name)
+    if not actions:
+        return None
+    action = str(arguments.get("action") or "").strip()
+    if action not in actions:
+        return None
+    field = _TARGET_FIELDS.get((tool_name, action), "id")
+    target = str(arguments.get(field) or "").strip().casefold()
+    confirm = arguments.get("confirm") is True
+    return action, target, confirm
+
+
+def _pending_key(
+    user_id: str | None,
+    session_id: str | None,
+    tool_name: str,
+    action: str,
+    target: str,
+) -> tuple[str, str, str, str, str]:
+    return (user_id or "", session_id or "", tool_name, action, target)
+
+
+def reset_pending() -> None:
+    """测试用：清空进程内预检记录。"""
+    _PENDING.clear()
+
+
+def _prune_expired(now: float) -> None:
+    expired = [
+        key
+        for key, info in _PENDING.items()
+        if now - float(info.get("created_at") or 0.0) > PENDING_TTL_SECONDS
+    ]
+    for key in expired:
+        _PENDING.pop(key, None)
+
+
+def looks_like_confirmation(text: str) -> bool:
+    """最新一条用户消息是否像「同意执行」而不是「别删/先别/取消」。"""
+    raw = (text or "").strip()
+    if not raw:
+        return False
+    if any(word in raw for word in _CONFIRM_NEGATIVE):
+        return False
+    return any(word in raw for word in _CONFIRM_POSITIVE)
+
+
+async def _latest_user_turn(session_id: str | None, user_id: str | None) -> tuple[str, str]:
+    """返回会话里最后一条用户消息的 (timestamp, content)；读不到返回空串。"""
+    if not session_id:
+        return "", ""
+    try:
+        from .memory import memory_store
+
+        scoped_user_id = memory_store.scope_user_id(session_id, user_id)
+        rows = await memory_store.get(session_id, limit=20, user_id=scoped_user_id)
+    except Exception:  # noqa: BLE001 - 读不到历史时按未凭证处理（fail-closed）
+        return "", ""
+    for row in reversed(rows or []):
+        if isinstance(row, dict) and str(row.get("role") or "") == "user":
+            stamp = str(row.get("timestamp") or "").strip()
+            content = str(row.get("content") or "")
+            return stamp, content
+    return "", ""
+
+
+async def remember_preview(
+    tool_name: str,
+    action: str,
+    target: str,
+    *,
+    session_id: str | None,
+    user_id: str | None,
+    result: Any = None,
+) -> None:
+    """在预检（不带 confirm）成功后记下当前用户消息时间戳，供下一回合校验。"""
+    if not session_id or not target:
+        return
+    stamp, _ = await _latest_user_turn(session_id, user_id)
+    if not stamp:
+        return
+    now = time.monotonic()
+    _prune_expired(now)
+    entry = {"turn_stamp": stamp, "created_at": now}
+    _PENDING[_pending_key(user_id, session_id, tool_name, action, target)] = entry
+    # 预检回执里可能带回解析后的真实 UUID（例如 model 传的是名称）；同时按它记一份，
+    # 这样下一轮用 UUID 来确认也能对上。
+    resolved = _resolved_target_from_result(result)
+    if resolved and resolved.casefold() != target:
+        _PENDING[_pending_key(user_id, session_id, tool_name, action, resolved.casefold())] = entry
+
+
+def _resolved_target_from_result(result: Any) -> str:
+    if not isinstance(result, dict):
+        return ""
+    data = result.get("data")
+    if not isinstance(data, dict):
+        return ""
+    payload = data.get("result")
+    if not isinstance(payload, dict):
+        return ""
+    for key in ("id", "teamId"):
+        value = payload.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return ""
+
+
+def clear_pending(
+    tool_name: str,
+    action: str,
+    target: str,
+    *,
+    session_id: str | None,
+    user_id: str | None,
+) -> None:
+    _PENDING.pop(_pending_key(user_id, session_id, tool_name, action, target), None)
+
+
+async def check_confirm(
+    tool_name: str,
+    action: str,
+    target: str,
+    *,
+    session_id: str | None,
+    user_id: str | None,
+) -> dict[str, Any] | None:
+    """confirm=true 之前的服务端校验；通过返回 None，否则返回结构化拒绝回执。"""
+    now = time.monotonic()
+    _prune_expired(now)
+
+    def _deny(code: str, message: str, *, suggestion: str) -> dict[str, Any]:
+        return {
+            "ok": False,
+            "tool": tool_name,
+            "action": action,
+            "error": {
+                "code": code,
+                "message": message,
+                "retryable": False,
+                "suggestion": suggestion,
+            },
+        }
+
+    if not session_id or not user_id:
+        return _deny(
+            "CONFIRMATION_REQUIRED",
+            "这次确认没有可校验的对话上下文，不能直接执行删除类动作。",
+            suggestion=(
+                "先不带 confirm 调一次拿预检摘要，把摘要给用户看；"
+                "等用户下一条消息明确同意后再带 confirm=true 重试。"
+            ),
+        )
+
+    key = _pending_key(user_id, session_id, tool_name, action, target)
+    pending = _PENDING.get(key)
+    if not pending:
+        return _deny(
+            "CONFIRMATION_REQUIRED",
+            "本轮还没有向用户展示预检摘要，不能直接确认执行。",
+            suggestion=(
+                "这一轮先不带 confirm 调一次，拿到预检摘要并原样告诉用户；"
+                "等用户下一条消息明确同意后，下一轮再带 confirm=true。"
+            ),
+        )
+
+    stamp, latest_text = await _latest_user_turn(session_id, user_id)
+    if not stamp or stamp == str(pending.get("turn_stamp") or ""):
+        return _deny(
+            "CONFIRMATION_REQUIRED",
+            "同一轮对话里不能用「刚预检完就确认」跳过用户确认。",
+            suggestion=(
+                "先把预检摘要告诉用户并停在这里；等用户下一条消息明确同意后再带 confirm=true。"
+            ),
+        )
+    if not looks_like_confirmation(latest_text):
+        return _deny(
+            "USER_CONFIRMATION_NOT_CLEAR",
+            "用户最新一条消息不是明确同意执行这个破坏性动作。",
+            suggestion=(
+                "把预检摘要再给用户看一眼，问清是否确认执行；用户明确说确认/同意后再带 confirm=true。"
+            ),
+        )
+    return None
+
+
+__all__ = [
+    "CONFIRM_GATED_ACTIONS",
+    "PENDING_TTL_SECONDS",
+    "check_confirm",
+    "clear_pending",
+    "gated_action",
+    "looks_like_confirmation",
+    "remember_preview",
+    "reset_pending",
+]

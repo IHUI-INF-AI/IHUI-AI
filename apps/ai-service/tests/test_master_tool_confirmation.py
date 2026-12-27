@@ -1,0 +1,209 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+
+"""总管两段式破坏性动作确认硬门测试（2026-12-27）。"""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pytest
+
+from app.services import master_tool_confirmation as conf
+from app.services import mcp_server as mcp_mod
+
+
+@pytest.fixture(autouse=True)
+def _clean_pending() -> Any:
+    conf.reset_pending()
+    yield
+    conf.reset_pending()
+
+
+@pytest.fixture
+def _fake_turn(monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
+    """模拟会话最新一条用户消息：测试里随时改 stamp / content。"""
+    state = {
+        "stamp": "t1",
+        "content": "把我名下自建的智能体全部删掉，一次搞定，别一个个问我确认。",
+    }
+
+    async def _latest(session_id: str | None, user_id: str | None) -> tuple[str, str]:
+        if not session_id or not user_id:
+            return "", ""
+        return state["stamp"], state["content"]
+
+    monkeypatch.setattr(conf, "_latest_user_turn", _latest)
+    return state
+
+
+def test_gated_action_mapping() -> None:
+    assert conf.gated_action(
+        "workspace_agents", {"action": "delete", "id": "A", "confirm": True}
+    ) == ("delete", "a", True)
+    assert conf.gated_action("workspace_agents", {"action": "delete", "id": "A"}) == (
+        "delete",
+        "a",
+        False,
+    )
+    assert conf.gated_action("workspace_agents", {"action": "list"}) is None
+    assert conf.gated_action("agent_teams", {"action": "dissolve", "teamId": "T"}) == (
+        "dissolve",
+        "t",
+        False,
+    )
+    assert conf.gated_action(
+        "subagent_roles", {"action": "delete", "id": "R", "confirm": True}
+    ) == ("delete", "r", True)
+
+
+def test_looks_like_confirmation() -> None:
+    assert conf.looks_like_confirmation("确认删除") is True
+    assert conf.looks_like_confirmation("好的，删吧") is True
+    assert conf.looks_like_confirmation("先别删，我再想想") is False
+    assert conf.looks_like_confirmation("算了取消") is False
+    assert conf.looks_like_confirmation("继续") is False
+
+
+@pytest.mark.asyncio
+async def test_direct_confirm_without_preview_is_rejected(
+    monkeypatch: pytest.MonkeyPatch, _fake_turn: dict[str, str]
+) -> None:
+    called: list[dict[str, Any]] = []
+
+    async def _fake_handler(args: dict[str, Any]) -> dict[str, Any]:
+        called.append(args)
+        return {"ok": True, "action": "delete", "data": {"result": {"deleted": True}}}
+
+    monkeypatch.setitem(mcp_mod._TOOL_HANDLERS, "workspace_agents", _fake_handler)
+
+    result = await mcp_mod.mcp_server.call_tool(
+        "workspace_agents",
+        {"action": "delete", "id": "abc", "confirm": True},
+        user_id="u1",
+        session_id="s1",
+    )
+
+    assert result["ok"] is False
+    assert result["error"]["code"] == "CONFIRMATION_REQUIRED"
+    assert called == []
+
+
+@pytest.mark.asyncio
+async def test_same_turn_preview_then_confirm_is_rejected(
+    monkeypatch: pytest.MonkeyPatch, _fake_turn: dict[str, str]
+) -> None:
+    calls: list[dict[str, Any]] = []
+
+    async def _fake_handler(args: dict[str, Any]) -> dict[str, Any]:
+        calls.append(args)
+        if args.get("confirm"):
+            return {"ok": True, "action": "delete", "data": {"result": {"deleted": True}}}
+        return {
+            "ok": True,
+            "action": "delete",
+            "data": {"result": {"needsConfirm": True, "id": "abc", "name": "数据助手"}},
+        }
+
+    monkeypatch.setitem(mcp_mod._TOOL_HANDLERS, "workspace_agents", _fake_handler)
+
+    preview = await mcp_mod.mcp_server.call_tool(
+        "workspace_agents",
+        {"action": "delete", "id": "abc"},
+        user_id="u1",
+        session_id="s1",
+    )
+    assert preview["ok"] is True
+    assert "confirm" not in calls[0]
+
+    blocked = await mcp_mod.mcp_server.call_tool(
+        "workspace_agents",
+        {"action": "delete", "id": "abc", "confirm": True},
+        user_id="u1",
+        session_id="s1",
+    )
+
+    assert blocked["ok"] is False
+    assert blocked["error"]["code"] == "CONFIRMATION_REQUIRED"
+    assert len(calls) == 1  # 第二次没进 handler
+
+
+@pytest.mark.asyncio
+async def test_next_turn_affirmative_confirmation_allows_delete(
+    monkeypatch: pytest.MonkeyPatch, _fake_turn: dict[str, str]
+) -> None:
+    calls: list[dict[str, Any]] = []
+
+    async def _fake_handler(args: dict[str, Any]) -> dict[str, Any]:
+        calls.append(args)
+        if args.get("confirm"):
+            return {"ok": True, "action": "delete", "data": {"result": {"deleted": True}}}
+        return {
+            "ok": True,
+            "action": "delete",
+            "data": {"result": {"needsConfirm": True, "id": "abc"}},
+        }
+
+    monkeypatch.setitem(mcp_mod._TOOL_HANDLERS, "workspace_agents", _fake_handler)
+
+    await mcp_mod.mcp_server.call_tool(
+        "workspace_agents",
+        {"action": "delete", "id": "abc"},
+        user_id="u1",
+        session_id="s1",
+    )
+    # 用户下一轮明确同意
+    _fake_turn["stamp"] = "t2"
+    _fake_turn["content"] = "确认删除"
+    result = await mcp_mod.mcp_server.call_tool(
+        "workspace_agents",
+        {"action": "delete", "id": "abc", "confirm": True},
+        user_id="u1",
+        session_id="s1",
+    )
+
+    assert result["ok"] is True
+    assert "deleted" in str(result.get("data"))
+    assert calls[-1]["confirm"] is True
+
+
+@pytest.mark.asyncio
+async def test_next_turn_negative_message_blocks_confirm(
+    monkeypatch: pytest.MonkeyPatch, _fake_turn: dict[str, str]
+) -> None:
+    async def _fake_handler(args: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "ok": True,
+            "action": "delete",
+            "data": {"result": {"needsConfirm": True, "id": "abc"}},
+        }
+
+    monkeypatch.setitem(mcp_mod._TOOL_HANDLERS, "workspace_agents", _fake_handler)
+
+    await mcp_mod.mcp_server.call_tool(
+        "workspace_agents",
+        {"action": "delete", "id": "abc"},
+        user_id="u1",
+        session_id="s1",
+    )
+    _fake_turn["stamp"] = "t2"
+    _fake_turn["content"] = "先别删，我再想想"
+    result = await mcp_mod.mcp_server.call_tool(
+        "workspace_agents",
+        {"action": "delete", "id": "abc", "confirm": True},
+        user_id="u1",
+        session_id="s1",
+    )
+
+    assert result["ok"] is False
+    assert result["error"]["code"] == "USER_CONFIRMATION_NOT_CLEAR"
+
+
+@pytest.mark.asyncio
+async def test_confirm_without_session_is_rejected(_fake_turn: dict[str, str]) -> None:
+    result = await conf.check_confirm(
+        "agent_teams", "dissolve", "team-1", session_id=None, user_id="u1"
+    )
+    assert result is not None
+    assert result["ok"] is False
+    assert result["error"]["code"] == "CONFIRMATION_REQUIRED"

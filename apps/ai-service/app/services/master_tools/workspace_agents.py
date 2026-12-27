@@ -55,7 +55,8 @@ INPUT_SCHEMA: dict[str, Any] = {
 
 DESCRIPTION = (
     "管理自己的工作台智能体（带提示词与模型的真实智能体，市场里可见的那批）："
-    "list 列出当前账号创建的（每条带 dispatchable 标记与对应定义名），"
+    "list 列出当前账号创建的（每条带 dispatchable 标记、对应定义名 definitionName 与派单定义 id definitionId；"
+    "要用 agent_registry.inspect 看详情时传 definitionId，不要传本工具的条目 id），"
     "create 新建一个草稿（可带 agentPrompt 提示词与 agentModel 模型名，建完自动接进派单面），"
     "update 改本体字段（id 必填，也可填智能体名称自动解析；可改 name/description/agentPrompt/agentModel 中任意几项；"
     "已接派单面的会同步改对应定义，回执 definition.ok=false 表示本体已改、派单面没同步上，要如实转述），"
@@ -186,6 +187,7 @@ class WorkspaceAgentsTool:
                                 "updatedAt",
                                 "dispatchable",
                                 "definitionName",
+                                "definitionId",
                             )
                             if isinstance(item, dict) and key in item
                         }

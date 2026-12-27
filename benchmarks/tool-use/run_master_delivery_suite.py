@@ -323,6 +323,9 @@ def _is_llm_failure_response(data: dict[str, Any], final_text: str) -> bool:
 _MACHINE_FALLBACK_MARKERS = (
     "末轮模型总结不可用",
     "以下是工具执行回执",
+    # 2026-12-27：服务端 `_tool_receipt_summary` 的另一个兜底开头，此前漏判导致
+    # 100 条全量报告把 11 条机器兜底（8 通过 3 失败）统统记成「模型总结」。
+    "已按实际工具回执为你整理结果",
 )
 
 
