@@ -99,6 +99,16 @@ xcrun simctl install booted "$APP" && xcrun simctl launch booted ai.ihui.mobile 
   - 截图存档：`dist/ios/ios-simulator-1-40-8-home-logged-in-1.png`、`-2.png`（本机交付物）。
 - **网络注意**：`fast.aizhs.top:8443` 偶发 TLS 握手被重置（本机与虚拟机都实测约 1/3 次），App 会显示「请求超时 (30s)」+ 重试按钮；重新 launch 或点重试即可恢复，不是 App 缺陷。
 
+## 界面级登录验收（2026-12-27 深夜，无手工种子）
+
+- **路径**：`xcrun simctl erase` 抹机重装 → 启动出隐私政策弹窗 → 点「同意并继续」→「用访问令牌登录」展开面板 → 粘贴令牌 → 点「用令牌登录」→ 直接进登录后「智能体」主页（轮播 / 最近使用 / 剩余智汇值 50.1 万 / 我的 AI APP 全量加载）。
+- **踩坑（QMP 逐键输入不可靠）**：用 QEMU QMP 逐键敲 361 位令牌（13s）后点「用令牌登录」，`log show` 里 `Task <E8E4…>.<80> response_status=401`（request_bytes=463）；同一枚 `tok.txt` 原文在虚拟机里 `urllib /api/auth/me` 返回 200 ⇒ 逐键模拟丢/错了字符（对比可见尾串由 `E6wJ25pWarTff3ckk` 变成 `E6w5parTff3ckk`）。
+- **正解（走模拟器剪贴板）**：`xcrun simctl pbcopy booted < tok.txt` 把原文塞进模拟器剪贴板；先点输入框聚焦，再用 QMP 发 ⌘A（`meta_l+a`）+ ⌘V（`meta_l+v`）粘贴原文，然后点「用令牌登录」→ 立刻进主页（`/api/auth/me` 200）。
+- **冷启动复验**：`simctl terminate` + `launch` 后直接进「智能体」主页（不回登录页），钥匙串登录态跨冷启动保持；随后在主页点「重试」加载列表。
+- **已知小缺口（未改代码）**：主页列表错误态的「重试」按钮只调 `load()` 重取智能体列表，不调 `loadTokenBalance()`（`AgentScreen.tsx` `onRetry`）——超时重试后「剩余智汇值」仍显示「—」，切一次页签（回屏 focus 刷新）即补上 50.1 万。
+- **「我的」页签实测**：系统管理员、5***@qq.com、186\*\*\*\*9808、已认证、智汇值 501303、我的订单 4。
+- **网络注意再证**：`fast.aizhs.top:8443` 断断续续超时（`Operation timed out @30s`），点重试或重启 App 即可恢复。
+- **截图存档**：`dist/ios/ios-simulator-1-40-8-ui-login-home.png`（本机交付物，界面登录后主页全量加载态）。
 ## 已知限制
 
 - 只编 `x86_64` 模拟器切片（受微信 SDK 限制，见坑 1）；在 ARM 的 Mac 上需要 Rosetta 转译跑模拟器，本虚拟机本身是 x86_64，不受影响。
