@@ -1,3 +1,7 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 /**
  * Magpie Artifacts 管理操作单一实现（2026-12-24 第 488 批）。
  *
@@ -20,12 +24,18 @@ import {
   publishArtifact,
   readArtifactMeta,
   setArtifactMeta,
+  artifactOwnerUserId,
   type ArtifactMeta,
   type ArtifactMetaPatch,
   type ArtifactVersion,
 } from './relay-magpie-artifacts.js'
 import { deleteArtifactAsset, listArtifactAssets } from './relay-magpie-artifacts-runtime.js'
-import { sharedArtifact, type ArtifactShareRecord } from './relay-magpie-artifacts-share.js'
+import { createFromType } from './relay-magpie-artifacts-types.js'
+import {
+  importSharedArtifact,
+  sharedArtifact,
+  type ArtifactShareRecord,
+} from './relay-magpie-artifacts-share.js'
 
 export interface ArtifactStorageFootprint {
   versionsBytes: number
@@ -52,6 +62,8 @@ export interface ManagedArtifactEntry extends ArtifactStorageFootprint {
   pinned: boolean
   folder: string
   archived: boolean
+  /** 归属用户 id；null 表示历史无主/系统归属，仅管理员可见。 */
+  ownerUserId: string | null
   created: string
   updated: string
   shared?: string
@@ -67,10 +79,13 @@ export interface ManagedArtifactListFilter {
   pinned?: boolean
   folder?: string
   shared?: boolean
+  /** 管理员按归属筛选；'system' 表示无主/系统归属。 */
+  ownerUserId?: string
 }
 
 /** 管理路由共用错误状态映射，避免本机网关路由与管理路由各写一套判断。 */
 export function artifactManageErrorStatus(err: ArtifactError): number {
+  if (err.code === 'forbidden') return 403
   return err.code === 'not_found'
     ? 404
     : err.code === 'conflict' || err.code === 'not_shared'
@@ -181,6 +196,7 @@ function managedEntry(
     pinned: meta.pinned === true,
     folder: meta.folder ?? '',
     archived: meta.archived === true,
+    ownerUserId: artifactOwnerUserId(meta),
     ...(share ? { shared: share.url, sharedVersion: share.version } : {}),
     created: meta.created,
     updated: meta.updated,
@@ -205,6 +221,15 @@ export async function listManagedArtifacts(
     if (filter.archived !== undefined && (m.archived === true) !== filter.archived) return false
     if (filter.pinned !== undefined && (m.pinned === true) !== filter.pinned) return false
     if (filter.folder !== undefined && (m.folder ?? '') !== filter.folder) return false
+    if (filter.ownerUserId !== undefined) {
+      const want = filter.ownerUserId.trim()
+      const owner = artifactOwnerUserId(m)
+      if (want === '' || want.toLowerCase() === 'system') {
+        if (owner !== null) return false
+      } else if (owner !== want) {
+        return false
+      }
+    }
     return true
   })
   const entries = (
@@ -255,6 +280,7 @@ export async function updateManagedArtifactMeta(
 export async function duplicateManagedArtifact(
   idInput: string,
   env: NodeJS.ProcessEnv = process.env,
+  options: { ownerUserId?: string; agent?: string } = {},
 ): Promise<{ id: string; title: string; url: string; meta: ArtifactMeta }> {
   const meta = await readArtifactMeta(idInput, env)
   const latest = meta.versions[meta.versions.length - 1]
@@ -280,7 +306,10 @@ export async function duplicateManagedArtifact(
       ...(Object.keys(files).length > 0 ? { files } : {}),
       label: 'duplicate',
     },
-    { agent: 'magpie-artifacts' },
+    {
+      agent: options.agent ?? 'magpie-artifacts',
+      ...(options.ownerUserId ? { userId: options.ownerUserId } : {}),
+    },
     env,
   )
   const dupMeta = await setArtifactMeta(
@@ -327,3 +356,92 @@ export async function clearManagedArtifactStorage(
   }
   return { cleared, stats: await artifactStorageFootprint(meta.id, env) }
 }
+
+/**
+ * 用户态对象级归属闸（2026-12-27 产物统一 P3）。
+ * 非本人、历史无主、ID 非法一律抛 `not_found`，对外与「不存在」不可分辨。
+ */
+export async function assertArtifactOwnedBy(
+  idInput: string,
+  userId: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<ArtifactMeta> {
+  const uid = String(userId ?? '').trim()
+  if (!uid) throw new ArtifactError('not_found', `no artifact ${JSON.stringify(idInput)}`)
+  const meta = await readArtifactMeta(idInput, env)
+  if (artifactOwnerUserId(meta) !== uid) {
+    throw new ArtifactError('not_found', `no artifact ${JSON.stringify(idInput)}`)
+  }
+  return meta
+}
+
+/** 用户态列表：只返回 ownerUserId 严格等于当前用户的行；无主/他人不出现。 */
+export async function listUserManagedArtifacts(
+  userId: string,
+  env: NodeJS.ProcessEnv = process.env,
+  filter: Omit<ManagedArtifactListFilter, 'ownerUserId'> = {},
+): Promise<{
+  artifacts: ManagedArtifactEntry[]
+  broken: Array<{ folder: string; error: string }>
+}> {
+  const uid = String(userId ?? '').trim()
+  if (!uid) return { artifacts: [], broken: [] }
+  return listManagedArtifacts(env, { ...filter, ownerUserId: uid })
+}
+
+export async function updateUserManagedArtifactMeta(
+  userId: string,
+  body: Record<string, unknown>,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<ManagedArtifactEntry> {
+  const id = typeof body.id === 'string' ? body.id.trim() : ''
+  if (!id) throw new ArtifactError('bad_request', 'id is required')
+  await assertArtifactOwnedBy(id, userId, env)
+  return updateManagedArtifactMeta(body, env)
+}
+
+export async function duplicateUserManagedArtifact(
+  userId: string,
+  idInput: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<{ id: string; title: string; url: string; meta: ArtifactMeta }> {
+  await assertArtifactOwnedBy(idInput, userId, env)
+  return duplicateManagedArtifact(idInput, env, { ownerUserId: userId, agent: 'user-artifact' })
+}
+
+export async function clearUserManagedArtifactStorage(
+  userId: string,
+  idInput: string,
+  what: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<{ cleared: number; stats: ArtifactStorageFootprint }> {
+  await assertArtifactOwnedBy(idInput, userId, env)
+  return clearManagedArtifactStorage(idInput, what, env)
+}
+
+export async function createUserArtifactFromType(
+  userId: string,
+  typeID: string,
+  title: string,
+  description: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<Awaited<ReturnType<typeof createFromType>>> {
+  if (!String(userId ?? '').trim()) throw new ArtifactError('not_found', 'unknown user')
+  return createFromType(typeID, title, description, {
+    agent: 'user-artifact',
+    env,
+    userId,
+  })
+}
+
+export async function importUserSharedArtifact(
+  userId: string,
+  rawUrl: string,
+  invite: string,
+  env: NodeJS.ProcessEnv = process.env,
+  fetchImpl: typeof fetch = fetch,
+): Promise<{ meta: ArtifactMeta; version: number }> {
+  if (!String(userId ?? '').trim()) throw new ArtifactError('not_found', 'unknown user')
+  return importSharedArtifact(rawUrl, invite, 'user-artifact', env, fetchImpl, { userId })
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

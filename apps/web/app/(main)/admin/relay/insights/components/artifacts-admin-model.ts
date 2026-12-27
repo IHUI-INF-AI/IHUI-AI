@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 export const ARTIFACTS_ADMIN_QUERY_KEY = ['admin', 'relay', 'artifacts'] as const
+export { formatBytes as formatArtifactBytes } from '@/components/artifacts/artifacts-unified-view'
 export const ARTIFACTS_SHARE_SITE_QUERY_KEY = [...ARTIFACTS_ADMIN_QUERY_KEY, 'share-site'] as const
 export const ARTIFACTS_TYPES_QUERY_KEY = [...ARTIFACTS_ADMIN_QUERY_KEY, 'types'] as const
 
@@ -16,6 +17,8 @@ export interface AdminArtifact {
   pinned: boolean
   folder: string
   archived: boolean
+  /** 归属用户 id；null 表示历史无主/系统归属，仅管理员可见。 */
+  ownerUserId: string | null
   created: string
   updated: string
   shared?: string
@@ -70,25 +73,25 @@ export function filterAdminArtifacts(
   list: AdminArtifact[],
   chip: ArtifactFilterChip,
   folder: string,
+  owner = '',
 ): AdminArtifact[] {
   const targetFolder = folder.trim()
+  const targetOwner = owner.trim()
   return sortAdminArtifacts(
     list.filter((item) => {
       if (chip === 'pinned' && !item.pinned) return false
       if (chip === 'shared' && !item.shared) return false
       if (chip === 'archived' && !item.archived) return false
       if (targetFolder && item.folder.trim() !== targetFolder) return false
+      if (targetOwner) {
+        const actual = item.ownerUserId?.trim() || ''
+        if (targetOwner.toLowerCase() === 'system') {
+          if (actual !== '') return false
+        } else if (actual !== targetOwner) return false
+      }
       return true
     }),
   )
-}
-
-export function formatArtifactBytes(bytes: number): string {
-  const n = Number.isFinite(bytes) ? Math.max(0, bytes) : 0
-  if (n < 1024) return `${n} B`
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`
-  if (n < 1024 * 1024 * 1024) return `${(n / 1024 / 1024).toFixed(1)} MB`
-  return `${(n / 1024 / 1024 / 1024).toFixed(1)} GB`
 }
 
 export function formatArtifactTime(iso: string): string {

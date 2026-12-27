@@ -471,6 +471,8 @@ import { devicesRoutes } from './devices.js'
 
 // G3 产物管线(2026-10-30 立):GET /api/artifacts/:id/download 按 id 直查+归属校验
 import { artifactRoutes } from './artifacts.js'
+// 用户态 Magpie 产物自助操作(2026-12-27 产物统一 P3)
+import { artifactsMagpieUserRoutes } from './artifacts-magpie-user.js'
 
 // G4 计费弹性(2026-10-30 立):GET /api/pricing-rules + /api/admin/pricing-rules CRUD
 import { pricingRulesRoutes } from './pricing-rules.js'
@@ -583,6 +585,7 @@ import { securityRoutes } from './security.js'
 import agentCreationRoutes from './agent-creation.js'
 // P0-5 模型 API 网关(2026-07-29 立,4 个 admin 路由 + 1 个公开路由 + 1 个 developer 路由)
 import relayModelsRoutes from './admin/relay-models.js'
+import relayArtifactsAdminRoutes from './admin/relay-artifacts.js'
 import relayKeyPoolRoutes from './admin/relay-key-pool.js'
 import relayAccountPoolRoutes from './admin/relay-account-pool.js'
 import relayAccountPoolCapabilityRoutes from './admin/relay-account-pool-capability.js'
@@ -1512,6 +1515,8 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(devicesRoutes, { prefix: '/api' })
   // G3 产物管线(2026-10-30 立):GET /api/artifacts/:id/download
   server.register(artifactRoutes, { prefix: '/api' })
+  // 用户态 Magpie 产物自助操作(2026-12-27 产物统一 P3)
+  server.register(artifactsMagpieUserRoutes, { prefix: '/api' })
   // G4 计费弹性(2026-10-30 立):GET /api/pricing-rules + admin CRUD
   server.register(pricingRulesRoutes, { prefix: '/api' })
   // G6 企业治理(2026-10-30 立):组织统账+策略读写
@@ -1697,6 +1702,8 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(relayApiKeysRoutes, { prefix: '/api' })
   // admin 实时监控 Dashboard 聚合端点(overview/model-distribution/trend/top-users)
   server.register(adminRelayStatsRoutes, { prefix: '/api/admin' })
+  // 产物统一 P7：管理员全量治理接口（/api/admin/relay/artifacts/**，requireAdmin + 归属筛选/转移/审计）
+  server.register(relayArtifactsAdminRoutes, { prefix: '/api/admin' })
   // 公开端点:GET /api/relay/models/public(无需鉴权,返回网关已上架模型清单 + 定价倍率)
   server.register(relayPublicRoutes, { prefix: '/api/relay' })
   // developer 用户侧端点:API Key 列表(含余额)/ 用量明细 / 调用日志 / 充值

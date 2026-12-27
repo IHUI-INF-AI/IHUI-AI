@@ -1,3 +1,7 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 /**
  * Magpie Artifacts 核心存储与数据面（2026-12-23 第 301 批，对标 internal/artifact/store.go、db.go）。
  *
@@ -127,6 +131,11 @@ export interface ArtifactMeta {
   pinned?: boolean
   folder?: string
   archived?: boolean
+  /**
+   * 归属用户 id（2026-12-27 产物统一 P2）。缺省/空串表示历史无主或系统归属：
+   * 仅管理员可见可改，普通用户列表/详情/写操作一律不可见（按不存在处理）。
+   */
+  ownerUserId?: string
   created: string
   updated: string
   versions: ArtifactVersion[]
@@ -185,6 +194,21 @@ export interface ArtifactMetaPatch {
 export interface ArtifactCaller {
   dir?: string
   agent?: string
+  /** 服务端可信当前用户 id（只允许由鉴权层注入，绝不从请求体/模型参数读取）。 */
+  userId?: string
+}
+
+function callerOwnerId(caller: ArtifactCaller | undefined): string | undefined {
+  const id = String(caller?.userId ?? '').trim()
+  return id || undefined
+}
+
+function assertCallerMayWriteMeta(meta: ArtifactMeta, caller: ArtifactCaller | undefined): void {
+  const userId = callerOwnerId(caller)
+  if (!userId) return // 旧内部/管理员路径不携带 userId，保持原行为
+  const owner = String(meta.ownerUserId ?? '').trim()
+  // 非本人或历史无主：普通用户按不存在处理，防枚举与跨用户覆盖。
+  if (!owner || owner !== userId) throw artifactNotFound(meta.id)
 }
 
 export interface ArtifactReadResult {
@@ -1348,6 +1372,7 @@ export async function setArtifactMeta(
   idInput: string,
   patch: ArtifactMetaPatch,
   env: NodeJS.ProcessEnv = process.env,
+  caller?: Pick<ArtifactCaller, 'userId'>,
 ): Promise<ArtifactMeta> {
   const ref = parseArtifactRef(idInput)
   if (!ref) {
@@ -1357,6 +1382,7 @@ export async function setArtifactMeta(
     const lock = await acquireFileLock(join(artifactsDir(env), '.lock'))
     try {
       const meta = await readArtifactMeta(ref.id, env)
+      assertCallerMayWriteMeta(meta, caller)
       if (patch.title !== undefined) {
         const t = oneLine(patch.title, ARTIFACT_MAX_TITLE)
         if (!t) throw new ArtifactError('bad_title', 'title cannot be empty')
@@ -1396,6 +1422,57 @@ export async function setArtifactMeta(
       await lock.release()
     }
   })
+}
+
+/**
+ * 管理员转移制品归属（2026-12-27 产物统一 P2）。
+ * `ownerUserId` 传空串 / `system` 表示回收为系统无主（仅管理员可见）。
+ * 每次变更向制品目录根 `.owner-audit.jsonl` 追加一条审计记录，含操作者与前后归属。
+ */
+export async function setArtifactOwner(
+  idInput: string,
+  ownerUserIdInput: string | null | undefined,
+  actorUserId: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<{ meta: ArtifactMeta; from: string; to: string }> {
+  const ref = parseArtifactRef(idInput)
+  if (!ref) {
+    throw new ArtifactError('bad_ref', `artifact ${JSON.stringify(idInput)} isn't an id or address`)
+  }
+  const raw = String(ownerUserIdInput ?? '').trim()
+  const to = raw === '' || raw.toLowerCase() === 'system' ? '' : raw
+  if (to.length > 128) throw new ArtifactError('bad_request', 'ownerUserId is too long')
+  return withArtifactLock(async () => {
+    const lock = await acquireFileLock(join(artifactsDir(env), '.lock'))
+    try {
+      const meta = await readArtifactMeta(ref.id, env)
+      const from = String(meta.ownerUserId ?? '').trim()
+      if (to) meta.ownerUserId = to
+      else delete meta.ownerUserId
+      await atomicWrite(join(artifactsDir(env), ref.id, 'meta.json'), JSON.stringify(meta))
+      const audit = {
+        time: new Date().toISOString(),
+        id: ref.id,
+        from: from || 'system',
+        to: to || 'system',
+        actor: String(actorUserId ?? '').trim() || 'admin',
+      }
+      await fs
+        .appendFile(join(artifactsDir(env), '.owner-audit.jsonl'), `${JSON.stringify(audit)}\n`, {
+          mode: 0o600,
+        })
+        .catch(() => undefined)
+      return { meta, from: audit.from, to: audit.to }
+    } finally {
+      await lock.release()
+    }
+  })
+}
+
+/** 归一化的归属读取：空值统一返回 null（系统/无主）。 */
+export function artifactOwnerUserId(meta: Pick<ArtifactMeta, 'ownerUserId'>): string | null {
+  const id = String(meta.ownerUserId ?? '').trim()
+  return id || null
 }
 
 export async function publishArtifact(
@@ -1470,6 +1547,7 @@ export async function publishArtifact(
           if (e instanceof ArtifactError && e.code === 'not_found') throw e
           throw e
         })
+        assertCallerMayWriteMeta(existing, caller)
         if (existing.versions.length === 0)
           throw new ArtifactError('corrupt', `artifact ${id} has no versions`)
       } else {
@@ -1677,6 +1755,7 @@ export async function publishArtifact(
               id,
               title,
               ...(descArg ? { description: descArg } : {}),
+              ...(callerOwnerId(caller) ? { ownerUserId: callerOwnerId(caller)! } : {}),
               created: now,
               updated: now,
               versions: [version],
@@ -2566,3 +2645,4 @@ export function artifactEtag(id: string, version: number): string {
   // 版本不可变，用 id 与版本生成稳定的强 ETag。
   return `"${createHash('sha256').update(`${id}@${version}`).digest('hex').slice(0, 24)}"`
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

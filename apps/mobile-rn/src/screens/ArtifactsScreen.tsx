@@ -3,65 +3,115 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useState } from 'react'
+import { Linking } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { ARTIFACT_SUPPORTED_FMTS, getArtifactDownload, getArtifacts } from '@ihui/api-client'
-import type { ArtifactListItem } from '@ihui/api-client'
+import {
+  ARTIFACT_SUPPORTED_FMTS,
+  clearMagpieArtifactStorage,
+  createMagpieArtifactFromType,
+  duplicateMagpieArtifact,
+  getArtifactDownload,
+  getBaseUrl,
+  getUnifiedArtifacts,
+  importSharedMagpieArtifact,
+  shareMagpieArtifact,
+  updateMagpieArtifactMeta,
+} from '@ihui/api-client'
+import type { UnifiedArtifactItem, UnifiedArtifactsQuery } from '@ihui/api-client'
 import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
-import { ArtifactsScreen as SharedArtifactsScreen, type ArtifactItem } from '@ihui/rn-app'
+import {
+  DEFAULT_UNIFIED_ARTIFACT_FILTER,
+  DEFAULT_UNIFIED_ARTIFACT_SORT,
+  unifiedArtifactText,
+  type UnifiedArtifactFilter,
+  type UnifiedArtifactSort,
+} from '@ihui/shared/artifact'
+import {
+  ArtifactsScreen as SharedArtifactsScreen,
+  type ArtifactActionKind,
+  type ArtifactActionPayload,
+  type ArtifactItem,
+} from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { appAlert } from '../components/BottomPops'
-
+import { copyText } from '../lib/clipboard-copy'
+import { toAbsoluteUrl } from '../lib/external-url'
 import { useShare } from '../share/share-service'
+
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 const PAGE_SIZE = 50
 
 /**
- * RN 端「产物中心」薄壳 —— 渲染全部委托共享屏
- * `packages/app/src/features/artifacts/ArtifactsScreen.tsx`,本文件只管平台侧:
- * 枚举取数(GET /api/artifacts?page&pageSize,与 web 同 pageSize=50)、
- * 导出下载(GET /api/artifacts/:id/download,按 kind 走 ARTIFACT_SUPPORTED_FMTS
- * 矩阵,文本体经 Share API 导出 —— 对齐 web <a download> 的「拿到文件」语义)、
- * 签名预览(仅 html_report:下载 html 后交 ArtifactPreview 屏内 WebView 渲染,
- * 与 web「token + iframe/新窗口」同一「在线看产物」语义;不依赖 ai-service 独立基址)。
+ * RN 端「产物中心」薄壳（2026-12-27 产物统一 P8）—— 渲染全部委托共享屏
+ * `packages/app/src/features/artifacts/ArtifactsScreen.tsx`，本文件只管平台侧：
+ * 统一取数（GET /api/artifacts 聚合 G3 + 当前用户 Magpie）、筛选/排序参数、
+ * 用户态 Magpie 动作（改名/移动/置顶/归档/复制/清理/分享/新建/导入）、
+ * G3 导出下载、G3 签名/预览链与查看会话。小程序经 `@rn-shells/ArtifactsScreen`
+ * 直接复用同一薄壳，三端共用共享屏与共享动作能力表，不在页面里另写一套判断。
  */
 export function ArtifactsScreen() {
   const navigation = useNavigation<NavigationProp>()
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const { resolvedTheme } = useTheme()
   const share = useShare()
   const [downloadingId, setDownloadingId] = useState<string | null>(null)
+  const [filter, setFilter] = useState<UnifiedArtifactFilter>(DEFAULT_UNIFIED_ARTIFACT_FILTER)
+  const [sort, setSort] = useState<UnifiedArtifactSort>(DEFAULT_UNIFIED_ARTIFACT_SORT)
+  const [counts, setCounts] = useState({ all: 0, g3: 0, magpie: 0 })
+  const [folders, setFolders] = useState<string[]>([])
+  const [notice, setNotice] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
+  const [actionBusy, setActionBusy] = useState(false)
 
-  /**
-   * 本屏是**页码翻页**型(共享屏给的是"第几页/共几页"分页条,不是上拉追页),
-   * 所以走 hook 的 `goToPage`(替换语义)而不是 `loadMore`(追加语义) ——
-   * 两种语义混用会让第 1 页的条目黏在第 3 页前面。
-   */
+  const copy = useCallback(
+    (key: Parameters<typeof unifiedArtifactText>[1], values?: Record<string, string | number>) =>
+      unifiedArtifactText(locale, key, values),
+    [locale],
+  )
+
   const fetchArtifacts = useCallback(
     async ({ page, pageSize }: { page: number; pageSize: number }) => {
-      const res = await getArtifacts({ page, pageSize })
+      const query: UnifiedArtifactsQuery = {
+        page,
+        pageSize,
+        source: filter.source,
+        kind: filter.kind,
+        status: filter.status,
+        folder: filter.folder || undefined,
+        q: filter.q || undefined,
+        sort,
+      }
+      const res = await getUnifiedArtifacts(query)
       if (!res.success) {
         return { success: false as const, error: res.error || t('artifacts.loadFailed') }
       }
       if (!res.data) {
         return { success: false as const, error: t('artifacts.loadFailed') }
       }
+      setCounts(res.data.counts ?? { all: res.data.total ?? 0, g3: 0, magpie: 0 })
+      setFolders(res.data.folders ?? [])
       return {
         success: true as const,
         data: { list: res.data.list ?? [], total: res.data.total ?? 0 },
       }
     },
-    [t],
+    [filter, sort, t],
   )
 
-  const list = usePaginatedList<ArtifactListItem>(fetchArtifacts, PAGE_SIZE)
+  const list = usePaginatedList<UnifiedArtifactItem>(fetchArtifacts, PAGE_SIZE)
+
+  const handleFilterChange = useCallback((patch: Partial<UnifiedArtifactFilter>) => {
+    setFilter((prev) => ({ ...prev, ...patch }))
+  }, [])
 
   const handleDownload = useCallback(
     async (item: ArtifactItem) => {
-      // video_ref 无导出形态(共享屏已禁用按钮,此处按矩阵再挡一次)
+      // video_ref 无导出形态（共享屏已禁用按钮，此处按矩阵再挡一次）
+      if (item.kind === 'web') return
       const fmts = ARTIFACT_SUPPORTED_FMTS[item.kind]
       const fmt = fmts.length > 0 ? fmts[0] : undefined
       if (!fmt) return
@@ -70,7 +120,7 @@ export function ArtifactsScreen() {
         const body = await getArtifactDownload(item.id, fmt)
         await share({ title: `${item.name}.v${item.version}.${fmt}`, text: body })
       } catch {
-        // 下载失败不再借用列表 error(那会把整屏内容换成错误页),单独弹一次提示
+        // 下载失败不再借用列表 error（那会把整屏内容换成错误页），单独弹一次提示
         appAlert(t('artifacts.loadFailed'))
       } finally {
         setDownloadingId(null)
@@ -81,9 +131,6 @@ export function ArtifactsScreen() {
 
   const handlePreview = useCallback(
     (item: ArtifactItem) => {
-      // 渲染直接走下载体(自包含 HTML),交 ArtifactPreview 屏内 WebView 加载 ——
-      // 与 web「签名 token + iframe」同一「在线看产物」语义;免 RN 端维护
-      // ai-service 独立基址(web 的 token+iframe 依赖同源反代)。
       navigation.navigate('ArtifactPreview', { artifactId: item.id, name: item.name })
     },
     [navigation],
@@ -91,25 +138,147 @@ export function ArtifactsScreen() {
 
   const handleViewSession = useCallback(
     (item: ArtifactItem) => {
+      if (!item.session_id) return
       navigation.navigate('Chat', { conversationId: item.session_id })
     },
     [navigation],
   )
 
+  const handleMagpieAction = useCallback(
+    async (
+      item: ArtifactItem | null,
+      action: ArtifactActionKind,
+      payload?: ArtifactActionPayload,
+    ) => {
+      if (actionBusy) return
+      setNotice(null)
+      setActionError(null)
+      try {
+        if (action === 'open') {
+          const raw = item?.open_url || item?.preview_url || ''
+          const target = toAbsoluteUrl(raw, getBaseUrl())
+          if (!target) return
+          await Linking.openURL(target)
+          return
+        }
+        if (action === 'copy_share_link') {
+          const url = item?.shared_url || ''
+          if (!url) return
+          if (copyText(url)) setNotice(copy('copied'))
+          else setActionError(copy('actionFailed'))
+          return
+        }
+        if (!item && action !== 'new' && action !== 'import') return
+        setActionBusy(true)
+
+        const fail = (error?: string) => {
+          setActionError(error || copy('actionFailed'))
+        }
+        const succeeded = (message: string) => {
+          setNotice(message)
+          list.refresh()
+        }
+
+        if (action === 'new') {
+          const res = await createMagpieArtifactFromType({
+            type: payload?.type || 'docs',
+            title: payload?.title || undefined,
+          })
+          if (!res.success || !res.data) return fail(res.error)
+          succeeded(copy('createdToast'))
+        } else if (action === 'import') {
+          if (!payload?.url) return
+          const res = await importSharedMagpieArtifact({
+            url: payload.url,
+            ...(payload.invite ? { invite: payload.invite } : {}),
+          })
+          if (!res.success || !res.data) return fail(res.error)
+          succeeded(copy('importedToast'))
+        } else if (action === 'rename') {
+          const title = payload?.title?.trim() || ''
+          if (!item || !title) return
+          const res = await updateMagpieArtifactMeta({ id: item.id, title })
+          if (!res.success) return fail(res.error)
+          succeeded(copy('updatedToast'))
+        } else if (action === 'move_folder') {
+          if (!item) return
+          const res = await updateMagpieArtifactMeta({
+            id: item.id,
+            folder: payload?.folder?.trim() || '',
+          })
+          if (!res.success) return fail(res.error)
+          succeeded(copy('updatedToast'))
+        } else if (action === 'pin' || action === 'unpin') {
+          if (!item) return
+          const res = await updateMagpieArtifactMeta({ id: item.id, pinned: action === 'pin' })
+          if (!res.success) return fail(res.error)
+          succeeded(copy('updatedToast'))
+        } else if (action === 'archive' || action === 'unarchive') {
+          if (!item) return
+          const res = await updateMagpieArtifactMeta({
+            id: item.id,
+            archived: action === 'archive',
+          })
+          if (!res.success) return fail(res.error)
+          succeeded(copy('updatedToast'))
+        } else if (action === 'duplicate') {
+          if (!item) return
+          const res = await duplicateMagpieArtifact(item.id)
+          if (!res.success || !res.data) return fail(res.error)
+          succeeded(copy('duplicatedToast'))
+        } else if (action === 'clear_storage') {
+          if (!item) return
+          const res = await clearMagpieArtifactStorage(item.id, payload?.what ?? 'db')
+          if (!res.success) return fail(res.error)
+          succeeded(copy('clearedToast'))
+        } else if (action === 'share') {
+          if (!item) return
+          const res = await shareMagpieArtifact({ id: item.id, action: 'share' })
+          if (!res.success || !res.data) return fail(res.error)
+          const url = typeof res.data.url === 'string' ? res.data.url : ''
+          setNotice(url ? `${copy('shareUrlLabel')}: ${url}` : copy('updatedToast'))
+          if (url) {
+            await share({ title: item.title || item.name, text: url }).catch(() => {})
+          }
+          list.refresh()
+        } else if (action === 'unshare') {
+          if (!item) return
+          const res = await shareMagpieArtifact({ id: item.id, action: 'unshare' })
+          if (!res.success) return fail(res.error)
+          succeeded(copy('updatedToast'))
+        }
+      } catch (err) {
+        setActionError(err instanceof Error ? err.message : copy('actionFailed'))
+      } finally {
+        setActionBusy(false)
+      }
+    },
+    [actionBusy, copy, list, share],
+  )
+
   return (
     <SharedArtifactsScreen
       t={t}
+      locale={locale}
       colorScheme={resolvedTheme}
       onBack={() => navigation.goBack()}
       loading={list.loading}
       loadingMore={list.loadingMore}
-      error={list.error}
+      error={list.error || null}
+      notice={notice}
+      actionError={actionError}
       items={list.items}
       page={list.page}
       total={list.total}
       totalPages={list.totalPages}
+      filter={filter}
+      sort={sort}
+      counts={counts}
+      folders={folders}
+      onFilterChange={handleFilterChange}
+      onSortChange={setSort}
       onPageChange={(target) => {
-        // 共享屏的"下一页"是推进式(追加),上一页/跳页是替换 —— 与改造前逐字一致
+        // 共享屏的"下一页"是推进式（追加），上一页/跳页是替换 —— 与改造前逐字一致
         if (target === list.page + 1) list.loadMore()
         else list.goToPage(target)
       }}
@@ -118,6 +287,8 @@ export function ArtifactsScreen() {
       downloadingId={downloadingId}
       onPreview={handlePreview}
       onViewSession={handleViewSession}
+      onMagpieAction={(item, action, payload) => void handleMagpieAction(item, action, payload)}
+      actionBusy={actionBusy}
     />
   )
 }

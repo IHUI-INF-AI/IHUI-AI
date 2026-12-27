@@ -1,3 +1,7 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 /**
  * Magpie Artifacts MCP（2026-12-23 第 301 批，对标 artifacts_mcp.go）。
  *
@@ -43,7 +47,9 @@ import {
   resolveArtifactLocalPath,
   resolveArtifactOutDir,
   setArtifactMeta,
+  artifactOwnerUserId,
   type ArtifactFileEdit,
+  type ArtifactMeta,
   type ArtifactMetaPatch,
   type ArtifactPublishFile,
   type ArtifactPublishInput,
@@ -113,6 +119,11 @@ const ARTIFACTS_MCP_SERVER_VERSION = '1.0.0'
 export interface ArtifactsCaller {
   dir?: string
   agent?: string
+  /**
+   * 服务端从 API Key 记录 / 内部上下文取到的可信用户 id（2026-12-27 产物统一 P4）。
+   * 绝不接受请求体、模型参数或请求头自报；缺省表示旧内部/管理员系统路径。
+   */
+  userId?: string
 }
 
 interface ArtifactsCallerHeaders {
@@ -133,11 +144,45 @@ function isDirectory(path: string): boolean {
   }
 }
 
-export function artifactsCallerFromHeaders(headers: ArtifactsCallerHeaders): ArtifactsCaller {
+export function artifactsCallerFromHeaders(
+  headers: ArtifactsCallerHeaders,
+  trustedUserId?: string,
+): ArtifactsCaller {
   const agent = normalizeMemoryAgent(firstHeader(headers['x-magpie-mcp-client']))
   const cwd = firstHeader(headers['x-magpie-cwd'])
   const dir = cwd && isAbsolute(cwd) && isDirectory(cwd) ? cwd : ''
-  return { ...(agent ? { agent } : {}), ...(dir ? { dir } : {}) }
+  const userId = String(trustedUserId ?? '').trim()
+  return {
+    ...(agent ? { agent } : {}),
+    ...(dir ? { dir } : {}),
+    ...(userId ? { userId } : {}),
+  }
+}
+
+function callerUserIdOf(caller: ArtifactsCaller | undefined): string {
+  return String(caller?.userId ?? '').trim()
+}
+
+/** 无 userId 的旧系统路径只能碰系统无主制品；带 userId 的普通用户只看/改自己的。 */
+function mcpMetaVisible(
+  meta: Pick<ArtifactMeta, 'id' | 'ownerUserId'>,
+  caller: ArtifactsCaller | undefined,
+): boolean {
+  const uid = callerUserIdOf(caller)
+  const owner = artifactOwnerUserId(meta)
+  if (!uid) return owner === null
+  return owner === uid
+}
+
+async function assertMcpArtifactAccess(
+  idInput: string,
+  caller: ArtifactsCaller | undefined,
+): Promise<ArtifactMeta> {
+  const meta = await readArtifactMeta(idInput)
+  if (!mcpMetaVisible(meta, caller)) {
+    throw new ArtifactError('not_found', `no artifact ${JSON.stringify(idInput)}`)
+  }
+  return meta
 }
 
 const refSchema = {
@@ -984,8 +1029,8 @@ export async function callArtifactsMcpTool(
     if (toolName === 'publish_artifact') return await runPublish(args, caller)
     if (toolName === 'artifact_guide') return runGuide(args)
     if (toolName === 'read_artifact') return await runRead(args, caller)
-    if (toolName === 'list_artifacts') return await runList(args)
-    if (toolName === 'open_artifact') return await runOpen(args)
+    if (toolName === 'list_artifacts') return await runList(args, caller)
+    if (toolName === 'open_artifact') return await runOpen(args, caller)
     if (toolName === 'artifact_data') return await runData(args, caller)
     if (toolName === 'artifact_endpoints') return await runEndpoints(args)
     if (toolName === 'artifact_check') {
@@ -1010,7 +1055,7 @@ export async function callArtifactsMcpTool(
       return textResult(JSON.stringify(res, null, 2), res)
     }
     if (toolName === 'share_artifact') return await runShare(args, caller)
-    if (toolName === 'delete_artifact') return await runDelete(args)
+    if (toolName === 'delete_artifact') return await runDelete(args, caller)
     return textResult(`unknown artifacts tool: ${toolName}`, undefined, true)
   } catch (e) {
     if (e instanceof ArtifactError) return textResult(e.message, { code: e.code }, true)
@@ -1096,7 +1141,7 @@ async function runPublish(args: Record<string, unknown>, caller: ArtifactsCaller
       ...(folderProvided ? { folder: str(args, 'folder') } : {}),
       ...(archived !== undefined ? { archived } : {}),
     }
-    const meta = await setArtifactMeta(str(args, 'id'), patch)
+    const meta = await setArtifactMeta(str(args, 'id'), patch, process.env, effectiveCaller)
     const url = artifactPageUrl(meta.id, 0)
     const ver = meta.versions[meta.versions.length - 1]
     const tail = [
@@ -1220,7 +1265,7 @@ function parseAssetIds(args: Record<string, unknown>): string[] {
 
 async function runPublishAsset(args: Record<string, unknown>, caller: ArtifactsCaller) {
   const ref = refOf(str(args, 'id'))
-  const meta = await readArtifactMeta(ref.id)
+  const meta = await assertMcpArtifactAccess(ref.id, caller)
   const uploaded: Array<Record<string, unknown>> = []
   const fromRef = str(args, 'from_id').trim() || str(args, 'from_url').trim()
   if (fromRef) {
@@ -1230,6 +1275,7 @@ async function runPublishAsset(args: Record<string, unknown>, caller: ArtifactsC
         'bad_ref',
         `${JSON.stringify(fromRef)} isn't an artifact's id or address`,
       )
+    await assertMcpArtifactAccess(srcRef.id, caller)
     const ids = parseAssetIds(args)
     if (ids.length === 0) {
       throw new ArtifactError('bad_request', 'copying assets requires asset_ids (or asset_id)')
@@ -1530,6 +1576,7 @@ async function runRead(args: Record<string, unknown>, caller: ArtifactsCaller = 
   const idArg = str(args, 'id')
   const outDirRaw = str(args, 'out_dir').trim()
   const outDir = outDirRaw ? resolveArtifactOutDir(outDirRaw, caller.dir) : undefined
+  await assertMcpArtifactAccess(refOf(idArg).id, caller)
   const rawAsset = str(args, 'asset_id').trim()
   if (rawAsset) {
     const ref = refOf(idArg)
@@ -1762,7 +1809,7 @@ async function listOneArtifactAssets(idArg: string, offset: number, limit: numbe
   return textResult(JSON.stringify(out, null, 2), out)
 }
 
-async function runList(args: Record<string, unknown>) {
+async function runList(args: Record<string, unknown>, caller: ArtifactsCaller = {}) {
   const query = str(args, 'query').trim().toLowerCase()
   const scopeRaw = str(args, 'scope').trim().toLowerCase() || 'all'
   const scope = scopeRaw === 'public' ? 'shared' : scopeRaw
@@ -1796,11 +1843,19 @@ async function runList(args: Record<string, unknown>) {
     }
   }
   const idArg = str(args, 'id').trim()
-  if (idArg && scope === 'files') return await listOneArtifactFiles(idArg)
-  if (idArg && scope === 'assets') return await listOneArtifactAssets(idArg, offset, limit)
+  if (idArg && scope === 'files') {
+    await assertMcpArtifactAccess(refOf(idArg).id, caller)
+    return await listOneArtifactFiles(idArg)
+  }
+  if (idArg && scope === 'assets') {
+    await assertMcpArtifactAccess(refOf(idArg).id, caller)
+    return await listOneArtifactAssets(idArg, offset, limit)
+  }
   const { artifacts, broken } = await listArtifactMetas()
+  const visible = artifacts.filter((m) => mcpMetaVisible(m, caller))
+  const visibleBroken = callerUserIdOf(caller) ? [] : broken
   const words = query.split(/\s+/).filter(Boolean)
-  const matched = artifacts.filter((m) => {
+  const matched = visible.filter((m) => {
     if (words.length === 0) return true
     const hay = `${m.title} ${m.description ?? ''} ${m.icon ?? ''} ${m.folder ?? ''}`.toLowerCase()
     return words.every((w) => hay.includes(w))
@@ -1836,8 +1891,8 @@ async function runList(args: Record<string, unknown>) {
     const metaSuffix = `${m.folder ? ` — folder: ${m.folder}` : ''}${m.archived ? ' — archived' : ''}`
     return `- ${m.id} — ${m.title} (v${v.n}, updated ${m.updated}) — ${artifactPageUrl(m.id, 0)}${shareSuffix}${metaSuffix}`
   })
-  const brokenNote = broken.length
-    ? `\n\n${broken.length} artifact folder(s) could not be read: ${broken.map((b) => `${b.folder}: ${b.error}`).join('; ')}`
+  const brokenNote = visibleBroken.length
+    ? `\n\n${visibleBroken.length} artifact folder(s) could not be read: ${visibleBroken.map((b) => `${b.folder}: ${b.error}`).join('; ')}`
     : ''
   const text = picked.length
     ? `Artifacts (${picked.length}${scoped.length > picked.length ? ` of ${scoped.length}` : ''}${scope !== 'all' ? `, scope ${scope}` : ''}):\n${lines.join('\n')}${nextCursor ? `\nnextCursor: ${nextCursor}` : ''}${brokenNote}`
@@ -1852,14 +1907,15 @@ async function runList(args: Record<string, unknown>) {
     }),
     total: scoped.length,
     ...(nextCursor ? { nextCursor } : {}),
-    broken,
+    broken: visibleBroken,
   })
 }
 
-async function runOpen(args: Record<string, unknown>) {
+async function runOpen(args: Record<string, unknown>, caller: ArtifactsCaller = {}) {
   const idArg = str(args, 'id')
   const ref = refOf(idArg)
   const version = optInt(args, 'version') ?? ref.version
+  await assertMcpArtifactAccess(ref.id, caller)
   const r = await readArtifact(idArg, version ? { version } : {})
   const url = artifactPageUrl(r.artifact.id, version)
   return textResult(`Open ${r.artifact.title} in your browser: ${url}`, {
@@ -2048,6 +2104,7 @@ async function runDataProfiles(idArg: string, args: Record<string, unknown>) {
 async function runData(args: Record<string, unknown>, caller: ArtifactsCaller = {}) {
   const idArg = str(args, 'id')
   const action = str(args, 'action').trim()
+  await assertMcpArtifactAccess(refOf(idArg).id, caller)
   if (action === 'profiles') return await runDataProfiles(idArg, args)
   let callArgs = args
   if (action === 'set' || action === 'update') {
@@ -2309,6 +2366,9 @@ async function runShare(args: Record<string, unknown>, caller: ArtifactsCaller =
   if (args.stop === true && !act) act = 'unshare'
   if (!act) act = 'share'
   if (act === 'share_site' || act === 'set_share_site') {
+    if (callerUserIdOf(caller)) {
+      throw new ArtifactError('forbidden', 'share_site is an administrator setting')
+    }
     if (act === 'set_share_site') {
       const saved = await SetShareSite(str(args, 'site'))
       const effective = EffectiveShareSite()
@@ -2336,7 +2396,15 @@ async function runShare(args: Record<string, unknown>, caller: ArtifactsCaller =
     const urlArg = str(args, 'url').trim()
     if (!urlArg) throw new ArtifactError('bad_request', 'import requires url')
     const invite = str(args, 'invite_token').trim()
-    const imported = await importSharedArtifact(urlArg, invite, caller.agent)
+    const importUid = callerUserIdOf(caller)
+    const imported = await importSharedArtifact(
+      urlArg,
+      invite,
+      caller.agent,
+      process.env,
+      fetch,
+      importUid ? { userId: importUid } : {},
+    )
     const link = artifactPageUrl(imported.meta.id, 0)
     const out = {
       imported: true,
@@ -2362,6 +2430,7 @@ async function runShare(args: Record<string, unknown>, caller: ArtifactsCaller =
     throw new ArtifactError('bad_action', `unknown share action ${JSON.stringify(act)}`)
   }
   const ref = refOf(str(args, 'id'))
+  await assertMcpArtifactAccess(ref.id, caller)
   if (ref.version) {
     throw new ArtifactError(
       'bad_request',
@@ -2482,11 +2551,11 @@ async function runShare(args: Record<string, unknown>, caller: ArtifactsCaller =
   return textResult(text, out)
 }
 
-async function runDelete(args: Record<string, unknown>) {
+async function runDelete(args: Record<string, unknown>, caller: ArtifactsCaller = {}) {
   const targets = parseAssetIds(args)
   if (targets.length > 0) {
     const ref = refOf(str(args, 'id'))
-    await readArtifactMeta(ref.id)
+    await assertMcpArtifactAccess(ref.id, caller)
     const deleted: string[] = []
     const missing: string[] = []
     for (const raw of targets) {
@@ -2499,7 +2568,9 @@ async function runDelete(args: Record<string, unknown>) {
     if (missing.length > 0) result.not_found = missing
     return textResult(JSON.stringify(result, null, 2), result)
   }
-  const meta = await deleteArtifact(str(args, 'id'))
+  const deleteId = str(args, 'id')
+  await assertMcpArtifactAccess(refOf(deleteId).id, caller)
+  const meta = await deleteArtifact(deleteId)
   return textResult(
     `Deleted artifact ${meta.id} ("${meta.title}") with all ${meta.versions.length} version${meta.versions.length === 1 ? '' : 's'}.`,
     {
@@ -2554,3 +2625,4 @@ export function buildMagpieArtifactsMcpServerCard(): Record<string, unknown> {
 
 /** 供路由读取的上传上限常量（96 MiB JSON 请求体）。 */
 export const ARTIFACTS_MCP_BODY_LIMIT = 96 << 20
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

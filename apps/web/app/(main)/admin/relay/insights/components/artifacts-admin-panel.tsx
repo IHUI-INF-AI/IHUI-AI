@@ -32,11 +32,13 @@ import {
   Plus,
   RefreshCw,
   Upload,
+  User,
   X,
 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
+import { unifiedArtifactText } from '@ihui/shared/artifact'
 import { useConfirm } from '@/hooks/use-confirm'
 import {
   ARTIFACTS_ADMIN_QUERY_KEY,
@@ -104,10 +106,24 @@ export function ArtifactsAdminPanel() {
     values?: Record<string, string | number>,
   ) => string
   const qc = useQueryClient()
+  const copy = React.useCallback(
+    (key: Parameters<typeof unifiedArtifactText>[1], values?: Record<string, string | number>) =>
+      unifiedArtifactText(
+        typeof document !== 'undefined' && document.documentElement.lang
+          ? document.documentElement.lang
+          : 'zh-CN',
+        key,
+        values,
+      ),
+    [],
+  )
   const { confirm, ConfirmDialogRenderer } = useConfirm()
   const [chip, setChip] = React.useState<ArtifactFilterChip>('all')
   const [folder, setFolder] = React.useState('')
+  const [ownerFilter, setOwnerFilter] = React.useState('')
   const [guideOpen, setGuideOpen] = React.useState(true)
+  const [ownerId, setOwnerId] = React.useState<string | null>(null)
+  const [ownerValue, setOwnerValue] = React.useState('')
   const [renameId, setRenameId] = React.useState<string | null>(null)
   const [renameValue, setRenameValue] = React.useState('')
   const [iconValue, setIconValue] = React.useState('')
@@ -144,7 +160,11 @@ export function ArtifactsAdminPanel() {
   })
   const all = React.useMemo(() => q.data?.artifacts ?? [], [q.data?.artifacts])
   const folders = React.useMemo(() => folderNamesOf(all), [all])
-  const visible = React.useMemo(() => filterAdminArtifacts(all, chip, folder), [all, chip, folder])
+  const visible = React.useMemo(
+    () => filterAdminArtifacts(all, chip, folder, ownerFilter),
+    [all, chip, folder, ownerFilter],
+  )
+  const ownerTarget = all.find((item) => item.id === ownerId) ?? null
   const renameTarget = all.find((item) => item.id === renameId) ?? null
   const folderTarget = all.find((item) => item.id === folderId) ?? null
   const storageTarget = all.find((item) => item.id === storageId) ?? null
@@ -195,25 +215,46 @@ export function ArtifactsAdminPanel() {
     onError: (err) => toast.error(err instanceof Error ? err.message : t('clearFailed')),
   })
 
-  const busy = metaMut.isPending || duplicateMut.isPending || clearMut.isPending
+  const ownerMut = useMutation({
+    mutationFn: (vars: { id: string; ownerUserId: string }) =>
+      artifactsAdminRequest<{ id: string; ownerUserId: string | null }>(
+        '/api/admin/relay/artifacts/owner',
+        {
+          method: 'POST',
+          body: JSON.stringify(vars),
+        },
+      ),
+    onSuccess: (out) => {
+      toast.success(
+        out.ownerUserId ? copy('ownerSaved', { owner: out.ownerUserId }) : copy('ownerRecycled'),
+      )
+      setOwnerId(null)
+      invalidate()
+    },
+    onError: (err) => toast.error(err instanceof Error ? err.message : copy('ownerFailed')),
+  })
+
+  const busy =
+    metaMut.isPending || duplicateMut.isPending || clearMut.isPending || ownerMut.isPending
 
   const closeDialogs = React.useCallback(() => {
     setRenameId(null)
     setFolderId(null)
     setStorageId(null)
+    setOwnerId(null)
   }, [])
   const closeShareSite = React.useCallback(() => setShareSiteOpen(false), [])
   const closeNew = React.useCallback(() => setNewOpen(false), [])
   const closeImport = React.useCallback(() => setImportOpen(false), [])
 
   React.useEffect(() => {
-    if (!renameId && !folderId && !storageId) return
+    if (!renameId && !folderId && !storageId && !ownerId) return
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') closeDialogs()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [renameId, folderId, storageId, closeDialogs])
+  }, [renameId, folderId, storageId, ownerId, closeDialogs])
 
   const openRename = (item: AdminArtifact) => {
     setRenameValue(item.title)
@@ -255,6 +296,17 @@ export function ArtifactsAdminPanel() {
         },
       },
     )
+  }
+
+  const submitOwner = (event: React.FormEvent) => {
+    event.preventDefault()
+    if (!ownerTarget) return
+    const next = ownerValue.trim()
+    if (next.toLowerCase() === 'system') {
+      ownerMut.mutate({ id: ownerTarget.id, ownerUserId: '' })
+    } else {
+      ownerMut.mutate({ id: ownerTarget.id, ownerUserId: next })
+    }
   }
 
   const togglePinned = (item: AdminArtifact) => {
@@ -430,8 +482,32 @@ export function ArtifactsAdminPanel() {
                   {name}
                 </Button>
               ))}
+              <Input
+                value={ownerFilter}
+                onChange={(e) => setOwnerFilter(e.target.value)}
+                placeholder={copy('ownerFilterPlaceholder')}
+                aria-label={copy('ownerFilterPlaceholder')}
+                className="h-7 w-44"
+                data-testid="artifacts-owner-filter"
+              />
+              <Button
+                size="xs"
+                variant={ownerFilter.trim().toLowerCase() === 'system' ? 'default' : 'outline'}
+                aria-pressed={ownerFilter.trim().toLowerCase() === 'system'}
+                onClick={() =>
+                  setOwnerFilter((prev) => (prev.trim().toLowerCase() === 'system' ? '' : 'system'))
+                }
+                data-testid="artifacts-owner-system"
+              >
+                {copy('ownerSystem')}
+              </Button>
             </div>
 
+            {ownerFilter.trim() && (
+              <p className="text-label text-muted-foreground">
+                {copy('currentOwner', { owner: ownerFilter.trim() })}
+              </p>
+            )}
             {folder && (
               <p className="text-label text-muted-foreground">{t('currentFolder', { folder })}</p>
             )}
@@ -482,6 +558,15 @@ export function ArtifactsAdminPanel() {
                                 {item.folder}
                               </span>
                             )}
+                            <span
+                              className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground"
+                              data-testid={`artifact-owner-${item.id}`}
+                            >
+                              <User className="h-3 w-3" aria-hidden />
+                              {item.ownerUserId
+                                ? copy('ownerBadge', { owner: item.ownerUserId })
+                                : copy('ownerSystem')}
+                            </span>
                           </div>
                           <div className="flex min-w-0 items-center gap-1.5">
                             {iconLabel && (
@@ -578,6 +663,19 @@ export function ArtifactsAdminPanel() {
                             disabled={busy}
                           >
                             <Database className="h-4 w-4" aria-hidden />
+                          </Button>
+                          <Button
+                            size="icon-xs"
+                            variant="ghost"
+                            aria-label={copy('ownerTransfer')}
+                            onClick={() => {
+                              setOwnerValue(item.ownerUserId ?? '')
+                              setOwnerId(item.id)
+                            }}
+                            disabled={busy}
+                            data-testid={`artifacts-owner-btn-${item.id}`}
+                          >
+                            <User className="h-4 w-4" aria-hidden />
                           </Button>
                           <Button
                             size="icon-xs"
@@ -723,6 +821,65 @@ export function ArtifactsAdminPanel() {
               </Button>
               <Button size="sm" type="submit" disabled={busy}>
                 {t('move')}
+              </Button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {ownerTarget && (
+        <div
+          className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={copy('ownerDialogTitle')}
+          onMouseDown={(e) => dialogBackdropClose(e, closeDialogs)}
+          data-testid="artifacts-owner-dialog"
+        >
+          <form
+            className="w-full max-w-md space-y-3 rounded-xl bg-background p-4 shadow-elevation-xl"
+            onSubmit={submitOwner}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h4 className="text-body font-medium">{copy('ownerDialogTitle')}</h4>
+                <p className="text-label text-muted-foreground">
+                  {ownerTarget.title || ownerTarget.id}
+                </p>
+              </div>
+              <Button
+                size="icon-3xs"
+                variant="ghost"
+                onClick={closeDialogs}
+                aria-label={copy('ownerClose')}
+              >
+                <X className="h-3.5 w-3.5" aria-hidden />
+              </Button>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="artifact-owner-input">{copy('ownerLabel')}</Label>
+              <Input
+                id="artifact-owner-input"
+                value={ownerValue}
+                maxLength={120}
+                placeholder={copy('ownerPlaceholder')}
+                autoFocus
+                onChange={(e) => setOwnerValue(e.target.value)}
+                data-testid="artifacts-owner-input"
+              />
+              <p className="text-label text-muted-foreground">{copy('ownerHint')}</p>
+            </div>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button size="sm" variant="tertiary" type="button" onClick={closeDialogs}>
+                {t('cancel')}
+              </Button>
+              <Button
+                size="sm"
+                type="submit"
+                disabled={ownerMut.isPending}
+                data-testid="artifacts-owner-save"
+              >
+                {t('save')}
               </Button>
             </div>
           </form>

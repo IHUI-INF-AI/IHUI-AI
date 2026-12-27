@@ -1,3 +1,7 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 /**
  * /api/admin/relay/artifacts：本机 Magpie Artifacts 管理接口（2026-12-24 第 504 批）。
  *
@@ -7,7 +11,11 @@
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
 import { error, success } from '../../utils/response.js'
 import { requireAdmin } from '../../plugins/require-permission.js'
-import { ArtifactError, artifactPageUrl } from '../../services/relay-magpie-artifacts.js'
+import {
+  ArtifactError,
+  artifactPageUrl,
+  setArtifactOwner,
+} from '../../services/relay-magpie-artifacts.js'
 import {
   artifactManageErrorStatus,
   clearManagedArtifactStorage,
@@ -23,10 +31,10 @@ import {
   createShareInviteLink,
   getShareAccess,
   importSharedArtifact,
+  parseShareAccessPatchInput,
   revokeShareInviteLink,
   setShareAccess,
   type CreateInviteOptions,
-  type ShareAccessPatch,
 } from '../../services/relay-magpie-artifacts-share.js'
 import {
   artifactTypeByID,
@@ -97,39 +105,8 @@ function optionalNumber(raw: Record<string, unknown>, ...keys: string[]): number
   return undefined
 }
 
-function shareAccessPatch(raw: Record<string, unknown>): ShareAccessPatch {
-  const patch: ShareAccessPatch = {}
-  const access = pickString(raw, 'access')
-  const defaultRole = pickString(raw, 'defaultRole', 'default_role')
-  const inviteEmail = pickString(raw, 'inviteEmail', 'invite_email')
-  const inviteVisitor = pickString(raw, 'inviteVisitor', 'invite_visitor')
-  const denyVisitor = pickString(raw, 'denyVisitor', 'deny_visitor')
-  const decideRequestId = pickString(
-    raw,
-    'decideRequestId',
-    'decide_request_id',
-    'requestId',
-    'request_id',
-  )
-  const decision = pickString(raw, 'decision')
-  const inviteRole = pickString(raw, 'inviteRole', 'invite_role')
-  const remove = pickString(raw, 'remove')
-  if (access) patch.access = access
-  if (defaultRole) patch.defaultRole = defaultRole
-  if (inviteEmail) patch.inviteEmail = inviteEmail
-  if (inviteVisitor) patch.inviteVisitor = inviteVisitor
-  if (denyVisitor) patch.denyVisitor = denyVisitor
-  if (decideRequestId) patch.decideRequestId = decideRequestId
-  if (decision) patch.decision = decision
-  if (inviteRole) patch.inviteRole = inviteRole
-  if (remove) patch.remove = remove
-  if (raw.comments !== undefined) {
-    if (typeof raw.comments !== 'boolean') {
-      throw new ArtifactError('bad_request', 'comments must be true or false')
-    }
-    patch.comments = raw.comments
-  }
-  return patch
+function shareAccessPatch(raw: Record<string, unknown>) {
+  return parseShareAccessPatchInput(raw)
 }
 
 const relayArtifactsAdminRoutes: FastifyPluginAsync = async (server) => {
@@ -150,6 +127,8 @@ const relayArtifactsAdminRoutes: FastifyPluginAsync = async (server) => {
       const shared = optionalBoolQuery(query.shared, 'shared')
       if (shared !== undefined) filter.shared = shared
       if (typeof query.folder === 'string' && query.folder !== '') filter.folder = query.folder
+      const owner = query.ownerUserId ?? query.owner
+      if (typeof owner === 'string' && owner.trim() !== '') filter.ownerUserId = owner.trim()
       return reply.send(success(await listManagedArtifacts(process.env, filter)))
     } catch (err) {
       return sendError(reply, err)
@@ -160,6 +139,33 @@ const relayArtifactsAdminRoutes: FastifyPluginAsync = async (server) => {
     setNoStore(reply)
     try {
       return reply.send(success(await updateManagedArtifactMeta(bodyObject(request), process.env)))
+    } catch (err) {
+      return sendError(reply, err)
+    }
+  })
+
+  // 管理员转移归属：空串 / system 表示回收为系统无主，仅管理员可见；每次留审计记录。
+  server.post('/relay/artifacts/owner', async (request, reply) => {
+    setNoStore(reply)
+    try {
+      const raw = bodyObject(request)
+      const id = requiredId(raw)
+      const ownerRaw =
+        typeof raw.ownerUserId === 'string'
+          ? raw.ownerUserId
+          : typeof raw.owner === 'string'
+            ? raw.owner
+            : null
+      if (ownerRaw === null) throw new ArtifactError('bad_request', 'ownerUserId is required')
+      const out = await setArtifactOwner(id, ownerRaw, request.userId ?? 'admin', process.env)
+      return reply.send(
+        success({
+          id: out.meta.id,
+          from: out.from,
+          to: out.to,
+          ownerUserId: out.to === 'system' ? null : out.to,
+        }),
+      )
     } catch (err) {
       return sendError(reply, err)
     }
@@ -333,3 +339,4 @@ const relayArtifactsAdminRoutes: FastifyPluginAsync = async (server) => {
 }
 
 export default relayArtifactsAdminRoutes
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

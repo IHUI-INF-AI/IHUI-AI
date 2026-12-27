@@ -74,3 +74,197 @@ export const ARTIFACT_SUPPORTED_FMTS: Readonly<
 export async function getArtifactDownload(id: string, fmt: 'html' | 'md' | 'csv'): Promise<string> {
   return fetchText(`/api/artifacts/${id}/download?fmt=${fmt}`)
 }
+
+// ===================== 统一产物中心(2026-12-27 产物统一 P5) =====================
+// 本包零依赖：以下类型与 @ihui/shared/artifact/unified.ts 保持同形移植，消费侧不得再抄第三份。
+
+export type UnifiedArtifactSource = 'g3' | 'magpie'
+export type UnifiedArtifactKind = ArtifactKind | 'web'
+export type UnifiedArtifactAction =
+  | 'open'
+  | 'preview'
+  | 'download'
+  | 'view_session'
+  | 'share'
+  | 'copy_share_link'
+  | 'unshare'
+  | 'rename'
+  | 'move_folder'
+  | 'pin'
+  | 'unpin'
+  | 'archive'
+  | 'unarchive'
+  | 'duplicate'
+  | 'clear_storage'
+
+export interface UnifiedArtifactItem {
+  id: string
+  source: UnifiedArtifactSource
+  kind: UnifiedArtifactKind
+  artifactType?: string
+  title: string
+  name: string
+  description?: string
+  icon?: string
+  version: number
+  created_at: string
+  updated_at?: string
+  status: 'draft' | 'final' | 'active'
+  pinned: boolean
+  archived: boolean
+  folder: string
+  session_id?: string
+  payload_ref?: string
+  size_bytes: number
+  storage_bytes: number
+  version_count: number
+  shared_url?: string
+  shared_version?: number
+  open_url?: string
+  preview_url?: string
+  download_url?: string
+  actions: UnifiedArtifactAction[]
+}
+
+export interface UnifiedArtifactsPage extends PageData<UnifiedArtifactItem> {
+  counts?: { all: number; g3: number; magpie: number }
+  folders?: string[]
+}
+
+export interface UnifiedArtifactsQuery extends PageQuery {
+  source?: UnifiedArtifactSource | 'all'
+  kind?: UnifiedArtifactKind | 'all'
+  status?: 'all' | 'pinned' | 'archived' | 'draft' | 'final' | 'active'
+  folder?: string
+  q?: string
+  sort?: 'updated_desc' | 'updated_asc' | 'created_desc' | 'created_asc' | 'title_asc'
+}
+
+/** 统一产物列表 — GET /api/artifacts（G3 + 当前用户 Magpie 聚合，兼容旧分页字段）。 */
+export async function getUnifiedArtifacts(
+  query: UnifiedArtifactsQuery = {},
+): Promise<ApiResult<UnifiedArtifactsPage>> {
+  return fetchApi<UnifiedArtifactsPage>(`/api/artifacts${buildQs(query)}`)
+}
+
+export interface MagpieArtifactTypeInfo {
+  id: string
+  name: string
+  description: string
+  icon: string
+  kind?: string
+  capabilities?: Record<string, unknown>
+  designNotes?: string
+}
+
+/** Magpie 模板类型目录 + 使用指南 — GET /api/artifacts/magpie/types。 */
+export async function getMagpieArtifactTypes(
+  type?: string,
+): Promise<ApiResult<{ types: MagpieArtifactTypeInfo[]; guide: string }>> {
+  return fetchApi<{ types: MagpieArtifactTypeInfo[]; guide: string }>(
+    `/api/artifacts/magpie/types${type ? buildQs({ type }) : ''}`,
+  )
+}
+
+export interface MagpieArtifactMetaPatch {
+  id: string
+  title?: string
+  description?: string
+  folder?: string
+  pinned?: boolean
+  archived?: boolean
+  icon?: string
+}
+
+/** 更新当前用户 Magpie 产物元信息（改名/移动/置顶/归档）— POST /api/artifacts/magpie/meta。 */
+export async function updateMagpieArtifactMeta(
+  input: MagpieArtifactMetaPatch,
+): Promise<ApiResult<{ item: Record<string, unknown> }>> {
+  return fetchApi<{ item: Record<string, unknown> }>('/api/artifacts/magpie/meta', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+/** 复制当前用户的 Magpie 产物 — POST /api/artifacts/magpie/duplicate。 */
+export async function duplicateMagpieArtifact(
+  id: string,
+): Promise<ApiResult<{ id: string; title: string; url: string }>> {
+  return fetchApi<{ id: string; title: string; url: string }>('/api/artifacts/magpie/duplicate', {
+    method: 'POST',
+    body: JSON.stringify({ id }),
+  })
+}
+
+/** 清理当前用户 Magpie 产物的数据库文档或上传资产（需 confirm:true 二次确认）。 */
+export async function clearMagpieArtifactStorage(
+  id: string,
+  what: 'db' | 'assets',
+): Promise<ApiResult<{ cleared: number; stats: Record<string, number> }>> {
+  return fetchApi<{ cleared: number; stats: Record<string, number> }>(
+    '/api/artifacts/magpie/clear',
+    {
+      method: 'POST',
+      body: JSON.stringify({ id, what, confirm: true }),
+    },
+  )
+}
+
+/** 用内置模板新建当前用户的 Magpie 产物 — POST /api/artifacts/magpie/new。 */
+export async function createMagpieArtifactFromType(input: {
+  type: string
+  title?: string
+  description?: string
+}): Promise<ApiResult<{ id: string; title: string; version: number; url: string }>> {
+  return fetchApi<{ id: string; title: string; version: number; url: string }>(
+    '/api/artifacts/magpie/new',
+    {
+      method: 'POST',
+      body: JSON.stringify(input),
+    },
+  )
+}
+
+/** 导入分享制品到当前用户 — POST /api/artifacts/magpie/import。 */
+export async function importSharedMagpieArtifact(input: {
+  url: string
+  invite?: string
+}): Promise<
+  ApiResult<{ imported: true; id: string; title: string; version: number; url: string }>
+> {
+  return fetchApi<{ imported: true; id: string; title: string; version: number; url: string }>(
+    '/api/artifacts/magpie/import',
+    {
+      method: 'POST',
+      body: JSON.stringify(input),
+    },
+  )
+}
+
+export interface MagpieShareState {
+  id: string
+  url?: string
+  version?: number
+  comments?: boolean
+  [key: string]: unknown
+}
+
+/** 分享 / 取消分享 / 访问设置 — POST /api/artifacts/magpie/share。 */
+export async function shareMagpieArtifact(input: {
+  id: string
+  action?: 'share' | 'unshare' | 'access' | 'get' | 'set' | 'set_access' | 'invite' | 'revoke'
+  comments?: boolean
+  [key: string]: unknown
+}): Promise<ApiResult<MagpieShareState>> {
+  return fetchApi<MagpieShareState>('/api/artifacts/magpie/share', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+/** 读取当前用户 Magpie 产物分享访问状态 — GET /api/artifacts/magpie/share-access?id=。 */
+export async function getMagpieArtifactShareAccess(
+  id: string,
+): Promise<ApiResult<MagpieShareState>> {
+  return fetchApi<MagpieShareState>(`/api/artifacts/magpie/share-access${buildQs({ id })}`)
+}

@@ -1,3 +1,7 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 /**
  * Magpie Artifacts 自托管分享（2026-12-23 第 376 批，对标 internal/artifact/share.go、share_assets.go）。
  *
@@ -2084,6 +2088,7 @@ export async function importSharedArtifact(
   agent: string | undefined,
   env: NodeJS.ProcessEnv = process.env,
   fetchImpl: typeof fetch = fetch,
+  options: { userId?: string } = {},
 ): Promise<{ meta: ArtifactMeta; version: number }> {
   const bundle = await fetchShareBundle(rawUrl, inviteToken, env, fetchImpl)
   const index = bundle.files.find((f) => f.path === 'index.html')
@@ -2104,7 +2109,10 @@ export async function importSharedArtifact(
       ...(Object.keys(files).length > 0 ? { files } : {}),
       ...(Object.keys(caps).length > 0 ? { capabilities: caps } : {}),
     },
-    { ...(agent ? { agent } : {}) },
+    {
+      ...(agent ? { agent } : {}),
+      ...(options.userId ? { userId: options.userId } : {}),
+    },
     env,
   )
   for (const asset of bundle.assets) {
@@ -2128,3 +2136,44 @@ export async function importSharedArtifact(
 export function shareFileExistsCheck(id: string, env: NodeJS.ProcessEnv): boolean {
   return existsSync(sharePath(id, env))
 }
+
+/**
+ * 解析分享访问更新请求体（2026-12-27 产物统一 P3）。
+ * 管理员路由与用户态分享 API 共用同一份解析，避免两套字段名/校验漂移。
+ */
+export function parseShareAccessPatchInput(raw: Record<string, unknown>): ShareAccessPatch {
+  const pick = (...keys: string[]): string => {
+    for (const key of keys) {
+      const value = raw[key]
+      if (typeof value === 'string' && value.trim()) return value.trim()
+    }
+    return ''
+  }
+  const patch: ShareAccessPatch = {}
+  const access = pick('access')
+  const defaultRole = pick('defaultRole', 'default_role')
+  const inviteEmail = pick('inviteEmail', 'invite_email')
+  const inviteVisitor = pick('inviteVisitor', 'invite_visitor')
+  const denyVisitor = pick('denyVisitor', 'deny_visitor')
+  const decideRequestId = pick('decideRequestId', 'decide_request_id', 'requestId', 'request_id')
+  const decision = pick('decision')
+  const inviteRole = pick('inviteRole', 'invite_role')
+  const remove = pick('remove')
+  if (access) patch.access = access
+  if (defaultRole) patch.defaultRole = defaultRole
+  if (inviteEmail) patch.inviteEmail = inviteEmail
+  if (inviteVisitor) patch.inviteVisitor = inviteVisitor
+  if (denyVisitor) patch.denyVisitor = denyVisitor
+  if (decideRequestId) patch.decideRequestId = decideRequestId
+  if (decision) patch.decision = decision
+  if (inviteRole) patch.inviteRole = inviteRole
+  if (remove) patch.remove = remove
+  if (raw.comments !== undefined) {
+    if (typeof raw.comments !== 'boolean') {
+      throw new ArtifactError('bad_request', 'comments must be true or false')
+    }
+    patch.comments = raw.comments
+  }
+  return patch
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

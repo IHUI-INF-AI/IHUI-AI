@@ -783,7 +783,12 @@ export { MyLessonsScreen } from './features/student/MyLessonsScreen'
 export { MyResourcesScreen } from './features/student/MyResourcesScreen'
 
 export { ArtifactsScreen } from './features/artifacts/ArtifactsScreen'
-export type { ArtifactItem } from './features/artifacts/ArtifactsScreen'
+export type {
+  ArtifactActionKind,
+  ArtifactActionPayload,
+  ArtifactItem,
+  ArtifactItemKind,
+} from './features/artifacts/ArtifactsScreen'
 export { OfflineRecordsScreen } from './features/student/OfflineRecordsScreen'
 export type { OfflineRecordFormState } from './features/student/OfflineRecordsScreen'
 export { ToolsScreen } from './features/tools/ToolsScreen'

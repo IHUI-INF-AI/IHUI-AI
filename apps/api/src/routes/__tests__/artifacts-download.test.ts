@@ -369,12 +369,24 @@ describe('Artifact Download API (GET /api/artifacts/:id/download)', () => {
       expect(ids.sort()).toEqual([...OWNED_IDS].sort())
       // 非本人产物(uuid OTHER_OWNER)绝不入列(不可分辨语义)
       expect(ids).not.toContain(UUID_OTHER_OWNER)
-      // 投影形状:id/kind/name/version/created_at/session_id/payload_ref,
-      // 且不下发 checksum/size_bytes 等内部字段
+      // 兼容旧 G3 字段（id/kind/name/version/created_at/session_id/payload_ref）仍在，
+      // 同时按产物统一 P3 契约附带 source/actions/size_bytes 等统一列表字段；
+      // checksum 等内部完整性字段仍不下发。
       const htmlRow = items.find((i) => i.id === UUID_HTML)!
-      expect(Object.keys(htmlRow).sort()).toEqual(
-        ['created_at', 'id', 'kind', 'name', 'payload_ref', 'session_id', 'version'].sort(),
-      )
+      expect(htmlRow).toMatchObject({
+        id: UUID_HTML,
+        kind: 'html_report',
+        name: '季度报告',
+        title: '季度报告',
+        version: 1,
+        session_id: 'sess-1',
+        payload_ref: `tmp/artifacts/${UUID_HTML}/v1.html`,
+        source: 'g3',
+      })
+      expect(htmlRow).not.toHaveProperty('checksum')
+      expect(htmlRow.actions).toContain('preview')
+      expect(htmlRow.actions).toContain('download')
+      expect(typeof htmlRow.size_bytes).toBe('number')
       expect(htmlRow.kind).toBe('html_report')
       expect(htmlRow.name).toBe('季度报告')
       expect(htmlRow.version).toBe(1)
@@ -506,14 +518,8 @@ describe('Artifact Download API (GET /api/artifacts/:id/download)', () => {
           sessionId: 'session-allowed',
           owner: 'someone-else',
         })
-        const rows = await collectOwnedArtifacts(
-          root,
-          OWNER,
-          new Set(['session-allowed']),
-        )
-        expect(rows.map((row) => row.id)).toEqual([
-          'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-        ])
+        const rows = await collectOwnedArtifacts(root, OWNER, new Set(['session-allowed']))
+        expect(rows.map((row) => row.id)).toEqual(['aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'])
       } finally {
         fixtureRoot = previousRoot
         rmSync(root, { recursive: true, force: true })

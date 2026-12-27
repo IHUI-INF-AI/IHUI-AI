@@ -45,11 +45,16 @@ import {
   artifactSchema,
   artifactToCsv,
   artifactToMarkdown,
+  filterAndSortUnifiedArtifacts,
+  parseUnifiedArtifactQuery,
   renderArtifactToHtml,
+  unifiedArtifactActions,
   type Artifact,
   type ArtifactWithPayload,
+  type UnifiedArtifactItem,
 } from '@ihui/shared/artifact'
 import { authenticate } from '../plugins/auth.js'
+import { listUserManagedArtifacts } from '../services/relay-magpie-artifacts-manage.js'
 import { error, success } from '../utils/response.js'
 import { buildSchema } from '../utils/swagger.js'
 
@@ -59,10 +64,7 @@ export function artifactsRootDir(): string {
   // 本文件自身算一段路径:src/routes/artifacts.ts → 上跳 5 级才是仓库根。
   // 旧注释按"所在目录上跳 4 级"少算了一段 artifacts.ts,实际落到 apps/tmp,
   // 与 ai-service 写产物的仓库根 tmp/artifacts 不是同一个目录(2026-11-29 修)。
-  const fromModule = resolve(
-    fileURLToPath(import.meta.url),
-    '../../../../../tmp/artifacts',
-  )
+  const fromModule = resolve(fileURLToPath(import.meta.url), '../../../../../tmp/artifacts')
   const fromCwd = join(process.cwd(), 'tmp', 'artifacts')
   return existsSync(fromModule) ? fromModule : fromCwd
 }
@@ -92,6 +94,8 @@ interface ArtifactListItem {
   status?: Artifact['status']
   session_id: string
   payload_ref: string
+  /** 最新 payload 字节数（统一产物列表用于大小/占用列）。 */
+  size_bytes?: number
 }
 
 /** 目录扫描并发上限(F-42):目录大时也不占满文件句柄、不把事件循环打满。 */
@@ -129,17 +133,18 @@ async function readOwnedArtifact(
     ownerId = ''
   }
   if (!ownerId || ownerId !== userId) return null // 归属过滤(owner 缺失同样隐匿)
+  // 不在列表路径追加 stat：直接用 artifact.json 里的 size_bytes（F-42 控 IO 次数）。
+  const sizeBytes = Number.isFinite(record.size_bytes) ? record.size_bytes : 0
   return {
     id: record.id,
     kind: record.kind,
     name: record.title,
     version: record.version,
     created_at: record.created_at,
-    ...(includeAudit
-      ? { updated_at: record.updated_at, status: record.status }
-      : {}),
+    ...(includeAudit ? { updated_at: record.updated_at, status: record.status } : {}),
     session_id: record.session_id,
     payload_ref: record.payload_ref,
+    size_bytes: sizeBytes,
   }
 }
 
@@ -231,6 +236,73 @@ function slugifyFilename(title: string): string {
   return slug || 'artifact'
 }
 
+/** G3 行 → 统一产物 DTO；保留旧字段（id/kind/name/version/created_at/session_id/payload_ref）。 */
+function toUnifiedG3(row: ArtifactListItem): UnifiedArtifactItem {
+  const kind = row.kind
+  const status = row.status === 'final' ? 'final' : 'draft'
+  return {
+    id: row.id,
+    source: 'g3',
+    kind,
+    title: row.name,
+    name: row.name,
+    version: row.version,
+    created_at: row.created_at,
+    updated_at: row.updated_at ?? row.created_at,
+    status,
+    pinned: false,
+    archived: false,
+    folder: '',
+    session_id: row.session_id,
+    payload_ref: row.payload_ref,
+    size_bytes: row.size_bytes ?? 0,
+    storage_bytes: row.size_bytes ?? 0,
+    version_count: row.version,
+    ...(kind !== 'video_ref' ? { download_url: `/api/artifacts/${row.id}/download` } : {}),
+    actions: unifiedArtifactActions({
+      source: 'g3',
+      kind,
+      hasSession: Boolean(row.session_id),
+    }),
+  }
+}
+
+/** Magpie 管理行 → 统一产物 DTO（kind 固定 'web'，打开地址只放行站内 /a/ 路径）。 */
+function toUnifiedMagpie(
+  entry: Awaited<ReturnType<typeof listUserManagedArtifacts>>['artifacts'][number],
+): UnifiedArtifactItem {
+  const openUrl = entry.url.startsWith('/') && !entry.url.startsWith('//') ? entry.url : undefined
+  return {
+    id: entry.id,
+    source: 'magpie',
+    kind: 'web',
+    ...(entry.icon ? { artifactType: entry.icon, icon: entry.icon } : {}),
+    title: entry.title,
+    name: entry.title,
+    ...(entry.description ? { description: entry.description } : {}),
+    version: entry.latestVersion,
+    created_at: entry.created,
+    updated_at: entry.updated,
+    status: 'active',
+    pinned: entry.pinned,
+    archived: entry.archived,
+    folder: entry.folder,
+    size_bytes: 0,
+    storage_bytes: entry.totalBytes,
+    version_count: entry.versionCount,
+    ...(entry.shared ? { shared_url: entry.shared } : {}),
+    ...(entry.sharedVersion !== undefined ? { shared_version: entry.sharedVersion } : {}),
+    ...(openUrl ? { open_url: openUrl, preview_url: openUrl } : {}),
+    actions: unifiedArtifactActions({
+      source: 'magpie',
+      kind: 'web',
+      archived: entry.archived,
+      pinned: entry.pinned,
+      shared_url: entry.shared,
+    }),
+  }
+}
+
 export const artifactRoutes: FastifyPluginAsync = async (app) => {
   // ---------------------------------------------------------- 产物枚举 ----
   app.get(
@@ -268,22 +340,34 @@ export const artifactRoutes: FastifyPluginAsync = async (app) => {
       }
       const { page, pageSize } = parsed.data
 
-      const items = await collectOwnedArtifacts(artifactsRootDir(), userId)
-      // created_at 倒序;同时间戳以 id 倒序作稳定次键(分页翻页不重不漏)
-      items.sort((a, b) =>
-        a.created_at !== b.created_at
-          ? a.created_at < b.created_at
-            ? 1
-            : -1
-          : a.id < b.id
-            ? 1
-            : -1,
-      )
-      const total = items.length
-      const list = items.slice((page - 1) * pageSize, page * pageSize)
-      // 分页键 list/total/page/pageSize(仓库存量主流:success({ list: 133 处 vs
-      // paginatedSuccess 15 处;api-client PageData<T> 同源,不得改成 items)
-      return reply.send(success({ list, total, page, pageSize }))
+      const g3Rows = await collectOwnedArtifacts(artifactsRootDir(), userId, undefined, {
+        includeAudit: true,
+      })
+      let magpieRows: Awaited<ReturnType<typeof listUserManagedArtifacts>>['artifacts'] = []
+      try {
+        magpieRows = (await listUserManagedArtifacts(userId, process.env)).artifacts
+      } catch {
+        // Magpie 目录不可读不拖垮 G3 列表（旧能力保底可用）。
+        magpieRows = []
+      }
+      const g3Items = g3Rows.map(toUnifiedG3)
+      const magpieItems = magpieRows.map(toUnifiedMagpie)
+      const allItems = [...g3Items, ...magpieItems]
+      const counts = {
+        all: allItems.length,
+        g3: g3Items.length,
+        magpie: magpieItems.length,
+      }
+      const folders = [
+        ...new Set(magpieItems.map((item) => item.folder).filter((f): f is string => Boolean(f))),
+      ].sort((a, b) => a.localeCompare(b, 'zh-CN'))
+      const queryRecord = (request.query ?? {}) as Record<string, string | undefined>
+      const { filter, sort } = parseUnifiedArtifactQuery(queryRecord)
+      const filtered = filterAndSortUnifiedArtifacts(allItems, filter, sort)
+      const total = filtered.length
+      const pageItems = filtered.slice((page - 1) * pageSize, page * pageSize)
+      // 兼容旧分页字段 list/total/page/pageSize；新增来源计数与文件夹列表供统一页筛选。
+      return reply.send(success({ list: pageItems, total, page, pageSize, counts, folders }))
     },
   )
 
