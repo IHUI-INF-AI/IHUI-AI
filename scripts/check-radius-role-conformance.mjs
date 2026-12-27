@@ -152,11 +152,24 @@ const TIER_SOURCE_RE = /(^|[\\/])geometry\.[jt]s$|^packages\/shared\/src\/ui\/[A
  * "档表是新的、系数是旧的"这种自洽错值。系数只在 `geometry.js` 里定义,`specTiers` 按设计
  * 把 `*_PER_PX` 排除在档表之外(比率不是档),所以这里补的是它排除的那一族,键不冲突。
  */
+function radiusTierConstsOf(tierSources) {
+  const out = {}
+  for (const [rel, src] of Object.entries(tierSources || {})) {
+    if (!/(^|[\\/])packages[\\/]shared[\\/]src[\\/]ui[\\/][A-Za-z0-9._-]+\.ts$/.test(rel)) continue
+    if (typeof src !== 'string') continue
+    for (const m of src.matchAll(/export\s+const\s+([A-Z0-9_]+_RADIUS_TIER)\s*=\s*['"]([a-z0-9]+)['"]/g)) {
+      out[m[1]] = m[2]
+    }
+  }
+  return out
+}
+
 function baseConstsOf(tierSources) {
   return new Map(
     [
       ...Object.entries(unitCoefficientsOfSources(tierSources)),
       ...Object.entries(specTiers(tierSources)),
+      ...Object.entries(radiusTierConstsOf(tierSources)),
     ].map(([k, v]) => [k, String(v)]),
   )
 }

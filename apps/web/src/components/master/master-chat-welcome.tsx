@@ -4,7 +4,7 @@
 
 import { useTranslations } from 'next-intl'
 import { ONBOARDING_DEMO_PROMPT, ONBOARDING_DEMO_TITLE } from '@ihui/shared/master'
-import { MasterButton } from './master-button'
+import { QuickActionButton } from '@ihui/ui-react'
 
 /**
  * 总管对话的空态引导（2026-12-10 O76 第三十七刀），从 MasterChatPanel 原样抽出。
@@ -50,15 +50,9 @@ export function MasterChatWelcome({ masterName, onPrompt }: MasterChatWelcomePro
             const label = 'label' in item ? item.label : t(item.labelKey)
             const prompt = 'prompt' in item ? item.prompt : t(item.promptKey)
             return (
-              <MasterButton
-                size="caption"
-                key={prompt}
-                type="button"
-                onClick={() => onPrompt(prompt)}
-                className="border-line-container py-1 hover:text-master-ink"
-              >
+              <QuickActionButton key={prompt} onClick={() => onPrompt(prompt)}>
                 {label}
-              </MasterButton>
+              </QuickActionButton>
             )
           })}
         </div>

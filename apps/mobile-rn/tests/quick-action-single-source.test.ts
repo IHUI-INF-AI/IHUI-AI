@@ -36,6 +36,21 @@ describe('RN / 小程序快捷按钮单一实现与旧模板清理回归锁(2026
     }
   })
 
+  it('总管空态开口示例在 RN / 小程序也统一走 QuickActionButton', () => {
+    const body = read('packages/app/src/features/master/master-screen-body.tsx')
+    expect(body).toContain('<QuickActionButton')
+    expect(body).toContain('fullWidth')
+    expect(body).not.toContain('styles.starterItem')
+    expect(body).not.toContain('styles.starterText')
+    const styles = read('packages/app/src/features/master/master-styles.ts')
+    expect(styles).not.toContain('starterItem')
+    expect(styles).not.toContain('starterText')
+    const quick = read('packages/ui-native/src/quick-action-button.tsx')
+    expect(quick).toContain('QUICK_ACTION_FULL_WIDTH_STYLE')
+    expect(quick).not.toMatch(/\bstyle\?:/)
+    expect(quick).not.toMatch(/\btextStyle\?:/)
+  })
+
   it('QuickActionButton 固定外观，不开放 style / textStyle 覆写', () => {
     const src = read('packages/ui-native/src/quick-action-button.tsx')
     expect(src).toContain('QUICK_ACTION_CHIP_STYLE')

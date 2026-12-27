@@ -56,7 +56,7 @@ export function PlazaDetailModal({
       maxWidth={420}
       heightRatio={DIALOG_HEIGHT_RATIOS.businessForm}
       padding={rnSpacing['2xl']}
-      className="rounded-xl border-0"
+      className="ui-panel rounded-xl border-0"
       scroll
       footer={
         <Button variant="default" size="md"

@@ -446,7 +446,7 @@ export const WebInputCore = React.forwardRef<WebInputCoreHandle, WebInputCorePro
           <div className="pointer-events-none absolute bottom-0 left-3 right-3 flex justify-end">
             <span
               aria-live="polite"
-              className="whitespace-nowrap rounded-md bg-card px-1 text-size-badge tabular-nums text-muted-foreground/60 opacity-0 transition-opacity group-hover:opacity-100"
+              className="ui-chip whitespace-nowrap rounded-md bg-card px-1 text-size-badge tabular-nums text-muted-foreground/60 opacity-0 transition-opacity group-hover:opacity-100"
             >
               {t('charCount', { count: text.length })}
             </span>

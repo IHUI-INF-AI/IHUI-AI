@@ -27,6 +27,27 @@ describe('快捷按钮单一实现与通用五连模板删除回归锁(2026-12-2
     expect(workbench).not.toContain('hover:-translate-y-px')
   })
 
+  it('总管欢迎语、空态开口示例、动态追问、分析本页等快捷提示也统一走 QuickActionButton', () => {
+    for (const rel of [
+      '../../master/master-chat-welcome.tsx',
+      '../../master/created-agents-empty-starters.tsx',
+      '../../ai/ambient-suggestions.tsx',
+      '../../ai/page-assist-chip.tsx',
+    ]) {
+      const src = read(rel)
+      expect(src, `${rel} 未使用共享 QuickActionButton`).toContain('<QuickActionButton')
+      expect(src, `${rel} 仍手写本地快捷按钮描边/底色`).not.toContain(
+        'SHARED_QUICK_ACTION_BORDER_CLASS',
+      )
+    }
+    expect(read('../../master/master-chat-welcome.tsx')).not.toContain('MasterButton')
+    expect(read('../../master/created-agents-empty-starters.tsx')).not.toContain(
+      'bg-master-surface px-3 py-1.5 text-left text-size-caption',
+    )
+    expect(read('../../ai/ambient-suggestions.tsx')).not.toContain('<button')
+    expect(read('../../ai/page-assist-chip.tsx')).not.toContain('TapTarget')
+  })
+
   it('通用五连提示词按钮与添加菜单模板入口彻底删除,不留第二份模板数据源', () => {
     expect(existsSync(resolve(__dirname, '../../ai/prompt-templates.tsx'))).toBe(false)
     expect(existsSync(resolve(__dirname, '../prompt-template-data.ts'))).toBe(false)

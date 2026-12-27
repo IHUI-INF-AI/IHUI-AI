@@ -137,24 +137,12 @@ export function createMasterStyles(tk: AppThemeTokens) {
         color: tk.text.primary,
         marginTop: rnSpacing.sm,
       },
-      // 开口示例：点一下只填进输入框（不直发），虚线感用实线细描边更稳，不另铺底色。
+      // 开口示例：按钮外观统一由 @ihui/ui-native QuickActionButton 提供，这里只留容器间距。
       starterBox: { gap: rnSpacing.xs },
       starterHint: {
         fontSize: rnType.caption.size,
         lineHeight: rnType.caption.lineHeight,
         color: tk.text.secondary,
-      },
-      starterItem: {
-        paddingHorizontal: rnSpacing.sm,
-        paddingVertical: rnSpacing.xs,
-        borderRadius: rnRadiusFor.control,
-        borderWidth: STROKE_WIDTH.base,
-        borderColor: tk.line.container,
-      },
-      starterText: {
-        fontSize: rnType.caption.size,
-        lineHeight: rnType.caption.lineHeight,
-        color: tk.text.primary,
       },
       composer: {
         flexDirection: 'row',

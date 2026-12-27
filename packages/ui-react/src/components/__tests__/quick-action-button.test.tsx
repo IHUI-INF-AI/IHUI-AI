@@ -57,6 +57,15 @@ describe('QuickActionButton 唯一快捷按钮', () => {
     expect(disabledHtml).not.toContain('hover:bg-accent')
   })
 
+  it('truncate 只在组件内部限制长文案宽度,防止动态追问撑破容器', () => {
+    const html = renderToStaticMarkup(
+      createElement(QuickActionButton, { truncate: true }, '很长的动态追问建议'),
+    )
+    expect(html).toContain('max-w-full')
+    expect(html).toContain('max-w-64')
+    expect(html).toContain('truncate')
+  })
+
   it('不接收 className,防止调用方另起一套样式', () => {
     const html = renderToStaticMarkup(
       createElement(

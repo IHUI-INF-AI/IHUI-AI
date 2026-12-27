@@ -18,6 +18,8 @@ export interface QuickActionButtonProps extends Omit<
   icon?: LucideIcon
   /** 加载态；锁定按钮并展示统一 spinner。 */
   busy?: boolean
+  /** 长文案单行截断（例如模型生成的动态追问建议）；截断上限仍由组件内部固定，不开放 className。 */
+  truncate?: boolean
 }
 
 /**
@@ -32,6 +34,7 @@ export function QuickActionButton({
   icon: Icon,
   busy = false,
   disabled = false,
+  truncate = false,
   children,
   ...props
 }: QuickActionButtonProps) {
@@ -48,7 +51,7 @@ export function QuickActionButton({
       {...buttonProps}
       type="button"
       className={cn(
-        'inline-flex h-auto items-center gap-1.5 rounded-md bg-background px-3 py-1.5 text-label font-medium text-foreground/80 transition-all',
+        'inline-flex h-auto max-w-full items-center gap-1.5 rounded-md bg-background px-3 py-1.5 text-left text-label font-medium text-foreground/80 transition-all',
         SHARED_QUICK_ACTION_BORDER_CLASS,
         isDisabled ? 'cursor-not-allowed opacity-50' : 'hover:bg-accent hover:text-foreground',
         'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
@@ -57,9 +60,11 @@ export function QuickActionButton({
       {busy ? (
         <Loading iconOnly size="md" className="h-3.5 w-3.5 text-muted-foreground" />
       ) : Icon ? (
-        <Icon className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
+        <Icon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
       ) : null}
-      <span>{children}</span>
+      <span className={truncate ? 'min-w-0 max-w-64 truncate' : 'min-w-0 break-words'}>
+        {children}
+      </span>
     </Button>
   )
 }

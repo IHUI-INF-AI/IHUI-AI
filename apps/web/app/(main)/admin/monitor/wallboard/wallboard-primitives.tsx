@@ -289,7 +289,7 @@ export function platformPrefixOf(url: string): {
 export function ChartEmpty({ text }: { text: string }) {
   return (
     <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-      <span className="rounded-md bg-card px-2.5 py-1 text-size-badge text-muted-foreground">
+      <span className="ui-chip rounded-md bg-card px-2.5 py-1 text-size-badge text-muted-foreground">
         {text}
       </span>
     </div>

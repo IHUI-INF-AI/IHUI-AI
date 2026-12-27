@@ -26,7 +26,7 @@ import type { MasterMemoryDistilled } from './master-chat-types'
 import { masterStatusLabel, type MasterPulseCounts } from '@ihui/shared'
 import { MasterTodayBoard } from './master-today-board'
 
-import { CloseButton, Button, FadeSlideIn, Tappable } from '@ihui/ui-native'
+import { CloseButton, Button, FadeSlideIn, QuickActionButton, Tappable } from '@ihui/ui-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
 import { ErrorToast } from '../../components/ErrorToast'
 import { MasterComposer as SharedMasterComposer } from '../../components/MasterComposer'
@@ -102,16 +102,15 @@ export function MasterEmptyState({
           <FadeSlideIn delay={80 + welcomeLines.length * 70}>
             <View style={styles.starterBox}>
               <Text style={styles.starterHint}>{t('master.body.starterHint')}</Text>
-              {starterPrompts.map((text) => (
-                <Tappable
+              {starterPrompts.map((text, index) => (
+                <QuickActionButton
                   key={text}
-                  style={styles.starterItem}
+                  label={text}
+                  fullWidth
+                  testID={`master-starter-${index}`}
                   onPress={() => onPickStarter(text)}
-                  accessibilityRole="button"
                   accessibilityLabel={t('master.body.fillExampleA11y', { text })}
-                >
-                  <Text style={styles.starterText}>{text}</Text>
-                </Tappable>
+                />
               ))}
             </View>
           </FadeSlideIn>
@@ -236,9 +235,13 @@ export function MasterNoticeBars({
           <Activity size={ICON_SIZES.sm} color={tk.warning.amberText} />
           <Text style={styles.artifactsBarText} numberOfLines={1}>
             {t('master.body.taskCount', { total: sessionTasks.total })}
-            {sessionTasks.active > 0 ? t('master.body.taskActive', { active: sessionTasks.active }) : ''}
+            {sessionTasks.active > 0
+              ? t('master.body.taskActive', { active: sessionTasks.active })
+              : ''}
             {sessionTasks.latestStatus
-              ? t('master.body.taskLatest', { status: masterStatusLabel(sessionTasks.latestStatus) })
+              ? t('master.body.taskLatest', {
+                  status: masterStatusLabel(sessionTasks.latestStatus),
+                })
               : ''}
           </Text>
           <ChevronRight size={ICON_SIZES.sm} color={tk.text.secondary} />

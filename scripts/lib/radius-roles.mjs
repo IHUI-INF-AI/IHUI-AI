@@ -631,6 +631,12 @@ export function radiusFormsInLine(line, table, consts) {
       push({ kind: 'rn-step', dir: '', role: null, form: m[0], ...describe(table[step]) })
       continue
     }
+    // 共享 spec 具名档常量(如 SKELETON_RADIUS_TIER = 'md'):同面派生的常量表已给出档名时按该档取值
+    const declaredTier = step && consts && typeof consts.get === 'function' ? consts.get(step) : undefined
+    if (declaredTier && declaredTier in table) {
+      push({ kind: 'rn-step', dir: '', role: null, form: m[0], ...describe(table[declaredTier]) })
+      continue
+    }
     push({ kind: 'rn-step', dir: '', role: null, form: m[0], px: null, steps: [], offScale: true })
   }
   // 4) 角色入口(自带类别,最强证据)。同样先泛抓标识符再查表。
