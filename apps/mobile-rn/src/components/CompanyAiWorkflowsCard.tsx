@@ -18,7 +18,7 @@ import {
   type CompanyWorkflowTodoView,
 } from '@ihui/shared/utils/company-ai-workflow'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
-import { cardSurface, Tappable } from '@ihui/ui-native'
+import { badgeBox, badgeTextStyle, cardSurface, Tappable } from '@ihui/ui-native'
 import { useAuth } from '../context/AuthContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { tokens as tk } from '../theme/active-tokens'
@@ -425,13 +425,10 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing.sm,
   },
   priorityBadge: {
-    fontSize: rnType.caption.size,
-    fontWeight: FONT_WEIGHTS.semibold,
+    ...badgeBox,
+    ...badgeTextStyle,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: tk.line.container,
-    borderRadius: rnRadiusFor.chip,
-    paddingHorizontal: rnSpacing.xs,
-    paddingVertical: 1,
     overflow: 'hidden',
   },
   priorityText: {

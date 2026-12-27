@@ -247,7 +247,7 @@ function createArtifactsStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: tk.line.container,
-      backgroundColor: tk.surface.card,
+      backgroundColor: 'transparent',
     },
     editorTitle: {
       fontSize: rnType.label.size,
