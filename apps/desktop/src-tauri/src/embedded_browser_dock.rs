@@ -19565,22 +19565,38 @@ pub fn embedded_browser_dock_print(app: AppHandle) -> Result<(), String> {
             ICoreWebView2_16, COREWEBVIEW2_PRINT_DIALOG_KIND_BROWSER,
         };
         use windows::core::Interface;
-        let (tx, rx) = std::sync::mpsc::channel::<bool>();
+        let (tx, rx) = std::sync::mpsc::channel::<Result<(), String>>();
         let delivered = wv.with_webview(move |pw| {
-            let ok = (|| -> windows::core::Result<()> {
+            let outcome = (|| -> windows::core::Result<()> {
                 let core = unsafe { pw.controller().CoreWebView2() }?;
                 let core16: ICoreWebView2_16 = core.cast()?;
                 unsafe { core16.ShowPrintUI(COREWEBVIEW2_PRINT_DIALOG_KIND_BROWSER)? };
                 Ok(())
-            })()
-            .is_ok();
-            let _ = tx.send(ok);
+            })();
+            match &outcome {
+                Ok(()) => log::info!("[embedded-browser-dock] [print] ShowPrintUI 原生打印预览已调起"),
+                Err(e) => log::warn!("[embedded-browser-dock] [print] ShowPrintUI 失败,将回退 window.print(): {e}"),
+            }
+            let _ = tx.send(outcome.map_err(|e| e.to_string()));
         });
-        if delivered.is_ok() {
-            if let Ok(true) = rx.recv_timeout(Duration::from_secs(3)) {
-                return Ok(());
+        if let Err(e) = delivered {
+            log::warn!("[embedded-browser-dock] [print] with_webview 调度失败,将回退 window.print(): {e}");
+        } else {
+            match rx.recv_timeout(Duration::from_millis(1500)) {
+                Ok(Ok(())) => return Ok(()),
+                Ok(Err(e)) => {
+                    log::warn!("[embedded-browser-dock] [print] 原生打印预览不可用,将回退 window.print(): {e}");
+                }
+                Err(_) => {
+                    // ShowPrintUI 已在主线程调度后 1.5s 未回传结果,可能正在等待用户操作或
+                    // 主线程尚未回到闭包回调;此时再调用 window.print() 会在用户关闭预览后
+                    // 被排队的第二次打印再弹一次,因此直接视为已调度成功。
+                    log::info!("[embedded-browser-dock] [print] ShowPrintUI 已调度,等待打印预览交互");
+                    return Ok(());
+                }
             }
         }
+        log::info!("[embedded-browser-dock] [print] 回退 window.print()");
     }
     wv.eval("window.print()")
         .map_err(|e| format!("打开打印预览失败: {e}"))

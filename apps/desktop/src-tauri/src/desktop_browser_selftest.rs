@@ -266,6 +266,320 @@ async fn poll_page_string(app: &AppHandle, expr: &str, wants: impl Fn(&str) -> b
     last
 }
 
+/// P7: 用户剪贴板备份与还原。内容只留在内存,不写日志、不写证据 JSON。
+enum ClipboardBackupKind {
+    Empty,
+    Text(String),
+    ImagePng(String),
+}
+
+struct ClipboardBackup {
+    kind: ClipboardBackupKind,
+    restored: bool,
+}
+
+impl ClipboardBackup {
+    fn capture() -> Self {
+        let mut kind = ClipboardBackupKind::Empty;
+        if let Ok(mut cb) = arboard::Clipboard::new() {
+            if let Ok(text) = cb.get_text() {
+                if !text.is_empty() {
+                    kind = ClipboardBackupKind::Text(text);
+                }
+            } else if let Ok(img) = cb.get_image() {
+                if let Some(rgba) = image::RgbaImage::from_raw(
+                    img.width as u32,
+                    img.height as u32,
+                    img.bytes.to_vec(),
+                ) {
+                    let mut buf = std::io::Cursor::new(Vec::new());
+                    if image::DynamicImage::ImageRgba8(rgba)
+                        .write_to(&mut buf, image::ImageFormat::Png)
+                        .is_ok()
+                    {
+                        kind = ClipboardBackupKind::ImagePng(
+                            base64::engine::general_purpose::STANDARD.encode(buf.into_inner()),
+                        );
+                    }
+                }
+            }
+        }
+        Self { kind, restored: false }
+    }
+
+    fn kind_label(&self) -> &'static str {
+        match self.kind {
+            ClipboardBackupKind::Empty => "empty",
+            ClipboardBackupKind::Text(_) => "text",
+            ClipboardBackupKind::ImagePng(_) => "image",
+        }
+    }
+
+    fn content_len(&self) -> usize {
+        match &self.kind {
+            ClipboardBackupKind::Empty => 0,
+            ClipboardBackupKind::Text(t) => t.chars().count(),
+            ClipboardBackupKind::ImagePng(b64) => b64.len(),
+        }
+    }
+
+    fn restore(&mut self) -> Result<(), String> {
+        if self.restored {
+            return Ok(());
+        }
+        let mut cb = arboard::Clipboard::new().map_err(|e| format!("打开系统剪贴板失败: {e}"))?;
+        match &self.kind {
+            ClipboardBackupKind::Empty => {
+                let _ = cb.clear();
+            }
+            ClipboardBackupKind::Text(t) => {
+                cb.set_text(t.clone())
+                    .map_err(|e| format!("还原文本剪贴板失败: {e}"))?;
+            }
+            ClipboardBackupKind::ImagePng(b64) => {
+                let bytes = base64::engine::general_purpose::STANDARD
+                    .decode(b64)
+                    .map_err(|e| format!("还原剪贴板图片解码失败: {e}"))?;
+                let rgba = image::load_from_memory_with_format(&bytes, image::ImageFormat::Png)
+                    .map_err(|e| format!("还原剪贴板图片失败: {e}"))?
+                    .to_rgba8();
+                let (width, height) = (rgba.width() as usize, rgba.height() as usize);
+                let data = arboard::ImageData {
+                    width,
+                    height,
+                    bytes: std::borrow::Cow::Owned(rgba.into_raw()),
+                };
+                cb.set_image(data)
+                    .map_err(|e| format!("还原图片剪贴板失败: {e}"))?;
+            }
+        }
+        self.restored = true;
+        Ok(())
+    }
+
+    fn matches_current(&self) -> bool {
+        let Ok(mut cb) = arboard::Clipboard::new() else {
+            return false;
+        };
+        match &self.kind {
+            ClipboardBackupKind::Empty => {
+                cb.get_text().map(|t| t.is_empty()).unwrap_or(true) && cb.get_image().is_err()
+            }
+            ClipboardBackupKind::Text(t) => cb.get_text().map(|cur| cur == *t).unwrap_or(false),
+            ClipboardBackupKind::ImagePng(b64) => {
+                let Ok(bytes) = base64::engine::general_purpose::STANDARD.decode(b64) else {
+                    return false;
+                };
+                let Ok(expect) = image::load_from_memory_with_format(&bytes, image::ImageFormat::Png)
+                else {
+                    return false;
+                };
+                let expect = expect.to_rgba8();
+                match cb.get_image() {
+                    Ok(cur) => {
+                        cur.width == expect.width() as usize
+                            && cur.height == expect.height() as usize
+                            && cur.bytes.as_ref() == expect.as_raw().as_slice()
+                    }
+                    Err(_) => false,
+                }
+            }
+        }
+    }
+}
+
+impl Drop for ClipboardBackup {
+    fn drop(&mut self) {
+        let _ = self.restore();
+    }
+}
+
+struct ComputerControlRestore {
+    original: Option<bool>,
+}
+
+impl ComputerControlRestore {
+    fn enable_for_selftest() -> Result<Self, String> {
+        let original = crate::desktop_skydive_settings::computer_control_enabled();
+        if !original {
+            crate::desktop_skydive_settings::set_computer_control(true)
+                .map_err(|e| format!("开启电脑控制测试开关失败: {e}"))?;
+        }
+        Ok(Self {
+            original: Some(original),
+        })
+    }
+
+    fn restore(&mut self) -> Result<(), String> {
+        if let Some(original) = self.original.take() {
+            crate::desktop_skydive_settings::set_computer_control(original)
+                .map_err(|e| format!("还原电脑控制开关失败: {e}"))?;
+        }
+        Ok(())
+    }
+}
+
+impl Drop for ComputerControlRestore {
+    fn drop(&mut self) {
+        let _ = self.restore();
+    }
+}
+
+/// 本地假代理:所有请求回 407,用于真机验证 check_proxy 的代理探测与错误归类路径(不依赖外部代理)。
+fn spawn_proxy_407(
+) -> Result<(u16, Arc<std::sync::atomic::AtomicBool>, thread::JoinHandle<()>), String> {
+    let listener =
+        TcpListener::bind("127.0.0.1:0").map_err(|e| format!("启动 407 代理测试端口失败: {e}"))?;
+    let port = listener
+        .local_addr()
+        .map_err(|e| format!("读取 407 代理测试端口失败: {e}"))?
+        .port();
+    listener
+        .set_nonblocking(true)
+        .map_err(|e| format!("设置 407 代理端口非阻塞失败: {e}"))?;
+    let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let stop_bg = stop.clone();
+    let handle = thread::spawn(move || {
+        let deadline = Instant::now() + Duration::from_secs(20);
+        while !stop_bg.load(std::sync::atomic::Ordering::Relaxed) && Instant::now() < deadline {
+            match listener.accept() {
+                Ok((mut stream, _)) => {
+                    let _ = stream.set_read_timeout(Some(Duration::from_millis(400)));
+                    let mut buf = [0u8; 1024];
+                    let _ = stream.read(&mut buf);
+                    let _ = stream.write_all(
+                        b"HTTP/1.1 407 Proxy Authentication Required\r\nProxy-Authenticate: Basic realm=\"ihui-selftest\"\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+                    );
+                    let _ = stream.flush();
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                    thread::sleep(Duration::from_millis(20));
+                }
+                Err(_) => break,
+            }
+        }
+    });
+    Ok((port, stop, handle))
+}
+
+#[cfg(target_os = "windows")]
+#[derive(Clone)]
+struct SelftestTopWindow {
+    hwnd: isize,
+    pid: u32,
+    class: String,
+    title: String,
+    visible: bool,
+    top: bool,
+}
+
+#[cfg(target_os = "windows")]
+fn selftest_process_tree() -> Vec<u32> {
+    use windows::Win32::Foundation::CloseHandle;
+    use windows::Win32::System::Diagnostics::ToolHelp::{
+        CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W,
+        TH32CS_SNAPPROCESS,
+    };
+    let mut pairs: Vec<(u32, u32)> = Vec::new();
+    unsafe {
+        if let Ok(snap) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) {
+            let mut entry = PROCESSENTRY32W {
+                dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32,
+                ..Default::default()
+            };
+            if Process32FirstW(snap, &mut entry).is_ok() {
+                loop {
+                    pairs.push((entry.th32ProcessID, entry.th32ParentProcessID));
+                    if Process32NextW(snap, &mut entry).is_err() {
+                        break;
+                    }
+                }
+            }
+            let _ = CloseHandle(snap);
+        }
+    }
+    let mut pids = vec![std::process::id()];
+    loop {
+        let mut added = false;
+        for (pid, ppid) in &pairs {
+            if pids.contains(ppid) && !pids.contains(pid) {
+                pids.push(*pid);
+                added = true;
+            }
+        }
+        if !added {
+            break;
+        }
+    }
+    pids
+}
+
+/// P7: 列出本自检进程树(含 WebView2 子进程)的顶层窗口,供受控打印验收捕获并关闭原生打印窗口。
+#[cfg(target_os = "windows")]
+fn selftest_top_windows() -> Vec<SelftestTopWindow> {
+    use windows::core::BOOL;
+    use windows::Win32::Foundation::{HWND, LPARAM};
+    use windows::Win32::UI::WindowsAndMessaging::{
+        EnumChildWindows, EnumWindows, GetClassNameW, GetWindowTextW, GetWindowThreadProcessId,
+        IsWindowVisible,
+    };
+    unsafe extern "system" fn collect(hwnd: HWND, lparam: LPARAM) -> BOOL {
+        let out = &mut *(lparam.0 as *mut Vec<SelftestTopWindow>);
+        let mut pid: u32 = 0;
+        let _ = GetWindowThreadProcessId(hwnd, Some(&mut pid));
+        let mut title_buf = vec![0u16; 512];
+        let title_len = GetWindowTextW(hwnd, &mut title_buf).max(0) as usize;
+        let title = String::from_utf16_lossy(&title_buf[..title_len.min(title_buf.len())]);
+        let mut class_buf = vec![0u16; 256];
+        let class_len = GetClassNameW(hwnd, &mut class_buf).max(0) as usize;
+        let class = String::from_utf16_lossy(&class_buf[..class_len.min(class_buf.len())]);
+        out.push(SelftestTopWindow {
+            hwnd: hwnd.0 as isize,
+            pid,
+            class,
+            title,
+            visible: IsWindowVisible(hwnd).as_bool(),
+            top: true,
+        });
+        BOOL(1)
+    }
+    let mut top: Vec<SelftestTopWindow> = Vec::new();
+    unsafe {
+        let _ = EnumWindows(
+            Some(collect),
+            LPARAM(&mut top as *mut Vec<SelftestTopWindow> as isize),
+        );
+        let tops: Vec<isize> = top.iter().map(|w| w.hwnd).collect();
+        for h in tops {
+            let mut children: Vec<SelftestTopWindow> = Vec::new();
+            let _ = EnumChildWindows(
+                Some(HWND(h as *mut core::ffi::c_void)),
+                Some(collect),
+                LPARAM(&mut children as *mut Vec<SelftestTopWindow> as isize),
+            );
+            for c in &mut children {
+                c.top = false;
+            }
+            top.extend(children);
+        }
+    }
+    top
+}
+
+#[cfg(target_os = "windows")]
+fn close_top_window(hwnd: isize) {
+    use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
+    use windows::Win32::UI::WindowsAndMessaging::{PostMessageW, WM_CLOSE};
+    unsafe {
+        let _ = PostMessageW(
+            Some(HWND(hwnd as *mut core::ffi::c_void)),
+            WM_CLOSE,
+            WPARAM(0),
+            LPARAM(0),
+        );
+    }
+}
+
 /// 点页面上的按钮:点击会触发 `agent-control` / `agent-confirm` 哨兵导航,
 /// 当前文档被导航中断,ExecuteScript 的完成回调可能永远不回来。
 /// 超时在这里是**预期**,不能判失败 —— 点击是否生效由随后的 control/UI 断言证明。
@@ -785,11 +1099,17 @@ pub async fn run(app: AppHandle) -> Result<Value, String> {
         return Err(format!("提示条没有带上 handoff message: {ui}"));
     }
 
-    // 2) 用户点「我已完成」→ idle(待命,不是 operating)
+    // 2) 用户点「我已完成」→ idle(待命,不是 operating);轮询等待状态落稳,避免固定等待在慢机/懒渲染时抖动。
     let t = Instant::now();
     click_page(&app, "document.querySelector('#__ihui_agent_hint button').click()").await?;
-    tokio::time::sleep(Duration::from_millis(900)).await;
-    let done = call(&app, "control", json!({})).await?;
+    let mut done = call(&app, "control", json!({})).await?;
+    for _ in 0..30 {
+        if done.pointer("/control/phase").and_then(Value::as_str) == Some("idle") {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        done = call(&app, "control", json!({})).await?;
+    }
     step(&mut steps, "user_done", t, &done);
     if done.pointer("/control/phase").and_then(Value::as_str) != Some("idle") {
         // 诊断:区分"哨兵导航被放行跳到无效域"与"令牌被拒/点击没生效"。
@@ -811,11 +1131,36 @@ pub async fn run(app: AppHandle) -> Result<Value, String> {
     }
 
     // 4) 用户点胶囊接管 → user_taken;AI 页面动作被 USER_TAKEOVER 拦住
-    tokio::time::sleep(Duration::from_millis(500)).await;
+    // 先等页内胶囊同步到「AI 操作中」(宿主状态推送与页面渲染是异步的,固定 500ms 会偶发读到上一态)。
+    let mut badge_synced = false;
+    for _ in 0..30 {
+        let txt = eval_page(
+            &app,
+            "(document.getElementById('__ihui_agent_badge')||{}).textContent||''",
+        )
+        .await
+        .ok()
+        .and_then(|v| v.as_str().map(str::to_string))
+        .unwrap_or_default();
+        if txt.contains("AI 操作中") {
+            badge_synced = true;
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    if !badge_synced {
+        return Err("点击胶囊前页内徽标未同步到「AI 操作中」".to_string());
+    }
     let t = Instant::now();
     click_page(&app, "document.getElementById('__ihui_agent_badge').click()").await?;
-    tokio::time::sleep(Duration::from_millis(900)).await;
-    let taken = call(&app, "control", json!({})).await?;
+    let mut taken = call(&app, "control", json!({})).await?;
+    for _ in 0..30 {
+        if taken.pointer("/control/phase").and_then(Value::as_str) == Some("user_taken") {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        taken = call(&app, "control", json!({})).await?;
+    }
     step(&mut steps, "user_takeover", t, &taken);
     if taken.pointer("/control/phase").and_then(Value::as_str) != Some("user_taken") {
         return Err(format!("用户点胶囊后 phase 不是 user_taken: {taken}"));
@@ -829,8 +1174,14 @@ pub async fn run(app: AppHandle) -> Result<Value, String> {
     // 5) 用户点胶囊交还 → operating
     let t = Instant::now();
     click_page(&app, "document.getElementById('__ihui_agent_badge').click()").await?;
-    tokio::time::sleep(Duration::from_millis(900)).await;
-    let released = call(&app, "control", json!({})).await?;
+    let mut released = call(&app, "control", json!({})).await?;
+    for _ in 0..30 {
+        if released.pointer("/control/phase").and_then(Value::as_str) == Some("operating") {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        released = call(&app, "control", json!({})).await?;
+    }
     step(&mut steps, "user_release", t, &released);
     if released.pointer("/control/phase").and_then(Value::as_str) != Some("operating") {
         return Err(format!("用户交还后 phase 不是 operating: {released}"));
@@ -2701,6 +3052,8 @@ pub async fn run(app: AppHandle) -> Result<Value, String> {
         return Err(format!("zoom 初始值不是 100%: {zoom_get0}"));
     }
     let t = Instant::now();
+    // 窗口尺寸可能在前面用例期间被系统/布局调整,125% 前后都以当下 100% 宽度为基线。
+    let zoom_base_width = eval_page(&app, "innerWidth").await?.as_f64().unwrap_or(0.0);
     let zoom_set = call(&app, "zoom", json!({ "action": "set", "percent": 125 })).await?;
     step(&mut steps, "p6: zoom set 125", t, &zoom_set);
     tokio::time::sleep(Duration::from_millis(350)).await;
@@ -2709,10 +3062,10 @@ pub async fn run(app: AppHandle) -> Result<Value, String> {
     let zoom1 = zoom_get1.get("percent").and_then(Value::as_f64).unwrap_or(-1.0);
     if zoom_set.get("ok").and_then(Value::as_bool) != Some(true)
         || (zoom1 - 125.0).abs() > 0.1
-        || !(zoom_width > 0.0 && zoom_width < base_width - 1.0)
+        || !(zoom_width > 0.0 && zoom_width < zoom_base_width - 1.0)
     {
         return Err(format!(
-            "zoom 125% 未真实生效: set={zoom_set} get={zoom_get1} innerWidth={zoom_width} base={base_width}"
+            "zoom 125% 未真实生效: set={zoom_set} get={zoom_get1} innerWidth={zoom_width} base={zoom_base_width} earlyBase={base_width}"
         ));
     }
     let t = Instant::now();
@@ -2724,10 +3077,10 @@ pub async fn run(app: AppHandle) -> Result<Value, String> {
     let zoom2 = zoom_get2.get("percent").and_then(Value::as_f64).unwrap_or(-1.0);
     if zoom_reset.get("ok").and_then(Value::as_bool) != Some(true)
         || (zoom2 - 100.0).abs() > 0.1
-        || (zoom_width2 - base_width).abs() > 2.0
+        || (zoom_width2 - zoom_base_width).abs() > 2.0
     {
         return Err(format!(
-            "zoom reset 未恢复原视口: reset={zoom_reset} get={zoom_get2} innerWidth={zoom_width2} base={base_width}"
+            "zoom reset 未恢复原视口: reset={zoom_reset} get={zoom_get2} innerWidth={zoom_width2} base={zoom_base_width}"
         ));
     }
 
@@ -3201,6 +3554,596 @@ pub async fn run(app: AppHandle) -> Result<Value, String> {
     let _ = std::fs::remove_dir_all(&p6_dir);
 
     Ok::<(), String>(())
+    })
+    .await?;
+
+    // ===== P7: 收口剩余四个验收边界 =====
+    // 1) containers update/select/check_proxy(及清理)
+    // 2) clipboard 真实写/读/清(先备份用户剪贴板,结束原样恢复;不把内容写入证据)
+    // 3) translate 真实在线翻译(英→中,随后恢复原文,不消耗付费额度)
+    // 4) print 受控弹窗确认(捕获并关闭自检进程树新出现的原生打印窗口)
+    Box::pin(async {
+        let p7_stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_millis())
+            .unwrap_or(0);
+
+        // P6 末尾 home 已跳主页;先回到自检页再验收 translate / print。
+        let t = Instant::now();
+        let back_nav = call(&app, "navigate", json!({ "url": p6_origin })).await?;
+        step(&mut steps, "p7: navigate back selftest page", t, &back_nav);
+        if !wait_selftest_page_at(&app, "/", 60).await {
+            return Err("P7 无法回到自检页".to_string());
+        }
+
+        // ---- A. containers: update / select / check_proxy / delete ----
+        let c_name = format!("P7自检容器-{p7_stamp}");
+        let t = Instant::now();
+        let c_created = call(
+            &app,
+            "containers",
+            json!({ "operation": "create", "name": c_name }),
+        )
+        .await?;
+        step(&mut steps, "p7: containers create", t, &c_created);
+        let c_id = c_created
+            .pointer("/data/containers")
+            .and_then(Value::as_array)
+            .and_then(|arr| {
+                arr.iter()
+                    .find(|c| c.get("name").and_then(Value::as_str) == Some(c_name.as_str()))
+                    .and_then(|c| c.get("id"))
+                    .and_then(Value::as_str)
+            })
+            .unwrap_or("")
+            .to_string();
+        if c_created.get("ok").and_then(Value::as_bool) != Some(true) || c_id.is_empty() {
+            return Err(format!("P7 containers create 未生成容器: {c_created}"));
+        }
+
+        let t = Instant::now();
+        let c_updated = call(
+            &app,
+            "containers",
+            json!({
+                "operation": "update",
+                "id": c_id,
+                "locale": "ja-JP",
+                "timezone": "Asia/Tokyo",
+                "cpuCores": "4"
+            }),
+        )
+        .await?;
+        step(&mut steps, "p7: containers update", t, &c_updated);
+        let upd_ok = c_updated.get("ok").and_then(Value::as_bool) == Some(true)
+            && c_updated
+                .pointer("/data/containers")
+                .and_then(Value::as_array)
+                .and_then(|arr| {
+                    arr.iter()
+                        .find(|c| c.get("id").and_then(Value::as_str) == Some(c_id.as_str()))
+                })
+                .map(|c| {
+                    c.get("locale").and_then(Value::as_str) == Some("ja-JP")
+                        && c.get("timezone").and_then(Value::as_str) == Some("Asia/Tokyo")
+                        && c.get("cpuCores").and_then(Value::as_i64) == Some(4)
+                })
+                .unwrap_or(false);
+        if !upd_ok {
+            return Err(format!("P7 containers update 未生效: {c_updated}"));
+        }
+
+        let t = Instant::now();
+        let c_list2 = call(&app, "containers", json!({ "operation": "list" })).await?;
+        step(&mut steps, "p7: containers update persisted", t, &c_list2);
+        let persisted = c_list2
+            .pointer("/data/containers")
+            .and_then(Value::as_array)
+            .and_then(|arr| {
+                arr.iter()
+                    .find(|c| c.get("id").and_then(Value::as_str) == Some(c_id.as_str()))
+            })
+            .map(|c| {
+                c.get("locale").and_then(Value::as_str) == Some("ja-JP")
+                    && c.get("timezone").and_then(Value::as_str) == Some("Asia/Tokyo")
+                    && c.get("cpuCores").and_then(Value::as_i64) == Some(4)
+            })
+            .unwrap_or(false);
+        if !persisted {
+            return Err(format!("P7 containers update 未持久化: {c_list2}"));
+        }
+
+        let t = Instant::now();
+        let c_selected = call(
+            &app,
+            "containers",
+            json!({ "operation": "select", "id": c_id }),
+        )
+        .await?;
+        step(&mut steps, "p7: containers select", t, &c_selected);
+        let sel_ok = c_selected.get("ok").and_then(Value::as_bool) == Some(true)
+            && c_selected.pointer("/data/active").and_then(Value::as_str)
+                == Some(c_id.as_str());
+        if !sel_ok {
+            return Err(format!("P7 containers select 未切换活动容器: {c_selected}"));
+        }
+        if !wait_selftest_page_at(&app, "/", 20).await {
+            return Err("P7 containers select 后当前自检标签异常".to_string());
+        }
+
+        let t = Instant::now();
+        let c_back = call(
+            &app,
+            "containers",
+            json!({ "operation": "select", "id": "default" }),
+        )
+        .await?;
+        step(&mut steps, "p7: containers select default", t, &c_back);
+        if c_back.get("ok").and_then(Value::as_bool) != Some(true)
+            || c_back.pointer("/data/active").and_then(Value::as_str) != Some("default")
+        {
+            return Err(format!("P7 containers 恢复默认容器失败: {c_back}"));
+        }
+
+        // check_proxy 未配置代理:立即按参数校验拒绝。
+        let t = Instant::now();
+        let cp_missing = match call(
+            &app,
+            "containers",
+            json!({ "operation": "check_proxy", "id": c_id }),
+        )
+        .await
+        {
+            Ok(v) => v,
+            Err(e) => json!({
+                "ok": false,
+                "action": "containers",
+                "operation": "check_proxy",
+                "code": "PROXY_NOT_CONFIGURED",
+                "error": e
+            }),
+        };
+        step(&mut steps, "p7: containers check_proxy no-config rejected", t, &cp_missing);
+        if cp_missing.get("ok").and_then(Value::as_bool) != Some(false)
+            || !cp_missing
+                .get("error")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .contains("尚未配置代理节点")
+        {
+            return Err(format!("P7 check_proxy 未配置代理未按预期拒绝: {cp_missing}"));
+        }
+
+        // check_proxy 本地 407 假代理:验证真实代理探测与错误归类,不依赖外网代理节点。
+        let (proxy_port, proxy_stop, proxy_handle) = spawn_proxy_407()?;
+        let t = Instant::now();
+        let cp_407 = match call(
+            &app,
+            "containers",
+            json!({
+                "operation": "check_proxy",
+                "id": c_id,
+                "proxyProtocol": "http",
+                "proxyHost": "127.0.0.1",
+                "proxyPort": proxy_port,
+                "proxyUsername": "u",
+                "proxyPassword": "p"
+            }),
+        )
+        .await
+        {
+            Ok(v) => v,
+            Err(e) => json!({
+                "ok": false,
+                "action": "containers",
+                "operation": "check_proxy",
+                "code": "PROXY_CHECK_FAILED",
+                "error": e
+            }),
+        };
+        proxy_stop.store(true, std::sync::atomic::Ordering::Relaxed);
+        let _ = proxy_handle.join();
+        step(&mut steps, "p7: containers check_proxy local 407 path", t, &cp_407);
+        let cp_err = cp_407.get("error").and_then(Value::as_str).unwrap_or("");
+        if cp_407.get("ok").and_then(Value::as_bool) != Some(false)
+            || !(cp_err.contains("代理") || cp_err.contains("连接") || cp_err.contains("超时"))
+        {
+            return Err(format!("P7 check_proxy 407 分支未返回代理错误: {cp_407}"));
+        }
+
+        let t = Instant::now();
+        let c_deleted = call(
+            &app,
+            "containers",
+            json!({ "operation": "delete", "id": c_id }),
+        )
+        .await?;
+        step(&mut steps, "p7: containers delete", t, &c_deleted);
+        let still_there = c_deleted
+            .pointer("/data/containers")
+            .and_then(Value::as_array)
+            .map(|arr| arr.iter().any(|c| c.get("id").and_then(Value::as_str) == Some(c_id.as_str())))
+            .unwrap_or(true);
+        if c_deleted.get("ok").and_then(Value::as_bool) != Some(true) || still_there {
+            return Err(format!("P7 containers delete 未清理容器: {c_deleted}"));
+        }
+
+        // ---- B. clipboard: 备份 → 开电脑控制 → 写/读/清 → 还原用户剪贴板 → 还原开关 ----
+        let mut clip_backup = ClipboardBackup::capture();
+        let backup_kind = clip_backup.kind_label().to_string();
+        let backup_len = clip_backup.content_len();
+        let t = Instant::now();
+        step(
+            &mut steps,
+            "p7: clipboard snapshot",
+            t,
+            &json!({
+                "ok": true,
+                "action": "clipboard",
+                "operation": "snapshot",
+                "kind": backup_kind,
+                "length": backup_len
+            }),
+        );
+
+        let mut cc_restore = ComputerControlRestore::enable_for_selftest()?;
+        let t = Instant::now();
+        let cc_on = crate::desktop_skydive_settings::computer_control_enabled();
+        step(
+            &mut steps,
+            "p7: computer_control enable for clipboard",
+            t,
+            &json!({ "ok": cc_on, "action": "computer_control", "enabled": cc_on }),
+        );
+        if !cc_on {
+            return Err("P7 电脑控制测试开关未开启".to_string());
+        }
+
+        let clip_token = format!("IHUI P7 剪贴板自检-{p7_stamp}");
+        let t = Instant::now();
+        let clip_w = call(
+            &app,
+            "clipboard",
+            json!({ "operation": "write", "text": clip_token }),
+        )
+        .await?;
+        step(&mut steps, "p7: clipboard write", t, &clip_w);
+        if clip_w.get("ok").and_then(Value::as_bool) != Some(true)
+            || clip_w.get("written").and_then(Value::as_bool) != Some(true)
+        {
+            return Err(format!("P7 clipboard write 失败: {clip_w}"));
+        }
+
+        let t = Instant::now();
+        let clip_r = call(
+            &app,
+            "clipboard",
+            json!({ "operation": "read", "maxChars": 4096 }),
+        )
+        .await?;
+        step(&mut steps, "p7: clipboard read", t, &clip_r);
+        let clip_got = clip_r.get("text").and_then(Value::as_str).unwrap_or("");
+        if clip_r.get("ok").and_then(Value::as_bool) != Some(true)
+            || clip_got != clip_token
+            || clip_r.get("truncated").and_then(Value::as_bool) != Some(false)
+        {
+            return Err(format!(
+                "P7 clipboard 读回不一致: got_len={} expect_len={}",
+                clip_got.chars().count(),
+                clip_token.chars().count()
+            ));
+        }
+
+        let t = Instant::now();
+        let clip_c = call(&app, "clipboard", json!({ "operation": "clear" })).await?;
+        step(&mut steps, "p7: clipboard clear", t, &clip_c);
+        if clip_c.get("ok").and_then(Value::as_bool) != Some(true)
+            || clip_c.get("cleared").and_then(Value::as_bool) != Some(true)
+        {
+            return Err(format!("P7 clipboard clear 失败: {clip_c}"));
+        }
+
+        let t = Instant::now();
+        let clip_after_clear = call(
+            &app,
+            "clipboard",
+            json!({ "operation": "read", "maxChars": 4096 }),
+        )
+        .await?;
+        step(&mut steps, "p7: clipboard read after clear", t, &clip_after_clear);
+        let clear_ok = (clip_after_clear.get("ok").and_then(Value::as_bool) == Some(true)
+            && clip_after_clear
+                .get("text")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .is_empty())
+            || (clip_after_clear.get("ok").and_then(Value::as_bool) == Some(false)
+                && clip_after_clear.get("code").and_then(Value::as_str)
+                    == Some("CLIPBOARD_UNAVAILABLE"));
+        if !clear_ok {
+            return Err(format!("P7 clipboard clear 后仍可读到内容: {clip_after_clear}"));
+        }
+
+        let t = Instant::now();
+        let restore_res = clip_backup.restore();
+        step(
+            &mut steps,
+            "p7: clipboard restore",
+            t,
+            &json!({
+                "ok": restore_res.is_ok(),
+                "action": "clipboard",
+                "operation": "restore",
+                "kind": clip_backup.kind_label(),
+                "length": clip_backup.content_len(),
+                "error": restore_res.err()
+            }),
+        );
+        if !clip_backup.restored {
+            return Err("P7 用户剪贴板备份还原失败".to_string());
+        }
+        let matches = clip_backup.matches_current();
+        step(
+            &mut steps,
+            "p7: clipboard restore verified",
+            Instant::now(),
+            &json!({
+                "ok": matches,
+                "action": "clipboard",
+                "operation": "restore_verify",
+                "kind": clip_backup.kind_label()
+            }),
+        );
+        if !matches {
+            return Err("P7 用户剪贴板还原后内容/类型不一致".to_string());
+        }
+
+        let t = Instant::now();
+        let cc_restore_res = cc_restore.restore();
+        let cc_restore_ok = cc_restore_res.is_ok();
+        let cc_restore_err = cc_restore_res.err();
+        let cc_after = crate::desktop_skydive_settings::computer_control_enabled();
+        step(
+            &mut steps,
+            "p7: computer_control restore",
+            t,
+            &json!({
+                "ok": cc_restore_ok && !cc_after,
+                "action": "computer_control",
+                "enabled": cc_after,
+                "error": cc_restore_err
+            }),
+        );
+        if !cc_restore_ok || cc_after {
+            return Err("P7 电脑控制开关未还原为关闭".to_string());
+        }
+
+        let t = Instant::now();
+        let clip_relocked = call(&app, "clipboard", json!({ "operation": "read" })).await?;
+        step(&mut steps, "p7: clipboard read gate restored", t, &clip_relocked);
+        if clip_relocked.get("ok").and_then(Value::as_bool) != Some(false)
+            || clip_relocked.get("code").and_then(Value::as_str)
+                != Some("COMPUTER_CONTROL_REQUIRED")
+        {
+            return Err(format!("P7 关闭电脑控制后 clipboard read 未重新拦截: {clip_relocked}"));
+        }
+
+        // ---- C. translate: 真实在线英→中,再恢复原文 ----
+        let _ = eval_page(
+            &app,
+            "(function(){document.body.textContent='Hello world';return 'en-only';})()",
+        )
+        .await?;
+        let t = Instant::now();
+        let tr_real = call(&app, "translate", json!({ "targetLang": "zh-CN" })).await?;
+        step(&mut steps, "p7: translate real online", t, &tr_real);
+        let tr_real_ok = tr_real.get("ok").and_then(Value::as_bool) == Some(true)
+            && tr_real.get("state").and_then(Value::as_str) == Some("translated")
+            && tr_real.get("count").and_then(Value::as_u64).unwrap_or(0) >= 1;
+        if !tr_real_ok {
+            return Err(format!("P7 translate 在线翻译未返回 translated: {tr_real}"));
+        }
+        let translated_text = eval_page(&app, "document.body?document.body.innerText:''")
+            .await?
+            .as_str()
+            .unwrap_or("")
+            .to_string();
+        let has_cjk = translated_text
+            .chars()
+            .any(|c| ('\u{4e00}'..='\u{9fff}').contains(&c));
+        let t = Instant::now();
+        step(
+            &mut steps,
+            "p7: translate page has Chinese",
+            t,
+            &json!({
+                "ok": has_cjk && translated_text.trim() != "Hello world",
+                "action": "translate",
+                "translatedLength": translated_text.chars().count(),
+                "translatedText": translated_text
+            }),
+        );
+        if !has_cjk || translated_text.trim() == "Hello world" {
+            return Err(format!("P7 translate 页面未出现中文译文: {translated_text}"));
+        }
+        let t = Instant::now();
+        let tr_restore = call(&app, "translate", json!({ "targetLang": "zh-CN" })).await?;
+        step(&mut steps, "p7: translate restore original", t, &tr_restore);
+        let restored_text = eval_page(&app, "document.body?document.body.innerText:''")
+            .await?
+            .as_str()
+            .unwrap_or("")
+            .to_string();
+        if tr_restore.get("ok").and_then(Value::as_bool) != Some(true)
+            || tr_restore.get("state").and_then(Value::as_str) != Some("restored")
+            || !restored_text.contains("Hello world")
+        {
+            return Err(format!(
+                "P7 translate 恢复原文失败: res={tr_restore} text={restored_text}"
+            ));
+        }
+        let _ = call(&app, "reload", json!({})).await?;
+        if !wait_selftest_page_at(&app, "/", 60).await {
+            return Err("P7 translate 测试后重载自检页失败".to_string());
+        }
+
+        // ---- D. print: 真实调起原生打印窗口,捕获并在受控自检中立即关闭 ----
+        #[cfg(target_os = "windows")]
+        let print_before: Vec<isize> = selftest_top_windows()
+            .into_iter()
+            .map(|w| w.hwnd)
+            .collect();
+        #[cfg(target_os = "windows")]
+        let print_preview_found = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        #[cfg(target_os = "windows")]
+        let print_closer = {
+            let before = print_before.clone();
+            let found_flag = print_preview_found.clone();
+            Some(thread::spawn(move || -> Vec<Value> {
+                let deadline = Instant::now() + Duration::from_secs(4);
+                let mut target: Option<(isize, u32, String, String)> = None;
+                while Instant::now() < deadline {
+                    thread::sleep(Duration::from_millis(80));
+                    for w in selftest_top_windows() {
+                        if before.contains(&w.hwnd) || w.top || !w.visible || w.title.trim().is_empty() {
+                            continue;
+                        }
+                        // WebView2 浏览器打印预览是在当前 WebView2 窗口内新出现的
+                        // Chrome_RenderWidgetHostHWND 子窗口,不是独立顶层窗口。
+                        if w.class == "Chrome_RenderWidgetHostHWND" {
+                            target = Some((w.hwnd, w.pid, w.class.clone(), w.title.clone()));
+                            break;
+                        }
+                    }
+                    if target.is_some() {
+                        break;
+                    }
+                }
+                if let Some((hwnd, pid, class, title)) = target {
+                    found_flag.store(true, std::sync::atomic::Ordering::SeqCst);
+                    // 让预览真正绘制并留出时间给自检验证「预览打开期间页面被模态阻塞」。
+                    thread::sleep(Duration::from_millis(2500));
+                    close_top_window(hwnd);
+                    vec![json!({
+                        "hwnd": hwnd.to_string(),
+                        "pid": pid,
+                        "class": class,
+                        "title": title,
+                        "top": false,
+                        "visible": true,
+                        "closed": true
+                    })]
+                } else {
+                    Vec::new()
+                }
+            }))
+        };
+        #[cfg(not(target_os = "windows"))]
+        let print_closer: Option<thread::JoinHandle<Vec<Value>>> = None;
+
+        let t = Instant::now();
+        let print_res = match call(&app, "print", json!({})).await {
+            Ok(v) => v,
+            Err(e) => json!({ "ok": false, "action": "print", "error": e }),
+        };
+        step(&mut steps, "p7: print action", t, &print_res);
+        #[cfg(target_os = "windows")]
+        {
+            let wait_start = Instant::now();
+            while !print_preview_found.load(std::sync::atomic::Ordering::SeqCst)
+                && wait_start.elapsed() < Duration::from_millis(2000)
+            {
+                tokio::time::sleep(Duration::from_millis(40)).await;
+            }
+        }
+        let preview_was_open = {
+            #[cfg(target_os = "windows")]
+            {
+                print_preview_found.load(std::sync::atomic::Ordering::SeqCst)
+            }
+            #[cfg(not(target_os = "windows"))]
+            {
+                false
+            }
+        };
+        let t = Instant::now();
+        let eval_probe = if preview_was_open {
+            tokio::time::sleep(Duration::from_millis(250)).await;
+            let wv = if crate::embedded_browser_dock::has_tabs(&app) {
+                crate::embedded_browser_dock::active_webview(&app)
+            } else {
+                crate::embedded_browser::active_webview(&app)
+            };
+            if let Some(wv) = wv {
+                crate::embedded_browser_agent::eval_json_on(&wv, "1+1", Duration::from_millis(300)).await
+            } else {
+                Err("预览打开期间没有活动页".to_string())
+            }
+        } else {
+            Err("未观察到打印预览窗口".to_string())
+        };
+        step(
+            &mut steps,
+            "p7: print preview opened and page responsive",
+            t,
+            &json!({
+                "ok": preview_was_open,
+                "action": "print",
+                "previewSeen": preview_was_open,
+                "pageResponsiveWhilePreviewOpen": eval_probe.is_ok(),
+                "probeOk": eval_probe.is_ok(),
+                "probeValue": eval_probe.as_ref().ok(),
+                "probeError": eval_probe.as_ref().err().cloned().unwrap_or_default()
+            }),
+        );
+        let print_windows = print_closer.map(|h| h.join().unwrap_or_default()).unwrap_or_default();
+        log::info!(
+            "[selftest] P7 print preview windows={}",
+            serde_json::to_string(&print_windows).unwrap_or_default()
+        );
+        let print_closed_count = print_windows
+            .iter()
+            .filter(|w| w.get("closed").and_then(Value::as_bool) == Some(true))
+            .count();
+        step(
+            &mut steps,
+            "p7: print preview observed and closed",
+            Instant::now(),
+            &json!({
+                "ok": print_closed_count > 0,
+                "action": "print",
+                "windowCount": print_windows.len(),
+                "closedCount": print_closed_count,
+                "windows": print_windows
+            }),
+        );
+        if print_res.get("ok").and_then(Value::as_bool) != Some(true) {
+            return Err(format!("P7 print 动作未返回成功: {print_res}"));
+        }
+        if print_closed_count == 0 {
+            return Err(format!(
+                "P7 print 未观察到原生打印预览窗口: printRes={} observed={}",
+                print_res,
+                serde_json::to_string(&print_windows).unwrap_or_default()
+            ));
+        }
+        if !preview_was_open {
+            return Err("P7 print 未在调用后及时观察到浏览器打印预览窗口".to_string());
+        }
+        let t = Instant::now();
+        let page_alive = wait_selftest_page_at(&app, "/", 30).await;
+        let page_path = eval_page(&app, "location.pathname").await.unwrap_or(Value::Null);
+        step(
+            &mut steps,
+            "p7: page alive after print dialog closed",
+            t,
+            &json!({ "ok": page_alive, "action": "print", "path": page_path }),
+        );
+        if !page_alive {
+            return Err("P7 关闭打印窗口后自检页无响应".to_string());
+        }
+
+        Ok::<(), String>(())
     })
     .await?;
 

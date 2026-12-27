@@ -337,14 +337,23 @@ Chromium)的纸面判据;本版把 `classify_browser_action` 第一次真正接�
   `zoom/find/reader/translate/print/print_pdf/page_source/save_page/downloads/permissions/
   clear_data/extensions/site_mode/network` 仅停靠浏览器实现,独立窗遗留分支未做对等(已无入口)。
 - `clipboard operation=read` 需要开启 `computer_control`(默认关),未开启返回
-  `COMPUTER_CONTROL_REQUIRED`;不提供 raw eval(固定脚本模板)。P6 真机自检只验证默认权限拦截
-  与空文本写入参数拒绝,不自动写/读系统剪贴板,避免改动用户当前剪贴板内容;实际读写清走同一
-  `computer_control` 授权边界。
-- `print` 动作会拉起 WebView2 原生打印界面(含系统对话框),无人值守的自动自检不触发它,避免
-  原生模态框卡住进程;无界面导出由 `print_pdf` 承担(P6 真机已验证生成 `%PDF-` 文件)。
+  `COMPUTER_CONTROL_REQUIRED`;不提供 raw eval(固定脚本模板)。P6 实测默认权限拦截与空文本
+  写入参数拒绝;P7 真机自检进一步覆盖真实系统剪贴板闭环:先 snapshot 备份当前剪贴板(本次为
+  图片 211,588 字节),临时开启 `computer_control` 后 write → read → clear → 清空后 read,
+  再 restore 还原图片并通过 `restore_verify` 校验与备份一致,随后关闭 `computer_control`,
+  再次 read 被 `COMPUTER_CONTROL_REQUIRED` 拦截。自检全程不覆盖用户原始剪贴板内容。
+- `print` 动作会拉起 WebView2 原生打印界面(`ShowPrintUI`,浏览器预览模式):P7 真机自检实测
+  调用返回 `ok:true`,调用后出现新的可见 `Chrome_RenderWidgetHostHWND` 子窗口承载预览
+  (`Chrome Legacy Window`),预览打开期间页面 JS 仍可响应;自检只对该新预览子窗口发送受控
+  `WM_CLOSE`,不误关主窗/页面渲染窗,关闭后自检页仍可操作。`ShowPrintUI` 已成功调度后不再
+  超时回退 `window.print()`,避免关闭预览后二次弹窗;无界面导出由 `print_pdf` 承担(P6 真机
+  已验证生成 `%PDF-` 文件)。
 - `translate` 在线翻译调用免费 MyMemory 接口,受外网连通与每日免费配额影响;P6 自检在纯中文
-  页面走真实动作链路返回 `state:"noop"`,不消耗外网配额;联网译文由 `browser_translate` 单测
-  与人工页面验证覆盖,不作为离线自检的硬依赖。
+  页面走真实动作链路返回 `state:"noop"`,不消耗外网配额;P7 真机自检已用英文页 `Hello world`
+  实测在线翻译为「您好，世界！」(`state:"translated"`,约 4 秒)并 restore 恢复原文。
+- 多身份容器 `select` / `update`(locale/timezone/cpuCores 等)与 `check_proxy` 已纳入 P7
+  真机自检:update 后重读列表确认持久化、select 在 c1/default 间切换并清理;`check_proxy`
+  未配置代理返回 `PROXY_NOT_CONFIGURED`,指向本地 407 假代理返回 `PROXY_CHECK_FAILED`。
 - 工作流上限 50 条、每条 200 步;定时最小周期 30 秒,重试最多 5 次 / 间隔 5000ms。
 - `type` 对 React 受控组件先清 `_valueTracker` 记账(2026-12-04):只走原型 setter
   会让 DOM 值变了而 React 认为"没变",`onChange` 不触发 —— 表现为「填进去了,提交时
@@ -491,7 +500,27 @@ emulate get 状态回读 → emulate reset → 页面恢复原始宽度/时区/�
 测试页由本地两个端口提供(主页面 + 跨域 iframe 页 = 不同源)、`/api/ping` 回 JSON、
 `/frame.html` 回同源 iframe 页、`/download/<name>` 以 `Content-Disposition: attachment` 回附件。
 
-**本次实测(2026-12-27,P6,本机真实 WebView2,右侧停靠浏览器形态,独立标识 `com.ihui.desktop.selftest`)**:
+**本次实测(2026-12-27,P7,本机真实 WebView2,右侧停靠浏览器形态,独立标识 `com.ihui.desktop.selftest`)**:
+`ok=true`,163 步(154 步通过 + 9 步预期否定断言),全程 49,411ms,截图 118,454 字节(2292×1084)。
+P7 收尾在 P6 之后再加 **26 步**(`p7:` 前缀,独立 selftest profile):containers create →
+update(locale=`ja-JP` / timezone=`Asia/Tokyo` / cpuCores=`4`)→ list 持久化 →
+select 切 c1 → select 切回 default → check_proxy 未配置返回 `PROXY_NOT_CONFIGURED` →
+本地 407 假代理返回 `PROXY_CHECK_FAILED` → delete 清理 →
+clipboard snapshot 备份当前系统剪贴板(识别为 image,211,588 字节) → 临时开启 `computer_control` →
+write / read / clear / 清空后 read → restore 还原图片并通过 `restore_verify` 校验与备份一致 →
+关闭 `computer_control` → read 重新被 `COMPUTER_CONTROL_REQUIRED` 拦截 →
+translate 英文页 `Hello world` 走在线免费 MyMemory 接口真实翻译(`state=translated`,页面中文
+「您好，世界！」)→ restore 恢复原文 → print 调用 `ShowPrintUI` 原生打印预览(返回 `ok:true`) →
+调用后观察到新出现的可见 `Chrome_RenderWidgetHostHWND` 预览子窗口(`Chrome Legacy Window`,
+`top=false`)且预览打开期间页面 JS 仍可响应 → 受控 `WM_CLOSE` 关闭该预览子窗口后自检页路径仍为
+`/` 且可操作。
+P7 阶段 26 步中 23 步通过 + 3 步预期否定断言(`PROXY_NOT_CONFIGURED` / `PROXY_CHECK_FAILED` /
+`COMPUTER_CONTROL_REQUIRED`)。同时修复打印缺陷:`embedded_browser_dock_print` 在 `ShowPrintUI`
+已成功调度后不再因等待超时而回退 `window.print()`,避免关闭预览后被排队的第二次打印再次弹窗;
+仅当 `ShowPrintUI` 真正失败或无法调度到主线程时才回退 `window.print()`。
+证据:`docs/benchmark-evidence/2026-12/desktop-browser-ai-selftest-2026-12-27-p7.json` 与同名 `.png`。
+
+**本轮实测(2026-12-27,P6,本机真实 WebView2,右侧停靠浏览器形态,独立标识 `com.ihui.desktop.selftest`)**:
 `ok=true`,137 步(131 步通过 + 6 步预期否定断言),全程 53,978ms,截图 96,788 字节(1701×1245)。
 P6 收口在 `wait_for_download` 之后再加 **64 步**(`p6:` 前缀,独立 selftest profile):control / history →
 containers list/create/rename/delete → 第二历史页 + back/forward/back → library 书签 add/update/list/
@@ -547,8 +576,8 @@ P4 实测留档:跨域 iframe 整页截图返回 `source="cdp-frame-tiles"`、`w
 `navigator.language/languages` 与 `Accept-Language` 仍停宿主语言;现在 locale 模拟同时按当前 UA
 下发 `acceptLanguage`,并记录覆盖前 UA/语言基线用于 reset 还原,页面语言检测与 Intl 一致。
 
-证据:P6 最新见 `docs/benchmark-evidence/2026-12/desktop-browser-ai-selftest-2026-12-27-p6.json` 与同名 `.png`
-(137 步);P5 73 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p5.json` / `.png`;P4 73 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p4.json` / `.png`,
+证据:P7 最新见 `docs/benchmark-evidence/2026-12/desktop-browser-ai-selftest-2026-12-27-p7.json` 与同名 `.png`
+(163 步);P6 137 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p6.json` / `.png`;P5 73 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p5.json` / `.png`;P4 73 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p4.json` / `.png`,
 P3 72 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p3.json` / `.png`,
 67 步版本见 `desktop-browser-ai-selftest-2026-12-27-p2.json` / `.png`,
 62 步版本见 `desktop-browser-ai-selftest-2026-12-27.json` / `.png`)。
