@@ -233,7 +233,7 @@ export function WallboardLayout({ headerExtra }: { headerExtra: React.ReactNode 
           ].map((k) => (
             <div
               key={k.label}
-              className="ui-lift wb-panel wb-rise relative overflow-hidden rounded-xl bg-card px-3 py-2"
+              className="ui-lift ui-panel wb-panel wb-rise relative overflow-hidden rounded-xl bg-card px-3 py-2"
             >
               <div className="flex items-center gap-2 text-size-badge tracking-[0.16em] text-muted-foreground">
                 <span className="text-info-text/70">{k.icon}</span>

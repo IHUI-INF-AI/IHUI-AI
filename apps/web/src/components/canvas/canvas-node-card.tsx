@@ -175,7 +175,7 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
         data-accent={node.accent ?? 'neutral'}
         data-tone={tone}
         data-ai-active={aiActive ? 'true' : 'false'}
-        style={{ borderRadius: 'var(--canvas-node-radius, 0.5rem)' }}
+        style={{ borderRadius: 'var(--canvas-node-radius, var(--radius-lg))' }}
         className={cn(
           'group relative flex h-full w-full flex-col overflow-hidden rounded-lg border bg-card text-foreground transition-[border-color,box-shadow] duration-150',
           selected

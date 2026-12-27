@@ -131,7 +131,7 @@ function HotMeta({ topic }: { topic: NewsHotTopic }) {
               ) : (
                 <span
                   key={`${p.sourceId}-${idx}`}
-                  className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-md bg-muted text-badge font-medium text-foreground/70 ring-1 ring-card"
+                  className="ui-chip inline-flex h-3.5 w-3.5 items-center justify-center rounded-md bg-muted text-badge font-medium text-foreground/70 ring-1 ring-card"
                 >
                   {p.name.slice(0, 1)}
                 </span>

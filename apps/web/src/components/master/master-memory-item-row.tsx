@@ -116,7 +116,7 @@ export function MasterMemoryItemRow({
             <TapTarget
               type="submit"
               disabled={editBusy || !draft.trim()}
-              className="rounded-md bg-master-ink px-2 py-0.5 text-size-badge font-medium text-master-card disabled:opacity-50"
+              className="ui-control rounded-md bg-master-ink px-2 py-0.5 text-size-badge font-medium text-master-card disabled:opacity-50"
             >
               {editBusy ? t('editSaving') : t('editSave')}
             </TapTarget>

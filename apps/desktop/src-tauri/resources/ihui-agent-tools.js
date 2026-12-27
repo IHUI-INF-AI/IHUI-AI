@@ -2289,7 +2289,7 @@
       if (labelText) {
         labelEl = document.createElement('div');
         labelEl.textContent = labelText;
-        labelEl.style.cssText = 'position:absolute;left:-3px;top:-26px;display:inline-block;max-width:320px;padding:2px 8px;border-radius:4px;background:#111827;color:#ffffff;font:600 12px/18px system-ui,-apple-system,"Segoe UI",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 8px rgba(0,0,0,0.35);';
+        labelEl.style.cssText = 'position:absolute;left:-3px;top:-26px;display:inline-block;max-width:320px;padding:2px 8px;border-radius:6px;background:#111827;color:#ffffff;font:600 12px/18px system-ui,-apple-system,"Segoe UI",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 8px rgba(0,0,0,0.35);';
         box.appendChild(labelEl);
       }
       st.root.appendChild(box);

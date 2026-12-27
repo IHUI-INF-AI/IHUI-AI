@@ -3645,7 +3645,7 @@ html[data-skin='ink'] nav a.bg-cta::before {
   bottom: 7px;
   width: 2px;
   background: var(--ink-vermilion);
-  border-radius: 1px;
+  border-radius: var(--radius-xs);
 }
 
 html.dark[data-skin='ink'] nav a.bg-cta {
