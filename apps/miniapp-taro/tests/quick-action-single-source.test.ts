@@ -71,6 +71,9 @@ describe('小程序快捷按钮单一实现与旧提示词清理回归锁(2026-1
     const apis = read('apps/miniapp-taro/src/rn-compat/apis.ts')
     expect(apis).toContain('export function useColorScheme()')
     expect(apis).toContain('return useResolvedTheme()')
+    const barrel = read('apps/miniapp-taro/src/rn-compat/index.ts')
+    expect(barrel).toContain("export * from './apis'")
+    expect(barrel).not.toContain('export const Appearance =')
   })
 
   it('五语言包删除旧五连提示词并补齐小程序批改快捷文案(与 RN 单一源逐字一致)', () => {
