@@ -150,7 +150,7 @@ export default function RemotePowerAuditPage() {
       title: tk('colDelay'),
       render: (item) => (
         <span className="text-muted-foreground">
-          {item.delaySec == null
+          {item.delaySec === null || item.delaySec === undefined
             ? tk('delayNone')
             : item.delaySec > 0
               ? tk('seconds', { seconds: item.delaySec })
