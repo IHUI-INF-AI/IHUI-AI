@@ -44810,6 +44810,8 @@
     "groupTeam": "Team & staffing",
     "groupAgentOps": "Agent operations",
     "groupOps": "Operations & planning",
+    "observeGroup": "Insights & settings",
+    "observeOrg": "Organization",
     "more": "More",
     "moreAria": "More workspace entries",
     "audit": "Activity log",
