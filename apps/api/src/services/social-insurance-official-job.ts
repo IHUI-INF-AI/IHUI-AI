@@ -1389,7 +1389,14 @@ function defaultStopDateFor(jobType: string): string {
 }
 
 function buildOfficialJobVars(job: OfficialJobRow): Record<string, string> {
-  const materialPaths = (job.materials ?? []).map((item) => item.path)
+  const materials = job.materials ?? []
+  const materialPaths = materials.map((item) => item.path)
+  const matName = (item: { name?: string | null }) => String(item.name ?? '')
+  // 医保单位网厅两行必传材料按材料名对号入座，不依赖上传顺序（身份证复印件/参保登记表）
+  const medicalIdMaterial =
+    materials.find((item) => /身份证|证件/.test(matName(item)))?.path ?? ''
+  const medicalFormMaterial =
+    materials.find((item) => /登记表|参保登记/.test(matName(item)))?.path ?? ''
   return {
     period: job.periodMonth,
     jobType: job.jobType,
@@ -1397,11 +1404,14 @@ function buildOfficialJobVars(job: OfficialJobRow): Record<string, string> {
     subjectIdCard: job.subjectIdCard ?? '',
     stopReason: job.stopReason ?? '',
     officialStopReason: officialStopReasonFor(job.jobType, job.stopReason),
-    stopNote: job.stopNote ?? '',
+    stopNote:
+      (job.stopNote ?? '').trim() || defaultStopNoteFor(job.jobType, job.stopReason ?? ''),
     stopDate: (job.stopDate ?? '').trim() || defaultStopDateFor(job.jobType),
     material1: materialPaths[0] ?? '',
     material2: materialPaths[1] ?? '',
     material3: materialPaths[2] ?? '',
+    medicalIdMaterial,
+    medicalFormMaterial,
   }
 }
 

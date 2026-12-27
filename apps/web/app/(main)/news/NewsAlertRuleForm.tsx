@@ -127,9 +127,10 @@ export function NewsAlertRuleForm({
         </h3>
         <Button
           variant="bare"
+          size="icon-3xs"
           type="button"
           onClick={onCancel}
-          className="rounded-lg p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          className="text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           aria-label={t('closeFormAria')}
         >
           <X className="h-4 w-4" aria-hidden />

@@ -149,11 +149,27 @@ const HRSS_PERSONNEL_STOP_REASON_MAP: Record<string, string> = {
   其他: '其他原因中断缴费',
 }
 
-/** 把人社代办任务里选的原因换成官方页面上的下拉选项文字;其他渠道原样返回 */
+/**
+ * 医保单位网厅「职工暂停参保」官方页面暂停原因真实选项(2026-12-27 线上页面取证):
+ * 在职人员解除/终止劳动合同、人员统筹范围内转出、人员参军、人员上学、
+ * 人员被判刑收监执行或被劳动教养、人员失踪、停薪留职、人员达到享受待遇条件、
+ * 成建制转出、打印参保凭证、其他原因中断缴费。
+ * 我方简化原因到官方原因的映射集中在这里一份，脚本与页面展示共用。
+ */
+export const MEDICAL_UNIT_STOP_REASON_MAP: Record<string, string> = {
+  个人申请停保: '在职人员解除/终止劳动合同',
+  解除劳动合同: '在职人员解除/终止劳动合同',
+  终止劳动合同: '在职人员解除/终止劳动合同',
+  达到法定退休年龄: '人员达到享受待遇条件',
+  其他: '其他原因中断缴费',
+}
+
+/** 把代办任务里选的原因换成官方页面上的下拉选项文字;其他渠道原样返回 */
 export function officialStopReasonFor(jobType: string, reason: string | null | undefined): string {
   const value = (reason ?? '').trim()
-  if (jobType !== 'personnel_stop') return value
-  return HRSS_PERSONNEL_STOP_REASON_MAP[value] ?? value
+  if (jobType === 'personnel_stop') return HRSS_PERSONNEL_STOP_REASON_MAP[value] ?? value
+  if (jobType === 'medical_stop') return MEDICAL_UNIT_STOP_REASON_MAP[value] ?? value
+  return value
 }
 
 export const STOP_NOTE_HINT: Record<string, string> = {
@@ -167,6 +183,9 @@ export const STOP_NOTE_HINT: Record<string, string> = {
  * 用户未填写备注时前后端都使用这一份，不再让人手抄官方固定话术。
  */
 const STOP_NOTE_DEFAULTS: Record<string, Record<string, string>> = {
+  medical_stop: {
+    个人申请停保: '个人申请停保',
+  },
   resident_medical_stop: {
     其他原因中断缴费: '转参加灵活就业职工保险',
   },
@@ -555,50 +574,112 @@ function personnelStopDraft(): OfficialStep[] {
   ]
 }
 
-function medicalPreamble(): OfficialStep[] {
-  return [
-    { type: 'goto', url: MEDICAL_PORTAL_ENTRY },
-    { type: 'waitFor', expression: "document.readyState === 'complete'", timeoutMs: 30000 },
-    { type: 'assertText', expression: 'document.body.innerText', expect: '单位' },
-  ]
-}
+/** 医保单位网厅首页(单位经办人登录后直接进入;不经登录页,避免清掉当前会话) */
+export const MEDICAL_UNIT_HALL_HOME =
+  'https://wt.hs.ybj.jl.gov.cn:18443/hallUnit/#/Home'
+/** 医保单位网厅待审核数据查询(提交成功后自动复核并留证) */
+export const MEDICAL_UNIT_PENDING_QUERY =
+  'https://wt.hs.ybj.jl.gov.cn:18443/hallUnit/#/check-pending-data'
 
 /**
- * 吉林省医疗保障信息平台网上服务大厅（单位网厅）→ 职工暂停参保（旧版界面文案为「参保人员暂停缴费」）。
- * 官方口径：按证件号码查询 → 列表行内点「减员申报」→ 弹窗填人员信息 → 材料上传 → 提交。
+ * 医保单位网厅首页左侧菜单:若「职工暂停参保」已可见直接通过;否则展开「单位业务」。
+ * waitFor 轮询会反复执行本表达式,所以不会因为菜单已展开再点一次把它收起。
+ */
+const MEDICAL_UNIT_MENU_READY_EXPRESSION =
+  "(() => { const item = __ihuiQueryAll('.el-menu-item').find((el) => __ihuiVisible(el) && __ihuiClean(el.innerText || el.textContent || '') === '职工暂停参保'); if (item) return true; const title = __ihuiQueryAll('.el-submenu__title').find((el) => __ihuiVisible(el) && __ihuiClean(el.innerText || el.textContent || '') === '单位业务'); if (title) { const sub = title.closest('.el-submenu'); if (sub && !sub.classList.contains('is-opened')) { try { title.click(); } catch (e) {} } } return false; })()"
+
+/** 两行必传材料都显示“已上传”才允许提交 */
+const MEDICAL_MATERIALS_UPLOADED_EXPRESSION =
+  "(() => { const rows = __ihuiQueryAll('tr,.el-table__row'); const need = ['有效身份证件复印件','职工医疗保险参保登记表']; return need.every((label) => rows.some((r) => __ihuiVisible(r) && __ihuiClean(r.innerText || r.textContent || '').includes(label) && __ihuiClean(r.innerText || r.textContent || '').includes('已上传'))); })()"
+
+/**
+ * 吉林省医疗保障信息平台网上服务大厅（单位网厅）→ 职工暂停参保。
+ * 2026-12-27 按线上真实页面校准：
+ *   单位网厅首页(#/Home) → 关闭「自主向税务部门申报缴费」等提示 → 展开「单位业务」→
+ *   点「职工暂停参保」→ 关闭提示 → 按证件号码查询 → 行内「减员申报」→
+ *   选择「暂停原因」并填写备注 → 两行材料分别点「上传」走系统文件选择器 →
+ *   提交 → 确认「确定」→ 看到「处理成功！」后到待审核数据查询复核留证。
  */
 function medicalStopDraft(): OfficialStep[] {
   return [
-    ...medicalPreamble(),
-    { type: 'clickAnyText', texts: ['单位业务', '更多服务'] },
-    { type: 'sleep', ms: 1200 },
+    { type: 'goto', url: MEDICAL_UNIT_HALL_HOME },
+    { type: 'waitFor', expression: "document.readyState === 'complete'", timeoutMs: 30000 },
+    { type: 'sleep', ms: 2000 },
+    // 首页可能连续弹两个提示：自主向税务部门申报缴费、未及时缴纳医保费，逐个确定
+    { type: 'clickAnyText', texts: ['确定'], optional: true },
+    { type: 'sleep', ms: 900 },
+    { type: 'clickAnyText', texts: ['确定'], optional: true },
+    { type: 'sleep', ms: 900 },
+    { type: 'clickAnyText', texts: ['确定'], optional: true },
+    { type: 'waitFor', expression: MEDICAL_UNIT_MENU_READY_EXPRESSION, timeoutMs: 30000 },
     { type: 'clickAnyText', texts: ['职工暂停参保', '参保人员暂停缴费'] },
-    { type: 'waitFor', expression: "document.body.innerText.includes('证件号码')", timeoutMs: 30000 },
-    { type: 'typeByLabel', label: '证件号码', value: '${subjectIdCard}' },
-    { type: 'clickText', text: '查询' },
+    { type: 'waitForAnyText', texts: ['证件号码', '参保人员减员申报信息查询', '暂停原因'], timeoutMs: 30000 },
+    { type: 'sleep', ms: 1500 },
+    // 进入业务页后再弹一次自主申报提示
+    { type: 'clickAnyText', texts: ['确定'], optional: true },
+    { type: 'sleep', ms: 800 },
+    { type: 'clickAnyText', texts: ['确定'], optional: true },
     {
       type: 'waitFor',
-      expression: "document.body.innerText.includes('${subjectName}')",
-      timeoutMs: 30000,
+      expression: "__ihuiQueryAll('input').some((el) => __ihuiVisible(el) && !el.disabled && !el.readOnly)",
+      timeoutMs: 20000,
     },
-    // 官方列表行内按钮为「减员申报」，兼容旧版直接点人员姓名进入
-    { type: 'clickAnyText', texts: ['减员申报', '${subjectName}'] },
-    { type: 'sleep', ms: 800 },
+    { type: 'typeByLabel', label: '证件号码', value: '${subjectIdCard}' },
+    { type: 'clickAnyText', texts: ['查询'] },
     {
-      type: 'waitForAnyText',
-      texts: ['人员信息', '减员申报信息', '停保原因', '暂停原因'],
+      type: 'waitFor',
+      expression: "__ihuiText().includes('${subjectName}') && __ihuiText().includes('减员申报')",
       timeoutMs: 30000,
     },
-    { type: 'selectOptionalByLabel', label: '原因', value: '${stopReason}' },
+    { type: 'clickAnyText', texts: ['减员申报'] },
+    { type: 'waitForAnyText', texts: ['暂停原因', '人员信息', '材料上传'], timeoutMs: 30000 },
+    { type: 'selectByLabel', label: '暂停原因', value: '${officialStopReason}' },
     { type: 'typeOptionalByLabel', label: '备注', value: '${stopNote}' },
-    // 官方要求上传加盖公章的《职工基本医疗保险参保登记表》等材料；有材料就自动上传
-    { type: 'uploadFile', index: 0, value: '${material1}', optional: true },
-    { type: 'uploadFile', index: 1, value: '${material2}', optional: true },
-    { type: 'uploadFile', index: 2, value: '${material3}', optional: true },
-    { type: 'clickAnyText', texts: ['提交', '保存'], commit: true },
-    { type: 'waitForAnyText', texts: ['成功', '受理'], timeoutMs: 45000 },
+    // 官方要求两行必传材料：有效身份证件复印件、《职工医疗保险参保登记表》；点上传按钮走系统文件选择器
+    {
+      type: 'uploadFile',
+      label: '有效身份证件复印件',
+      index: 0,
+      value: '${medicalIdMaterial}',
+      uploadMode: 'chooser',
+    },
+    {
+      type: 'uploadFile',
+      label: '职工医疗保险参保登记表',
+      index: 1,
+      value: '${medicalFormMaterial}',
+      uploadMode: 'chooser',
+    },
+    {
+      type: 'uploadFile',
+      index: 2,
+      value: '${material3}',
+      uploadMode: 'chooser',
+      optional: true,
+    },
+    { type: 'waitFor', expression: MEDICAL_MATERIALS_UPLOADED_EXPRESSION, timeoutMs: 30000 },
+    { type: 'sleep', ms: 500 },
+    { type: 'clickAnyText', texts: ['提交'], commit: true },
+    { type: 'sleep', ms: 1200 },
+    // 官方“操作提示：您当前正在进行数据变更操作,请确定是否继续？”确认框
+    { type: 'clickAnyText', texts: ['确定'], commit: true },
+    { type: 'waitForAnyText', texts: ['处理成功'], timeoutMs: 45000 },
+    { type: 'sleep', ms: 600 },
+    // 到官方待审核数据查询复核：页面出现本人待审核记录才算完成并作为办结凭证
+    { type: 'goto', url: MEDICAL_UNIT_PENDING_QUERY },
+    { type: 'waitFor', expression: "document.readyState === 'complete'", timeoutMs: 30000 },
+    {
+      type: 'waitFor',
+      expression: "__ihuiText().includes('${subjectName}') && __ihuiText().includes('待审核')",
+      timeoutMs: 30000,
+    },
+    {
+      type: 'extract',
+      name: 'summary',
+      expression:
+        "(() => { const row = __ihuiQueryAll('tr').find((tr) => __ihuiVisible(tr) && (tr.innerText || '').includes('${subjectName}') && (tr.innerText || '').includes('待审核')); return row ? (row.innerText || '').replace(/\\s+/g, ' ').trim().slice(0, 300) : ''; })()",
+    },
     { type: 'extract', name: 'officialRef', expression: STOP_REF_EXPRESSION, expect: '^[A-Za-z0-9-]{6,}$', optional: true },
-    summaryStep(),
   ]
 }
 
@@ -754,7 +835,7 @@ export function defaultScriptFor(jobType: string): { steps: OfficialStep[]; note
   if (jobType === 'medical_stop') {
     return {
       steps: medicalStopDraft(),
-      note: '医保渠道：吉林省医疗保障信息平台网上服务大厅 → 单位业务 → 职工暂停参保（旧版文案「参保人员暂停缴费」）→ 按证件号码查询 → 点「减员申报」→ 填人员信息并上传加盖公章的《职工基本医疗保险参保登记表》等材料 → 提交。需先用单位经办人账号登录并确认单位；先预检校准再执行。',
+      note: '医保渠道（单位经办人）：用单位经办人账号登录医保单位网厅后，直接进入单位业务首页（#/Home）→ 关闭自主申报/欠费提示 → 展开「单位业务」→「职工暂停参保」→ 按证件号码查询 → 行内「减员申报」→ 选暂停原因、填备注 → 两行必传材料分别点「上传」选择文件 → 提交并确认 → 页面出现「处理成功！」后自动到「待审核数据查询」复核留证。先预检校准再执行。',
     }
   }
   if (jobType === 'flexible_hrss_stop') {

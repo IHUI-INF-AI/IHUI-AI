@@ -62,6 +62,7 @@ export interface OfficialStep {
   timeoutMs?: number
   optional?: boolean
   index?: number
+  uploadMode?: 'direct' | 'chooser'
   commit?: boolean
   expect?: string
 }
@@ -626,13 +627,16 @@ async function runSelectByLabel(
         } catch (e) {}
       }
       const visibleOpts = explicit.filter((el) => __ihuiVisible(el));
-      const hits = visibleOpts
+      const matchOptions = (options) => options
         .map((el) => ({ el, text: __ihuiClean(el.innerText || el.textContent || '') }))
         .filter((x) => x.text && (x.text === want || x.text.includes(want) || want.includes(x.text)))
         .sort((a, b) => (a.text === want ? -1 : 0) - (b.text === want ? -1 : 0) || a.text.length - b.text.length);
+      // Element UI 的下拉在其他弹层/隐藏态时仍响应 Vue click；可见选项优先，找不到时允许命中隐藏态选项
+      let hits = matchOptions(visibleOpts);
+      if (!hits.length) hits = matchOptions(explicit);
       if (!hits.length) {
         const seen = [];
-        for (const el of visibleOpts) {
+        for (const el of (visibleOpts.length ? visibleOpts : explicit)) {
           const t = __ihuiClean(el.innerText || el.textContent || '');
           if (t && t.length <= 40 && !seen.includes(t)) seen.push(t);
         }
@@ -655,6 +659,115 @@ async function runSelectByLabel(
     return { missingOption: picked.slice('MISSING_OPTION:'.length) }
   }
   return { missingOption: '' }
+}
+
+/**
+ * Element UI 等上传组件（.el-upload）不能直接给隐藏 input[type=file] 塞文件，
+ * 必须点击可见的「上传」按钮触发系统文件选择器，再通过 CDP 把本机文件交给
+ * Page.fileChooserOpened 返回的 backendNodeId。上传完成后等页面出现“已上传”。
+ */
+async function uploadByFileChooser(
+  session: CdpSession,
+  step: OfficialStep,
+  value: string,
+): Promise<'OK' | 'MISSING_BUTTON' | 'NO_CHOOSER' | 'NOT_UPLOADED'> {
+  const label = step.label ?? ''
+  const index = Number.isFinite(step.index) ? Number(step.index) : 0
+  await session.send('Page.enable').catch(() => undefined)
+  await session.send('DOM.enable').catch(() => undefined)
+  await session.send('Page.setInterceptFileChooserDialog', { enabled: true }).catch(() => undefined)
+  let off: (() => void) | null = null
+  const chooserPromise = new Promise<{ backendNodeId?: number } | null>((resolve) => {
+    const timer = setTimeout(() => resolve(null), 6000)
+    off = session.onEvent('Page.fileChooserOpened', (params) => {
+      clearTimeout(timer)
+      if (off) off()
+      off = null
+      resolve((params ?? {}) as { backendNodeId?: number })
+    })
+  })
+  try {
+    const clicked = await session.evaluate<string>(
+      `(() => {
+        ${BROWSER_HELPERS}
+        const squeeze = (s) => String(s || '').replace(/\\s+/g, '');
+        const buttons = [];
+        for (const d of __ihuiDocs) {
+          let nodes = [];
+          try { nodes = Array.from(d.querySelectorAll('button,a,[role=button],.el-button,span,div')); } catch (e) {}
+          for (const el of nodes) {
+            if (!__ihuiVisible(el)) continue;
+            const own = squeeze(el.innerText || el.textContent || '');
+            if (own !== '上传' && own !== '继续上传') continue;
+            if (el.querySelector && el.querySelector('button,a,[role=button],.el-button')) continue;
+            const clickable = el.closest('button,a,[role=button],.el-button') || el;
+            if (!buttons.includes(clickable)) buttons.push(clickable);
+          }
+        }
+        const labelText = squeeze(${JSON.stringify(label)});
+        let target = null;
+        if (labelText) {
+          let rows = [];
+          for (const d of __ihuiDocs) {
+            try { rows.push(...Array.from(d.querySelectorAll('tr,.el-table__row,li,.upload-item,div'))); } catch (e) {}
+          }
+          const rowHits = rows
+            .filter((r) => {
+              if (!__ihuiVisible(r)) return false;
+              const t = squeeze(r.innerText || r.textContent || '');
+              return t.includes(labelText) && t.length <= labelText.length + 300;
+            })
+            .sort((a, b) => squeeze(a.innerText || a.textContent).length - squeeze(b.innerText || b.textContent).length);
+          for (const row of rowHits) {
+            const hit = buttons.find((b) => row.contains(b));
+            if (hit) { target = hit; break; }
+          }
+        }
+        if (!target) target = buttons[${JSON.stringify(index)}] || null;
+        if (!target) return 'MISSING_BUTTON';
+        try { target.scrollIntoView({ block: 'center' }); } catch (e) {}
+        target.click();
+        return 'OK';
+      })()`,
+      15000,
+      { noEarlyRetry: true },
+    )
+    if (clicked !== 'OK') return 'MISSING_BUTTON'
+    const chooser = await chooserPromise
+    if (!chooser || typeof chooser.backendNodeId !== 'number') return 'NO_CHOOSER'
+    await session.send('DOM.setFileInputFiles', {
+      files: [value],
+      backendNodeId: chooser.backendNodeId,
+    })
+    const deadline = Date.now() + 15000
+    while (Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 400))
+      const uploaded = await session
+        .evaluate<boolean>(
+          `(() => {
+            ${BROWSER_HELPERS}
+            const label = __ihuiClean(${JSON.stringify(label)});
+            if (label) {
+              const rows = __ihuiQueryAll('tr,.el-table__row,li,.upload-item,div');
+              return rows.some((r) => {
+                if (!__ihuiVisible(r)) return false;
+                const t = __ihuiClean(r.innerText || r.textContent || '');
+                return t.includes(label) && t.includes('已上传');
+              });
+            }
+            return __ihuiText().includes('已上传');
+          })()`,
+          5000,
+          { noEarlyRetry: true },
+        )
+        .catch(() => false)
+      if (uploaded) return 'OK'
+    }
+    return 'NOT_UPLOADED'
+  } finally {
+    if (off) off()
+    await session.send('Page.setInterceptFileChooserDialog', { enabled: false }).catch(() => undefined)
+  }
 }
 
 export async function runSteps(
@@ -1002,6 +1115,26 @@ export async function runSteps(
               break
             }
             throw new StepError('要上传的参保材料文件不存在', index, step.type)
+          }
+          if (step.uploadMode === 'chooser') {
+            const uploaded = await uploadByFileChooser(session, step, value)
+            if (uploaded !== 'OK') {
+              if (step.optional && uploaded === 'MISSING_BUTTON') {
+                log.push(`${label} 页面没有匹配的上传按钮,已跳过`)
+                break
+              }
+              const reasons: Record<string, string> = {
+                MISSING_BUTTON: step.label
+                  ? `页面上找不到“${step.label}”所在行的上传按钮`
+                  : '页面上找不到上传按钮',
+                NO_CHOOSER: '点击上传按钮后没有弹出系统文件选择器',
+                NOT_UPLOADED: '材料选择后官方页面没有显示“已上传”',
+              }
+              throw new StepError(reasons[uploaded] ?? '材料上传未完成', index, step.type)
+            }
+            log.push(`${label} 已点击上传按钮并完成材料上传`)
+            await new Promise((resolve) => setTimeout(resolve, 400))
+            break
           }
           const objectId = await session.evaluateObject(
             `(() => {

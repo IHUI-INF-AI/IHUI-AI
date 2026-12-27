@@ -175,23 +175,22 @@ export function SearchPanel() {
   }
 
   const toggleBtn = (active: boolean) =>
-    cn(
-      'rounded p-1 transition-colors',
-      active ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/50',
-    )
+    cn(active ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/50')
 
   return (
     <div className="flex w-72 shrink-0 flex-col bg-muted/20">
       <div className="flex items-center gap-1 px-2 py-1.5">
-        <TapTarget
+        <Button
+          variant="bare"
+          size="icon-3xs"
           onClick={() => setShowReplace(!showReplace)}
-          className="rounded-md p-1 text-muted-foreground hover:bg-muted/50"
+          className="text-muted-foreground hover:bg-muted/50"
           aria-label={t('searchPanel.toggleReplace')}
         >
           <ChevronRight
             className={cn('h-3 w-3 transition-transform', showReplace && 'rotate-90')}
           />
-        </TapTarget>
+        </Button>
         <div className="flex-1">
           {/* 全项目统一搜索框(共享 SearchInput 圆角输入井) */}
           <SearchInput
@@ -202,27 +201,36 @@ export function SearchPanel() {
             size="sm"
           />
         </div>
-        <button
+        <Button
+          variant="bare"
+          size="icon-3xs"
+          type="button"
           onClick={() => setCaseSensitive(!caseSensitive)}
           className={toggleBtn(caseSensitive)}
           aria-label={t('searchPanel.caseSensitive')}
         >
           <CaseSensitive className="h-3.5 w-3.5" />
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="bare"
+          size="icon-3xs"
+          type="button"
           onClick={() => setWholeWord(!wholeWord)}
           className={toggleBtn(wholeWord)}
           aria-label={t('searchPanel.wholeWord')}
         >
           <WholeWord className="h-3.5 w-3.5" />
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="bare"
+          size="icon-3xs"
+          type="button"
           onClick={() => setUseRegex(!useRegex)}
           className={toggleBtn(useRegex)}
           aria-label={t('searchPanel.useRegex')}
         >
           <Regex className="h-3.5 w-3.5" />
-        </button>
+        </Button>
       </div>
 
       {showReplace && (
@@ -236,18 +244,22 @@ export function SearchPanel() {
               className="w-full rounded-md border border-line-container bg-background py-1 pl-7 pr-2 text-label h-auto"
             />
           </div>
-          <TapTarget
-            className="rounded-md p-1 text-muted-foreground hover:bg-muted/50"
+          <Button
+            variant="bare"
+            size="icon-3xs"
+            className="text-muted-foreground hover:bg-muted/50"
             aria-label={t('searchPanel.replace')}
           >
             <Replace className="h-3.5 w-3.5" />
-          </TapTarget>
-          <TapTarget
-            className="rounded-md p-1 text-muted-foreground hover:bg-muted/50"
+          </Button>
+          <Button
+            variant="bare"
+            size="icon-3xs"
+            className="text-muted-foreground hover:bg-muted/50"
             aria-label={t('searchPanel.replaceAll')}
           >
             <ReplaceAll className="h-3.5 w-3.5" />
-          </TapTarget>
+          </Button>
         </div>
       )}
 

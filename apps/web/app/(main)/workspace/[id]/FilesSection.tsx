@@ -31,9 +31,12 @@ interface Props {
   onRefreshFiles?: () => Promise<void>
   deleteErrorMessage?: string
   downloadingId: string | null
+  copyingId?: string | null
   onFiles: (files: File[]) => void
   onDownload: (file: FileItem) => void
   onDelete: (file: FileItem) => void
+  onRename?: (file: FileItem) => void
+  onCopy?: (file: FileItem) => void
   onPreview: (file: FileItem) => void
   onConvertMarkdown?: (file: FileItem) => void
   convertingId?: string | null
@@ -54,9 +57,12 @@ export function FilesSection({
   onRefreshFiles,
   deleteErrorMessage,
   downloadingId,
+  copyingId,
   onFiles,
   onDownload,
   onDelete,
+  onRename,
+  onCopy,
   onPreview,
   onConvertMarkdown,
   convertingId,
@@ -157,8 +163,11 @@ export function FilesSection({
           <FileList
             files={files ?? []}
             downloadingId={downloadingId}
+            copyingId={copyingId}
             onDownload={onDownload}
             onDelete={onDelete}
+            onRename={onRename}
+            onCopy={onCopy}
             onPreview={onPreview}
             onConvertMarkdown={onConvertMarkdown}
             convertingId={convertingId}

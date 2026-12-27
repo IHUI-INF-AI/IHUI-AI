@@ -26,7 +26,7 @@ import {
 } from 'lucide-react'
 import { ChevronDown } from '@/components/icons/lucide-safe'
 
-import { Loading, Card, CardContent, StatCard as UiStatCard } from '@ihui/ui-react'
+import { Loading, Card, CardContent, StatCard as UiStatCard, Button } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
@@ -251,15 +251,17 @@ export function MarkingHistoryPanel() {
                     })}
                   </span>
                 </span>
-                <button
+                <Button
+                  variant="bare"
+                  size="icon-2xs"
                   type="button"
                   onClick={() => void handleDelete(rec.id)}
                   disabled={deletingId === rec.id}
                   aria-label={t('historyDelete')}
-                  className="rounded-md p-1.5 text-muted-foreground transition-colors hover:text-rose-600 disabled:opacity-50"
+                  className="text-muted-foreground transition-colors hover:text-rose-600 disabled:opacity-50"
                 >
                   <Trash2 className="h-4 w-4" />
-                </button>
+                </Button>
               </div>
 
               {open ? (

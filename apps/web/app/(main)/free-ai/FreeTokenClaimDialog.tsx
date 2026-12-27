@@ -40,7 +40,7 @@ import {
   type FreeTokenOffer,
 } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
-import { Loading, Button, TapTarget } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 
 /** 还在跑（含停着等人）的状态。 */
@@ -159,14 +159,16 @@ export function FreeTokenClaimDialog({ offer, onClose, onClaimed }: Props) {
               <h3 className="truncate section-title-sm">{t('claimAgentTitle')}</h3>
             </Tooltip>
           </div>
-          <TapTarget
+          <Button
+            variant="bare"
+            size="icon-3xs"
             type="button"
             onClick={onClose}
             aria-label={t('claimAgentClose')}
-            className="rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <X className="h-4 w-4" />
-          </TapTarget>
+          </Button>
         </header>
 
         {(capability || offer.agentClaim?.capability) && (

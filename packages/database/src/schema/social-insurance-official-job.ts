@@ -134,6 +134,8 @@ export interface OfficialStep {
   optional?: boolean
   /** 上传承控件的序号(从 0 开始,默认 0) */
   index?: number
+  /** 材料上传方式:direct=直接给 input[type=file] 挂文件(默认);chooser=点击官方「上传」按钮并接管系统文件选择器(Element UI 等) */
+  uploadMode?: 'direct' | 'chooser'
   /** 最终提交类步骤,预检时在它之前停住,不发送业务申请 */
   commit?: boolean
   /** assertText 期望包含的文本,或 extract 结果必须匹配的正则 */

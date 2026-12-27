@@ -231,6 +231,19 @@ export async function updateFileStorage(
 }
 
 /**
+ * 重命名文件（P16，2026-12-27 立）：只改展示名，不动磁盘 blob 路径与版本链。
+ * 返回更新后的行；文件被并发永久删除时返回 undefined，由路由按 404 处理。
+ */
+export async function updateFileName(id: string, name: string): Promise<File | undefined> {
+  const rows = await db
+    .update(files)
+    .set({ name })
+    .where(eq(files.id, id))
+    .returning()
+  return rows[0]
+}
+
+/**
  * 统计项目下文件数量（不含回收站）。
  */
 export async function countFilesByProject(projectId: string): Promise<number> {

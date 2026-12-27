@@ -10,7 +10,7 @@ import { useIDEWorkspace } from '@/stores/ide-workspace'
 import { runCommand } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
 import { Play, Plus, Terminal, Globe, Bug, Check, History } from 'lucide-react'
-import { CloseButton, TapTarget, Button, Input } from '@ihui/ui-react'
+import { CloseButton, Button, Input } from '@ihui/ui-react'
 
 type ConfigType = 'node' | 'python' | 'web' | 'terminal'
 
@@ -121,16 +121,18 @@ export function ApplicationsPanel() {
     <div className="flex w-72 shrink-0 flex-col bg-muted/20">
       <div className="flex items-center gap-1 px-2 py-1.5">
         <span className="text-label font-medium">{t('applications.title')}</span>
-        <TapTarget
+        <Button
+          variant="bare"
+          size="icon-3xs"
           onClick={() => setShowForm(!showForm)}
           className={cn(
-            'ml-auto rounded-md p-1 transition-colors',
+            'ml-auto transition-colors',
             showForm ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/50',
           )}
           aria-label={t('applications.newConfig')}
         >
           <Plus className="h-3.5 w-3.5" />
-        </TapTarget>
+        </Button>
       </div>
 
       {showForm && (
@@ -202,20 +204,24 @@ export function ApplicationsPanel() {
                 <div className="truncate text-label text-muted-foreground">{config.command}</div>
               </div>
               <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
-                <TapTarget
+                <Button
+                  variant="bare"
+                  size="icon-3xs"
                   onClick={() => runConfig(config)}
-                  className="rounded-md p-1 text-green-600 hover:bg-muted/50"
+                  className="text-green-600 hover:bg-muted/50"
                   aria-label={t('applications.run')}
                 >
                   <Play className="h-3.5 w-3.5" />
-                </TapTarget>
-                <TapTarget
+                </Button>
+                <Button
+                  variant="bare"
+                  size="icon-3xs"
                   onClick={() => runConfig(config)}
-                  className="rounded-md p-1 text-amber-600 hover:bg-muted/50"
+                  className="text-amber-600 hover:bg-muted/50"
                   aria-label={t('applications.debug')}
                 >
                   <Bug className="h-3.5 w-3.5" />
-                </TapTarget>
+                </Button>
               </div>
             </div>
           )

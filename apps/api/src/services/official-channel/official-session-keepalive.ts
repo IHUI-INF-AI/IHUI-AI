@@ -639,8 +639,15 @@ async function waitForMedicalLoggedIn(session: CdpSession, timeoutMs = 12_000): 
 }
 
 /** 把服务端已刷新的医保 Cookie 同步到内置浏览器页面并确认页面仍保持登录态 */
+/** 医保单位网厅页面(单位经办人登录的 /hallUnit/ 路由)不参与个人网厅保活,避免被切到 personLogin */
+export function isMedicalUnitHallUrl(url: string): boolean {
+  return /\/hallUnit(?:\/|$|#)/i.test(url)
+}
+
 async function syncMedicalCookiesToBrowser(payload: OfficialSessionPayload): Promise<boolean> {
-  const targets = await findChannelTargets('medical')
+  const targets = (await findChannelTargets('medical')).filter(
+    (target) => !isMedicalUnitHallUrl(target.url),
+  )
   const target = targets[0]
   if (!target) return false
   let session: CdpSession | null = null
@@ -814,7 +821,19 @@ async function tryMedicalPageFallback(
 async function runMedicalKeepalive(): Promise<OfficialKeepaliveChannelResult> {
   const startedAt = Date.now()
   const payload = await currentMedicalPayload()
-  const targets = await findChannelTargets('medical')
+  const allTargets = await findChannelTargets('medical')
+  const unitHallTargets = allTargets.filter((target) => isMedicalUnitHallUrl(target.url))
+  const targets = allTargets.filter((target) => !isMedicalUnitHallUrl(target.url))
+  // 医保单位网厅与个人网厅同域但登录体系不同：单位业务页打开时绝不能被个人网厅保活导航走
+  if (targets.length === 0 && unitHallTargets.length > 0) {
+    return {
+      channel: 'medical',
+      action: 'skipped',
+      ok: true,
+      message: '检测到医保单位网厅页面，本轮跳过个人网厅保活，避免切走单位业务页',
+      durationMs: Date.now() - startedAt,
+    }
+  }
   if (targets.length === 0) {
     const server = await tryServerMedicalRefresh(payload, startedAt)
     if (server.result) return server.result

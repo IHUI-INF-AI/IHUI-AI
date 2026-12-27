@@ -75,7 +75,7 @@ import { DispatchSubagentDialog } from '@/components/ai/dispatch-subagent-dialog
 import type { BackgroundAgent, SwarmData } from '@/components/ai/types'
 import type { SubagentDispatch } from '@ihui/shared/subagents'
 import type { AiPanelToolTabKey } from '@ihui/shared/canvas/registry'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 
 /** Trace 面板数据由本地消息派生(AgentTraceViewer 契约) */
 interface TraceData {
@@ -281,15 +281,17 @@ function TaskCenterOverlay() {
     >
       <div className="flex shrink-0 items-center justify-between gap-2 px-3 py-2">
         <span className="section-title-sm">{tCenter('panelTitle')}</span>
-        <TapTarget
+        <Button
+          variant="bare"
+          size="icon-2xs"
           type="button"
           data-testid="task-center-close"
           aria-label={tCenter('close')}
           onClick={() => toolsPanelStore.getState().closePanel()}
-          className="rounded-md p-1.5 text-muted-foreground transition-colors hover:text-foreground"
+          className="text-muted-foreground transition-colors hover:text-foreground"
         >
           <X className="h-4 w-4" />
-        </TapTarget>
+        </Button>
       </div>
       <div data-testid="task-center-focus" className="min-h-0 flex-1 overflow-y-auto p-3">
         <TaskCenterPanel hideHeader />

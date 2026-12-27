@@ -14,7 +14,14 @@ import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt } from '@/components/common'
 
 import { useAuthStore } from '@/stores/auth'
+import { toast } from '@/components/common'
 import type { FileItem } from '@/components/workspace/file-list'
+import {
+  copyWorkspaceFile,
+  fileBaseName,
+  renameWorkspaceFile,
+} from '@/components/workspace/file-actions'
+import { RenameFileDialog } from '@/components/workspace/rename-file-dialog'
 
 import { ProjectHeader } from './ProjectHeader'
 import { FilesSection } from './FilesSection'
@@ -76,6 +83,8 @@ export default function ProjectDetailPage() {
   const [convertError, setConvertError] = React.useState<string>()
   const [markdownResult, setMarkdownResult] = React.useState<MarkdownResult | null>(null)
   const [preview, setPreview] = React.useState<PreviewState | null>(null)
+  const [renamingFile, setRenamingFile] = React.useState<FileItem | null>(null)
+  const [copyingId, setCopyingId] = React.useState<string | null>(null)
 
   const uploadMutation = useMutation({
     mutationFn: (file: File) => uploadFile(projectId, file, t('uploadFailed')),
@@ -142,6 +151,36 @@ export default function ProjectDetailPage() {
     void confirmDialog({ title: t('deleteConfirm', { name: file.name }) }).then((ok) => {
       if (ok) deleteMutation.mutate(file.id)
     })
+  }
+
+  const refreshWorkspaceFiles = (): void => {
+    void queryClient.invalidateQueries({ queryKey: ['workspace', 'files', projectId] })
+    void queryClient.invalidateQueries({ queryKey: ['workspace', 'projects'] })
+  }
+
+  const handleRenameSubmit = async (nextName: string): Promise<void> => {
+    if (!renamingFile) return
+    const updated = await renameWorkspaceFile(renamingFile.id, nextName)
+    setRenamingFile(null)
+    refreshWorkspaceFiles()
+    toast.success(t('renameSuccess', { name: updated.name }))
+  }
+
+  const handleCopy = async (file: FileItem): Promise<void> => {
+    if (copyingId) return
+    setCopyingId(file.id)
+    try {
+      const copied = await copyWorkspaceFile(
+        file.id,
+        t('copyName', { name: fileBaseName(file.name) }),
+      )
+      refreshWorkspaceFiles()
+      toast.success(t('copySuccess', { name: copied.name }))
+    } catch {
+      toast.error(t('copyFailed'))
+    } finally {
+      setCopyingId(null)
+    }
   }
 
   // 2026-09-08:转 Markdown(anydoc 引擎)。成功弹结果窗(渲染+复制+下载 .md +
@@ -222,9 +261,12 @@ export default function ProjectDetailPage() {
           deleteMutation.isError ? toUserFriendlyMessage(deleteMutation.error) : undefined
         }
         downloadingId={downloadingId}
+        copyingId={copyingId}
         onFiles={handleFiles}
         onDownload={handleDownload}
         onDelete={handleDelete}
+        onRename={setRenamingFile}
+        onCopy={handleCopy}
         onPreview={handlePreview}
         onConvertMarkdown={handleConvertMarkdown}
         convertingId={convertingId}
@@ -234,6 +276,15 @@ export default function ProjectDetailPage() {
       <AIWorkspaceTabs />
 
       <PreviewDialog preview={preview} projectId={projectId} onClose={closePreview} />
+
+      <RenameFileDialog
+        open={!!renamingFile}
+        fileName={renamingFile?.name ?? ''}
+        onOpenChange={(open) => {
+          if (!open) setRenamingFile(null)
+        }}
+        onSubmit={handleRenameSubmit}
+      />
 
       <MarkdownResultDialog result={markdownResult} onClose={() => setMarkdownResult(null)} />
     </div>

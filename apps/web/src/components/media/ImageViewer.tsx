@@ -16,7 +16,7 @@ import {
   ChevronRight,
   ImageOff,
 } from 'lucide-react'
-import { Loading, CloseButton, Button, TapTarget } from '@ihui/ui-react'
+import { Loading, CloseButton, Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 // CSP img-src 收窄后,所有外部 http(s) 图片必须走同源代理 /api/media/image,否则被 CSP 拦
 import { toMediaImageUrl } from '@/lib/media-proxy'
@@ -134,35 +134,43 @@ export function ImageViewer({
 
   const controls = (
     <div className="flex items-center gap-1 rounded-md bg-black/60 p-1">
-      <TapTarget
+      <Button
+        variant="bare"
+        size="icon-2xs"
         onClick={() => setZoom((z) => Math.max(0.5, z - 0.25))}
         aria-label={t('zoomOut')}
-        className="rounded-md p-1.5 text-white hover:bg-white/20"
+        className="text-white hover:bg-white/20"
       >
         <ZoomOut className="h-4 w-4" />
-      </TapTarget>
+      </Button>
       <span className="px-1 text-label text-white">{Math.round(zoom * 100)}%</span>
-      <TapTarget
+      <Button
+        variant="bare"
+        size="icon-2xs"
         onClick={() => setZoom((z) => Math.min(3, z + 0.25))}
         aria-label={t('zoomIn')}
-        className="rounded-md p-1.5 text-white hover:bg-white/20"
+        className="text-white hover:bg-white/20"
       >
         <ZoomIn className="h-4 w-4" />
-      </TapTarget>
-      <TapTarget
+      </Button>
+      <Button
+        variant="bare"
+        size="icon-2xs"
         onClick={() => setRotation((r) => r + 90)}
         aria-label={t('rotate')}
-        className="rounded-md p-1.5 text-white hover:bg-white/20"
+        className="text-white hover:bg-white/20"
       >
         <RotateCw className="h-4 w-4" />
-      </TapTarget>
-      <TapTarget
+      </Button>
+      <Button
+        variant="bare"
+        size="icon-2xs"
         onClick={() => openFullscreen()}
         aria-label={t('fullscreen')}
-        className="rounded-md p-1.5 text-white hover:bg-white/20"
+        className="text-white hover:bg-white/20"
       >
         <Maximize className="h-4 w-4" />
-      </TapTarget>
+      </Button>
     </div>
   )
 

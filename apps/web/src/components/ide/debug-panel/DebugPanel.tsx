@@ -14,7 +14,7 @@ import { useIDEWorkspace } from '@/stores/ide-workspace'
 import { useDebugStore } from '@/stores/debug'
 import { cn } from '@/lib/utils'
 import { Play, Square, SkipForward, ArrowDown, ArrowUp, RotateCcw } from 'lucide-react'
-import { Loading } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import {
   launchDebugSession,
   setBreakpoints as setBreakpointsApi,
@@ -82,9 +82,7 @@ export function DebugPanel() {
       watches.map((expr, i) =>
         evaluateExpression(sessionId, expr, currentFrameId ?? undefined)
           .then((r) => [i, r.result] as const)
-          .catch(
-            (e: unknown) => [i, `Error: ${toUserFriendlyMessage(e)}`] as const,
-          ),
+          .catch((e: unknown) => [i, `Error: ${toUserFriendlyMessage(e)}`] as const),
       ),
     ).then((entries) => {
       if (cancelled) return
@@ -262,13 +260,15 @@ export function DebugPanel() {
   }
 
   const ctrlBtn =
-    'rounded p-1 transition-colors hover:bg-muted/50 disabled:opacity-50 disabled:pointer-events-none'
+    'transition-colors hover:bg-muted/50 disabled:opacity-50 disabled:pointer-events-none'
   const spinner = <Loading iconOnly size="md" className="h-3.5 w-3.5" />
 
   return (
     <div className="flex w-72 shrink-0 flex-col bg-muted/20">
       <div className="flex items-center gap-1 px-2 py-1.5">
-        <button
+        <Button
+          variant="bare"
+          size="icon-3xs"
           onClick={onPlay}
           disabled={loading}
           className={cn(
@@ -278,54 +278,66 @@ export function DebugPanel() {
           aria-label={t('debug.start')}
         >
           {loading && debugState === 'stopped' ? spinner : <Play className="h-3.5 w-3.5" />}
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="bare"
+          size="icon-3xs"
           disabled={loading}
           className={cn(ctrlBtn, 'text-amber-600')}
           aria-label={t('debug.pause')}
         >
           <Square className="h-3.5 w-3.5" />
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="bare"
+          size="icon-3xs"
           onClick={onStop}
           disabled={loading}
           className={cn(ctrlBtn, 'text-red-600')}
           aria-label={t('debug.stop')}
         >
           <Square className="h-3.5 w-3.5" />
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="bare"
+          size="icon-3xs"
           onClick={() => onStep('next')}
           disabled={loading || !sessionId}
           className={cn(ctrlBtn, 'text-muted-foreground')}
           aria-label={t('debug.stepOver')}
         >
           <SkipForward className="h-3.5 w-3.5" />
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="bare"
+          size="icon-3xs"
           onClick={() => onStep('stepIn')}
           disabled={loading || !sessionId}
           className={cn(ctrlBtn, 'text-muted-foreground')}
           aria-label={t('debug.stepInto')}
         >
           <ArrowDown className="h-3.5 w-3.5" />
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="bare"
+          size="icon-3xs"
           onClick={() => onStep('stepOut')}
           disabled={loading || !sessionId}
           className={cn(ctrlBtn, 'text-muted-foreground')}
           aria-label={t('debug.stepOut')}
         >
           <ArrowUp className="h-3.5 w-3.5" />
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="bare"
+          size="icon-3xs"
           onClick={onPlay}
           disabled={loading || !sessionId}
           className={cn(ctrlBtn, 'text-muted-foreground')}
           aria-label={t('debug.restart')}
         >
           <RotateCcw className="h-3.5 w-3.5" />
-        </button>
+        </Button>
         <div className={cn('ml-auto flex items-center gap-1 text-label font-medium', meta.text)}>
           {loading && debugState !== 'stopped' ? (
             spinner

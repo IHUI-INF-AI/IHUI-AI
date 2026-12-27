@@ -8,13 +8,20 @@ import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Eye, FolderOpen, Loader2, Plus } from 'lucide-react'
+import { Copy, Eye, FolderOpen, Loader2, Pencil, Plus } from 'lucide-react'
 import {
   Button,
   Card,
   CardContent,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
+import { toast } from '@/components/common'
+import {
+  copyWorkspaceFile,
+  fileBaseName,
+  renameWorkspaceFile,
+} from '@/components/workspace/file-actions'
+import { RenameFileDialog } from '@/components/workspace/rename-file-dialog'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { formatDateOnly } from '@/lib/date-utils'
 import type { FileViewerTarget } from '@/components/media/file-viewer-dialog'
@@ -99,6 +106,7 @@ const formatSize = formatFileSize
 export function ProjectFilesSection() {
   const t = useTranslations('docs.projectFiles')
   const tc = useTranslations('officeCreate')
+  const tw = useTranslations('workspace')
   const { allow } = useAuthGate()
   const queryClient = useQueryClient()
   // AI 修订稿保存成功后由 ai-revision-panel 派发该事件:文档中心立即重拉列表,
@@ -118,6 +126,8 @@ export function ProjectFilesSection() {
   })
   const [target, setTarget] = React.useState<FileViewerTarget | null>(null)
   const [createOpen, setCreateOpen] = React.useState(false)
+  const [renamingFile, setRenamingFile] = React.useState<ProjectFile | null>(null)
+  const [copyingId, setCopyingId] = React.useState<string | null>(null)
 
   const files = data?.files ?? []
   const projects = data?.projects ?? []
@@ -132,6 +142,35 @@ export function ProjectFilesSection() {
       projectId,
       fileId: created.id,
     })
+  }
+
+  const refreshProjectFiles = (): void => {
+    void queryClient.invalidateQueries({ queryKey: ['docs', 'project-files'] })
+  }
+
+  const handleRenameSubmit = async (nextName: string): Promise<void> => {
+    if (!renamingFile) return
+    const updated = await renameWorkspaceFile(renamingFile.id, nextName)
+    setRenamingFile(null)
+    refreshProjectFiles()
+    toast.success(tw('renameSuccess', { name: updated.name }))
+  }
+
+  const handleCopy = async (file: ProjectFile): Promise<void> => {
+    if (copyingId) return
+    setCopyingId(file.id)
+    try {
+      const copied = await copyWorkspaceFile(
+        file.id,
+        tw('copyName', { name: fileBaseName(file.name) }),
+      )
+      refreshProjectFiles()
+      toast.success(tw('copySuccess', { name: copied.name }))
+    } catch {
+      toast.error(tw('copyFailed'))
+    } finally {
+      setCopyingId(null)
+    }
   }
 
   // 未登录时不占版面(文档中心主体仍可匿名阅读);登录后始终给出入口与列表。
@@ -188,6 +227,29 @@ export function ProjectFilesSection() {
                 </div>
                 <Button
                   variant="ghost"
+                  size="icon-sm"
+                  data-testid={`rename-project-file-${file.id}`}
+                  aria-label={tw('renameFile')}
+                  onClick={() => setRenamingFile(file)}
+                >
+                  <Pencil className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  data-testid={`copy-project-file-${file.id}`}
+                  aria-label={tw('copyFile')}
+                  disabled={copyingId === file.id}
+                  onClick={() => void handleCopy(file)}
+                >
+                  {copyingId === file.id ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Copy className="h-4 w-4" />
+                  )}
+                </Button>
+                <Button
+                  variant="ghost"
                   size="sm"
                   data-testid={`preview-project-file-${file.id}`}
                   onClick={() =>
@@ -214,6 +276,14 @@ export function ProjectFilesSection() {
         onOpenChange={setCreateOpen}
         projects={projects}
         onCreated={handleCreated}
+      />
+      <RenameFileDialog
+        open={!!renamingFile}
+        fileName={renamingFile?.name ?? ''}
+        onOpenChange={(open) => {
+          if (!open) setRenamingFile(null)
+        }}
+        onSubmit={handleRenameSubmit}
       />
     </Card>
   )

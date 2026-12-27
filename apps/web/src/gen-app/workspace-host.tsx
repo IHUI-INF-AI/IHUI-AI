@@ -49,7 +49,7 @@ import { AppSettings } from './settings'
 import { AppDataManager } from './data-manager'
 import { parseGenAppPath, genAppHref } from './routes'
 import { GEN_APP_MAX_TABS, useGenAppWorkspace, type GenAppTab } from './workspace-store'
-import { TapTarget, NativeSelect } from '@ihui/ui-react'
+import { TapTarget, NativeSelect, Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 
 const WORKSPACE_FULLSCREEN_OVERLAY_ID = 'gen-app-workspace-fullscreen'
@@ -500,17 +500,16 @@ export function GenAppWorkspaceHost() {
             className="font-[weight:inherit] inline-flex h-auto items-center gap-1 rounded-lg border-line-container px-2.5 py-1.5 text-label text-slate-600 hover:bg-slate-50"
           />
           <Tooltip content={isFullscreen ? t('exitFullscreen') : t('fullscreen')}>
-            <button
+            <Button
+              variant="bare"
+              size="icon-2xs"
               type="button"
               onClick={() => activeTab && setFullscreen(activeTab.key, !activeTab.fullscreen)}
-              className="inline-flex items-center gap-1 rounded-lg border border-line-container p-1.5 text-slate-600 hover:bg-slate-50"
+              aria-label={isFullscreen ? t('exitFullscreen') : t('fullscreen')}
+              className="rounded-lg border border-line-container text-slate-600 hover:bg-slate-50"
             >
-              {isFullscreen ? (
-                <Minimize2 className="h-3.5 w-3.5" />
-              ) : (
-                <Maximize2 className="h-3.5 w-3.5" />
-              )}
-            </button>
+              {isFullscreen ? <Minimize2 /> : <Maximize2 />}
+            </Button>
           </Tooltip>
         </div>
       </div>
@@ -547,14 +546,16 @@ export function GenAppWorkspaceHost() {
                   {t('maxTabsBody')}
                 </p>
               </div>
-              <TapTarget
+              <Button
+                variant="bare"
+                size="icon-3xs"
                 aria-label="关闭标签页上限提示"
                 type="button"
                 onClick={() => setLimitOpen(false)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"
+                className="text-slate-400 hover:bg-slate-100"
               >
                 <X className="h-4 w-4" />
-              </TapTarget>
+              </Button>
             </div>
             <div className="mt-4 space-y-2">
               {tabs.map((tab) => (

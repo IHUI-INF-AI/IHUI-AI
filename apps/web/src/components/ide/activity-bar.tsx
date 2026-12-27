@@ -9,7 +9,7 @@ import type { ViewPanelType } from '@ihui/types'
 import { cn } from '@/lib/utils'
 import { formatUnreadBadgeText } from '@ihui/shared/ui/unread-badge-spec'
 import { FileSearch, Search, GitBranch, Bug, AppWindow, Settings } from 'lucide-react'
-import { TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 
 type Item = { id: ViewPanelType; icon: typeof FileSearch; labelKey: string; shortcut: string }
@@ -59,14 +59,16 @@ export function ActivityBar() {
                 side="right"
                 content={<ShortcutHint label={t(item.labelKey)} shortcut={item.shortcut} />}
               >
-                <TapTarget
+                <Button
+                  variant="bare"
+                  size="icon-lg"
                   onClick={() => setActiveView(item.id)}
                   // 图标钮无文字(名称只在 hover tooltip 里)→ 必须显式 aria-label;
                   // 选中态原本只有底色 + 2px 竖条可见,AT 读不到 → 补 aria-pressed
                   aria-label={t(item.labelKey)}
                   aria-pressed={isActive}
                   className={cn(
-                    'relative rounded-md p-2 transition-colors',
+                    'relative transition-colors',
                     isActive
                       ? 'bg-muted text-foreground'
                       : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
@@ -75,13 +77,13 @@ export function ActivityBar() {
                   {isActive && (
                     <span className="absolute left-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-md bg-cta" />
                   )}
-                  <item.icon className="h-5 w-5" />
+                  <item.icon />
                   {showBadge && (
                     <span className="absolute -right-0.5 -top-0.5 flex h-3.5 min-w-[14px] items-center justify-center rounded-md bg-cta px-1 text-size-badge font-semibold leading-none text-cta-foreground">
                       {formatUnreadBadgeText(badgeCount)}
                     </span>
                   )}
-                </TapTarget>
+                </Button>
               </Tooltip>
             </div>
           )
@@ -92,13 +94,15 @@ export function ActivityBar() {
           side="right"
           content={<ShortcutHint label={t('activityBar.settings')} shortcut="Ctrl+," />}
         >
-          <TapTarget
+          <Button
+            variant="bare"
+            size="icon-lg"
             onClick={() => setActiveTopTab('settings')}
             aria-label={t('activityBar.settings')}
-            className="rounded-md p-2 text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
+            className="text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
           >
-            <Settings className="h-5 w-5" />
-          </TapTarget>
+            <Settings />
+          </Button>
         </Tooltip>
       </div>
     </div>

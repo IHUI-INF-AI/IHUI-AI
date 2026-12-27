@@ -399,12 +399,15 @@ describe('全部官方事项的脚本初稿', () => {
     )
     expect(officialStopReasonFor('personnel_stop', '个人申请停保')).toBe('个人原因解除')
     expect(officialStopReasonFor('personnel_stop', '终止劳动合同')).toBe('劳动合同到期')
-    expect(officialStopReasonFor('medical_stop', '个人申请停保')).toBe('个人申请停保')
+    expect(officialStopReasonFor('medical_stop', '个人申请停保')).toBe('在职人员解除/终止劳动合同')
+    expect(officialStopReasonFor('medical_stop', '解除劳动合同')).toBe('在职人员解除/终止劳动合同')
+    expect(officialStopReasonFor('medical_stop', '达到法定退休年龄')).toBe('人员达到享受待遇条件')
+    expect(officialStopReasonFor('medical_stop', '其他')).toBe('其他原因中断缴费')
 
     const medical = defaultScriptFor('medical_stop')
     expect(medical.steps[0]).toMatchObject({
       type: 'goto',
-      url: 'https://wt.hs.ybj.jl.gov.cn:18443/hallEnter/#/unitLogin',
+      url: 'https://wt.hs.ybj.jl.gov.cn:18443/hallUnit/#/Home',
     })
     // 官方口径：单位业务 → 职工暂停参保（兼容旧版「参保人员暂停缴费」）→ 查询 → 行内「减员申报」
     expect(
@@ -421,11 +424,36 @@ describe('全部官方事项的脚本初稿', () => {
       ),
     ).toBe(true)
     expect(
-      medical.steps.some((step) => step.type === 'selectOptionalByLabel' && step.label === '原因'),
+      medical.steps.some(
+        (step) => step.type === 'selectByLabel' && step.label === '暂停原因',
+      ),
+    ).toBe(true)
+    const medicalUploads = medical.steps.filter((step) => step.type === 'uploadFile')
+    expect(medicalUploads).toHaveLength(3)
+    expect(medicalUploads.every((step) => step.uploadMode === 'chooser')).toBe(true)
+    expect(medicalUploads[0]?.value).toBe('${medicalIdMaterial}')
+    expect(medicalUploads[1]?.value).toBe('${medicalFormMaterial}')
+    expect(medicalUploads.filter((step) => step.optional).length).toBe(1)
+    expect(
+      medical.steps.some(
+        (step) => step.type === 'clickAnyText' && step.texts?.includes('确定') && step.commit === true,
+      ),
     ).toBe(true)
     expect(
-      medical.steps.filter((step) => step.type === 'uploadFile' && step.optional).length,
-    ).toBe(3)
+      medical.steps.some(
+        (step) => step.type === 'waitForAnyText' && step.texts?.includes('处理成功'),
+      ),
+    ).toBe(true)
+    expect(
+      medical.steps.some(
+        (step) =>
+          step.type === 'goto' &&
+          step.url === 'https://wt.hs.ybj.jl.gov.cn:18443/hallUnit/#/check-pending-data',
+      ),
+    ).toBe(true)
+    expect(
+      medical.steps.some((step) => step.type === 'extract' && step.name === 'summary'),
+    ).toBe(true)
     expect(
       medical.steps.some((step) => step.type === 'extract' && step.name === 'officialRef'),
     ).toBe(true)
@@ -633,6 +661,8 @@ describe('全部官方事项的脚本初稿', () => {
     expect(defaultStopNoteFor('resident_medical_stop', '转参加职工医保')).toBe('')
     expect(defaultStopNoteFor('flexible_medical_stop', '其他原因中断缴费')).toBe('')
     expect(defaultStopNoteFor('resident_medical_stop', '')).toBe('')
+    expect(defaultStopNoteFor('medical_stop', '个人申请停保')).toBe('个人申请停保')
+    expect(defaultStopNoteFor('medical_stop', '其他')).toBe('')
     expect(stopNoteDefaultsFor('resident_medical_stop')).toEqual({
       其他原因中断缴费: '转参加灵活就业职工保险',
     })

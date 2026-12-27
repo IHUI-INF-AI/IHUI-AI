@@ -14,6 +14,7 @@ import {
   extractMedicalRefreshTokensFromSetCookie,
   isHrssProbeSuccess,
   isMedicalRefreshSuccess,
+  isMedicalUnitHallUrl,
   isOfficialSessionKeepaliveLockActive,
   hasMedicalRefreshErrorSignal,
   shouldAcceptMedicalRefreshPayload,
@@ -57,6 +58,23 @@ describe('官方网厅会话保活解析', () => {
       accessToken: '',
       refreshToken: '',
     })
+  })
+
+  it('医保单位网厅与个人网厅地址分开识别，单位业务页不参与个人网厅保活', () => {
+    expect(
+      isMedicalUnitHallUrl(
+        'https://wt.hs.ybj.jl.gov.cn:18443/hallUnit/#/insu-psn-redc',
+      ),
+    ).toBe(true)
+    expect(isMedicalUnitHallUrl('https://wt.hs.ybj.jl.gov.cn:18443/hallUnit/#/Home')).toBe(true)
+    expect(
+      isMedicalUnitHallUrl(
+        'https://wt.hs.ybj.jl.gov.cn:18443/hallPersonal/#/index',
+      ),
+    ).toBe(false)
+    expect(
+      isMedicalUnitHallUrl('https://wt.hs.ybj.jl.gov.cn:18443/hallEnter/#/personLogin'),
+    ).toBe(false)
   })
 
   it('旧页面防覆盖与刷新时间保留统一按票据语义识别 Cookie，兼容改版后的 Cookie 名', () => {

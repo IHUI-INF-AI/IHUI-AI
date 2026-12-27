@@ -14,13 +14,19 @@ import {
   isIdentifier,
   isJsxAttribute,
   isJsxElement,
+  isJsxExpression,
   isJsxOpeningElement,
   isJsxSelfClosingElement,
   isVariableDeclaration,
   type Node,
 } from 'typescript'
 import { describe, expect, it } from 'vitest'
-import { closeButtonBaseClass, closeButtonIconClass } from '@ihui/design-tokens'
+import {
+  ICON_BUTTON_SIZES,
+  closeButtonBaseClass,
+  closeButtonIconClass,
+  iconButtonClasses,
+} from '@ihui/design-tokens'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const WEB_ROOT = path.resolve(HERE, '../../../..')
@@ -36,6 +42,8 @@ const SKIP_DIRS = new Set([
 ])
 const H6 = /(?<![\w-])h-6(?![\w-])/
 const W6 = /(?<![\w-])w-6(?![\w-])/
+const HAND_PADDED_ICON_BUTTON = /(?<![\w-])p-(?:1(?:\.5)?|2)(?![\w.-])/
+const ICON_GLYPH_24 = /(?<![\w-])h-6(?![\w-])/
 const INTERACTION_ATTRS = new Set([
   'onClick',
   'onKeyDown',
@@ -58,6 +66,64 @@ function* sourceFiles(dir: string): Generator<string> {
   }
 }
 
+function inspectIconChildren(
+  node: Node,
+  sf: ReturnType<typeof createSourceFile>,
+): { icons: number; text: boolean } {
+  const combine = (parts: { icons: number; text: boolean }[]) => ({
+    icons: parts.reduce((sum, part) => sum + part.icons, 0),
+    text: parts.some((part) => part.text),
+  })
+  const one = (child: Node): { icons: number; text: boolean } => {
+    if (child.getText(sf).trim() === '') return { icons: 0, text: false }
+    if (isJsxElement(child) || isJsxSelfClosingElement(child)) {
+      const opening = isJsxElement(child) ? child.openingElement : child
+      const tag = opening.tagName.getText(sf)
+      if (tag === 'span' || tag === 'div') {
+        return isJsxElement(child) ? combine(child.children.map(one)) : { icons: 0, text: false }
+      }
+      if (tag === 'Loading' || tag === 'svg' || /Icon|Glyph/.test(tag) || /^[A-Z]/.test(tag)) {
+        return { icons: 1, text: false }
+      }
+      return { icons: 0, text: true }
+    }
+    if (isJsxExpression(child)) {
+      const inner = child.getText(sf).trim().replace(/^\{|\}$/g, '').trim()
+      return {
+        icons: inner.includes('<') ? 1 : 0,
+        text: !!inner && !/^\/\*/.test(inner) && !/^(true|false|null|undefined)$/.test(inner),
+      }
+    }
+    if (child.getText(sf).includes('<')) return { icons: 1, text: false }
+    if (/['"`]/.test(child.getText(sf))) return { icons: 0, text: true }
+    return { icons: 0, text: false }
+  }
+  if (!isJsxElement(node)) return { icons: 0, text: false }
+  const parts: { icons: number; text: boolean }[] = []
+  for (const child of node.children) {
+    const text = child.getText(sf)
+    if (isJsxElement(child) || isJsxSelfClosingElement(child)) parts.push(one(child))
+    else if (text.includes('?')) {
+      const branches = text.split('?').slice(1)
+      const iconCounts = branches.map((branch) =>
+        branch.includes('<') || /Icon|Glyph|<[A-Z]/.test(branch) ? 1 : 0,
+      )
+      const textBranch = branches.some((branch) =>
+        /['"`]|\bt\(/.test(branch.replace(/<[^>]*>/g, '')),
+      )
+      parts.push({ icons: Math.max(...iconCounts), text: textBranch })
+    } else if (text.includes('<')) parts.push(one(child))
+    else if (/^\{[\s\S]*\}$/.test(text.trim())) {
+      const inner = text.trim().slice(1, -1).trim()
+      parts.push({
+        icons: 0,
+        text: !(!inner || /^\/\*/.test(inner) || /^(true|false|null|undefined)$/.test(inner)),
+      })
+    } else if (text.trim()) parts.push({ icons: 0, text: true })
+  }
+  return combine(parts)
+}
+
 function collectSizeConstants(sf: ReturnType<typeof createSourceFile>): Map<string, string> {
   const constants = new Map<string, string>()
   const visit = (node: Node) => {
@@ -65,7 +131,9 @@ function collectSizeConstants(sf: ReturnType<typeof createSourceFile>): Map<stri
       isVariableDeclaration(node) &&
       isIdentifier(node.name) &&
       node.initializer &&
-      (node.initializer.getText(sf).includes('h-6') || node.initializer.getText(sf).includes('w-6'))
+      (node.initializer.getText(sf).includes('h-6') ||
+        node.initializer.getText(sf).includes('w-6') ||
+        HAND_PADDED_ICON_BUTTON.test(node.initializer.getText(sf)))
     ) {
       constants.set(node.name.text, node.initializer.getText(sf))
     }
@@ -127,12 +195,69 @@ describe('24×24 方形按钮尺寸令牌单一来源', () => {
     expect(violations).toEqual([])
   })
 
+  it('全 Web 不再用 p-1 / p-1.5 / p-2 内边距手写图标按钮尺寸(统一走 icon-3xs / icon-2xs / icon-sm)', () => {
+    const violations: string[] = []
+    for (const file of sourceFiles(WEB_ROOT)) {
+      const source = fs.readFileSync(file, 'utf8')
+      if (!HAND_PADDED_ICON_BUTTON.test(source)) continue
+      const sf = createSourceFile(file, source, ScriptTarget.Latest, true, ScriptKind.TSX)
+      const constants = collectSizeConstants(sf)
+      const inspect = (node: Node) => {
+        if (isJsxElement(node) || isJsxSelfClosingElement(node)) {
+          const opening = isJsxElement(node) ? node.openingElement : node
+          const tag = opening.tagName.getText(sf)
+          const attrs = opening.attributes.properties.filter(isJsxAttribute)
+          const attrsByName = new Map(attrs.map((attr) => [attr.name.getText(sf), attr]))
+          const rawCls = attrsByName.get('className')?.initializer?.getText(sf) ?? ''
+          const cls = expandClassText(rawCls, constants)
+          const isCandidateTag =
+            tag === 'TapTarget' ||
+            tag === 'button' ||
+            tag === 'a' ||
+            tag === 'Link' ||
+            tag === 'IconDeleteButton' ||
+            tag === 'Button'
+          if (
+            isCandidateTag &&
+            HAND_PADDED_ICON_BUTTON.test(cls) &&
+            !/\bw-full\b|\bflex-1\b/.test(cls)
+          ) {
+            const childText = isJsxElement(node)
+              ? node.children.map((child) => child.getText(sf)).join(' ')
+              : ''
+            const iconOnly =
+              tag === 'IconDeleteButton' || inspectIconChildren(node, sf).icons === 1
+            const textChildren = isJsxElement(node)
+              ? inspectIconChildren(node, sf).text
+              : false
+            if (iconOnly && !textChildren && !ICON_GLYPH_24.test(childText)) {
+              const line = sf.getLineAndCharacterOfPosition(opening.getStart(sf)).line + 1
+              const rel = path.relative(WEB_ROOT, file).replace(/\\/g, '/')
+              violations.push(`${rel}:${line} <${tag}> ${cls.replace(/\s+/g, ' ').slice(0, 120)}`)
+            }
+          }
+        }
+        forEachChild(node, inspect)
+      }
+      inspect(sf)
+    }
+    expect(violations).toEqual([])
+  })
+
   it('CloseButton 的 24px 档复用同一张图标按钮尺寸表(24×24 容器 + 14px 图标)', () => {
     const compact = closeButtonBaseClass('3xs')
     expect(compact).toMatch(H6)
     expect(compact).toMatch(W6)
     expect(closeButtonIconClass('3xs')).toBe('h-3.5 w-3.5')
+    expect(iconButtonClasses('compact')).toMatch(H6)
+    expect(iconButtonClasses('compact')).toMatch(W6)
+    expect(ICON_BUTTON_SIZES['3xs']).toEqual({
+      box: 'h-6 w-6',
+      icon: 'h-3.5 w-3.5',
+      svg: '[&_svg]:size-3.5',
+    })
     expect(closeButtonBaseClass()).toContain('h-8 w-8')
     expect(closeButtonIconClass()).toBe('h-4 w-4')
   })
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

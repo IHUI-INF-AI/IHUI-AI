@@ -307,35 +307,43 @@ export function SourceControlPanel() {
           </span>
         </div>
         <div className="ml-auto flex gap-1">
-          <TapTarget
+          <Button
+            variant="bare"
+            size="icon-3xs"
             onClick={handlePull}
             disabled={pulling}
-            className="rounded-md p-1 text-muted-foreground hover:bg-muted/50 disabled:opacity-50"
+            className="text-muted-foreground hover:bg-muted/50 disabled:opacity-50"
             aria-label={t('sourceControl.pull')}
           >
             <Download className={cn('h-3.5 w-3.5', pulling && 'animate-spin')} />
-          </TapTarget>
-          <TapTarget
+          </Button>
+          <Button
+            variant="bare"
+            size="icon-3xs"
             onClick={handlePush}
             disabled={pushing}
-            className="rounded-md p-1 text-muted-foreground hover:bg-muted/50 disabled:opacity-50"
+            className="text-muted-foreground hover:bg-muted/50 disabled:opacity-50"
             aria-label={t('sourceControl.push')}
           >
             <Upload className={cn('h-3.5 w-3.5', pushing && 'animate-spin')} />
-          </TapTarget>
-          <TapTarget
+          </Button>
+          <Button
+            variant="bare"
+            size="icon-3xs"
             onClick={handleRefresh}
-            className="rounded-md p-1 text-muted-foreground hover:bg-muted/50"
+            className="text-muted-foreground hover:bg-muted/50"
             aria-label={t('sourceControl.refresh')}
           >
             <RefreshCw className={cn('h-3.5 w-3.5', refreshing && 'animate-spin')} />
-          </TapTarget>
-          <TapTarget
-            className="rounded-md p-1 text-muted-foreground hover:bg-muted/50"
+          </Button>
+          <Button
+            variant="bare"
+            size="icon-3xs"
+            className="text-muted-foreground hover:bg-muted/50"
             aria-label={t('sourceControl.more')}
           >
             <MoreHorizontal className="h-3.5 w-3.5" />
-          </TapTarget>
+          </Button>
         </div>
       </div>
 

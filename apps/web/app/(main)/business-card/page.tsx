@@ -18,6 +18,7 @@ import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useConfirm } from '@/hooks/use-confirm'
 import { Loading, Button, Card, CardContent, ShareGlyph } from '@ihui/ui-react'
+import { ICON_BUTTON_SIZES, iconButtonClasses } from '@ihui/design-tokens'
 import { Tooltip } from '@/components/feedback'
 import { Avatar } from '@/components/data/Avatar'
 import { IconDeleteButton } from '@/components/common/row-delete-button'
@@ -184,28 +185,29 @@ export default function BusinessCardPage() {
                         <Link
                           href={`/business-card/share/${card.id}`}
                           aria-label={t('share')}
-                          className="inline-flex items-center rounded p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                          className={iconButtonClasses('compact')}
                         >
-                          <ShareGlyph className="h-3.5 w-3.5" />
+                          <ShareGlyph className={ICON_BUTTON_SIZES['3xs'].icon} />
                         </Link>
                       </Tooltip>
                       <Tooltip content={t('edit')}>
                         <Link
                           href={`/business-card/edit?id=${card.id}`}
                           aria-label={t('edit')}
-                          className="inline-flex items-center rounded p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                          className={iconButtonClasses('compact')}
                         >
-                          <Pencil className="h-3.5 w-3.5" />
+                          <Pencil className={ICON_BUTTON_SIZES['3xs'].icon} />
                         </Link>
                       </Tooltip>
                       <Tooltip content={t('delete')}>
                         <span className="inline-flex">
                           <IconDeleteButton
+                            size="3xs"
                             as="tap"
                             type="button"
                             onClick={() => void handleDelete(card.id)}
                             disabled={removeMut.isPending}
-                            className="inline-flex items-center rounded p-1 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                            className="inline-flex items-center text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
                             iconClassName={'h-3.5 w-3.5'}
                           />
                         </span>

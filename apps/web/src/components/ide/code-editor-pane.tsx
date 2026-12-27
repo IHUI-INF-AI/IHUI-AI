@@ -25,7 +25,7 @@ import {
 } from '@/lib/line-attribution-store'
 import { ChevronRight, Plus, Minus, Sparkles } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { TapTarget, Button } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 
 const LANG_LABELS: Record<string, string> = {
@@ -352,23 +352,27 @@ export function CodeEditorPane() {
             {/* 字号控制:- / 当前 / + */}
             {!isLoadingContent && (
               <div className="absolute bottom-2 right-3 z-10 flex items-center gap-0.5 rounded-md border border-line-container bg-background px-1 py-0.5 shadow-elevation-sm">
-                <TapTarget
+                <Button
+                  variant="bare"
+                  size="icon-3xs"
                   onClick={() => setFontSize((s) => Math.max(MIN_FONT_SIZE, s - 1))}
-                  className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                  className="text-muted-foreground hover:bg-muted hover:text-foreground"
                   aria-label={t('codeEditor.zoomOut')}
                 >
                   <Minus className="h-3 w-3" />
-                </TapTarget>
+                </Button>
                 <span className="min-w-[2ch] text-center text-label tabular-nums text-muted-foreground">
                   {fontSize}
                 </span>
-                <TapTarget
+                <Button
+                  variant="bare"
+                  size="icon-3xs"
                   onClick={() => setFontSize((s) => Math.min(MAX_FONT_SIZE, s + 1))}
-                  className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                  className="text-muted-foreground hover:bg-muted hover:text-foreground"
                   aria-label={t('codeEditor.zoomIn')}
                 >
                   <Plus className="h-3 w-3" />
-                </TapTarget>
+                </Button>
                 {/* 行级归因开关:开启时 AI 行/改后行整行着色,关闭时清空 decoration */}
                 <Tooltip content={t('codeEditor.attributionToggle')}>
                   <Button
