@@ -878,8 +878,9 @@ export default function RemotePage() {
   const isPhoneUi = useIsCoarsePointer()
 
   return (
-    // 层级取 1005：高于浮层档（--z-overlay:1000，AI 面板用的 z-sticky 是 990），
-    // 低于弹窗档（--z-modal:2000），保证登录弹窗/确认框仍能盖在页面上。
+    // 层级取 z-sticky(990)：工作区([data-workspace-card])已是封闭画框(isolate+translateZ(0))，
+    // 卡片内层级只在卡片内比较，不再需要靠 1005 去压 AI 面板；且 1005 会压过工作区文件预览
+    // (z-overlay 1000)与弹窗(z-modal 2000)。取 990 使预览/登录弹窗/确认框都能正常盖在页面上。
     // cssRotate 时：宽取视口高、高取视口宽，绕左上角顺时针转 90 度后正好铺满竖屏。
     <div
       ref={rootRef}
@@ -896,16 +897,16 @@ export default function RemotePage() {
               height: '100vw',
               transform: 'rotate(90deg) translateY(-100%)',
               transformOrigin: 'top left',
-              zIndex: 1005,
+              zIndex: 990,
               background: '#000',
             }
           : undefined
       }
       className={
         'mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 ' +
-        'max-md:fixed max-md:inset-0 max-md:z-[1005] max-md:mx-0 max-md:max-w-none ' +
+        'max-md:fixed max-md:inset-0 max-md:z-[990] max-md:mx-0 max-md:max-w-none ' +
         (immersive
-          ? 'max-xl:fixed max-xl:inset-0 max-xl:z-[1005] max-xl:mx-0 max-xl:max-w-none max-xl:gap-0 max-xl:overflow-hidden max-xl:bg-black max-xl:p-0 '
+          ? 'max-xl:fixed max-xl:inset-0 max-xl:z-[990] max-xl:mx-0 max-xl:max-w-none max-xl:gap-0 max-xl:overflow-hidden max-xl:bg-black max-xl:p-0 '
           : 'max-md:overflow-y-auto max-md:bg-background')
       }
     >
