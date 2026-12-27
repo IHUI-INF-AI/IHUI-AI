@@ -33,6 +33,10 @@ const WORK_PANEL = readFileSync(
   join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'work-panel', 'web-work-panel.tsx'),
   'utf8',
 )
+const NAV_LOADING_OVERLAY = readFileSync(
+  join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'common', 'NavLoadingOverlay.tsx'),
+  'utf8',
+)
 const Z_TOKENS = readFileSync(
   join(REPO_ROOT, 'packages', 'design-tokens', 'src', 'styles', 'tokens.css'),
   'utf8',
@@ -81,7 +85,7 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     expect(MARKETING_LAYOUT).toMatch(/role="region"\s+aria-label="工作区"\s+data-workspace-card/)
   })
 
-  it('⑤ 内置浏览器工作面板停靠态与工作区卡片同几何(右下各 8px、左对齐顶栏内容线、圆角一致)', () => {
+  it('⑤ 内置浏览器工作面板停靠态与工作区卡片同几何(右下各 8px、左对齐顶栏内容线全断点同一口径、圆角一致)', () => {
     const dockLine =
       WORK_PANEL.split('\n').find(
         (l) => l.includes('panelLayout') === false && l.includes('rounded-xl bg-shell-panel'),
@@ -89,10 +93,21 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     expect(dockLine, '找不到工作面板停靠态的定位类').not.toBe('')
     expect(dockLine).toContain('mr-2')
     expect(dockLine).toContain('mb-2')
-    expect(dockLine).toContain('ml-2')
-    expect(dockLine).toContain('min-[640px]:ml-[var(--topbar-content-left)]')
+    // 左内缩必须与 MainShell 卡片同吃 --topbar-content-left，不得按断点另写 ml-2（窄视口会左偏 8px）
+    expect(dockLine).toContain('ml-[var(--topbar-content-left)]')
+    expect(dockLine).not.toMatch(/(?<![\w-])ml-2(?![-\w])/)
+    expect(dockLine).not.toContain('min-[640px]:ml-')
     // 旧写法(裸 absolute inset-0)比工作区卡片多出左/下 8px,停靠页会压出工作区
     expect(WORK_PANEL).not.toContain("return 'absolute inset-0 z-[1000] rounded-xl bg-shell-panel'")
+  })
+
+  it('⑦ 内容区加载罩与工作区卡片同几何(不冒出卡片外的 8px 边距)', () => {
+    const overlayLine =
+      NAV_LOADING_OVERLAY.split('\n').find((l) => l.includes('absolute inset-0 z-10')) ?? ''
+    expect(overlayLine, '找不到加载罩定位类').not.toBe('')
+    expect(overlayLine).toContain('mr-2')
+    expect(overlayLine).toContain('mb-2')
+    expect(overlayLine).toContain('ml-[var(--topbar-content-left)]')
   })
 
   it('⑥ 层级令牌顺序:z-sticky(990) < z-overlay(1000) < z-modal(2000)', () => {

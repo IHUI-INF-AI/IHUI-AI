@@ -36,7 +36,8 @@ export function NavLoadingOverlay() {
   return (
     <div
       className={cn(
-        'absolute inset-0 z-10 bg-background transition-opacity',
+        // 与工作区卡片同几何(右下各 8px、左吃 --topbar-content-left)：加载罩只盖卡片，不冒出到卡片外的边距。
+        'absolute inset-0 z-10 mr-2 mb-2 ml-[var(--topbar-content-left)] bg-background transition-opacity',
         pending
           ? 'opacity-100 duration-100 delay-150'
           : 'pointer-events-none opacity-0 duration-75',

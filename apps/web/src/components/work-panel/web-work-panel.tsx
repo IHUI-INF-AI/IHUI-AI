@@ -2610,11 +2610,13 @@ export function WebWorkPanel() {
     if (panelLayout === 'full') return 'fixed inset-0 z-[1000] rounded-none bg-shell-panel'
     if (panelLayout === 'float')
       return 'fixed right-4 top-16 bottom-16 z-[1000] w-[min(920px,72vw)] rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg'
-    // 停靠档必须与 MainShell 工作区卡片共用同一套几何：外层 wrapper 是
-    // pb-2 pr-2 pl-2 min-[640px]:pl-[var(--topbar-content-left)]，卡片 rounded-xl。
+    // 停靠档必须与 MainShell 工作区卡片共用同一套几何：全断点 wrapper 是
+    // pb-2 pr-2 pl-[var(--topbar-content-left)]（左侧口径全断点只吃这一条变量），卡片 rounded-xl。
     // 旧写法 absolute inset-0 直接铺满 work-area-content，比工作区卡片多出左/下 8px，
     // 原生停靠页再沿用宿主矩形就会压出工作区、看起来像没有绑在工作区上。
-    return 'absolute inset-0 z-[1000] mr-2 mb-2 ml-2 min-[640px]:ml-[var(--topbar-content-left)] rounded-xl bg-shell-panel'
+    // 左侧内缩必须与卡片同吃 --topbar-content-left：不得再写 ml-2 或 min-[640px]: 断点覆盖，
+    // 否则窄视口(<640px)下卡片贴左缘 0px、停靠面板却缩进 8px → 左右错位。
+    return 'absolute inset-0 z-[1000] mr-2 mb-2 ml-[var(--topbar-content-left)] rounded-xl bg-shell-panel'
   }, [panelLayout])
 
   // 2026-08-01 架构改动:删除 maxAvailableWidth / effectiveWidth / handleResize / 空间不足自动关闭逻辑
