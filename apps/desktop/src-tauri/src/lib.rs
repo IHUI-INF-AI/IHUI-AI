@@ -6505,7 +6505,6 @@ async fn read_opened_local_file(path: String) -> Result<ReadBinaryResult, IpcErr
 /// 而且应用内自动更新只替换程序文件、不重跑安装向导,必须由新版本启动时主动回收。
 /// - 1.33.1 首版误注册的压缩包(7z/rar 仍无解压能力;zip/tar/gz/tgz 现已支持,回收旧 ProgId 后由下方重新登记)。
 /// - 1.38.6 及之前误注册的 AVI/MKV:浏览器内核无法解码这两种容器。
-/// - 1.40.8 误注册的 HEIC/HEIF:浏览器内核不能解码,回收后不再登记。
 /// 每次启动幂等清一次:值不在就立刻返回,零开销;装新包时 Explorer 若仍缓存旧候选,
 /// 一次重启进程即自愈。
 fn purge_legacy_file_associations() {
@@ -6513,7 +6512,6 @@ fn purge_legacy_file_associations() {
     use winreg::RegKey;
     const ARCHIVE_EXTS: [&str; 6] = [".zip", ".7z", ".rar", ".tar", ".gz", ".tgz"];
     const UNSUPPORTED_VIDEO_EXTS: [&str; 2] = [".avi", ".mkv"];
-    const UNSUPPORTED_IMAGE_EXTS: [&str; 2] = [".heic", ".heif"];
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
     let flags = KEY_SET_VALUE | KEY_READ;
     let mut cleared: Vec<&str> = Vec::new();
@@ -6535,20 +6533,6 @@ fn purge_legacy_file_associations() {
             }
         }
         if let Ok(k) = hkcu.open_subkey_with_flags("Software\\Classes\\Applications\\智汇AI.exe\\SupportedTypes", flags) {
-            let _ = k.delete_value(ext);
-        }
-    }
-    // 1.40.8 误登记的 HEIC/HEIF(浏览器内核不能解码):从打开方式与能力表彻底回收。
-    for ext in UNSUPPORTED_IMAGE_EXTS {
-        if let Ok(k) = hkcu.open_subkey_with_flags(format!("Software\\Classes\\{ext}\\OpenWithProgids"), flags) {
-            if k.delete_value("IHUI.Media").is_ok() {
-                cleared.push(ext);
-            }
-        }
-        if let Ok(k) = hkcu.open_subkey_with_flags("Software\\Classes\\Applications\\智汇AI.exe\\SupportedTypes", flags) {
-            let _ = k.delete_value(ext);
-        }
-        if let Ok(k) = hkcu.open_subkey_with_flags("Software\\IHUI\\Capabilities\\FileAssociations", flags) {
             let _ = k.delete_value(ext);
         }
     }
@@ -6604,9 +6588,9 @@ fn ensure_file_associations_registered() {
         ".xsd", ".xsl", ".xslt", ".yaml", ".yarnrc", ".yml", ".zig", ".zip",
         ".zsh",
     ];
-    // 与 file-preview-kind.ts 的 IMAGE_EXTS / VIDEO_EXTS / AUDIO_EXTS 同集,共 22 项:
+    // 与 file-preview-kind.ts 的 IMAGE_EXTS / VIDEO_EXTS / AUDIO_EXTS 同集,共 24 项:
     const MEDIA_EXTS: &[&str] = &[
-        ".aac", ".avif", ".bmp", ".flac", ".gif", ".ico", ".jpeg", ".jpg",
+        ".aac", ".avif", ".bmp", ".flac", ".gif", ".heic", ".heif", ".ico", ".jpeg", ".jpg",
         ".m4a", ".m4v", ".mov", ".mp3", ".mp4", ".ogg", ".png", ".psd", ".svg",
         ".tif", ".tiff", ".wav", ".webm", ".webp",
     ];

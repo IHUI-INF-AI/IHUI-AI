@@ -40,6 +40,7 @@ import { downloadFilenameFor } from '@/lib/file-preview-attachment'
 import { previewExtOf, previewKindOf } from '@/lib/file-preview-kind'
 import { isTiffExt, tiffBlobToPngBlob } from '@/lib/tiff-preview'
 import { isPsdExt, psdBlobToPngBlob } from '@/lib/psd-preview'
+import { isHeicExt, heicBlobToPngBlob } from '@/lib/heic-preview'
 import { rasterFailureOf, type RasterPreviewFailure } from '@/lib/raster-preview'
 import { PreviewErrorCard } from '@/components/file-preview/preview-error-card'
 // 外部 http(s) 图片经同源代理走 /api/media/image,满足收窄后的 CSP img-src
@@ -328,7 +329,8 @@ function ImagePreview({
   const currentIsVideo = previewKindOf(currentExt) === 'video'
   const currentIsTiff = !currentIsVideo && isTiffExt(currentExt)
   const currentIsPsd = !currentIsVideo && isPsdExt(currentExt)
-  const currentNeedsRasterDecode = currentIsTiff || currentIsPsd
+  const currentIsHeic = !currentIsVideo && isHeicExt(currentExt)
+  const currentNeedsRasterDecode = currentIsTiff || currentIsPsd || currentIsHeic
   const videoRef = React.useRef<HTMLVideoElement | null>(null)
   const [videoState, setVideoState] = React.useState<'loading' | 'ready' | 'unsupported'>('loading')
 
@@ -346,7 +348,7 @@ function ImagePreview({
     }
   }, [active, current.url])
 
-  // 浏览器 <img> 不能解码 TIFF / PSD:取原始字节 → 解首帧/合成图 → 转 PNG blob 交给统一图片视口。
+  // 浏览器 <img> 不能解码 TIFF / PSD / HEIC:取原始字节 → 解首帧/合成图 → 转 PNG blob 交给统一图片视口。
   const [rasterState, setRasterState] = React.useState<{
     sourceUrl: string
     status: 'loading' | 'ready' | 'error'
@@ -362,7 +364,11 @@ function ImagePreview({
     void (async () => {
       try {
         const source = await fetchGatedBlob(current.url)
-        const png = currentIsPsd ? await psdBlobToPngBlob(source) : await tiffBlobToPngBlob(source)
+        const png = currentIsPsd
+          ? await psdBlobToPngBlob(source)
+          : currentIsHeic
+            ? await heicBlobToPngBlob(source)
+            : await tiffBlobToPngBlob(source)
         objectUrl = URL.createObjectURL(png)
         if (cancelled) {
           URL.revokeObjectURL(objectUrl)
@@ -383,7 +389,7 @@ function ImagePreview({
       cancelled = true
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
-  }, [current.url, currentNeedsRasterDecode, currentIsPsd])
+  }, [current.url, currentNeedsRasterDecode, currentIsPsd, currentIsHeic])
 
   const rasterStateForCurrent =
     currentNeedsRasterDecode && rasterState.sourceUrl === current.url ? rasterState : null
@@ -655,7 +661,7 @@ function ImagePreview({
         ) : rasterFailure ? (
           <PreviewErrorCard
             failure={rasterFailure}
-            ext={currentExt || (currentIsPsd ? 'psd' : 'tiff')}
+            ext={currentExt || (currentIsPsd ? 'psd' : currentIsHeic ? 'heic' : 'tiff')}
             href={current.url}
             className="mx-4 my-auto max-w-xl"
           />

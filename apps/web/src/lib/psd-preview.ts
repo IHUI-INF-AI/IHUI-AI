@@ -9,6 +9,7 @@
 
 import {
   RasterPreviewError,
+  isRasterTooLarge,
   rgbaToPngBlob,
   type DecodedRaster,
   type RasterPreviewFailure,
@@ -22,10 +23,6 @@ export class PsdPreviewError extends RasterPreviewError {
     this.name = 'PsdPreviewError'
   }
 }
-
-/** 与 TIFF 预览保持同一内存上限：避免超大设计稿把 WebView 内存吃满。 */
-const MAX_PSD_EDGE = 16384
-const MAX_PSD_PIXELS = 64_000_000
 
 const PSD_SIGNATURE = 0x38425053 // "8BPS"
 const PSD_COLOR_MODE_GRAYSCALE = 1
@@ -95,9 +92,7 @@ export function decodePsdRgba(buffer: ArrayBuffer): DecodedRaster {
   const mode = view.getUint16(24, false)
 
   if (!width || !height) throw new PsdPreviewError('corrupt')
-  if (width > MAX_PSD_EDGE || height > MAX_PSD_EDGE || width * height > MAX_PSD_PIXELS) {
-    throw new PsdPreviewError('tooLarge')
-  }
+  if (isRasterTooLarge(width, height)) throw new PsdPreviewError('tooLarge')
   if (depth !== 8 || (mode !== PSD_COLOR_MODE_RGB && mode !== PSD_COLOR_MODE_GRAYSCALE)) {
     throw new PsdPreviewError('unsupported')
   }

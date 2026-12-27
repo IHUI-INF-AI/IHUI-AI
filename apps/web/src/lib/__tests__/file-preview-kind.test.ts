@@ -25,6 +25,8 @@ describe('file-preview-kind', () => {
     expect(previewKindOf('tif')).toBe('image')
     expect(previewKindOf('tiff')).toBe('image')
     expect(previewKindOf('psd')).toBe('image')
+    expect(previewKindOf('heic')).toBe('image')
+    expect(previewKindOf('heif')).toBe('image')
     expect(previewKindOf('csv')).toBe('delimited')
     expect(previewKindOf('tsv')).toBe('delimited')
     expect(previewKindOf('glb')).toBe('three')
@@ -57,7 +59,7 @@ describe('file-preview-kind', () => {
 
   it('未知档一律落 download(由渲染器给"不支持预览 + 下载",不猜)', () => {
     expect(previewKindOf('bin')).toBe('download')
-    expect(previewKindOf('heic')).toBe('download')
+    expect(previewKindOf('heics')).toBe('download')
     expect(previewKindOf('rar')).toBe('download')
     expect(previewKindOf('')).toBe('download')
   })
@@ -93,6 +95,8 @@ describe('file-preview-kind', () => {
     expect(needsFileViewer('eml')).toBe(true)
     expect(needsFileViewer('tiff')).toBe(true)
     expect(needsFileViewer('psd')).toBe(true)
+    expect(needsFileViewer('heic')).toBe(true)
+    expect(needsFileViewer('heif')).toBe(true)
     expect(needsFileViewer('fbx')).toBe(true)
     expect(needsFileViewer('docm')).toBe(true)
     expect(needsFileViewer('md')).toBe(false)

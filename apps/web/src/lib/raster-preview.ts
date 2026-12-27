@@ -2,11 +2,19 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 
 /**
- * 浏览器原生 `<img>` 不能解码的位图（TIFF、PSD 等）共用同一套失败码与 RGBA→PNG 转换。
- * 只做格式无关的像素落画布，具体格式解析由 `tiff-preview.ts` / `psd-preview.ts` 负责。
+ * 浏览器原生 `<img>` 不能解码的位图（TIFF、PSD、HEIC/HEIF 等）共用同一套失败码与 RGBA→PNG 转换。
+ * 只做格式无关的像素落画布，具体格式解析由 `tiff-preview.ts` / `psd-preview.ts` / `heic-preview.ts` 负责。
  */
 
 export type RasterPreviewFailure = 'tooLarge' | 'corrupt' | 'failed' | 'unsupported'
+
+/** 全仓位图预览统一内存上限：避免超大扫描件/设计稿/手机照片把 WebView 内存吃满。 */
+export const RASTER_MAX_EDGE = 16384
+export const RASTER_MAX_PIXELS = 64_000_000
+
+export function isRasterTooLarge(width: number, height: number): boolean {
+  return width <= 0 || height <= 0 || width > RASTER_MAX_EDGE || height > RASTER_MAX_EDGE || width * height > RASTER_MAX_PIXELS
+}
 
 export class RasterPreviewError extends Error {
   readonly failure: RasterPreviewFailure
