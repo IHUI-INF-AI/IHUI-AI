@@ -18298,3 +18298,10 @@
 {"reason":"2026-12-27 李总要求删除通用五连提示词快捷按钮，旧模板组件与数据映射及对应视觉用例已物理删除，由唯一 QuickActionButton 取代，不再恢复","path":"apps/web/src/components/ai/prompt-templates.tsx"}
 {"reason":"2026-12-27 李总要求删除通用五连提示词快捷按钮，旧模板组件与数据映射及对应视觉用例已物理删除，由唯一 QuickActionButton 取代，不再恢复","path":"apps/web/src/components/chat/prompt-template-data.ts"}
 {"reason":"2026-12-27 李总要求删除通用五连提示词快捷按钮，旧模板组件与数据映射及对应视觉用例已物理删除，由唯一 QuickActionButton 取代，不再恢复","path":"apps/web/tests/visual/prompt-templates.spec.ts"}
+{"path":"apps/web/app/(main)/admin/relay/insights/components/magpie-mcp-whitelist-panel.tsx","reason":"对象空间落地(LAND_REMOVE_PATHS)删除:自动登记防回潮通知书"}
+{"path":"apps/web/app/(main)/admin/relay/insights/components/magpie-usage-panel.tsx","reason":"对象空间落地(LAND_REMOVE_PATHS)删除:自动登记防回潮通知书"}
+{"path":"apps/web/app/(main)/admin/relay/insights/components/magpie-usage-filters.tsx","reason":"对象空间落地(LAND_REMOVE_PATHS)删除:自动登记防回潮通知书"}
+{"path":"apps/web/app/(main)/admin/relay/insights/components/magpie-usage-format.ts","reason":"对象空间落地(LAND_REMOVE_PATHS)删除:自动登记防回潮通知书"}
+{"path":"apps/web/app/(main)/admin/relay/insights/components/magpie-usage-request-row.tsx","reason":"对象空间落地(LAND_REMOVE_PATHS)删除:自动登记防回潮通知书"}
+{"path":"apps/web/app/(main)/admin/relay/insights/components/magpie-usage-summary.tsx","reason":"对象空间落地(LAND_REMOVE_PATHS)删除:自动登记防回潮通知书"}
+{"path":"apps/web/app/(main)/admin/relay/insights/components/magpie-usage-types.ts","reason":"对象空间落地(LAND_REMOVE_PATHS)删除:自动登记防回潮通知书"}

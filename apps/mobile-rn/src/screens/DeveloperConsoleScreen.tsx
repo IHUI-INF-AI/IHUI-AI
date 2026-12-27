@@ -223,6 +223,57 @@ interface UsageSummary {
   summary?: { totalCalls?: number; totalTokens?: number; totalCostCents?: number }
 }
 
+/** GET /api/developer/relay/magpie-gateway-keys — 本人网关 Key 与 MCP 白名单 */
+interface GatewayMcpKey {
+  id: string
+  name: string
+  keyMasked?: string
+  enabled?: boolean
+  mcp: string[]
+  mcpAll?: boolean
+}
+
+interface GatewayMcpServer {
+  name: string
+  title?: string
+}
+
+interface GatewayMcpData {
+  keys: GatewayMcpKey[]
+  servers: GatewayMcpServer[]
+}
+
+/** GET /api/developer/relay/magpie/usage/requests — 本人网关请求明细 */
+interface LedgerRow {
+  id: string
+  time?: string
+  agent?: string
+  provider?: string
+  model?: string
+  tokens?: number
+  failed?: boolean
+  status?: number | string | null
+  via?: string
+  origin?: string
+}
+
+interface LedgerPage {
+  rows: LedgerRow[]
+  total?: number
+  has_more?: boolean
+}
+
+function parseMcpList(text: string): string[] {
+  return Array.from(
+    new Set(
+      text
+        .split(/[\s,]+/)
+        .map((s) => s.trim())
+        .filter(Boolean),
+    ),
+  )
+}
+
 /** GET /api/developer/sandbox — 沙箱环境快照(密钥/订阅/Webhook 真实计数,只读) */
 interface SandboxSnapshot {
   environment?: string
@@ -281,6 +332,12 @@ export function DeveloperConsoleScreen() {
   const [mcpDrafts, setMcpDrafts] = useState<Record<string, string>>({})
   const [savingMcpId, setSavingMcpId] = useState<string | null>(null)
   const [usage, setUsage] = useState<UsageSummary | null>(null)
+  const [mcpData, setMcpData] = useState<GatewayMcpData | null>(null)
+  const [mcpDrafts, setMcpDrafts] = useState<Record<string, string>>({})
+  const [mcpSavingId, setMcpSavingId] = useState<string | null>(null)
+  const [ledger, setLedger] = useState<LedgerPage | null>(null)
+  const [ledgerOpen, setLedgerOpen] = useState(false)
+  const [ledgerLoading, setLedgerLoading] = useState(false)
   const [sandbox, setSandbox] = useState<SandboxSnapshot | null>(null)
   const [newHookUrl, setNewHookUrl] = useState('')
   const [newKeyName, setNewKeyName] = useState('')
@@ -308,14 +365,21 @@ export function DeveloperConsoleScreen() {
         if (!res.success) throw new Error(res.error || 'Webhook 接口返回失败')
         setHooks(Array.isArray(res.data) ? res.data : [])
       } else if (active === 'relay') {
+<<<<<<< 9ef38e5282eb2a6fb7cdb2b79a4e741ece98ecce
         const [keysRes, usageRes] = await Promise.all([
           fetchApi<{ list?: RelayKeyRow[]; servers?: McpServerRow[] }>('/api/developer/relay/keys'),
+=======
+        const [keysRes, usageRes, mcpRes] = await Promise.all([
+          fetchApi<{ list?: RelayKeyRow[] }>('/api/developer/relay/keys'),
+>>>>>>> c25e63be62b2597f96bd882a754f3fd43c9132d5
           fetchApi<UsageSummary>('/api/developer/relay/usage?groupBy=model'),
+          fetchApi<GatewayMcpData>('/api/developer/relay/magpie-gateway-keys'),
         ])
         if (!keysRes.success) throw new Error(keysRes.error || '密钥接口返回失败')
         setKeys(keysRes.data?.list ?? [])
         setMcpServers(keysRes.data?.servers ?? [])
         setUsage(usageRes.success ? (usageRes.data ?? null) : null)
+        setMcpData(mcpRes.success ? (mcpRes.data ?? null) : null)
       } else if (active === 'sandbox') {
         const res = await fetchApi<SandboxSnapshot>('/api/developer/sandbox')
         if (!res.success) throw new Error(res.error || '沙箱接口返回失败')
@@ -515,6 +579,51 @@ export function DeveloperConsoleScreen() {
       ])
     },
     [runKeyAction],
+  )
+
+  const loadLedger = useCallback(async () => {
+    setLedgerOpen(true)
+    setLedgerLoading(true)
+    setError(null)
+    try {
+      const res = await fetchApi<LedgerPage>(
+        '/api/developer/relay/magpie/usage/requests?period=7d&limit=20',
+      )
+      if (!res.success) throw new Error(res.error || '请求明细接口返回失败')
+      setLedger(res.data ?? null)
+    } catch (e) {
+      setError(toFriendlyOr(e, '加载请求明细失败'))
+    } finally {
+      setLedgerLoading(false)
+    }
+  }, [])
+
+  const saveMcp = useCallback(
+    async (key: GatewayMcpKey) => {
+      const draft = (mcpDrafts[key.id] ?? key.mcp.join(', ')).trim()
+      const list = parseMcpList(draft)
+      setMcpSavingId(key.id)
+      setError(null)
+      try {
+        const res = await fetchApi<{ key?: GatewayMcpKey }>(
+          `/api/developer/relay/magpie-gateway-keys/${encodeURIComponent(key.id)}/mcp`,
+          { method: 'POST', body: JSON.stringify({ mcp: list.length > 0 ? list : null }) },
+        )
+        if (!res.success) throw new Error(res.error || '保存 MCP 白名单失败')
+        setNotice('已保存 MCP 白名单')
+        setMcpDrafts((prev) => {
+          const next = { ...prev }
+          delete next[key.id]
+          return next
+        })
+        await load()
+      } catch (e) {
+        setError(toFriendlyOr(e, '保存 MCP 白名单失败'))
+      } finally {
+        setMcpSavingId(null)
+      }
+    },
+    [mcpDrafts, load],
   )
 
   const lineDivider = {}
@@ -746,6 +855,104 @@ export function DeveloperConsoleScreen() {
                   ? formatPriceCny(usage.summary.totalCostCents)
                   : '—'}
               </Text>
+              <View style={styles.hookFoot}>
+                <Text style={caption}>最近 7 天请求明细</Text>
+                <Button
+                  variant="outline"
+                  size="mini"
+                  disabled={ledgerLoading}
+                  onPress={() => void loadLedger()}
+                >
+                  {ledgerLoading ? '加载中…' : ledgerOpen ? '刷新明细' : '查看明细'}
+                </Button>
+              </View>
+              {ledgerOpen ? (
+                (ledger?.rows?.length ?? 0) === 0 && !ledgerLoading ? (
+                  <Text style={caption}>当前周期还没有请求记录。</Text>
+                ) : (
+                  (ledger?.rows ?? []).map((row) => (
+                    <View key={row.id} style={[styles.line, lineDivider]}>
+                      <Text style={body} numberOfLines={1}>
+                        {row.model || '—'}
+                        {row.failed ? ' · 失败' : ''}
+                      </Text>
+                      <Text style={caption}>
+                        {(row.time ?? '—').slice(0, 19).replace('T', ' ')} ·{' '}
+                        {row.agent || row.via || '—'} · {row.tokens ?? 0} token
+                        {row.status !== undefined && row.status !== null ? ` · ${row.status}` : ''}
+                      </Text>
+                    </View>
+                  ))
+                )
+              ) : null}
+            </View>
+            <View style={[styles.card, cardSurface(tk)]}>
+              <Text style={{ ...body, fontWeight: FONT_WEIGHTS.semibold }}>
+                网关 Key MCP 白名单
+              </Text>
+              <Text style={caption}>为每个网关 Key 限定可用的 MCP 服务器；留空表示不限制。</Text>
+              {(mcpData?.keys?.length ?? 0) === 0 ? (
+                <Text style={caption}>
+                  {loading ? '加载中…' : '还没有可配置 MCP 白名单的网关 Key。'}
+                </Text>
+              ) : (
+                (mcpData?.keys ?? []).map((key) => {
+                  const draft = mcpDrafts[key.id] ?? key.mcp.join(', ')
+                  const dirty = draft !== key.mcp.join(', ')
+                  return (
+                    <View key={key.id} style={[styles.line, lineDivider]}>
+                      <Text style={body} numberOfLines={1}>
+                        {key.name}
+                        {key.keyMasked ? ` · ${key.keyMasked}` : ''}
+                      </Text>
+                      <Text style={caption}>
+                        {key.mcpAll || key.mcp.length === 0
+                          ? '当前不限制（全部可用）'
+                          : `白名单：${key.mcp.join(', ')}`}
+                      </Text>
+                      <View style={styles.row}>
+                        <Input
+                          value={draft}
+                          onChangeText={(v) => setMcpDrafts((prev) => ({ ...prev, [key.id]: v }))}
+                          placeholder="服务器名，逗号分隔"
+                          autoCapitalize="none"
+                          autoCorrect={false}
+                          style={styles.flex1}
+                        />
+                        <Button
+                          variant="default"
+                          size="mini"
+                          disabled={!dirty || mcpSavingId === key.id}
+                          onPress={() => void saveMcp(key)}
+                        >
+                          {mcpSavingId === key.id ? '保存中…' : '保存'}
+                        </Button>
+                      </View>
+                      {(mcpData?.servers?.length ?? 0) > 0 ? (
+                        <View style={styles.chipRow}>
+                          {(mcpData?.servers ?? []).slice(0, 6).map((server) => (
+                            <Button
+                              key={server.name}
+                              variant="outline"
+                              size="mini"
+                              onPress={() =>
+                                setMcpDrafts((prev) => ({
+                                  ...prev,
+                                  [key.id]: Array.from(
+                                    new Set([...parseMcpList(draft), server.name]),
+                                  ).join(', '),
+                                }))
+                              }
+                            >
+                              + {server.title || server.name}
+                            </Button>
+                          ))}
+                        </View>
+                      ) : null}
+                    </View>
+                  )
+                })
+              )}
             </View>
             <View style={styles.row}>
               <Input
@@ -914,6 +1121,12 @@ const styles = StyleSheet.create({
   card: { gap: rnSpacing.xs, padding: rnSpacing.md },
   line: { gap: rnSpacing['2xs'], paddingVertical: rnSpacing.xs },
   hookFoot: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
+  chipRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: rnSpacing['2xs'],
+    marginTop: rnSpacing['2xs'],
+  },
   guideRow: { gap: rnSpacing['2xs'], paddingVertical: rnSpacing.xs },
   guideLink: { alignSelf: 'flex-start', paddingVertical: rnSpacing['2xs'] },
   accountRow: {

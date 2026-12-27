@@ -815,6 +815,36 @@ export interface UsageRequestQuery extends UsageFilters {
   cursor?: string
 }
 
+const USAGE_REQUEST_QUERY_KEYS = [
+  'period',
+  'day',
+  'agent',
+  'provider',
+  'model',
+  'account',
+  'callerKey',
+  'purpose',
+  'failed',
+  'retried',
+  'q',
+  'via',
+  'computer',
+  'limit',
+  'offset',
+  'cursor',
+] as const
+
+/** 管理端与用户自助端共用的请求查询解析（只接收白名单字段）。 */
+export function parseUsageRequestQuery(raw: unknown): UsageRequestQuery {
+  const q = (raw ?? {}) as Record<string, unknown>
+  const out: Record<string, string> = {}
+  for (const key of USAGE_REQUEST_QUERY_KEYS) {
+    const v = q[key]
+    if (typeof v === 'string' && v.trim()) out[key] = v.trim()
+  }
+  return out as UsageRequestQuery
+}
+
 interface UsageRequestsPage {
   rows: UsageRow[]
   deleted: { id: string; seq: number }[]
@@ -916,10 +946,13 @@ async function loadAllCallerUsageRows(
   caller: MagpieGatewayCaller,
   held: boolean,
   since: Date | null,
+  options: { requireOwnedExtras?: boolean } = {},
 ): Promise<UsageRow[]> {
   const [gatewayRows, extraRows] = await Promise.all([
     loadCallerLogs(caller, held, since),
-    loadExtraUsageRows(caller, held, since),
+    loadExtraUsageRows(caller, held, since, process.env, {
+      requireOwner: options.requireOwnedExtras === true,
+    }),
   ])
   return [...gatewayRows, ...extraRows].sort(compareUsageKey)
 }
@@ -984,11 +1017,14 @@ export function buildAdminUsageCaller(userId: string): MagpieGatewayCaller {
   }
 }
 
+/** 用户自助端复用同一调用者构造，仅作语义别名。 */
+export const buildUserUsageCaller = buildAdminUsageCaller
+
 export async function getMagpieUsageRequestsForCaller(
   caller: MagpieGatewayCaller,
   query: UsageRequestQuery = {},
   now = Date.now(),
-  opts: { fullAccess?: boolean } = {},
+  opts: { fullAccess?: boolean; requireOwnedExtras?: boolean } = {},
 ): Promise<UsageRequestsPage> {
   const held = opts.fullAccess === true ? false : await callerHeld(caller)
   const filters = toFilters(query)
@@ -1000,7 +1036,9 @@ export async function getMagpieUsageRequestsForCaller(
   // 游标增量模式不按 period/day 截断（迟到的旧时间记录也要下发），过滤条件仍生效。
   const period = parseUsagePeriod(query.period)
   const since = cursor ? null : usagePeriodSince(period, now)
-  const loadedRows = await loadAllCallerUsageRows(caller, held, since)
+  const loadedRows = await loadAllCallerUsageRows(caller, held, since, {
+    requireOwnedExtras: opts.requireOwnedExtras === true,
+  })
   const ledger = dedupeServedSessionRows(loadedRows)
   const allRows = ledger.rows
   const feedState = await syncUsageFeedTombstones(

@@ -891,6 +891,7 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
         messages: body.messages as unknown as Array<Record<string, unknown>>,
         system: body.system,
         tools: body.tools,
+        userId: apiKey?.userId,
       })
       // 隐私脱敏占位符(2026-12-20,对标 Magpie privacy mask):开关打开后出站消息先替占位符,
       // 响应回来还原;原文仅在本次请求内存。脱敏抛错 fail-closed 返回 503。

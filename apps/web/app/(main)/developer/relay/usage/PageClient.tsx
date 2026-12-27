@@ -26,6 +26,7 @@ import { AuthGatePrompt, Empty, PageShell, toast } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { createNumberFormatter } from '@/lib/format'
+import { MagpieUsagePanel } from '@/components/developer/magpie-usage-panel'
 
 // ===================== 既有基础用量展示(保留) =====================
 
@@ -721,6 +722,10 @@ export default function RelayUsagePage() {
             </div>
           </>
         )}
+      </section>
+
+      <section className="mt-4">
+        <MagpieUsagePanel />
       </section>
     </PageShell>
   )

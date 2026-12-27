@@ -19,6 +19,7 @@ import { SourceList } from '@/components/context/SourceList'
 import { TokenPieChart } from '@/components/context/TokenPieChart'
 import type { ContextSource, ContextType } from '@ihui/shared/context/index'
 import { AiAssistButton } from '@/components/ai/ai-assist'
+import { GatewayContextBreakdownPanel } from '@/components/context/gateway-context-breakdown-panel'
 
 const SUB_PAGE_DEFS = [
   { href: '/context/mentions', titleKey: 'subMentionsTitle', descKey: 'subMentionsDesc' },
@@ -155,6 +156,14 @@ export default function ContextOverviewPage() {
           </Card>
         </div>
       )}
+
+      {allow ? (
+        <GatewayContextBreakdownPanel
+          apiBase="/api/developer/relay/context-breakdown"
+          queryKey={['developer', 'relay', 'context-breakdown']}
+          enabled={allow}
+        />
+      ) : null}
 
       <Card>
         <CardHeader className="pb-3">

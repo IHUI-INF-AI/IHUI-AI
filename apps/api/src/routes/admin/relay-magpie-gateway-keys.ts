@@ -1,3 +1,7 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 /**
  * Magpie 网关 Key 的 MCP 白名单（浏览器管理员版，2026-12-23 第 340 批）。
  *
@@ -10,7 +14,7 @@
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
 import { requireAdmin } from '../../plugins/require-permission.js'
 import { success, error } from '../../utils/response.js'
-import { MagpieAdminError, type MagpieAdminCaller } from '../../services/relay-magpie-admin-auth.js'
+import { MagpieAdminError } from '../../services/relay-magpie-admin-auth.js'
 import {
   gatewayKeyMcpBodySchema,
   listMagpieGatewayKeys,
@@ -19,20 +23,27 @@ import {
   setMagpieGatewayKeyListSetting,
   type AdminGatewayKeyView,
 } from '../../services/relay-magpie-gateway-keys.js'
+import {
+  gatewayKeyCallerFromRequest,
+  gatewayKeyMcpBodySchema,
+  sanitizeGatewayKeyView,
+  type GatewayKeyView,
+} from '../../services/relay-magpie-gateway-key-view.js'
 
+<<<<<<< 9ef38e5282eb2a6fb7cdb2b79a4e741ece98ecce
 export { sanitizeGatewayKeyForAdmin, type AdminGatewayKeyView }
+=======
+export type AdminGatewayKeyView = GatewayKeyView
 
-export function adminCallerFromRequest(request: FastifyRequest): MagpieAdminCaller {
-  const userId = request.jwtPayload?.userId
-  if (!userId) throw new MagpieAdminError('需要管理员登录', 401, 'admin_login_required')
-  return {
-    keyId: 'admin-web',
-    userId,
-    keyName: 'admin-web',
-    keyPrefix: '',
-    scope: 'any',
-    permissions: ['magpie:admin:any'],
-  }
+/** 列表脱敏兼容导出：实现统一在 `relay-magpie-gateway-key-view.ts`。 */
+export const sanitizeGatewayKeyForAdmin = sanitizeGatewayKeyView
+
+/** 入参校验兼容导出：与用户端共用同一份规则。 */
+export const mcpBodySchema = gatewayKeyMcpBodySchema
+>>>>>>> c25e63be62b2597f96bd882a754f3fd43c9132d5
+
+export function adminCallerFromRequest(request: FastifyRequest) {
+  return gatewayKeyCallerFromRequest(request, 'admin-web')
 }
 
 const adminRelayMagpieGatewayKeysRoutes: FastifyPluginAsync = async (server) => {
@@ -93,3 +104,4 @@ const adminRelayMagpieGatewayKeysRoutes: FastifyPluginAsync = async (server) => 
 }
 
 export default adminRelayMagpieGatewayKeysRoutes
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -27,7 +27,6 @@ import { RelayInsightsPanel } from './components/relay-insights-panel'
 import { MagpieProvidersPanel } from './components/magpie-providers-panel'
 import { RoutingGroupsAdminPanel } from './components/routing-groups-admin-panel'
 import { ContextBreakdownPanel } from './components/context-breakdown-panel'
-import { MagpieUsagePanel } from './components/magpie-usage-panel'
 import { AutoGroupsPanel } from './components/auto-groups-panel'
 import { BackupSyncPanel } from './components/backup-sync-panel'
 import { PrivacyMaskPanel } from './components/privacy-mask-panel'
@@ -42,7 +41,6 @@ import { ArtifactsAdminPanel } from './components/artifacts-admin-panel'
 import { ObservabilityPanel } from './components/observability-panel'
 import { RelayImportPanel } from './components/relay-import-panel'
 import { AgentCliUpdatePanel } from './components/agent-cli-update-panel'
-import { MagpieMcpWhitelistPanel } from './components/magpie-mcp-whitelist-panel'
 
 type Severity = 'critical' | 'warning' | 'info'
 
@@ -184,10 +182,8 @@ export default function InsightsPage() {
 
       <RelayInsightsPanel />
       <MagpieProvidersPanel />
-      <MagpieMcpWhitelistPanel />
       <RoutingGroupsAdminPanel />
       <ContextBreakdownPanel />
-      <MagpieUsagePanel />
       <AutoGroupsPanel />
       <BackupSyncPanel />
       <RelayImportPanel />
