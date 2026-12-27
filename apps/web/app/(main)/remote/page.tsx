@@ -48,6 +48,7 @@ import type { SessionMenu } from './components/remote-session-panel'
 import { RemoteHeaderSection } from './components/remote-header-section'
 import { RemoteDeviceSections } from './components/remote-device-sections'
 import { RemoteHostStandbyPanel, RemoteMessageBanner } from './components/remote-host-panels'
+import { RemoteConnectGuide } from './components/remote-connect-guide'
 import { RemoteStage } from './components/remote-stage'
 import { RemoteStageControls } from './components/remote-stage-controls'
 import { RemoteOverlays } from './components/remote-overlays'
@@ -1072,6 +1073,12 @@ export default function RemotePage() {
         cancellingId={cancellingId}
         submitPower={submitPower}
         cancelPower={cancelPower}
+        tr={tr}
+      />
+
+      <RemoteConnectGuide
+        show={(phase === 'idle' || phase === 'error') && devices.length === 0}
+        onRefresh={refreshDevices}
         tr={tr}
       />
 
