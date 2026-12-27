@@ -91,7 +91,7 @@ export function PptxAiOutlinePanel({
 
   return (
     <section
-      className="rounded-lg border border-line-divider bg-background p-3"
+      className="rounded-xl border border-line-divider bg-background p-3"
       data-testid="pptx-ai-outline-panel"
       aria-label={t('aiSlidesTitle')}
     >

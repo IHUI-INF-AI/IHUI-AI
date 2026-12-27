@@ -170,7 +170,7 @@ export default function SubscriptionContractsPage() {
                 {c.status === 'active' && (
                   <View className="mt-[24rpx] text-right">
                     <Button variant="bare"
-                      className="inline-block text-body font-semibold text-[var(--color-text-medium)] bg-background px-[24rpx] py-[12rpx] border-[length:2rpx] border-line-container rounded-xl"
+                      className="inline-block text-body font-semibold text-[var(--color-text-medium)] bg-background px-[24rpx] py-[12rpx] border-[length:2rpx] border-line-container rounded-md"
                       hoverClass="opacity-60"
                       onClick={() => onCancel(c)}
                     >

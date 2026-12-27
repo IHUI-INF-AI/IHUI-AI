@@ -449,7 +449,7 @@ export function MeetingMinutesPanel({ file, name, className, onClose }: MeetingM
               onChange={(event) => setTopic(event.target.value)}
               maxLength={120}
               placeholder={t('minutesTopicPlaceholder')}
-              className="font-[weight:inherit] w-full rounded-lg border border-line-container bg-background px-2.5 py-1.5 text-label outline-none placeholder:text-muted-foreground focus:border-violet-500"
+              className="font-[weight:inherit] w-full rounded-md border border-line-container bg-background px-2.5 py-1.5 text-label outline-none placeholder:text-muted-foreground focus:border-violet-500"
             />
             <Button
               data-testid="meeting-minutes-start"
@@ -681,7 +681,7 @@ export function MeetingMinutesPanel({ file, name, className, onClose }: MeetingM
                               variant="tertiary"
                               type="button"
                               disabled={todoBusy === index}
-                              className="rounded border border-line-divider px-2 py-1 text-size-caption hover:bg-muted"
+                              className="rounded-md border border-line-divider px-2 py-1 text-size-caption hover:bg-muted"
                               onClick={() => {
                                 setTodoDraft(null)
                                 setTodoError(null)

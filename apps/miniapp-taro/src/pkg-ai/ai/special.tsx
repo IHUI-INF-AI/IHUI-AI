@@ -239,7 +239,7 @@ export default function SpecialModelsPage() {
         </View>
         <Button
           variant="ghost"
-          className="relative z-10 inline-flex items-center gap-[8rpx] mt-[24rpx] py-[12rpx] px-[28rpx] bg-muted rounded-lg"
+          className="relative z-10 inline-flex items-center gap-[8rpx] mt-[24rpx] py-[12rpx] px-[28rpx] bg-muted rounded-md"
           style={{ height: 'auto' }}
           onClick={goHistory}
           hoverClass="opacity-60"
@@ -267,7 +267,7 @@ export default function SpecialModelsPage() {
               <Button
                 key={`f-${m.key}`}
                 variant="ghost"
-                className="inline-flex flex-col items-center w-[200rpx] mr-[16rpx] py-[24rpx] px-[16rpx] bg-card rounded-lg align-top"
+                className="inline-flex flex-col items-center w-[200rpx] mr-[16rpx] py-[24rpx] px-[16rpx] bg-card rounded-md align-top"
                 style={{ height: 'auto' }}
                 onClick={() => onEnter(m)}
                 hoverClass="opacity-60"

@@ -1244,7 +1244,7 @@ function ReconciliationPanel({ reconciliation }: { reconciliation?: LiveReconcil
   return (
     <section
       className={cn(
-        'overflow-hidden rounded-lg border bg-shell-panel',
+        'overflow-hidden rounded-xl border bg-shell-panel',
         reconciliation.ok ? 'border-line-container' : 'border-destructive/40',
       )}
     >
@@ -1644,7 +1644,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
               aria-pressed={viewScope === 'external'}
               onClick={() => setViewScope('external')}
               className={cn(
-                'h-auto rounded px-1.5 py-0.5 text-size-badge transition-colors',
+                'h-auto rounded-md px-1.5 py-0.5 text-size-badge transition-colors',
                 viewScope === 'external'
                   ? 'bg-info/10 font-medium text-info-text'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -1659,7 +1659,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
               aria-pressed={viewScope === 'all'}
               onClick={() => setViewScope('all')}
               className={cn(
-                'h-auto rounded px-1.5 py-0.5 text-size-badge transition-colors',
+                'h-auto rounded-md px-1.5 py-0.5 text-size-badge transition-colors',
                 viewScope === 'all'
                   ? 'bg-info/10 font-medium text-info-text'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground',

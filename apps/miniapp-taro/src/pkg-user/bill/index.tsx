@@ -239,7 +239,7 @@ export default function Bill() {
             </Text>
           </View>
           <SharedButton variant="bare"
-            className="shrink-0 rounded-xl bg-[var(--color-surface-light)] px-[28rpx] py-[12rpx]"
+            className="shrink-0 rounded-md bg-[var(--color-surface-light)] px-[28rpx] py-[12rpx]"
             hoverClass="opacity-60"
             onClick={() => void onSubscribe()}
           >
@@ -319,7 +319,7 @@ export default function Bill() {
                   {ledger && due > 0 ? (
                     <SharedButton
                       variant="ghost"
-                      className={`mt-[20rpx] rounded-xl bg-primary py-[16rpx] text-center ${
+                      className={`mt-[20rpx] rounded-md bg-primary py-[16rpx] text-center ${
                         payingId === item.id ? 'opacity-50' : ''
                       }`}
                       style={{ height: 'auto' }}

@@ -677,7 +677,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
               style={{
                 marginTop: '10px',
                 padding: '10px',
-                borderRadius: rnRadius.lg,
+                borderRadius: rnRadius.md,
                 borderWidth: '2rpx',
                 borderColor: 'var(--color-line-container)',
               }}

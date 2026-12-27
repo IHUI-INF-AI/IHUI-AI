@@ -176,7 +176,7 @@ export function InSiteMessagePane({ msgType, onOpen }: InSiteMessagePaneProps) {
         return (
           <Button variant="bare"
             key={row.id}
-            className={`rounded-lg border border-line-container px-[32rpx] py-[24rpx] ${
+            className={`rounded-md border border-line-container px-[32rpx] py-[24rpx] ${
               unread ? 'bg-primary/5' : 'bg-card'
             } flex-col items-stretch justify-start`}
             hoverClass="opacity-60"

@@ -22,7 +22,7 @@ export default function DevGuideCard({ title, description, ctaLabel, onPress }: 
         {description}
       </Text>
       <Button variant="bare"
-        className="flex items-center justify-center py-[30rpx] bg-[var(--color-brand)] rounded-xl"
+        className="flex items-center justify-center py-[30rpx] bg-[var(--color-brand)] rounded-md"
         onClick={onPress}
         hoverClass="opacity-60"
       >

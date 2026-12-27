@@ -165,7 +165,7 @@ export default function StudyIndex() {
                 variant="ghost"
                 style={{ height: 'auto' }}
                 key={r.id}
-                className="p-[24rpx] rounded-lg border border-line-container bg-card"
+                className="p-[24rpx] rounded-md border border-line-container bg-card"
                 hoverClass="opacity-60"
                 onClick={() => goVideo(r)}
               >
@@ -194,7 +194,7 @@ export default function StudyIndex() {
         <Button
           variant="ghost"
           style={{ padding: 0 }}
-          className="fixed bottom-xl right-lg w-[96rpx] h-[96rpx] bg-cta text-cta-foreground rounded-xl flex items-center justify-center text-display shadow-elevation-md"
+          className="fixed bottom-xl right-lg w-[96rpx] h-[96rpx] bg-cta text-cta-foreground rounded-md flex items-center justify-center text-display shadow-elevation-md"
           hoverClass="opacity-60"
           onClick={() => navigate('/pages/study/publish/index')}
         >

@@ -250,7 +250,7 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
                   type="button"
                   onClick={() => setMessageView(option.key)}
                   aria-pressed={active}
-                  className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-size-caption transition ${MASTER_FOCUS_RING} ${
+                  className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-size-caption transition ${MASTER_FOCUS_RING} ${
                     active
                       ? 'bg-master-soft-3 text-master-ink'
                       : 'text-master-ink-muted hover:text-master-ink'

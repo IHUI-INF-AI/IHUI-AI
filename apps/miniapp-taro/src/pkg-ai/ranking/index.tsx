@@ -234,7 +234,7 @@ export default function RankingIndex() {
                 <Button
                   variant="ghost"
                   style={{ height: 'auto' }}
-                  className="flex items-center bg-background border border-solid border-line-container rounded-lg p-[28rpx] mb-[16rpx]"
+                  className="flex items-center bg-background border border-solid border-line-container rounded-md p-[28rpx] mb-[16rpx]"
                   onClick={() => goDetail(item.id)}
                   hoverClass="opacity-60"
                 >

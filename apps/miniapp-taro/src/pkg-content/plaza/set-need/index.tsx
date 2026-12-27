@@ -108,7 +108,7 @@ export default function SetNeed() {
                 variant="ghost"
                 style={{ height: 'auto' }}
                 key={key}
-                className={`px-[24rpx] py-[28rpx] rounded-xl ${active ? 'bg-primary' : 'bg-muted'}`}
+                className={`px-[24rpx] py-[28rpx] rounded-md ${active ? 'bg-primary' : 'bg-muted'}`}
                 onClick={() => toggleCategory(key)}
                 hoverClass="opacity-60"
               >
@@ -135,7 +135,7 @@ export default function SetNeed() {
                 variant="ghost"
                 style={{ height: 'auto' }}
                 key={lv}
-                className={`px-[24rpx] py-[28rpx] rounded-xl ${active ? 'bg-primary' : 'bg-muted'}`}
+                className={`px-[24rpx] py-[28rpx] rounded-md ${active ? 'bg-primary' : 'bg-muted'}`}
                 onClick={() => setLevel(lv)}
                 hoverClass="opacity-60"
               >
@@ -162,7 +162,7 @@ export default function SetNeed() {
                 variant="ghost"
                 style={{ height: 'auto' }}
                 key={b}
-                className={`px-[24rpx] py-[28rpx] rounded-xl ${active ? 'bg-primary' : 'bg-muted'}`}
+                className={`px-[24rpx] py-[28rpx] rounded-md ${active ? 'bg-primary' : 'bg-muted'}`}
                 onClick={() => setBudget(b)}
                 hoverClass="opacity-60"
               >

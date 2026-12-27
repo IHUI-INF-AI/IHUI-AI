@@ -116,7 +116,7 @@ export function SheetAiInsightsPanel({
 
   return (
     <section
-      className="rounded-lg border border-line-divider bg-background p-3"
+      className="rounded-xl border border-line-divider bg-background p-3"
       data-testid="xlsx-edit-ai-insights-panel"
       aria-label={t('aiInsightsTitle')}
     >

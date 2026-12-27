@@ -204,7 +204,7 @@ export default function CheckinAssistant() {
                   <Button
                     variant="ghost"
                     style={{ height: 'auto' }}
-                    className={`rounded-lg bg-muted px-[20rpx] py-[10rpx] text-label text-foreground${busyId === acc.id ? ' opacity-60' : ''}`}
+                    className={`rounded-md bg-muted px-[20rpx] py-[10rpx] text-label text-foreground${busyId === acc.id ? ' opacity-60' : ''}`}
                     hoverClass={busyId === acc.id ? 'none' : 'opacity-60'}
                     onClick={() => void checkin(acc)}
                   >
@@ -213,7 +213,7 @@ export default function CheckinAssistant() {
                   <Button
                     variant="ghost"
                     style={{ height: 'auto' }}
-                    className={`rounded-lg bg-muted px-[20rpx] py-[10rpx] text-label text-foreground${busyId === acc.id ? ' opacity-60' : ''}`}
+                    className={`rounded-md bg-muted px-[20rpx] py-[10rpx] text-label text-foreground${busyId === acc.id ? ' opacity-60' : ''}`}
                     hoverClass={busyId === acc.id ? 'none' : 'opacity-60'}
                     onClick={() => void toggle(acc)}
                   >
@@ -224,7 +224,7 @@ export default function CheckinAssistant() {
                   <Button
                     variant="ghost"
                     style={{ height: 'auto' }}
-                    className="rounded-lg bg-muted px-[20rpx] py-[10rpx] text-label text-muted-foreground"
+                    className="rounded-md bg-muted px-[20rpx] py-[10rpx] text-label text-muted-foreground"
                     hoverClass="opacity-60"
                     onClick={() => remove(acc)}
                   >
@@ -247,7 +247,7 @@ export default function CheckinAssistant() {
                   variant="ghost"
                   style={{ height: 'auto' }}
                   key={p}
-                  className={`rounded-lg px-[20rpx] py-[10rpx] text-label ${
+                  className={`rounded-md px-[20rpx] py-[10rpx] text-label ${
                     platform === p
                       ? 'bg-[var(--color-cta)] text-[var(--color-cta-foreground)]'
                       : 'bg-muted text-muted-foreground'
@@ -281,7 +281,7 @@ export default function CheckinAssistant() {
             <Button
               variant="ghost"
               style={{ padding: 0 }}
-              className={`mt-[24rpx] flex h-[88rpx] items-center justify-center rounded-xl bg-[var(--color-cta)] ${
+              className={`mt-[24rpx] flex h-[88rpx] items-center justify-center rounded-md bg-[var(--color-cta)] ${
                 busy ? 'opacity-60' : ''
               }`}
               hoverClass="opacity-60"

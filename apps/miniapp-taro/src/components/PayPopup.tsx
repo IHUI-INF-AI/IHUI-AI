@@ -207,7 +207,7 @@ export default function PayPopup({
               <Button
                 variant="ghost"
                 style={{ height: 'auto', paddingLeft: 0, paddingRight: 0 }}
-                className={`flex-1 flex items-center justify-center py-md rounded-lg border-2 ${
+                className={`flex-1 flex items-center justify-center py-md rounded-md border-2 ${
                   paymentMethod === 'wechat'
                     ? 'border-line-selected bg-primary/10'
                     : 'border-line-container'
@@ -220,7 +220,7 @@ export default function PayPopup({
               <Button
                 variant="ghost"
                 style={{ height: 'auto', paddingLeft: 0, paddingRight: 0 }}
-                className={`flex-1 flex items-center justify-center py-md rounded-lg border-2 ${
+                className={`flex-1 flex items-center justify-center py-md rounded-md border-2 ${
                   paymentMethod === 'alipay'
                     ? 'border-line-selected bg-primary/10'
                     : 'border-line-container'

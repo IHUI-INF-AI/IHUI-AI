@@ -226,7 +226,7 @@ export default function ConversationsPanel({
                 type="button"
                 onClick={() => setConversationId(null)}
                 className={cn(
-                  'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors',
+                  'flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left transition-colors',
                   conversationId === null ? 'bg-muted text-foreground' : 'hover:bg-muted/40',
                 )}
               >
@@ -270,7 +270,7 @@ export default function ConversationsPanel({
                       type="button"
                       onClick={() => setConversationId(item.id)}
                       className={cn(
-                        'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors',
+                        'flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left transition-colors',
                         active ? 'bg-muted text-foreground' : 'hover:bg-muted/40',
                       )}
                     >

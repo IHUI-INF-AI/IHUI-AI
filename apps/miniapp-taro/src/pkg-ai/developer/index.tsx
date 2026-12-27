@@ -246,7 +246,7 @@ export default function DeveloperIndex() {
         <Button
           variant="ghost"
           style={{ height: 'auto' }}
-          className="flex items-center bg-primary mx-[20rpx] my-[20rpx] px-[30rpx] py-[28rpx] rounded-lg"
+          className="flex items-center bg-primary mx-[20rpx] my-[20rpx] px-[30rpx] py-[28rpx] rounded-md"
           onClick={() => navigateTo({ url: '/pkg-ai/developer/subscribe' })}
           hoverClass="opacity-60"
         >
@@ -269,7 +269,7 @@ export default function DeveloperIndex() {
               variant="ghost"
               style={{ height: 'auto' }}
               key={tab.id}
-              className={`px-[24rpx] py-[10rpx] rounded-lg bg-muted${mainTabActive(tab.id) ? ' bg-primary' : ''}`}
+              className={`px-[24rpx] py-[10rpx] rounded-md bg-muted${mainTabActive(tab.id) ? ' bg-primary' : ''}`}
               onClick={() => onChangeStatus(tab.id)}
               hoverClass="opacity-60"
             >
@@ -299,7 +299,7 @@ export default function DeveloperIndex() {
           <Button
             variant="ghost"
             style={{ height: 'auto' }}
-            className="h-[76rpx] px-[20rpx] rounded-lg bg-primary flex items-center justify-center"
+            className="h-[76rpx] px-[20rpx] rounded-md bg-primary flex items-center justify-center"
             onClick={onSearchConfirm}
             hoverClass="opacity-60"
           >

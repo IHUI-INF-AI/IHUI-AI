@@ -244,7 +244,7 @@ function createArtifactsStyles(tk: AppThemeTokens) {
     editorCard: {
       gap: rnSpacing.xs,
       padding: rnSpacing.sm,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: tk.line.container,
       backgroundColor: tk.surface.card,

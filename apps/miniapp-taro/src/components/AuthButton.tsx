@@ -35,7 +35,7 @@ export default function AuthButton({
       <Button
         className={`btn ${variantClass}`}
         textClassName="text-title font-semibold leading-none"
-        style={{ width: '100%', height: '100%', padding: 0, borderRadius: 'var(--radius-xl)' }}
+        style={{ width: '100%', height: '100%', padding: 0, borderRadius: 'var(--radius-md)' }}
         disabled={disabled}
         onClick={onClick}
         hoverClass="opacity-60"

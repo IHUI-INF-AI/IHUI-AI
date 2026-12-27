@@ -341,7 +341,7 @@ export default function VoicePage() {
               variant="ghost"
               style={{ height: 'auto' }}
               key={s}
-              className={`py-[12rpx] px-[20rpx] rounded-lg text-label ${speed === s ? 'bg-[var(--color-surface-light)] border-[length:2rpx] border-line-selected text-primary font-medium' : 'bg-card text-muted-foreground'}`}
+              className={`py-[12rpx] px-[20rpx] rounded-md text-label ${speed === s ? 'bg-[var(--color-surface-light)] border-[length:2rpx] border-line-selected text-primary font-medium' : 'bg-card text-muted-foreground'}`}
               onClick={() => setSpeed(s)}
               hoverClass="opacity-60"
             >
@@ -358,7 +358,7 @@ export default function VoicePage() {
               variant="ghost"
               style={{ height: 'auto' }}
               key={tb}
-              className={`py-[12rpx] px-[20rpx] rounded-lg text-label ${timbre === tb ? 'bg-[var(--color-surface-light)] border-[length:2rpx] border-line-selected text-primary font-medium' : 'bg-card text-muted-foreground'}`}
+              className={`py-[12rpx] px-[20rpx] rounded-md text-label ${timbre === tb ? 'bg-[var(--color-surface-light)] border-[length:2rpx] border-line-selected text-primary font-medium' : 'bg-card text-muted-foreground'}`}
               onClick={() => setTimbre(tb)}
               hoverClass="opacity-60"
             >

@@ -62,7 +62,7 @@ export default function EduParentPage() {
         </View>
 
         <Button variant="bare"
-          className="rounded-lg bg-card p-lg flex items-center justify-between gap-sm"
+          className="rounded-md bg-card p-lg flex items-center justify-between gap-sm"
           hoverClass="opacity-80"
           onClick={() => {
             void Taro.navigateTo({ url: '/pkg-user/edu-my-attendance/index' })

@@ -873,7 +873,7 @@ export default function ModelConfigDialog({
                       variant="ghost"
                       ariaRole="button"
                       ariaLabel={tt('common.delete', '删除')}
-                      className="absolute -top-xs -right-xs bg-destructive rounded-2xl flex items-center justify-center"
+                      className="absolute -top-xs -right-xs bg-destructive rounded-md flex items-center justify-center"
                       style={{ ...modelConfigDeleteBadgeStyle(toUnit), padding: 0 }}
                       onClick={(e) => {
                         e.stopPropagation()
@@ -1004,7 +1004,7 @@ export default function ModelConfigDialog({
                 <View key={item.name} className="flex items-center justify-between py-sm mb-sm">
                   <Text className="text-body text-foreground">{item.desc}</Text>
                   <Button variant="bare"
-                    className="rounded-lg flex items-center justify-start"
+                    className="rounded-md flex items-center justify-start"
                     style={{
                       ...modelConfigSwitchTrackStyle(toUnit),
                       backgroundColor: checked ? 'var(--color-primary)' : 'var(--color-muted)',

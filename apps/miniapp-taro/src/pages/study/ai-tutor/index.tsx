@@ -108,7 +108,7 @@ export default function AiTutor() {
             <Button
               key={m}
               variant="ghost"
-              className={`px-[24rpx] py-[12rpx] rounded-lg ${
+              className={`px-[24rpx] py-[12rpx] rounded-md ${
                 mode === m ?'bg-primary' :'bg-card'
               }`}
               style={{ height: 'auto' }}
@@ -176,7 +176,7 @@ export default function AiTutor() {
           </View>
           <Button
             variant="ghost"
-            className="px-[32rpx] py-[12rpx] rounded-lg bg-primary shrink-0"
+            className="px-[32rpx] py-[12rpx] rounded-md bg-primary shrink-0"
             style={{ height: 'auto' }}
             hoverClass="opacity-60"
             onClick={handleSend}

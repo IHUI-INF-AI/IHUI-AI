@@ -123,7 +123,7 @@ export default function MyStudy() {
             </Text>
             <Button
               variant="ghost"
-              className="mt-[24rpx] px-[32rpx] py-[16rpx] bg-primary rounded-xl"
+              className="mt-[24rpx] px-[32rpx] py-[16rpx] bg-primary rounded-md"
               style={{ height: 'auto' }}
               hoverClass="opacity-60"
               onClick={loadData}
@@ -152,7 +152,7 @@ export default function MyStudy() {
             <Button
               key={tab.key}
               variant="ghost"
-              className={`flex-1 flex items-center justify-center py-[12rpx] rounded-xl text-body ${
+              className={`flex-1 flex items-center justify-center py-[12rpx] rounded-md text-body ${
                 activeTab === tab.key
                   ? 'bg-cta text-cta-foreground font-semibold'
                   : 'bg-card text-muted-foreground'
@@ -196,7 +196,7 @@ export default function MyStudy() {
                     ) : null}
                     <Button
                       variant="ghost"
-                      className="self-start mt-[16rpx] px-[32rpx] py-[16rpx] bg-primary rounded-xl"
+                      className="self-start mt-[16rpx] px-[32rpx] py-[16rpx] bg-primary rounded-md"
                       style={{ height: 'auto' }}
                       hoverClass="opacity-60"
                       onClick={() => onContinue(item)}

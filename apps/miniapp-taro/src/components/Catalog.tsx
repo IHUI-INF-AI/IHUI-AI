@@ -60,7 +60,7 @@ export default function Catalog({
         return (
           <Button variant="bare"
             key={chapter.id}
-            className={`flex py-[20rpx] px-md mb-sm rounded-lg transition-colors ${
+            className={`flex py-[20rpx] px-md mb-sm rounded-md transition-colors ${
               active ? 'bg-primary/10' : 'bg-muted'
             } items-start justify-start`}
             onClick={() => onSelect?.(chapter)}

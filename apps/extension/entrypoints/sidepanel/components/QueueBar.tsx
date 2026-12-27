@@ -113,7 +113,7 @@ export default function QueueBar({
 
   return (
     <div
-      className="ui-card overflow-hidden rounded-xl border border-line-container bg-background text-xs"
+      className="ui-card overflow-hidden rounded-lg border border-line-container bg-background text-xs"
       data-testid="ext-queue-bar"
       aria-label={t(`${OPS_NS}.ariaLabel`)}
     >

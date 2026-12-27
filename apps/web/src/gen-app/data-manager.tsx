@@ -408,7 +408,7 @@ export function AppDataManager({
               type="button"
               disabled={loading || page <= 1}
               onClick={() => setPage((current) => Math.max(1, current - 1))}
-              className="h-auto rounded-xl border border-line-container bg-white px-4 py-2 font-medium text-slate-700 disabled:opacity-50"
+              className="h-auto rounded-md border border-line-container bg-white px-4 py-2 font-medium text-slate-700 disabled:opacity-50"
             >
               上一页
             </Button>
@@ -417,7 +417,7 @@ export function AppDataManager({
               type="button"
               disabled={loading || page >= totalPages}
               onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
-              className="h-auto rounded-xl border border-line-container bg-white px-4 py-2 font-medium text-slate-700 disabled:opacity-50"
+              className="h-auto rounded-md border border-line-container bg-white px-4 py-2 font-medium text-slate-700 disabled:opacity-50"
             >
               下一页
             </Button>

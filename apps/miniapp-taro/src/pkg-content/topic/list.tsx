@@ -161,7 +161,7 @@ export default function TopicListPage() {
               {tabs.map((tab) => (
                 <Button variant="bare"
                   key={tab.key}
-                  className={`flex-1 flex items-center justify-center h-[64rpx] text-body-sm leading-[normal] rounded-lg ${activeTab === tab.key ? 'text-foreground bg-muted font-semibold' : 'text-[var(--color-text-tertiary)] bg-card'}`}
+                  className={`flex-1 flex items-center justify-center h-[64rpx] text-body-sm leading-[normal] rounded-md ${activeTab === tab.key ? 'text-foreground bg-muted font-semibold' : 'text-[var(--color-text-tertiary)] bg-card'}`}
                   onClick={() => switchTab(tab.key)}
                   hoverClass="opacity-60"
                 >
@@ -176,7 +176,7 @@ export default function TopicListPage() {
                 {list.map((item) => (
                   <Button variant="bare"
                     key={item.id}
-                    className="flex items-center bg-card rounded-lg p-[24rpx]"
+                    className="flex items-center bg-card rounded-md p-[24rpx]"
                     hoverClass="opacity-85"
                     onClick={() => goDetail(item.id)}
                   >

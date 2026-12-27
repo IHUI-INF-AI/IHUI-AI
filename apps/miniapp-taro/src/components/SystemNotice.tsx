@@ -50,7 +50,7 @@ export default function SystemNotice({ list, onClick }: SystemNoticeProps) {
       {list.map((item) => (
         <Button variant="bare"
           key={item.id}
-          className="flex bg-card rounded-lg p-md mb-sm items-start justify-start"
+          className="flex bg-card rounded-md p-md mb-sm items-start justify-start"
           onClick={() => onClick?.(item)}
           hoverClass="opacity-60"
         >
