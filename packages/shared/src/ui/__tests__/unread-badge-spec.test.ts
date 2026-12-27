@@ -157,7 +157,7 @@ describe('unread-badge-spec 未读数字角标唯一口径', () => {
     for (const rel of [
       'apps/extension/entrypoints/sidepanel/SidepanelApp.tsx',
       'apps/extension/entrypoints/sidepanel/components/AppListPage.tsx',
-      'apps/extension/entrypoints/components/QuickActionButton.tsx',
+      'apps/extension/entrypoints/components/PopupActionButton.tsx',
     ]) {
       const src = readRepo(rel)
       expect(src).toContain('UnreadCountBadge')

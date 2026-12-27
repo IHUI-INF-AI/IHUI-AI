@@ -52,8 +52,8 @@ vi.mock('@ihui/ui-react', () => ({
   AuthShell: () => null,
   LoginForm: () => null,
 }))
-vi.mock('../entrypoints/components/QuickActionButton', () => ({
-  QuickActionButton: () => null,
+vi.mock('../entrypoints/components/PopupActionButton', () => ({
+  PopupActionButton: () => null,
 }))
 vi.mock('../entrypoints/components/NotificationBell', () => ({
   NotificationBell: () => null,

@@ -40,7 +40,7 @@ import { useExtensionThirdPartyAuth } from '../../src/hooks/use-extension-third-
 // 票 L28754:登录方式优先级按访客 IP 地区走,判据住在 @ihui/ui-react 的 planLoginRegion
 import { useExtensionLoginPlan } from '../../src/hooks/use-extension-login-plan'
 import { PENDING_ROUTE_STORAGE_KEY } from '@ihui/shared/constants'
-import { QuickActionButton } from '../components/QuickActionButton'
+import { PopupActionButton } from '../components/PopupActionButton'
 import { NotificationBell } from '../components/NotificationBell'
 
 interface ActiveTab {
@@ -238,39 +238,39 @@ export default function App() {
           {t('popup.quickActions')}
         </div>
         <div className="flex flex-col gap-1">
-          <QuickActionButton
+          <PopupActionButton
             label={t('popup.openChat')}
             icon={MessageCircle}
             onClick={() => openSidePanel('/chat')}
             variant="primary"
           />
-          <QuickActionButton
+          <PopupActionButton
             label={t('popup.openSidePanel')}
             icon={MapPin}
             onClick={() => openSidePanel()}
           />
-          <QuickActionButton
+          <PopupActionButton
             label={t('nav.vocabulary')}
             icon={BookOpen}
             onClick={() => openSidePanel('/vocabulary')}
           />
-          <QuickActionButton
+          <PopupActionButton
             label={t('nav.profile')}
             icon={User}
             onClick={() => openSidePanel('/profile')}
           />
-          <QuickActionButton
+          <PopupActionButton
             label={t('nav.wallet')}
             icon={Wallet}
             onClick={() => openSidePanel('/wallet')}
           />
-          <QuickActionButton
+          <PopupActionButton
             label={copyHint || (activeTab?.url ? `${t('popup.copySuccess')} URL` : '—')}
             icon={LinkIcon}
             onClick={copyPageUrl}
             disabled={!activeTab?.url}
           />
-          <QuickActionButton
+          <PopupActionButton
             label={t('popup.openWeb')}
             icon={Globe}
             onClick={openWeb}
@@ -278,7 +278,8 @@ export default function App() {
           />
         </div>
       </div>
-      <Button variant="bare"
+      <Button
+        variant="bare"
         type="button"
         className="h-auto gap-0 bg-card text-destructive border border-line-danger rounded-md px-3.5 py-2 text-size-body-sm cursor-pointer hover:bg-destructive/10"
         onClick={onLogout}
