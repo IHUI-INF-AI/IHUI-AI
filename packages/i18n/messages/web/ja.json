@@ -21047,7 +21047,7 @@
     },
     "addContextHint": "コンテキストファイルや参照を追加",
     "addContextReference": "コンテキストとして",
-    "addMenuDesc": "追加メニュー(テンプレート/参照/Skill/添付/プラグイン/圧縮)",
+    "addMenuDesc": "追加メニュー(参照/Skill/添付/プラグイン/圧縮)",
     "addMenuLabel": "追加",
     "artifactCode": "コード",
     "artifactPreview": "プレビュー",
