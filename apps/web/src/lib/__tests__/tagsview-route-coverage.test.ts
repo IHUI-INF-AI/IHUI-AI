@@ -204,6 +204,44 @@ describe('顶栏标签栏全路由覆盖', () => {
     expect(sameAsParent).toEqual([])
   })
 
+  it('非镜像/别名页面不得共用同一个中文标签（防止同名串页，2026-12-28 全量审计永久守门）', () => {
+    const LOCALE_PREFIX = /^\/(?:en|ja|ko|zh-TW|zh-CN)(?=\/|$)/
+    // 允许同名的只有「同一页面的多语言镜像」与显式入口别名；其余一律视为串页。
+    const ALIAS_TO_CANONICAL: Record<string, string> = {
+      '/chat': '/',
+      '/m/master': '/master',
+    }
+    const canonicalOf = (template: string) => {
+      const stripped = template.replace(LOCALE_PREFIX, '') || '/'
+      return ALIAS_TO_CANONICAL[stripped] ?? stripped
+    }
+    const groups = new Map<string, string[]>()
+    for (const template of bodyTemplates) {
+      const label = labelOf(template, 'zh-CN')
+      if (!label) continue
+      groups.set(label, [...(groups.get(label) ?? []), template])
+    }
+    const collisions: string[] = []
+    for (const [label, routes] of groups) {
+      if (routes.length < 2) continue
+      if (new Set(routes.map(canonicalOf)).size > 1) {
+        collisions.push(`${label}: ${routes.join(', ')}`)
+      }
+    }
+    expect(collisions).toEqual([])
+  })
+
+  it('审计中语义错配与同名页面标签已按页面真实含义区分（2026-12-28 回归）', () => {
+    expect(labelOf('/news/category/[id]', 'zh-CN')).toBe('资讯分类')
+    expect(labelOf('/admin/news/categories', 'zh-CN')).toBe('资讯分类管理')
+    expect(labelOf('/publish/analytics', 'zh-CN')).toBe('发布数据分析')
+    expect(labelOf('/use-cases/data-analysis', 'zh-CN')).toBe('数据分析')
+    expect(labelOf('/sso/auth', 'zh-CN')).toBe('授权登录')
+    expect(labelOf('/sso/login', 'zh-CN')).toBe('统一登录')
+    expect(labelOf('/sso/[provider]', 'zh-CN')).toBe('第三方登录跳转')
+    expect(labelOf('/sso/redirect', 'zh-CN')).toBe('统一登录跳转')
+  })
+
   it('文档中心详情与手册章节使用独立标签（/docs/[slug] 为「文档详情」，/docs/manual/faq 等不再全部叫「文档」）', () => {
     expect(hasPathLabelTemplate('/docs/[slug]')).toBe(true)
     expect(labelOf('/docs/demo', 'zh-CN')).toBe('文档详情')

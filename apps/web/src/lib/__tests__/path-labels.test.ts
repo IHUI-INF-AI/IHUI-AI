@@ -57,11 +57,11 @@ describe('resolvePathLabelSpec i18n 路由前缀剥离', () => {
     expect(resolvePathLabelSpec('/en/pricing')).toEqual({ ns: 'nav', key: 'membershipPricing' })
   })
 
-  it('/ko/use-cases/ai-translation 多级 i18n 路径正确剥离', () => {
-    // use-cases 顶层已注册(/use-cases → useCases.title),剥离 /ko 后命中该前缀
+  it('/ko/use-cases/ai-translation 多级 i18n 路径正确剥离且命中页面专属标签', () => {
+    // 每个使用场景页必须有独立短标签,不得全部回落成顶层「使用场景」
     expect(resolvePathLabelSpec('/ko/use-cases/ai-translation')).toEqual({
-      ns: 'useCases',
-      key: 'title',
+      ns: 'tagsview',
+      key: 'titles.useCaseAiTranslation',
     })
   })
 
@@ -95,10 +95,10 @@ describe('resolvePathLabelSpec i18n 路由前缀剥离', () => {
     expect(resolvePathLabelSpec('/compare')).toEqual({ ns: 'compare', key: 'title' })
   })
 
-  it('/use-cases/ai-design 精确命中 useCases.title(新建命名空间)', () => {
+  it('/use-cases/ai-design 精确命中页面专属标签(不再与其他使用场景同名)', () => {
     expect(resolvePathLabelSpec('/use-cases/ai-design')).toEqual({
-      ns: 'useCases',
-      key: 'title',
+      ns: 'tagsview',
+      key: 'titles.useCaseAiDesign',
     })
   })
 
@@ -315,10 +315,10 @@ describe('后台页签专属页与前台无标签页(2026-12-24 体检整改第 
     })
   })
 
-  it('后台工作区页签的子页与页签条同名,不再被父级前缀吞成「学习地图」「教育中心」「管理后台」', () => {
+  it('后台工作区页签的子页与页签条同名,不再被父级前缀吞成「学习地图」「教育中心」「管理后台」；学习社区改走独立词条避免与公共社区同名', () => {
     expect(resolvePathLabelSpec('/admin/edu/learn/community')).toEqual({
-      ns: 'adminWorkspace',
-      key: 'eduLearnCommunity',
+      ns: 'tagsview',
+      key: 'titles.adminLearnCommunity',
     })
     expect(resolvePathLabelSpec('/admin/edu/course/categories')).toEqual({
       ns: 'adminWorkspace',
