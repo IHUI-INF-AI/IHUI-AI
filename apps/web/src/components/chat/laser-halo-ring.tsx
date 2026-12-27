@@ -12,9 +12,15 @@ const SWEEP_MS = 2400
 function parseRgb(color: string): [number, number, number] {
   const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color.trim())
   if (hex) {
-    const v = hex[1]
+    // noUncheckedIndexedAccess:true 下 hex[1] 与 v[0..2] 均为 string|undefined：
+    // v 用 ?? '' 收窄，取字符改用 charAt（返回 string，不产 undefined）。
+    const v = hex[1] ?? ''
     if (v.length === 3) {
-      return [parseInt(v[0] + v[0], 16), parseInt(v[1] + v[1], 16), parseInt(v[2] + v[2], 16)]
+      return [
+        parseInt(v.charAt(0) + v.charAt(0), 16),
+        parseInt(v.charAt(1) + v.charAt(1), 16),
+        parseInt(v.charAt(2) + v.charAt(2), 16),
+      ]
     }
     return [parseInt(v.slice(0, 2), 16), parseInt(v.slice(2, 4), 16), parseInt(v.slice(4, 6), 16)]
   }
