@@ -55,7 +55,10 @@ CANVAS_OPS_DESCRIPTION = (
     "下游功能调用节点的 args 或功能界面节点的 data.path/data.params 可用 {{upstream.output.xxx}} 引用上游输出,"
     "如 capability='{{upstream.output.capabilities.0.id}}'、path='{{upstream.output.path}}'、"
     "params 里引用 {{upstream.output.params.week}};功能界面节点 data.path 与 data.params 均支持上游模板,"
-    "data.params 支持 JSON 对象或 id=123&tab=2 查询串,会拼进打开地址)。"
+    "data.params 支持 JSON 对象或 id=123&tab=2 查询串,会拼进打开地址;"
+    "run_nodes(nodeIds? 或 all:true:一键运行节点链路,按节点间连线拓扑排序先跑上游再跑下游,"
+    "自动补全所选节点的可运行上游,每个节点跑完立刻用最新文档继续,返回 ran/succeeded/failed/results,"
+    "不传 nodeIds 时需传 all:true 运行整张画布全部可运行节点)。"
     "默认操作当前网页打开的活跃画布;只有用户明确指定其他画布才传 projectId 或 projectTitle。"
     "用户提到某个功能界面、页面、样式或功能想放进画布时,先用 action=capabilities 搜到能力 ID 再落节点;"
     "不确定节点类型或端口时先调用 action=catalog。修改完成后可用 action=get 或 undo 核对。"
@@ -79,6 +82,7 @@ _APPLY_OPS = [
     "set_viewport",
     "clear_canvas",
     "run_node",
+    "run_nodes",
 ]
 
 CANVAS_OPS_INPUT_SCHEMA: dict[str, Any] = {
@@ -139,7 +143,15 @@ CANVAS_OPS_INPUT_SCHEMA: dict[str, Any] = {
                         "type": "string",
                         "description": "update_node / delete_node / run_node 等操作的节点 ID；run_node 用于运行 action:invoke 功能调用节点、surface:screen 功能界面节点(输出界面上下文)或 style:theme 画布样式节点(输出样式上下文)",
                     },
-                    "nodeIds": {"type": "array", "items": {"type": "string"}},
+                    "nodeIds": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": "多个节点 ID；run_nodes 用 nodeIds 指定种子节点(自动补全可运行上游并按上游→下游顺序运行)",
+                    },
+                    "all": {
+                        "type": "boolean",
+                        "description": "run_nodes 专用：true 时运行整张画布全部可运行节点(不传 nodeIds 时必填)",
+                    },
                     "type": {
                         "type": "string",
                         "description": "add_node 的节点类型,如 text/image/video/audio/script/agent:agent 或 ai-panel:xxx;完整清单见 action=catalog",

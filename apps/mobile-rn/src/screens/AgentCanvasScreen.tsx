@@ -54,6 +54,7 @@ import {
   getCanvasCapability,
   getCanvasNodeSpec,
   isAiPanelNodeType,
+  isCanvasRunnableNode,
   nodeInputPoint,
   nodeOutputPoint,
   screenToWorld,
@@ -967,6 +968,15 @@ export function AgentCanvasScreen({ onClose }: { onClose?: () => void } = {}) {
                     onPress={() => store.runStyleNode(selectedNode.id)}
                   >
                     输出样式上下文
+                  </Button>
+                ) : null}
+                {isCanvasRunnableNode(selectedNode) ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onPress={() => store.runNodeChain([selectedNode.id])}
+                  >
+                    运行链路
                   </Button>
                 ) : null}
                 <Button variant="outline" size="sm" onPress={() => setSheet('editor')}>

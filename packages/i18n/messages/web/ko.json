@@ -48645,6 +48645,7 @@
     "alignBottom": "아래쪽 정렬",
     "toolbarAria": "선택 노드 정리",
     "selectedCount": "{count}개 선택됨",
+    "runSelectedChain": "선택한 체인 실행",
     "distributeH": "가로 간격 균등 배치",
     "distributeV": "세로 간격 균등 배치",
     "rowLayout": "가로 한 줄로 정렬",

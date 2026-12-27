@@ -16,9 +16,12 @@ import {
   canvasSurfaceUrlOf,
   canvasUpstreamOutputOf,
   createCanvasNode,
+  createCanvasStore,
   createEmptyCanvasDocument,
+  isCanvasRunnableNode,
   resolveCanvasUpstreamTemplates,
   runCanvasActionNode,
+  runCanvasNodeChain,
   runCanvasStyleNode,
   runCanvasSurfaceNode,
   type CanvasUpstreamOutput,
@@ -482,6 +485,206 @@ describe('画布样式节点输出样式上下文', () => {
     })
     expect(applied.document.nodes.find((node) => node.id === style.id)!.data.runStatus).toBe(
       'success',
+    )
+  })
+})
+
+describe('运行节点链路:一键按上游→下游跑通三类能力节点', () => {
+  const styleNode = (preset = 'compact') =>
+    createCanvasNode(
+      CANVAS_STYLE_NODE_TYPE,
+      { x: 0, y: 0 },
+      { title: '画布样式', data: { preset } },
+    )
+  const surfaceNode = (title: string, data: Record<string, unknown> = {}) =>
+    createCanvasNode(
+      CANVAS_SURFACE_NODE_TYPE,
+      { x: 320, y: 0 },
+      { title, data: { route: 'EduSchedule', label: title, ...data } },
+    )
+
+  it('isCanvasRunnableNode 只认功能调用/功能界面/画布样式三类节点', () => {
+    expect(isCanvasRunnableNode(styleNode())).toBe(true)
+    expect(isCanvasRunnableNode(surfaceNode('课表'))).toBe(true)
+    expect(isCanvasRunnableNode(createCanvasNode(CANVAS_ACTION_NODE_TYPE, { x: 0, y: 0 }))).toBe(
+      true,
+    )
+    expect(isCanvasRunnableNode(createCanvasNode('text', { x: 0, y: 0 }))).toBe(false)
+    expect(isCanvasRunnableNode(null)).toBe(false)
+  })
+
+  it('只传下游界面节点作种子时会自动补全样式上游,先跑样式再跑界面并串出带主题的地址', () => {
+    const style = styleNode()
+    const downstream = surfaceNode('课表（按样式主题）', {
+      params: 'theme={{upstream.output.preset}}',
+    })
+    let document = createEmptyCanvasDocument('链路画布')
+    document = addCanvasNode(document, style)
+    document = addCanvasNode(document, downstream)
+    document = addCanvasEdge(document, style.id, downstream.id, {
+      sourcePort: 'out',
+      targetPort: 'in',
+    }).document
+
+    const outcome = runCanvasNodeChain(document, [downstream.id])
+    expect(outcome.ok).toBe(true)
+    expect(outcome.results.map((item) => item.nodeId)).toEqual([style.id, downstream.id])
+    expect(outcome.results[0]).toMatchObject({
+      nodeType: CANVAS_STYLE_NODE_TYPE,
+      action: 'style',
+      ok: true,
+      summary: '样式上下文：紧凑（圆角 4px · 点阵 16px）',
+    })
+    expect(outcome.results[1]).toMatchObject({
+      nodeType: CANVAS_SURFACE_NODE_TYPE,
+      action: 'surface',
+      ok: true,
+      summary: '界面上下文：课表（按样式主题）（/edu/schedule?theme=compact）',
+    })
+    const storedStyle = outcome.document.nodes.find((node) => node.id === style.id)!
+    expect(storedStyle.data.runStatus).toBe('success')
+    const storedDownstream = outcome.document.nodes.find((node) => node.id === downstream.id)!
+    expect(storedDownstream.data.upstreamOutput).toMatchObject({
+      fromNodeId: style.id,
+      action: 'style',
+      ok: true,
+    })
+    expect(canvasSurfaceUrlOf(storedDownstream)).toBe('/edu/schedule?theme=compact')
+  })
+
+  it('不传种子时按连线拓扑排序运行全部可运行节点,不受文档节点顺序影响', () => {
+    const search = createCanvasNode(
+      CANVAS_ACTION_NODE_TYPE,
+      { x: 0, y: 0 },
+      { title: '能力检索', data: { action: 'capabilities', args: '{"query":"课表","limit":5}' } },
+    )
+    const creator = createCanvasNode(
+      CANVAS_ACTION_NODE_TYPE,
+      { x: 360, y: 0 },
+      {
+        title: '落界面节点',
+        data: {
+          action: 'apply',
+          args: JSON.stringify({
+            operations: [{ op: 'add_node', capability: '{{upstream.output.capabilities.0.id}}' }],
+          }),
+        },
+      },
+    )
+    // 故意把下游节点先放进文档,验证运行顺序由连线拓扑决定
+    let document = createEmptyCanvasDocument('拓扑链路')
+    document = addCanvasNode(document, creator)
+    document = addCanvasNode(document, search)
+    document = addCanvasEdge(document, search.id, creator.id, {
+      sourcePort: 'out',
+      targetPort: 'in',
+    }).document
+
+    const outcome = runCanvasNodeChain(document)
+    expect(outcome.ok).toBe(true)
+    expect(outcome.results.map((item) => item.nodeId)).toEqual([search.id, creator.id])
+    expect(outcome.results[1]?.summary).toContain('已执行 1 个画布操作')
+    expect(outcome.document.nodes.some((node) => node.type === CANVAS_SURFACE_NODE_TYPE)).toBe(true)
+  })
+
+  it('种子都不是可运行节点时抛中文错误;环形连线每个节点只跑一次且单个失败不中断后续', () => {
+    const text = createCanvasNode('text', { x: 0, y: 0 })
+    const onlyText = addCanvasNode(createEmptyCanvasDocument(), text)
+    expect(() => runCanvasNodeChain(onlyText)).toThrow(/没有可运行的节点/)
+    expect(() => runCanvasNodeChain(onlyText, [text.id])).toThrow(/没有可运行的节点/)
+
+    const broken = surfaceNode('坏界面', { path: '//evil.example/x' })
+    const good = surfaceNode('课表')
+    let document = createEmptyCanvasDocument('环形链路')
+    document = addCanvasNode(document, broken)
+    document = addCanvasNode(document, good)
+    document = addCanvasEdge(document, broken.id, good.id, {
+      sourcePort: 'out',
+      targetPort: 'in',
+    }).document
+    document = addCanvasEdge(document, good.id, broken.id, {
+      sourcePort: 'out',
+      targetPort: 'in',
+    }).document
+
+    const outcome = runCanvasNodeChain(document)
+    expect(outcome.ok).toBe(false)
+    expect(outcome.results).toHaveLength(2)
+    expect(outcome.results.filter((item) => item.nodeId === broken.id)).toHaveLength(1)
+    expect(outcome.results.find((item) => item.nodeId === broken.id)).toMatchObject({
+      ok: false,
+      status: 'error',
+      action: 'surface',
+    })
+    expect(outcome.results.find((item) => item.nodeId === good.id)).toMatchObject({
+      ok: true,
+      action: 'surface',
+    })
+  })
+
+  it('store.runNodeChain 一次链路只产生一条撤销记录,CAS 返回结果可整体撤销', () => {
+    const style = styleNode()
+    const surface = surfaceNode('课表')
+    let document = createEmptyCanvasDocument('store 链路')
+    document = addCanvasNode(document, style)
+    document = addCanvasNode(document, surface)
+    document = addCanvasEdge(document, style.id, surface.id, {
+      sourcePort: 'out',
+      targetPort: 'in',
+    }).document
+    const store = createCanvasStore(document)
+
+    const outcome = store.runNodeChain([surface.id])
+    expect(outcome.ok).toBe(true)
+    expect(store.getState().doc.nodes.find((node) => node.id === style.id)!.data.runStatus).toBe(
+      'success',
+    )
+    expect(
+      store.getState().doc.nodes.find((node) => node.id === surface.id)!.data.upstreamOutput,
+    ).toMatchObject({ action: 'style' })
+
+    store.undo()
+    expect(store.getState().doc.nodes.find((node) => node.id === style.id)!.data.runStatus).toBe(
+      undefined,
+    )
+    expect(
+      store.getState().doc.nodes.find((node) => node.id === surface.id)!.data.runOutput,
+    ).toBeUndefined()
+  })
+
+  it('AI 的 run_nodes 支持 nodeIds 补全上游、all:true 跑全部,并拒绝空参数', () => {
+    const style = styleNode()
+    const surface = surfaceNode('课表', { params: 'theme={{upstream.output.preset}}' })
+    let document = createEmptyCanvasDocument('AI 链路')
+    document = addCanvasNode(document, style)
+    document = addCanvasNode(document, surface)
+    document = addCanvasEdge(document, style.id, surface.id, {
+      sourcePort: 'out',
+      targetPort: 'in',
+    }).document
+
+    const applied = applyCanvasAiOperations(document, [{ op: 'run_nodes', nodeIds: [surface.id] }])
+    expect(applied.results[0]).toMatchObject({
+      op: 'run_nodes',
+      ok: true,
+      ran: 2,
+      succeeded: 2,
+      failed: 0,
+    })
+    expect(
+      (
+        (applied.results[0] as Record<string, unknown>).results as Array<{ nodeId: string }>
+      ).map((item) => item.nodeId),
+    ).toEqual([style.id, surface.id])
+    expect(
+      applied.document.nodes.find((node) => node.id === surface.id)!.data.upstreamOutput,
+    ).toMatchObject({ action: 'style' })
+
+    const all = applyCanvasAiOperations(document, [{ op: 'run_nodes', all: true }])
+    expect(all.results[0]).toMatchObject({ ran: 2, succeeded: 2, failed: 0 })
+
+    expect(() => applyCanvasAiOperations(document, [{ op: 'run_nodes' }])).toThrow(
+      /需要 nodeIds（可运行节点 ID 数组）或 all:true/,
     )
   })
 })

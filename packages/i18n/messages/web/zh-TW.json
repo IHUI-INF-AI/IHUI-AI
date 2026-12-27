@@ -48655,6 +48655,7 @@
     "alignBottom": "靠下對齊",
     "toolbarAria": "多選節點整理",
     "selectedCount": "已選 {count} 個",
+    "runSelectedChain": "執行所選鏈路",
     "distributeH": "水平等距分佈",
     "distributeV": "垂直等距分佈",
     "rowLayout": "橫向排成一行",

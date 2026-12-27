@@ -836,6 +836,209 @@ export function runCanvasStyleNode(
   }
 }
 
+/** 可运行的画布能力节点类型：功能调用 / 功能界面 / 画布样式 */
+const CANVAS_RUNNABLE_NODE_TYPES: readonly string[] = [
+  CANVAS_ACTION_NODE_TYPE,
+  CANVAS_SURFACE_NODE_TYPE,
+  CANVAS_STYLE_NODE_TYPE,
+]
+
+/** 节点能否被运行（功能调用、功能界面、画布样式三类能力节点之一） */
+export function isCanvasRunnableNode(node: Pick<CanvasNode, 'type'> | null | undefined): boolean {
+  return Boolean(node && CANVAS_RUNNABLE_NODE_TYPES.includes(node.type))
+}
+
+/** 链路运行里单个节点的结果（Web / RN / AI 共用同一份口径） */
+export interface CanvasNodeChainStepResult {
+  nodeId: string
+  nodeType: string
+  /** 节点对应的动作标识：surface / style / 功能动作 ID */
+  action: string
+  ok: boolean
+  status: 'success' | 'error'
+  summary: string
+  context?: CanvasSurfaceContext | CanvasStyleContext
+  error?: string
+}
+
+/** 一键运行节点链路的结果（Web / RN / AI 共用同一份口径） */
+export interface CanvasNodeChainRunOutcome {
+  ok: boolean
+  results: CanvasNodeChainStepResult[]
+  document: CanvasDocument
+}
+
+/**
+ * 一键运行画布节点链路（Web 多选整理条、RN 选中操作条与 AI run_nodes 共用同一份实现）。
+ *
+ * 目标节点 = 种子里的可运行节点（功能调用 / 功能界面 / 画布样式）及其沿连线向上的可运行上游；
+ * 不传种子时取整张画布所有可运行节点。运行顺序按节点间连线拓扑排序（上游先跑、下游后跑），
+ * 每跑完一个节点立刻用最新文档继续，保证下游拿到上游刚推送的 upstreamOutput；
+ * 环形依赖兜底按文档里的节点顺序各跑一次，同一个节点一次链路里只跑一次。
+ * 没有任何可运行节点时抛 CanvasAiOperationError；单个节点失败不中断后续节点，
+ * 但 outcome.ok 为 false 且对应结果带 error。
+ */
+export function runCanvasNodeChain(
+  input: CanvasDocument,
+  seedNodeIds?: readonly string[],
+  options: CanvasAiApplyOptions = {},
+): CanvasNodeChainRunOutcome {
+  const initial = normalizeCanvasDocument(input)
+  const nodeById = new Map(initial.nodes.map((node) => [node.id, node]))
+  const seeds = seedNodeIds?.filter((id) => Boolean(id?.trim())) ?? []
+  const targetIds = new Set<string>()
+  if (seeds.length === 0) {
+    for (const node of initial.nodes) {
+      if (isCanvasRunnableNode(node)) targetIds.add(node.id)
+    }
+  } else {
+    const queue: string[] = []
+    for (const id of seeds) {
+      const seed = nodeById.get(id)
+      if (!seed || !isCanvasRunnableNode(seed) || targetIds.has(id)) continue
+      targetIds.add(id)
+      queue.push(id)
+    }
+    while (queue.length > 0) {
+      const currentId = queue.shift()!
+      for (const edge of initial.edges) {
+        if (edge.target !== currentId) continue
+        const upstream = nodeById.get(edge.source)
+        if (!upstream || !isCanvasRunnableNode(upstream) || targetIds.has(upstream.id)) continue
+        targetIds.add(upstream.id)
+        queue.push(upstream.id)
+      }
+    }
+  }
+  if (targetIds.size === 0) {
+    throw new CanvasAiOperationError(
+      '没有可运行的节点：请选择功能调用(action:invoke)、功能界面(surface:screen)或画布样式(style:theme)节点',
+    )
+  }
+  // 只统计目标集合内部的连线（去重、去自环），按入度做拓扑排序；环里的节点最后按文档顺序补齐
+  const indegree = new Map<string, number>()
+  const downstream = new Map<string, string[]>()
+  for (const node of initial.nodes) {
+    if (!targetIds.has(node.id)) continue
+    indegree.set(node.id, 0)
+    downstream.set(node.id, [])
+  }
+  const seen = new Set<string>()
+  for (const edge of initial.edges) {
+    if (!targetIds.has(edge.source) || !targetIds.has(edge.target)) continue
+    if (edge.source === edge.target) continue
+    const key = `${edge.source}\u0000${edge.target}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    downstream.get(edge.source)!.push(edge.target)
+    indegree.set(edge.target, (indegree.get(edge.target) ?? 0) + 1)
+  }
+  const order: string[] = []
+  const pending = initial.nodes.map((node) => node.id).filter((id) => targetIds.has(id))
+  let progressed = true
+  while (progressed) {
+    progressed = false
+    for (const id of pending) {
+      if (order.includes(id) || (indegree.get(id) ?? 0) > 0) continue
+      order.push(id)
+      progressed = true
+      for (const nextId of downstream.get(id) ?? []) {
+        indegree.set(nextId, (indegree.get(nextId) ?? 0) - 1)
+      }
+    }
+  }
+  for (const id of pending) {
+    if (!order.includes(id)) order.push(id)
+  }
+
+  let document = initial
+  const results: CanvasNodeChainStepResult[] = []
+  for (const nodeId of order) {
+    const node = document.nodes.find((item) => item.id === nodeId)
+    if (!node) {
+      const message = `节点不存在或已被上游操作删除: ${nodeId}`
+      results.push({
+        nodeId,
+        nodeType: '',
+        action: '',
+        ok: false,
+        status: 'error',
+        summary: `运行失败：${message}`,
+        error: message,
+      })
+      continue
+    }
+    try {
+      if (node.type === CANVAS_SURFACE_NODE_TYPE) {
+        const outcome = runCanvasSurfaceNode(document, nodeId)
+        document = outcome.document
+        results.push({
+          nodeId: outcome.nodeId,
+          nodeType: node.type,
+          action: 'surface',
+          ok: outcome.ok,
+          status: outcome.status,
+          summary: outcome.summary,
+          ...(outcome.context ? { context: outcome.context } : {}),
+          ...(outcome.error ? { error: outcome.error } : {}),
+        })
+        continue
+      }
+      if (node.type === CANVAS_STYLE_NODE_TYPE) {
+        const outcome = runCanvasStyleNode(document, nodeId)
+        document = outcome.document
+        results.push({
+          nodeId: outcome.nodeId,
+          nodeType: node.type,
+          action: 'style',
+          ok: outcome.ok,
+          status: outcome.status,
+          summary: outcome.summary,
+          ...(outcome.context ? { context: outcome.context } : {}),
+          ...(outcome.error ? { error: outcome.error } : {}),
+        })
+        continue
+      }
+      const outcome = runCanvasActionNode(document, nodeId, {
+        ...options,
+        runningNodeIds: options.runningNodeIds ?? [],
+      })
+      document = outcome.document
+      results.push({
+        nodeId: outcome.nodeId,
+        nodeType: node.type,
+        action: outcome.action,
+        ok: outcome.ok,
+        status: outcome.status,
+        summary: outcome.summary,
+        ...(outcome.error ? { error: outcome.error } : {}),
+      })
+    } catch (error) {
+      if (!(error instanceof CanvasAiOperationError)) throw error
+      const action =
+        node.type === CANVAS_ACTION_NODE_TYPE
+          ? trimmed(node.data?.action)
+          : node.type === CANVAS_SURFACE_NODE_TYPE
+            ? 'surface'
+            : 'style'
+      results.push({
+        nodeId,
+        nodeType: node.type,
+        action,
+        ok: false,
+        status: 'error',
+        summary: `运行失败：${error.message}`,
+        error: error.message,
+      })
+    }
+  }
+  return {
+    ok: results.length > 0 && results.every((item) => item.ok),
+    results,
+    document,
+  }
+}
+
 export function applyCanvasAiOperations(
   input: CanvasDocument,
   rawOperations: readonly unknown[],
@@ -1027,6 +1230,33 @@ export function applyCanvasAiOperations(
             status: outcome.status,
             summary: outcome.summary,
             ...(outcome.error ? { error: outcome.error } : {}),
+          }
+          break
+        }
+        case 'run_nodes': {
+          const requestedIds = nodeIdsFrom(op, false)
+          const runAll = op.all === true
+          if (requestedIds.length === 0 && !runAll) {
+            throw new CanvasAiOperationError(
+              'run_nodes 需要 nodeIds（可运行节点 ID 数组）或 all:true（运行整张画布可运行节点）',
+            )
+          }
+          const outcome = runCanvasNodeChain(
+            document,
+            runAll && requestedIds.length === 0 ? undefined : requestedIds,
+            {
+              runDepth: (options.runDepth ?? 0) + 1,
+              runningNodeIds: options.runningNodeIds ?? [],
+              maxRunDepth: options.maxRunDepth,
+            },
+          )
+          document = outcome.document
+          result = {
+            ok: outcome.ok,
+            ran: outcome.results.length,
+            succeeded: outcome.results.filter((item) => item.ok).length,
+            failed: outcome.results.filter((item) => !item.ok).length,
+            results: outcome.results,
           }
           break
         }

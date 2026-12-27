@@ -48645,6 +48645,7 @@
     "alignBottom": "下揃え",
     "toolbarAria": "選択ノードの整理",
     "selectedCount": "{count} 個選択中",
+    "runSelectedChain": "選択したチェーンを実行",
     "distributeH": "水平等間隔に分布",
     "distributeV": "垂直等間隔に分布",
     "rowLayout": "横一列に並べる",
