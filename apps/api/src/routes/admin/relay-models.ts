@@ -17,10 +17,23 @@
  */
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
-import { eq, and, or, ilike, desc, sql, gte, isNull, inArray, type SQL } from 'drizzle-orm'
+import { eq, and, or, gt, ilike, desc, sql, gte, isNull, inArray, lte, type SQL } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { dbRead } from '../../db/index.js'
-import { aiModelConfigModels, aiModelConfig, llmCallLogs } from '@ihui/database'
+import { aiModelConfigModels, aiModelConfig, aiPricing, llmCallLogs } from '@ihui/database'
+import {
+  isRealCostAccountingSource,
+  isVerifiedModelCostSource,
+  MODEL_COST_SOURCE_VALUES,
+  modelCostSourceDescription,
+  modelCostSourceLabel,
+  type ModelCostSource,
+} from '@ihui/shared/constants/model-cost-source'
+import {
+  describeCostSourceHint,
+  effectiveRowCostSource,
+  resolveMediaCostSource,
+} from '../../services/model-cost-source.js'
 import { externalLlmCallCondition } from '../../services/external-business-scope.js'
 import { success, error, emptyToUndefined } from '../../utils/response.js'
 import { requireAdminWithoutTotp } from '../../plugins/require-permission.js'
@@ -46,10 +59,12 @@ import {
   selectActivePointsPromotion,
   toPublicPointsPromotion,
 } from '../../services/points-promotion.js'
-import { getLlmPointsRates } from '../../services/llm-points-pricing.js'
+import { getLlmPointsRates, clearLlmPointsRatesCache } from '../../services/llm-points-pricing.js'
 import {
+  clearMediaModelPricingCache,
   loadMediaModelPricingMap,
   lookupMediaModelPricing,
+  type MediaModelPricing,
 } from '../../services/media-model-pricing.js'
 import { assertPricedForPublish } from '../../services/model-pricing-admin.js'
 import {
@@ -61,7 +76,10 @@ import {
   OFFICIAL_PRICE_STATUSES,
   resolveOfficialPriceStatus,
 } from '../../services/pricing/official-price-status.js'
-import { resolveRelayPriceMultiplier } from '../../services/relay-pricing-consistency.js'
+import {
+  pricingLookupKey,
+  resolveRelayPriceMultiplier,
+} from '../../services/relay-pricing-consistency.js'
 import { resolvePeakMultiplier } from '../../services/peak-pricing-service.js'
 
 const listQuerySchema = paginationSchema.extend({
@@ -75,7 +93,98 @@ const listQuerySchema = paginationSchema.extend({
   officialPriceStatus: z
     .transform(emptyToUndefined)
     .pipe(z.enum(OFFICIAL_PRICE_STATUSES).optional()),
+  /** 成本来源筛选（2026-12-27 分账：官方参考/售价倒推/历史未核验/真实采购等） */
+  costSource: z
+    .transform(emptyToUndefined)
+    .pipe(z.enum(MODEL_COST_SOURCE_VALUES).optional()),
 })
+
+const costRegistrationBodySchema = z.object({
+  costInputPricePer1k: z.number().min(0).max(1_000_000).nullable().optional(),
+  costOutputPricePer1k: z.number().min(0).max(1_000_000).nullable().optional(),
+  costUnitPrice: z.number().min(0).max(10_000_000).nullable().optional(),
+  costSource: z.enum([
+    'verified_purchase',
+    'account_pool_package',
+    'sale_derived_estimate',
+    'official_reference',
+    'unverified',
+  ]),
+  costEvidenceRef: z.string().trim().max(500).nullable().optional(),
+  costNote: z.string().trim().max(1000).nullable().optional(),
+  /** 媒体计价行 id（同模型可按张/按秒并存时精确定位） */
+  mediaPricingId: z.string().uuid().nullable().optional(),
+})
+
+function costLookupKeysOf(modelId: string): string[] {
+  const raw = String(modelId ?? '').trim()
+  if (!raw) return []
+  const keys = new Set<string>()
+  keys.add(raw.toLowerCase())
+  keys.add(pricingLookupKey(raw))
+  const slash = raw.indexOf('/')
+  if (slash >= 0) {
+    const tail = raw.slice(slash + 1)
+    keys.add(tail.toLowerCase())
+    keys.add(pricingLookupKey(tail))
+  }
+  return [...keys].filter(Boolean)
+}
+
+async function loadActiveDynamicCostKeys(): Promise<Set<string>> {
+  const keys = new Set<string>()
+  try {
+    const now = new Date()
+    const rows = await dbRead
+      .select({ modelId: aiPricing.modelId })
+      .from(aiPricing)
+      .where(
+        and(
+          eq(aiPricing.billingMode, 'dynamic_cost'),
+          lte(aiPricing.effectiveAt, now),
+          or(isNull(aiPricing.expiresAt), gt(aiPricing.expiresAt, now)),
+        ),
+      )
+    for (const row of rows) {
+      for (const key of costLookupKeysOf(row.modelId)) keys.add(key)
+    }
+  } catch {
+    // 读取动态成本表失败时按无动态模型处理
+  }
+  return keys
+}
+
+interface CostSourceAwareRow {
+  modelId: string
+  costInputPricePer1k: number | string | null
+  costOutputPricePer1k: number | string | null
+  costSource: string | null
+  costEvidenceRef: string | null
+  costVerifiedAt: Date | string | null
+}
+
+function effectiveCostSourceForRow(
+  row: CostSourceAwareRow,
+  mediaHit: MediaModelPricing | undefined,
+  dynamicKeys: ReadonlySet<string>,
+): ModelCostSource {
+  if (mediaHit) return resolveMediaCostSource(mediaHit)
+  if (costLookupKeysOf(row.modelId).some((key) => dynamicKeys.has(key))) return 'dynamic_upstream'
+  const input = Number(row.costInputPricePer1k ?? NaN)
+  const output = Number(row.costOutputPricePer1k ?? NaN)
+  const usable =
+    Number.isFinite(input) &&
+    Number.isFinite(output) &&
+    input >= 0 &&
+    output >= 0 &&
+    (input > 0 || output > 0)
+  if (!usable) return 'missing'
+  return effectiveRowCostSource({
+    costSource: row.costSource,
+    costEvidenceRef: row.costEvidenceRef,
+    costVerifiedAt: row.costVerifiedAt,
+  })
+}
 
 const createBodySchema = z.object({
   /** 关联 aiModelConfigModels.id(将现有模型上架到网关) */
@@ -129,7 +238,16 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
     const q = listQuerySchema.safeParse(request.query)
     if (!q.success)
       return reply.status(400).send(error(400, q.error.issues[0]?.message ?? '参数错误'))
-    const { page, pageSize, search, status, provider, configId, officialPriceStatus } = q.data
+    const {
+      page,
+      pageSize,
+      search,
+      status,
+      provider,
+      configId,
+      officialPriceStatus,
+      costSource: costSourceFilter,
+    } = q.data
 
     const conds: SQL[] = []
     if (status === 'public') conds.push(eq(aiModelConfigModels.isRelayPublic, true))
@@ -155,6 +273,12 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
       enabled: aiModelConfigModels.enabled,
       inputPricePer1k: aiModelConfigModels.inputPricePer1k,
       outputPricePer1k: aiModelConfigModels.outputPricePer1k,
+      costInputPricePer1k: aiModelConfigModels.costInputPricePer1k,
+      costOutputPricePer1k: aiModelConfigModels.costOutputPricePer1k,
+      costSource: aiModelConfigModels.costSource,
+      costEvidenceRef: aiModelConfigModels.costEvidenceRef,
+      costVerifiedAt: aiModelConfigModels.costVerifiedAt,
+      costNote: aiModelConfigModels.costNote,
       contextLength: aiModelConfigModels.contextLength,
       isRelayPublic: aiModelConfigModels.isRelayPublic,
       pointsMultiplier: aiModelConfigModels.pointsMultiplier,
@@ -171,12 +295,14 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
     try {
       // 2026-12-25:平台运维列表与用户选择器、扣费同源——按「渠道 × 模型」真实分项售价展示，
       // 活动期同时返回日常基准价与实际生效活动价(不再做任何 /30 展示换算)。
-      const [overrides, activePromotions, tokenCostPer1k, mediaPricing] = await Promise.all([
-        loadPointsMultiplierOverrides(),
-        getActivePointsPromotions(),
-        loadTokenCostPer1kMap(),
-        loadMediaModelPricingMap().catch(() => new Map()),
-      ])
+      const [overrides, activePromotions, tokenCostPer1k, mediaPricing, dynamicCostKeys] =
+        await Promise.all([
+          loadPointsMultiplierOverrides(),
+          getActivePointsPromotions(),
+          loadTokenCostPer1kMap(),
+          loadMediaModelPricingMap().catch(() => new Map()),
+          loadActiveDynamicCostKeys(),
+        ])
 
       let list: Array<{
         id: number
@@ -184,12 +310,18 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
         modelId: string
         displayName: string | null
         enabled: boolean
-        inputPricePer1k: string
-        outputPricePer1k: string
+        inputPricePer1k: number | string | null
+        outputPricePer1k: number | string | null
+        costInputPricePer1k: number | string | null
+        costOutputPricePer1k: number | string | null
+        costSource: string
+        costEvidenceRef: string | null
+        costVerifiedAt: Date | null
+        costNote: string | null
         contextLength: number | null
         isRelayPublic: boolean
-        pointsMultiplier: string
-        relayPriceMultiplier: string | null
+        pointsMultiplier: number | string | null
+        relayPriceMultiplier: number | string | null
         relaySortOrder: number | null
         relayDisplayName: string | null
         updatedAt: Date
@@ -200,13 +332,18 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
       }> = []
       let total = 0
 
-      if (officialPriceStatus) {
-        // 官方价状态是按模型名/计费模式计算出来的派生维度，先在轻量行上筛出命中 id 再分页取整行。
+      if (officialPriceStatus || costSourceFilter) {
+        // 官方价状态与成本来源都是派生维度，先在轻量行上筛出命中 id 再分页取整行。
         const candidates = await dbRead
           .select({
             id: aiModelConfigModels.id,
             modelId: aiModelConfigModels.modelId,
             providerCode: aiModelConfig.providerCode,
+            costInputPricePer1k: aiModelConfigModels.costInputPricePer1k,
+            costOutputPricePer1k: aiModelConfigModels.costOutputPricePer1k,
+            costSource: aiModelConfigModels.costSource,
+            costEvidenceRef: aiModelConfigModels.costEvidenceRef,
+            costVerifiedAt: aiModelConfigModels.costVerifiedAt,
           })
           .from(aiModelConfigModels)
           .innerJoin(aiModelConfig, eq(aiModelConfigModels.configId, aiModelConfig.id))
@@ -217,16 +354,25 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
             aiModelConfigModels.modelId,
           )
         const matchedIds = candidates
-          .filter(
-            (row) =>
+          .filter((row) => {
+            const mediaHit = lookupMediaModelPricing(mediaPricing, row.modelId)
+            if (
+              officialPriceStatus &&
               resolveOfficialPriceStatus({
                 modelId: row.modelId,
                 providerCode: row.providerCode,
-                billingMode:
-                  lookupMediaModelPricing(mediaPricing, row.modelId)?.billingMode ?? null,
+                billingMode: mediaHit?.billingMode ?? null,
                 verified: lookupOfficialListPrice(row.modelId) !== null,
-              }) === officialPriceStatus,
-          )
+              }) !== officialPriceStatus
+            ) {
+              return false
+            }
+            if (costSourceFilter) {
+              const source = effectiveCostSourceForRow(row, mediaHit, dynamicCostKeys)
+              if (source !== costSourceFilter) return false
+            }
+            return true
+          })
           .map((row) => row.id)
         total = matchedIds.length
         const pageIds = matchedIds.slice((page - 1) * pageSize, page * pageSize)
@@ -345,6 +491,24 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
                   }
                 : undefined,
           )
+          const effectiveSource = effectiveCostSourceForRow(row, mediaHit, dynamicCostKeys)
+          const rowCostIn = row.costInputPricePer1k === null ? null : Number(row.costInputPricePer1k)
+          const rowCostOut =
+            row.costOutputPricePer1k === null ? null : Number(row.costOutputPricePer1k)
+          const costSourceHint = mediaHit
+            ? null
+            : describeCostSourceHint({
+                source: effectiveSource,
+                costInput: rowCostIn,
+                costOutput: rowCostOut,
+                priceInput: splitRates?.inputPointsPer1k ?? row.inputPricePer1k,
+                priceOutput: splitRates?.outputPointsPer1k ?? row.outputPricePer1k,
+              })
+          const costVerifiedAt = mediaHit?.costVerifiedAt
+            ? new Date(mediaHit.costVerifiedAt).toISOString()
+            : row.costVerifiedAt
+              ? new Date(row.costVerifiedAt).toISOString()
+              : null
           return {
             ...publicRow,
             pointsMultiplier: effective.toFixed(4),
@@ -355,6 +519,21 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
               billingMode: mediaHit?.billingMode ?? null,
               verified: lookupOfficialListPrice(row.modelId) !== null,
             }),
+            costInputPricePer1k: mediaHit ? null : rowCostIn,
+            costOutputPricePer1k: mediaHit ? null : rowCostOut,
+            costUnitPrice: mediaHit?.costUnitPrice ?? null,
+            costBillingMode: mediaHit?.billingMode ?? null,
+            mediaPricingId: mediaHit?.id ?? null,
+            costSource: effectiveSource,
+            costSourceLabel: modelCostSourceLabel(effectiveSource),
+            costSourceDescription: modelCostSourceDescription(effectiveSource),
+            costSourceHint,
+            realCost: isRealCostAccountingSource(effectiveSource),
+            costEvidenceRef: mediaHit
+              ? (mediaHit.costEvidenceRef ?? null)
+              : (row.costEvidenceRef ?? null),
+            costVerifiedAt,
+            costNote: mediaHit ? null : (row.costNote ?? null),
             ...(officialSpecializedPrice ? { officialSpecializedPrice } : {}),
             ...officialFields,
             ...(promo && effective !== base ? { promotion: toPublicPointsPromotion(promo) } : {}),
@@ -548,6 +727,191 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
     } catch (e) {
       request.log.error(e)
       return reply.status(500).send(error(500, '更新网关模型失败'))
+    }
+  })
+
+  // ===== 3.5 PUT /admin/relay/models/:id/cost — 登记/核验采购成本来源（2026-12-27 分账） =====
+  server.put('/admin/relay/models/:id/cost', async (request, reply) => {
+    const p = idParamSchema.safeParse(request.params)
+    if (!p.success) return reply.status(400).send(error(400, '参数错误'))
+    const parsed = costRegistrationBodySchema.safeParse(request.body)
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+    }
+    const rowId = Number(p.data.id)
+    const d = parsed.data
+    const source = d.costSource as ModelCostSource
+    const evidence = (d.costEvidenceRef ?? '').trim()
+    const note = (d.costNote ?? '').trim() || null
+    // 真实采购/号池套餐必须带凭证，否则 effectiveRowCostSource 会退回未核验，这里提前拦下。
+    if (isVerifiedModelCostSource(source) && !evidence) {
+      return reply
+        .status(400)
+        .send(error(400, '登记真实采购成本必须填写采购凭证编号、账单号或合同链接'))
+    }
+    try {
+      const [row] = await dbRead
+        .select({
+          id: aiModelConfigModels.id,
+          configId: aiModelConfigModels.configId,
+          modelId: aiModelConfigModels.modelId,
+          costInputPricePer1k: aiModelConfigModels.costInputPricePer1k,
+          costOutputPricePer1k: aiModelConfigModels.costOutputPricePer1k,
+          costSource: aiModelConfigModels.costSource,
+          costEvidenceRef: aiModelConfigModels.costEvidenceRef,
+          costVerifiedAt: aiModelConfigModels.costVerifiedAt,
+          costNote: aiModelConfigModels.costNote,
+        })
+        .from(aiModelConfigModels)
+        .where(eq(aiModelConfigModels.id, rowId))
+        .limit(1)
+      if (!row) return reply.status(404).send(error(404, '模型行不存在'))
+
+      const mediaMap = await loadMediaModelPricingMap().catch(() => new Map())
+      const mediaHit = lookupMediaModelPricing(mediaMap, row.modelId)
+      const mediaPricingId = d.mediaPricingId ?? mediaHit?.id ?? null
+      const wantsMedia =
+        d.mediaPricingId !== undefined ||
+        d.costUnitPrice !== undefined ||
+        (d.costInputPricePer1k === undefined &&
+          d.costOutputPricePer1k === undefined &&
+          Boolean(mediaHit))
+      const verifiedAt = new Date()
+      const operatorId = request.userId ?? null
+
+      if (wantsMedia) {
+        if (!mediaPricingId) {
+          return reply
+            .status(400)
+            .send(error(400, '该模型没有生效的媒体计价行，无法登记单位采购成本'))
+        }
+        const [pricing] = await dbRead
+          .select({
+            id: aiPricing.id,
+            modelId: aiPricing.modelId,
+            billingMode: aiPricing.billingMode,
+            costUnitPrice: aiPricing.costUnitPrice,
+            costSource: aiPricing.costSource,
+            costEvidenceRef: aiPricing.costEvidenceRef,
+            costVerifiedAt: aiPricing.costVerifiedAt,
+            costNote: aiPricing.costNote,
+          })
+          .from(aiPricing)
+          .where(eq(aiPricing.id, mediaPricingId))
+          .limit(1)
+        if (!pricing) return reply.status(404).send(error(404, '媒体计价行不存在'))
+        const unitPrice = Number(d.costUnitPrice ?? NaN)
+        if (!Number.isFinite(unitPrice) || unitPrice <= 0) {
+          return reply.status(400).send(error(400, '媒体模型必须填写大于 0 的单位采购成本'))
+        }
+        const oldUnit = pricing.costUnitPrice === null ? null : Number(pricing.costUnitPrice)
+        await db
+          .update(aiPricing)
+          .set({
+            costUnitPrice: unitPrice,
+            costSource: source,
+            costEvidenceRef: evidence || null,
+            costVerifiedAt: verifiedAt,
+            costNote: note,
+            updatedAt: verifiedAt,
+          })
+          .where(eq(aiPricing.id, pricing.id))
+        clearMediaModelPricingCache()
+        await db
+          .execute(sql`
+            insert into ai_model_price_audit
+              (model_id, config_id, old_input_per_1k, old_output_per_1k, new_input_per_1k,
+               new_output_per_1k, change_source, change_tier, ref_model, operator_id, note)
+            values
+              (${row.modelId}, ${row.configId}, null, null, null, null,
+               ${'media_cost_source'}, ${pricing.billingMode}, ${null}, ${operatorId},
+               ${`媒体单位成本 ${oldUnit ?? '无'} → ${unitPrice}；来源 ${modelCostSourceLabel(source)}${evidence ? `；凭证 ${evidence}` : ''}${note ? `；备注 ${note}` : ''}`})
+          `)
+          .catch((e: unknown) => {
+            request.log.warn(e, '[relay-models] 媒体成本来源审计写入失败')
+          })
+        return reply.send(
+          success({
+            id: rowId,
+            mediaPricingId: pricing.id,
+            costUnitPrice: unitPrice,
+            costSource: source,
+            costSourceLabel: modelCostSourceLabel(source),
+            costEvidenceRef: evidence || null,
+            costVerifiedAt: verifiedAt.toISOString(),
+            costNote: note,
+          }),
+        )
+      }
+
+      const input = d.costInputPricePer1k ?? 0
+      const output = d.costOutputPricePer1k ?? 0
+      const valid =
+        Number.isFinite(input) &&
+        Number.isFinite(output) &&
+        input >= 0 &&
+        output >= 0 &&
+        (input > 0 || output > 0)
+      const verifiedNeedsBoth = isVerifiedModelCostSource(source) && (input <= 0 || output <= 0)
+      if (!valid || verifiedNeedsBoth) {
+        return reply
+          .status(400)
+          .send(
+            error(
+              400,
+              isVerifiedModelCostSource(source)
+                ? '登记真实采购成本必须同时填写大于 0 的输入/输出采购成本（分/千 token）'
+                : '至少填写一项大于 0 的输入/输出成本（分/千 token）',
+            ),
+          )
+      }
+      const round6 = (v: number) => Math.round(v * 1e6) / 1e6
+      const newIn = round6(input)
+      const newOut = round6(output)
+      const oldIn = row.costInputPricePer1k === null ? null : Number(row.costInputPricePer1k)
+      const oldOut = row.costOutputPricePer1k === null ? null : Number(row.costOutputPricePer1k)
+      await db
+        .update(aiModelConfigModels)
+        .set({
+          costInputPricePer1k: newIn,
+          costOutputPricePer1k: newOut,
+          costSource: source,
+          costEvidenceRef: evidence || null,
+          costVerifiedAt: verifiedAt,
+          costNote: note,
+          updatedAt: verifiedAt,
+        })
+        .where(eq(aiModelConfigModels.id, rowId))
+      invalidatePointsMultiplierOverrides()
+      clearLlmPointsRatesCache()
+      await db
+        .execute(sql`
+          insert into ai_model_price_audit
+            (model_id, config_id, old_input_per_1k, old_output_per_1k, new_input_per_1k,
+             new_output_per_1k, change_source, change_tier, ref_model, operator_id, note)
+          values
+            (${row.modelId}, ${row.configId}, ${oldIn}, ${oldOut}, ${newIn}, ${newOut},
+             ${'cost_source'}, ${null}, ${null}, ${operatorId},
+             ${`成本来源 ${modelCostSourceLabel(source)}${evidence ? `；凭证 ${evidence}` : ''}${note ? `；备注 ${note}` : ''}`})
+        `)
+        .catch((e: unknown) => {
+          request.log.warn(e, '[relay-models] 成本来源审计写入失败')
+        })
+      return reply.send(
+        success({
+          id: rowId,
+          costInputPricePer1k: newIn,
+          costOutputPricePer1k: newOut,
+          costSource: source,
+          costSourceLabel: modelCostSourceLabel(source),
+          costEvidenceRef: evidence || null,
+          costVerifiedAt: verifiedAt.toISOString(),
+          costNote: note,
+        }),
+      )
+    } catch (e) {
+      request.log.error(e)
+      return reply.status(500).send(error(500, '登记采购成本失败'))
     }
   })
 

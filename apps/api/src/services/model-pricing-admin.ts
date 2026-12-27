@@ -20,8 +20,15 @@
  * 单源原则:定价计算一律走 model-price-resolver,本服务不重算价格。
  */
 import { sql } from 'drizzle-orm'
+import {
+  isRealCostAccountingSource,
+  modelCostSourceDescription,
+  modelCostSourceLabel,
+  type ModelCostSource,
+} from '@ihui/shared/constants/model-cost-source'
 import { db } from '../db/index.js'
 import { logger } from '../utils/logger.js'
+import { loadModelCostSourceMap, lookupModelCostSource } from './model-live-analysis.js'
 import {
   repricePlaceholderModels,
   usdToCny,
@@ -621,6 +628,11 @@ interface LiveProfitModelRow {
   costCoverage: number
   /** 按收入加权的成本覆盖率;避免零收入内部调用拉低经营口径 */
   revenueCostCoverage: number
+  /** 成本来源（2026-12-27 分账）：只有真实采购/号池套餐/动态实传计入真实毛利 */
+  costSource: ModelCostSource
+  costSourceLabel: string
+  costSourceDescription: string
+  realCost: boolean
   /** 窗口内成功调用日志记录的实际计费倍率均值(仅中转有值) */
   observedMultiplier: number | null
   /** 带计费倍率留痕的调用数 */
@@ -709,6 +721,19 @@ export interface LiveProfitReport {
     refundedCalls: number
     refundedRevenueCents: number
     refundedCostCents: number
+    /** 真实成本口径（2026-12-27）：仅带凭证的真实采购/号池套餐 + 上游动态实传 */
+    realCostCalls: number
+    realCostCents: number
+    realCostedRevenueCents: number
+    realProfitCents: number
+    realMargin: number
+    realCostCoverage: number
+    realRevenueCostCoverage: number
+    /** 留痕参考口径 = 全部留痕 - 真实口径（官方参考/售价倒推/历史未核验） */
+    referenceCostCalls: number
+    referenceCostCents: number
+    referenceCostedRevenueCents: number
+    referenceProfitCents: number
   }
   comparison: LiveProfitComparison
   /** 内部自用/开发算力单独成账：管理员账号、E2E/探针与开发测试调用，不混入对外经营口径 */
@@ -1291,6 +1316,7 @@ export async function getLiveProfitReport(
   const consumerCalls = Math.max(consumerRevCalls, consumerCostCalls)
   const consumerUnknownCostCalls = Math.max(0, consumerCostCalls - consumerCostedCalls)
 
+  const costSourceMap = await loadModelCostSourceMap().catch(() => new Map())
   const rows: LiveProfitModelRow[] = rowsOf<Record<string, unknown>>(modelRes).map((r) => {
     const source = String(r.source) as LiveProfitSource
     const rowCalls = asNum(r.calls)
@@ -1298,10 +1324,11 @@ export async function getLiveProfitReport(
     const revenue = asNum(r.revenue_cents)
     const costedRevenue = asNum(r.costed_revenue_cents)
     const cost = asNum(r.cost_cents)
+    const modelName = String(r.model ?? 'unknown')
     if (source === 'gateway') {
       return {
         source,
-        model: String(r.model ?? 'unknown'),
+        model: modelName,
         calls: rowCalls,
         costedCalls: costed,
         revenueCents: 0,
@@ -1311,6 +1338,10 @@ export async function getLiveProfitReport(
         margin: null,
         costCoverage: rowCalls > 0 ? costed / rowCalls : 0,
         revenueCostCoverage: 1,
+        costSource: 'missing',
+        costSourceLabel: modelCostSourceLabel('missing'),
+        costSourceDescription: modelCostSourceDescription('missing'),
+        realCost: false,
         observedMultiplier: null,
         multiplierCalls: 0,
       }
@@ -1319,9 +1350,10 @@ export async function getLiveProfitReport(
     const observedMultiplier =
       observedRaw === null || observedRaw === undefined ? null : asNum(observedRaw)
     const rowProfit = costedRevenue - cost
+    const costSource = lookupModelCostSource(costSourceMap, modelName, source) ?? 'missing'
     return {
       source,
-      model: String(r.model ?? 'unknown'),
+      model: modelName,
       calls: rowCalls,
       costedCalls: costed,
       revenueCents: revenue,
@@ -1331,6 +1363,10 @@ export async function getLiveProfitReport(
       margin: costedRevenue > 0 ? rowProfit / costedRevenue : 0,
       costCoverage: rowCalls > 0 ? costed / rowCalls : 0,
       revenueCostCoverage: revenue > 0 ? costedRevenue / revenue : 0,
+      costSource,
+      costSourceLabel: modelCostSourceLabel(costSource),
+      costSourceDescription: modelCostSourceDescription(costSource),
+      realCost: isRealCostAccountingSource(costSource),
       observedMultiplier,
       multiplierCalls: asNum(r.multiplier_calls),
     }
@@ -1438,9 +1474,34 @@ export async function getLiveProfitReport(
     callsDelta: calls - previousCalls,
   }
 
+  const realCostCalls = rows.reduce(
+    (sum, r) => sum + (r.source !== 'gateway' && r.realCost ? r.costedCalls : 0),
+    0,
+  )
+  const realCostCents = rows.reduce(
+    (sum, r) => sum + (r.source !== 'gateway' && r.realCost ? r.costCents : 0),
+    0,
+  )
+  const realCostedRevenueCents = rows.reduce(
+    (sum, r) => sum + (r.source !== 'gateway' && r.realCost ? r.costedRevenueCents : 0),
+    0,
+  )
+  const realProfitCents = realCostedRevenueCents - realCostCents
+  const realMargin = realCostedRevenueCents > 0 ? realProfitCents / realCostedRevenueCents : 0
+  const realCostCoverage = calls > 0 ? Math.min(1, realCostCalls / calls) : 0
+  const realRevenueCostCoverage =
+    revenueCents > 0 ? Math.min(1, realCostedRevenueCents / revenueCents) : 0
+  const referenceCostCalls = Math.max(0, costedCalls - realCostCalls)
+  const referenceCostCents = Math.max(0, costCents - realCostCents)
+  const referenceCostedRevenueCents = Math.max(0, costedRevenueCents - realCostedRevenueCents)
+  const referenceProfitCents = referenceCostedRevenueCents - referenceCostCents
   const negativeModels = rows.filter(
     (r) =>
-      r.source !== 'gateway' && r.revenueCents > 0 && r.profitCents !== null && r.profitCents < 0,
+      r.source !== 'gateway' &&
+      r.realCost &&
+      r.revenueCents > 0 &&
+      r.profitCents !== null &&
+      r.profitCents < 0,
   ).length
 
   return {
@@ -1479,6 +1540,17 @@ export async function getLiveProfitReport(
       refundedCalls,
       refundedRevenueCents,
       refundedCostCents,
+      realCostCalls,
+      realCostCents,
+      realCostedRevenueCents,
+      realProfitCents,
+      realMargin,
+      realCostCoverage,
+      realRevenueCostCoverage,
+      referenceCostCalls,
+      referenceCostCents,
+      referenceCostedRevenueCents,
+      referenceProfitCents,
     },
     internalCompute,
     comparison,

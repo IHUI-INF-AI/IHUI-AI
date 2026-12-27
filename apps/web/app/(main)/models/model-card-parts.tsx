@@ -870,6 +870,14 @@ function RelayPriceCompare({ model }: { model: Model }) {
             </Tooltip>
           </div>
         )}
+      {officialIn > 0 || specializedPriceText ? (
+        <div
+          className="text-size-caption leading-relaxed text-muted-foreground"
+          title={t('relay.officialPriceDisclaimer')}
+        >
+          {t('relay.officialPriceDisclaimer')}
+        </div>
+      ) : null}
       {(cacheRead > 0 || cacheWrite > 0) && (
         <div className="flex items-center justify-between text-size-caption text-muted-foreground">
           <span>

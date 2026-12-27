@@ -13,6 +13,14 @@ import {
 } from '@ihui/shared/constants/official-price-status'
 import type { OfficialSpecializedPrice } from '@ihui/shared/constants/official-specialized-price'
 import {
+  isVerifiedModelCostSource,
+  MODEL_COST_SOURCE_MANUAL_VALUES,
+  MODEL_COST_SOURCE_VALUES,
+  modelCostSourceDescription,
+  modelCostSourceLabel,
+  type ModelCostSource,
+} from '@ihui/shared/constants/model-cost-source'
+import {
   OFFICIAL_SPECIALIZED_UNIT_KEYS,
   formatOfficialSpecializedMultiplier,
   formatOfficialSpecializedPriceText,
@@ -23,7 +31,7 @@ import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
-import { Copy, Loader2, Package, Pencil, Power } from 'lucide-react'
+import { Coins, Copy, Loader2, Package, Pencil, Power } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import {
   Button,
@@ -96,6 +104,20 @@ interface RelayModel {
   officialPriceStatus?: OfficialPriceStatus
   /** 专用计费模型的官方价口径 */
   officialSpecializedPrice?: OfficialSpecializedPrice
+  /** 采购成本（2026-12-27 分账：官方参考/售价倒推/历史未核验不得冒充真实成本） */
+  costInputPricePer1k: number | null
+  costOutputPricePer1k: number | null
+  costUnitPrice: number | null
+  costBillingMode: 'per_image' | 'per_video' | 'per_call' | null
+  mediaPricingId: string | null
+  costSource: ModelCostSource
+  costSourceLabel: string
+  costSourceDescription: string
+  costSourceHint: string | null
+  realCost: boolean
+  costEvidenceRef: string | null
+  costVerifiedAt: string | null
+  costNote: string | null
   relayPriceMultiplier: string | null
   relaySortOrder: number | null
   relayDisplayName: string | null
@@ -116,6 +138,19 @@ interface EditForm {
   relaySortOrder: string
   relayDisplayName: string
 }
+interface CostForm {
+  costInputPricePer1k: string
+  costOutputPricePer1k: string
+  costUnitPrice: string
+  costSource: ModelCostSource
+  costEvidenceRef: string
+  costNote: string
+}
+const MEDIA_COST_UNIT_LABEL: Record<string, string> = {
+  per_image: '分/张',
+  per_video: '分/次或分/秒',
+  per_call: '分/次',
+}
 
 export default function AdminRelayModelsPage() {
   const locale = useLocale()
@@ -131,12 +166,22 @@ export default function AdminRelayModelsPage() {
   const [officialPriceStatus, setOfficialPriceStatus] = React.useState<'all' | OfficialPriceStatus>(
     'all',
   )
+  const [costSourceFilter, setCostSourceFilter] = React.useState<'all' | ModelCostSource>('all')
   const [editTarget, setEditTarget] = React.useState<RelayModel | null>(null)
+  const [costTarget, setCostTarget] = React.useState<RelayModel | null>(null)
   const [form, setForm] = React.useState<EditForm>({
     pointsMultiplier: '1.00',
     relayPriceMultiplier: '1.0000',
     relaySortOrder: '0',
     relayDisplayName: '',
+  })
+  const [costForm, setCostForm] = React.useState<CostForm>({
+    costInputPricePer1k: '',
+    costOutputPricePer1k: '',
+    costUnitPrice: '',
+    costSource: 'unverified',
+    costEvidenceRef: '',
+    costNote: '',
   })
 
   const qs = React.useMemo(() => {
@@ -148,8 +193,9 @@ export default function AdminRelayModelsPage() {
     if (search) p.set('search', search)
     if (provider) p.set('provider', provider)
     if (officialPriceStatus !== 'all') p.set('officialPriceStatus', officialPriceStatus)
+    if (costSourceFilter !== 'all') p.set('costSource', costSourceFilter)
     return p.toString()
-  }, [page, search, status, provider, officialPriceStatus])
+  }, [page, search, status, provider, officialPriceStatus, costSourceFilter])
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin', 'relay', 'models', qs],
@@ -319,6 +365,50 @@ export default function AdminRelayModelsPage() {
       },
     },
     {
+      key: 'costSource',
+      title: t('costSourceCol'),
+      render: (m) => {
+        const source = m.costSource ?? 'missing'
+        const label = m.costSourceLabel ?? modelCostSourceLabel(source)
+        const description = m.costSourceDescription ?? modelCostSourceDescription(source)
+        const isMedia = Boolean(m.costBillingMode)
+        const costText = isMedia
+          ? m.costUnitPrice !== null
+            ? `¥${(m.costUnitPrice / 100).toFixed(2)}/${MEDIA_COST_UNIT_LABEL[m.costBillingMode ?? ''] ?? '单位'}`
+            : t('costUnset')
+          : m.costInputPricePer1k !== null || m.costOutputPricePer1k !== null
+            ? `入 ¥${((m.costInputPricePer1k ?? 0) * 10).toFixed(2)} · 出 ¥${((m.costOutputPricePer1k ?? 0) * 10).toFixed(2)} /百万`
+            : t('costUnset')
+        return (
+          <Tooltip
+            content={[description, m.costSourceHint, m.costEvidenceRef ? `凭证：${m.costEvidenceRef}` : null]
+              .filter(Boolean)
+              .join('；')}
+          >
+            <div className="flex flex-col items-start gap-0.5">
+              <span
+                className={`inline-flex rounded-md px-1.5 py-0.5 text-size-badge ${
+                  m.realCost
+                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                    : source === 'unverified' || source === 'missing'
+                      ? 'bg-warning/10 text-warning-text'
+                      : 'bg-muted text-muted-foreground'
+                }`}
+              >
+                {label}
+              </span>
+              <span className="text-size-badge tabular-nums text-muted-foreground">{costText}</span>
+              {m.costSourceHint ? (
+                <span className="max-w-[180px] truncate text-size-badge text-warning-text">
+                  {m.costSourceHint}
+                </span>
+              ) : null}
+            </div>
+          </Tooltip>
+        )
+      },
+    },
+    {
       key: 'sortOrder',
       title: t('colSort'),
       align: 'right',
@@ -361,6 +451,11 @@ export default function AdminRelayModelsPage() {
       align: 'right',
       render: (m) => (
         <div className="flex items-center justify-end gap-1">
+          <Tooltip content={t('editCostTooltip')}>
+            <Button size="sm" variant="ghost" onClick={() => openCost(m)}>
+              <Coins className="h-4 w-4" />
+            </Button>
+          </Tooltip>
           <Tooltip content={t('editTooltip')}>
             <Button size="sm" variant="ghost" onClick={() => openEdit(m)}>
               <Pencil className="h-4 w-4" />
@@ -417,6 +512,25 @@ export default function AdminRelayModelsPage() {
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('updateFailed')),
   })
 
+  const costMutation = useMutation({
+    mutationFn: async (vars: { id: number; body: Record<string, unknown> }) => {
+      const r = await fetchApi(`/api/admin/relay/models/${vars.id}/cost`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(vars.body),
+      })
+      return unwrapApiResult(r)
+    },
+    onSuccess: () => {
+      toast.success(t('costSaved'))
+      setCostTarget(null)
+      qc.invalidateQueries({ queryKey: ['admin', 'relay', 'models'] })
+      qc.invalidateQueries({ queryKey: ['admin', 'relay', 'stats'] })
+      qc.invalidateQueries({ queryKey: ['admin', 'ai-pricing', 'live'] })
+    },
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('costSaveFailed')),
+  })
+
   /**
    * 复制模型名(2026-10-29 立)。形态对齐同目录 account-pool 页的 copyUid:
    * 成功/失败都出声,不静默;但剪贴板本体走共享出口 `@/hooks/use-clipboard`
@@ -438,6 +552,65 @@ export default function AdminRelayModelsPage() {
       relaySortOrder: String(m.relaySortOrder ?? 0),
       relayDisplayName: m.relayDisplayName ?? '',
     })
+  }
+
+  const openCost = (m: RelayModel) => {
+    setCostTarget(m)
+    const manualSource = (MODEL_COST_SOURCE_MANUAL_VALUES as readonly string[]).includes(
+      m.costSource,
+    )
+      ? (m.costSource as ModelCostSource)
+      : 'unverified'
+    setCostForm({
+      costInputPricePer1k: m.costInputPricePer1k === null ? '' : String(m.costInputPricePer1k),
+      costOutputPricePer1k: m.costOutputPricePer1k === null ? '' : String(m.costOutputPricePer1k),
+      costUnitPrice: m.costUnitPrice === null ? '' : String(m.costUnitPrice),
+      costSource: manualSource,
+      costEvidenceRef: m.costEvidenceRef ?? '',
+      costNote: m.costNote ?? '',
+    })
+  }
+
+  const submitCost = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!costTarget) return
+    const source = costForm.costSource
+    const verified = isVerifiedModelCostSource(source)
+    const evidence = costForm.costEvidenceRef.trim()
+    if (verified && !evidence) {
+      toast.error(t('costEvidenceRequired'))
+      return
+    }
+    const body: Record<string, unknown> = {
+      costSource: source,
+      costEvidenceRef: evidence || null,
+      costNote: costForm.costNote.trim() || null,
+    }
+    if (costTarget.costBillingMode) {
+      const unit = Number(costForm.costUnitPrice)
+      if (!Number.isFinite(unit) || unit <= 0) {
+        toast.error(t('costInvalidMediaInput'))
+        return
+      }
+      body.costUnitPrice = unit
+      body.mediaPricingId = costTarget.mediaPricingId
+    } else {
+      const input = Number(costForm.costInputPricePer1k)
+      const output = Number(costForm.costOutputPricePer1k)
+      const valid =
+        Number.isFinite(input) &&
+        Number.isFinite(output) &&
+        input >= 0 &&
+        output >= 0 &&
+        (input > 0 || output > 0)
+      if (!valid || (verified && (input <= 0 || output <= 0))) {
+        toast.error(t('costInvalidInput'))
+        return
+      }
+      body.costInputPricePer1k = input
+      body.costOutputPricePer1k = output
+    }
+    costMutation.mutate({ id: costTarget.id, body })
   }
 
   const submitEdit = (e: React.FormEvent) => {
@@ -509,6 +682,28 @@ export default function AdminRelayModelsPage() {
             {OFFICIAL_PRICE_STATUSES.map((s) => (
               <SelectItem key={s} value={s}>
                 {t(OFFICIAL_PRICE_STATUS_ADMIN_I18N[s].label)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select
+          value={costSourceFilter}
+          onValueChange={(v) => {
+            setPage(1)
+            setCostSourceFilter(v as 'all' | ModelCostSource)
+          }}
+        >
+          <SelectTrigger
+            className={`${selectClassCompactAuto} min-w-36`}
+            aria-label={t('costSourceFilterAria')}
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t('costSourceAll')}</SelectItem>
+            {MODEL_COST_SOURCE_VALUES.map((s) => (
+              <SelectItem key={s} value={s}>
+                {modelCostSourceLabel(s)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -640,6 +835,137 @@ export default function AdminRelayModelsPage() {
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={costTarget !== null} onOpenChange={(v) => !v && setCostTarget(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>
+              {t('costDialogTitle')}
+              {costTarget ? ` · ${costTarget.modelId}` : ''}
+            </DialogTitle>
+          </DialogHeader>
+          {costTarget ? (
+            <form onSubmit={submitCost} className="space-y-3">
+              <div className="rounded-md bg-muted/30 px-2.5 py-1.5 text-size-badge leading-relaxed text-muted-foreground">
+                {t('costCurrentLabel')}：
+                <span className={costTarget.realCost ? 'font-medium text-success-text' : 'font-medium text-warning-text'}>
+                  {costTarget.costSourceLabel}
+                </span>
+                {' · '}
+                {costTarget.costSourceDescription}
+                {costTarget.costSourceHint ? ` · ${costTarget.costSourceHint}` : ''}
+              </div>
+              {costTarget.costBillingMode ? (
+                <div className="space-y-1.5">
+                  <Label htmlFor="cost-unit">
+                    {t('costUnitLabel', {
+                      unit: MEDIA_COST_UNIT_LABEL[costTarget.costBillingMode] ?? t('costUnitDefault'),
+                    })}
+                  </Label>
+                  <Input
+                    id="cost-unit"
+                    type="number"
+                    step="0.000001"
+                    min={0}
+                    value={costForm.costUnitPrice}
+                    onChange={(e) =>
+                      setCostForm((f) => ({ ...f, costUnitPrice: e.target.value }))
+                    }
+                  />
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="cost-input">{t('costInputLabel')}</Label>
+                    <Input
+                      id="cost-input"
+                      type="number"
+                      step="0.000001"
+                      min={0}
+                      value={costForm.costInputPricePer1k}
+                      onChange={(e) =>
+                        setCostForm((f) => ({ ...f, costInputPricePer1k: e.target.value }))
+                      }
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="cost-output">{t('costOutputLabel')}</Label>
+                    <Input
+                      id="cost-output"
+                      type="number"
+                      step="0.000001"
+                      min={0}
+                      value={costForm.costOutputPricePer1k}
+                      onChange={(e) =>
+                        setCostForm((f) => ({ ...f, costOutputPricePer1k: e.target.value }))
+                      }
+                    />
+                  </div>
+                </div>
+              )}
+              <div className="space-y-1.5">
+                <Label htmlFor="cost-source">{t('costSourceFieldLabel')}</Label>
+                <Select
+                  value={costForm.costSource}
+                  onValueChange={(v) =>
+                    setCostForm((f) => ({ ...f, costSource: v as ModelCostSource }))
+                  }
+                >
+                  <SelectTrigger id="cost-source" className="h-9">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {MODEL_COST_SOURCE_MANUAL_VALUES.map((s) => (
+                      <SelectItem key={s} value={s}>
+                        {modelCostSourceLabel(s)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-label text-muted-foreground">
+                  {modelCostSourceDescription(costForm.costSource)}
+                </p>
+                {isVerifiedModelCostSource(costForm.costSource) ? (
+                  <p className="text-label text-warning-text">{t('costVerifiedHint')}</p>
+                ) : null}
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="cost-evidence">{t('costEvidenceLabel')}</Label>
+                <Input
+                  id="cost-evidence"
+                  value={costForm.costEvidenceRef}
+                  maxLength={500}
+                  onChange={(e) => setCostForm((f) => ({ ...f, costEvidenceRef: e.target.value }))}
+                  placeholder={t('costEvidencePlaceholder')}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="cost-note">{t('costNoteLabel')}</Label>
+                <Input
+                  id="cost-note"
+                  value={costForm.costNote}
+                  maxLength={1000}
+                  onChange={(e) => setCostForm((f) => ({ ...f, costNote: e.target.value }))}
+                />
+              </div>
+              <DialogFooter className="pt-1">
+                <Button
+                  type="button"
+                  variant="tertiary"
+                  size="sm"
+                  onClick={() => setCostTarget(null)}
+                >
+                  {t('cancel')}
+                </Button>
+                <Button type="submit" size="sm" disabled={costMutation.isPending}>
+                  {costMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                  {t('costSave')}
+                </Button>
+              </DialogFooter>
+            </form>
+          ) : null}
         </DialogContent>
       </Dialog>
     </AdminPageContainer>

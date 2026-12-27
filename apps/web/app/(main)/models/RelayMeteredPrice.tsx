@@ -160,15 +160,13 @@ export function RelayMeteredSummary({ model }: { model: Model }) {
         />
       </div>
       {officialSpecializedText && (
-        <Tooltip content={t('relay.officialSpecializedRangeHint')}>
-          <div className="mt-1.5">
-            <PanelRow
-              label={t('relay.officialSpecializedPrice')}
-              value={officialSpecializedText}
-              muted
-            />
-          </div>
-        </Tooltip>
+        <div className="mt-1.5" title={t('relay.officialSpecializedRangeHint')}>
+          <PanelRow
+            label={t('relay.officialSpecializedPrice')}
+            value={officialSpecializedText}
+            muted
+          />
+        </div>
       )}
       {officialSpecializedMultiplier && (
         <div className="mt-1.5">
@@ -203,6 +201,12 @@ export function RelayMeteredSummary({ model }: { model: Model }) {
             </Tooltip>
           </div>
         )}
+      <div
+        className="mt-1.5 text-size-caption leading-relaxed text-muted-foreground"
+        title={t('relay.officialPriceDisclaimer')}
+      >
+        {t('relay.officialPriceDisclaimer')}
+      </div>
     </div>
   )
 }
@@ -291,9 +295,7 @@ export function RelayMeteredPanel({ model }: { model: Model }) {
         <PanelRow
           label={t('relay.officialSpecializedPrice')}
           value={
-            <Tooltip content={t('relay.officialSpecializedRangeHint')}>
-              <span>{officialSpecializedText}</span>
-            </Tooltip>
+            <span title={t('relay.officialSpecializedRangeHint')}>{officialSpecializedText}</span>
           }
           muted
         />
@@ -318,6 +320,12 @@ export function RelayMeteredPanel({ model }: { model: Model }) {
             </Tooltip>
           </div>
         )}
+      <div
+        className="text-size-caption leading-relaxed text-muted-foreground"
+        title={t('relay.officialPriceDisclaimer')}
+      >
+        {t('relay.officialPriceDisclaimer')}
+      </div>
       {plans.length > 0 && (
         <div className="flex items-center justify-between gap-2 text-size-caption">
           <span className="text-muted-foreground">{t('relay.subscriptionOnly')}</span>

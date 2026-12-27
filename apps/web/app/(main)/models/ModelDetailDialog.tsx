@@ -325,6 +325,14 @@ export function ModelDetailDialog({
                       </span>
                     </p>
                   )}
+                {(officialRateIn !== null ||
+                  officialRateOut !== null ||
+                  specializedQuote !== null) && (
+                  <p className="mt-2 flex items-start gap-1.5 text-size-caption text-muted-foreground">
+                    <Info className="mt-0.5 h-3 w-3 shrink-0" />
+                    <span>{t('relay.officialPriceDisclaimer')}</span>
+                  </p>
+                )}
               </div>
             )}
 

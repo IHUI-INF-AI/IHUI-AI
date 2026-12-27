@@ -10,8 +10,17 @@
  * 2. 动态诊断 —— 汇总利润环比、成本覆盖、倍率异常、连通性劣化等结论,每条都带真实
  *    数字证据与可跳转的处理入口,不做无依据的情绪化提示。
  */
-import { and, eq, isNull } from 'drizzle-orm'
-import { aiModelConfig, aiModelConfigModels } from '@ihui/database'
+import { and, eq, gt, isNull, lte, or } from 'drizzle-orm'
+import { aiModelConfig, aiModelConfigModels, aiPricing } from '@ihui/database'
+import {
+  isVerifiedModelCostSource,
+  MODEL_COST_SOURCE_VALUES,
+  modelCostSourceLabel,
+  modelCostSourceDescription,
+  type ModelCostSource,
+} from '@ihui/shared/constants/model-cost-source'
+import { describeCostSourceHint, resolveConfigGroupCostSource, resolveMediaCostSource } from './model-cost-source.js'
+import { loadMediaModelPricingMap, lookupMediaModelPricing, type MediaModelPricing } from './media-model-pricing.js'
 import { dbRead } from '../db/index.js'
 import { logger } from '../utils/logger.js'
 import {
@@ -50,6 +59,7 @@ export type LiveMultiplierStatus =
   | 'loss'
   | 'unknown_cost'
   | 'unpriced'
+  | 'unverified_cost'
   | 'free'
   | 'internal'
   | 'unconfigured'
@@ -76,6 +86,14 @@ export interface LiveMultiplierRow {
   outputPricePer1k: number | null
   costInputPricePer1k: number | null
   costOutputPricePer1k: number | null
+  /** 成本来源（2026-12-27 分账）：官方价/售价倒推/历史未核验不得冒充真实采购成本 */
+  costSource: ModelCostSource
+  costSourceLabel: string
+  costSourceDescription: string
+  costSourceHint: string | null
+  realCost: boolean
+  costEvidenceRef: string | null
+  costVerifiedAt: string | null
   estimatedMargin: number | null
   pointsBaseMultiplier: number | null
   pointsMultiplier: number | null
@@ -102,12 +120,18 @@ export interface LiveMultiplierAnalysis {
     lowMarginModels: number
     lossModels: number
     missingCostModels: number
+    unverifiedCostModels: number
     freeModels: number
     unpricedModels: number
     internalModels: number
     unconfiguredModels: number
     mismatchModels: number
     observedCalls: number
+    /** 公开模型成本来源分布（2026-12-27 分账） */
+    publicCostModels: number
+    verifiedCostModels: number
+    realCostCoverage: number
+    costSourceCounts: Record<ModelCostSource, number>
   }
   rows: LiveMultiplierRow[]
 }
@@ -141,6 +165,9 @@ interface ConfigRow {
   pointsMultiplier: number | string | null
   isRelayPublic: boolean | null
   enabled: boolean | null
+  costSource?: string | null
+  costEvidenceRef?: string | null
+  costVerifiedAt?: Date | string | null
 }
 
 type PeakInfo = { multiplier: number; ruleName: string | null }
@@ -203,6 +230,8 @@ export interface MultiplierVerdictInput {
   multiplierCalls?: number
   /** 只有产生实收的调用才校验实测倍率偏差,零收入内部/免费调用不算偏差 */
   revenueCents?: number
+  /** 成本是否已核验为真实采购/号池套餐；缺省 true 仅兼容旧纯函数单测 */
+  costVerified?: boolean
 }
 
 export interface MultiplierVerdict {
@@ -406,6 +435,22 @@ export function evaluateMultiplierVerdict(input: MultiplierVerdictInput): Multip
   const peakNote =
     peak !== 1 ? `（分时${peakName ? `「${peakName}」` : ''} ×${peak.toFixed(2)}）` : ''
 
+  // 成本来源分账：非真实采购口径（官方参考/售价倒推/历史未核验）只输出参考毛利率，
+  // 绝不据此给出调价建议，也不进入真实毛利统计。
+  if (input.costVerified === false) {
+    return {
+      configuredMultiplier: configured,
+      effectiveRelayMultiplier: effective,
+      effectiveRelayMultiplierBeforePromotion: effectiveBeforePromotion,
+      estimatedMargin,
+      status: 'unverified_cost',
+      suggestedMultiplier: null,
+      suggestionAction: 'review',
+      suggestionText: `当前成本未核验为真实采购成本，参考毛利率 ${(estimatedMargin * 100).toFixed(1)}%${peakNote}；未核验前不计真实毛利、不自动调价，请登记采购凭证核验`,
+      multiplierMismatch,
+    }
+  }
+
   if (estimatedMargin < -0.001) {
     const suggested = ceil2(Math.max(configured + 0.2, requiredConfigured))
     return {
@@ -496,6 +541,9 @@ async function loadPublicConfigGroups(): Promise<{
       pointsMultiplier: aiModelConfigModels.pointsMultiplier,
       isRelayPublic: aiModelConfigModels.isRelayPublic,
       enabled: aiModelConfigModels.enabled,
+      costSource: aiModelConfigModels.costSource,
+      costEvidenceRef: aiModelConfigModels.costEvidenceRef,
+      costVerifiedAt: aiModelConfigModels.costVerifiedAt,
     })
     .from(aiModelConfigModels)
     .innerJoin(aiModelConfig, eq(aiModelConfigModels.configId, aiModelConfig.id))
@@ -524,27 +572,153 @@ async function loadPublicConfigGroups(): Promise<{
   return { configByKey, groups: [...groupMap.values()] }
 }
 
+function emptyCostSourceCounts(): Record<ModelCostSource, number> {
+  const counts = {} as Record<ModelCostSource, number>
+  for (const source of MODEL_COST_SOURCE_VALUES) counts[source] = 0
+  return counts
+}
+
+async function loadDynamicCostKeys(): Promise<Set<string>> {
+  const keys = new Set<string>()
+  try {
+    const now = new Date()
+    const rows = await dbRead
+      .select({ modelId: aiPricing.modelId })
+      .from(aiPricing)
+      .where(
+        and(
+          eq(aiPricing.billingMode, 'dynamic_cost'),
+          lte(aiPricing.effectiveAt, now),
+          or(isNull(aiPricing.expiresAt), gt(aiPricing.expiresAt, now)),
+        ),
+      )
+    for (const row of rows) {
+      for (const key of configKeysOf(row.modelId)) keys.add(key)
+    }
+  } catch {
+    // 读不到动态计费表时按无动态模型处理，不影响其余口径
+  }
+  return keys
+}
+
+function groupCostSource(
+  group: ConfigRow[],
+  mediaMap: ReadonlyMap<string, MediaModelPricing>,
+  dynamicKeys: ReadonlySet<string>,
+): ModelCostSource {
+  for (const row of group) {
+    const hit = lookupMediaModelPricing(mediaMap, row.modelId)
+    if (hit) return resolveMediaCostSource(hit)
+  }
+  for (const row of group) {
+    if (configKeysOf(row.modelId, row.providerCode).some((key) => dynamicKeys.has(key))) {
+      return 'dynamic_upstream'
+    }
+  }
+  return resolveConfigGroupCostSource(group)
+}
+
+async function summarizePublicCostSources(groups: ConfigRow[][]): Promise<{
+  publicModels: number
+  verifiedCostModels: number
+  realCostCoverage: number
+  costSourceCounts: Record<ModelCostSource, number>
+}> {
+  const [mediaMap, dynamicKeys] = await Promise.all([
+    loadMediaModelPricingMap().catch(() => new Map<string, MediaModelPricing>()),
+    loadDynamicCostKeys(),
+  ])
+  const counts = emptyCostSourceCounts()
+  let publicModels = 0
+  let verifiedCostModels = 0
+  for (const group of groups) {
+    if (!group.some((row) => row.isRelayPublic === true)) continue
+    publicModels += 1
+    const source = groupCostSource(group, mediaMap, dynamicKeys)
+    counts[source] += 1
+    if (isVerifiedModelCostSource(source)) verifiedCostModels += 1
+  }
+  return {
+    publicModels,
+    verifiedCostModels,
+    realCostCoverage: publicModels > 0 ? verifiedCostModels / publicModels : 0,
+    costSourceCounts: counts,
+  }
+}
+
+export type ModelCostSourceMap = Map<string, ModelCostSource>
+
+/**
+ * 构建模型别名 → 成本来源映射，供经营利润表按行判定是否计入真实毛利。
+ * 媒体模型使用 `media:` 前缀区分（同一模型可能既有 token 配置又有按张媒体计价）。
+ */
+export async function loadModelCostSourceMap(): Promise<ModelCostSourceMap> {
+  const { groups } = await loadPublicConfigGroups()
+  const [mediaMap, dynamicKeys] = await Promise.all([
+    loadMediaModelPricingMap().catch(() => new Map<string, MediaModelPricing>()),
+    loadDynamicCostKeys(),
+  ])
+  const map: ModelCostSourceMap = new Map()
+  for (const group of groups) {
+    const source = resolveConfigGroupCostSource(group)
+    for (const row of group) {
+      for (const key of configKeysOf(row.modelId, row.providerCode)) map.set(key, source)
+    }
+  }
+  for (const key of dynamicKeys) {
+    if (!map.has(key) || map.get(key) === 'missing') map.set(key, 'dynamic_upstream')
+  }
+  for (const [key, pricing] of mediaMap) {
+    const base = key.split('|')[0] ?? key
+    const source = resolveMediaCostSource(pricing)
+    map.set(`media:${base}`, source)
+  }
+  return map
+}
+
+export function lookupModelCostSource(
+  map: ReadonlyMap<string, ModelCostSource> | undefined,
+  modelId: string | null | undefined,
+  source?: 'relay' | 'gateway' | 'media',
+): ModelCostSource | undefined {
+  if (!map || !modelId) return undefined
+  const keys = configKeysOf(modelId)
+  if (source === 'media') {
+    for (const key of keys) {
+      const hit = map.get(`media:${key}`)
+      if (hit) return hit
+    }
+  }
+  for (const key of keys) {
+    const hit = map.get(key)
+    if (hit) return hit
+  }
+  return undefined
+}
+
 function statusRank(status: LiveMultiplierStatus): number {
   switch (status) {
     case 'loss':
       return 0
     case 'low_margin':
       return 1
-    case 'unknown_cost':
+    case 'unverified_cost':
       return 2
-    case 'unpriced':
+    case 'unknown_cost':
       return 3
-    case 'unconfigured':
+    case 'unpriced':
       return 4
-    case 'internal':
+    case 'unconfigured':
       return 5
-    case 'high_margin':
+    case 'internal':
       return 6
-    case 'healthy':
+    case 'high_margin':
       return 7
+    case 'healthy':
+      return 8
     case 'free':
     default:
-      return 8
+      return 9
   }
 }
 
@@ -621,6 +795,28 @@ export async function collectModelMultiplierAnalysis(args: {
       ? selectActivePointsPromotion(activePromotionRows, configModelId)
       : null
 
+    const resultPoolProvider = normalizePersonalPoolProvider(providerCode)
+    const resultCostIn = nonNegativeNumber(selectedCost?.costInputPricePer1k)
+    const resultCostOut = nonNegativeNumber(selectedCost?.costOutputPricePer1k)
+    const resultCostUsable =
+      resultCostIn !== null && resultCostOut !== null && (resultCostIn > 0 || resultCostOut > 0)
+    const resultPoolCost =
+      (resultPoolProvider === 'trae' || resultPoolProvider === 'workbuddy') && !resultCostUsable
+        ? personalPoolCostPer1kTokensCents(
+            providerCode,
+            selectedCost?.pointsMultiplier ?? selected?.pointsMultiplier,
+          )
+        : null
+    let costSource: ModelCostSource = group ? resolveConfigGroupCostSource(group) : 'missing'
+    if (
+      (resultPoolProvider === 'trae' || resultPoolProvider === 'workbuddy') &&
+      !resultCostUsable &&
+      resultPoolCost !== null
+    ) {
+      // 号池兜底成本是按积分/套餐公式折算，没有采购凭证时只能算历史未核验/参考口径。
+      costSource = isVerifiedModelCostSource(costSource) ? costSource : 'unverified'
+    }
+
     const verdict = evaluateMultiplierVerdict({
       model: row.model,
       config: selected
@@ -641,6 +837,7 @@ export async function collectModelMultiplierAnalysis(args: {
       observedMultiplier: row.observedMultiplier,
       multiplierCalls: row.multiplierCalls,
       revenueCents: row.revenueCents,
+      costVerified: isVerifiedModelCostSource(costSource),
     })
 
     const hasConfig = Boolean(selected)
@@ -654,18 +851,6 @@ export async function collectModelMultiplierAnalysis(args: {
           : '该模型未公开上架且当前无实收，倍率仅作内部渠道核算参考'
         : verdict.suggestionText
 
-    const resultPoolProvider = normalizePersonalPoolProvider(providerCode)
-    const resultCostIn = nonNegativeNumber(selectedCost?.costInputPricePer1k)
-    const resultCostOut = nonNegativeNumber(selectedCost?.costOutputPricePer1k)
-    const resultCostUsable =
-      resultCostIn !== null && resultCostOut !== null && (resultCostIn > 0 || resultCostOut > 0)
-    const resultPoolCost =
-      (resultPoolProvider === 'trae' || resultPoolProvider === 'workbuddy') && !resultCostUsable
-        ? personalPoolCostPer1kTokensCents(
-            providerCode,
-            selectedCost?.pointsMultiplier ?? selected?.pointsMultiplier,
-          )
-        : null
     const displayCostInputPer1k =
       resultPoolProvider === 'trae' || resultPoolProvider === 'workbuddy'
         ? resultCostUsable
@@ -678,6 +863,14 @@ export async function collectModelMultiplierAnalysis(args: {
           ? resultCostOut
           : resultPoolCost
         : resultCostOut
+    if (costSource === 'missing' && status === 'unverified_cost') costSource = 'unverified'
+    const costSourceHint = describeCostSourceHint({
+      source: costSource,
+      costInput: displayCostInputPer1k,
+      costOutput: displayCostOutputPer1k,
+      priceInput: selected?.inputPricePer1k,
+      priceOutput: selected?.outputPricePer1k,
+    })
 
     resultRows.push({
       model: row.model,
@@ -699,6 +892,15 @@ export async function collectModelMultiplierAnalysis(args: {
       outputPricePer1k: nonNegativeNumber(selected?.outputPricePer1k),
       costInputPricePer1k: displayCostInputPer1k,
       costOutputPricePer1k: displayCostOutputPer1k,
+      costSource,
+      costSourceLabel: modelCostSourceLabel(costSource),
+      costSourceDescription: modelCostSourceDescription(costSource),
+      costSourceHint,
+      realCost: isVerifiedModelCostSource(costSource),
+      costEvidenceRef: selectedCost?.costEvidenceRef ?? null,
+      costVerifiedAt: selectedCost?.costVerifiedAt
+        ? new Date(selectedCost.costVerifiedAt).toISOString()
+        : null,
       estimatedMargin: verdict.estimatedMargin,
       pointsBaseMultiplier: pointsBase,
       pointsMultiplier: pointsEffective,
@@ -732,6 +934,7 @@ export async function collectModelMultiplierAnalysis(args: {
   const countStatus = (status: LiveMultiplierStatus) =>
     resultRows.filter((r) => r.status === status).length
   const publicGroups = groups.filter((rows) => rows.some((r) => r.isRelayPublic === true)).length
+  const publicCost = await summarizePublicCostSources(groups)
 
   return {
     generatedAt: range.untilIso,
@@ -749,12 +952,17 @@ export async function collectModelMultiplierAnalysis(args: {
       lowMarginModels: countStatus('low_margin'),
       lossModels: countStatus('loss'),
       missingCostModels: countStatus('unknown_cost'),
+      unverifiedCostModels: countStatus('unverified_cost'),
       freeModels: countStatus('free'),
       unpricedModels: countStatus('unpriced'),
       internalModels: countStatus('internal'),
       unconfiguredModels: countStatus('unconfigured'),
       mismatchModels: resultRows.filter((r) => r.multiplierMismatch).length,
       observedCalls: resultRows.reduce((sum, r) => sum + r.multiplierCalls, 0),
+      publicCostModels: publicCost.publicModels,
+      verifiedCostModels: publicCost.verifiedCostModels,
+      realCostCoverage: publicCost.realCostCoverage,
+      costSourceCounts: publicCost.costSourceCounts,
     },
     rows: resultRows,
   }
@@ -808,7 +1016,7 @@ export function buildMonitorInsights(input: {
       level: s.profitCents < 0 ? 'bad' : up ? 'good' : 'warn',
       category: 'profit',
       title: `实收${c.revenueDeltaPct === null ? '上期无可比基数' : `较上期 ${fmtSignedPct(c.revenueDeltaPct)}`}，毛利 ${c.profitDeltaCents >= 0 ? '增加' : '减少'} ${fmtYuanCents(Math.abs(c.profitDeltaCents))}`,
-      detail: `本期实收 ${fmtYuanCents(s.revenueCents)}（${s.revenueCalls} 次计费调用），上期 ${fmtYuanCents(c.revenueCents)}；本期已留痕成本 ${fmtYuanCents(s.costCents)}（较上期 ${c.costDeltaCents >= 0 ? '+' : '-'}${fmtYuanCents(Math.abs(c.costDeltaCents))}）；本期毛利率 ${fmtPctValue(s.margin)}，上期 ${fmtPctValue(c.margin)}。`,
+      detail: `本期实收 ${fmtYuanCents(s.revenueCents)}（${s.revenueCalls} 次计费调用），上期 ${fmtYuanCents(c.revenueCents)}；本期已留痕参考成本 ${fmtYuanCents(s.costCents)}（较上期 ${c.costDeltaCents >= 0 ? '+' : '-'}${fmtYuanCents(Math.abs(c.costDeltaCents))}）；留痕参考毛利率 ${fmtPctValue(s.margin)}，上期 ${fmtPctValue(c.margin)}；真实成本覆盖 ${fmtPctValue(s.realCostCoverage)}，真实毛利 ${fmtYuanCents(s.realProfitCents)}。`,
       suggestion: '结合下方趋势图与模型明细定位实收/成本变化来源。',
     })
   } else if (s.revenueCents > 0) {
@@ -817,7 +1025,7 @@ export function buildMonitorInsights(input: {
       level: 'info',
       category: 'profit',
       title: `本周期实收 ${fmtYuanCents(s.revenueCents)}，上期暂无经营实收`,
-      detail: `本期 ${s.revenueCalls} 次计费调用，已留痕成本 ${fmtYuanCents(s.costCents)}，对外毛利 ${fmtYuanCents(s.profitCents)}（毛利率 ${fmtPctValue(s.margin)}）。`,
+      detail: `本期 ${s.revenueCalls} 次计费调用，已留痕参考成本 ${fmtYuanCents(s.costCents)}，留痕参考毛利 ${fmtYuanCents(s.profitCents)}（参考毛利率 ${fmtPctValue(s.margin)}）；真实成本覆盖 ${fmtPctValue(s.realCostCoverage)}，真实毛利 ${fmtYuanCents(s.realProfitCents)}。`,
       suggestion: '继续观察下一周期环比变化。',
     })
   }
@@ -828,10 +1036,10 @@ export function buildMonitorInsights(input: {
       id: 'full-cost-coverage',
       level: s.costCoverage < 0.5 ? 'bad' : 'warn',
       category: 'profit',
-      title: `全量成本留痕率 ${fmtPctValue(s.costCoverage)}，${unknownCalls} 次成功调用没有成本留痕`,
-      detail: `窗口内成功调用 ${s.calls} 次，仅有 ${s.costedCalls} 次带成本留痕；当前对外毛利率 ${fmtPctValue(s.margin)} 只反映有成本留痕的调用，不代表全部成功调用的真实利润。有收入调用成本覆盖率为 ${fmtPctValue(s.revenueCostCoverage)}（${s.revenueCostedCalls}/${s.revenueCalls}）。`,
+      title: `调用成本留痕率 ${fmtPctValue(s.costCoverage)}，${unknownCalls} 次成功调用没有成本留痕`,
+      detail: `窗口内成功调用 ${s.calls} 次，仅有 ${s.costedCalls} 次带成本留痕；当前留痕参考毛利率 ${fmtPctValue(s.margin)} 只反映有成本留痕的调用，不代表全部成功调用的真实利润（其中已核验真实成本覆盖 ${fmtPctValue(s.realCostCoverage)}）。有收入调用成本覆盖率为 ${fmtPctValue(s.revenueCostCoverage)}（${s.revenueCostedCalls}/${s.revenueCalls}）。`,
       suggestion:
-        '逐项核对零实收/免费/平台网关模型是否确实零成本，给有采购成本的模型补录成本价，再判断真实毛利。',
+        '逐项核对零实收/免费/平台网关模型是否确实零成本；有采购成本的模型到模型管理登记采购凭证核验，未核验前不计真实毛利。',
       link: '/admin/relay/models',
       target: 'profit',
       actionLabel: '去核对成本价',
@@ -857,26 +1065,26 @@ export function buildMonitorInsights(input: {
       level: s.revenueCostCoverage < 0.7 ? 'bad' : 'warn',
       category: 'profit',
       title: `收入成本覆盖率 ${fmtPctValue(s.revenueCostCoverage)}，${fmtYuanCents(s.gapRevenueCents)} 实收缺成本留痕`,
-      detail: `缺口收入对应的 ${Math.max(0, s.revenueCalls - s.revenueCostedCalls)} 次计费调用没有成本价，按口径只计收入、不计毛利，当前毛利未包含这部分成本。`,
-      suggestion: '先补齐缺成本模型的采购成本价，再判断真实毛利。',
+      detail: `缺口收入对应的 ${Math.max(0, s.revenueCalls - s.revenueCostedCalls)} 次计费调用没有成本价，按口径只计收入、不计毛利；留痕参考毛利未包含这部分成本，真实成本覆盖率仅 ${fmtPctValue(s.realCostCoverage)}。`,
+      suggestion: '先登记缺成本模型的真实采购凭证，再判断真实毛利。',
       link: '/admin/relay/models',
     })
   }
 
   if (s.negativeModels > 0) {
     const negativeLoss = profit.rows
-      .filter((r) => r.source !== 'gateway' && r.profitCents !== null && r.profitCents < 0)
+      .filter((r) => r.source !== 'gateway' && r.realCost && r.profitCents !== null && r.profitCents < 0)
       .reduce((sum, r) => sum + (r.profitCents ?? 0), 0)
     insights.push({
       id: 'negative-models',
       level: 'bad',
       category: 'profit',
-      title: `${s.negativeModels} 个模型出现负毛利，合计 ${fmtYuanCents(negativeLoss)}`,
-      detail: `负毛利来自已留痕成本高于实收的调用；单个模型明细见下方“模型成本与利润明细”表。`,
+      title: `${s.negativeModels} 个模型出现真实口径负毛利，合计 ${fmtYuanCents(negativeLoss)}`,
+      detail: `负毛利只统计真实采购/号池套餐/上游动态实传成本高于实收的调用，不含官方参考、售价倒推与历史未核验参考成本；单个模型明细见下方“模型成本与利润明细”表。`,
       suggestion: '优先核对负毛利模型的挂牌价、倍率与采购成本，必要时调整倍率或下线渠道。',
       link: '/admin/relay/models',
       model: profit.rows.find(
-        (r) => r.source !== 'gateway' && r.profitCents !== null && r.profitCents < 0,
+        (r) => r.source !== 'gateway' && r.realCost && r.profitCents !== null && r.profitCents < 0,
       )?.model,
       target: 'profit',
       actionLabel: '查看负毛利模型',
@@ -898,6 +1106,24 @@ export function buildMonitorInsights(input: {
     })
   }
 
+  if (m.publicCostModels > 0) {
+    const counts = m.costSourceCounts
+    const sourceText = MODEL_COST_SOURCE_VALUES.filter((source) => (counts?.[source] ?? 0) > 0)
+      .map((source) => `${modelCostSourceLabel(source)} ${counts?.[source] ?? 0}`)
+      .join('、')
+    insights.push({
+      id: 'real-cost-coverage',
+      level: m.verifiedCostModels >= m.publicCostModels ? 'good' : 'warn',
+      category: 'pricing',
+      title: `公开模型真实成本覆盖 ${fmtPctValue(m.realCostCoverage)}（${m.verifiedCostModels}/${m.publicCostModels}）`,
+      detail: `公开模型成本来源分布：${sourceText || '暂无'}；官方指导价参考、售价倒推估算、历史未核验只作参考，不计入真实毛利；上游动态实传按调用实际费用单独入账。`,
+      suggestion: '在模型管理逐项登记采购账单/号池套餐凭证并核验，真实成本覆盖率会随核验提升。',
+      link: '/admin/relay/models',
+      target: 'pricing',
+      actionLabel: '去登记采购成本',
+    })
+  }
+
   if (m.missingCostModels > 0) {
     insights.push({
       id: 'multiplier-missing-cost',
@@ -905,8 +1131,21 @@ export function buildMonitorInsights(input: {
       category: 'pricing',
       title: `${m.missingCostModels} 个计费模型缺采购成本价，倍率无法判断保本线`,
       detail:
-        '这些模型有挂牌售价但配置成本为空或为 0，无法计算挂牌毛利率，也不会被当成零成本模型。',
-      suggestion: '补齐成本价后，倍率分析与实时毛利会自动纳入计算。',
+        '这些模型有挂牌售价但配置成本为空或为 0，无法计算参考毛利率，也不会被当成零成本模型。',
+      suggestion: '登记真实采购成本凭证后，倍率分析与真实毛利会自动纳入计算。',
+      link: '/admin/relay/models',
+    })
+  }
+
+  if (m.unverifiedCostModels > 0) {
+    insights.push({
+      id: 'multiplier-unverified-cost',
+      level: 'warn',
+      category: 'pricing',
+      title: `${m.unverifiedCostModels} 个模型成本未核验为真实采购成本`,
+      detail:
+        '这些模型当前成本来自官方指导价参考、售价倒推估算、历史未核验或号池公式折算，只展示参考毛利率，不进入真实毛利，也不会据此自动给出调价建议。',
+      suggestion: '在模型管理按模型登记采购凭证（账单号、发票或合同依据），核验后才计入真实成本。',
       link: '/admin/relay/models',
     })
   }

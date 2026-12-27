@@ -16,7 +16,9 @@ import { useTranslations } from 'next-intl'
 import {
   Activity,
   AlertTriangle,
+  ArrowUpRight,
   CheckCircle2,
+  ChevronDown,
   Coins,
   Cpu,
   Gauge,
@@ -27,7 +29,6 @@ import {
   Wifi,
   WifiOff,
 } from 'lucide-react'
-import { ArrowUpRight, ChevronDown } from '@/components/icons/lucide-safe'
 
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { AdminTable } from '@/components/common/AdminTable'
@@ -324,6 +325,13 @@ export interface LiveMultiplierRow {
   outputPricePer1k: number | null
   costInputPricePer1k: number | null
   costOutputPricePer1k: number | null
+  costSource: string
+  costSourceLabel: string
+  costSourceDescription: string
+  costSourceHint: string | null
+  realCost: boolean
+  costEvidenceRef: string | null
+  costVerifiedAt: string | null
   estimatedMargin: number | null
   pointsBaseMultiplier: number | null
   pointsMultiplier: number | null
@@ -341,6 +349,7 @@ export interface LiveMultiplierRow {
     | 'low_margin'
     | 'loss'
     | 'unknown_cost'
+    | 'unverified_cost'
     | 'unpriced'
     | 'free'
     | 'internal'
@@ -373,12 +382,17 @@ export interface LiveMultiplierAnalysis {
     lowMarginModels: number
     lossModels: number
     missingCostModels: number
+    unverifiedCostModels: number
     freeModels: number
     unpricedModels: number
     internalModels: number
     unconfiguredModels: number
     mismatchModels: number
     observedCalls: number
+    publicCostModels: number
+    verifiedCostModels: number
+    realCostCoverage: number
+    costSourceCounts: Record<string, number>
   }
   rows: LiveMultiplierRow[]
 }
@@ -826,6 +840,7 @@ const MULTIPLIER_STATUS: Record<LiveMultiplierRow['status'], { labelKey: string;
   low_margin: { labelKey: 'msLowMargin', cls: 'bg-warning/10 text-warning-text' },
   loss: { labelKey: 'msLoss', cls: 'bg-destructive/10 text-danger-text' },
   unknown_cost: { labelKey: 'msUnknownCost', cls: 'bg-warning/10 text-warning-text' },
+  unverified_cost: { labelKey: 'msUnverifiedCost', cls: 'bg-warning/10 text-warning-text' },
   unpriced: { labelKey: 'msUnpriced', cls: 'bg-warning/10 text-warning-text' },
   free: { labelKey: 'msFree', cls: 'bg-muted text-muted-foreground' },
   internal: { labelKey: 'msInternal', cls: 'bg-muted text-muted-foreground' },
@@ -867,6 +882,7 @@ const ATTENTION_MULTIPLIER_STATUSES = new Set<LiveMultiplierRow['status']>([
   'loss',
   'low_margin',
   'unknown_cost',
+  'unverified_cost',
   'unpriced',
   'unconfigured',
 ])
@@ -928,6 +944,11 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
       cls: 'bg-warning/10 text-warning-text',
     },
     {
+      label: t('issueUnverifiedCost'),
+      count: s.unverifiedCostModels,
+      cls: 'bg-warning/10 text-warning-text',
+    },
+    {
       label: t('issueInternal'),
       count: s.internalModels,
       cls: 'border-line-container bg-muted text-muted-foreground',
@@ -969,8 +990,12 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
       key: 'missing',
       label: t('groupMissing'),
       tone: 'bg-warning/40',
-      count: analysis.rows.filter((r) => r.status === 'unknown_cost' || r.status === 'unpriced')
-        .length,
+      count: analysis.rows.filter(
+        (r) =>
+          r.status === 'unknown_cost' ||
+          r.status === 'unverified_cost' ||
+          r.status === 'unpriced',
+      ).length,
     },
     {
       key: 'loss',
@@ -1049,6 +1074,15 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
           <InlineStat
             label={t('statAvgEffective')}
             value={fmtMult(analysis.averageEffectiveMultiplier)}
+          />
+          <InlineStat
+            label={t('statRealCostCoverage')}
+            value={`${(s.realCostCoverage * 100).toFixed(1)}%（${s.verifiedCostModels}/${s.publicCostModels}）`}
+            tone={
+              s.publicCostModels > 0 && s.verifiedCostModels >= s.publicCostModels
+                ? 'default'
+                : 'warn'
+            }
           />
           <InlineStat
             label={t('statPeakRule')}
@@ -1209,6 +1243,23 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
                                   {r.providerCode}
                                 </span>
                               ) : null}
+                              {r.costSourceLabel ? (
+                                <span
+                                  className={cn(
+                                    'rounded px-1 py-0.5',
+                                    r.realCost
+                                      ? 'bg-success/10 text-success-text'
+                                      : r.costSource === 'unverified' || r.costSource === 'missing'
+                                        ? 'bg-warning/10 text-warning-text'
+                                        : 'bg-muted text-muted-foreground',
+                                  )}
+                                  data-tooltip={[r.costSourceDescription, r.costSourceHint]
+                                    .filter(Boolean)
+                                    .join('；')}
+                                >
+                                  {r.costSourceLabel}
+                                </span>
+                              ) : null}
                               {r.configuredMultiplier !== null && !r.isPublic ? (
                                 <span className="rounded bg-muted px-1 py-0.5">
                                   {t('hiddenChannel')}
@@ -1230,6 +1281,9 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
                                     : fmtMult(r.pointsMultiplier)}
                                   {r.pointsPromotion ? ` · ${r.pointsPromotion.discountLabel}` : ''}
                                 </span>
+                              ) : null}
+                              {r.costSourceHint ? (
+                                <span className="w-full text-warning-text">{r.costSourceHint}</span>
                               ) : null}
                             </div>
                           </td>
@@ -1279,13 +1333,19 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
                           </td>
                           <td className="px-2 py-1.5 text-right align-top tabular-nums">
                             <div className={marginTone}>
-                              {t(r.pointsPromotion ? 'promoListed' : 'listed')}{' '}
+                              t(
+                                r.realCost
+                                  ? r.pointsPromotion
+                                    ? 'promoListed'
+                                    : 'listed'
+                                  : 'referenceListed',
+                              )}{' '}
                               {r.estimatedMargin === null
                                 ? t('cannotEstimate')
                                 : fmtPct(r.estimatedMargin)}
                             </div>
                             <div className="text-size-badge text-muted-foreground">
-                              {t('actual')}{' '}
+                              {t(r.realCost ? 'actual' : 'referenceActual')}{' '}
                               <span
                                 className={cn(
                                   'font-medium',
@@ -1841,7 +1901,7 @@ export function ConnectivityAnalysisPanel({
               onClick={() => setDataScope('all')}
               aria-pressed={dataScope === 'all'}
               className={cn(
-                'h-auto rounded-md px-1.5 py-0.5 transition-colors',
+                'h-auto rounded px-1.5 py-0.5 transition-colors',
                 dataScope === 'all'
                   ? 'bg-info/10 font-medium text-info-text'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -1855,7 +1915,7 @@ export function ConnectivityAnalysisPanel({
               onClick={() => setDataScope('external')}
               aria-pressed={dataScope === 'external'}
               className={cn(
-                'h-auto rounded-md px-1.5 py-0.5 transition-colors',
+                'h-auto rounded px-1.5 py-0.5 transition-colors',
                 dataScope === 'external'
                   ? 'bg-info/10 font-medium text-info-text'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground',

@@ -9505,6 +9505,29 @@
       "sortLabel": "排序值（小的在前）",
       "cancel": "取消",
       "save": "保存"
+    ,
+      "costUnset": "未登记",
+      "costSourceCol": "成本来源",
+      "editCostTooltip": "登记真实采购成本",
+      "costSaved": "成本来源已保存",
+      "costSaveFailed": "保存成本来源失败",
+      "costSourceFilterAria": "按成本来源筛选",
+      "costSourceAll": "全部成本来源",
+      "costDialogTitle": "登记成本来源",
+      "costCurrentLabel": "当前成本（输入 / 输出 或 单位）",
+      "costUnitLabel": "单位成本（分 / {unit}）",
+      "costUnitDefault": "单位成本",
+      "costInputLabel": "输入成本（元 / 百万 tokens）",
+      "costOutputLabel": "输出成本（元 / 百万 tokens）",
+      "costSourceFieldLabel": "成本来源",
+      "costVerifiedHint": "真实采购账单/号池套餐需填写凭证编号或链接，保存后计入真实成本口径；其他来源只作参考。",
+      "costEvidenceLabel": "采购凭证（账单编号/合同/链接）",
+      "costEvidencePlaceholder": "例如：2026-12 账单 INV-1234 或内部合同链接",
+      "costNoteLabel": "备注",
+      "costSave": "保存",
+      "costEvidenceRequired": "真实成本来源必须填写采购凭证",
+      "costInvalidMediaInput": "请输入有效的单位成本",
+      "costInvalidInput": "请输入有效的输入/输出成本"
     },
     "relayKeyPool": {
       "colName": "名称",
@@ -13875,6 +13898,14 @@
       "lastError": "最近错误",
       "httpStatusSuffix": "（HTTP {status}）",
       "noConnectivityMatch": "当前窗口连通性明细中没有匹配到该模型，可能调用已按网关/上游模型别名归并，详见调用日志。"
+    ,
+      "statusUnverifiedCost": "成本未核验",
+      "referenceLabel": "参考",
+      "referenceCostNotice": "当前成本口径为「{source}」，仅作参考，不计入真实毛利",
+      "referenceCost": "参考成本",
+      "referenceProfit": "参考毛利",
+      "referenceMargin": "参考毛利率",
+      "costSourceNotice": "成本来源：{source}"
     },
     "proxyPoolPanel": {
       "loadError": "代理池加载失败：{msg}",
@@ -14431,6 +14462,22 @@
       "docP1": "成本利润：网关计费统计模型经网关的成功调用，实收为对客扣费，成本为上游采购成本；平台网关统计平台网关上游成本，单列为成本中心，不参与毛利；媒体生成统计图像、视频等媒体生成记录，实收按实际扣除的智汇值计、成本按落账采购成本计；消费端 AI 单列展示用户 AI 消耗的智汇值与对应成本，重复成本自动去重，不混入对外毛利合计。另：消费端 AI 成本记录来自同一批网关调用，内部算力只按上游成本计一次，不重复累加。管理员、开发与测试账号产生的内部算力成本单独成账（大模型、平台网关、媒体分项可核），不混入对外收入、成本、毛利与经营转化漏斗。成本未知的调用只计收入、不计毛利；同时展示“全量成本留痕率”（有成本留痕的成功调用 ÷ 全部成功调用）与“有收入成本覆盖率”，零收入自用调用不拉低后者。已退款异步任务（refunded）不计入实收、已留痕成本与毛利，并在经营转化漏斗里单独列示原金额。时间窗口支持近 1 小时、今日、近 24 小时、近 7 天、近 30 天；近 1 小时趋势按分钟聚合，24 小时按小时，7/30 天按天。",
       "docP2": "模型倍率：按「配置倍率 × 分时倍率」计算活动前有效倍率；限时活动按折后价计入有效倍率与挂牌毛利率（折后价受成本×1.8保底，网关媒体与按次计费不参与折扣）；挂牌毛利率按「1 − 成本单价合计 ÷（折后挂牌单价合计 × 活动前有效倍率）」估算。",
       "docP3": "连通性：支持在“全部调用（含内部自用）”与“仅对外业务”之间切换；全部口径包含管理员、开发测试与内部自用调用，用于补齐全量调用/Token/延迟/错误观测，不混入对外经营账本；错误率超过 20% 且样本不少于 3 次的模型标为异常；实时吞吐以最近 1 分钟为主指标、近 5 分钟为参考；生成速度按成功调用的输出 Token ÷（总耗时 − 首字耗时）估算；探测状态来自模型配置最近一次连通性测试，超过 24 小时标记过期。错误分类、延迟分位、质量评级沿用模型遥测同一套口径；页面顶部显示“窗口评级”，请结合“近 1 小时实时样本 / 最近调用 / 当前静默”判断此刻状态。连通性明细不再截断，展示窗口内全部活跃模型。"
+    ,
+      "kpiReferenceCost": "留痕参考成本",
+      "kpiReferenceCostHint": "含未核验/官价参考/售价倒推：有收入 {costed}/{total} 次已留痕{cmp}",
+      "kpiReferenceProfit": "留痕参考毛利",
+      "kpiReferenceProfitHint": "参考毛利率 {margin} · 计费样本 {samples} 次{cmp} · 真实口径负毛利 {negative} 个",
+      "secRealCost": "真实成本（已核验）",
+      "secRealCostHint": "{calls} 次调用计入 · 调用覆盖率 {coverage}",
+      "secRealProfit": "真实毛利",
+      "secRealProfitHint": "真实成本对应收入 {revenue} · 毛利率 {margin}",
+      "secRealRevenueCoverage": "真实成本收入覆盖率",
+      "secRealRevenueCoverageHint": "覆盖收入 {revenue} / 总收入 {total}",
+      "secReferenceCost": "参考成本（未核验）",
+      "secReferenceCostHint": "{calls} 次调用 · 参考毛利 {profit}",
+      "colCostSource": "成本来源",
+      "csvCostSource": "成本来源",
+      "referenceLabel": "参考"
     },
     "modelMonitorExtra": {
       "filterTotal": "共 {total} 条",
@@ -14664,6 +14711,12 @@
       "statsCountCalls": "{calls} 次",
       "windowNoCalls": "窗口内暂无调用",
       "last5mVal": "{calls} 次 · {tokens} Token"
+    ,
+      "statRealCostCoverage": "真实成本覆盖率",
+      "issueUnverifiedCost": "成本未核验",
+      "msUnverifiedCost": "成本未核验",
+      "referenceListed": "参考毛利率",
+      "referenceActual": "留痕参考实际"
     },
     "wechatMomentFormat": {
       "titlePageLimit": "已到页数上限，后续可能还有数据",
@@ -21047,7 +21100,7 @@
     },
     "addContextHint": "添加上下文文件或引用",
     "addContextReference": "添加为上下文引用",
-    "addMenuDesc": "添加菜单(引用/Skill/附件/插件/压缩)",
+    "addMenuDesc": "添加菜单(模板/引用/Skill/附件/插件/压缩)",
     "addMenuLabel": "添加",
     "artifactCode": "代码",
     "artifactPreview": "预览",
@@ -29569,6 +29622,8 @@
       "unitImage": "图片",
       "unitSecond": "秒",
       "unitCall": "次"
+    ,
+      "officialPriceDisclaimer": "官方指导价仅作牌价对照，不代表平台采购成本；实际售价以这里展示的实付价为准。"
     },
     "aiNews": {
       "fallbackHint": "暂无最新资讯，显示 2026-07 真实新模型",

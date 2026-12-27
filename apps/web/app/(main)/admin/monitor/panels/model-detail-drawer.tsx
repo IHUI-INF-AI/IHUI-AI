@@ -11,8 +11,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
-import { AlertTriangle, Coins, Gauge, TrendingUp, Wifi, X } from 'lucide-react'
-import { ArrowUpRight } from '@/components/icons/lucide-safe'
+import { AlertTriangle, ArrowUpRight, Coins, Gauge, TrendingUp, Wifi, X } from 'lucide-react'
 
 import {
   MonitorTechIcon,
@@ -38,6 +37,10 @@ export interface ProfitRowDetail {
   margin: number | null
   costCoverage: number
   revenueCostCoverage: number
+  costSource?: string
+  costSourceLabel?: string
+  costSourceDescription?: string
+  realCost?: boolean
 }
 
 const SOURCE_KEYS: Record<ProfitRowDetail['source'], string> = {
@@ -52,6 +55,7 @@ const MULT_STATUS_KEYS: Record<LiveMultiplierRow['status'], string> = {
   low_margin: 'statusLowMargin',
   loss: 'statusLoss',
   unknown_cost: 'statusUnknownCost',
+  unverified_cost: 'statusUnverifiedCost',
   unpriced: 'statusUnpriced',
   free: 'statusFree',
   internal: 'statusInternal',
@@ -213,6 +217,20 @@ export function ModelDetailDrawer({
               >
                 {t(SOURCE_KEYS[profitRow?.source ?? (source as ProfitRowDetail['source'])])}
               </span>
+              {!isGateway && profitRow?.costSourceLabel ? (
+                <span
+                  className={cn(
+                    'inline-flex shrink-0 rounded px-1.5 py-0.5 text-size-badge',
+                    profitRow.realCost
+                      ? 'bg-success/10 text-success-text'
+                      : 'bg-warning/10 text-warning-text',
+                  )}
+                  data-tooltip={profitRow.costSourceDescription}
+                >
+                  {profitRow.costSourceLabel}
+                  {profitRow.realCost ? '' : ` · ${t('referenceLabel')}`}
+                </span>
+              ) : null}
               {hasCostGap ? (
                 <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-warning/10 px-1.5 py-0.5 text-size-badge text-warning-text">
                   <AlertTriangle className="h-3 w-3" /> {t('costPending', { count: costGap })}
@@ -254,6 +272,14 @@ export function ModelDetailDrawer({
             </div>
             {profitRow ? (
               <>
+                {!isGateway && profitRow.realCost === false ? (
+                  <div className="rounded-md bg-warning/10 px-2.5 py-1.5 text-size-badge leading-relaxed text-warning-text">
+                    {t('referenceCostNotice', {
+                      source: profitRow.costSourceLabel ?? t('referenceLabel'),
+                    })}
+                    {profitRow.costSourceDescription ? `：${profitRow.costSourceDescription}` : ''}
+                  </div>
+                ) : null}
                 <div className="grid grid-cols-2 gap-1.5">
                   <MetricBox
                     label={t('externalRevenue')}
@@ -269,7 +295,11 @@ export function ModelDetailDrawer({
                     tone={isGateway ? 'muted' : 'default'}
                   />
                   <MetricBox
-                    label={t('costedCost')}
+                    label={
+                      isGateway || profitRow.realCost !== false
+                        ? t('costedCost')
+                        : t('referenceCost')
+                    }
                     value={fmtYuan(profitRow.costCents)}
                     hint={
                       costGap > 0 ? t('costMissingCalls', { count: costGap }) : t('allCallsCosted')
@@ -277,7 +307,13 @@ export function ModelDetailDrawer({
                     tone={costGap > 0 ? 'warn' : 'default'}
                   />
                   <MetricBox
-                    label={isGateway ? t('costCenter') : t('grossProfit')}
+                    label={
+                      isGateway
+                        ? t('costCenter')
+                        : profitRow.realCost !== false
+                          ? t('grossProfit')
+                          : t('referenceProfit')
+                    }
                     value={
                       isGateway
                         ? '—'
@@ -295,7 +331,13 @@ export function ModelDetailDrawer({
                     tone={isGateway ? 'muted' : (profitRow.profitCents ?? 0) < 0 ? 'bad' : 'ok'}
                   />
                   <MetricBox
-                    label={t('grossMargin')}
+                    label={
+                      isGateway
+                        ? t('grossMargin')
+                        : profitRow.realCost !== false
+                          ? t('grossMargin')
+                          : t('referenceMargin')
+                    }
                     value={
                       isGateway || profitRow.margin === null || profitRow.revenueCents <= 0
                         ? '—'
@@ -343,6 +385,7 @@ export function ModelDetailDrawer({
                       ? 'bg-destructive/10 text-danger-text'
                       : multiplierRow.status === 'low_margin' ||
                           multiplierRow.status === 'unknown_cost' ||
+                          multiplierRow.status === 'unverified_cost' ||
                           multiplierRow.status === 'unpriced'
                         ? 'bg-warning/10 text-warning-text'
                         : multiplierRow.status === 'healthy'
@@ -390,14 +433,25 @@ export function ModelDetailDrawer({
                 <MetricBox
                   label={t('costPrice')}
                   value={`${multiplierRow.costInputPricePer1k ?? '—'} / ${multiplierRow.costOutputPricePer1k ?? '—'}`}
-                  hint={t('estimatedMarginHint', { margin: fmtPct(multiplierRow.estimatedMargin) })}
+                  hint={`${multiplierRow.costSourceLabel ?? ''}${multiplierRow.realCost ? '' : ` · ${t('referenceLabel')}`} · ${t('estimatedMarginHint', { margin: fmtPct(multiplierRow.estimatedMargin) })}`}
                   tone={
-                    multiplierRow.estimatedMargin !== null && multiplierRow.estimatedMargin < 0
-                      ? 'bad'
-                      : 'default'
+                    multiplierRow.realCost === false
+                      ? 'warn'
+                      : multiplierRow.estimatedMargin !== null && multiplierRow.estimatedMargin < 0
+                        ? 'bad'
+                        : 'default'
                   }
                 />
               </div>
+              {multiplierRow.realCost === false ? (
+                <div className="rounded-md bg-warning/10 px-2.5 py-1.5 text-size-badge leading-relaxed text-warning-text">
+                  {t('costSourceNotice', { source: multiplierRow.costSourceLabel })}
+                  {multiplierRow.costSourceDescription
+                    ? `：${multiplierRow.costSourceDescription}`
+                    : ''}
+                  {multiplierRow.costSourceHint ? `；${multiplierRow.costSourceHint}` : ''}
+                </div>
+              ) : null}
               <div className="rounded-md bg-muted/20 px-2.5 py-1.5 text-size-badge leading-relaxed text-muted-foreground">
                 <span className="font-medium text-foreground">{t('suggestionLabel')}</span>
                 {multiplierRow.suggestionText}

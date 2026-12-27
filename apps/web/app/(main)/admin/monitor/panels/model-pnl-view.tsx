@@ -16,10 +16,15 @@ import { useTranslations } from 'next-intl'
 import {
   Activity,
   AlertTriangle,
+  ArrowUpRight,
+  ChevronDown,
   Coins,
   Download,
   Image as ImageIcon,
+  Loader2,
+  Maximize2,
   MessageSquare,
+  Minimize2,
   Pause,
   Pin,
   Play,
@@ -29,11 +34,10 @@ import {
   TrendingUp,
   Wallet,
 } from 'lucide-react'
-import { ArrowUpRight, ChevronDown, Maximize2, Minimize2 } from '@/components/icons/lucide-safe'
 
 import { fetchApi } from '@/lib/api'
 import { unwrapApiResult } from '@/lib/api-result'
-import { Loading, Button, SelectableChip, NativeSelect } from '@ihui/ui-react'
+import { Button, SelectableChip, NativeSelect } from '@ihui/ui-react'
 import { Tooltip } from '@ihui/ui-react/tooltip'
 import { formatPrice, toFriendlyOr } from '@ihui/shared/utils'
 import { cn } from '@/lib/utils'
@@ -106,6 +110,10 @@ interface LiveProfitModelRow {
   margin: number | null
   costCoverage: number
   revenueCostCoverage: number
+  costSource?: string
+  costSourceLabel?: string
+  costSourceDescription?: string
+  realCost?: boolean
 }
 
 interface LiveProfitTrendPoint {
@@ -191,6 +199,17 @@ interface LiveProfitReport {
     refundedCalls: number
     refundedRevenueCents: number
     refundedCostCents: number
+    realCostCalls?: number
+    realCostCents?: number
+    realCostedRevenueCents?: number
+    realProfitCents?: number
+    realMargin?: number
+    realCostCoverage?: number
+    realRevenueCostCoverage?: number
+    referenceCostCalls?: number
+    referenceCostCents?: number
+    referenceCostedRevenueCents?: number
+    referenceProfitCents?: number
   }
   /** 内部自用/开发算力单独成账（管理员、开发测试账号），与对外经营口径隔离 */
   internalCompute: LiveInternalComputeSummary
@@ -269,7 +288,16 @@ const SOURCE_KEY: Record<LiveProfitModelRow['source'], string> = {
 const sourceLabel = (t: TFn, source: LiveProfitModelRow['source']) => t(SOURCE_KEY[source])
 
 function isLossRow(r: LiveProfitModelRow): boolean {
-  return r.source !== 'gateway' && r.profitCents !== null && r.profitCents < 0
+  return (
+    r.source !== 'gateway' &&
+    r.realCost === true &&
+    r.profitCents !== null &&
+    r.profitCents < 0
+  )
+}
+
+function isReferenceCostRow(r: LiveProfitModelRow): boolean {
+  return r.source !== 'gateway' && r.realCost === false
 }
 
 function rowCostGap(r: LiveProfitModelRow): number {
@@ -1244,7 +1272,7 @@ function ReconciliationPanel({ reconciliation }: { reconciliation?: LiveReconcil
   return (
     <section
       className={cn(
-        'overflow-hidden rounded-xl border bg-shell-panel',
+        'overflow-hidden rounded-lg border bg-shell-panel',
         reconciliation.ok ? 'border-line-container' : 'border-destructive/40',
       )}
     >
@@ -1475,6 +1503,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
     const escapeCell = (value: string | number) => `"${String(value).replace(/"/g, '""')}"`
     const header = [
       t('csvSource'),
+      t('csvCostSource'),
       t('csvModel'),
       t('csvCalls'),
       t('csvCostedCalls'),
@@ -1492,6 +1521,9 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
       const margin = r.source === 'gateway' || r.margin === null ? '' : fmtPct(r.margin)
       return [
         sourceLabel(t, r.source),
+        r.source === 'gateway'
+          ? ''
+          : `${r.costSourceLabel ?? ''}${r.realCost === false ? '（参考）' : ''}`,
         r.model,
         r.calls,
         r.costedCalls,
@@ -1644,7 +1676,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
               aria-pressed={viewScope === 'external'}
               onClick={() => setViewScope('external')}
               className={cn(
-                'h-auto rounded-md px-1.5 py-0.5 text-size-badge transition-colors',
+                'h-auto rounded px-1.5 py-0.5 text-size-badge transition-colors',
                 viewScope === 'external'
                   ? 'bg-info/10 font-medium text-info-text'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -1659,7 +1691,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
               aria-pressed={viewScope === 'all'}
               onClick={() => setViewScope('all')}
               className={cn(
-                'h-auto rounded-md px-1.5 py-0.5 text-size-badge transition-colors',
+                'h-auto rounded px-1.5 py-0.5 text-size-badge transition-colors',
                 viewScope === 'all'
                   ? 'bg-info/10 font-medium text-info-text'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -1786,7 +1818,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
 
         {query.isLoading && !data ? (
           <div className="flex items-center gap-2 rounded-lg border border-line-container bg-shell-panel p-4 text-label text-muted-foreground">
-            <Loading iconOnly size="md" className="h-4 w-4" /> {t('calculating')}
+            <Loader2 className="h-4 w-4 animate-spin" /> {t('calculating')}
           </div>
         ) : data && s ? (
           <>
@@ -1829,9 +1861,9 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                   tone="default"
                 />
                 <KpiCard
-                  label={t('kpiCost')}
-                  value={fmtYuan(s.costCents)}
-                  hint={t('kpiCostHint', {
+                  label={t('kpiReferenceCost')}
+                  value={fmtYuan(s.referenceCostCents ?? 0)}
+                  hint={t('kpiReferenceCostHint', {
                     costed: s.revenueCostedCalls,
                     total: s.revenueCalls,
                     cmp: cmp ? ` · ${fmtCompareYuan(t, cmp.costDeltaCents)}` : '',
@@ -1840,9 +1872,9 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                   tone="warn"
                 />
                 <KpiCard
-                  label={t('kpiProfit')}
-                  value={fmtYuan(s.profitCents)}
-                  hint={t('kpiProfitHint', {
+                  label={t('kpiReferenceProfit')}
+                  value={fmtYuan(s.referenceProfitCents ?? 0)}
+                  hint={t('kpiReferenceProfitHint', {
                     margin: fmtPct(s.margin),
                     samples: s.revenueCalls,
                     cmp: cmp ? ` · ${fmtCompareYuan(t, cmp.profitDeltaCents)}` : '',
@@ -1934,6 +1966,51 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                   })}
                   icon={<Activity className="h-3.5 w-3.5" />}
                   tone={data.internalCompute.costCents > 0 ? 'warn' : 'default'}
+                />
+              </div>
+            </div>
+
+            <div className="overflow-hidden rounded-lg border border-line-container bg-line-container/70">
+              <div className="grid gap-px [grid-template-columns:repeat(auto-fit,minmax(210px,1fr))]">
+                <SecondaryMetric
+                  label={t('secRealCost')}
+                  value={fmtYuan(s.realCostCents ?? 0)}
+                  hint={t('secRealCostHint', {
+                    calls: s.realCostCalls ?? 0,
+                    coverage: fmtPct(s.realCostCoverage ?? 0),
+                  })}
+                  icon={<Coins className="h-3.5 w-3.5" />}
+                  tone={(s.realCostCoverage ?? 0) >= 0.9 ? 'ok' : 'warn'}
+                />
+                <SecondaryMetric
+                  label={t('secRealProfit')}
+                  value={fmtYuan(s.realProfitCents ?? 0)}
+                  hint={t('secRealProfitHint', {
+                    revenue: fmtYuan(s.realCostedRevenueCents ?? 0),
+                    margin: fmtPct(s.realMargin ?? 0),
+                  })}
+                  icon={<TrendingUp className="h-3.5 w-3.5" />}
+                  tone={(s.realProfitCents ?? 0) < 0 ? 'bad' : 'ok'}
+                />
+                <SecondaryMetric
+                  label={t('secRealRevenueCoverage')}
+                  value={fmtPct(s.realRevenueCostCoverage ?? 0)}
+                  hint={t('secRealRevenueCoverageHint', {
+                    revenue: fmtYuan(s.realCostedRevenueCents ?? 0),
+                    total: fmtYuan(s.revenueCents),
+                  })}
+                  icon={<ShieldCheck className="h-3.5 w-3.5" />}
+                  tone={(s.realRevenueCostCoverage ?? 0) >= 0.9 ? 'ok' : 'warn'}
+                />
+                <SecondaryMetric
+                  label={t('secReferenceCost')}
+                  value={fmtYuan(s.referenceCostCents ?? 0)}
+                  hint={t('secReferenceCostHint', {
+                    calls: s.referenceCostCalls ?? 0,
+                    profit: fmtYuan(s.referenceProfitCents ?? 0),
+                  })}
+                  icon={<AlertTriangle className="h-3.5 w-3.5" />}
+                  tone="warn"
                 />
               </div>
             </div>
@@ -2215,6 +2292,9 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                           <thead className="sticky top-0 z-10 bg-muted text-size-badge text-muted-foreground">
                             <tr>
                               <th className="px-2 py-1.5 font-normal">{t('colSource')}</th>
+                              <th className="px-2 py-1.5 font-normal">
+                                {t('colCostSource')}
+                              </th>
                               <th className="px-2 py-1.5 font-normal">{t('colModel')}</th>
                               <th className="px-2 py-1.5 text-right font-normal">
                                 {t('colCalls')}
@@ -2237,6 +2317,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                           <tbody>
                             {displayedCostRows.map((r) => {
                               const isGateway = r.source === 'gateway'
+                              const isReference = isReferenceCostRow(r)
                               const isLoss = isLossRow(r)
                               const costUnknown = isCostUnknownRow(r)
                               const costGap = rowCostGap(r)
@@ -2268,6 +2349,24 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                     >
                                       {sourceLabel(t, r.source)}
                                     </span>
+                                  </td>
+                                  <td className="max-w-[150px] px-2 py-1.5 align-top">
+                                    {isGateway ? (
+                                      <span className="text-size-badge text-muted-foreground">—</span>
+                                    ) : (
+                                      <span
+                                        className={cn(
+                                          'inline-flex rounded px-1.5 py-0.5 text-size-badge',
+                                          r.realCost
+                                            ? 'bg-success/10 text-success-text'
+                                            : 'bg-warning/10 text-warning-text',
+                                        )}
+                                        data-tooltip={r.costSourceDescription}
+                                      >
+                                        {r.costSourceLabel ?? t('pending')}
+                                        {isReference ? ` · ${t('referenceLabel')}` : ''}
+                                      </span>
+                                    )}
                                   </td>
                                   <td className="max-w-[320px] px-2 py-1.5 font-mono text-size-caption">
                                     <div className="flex min-w-0 items-center gap-1">
@@ -2339,6 +2438,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                       isLoss && 'text-danger-text',
                                       isGateway && 'font-normal text-muted-foreground',
                                       costUnknown && 'font-normal text-warning-text',
+                                      isReference && !costUnknown && 'font-normal text-muted-foreground',
                                     )}
                                   >
                                     {isGateway
@@ -2352,6 +2452,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                       'px-2 py-1.5 text-right tabular-nums',
                                       isLoss && 'text-danger-text',
                                       costUnknown && 'text-muted-foreground',
+                                      isReference && 'text-muted-foreground',
                                     )}
                                   >
                                     {isGateway ||

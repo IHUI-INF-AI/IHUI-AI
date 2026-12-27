@@ -9505,6 +9505,29 @@
       "sortLabel": "Sort order (smaller first)",
       "cancel": "Cancel",
       "save": "Save"
+    ,
+      "costUnset": "Not registered",
+      "costSourceCol": "Cost source",
+      "editCostTooltip": "Register actual purchase cost",
+      "costSaved": "Cost source saved",
+      "costSaveFailed": "Failed to save cost source",
+      "costSourceFilterAria": "Filter by cost source",
+      "costSourceAll": "All cost sources",
+      "costDialogTitle": "Register cost source",
+      "costCurrentLabel": "Current cost (input / output or unit)",
+      "costUnitLabel": "Unit cost (cents / {unit})",
+      "costUnitDefault": "Unit cost",
+      "costInputLabel": "Input cost (CNY / 1M tokens)",
+      "costOutputLabel": "Output cost (CNY / 1M tokens)",
+      "costSourceFieldLabel": "Cost source",
+      "costVerifiedHint": "Verified purchase bills or account-pool packages require an evidence reference/link and count toward real cost; other sources are for reference only.",
+      "costEvidenceLabel": "Purchase evidence (bill no./contract/link)",
+      "costEvidencePlaceholder": "e.g. 2026-12 bill INV-1234 or internal contract link",
+      "costNoteLabel": "Note",
+      "costSave": "Save",
+      "costEvidenceRequired": "Purchase evidence is required for verified cost sources",
+      "costInvalidMediaInput": "Enter a valid unit cost",
+      "costInvalidInput": "Enter valid input/output costs"
     },
     "relayKeyPool": {
       "colName": "Name",
@@ -13875,6 +13898,14 @@
       "lastError": "Last error",
       "httpStatusSuffix": "(HTTP {status})",
       "noConnectivityMatch": "No connectivity details matched this model in the current window; calls may be grouped under gateway or upstream model aliases. See call logs for details."
+    ,
+      "statusUnverifiedCost": "Cost unverified",
+      "referenceLabel": "Reference",
+      "referenceCostNotice": "Current cost basis is \"{source}\", for reference only and excluded from real gross profit",
+      "referenceCost": "Reference cost",
+      "referenceProfit": "Reference profit",
+      "referenceMargin": "Reference margin",
+      "costSourceNotice": "Cost source: {source}"
     },
     "proxyPoolPanel": {
       "loadError": "Failed to load proxy pool: {msg}",
@@ -14431,6 +14462,22 @@
       "docP1": "Cost and profit: Gateway billing counts successful model calls through the gateway; revenue is the customer charge and cost is the upstream purchase cost. Platform gateway tracks upstream gateway cost separately as a cost center and excludes it from gross profit. Media generation counts image and video generation records; revenue is based on credits actually deducted and cost on booked purchase cost. Consumer AI separately shows user AI credit usage and matching cost, automatically deduplicating cost, and is not included in external gross profit. In addition, consumer AI cost records come from the same gateway calls, and internal compute is counted once at upstream cost without double counting. Internal compute cost from admin, development and test accounts is booked separately (broken down into LLM, platform gateway and media) and excluded from external revenue, cost, gross profit and the business conversion funnel. Calls with unknown cost count revenue only and not gross profit; the page also shows “overall cost recording rate” (successful calls with recorded cost ÷ all successful calls) and “revenue cost coverage”, which zero-revenue internal calls do not lower. Refunded async tasks are excluded from revenue, recorded cost and gross profit, with the original amount shown separately in the business conversion funnel. Time windows cover last 1 hour, today, last 24 hours, last 7 days and last 30 days; last 1 hour is aggregated by minute, 24 hours by hour, and 7/30 days by day.",
       "docP2": "Model multiplier: effective pre-campaign multiplier = configured multiplier × time-of-day multiplier. Limited-time campaigns apply discounted prices to the effective multiplier and listed margin (discounted prices are floored at cost × 1.8; gateway media and per-call billing are excluded). Listed margin is estimated as 1 − total cost unit price ÷ (discounted listed unit price total × effective pre-campaign multiplier).",
       "docP3": "Connectivity: switch between All calls (including internal self-use) and External only. All calls includes admin, dev/test and internal self-use calls to complete call/Token/latency/error observability without mixing into the external business ledger. Models with over 20% error rate and at least 3 samples are marked abnormal. Live throughput uses the last 1 minute as the main metric and the last 5 minutes as reference. Generation speed is estimated as output Tokens ÷ (total time − time to first token) for successful calls. Probe status comes from the latest connectivity test in model configuration and is marked expired after 24 hours. Error classes, latency percentiles and quality grades share the same model telemetry definitions; the window grade at the top should be read together with the last-hour live sample, last call and current silence. Connectivity details are no longer truncated and list all active models in the window."
+    ,
+      "kpiReferenceCost": "Tracked reference cost",
+      "kpiReferenceCostHint": "Includes unverified/official-reference/sale-derived: {costed}/{total} revenue calls tracked{cmp}",
+      "kpiReferenceProfit": "Tracked reference profit",
+      "kpiReferenceProfitHint": "Reference margin {margin} · {samples} billed samples{cmp} · real-basis loss models {negative}",
+      "secRealCost": "Real cost (verified)",
+      "secRealCostHint": "{calls} calls included · call coverage {coverage}",
+      "secRealProfit": "Real gross profit",
+      "secRealProfitHint": "Revenue matched to real cost {revenue} · margin {margin}",
+      "secRealRevenueCoverage": "Real-cost revenue coverage",
+      "secRealRevenueCoverageHint": "Covered revenue {revenue} / total {total}",
+      "secReferenceCost": "Reference cost (unverified)",
+      "secReferenceCostHint": "{calls} calls · reference profit {profit}",
+      "colCostSource": "Cost source",
+      "csvCostSource": "Cost source",
+      "referenceLabel": "Reference"
     },
     "modelMonitorExtra": {
       "filterTotal": "{total} total",
@@ -14664,6 +14711,12 @@
       "statsCountCalls": "{calls} calls",
       "windowNoCalls": "No calls in window",
       "last5mVal": "{calls} calls · {tokens} Token"
+    ,
+      "statRealCostCoverage": "Real cost coverage",
+      "issueUnverifiedCost": "Unverified cost",
+      "msUnverifiedCost": "Cost unverified",
+      "referenceListed": "Reference margin",
+      "referenceActual": "Reference actual"
     },
     "wechatMomentFormat": {
       "titlePageLimit": "Reached the page limit; more data may be available",
@@ -21047,7 +21100,7 @@
     },
     "addContextHint": "Add context file or reference",
     "addContextReference": "Add as Context Reference",
-    "addMenuDesc": "Add menu (References / Skills / Attachments / Plugins / Compact)",
+    "addMenuDesc": "Add menu (Templates / References / Skills / Attachments / Plugins / Compact)",
     "addMenuLabel": "Add",
     "artifactCode": "Code",
     "artifactPreview": "Preview",
@@ -29554,6 +29607,8 @@
       "unitImage": "image",
       "unitSecond": "sec",
       "unitCall": "call"
+    ,
+      "officialPriceDisclaimer": "Official list price is for reference comparison only and does not represent platform procurement cost; actual pricing follows the paid price shown here."
     },
     "aiNews": {
       "fallbackHint": "No live feed — showing 2026-07 real new models",

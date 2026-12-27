@@ -29,6 +29,7 @@ const hoisted = vi.hoisted(() => ({
 
 vi.mock('../../plugins/require-permission.js', () => ({
   requireAdmin: async () => {},
+  requireAdminWithoutTotp: async () => {},
 }))
 vi.mock('../../jobs/relay-models-sync.js', () => ({
   ensureProviderConfigRow: (code: string) => hoisted.ensure(code),

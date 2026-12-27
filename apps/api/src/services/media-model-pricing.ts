@@ -19,6 +19,8 @@ import { dbRead } from '../db/index.js'
 export type MediaBillingMode = 'per_image' | 'per_video' | 'per_call'
 
 export interface MediaModelPricing {
+  /** ai_pricing 行 id，后台成本来源登记时定位媒体计价行 */
+  id?: string
   billingMode: MediaBillingMode
   /** 单位价(智汇值=分/单位):按张、按次或按秒 */
   perUnitPrice: number
@@ -60,6 +62,7 @@ export async function loadMediaModelPricingMap(
     try {
       const rows = await dbRead
         .select({
+          id: aiPricing.id,
           modelId: aiPricing.modelId,
           billingMode: aiPricing.billingMode,
           perUnitPrice: aiPricing.perUnitPrice,
@@ -87,6 +90,7 @@ export async function loadMediaModelPricingMap(
         if (!key) continue
         const cost = row.costUnitPrice === null ? null : Number(row.costUnitPrice)
         const pricing: MediaModelPricing = {
+          id: row.id,
           billingMode: mode,
           perUnitPrice: price,
           videoUnit: mode === 'per_video' ? (row.videoUnit === 'second' ? 'second' : 'call') : null,
