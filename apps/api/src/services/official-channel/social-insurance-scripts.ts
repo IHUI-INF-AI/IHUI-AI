@@ -535,6 +535,8 @@ function personnelStopDraft(): OfficialStep[] {
     },
     { type: 'selectByLabel', label: '停保原因', value: '${officialStopReason}' },
     { type: 'selectByLabel', label: '停保日期', value: '${stopDate}' },
+    // 官方表单有“备注”输入框(aae013)，停保原因选“用人单位辞退”等非本人意愿原因时必须把真实说明一起提交
+    { type: 'typeOptionalByLabel', label: '备注', value: '${stopNote}' },
     { type: 'clickText', text: '添加' },
     {
       type: 'waitFor',

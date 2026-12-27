@@ -383,7 +383,16 @@ describe('全部官方事项的脚本初稿', () => {
     expect(hrssText).toContain('${subjectIdCard}')
     expect(hrssText).toContain('${subjectName}')
     expect(hrssText).toContain('${officialStopReason}')
+    expect(hrssText).toContain('${stopNote}')
     expect(hrssText).toContain('${material1}')
+    expect(
+      hrss.steps.some(
+        (step) =>
+          step.type === 'typeOptionalByLabel' &&
+          step.label === '备注' &&
+          step.value === '${stopNote}',
+      ),
+    ).toBe(true)
     expect(hrss.steps.filter((step) => step.type === 'uploadFile').length).toBe(1)
     expect(
       hrss.steps.some((step) => step.type === 'clickText' && step.text === '保存' && step.commit),
