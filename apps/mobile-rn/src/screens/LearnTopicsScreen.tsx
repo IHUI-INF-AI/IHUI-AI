@@ -24,7 +24,7 @@ import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { PageShell } from '@ihui/rn-app'
+import { InlineAiAsk, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
@@ -124,9 +124,15 @@ export function LearnTopicsScreen() {
           contentContainerStyle={styles.list}
 
           ListEmptyComponent={
-            <Text style={[styles.hint, { color: tk.text.secondary }]}>
-              {error || '还没有学习专题'}
-            </Text>
+            <>
+              <Text style={[styles.hint, { color: tk.text.secondary }]}>
+                {error || '还没有学习专题'}
+              </Text>
+              <InlineAiAsk
+                prompt="还没有学习专题，帮我看看有哪些可以开始学习的专题或如何创建专题"
+                colorScheme={resolvedTheme}
+              />
+            </>
           }
           renderItem={({ item }) => (
             <View

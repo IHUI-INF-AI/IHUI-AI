@@ -16,6 +16,7 @@ import {
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { Button } from '@ihui/ui-react'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 
 function pct(value: number | null): string {
   return value === null ? '—' : `${Math.round(value * 100)}%`
@@ -189,9 +190,12 @@ export function NewsPipelineModelPanels({ refreshKey = 0 }: { refreshKey?: numbe
             aria-label="正在加载模型调用统计"
           />
         ) : visibleSteps.length === 0 ? (
-          <p className="rounded-xl bg-background/60 px-3 py-3 text-caption text-muted-foreground">
-            暂无模型调用记录，也未配置步骤模型。配置模型并运行流水线后，这里会显示每一步的实时表现。
-          </p>
+          <div className="space-y-2 rounded-xl bg-background/60 px-3 py-3">
+            <p className="text-caption text-muted-foreground">
+              暂无模型调用记录，也未配置步骤模型。配置模型并运行流水线后，这里会显示每一步的实时表现。
+            </p>
+            <AiAssistButton ctx={{ channel: 'list', errorCode: 'news.pipeline.no_model_steps' }} />
+          </div>
         ) : (
           <div className="grid gap-2 lg:grid-cols-2">
             {visibleSteps.map((stat) => (

@@ -20,7 +20,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { BLOG_POSTS, getBlogPost } from '@ihui/shared/data/blog'
-import { PageShell, SearchInput, getTokens } from '@ihui/rn-app'
+import { InlineAiAsk, PageShell, SearchInput, getTokens } from '@ihui/rn-app'
 import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
 import { Refreshable, Tappable, cardSurface } from '@ihui/ui-native'
 import { ChevronRight } from 'lucide-react-native'
@@ -213,6 +213,10 @@ export function DocsScreen() {
               <Text style={{ color: tk.text.primary, fontSize: rnType.bodySm.size }}>
                 没有找到这篇博客
               </Text>
+              <InlineAiAsk
+                prompt="没有找到这篇博客，帮我推荐站内相关的文档或说明接下来去哪里查看"
+                colorScheme={resolvedTheme}
+              />
             </View>
           )}
         </ScrollView>
@@ -251,6 +255,10 @@ export function DocsScreen() {
               <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
                 本篇在文档库中暂无已发布正文；目录与入口已就绪，待内容同步后可直接在此阅读。
               </Text>
+              <InlineAiAsk
+                prompt="这篇文档还没有发布正文，帮我看看哪里能找到相近内容或当前可以先读什么"
+                colorScheme={resolvedTheme}
+              />
             </View>
           ) : null}
         </ScrollView>

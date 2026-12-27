@@ -26,7 +26,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { formatPriceCny } from '@ihui/shared/utils/format'
 import { moneyNumberFormatMoney, moneyNumberFormatMoneyCount } from '@ihui/shared/ui'
-import { ErrorState, MoneyNumberText, PageShell } from '@ihui/rn-app'
+import { ErrorState, InlineAiAsk, MoneyNumberText, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
@@ -162,7 +162,13 @@ export function WithdrawalRecordsScreen() {
             </>
           }
           ListEmptyComponent={
-            <Text style={[styles.hint, { color: tk.text.secondary }]}>还没有提现记录</Text>
+            <>
+              <Text style={[styles.hint, { color: tk.text.secondary }]}>还没有提现记录</Text>
+              <InlineAiAsk
+                prompt="还没有提现记录，帮我看看提现进度、到账时间和手续费怎么算"
+                colorScheme={resolvedTheme}
+              />
+            </>
           }
           renderItem={({ item }) => (
             <View

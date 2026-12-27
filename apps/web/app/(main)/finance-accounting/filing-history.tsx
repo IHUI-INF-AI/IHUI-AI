@@ -15,6 +15,7 @@ import { RefreshCw } from 'lucide-react'
 
 import { api, rowsOf, FIN_RESOURCE, type FinClient } from './types'
 import { Card, Empty, field } from './tabs'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 
 interface FilingHistoryRow {
   id: string
@@ -122,7 +123,10 @@ export function FilingHistory({
         {q.isLoading ? (
           <Empty text="加载中…" />
         ) : rows.length === 0 ? (
-          <Empty text="暂无申报历史：在智汇AI内置浏览器登录电子税务局后，系统会自动拉取已申报清单" />
+          <div className="flex flex-col items-start gap-2">
+            <Empty text="暂无申报历史：在智汇AI内置浏览器登录电子税务局后，系统会自动拉取已申报清单" />
+            <AiAssistButton ctx={{ channel: 'list', errorCode: 'fin.filing_history_empty' }} />
+          </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-size-caption">

@@ -30,7 +30,7 @@ import {
   eduHomeworkSubmissionStats,
   eduTermList,
 } from '@ihui/api-client'
-import { CategoryMenu, PageShell } from '@ihui/rn-app'
+import { CategoryMenu, InlineAiAsk, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
@@ -231,9 +231,15 @@ export function EduHomeworkManagementScreen() {
             </>
           }
           ListEmptyComponent={
-            <Text style={[styles.hint, { color: tk.text.secondary }]}>
-              {error || '这个班级还没有作业提交'}
-            </Text>
+            <>
+              <Text style={[styles.hint, { color: tk.text.secondary }]}>
+                {error || '这个班级还没有作业提交'}
+              </Text>
+              <InlineAiAsk
+                prompt="这个班级还没有作业提交，帮我看看如何布置、收取或检查作业提交情况"
+                colorScheme={resolvedTheme}
+              />
+            </>
           }
           renderItem={({ item }) => (
             <View

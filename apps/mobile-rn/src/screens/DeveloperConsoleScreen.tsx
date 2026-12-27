@@ -24,7 +24,7 @@ import type { RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { CategoryMenu, PageShell, SearchInput, getTokens, ErrorToast } from '@ihui/rn-app'
+import { CategoryMenu, InlineAiAsk, PageShell, SearchInput, getTokens, ErrorToast } from '@ihui/rn-app'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
@@ -715,7 +715,15 @@ export function DeveloperConsoleScreen() {
 
         {active === 'billing' ? (
           <View style={[styles.card, cardSurface(tk)]}>
-            {bills.length === 0 && !loading ? <Text style={caption}>还没有账单。</Text> : null}
+            {bills.length === 0 && !loading ? (
+              <>
+                <Text style={caption}>还没有账单。</Text>
+                <InlineAiAsk
+                  prompt="开发者控制台还没有账单，帮我看看计费规则和账单在哪里查看"
+                  colorScheme={resolvedTheme}
+                />
+              </>
+            ) : null}
             {bills.map((bill, i) => (
               <View key={bill.id ?? i} style={[styles.line, lineDivider]}>
                 <Text style={body}>
@@ -758,7 +766,15 @@ export function DeveloperConsoleScreen() {
               </Button>
             </View>
             <View style={[styles.card, cardSurface(tk)]}>
-              {hooks.length === 0 && !loading ? <Text style={caption}>还没有订阅。</Text> : null}
+              {hooks.length === 0 && !loading ? (
+                <>
+                  <Text style={caption}>还没有订阅。</Text>
+                  <InlineAiAsk
+                    prompt="开发者控制台还没有 Webhook 订阅，帮我说明如何配置事件回调"
+                    colorScheme={resolvedTheme}
+                  />
+                </>
+              ) : null}
               {hooks.map((hook) => (
                 <View key={hook.id} style={[styles.line, lineDivider]}>
                   <Text style={body} numberOfLines={1}>
@@ -806,7 +822,13 @@ export function DeveloperConsoleScreen() {
               </View>
               {ledgerOpen ? (
                 (ledger?.rows?.length ?? 0) === 0 && !ledgerLoading ? (
-                  <Text style={caption}>当前周期还没有请求记录。</Text>
+                  <>
+                    <Text style={caption}>当前周期还没有请求记录。</Text>
+                    <InlineAiAsk
+                      prompt="开发者控制台当前周期还没有请求记录，帮我看看如何发起第一次 API 调用"
+                      colorScheme={resolvedTheme}
+                    />
+                  </>
                 ) : (
                   (ledger?.rows ?? []).map((row) => (
                     <View key={row.id} style={[styles.line, lineDivider]}>
@@ -830,9 +852,17 @@ export function DeveloperConsoleScreen() {
               </Text>
               <Text style={caption}>为每个网关 Key 限定可用的 MCP 服务器；留空表示不限制。</Text>
               {(mcpData?.keys?.length ?? 0) === 0 ? (
-                <Text style={caption}>
-                  {loading ? '加载中…' : '还没有可配置 MCP 白名单的网关 Key。'}
-                </Text>
+                <>
+                  <Text style={caption}>
+                    {loading ? '加载中…' : '还没有可配置 MCP 白名单的网关 Key。'}
+                  </Text>
+                  {loading ? null : (
+                    <InlineAiAsk
+                      prompt="还没有可配置 MCP 白名单的网关 Key，帮我说明如何创建网关密钥并限制 MCP 服务"
+                      colorScheme={resolvedTheme}
+                    />
+                  )}
+                </>
               ) : (
                 (mcpData?.keys ?? []).map((key) => {
                   const draft = mcpDrafts[key.id] ?? key.mcp.join(', ')
@@ -914,7 +944,15 @@ export function DeveloperConsoleScreen() {
               </View>
             ) : null}
             <View style={[styles.card, cardSurface(tk)]}>
-              {keys.length === 0 && !loading ? <Text style={caption}>还没有网关密钥。</Text> : null}
+              {keys.length === 0 && !loading ? (
+                <>
+                  <Text style={caption}>还没有网关密钥。</Text>
+                  <InlineAiAsk
+                    prompt="开发者控制台还没有网关密钥，帮我说明如何创建并安全保存密钥"
+                    colorScheme={resolvedTheme}
+                  />
+                </>
+              ) : null}
               {keys.map((key) => {
                 const revoked = key.status === 'revoked'
                 return (

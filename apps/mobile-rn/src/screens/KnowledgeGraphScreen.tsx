@@ -19,7 +19,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { PageShell } from '@ihui/rn-app'
+import { InlineAiAsk, PageShell } from '@ihui/rn-app'
 import { appAlert } from '../components/BottomPops'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
@@ -176,9 +176,15 @@ export function KnowledgeGraphScreen() {
             实体（{graph.entities.length}）
           </Text>
           {graph.entities.length === 0 ? (
-            <Text style={[styles.hint, { color: tk.text.secondary }]}>
-              还没有实体，先输入文本构建
-            </Text>
+            <>
+              <Text style={[styles.hint, { color: tk.text.secondary }]}>
+                还没有实体，先输入文本构建
+              </Text>
+              <InlineAiAsk
+                prompt="知识图谱里还没有实体，帮我看看如何输入文本构建实体以及能分析什么"
+                colorScheme={resolvedTheme}
+              />
+            </>
           ) : (
             graph.entities.map((item) => (
               <View key={item.id} style={[styles.card, cardSurface(tk)]}>
@@ -201,7 +207,13 @@ export function KnowledgeGraphScreen() {
             关系（{graph.relations.length}）
           </Text>
           {graph.relations.length === 0 ? (
-            <Text style={[styles.hint, { color: tk.text.secondary }]}>还没有关系</Text>
+            <>
+              <Text style={[styles.hint, { color: tk.text.secondary }]}>还没有关系</Text>
+              <InlineAiAsk
+                prompt="知识图谱里还没有关系，帮我看看如何抽取和补充实体之间的关系"
+                colorScheme={resolvedTheme}
+              />
+            </>
           ) : (
             graph.relations.map((item) => (
               <View key={item.id} style={[styles.card, cardSurface(tk)]}>

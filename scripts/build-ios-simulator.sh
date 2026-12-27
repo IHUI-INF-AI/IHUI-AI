@@ -71,12 +71,14 @@ for (const [k, v] of Object.entries(cfg)) console.log(k + "\t" + v);
 ' "$MOBILE/eas.json")
 
 # ── 2) 版本号 + 构建号:app-version.json 经唯一换算式 ────────────────────────────────
-read -r APP_VERSION APP_BUILD < <(node --input-type=module -e '
-import { pathToFileURL } from "node:url";
-const m = await import(pathToFileURL(process.argv[1]).href);
-const v = m.readAppVersion(process.argv[2]);
-console.log(v, m.versionToCode(v));
-' "$ROOT/scripts/app-version-code.mjs" "$ROOT")
+# 走 `--json` CLI 单个 token 输出,不 import 模块:import 时 process.argv[1] 会撞上
+# app-version-code.mjs 的 isDirectRun 判断,CLI 会把纯数字多打一行,read 拿到错值
+# (2026-12-28 实测:版本变成 104008000、构建号空,自检报 CFBundleVersion Does Not Exist)。
+VERSION_PAIR="$(node "$ROOT/scripts/app-version-code.mjs" --json)"
+read -r APP_VERSION APP_BUILD < <(node -e '
+const j = JSON.parse(process.argv[1]);
+console.log(j.version, j.code);
+' "$VERSION_PAIR")
 echo "[ios-sim] 版本 $APP_VERSION → 构建号 $APP_BUILD"
 
 # ── 3) workspace 依赖闭包(packages/* 的 exports 指向 dist,先构建再打 JS 包) ─────────

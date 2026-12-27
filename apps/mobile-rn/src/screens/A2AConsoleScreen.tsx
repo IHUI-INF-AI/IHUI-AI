@@ -15,7 +15,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchText } from '@ihui/api-client'
-import { LabeledField, PageShell, SegmentedTabs, getTokens } from '@ihui/rn-app'
+import { InlineAiAsk, LabeledField, PageShell, SegmentedTabs, getTokens } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
@@ -244,7 +244,13 @@ export function A2AConsoleScreen() {
           <View style={styles.section}>
             {loading ? <BlockLoading /> : null}
             {agents.length === 0 && !loading ? (
-              <Text style={{ color: tk.text.secondary }}>还没有登记智能体。</Text>
+              <>
+                <Text style={{ color: tk.text.secondary }}>还没有登记智能体。</Text>
+                <InlineAiAsk
+                  prompt="还没有登记智能体，帮我看看如何登记和接入 A2A 智能体"
+                  colorScheme={resolvedTheme}
+                />
+              </>
             ) : null}
             {agents.map((agent) => (
               <View key={agent.agent_id} style={[styles.card, cardSurface(tk)]}>

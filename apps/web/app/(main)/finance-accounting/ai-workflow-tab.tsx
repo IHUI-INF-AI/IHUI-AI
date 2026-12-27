@@ -24,6 +24,7 @@ import {
 } from 'lucide-react'
 
 import { Button, Input, NativeSelect } from '@ihui/ui-react'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 import { api, FIN_RESOURCE, type FinClient, type FinLedger } from './types'
 import { Card, Empty, field } from './tabs'
 
@@ -2199,7 +2200,10 @@ export function AiWorkflowTab({
         />
 
         {!activeLedgerId ? (
-          <Empty text="当前客户还没有账套，请先在「账套」页签创建账套" />
+          <div className="flex flex-col items-start gap-2">
+            <Empty text="当前客户还没有账套，请先在「账套」页签创建账套" />
+            <AiAssistButton ctx={{ channel: 'list', errorCode: 'fin.no_ledger' }} />
+          </div>
         ) : (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">

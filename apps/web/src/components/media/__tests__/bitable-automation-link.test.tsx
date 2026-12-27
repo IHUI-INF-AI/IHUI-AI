@@ -129,6 +129,18 @@ const MESSAGES: Record<string, string> = {
   bitableAutomationEventAny: '任意变更',
   bitableAutomationEventCreated: '新增记录时',
   bitableAutomationEventUpdated: '修改记录时',
+  bitableAutomationEventFieldChanged: '指定字段变更时',
+  bitableAutomationEventScheduled: '定时触发',
+  bitableAutomationWatchedFields: '监听字段',
+  bitableAutomationWatchedFieldsHint: '不勾选时任意字段变更都会触发',
+  bitableAutomationSchedule: '执行周期',
+  bitableAutomationScheduleHourly: '每小时',
+  bitableAutomationScheduleDaily: '每天',
+  bitableAutomationScheduleWeekly: '每周',
+  bitableAutomationScheduleMonthly: '每月',
+  bitableAutomationRunNow: '立即运行',
+  bitableAutomationLastRun: '上次运行：{time}',
+  bitableAutomationScheduleHint: '到点自动检查记录并执行，也可立即运行',
   bitableAutomationLogs: '执行记录',
   bitableAutomationLogsEmpty: '暂无执行记录',
   bitableAutomationLogRule: '规则 {index}',
@@ -383,6 +395,89 @@ describe('BitableGrid 自动化与关联字段', () => {
       ruleName: '进行中自动完成',
       recordId,
       event: 'updated',
+      changes: [{ fieldId: doneField.id, value: '是' }],
+    })
+  })
+
+  it('自动化面板支持指定字段监听、定时周期与立即运行', async () => {
+    let doc = createBitableDoc('字段变更与定时')
+    const tableId = doc.tables[0]!.id
+    const fields = doc.tables[0]!.fields
+    const titleField = fields.find((field) => field.name === '任务名称')!
+    const statusField = fields.find((field) => field.name === '状态')!
+    const doneField = fields.find((field) => field.name === '已完成')!
+    doc = addBitableRecord(doc, tableId)
+    const recordId = doc.tables[0]!.records[0]!.id
+    doc = updateBitableCell(doc, tableId, recordId, titleField.id, '订单A')
+    doc = updateBitableCell(doc, tableId, recordId, statusField.id, '进行中')
+
+    const blob = new Blob([serializeBitable(doc)], { type: 'application/json' })
+    const onSaved = vi.fn()
+    render(
+      <BitableEditPanel
+        file={blob}
+        name="字段变更与定时.ibase"
+        onClose={vi.fn()}
+        onSaved={onSaved}
+      />,
+    )
+    expect(await screen.findByTestId('bitable-edit-panel')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('bitable-toggle-automations'))
+    fireEvent.click(screen.getByTestId('bitable-automation-add'))
+
+    const event0 = screen.getByTestId('bitable-automation-trigger-event-0') as HTMLSelectElement
+    expect(event0.textContent).toContain('指定字段变更时')
+    expect(event0.textContent).toContain('定时触发')
+    fireEvent.change(event0, { target: { value: 'field_changed' } })
+    expect(screen.getByTestId('bitable-automation-watched-fields-0')).toBeTruthy()
+    const statusWatch = screen.getByTestId(
+      'bitable-automation-watch-field-0-1',
+    ) as HTMLInputElement
+    const titleWatch = screen.getByTestId('bitable-automation-watch-field-0-0') as HTMLInputElement
+    expect(statusWatch.checked).toBe(true)
+    expect(titleWatch.checked).toBe(false)
+    fireEvent.click(titleWatch)
+    expect(titleWatch.checked).toBe(true)
+
+    fireEvent.click(screen.getByTestId('bitable-automation-add'))
+    const event1 = screen.getByTestId('bitable-automation-trigger-event-1') as HTMLSelectElement
+    fireEvent.change(event1, { target: { value: 'scheduled' } })
+    const schedule = screen.getByTestId('bitable-automation-schedule-1') as HTMLSelectElement
+    expect(schedule.value).toBe('daily')
+    expect(screen.getByTestId('bitable-automation-schedule-hint-1').textContent).toContain(
+      '到点自动检查记录并执行',
+    )
+    fireEvent.click(screen.getByTestId('bitable-automation-run-now-1'))
+    expect(screen.getByTestId('bitable-automation-logs').textContent).toContain('1/50')
+    const log = screen.getByTestId('bitable-automation-log-0')
+    expect(log.textContent).toContain('订单A')
+    expect(log.textContent).toContain('定时触发')
+    expect(log.textContent).toContain('已完成 → 是')
+    expect(screen.getByTestId('bitable-automation-last-run-1').textContent).toContain('上次运行')
+    fireEvent.change(schedule, { target: { value: 'weekly' } })
+    expect(schedule.value).toBe('weekly')
+
+    fireEvent.click(screen.getByTestId('bitable-save'))
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
+    const saved = parseBitable(await (onSaved.mock.calls[0]![0] as Blob).text())
+    const savedTable = saved.tables[0]!
+    expect(savedTable.automations).toHaveLength(2)
+    expect(savedTable.automations![0]).toMatchObject({
+      triggerEvent: 'field_changed',
+      triggerChangedFieldIds: [statusField.id, titleField.id],
+    })
+    const scheduledRule = savedTable.automations![1]!
+    expect(scheduledRule).toMatchObject({
+      triggerEvent: 'scheduled',
+      scheduleInterval: 'weekly',
+      actions: [{ fieldId: doneField.id, value: '是' }],
+    })
+    expect(typeof scheduledRule.lastRunAt).toBe('string')
+    expect(savedTable.automationLogs).toHaveLength(1)
+    expect(savedTable.automationLogs![0]).toMatchObject({
+      ruleId: scheduledRule.id,
+      recordId,
+      event: 'scheduled',
       changes: [{ fieldId: doneField.id, value: '是' }],
     })
   })

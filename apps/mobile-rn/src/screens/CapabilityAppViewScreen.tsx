@@ -24,7 +24,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { getCapabilityApp } from '@ihui/api-client'
-import { PageShell } from '@ihui/rn-app'
+import { InlineAiAsk, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import { useTheme } from '../context/ThemeContext'
@@ -118,7 +118,13 @@ export function CapabilityAppViewScreen() {
       ) : (
         <ScrollView contentContainerStyle={styles.body}>
           {blocks.length === 0 ? (
-            <Text style={[styles.hint, { color: tk.text.secondary }]}>这个应用还没有配置区块</Text>
+            <>
+              <Text style={[styles.hint, { color: tk.text.secondary }]}>这个应用还没有配置区块</Text>
+              <InlineAiAsk
+                prompt="这个应用还没有配置区块，帮我看看如何给它添加区块并使用"
+                colorScheme={resolvedTheme}
+              />
+            </>
           ) : (
             blocks.map((block, index) => renderBlock(block, index))
           )}

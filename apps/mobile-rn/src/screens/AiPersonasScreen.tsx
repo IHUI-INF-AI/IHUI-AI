@@ -15,7 +15,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchText } from '@ihui/api-client'
-import { PageShell, SearchInput, getTokens } from '@ihui/rn-app'
+import { InlineAiAsk, PageShell, SearchInput, getTokens } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
@@ -195,9 +195,19 @@ export function AiPersonasScreen() {
         ) : null}
         {loading ? <BlockLoading /> : null}
         {!loading && filtered.length === 0 ? (
-          <Text style={{ color: tk.text.secondary }}>
-            {query ? '没有匹配的人设。' : '还没有登记人设。'}
-          </Text>
+          <>
+            <Text style={{ color: tk.text.secondary }}>
+              {query ? '没有匹配的人设。' : '还没有登记人设。'}
+            </Text>
+            <InlineAiAsk
+              prompt={
+                query
+                  ? '没有匹配到 AI 人设，帮我换个关键词或推荐合适的人设'
+                  : '还没有登记 AI 人设，帮我看看怎么创建和使用人设'
+              }
+              colorScheme={resolvedTheme}
+            />
+          </>
         ) : null}
 
         {filtered.map((persona) => {

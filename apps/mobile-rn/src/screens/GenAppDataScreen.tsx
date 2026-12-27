@@ -17,7 +17,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { Button, Loading, cardSurface } from '@ihui/ui-native'
 import BlockLoading from '../components/common/Loading'
-import { BackChevron, ErrorState, PageShell } from '@ihui/rn-app'
+import { BackChevron, ErrorState, InlineAiAsk, PageShell } from '@ihui/rn-app'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
@@ -167,6 +167,10 @@ export function GenAppDataScreen() {
       ) : items.length === 0 ? (
         <View style={styles.center}>
           <Text style={[styles.hint, { color: tk.text.secondary }]}>这个数据表还没有记录</Text>
+          <InlineAiAsk
+            prompt="这个数据表还没有记录，帮我看看如何添加数据或从对话里生成记录"
+            colorScheme={resolvedTheme}
+          />
         </View>
       ) : (
         <FlatList

@@ -65,6 +65,7 @@ const RN_AI_MARKERS = [
   'AiAskScope',
   'askAiLabel',
   'aiPrompt',
+  'emptyAiPrompt',
   'AiAssistButton',
   'InlineAiAsk',
 ]
@@ -72,6 +73,7 @@ const MINIAPP_AI_MARKERS = [
   'EmptyState',
   'AiAskScope',
   'aiPrompt',
+  'emptyAiPrompt',
   'AiAssistButton',
   'InlineAiAsk',
 ]

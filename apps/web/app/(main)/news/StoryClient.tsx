@@ -25,6 +25,7 @@ import {
 } from '@ihui/shared/news'
 import { buildSiteShareUrl } from '@ihui/shared/share'
 import { PageShell } from '@/components/common'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 import { NewsDeskActions, NewsDeskNav } from './NewsDeskNav'
 import { NewsRichDigest } from './NewsRichDigest'
 import { StoryHeatPanel } from './StoryHeatPanel'
@@ -316,7 +317,10 @@ export function StoryClient({ storyId }: { storyId?: string } = {}) {
                 </span>
               </div>
               {sortedReports.length === 0 ? (
-                <p className="py-4 text-body-sm text-muted-foreground">暂无详细报道</p>
+                <div className="flex flex-col items-start gap-2 py-4">
+                  <p className="text-body-sm text-muted-foreground">暂无详细报道</p>
+                  <AiAssistButton ctx={{ channel: 'list', errorCode: 'news.story.no_reports' }} />
+                </div>
               ) : (
                 <ol className="space-y-3">
                   {sortedReports.map((report) => {
