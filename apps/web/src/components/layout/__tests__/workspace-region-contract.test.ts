@@ -29,6 +29,14 @@ const MARKETING_LAYOUT = readFileSync(
   join(REPO_ROOT, 'apps', 'web', 'app', '(marketing)', 'layout.tsx'),
   'utf8',
 )
+const WORK_PANEL = readFileSync(
+  join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'work-panel', 'web-work-panel.tsx'),
+  'utf8',
+)
+const Z_TOKENS = readFileSync(
+  join(REPO_ROOT, 'packages', 'design-tokens', 'src', 'styles', 'tokens.css'),
+  'utf8',
+)
 
 describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约锁)', () => {
   it('① MainShell 的 data-workspace-card 定义唯一,同节点带 role="region" + aria-label="工作区"', () => {
@@ -71,6 +79,33 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     expect(MARKETING_LAYOUT).toContain('isolate')
     expect(MARKETING_LAYOUT).toContain('[transform:translateZ(0)]')
     expect(MARKETING_LAYOUT).toMatch(/role="region"\s+aria-label="工作区"\s+data-workspace-card/)
+  })
+
+  it('⑤ 内置浏览器工作面板停靠态与工作区卡片同几何(右下各 8px、左对齐顶栏内容线、圆角一致)', () => {
+    const dockLine =
+      WORK_PANEL.split('\n').find(
+        (l) => l.includes('panelLayout') === false && l.includes('rounded-xl bg-shell-panel'),
+      ) ?? ''
+    expect(dockLine, '找不到工作面板停靠态的定位类').not.toBe('')
+    expect(dockLine).toContain('mr-2')
+    expect(dockLine).toContain('mb-2')
+    expect(dockLine).toContain('ml-2')
+    expect(dockLine).toContain('min-[640px]:ml-[var(--topbar-content-left)]')
+    // 旧写法(裸 absolute inset-0)比工作区卡片多出左/下 8px,停靠页会压出工作区
+    expect(WORK_PANEL).not.toContain("return 'absolute inset-0 z-[1000] rounded-xl bg-shell-panel'")
+  })
+
+  it('⑥ 层级令牌顺序:z-sticky(990) < z-overlay(1000) < z-modal(2000)', () => {
+    const tokenValue = (name: string): number | null => {
+      for (const line of Z_TOKENS.split('\n')) {
+        const m = line.match(new RegExp(`^\\s*${name}:\\s*(\\d+);`))
+        if (m) return Number(m[1])
+      }
+      return null
+    }
+    expect(tokenValue('--z-sticky')).toBe(990)
+    expect(tokenValue('--z-overlay')).toBe(1000)
+    expect(tokenValue('--z-modal')).toBe(2000)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
