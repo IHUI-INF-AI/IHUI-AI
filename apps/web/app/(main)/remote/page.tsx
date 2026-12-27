@@ -153,6 +153,32 @@ export default function RemotePage() {
   // 布局本身已经按 immersive 铺满整屏，全屏 API 只是额外把地址栏也收掉；
   // 拿不到权限时画面照样满屏，不会退回半屏。
   const rootRef = React.useRef<HTMLDivElement>(null)
+  // 旋转兜底态的根节点是 fixed：工作区卡片已是封闭画框(isolate+translateZ(0))，卡内 fixed 的包含块
+  // 变成卡片而非视口 —— 写死 100vh/100vw 会让旋转后的画面按卡片原点伸出右下角、被 overflow-hidden 裁掉。
+  // 量卡片自身尺寸：未旋转宽 = 卡片高、未旋转高 = 卡片宽，绕左上角顺时针转 90° 后正好铺满工作区卡片。
+  const [rotateBox, setRotateBox] = React.useState<{ width: number; height: number } | null>(null)
+  React.useEffect(() => {
+    if (!cssRotate) {
+      setRotateBox(null)
+      return
+    }
+    const host = rootRef.current?.closest<HTMLElement>('[data-workspace-card]')
+    if (!host) return
+    const measure = () => {
+      const r = host.getBoundingClientRect()
+      if (r.width <= 0 || r.height <= 0) return
+      const width = Math.round(r.width)
+      const height = Math.round(r.height)
+      setRotateBox((prev) =>
+        prev && prev.width === width && prev.height === height ? prev : { width, height },
+      )
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(measure)
+    ro.observe(host)
+    return () => ro.disconnect()
+  }, [cssRotate])
   const [fullscreen, setFullscreen] = React.useState(false)
   // 桌面 16:9、手机竖握 9:19.5，等比缩放必然上下留黑；锁横屏是不裁画面又能铺满的唯一办法。
   // Chrome 安卓只允许在全屏态里锁方向，所以必须排在 requestFullscreen 成功之后。
@@ -973,7 +999,7 @@ export default function RemotePage() {
     // 层级取 z-sticky(990)：工作区([data-workspace-card])已是封闭画框(isolate+translateZ(0))，
     // 卡片内层级只在卡片内比较，不再需要靠 1005 去压 AI 面板；且 1005 会压过工作区文件预览
     // (z-overlay 1000)与弹窗(z-modal 2000)。取 990 使预览/登录弹窗/确认框都能正常盖在页面上。
-    // cssRotate 时：宽取视口高、高取视口宽，绕左上角顺时针转 90 度后正好铺满竖屏。
+    // cssRotate 时：宽取卡片高、高取卡片宽(量不到卡片才退回视口高/宽)，绕左上角顺时针转 90 度后正好铺满工作区卡片。
     <div
       ref={rootRef}
       data-remote-build="uu-5"
@@ -985,8 +1011,8 @@ export default function RemotePage() {
               top: 0,
               right: 'auto',
               bottom: 'auto',
-              width: '100vh',
-              height: '100vw',
+              width: rotateBox ? rotateBox.height : '100vh',
+              height: rotateBox ? rotateBox.width : '100vw',
               transform: 'rotate(90deg) translateY(-100%)',
               transformOrigin: 'top left',
               zIndex: 990,

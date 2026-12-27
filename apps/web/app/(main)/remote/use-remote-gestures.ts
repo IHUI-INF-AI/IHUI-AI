@@ -151,10 +151,13 @@ export function useRemoteGestures(ctx: RemoteGesturesContext) {
       // cssRotate 兜底态：root 带 transform 后 fixed 子元素以 root 为包含块，
       // 光标直接按旋转空间坐标摆位，再自转 -90 度让箭头始终朝上。
       // 2026-12-09 修正：不再假设"画面填满整个旋转容器"——按渲染元素的真实
-      // 屏幕矩形反解回本地矩形（本地 left = 屏幕 top，本地 top = 视口宽-屏幕右边界），
+      // 屏幕矩形反解回本地矩形（本地 left = 屏幕 top，本地 top = root 未旋转高-屏幕右边界），
       // 再在该矩形内 contain。原来用 100vh/100vw 假设，真机上有工具栏/留白就整体偏。
+      // 2026-12-28 修正：root 现在是 fixed 在卡片内(封闭画框)，旋转态的 root 尺寸量的是卡片
+      // (未旋转宽=卡片高、未旋转高=卡片宽)，所以「root 未旋转高」要取卡片宽而不是 window.innerWidth。
       if (cssRotateRef.current) {
-        const W = window.innerWidth
+        const rootW = hostRect && hostRect.height > 0 ? hostRect.height : window.innerHeight
+        const rootH = hostRect && hostRect.width > 0 ? hostRect.width : window.innerWidth
         const canvasR2 = canvasRef.current
         const videoR2 = videoRef.current
         const onVideoR2 = transportRef.current === 'fmp4' && Boolean(videoR2)
@@ -164,12 +167,12 @@ export function useRemoteGestures(ctx: RemoteGesturesContext) {
         const r2 = nodeR2 ? nodeR2.getBoundingClientRect() : null
         let left2 = 0
         let top2 = 0
-        let w2 = window.innerHeight
-        let h2 = W
+        let w2 = rootW
+        let h2 = rootH
         if (r2 && r2.width > 0 && r2.height > 0) {
           // root 钉在卡片原点：屏幕 top 换回本地 left 要减 originY；屏幕右界换回本地 top 要加 originX。
           left2 = r2.top - originY
-          top2 = originX + W - (r2.left + r2.width)
+          top2 = originX + rootH - (r2.left + r2.width)
           w2 = r2.height
           h2 = r2.width
         }

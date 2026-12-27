@@ -148,5 +148,15 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     expect(src).toContain('clientToBrowserDeviceCoords(')
     expect(src).toMatch(/const rect = canvas\.getBoundingClientRect\(\)/)
   })
+
+  it('⑩ 远程控制页 CSS 旋转兜底态按工作区卡片尺寸铺满(width/height 取 rotateBox,不再写死视口 100vh/100vw 溢出被裁)', () => {
+    const src = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'app', '(main)', 'remote', 'page.tsx'),
+      'utf8',
+    )
+    expect(src).toContain('rotateBox ? rotateBox.height :')
+    expect(src).toContain('rotateBox ? rotateBox.width :')
+    expect(src).toContain("closest<HTMLElement>('[data-workspace-card]')")
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
