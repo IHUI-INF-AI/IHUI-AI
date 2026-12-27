@@ -161,6 +161,18 @@ export function pxWrappersOf(src) {
     const spec = wrapperSpecOf(body, arg)
     if (spec && !out.has(name)) out.set(name, spec)
   }
+  // 具名导出函数形态(`export function toUnit(px: number): string { return rpx(px * TARO_RPX_PER_PX) }`):
+  // 小程序公共单位助手是 function 声明而非箭头常量;只认箭头会把跨文件 import 的 toUnit 整族漏掉。
+  for (const m of String(src ?? '').matchAll(
+    /(?:^|\n)[ \t]*(?:export\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(\s*([A-Za-z_$][\w$]*)\s*(?:\??\s*:\s*[^()=]*)?\)\s*(?::[^=]*?)?\{\s*return\s+([^;\n}]+)/g,
+  )) {
+    const name = m[1]
+    if (name === 'rpx' || name === 'px') continue
+    const arg = m[2]
+    const body = (m[3] ?? '').replace(/\s+/g, '')
+    const spec = wrapperSpecOf(body, arg)
+    if (spec && !out.has(name)) out.set(name, spec)
+  }
   return out
 }
 

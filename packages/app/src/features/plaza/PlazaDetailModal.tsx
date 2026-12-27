@@ -46,6 +46,17 @@ export function PlazaDetailModal({
         ? t('plaza.index.tabOngoing')
         : t('plaza.index.tabAll')
   const author = item.creator || t('plaza.index.anonymous')
+  const footer = (
+    <Button
+      variant="default"
+      size="md"
+      style={styles.btn}
+      onPress={() => onOpenDetail(item)}
+      accessibilityLabel={t('plaza.index.viewDetail')}
+    >
+      <Text style={styles.btnText}>{t('plaza.index.viewDetail')}</Text>
+    </Button>
+  )
   return (
     <Dialog
       visible={visible}
@@ -56,17 +67,9 @@ export function PlazaDetailModal({
       maxWidth={420}
       heightRatio={DIALOG_HEIGHT_RATIOS.businessForm}
       padding={rnSpacing['2xl']}
-      className="ui-panel rounded-xl border-0"
+      className="rounded-xl border-0"
       scroll
-      footer={
-        <Button variant="default" size="md"
-          style={styles.btn}
-          onPress={() => onOpenDetail(item)}
-          accessibilityLabel={t('plaza.index.viewDetail')}
-        >
-          <Text style={styles.btnText}>{t('plaza.index.viewDetail')}</Text>
-        </Button>
-      }
+      footer={footer}
     >
       {cover ? <AppImage source={{ uri: cover }} style={styles.cover} resizeMode="cover" /> : null}
       {desc ? <Text style={styles.desc}>{desc}</Text> : null}
