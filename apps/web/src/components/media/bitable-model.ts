@@ -47,9 +47,15 @@ export interface BitableField {
 
 export type BitableCellValue = string | boolean | string[]
 
-export type BitableViewType = 'grid' | 'kanban' | 'gantt' | 'pivot'
+export type BitableViewType = 'grid' | 'kanban' | 'gantt' | 'pivot' | 'dashboard'
 
-export const BITABLE_VIEW_TYPES: readonly BitableViewType[] = ['grid', 'kanban', 'gantt', 'pivot']
+export const BITABLE_VIEW_TYPES: readonly BitableViewType[] = [
+  'grid',
+  'kanban',
+  'gantt',
+  'pivot',
+  'dashboard',
+]
 
 export type BitablePivotAggregation = 'count' | 'sum' | 'avg' | 'min' | 'max'
 
@@ -60,6 +66,31 @@ export const BITABLE_PIVOT_AGGREGATIONS: readonly BitablePivotAggregation[] = [
   'min',
   'max',
 ]
+
+export type BitableDashboardChart = 'kpi' | 'bar' | 'pie'
+
+export const BITABLE_DASHBOARD_CHARTS: readonly BitableDashboardChart[] = ['kpi', 'bar', 'pie']
+
+/** 仪表盘组件：指标卡沿用聚合结果，条形图/饼图按分组字段拆分统计。 */
+export interface BitableDashboardWidget {
+  id: string
+  title?: string
+  chart: BitableDashboardChart
+  aggregation: BitablePivotAggregation
+  valueFieldId?: string
+  groupBy?: string
+}
+
+export interface BitableDashboardSlice {
+  key: string
+  value: number
+}
+
+export interface BitableDashboardWidgetResult {
+  widget: BitableDashboardWidget
+  value: number
+  slices: BitableDashboardSlice[]
+}
 
 export interface BitablePivotResult {
   rowFieldId: string
@@ -150,6 +181,8 @@ export interface BitableView {
   pivotColumnFieldId?: string
   pivotValueFieldId?: string
   pivotAggregation?: BitablePivotAggregation
+  /** 仪表盘视图：可增删改的指标卡/条形图/饼图组件。 */
+  dashboardWidgets?: BitableDashboardWidget[]
 }
 
 export interface BitableViewFilter {
@@ -209,6 +242,7 @@ const MAX_TABLES = 20
 const MAX_FIELDS = 80
 const MAX_RECORDS = 5000
 const MAX_VIEWS = 20
+const MAX_DASHBOARD_WIDGETS = 12
 
 function makeId(prefix: string): string {
   const cryptoApi = globalThis.crypto as Crypto | undefined
@@ -240,7 +274,24 @@ function defaultViewName(type: BitableViewType): string {
   if (type === 'kanban') return '看板视图'
   if (type === 'gantt') return '甘特视图'
   if (type === 'pivot') return '透视视图'
+  if (type === 'dashboard') return '仪表盘视图'
   return '表格视图'
+}
+
+function isDashboardChart(value: unknown): value is BitableDashboardChart {
+  return (
+    typeof value === 'string' && (BITABLE_DASHBOARD_CHARTS as readonly string[]).includes(value)
+  )
+}
+
+function isGroupableField(field: BitableField): boolean {
+  return (
+    field.type === 'single_select' || field.type === 'multi_select' || field.type === 'checkbox'
+  )
+}
+
+function defaultGroupableField(fields: readonly BitableField[]): BitableField | undefined {
+  return fields.find(isGroupableField)
 }
 
 function splitMultiValue(value: string): string[] {
@@ -321,6 +372,97 @@ export function createBitableView(
     type,
     ...(groupBy ? { groupBy } : {}),
   }
+}
+
+/** 新建仪表盘组件：条形/饼图缺分组字段时自动降级为指标卡，避免落盘不可渲染配置。 */
+export function createBitableDashboardWidget(
+  fields: readonly BitableField[],
+  chart: BitableDashboardChart = 'kpi',
+): BitableDashboardWidget {
+  const groupField = defaultGroupableField(fields)
+  const nextChart: BitableDashboardChart = chart !== 'kpi' && !groupField ? 'kpi' : chart
+  return {
+    id: makeId('dsh'),
+    chart: nextChart,
+    aggregation: 'count',
+    ...(nextChart !== 'kpi' && groupField ? { groupBy: groupField.id } : {}),
+  }
+}
+
+export function defaultDashboardWidgets(fields: readonly BitableField[]): BitableDashboardWidget[] {
+  const widgets: BitableDashboardWidget[] = [
+    { id: makeId('dsh'), chart: 'kpi', aggregation: 'count' },
+  ]
+  const groupField = defaultGroupableField(fields)
+  if (groupField) {
+    widgets.push({
+      id: makeId('dsh'),
+      chart: 'bar',
+      aggregation: 'count',
+      groupBy: groupField.id,
+    })
+    return widgets
+  }
+  const numberField = fields.find((field) => field.type === 'number')
+  if (numberField) {
+    widgets.push({
+      id: makeId('dsh'),
+      chart: 'kpi',
+      aggregation: 'sum',
+      valueFieldId: numberField.id,
+    })
+  }
+  return widgets
+}
+
+function sanitizeDashboardWidgets(
+  raw: unknown,
+  fields: readonly BitableField[],
+): BitableDashboardWidget[] {
+  if (!Array.isArray(raw)) return []
+  const fieldById = new Map(fields.map((field) => [field.id, field]))
+  const numberIds = new Set(
+    fields.filter((field) => field.type === 'number').map((field) => field.id),
+  )
+  const fallbackGroup = defaultGroupableField(fields)?.id
+  const widgets: BitableDashboardWidget[] = []
+  const usedIds = new Set<string>()
+  for (const item of raw.slice(0, MAX_DASHBOARD_WIDGETS)) {
+    if (!item || typeof item !== 'object') continue
+    const source = item as Partial<BitableDashboardWidget>
+    let chart: BitableDashboardChart = isDashboardChart(source.chart) ? source.chart : 'kpi'
+    const rawGroup =
+      typeof source.groupBy === 'string' && fieldById.has(source.groupBy)
+        ? fieldById.get(source.groupBy)
+        : undefined
+    let groupBy = rawGroup && isGroupableField(rawGroup) ? rawGroup.id : undefined
+    if (chart !== 'kpi' && !groupBy) groupBy = fallbackGroup
+    if (chart !== 'kpi' && !groupBy) chart = 'kpi'
+    const valueFieldId =
+      typeof source.valueFieldId === 'string' && numberIds.has(source.valueFieldId)
+        ? source.valueFieldId
+        : undefined
+    let aggregation: BitablePivotAggregation = isPivotAggregation(source.aggregation)
+      ? source.aggregation
+      : 'count'
+    if (aggregation !== 'count' && !valueFieldId) aggregation = 'count'
+    const title =
+      typeof source.title === 'string' && source.title.trim()
+        ? source.title.trim().slice(0, 60)
+        : undefined
+    let id = typeof source.id === 'string' && source.id.trim() ? source.id.trim() : makeId('dsh')
+    while (usedIds.has(id)) id = makeId('dsh')
+    usedIds.add(id)
+    widgets.push({
+      id,
+      ...(title ? { title } : {}),
+      chart,
+      aggregation,
+      ...(chart !== 'kpi' && groupBy ? { groupBy } : {}),
+      ...(valueFieldId ? { valueFieldId } : {}),
+    })
+  }
+  return widgets
 }
 
 export function createBitableTable(name = '任务清单'): BitableTable {
@@ -596,6 +738,11 @@ function normalizeViews(table: Pick<BitableTable, 'views' | 'fields'>): BitableV
       if (valueFieldId) next.pivotValueFieldId = valueFieldId
       next.pivotAggregation =
         aggregation === 'count' ? 'count' : valueFieldId ? aggregation : 'count'
+    }
+    if (type === 'dashboard') {
+      next.dashboardWidgets = Array.isArray(view.dashboardWidgets)
+        ? sanitizeDashboardWidgets(view.dashboardWidgets, fields)
+        : defaultDashboardWidgets(fields)
     }
     views.push(next)
     if (views.length >= MAX_VIEWS) break
@@ -899,6 +1046,7 @@ export function addBitableView(
         view.pivotAggregation = 'count'
       }
     }
+    if (type === 'dashboard') view.dashboardWidgets = defaultDashboardWidgets(table.fields)
     return { ...table, views: [...views, view] }
   })
 }
@@ -921,6 +1069,9 @@ export function duplicateBitableView(doc: BitableDoc, tableId: string, viewId: s
       id: makeId('viw'),
       name,
       ...(source.sort ? { sort: { ...source.sort } } : {}),
+      ...(source.dashboardWidgets
+        ? { dashboardWidgets: source.dashboardWidgets.map((widget) => ({ ...widget })) }
+        : {}),
     }
     return {
       ...table,
@@ -970,6 +1121,7 @@ export function updateBitableView(
     pivotColumnFieldId?: string | null
     pivotValueFieldId?: string | null
     pivotAggregation?: BitablePivotAggregation | null
+    dashboardWidgets?: BitableDashboardWidget[] | null
   },
 ): BitableDoc {
   return mapTable(doc, tableId, (table) => {
@@ -1041,6 +1193,13 @@ export function updateBitableView(
           delete next.pivotAggregation
         }
       }
+      if (patch.dashboardWidgets !== undefined) {
+        if (patch.dashboardWidgets === null) {
+          delete next.dashboardWidgets
+        } else {
+          next.dashboardWidgets = sanitizeDashboardWidgets(patch.dashboardWidgets, table.fields)
+        }
+      }
       if (next.type === 'gantt') {
         const range = defaultGanttFields(table.fields)
         if (!next.startFieldId || !dateIds.has(next.startFieldId)) {
@@ -1079,6 +1238,10 @@ export function updateBitableView(
           next.pivotAggregation = 'count'
         }
       }
+      if (next.type === 'dashboard' && !Array.isArray(next.dashboardWidgets)) {
+        next.dashboardWidgets = defaultDashboardWidgets(table.fields)
+      }
+      if (next.type !== 'dashboard') delete next.dashboardWidgets
       if (patch.sorts !== undefined) {
         const sorts = sanitizeBitableSortList(patch.sorts, fieldIds)
         if (sorts.length >= 2) {
@@ -1947,6 +2110,72 @@ export function buildBitablePivot(
     columnTotals,
     grandTotal: aggregatePivotValues(allValues, aggregation),
   }
+}
+
+/** 仪表盘视图：按组件配置计算指标卡数值与分组图表切片，只统计当前筛选后的记录。 */
+export function buildBitableDashboard(
+  table: BitableTable,
+  records: BitableRecord[],
+  view?: Pick<BitableView, 'dashboardWidgets'> | null,
+): BitableDashboardWidgetResult[] {
+  const widgets =
+    view?.dashboardWidgets === undefined
+      ? defaultDashboardWidgets(table.fields)
+      : sanitizeDashboardWidgets(view.dashboardWidgets, table.fields)
+  return widgets.map((widget) => {
+    const valueField = widget.valueFieldId
+      ? table.fields.find((field) => field.id === widget.valueFieldId && field.type === 'number')
+      : undefined
+    if (widget.chart === 'kpi') {
+      if (widget.aggregation === 'count') {
+        return { widget, value: records.length, slices: [] }
+      }
+      const values: number[] = []
+      if (valueField) {
+        for (const record of records) {
+          const value = bitableNumberValue(table, valueField, record)
+          if (value !== undefined) values.push(value)
+        }
+      }
+      return {
+        widget,
+        value: aggregatePivotValues(values, widget.aggregation),
+        slices: [],
+      }
+    }
+    const groupField = widget.groupBy
+      ? table.fields.find((field) => field.id === widget.groupBy && isGroupableField(field))
+      : undefined
+    if (!groupField) return { widget, value: 0, slices: [] }
+    const buckets = new Map<string, number[]>()
+    for (const record of records) {
+      let keys: string[]
+      if (groupField.type === 'multi_select') {
+        const raw = resolveBitableFieldValue(table, groupField, record)
+        const values = Array.isArray(raw)
+          ? raw.filter((item): item is string => typeof item === 'string' && !!item.trim())
+          : []
+        keys = values.length > 0 ? values : ['']
+      } else if (groupField.type === 'checkbox') {
+        keys = [resolveBitableFieldValue(table, groupField, record) === true ? 'true' : 'false']
+      } else {
+        keys = [bitableResolvedText(table, groupField, record).trim()]
+      }
+      let contribution: number | undefined
+      if (widget.aggregation === 'count') contribution = 1
+      else if (valueField) contribution = bitableNumberValue(table, valueField, record)
+      if (contribution === undefined) continue
+      for (const key of keys) {
+        const list = buckets.get(key)
+        if (list) list.push(contribution)
+        else buckets.set(key, [contribution])
+      }
+    }
+    const slices = Array.from(buckets.entries())
+      .map(([key, values]) => ({ key, value: aggregatePivotValues(values, widget.aggregation) }))
+      .sort((a, b) => b.value - a.value)
+    return { widget, value: 0, slices }
+  })
 }
 
 function parseDateMs(value: string): number | undefined {
