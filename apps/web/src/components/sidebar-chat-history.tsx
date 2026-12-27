@@ -12,7 +12,6 @@ import Link from 'next/link'
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
 import {
-  Loader2,
   Trash2,
   MessageCirclePlus,
   MoreVertical,
@@ -32,23 +31,16 @@ import {
   LogIn,
   ListFilter,
   FolderOpen,
-  // D165:侧栏「移动到分组」入口图标(文件夹 + 入箭头)
   FolderInput,
   Tags,
   Pin,
   PinOff,
-  // D187:侧栏「标记为未读」菜单图标(信封=未读语义)
   Mail,
-  // D189:侧栏排序切换器图标
   ArrowUpDown,
-  // V3 #62:侧栏会话搜索开关图标(放大镜=收起态,X=激活态,点击收起并清空)
   Search,
   X,
-  // V3 #62:侧栏批量选择开关(多选态)
   ListChecks,
-  // 按钮层级重构(2026-10-26):导出/压缩收进二级子菜单,压缩项与历史页 conversation-list 同型用 Shrink
   Shrink,
-  // 2026-11-24:会话来源端徽章(非本端录入才显示)
   Smartphone,
   AppWindow,
 } from 'lucide-react'
@@ -128,6 +120,7 @@ import {
   DropdownMenuSubContent,
 } from '@/components/ui/dropdown-menu'
 import {
+  Loading,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -470,7 +463,7 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
           <span>{tc('history')}</span>
         </div>
         <div className="font-[weight:inherit] flex items-center gap-1.5 px-2 py-3 text-label text-muted-foreground">
-          <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+          <Loading iconOnly size="md" className="h-3.5 w-3.5 shrink-0" />
           <span className="min-w-0 flex-1 truncate">{t('loading')}</span>
         </div>
       </div>
@@ -931,7 +924,7 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
               )}
             >
               {busyId === item.id ? (
-                <Loader2 className="h-3 w-3 animate-spin" />
+                <Loading iconOnly size="md" className="h-3 w-3" />
               ) : (
                 <MoreVertical className="h-3 w-3" />
               )}
@@ -1371,7 +1364,7 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
 
         {isLoading ? (
           <div className="font-[weight:inherit] flex items-center gap-2 px-2 py-3 text-label text-muted-foreground">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loading iconOnly size="md" className="h-3.5 w-3.5" />
             <span>{t('loading')}</span>
           </div>
         ) : queryError && rawItems.length === 0 ? (
@@ -1429,7 +1422,7 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
               {isFetchingNextPage ? (
                 // D190:翻页加载态补文案(此前仅 Loader 图标,对齐竞品 sidebarView.loadingMore)
                 <div className="flex items-center justify-center gap-1.5 py-1.5 text-size-badge text-muted-foreground">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <Loading iconOnly size="md" className="h-3.5 w-3.5" />
                   <span>{t('loadingMore')}</span>
                 </div>
               ) : queryError && hasNextPage ? (

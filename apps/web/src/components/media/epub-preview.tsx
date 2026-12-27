@@ -8,6 +8,7 @@ import DOMPurify from 'dompurify'
 import { BookOpen, ChevronLeft, ChevronRight } from 'lucide-react'
 import { AlertCircle } from '@/components/icons/lucide-safe'
 import { Loading, Button } from '@ihui/ui-react'
+import { Tooltip } from '@/components/feedback'
 import { openEpub, resolveEpubHref, type EpubBook } from '@/lib/epub-reader'
 import { previewExtOf } from '@/lib/file-preview-kind'
 import { blobForBytes, fetchPreviewBytes } from '@/lib/preview-source'
@@ -91,6 +92,7 @@ export function EpubPreview({ src, name, className }: EpubPreviewProps) {
         const bodyHtml = bodyEl?.innerHTML ?? doc.documentElement?.innerHTML ?? raw
         const clean = DOMPurify.sanitize(bodyHtml, {
           USE_PROFILES: { html: true },
+          FORBID_ATTR: ['title'],
           FORBID_TAGS: [
             'script',
             'iframe',
@@ -140,7 +142,7 @@ export function EpubPreview({ src, name, className }: EpubPreviewProps) {
             anchor.setAttribute('role', 'link')
             anchor.setAttribute('tabindex', '0')
           } else {
-            anchor.setAttribute('title', href)
+            anchor.setAttribute('data-tooltip', href)
           }
         }
         if (cancelled) return
@@ -252,19 +254,19 @@ export function EpubPreview({ src, name, className }: EpubPreviewProps) {
           aria-label="章节目录"
         >
           {book.chapters.map((item, index) => (
-            <Button
-              key={`${item.id}:${item.path}`}
-              type="button"
-              variant="bare"
-              className={cn(
-                'flex w-full items-start rounded-md px-2 py-1.5 text-left text-label leading-5 hover:bg-muted',
-                index === chapterIndex && 'bg-muted font-medium text-primary',
-              )}
-              onClick={() => setChapterIndex(index)}
-              title={item.title}
-            >
-              <span className="line-clamp-2">{item.title}</span>
-            </Button>
+            <Tooltip key={`${item.id}:${item.path}`} content={item.title}>
+              <Button
+                type="button"
+                variant="bare"
+                className={cn(
+                  'flex w-full items-start rounded-md px-2 py-1.5 text-left text-label leading-5 hover:bg-muted',
+                  index === chapterIndex && 'bg-muted font-medium text-primary',
+                )}
+                onClick={() => setChapterIndex(index)}
+              >
+                <span className="line-clamp-2">{item.title}</span>
+              </Button>
+            </Tooltip>
           ))}
         </aside>
         <main className="min-w-0 flex-1 overflow-y-auto">

@@ -10,7 +10,6 @@ import {
   Copy,
   ImageDown,
   Play,
-  Loader2,
   FilePlus2,
   TextCursorInput,
   TextWrap,
@@ -35,7 +34,7 @@ import { codeTextToPngBlob } from '@/lib/copy-as-image'
 import { copyBlobToClipboard, canCopyBlobToClipboard } from '@/lib/clipboard'
 import { PLAIN_TEXT_LANGS } from '@/lib/code-highlight-style'
 import { useCodeBlockRun, isRunnableLanguage, type RunResult } from '@/components/ai/code-block-run'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import {
   CodeBlockIcon,
   ONE_DARK,
@@ -201,7 +200,7 @@ function CodeRunOutput({ result, onClose }: { result: RunResult; onClose: () => 
         <pre className="mt-1 whitespace-pre-wrap break-all font-mono text-size-label leading-relaxed text-zinc-800 dark:text-zinc-200">
           {isRunning ? (
             <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-              <Loader2 className="h-3 w-3 animate-spin" />
+              <Loading iconOnly size="md" className="h-3 w-3" />
               {t('codeRun.running')}
             </span>
           ) : (
@@ -400,7 +399,7 @@ const CodeBlockImpl = function CodeBlock({
               aria-label={isRunning ? t('codeRun.running') : t('codeRun.run')}
             >
               {isRunning ? (
-                <Loader2 className={cn(actionIconClass, 'animate-spin')} aria-hidden="true" />
+                <Loading iconOnly size="md" className={actionIconClass} />
               ) : (
                 <Play className={actionIconClass} aria-hidden="true" />
               )}
@@ -423,7 +422,7 @@ const CodeBlockImpl = function CodeBlock({
               {applyState === 'done' ? (
                 <Check className={cn(actionIconClass, 'text-green-600')} aria-hidden="true" />
               ) : applyState === 'applying' ? (
-                <Loader2 className={cn(actionIconClass, 'animate-spin')} aria-hidden="true" />
+                <Loading iconOnly size="md" className={actionIconClass} />
               ) : (
                 <FilePlus2 className={actionIconClass} aria-hidden="true" />
               )}

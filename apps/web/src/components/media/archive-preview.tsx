@@ -7,6 +7,7 @@ import * as React from 'react'
 import { Archive, File as FileIcon, Folder } from 'lucide-react'
 import { AlertCircle } from '@/components/icons/lucide-safe'
 import { Loading, Button } from '@ihui/ui-react'
+import { Tooltip } from '@/components/feedback'
 import { UniversalFilePreview } from './universal-file-preview'
 import {
   looksLikeUtf8Text,
@@ -211,28 +212,28 @@ export function ArchivePreview({ src, name, ext, className }: ArchivePreviewProp
                 )
               }
               return (
-                <Button
-                  key={entry.path}
-                  type="button"
-                  variant="bare"
-                  className={cn(
-                    'flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-body hover:bg-muted',
-                    active && 'bg-muted text-primary',
-                  )}
-                  onClick={() => void selectEntry(listing, entry)}
-                  title={entry.path}
-                >
-                  <span className="flex min-w-0 items-center gap-2">
-                    <FileIcon
-                      className="h-4 w-4 shrink-0 text-muted-foreground"
-                      aria-hidden="true"
-                    />
-                    <span className="truncate">{entry.path}</span>
-                  </span>
-                  <span className="shrink-0 text-label text-muted-foreground">
-                    {formatPreviewBytes(entry.size)}
-                  </span>
-                </Button>
+                <Tooltip key={entry.path} content={entry.path}>
+                  <Button
+                    type="button"
+                    variant="bare"
+                    className={cn(
+                      'flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-body hover:bg-muted',
+                      active && 'bg-muted text-primary',
+                    )}
+                    onClick={() => void selectEntry(listing, entry)}
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      <FileIcon
+                        className="h-4 w-4 shrink-0 text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                      <span className="truncate">{entry.path}</span>
+                    </span>
+                    <span className="shrink-0 text-label text-muted-foreground">
+                      {formatPreviewBytes(entry.size)}
+                    </span>
+                  </Button>
+                </Tooltip>
               )
             })
           )}

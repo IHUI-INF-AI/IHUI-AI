@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { ExternalLink } from '@/components/icons/lucide-safe'
 import { Loading, Button, Input } from '@ihui/ui-react'
+import { Tooltip } from '@/components/feedback'
 import { resolveFileUrl, uploadFileMultipart } from '@ihui/api-client'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import {
@@ -320,13 +321,14 @@ export function CanvasFileNodeBody({ node }: { node: CanvasNode }) {
               <FileKindIcon filename={fileName} />
             </div>
             <div className="min-w-0 max-w-full">
-              <p
-                className="truncate text-label font-medium text-foreground"
-                title={fileName}
-                data-testid="canvas-file-name"
-              >
-                {fileName}
-              </p>
+              <Tooltip content={fileName}>
+                <p
+                  className="truncate text-label font-medium text-foreground"
+                  data-testid="canvas-file-name"
+                >
+                  {fileName}
+                </p>
+              </Tooltip>
               <p className="mt-0.5 text-size-caption text-muted-foreground">
                 {[kindLabel, sizeText].filter(Boolean).join(' · ')}
               </p>
@@ -364,13 +366,14 @@ export function CanvasFileNodeBody({ node }: { node: CanvasNode }) {
               </p>
             ) : null}
           </div>
-          <p
-            className="truncate text-size-caption text-muted-foreground"
-            title={info.url}
-            data-testid="canvas-file-url"
-          >
-            {info.url}
-          </p>
+          <Tooltip content={info.url}>
+            <p
+              className="truncate text-size-caption text-muted-foreground"
+              data-testid="canvas-file-url"
+            >
+              {info.url}
+            </p>
+          </Tooltip>
         </div>
       )}
 

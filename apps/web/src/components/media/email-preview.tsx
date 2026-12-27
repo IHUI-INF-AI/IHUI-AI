@@ -8,6 +8,7 @@ import DOMPurify from 'dompurify'
 import { Mail, Paperclip } from 'lucide-react'
 import { AlertCircle } from '@/components/icons/lucide-safe'
 import { Loading, Button } from '@ihui/ui-react'
+import { TruncatedText } from '@/components/common/TruncatedText'
 import { parseEml, type ParsedEmail } from '@/lib/eml-parser'
 import { parseMsg } from '@/lib/msg-parser'
 import { blobForBytes, fetchPreviewBytes, formatPreviewBytes } from '@/lib/preview-source'
@@ -23,6 +24,7 @@ function sanitizeHtmlBody(html: string): string {
   if (typeof document === 'undefined') return ''
   const clean = DOMPurify.sanitize(html, {
     USE_PROFILES: { html: true },
+    FORBID_ATTR: ['title'],
     FORBID_TAGS: ['script', 'iframe', 'object', 'embed', 'form', 'meta', 'base', 'link', 'style'],
   })
   const container = document.createElement('div')
@@ -30,7 +32,7 @@ function sanitizeHtmlBody(html: string): string {
   for (const anchor of Array.from(container.querySelectorAll('a'))) {
     const href = anchor.getAttribute('href') ?? ''
     anchor.removeAttribute('href')
-    if (href) anchor.setAttribute('title', href)
+    if (href) anchor.setAttribute('data-tooltip', href)
   }
   // 邮件正文里的远程资源(图片/CSS url/背景图)会泄露阅读状态与真实 IP:一律不发外部请求。
   for (const el of Array.from(container.querySelectorAll('*'))) {
@@ -217,9 +219,7 @@ export function EmailPreview({ src, name, className }: EmailPreviewProps) {
           </p>
           {attachmentLinks.map(({ file, url }, index) => (
             <div key={`${index}:${file.filename}`} className="flex items-center gap-2 text-body">
-              <span className="min-w-0 flex-1 truncate" title={file.filename}>
-                {file.filename}
-              </span>
+              <TruncatedText value={file.filename} className="min-w-0 flex-1" />
               <span className="shrink-0 text-label text-muted-foreground">
                 {formatPreviewBytes(file.size)}
               </span>

@@ -5,12 +5,12 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { AlertCircle, Loader2, RefreshCw, SquareTerminal, Link2 } from 'lucide-react'
+import { AlertCircle, RefreshCw, SquareTerminal, Link2 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { useAgentTerminalFace } from '@/hooks/use-agent-terminal-face'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 
 /**
  * 「模型终端屏面」只读视图(2026-11-21 立)。
@@ -170,7 +170,7 @@ export function AgentTerminalFace({ conversationId }: { conversationId: string |
       ) : (
         <div className="flex flex-1 items-center justify-center">
           {loading ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
+            <Loading iconOnly size="md" className="h-3.5 w-3.5 text-muted-foreground" />
           ) : (
             <Hint text={t('agentTerminal.empty')} />
           )}

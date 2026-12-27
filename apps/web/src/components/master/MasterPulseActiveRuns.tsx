@@ -12,10 +12,10 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { ChevronRight, CircleHelp, Loader2, MessageSquare, Pause, Square } from 'lucide-react'
+import { ChevronRight, CircleHelp, MessageSquare, Pause, Square } from 'lucide-react'
 
 import type { useMasterRunPulse } from '@/hooks/use-master-run-pulse'
-import { Button, Input, TapTarget } from '@ihui/ui-react'
+import { Loading, Button, Input, TapTarget } from '@ihui/ui-react'
 import { elapsedText, runAgentLabel } from './master-pulse-helpers'
 import type { MasterPulseRailProps } from './use-master-pulse-rail'
 
@@ -125,7 +125,7 @@ export function MasterPulseActiveRuns({
                   className="flex shrink-0 items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-surface hover:text-master-ink disabled:opacity-40"
                 >
                   {busyThis ? (
-                    <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+                    <Loading iconOnly size="md" className="h-3 w-3" />
                   ) : (
                     <Pause className="h-3 w-3" aria-hidden />
                   )}

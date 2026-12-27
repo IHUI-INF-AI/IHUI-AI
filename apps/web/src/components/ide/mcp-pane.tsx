@@ -27,11 +27,10 @@ import {
   RefreshCw,
   Copy,
   Play,
-  Loader2,
   AlertCircle,
 } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
-import { TapTarget, Button, Input } from '@ihui/ui-react'
+import { Loading, TapTarget, Button, Input } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import {
   listMCPTools,
@@ -274,7 +273,7 @@ export function McpPane() {
           <div className="w-48 shrink-0 overflow-y-auto">
             {loading ? (
               <div className="flex h-full items-center justify-center text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="h-4 w-4" />
               </div>
             ) : error ? (
               <div className="flex flex-col items-center gap-1 px-3 py-4 text-center text-label text-destructive">
@@ -538,7 +537,7 @@ function DetailPanel({
           </span>
           {skillLoading ? (
             <div className="flex items-center gap-1.5 text-muted-foreground">
-              <Loader2 className="h-3 w-3 animate-spin" />
+              <Loading iconOnly size="md" className="h-3 w-3" />
               <span>{t('mcpPane.loading')}</span>
             </div>
           ) : skillDetail?.prompt_template ? (
@@ -576,7 +575,7 @@ function DetailPanel({
         onClick={handleInvoke}
         disabled={calling}
       >
-        {calling ? <Loader2 className="h-3 w-3 animate-spin" /> : <Play className="h-3 w-3" />}
+        {calling ? <Loading iconOnly size="md" className="h-3 w-3" /> : <Play className="h-3 w-3" />}
         <span>{callLabel}</span>
       </Button>
     </div>

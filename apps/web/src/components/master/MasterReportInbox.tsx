@@ -21,11 +21,11 @@
 
 import { useEffect, useRef } from 'react'
 import { useTranslations } from 'next-intl'
-import { CheckCheck, Inbox, Loader2, LogIn, RefreshCw } from 'lucide-react'
+import { CheckCheck, Inbox, LogIn, RefreshCw } from 'lucide-react'
 
 import { nextReportLimit } from '@ihui/shared/master'
 import { formatUnreadBadgeText } from '@ihui/shared/ui/unread-badge-spec'
-import { Button, UnreadCountBadge } from '@ihui/ui-react'
+import { Loading, Button, UnreadCountBadge } from '@ihui/ui-react'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { MasterReportGroups } from './MasterReportGroups'
 import { MasterReportNotices } from './MasterReportNotices'
@@ -138,7 +138,7 @@ export function MasterReportInbox({
                 className="gap-1 px-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
               >
                 {clip.copyingBriefing ? (
-                  <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+                  <Loading iconOnly size="md" className="h-3 w-3" />
                 ) : null}
                 {t('copyBriefing')}
               </Button>
@@ -151,7 +151,7 @@ export function MasterReportInbox({
                 className="gap-1 px-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
               >
                 {v.marking ? (
-                  <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+                  <Loading iconOnly size="md" className="h-3 w-3" />
                 ) : (
                   <CheckCheck className="h-3 w-3" aria-hidden />
                 )}
@@ -262,7 +262,7 @@ export function MasterReportInbox({
                       className="gap-1 px-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
                     >
                       {v.reportsQuery.isFetching ? (
-                        <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+                        <Loading iconOnly size="md" className="h-3 w-3" />
                       ) : null}
                       {v.reportsQuery.isFetching
                         ? t('loadingMore')

@@ -285,9 +285,9 @@ export default function AdminRelayModelsPage() {
       key: 'isPublic',
       title: t('colStatus'),
       render: (m) => (
-        <span
-          title={!m.configEnabled ? '所属渠道配置已停用，前台不可用' : undefined}
-          className={`rounded-md px-2 py-0.5 text-label ${
+        <Tooltip content={!m.configEnabled ? '所属渠道配置已停用，前台不可用' : undefined}>
+          <span
+            className={`rounded-md px-2 py-0.5 text-label ${
             !m.enabled || !m.configEnabled
               ? 'bg-muted text-muted-foreground'
               : m.isRelayPublic
@@ -300,7 +300,8 @@ export default function AdminRelayModelsPage() {
             : m.isRelayPublic
               ? t('statusPublic')
               : t('statusPrivate')}
-        </span>
+          </span>
+        </Tooltip>
       ),
     },
     {

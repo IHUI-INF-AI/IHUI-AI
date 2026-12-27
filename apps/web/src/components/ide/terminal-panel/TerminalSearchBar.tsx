@@ -84,30 +84,34 @@ export function TerminalSearchBar({
           {matchTotal > 0 ? `${matchIndex}/${matchTotal}` : '0/0'}
         </span>
         <Tooltip content={t('terminalPanel.prevMatchTitle')}>
-          <Button
-            variant="bare"
-            size="icon-3xs"
-            type="button"
-            className="flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
-            onClick={() => doSearch(false)}
-            disabled={!searchTerm}
-            aria-label={t('terminalPanel.prevMatchAria')}
-          >
-            <ChevronUp className="h-3.5 w-3.5" />
-          </Button>
+          <span className="inline-flex">
+            <Button
+              variant="bare"
+              size="icon-3xs"
+              type="button"
+              className="flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
+              onClick={() => doSearch(false)}
+              disabled={!searchTerm}
+              aria-label={t('terminalPanel.prevMatchAria')}
+            >
+              <ChevronUp className="h-3.5 w-3.5" />
+            </Button>
+          </span>
         </Tooltip>
         <Tooltip content={t('terminalPanel.nextMatchTitle')}>
-          <Button
-            variant="bare"
-            size="icon-3xs"
-            type="button"
-            className="flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
-            onClick={() => doSearch(true)}
-            disabled={!searchTerm}
-            aria-label={t('terminalPanel.nextMatchAria')}
-          >
-            <ChevronDown className="h-3.5 w-3.5" />
-          </Button>
+          <span className="inline-flex">
+            <Button
+              variant="bare"
+              size="icon-3xs"
+              type="button"
+              className="flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
+              onClick={() => doSearch(true)}
+              disabled={!searchTerm}
+              aria-label={t('terminalPanel.nextMatchAria')}
+            >
+              <ChevronDown className="h-3.5 w-3.5" />
+            </Button>
+          </span>
         </Tooltip>
         <Tooltip content={t('terminalPanel.closeSearchTitle')}>
           <Button

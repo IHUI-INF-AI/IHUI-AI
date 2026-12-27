@@ -8,11 +8,11 @@
  * 总管待办弹窗 · 单条任务行（2026-12-18 从 MasterScheduleDialog.tsx 拆出）。
  */
 
-import { BellRing, Loader2, Pause, Pencil, Play, RotateCcw, Zap } from 'lucide-react'
+import { BellRing, Pause, Pencil, Play, RotateCcw, Zap } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { MasterRunErrorNotice } from './master-run-error'
 import { isAlwaysOnTask, timeText, triggerText, type ScheduleItem } from './master-schedule-model'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
@@ -90,7 +90,7 @@ export function MasterScheduleItemRow({
           )}
         >
           {toggleBusyId === item.taskId ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+            <Loading iconOnly size="md" className="h-3.5 w-3.5" />
           ) : item.enabled === false ? (
             <RotateCcw className="h-3.5 w-3.5" aria-hidden />
           ) : (
@@ -107,7 +107,7 @@ export function MasterScheduleItemRow({
           className="flex items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-soft hover:text-master-green disabled:opacity-40"
         >
           {runBusyId === item.taskId ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+            <Loading iconOnly size="md" className="h-3.5 w-3.5" />
           ) : (
             <Play className="h-3.5 w-3.5" aria-hidden />
           )}

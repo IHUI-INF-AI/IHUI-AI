@@ -24,6 +24,7 @@
  */
 import * as React from 'react'
 import { Button } from '@ihui/ui-react'
+import { Tooltip } from '@/components/feedback'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
 import {
@@ -403,12 +404,12 @@ export function RealtimeVoiceDialog({
 
         {/* 显式后台看屏：默认关闭，必须用户主动点击；开启后按当前账号记住以跨重载/重启恢复，桌面 HUD 常驻显示，隐私界面自动暂停。 */}
         <div className="flex w-full items-center">
-          <Button
-            size="xs"
+          <Tooltip content={t('realtimeVoiceBackgroundWatchHint')}>
+            <Button
+              size="xs"
             variant="bare"
             aria-pressed={voice.backgroundWatchEnabled === true}
             data-testid="realtime-voice-background-watch"
-            title={t('realtimeVoiceBackgroundWatchHint')}
             className={cn(
               'gap-1.5 px-1.5 text-size-caption transition-colors hover:bg-background/10',
               voice.backgroundWatchEnabled ? 'text-emerald-400' : 'text-background/65',
@@ -428,6 +429,7 @@ export function RealtimeVoiceDialog({
                 : t('realtimeVoiceBackgroundWatchOff')}
             </span>
           </Button>
+          </Tooltip>
         </div>
 
         {voice.backgroundWatchEnabled ? (
@@ -436,13 +438,14 @@ export function RealtimeVoiceDialog({
             data-testid="realtime-voice-background-action"
           >
             <div className="flex w-full items-center gap-1.5">
-              <Button
-                size="xs"
-                variant="bare"
-                type="button"
+              <Tooltip content={t('realtimeVoiceBackgroundActionHint')}>
+                <span className="inline-flex">
+                  <Button
+                    size="xs"
+                    variant="bare"
+                    type="button"
                 aria-pressed={voice.backgroundActionEnabled === true}
                 data-testid="realtime-voice-background-action-toggle"
-                title={t('realtimeVoiceBackgroundActionHint')}
                 disabled={!voice.backgroundActionGoal?.trim()}
                 className={cn(
                   'shrink-0 gap-1 px-1 text-size-caption transition-colors hover:bg-background/10 disabled:opacity-40',
@@ -455,7 +458,9 @@ export function RealtimeVoiceDialog({
                     ? t('realtimeVoiceBackgroundActionOn')
                     : t('realtimeVoiceBackgroundActionOff')}
                 </span>
-              </Button>
+                  </Button>
+                </span>
+              </Tooltip>
               <input
                 type="text"
                 value={voice.backgroundActionGoal ?? ''}

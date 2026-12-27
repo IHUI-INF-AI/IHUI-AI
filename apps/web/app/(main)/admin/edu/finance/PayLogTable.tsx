@@ -76,9 +76,9 @@ export function PayLogTable({
       key: 'c5',
       title: t('colDetail'),
       render: (r) => (
-        <span className="line-clamp-2 max-w-md" title={r.detail ?? ''}>
-          {r.detail || '-'}
-        </span>
+        <Tooltip content={r.detail || undefined}>
+          <span className="line-clamp-2 max-w-md">{r.detail || '-'}</span>
+        </Tooltip>
       ),
     },
     {
