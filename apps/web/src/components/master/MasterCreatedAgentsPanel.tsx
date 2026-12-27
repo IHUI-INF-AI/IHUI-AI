@@ -16,7 +16,7 @@ import { useEffect } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { formatDateTimeFields } from '@/lib/format'
 import { SearchInput } from '@ihui/ui-react/search-input'
-import { CreatedAgentsLoadingSkeleton } from './created-agents-card-meta'
+import { CreatedAgentsLoadingSkeleton, CreatedAgentsNoMatch } from './created-agents-card-meta'
 
 import { CreatedAgentsDialogs } from './created-agents-dialogs'
 import { AgentDefinitionCard, EmptyState } from './created-agents-card'
@@ -34,6 +34,7 @@ interface MasterCreatedAgentsPanelProps {
 
 export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgentsPanelProps) {
   const t = useTranslations('createdAgents')
+  const masterT = useTranslations('masterReport')
   const roleT = useTranslations('masterAgentForm')
   const locale = useLocale()
   const ctx = useCreatedAgents(className)
@@ -148,9 +149,11 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                   />
                 </div>
                 {shownDefinitions.length === 0 ? (
-                  <p className="py-10 text-center text-size-label leading-5 text-master-ink-faint">
-                    {t('noMatch', { keyword: keyword.trim() })}
-                  </p>
+                  <CreatedAgentsNoMatch
+                    message={t('noMatch', { keyword: keyword.trim() })}
+                    actionLabel={masterT('clearSearch')}
+                    onAction={() => setKeyword('')}
+                  />
                 ) : (
                   <ul className="grid gap-2.5 @md:grid-cols-2">
                     {shownDefinitions.map((item) => (

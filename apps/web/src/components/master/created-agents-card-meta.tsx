@@ -15,6 +15,7 @@ import { Sparkles } from 'lucide-react'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { Skeleton } from '@ihui/ui-react'
 import { formatDateTimeFields } from '@/lib/format'
+import { MasterButton } from './master-button'
 import type { AiAssistContext } from '@ihui/types/ai-assist'
 
 export interface AgentDefinitionView {
@@ -164,6 +165,31 @@ export function CreatedAgentsLoadingSkeleton({ label }: { label: string }) {
           </div>
         ))}
       </div>
+    </div>
+  )
+}
+
+/**
+ * 「我的智能体」与「全部（三套）」共用的筛选无结果空态（2026-12-27 P13）：
+ * 不再只有一句「清空搜索看全部」的指引，就地把恢复动作放到用户手边。
+ */
+export function CreatedAgentsNoMatch({
+  message,
+  actionLabel,
+  onAction,
+}: {
+  message: string
+  actionLabel?: string
+  onAction?: () => void
+}) {
+  return (
+    <div className="flex flex-col items-center gap-2 py-10 text-center">
+      <p className="text-size-label leading-5 text-master-ink-faint">{message}</p>
+      {actionLabel && onAction ? (
+        <MasterButton size="caption" type="button" onClick={onAction}>
+          {actionLabel}
+        </MasterButton>
+      ) : null}
     </div>
   )
 }

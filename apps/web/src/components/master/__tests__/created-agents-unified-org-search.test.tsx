@@ -1,7 +1,7 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('next-intl', async () => {
@@ -123,11 +123,25 @@ describe('全部（三套）· 组织视图搜索', () => {
     expect(screen.getByTestId('org-chart').textContent).toBe('code-helper')
   })
 
-  it('没有命中时给出可换词的无结果提示，不渲染空组织图', () => {
-    render(<CreatedAgentsUnified ctx={makeCtx({ layout: 'org', keyword: '财务' })} />)
+  it('没有命中时给出无结果提示，并可就地一键清空搜索', () => {
+    const ctx = makeCtx({ layout: 'org', keyword: '财务' })
+    render(<CreatedAgentsUnified ctx={ctx} />)
 
     expect(screen.queryByTestId('org-chart')).toBeNull()
     expect(screen.getByText(/没有匹配「财务」的智能体/)).toBeTruthy()
+    const empty = screen.getByText(/没有匹配「财务」的智能体/).parentElement!
+    fireEvent.click(within(empty).getByRole('button', { name: '清空搜索' }))
+    expect(ctx.setKeyword).toHaveBeenCalledWith('')
+  })
+
+  it('清单视图筛选无结果时，点「清空搜索」恢复清单', () => {
+    const ctx = makeCtx({ layout: 'list', keyword: '财务' })
+    render(<CreatedAgentsUnified ctx={ctx} />)
+
+    const empty = screen.getByText(/没有匹配「财务」的智能体/).parentElement!
+    expect(within(empty).getByRole('button', { name: '清空搜索' })).toBeTruthy()
+    fireEvent.click(within(empty).getByRole('button', { name: '清空搜索' }))
+    expect(ctx.setKeyword).toHaveBeenCalledWith('')
   })
 
   it('清单视图仍按状态档叠加关键字筛选', () => {

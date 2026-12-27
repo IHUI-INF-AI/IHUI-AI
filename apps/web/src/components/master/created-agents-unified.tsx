@@ -14,7 +14,11 @@
 import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
 
-import { CreatedAgentsLoadingSkeleton, EmptyState } from './created-agents-card-meta'
+import {
+  CreatedAgentsLoadingSkeleton,
+  CreatedAgentsNoMatch,
+  EmptyState,
+} from './created-agents-card-meta'
 import { MasterButton } from './master-button'
 import { MasterInlineNotice } from './master-inline-notice'
 import { MasterOrgChart } from './MasterOrgChart'
@@ -38,6 +42,7 @@ import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
 export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
   const t = useTranslations('createdAgentsAll')
+  const masterT = useTranslations('masterReport')
   const roleT = useTranslations('masterAgentForm')
   const unified = ctx.unified
   const unifiedLoading = ctx.unifiedLoading
@@ -178,20 +183,38 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
             )
           ) : ctx.layout === 'org' ? (
             orgItems.length === 0 ? (
-              <p className="py-10 text-center text-size-label leading-5 text-master-ink-faint">
-                {t('noMatch', { keyword: keyword.trim() })}
-              </p>
+              <CreatedAgentsNoMatch
+                message={t('noMatch', { keyword: keyword.trim() })}
+                actionLabel={keywordLc ? masterT('clearSearch') : undefined}
+                onAction={keywordLc ? () => setKeyword('') : undefined}
+              />
             ) : (
               <MasterOrgChart items={orgItems} ctx={ctx} queryActive={Boolean(keywordLc)} />
             )
           ) : shownItems.length === 0 ? (
-            <p className="py-10 text-center text-size-label leading-5 text-master-ink-faint">
-              {keywordLc
-                ? t('noMatch', { keyword: keyword.trim() })
-                : statusFilter === 'all'
-                  ? t('noneAtAll')
-                  : t('noneInFilter')}
-            </p>
+            <CreatedAgentsNoMatch
+              message={
+                keywordLc
+                  ? t('noMatch', { keyword: keyword.trim() })
+                  : statusFilter === 'all'
+                    ? t('noneAtAll')
+                    : t('noneInFilter')
+              }
+              actionLabel={
+                keywordLc
+                  ? masterT('clearSearch')
+                  : statusFilter === 'all'
+                    ? undefined
+                    : t('filterAll')
+              }
+              onAction={
+                keywordLc
+                  ? () => setKeyword('')
+                  : statusFilter === 'all'
+                    ? undefined
+                    : () => setStatusFilter('all')
+              }
+            />
           ) : (
             UNIFIED_SOURCE_ORDER.map((source) => {
               const group = shownItems.filter((item) => item.source === source)

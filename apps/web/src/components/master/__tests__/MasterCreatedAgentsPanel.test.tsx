@@ -912,6 +912,17 @@ describe('MasterCreatedAgentsPanel', () => {
     expect(screen.getByText('筛出 1/3 个')).toBeTruthy()
   })
 
+  it('我的智能体搜索无结果时就地一键清空搜索', async () => {
+    render(<MasterCreatedAgentsPanel />)
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    const search = screen.getByLabelText('搜索智能体') as HTMLInputElement
+    fireEvent.change(search, { target: { value: '没有这个人' } })
+    const empty = screen.getByText(/没有匹配「没有这个人」的智能体/).parentElement!
+    fireEvent.click(within(empty).getByRole('button', { name: '清空搜索' }))
+    expect(search.value).toBe('')
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+  })
+
   it('工作台条目先显示 24 条，点「再显示」继续展开', async () => {
     const base = baseUnifiedItems[1]!
     unifiedPayload = {
