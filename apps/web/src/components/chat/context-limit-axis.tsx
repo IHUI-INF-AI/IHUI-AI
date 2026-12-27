@@ -5,15 +5,14 @@
 'use client'
 
 import * as React from 'react'
-
-import { ChevronDown } from '@/components/icons/lucide-safe'
+import { ChevronDown } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import {
   contextWindowTiersForCapacity,
   normalizeContextLimitOverride,
 } from '@ihui/shared/utils/context-window-tiers'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { formatContextWindow } from '@/lib/model-context-capacity'
@@ -27,11 +26,6 @@ export interface ContextLimitAxisProps {
   onChange?: (next?: number) => void
   disabled?: boolean
 }
-
-const HEAD_ACTION_CLASS =
-  'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground ' +
-  'transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none ' +
-  'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:cursor-not-allowed disabled:opacity-40'
 
 const KNOB_SIZE = 28
 const KNOB_INSET = KNOB_SIZE / 2
@@ -80,18 +74,20 @@ export function ContextLimitAxis({ value, capacity, onChange, disabled }: Contex
             ? formatContextWindow(selectedTier)
             : `${t('contextLimitAuto')} ${formatContextWindow(capacity)}`}
         </span>
-        <button
+        <Button
           type="button"
+          variant="bare"
+          size="icon-3xs"
           onClick={() => setExpanded((v) => !v)}
           aria-expanded={expanded}
           aria-label={t('contextLimitLabel')}
           data-testid="context-limit-toggle"
-          className={HEAD_ACTION_CLASS}
+          className="text-muted-foreground hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
         >
           <ChevronDown
-            className={cn('h-4 w-4 transition-transform duration-200', expanded && 'rotate-180')}
+            className={cn('transition-transform duration-200', expanded && 'rotate-180')}
           />
-        </button>
+        </Button>
       </div>
 
       {showRail && (

@@ -11,6 +11,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { X, ChevronDown, XCircle, Search, Pin, PinOff, RotateCcw } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
+import { ICON_BUTTON_SIZES } from '@ihui/design-tokens'
 import { cn } from '@/lib/utils'
 import { makeDragEndHandler } from '@/lib/ui-handlers'
 import { copyTextToClipboard } from '@/lib/clipboard'
@@ -53,6 +54,8 @@ function deriveTitle(pathname: string): string {
   // kebab-case → Title Case (user-agent-audio → User Agent Audio)
   return decoded.split('-').map(toTitleCase).join(' ')
 }
+
+const TAG_CLOSE_BUTTON_SIZE = ICON_BUTTON_SIZES['3xs']
 
 function buildQuery(search: URLSearchParams | null): Record<string, string> | undefined {
   if (!search) return undefined
@@ -732,14 +735,15 @@ export function TagsView() {
                       }
                     }}
                     className={cn(
-                      'inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground/70 transition-all duration-200 will-change-transform ml-0.5',
+                      'inline-flex shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground/70 transition-all duration-200 will-change-transform ml-0.5',
+                      TAG_CLOSE_BUTTON_SIZE.box,
                       'hover:bg-destructive/20 hover:text-destructive hover:rotate-90 active:scale-90',
                       'opacity-0 group-hover:opacity-100 touch-reveal motion-reduce:opacity-60 motion-reduce:hover:rotate-0 motion-reduce:active:scale-100',
                       'focus-visible:opacity-100 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
                     )}
                     aria-label={tCommon('close')}
                   >
-                    <X className="h-4 w-4" />
+                    <X className={TAG_CLOSE_BUTTON_SIZE.icon} />
                   </span>
                 </Link>
               )
@@ -778,14 +782,15 @@ export function TagsView() {
                       }
                     }}
                     className={cn(
-                      'inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground/70 transition-all duration-200 will-change-transform ml-0.5',
+                      'inline-flex shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground/70 transition-all duration-200 will-change-transform ml-0.5',
+                      TAG_CLOSE_BUTTON_SIZE.box,
                       'hover:bg-destructive/20 hover:text-destructive hover:rotate-90 active:scale-90',
                       'opacity-0 group-hover:opacity-100 touch-reveal motion-reduce:opacity-60 motion-reduce:hover:rotate-0 motion-reduce:active:scale-100',
                       'focus-visible:opacity-100 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
                     )}
                     aria-label={tCommon('close')}
                   >
-                    <X className="h-4 w-4" />
+                    <X className={TAG_CLOSE_BUTTON_SIZE.icon} />
                   </span>
                 </div>
               </Tooltip>

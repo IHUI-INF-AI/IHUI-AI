@@ -21,14 +21,16 @@
 import * as React from 'react'
 import { X } from 'lucide-react'
 import {
-  CLOSE_BUTTON_BASE,
-  CLOSE_BUTTON_ICON,
-  CLOSE_BUTTON_ON_DARK,
   CLOSE_BUTTON_POSITION,
+  closeButtonBaseClass,
+  closeButtonIconClass,
+  type CloseButtonSize,
 } from '@ihui/design-tokens'
 import { cn } from '../lib/utils'
 
 export interface CloseButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  /** 容器档位(与图标按钮五档同源,默认 sm=32×32) */
+  size?: CloseButtonSize
   /** 深底/全屏遮罩场景(图片查看器等),切换为白色系 token */
   onDark?: boolean
   /** 浮层右上角定位模式(追加 absolute right-3 top-3);标题栏行内场景不加 */
@@ -41,6 +43,7 @@ export interface CloseButtonProps extends React.ButtonHTMLAttributes<HTMLButtonE
 export const CloseButton = React.forwardRef<HTMLButtonElement, CloseButtonProps>(
   (
     {
+      size = 'sm',
       onDark = false,
       floating = false,
       iconClassName,
@@ -56,13 +59,13 @@ export const CloseButton = React.forwardRef<HTMLButtonElement, CloseButtonProps>
       type={type}
       aria-label={props['aria-label'] ?? 'Close'}
       className={cn(
-        onDark ? CLOSE_BUTTON_ON_DARK : CLOSE_BUTTON_BASE,
+        closeButtonBaseClass(size, onDark),
         floating && CLOSE_BUTTON_POSITION,
         className,
       )}
       {...props}
     >
-      {children ?? <X className={cn(CLOSE_BUTTON_ICON, iconClassName)} />}
+      {children ?? <X className={cn(closeButtonIconClass(size), iconClassName)} />}
     </button>
   ),
 )
