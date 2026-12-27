@@ -160,13 +160,15 @@ export function RelayMeteredSummary({ model }: { model: Model }) {
         />
       </div>
       {officialSpecializedText && (
-        <div className="mt-1.5" title={t('relay.officialSpecializedRangeHint')}>
-          <PanelRow
-            label={t('relay.officialSpecializedPrice')}
-            value={officialSpecializedText}
-            muted
-          />
-        </div>
+        <Tooltip content={t('relay.officialSpecializedRangeHint')}>
+          <div className="mt-1.5">
+            <PanelRow
+              label={t('relay.officialSpecializedPrice')}
+              value={officialSpecializedText}
+              muted
+            />
+          </div>
+        </Tooltip>
       )}
       {officialSpecializedMultiplier && (
         <div className="mt-1.5">
@@ -201,10 +203,7 @@ export function RelayMeteredSummary({ model }: { model: Model }) {
             </Tooltip>
           </div>
         )}
-      <div
-        className="mt-1.5 text-size-caption leading-relaxed text-muted-foreground"
-        title={t('relay.officialPriceDisclaimer')}
-      >
+      <div className="mt-1.5 text-size-caption leading-relaxed text-muted-foreground">
         {t('relay.officialPriceDisclaimer')}
       </div>
     </div>
@@ -295,7 +294,9 @@ export function RelayMeteredPanel({ model }: { model: Model }) {
         <PanelRow
           label={t('relay.officialSpecializedPrice')}
           value={
-            <span title={t('relay.officialSpecializedRangeHint')}>{officialSpecializedText}</span>
+            <Tooltip content={t('relay.officialSpecializedRangeHint')}>
+              <span>{officialSpecializedText}</span>
+            </Tooltip>
           }
           muted
         />
@@ -320,10 +321,7 @@ export function RelayMeteredPanel({ model }: { model: Model }) {
             </Tooltip>
           </div>
         )}
-      <div
-        className="text-size-caption leading-relaxed text-muted-foreground"
-        title={t('relay.officialPriceDisclaimer')}
-      >
+      <div className="text-size-caption leading-relaxed text-muted-foreground">
         {t('relay.officialPriceDisclaimer')}
       </div>
       {plans.length > 0 && (

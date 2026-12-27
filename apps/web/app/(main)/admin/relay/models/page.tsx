@@ -418,22 +418,23 @@ export default function AdminRelayModelsPage() {
       key: 'isPublic',
       title: t('colStatus'),
       render: (m) => (
-        <span
-          title={!m.configEnabled ? '所属渠道配置已停用，前台不可用' : undefined}
-          className={`rounded-md px-2 py-0.5 text-label ${
-            !m.enabled || !m.configEnabled
-              ? 'bg-muted text-muted-foreground'
+        <Tooltip content={!m.configEnabled ? '所属渠道配置已停用，前台不可用' : ''}>
+          <span
+            className={`rounded-md px-2 py-0.5 text-label ${
+              !m.enabled || !m.configEnabled
+                ? 'bg-muted text-muted-foreground'
+                : m.isRelayPublic
+                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                  : 'bg-muted text-muted-foreground'
+            }`}
+          >
+            {!m.enabled || !m.configEnabled
+              ? t('statusDisabled')
               : m.isRelayPublic
-                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                : 'bg-muted text-muted-foreground'
-          }`}
-        >
-          {!m.enabled || !m.configEnabled
-            ? t('statusDisabled')
-            : m.isRelayPublic
-              ? t('statusPublic')
-              : t('statusPrivate')}
-        </span>
+                ? t('statusPublic')
+                : t('statusPrivate')}
+          </span>
+        </Tooltip>
       ),
     },
     {
@@ -800,16 +801,17 @@ export default function AdminRelayModelsPage() {
               </p>
             ) : null}
             {editSpecialText ? (
-              <p
-                className="text-label text-muted-foreground"
-                data-testid="relay-official-specialized-hint"
-                title={tModels('relay.officialSpecializedRangeHint')}
-              >
-                {tModels('relay.officialSpecializedPrice')}：{editSpecialText}
-                {editSpecialMultiplier
-                  ? `；${tModels('relay.officialSpecializedMultiplier')} ${editSpecialMultiplier}`
-                  : ''}
-              </p>
+              <Tooltip content={tModels('relay.officialSpecializedRangeHint')}>
+                <p
+                  className="text-label text-muted-foreground"
+                  data-testid="relay-official-specialized-hint"
+                >
+                  {tModels('relay.officialSpecializedPrice')}：{editSpecialText}
+                  {editSpecialMultiplier
+                    ? `；${tModels('relay.officialSpecializedMultiplier')} ${editSpecialMultiplier}`
+                    : ''}
+                </p>
+              </Tooltip>
             ) : null}
             <div className="space-y-1.5">
               <Label htmlFor="model-sort">{t('sortLabel')}</Label>
