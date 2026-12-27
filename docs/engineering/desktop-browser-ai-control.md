@@ -360,8 +360,10 @@ Chromium)的纸面判据;本版把 `classify_browser_action` 第一次真正接�
   `embedded_browser_dock_download_action` 为异步命令,经 `app.run_on_main_thread` 投递主线程执行
   COM 控制/进度刷新并等待结果。P8 真机自检已实测 pause 停增长 → resume 继续增长 → cancel →
   clear 删除部分文件。P9 起 `downloads open/reveal` 会先校验文件存在且路径非空，不存在或空路径
-  直接拒绝而不拉起资源管理器；真机自检覆盖这两条拒绝路径，实际用资源管理器打开/定位文件属于
-  系统 GUI 启动行为，仍由人工验收，不放进自动自检。
+  直接拒绝而不拉起资源管理器；P9 真机自检覆盖这两条拒绝路径。P10 真机自检进一步用真实文件调用
+  `downloads reveal`，确认新拉起唯一标题的 `CabinetWClass` 资源管理器窗口并在断言后受控 `WM_CLOSE`
+  关闭、无残留窗口；`downloads open` 的真实“用系统默认应用打开文件”仍属人工验收边界（文件关联取决于
+  宿主系统，自动拉起可能唤起任意第三方应用），参数与存在性校验已自动覆盖。
 - 权限待处理请求(2026-12-27 P9 真机闭环):`permissions operation=list` 新增返回 `pending` 数组
   (`id/origin/kind`)；页面真实触发权限请求时默认拒绝本次并把请求记入待处理清单，AI 可凭 id
   调用 `permissions operation=decide`。`decide` 先校验 decision 合法再消费待处理请求，非法值
@@ -516,7 +518,18 @@ emulate get 状态回读 → emulate reset → 页面恢复原始宽度/时区/�
 `/frame.html` 回同源 iframe 页、`/download/<name>` 以 `Content-Disposition: attachment` 回附件；
 `/slow-download/<name>` 回 8,000,000 字节慢速附件(每 64KB 刷新一次并间隔 50ms),用于真机验证暂停/恢复/取消与真实进度增长。
 
-**本次实测(2026-12-27,P9,本机真实 WebView2,右侧停靠浏览器形态,独立标识 `com.ihui.desktop.selftest`)**:
+**本次实测(2026-12-27,P10,本机真实 WebView2,右侧停靠浏览器形态,独立标识 `com.ihui.desktop.selftest`)**:
+`ok=true`,216 步(207 步通过 + 9 步预期否定断言),全程 58,317ms,截图 117,467 字节(2064×1128)。
+P10 在 P9 之后再加 **1 步**(`p10:` 前缀),把最后一项可自动化的下载定位行为纳入真机自检:
+在唯一临时目录创建 `p10-reveal-sample.txt`，记录当前可见 `CabinetWClass` 窗口清单后调用
+`downloads reveal`；约 1.8 秒内观察到新出现的可见 `CabinetWClass` 窗口，标题为
+`D:\DevCaches\Temp\ihui-p10-reveal-1798381059899 - 文件资源管理器`（含唯一目录名），
+断言后对其发送受控 `WM_CLOSE` 关闭并确认窗口已消失、无标题含本次目录的遗留窗口；临时目录
+清理后无残留。`downloads open` 实际用默认应用打开文件受系统文件关联影响（本机 `.txt` 无关联会弹
+「选取应用」），保留人工验收边界；其空路径/不存在路径拒绝校验已由 P9 覆盖。
+证据:`docs/benchmark-evidence/2026-12/desktop-browser-ai-selftest-2026-12-27-p10.json` 与同名 `.png`。
+
+**历史实测(2026-12-27,P9,本机真实 WebView2,右侧停靠浏览器形态,独立标识 `com.ihui.desktop.selftest`)**:
 `ok=true`,215 步(206 步通过 + 9 步预期否定断言),全程 62,471ms,截图 117,354 字节(2064×1128)。
 P9 在 P8 之后再加 **17 步**(`p9:` 前缀),补齐权限待处理决定与下载打开/定位校验:
 `permissions clear` → 页面真实调用 `navigator.geolocation.getCurrentPosition` → `permissions list`
@@ -550,8 +563,9 @@ schedule:null 后 schedule 字段移除 → delete 后列表不再包含；
 报「只能从创建对象的线程调用该方法 (0x802A000C)」,且 `BytesReceived` 读取失败被静默吞掉导致进度恒 0；
 现在 `embedded_browser_dock_downloads` 与 `embedded_browser_dock_download_action` 改为异步命令,经
 `app.run_on_main_thread` 投递主线程执行 COM 控制/进度读取并等待结果返回,`embedded_browser_agent.rs`
-三处调用改为 `.await`。`downloads open/reveal` 会拉起资源管理器界面,未纳入自动自检；
-`permissions decide` 需构造真实待处理权限请求,也未纳入本轮自动自检(仍在已知边界)。
+三处调用改为 `.await`。P8 当时未纳入 `downloads open/reveal` 与 `permissions decide` 自动自检；
+随后 P9 已补齐 `permissions decide` 全路径与下载打开/定位拒绝校验，P10 已补齐 `downloads reveal`
+真实拉起并受控关闭资源管理器，当前唯一保留的人工边界是 `downloads open` 用系统默认关联应用打开文件。
 证据:`docs/benchmark-evidence/2026-12/desktop-browser-ai-selftest-2026-12-27-p8.json` 与同名 `.png`。
 
 **历史实测(2026-12-27,P7,本机真实 WebView2,右侧停靠浏览器形态,独立标识 `com.ihui.desktop.selftest`)**:
@@ -630,8 +644,9 @@ P4 实测留档:跨域 iframe 整页截图返回 `source="cdp-frame-tiles"`、`w
 `navigator.language/languages` 与 `Accept-Language` 仍停宿主语言;现在 locale 模拟同时按当前 UA
 下发 `acceptLanguage`,并记录覆盖前 UA/语言基线用于 reset 还原,页面语言检测与 Intl 一致。
 
-证据:P9 最新见 `docs/benchmark-evidence/2026-12/desktop-browser-ai-selftest-2026-12-27-p9.json` 与同名 `.png`
-(215 步);P8 198 步版本见 `docs/benchmark-evidence/2026-12/desktop-browser-ai-selftest-2026-12-27-p8.json` 与同名 `.png`；
+证据:P10 最新见 `docs/benchmark-evidence/2026-12/desktop-browser-ai-selftest-2026-12-27-p10.json` 与同名 `.png`
+(216 步);P9 215 步版本见 `docs/benchmark-evidence/2026-12/desktop-browser-ai-selftest-2026-12-27-p9.json` 与同名 `.png`；
+P8 198 步版本见 `docs/benchmark-evidence/2026-12/desktop-browser-ai-selftest-2026-12-27-p8.json` 与同名 `.png`；
 P7 163 步版本见 `docs/benchmark-evidence/2026-12/desktop-browser-ai-selftest-2026-12-27-p7.json` 与同名 `.png`；
 P6 137 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p6.json` / `.png`;P5 73 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p5.json` / `.png`;P4 73 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p4.json` / `.png`,
 P3 72 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p3.json` / `.png`,

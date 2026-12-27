@@ -5807,6 +5807,135 @@ pub async fn run(app: AppHandle) -> Result<Value, String> {
     })
     .await?;
 
+    // ===== P10(2026-12-27): downloads reveal 真实拉起资源管理器定位文件并受控关闭，不碰用户已有窗口 =====
+    Box::pin(async {
+        let p10_stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_millis())
+            .unwrap_or(0);
+        let p10_dir = std::env::temp_dir().join(format!("ihui-p10-reveal-{p10_stamp}"));
+        std::fs::create_dir_all(&p10_dir)
+            .map_err(|e| format!("P10 创建临时目录失败: {e}"))?;
+        let p10_file = p10_dir.join("p10-reveal-sample.txt");
+        std::fs::write(&p10_file, b"p10 reveal probe")
+            .map_err(|e| format!("P10 写入临时文件失败: {e}"))?;
+        let p10_leaf = p10_dir
+            .file_name()
+            .and_then(|s| s.to_str())
+            .unwrap_or("")
+            .to_string();
+        let before_windows: Vec<(isize, u32)> = selftest_top_windows()
+            .into_iter()
+            .filter(|w| w.top && w.visible && w.class == "CabinetWClass")
+            .map(|w| (w.hwnd, w.pid))
+            .collect();
+        let before_hwnds: Vec<isize> = before_windows.iter().map(|(h, _)| *h).collect();
+        let before_pids: Vec<u32> = before_windows.iter().map(|(_, p)| *p).collect();
+
+        let t = Instant::now();
+        let reveal_path = p10_file.to_string_lossy().to_string();
+        let p10_reveal = call(
+            &app,
+            "downloads",
+            json!({ "operation": "reveal", "path": reveal_path }),
+        )
+        .await?;
+        let mut found: Option<SelftestTopWindow> = None;
+        for _ in 0..60 {
+            tokio::time::sleep(Duration::from_millis(150)).await;
+            if let Some(w) = selftest_top_windows().into_iter().find(|w| {
+                w.top
+                    && w.visible
+                    && w.class == "CabinetWClass"
+                    && !before_hwnds.contains(&w.hwnd)
+                    && w.title.contains(&p10_leaf)
+            }) {
+                found = Some(w);
+                break;
+            }
+        }
+        let hwnd = found.as_ref().map(|w| w.hwnd).unwrap_or(0);
+        let window_title = found
+            .as_ref()
+            .map(|w| w.title.clone())
+            .unwrap_or_default();
+        let window_pid = found.as_ref().map(|w| w.pid).unwrap_or(0);
+        if let Some(w) = &found {
+            close_top_window(w.hwnd);
+        }
+        let mut closed = false;
+        if found.is_some() {
+            for _ in 0..30 {
+                tokio::time::sleep(Duration::from_millis(120)).await;
+                let still_visible = selftest_top_windows()
+                    .into_iter()
+                    .any(|w| w.top && w.hwnd == hwnd && w.visible);
+                if !still_visible {
+                    closed = true;
+                    break;
+                }
+            }
+            if !closed {
+                close_top_window(hwnd);
+            }
+        }
+        // 兜底清理：万一窗口标题未及时刷新，也按“新出现的 CabinetWClass 窗口”关闭本次探测窗口。
+        let mut cleanup_extra: Vec<isize> = Vec::new();
+        for w in selftest_top_windows() {
+            if w.top
+                && w.visible
+                && w.class == "CabinetWClass"
+                && !before_hwnds.contains(&w.hwnd)
+                && (w.title.contains(&p10_leaf) || w.pid == window_pid || !before_pids.contains(&w.pid))
+            {
+                if w.hwnd != hwnd || !closed {
+                    close_top_window(w.hwnd);
+                    cleanup_extra.push(w.hwnd);
+                }
+            }
+        }
+        if !cleanup_extra.is_empty() {
+            tokio::time::sleep(Duration::from_millis(300)).await;
+        }
+        for _ in 0..5 {
+            if std::fs::remove_dir_all(&p10_dir).is_ok() {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+        let p10_ok = p10_reveal.get("ok").and_then(Value::as_bool) == Some(true)
+            && found.is_some()
+            && closed
+            && !before_hwnds.contains(&hwnd);
+        step(
+            &mut steps,
+            "p10: downloads reveal opens explorer at file and closes cleanly",
+            t,
+            &json!({
+                "ok": p10_ok,
+                "action": "downloads",
+                "operation": "reveal",
+                "path": reveal_path,
+                "explorerWindowFound": found.is_some(),
+                "windowHwnd": hwnd,
+                "windowPid": window_pid,
+                "windowTitle": window_title,
+                "newWindow": found.is_some() && !before_hwnds.contains(&hwnd),
+                "closed": closed,
+                "cleanupExtraWindows": cleanup_extra,
+                "result": p10_reveal
+            }),
+        );
+        if !p10_ok {
+            return Err(format!(
+                "P10 downloads reveal 未按预期拉起并受控关闭资源管理器窗口: found={} closed={closed} title={window_title} result={p10_reveal}",
+                found.is_some()
+            ));
+        }
+        Ok::<(), String>(())
+    })
+    .await?;
+
     crate::embedded_browser_dock::destroy(&app);
     tokio::time::sleep(Duration::from_millis(400)).await;
     crate::embedded_browser::embedded_browser_close(app.clone())
