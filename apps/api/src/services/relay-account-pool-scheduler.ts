@@ -324,7 +324,7 @@ export function rtDeadAtCurrentCredential(row: {
 
 /** 换票成功时清掉 RT/访问票判死台账一组键(保留 keepalive 其它键,jsonb 原子叠加不整对象覆盖) */
 function keepaliveRtDeadClearPatch() {
-  return sql`jsonb_build_object('keepalive', coalesce(${aiRelayAccountPool.extraMetadata}->'keepalive', '{}'::jsonb) - 'rtDeadAt' - 'rtError' - 'rtFailureCount' - 'accessTokenAliveUntil' - 'accessTokenRejectedAt' - 'accessTokenRejectedCredVersion' - ${RT_DEAD_CRED_VERSION_KEY_SQL})`
+  return sql`jsonb_build_object('keepalive', coalesce(${aiRelayAccountPool.extraMetadata}->'keepalive', '{}'::jsonb) - 'rtDeadAt' - 'rtError' - 'rtFailureCount' - 'accessTokenAliveUntil' - 'accessTokenRejectedAt' - 'accessTokenRejectedCredVersion' - 'accessTokenRejectedTokenHash' - ${RT_DEAD_CRED_VERSION_KEY_SQL})`
 }
 
 function accessTokenMarkerHash(token: string | null | undefined): string | null {

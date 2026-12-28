@@ -31,6 +31,14 @@ const ORCHESTRATOR_SRC = readFileSync(
   resolve(HERE, '../../../scripts/sync-workbuddy-client-session.mjs'),
   'utf8',
 )
+const WORKBUDDY_SYNC_SRC = readFileSync(
+  resolve(HERE, '../scripts/relay-workbuddy-session-sync.ts'),
+  'utf8',
+)
+const SCHEDULER_SRC = readFileSync(
+  resolve(HERE, '../src/services/relay-account-pool-scheduler.ts'),
+  'utf8',
+)
 
 test('① 定时注册已撤除:worker 注册表里不再存在 workbuddy-session-sync', () => {
   assert.doesNotMatch(
@@ -68,5 +76,24 @@ test('④ 编排件不复制判据:只起 tsx 跑落库脚本,并显式接管 st
     /secretsEnc|\.update\(|aiRelayAccountPool/,
     '编排件不该出现落库面(列名/UPDATE/表引用)—— 判据单源在 ts 脚本,§0.6',
   )
+})
+
+test('⑤ 客户端新票采纳时彻底清除旧失败计数与判死/拒收台账(重新登录即可恢复)', () => {
+  const start = WORKBUDDY_SYNC_SRC.indexOf('if (clientNewer)')
+  const end = WORKBUDDY_SYNC_SRC.indexOf('if (poolNewer)', start)
+  assert.ok(start >= 0 && end > start, '应存在 clientNewer → poolNewer 采纳段落')
+  const adopted = WORKBUDDY_SYNC_SRC.slice(start, end)
+  assert.match(adopted, /refreshFailureCount:\s*0/)
+  assert.match(adopted, /consecutiveFailures:\s*0/)
+  assert.match(adopted, /extraMetadata:\s*refreshSuccessExtraMetadataPatch\(\)/)
+  assert.match(WORKBUDDY_SYNC_SRC, /refreshSuccessExtraMetadataPatch/)
+})
+
+test('⑥ 换票成功清台账补丁同时移除访问票拒收哈希', () => {
+  const clearPatch = /function keepaliveRtDeadClearPatch\(\)[\s\S]*?return sql`([^`]*)`/.exec(
+    SCHEDULER_SRC,
+  )
+  assert.ok(clearPatch, '应存在 keepaliveRtDeadClearPatch 单一真相源')
+  assert.match(clearPatch[1], /'accessTokenRejectedTokenHash'/)
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
