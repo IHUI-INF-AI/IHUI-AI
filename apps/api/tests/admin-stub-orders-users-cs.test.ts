@@ -231,11 +231,12 @@ describe('admin stub routes — users / orders / customer-service', () => {
     })
     expect(res.statusCode).toBe(404)
     expect(res.json().code).toBe(404)
-    expect(db.update).toHaveBeenCalled()
+    expect(db.update).not.toHaveBeenCalled()
   })
 
   it('PUT /admin/users/:id — 成功更新白名单字段 200', async () => {
     mockAdmin()
+    mockSelectResult.mockResolvedValue([makeUser()])
     mockUpdateReturning.mockResolvedValueOnce([makeUser({ nickname: '新昵称', level: 2 })])
     const res = await server.inject({
       method: 'PUT',
@@ -250,26 +251,36 @@ describe('admin stub routes — users / orders / customer-service', () => {
     expect(db.update).toHaveBeenCalled()
   })
 
-  it('PUT /admin/users/:id — 黑名单字段 email 被严格模式拒绝 400', async () => {
+  it('PUT /admin/users/:id — 支持更新邮箱字段 200', async () => {
     mockAdmin()
+    mockSelectResult
+      .mockResolvedValueOnce([makeUser()])
+      .mockResolvedValueOnce([makeUser()])
+      .mockResolvedValue([])
+    mockUpdateReturning.mockResolvedValueOnce([makeUser({ email: 'hacker@evil.com' })])
     const res = await server.inject({
       method: 'PUT',
       url: `${PREFIX}/admin/users/${USER_ID}`,
       payload: { email: 'hacker@evil.com' },
     })
-    expect(res.statusCode).toBe(400)
-    expect(db.update).not.toHaveBeenCalled()
+    expect(res.statusCode).toBe(200)
+    expect(db.update).toHaveBeenCalled()
   })
 
-  it('PUT /admin/users/:id — 黑名单字段 phone 被严格模式拒绝 400', async () => {
+  it('PUT /admin/users/:id — 支持更新手机号字段 200', async () => {
     mockAdmin()
+    mockSelectResult
+      .mockResolvedValueOnce([makeUser()])
+      .mockResolvedValueOnce([makeUser()])
+      .mockResolvedValue([])
+    mockUpdateReturning.mockResolvedValueOnce([makeUser({ phone: '13888888888' })])
     const res = await server.inject({
       method: 'PUT',
       url: `${PREFIX}/admin/users/${USER_ID}`,
       payload: { phone: '13888888888' },
     })
-    expect(res.statusCode).toBe(400)
-    expect(db.update).not.toHaveBeenCalled()
+    expect(res.statusCode).toBe(200)
+    expect(db.update).toHaveBeenCalled()
   })
 
   // ---------- PUT /admin/orders/:id ----------
