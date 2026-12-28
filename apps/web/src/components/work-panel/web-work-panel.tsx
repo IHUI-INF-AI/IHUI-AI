@@ -2623,20 +2623,25 @@ export function WebWorkPanel() {
   // 2026-12-17 规则:独立窗只能由用户主动点「弹出窗口」打开;
   // 程序自动打开(打开方式/账号后台/SSO/签到)一律走工作区标签。
   // 工作区三态(2026-12-03 用户要求「全屏」「悬浮」可用):
-  // dock = 停在主界面工作区内 / full = 铺满整窗 / float = 浮在右下。
+  // dock = 停在主界面工作区内 / full = 铺满工作区可用区 / float = 浮在工作区右下。
   // 三态共用同一棵 DOM,只换外层定位 —— 原生子窗按 dockHost 的矩形跟随,不需要第二条通道。
+  // 2026-12-29:外层 .work-panel-scope(container-type:inline-size)是工作区可用区的边界容器,
+  // 三态的 fixed/absolute 与 cqw 都以「工作区可用区」为包含块量:悬浮 72cqw=72% 工作区宽(不再等于 72vw
+  // 伸出去盖住 AI 面板),全屏 inset-0 落在工作区可用区内(不盖顶栏/侧栏/ AI 面板);三态都要
+  // pointer-events-auto(外层 scope 设 pointer-events:none,悬浮态下方卡片仍可点)。
   const [panelLayout, setPanelLayout] = React.useState<'dock' | 'full' | 'float'>('dock')
   const panelLayoutClass = React.useMemo(() => {
-    if (panelLayout === 'full') return 'fixed inset-0 z-[1000] rounded-none bg-shell-panel'
+    if (panelLayout === 'full')
+      return 'fixed inset-0 z-[1000] pointer-events-auto rounded-none bg-shell-panel'
     if (panelLayout === 'float')
-      return 'fixed right-4 top-16 bottom-16 z-[1000] w-[min(920px,72cqw)] rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg'
+      return 'fixed right-4 top-16 bottom-16 z-[1000] pointer-events-auto w-[min(920px,72cqw)] rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg'
     // 停靠档必须与 MainShell 工作区卡片共用同一套几何：全断点 wrapper 是
     // pb-2 pr-2 pl-[var(--topbar-content-left)]（左侧口径全断点只吃这一条变量），卡片 rounded-xl。
     // 旧写法 absolute inset-0 直接铺满 work-area-content，比工作区卡片多出左/下 8px，
     // 原生停靠页再沿用宿主矩形就会压出工作区、看起来像没有绑在工作区上。
     // 左侧内缩必须与卡片同吃 --topbar-content-left：不得再写 ml-2 或 min-[640px]: 断点覆盖，
     // 否则窄视口(<640px)下卡片贴左缘 0px、停靠面板却缩进 8px → 左右错位。
-    return 'absolute inset-0 z-[1000] mr-2 mb-2 ml-[var(--topbar-content-left)] rounded-xl bg-shell-panel'
+    return 'absolute inset-0 z-[1000] pointer-events-auto mr-2 mb-2 ml-[var(--topbar-content-left)] rounded-xl bg-shell-panel'
   }, [panelLayout])
 
   // 2026-08-01 架构改动:删除 maxAvailableWidth / effectiveWidth / handleResize / 空间不足自动关闭逻辑

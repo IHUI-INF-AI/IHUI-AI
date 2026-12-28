@@ -1238,6 +1238,33 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     expect(workPanel).not.toContain('w-[min(920px,72vw)]')
   })
 
+  it('60b 工作面板必须挂在工作区可用区边界容器(.work-panel-scope)里,否则 72cqw 回落成 72vw、full/float 按整窗定位会漂出工作区', () => {
+    // 2026-12-29 实测:WebWorkPanel 是 MainShell 的兄弟(在 data-work-area-content 下、不在 .workspace-container 里),
+    // 没有容器祖先时 cqw 按规范回落为小视口 → 72cqw 实为 72vw(1280 视口=920px,而工作区卡片仅 706px),
+    // 悬浮面板伸出工作区盖住 AI 面板(z-1000 > AI 面板 z-sticky 990);全屏 fixed inset-0 按整窗铺满盖住顶栏/侧栏。
+    // 修法:GlobalShell 用 .work-panel-scope(container-type:inline-size + absolute inset-0)把工作区可用区
+    // 做成工作面板的查询容器与 fixed 包含块;scope 自己 pointer-events:none,面板三态补 pointer-events-auto。
+    const shell = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'layout', 'GlobalShell.tsx'),
+      'utf8',
+    )
+    const css = readFileSync(join(REPO_ROOT, 'apps', 'web', 'app', 'globals.css'), 'utf8')
+    const workPanel = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'work-panel', 'web-work-panel.tsx'),
+      'utf8',
+    )
+    expect(shell).toMatch(/className="work-panel-scope"[\s\S]{0,80}<WebWorkPanel \/>/)
+    expect(css).toContain('.work-panel-scope {')
+    const scopeBlock = css.slice(css.indexOf('.work-panel-scope {'), css.indexOf('}', css.indexOf('.work-panel-scope {')))
+    expect(scopeBlock).toContain('container-type: inline-size;')
+    expect(scopeBlock).toContain('pointer-events: none;')
+    expect(scopeBlock).toContain('position: absolute;')
+    expect(scopeBlock).toContain('z-index: var(--z-overlay);')
+    // 实测:只有 container-type 不会让 fixed 以它为包含块,必须叠 transform(同卡片封闭画框)
+    expect(scopeBlock).toContain('transform: translateZ(0);')
+    expect(workPanel.match(/pointer-events-auto/g)?.length ?? 0).toBeGreaterThanOrEqual(3)
+  })
+
   it('61 主智能体自绘弹窗高度贴合工作区卡片', () => {
     for (const rel of [
       'apps/web/src/components/master/master-role-edit-dialog.tsx',
