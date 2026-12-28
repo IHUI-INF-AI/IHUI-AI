@@ -45,7 +45,7 @@ import { rpx } from '@/utils/rpx'
 import { getTopBarMetrics } from '@/utils/system-info'
 
 import { useDrawerScrollBump } from '@/lib/use-drawer-scroll-fade'
-import { Button } from '@ihui/ui-native'
+import { Avatar, Button } from '@ihui/ui-native'
 
 /**
  * DrawerComponent 抽屉组件
@@ -611,15 +611,12 @@ export default function DrawerComponent(props: DrawerComponentProps) {
               }}
             >
               <View className="flex items-center">
-                {/* 头像=圆角方块:外层容器禁正圆/胶囊,48rpx(24px)盒取 card 档 8px(rnRadiusFor.card)。 */}
-                <Image
-                  src={userinfo.avatar || daixaodimingPng}
-                  style={{
-                    width: rpx(taroSpacing['2xl']),
-                    height: rpx(taroSpacing['2xl']),
-                    borderRadius: rpx(rnRadiusFor.card),
-                  }}
-                  mode="aspectFill"
+                {/* 头像统一走共享 Avatar(与 RN Drawer 同一个组件、同一圆角角色),不再自绘 Image+radius。 */}
+                <Avatar
+                  size={24}
+                  shape="square"
+                  name={userinfo.nickname}
+                  source={{ uri: userinfo.avatar || daixaodimingPng }}
                 />
                 <Text
                   style={{
