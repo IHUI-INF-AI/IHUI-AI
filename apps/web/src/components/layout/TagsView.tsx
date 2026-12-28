@@ -675,6 +675,11 @@ export function TagsView() {
     const items = () => Array.from(menu?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])
     items()[0]?.focus()
     const close = () => setCtxMenu(null)
+    const onDocumentClick = (e: MouseEvent) => {
+      // 点击菜单项本身时不能提前卸载菜单，否则 capture 监听会吞掉按钮的 onClick。
+      if (menu?.contains(e.target as Node)) return
+      close()
+    }
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault()
@@ -696,12 +701,12 @@ export function TagsView() {
       list[nextIndex]?.focus()
     }
     // 用 capture 阶段确保任何 click 都能关掉菜单
-    document.addEventListener('click', close, true)
+    document.addEventListener('click', onDocumentClick, true)
     document.addEventListener('contextmenu', close, true)
     document.addEventListener('scroll', close, true)
     document.addEventListener('keydown', onKeyDown, true)
     return () => {
-      document.removeEventListener('click', close, true)
+      document.removeEventListener('click', onDocumentClick, true)
       document.removeEventListener('contextmenu', close, true)
       document.removeEventListener('scroll', close, true)
       document.removeEventListener('keydown', onKeyDown, true)
