@@ -2464,6 +2464,29 @@ async def run(
 
     clipboard_state = {"watch": False, "last": ""}
     uploads: dict[str, dict] = {}
+    upload_idle_seconds = 120
+
+    def drop_upload(file_id: str) -> None:
+        item = uploads.pop(file_id, None)
+        if not item:
+            return
+        try:
+            item["fh"].close()
+        except Exception:  # noqa: BLE001
+            pass
+        part = item.get("part")
+        if part:
+            try:
+                os.remove(part)
+            except OSError:
+                pass
+
+    def sweep_stale_uploads() -> None:
+        now = time.time()
+        for stale_id, item in list(uploads.items()):
+            if now - float(item.get("updated", now)) > upload_idle_seconds:
+                drop_upload(stale_id)
+                print(f"[host] 上传超时未完成，已清理临时文件 {os.path.basename(str(item.get('path') or ''))}", flush=True)
 
     async def clipboard_loop() -> None:
         """被控端剪贴板变化推给控制端；只在 clipboard_watch 打开时工作。"""
@@ -2605,6 +2628,7 @@ async def run(
                     )
                 )
             elif kind == "file_begin":
+                sweep_stale_uploads()
                 file_id = str(event.get("id") or "")
                 name = os.path.basename(str(event.get("name") or "upload.bin")) or "upload.bin"
                 size = int(event.get("size") or 0)
@@ -2623,14 +2647,17 @@ async def run(
                         "bytes": 0,
                         "expected": size,
                         "hasher": hashlib.sha256(),
+                        "updated": time.time(),
                     }
                     print(f"[host] 接收文件 {os.path.basename(target)}", flush=True)
                 except Exception as exc:  # noqa: BLE001
                     await main_ws.send(json.dumps({"type": "file_error", "id": file_id, "message": str(exc)}))
             elif kind == "file_chunk":
+                sweep_stale_uploads()
                 file_id = str(event.get("id") or "")
                 item = uploads.get(file_id)
                 if item:
+                    item["updated"] = time.time()
                     try:
                         data = base64.b64decode(str(event.get("data") or ""), validate=True)
                     except Exception:  # noqa: BLE001
@@ -2658,6 +2685,8 @@ async def run(
                     item["fh"].write(data)
                     item["hasher"].update(data)
                     item["bytes"] += len(data)
+            elif kind == "file_cancel":
+                drop_upload(str(event.get("id") or ""))
             elif kind == "file_end":
                 file_id = str(event.get("id") or "")
                 item = uploads.pop(file_id, None)

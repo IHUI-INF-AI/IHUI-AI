@@ -160,11 +160,15 @@ export function useRemoteActions(ctx: RemoteActionsContext) {
           if (!ws || ws.readyState !== WebSocket.OPEN) {
             throw new Error('connection closed')
           }
+          if (ws.bufferedAmount > 512 * 1024) {
+            throw new Error('send buffer timeout')
+          }
           // 让出主线程，否则连续 base64 会让画面卡住
           await new Promise((resolve) => window.setTimeout(resolve, 8))
         }
         sendJson({ type: 'file_end', id, sha256: hasher.digestHex() })
       } catch {
+        sendJson({ type: 'file_cancel', id })
         setTransfer(null)
         setMessage(tr('fileTransferFailed'))
       }
