@@ -522,6 +522,12 @@ pub(crate) fn configured_main_window_url(config: &tauri::Config) -> Option<tauri
     let win = config.app.windows.iter().find(|w| w.label == "main")?;
     match &win.url {
         tauri::WebviewUrl::External(url) => Some(url.clone()),
+        // 2026-12-28(冷启动外链对标 Chrome):带外链参数冷启动时主窗配置被临时换成
+        // 本地引导页 cold-boot.html，这里还原成配置原本的线上首页，供探活/指纹/
+        // 离线恢复/悬浮窗等所有取基址的链路复用（绝不把引导页当站点）。
+        tauri::WebviewUrl::App(path) if path.ends_with("cold-boot.html") => {
+            crate::cold_boot_original_home_url()
+        }
         _ => None,
     }
 }
@@ -539,7 +545,7 @@ pub(crate) fn is_placeholder_page(url: &tauri::Url) -> bool {
         url.host_str(),
         Some(h) if h.eq_ignore_ascii_case("offline.localhost")
             || h.eq_ignore_ascii_case("tauri.localhost")
-    )
+    ) || url.path().ends_with("/cold-boot.html")
 }
 
 /// main 窗口"当前应处"的 URL 与来源标注:活 URL 仅在**已是 http(s)** 时采纳,
@@ -2172,6 +2178,9 @@ mod tests {
             "http://offline.localhost/index.html",
             "http://offline.localhost/index.html?theme=dark",
             "http://tauri.localhost/",
+            // 2026-12-28 冷启动外链:主窗临时落本地引导页,不得拿它的 origin 当后端基址
+            "http://localhost:8801/cold-boot.html",
+            "http://tauri.localhost/cold-boot.html",
         ] {
             let url = tauri::Url::parse(raw).unwrap();
             assert!(is_placeholder_page(&url), "{raw} 必须判为占位页");

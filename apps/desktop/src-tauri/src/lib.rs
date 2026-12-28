@@ -3456,10 +3456,22 @@ pub(crate) fn reveal_window_to_front_now(
     reveal_window_to_front(window, site, trigger);
 }
 
+/// 2026-12-28(外链秒开):同一时刻只允许一个原生亮窗工作线程。
+/// 真机实测冷启动外链时 setup 早期亮窗与 open_link 的亮窗几乎同时发起，两枚线程
+/// 并发对同一主窗做 ShowWindow，各阻塞约 1s 合计 2.1s 把主线程消息泵堵死，建宿位/
+/// 建标签整段后移；后到的那次直接跳过（前一枚线程会把窗口显示并置前）。
+#[cfg(target_os = "windows")]
+static REVEAL_WORKER_BUSY: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
 #[cfg(target_os = "windows")]
 fn spawn_reveal_window_worker(raw: isize, site: String) {
     use windows::Win32::UI::WindowsAndMessaging::{GetAncestor, GA_ROOT};
-    let _ = std::thread::Builder::new()
+    if REVEAL_WORKER_BUSY.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        log::info!("[window-show] site={site} 原生前景线程仍在执行，跳过重复亮窗");
+        return;
+    }
+    let spawned = std::thread::Builder::new()
         .name("ihui-reveal-fg".into())
         .spawn(move || {
             let raw = windows::Win32::Foundation::HWND(raw as *mut core::ffi::c_void);
@@ -3468,7 +3480,11 @@ fn spawn_reveal_window_worker(raw: isize, site: String) {
                 if root.0.is_null() { raw } else { root }
             };
             force_windows_foreground(hwnd, &site);
+            REVEAL_WORKER_BUSY.store(false, std::sync::atomic::Ordering::SeqCst);
         });
+    if spawned.is_err() {
+        REVEAL_WORKER_BUSY.store(false, std::sync::atomic::Ordering::SeqCst);
+    }
 }
 
 #[cfg(not(target_os = "windows"))]
@@ -3749,26 +3765,39 @@ fn restore_window_state(label: Option<String>, app: tauri::AppHandle) -> Result<
         // 无持久化记录(首次安装 / reset_window_state 后):按当前显示器推导默认尺寸
         // (见 adaptive_default_size),而不是沿用 tauri.conf.json 的写死值。
         // 2026-09-01 接入 adapt_window_to_screen;2026-11-30 改为自适应推导。
-        let _ = adapt_window_to_screen(&window);
+        // 2026-12-28(外链冷启动)：带外链参数时主窗已按工作区精确落定，自适应推导会把
+        // 窗口改小/改高再被夹回(实测 3440x1344→3096x1440)，且 1.5s 后的二次自适应
+        // 正好落在建停靠宿位/place_host 时争抢主线程(place_host 9ms→821ms，整体 2.2s→4.8s)；
+        // 引导阶段整段跳过，引导结束切入首页后也不再补做，保持工作区满幅。
+        let cold_boot_layout = crate::cold_external_boot_active();
+        if !cold_boot_layout {
+            let _ = adapt_window_to_screen(&window);
+        } else {
+            log::info!(
+                "[desktop] 冷启动外链引导阶段：跳过自适应尺寸推导，主窗保持工作区满幅落定"
+            );
+        }
         // 2026-11-30 真机复现:启动早期 window.current_monitor() 可能还取不到显示器
         // (WebView/窗口刚创建,monitor 枚举未就绪),此时 adaptive_default_size 会退回
         // conf 最小尺寸(=1280x720),开出来的窗口偏窄。这里在 1.5s 后再补一次:
         // 只在"盘面无持久化记录"的这次启动补,用户自己拖过的尺寸不会被动。
-        let win = window.clone();
-        std::thread::spawn(move || {
-            std::thread::sleep(std::time::Duration::from_millis(1500));
-            let win2 = win.clone();
-            let _ = win.run_on_main_thread(move || {
-                let before = win2.outer_size().ok();
-                let _ = adapt_window_to_screen(&win2);
-                STARTUP_SETTLED.store(true, std::sync::atomic::Ordering::SeqCst);
-                log::info!(
-                    "[desktop] 延时二次自适应(monitor 就绪后):before={:?} after={:?}",
-                    before,
-                    win2.outer_size().ok()
-                );
+        if !cold_boot_layout {
+            let win = window.clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_millis(1500));
+                let win2 = win.clone();
+                let _ = win.run_on_main_thread(move || {
+                    let before = win2.outer_size().ok();
+                    let _ = adapt_window_to_screen(&win2);
+                    STARTUP_SETTLED.store(true, std::sync::atomic::Ordering::SeqCst);
+                    log::info!(
+                        "[desktop] 延时二次自适应(monitor 就绪后):before={:?} after={:?}",
+                        before,
+                        win2.outer_size().ok()
+                    );
+                });
             });
-        });
+        }
     }
     Ok(OkResult { ok: true })
 }
@@ -6636,6 +6665,65 @@ static EXTERNAL_URL_READY: std::sync::atomic::AtomicBool =
 static PENDING_EXTERNAL_URLS: LazyLock<Mutex<Vec<String>>> =
     LazyLock::new(|| Mutex::new(Vec::new()));
 
+/// 2026-12-28(冷启动外链对标 Chrome):带 http/https 外链参数的冷启动是否仍处于
+/// 「本地轻量引导页 cold-boot.html」阶段。进入 Builder 前在 `run()` 置位；停靠外链页
+/// 开始加载(或兜底超时)时由 `finish_cold_external_boot` 一次性原子清位并导航线上首页。
+static COLD_EXTERNAL_BOOT_ACTIVE: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+/// 配置里主窗原本要加载的线上首页地址(从 `context.config_mut()` 取，避免另写字面量)。
+static COLD_BOOT_HOME_URL: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+/// 冷启动本地引导页是否仍在场（停靠页 page_load 回调据此决定何时让主窗转入线上首页）。
+pub(crate) fn cold_external_boot_active() -> bool {
+    COLD_EXTERNAL_BOOT_ACTIVE.load(std::sync::atomic::Ordering::SeqCst)
+}
+
+/// 配置里主窗原本要加载的线上首页地址（引导页阶段配置已被替换成 cold-boot.html，
+/// 探活/指纹/离线恢复/悬浮窗取基址时用它还原真实首页，不能把本地引导页当后端）。
+pub(crate) fn cold_boot_original_home_url() -> Option<tauri::Url> {
+    COLD_BOOT_HOME_URL
+        .get()
+        .and_then(|raw| tauri::Url::parse(raw).ok())
+}
+
+/// 结束冷启动引导页阶段并把主窗导航到配置里的线上首页。`swap` 保证只触发一次：
+/// 停靠页 Started 与兜底定时器谁先到谁生效，后到者静默返回。
+pub(crate) fn finish_cold_external_boot(app: &tauri::AppHandle, reason: &str) {
+    if !COLD_EXTERNAL_BOOT_ACTIVE.swap(false, std::sync::atomic::Ordering::SeqCst) {
+        return;
+    }
+    let Some(home) = COLD_BOOT_HOME_URL.get().cloned() else {
+        return;
+    };
+    let Ok(home_url) = tauri::Url::parse(&home) else {
+        return;
+    };
+    startup_trace("cold-boot-home-navigate");
+    log::info!("[cold-boot] 停靠页已开始加载({reason}) ⇒ 主窗从本地引导页转入线上首页 {home}");
+    if let Some(win) = app.get_webview_window("main") {
+        // 换页期间渲染端会短暂不存在：与其它主窗整页导航同一条闸门复位，避免这段窗口期
+        // 抵达的深链/托盘动作直投到没有监听者的页面而蒸发。
+        reset_deep_link_gate_for_navigation("main");
+        reset_tray_gate_for_navigation("main");
+        let _ = win.navigate(home_url);
+    }
+}
+
+/// 冷启动引导页兜底：外链迟迟没有进入 Started（创建失败/异常 URL）时也要把主窗交还
+/// 线上首页，绝不让应用停在引导页。12000ms 覆盖冷启主线程繁忙时 add_child/place_host
+/// 被拖到 6~8s 的情况（旧 4500ms 实测早于停靠页 Started 就抢跑）。
+pub(crate) fn arm_cold_external_boot_fallback(app: &tauri::AppHandle) {
+    if !cold_external_boot_active() {
+        return;
+    }
+    let handle = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(12000));
+        finish_cold_external_boot(&handle, "fallback-timeout");
+    });
+}
+
 /// 统一外链投递入口：启动就绪前只入队，就绪后再真正打开标签。
 pub(crate) fn open_external_url_when_ready(app: &tauri::AppHandle, url: String) {
     if !EXTERNAL_URL_READY.load(std::sync::atomic::Ordering::SeqCst) {
@@ -6648,8 +6736,15 @@ pub(crate) fn open_external_url_when_ready(app: &tauri::AppHandle, url: String) 
     }
     let handle = app.clone();
     tauri::async_runtime::spawn(async move {
-        if let Err(e) = crate::embedded_browser_dock::open_link(handle, url).await {
+        // 先挂引导页兜底：即便外链解析/创建失败，也保证主窗最终回到线上首页。
+        arm_cold_external_boot_fallback(&handle);
+        if let Err(e) = crate::embedded_browser_dock::open_link(handle.clone(), url).await {
             log::warn!("[default-browser] 打开链接失败: {e}");
+            finish_cold_external_boot(&handle, "open-link-failed");
+        } else {
+            // 停靠标签与宿位已建好并已提交导航：主窗从本地引导页切回线上首页。
+            // 不依赖 on_page_load Started 回调的到达时机（实测冷启主线程繁忙时它会晚到）。
+            finish_cold_external_boot(&handle, "open-link-ready");
         }
     });
 }
@@ -8173,8 +8268,33 @@ pub fn run() {
     // WebView2 目录三者与插件同锁;写死一份的话,给 dev 配独立 identifier 会让预检与插件
     // 劈叉成两把锁(模块头注警告的"守护整体失效")。
     startup_trace("before-generate-context");
-    let context = tauri::generate_context!();
+    let mut context = tauri::generate_context!();
     startup_trace("after-generate-context");
+    // 2026-12-28(冷启动外链对标 Chrome·硬边界攻坚):应用未运行、直接点网址时,
+    // 主窗原来会和停靠浏览器一起冷启并同步拉线上首页(重 JS/资源),把停靠页首脚本
+    // 拖到 5.6~10.9s。这里在窗口创建前把主窗初始地址换成随包分发的本地轻量引导页
+    // cold-boot.html(只画深色占位并立即上报右侧停靠几何);停靠外链页一开始加载就由
+    // finish_cold_external_boot 把主窗切回配置里的线上首页。首页地址取自原配置,
+    // 不另写一份字面量。仅带 http/https 外链参数的冷启动生效,普通启动与热唤起零变化。
+    {
+        let args: Vec<String> = std::env::args().collect();
+        if crate::default_browser::url_from_args(&args).is_some() {
+            if let Some(win) = context
+                .config_mut()
+                .app
+                .windows
+                .iter_mut()
+                .find(|w| w.label == "main")
+            {
+                let configured_home = win.url.to_string();
+                let _ = COLD_BOOT_HOME_URL.set(configured_home.clone());
+                win.url = tauri::WebviewUrl::App("cold-boot.html".into());
+                COLD_EXTERNAL_BOOT_ACTIVE.store(true, std::sync::atomic::Ordering::SeqCst);
+                startup_trace("cold-boot-url-switched");
+                log::info!("[cold-boot] 冷启动外链：主窗先用本地引导页，待停靠页开始加载再转入 {configured_home}");
+            }
+        }
+    }
     let app_identifier = context.config().identifier.clone();
     // 2026-12-13(F-052):主窗由 `tauri.conf.json` 创建、不带 additionalBrowserArgs,
     // 只能靠进程环境把系统代理交给 WebView2。这里在 Builder 之前写入**本进程环境**
@@ -8390,9 +8510,16 @@ pub fn run() {
             ) {
                 if let Some(win) = wv.app_handle().get_webview_window("main") {
                     log::info!("[window-show] site=page_load_started_or_finished trigger=导航开始即点亮(不再等整页 Finished,冷启动从 5s 收到 1s 级)");
-                    // 先套好这台显示器的记忆再点亮,避免首帧闪一下再跳尺寸/位置。
-                    settle_before_show(&win);
-                    let _ = win.show();
+                    // 2026-12-28(外链冷启动)：本地引导页阶段已由 setup 早期亮窗工作线程负责
+                    // 显示主窗，这里再调一次 win.show() 会在主线程上叠一次 ShowWindow，实测与
+                    // 早期亮窗并发争抢把建停靠宿位/建标签堵住；引导阶段跳过，窗口已可见后也跳过。
+                    if !crate::cold_external_boot_active()
+                        && !win.is_visible().unwrap_or(false)
+                    {
+                        // 先套好这台显示器的记忆再点亮,避免首帧闪一下再跳尺寸/位置。
+                        settle_before_show(&win);
+                        let _ = win.show();
+                    }
                 }
             }
         })
@@ -8938,6 +9065,13 @@ pub fn run() {
                         let Ok(u) = w.url() else { continue };
                         let raw = u.as_str().to_ascii_lowercase();
                         if !raw.starts_with("http") {
+                            continue;
+                        }
+                        // 2026-12-28(冷启动外链对标 Chrome):带外链参数冷启动时主窗先落在
+                        // 本地轻量引导页 cold-boot.html,这是有意行为,不是"配置误打本机地址"。
+                        // 本纠正线程若此时把引导页顶成线上首页,首页 React 会与停靠页抢主线程,
+                        // 引导页脚本也被打断(实测反复重导航);引导阶段与引导页本身一律跳过。
+                        if crate::cold_external_boot_active() || raw.contains("cold-boot.html") {
                             continue;
                         }
                         if raw.contains("127.0.0.1")

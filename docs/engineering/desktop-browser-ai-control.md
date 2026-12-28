@@ -1072,4 +1072,32 @@ P3 72 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p3.json` / `
 
 **硬边界(不宣称已全面追平 Chrome)**:①热态(应用已打开、首页加载完成)首次外链 165ms、后续热标签 265~310ms,达到 Chrome 热态 152~174ms 同量级;②应用未运行时的冷启动仍为 5.6s(好样本)~10.9s(坏样本),与 Chrome 冷态 634ms 差距大,根因是 Tauri 主窗 WebView2 与停靠 WebView2 双进程冷启 + 线上首页并发加载 + 主线程串行建宿位/`SetParent`,本轮未改主页面启动加载策略、未改「外链打开在停靠右侧面板」交互;③主窗刚出现、首页资源仍在加载时首次点击仍 2.4s 级。后续若继续压冷启动,需单独立项评估「冷启动外链延后加载线上首页/专用轻量落地页」方案,不在本轮偷改交互。
 
-**部署与证据**:安装版 `ihui-app.exe` SHA256 `00732E43B9A1684DF9A6C911F4B1DEBD1CF42B468C3F0CE491DF810830C38FD0`(构建 `cargo build --release --bin ihui-desktop` 退出码 0);上一交付版 `690EC63D…` 备份为 `ihui-app.exe.bak-20261228-before-fastopen2`。真实窗口位图截图:`docs/benchmark-evidence/2026-12/desktop-external-url-chrome-benchmark-cold-2026-12-28.png`(冷启动 URL `http://127.0.0.1:18767/probe?tag=v3coldB-1798459077939`,左侧首页工作区、右侧停靠面板对齐,页面显示「外链打开验收页 / 就绪 tag=v3coldB-1798459077939」;标签条上多个同标题省略号标签为并行会话测试残留,非示意图)。
+**部署与证据**:安装版 `ihui-app.exe` SHA256 `00732E43B9A1684DF9A6C911F4B1DEBD1CF42B468C3F0CE491DF810830C38FD0`(构建 `cargo build --release --bin ihui-desktop` 退出码 0);上一交付版 `690EC63D…` 备份为 `ihui-app.exe.bak-20261228-before-fastopen2`。真实窗口位图截图:`docs/benchmark-evidence/2026-12/desktop-external-url-chrome-benchmark-cold-2026-12-28.png`(冷启动 URL `http://127.0.0.1:18767/probe?tag=v3coldB-1798459077939`,左侧首页工作区、右侧停靠面板对齐,页面显示「外链打开验收页 / 就绪 tag=v3coldB-1798459077939」;标签条上多个同标题省略号标签为并行会话测试残留,非示意图)。## 外链唤起八压:冷启动先出本地引导页,停靠页就绪即切回首页(2026-12-28 七续)
+
+**问题(李总实报)**:七压把热态首次外链压到 165ms 后,应用未运行时直接点 http/https URL 仍是 5.6s(好样本)~10.9s(坏样本),与 Chrome 全新临时 profile 冷态 634ms 差距大。根因是冷启动主窗直接加载线上首页(网络+整站 JS 重),再串行创建右侧停靠 WebView2,两套 WebView2 都未就绪前用户看不到目标页。
+
+**实现(复用统一停靠创建链路,不另建第二套浏览器;新增本地轻量引导页只作冷启动外链占位)**:
+- `lib.rs` 在 `tauri::generate_context!()` 之后、`Builder::build` 之前检查 `default_browser::url_from_args`:若为外链冷启动,把 `label=="main"` 的原线上 URL 存入 `COLD_BOOT_HOME_URL`,将主窗 `win.url` 暂换为 `WebviewUrl::App("cold-boot.html")`,置 `COLD_EXTERNAL_BOOT_ACTIVE=true`,打 trace `cold-boot-url-switched`;新增 `cold_external_boot_active()`、`cold_boot_original_home_url()`、`finish_cold_external_boot(app, reason)`(原子 swap 防重入,取原首页 URL,复位 deep-link/tray 导航闸门,`win.navigate(home_url)`)与 `arm_cold_external_boot_fallback`(12s 兜底)。
+- `open_external_url_when_ready` 在 `open_link` 返回 Ok/Err 时立即收尾(正常走 `open-link-ready`,不再等 12s 兜底);`embedded_browser_dock.rs` 的 `create_tab` 在首个子页面 `PageLoadEvent::Started && !about:blank` 时触发 `finish_cold_external_boot("dock_page_started")`。
+- 新增 `apps/desktop/src-tauri/shell/cold-boot.html` 与 `cold-boot.js`:深色引导页显示「智汇AI / 正在打开外部链接… / 页面就绪后自动进入工作区」,按窗口宽高算左侧 26%、最小 280px 的工作区占位,调用既有 `embedded_browser_dock_bounds` 上报停靠宿位,停靠页落在右侧、不飘到首页中间。
+- `auto_refresh.rs` 把 `/cold-boot.html` 识别为占位页,配置被换成 `App("cold-boot.html")` 时 `configured_main_window_url` 回落 `cold_boot_original_home_url()`,自检断言补两个 cold-boot URL。
+- 发布态守卫跳过 `cold-boot.html`(`cold_external_boot_active() || raw.contains("cold-boot.html")`),不再把本地引导页当"误打 localhost"顶回线上首页。
+- 亮窗去重:`REVEAL_WORKER_BUSY` + `spawn_reveal_window_worker` 已在执行时跳过重复亮窗(此前 `default_browser_open_link` 与 `cold_external_early` 两个后台线程并发同步 `ShowWindow` 合计约 2.1s 堵住主线程);主窗 `on_page_load` 在冷启动外链引导阶段不再叠第二次 `win.show()`(仅 `!cold_external_boot_active() && !is_visible` 才亮)。
+- 冷启动外链跳过延时二次自适应:`restore_window_state` 无持久化记录分支在 `cold_external_boot_active()` 时跳过 `adapt_window_to_screen` 与 1.5s 后二次自适应(原先会把已满幅落定的 3440x1344 改小改高成 3096x1440 再被夹回,且正好在建停靠宿位/`place_host` 时争抢主线程,实测 `place_host` 9ms→821ms、整体 2.2s→4.8s);普通启动不受影响。
+
+**构建必带 `--features tauri/custom-protocol`**:Tauri `vendor/tauri-2.11.5/build.rs` 里 `dev = !has_feature("custom-protocol")`;普通 `cargo build --release` 会把 `WebviewUrl::App("cold-boot.html")` 解析成 `http://localhost:8801/cold-boot.html`(本机 dev server 404、也没内嵌 assets)。本轮用 `cargo build --release --bin ihui-desktop --features tauri/custom-protocol` 构建,首次全链约 5m16s,增量约 3m30s。
+
+**真实安装版实测(安装版 `D:\software\智汇AI\versions\1.40.9\ihui-app.exe` SHA256 `16F9C7F2E41CBE6C6D97A82A253EC10A2AFA0E029C7237F99751F5BBC734F4FD`,28,688,896 字节;同机探针 `http://127.0.0.1:18767/probe?tag=...`,Click→探针页面内联脚本命中服务端日志;本机同时有并行会话/QEMU 噪声,以下如实列出全部样本)**:
+
+| 样本 | 条件 | click→探针首脚本 | 说明 |
+| --- | --- | --- | --- |
+| `cb4` | 上一中间构建(`7A0B2370…`),引导页+去重亮窗,部署后冷盘首测 | **3506ms** | 冷盘 I/O 较慢;`place_host` 仅 9ms |
+| `cb5` | 同一中间构建热盘 | **2226ms** | dock-add-child 536ms,tab 创建后 44ms 命中;截图 `desktop-external-url-coldboot-boot-2026-12-28.png` 左引导页+右探针页 |
+| `cb6` | 最终构建,但未清主窗 LocalStorage 旧探针标签,且 1.5s 二次自适应正好撞上 `place_host` | 4835ms(排除) | 暴露 `window adapted 3440x1344→3096x1440` 与 `place_host` 821ms;据此加"冷启动跳过自适应"修复 |
+| `cb7` | 最终构建部署后第一次冷启动(本应用首次重建 LocalStorage) | 7170ms(离群) | `setup-windows-start→done` 4.7s,环境冷启动抖动,不作为验收值 |
+| `cb8` | 最终构建热盘(主窗 localStorage 残留 cb7 标签,后续恢复) | 2623ms | 自适应已跳过,`place_host` 8ms;但出现旧探针标签恢复,不作截图验收 |
+| `cb9` | 最终构建热盘,清 LocalStorage 后 | 3852ms | `before-preflight→after-preflight` 1.6s 抖动;仍无位置漂移 |
+| `cb10` | 最终构建热盘,清 LocalStorage 后单标签干净复测(最终验收) | **2392ms** | run-start +99 → setup-windows-done +764 → open-link-enter +858 → dock-host-hwnd-after +1718 → page-load-started +1729 → add_child 返回 ~+2309 → place +2319 → tab-created +2346 → cold-boot-home-navigate +2347 → 探针命中 +2392;截图 `desktop-external-url-coldboot-final-2026-12-28.png` |
+
+- **最终结论**:冷启动外链从七压的 **5.6~10.9s** 压到最终版热盘正常样本 **2.2~3.9s(验收样本 2.39s;热盘最好 2.23s)**,冷盘首测 3.5s;冷启动路径上的建停靠宿位+建停靠 WebView2 仍与主窗亮窗/引导页串行(各约 0.6~0.9s),加上启动/Launcher/建主窗约 0.7~1.2s。与 Chrome 全新临时 profile 冷态 634ms 仍有约 **3.8 倍**差距,不宣称全面追平;热态仍走既有预暖接管,未改动热态逻辑。
+- **残留清理与干净态**:停 ihui-app/Launcher 与关联 msedgewebview2,删主窗 `Local Storage`/`Session Storage`/`Sessions`/Cache,清 dock profile `History` 中 `127.0.0.1:18767` 的 12 条 URL 及其 visits、Preferences 相关键与 `Preferences.bak`、`Network Action Predictor`,停探针服务(127.0.0.1:18767 已无监听),删除测试临时文件;正常启动安装版真实截图 `desktop-external-url-coldboot-clean-home-2026-12-28.png` 显示左侧干净工作区 + 右侧首页,无探针标签、无停靠页占位、无位置漂移。

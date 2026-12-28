@@ -21025,6 +21025,18 @@ fn create_tab(
             // 的 code 是一次性票,重载一次即作废。自愈探针若在这类 URL 上触发重载,
             // 会把刚拿到的登录票烧掉 ⇒ 用户看到“扫码成功但仍是未登录”。回调页一律不探。
             let sso_callback = url.contains("/tpass/code") || url.contains("code=");
+            // 2026-12-28(冷启动外链对标 Chrome):本地引导页阶段主窗不拉线上首页，
+            // 停靠外链页一旦开始加载就立刻把主窗交还线上首页（只触发一次，另有
+            // 4.5s 兜底定时器）。异步 spawn 避免在 page_load 回调线程里做跨 webview 导航。
+            if matches!(payload.event(), PageLoadEvent::Started)
+                && !url.starts_with("about:blank")
+                && crate::cold_external_boot_active()
+            {
+                let app_boot = app.clone();
+                tauri::async_runtime::spawn(async move {
+                    crate::finish_cold_external_boot(&app_boot, "dock_page_started");
+                });
+            }
             if matches!(payload.event(), PageLoadEvent::Started) && !sso_callback {
                 // 在导航一开始就挂好 ServiceWorker 自动附加，避免站点在文档解析阶段（早于
                 // Finished）就同步注册 SW、抢在自动附加开启前启动顶层脚本。
