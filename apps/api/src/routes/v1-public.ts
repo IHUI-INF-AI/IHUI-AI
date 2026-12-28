@@ -889,7 +889,7 @@ async function fetchModels(
       }
       const mapped: V1ModelsResponse = {
         object: 'list',
-        data: [...dedupedRelayList, ...byokList, ...unavailableList],
+        data: [...dedupedRelayList, ...byokList, ...unavailableList] as unknown as V1ModelsResponse['data'],
       }
       modelsCache.set(cacheKey, { data: mapped, fetchedAt: now })
       return { body: mapped, source: 'db' }
@@ -947,7 +947,7 @@ async function fetchModels(
             }
           })
           .filter((m) => modelMatchesKindFilter(m.id, kindFilter))
-        const mapped: V1ModelsResponse = { object: 'list', data: allMapped }
+        const mapped: V1ModelsResponse = { object: 'list', data: allMapped as unknown as V1ModelsResponse['data'] }
         modelsCache.set(cacheKey, { data: mapped, fetchedAt: now })
         return { body: mapped, source: 'live' }
       }

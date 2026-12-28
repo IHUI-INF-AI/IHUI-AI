@@ -154,7 +154,7 @@ async function installFromGithub(
     if (!existsSync(path.join(stage, 'package.json'))) {
       const dirs = stageEntries.filter((e) => e.isDirectory())
       if (dirs.length !== 1) throw new Error('GitHub 仓库压缩包结构无法识别')
-      extracted = path.join(stage, dirs[0].name)
+      extracted = path.join(stage, dirs[0]!.name)
     }
     const pkg = await readPackageJson(extracted)
     const pkgName = packageNameOf(pkg, repo)

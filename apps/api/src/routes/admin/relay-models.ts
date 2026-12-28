@@ -404,7 +404,7 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
             .innerJoin(aiModelConfig, eq(aiModelConfigModels.configId, aiModelConfig.id))
             .where(finalWhere),
         ])
-        list = pageRows
+        list = pageRows as unknown as typeof list
         total = totalRows[0]?.c ?? 0
       }
       // 预热分项费率缓存（一次载入全部全局配置行），避免本页每行并发重复查库。
