@@ -10,6 +10,12 @@
 export {
   CanvasAiOperationError,
   applyCanvasAiOperations,
+  applyCanvasAiOperationsWithCapabilities,
   runCanvasActionNode,
+  runCanvasNodeChainWithCapabilities,
+  runCanvasNodeChain,
+  runCanvasSiteCapabilityNode,
   type CanvasActionNodeRunOutcome,
+  type CanvasNodeChainRunOutcome,
+  type CanvasSiteCapabilityRunOutcome,
 } from '@ihui/shared/canvas'

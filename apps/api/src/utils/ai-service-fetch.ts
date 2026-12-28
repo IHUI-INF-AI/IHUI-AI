@@ -26,6 +26,7 @@ import {
   childTraceparent,
 } from './trace-context.js'
 import { getSystemAccessToken } from './system-access-token.js'
+import { mintInternalJwt } from './internal-jwt.js'
 import { currentPrincipalScope } from '../plugins/principal.js'
 
 export interface AiServiceFetchOptions extends Omit<RequestInit, 'headers'> {
@@ -120,9 +121,7 @@ function buildTraceHeaders(request: FastifyRequest | null): {
   return { traceparent: root, traceId }
 }
 
-function buildPaidConsentHeader(
-  request: FastifyRequest | null,
-): string | undefined {
+function buildPaidConsentHeader(request: FastifyRequest | null): string | undefined {
   const raw = request
     ? request.headers['x-ihui-paid-consent']
     : currentPrincipalScope()?.request?.headers['x-ihui-paid-consent']
@@ -177,6 +176,10 @@ export async function aiServiceFetch(
         const queryToken = (request.query as Record<string, unknown> | undefined)?.token
         if (typeof queryToken === 'string' && queryToken.length > 0) {
           headers.Authorization = `Bearer ${await getSystemAccessToken()}`
+        } else if (request.userId) {
+          // 浏览器走 HttpOnly Cookie 鉴权时原始请求不带 Authorization 头;
+          // 用当前请求已认证的 userId 现签短期内部 JWT,让 ai-service 仍按真实用户身份鉴权。
+          headers.Authorization = `Bearer ${await mintInternalJwt(request.userId)}`
         }
       }
     } else {

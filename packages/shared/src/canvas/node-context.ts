@@ -15,7 +15,12 @@ import {
   CANVAS_SURFACE_NODE_TYPE,
 } from './constants'
 import { isCanvasContentNodeType } from './content-node'
-import { canvasSiteCapabilityContextOf, type CanvasSiteCapabilityContext } from './site-capability'
+import {
+  canvasSiteCapabilityContextOf,
+  canvasSiteCapabilityExecutionPreviewOf,
+  type CanvasSiteCapabilityContext,
+  type CanvasSiteCapabilityExecution,
+} from './site-capability'
 import {
   AI_PANEL_TOOL_TABS,
   aiPanelTabOfNodeType,
@@ -56,7 +61,7 @@ export interface CanvasWorkNodeContext {
   /** 合并汇聚节点按 strategy 计算出的合并结果;其它工作节点没有该字段 */
   readonly value?: unknown
   readonly strategy?: string
-  /** 全站能力节点(site:capability)输出:目录元信息 + 已解析调用参数;其它节点没有该字段 */
+  /** 全站能力节点(site:capability)输出:目录元信息 + 已解析调用参数 + 就绪度 + 最近调用结果;其它节点没有该字段 */
   readonly siteCapability?: CanvasSiteCapabilityContext
 }
 
@@ -68,6 +73,7 @@ const INTERNAL_NODE_DATA_KEYS = new Set([
   'runOutput',
   'runError',
   'lastRunAt',
+  'capabilityExecution',
   'upstreamOutput',
   'upstreamInputs',
   'status',
@@ -234,7 +240,11 @@ export function canvasWorkNodeContextOf(
   const strategy = typeof fields.strategy === 'string' ? fields.strategy.trim() : ''
   const siteCapability =
     node.type === CANVAS_SITE_CAPABILITY_NODE_TYPE
-      ? canvasSiteCapabilityContextOf(fields.capability, fields.args)
+      ? canvasSiteCapabilityContextOf(
+          fields.capability,
+          fields.args,
+          dataOf(node).capabilityExecution as CanvasSiteCapabilityExecution | undefined,
+        )
       : null
   const base: CanvasWorkNodeContext = {
     kind: 'node',
@@ -289,6 +299,12 @@ export function canvasNodeContextRunSummaryOf(context: CanvasNodeContext): strin
   if (context.siteCapability) {
     const capability = context.siteCapability
     const tool = capability.agentTool ? ` · ${capability.agentTool}` : ''
+    const execution = capability.execution
+    if (execution) {
+      const outcome = execution.ok ? '能力调用成功' : '能力调用失败'
+      const preview = canvasSiteCapabilityExecutionPreviewOf(execution, 34)
+      return `${outcome}：${capability.title}（${execution.tool} · ${preview}）`
+    }
     const state = capability.invocation.state
     const readiness =
       state === 'ready'

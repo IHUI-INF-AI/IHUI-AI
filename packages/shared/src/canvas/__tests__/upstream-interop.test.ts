@@ -12,10 +12,15 @@ import {
   addCanvasEdge,
   addCanvasNode,
   applyCanvasAiOperations,
+  applyCanvasAiOperationsWithCapabilities,
   canvasContentContextOf,
   canvasNodeContextOf,
+  canvasNodeRunLabelOf,
   canvasNodeSummaryOf,
   canvasPanelContextOf,
+  canvasSiteCapabilityContextOf,
+  canvasSiteCapabilityExecutionFromToolResult,
+  canvasSiteCapabilityExecutionPreviewOf,
   canvasSurfaceContextOf,
   canvasSurfaceParamsRecord,
   canvasSurfaceUrlOf,
@@ -25,12 +30,16 @@ import {
   createCanvasStore,
   createEmptyCanvasDocument,
   isCanvasRunnableNode,
+  prepareCanvasSiteCapabilityInvocation,
+  recordCanvasSiteCapabilityExecution,
   resolveCanvasNodeTemplates,
   resolveCanvasUpstreamTemplates,
   runCanvasActionNode,
   runCanvasContentNode,
   runCanvasNodeChain,
+  runCanvasNodeChainWithCapabilities,
   runCanvasNodeContext,
+  runCanvasSiteCapabilityNode,
   runCanvasStyleNode,
   runCanvasSurfaceNode,
   type CanvasUpstreamOutput,
@@ -1362,5 +1371,362 @@ describe('全站能力节点(site:capability)接入画布', () => {
       kind: 'node',
       fields: { content: '可调用=false 原因=缺少必填参数：brief' },
     })
+  })
+
+  it('全站能力执行结果归一化、单行摘要与参数匹配失效', () => {
+    const execution = canvasSiteCapabilityExecutionFromToolResult(
+      'get_publish_acceptance',
+      {},
+      { ok: true, count: 3, platforms: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] },
+      '2026-12-28T04:00:00.000Z',
+    )
+    expect(execution).toMatchObject({
+      ok: true,
+      status: 'success',
+      tool: 'get_publish_acceptance',
+      args: {},
+      error: '',
+    })
+    expect(canvasSiteCapabilityExecutionPreviewOf(execution)).toBe('3 条')
+    const withSummary = canvasSiteCapabilityExecutionFromToolResult(
+      'get_publish_acceptance',
+      {},
+      { ok: true, summary: '平台能力验收完成' },
+    )
+    expect(canvasSiteCapabilityExecutionPreviewOf(withSummary)).toBe('平台能力验收完成')
+
+    const failed = canvasSiteCapabilityExecutionFromToolResult(
+      'get_publish_acceptance',
+      {},
+      { ok: false, error: '发布库不可用' },
+    )
+    expect(failed).toMatchObject({ ok: false, status: 'error', error: '发布库不可用' })
+
+    const matched = canvasSiteCapabilityContextOf('publish.platforms', '{}', execution)
+    expect(matched?.execution).toEqual(execution)
+    const stale = canvasSiteCapabilityContextOf(
+      'publish.platforms',
+      '{"platform":"douyin"}',
+      execution,
+    )
+    expect(stale?.execution).toBeUndefined()
+  })
+
+  it('prepare + record:解析上游模板后的参数就绪才可调用,执行结果写回上下文并进入摘要', () => {
+    const text = createCanvasNode(
+      'text',
+      { x: 0, y: 0 },
+      { id: 'node-text', data: { text: '开学通知' } },
+    )
+    const siteNode = createCanvasNode(
+      CANVAS_SITE_CAPABILITY_NODE_TYPE,
+      { x: 320, y: 0 },
+      {
+        id: 'node-site',
+        title: 'AI 出稿能力',
+        data: {
+          capability: 'content.generate',
+          args: '{"brief":"{{upstream.output.text}}","platform":"小红书"}',
+        },
+      },
+    )
+    let document = createEmptyCanvasDocument('能力调用准备')
+    document = addCanvasNode(document, text)
+    document = addCanvasNode(document, siteNode)
+    document = addCanvasEdge(document, text.id, siteNode.id, {
+      sourcePort: 'out',
+      targetPort: 'in',
+    }).document
+
+    const prepared = runCanvasNodeChain(document, [siteNode.id]).document
+    const plan = prepareCanvasSiteCapabilityInvocation(prepared, siteNode.id)
+    expect(plan).toMatchObject({
+      ok: true,
+      capabilityId: 'content.generate',
+      tool: 'generate_content',
+      args: { brief: '开学通知', platform: '小红书' },
+    })
+    expect(canvasNodeRunLabelOf(siteNode)).toBe('调用能力')
+
+    const missing = createCanvasNode(
+      CANVAS_SITE_CAPABILITY_NODE_TYPE,
+      { x: 640, y: 0 },
+      { id: 'node-missing', data: { capability: 'content.generate', args: '{}' } },
+    )
+    const missingPlan = prepareCanvasSiteCapabilityInvocation(
+      addCanvasNode(createEmptyCanvasDocument(), missing),
+      missing.id,
+    )
+    expect(missingPlan.ok).toBe(false)
+    expect(missingPlan.reason).toContain('brief')
+    expect(canvasNodeRunLabelOf(missing)).toBe('输出能力上下文')
+
+    const execution = canvasSiteCapabilityExecutionFromToolResult(
+      'generate_content',
+      { brief: '开学通知', platform: '小红书' },
+      { ok: true, count: 2, summary: '平台能力验收' },
+      '2026-12-28T04:10:00.000Z',
+    )
+    const recorded = recordCanvasSiteCapabilityExecution(prepared, siteNode.id, execution)
+    expect(recorded.ok).toBe(true)
+    expect(recorded.summary).toContain('能力调用成功：AI 出稿（generate_content')
+    const stored = recorded.document.nodes.find((node) => node.id === siteNode.id)!
+    expect(stored.data.capabilityExecution).toEqual(execution)
+    expect(stored.data.runStatus).toBe('success')
+    expect(stored.data.runOutput).toMatchObject({
+      siteCapability: { execution: { ok: true, status: 'success', tool: 'generate_content' } },
+    })
+    expect(
+      canvasSiteCapabilityContextOf(
+        'content.generate',
+        '{"brief":"开学通知","platform":"小红书"}',
+        execution,
+      )?.execution,
+    ).toEqual(execution)
+    expect(
+      canvasSiteCapabilityContextOf(
+        'content.generate',
+        '{"brief":"改过的需求","platform":"小红书"}',
+        execution,
+      )?.execution,
+    ).toBeUndefined()
+  })
+
+  it('runCanvasSiteCapabilityNode 真实调用工具;抛错与未就绪分别落失败/回退上下文', async () => {
+    const siteNode = createCanvasNode(
+      CANVAS_SITE_CAPABILITY_NODE_TYPE,
+      { x: 0, y: 0 },
+      { id: 'node-platforms', data: { capability: 'publish.platforms', args: '{}' } },
+    )
+    const baseDoc = addCanvasNode(createEmptyCanvasDocument(), siteNode)
+    const calls: Array<{ tool: string; args: Record<string, unknown> }> = []
+    const success = await runCanvasSiteCapabilityNode(baseDoc, siteNode.id, async (tool, args) => {
+      calls.push({ tool, args })
+      return { ok: true, count: 2, summary: '平台能力验收' }
+    })
+    expect(calls).toEqual([{ tool: 'get_publish_acceptance', args: {} }])
+    expect(success.ok).toBe(true)
+    expect(success.execution).toMatchObject({ ok: true, tool: 'get_publish_acceptance' })
+    expect(success.summary).toContain('能力调用成功：平台能力清单')
+    expect(success.document.nodes[0]!.data.runSummary).toBe(success.summary)
+
+    const failure = await runCanvasSiteCapabilityNode(baseDoc, siteNode.id, async () => {
+      throw new Error('网络不可用')
+    })
+    expect(failure.ok).toBe(false)
+    expect(failure.status).toBe('error')
+    expect(failure.execution).toMatchObject({ ok: false, status: 'error', error: '网络不可用' })
+    expect(failure.summary).toContain(
+      '能力调用失败：平台能力清单（get_publish_acceptance · 网络不可用）',
+    )
+    expect(failure.document.nodes[0]!.data.runStatus).toBe('error')
+    expect(failure.document.nodes[0]!.data.runError).toBe('网络不可用')
+
+    const missing = createCanvasNode(
+      CANVAS_SITE_CAPABILITY_NODE_TYPE,
+      { x: 0, y: 0 },
+      { id: 'node-missing', data: { capability: 'content.generate', args: '{}' } },
+    )
+    const missingDoc = addCanvasNode(createEmptyCanvasDocument(), missing)
+    let called = false
+    const fallback = await runCanvasSiteCapabilityNode(missingDoc, missing.id, async () => {
+      called = true
+      return { ok: true }
+    })
+    expect(called).toBe(false)
+    expect(fallback.ok).toBe(true)
+    expect(fallback.execution).toBeUndefined()
+    expect(fallback.summary).toContain('能力上下文：AI 出稿')
+  })
+
+  it('runCanvasNodeChainWithCapabilities:上游→能力→下游按拓扑执行,执行结果可被下游模板消费', async () => {
+    const text = createCanvasNode(
+      'text',
+      { x: 0, y: 0 },
+      { id: 'node-text', data: { text: '开学通知' } },
+    )
+    const siteNode = createCanvasNode(
+      CANVAS_SITE_CAPABILITY_NODE_TYPE,
+      { x: 320, y: 0 },
+      {
+        id: 'node-site',
+        title: 'AI 出稿能力',
+        data: {
+          capability: 'content.generate',
+          args: '{"brief":"{{upstream.output.text}}","platform":"小红书"}',
+        },
+      },
+    )
+    const consumer = createCanvasNode(
+      'document:doc',
+      { x: 680, y: 0 },
+      {
+        id: 'node-consumer',
+        data: {
+          content:
+            '状态={{upstream.output.siteCapability.execution.status}} 数量={{upstream.output.siteCapability.execution.data.count}} 工具={{upstream.output.siteCapability.execution.tool}}',
+        },
+      },
+    )
+    let document = createEmptyCanvasDocument('能力真实调用链路')
+    for (const node of [text, siteNode, consumer]) document = addCanvasNode(document, node)
+    document = addCanvasEdge(document, text.id, siteNode.id, {
+      sourcePort: 'out',
+      targetPort: 'in',
+    }).document
+    document = addCanvasEdge(document, siteNode.id, consumer.id, {
+      sourcePort: 'out',
+      targetPort: 'in',
+    }).document
+
+    const calls: string[] = []
+    const outcome = await runCanvasNodeChainWithCapabilities(
+      document,
+      [consumer.id],
+      async (tool, args) => {
+        calls.push(`${tool}:${JSON.stringify(args)}`)
+        return { ok: true, content: '小红书开学通知文案', count: 5 }
+      },
+    )
+    expect(calls).toEqual(['generate_content:{"brief":"开学通知","platform":"小红书"}'])
+    expect(outcome.ok).toBe(true)
+    expect(outcome.results.map((item) => item.nodeId)).toEqual([text.id, siteNode.id, consumer.id])
+    const storedSite = outcome.document.nodes.find((node) => node.id === siteNode.id)!
+    expect(storedSite.data.runStatus).toBe('success')
+    expect(storedSite.data.runSummary).toContain('能力调用成功：AI 出稿（generate_content')
+    const storedConsumer = outcome.document.nodes.find((node) => node.id === consumer.id)!
+    expect(storedConsumer.data.runOutput).toMatchObject({
+      fields: { content: '状态=success 数量=5 工具=generate_content' },
+    })
+    expect(canvasUpstreamOutputOf(storedConsumer)?.output).toMatchObject({
+      siteCapability: {
+        execution: { ok: true, status: 'success', data: { count: 5 } },
+      },
+    })
+
+    const failed = await runCanvasNodeChainWithCapabilities(document, [consumer.id], async () => ({
+      ok: false,
+      error: '额度不足',
+    }))
+    expect(failed.ok).toBe(false)
+    expect(
+      failed.document.nodes.find((node) => node.id === siteNode.id)!.data.runSummary,
+    ).toContain('能力调用失败：AI 出稿（generate_content · 额度不足）')
+  })
+
+  it('store.invokeSiteCapabilityNode 真实调用并只产生一条撤销记录,链路方法走带能力调用实现', async () => {
+    const siteNode = createCanvasNode(
+      CANVAS_SITE_CAPABILITY_NODE_TYPE,
+      { x: 0, y: 0 },
+      { id: 'node-platforms', data: { capability: 'publish.platforms', args: '{}' } },
+    )
+    const store = createCanvasStore(addCanvasNode(createEmptyCanvasDocument(), siteNode))
+    const outcome = await store.invokeSiteCapabilityNode(siteNode.id, async () => ({
+      ok: true,
+      count: 4,
+      summary: '平台能力验收',
+    }))
+    expect(outcome.ok).toBe(true)
+    expect(store.getState().doc.nodes[0]!.data.runSummary).toContain('能力调用成功')
+    expect(store.getState().doc.nodes[0]!.data.capabilityExecution).toMatchObject({ ok: true })
+    expect(store.getState().canUndo).toBe(true)
+    store.undo()
+    expect(store.getState().doc.nodes[0]!.data.capabilityExecution).toBeUndefined()
+    expect(store.getState().doc.nodes[0]!.data.runStatus).toBeUndefined()
+
+    const chainOutcome = await store.runNodeChainWithCapabilities([siteNode.id], async () => ({
+      ok: true,
+      count: 7,
+    }))
+    expect(chainOutcome.ok).toBe(true)
+    expect(store.getState().doc.nodes[0]!.data.capabilityExecution).toMatchObject({
+      ok: true,
+      data: { count: 7 },
+    })
+  })
+
+  it('applyCanvasAiOperationsWithCapabilities:普通操作、run_node 与 run_nodes 混合执行且真实调用能力', async () => {
+    const text = createCanvasNode(
+      'text',
+      { x: 0, y: 0 },
+      { id: 'node-text', data: { text: '开学通知' } },
+    )
+    const siteNode = createCanvasNode(
+      CANVAS_SITE_CAPABILITY_NODE_TYPE,
+      { x: 320, y: 0 },
+      {
+        id: 'node-site',
+        title: 'AI 出稿能力',
+        data: {
+          capability: 'content.generate',
+          args: '{"brief":"{{upstream.output.text}}","platform":"小红书"}',
+        },
+      },
+    )
+    const consumer = createCanvasNode(
+      'document:doc',
+      { x: 680, y: 0 },
+      {
+        id: 'node-consumer',
+        data: { content: '结果={{upstream.output.siteCapability.execution.data.content}}' },
+      },
+    )
+    let document = createEmptyCanvasDocument('混合能力操作')
+    for (const node of [text, siteNode, consumer]) document = addCanvasNode(document, node)
+    document = addCanvasEdge(document, text.id, siteNode.id, {
+      sourcePort: 'out',
+      targetPort: 'in',
+    }).document
+    document = addCanvasEdge(document, siteNode.id, consumer.id, {
+      sourcePort: 'out',
+      targetPort: 'in',
+    }).document
+
+    const single = await applyCanvasAiOperationsWithCapabilities(
+      document,
+      [
+        { op: 'update_node', nodeId: consumer.id, title: '下游文档' },
+        { op: 'run_node', nodeId: text.id },
+        { op: 'run_node', nodeId: siteNode.id },
+        { op: 'run_node', nodeId: consumer.id },
+      ],
+      async () => ({ ok: true, content: '开学通知已生成' }),
+    )
+    expect(single.results[0]).toMatchObject({ index: 0, op: 'update_node', nodeId: consumer.id })
+    expect(single.results[1]).toMatchObject({ index: 1, op: 'run_node', ok: true })
+    expect(single.results[2]).toMatchObject({
+      index: 2,
+      op: 'run_node',
+      ok: true,
+      execution: { ok: true, tool: 'generate_content', data: { content: '开学通知已生成' } },
+    })
+    expect(String(single.results[2]!.summary)).toContain('能力调用成功：AI 出稿')
+    expect(single.results[3]).toMatchObject({ index: 3, op: 'run_node', ok: true })
+    expect(
+      single.document.nodes.find((node) => node.id === consumer.id)!.data.runOutput,
+    ).toMatchObject({
+      fields: { content: '结果=开学通知已生成' },
+    })
+
+    let invokeCount = 0
+    const chained = await applyCanvasAiOperationsWithCapabilities(
+      document,
+      [{ op: 'run_nodes', nodeIds: [consumer.id] }],
+      async () => {
+        invokeCount += 1
+        return { ok: true, content: '链路生成结果' }
+      },
+    )
+    expect(invokeCount).toBe(1)
+    expect(chained.results[0]).toMatchObject({
+      op: 'run_nodes',
+      ok: true,
+      ran: 3,
+      succeeded: 3,
+      failed: 0,
+    })
+    expect(
+      chained.document.nodes.find((node) => node.id === consumer.id)!.data.runOutput,
+    ).toMatchObject({ fields: { content: '结果=链路生成结果' } })
   })
 })

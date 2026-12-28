@@ -57,7 +57,10 @@ import {
   sliceCanvasFileText,
   FileTooLargeError,
 } from '../services/document-text-extract.js'
-import { CanvasAiOperationError, applyCanvasAiOperations } from '../services/canvas-ai-ops.js'
+import {
+  CanvasAiOperationError,
+  applyCanvasAiOperationsWithCapabilities,
+} from '../services/canvas-ai-ops.js'
 
 /** POST /run 请求体:对齐 web CanvasDag(宽松透传 position 等额外字段) */
 const runSchema = z.object({
@@ -286,7 +289,7 @@ function catalogPayload() {
       total: capabilityTotal,
       byKind: capabilityCounts,
       usage:
-        '用 { action: "capabilities", query?: "课表", kind?: "screen|site|panel|style|action|node", limit?: 40 } 检索(功能动作只列画布内可执行项);screen 含功能目录界面 screen:<route> 与全站页面 screen:web:<站内路径>(管理后台/设置/开发者/资讯等全站路由,只带 path+label、放进画布后 Web 端内嵌打开,路径里 :param 动态段须在 data.path 补成真实值、data.params 传查询参数);site 是全站能力目录 site:<能力ID>(来自 CAPABILITY_CATALOG,含 Agent 可调用工具与仅界面/规划中能力,可搜标题/说明/工具名/页面路径/状态),放进画布落成 site:capability 全站能力节点(data.capability=能力ID、data.args=JSON 参数,输出节点上下文并把目录元信息放到 siteCapability:{id,title,domain,domainLabel,status,statusLabel,agentTool,uiHref,inputFields,requiredFields,args,invocation:{callable,state,reason,tool,uiHref,args,missingRequiredFields,invalidFields,unknownFields}},其中 invocation.state=ready|missing-args|invalid-args|ui-only|planned|unavailable 直接告诉下游参数是否就绪(agent-ready 会校验必填项、字段类型、非对象 JSON 与未登记扩展字段),下游用 {{upstream.output.siteCapability.agentTool}}、{{upstream.output.siteCapability.invocation.callable}}、{{upstream.output.siteCapability.invocation.reason}} 等引用);apply 的 add_node 可直接传 capability 字段一键落节点(如 capability:"screen:EduSchedule"、"site:content.generate"、"style:compact");apply 的 run_node 可运行任意可运行节点:action:invoke 功能调用节点(执行其 action 与 args)、surface:screen 功能界面节点(输出界面上下文 {kind,label,route,path,params,mobileOnly,webOnly})、style:theme 画布样式节点(输出样式上下文 {kind,preset,label,nodeRadius,gridGap,hideMiniMap})、内容不为空的文本/脚本/图片/视频/音频/文件节点(输出内容上下文 {kind,title,text,chars} / {kind,title,url,prompt} / {kind,title,url,filename,mimeType,size},空内容节点返回失败)、通用工作节点 control/context/knowledge/document/data/tool/environment/app/agent/site:capability(输出节点上下文 {kind:"node",nodeType,title,label,group,description,fields,inputs,inputCount,value?,strategy?,siteCapability?}:fields 为解析上游模板后的配置字段,control:merge 会按 strategy=all|first|last|merge 算出 value,site:capability 附带全站能力目录元信息、解析后的 args 与 invocation 调用就绪度)与 AI 面板节点 ai-panel:*(输出面板上下文 {kind:"panel",nodeType,tab,title,label,group,description}),结果写回 runStatus/runSummary/runOutput 并推给下游;把上游 out 连线到下游目标端口(默认 in,合并汇聚为 a/b,智能体为 in/context)后,下游功能调用 args、功能界面 data.path/data.params、工作节点配置字段都可用 {{upstream.output.xxx}} 引用最近一路上游,或多路输入用 {{inputs.<目标端口>.output.xxx}} 精确引用对应入口的上游输出互不覆盖(如 capability:"{{upstream.output.capabilities.0.id}}"、path:"{{upstream.output.path}}"、params 里引用 {{upstream.output.params.week}}、query:"{{upstream.output.text}}"、path:"{{upstream.output.url}}"、site:capability 的 args 里引用 {{upstream.output.text}} 或 {{inputs.a.output.fields.content}}),功能界面节点的 data.path 与 data.params 均支持上游模板,data.params 支持 JSON 对象或 id=123&tab=2 查询串并拼入打开地址;apply 的 run_nodes({ nodeIds?: [...] , all?: true }) 一键运行节点链路:按节点间连线拓扑排序先跑上游再跑下游,自动补全所选节点的可运行上游(功能调用/功能界面/画布样式/全站能力节点、内容不为空的文本/脚本/图片/视频/音频/文件节点、工作节点与 AI 面板节点),返回 ran/succeeded/failed/results,不传 nodeIds 时需 all:true 运行整张画布全部可运行节点',
+        '用 { action: "capabilities", query?: "课表", kind?: "screen|site|panel|style|action|node", limit?: 40 } 检索(功能动作只列画布内可执行项);screen 含功能目录界面 screen:<route> 与全站页面 screen:web:<站内路径>(管理后台/设置/开发者/资讯等全站路由,只带 path+label、放进画布后 Web 端内嵌打开,路径里 :param 动态段须在 data.path 补成真实值、data.params 传查询参数);site 是全站能力目录 site:<能力ID>(来自 CAPABILITY_CATALOG,含 Agent 可调用工具与仅界面/规划中能力,可搜标题/说明/工具名/页面路径/状态),放进画布落成 site:capability 全站能力节点(data.capability=能力ID、data.args=JSON 参数,输出节点上下文并把目录元信息放到 siteCapability:{id,title,domain,domainLabel,status,statusLabel,agentTool,uiHref,inputFields,requiredFields,args,invocation:{callable,state,reason,tool,uiHref,args,missingRequiredFields,invalidFields,unknownFields},execution?:{ok,status,tool,args,data,error,invokedAt}},其中 invocation.state=ready|missing-args|invalid-args|ui-only|planned|unavailable 直接告诉下游参数是否就绪(agent-ready 会校验必填项、字段类型、非对象 JSON 与未登记扩展字段),execution 是真实调用 Agent 工具后的统一回执(参数被改动后旧结果自动失效),下游用 {{upstream.output.siteCapability.agentTool}}、{{upstream.output.siteCapability.invocation.callable}}、{{upstream.output.siteCapability.invocation.reason}}、{{upstream.output.siteCapability.execution.status}}、{{upstream.output.siteCapability.execution.data.xxx}} 等引用);apply 的 add_node 可直接传 capability 字段一键落节点(如 capability:"screen:EduSchedule"、"site:content.generate"、"style:compact");apply 的 run_node 可运行任意可运行节点:action:invoke 功能调用节点(执行其 action 与 args)、surface:screen 功能界面节点(输出界面上下文 {kind,label,route,path,params,mobileOnly,webOnly})、style:theme 画布样式节点(输出样式上下文 {kind,preset,label,nodeRadius,gridGap,hideMiniMap})、内容不为空的文本/脚本/图片/视频/音频/文件节点(输出内容上下文 {kind,title,text,chars} / {kind,title,url,prompt} / {kind,title,url,filename,mimeType,size},空内容节点返回失败)、通用工作节点 control/context/knowledge/document/data/tool/environment/app/agent/site:capability(输出节点上下文 {kind:"node",nodeType,title,label,group,description,fields,inputs,inputCount,value?,strategy?,siteCapability?}:fields 为解析上游模板后的配置字段,control:merge 会按 strategy=all|first|last|merge 算出 value,site:capability 附带全站能力目录元信息、解析后的 args 与 invocation 调用就绪度;参数就绪时 run_node 会真实调用其 Agent 工具并把结果写入 execution(ok/status/tool/args/data/error/invokedAt)并进入下游模板,未就绪时只输出能力上下文不报错)与 AI 面板节点 ai-panel:*(输出面板上下文 {kind:"panel",nodeType,tab,title,label,group,description}),结果写回 runStatus/runSummary/runOutput 并推给下游;把上游 out 连线到下游目标端口(默认 in,合并汇聚为 a/b,智能体为 in/context)后,下游功能调用 args、功能界面 data.path/data.params、工作节点配置字段都可用 {{upstream.output.xxx}} 引用最近一路上游,或多路输入用 {{inputs.<目标端口>.output.xxx}} 精确引用对应入口的上游输出互不覆盖(如 capability:"{{upstream.output.capabilities.0.id}}"、path:"{{upstream.output.path}}"、params 里引用 {{upstream.output.params.week}}、query:"{{upstream.output.text}}"、path:"{{upstream.output.url}}"、site:capability 的 args 里引用 {{upstream.output.text}} 或 {{inputs.a.output.fields.content}}),功能界面节点的 data.path 与 data.params 均支持上游模板,data.params 支持 JSON 对象或 id=123&tab=2 查询串并拼入打开地址;apply 的 run_nodes({ nodeIds?: [...] , all?: true }) 一键运行节点链路:按节点间连线拓扑排序先跑上游再跑下游,自动补全所选节点的可运行上游(功能调用/功能界面/画布样式/全站能力节点、内容不为空的文本/脚本/图片/视频/音频/文件节点、工作节点与 AI 面板节点),返回 ran/succeeded/failed/results;链路中参数就绪的 site:capability 节点会真实调用对应 Agent 工具并把 execution 传给下游,不传 nodeIds 时需 all:true 运行整张画布全部可运行节点',
     },
     types: CANVAS_NODE_SPECS.map((spec) => ({
       type: spec.type,
@@ -1111,9 +1114,44 @@ export const agentCanvasRoutes: FastifyPluginAsync = async (server) => {
         .send(error(resolved.status ?? 404, resolved.message ?? '画布不存在'))
     }
     const row = resolved.row
-    let applied: ReturnType<typeof applyCanvasAiOperations>
+    let applied: Awaited<ReturnType<typeof applyCanvasAiOperationsWithCapabilities>>
+    const invokeCanvasTool = async (
+      tool: string,
+      args: Record<string, unknown>,
+    ): Promise<unknown> => {
+      const resp = await aiServiceFetch(request, '/api/mcp/tools/call', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: tool, arguments: args }),
+        timeoutMs: 30_000,
+      })
+      const text = await resp.text().catch(() => '')
+      let payload: unknown = null
+      try {
+        payload = text ? JSON.parse(text) : null
+      } catch {
+        payload = null
+      }
+      if (!resp.ok) {
+        const record =
+          payload && typeof payload === 'object' && !Array.isArray(payload)
+            ? (payload as Record<string, unknown>)
+            : null
+        const detail =
+          (typeof record?.detail === 'string' && record.detail) ||
+          (typeof record?.message === 'string' && record.message) ||
+          (typeof record?.error === 'string' && record.error) ||
+          `HTTP ${resp.status}`
+        throw new Error(`调用工具 ${tool} 失败：${detail}`)
+      }
+      return payload
+    }
     try {
-      applied = applyCanvasAiOperations(normalizeCanvasDocument(row.document), operations)
+      applied = await applyCanvasAiOperationsWithCapabilities(
+        normalizeCanvasDocument(row.document),
+        operations,
+        invokeCanvasTool,
+      )
     } catch (err) {
       if (err instanceof CanvasAiOperationError) {
         return reply.status(400).send(error(400, err.message))

@@ -7,7 +7,9 @@
 import type { ReactNode } from 'react'
 import { Play } from 'lucide-react'
 import { Button, Input, NativeSelect, Textarea } from '@ihui/ui-react'
+import { callCanvasSiteCapabilityTool } from '@ihui/api-client'
 import {
+  CANVAS_SITE_CAPABILITY_NODE_TYPE,
   CANVAS_STYLE_NODE_TYPE,
   canvasConfigFieldsOf,
   canvasNodeRunLabelOf,
@@ -42,6 +44,7 @@ export function CanvasWorkNodeBody({
   const spec = getCanvasNodeSpec(node.type)
   const fields = canvasConfigFieldsOf(node.type)
   const isStyleNode = node.type === CANVAS_STYLE_NODE_TYPE
+  const isSiteCapabilityNode = node.type === CANVAS_SITE_CAPABILITY_NODE_TYPE
   const runnable = isCanvasRunnableNode(node)
   const runStatus = String(node.data.runStatus ?? '')
   const runSummary = typeof node.data.runSummary === 'string' ? node.data.runSummary.trim() : ''
@@ -53,10 +56,13 @@ export function CanvasWorkNodeBody({
     ? `canvas-style-run-summary-${node.id}`
     : `canvas-node-context-run-summary-${node.id}`
 
-  const runNode = () => {
+  const runNode = async () => {
+    if (isSiteCapabilityNode && runStatus === 'running') return
     try {
       if (isStyleNode) store.runStyleNode(node.id)
-      else store.runNodeContext(node.id)
+      else if (isSiteCapabilityNode) {
+        await store.invokeSiteCapabilityNode(node.id, callCanvasSiteCapabilityTool)
+      } else store.runNodeContext(node.id)
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
       store.setNodeData(
@@ -96,7 +102,8 @@ export function CanvasWorkNodeBody({
         data-testid={runTestId}
         data-run-status={runStatus || 'idle'}
         aria-label={runLabel}
-        onClick={runNode}
+        disabled={isSiteCapabilityNode && runStatus === 'running'}
+        onClick={() => void runNode()}
         className="nodrag nopan w-fit"
       >
         <Play className="h-3 w-3" />

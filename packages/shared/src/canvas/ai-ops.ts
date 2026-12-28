@@ -39,6 +39,14 @@ import {
 } from './constants'
 import { canvasStyleContextOf, type CanvasStyleContext } from './style-presets'
 import {
+  canvasSiteCapabilityInvocationOf,
+  invokeCanvasSiteCapability,
+  type CanvasCapabilityToolInvoker,
+  type CanvasSiteCapabilityContext,
+  type CanvasSiteCapabilityExecution,
+  type CanvasSiteCapabilityInvocation,
+} from './site-capability'
+import {
   canvasContentContextOf,
   canvasContentEmptyMessageOf,
   canvasContentKindLabelOf,
@@ -989,6 +997,178 @@ export function runCanvasNodeContext(
   }
 }
 
+/** 全站能力节点发起真实工具调用前的参数准备结果 */
+export interface CanvasSiteCapabilityInvocationPlan {
+  ok: boolean
+  nodeId: string
+  capabilityId: string
+  title: string
+  tool: string
+  args: Record<string, unknown>
+  invocation: CanvasSiteCapabilityInvocation | null
+  reason: string
+}
+
+/** 全站能力节点一次运行的结果(真实调用成功/失败,或未就绪时回退输出能力上下文) */
+export interface CanvasSiteCapabilityRunOutcome extends CanvasNodeContextRunOutcome {
+  execution?: CanvasSiteCapabilityExecution
+  capability?: CanvasSiteCapabilityContext
+}
+
+/**
+ * 解析全站能力节点的已解析参数并判断是否可以真实调用工具。
+ * 参数缺失/非法/仅界面能力/模板无法解析时返回 ok=false 与中文原因,不抛业务错,由调用方决定回退输出上下文。
+ */
+export function prepareCanvasSiteCapabilityInvocation(
+  input: CanvasDocument,
+  nodeId: string,
+): CanvasSiteCapabilityInvocationPlan {
+  const document = normalizeCanvasDocument(input)
+  const node = document.nodes.find((item) => item.id === nodeId)
+  if (!node) throw new CanvasAiOperationError(`节点不存在: ${nodeId}`)
+  if (node.type !== CANVAS_SITE_CAPABILITY_NODE_TYPE) {
+    throw new CanvasAiOperationError(
+      `节点 ${nodeId} 不是全站能力节点(${CANVAS_SITE_CAPABILITY_NODE_TYPE})，当前类型: ${node.type}`,
+    )
+  }
+  const capabilityId = trimmed(node.data?.capability)
+  let context: CanvasNodeContext | null = null
+  let templateError = ''
+  try {
+    context = canvasNodeContextOf(node, { resolveTemplates: true })
+  } catch (error) {
+    if (!(error instanceof CanvasUpstreamTemplateError)) throw error
+    templateError = error.message
+  }
+  const site = context?.kind === 'node' ? context.siteCapability : undefined
+  const invocation = site?.invocation ?? null
+  const title = site?.title ?? capabilityId ?? node.title?.trim() ?? ''
+  if (!site || !invocation) {
+    return {
+      ok: false,
+      nodeId,
+      capabilityId,
+      title,
+      tool: '',
+      args: {},
+      invocation: null,
+      reason: templateError || '未登记的全站能力',
+    }
+  }
+  if (!invocation.callable || invocation.state !== 'ready' || !invocation.tool) {
+    return {
+      ok: false,
+      nodeId,
+      capabilityId,
+      title,
+      tool: '',
+      args: {},
+      invocation,
+      reason: invocation.reason || '当前能力没有可调用的 Agent 工具',
+    }
+  }
+  const args = asRecord(site.args) ?? asRecord(invocation.args) ?? {}
+  return {
+    ok: true,
+    nodeId,
+    capabilityId,
+    title,
+    tool: invocation.tool,
+    args,
+    invocation,
+    reason: '',
+  }
+}
+
+/**
+ * 把一次全站能力工具调用的执行结果写回节点:保存 capabilityExecution、重新计算含 execution 的能力上下文、
+ * 更新运行摘要/状态/错误,并把结果作为 upstreamOutput 推给下游节点。
+ */
+export function recordCanvasSiteCapabilityExecution(
+  input: CanvasDocument,
+  nodeId: string,
+  execution: CanvasSiteCapabilityExecution,
+): CanvasSiteCapabilityRunOutcome {
+  const document = normalizeCanvasDocument(input)
+  const node = document.nodes.find((item) => item.id === nodeId)
+  if (!node) throw new CanvasAiOperationError(`节点不存在: ${nodeId}`)
+  if (node.type !== CANVAS_SITE_CAPABILITY_NODE_TYPE) {
+    throw new CanvasAiOperationError(
+      `节点 ${nodeId} 不是全站能力节点(${CANVAS_SITE_CAPABILITY_NODE_TYPE})，当前类型: ${node.type}`,
+    )
+  }
+  let nextDoc = updateCanvasNode(document, nodeId, {
+    data: { capabilityExecution: execution },
+  })
+  const updated = nextDoc.nodes.find((item) => item.id === nodeId)
+  let context: CanvasNodeContext | null = null
+  let contextError = ''
+  try {
+    context = updated ? canvasNodeContextOf(updated, { resolveTemplates: true }) : null
+    if (!context && updated) contextError = canvasNodeContextEmptyMessageOf(updated)
+  } catch (error) {
+    if (!(error instanceof CanvasUpstreamTemplateError)) throw error
+    contextError = error.message
+  }
+  const ok = Boolean(context) && execution.ok
+  const errorMessage = !context
+    ? contextError || '能力上下文不可用'
+    : execution.ok
+      ? ''
+      : execution.error || '能力调用失败'
+  const summary = context ? canvasNodeContextRunSummaryOf(context) : `输出失败：${errorMessage}`
+  const finishedAt = execution.invokedAt || new Date().toISOString()
+  nextDoc = updateCanvasNode(nextDoc, nodeId, {
+    data: {
+      runStatus: ok ? 'success' : 'error',
+      runSummary: summary,
+      runOutput: context ?? null,
+      runError: ok ? '' : errorMessage,
+      lastRunAt: finishedAt,
+    },
+  })
+  nextDoc = pushCanvasUpstreamOutput(nextDoc, nodeId, {
+    action: node.type,
+    ok,
+    summary,
+    output: safePropagationOutput(context),
+    at: finishedAt,
+  })
+  const capability =
+    context?.kind === 'node' && context.siteCapability ? context.siteCapability : undefined
+  return {
+    ok,
+    nodeId,
+    action: node.type,
+    status: ok ? 'success' : 'error',
+    summary,
+    execution,
+    ...(capability ? { capability } : {}),
+    ...(context ? { context } : { error: errorMessage }),
+    document: nextDoc,
+  }
+}
+
+/**
+ * 运行全站能力节点:参数就绪时通过调用器真实执行对应 Agent 工具并写回结果;
+ * 未就绪(缺参/非法/仅界面/模板错误)时回退输出能力上下文与就绪度,保持旧行为不报错。
+ */
+export async function runCanvasSiteCapabilityNode(
+  input: CanvasDocument,
+  nodeId: string,
+  invoke: CanvasCapabilityToolInvoker,
+  options: { now?: () => string } = {},
+): Promise<CanvasSiteCapabilityRunOutcome> {
+  const plan = prepareCanvasSiteCapabilityInvocation(input, nodeId)
+  if (!plan.ok) return runCanvasNodeContext(input, nodeId)
+  const execution = await invokeCanvasSiteCapability(
+    { tool: plan.tool, args: plan.args },
+    invoke,
+    options,
+  )
+  return recordCanvasSiteCapabilityExecution(input, nodeId, execution)
+}
+
 /** 节点运行/输出上下文按钮的统一文案(Web / RN 共用,避免各写一套判断) */
 export function canvasNodeRunLabelOf(
   node:
@@ -1000,7 +1180,11 @@ export function canvasNodeRunLabelOf(
   if (node.type === CANVAS_ACTION_NODE_TYPE) return '运行功能调用'
   if (node.type === CANVAS_SURFACE_NODE_TYPE) return '输出界面上下文'
   if (node.type === CANVAS_STYLE_NODE_TYPE) return '输出样式上下文'
-  if (node.type === CANVAS_SITE_CAPABILITY_NODE_TYPE) return '输出能力上下文'
+  if (node.type === CANVAS_SITE_CAPABILITY_NODE_TYPE) {
+    const data = node.data ?? {}
+    const invocation = canvasSiteCapabilityInvocationOf(data.capability, data.args)
+    return invocation.callable && invocation.state === 'ready' ? '调用能力' : '输出能力上下文'
+  }
   if (isCanvasContentNodeType(node.type)) return `输出${canvasContentKindLabelOf(node.type)}上下文`
   if (isAiPanelNodeType(node.type)) return '输出面板上下文'
   if (isCanvasNodeContextType(node.type)) return '输出节点上下文'
@@ -1051,21 +1235,11 @@ export interface CanvasNodeChainRunOutcome {
   document: CanvasDocument
 }
 
-/**
- * 一键运行画布节点链路（Web 多选整理条、RN 选中操作条与 AI run_nodes 共用同一份实现）。
- *
- * 目标节点 = 种子里的可运行节点（功能调用 / 功能界面 / 画布样式，或内容不为空的文本/脚本/图片/视频/音频/文件节点）及其沿连线向上的可运行上游；
- * 不传种子时取整张画布所有可运行节点。运行顺序按节点间连线拓扑排序（上游先跑、下游后跑），
- * 每跑完一个节点立刻用最新文档继续，保证下游拿到上游刚推送的 upstreamOutput；
- * 环形依赖兜底按文档里的节点顺序各跑一次，同一个节点一次链路里只跑一次。
- * 没有任何可运行节点时抛 CanvasAiOperationError；单个节点失败不中断后续节点，
- * 但 outcome.ok 为 false 且对应结果带 error。
- */
-export function runCanvasNodeChain(
+/** 计算链路运行的目标节点集合与上游→下游拓扑顺序(同步链路与带全站能力调用的异步链路共用) */
+function canvasNodeChainPlanOf(
   input: CanvasDocument,
   seedNodeIds?: readonly string[],
-  options: CanvasAiApplyOptions = {},
-): CanvasNodeChainRunOutcome {
+): { initial: CanvasDocument; order: string[] } {
   const initial = normalizeCanvasDocument(input)
   const nodeById = new Map(initial.nodes.map((node) => [node.id, node]))
   const seeds = seedNodeIds?.filter((id) => Boolean(id?.trim())) ?? []
@@ -1133,14 +1307,51 @@ export function runCanvasNodeChain(
   for (const id of pending) {
     if (!order.includes(id)) order.push(id)
   }
+  return { initial, order }
+}
 
+/**
+ * 一键运行画布节点链路（Web 多选整理条、RN 选中操作条与 AI run_nodes 共用同一份实现）。
+ *
+ * 目标节点 = 种子里的可运行节点（功能调用 / 功能界面 / 画布样式，或内容不为空的文本/脚本/图片/视频/音频/文件节点）及其沿连线向上的可运行上游；
+ * 不传种子时取整张画布所有可运行节点。运行顺序按节点间连线拓扑排序（上游先跑、下游后跑），
+ * 每跑完一个节点立刻用最新文档继续，保证下游拿到上游刚推送的 upstreamOutput；
+ * 环形依赖兜底按文档里的节点顺序各跑一次，同一个节点一次链路里只跑一次。
+ * 没有任何可运行节点时抛 CanvasAiOperationError；单个节点失败不中断后续节点，
+ * 但 outcome.ok 为 false 且对应结果带 error。
+ */
+export function runCanvasNodeChain(
+  input: CanvasDocument,
+  seedNodeIds?: readonly string[],
+  options: CanvasAiApplyOptions = {},
+): CanvasNodeChainRunOutcome {
+  const { initial, order } = canvasNodeChainPlanOf(input, seedNodeIds)
   let document = initial
   const results: CanvasNodeChainStepResult[] = []
   for (const nodeId of order) {
-    const node = document.nodes.find((item) => item.id === nodeId)
-    if (!node) {
-      const message = `节点不存在或已被上游操作删除: ${nodeId}`
-      results.push({
+    const step = runCanvasNodeChainStep(document, nodeId, options)
+    document = step.document
+    results.push(step.result)
+  }
+  return {
+    ok: results.length > 0 && results.every((item) => item.ok),
+    results,
+    document,
+  }
+}
+
+/** 同步链路里运行单个节点(全站能力节点在这里只输出上下文,真实调用走异步链路/专用函数) */
+function runCanvasNodeChainStep(
+  document: CanvasDocument,
+  nodeId: string,
+  options: CanvasAiApplyOptions,
+): { result: CanvasNodeChainStepResult; document: CanvasDocument } {
+  const node = document.nodes.find((item) => item.id === nodeId)
+  if (!node) {
+    const message = `节点不存在或已被上游操作删除: ${nodeId}`
+    return {
+      document,
+      result: {
         nodeId,
         nodeType: '',
         action: '',
@@ -1148,14 +1359,15 @@ export function runCanvasNodeChain(
         status: 'error',
         summary: `运行失败：${message}`,
         error: message,
-      })
-      continue
+      },
     }
-    try {
-      if (isCanvasContentNodeType(node.type)) {
-        const outcome = runCanvasContentNode(document, nodeId)
-        document = outcome.document
-        results.push({
+  }
+  try {
+    if (isCanvasContentNodeType(node.type)) {
+      const outcome = runCanvasContentNode(document, nodeId)
+      return {
+        document: outcome.document,
+        result: {
           nodeId: outcome.nodeId,
           nodeType: node.type,
           action: node.type,
@@ -1164,13 +1376,14 @@ export function runCanvasNodeChain(
           summary: outcome.summary,
           ...(outcome.context ? { context: outcome.context } : {}),
           ...(outcome.error ? { error: outcome.error } : {}),
-        })
-        continue
+        },
       }
-      if (node.type === CANVAS_SURFACE_NODE_TYPE) {
-        const outcome = runCanvasSurfaceNode(document, nodeId)
-        document = outcome.document
-        results.push({
+    }
+    if (node.type === CANVAS_SURFACE_NODE_TYPE) {
+      const outcome = runCanvasSurfaceNode(document, nodeId)
+      return {
+        document: outcome.document,
+        result: {
           nodeId: outcome.nodeId,
           nodeType: node.type,
           action: 'surface',
@@ -1179,13 +1392,14 @@ export function runCanvasNodeChain(
           summary: outcome.summary,
           ...(outcome.context ? { context: outcome.context } : {}),
           ...(outcome.error ? { error: outcome.error } : {}),
-        })
-        continue
+        },
       }
-      if (node.type === CANVAS_STYLE_NODE_TYPE) {
-        const outcome = runCanvasStyleNode(document, nodeId)
-        document = outcome.document
-        results.push({
+    }
+    if (node.type === CANVAS_STYLE_NODE_TYPE) {
+      const outcome = runCanvasStyleNode(document, nodeId)
+      return {
+        document: outcome.document,
+        result: {
           nodeId: outcome.nodeId,
           nodeType: node.type,
           action: 'style',
@@ -1194,11 +1408,92 @@ export function runCanvasNodeChain(
           summary: outcome.summary,
           ...(outcome.context ? { context: outcome.context } : {}),
           ...(outcome.error ? { error: outcome.error } : {}),
-        })
-        continue
+        },
       }
-      if (isCanvasNodeContextType(node.type)) {
-        const outcome = runCanvasNodeContext(document, nodeId)
+    }
+    if (isCanvasNodeContextType(node.type)) {
+      const outcome = runCanvasNodeContext(document, nodeId)
+      return {
+        document: outcome.document,
+        result: {
+          nodeId: outcome.nodeId,
+          nodeType: node.type,
+          action: outcome.action,
+          ok: outcome.ok,
+          status: outcome.status,
+          summary: outcome.summary,
+          ...(outcome.context ? { context: outcome.context } : {}),
+          ...(outcome.error ? { error: outcome.error } : {}),
+        },
+      }
+    }
+    const outcome = runCanvasActionNode(document, nodeId, {
+      ...options,
+      runningNodeIds: options.runningNodeIds ?? [],
+    })
+    return {
+      document: outcome.document,
+      result: {
+        nodeId: outcome.nodeId,
+        nodeType: node.type,
+        action: outcome.action,
+        ok: outcome.ok,
+        status: outcome.status,
+        summary: outcome.summary,
+        ...(outcome.error ? { error: outcome.error } : {}),
+      },
+    }
+  } catch (error) {
+    if (!(error instanceof CanvasAiOperationError)) throw error
+    const action =
+      node.type === CANVAS_ACTION_NODE_TYPE
+        ? trimmed(node.data?.action)
+        : node.type === CANVAS_SURFACE_NODE_TYPE
+          ? 'surface'
+          : node.type === CANVAS_STYLE_NODE_TYPE
+            ? 'style'
+            : node.type
+    return {
+      document,
+      result: {
+        nodeId,
+        nodeType: node.type,
+        action,
+        ok: false,
+        status: 'error',
+        summary: `运行失败：${error.message}`,
+        error: error.message,
+      },
+    }
+  }
+}
+
+/**
+ * 带全站能力真实调用的异步链路运行:
+ * 与 runCanvasNodeChain 共用目标计算/拓扑排序/单节点执行;遇到参数已就绪的 site:capability 节点时,
+ * 通过调用器真的调用对应 Agent 工具并把执行结果写回节点(下游可读 {{upstream.output.siteCapability.execution...}});
+ * 未就绪的能力节点回退输出能力上下文与就绪度,其余节点行为与同步链路完全一致。
+ */
+export async function runCanvasNodeChainWithCapabilities(
+  input: CanvasDocument,
+  seedNodeIds: readonly string[] | undefined,
+  invoke: CanvasCapabilityToolInvoker,
+  options: CanvasAiApplyOptions & { now?: () => string } = {},
+): Promise<CanvasNodeChainRunOutcome> {
+  const { initial, order } = canvasNodeChainPlanOf(input, seedNodeIds)
+  let document = initial
+  const results: CanvasNodeChainStepResult[] = []
+  for (const nodeId of order) {
+    const node = document.nodes.find((item) => item.id === nodeId)
+    if (node && node.type === CANVAS_SITE_CAPABILITY_NODE_TYPE) {
+      const plan = prepareCanvasSiteCapabilityInvocation(document, nodeId)
+      if (plan.ok) {
+        const execution = await invokeCanvasSiteCapability(
+          { tool: plan.tool, args: plan.args },
+          invoke,
+          options.now ? { now: options.now } : {},
+        )
+        const outcome = recordCanvasSiteCapabilityExecution(document, nodeId, execution)
         document = outcome.document
         results.push({
           nodeId: outcome.nodeId,
@@ -1212,40 +1507,10 @@ export function runCanvasNodeChain(
         })
         continue
       }
-      const outcome = runCanvasActionNode(document, nodeId, {
-        ...options,
-        runningNodeIds: options.runningNodeIds ?? [],
-      })
-      document = outcome.document
-      results.push({
-        nodeId: outcome.nodeId,
-        nodeType: node.type,
-        action: outcome.action,
-        ok: outcome.ok,
-        status: outcome.status,
-        summary: outcome.summary,
-        ...(outcome.error ? { error: outcome.error } : {}),
-      })
-    } catch (error) {
-      if (!(error instanceof CanvasAiOperationError)) throw error
-      const action =
-        node.type === CANVAS_ACTION_NODE_TYPE
-          ? trimmed(node.data?.action)
-          : node.type === CANVAS_SURFACE_NODE_TYPE
-            ? 'surface'
-            : node.type === CANVAS_STYLE_NODE_TYPE
-              ? 'style'
-              : node.type
-      results.push({
-        nodeId,
-        nodeType: node.type,
-        action,
-        ok: false,
-        status: 'error',
-        summary: `运行失败：${error.message}`,
-        error: error.message,
-      })
     }
+    const step = runCanvasNodeChainStep(document, nodeId, options)
+    document = step.document
+    results.push(step.result)
   }
   return {
     ok: results.length > 0 && results.every((item) => item.ok),
@@ -1516,6 +1781,106 @@ export function applyCanvasAiOperations(
       )
     }
   })
+  return { document, results }
+}
+
+/**
+ * 带全站能力真实调用的 AI 操作执行器(API/AI 工具调用链使用):
+ * 逐条执行 operations;普通操作直接复用 applyCanvasAiOperations 的单操作执行保持完全一致,
+ * run_node 命中 site:capability 节点时真实调用其 Agent 工具并写回 execution,
+ * run_nodes 走带能力调用的异步链路(链路中任一就绪的全站能力节点都会被真实调用)。
+ */
+export async function applyCanvasAiOperationsWithCapabilities(
+  input: CanvasDocument,
+  rawOperations: readonly unknown[],
+  invoke: CanvasCapabilityToolInvoker,
+  options: CanvasAiApplyOptions & { now?: () => string } = {},
+): Promise<{ document: CanvasDocument; results: CanvasAiOperationResult[] }> {
+  if (!Array.isArray(rawOperations) || rawOperations.length === 0) {
+    throw new CanvasAiOperationError('operations 必须是非空数组')
+  }
+  let document = normalizeCanvasDocument(input)
+  const results: CanvasAiOperationResult[] = []
+  for (let index = 0; index < rawOperations.length; index++) {
+    const raw = rawOperations[index]
+    const op = asRecord(raw)
+    const kind = trimmed(op?.op)
+    if (!op || !kind) {
+      throw new CanvasAiOperationError(`第 ${index + 1} 个操作缺少 op 名称`)
+    }
+    try {
+      if (kind === 'run_node') {
+        const targetId = trimmed(op.nodeId)
+        const targetNode = document.nodes.find((item) => item.id === targetId)
+        if (targetNode?.type === CANVAS_SITE_CAPABILITY_NODE_TYPE) {
+          const outcome = await runCanvasSiteCapabilityNode(
+            document,
+            targetId,
+            invoke,
+            options.now ? { now: options.now } : {},
+          )
+          document = outcome.document
+          results.push({
+            index,
+            op: kind,
+            nodeId: outcome.nodeId,
+            action: outcome.action,
+            ok: outcome.ok,
+            status: outcome.status,
+            summary: outcome.summary,
+            ...(outcome.context ? { context: outcome.context } : {}),
+            ...(outcome.execution ? { execution: outcome.execution } : {}),
+            ...(outcome.error ? { error: outcome.error } : {}),
+          })
+          continue
+        }
+      }
+      if (kind === 'run_nodes') {
+        const requestedIds = Array.isArray(op.nodeIds)
+          ? op.nodeIds.map((id) => trimmed(id)).filter((id): id is string => Boolean(id))
+          : []
+        const runAll = op.all === true
+        if (requestedIds.length === 0 && !runAll) {
+          throw new CanvasAiOperationError(
+            'run_nodes 需要 nodeIds（可运行节点 ID 数组）或 all:true（运行整张画布可运行节点）',
+          )
+        }
+        const outcome = await runCanvasNodeChainWithCapabilities(
+          document,
+          runAll && requestedIds.length === 0 ? undefined : requestedIds,
+          invoke,
+          {
+            runDepth: (options.runDepth ?? 0) + 1,
+            runningNodeIds: options.runningNodeIds ?? [],
+            maxRunDepth: options.maxRunDepth,
+            ...(options.now ? { now: options.now } : {}),
+          },
+        )
+        document = outcome.document
+        results.push({
+          index,
+          op: kind,
+          ok: outcome.ok,
+          ran: outcome.results.length,
+          succeeded: outcome.results.filter((item) => item.ok).length,
+          failed: outcome.results.filter((item) => !item.ok).length,
+          results: outcome.results,
+        })
+        continue
+      }
+      const delegated = applyCanvasAiOperations(document, [raw], options)
+      document = delegated.document
+      results.push({ ...delegated.results[0], index, op: kind })
+    } catch (error) {
+      if (error instanceof CanvasAiOperationError) {
+        const message = error.message.replace(/^第 1 个操作/, `第 ${index + 1} 个操作`)
+        throw new CanvasAiOperationError(message)
+      }
+      throw new CanvasAiOperationError(
+        `第 ${index + 1} 个操作(${kind})失败: ${error instanceof Error ? error.message : String(error)}`,
+      )
+    }
+  }
   return { document, results }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

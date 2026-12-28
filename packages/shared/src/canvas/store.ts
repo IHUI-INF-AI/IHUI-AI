@@ -4,9 +4,12 @@
 
 import { CANVAS_HISTORY_LIMIT, CANVAS_MAX_TITLE_LENGTH } from './constants'
 import {
+  prepareCanvasSiteCapabilityInvocation,
+  recordCanvasSiteCapabilityExecution,
   runCanvasActionNode,
   runCanvasContentNode,
   runCanvasNodeChain,
+  runCanvasNodeChainWithCapabilities,
   runCanvasNodeContext,
   runCanvasStyleNode,
   runCanvasSurfaceNode,
@@ -14,9 +17,11 @@ import {
   type CanvasContentNodeRunOutcome,
   type CanvasNodeChainRunOutcome,
   type CanvasNodeContextRunOutcome,
+  type CanvasSiteCapabilityRunOutcome,
   type CanvasStyleNodeRunOutcome,
   type CanvasSurfaceNodeRunOutcome,
 } from './ai-ops'
+import { invokeCanvasSiteCapability, type CanvasCapabilityToolInvoker } from './site-capability'
 import {
   alignCanvasNodes,
   autoLayoutCanvasNodes,
@@ -387,6 +392,40 @@ export class CanvasStore {
     return outcome
   }
 
+  /**
+   * 运行全站能力节点:参数就绪时真实调用对应 Agent 工具并把执行结果写回节点与下游,
+   * 未就绪时回退输出能力上下文;执行中显示 running,整次调用(含执行中状态)只产生一条撤销记录。
+   */
+  async invokeSiteCapabilityNode(
+    nodeId: string,
+    invoke: CanvasCapabilityToolInvoker,
+  ): Promise<CanvasSiteCapabilityRunOutcome> {
+    const plan = prepareCanvasSiteCapabilityInvocation(this.state.doc, nodeId)
+    if (!plan.ok) return this.runNodeContext(nodeId)
+    this.beginTransaction()
+    try {
+      this.mutate(
+        (doc) =>
+          updateCanvasNodeData(doc, nodeId, {
+            runStatus: 'running',
+            runSummary: `正在调用能力：${plan.title}（${plan.tool}）`,
+            runError: '',
+            lastRunAt: new Date().toISOString(),
+          }),
+        { history: false },
+      )
+      const execution = await invokeCanvasSiteCapability(
+        { tool: plan.tool, args: plan.args },
+        invoke,
+      )
+      const outcome = recordCanvasSiteCapabilityExecution(this.state.doc, nodeId, execution)
+      this.mutate(() => outcome.document, { history: false })
+      return outcome
+    } finally {
+      this.endTransaction()
+    }
+  }
+
   /** 输出「文本/脚本/图片/视频/音频/文件」内容节点的上下文:写回节点并推给下游,整次输出只产生一条撤销记录 */
   runContentNode(nodeId: string): CanvasContentNodeRunOutcome {
     const outcome = runCanvasContentNode(this.state.doc, nodeId)
@@ -397,6 +436,16 @@ export class CanvasStore {
   /** 一键运行节点链路:按上游→下游顺序运行所选节点及其可运行上游,整次只产生一条撤销记录 */
   runNodeChain(nodeIds?: readonly string[]): CanvasNodeChainRunOutcome {
     const outcome = runCanvasNodeChain(this.state.doc, nodeIds)
+    if (outcome.document !== this.state.doc) this.commit(outcome.document)
+    return outcome
+  }
+
+  /** 带全站能力真实调用的一键链路运行:就绪的 site:capability 节点会调用 Agent 工具并写回执行结果 */
+  async runNodeChainWithCapabilities(
+    nodeIds: readonly string[] | undefined,
+    invoke: CanvasCapabilityToolInvoker,
+  ): Promise<CanvasNodeChainRunOutcome> {
+    const outcome = await runCanvasNodeChainWithCapabilities(this.state.doc, nodeIds, invoke)
     if (outcome.document !== this.state.doc) this.commit(outcome.document)
     return outcome
   }

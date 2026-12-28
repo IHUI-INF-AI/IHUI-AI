@@ -20,7 +20,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { AppState, PanResponder, ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { GestureResponderEvent, LayoutChangeEvent } from 'react-native'
 import Svg, { Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg'
-import { fetchApi } from '@ihui/api-client'
+import { callCanvasSiteCapabilityTool, fetchApi } from '@ihui/api-client'
 import { PageShell, getTokens } from '@ihui/rn-app'
 import { Button, cardSurface, cardSurfaceRaised, Input } from '@ihui/ui-native'
 import {
@@ -33,6 +33,7 @@ import {
 } from '@ihui/design-tokens'
 import {
   CANVAS_GRID_GAP,
+  CANVAS_SITE_CAPABILITY_NODE_TYPE,
   CANVAS_STYLE_NODE_TYPE,
   CANVAS_SURFACE_NODE_TYPE,
   CanvasSyncController,
@@ -236,7 +237,7 @@ export function AgentCanvasScreen({ onClose }: { onClose?: () => void } = {}) {
     setConnectFromIdState(id)
   }, [])
 
-  const [canvasSize, setCanvasSize] = useState({ width: rnSpacing.none, height: rnSpacing.none})
+  const [canvasSize, setCanvasSize] = useState({ width: rnSpacing.none, height: rnSpacing.none })
   const canvasSizeRef = useRef(canvasSize)
   canvasSizeRef.current = canvasSize
   const canvasRef = useRef<View>(null)
@@ -987,7 +988,16 @@ export function AgentCanvasScreen({ onClose }: { onClose?: () => void } = {}) {
                   <Button
                     variant="outline"
                     size="sm"
-                    onPress={() => store.runNodeContext(selectedNode.id)}
+                    onPress={() => {
+                      if (selectedNode.type === CANVAS_SITE_CAPABILITY_NODE_TYPE) {
+                        void store.invokeSiteCapabilityNode(
+                          selectedNode.id,
+                          callCanvasSiteCapabilityTool,
+                        )
+                      } else {
+                        store.runNodeContext(selectedNode.id)
+                      }
+                    }}
                   >
                     {canvasNodeRunLabelOf(selectedNode)}
                   </Button>
@@ -996,7 +1006,12 @@ export function AgentCanvasScreen({ onClose }: { onClose?: () => void } = {}) {
                   <Button
                     variant="outline"
                     size="sm"
-                    onPress={() => store.runNodeChain([selectedNode.id])}
+                    onPress={() => {
+                      void store.runNodeChainWithCapabilities(
+                        [selectedNode.id],
+                        callCanvasSiteCapabilityTool,
+                      )
+                    }}
                   >
                     运行链路
                   </Button>

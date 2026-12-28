@@ -67,11 +67,29 @@ export interface CanvasSiteCapabilityInvocation {
   readonly unknownFields: readonly string[]
 }
 
-/** 全站能力节点输出上下文:目录元信息 + 已解析的节点调用参数 + 调用就绪度 */
+/** 全站能力节点一次真实调用(Agent/MCP 工具)的执行结果 */
+export interface CanvasSiteCapabilityExecution {
+  readonly ok: boolean
+  readonly status: 'success' | 'error'
+  readonly tool: string
+  readonly args: Record<string, unknown>
+  readonly data: unknown
+  readonly error: string
+  readonly invokedAt: string
+}
+
+/** 全站能力节点输出上下文:目录元信息 + 已解析的节点调用参数 + 调用就绪度 + 最近一次调用结果 */
 export interface CanvasSiteCapabilityContext extends CanvasSiteCapabilityInfo {
   readonly args: unknown
   readonly invocation: CanvasSiteCapabilityInvocation
+  readonly execution?: CanvasSiteCapabilityExecution
 }
+
+/** 由调用端(Web / RN / API)提供的工具执行器:入参为工具名与解析后的参数对象,返回工具原始回执 */
+export type CanvasCapabilityToolInvoker = (
+  tool: string,
+  args: Record<string, unknown>,
+) => Promise<unknown>
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -303,17 +321,140 @@ export function canvasSiteCapabilityInvocationOf(
   }
 }
 
-/** 组装全站能力节点上下文;找不到能力目录条目时返回 null */
+function sameJsonValue(left: unknown, right: unknown): boolean {
+  if (left === right) return true
+  if (Array.isArray(left) && Array.isArray(right)) {
+    return (
+      left.length === right.length && left.every((item, index) => sameJsonValue(item, right[index]))
+    )
+  }
+  if (isPlainRecord(left) && isPlainRecord(right)) {
+    const leftKeys = Object.keys(left).sort()
+    const rightKeys = Object.keys(right).sort()
+    return (
+      leftKeys.length === rightKeys.length &&
+      leftKeys.every(
+        (key, index) => key === rightKeys[index] && sameJsonValue(left[key], right[key]),
+      )
+    )
+  }
+  return false
+}
+
+/** 工具调用执行结果是否与当前能力节点参数匹配(参数被改动后旧结果自动失效) */
+function executionMatchesInvocation(
+  execution: CanvasSiteCapabilityExecution | undefined,
+  invocation: CanvasSiteCapabilityInvocation,
+): execution is CanvasSiteCapabilityExecution {
+  if (!execution || !invocation.callable || !invocation.tool) return false
+  if (execution.tool !== invocation.tool) return false
+  const args = isPlainRecord(invocation.args) ? invocation.args : {}
+  return sameJsonValue(execution.args, args)
+}
+
+/** 把 MCP 工具/接口回执归一为画布全站能力节点的执行结果 */
+export function canvasSiteCapabilityExecutionFromToolResult(
+  tool: string,
+  args: Record<string, unknown>,
+  rawResult: unknown,
+  invokedAt: string = new Date().toISOString(),
+): CanvasSiteCapabilityExecution {
+  const record = isPlainRecord(rawResult) ? rawResult : null
+  const failed = !record || record.ok === false
+  const errorText =
+    failed && record
+      ? typeof record.error === 'string' && record.error.trim()
+        ? record.error.trim()
+        : typeof record.message === 'string' && record.message.trim()
+          ? record.message.trim()
+          : typeof record.errorCode === 'string' && record.errorCode.trim()
+            ? `工具 ${tool} 调用失败（${record.errorCode.trim()}）`
+            : `工具 ${tool} 调用失败`
+      : failed
+        ? `工具 ${tool} 返回为空`
+        : ''
+  return {
+    ok: !failed,
+    status: failed ? 'error' : 'success',
+    tool,
+    args,
+    data: rawResult,
+    error: errorText,
+    invokedAt,
+  }
+}
+
+/**
+ * 执行一次全站能力工具调用并归一结果。
+ * 调用器抛出的网络/权限错误会落成 status=error 的执行结果,不向 UI 冒泡未捕获异常。
+ */
+export async function invokeCanvasSiteCapability(
+  request: { tool: string; args: Record<string, unknown> },
+  invoke: CanvasCapabilityToolInvoker,
+  options: { now?: () => string } = {},
+): Promise<CanvasSiteCapabilityExecution> {
+  const now = options.now ?? (() => new Date().toISOString())
+  try {
+    const raw = await invoke(request.tool, request.args)
+    return canvasSiteCapabilityExecutionFromToolResult(request.tool, request.args, raw, now())
+  } catch (error) {
+    return {
+      ok: false,
+      status: 'error',
+      tool: request.tool,
+      args: request.args,
+      data: null,
+      error: error instanceof Error ? error.message : String(error),
+      invokedAt: now(),
+    }
+  }
+}
+
+/** 工具返回结果的单行摘要(卡片摘要与 AI 回执共用,限制长度避免撑爆节点标题区) */
+export function canvasSiteCapabilityExecutionPreviewOf(
+  execution: CanvasSiteCapabilityExecution,
+  maxChars = 36,
+): string {
+  if (!execution.ok) return execution.error || '调用失败'
+  const data = execution.data
+  const flatten = (text: string): string => {
+    const flat = text.replace(/\s+/g, ' ').trim()
+    return flat.length > maxChars ? `${flat.slice(0, maxChars)}…` : flat
+  }
+  if (isPlainRecord(data)) {
+    for (const key of ['summary', 'message', 'text', 'content', 'answer'] as const) {
+      const value = data[key]
+      if (typeof value === 'string' && value.trim()) return flatten(value)
+    }
+    if (typeof data.count === 'number') return `${data.count} 条`
+    if (Array.isArray(data.items)) return `${data.items.length} 条`
+    if (Array.isArray(data.platforms)) return `${data.platforms.length} 个平台`
+    try {
+      return flatten(JSON.stringify(data))
+    } catch {
+      return '调用成功'
+    }
+  }
+  if (typeof data === 'string' && data.trim()) return flatten(data)
+  if (typeof data === 'number' || typeof data === 'boolean') return String(data)
+  return '调用成功'
+}
+
+/** 组装全站能力节点上下文;找不到能力目录条目时返回 null。execution 只在参数与工具仍匹配时附带 */
 export function canvasSiteCapabilityContextOf(
   capabilityId: unknown,
   rawArgs: unknown,
+  execution?: CanvasSiteCapabilityExecution,
 ): CanvasSiteCapabilityContext | null {
   const info = canvasSiteCapabilityInfoOf(capabilityId)
   if (!info) return null
+  const invocation = canvasSiteCapabilityInvocationOf(capabilityId, rawArgs)
+  const matchedExecution = executionMatchesInvocation(execution, invocation) ? execution : undefined
   return {
     ...info,
     args: parseCanvasSiteCapabilityArgs(rawArgs),
-    invocation: canvasSiteCapabilityInvocationOf(capabilityId, rawArgs),
+    invocation,
+    ...(matchedExecution ? { execution: matchedExecution } : {}),
   }
 }
 

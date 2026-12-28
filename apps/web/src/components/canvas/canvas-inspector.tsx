@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl'
 import { Copy, Layers, Lock, Play, Palette, Unlock, X } from 'lucide-react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { Button, Input } from '@ihui/ui-react'
+import { callCanvasSiteCapabilityTool } from '@ihui/api-client'
 import {
   canvasInputPortsOf,
   canvasNodeRunLabelOf,
@@ -185,8 +186,11 @@ export function CanvasInspector({
             variant="outline"
             data-testid="canvas-inspector-run"
             data-run-status={runStatus || 'idle'}
+            disabled={runStatus === 'running'}
             className="w-full"
-            onClick={() => store.runNodeChain([node.id])}
+            onClick={() =>
+              void store.runNodeChainWithCapabilities([node.id], callCanvasSiteCapabilityTool)
+            }
           >
             <Play className="h-3.5 w-3.5" />
             <span>{runLabel}</span>

@@ -25,6 +25,7 @@ import {
   Unlock,
 } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
+import { callCanvasSiteCapabilityTool } from '@ihui/api-client'
 import {
   isCanvasRunnableNode,
   useCanvasStoreState,
@@ -80,7 +81,9 @@ export function CanvasSelectionBar({ offsetLeft = 0 }: { offsetLeft?: number }) 
         aria-label={t('runSelectedChain')}
         data-testid="canvas-selection-run-chain"
         disabled={runnableIds.length === 0}
-        onClick={() => store.runNodeChain(runnableIds)}
+        onClick={() =>
+          void store.runNodeChainWithCapabilities(runnableIds, callCanvasSiteCapabilityTool)
+        }
       >
         <Play className="h-3.5 w-3.5" />
       </Button>
