@@ -1265,6 +1265,19 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     expect(workPanel.match(/pointer-events-auto/g)?.length ?? 0).toBeGreaterThanOrEqual(3)
   })
 
+  it('60c WorkspacePortalScope 首帧即绑定工作区卡片,卡片晚挂载时续接(不得只查一次 card 否则整个会话弹层回落 body)', () => {
+    // 2026-12-29:原实现 useEffect 只在挂载时 querySelector 一次——首帧绘制前拿不到卡片时,
+    // 开屏即开的弹层会先按整窗画一帧;卡片若晚一步挂载更是永久 null(作用域内所有弹层回落 document.body,
+    // 按整窗定位、盖住 AI 面板/标签栏 → 漂出工作区)。现改为同构 layoutEffect + MutationObserver 续接。
+    const scopeSrc = readFileSync(
+      join(REPO_ROOT, 'packages', 'ui-react', 'src', 'lib', 'workspace-portal.tsx'),
+      'utf8',
+    )
+    expect(scopeSrc).toContain('useIsomorphicLayoutEffect')
+    expect(scopeSrc).toContain('MutationObserver')
+    expect(scopeSrc).toMatch(/childList:\s*true,\s*subtree:\s*true/)
+  })
+
   it('61 主智能体自绘弹窗高度贴合工作区卡片', () => {
     for (const rel of [
       'apps/web/src/components/master/master-role-edit-dialog.tsx',
