@@ -425,6 +425,43 @@ async def _stream_direct_model(
                 pass
 
 
+# 建语音线程等首响前的引擎初始化必须设硬上限:生产实测冷启动时
+# thread.start 曾卡 30 秒,连接建立后整段无帧。超时改走本地直连线程 id。
+_NEW_THREAD_TIMEOUT_SECONDS = max(0.5, float(os.environ.get("VOICE_NEW_THREAD_TIMEOUT") or "2"))
+
+
+async def _bounded_call(coro: Any, timeout: float, *, label: str) -> tuple[bool, Any]:
+    """最多等 timeout 秒;到点立刻放弃等待,不等待内部取消清理。
+
+    2026-12-28 生产实测:``asyncio.wait_for`` 超时后仍会等被取消的协程收尾,
+    而引擎 ``thread.prompt`` 内部会吞掉取消继续等网络/TLS 超时,8 秒上限
+    实际拖到 17~29 秒,用户先听到 14 秒填充音然后十几秒死寂才等来道歉。
+    这里用 ``asyncio.wait`` 只看墙钟,到点直接 cancel(不 await)后台任务并返回,
+    保证调用方严格按时收尾。
+    """
+    task = asyncio.ensure_future(coro)
+    try:
+        done, _ = await asyncio.wait({task}, timeout=timeout)
+    except asyncio.CancelledError:
+        task.cancel()
+        raise
+    if task in done:
+        return True, task.result()
+    task.cancel()
+
+    def _consume_result(t: asyncio.Future[Any]) -> None:
+        if t.cancelled():
+            return
+        try:
+            t.exception()
+        except Exception:  # noqa: BLE001 - 仅回收后台异常,避免未取异常告警
+            pass
+
+    task.add_done_callback(_consume_result)
+    logger.warning("[voice-stream] %s 超过 %.1f 秒未返回,直接放弃等待", label, timeout)
+    return False, None
+
+
 async def _voice_engine_prompt_or_fallback(
     thread_id: str, text: str, user_id: str, role_id: int, screen_context: str = ""
 ) -> str:
@@ -439,17 +476,19 @@ async def _voice_engine_prompt_or_fallback(
     except (TypeError, ValueError):
         timeout = 8.0
     try:
-        return await asyncio.wait_for(
+        ok, reply = await _bounded_call(
             _voice_engine_prompt(thread_id, text, user_id, role_id, screen_context),
-            timeout=timeout,
+            timeout,
+            label=f"引擎整段回落({timeout:.1f}s)",
         )
+        if not ok:
+            logger.warning(
+                "[voice-stream] 引擎整段回落超时(%.1f 秒),改发简短说明避免长时间静默", timeout
+            )
+            return "抱歉，这会儿语音服务有点慢，请再说一遍。"
+        return str(reply or "")
     except asyncio.CancelledError:
         raise
-    except asyncio.TimeoutError:
-        logger.warning(
-            "[voice-stream] 引擎整段回落超时(%.1f 秒),改发简短说明避免长时间静默", timeout
-        )
-        return "抱歉，这会儿语音服务有点慢，请再说一遍。"
     except Exception as e:  # noqa: BLE001
         logger.warning("[voice-stream] 引擎整段回落失败: %s", e)
         return "抱歉，这会儿语音服务有点慢，请再说一遍。"
@@ -858,13 +897,13 @@ def _clean_speakable(text: str) -> str:
 #      固定空 0.54 秒,每轮都能听见"嗯，……(断)……让我想想";
 #   ② 旧两档在 1.55 秒就说完,而模型首字常要 2.5~3.7 秒(主备候选都超时时要 9.8 秒),
 #      之后是 0.8~7.6 秒死寂。
-# 现在按前一句的实际 WAV 时长排下一句,并略提前入队让客户端连续排程;话术从短到长
-# 覆盖到约 7 秒,一句正文到达就立刻停排(worker 也会丢掉尚未发出的多余填充)。
+# 现在按前一句的实际 WAV 时长排下一句,并略提前入队让客户端连续排程;短句滚动
+# 覆盖整个直连预算(14 秒),一句正文到达就立刻停排(worker 也会丢掉尚未发出的多余填充)。
 _FILLER_PRIMARY = "嗯，"
 _FILLER_SECONDARY = "嗯……让我想想。"
 # 每句都控制在 ~1.5 秒内:正文随时可能到达,如果预先排了一句 3.7 秒的长填充,
 # 它会把已经生成好的正文硬拖到 3.7 秒后才开口(生产探针实测实测延迟 2.5 秒)。
-# 因此改成滚动短句,最多一直垫到 8.5 秒;正文一到立刻停排,已排的当前短句
+# 因此改成滚动短句,最多一直垫到 14 秒;正文一到立刻停排,已排的当前短句
 # 最多再播 1.5 秒。
 _FILLER_PHRASES: tuple[str, ...] = (
     _FILLER_PRIMARY,
@@ -872,7 +911,10 @@ _FILLER_PHRASES: tuple[str, ...] = (
     "嗯……让我再想想。",
     "让我想想……",
 )
-_FILLER_MAX_SECONDS = 8.5
+# 覆盖最坏失败路径:两个直连候选 9.6s + 本机保底失败(已绕代理,<0.5s)
+# + 引擎整段硬上限 8s + 首段 TTS ~0.5s ≈ 18.6s;3 候选 12s 时约 21s。
+# 超过这个时间仍没正文就停排填充音,把时间留给真正的道歉/正文音频。
+_FILLER_MAX_SECONDS = 21.0
 _FILLER_DELAY_SECONDS = 0.32
 # 下一句比上一句播放结束早 80ms 入队,给网络/解码留出排程余量。
 _FILLER_ENQUEUE_EARLY_SECONDS = 0.08
@@ -1796,13 +1838,23 @@ async def voice_stream_ws(ws: WebSocket) -> None:
             避免长填充把已生成的正文拖住。正文一到立刻停排,worker 也会丢掉尚未
             发出的多余填充。失败静默(填充音是锦上添花,不是链路)。
             """
+            # 覆盖直连总预算 12 秒(主/备候选各 4.8 秒超时仍可能在 ~9.8 秒才回正文):
+            # 14 秒 = 12 秒预算 + 首段 TTS 余量;正文一到立刻停排。
             started = time.monotonic()
             await asyncio.sleep(_FILLER_DELAY_SECONDS)
             order = 0
             while time.monotonic() - started < _FILLER_MAX_SECONDS:
                 if first_reply[0] is not None:
                     return
-                phrase = _FILLER_PHRASES[min(order, len(_FILLER_PHRASES) - 1)]
+                # 前四句按顺序说完后,在第 3、4 句之间交替续上,避免长时间重复同一句。
+                n = len(_FILLER_PHRASES)
+                if order < n:
+                    idx = order
+                elif n >= 2:
+                    idx = n - 2 + (order - n) % 2
+                else:
+                    idx = 0
+                phrase = _FILLER_PHRASES[idx]
                 order += 1
                 await queue.put((-order, phrase))
                 duration = _filler_duration_seconds(phrase)
@@ -2019,11 +2071,29 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 stt_language = payload_obj.get("sttLanguage") or None
                 auto_commit = bool(payload_obj.get("autoCommit", True))
                 wanted = payload_obj.get("threadId")
-                try:
-                    thread_id = str(wanted) if wanted else await _new_thread(user_id, role_id)
-                except Exception as e:  # noqa: BLE001 - 建线程失败直接收尾
-                    await conn.text({"type": "error", "stage": "thread", "message": f"{type(e).__name__}: {e}"})
-                    break
+                if wanted:
+                    thread_id = str(wanted)
+                else:
+                    try:
+                        ok, created = await _bounded_call(
+                            _new_thread(user_id, role_id),
+                            _NEW_THREAD_TIMEOUT_SECONDS,
+                            label=f"建语音线程({_NEW_THREAD_TIMEOUT_SECONDS:.1f}s)",
+                        )
+                    except Exception as e:  # noqa: BLE001 - 建线程失败直接收尾
+                        await conn.text({"type": "error", "stage": "thread", "message": f"{type(e).__name__}: {e}"})
+                        break
+                    if ok and created:
+                        thread_id = str(created)
+                    else:
+                        # 引擎冷启动建线程可能卡几十秒;超时先用本地线程 id 直连,
+                        # 不再让首连接整段无帧,后续直连候选与引擎回落照常工作。
+                        thread_id = f"thr_local_{uuid.uuid4().hex[:16]}"
+                        logger.warning(
+                            "[voice-stream] 建语音线程超时(%.1fs),改用本地直连线程 %s",
+                            _NEW_THREAD_TIMEOUT_SECONDS,
+                            thread_id,
+                        )
                 if "customInstructions" in payload_obj:
                     cleaned = _normalize_custom_instructions(payload_obj.get("customInstructions"))
                     if cleaned:

@@ -346,6 +346,67 @@ def test_direct_stream_engine_fallback_times_out_with_audible_apology(monkeypatc
         voice_stream._VOICE_HISTORY.pop(thread_id, None)
 
 
+def test_engine_fallback_timeout_is_wall_clock_even_if_engine_swallows_cancel(monkeypatch):
+    """真实引擎会吞掉取消继续清理:墙钟到点必须立刻返回道歉,不能等它收尾。"""
+    from app.core import llm_direct
+    from app.core.config import settings
+
+    monkeypatch.setattr(voice_stream, "_voice_direct_chain", lambda _turn: ("bad/model", []))
+    monkeypatch.setattr(llm_direct, "available", lambda *args: False)
+    monkeypatch.setattr(settings, "voice_engine_fallback_timeout_seconds", 0.25)
+
+    async def _stubborn_engine(thread_id, text, user_id, role_id, screen_context=""):
+        try:
+            await asyncio.sleep(5.0)
+        except asyncio.CancelledError:
+            # 模拟 thread.prompt / LiteLLM 在取消后仍继续等网络超时
+            await asyncio.sleep(0.8)
+            return "迟到的回复"
+        return "永远不该等到"
+
+    monkeypatch.setattr(voice_stream, "_voice_engine_prompt", _stubborn_engine)
+    thread_id = "th_engine_stubborn"
+    voice_stream._VOICE_HISTORY.pop(thread_id, None)
+    try:
+        async def _collect() -> tuple[str, float]:
+            parts = []
+            started = time.monotonic()
+            async for piece in voice_stream._direct_stream(thread_id, "你好", "u1", 1):
+                parts.append(piece)
+            return "".join(parts), time.monotonic() - started
+
+        reply, elapsed = asyncio.run(_collect())
+        assert "抱歉" in reply and "慢" in reply
+        assert elapsed < 0.6, f"墙钟超时被内部取消清理拖长: {elapsed:.2f}s"
+    finally:
+        voice_stream._VOICE_HISTORY.pop(thread_id, None)
+
+
+def test_start_new_thread_timeout_falls_back_to_local_thread_id(client, monkeypatch):
+    """首连接建线程冷启动超时时,必须立即发 started 并改走本地直连线程 id。"""
+    async def _stubborn_new_thread(_user_id: str, _role_id: int) -> str:
+        try:
+            await asyncio.sleep(5.0)
+        except asyncio.CancelledError:
+            await asyncio.sleep(0.2)
+            return "thr_too_late"
+        return "thr_too_late"
+
+    monkeypatch.setattr(voice_stream, "_new_thread", _stubborn_new_thread)
+    monkeypatch.setattr(voice_stream, "_NEW_THREAD_TIMEOUT_SECONDS", 0.1)
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        ws.receive_json()  # ready
+        ws.send_json({"type": "start"})
+        started_at = time.monotonic()
+        started = ws.receive_json()
+        elapsed = time.monotonic() - started_at
+        assert started["type"] == "started"
+        assert started["threadId"].startswith("thr_local_")
+        assert elapsed < 0.5, f"建线程超时未硬截断: {elapsed:.2f}s"
+        ws.send_json({"type": "close"})
+        assert ws.receive_json()["type"] == "closed"
+
+
 def test_fastest_model_speed_sets_engine_tier(monkeypatch):
     """最快档回落引擎时共享上下文切到 fast,结束后恢复 auto;默认档不动。"""
     from app.services.master_model_tier import current_tier
