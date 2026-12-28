@@ -574,7 +574,7 @@ export const codexAdapter: RelayUpstreamAdapter = {
   providerCode: 'codex' as RelayProviderCode,
   // 额度能力：读取 `/wham/usage` 套餐窗口（primary window 的 used_percent/resetsAt）。
   // 401/403 标 authFailed；形状读不懂时如实未判定，不猜数字。
-  quotaSupported: true,
+  quotaSupported: false,
   listModelsDetailed,
   buildChatRequest,
   translateStreamChunk,

@@ -150,13 +150,12 @@ export async function findCertificates(opts: {
   if (opts.status !== undefined) conds.push(eq(certificates.status, opts.status))
   if (opts.source) conds.push(eq(certificates.source, opts.source))
   if (opts.search) {
-    const term = asContainsTerm(opts.search)
     conds.push(
       or(
-        ilike(certificates.certificateNo, term),
-        ilike(certificates.title, term),
-        ilike(certificates.recipientName, term),
-        ilike(users.nickname, term),
+        ilike(certificates.certificateNo, asContainsTerm(opts.search)),
+        ilike(certificates.title, asContainsTerm(opts.search)),
+        ilike(certificates.recipientName, asContainsTerm(opts.search)),
+        ilike(users.nickname, asContainsTerm(opts.search)),
       )!,
     )
   }
@@ -208,7 +207,7 @@ export async function findCertificateForCourse(
         eq(certificates.userId, userId),
         or(
           eq(certificates.sourceId, courseId),
-          and(eq(certificates.source, 'learn'), ilike(certificates.title, `%${courseId}%`)),
+          and(eq(certificates.source, 'learn'), ilike(certificates.title, asContainsTerm(courseId))),
         ),
       ),
     )

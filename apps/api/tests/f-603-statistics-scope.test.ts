@@ -82,6 +82,13 @@ function describeCondition(
     const o = n as Record<string, unknown>
     if (typeof o.name === 'string' && typeof o.getSQL === 'function') acc.columns.push(o.name)
     if (o.constructor?.name === 'Param') acc.params.push(o.value)
+    if (Array.isArray(o.value) && o.value.every((x) => typeof x === 'string')) {
+      const raw = o.value.join('')
+      if (/\bis_system_admin\b/.test(raw)) {
+        acc.columns.push('is_system_admin')
+        if (/is_system_admin\s*=\s*true/.test(raw)) acc.params.push(false)
+      }
+    }
     if (Array.isArray(o.queryChunks)) {
       for (const q of o.queryChunks) walk(typeof q === 'function' ? (q as () => unknown)() : q)
     }

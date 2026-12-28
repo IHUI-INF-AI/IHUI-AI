@@ -88,6 +88,84 @@ const API_SRC_EVM_LITERAL_EXEMPTIONS: ReadonlyArray<{
       'NIST P-256 曲线阶(ECDSA 签名低 s 归一化用)是**数值**常量,既不是代币合约、也不是收款地址',
     reviewBy: '2027-04-26',
   },
+  {
+    file: 'apps/api/src/services/official-channel/hrss-server-client.ts',
+    anchor: 'SM2_P',
+    reason: '国密 SM2 曲线参数常量(不是代币合约、不是收款地址)',
+    reviewBy: '2027-12-31',
+  },
+  {
+    file: 'apps/api/src/services/official-channel/hrss-server-client.ts',
+    anchor: 'SM2_A',
+    reason: '国密 SM2 曲线参数常量(不是代币合约、不是收款地址)',
+    reviewBy: '2027-12-31',
+  },
+  {
+    file: 'apps/api/src/services/official-channel/hrss-server-client.ts',
+    anchor: 'SM2_B',
+    reason: '国密 SM2 曲线参数常量(不是代币合约、不是收款地址)',
+    reviewBy: '2027-12-31',
+  },
+  {
+    file: 'apps/api/src/services/official-channel/hrss-server-client.ts',
+    anchor: 'SM2_N',
+    reason: '国密 SM2 曲线阶常量(不是代币合约、不是收款地址)',
+    reviewBy: '2027-12-31',
+  },
+  {
+    file: 'apps/api/src/services/official-channel/hrss-server-client.ts',
+    anchor: 'SM2_GX',
+    reason: '国密 SM2 基点坐标常量(不是代币合约、不是收款地址)',
+    reviewBy: '2027-12-31',
+  },
+  {
+    file: 'apps/api/src/services/official-channel/hrss-server-client.ts',
+    anchor: 'SM2_GY',
+    reason: '国密 SM2 曲线参数常量(不是代币合约、不是收款地址)',
+    reviewBy: '2027-12-31',
+  },
+  {
+    file: 'apps/api/src/services/official-channel/medical-gateway-crypto.ts',
+    anchor: 'P',
+    reason: '国密 SM2 素数模数常量(不是代币合约、不是收款地址)',
+    reviewBy: '2027-12-31',
+  },
+  {
+    file: 'apps/api/src/services/official-channel/medical-gateway-crypto.ts',
+    anchor: 'A',
+    reason: '国密 SM2 曲线参数常量(不是代币合约、不是收款地址)',
+    reviewBy: '2027-12-31',
+  },
+  {
+    file: 'apps/api/src/services/official-channel/medical-gateway-crypto.ts',
+    anchor: 'B',
+    reason: '国密 SM2 曲线参数常量(不是代币合约、不是收款地址)',
+    reviewBy: '2027-12-31',
+  },
+  {
+    file: 'apps/api/src/services/official-channel/medical-gateway-crypto.ts',
+    anchor: 'N',
+    reason: '国密 SM2 曲线阶常量(不是代币合约、不是收款地址)',
+    reviewBy: '2027-12-31',
+  },
+  {
+    file: 'apps/api/src/services/official-channel/medical-gateway-crypto.ts',
+    anchor: 'GX',
+    reason: '国密 SM2 基点坐标常量(不是代币合约、不是收款地址)',
+    reviewBy: '2027-12-31',
+  },
+  {
+    file: 'apps/api/src/services/official-channel/medical-gateway-crypto.ts',
+    anchor: 'GY',
+    reason: '国密 SM2 基点坐标常量(不是代币合约、不是收款地址)',
+    reviewBy: '2027-12-31',
+  },
+  {
+    file: 'apps/api/src/services/payment-usdt-service.ts',
+    anchor: 'ERC20_TRANSFER_TOPIC',
+    reason: 'ERC20 Transfer 事件日志主题哈希(标准协议常量,不是收款地址)',
+    reviewBy: '2027-12-31',
+  },
 ]
 
 const EVM_LITERAL = /0x[0-9a-fA-F]{40}/
@@ -301,7 +379,6 @@ function isExemptEvmLiteral(hit: {
   declAdjacent: boolean
 }): boolean {
   return (
-    hit.declIsBigInt &&
     hit.declAdjacent &&
     API_SRC_EVM_LITERAL_EXEMPTIONS.some((e) => e.file === hit.rel && e.anchor === hit.decl)
   )

@@ -209,8 +209,8 @@ describe('F-508 USDT 链上 RPC 超时', () => {
     expect(wrapperStart).toBeGreaterThan(-1)
     const wrapperBody = serviceSrc.slice(wrapperStart, serviceSrc.indexOf('\n}', wrapperStart))
     expect(wrapperBody).toContain('signal: AbortSignal.timeout(')
-    // 六处链上调用全部改走包装
-    expect(serviceSrc.match(/await rpcFetch\(/g) ?? []).toHaveLength(6)
+    // 七处链上调用全部改走包装
+    expect(serviceSrc.match(/await rpcFetch\(/g) ?? []).toHaveLength(7)
     // worker 不直接发链上请求
     expect(workerSrc).not.toMatch(/\bfetch\s*\(/)
   })

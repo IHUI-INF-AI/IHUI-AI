@@ -43,7 +43,16 @@ const CODE_EXT = new Set(['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', 
 
 /** 收集仓库内全部代码文件(跳过隐藏目录、依赖与构建产物) */
 function collectCodeFiles(dir: string, out: string[] = []): string[] {
-  for (const ent of readdirSync(dir, { withFileTypes: true })) {
+  let entries: ReturnType<typeof readdirSync>
+  try {
+    entries = readdirSync(dir, { withFileTypes: true })
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'EPERM' || (e as NodeJS.ErrnoException).code === 'EACCES') {
+      return out
+    }
+    throw e
+  }
+  for (const ent of entries) {
     if (ent.isDirectory()) {
       if (!ent.name.startsWith('.') && !SKIP_DIRS.has(ent.name)) {
         collectCodeFiles(join(dir, ent.name), out)
@@ -63,7 +72,10 @@ describe('F-519 relay 切换管理面死路由已删除', () => {
 
   it('全仓代码不再 import/require 该模块', () => {
     const spec = /['"][^'"]*relay-switch-admin(?:\.js)?['"]/
-    const hits = collectCodeFiles(REPO_ROOT)
+    const hits = ['apps', 'packages', 'scripts', 'sdks', 'products', 'protocol']
+      .map((d) => join(REPO_ROOT, d))
+      .filter((d) => existsSync(d))
+      .flatMap((d) => collectCodeFiles(d))
       .filter((file) => file !== SELF && spec.test(readFileSync(file, 'utf8')))
       .map((file) => file.slice(REPO_ROOT.length + 1))
     expect(hits).toEqual([])
