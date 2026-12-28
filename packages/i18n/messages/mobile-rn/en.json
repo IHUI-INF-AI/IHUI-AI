@@ -5067,8 +5067,8 @@
     "mentionsSearch": "Context Mention Search",
     "mentionsPlaceholder": "Search files/tables/symbols…",
     "empty": "No matches",
-      "gatewayBreakdownTitle": "Recent request context breakdown",
-      "gatewayBreakdownRefresh": "Refresh"
+    "gatewayBreakdownTitle": "Recent request context breakdown",
+    "gatewayBreakdownRefresh": "Refresh"
   },
   "pdfTools": {
     "title": "Doc to Markdown",
@@ -6257,7 +6257,11 @@
   "ia": {
     "remainingPoints": "Remaining points",
     "loginRequired": "Please log in first to use",
-    "recharge": "Top up"
+    "recharge": "Top up",
+    "badge": "Xiaofang · AI Assistant",
+    "greeting": "Hi, I'm Xiaofang",
+    "slogan1": "Find AI · Learn AI · Use AI",
+    "slogan2": "All in IHUI Community"
   },
   "uiCard": {
     "inviteCodeBody": "Invite code: {code}\n(long press to copy)",

@@ -1838,7 +1838,8 @@
     "me": "Me",
     "studyHours": "{count} hrs studied",
     "anonymous": "Anonymous",
-    "title": "Ranking"
+    "title": "Ranking",
+    "wanSuffix": "{v}k"
   },
   "recruitment": {
     "title": "Trader Program"
@@ -7553,5 +7554,14 @@
   "banner": {
     "carouselLabel": "Carousel",
     "carouselItemLabel": "Carousel slide {index}"
+  },
+  "ia": {
+    "remainingPoints": "Remaining points",
+    "loginRequired": "Please log in first to use",
+    "recharge": "Top up",
+    "badge": "Xiaofang · AI Assistant",
+    "greeting": "Hi, I'm Xiaofang",
+    "slogan1": "Find AI · Learn AI · Use AI",
+    "slogan2": "All in IHUI Community"
   }
 }

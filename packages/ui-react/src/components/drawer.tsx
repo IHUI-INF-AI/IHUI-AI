@@ -20,17 +20,18 @@ const DrawerTrigger = SafeDialogTrigger
 const DrawerClose = DialogPrimitive.Close
 
 const drawerSideVariants = cva(
-  // 2026-07-31 移动端适配:left/right 在 < sm 时占 w-[90vw] 充分利用移动端视口
-  'fixed z-modal flex flex-col bg-background shadow-elevation-lg transition data-[state=closed]:duration-(--duration-unified) data-[state=open]:duration-(--duration-unified) ease-unified data-[state=open]:animate-in data-[state=closed]:animate-out',
+  // 宽度按包含块算(工作区卡片内 = 卡片宽,卡外 = 视口宽):90vw 在窄卡片内会大于卡片被裁;
+  // max-w-full 兜住调用方传入的固定像素宽度(如 24rem)。
+  'fixed z-modal flex max-w-full flex-col bg-background shadow-elevation-lg transition data-[state=closed]:duration-(--duration-unified) data-[state=open]:duration-(--duration-unified) ease-unified data-[state=open]:animate-in data-[state=closed]:animate-out',
   {
     variants: {
       side: {
         top: 'inset-x-0 top-0 w-full rounded-b-xl data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top',
         bottom:
           'inset-x-0 bottom-0 w-full rounded-t-xl data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom',
-        left: 'inset-y-0 left-0 h-full w-[90vw] rounded-r-xl data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left min-[640px]:w-3/4 min-[640px]:max-w-sm',
+        left: 'inset-y-0 left-0 h-full w-[90%] rounded-r-xl data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left min-[640px]:w-3/4 min-[640px]:max-w-sm',
         right:
-          'inset-y-0 right-0 h-full w-[90vw] rounded-l-xl data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right min-[640px]:w-3/4 min-[640px]:max-w-sm',
+          'inset-y-0 right-0 h-full w-[90%] rounded-l-xl data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right min-[640px]:w-3/4 min-[640px]:max-w-sm',
       },
     },
     defaultVariants: {

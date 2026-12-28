@@ -6,6 +6,12 @@ export { MoreLink } from './MoreLink'
 /** 金额数字动效唯一实现（方案 A）：默认 neutral 不扫金，只有显式 tone="money" 才金色高亮 */
 export { MoneyNumberText } from './MoneyNumberText'
 export type { MoneyNumberTextProps } from './MoneyNumberText'
+/** 智汇值助手卡(RN/小程序共用唯一实现) */
+export { IntelligentAssistantCard } from './IntelligentAssistantCard'
+export type {
+  IntelligentAssistantCardProps,
+  IntelligentAssistantTranslate,
+} from './IntelligentAssistantCard'
 
 /**
  * 系统字号缩放的**唯一**取数口(`PixelRatio.getFontScale()` 夹到 [1, 1.4])。

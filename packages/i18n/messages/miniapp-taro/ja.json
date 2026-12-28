@@ -1838,7 +1838,8 @@
     "me": "自分",
     "studyHours": "{count} 時間学習",
     "anonymous": "匿名ユーザー",
-    "title": "ランキング"
+    "title": "ランキング",
+    "wanSuffix": "{v}万"
   },
   "recruitment": {
     "title": "トレーダー計画"
@@ -7553,5 +7554,14 @@
   "banner": {
     "carouselLabel": "カルーセル",
     "carouselItemLabel": "カルーセル {index}"
+  },
+  "ia": {
+    "remainingPoints": "残りポイント",
+    "loginRequired": "先にログインしてお使いください",
+    "recharge": "チャージ",
+    "badge": "小方 · AIアシスタント",
+    "greeting": "こんにちは、小方です",
+    "slogan1": "AIを探す · 学ぶ · 使う",
+    "slogan2": "すべてIHUIコミュニティに"
   }
 }

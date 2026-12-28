@@ -486,10 +486,17 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     // 挂 body 的共享浮层内容仍属工作区 React 树,必须带 origin 标记,供命令式确认回捕工作区宿主
     const DROPDOWN = readWeb('src/components/ui/dropdown-menu.tsx')
     expect(DROPDOWN.match(/data-workspace-origin/g)?.length ?? 0).toBeGreaterThanOrEqual(2)
+    expect(DROPDOWN).toContain('workspaceContainer.clientWidth - 16')
     expect(readWeb('src/components/feedback/portal-panel.tsx')).toContain('data-workspace-origin')
+    const SELECT_SRC = readFileSync(
+      join(REPO_ROOT, 'packages', 'ui-react', 'src', 'components', 'select.tsx'),
+      'utf8',
+    )
+    expect(SELECT_SRC).toContain('data-workspace-origin')
+    expect(SELECT_SRC).toContain('workspaceContainer.clientWidth - 16')
     expect(
       readFileSync(
-        join(REPO_ROOT, 'packages', 'ui-react', 'src', 'components', 'select.tsx'),
+        join(REPO_ROOT, 'packages', 'ui-react', 'src', 'components', 'tooltip.tsx'),
         'utf8',
       ),
     ).toContain('data-workspace-origin')
@@ -498,7 +505,40 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
         join(REPO_ROOT, 'packages', 'ui-react', 'src', 'components', 'tooltip.tsx'),
         'utf8',
       ),
-    ).toContain('data-workspace-origin')
+    ).toContain('workspaceContainer.clientWidth - 16')
+    expect(readWeb('src/components/layout/admin-workspace-tabs.tsx')).not.toContain('z-[2200]')
+  })
+
+  it('㉓ 共享抽屉/侧边栏在卡片内不得用视口宽度或固定宽度溢出，必须按包含块百分比限宽并 max-w-full 兜底', () => {
+    const readPkg = (rel: string) =>
+      readFileSync(join(REPO_ROOT, 'packages', 'ui-react', 'src', 'components', rel), 'utf8')
+    const DRAWER = readPkg('drawer.tsx')
+    const SHEET = readPkg('sheet.tsx')
+    const CATEGORY_SHELL = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'layout', 'CategoryShell.tsx'),
+      'utf8',
+    )
+    expect(DRAWER).not.toContain('w-[90vw]')
+    expect(DRAWER).toContain('w-[90%]')
+    expect(DRAWER).toContain('max-w-full')
+    expect(SHEET).not.toContain('w-[90vw]')
+    expect(SHEET).toContain('w-[90%]')
+    expect(SHEET).toContain('max-w-full')
+    expect(CATEGORY_SHELL).not.toContain('w-[90vw]')
+    expect(CATEGORY_SHELL).toContain("sheetContent: 'w-[90%] max-w-full")
+    const readWeb = (rel: string) => readFileSync(join(REPO_ROOT, 'apps', 'web', rel), 'utf8')
+    const REMOTE_SESSION = readWeb('app/(main)/remote/components/remote-session-panel.tsx')
+    const REMOTE_TERMINAL = readWeb('app/(main)/remote/components/remote-terminal-panel.tsx')
+    expect(REMOTE_SESSION).not.toContain('92vw')
+    expect(REMOTE_SESSION).toContain('w-[min(92%,440px)]')
+    expect(REMOTE_TERMINAL).not.toContain('92vw')
+    expect(REMOTE_TERMINAL).toContain('w-[min(92%,560px)]')
+    const DOCS = readWeb('app/(main)/feature-center/documents/page.tsx')
+    expect(DOCS).not.toContain('92vw')
+    expect(DOCS).toContain('w-[min(92%,380px)]')
+    expect(readWeb('app/(main)/admin/ai-models/AiModelGradeBadge.tsx')).toContain(
+      'w-[420px] max-w-full',
+    )
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -153,10 +153,13 @@ function bindInputModality() {
 const TooltipContent = React.forwardRef<
   React.ElementRef<typeof TooltipPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Content>
->(({ className, sideOffset = TOOLTIP_GAP_PX, ...props }, ref) => {
+>(({ className, sideOffset = TOOLTIP_GAP_PX, style, ...props }, ref) => {
   // 2026-12-28:工作区内的提示气泡以工作区卡片为碰撞边界,靠近卡片边缘时翻转/内收不探出卡片
   // (仍挂 body 保持视口坐标系,不受卡片 transform 包含块影响)。
   const workspaceContainer = useWorkspacePortalContainer()
+  const workspaceMaxWidth = workspaceContainer
+    ? Math.max(160, Math.min(384, workspaceContainer.clientWidth - 16))
+    : undefined
   return (
     <TooltipPrimitive.Portal>
       <TooltipPrimitive.Content
@@ -186,6 +189,7 @@ const TooltipContent = React.forwardRef<
           className,
         )}
         {...props}
+        style={workspaceMaxWidth ? { ...style, maxWidth: workspaceMaxWidth } : style}
       >
         {props.children}
         <TooltipPrimitive.Arrow className="fill-popover" />

@@ -50,18 +50,6 @@
       "rationale": "同一播放进度回调槽位:RN 用 react-native-video 的 onProgress、小程序用原生 Video 的 onTimeUpdate;共享类型已显式登记该字段名映射,两端都回传 (currentTime, duration)。"
     },
     {
-      "pair": "IntelligentAssistant",
-      "ours": "tokenQuantity",
-      "theirs": "tokenBalance",
-      "kind": "content",
-      "owner": "cross-end-props-parity",
-      "evidence": {
-        "rn": "apps/mobile-rn/src/components/IntelligentAssistant.tsx:45",
-        "mini": "apps/miniapp-taro/src/components/IntelligentAssistant.tsx:69"
-      },
-      "rationale": "同一数据槽位:两端都只吃「剩余智汇值」这一个数字并喂给同一行余额文案,命名随端历史词汇(tokenQuantity/tokenBalance),不承载任何额外语义。"
-    },
-    {
       "pair": "Carousel",
       "ours": "autoplayInterval",
       "theirs": "interval",

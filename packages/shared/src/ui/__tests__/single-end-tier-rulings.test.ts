@@ -84,14 +84,6 @@ const FAMILIES = [
     },
   },
   {
-    name: 'IntelligentAssistant',
-    spec: 'packages/shared/src/ui/intelligent-assistant-spec.ts',
-    legs: {
-      miniapp: 'apps/miniapp-taro/src/components/IntelligentAssistant.tsx',
-      rn: 'apps/mobile-rn/src/components/IntelligentAssistant.tsx',
-    },
-  },
-  {
     name: 'InputArea',
     spec: 'packages/shared/src/ui/input-area-spec.ts',
     legs: {

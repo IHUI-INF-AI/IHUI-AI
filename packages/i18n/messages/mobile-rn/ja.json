@@ -5067,8 +5067,8 @@
     "mentionsSearch": "コンテキスト記述検索",
     "mentionsPlaceholder": "ファイル/テーブル/シンボルを検索…",
     "empty": "一致する結果がありません",
-      "gatewayBreakdownTitle": "最近のリクエストコンテキスト内訳",
-      "gatewayBreakdownRefresh": "更新"
+    "gatewayBreakdownTitle": "最近のリクエストコンテキスト内訳",
+    "gatewayBreakdownRefresh": "更新"
   },
   "pdfTools": {
     "title": "ドキュメント→Markdown",
@@ -6257,7 +6257,11 @@
   "ia": {
     "remainingPoints": "残りポイント",
     "loginRequired": "先にログインしてお使いください",
-    "recharge": "チャージ"
+    "recharge": "チャージ",
+    "badge": "小方 · AIアシスタント",
+    "greeting": "こんにちは、小方です",
+    "slogan1": "AIを探す · 学ぶ · 使う",
+    "slogan2": "すべてIHUIコミュニティに"
   },
   "uiCard": {
     "inviteCodeBody": "招待コード:{code}\n(長押しでコピー)",

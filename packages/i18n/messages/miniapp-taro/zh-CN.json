@@ -1838,7 +1838,8 @@
     "me": "我",
     "studyHours": "学习 {count} 小时",
     "anonymous": "匿名用户",
-    "title": "排行榜"
+    "title": "排行榜",
+    "wanSuffix": "{v}万"
   },
   "recruitment": {
     "title": "操盘手计划"
@@ -7553,5 +7554,14 @@
   "banner": {
     "carouselLabel": "轮播图",
     "carouselItemLabel": "轮播图 {index}"
+  },
+  "ia": {
+    "remainingPoints": "剩余智汇值",
+    "loginRequired": "请先登录后使用",
+    "recharge": "充值",
+    "badge": "小方 · AI 助手",
+    "greeting": "Hi，我是小方",
+    "slogan1": "找 AI · 学 AI · 用 AI",
+    "slogan2": "都在智汇社区"
   }
 }

@@ -389,6 +389,8 @@ export { VipCard, UserInfoCard, BusinessCard, AgentCard, CourseCard } from './fe
 export { SearchInput } from './components'
 export { MoneyNumberText } from './components'
 export type { MoneyNumberTextProps } from './components'
+export { IntelligentAssistantCard } from './components'
+export type { IntelligentAssistantCardProps, IntelligentAssistantTranslate } from './components'
 /**  * 带聚焦描边的输入框 —— RN/共享屏的唯一实现(§4"描边不得取墨档"的唯一例外位是聚焦态)。  * 新增输入框不得在端内再手写一份 `useState(focused)`:那会让"两端取同一档"这件事退回散文约束。  */
 export { TextField, LabeledField, InputShellProvider } from './components'
 export { useWrapFocus, wrapFocusBorder, wrapFocusInk } from './hooks/use-wrap-focus'

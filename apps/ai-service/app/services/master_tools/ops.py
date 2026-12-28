@@ -497,6 +497,52 @@ _RUN_STATUS_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("blocked", re.compile(r"(?:阻断|阻塞)")),
 )
 
+# 2026-12-28 实测：用户明明要「汇总最近 7 天运行情况」，模型却误选了 run_list，
+# 只列条目不给次数/成功率；而提示词里常见的兜底句「如果没有运行记录就如实说明」
+# 含有「运行记录」字样，会被列表正则误判成列表意图。匹配列表意图前先剔除这类
+# 无记录兜底从句，避免把真正的汇总请求留在 run_list。
+_RUN_NO_RECORD_CLAUSE_RE = re.compile(
+    r"(?:如果|要是|若)?(?:没有|无)[^。；！？\n]{0,16}?(?:运行记录|记录|数据|运行)[^。；！？\n]*"
+)
+_RUN_DAYS_CN_DIGITS = {
+    "零": 0, "一": 1, "二": 2, "两": 2, "三": 3, "四": 4,
+    "五": 5, "六": 6, "七": 7, "八": 8, "九": 9,
+}
+_RUN_DAYS_RE = re.compile(r"最近\s*([0-9]{1,3}|[零一二两三四五六七八九十]{1,3})\s*天")
+
+
+def _cn_small_number(text: str) -> int | None:
+    """把「七」「十四」「三十」这类不超过 99 的中文数字转成整数；不认识返回 None。"""
+    if not text:
+        return None
+    if "十" not in text:
+        if len(text) == 1 and text in _RUN_DAYS_CN_DIGITS:
+            return _RUN_DAYS_CN_DIGITS[text]
+        return None
+    tens_text, _, ones_text = text.partition("十")
+    tens = 1 if tens_text == "" else _RUN_DAYS_CN_DIGITS.get(tens_text)
+    ones = 0 if ones_text == "" else _RUN_DAYS_CN_DIGITS.get(ones_text)
+    if tens is None or ones is None:
+        return None
+    return tens * 10 + ones
+
+
+def _run_days_from_prompt(user_input: str | None) -> int | None:
+    """原话写了「最近 N 天」就取 N（限定 1~90）；没写或写不清返回 None 用默认 7 天。"""
+    text = str(user_input or "")
+    for match in _RUN_DAYS_RE.finditer(text):
+        token = match.group(1)
+        value = int(token) if token.isdigit() else _cn_small_number(token)
+        if value is not None and 1 <= value <= 90:
+            return value
+    return None
+
+
+def _run_prompt_has_list_intent(text: str) -> bool:
+    """剔除「没有运行记录就说明」这类兜底从句后，再看用户是否明确要列表/明细。"""
+    cleaned = _RUN_NO_RECORD_CLAUSE_RE.sub("", str(text or ""))
+    return bool(_RUN_LIST_REQUEST_RE.search(cleaned))
+
 
 def _run_status_from_prompt(user_input: str | None) -> str | None:
     """原话只点名一种运行状态时返回该状态；同时提成功和失败等歧义情况不猜。"""
@@ -538,6 +584,25 @@ def reconcile_action_for_prompt(
         status = _run_status_from_prompt(text)
         if status:
             out["runStatus"] = status
+        return out
+    # 反向纠偏：用户明确要「汇总/统计/成功率/最近几天运行情况」，原话里也没有
+    # 真正的列表诉求（兜底句「没有运行记录就说明」已剔除），模型却选了 run_list
+    # 时改回 run_summary，避免只回一堆条目、答不出总次数与成功率。
+    if (
+        text
+        and _RUN_SUMMARY_REQUEST_RE.search(text)
+        and not _run_prompt_has_list_intent(text)
+    ):
+        out = {"action": "run_summary"}
+        for key in ("definitionId", "sessionId", "currentSession"):
+            value = arguments.get(key)
+            if value is not None and not _is_blank_tool_value(value):
+                out[key] = value
+        days = arguments.get("days")
+        if not isinstance(days, int) or isinstance(days, bool) or not 1 <= days <= 90:
+            days = _run_days_from_prompt(text)
+        if isinstance(days, int) and not isinstance(days, bool) and 1 <= days <= 90:
+            out["days"] = days
         return out
     # 已是 run_list：原话点名了单一状态而模型没传 runStatus 时补上筛选项。
     if not arguments.get("runStatus") and text:

@@ -2739,5 +2739,36 @@ def test_reconcile_action_adds_single_status_to_existing_run_list() -> None:
     ) == {"action": "run_list"}
 
 
+def test_reconcile_action_rewrites_summary_request_misread_as_run_list() -> None:
+    """2026-12-28 全量实测 read-run-summary：模型选了 run_list，但原话明确要汇总。
+
+    提示词里「如果没有运行记录就如实说明」的兜底从句不能被当成列表意图。
+    """
+    prompt = (
+        "请实际调用工具汇总最近 7 天我派给子智能体的运行情况，告诉我一共有多少次运行、"
+        "成功和失败情况如何；如果没有运行记录就如实说明，没有数据也要基于工具回执回答。"
+    )
+    out = ops_module.reconcile_action_for_prompt(
+        {"action": "run_list", "limit": 20, "sessionId": "s1", "runStatus": "failed"}, prompt
+    )
+    assert out == {"action": "run_summary", "days": 7, "sessionId": "s1"}
+    assert out is not None
+    # 中文天数也按原话取范围，避免回落的默认 7 天答错区间。
+    assert ops_module.reconcile_action_for_prompt(
+        {"action": "run_list"}, "帮我汇总最近三十天的运行情况，成功率怎么样"
+    ) == {"action": "run_summary", "days": 30}
+
+
+def test_reconcile_action_keeps_run_list_when_prompt_really_wants_list() -> None:
+    """原话真在要列表时不能被反向纠偏成 run_summary（含无记录兜底句的混合请求）。"""
+    prompt = "如果没有运行记录就如实说明；另外列出最近失败的运行明细。"
+    out = ops_module.reconcile_action_for_prompt({"action": "run_list", "limit": 10}, prompt)
+    assert out == {"action": "run_list", "limit": 10, "runStatus": "failed"}
+    # 真有列表诉求再加汇总意图时保持 run_list，不猜用户更想要哪份。
+    assert ops_module.reconcile_action_for_prompt(
+        {"action": "run_list"}, "汇总一下最近 7 天的运行情况，再列出失败的运行记录"
+    ) == {"action": "run_list", "runStatus": "failed"}
+
+
 
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

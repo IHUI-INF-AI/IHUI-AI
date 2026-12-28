@@ -532,6 +532,11 @@ export default defineConfig({
         __dirname,
         '../../packages/app/src/components/VoiceWaveform.tsx',
       ),
+      // 智汇值助手卡已统一到共享唯一实现(RN/小程序同一份);测试必须渲染真身。
+      '@ihui/rn-app/components/IntelligentAssistantCard': resolve(
+        __dirname,
+        '../../packages/app/src/components/IntelligentAssistantCard.tsx',
+      ),
       '@ihui/rn-app': resolve(__dirname, 'tests/__mocks__/ihui-rn-app.ts'),
       '@react-native-clipboard/clipboard': resolve(
         __dirname,

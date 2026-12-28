@@ -131,7 +131,7 @@ export function ChatListHeader({
           <Text className="welcome-desc">{t('ai.welcomeDesc')}</Text>
           {!agent ? (
             <IntelligentAssistant
-              tokenBalance={tokenBalance}
+              tokenQuantity={tokenBalance}
               isLoggedIn={isLoggedIn}
               onRecharge={onRecharge}
             />

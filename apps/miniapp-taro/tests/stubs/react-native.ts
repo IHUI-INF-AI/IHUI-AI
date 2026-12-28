@@ -23,7 +23,19 @@ const make = (tag: string) => {
 
 export const View = make('div')
 export const Text = make('span')
-export const Image = make('img')
+export const Image = (props: AnyProps) => {
+  // RN 的 Image 用 source={{ uri }};DOM 的 img 只认 src,共享组件(AppImage 等)测试
+  // 要能读到真实图片地址,必须在这里做与 RN 测试替身同型的映射。
+  const { source, ...rest } = props
+  const first =
+    source && typeof source === 'object'
+      ? Array.isArray(source)
+        ? (source[0] as Record<string, unknown> | undefined)
+        : (source as Record<string, unknown>)
+      : undefined
+  const src = typeof first?.uri === 'string' ? first.uri : undefined
+  return createElement('img', { ...rest, ...(src ? { src } : {}) })
+}
 export const TouchableOpacity = make('button')
 export const Pressable = make('button')
 export const ScrollView = make('div')
@@ -122,6 +134,14 @@ const valueAnimation = (value: unknown, toValue?: unknown): StubAnimation => ({
   stop: () => {},
   reset: () => {},
 })
+
+export const Easing = {
+  quad: (t: number) => t * t,
+  ease: (t: number) => t,
+  out: (fn: (t: number) => number) => fn,
+  in: (fn: (t: number) => number) => fn,
+  inOut: (fn: (t: number) => number) => fn,
+}
 
 export const Animated = {
   Value: AnimatedValue,
