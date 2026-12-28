@@ -223,7 +223,7 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
               ? t('chooseModel', { label: pickOption.label })
               : t('listAria')
           }
-          className="absolute bottom-full left-0 z-popover mb-1.5 w-[280px] max-w-[calc(100vw-24px)] rounded-lg border border-line-divider bg-card p-1.5 shadow-elevation-lg"
+          className="absolute bottom-full left-0 z-popover mb-1.5 w-[min(280px,calc(100vw-5rem))] max-w-[calc(100vw-24px)] rounded-lg border border-line-divider bg-card p-1.5 shadow-elevation-lg"
         >
           {view === 'tiers' ? (
             <>

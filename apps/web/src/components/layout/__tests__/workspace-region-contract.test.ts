@@ -895,5 +895,23 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     expect(chartTip).toContain('Math.min(384, Math.max(160, Math.floor(boundaryWidth - 16)))')
     expect(chartTip).toContain('style={maxWidth ? { maxWidth } : undefined}')
   })
+
+  it('㊻ 主智能体其余固定宽度下拉按窄屏收敛，报告收件箱高度按屏幕高度封顶', () => {
+    const inbox = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'master', 'MasterReportInbox.tsx'),
+      'utf8',
+    )
+    expect(inbox).toContain('max-h-[min(28rem,60dvh)]')
+    const session = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'master', 'master-session-bar.tsx'),
+      'utf8',
+    )
+    expect(session).toContain('w-[min(18rem,calc(100vw-5rem))]')
+    const tier = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'master', 'master-tier-picker.tsx'),
+      'utf8',
+    )
+    expect(tier).toContain('w-[min(280px,calc(100vw-5rem))]')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

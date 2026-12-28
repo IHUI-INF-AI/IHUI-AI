@@ -121,7 +121,7 @@ export function MasterReportInbox({
           role="dialog"
           aria-label={t('title')}
           tabIndex={-1}
-          className="absolute left-0 top-full z-popover mt-1 max-h-[28rem] w-[min(352px,calc(100vw-5rem))] max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-lg border border-line-container bg-master-surface p-2 shadow-elevation-lg outline-none"
+          className="absolute left-0 top-full z-popover mt-1 max-h-[min(28rem,60dvh)] w-[min(352px,calc(100vw-5rem))] max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-lg border border-line-container bg-master-surface p-2 shadow-elevation-lg outline-none"
         >
           <div className="flex items-center justify-between gap-2 px-1 pb-1.5">
             <span className="inline-flex items-center gap-1.5 text-label font-medium text-master-ink">
