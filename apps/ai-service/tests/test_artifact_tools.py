@@ -204,7 +204,12 @@ class TestVersioning:
         assert res["ok"] is False and res["errorCode"] == "NOT_FOUND"
         res2 = await create_artifact(_args(artifact_id=aid, kind="doc", content="正文"))
         assert res2["ok"] is False and res2["errorCode"] == "KIND_MISMATCH"
-        assert (await create_artifact(_args(artifact_id="not-a-uuid")))["errorCode"] == "INVALID_ARTIFACT_ID"
+        # 2026-12-28 真实评测：模型新建交付物时把标题 slug 当成 artifact_id 传入，
+        # 不能再让整次交付失败；非 UUID 视为未指定，由服务端自动分配新 UUID。
+        bad_id = await create_artifact(_args(artifact_id="not-a-uuid"))
+        assert bad_id["ok"] is True
+        assert bad_id["artifact"]["id"] != "not-a-uuid"
+        assert bad_id["artifact"]["version"] == 1
 
 
 class TestSessionAttachment:
