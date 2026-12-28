@@ -11,7 +11,6 @@ import {
   FONT_WEIGHTS,
   cn,
   rnRadius,
-  rnRadiusFor,
   TARO_RPX_PER_PX,
   taroSpacing,
   taroType,
@@ -27,7 +26,6 @@ import {
   MODEL_LIST_CONTENT_BOTTOM_PADDING_PX,
   MODEL_LIST_EMPTY_PADDING_Y_PX,
   MODEL_LIST_NAME_FONT_PX,
-  MODEL_LIST_POPUP_PAD_TOP_PX,
   MODEL_LIST_PRICE_BADGE_FONT_PX,
   MODEL_LIST_PRICE_BADGE_PADDING_X_PX,
   MODEL_LIST_PRICE_BADGE_PADDING_Y_PX,
@@ -64,7 +62,6 @@ import {
   splitModelCatalog,
 } from '@/utils/model-catalog'
 import { Button } from '@ihui/ui-native'
-import { ModelListSkeleton } from '@ihui/rn-app/features/model-list/ModelListSkeleton'
 
 export type ModelItem = LlmModel
 
@@ -245,10 +242,38 @@ export default function ModelList({
     // ===== popup 模式:对齐原项目 ModelList.vue(分类弹出列表 + slideUp 动画)=====
     if (loading) {
       return (
-        <View id={measureId} style={style}>
-          <ModelListSkeleton
-            colors={{ row: 'var(--color-muted)', block: 'var(--color-line-container)' }}
-          />
+        <View id={measureId} style={{ padding: `${toUnit(5)} 0 0`, ...(style ?? {}) }}>
+          {Array.from({ length: 3 }).map((_, i) => (
+            <View
+              key={i}
+              className="flex items-center"
+              style={{
+                height: '44px', // 与 RN 图标块 44 同档:骨架行高不再用 80rpx(=40px)另立一档
+                margin: `${toUnit(2.5)} 0`,
+                padding: '0 15rpx',
+                background: 'var(--color-muted)',
+                borderRadius: rnRadius.lg,
+              }}
+            >
+              <View
+                style={{
+                  width: rpx(40),
+                  height: rpx(40),
+                  borderRadius: rnRadius.lg,
+                  background: 'var(--color-line-container)',
+                }}
+              />
+              <View
+                className="ml-[10rpx]"
+                style={{
+                  width: rpx(160),
+                  height: rpx(16),
+                  background: 'var(--color-line-container)',
+                  borderRadius: rnRadius.lg,
+                }}
+              />
+            </View>
+          ))}
         </View>
       )
     }
@@ -279,15 +304,29 @@ export default function ModelList({
         className="flex flex-col"
         style={{
           background: 'transparent',
-          borderRadius: rnRadiusFor.card,
-          // 顶部留白与 RN popupBody 同取共享 spec 档(与上方骨架屏容器同值);
+          borderRadius: rnRadius.lg,
+          // 顶部 10rpx 是端内既有档(与上方骨架屏容器同值,不属本票收口的跨端档),按原样保留;
           // 底部留白取共享源 —— RN `listBody.paddingBottom` 此前是端内独有一档,
           // 规则 3「一端有档另一端无 ⇒ 取较大者并让缺失端补同档」→ 本端补 24。
-          paddingTop: toUnit(MODEL_LIST_POPUP_PAD_TOP_PX),
+          paddingTop: `${rpx(10)}`,
           paddingBottom: toUnit(MODEL_LIST_CONTENT_BOTTOM_PADDING_PX),
           ...(style ?? {}),
         }}
       >
+        {/* 分类标题(对齐原项目 .title,display:none 在原项目但保留为视觉锚点)*/}
+        {currentType && TYPE_LABELS(tt)[currentType] ? (
+          <View style={{ padding: '0 15rpx', height: rpx(40), display: 'none' }}>
+            <Text
+              style={{
+                fontSize: toUnit(MODEL_LIST_SECTION_HEADER_FONT_PX),
+                fontWeight: FONT_WEIGHTS.semibold,
+              }}
+            >
+              {TYPE_LABELS(tt)[currentType]}
+            </Text>
+          </View>
+        ) : null}
+
         {/* Agent 模式选项(对齐原项目 chu-row pitch === -1)*/}
         {agentVisible ? (
           <Button
@@ -397,7 +436,7 @@ export default function ModelList({
                   style={{
                     width: rpx(40),
                     height: rpx(40),
-                    borderRadius: rnRadiusFor.card,
+                    borderRadius: rnRadius.lg,
                     background: 'var(--color-muted)',
                   }}
                 >
@@ -524,7 +563,7 @@ export default function ModelList({
                     style={{
                       width: rpx(32),
                       height: rpx(32),
-                      borderRadius: rnRadiusFor.card,
+                      borderRadius: rnRadius.lg,
                       // 票⑤续:§4 品牌实底成对档,与 RN styles.check 同形(见 Agent 行同注释)
                       background: 'var(--color-cta)',
                     }}
@@ -607,7 +646,7 @@ export default function ModelList({
                           style={{
                             width: rpx(40),
                             height: rpx(40),
-                            borderRadius: rnRadiusFor.card,
+                            borderRadius: rnRadius.lg,
                             background: 'var(--color-muted)',
                           }}
                         >
@@ -647,7 +686,7 @@ export default function ModelList({
                             style={{
                               width: rpx(32),
                               height: rpx(32),
-                              borderRadius: rnRadiusFor.card,
+                              borderRadius: rnRadius.lg,
                               // 票⑤续:§4 品牌实底成对档,与 RN styles.check 同形(见 Agent 行同注释)
                               background: 'var(--color-cta)',
                             }}

@@ -771,5 +771,17 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     expect(SEARCH).not.toContain('top-[8vh]')
     expect(SEARCH).not.toContain('max-h-[calc(100%-2rem)]')
   })
+
+  it('㊴ 全局快捷检索弹层在卡片内按可用高度收缩，结果区自适应滚动', () => {
+    const GLOBAL_SEARCH = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'search', 'global-search-palette.tsx'),
+      'utf8',
+    )
+    expect(GLOBAL_SEARCH).toContain('flex max-h-full min-h-0 w-full max-w-2xl flex-col')
+    expect(GLOBAL_SEARCH).toContain('flex shrink-0 items-center gap-2 px-4 py-2')
+    expect(GLOBAL_SEARCH).toContain('flex shrink-0 items-center gap-1.5 px-4 py-2')
+    expect(GLOBAL_SEARCH).toContain('flex shrink-0 items-center gap-3 px-4 py-2')
+    expect(GLOBAL_SEARCH).toContain('max-h-[52vh] min-h-0 flex-1 overflow-y-auto p-2')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

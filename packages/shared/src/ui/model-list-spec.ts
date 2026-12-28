@@ -205,20 +205,3 @@ export const MODEL_LIST_PRICE_BADGE_PADDING_X_PX = rnSpacing.sm
 export const MODEL_LIST_PRICE_BADGE_PADDING_Y_PX = rnSpacing['2xs']
 export const MODEL_LIST_PRICE_BADGE_FONT_PX = rnType.caption.size
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
-/**
- * ── 模型列表加载骨架屏档(2026-12-29 跨端唯一化)────────────────────────────
- * 此前只有小程序 popup 变体画骨架行,RN 用加载指示器;现两端统一委托共享
- * `ModelListSkeleton`(packages/app/src/features/model-list/ModelListSkeleton.tsx),
- * 几何只在本表定义,两端文件不再各写一份数字。
- */
-export const MODEL_LIST_SKELETON_ROW_COUNT = 3
-export const MODEL_LIST_SKELETON_ROW_HEIGHT_PX = 44
-export const MODEL_LIST_SKELETON_ROW_GAP_Y_PX = 2.5
-export const MODEL_LIST_POPUP_PAD_X_PX = 7.5
-export const MODEL_LIST_POPUP_PAD_TOP_PX = 5
-export const MODEL_LIST_SKELETON_LOGO_PX = 20
-export const MODEL_LIST_SKELETON_BAR_WIDTH_PX = 80
-export const MODEL_LIST_SKELETON_BAR_HEIGHT_PX = 8
-export const MODEL_LIST_SKELETON_BAR_GAP_PX = 5
-export const MODEL_LIST_SKELETON_RADIUS_PX = 6

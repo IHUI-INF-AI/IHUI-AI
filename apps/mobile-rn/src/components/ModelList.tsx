@@ -56,15 +56,13 @@ import {
   rnRadiusFor,
   TYPE_TRACKING,
 } from '@ihui/design-tokens'
-import { Button, badgeTextStyle, badgeBox, Checkbox, Tappable } from '@ihui/ui-native'
+import { Button, badgeTextStyle, badgeBox, Checkbox, Loading, Tappable } from '@ihui/ui-native'
 import { EmptyState, FieldError } from '@ihui/rn-app'
-import { ModelListSkeleton } from '@ihui/rn-app/features/model-list/ModelListSkeleton'
 import {
   MODEL_LIST_AGENT_GLYPH_PX,
   MODEL_LIST_BADGE_MARGIN_LEFT_PX,
   MODEL_LIST_CONTENT_BOTTOM_PADDING_PX,
   MODEL_LIST_NAME_FONT_PX,
-  MODEL_LIST_POPUP_PAD_TOP_PX,
   MODEL_LIST_SECTION_HEADER_FONT_PX,
 } from '@ihui/shared/ui/model-list-spec'
 
@@ -614,13 +612,9 @@ export default function ModelList({
 
   if (loading) {
     return (
-      <ModelListSkeleton
-        colors={{
-          row: tokens.surface.muted,
-          block: tokens.line.container,
-        }}
-        style={style}
-      />
+      <View style={[styles.loadingBox, style]}>
+        <Loading color={tokens.text.secondary} />
+      </View>
     )
   }
 
@@ -765,7 +759,6 @@ const styles = StyleSheet.create({
   /** popup 变体:弹层卡片底色(与小程序端 .model-list-popup 同义) */
   popupBody: {
     backgroundColor: tokens.surface.card,
-    paddingTop: MODEL_LIST_POPUP_PAD_TOP_PX,
   },
   listBody: {
     // 列表区不铺底(L1 契约):它落在页面里、由 page 底透出;刷 surface.bg 只会在
@@ -1065,6 +1058,10 @@ const styles = StyleSheet.create({
     lineHeight: rnType.label.lineHeight,
     color: tokens.text.secondary,
   },
-  // 加载态骨架屏已收编共享 ModelListSkeleton(几何在 model-list-spec,配色由本端注入)
+  // 加载态外壳(空态本体已走共享 EmptyState:bareSize=label / barePadding=xl = 原字号 12 / 留白 20)
+  loadingBox: {
+    paddingVertical: rnSpacing.xl,
+    alignItems: 'center',
+  },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

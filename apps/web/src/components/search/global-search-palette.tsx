@@ -41,7 +41,7 @@ const OVERLAY_CLASS =
   'fixed inset-0 z-popover flex items-start justify-center bg-foreground/25 p-4 pt-[12vh]'
 
 const PANEL_CLASS =
-  'flex w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-line-container bg-background shadow-elevation-xl'
+  'flex max-h-full min-h-0 w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-line-container bg-background shadow-elevation-xl'
 
 const ROW_CLASS =
   'flex cursor-pointer flex-col gap-1 rounded-md px-3 py-2.5 text-left transition-colors'
@@ -191,7 +191,7 @@ export function GlobalSearchPalette({ initialOpen = false }: { initialOpen?: boo
         aria-label={t('globalSearchTitle')}
         onKeyDown={onPanelKey}
       >
-        <div className="flex items-center gap-2 px-4 py-2">
+        <div className="flex shrink-0 items-center gap-2 px-4 py-2">
           {/* 统一搜索框走内联形态（不传面板模式），自带放大镜与清空按钮，
               不会叠第二层弹窗；键盘导航仍由面板统一处理。 */}
           <SearchInput
@@ -208,7 +208,7 @@ export function GlobalSearchPalette({ initialOpen = false }: { initialOpen?: boo
           </kbd>
         </div>
 
-        <div className="flex items-center gap-1.5 px-4 py-2">
+        <div className="flex shrink-0 items-center gap-1.5 px-4 py-2">
           {(['all', 'text', 'office'] as ExtFilter[]).map((key) => (
             <TapTarget
               key={key}
@@ -229,7 +229,7 @@ export function GlobalSearchPalette({ initialOpen = false }: { initialOpen?: boo
         </div>
 
         <div
-          className="max-h-[52vh] overflow-y-auto p-2"
+          className="max-h-[52vh] min-h-0 flex-1 overflow-y-auto p-2"
           role="listbox"
           aria-label={t('globalSearchTitle')}
         >
@@ -268,7 +268,7 @@ export function GlobalSearchPalette({ initialOpen = false }: { initialOpen?: boo
           )}
         </div>
 
-        <div className="flex items-center gap-3 px-4 py-2 text-size-caption text-muted-foreground">
+        <div className="flex shrink-0 items-center gap-3 px-4 py-2 text-size-caption text-muted-foreground">
           <span>{t('globalSearchHint')}</span>
           <span className="ml-auto">{t('modelCalls')}: 0</span>
         </div>
