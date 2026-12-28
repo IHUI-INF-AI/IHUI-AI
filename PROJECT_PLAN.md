@@ -103,4 +103,3 @@
 
 - [ ] G-84 [auto-triage] 告警簇聚类 LlmProviderUnhealthy(critical)(登记@2026-12-28/auto-triage;来源:grafana-alerts 哨兵;证据:现象=24h 同签名 2 个活跃实例;归属面=monitoring/prometheus/alerts.yml 与被监控对象;最小修法=按 summary 复核阈值/规则或修复被监控对象;最近样本:LlmProviderUnhealthy severity=critical instance=localhost:8803 summary=模型清单同步连续失败(provider 已标记 unhealthy))
 
-- [ ] O57 [deploy-feedback] [deploy_outcome/alert_firing] swap-fail /deploy/swap-fail 部署异常 ⇒ 排查链路并修复（登记@2026-12-29/deploy-feedback;来源:deploy_outcome;证据:dims=(none) action=swap-fail 窗口=1440min count=1 first=2026-12-28T15:43:53.730Z last=2026-12-28T15:43:53.730Z route=/deploy/swap-fail cause="web 蓝绿切换失败,未切流,保持当前在线版本"）
