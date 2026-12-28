@@ -7,7 +7,16 @@
 import { Maximize2, Minimize2 } from '@/components/icons/lucide-safe'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
-import { Download, FileText, History, MessageSquare, Pencil, Printer, Sparkles } from 'lucide-react'
+import {
+  Download,
+  FileText,
+  History,
+  MessageSquare,
+  Pencil,
+  Printer,
+  Share2,
+  Sparkles,
+} from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import dynamic from 'next/dynamic'
 import { Loading, Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
@@ -31,6 +40,7 @@ import { useFileHandoffStore } from '@/stores/file-handoff'
 import { AiDocumentPanel, canAnalyzeWithAi } from './ai-document-panel'
 import { AiRevisionPanel } from './ai-revision-panel'
 import { FileVersionHistory } from './file-version-history'
+import { FileSharePanel } from './file-share-panel'
 import { UniversalFilePreview } from './universal-file-preview'
 import { OfficePrintDialog, type OfficePrintSource } from './office-print-dialog'
 import type { PreviewAnnotationPin } from '@/lib/document-annotations'
@@ -122,7 +132,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
   const [expanded, setExpanded] = React.useState(false)
   /** 右侧面板:文档编辑 / AI 解读 / AI 修订稿 / 版本历史。同一时刻只开一个。 */
   const [panel, setPanel] = React.useState<
-    'edit' | 'ai' | 'revision' | 'versions' | 'minutes' | null
+    'edit' | 'ai' | 'revision' | 'versions' | 'minutes' | 'share' | null
   >(null)
   const [reloadKey, setReloadKey] = React.useState(0)
   const [workspaceHost, setWorkspaceHost] = React.useState<HTMLElement | null>(null)
@@ -543,6 +553,25 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                   </Tooltip>
                 ) : null}
                 {target?.fileId ? (
+                  <Tooltip content={t('shareFile')}>
+                    <span className="inline-flex">
+                      <Button
+                        variant={panel === 'share' ? 'secondary' : 'ghost'}
+                        size="sm"
+                        onClick={() => setPanel((value) => (value === 'share' ? null : 'share'))}
+                        aria-label={t('shareFile')}
+                        data-testid="file-viewer-share"
+                        className="gap-1.5"
+                      >
+                        <Share2 className="h-4 w-4" />
+                        <span className="font-[weight:inherit] hidden text-label sm:inline">
+                          {t('shareFile')}
+                        </span>
+                      </Button>
+                    </span>
+                  </Tooltip>
+                ) : null}
+                {target?.fileId ? (
                   <Tooltip content={t('versionHistory')}>
                     <Button
                       variant={panel === 'versions' ? 'secondary' : 'ghost'}
@@ -625,7 +654,9 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
               </div>
             </div>
           </DialogHeader>
-          {panel === 'versions' && target?.fileId ? (
+          {panel === 'share' && target?.fileId ? (
+            <FileSharePanel fileId={target.fileId} />
+          ) : panel === 'versions' && target?.fileId ? (
             <div className="min-h-0 overflow-y-auto">
               <FileVersionHistory
                 fileId={target.fileId}
