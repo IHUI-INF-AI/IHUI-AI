@@ -315,7 +315,7 @@ export default function PageClient() {
       ) : null}
 
       <Dialog open={reportingOpen} onOpenChange={setReportingOpen}>
-        <DialogContent className="max-h-[88vh] w-[calc(100vw-2rem)] max-w-3xl overflow-y-auto">
+        <DialogContent className="max-h-[min(88vh,calc(100%-1rem))] w-[calc(100%-1rem)] max-w-3xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{t('dialogTitle')}</DialogTitle>
             <DialogDescription>{t('dialogDesc')}</DialogDescription>

@@ -34,7 +34,7 @@ export function ChatRevisionDialog({ request, onClose }: Props) {
       }}
     >
       <DialogContent
-        className="h-[92vh] max-w-[min(96vw,112rem)] grid-rows-[auto_minmax(0,1fr)]"
+        className="h-[calc(100%-1rem)] max-h-[92vh] w-[calc(100%-1rem)] max-w-[min(96vw,112rem)] grid-rows-[auto_minmax(0,1fr)]"
         aria-describedby={undefined}
       >
         <DialogHeader className="pr-8">

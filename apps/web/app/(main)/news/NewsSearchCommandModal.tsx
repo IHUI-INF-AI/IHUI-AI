@@ -162,7 +162,7 @@ export function NewsSearchCommandModal({
       }}
     >
       <DialogContent
-        className="max-h-[86vh] w-[calc(100vw-1rem)] max-w-2xl gap-0 overflow-hidden p-0"
+        className="max-h-[min(86vh,calc(100%-1rem))] w-[calc(100%-1rem)] max-w-2xl gap-0 overflow-hidden p-0"
         onOpenAutoFocus={(event) => {
           event.preventDefault()
           inputRef.current?.focus()

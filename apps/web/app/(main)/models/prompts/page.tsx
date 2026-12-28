@@ -557,7 +557,7 @@ export default function PromptsPage() {
 
       {/* Version History Sheet */}
       <Sheet open={historyOpen} onOpenChange={(o: boolean) => !o && setHistoryOpen(false)}>
-        <SheetContent className="w-[90vw] max-w-md">
+        <SheetContent className="w-full max-w-md">
           <SheetHeader>
             <SheetTitle className="flex items-center gap-2">
               <History className="h-4 w-4" />

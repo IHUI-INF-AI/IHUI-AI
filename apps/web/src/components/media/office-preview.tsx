@@ -290,11 +290,21 @@ function DocxBody({
       const showPinTip = (): void => {
         const rect = marker.getBoundingClientRect()
         const tipWidth = 240
+        // 批注钉属于工作区内容:悬停卡 portal 在 body(视口坐标),但边界必须收敛到工作区卡片,
+        // 否则靠近卡片左/右/底缘的钉会把提示卡推到 AI 面板或卡片外。
+        const cardRect = marker.closest('[data-workspace-card]')?.getBoundingClientRect()
+        const leftBound = cardRect ? cardRect.left + 8 : 8
+        const rightBound = cardRect ? cardRect.right - 8 : window.innerWidth - 8
         const x = Math.max(
-          8,
-          Math.min(rect.left + rect.width / 2 - tipWidth / 2, window.innerWidth - tipWidth - 8),
+          leftBound,
+          Math.min(rect.left + rect.width / 2 - tipWidth / 2, rightBound - tipWidth),
         )
-        const y = rect.top >= 64 ? rect.top - 52 : rect.bottom + 8
+        const canShowAbove = cardRect ? rect.top - 52 >= cardRect.top + 8 : rect.top >= 64
+        const rawY = canShowAbove ? rect.top - 52 : rect.bottom + 8
+        const maxY = cardRect
+          ? Math.max(cardRect.top + 8, cardRect.bottom - 56)
+          : window.innerHeight - 56
+        const y = Math.min(rawY, maxY)
         setPinTip({ id: pin.id, text: `${pin.label} · ${pin.body}`, x, y })
       }
       const hidePinTip = (): void => {
