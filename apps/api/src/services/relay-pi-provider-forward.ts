@@ -224,7 +224,7 @@ function buildAnthropicPayload(req: UpstreamForwardRequest, modelId: string): Re
           input_schema: isRecord(fn['parameters']) ? fn['parameters'] : { type: 'object', properties: {} },
         }
       })
-      .filter((x): x is Record<string, unknown> => isRecord(x))
+      .filter((x) => x !== null) as unknown as Record<string, unknown>[]
   }
   const choice = base['tool_choice'] ?? req.toolChoice
   if (typeof choice === 'string') {

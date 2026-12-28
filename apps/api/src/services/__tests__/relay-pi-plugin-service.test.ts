@@ -185,9 +185,9 @@ export default function (pi) {
       fetchImpl,
     })
     expect(calls).toHaveLength(1)
-    expect(calls[0].url).toBe('https://native.test/v1/chat/completions')
-    expect(calls[0].headers['authorization']).toBe('Bearer acc-1234')
-    expect(calls[0].body['model']).toBe('nat-1')
+    expect(calls[0]!.url).toBe('https://native.test/v1/chat/completions')
+    expect(calls[0]!.headers['authorization']).toBe('Bearer acc-1234')
+    expect(calls[0]!.body['model']).toBe('nat-1')
     expect(forwarded).toMatchObject({ ok: true, status: 200, body: { choices: [{ message: { tool_calls: [{ id: 't1' }] } }] } })
 
     expect(await logoutPiProvider('native-demo')).toEqual({ removed: true })

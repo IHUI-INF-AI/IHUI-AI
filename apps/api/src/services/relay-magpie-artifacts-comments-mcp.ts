@@ -386,7 +386,7 @@ export async function runArtifactCommentsTool(
   }
 
   if (action === 'watch') {
-    const _state = await setCommentWatch(id, {
+    await setCommentWatch(id, {
       watching: true,
       replies: false,
       ...(caller.agent ? { agent: caller.agent } : {}),

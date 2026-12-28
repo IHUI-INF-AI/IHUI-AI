@@ -2476,7 +2476,7 @@ async function loadScripts(s: ReplSession): Promise<void> {
 
 async function buildSession(s: ReplSession): Promise<void> {
   const page = await readArtifact(s.artifactId, { version: s.version })
-  s.html = page.html
+  s.html = page.html ?? ''
   s.title = page.artifact.title || ''
   s.capabilities = page.version.capabilities ?? {}
   const $ = cheerio.load(s.html)

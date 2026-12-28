@@ -185,10 +185,10 @@ async function buildProjectTrackerXlsx(): Promise<Buffer> {
     ['测试验收', '赵敏', '2026-12-21', '2026-12-25', '未开始', 0],
     ['上线复盘', '向明', '2026-12-26', '2026-12-28', '未开始', 0],
   ]
-  for (const values of rows) {
+  rows.forEach((values) => {
     const row = sheet.addRow(values)
     row.getCell(6).numFmt = '0%'
-  }
+  })
   (sheet as unknown as { dataValidations: { add(range: string, options: unknown): void } }).dataValidations.add('E2:E6', {
     type: 'list',
     allowBlank: true,

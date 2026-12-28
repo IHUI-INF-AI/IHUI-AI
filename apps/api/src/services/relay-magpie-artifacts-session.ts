@@ -390,7 +390,7 @@ interface SessionRunArgs {
 
 /** 后台执行一轮会话回答；复用 sample 并发队列与统一转发器。 */
 export async function runSessionTurn(args: SessionRunArgs): Promise<void> {
-  const { id, thread, msgId, model, system, messages } = args
+  const { id, thread, msgId, model, system: _system, messages } = args
   const controller = new AbortController()
   registerSessionRun(id, thread, msgId, () => controller.abort())
   let release: (() => void) | null = null
