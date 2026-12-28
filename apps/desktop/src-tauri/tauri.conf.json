@@ -67,7 +67,8 @@
       "bundle-cli": "cli",
       "bundle-node": "node",
       "wallboard": "wallboard",
-      "resources/net-accel": "net-accel"
+      "resources/net-accel": "net-accel",
+      "resources/file-icons": "file-icons"
     },
     "icon": [
       "icons/32x32.png",
