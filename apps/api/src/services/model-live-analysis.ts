@@ -1304,7 +1304,10 @@ export function buildMonitorInsights(input: {
     }
   }
 
-  const degradedRecentCutoff = Date.now() - 24 * 3600_000
+  // 只有最近 1 小时仍有调用的模型才计为“当前活跃异常”；7 天窗口里的历史失败
+// 仍在连通性明细里保留并如实展示，但账号已恢复且数小时无新调用的模型不再
+// 持续以“当前异常”顶在洞察区，避免旧失败记录造成长期误报。
+  const degradedRecentCutoff = Date.now() - 3600_000
   const activeDegraded = connectivity.rows.filter(
     (r) =>
       r.degraded &&
