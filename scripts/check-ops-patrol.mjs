@@ -4566,6 +4566,10 @@ async function selfTest() {
     const r4 = checkPitrReplicaPresence({ replicaRoot: null, now: Date.now() })
     t('P7d 网盘根解析不到 ⇒ 两行 undetermined', r4.every((r) => r.state === 'undetermined'))
   }
+  t('装车锁:P7 / P7c / P7d 副本巡检必须真住在 patrol 装配里', (() => {
+    const src = readFileSync(join(SELF_DIR, 'check-ops-patrol.mjs'), 'utf8')
+    return patrolWiringGaps(patrolAssemblyText(src), ['P7', 'P7c', 'P7d']).length === 0
+  })())
   let pass = 0
   for (const c of cases) {
     console.log(`${c.pass ? '✅' : '❌'} ${c.name}`)
@@ -4590,6 +4594,9 @@ const PATROL_ASSEMBLY_TO = 'export function loadAdjudications'
 
 /** 接线锚点:每条都是 patrol **装配段**里必须出现的一次调用(不是函数定义),摘掉即报这一格。 */
 const PATROL_WIRING = [
+  { id: 'P7', needle: 'checkBackupReplicaPresence(', why: 'P7 日常 .dump 副本巡检没接线 ⇒ 云副本断了没人知道' },
+  { id: 'P7c', needle: 'checkConfigBackupReplicaPresence(', why: 'P7c 配置小包/备份钥匙云端副本巡检没接线 ⇒ 换机缺密钥没人知道' },
+  { id: 'P7d', needle: 'checkPitrReplicaPresence(', why: 'P7d PITR 原料(基础备份+WAL)云端副本新鲜度没接线 ⇒ 换机只能回 03:00 日常备份' },
   { id: 'P11', needle: 'checkPromtoolRules(', why: 'P11 写了没接线 = 没有这台尺子' },
   { id: 'P8', needle: 'checkUndeliveredAlertMarkers()', why: 'P8 未送达标记没进巡检 ⇒ 投递失败没人知道' },
   { id: 'P9', needle: 'await checkMailChannelLiveness(', why: 'P9 写了没接线 = 没有这台尺子' },
