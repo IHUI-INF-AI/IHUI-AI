@@ -125,6 +125,62 @@ describe('WorkspacePortalScope 工作区浮层宿主作用域', () => {
     card.remove()
   })
 
+  it('工作区弹层超出卡片时按卡片内缩自动限宽限高，未超出的弹层保持原档位不撑宽', async () => {
+    const card = makeCard()
+    Object.defineProperty(card, 'clientWidth', { value: 600, configurable: true })
+    Object.defineProperty(card, 'clientHeight', { value: 480, configurable: true })
+    const origWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth')
+    const origHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight')
+    Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
+      configurable: true,
+      get(this: HTMLElement) {
+        if (this.getAttribute('role') !== 'dialog') return 0
+        return this.getAttribute('data-testid') === 'small-dialog' ? 420 : 720
+      },
+    })
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
+      configurable: true,
+      get(this: HTMLElement) {
+        if (this.getAttribute('role') !== 'dialog') return 0
+        return this.getAttribute('data-testid') === 'small-dialog' ? 200 : 700
+      },
+    })
+    try {
+      const wide = await render(
+        <WorkspacePortalScope>
+          <Dialog open>
+            <DialogContent className="max-w-2xl">
+              <DialogTitle>超宽弹层</DialogTitle>
+            </DialogContent>
+          </Dialog>
+        </WorkspacePortalScope>,
+      )
+      const wideDialog = card.querySelector('[role="dialog"]') as HTMLElement
+      expect(wideDialog.style.maxWidth).toBe('576px')
+      expect(wideDialog.style.maxHeight).toBe('456px')
+      expect(wideDialog.style.overflowY).toBe('auto')
+      await wide.unmount()
+
+      const small = await render(
+        <WorkspacePortalScope>
+          <Dialog open>
+            <DialogContent className="max-w-sm" data-testid="small-dialog">
+              <DialogTitle>小弹层</DialogTitle>
+            </DialogContent>
+          </Dialog>
+        </WorkspacePortalScope>,
+      )
+      const smallDialog = card.querySelector('[data-testid="small-dialog"]') as HTMLElement
+      expect(smallDialog.style.maxWidth).toBe('')
+      expect(smallDialog.style.maxHeight).toBe('')
+      await small.unmount()
+    } finally {
+      if (origWidth) Object.defineProperty(HTMLElement.prototype, 'offsetWidth', origWidth)
+      if (origHeight) Object.defineProperty(HTMLElement.prototype, 'offsetHeight', origHeight)
+      card.remove()
+    }
+  })
+
   it('作用域外的全局 Dialog 仍挂到 document.body(登录/更新等全局层不变)', async () => {
     const card = makeCard()
     const view = await render(

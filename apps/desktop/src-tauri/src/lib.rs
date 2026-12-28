@@ -8289,6 +8289,9 @@ pub fn run() {
                 let configured_home = win.url.to_string();
                 let _ = COLD_BOOT_HOME_URL.set(configured_home.clone());
                 win.url = tauri::WebviewUrl::App("cold-boot.html".into());
+                // 2026-12-28(结构性冷启动):冷启动外链创建期即亮主窗，省掉隐藏窗创建后再
+                // ShowWindow 的长阻塞；冷启动以外仍保持 visible:false，行为零变化。
+                win.visible = true;
                 COLD_EXTERNAL_BOOT_ACTIVE.store(true, std::sync::atomic::Ordering::SeqCst);
                 startup_trace("cold-boot-url-switched");
                 log::info!("[cold-boot] 冷启动外链：主窗先用本地引导页，待停靠页开始加载再转入 {configured_home}");
@@ -9714,7 +9717,29 @@ pub fn run() {
             let launch_args: Vec<String> = std::env::args().collect();
             if let Some(url) = crate::default_browser::url_from_args(&launch_args) {
                 startup_trace("setup-cold-open-link-schedule");
-                open_external_url_when_ready(app.handle(), url);
+                // 2026-12-28(结构性冷启动):普通冷启动外链在 setup 主线程内直接完成建宿位
+                // 与 WebView2 控制器，不再投递异步任务后排队等主线程首帧/建窗消息；主窗已由
+                // 配置创建为可见，这里只负责尽快把目标页面挂上并转入首页。
+                let cold_sync_open = crate::cold_external_boot_active()
+                    && !should_start_hidden(startup_prefs.launch_minimized, argv_has_minimized)
+                    && !home_wallpaper_on;
+                if cold_sync_open {
+                    arm_cold_external_boot_fallback(app.handle());
+                    startup_trace("setup-cold-open-link-sync-enter");
+                    let result = tauri::async_runtime::block_on(
+                        crate::embedded_browser_dock::open_link(app.handle().clone(), url.clone()),
+                    );
+                    startup_trace("setup-cold-open-link-sync-done");
+                    match result {
+                        Ok(_) => finish_cold_external_boot(app.handle(), "open-link-ready-sync"),
+                        Err(e) => {
+                            log::warn!("[default-browser] 同步打开冷启动链接失败: {e}");
+                            finish_cold_external_boot(app.handle(), "open-link-failed-sync");
+                        }
+                    }
+                } else {
+                    open_external_url_when_ready(app.handle(), url);
+                }
             }
             // 2026-12-15:冷启动由文件关联拉起(双击 .md 等) —— 路径经 Launcher 透传到这里。
             // 深链闸门在窗口未就绪时转队列,页面起来后会取回,不会静默吞掉。

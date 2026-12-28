@@ -1101,3 +1101,24 @@ P3 72 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p3.json` / `
 
 - **最终结论**:冷启动外链从七压的 **5.6~10.9s** 压到最终版热盘正常样本 **2.2~3.9s(验收样本 2.39s;热盘最好 2.23s)**,冷盘首测 3.5s;冷启动路径上的建停靠宿位+建停靠 WebView2 仍与主窗亮窗/引导页串行(各约 0.6~0.9s),加上启动/Launcher/建主窗约 0.7~1.2s。与 Chrome 全新临时 profile 冷态 634ms 仍有约 **3.8 倍**差距,不宣称全面追平;热态仍走既有预暖接管,未改动热态逻辑。
 - **残留清理与干净态**:停 ihui-app/Launcher 与关联 msedgewebview2,删主窗 `Local Storage`/`Session Storage`/`Sessions`/Cache,清 dock profile `History` 中 `127.0.0.1:18767` 的 12 条 URL 及其 visits、Preferences 相关键与 `Preferences.bak`、`Network Action Predictor`,停探针服务(127.0.0.1:18767 已无监听),删除测试临时文件;正常启动安装版真实截图 `desktop-external-url-coldboot-clean-home-2026-12-28.png` 显示左侧干净工作区 + 右侧首页,无探针标签、无停靠页占位、无位置漂移。
+
+## 外链唤起十五至十六压(结构性冷启动):窗口创建期可见 + setup 同步挂停靠控制器 + 首航直连与首屏脚本延后(2026-12-28 八续)
+
+**问题**:cb10 验收点击→探针首脚本仍 **2392ms**,慢在冷启动路径把「隐藏创建主窗 → 等主线程首帧排队 → ShowWindow 亮窗 → 建停靠宿位 → 建停靠 WebView2」串成一条主线程长链;且首条外链先加载 about:blank 再二次导航,并在首屏文档创建前同步注入约 240KB 的 AI 页面内核/观测/工具脚本。
+
+**本轮结构性改动(只作用于冷启动外链,普通启动/热态预暖逻辑不变)**:
+- `lib.rs` `run()` 冷启动外链配置块:`win.url` 切到 `cold-boot.html` 时同时置 `win.visible = true`,让主窗在创建期即可见,省掉「先隐藏创建、再阻塞式 ShowWindow」;普通启动仍保持配置里的 `visible:false`。
+- `lib.rs` `setup` 冷启动 URL 分支:新增 `cold_sync_open`(冷启动外链 ∧ 非隐藏启动 ∧ 非桌面壁纸),在 setup 主线程直接 `block_on(embedded_browser_dock::open_link(...))`,并先挂 12s 兜底、完成后立即 `finish_cold_external_boot("open-link-ready-sync")`;不再把建宿位/建控制器投递到异步任务后等主线程首帧排队。失败仍回落原 `open_external_url_when_ready` 异步路径。
+- `embedded_browser_dock.rs` `create_tab`:对冷启动首条外链(`cold_direct_nav = cold_external_boot_active() && !background && !prewarm`)把 `WebviewBuilder` 初始 URL 直接设为目标地址,不再先 `about:blank` 再显式 navigate;导航收尾走 `dock-cold-direct-nav` 分支,只保留后台补 `ensure_service_worker_autoattach`,不做第二次导航。
+- `embedded_browser_dock.rs` `create_tab`:冷启动首条外链不再把 `bar_js_agent_only`、`pick_script`、`PAGE_API_JS`、`OBSERVE_JS`、`TOOLS_JS`(合计约 240KB)作为文档创建前的阻塞初始化脚本;首屏只保留 `HELPER_HIDE_JS`、`DIALOG_SHIM_JS`、`PAGE_WINDOW_SHIM_JS`、`PAGE_CONTEXT_MENU_JS`、`PAGE_HOST_BRIDGE_SHIM_JS` 等登录/弹窗/宿主桥必需垫片;首屏 `PageLoadEvent::Finished` 后 1ms 异步 `eval` 注入完整 AI 页内核,后续导航仍按原 Finished 路径重注入,登录 SSO、身份容器与 AI 操作单一真相源不变。
+
+**真实安装版实测(安装版 `D:\software\智汇AI\versions\1.40.9\ihui-app.exe` SHA256 `FCF4330A3D59F7C62205F5F9C890EC9A163460D95265BE06D7DF5CC54088AC39`,28,705,280 字节;同机探针 `http://127.0.0.1:18767/probe?tag=...`,每次停 app/Launcher/msedgewebview2 等 36s 后清 profile 冷启动;以下如实列出全部样本)**:
+
+| 样本 | 条件 | click→探针首脚本 | 说明 |
+| --- | --- | --- | --- |
+| `cb28a` | 构建部署后首次冷启动(冷盘,新 exe) | 2780ms | 点击→`tauri-post-tray` 141→792ms 冷盘 I/O 抖动;内部 `tauri-post-tray`→命中 1988ms;`setup-windows` 745ms、`add_child` 1036ms |
+| `cb28b` | 热盘清 profile 干净复测(最终验收) | **1955ms** | 点击→`tauri-post-tray` 141ms → `setup-windows-done` +451ms → setup 同步分支 +81ms → 宿位 HWND 1ms → `add_child` 1207ms → 命中在 `add_child` 返回后仅 53ms;内部 `tauri-post-tray`→命中 **1814ms**;左侧首页工作区+右侧探针页显示 HIT(`tag: cb28b-1798468775386`),截图 `desktop-external-url-coldboot-cb28-2026-12-28.png` |
+
+- **AI 能力延后注入实测**:启动探针页 `http://127.0.0.1:18768/`,页面在首屏 2.5s 后检查并显示 `{"tools":true,"page":true,"obs":true,"dialog":true,"bar":true}`,真实窗口截图 `desktop-external-url-coldboot-cb28-ai-2026-12-28.png`;证明首屏异步注入后 AI 动作脚本、页内核、观测、弹窗垫片与交收权条全部就位。
+- **干净态**:停 app/Launcher 与关联 `msedgewebview2`,清 profile 后正常启动安装版(不带 URL),真实窗口截图 `desktop-external-url-coldboot-cb28-clean-home-2026-12-28.png` 显示左侧干净工作区 + 右侧线上官网首页,无探针标签、无停靠页占位、无位置漂移。
+- **结论与硬边界**:冷启动外链点击→首脚本从 cb10 的 **2392ms** 压到干净样本 **1955ms**(最好内部 1814ms),较 cb10 再省约 **0.44s**;但本机仍存在 Tauri 主窗 WebView2(451ms)与停靠 WebView2(1207ms)两套控制器串行冷建,加上启动约 141ms,与 Chrome 全新临时 profile 单控制器冷态 634ms 仍有约 3 倍差距,不宣称全面追平。若继续向 Chrome 量级逼近,必须改成冷启动只建一套 WebView2 控制器(专用轻量外链首窗后再接管为停靠页,或独立预加载进程),本轮未偷改「外链在右侧停靠面板打开」的产品交互,留作后续结构性专项。
