@@ -258,7 +258,7 @@ function probeInstalled(provider, env = process.env) {
   return false
 }
 
-function getMatrix(provider) {
+export function getMatrix(provider) {
   return CARRY_MATRIX[provider] ?? null
 }
 
