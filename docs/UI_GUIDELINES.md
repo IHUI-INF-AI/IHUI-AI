@@ -545,6 +545,7 @@ export function UserCard() {
   - 右键菜单类浮层统一用 `apps/web/src/lib/workspace-fixed-layer.ts` 的 `clampWorkspaceFixedPos(x, y, 宽, 高)`(IDE 文件/文件树/变更列表/编辑器标签/终端五处已接);
   - 画布点击换算(内嵌 CDP 浏览器)统一用 `apps/web/src/lib/browser-canvas-coords.ts` 的 `clientToBrowserDeviceCoords`(先减画布左上角,再按画布内部分辨率与 `object-cover` 裁剪换算);
   - 需要覆盖整窗的浮层一律 portal 到 `document.body`(Radix 弹窗/图表预览/Office 批注气泡/PortalPanel/PPT 放映/聊天侧右键菜单等);留在卡内的弹层用 `absolute inset-0` 或按卡片收敛(如模板弹窗 `min(720px, calc(100% - 32px))`、图片查看器 `max-w-[min(90vw,100%)] max-h-[min(90vh,100%)]`);
+  - 卡内提示条统一用 `FloatingBanner` 的 `anchor="workspace"`(`left:0 + right:0` 在卡片内居中);卡片内不得吃 `--topbar-tags-right`/`--work-area-left` 等视口 left 变量——否则右移一个卡片原点被裁(草稿预览条已按此修,契约锁⑭);
   - 远程控制旋转兜底态:根节点尺寸按卡片高/宽互换(`rotateBox`),触控与本地光标反解按卡片原点、root 未旋转高=卡片宽换算;
   - 层级:卡内普通浮层 ≤ `z-sticky`(990);工作区文件预览 = `z-overlay`(1000, `absolute inset-0` 且 portal 进卡片);站内弹窗 `z-modal`(2000)只在卡内;全局层(通知/强更/AI 光标)挂 body;
   - 停靠浏览器/内容区加载罩几何与卡片同参:`ml-[var(--topbar-content-left)] mr-2 mb-2` + `rounded-xl`;

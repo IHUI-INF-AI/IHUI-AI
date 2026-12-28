@@ -23,7 +23,12 @@ export function PreviewBanner(): React.ReactElement | null {
   const isPreviewDraft = useIsPreviewDraft()
   if (!isPreviewDraft) return null
   return (
-    <FloatingBanner role="status" aria-live="polite" data-testid="preview-draft-banner">
+    <FloatingBanner
+      role="status"
+      aria-live="polite"
+      data-testid="preview-draft-banner"
+      anchor="workspace"
+    >
       <Eye
         className="h-[18px] w-[18px] shrink-0"
         style={{ color: 'var(--color-warning-text)' }}

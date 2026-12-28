@@ -27,15 +27,31 @@ export const FLOATING_BANNER_ANCHOR_STYLE: React.CSSProperties = {
 
 const FLOATING_BANNER_SURFACE_CLASS = `animate-error-slide-down flex max-w-full items-center gap-2 px-4 py-2.5 text-body text-foreground ${FLOATING_PROMPT_SURFACE_CLASS}`
 
+export interface FloatingBannerProps extends React.HTMLAttributes<HTMLDivElement> {
+  /**
+   * 定位参照:
+   * - viewport(默认):整窗视口口径,用于挂在卡片外的全局提示(如 GlobalShell/ConnectivityBanner),
+   *   left 吃 `--topbar-tags-right` / `--work-area-left` 视口像素;
+   * - workspace:挂在工作区卡片 `[data-workspace-card]` 内时使用——卡片是封闭画框(isolate+translateZ),
+   *   卡内 fixed 以卡片为包含块,再写视口 left 会整体右移一个卡片原点、被 overflow-hidden 裁掉(草稿预览条
+   *   曾因此漂出卡片不可见)。改 `left:0 + right:0` 在卡片内居中(2026-12-28 实测修复)。
+   */
+  anchor?: 'viewport' | 'workspace'
+}
+
 export function FloatingBanner({
   className,
+  anchor = 'viewport',
   children,
   ...props
-}: React.HTMLAttributes<HTMLDivElement>) {
+}: FloatingBannerProps) {
   return (
     <div
-      className="pointer-events-none fixed right-0 top-1.5 z-[9999] flex justify-center px-4"
-      style={FLOATING_BANNER_ANCHOR_STYLE}
+      className={cn(
+        'pointer-events-none fixed right-0 top-1.5 z-[9999] flex justify-center px-4',
+        anchor === 'workspace' && 'left-0',
+      )}
+      style={anchor === 'workspace' ? undefined : FLOATING_BANNER_ANCHOR_STYLE}
     >
       {/* stroke-exempt: 覆盖式悬浮提示卡（浮层，非流内区域容器） */}
       <div className={cn(FLOATING_BANNER_SURFACE_CLASS, className)} {...props}>
