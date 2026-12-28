@@ -49527,6 +49527,12 @@
     "commentAnchorPreview": "当前段落：{text}"
   },
   "pptxEdit": {
+    "lockAspect": "锁定比例",
+    "copyStyle": "复制样式",
+    "pasteStyle": "粘贴样式",
+    "styleCopied": "已复制样式，可在其他文本上粘贴",
+    "copyStyleTitle": "复制当前文本样式",
+    "pasteStyleTitle": "将已复制的样式粘贴到当前文本",
     "undoAction": "撤销",
     "redoAction": "重做",
     "aiSlidesToggle": "AI 生成幻灯片",

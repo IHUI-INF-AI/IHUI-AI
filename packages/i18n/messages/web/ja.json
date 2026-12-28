@@ -49517,6 +49517,12 @@
     "commentAnchorPreview": "現在の段落：{text}"
   },
   "pptxEdit": {
+    "lockAspect": "縦横比を固定",
+    "copyStyle": "スタイルをコピー",
+    "pasteStyle": "スタイルを貼り付け",
+    "styleCopied": "スタイルをコピーしました。他のテキストに貼り付けられます",
+    "copyStyleTitle": "このテキストのスタイルをコピー",
+    "pasteStyleTitle": "コピーしたスタイルをこのテキストに貼り付け",
     "undoAction": "元に戻す",
     "redoAction": "やり直し",
     "aiSlidesToggle": "AI スライド生成",

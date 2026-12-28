@@ -901,6 +901,79 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     expect(untouched?.kind === 'text' && untouched.paragraphs[0]?.runs[0]?.text).toBe('第二页标题')
   })
 
+  it('支持复制文本样式并粘贴到其他文本', async () => {
+    const bytes = await makePptx()
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <PptxEditPanel
+        file={
+          new Blob([bytes], {
+            type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          })
+        }
+        name="样式复制验证.pptx"
+        onClose={() => {}}
+        onSaved={(blob, name) => {
+          saved.push({ blob, name })
+        }}
+      />,
+    )
+
+    await screen.findByTestId('pptx-edit-slide-1')
+    fireEvent.change(screen.getByTestId('pptx-edit-fontsize-1-0'), {
+      target: { value: '48' },
+    })
+    fireEvent.click(screen.getByTestId('pptx-edit-bold-1-0'))
+    fireEvent.click(screen.getByTestId('pptx-edit-copy-style-1-0'))
+    fireEvent.click(screen.getByTestId('pptx-edit-slide-2'))
+    expect((screen.getByTestId('pptx-edit-fontsize-2-0') as HTMLSelectElement).value).not.toBe('48')
+    fireEvent.click(screen.getByTestId('pptx-edit-paste-style-2-0'))
+    expect((screen.getByTestId('pptx-edit-fontsize-2-0') as HTMLSelectElement).value).toBe('48')
+    expect(screen.getByTestId('pptx-edit-bold-2-0').getAttribute('aria-pressed')).toBe('true')
+
+    fireEvent.click(screen.getByTestId('pptx-edit-save'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const deck = await parsePptxVisual(await saved[0]!.blob.arrayBuffer())
+    const target = deck.slides[1]?.shapes[0]
+    expect(target?.kind).toBe('text')
+    if (target?.kind !== 'text') return
+    expect(target.paragraphs[0]?.runs[0]).toMatchObject({
+      text: '第二页标题',
+      sizePt: 48,
+      bold: true,
+    })
+  })
+
+  it('支持锁定文本宽高比并在调整尺寸时保持比例', async () => {
+    const bytes = await makePptx()
+    render(
+      <PptxEditPanel
+        file={
+          new Blob([bytes], {
+            type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          })
+        }
+        name="比例锁定验证.pptx"
+        onClose={() => {}}
+        onSaved={() => {}}
+      />,
+    )
+
+    await screen.findByTestId('pptx-edit-slide-1')
+    const widthInput = screen.getByTestId('pptx-edit-geometry-w-1-0') as HTMLInputElement
+    const heightInput = screen.getByTestId('pptx-edit-geometry-h-1-0') as HTMLInputElement
+    expect(widthInput.value).toBe('100')
+    expect(heightInput.value).toBe('100')
+    fireEvent.click(screen.getByTestId('pptx-edit-aspect-lock-1-0'))
+    fireEvent.change(widthInput, { target: { value: '50' } })
+    expect(widthInput.value).toBe('50')
+    expect(heightInput.value).toBe('50')
+    fireEvent.click(screen.getByTestId('pptx-edit-aspect-lock-1-0'))
+    fireEvent.change(widthInput, { target: { value: '30' } })
+    expect(widthInput.value).toBe('30')
+    expect(heightInput.value).toBe('50')
+  })
+
   it('支持为新增文本框设置外部超链接并写回编辑稿', async () => {
     const bytes = await makePptx()
     const saved: { blob: Blob; name: string }[] = []

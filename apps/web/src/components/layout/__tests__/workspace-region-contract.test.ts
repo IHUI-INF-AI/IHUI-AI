@@ -1061,13 +1061,32 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
       join(REPO_ROOT, 'apps', 'web', 'app', '(main)', 'admin', 'customer-service', 'page.tsx'),
       'utf8',
     )
-    expect(cs).toContain('w-[min(18rem,42%)] min-w-0 shrink-0')
+    expect(cs).toContain('w-[min(18rem,56%)] min-w-0 shrink-0')
     const toolbar = readFileSync(
       join(REPO_ROOT, 'apps', 'web', 'app', '(main)', 'design', 'DesignToolbar.tsx'),
       'utf8',
     )
     expect(toolbar).toContain('zIndex: 2000,')
     expect(toolbar).not.toContain('zIndex: 10,')
+  })
+
+  it('55 固定宽度侧栏按卡片比例收缩，保留桌面原宽', () => {
+    const registry = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'master', 'registry-console-chrome.tsx'),
+      'utf8',
+    )
+    expect(registry).toContain('w-[min(21rem,57%)] min-w-0 shrink-0')
+    expect(registry).not.toContain('max-lg:w-[280px]')
+    const remote = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'remote', 'RemoteConsole.tsx'),
+      'utf8',
+    )
+    expect(remote).toContain('w-[min(18.75rem,51%)] min-w-0 shrink-0')
+    const pptx = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'media', 'pptx-visual.tsx'),
+      'utf8',
+    )
+    expect(pptx).toContain('w-[min(20rem,54%)] min-w-0 shrink-0')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

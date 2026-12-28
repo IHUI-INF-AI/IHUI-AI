@@ -84,7 +84,7 @@ export function RegistryConsoleSidebar({ ctx }: { ctx: RegistryConsoleData }) {
   return (
     <aside
       id="master-console-sidebar"
-      className="flex w-[336px] shrink-0 flex-col overflow-hidden px-3 pb-3 max-lg:w-[280px]"
+      className="flex w-[min(21rem,57%)] min-w-0 shrink-0 flex-col overflow-hidden px-3 pb-3"
     >
       <TapTarget
         type="button"

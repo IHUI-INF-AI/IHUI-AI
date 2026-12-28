@@ -1,0 +1,76 @@
+<!--
+  © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+  Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+  [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+-->
+
+# 飞书办公套件净室对标（craft-anything 0.7.0，2026-12-29）
+
+目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
+边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
+
+## 一、取证对象与工具
+
+- 对标程序：飞书 Windows 客户端 `C:\Users\admin\AppData\Local\Feishu`（`app/webcontent` 下 29 个 `.asar` + docs/bitable/calendar 等 larklet 目录）
+- 工具：`craft-anything-cli.exe` 0.7.0（`C:\DevEnv\tools\craft-anything\0.7.0\craft-anything-0.7.0-windows-x64-portable\`），与 `.ihui/mcp.json` 的 `craft-anything` 同一可执行文件
+- 项目目录：`.ihui-agent/tmp/craft-feishu-20261229/feishu.cany`（证据原件留本机；66MB 的 evidence bundle 不入库）
+
+## 二、craft-anything 证据（`--deep`）
+
+| 证据 ID | 工具 | 结论（摘要） |
+|---|---|---|
+| `ev_18a06f0274d768a6ac062f357411e6c7b06b8d13a2fe623a72a6d35d7f1875fc` | `app_folder_explain` | 飞书客户端为 Electron（web app in desktop shell）＋原生 DLL 混合；25 处 asar 标记 |
+| `ev_2903b000b32d1832a0f46e96d27cc24e32edb02b9dccda9f5767ec41a11112e2` | `js_app_map` | `main-window.asar`：7361 个源文件、159 个 endpoint、28 条 route、tsc+webpack 打包；25000 节点上限内有 21 万节点被截（partial） |
+| `ev_1636801b34a53054172d91b87aff2983e7366064d94403cb199bd9df5326c31b` | `js_app_map` | 同上（重复取证，取其一即可） |
+
+补充（对 craft-anything 同引擎读取的文本做脚本统计，非独立 Evidence）：
+`app/webcontent` 全量 asar 中文关键词扫描，多维表格核心文案集中在 `space.asar`（多维表格=75、甘特=27、看板=21、透视=6、查找引用=1、仪表盘=14、分组=27、表单=14）；`webcontent` 目录还含 `wiki.asar`、`space.asar`、`docs/`、`bitable/`、`calendar.asar`、`todo.asar`、`mail.asar` 等独立模块。
+
+## 三、飞书侧能力面（`space.asar` i18n 文案键统计，派生证据）
+
+- `Bitable_*` 唯一键 **385** 个：Onboarding 75、BaseAI 20、Dashboard 20、Import 18、GuideVideo 16、Form 14、First 14、**AdvancedPermission 13**、Shortcuts 9、Common 8、FeatureBox 8、Formula 6、ChangeIcon 6、DashboardUpgrade 6、Layout 5、ChatBot 4、History/EditHistory 4、Relation 3、**SubscribeRecords 3**、view 3、Automation 3、record 3、**ShareSingleRecord 2**、ShareDocument 2、**MiniAppsInBase 2**、PeopleField 2、PermissionsSettings 2 …
+- `LarkCCM_Docx_*` 唯一键 **33** 个：VersionMgmt 25（版本管理）等
+- `LarkCCM_Slides_*` 唯一键 **74** 个：Shortcut 30、Onboarding 16、Position 6（对齐）、Arrange 4（层级）、**PaintFormat 3（复制/粘贴样式）**、Image 2、NewSlide 2、**KeepObjectAspectRatio（保持宽高比）** 等
+- `LarkCCM_Sheets_*` 唯一键 **63** 个：Onboarding 15、**Sparkline 6（迷你图）**、MyAI 5、Pivot 4（透视表）、VersionMgmt 4、InlineAI 4、FindAndReplace 3、Group 2、Filter 2、Protect 2 等
+- `LarkCCM_Wiki_*` 唯一键 **116** 个：FileSecurity 12、StorageMgmt 11、MakeCopy 11、CategoryMgmt 8、MoveDocs 6、TrashRestore 5、HomepageTemplate 5、DataOverview 4、PinWorkspace 4 …
+- `LarkCCM_CM_*` 唯一键 **248** 个：DocsSearchable 34、Perm 23、Storage 23、**CustomPassword 18（自定义密码）**、BatchMoveToWiki 17、CustomIcon 11、**ExSharing 11（对外分享）**、MyLib 9、SharePanel 8 …
+
+## 四、IHUI 侧基线（i18n 键 / 代码实测）
+
+- 命名空间键数：`docEdit` 265、`pptxEdit` 416（原 411 + 本轮 5）、`xlsxEdit` 347、`officeCreate` 45、`officePrint` 95、`documentAnnotations` 33、`docxReview` 32、`documentViewer` 40
+- 代码体量：`doc-edit-panel.tsx` 214KB、`pptx-edit-panel.tsx` 300KB、`xlsx-edit-panel.tsx` 5273 行、`bitable-grid.tsx` 204KB + `bitable-model.ts` 168KB
+- 已覆盖：文档（富文本/表格/图片/页眉页脚/水印/目录/脚注/内容控件/修订/版本对比/查找替换/批注 @/AI 改写）、表格（条件格式/数据验证/图表/透视/保护/冻结/筛选/排序/格式刷/合并/超链接/导出 CSV·TSV/AI 公式与洞察）、演示（对齐/对齐边缘/层级/模板美化/AI 大纲/备注/改写/放映/演讲者视图）、多维表格（字段 11 种、视图 7 种、筛选/排序/分组/条件格式/分页/列宽行高/冻结/批量/撤销重做/CSV/自动化/AI 解读/实时协同）
+
+## 五、差距矩阵（飞书有 → IHUI 缺口）
+
+| # | 能力 | 飞书证据 | IHUI 状态（2026-12-29） | 优先级 |
+|---|---|---|---|---|
+| 1 | 幻灯片「复制样式 / 粘贴样式」 | `LarkCCM_Slides_PaintFormat_*`（Copy style / Paste style） | **本轮已补**（文本块级） | 已做 |
+| 2 | 幻灯片「保持对象宽高比」 | `LarkCCM_Slides_KeepObjectAspectRatio_Text` | **本轮已补**（文本块级，锁定后改宽/高联动） | 已做 |
+| 3 | 电子表格「迷你图 Sparkline」 | `LarkCCM_Sheets_Sparkline_*`（6 键；Insert > Sparkline） | 无（仓库里只有聊天遥测的 sparkline 组件） | P1 |
+| 4 | 多维表格「高级权限」 | `Bitable_AdvancedPermission`（13 键） | 无（bitable 代码 0 命中 permission/权限） | P1 |
+| 5 | 文档/记录「分享」体系（对外分享、自定义密码） | `LarkCCM_CM_CustomPassword`（18）、`ExSharing`（11）、`SharePanel`、`ShareSingleRecord` | 统一办公链内未发现分享入口 | P1 |
+| 6 | 知识库 Wiki（权限/存储/移动/回收站/主页模板） | `LarkCCM_Wiki_*`（116 键） | 有 knowledge-base 文章库，形态不同（不是文档树） | P1 |
+| 7 | 多维表格「订阅记录」 | `Bitable_SubscribeRecords`（3 键） | 无 | P2 |
+| 8 | 多维表格「机器人 / 插件」 | `Bitable_ChatBot`（4 键）、`MiniAppsInBase`（2 键） | 无 | P2 |
+| 9 | 思维笔记 / 画板 | `common.unnamed_mindnote`、`LarkCCM_Docx_Board`（画板） | 无 | P2 |
+| 10 | 移动端（RN）办公编辑覆盖 | —（IHUI 跨端红线，非飞书差距） | 仅 Web；RN 无 office 屏 | 独立议题 |
+
+## 六、本轮落地（2026-12-29）
+
+- `apps/web/src/components/media/pptx-edit-panel.tsx`
+  - 文本块「复制样式 / 粘贴样式」：复制当前文本块的 `PptxTextStyleState`（字号/字体/加粗/斜体/下划线/删除线/字距/颜色/高亮/对齐/垂直对齐/行距/项目符号），在其他文本块上一键粘贴；`data-testid`：`pptx-edit-copy-style-{页}-{块}`、`pptx-edit-paste-style-{页}-{块}`
+  - 文本块「锁定比例」：`setBlockBox` 在锁定状态下修改宽/高时按原比例联动（0.01~1 夹紧）；`data-testid`：`pptx-edit-aspect-lock-{页}-{块}`
+- 五语 i18n（`packages/i18n/messages/web/{zh-CN,zh-TW,en,ja,ko}.json` 的 `pptxEdit`）新增：`copyStyle`、`pasteStyle`、`styleCopied`、`copyStyleTitle`、`pasteStyleTitle`、`lockAspect`
+- 测试：`apps/web/src/components/media/__tests__/pptx-edit-panel.test.tsx` 新增 2 例（样式复制粘贴全链路写回校验 + 锁定比例联动校验），文件 29/29 通过
+
+## 七、复现方式
+
+```powershell
+$exe = "C:\DevEnv\tools\craft-anything\0.7.0\craft-anything-0.7.0-windows-x64-portable\craft-anything-cli.exe"
+$proj = ".ihui-agent\tmp\craft-feishu-20261229\feishu.cany"
+& $exe --project $proj --deep --output-format md app-folder-explain --path "C:\Users\admin\AppData\Local\Feishu"
+& $exe --project $proj --deep --output-format md js-app-map --input-path "C:\Users\admin\AppData\Local\Feishu\app\webcontent\main-window.asar" --limit 25
+```
+
+测试：`cd apps/web; pnpm exec vitest run src/components/media/__tests__/pptx-edit-panel.test.tsx`

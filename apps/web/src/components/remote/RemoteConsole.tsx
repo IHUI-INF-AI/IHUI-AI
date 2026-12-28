@@ -517,7 +517,7 @@ export function RemoteConsole() {
 
       {accessChecked && access?.enabled ? (
         <div className="flex min-h-0 flex-1 gap-3">
-          <aside className="flex w-[300px] shrink-0 flex-col rounded-lg bg-card">
+          <aside className="flex w-[min(18.75rem,51%)] min-w-0 shrink-0 flex-col rounded-lg bg-card">
             <div className="flex items-center justify-between px-3 py-2.5">
               <div className="flex items-center gap-2">
                 <Server className="h-4 w-4 text-muted-foreground" />
