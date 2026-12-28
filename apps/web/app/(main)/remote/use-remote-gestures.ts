@@ -70,14 +70,21 @@ export function useRemoteGestures(ctx: RemoteGesturesContext) {
       // 拿整个 surface 归一化会把黑边也算进去：竖屏点画面最上边只落到桌面 37% 高度。
       // 这里先求出画面真实绘制矩形，再按该矩形换算，落在黑边上的点夹到边缘。
       // cssRotate 兜底态下整个控制台被顺时针转了 90 度：
-      // 视口点 (clientX, clientY) 反解回旋转空间 (cx=clientY, cy=视口宽-clientX)。
+      // 视口点 (clientX, clientY) 反解回旋转空间（root 钉在卡片原点：本地 x = clientY - 卡片顶，本地 y = 卡片左 + root 未旋转高 - clientX）。
       // 2026-12-09 修正：不再假设"画面填满整个旋转容器"——按渲染元素的真实
-      // 屏幕矩形反解回本地矩形（本地 left = 屏幕 top，本地 top = 视口宽-屏幕右边界），
+      // 屏幕矩形反解回本地矩形（本地 left = 屏幕 top - 卡片顶，本地 top = 卡片左 + root 未旋转高 - 屏幕右边界），
       // 再在该矩形内 contain。原来用 100vh/100vw 假设，真机上有工具栏/留白就整体偏。
+      // 2026-12-28 修正：工作区卡片封闭画框后 root 是卡内 fixed，尺寸/原点都按卡片算
+      // （未旋转宽=卡片高 rootW、未旋转高=卡片宽 rootH），不再用 window.innerWidth / 视口原点。
       if (cssRotateRef.current) {
-        const W = window.innerWidth
-        const cx = clientY
-        const cy = W - clientX
+        const hostEl = surface.closest<HTMLElement>('[data-workspace-card]')
+        const hostR = hostEl ? hostEl.getBoundingClientRect() : null
+        const originX = hostR ? hostR.left : 0
+        const originY = hostR ? hostR.top : 0
+        const rootW = hostR && hostR.height > 0 ? hostR.height : window.innerHeight
+        const rootH = hostR && hostR.width > 0 ? hostR.width : window.innerWidth
+        const cx = clientY - originY
+        const cy = originX + rootH - clientX
         const canvasR = canvasRef.current
         const videoR = videoRef.current
         const onVideoR = transportRef.current === 'fmp4' && Boolean(videoR)
@@ -87,11 +94,11 @@ export function useRemoteGestures(ctx: RemoteGesturesContext) {
         const rR = nodeR ? nodeR.getBoundingClientRect() : null
         let oxR = 0
         let oyR = 0
-        let dwR = window.innerHeight
-        let dhR = W
+        let dwR = rootW
+        let dhR = rootH
         if (rR && rR.width > 0 && rR.height > 0) {
-          oxR = rR.top
-          oyR = W - (rR.left + rR.width)
+          oxR = rR.top - originY
+          oyR = originX + rootH - (rR.left + rR.width)
           dwR = rR.height
           dhR = rR.width
         }
