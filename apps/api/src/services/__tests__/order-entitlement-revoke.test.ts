@@ -121,7 +121,7 @@ describe('F-371 revokeOrderEntitlements', () => {
     const { tx, updates, inserts } = createFakeTx(
       [
         [], // 无冲减流水
-        [{ quantity: 1000 }], // 发放流水
+        [{ amount: 1000 }], // 发放流水
         [{ id: 'key-1', tokenBalance: 500 }], // 活跃 Key
       ],
       [[{ id: 'sub-1' }], [{ tokenBalance: 0 }]],
@@ -135,10 +135,10 @@ describe('F-371 revokeOrderEntitlements', () => {
     expect(updates[0]?.values.status).toBe('cancelled')
     expect(updates[1]?.values.updatedAt).toBeInstanceOf(Date)
 
-    const flow = inserts.find((c) => c.values.relatedOrderNo === 'refund:ORD-1')
-    expect(flow?.values.opType).toBe(6)
-    expect(flow?.values.quantity).toBe(-500)
-    expect(flow?.values.balanceAfter).toBe(0)
+    const revoke = inserts.find((c) => c.values.kind === 'revoke')
+    expect(revoke?.values.orderNo).toBe('ORD-1')
+    expect(revoke?.values.amount).toBe(-500)
+    expect(revoke?.values.balanceAfter).toBe(0)
     expect(inserts.some((c) => c.values.action === 'order.refund.revoke')).toBe(true)
   })
 
