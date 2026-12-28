@@ -95,6 +95,16 @@ def cdp_url() -> str:
             except OSError:
                 pass
     port = port or str(DEFAULT_CDP_PORT)
+    # 2026-12-29:桌面端重启后 WebView2 调试口可能只监听 ::1(实测 127.0.0.1 拒绝连接、
+    # localhost 可通),而 Playwright 不认 [::1] 字面量地址;这里先探 127.0.0.1,不通再试
+    # localhost(解析到 ::1),两个都不通返回原地址让上层报错。
+    for base in (f"http://127.0.0.1:{port}", f"http://localhost:{port}"):
+        try:
+            with urllib.request.urlopen(f"{base}/json/version", timeout=0.8) as resp:
+                if resp.status == 200:
+                    return base
+        except Exception:
+            continue
     return f"http://127.0.0.1:{port}"
 
 
