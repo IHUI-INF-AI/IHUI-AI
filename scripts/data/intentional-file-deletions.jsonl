@@ -18298,12 +18298,4 @@
 {"reason":"2026-12-27 李总要求删除通用五连提示词快捷按钮，旧模板组件与数据映射及对应视觉用例已物理删除，由唯一 QuickActionButton 取代，不再恢复","path":"apps/web/src/components/ai/prompt-templates.tsx"}
 {"reason":"2026-12-27 李总要求删除通用五连提示词快捷按钮，旧模板组件与数据映射及对应视觉用例已物理删除，由唯一 QuickActionButton 取代，不再恢复","path":"apps/web/src/components/chat/prompt-template-data.ts"}
 {"reason":"2026-12-27 李总要求删除通用五连提示词快捷按钮，旧模板组件与数据映射及对应视觉用例已物理删除，由唯一 QuickActionButton 取代，不再恢复","path":"apps/web/tests/visual/prompt-templates.spec.ts"}
-{"path":"apps/web/app/(main)/admin/relay/insights/components/magpie-mcp-whitelist-panel.tsx","reason":"对象空间落地(LAND_REMOVE_PATHS)删除:自动登记防回潮通知书"}
-{"path":"apps/web/app/(main)/admin/relay/insights/components/magpie-usage-panel.tsx","reason":"对象空间落地(LAND_REMOVE_PATHS)删除:自动登记防回潮通知书"}
-{"path":"apps/web/app/(main)/admin/relay/insights/components/magpie-usage-filters.tsx","reason":"对象空间落地(LAND_REMOVE_PATHS)删除:自动登记防回潮通知书"}
-{"path":"apps/web/app/(main)/admin/relay/insights/components/magpie-usage-format.ts","reason":"对象空间落地(LAND_REMOVE_PATHS)删除:自动登记防回潮通知书"}
-{"path":"apps/web/app/(main)/admin/relay/insights/components/magpie-usage-request-row.tsx","reason":"对象空间落地(LAND_REMOVE_PATHS)删除:自动登记防回潮通知书"}
-{"path":"apps/web/app/(main)/admin/relay/insights/components/magpie-usage-summary.tsx","reason":"对象空间落地(LAND_REMOVE_PATHS)删除:自动登记防回潮通知书"}
-{"path":"apps/web/app/(main)/admin/relay/insights/components/magpie-usage-types.ts","reason":"对象空间落地(LAND_REMOVE_PATHS)删除:自动登记防回潮通知书"}
-{"path":"apps/extension/entrypoints/components/QuickActionButton.tsx","reason":"旧扩展弹窗动作按钮更名为 QuickActionButton，旧路径已物理删除并由唯一新组件取代，不再恢复"}
-{"path":"apps/miniapp-taro/src/components/Button.tsx","reason":"小程序统一按钮迁移到共享 Button，旧局部组件已删除并由共享层取代，不再恢复"}
+{"path":"apps/miniapp-taro/src/pkg-mirror3/hospital/index.tsx","reason":"医院镜像页已迁出 pkg-mirror3 消除分包 2048KB 超限并同步路由映射与跨端契约,旧页删除不再复活"}
