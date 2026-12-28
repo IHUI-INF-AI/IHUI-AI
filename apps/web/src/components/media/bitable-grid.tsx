@@ -120,6 +120,10 @@ interface BitableGridProps {
   readonly className?: string
 }
 
+type BitableGridRowItem =
+  | { kind: 'group'; key: string; count: number }
+  | { kind: 'record'; record: BitableRecord; recordIndex: number }
+
 function defaultBatchEditValue(field: BitableField): string {
   if (field.type === 'checkbox') return '是'
   if (field.type === 'number') return '0'
@@ -347,6 +351,29 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
       ...(fieldId === freezeFirstFieldId ? { left: frozenColumnLeft } : {}),
     }
   }
+  const gridCollapsedKeys = activeView.collapsedGroupKeys ?? []
+  const gridGroups =
+    activeView.type === 'grid' && activeView.groupBy
+      ? groupBitableRecords(table, gridPageRecords, activeView.groupBy, doc).filter(
+          (group) => group.records.length > 0,
+        )
+      : null
+  const gridRowItems: BitableGridRowItem[] = gridGroups
+    ? gridGroups.flatMap((group) => {
+        const items: BitableGridRowItem[] = [
+          { kind: 'group', key: group.key, count: group.records.length },
+        ]
+        if (gridCollapsedKeys.includes(group.key)) return items
+        return [
+          ...items,
+          ...group.records.map((record) => ({
+            kind: 'record' as const,
+            record,
+            recordIndex: gridPageRecords.findIndex((item) => item.id === record.id),
+          })),
+        ]
+      })
+    : gridPageRecords.map((record, recordIndex) => ({ kind: 'record' as const, record, recordIndex }))
   const summary = summarizeBitableRecords(table, visibleRecords, doc)
   const singleSelectFields = table.fields.filter((field) => field.type === 'single_select')
   const hasCheckbox = table.fields.some((field) => field.type === 'checkbox')
@@ -590,6 +617,19 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
     if (nextOrder.every((id, index) => id === currentOrder[index])) return
     patch((current) =>
       updateBitableView(current, table.id, activeView.id, { fieldOrder: nextOrder }),
+    )
+  }
+
+  const toggleGridGroupValue = (groupKey: string): void => {
+    if (activeView.type !== 'grid') return
+    const current = new Set(activeView.collapsedGroupKeys ?? [])
+    if (current.has(groupKey)) current.delete(groupKey)
+    else current.add(groupKey)
+    const nextKeys = Array.from(current)
+    patch((currentDoc) =>
+      updateBitableView(currentDoc, table.id, activeView.id, {
+        collapsedGroupKeys: nextKeys.length > 0 ? nextKeys : null,
+      }),
     )
   }
 
@@ -2142,14 +2182,18 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
             )}
           </div>
         ) : null}
-        {activeView.type === 'kanban' ? (
+        {activeView.type === 'kanban' || activeView.type === 'grid' ? (
           <label className="flex flex-col gap-0.5 text-label text-muted-foreground">
-            {t('bitableGroupBy')}
+            {activeView.type === 'grid' ? t('bitableGridGroupBy') : t('bitableGroupBy')}
             <NativeSelect
-              aria-label={t('bitableGroupBy')}
+              aria-label={
+                activeView.type === 'grid' ? t('bitableGridGroupBy') : t('bitableGroupBy')
+              }
               data-testid="bitable-group-by"
               value={activeView.groupBy ?? ''}
-              disabled={singleSelectFields.length === 0}
+              disabled={
+                activeView.type === 'grid' ? table.fields.length === 0 : singleSelectFields.length === 0
+              }
               onChange={(event) =>
                 patch((current) =>
                   updateBitableView(current, table.id, activeView.id, {
@@ -2160,7 +2204,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
               className="h-8 w-28 text-body"
             >
               <option value="">{t('bitableUngrouped')}</option>
-              {singleSelectFields.map((field) => (
+              {(activeView.type === 'grid' ? table.fields : singleSelectFields).map((field) => (
                 <option key={field.id} value={field.id}>
                   {field.name}
                 </option>
@@ -4349,7 +4393,45 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                   </td>
                 </tr>
               ) : (
-                gridPageRecords.map((record, recordIndex) => {
+                gridRowItems.map((rowItem) => {
+                  if (rowItem.kind === 'group') {
+                    const groupKey = rowItem.key
+                    const collapsed = gridCollapsedKeys.includes(groupKey)
+                    return (
+                      <tr
+                        key={`group:${groupKey}`}
+                        data-testid="bitable-group-header"
+                        data-group-key={groupKey}
+                        className="bg-muted/40"
+                      >
+                        <td
+                          colSpan={displayFields.length + (editable ? 3 : 1)}
+                          className="border-b border-line-container px-2 py-1.5"
+                        >
+                          <button
+                            type="button"
+                            data-testid="bitable-group-toggle"
+                            aria-expanded={!collapsed}
+                            onClick={() => toggleGridGroupValue(groupKey)}
+                            className="flex w-full items-center gap-1.5 text-left text-body font-medium"
+                          >
+                            <span className="text-label text-muted-foreground">
+                              {collapsed ? '▸' : '▾'}
+                            </span>
+                            <span>{groupKey || t('bitableUngrouped')}</span>
+                            <span
+                              data-testid="bitable-group-count"
+                              data-count={rowItem.count}
+                              className="text-label font-normal text-muted-foreground"
+                            >
+                              {t('bitableRecordCount', { count: rowItem.count })}
+                            </span>
+                          </button>
+                        </td>
+                      </tr>
+                    )
+                  }
+                  const { record, recordIndex } = rowItem
                   const globalIndex = (gridPage - 1) * pageSize + recordIndex
                   const conditionalStyles = bitableConditionalFormatStyles(
                     table,

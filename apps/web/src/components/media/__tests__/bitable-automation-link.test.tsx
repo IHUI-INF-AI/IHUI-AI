@@ -1137,4 +1137,37 @@ describe('BitableGrid 自动化与关联字段', () => {
     const saved = parseBitable(await (onSaved.mock.calls[0]![0] as Blob).text())
     expect(saved.tables[0]!.views[0]!.columnWidths).toEqual({ [nameField.id]: 210 })
   })
+
+  it('网格视图支持按字段分组、折叠分组并随文件保存', async () => {
+    let doc = createBitableDoc('网格分组验收')
+    const tableId = doc.tables[0]!.id
+    const nameField = doc.tables[0]!.fields.find((field) => field.name === '任务名称')!
+    for (const name of ['任务甲', '任务乙', '任务甲']) {
+      doc = addBitableRecord(doc, tableId)
+      const recordId = doc.tables[0]!.records.at(-1)!.id
+      doc = updateBitableCell(doc, tableId, recordId, nameField.id, name)
+    }
+    const blob = new Blob([serializeBitable(doc)], { type: 'application/json' })
+    const onSaved = vi.fn()
+    render(<BitableEditPanel file={blob} name="网格分组验收.ibase" onClose={vi.fn()} onSaved={onSaved} />)
+    expect(await screen.findByTestId('bitable-edit-panel')).toBeTruthy()
+    const groupSelect = screen.getByTestId('bitable-group-by') as HTMLSelectElement
+    expect(groupSelect.value).toBe('')
+    fireEvent.change(groupSelect, { target: { value: nameField.id } })
+    const headers = screen.getAllByTestId('bitable-group-header')
+    expect(headers.map((header) => header.getAttribute('data-group-key'))).toEqual(['任务甲', '任务乙'])
+    expect(
+      screen.getAllByTestId('bitable-group-count').map((node) => node.getAttribute('data-count')),
+    ).toEqual(['2', '1'])
+    fireEvent.click(screen.getAllByTestId('bitable-group-toggle')[0]!)
+    expect(screen.queryByLabelText('任务名称 · 1')).toBeNull()
+    expect(screen.getByLabelText('任务名称 · 2')).toBeTruthy()
+    expect(screen.getAllByTestId('bitable-group-toggle')[0]!.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(screen.getByTestId('bitable-save'))
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
+    const saved = parseBitable(await (onSaved.mock.calls[0]![0] as Blob).text())
+    const view = saved.tables[0]!.views[0]!
+    expect(view.groupBy).toBe(nameField.id)
+    expect(view.collapsedGroupKeys).toEqual(['任务甲'])
+  })
 })

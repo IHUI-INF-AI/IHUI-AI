@@ -270,8 +270,10 @@ export interface BitableView {
   id: string
   name: string
   type: BitableViewType
-  /** 看板按单选字段分组；网格视图忽略该配置。 */
+  /** 分组依据字段：看板仅支持单选字段，网格视图支持任意字段。 */
   groupBy?: string
+  /** 网格视图折叠的分组键集合；空字符串表示未分组。 */
+  collapsedGroupKeys?: string[]
   sort?: BitableViewSort
   /** 多字段排序：主排序并列时依次按后续字段比较；单字段排序仍沿用 sort 字段以兼容旧文件。 */
   sorts?: BitableViewSort[]
@@ -1873,7 +1875,22 @@ function normalizeViews(table: Pick<BitableTable, 'views' | 'fields'>): BitableV
       name,
       type,
     }
-    if (typeof view.groupBy === 'string' && selectIds.has(view.groupBy)) next.groupBy = view.groupBy
+    if (
+      typeof view.groupBy === 'string' &&
+      (type === 'grid' ? fieldIds : selectIds).has(view.groupBy)
+    ) {
+      next.groupBy = view.groupBy
+    }
+    if (Array.isArray(view.collapsedGroupKeys)) {
+      const collapsed: string[] = []
+      for (const rawKey of view.collapsedGroupKeys) {
+        if (typeof rawKey !== 'string') continue
+        const key = rawKey.trim()
+        if (collapsed.includes(key)) continue
+        collapsed.push(key)
+      }
+      if (collapsed.length > 0) next.collapsedGroupKeys = collapsed.slice(0, 50)
+    }
     if (Array.isArray(view.hiddenFieldIds)) {
       const hidden: string[] = []
       for (const rawId of view.hiddenFieldIds) {
@@ -2898,6 +2915,7 @@ export function duplicateBitableView(doc: BitableDoc, tableId: string, viewId: s
       ...(source.hiddenFieldIds ? { hiddenFieldIds: [...source.hiddenFieldIds] } : {}),
       ...(source.fieldOrder ? { fieldOrder: [...source.fieldOrder] } : {}),
       ...(source.columnWidths ? { columnWidths: { ...source.columnWidths } } : {}),
+      ...(source.collapsedGroupKeys ? { collapsedGroupKeys: [...source.collapsedGroupKeys] } : {}),
       ...(source.dashboardWidgets
         ? { dashboardWidgets: source.dashboardWidgets.map((widget) => ({ ...widget })) }
         : {}),
@@ -2981,6 +2999,7 @@ export function updateBitableView(
     freezeFirstColumn?: boolean | null
     fieldOrder?: string[] | null
     columnWidths?: Record<string, number | null> | null
+    collapsedGroupKeys?: string[] | null
   },
 ): BitableDoc {
   return mapTable(doc, tableId, (table) => {
@@ -3008,7 +3027,8 @@ export function updateBitableView(
         ...(patch.type !== undefined ? { type: patch.type } : {}),
       }
       if (patch.groupBy !== undefined) {
-        if (patch.groupBy && selectIds.has(patch.groupBy)) next.groupBy = patch.groupBy
+        const groupableIds = next.type === 'grid' ? fieldIds : selectIds
+        if (patch.groupBy && groupableIds.has(patch.groupBy)) next.groupBy = patch.groupBy
         else delete next.groupBy
       }
       if (next.type === 'kanban' && !next.groupBy) {
@@ -3140,6 +3160,21 @@ export function updateBitableView(
           }
           if (Object.keys(orderedWidths).length > 0) next.columnWidths = orderedWidths
           else delete next.columnWidths
+        }
+      }
+      if (patch.collapsedGroupKeys !== undefined) {
+        if (patch.collapsedGroupKeys === null) {
+          delete next.collapsedGroupKeys
+        } else {
+          const collapsed: string[] = []
+          for (const rawKey of patch.collapsedGroupKeys) {
+            if (typeof rawKey !== 'string') continue
+            const key = rawKey.trim()
+            if (collapsed.includes(key)) continue
+            collapsed.push(key)
+          }
+          if (collapsed.length > 0) next.collapsedGroupKeys = collapsed.slice(0, 50)
+          else delete next.collapsedGroupKeys
         }
       }
       if (next.type === 'gantt') {
@@ -4048,8 +4083,8 @@ export function groupBitableRecords(
   doc?: BitableDoc,
 ): BitableGroup[] {
   const field =
-    table.fields.find((item) => item.id === groupById && item.type === 'single_select') ??
-    table.fields.find((item) => item.type === 'single_select')
+    table.fields.find((item) => item.id === groupById) ??
+    (groupById ? undefined : table.fields.find((item) => item.type === 'single_select'))
   if (!field) return [{ key: '', records }]
   const buckets = new Map<string, BitableRecord[]>()
   for (const option of field.options ?? []) buckets.set(option, [])

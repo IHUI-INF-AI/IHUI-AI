@@ -2396,5 +2396,46 @@ describe('bitable-model 多维表格文件模型', () => {
     const clearedAll = updateBitableView(widened, tableId, viewId, { columnWidths: null })
     expect(clearedAll.tables[0]!.views[0]!.columnWidths).toBeUndefined()
   })
+
+  it('网格视图支持按任意字段分组并持久化折叠分组，看板仍只允许单选分组', () => {
+    let doc = createBitableDoc('网格分组')
+    const tableId = doc.tables[0]!.id
+    const viewId = doc.tables[0]!.views[0]!.id
+    const fields = doc.tables[0]!.fields
+    const nameField = fields.find((field) => field.name === '任务名称')!
+    const statusField = fields.find((field) => field.name === '状态')!
+    doc = updateBitableView(doc, tableId, viewId, {
+      groupBy: nameField.id,
+      collapsedGroupKeys: ['任务甲', '任务甲', ''],
+    })
+    const parsed = parseBitable(serializeBitable(doc))
+    const view = parsed.tables[0]!.views[0]!
+    expect(view.groupBy).toBe(nameField.id)
+    expect(view.collapsedGroupKeys).toEqual(['任务甲', ''])
+    const copied = duplicateBitableView(doc, tableId, viewId)
+    expect(copied.tables[0]!.views[1]!.collapsedGroupKeys).toEqual(['任务甲', ''])
+    const cleared = updateBitableView(doc, tableId, viewId, {
+      groupBy: null,
+      collapsedGroupKeys: null,
+    })
+    expect(cleared.tables[0]!.views[0]!.groupBy).toBeUndefined()
+    expect(cleared.tables[0]!.views[0]!.collapsedGroupKeys).toBeUndefined()
+
+    for (const name of ['任务甲', '任务乙', '任务甲']) {
+      doc = addBitableRecord(doc, tableId)
+      const recordId = doc.tables[0]!.records.at(-1)!.id
+      doc = updateBitableCell(doc, tableId, recordId, nameField.id, name)
+    }
+    const table = doc.tables[0]!
+    const groups = groupBitableRecords(table, table.records, nameField.id)
+    expect(groups.map((group) => group.key)).toEqual(['任务甲', '任务乙'])
+    expect(groups.map((group) => group.records.length)).toEqual([2, 1])
+
+    const kanban = updateBitableView(doc, tableId, viewId, {
+      type: 'kanban',
+      groupBy: nameField.id,
+    })
+    expect(kanban.tables[0]!.views[0]!.groupBy).toBe(statusField.id)
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
