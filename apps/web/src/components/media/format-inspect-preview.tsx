@@ -124,7 +124,7 @@ function MidiRoll({ midi }: { readonly midi: MidiInspectData }) {
   )
 }
 
-/** 高级格式信息卡/结构预览:EXR/JP2/JXL/CHM/DjVu/WPD/HWP/DMG/WMA/APE/AMR/MKA/MIDI 共用。 */
+/** 高级格式信息卡/结构预览:EXR/JP2/JXL/CHM/DjVu/WPD/HWP/DMG/WMA/APE/AMR/MKA/MIDI/TORRENT 共用。 */
 export function FormatInspectPreview({ src, name, ext, className }: FormatInspectPreviewProps) {
   const [result, setResult] = React.useState<InspectResult | null>(null)
   const [error, setError] = React.useState<string | null>(null)

@@ -29,7 +29,7 @@ export type ArtifactKind = 'document' | 'presentation' | 'spreadsheet' | 'file'
 
 /**
  * 扩展名 → 分型判据表(显式 const,小写、不带点):
- *  - Office 全族与 web 唯一能力表对齐:docx/xlsx/xls/pptx 真渲染 +
+ *  - Office 全族与 web 唯一能力表对齐:docx/xlsx/xls/xlsb/pptx 真渲染 +
  *    doc/ppt/odt/odp/ods/rtf 服务端转换,均不得落 'file';epub 也归文档;
  *  - md/markdown/pdf/txt 为文档档,csv/tsv/ods 为表格档;
  *  - 其余一律 'file',不做启发式扩散(判据可穷举,不猜)。
@@ -61,6 +61,7 @@ export const ARTIFACT_KIND_BY_EXT: Readonly<Record<string, ArtifactKind>> = {
   odp: 'presentation',
   xlsx: 'spreadsheet',
   xls: 'spreadsheet',
+  xlsb: 'spreadsheet',
   xlsm: 'spreadsheet',
   xlt: 'spreadsheet',
   xltx: 'spreadsheet',

@@ -1198,7 +1198,7 @@ describe('全站能力节点(site:capability)接入画布', () => {
         title: '下游消费',
         data: {
           content:
-            '工具={{upstream.output.siteCapability.agentTool}} 页面={{upstream.output.siteCapability.uiHref}} 状态={{upstream.output.siteCapability.statusLabel}}',
+            '工具={{upstream.output.siteCapability.agentTool}} 页面={{upstream.output.siteCapability.uiHref}} 状态={{upstream.output.siteCapability.statusLabel}} 可调用={{upstream.output.siteCapability.invocation.callable}} 就绪={{upstream.output.siteCapability.invocation.state}}',
         },
       },
     )
@@ -1218,7 +1218,7 @@ describe('全站能力节点(site:capability)接入画布', () => {
     const storedSite = outcome.document.nodes.find((node) => node.id === siteNode.id)!
     expect(storedSite.data.runStatus).toBe('success')
     expect(storedSite.data.runSummary).toBe(
-      '能力上下文：AI 出稿（Agent 可调用 · generate_content）',
+      '能力上下文：AI 出稿（Agent 可调用 · generate_content · 参数就绪）',
     )
     expect(storedSite.data.runOutput).toMatchObject({
       kind: 'node',
@@ -1247,13 +1247,25 @@ describe('全站能力节点(site:capability)接入画布', () => {
         ],
         requiredFields: ['brief'],
         args: { brief: '开学通知', platform: '小红书' },
+        invocation: {
+          callable: true,
+          state: 'ready',
+          reason: '调用参数已就绪',
+          tool: 'generate_content',
+          uiHref: '/ai-generation',
+          args: { brief: '开学通知', platform: '小红书' },
+          missingRequiredFields: [],
+          invalidFields: [],
+          unknownFields: [],
+        },
       },
     })
     const storedConsumer = outcome.document.nodes.find((node) => node.id === consumer.id)!
     expect(storedConsumer.data.runOutput).toMatchObject({
       kind: 'node',
       fields: {
-        content: '工具=generate_content 页面=/ai-generation 状态=Agent 可调用',
+        content:
+          '工具=generate_content 页面=/ai-generation 状态=Agent 可调用 可调用=true 就绪=ready',
       },
     })
   })
@@ -1296,6 +1308,59 @@ describe('全站能力节点(site:capability)接入画布', () => {
         agentTool: null,
         uiHref: null,
       },
+    })
+  })
+
+  it('全站能力节点缺少必填参数时摘要明确提示,下游可读 invocation.callable 与原因', () => {
+    const siteNode = createCanvasNode(
+      CANVAS_SITE_CAPABILITY_NODE_TYPE,
+      { x: 0, y: 0 },
+      {
+        id: 'node-site-missing',
+        title: 'AI 出稿能力',
+        data: { capability: 'content.generate', args: '{"platform":"小红书"}' },
+      },
+    )
+    const consumer = createCanvasNode(
+      'document:doc',
+      { x: 360, y: 0 },
+      {
+        id: 'node-consumer-missing',
+        title: '下游消费',
+        data: {
+          content:
+            '可调用={{upstream.output.siteCapability.invocation.callable}} 原因={{upstream.output.siteCapability.invocation.reason}}',
+        },
+      },
+    )
+    let document = createEmptyCanvasDocument('全站能力缺参')
+    for (const node of [siteNode, consumer]) document = addCanvasNode(document, node)
+    document = addCanvasEdge(document, siteNode.id, consumer.id, {
+      sourcePort: 'out',
+      targetPort: 'in',
+    }).document
+
+    const outcome = runCanvasNodeChain(document, [consumer.id])
+    expect(outcome.ok).toBe(true)
+    const storedSite = outcome.document.nodes.find((node) => node.id === siteNode.id)!
+    expect(storedSite.data.runStatus).toBe('success')
+    expect(storedSite.data.runSummary).toBe(
+      '能力上下文：AI 出稿（Agent 可调用 · generate_content · 缺少必填参数：brief）',
+    )
+    expect(storedSite.data.runOutput).toMatchObject({
+      siteCapability: {
+        invocation: {
+          callable: false,
+          state: 'missing-args',
+          missingRequiredFields: ['brief'],
+          invalidFields: [],
+        },
+      },
+    })
+    const storedConsumer = outcome.document.nodes.find((node) => node.id === consumer.id)!
+    expect(storedConsumer.data.runOutput).toMatchObject({
+      kind: 'node',
+      fields: { content: '可调用=false 原因=缺少必填参数：brief' },
     })
   })
 })

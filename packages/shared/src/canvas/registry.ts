@@ -1190,7 +1190,8 @@ export const CAPABILITY_NODE_SPECS: readonly CanvasNodeSpec[] = [
     type: CANVAS_SITE_CAPABILITY_NODE_TYPE,
     category: 'tool',
     label: '全站能力',
-    description: '把全站能力目录里的功能作为节点放进画布,输出能力上下文交给智能体或下游节点',
+    description:
+      '把全站能力目录里的功能作为节点放进画布,输出能力上下文(含参数就绪度与缺参/类型校验)交给智能体或下游节点',
     group: '界面与能力',
     defaultWidth: 340,
     defaultHeight: 250,
