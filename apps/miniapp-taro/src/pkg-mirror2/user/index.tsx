@@ -23,6 +23,8 @@ import { beginMiniappSso, getSsoLoginUrl, SSO_REDIRECT_URI } from '@/utils/sso'
 import { navigateToWebView } from '@/utils/webview-nav'
 import { onToast } from '@/host/on-toast'
 import * as api from '@/api'
+import { fetchApi } from '@ihui/api-client'
+import { normalizeAccessToken } from '@ihui/shared/auth'
 
 export default function UserMirrorPage() {
   const [showLoginPopup, setShowLoginPopup] = useState(false)
@@ -97,6 +99,21 @@ export default function UserMirrorPage() {
             throw new Error('登录失败，请重试')
           }
           useUserStore.getState().setAuth(res.accessToken, res.user, res.refreshToken)
+          setShowLoginPopup(false)
+          onToast('登录成功', { kind: 'success' })
+        }}
+        onTokenLogin={async (rawToken) => {
+          const token = normalizeAccessToken(rawToken)
+          if (!token) throw new Error('请先粘贴访问令牌')
+          // 只认后端认的令牌：先拿 /user/profile 换出用户，换不到就当场报错，不做本地乐观放行。
+          const res = await fetchApi<api.UserInfo>('/user/profile', {
+            method: 'GET',
+            headers: { Authorization: `Bearer ${token}` },
+          })
+          if (!res.success || !res.data) {
+            throw new Error(res.error || '令牌无效或已过期')
+          }
+          useUserStore.getState().setAuth(token, res.data, undefined)
           setShowLoginPopup(false)
           onToast('登录成功', { kind: 'success' })
         }}

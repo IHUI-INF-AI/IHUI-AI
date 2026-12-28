@@ -137,7 +137,15 @@
     "loginFailed": "로그인 실패, 다시 시도해 주세요",
     "wechatOneClick": "WeChat 원클릭 로그인",
     "webAuthLogin": "웹 인증 로그인",
-    "agreement": "로그인하면 이용약관 및 개인정보 처리방침에 동의하는 것으로 간주됩니다"
+    "agreement": "로그인하면 이용약관 및 개인정보 처리방침에 동의하는 것으로 간주됩니다",
+    "accessToken": "액세스 토큰",
+    "accessTokenPlaceholder": "액세스 토큰 붙여넣기(eyJ로 시작하는 긴 문자열)",
+    "accessTokenEmpty": "먼저 액세스 토큰을 붙여넣으세요",
+    "accessTokenFailed": "토큰이 유효하지 않거나 만료되었습니다",
+    "verifying": "확인 중…",
+    "loginByToken": "토큰으로 로그인",
+    "accessTokenHint": "토큰은 서버가 매번 발급하며 단기간만 유효합니다. 이 세션에만 저장하고 화면에 표시하거나 기록을 남기지 않습니다.",
+    "useAccessToken": "액세스 토큰으로 로그인"
   },
   "forgot": {
     "step1": "1단계: 휴대폰 인증",

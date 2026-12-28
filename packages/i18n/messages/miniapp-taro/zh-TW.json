@@ -137,7 +137,15 @@
     "loginFailed": "登入失敗,請重試",
     "wechatOneClick": "微信一鍵登入",
     "webAuthLogin": "網頁授權登入",
-    "agreement": "登入即代表同意《使用者條款》和《隱私權政策》"
+    "agreement": "登入即代表同意《使用者條款》和《隱私權政策》",
+    "accessToken": "存取權杖",
+    "accessTokenPlaceholder": "貼上存取權杖（eyJ 開頭的一長串）",
+    "accessTokenEmpty": "請先貼上存取權杖",
+    "accessTokenFailed": "權杖無效或已過期",
+    "verifying": "驗證中…",
+    "loginByToken": "用權杖登入",
+    "accessTokenHint": "權杖由後台按次簽發、短期有效；這裡只寫進本機會話，不回顯、不留歷史。",
+    "useAccessToken": "用存取權杖登入"
   },
   "forgot": {
     "step1": "第一步:驗證手機號",

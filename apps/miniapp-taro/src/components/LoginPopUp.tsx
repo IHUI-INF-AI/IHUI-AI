@@ -118,6 +118,11 @@ interface LoginPopUpProps {
    */
   onPasswordLogin?: (account: string, password: string) => Promise<void>
   /**
+   * 访问令牌登录回调(对齐 RN 登录屏「用访问令牌登录」)—— 微信手机号配额用尽、
+   * 网页授权被拦时,用后台现签的短期令牌换会话;令牌只写进本机会话,不回显不留历史。
+   */
+  onTokenLogin?: (token: string) => Promise<void>
+  /**
    * 网页授权登录回调(G-957)—— 导航由宿主页(pages/user)接管,本组件只回调。
    */
   onWebAuthLogin?: () => void
@@ -151,6 +156,7 @@ export default function LoginPopUp({
   onUpgrade,
   onOneClickLogin,
   onPasswordLogin,
+  onTokenLogin,
   onWebAuthLogin,
   agreeChecked = false,
   onAgreeChange,
@@ -173,6 +179,10 @@ export default function LoginPopUp({
   const [pwdAccount, setPwdAccount] = useState('')
   const [pwdValue, setPwdValue] = useState('')
   const [pwdSubmitting, setPwdSubmitting] = useState(false)
+  /** 访问令牌兜底:默认收起,与 RN 登录屏同文案同语义。 */
+  const [tokenOpen, setTokenOpen] = useState(false)
+  const [tokenValue, setTokenValue] = useState('')
+  const [tokenSubmitting, setTokenSubmitting] = useState(false)
 
   // 底部抽屉打开期间隐藏宿主页的自定义 tabBar:否则它会浮在抽屉之上,
   // 把密码登录/协议行/footer 全挡住(2026-11-26 开发者工具实拍确认)。
@@ -557,9 +567,9 @@ export default function LoginPopUp({
               {pwdOpen ? (
                 <>
                   <View className="login-field">
-                    <Text className="login-label">{tt('login.account', '账号')}</Text>
+                    <Text className="login-label" style={{ fontSize: toUnit(LOGIN_POPUP_BODY_FONT_PX) }}>{tt('login.account', '账号')}</Text>
                     <FocusInput
-                      className="login-input"
+                      className="login-input" style={{ fontSize: toUnit(LOGIN_POPUP_BODY_FONT_PX) }}
                       type="text"
                       placeholder={tt('login.accountPlaceholder', '手机号 / 邮箱 / 账号')}
                       placeholderStyle={`color: var(--color-muted-foreground);font-size: ${taroType.body.fontSize};font-weight: ${FONT_WEIGHTS.regular};`}
@@ -569,7 +579,7 @@ export default function LoginPopUp({
                   </View>
                   <View className="login-field">
                     <View className="login-label-row">
-                      <Text className="login-label">{tt('login.password', '密码')}</Text>
+                      <Text className="login-label" style={{ fontSize: toUnit(LOGIN_POPUP_BODY_FONT_PX) }}>{tt('login.password', '密码')}</Text>
                       <SharedButton
                         variant="bare"
                         className="text-label text-muted-foreground"
@@ -580,7 +590,7 @@ export default function LoginPopUp({
                       </SharedButton>
                     </View>
                     <FocusInput
-                      className="login-input"
+                      className="login-input" style={{ fontSize: toUnit(LOGIN_POPUP_BODY_FONT_PX) }}
                       password
                       type="text"
                       placeholder={tt('login.passwordPlaceholder', '请输入密码')}
@@ -641,6 +651,87 @@ export default function LoginPopUp({
                   onClick={() => setPwdOpen(true)}
                 >
                   {tt('login.passwordLogin', '密码登录')}
+                </SharedButton>
+              )}
+            </View>
+          ) : null}
+
+          {/* 访问令牌登录(对齐 RN 登录屏):口令/手机号不可得时的合规退路,默认收起。 */}
+          {onTokenLogin ? (
+            <View className="w-full" style={{ marginBottom: toUnit(LOGIN_POPUP_SECTION_GAP_PX) }}>
+              {tokenOpen ? (
+                <>
+                  <View className="login-field">
+                    <Text className="login-label" style={{ fontSize: toUnit(LOGIN_POPUP_BODY_FONT_PX) }}>{tt('login.accessToken', '访问令牌')}</Text>
+                    <FocusInput
+                      className="login-input" style={{ fontSize: toUnit(LOGIN_POPUP_BODY_FONT_PX) }}
+                      type="text"
+                      placeholder={tt('login.accessTokenPlaceholder', '粘贴访问令牌（eyJ 开头的一长串）')}
+                      placeholderStyle={`color: var(--color-muted-foreground);font-size: ${taroType.body.fontSize};font-weight: ${FONT_WEIGHTS.regular};`}
+                      value={tokenValue}
+                      onInput={(e) => setTokenValue(e.detail.value)}
+                    />
+                  </View>
+                  <SharedButton
+                    variant="bare"
+                    className="w-full px-lg rounded-md !border-none text-center"
+                    style={{
+                      paddingTop: 0,
+                      paddingBottom: 0,
+                      height: toUnit(LOGIN_POPUP_BUTTON_HEIGHT_PX),
+                      background: 'var(--color-primary)',
+                    }}
+                    hoverClass="opacity-60"
+                    onClick={async () => {
+                      if (tokenSubmitting) return
+                      const token = tokenValue.trim()
+                      if (!token) {
+                        onToast(tt('login.accessTokenEmpty', '请先粘贴访问令牌'), { kind: 'info' })
+                        return
+                      }
+                      setTokenSubmitting(true)
+                      try {
+                        await onTokenLogin(token)
+                        setTokenValue('')
+                        setTokenOpen(false)
+                      } catch (e) {
+                        onToast(toFriendlyOr(e, tt('login.accessTokenFailed', '令牌无效或已过期')), {
+                          kind: 'error',
+                        })
+                      } finally {
+                        setTokenSubmitting(false)
+                      }
+                    }}
+                  >
+                    <Text
+                      className="text-primary-foreground font-medium"
+                      style={{ fontSize: toUnit(LOGIN_POPUP_BUTTON_FONT_PX) }}
+                    >
+                      {tokenSubmitting ? tt('login.verifying', '验证中…') : tt('login.loginByToken', '用令牌登录')}
+                    </Text>
+                  </SharedButton>
+                  <Text
+                    className="block text-muted-foreground"
+                    style={{
+                      fontSize: toUnit(LOGIN_POPUP_NOTE_FONT_PX),
+                      marginTop: toUnit(LOGIN_POPUP_NOTE_MARGIN_TOP_PX),
+                    }}
+                  >
+                    {tt('login.accessTokenHint', '令牌由后台按次签发、短期有效；这里只写进本机会话，不回显、不留历史。')}
+                  </Text>
+                </>
+              ) : (
+                <SharedButton
+                  variant="bare"
+                  className="text-label text-muted-foreground justify-start"
+                  hoverClass="opacity-60"
+                  style={{
+                    lineHeight: toUnit(LOGIN_POPUP_ROW_HEIGHT_PX),
+                    fontSize: toUnit(LOGIN_POPUP_NOTE_FONT_PX),
+                  }}
+                  onClick={() => setTokenOpen(true)}
+                >
+                  {tt('login.useAccessToken', '用访问令牌登录')}
                 </SharedButton>
               )}
             </View>

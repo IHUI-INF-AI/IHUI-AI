@@ -137,7 +137,15 @@
     "loginFailed": "Login failed, please try again",
     "wechatOneClick": "One-click WeChat Login",
     "webAuthLogin": "Sign in via web authorization",
-    "agreement": "By continuing, you agree to the User Agreement and Privacy Policy"
+    "agreement": "By continuing, you agree to the User Agreement and Privacy Policy",
+    "accessToken": "Access token",
+    "accessTokenPlaceholder": "Paste access token (a long string starting with eyJ)",
+    "accessTokenEmpty": "Please paste an access token first",
+    "accessTokenFailed": "Invalid or expired token",
+    "verifying": "Verifying…",
+    "loginByToken": "Sign in with token",
+    "accessTokenHint": "Tokens are short-lived and issued per session by the server; this token is stored only in this session, never shown or kept in history.",
+    "useAccessToken": "Sign in with access token"
   },
   "forgot": {
     "step1": "Step 1: Verify phone",

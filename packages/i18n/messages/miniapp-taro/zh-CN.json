@@ -137,7 +137,15 @@
     "loginFailed": "登录失败，请重试",
     "wechatOneClick": "微信一键登录",
     "webAuthLogin": "网页授权登录",
-    "agreement": "登录即代表同意《用户协议》和《隐私政策》"
+    "agreement": "登录即代表同意《用户协议》和《隐私政策》",
+    "accessToken": "访问令牌",
+    "accessTokenPlaceholder": "粘贴访问令牌（eyJ 开头的一长串）",
+    "accessTokenEmpty": "请先粘贴访问令牌",
+    "accessTokenFailed": "令牌无效或已过期",
+    "verifying": "验证中…",
+    "loginByToken": "用令牌登录",
+    "accessTokenHint": "令牌由后台按次签发、短期有效；这里只写进本机会话，不回显、不留历史。",
+    "useAccessToken": "用访问令牌登录"
   },
   "forgot": {
     "step1": "第一步:验证手机号",

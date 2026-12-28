@@ -137,7 +137,15 @@
     "loginFailed": "ログインに失敗しました。もう一度お試しください",
     "wechatOneClick": "WeChatワンタップログイン",
     "webAuthLogin": "Web認証ログイン",
-    "agreement": "ログインすると、ユーザー規約とプライバシーポリシーに同意したものとみなされます"
+    "agreement": "ログインすると、ユーザー規約とプライバシーポリシーに同意したものとみなされます",
+    "accessToken": "アクセストークン",
+    "accessTokenPlaceholder": "アクセストークンを貼り付け（eyJ で始まる長い文字列）",
+    "accessTokenEmpty": "先にアクセストークンを貼り付けてください",
+    "accessTokenFailed": "トークンが無効か期限切れです",
+    "verifying": "確認中…",
+    "loginByToken": "トークンでログイン",
+    "accessTokenHint": "トークンはサーバーが都度発行し短時間のみ有効です。この画面では現在のセッションにのみ保存し、表示も履歴保存も行いません。",
+    "useAccessToken": "アクセストークンでログイン"
   },
   "forgot": {
     "step1": "ステップ1: 電話番号認証",

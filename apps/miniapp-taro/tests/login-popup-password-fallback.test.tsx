@@ -99,6 +99,19 @@ describe('LoginPopUp 的账号密码兜底', () => {
   })
 })
 
+describe('LoginPopUp 的访问令牌登录', () => {
+  it('不传令牌回调时,弹窗里不出现「用访问令牌登录」这一格(默认零增量)', () => {
+    const html = render({ onOneClickLogin: async () => {} })
+    expect(html).not.toContain('用访问令牌登录')
+  })
+
+  it('传了回调才出现入口,且默认收起 —— 不提前摊开令牌输入框', () => {
+    const html = render({ onTokenLogin: async () => {} })
+    expect(html).toContain('用访问令牌登录')
+    expect(html).not.toContain('粘贴访问令牌')
+  })
+})
+
 describe('登录字段样式全仓只住一份', () => {
   const appCss = readFileSync(resolve(__dirname, '../src/app.css'), 'utf8') as unknown as string
 
