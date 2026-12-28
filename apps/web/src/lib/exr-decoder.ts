@@ -1,7 +1,8 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { decompressDeflateBytes } from './stream-decompress'
+import { decompressDeflateBytes, decompressZstdBytes } from './stream-decompress'
 
 export interface ExrChannel {
   readonly name: string
@@ -1364,15 +1365,176 @@ function channelValue(raw: Uint8Array, offset: number, pixelType: number): numbe
   return f32le(raw, offset)
 }
 
+function writeU32le(b: Uint8Array, o: number, v: number): void {
+  b[o] = v & 0xff
+  b[o + 1] = (v >>> 8) & 0xff
+  b[o + 2] = (v >>> 16) & 0xff
+  b[o + 3] = (v >>> 24) & 0xff
+}
+
+function isZstdExrMagic(b: Uint8Array): boolean {
+  return (
+    b.length >= 8 &&
+    b[0] === 0x7a &&
+    b[1] === 0x73 &&
+    b[2] === 0x74 &&
+    b[3] === 0x64 &&
+    b[4] === 0x2d &&
+    b[5] === 0x65 &&
+    b[6] === 0x78 &&
+    b[7] === 0x72
+  )
+}
+
+function unshuffleExrSegment(
+  src: Uint8Array,
+  dst: Uint8Array,
+  dstOffset: number,
+  elementBytes: 2 | 4,
+): void {
+  if (src.length % elementBytes !== 0) throw new Error('EXR ZSTD 数据段长度无效')
+  const elements = src.length / elementBytes
+  for (let i = 0; i < elements; i++) {
+    for (let byte = 0; byte < elementBytes; byte++) {
+      dst[dstOffset + i * elementBytes + byte] = src[byte * elements + i] ?? 0
+    }
+  }
+}
+
+function deltaDecodeExrSorted(
+  buf: Uint8Array,
+  header: ExrHeader,
+  rows: number,
+  halfSplit: number,
+): void {
+  const channelCount = header.channels.length
+  const bytesOf = (pixelType: number): number => (pixelType === 1 ? 2 : 4)
+  let expectedSize = 0
+  for (const channel of header.channels)
+    expectedSize += header.width * bytesOf(channel.pixelType) * rows
+  if (halfSplit > expectedSize) throw new Error('EXR ZSTD 半浮点区域超出块大小')
+  let off = 0
+  for (let row = 0; row < rows; row++) {
+    for (let ci = 0; ci < channelCount; ci++) {
+      const channel = header.channels[ci]!
+      if (bytesOf(channel.pixelType) !== 2) continue
+      for (let k = 1; k < header.width; k++) {
+        const at = off + k * 2
+        const value = (buf[at]! | (buf[at + 1]! << 8)) + (buf[at - 2]! | (buf[at - 1]! << 8))
+        buf[at] = value & 0xff
+        buf[at + 1] = (value >>> 8) & 0xff
+      }
+      off += header.width * 2
+    }
+  }
+  if (off !== halfSplit) throw new Error('EXR ZSTD 半浮点通道布局不一致')
+  for (let row = 0; row < rows; row++) {
+    for (let ci = 0; ci < channelCount; ci++) {
+      const channel = header.channels[ci]!
+      if (bytesOf(channel.pixelType) !== 4) continue
+      for (let k = 1; k < header.width; k++) {
+        const at = off + k * 4
+        writeU32le(buf, at, (u32le(buf, at) + u32le(buf, at - 4)) >>> 0)
+      }
+      off += header.width * 4
+    }
+  }
+  if (off !== expectedSize) throw new Error('EXR ZSTD 单精度通道布局不一致')
+}
+
+function decodeZstdChunk(stored: Uint8Array, header: ExrHeader, rows: number): Uint8Array {
+  const channelCount = header.channels.length
+  const bytesOf = (pixelType: number): number => (pixelType === 1 ? 2 : 4)
+  let rowBytes = 0
+  for (const channel of header.channels) rowBytes += header.width * bytesOf(channel.pixelType)
+  const expectedSize = rowBytes * rows
+  if (!isZstdExrMagic(stored)) {
+    if (stored.length === expectedSize) return stored.slice()
+    throw new Error('EXR ZSTD 数据缺少 zstd-exr 帧头')
+  }
+  if (stored.length < 24) throw new Error('EXR ZSTD 帧头被截断')
+  const format = u32le(stored, 8)
+  const flags = u32le(stored, 12)
+  const payloadSize = u64le(stored, 16)
+  if (!((format === 1 && flags === 0) || (format === 2 && (flags & ~1) === 0))) {
+    throw new Error('EXR ZSTD 帧头版本或标志无效')
+  }
+  if (payloadSize !== stored.length - 24) throw new Error('EXR ZSTD 帧长度与数据块不一致')
+  const inner = decompressZstdBytes(stored.subarray(24))
+  if (inner.length > expectedSize + 16) throw new Error('EXR ZSTD 解压结果超出块大小上限')
+  const meta = new Uint32Array(rows * channelCount)
+  let write = 0
+  for (let row = 0; row < rows; row++) {
+    for (let ci = 0; ci < channelCount; ci++) {
+      if (bytesOf(header.channels[ci]!.pixelType) === 2) {
+        meta[row * channelCount + ci] = write
+        write += header.width * 2
+      }
+    }
+  }
+  const halfSplit = write
+  for (let row = 0; row < rows; row++) {
+    for (let ci = 0; ci < channelCount; ci++) {
+      if (bytesOf(header.channels[ci]!.pixelType) === 4) {
+        meta[row * channelCount + ci] = write
+        write += header.width * 4
+      }
+    }
+  }
+  if (write !== expectedSize) throw new Error('EXR ZSTD 通道总长度不一致')
+  const rest = expectedSize - halfSplit
+  const segments: readonly (readonly [number, 2 | 4])[] =
+    halfSplit > 0 && rest > 0
+      ? [
+          [halfSplit, 2],
+          [rest, 4],
+        ]
+      : [[expectedSize, halfSplit === 0 ? 4 : 2]]
+  const sorted = new Uint8Array(expectedSize)
+  let q = 0
+  let tgt = 0
+  for (const [length, elementBytes] of segments) {
+    if (q + 8 > inner.length) throw new Error('EXR ZSTD 内层流被截断')
+    const innerLength = u64le(inner, q)
+    q += 8
+    if (innerLength !== length || q + innerLength > inner.length) {
+      throw new Error('EXR ZSTD 内层数据段长度不一致')
+    }
+    unshuffleExrSegment(inner.subarray(q, q + innerLength), sorted, tgt, elementBytes)
+    q += innerLength
+    tgt += innerLength
+  }
+  if (q !== inner.length || tgt !== expectedSize) throw new Error('EXR ZSTD 内层流长度不匹配')
+  if (format === 2 && (flags & 1) !== 0) {
+    deltaDecodeExrSorted(sorted, header, rows, halfSplit)
+  }
+  const out = new Uint8Array(expectedSize)
+  let dst = 0
+  for (let row = 0; row < rows; row++) {
+    for (let ci = 0; ci < channelCount; ci++) {
+      const channel = header.channels[ci]!
+      const length = header.width * bytesOf(channel.pixelType)
+      const src = meta[row * channelCount + ci]!
+      out.set(sorted.subarray(src, src + length), dst)
+      dst += length
+    }
+  }
+  return out
+}
+
 /**
- * 解码 OpenEXR 扫描线像素（支持 NO_COMPRESSION / RLE / ZIPS / ZIP / PIZ / PXR24 / B44 / B44A / DWAA / DWAB）。
- * HTJ2K、LJ2K、ZSTD 等压缩方式返回 null，由上层保留元数据预览。
+ * 解码 OpenEXR 扫描线像素（支持 NO_COMPRESSION / RLE / ZIPS / ZIP / PIZ / PXR24 / B44 / B44A / DWAA / DWAB / ZSTD）。
+ * HTJ2K、LJ2K 等压缩方式返回 null，由上层保留元数据预览。
  */
 export async function decodeExrRgba(
   bytes: Uint8Array,
   header: ExrHeader,
 ): Promise<ExrDecodedImage | null> {
-  if (header.compression < 0 || header.compression > 9) {
+  if (
+    header.compression < 0 ||
+    header.compression > 13 ||
+    (header.compression >= 10 && header.compression <= 12)
+  ) {
     return null
   }
   if (header.width * header.height > MAX_PIXELS) {
@@ -1430,7 +1592,7 @@ export async function decodeExrRgba(
     const expectedSize = rows * rowBytes
     const stored = bytes.subarray(dataStart, dataStart + dataSize)
     let raw: Uint8Array
-    if (header.compression === 0 || dataSize >= expectedSize) {
+    if (header.compression === 0 || (header.compression !== 13 && dataSize >= expectedSize)) {
       if (dataSize < expectedSize) continue
       raw = stored.subarray(0, expectedSize)
     } else if (header.compression === 1) {
@@ -1443,6 +1605,8 @@ export async function decodeExrRgba(
       raw = decodeB44Chunk(stored, header, rows)
     } else if (header.compression === 8 || header.compression === 9) {
       raw = await decodeDwaChunk(stored, header, rows)
+    } else if (header.compression === 13) {
+      raw = decodeZstdChunk(stored, header, rows)
     } else {
       raw = await decodeZipPixelData(stored, expectedSize)
     }
@@ -1500,6 +1664,11 @@ export async function decodeExrRgba(
         'B44A (32 行)',
         'DWAA (32 行)',
         'DWAB (256 行)',
+        'HTJ2K (256 行)',
+        'HTJ2K (32 行)',
+        'LJ2K',
+        'ZSTD (1 行)',
       ][header.compression] ?? `#${header.compression}`,
   }
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

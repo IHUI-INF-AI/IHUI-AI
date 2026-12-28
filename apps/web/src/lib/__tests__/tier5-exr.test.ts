@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { describe, expect, it } from 'vitest'
 import { decodeExrRgba, parseExrHeader } from '@/lib/exr-decoder'
@@ -28,6 +29,10 @@ const B44_FIXTURES = {
 const DWA_FIXTURES = {
   dwaa: 'di8xAQIAAABjaGFubmVscwBjaGxpc3QASQAAAEEAAQAAAAAAAAABAAAAAQAAAEIAAQAAAAAAAAABAAAAAQAAAEcAAQAAAAAAAAABAAAAAQAAAFIAAQAAAAAAAAABAAAAAQAAAABjb21wcmVzc2lvbgBjb21wcmVzc2lvbgABAAAACGRhdGFXaW5kb3cAYm94MmkAEAAAAAAAAAAAAAAADwAAAAcAAABkaXNwbGF5V2luZG93AGJveDJpABAAAAAAAAAAAAAAAA8AAAAHAAAAbGluZU9yZGVyAGxpbmVPcmRlcgABAAAAAHBpeGVsQXNwZWN0UmF0aW8AZmxvYXQABAAAAAAAgD9zY3JlZW5XaW5kb3dDZW50ZXIAdjJmAAgAAAAAAAAAAAAAAHNjcmVlbldpbmRvd1dpZHRoAGZsb2F0AAQAAAAAAIA/dHlwZQBzdHJpbmcADQAAAHNjYW5saW5laW1hZ2UAcAEAAAAAAAAAAAAA/gIAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAG4CAAAAAAAAFwAAAAAAAAAPAAAAAAAAAAQAAAAAAAAAAAEAAAAAAABxAAAAAAAAAAYAAAAAAAAAAAAAAAAAAAASAFIAFAFHACQBQgA0AUEACAEAAAAADv8AAAsCAAB4AgAAAAAAAB////////////////////////////////////64f/////////////////1hv///////+of////////qE///3Qf/////28f/5F/+Rv/kb////////qH/eR/9kf9JH///wQb8ZG/////////////////0of+7H//////wH/Ah///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////8wE////////6h////////+oT///9B////0H////Qf///9Bf3kf///dBP///0F/+R//kf95H/+R///8kH/CR/1kb+ZG/////+fH/mR/ykf8BH////////Kh/wEfwf8FG////////eh/ykf////////JH////////rR/wAf////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////6sQAUUUUccAfwUc+jbHFi8TrMu6bUKal7zAkOSB7uhXaA1SgS6qehGMKGjMV1ZFCc1ro96S/PImxpCETjMsHzahXvNihBHH5gZyZ11BegFsAeKxXVlj5rXW/eF4BDADz/9cqf7igJUeB5AoEAyVHBLt42gEEAPv/fwB/PAM6ATs=',
   dwab: 'di8xAQIAAABjaGFubmVscwBjaGxpc3QASQAAAEEAAQAAAAAAAAABAAAAAQAAAEIAAQAAAAAAAAABAAAAAQAAAEcAAQAAAAAAAAABAAAAAQAAAFIAAQAAAAAAAAABAAAAAQAAAABjb21wcmVzc2lvbgBjb21wcmVzc2lvbgABAAAACWRhdGFXaW5kb3cAYm94MmkAEAAAAAAAAAAAAAAADwAAAAcAAABkaXNwbGF5V2luZG93AGJveDJpABAAAAAAAAAAAAAAAA8AAAAHAAAAbGluZU9yZGVyAGxpbmVPcmRlcgABAAAAAHBpeGVsQXNwZWN0UmF0aW8AZmxvYXQABAAAAAAAgD9zY3JlZW5XaW5kb3dDZW50ZXIAdjJmAAgAAAAAAAAAAAAAAHNjcmVlbldpbmRvd1dpZHRoAGZsb2F0AAQAAAAAAIA/dHlwZQBzdHJpbmcADQAAAHNjYW5saW5laW1hZ2UAcAEAAAAAAAAAAAAA/gIAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAG4CAAAAAAAAFwAAAAAAAAAPAAAAAAAAAAQAAAAAAAAAAAEAAAAAAABxAAAAAAAAAAYAAAAAAAAAAAAAAAAAAAASAFIAFAFHACQBQgA0AUEACAEAAAAADv8AAAsCAAB4AgAAAAAAAB////////////////////////////////////64f/////////////////1hv///////+of////////qE///3Qf/////28f/5F/+Rv/kb////////qH/eR/9kf9JH///wQb8ZG/////////////////0of+7H//////wH/Ah///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////8wE////////6h////////+oT///9B////0H////Qf///9Bf3kf///dBP///0F/+R//kf95H/+R///8kH/CR/1kb+ZG/////+fH/mR/ykf8BH////////Kh/wEfwf8FG////////eh/ykf////////JH////////rR/wAf////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////6sQAUUUUccAfwUc+jbHFi8TrMu6bUKal7zAkOSB7uhXaA1SgS6qehGMKGjMV1ZFCc1ro96S/PImxpCETjMsHzahXvNihBHH5gZyZ11BegFsAeKxXVlj5rXW/eF4BDADz/9cqf7igJUeB5AoEAyVHBLt42gEEAPv/fwB/PAM6ATs=',
+} as const
+
+const ZSTD_FIXTURES = {
+  zstd: 'di8xAQIAAABjaGFubmVscwBjaGxpc3QASQAAAEEAAQAAAAAAAAABAAAAAQAAAEIAAQAAAAAAAAABAAAAAQAAAEcAAQAAAAAAAAABAAAAAQAAAFIAAQAAAAAAAAABAAAAAQAAAABjb21wcmVzc2lvbgBjb21wcmVzc2lvbgABAAAADWRhdGFXaW5kb3cAYm94MmkAEAAAAAAAAAAAAAAADwAAAAcAAABkaXNwbGF5V2luZG93AGJveDJpABAAAAAAAAAAAAAAAA8AAAAHAAAAbGluZU9yZGVyAGxpbmVPcmRlcgABAAAAAHBpeGVsQXNwZWN0UmF0aW8AZmxvYXQABAAAAAAAgD9zY3JlZW5XaW5kb3dDZW50ZXIAdjJmAAgAAAAAAAAAAAAAAHNjcmVlbldpbmRvd1dpZHRoAGZsb2F0AAQAAAAAAIA/dHlwZQBzdHJpbmcADQAAAHNjYW5saW5laW1hZ2UAqAEAAAAAAAAKAgAAAAAAAGsCAAAAAAAAzQIAAAAAAAAvAwAAAAAAAJADAAAAAAAA8gMAAAAAAABXBAAAAAAAAAAAAABaAAAAenN0ZC1leHICAAAAAQAAAEIAAAAAAAAAKLUv/SCIzQEARAKAAM3NzM3NZmdmZ2YzHwBmbmbQY+jo6eF0PAAwAC0AKgQCAQEIIFBD9WPoMiZjiYkhJAcKSJlYAQAAAFkAAAB6c3RkLWV4cgIAAAABAAAAQQAAAAAAAAAotS/9IIjFAQAkAoAAmszNzWZnZmdmMzOIAGZuZtBj6Ojp4XQ8ADEAKgQCAQEIICADswMYOpBQxiUWQ1gSEI4ysQIAAABaAAAAenN0ZC1leHICAAAAAQAAAEIAAAAAAAAAKLUv/SCIzQEARAKAAGbNzWZnZmdmMzM0QABmbmbQY+jo6eF0PAAyADQAKgQCAQEIIFBD9WPoMiZjiYkhJDUKXJlYAwAAAFoAAAB6c3RkLWV4cgIAAAABAAAAQgAAAAAAAAAotS/9IIjNAQBEAoAAM81mZ2ZnZjMzNDO9AGZuZtBj6Ojp4XQ8ADMANQAqBAIBAQggUEP1Y+gyJmOJiSEkCwpGmVgEAAAAWQAAAHpzdGQtZXhyAgAAAAEAAABBAAAAAAAAACi1L/0giMUBADQCgABmZ2ZnZjMzNDMzOQBmbmbQY+jo6eF0PAA0ADcAKgQCAQEIIFBD9WPoMiZjiYkhJA0Kup5YBQAAAFoAAAB6c3RkLWV4cgIAAAABAAAAQgAAAAAAAAAotS/9IIjNAQBEAoAAZmdmZ2YzMzQzMzNbAGZuZtBj6Ojp4XQ8ADQAOAAqBAIBAQggUEP1Y+gyJmOJiSEkOQpamVgGAAAAXQAAAHpzdGQtZXhyAgAAAAEAAABFAAAAAAAAACi1L/0giOUBAJQCgADNZmdmZmdmZ2YzMzQzMzMzGQBmbmbQY+jo6eF0PAA0ADkAKgQCAQEHIMDjAWNoGcuYxBgiB6W2AQcAAABdAAAAenN0ZC1leHICAAAAAQAAAEUAAAAAAAAAKLUv/SCI5QEAlAKAADNnZmZnZmdmMzM0MzMzMzTXAGZuZtBj6Ojp4XQ8ADUAOQAqBAIBAQcgwOMBY2gZy5jEGCIHpbYB',
 } as const
 
 function bytesOf(base64: string): Uint8Array {
@@ -123,6 +128,21 @@ describe('OpenEXR 扫描线像素解码', () => {
     expect(new Set(Array.from(pixels)).size).toBeGreaterThan(32)
   })
 
+  it('ZSTD 压缩方式还原出正确的 RGBA 像素', async () => {
+    const result = await inspectAdvancedFormat('exr', bytesOf(ZSTD_FIXTURES.zstd))
+    expect(result.image).toMatchObject({ width: 16, height: 8 })
+    expect(result.fields.find((field) => field.label === '压缩方式')?.value).toBe('ZSTD')
+    expect(result.fields.find((field) => field.label === '像素预览')?.value).toContain(
+      'ZSTD (1 行)',
+    )
+    const pixels = result.image?.pixels ?? new Uint8ClampedArray()
+    expect(pixels).toHaveLength(16 * 8 * 4)
+    expect(Array.from(pixelAt(pixels, 16, 0, 0))).toEqual([62, 77, 101, 255])
+    expect(Array.from(pixelAt(pixels, 16, 1, 0))).toEqual([87, 77, 108, 255])
+    expect(Array.from(pixelAt(pixels, 16, 15, 7))).toEqual([183, 174, 172, 255])
+    expect(new Set(Array.from(pixels)).size).toBeGreaterThan(32)
+  })
+
   it('HTJ2K 等未内置压缩方式保留元数据并返回无像素图', async () => {
     const bytes = bytesOf(FIXTURES.zip)
     const marker = new Uint8Array([
@@ -153,3 +173,4 @@ describe('OpenEXR 扫描线像素解码', () => {
     expect(result.fields.find((field) => field.label === '像素预览')?.value).toContain('暂未内置')
   })
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
