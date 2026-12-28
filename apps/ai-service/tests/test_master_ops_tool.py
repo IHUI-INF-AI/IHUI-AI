@@ -2188,7 +2188,7 @@ async def test_chat_delete_clears_own_session_and_rejects_foreign(
     handler = lambda _request: httpx.Response(200, json={"code": 0})  # noqa: E731
     tool = _tool(handler)
     deleted = await tool.handle(
-        {"action": "chat_delete", "sessionId": existing_session}, user_id="user-1"
+        {"action": "chat_delete", "sessionId": existing_session, "confirm": True}, user_id="user-1"
     )
     assert deleted["ok"] is True, deleted
     assert deleted["data"]["found"] is True
@@ -2196,8 +2196,17 @@ async def test_chat_delete_clears_own_session_and_rejects_foreign(
     assert deleted["data"]["name"] == "周报整理员"
     assert cleared == [(existing_session, "user-1")]
 
+    # 缺少 confirm 时先拒绝、不删；服务端确认硬门会在调用链上进一步校验用户消息
+    unconfirmed_session = f"agent-{definition_id}-1700000001111"
+    unconfirmed = await tool.handle(
+        {"action": "chat_delete", "sessionId": unconfirmed_session}, user_id="user-1"
+    )
+    assert unconfirmed["ok"] is False
+    assert unconfirmed["error"]["code"] == "AGENT_CHAT_DELETE_CONFIRM_REQUIRED"
+    assert cleared == [(existing_session, "user-1")]
+
     missing = await tool.handle(
-        {"action": "chat_delete", "sessionId": empty_session}, user_id="user-1"
+        {"action": "chat_delete", "sessionId": empty_session, "confirm": True}, user_id="user-1"
     )
     assert missing["ok"] is True, missing
     assert missing["data"]["found"] is False

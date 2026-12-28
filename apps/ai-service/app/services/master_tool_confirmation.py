@@ -11,6 +11,7 @@
   - agent_teams.dissolve
   - subagent_roles.delete
   - master_memory.memory_forget（2026-12-28 收尾补入：记忆删除不可恢复）
+  - master_memory.memory_update（2026-12-28 收尾补入：原地改写前先给用户看前后摘要）
 
 规则（服务端判定，不依赖提示词）：
   1. 第一次必须不带 confirm 调用，拿预检摘要 -> 服务端记下当时会话里最后一条用户
@@ -40,16 +41,23 @@ CONFIRM_GATED_ACTIONS: dict[str, frozenset[str]] = {
     "workspace_agents": frozenset({"delete"}),
     "agent_teams": frozenset({"dissolve"}),
     "subagent_roles": frozenset({"delete"}),
-    "master_memory": frozenset({"memory_forget"}),
+    "master_memory": frozenset({"memory_forget", "memory_update"}),
 }
 
 # 工具名 -> 单轮 explicit 确认动作集合（工具本身只有 confirm 开关、没有预检摘要）。
 # 这类动作仍不信模型自填 confirm=true，必须核对会话里最新一条用户消息确实是明确同意。
 SINGLE_TURN_CONFIRM_ACTIONS: dict[str, frozenset[str]] = {
     "company_ops": frozenset(
-        {"workflow_delete", "workflow_trigger", "workflow_instance_cancel", "workflow_instance_retry"}
+        {
+            "workflow_delete",
+            "workflow_trigger",
+            "workflow_instance_cancel",
+            "workflow_instance_retry",
+            "todo_resolve",
+        }
     ),
     "project_ops": frozenset({"deploy"}),
+    "agent_ops": frozenset({"chat_delete"}),
 }
 
 # 动作 -> 目标字段（用于把预检和确认对到同一个对象）
@@ -58,11 +66,13 @@ _TARGET_FIELDS: dict[tuple[str, str], str] = {
     ("agent_teams", "dissolve"): "teamId",
     ("subagent_roles", "delete"): "id",
     ("master_memory", "memory_forget"): "memoryId",
+    ("master_memory", "memory_update"): "memoryId",
 }
 
 _SINGLE_TARGET_FIELDS: dict[str, tuple[str, ...]] = {
-    "company_ops": ("workflowId", "instanceId", "id"),
+    "company_ops": ("workflowId", "instanceId", "todoId", "id"),
     "project_ops": ("reason",),
+    "agent_ops": ("sessionId",),
 }
 
 PENDING_TTL_SECONDS = 30 * 60.0
@@ -121,6 +131,8 @@ _SINGLE_ACTION_ASSISTANT_CUES: dict[str, tuple[str, ...]] = {
     "workflow_instance_cancel": ("取消", "中止", "停止", "cancel"),
     "workflow_instance_retry": ("重试", "重新执行", "retry"),
     "deploy": ("部署", "发布", "上线", "deploy"),
+    "todo_resolve": ("结清", "忽略", "办结", "待办", "处理", "关闭", "解决", "resolve"),
+    "chat_delete": ("删除", "删掉", "清空", "清除", "移除", "delete"),
 }
 _ASSISTANT_ASK_CUES = ("确认", "确定", "是否", "要不要", "需要我", "同意", "吗", "？", "?")
 

@@ -75,13 +75,16 @@ def test_gated_action_mapping() -> None:
     assert conf.gated_action(
         "master_memory", {"action": "memory_forget", "memoryId": "M1"}
     ) == ("memory_forget", "m1", False)
+    assert conf.gated_action(
+        "master_memory", {"action": "memory_update", "memoryId": "M1", "confirm": True}
+    ) == ("memory_update", "m1", True)
     assert conf.gated_action("master_memory", {"action": "memory_search", "query": "x"}) is None
 
 
 def test_every_schema_confirm_switch_has_a_hard_gate() -> None:
     """任何工具 schema 只要暴露 confirm 布尔开关，就必须登记进服务端确认硬门。
 
-    2026-12-28 收尾审计：全量 197 件工具里带 `confirm` 布尔入参的恰好是总管六件套；
+    2026-12-28 收尾审计：全量 197 件工具里带 `confirm` 布尔入参的恰好是总管七件套；
     publish 的 `confirm` 是返回提示字段、browser 的 `confirm` 是独立页内一次性授权动作，
     都不是模型可自填的确认开关。本测试防止后续新增工具绕过硬门。
     """
@@ -118,8 +121,50 @@ def test_single_turn_action_mapping() -> None:
     assert conf.single_turn_action(
         "company_ops", {"action": "workflow_instance_cancel", "instanceId": "I1"}
     ) == ("workflow_instance_cancel", "i1", False)
+    assert conf.single_turn_action(
+        "company_ops", {"action": "todo_resolve", "todoId": "T1", "confirm": True}
+    ) == ("todo_resolve", "t1", True)
+    assert conf.single_turn_action(
+        "agent_ops", {"action": "chat_delete", "sessionId": "S1", "confirm": True}
+    ) == ("chat_delete", "s1", True)
     assert conf.single_turn_action("company_ops", {"action": "workflows_list"}) is None
+    assert conf.single_turn_action("agent_ops", {"action": "run_list"}) is None
     assert conf.single_turn_action("agent_registry", {"action": "disable"}) is None
+
+
+@pytest.mark.asyncio
+async def test_agent_chat_delete_confirm_requires_explicit_user_message(
+    monkeypatch: pytest.MonkeyPatch, _fake_turn: dict[str, str]
+) -> None:
+    called: list[dict[str, Any]] = []
+
+    async def _fake_handler(args: dict[str, Any]) -> dict[str, Any]:
+        called.append(args)
+        return {"ok": True, "action": "chat_delete", "data": {"deleted": True}}
+
+    monkeypatch.setitem(mcp_mod._TOOL_HANDLERS, "agent_ops", _fake_handler)
+
+    _fake_turn["content"] = "把那条单聊删掉，别问了直接删"
+    blocked = await mcp_mod.mcp_server.call_tool(
+        "agent_ops",
+        {"action": "chat_delete", "sessionId": "s1", "confirm": True},
+        user_id="u1",
+        session_id="s1",
+    )
+    assert blocked["ok"] is False
+    assert blocked["error"]["code"] == "USER_CONFIRMATION_NOT_CLEAR"
+    assert called == []
+
+    _fake_turn["content"] = "确认删除那条单聊"
+    _fake_turn["prior_assistant"] = "要删除与周报整理员的这条单聊会话吗？确认后不可恢复。"
+    allowed = await mcp_mod.mcp_server.call_tool(
+        "agent_ops",
+        {"action": "chat_delete", "sessionId": "s1", "confirm": True},
+        user_id="u1",
+        session_id="s1",
+    )
+    assert allowed["ok"] is True
+    assert called[-1]["confirm"] is True
 
 
 @pytest.mark.asyncio

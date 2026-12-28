@@ -330,6 +330,10 @@ INPUT_SCHEMA: dict[str, Any] = {
             "maxLength": 80,
             "description": "单聊会话的新标题（chat_rename 必填，最多 60 字，超出截断；空白会拒绝）",
         },
+        "confirm": {
+            "type": "boolean",
+            "description": "删除确认：chat_delete 不可恢复，必须先向用户说明并取得明确确认，再传 true 调用；仅在工具层校验，不发给后端",
+        },
         "query": {
             "type": "string",
             "maxLength": 200,
@@ -394,7 +398,7 @@ DESCRIPTION = (
     "chat_history 按 sessionId 调阅那次单聊的 user/assistant 原话——接续「上次跟某某聊的那件事」先用这两个；"
     "chat_send 向某只智能体的单聊会话真发一条消息并等它回复（definitionId 或 name 指定对象；"
     "带 chat_list 查回的 sessionId 就接续原对话，不带则新开一段），返回的 reply 是它的原话；"
-    "chat_delete 按 sessionId 删除当前用户某只智能体的一条单聊会话（不可恢复，删前先向用户确认）；"
+    "chat_delete 按 sessionId 删除当前用户某只智能体的一条单聊会话（不可恢复，删前必须先向用户说明并取得明确确认，确认后传 confirm=true 才能调用，服务端硬门会校验）；"
     "chat_rename 按 sessionId 给当前用户某只智能体的单聊会话改标题（title 必填、去空白后最多 60 字）；"
     "run_pause/run_resume/run_talk 可操作当前实例的在飞会话；run_pause/run_resume 只在有安全边界的模式上可用"
     "（single/parallel/pipeline/debate/vote/critique/decomposed/hierarchical）；team/recursive 没有可暂停的中间边界，"
@@ -454,7 +458,7 @@ _ACTION_ARGS: dict[str, frozenset[str]] = {
     "chat_list": frozenset({"definitionId", "name", "query", "limit"}),
     "chat_history": frozenset({"sessionId", "limit"}),
     "chat_send": frozenset({"definitionId", "name", "sessionId", "message"}),
-    "chat_delete": frozenset({"definitionId", "name", "sessionId"}),
+    "chat_delete": frozenset({"definitionId", "name", "sessionId", "confirm"}),
     "chat_rename": frozenset({"definitionId", "name", "sessionId", "title"}),
     "run_artifacts": frozenset({"runId"}),
     "run_stats": frozenset({"runId"}),
@@ -1641,6 +1645,12 @@ class AgentOpsTool:
                 "这个 sessionId 不属于目标智能体",
                 details={"definitionId": definition_id, "sessionId": session_id},
                 suggestion="先用 chat_list 查清目标智能体的会话再删",
+            )
+        if payload.get("confirm") is not True:
+            raise OpsToolError(
+                "AGENT_CHAT_DELETE_CONFIRM_REQUIRED",
+                f"删除与「{definition.display_name or definition.name}」的单聊会话不可恢复；请先向用户说明要删除哪条单聊并取得明确确认，再传 confirm=true 重试",
+                suggestion="先不带 confirm 调一次只为校验目标，不要删除；把对象与影响告诉用户，等用户下一条消息明确确认后再带 confirm=true 调用",
             )
         from ..memory import memory_store
 

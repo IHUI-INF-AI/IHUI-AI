@@ -74,6 +74,12 @@ def test_todo_actions_require_id_and_resolve_requires_reason() -> None:
         "todoId": _TODO_ID,
         "status": "ignored",
         "note": "重复待办",
+    })["errorCode"] == "CONFIRM_REQUIRED"
+    assert company.validate_arguments("todo_resolve", {
+        "todoId": _TODO_ID,
+        "status": "ignored",
+        "note": "重复待办",
+        "confirm": True,
     }) is None
 
 
@@ -104,7 +110,7 @@ def test_handle_maps_actions_to_existing_routes(monkeypatch) -> None:
 
     asyncio.run(
         company_ops_tool.handle(
-            {"action": "todo_resolve", "todoId": _TODO_ID, "status": "resolved", "note": "已核对并处理"},
+            {"action": "todo_resolve", "todoId": _TODO_ID, "status": "resolved", "note": "已核对并处理", "confirm": True},
             user_id=_UID,
         )
     )
