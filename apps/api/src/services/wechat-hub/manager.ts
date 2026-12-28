@@ -15,7 +15,7 @@
  */
 
 import { createHash, timingSafeEqual } from 'node:crypto'
-import { and, desc, eq, inArray, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, or, sql } from 'drizzle-orm'
 import {
   wechatHubAccounts,
   wechatHubActionLogs,
@@ -68,6 +68,7 @@ import {
   type JsonRecord,
 } from './views.js'
 import { updateAccountStatus } from './account-store.js'
+import { checkMasterChannelHealth } from './master-channel-watch.js'
 import { applySendPolicy } from './send-policy.js'
 import { assertAccountForUser } from './guards.js'
 
@@ -218,6 +219,11 @@ class WechatHubManager {
    *
    * connecting 也必须恢复：上一次进程在 connect 中途退出时会把 connecting 留在库里，
    * 若只恢复 online，管理台会长期停在"连接中"，而桥其实是好的。
+   *
+   * 处于 error 的 iLink 账号同样要恢复（2026-12-28 补）：iLink 的一次网络抖动会让长轮询
+   * 连续失败写成 error，之后进程一重启就永远落不回恢复队列，推送全停直到人工点重连。
+   * iLink 的凭据仍在，connect 会直接重新拉起长轮询；bridge 的 error 是桥不可用，不在此列，
+   * 避免每 30 秒空转重试。
    */
   async resumeOnlineAccounts(): Promise<void> {
     let rows: Array<{ id: string; userId: string; backend: string }>
@@ -225,7 +231,12 @@ class WechatHubManager {
       rows = await dbRead
         .select()
         .from(wechatHubAccounts)
-        .where(inArray(wechatHubAccounts.status, ['online', 'connecting']))
+        .where(
+          or(
+            inArray(wechatHubAccounts.status, ['online', 'connecting']),
+            and(eq(wechatHubAccounts.status, 'error'), eq(wechatHubAccounts.backend, 'ilink')),
+          ),
+        )
         .limit(50)
     } catch (e) {
       // API 刚启动时数据库可能还没就绪（实测 CONNECT_TIMEOUT localhost:5432），
@@ -766,10 +777,40 @@ class WechatHubManager {
       void this.runDueDigests()
       // 自愈：API 启动瞬间 DB 未就绪导致恢复失败时，后续每 30s 继续补齐真正在线账号的长连接。
       void this.resumeOnlineAccounts()
+      // 旁路：通道持续不可用（掉线 / 主动推送上下文过期）超过阈值经告警邮件提醒，不静默停摆。
+      void this.watchMasterChannelHealth()
     }, 30_000)
     this.digestTimer.unref()
     void this.runDueDigests()
     void this.resumeOnlineAccounts()
+    void this.watchMasterChannelHealth()
+  }
+
+  /** 总管推送通道旁路巡检（详细判定见 master-channel-watch.ts）。 */
+  private async watchMasterChannelHealth(): Promise<void> {
+    try {
+      const rows = await dbRead
+        .select({
+          id: wechatHubAccounts.id,
+          status: wechatHubAccounts.status,
+          backend: wechatHubAccounts.backend,
+          metadata: wechatHubAccounts.metadata,
+          lastError: wechatHubAccounts.lastError,
+        })
+        .from(wechatHubAccounts)
+        .where(eq(wechatHubAccounts.backend, 'ilink'))
+        .limit(50)
+      const result = await checkMasterChannelHealth(rows)
+      if (result.unhealthy && result.alerted) {
+        logger.warn('[wechat-hub] 总管推送通道持续不可用，已发告警邮件', {
+          reason: result.reason,
+        })
+      }
+    } catch (e) {
+      logger.warn('[wechat-hub] 总管推送通道健康巡检失败', {
+        error: e instanceof Error ? e.message : String(e),
+      })
+    }
   }
 
   stopSchedulers(): void {

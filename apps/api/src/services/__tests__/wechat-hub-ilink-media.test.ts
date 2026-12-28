@@ -252,4 +252,74 @@ describe('IlinkAdapter 主动推送健康度', () => {
     expect(patches.at(-1)?.pushHealth).toMatchObject({ ready: true, reason: null })
   })
 })
+
+describe('IlinkAdapter 长轮询状态自愈', () => {
+  it('连续 3 次失败写成 error 后，轮询恢复成功必须回写 online', async () => {
+    vi.useFakeTimers()
+    const statuses: string[] = []
+    let polls = 0
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: unknown) => {
+        const url = String(input)
+        if (!url.includes('getupdates')) throw new Error(`unexpected fetch ${url}`)
+        polls += 1
+        if (polls <= 3) throw new Error('fetch failed')
+        if (polls === 4) {
+          return new Response(
+            JSON.stringify({ ret: 0, code: 0, msgs: [], get_updates_buf: 'cursor-1' }),
+            { status: 200 },
+          )
+        }
+        // 第 5 轮起挂起：模拟真实长轮询 hold，避免成功即立刻再发下一轮。
+        return new Promise<Response>((resolve) => {
+          setTimeout(
+            () =>
+              resolve(
+                new Response(JSON.stringify({ ret: 0, code: 0, msgs: [] }), { status: 200 }),
+              ),
+            60_000,
+          )
+        })
+      }),
+    )
+
+    const adapter = new IlinkAdapter()
+    await adapter.connect({
+      account: {
+        id: 'acc-ilink',
+        userId: 'user-1',
+        label: 'iLink',
+        backend: 'ilink',
+        status: 'disconnected',
+        credentials: { token: 'bot-token' },
+        cursor: null,
+        metadata: {},
+        allowlistEnabled: false,
+      },
+      onEvent: async () => {},
+      onStatus: async (status) => {
+        statuses.push(status)
+      },
+      onCursor: async () => {},
+      onCredentials: async () => {},
+      onMetadata: async () => {},
+      logger: { info: () => {}, warn: () => {}, error: () => {}, debug: () => {} },
+    })
+
+    await vi.advanceTimersByTimeAsync(10) // 第 1 次失败（2s 退避）
+    await vi.advanceTimersByTimeAsync(2_000) // 第 2 次失败（4s 退避）
+    await vi.advanceTimersByTimeAsync(4_000) // 第 3 次失败 → error（6s 退避）
+    expect(adapter.getStatus()).toBe('error')
+    expect(statuses.at(-1)).toBe('error')
+
+    await vi.advanceTimersByTimeAsync(6_000) // 第 4 次成功 → 必须当场回 online
+    expect(adapter.getStatus()).toBe('online')
+    expect(statuses.at(-1)).toBe('online')
+
+    await adapter.disconnect()
+    await vi.advanceTimersByTimeAsync(60_000)
+    vi.useRealTimers()
+  })
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
