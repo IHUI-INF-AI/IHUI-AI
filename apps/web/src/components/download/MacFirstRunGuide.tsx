@@ -55,7 +55,7 @@ export function MacFirstRunGuide({ t }: { t: (key: string) => string }) {
                 </span>
               </div>
 
-              <div className="flex min-h-[190px] overflow-hidden rounded-md border border-line-container bg-card">
+              <div className="flex min-h-[190px] overflow-hidden rounded-lg border border-line-container bg-card">
                 <div className="hidden w-20 shrink-0 flex-col gap-2 border-r border-line-divider bg-muted/30 p-2.5 sm:flex">
                   <div className="h-1.5 w-10 rounded-xs bg-muted-foreground/25" />
                   <div className="h-1.5 w-14 rounded-xs bg-muted-foreground/15" />
@@ -79,7 +79,7 @@ export function MacFirstRunGuide({ t }: { t: (key: string) => string }) {
                       <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-cta px-2 py-1 text-size-badge font-medium text-cta-foreground">
                         <span
                           aria-hidden="true"
-                          className="inline-flex h-4 w-4 items-center justify-center rounded-xs bg-cta-foreground/20 text-size-badge font-bold text-cta-foreground"
+                          className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-cta-foreground/20 text-size-badge font-bold text-cta-foreground"
                         >
                           2
                         </span>

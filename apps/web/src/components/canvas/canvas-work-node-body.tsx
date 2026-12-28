@@ -116,7 +116,7 @@ export function CanvasWorkNodeBody({
   if (!live) {
     return (
       <div className="flex h-full flex-col justify-center gap-1.5 p-3">
-        <span className="w-fit rounded-xs bg-muted px-1.5 py-0.5 text-size-badge font-medium text-muted-foreground">
+        <span className="w-fit rounded-md bg-muted px-1.5 py-0.5 text-size-badge font-medium text-muted-foreground">
           {spec.group}
         </span>
         <span className="text-label font-medium text-foreground">{spec.label}</span>

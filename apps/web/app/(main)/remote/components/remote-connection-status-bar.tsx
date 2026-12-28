@@ -71,7 +71,7 @@ export function RemoteConnectionStatusBar({
   return (
     <section
       aria-label={tr('streamingStatus')}
-      className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-line-container bg-card px-3 py-2 text-label text-black/70 dark:text-white/75"
+      className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-line-container bg-card px-3 py-2 text-label text-black/70 dark:text-white/75"
     >
       <span
         role="status"
