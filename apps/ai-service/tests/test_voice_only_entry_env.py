@@ -98,4 +98,25 @@ def test_voice_only_entry_syncs_whisper_env_from_dotenv() -> None:
         expected = _dotenv_value(key)
         if expected:
             assert seen[key].strip() == expected, f"{key} 未从 .env 同步进 os.environ"
+
+
+def test_config_syncs_piper_env_from_dotenv(monkeypatch, tmp_path: Path) -> None:
+    """PIPER_* 必须进 os.environ，否则 .env 配了模型路径也会回落慢的 edge-tts。"""
+    from app.core import config
+
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "PIPER_MODEL_PATH=C:/models/piper/zh_CN-huayan-medium.onnx\n"
+        "PIPER_LENGTH_SCALE=0.95\n"
+        "PIPER_SYNTH_TIMEOUT=6\n",
+        encoding="utf-8",
+    )
+    keys = ("PIPER_MODEL_PATH", "PIPER_LENGTH_SCALE", "PIPER_SYNTH_TIMEOUT")
+    for key in keys:
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setattr(config, "ENV_FILE", env_file)
+    config._sync_env_file_to_os()
+    assert os.environ["PIPER_MODEL_PATH"] == "C:/models/piper/zh_CN-huayan-medium.onnx"
+    assert os.environ["PIPER_LENGTH_SCALE"] == "0.95"
+    assert os.environ["PIPER_SYNTH_TIMEOUT"] == "6"
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

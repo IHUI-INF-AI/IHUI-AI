@@ -917,6 +917,12 @@ def _sync_env_file_to_os() -> None:
             "SENSEVOICE_MODEL_FILE",
             "SENSEVOICE_TOKENS_FILE",
             "SENSEVOICE_NUM_THREADS",
+            # 本地 TTS 模型路径/参数(2026-12-28):tts_piper 用 os.environ 直读。
+            # 不在白名单则 .env 里的 PIPER_MODEL_PATH 永远进不来，生产一直回落到
+            # 慢的 edge-tts，逐句合成间隔数秒，用户听到的就是 AI 说话断续卡顿。
+            "PIPER_MODEL_PATH",
+            "PIPER_LENGTH_SCALE",
+            "PIPER_SYNTH_TIMEOUT",
             # 2026-09-12 2-3 自愈产品化:自愈三键由 routers/self_healing.py、
             # services/agent_loop_v2.py、services/self_healing_llm.py 以
             # os.environ.get 直读,不在白名单则 .env 配置静默失效(门控恒 off)。

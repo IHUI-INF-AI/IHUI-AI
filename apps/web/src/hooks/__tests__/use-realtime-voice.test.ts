@@ -183,8 +183,11 @@ class FakeBufferSource {
   buffer: unknown = null
   onended: (() => void) | null = null
   stopped = false
+  startedAt: number | null = null
   connect() {}
-  start() {}
+  start(when = 0) {
+    this.startedAt = when
+  }
   stop() {
     this.stopped = true
   }
@@ -865,6 +868,38 @@ describe('useRealtimeVoice', () => {
     expect(result.current.state).toBe('speaking')
     act(() => {
       source.onended?.()
+    })
+    await waitFor(() => expect(result.current.state).toBe('listening'))
+  })
+
+  it('多段音频提前无缝排到时间轴，不依赖前一段 onended 才接下一段', async () => {
+    FakeAudioContext.decodeShouldResolve = true
+    vi.stubGlobal('AudioContext', FakeAudioContext)
+    vi.stubGlobal('webkitAudioContext', FakeAudioContext)
+    const { result } = renderHook(() => useRealtimeVoice())
+    await act(async () => {
+      await result.current.start()
+    })
+    await waitFor(() => expect(FakeSocket.instances.length).toBe(1))
+    const sock = FakeSocket.instances[0]!
+    await act(async () => {
+      sock.onmessage?.({ data: new ArrayBuffer(16) })
+      sock.onmessage?.({ data: new ArrayBuffer(16) })
+      for (let i = 0; i < 6; i += 1) await Promise.resolve()
+    })
+    await waitFor(() => expect(FakeAudioContext.last?.sources.length).toBe(2))
+    const ctx = FakeAudioContext.last!
+    const [first, second] = ctx.sources
+    expect(first!.startedAt).not.toBeNull()
+    // 第二段在第一段尚未触发 onended 时已经排好，且紧贴第一段结束时刻(每段 0.4s)
+    expect(second!.startedAt).toBeCloseTo(first!.startedAt! + 0.4, 5)
+    expect(result.current.state).toBe('speaking')
+    act(() => {
+      first!.onended?.()
+    })
+    expect(result.current.state).toBe('speaking')
+    act(() => {
+      second!.onended?.()
     })
     await waitFor(() => expect(result.current.state).toBe('listening'))
   })

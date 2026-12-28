@@ -387,10 +387,14 @@ function useRealtimeVoiceController(
   const procRef = React.useRef<ScriptProcessorNode | null>(null)
   const pendingRef = React.useRef<Int16Array[]>([])
   const pendingSamplesRef = React.useRef(0)
-  /** 播放队列:每段 mp3 解成 AudioBuffer 后按到达顺序接龙 */
+  /** 播放队列:每段音频解成 AudioBuffer 后按到达顺序接龙 */
   const playQueueRef = React.useRef<AudioBuffer[]>([])
   const playHeadRef = React.useRef(0)
   const sourcesRef = React.useRef<Set<AudioBufferSourceNode>>(new Set())
+  /** 播放代次:打断/收尾时递增,让仍在解码的旧音频完成后直接丢弃,不污染新会话 */
+  const playGenerationRef = React.useRef(0)
+  /** 解码串行链:decodeAudioData 异步完成顺序不保证,串行解码确保各段严格按到达序排队 */
+  const decodeChainRef = React.useRef<Promise<void>>(Promise.resolve())
   const stoppedRef = React.useRef(false)
   /** 正在等待桌面设置/建连的 start 进行中标记:挡住连点造成的双连接、双麦克风采集与监听泄漏 */
   const startingRef = React.useRef(false)
@@ -509,6 +513,7 @@ function useRealtimeVoiceController(
   )
 
   const stopAllAudio = React.useCallback(() => {
+    playGenerationRef.current += 1
     for (const src of sourcesRef.current) {
       try {
         src.stop()
@@ -606,42 +611,46 @@ function useRealtimeVoiceController(
     }, delay)
   }, [cleanupVoiceSession, clearReconnectTimer, reconnectDelaysMs])
 
-  const playNext = React.useCallback(() => {
+  /**
+   * 一次性排完当前队列：所有已解码段按游标连续排到 AudioContext 时间轴上。
+   * 旧实现等前一段 onended 回调才排下一段，段间至少空 20ms + 主线程回调延迟，
+   * 句子越短越像“一顿一顿”；这里提前排程，前段未播完时下一段已无缝接上。
+   */
+  const scheduleQueuedAudio = React.useCallback(() => {
     const ctx = playCtxRef.current
     if (!ctx) return
-    const next = playQueueRef.current.shift()
-    if (!next) {
-      speakingRef.current = false
-      setState((prev) =>
-        prev === 'speaking' ? (reconnectingRef.current ? 'connecting' : 'listening') : prev,
-      )
-      return
-    }
-    const startAt = Math.max(ctx.currentTime + 0.02, playHeadRef.current)
-    const src = ctx.createBufferSource()
-    src.buffer = next
-    // 段头 12ms 淡入:piper 的 WAV 首样本不在零点,硬接到上一段尾巴会有"哒"的爆音,
-    // 一段一句时听感上是"每句都被掐了一下"。淡入只压在段头,不影响语速与首响。
-    const gain = ctx.createGain()
-    gain.gain.setValueAtTime(0, startAt)
-    gain.gain.linearRampToValueAtTime(1, startAt + 0.012)
-    src.connect(gain)
-    gain.connect(analyserRef.current ?? ctx.destination)
-    src.start(startAt)
-    playHeadRef.current = startAt + next.duration
-    sourcesRef.current.add(src)
-    speakingRef.current = true
-    setState('speaking')
-    src.onended = () => {
-      sourcesRef.current.delete(src)
-      if (playQueueRef.current.length > 0) playNext()
-      else if (sourcesRef.current.size === 0) {
-        speakingRef.current = false
-        setState((prev) =>
-          prev === 'speaking' ? (reconnectingRef.current ? 'connecting' : 'listening') : prev,
-        )
+    const queue = playQueueRef.current
+    if (queue.length === 0) return
+    let startAt = Math.max(ctx.currentTime + 0.02, playHeadRef.current)
+    while (queue.length > 0) {
+      const next = queue.shift()
+      if (!next) break
+      const src = ctx.createBufferSource()
+      src.buffer = next
+      // 段头 6ms 淡入:piper 的 WAV 首样本不在零点,硬接上一段尾巴会有"哒"的爆音;
+      // 摊到连续时间轴上只处理段头，不再等前段播完，避免段间出现人为静默。
+      const gain = ctx.createGain()
+      gain.gain.setValueAtTime(0, startAt)
+      gain.gain.linearRampToValueAtTime(1, startAt + 0.006)
+      src.connect(gain)
+      gain.connect(analyserRef.current ?? ctx.destination)
+      src.start(startAt)
+      playHeadRef.current = startAt + next.duration
+      startAt = playHeadRef.current
+      sourcesRef.current.add(src)
+      src.onended = () => {
+        sourcesRef.current.delete(src)
+        if (sourcesRef.current.size === 0) {
+          playHeadRef.current = 0
+          speakingRef.current = false
+          setState((prev) =>
+            prev === 'speaking' ? (reconnectingRef.current ? 'connecting' : 'listening') : prev,
+          )
+        }
       }
     }
+    speakingRef.current = true
+    setState((prev) => (prev === 'speaking' ? prev : 'speaking'))
   }, [])
 
   const handleEvent = React.useCallback(
@@ -838,16 +847,21 @@ function useRealtimeVoiceController(
       // 解码照常但不出声,这里顺手唤一次。
       void ctx.resume().catch(() => undefined)
       const copy = new Uint8Array(chunk.data)
-      void ctx
-        .decodeAudioData(copy.buffer as ArrayBuffer)
-        .then((buffer) => {
-          if (stoppedRef.current) return
-          playQueueRef.current.push(buffer)
-          if (sourcesRef.current.size === 0) playNext()
+      const generation = playGenerationRef.current
+      // 串行解码:前一段解完再解下一段，保证入队与排程顺序严格等于服务端下发顺序。
+      decodeChainRef.current = decodeChainRef.current
+        .then(async () => {
+          if (stoppedRef.current || generation !== playGenerationRef.current) return
+          try {
+            const buffer = await ctx.decodeAudioData(copy.buffer as ArrayBuffer)
+            if (stoppedRef.current || generation !== playGenerationRef.current) return
+            playQueueRef.current.push(buffer)
+            scheduleQueuedAudio()
+          } catch {
+            /* 单段解码失败:跳过,不阻断后续段 */
+          }
         })
-        .catch(() => {
-          /* 单段解码失败:跳过,不阻断后续段 */
-        })
+        .catch(() => undefined)
     })
     const connectPromise = client.connect().finally(() => {
       if (connectPromiseRef.current === connectPromise) connectPromiseRef.current = null
@@ -855,7 +869,7 @@ function useRealtimeVoiceController(
     connectPromiseRef.current = connectPromise
     await connectPromise
     return client
-  }, [applyMuted, ensurePlayCtx, handleEvent, playNext, sendText, stopAllAudio])
+  }, [applyMuted, ensurePlayCtx, handleEvent, scheduleQueuedAudio, sendText, stopAllAudio])
 
   const start = React.useCallback(
     async (opts?: { reconnect?: boolean }) => {
