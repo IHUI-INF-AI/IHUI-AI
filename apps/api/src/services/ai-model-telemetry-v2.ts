@@ -1400,7 +1400,8 @@ export async function collectLiveModelConnectivity(
   const errorModels = new Set(mappedRows.filter((r) => r.ratedErrors > 0).map((r) => r.model)).size
   const freshTests = [...publicTestByModel.values()].map((v) => ({
     status: v.status,
-    stale: isProbeStale(v.lastTestedAt),
+    // 没有探测时间的旧状态不能算“当前失败”，否则历史脏状态会永久压住探测汇总。
+    stale: !v.lastTestedAt || isProbeStale(v.lastTestedAt),
   }))
   const testStatuses = freshTests.filter((t) => !t.stale).map((t) => t.status)
   const staleProbeCount = freshTests.filter((t) => t.stale).length

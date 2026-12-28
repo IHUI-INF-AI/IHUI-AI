@@ -1304,13 +1304,21 @@ export function buildMonitorInsights(input: {
     }
   }
 
-  if (conn.degradedModels > 0) {
-    const degraded = connectivity.rows.find((r) => r.degraded)
+  const degradedRecentCutoff = Date.now() - 24 * 3600_000
+  const activeDegraded = connectivity.rows.filter(
+    (r) =>
+      r.degraded &&
+      r.lastCallAt &&
+      Number.isFinite(Date.parse(r.lastCallAt)) &&
+      Date.parse(r.lastCallAt) >= degradedRecentCutoff,
+  )
+  if (activeDegraded.length > 0) {
+    const degraded = activeDegraded[0]
     insights.push({
       id: 'connectivity-degraded',
       level: 'bad',
       category: 'connectivity',
-      title: `${conn.degradedModels} 个模型连通性异常（错误率超过 20%）`,
+      title: `${activeDegraded.length} 个模型连通性异常（错误率超过 20%）`,
       detail: degraded
         ? `最需关注 ${degraded.model}（${degraded.source === 'gateway' ? '平台网关' : '网关计费'}）：${degraded.calls} 次调用中失败 ${degraded.errors} 次，错误率 ${fmtPctValue(degraded.errorRate)}${degraded.lastError ? `；最近错误：${degraded.lastError.slice(0, 80)}` : ''}。`
         : '有模型在窗口内错误率偏高。',
