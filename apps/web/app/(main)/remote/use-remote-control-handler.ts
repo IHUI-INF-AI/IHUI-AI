@@ -398,6 +398,13 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
         })()
         return
       }
+      if (kind === 'file_begin_ack') {
+        const ack = uploadAckRef.current
+        if (ack && ack.id === String(msg.id ?? '')) {
+          ack.offset = Math.max(0, Number(msg.offset ?? 0))
+        }
+        return
+      }
       if (kind === 'file_progress') {
         const ack = uploadAckRef.current
         if (ack && ack.id === String(msg.id ?? '')) {

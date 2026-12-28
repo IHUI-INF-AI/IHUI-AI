@@ -127,6 +127,7 @@ export interface RemoteDownloadSink {
 export interface RemoteUploadAckState {
   id: string
   bytes: number
+  offset?: number
 }
 
 export function friendlyError(raw: unknown): string {

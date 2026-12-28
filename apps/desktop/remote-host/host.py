@@ -369,6 +369,9 @@ def set_privacy(on: bool) -> None:
 
 REMOTE_FILE_DIR = os.path.join(os.path.expanduser("~"), "Downloads", "IHUI-Remote")
 FILE_MAX_BYTES = 200 * 1024 * 1024
+# 跨连接断点续传：按客户端 resume_key 暂存未完成上传（仅同进程内，10 分钟无活动清理）。
+RESUMABLE_UPLOADS: dict[str, dict] = {}
+RESUMABLE_TTL_SECONDS = 600
 # 与 packages/shared/src/constants/remote-clipboard.ts 的 REMOTE_CLIPBOARD_MAX_CHARS 保持一致。
 CLIP_TEXT_LIMIT = 256 * 1024
 
@@ -2472,6 +2475,9 @@ async def run(
         item = uploads.pop(file_id, None)
         if not item:
             return
+        resume_key = str(item.get("resume_key") or "")
+        if resume_key:
+            RESUMABLE_UPLOADS.pop(resume_key, None)
         try:
             item["fh"].close()
         except Exception:  # noqa: BLE001
@@ -2650,15 +2656,56 @@ async def run(
                 )
             elif kind == "file_begin":
                 sweep_stale_uploads()
+                now_resume = time.time()
+                for stale_key, stale_item in list(RESUMABLE_UPLOADS.items()):
+                    if now_resume - float(stale_item.get("updated", now_resume)) > RESUMABLE_TTL_SECONDS:
+                        RESUMABLE_UPLOADS.pop(stale_key, None)
+                        try:
+                            os.remove(stale_item.get("part", ""))
+                        except OSError:
+                            pass
                 file_id = str(event.get("id") or "")
                 name = os.path.basename(str(event.get("name") or "upload.bin")) or "upload.bin"
                 size = int(event.get("size") or 0)
+                resume_key = str(event.get("resume_key") or "").strip()[:128]
                 if size > FILE_MAX_BYTES:
                     await main_ws.send(
                         json.dumps({"type": "file_error", "id": file_id, "message": "文件超过 200MB 上限"})
                     )
                     continue
                 try:
+                    existing = RESUMABLE_UPLOADS.pop(resume_key, None) if resume_key else None
+                    if (
+                        existing
+                        and int(existing.get("expected", -1)) == size
+                        and os.path.isfile(str(existing.get("part") or ""))
+                        and int(existing.get("bytes", 0)) <= size
+                    ):
+                        part = str(existing["part"])
+                        target = str(existing["path"])
+                        offset = int(existing.get("bytes", 0))
+                        uploads[file_id] = {
+                            "fh": open(part, "ab"),
+                            "path": target,
+                            "part": part,
+                            "bytes": offset,
+                            "expected": size,
+                            "hasher": existing.get("hasher") or hashlib.sha256(),
+                            "updated": time.time(),
+                            "paused": False,
+                            "last_ack": offset,
+                            "resume_key": resume_key,
+                        }
+                        await main_ws.send(
+                            json.dumps({"type": "file_begin_ack", "id": file_id, "offset": offset})
+                        )
+                        print(f"[host] 断点续传 {os.path.basename(target)} 从 {offset} 字节继续", flush=True)
+                        continue
+                    if existing:
+                        try:
+                            os.remove(str(existing.get("part") or ""))
+                        except OSError:
+                            pass
                     target = unique_remote_upload_path(REMOTE_FILE_DIR, name)
                     part = target + ".part"
                     uploads[file_id] = {
@@ -2671,7 +2718,9 @@ async def run(
                         "updated": time.time(),
                         "paused": False,
                         "last_ack": 0,
+                        "resume_key": resume_key,
                     }
+                    await main_ws.send(json.dumps({"type": "file_begin_ack", "id": file_id, "offset": 0}))
                     print(f"[host] 接收文件 {os.path.basename(target)}", flush=True)
                 except Exception as exc:  # noqa: BLE001
                     await main_ws.send(json.dumps({"type": "file_error", "id": file_id, "message": str(exc)}))
@@ -2771,6 +2820,9 @@ async def run(
                         continue
                     try:
                         os.replace(item["part"], item["path"])
+                        rk = str(item.get("resume_key") or "")
+                        if rk:
+                            RESUMABLE_UPLOADS.pop(rk, None)
                     except OSError as exc:
                         try:
                             os.remove(item["part"])
@@ -2966,12 +3018,19 @@ async def run(
                 item["fh"].close()
             except Exception:  # noqa: BLE001
                 pass
+            item["fh"] = None
+            resume_key = str(item.get("resume_key") or "")
+            if resume_key and os.path.isfile(str(item.get("part") or "")):
+                item["updated"] = time.time()
+                RESUMABLE_UPLOADS[resume_key] = item
+                continue
             part = item.get("part")
             if part:
                 try:
                     os.remove(part)
                 except OSError:
                     pass
+        uploads.clear()
         await p2p.close()
         power_layer.close()
         apply_anti_sleep(False)

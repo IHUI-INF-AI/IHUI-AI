@@ -148,25 +148,82 @@ export function useRemoteActions(ctx: RemoteActionsContext) {
       }
       const safeName = sanitizeRemoteFileName(file.name)
       const id = window.crypto?.randomUUID?.() ?? String(Date.now())
+      const resumeKey =
+        window.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
       const control = { id, paused: false, cancelled: false }
       uploadControlRef.current = control
       setUploading(true)
       setUploadPaused(false)
       setTransfer({ name: safeName, pct: 0, note: tr('uploading') })
-      uploadAckRef.current = { id, bytes: 0 }
-      sendJson({ type: 'file_begin', id, name: safeName, size: file.size })
+      uploadAckRef.current = { id, bytes: 0, offset: 0 }
+      sendJson({ type: 'file_begin', id, name: safeName, size: file.size, resume_key: resumeKey })
       // 逐片从磁盘切片读取，不再把最高 200MB 的整文件一次性读进内存导致标签页卡顿/OOM。
       const chunk = REMOTE_FILE_CHUNK_BYTES
-      const hasher = createSha256()
+      let hasher = createSha256()
       let pct = 0
       let sentBytes = 0
       let lastAckWait = 0
+      let off = 0
+      const sleep = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms))
+
+      const rebuildHasher = async (upto: number) => {
+        const h = createSha256()
+        for (let pos = 0; pos < upto; pos += chunk) {
+          const part = new Uint8Array(
+            await file.slice(pos, Math.min(pos + chunk, upto)).arrayBuffer(),
+          )
+          h.update(part)
+        }
+        return h
+      }
+
+      const resyncAfterReconnect = async () => {
+        const deadline = Date.now() + 60000
+        while (Date.now() < deadline && !control.cancelled) {
+          const socket = wsRef.current
+          if (socket && socket.readyState === WebSocket.OPEN) break
+          await sleep(100)
+        }
+        if (control.cancelled) throw new Error('cancelled')
+        const socket = wsRef.current
+        if (!socket || socket.readyState !== WebSocket.OPEN) throw new Error('connection closed')
+        uploadAckRef.current = { id, bytes: 0, offset: undefined }
+        sendJson({ type: 'file_begin', id, name: safeName, size: file.size, resume_key: resumeKey })
+        const ackDeadline = Date.now() + 3000
+        let resumed = 0
+        while (Date.now() < ackDeadline && !control.cancelled) {
+          const ack = uploadAckRef.current
+          if (ack && ack.id === id && typeof ack.offset === 'number') {
+            resumed = ack.offset
+            break
+          }
+          await sleep(50)
+        }
+        return Math.max(0, Math.min(resumed, file.size))
+      }
+
+      const resync = async () => {
+        const resumed = await resyncAfterReconnect()
+        hasher = await rebuildHasher(resumed)
+        off = resumed
+        sentBytes = resumed
+        lastAckWait = resumed
+        uploadAckRef.current = { id, bytes: resumed, offset: resumed }
+        pct = file.size > 0 ? Math.min(99, Math.round((off / file.size) * 100)) : 0
+        setTransfer({ name: safeName, pct, note: tr('uploading') })
+      }
+
       try {
-        for (let off = 0; off < file.size; off += chunk) {
+        while (off < file.size) {
           while (control.paused && !control.cancelled) {
-            await new Promise((resolve) => window.setTimeout(resolve, 100))
+            await sleep(100)
           }
           if (control.cancelled) throw new Error('cancelled')
+          const socket = wsRef.current
+          if (!socket || socket.readyState !== WebSocket.OPEN) {
+            await resync()
+            continue
+          }
           const part = new Uint8Array(await file.slice(off, off + chunk).arrayBuffer())
           hasher.update(part)
           sendJson({ type: 'file_chunk', id, data: bytesToBase64(part) })
@@ -178,15 +235,19 @@ export function useRemoteActions(ctx: RemoteActionsContext) {
           // 服务端窗口 ACK：每约 256KB 等被控端确认已收妥，避免只靠本地发送缓冲判断导致对端积压。
           if (sentBytes - lastAckWait >= chunk * 4) {
             const ackDeadline = Date.now() + 30000
+            let resynced = false
             while (Date.now() < ackDeadline && !control.cancelled) {
               const ack = uploadAckRef.current
               if (!ack || ack.id !== id || ack.bytes >= sentBytes) break
               const currentWs = wsRef.current
               if (!currentWs || currentWs.readyState !== WebSocket.OPEN) {
-                throw new Error('connection closed')
+                await resync()
+                resynced = true
+                break
               }
-              await new Promise((resolve) => window.setTimeout(resolve, 50))
+              await sleep(50)
             }
+            if (resynced) continue
             const ack = uploadAckRef.current
             if (!control.cancelled && ack && ack.id === id && ack.bytes < sentBytes) {
               throw new Error('ack timeout')
@@ -202,16 +263,18 @@ export function useRemoteActions(ctx: RemoteActionsContext) {
             ws.bufferedAmount > 512 * 1024 &&
             Date.now() < deadline
           ) {
-            await new Promise((resolve) => window.setTimeout(resolve, 16))
+            await sleep(16)
           }
           if (!ws || ws.readyState !== WebSocket.OPEN) {
-            throw new Error('connection closed')
+            await resync()
+            continue
           }
           if (ws.bufferedAmount > 512 * 1024) {
             throw new Error('send buffer timeout')
           }
           // 让出主线程，否则连续 base64 会让画面卡住
-          await new Promise((resolve) => window.setTimeout(resolve, 8))
+          await sleep(8)
+          off += part.length
         }
         if (control.cancelled) throw new Error('cancelled')
         sendJson({ type: 'file_end', id, sha256: hasher.digestHex() })
