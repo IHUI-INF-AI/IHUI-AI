@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 const SRC = readFileSync(new URL('../model-pricing-admin.ts', import.meta.url), 'utf8')
+const LITELLM_SRC = readFileSync(new URL('../litellm-price-sync.ts', import.meta.url), 'utf8')
 
 describe('采购成本禁止由售价或公示价反推', () => {
   it('任何更新 SQL 都不得把售价除以利润系数写入采购成本列', () => {
@@ -22,6 +23,11 @@ describe('采购成本禁止由售价或公示价反推', () => {
     const body = SRC.slice(start, end)
     expect(body).not.toContain('update ai_model_config_models')
     expect(body).not.toContain('cost_input_price_per_1k =')
+  })
+
+  it('LiteLLM 外部价格目录新增行不得冒充真实采购成本', () => {
+    expect(LITELLM_SRC).toContain("costSource: 'official_reference'")
+    expect(LITELLM_SRC).toContain('LiteLLM 外部公开价格目录同步行')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

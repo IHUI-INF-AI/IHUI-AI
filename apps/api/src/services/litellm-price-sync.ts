@@ -268,6 +268,8 @@ export async function syncLiteLLMPricing(): Promise<SyncStats> {
           inputTokenPrice: m.inputTokenPrice,
           outputTokenPrice: m.outputTokenPrice,
           currency: 'CNY',
+          costSource: 'official_reference',
+          costNote: 'LiteLLM 外部公开价格目录同步行，仅作牌价对照，不是真实采购成本，不计入真实毛利',
           effectiveAt: now,
           expiresAt: null,
         }))
