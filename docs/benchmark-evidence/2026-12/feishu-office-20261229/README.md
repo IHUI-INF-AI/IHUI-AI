@@ -47,7 +47,7 @@
 |---|---|---|---|---|
 | 1 | 幻灯片「复制样式 / 粘贴样式」 | `LarkCCM_Slides_PaintFormat_*`（Copy style / Paste style） | **本轮已补**（文本块级） | 已做 |
 | 2 | 幻灯片「保持对象宽高比」 | `LarkCCM_Slides_KeepObjectAspectRatio_Text` | **本轮已补**（文本块级，锁定后改宽/高联动） | 已做 |
-| 3 | 电子表格「迷你图 Sparkline」 | `LarkCCM_Sheets_Sparkline_*`（6 键；Insert > Sparkline） | 无（仓库里只有聊天遥测的 sparkline 组件） | P1 |
+| 3 | 电子表格「迷你图 Sparkline」 | `LarkCCM_Sheets_Sparkline_*`（6 键；Insert > Sparkline） | **第二轮已补**（折线/柱形/盈亏三型 + 写回 x14 扩展） | 已做 |
 | 4 | 多维表格「高级权限」 | `Bitable_AdvancedPermission`（13 键） | 无（bitable 代码 0 命中 permission/权限） | P1 |
 | 5 | 文档/记录「分享」体系（对外分享、自定义密码） | `LarkCCM_CM_CustomPassword`（18）、`ExSharing`（11）、`SharePanel`、`ShareSingleRecord` | 统一办公链内未发现分享入口 | P1 |
 | 6 | 知识库 Wiki（权限/存储/移动/回收站/主页模板） | `LarkCCM_Wiki_*`（116 键） | 有 knowledge-base 文章库，形态不同（不是文档树） | P1 |
@@ -63,6 +63,14 @@
   - 文本块「锁定比例」：`setBlockBox` 在锁定状态下修改宽/高时按原比例联动（0.01~1 夹紧）；`data-testid`：`pptx-edit-aspect-lock-{页}-{块}`
 - 五语 i18n（`packages/i18n/messages/web/{zh-CN,zh-TW,en,ja,ko}.json` 的 `pptxEdit`）新增：`copyStyle`、`pasteStyle`、`styleCopied`、`copyStyleTitle`、`pasteStyleTitle`、`lockAspect`
 - 测试：`apps/web/src/components/media/__tests__/pptx-edit-panel.test.tsx` 新增 2 例（样式复制粘贴全链路写回校验 + 锁定比例联动校验），文件 29/29 通过
+
+### 第二轮落地（2026-12-29 续）：电子表格「迷你图 Sparkline」
+
+- `apps/web/src/lib/xlsx-revision.ts`：新增 `XlsxSparklineType` / `XlsxSparklineRule` 类型与 `XlsxSheetFeatureEdit.sparklines`；`buildSparklinesExtXml` 生成 OOXML x14 `sparklineGroup`（`uri="{05C60535-1F16-4fd2-B633-F4F36F0B64E0}"`，兼容已有 extLst/其它 ext 并存），`patchXlsxSheetFeatures` 写入
+- `apps/web/src/lib/spreadsheet-workbook.ts`：`SpreadsheetSheetModel.sparklines` 字段 + `parseSparklines` 从 sheet XML 读回（往返不丢）
+- `apps/web/src/components/media/xlsx-edit-panel.tsx`：工具栏「迷你图」按钮与面板（类型 折线/柱形/盈亏、目标格、颜色、生成/清除）；网格按规则在目标格用 SVG 渲染迷你图（`data-testid="xlsx-edit-sparkline"`）；特性编辑采集/计数/另存副本同步携带 sparklines
+- 五语 i18n 的 `xlsxEdit` 新增 14 个键（sparkline / sparklineTitle / sparklineTypeLabel / sparklineTypeLine / sparklineTypeColumn / sparklineTypeWinLoss / sparklineTargetLabel / sparklineColorLabel / sparklineApply / sparklineApplyTitle / sparklineClear / sparklineClearTitle / sparklineTargetInvalid / sparklineHint）
+- 测试：`apps/web/src/components/media/__tests__/xlsx-edit-panel.test.tsx` 新增 1 例（按选区插入迷你图 → 保存 → sheet1.xml 含 `x14:sparklineGroups` / `B2:B4` / `<xm:sqref>E2</xm:sqref>`），该文件 3/3 通过；xlsx-revision / xlsx-chart / xlsx-pivot / spreadsheet-workbook 回归 48/48 通过
 
 ## 七、复现方式
 

@@ -67,6 +67,8 @@ import {
   type XlsxPatchReason,
   type XlsxSheetFeatureEdit,
   type XlsxSheetSizeEdit,
+  type XlsxSparklineRule,
+  type XlsxSparklineType,
   type XlsxSheetStructureEdit,
   type XlsxStylePatch,
 } from '@/lib/xlsx-revision'
@@ -211,6 +213,7 @@ interface OriginSheetSnapshot {
   readonly hidden?: boolean
   readonly conditionalFormats?: readonly XlsxConditionalRule[]
   readonly dataValidations?: readonly XlsxDataValidationRule[]
+  readonly sparklines?: readonly XlsxSparklineRule[]
   readonly hyperlinks?: Readonly<Record<string, string>>
 }
 
@@ -656,6 +659,7 @@ function collectFeatureEdits(
     const tabColorChanged = (sheet.tabColor ?? '') !== (origin?.tabColor ?? '')
     const conditionalChanged = !sameJson(sheet.conditionalFormats, origin?.conditionalFormats)
     const validationChanged = !sameJson(sheet.dataValidations, origin?.dataValidations)
+    const sparklinesChanged = !sameJson(sheet.sparklines, origin?.sparklines)
     const hyperlinksChanged = !sameJson(sheet.hyperlinks, origin?.hyperlinks)
     if (
       !hiddenRowsChanged &&
@@ -664,6 +668,7 @@ function collectFeatureEdits(
       !tabColorChanged &&
       !conditionalChanged &&
       !validationChanged &&
+      !sparklinesChanged &&
       !hyperlinksChanged
     ) {
       continue
@@ -676,6 +681,7 @@ function collectFeatureEdits(
       ...(tabColorChanged ? { tabColor: sheet.tabColor ?? null } : {}),
       ...(conditionalChanged ? { conditionalFormats: [...(sheet.conditionalFormats ?? [])] } : {}),
       ...(validationChanged ? { dataValidations: [...(sheet.dataValidations ?? [])] } : {}),
+      ...(sparklinesChanged ? { sparklines: [...(sheet.sparklines ?? [])] } : {}),
       ...(hyperlinksChanged ? { hyperlinks: { ...(sheet.hyperlinks ?? {}) } } : {}),
     })
   }
@@ -695,6 +701,7 @@ function countFeatureChanges(
     if ((sheet.tabColor ?? '') !== (origin?.tabColor ?? '')) count += 1
     if (!sameJson(sheet.conditionalFormats, origin?.conditionalFormats)) count += 1
     if (!sameJson(sheet.dataValidations, origin?.dataValidations)) count += 1
+    if (!sameJson(sheet.sparklines, origin?.sparklines)) count += 1
     if (!sameJson(sheet.hyperlinks, origin?.hyperlinks)) count += 1
   }
   return count
@@ -734,6 +741,98 @@ function conditionalRuleMatches(rule: XlsxConditionalRule, raw: string, display:
   }
   if (rule.kind === 'equal') return display.trim() === value
   return false
+}
+
+function sparklineValuesOf(sheet: SpreadsheetSheetModel, range: string): number[] {
+  const [start, end] = range.split(':')
+  const a = start ? parseCellRefAbs(start) : null
+  const b = end ? parseCellRefAbs(end) : a
+  if (!a || !b) return []
+  const values: number[] = []
+  for (let absRow = Math.min(a.row, b.row); absRow <= Math.max(a.row, b.row); absRow += 1) {
+    for (let absCol = Math.min(a.col, b.col); absCol <= Math.max(a.col, b.col); absCol += 1) {
+      const raw = String(
+        sheet.raws[absRow - sheet.startRow - 1]?.[absCol - sheet.startCol] ?? '',
+      ).trim()
+      if (!raw || raw.startsWith('=')) continue
+      const value = Number(raw)
+      if (Number.isFinite(value)) values.push(value)
+    }
+  }
+  return values
+}
+
+function SparklineCell({
+  rule,
+  sheet,
+}: {
+  readonly rule: XlsxSparklineRule
+  readonly sheet: SpreadsheetSheetModel
+}): React.ReactElement | null {
+  const values = sparklineValuesOf(sheet, rule.range)
+  if (values.length === 0) return null
+  const width = 88
+  const height = 24
+  const min = Math.min(...values)
+  const max = Math.max(...values)
+  const span = max - min || 1
+  const color = rule.color ?? '#2563EB'
+  const type = rule.type ?? 'line'
+  const points = values.map((value, index) => {
+    const x = values.length === 1 ? width / 2 : (index / (values.length - 1)) * (width - 2) + 1
+    const y = height - 2 - ((value - min) / span) * (height - 4)
+    return { x, y }
+  })
+  const slot = (width - 2) / values.length
+  const barWidth = Math.max(1, slot - 1)
+  const maxAbs = Math.max(...values.map((value) => Math.abs(value)), 1)
+  return (
+    <svg
+      data-testid="xlsx-edit-sparkline"
+      viewBox={`0 0 ${width} ${height}`}
+      width={width}
+      height={height}
+      role="img"
+      aria-label={rule.target}
+      className="block"
+    >
+      {type === 'line' ? (
+        <polyline
+          fill="none"
+          stroke={color}
+          strokeWidth={1.5}
+          points={points.map((point) => `${point.x},${point.y}`).join(' ')}
+        />
+      ) : type === 'column' ? (
+        points.map((point, index) => (
+          <rect
+            key={index}
+            x={1 + index * slot}
+            y={point.y}
+            width={barWidth}
+            height={Math.max(1, height - 2 - point.y)}
+            fill={color}
+          />
+        ))
+      ) : (
+        values.map((value, index) => {
+          const base = height / 2
+          const length = Math.max(1, (Math.abs(value) / maxAbs) * (height / 2 - 1))
+          const y = value >= 0 ? base - length : base
+          return (
+            <rect
+              key={index}
+              x={1 + index * slot}
+              y={y}
+              width={barWidth}
+              height={length}
+              fill={color}
+            />
+          )
+        })
+      )}
+    </svg>
+  )
 }
 
 function countModifiedCells(
@@ -931,7 +1030,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
     columns: Record<number, string[]>
   }>({ sheetId: '', columns: {} })
   const [featurePanel, setFeaturePanel] = React.useState<
-    'cond' | 'validate' | 'chart' | 'pivot' | null
+    'cond' | 'validate' | 'chart' | 'pivot' | 'sparkline' | null
   >(null)
   const [formulaAiOpen, setFormulaAiOpen] = React.useState(false)
   const [insightsOpen, setInsightsOpen] = React.useState(false)
@@ -961,6 +1060,9 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
   const [condValue2, setCondValue2] = React.useState('')
   const [condFill, setCondFill] = React.useState('#FEF3C7')
   const [condColor, setCondColor] = React.useState('#92400E')
+  const [sparklineType, setSparklineType] = React.useState<XlsxSparklineType>('line')
+  const [sparklineColor, setSparklineColor] = React.useState('#2563EB')
+  const [sparklineTarget, setSparklineTarget] = React.useState('')
   const [validationType, setValidationType] = React.useState<XlsxDataValidationType>('list')
   const [validationOperator, setValidationOperator] =
     React.useState<XlsxDataValidationOperator>('between')
@@ -1153,6 +1255,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
             hidden: sheet.hidden,
             conditionalFormats: sheet.conditionalFormats,
             dataValidations: sheet.dataValidations,
+            sparklines: sheet.sparklines,
             hyperlinks: sheet.hyperlinks,
           })
         }
@@ -2267,6 +2370,9 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
           dataValidations: source.dataValidations
             ? source.dataValidations.map((rule) => ({ ...rule }))
             : undefined,
+          sparklines: source.sparklines
+            ? source.sparklines.map((rule) => ({ ...rule }))
+            : undefined,
         }
         const position = current.sheets.findIndex((sheet) => sheet.id === sheetId)
         const sheets = [...current.sheets]
@@ -2789,6 +2895,64 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
       ...state,
       sheets: state.sheets.map((item) =>
         item.id === sheet.id ? { ...item, conditionalFormats: [] } : item,
+      ),
+    }))
+  }
+
+  const openSparklinePanel = (): void => {
+    if (featurePanel === 'sparkline') {
+      setFeaturePanel(null)
+      return
+    }
+    const sheet = activeSheetOf(stateRef.current)
+    const rectNow = sheet ? rectOfSelection(selectionRef.current, sheet) : null
+    if (sheet && rectNow) {
+      setSparklineTarget(cellRefAt(sheet, rectNow.r1, rectNow.c2 + 1))
+    }
+    setFeaturePanel('sparkline')
+  }
+
+  const applySparkline = (): void => {
+    if (!sizesSupported) {
+      toast.error(t('styleUnsupported'))
+      return
+    }
+    const target = selectionAbsRange()
+    if (!target) {
+      toast.error(t('selectStyleCells'))
+      return
+    }
+    const cell = sparklineTarget.trim().toUpperCase().replace(/\$/g, '')
+    if (!/^[A-Z]{1,3}[1-9]\d*$/.test(cell)) {
+      toast.error(t('sparklineTargetInvalid'))
+      return
+    }
+    const rule: XlsxSparklineRule = {
+      range: target.range,
+      target: cell,
+      type: sparklineType,
+      color: sparklineColor,
+    }
+    resetEditSession()
+    mutate((state) => ({
+      ...state,
+      sheets: state.sheets.map((item) =>
+        item.id === target.sheet.id
+          ? { ...item, sparklines: [...(item.sparklines ?? []), rule] }
+          : item,
+      ),
+    }))
+  }
+
+  const clearSparklines = (): void => {
+    if (!sizesSupported) return
+    const sheet = activeSheetOf(stateRef.current)
+    if (!sheet || (sheet.sparklines?.length ?? 0) === 0) return
+    resetEditSession()
+    mutate((state) => ({
+      ...state,
+      sheets: state.sheets.map((item) =>
+        item.id === sheet.id ? { ...item, sparklines: [] } : item,
       ),
     }))
   }
@@ -4392,6 +4556,16 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
               {t('dataValidation')}
             </ToolButton>
             <ToolButton
+              title={t('sparklineTitle')}
+              onClick={openSparklinePanel}
+              disabled={!sizesSupported || !activeSheet}
+              active={featurePanel === 'sparkline'}
+              testId="xlsx-edit-sparkline-toggle"
+            >
+              <BarChart3 className="h-3.5 w-3.5" />
+              {t('sparkline')}
+            </ToolButton>
+            <ToolButton
               title={t('chartInsertTitle')}
               onClick={openChartPanel}
               disabled={!chartsSupported || !activeSheet}
@@ -4668,6 +4842,63 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
               </ToolButton>
               <span className="text-size-badge text-muted-foreground">
                 {t('ruleCount', { count: activeSheet?.dataValidations?.length ?? 0 })}
+              </span>
+            </div>
+          ) : null}
+
+          {featurePanel === 'sparkline' ? (
+            <div
+              className="flex flex-wrap items-center gap-1.5 bg-muted/20 px-3 py-1.5 text-label"
+              data-testid="xlsx-edit-sparkline-panel"
+            >
+              <NativeSelect
+                aria-label={t('sparklineTypeLabel')}
+                value={sparklineType}
+                onChange={(event) => setSparklineType(event.target.value as XlsxSparklineType)}
+                className="h-7 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground outline-none"
+              >
+                <option value="line">{t('sparklineTypeLine')}</option>
+                <option value="column">{t('sparklineTypeColumn')}</option>
+                <option value="winLoss">{t('sparklineTypeWinLoss')}</option>
+              </NativeSelect>
+              <label className="inline-flex h-7 items-center gap-1 rounded-md border border-line-container px-1.5 text-size-badge text-muted-foreground">
+                <span>{t('sparklineTargetLabel')}</span>
+                <Input
+                  value={sparklineTarget}
+                  onChange={(event) => setSparklineTarget(event.target.value.toUpperCase())}
+                  placeholder="G2"
+                  aria-label={t('sparklineTargetLabel')}
+                  data-testid="xlsx-edit-sparkline-target"
+                  className="h-5 w-14 border-0 bg-transparent text-label text-foreground outline-none"
+                />
+              </label>
+              <label className="inline-flex h-7 items-center gap-1 rounded-md border border-line-container px-1.5 text-size-badge text-muted-foreground">
+                <span>{t('sparklineColorLabel')}</span>
+                <input
+                  type="color"
+                  aria-label={t('sparklineColorLabel')}
+                  value={sparklineColor}
+                  onChange={(event) => setSparklineColor(event.target.value)}
+                  className="h-4 w-5 cursor-pointer border-0 bg-transparent p-0"
+                />
+              </label>
+              <ToolButton
+                title={t('sparklineApplyTitle')}
+                onClick={applySparkline}
+                testId="xlsx-edit-sparkline-apply"
+              >
+                {t('sparklineApply')}
+              </ToolButton>
+              <ToolButton
+                title={t('sparklineClearTitle')}
+                onClick={clearSparklines}
+                disabled={(activeSheet?.sparklines?.length ?? 0) === 0}
+                testId="xlsx-edit-sparkline-clear"
+              >
+                {t('sparklineClear')}
+              </ToolButton>
+              <span className="text-size-badge text-muted-foreground">
+                {t('sparklineHint', { count: activeSheet?.sparklines?.length ?? 0 })}
               </span>
             </div>
           ) : null}
@@ -5249,6 +5480,9 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                         const textRotationCss = cellRotationCss(style)
                         const cellHyperlink = activeSheet?.hyperlinks?.[ref]
                         const condCss = conditionalStyleAt(rowIndex, colIndex)
+                        const sparkline = activeSheet?.sparklines?.find(
+                          (rule) => rule.target === ref,
+                        )
                         const mergedCss = { ...cellCss, ...condCss }
                         const peerCss = remotePeer
                           ? { outline: `2px solid ${remotePeer.color}`, outlineOffset: -2 }
@@ -5342,7 +5576,9 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                                 }}
                                 className="min-h-8 w-full px-2 py-1.5 text-label text-foreground"
                               >
-                                {cellHyperlink ? (
+                                {sparkline && activeSheet ? (
+                                  <SparklineCell rule={sparkline} sheet={activeSheet} />
+                                ) : cellHyperlink ? (
                                   <span className="inline-flex max-w-full items-center gap-1 text-primary underline underline-offset-2">
                                     <span className="truncate">{display || cellHyperlink}</span>
                                     <Link2 className="h-3 w-3 shrink-0" />

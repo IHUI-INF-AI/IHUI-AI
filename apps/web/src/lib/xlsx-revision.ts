@@ -436,6 +436,16 @@ export interface XlsxDataValidationRule {
   readonly prompt?: string
 }
 
+export type XlsxSparklineType = 'line' | 'column' | 'winLoss'
+
+/** 单元格内迷你图：range 为同表数据源区域（如 B2:F2），target 为承载它的单元格（如 G2）。 */
+export interface XlsxSparklineRule {
+  readonly range: string
+  readonly target: string
+  readonly type?: XlsxSparklineType
+  readonly color?: string
+}
+
 export interface XlsxSheetFeatureEdit {
   readonly sheet: string
   readonly hiddenRows?: readonly number[]
@@ -443,6 +453,7 @@ export interface XlsxSheetFeatureEdit {
   readonly protected?: boolean
   readonly conditionalFormats?: readonly XlsxConditionalRule[]
   readonly dataValidations?: readonly XlsxDataValidationRule[]
+  readonly sparklines?: readonly XlsxSparklineRule[]
   readonly hyperlinks?: Readonly<Record<string, string>>
   /** 工作表标签颜色（十六进制颜色）；null 表示清除标签颜色。 */
   readonly tabColor?: string | null
@@ -1842,6 +1853,61 @@ function replaceDataValidationsXml(sheetXml: string, block: string): string {
   return cleaned.slice(0, position) + block + cleaned.slice(position)
 }
 
+const X14_SPARKLINE_URI = '{05C60535-1F16-4fd2-B633-F4F36F0B64E0}'
+
+function normalizeSparklineRef(raw: string, allowRange: boolean): string | null {
+  const value = raw.trim().toUpperCase().replace(/\$/g, '')
+  const pattern = allowRange ? /^[A-Z]{1,3}\d+(?::[A-Z]{1,3}\d+)?$/ : /^[A-Z]{1,3}\d+$/
+  return pattern.test(value) ? value : null
+}
+
+function buildSparklinesExtXml(
+  sheetName: string,
+  rules: readonly XlsxSparklineRule[],
+): { valid: boolean; xml: string } {
+  if (rules.length === 0) return { valid: true, xml: '' }
+  const prefix = `'${sheetName.replace(/'/g, "''")}'`
+  const groups: string[] = []
+  for (const rule of rules) {
+    const range = normalizeSparklineRef(rule.range ?? '', true)
+    const target = normalizeSparklineRef(rule.target ?? '', false)
+    if (!range || !target) return { valid: false, xml: '' }
+    const type = rule.type === 'column' || rule.type === 'winLoss' ? rule.type : 'line'
+    const color = normalizeColorInput(rule.color)
+    const argb = typeof color === 'string' ? color : 'FF2563EB'
+    const formula = escapeXmlText(`${prefix}!${range}`)
+    groups.push(
+      `<x14:sparklineGroup type="${type}" displayEmptyCellsAs="gap">` +
+        `<x14:colorSeries rgb="${argb}"/>` +
+        `<xm:f>${formula}</xm:f>` +
+        `<x14:sparklines><x14:sparkline><xm:f>${formula}</xm:f><xm:sqref>${target}</xm:sqref></x14:sparkline></x14:sparklines>` +
+        `</x14:sparklineGroup>`,
+    )
+  }
+  return {
+    valid: true,
+    xml:
+      `<ext uri="${X14_SPARKLINE_URI}" xmlns:x14="http://schemas.microsoft.com/office/spreadsheetml/2009/9/main">` +
+      `<x14:sparklineGroups xmlns:xm="http://schemas.microsoft.com/office/excel/2006/main">${groups.join('')}</x14:sparklineGroups>` +
+      `</ext>`,
+  }
+}
+
+function replaceSparklinesExtXml(sheetXml: string, block: string): string {
+  const escapedUri = X14_SPARKLINE_URI.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const extRe = new RegExp(`<ext\\b[^>]*uri="${escapedUri}"[^>]*(?:\\/>|>[\\s\\S]*?<\\/ext>)`, 'g')
+  let xml = sheetXml.replace(extRe, '')
+  if (!block) return xml
+  if (/<extLst\b[^>]*\/>/.test(xml)) {
+    xml = xml.replace(/<extLst\b[^>]*\/>/, `<extLst>${block}</extLst>`)
+  } else if (/<extLst\b[^>]*>[\s\S]*?<\/extLst>/.test(xml)) {
+    xml = xml.replace('</extLst>', `${block}</extLst>`)
+  } else {
+    xml = xml.replace('</worksheet>', `<extLst>${block}</extLst></worksheet>`)
+  }
+  return xml
+}
+
 /** 写回隐藏行列、工作表保护、条件格式与数据验证；未传字段保持原文件不变。 */
 export async function patchXlsxSheetFeatures(
   data: Uint8Array,
@@ -1901,6 +1967,12 @@ export async function patchXlsxSheetFeatures(
         const built = buildDataValidationsXml(edit.dataValidations)
         if (!built.valid) return { bytes: null, reason: 'invalid-cell' }
         xml = replaceDataValidationsXml(xml, built.xml)
+        changed += 1
+      }
+      if (edit.sparklines !== undefined) {
+        const built = buildSparklinesExtXml(edit.sheet, edit.sparklines)
+        if (!built.valid) return { bytes: null, reason: 'invalid-cell' }
+        xml = replaceSparklinesExtXml(xml, built.xml)
         changed += 1
       }
       if (edit.hyperlinks !== undefined) {

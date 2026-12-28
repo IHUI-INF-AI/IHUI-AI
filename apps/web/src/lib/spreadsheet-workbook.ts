@@ -12,6 +12,7 @@ import type {
   XlsxBorderSides,
   XlsxConditionalRule,
   XlsxDataValidationRule,
+  XlsxSparklineRule,
 } from './xlsx-revision'
 import type { SpreadsheetPrintInput } from './spreadsheet-print'
 
@@ -68,6 +69,8 @@ export interface SpreadsheetSheetModel {
   readonly conditionalFormats?: readonly XlsxConditionalRule[]
   /** 数据验证规则。 */
   readonly dataValidations?: readonly XlsxDataValidationRule[]
+  /** 单元格内迷你图。 */
+  readonly sparklines?: readonly XlsxSparklineRule[]
   /** 单元格超链接，键为单元格坐标（如 A1），值为外部网址或 #Sheet!A1 站内跳转。 */
   readonly hyperlinks?: Readonly<Record<string, string>>
   readonly truncated: boolean
@@ -502,6 +505,7 @@ interface XlsxSheetFeatures {
   readonly hidden?: boolean
   readonly conditionalFormats?: readonly XlsxConditionalRule[]
   readonly dataValidations?: readonly XlsxDataValidationRule[]
+  readonly sparklines?: readonly XlsxSparklineRule[]
   readonly hyperlinks?: Readonly<Record<string, string>>
 }
 
@@ -663,6 +667,37 @@ function parseDataValidations(sheetXml: string): XlsxDataValidationRule[] {
   return rules
 }
 
+function parseSparklines(sheetXml: string): XlsxSparklineRule[] {
+  const rules: XlsxSparklineRule[] = []
+  for (const group of sheetXml.matchAll(
+    /<x14:sparklineGroup\b([^>]*)>([\s\S]*?)<\/x14:sparklineGroup>/g,
+  )) {
+    const typeRaw = xmlAttr(`<x14:sparklineGroup ${group[1] ?? ''}>`, 'type')
+    const type =
+      typeRaw === 'column' || typeRaw === 'winLoss' || typeRaw === 'line' ? typeRaw : undefined
+    const inner = group[2] ?? ''
+    const colorMatch = /<x14:colorSeries\b[^>]*\brgb="([0-9A-Fa-f]{6,8})"/.exec(inner)
+    const color = colorMatch ? `#${colorMatch[1]!.slice(-6).toUpperCase()}` : undefined
+    for (const item of inner.matchAll(/<x14:sparkline\b[^>]*>([\s\S]*?)<\/x14:sparkline>/g)) {
+      const body = item[1] ?? ''
+      const formula = /<xm:f\b[^>]*>([\s\S]*?)<\/xm:f>/.exec(body)?.[1] ?? ''
+      const target = (/<xm:sqref\b[^>]*>([\s\S]*?)<\/xm:sqref>/.exec(body)?.[1] ?? '')
+        .trim()
+        .toUpperCase()
+      const bang = formula.lastIndexOf('!')
+      const range = (bang >= 0 ? formula.slice(bang + 1) : formula).trim().toUpperCase()
+      if (!range || !target) continue
+      rules.push({
+        range,
+        target,
+        ...(type ? { type } : {}),
+        ...(color ? { color } : {}),
+      })
+    }
+  }
+  return rules
+}
+
 function normalizeAutoFilterRef(raw: string | undefined): string | undefined {
   const value = raw?.trim().toUpperCase()
   if (!value) return undefined
@@ -738,6 +773,7 @@ async function readXlsxSheetFeaturesBySheet(
       const tabColor = tabColorMatch ? `#${tabColorMatch[1]!.toUpperCase()}` : undefined
       const conditionalFormats = parseConditionalFormats(sheetXml, palette)
       const dataValidations = parseDataValidations(sheetXml)
+      const sparklines = parseSparklines(sheetXml)
       const hyperlinks: Record<string, string> = {}
       const sheetRelsPath = path.replace(/([^/]+)$/, '_rels/$1.rels')
       const sheetRelsXml = (await zip.file(sheetRelsPath)?.async('string')) ?? ''
@@ -768,6 +804,7 @@ async function readXlsxSheetFeaturesBySheet(
         hidden ||
         conditionalFormats.length > 0 ||
         dataValidations.length > 0 ||
+        sparklines.length > 0 ||
         Object.keys(hyperlinks).length > 0
       ) {
         result.set(sheetName, {
@@ -785,6 +822,7 @@ async function readXlsxSheetFeaturesBySheet(
           ...(hidden ? { hidden: true } : {}),
           ...(conditionalFormats.length > 0 ? { conditionalFormats } : {}),
           ...(dataValidations.length > 0 ? { dataValidations } : {}),
+          ...(sparklines.length > 0 ? { sparklines } : {}),
           ...(Object.keys(hyperlinks).length > 0 ? { hyperlinks } : {}),
         })
       }
@@ -952,6 +990,7 @@ export async function readSpreadsheetModel(
             ? { conditionalFormats: features.conditionalFormats }
             : {}),
           ...(features?.dataValidations ? { dataValidations: features.dataValidations } : {}),
+          ...(features?.sparklines ? { sparklines: features.sparklines } : {}),
           ...(features?.hyperlinks ? { hyperlinks: features.hyperlinks } : {}),
         }
       })
