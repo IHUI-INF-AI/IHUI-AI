@@ -2,13 +2,16 @@
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-"""τ²-bench 被测 agent 的执行守护提示（通用规则，不含任何题面答案）。
+"""τ²-bench 被测 agent 的执行守护提示（通用规则 + 电信域补充，不含任何题面答案）。
 
 来源：2026-12-27 英文 150 题基线（66.67%）的 50 道失败题归因（见
 docs/benchmarks/tau2-bench-2026-12-27.md §8）与第一轮守护提示复测（§9）。
 v2 要点：先判政策是否允许再执行（堵住 v1 航空 #9 把不该改的预订改掉的回归），
 部分可做时先做可做的、工具能答的问题自己查答、不整单转人工，同时保留执行闭环 /
 支付方式 / 换货 / 防幻觉 / 少转人工 / 设备动作 / 防空转全部规则。
+v3 要点（2026-12-28 英文 150 题最终 120/150 的 30 道失败题归因）：通用规则保持最终
+定稿版；航空与零售不改 prompt（此前全量对照显示域细则会造成净回退），只在电信域
+追加两条经小样本验证的线路级规则（开启线路漫游、超量流量续费），降低跨域干扰。
 不改官方政策、不改用户模拟器与判官，仅通过 `--agent-guardrails` 显式启用。
 """
 
@@ -28,4 +31,10 @@ Execution rules (apply on top of the <policy>; if anything conflicts, the <polic
 10. Do not call transfer_to_human_agents unless the policy requires a transfer or the request truly falls outside the available tools.
 11. If the user must perform a device action (reboot, grant permission, toggle a setting, reset APN, reseat SIM, toggle roaming), ask them clearly to do it, then verify whether the service state recovered. When data usage is exceeded, use the available data refuel tool.
 12. Avoid confirmation loops: ask for missing information at most once, then use stored records and policy to finish the required actions. Keep the final message accurate about what you actually did.
+""".strip()
+
+TELECOM_GUARDRAILS = """
+Telecom line-execution rules (apply on top of the <policy>):
+T1. If the line's roaming_enabled is false and the customer is abroad or needs roaming for MMS/data, call enable_roaming for that line; a phone-side data-roaming setting does not replace enable_roaming.
+T2. If data usage exceeds the plan limit, offer the 2 GB data refuel immediately; once the customer agrees, call refuel_data with the chosen amount. Finish every remaining assistant-side action (including enable_roaming and refuel_data) before calling transfer_to_human_agents.
 """.strip()

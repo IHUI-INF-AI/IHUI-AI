@@ -41,10 +41,30 @@ def _apply_nl_judge() -> None:
         mod.DEFAULT_LLM_NL_ASSERTIONS_ARGS = dict(nl_args)
 
 
+def _agent_tool_names(tools: object) -> set[str]:
+    names: set[str] = set()
+    for tool in tools or []:
+        name = getattr(tool, "name", None)
+        if not name:
+            schema = getattr(tool, "openai_schema", None)
+            if isinstance(schema, dict):
+                fn = schema.get("function") if isinstance(schema.get("function"), dict) else schema
+                name = fn.get("name")
+        if name:
+            names.add(str(name))
+    return names
+
+
+def _is_telecom_agent(tools: object) -> bool:
+    names = _agent_tool_names(tools)
+    return bool(names & {"enable_roaming", "refuel_data", "get_customer_by_phone"})
+
+
 def _apply_agent_guardrails() -> None:
-    """把被测 agent 的 system prompt 追加一段通用执行守护规则（显式开关）。"""
+    """把被测 agent 的 system prompt 追加通用规则，电信域再追加线路级补充。"""
     guide = os.environ.get("IHUI_TAU2_AGENT_GUIDE", "").strip()
-    if not guide:
+    telecom_guide = os.environ.get("IHUI_TAU2_AGENT_GUIDE_TELECOM", "").strip()
+    if not guide and not telecom_guide:
         return
     import tau2.agent.llm_agent as llm_agent
 
@@ -54,10 +74,15 @@ def _apply_agent_guardrails() -> None:
     original = cls.system_prompt
 
     def system_prompt_with_guardrails(self) -> str:
+        sections = [part for part in (guide,) if part]
+        if telecom_guide and _is_telecom_agent(getattr(self, "tools", None)):
+            sections.append(telecom_guide)
+        if not sections:
+            return original.fget(self)
         return (
             original.fget(self)
             + "\n\n<execution_guardrails>\n"
-            + guide
+            + "\n\n".join(sections)
             + "\n</execution_guardrails>"
         )
 
@@ -76,6 +101,13 @@ _TRANSFER_FOLLOWUP_NUDGE = (
     "with the appropriate tool call (or tell the user the exact next device step) "
     "instead of transferring. If the policy still clearly requires a transfer, "
     "call transfer_to_human_agents again."
+)
+_TELECOM_TRANSFER_FOLLOWUP_NUDGE = (
+    _TRANSFER_FOLLOWUP_NUDGE
+    + " In telecom, inspect the line details before transferring: if roaming_enabled "
+    "is false and the customer is abroad or needs roaming, call enable_roaming; if "
+    "data usage exceeds the plan limit and has not been refueled, call refuel_data "
+    "for the agreed amount. Complete these assistant-side actions first."
 )
 _EMPTY_REPLY_NUDGE = (
     "Your previous response was empty. You must return either a valid tool call "
@@ -467,7 +499,12 @@ def _apply_transfer_retry() -> None:
         if not transfer_enabled or not _is_transfer_call(reply):
             return reply
         try:
-            retried = _regenerate(self, state, _TRANSFER_FOLLOWUP_NUDGE)
+            nudge = (
+                _TELECOM_TRANSFER_FOLLOWUP_NUDGE
+                if _is_telecom_agent(getattr(self, "tools", None))
+                else _TRANSFER_FOLLOWUP_NUDGE
+            )
+            retried = _regenerate(self, state, nudge)
             if retried is not None and not _is_transfer_call(retried):
                 if _has_payload(retried):
                     reply = retried

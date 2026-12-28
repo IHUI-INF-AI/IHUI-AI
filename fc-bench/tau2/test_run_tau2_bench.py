@@ -110,12 +110,16 @@ def test_sitecustomize_is_a_noop_without_env() -> None:
     assert ns["_apply"]() is None
 
 
-def test_build_env_agent_guardrails_opt_in() -> None:
+def test_build_env_agent_guardrails_opt_in(monkeypatch) -> None:
+    for key in ("IHUI_TAU2_AGENT_GUIDE", "IHUI_TAU2_AGENT_GUIDE_TELECOM"):
+        monkeypatch.delenv(key, raising=False)
     assert "IHUI_TAU2_AGENT_GUIDE" not in bench.build_env(_args())
-    from agent_guardrails import AGENT_GUARDRAILS
+    assert "IHUI_TAU2_AGENT_GUIDE_TELECOM" not in bench.build_env(_args())
+    from agent_guardrails import AGENT_GUARDRAILS, TELECOM_GUARDRAILS
 
     env = bench.build_env(_args(["--agent-guardrails"]))
     assert env["IHUI_TAU2_AGENT_GUIDE"] == AGENT_GUARDRAILS
+    assert env["IHUI_TAU2_AGENT_GUIDE_TELECOM"] == TELECOM_GUARDRAILS
     for needle in (
         "checklist",
         "payment method ID",
@@ -123,6 +127,54 @@ def test_build_env_agent_guardrails_opt_in() -> None:
         "transfer_to_human_agents",
     ):
         assert needle in AGENT_GUARDRAILS
+    assert "enable_roaming" in TELECOM_GUARDRAILS
+    assert "refuel_data" in TELECOM_GUARDRAILS
+    assert "enable_roaming" not in AGENT_GUARDRAILS
+    assert "refuel_data" not in AGENT_GUARDRAILS
+
+
+def test_sitecustomize_appends_telecom_guardrails_only_for_telecom_tools(
+    monkeypatch,
+) -> None:
+    import types
+
+    class DummyAgent:
+        def __init__(self, tools=()) -> None:
+            self.tools = tools
+
+        @property
+        def system_prompt(self) -> str:
+            return "BASE"
+
+    pkg_tau2 = types.ModuleType("tau2")
+    pkg_agent = types.ModuleType("tau2.agent")
+    mod_llm = types.ModuleType("tau2.agent.llm_agent")
+    mod_llm.LLMAgent = DummyAgent
+    monkeypatch.setitem(sys.modules, "tau2", pkg_tau2)
+    monkeypatch.setitem(sys.modules, "tau2.agent", pkg_agent)
+    monkeypatch.setitem(sys.modules, "tau2.agent.llm_agent", mod_llm)
+    monkeypatch.delenv("IHUI_TAU2_NL_JUDGE_MODEL", raising=False)
+    monkeypatch.delenv("IHUI_TAU2_NL_JUDGE_ARGS", raising=False)
+    monkeypatch.setenv("IHUI_TAU2_AGENT_GUIDE", "RULE-X")
+    monkeypatch.setenv("IHUI_TAU2_AGENT_GUIDE_TELECOM", "RULE-T")
+    ns: dict = {}
+    source = (HERE / "sitecustomize.py").read_text(encoding="utf-8")
+    exec(compile(source, "sitecustomize.py", "exec"), ns)
+    ns["_apply"]()
+    ns["_apply"]()
+    assert DummyAgent().system_prompt == (
+        "BASE\n\n<execution_guardrails>\nRULE-X\n</execution_guardrails>"
+    )
+    airline_tools = (types.SimpleNamespace(name="book_reservation"),)
+    assert DummyAgent(airline_tools).system_prompt == (
+        "BASE\n\n<execution_guardrails>\nRULE-X\n</execution_guardrails>"
+    )
+    telecom_tools = (types.SimpleNamespace(name="enable_roaming"),)
+    assert DummyAgent(telecom_tools).system_prompt == (
+        "BASE\n\n<execution_guardrails>\nRULE-X\n\nRULE-T\n</execution_guardrails>"
+    )
+    monkeypatch.delenv("IHUI_TAU2_AGENT_GUIDE", raising=False)
+    monkeypatch.delenv("IHUI_TAU2_AGENT_GUIDE_TELECOM", raising=False)
 
 
 def test_sitecustomize_appends_agent_guardrails_once(monkeypatch) -> None:
