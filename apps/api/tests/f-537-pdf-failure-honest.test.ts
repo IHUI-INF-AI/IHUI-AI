@@ -56,6 +56,7 @@ vi.mock('../src/plugins/auth.js', () => ({
 }))
 
 vi.mock('../src/plugins/require-permission.js', () => ({
+  isJwtSystemAdmin: (request: { jwtPayload?: { roleId?: number } }) => (request.jwtPayload?.roleId ?? 0) >= 1,
   requireAdmin: async () => undefined,
   requirePermission: () => async () => undefined,
 }))
@@ -80,9 +81,11 @@ vi.mock('../src/db/index.js', () => {
 
 vi.mock('../src/db/learn-queries.js', () => ({
   findMyLessons: async () => ({ total: 0, list: [] }),
+  getUserLessonReportStats: async () => ({ total: 0, completed: 0, inProgress: 0, avgProgress: 0 }),
 }))
 vi.mock('../src/db/exam-queries.js', () => ({
   findMyExamRecords: async () => ({ total: 0, list: [] }),
+  getUserExamReportStats: async () => ({ total: 0, passed: 0, avgScore: 0 }),
 }))
 vi.mock('../src/db/certificate-queries.js', () => ({
   findCertificates: async () => ({ total: 0, list: [] }),

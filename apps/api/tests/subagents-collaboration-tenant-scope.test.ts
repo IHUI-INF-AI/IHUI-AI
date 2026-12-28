@@ -63,6 +63,7 @@ vi.mock('../src/plugins/auth.js', () => ({
 // 管理员闸已在 subagent-roles-admin-gate.test.ts 单独覆盖;本票只验归属,放行并注入身份。
 // isSystemAdmin 必须一并给:dispatch-ownership 的 isAdminViewer 走的是这个唯一口径。
 vi.mock('../src/plugins/require-permission.js', () => ({
+  isJwtSystemAdmin: (request: { jwtPayload?: { roleId?: number } }) => (request.jwtPayload?.roleId ?? 0) >= 1,
   requireAdminRouteGuard: async (request: {
     userId?: string
     headers: Record<string, unknown>

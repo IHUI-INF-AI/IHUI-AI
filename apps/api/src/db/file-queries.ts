@@ -144,6 +144,17 @@ export async function deleteShare(shareId: string, userId: string): Promise<bool
   return rows.length > 0
 }
 
+/**
+ * 列出某文件由当前用户创建的分享（按创建时间倒序）。
+ */
+export async function listSharesByFile(fileId: string, userId: string): Promise<FileShare[]> {
+  return db
+    .select()
+    .from(fileShares)
+    .where(and(eq(fileShares.fileId, fileId), eq(fileShares.sharedBy, userId)))
+    .orderBy(desc(fileShares.createdAt))
+}
+
 // =============================================================================
 // 最近文件
 // =============================================================================

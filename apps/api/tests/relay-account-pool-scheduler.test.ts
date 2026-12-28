@@ -46,7 +46,8 @@ vi.mock('../src/db/index.js', () => {
     return withSettlers(step, () => [{ id: 'ok' }])
   }
   return {
-    db: { select: chainSelect, update: chainWrite, insert: chainWrite, delete: chainWrite },
+    db: {
+    execute: vi.fn(async () => []), select: chainSelect, update: chainWrite, insert: chainWrite, delete: chainWrite },
     dbRead: { select: chainSelect },
   }
 })

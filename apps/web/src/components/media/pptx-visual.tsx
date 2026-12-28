@@ -1394,10 +1394,9 @@ export function PptxPreview({
               aria-label={t('pptxSlideshow')}
               data-testid="pptx-slideshow-overlay"
               className={cn(
-                'fixed inset-0 z-[10000] flex flex-col bg-black text-white',
-                // 工作区卡片内放映时改为模态层级(2000)，避免高于工作区弹窗(同卡内 z-modal)造成层级错乱；
-                // 卡片外仍保持 10000 覆盖全站顶栏。
-                workspaceContainer && 'z-modal',
+                'fixed inset-0 flex flex-col bg-black text-white',
+                // 工作区卡片内只用模态层级(2000)，避免与弹窗同层抢顺序；卡片外才用 10000 覆盖全站顶栏。
+                workspaceContainer ? 'z-modal' : 'z-[10000]',
               )}
             >
               <style>{`.pptx-slideshow-stage figure{max-width:none}@keyframes pptx-slide-fade{from{opacity:0}to{opacity:1}}@keyframes pptx-slide-push{from{transform:translateX(10%);opacity:.4}to{transform:translateX(0);opacity:1}}@keyframes pptx-slide-wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}@keyframes pptx-anim-appear{from{opacity:0}to{opacity:1}}@keyframes pptx-anim-fade-in{from{opacity:0}to{opacity:1}}@keyframes pptx-anim-fly-in{from{opacity:0;transform:translateY(18%)}to{opacity:1;transform:translateY(0)}}@keyframes pptx-anim-zoom-in{from{opacity:0;transform:scale(.72)}to{opacity:1;transform:scale(1)}}@keyframes pptx-anim-wipe-in{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}@keyframes pptx-anim-disappear{from{opacity:1}to{opacity:0}}@keyframes pptx-anim-fade-out{from{opacity:1}to{opacity:0}}@keyframes pptx-anim-fly-out{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-18%)}}@keyframes pptx-anim-zoom-out{from{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(.72)}}@keyframes pptx-anim-wipe-out{from{clip-path:inset(0 0 0 0)}to{clip-path:inset(0 0 0 100%)}}@keyframes pptx-anim-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}`}</style>

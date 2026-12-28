@@ -60,7 +60,7 @@ export function WorkspaceToolbar({
       data-workspace-toolbar=""
       className={cn(
         WORKSPACE_TOOLBAR_CLASS,
-        sticky && 'bg-background/95 sticky top-0 z-20 backdrop-blur',
+        sticky && 'bg-background/95 sticky top-0 z-sticky backdrop-blur',
         className,
       )}
       {...props}

@@ -59,6 +59,7 @@ vi.mock('../src/config/index.js', () => ({
 }))
 
 vi.mock('../src/plugins/require-permission.js', () => ({
+  isJwtSystemAdmin: (request: { jwtPayload?: { roleId?: number } }) => (request.jwtPayload?.roleId ?? 0) >= 1,
   requireAuth: vi.fn(async (request: { userId?: string }) => {
     request.userId = H.userId
   }),

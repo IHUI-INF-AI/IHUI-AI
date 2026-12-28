@@ -718,8 +718,8 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
       join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'media', 'pptx-visual.tsx'),
       'utf8',
     )
-    expect(PPTX).toContain("workspaceContainer && 'z-modal'")
-    expect(PPTX).toContain('工作区卡片内放映时改为模态层级')
+    expect(PPTX).toContain("workspaceContainer ? 'z-modal' : 'z-[10000]'")
+    expect(PPTX).toContain('工作区卡片内只用模态层级')
   })
 
   it('㊱ body 浮层来源标记区分卡片/面板，自动提示按来源回查边界', () => {
@@ -1293,6 +1293,39 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     expect(dialog).toContain('contentOverflowsY = el.scrollHeight > el.clientHeight + 0.5')
     expect(dialog).toContain('needH || contentOverflowsY')
     expect(dialog).toContain('nextMaxW === undefined && nextMaxH === undefined && nextOverflowY === undefined')
+  })
+
+  it('65 共享 Drawer/Sheet 顶部与底部形态限制高度并可纵向滚动', () => {
+    for (const rel of [
+      'packages/ui-react/src/components/drawer.tsx',
+      'packages/ui-react/src/components/sheet.tsx',
+    ]) {
+      const text = readFileSync(join(REPO_ROOT, rel), 'utf8')
+      expect(text).toContain('top-0 w-full max-h-full overflow-y-auto')
+      expect(text).toContain('bottom-0 w-full max-h-full overflow-y-auto')
+    }
+  })
+
+  it('66 PPTX 放映层工作区内只保留单一 z-modal 类', () => {
+    const pptx = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'media', 'pptx-visual.tsx'),
+      'utf8',
+    )
+    expect(pptx).not.toContain("'fixed inset-0 z-[10000] flex flex-col bg-black text-white'")
+    expect(pptx).toContain("workspaceContainer ? 'z-modal' : 'z-[10000]'")
+  })
+
+  it('67 工作区级吸顶导航统一使用 z-sticky 语义层级', () => {
+    const tabs = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'layout', 'admin-workspace-tabs.tsx'),
+      'utf8',
+    )
+    expect(tabs).toContain('sticky top-0 z-sticky p-sm')
+    const frame = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'layout', 'workspace-frame.tsx'),
+      'utf8',
+    )
+    expect(frame).toContain('sticky top-0 z-sticky backdrop-blur')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

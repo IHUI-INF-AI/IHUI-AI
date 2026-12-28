@@ -88,6 +88,7 @@ const server = {
   get: (p: string, ...a: unknown[]) => handlers.set(`GET ${p}`, a[a.length - 1] as Handler),
   post: (p: string, ...a: unknown[]) => handlers.set(`POST ${p}`, a[a.length - 1] as Handler),
   delete: (p: string, ...a: unknown[]) => handlers.set(`DELETE ${p}`, a[a.length - 1] as Handler),
+  addHook: vi.fn(),
 }
 await aiImageEditRoutes(server as never, {} as never)
 

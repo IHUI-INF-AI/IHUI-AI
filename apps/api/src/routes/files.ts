@@ -17,6 +17,7 @@ import {
   createShare,
   findShareByToken,
   deleteShare,
+  listSharesByFile,
   findRecentFiles,
 } from '../db/file-queries.js'
 import { findTagsByTarget, attachTag, detachTag } from '../db/social-queries.js'
@@ -410,6 +411,54 @@ export const fileRoutes: FastifyPluginAsync = async (server) => {
     },
   )
 
+  // GET /files/shared/:token/download - 通过分享 token 公开下载文件（无需登录）
+  server.get(
+    '/files/shared/:token/download',
+    {
+      schema: buildSchema({
+        summary: '下载分享的文件',
+        description: '通过分享 token 公开下载文件内容(无需登录,校验分享有效期)',
+        tags: ['File'],
+        params: tokenParamSchema,
+        auth: false,
+      }),
+    },
+    async (request, reply) => {
+      const parsed = tokenParamSchema.safeParse(request.params)
+      if (!parsed.success) {
+        return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+      }
+
+      const share = await findShareByToken(parsed.data.token)
+      if (!share) {
+        return reply.status(404).send(error(404, '分享不存在或已过期'))
+      }
+      if (share.expiresAt && share.expiresAt.getTime() < Date.now()) {
+        return reply.status(410).send(error(410, '分享已过期'))
+      }
+
+      const file = await findFileById(share.fileId)
+      if (!file || file.deletedAt) {
+        return reply.status(404).send(error(404, '文件不存在'))
+      }
+
+      const filePath = resolveDiskPath(file.path)
+      if (!existsSync(filePath)) {
+        return reply.status(404).send(error(404, '文件已被移除'))
+      }
+
+      return reply
+        .header('Content-Type', file.mimeType || 'application/octet-stream')
+        .header(
+          'Content-Disposition',
+          `attachment; filename*=UTF-8''${encodeURIComponent(file.name)}`,
+        )
+        .header('Content-Length', String(file.size))
+        .header('Cache-Control', 'no-store')
+        .send(createReadStream(filePath))
+    },
+  )
+
   // GET /files/:id/tags - 获取文件标签
   server.get(
     '/files/:id/tags',
@@ -749,6 +798,51 @@ export const fileRoutes: FastifyPluginAsync = async (server) => {
             expiresAt: share.expiresAt,
             createdAt: share.createdAt,
           },
+        }),
+      )
+    },
+  )
+
+  // GET /files/:id/shares - 列出当前用户为该文件创建的分享
+  server.get(
+    '/files/:id/shares',
+    {
+      schema: buildSchema({
+        summary: '列出文件分享',
+        description: '列出当前用户为该文件创建的分享链接',
+        tags: ['File'],
+        params: idParamSchema,
+      }),
+    },
+    async (request, reply) => {
+      await requireAuth(request, reply)
+      if (!request.userId) return
+      const userId = request.userId
+
+      const parsed = idParamSchema.safeParse(request.params)
+      if (!parsed.success) {
+        return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+      }
+
+      const file = await findFileById(parsed.data.id)
+      if (!file) {
+        return reply.status(404).send(error(404, '文件不存在'))
+      }
+      if (!isAdmin(request) && !(await canAccessFile(userId, file))) {
+        return reply.status(403).send(error(403, '无权查看该文件的分享'))
+      }
+
+      const shares = await listSharesByFile(file.id, userId)
+      return reply.send(
+        success({
+          shares: shares.map((share) => ({
+            id: share.id,
+            shareToken: share.shareToken,
+            permissions: share.permissions,
+            sharedWith: share.sharedWith,
+            expiresAt: share.expiresAt,
+            createdAt: share.createdAt,
+          })),
         }),
       )
     },

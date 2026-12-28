@@ -49,12 +49,13 @@
 | 2 | 幻灯片「保持对象宽高比」 | `LarkCCM_Slides_KeepObjectAspectRatio_Text` | **已补**（第一轮文本块；第三轮扩到形状与图片） | 已做 |
 | 3 | 电子表格「迷你图 Sparkline」 | `LarkCCM_Sheets_Sparkline_*`（6 键；Insert > Sparkline） | **第二轮已补**（折线/柱形/盈亏三型 + 写回 x14 扩展） | 已做 |
 | 4 | 多维表格「高级权限」 | `Bitable_AdvancedPermission`（13 键） | 无（bitable 代码 0 命中 permission/权限） | P1 |
-| 5 | 文档/记录「分享」体系（对外分享、自定义密码） | `LarkCCM_CM_CustomPassword`（18）、`ExSharing`（11）、`SharePanel`、`ShareSingleRecord` | 统一办公链内未发现分享入口 | P1 |
+| 5 | 文档/记录「分享」体系（对外分享、自定义密码） | `LarkCCM_CM_CustomPassword`（18）、`ExSharing`（11）、`SharePanel`、`ShareSingleRecord` | **第四轮已补第一刀**：文件查看器「分享」按钮 → 复用 `/api/files/:id/share` 生成只读链接 + 新增 `/api/files/shared/:token/download` 公开下载；**第五轮已补分享管理**：`GET /api/files/:id/shares` + 文件查看器右上「分享」打开管理面板（列表 / 新建 / 复制 / 撤销）；**第六轮已补分享设置**：新建时可选「仅查看 / 可编辑」与有效期（永久 / 1 天 / 7 天 / 30 天，沿用 `expiresAt`），列表显示有效期；自定义密码 / 对外分享页 / 单记录分享未做 | 部分已做 |
 | 6 | 知识库 Wiki（权限/存储/移动/回收站/主页模板） | `LarkCCM_Wiki_*`（116 键） | 有 knowledge-base 文章库，形态不同（不是文档树） | P1 |
 | 7 | 多维表格「订阅记录」 | `Bitable_SubscribeRecords`（3 键） | 无 | P2 |
 | 8 | 多维表格「机器人 / 插件」 | `Bitable_ChatBot`（4 键）、`MiniAppsInBase`（2 键） | 无 | P2 |
 | 9 | 思维笔记 / 画板 | `common.unnamed_mindnote`、`LarkCCM_Docx_Board`（画板） | 无 | P2 |
 | 10 | 移动端（RN）办公编辑覆盖 | —（IHUI 跨端红线，非飞书差距） | 仅 Web；RN 无 office 屏 | 独立议题 |
+| 11 | 多维表格「更改图标」 | `Bitable_ChangeIcon`（6 键） | **第七轮已补**：`BitableTable.icon` 字段 + 网格数据表栏图标选择器（10 个预设 + 清除），存进 `.ibase` | 已做 |
 
 ## 六、本轮落地（2026-12-29）
 
@@ -78,6 +79,39 @@
   - 新增 `ShapeStyleSnapshot`（fill / fillGradient / line / lineWidth / lineDash / lineHead / lineTail / shadow / opacity），形状面板加「复制样式 / 粘贴样式」（`pptx-edit-shape-copy-style-*` / `pptx-edit-shape-paste-style-*`），复用文本块同一组 i18n 文案
   - 比例锁定从文本块扩到形状与图片（`pptx-edit-shape-aspect-lock-*`、`pptx-edit-image-aspect-lock-*`）；`setShapeBox` / `setImageBox` 锁定时改宽/高按原比例联动
 - 测试：`pptx-edit-panel.test.tsx` 新增 1 例（形状复制粘贴样式 + 形状/图片比例锁定），该文件 30/30 通过
+
+### 第四轮落地（2026-12-29 续）：统一办公文件「分享」第一刀
+
+- `apps/api/src/routes/files.ts`：新增公开下载端点 `GET /api/files/shared/:token/download`（`auth:false`；校验 token 存在、过期时间、文件未软删、磁盘存在；`Content-Disposition: attachment` 流式返回）
+- `apps/web/src/components/media/file-viewer-dialog.tsx`：工作区文件（`target.fileId`）头部新增「分享」按钮（`data-testid="file-viewer-share"`）→ `POST /api/files/:id/share`（`permissions:'view'`）→ 生成 `/api/files/shared/{token}/download` 链接并写入剪贴板（失败时以 toast 显示链接文本）
+- 五语 i18n 的 `docs.projectFiles` 新增 4 键：`shareFile`、`shareFailed`、`shareCopied`、`shareLinkReady`
+- 检查：prettier / eslint 0 error；`apps/api` tsc 对 `files.ts` 0 错误
+- 未做（留待后续）：自定义密码、分享管理/取消列表、对外分享页面、权限（view/edit）、单记录分享
+
+### 第五轮落地（2026-12-29 续）：文件「分享管理」面板
+
+- `apps/api/src/db/file-queries.ts`：新增 `listSharesByFile(fileId, userId)`（按创建时间倒序，只列当前用户为该文件创建的分享）
+- `apps/api/src/routes/files.ts`：新增 `GET /api/files/:id/shares`（登录 + `canAccessFile` 校验；返回 `shares: [{ id, shareToken, permissions, sharedWith, expiresAt, createdAt }]`）
+- `apps/web/src/components/media/file-share-panel.tsx`（新增）：分享管理面板 —— 列表展示已有链接（权限标签 + 创建时间）、「新建分享链接」按钮（`POST /api/files/:id/share` 后复制到剪贴板）、单条「复制」与「撤销」（`DELETE /api/files/shares/:id`）；`data-testid`：`file-share-panel`、`file-share-create`、`file-share-copy`、`file-share-revoke`
+- `apps/web/src/components/media/file-viewer-dialog.tsx`：头部「分享」按钮改为开合 `panel === 'share'` 面板（样式与「版本历史」一致），删除上一轮的直接建链函数
+- 五语 i18n 的 `docs.projectFiles` 新增 9 键：`sharePanelTitle`、`shareCreate`、`shareEmpty`、`sharePermView`、`sharePermEdit`、`shareCopy`、`shareRevoke`、`shareRevoked`、`shareRevokeFailed`
+- 检查：prettier（改动文件）通过；eslint 改动 4 文件 0 error；web/api tsc 本轮文件 0 新增错误；`file-viewer-dialog.test.tsx` 10/10 通过
+
+### 第六轮落地（2026-12-29 续）：分享设置（权限 + 有效期）
+
+- `apps/web/src/components/media/file-share-panel.tsx`：新建分享前可选权限（`view` 仅查看 / `edit` 可编辑）与有效期（`never` / `1d` / `7d` / `30d`），创建时把 `expiresAt` 传给既有 `POST /api/files/:id/share`；列表行显示「权限 · 有效期 / 有效期至 时间 · 创建时间」
+- 复用现成能力：`NativeSelect`（`@ihui/ui-react`）、既有 `expiresAt` 字段与公开下载端点的过期校验（410）、既有 `sharePermView` / `sharePermEdit` 文案
+- 五语 i18n 的 `docs.projectFiles` 新增 7 键：`sharePermission`、`shareExpiry`、`shareExpiryNever`、`shareExpiry1d`、`shareExpiry7d`、`shareExpiry30d`、`shareExpiryUntil`
+- `data-testid`：`file-share-permission`、`file-share-expiry`
+- 检查：prettier / eslint 0 error；web tsc 对本轮文件 0 错误
+
+### 第七轮落地（2026-12-29 续）：多维表格数据表「自定义图标」
+
+- `apps/web/src/components/media/bitable-model.ts`：`BitableTable` 新增可选 `icon?: string`（≤16 字）；`parseBitable` / `serializeBitable` 往返保留（旧文件缺省无 icon，不影响格式）；新增 `setBitableTableIcon(doc, tableId, icon)`（空串即清除）
+- `apps/web/src/components/media/bitable-grid.tsx`：数据表栏新增图标按钮（`data-testid="bitable-table-icon"`，未设时显示 `▦`）；点开选择器（`data-testid="bitable-table-icon-picker"`）10 个预设图标 + 「清除图标」；表格下拉选项名称前带图标
+- 五语 i18n 的 `docs.projectFiles` 新增 2 键：`bitableChangeIcon`、`bitableClearIcon`
+- 测试：新增 `apps/web/src/components/media/__tests__/bitable-table-icon.test.ts`（设置/清除图标 + 序列化往返），1/1 通过
+- 检查：prettier 通过；eslint 本轮新代码 0 error（`bitable-grid.tsx:654` 的 `!=` 为存量行，非本轮改动）
 
 ## 七、复现方式
 

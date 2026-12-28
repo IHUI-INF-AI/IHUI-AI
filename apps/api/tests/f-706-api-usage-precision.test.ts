@@ -48,6 +48,7 @@ vi.mock('../src/db/index.js', () => {
 
 // 管理员闸门与本票机制无关,放行为 no-op(不加载 auth/rbac 链)
 vi.mock('../src/plugins/require-permission.js', () => ({
+  isJwtSystemAdmin: (request: { jwtPayload?: { roleId?: number } }) => (request.jwtPayload?.roleId ?? 0) >= 1,
   requireAdmin: async () => {},
   requireAdminWithoutTotp: async () => {},
 }))

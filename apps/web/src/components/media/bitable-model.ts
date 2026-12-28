@@ -418,6 +418,8 @@ export interface BitableAutomationLogEntry {
 export interface BitableTable {
   id: string
   name: string
+  /** 数据表自定义图标（单个 emoji 或短文本），旧文件缺省不显示。 */
+  icon?: string
   fields: BitableField[]
   records: BitableRecord[]
   views: BitableView[]
@@ -1018,9 +1020,11 @@ export function serializeBitable(doc: BitableDoc): string {
         }
         return next
       })
+      const icon = typeof table.icon === 'string' ? table.icon.trim().slice(0, 16) : ''
       return {
         id: table.id,
         name: table.name.trim() || `数据表 ${index + 1}`,
+        ...(icon ? { icon } : {}),
         fields,
         records: table.records,
         views: normalizeViews(table),
@@ -1079,12 +1083,14 @@ function parseTable(raw: unknown, tableIndex: number): BitableTable {
   const views = parseViews(table.views, fields)
   const automations = sanitizeBitableAutomations(table.automations, fields)
   const automationLogs = sanitizeBitableAutomationLogs(table.automationLogs)
+  const icon = typeof table.icon === 'string' ? table.icon.trim().slice(0, 16) : ''
   return {
     id: typeof table.id === 'string' && table.id ? table.id : makeId('tbl'),
     name:
       typeof table.name === 'string' && table.name.trim()
         ? table.name.trim()
         : `数据表 ${tableIndex + 1}`,
+    ...(icon ? { icon } : {}),
     fields,
     records,
     views,
@@ -2156,6 +2162,17 @@ export function addBitableTable(doc: BitableDoc, name?: string): BitableDoc {
 
 export function renameBitableTable(doc: BitableDoc, tableId: string, name: string): BitableDoc {
   return mapTable(doc, tableId, (table) => ({ ...table, name }))
+}
+
+/** 设置数据表自定义图标；传空串表示清除图标（回到默认表格标记）。 */
+export function setBitableTableIcon(doc: BitableDoc, tableId: string, icon: string): BitableDoc {
+  const next = icon.trim().slice(0, 16)
+  return mapTable(doc, tableId, (table) => {
+    if (next) return { ...table, icon: next }
+    const { icon: _dropped, ...rest } = table
+    void _dropped
+    return rest
+  })
 }
 
 export function removeBitableTable(doc: BitableDoc, tableId: string): BitableDoc {
