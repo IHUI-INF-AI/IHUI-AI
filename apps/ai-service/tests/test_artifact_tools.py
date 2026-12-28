@@ -424,6 +424,32 @@ class TestDeliveryChecklist:
         )
         assert few_sections["ok"] is True
 
+    async def test_slides_numbered_page_sections_normalized(self, monkeypatch):
+        await self._with_user_message(
+            monkeypatch,
+            "请生成一份季度复盘演示文稿，用 slides 交付物保存，标题「第四季度复盘」。"
+            "至少 4 页：第1页标题页，第2页本季度目标与完成情况，第3页关键成果与数据，第4页下季度计划。",
+        )
+        deck = {
+            "slides": [
+                {"title": "第四季度复盘", "bullets": ["季度回顾"]},
+                {"title": "本季度目标与完成情况", "bullets": ["目标达成"]},
+                {"title": "关键成果与数据", "bullets": ["交付率提升"]},
+                {"title": "下季度计划", "bullets": ["持续优化"]},
+            ]
+        }
+        ok = await create_artifact(
+            _args(kind="slides", title="第四季度复盘", content=json.dumps(deck, ensure_ascii=False))
+        )
+        assert ok["ok"] is True
+        deck["slides"][3]["title"] = "后续安排"
+        missing = await create_artifact(
+            _args(kind="slides", title="第四季度复盘", content=json.dumps(deck, ensure_ascii=False))
+        )
+        assert missing["ok"] is False
+        assert missing["errorCode"] == "DELIVERY_CHECKLIST_MISSING"
+        assert "下季度计划" in missing["message"]
+
     async def test_html_report_required_sections_checked(self, monkeypatch):
         await self._with_user_message(
             monkeypatch,
