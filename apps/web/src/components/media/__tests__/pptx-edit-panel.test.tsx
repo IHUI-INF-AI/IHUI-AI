@@ -1603,6 +1603,59 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     }
   })
 
+  it('支持复制粘贴形状样式并锁定形状与图片的宽高比', async () => {
+    const bytes = await makeImagePptx()
+    render(
+      <PptxEditPanel
+        file={
+          new Blob([bytes], {
+            type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          })
+        }
+        name="形状样式验证.pptx"
+        onClose={() => {}}
+        onSaved={() => {}}
+      />,
+    )
+
+    await screen.findByTestId('pptx-edit-slide-1')
+    const imgW = screen.getByTestId('pptx-edit-image-geometry-w-1-0') as HTMLInputElement
+    const imgH = screen.getByTestId('pptx-edit-image-geometry-h-1-0') as HTMLInputElement
+    const beforeW = Number(imgW.value)
+    const beforeH = Number(imgH.value)
+    fireEvent.click(screen.getByTestId('pptx-edit-image-aspect-lock-1-0'))
+    fireEvent.change(imgW, { target: { value: String(Math.round(beforeW / 2)) } })
+    expect(Number(imgW.value)).toBe(Math.round(beforeW / 2))
+    expect(Math.abs(Number(imgH.value) - beforeH / 2)).toBeLessThanOrEqual(2)
+
+    fireEvent.click(screen.getByTestId('pptx-edit-add-shape'))
+    fireEvent.click(screen.getByTestId('pptx-edit-add-shape'))
+    await screen.findByTestId('pptx-edit-shape-1-1000')
+    fireEvent.change(screen.getByTestId('pptx-edit-shape-fill-1-1000'), {
+      target: { value: '#F59E0B' },
+    })
+    fireEvent.change(screen.getByTestId('pptx-edit-shape-line-1-1000'), {
+      target: { value: '#DC2626' },
+    })
+    fireEvent.click(screen.getByTestId('pptx-edit-shape-copy-style-1-1000'))
+    fireEvent.click(screen.getByTestId('pptx-edit-shape-paste-style-1-1001'))
+    expect(
+      (screen.getByTestId('pptx-edit-shape-fill-1-1001') as HTMLInputElement).value.toLowerCase(),
+    ).toBe('#f59e0b')
+    expect(
+      (screen.getByTestId('pptx-edit-shape-line-1-1001') as HTMLInputElement).value.toLowerCase(),
+    ).toBe('#dc2626')
+
+    const shapeW = screen.getByTestId('pptx-edit-shape-geometry-w-1-1001') as HTMLInputElement
+    const shapeH = screen.getByTestId('pptx-edit-shape-geometry-h-1-1001') as HTMLInputElement
+    const initialW = Number(shapeW.value)
+    const initialH = Number(shapeH.value)
+    fireEvent.click(screen.getByTestId('pptx-edit-shape-aspect-lock-1-1001'))
+    fireEvent.change(shapeW, { target: { value: String(Math.round(initialW / 2)) } })
+    expect(Number(shapeW.value)).toBe(Math.round(initialW / 2))
+    expect(Math.abs(Number(shapeH.value) - initialH / 2)).toBeLessThanOrEqual(2)
+  })
+
   it('支持为文本框设置外部超链接并在复制幻灯片后保留', async () => {
     const bytes = await makePptx()
     const saved: { blob: Blob; name: string }[] = []
