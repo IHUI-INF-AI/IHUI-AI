@@ -1,3 +1,7 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -15,8 +19,8 @@ interface ArtifactsAdminModel {
     list: AdminArtifact[],
     chip: ArtifactFilterChip,
     folder: string,
+    owner?: string,
   ) => AdminArtifact[]
-  formatArtifactBytes: (bytes: number) => string
   formatArtifactTime: (iso: string) => string
 }
 
@@ -41,9 +45,12 @@ function loadModel(): ArtifactsAdminModel {
   const run = new Function('exports', 'module', 'require', js) as (
     exports: Record<string, unknown>,
     module: { exports: Record<string, unknown> },
-    require: (id: string) => never,
+    require: (id: string) => unknown,
   ) => void
   run(mod.exports, mod, (id) => {
+    if (id === '@/components/artifacts/artifacts-unified-view') {
+      return { formatBytes: () => '0 B' }
+    }
     throw new Error(`unexpected require: ${id}`)
   })
   return mod.exports as unknown as ArtifactsAdminModel
@@ -55,6 +62,7 @@ function art(overrides: Partial<AdminArtifact> & { id: string }): AdminArtifact 
     pinned: false,
     folder: '',
     archived: false,
+    ownerUserId: null,
     created: '2026-12-01T00:00:00.000Z',
     updated: '2026-12-01T00:00:00.000Z',
     versionCount: 1,
@@ -73,9 +81,14 @@ function art(overrides: Partial<AdminArtifact> & { id: string }): AdminArtifact 
 describe('Artifacts 管理面板模型', () => {
   const mine = loadModel()
 
-  it('置顶优先、同置顶按更新时间倒序，并提供筛选与文件夹药丸', () => {
+  it('置顶优先、同置顶按更新时间倒序，并提供筛选、文件夹药丸与归属筛选', () => {
     const list = [
-      art({ id: 'old', updated: '2026-12-01T00:00:00.000Z', folder: ' work ' }),
+      art({
+        id: 'old',
+        updated: '2026-12-01T00:00:00.000Z',
+        folder: ' work ',
+        ownerUserId: 'user-1',
+      }),
       art({
         id: 'pinned-old',
         pinned: true,
@@ -88,6 +101,7 @@ describe('Artifacts 管理面板模型', () => {
         pinned: true,
         updated: '2026-12-04T00:00:00.000Z',
         folder: 'work',
+        ownerUserId: 'user-1',
       }),
       art({
         id: 'shared',
@@ -118,43 +132,64 @@ describe('Artifacts 管理面板模型', () => {
       'old',
     ])
     expect(mine.filterAdminArtifacts(list, 'all', 'missing')).toEqual([])
+    expect(mine.filterAdminArtifacts(list, 'all', '', 'system').map((a) => a.id)).toEqual([
+      'pinned-old',
+      'archived',
+      'new',
+      'shared',
+    ])
+    expect(mine.filterAdminArtifacts(list, 'all', '', 'user-1').map((a) => a.id)).toEqual([
+      'pinned-new',
+      'old',
+    ])
+    expect(mine.filterAdminArtifacts(list, 'pinned', 'work', 'user-1').map((a) => a.id)).toEqual([
+      'pinned-new',
+    ])
   })
 
-  it('字节占用按 B/KB/MB/GB 显示，非法时间安全回落', () => {
-    expect(mine.formatArtifactBytes(0)).toBe('0 B')
-    expect(mine.formatArtifactBytes(1024)).toBe('1.0 KB')
-    expect(mine.formatArtifactBytes(1024 * 1024 * 2.5)).toBe('2.5 MB')
-    expect(mine.formatArtifactBytes(1024 ** 3 * 1.5)).toBe('1.5 GB')
-    expect(mine.formatArtifactBytes(Number.NaN)).toBe('0 B')
+  it('非法时间安全回落为占位符，有效时间按本地格式显示', () => {
     expect(mine.formatArtifactTime('not-a-date')).toBe('—')
     expect(mine.formatArtifactTime('2026-12-24T10:00:00.000Z')).not.toBe('—')
+  })
+
+  it('字节占用格式化复用统一产物视图单一来源', () => {
+    const modelSource = readFileSync(modelPath, 'utf8')
+    expect(modelSource).toContain(
+      "export { formatBytes as formatArtifactBytes } from '@/components/artifacts/artifacts-unified-view'",
+    )
   })
 })
 
 describe('Work › Artifacts 管理面板接线', () => {
-  it('筛选 chips、动态文件夹、置顶排序、对话框与引导入口齐备', () => {
+  it('筛选 chips、动态文件夹、置顶排序、对话框、归属治理与引导入口齐备', () => {
     const panel = readFileSync(panelPath, 'utf8')
     for (const token of [
       'data-testid="artifacts-admin-panel"',
-      "id: 'all', label: '全部'",
-      "id: 'pinned', label: '置顶'",
-      "id: 'shared', label: '已分享'",
-      "id: 'archived', label: '已归档'",
-      'data-testid={`artifacts-filter-${c.id}`}',
+      "const CHIP_IDS: ArtifactFilterChip[] = ['all', 'pinned', 'shared', 'archived']",
+      'CHIP_LABEL_KEYS',
+      'data-testid={`artifacts-filter-${c}`}',
       'data-testid={`artifacts-folder-${name}`}',
-      'filterAdminArtifacts(all, chip, folder)',
+      'filterAdminArtifacts(all, chip, folder, ownerFilter)',
+      'data-testid="artifacts-owner-filter"',
+      'data-testid="artifacts-owner-system"',
       'data-testid="artifacts-guide-toggle"',
       'aria-expanded={guideOpen}',
       'GUIDE_STORAGE_KEY',
       'data-testid="artifacts-rename-dialog"',
       'data-testid="artifacts-folder-dialog"',
+      'data-testid="artifacts-owner-dialog"',
+      'data-testid="artifacts-owner-input"',
+      'data-testid="artifacts-owner-save"',
+      'data-testid={`artifacts-owner-btn-${item.id}`}',
       'data-testid="artifacts-storage-dialog"',
       "'/api/admin/relay/artifacts'",
       "'/api/admin/relay/artifacts/meta'",
+      "'/api/admin/relay/artifacts/owner'",
       "'/api/admin/relay/artifacts/duplicate'",
       "'/api/admin/relay/artifacts/clear'",
-      '清空数据库文档',
-      '清空上传资产',
+      "t('whatDb')",
+      "t('clearDb')",
+      "t('clearAssets')",
       '<ConfirmDialogRenderer />',
     ]) {
       expect(panel, token).toContain(token)
@@ -185,7 +220,6 @@ describe('Work › Artifacts 管理面板接线', () => {
       "'/api/admin/relay/artifacts/types'",
       "'/api/admin/relay/artifacts/new'",
       "'/api/admin/relay/artifacts/import'",
-      'MAGPIE_SHARE_SITE',
       'data-testid="artifacts-new-dialog"',
       'data-testid={`artifact-new-type-${t.id}`}',
       'data-testid="artifacts-import-dialog"',
@@ -207,3 +241,4 @@ describe('Work › Artifacts 管理面板接线', () => {
     expect(page).toContain('<ArtifactsAdminPanel />')
   })
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
