@@ -2,15 +2,25 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 
 /**
- * 高级格式只读解析(2026-12-27 第十批)。
+ * 高级格式只读解析(2026-12-27 第十批，2026-12-28 第五档补 EXR 像素解码)。
  * 覆盖 EXR/JP2/J2K/JXL 图像元数据、CHM/DjVu/WPD/HWP 文档、DMG 磁盘镜像、
  * WMA/APE/AMR/MKA 音频容器元数据与 MIDI 标准文件(含音符/钢琴卷帘数据)。
  * 只做结构解析与信息展示,不执行解码器代码、不写盘。
  */
 
+import { decodeExrRgba, parseExrHeader } from './exr-decoder'
+import { decompressDeflateBytes } from './stream-decompress'
+
 export interface InspectField {
   readonly label: string
   readonly value: string
+}
+
+export interface InspectImage {
+  readonly width: number
+  readonly height: number
+  readonly pixels: Uint8ClampedArray
+  readonly note: string
 }
 
 export interface InspectSection {
@@ -45,6 +55,7 @@ export interface InspectResult {
   readonly fields: InspectField[]
   readonly sections: InspectSection[]
   readonly midi?: MidiInspectData
+  readonly image?: InspectImage
 }
 
 const utf8 = new TextDecoder('utf-8')
@@ -56,9 +67,6 @@ function u32leReal(b: Uint8Array, o: number): number {
   return (
     ((b[o] ?? 0) | ((b[o + 1] ?? 0) << 8) | ((b[o + 2] ?? 0) << 16) | ((b[o + 3] ?? 0) << 24)) >>> 0
   )
-}
-function i32le(b: Uint8Array, o: number): number {
-  return new DataView(b.buffer, b.byteOffset + o, 4).getInt32(0, true)
 }
 function u16be(b: Uint8Array, o: number): number {
   return ((b[o] ?? 0) << 8) | (b[o + 1] ?? 0)
@@ -79,11 +87,6 @@ function ascii(b: Uint8Array, o: number, n: number): string {
   for (let i = 0; i < n && o + i < b.length; i++) s += String.fromCharCode(b[o + i] ?? 0)
   return s
 }
-function readCString(b: Uint8Array, o: number): readonly [string, number] {
-  let end = o
-  while (end < b.length && b[end] !== 0) end++
-  return [utf8.decode(b.subarray(o, end)), end + 1]
-}
 function hasBytes(b: Uint8Array, start: number, sig: readonly number[]): boolean {
   if (start + sig.length > b.length) return false
   for (let i = 0; i < sig.length; i++) if (b[start + i] !== sig[i]) return false
@@ -101,36 +104,8 @@ function fmtDuration(seconds: number): string {
   return `${m}:${String(s).padStart(2, '0')}`
 }
 
-async function inflateBytes(
-  data: Uint8Array,
-  format: 'deflate' | 'deflate-raw',
-): Promise<Uint8Array> {
-  const copy = data.slice()
-  const stream = new Blob([copy]).stream().pipeThrough(new DecompressionStream(format))
-  return new Uint8Array(await new Response(stream).arrayBuffer())
-}
-
-function parseExr(bytes: Uint8Array): InspectResult {
-  if (!hasBytes(bytes, 0, [0x76, 0x2f, 0x31, 0x01])) throw new Error('不是有效的 OpenEXR 文件')
-  const version = u32leReal(bytes, 4)
-  const fields: InspectField[] = [
-    { label: '版本', value: `${version & 0xff}.${(version >> 8) & 0xff}` },
-    { label: '文件大小', value: fmtBytes(bytes.length) },
-  ]
-  const attrs = new Map<string, Uint8Array>()
-  let pos = 8
-  while (pos < bytes.length) {
-    const [name, next] = readCString(bytes, pos)
-    if (!name) break
-    const [type, afterType] = readCString(bytes, next)
-    if (afterType + 4 > bytes.length) throw new Error('EXR 属性头损坏')
-    const size = u32leReal(bytes, afterType)
-    const valueStart = afterType + 4
-    if (valueStart + size > bytes.length) throw new Error('EXR 属性数据被截断')
-    attrs.set(name, bytes.subarray(valueStart, valueStart + size))
-    void type
-    pos = valueStart + size
-  }
+async function parseExr(bytes: Uint8Array): Promise<InspectResult> {
+  const header = parseExrHeader(bytes)
   const compressionNames = [
     'NO_COMPRESSION',
     'RLE',
@@ -143,60 +118,59 @@ function parseExr(bytes: Uint8Array): InspectResult {
     'DWAA',
     'DWAB',
   ]
-  const win = attrs.get('dataWindow')
-  let width = 0
-  let height = 0
-  if (win && win.length >= 16) {
-    const xMin = i32le(win, 0)
-    const yMin = i32le(win, 4)
-    const xMax = i32le(win, 8)
-    const yMax = i32le(win, 12)
-    width = xMax - xMin + 1
-    height = yMax - yMin + 1
-    fields.unshift({ label: '画面尺寸', value: `${width} × ${height} 像素` })
-  }
-  const comp = attrs.get('compression')
-  if (comp?.[0] !== undefined) {
-    fields.push({ label: '压缩方式', value: compressionNames[comp[0]] ?? `#${comp[0]}` })
-  }
-  const lineOrder = attrs.get('lineOrder')
-  if (lineOrder?.[0] !== undefined) {
-    fields.push({
+  const fields: InspectField[] = [
+    { label: '版本', value: `${header.version & 0xff}.${(header.version >> 8) & 0xff}` },
+    { label: '文件大小', value: fmtBytes(bytes.length) },
+    { label: '画面尺寸', value: `${header.width} × ${header.height} 像素` },
+    {
+      label: '压缩方式',
+      value: compressionNames[header.compression] ?? `#${header.compression}`,
+    },
+    {
       label: '扫描顺序',
-      value: ['递增 Y', '递减 Y', '无序'][lineOrder[0]] ?? `#${lineOrder[0]}`,
-    })
-  }
-  const aspect = attrs.get('pixelAspectRatio')
+      value: ['递增 Y', '递减 Y', '无序'][header.lineOrder] ?? `#${header.lineOrder}`,
+    },
+  ]
+  const aspect = header.attrs.get('pixelAspectRatio')
   if (aspect && aspect.length >= 4) {
     fields.push({
       label: '像素宽高比',
       value: String(new DataView(aspect.buffer, aspect.byteOffset, 4).getFloat32(0, true)),
     })
   }
-  const rows: string[][] = []
-  const chlist = attrs.get('channels')
-  if (chlist) {
-    let p = 0
-    while (p < chlist.length) {
-      const [name, next] = readCString(chlist, p)
-      if (!name) break
-      if (next + 16 > chlist.length) break
-      const pixelType = i32le(chlist, next)
-      const samplingX = i32le(chlist, next + 8)
-      const samplingY = i32le(chlist, next + 12)
-      const typeName =
-        ['UINT 32 位', 'HALF 16 位浮点', 'FLOAT 32 位浮点'][pixelType] ?? `#${pixelType}`
-      rows.push([name, typeName, `${samplingX}×${samplingY}`])
-      p = next + 16
+  const rows: string[][] = header.channels.map((channel) => [
+    channel.name,
+    ['UINT 32 位', 'HALF 16 位浮点', 'FLOAT 32 位浮点'][channel.pixelType] ??
+      `#${channel.pixelType}`,
+    `${channel.xSampling}×${channel.ySampling}`,
+  ])
+  let image: InspectImage | undefined
+  let pixelSummary = '当前压缩方式暂未内置像素解码'
+  try {
+    const decoded = await decodeExrRgba(bytes, header)
+    if (decoded) {
+      image = {
+        width: decoded.width,
+        height: decoded.height,
+        pixels: decoded.pixels,
+        note: `${decoded.width} × ${decoded.height} · ${decoded.compressionName} · HDR 色调映射显示`,
+      }
+      pixelSummary = `已解码（${decoded.compressionName}，16 位半浮点/32 位浮点转 8 位显示）`
     }
+  } catch (err) {
+    pixelSummary = err instanceof Error ? `解码失败：${err.message}` : '解码失败'
   }
+  fields.push({ label: '像素预览', value: pixelSummary })
   return {
     kind: 'exr',
     title: 'OpenEXR 高动态范围图像',
-    subtitle: '已解析文件头、通道表与压缩元数据；像素解码由专业 DCC 软件处理',
+    subtitle: image
+      ? '已解析文件头与通道表，并完成像素解码与 HDR 色调映射显示'
+      : '已解析文件头、通道表与压缩元数据；当前压缩方式保留结构信息卡',
     fields,
     sections:
       rows.length > 0 ? [{ title: '通道表', columns: ['通道', '采样类型', '采样率'], rows }] : [],
+    ...(image ? { image } : {}),
   }
 }
 
@@ -522,10 +496,10 @@ async function parseHwp(bytes: Uint8Array): Promise<InspectResult> {
     let raw = body
     if (compressed) {
       try {
-        raw = await inflateBytes(body, 'deflate')
+        raw = await decompressDeflateBytes(body, 'deflate')
       } catch {
         try {
-          raw = await inflateBytes(body, 'deflate-raw')
+          raw = await decompressDeflateBytes(body, 'deflate-raw')
         } catch {
           raw = new Uint8Array(0)
         }
@@ -1089,7 +1063,12 @@ type BencodeNode =
   | { readonly type: 'bytes'; readonly start: number; readonly end: number }
   | { readonly type: 'int'; readonly value: number }
   | { readonly type: 'list'; readonly items: readonly BencodeNode[] }
-  | { readonly type: 'dict'; readonly entries: ReadonlyMap<string, BencodeNode>; readonly start: number; readonly end: number }
+  | {
+      readonly type: 'dict'
+      readonly entries: ReadonlyMap<string, BencodeNode>
+      readonly start: number
+      readonly end: number
+    }
 
 function parseBencode(bytes: Uint8Array): BencodeNode {
   const cursor = { pos: 0 }

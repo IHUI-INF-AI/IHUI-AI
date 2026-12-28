@@ -10,6 +10,15 @@
 import { decompress as zstdDecompress } from 'fzstd'
 import { XzReadableStream } from 'xz-decompress'
 
+export async function decompressDeflateBytes(
+  bytes: Uint8Array,
+  format: 'deflate' | 'deflate-raw' = 'deflate',
+): Promise<Uint8Array> {
+  const copy = bytes.slice()
+  const stream = new Blob([copy]).stream().pipeThrough(new DecompressionStream(format))
+  return new Uint8Array(await new Response(stream).arrayBuffer())
+}
+
 export async function decompressXzBytes(bytes: Uint8Array): Promise<Uint8Array> {
   try {
     const copy = new Uint8Array(bytes.byteLength)

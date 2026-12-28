@@ -9,6 +9,7 @@ import { FileSearch } from 'lucide-react'
 import { Loading } from '@ihui/ui-react'
 import {
   inspectAdvancedFormat,
+  type InspectImage,
   type InspectResult,
   type MidiInspectData,
 } from '@/lib/format-inspect'
@@ -124,6 +125,37 @@ function MidiRoll({ midi }: { readonly midi: MidiInspectData }) {
   )
 }
 
+function InspectImageCanvas({ image }: { readonly image: InspectImage }) {
+  const canvasRef = React.useRef<HTMLCanvasElement | null>(null)
+  React.useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    canvas.width = image.width
+    canvas.height = image.height
+    const context = canvas.getContext('2d')
+    if (!context) return
+    const imageData = context.createImageData(image.width, image.height)
+    imageData.data.set(image.pixels)
+    context.putImageData(imageData, 0, 0)
+  }, [image])
+  return (
+    <div className="flex flex-col gap-2 rounded-md border border-line-container bg-background p-3">
+      <div className="flex flex-wrap items-center gap-2 text-label text-muted-foreground">
+        <span className="font-medium text-foreground">像素预览</span>
+        <span>{image.note}</span>
+      </div>
+      <div className="flex justify-center overflow-auto rounded-md bg-muted/20 p-2">
+        <canvas
+          ref={canvasRef}
+          className="mx-auto block h-auto max-h-[480px] w-auto max-w-full rounded-sm"
+          role="img"
+          aria-label={`图像像素预览 ${image.width} × ${image.height}`}
+        />
+      </div>
+    </div>
+  )
+}
+
 /** 高级格式信息卡/结构预览:EXR/JP2/JXL/CHM/DjVu/WPD/HWP/DMG/WMA/APE/AMR/MKA/MIDI/TORRENT 共用。 */
 export function FormatInspectPreview({ src, name, ext, className }: FormatInspectPreviewProps) {
   const [result, setResult] = React.useState<InspectResult | null>(null)
@@ -218,6 +250,7 @@ export function FormatInspectPreview({ src, name, ext, className }: FormatInspec
           ))}
         </dl>
       ) : null}
+      {result.image ? <InspectImageCanvas image={result.image} /> : null}
       {result.midi ? (
         <div className="rounded-md border border-line-container bg-background p-3">
           <MidiRoll midi={result.midi} />
