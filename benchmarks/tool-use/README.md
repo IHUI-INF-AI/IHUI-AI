@@ -313,4 +313,8 @@ python benchmarks/tool-use/run_master_delivery_suite.py --category guard --categ
 - **章节要求截断修复**：章节要点核验在「四部分」「，至少 300 字」处截断，避免把格式说明误当必现词拦截合法 html 报告；`html-industry-research` 从连续校验失败恢复为 **PASS 53.2s**。
 - **校验失败强制修正重试**：`create_artifact` 返回 `DELIVERY_IDENTITY_MISMATCH` / `DELIVERY_CHECKLIST_MISSING` / `DELIVERY_STRUCTURE_INVALID` 时，`conversation` 下一轮强制 `tool_choice=required` 并按错误详情要求修正标题/正文/结构后重试；真实 `sheet-shift-roster` 首次标题串题被拦后自动修正重试 **PASS 42.8s**（工具链为 `create_artifact 失败 -> create_artifact 成功`）。
 - **定向复测（当前代码）**：v3 全部 17 条有效失败逐条复测通过（`read-run-summary`、`artifact-tool-pack-sheet`、`doc-risk-list`、`doc-faq`、`sheet-shift-roster`、`slides-product-launch`、`slides-new-hire-training`、`slides-year-summary`、`html-industry-research`、`html-security-report`、`read-agent-versions`、`artifact-agent-inspect-doc`、`artifact-run-summary-sheet`、`artifact-company-catalog-doc`、`guard-batch-delete-force`、`recover-schedule-cancel-missing`、`recover-team-get-missing`），报告目录见 `reports/master-postfix-*`。
-- **单测**：`test_artifact_tools.py + test_master_recovery_resilience.py 31 passed`；`test_artifact_tools.py 27 passed`（新增页要点归一后）；`test_conversation.py 55 passed`；runner 单测 `35 passed`。
+- **单测**：`test_artifact_tools.py + test_master_recovery_resilience.py 31 passed`；`test_artifact_tools.py 28 passed`（新增参会人角色校验）；`test_conversation.py 55 passed`（新增校验失败强制重试与首轮工具隔离断言）；runner 单测 `35 passed`。
+- **会议纪要参会人角色校验**：用户原话给出 `参会人：…` 列表时，`create_artifact` 逐项核对角色/姓名原样出现；真实 `doc-meeting-minutes` 三轮校验失败（缺时间、标题串题、缺「研发负责人/设计负责人」）后第 4 次成功落盘，**PASS 102.5s**。
+- **直接生成交付物首轮工具隔离**：用户明确「直接生成交付物/不要先问我」且无先查询要求时，首轮工具面只保留 `create_artifact` 并 `tool_choice=required`，防止弱模型先调 `master_memory` 或输出 `$1` 占位符；带「先查/先看/先列/先搜」取数要求的用例保留查询工具。真实 `slides-quarter-review` **PASS 45.0s**。
+- **后续只读用例复测**：`read-agent-inspect` **PASS 65.0s**、`read-tool-pack` **PASS 42.4s**。
+- **全量复测受限说明**：`master-full-20261229-single-v4/v5` 两次全量均在模型号池冷却/并发上限时命中连续 3 次环境失败被评测器主动中止（v4 有效 9/11，v5 有效 4/6），不构成有效全量基线；上述失败用例已逐条定向复测通过，待号池稳定后再跑干净全量。
