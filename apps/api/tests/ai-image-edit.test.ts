@@ -41,6 +41,11 @@ vi.mock('@ihui/auth', () => ({
 // 2026-08-06 修复:auth.ts P2-14 安全加固新增 getUserStatus 查询,
 // mock 返回 status=1(active),避免 401 '用户不存在'
 vi.mock('../src/db/usercenter-queries.js', () => ({ getUserStatus: vi.fn().mockResolvedValue(1) }))
+vi.mock('../src/services/ai-paid-channel-policy.js', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  assertPaidChannelRequestAllowed: vi.fn(async () => undefined),
+  isPaidChannelRequestAllowed: vi.fn(async () => true),
+}))
 
 vi.mock('../src/db/index.js', () => {
   function createChain(result: unknown[] = [{ id: 'mock-id' }]) {
