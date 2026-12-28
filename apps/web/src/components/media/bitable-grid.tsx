@@ -67,6 +67,7 @@ import {
   isBitableComputedField,
   isBitableExportBlocked,
   isBitableFieldReadOnly,
+  isBitableRecordCopyBlocked,
   isSafeAttachmentUrl,
   moveBitableFieldOrder,
   moveBitableView,
@@ -87,6 +88,7 @@ import {
   sanitizeBitableFormConfig,
   setBitableAdvancedPermissionEnabled,
   setBitableBlockExport,
+  setBitableBlockRecordCopy,
   setBitableFieldReadOnly,
   setBitableTableIcon,
   submitBitableForm,
@@ -493,6 +495,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
 
   const duplicateSelectedRecords = (): void => {
     if (visibleSelectedIds.length === 0) return
+    if (isBitableRecordCopyBlocked(doc)) return
     patch((current) => duplicateBitableRecords(current, table.id, visibleSelectedIds))
     setSelectedRecordIds([])
   }
@@ -3412,6 +3415,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
             variant="outline"
             size="sm"
             data-testid="bitable-duplicate-selected"
+            disabled={isBitableRecordCopyBlocked(doc)}
             onClick={duplicateSelectedRecords}
           >
             <Copy className="mr-1 h-3.5 w-3.5" />
@@ -3524,6 +3528,18 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
               }
             />
             <span>{t('bitablePermissionBlockExport')}</span>
+          </label>
+          <label className="flex items-center gap-1.5">
+            <input
+              type="checkbox"
+              data-testid="bitable-permission-block-record-copy"
+              checked={doc.permissions?.blockRecordCopy === true}
+              disabled={doc.permissions?.enabled !== true}
+              onChange={(event) =>
+                patch((current) => setBitableBlockRecordCopy(current, event.target.checked))
+              }
+            />
+            <span>{t('bitablePermissionBlockRecordCopy')}</span>
           </label>
           <div
             className="flex flex-wrap items-center gap-2"
@@ -4633,11 +4649,13 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                               size="icon-2xs"
                               data-testid={`bitable-duplicate-record-${globalIndex + 1}`}
                               aria-label={`${t('bitableDuplicateRecord')} ${globalIndex + 1}`}
-                              onClick={() =>
+                              disabled={isBitableRecordCopyBlocked(doc)}
+                              onClick={() => {
+                                if (isBitableRecordCopyBlocked(doc)) return
                                 patch((current) =>
                                   duplicateBitableRecords(current, table.id, [record.id]),
                                 )
-                              }
+                              }}
                             >
                               <Copy className="h-3.5 w-3.5" />
                             </Button>
