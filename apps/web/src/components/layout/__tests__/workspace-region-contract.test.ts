@@ -807,5 +807,56 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     expect(inbox).toContain('relative z-popover inline-flex')
     expect(inbox).toContain('absolute left-0 top-full z-popover')
   })
+
+  it('㊶ 管理后台工作区加载遮罩统一走 z-overlay 令牌，不得残留 z-50 魔数', () => {
+    const files = [
+      'app/(main)/admin/backup-jobs/page.tsx',
+      'app/(main)/admin/relay/user-attributes/page.tsx',
+      'app/(main)/admin/relay/prompt-audit/page.tsx',
+      'app/(main)/admin/relay/peak-pricing/page.tsx',
+      'app/(main)/admin/relay/key-scheduling/page.tsx',
+      'app/(main)/admin/relay/error-rules/page.tsx',
+      'app/(main)/admin/relay/alert-rules/page.tsx',
+      'app/(main)/admin/relay/data-management/page.tsx',
+    ]
+    for (const rel of files) {
+      const src = readFileSync(join(REPO_ROOT, 'apps', 'web', rel), 'utf8')
+      expect(src, `${rel} 加载遮罩仍用 z-50`).toContain(
+        'fixed inset-0 z-overlay flex items-center justify-center bg-background/60',
+      )
+      expect(src, `${rel} 仍残留 z-50 魔数`).not.toMatch(/\bz-50\b/)
+    }
+  })
+
+  it('㊷ 内置浏览器面板弹窗高度按面板可用空间收敛，不得写死整窗 vh 溢出底部', () => {
+    const files = [
+      'dock-ai-timeline-modal.tsx',
+      'dock-browser-overlays.tsx',
+      'dock-library-modal.tsx',
+      'dock-qr-dialog.tsx',
+      'dock-settings-modal.tsx',
+      'web-work-panel.tsx',
+    ]
+    for (const name of files) {
+      const src = readFileSync(
+        join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'work-panel', name),
+        'utf8',
+      )
+      expect(src, `${name} 弹窗高度仍写死整窗 vh`).not.toMatch(/max-h-\[\d+vh\]/)
+    }
+    const settings = readFileSync(
+      join(
+        REPO_ROOT,
+        'apps',
+        'web',
+        'src',
+        'components',
+        'work-panel',
+        'dock-settings-modal.tsx',
+      ),
+      'utf8',
+    )
+    expect(settings).toContain('max-h-[min(76vh,100%)]')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

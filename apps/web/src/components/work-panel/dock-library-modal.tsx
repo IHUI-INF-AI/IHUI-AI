@@ -185,7 +185,7 @@ export function DockLibraryModal({
         aria-modal="true"
         aria-label={t('libraryTitle')}
         data-testid="dock-library-modal"
-        className="flex max-h-[78vh] w-[min(760px,95%)] flex-col overflow-hidden rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg"
+        className="flex max-h-[min(78vh,100%)] w-[min(760px,95%)] flex-col overflow-hidden rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg"
       >
         <div className="flex items-center justify-between gap-2 px-4 py-3">
           <div
