@@ -502,8 +502,9 @@ export function TagsView() {
     const observer = new ResizeObserver(() => ensureActiveTagVisible())
     observer.observe(row)
     // 语言切换/同名标签追加短标识/字体加载都会改变单个标签宽度(而容器宽度不变),
-    // 只观察容器会漏掉这些变化导致当前标签再次被挤出可视区;这里把每个标签子项也纳入观察,
-    // 子项增删时由 MutationObserver 自动补挂/摘除观察。
+    // 只观察容器会漏掉这些变化导致当前标签再次被挤出可视区;这里把每个标签子项也纳入
+    // ResizeObserver,并在子项增删/文案变更时由 MutationObserver 补齐观察并立即复算
+    // (文案变化走微任务,MutationObserver 不依赖渲染帧,后台标签页或节流环境也能生效)。
     const observed = new Set<Element>()
     const syncChildren = () => {
       for (const child of Array.from(observed)) {
@@ -525,7 +526,11 @@ export function TagsView() {
         syncChildren()
         ensureActiveTagVisible()
       })
-      mutationObserver.observe(row, { childList: true })
+      mutationObserver.observe(row, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+      })
     }
     return () => {
       mutationObserver?.disconnect()
