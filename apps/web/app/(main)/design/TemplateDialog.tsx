@@ -39,8 +39,10 @@ export function TemplateDialog({ open, onClose, onApplyTemplate }: TemplateDialo
       <div
         onClick={(e) => e.stopPropagation()}
         style={{
-          width: 'min(720px, 90vw)',
-          maxHeight: '80vh',
+          // 工作区卡片是封闭画框：卡内 fixed 弹窗的包含块是卡片，百分比按卡片解析；
+          // 原 90vw 按整个视口算，侧栏/AI 面板占位后弹窗会比卡片还宽、被卡片 overflow-hidden 裁掉。
+          width: 'min(720px, calc(100% - 32px))',
+          maxHeight: 'min(80vh, 100%)',
           overflow: 'auto',
           background: 'var(--card)',
           border: '1px solid var(--border)',
