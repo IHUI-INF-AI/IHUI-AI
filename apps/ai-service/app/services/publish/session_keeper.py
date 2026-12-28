@@ -283,6 +283,13 @@ async def _maybe_alert(
     last = row["last_alert_at"]
     if kind == _KIND_DECRYPT and last is not None:
         return
+    # 登录态过期属「必须人扫码」的故障,人工重扫前每 6h 复探必然还是过期。同一故障
+    # 已经喊过一次(上次探活时该号已是 reauth_required)就不再按 24h 周期反复喊 ——
+    # 2026-12-29 实测:4 个过期号(公众号/百家号/网易号/企鹅号)每天凌晨各刷一条微信
+    # 「账号保活告警」,用户清掉提示后隔天又原样重来。恢复 healthy 后再次过期时
+    # 上一轮状态不是 reauth_required ⇒ 仍会重新喊一次,不漏报。
+    if kind == _KIND_EXPIRED and last is not None and row["session_status"] == STATUS_REAUTH_REQUIRED:
+        return
     if last and (_utc_now() - last) < timedelta(hours=24):
         return
     from app.services.keepalive.alerts import publish_inapp_alerts
