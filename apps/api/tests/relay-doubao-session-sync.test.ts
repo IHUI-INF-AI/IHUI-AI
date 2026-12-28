@@ -10,7 +10,8 @@ vi.hoisted(() => {
   process.env.CREDENTIALS_ENCRYPTION_KEY ??= 'test-credentials-encryption-key-32-bytes!'
 })
 
-import { __test__ } from '../scripts/relay-doubao-session-sync.js'
+import { readFileSync } from 'node:fs'
+import { __test__, DOUBAO_APPLIED_HEALTH_RESET } from '../scripts/relay-doubao-session-sync.js'
 
 describe('豆包整包 cookie 指纹(2026-11-26 回灌腿)', () => {
   it('空包指纹为空,绝不冒 same-bundle', () => {
@@ -71,5 +72,28 @@ describe('豆包 uid 轮换后的掩码手机号归宿(2026-12-28 防重复建�
     const rows = [row('a', 'auto:a', true, '18643389808')]
     expect(__test__.selectPhoneMatchedTarget(rows, '199******60').kind).toBe('none')
     expect(__test__.selectPhoneMatchedTarget(rows, '').kind).toBe('none')
+  })
+})
+
+describe('回灌新票后把号从死票判死态放回候选面(2026-12-28 根治)', () => {
+  it('重置健康态为 unknown、清 tokenExpiresAt=判死时刻与旧错误,交 sweep 用新票复检', () => {
+    expect(DOUBAO_APPLIED_HEALTH_RESET).toEqual({
+      healthStatus: 'unknown',
+      healthCheckedAt: null,
+      consecutiveFailures: 0,
+      lastErrorMessage: null,
+      tokenExpiresAt: null,
+    })
+  })
+
+  it('写库面携带重置键、人工摘除保持 manual、旧过期标记/明文残影一并清掉', () => {
+    const src = readFileSync(
+      new URL('../scripts/relay-doubao-session-sync.ts', import.meta.url),
+      'utf8',
+    )
+    expect(src).toContain('...DOUBAO_APPLIED_HEALTH_RESET')
+    expect(src).toMatch(/unschedulableSource.*manual/)
+    expect(src).toContain("- 'importedExpired'")
+    expect(src).toContain("- 'value'")
   })
 })

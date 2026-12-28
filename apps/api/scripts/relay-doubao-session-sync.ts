@@ -3,8 +3,17 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 豆包客户端会话回灌落库(2026-11-26 补缺)—— 只更新 cookiesEnc / tokenEnc / credVersion,
- * 绝不碰 healthStatus / tempUnschedulable / refreshFailureCount / lastErrorMessage。
+ * 豆包客户端会话回灌落库(2026-11-26 补缺)—— 写 cookiesEnc / tokenEnc / credVersion,
+ * 并把行从上一张死票留下的健康判死里放回「待复检」(2026-12-28 根治)。
+ *
+ * 2026-12-28 实证事故:旧票过期 → 巡检 checkHealth(authFailed) 写 healthStatus=down +
+ * tokenExpiresAt=判死时刻 + tempUnschedulable;客户端换出新票后本脚本只写
+ * tokenEnc/cookiesEnc,于是新票进池了却永远选不中:
+ *   · accountSchedulableCondition 要求 tokenExpiresAt IS NULL 或 > now(过期时刻还在);
+ *   · 豆包不可 refresh ⇒ 巡检 down 恢复轮对不可续期平台直接 continue,down 永不复查。
+ * 回灌到达此处 = 上游验票 accepted(verifyDoubaoSession),凭据真实有效 ⇒ 按新凭据
+ * (credVersion+1)把健康态重置为 unknown / 清过期时刻,交给下一轮 sweep 拿新票实测验收;
+ * 已被人为摘除(unschedulableSource=manual)的行保持摘除,不借回灌撤销人工处置。
  *
  * 为什么不能复用通用 relay-client-session-sync.ts:豆包的真凭据是整包 cookiesEnc,
  * 通用腿只写一个 token 列 ⇒ 券面看似刷新,转发适配器仍拿旧 cookies。本文件专门整包回灌。
@@ -62,6 +71,18 @@ interface DoubaoSyncSummary {
 }
 
 type CookieLike = Record<string, unknown>
+
+/**
+ * 回灌 write 一并落库的「待复检」健康重置(单一来源,测试直接 import 断言键集)。
+ * 只放静态值;tempUnschedulable 需按 unschedulableSource 条件保留人工摘除,单独用 SQL 表达。
+ */
+export const DOUBAO_APPLIED_HEALTH_RESET = {
+  healthStatus: 'unknown' as const,
+  healthCheckedAt: null,
+  consecutiveFailures: 0,
+  lastErrorMessage: null,
+  tokenExpiresAt: null,
+}
 
 /** cookie 名的唯一读点:跨界载荷带 name,内部条目带 key */
 function cookieNameOf(c: CookieLike): string {
@@ -385,6 +406,14 @@ async function runSync(payloadText: string, dryRun: boolean): Promise<DoubaoSync
           tokenEnc: encryptField(token),
           cookiesEnc: encryptField(JSON.stringify(cookies)),
           credVersion: sql`${aiRelayAccountPool.credVersion} + 1`,
+          // 新票(上游验票 accepted)进池即脱离上一张死票留下的判死态,交给 sweep 复检:
+          // 不清 tokenExpiresAt=判死时刻 ⇒ accountSchedulableCondition 永远选不中;
+          // 豆包不可 refresh ⇒ 巡检 down 恢复轮不覆盖它,只有这里能把它放回候选面。
+          ...DOUBAO_APPLIED_HEALTH_RESET,
+          // 人工摘除不借回灌撤销(unschedulableSource=manual 保持原值),自动摘除随新票放回。
+          tempUnschedulable: sql`case when ${aiRelayAccountPool.extraMetadata}->>'unschedulableSource' = 'manual' then ${aiRelayAccountPool.tempUnschedulable} else false end`,
+          // 清掉旧票遗留的过期标记与明文残影(其它键 checkinSync/keepAliveForever 等原样保留)。
+          extraMetadata: sql`coalesce(${aiRelayAccountPool.extraMetadata}, '{}'::jsonb) - 'importedExpired' - 'value'`,
           updatedAt: new Date(),
         })
         .where(eq(aiRelayAccountPool.id, row.id))
