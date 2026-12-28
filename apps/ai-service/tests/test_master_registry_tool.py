@@ -1208,4 +1208,86 @@ async def test_inspect_include_versions_keeps_version_history_in_result() -> Non
     assert versions[1]["createdAt"] == "2026-12-19T08:00:00.000Z"
     assert all("actorUserId" not in item for item in versions)
     assert "版本" in envelope["data"]["versionsNote"]
+
+
+@pytest.mark.asyncio
+async def test_precheck_delete_builtin_role_returns_success_blocked_report() -> None:
+    """本地注册表缺内置定义时，按中文名预检内置角色要回成功阻断报告，不能报找不到。"""
+    calls: list[dict[str, Any]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        calls.append(body)
+        # 模拟数据库里没有该内置定义：inspect 按中文名 404
+        return httpx.Response(
+            404,
+            json={"code": 404, "errorCode": "AGENT_NOT_FOUND", "message": "没有找到「前端开发专家」这个智能体"},
+        )
+
+    envelope = await _tool(handler).handle(
+        {"action": "precheck_delete", "displayName": "前端开发专家"}, user_id="u1"
+    )
+
+    assert envelope["ok"] is True, envelope
+    data = envelope["data"]
+    assert data["canDelete"] is False
+    assert data["protected"] is True
+    assert data["blocking"][0]["domain"] == "builtin"
+    assert "内置" in data["blocking"][0]["message"]
+    assert "前端开发专家" in data["summary"]
+    assert calls == [{"action": "inspect", "displayName": "前端开发专家"}]
+
+
+@pytest.mark.asyncio
+async def test_precheck_delete_builtin_api_protection_is_reported_as_blocked() -> None:
+    """API 对内置定义直接回 AGENT_PROTECTED 时，工具把它归一成预检阻断报告（ok=true）。"""
+    builtin_id = "77777777-7777-4777-8777-777777777777"
+    calls: list[dict[str, Any]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        calls.append(body)
+        if body["action"] == "inspect":
+            return httpx.Response(
+                200,
+                json={"code": 0, "data": {"result": {"id": builtin_id, "displayName": "前端开发专家", "version": 1}}},
+            )
+        if body["action"] == "precheck_delete":
+            return httpx.Response(
+                403,
+                json={"code": 403, "errorCode": "AGENT_PROTECTED", "message": "内置定义不能删除"},
+            )
+        raise AssertionError(f"unexpected {body}")
+
+    envelope = await _tool(handler).handle(
+        {"action": "precheck_delete", "displayName": "前端开发专家"}, user_id="u1"
+    )
+
+    assert envelope["ok"] is True, envelope
+    assert envelope["data"]["protected"] is True
+    assert envelope["data"]["canDelete"] is False
+    assert "内置" in envelope["data"]["summary"]
+    assert calls == [
+        {"action": "inspect", "displayName": "前端开发专家"},
+        {"action": "precheck_delete", "id": builtin_id, "ifVersion": 1},
+    ]
+
+
+@pytest.mark.asyncio
+async def test_delete_builtin_role_stays_protected_error_without_db_definition() -> None:
+    """直接删内置角色仍按失败回执拦截，不能假装成功或生成审批。"""
+    calls: list[dict[str, Any]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(json.loads(request.content))
+        return httpx.Response(404, json={"code": 404, "errorCode": "AGENT_NOT_FOUND", "message": "没有找到"})
+
+    envelope = await _tool(handler).handle(
+        {"action": "delete", "displayName": "前端开发专家"}, user_id="u1"
+    )
+
+    assert envelope["ok"] is False
+    assert envelope["error"]["code"] == "AGENT_PROTECTED"
+    assert "内置" in envelope["error"]["message"]
+    assert calls == [{"action": "inspect", "displayName": "前端开发专家"}]
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

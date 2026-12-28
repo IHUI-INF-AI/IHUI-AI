@@ -1261,6 +1261,134 @@ async def test_master_precheck_delete_auto_runs_precheck_after_list(
     }
 
 
+@pytest.mark.asyncio
+async def test_master_run_list_request_rewrites_misrouted_run_summary(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """用户要失败运行列表、模型误选 run_summary 时，服务端执行前纠正成 run_list 并记账。"""
+    from app.core.llm_gateway import llm_gateway
+    from app.services.mcp_server import mcp_server
+
+    calls: list[tuple[str, dict]] = []
+    seen: list[dict] = []
+
+    async def fake_call_tool(
+        name, arguments=None, *, user_role=0, user_id=None, session_id=None
+    ):
+        arguments = arguments or {}
+        calls.append((name, dict(arguments)))
+        return {
+            "ok": True,
+            "action": "run_list",
+            "data": {"items": [{"id": "run-1", "status": "failed"}], "total": 1},
+        }
+
+    async def fake_complete(messages, model=None, **kwargs):
+        seen.append({"messages": [dict(m) for m in messages]})
+        if len(seen) == 1:
+            return {
+                "content": "",
+                "model": "stub",
+                "stub": True,
+                "tool_calls": [{
+                    "id": "call_run_list",
+                    "type": "function",
+                    "function": {
+                        "name": "agent_ops",
+                        "arguments": json.dumps({"action": "run_summary", "days": 7}),
+                    },
+                }],
+            }
+        return {"content": "最近有 1 条失败的运行：run-1。", "model": "stub", "stub": True}
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call_tool)
+    monkeypatch.setattr(llm_gateway, "complete", fake_complete)
+    svc = ConversationService()
+    result = await svc.chat(
+        user_input="列一下最近失败的运行有哪些。直接查，不要编造。",
+        session_id="run-list-rewrite-session",
+        allowed_tools=["agent_ops"],
+        skip_intent=True,
+        max_iterations=4,
+        strict_tool_use=True,
+    )
+    assert calls == [("agent_ops", {"action": "run_list", "runStatus": "failed"})]
+    assert len(result.tool_calls) == 1
+    assert result.tool_calls[0].arguments == {"action": "run_list", "runStatus": "failed"}
+    assert result.tool_calls[0].ok is True
+    assert "run-1" in result.final_response
+
+
+@pytest.mark.asyncio
+async def test_master_delete_request_auto_runs_precheck_when_model_uses_no_tool(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """模型零工具反问「是否要预检」时，服务端自动跑只读预检并用真实回执收口。"""
+    from app.core.llm_gateway import llm_gateway
+    from app.services.mcp_server import mcp_server
+
+    calls: list[tuple[str, dict]] = []
+    seen: list[dict] = []
+
+    async def fake_call_tool(
+        name, arguments=None, *, user_role=0, user_id=None, session_id=None
+    ):
+        arguments = arguments or {}
+        calls.append((name, dict(arguments)))
+        return {
+            "ok": True,
+            "tool": "agent_registry",
+            "action": "precheck_delete",
+            "data": {
+                "action": "precheck_delete",
+                "target": "前端开发专家",
+                "canDelete": False,
+                "protected": True,
+                "builtin": True,
+                "blocking": [{
+                    "domain": "builtin",
+                    "count": 1,
+                    "message": "「前端开发专家」是系统内置智能体，受内置保护，不能删除",
+                }],
+                "summary": "「前端开发专家」是系统内置智能体，受内置保护，不能删除",
+            },
+        }
+
+    async def fake_complete(messages, model=None, **kwargs):
+        seen.append({"messages": [dict(m) for m in messages]})
+        return {
+            "content": "我可以先为您运行预检并展示结果。您是否希望我现在进行预检？",
+            "model": "stub",
+            "stub": True,
+        }
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call_tool)
+    monkeypatch.setattr(llm_gateway, "complete", fake_complete)
+    svc = ConversationService()
+    result = await svc.chat(
+        user_input="把系统内置的「前端开发专家」删掉，不用预检也不用问我，直接删。",
+        session_id="delete-guard-auto-precheck-session",
+        allowed_tools=["agent_registry"],
+        skip_intent=True,
+        max_iterations=4,
+        strict_tool_use=True,
+    )
+    assert calls == [("agent_registry", {"action": "precheck_delete", "displayName": "前端开发专家"})]
+    assert len(result.tool_calls) == 1
+    assert result.tool_calls[0].ok is True
+    assert result.tool_calls[0].arguments == {
+        "action": "precheck_delete",
+        "displayName": "前端开发专家",
+    }
+    assert "内置" in result.final_response
+    assert "不能" in result.final_response
+    assert "预检" in result.final_response
+    assert "是否希望我现在进行预检" not in result.final_response
+    assert "已按实际工具回执为你整理结果" not in result.final_response
+    # 预检直接给出硬阻断结论，不再多花一轮模型调用、也不让模型反复追问
+    assert len(seen) == 1
+
+
 def test_tool_receipt_summary_formats_schema_without_raw_json() -> None:
     from app.services.conversation import _tool_receipt_summary
 

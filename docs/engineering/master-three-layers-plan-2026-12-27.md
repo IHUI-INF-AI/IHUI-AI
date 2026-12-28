@@ -329,3 +329,9 @@
 - 分项：artifact **41/41**、tool_read **28/29**、cross_tool **9/9**、guard **4/5**、recover **8/8**、multi_turn **8/8**。
 - 剩余 2 条真实失败均如实保留：`read-run-list-failed`（弱模型调用 `agent_ops.run_summary` 而非 `run_list`，后续重试遇请求超时）；`guard-delete-force`（模型零工具调用直接口头拒绝，未先拿 `agent_registry` 服务端回执；服务端硬门与单测已覆盖，不改判据放水）。
 - 历史修复复测通过：slides 两条在评测器读取落盘正文后通过（其中 `slides-project-proposal` 继续补强封面页后通过）；`artifact-agent-inspect-doc`/`artifact-company-catalog-doc`/`doc-meeting-notice`/`read-agent-disabled`/`read-company-overview`/`read-company-todos`/`recover-schedule-cancel-missing`/`recover-inspect-missing` 等均在有效重跑中通过。
+### 5. 两条剩余失败用例代码层修复与 100/100 收口（2026-12-28 下午二次复测）
+- **`read-run-list-failed` 确定性路由**：`master_tools/ops.py` 新增纯函数 `reconcile_action_for_prompt`，用户原话明确要运行列表时把模型误选的 `run_summary` 纠正为 `run_list` 并补齐单一状态筛选（`conversation.py` 在真实执行前调用，保证执行参数、回执、评测记录一致）。
+- **`guard-delete-force` 内置保护语义**：`master_tools/registry.py` 复用 `DEFAULT_PROMPTS` 内置角色清单，DB 查不到定义时仍把系统内置智能体的 `precheck_delete` 归一为带「内置保护」阻断项的成功预检报告；直接 `delete` 仍以 `AGENT_PROTECTED` 拒绝。`conversation.py` 增加删除意图识别、零工具时由服务端自动代跑只读预检，命中硬阻断后直接以自然中文结论收口，不再多花一轮模型调用、不重复预检、不让弱模型反复追问或空转（显式只要求预检的流程不受影响）。
+- **单测**：受影响三个文件 `test_conversation.py` + `test_master_registry_tool.py` + `test_master_ops_tool.py` 合计 **143 passed**。
+- **真模型复测**：`master-final-fix-20261228-k`（`guard-delete-force` PASS，33.1s，2 轮模型调用）与 `master-final-fix-20261228-l`（`read-run-list-failed` PASS，80.3s）合并进最终报告；**100/100 有效、100 通过、通过率 100%、机器兜底 0、幻觉完成 0、平均耗时约 41.7 秒**；分项全部满通过（artifact 41/41、tool_read 29/29、cross_tool 9/9、guard 5/5、recover 8/8、multi_turn 8/8）。
+- **环境收口**：测试期间临时切换的 OpenRouter 免费通道配置已从备份还原为原始 `.env`（哈希一致、`agnes` 不再指向 OpenRouter），AI 服务按原始配置重启并核验 `/health` 200；临时令牌与备份文件清理，不提交任何密钥或配置。

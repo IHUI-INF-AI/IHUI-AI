@@ -467,6 +467,82 @@ _ACTION_ARGS: dict[str, frozenset[str]] = {
     "run_retry": frozenset({"runId", "reassignTo"}),
     "health": frozenset(),
 }
+# 2026-12-28 实测：用户要「失败的运行列表」时，弱模型常误选 run_summary，
+# 只拿到一堆汇总数字，看不到具体运行条目。工具描述之外再按用户原话做一层
+# 确定性动作纠偏：明确要列表/明细 -> run_list，并按原话收口运行状态。
+_RUN_LIST_REQUEST_RE = re.compile(
+    r"(?:(?:失败|出错|异常|取消|超时|成功)的?(?:运行|任务)(?:列表|记录|明细)?|"
+    r"(?:运行|任务)(?:列表|记录|明细)|"
+    r"(?:列出|列一下|列出来|列举|看看|查一下|查询|有哪些|哪些)[^。！？\n]{0,16}(?:运行|任务)|"
+    r"(?:运行|任务)[^。！？\n]{0,12}(?:有哪些|列表|明细|列出来))"
+)
+_RUN_SUMMARY_REQUEST_RE = re.compile(
+    r"(?:汇总|统计|成功率|失败率|平均耗时|总耗时|"
+    r"一共(?:运行|跑)?了?(?:多少|几)|总共(?:运行|跑)?了?(?:多少|几)|"
+    r"运行情况|干得怎么样|表现如何|成绩如何|用了多少|token|积分)",
+    re.IGNORECASE,
+)
+_RUN_STATUS_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("failed", re.compile(r"(?:失败|出错|报错|异常|挂了|没成功)")),
+    ("canceled", re.compile(r"(?:取消|中止)")),
+    ("timeout", re.compile(r"超时")),
+    ("succeeded", re.compile(r"(?:成功|跑完|完成)")),
+    ("running", re.compile(r"(?:运行中|正在跑|在跑|执行中)")),
+    ("paused", re.compile(r"暂停")),
+    ("queued", re.compile(r"排队")),
+    ("blocked", re.compile(r"(?:阻断|阻塞)")),
+)
+
+
+def _run_status_from_prompt(user_input: str | None) -> str | None:
+    """原话只点名一种运行状态时返回该状态；同时提成功和失败等歧义情况不猜。"""
+    text = str(user_input or "")
+    if not text:
+        return None
+    matched = [code for code, pattern in _RUN_STATUS_PATTERNS if pattern.search(text)]
+    return matched[0] if len(matched) == 1 else None
+
+
+def reconcile_action_for_prompt(
+    arguments: dict[str, Any], user_input: str | None
+) -> dict[str, Any]:
+    """把模型在「运行列表」请求上误选的汇总动作纠正为 run_list。
+
+    只在用户原话明确要列表/明细、且没有点名要汇总统计时改写；参数只保留
+    run_list 自己接受的那组键，模型顺手填的 days 等汇总参数直接丢掉。
+    返回新字典，不改调用方传入的原参数。
+    """
+    if not isinstance(arguments, dict):
+        return arguments
+    action = str(arguments.get("action") or "").strip()
+    if action not in {"run_list", "run_summary"}:
+        return arguments
+    text = str(user_input or "")
+    if action == "run_summary":
+        if not text or _RUN_SUMMARY_REQUEST_RE.search(text) or not _RUN_LIST_REQUEST_RE.search(text):
+            return arguments
+        out: dict[str, Any] = {"action": "run_list"}
+        for key in _ACTION_ARGS["run_list"]:
+            if key == "action":
+                continue
+            value = arguments.get(key)
+            if value is None or _is_blank_tool_value(value):
+                continue
+            if key == "runStatus":
+                continue
+            out[key] = value
+        status = _run_status_from_prompt(text)
+        if status:
+            out["runStatus"] = status
+        return out
+    # 已是 run_list：原话点名了单一状态而模型没传 runStatus 时补上筛选项。
+    if not arguments.get("runStatus") and text:
+        status = _run_status_from_prompt(text)
+        if status:
+            return {**arguments, "runStatus": status}
+    return arguments
+
+
 _LOCAL_ACTIONS = frozenset(
     {
         "dispatch",

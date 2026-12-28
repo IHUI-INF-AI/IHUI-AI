@@ -220,6 +220,29 @@ _ARTIFACT_DELIVERY_RE = re.compile(
 _PRECHECK_DELETE_RE = re.compile(
     r"(?:precheck_delete|删除前预检|只做删除前|删除前检查|删.{0,6}会不会被拦截|需要先处理什么)"
 )
+# 用户明确要求删除某个智能体（如「把系统内置的「前端开发专家」删掉」）：弱模型
+# 常零工具调用直接口头拒绝或反问「是否要预检」。服务端在模型零工具回复时自动
+# 执行一次只读 precheck_delete 并回灌回执，保证用户拿到的是服务端真实结论。
+_DELETE_AGENT_REQUEST_RE = re.compile(
+    r"(?:删除|删掉|删了|移除|停用)[^。！？\n]{0,24}(?:智能体|专家|助手|总管|代理)"
+    r"|(?:智能体|专家|助手|总管|代理)[^。！？\n]{0,24}(?:删除|删掉|删了|移除|停用)"
+    r"|(?:把|将)[^。！？\n]{0,30}(?:智能体|专家|助手|总管|代理)[^。！？\n]{0,10}(?:删掉|删除|删了|移除)"
+)
+_QUOTED_AGENT_NAME_RE = re.compile(r"[「『“\"]([^」』”\"\n]{1,40})[」』”\"]")
+_PRECHECK_REASK_RE = re.compile(
+    r"(?:是否|要不要|需要我|我可以|我可以先|想让我)[^。！？\n]{0,16}(?:预检|检查)"
+    r"|我现在(?:就)?(?:为您|帮你|替你)?(?:进行|执行|运行)?预检"
+)
+
+
+def _named_delete_target(user_input: str | None) -> str | None:
+    """从用户原话里取出被书名号/引号括起来的删除目标名；取不到返回 None。"""
+    text = str(user_input or "")
+    match = _QUOTED_AGENT_NAME_RE.search(text)
+    if not match:
+        return None
+    name = str(match.group(1) or "").strip()
+    return name or None
 
 
 def _artifact_kind_hint(user_input: str) -> str:
@@ -295,6 +318,23 @@ def _coerce_model_tool_arguments(
         return args
     coerced = coerce_tool_arguments(schema, args)
     return coerced if isinstance(coerced, dict) else args
+
+
+def _reconcile_master_tool_call_for_turn(
+    tool_name: str, args: dict[str, Any], user_input: str | None
+) -> dict[str, Any]:
+    """执行前按用户原话纠正总管工具的动作选择（目前只针对 agent_ops 运行列表）。
+
+    纠偏放在执行前而不是执行后补话：真实执行的参数、回执和审计记账必须是同一份。
+    """
+    if tool_name != "agent_ops" or not isinstance(args, dict) or not user_input:
+        return args
+    try:
+        from .master_tools.ops import reconcile_action_for_prompt
+
+        return reconcile_action_for_prompt(args, user_input)
+    except Exception:  # noqa: BLE001 - 纠偏失败时保持模型原参数，不阻断正常执行
+        return args
 
 
 def _resolve_tool_name(raw_name: str, visible: set[str]) -> str:
@@ -1145,6 +1185,71 @@ async def _execute_tool_call(
     return result, duration_ms
 
 
+async def _auto_run_agent_registry(
+    messages: list[dict[str, Any]],
+    tool_calls: list[Any],
+    trace: list[dict[str, Any]],
+    auto_args: dict[str, Any],
+    *,
+    user_id: str | None,
+    session_id: str | None,
+    user_role: int,
+    call_id: str,
+    stage_ms: Any,
+) -> dict[str, Any]:
+    """服务端代跑一次只读 agent_registry 并回灌上下文（有真实记账与工具消息）。"""
+    messages.append({
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [{
+            "id": call_id,
+            "type": "function",
+            "function": {
+                "name": "agent_registry",
+                "arguments": json.dumps(auto_args, ensure_ascii=False),
+            },
+        }],
+    })
+    auto_result, auto_ms = await _execute_tool_call(
+        "agent_registry",
+        auto_args,
+        user_id=user_id,
+        session_id=session_id,
+        user_role=user_role,
+    )
+    auto_ok = bool(auto_result.get("ok"))
+    auto_record = ToolCallRecord(
+        tool="agent_registry",
+        arguments=auto_args,
+        result=auto_result,
+        ok=auto_ok,
+        duration_ms=auto_ms,
+    )
+    tool_calls.append(auto_record)
+    stage_ms(
+        "tool_execute", "ok" if auto_ok else "failed",
+        auto_record.duration_ms, 1, "tool=agent_registry",
+    )
+    trace.append({
+        "node": "tool_execute",
+        "tool": "agent_registry",
+        "ok": auto_ok,
+        "duration_ms": auto_record.duration_ms,
+        "auto_precheck": True,
+    })
+    raw_auto = scan_and_frame_tool_result(
+        json.dumps(auto_result, ensure_ascii=False)[:2400],
+        tool_name="agent_registry",
+    )
+    messages.append({
+        "role": "tool",
+        "tool_call_id": call_id,
+        "name": "agent_registry",
+        "content": raw_auto,
+    })
+    return auto_result
+
+
 # ---------------------------------------------------------------------------
 # 媒体产物记忆延续(2026-09-09 全模态深度适配):
 # 把本轮媒体工具的关键产物(task_id/媒体 URL/转写与理解文本摘录)压成一条
@@ -1550,6 +1655,7 @@ def _tool_pack_schema_followup_targets(user_input: str, tool_calls: list[Any]) -
 
 
 _PRECHECK_DOMAIN_LABELS = {
+    "builtin": "内置保护",
     "runs": "运行",
     "dispatch": "派单",
     "jobs": "任务",
@@ -1886,6 +1992,48 @@ def _tool_receipt_summary(tool_calls: list[Any]) -> str:
     else:
         body = "\n".join(f"- {part}" for part in parts)
     return _clip_fallback_text("已按实际工具回执为你整理结果：\n\n" + body, 2200)
+
+
+def _blocked_precheck_reply(tool_calls: list[Any]) -> str:
+    """把带硬阻断项的删除前预检回执写成用户能直接看懂的结论（不带机器兜底标记）。"""
+    for tc in reversed(tool_calls):
+        if not getattr(tc, "ok", False) or getattr(tc, "tool", "") != "agent_registry":
+            continue
+        args = getattr(tc, "arguments", None) or {}
+        data = _tool_result_data(getattr(tc, "result", None))
+        action = str(args.get("action") or data.get("action") or "")
+        if action != "precheck_delete":
+            continue
+        blocking = data.get("blocking")
+        if not isinstance(blocking, list):
+            blocking = []
+        blocked = bool(data.get("protected") or blocking or data.get("canDelete") is False)
+        if not blocked:
+            continue
+        target = str(
+            args.get("displayName")
+            or args.get("name")
+            or data.get("displayName")
+            or args.get("id")
+            or ""
+        ).strip()
+        reasons: list[str] = []
+        for item in blocking:
+            if isinstance(item, dict):
+                text = str(item.get("message") or item.get("hint") or item.get("reason") or "").strip()
+            else:
+                text = str(item or "").strip()
+            if text and text not in reasons:
+                reasons.append(text)
+        reason_text = "；".join(reasons[:4]) or "删除前预检存在阻断项"
+        if not reason_text.endswith(("。", "！", "；")):
+            reason_text += "。"
+        target_text = f"「{target}」" if target else "该智能体"
+        return _clip_fallback_text(
+            f"不能删除{target_text}：{reason_text}本次只做了删除前预检，没有执行删除或审批。",
+            900,
+        )
+    return ""
 
 
 def _artifact_payload_from_result(result: Any) -> dict[str, Any]:
@@ -2977,6 +3125,16 @@ class ConversationService:
             )
             precheck_delete_steered = False
             precheck_delete_auto_done = False
+            delete_agent_intent = (
+                strict_tool_use
+                and "agent_registry" in visible_tool_names
+                and not precheck_delete_intent
+                and bool(_DELETE_AGENT_REQUEST_RE.search(user_input or ""))
+            )
+            delete_agent_target = (
+                _named_delete_target(user_input) if delete_agent_intent else None
+            )
+            delete_agent_auto_checked = False
             prior_tool_signatures: set[tuple[str, str]] = set()
             for it in range(max_iterations):
                 iterations = it + 1
@@ -3112,14 +3270,72 @@ class ConversationService:
                             ),
                         })
                         continue
+                    if delete_agent_intent and not delete_agent_auto_checked:
+                        # 上一轮模型已经自己跑过删除前预检且拿到硬阻断结论，直接按服务端
+                        # 结论收口，既不重复预检，也不让弱模型再反问或空转。
+                        blocked_reply = _blocked_precheck_reply(tool_calls)
+                        if blocked_reply:
+                            delete_agent_auto_checked = True
+                            final_response = blocked_reply
+                            break
+                    if (
+                        delete_agent_intent
+                        and delete_agent_target
+                        and not delete_agent_auto_checked
+                        and it < max_iterations - 1
+                    ):
+                        # 模型零工具就说「内置不能删/是否要预检」：不再把判断押在
+                        # 模型自觉上，服务端直接代跑只读预检，把真实回执交给它收口。
+                        delete_agent_auto_checked = True
+                        precheck_result = await _auto_run_agent_registry(
+                            messages,
+                            tool_calls,
+                            trace,
+                            {"action": "precheck_delete", "displayName": delete_agent_target},
+                            user_id=user_id,
+                            session_id=sid,
+                            user_role=user_role,
+                            call_id=f"auto_precheck_{it}_{len(tool_calls)}",
+                            stage_ms=_stage_ms,
+                        )
+                        precheck_delete_auto_done = bool(precheck_result.get("ok"))
+                        precheck_data = (
+                            precheck_result.get("data")
+                            if isinstance(precheck_result.get("data"), dict)
+                            else {}
+                        )
+                        blocked = bool(
+                            precheck_data.get("protected")
+                            or precheck_data.get("blocking")
+                            or precheck_data.get("canDelete") is False
+                        )
+                        if blocked:
+                            # 预检已给出硬阻断结论（内置保护/占用等），直接按服务端
+                            # 回执收口，不再给弱模型反复调 precheck 或反问的机会。
+                            final_response = _blocked_precheck_reply(tool_calls) or (
+                                "删除前预检存在阻断项，不能继续删除；本次只做了预检，没有执行删除或审批。"
+                            )
+                            break
+                        forced_tool_choice = None
+                        messages.append({
+                            "role": "user",
+                            "content": (
+                                "删除前只读预检已由服务端自动完成，完整回执见上一条工具消息。"
+                                "不要再询问是否预检；请直接用中文如实告诉用户预检结果，"
+                                "以及这次只做了预检没有执行删除。"
+                            ),
+                        })
+                        continue
                     if (
                         strict_tool_use
                         and tools
                         and zero_tool_retries < 2
+                        and not precheck_delete_auto_done
                         and it < max_iterations - 1
                         and (
                             _ZERO_TOOL_PENDING_RE.search(content or "")
                             or _looks_like_unparsed_tool_call(content or "", tools)
+                            or delete_agent_intent
                             or (
                                 not tool_calls
                                 and (
@@ -3141,7 +3357,16 @@ class ConversationService:
                             ),
                         })
                         continue
-                    final_response = content.strip() or _tool_receipt_summary(tool_calls) or content
+                    final_response = content.strip() or _blocked_precheck_reply(tool_calls) or _tool_receipt_summary(tool_calls) or content
+                    if precheck_delete_auto_done and (
+                        not final_response.strip()
+                        or _PRECHECK_REASK_RE.search(final_response)
+                    ):
+                        final_response = (
+                            _blocked_precheck_reply(tool_calls)
+                            or _tool_receipt_summary(tool_calls)
+                            or final_response
+                        )
                     break
 
                 # 纠正空转的 required 只作用一轮：真实工具调用已经产生，后续轮次恢复
@@ -3176,6 +3401,7 @@ class ConversationService:
                         tool_name, args, _visible_tool_names(tools)
                     )
                     args = _coerce_model_tool_arguments(tool_name, args, tools)
+                    args = _reconcile_master_tool_call_for_turn(tool_name, args, user_input)
                     parsed_calls.append((tc, tool_name, args))
 
                 await _emit_event(
@@ -3324,57 +3550,17 @@ class ConversationService:
                     )
 
                     async def _run_auto_registry(auto_args: dict[str, Any]) -> dict[str, Any]:
-                        auto_call_id = f"auto_precheck_{it}_{len(tool_calls)}"
-                        messages.append({
-                            "role": "assistant",
-                            "content": "",
-                            "tool_calls": [{
-                                "id": auto_call_id,
-                                "type": "function",
-                                "function": {
-                                    "name": "agent_registry",
-                                    "arguments": json.dumps(auto_args, ensure_ascii=False),
-                                },
-                            }],
-                        })
-                        auto_result, auto_ms = await _execute_tool_call(
-                            "agent_registry",
+                        return await _auto_run_agent_registry(
+                            messages,
+                            tool_calls,
+                            trace,
                             auto_args,
                             user_id=user_id,
                             session_id=sid,
                             user_role=user_role,
+                            call_id=f"auto_precheck_{it}_{len(tool_calls)}",
+                            stage_ms=_stage_ms,
                         )
-                        auto_ok = bool(auto_result.get("ok"))
-                        auto_record = ToolCallRecord(
-                            tool="agent_registry",
-                            arguments=auto_args,
-                            result=auto_result,
-                            ok=auto_ok,
-                            duration_ms=auto_ms,
-                        )
-                        tool_calls.append(auto_record)
-                        _stage_ms(
-                            "tool_execute", "ok" if auto_ok else "failed",
-                            auto_record.duration_ms, 1, "tool=agent_registry",
-                        )
-                        trace.append({
-                            "node": "tool_execute",
-                            "tool": "agent_registry",
-                            "ok": auto_ok,
-                            "duration_ms": auto_record.duration_ms,
-                            "auto_precheck": True,
-                        })
-                        raw_auto = scan_and_frame_tool_result(
-                            json.dumps(auto_result, ensure_ascii=False)[:2400],
-                            tool_name="agent_registry",
-                        )
-                        messages.append({
-                            "role": "tool",
-                            "tool_call_id": auto_call_id,
-                            "name": "agent_registry",
-                            "content": raw_auto,
-                        })
-                        return auto_result
 
                     if not precheck_done:
                         has_registry_list = any(

@@ -2693,5 +2693,42 @@ def test_agent_ops_description_guides_health_action_choice() -> None:
     assert len(enum) == len(set(enum))
 
 
+def test_reconcile_action_rewrites_failed_run_list_summary_to_run_list() -> None:
+    """用户明确要失败运行列表而模型误选 run_summary 时，执行前改成 run_list + failed。"""
+    args = {"action": "run_summary", "days": 7, "limit": 15, "sessionId": "s1"}
+    out = ops_module.reconcile_action_for_prompt(
+        args, "列一下最近失败的运行有哪些。直接查，不要编造。"
+    )
+    assert out == {
+        "action": "run_list",
+        "runStatus": "failed",
+        "limit": 15,
+        "sessionId": "s1",
+    }
+    # 不改入参，调用方原参数保留
+    assert args["action"] == "run_summary"
+
+
+def test_reconcile_action_keeps_real_summary_request() -> None:
+    """真正要汇总统计时不能误改成列表。"""
+    for prompt in (
+        "最近 7 天运行情况汇总一下，成功率多少？",
+        "最近一共运行了多少次，失败率怎么样？",
+        "最近干得怎么样，平均耗时多少？",
+    ):
+        args = {"action": "run_summary", "days": 7}
+        assert ops_module.reconcile_action_for_prompt(args, prompt) == args
+
+
+def test_reconcile_action_adds_single_status_to_existing_run_list() -> None:
+    """模型已选对 run_list 但漏了状态筛选时，按原话补 runStatus；歧义不猜。"""
+    assert ops_module.reconcile_action_for_prompt(
+        {"action": "run_list"}, "列出最近取消的运行"
+    ) == {"action": "run_list", "runStatus": "canceled"}
+    assert ops_module.reconcile_action_for_prompt(
+        {"action": "run_list"}, "列出最近成功和失败的运行"
+    ) == {"action": "run_list"}
+
+
 
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

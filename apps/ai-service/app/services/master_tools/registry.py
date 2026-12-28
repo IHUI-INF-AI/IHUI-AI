@@ -25,6 +25,7 @@ from ...core.internal_ticket import (
 )
 from ...core.tool_argument_hygiene import is_blank_tool_value as _is_blank_tool_value
 from .. import master_undo
+from ..prompt_registry import DEFAULT_PROMPTS
 
 TOOL_NAME = "agent_registry"
 
@@ -131,7 +132,8 @@ DESCRIPTION = (
     "（done 已办 / pending_approval 待用户确认 / failed 失败）；batch 里 delete 没带 precheckToken 会先自动预检，"
     # 2026-12-28：把模型最爱踩的保护边界写进工具描述（实测默认免费模型仍直接调 disable/delete 试错）
     "但总管本人是常驻主智能体，不能停用也不能删除，用户要求停用总管本人时直接拒绝并说明，不要调用 disable/delete 试错；"
-    "系统内置定义不能删除，用户要求删内置定义时先调 precheck_delete（会返回 AGENT_PROTECTED 拦截原因）再如实说明，不要直接调 delete 试错。"
+    "系统内置定义不能删除，用户要求删内置定义时先调 precheck_delete"
+    "（会返回带「内置保护」阻断项的成功预检报告，不是找不到）再如实说明，不要直接调 delete 试错。"
     "能删的逐只生成审批，有阻断项或失败的逐项点名，不跳过确认。"
     "模型只给 id 或中文名、漏 ifVersion 时，工具会自动解析目标并补当前版本再提交，不必先手动查版本；"
     "rollback 漏 targetVersion 时默认回滚到当前版本的上一版；"
@@ -164,6 +166,54 @@ _VERSION_REQUIRED_ACTIONS = frozenset(("disable", "enable", "update", "rollback"
 # 2026-12-28：默认模型把「总管本人」当普通 displayName 传给 API，得到 AGENT_NOT_FOUND
 # 后不会转译成「总管常驻不可停用」。在工具层直接识别并返回保护语义，避免误导。
 _PROTECTED_MASTER_ALIASES = frozenset(("总管本人", "总管"))
+# 2026-12-28 实测：本地/新库里系统内置定义可能尚未落表，但「前端开发专家」这类
+# 内置角色仍在 orchestrator 默认注册表里真实存在。删除/停用/预检按中文名找不到
+# 数据库定义时，回落到内置角色清单给出「内置保护」而不是「找不到」。
+_BUILTIN_PROTECTED_ACTIONS = frozenset(("disable", "delete", "precheck_delete"))
+
+
+def _normalize_builtin_ref(value: str) -> str:
+    return (
+        re.sub(r"[\s_\-—–·.、，,/\\:：]+", "", str(value or "").strip().lower())
+        .replace("developer", "dev")
+    )
+
+
+def _builtin_agent_label(ref: str) -> str | None:
+    """按内置角色机器名/中文简称/完整描述匹配，命中返回给人看的中文名。"""
+    raw = str(ref or "").strip()
+    if not raw:
+        return None
+    short = re.split(r"[:：]", raw, maxsplit=1)[0].strip()
+    targets = {_normalize_builtin_ref(raw), _normalize_builtin_ref(short)}
+    targets.discard("")
+    if not targets:
+        return None
+    for name, info in DEFAULT_PROMPTS.items():
+        description = str(info.get("description") or "").strip()
+        label = re.split(r"[:：]", description, maxsplit=1)[0].strip() or name
+        aliases = {_normalize_builtin_ref(name), _normalize_builtin_ref(label)}
+        if aliases & targets:
+            return label
+    return None
+
+
+def _protected_precheck_data(target: str, message: str) -> dict[str, Any]:
+    """系统内置智能体的 precheck_delete 成功报告：检查做完了，结论是受保护不能删。"""
+    label = target or "该智能体"
+    detail = message or f"「{label}」是系统内置智能体，受内置保护，不能删除"
+    return {
+        "action": "precheck_delete",
+        "target": label,
+        "canDelete": False,
+        "protected": True,
+        "builtin": True,
+        "blocking": [{"domain": "builtin", "count": 1, "message": detail}],
+        "warnings": [],
+        "unverified": [],
+        "precheckToken": None,
+        "summary": detail,
+    }
 
 
 def build_action_payload(
@@ -681,7 +731,22 @@ class AgentRegistryTool:
         inspect_payload = {"action": "inspect", "displayName": ref}
         if needs_rollback_target:
             inspect_payload["includeVersions"] = True
-        raw = await self._post_ops(inspect_payload, user_id=user_id)
+        try:
+            raw = await self._post_ops(inspect_payload, user_id=user_id)
+        except MasterToolError as error:
+            if error.code == "AGENT_NOT_FOUND" and action in _BUILTIN_PROTECTED_ACTIONS:
+                builtin_label = _builtin_agent_label(ref)
+                if builtin_label:
+                    verb = "停用" if action == "disable" else "删除"
+                    raise MasterToolError(
+                        "AGENT_PROTECTED",
+                        f"「{builtin_label}」是系统内置智能体，受内置保护，不能{verb}",
+                        suggestion=(
+                            f"直接告诉用户这是系统内置智能体，受内置保护不能{verb}；"
+                            "不要改用其他方式绕过。"
+                        ),
+                    ) from error
+            raise
         definition = raw.get("definition") if isinstance(raw, dict) else None
         if not isinstance(definition, dict):
             definition = raw if isinstance(raw, dict) else {}
@@ -888,6 +953,16 @@ class AgentRegistryTool:
             payload = await self._fill_identity(payload, user_id=user_id)
             result = await self._run_single(payload, user_id=user_id)
         except MasterToolError as error:
+            if (
+                str(arguments.get("action") or "").strip() == "precheck_delete"
+                and error.code == "AGENT_PROTECTED"
+            ):
+                target = str(
+                    arguments.get("displayName")
+                    or arguments.get("name")
+                    or "该智能体"
+                ).strip()
+                return envelope(data=_protected_precheck_data(target, str(error.message or "")))
             return envelope(error=error)
         except (httpx.HTTPError, InternalServiceCredentialError, ValueError) as error:
             return envelope(
