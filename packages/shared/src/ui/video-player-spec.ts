@@ -101,6 +101,12 @@ export const VP_TRACK_HEIGHT_PX = 4
 /** 进度条命中行的可见高度(RN 原 `h-1.5` = 6)。只作为命中补差的被减数,小程序无自绘进度条。 */
 export const VP_PROGRESS_ROW_HEIGHT_PX = 6
 
+/** 错误文案字号(逻辑 px,原端内 Tailwind `text-sm` = 14);共享播放器核与 RN/小程序同吃一档。 */
+export const VP_ERROR_FONT_PX = 14
+
+/** 错误文案横向留白(逻辑 px,原端内 Tailwind `px-4` = 16);共享播放器核唯一取数点。 */
+export const VP_ERROR_TEXT_PADDING_PX = 16
+
 // 规则 2「命中块 ≥44」已由 hitSlop 出口承担(VP_CONTROL_BUTTON_HIT_SLOP_PX /
 // VP_PROGRESS_BAR_HIT_SLOP_PX;小程序侧由原生控件 chrome 自证)——2026-10-27 撤零消费出口 VP_CONTROL_HIT_PX。
 

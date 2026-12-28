@@ -3,22 +3,19 @@
     "DrawerComponent": 16,
     "InputArea": 19,
     "ModelConfigDialog": 6,
-    "ModelList": 7,
-    "VideoPlayer": 5
+    "ModelList": 7
   },
   "radiusCounts": {
     "DrawerComponent": 2,
     "InputArea": 3,
     "ModelConfigDialog": 3,
-    "ModelList": 1,
-    "VideoPlayer": 0
+    "ModelList": 1
   },
   "elementRadiusCounts": {
     "DrawerComponent": 0,
     "InputArea": 0,
     "ModelConfigDialog": 0,
-    "ModelList": 0,
-    "VideoPlayer": 0
+    "ModelList": 0
   },
   "webCounts": {
     "BusinessFormCard": 1,
@@ -372,76 +369,6 @@
           "kind": "element-absent",
           "element": "模型配置行内图标字形 12",
           "reason": "2026-12-22:RN 图标已统一走 ICON_SIZES 共享图标档,不再取本档;小程序仍按本档缩放行内图标。",
-          "until": "2027-03-27"
-        }
-      ],
-      "until": "2027-03-27"
-    },
-    "VideoPlayer": {
-      "reason": "小程序用原生 <Video controls>(实测控件相关引用 3 处),RN 自绘浮层控制条 ⇒ 4/6/8/12/16 全属 RN 自绘 chrome 的档,小程序根本没有这些节点。",
-      "singleEndTiers": [
-        {
-          "tier": "VP_OVERLAY_PADDING_PX",
-          "side": "rn",
-          "kind": "element-absent",
-          "element": "自绘浮层控制条内边距 12",
-          "reason": "小程序走原生 <Video controls>,播放/进度/全屏都是微信 chrome,端上没有自绘控制条;这一档在小程序端无处落点。",
-          "until": "2027-03-27"
-        },
-        {
-          "tier": "VP_CONTROL_GAP_PX",
-          "side": "rn",
-          "kind": "element-absent",
-          "element": "自绘控制条元素间距 8",
-          "reason": "同上:自绘控制条整层只存在于 RN(与 web 自绘 chrome 同形)。",
-          "until": "2027-03-27"
-        },
-        {
-          "tier": "VP_LABEL_FONT_PX",
-          "side": "rn",
-          "kind": "element-absent",
-          "element": "浮层时间/按钮标签字号 12",
-          "reason": "原生 chrome 里没有这两个自绘文本节点,补字号等于补节点。",
-          "until": "2027-03-27"
-        },
-        {
-          "tier": "VP_TRACK_HEIGHT_PX",
-          "side": "rn",
-          "kind": "element-absent",
-          "element": "进度条轨道粗细 4",
-          "reason": "自绘进度条只存在于 RN;小程序进度条是原生控件内部 chrome,没有可喂的盒。",
-          "until": "2027-03-27"
-        },
-        {
-          "tier": "VP_PROGRESS_ROW_HEIGHT_PX",
-          "side": "rn",
-          "kind": "element-absent",
-          "element": "进度条命中行可见高 6",
-          "reason": "同上:命中行是自绘进度条的补差被减数,小程序无自绘进度条。",
-          "until": "2027-03-27"
-        },
-        {
-          "tier": "VP_STAGE_ASPECT",
-          "side": "rn",
-          "kind": "cross-file-consumption",
-          "element": "舞台宽高比 16:9",
-          "reason": "两端共用同一份单一源,但小程序经 vpStageHeightRpx() 取它的 rpx 投影,文本上不直接引本常数 ⇒ 呈现为单侧引用。门只读 px 档,比例档压根不进 SL,故这是引用形态而不是缺口。",
-          "until": "2027-03-27"
-        },
-        {
-          "tier": "VP_CONTROL_BUTTON_HIT_SLOP_PX",
-          "side": "rn",
-          "kind": "element-absent",
-          "element": "文字按钮 hitSlop(上下 10 / 左右 4)",
-          "reason": "RN 的命中扩张通道;小程序命中区由原生控件 chrome 自证,端上没有可写的 hitSlop。门不解析对象型档,故不在 SL 读数里。",
-          "until": "2027-03-27"
-        },
-        {
-          "tier": "VP_PROGRESS_BAR_HIT_SLOP_PX",
-          "side": "rn",
-          "kind": "element-absent",
-          "element": "进度条 hitSlop(上下 19 / 左右 8)",
-          "reason": "同 VP_CONTROL_BUTTON_HIT_SLOP_PX。",
           "until": "2027-03-27"
         }
       ],

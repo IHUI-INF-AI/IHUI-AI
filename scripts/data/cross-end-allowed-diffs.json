@@ -71,16 +71,6 @@
       "count": 1,
       "reason": "小程序端已恢复维护(2026-12-24 李总定案),ModelList 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界暂登记,到期前须逐档收敛;不得再按弃用端豁免",
       "evidence": "2026-12-12 门 128 全量档 AD 清单实测:apps/miniapp-taro/src/components/ModelList.tsx 与同名 Web/RN 腿比对 1 处差异"
-    },
-    {
-      "component": "VideoPlayer",
-      "key": "geometry",
-      "platform": "miniapp",
-      "owner": "李春川",
-      "expires": "2027-03-31",
-      "count": 5,
-      "reason": "小程序端已恢复维护(2026-12-24 李总定案),VideoPlayer 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界暂登记,到期前须逐档收敛;不得再按弃用端豁免",
-      "evidence": "2026-12-12 门 128 全量档 AD 清单实测:apps/miniapp-taro/src/components/VideoPlayer.tsx 与同名 Web/RN 腿比对 5 处差异"
     }
   ]
 }
