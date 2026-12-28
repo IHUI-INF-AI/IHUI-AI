@@ -165,7 +165,9 @@ vi.mock('next-intl', async () => {
 vi.mock('@/lib/path-labels', () => ({
   resolvePathLabelSpec: (pathname: string) => {
     if (!pathname || pathname === '/') return { ns: 'nav', key: 'home' }
-    if (pathname.startsWith('/docs/')) return { ns: 'docs', key: 'detail' }
+    if (pathname.startsWith('/docs/') || pathname.startsWith('/en/docs/')) {
+      return { ns: 'docs', key: 'detail' }
+    }
     return null
   },
   resolvePathIcon: (_pathname: string) => null,
@@ -517,6 +519,36 @@ describe('TagsView 视觉守门', () => {
       ),
       '标签标题应带完整 title 便于截断时悬停查看',
     ).toBe(true)
+  })
+
+  it('同名动态标签末段相同(如多语言路径前缀)时自动加长到父级路径以继续区分', () => {
+    act(() => {
+      useTagsViewStore.getState().addTag({ path: '/docs/guide' })
+      useTagsViewStore.getState().addTag({ path: '/en/docs/guide' })
+    })
+    const { container } = render(<TagsView />)
+    const a = container.querySelector('a[href="/docs/guide"]')
+    const b = container.querySelector('a[href="/en/docs/guide"]')
+    expect(a).not.toBeNull()
+    expect(b).not.toBeNull()
+    expect(a!.textContent).toContain('docs/guide')
+    expect(b!.textContent).toContain('en/docs/guide')
+    expect(a!.textContent).not.toBe(b!.textContent)
+  })
+
+  it('同名动态标签末段截断后仍重名时追加确定性序号兜底', () => {
+    const sharedTail = '1234567890abcdef'
+    act(() => {
+      useTagsViewStore.getState().addTag({ path: `/docs/article-a-${sharedTail}` })
+      useTagsViewStore.getState().addTag({ path: `/docs/article-b-${sharedTail}` })
+    })
+    const { container } = render(<TagsView />)
+    const links = Array.from(container.querySelectorAll('a')).filter((a) =>
+      (a.getAttribute('href') ?? '').startsWith('/docs/article-'),
+    )
+    const texts = links.map((a) => a.textContent ?? '')
+    expect(texts.every((text) => text.includes('文档详情'))).toBe(true)
+    expect(new Set(texts).size, '截断后也必须能区分').toBe(2)
   })
 
   it('同一动态路由只有一个实例时不追加路径短标识', () => {
