@@ -264,7 +264,7 @@ export function DebugPanel() {
   const spinner = <Loading iconOnly size="md" className="h-3.5 w-3.5" />
 
   return (
-    <div className="flex w-72 shrink-0 flex-col bg-muted/20">
+    <div className="flex w-[min(18rem,48%)] min-w-0 shrink-0 flex-col bg-muted/20">
       <div className="flex items-center gap-1 px-2 py-1.5">
         <Button
           variant="bare"
