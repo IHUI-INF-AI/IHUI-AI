@@ -333,10 +333,35 @@ def _voice_direct_timing() -> tuple[float, float, float]:
         return value if value > 0 else default
 
     return (
-        _positive("voice_direct_first_timeout_seconds", 5.5),
-        _positive("voice_direct_idle_timeout_seconds", 10.0),
+        _positive("voice_direct_first_timeout_seconds", 3.6),
+        _positive("voice_direct_idle_timeout_seconds", 2.5),
         _positive("voice_direct_deadline_seconds", 12.0),
     )
+
+
+class _DirectStreamStalled(RuntimeError):
+    """直连模型首字已到但流式中途停顿超过空闲阈值,调用方应尝试后续候选续写。"""
+
+
+def _drop_continuation_overlap(base: str, cont: str) -> str:
+    """去掉续写开头与已说内容末尾重复的部分,避免用户听到重复的半句话。"""
+    max_overlap = min(len(base), len(cont), 24)
+    for size in range(max_overlap, 0, -1):
+        if base.endswith(cont[:size]):
+            return cont[size:]
+    return cont
+
+
+def _continuation_messages(messages: list[dict[str, str]], said: str) -> list[dict[str, str]]:
+    """给续写模型拼上下文:已有对话 + 已说出的半段回答 + 只续写不重复的指令。"""
+    return [
+        *messages,
+        {"role": "assistant", "content": said},
+        {
+            "role": "user",
+            "content": "请紧接着你刚才没说完的话继续说完，保持上下文和语气连贯，不要重复已经说过的内容，只输出后续正文。",
+        },
+    ]
 
 
 async def _stream_direct_model(
@@ -347,7 +372,7 @@ async def _stream_direct_model(
     idle_timeout: float,
     deadline: float,
 ):
-    """消费单个模型的流式正文:首字超时向上抛(换下一候选),段间停顿则收尾。"""
+    """消费单个模型的流式正文:首字超时向上抛(换下一候选),段间停顿抛可续写异常。"""
     from app.core import llm_direct
 
     if deadline - time.monotonic() <= 0.05:
@@ -379,11 +404,13 @@ async def _stream_direct_model(
                 if first:
                     raise
                 logger.warning(
-                    "[voice-stream] 直连模型 %s 流式停顿超过 %.1f 秒,按已吐内容收尾",
+                    "[voice-stream] 直连模型 %s 流式停顿超过 %.1f 秒,尝试后续候选续写",
                     model or "默认模型",
                     idle_timeout,
                 )
-                return
+                raise _DirectStreamStalled(
+                    f"流式停顿超过 {idle_timeout:.1f} 秒"
+                ) from None
             if not piece:
                 continue
             first = False
@@ -488,6 +515,79 @@ async def _direct_stream(
     first_timeout, idle_timeout, deadline_seconds = _voice_direct_timing()
     deadline = time.monotonic() + deadline_seconds
     chain: list[str | None] = [primary_model, *fallback_models]
+
+    async def _continue_after_stall(start_idx: int):
+        """首字后停顿:让后续候选接着已说内容续写,不把用户晾在十秒静默里。"""
+        for cont_idx in range(start_idx + 1, len(chain)):
+            cont_model = chain[cont_idx]
+            if cont_model is not None:
+                try:
+                    if not llm_direct.available(cont_model):
+                        continue
+                except Exception:  # noqa: BLE001 - 候选探测失败直接跳过
+                    continue
+            if deadline - time.monotonic() <= 0.1:
+                return
+            base_text = "".join(parts)
+            cont_messages = _continuation_messages(messages, base_text)
+            before = len(parts)
+            overlap_buf = ""
+            flushed = False
+            remaining = max(0.1, deadline - time.monotonic())
+            cont_label = cont_model or "默认模型"
+            try:
+                async for piece in _stream_direct_model(
+                    cont_messages,
+                    cont_model,
+                    first_timeout=min(first_timeout, remaining),
+                    idle_timeout=idle_timeout,
+                    deadline=deadline,
+                ):
+                    if not piece:
+                        continue
+                    if not flushed:
+                        overlap_buf += piece
+                        if len(overlap_buf) < 12:
+                            continue
+                        cleaned = _drop_continuation_overlap(base_text, overlap_buf)
+                        overlap_buf = ""
+                        flushed = True
+                        if cleaned:
+                            parts.append(cleaned)
+                            yield cleaned
+                    else:
+                        parts.append(piece)
+                        yield piece
+                if not flushed and overlap_buf:
+                    cleaned = _drop_continuation_overlap(base_text, overlap_buf)
+                    if cleaned:
+                        parts.append(cleaned)
+                        yield cleaned
+                if len(parts) > before:
+                    return
+                logger.warning(
+                    "[voice-stream] 续写模型 %s 返回空正文，尝试下一候选", cont_label
+                )
+            except asyncio.CancelledError:
+                raise
+            except _DirectStreamStalled as e2:
+                if not flushed and overlap_buf:
+                    cleaned = _drop_continuation_overlap(base_text, overlap_buf)
+                    if cleaned:
+                        parts.append(cleaned)
+                        yield cleaned
+                logger.warning(
+                    "[voice-stream] 续写模型 %s 再次停顿: %s", cont_label, e2
+                )
+            except Exception as e2:  # noqa: BLE001 - 续写候选失败就试下一候选
+                if not flushed and overlap_buf:
+                    cleaned = _drop_continuation_overlap(base_text, overlap_buf)
+                    if cleaned:
+                        parts.append(cleaned)
+                        yield cleaned
+                logger.warning("[voice-stream] 续写模型 %s 失败: %s", cont_label, e2)
+        return
+
     for idx, model in enumerate(chain):
         if idx > 0 and model is not None:
             try:
@@ -517,6 +617,13 @@ async def _direct_stream(
             logger.warning("[voice-stream] 直连模型 %s 返回空正文，尝试下一候选", label)
         except asyncio.CancelledError:
             raise
+        except _DirectStreamStalled as e:
+            logger.warning(
+                "[voice-stream] 直连模型 %s %s，用后续候选续写", label, e
+            )
+            async for piece in _continue_after_stall(idx):
+                yield piece
+            break
         except Exception as e:  # noqa: BLE001 - 单候选失败即换下一候选,不让用户白等
             if parts:
                 logger.warning(
@@ -866,6 +973,23 @@ async def _warm_engines() -> None:
         logging.getLogger(__name__).debug("[voice-stream] 前缀缓存预热失败", exc_info=True)
 
 
+_EDGE_TTS_TIMEOUT_SECONDS = float(os.environ.get("VOICE_EDGE_TTS_TIMEOUT") or "4")
+
+
+async def _edge_tts_bytes(text: str, voice: str) -> bytes:
+    """网络回落合成(edge-tts),单独成函数便于加总时限。"""
+    import edge_tts
+
+    communicate = edge_tts.Communicate(text, voice=voice)
+    chunks: list[bytes] = []
+    async for chunk in communicate.stream():
+        if chunk.get("type") == "audio":
+            chunks.append(chunk["data"])
+    if not chunks:
+        raise RuntimeError("edge-tts 未返回音频数据")
+    return b"".join(chunks)
+
+
 async def _tts(text: str, voice: str) -> bytes:
     """单段文本 → 音频字节。优先本地 piper(热态首块 42~150 毫秒),失败回落 edge-tts。
 
@@ -896,16 +1020,21 @@ async def _tts(text: str, voice: str) -> bytes:
             logging.getLogger(__name__).warning(
                 "[voice-stream] piper 合成失败,回落 edge-tts", exc_info=True
             )
-    import edge_tts
+    # 回落网络合成也要有总时限:生产网络慢时 edge-tts 单段可拖 20 秒,
+    # 宁可这一段只显示字幕也不让整场对话被拖进长时间空白。
+    try:
+        return await asyncio.wait_for(
+            _edge_tts_bytes(text, voice), timeout=_EDGE_TTS_TIMEOUT_SECONDS
+        )
+    except asyncio.TimeoutError:
+        import logging
 
-    communicate = edge_tts.Communicate(text, voice=voice)
-    chunks: list[bytes] = []
-    async for chunk in communicate.stream():
-        if chunk.get("type") == "audio":
-            chunks.append(chunk["data"])
-    if not chunks:
-        raise RuntimeError("edge-tts 未返回音频数据")
-    return b"".join(chunks)
+        logging.getLogger(__name__).warning(
+            "[voice-stream] edge-tts 回落超时(%.1f 秒),跳过本段音频: %s",
+            _EDGE_TTS_TIMEOUT_SECONDS,
+            text[:20],
+        )
+        return b""
 
 
 async def _new_thread(user_id: str, role_id: int) -> str:

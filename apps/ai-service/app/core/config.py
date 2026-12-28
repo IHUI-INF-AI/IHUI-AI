@@ -126,8 +126,8 @@ class Settings(BaseSettings):
     # 后面的候选按顺序快速切换,每个候选只等 first 秒首字,总等待不超过 deadline 秒。
     voice_direct_model: str = ""
     voice_direct_fallback_models: str = ""
-    voice_direct_first_timeout_seconds: float = 5.5
-    voice_direct_idle_timeout_seconds: float = 10.0
+    voice_direct_first_timeout_seconds: float = 3.6
+    voice_direct_idle_timeout_seconds: float = 2.5
     voice_direct_deadline_seconds: float = 12.0
     voice_engine_fallback_timeout_seconds: float = 8.0
     # 总管默认档专用腿（2026-12-21 补齐声明）：此前 .env 虽写了 MASTER_CHAT_MODEL，

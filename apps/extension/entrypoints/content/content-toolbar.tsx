@@ -65,7 +65,7 @@ export class ContentToolbar {
   /** 获取工具栏 DOM 节点(单例,首次创建后缓存 refs) */
   getRefs(): ToolbarRefs {
     if (this.refs) return this.refs
-    this.injectStyle(this.doc)
+    this.ensureStyles(this.doc)
     const existing = this.doc.getElementById(TOOLBAR_ID) as HTMLDivElement | null
     if (existing) {
       this.refs = {
@@ -224,22 +224,19 @@ export class ContentToolbar {
     const b = this.doc.createElement('button')
     b.dataset.act = act
     b.type = 'button'
-    b.style.cssText = [
-      'appearance:none',
-      'background:transparent',
-      'color:inherit',
-      'border:1px solid var(--color-line-selected)',
-      `border-radius:${RADIUS_CSS_PX.md}`,
-      'padding:4px 8px',
-      'font:inherit',
-      'cursor:pointer',
-      'transition:background-color 120ms ease, color 120ms ease, border-color 120ms ease',
-    ].join(';')
+    // 外观统一由 ensureContentStyles 注入的共享规则提供(与右键查词弹层按钮同一组选择器),
+    // 不在脚本节点上再挂第二份内联按钮样式。
     return b
   }
 
-  private injectStyle(doc: Document): void {
-    if (doc.getElementById(STYLE_ID)) return
+  private ensureStyles(doc: Document): void {
+    ensureContentStyles(doc)
+  }
+}
+
+/** 注入内容脚本自身样式:工具栏与右键查词弹层共用同一张样式表和同一组按钮规则。 */
+export function ensureContentStyles(doc: Document): void {
+  if (doc.getElementById(STYLE_ID)) return
     const style = doc.createElement('style')
     style.id = STYLE_ID
     // 严格遵守 §4:无胶囊圆角,无渐变,无 border 分割线;hover 用 subtle 颜色变化
@@ -288,18 +285,38 @@ export class ContentToolbar {
       }
       .ihui-tx { animation: ihui-tx-fade 240ms ease-out; }
       @keyframes ihui-tx-fade { from { opacity: 0; transform: translateY(-2px); } to { opacity: 1; transform: translateY(0); } }
-      #${TOOLBAR_ID} button:hover {
+      #${TOOLBAR_ID} button,
+      .ihui-ctx-popup .ihui-ctx-btn {
+        appearance: none;
+        background: transparent;
+        color: var(--color-foreground);
+        border: 1px solid var(--color-line-selected);
+        border-radius: ${RADIUS_CSS_PX.md};
+        padding: 4px 8px;
+        font: inherit;
+        cursor: pointer;
+        transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+      }
+      #${TOOLBAR_ID} button:hover,
+      .ihui-ctx-popup .ihui-ctx-btn:hover {
         background: var(--color-accent) !important;
         color: var(--color-accent-foreground) !important;
         border-color: var(--color-line-container) !important;
       }
-      #${TOOLBAR_ID} button:active {
+      #${TOOLBAR_ID} button:active,
+      .ihui-ctx-popup .ihui-ctx-btn:active {
         background: var(--color-accent-strong) !important;
         transform: scale(0.96);
       }
-      #${TOOLBAR_ID} button:focus-visible {
+      #${TOOLBAR_ID} button:focus-visible,
+      .ihui-ctx-popup .ihui-ctx-btn:focus-visible {
         outline: 2px solid var(--color-info);
         outline-offset: 1px;
+      }
+      #${TOOLBAR_ID} button:disabled,
+      .ihui-ctx-popup .ihui-ctx-btn:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
       }
       .ihui-ctx-popup {
         position: fixed;
@@ -347,26 +364,11 @@ export class ContentToolbar {
         display: flex;
         gap: 6px;
       }
-      .ihui-ctx-popup .ihui-ctx-btn {
-        appearance: none;
-        background: transparent;
-        color: var(--color-foreground);
-        border: 1px solid var(--color-line-selected);
-        border-radius: ${RADIUS_CSS_PX.md};
-        padding: 3px 8px;
-        font: inherit;
-        cursor: pointer;
-        transition: background-color 120ms ease;
-      }
-      .ihui-ctx-popup .ihui-ctx-btn:hover {
-        background: var(--color-accent);
-      }
       @keyframes ihui-ctx-pop {
         from { opacity: 0; transform: translateY(-4px) scale(0.98); }
         to { opacity: 1; transform: translateY(0) scale(1); }
       }
     `
-    ;(doc.head || doc.documentElement).appendChild(style)
-  }
+  ;(doc.head || doc.documentElement).appendChild(style)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
