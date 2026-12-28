@@ -550,4 +550,13 @@ def test_gateway_emit_carries_config_id(monkeypatch: pytest.MonkeyPatch) -> None
         billing_user_id=USER_UUID, model="stepfun/step-3", provider="stepfun", status="success"
     )
     assert [f.config_id for f in seen] == [77, None]
+
+
+async def test_success_zero_usage_logs_exact_zero_cost() -> None:
+    """成功但零 token 的空调用：成本精确为 0，不能记成未知成本(NULL)。"""
+    pool = FakePool()
+    fields = _fields(usage={"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}, cost_usd=None, cost_source=None)
+    assert await persist_llm_call_log(fields, pool=pool, raw_optout_lookup=_no_optout)
+    _sql, args = pool.recorder["executions"][0]
+    assert args[17] == "0.0"
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

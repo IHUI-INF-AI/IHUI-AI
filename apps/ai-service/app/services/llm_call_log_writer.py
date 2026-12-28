@@ -355,6 +355,15 @@ def build_metadata(fields: LlmCallLogFields) -> dict[str, Any]:
 def _cost_cents(fields: LlmCallLogFields) -> float | None:
     if fields.status != "success":
         return 0.0
+    usage = fields.usage if isinstance(fields.usage, dict) else {}
+    total_tokens = (
+        _as_non_negative_int(usage.get("prompt_tokens"))
+        + _as_non_negative_int(usage.get("completion_tokens"))
+    )
+    # 成功但零 token：没有发生任何上游 token 消耗，成本精确为 0；
+    # 写 0 而不是 NULL，避免经营大屏把这类空成功调用误算成“未知成本”。
+    if total_tokens == 0 and _as_non_negative_int(usage.get("total_tokens")) == 0:
+        return 0.0
     if fields.cost_usd is None:
         return None
     return round(float(fields.cost_usd) * 100.0, 6)

@@ -942,6 +942,10 @@ def _estimate_cost_usd(model: str, usage: dict[str, Any] | None) -> float | None
     不记。带前缀的裸名(如 gpt-4o)命中模型级价目,不受这条影响。
     """
     usage = usage or {}
+    # 零成本免 key 的免费路由（如 pollinations/llm7/aihorde）调用本身不花钱，
+    # 必须留下“明确 0 元”的成本痕迹，不能因为没有价目表记录成未知成本 NULL。
+    if _is_zero_cost_model(model):
+        return 0.0
     provider = _metrics_provider(model)
     if provider == "unknown" and not is_model_price_known(model):
         return None
