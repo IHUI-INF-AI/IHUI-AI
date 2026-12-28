@@ -242,5 +242,36 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     expect(sourceEditor).not.toContain("flex: '0 0 280px'")
     expect(inspector).not.toContain("flex: '0 0 280px'")
   })
+
+  it('⑯ 远程页两个工作区浮层(体检/常用命令)portal 进工作区卡片并走层级令牌,不再挂 body 用 z-40/z-50 视口定位', () => {
+    const tuneup = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'remote', 'RemoteTuneupPanel.tsx'),
+      'utf8',
+    )
+    const commands = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'remote', 'RemoteCommandsPanel.tsx'),
+      'utf8',
+    )
+    const layer = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'lib', 'workspace-fixed-layer.ts'),
+      'utf8',
+    )
+    // 单一真相源:统一由 workspacePortalHost() 找 [data-workspace-card] 作 portal 宿主
+    expect(layer).toContain('export function workspacePortalHost')
+    expect(layer).toContain("querySelector<HTMLElement>('[data-workspace-card]')")
+    for (const [name, src] of [
+      ['RemoteTuneupPanel', tuneup],
+      ['RemoteCommandsPanel', commands],
+    ] as const) {
+      expect(src, `${name} 未用 workspacePortalHost`).toContain('workspacePortalHost()')
+      expect(src, `${name} 仍 portal 到 document.body`).not.toMatch(
+        /createPortal\([\s\S]*?document\.body/,
+      )
+      expect(src, `${name} 仍写 z-40/z-50 魔数`).not.toMatch(/(?<![\w-])z-(40|50)(?![\w-])/)
+      expect(src, `${name} 未用层级令牌 z-overlay`).toContain('z-overlay')
+      expect(src, `${name} 宽度未按卡片收敛`).toContain('max-w-[calc(100%-3rem)]')
+      expect(src, `${name} 仍用视口高度单位 vh`).not.toContain('vh]')
+    }
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
