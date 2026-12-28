@@ -9603,6 +9603,15 @@ pub fn run() {
             let _ = app;
             startup_trace("setup-end");
             mark_external_urls_ready_and_drain(app.handle());
+            // 2026-12-28(外链秒开续):看门狗 `--minimized` 常驻后台时，把首个停靠标签的
+            // 宿位/WebView2 控制器提前在后台备好(只备空白页，不占用户标签位、不显示)；
+            // 用户这时点外链直接接管已建好的控制器导航，省掉点击路径上最贵的 add_child。
+            if start_hidden
+                && !home_wallpaper_on
+                && crate::default_browser::url_from_args(&launch_args).is_none()
+            {
+                crate::embedded_browser_dock::schedule_idle_external_prewarm(app.handle().clone());
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

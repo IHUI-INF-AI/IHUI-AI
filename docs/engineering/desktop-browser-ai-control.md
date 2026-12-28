@@ -936,4 +936,34 @@ P3 72 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p3.json` / `
 - `ihui://` 深链回归:运行中系统 `Start-Process 'ihui://sso?sso_code=smoke_invalid_test_20261228'` → 日志 `[deep-link] 单实例转发:第二实例 argv 携带 1 条深链`、`本次 1 条:直投 1 / 入队 0 / 重复跳过 0 / 队列现有 0`,应用存活;停靠标签 `on_navigation` 拦截 `ihui://sso|oauth|auth` 仍在代码中,无有效 code 时不做真实登录。
 - 本轮真实系统屏幕捕获(DPI 感知,3440×1440):`docs/benchmark-evidence/2026-12/desktop-external-url-fast-open-2026-12-28-final.png`(标签 `finalShot-134212929`,停靠浏览器地址栏与探针页真实可见,非示意图/旧图)。
 - 看门狗已恢复隐藏常驻(`store-keepalive-watchdog-loop.vbs` 进程 1 个,日志 13:43:25 拉起桌面保活);主 profile `Local Storage` 已从 `ls-backup-before-clean` 恢复 9 个文件。
+
+## 外链唤起三次压缩:隐藏常驻空白预暖标签接管(2026-12-28 再续)
+
+**目标**:看门狗 `--minimized` 常驻后台时,用户点系统链接不再点击瞬间新建 WebView2 控制器(前几轮实测点击路径 `add_child` 约 0.35~0.7s),直接接管一个已建好的空白停靠标签,把热态压到接近 Chrome 的秒开。
+
+**实现(在统一停靠浏览器链路内原地扩展,未另起第二套)**:
+- `embedded_browser_dock.rs`:新增 `PREWARM_NONE/CREATING/READY` 状态与 `DockState.prewarm_id`。`schedule_idle_external_prewarm` 仅在隐藏常驻启动(`start_hidden && !home_wallpaper_on && 无 URL 参数`)时 setup 末尾延迟 650ms 触发;确认没有真实标签后,在主线程用 `create_tab(..., background=true, prewarm=true)` 建一个 `about:blank` 隐藏宿位标签,不进标签条、不占标签位、不调用 `wv.hide()/set_tab_memory_low`。
+- 接管 `try_adopt_prewarmed_tab`:只对纯默认容器(序列化只含 `id/name/createdAt`)、默认桌面 UA、非移动版偏好站点走快路;把预暖标签提升为普通标签,复用原 WebView2 控制器,不新建宿位/控制器;定制容器或移动版站点自动回退原 `create_tab`。
+- 本轮定位并修掉三个导致接管失败/多耗时的点:① 初版误把 `site_mode_key(target).is_none()` 当纯默认站点判据,但 `site_mode_key` 对所有 http/https 都返回 `Some(host)` ⇒ 改为只拒绝 `site_mode_is_mobile` 为真的站点;② 接管后未标记站点桌面 UA 已应用,`page_load_finished` 再次写 UA 并 `reload` 整页 ⇒ 接管时直接 `mark_site_mode_applied(id,key,false,None)`,实测命中日志只剩单次加载、不再出现「站点…已切换为桌面版并重载」;③ 接管路径原先在亮窗前 `navigate`,父窗/主线程首次 `ShowWindow` 会挡住导航派发 ⇒ `can_adopt_prewarm` 命中时先完成接管与宿位显形,把导航排入主线程队列后再排队亮窗,目标页在亮窗等待期即发起加载。
+- `lib.rs`:setup 末尾在外链排队排出后按上述隐藏常驻条件调用 `schedule_idle_external_prewarm`;`close_tab` 同步清理 `prewarm_id` 并复位状态。
+
+**安装版部署**:壳 `D:\software\智汇AI\versions\1.40.9\ihui-app.exe` SHA256 `56B619A21CA49FF7C77AC72A972BE1C47C82984B08F2463D60AE1086E304FA10`(Launcher 仍为上轮 `487C5C92…`,默认浏览器关联未改)。
+
+**真实安装版端到端实测(系统 `Start-Process` 走默认浏览器关联 → 安装版 Launcher/壳 → 停靠标签探针 `inline-script`)**:
+| 场景 | 版本 | 端到端 | 关键分段(相对点击) |
+| --- | --- | --- | --- |
+| 热态隐藏常驻截图轮 `prewarmShot-165406308` | 本轮 56B619A2 | **161ms** | open-link-enter 72ms(Launcher+排队)→ 接管预暖 75ms(+3ms)→ 宿位显形 83ms(+8ms)→ 导航提交 83ms → 标签创建 92ms → 首脚本 161ms;单次加载(perf=75) |
+| 热态隐藏常驻 `prewarmWarm9000a` | 本轮 | **125ms** | open-link-enter 48ms,tag-created 73ms;ShowWindow 19+SetForeground 18=38ms |
+| 热态隐藏常驻 `prewarmWarm9000b` | 本轮 | 2052ms(同机噪声轮) | open-link-enter 447ms,tag-created 506ms(接管+30ms);主窗 `ShowWindow 660 + SetForegroundWindow 399 = 1083ms` 占住主线程,页面首脚本被拖到 2052ms |
+| 次热点击 `prewarmFixNav5000c/d` | 本轮 | 1574 / 2300ms | 点击时预暖刚完成且主页面仍在加载,首次显窗与主页面加载争抢 |
+| 启动早期点击 `prewarmNavFirst2500c` | 本轮 | 2985ms | 点击早于 650ms 预暖启动,按原路径 `add_child` 建控制器(预期回退) |
+| 上一轮同机隐藏常驻基线 | 2537859E | 1203~1474ms | 点击路径 `add_child` 835→1404ms |
+
+**解释与硬边界(诚实标注)**:低噪声、后台已完全预热时,本轮把隐藏常驻外链从上一轮 1203~1474ms 压到 **125~161ms**,达到与 Chrome 热态同量级(上轮 Chrome 热态对照 207ms),且点击路径不再新建 WebView2 控制器、不再整页重载;同时点击早于预暖完成时自动回退原路径,不造成功能回退。高噪声/机器繁忙或 Windows 前台竞争激烈时,主窗首次显示 `ShowWindow` 实测 655~660ms、`SetForegroundWindow` 可达 399ms,仍是剩余主要固定成本(属隐藏窗口首显/系统前台切换成本,已实测不能简单挪到建标签之后,否则停靠页加载更慢);这类样本仍会到 1.1~2.3s 且波动大。
+
+**SELFTEST/回归**:
+- 安装版编译 `Finished release profile [optimized] target(s) in 4m 08s`(opt-level=1)。
+- `prewarmShot` 日志:`隐藏常驻外链预暖完成 id=1 container=default` → `标签 1 接管外链预暖控制器导航 url=...` → `window-show ... 原生前景分段 show=34ms total=34ms`;注册表关联仍为 `"D:\software\智汇AI\智汇AI.exe" --ihui-url "%1"`,看门狗 1 个存活。
+- `ihui://sso|oauth|auth` 拦截与 `dispatch_deep_links` 代码未动;移动版站点/定制容器回退 `create_tab` 逻辑未动。
+- 本轮真实系统屏幕捕获(DPI 感知,2560×1440):`docs/benchmark-evidence/2026-12/desktop-external-url-prewarm-adopt-2026-12-28.png`(停靠浏览器标签标题「URL 打开测速探针」、地址栏 `http://127.0.0.1:18765/probe.html?tag=prewarmShot-165406308`、页面 tag 可见,非示意图)。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

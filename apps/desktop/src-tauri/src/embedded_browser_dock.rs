@@ -14,7 +14,7 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -12948,6 +12948,8 @@ struct DockState {
     child_keys: HashMap<u64, String>,
     /// 每个标签当前注册的容器全帧指纹脚本 id（WebView2 AddScriptToExecuteOnDocumentCreated）。
     fp_scripts: HashMap<u64, String>,
+    /// 隐藏常驻后台时预先建好、等待被首条外链接管的空白标签 id（background=true，不显示）。
+    prewarm_id: Option<u64>,
 }
 
 /// 停靠浏览器会话。所有标签都是 main 窗口的子 webview；`open=false` 只表示
@@ -20781,6 +20783,7 @@ fn create_tab(
     rect: DockRect,
     container: &str,
     background: bool,
+    prewarm: bool,
 ) -> Result<u64, String> {
     let _creation_guard = lock_dock_creation();
     if !container_exists(app, container) {
@@ -21396,7 +21399,7 @@ fn create_tab(
     // 后台保活标签（店铺账号静默窗）建完就藏：可见状态下首屏 GIF/CSS 动画/轮播按满帧渲染，
     // 20 个商店标签一起加载曾把 GPU 进程顶到 1GB+、吃满两个核（2026-12-26 实测）；藏起来后
     // Chromium 立刻进入隐藏态（停 rAF/合成/动画），保活 eval 仍然能唤醒页面，档位同步调低。
-    if background {
+    if background && !prewarm {
         if let Some(wv) = app.get_webview(&tab_label(id)) {
             let _ = wv.hide();
         }
@@ -21691,7 +21694,7 @@ fn ensure_open(app: &AppHandle, url: Url, rect: Option<DockRect>, announce: bool
     }
 
     let container = active_container_id(app);
-    let id = create_tab(app, url.clone(), rect, &container, false)?;
+    let id = create_tab(app, url.clone(), rect, &container, false, false)?;
     {
         let mut s = state(app);
         s.open = true;
@@ -22662,7 +22665,7 @@ fn new_background_tab_in_container(
 ) -> Option<(u64, String)> {
     let parsed = Url::parse(&url).ok()?;
     let rect = rect_of(app);
-    let id = create_tab(app, parsed, rect, container, true).ok()?;
+    let id = create_tab(app, parsed, rect, container, true, false).ok()?;
     if let Some(t) = title {
         let mut s = state(app);
         if let Some(tab) = s.tabs.iter_mut().find(|tab| tab.id == id) {
@@ -22670,6 +22673,186 @@ fn new_background_tab_in_container(
         }
     }
     Some((id, webview_label(id)))
+}
+
+const PREWARM_NONE: u8 = 0;
+const PREWARM_CREATING: u8 = 1;
+const PREWARM_READY: u8 = 2;
+/// 隐藏常驻(`--minimized`)外链预暖状态：0 无/已消费，1 正在建，2 空白标签已就绪。
+static PREWARM_STATE: AtomicU8 = AtomicU8::new(PREWARM_NONE);
+
+/// 只有未做任何身份定制的普通容器才允许走「空白控制器直接改导航」的预暖快路：
+/// 这类容器首次导航前没有专属 UA/平台/字体/硬件指纹要赶在文档创建前注入，页面
+/// 加载回调里的常规容器校正足够；定制容器/站点移动版仍走完整 create_tab 流程。
+fn container_profile_is_plain(spec: Option<&DockContainer>) -> bool {
+    let Some(spec) = spec else {
+        return true;
+    };
+    match serde_json::to_value(spec) {
+        Ok(Value::Object(map)) => map
+            .keys()
+            .all(|k| matches!(k.as_str(), "id" | "name" | "createdAt")),
+        _ => false,
+    }
+}
+
+/// 看门狗 `--minimized` 常驻后台时由 setup 末尾调用：主页面加载完成后预建一个隐藏
+/// 空白停靠标签（background=true，不进标签条/不占标签位、WebView 保持可见只在隐藏宿位里），
+/// 首条外链到达时直接接管它的 WebView2 控制器导航，省掉点击路径上 300~700ms 的 add_child。
+pub(crate) fn schedule_idle_external_prewarm(app: AppHandle) {
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(Duration::from_millis(650)).await;
+        if is_open(&app) || has_tabs(&app) {
+            return;
+        }
+        let container = active_container_id(&app);
+        if !container_exists(&app, &container)
+            || !container_profile_is_plain(container_spec_by_id(&app, &container).as_ref())
+        {
+            return;
+        }
+        if PREWARM_STATE
+            .compare_exchange(PREWARM_NONE, PREWARM_CREATING, Ordering::SeqCst, Ordering::SeqCst)
+            .is_err()
+        {
+            return;
+        }
+        let (tx, rx) = tokio::sync::oneshot::channel();
+        let app_main = app.clone();
+        let container_main = container.clone();
+        let dispatched = app.run_on_main_thread(move || {
+            let should_create = {
+                let s = state(&app_main);
+                !s.open
+                    && !s.tabs.iter().any(|t| !t.background)
+                    && s.prewarm_id.is_none()
+            };
+            let res = if should_create && container_exists(&app_main, &container_main) {
+                let rect = rect_of(&app_main);
+                crate::startup_trace("dock-prewarm-create-start");
+                match create_tab(
+                    &app_main,
+                    Url::parse("about:blank").expect("about:blank 是合法 URL"),
+                    rect,
+                    &container_main,
+                    true,
+                    true,
+                ) {
+                    Ok(id) => {
+                        state(&app_main).prewarm_id = Some(id);
+                        log::info!(
+                            "[embedded-browser-dock] 隐藏常驻外链预暖完成 id={id} container={container_main}"
+                        );
+                        crate::startup_trace("dock-prewarm-create-done");
+                        Some(id)
+                    }
+                    Err(e) => {
+                        log::warn!("[embedded-browser-dock] 隐藏常驻外链预暖建标签失败: {e}");
+                        None
+                    }
+                }
+            } else {
+                None
+            };
+            let _ = tx.send(res);
+        });
+        if dispatched.is_err() {
+            PREWARM_STATE.store(PREWARM_NONE, Ordering::SeqCst);
+            return;
+        }
+        match rx.await {
+            Ok(Some(_)) => {
+                PREWARM_STATE.store(PREWARM_READY, Ordering::SeqCst);
+                crate::startup_trace("dock-prewarm-ready");
+            }
+            _ => PREWARM_STATE.store(PREWARM_NONE, Ordering::SeqCst),
+        }
+    });
+}
+
+/// 首条外链到达时若后台预暖正在主线程建控制器，先等它落定再决定接管，
+/// 避免在点击路径上又排队建第二个 WebView2。
+pub(crate) async fn wait_for_idle_external_prewarm() {
+    if PREWARM_STATE.load(Ordering::SeqCst) != PREWARM_CREATING {
+        return;
+    }
+    let deadline = Instant::now() + Duration::from_millis(1800);
+    while PREWARM_STATE.load(Ordering::SeqCst) == PREWARM_CREATING
+        && Instant::now() < deadline
+    {
+        tokio::time::sleep(Duration::from_millis(15)).await;
+    }
+}
+
+fn can_adopt_prewarm(app: &AppHandle, target: &str, container: &str) -> bool {
+    if target == "about:blank"
+        || PREWARM_STATE.load(Ordering::SeqCst) != PREWARM_READY
+        || state(app).prewarm_id.is_none()
+        || !container_exists(app, container)
+        || !container_profile_is_plain(container_spec_by_id(app, container).as_ref())
+    {
+        return false;
+    }
+    // 记住移动版偏好的站点，首次导航前必须先把移动 UA 写进 WebView2，不能走接管快路。
+    if let Some(key) = site_mode_key(target) {
+        if site_mode_is_mobile(app, &key) {
+            return false;
+        }
+    }
+    true
+}
+
+/// 把后台预暖的空白标签提升为普通新标签；返回 None 时调用方走原有 create_tab 完整流程
+/// （定制容器、站点移动版等）。
+fn try_adopt_prewarmed_tab(app: &AppHandle, target: &str, container: &str) -> Option<u64> {
+    if !can_adopt_prewarm(app, target, container) {
+        return None;
+    }
+    let id = {
+        let mut s = state(app);
+        let id = s.prewarm_id?;
+        let valid = s.tabs.iter().any(|t| {
+            t.id == id
+                && t.background
+                && t.url == "about:blank"
+                && t.container == container
+        });
+        if !valid {
+            s.prewarm_id = None;
+            drop(s);
+            PREWARM_STATE.store(PREWARM_NONE, Ordering::SeqCst);
+            return None;
+        }
+        if app.get_webview(&tab_label(id)).is_none() {
+            s.prewarm_id = None;
+            drop(s);
+            PREWARM_STATE.store(PREWARM_NONE, Ordering::SeqCst);
+            return None;
+        }
+        s.prewarm_id = None;
+        if let Some(pos) = s.tabs.iter().position(|t| t.id == id) {
+            let mut tab = s.tabs.remove(pos);
+            tab.background = false;
+            tab.url = target.to_string();
+            tab.title = target.to_string();
+            tab.active = false;
+            tab.favicon.clear();
+            tab.muted = false;
+            tab.pinned = false;
+            tab.discarded = false;
+            tab.container = container.to_string();
+            s.tabs.push(tab);
+        }
+        id
+    };
+    PREWARM_STATE.store(PREWARM_NONE, Ordering::SeqCst);
+    // 纯默认桌面 UA 与预暖空白标签一致：直接标记该站点桌面 UA 已应用，避免
+    // page_load_finished 再次写 UA 并重载整个页面（实测多出一次整页加载）。
+    if let Some(key) = site_mode_key(target) {
+        mark_site_mode_applied(id, &key, false, None);
+    }
+    crate::startup_trace("dock-prewarm-adopted");
+    Some(id)
 }
 
 /// 默认浏览器 / 外部链接入口：在右侧工作区浏览器**新标签**打开 URL，并展开工作区。
@@ -22688,12 +22871,16 @@ pub async fn open_link(app: AppHandle, url: String) -> Result<Value, String> {
     // 2026-12-28:置前动作已改为投递主线程执行(见 reveal_window_to_front),这里不再阻塞。
     // 2026-12-28 二次实测:曾尝试隐藏主窗时先建标签再亮窗，结果停靠 WebView2 在父窗隐藏态
     // 不投递导航，页面加载被拖到亮窗后才开始(实测 +2.5s)；结论是必须先亮主窗再建标签。
-    crate::reveal_main_window(
-        &app,
-        "default_browser_open_link",
-        "默认浏览器/外部程序打开链接",
-    );
-    crate::startup_trace("open-link-reveal-scheduled");
+    let target_text = parsed.to_string();
+    let defer_reveal = can_adopt_prewarm(&app, &target_text, &active_container_id(&app));
+    if !defer_reveal {
+        crate::reveal_main_window(
+            &app,
+            "default_browser_open_link",
+            "默认浏览器/外部程序打开链接",
+        );
+        crate::startup_trace("open-link-reveal-scheduled");
+    }
     // 冷启动时前端还没量过宿位几何（DOCK_GEOMETRY_TRUSTED=false），页面会被隐藏到
     // React 首次加载完成之后。外链是用户当下要看的页面，先用默认右侧矩形兜底揭幕，
     // 前端挂载后的事件/实测几何会立刻把宿位校正到真实工作区。
@@ -22715,13 +22902,25 @@ pub async fn open_link(app: AppHandle, url: String) -> Result<Value, String> {
         );
     }
     crate::startup_trace("open-link-geometry-ready");
-    let (state_value, id) = new_tab_with_id(&app, Some(parsed.to_string()))?;
+    wait_for_idle_external_prewarm().await;
+    let new_tab_result = new_tab_with_id(&app, Some(target_text.clone()));
+    if defer_reveal {
+        // 预暖接管路径已先排入导航、再亮窗：主线程先发起导航，ShowWindow 期间页面
+        // 已在渲染进程加载，不再让 600~700ms 的首次显示挡住导航派发。
+        crate::reveal_main_window(
+            &app,
+            "default_browser_open_link",
+            "默认浏览器/外部程序打开链接",
+        );
+        crate::startup_trace("open-link-reveal-scheduled");
+    }
+    let (state_value, id) = new_tab_result?;
     crate::startup_trace("open-link-tab-created");
     // 外链是用户当下要看的页面：通知前端收起本地文档工作区视图，避免挡住刚打开的授权/登录页。
     let _ = app.emit_to(
         "main",
         "desktop-external-url-opened",
-        json!({ "url": parsed.to_string(), "tabId": id }),
+        json!({ "url": target_text, "tabId": id }),
     );
     reveal_browser_tag(&app);
     // 启动恢复/后台任务可能在同一时刻把其他标签(如税局会话)设为活动页;
@@ -22835,6 +23034,13 @@ fn new_tab_with_id_container(
     }
     let _guard = opening(app);
     let rect = clamp_rect(rect_of(app), app);
+    let prewarm_adopted = try_adopt_prewarmed_tab(app, &target, &container);
+    let adopted = prewarm_adopted.is_some();
+    let parsed_nav = parsed.clone();
+    let id = match prewarm_adopted {
+        Some(id) => id,
+        None => create_tab(app, parsed, rect, &container, false, false)?,
+    };
     // 弹窗式子窗口：认领"谁开的我"（先按完整地址，再按同站点兜底），建好后装代理 opener。
     let opener_id = {
         let mut s = state(app);
@@ -22866,7 +23072,6 @@ fn new_tab_with_id_container(
             });
         idx.map(|i| s.pending_openers.remove(i).1)
     };
-    let id = create_tab(app, parsed, rect, &container, false)?;
     if let Some(opener_id) = opener_id {
         {
             let mut s = state(app);
@@ -22882,7 +23087,33 @@ fn new_tab_with_id_container(
         s.active = Some(id);
     }
     crate::startup_trace("newtab-before-show-only");
+    if adopted {
+        // 预暖宿位是在隐藏态落位好的，直接按当前外链矩形显形(纯 Win32)；
+        // 随后的 show_only 会命中“唯一活动标签且宿位已可见”的快速通道。
+        if let Some(host) = app.get_window(&host_label(id)) {
+            place_host(app, &host, rect, true, Some(id));
+        }
+    }
     show_only(app, id);
+    if adopted {
+        // 先把主窗/宿位显形再投递导航：实测宿位还隐藏时就 navigate，WebView2 会把
+        // 首次加载压到窗口显示之后才开始。导航直接排进主线程队列（先于随后的亮窗
+        // ShowWindow 回调），确保亮窗等待期间加载已经发起。
+        let nav_app = app.clone();
+        let nav_url = parsed_nav;
+        let nav_target = target.clone();
+        let _ = app.run_on_main_thread(move || {
+            let Some(wv) = nav_app.get_webview(&tab_label(id)) else {
+                return;
+            };
+            let _ = wv.show();
+            log::info!("[embedded-browser-dock] 标签 {id} 接管外链预暖控制器导航 url={nav_target}");
+            match wv.navigate(nav_url) {
+                Ok(()) => crate::startup_trace("dock-prewarm-nav-submitted"),
+                Err(e) => log::warn!("[embedded-browser-dock] 标签 {id} 预暖接管导航失败: {e}"),
+            }
+        });
+    }
     crate::startup_trace("newtab-after-show-only");
     emit_tabs(app);
     crate::startup_trace("newtab-after-emit-tabs");
@@ -22927,7 +23158,7 @@ fn materialize_discarded_tab(app: &AppHandle, old_id: u64) -> Result<u64, String
         .map_err(|e| format!("恢复休眠标签地址失败: {e}"))?;
     let prev_trusted = DOCK_GEOMETRY_TRUSTED.load(Ordering::SeqCst);
     let rect = rect_of(app);
-    let new_id = create_tab(app, parsed, rect, &container, false)?;
+    let new_id = create_tab(app, parsed, rect, &container, false, false)?;
     {
         let mut s = state(app);
         let new_pos = s
@@ -23069,6 +23300,10 @@ pub fn close_tab(app: &AppHandle, id: u64) -> Result<(), String> {
         let mut s = state(app);
         let old_index = s.tabs.iter().position(|t| t.id == id);
         s.tabs.retain(|t| t.id != id);
+        if s.prewarm_id == Some(id) {
+            s.prewarm_id = None;
+            PREWARM_STATE.store(PREWARM_NONE, Ordering::SeqCst);
+        }
         s.last_used_ms.remove(&id);
         s.openers.remove(&id);
         s.child_keys.remove(&id);
