@@ -501,7 +501,36 @@ export function TagsView() {
     if (!row || typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(() => ensureActiveTagVisible())
     observer.observe(row)
-    return () => observer.disconnect()
+    // 语言切换/同名标签追加短标识/字体加载都会改变单个标签宽度(而容器宽度不变),
+    // 只观察容器会漏掉这些变化导致当前标签再次被挤出可视区;这里把每个标签子项也纳入观察,
+    // 子项增删时由 MutationObserver 自动补挂/摘除观察。
+    const observed = new Set<Element>()
+    const syncChildren = () => {
+      for (const child of Array.from(observed)) {
+        if (!row.contains(child)) {
+          observer.unobserve(child)
+          observed.delete(child)
+        }
+      }
+      for (const child of Array.from(row.children)) {
+        if (observed.has(child)) continue
+        observed.add(child)
+        observer.observe(child)
+      }
+    }
+    syncChildren()
+    let mutationObserver: MutationObserver | undefined
+    if (typeof MutationObserver !== 'undefined') {
+      mutationObserver = new MutationObserver(() => {
+        syncChildren()
+        ensureActiveTagVisible()
+      })
+      mutationObserver.observe(row, { childList: true })
+    }
+    return () => {
+      mutationObserver?.disconnect()
+      observer.disconnect()
+    }
   }, [ensureActiveTagVisible])
 
   // 标签快捷键（Chrome 风格）：
@@ -1067,7 +1096,10 @@ const TagLabel = React.memo(function TagLabel({ path, suffix }: { path: string; 
     label = t(spec.key)
   }
   return (
-    <span className="min-w-0 flex-1 truncate text-body leading-none">
+    <span
+      className="min-w-0 flex-1 truncate text-body leading-none"
+      title={suffix ? `${label} · ${suffix}` : label}
+    >
       {label}
       {suffix ? (
         <span className="ml-1 text-muted-foreground/70" data-testid="tag-label-suffix">
