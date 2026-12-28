@@ -110,7 +110,7 @@ def config() -> dict[str, Any]:
         "tick_seconds": max(15, int(float(_env("SESSION_KEEPER_TICK_SECONDS", "60") or 60))),
         "concurrency": max(1, min(8, int(float(_env("SESSION_KEEPER_CONCURRENCY", "2") or 2)))),
         "interval_minutes": max(5, int(float(_env("SESSION_KEEPER_INTERVAL_MINUTES", "60") or 60))),
-        "timeout_seconds": max(20, int(float(_env("SESSION_KEEPER_TIMEOUT_SECONDS", "90") or 90))),
+        "timeout_seconds": max(20, int(float(_env("SESSION_KEEPER_TIMEOUT_SECONDS", "180") or 180))),
         "jitter": max(0.0, min(0.5, float(_env("SESSION_KEEPER_JITTER", "0.2") or 0.2))),
     }
 
