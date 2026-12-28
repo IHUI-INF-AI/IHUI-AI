@@ -361,7 +361,17 @@ export class IlinkAdapter implements WechatAdapter {
     if (this.polling) return
     this.running = true
     this.polling = true
-    void this.pollLoop()
+    // 轮询循环是收信与状态自愈的唯一载体：万一意外异常退出（写库/回调抛错等），
+    // 绝不能静默死掉——5 秒后自愈重启；disconnect 置 running=false 后不再复活。
+    void this.pollLoop().catch(async (e) => {
+      this.polling = false
+      await this.ctx?.logger.error(
+        { err: e instanceof Error ? e.message : String(e) },
+        '[wechat-hub/ilink] 长轮询循环意外退出，5 秒后自动重启',
+      )
+      await sleep(5_000)
+      if (this.running && this.token) this.startPollLoop()
+    })
   }
 
   private async pollLoop(): Promise<void> {
@@ -445,7 +455,18 @@ export class IlinkAdapter implements WechatAdapter {
         }
         failures += 1
         this.setStatus(failures >= 3 ? 'error' : 'online')
-        await this.ctx?.onStatus(this.status, message)
+        try {
+          await this.ctx?.onStatus(this.status, message)
+        } catch (statusError) {
+          // 状态回写失败不能把轮询循环带走：下一轮成功/失败会继续尝试
+          await this.ctx?.logger.warn(
+            {
+              err:
+                statusError instanceof Error ? statusError.message : String(statusError),
+            },
+            '[wechat-hub/ilink] 账号状态回写失败',
+          )
+        }
         await sleep(Math.min(30_000, 2_000 * failures))
       }
     }
