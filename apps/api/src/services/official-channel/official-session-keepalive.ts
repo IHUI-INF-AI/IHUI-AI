@@ -1034,6 +1034,8 @@ interface HrssServerCandidateOutcome {
   usable: OfficialSessionPayload | null
   probed: Awaited<ReturnType<typeof probeHrssServerSession>> | null
   renewDetail: string
+  /** 本轮是否真的向官方统一认证发起了静默换票（用于过期后的冷却节流，避免每 5 分钟反复打登录链） */
+  renewAttempted?: boolean
 }
 
 /**
@@ -1044,17 +1046,21 @@ async function refreshHrssServerCandidate(
   candidate: OfficialSessionPayload,
 ): Promise<HrssServerCandidateOutcome> {
   let lastRenewDetail = ''
+  let renewAttempted = false
   const proactiveIntervalMs = 30 * 60_000
+  const lastSsoAttempt = candidate.lastSsoRenewAt
+    ? Date.parse(candidate.lastSsoRenewAt)
+    : Number.NaN
+  const ssoCooldownActive =
+    Number.isFinite(lastSsoAttempt) && Date.now() - lastSsoAttempt < proactiveIntervalMs
   const probed = await probeHrssServerSession(candidate)
   let activeProbed = probed
   let usable: OfficialSessionPayload | null = probed.ok ? candidate : null
   if (probed.ok) {
     // 业务票仍有效时也定期回访一次官方统一认证链：既确认主会话仍存活，
     // 能换到新票就提前轮换并复核，不能换也保持当前有效会话，避免等票据过期才发现。
-    const lastAttempt = candidate.lastSsoRenewAt
-      ? Date.parse(candidate.lastSsoRenewAt)
-      : Number.NaN
-    if (!Number.isFinite(lastAttempt) || Date.now() - lastAttempt > proactiveIntervalMs) {
+    if (!ssoCooldownActive) {
+      renewAttempted = true
       const renewed = await renewHrssSessionViaSso(candidate)
       lastRenewDetail = renewed.detail
       if (renewed.renewed) {
@@ -1073,24 +1079,35 @@ async function refreshHrssServerCandidate(
   }
   if (!probed.ok && probed.status === 'expired') {
     // 业务票过期时，若号池里的吉林省统一认证 Cookie 仍有效，先走官方 loginByJsb 静默换票再复核。
-    const renewed = await renewHrssSessionViaSso(candidate)
-    lastRenewDetail = renewed.detail
-    if (renewed.renewed) {
-      const recheck = await probeHrssServerSession(renewed.payload)
-      if (recheck.ok) {
-        usable = renewed.payload
-        activeProbed = recheck
-      } else {
-        lastRenewDetail = `${renewed.detail}（新票复核未通过）`
+    // 若刚尝试过仍在冷却期，不再每 5 分钟重复打官方统一认证链，避免触发频控影响其他账号。
+    if (ssoCooldownActive) {
+      lastRenewDetail = '统一认证静默续签冷却中，登录态已过期，需要重新登录'
+    } else {
+      renewAttempted = true
+      const renewed = await renewHrssSessionViaSso(candidate)
+      lastRenewDetail = renewed.detail
+      if (renewed.renewed) {
+        const recheck = await probeHrssServerSession(renewed.payload)
+        if (recheck.ok) {
+          usable = renewed.payload
+          activeProbed = recheck
+        } else {
+          lastRenewDetail = `${renewed.detail}（新票复核未通过）`
+        }
       }
     }
   }
   if (usable) {
     const updated = applyHrssSetCookies(usable, activeProbed.setCookies)
     updated.lastRefreshedAt = new Date().toISOString()
-    return { usable: updated, probed: activeProbed, renewDetail: lastRenewDetail }
+    return { usable: updated, probed: activeProbed, renewDetail: lastRenewDetail, renewAttempted }
   }
-  return { usable: null, probed: probed.ok ? activeProbed : probed, renewDetail: lastRenewDetail }
+  return {
+    usable: null,
+    probed: probed.ok ? activeProbed : probed,
+    renewDetail: lastRenewDetail,
+    renewAttempted,
+  }
 }
 
 async function probeHrssServerCandidates(
@@ -1134,6 +1151,13 @@ async function keepaliveAllHrssPoolPayloads(): Promise<HrssPoolKeepaliveOutcome>
       refreshed += 1
     } else if (outcome.probed?.status === 'expired') {
       expired += 1
+      if (outcome.renewAttempted) {
+        // 记下本次已向官方统一认证尝试续签的时间，冷却期内不再反复打登录链。
+        await saveOfficialSessionPayload({
+          ...candidate,
+          lastSsoRenewAt: new Date().toISOString(),
+        }).catch(() => false)
+      }
     }
   }
   return { total: payloads.length, refreshed, expired, lastProbed, lastRenewDetail }
