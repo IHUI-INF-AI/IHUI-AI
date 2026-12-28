@@ -85,18 +85,45 @@ function duplicateTagSuffixes(tags: readonly TagItem[]): Map<string, string> {
     const spec = resolvePathLabelSpec(path)
     return spec ? `${spec.ns}.${spec.key}` : `path:${path}`
   }
-  const counts = new Map<string, number>()
+  const groups = new Map<string, TagItem[]>()
   for (const tag of tags) {
     const id = identityOf(tag.path)
-    counts.set(id, (counts.get(id) ?? 0) + 1)
+    const list = groups.get(id)
+    if (list) list.push(tag)
+    else groups.set(id, [tag])
   }
+  const shorten = (value: string) =>
+    value.length > 18 ? `${value.slice(0, 7)}…${value.slice(-8)}` : value
   const suffixes = new Map<string, string>()
-  for (const tag of tags) {
-    if ((counts.get(identityOf(tag.path)) ?? 0) < 2) continue
-    const segment = tag.path.split('/').filter(Boolean).pop() ?? ''
-    const decoded = safeDecodeURIComponent(segment)
-    if (!decoded) continue
-    suffixes.set(tag.path, decoded.length > 16 ? `…${decoded.slice(-15)}` : decoded)
+  for (const group of groups.values()) {
+    if (group.length < 2) continue
+    const items = group.map((tag) => ({
+      tag,
+      segments: tag.path.split('/').filter(Boolean).map(safeDecodeURIComponent).filter(Boolean),
+    }))
+    const maxSegments = Math.max(0, ...items.map((item) => item.segments.length))
+    // 从末段往前逐级加长，直到同组路径两两可区分：
+    // 例如 /docs/guide 与 /en/docs/guide 末段同为 guide，就看 docs/guide 与 en/docs/guide；
+    // 根路径本身无末段则不追加后缀，其余别名仍可借完整路径区分。
+    let chosen: string[] | null = null
+    for (let take = 1; take <= maxSegments; take += 1) {
+      const candidates = items.map((item) => item.segments.slice(-take).join('/'))
+      if (candidates.every(Boolean) && new Set(candidates).size === items.length) {
+        chosen = candidates
+        break
+      }
+    }
+    if (!chosen) chosen = items.map((item) => item.segments.join('/'))
+    const displays = chosen.map(shorten)
+    const seen = new Set<string>()
+    items.forEach((item, index) => {
+      const raw = displays[index]
+      if (!raw) return
+      // 极长路径截断后若仍撞名，补确定性序号兜底，保证同组标签始终可区分。
+      const display = seen.has(raw) ? `${raw}#${index + 1}` : raw
+      seen.add(display)
+      suffixes.set(item.tag.path, display)
+    })
   }
   return suffixes
 }

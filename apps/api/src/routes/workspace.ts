@@ -24,6 +24,7 @@ import { agentRuntimeSessions } from '@ihui/database'
 import { attributeError } from '@ihui/shared/utils/error-attribution'
 import { validateUploadFile } from '../utils/file-type-validator.js'
 import { BLANK_OFFICE_KINDS, buildBlankOfficeFile, normalizeBlankFileName } from '../utils/office-blank.js'
+import { isOfficeTemplateForKind, type OfficeTemplateId } from '@ihui/shared/constants/office-templates'
 import {
   buildCopyFileName,
   normalizeFileRename,
@@ -120,6 +121,7 @@ const batchFileIdsSchema = z.object({
 const createBlankFileSchema = z.object({
   kind: z.enum(BLANK_OFFICE_KINDS),
   name: z.string().max(120).optional(),
+  template: z.string().trim().min(1).max(60).optional(),
 })
 
 const renameFileSchema = z.object({
@@ -481,10 +483,17 @@ export const workspaceRoutes: FastifyPluginAsync = async (server) => {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
 
+    const template = parsed.data.template
+    if (template && !isOfficeTemplateForKind(parsed.data.kind, template)) {
+      return reply.status(400).send(error(400, '模板与文件类型不匹配'))
+    }
     const fileName = normalizeBlankFileName(parsed.data.name, parsed.data.kind)
     try {
       return await getBulkhead('file-upload', 3, 10).execute(async () => {
-        const generated = await buildBlankOfficeFile(parsed.data.kind)
+        const generated = await buildBlankOfficeFile(
+          parsed.data.kind,
+          template as OfficeTemplateId | undefined,
+        )
         const PROJECT_FILE_MAX_SIZE = 20 * 1024 * 1024
         const valid = validateUploadFile(
           generated.buffer,

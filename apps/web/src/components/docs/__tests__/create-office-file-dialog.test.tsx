@@ -99,6 +99,61 @@ describe('CreateOfficeFileDialog', () => {
     await waitFor(() => expect(onCreated).toHaveBeenCalledWith(expect.objectContaining({ id: 'file-2' }), 'fixed-p'))
   })
 
+  it('选择周报模板时预填默认名称并提交模板标识，切换文件类型后回到空白模板', async () => {
+    vi.mocked(fetchApi).mockResolvedValue({ success: true, data: { file: createdFile } } as never)
+    const onCreated = vi.fn()
+    render(
+      <CreateOfficeFileDialog
+        open
+        onOpenChange={() => undefined}
+        projects={[{ id: 'p1', name: '项目一' }]}
+        onCreated={onCreated}
+      />,
+    )
+
+    fireEvent.click(screen.getByTestId('create-office-template-weekly-report'))
+    expect(screen.getByTestId('create-office-template-weekly-report').getAttribute('aria-pressed')).toBe(
+      'true',
+    )
+    expect((screen.getByTestId('new-bitable-name') as HTMLInputElement).value).toBe(
+      'templateWeeklyReportName',
+    )
+    fireEvent.change(screen.getByTestId('new-bitable-name'), { target: { value: '第 5 周周报' } })
+    fireEvent.click(screen.getByTestId('new-bitable-submit'))
+
+    await waitFor(() =>
+      expect(fetchApi).toHaveBeenCalledWith('/api/workspace/projects/p1/files/blank', {
+        method: 'POST',
+        body: JSON.stringify({ kind: 'docx', name: '第 5 周周报', template: 'weekly-report' }),
+      }),
+    )
+    await waitFor(() => expect(onCreated).toHaveBeenCalledWith(createdFile, 'p1'))
+  })
+
+  it('切换文件类型重置模板选择，多维表格不显示模板选择器', () => {
+    vi.mocked(fetchApi).mockResolvedValue({ success: true, data: { file: createdFile } } as never)
+    render(
+      <CreateOfficeFileDialog
+        open
+        onOpenChange={() => undefined}
+        projects={[{ id: 'p1', name: '项目一' }]}
+        onCreated={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByTestId('create-office-template-picker')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('create-office-template-meeting-minutes'))
+    expect(screen.getByTestId('create-office-template-meeting-minutes').getAttribute('aria-pressed')).toBe(
+      'true',
+    )
+    fireEvent.click(screen.getByTestId('create-office-kind-ibase'))
+    expect(screen.queryByTestId('create-office-template-picker')).toBeNull()
+    fireEvent.click(screen.getByTestId('create-office-kind-xlsx'))
+    expect(screen.getByTestId('create-office-template-blank').getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByTestId('create-office-template-budget')).toBeTruthy()
+    expect(screen.queryByTestId('create-office-template-weekly-report')).toBeNull()
+  })
+
   it('多维表格复用既有 .ibase 序列化并按原上传接口创建', async () => {
     vi.mocked(fetchApi).mockResolvedValue({
       success: true,

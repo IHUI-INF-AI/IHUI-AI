@@ -161,6 +161,19 @@ describe('D36 按会话输入草稿(组件级接线)', () => {
     expect(ta.value).toBe('')
   })
 
+  it('清空立即落桶：不等防抖窗口，刷新/切走不会从本端恢复旧稿', async () => {
+    window.localStorage.setItem(KEY_A, 'stale-draft')
+    render(<Harness initialKey={KEY_A} />)
+    const ta = screen.getByTestId('ta') as HTMLTextAreaElement
+    await settle()
+    expect(ta.value).toBe('stale-draft')
+    act(() => {
+      fireEvent.change(ta, { target: { value: '' } })
+    })
+    await settle()
+    expect(await readBucket(KEY_A)).toBe('')
+  })
+
   it('清空后防抖未到期就卸载：旧草稿被清桶，重挂不得复活', async () => {
     window.localStorage.setItem(KEY_A, 'stale-draft')
     const first = render(<Harness initialKey={KEY_A} />)

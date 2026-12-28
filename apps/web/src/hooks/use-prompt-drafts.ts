@@ -70,6 +70,9 @@ export function usePromptDrafts(params: UsePromptDraftsParams): void {
   const timerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
   const serverTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
   const hydratedRef = React.useRef(false)
+  // 只有“当前桶已完成水合”时才允许把空值当成用户清空立即清桶；
+  // 否则刚切到新桶时旧桶的水合标记会把新桶草稿提前删掉。
+  const hydratedKeyRef = React.useRef<string | null>(null)
   React.useEffect(() => {
     valueRef.current = value
   }, [value])
@@ -116,10 +119,27 @@ export function usePromptDrafts(params: UsePromptDraftsParams): void {
       if (timerRef.current && hydratedRef.current) flushNow()
     }
   }, [flushNow])
+  // 切换草稿桶时先作废旧桶水合标记，避免新桶读到空值那一瞬被当成“用户清空”而误删。
 
   // 输入变化:防抖写入当前桶(本端)与跨端草稿接口。draftKey 入依赖——切换会话时旧计时器先被清理,
   // 旧内容不会误写进新桶;旧桶内容由下方切换 effect 显式同步回写。
   React.useEffect(() => {
+    if (typeof window === 'undefined') return
+    // 清空是用户明确的删除动作：立即清本端桶并通知服务端，不等防抖。
+    // 否则刚清空就刷新/切走时，旧的服务端草稿会在重挂时复活。
+    if (!value.trim() && hydratedRef.current && hydratedKeyRef.current === draftKey) {
+      if (timerRef.current) {
+        clearTimeout(timerRef.current)
+        timerRef.current = null
+      }
+      void getChatDraftStorage()
+        .write(draftKey, '')
+        .then(() => touchAndEvictBuckets(PROMPT_DRAFT_PREFIX, draftKey))
+      if (isPollingLoggedIn()) {
+        void clearChatDraft(serverDraftKey(draftKey)).catch(() => undefined)
+      }
+      return
+    }
     timerRef.current = setTimeout(() => {
       timerRef.current = null
       if (typeof window === 'undefined') return
@@ -234,10 +254,12 @@ export function usePromptDrafts(params: UsePromptDraftsParams): void {
         .then(() => touchAndEvictBuckets(PROMPT_DRAFT_PREFIX, target))
         .catch(() => undefined)
       hydratedRef.current = true
+      hydratedKeyRef.current = target
       return
     }
     let cancelled = false
     hydratedRef.current = false
+    hydratedKeyRef.current = null
     void getChatDraftStorage()
       .read(target)
       .then(async (text) => {
@@ -276,7 +298,10 @@ export function usePromptDrafts(params: UsePromptDraftsParams): void {
         } catch {
           // 离线/未登录:本端草稿仍可用,不阻断输入
         } finally {
-          if (!cancelled) hydratedRef.current = true
+          if (!cancelled) {
+            hydratedRef.current = true
+            hydratedKeyRef.current = target
+          }
         }
       })
     return () => {
