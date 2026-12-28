@@ -251,4 +251,43 @@ def test_master_model_plan_demotes_cooling_primary_and_recovers() -> None:
         assert primary_again == "doubao/person-deepseek-v4-1-flash-261017"
     finally:
         tier_mod._MODEL_COOLDOWN_UNTIL.clear()
+
+
+@pytest.mark.asyncio
+async def test_im_bridge_master_inherits_user_tier_and_model(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """IM 渠道的总管同样按用户当前档位/自选模型跑，并把档位上下文传给子智能体。"""
+    from app.services import im_bridge as im_mod
+    from app.services import master_persona_prefs as persona_mod
+
+    persona = persona_mod.MasterPersona(
+        model_tier="strong", model_strong="qoder/gfmodel"
+    )
+
+    async def fake_persona(_user_id):
+        return persona
+
+    monkeypatch.setattr(persona_mod, "get_master_persona", fake_persona)
+    captured: dict[str, object] = {}
+
+    async def fake_with_model(self, user_id, platform, chat_id, text, master_model):
+        captured["model"] = master_model
+        captured["tier"] = tier_mod.current_tier()
+        captured["models"] = dict(tier_mod.current_tier_models())
+        return True
+
+    monkeypatch.setattr(
+        im_mod.ImBridgeService, "_handle_master_message_with_model", fake_with_model
+    )
+    ok = await im_mod.ImBridgeService()._handle_master_message(
+        "user-1", "feishu", "chat-1", "帮我查一下"
+    )
+    assert ok is True
+    assert captured == {
+        "model": "qoder/gfmodel",
+        "tier": "strong",
+        "models": {"auto": None, "fast": None, "strong": "qoder/gfmodel"},
+    }
+    assert tier_mod.current_tier() == "auto"
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
