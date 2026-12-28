@@ -149,7 +149,13 @@ const AUDIO_EXTS: ReadonlySet<string> = new Set([
   'caf',
 ])
 /** 浏览器内真渲染的 Office 扩展名(OfficePreview 能力边界,全仓唯一一份)。 */
-export const OFFICE_RENDER_EXTS: ReadonlySet<string> = new Set(['docx', 'xlsx', 'xls', 'pptx'])
+export const OFFICE_RENDER_EXTS: ReadonlySet<string> = new Set([
+  'docx',
+  'xlsx',
+  'xls',
+  'xlsb',
+  'pptx',
+])
 /**
  * 浏览器不解析、交服务端 LibreOffice 转 PDF 的旧版 Office/ODF/宏与模板扩展名。
  * 与 shared document-capabilities 的 LIBREOFFICE_INPUT_EXTS 同集(API 转换准入表同一份)。
@@ -269,6 +275,7 @@ const ARCHIVE_EXTS: ReadonlySet<string> = new Set([
   'sketch',
   'odg',
   'odf',
+  'ofd',
   'sxw',
   'sxc',
   'sxi',
@@ -322,6 +329,7 @@ const INSPECT_EXTS: ReadonlySet<string> = new Set([
   'midi',
   'rmi',
   'kar',
+  'torrent',
 ])
 /** 电子书档:EPUB 走 JSZip+OPF;FB2 与 MOBI/AZW/AZW3 复用同一 EpubBook 模型与阅读器。 */
 const EPUB_EXTS: ReadonlySet<string> = new Set(['epub', 'fb2', 'mobi', 'azw', 'azw3'])
@@ -344,6 +352,10 @@ const TEXT_EXTS: ReadonlySet<string> = new Set([
   'xml',
   'html',
   'htm',
+  'xhtml',
+  'xht',
+  'shtml',
+  'ical',
   'css',
   'scss',
   'less',

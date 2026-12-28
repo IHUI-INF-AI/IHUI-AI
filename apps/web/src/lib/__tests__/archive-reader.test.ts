@@ -78,6 +78,21 @@ describe('archive-reader', () => {
     await expect(listing.read('missing.txt')).rejects.toThrow()
   })
 
+  it('OFD(ZIP 壳)可按归档列出目录并读取内部条目', async () => {
+    const zip = new JSZip()
+    zip.file('OFD.xml', '<ofd:OFD/>')
+    zip.file('Doc_0/Pages/Page_0/Content.xml', '<ofd:Page/>')
+    const bytes = await zip.generateAsync({ type: 'uint8array' })
+    const listing = await openArchive('zip', bytes, 'invoice.ofd')
+    expect(
+      listing.entries
+        .filter((e) => !e.dir)
+        .map((e) => e.path)
+        .sort(),
+    ).toEqual(['Doc_0/Pages/Page_0/Content.xml', 'OFD.xml'])
+    expect(decoder.decode(await listing.read('OFD.xml'))).toContain('ofd:OFD')
+  })
+
   it('TAR 解析 ustar 头并读出正文', async () => {
     const listing = await openArchive('tar', buildTar([{ name: 'a.txt', content: 'hello tar' }]))
     expect(listing.entries).toHaveLength(1)

@@ -129,7 +129,7 @@ function triggerBrowserDownload(data: Uint8Array, targetRelPath: string): void {
 }
 
 /**
- * 压缩包目录浏览与解压(zip / kmz / APK/JAR/WHL 等 ZIP 壳 / tar / tgz / gz / rar / cbz / cbr / 7z / xz / bz2 / zst / rpm / iso / cab / cpio / deb):
+ * 压缩包目录浏览与解压(zip / kmz / APK/JAR/WHL 等 ZIP 壳 / ofd / tar / tgz / gz / rar / cbz / cbr / 7z / xz / bz2 / zst / rpm / iso / cab / cpio / deb):
  * 左侧列出条目,选中后按唯一判型表交给 UniversalFilePreview 预览条目内容(文本/图片/PDF/Office/音视频/字体/EPUB/3D/EML 等);
  * 右上角「解压全部」可选本地文件夹一次导出全部文件(桌面端原生目录选择+落盘,网页端目录授权或逐个下载),
  * 选中条目可用「保存此文件」单独另存;7z/RAR/CAB 压缩内容按需加载随站 WASM 解码,嵌套压缩包不无限递归。

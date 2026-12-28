@@ -293,8 +293,8 @@ test('HDR/PCX/PNM/QOI/WBMP、RAR/KMZ 与文本/日历/联系人格子进出打�
   }
   assert.equal(installMedia.length, 95)
   assert.equal(rustMedia.length, 95)
-  assert.equal(installDocs.length, 693)
-  assert.equal(rustDocs.length, 693)
+  assert.equal(installDocs.length, 700)
+  assert.equal(rustDocs.length, 700)
   assert.deepEqual(installMedia, uninstallMedia, '安装与卸载媒体清单必须同集')
   assert.deepEqual(installMedia, rustMedia, '运行时与安装器媒体清单必须同集')
   assert.deepEqual(installDocs, uninstallDocs, '安装与卸载文档清单必须同集')
@@ -360,8 +360,8 @@ test('FB2/MOBI/AZW、AIFF、ZIP 壳归档、VRM 与新增文本代码格三处�
   }
   assert.equal(installMedia.length, 95)
   assert.equal(rustMedia.length, 95)
-  assert.equal(installDocs.length, 693)
-  assert.equal(rustDocs.length, 693)
+  assert.equal(installDocs.length, 700)
+  assert.equal(rustDocs.length, 700)
   assert.deepEqual(installMedia, rustMedia)
   assert.deepEqual(installDocs, uninstallDocs)
   assert.deepEqual(installDocs, rustDocs)
@@ -445,8 +445,8 @@ test('DIB/SGI/SunRaster/FITS、ZIP 壳文档、MHT 与点文件进出打开方�
   }
   assert.equal(installMedia.length, 95)
   assert.equal(rustMedia.length, 95)
-  assert.equal(installDocs.length, 693)
-  assert.equal(rustDocs.length, 693)
+  assert.equal(installDocs.length, 700)
+  assert.equal(rustDocs.length, 700)
   assert.deepEqual(installMedia, uninstallMedia)
   assert.deepEqual(installMedia, rustMedia)
   assert.deepEqual(installDocs, uninstallDocs)
@@ -492,15 +492,27 @@ test('AU/CAF 音频与 ISO/CAB/CPIO/AR/DEB/Visio 容器进出打开方式候选�
     assert.ok(uninstallMedia.includes(ext), `媒体卸载清单缺 ${ext}`)
     assert.ok(rustMedia.includes(ext), `运行时媒体清单缺 ${ext}`)
   }
-  for (const ext of ['.iso', '.cab', '.cpio', '.ar', '.deb', '.vsdx', '.vssx', '.vstx', '.vsdm', '.vssm', '.vstm']) {
+  for (const ext of [
+    '.iso',
+    '.cab',
+    '.cpio',
+    '.ar',
+    '.deb',
+    '.vsdx',
+    '.vssx',
+    '.vstx',
+    '.vsdm',
+    '.vssm',
+    '.vstm',
+  ]) {
     assert.ok(installDocs.includes(ext), `文档安装清单缺 ${ext}`)
     assert.ok(uninstallDocs.includes(ext), `文档卸载清单缺 ${ext}`)
     assert.ok(rustDocs.includes(ext), `运行时文档清单缺 ${ext}`)
   }
   assert.equal(installMedia.length, 95)
   assert.equal(rustMedia.length, 95)
-  assert.equal(installDocs.length, 693)
-  assert.equal(rustDocs.length, 693)
+  assert.equal(installDocs.length, 700)
+  assert.equal(rustDocs.length, 700)
   assert.deepEqual(installMedia, uninstallMedia)
   assert.deepEqual(installMedia, rustMedia)
   assert.deepEqual(installDocs, uninstallDocs)
@@ -513,5 +525,40 @@ test('AU/CAF 音频与 ISO/CAB/CPIO/AR/DEB/Visio 容器进出打开方式候选�
   assert.match(lib, /"cpio" => "application\/x-cpio"/)
   assert.match(lib, /"ar" => "application\/x-archive"/)
   assert.match(lib, /"deb" => "application\/vnd\.debian\.binary-package"/)
-  assert.match(lib, /"vsdx" \| "vssx" \| "vstx" \| "vsdm" \| "vssm" \| "vstm" => "application\/vnd\.ms-visio"/)
+  assert.match(
+    lib,
+    /"vsdx" \| "vssx" \| "vstx" \| "vsdm" \| "vssm" \| "vstm" => "application\/vnd\.ms-visio"/,
+  )
+})
+
+test('第一批格式补齐:.xlsb/.xhtml/.xht/.shtml/.ical/.torrent/.ofd 三处打开方式清单同集', () => {
+  const hooks = readFileSync(HOOKS, 'utf8')
+  const postInstall = macroBody(hooks, 'NSIS_HOOK_POSTINSTALL')
+  const postUninstall = macroBody(hooks, 'NSIS_HOOK_POSTUNINSTALL')
+  const lib = readFileSync(LIB_RS, 'utf8')
+  const matchAll = (text, pattern) => [...text.matchAll(pattern)].map((m) => m[1])
+  const rustDocumentBlock =
+    lib.match(/const DOCUMENT_EXTS: &\[&str\] = &\[([\s\S]*?)\];/)?.[1] ?? ''
+  const rustDocs = [...new Set(matchAll(rustDocumentBlock, /"(\.[\w-]+)"/g))].sort()
+  const installDocs = [
+    ...new Set(matchAll(postInstall, /IHUI_ASSOC_EXT\s+"(\.[\w-]+)"\s+"IHUI\.Document"/g)),
+  ].sort()
+  const uninstallDocs = [
+    ...new Set(matchAll(postUninstall, /IHUI_ASSOC_EXT_DEL\s+"(\.[\w-]+)"\s+"IHUI\.Document"/g)),
+  ].sort()
+  const added = ['.ical', '.ofd', '.shtml', '.torrent', '.xht', '.xhtml', '.xlsb']
+  for (const ext of added) {
+    assert.ok(installDocs.includes(ext), `文档安装清单缺 ${ext}`)
+    assert.ok(uninstallDocs.includes(ext), `文档卸载清单缺 ${ext}`)
+    assert.ok(rustDocs.includes(ext), `运行时文档清单缺 ${ext}`)
+  }
+  assert.equal(installDocs.length, 700)
+  assert.equal(rustDocs.length, 700)
+  assert.deepEqual(installDocs, uninstallDocs)
+  assert.deepEqual(installDocs, rustDocs)
+  assert.match(lib, /"xhtml" \| "xht" \| "shtml" => "application\/xhtml\+xml"/)
+  assert.match(lib, /"ical" => "text\/calendar"/)
+  assert.match(lib, /"torrent" => "application\/x-bittorrent"/)
+  assert.match(lib, /"ofd" => "application\/ofd"/)
+  assert.match(lib, /"xlsb" => "application\/vnd\.ms-excel\.sheet\.binary\.macroEnabled\.12"/)
 })

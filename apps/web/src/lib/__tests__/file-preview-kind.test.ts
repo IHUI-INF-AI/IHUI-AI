@@ -258,10 +258,22 @@ describe('file-preview-kind', () => {
     expect(needsFileViewer('heif')).toBe(true)
     expect(needsFileViewer('fbx')).toBe(true)
     expect(needsFileViewer('docm')).toBe(true)
+    expect(needsFileViewer('xlsb')).toBe(true)
     expect(needsFileViewer('md')).toBe(false)
     expect(needsFileViewer('ts')).toBe(false)
     expect(needsFileViewer('')).toBe(false)
     expect(needsFileViewer('bin')).toBe(false)
+  })
+
+  it('第一批补齐格式:.xlsb 真渲染,xhtml/xht/shtml/ical 走文本,ofd 走归档,torrent 走结构卡', () => {
+    expect(previewKindOf('xlsb')).toBe('office')
+    expect(previewKindOf('.XLSB')).toBe('office')
+    expect(previewKindOf('xhtml')).toBe('text')
+    expect(previewKindOf('xht')).toBe('text')
+    expect(previewKindOf('shtml')).toBe('text')
+    expect(previewKindOf('ical')).toBe('text')
+    expect(previewKindOf('ofd')).toBe('archive')
+    expect(previewKindOf('torrent')).toBe('inspect')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

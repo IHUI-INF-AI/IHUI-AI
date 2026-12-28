@@ -213,6 +213,16 @@ describe('OfficePreview 四态降级', () => {
     await waitFor(() => expect(screen.getByTestId('xlsx-table').textContent).toContain('OLD_A1'))
   })
 
+  it('xlsb:SheetJS 读二进制工作簿并渲染表格', async () => {
+    const wb = XLSX.utils.book_new()
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['BINARY_A1']]), '二进制表')
+    const body = toArrayBuffer(XLSX.write(wb, { type: 'array', bookType: 'xlsb' }))
+    expect(body.byteLength).toBeGreaterThan(0)
+    stubFetch({ head: { size: 100 }, get: { body } })
+    render(<OfficePreview src="https://x/binary.xlsb" ext="xlsb" />)
+    await waitFor(() => expect(screen.getByTestId('xlsx-table').textContent).toContain('BINARY_A1'))
+  })
+
   it('懒加载态:超 10MB 先出按钮,点击后才拉取并渲染(xlsx)', async () => {
     stubFetch({ head: { size: 15 * MB }, get: { body: makeXlsx() } })
     render(<OfficePreview src="https://x/big.xlsx" ext="xlsx" />)

@@ -1085,6 +1085,206 @@ function parseMidiInspection(rawBytes: Uint8Array): InspectResult {
   }
 }
 
+type BencodeNode =
+  | { readonly type: 'bytes'; readonly start: number; readonly end: number }
+  | { readonly type: 'int'; readonly value: number }
+  | { readonly type: 'list'; readonly items: readonly BencodeNode[] }
+  | { readonly type: 'dict'; readonly entries: ReadonlyMap<string, BencodeNode> }
+
+function parseBencode(bytes: Uint8Array): BencodeNode {
+  const cursor = { pos: 0 }
+  const readNode = (depth: number): BencodeNode => {
+    if (depth > 64) throw new Error('种子文件嵌套层级过深，无法解析')
+    const start = cursor.pos
+    const mark = bytes[start]
+    if (mark === undefined) throw new Error('种子文件不完整（数据意外结束）')
+    if (mark === 0x69) {
+      const end = bytes.indexOf(0x65, start + 1)
+      if (end < 0) throw new Error('种子文件整数未闭合')
+      const raw = utf8.decode(bytes.subarray(start + 1, end))
+      if (!/^-?(0|[1-9]\d*)$/.test(raw)) throw new Error('种子文件整数格式损坏')
+      const value = Number(raw)
+      if (!Number.isSafeInteger(value)) throw new Error('种子文件整数超出安全范围')
+      cursor.pos = end + 1
+      return { type: 'int', value }
+    }
+    if (mark === 0x6c) {
+      cursor.pos = start + 1
+      const items: BencodeNode[] = []
+      while (bytes[cursor.pos] !== 0x65) {
+        if (cursor.pos >= bytes.length) throw new Error('种子文件列表未闭合')
+        if (items.length >= 50000) throw new Error('种子文件列表过长，已停止解析')
+        items.push(readNode(depth + 1))
+      }
+      cursor.pos += 1
+      return { type: 'list', items }
+    }
+    if (mark === 0x64) {
+      cursor.pos = start + 1
+      const entries = new Map<string, BencodeNode>()
+      while (bytes[cursor.pos] !== 0x65) {
+        if (cursor.pos >= bytes.length) throw new Error('种子文件字典未闭合')
+        if (entries.size >= 50000) throw new Error('种子文件字典过大，已停止解析')
+        const keyNode = readNode(depth + 1)
+        if (keyNode.type !== 'bytes') throw new Error('种子文件字典键必须是字符串')
+        const key = utf8.decode(bytes.subarray(keyNode.start, keyNode.end))
+        entries.set(key, readNode(depth + 1))
+      }
+      cursor.pos += 1
+      return { type: 'dict', entries }
+    }
+    if (mark >= 0x30 && mark <= 0x39) {
+      const colon = bytes.indexOf(0x3a, start)
+      if (colon < 0 || colon - start > 16) throw new Error('种子文件字符串长度损坏')
+      const lenText = utf8.decode(bytes.subarray(start, colon))
+      if (!/^\d+$/.test(lenText)) throw new Error('种子文件字符串长度损坏')
+      const len = Number(lenText)
+      if (!Number.isSafeInteger(len)) throw new Error('种子文件字符串长度超出安全范围')
+      const dataStart = colon + 1
+      const dataEnd = dataStart + len
+      if (dataEnd > bytes.length) throw new Error('种子文件字符串内容已被截断')
+      cursor.pos = dataEnd
+      return { type: 'bytes', start: dataStart, end: dataEnd }
+    }
+    throw new Error('种子文件包含无法识别的 bencode 标记')
+  }
+  const root = readNode(0)
+  if (cursor.pos !== bytes.length) throw new Error('种子文件末尾存在多余数据')
+  return root
+}
+
+function bencodeText(bytes: Uint8Array, node: BencodeNode | undefined): string | null {
+  if (!node || node.type !== 'bytes') return null
+  return utf8.decode(bytes.subarray(node.start, node.end))
+}
+
+function bencodeInt(node: BencodeNode | undefined): number | null {
+  return node?.type === 'int' ? node.value : null
+}
+
+function torrentTrackerList(bytes: Uint8Array, root: ReadonlyMap<string, BencodeNode>): string[] {
+  const found: string[] = []
+  const add = (value: string | null): void => {
+    const trimmed = value?.trim()
+    if (trimmed && !found.includes(trimmed)) found.push(trimmed)
+  }
+  add(bencodeText(bytes, root.get('announce')))
+  const list = root.get('announce-list')
+  if (list?.type === 'list') {
+    for (const tier of list.items) {
+      if (tier.type === 'list') {
+        for (const item of tier.items) add(bencodeText(bytes, item))
+      } else {
+        add(bencodeText(bytes, tier))
+      }
+    }
+  }
+  return found
+}
+
+async function parseTorrent(bytes: Uint8Array): Promise<InspectResult> {
+  const rootNode = parseBencode(bytes)
+  if (rootNode.type !== 'dict') throw new Error('不是有效的种子文件（顶层必须是字典）')
+  const infoNode = rootNode.entries.get('info')
+  if (!infoNode || infoNode.type !== 'dict') throw new Error('种子文件缺少 info 字典')
+  const info = infoNode.entries
+  const name =
+    bencodeText(bytes, info.get('name.utf-8')) ??
+    bencodeText(bytes, info.get('name')) ??
+    '未命名种子'
+  const pieceLength = bencodeInt(info.get('piece length')) ?? 0
+  const piecesNode = info.get('pieces')
+  const pieceCount =
+    piecesNode?.type === 'bytes' ? Math.floor((piecesNode.end - piecesNode.start) / 20) : 0
+  const files: Array<{ path: string; size: number }> = []
+  const filesNode = info.get('files')
+  if (filesNode?.type === 'list') {
+    for (const item of filesNode.items) {
+      if (item.type !== 'dict') continue
+      const size = Math.max(0, bencodeInt(item.entries.get('length')) ?? 0)
+      const pathNode = item.entries.get('path.utf-8') ?? item.entries.get('path')
+      const segments: string[] = []
+      if (pathNode?.type === 'list') {
+        for (const segment of pathNode.items) {
+          const part = bencodeText(bytes, segment)
+          if (part) segments.push(part)
+        }
+      }
+      files.push({ path: segments.join('/') || '(未命名文件)', size })
+    }
+  } else {
+    files.push({ path: name, size: Math.max(0, bencodeInt(info.get('length')) ?? 0) })
+  }
+  const totalSize = files.reduce((sum, file) => sum + file.size, 0)
+  const trackers = torrentTrackerList(bytes, rootNode.entries)
+  const createdBy = bencodeText(bytes, rootNode.entries.get('created by'))
+  const creationDate = bencodeInt(rootNode.entries.get('creation date'))
+  let createdText = ''
+  if (creationDate && creationDate > 0) {
+    try {
+      createdText = new Intl.DateTimeFormat('zh-CN', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      }).format(new Date(creationDate * 1000))
+    } catch {
+      createdText = ''
+    }
+  }
+  let infoHash = ''
+  try {
+    const digest = await globalThis.crypto.subtle.digest(
+      'SHA-1',
+      bytes.slice(infoNode.start, infoNode.end) as BufferSource,
+    )
+    infoHash = [...new Uint8Array(digest)]
+      .map((byte) => byte.toString(16).padStart(2, '0'))
+      .join('')
+  } catch {
+    infoHash = ''
+  }
+  const isPrivate = bencodeInt(info.get('private')) === 1
+  const fields: InspectField[] = [
+    { label: '名称', value: name },
+    { label: '总大小', value: fmtBytes(totalSize) },
+    { label: '文件数', value: String(files.length) },
+    { label: 'Info Hash (SHA-1)', value: infoHash || '当前环境无法计算' },
+    { label: '分块大小', value: pieceLength > 0 ? fmtBytes(pieceLength) : '未声明' },
+    { label: '分块数', value: String(pieceCount) },
+    { label: '私有种子', value: isPrivate ? '是（仅限私有 Tracker）' : '否' },
+    { label: 'Tracker 数', value: String(trackers.length) },
+  ]
+  if (createdBy) fields.push({ label: '创建程序', value: createdBy })
+  if (createdText) fields.push({ label: '创建时间', value: createdText })
+  fields.push({ label: '种子文件大小', value: fmtBytes(bytes.length) })
+  if (files.length > 200) {
+    fields.push({ label: '文件清单', value: `仅展示前 200 项，共 ${files.length} 个文件` })
+  }
+  const sections: InspectSection[] = []
+  if (trackers.length > 0) {
+    sections.push({
+      title: 'Tracker 服务器',
+      columns: ['序号', '地址'],
+      rows: trackers.map((tracker, index) => [`${index + 1}`, tracker]),
+    })
+  }
+  if (files.length > 0) {
+    sections.push({
+      title: '文件清单',
+      columns: ['序号', '路径', '大小'],
+      rows: files
+        .slice(0, 200)
+        .map((file, index) => [`${index + 1}`, file.path, fmtBytes(file.size)]),
+    })
+  }
+  return {
+    kind: 'torrent',
+    title: 'BitTorrent 种子',
+    subtitle: `只读解析种子元数据（不下载、不联网）：${files.length} 个文件，共 ${fmtBytes(totalSize)}`,
+    fields,
+    sections,
+  }
+}
+
 /** 按扩展名分发到对应的高级格式解析器。 */
 export async function inspectAdvancedFormat(
   ext: string,
@@ -1126,6 +1326,8 @@ export async function inspectAdvancedFormat(
     case 'rmi':
     case 'kar':
       return parseMidiInspection(bytes)
+    case 'torrent':
+      return parseTorrent(bytes)
     default:
       throw new Error(`未注册的高级格式:${ext}`)
   }

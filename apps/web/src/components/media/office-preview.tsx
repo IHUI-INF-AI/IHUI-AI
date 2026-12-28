@@ -732,6 +732,7 @@ export function OfficePreview({
   const t = useTranslations('chat')
   const tv = useTranslations('documentViewer')
   const kind = ext.toLowerCase().replace(/^\./, '')
+  const isSheetKind = kind === 'xlsx' || kind === 'xls' || kind === 'xlsb'
   const [status, setStatus] = React.useState<OfficePreviewStatus>(() =>
     SUPPORTED_EXTS.has(kind) ? 'probing' : 'unsupported',
   )
@@ -836,23 +837,23 @@ export function OfficePreview({
   }, [view, status, data, sourceMaxChars])
 
   const sourceAvailability: PreviewSourceAvailability =
-    kind === 'xls'
+    kind === 'xls' || kind === 'xlsb'
       ? { available: false, reason: 'previewSourceUnavailableUnsupported' }
       : officeSourceAvailability(status)
 
   const reviewPayload = React.useMemo(() => {
     if (kind === 'docx') return buildDocxReviewBlocks(docxParagraphs)
-    if (kind === 'xlsx' || kind === 'xls') {
+    if (isSheetKind) {
       return xlsxSheets.length > 0
         ? buildXlsxWorkbookReviewBlocks(xlsxSheets)
         : { blocks: [] as AiReviewBlock[], truncated: false }
     }
     return { blocks: [] as AiReviewBlock[], truncated: false }
-  }, [docxParagraphs, kind, xlsxSheets])
+  }, [docxParagraphs, isSheetKind, kind, xlsxSheets])
 
   const runOfficeFullReview = React.useCallback(async () => {
     if (!documentId || aiReviewBusy || reviewPayload.blocks.length === 0) return
-    if (kind !== 'docx' && kind !== 'xlsx' && kind !== 'xls') return
+    if (kind !== 'docx' && !isSheetKind) return
     const reviewKind = kind === 'docx' ? 'docx' : 'xlsx'
     setAiReviewBusy(true)
     try {
@@ -902,7 +903,16 @@ export function OfficePreview({
     } finally {
       setAiReviewBusy(false)
     }
-  }, [aiReviewBusy, documentId, documentName, kind, onAnnotationsMutated, reviewPayload, tv])
+  }, [
+    aiReviewBusy,
+    documentId,
+    documentName,
+    isSheetKind,
+    kind,
+    onAnnotationsMutated,
+    reviewPayload,
+    tv,
+  ])
 
   return (
     <div
@@ -917,7 +927,7 @@ export function OfficePreview({
           {kind.toUpperCase()}
         </span>
         <span className="flex shrink-0 items-center gap-2">
-          {documentId && (kind === 'docx' || kind === 'xlsx' || kind === 'xls') ? (
+          {documentId && (kind === 'docx' || isSheetKind) ? (
             <Tooltip
               content={
                 reviewPayload.truncated ? tv('officeFullTooltipTruncated') : tv('officeFullTooltip')
@@ -1008,7 +1018,7 @@ export function OfficePreview({
               onParagraphsChange={setDocxParagraphs}
             />
           )}
-          {status === 'ready' && data && (kind === 'xlsx' || kind === 'xls') && (
+          {status === 'ready' && data && isSheetKind && (
             <XlsxGrid
               data={data}
               maxRows={maxRows}
