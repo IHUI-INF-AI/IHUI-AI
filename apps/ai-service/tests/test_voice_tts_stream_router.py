@@ -33,6 +33,19 @@ def _bypass_jwt(monkeypatch):
     monkeypatch.setattr(settings, "node_env", "development")
 
 
+@pytest.fixture(autouse=True)
+def _disable_local_piper(monkeypatch):
+    """默认隔离本机 piper 模型:本文件用例以假 edge-tts 验证逐段流式边界。
+
+    需要验证本地优先路径的用例在自身内部覆盖 available/synthesize_wav。
+    """
+    from app.core import tts_piper
+    from app.routers import voice_stream
+
+    monkeypatch.setattr(tts_piper, "available", lambda: False)
+    monkeypatch.setattr(voice_stream, "_piper_bad_until", 0.0)
+
+
 def _install_fake_edge(monkeypatch) -> list[str]:
     """替身 edge_tts:记录每次合成的文本,回一段假音频。"""
     calls: list[str] = []
@@ -102,7 +115,7 @@ class TestTtsStreamRejectsBeforeAnyAudio:
 
     async def test_overlong_text_rejected(self, client, monkeypatch):
         calls = _install_fake_edge(monkeypatch)
-        resp = await client.post("/api/voice/tts/stream", json={"text": "字" * 2001})
+        resp = await client.post("/api/voice/tts/stream", json={"text": "字" * 3001})
         assert resp.status_code == 400
         assert "超长" in resp.json()["detail"]
         assert calls == []
@@ -120,13 +133,13 @@ class TestTtsStreamSegmentFailure:
     """反例:段级合成失败如实上报,不发 done。"""
 
     async def test_provider_error_emits_error_frame_and_stops(self, client, monkeypatch):
-        from app.providers.free_voice_provider import FreeVoiceProvider, VoiceProviderError
+        from app.providers.free_voice_provider import VoiceProviderError
+        from app.routers import voice_stream
 
-        monkeypatch.setattr(
-            FreeVoiceProvider,
-            "tts",
-            AsyncMock(side_effect=VoiceProviderError("edge-tts 服务不可达", 503)),
-        )
+        async def _fail(_text: str, _voice: str) -> bytes:
+            raise VoiceProviderError("edge-tts 服务不可达", 503)
+
+        monkeypatch.setattr(voice_stream, "_tts", _fail)
         resp = await client.post("/api/voice/tts/stream", json={"text": "第一句。第二句。"})
 
         events = _events(resp.text)
@@ -139,14 +152,15 @@ class TestTtsStreamSegmentFailure:
 
     async def test_partial_failure_keeps_earlier_segments_visible(self, client, monkeypatch):
         # 第一段成功、第二段失败:已发的段不能收回,error 帧必须带失败段序号
-        from app.providers.free_voice_provider import FreeVoiceProvider, VoiceProviderError
+        from app.providers.free_voice_provider import VoiceProviderError
+        from app.routers import voice_stream
 
-        async def _tts(self, text, *, voice=None, rate="+0%", response_format="mp3"):
+        async def _tts(text: str, _voice: str) -> bytes:
             if text.startswith("第二"):
                 raise VoiceProviderError("boom", 503)
-            return b"ID3ok", "audio/mpeg"
+            return b"ID3ok"
 
-        monkeypatch.setattr(FreeVoiceProvider, "tts", _tts)
+        monkeypatch.setattr(voice_stream, "_tts", _tts)
         resp = await client.post(
             "/api/voice/tts/stream", json={"text": "第一句话足够长。第二句话足够长。"},
         )
@@ -154,4 +168,92 @@ class TestTtsStreamSegmentFailure:
         events = _events(resp.text)
         assert [e["type"] for e in events] == ["policy", "segment", "error"]
         assert events[2]["index"] == 1
+
+    async def test_both_engines_empty_emits_error_not_silent_skip(self, client, monkeypatch):
+        # _tts 在本地 piper 与 edge 都失败时返回空字节;流式朗读必须如实报错,
+        # 绝不能假装成功发 done 让客户端以为整篇已读完却始终没声音。
+        from app.routers import voice_stream
+
+        async def _empty(_text: str, _voice: str) -> bytes:
+            return b""
+
+        monkeypatch.setattr(voice_stream, "_tts", _empty)
+        resp = await client.post("/api/voice/tts/stream", json={"text": "第一句。第二句。"})
+
+        events = _events(resp.text)
+        assert [e["type"] for e in events] == ["policy", "error"]
+        assert events[1]["status"] == 503
+        assert "未产出音频" in events[1]["message"]
+
+
+class TestTtsStreamLocalHedge:
+    """2026-12-29 朗读卡顿修复:中文默认音色复用本地 piper 优先 + 有界预取。"""
+
+    async def test_piper_wav_segment_preferred_without_edge_call(self, client, monkeypatch):
+        from app.core import tts_piper
+
+        calls = _install_fake_edge(monkeypatch)
+        wav = b"RIFF\x24\x00\x00\x00WAVEfmt " + b"\x00" * 24
+        seen: list[str] = []
+
+        async def _wav(text: str) -> bytes:
+            seen.append(text)
+            return wav
+
+        monkeypatch.setattr(tts_piper, "available", lambda: True)
+        monkeypatch.setattr(tts_piper, "synthesize_wav", _wav)
+        resp = await client.post(
+            "/api/voice/tts/stream", json={"text": "今天天气真是不错。我们出去走走吧。"},
+        )
+
+        assert resp.status_code == 200
+        segments = [e for e in _events(resp.text) if e["type"] == "segment"]
+        assert len(segments) == len(seen) == 2
+        assert all(s["contentType"] == "audio/wav" for s in segments)
+        assert all(base64.b64decode(s["audioBase64"]) == wav for s in segments)
+        assert calls == []
+
+    async def test_prefetch_overlaps_next_segment_synthesis(self, client, monkeypatch):
+        # 第一段故意卡住不返回;预取窗口内第二段必须已经启动(或至少由调用方
+        # 同时把第二段任务放进事件循环),证明不是逐段串行等完才开下一段。
+        import asyncio
+
+        from app.routers import voice_stream
+
+        started = 0
+        gate = asyncio.Event()
+        both_started = asyncio.Event()
+
+        async def _tts(text: str, _voice: str) -> bytes:
+            nonlocal started
+            started += 1
+            if started >= 2:
+                both_started.set()
+            if text.startswith("第一"):
+                await gate.wait()
+            return b"ID3" + str(started).encode()
+
+        monkeypatch.setattr(voice_stream, "_tts", _tts)
+        req = asyncio.create_task(
+            client.post(
+                "/api/voice/tts/stream",
+                json={"text": "第一句话足够长。第二句话足够长。"},
+            )
+        )
+        await asyncio.wait_for(both_started.wait(), timeout=1.0)
+        gate.set()
+        resp = await req
+        events = _events(resp.text)
+        assert [e["type"] for e in events] == ["policy", "segment", "segment", "done"]
+
+    async def test_stream_accepts_3000_chars_matching_frontend_limit(self, client, monkeypatch):
+        # 前端 SPEAK_MAX_CHARS=3000,服务端上限必须同步,禁止 2000 字以上整轮 400。
+        _install_fake_edge(monkeypatch)
+        resp = await client.post(
+            "/api/voice/tts/stream", json={"text": "字" * 3000},
+        )
+        assert resp.status_code == 200
+        events = _events(resp.text)
+        assert events[-1]["type"] == "done"
+        assert events[-1]["segments"] > 0
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
