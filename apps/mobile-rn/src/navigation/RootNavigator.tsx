@@ -467,6 +467,7 @@ import { PublishScreen } from '../screens/PublishScreen'
 // 手机→电脑远程控制入口(2026-12-05)
 import { RemoteScreen } from '../screens/RemoteScreen'
 import { RemoteControlScreen } from '../screens/RemoteControlScreen'
+import { RemoteAssistScanScreen } from '../screens/RemoteAssistScanScreen'
 import { ImageGenHistoryScreen } from '../screens/ImageGenHistoryScreen'
 import { ImageGenCreateScreen } from '../screens/ImageGenCreateScreen'
 // M3 第三批(2026-09-05):规范模板库 + 自媒体助手 + 上下文概览 + 文档转 Markdown
@@ -1069,6 +1070,8 @@ export type RootStackParamList = {
   PdfTools: undefined
   // 手机→电脑远控画面：只此一屏，通用 WebView 路由已摘除（禁止内嵌自有业务页）
   RemoteControl: { url: string; title?: string; immersive?: boolean }
+  // 手机→电脑协助码扫码：识别电脑端协助码二维码后进入远控屏
+  RemoteAssistScan: undefined
   // 手机→电脑远程控制入口：原生设备列表，点进去用 WebView 承载 web /remote
   Remote: undefined
   // P2-4(2026-09-02):AI 对话 / 工具 WebView 承载屏(复用 web /chat,补齐工具能力)
@@ -1862,6 +1865,11 @@ function RootNavigatorInner() {
             <RootStack.Screen
               name="RemoteControl"
               component={RemoteControlScreen}
+              options={{ headerShown: false }}
+            />
+            <RootStack.Screen
+              name="RemoteAssistScan"
+              component={RemoteAssistScanScreen}
               options={{ headerShown: false }}
             />
             <RootStack.Screen

@@ -21,7 +21,7 @@ import {
 import { Button, CARD_PADDING, Tappable, Refreshable, cardSurface } from '@ihui/ui-native'
 import { useIsFocused, useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { ChevronRight, KeyRound, Monitor, Power, RefreshCw, Smartphone } from 'lucide-react-native'
+import { ChevronRight, KeyRound, Monitor, Power, QrCode, RefreshCw, Smartphone } from 'lucide-react-native'
 import {
   ICON_SIZES,
   rnRadius,
@@ -311,6 +311,10 @@ export function RemoteScreen() {
       title: '协助码连接',
       immersive: true,
     })
+  }, [navigation])
+
+  const openPairScan = useCallback(() => {
+    navigation.navigate('RemoteAssistScan')
   }, [navigation])
 
   const openPowerConfirm = useCallback((device: OnlineDevice, action: RemotePowerAction) => {
@@ -748,6 +752,41 @@ export function RemoteScreen() {
             </Text>
             <Text className="text-xs" style={faint} numberOfLines={2}>
               手机和电脑登录的不是同一账号时，输入电脑端显示的 8 位协助码即可临时接管
+            </Text>
+          </View>
+          <ChevronRight size={ICON_SIZES.lg} color={tokens.text.tertiary} />
+        </Tappable>
+
+        <Tappable
+          onPress={openPairScan}
+          accessibilityLabel="扫一扫协助码二维码"
+          style={[
+            cardSurface(tokens),
+            {
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: rnSpacing.md,
+              padding: CARD_PADDING,
+            },
+          ]}
+        >
+          <View
+            className="items-center justify-center"
+            style={{
+              width: rnSpacing['4xl'],
+              height: rnSpacing['4xl'],
+              borderRadius: rnRadius.lg,
+              backgroundColor: tokens.surface.muted,
+            }}
+          >
+            <QrCode size={ICON_SIZES.xl} color={tokens.text.secondary} />
+          </View>
+          <View className="flex-1">
+            <Text className="text-sm font-medium" style={{ color: tokens.text.primary }}>
+              扫一扫协助码
+            </Text>
+            <Text className="text-xs" style={faint} numberOfLines={2}>
+              对准电脑端「本机协助码」卡片上的二维码，识别后自动连接，不用手动输入
             </Text>
           </View>
           <ChevronRight size={ICON_SIZES.lg} color={tokens.text.tertiary} />

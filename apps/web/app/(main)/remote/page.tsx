@@ -20,6 +20,10 @@ import { useTranslations } from 'next-intl'
 import { isTauri } from '@/lib/tauri-bridge'
 import { enqueueRemoteInput } from '@ihui/shared/constants/remote-connection'
 import {
+  isValidRemotePairCode,
+  normalizeRemotePairCode,
+} from '@ihui/shared/constants/remote-pairing'
+import {
   createRemoteQualityState,
   evaluateRemoteQuality,
   lockRemoteQuality,
@@ -935,6 +939,19 @@ export default function RemotePage() {
     submitPower,
     cancelPower,
   } = useRemoteHostDevices({ tr, setMessage })
+  // 手机扫码后进入 /remote?pairCode=XXXX：自动填充并连接一次，用户无需再手输。
+  const autoPairRef = React.useRef('')
+  React.useEffect(() => {
+    if (autoPairRef.current || typeof window === 'undefined') return
+    const normalized = normalizeRemotePairCode(
+      new URLSearchParams(window.location.search).get('pairCode'),
+    )
+    if (!isValidRemotePairCode(normalized)) return
+    autoPairRef.current = normalized
+    setPairCode(normalized)
+    void connectWithCode(normalized)
+  }, [connectWithCode])
+
   const autoDeviceRef = React.useRef('')
   React.useEffect(() => {
     if (autoDeviceRef.current || typeof window === 'undefined') return
