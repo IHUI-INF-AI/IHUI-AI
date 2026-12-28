@@ -718,8 +718,8 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
       join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'media', 'pptx-visual.tsx'),
       'utf8',
     )
-    expect(PPTX).toContain("workspaceContainer && 'z-modal'")
-    expect(PPTX).toContain('工作区卡片内放映时改为模态层级')
+    expect(PPTX).toContain("workspaceContainer ? 'z-modal' : 'z-[10000]'")
+    expect(PPTX).toContain('工作区卡片内只用模态层级')
   })
 
   it('㊱ body 浮层来源标记区分卡片/面板，自动提示按来源回查边界', () => {
@@ -1304,6 +1304,15 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
       expect(text).toContain('top-0 w-full max-h-full overflow-y-auto')
       expect(text).toContain('bottom-0 w-full max-h-full overflow-y-auto')
     }
+  })
+
+  it('66 PPTX 放映层工作区内只保留单一 z-modal 类', () => {
+    const pptx = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'media', 'pptx-visual.tsx'),
+      'utf8',
+    )
+    expect(pptx).not.toContain("'fixed inset-0 z-[10000] flex flex-col bg-black text-white'")
+    expect(pptx).toContain("workspaceContainer ? 'z-modal' : 'z-[10000]'")
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
