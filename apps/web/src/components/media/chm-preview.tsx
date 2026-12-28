@@ -6,7 +6,7 @@
 import * as React from 'react'
 import { AlertCircle } from '@/components/icons/lucide-safe'
 import { FileSearch } from 'lucide-react'
-import { Input, Loading } from '@ihui/ui-react'
+import { Button, Input, Loading } from '@ihui/ui-react'
 import { decodeArchiveWithWasm } from '@/lib/archive-7z-wasm'
 import { buildChmDocument, type ChmDocument, type ChmTopic } from '@/lib/chm-reader'
 import { fetchPreviewBytes } from '@/lib/preview-source'
@@ -134,12 +134,14 @@ export function ChmPreview({ src, name, className }: ChmPreviewProps) {
               </p>
             ) : (
               filtered.map((topic) => (
-                <button
+                <Button
                   key={topic.path}
+                  variant="bare"
+                  size="auto"
                   type="button"
                   onClick={() => setSelectedPath(topic.path)}
                   className={cn(
-                    'flex flex-col gap-0.5 rounded px-2 py-1.5 text-left text-label transition-colors',
+                    'flex flex-col items-start justify-start gap-0.5 rounded px-2 py-1.5 text-left text-label transition-colors',
                     topic.path === activeTopic?.path
                       ? 'bg-primary/10 font-medium text-primary'
                       : 'text-foreground hover:bg-muted/60',
@@ -149,7 +151,7 @@ export function ChmPreview({ src, name, className }: ChmPreviewProps) {
                   <span className="truncate text-label font-normal text-muted-foreground">
                     {topic.path}
                   </span>
-                </button>
+                </Button>
               ))
             )}
           </div>

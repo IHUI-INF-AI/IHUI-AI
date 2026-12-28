@@ -3,19 +3,14 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 // 远程控制台：浏览器端收流 + 键鼠回传。
-// button-exempt-file: 整份文件属「远程控制台沉浸黑底视觉域」——工具条/画布内按钮统一为
-//   font-[weight:inherit] 继承字重、border-line-inverse dark:border-line-container-strong 半透明白描边、hover:bg-white/10 半透明悬停、
-//   max-md: 响应式变体（hidden↔inline-flex 切换，Button 基座 inline-flex 会盖掉 hidden）、
-//   画布浮层绝对定位；且 61 处里 90% 是 `'…' + (cond ? 'a' : 'b')` 的运行时拼接，静态判据读不到完整外观。
-//   迁入 @ihui/ui-react 的 Button 会同时丢字重继承、响应式切换与浮层定位。复核期限 @2027-06-30。
-//   （2026-12-12 复核：本域若要统一，须先定义「沉浸域按钮档」＝半透明白描边 + 字重继承 + 浮层定位三件套，
-//    属产品视觉语言决策，不由代码整洁度驱动。）
+// 列表/提示条按钮统一走 @ihui/ui-react 的 Button（本页无手写原生按钮）。
 // 视频走 WebCodecs 硬解（H.264 AVCC），输入走同一条 WebSocket 回传给被控端。
 
 'use client'
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
+import { Button } from '@ihui/ui-react'
 
 import { isTauri } from '@/lib/tauri-bridge'
 import { enqueueRemoteInput } from '@ihui/shared/constants/remote-connection'
@@ -1171,13 +1166,15 @@ export default function RemotePage() {
           className="font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-50 px-3 py-2 text-body text-amber-800 dark:bg-amber-500/10 dark:text-amber-200"
         >
           <span>{tr('devicesListStale')}</span>
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             type="button"
             onClick={refreshDevices}
-            className="inline-flex items-center gap-1.5 rounded-md border border-line-container-strong px-3 py-1 text-[length:inherit] hover:bg-black/5 dark:hover:bg-white/5"
+            className="inline-flex items-center gap-1.5 rounded-md border border-line-container-strong px-3 py-1 text-inherit text-[length:inherit] hover:bg-black/5 dark:hover:bg-white/5"
           >
             {tr('refreshDevicesLabel')}
-          </button>
+          </Button>
         </div>
       )}
 
