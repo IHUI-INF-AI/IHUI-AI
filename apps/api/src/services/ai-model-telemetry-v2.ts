@@ -1398,13 +1398,18 @@ export async function collectLiveModelConnectivity(
   const activeModels = new Set(mappedRows.map((r) => r.model)).size
   const degradedModels = new Set(mappedRows.filter((r) => r.degraded).map((r) => r.model)).size
   const errorModels = new Set(mappedRows.filter((r) => r.ratedErrors > 0).map((r) => r.model)).size
-  const freshTests = [...publicTestByModel.values()].map((v) => ({
+  const publicTests = [...publicTestByModel.values()]
+  const freshTests = publicTests.map((v) => ({
     status: v.status,
     // 没有探测时间的旧状态不能算“当前失败”，否则历史脏状态会永久压住探测汇总。
     stale: !v.lastTestedAt || isProbeStale(v.lastTestedAt),
   }))
   const testStatuses = freshTests.filter((t) => !t.stale).map((t) => t.status)
-  const staleProbeCount = freshTests.filter((t) => t.stale).length
+  // “未测”与“历史结果过期”分开算：有历史 PASS/FAIL 但已超过有效期，不等于从未测过。
+  const neverProbeCount = publicTests.filter((v) => v.status === 'never').length
+  const staleProbeCount = publicTests.filter(
+    (v) => v.status !== 'never' && (!v.lastTestedAt || isProbeStale(v.lastTestedAt)),
+  ).length
   const latestTestedAt =
     [...publicTestByModel.values()]
       .map((v) => v.lastTestedAt)
@@ -1492,7 +1497,7 @@ export async function collectLiveModelConnectivity(
         totalModels: publicTestByModel.size,
         pass: testStatuses.filter((status) => status === 'PASS').length,
         fail: testStatuses.filter((status) => status === 'FAIL').length,
-        never: testStatuses.filter((status) => status === 'never').length + staleProbeCount,
+        never: neverProbeCount,
         stale: staleProbeCount,
         lastTestedAt: latestTestedAt,
       },

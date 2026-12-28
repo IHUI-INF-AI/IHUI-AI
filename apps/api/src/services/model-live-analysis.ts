@@ -1352,16 +1352,18 @@ export function buildMonitorInsights(input: {
 
   if (
     conn.testSummary.totalModels > 0 &&
-    (conn.testSummary.fail > 0 || conn.testSummary.never > 0)
+    (conn.testSummary.fail > 0 || conn.testSummary.never > 0 || conn.testSummary.stale > 0)
   ) {
+    const staleText =
+      conn.testSummary.stale > 0 ? `，${conn.testSummary.stale} 个结果已过期` : ''
     insights.push({
       id: 'connectivity-probe-status',
       level: conn.testSummary.fail > 0 ? 'warn' : 'info',
       category: 'connectivity',
-      title: `公开模型探测：${conn.testSummary.pass} 个通过，${conn.testSummary.fail} 个失败，${conn.testSummary.never} 个未测`,
+      title: `公开模型探测：${conn.testSummary.pass} 个通过，${conn.testSummary.fail} 个失败，${conn.testSummary.never} 个未测${staleText}`,
       detail:
-        '探测状态来自模型配置最近一次连通性测试结果，未测模型没有历史探测记录；调用日志里的实时成功率见下方连通性明细。',
-      suggestion: '优先复测失败模型，确认上游通道与凭证有效后再放量。',
+        '探测状态来自模型配置最近一次连通性测试结果；未测模型没有历史探测记录；结果过期模型曾有历史探测，但已超过有效期，不能代表当前状态。调用日志里的实时成功率见下方连通性明细。',
+      suggestion: '优先复测失败模型，确认上游通道与凭证有效后再放量；过期结果需要重新探测。',
       link: '/admin/ai-models',
       target: 'connectivity',
       actionLabel: '去复测模型',
