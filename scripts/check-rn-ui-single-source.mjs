@@ -4056,7 +4056,11 @@ function countComposerToolbarDrift(text, rel) {
   if (/(?:^|\/)apps\/mobile-rn\/src\/components\/InputArea\.tsx$/.test(rel)) {
     if (/\bvoiceNoteNode\b/.test(text)) n += 1
     if (/icon-lg/.test(text)) n += 1
-    if (!/maxWidth:\s*160\b/.test(text)) n += 1
+    const chipMax160Named = /\bconst\s+CAT_CHIP_MAX_WIDTH_PX\s*=\s*160\b/.test(text)
+    const chipMax160 =
+      /maxWidth:\s*160\b/.test(text) ||
+      (chipMax160Named && /maxWidth:\s*CAT_CHIP_MAX_WIDTH_PX\b/.test(text))
+    if (!chipMax160) n += 1
     const modelIdx = text.indexOf('resolvedModelButtonNode')
     const sendIdx = text.indexOf('sendInShellNode}')
     if (modelIdx < 0 || sendIdx < 0 || sendIdx < modelIdx) n += 1
@@ -6060,6 +6064,12 @@ function selfTest() {
     },
     {
       text: "const catChip = { maxWidth: 160 }; const a = 'resolvedModelButtonNode'; const b = 'sendInShellNode}'; <Button variant={micActive ? 'tertiary' : 'icon-muted'} size=\"icon-sm\" />",
+      id: 'R51',
+      want: 0,
+      rel: 'apps/mobile-rn/src/components/InputArea.tsx',
+    },
+    {
+      text: "const CAT_CHIP_MAX_WIDTH_PX = 160; const catChip = { maxWidth: CAT_CHIP_MAX_WIDTH_PX }; const a = 'resolvedModelButtonNode'; const b = 'sendInShellNode}'; <Button variant={micActive ? 'tertiary' : 'icon-muted'} size=\"icon-sm\" />",
       id: 'R51',
       want: 0,
       rel: 'apps/mobile-rn/src/components/InputArea.tsx',
