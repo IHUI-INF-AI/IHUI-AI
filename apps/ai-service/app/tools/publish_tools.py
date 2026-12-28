@@ -20,6 +20,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import time
@@ -103,10 +104,29 @@ def _bool_value(raw: Any, default: bool = True) -> bool:
     return bool(raw)
 
 
+_accounts_schema_ready = False
+_accounts_schema_lock = asyncio.Lock()
+
+
 async def _open_conn() -> Any:
     if not getattr(settings, "database_url", None):
         raise RuntimeError("DATABASE_URL not configured")
-    return await get_db_conn()
+    conn = await get_db_conn()
+    global _accounts_schema_ready
+    if not _accounts_schema_ready:
+        async with _accounts_schema_lock:
+            if not _accounts_schema_ready:
+                try:
+                    # 旧库缺 last_verify_msg/extra 时，账号清单与发布验收查询会直接
+                    # UndefinedColumnError；每次进程首次取连接先幂等补齐共享列。
+                    from app.services.publish.schema import ensure_publish_account_columns
+
+                    await ensure_publish_account_columns(conn)
+                except Exception:
+                    await conn.close()
+                    raise
+                _accounts_schema_ready = True
+    return conn
 
 
 def _upload_root() -> Path:

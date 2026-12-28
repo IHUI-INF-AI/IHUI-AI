@@ -181,13 +181,9 @@ async def _ensure_accounts_table_ddl(conn: asyncpg.Connection) -> None:
     # 2026-08-17 修复:本地/早期库 publish_accounts 是旧结构(nickname/last_verify_result,
     # 无 display_name/last_verify_msg/extra),CREATE TABLE IF NOT EXISTS 不会 ALTER 已有表
     # → 账号创建/查询/验证一直 500(UndefinedColumnError)。幂等迁移补列,生产安全。
-    await conn.execute(
-        "ALTER TABLE publish_accounts ADD COLUMN IF NOT EXISTS display_name VARCHAR(255)"
-    )
-    await conn.execute(
-        "ALTER TABLE publish_accounts ADD COLUMN IF NOT EXISTS last_verify_msg TEXT"
-    )
-    await conn.execute("ALTER TABLE publish_accounts ADD COLUMN IF NOT EXISTS extra JSONB")
+    from app.services.publish.schema import ensure_publish_account_columns
+
+    await ensure_publish_account_columns(conn)
 
 
 def _serialize_account(row: asyncpg.Record, include_credentials: bool = False) -> dict[str, Any]:
