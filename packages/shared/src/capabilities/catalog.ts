@@ -67,7 +67,6 @@ const METERED = {
 } as const
 const FREE = { mode: 'free', note: '不扣智汇值；平台侧限额另计' } as const
 
-const WEB = ['web'] as const
 const WEB_AGENT = ['web', 'agent'] as const
 
 function str(description: string): Record<string, unknown> {
