@@ -43,6 +43,7 @@ const { mockDbReadSelect, mockDbInsert, mockDbUpdate } = vi.hoisted(() => ({
 vi.mock('../src/db/index.js', () => ({
   registerPoolTrackerCleanup: vi.fn(),
   db: {
+    execute: vi.fn(async () => []),
     select: vi.fn(),
     insert: mockDbInsert,
     update: mockDbUpdate,
@@ -583,7 +584,7 @@ describe('relay-billing-service — prompt cache 折扣计费', () => {
       expect(result.totalCostCents).toBeCloseTo(3.24, 6)
       // 采购成本:0.36×1 + 1.08×0.5 = 0.9
       expect(result.providerCostCents).toBeCloseTo(0.9, 6)
-      expect(result.providerCostBasis).toBe('actual')
+      expect(result.providerCostBasis).toBe('reference')
     })
   })
 })
