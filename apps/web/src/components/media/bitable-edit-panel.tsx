@@ -228,6 +228,7 @@ export function BitableEditPanel({
         <BitableGrid
           doc={doc}
           editable
+          fileId={collabFileId}
           onChange={handleChange}
           className="min-h-0 flex-1 overflow-auto"
         />

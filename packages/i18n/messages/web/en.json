@@ -24731,6 +24731,8 @@
       "bitablePermissionBlockAddRecord": "Block new records",
       "bitableCopyRecordText": "Copy record text",
       "bitableRecordCopied": "Record text copied",
+      "bitableCopyRecordLink": "Copy record link",
+      "bitableRecordLinkCopied": "Record link copied",
       "bitableViewForm": "Form view",
       "bitableFormDefaultTitle": "Information collection",
       "bitableFormSubmit": "Submit",
