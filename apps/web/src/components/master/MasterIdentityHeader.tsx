@@ -207,7 +207,7 @@ export function MasterIdentityHeader({
           id="master-identity-rename-dialog"
           role="dialog"
           aria-label={t('identityDialogAria')}
-          className="absolute left-1/2 top-full z-20 mt-2 w-[300px] max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-xl border border-line-divider bg-master-surface p-3 text-left shadow-elevation-xl"
+          className="absolute left-1/2 top-full z-popover mt-2 w-[300px] max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-xl border border-line-divider bg-master-surface p-3 text-left shadow-elevation-xl"
         >
           <p className="mb-1.5 text-size-caption text-master-ink-subtle">
             {t('identityDialogHint')}
@@ -226,7 +226,7 @@ export function MasterIdentityHeader({
             }}
             maxLength={maxLength}
             aria-label={t('identityNameAria')}
-            className={`w-full rounded-md border border-line-container bg-master-canvas px-3 py-2 text-size-body-sm text-master-ink placeholder:text-master-ink-faint ${MASTER_FOCUS_RING} h-auto focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus`}
+            className={`w-full rounded-md border border-line-container bg-master-canvas px-3 py-2 text-size-body-sm text-master-ink placeholder:text-master-ink-faint ${MASTER_FOCUS_RING} h-auto`}
           />
           <div className="mt-2 flex items-center gap-2">
             <MasterButton

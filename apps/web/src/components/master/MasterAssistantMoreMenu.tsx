@@ -7,7 +7,6 @@ import { ChevronDown } from '@/components/icons/lucide-safe'
 import type { RefObject } from 'react'
 import Link from 'next/link'
 
-
 import { MASTER_FOCUS_RING } from './master-form-fields'
 import { Button } from '@ihui/ui-react'
 
@@ -67,7 +66,7 @@ export function MasterAssistantMoreMenu({
         aria-label={moreAria}
         data-testid="master-more-menu"
         hidden={!open}
-        className="absolute right-0 top-full z-40 mt-1 w-[232px] max-w-[calc(100vw-3rem)] rounded-xl border border-line-container bg-master-surface p-1.5 shadow-elevation-xl"
+        className="absolute right-0 top-full z-popover mt-1 w-[232px] max-w-[calc(100vw-3rem)] rounded-xl border border-line-container bg-master-surface p-1.5 shadow-elevation-xl"
       >
         {groups.map((group) => (
           <div key={group.label} role="group" aria-label={group.label} className="pb-1 last:pb-0">

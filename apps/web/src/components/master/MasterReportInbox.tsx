@@ -21,11 +21,11 @@
 
 import { useEffect, useRef } from 'react'
 import { useTranslations } from 'next-intl'
-import { CheckCheck, Inbox, LogIn, RefreshCw } from 'lucide-react'
+import { CheckCheck, Inbox, Loader2, LogIn, RefreshCw } from 'lucide-react'
 
 import { nextReportLimit } from '@ihui/shared/master'
 import { formatUnreadBadgeText } from '@ihui/shared/ui/unread-badge-spec'
-import { Loading, Button, UnreadCountBadge } from '@ihui/ui-react'
+import { Button, UnreadCountBadge } from '@ihui/ui-react'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { MasterReportGroups } from './MasterReportGroups'
 import { MasterReportNotices } from './MasterReportNotices'
@@ -77,7 +77,7 @@ export function MasterReportInbox({
     <div className="relative">
       {open ? (
         <div
-          className="fixed inset-0 z-40"
+          className="fixed inset-0 z-overlay"
           aria-hidden
           data-testid="master-report-inbox-backdrop"
           onClick={closeInbox}
@@ -99,7 +99,7 @@ export function MasterReportInbox({
         aria-expanded={open && !guest}
         aria-controls={open && !guest ? 'master-report-inbox-panel' : undefined}
         aria-label={`${t('title')}${v.unread > 0 ? t('unreadSuffix', { count: v.unread }) : ''}${v.pendingCount > 0 ? t('pendingSuffix', { count: v.pendingCount }) : ''}`}
-        className="relative z-50 inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
+        className="relative z-popover inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
       >
         <Inbox className="h-3.5 w-3.5" aria-hidden />
         <span>{t('title')}</span>
@@ -107,7 +107,7 @@ export function MasterReportInbox({
           <UnreadCountBadge count={v.unread} />
         ) : v.pendingCount > 0 ? (
           <Tooltip content={t('pendingTitle', { count: v.pendingCount })}>
-            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-master-red-soft px-1 pt-[calc(var(--spacing-2xs)_-_1px)] text-size-badge leading-none tabular-nums text-master-red">
+            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-master-red-soft px-1 pt-px text-size-badge leading-none tabular-nums text-master-red">
               {formatUnreadBadgeText(v.pendingCount)}
             </span>
           </Tooltip>
@@ -121,7 +121,7 @@ export function MasterReportInbox({
           role="dialog"
           aria-label={t('title')}
           tabIndex={-1}
-          className="absolute left-0 top-full z-50 mt-1 max-h-[28rem] w-[352px] max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-lg border border-line-container bg-master-surface p-2 shadow-elevation-lg outline-none"
+          className="absolute left-0 top-full z-popover mt-1 max-h-[28rem] w-[352px] max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-lg border border-line-container bg-master-surface p-2 shadow-elevation-lg outline-none"
         >
           <div className="flex items-center justify-between gap-2 px-1 pb-1.5">
             <span className="inline-flex items-center gap-1.5 text-label font-medium text-master-ink">
@@ -138,7 +138,7 @@ export function MasterReportInbox({
                 className="gap-1 px-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
               >
                 {clip.copyingBriefing ? (
-                  <Loading iconOnly size="md" className="h-3 w-3" />
+                  <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
                 ) : null}
                 {t('copyBriefing')}
               </Button>
@@ -151,7 +151,7 @@ export function MasterReportInbox({
                 className="gap-1 px-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
               >
                 {v.marking ? (
-                  <Loading iconOnly size="md" className="h-3 w-3" />
+                  <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
                 ) : (
                   <CheckCheck className="h-3 w-3" aria-hidden />
                 )}
@@ -262,7 +262,7 @@ export function MasterReportInbox({
                       className="gap-1 px-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
                     >
                       {v.reportsQuery.isFetching ? (
-                        <Loading iconOnly size="md" className="h-3 w-3" />
+                        <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
                       ) : null}
                       {v.reportsQuery.isFetching
                         ? t('loadingMore')

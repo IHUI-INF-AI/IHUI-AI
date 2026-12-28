@@ -30,7 +30,7 @@ export function AgentChatManageMenu({ items }: { items: AgentChatManageItem[] })
       triggerVariant="tap"
       menuTestId="agent-chat-manage-menu"
       menuAriaLabel={t('manageAria')}
-      menuClassName="absolute left-0 top-full z-50 mt-1 w-[168px] rounded-md border border-line-container bg-master-surface p-1 shadow-elevation-xl"
+      menuClassName="absolute left-0 top-full z-popover mt-1 w-[168px] rounded-md border border-line-container bg-master-surface p-1 shadow-elevation-xl"
     />
   )
 }

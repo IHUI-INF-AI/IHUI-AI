@@ -4,7 +4,6 @@
 
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { FilePreview, type ImagePreviewItem } from './FilePreview'
 import { OfficeConvertPreview } from './office-convert-preview'
@@ -20,6 +19,7 @@ import { SqlitePreview } from './sqlite-preview'
 import { DatasetPreview } from './dataset-preview'
 import { FormatInspectPreview } from './format-inspect-preview'
 import { ChmPreview } from './chm-preview'
+import { DecodedAudioPlayer } from './decoded-audio-player'
 import { PreviewErrorCard, fileNameOf } from '@/components/file-preview/preview-error-card'
 import {
   OFFICE_CONVERT_EXTS,
@@ -29,9 +29,8 @@ import {
   previewKindOf,
 } from '@/lib/file-preview-kind'
 import type { PreviewAnnotationPin } from '@/lib/document-annotations'
-import { isPcmAudioExt, pcmAudioBlobToWavBlob } from '@/lib/pcm-audio-preview'
-import { rasterFailureOf, type RasterPreviewFailure } from '@/lib/raster-preview'
-import { fetchPreviewBytes } from '@/lib/preview-source'
+import { isPcmAudioExt } from '@/lib/pcm-audio-preview'
+import { isDecodeAudioExt } from '@/lib/audio-decode-preview'
 import { toMediaStreamUrl } from '@/lib/media-proxy'
 import { cn } from '@/lib/utils'
 
@@ -240,7 +239,7 @@ export function UniversalFilePreview({
   }
 }
 
-/** 音频预览:同源代理 + 浏览器原生控件(不新起播放器,避免与 VideoPlayer 两套状态机);AIFF/AIFC 转 WAV 后复用同一 <audio>。 */
+/** 音频预览:原生档走同源代理 + 浏览器原生控件;PCM/压缩档先转 WAV 再复用同一 <audio>。 */
 function AudioPreview({
   src,
   name,
@@ -253,80 +252,16 @@ function AudioPreview({
   className?: string
 }) {
   const t = useTranslations('a11y')
-  const pcm = isPcmAudioExt(ext ?? '')
-  const [state, setState] = useState<{
-    sourceKey: string
-    status: 'loading' | 'ready' | 'error'
-    url?: string
-    failure?: RasterPreviewFailure
-  }>({ sourceKey: '', status: 'loading' })
-  const urlRef = useRef<string | null>(null)
-  const sourceKey = `${src}|${ext ?? ''}`
-
-  useEffect(() => {
-    if (!pcm) return
-    let cancelled = false
-    if (urlRef.current) {
-      URL.revokeObjectURL(urlRef.current)
-      urlRef.current = null
-    }
-    setState({ sourceKey, status: 'loading' })
-    void (async () => {
-      try {
-        const bytes = await fetchPreviewBytes(src)
-        const copy = new Uint8Array(bytes.byteLength)
-        copy.set(bytes)
-        const wav = await pcmAudioBlobToWavBlob(new Blob([copy.buffer]), ext ?? '')
-        const objectUrl = URL.createObjectURL(wav)
-        if (cancelled) {
-          URL.revokeObjectURL(objectUrl)
-          return
-        }
-        urlRef.current = objectUrl
-        setState({ sourceKey, status: 'ready', url: objectUrl })
-      } catch (error) {
-        if (!cancelled) setState({ sourceKey, status: 'error', failure: rasterFailureOf(error) })
-      }
-    })()
-    return () => {
-      cancelled = true
-      if (urlRef.current) {
-        URL.revokeObjectURL(urlRef.current)
-        urlRef.current = null
-      }
-    }
-  }, [pcm, ext, src, sourceKey])
-
-  const stateForCurrent = state.sourceKey === sourceKey ? state : null
-  if (pcm && stateForCurrent?.status === 'error') {
-    return (
-      <div className={cn('flex flex-col gap-2 rounded-md bg-muted p-3', className)}>
-        <p className="truncate text-body">{name}</p>
-        <PreviewErrorCard
-          failure={stateForCurrent.failure ?? 'failed'}
-          ext={ext || 'au'}
-          href={src}
-        />
-      </div>
-    )
+  const normalizedExt = (ext ?? '').replace(/^\./, '').toLowerCase()
+  if (isPcmAudioExt(normalizedExt) || isDecodeAudioExt(normalizedExt)) {
+    return <DecodedAudioPlayer src={src} name={name} ext={normalizedExt} className={className} />
   }
-  if (pcm && stateForCurrent?.status !== 'ready') {
-    return (
-      <div className={cn('flex flex-col gap-2 rounded-md bg-muted p-3', className)}>
-        <p className="truncate text-body">{name}</p>
-        <p role="status" className="text-body text-muted-foreground">
-          正在解码音频…
-        </p>
-      </div>
-    )
-  }
-  const audioSrc = pcm && stateForCurrent?.url ? stateForCurrent.url : toMediaStreamUrl(src)
   return (
     <div className={cn('flex flex-col gap-2 rounded-md bg-muted p-3', className)}>
       <p className="truncate text-body">{name}</p>
       {/* 纯音频无字幕轨可挂(jsx-a11y 规则按 <audio> 一刀切);浏览器原生控件承担播放状态。 */}
       {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
-      <audio controls preload="metadata" src={audioSrc} className="w-full">
+      <audio controls preload="metadata" src={toMediaStreamUrl(src)} className="w-full">
         {t('videoLoadFailed')}
       </audio>
     </div>
