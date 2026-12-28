@@ -324,7 +324,7 @@ export const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
           role="dialog"
           aria-label={tw('siteInfoTitle')}
           data-testid="dock-site-info"
-          className="absolute left-0 top-full z-[1260] mt-1 w-72 rounded-md border border-line-container-strong bg-popover p-3 text-left shadow-elevation-lg"
+          className="absolute left-0 top-full z-[1260] mt-1 w-72 max-w-[calc(100cqw-1rem)] rounded-md border border-line-container-strong bg-popover p-3 text-left shadow-elevation-lg"
         >
           <div className="flex items-center gap-1.5 text-label font-medium text-foreground">
             {isSecure === false ? (

@@ -4179,7 +4179,7 @@ export function WebWorkPanel() {
               role="menu"
               aria-label={tr('contextMenuAria')}
               data-testid="dock-page-context-menu"
-              className="absolute z-[1400] w-56 rounded-md border border-line-container-strong bg-popover p-1 shadow-elevation-lg"
+              className="absolute z-[1400] w-56 max-w-[calc(100cqw-1rem)] rounded-md border border-line-container-strong bg-popover p-1 shadow-elevation-lg"
               style={{ left: pageContextMenu.x, top: pageContextMenu.y }}
             >
               {pageContextMenu.selection ? (
@@ -4268,7 +4268,7 @@ export function WebWorkPanel() {
               role="menu"
               aria-label={tr('pageTools')}
               data-testid="dock-page-tools-menu"
-              className="absolute z-[1400] w-56 rounded-md border border-line-container-strong bg-popover p-1 shadow-elevation-lg"
+              className="absolute z-[1400] w-56 max-w-[calc(100cqw-1rem)] rounded-md border border-line-container-strong bg-popover p-1 shadow-elevation-lg"
               style={{ left: pageToolsMenu.x, top: pageToolsMenu.y }}
             >
               <DockMenuItem
