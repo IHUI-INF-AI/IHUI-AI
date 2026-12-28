@@ -11,14 +11,14 @@ import Taro from '@tarojs/taro'
 
 import { requestLogin } from '../stores/login-intent'
 
-/** 登录弹窗唯一宿主 tab（2026-10-23 删登录页后，「我的」页 LoginPopUp）。 */
-const LOGIN_HOST_TAB = 'pages/user/index'
+/** 登录弹窗宿主路由：tab 入口及其重定向后的 RN 镜像「我的」页。 */
+const LOGIN_HOST_TABS = ['pages/user/index', 'pkg-mirror2/user/index'] as const
 
 export function goToLogin(): void {
   requestLogin()
   const pages = Taro.getCurrentPages()
   const current = pages.length > 0 ? pages[pages.length - 1]?.route : undefined
-  if (current === LOGIN_HOST_TAB) return
-  void Taro.switchTab({ url: `/${LOGIN_HOST_TAB}` })
+  if (current && (LOGIN_HOST_TABS as readonly string[]).includes(current)) return
+  void Taro.switchTab({ url: `/${LOGIN_HOST_TABS[0]}` })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

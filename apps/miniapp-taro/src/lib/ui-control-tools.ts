@@ -41,7 +41,7 @@ export { API_CONTROL_TOOLS } from '@ihui/shared/utils/app-control-intent'
  */
 export const uiControlToolsFor = createAppControlToolSelector({
   ui: TARO_UI_CONTROL_TOOLS,
-  api: API_CONTROL_TOOLS,
+  api: SHARED_API_CONTROL_TOOLS,
 })
 
 /**
