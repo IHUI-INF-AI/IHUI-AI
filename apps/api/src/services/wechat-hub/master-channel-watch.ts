@@ -22,12 +22,14 @@
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '../../../../..')
-const API_DIR = resolve(HERE, '../../../..')
+// wechat-hub → services → src → api（3 层；早先写成 4 层落到 apps，导致找不着邮件出口脚本）
+const API_DIR = resolve(HERE, '../../..')
 const ALERT_SCRIPT = join(API_DIR, 'scripts', 'notify-deploy-failure.ts')
+const TSX_LOADER = join(API_DIR, 'node_modules', 'tsx', 'dist', 'loader.mjs')
 const ALERT_MESSAGE_FILE = join(REPO_ROOT, '.ihui-agent', 'tmp', 'wechat-master-channel-watch.md')
 const DEFAULT_STATE_FILE = join(
   REPO_ROOT,
@@ -136,6 +138,7 @@ function writeWatchState(state: WatchState, file = DEFAULT_STATE_FILE): void {
 /** 经运维到人唯一出口（品牌告警邮件）发一封真实故障提醒。 */
 async function notifyViaAlertMail(input: { reason: string; since: number }): Promise<void> {
   if (!existsSync(ALERT_SCRIPT)) throw new Error('找不到告警邮件出口脚本')
+  if (!existsSync(TSX_LOADER)) throw new Error('找不到 tsx 加载器，无法拉起告警邮件出口')
   const sinceText = new Date(input.since).toLocaleString('zh-CN', {
     timeZone: 'Asia/Shanghai',
     hour12: false,
@@ -156,9 +159,10 @@ async function notifyViaAlertMail(input: { reason: string; since: number }): Pro
   ].join('\n')
   mkdirSync(dirname(ALERT_MESSAGE_FILE), { recursive: true })
   writeFileSync(ALERT_MESSAGE_FILE, message, 'utf8')
+  // 用绝对 file:// 的 tsx loader（与 run-api.ps1 同款），不依赖 cwd 的模块解析
   const args = [
     '--import',
-    'tsx',
+    pathToFileURL(TSX_LOADER).href,
     ALERT_SCRIPT,
     '--title',
     '微信总管推送通道中断',
@@ -178,7 +182,11 @@ async function notifyViaAlertMail(input: { reason: string; since: number }): Pro
     const child = spawn(process.execPath, args, {
       cwd: API_DIR,
       windowsHide: true,
-      stdio: 'ignore',
+      stdio: ['ignore', 'ignore', 'pipe'],
+    })
+    let stderr = ''
+    child.stderr?.on('data', (chunk: Buffer) => {
+      if (stderr.length < 600) stderr += String(chunk)
     })
     const timer = setTimeout(() => {
       try {
@@ -195,7 +203,10 @@ async function notifyViaAlertMail(input: { reason: string; since: number }): Pro
     child.on('exit', (code) => {
       clearTimeout(timer)
       if (code === 0) resolvePromise()
-      else reject(new Error(`告警邮件出口退出码 ${String(code)}`))
+      else {
+        const tail = stderr.trim().replace(/\s+/g, ' ').slice(0, 200)
+        reject(new Error(`告警邮件出口退出码 ${String(code)}${tail ? `：${tail}` : ''}`))
+      }
     })
   })
 }
@@ -210,6 +221,8 @@ export interface CheckMasterChannelOptions {
   now?: number
   stateFile?: string
   notify?: (input: { reason: string; since: number }) => Promise<void> | void
+  /** 发信失败时回调原因（由调用方写日志，方便定位告警通道本身的问题）。 */
+  onNotifyFailure?: (error: string) => void
   downThresholdMs?: number
   pushBlockedThresholdMs?: number
   retryCooldownMs?: number
@@ -259,8 +272,9 @@ export async function checkMasterChannelHealth(
       try {
         await (options.notify ?? notifyViaAlertMail)({ reason, since })
         alerted = true
-      } catch {
+      } catch (error) {
         // 发信失败不标已告警：冷却后下一轮重试
+        options.onNotifyFailure?.(error instanceof Error ? error.message : String(error))
       }
     }
   }

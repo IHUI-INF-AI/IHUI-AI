@@ -800,7 +800,10 @@ class WechatHubManager {
         .from(wechatHubAccounts)
         .where(eq(wechatHubAccounts.backend, 'ilink'))
         .limit(50)
-      const result = await checkMasterChannelHealth(rows)
+      const result = await checkMasterChannelHealth(rows, {
+        onNotifyFailure: (error) =>
+          logger.warn('[wechat-hub] 总管通道告警邮件发送失败', { error }),
+      })
       if (result.unhealthy && result.alerted) {
         logger.warn('[wechat-hub] 总管推送通道持续不可用，已发告警邮件', {
           reason: result.reason,
