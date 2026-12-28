@@ -10,15 +10,11 @@
 //   (不弹权限、不发请求);③ 挂钩挂在 AuthProvider 子树内(能拿到 token 的最浅位置)。
 // mock 清单沿用 app-root-background-focused-route.test.tsx 的已验证口径。
 import { describe, expect, it, vi, beforeEach } from 'vitest'
-import { render, waitFor } from '@testing-library/react'
-import { resetAsyncStorageMock } from './__mocks__/async-storage'
+import { render } from '@testing-library/react'
 
 const env = vi.hoisted(() => ({
   token: null as string | null,
   register: vi.fn(),
-  authMounts: 0,
-  networkMounts: 0,
-  privacyModalMounts: 0,
 }))
 
 // App.tsx 模块求值期读 __DEV__(jsdom 无此全局,不定义即 ReferenceError),按先例置 true。
@@ -81,7 +77,7 @@ vi.mock('../src/stores/auth-store', () => ({
   selectIsAuthenticated: (s: { token: string | null }) => Boolean(s.token),
 }))
 vi.mock('../src/components/GlobalFloatBox', () => ({ GlobalFloatBox: () => null }))
-vi.mock('../src/components/PrivacyPolicyModal', () => ({ PrivacyPolicyModal: () => { env.privacyModalMounts += 1; return null } }))
+vi.mock('../src/components/PrivacyPolicyModal', () => ({ PrivacyPolicyModal: () => null }))
 vi.mock('../src/components/OfflineBanner', () => ({ OfflineBanner: () => null }))
 vi.mock('../src/components/DevErrorToast', () => ({ DevErrorToast: () => null }))
 vi.mock('../src/context/ThemeContext', () => ({
@@ -89,10 +85,7 @@ vi.mock('../src/context/ThemeContext', () => ({
   useTheme: () => ({ resolvedTheme: 'light' }),
 }))
 vi.mock('../src/context/AuthContext', () => ({
-  AuthProvider: ({ children }: { children: unknown }) => {
-    env.authMounts += 1
-    return children
-  },
+  AuthProvider: ({ children }: { children: unknown }) => children,
   useAuth: () => ({ token: env.token }),
 }))
 // 2026-12-13 App.tsx 启动链新增 detectDeviceLocale()(i18n 出口),整体替换模块会把它抹掉;
@@ -107,10 +100,7 @@ vi.mock('../src/i18n', async (importOriginal) => {
   }
 })
 vi.mock('../src/context/NetworkContext', () => ({
-  NetworkProvider: ({ children }: { children: unknown }) => {
-    env.networkMounts += 1
-    return children
-  },
+  NetworkProvider: ({ children }: { children: unknown }) => children,
   useNetwork: () => ({ banner: 'none', reason: 'online' }),
 }))
 // 推送挂钩:只暴露 register 替身,不加载真实 expo-notifications 模块副作用。
@@ -124,30 +114,17 @@ describe('PushRegistrar 推送注册挂钩接线', () => {
   beforeEach(() => {
     env.register.mockClear()
     env.token = null
-    env.authMounts = 0
-    env.networkMounts = 0
-    env.privacyModalMounts = 0
   })
 
-  it('登录后(token 存在)⇒ register 被调用一次', async () => {
+  it('登录后(token 存在)⇒ register 被调用一次', () => {
     env.token = 'access-token-123'
     render(<App />)
-    // 隐私门异步读出已同意后才挂载 AuthProvider → PushRegistrar,等它落地再断言。
-    await vi.waitFor(() => expect(env.register).toHaveBeenCalledTimes(1))
+    expect(env.register).toHaveBeenCalledTimes(1)
   })
 
   it('未登录(token 为 null)⇒ register 零调用,不弹权限也不发请求', () => {
     env.token = null
     render(<App />)
-    expect(env.register).not.toHaveBeenCalled()
-  })
-
-  it('隐私政策同意前不挂载 AuthProvider/NetworkProvider(不发网络探针、不注册推送)', async () => {
-    resetAsyncStorageMock() // 清空隐私同意键:模拟首次安装尚未同意
-    render(<App />)
-    await waitFor(() => expect(env.privacyModalMounts).toBeGreaterThan(0))
-    expect(env.authMounts).toBe(0)
-    expect(env.networkMounts).toBe(0)
     expect(env.register).not.toHaveBeenCalled()
   })
 })

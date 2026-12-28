@@ -640,8 +640,9 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     expect(TOOLTIP).toContain("closest('[data-workspace-card]')")
     expect(TOOLTIP).toContain('closest(\'[data-testid="web-work-panel"]\')')
     expect(TOOLTIP).toContain('const boundaryEl = cardEl ?? panelEl')
+    expect(TOOLTIP).toContain('const boundedEl = boundaryEl ?? originBoundaryEl')
     expect(TOOLTIP).toContain(
-      'const cardRect = boundaryEl ? boundaryEl.getBoundingClientRect() : null',
+      'const cardRect = boundedEl ? boundedEl.getBoundingClientRect() : null',
     )
     // 卡片很宽时自动提示也不得无限拉宽:仍保留原 24rem(384px) 上限
     expect(TOOLTIP).toContain(
@@ -720,6 +721,32 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     )
     expect(PPTX).toContain("workspaceContainer && 'z-modal'")
     expect(PPTX).toContain('工作区卡片内放映时改为模态层级')
+  })
+
+  it('㊱ body 浮层来源标记区分卡片/面板，自动提示按来源回查边界', () => {
+    const TOOLTIP = readFileSync(
+      join(REPO_ROOT, 'packages', 'ui-react', 'src', 'components', 'tooltip.tsx'),
+      'utf8',
+    )
+    const SELECT = readFileSync(
+      join(REPO_ROOT, 'packages', 'ui-react', 'src', 'components', 'select.tsx'),
+      'utf8',
+    )
+    const DROPDOWN = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'ui', 'dropdown-menu.tsx'),
+      'utf8',
+    )
+    const PORTAL_PANEL = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'feedback', 'portal-panel.tsx'),
+      'utf8',
+    )
+    for (const source of [TOOLTIP, SELECT, DROPDOWN, PORTAL_PANEL]) {
+      expect(source).toContain("hasAttribute('data-workspace-card')")
+      expect(source).toContain("? 'card'")
+      expect(source).toContain(": 'panel'")
+    }
+    expect(TOOLTIP).toContain("tip.anchor.closest('[data-workspace-origin]')")
+    expect(TOOLTIP).toContain('originBoundaryEl')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

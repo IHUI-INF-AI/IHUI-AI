@@ -169,7 +169,13 @@ const TooltipContent = React.forwardRef<
         // 该标记让 globals.css 精确定位"含提示气泡的 wrapper"并关掉其指针事件。
         data-ihui-tooltip=""
         sideOffset={sideOffset}
-        data-workspace-origin={workspaceContainer ? '' : undefined}
+        data-workspace-origin={
+          workspaceContainer
+            ? workspaceContainer.hasAttribute('data-workspace-card')
+              ? 'card'
+              : 'panel'
+            : undefined
+        }
         {...(workspaceContainer ? { collisionBoundary: workspaceContainer } : {})}
         // 2026-11-16 立:与视口边缘留统一安全间距(单一源),否则贴左/贴右边缘时 left 直接为 0
         collisionPadding={FLOATING_VIEWPORT_PADDING_PX}
@@ -909,7 +915,21 @@ function AutoTooltipLayer() {
         ? (tip.anchor.closest('[data-testid="web-work-panel"]') as HTMLElement | null)
         : null
     const boundaryEl = cardEl ?? panelEl
-    const cardRect = boundaryEl ? boundaryEl.getBoundingClientRect() : null
+    // 挂在 body 的下拉/选择/统一浮层内容本身带 data-workspace-origin(card|panel);
+    // 其中再触发原生 title/data-tooltip 时,按来源类型回查对应卡片或内置浏览器面板边界。
+    let originBoundaryEl: HTMLElement | null = null
+    if (!boundaryEl && typeof tip.anchor.closest === 'function') {
+      const originEl = tip.anchor.closest('[data-workspace-origin]')
+      if (originEl && typeof document !== 'undefined') {
+        originBoundaryEl = document.querySelector<HTMLElement>(
+          originEl.getAttribute('data-workspace-origin') === 'panel'
+            ? '[data-testid="web-work-panel"]'
+            : '[data-workspace-card]',
+        )
+      }
+    }
+    const boundedEl = boundaryEl ?? originBoundaryEl
+    const cardRect = boundedEl ? boundedEl.getBoundingClientRect() : null
     const useCardBounds = Boolean(cardRect && cardRect.width > 0 && cardRect.height > 0)
     const maxWidth = useCardBounds
       ? Math.max(120, Math.min(384, Math.floor((cardRect as DOMRect).width - padding * 2)))
