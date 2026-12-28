@@ -11,9 +11,11 @@
 //!   变化签名门控与 PNG 编码;隐私屏蔽立即关闭采集会话、清空队列并暂停,恢复后重建;
 //! - 显示器布局每秒核对,拔插/分辨率变化只重建采集会话并裁掉越界屏帧。
 //!
-//! 边界:这是应用进程内的连续帧采样流(最高 10fps 签名采样、5fps 变化帧发布),不是 30fps
-//! 视频编码流,也不在应用进程退出后继续采集;消费者租约 15 秒无人取帧时自动停采并释放
-//! WGC 会话,避免页面卸载/退出登录后仍在采集;后台主动动作调度仍未在本模块实现。
+//! 边界:默认仍是应用进程内的变化帧采样流(最高 10fps 签名采样、5fps 变化帧发布);显式
+//! `watch-engine:video-start` 开启 30fps 连续视频流模式(33ms 采样/发布、JPEG 编码)。两种
+//! 模式都复用同一隐私屏蔽/租约/布局重建边界;目前仍不在应用进程退出后继续采集,消费者租约
+//! 15 秒无人取帧时自动停采并释放 WGC 会话,避免页面卸载/退出登录后仍在采集;后台主动动作
+//! 调度仍未在本模块实现。
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -27,12 +29,16 @@ use serde_json::{json, Value};
 const MAX_ENGINE_DISPLAYS: usize = 4;
 /// 持续帧流签名采样上限:每块屏最高 10 帧/秒(100ms 一拍)。
 const STREAM_SAMPLE_INTERVAL_MS: u64 = 100;
+/// 30fps 连续视频流模式:签名采样与变化画面发布都按 30 帧/秒(33ms 一拍)。
+const VIDEO_SAMPLE_INTERVAL_MS: u64 = 33;
 /// 显示器布局核对周期:布局变化或拔插后清空并重建 WGC 采集会话。
 const STREAM_LAYOUT_CHECK_MS: u64 = 1000;
 /// 单屏采集会话打开失败后的重试冷却,避免坏屏每 40ms 重建一次。
 const STREAM_OPEN_RETRY_MS: u64 = 2000;
 /// 空闲等待粒度:不忙等,关闭后最多 40ms 内退出本轮并释放 WGC 会话。
 const LOOP_SLEEP_MS: u64 = 40;
+/// 视频流模式循环等待粒度:小于 33ms 保证 30 帧/秒节拍。
+const VIDEO_LOOP_SLEEP_MS: u64 = 12;
 /// 消费者租约:网页每拍 `watch-engine:next` 取帧都会续约;15 秒没有任何取帧即自动停采,
 /// 防止 WebView 卸载、退出登录或崩溃后原生线程仍持续截屏。
 const STREAM_CONSUMER_LEASE_MS: u64 = 15_000;
@@ -48,6 +54,9 @@ struct QueuedFrame {
 struct EngineState {
     active: bool,
     stream_mode: bool,
+    /// 30fps 连续视频流模式(`watch-engine:video-start` 开启):33ms 采样/发布 + JPEG 编码;
+    /// 默认仍是变化帧流(10fps 采样、5fps 变化帧发布),旧调用方行为不变。
+    video_mode: bool,
     session: String,
     generation: u64,
     queued: BTreeMap<usize, QueuedFrame>,
@@ -72,11 +81,21 @@ struct EngineState {
 impl EngineState {
     /// 开启引擎;同一会话重复开启(网页刷新/重连)只确认原状态,不清已缓存的最新帧。
     fn start(&mut self, session: &str) {
-        if self.active && self.session == session {
+        self.start_with_mode(session, false);
+    }
+
+    /// 开启 30fps 连续视频流模式;同一会话重复开启只确认原状态。
+    fn start_video(&mut self, session: &str) {
+        self.start_with_mode(session, true);
+    }
+
+    fn start_with_mode(&mut self, session: &str, video: bool) {
+        if self.active && self.session == session && self.video_mode == video {
             return;
         }
         self.active = true;
         self.stream_mode = true;
+        self.video_mode = video;
         self.session = session.to_string();
         self.generation = self.generation.saturating_add(1);
         self.queued.clear();
@@ -99,6 +118,7 @@ impl EngineState {
     fn stop(&mut self) {
         self.active = false;
         self.stream_mode = false;
+        self.video_mode = false;
         self.generation = self.generation.saturating_add(1);
         self.session.clear();
         self.queued.clear();
@@ -233,6 +253,7 @@ impl EngineState {
             "active": self.active,
             "sessionPresent": !self.session.is_empty(),
             "streamMode": self.stream_mode,
+            "videoMode": self.video_mode,
             "generation": self.generation,
             "queuedFrames": self.queued.len(),
             "queuedDisplays": self.queued.keys().copied().collect::<Vec<_>>(),
@@ -307,6 +328,21 @@ pub fn handle_action(raw: &str) -> Option<Result<Value, String>> {
         }
         return Some(start(Some(session)));
     }
+    // 30fps 连续视频流模式:视频帧由原生引擎按 33ms 采样/发布,JPEG 编码,其余隐私/租约/
+    // 布局重建边界与变化帧流完全一致;同一会话内重复开启只确认状态。
+    if lower == "watch-engine:video-start" {
+        return Some(start_video(None));
+    }
+    if lower.starts_with("watch-engine:video-start:") {
+        let session = trimmed
+            .get("watch-engine:video-start:".len()..)
+            .unwrap_or("")
+            .trim();
+        if !valid_session_id(session) {
+            return Some(Err("后台看屏会话标识无效".to_string()));
+        }
+        return Some(start_video(Some(session)));
+    }
     if lower == "watch-engine:next" {
         return Some(take_next(None));
     }
@@ -321,10 +357,22 @@ pub fn handle_action(raw: &str) -> Option<Result<Value, String>> {
 }
 
 fn start(session: Option<&str>) -> Result<Value, String> {
+    start_with_mode(session, false)
+}
+
+fn start_video(session: Option<&str>) -> Result<Value, String> {
+    start_with_mode(session, true)
+}
+
+fn start_with_mode(session: Option<&str>, video: bool) -> Result<Value, String> {
     let session = session.unwrap_or("default");
     {
         let mut state = lock_engine();
-        state.start(session);
+        if video {
+            state.start_video(session);
+        } else {
+            state.start(session);
+        }
     }
     ensure_engine_thread()?;
     Ok(status())
@@ -396,13 +444,26 @@ fn engine_loop() {
     let mut streamed_generation: u64 = 0;
 
     loop {
-        thread::sleep(Duration::from_millis(LOOP_SLEEP_MS));
-        let (active, generation) = {
+        let loop_sleep_ms = {
+            let state = lock_engine();
+            if state.active && state.video_mode {
+                VIDEO_LOOP_SLEEP_MS
+            } else {
+                LOOP_SLEEP_MS
+            }
+        };
+        thread::sleep(Duration::from_millis(loop_sleep_ms));
+        let (active, generation, video_mode) = {
             let mut state = lock_engine();
             // 页面卸载/退出登录/崩溃后不再有 `watch-engine:next`:租约过期立即停采,
             // 下面统一走 !active 分支释放持久 WGC 会话与队列,避免后台持续截屏。
             let _ = state.stop_expired_consumer(now_ms());
-            (state.active, state.generation)
+            (state.active, state.generation, state.video_mode)
+        };
+        let sample_interval_ms = if video_mode {
+            VIDEO_SAMPLE_INTERVAL_MS
+        } else {
+            STREAM_SAMPLE_INTERVAL_MS
         };
         if !active {
             if !streams.is_empty() || layout.is_some() {
@@ -508,14 +569,19 @@ fn engine_loop() {
                         continue;
                     }
                 }
-                match crate::desktop_computer::WatchCaptureStream::open(index) {
+                let opened = if video_mode {
+                    crate::desktop_computer::WatchCaptureStream::open_video(index)
+                } else {
+                    crate::desktop_computer::WatchCaptureStream::open(index)
+                };
+                match opened {
                     Ok(stream) => {
                         streams.insert(index, stream);
                         retry_after.remove(&index);
                         stream_errors.remove(&index);
                         last_samples.insert(
                             index,
-                            Instant::now() - Duration::from_millis(STREAM_SAMPLE_INTERVAL_MS),
+                            Instant::now() - Duration::from_millis(sample_interval_ms),
                         );
                     }
                     Err(error) if error.code == "PRIVACY_SHIELDED" => {
@@ -539,7 +605,7 @@ fn engine_loop() {
             let due = last_samples
                 .get(&index)
                 .map(|sampled| {
-                    sampled.elapsed() >= Duration::from_millis(STREAM_SAMPLE_INTERVAL_MS)
+                    sampled.elapsed() >= Duration::from_millis(sample_interval_ms)
                 })
                 .unwrap_or(true);
             if !due {
@@ -665,6 +731,55 @@ mod tests {
         let stopped = handle_action("watch-engine:stop").expect("stop action");
         assert!(stopped.is_ok());
         assert_eq!(status()["active"], Value::Bool(false));
+    }
+
+    #[test]
+    fn video_start_action_rejects_bad_session_and_state_reports_video_mode() {
+        // 全局 ENGINE 状态由 action_parser_accepts_* 独占,这里只验参数校验与状态机本身,
+        // 避免两个用例并发操作全局引擎互相干扰。
+        assert!(handle_action("watch-engine:video-start:bad session")
+            .expect("video start action")
+            .is_err());
+        let mut state = EngineState::default();
+        state.start("wc_video");
+        assert_eq!(state.status_value()["videoMode"], Value::Bool(false));
+        state.start_video("wc_video");
+        let started = state.status_value();
+        assert_eq!(started["active"], Value::Bool(true));
+        assert_eq!(started["streamMode"], Value::Bool(true));
+        assert_eq!(started["videoMode"], Value::Bool(true));
+        state.stop();
+        assert_eq!(state.status_value()["videoMode"], Value::Bool(false));
+    }
+
+    #[test]
+    fn video_mode_and_change_stream_switch_restarts_generation_and_clears_queue() {
+        let mut state = EngineState::default();
+        state.start("wc_mode");
+        assert!(!state.video_mode);
+        let first_generation = state.generation;
+        state.enqueue(0, changed_frame("change-frame", 0));
+
+        state.start_video("wc_mode");
+        assert!(state.video_mode);
+        assert_eq!(state.generation, first_generation + 1);
+        assert!(state.queued.is_empty());
+        assert_eq!(state.status_value()["videoMode"], Value::Bool(true));
+
+        // 同一会话同一模式重复开启只确认状态,不重建也不清队列。
+        state.enqueue(0, changed_frame("video-frame", 0));
+        state.start_video("wc_mode");
+        assert_eq!(state.generation, first_generation + 1);
+        assert_eq!(state.queued.len(), 1);
+
+        // 切回普通变化帧流仍按新模式重建。
+        state.start("wc_mode");
+        assert!(!state.video_mode);
+        assert_eq!(state.generation, first_generation + 2);
+        assert!(state.queued.is_empty());
+        state.stop();
+        assert!(!state.video_mode);
+        assert_eq!(state.status_value()["videoMode"], Value::Bool(false));
     }
 
     #[test]

@@ -70,7 +70,7 @@ screenshots = "0.8"
 enigo = "0.6"
 arboard = "3.6"
 base64 = "0.23"
-image = { version = "0.24", default-features = false, features = ["png"] }
+image = { version = "0.24", default-features = false, features = ["png", "jpeg"] }
 # 2026-10-09 签到捕获(checkin_capture)新增:aes-gcm=Chromium v10 cookie 解密;
 # rusqlite(bundled)=只读 Cookies 库(自编 C sqlite,免系统依赖)。
 aes-gcm = "0.10"

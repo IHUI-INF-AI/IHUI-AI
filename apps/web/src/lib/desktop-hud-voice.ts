@@ -182,6 +182,8 @@ export interface DesktopBackgroundWatchEngineStatus {
   changedFrames: number
   /** 原生持续帧流引擎标记(旧壳不返回时为 undefined)。 */
   streamMode?: boolean
+  /** 30fps 连续视频流模式标记(旧壳不返回时为 undefined)。 */
+  videoMode?: boolean
   sampleFps?: number
   drainedFrames?: number
   activeCaptures?: number
@@ -243,9 +245,11 @@ function parseDesktopWatchFrame(raw: unknown): DesktopWatchFrame | null {
   const screenshot = typeof record.screenshot === 'string' ? record.screenshot : ''
   if (!screenshot || screenshot.length > 5_000_000) return { changed: true, ...meta }
   const ratio = typeof record.changedRatio === 'number' ? record.changedRatio : 0
+  // 30fps 视频流帧用 JPEG 编码(原生回执 mime 字段),旧壳/变化帧流固定 PNG。
+  const mime = record.mime === 'image/jpeg' ? 'image/jpeg' : 'image/png'
   return {
     changed: true,
-    image: `data:image/png;base64,${screenshot}`,
+    image: `data:${mime};base64,${screenshot}`,
     displayIndex: rawIndex ?? 0,
     changedRatio: ratio,
     ...(displayCount !== undefined ? { displayCount } : {}),
@@ -263,6 +267,7 @@ function parseEngineStatus(raw: unknown): DesktopBackgroundWatchEngineStatus | n
   const optionalNumber = (value: unknown) =>
     typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined
   const streamMode = typeof record.streamMode === 'boolean' ? record.streamMode : undefined
+  const videoMode = typeof record.videoMode === 'boolean' ? record.videoMode : undefined
   const sampleFps = optionalNumber(record.sampleFps)
   const drainedFrames = optionalNumber(record.drainedFrames)
   const activeCaptures = optionalNumber(record.activeCaptures)
@@ -274,6 +279,7 @@ function parseEngineStatus(raw: unknown): DesktopBackgroundWatchEngineStatus | n
     captures: numberOrZero(record.captures),
     changedFrames: numberOrZero(record.changedFrames),
     ...(streamMode !== undefined ? { streamMode } : {}),
+    ...(videoMode !== undefined ? { videoMode } : {}),
     ...(sampleFps !== undefined ? { sampleFps } : {}),
     ...(drainedFrames !== undefined ? { drainedFrames } : {}),
     ...(activeCaptures !== undefined ? { activeCaptures } : {}),
@@ -309,10 +315,14 @@ export async function captureDesktopWatchFrame(
  */
 export async function startDesktopBackgroundWatch(
   sessionId?: string,
+  options?: { video?: boolean },
 ): Promise<DesktopBackgroundWatchEngineStatus | null> {
   const trimmed = typeof sessionId === 'string' ? sessionId.trim() : ''
   const suffix = /^[A-Za-z0-9_-]{1,128}$/.test(trimmed) ? `:${trimmed}` : ''
-  return parseEngineStatus(await invokeWatchAction(`watch-engine:start${suffix}`))
+  // 30fps 连续视频流模式(原生 33ms 采样/发布 + JPEG);旧壳不认 video-start 时回执 null,
+  // 调用方按 streamMode 缺失回落到原变化帧轮询节拍。
+  const verb = options?.video ? 'video-start' : 'start'
+  return parseEngineStatus(await invokeWatchAction(`watch-engine:${verb}${suffix}`))
 }
 
 /** 停止后台看屏原生引擎:关闭开关或进入语音会话时调用,只清原生缓存与开关状态。 */

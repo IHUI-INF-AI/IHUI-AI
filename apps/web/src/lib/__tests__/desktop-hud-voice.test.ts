@@ -276,4 +276,41 @@ describe('HUD 本地口令命中事件桥', () => {
     expect(nextDesktopWatchDisplayIndex(1, 1)).toBeUndefined()
     expect(nextDesktopWatchDisplayIndex(1, undefined)).toBeUndefined()
   })
+
+  it('30fps 视频流模式经 video-start 启动、解析 videoMode 并按 mime 拼 JPEG data URL', async () => {
+    invokeMock.mockResolvedValueOnce({
+      active: true,
+      queuedFrames: 0,
+      displayCount: 1,
+      streamMode: true,
+      videoMode: true,
+      sampleFps: 29.9,
+      privacyPaused: false,
+      captures: 30,
+      changedFrames: 12,
+    })
+    await expect(
+      startDesktopBackgroundWatch('wc_video-1', { video: true }),
+    ).resolves.toMatchObject({ active: true, streamMode: true, videoMode: true, sampleFps: 29.9 })
+    expect(invokeMock).toHaveBeenLastCalledWith('desktop_hud_action', {
+      action: 'watch-engine:video-start:wc_video-1',
+    })
+
+    invokeMock.mockResolvedValueOnce({
+      screenshot: 'JPEGDATA',
+      mime: 'image/jpeg',
+      displayIndex: 0,
+      changedRatio: 0.4,
+      displayCount: 1,
+      engineActive: true,
+    })
+    await expect(takeDesktopBackgroundWatchFrame()).resolves.toMatchObject({
+      changed: true,
+      image: 'data:image/jpeg;base64,JPEGDATA',
+      displayIndex: 0,
+      changedRatio: 0.4,
+      displayCount: 1,
+      engineActive: true,
+    })
+  })
 })

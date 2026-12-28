@@ -4895,6 +4895,44 @@ fn encode_rgba_png(
     ))
 }
 
+/// 30fps 视频流帧编码:与 PNG 同一缩图逻辑,改用 JPEG(指定质量,默认 60)压到同尺寸
+/// PNG 的约 1/5~1/10,让连续视频流按 30 帧/秒上送时带宽不成为瓶颈。返回裸 base64
+/// (不带 data URL 前缀),由消费方按 `mime` 字段拼前缀。
+fn encode_rgba_jpeg(
+    rgba: &[u8],
+    width: u32,
+    height: u32,
+    max_width: Option<u32>,
+    quality: u8,
+) -> Result<(String, u32, u32), ComputerError> {
+    let img = image::RgbaImage::from_raw(width, height, rgba.to_vec())
+        .ok_or_else(|| ComputerError::execution("构造截图图像失败"))?;
+    let (out_img, out_w, out_h) = match max_width {
+        Some(limit) if width > limit => {
+            let new_h = ((height as f64) * (limit as f64) / (width as f64))
+                .round()
+                .max(1.0) as u32;
+            (
+                image::imageops::thumbnail(&img, limit, new_h),
+                limit,
+                new_h,
+            )
+        }
+        _ => (img, width, height),
+    };
+    let rgb = image::DynamicImage::ImageRgba8(out_img).to_rgb8();
+    let mut buf = Vec::new();
+    let mut encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut buf, quality);
+    encoder
+        .encode_image(&rgb)
+        .map_err(|e| ComputerError::execution(format!("编码 JPEG 失败: {e}")))?;
+    Ok((
+        base64::engine::general_purpose::STANDARD.encode(buf),
+        out_w,
+        out_h,
+    ))
+}
+
 fn encode_frame_png(
     frame: &CapturedFrame,
     max_width: Option<u32>,
@@ -5005,6 +5043,12 @@ fn capture_screenshot_value(
 const WATCH_STREAM_MAX_WIDTH: u32 = 960;
 /// 变化画面发布上限:单屏最高 5 帧/秒;签名采样仍按原生线程 10 帧/秒运行。
 const WATCH_STREAM_PUBLISH_INTERVAL_MS: u64 = 200;
+/// 30fps 连续视频流模式:签名采样与变化画面发布都按 30 帧/秒(33ms 一拍)。
+const WATCH_VIDEO_INTERVAL_MS: u64 = 33;
+/// 视频流帧宽度上限与变化帧一致,控制在 960 像素,避免 30 帧/秒上送时带宽爆掉。
+const WATCH_VIDEO_MAX_WIDTH: u32 = 960;
+/// 视频流 JPEG 质量:画面理解用途 60 已足够清晰,体积约为 PNG 的十分之一。
+const WATCH_VIDEO_JPEG_QUALITY: u8 = 60;
 /// 单次采样最多排空的 WGC 帧数,避免高刷新画面下无限追旧帧。
 const WATCH_STREAM_MAX_DRAIN_FRAMES: u32 = 8;
 
@@ -5026,6 +5070,10 @@ pub(crate) struct WatchCaptureStream {
     previous_signature: Option<Vec<u8>>,
     frame_key: String,
     last_publish: Option<Instant>,
+    /// 变化帧发布最小间隔;变化帧流 200ms,30fps 视频流 33ms。
+    publish_interval_ms: u64,
+    /// 是否为 30fps 连续视频流模式(帧用 JPEG 编码并带 `mime` 字段)。
+    video: bool,
 }
 
 impl WatchCaptureStream {
@@ -5047,7 +5095,18 @@ impl WatchCaptureStream {
             previous_signature: None,
             frame_key: screenshot_frame_key(display_index, None, Some(WATCH_STREAM_MAX_WIDTH)),
             last_publish: None,
+            publish_interval_ms: WATCH_STREAM_PUBLISH_INTERVAL_MS,
+            video: false,
         })
+    }
+
+    /// 30fps 连续视频流模式:复用同一条持久 WGC 会话、隐私屏蔽与变化检测,
+    /// 只是把采样/发布间隔压到 33ms 并改用 JPEG 编码。
+    pub(crate) fn open_video(display_index: usize) -> Result<Self, ComputerError> {
+        let mut stream = Self::open(display_index)?;
+        stream.video = true;
+        stream.publish_interval_ms = WATCH_VIDEO_INTERVAL_MS;
+        Ok(stream)
     }
 
     /// 排空 WGC 帧池只处理最新一帧;返回 None 表示这一拍 WGC 尚未送出帧。
@@ -5105,7 +5164,7 @@ impl WatchCaptureStream {
         }
         let publish_due = self
             .last_publish
-            .map(|last| last.elapsed() >= Duration::from_millis(WATCH_STREAM_PUBLISH_INTERVAL_MS))
+            .map(|last| last.elapsed() >= Duration::from_millis(self.publish_interval_ms))
             .unwrap_or(true);
         if !publish_due {
             // 节流期间保留旧签名基线,下一拍仍会与旧基线比较,避免漏掉尚未发布的新画面。
@@ -5116,10 +5175,23 @@ impl WatchCaptureStream {
                 drained_frames: drained,
             }));
         }
-        let (png, out_w, out_h) =
-            encode_rgba_png(&self.scratch.rgba, width, height, Some(WATCH_STREAM_MAX_WIDTH))?;
+        let (payload, out_w, out_h, mime) = if self.video {
+            let (jpeg, w, h) = encode_rgba_jpeg(
+                &self.scratch.rgba,
+                width,
+                height,
+                Some(WATCH_VIDEO_MAX_WIDTH),
+                WATCH_VIDEO_JPEG_QUALITY,
+            )?;
+            (jpeg, w, h, "image/jpeg")
+        } else {
+            let (png, w, h) =
+                encode_rgba_png(&self.scratch.rgba, width, height, Some(WATCH_STREAM_MAX_WIDTH))?;
+            (png, w, h, "image/png")
+        };
         let value = json!({
-            "screenshot": png,
+            "screenshot": payload,
+            "mime": mime,
             "changed": true,
             "changedRatio": diff.changed_ratio,
             "dirtyRegion": diff.dirty,
@@ -5460,6 +5532,25 @@ mod tests {
         let bytes = base64::engine::general_purpose::STANDARD
             .decode(b64)
             .unwrap();
+        let decoded = image::load_from_memory(&bytes).unwrap();
+        assert_eq!((decoded.width(), decoded.height()), (200, 100));
+    }
+
+    #[test]
+    fn 视频流帧编码_按最大宽度缩图并输出jpeg() {
+        let mut rgba = vec![0u8; 400 * 200 * 4];
+        for (i, px) in rgba.chunks_exact_mut(4).enumerate() {
+            px[0] = (i % 256) as u8;
+            px[1] = 80;
+            px[2] = 160;
+            px[3] = 255;
+        }
+        let (b64, w, h) = encode_rgba_jpeg(&rgba, 400, 200, Some(200), 60).unwrap();
+        assert_eq!((w, h), (200, 100));
+        let bytes = base64::engine::general_purpose::STANDARD
+            .decode(b64)
+            .unwrap();
+        assert_eq!(&bytes[..2], &[0xFF, 0xD8], "JPEG 文件应以 SOI 标记开头");
         let decoded = image::load_from_memory(&bytes).unwrap();
         assert_eq!((decoded.width(), decoded.height()), (200, 100));
     }

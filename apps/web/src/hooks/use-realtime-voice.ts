@@ -117,6 +117,8 @@ export const VOICE_WATCH_ACTIVE_INTERVAL_MS = 0
 export const VOICE_WATCH_IDLE_INTERVAL_MS = 2500
 /** 第七十七批:原生持续帧流最多 5 帧/秒发布变化帧,网页按 200ms 取最新帧;没变化不发送。 */
 export const VOICE_WATCH_STREAM_POLL_MS = 200
+/** 第一百零四批:30fps 连续视频流模式下按 33ms 节拍从原生引擎取最新帧并上送。 */
+export const VOICE_WATCH_VIDEO_POLL_MS = 33
 /** 第七十八批:原生引擎无人取帧 15 秒自动停采,网页发现失活后按 3 秒节流重拉同一看屏会话。 */
 export const VOICE_WATCH_ENGINE_RESTART_MS = 3000
 /** 第九十八批:后台看屏租约心跳间隔;断网/重连期间只续约不取帧,跨重连保持原生采集。 */
@@ -426,6 +428,8 @@ function useRealtimeVoiceController(
   const watchFrameBusyRef = React.useRef(false)
   /** 第七十七批:原生后台看屏引擎上报持续帧流模式后,待命/语音活跃均按短间隔取最新帧。 */
   const watchStreamModeRef = React.useRef(false)
+  /** 第一百零四批:原生引擎处于 30fps 连续视频流模式时按 33ms 节拍取帧。 */
+  const watchVideoModeRef = React.useRef(false)
   /** 第七十八批:引擎失活后限流重拉的时间戳,避免 200ms 轮询把 start 打成风暴。 */
   const watchEngineRestartAtRef = React.useRef(0)
   /** 多屏持续看屏轮询:记录活动屏总数与下一拍要取的显式序号(undefined=跟随前台屏)。 */
@@ -1256,14 +1260,18 @@ function useRealtimeVoiceController(
     if (!enabled) return
     if (!backgroundWatchEnabled) {
       watchStreamModeRef.current = false
+      watchVideoModeRef.current = false
       void stopDesktopBackgroundWatch()
       return
     }
     let cancelled = false
     // 先按持续流短间隔调度,旧壳 start 返回 null 后快速回落 2.5 秒静态节拍。
     watchStreamModeRef.current = true
-    void startDesktopBackgroundWatch(ensureWatchContinuityId()).then((status) => {
-      if (!cancelled) watchStreamModeRef.current = status?.streamMode === true
+    void startDesktopBackgroundWatch(ensureWatchContinuityId(), { video: true }).then((status) => {
+      if (!cancelled) {
+        watchStreamModeRef.current = status?.streamMode === true
+        watchVideoModeRef.current = status?.videoMode === true
+      }
     })
     return () => {
       cancelled = true
@@ -1281,9 +1289,10 @@ function useRealtimeVoiceController(
       const status = await touchDesktopBackgroundWatch()
       if (cancelled || status === null) return
       if (status.active) return
-      const restarted = await startDesktopBackgroundWatch(ensureWatchContinuityId())
+      const restarted = await startDesktopBackgroundWatch(ensureWatchContinuityId(), { video: true })
       if (!cancelled && restarted) {
         watchStreamModeRef.current = restarted.streamMode === true
+        watchVideoModeRef.current = restarted.videoMode === true
       }
     }
     void keepAlive()
@@ -1321,11 +1330,14 @@ function useRealtimeVoiceController(
     const tick = async () => {
       if (cancelled || stoppedRef.current) return
       if (clientRef.current !== client || client.getStatus() !== 'open') return
+      const videoPolling = backgroundWatchEnabled && watchVideoModeRef.current
       if (watchFrameBusyRef.current) {
         scheduleNext(
-          backgroundWatchEnabled && watchStreamModeRef.current
-            ? VOICE_WATCH_STREAM_POLL_MS
-            : VOICE_WATCH_IDLE_INTERVAL_MS,
+          videoPolling
+            ? VOICE_WATCH_VIDEO_POLL_MS
+            : backgroundWatchEnabled && watchStreamModeRef.current
+              ? VOICE_WATCH_STREAM_POLL_MS
+              : VOICE_WATCH_IDLE_INTERVAL_MS,
         )
         return
       }
@@ -1351,9 +1363,14 @@ function useRealtimeVoiceController(
             const nowMs = Date.now()
             if (nowMs - watchEngineRestartAtRef.current >= VOICE_WATCH_ENGINE_RESTART_MS) {
               watchEngineRestartAtRef.current = nowMs
-              void startDesktopBackgroundWatch(ensureWatchContinuityId()).then((status) => {
-                if (status) watchStreamModeRef.current = status.streamMode === true
-              })
+              void startDesktopBackgroundWatch(ensureWatchContinuityId(), { video: true }).then(
+                (status) => {
+                  if (status) {
+                    watchStreamModeRef.current = status.streamMode === true
+                    watchVideoModeRef.current = status.videoMode === true
+                  }
+                },
+              )
             }
           }
           if (!frame) {
@@ -1422,11 +1439,13 @@ function useRealtimeVoiceController(
       }
       const streamPolling = backgroundWatchEnabled && watchStreamModeRef.current
       scheduleNext(
-        sawChanged
-          ? VOICE_WATCH_ACTIVE_INTERVAL_MS
-          : streamPolling
-            ? VOICE_WATCH_STREAM_POLL_MS
-            : VOICE_WATCH_IDLE_INTERVAL_MS,
+        videoPolling
+          ? VOICE_WATCH_VIDEO_POLL_MS
+          : sawChanged
+            ? VOICE_WATCH_ACTIVE_INTERVAL_MS
+            : streamPolling
+              ? VOICE_WATCH_STREAM_POLL_MS
+              : VOICE_WATCH_IDLE_INTERVAL_MS,
       )
     }
     void tick()

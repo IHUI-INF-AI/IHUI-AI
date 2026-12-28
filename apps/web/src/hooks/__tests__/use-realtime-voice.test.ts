@@ -25,6 +25,7 @@ import {
   VOICE_WATCH_ACTIVE_INTERVAL_MS,
   VOICE_WATCH_IDLE_INTERVAL_MS,
   VOICE_WATCH_STREAM_POLL_MS,
+  VOICE_WATCH_VIDEO_POLL_MS,
 } from '@/hooks/use-realtime-voice'
 import {
   captureDesktopWatchFrame,
@@ -266,6 +267,9 @@ describe('floatToPcm16', () => {
     expect(VOICE_WATCH_ACTIVE_INTERVAL_MS).toBe(0)
     expect(VOICE_WATCH_IDLE_INTERVAL_MS).toBe(2500)
     expect(VOICE_WATCH_STREAM_POLL_MS).toBe(200)
+    // 第一百零四批:30fps 视频流按 33ms 取帧,快于变化帧流的 200ms。
+    expect(VOICE_WATCH_VIDEO_POLL_MS).toBe(33)
+    expect(VOICE_WATCH_VIDEO_POLL_MS).toBeLessThan(VOICE_WATCH_STREAM_POLL_MS)
     expect(VOICE_WATCH_ACTIVE_INTERVAL_MS).toBeLessThan(VOICE_WATCH_STREAM_POLL_MS)
     expect(VOICE_WATCH_STREAM_POLL_MS).toBeLessThan(VOICE_WATCH_IDLE_INTERVAL_MS)
   })

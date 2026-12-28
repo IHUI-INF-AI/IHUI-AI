@@ -2285,6 +2285,39 @@ def test_live_screen_frame_context_analyzes_latest_changed_frame(monkeypatch) ->
     assert stats == (1, 1)
 
 
+def test_live_screen_frame_context_accepts_jpeg_video_frames_and_coalesces_burst(
+    monkeypatch,
+) -> None:
+    from app.services import mcp_server
+
+    async def fake_vision(arguments: dict) -> dict:
+        await asyncio.sleep(0.01)
+        return {"ok": True, "analysis": "视频帧最新画面"}
+
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    async def run() -> tuple[bool, str, tuple[int, int]]:
+        ctx = voice_desktop_actions.LiveScreenFrameContext(_USER)
+        accepted = True
+        for index in range(30):
+            accepted = accepted and await ctx.submit(
+                f"data:image/jpeg;base64,FRAME{index:03d}", 0
+            )
+        for _ in range(100):
+            if ctx.summary():
+                break
+            await asyncio.sleep(0.01)
+        summary = ctx.summary()
+        stats = ctx.stats
+        await ctx.close()
+        return accepted, summary, stats
+
+    accepted, summary, stats = asyncio.run(run())
+    assert accepted is True
+    assert summary == "视频帧最新画面"
+    assert stats[0] == 30
+
+
 def test_live_screen_frame_context_publishes_completed_frame_while_newer_pending(
     monkeypatch,
 ) -> None:
