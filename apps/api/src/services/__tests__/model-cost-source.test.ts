@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import {
+  COST_EVIDENCE_TTL_DAYS,
   describeCostSourceHint,
   effectiveRowCostSource,
   looksLikeSaleDerivedCost,
@@ -30,6 +31,31 @@ describe('model-cost-source', () => {
         costVerifiedAt: verifiedAt,
       }),
     ).toBe('verified_purchase')
+  })
+
+  it('成本证据超过有效期后自动降级为未核验', () => {
+    const verifiedMs = new Date('2026-12-27T10:00:00Z').getTime()
+    const expiredAt = verifiedMs + (COST_EVIDENCE_TTL_DAYS + 1) * 86_400_000
+    expect(
+      effectiveRowCostSource(
+        {
+          costSource: 'verified_purchase',
+          costEvidenceRef: '账单 2026-12',
+          costVerifiedAt: new Date(verifiedMs),
+        },
+        verifiedMs + 86_400_000,
+      ),
+    ).toBe('verified_purchase')
+    expect(
+      effectiveRowCostSource(
+        {
+          costSource: 'verified_purchase',
+          costEvidenceRef: '账单 2026-12',
+          costVerifiedAt: new Date(verifiedMs),
+        },
+        expiredAt,
+      ),
+    ).toBe('unverified')
   })
 
   it('配置组成本来源取最低可信口径，混合真实与估算时不得算真实成本', () => {
