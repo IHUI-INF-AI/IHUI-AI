@@ -7,6 +7,7 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { useLayerEscape } from '@/hooks/use-layer-escape'
+import { useWorkspacePopperBoundary } from '@ihui/ui-react'
 import { TOOLTIP_MOTION_CLASS } from '@ihui/ui-react/tooltip'
 
 interface HoverPreviewCardProps {
@@ -38,6 +39,50 @@ export const HoverPreviewCard = React.memo(function HoverPreviewCard({
   'data-testid': testId,
 }: HoverPreviewCardProps) {
   const cardRef = React.useRef<HTMLDivElement>(null)
+  // 工作区卡片内的悬浮预览卡(文档批注钉等)按卡片边界与实际气泡高度收口:
+  // 原先调用方只按估算高度 clamp 顶边,长批注文本换行后底部仍会超出卡片被裁。
+  const boundary = useWorkspacePopperBoundary()
+  const [clampedPosition, setClampedPosition] = React.useState<{
+    left: number
+    top: number
+  } | null>(null)
+  React.useLayoutEffect(() => {
+    if (!visible) {
+      setClampedPosition(null)
+      return
+    }
+    const el = cardRef.current
+    if (!boundary || !el) {
+      setClampedPosition(null)
+      return
+    }
+    const clamp = () => {
+      const rect = boundary.getBoundingClientRect()
+      if (rect.width <= 0 || rect.height <= 0) return
+      const width = el.offsetWidth || 240
+      const height = el.offsetHeight || 0
+      const pad = 8
+      const left = Math.min(
+        Math.max(position.x, rect.left + pad),
+        Math.max(rect.left + pad, rect.right - width - pad),
+      )
+      const top = Math.min(
+        Math.max(position.y, rect.top + pad),
+        Math.max(rect.top + pad, rect.bottom - height - pad),
+      )
+      setClampedPosition((prev) =>
+        prev && Math.abs(prev.left - left) < 0.5 && Math.abs(prev.top - top) < 0.5
+          ? prev
+          : { left, top },
+      )
+    }
+    clamp()
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(clamp)
+    ro.observe(el)
+    ro.observe(boundary)
+    return () => ro.disconnect()
+  }, [visible, boundary, position.x, position.y, content])
   // 层栈身份:同组件多实例互不相同;role="dialog" 才入栈(role="tooltip" 不消费 Esc)
   const autoId = React.useId()
   const stackId = `hover-preview-card:${autoId}`
@@ -97,7 +142,7 @@ export const HoverPreviewCard = React.memo(function HoverPreviewCard({
         'slide-in-from-left-1',
         className,
       )}
-      style={{ left: position.x, top: position.y }}
+      style={{ left: clampedPosition?.left ?? position.x, top: clampedPosition?.top ?? position.y }}
       data-testid={testId ?? 'hover-preview-card'}
       role={role}
       aria-modal={role === 'dialog' ? false : undefined}

@@ -692,5 +692,25 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     expect(GLOBALS).toContain('max-height: calc(100% - 2rem);')
     expect(GLOBALS).toContain('overflow-y: auto;')
   })
+
+  it('㉞ 工作区内悬浮预览卡按卡片边界与实际高度收口，长批注不越底被裁', () => {
+    const HOVER = readFileSync(
+      join(
+        REPO_ROOT,
+        'apps',
+        'web',
+        'src',
+        'components',
+        'ai',
+        'progress-sections',
+        'hover-preview-card.tsx',
+      ),
+      'utf8',
+    )
+    expect(HOVER).toContain('useWorkspacePopperBoundary()')
+    expect(HOVER).toContain('rect.bottom - height - pad')
+    expect(HOVER).toContain('new ResizeObserver(clamp)')
+    expect(HOVER).toContain('clampedPosition?.left ?? position.x')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
