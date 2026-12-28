@@ -311,6 +311,9 @@ pub struct SkydiveSettings {
     pub custom_instructions: String,
     /// 电脑控制总开关(默认关闭,只允许本机「桌面操控」设置窗口切换;开启后原生桥才申报读屏/键鼠动作)。
     pub computer_control: bool,
+    /// 原生常驻看屏守护开关(第105批,默认关闭;开启后应用隐藏到托盘/页面关闭期间仍由原生线程
+    /// 持续看屏并经语音流上送画面,应用启动时按此偏好自动恢复)。
+    pub watch_daemon_enabled: bool,
 }
 
 impl Default for SkydiveSettings {
@@ -323,6 +326,7 @@ impl Default for SkydiveSettings {
             hud_shortcut: String::new(),
             custom_instructions: String::new(),
             computer_control: false,
+            watch_daemon_enabled: false,
         }
     }
 }
@@ -494,6 +498,18 @@ pub fn set_computer_control(enabled: bool) -> Result<SkydiveSettings, String> {
     update(next)
 }
 
+/// 原生常驻看屏守护是否开启(应用启动时据此自动恢复守护线程)。
+pub fn watch_daemon_enabled() -> bool {
+    current().watch_daemon_enabled
+}
+
+/// 持久化常驻看屏守护开关;由 `desktop_watch_daemon` 的启动/停止入口调用。
+pub fn set_watch_daemon_enabled(enabled: bool) -> Result<SkydiveSettings, String> {
+    let mut next = current();
+    next.watch_daemon_enabled = enabled;
+    update(next)
+}
+
 /// 查询本机 Skydive 设置(操作速度/鼠标速度/模型速度/HUD 贴角/快捷键/自定义长期指令),
 /// 供主窗语音启动、文字对话与设置页读取。
 #[tauri::command]
@@ -510,6 +526,7 @@ pub fn desktop_skydive_settings_get() -> Value {
         "hudShortcut": effective_hud_shortcut(),
         "customInstructions": settings.custom_instructions,
         "computerControlEnabled": settings.computer_control,
+        "watchDaemonEnabled": settings.watch_daemon_enabled,
     })
 }
 
@@ -550,6 +567,7 @@ mod tests {
             hud_shortcut: "shift+alt+h".to_string(),
             custom_instructions: "  先说结论\r\n再给步骤  ".to_string(),
             computer_control: true,
+            watch_daemon_enabled: true,
         }
         .normalized();
         save_to(&path, &settings).unwrap();
@@ -561,6 +579,7 @@ mod tests {
         assert_eq!(loaded.hud_shortcut, "Alt+Shift+H");
         assert_eq!(loaded.custom_instructions, "先说结论\n再给步骤");
         assert!(loaded.computer_control);
+        assert!(loaded.watch_daemon_enabled);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

@@ -72,6 +72,7 @@ mod desktop_skydive_settings;
 // 2026-12-28:后台看屏引擎复用 Win32 采集流(remote::capture + desktop_computer),仅 Windows 编译。
 #[cfg(windows)]
 mod desktop_background_watch;
+mod desktop_watch_daemon;
 // 2026-12-26 立:「网络加速 · 8K」本机托管（免费 WARP 身份 + 免费节点 + 本地加速器，
 // 随桌面端分发，用户点一次开关即可；关/退出自动还原系统代理）。
 mod net_accel;
@@ -9565,6 +9566,16 @@ pub fn run() {
             desktop_agent_bridge::init_macos_cookie_store();
             desktop_agent_bridge::spawn(app.handle().clone());
             desktop_skydive_settings::init(app.handle());
+            // 第105批:原生常驻看屏守护默认关闭;用户显式开启过(偏好持久化)则启动即恢复,
+            // 不依赖 Web 页面加载或主窗可见 —— 托盘常驻期间持续看屏。
+            if desktop_skydive_settings::watch_daemon_enabled() {
+                let daemon_handle = app.handle().clone();
+                tauri::async_runtime::spawn(async move {
+                    if let Err(error) = desktop_watch_daemon::start(daemon_handle, None) {
+                        log::warn!("[watch-daemon] 启动时恢复常驻看屏守护失败: {error}");
+                    }
+                });
+            }
             net_accel::init(app.handle());
             desktop_computer::spawn_guard(app.handle().clone());
             desktop_cursor_overlay::init(app.handle().clone());

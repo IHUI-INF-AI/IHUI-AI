@@ -1263,6 +1263,8 @@ pub fn desktop_hud_status() -> Value {
 /// 限制宽度 960 只为实时看屏省带宽;`watch-frame` 跟随前台屏幕,`watch-frame:<n>` 指定显示器。
 /// 第七十六批新增 `watch-engine:start[:会话标识] / stop / status / next[:显示器序号]`,
 /// 由原生后台看屏引擎处理(与看屏同属既有 `desktop_hud_action` 窄桥,不新增桌面命令)。
+/// 第一百零五批新增 `watch-daemon:start[:会话标识] / stop / status`:原生常驻看屏守护,
+/// 不依赖 Web 页面轮询,同样复用本窄桥。
 fn watch_frame_params(raw: &str) -> Option<Value> {
     let lower = raw.trim().to_ascii_lowercase();
     let suffix = if lower == "watch-frame" {
@@ -1288,6 +1290,10 @@ pub async fn desktop_hud_action(app: AppHandle, action: String) -> Result<Value,
     let raw = action.trim();
     let lower = raw.to_ascii_lowercase();
     if let Some(result) = crate::desktop_background_watch::handle_action(raw) {
+        return result;
+    }
+    // 第105批:原生常驻看屏守护(`watch-daemon:start[:会话] / stop / status`),不依赖 Web 页面。
+    if let Some(result) = crate::desktop_watch_daemon::handle_action(&app, raw) {
         return result;
     }
     if lower == "watch-frame" || lower.starts_with("watch-frame:") {
