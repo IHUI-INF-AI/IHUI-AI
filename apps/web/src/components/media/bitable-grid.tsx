@@ -64,7 +64,9 @@ import {
   importBitableCsv,
   isBitableComputedField,
   isSafeAttachmentUrl,
+  moveBitableFieldOrder,
   moveBitableView,
+  orderedBitableFields,
   paginateBitableRecords,
   parseBitableAttachments,
   queryBitableRecords,
@@ -308,8 +310,13 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
       ? (activeView.hiddenFieldIds ?? []).filter((id) => table.fields.some((field) => field.id === id))
       : [],
   )
-  const visibleFieldList = table.fields.filter((field) => !hiddenFieldSet.has(field.id))
-  const displayFields = visibleFieldList.length > 0 ? visibleFieldList : table.fields.slice(0, 1)
+  const orderedFields =
+    activeView.type === 'grid'
+      ? orderedBitableFields(table.fields, activeView.fieldOrder)
+      : table.fields
+  const visibleFieldList = orderedFields.filter((field) => !hiddenFieldSet.has(field.id))
+  const displayFields =
+    visibleFieldList.length > 0 ? visibleFieldList : orderedFields.slice(0, 1)
   const gridRowHeight: BitableRowHeight =
     activeView.type === 'grid' &&
     (activeView.rowHeight === 'compact' || activeView.rowHeight === 'tall')
@@ -548,6 +555,21 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
       updateBitableView(current, table.id, activeView.id, {
         hiddenFieldIds: hidden.length > 0 ? hidden : null,
       }),
+    )
+  }
+
+  const moveGridField = (fieldId: string, direction: 'up' | 'down'): void => {
+    if (activeView.type !== 'grid') return
+    const currentOrder = orderedFields.map((field) => field.id)
+    const nextOrder = moveBitableFieldOrder(
+      table.fields,
+      activeView.fieldOrder,
+      fieldId,
+      direction,
+    )
+    if (nextOrder.every((id, index) => id === currentOrder[index])) return
+    patch((current) =>
+      updateBitableView(current, table.id, activeView.id, { fieldOrder: nextOrder }),
     )
   }
 
@@ -3303,20 +3325,44 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
           data-testid="bitable-fields-panel"
         >
           <span className="font-medium text-foreground">{t('bitableFields')}</span>
-          {table.fields.map((field) => {
+          {orderedFields.map((field, index) => {
             const visible = !hiddenFieldSet.has(field.id)
             const onlyVisible = visible && displayFields.length <= 1
             return (
-              <label key={field.id} className="inline-flex items-center gap-1">
-                <input
-                  type="checkbox"
-                  checked={visible}
-                  disabled={onlyVisible}
-                  data-testid={`bitable-field-visible-${field.id}`}
-                  onChange={(event) => toggleFieldVisibility(field.id, event.target.checked)}
-                />
-                <span>{field.name}</span>
-              </label>
+              <span key={field.id} className="inline-flex items-center gap-1">
+                <label className="inline-flex items-center gap-1">
+                  <input
+                    type="checkbox"
+                    checked={visible}
+                    disabled={onlyVisible}
+                    data-testid={`bitable-field-visible-${field.id}`}
+                    onChange={(event) => toggleFieldVisibility(field.id, event.target.checked)}
+                  />
+                  <span>{field.name}</span>
+                </label>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-3xs"
+                  data-testid={`bitable-field-move-up-${field.id}`}
+                  aria-label={`${t('bitableMoveFieldUp')} ${field.name}`}
+                  disabled={index <= 0}
+                  onClick={() => moveGridField(field.id, 'up')}
+                >
+                  <ArrowUp className="h-3 w-3" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-3xs"
+                  data-testid={`bitable-field-move-down-${field.id}`}
+                  aria-label={`${t('bitableMoveFieldDown')} ${field.name}`}
+                  disabled={index >= orderedFields.length - 1}
+                  onClick={() => moveGridField(field.id, 'down')}
+                >
+                  <ArrowDown className="h-3 w-3" />
+                </Button>
+              </span>
             )
           })}
         </div>

@@ -128,6 +128,8 @@ const MESSAGES: Record<string, string> = {
   bitableBatchApplied: '已修改 {count} 条记录',
   bitableFields: '显示字段',
   bitableFreezeFirstColumn: '冻结首列',
+  bitableMoveFieldUp: '上移字段',
+  bitableMoveFieldDown: '下移字段',
   bitableRowHeight: '行高',
   bitableRowHeightCompact: '紧凑',
   bitableRowHeightMedium: '适中',
@@ -1074,5 +1076,30 @@ describe('BitableGrid 自动化与关联字段', () => {
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
     const saved = parseBitable(await (onSaved.mock.calls[0]![0] as Blob).text())
     expect(saved.tables[0]!.views[0]!.freezeFirstColumn).toBe(true)
+  })
+
+  it('网格视图支持调整字段顺序并随文件保存', async () => {
+    let doc = createBitableDoc('字段顺序验收')
+    const tableId = doc.tables[0]!.id
+    const fields = doc.tables[0]!.fields
+    const nameField = fields[0]!
+    const statusField = fields.find((field) => field.name === '状态')!
+    doc = addBitableRecord(doc, tableId)
+    const blob = new Blob([serializeBitable(doc)], { type: 'application/json' })
+    const onSaved = vi.fn()
+    render(<BitableEditPanel file={blob} name="字段顺序验收.ibase" onClose={vi.fn()} onSaved={onSaved} />)
+    expect(await screen.findByTestId('bitable-edit-panel')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('bitable-toggle-fields'))
+    expect(screen.getByTestId(`bitable-field-move-up-${nameField.id}`).hasAttribute('disabled')).toBe(true)
+    fireEvent.click(screen.getByTestId(`bitable-field-move-up-${statusField.id}`))
+    const fieldInputs = screen.getAllByLabelText('字段名称') as HTMLInputElement[]
+    expect(fieldInputs.slice(0, 2).map((input) => input.value)).toEqual(['状态', '任务名称'])
+    fireEvent.click(screen.getByTestId('bitable-save'))
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
+    const saved = parseBitable(await (onSaved.mock.calls[0]![0] as Blob).text())
+    expect(saved.tables[0]!.views[0]!.fieldOrder?.slice(0, 2)).toEqual([
+      statusField.id,
+      nameField.id,
+    ])
   })
 })
