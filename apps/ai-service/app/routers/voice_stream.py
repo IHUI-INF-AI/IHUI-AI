@@ -48,6 +48,7 @@ from __future__ import annotations
 
 import array
 import asyncio
+import contextlib
 import hashlib
 import io
 import json
@@ -328,6 +329,15 @@ def _voice_direct_chain(turn_model: str | None) -> tuple[str | None, list[str]]:
     return primary, ordered
 
 
+def _voice_hedge_delay() -> float:
+    """首字迟迟不来时,提前并行拉起下一候选的对冲延迟(秒);0 表示关闭对冲。"""
+    try:
+        value = float(os.environ.get("VOICE_DIRECT_HEDGE_DELAY_SECONDS") or "2.0")
+    except (TypeError, ValueError):
+        value = 2.0
+    return max(0.0, value)
+
+
 def _voice_direct_timing() -> tuple[float, float, float]:
     """返回 (单候选首字超时秒, 流式段间空闲超时秒, 直连总等待预算秒)。"""
     from ..core.config import settings
@@ -346,8 +356,15 @@ def _voice_direct_timing() -> tuple[float, float, float]:
     )
 
 
+_VOICE_BUSY_APOLOGY = "抱歉，这会儿语音服务有点慢，请再说一遍。"
+
+
 class _DirectStreamStalled(RuntimeError):
     """直连模型首字已到但流式中途停顿超过空闲阈值,调用方应尝试后续候选续写。"""
+
+
+class _DirectEmptyStream(RuntimeError):
+    """直连候选正常结束却没有吐出任何正文。"""
 
 
 def _drop_continuation_overlap(base: str, cont: str) -> str:
@@ -491,13 +508,13 @@ async def _voice_engine_prompt_or_fallback(
             logger.warning(
                 "[voice-stream] 引擎整段回落超时(%.1f 秒),改发简短说明避免长时间静默", timeout
             )
-            return "抱歉，这会儿语音服务有点慢，请再说一遍。"
+            return _VOICE_BUSY_APOLOGY
         return str(reply or "")
     except asyncio.CancelledError:
         raise
     except Exception as e:  # noqa: BLE001
         logger.warning("[voice-stream] 引擎整段回落失败: %s", e)
-        return "抱歉，这会儿语音服务有点慢，请再说一遍。"
+        return _VOICE_BUSY_APOLOGY
 
 
 async def _direct_stream(
@@ -634,68 +651,167 @@ async def _direct_stream(
                 logger.warning("[voice-stream] 续写模型 %s 失败: %s", cont_label, e2)
         return
 
-    for idx, model in enumerate(chain):
-        if idx > 0 and model is not None:
-            try:
-                if not llm_direct.available(model):
-                    continue
-            except Exception:  # noqa: BLE001 - 候选探测失败直接跳过
-                continue
-        if deadline - time.monotonic() <= 0.1:
-            errors.append("直连总等待预算已用尽")
-            break
-        label = model or "默认模型"
+    async def _open_direct_stream(model: str | None):
+        """拉起单候选并等它的第一段正文;失败由调用方统一记账。"""
+        agen = _stream_direct_model(
+            messages,
+            model,
+            first_timeout=first_timeout,
+            idle_timeout=idle_timeout,
+            deadline=deadline,
+        )
         try:
-            async for piece in _stream_direct_model(
-                messages,
-                model,
-                first_timeout=first_timeout,
-                idle_timeout=idle_timeout,
-                deadline=deadline,
-            ):
+            first_piece = await agen.__anext__()
+        except StopAsyncIteration:
+            raise _DirectEmptyStream("空正文") from None
+        except BaseException:
+            with contextlib.suppress(Exception):
+                await agen.aclose()
+            raise
+        return first_piece, agen
+
+    candidates = list(enumerate(chain))
+    pending: dict[asyncio.Task[Any], tuple[int, str | None]] = {}
+    winner: tuple[int, str | None, str, Any] | None = None
+    next_candidate = 0
+    last_launch_at = 0.0
+    hedge_delay = _voice_hedge_delay()
+
+    def _launch_next() -> bool:
+        nonlocal next_candidate, last_launch_at
+        while next_candidate < len(candidates):
+            if deadline - time.monotonic() <= 0.1:
+                errors.append("直连总等待预算已用尽")
+                return False
+            idx, model = candidates[next_candidate]
+            next_candidate += 1
+            if idx > 0 and model is not None:
+                try:
+                    if not llm_direct.available(model):
+                        continue
+                except Exception:  # noqa: BLE001 - 候选探测失败直接跳过
+                    continue
+            task = asyncio.ensure_future(_open_direct_stream(model))
+            pending[task] = (idx, model)
+            last_launch_at = time.monotonic()
+            return True
+        return False
+
+    def _discard_pending() -> None:
+        tasks = list(pending)
+        pending.clear()
+        for task in tasks:
+            task.cancel()
+
+        def _consume(t: asyncio.Future[Any]) -> None:
+            if t.cancelled():
+                return
+            with contextlib.suppress(Exception):
+                t.exception()
+
+        for task in tasks:
+            task.add_done_callback(_consume)
+
+    try:
+        _launch_next()
+        while pending or next_candidate < len(candidates):
+            if not pending:
+                if not _launch_next():
+                    break
+                continue
+            remaining = deadline - time.monotonic()
+            if remaining <= 0.05:
+                errors.append("直连总等待预算已用尽")
+                break
+            wait_timeout = remaining
+            if next_candidate < len(candidates) and hedge_delay > 0:
+                # 主候选还没出首字时,到点提前并行拉起下一候选对冲慢上游;
+                # 谁先出首字用谁,其余候选立刻取消,不再等满串行超时。
+                wait_timeout = min(
+                    remaining,
+                    max(0.0, last_launch_at + hedge_delay - time.monotonic()),
+                )
+            done, _ = await asyncio.wait(
+                pending.keys(), timeout=wait_timeout, return_when=asyncio.FIRST_COMPLETED
+            )
+            if not done:
+                if next_candidate < len(candidates):
+                    _launch_next()
+                continue
+            for task in done:
+                idx, model = pending.pop(task)
+                label = model or "默认模型"
+                try:
+                    piece, agen = task.result()
+                except asyncio.CancelledError:
+                    continue
+                except _DirectEmptyStream:
+                    errors.append(f"{label}: 空正文")
+                    logger.warning("[voice-stream] 直连模型 %s 返回空正文，尝试下一候选", label)
+                    continue
+                except Exception as e:  # noqa: BLE001 - 单候选失败即换下一候选,不让用户白等
+                    # asyncio.TimeoutError 的 str 是空串,日志里只剩一个空白冒号,排查看不出是
+                    # 「几秒首字超时把马上返回的模型掐掉」。统一标成可读原因。
+                    err_text = str(e) or type(e).__name__
+                    if isinstance(e, asyncio.TimeoutError):
+                        err_text = f"首字超时(>{first_timeout:.1f}s)"
+                    errors.append(f"{label}: {err_text}")
+                    logger.warning("[voice-stream] 直连模型 %s 失败(已吐 0 段): %s", label, err_text)
+                    continue
+                if winner is None:
+                    winner = (idx, model, piece, agen)
+                else:
+                    with contextlib.suppress(Exception):
+                        await agen.aclose()
+            if winner is not None:
+                _discard_pending()
+                break
+            if not pending and next_candidate < len(candidates):
+                # 上一候选很快失败且没有别的候选在等:立刻起下一个,不空等对冲计时。
+                last_launch_at = 0.0
+    finally:
+        if winner is None:
+            _discard_pending()
+
+    if winner is not None:
+        win_idx, win_model, first_piece, win_gen = winner
+        win_label = win_model or "默认模型"
+        try:
+            parts.append(first_piece)
+            yield first_piece
+            async for piece in win_gen:
                 if not piece:
                     continue
                 parts.append(piece)
                 yield piece
-            if parts:
-                break
-            errors.append(f"{label}: 空正文")
-            logger.warning("[voice-stream] 直连模型 %s 返回空正文，尝试下一候选", label)
         except asyncio.CancelledError:
             raise
         except _DirectStreamStalled as e:
-            logger.warning(
-                "[voice-stream] 直连模型 %s %s，用后续候选续写", label, e
-            )
-            async for piece in _continue_after_stall(idx):
+            logger.warning("[voice-stream] 直连模型 %s %s，用后续候选续写", win_label, e)
+            async for piece in _continue_after_stall(win_idx):
                 yield piece
-            break
-        except Exception as e:  # noqa: BLE001 - 单候选失败即换下一候选,不让用户白等
+        except Exception as e:  # noqa: BLE001 - 已吐字后失败按已吐内容收尾
             if parts:
                 logger.warning(
                     "[voice-stream] 直连模型 %s 已吐 %d 段后失败，按已吐内容收尾: %s",
-                    label,
+                    win_label,
                     len(parts),
                     e,
                 )
-                break
-            # asyncio.TimeoutError 的 str 是空串,日志里只剩一个空白冒号,排查看不出是
-            # 「3.6 秒首字超时把马上返回的模型掐掉」。统一标成可读原因。
-            err_text = str(e) or type(e).__name__
-            if isinstance(e, asyncio.TimeoutError):
-                err_text = f"首字超时(>{first_timeout:.1f}s)"
-            errors.append(f"{label}: {err_text}")
-            logger.warning("[voice-stream] 直连模型 %s 失败(已吐 0 段): %s", label, err_text)
-
-    if not parts:
+        finally:
+            aclose = getattr(win_gen, "aclose", None)
+            if aclose is not None:
+                with contextlib.suppress(Exception):
+                    await aclose()
+    else:
         logger.warning(
-            "[voice-stream] 直连模型均失败，回落引擎整段: %s", "; ".join(errors)[-400:]
+            "[voice-stream] 直连模型均失败，尝试本机保底: %s", "; ".join(errors)[-400:]
         )
         # 记一笔冷却:主通道确认不可用的这段时间里,后续请求直接走本机,不再白等。
         llm_direct.note_primary_failure()
-        # 主通道挂了以后先试本机 llama(2026-12-03):引擎用的是同一份
-        # LLM_PROVIDERS,主通道欠费/限流时它必然再挂一次,用户听到的是沉默。
-        # 本机这条路不依赖外网与余额,只在"主通道本来就不是本机"时才有意义。
+        # 主通道挂了以后先试本机 llama(2026-12-03):本机这条路不依赖外网与余额。
+        # 全部候选失败后不再进引擎整段:生产实测该回落会同步拖住事件循环十几秒,
+        # 填充音与超时定时器都被冻住;完整直连链已给过机会,这里直接发可朗读说明。
         fallback_worth = (
             llm_direct.local_fallback_worth_trying()
             if turn_model is None
@@ -712,23 +828,16 @@ async def _direct_stream(
             except asyncio.CancelledError:
                 raise
             except Exception as e2:  # noqa: BLE001
-                logger.warning("[voice-stream] 本机保底也失败,回落引擎整段: %s", e2)
-                yield await _voice_engine_prompt_or_fallback(
-                    thread_id, text, user_id, role_id, screen_context
-                )
-                return
-        else:
-            yield await _voice_engine_prompt_or_fallback(
-                thread_id, text, user_id, role_id, screen_context
-            )
+                logger.warning("[voice-stream] 本机保底也失败,直接发可朗读说明: %s", e2)
+        if not parts:
+            logger.warning("[voice-stream] 直连候选全部不可用,直接发简短说明避免长时间静默")
+            yield _VOICE_BUSY_APOLOGY
             return
 
     reply = "".join(parts).strip()
     if not reply:
-        logger.warning("[voice-stream] 直连返回空正文,回落引擎")
-        yield await _voice_engine_prompt_or_fallback(
-            thread_id, text, user_id, role_id, screen_context
-        )
+        logger.warning("[voice-stream] 直连返回空正文,直接发简短说明")
+        yield _VOICE_BUSY_APOLOGY
         return
 
     history.append({"role": "user", "content": text})

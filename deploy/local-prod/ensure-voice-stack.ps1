@@ -10,17 +10,10 @@
 # 因此语音的模型与转写各自独占进程，只准这两件跑在这里。
 $ErrorActionPreference = 'Continue'
 
-# 自隐藏兜底：任何调用方以可见方式拉起时，先把自己的控制台窗口藏掉。
-try {
-  if (-not ('IHUI.ConsoleHide' -as [type])) {
-    Add-Type -Namespace IHUI -Name ConsoleHide -MemberDefinition @'
-[DllImport("kernel32.dll")] public static extern IntPtr GetConsoleWindow();
-[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
-'@
-  }
-  $h = [IHUI.ConsoleHide]::GetConsoleWindow()
-  if ($h -ne [IntPtr]::Zero) { [void][IHUI.ConsoleHide]::ShowWindow($h, 0) }
-} catch { }
+# 2026-12-28 根因修复：原来自隐藏段用 Add-Type 内联 C#，计划任务以 SYSTEM 拉起
+# powershell 时会卡在 csc.exe 编译（实测 22:08 启动到 22:09 仍未跑过第一行日志）。
+# 计划任务本身在非交互会话里运行、拉起服务走 cmd start /b 无窗口，不再需要 Add-Type。
+# 若确实从可见终端手动运行，请用 powershell -WindowStyle Hidden -File 本脚本。
 
 $Root = if ($env:IHUI_PROD_ROOT) { $env:IHUI_PROD_ROOT } else { (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path }
 # 语音的运行件（模型与 llama.cpp）放在独立目录里，和主仓分开：
@@ -71,17 +64,26 @@ try {
   # 接受连接，实测 20:36 后 /health 与 /docs 全部超时、新连接收不到 ready/pong，而旧逻辑
   # 只看 Test-Port 一直报 ok 不重启）。这里用带 2.5 秒硬超时的 HTTP /health 复核。
   function Test-HttpHealth([int]$Port) {
+    # 2026-12-28 根因修复：HttpWebRequest 在 SYSTEM 计划任务里实测可拖十几秒（超时设置不生效）；
+    # 改为裸 TcpClient 发一条 HTTP/1.0 GET，连接 1s、读取 1.5s 硬上限，不依赖代理栈。
+    $client = New-Object System.Net.Sockets.TcpClient
     try {
-      $req = [System.Net.HttpWebRequest]::Create("http://127.0.0.1:$Port/health")
-      $req.Timeout = 2500
-      $req.ReadWriteTimeout = 2500
-      $req.Proxy = $null
-      $resp = $req.GetResponse()
-      $code = [int]$resp.StatusCode
-      $resp.Close()
-      return ($code -eq 200)
+      $task = $client.ConnectAsync('127.0.0.1', $Port)
+      if (-not ($task.Wait(1000) -and $client.Connected)) { return $false }
+      $stream = $client.GetStream()
+      $stream.ReadTimeout = 1500
+      $stream.WriteTimeout = 1500
+      $req = [Text.Encoding]::ASCII.GetBytes("GET /health HTTP/1.0`r`nHost: 127.0.0.1`r`nConnection: close`r`n`r`n")
+      $stream.Write($req, 0, $req.Length)
+      $buf = New-Object byte[] 256
+      $n = $stream.Read($buf, 0, $buf.Length)
+      if ($n -le 0) { return $false }
+      $head = [Text.Encoding]::ASCII.GetString($buf, 0, $n)
+      return ($head -match '^HTTP/1\.[01] 200')
     } catch {
       return $false
+    } finally {
+      $client.Dispose()
     }
   }
 
@@ -116,28 +118,70 @@ try {
   }
 
   # 语音是交互式负载，必须压过后台构建、流水线与其它 python 任务。
-  # 按进程名 + 命令行关键字定位，命中即设 High 并返回；找不到就等到超时，不报错。
-  function Set-VoicePriority([string]$ProcName, [string]$MatchCmd, [int]$WaitSeconds) {
-    $deadline = (Get-Date).AddSeconds($WaitSeconds)
-    while ((Get-Date) -lt $deadline) {
-      $hit = $false
-      foreach ($c in @(Get-Process -Name $ProcName -ErrorAction SilentlyContinue)) {
-        if ($MatchCmd) {
-          $cl = (Get-CimInstance Win32_Process -Filter "ProcessId=$($c.Id)" -ErrorAction SilentlyContinue).CommandLine
-          if (-not $cl -or $cl -notlike "*$MatchCmd*") { continue }
-        }
-        $hit = $true
-        if ($c.PriorityClass -ne 'High') {
-          try { $c.PriorityClass = 'High'; Write-Log ("priority High -> {0} {1}" -f $ProcName, $c.Id) } catch { }
+  # 2026-12-28 根因修复：WMI 查询与 netstat -ano 在 SYSTEM 计划任务下实测可卡
+  # 20s~数分钟（netstat 实测单次 20s+）。常规路径只用 Get-Process 快照 + 状态文件：
+  # 启动前快照现有 python/pythonw PID，启动后新出现的 PID 即本次语音进程并记入
+  # logs\voice-service.pids；只有状态文件缺失且服务异常时才兜底一次 netstat。
+  function Get-PortListenerPids([int]$Port) {
+    $found = @()
+    try {
+      foreach ($line in @(& netstat.exe -ano -p tcp 2>$null)) {
+        if ($line -match ("^\s*TCP\s+\S+:{0}\s+\S+\s+LISTENING\s+(\d+)\s*$" -f $Port)) {
+          $procId = [int]$Matches[1]
+          if ($found -notcontains $procId) { $found += $procId }
         }
       }
-      # 命中即把全部同命令行进程（venv 启动壳 + 实际服务子进程）都提权，不再首个就 return。
-      if ($hit) { return }
-      Start-Sleep -Milliseconds 400
+    } catch { }
+    return @($found)
+  }
+
+  function Get-PythonPids {
+    return @(Get-Process -Name python,pythonw -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
+  }
+
+  function Get-VoiceStatePids {
+    $file = Join-Path $LogDir 'voice-service.pids'
+    if (-not (Test-Path -LiteralPath $file)) { return @() }
+    $ids = @()
+    foreach ($raw in @(Get-Content -LiteralPath $file -ErrorAction SilentlyContinue)) {
+      $n = 0
+      if ([int]::TryParse(([string]$raw).Trim(), [ref]$n) -and $n -gt 0) {
+        if (Get-Process -Id $n -ErrorAction SilentlyContinue) { $ids += $n }
+      }
+    }
+    return @($ids | Select-Object -Unique)
+  }
+
+  function Set-ProcessHigh([int[]]$Ids) {
+    foreach ($procId in $Ids) {
+      $p = Get-Process -Id $procId -ErrorAction SilentlyContinue
+      if ($p -and $p.PriorityClass -ne 'High') {
+        try {
+          $p.PriorityClass = 'High'
+          Write-Log ("priority High -> {0} {1}" -f $p.ProcessName, $p.Id)
+        } catch { }
+      }
+    }
+  }
+
+  function Set-VoicePriority([string]$ProcName, [int]$Port, [int]$WaitSeconds) {
+    $deadline = (Get-Date).AddSeconds($WaitSeconds)
+    while ((Get-Date) -lt $deadline) {
+      if ($Port -gt 0) {
+        $ids = @(Get-VoiceStatePids)
+      } else {
+        $ids = @(Get-Process -Name $ProcName -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
+      }
+      if ($ids.Count -gt 0) {
+        Set-ProcessHigh $ids
+        return
+      }
+      Start-Sleep -Milliseconds 300
     }
   }
 
   # ── 8807：本地推理（llama.cpp + Qwen3-4B，CUDA 全量层）───────────────
+  $llamaActive = $false
   if (-not (Test-Port 8807)) {
     $Exe = Join-Path $VoiceRoot 'tools\llama\llama-server.exe'
     $Model = Join-Path $VoiceRoot 'models\qwen3-4b\Qwen3-4B-Instruct-2507-Q4_K_M.gguf'
@@ -158,28 +202,43 @@ try {
       $cmdLine = '"{0}" -m "{1}" --host 127.0.0.1 --port 8807 -ngl 99 -c 8192 -np 2 -fa on --jinja 1>>"{2}" 2>>"{3}"' -f $Exe, $Model, $out, $err
       Start-ViaCmd $cmdLine $llamaDir
       Write-Log 'start llama-server (8807)'
+      $llamaActive = $true
     } else {
       Write-Log 'skip llama-server: exe 或模型不在位'
     }
   } else {
     Write-Log 'llama-server ok (8807)'
+    $llamaActive = $true
   }
-  Set-VoicePriority 'llama-server' '' 6
+  if ($llamaActive) { Set-VoicePriority 'llama-server' 0 2 }
 
-  function Get-VoiceServicePids {
-    @(Get-CimInstance Win32_Process -Filter "Name='python.exe' OR Name='pythonw.exe'" -ErrorAction SilentlyContinue |
-      Where-Object { $_.CommandLine -and $_.CommandLine -like '*voice_only_app*' } |
-      ForEach-Object { [int]$_.ProcessId })
-  }
+  $VoicePidsFile = Join-Path $LogDir 'voice-service.pids'
+  $StartMarker = Join-Path $LogDir 'voice-service.starting'
 
   # ── 8808：语音专用进程（只挂 voice_stt / voice_tts / voice_stream）──────
+  $voiceSw = [Diagnostics.Stopwatch]::StartNew()
   $voicePort = Test-Port 8808
-  if ($voicePort -and -not (Test-HttpHealth 8808)) {
-    $hungPids = @(Get-VoiceServicePids)
+  $voicePortMs = $voiceSw.ElapsedMilliseconds
+  $voiceHealthy = $false
+  $voiceHealthMs = -1
+  if ($voicePort) {
+    $healthSw = [Diagnostics.Stopwatch]::StartNew()
+    $voiceHealthy = Test-HttpHealth 8808
+    $voiceHealthMs = $healthSw.ElapsedMilliseconds
+  }
+  Write-Log ("probe 8808 portMs={0} healthy={1} healthMs={2}" -f $voicePortMs, $voiceHealthy, $voiceHealthMs)
+  if ($voicePort -and -not $voiceHealthy) {
+    $hungPids = @(Get-VoiceStatePids)
+    if ($hungPids.Count -eq 0) { $hungPids = @(Get-PortListenerPids 8808) }
     Write-Log ("voice-service unhealthy on 8808 (pids {0}) -> restart" -f ($hungPids -join ','))
     foreach ($procId in $hungPids) {
-      try { Stop-Process -Id $procId -Force -ErrorAction Stop } catch { Write-Log ("kill pid {0} failed: {1}" -f $procId, $_.Exception.Message) }
+      try {
+        & taskkill.exe /F /T /PID $procId 2>&1 | Out-Null
+        Write-Log ("killed pid {0}" -f $procId)
+      } catch { Write-Log ("kill pid {0} failed: {1}" -f $procId, $_.Exception.Message) }
     }
+    Remove-Item -LiteralPath $VoicePidsFile -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $StartMarker -Force -ErrorAction SilentlyContinue
     for ($w = 0; $w -lt 15; $w++) {
       if (-not (Test-Port 8808)) { break }
       Start-Sleep -Milliseconds 300
@@ -194,11 +253,24 @@ try {
     # 2026-12-27 修复：模型加载/预热期间 8808 尚未监听，计划任务每 5 分钟又会
     # 走到这里；旧逻辑不认“正在加载的进程”，反复再拉起一份把内存/磁盘/页文件
     # 挤爆，结果多份模型加载全部卡在 PageIn（实测 19:10 起 13 分钟起不来）。
-    # 已有 voice_only_app 进程在跑（无论监听与否）一律不重复拉起，等它自己就绪。
-    $existingVoice = @(Get-VoiceServicePids)
-    if ($existingVoice.Count -gt 0) {
-      Write-Log ("voice-service loading (pid {0}) skip duplicate start" -f ($existingVoice -join ','))
-    } elseif ((Test-Path -LiteralPath $Python) -and (Test-Path -LiteralPath $AiDir)) {
+    # 2026-12-28：状态文件里有活着的语音 PID 即视为仍在加载，不重复拉起；
+    # 状态文件缺失时再用启动标记 180 秒兜底；服务健康后立即删除启动标记。
+    $loading = $false
+    $statePids = @(Get-VoiceStatePids)
+    if ($statePids.Count -gt 0) {
+      $loading = $true
+      Write-Log ("voice-service loading (tracked pids {0}) skip duplicate start" -f ($statePids -join ','))
+    } elseif (Test-Path -LiteralPath $StartMarker) {
+      $age = ((Get-Date) - (Get-Item -LiteralPath $StartMarker).LastWriteTime).TotalSeconds
+      if ($age -lt 180) {
+        $loading = $true
+        Write-Log ("voice-service loading (start marker {0:N0}s ago) skip duplicate start" -f $age)
+      } else {
+        Remove-Item -LiteralPath $StartMarker -Force -ErrorAction SilentlyContinue
+      }
+    }
+    if ($loading) { }
+    elseif ((Test-Path -LiteralPath $Python) -and (Test-Path -LiteralPath $AiDir)) {
       Rotate-LogPair 'voice-service'
       $out = Join-Path $LogDir 'voice-service.out.log'
       $err = Join-Path $LogDir 'voice-service.err.log'
@@ -213,17 +285,35 @@ try {
       # `apps/ai-service/.env`,由语音专用入口自己 import config 加载(voice_only_app.py 顶部),
       # 启动器**不得**再设一遍;只保留离线缓存(下载回退路径)需要的那两项。
       $cmdLine = 'set "HF_ENDPOINT=https://hf-mirror.com" && set "HF_HOME={0}" && cd /d "{1}" && "{2}" -m uvicorn voice_only_app:app --host 127.0.0.1 --port 8808 1>>"{3}" 2>>"{4}"' -f $hfHome, $AiDir, $Python, $out, $err
+      $beforePids = @(Get-PythonPids)
+      Set-Content -LiteralPath $StartMarker -Value ((Get-Date).ToString('o')) -Encoding ASCII
       Start-ViaCmd $cmdLine $AiDir
-      Write-Log 'start voice-service (8808)'
+      # 启动后新出现的 python/pythonw PID 就是本次语音进程（venv 启动壳 + 实际 uvicorn），
+      # 记下来供提权与下次异常重启定位；全程不查 WMI/netstat。
+      $newPids = @()
+      for ($w = 0; $w -lt 12; $w++) {
+        Start-Sleep -Milliseconds 250
+        foreach ($id in @(Get-PythonPids)) {
+          if (($beforePids -notcontains $id) -and ($newPids -notcontains $id)) { $newPids += $id }
+        }
+        if ($newPids.Count -ge 2) { break }
+      }
+      if ($newPids.Count -gt 0) {
+        Set-Content -LiteralPath $VoicePidsFile -Value ($newPids -join "`r`n") -Encoding ASCII
+        Write-Log ("start voice-service (8808) pids={0}" -f ($newPids -join ','))
+        Set-ProcessHigh $newPids
+      } else {
+        Write-Log 'start voice-service (8808) (new pids not seen yet)'
+      }
     } else {
       Write-Log 'skip voice-service: venv 或目录不在位'
     }
   } else {
     Write-Log 'voice-service ok (8808)'
+    if (Test-Path -LiteralPath $StartMarker) { Remove-Item -LiteralPath $StartMarker -Force -ErrorAction SilentlyContinue }
+    $statePids = @(Get-VoiceStatePids)
+    if ($statePids.Count -gt 0) { Set-ProcessHigh $statePids }
   }
-  # 启动器实际拉起的是 .venv\Scripts\python.exe（不是 pythonw），旧调用名对不上，
-  # 导致语音进程从未被提到 High 优先级；这里按真实进程名补上。
-  Set-VoicePriority 'python' 'voice_only_app' 12
 } finally {
   if ($Mutex) {
     if ($Held) { try { [void]$Mutex.ReleaseMutex() } catch { } }

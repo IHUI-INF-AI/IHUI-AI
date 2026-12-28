@@ -265,6 +265,94 @@ def test_direct_stream_first_token_timeout_switches_to_fast_fallback(monkeypatch
         voice_stream._VOICE_HISTORY.pop(thread_id, None)
 
 
+def test_direct_stream_hedges_next_candidate_before_primary_times_out(monkeypatch):
+    """主候选迟迟不出首字时,提前并行拉起下一候选;谁先出字用谁并取消慢候选。"""
+    from app.core import llm_direct
+
+    monkeypatch.setattr(
+        voice_stream,
+        "_voice_direct_chain",
+        lambda _turn: ("slow/model", ["hedge/model"]),
+    )
+    monkeypatch.setattr(voice_stream, "_voice_direct_timing", lambda: (0.8, 0.2, 2.0))
+    monkeypatch.setattr(voice_stream, "_voice_hedge_delay", lambda: 0.05)
+    monkeypatch.setattr(llm_direct, "available", lambda *args: True)
+
+    started: list[str] = []
+    cancelled: list[str] = []
+
+    async def _fake_stream(messages, **kwargs):
+        model = str(kwargs.get("model"))
+        started.append(model)
+        if model == "slow/model":
+            try:
+                await asyncio.sleep(1.0)
+                yield "慢回答"
+            except asyncio.CancelledError:
+                cancelled.append(model)
+                raise
+        else:
+            yield "对冲回答"
+
+    monkeypatch.setattr(llm_direct, "stream_reply", _fake_stream)
+    thread_id = "th_hedge"
+    voice_stream._VOICE_HISTORY.pop(thread_id, None)
+    try:
+        async def _collect() -> tuple[str, float]:
+            parts: list[str] = []
+            began = time.monotonic()
+            async for piece in voice_stream._direct_stream(thread_id, "你好", "u1", 1):
+                parts.append(piece)
+            return "".join(parts), time.monotonic() - began
+
+        reply, elapsed = asyncio.run(_collect())
+        assert reply == "对冲回答"
+        assert started == ["slow/model", "hedge/model"]
+        assert elapsed < 0.6, f"对冲候选未能提前接管首字: {elapsed:.2f}s"
+    finally:
+        voice_stream._VOICE_HISTORY.pop(thread_id, None)
+
+
+def test_direct_stream_all_candidates_fail_apologizes_without_blocking_engine(monkeypatch):
+    """全部直连候选失败后直接返回可朗读说明,不再进入会同步拖住事件循环的引擎回落。"""
+    from app.core import llm_direct
+
+    monkeypatch.setattr(
+        voice_stream,
+        "_voice_direct_chain",
+        lambda _turn: ("bad/one", ["bad/two"]),
+    )
+    monkeypatch.setattr(voice_stream, "_voice_direct_timing", lambda: (0.1, 0.1, 0.6))
+    monkeypatch.setattr(voice_stream, "_voice_hedge_delay", lambda: 0.02)
+    monkeypatch.setattr(llm_direct, "available", lambda *args: True)
+    monkeypatch.setattr(llm_direct, "local_fallback_worth_trying", lambda *args: False)
+
+    async def _slow_stream(messages, **kwargs):
+        await asyncio.sleep(1.0)
+        yield "永远不该等到"
+
+    async def _engine_must_not_run(*args, **kwargs):
+        raise AssertionError("全部直连候选失败后不应再调会阻塞事件循环的引擎整段回落")
+
+    monkeypatch.setattr(llm_direct, "stream_reply", _slow_stream)
+    monkeypatch.setattr(voice_stream, "_voice_engine_prompt", _engine_must_not_run)
+    thread_id = "th_all_fail_apology"
+    voice_stream._VOICE_HISTORY.pop(thread_id, None)
+    try:
+        async def _collect() -> tuple[str, float]:
+            parts: list[str] = []
+            began = time.monotonic()
+            async for piece in voice_stream._direct_stream(thread_id, "你好", "u1", 1):
+                parts.append(piece)
+            return "".join(parts), time.monotonic() - began
+
+        reply, elapsed = asyncio.run(_collect())
+        assert "抱歉" in reply and "慢" in reply
+        assert elapsed < 0.5, f"全候选失败后返回说明被拖慢: {elapsed:.2f}s"
+    finally:
+        voice_stream._VOICE_HISTORY.pop(thread_id, None)
+
+
 def test_direct_stream_stalled_mid_reply_continues_with_next_model(monkeypatch):
     """首字后流式停顿不再干等,用后续候选接着已说内容续写并去掉重叠前缀。"""
     from app.core import llm_direct
