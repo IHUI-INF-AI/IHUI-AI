@@ -288,6 +288,10 @@ class PublishScheduler:
         self._task_users: dict[str, str | None] = {}
         self._history: list[dict[str, Any]] = []  # 内存 LRU 历史
         self._started = False
+        # 建表/增量迁移只跑一次:每轮 poll 都 ALTER TABLE 需要 ACCESS EXCLUSIVE 锁,
+        # 碰上 audit_logs 归档长 COPY 持表锁就会被 command_timeout(10s) 打成
+        # TimeoutError → 调度器一路退避 "db unavailable"、定时发布停摆(2026-12-29 实测)。
+        self._tables_ready = False
         # 可观测心跳:供 /publish/stats 暴露“调度器是否真在巡检”,不只看进程是否活着。
         # last_poll_at 是“本轮尝试开始时间”,即使 DB 失败也会推进,便于区分死循环/卡住。
         self._last_poll_at: datetime | None = None
@@ -538,6 +542,7 @@ class PublishScheduler:
             return
         try:
             await self._ensure_tables(conn)
+            self._tables_ready = True
         finally:
             await conn.close()
 
@@ -738,7 +743,9 @@ class PublishScheduler:
         if conn is None:
             return False
         try:
-            await self._ensure_tables(conn)
+            if not self._tables_ready:
+                await self._ensure_tables(conn)
+                self._tables_ready = True
             now = datetime.now(UTC)
             # AIS-024:租约回收 —— 抢占后进程被 kill(滚动重启/panic)会留下永久
             # running 行,而启动只捞 scheduled,该定时任务从此不再被发布。超过租约
