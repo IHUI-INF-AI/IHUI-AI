@@ -35,6 +35,9 @@ export const EMPTY_ICON_BOX_PX = 64
 /** 底座内图标边长(px)。Web 定稿 = 32(h-8 w-8);RN 的 lucide 图标用 size prop 取本值。 */
 export const EMPTY_ICON_PX = ICON_SIZES['4xl']
 
+/** 空态/错误态线性图标描边宽(px):Web/RN/小程序同取一档,避免一端 1.75、一端默认 2 的细线差。 */
+export const EMPTY_ICON_STROKE_WIDTH_PX = 1.75
+
 /** 图标底座圆角档名(取自 RADIUS_STEPS,本文件不写 px)。Web 定稿 = 2xl(16)。 */
 export const EMPTY_ICON_RADIUS_TIER = '2xl' as const
 
@@ -52,6 +55,8 @@ export const EMPTY_DESC_TIER = 'body' as const
 
 /** 标题与描述之间的行距(px)。Web `space-y-1` = 4。 */
 export const EMPTY_TITLE_GAP_PX = rnSpacing.xs
+/** 「问 AI」按钮内图标—文字间距(px):两端同取 rnSpacing.xs。 */
+export const EMPTY_ASK_GAP_PX = rnSpacing.xs
 
 /** 动作区与文案组之间的间距(px)。Web `mt-2` = 8。 */
 export const EMPTY_ACTION_GAP_PX = rnSpacing.sm

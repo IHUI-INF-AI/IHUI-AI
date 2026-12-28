@@ -33,6 +33,8 @@ export interface LineIconProps {
   size?: number | string
   /** 图标颜色,CSS color。默认随主题 muted-foreground */
   color?: string
+  /** 描边宽度(逻辑 px,如共享 spec 的 1.75);不传沿用生成图标自带的 2 */
+  strokeWidth?: number
   className?: string
   style?: React.CSSProperties
   onClick?: (event: ITouchEvent) => void
@@ -50,6 +52,7 @@ export default function LineIcon({
   name,
   size = 40,
   color = 'var(--color-muted-foreground)',
+  strokeWidth,
   className,
   style,
   onClick,
@@ -70,7 +73,9 @@ export default function LineIcon({
   } else {
     dim = size
   }
-  const uri = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(raw)}`
+  const svg =
+    strokeWidth === undefined ? raw : raw.replace(/stroke-width="[^"]*"/g, `stroke-width="${strokeWidth}"`)
+  const uri = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
 
   return (
     <View
