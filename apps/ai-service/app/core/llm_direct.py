@@ -17,6 +17,7 @@ provider 都命中这一种形态,不需要逐家适配。
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import json
 import logging
@@ -169,6 +170,63 @@ def current_base(model: str | None = None) -> str:
 def local_fallback_worth_trying(model: str | None = None) -> bool:
     """主通道已经指向本机时,保底就是同一台机器 —— 再打一次纯属白等。"""
     return current_base(model) != _LOCAL_FALLBACK_BASE
+
+
+_LOCAL_FALLBACK_PROBE_TIMEOUT_S = float(
+    os.environ.get("VOICE_LOCAL_FALLBACK_PROBE_TIMEOUT_SECONDS") or "0.15"
+)
+_LOCAL_FALLBACK_PROBE_TTL_S = float(
+    os.environ.get("VOICE_LOCAL_FALLBACK_PROBE_TTL_SECONDS") or "60"
+)
+_local_fallback_checked_at = 0.0
+_local_fallback_ok = False
+
+
+async def local_fallback_reachable() -> bool:
+    """本机 llama 保底是否真的在监听（结果缓存 TTL，失败也不拖慢道歉帧）。
+
+    2026-12-28 生产实测：8807 没有本机 llama 进程时，直连候选全失败后仍会走
+    stream_reply_local，Windows 回环拒连要白等约 2 秒才吐出“抱歉”，
+    正好落在用户最需要立刻听到说明的失败路径上。这里先用短超时探测一次端口，
+    把“死端口”结论缓存 60 秒；不可达就跳过本机保底，直接发可朗读说明。
+    """
+    global _local_fallback_checked_at, _local_fallback_ok
+    now = time.monotonic()
+    if now - _local_fallback_checked_at < _LOCAL_FALLBACK_PROBE_TTL_S:
+        return _local_fallback_ok
+    from urllib.parse import urlsplit
+
+    parts = urlsplit(_LOCAL_FALLBACK_BASE)
+    host = parts.hostname or "127.0.0.1"
+    port = parts.port or (443 if parts.scheme == "https" else 80)
+    task: asyncio.Task[Any] = asyncio.ensure_future(asyncio.open_connection(host, port))
+    try:
+        done, _ = await asyncio.wait({task}, timeout=_LOCAL_FALLBACK_PROBE_TIMEOUT_S)
+    except asyncio.CancelledError:
+        task.cancel()
+        raise
+    ok = False
+    if task in done:
+        try:
+            _reader, writer = task.result()
+            writer.close()
+            ok = True
+        except Exception:  # noqa: BLE001 - 端口不可达按无本机保底处理
+            ok = False
+    else:
+        task.cancel()
+
+        def _consume(t: asyncio.Future[Any]) -> None:
+            if not t.cancelled():
+                with contextlib.suppress(Exception):
+                    t.exception()
+
+        task.add_done_callback(_consume)
+    _local_fallback_checked_at = time.monotonic()
+    _local_fallback_ok = ok
+    if not ok:
+        logger.info("[voice-direct] 本机保底 %s 不可达,跳过 llama 回落", _LOCAL_FALLBACK_BASE)
+    return ok
 
 
 # ── 主通道失败冷却(2026-12-03 立) ─────────────────────────────────────────
