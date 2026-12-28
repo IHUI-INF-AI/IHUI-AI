@@ -1657,6 +1657,8 @@
     "downloadMacGuideIntro": "安裝包沒有 Apple 開發者公證，首次雙擊時系統可能提示無法驗證開發者，且彈窗中只有「完成」。不用關閉任何安全設定，按下面三步就能完成安裝。",
     "downloadMacGuideTitle": "macOS 首次安裝怎麼放行",
     "downloadMacNote": "支援 macOS 11 及以上，Intel 與 Apple 晶片通用。",
+    "downloadMacMockOpenAnyway": "仍要開啟",
+    "downloadMacMockCaption": "介面示意圖 · 實際以你的 macOS 版本為準",
     "downloadMacNotice": "未做 Apple 公證，首次安裝若被攔截：點「完成」→「系統設定 → 隱私權與安全性」底部點「仍要開啟」。",
     "downloadMacNoticeCta": "看圖文步驟",
     "downloadMacNoticeLead": "macOS 版首次安裝提示：",

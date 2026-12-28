@@ -7,9 +7,12 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 
+import { Monitor } from 'lucide-react'
+
 import { Button } from '@ihui/ui-react'
 import type { DownloadPlatform } from '@/config/downloads.config'
 import { useCopyFeedback } from '@/hooks/use-copy-feedback'
+import { AppleIcon } from '@/lib/downloads'
 
 /**
  * CLI 的 npm 安装命令。
@@ -83,6 +86,36 @@ export function InstallGuideContent({
           <li>{t('downloadExtensionStep3')}</li>
           <li>{t('downloadExtensionStep4')}</li>
         </ol>
+      </div>
+    )
+  }
+
+  // Desktop:把 Windows / macOS 两段拆成并列的 OS 卡片,避免整块大段白底文字
+  if (platform === 'desktop') {
+    const lines = guideText.split(/\r?\n/).filter((line) => line.trim())
+    return (
+      <div className="grid gap-3 md:grid-cols-2">
+        {lines.map((line, index) => {
+          const match = line.match(/^([^:：]{1,30})[:：]\s*(.*)$/s)
+          const heading = match ? match[1] : index === 0 ? 'Windows' : 'macOS'
+          const desc = match ? match[2] : line
+          const isWindows = /windows/i.test(heading)
+          const Icon = isWindows ? Monitor : AppleIcon
+          return (
+            <div
+              key={`${heading}-${index}`}
+              className="rounded-lg border border-line-container bg-background p-3.5"
+            >
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <p className="text-body font-medium text-foreground">{heading}</p>
+              </div>
+              <p className="mt-2.5 text-label leading-relaxed text-muted-foreground">{desc}</p>
+            </div>
+          )
+        })}
       </div>
     )
   }

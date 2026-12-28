@@ -1657,6 +1657,8 @@
     "downloadMacGuideIntro": "The installer is not notarized by Apple, so the first double-click may show a “cannot verify the developer” alert with only a Done button. You do not need to disable any security setting — follow these three steps to finish installing.",
     "downloadMacGuideTitle": "How to allow the installer on macOS",
     "downloadMacNote": "Supports macOS 11 and later; universal build for Intel and Apple silicon.",
+    "downloadMacMockOpenAnyway": "Open Anyway",
+    "downloadMacMockCaption": "Illustration only · Actual layout varies by macOS version",
     "downloadMacNotice": "Not notarized by Apple. If installation is blocked: click Done → System Settings → Privacy & Security → Open Anyway at the bottom.",
     "downloadMacNoticeCta": "See steps",
     "downloadMacNoticeLead": "macOS first-install heads-up: ",

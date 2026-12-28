@@ -45,7 +45,7 @@ export const DESKTOP_FEED: DesktopFeed = {
   resolvedAt: '2026-12-28T08:12:05.879Z',
   assets: [
     { href: 'https://www.aizhs.top/dl/update?file=ihui-1.40.9-windows-x86_64.zip', sizeBytes: 84949798, format: 'Windows ZIP', arch: 'x64', signature: 'dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcElmTENCcTc1ank5Z3I2b2oraUo0Q1B2NC9tZzNMK0o1cm9EM2lKL3phL0wzNzhuSGRkdFZ4bHJTU29QMGlkT0RYR0hjN0JvUFZ4NVRMZkhSQUgwM3c0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NDQ1MTk0CWZpbGU6aWh1aS0xLjQwLjktd2luZG93cy14ODZfNjQuemlwCnUzME1vTmpaMWQ1OEtsSEx0azN5dDI1SkN6TXp6dDV2N1hZbnNKMmhYbGoydjRKbzR1anhqVXIvYk94WFZDbEtPU0U5UktXMFBLVW9pa3F1M1Y4NENBPT0K' },
-    { href: 'https://www.aizhs.top/downloads/desktop/ihui-1.40.9-macos-universal.pkg', sizeBytes: 105048044, format: 'macOS PKG', arch: 'universal', signature: '' },
+    { href: 'https://www.aizhs.top/downloads/desktop/ihui-1.40.9-macos-universal.pkg', sizeBytes: 105051421, format: 'macOS PKG', arch: 'universal', signature: '' },
   ],
   updaterPlatforms: {
     'windows-x86_64': { url: 'https://www.aizhs.top/dl/update?file=ihui-1.40.9-windows-x86_64.zip', signature: 'dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcElmTENCcTc1ank5Z3I2b2oraUo0Q1B2NC9tZzNMK0o1cm9EM2lKL3phL0wzNzhuSGRkdFZ4bHJTU29QMGlkT0RYR0hjN0JvUFZ4NVRMZkhSQUgwM3c0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NDQ1MTk0CWZpbGU6aWh1aS0xLjQwLjktd2luZG93cy14ODZfNjQuemlwCnUzME1vTmpaMWQ1OEtsSEx0azN5dDI1SkN6TXp6dDV2N1hZbnNKMmhYbGoydjRKbzR1anhqVXIvYk94WFZDbEtPU0U5UktXMFBLVW9pa3F1M1Y4NENBPT0K', size: 84949798, sha256: '892a9f2c8a99999fb7f4f2532462fffdae8d75a3ee674b3fd5c1bb0770bdde89' },
