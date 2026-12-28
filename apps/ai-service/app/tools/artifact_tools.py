@@ -107,6 +107,14 @@ _REQUIRED_TERMS_SENTENCE_RE = re.compile(
 _QUOTED_TERM_RE = re.compile(r"[「“\"]([^」”\"]{1,40})[」”\"]")
 _COLUMNS_SPEC_RE = re.compile(r"列名(?:用|为|是)?\s*[「“\"]([^」”\"]{1,80})[」”\"]")
 _ATTENDEES_SPEC_RE = re.compile(r"(?:参会人|参与人|与会人|参会人员|与会人员)\s*[:：]\s*([^。；\n]+)")
+_LIST_SPEC_RE = re.compile(
+    r"(?:维度|核心内容|必要内容)(?:包括|包含|涵盖|有|为|[:：])\s*([^。；\n]+)"
+)
+_DATA_ITEMS_RE = re.compile(r"(?:数据|明细|原始数据)\s*[:：]\s*([^。\n]+)")
+_DATA_AMOUNT_ITEM_RE = re.compile(
+    r"(?:^|[，,、；;：:\s])([\u4e00-\u9fffA-Za-z][\u4e00-\u9fffA-Za-z0-9/·-]{1,11})"
+    r"(?=\s*[¥￥]?\d)"
+)
 _SLIDES_MIN_PAGES_RE = re.compile(r"至少\s*(\d+)\s*页")
 _SLIDES_SECTIONS_RE = re.compile(r"至少\s*\d+\s*页\s*[：:（(]\s*([^）)\n。]+)")
 _SECTIONS_SPEC_RE = re.compile(
@@ -137,7 +145,12 @@ def _delivery_sections_missing(content: str, user_message: str) -> list[str]:
     sections: list[str] = []
     for pattern in (_SLIDES_SECTIONS_RE, _SECTIONS_SPEC_RE):
         for match in pattern.finditer(prompt):
-            raw = re.sub(r"\s*(?:等|四部分|三部分|两部分|五部分|\d+部分)\s*$", "", match.group(1).strip())
+            raw = match.group(1).strip()
+            # 「正文必须包含「A」「B」「C」三个词」属于必现关键词，不是章节列表；
+            # 必须交给 _delivery_required_terms_missing 逐词校验，避免把引号串当成单个章节。
+            if "「" in raw or "」" in raw or "“" in raw or "”" in raw or '"' in raw:
+                continue
+            raw = re.sub(r"\s*(?:等|四部分|三部分|两部分|五部分|\d+部分)\s*$", "", raw)
             raw = re.sub(r"\s*(?:四|三|两|五|\d+)?部分.*$", "", raw)
             raw = re.split(r"[，,]\s*至少\s*\d+\s*(?:字|页|条|行|个)", raw, maxsplit=1)[0]
             for item in re.split(r"[、，,；;]|以及|与|和|及", raw):
@@ -188,6 +201,23 @@ def _delivery_required_terms_missing(content: str, user_message: str) -> list[st
         for raw in re.split(r"[、,，/]", attendees_match.group(1)):
             term = raw.strip(" 　「」“”\"'")
             if 2 <= len(term) <= 20 and term not in search_text and term not in missing:
+                missing.append(term)
+    # 用户点名「维度包括 A、B、C」或「数据：交通费 1200 元，餐饮费 860 元」时，
+    # 降级模型容易在改写时漏项；按原话抽取短词做确定性必现校验，缺项即打回重写。
+    for match in _LIST_SPEC_RE.finditer(prompt):
+        for raw in re.split(r"[、，,；;]|以及|和|及|与", match.group(1)):
+            term = raw.strip(" 　「」“”\"'：:。")
+            if 2 <= len(term) <= 16 and term not in search_text and term not in missing:
+                missing.append(term)
+    for match in _DATA_ITEMS_RE.finditer(prompt):
+        for term in _DATA_AMOUNT_ITEM_RE.findall(match.group(1)):
+            term = term.strip()
+            if (
+                term
+                and term not in {"合计", "总计", "小计", "金额", "数量", "备注", "类别"}
+                and term not in search_text
+                and term not in missing
+            ):
                 missing.append(term)
     return missing
 

@@ -252,7 +252,10 @@ _PRECHECK_REASK_RE = re.compile(
 # 需要 inspect 完整定义。模型常只调 list 就停笔，服务端在清单回执后自动补一次 inspect。
 _AGENT_VERSIONS_RE = re.compile(r"(?:历史版本|版本记录|版本历史|改动摘要|有哪些版本|版本号)")
 _AGENT_CONFIG_QUERY_RE = re.compile(
-    r"(?:详细配置|完整配置|配置详情|说明书|体检|用途[、，,和与\s]*状态[、，,和与\s]*可用工具)"
+    r"(?:详细配置|完整配置|配置详情|说明书|体检|用途[、，,和与\s]*状态[、，,和与\s]*可用工具"
+    r"|工具情况|可用工具|能否接受派活|能不能接受派活|是否可派活"
+    r"|(?:智能体|专家|助手|代理)[^。；\n]{0,24}(?:详情|详细信息|完整信息|详细情况|完整配置)"
+    r"|(?:查看|看看|了解)[^。；\n]{0,12}(?:智能体|专家|助手|代理)[^。；\n]{0,16}(?:详情|详细信息|完整信息|配置))"
 )
 # 用户要盘点「我名下/我的智能体」有多少、启用停用各多少时，弱模型会卡在 tool_pack
 # 清单里反复打转。这是确定性只读查询，服务端直接代跑 agent_registry.list 并让模型收口。
@@ -261,6 +264,17 @@ _AGENT_INVENTORY_QUERY_RE = re.compile(
     r"[^。；\n]{0,30}(?:多少|几|清单|列表|列出|盘点|查看|统计|状态|启用|停用)"
     r"|(?:查看|列出|盘点|统计|查询)[^。；\n]{0,12}"
     r"(?:我(?:的|名下)|自己|自建|我创建)[^。；\n]{0,12}(?:智能体|专家|助手|代理)"
+)
+# 用户只要查看当前全部定时任务时，弱模型可能错调其它只读工具或直接编造列表；
+# 服务端直接代跑 master_schedule.list 并让模型基于真实回执收口。
+_SCHEDULE_LIST_QUERY_RE = re.compile(
+    r"(?:列出|查看|看看|查询|统计|盘点|有哪些|有多少)[^。；\n]{0,16}"
+    r"(?:定时任务|定时提醒|定时计划|计划任务|日程任务)"
+    r"|(?:定时任务|定时提醒|定时计划|计划任务)[^。；\n]{0,16}"
+    r"(?:全部|所有|清单|列表|列出|有哪些|多少|几个|启用|停用)"
+)
+_SCHEDULE_MUTATION_RE = re.compile(
+    r"(?:取消|撤销|删除|删掉|新增|创建|新建|修改|改成|改到|添加|帮我设|帮我安排)"
 )
 
 
@@ -1954,6 +1968,30 @@ def _describe_tool_pack_fallback(
     return ""
 
 
+def _describe_schedule_trigger(item: dict[str, Any]) -> str:
+    """把定时任务触发配置转成用户能直接读懂的时间描述。"""
+    trigger_type = str(item.get("triggerType") or "").strip().lower()
+    config = item.get("triggerConfig")
+    cfg = config if isinstance(config, dict) else {}
+    if trigger_type == "cron":
+        hour = cfg.get("hour")
+        minute = cfg.get("minute")
+        if isinstance(hour, (int, float)) and isinstance(minute, (int, float)):
+            return f"每天 {int(hour):02d}:{int(minute):02d}"
+    elif trigger_type == "interval":
+        minutes = cfg.get("minutes")
+        if isinstance(minutes, (int, float)):
+            return f"每 {int(minutes)} 分钟"
+    elif trigger_type == "date":
+        run_date = str(cfg.get("run_date") or "").strip()
+        if run_date:
+            return f"一次性执行（{run_date}）"
+    next_run = str(item.get("nextRunAt") or "").strip()
+    if next_run:
+        return f"按配置触发（下次 {next_run}）"
+    return "按配置触发"
+
+
 def _describe_list_fallback(
     tool: str, args: dict[str, Any], data: dict[str, Any]
 ) -> str:
@@ -1984,6 +2022,24 @@ def _describe_list_fallback(
         return ""
     if not items and total <= 0:
         return f"当前没有{label}记录（共 0 条）。"
+    if tool == "master_schedule" and items:
+        lines = [f"当前共有 {total} 个定时任务："]
+        for index, item in enumerate(items[:20], 1):
+            if not isinstance(item, dict):
+                continue
+            title = str(
+                item.get("title")
+                or item.get("text")
+                or item.get("taskId")
+                or "未命名任务"
+            ).strip()
+            status = "启用" if item.get("enabled") else "停用"
+            lines.append(
+                f"{index}. {title}；{_describe_schedule_trigger(item)}；{status}"
+            )
+        if total > len(items):
+            lines.append(f"另有 {total - len(items)} 个任务未在本页展开。")
+        return _clip_fallback_text("\n".join(lines), 1500)
     if tool == "agent_registry" and items:
         names: list[str] = []
         status_counts: dict[str, int] = {}
@@ -2123,6 +2179,27 @@ def _tool_receipt_summary(tool_calls: list[Any]) -> str:
     else:
         body = "\n".join(f"- {part}" for part in parts)
     return _clip_fallback_text("已按实际工具回执为你整理结果：\n\n" + body, 2200)
+
+
+def _auto_read_conclusion(tool_calls: list[Any]) -> str:
+    """服务端代查清单成功后模型不可用时，直接给出干净的中文结论（不带机器回执前缀）。"""
+    for tool in ("master_schedule", "agent_registry"):
+        for tc in reversed(tool_calls):
+            if not getattr(tc, "ok", False) or getattr(tc, "tool", "") != tool:
+                continue
+            args = getattr(tc, "arguments", None) or {}
+            data = _tool_result_data(getattr(tc, "result", None))
+            action = str(
+                (args.get("action") if isinstance(args, dict) else "")
+                or data.get("action")
+                or ""
+            ).strip()
+            if action != "list":
+                continue
+            text = _describe_list_fallback(tool, {"action": "list"}, data)
+            if text:
+                return text
+    return ""
 
 
 def _blocked_precheck_reply(tool_calls: list[Any]) -> str:
@@ -3311,9 +3388,19 @@ class ConversationService:
                 and "agent_registry" in visible_tool_names
                 and not artifact_delivery
                 and not delete_agent_intent
+                and not precheck_delete_intent
+                and not agent_inspect_intent
                 and bool(_AGENT_INVENTORY_QUERY_RE.search(user_input or ""))
             )
             agent_inventory_auto_done = False
+            schedule_list_intent = (
+                strict_tool_use
+                and "master_schedule" in visible_tool_names
+                and not artifact_delivery
+                and not _SCHEDULE_MUTATION_RE.search(user_input or "")
+                and bool(_SCHEDULE_LIST_QUERY_RE.search(user_input or ""))
+            )
+            schedule_list_auto_done = False
             prior_tool_signatures: set[tuple[str, str]] = set()
             # 同参只读调用去重缓存：只在本次 chat() 请求内有效（跨请求不复用，避免脏读）
             readonly_result_cache: dict[
@@ -3348,6 +3435,31 @@ class ConversationService:
                             ),
                         })
                         suppress_tools_for_conclusion = True
+                if schedule_list_intent and not schedule_list_auto_done:
+                    schedule_list_auto_done = True
+                    schedule_result = await _auto_run_agent_registry(
+                        messages,
+                        tool_calls,
+                        trace,
+                        {"action": "list"},
+                        user_id=user_id,
+                        session_id=sid,
+                        user_role=user_role,
+                        call_id=f"auto_schedule_{it}_{len(tool_calls)}",
+                        stage_ms=_stage_ms,
+                        tool_name="master_schedule",
+                    )
+                    if schedule_result.get("ok"):
+                        messages.append({
+                            "role": "user",
+                            "content": (
+                                "已自动调用 master_schedule.list 取得当前用户的真实定时任务"
+                                "清单（见上一条工具消息）。请直接用中文逐条告诉用户：任务"
+                                "标题或提醒内容、触发时间或间隔、启用还是停用；回执为空就"
+                                "直说当前没有定时任务，不要编造，不要再调用任何工具。"
+                            ),
+                        })
+                        suppress_tools_for_conclusion = True
                 llm_clock = stages.clock()
                 call_kwargs: dict[str, Any] = {}
                 if tools and not suppress_tools_for_conclusion:
@@ -3363,6 +3475,7 @@ class ConversationService:
                         precheck_delete_auto_done
                         or agent_inspect_auto_done
                         or agent_inventory_auto_done
+                        or schedule_list_auto_done
                     ):
                         deadline_override = time.monotonic() + 30.0
                     elif (
@@ -3418,11 +3531,17 @@ class ConversationService:
                         "error": True,
                         "error_message": err_msg,
                     })
+                    auto_read_fallback = (
+                        _auto_read_conclusion(tool_calls)
+                        if (agent_inventory_auto_done or schedule_list_auto_done)
+                        else ""
+                    )
                     final_response = (
                         _artifact_completion_summary(artifact_completed_call)
                         if artifact_completed_call is not None
                         else (
-                            _tool_receipt_summary(tool_calls)
+                            auto_read_fallback
+                            or _tool_receipt_summary(tool_calls)
                             or f"[LLM 调用失败] {err_msg}"
                         )
                     )
@@ -3460,6 +3579,14 @@ class ConversationService:
                     if suppress_tools_for_conclusion:
                         final_response = (
                             content.strip()
+                            or (
+                                _auto_read_conclusion(tool_calls)
+                                if (
+                                    agent_inventory_auto_done
+                                    or schedule_list_auto_done
+                                )
+                                else ""
+                            )
                             or _blocked_precheck_reply(tool_calls)
                             or _tool_receipt_summary(tool_calls)
                             or content
@@ -3599,7 +3726,20 @@ class ConversationService:
                             ),
                         })
                         continue
-                    final_response = content.strip() or _blocked_precheck_reply(tool_calls) or _tool_receipt_summary(tool_calls) or content
+                    final_response = (
+                        content.strip()
+                        or (
+                            _auto_read_conclusion(tool_calls)
+                            if (
+                                agent_inventory_auto_done
+                                or schedule_list_auto_done
+                            )
+                            else ""
+                        )
+                        or _blocked_precheck_reply(tool_calls)
+                        or _tool_receipt_summary(tool_calls)
+                        or content
+                    )
                     if precheck_delete_auto_done and (
                         not final_response.strip()
                         or _PRECHECK_REASK_RE.search(final_response)
@@ -4057,7 +4197,7 @@ class ConversationService:
                     source_spec = _artifact_source_prequery(user_input, visible_tool_names)
                     if source_spec:
                         source_tool, source_args = source_spec
-                        source_done = any(
+                        source_ready = any(
                             tc.tool == source_tool
                             and tc.ok
                             and all(
@@ -4066,7 +4206,7 @@ class ConversationService:
                             )
                             for tc in tool_calls
                         )
-                        if not source_done:
+                        if not source_ready:
                             artifact_source_auto_done = True
                             source_result = await _auto_run_agent_registry(
                                 messages,
@@ -4081,6 +4221,7 @@ class ConversationService:
                                 tool_name=source_tool,
                             )
                             if source_result.get("ok"):
+                                source_ready = True
                                 messages.append({
                                     "role": "user",
                                     "content": (
@@ -4100,6 +4241,26 @@ class ConversationService:
                                         "可用于交付物，并优先按既有回执继续完成任务。"
                                     ),
                                 })
+                        if source_ready:
+                            # 真实数据已到手：下一轮只开放 create_artifact 并强制必调，
+                            # 避免弱模型继续在无关只读工具上绕圈把预算耗光。
+                            create_tool = next(
+                                (
+                                    tool
+                                    for tool in tools
+                                    if str(
+                                        (tool.get("function") or {}).get("name")
+                                        or tool.get("name")
+                                        or ""
+                                    ).strip()
+                                    == "create_artifact"
+                                ),
+                                None,
+                            )
+                            if create_tool is not None:
+                                tools = [create_tool]
+                                visible_tool_names = {"create_artifact"}
+                                forced_tool_choice = "required"
 
                 if strict_tool_use and not artifact_delivery and it < max_iterations - 1:
                     # 用户点名要某工具的参数说明：tool_pack:list 已拿到工具名，schema 是纯只读、
@@ -4317,11 +4478,20 @@ class ConversationService:
                         })
                         # final_response 保留之前的 content 或设置错误提示
                         if not final_response:
+                            auto_read_fallback = (
+                                _auto_read_conclusion(tool_calls)
+                                if (
+                                    agent_inventory_auto_done
+                                    or schedule_list_auto_done
+                                )
+                                else ""
+                            )
                             final_response = (
                                 _artifact_completion_summary(artifact_completed_call)
                                 if artifact_completed_call is not None
                                 else (
-                                    _tool_receipt_summary(tool_calls)
+                                    auto_read_fallback
+                                    or _tool_receipt_summary(tool_calls)
                                     or f"[LLM 摘要失败] {err_msg}"
                                 )
                             )
@@ -4331,7 +4501,17 @@ class ConversationService:
                             or (
                                 _artifact_completion_summary(artifact_completed_call)
                                 if artifact_completed_call is not None
-                                else _tool_receipt_summary(tool_calls)
+                                else (
+                                    (
+                                        _auto_read_conclusion(tool_calls)
+                                        if (
+                                            agent_inventory_auto_done
+                                            or schedule_list_auto_done
+                                        )
+                                        else ""
+                                    )
+                                    or _tool_receipt_summary(tool_calls)
+                                )
                             )
                         )
                         stub = stub or summary.get("stub", False)

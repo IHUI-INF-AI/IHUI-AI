@@ -504,6 +504,85 @@ class TestDeliveryChecklist:
         )
         assert full["ok"] is True
 
+    async def test_delivery_required_terms_dimension_and_data_items(self, monkeypatch):
+        await self._with_user_message(
+            monkeypatch,
+            "请生成一份 HTML 竞品对比简报，标题「竞品对比简报」。维度包括智能体调度、"
+            "文档交付、权限审计、价格透明度。直接生成交付物。",
+        )
+        missing = await create_artifact(
+            _args(
+                kind="html_report",
+                title="竞品对比简报",
+                content="<html><body><h1>竞品对比简报</h1><p>文档交付、权限审计、价格透明度</p></body></html>",
+            )
+        )
+        assert missing["ok"] is False
+        assert missing["errorCode"] == "DELIVERY_CHECKLIST_MISSING"
+        assert "智能体调度" in missing["message"]
+        full = await create_artifact(
+            _args(
+                kind="html_report",
+                title="竞品对比简报",
+                content=(
+                    "<html><body><h1>竞品对比简报</h1><p>智能体调度、文档交付、"
+                    "权限审计、价格透明度</p></body></html>"
+                ),
+            )
+        )
+        assert full["ok"] is True
+
+    async def test_delivery_required_terms_data_categories(self, monkeypatch):
+        await self._with_user_message(
+            monkeypatch,
+            "请把费用明细整理成 sheet 交付物，标题「12月费用明细」。数据：交通费 1200 元，"
+            "餐饮费 860 元，办公用品 540 元，云服务 2300 元，培训费 1800 元。",
+        )
+        missing = await create_artifact(
+            _args(
+                kind="sheet",
+                title="12月费用明细",
+                content=json.dumps(
+                    {
+                        "columns": ["类别", "金额（元）", "占比", "备注"],
+                        "rows": [["餐饮费", 860, "12.8%", "午餐"]],
+                    },
+                    ensure_ascii=False,
+                ),
+            )
+        )
+        assert missing["ok"] is False
+        assert missing["errorCode"] == "DELIVERY_CHECKLIST_MISSING"
+        assert "交通费" in missing["message"]
+
+    async def test_quoted_required_terms_not_treated_as_one_section(self, monkeypatch):
+        await self._with_user_message(
+            monkeypatch,
+            "请写一份新员工入职培训大纲，用 doc 交付物保存，标题「新员工入职培训大纲」。"
+            "正文必须包含「培训目标」「课程安排」「考核方式」三个词。直接生成交付物。",
+        )
+        bad = await create_artifact(
+            _args(
+                kind="doc",
+                title="新员工入职培训大纲",
+                content="# 新员工入职培训大纲\n\n## 培训目标\n熟悉公司。\n\n## 课程安排\n三天课程。",
+            )
+        )
+        assert bad["ok"] is False
+        assert bad["errorCode"] == "DELIVERY_CHECKLIST_MISSING"
+        assert "考核方式" in bad["message"]
+        good = await create_artifact(
+            _args(
+                kind="doc",
+                title="新员工入职培训大纲",
+                content=(
+                    "# 新员工入职培训大纲\n\n## 培训目标\n熟悉公司。\n\n"
+                    "## 课程安排\n三天课程。\n\n## 考核方式\n笔试与实操。"
+                ),
+            )
+        )
+        assert good["ok"] is True
+
     async def test_memory_read_failure_does_not_block(self, monkeypatch):
         from app.services.memory import memory_store
 

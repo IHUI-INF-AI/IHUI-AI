@@ -980,7 +980,7 @@ async def test_chat_executes_all_parallel_tool_calls_in_one_round(
 
     svc = ConversationService()
     result = await svc.chat(
-        user_input="盘点我名下全部智能体",
+        user_input="请同时列出智能体、工作区智能体和自定义角色三类清单。",
         session_id="parallel-tools-round",
         allowed_tools=["agent_registry", "workspace_agents", "subagent_roles"],
         skip_intent=True,
@@ -1522,6 +1522,108 @@ async def test_master_agent_inventory_auto_runs_registry_list(
     assert [tc.tool for tc in result.tool_calls] == ["agent_registry"]
     assert len(llm_calls) == 1
     assert "共 3 个" in result.final_response
+
+
+@pytest.mark.asyncio
+async def test_master_schedule_list_auto_runs_schedule_tool(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """用户要查看全部定时任务时，服务端直接代跑 master_schedule.list 防止漏查。"""
+    from app.core.llm_gateway import llm_gateway
+    from app.services.mcp_server import mcp_server
+
+    calls: list[tuple[str, dict]] = []
+    llm_calls: list[dict] = []
+
+    async def fake_call_tool(
+        name, arguments=None, *, user_role=0, user_id=None, session_id=None
+    ):
+        calls.append((name, dict(arguments or {})))
+        return {
+            "ok": True,
+            "data": {
+                "items": [
+                    {"id": "s1", "title": "晨会提醒", "cron": "0 9 * * 1-5", "enabled": True}
+                ]
+            },
+        }
+
+    async def fake_complete(messages, model=None, **kwargs):
+        llm_calls.append({"messages": [dict(m) for m in messages], "kwargs": dict(kwargs)})
+        assert kwargs.get("tools") is None
+        assert any(
+            m.get("role") == "tool" and "晨会提醒" in str(m.get("content"))
+            for m in messages
+        )
+        return {
+            "content": "当前有 1 个定时任务：晨会提醒，工作日 9:00，启用。",
+            "model": "stub",
+            "stub": True,
+        }
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call_tool)
+    monkeypatch.setattr(llm_gateway, "complete", fake_complete)
+    svc = ConversationService()
+    result = await svc.chat(
+        user_input="请实际调用工具列出我现在的全部定时任务，告诉我每个任务的标题、触发时间和启停状态。",
+        session_id="schedule-list-auto-session",
+        allowed_tools=["master_schedule"],
+        skip_intent=True,
+        max_iterations=4,
+        strict_tool_use=True,
+    )
+    assert calls == [("master_schedule", {"action": "list"})]
+    assert [tc.tool for tc in result.tool_calls] == ["master_schedule"]
+    assert len(llm_calls) == 1
+    assert "晨会提醒" in result.final_response
+
+
+@pytest.mark.asyncio
+async def test_master_schedule_list_model_down_returns_clean_conclusion(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """模型通道不可用时，定时任务代查仍要给用户可直接阅读的中文结论，不能退化成机器回执。"""
+    from app.core.llm_gateway import llm_gateway
+    from app.services.mcp_server import mcp_server
+
+    async def fake_call_tool(
+        name, arguments=None, *, user_role=0, user_id=None, session_id=None
+    ):
+        return {
+            "ok": True,
+            "data": {
+                "total": 1,
+                "count": 1,
+                "items": [
+                    {
+                        "taskId": "s1",
+                        "title": "晨会提醒",
+                        "triggerType": "cron",
+                        "triggerConfig": {"hour": 9, "minute": 0},
+                        "enabled": True,
+                    }
+                ],
+            },
+        }
+
+    async def fake_complete(messages, model=None, **kwargs):
+        return {"error": True, "error_message": "模型通道暂时不可用", "model": "stub"}
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call_tool)
+    monkeypatch.setattr(llm_gateway, "complete", fake_complete)
+    result = await ConversationService().chat(
+        user_input="请列出我现在的全部定时任务，告诉我每个任务的标题、触发时间和启停状态。",
+        session_id="schedule-list-model-down",
+        allowed_tools=["master_schedule"],
+        skip_intent=True,
+        max_iterations=3,
+        strict_tool_use=True,
+    )
+    assert "当前共有 1 个定时任务" in result.final_response
+    assert "晨会提醒" in result.final_response
+    assert "每天 09:00" in result.final_response
+    assert "启用" in result.final_response
+    assert "已按实际工具回执为你整理结果" not in result.final_response
 
 
 async def test_master_agent_config_auto_inspect_before_artifact(
@@ -2080,7 +2182,7 @@ async def test_read_only_tool_summary_uses_short_budget_and_chinese_fallback(
     )
     started = time.monotonic()
     result = await ConversationService().chat(
-        user_input="请查看我的智能体清单。",
+        user_input="请查看智能体清单。",
         session_id="read-only-short-budget",
         model="primary-model",
         allowed_tools=["agent_registry"],
