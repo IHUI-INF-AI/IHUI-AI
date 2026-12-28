@@ -207,7 +207,7 @@ export function MasterIdentityHeader({
           id="master-identity-rename-dialog"
           role="dialog"
           aria-label={t('identityDialogAria')}
-          className="absolute left-1/2 top-full z-popover mt-2 w-[300px] max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-xl border border-line-divider bg-master-surface p-3 text-left shadow-elevation-xl"
+          className="absolute left-1/2 top-full z-popover mt-2 w-[300px] max-w-[calc(100vw-2rem)] -translate-x-1/2 max-sm:left-0 max-sm:translate-x-0 rounded-xl border border-line-divider bg-master-surface p-3 text-left shadow-elevation-xl"
         >
           <p className="mb-1.5 text-size-caption text-master-ink-subtle">
             {t('identityDialogHint')}

@@ -858,5 +858,23 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     )
     expect(settings).toContain('max-h-[min(76vh,100%)]')
   })
+
+  it('㊸ 窄卡片内固定像素抽屉与弹层按容器限宽，不得被裁出卡片边缘', () => {
+    const docs = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'app', '(main)', 'feature-center', 'documents', 'page.tsx'),
+      'utf8',
+    )
+    expect(docs).toContain('w-[min(16rem,85%)] max-w-full')
+    const inbox = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'master', 'MasterReportInbox.tsx'),
+      'utf8',
+    )
+    expect(inbox).toContain('w-[min(352px,calc(100vw-5rem))]')
+    const identity = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'master', 'MasterIdentityHeader.tsx'),
+      'utf8',
+    )
+    expect(identity).toContain('max-sm:left-0 max-sm:translate-x-0')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

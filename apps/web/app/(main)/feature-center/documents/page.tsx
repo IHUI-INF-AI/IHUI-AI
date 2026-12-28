@@ -699,7 +699,7 @@ export default function DocumentsPage() {
                 </div>
                 {/* 移动端 TOC 抽屉:fixed 覆盖在内容区上方 */}
                 {showTocDrawer && tocItems.length > 0 && (
-                  <div className="fixed inset-y-0 right-0 z-modal w-64 overflow-y-auto bg-card p-3 shadow-elevation-lg min-[768px]:hidden">
+                  <div className="fixed inset-y-0 right-0 z-modal w-[min(16rem,85%)] max-w-full overflow-y-auto bg-card p-3 shadow-elevation-lg min-[768px]:hidden">
                     <div className="mb-2 flex items-center justify-between">
                       <span className="text-label font-semibold uppercase tracking-wide text-muted-foreground">
                         目录
