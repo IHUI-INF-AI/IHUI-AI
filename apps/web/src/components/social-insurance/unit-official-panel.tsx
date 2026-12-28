@@ -278,6 +278,15 @@ export function UnitOfficialPanel({
       accountName: string | null
     }>
     totalPayments: number
+    totalAmount: number
+    latestPayment: {
+      month: string
+      amount: number | null
+      paidAt: string | null
+      bankAccountMasked: string | null
+      accountName: string | null
+    } | null
+    receiving: boolean
   } | null>(null)
   const [benefitRecordsLoading, setBenefitRecordsLoading] = React.useState(false)
   const [caseHistory, setCaseHistory] = React.useState<{
@@ -651,9 +660,33 @@ export function UnitOfficialPanel({
           accountName: string | null
         }>
         totalPayments: number
+        totalAmount: number
+        latestPayment: {
+          month: string
+          amount: number | null
+          paidAt: string | null
+          bankAccountMasked: string | null
+          accountName: string | null
+        } | null
+        receiving: boolean
       }>(`${OFFICIAL}/unemployment/records`)
       setBenefitRecords(res)
-      if (res.ok && res.code === 'HAS_RECORD') toast.success(res.message)
+      let arrivalNotice: string | null = null
+      if (res.ok && res.code === 'HAS_RECORD' && res.totalPayments > 0) {
+        try {
+          const storageKey = 'ihui-hrss-unemployment-payments-seen'
+          const prevRaw = window.localStorage.getItem(storageKey)
+          const prev = prevRaw === null ? null : Number(prevRaw)
+          if (prev !== null && Number.isFinite(prev) && res.totalPayments > prev) {
+            const diff = res.totalPayments - prev
+            const latestText = res.latestPayment?.amount != null ? `，最近一笔 ${res.latestPayment.amount.toFixed(2)} 元` : ''
+            arrivalNotice = `到账提醒：发现新增失业待遇发放 ${diff} 笔${latestText}`
+          }
+          window.localStorage.setItem(storageKey, String(res.totalPayments))
+        } catch {}
+      }
+      if (arrivalNotice) toast.success(arrivalNotice)
+      else if (res.ok && res.code === 'HAS_RECORD') toast.success(res.message)
       else if (res.ok) toast.info(res.message)
       else toast.error(res.message)
     } catch (err) {
@@ -666,6 +699,9 @@ export function UnitOfficialPanel({
         treatments: [],
         payments: [],
         totalPayments: 0,
+        totalAmount: 0,
+        latestPayment: null,
+        receiving: false,
       })
       toast.error(message)
     } finally {
@@ -1181,6 +1217,20 @@ export function UnitOfficialPanel({
                   )
                   .join('；')}
                 {benefitRecords.totalPayments > 6 ? ' 等' : ''}
+              </div>
+            ) : null}
+            {benefitRecords.payments.length > 0 ? (
+              <div className="mt-1 text-muted-foreground">
+                到账汇总：累计发放 {benefitRecords.totalPayments} 笔共 {benefitRecords.totalAmount.toFixed(2)} 元
+                {benefitRecords.latestPayment
+                  ? `；最近到账 ${benefitRecords.latestPayment.month}${
+                      benefitRecords.latestPayment.amount !== null
+                        ? ` ${benefitRecords.latestPayment.amount.toFixed(2)} 元`
+                        : ''
+                    }${benefitRecords.latestPayment.paidAt ? `（${benefitRecords.latestPayment.paidAt}）` : ''}`
+                  : ''}
+                ；发放状态：
+                {benefitRecords.receiving ? '发放中，请关注后续每月到账' : '当前待遇期已结束'}
               </div>
             ) : null}
           </div>
