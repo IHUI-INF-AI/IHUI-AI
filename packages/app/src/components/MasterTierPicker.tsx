@@ -77,6 +77,8 @@ export function MasterTierPicker({
   const [triggerFocused, setTriggerFocused] = useState(false)
   const [hoveredTier, setHoveredTier] = useState<MasterModelTier | null>(null)
   const triggerRef = useRef<View>(null)
+  const onRequestModelsRef = useRef(onRequestModels)
+  onRequestModelsRef.current = onRequestModels
   const { width: viewportWidth, height: viewportHeight } = useWindowDimensions()
   const palette = colorScheme === 'dark' ? rnCssDark : rnCssLight
   const tk = getRnTokens(colorScheme)
@@ -111,6 +113,11 @@ export function MasterTierPicker({
     node.measureInWindow((x, y, width, height) => {
       setAnchor({ x, y, width, height })
     })
+  }, [open])
+
+  // 打开档位面板即预取模型目录，已指定的档位直接显示可读模型名。
+  useEffect(() => {
+    if (open) onRequestModelsRef.current?.()
   }, [open])
 
   useEffect(() => {

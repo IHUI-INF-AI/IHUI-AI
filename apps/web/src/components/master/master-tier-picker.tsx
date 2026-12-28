@@ -50,6 +50,7 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
   const [choicesError, setChoicesError] = useState('')
   const [query, setQuery] = useState('')
   const rootRef = useRef<HTMLDivElement | null>(null)
+  const choicesRequestedRef = useRef(false)
   const pickerId = useId()
 
   const tier = normalizeModelTier(persona.modelTier)
@@ -81,6 +82,7 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
 
   const loadChoices = useCallback(
     async (force = false) => {
+      choicesRequestedRef.current = true
       setChoicesLoading(true)
       setChoicesError('')
       try {
@@ -109,6 +111,13 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
     },
     [t],
   )
+
+  // 档位面板一打开就预取模型目录：否则已指定模型的档位只能显示原始模型 id，
+  // 必须点进模型列表后才变回可读名称。
+  useEffect(() => {
+    if (!open || choicesRequestedRef.current) return
+    void loadChoices(false)
+  }, [open, loadChoices])
 
   const openModelChooser = (nextTier: MasterModelTier) => {
     setPickTier(nextTier)
@@ -323,9 +332,10 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
                     type="button"
                     role="option"
                     aria-selected={!pickedModel}
+                    disabled={blocked}
                     onClick={() => void saveTierModel(null)}
                     className={cn(
-                      'flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left transition-colors',
+                      'flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left transition-colors disabled:opacity-50',
                       !pickedModel ? 'bg-muted' : 'hover:bg-muted/60',
                     )}
                   >
