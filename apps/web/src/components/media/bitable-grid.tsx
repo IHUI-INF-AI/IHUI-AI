@@ -336,6 +336,12 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
         return t('bitableFieldTypeLookup')
       case 'rollup':
         return t('bitableFieldTypeRollup')
+      case 'auto_number':
+        return t('bitableFieldTypeAutoNumber')
+      case 'created_time':
+        return t('bitableFieldTypeCreatedTime')
+      case 'updated_time':
+        return t('bitableFieldTypeUpdatedTime')
     }
   }
 
@@ -2015,6 +2021,16 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                 </div>
               )}
             </div>
+          ) : null}
+          {newFieldType === 'auto_number' ||
+          newFieldType === 'created_time' ||
+          newFieldType === 'updated_time' ? (
+            <span
+              className="w-full text-label text-muted-foreground"
+              data-testid="bitable-new-field-system-hint"
+            >
+              {t('bitableSystemFieldHint')}
+            </span>
           ) : null}
           <Button size="sm" data-testid="bitable-submit-field" onClick={submitNewField}>
             {t('bitableAddField')}

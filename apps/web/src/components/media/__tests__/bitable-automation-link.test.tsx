@@ -152,6 +152,10 @@ const MESSAGES: Record<string, string> = {
   bitableAutomationLogDeletedField: '已删除字段',
   bitableFieldTypeLookup: '查找引用',
   bitableFieldTypeRollup: '汇总统计',
+  bitableFieldTypeAutoNumber: '自动编号',
+  bitableFieldTypeCreatedTime: '创建时间',
+  bitableFieldTypeUpdatedTime: '更新时间',
+  bitableSystemFieldHint: '系统自动维护，无需手动填写',
   bitableFieldLookupLink: '关联字段',
   bitableFieldLookupTarget: '引用字段',
   bitableFieldLookupNoLink: '当前数据表没有关联字段，请先创建关联记录字段',
@@ -558,6 +562,56 @@ describe('BitableGrid 自动化与关联字段', () => {
       changes: [{ fieldId: linkField.id, value: customerA }],
     })
     expect(savedTable.automationLogs![0]!.status).toBeUndefined()
+  })
+
+  it('支持新增自动编号系统字段并随记录新增自动维护', async () => {
+    let doc = createBitableDoc('系统字段界面')
+    const tableId = doc.tables[0]!.id
+    const titleField = doc.tables[0]!.fields.find((field) => field.name === '任务名称')!
+    doc = addBitableRecord(doc, tableId)
+    doc = updateBitableCell(doc, tableId, doc.tables[0]!.records[0]!.id, titleField.id, '订单A')
+    doc = addBitableRecord(doc, tableId)
+    doc = updateBitableCell(doc, tableId, doc.tables[0]!.records[1]!.id, titleField.id, '订单B')
+
+    const blob = new Blob([serializeBitable(doc)], { type: 'application/json' })
+    const onSaved = vi.fn()
+    render(
+      <BitableEditPanel
+        file={blob}
+        name="系统字段界面.ibase"
+        onClose={vi.fn()}
+        onSaved={onSaved}
+      />,
+    )
+    expect(await screen.findByTestId('bitable-edit-panel')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('bitable-open-field-form'))
+    fireEvent.change(screen.getByTestId('bitable-new-field-name'), { target: { value: '编号' } })
+    fireEvent.change(screen.getByTestId('bitable-new-field-type'), {
+      target: { value: 'auto_number' },
+    })
+    expect(screen.getByTestId('bitable-new-field-system-hint').textContent).toContain(
+      '系统自动维护',
+    )
+    fireEvent.click(screen.getByTestId('bitable-submit-field'))
+    await waitFor(() => expect(screen.getAllByTestId('bitable-auto_number-cell')).toHaveLength(2))
+    expect(screen.getAllByTestId('bitable-auto_number-cell').map((node) => node.textContent)).toEqual([
+      '1',
+      '2',
+    ])
+    fireEvent.click(screen.getByTestId('bitable-add-record'))
+    await waitFor(() => expect(screen.getAllByTestId('bitable-auto_number-cell')).toHaveLength(3))
+    expect(screen.getAllByTestId('bitable-auto_number-cell').map((node) => node.textContent)).toEqual([
+      '1',
+      '2',
+      '3',
+    ])
+    fireEvent.click(screen.getByTestId('bitable-save'))
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
+    const saved = parseBitable(await (onSaved.mock.calls[0]![0] as Blob).text())
+    const savedTable = saved.tables[0]!
+    const autoField = savedTable.fields.find((field) => field.name === '编号')!
+    expect(autoField.type).toBe('auto_number')
+    expect(savedTable.records.map((record) => record.cells[autoField.id])).toEqual(['1', '2', '3'])
   })
 
   it('支持创建查找引用与汇总统计字段并展示计算结果', async () => {

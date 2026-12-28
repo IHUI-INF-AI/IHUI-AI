@@ -1599,6 +1599,144 @@ describe('bitable-model 多维表格文件模型', () => {
     )
   })
 
+  it('系统字段：自动编号、创建时间、更新时间随新增修改复制导入自动维护并持久化', () => {
+    let doc = createBitableDoc('系统字段')
+    const tableId = doc.tables[0]!.id
+    const titleField = doc.tables[0]!.fields.find((field) => field.name === '任务名称')!
+    doc = addBitableRecord(doc, tableId, new Date(2026, 11, 28, 9, 0, 0))
+    doc = addBitableRecord(doc, tableId, new Date(2026, 11, 28, 9, 5, 0))
+    doc = updateBitableCell(
+      doc,
+      tableId,
+      doc.tables[0]!.records[0]!.id,
+      titleField.id,
+      '订单A',
+      new Date(2026, 11, 28, 9, 8, 0),
+    )
+    doc = updateBitableCell(
+      doc,
+      tableId,
+      doc.tables[0]!.records[1]!.id,
+      titleField.id,
+      '订单B',
+      new Date(2026, 11, 28, 9, 8, 0),
+    )
+    const fieldAt = new Date(2026, 11, 28, 9, 10, 0)
+    doc = addBitableField(doc, tableId, '编号', 'auto_number', [], '', '', {}, {}, fieldAt)
+    doc = addBitableField(doc, tableId, '创建时间', 'created_time', [], '', '', {}, {}, fieldAt)
+    doc = addBitableField(doc, tableId, '更新时间', 'updated_time', [], '', '', {}, {}, fieldAt)
+    const field = (name: string) => doc.tables[0]!.fields.find((item) => item.name === name)!
+    const autoField = field('编号')
+    const createdField = field('创建时间')
+    const updatedField = field('更新时间')
+    expect(field('编号').type).toBe('auto_number')
+    expect(field('创建时间').type).toBe('created_time')
+    expect(field('更新时间').type).toBe('updated_time')
+    expect(doc.tables[0]!.records.map((record) => record.cells[autoField.id])).toEqual(['1', '2'])
+    expect(doc.tables[0]!.records.map((record) => record.cells[createdField.id])).toEqual([
+      '2026-12-28 09:10:00',
+      '2026-12-28 09:10:00',
+    ])
+    expect(doc.tables[0]!.records.map((record) => record.cells[updatedField.id])).toEqual([
+      '2026-12-28 09:10:00',
+      '2026-12-28 09:10:00',
+    ])
+
+    // 新增记录：编号顺延，创建时间和更新时间写入当前时间。
+    doc = addBitableRecord(doc, tableId, new Date(2026, 11, 28, 10, 0, 0))
+    let records = doc.tables[0]!.records
+    expect(records[2]!.cells[autoField.id]).toBe('3')
+    expect(records[2]!.cells[createdField.id]).toBe('2026-12-28 10:00:00')
+    expect(records[2]!.cells[updatedField.id]).toBe('2026-12-28 10:00:00')
+
+    // 修改记录：只刷新更新时间，创建时间与自动编号保持稳定。
+    const firstId = records[0]!.id
+    doc = updateBitableCell(
+      doc,
+      tableId,
+      firstId,
+      titleField.id,
+      '订单A更新',
+      new Date(2026, 11, 28, 10, 30, 0),
+    )
+    records = doc.tables[0]!.records
+    expect(records[0]!.cells[titleField.id]).toBe('订单A更新')
+    expect(records[0]!.cells[autoField.id]).toBe('1')
+    expect(records[0]!.cells[createdField.id]).toBe('2026-12-28 09:10:00')
+    expect(records[0]!.cells[updatedField.id]).toBe('2026-12-28 10:30:00')
+    expect(records[1]!.cells[updatedField.id]).toBe('2026-12-28 09:10:00')
+
+    // 系统字段拒绝手动写入，也不会因手动写入刷新更新时间。
+    doc = updateBitableCell(doc, tableId, firstId, autoField.id, '999', new Date(2026, 11, 28, 11, 0, 0))
+    expect(doc.tables[0]!.records[0]!.cells[autoField.id]).toBe('1')
+
+    // 复制记录：副本分配新编号并刷新创建/更新时间。
+    doc = duplicateBitableRecords(doc, tableId, [firstId], new Date(2026, 11, 28, 11, 30, 0))
+    const copy = doc.tables[0]!.records.at(-1)!
+    expect(copy.cells[autoField.id]).toBe('4')
+    expect(copy.cells[createdField.id]).toBe('2026-12-28 11:30:00')
+    expect(copy.cells[updatedField.id]).toBe('2026-12-28 11:30:00')
+
+    // 表单提交与 CSV 导入同样自动分配编号并写入时间。
+    doc = addBitableView(doc, tableId, 'form')
+    const form = doc.tables[0]!.views.at(-1)!
+    const submitted = submitBitableForm(
+      doc,
+      tableId,
+      form.id,
+      { [titleField.id]: '表单订单' },
+      new Date(2026, 11, 28, 12, 0, 0),
+    )
+    const formRecord = submitted.doc.tables[0]!.records.at(-1)!
+    expect(formRecord.cells[autoField.id]).toBe('5')
+    expect(formRecord.cells[createdField.id]).toBe('2026-12-28 12:00:00')
+    expect(formRecord.cells[updatedField.id]).toBe('2026-12-28 12:00:00')
+    const imported = importBitableCsv(
+      submitted.doc,
+      tableId,
+      '任务名称\nCSV订单',
+      new Date(2026, 11, 28, 13, 0, 0),
+    )
+    const csvRecord = imported.doc.tables[0]!.records.at(-1)!
+    expect(csvRecord.cells[autoField.id]).toBe('6')
+    expect(csvRecord.cells[createdField.id]).toBe('2026-12-28 13:00:00')
+    expect(csvRecord.cells[updatedField.id]).toBe('2026-12-28 13:00:00')
+
+    // 序列化/解析保留系统字段类型和值；系统字段不再进入表单可选字段。
+    const persisted = parseBitable(serializeBitable(imported.doc))
+    const persistedTable = persisted.tables[0]!
+    expect(persistedTable.fields.map((item) => item.type)).toEqual(
+      expect.arrayContaining(['auto_number', 'created_time', 'updated_time']),
+    )
+    expect(persistedTable.records[0]!.cells[autoField.id]).toBe('1')
+    expect(persistedTable.records[0]!.cells[createdField.id]).toBe('2026-12-28 09:10:00')
+    expect(persistedTable.records[0]!.cells[updatedField.id]).toBe('2026-12-28 10:30:00')
+    expect(persistedTable.records.at(-1)!.cells[autoField.id]).toBe('6')
+    const savedForm = persistedTable.views.find((view) => view.type === 'form')!
+    expect(sanitizeBitableFormConfig(savedForm.formConfig, persistedTable.fields).fieldIds ?? []).not.toContain(
+      autoField.id,
+    )
+
+    // 普通字段转为系统字段时自动补齐现有记录。
+    let converted = addBitableField(persisted, tableId, '转换编号', 'text')
+    const convertField = converted.tables[0]!.fields.at(-1)!
+    converted = updateBitableField(
+      converted,
+      tableId,
+      convertField.id,
+      { type: 'auto_number' },
+      new Date(2026, 11, 28, 14, 0, 0),
+    )
+    expect(converted.tables[0]!.records.map((record) => record.cells[convertField.id])).toEqual([
+      '1',
+      '2',
+      '3',
+      '4',
+      '5',
+      '6',
+    ])
+  })
+
   it('查找引用与汇总统计字段：跟随关联记录计算、支持聚合、查询导出与持久化清理', () => {
     let doc = createBitableDoc('关联计算')
     const ordersId = doc.tables[0]!.id

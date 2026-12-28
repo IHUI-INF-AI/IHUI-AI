@@ -27,6 +27,9 @@ export type BitableFieldType =
   | 'link'
   | 'lookup'
   | 'rollup'
+  | 'auto_number'
+  | 'created_time'
+  | 'updated_time'
 
 export const BITABLE_FIELD_TYPES: readonly BitableFieldType[] = [
   'text',
@@ -40,6 +43,9 @@ export const BITABLE_FIELD_TYPES: readonly BitableFieldType[] = [
   'link',
   'lookup',
   'rollup',
+  'auto_number',
+  'created_time',
+  'updated_time',
 ]
 
 export interface BitableField {
@@ -411,9 +417,81 @@ function isGroupableField(field: BitableField): boolean {
   )
 }
 
-/** 只读计算字段：公式、查找引用、汇总统计均由系统计算，不允许手动写入。 */
+/** 系统字段：自动编号、创建时间、更新时间由系统维护，不允许手动写入。 */
+export function isBitableSystemField(field: Pick<BitableField, 'type'>): boolean {
+  return (
+    field.type === 'auto_number' ||
+    field.type === 'created_time' ||
+    field.type === 'updated_time'
+  )
+}
+
+/** 只读计算字段：公式、查找引用、汇总统计与系统字段均由系统生成，不允许手动写入。 */
 export function isBitableComputedField(field: Pick<BitableField, 'type'>): boolean {
-  return field.type === 'formula' || field.type === 'lookup' || field.type === 'rollup'
+  return (
+    field.type === 'formula' ||
+    field.type === 'lookup' ||
+    field.type === 'rollup' ||
+    isBitableSystemField(field)
+  )
+}
+
+/** 系统时间字段统一显示为本地时间 YYYY-MM-DD HH:mm:ss。 */
+export function formatBitableSystemTime(date = new Date()): string {
+  if (!Number.isFinite(date.getTime())) return ''
+  const pad = (value: number): string => String(value).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+}
+
+function applySystemFieldsOnCreate(
+  fields: readonly BitableField[],
+  record: BitableRecord,
+  existingRecords: readonly BitableRecord[],
+  now: Date,
+): BitableRecord {
+  let cells = record.cells
+  for (const field of fields) {
+    if (field.type === 'auto_number') {
+      let max = 0
+      for (const existing of existingRecords) {
+        const value = Number(existing.cells[field.id])
+        if (Number.isFinite(value)) max = Math.max(max, Math.floor(value))
+      }
+      cells = { ...cells, [field.id]: String(max + 1) }
+    } else if (field.type === 'created_time' || field.type === 'updated_time') {
+      cells = { ...cells, [field.id]: formatBitableSystemTime(now) }
+    }
+  }
+  return cells === record.cells ? record : { ...record, cells }
+}
+
+function applyUpdatedTimeFields(
+  fields: readonly BitableField[],
+  record: BitableRecord,
+  now: Date,
+): BitableRecord {
+  const updatedFields = fields.filter((field) => field.type === 'updated_time')
+  if (updatedFields.length === 0) return record
+  const cells = { ...record.cells }
+  const stamp = formatBitableSystemTime(now)
+  for (const field of updatedFields) cells[field.id] = stamp
+  return { ...record, cells }
+}
+
+function fillSystemFieldValues(
+  field: BitableField,
+  records: readonly BitableRecord[],
+  now: Date,
+): BitableRecord[] {
+  if (!isBitableSystemField(field)) return [...records]
+  const stamp = formatBitableSystemTime(now)
+  return records.map((record, index) => {
+    const value =
+      field.type === 'auto_number'
+        ? String(index + 1)
+        : stamp
+    return { ...record, cells: { ...record.cells, [field.id]: value } }
+  })
 }
 
 function defaultGroupableField(fields: readonly BitableField[]): BitableField | undefined {
@@ -720,6 +798,7 @@ export function submitBitableForm(
   tableId: string,
   viewId: string,
   values: Record<string, BitableCellValue | undefined>,
+  now = new Date(),
 ): BitableFormSubmitResult {
   const table = doc.tables.find((item) => item.id === tableId)
   const view = table?.views.find((item) => item.id === viewId)
@@ -747,7 +826,12 @@ export function submitBitableForm(
     if (value === undefined) continue
     cells[field.id] = normalizeCellForField(field, value)
   }
-  const baseRecord: BitableRecord = { id: makeId('rec'), cells }
+  const baseRecord: BitableRecord = applySystemFieldsOnCreate(
+    table.fields,
+    { id: makeId('rec'), cells },
+    table.records,
+    now,
+  )
   const applied = applyBitableAutomations(table, baseRecord, 'created', { doc })
   const record = applied.record
   const automationLogs = appendBitableAutomationLogs(table.automationLogs, applied.logs)
@@ -1403,7 +1487,9 @@ function applyScheduledRules(
     records = records.map((record) => {
       const applied = applyBitableAutomations(scopedTable, record, 'scheduled', { at, doc })
       logs.push(...applied.logs)
-      return applied.record
+      return applied.record === record
+        ? record
+        : applyUpdatedTimeFields(table.fields, applied.record, new Date(at))
     })
   }
   const automationLogs = appendBitableAutomationLogs(table.automationLogs, logs)
@@ -1500,7 +1586,11 @@ export function retryBitableAutomationLog(
         : {
             ...item,
             records: item.records.map((entry) =>
-              entry.id === record.id ? applied.record : entry,
+              entry.id === record.id
+                ? applied.record === record
+                  ? entry
+                  : applyUpdatedTimeFields(item.fields, applied.record, now)
+                : entry,
             ),
             automationLogs,
           },
@@ -1728,6 +1818,8 @@ function parseRecord(raw: unknown, fields: BitableField[], recordIndex: number):
     } else if (field.type === 'link') {
       const ids = bitableLinkIds(value)
       cells[field.id] = field.linkMultiple ? ids : (ids[0] ?? '')
+    } else if (isBitableSystemField(field)) {
+      cells[field.id] = typeof value === 'string' || typeof value === 'number' ? String(value) : ''
     } else if (isBitableComputedField(field)) {
       cells[field.id] = ''
     } else {
@@ -2027,6 +2119,7 @@ export function addBitableField(
   linkTableId = '',
   computed: BitableFieldComputedConfig = {},
   linkOptions: BitableLinkOptions = {},
+  now = new Date(),
 ): BitableDoc {
   const sourceTable = doc.tables.find((item) => item.id === tableId)
   if (!sourceTable || sourceTable.fields.length >= MAX_FIELDS) return doc
@@ -2065,13 +2158,16 @@ export function addBitableField(
   }
   const tables = doc.tables.map((table) => {
     if (table.id === sourceTable.id) {
+      const nextRecords = table.records.map((record) => ({
+        ...record,
+        cells: { ...record.cells, [field.id]: emptyCellForField(field) },
+      }))
       return {
         ...table,
         fields: [...table.fields, field],
-        records: table.records.map((record) => ({
-          ...record,
-          cells: { ...record.cells, [field.id]: emptyCellForField(field) },
-        })),
+        records: isBitableSystemField(field)
+          ? fillSystemFieldValues(field, nextRecords, now)
+          : nextRecords,
       }
     }
     if (reverseField && table.id === reverseTableId) {
@@ -2108,6 +2204,7 @@ export function updateBitableField(
       | 'rollupFunction'
     >
   >,
+  now = new Date(),
 ): BitableDoc {
   return mapTable(doc, tableId, (table) => {
     const fields = table.fields.map((field) => {
@@ -2185,7 +2282,7 @@ export function updateBitableField(
       }
       return next
     })
-    const records = table.records.map((record) => {
+    let records = table.records.map((record) => {
       const cells = { ...record.cells }
       if (patch.type !== undefined) {
         for (const field of fields) {
@@ -2195,6 +2292,12 @@ export function updateBitableField(
       }
       return { ...record, cells }
     })
+    if (patch.type !== undefined) {
+      const changedField = fields.find((field) => field.id === fieldId)
+      if (changedField && isBitableSystemField(changedField)) {
+        records = fillSystemFieldValues(changedField, records, now)
+      }
+    }
     return { ...table, fields, records }
   })
 }
@@ -2228,12 +2331,22 @@ export function removeBitableField(doc: BitableDoc, tableId: string, fieldId: st
   return pruneComputedFieldConfigs(next)
 }
 
-export function addBitableRecord(doc: BitableDoc, tableId: string): BitableDoc {
+export function addBitableRecord(
+  doc: BitableDoc,
+  tableId: string,
+  now = new Date(),
+): BitableDoc {
   return mapTable(doc, tableId, (table, currentDoc) => {
     if (table.records.length >= MAX_RECORDS) return table
     const cells: Record<string, BitableCellValue> = {}
     for (const field of table.fields) cells[field.id] = emptyCellForField(field)
-    const applied = applyBitableAutomations(table, { id: makeId('rec'), cells }, 'created', {
+    const baseRecord = applySystemFieldsOnCreate(
+      table.fields,
+      { id: makeId('rec'), cells },
+      table.records,
+      now,
+    )
+    const applied = applyBitableAutomations(table, baseRecord, 'created', {
       doc: currentDoc,
     })
     const automationLogs = appendBitableAutomationLogs(table.automationLogs, applied.logs)
@@ -2268,10 +2381,12 @@ export function updateBitableCell(
   recordId: string,
   fieldId: string,
   value: BitableCellValue,
+  now = new Date(),
 ): BitableDoc {
   const sourceTableBefore = doc.tables.find((table) => table.id === tableId)
   const fieldBefore = sourceTableBefore?.fields.find((field) => field.id === fieldId)
   const recordBefore = sourceTableBefore?.records.find((record) => record.id === recordId)
+  if (fieldBefore && isBitableSystemField(fieldBefore)) return doc
   const updated = mapTable(doc, tableId, (table, currentDoc) => {
     const targetField = table.fields.find((field) => field.id === fieldId)
     const normalized = targetField ? normalizeCellForField(targetField, value) : value
@@ -2288,7 +2403,7 @@ export function updateBitableCell(
         { changedFieldIds: valueChanged ? new Set([fieldId]) : new Set(), doc: currentDoc },
       )
       newLogs = applied.logs
-      return applied.record
+      return applyUpdatedTimeFields(table.fields, applied.record, now)
     })
     const automationLogs = appendBitableAutomationLogs(table.automationLogs, newLogs)
     return {
@@ -2411,19 +2526,30 @@ export function duplicateBitableRecords(
   doc: BitableDoc,
   tableId: string,
   recordIds: readonly string[],
+  now = new Date(),
 ): BitableDoc {
   const targets = new Set(recordIds)
   if (targets.size === 0) return doc
   return mapTable(doc, tableId, (table) => {
     const selected = table.records.filter((record) => targets.has(record.id))
     if (selected.length === 0 || table.records.length >= MAX_RECORDS) return table
-    const copies = selected.slice(0, MAX_RECORDS - table.records.length).map((record) => {
-      const cells: Record<string, BitableCellValue> = {}
-      for (const [fieldId, value] of Object.entries(record.cells)) {
-        cells[fieldId] = Array.isArray(value) ? [...value] : value
-      }
-      return { id: makeId('rec'), cells }
-    })
+    const accumulated = [...table.records]
+    const copies = selected
+      .slice(0, MAX_RECORDS - table.records.length)
+      .map((record) => {
+        const cells: Record<string, BitableCellValue> = {}
+        for (const [fieldId, value] of Object.entries(record.cells)) {
+          cells[fieldId] = Array.isArray(value) ? [...value] : value
+        }
+        const copy = applySystemFieldsOnCreate(
+          table.fields,
+          { id: makeId('rec'), cells },
+          accumulated,
+          now,
+        )
+        accumulated.push(copy)
+        return copy
+      })
     return { ...table, records: [...table.records, ...copies] }
   })
 }
@@ -3341,6 +3467,7 @@ export function importBitableCsv(
   doc: BitableDoc,
   tableId: string,
   csvText: string,
+  now = new Date(),
 ): BitableCsvImportResult {
   const table = doc.tables.find((item) => item.id === tableId)
   if (!table) throw new BitableFormatError('数据表不存在')
@@ -3408,9 +3535,17 @@ export function importBitableCsv(
   const baseTable: BitableTable = { ...table, fields: nextFields }
   const appliedRecords: BitableRecord[] = []
   const addedLogs: BitableAutomationLogEntry[] = []
-  for (const record of addedRecords) {
+  const accumulatedRecords = [...table.records]
+  for (const rawRecord of addedRecords) {
+    const record = applySystemFieldsOnCreate(baseTable.fields, rawRecord, accumulatedRecords, now)
     const applied = applyBitableAutomations(baseTable, record, 'created', { doc })
-    appliedRecords.push(applied.record)
+    const nextRecord = applyUpdatedTimeFields(
+      baseTable.fields,
+      applied.record,
+      now,
+    )
+    accumulatedRecords.push(nextRecord)
+    appliedRecords.push(nextRecord)
     addedLogs.push(...applied.logs)
   }
   const automationLogs = appendBitableAutomationLogs(table.automationLogs, addedLogs)
