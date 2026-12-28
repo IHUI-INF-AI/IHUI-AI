@@ -355,14 +355,11 @@ export async function updateModelPrice(args: {
   await db.execute(sql`
     update ai_model_config_models
     set input_price_per_1k = ${String(inP)}, output_price_per_1k = ${String(outP)},
-        cost_input_price_per_1k = ${String(Math.round((inP / PROFIT_FACTOR) * 1e6) / 1e6)},
-        cost_output_price_per_1k = ${String(Math.round((outP / PROFIT_FACTOR) * 1e6) / 1e6)},
         metadata = coalesce(metadata, '{}'::jsonb) || ${JSON.stringify({
           priceSource: {
             tier: 'manual',
             source: 'manual',
             refModel: null,
-            profitFactor: PROFIT_FACTOR,
             resolvedAt: new Date().toISOString(),
           },
         })}::jsonb,
@@ -1627,15 +1624,11 @@ interface CostBackfillResult {
 }
 
 /**
- * 成本列回填(2026-11-14 立,2026-11-26 扩展公示价兜底)。
+ * 成本列回填（2026-12-28 改为只巡检不写入）。
  *
- * 两段幂等更新,只碰 cost_* 仍为空的行:
- * 1. 有 `metadata.priceSource.profitFactor` 的,按历史售价反推;
- * 2. 没有留痕但 `ai_pricing` 有同模型 token 公示价的,按 `公示价 / PROFIT_FACTOR` 反推。
- *
- * 第 2 段只用于把"有售价、没成本"的模型从 fail-closed 里救回来:成本由平台自己设定的
- * 公示价倒推,毛利率恒等于 PROFIT_FACTOR,不会比公示价更亏;仍然没有公示价的模型继续
- * 返回 null,由 LLM 预检 fail-closed 503,不白送。
+ * 官方指导价/售价不是真实采购成本：禁止再用售价÷profitFactor 或公开牌价÷3 反推成本。
+ * 缺失成本的行保持为空，由 provider-cost-sync / 人工采购成本登记写入可核验来源，
+ * 经营大屏按未核验/缺成本如实暴露，绝不伪造成本。
  */
 export async function backfillCostPrices(): Promise<CostBackfillResult> {
   const scanRes = await db.execute(sql`
@@ -1644,59 +1637,11 @@ export async function backfillCostPrices(): Promise<CostBackfillResult> {
     where cost_input_price_per_1k is null or cost_output_price_per_1k is null
   `)
   const scanned = asNum(rowsOf<{ n: number }>(scanRes)[0]?.n)
-
-  const metadataRes = await db.execute(sql`
-    with src as (
-      select id,
-             input_price_per_1k,
-             output_price_per_1k,
-             nullif(metadata->'priceSource'->>'profitFactor', '')::numeric as pf
-      from ai_model_config_models
-      where (cost_input_price_per_1k is null or cost_output_price_per_1k is null)
-        and metadata ? 'priceSource'
-    )
-    update ai_model_config_models m
-    set cost_input_price_per_1k = round(s.input_price_per_1k / s.pf, 6),
-        cost_output_price_per_1k = round(s.output_price_per_1k / s.pf, 6),
-        updated_at = now()
-    from src s
-    where m.id = s.id
-      and s.pf is not null
-      and s.pf >= 1
-    returning m.id
-  `)
-  const metadataUpdated = rowsOf<Record<string, unknown>>(metadataRes).length
-
-  const catalogRes = await db.execute(sql`
-    with src as (
-      select distinct on (lower(model_id))
-             lower(model_id) as mid,
-             input_token_price as ip,
-             output_token_price as op
-      from ai_pricing
-      where coalesce(billing_mode, 'token') = 'token'
-        and input_token_price > 0
-        and output_token_price > 0
-        and (expires_at is null or expires_at > now())
-      order by lower(model_id), effective_at desc
-    )
-    update ai_model_config_models m
-    set cost_input_price_per_1k = round(s.ip / ${PROFIT_FACTOR}, 6),
-        cost_output_price_per_1k = round(s.op / ${PROFIT_FACTOR}, 6),
-        updated_at = now()
-    from src s
-    where lower(m.model_id) = s.mid
-      and (m.cost_input_price_per_1k is null or m.cost_output_price_per_1k is null)
-    returning m.id
-  `)
-  const catalogUpdated = rowsOf<Record<string, unknown>>(catalogRes).length
-
-  const updated = metadataUpdated + catalogUpdated
   return {
     scanned,
-    updated,
-    skipped: Math.max(0, scanned - updated),
-    bySource: { metadata: metadataUpdated, catalog: catalogUpdated },
+    updated: 0,
+    skipped: scanned,
+    bySource: { metadata: 0, catalog: 0 },
   }
 }
 
@@ -2578,9 +2523,8 @@ export async function getUnpricedAlerts(days = 30): Promise<UnpricedAlertReport>
 // 事故背景:实际计费走 ai_pricing(pricingSource=ai_pricing),但 ai_model_config_models
 // 的 input/output_price_per_1k 长期为 0 ⇒ 价目/看板/巡检看到「零价模型」,与真实计费不符。
 // 本函数把 ai_pricing 的权威价同步回配置行,**只填零价行,不覆盖手工价**。
-// ai_pricing 存的是对客公示售价(与人工调价、backfillCostPrices 同口径),
-// 因此配置售价直接取公示价,采购成本按 公示价 ÷ PROFIT_FACTOR 反推;
-// 若配置行已有更高采购成本,则按 成本 × PROFIT_FACTOR 保底售价,避免倒挂。
+// ai_pricing 存的是对客公示售价,配置售价直接取公示价;
+// 采购成本禁止由公示售价反推,只沿用已有可核验成本并按成本×PROFIT_FACTOR 保底售价避免倒挂。
 //
 // 不瞎定的三条硬规则:
 //   1) 只认 ai_pricing 里的非零价(平台真实计费依据),不做任何插值/中位数/猜测;
@@ -2634,27 +2578,13 @@ export async function syncConfigPricesFromPricing(): Promise<ConfigPriceSyncResu
       order by lower(model_id), effective_at desc nulls last
     )
     update ai_model_config_models m
-    set cost_input_price_per_1k = greatest(
-          coalesce(m.cost_input_price_per_1k, 0),
-          round(s.pin::numeric / ${PROFIT_FACTOR}, 6)
-        ),
-        cost_output_price_per_1k = greatest(
-          coalesce(m.cost_output_price_per_1k, 0),
-          round(s.pout::numeric / ${PROFIT_FACTOR}, 6)
-        ),
-        input_price_per_1k = greatest(
+    set input_price_per_1k = greatest(
           s.pin,
-          round(greatest(
-            coalesce(m.cost_input_price_per_1k, 0),
-            round(s.pin::numeric / ${PROFIT_FACTOR}, 6)
-          ) * ${PROFIT_FACTOR}, 6)
+          round(coalesce(m.cost_input_price_per_1k, 0) * ${PROFIT_FACTOR}, 6)
         ),
         output_price_per_1k = greatest(
           s.pout,
-          round(greatest(
-            coalesce(m.cost_output_price_per_1k, 0),
-            round(s.pout::numeric / ${PROFIT_FACTOR}, 6)
-          ) * ${PROFIT_FACTOR}, 6)
+          round(coalesce(m.cost_output_price_per_1k, 0) * ${PROFIT_FACTOR}, 6)
         ),
         updated_at = now()
     from src s
