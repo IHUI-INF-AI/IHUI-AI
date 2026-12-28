@@ -31,6 +31,7 @@ interface RemoteActionsContext {
   downloadPath: string
   audioCtxRef: { current: AudioContext | null }
   audioOnRef: { current: boolean }
+  wsRef: { current: WebSocket | null }
   termSeqRef: { current: number }
   sendJson: (payload: unknown) => void
   setMessage: SetStateLike<string>
@@ -50,6 +51,7 @@ export function useRemoteActions(ctx: RemoteActionsContext) {
     downloadPath,
     audioCtxRef,
     audioOnRef,
+    wsRef,
     termSeqRef,
     sendJson,
     setMessage,
@@ -134,21 +136,40 @@ export function useRemoteActions(ctx: RemoteActionsContext) {
       // 逐片从磁盘切片读取，不再把最高 200MB 的整文件一次性读进内存导致标签页卡顿/OOM。
       const chunk = REMOTE_FILE_CHUNK_BYTES
       const hasher = createSha256()
-      for (let off = 0; off < file.size; off += chunk) {
-        const part = new Uint8Array(await file.slice(off, off + chunk).arrayBuffer())
-        hasher.update(part)
-        sendJson({ type: 'file_chunk', id, data: bytesToBase64(part) })
-        setTransfer({
-          name: safeName,
-          pct: Math.min(99, Math.round(((off + part.length) / file.size) * 100)),
-          note: tr('uploading'),
-        })
-        // 让出主线程，否则连续 base64 会让画面卡住
-        await new Promise((resolve) => window.setTimeout(resolve, 8))
+      try {
+        for (let off = 0; off < file.size; off += chunk) {
+          const part = new Uint8Array(await file.slice(off, off + chunk).arrayBuffer())
+          hasher.update(part)
+          sendJson({ type: 'file_chunk', id, data: bytesToBase64(part) })
+          setTransfer({
+            name: safeName,
+            pct: Math.min(99, Math.round(((off + part.length) / file.size) * 100)),
+            note: tr('uploading'),
+          })
+          // WebSocket 发送缓冲背压：弱网时等底层发出去再继续切下一片，避免标签页内存爆涨。
+          const ws = wsRef.current
+          const deadline = Date.now() + 30000
+          while (
+            ws &&
+            ws.readyState === WebSocket.OPEN &&
+            ws.bufferedAmount > 512 * 1024 &&
+            Date.now() < deadline
+          ) {
+            await new Promise((resolve) => window.setTimeout(resolve, 16))
+          }
+          if (!ws || ws.readyState !== WebSocket.OPEN) {
+            throw new Error('connection closed')
+          }
+          // 让出主线程，否则连续 base64 会让画面卡住
+          await new Promise((resolve) => window.setTimeout(resolve, 8))
+        }
+        sendJson({ type: 'file_end', id, sha256: hasher.digestHex() })
+      } catch {
+        setTransfer(null)
+        setMessage(tr('fileTransferFailed'))
       }
-      sendJson({ type: 'file_end', id, sha256: hasher.digestHex() })
     },
-    [sendJson],
+    [sendJson, wsRef, setTransfer, setMessage, tr],
   )
 
   const downloadFile = React.useCallback(() => {
@@ -158,7 +179,11 @@ export function useRemoteActions(ctx: RemoteActionsContext) {
       return
     }
     sendJson({ type: 'file_get', id: window.crypto?.randomUUID?.() ?? String(Date.now()), path })
-    setTransfer({ name: path.split(/[\\/]/).pop() || tr('downloadingFallback'), pct: 0, note: tr('retrieving') })
+    setTransfer({
+      name: path.split(/[\\/]/).pop() || tr('downloadingFallback'),
+      pct: 0,
+      note: tr('retrieving'),
+    })
   }, [downloadPath, sendJson])
 
   // 手机/平板没有鼠标指针，手指动作必须翻译成鼠标事件才能操作被控电脑。

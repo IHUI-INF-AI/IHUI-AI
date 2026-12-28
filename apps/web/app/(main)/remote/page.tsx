@@ -795,6 +795,7 @@ export default function RemotePage() {
       downloadPath,
       audioCtxRef,
       audioOnRef,
+      wsRef,
       termSeqRef,
       sendJson,
       setMessage,
