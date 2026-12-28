@@ -125,6 +125,10 @@ INPUT_SCHEMA: dict[str, Any] = {
         "importance": {"type": "number", "minimum": 0, "maximum": 1, "description": "重要度 0-1（memory_write/memory_update 可选）"},
         "source": {"type": "string", "maxLength": 200, "description": "记忆来源说明（可选）"},
         "memoryId": {"type": "string", "description": "要更新/遗忘的记忆 id（memory_update/memory_forget 必填，先用 memory_search 查回）"},
+        "confirm": {
+            "type": "boolean",
+            "description": "遗忘确认：memory_forget 第一次不传只回将要遗忘的条目摘要，用户明确同意后传 true 再调",
+        },
         "reason": {"type": "string", "maxLength": 500, "description": "写入或遗忘原因/审计备注（可选）"},
     },
 }
@@ -133,6 +137,8 @@ DESCRIPTION = (
     "检索、写入、改写、遗忘长期记忆，以及读取项目现场。user 作用域写用户语义记忆；"
     "memory_update 按 memoryId 原地改写已有记忆（可改 content/kind/importance，团队记忆还可改"
     "标题与标签；先 memory_search 查清再改，改前跟用户确认）；"
+    "memory_forget 第一次必须先不带 confirm 调一次，只返回将要遗忘的条目摘要、不会删除，"
+    "等用户下一条消息明确同意后再带 confirm=true 重试；"
     "team 作用域写团队共享记忆，必须给 scopeId；project 作用域必须给 projectPath，"
     "可读项目白名单文件（AGENTS.md/README.md/PROJECT_PLAN.md/package.json/"
     "pnpm-workspace.yaml）并在项目内检索，写入落在当前用户的 project 记忆，路径必须在 "
@@ -576,6 +582,25 @@ def _memory_meta(row: dict[str, Any]) -> dict[str, Any]:
     return meta if isinstance(meta, dict) else {}
 
 
+def _forget_preview(
+    row: dict[str, Any], memory_id: str, scope: str, **extra: Any
+) -> dict[str, Any]:
+    """返回「将要遗忘什么」的摘要，不泄露完整正文、不执行删除。"""
+    content = str(row.get("content") or "")
+    summary = str(row.get("summary") or "").strip() or content[:120]
+    payload: dict[str, Any] = {
+        "memoryId": memory_id,
+        "status": "preview",
+        "needsConfirm": True,
+        "scope": scope,
+        "summary": summary[:200],
+        "contentPreview": content[:240],
+        "hint": "这次没有删除任何记忆；请把摘要给用户看，等用户下一条消息明确同意后再带 confirm=true 重调 memory_forget。",
+    }
+    payload.update(extra)
+    return payload
+
+
 class MasterMemoryTool:
     name = TOOL_NAME
     description = DESCRIPTION
@@ -720,14 +745,23 @@ class MasterMemoryTool:
         memory_id = str(arguments.get("memoryId") or "").strip()
         if not memory_id:
             raise MemoryToolError("MEMORY_ID_REQUIRED", "memory_forget 需要 memoryId")
+        existing = await service.get_semantic(user_id, memory_id)
+        if not existing or _memory_meta(existing).get("scope") in ("agent", "project"):
+            raise MemoryToolError(
+                "MEMORY_NOT_FOUND",
+                "记忆不存在、不属于当前作用域或不属于当前用户",
+                details={"memoryId": memory_id, "scope": "user"},
+            )
+        if arguments.get("confirm") is not True:
+            return action, _forget_preview(existing, memory_id, "user")
         deleted = await service.delete_semantic(user_id, memory_id)
         if not deleted:
             raise MemoryToolError(
                 "MEMORY_NOT_FOUND",
-                "记忆不存在或不属于当前用户",
-                details={"memoryId": memory_id},
+                "记忆不存在、不属于当前作用域或不属于当前用户",
+                details={"memoryId": memory_id, "scope": "user"},
             )
-        return action, {"memoryId": memory_id, "status": "deleted"}
+        return action, {"memoryId": memory_id, "status": "deleted", "scope": "user"}
 
     # ── 子智能体作用域：按 agentId 隔离的本人长期记忆（metadata 分层，不建新表） ──
 
@@ -829,6 +863,20 @@ class MasterMemoryTool:
         memory_id = str(arguments.get("memoryId") or "").strip()
         if not memory_id:
             raise MemoryToolError("MEMORY_ID_REQUIRED", "memory_forget 需要 memoryId")
+        existing = await service.get_semantic(user_id, memory_id)
+        meta = _memory_meta(existing) if existing else {}
+        if (
+            not existing
+            or meta.get("scope") != "agent"
+            or str(meta.get("agent") or "") != agent_id
+        ):
+            raise MemoryToolError(
+                "MEMORY_NOT_FOUND",
+                "记忆不存在、不属于这个智能体或不属于当前用户",
+                details={"memoryId": memory_id, "agentId": agent_id, "scope": "agent"},
+            )
+        if arguments.get("confirm") is not True:
+            return action, _forget_preview(existing, memory_id, "agent", agentId=agent_id)
         deleted = await service.delete_semantic(user_id, memory_id)
         if not deleted:
             raise MemoryToolError(
@@ -939,6 +987,20 @@ class MasterMemoryTool:
         memory_id = str(arguments.get("memoryId") or "").strip()
         if not memory_id:
             raise MemoryToolError("MEMORY_ID_REQUIRED", "memory_forget 需要 memoryId")
+        existing = await service.get_semantic(user_id, memory_id)
+        meta = _memory_meta(existing) if existing else {}
+        if (
+            not existing
+            or meta.get("scope") != "project"
+            or str(meta.get("project") or "") != project_key
+        ):
+            raise MemoryToolError(
+                "MEMORY_NOT_FOUND",
+                "记忆不存在、不属于这个项目或不属于当前用户",
+                details={"memoryId": memory_id, "project": project_key, "scope": "project"},
+            )
+        if arguments.get("confirm") is not True:
+            return action, _forget_preview(existing, memory_id, "project", project=project_key)
         deleted = await service.delete_semantic(user_id, memory_id)
         if not deleted:
             raise MemoryToolError(
@@ -1035,6 +1097,18 @@ class MasterMemoryTool:
         memory_id = str(arguments.get("memoryId") or "").strip()
         if not memory_id:
             raise MemoryToolError("MEMORY_ID_REQUIRED", "memory_forget 需要 memoryId")
+        existing_body = await self._team_request(
+            "GET", f"/api/team-memory/{memory_id}", user_id=user_id
+        )
+        existing = existing_body.get("data")
+        if not isinstance(existing, dict) or str(existing.get("scopeId") or "") != scope_id:
+            raise MemoryToolError(
+                "MEMORY_NOT_FOUND",
+                "记忆不存在、不属于这个团队作用域或当前账号无权限",
+                details={"memoryId": memory_id, "scopeId": scope_id, "scope": "team"},
+            )
+        if arguments.get("confirm") is not True:
+            return action, _forget_preview(existing, memory_id, "team", scopeId=scope_id)
         await self._team_request(
             "DELETE", f"/api/team-memory/{memory_id}", user_id=user_id
         )

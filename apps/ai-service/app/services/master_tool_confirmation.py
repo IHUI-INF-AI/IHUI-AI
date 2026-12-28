@@ -6,10 +6,11 @@
 工具自身只信模型传进来的布尔 confirm，等于让模型自己给自己批确认。
 
 本模块在 `mcp_server.call_tool` 出口做硬门，覆盖带「预检 → 用户确认」两段式语义
-的三个总管破坏性动作：
+的总管破坏性动作：
   - workspace_agents.delete
   - agent_teams.dissolve
   - subagent_roles.delete
+  - master_memory.memory_forget（2026-12-28 收尾补入：记忆删除不可恢复）
 
 规则（服务端判定，不依赖提示词）：
   1. 第一次必须不带 confirm 调用，拿预检摘要 -> 服务端记下当时会话里最后一条用户
@@ -39,6 +40,7 @@ CONFIRM_GATED_ACTIONS: dict[str, frozenset[str]] = {
     "workspace_agents": frozenset({"delete"}),
     "agent_teams": frozenset({"dissolve"}),
     "subagent_roles": frozenset({"delete"}),
+    "master_memory": frozenset({"memory_forget"}),
 }
 
 # 工具名 -> 单轮 explicit 确认动作集合（工具本身只有 confirm 开关、没有预检摘要）。
@@ -55,6 +57,7 @@ _TARGET_FIELDS: dict[tuple[str, str], str] = {
     ("workspace_agents", "delete"): "id",
     ("agent_teams", "dissolve"): "teamId",
     ("subagent_roles", "delete"): "id",
+    ("master_memory", "memory_forget"): "memoryId",
 }
 
 _SINGLE_TARGET_FIELDS: dict[str, tuple[str, ...]] = {

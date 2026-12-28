@@ -69,6 +69,32 @@ def test_gated_action_mapping() -> None:
     assert conf.gated_action(
         "subagent_roles", {"action": "delete", "id": "R", "confirm": True}
     ) == ("delete", "r", True)
+    assert conf.gated_action(
+        "master_memory", {"action": "memory_forget", "memoryId": "M1", "confirm": True}
+    ) == ("memory_forget", "m1", True)
+    assert conf.gated_action(
+        "master_memory", {"action": "memory_forget", "memoryId": "M1"}
+    ) == ("memory_forget", "m1", False)
+    assert conf.gated_action("master_memory", {"action": "memory_search", "query": "x"}) is None
+
+
+def test_every_schema_confirm_switch_has_a_hard_gate() -> None:
+    """任何工具 schema 只要暴露 confirm 布尔开关，就必须登记进服务端确认硬门。
+
+    2026-12-28 收尾审计：全量 197 件工具里带 `confirm` 布尔入参的恰好是总管六件套；
+    publish 的 `confirm` 是返回提示字段、browser 的 `confirm` 是独立页内一次性授权动作，
+    都不是模型可自填的确认开关。本测试防止后续新增工具绕过硬门。
+    """
+    gated_tools = set(conf.CONFIRM_GATED_ACTIONS) | set(conf.SINGLE_TURN_CONFIRM_ACTIONS)
+    schema_confirm_tools: set[str] = set()
+    for tool in mcp_mod._TOOLS:
+        schema = tool.input_schema if isinstance(tool.input_schema, dict) else {}
+        props = schema.get("properties") if isinstance(schema.get("properties"), dict) else {}
+        confirm = props.get("confirm") if isinstance(props.get("confirm"), dict) else {}
+        if confirm.get("type") == "boolean":
+            schema_confirm_tools.add(tool.name)
+
+    assert schema_confirm_tools == gated_tools
 
 
 def test_looks_like_confirmation() -> None:
@@ -279,6 +305,56 @@ async def test_next_turn_affirmative_confirmation_allows_delete(
 
     assert result["ok"] is True
     assert "deleted" in str(result.get("data"))
+    assert calls[-1]["confirm"] is True
+
+
+@pytest.mark.asyncio
+async def test_memory_forget_requires_preview_and_next_turn_confirm(
+    monkeypatch: pytest.MonkeyPatch, _fake_turn: dict[str, str]
+) -> None:
+    calls: list[dict[str, Any]] = []
+
+    async def _fake_handler(args: dict[str, Any]) -> dict[str, Any]:
+        calls.append(args)
+        if args.get("confirm"):
+            return {"ok": True, "action": "memory_forget", "data": {"status": "deleted"}}
+        return {
+            "ok": True,
+            "action": "memory_forget",
+            "data": {"status": "preview", "needsConfirm": True, "summary": "用户偏好深色主题"},
+        }
+
+    monkeypatch.setitem(mcp_mod._TOOL_HANDLERS, "master_memory", _fake_handler)
+
+    preview = await mcp_mod.mcp_server.call_tool(
+        "master_memory",
+        {"action": "memory_forget", "memoryId": "MEM-1"},
+        user_id="u1",
+        session_id="s1",
+    )
+    assert preview["ok"] is True
+
+    # 同一轮直接 confirm 被拒，不执行删除
+    blocked = await mcp_mod.mcp_server.call_tool(
+        "master_memory",
+        {"action": "memory_forget", "memoryId": "mem-1", "confirm": True},
+        user_id="u1",
+        session_id="s1",
+    )
+    assert blocked["ok"] is False
+    assert blocked["error"]["code"] == "CONFIRMATION_REQUIRED"
+    assert len(calls) == 1
+
+    # 用户下一条消息明确同意后才放行
+    _fake_turn["stamp"] = "t2"
+    _fake_turn["content"] = "确认忘记这条记忆"
+    allowed = await mcp_mod.mcp_server.call_tool(
+        "master_memory",
+        {"action": "memory_forget", "memoryId": "mem-1", "confirm": True},
+        user_id="u1",
+        session_id="s1",
+    )
+    assert allowed["ok"] is True
     assert calls[-1]["confirm"] is True
 
 
