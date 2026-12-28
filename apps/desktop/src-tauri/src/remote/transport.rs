@@ -12,9 +12,11 @@
 
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex, OnceLock};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use futures_util::{SinkExt, StreamExt};
 use serde::Serialize;
+use sha2::{Digest, Sha256};
 use tokio::sync::mpsc::{unbounded_channel, UnboundedSender};
 use tokio_tungstenite::tungstenite::Message;
 
@@ -124,6 +126,25 @@ async fn run(
         }
     });
 
+    // 被控端协助码：连上即上报一组 8 位大写码，之后每 4 分钟轮换一次（服务端 5 分钟有效）。
+    let pair_out = out_tx.clone();
+    let pair_stop = stop.clone();
+    let pair_task = tauri::async_runtime::spawn(async move {
+        loop {
+            let code = generate_pair_code();
+            let payload = serde_json::json!({"type": "pair_code", "code": code});
+            if pair_out.send(Outbound::Text(payload.to_string())).is_err() {
+                return;
+            }
+            for _ in 0..480 {
+                if pair_stop.load(std::sync::atomic::Ordering::Relaxed) {
+                    return;
+                }
+                tokio::time::sleep(Duration::from_millis(500)).await;
+            }
+        }
+    });
+
     let mut active: Option<SessionHandle> = None;
     let mut active_rx: Option<std::thread::JoinHandle<()>> = None;
 
@@ -159,6 +180,7 @@ async fn run(
         let _ = join.join();
     }
     writer.abort();
+    pair_task.abort();
     if let Ok(mut s) = status.lock() {
         s.connected = false;
         s.session_active = false;
@@ -244,6 +266,41 @@ fn handle_control(
             }
         }
         _ => {}
+    }
+}
+
+const PAIR_CODE_ALPHABET: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+/// 生成 8 位免密协助码；去掉 I/O/0/1 等易混字符，与 Python 被控端口径一致。
+fn generate_pair_code() -> String {
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let marker = 0u8;
+    let mut hasher = Sha256::new();
+    hasher.update(nanos.to_le_bytes());
+    hasher.update(std::process::id().to_le_bytes());
+    hasher.update((&marker as *const u8 as usize).to_le_bytes());
+    hasher.update(format!("{:?}", std::thread::current().id()).as_bytes());
+    let digest = hasher.finalize();
+    (0..8)
+        .map(|i| PAIR_CODE_ALPHABET[(digest[i] as usize) % PAIR_CODE_ALPHABET.len()] as char)
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::generate_pair_code;
+
+    #[test]
+    fn pair_code_matches_server_format() {
+        for _ in 0..8 {
+            let code = generate_pair_code();
+            assert_eq!(code.len(), 8);
+            assert!(code.bytes().all(|b| b.is_ascii_uppercase() || b.is_ascii_digit()));
+            assert!(!code.contains('I') && !code.contains('O') && !code.contains('0') && !code.contains('1'));
+        }
     }
 }
 
