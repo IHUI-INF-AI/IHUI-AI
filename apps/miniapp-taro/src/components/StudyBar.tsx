@@ -6,7 +6,7 @@ import { View, Text } from '@tarojs/components'
 import { useState, type CSSProperties } from 'react'
 import { taroType, FONT_WEIGHTS, rnRadius, taroSpacing } from '@ihui/design-tokens'
 import { rpx } from '@/utils/rpx'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 
 interface StudyBarItem {
   id: number
@@ -87,7 +87,8 @@ export default function StudyBar({ barList, onChange, className = '' }: StudyBar
       <View style={styles.colorBg}>
         <View style={styles.colorCont}>
           {barList.map((item, index) => (
-            <Button variant="bare"
+            <Button
+              variant="bare"
               key={item.id}
               style={selectIndex === index ? styles.barItemSelect : styles.barItem}
               onClick={() => handleSelect(item, index)}

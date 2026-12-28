@@ -3,7 +3,8 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useI18n } from '@/i18n'
-import { View, Text, Button, ScrollView } from '@tarojs/components'
+import { View, Text, ScrollView } from '@tarojs/components'
+import OpenTypeButton from '@/components/OpenTypeButton'
 import { FocusTextarea } from '@/components/FocusField'
 import Taro, { useDidShow, useRouter, useShareAppMessage } from '@tarojs/taro'
 import { useState, useCallback, useMemo } from 'react'
@@ -22,7 +23,7 @@ import { safeDecodeURIComponent } from '@ihui/shared'
 import ThemeRoot from '@/components/ThemeRoot'
 import { onToast } from '@/host/on-toast'
 import { toFriendlyOr } from '@ihui/shared/utils'
-import SharedButton from '@/components/Button'
+import { Button as SharedButton } from '@ihui/ui-native'
 
 type Vendor = 'sora2' | 'kling' | 'doubao' | 'dashscope'
 type Status = 'idle' | 'pending' | 'running' | 'succeeded' | 'failed'
@@ -110,7 +111,6 @@ function extractVideoUrl(data: unknown): string {
   if (Array.isArray(obj.results) && obj.results.length) return extractVideoUrl(obj.results[0])
   return ''
 }
-
 
 const API_MAP: Record<Vendor, (data: unknown) => Promise<unknown>> = {
   sora2: soraRequestEnd,
@@ -291,13 +291,15 @@ export default function VideoPage() {
               </View>
             ))}
           </View>
-          <Button
+          <SharedButton
+            variant="bare"
+            hoverClass="opacity-60"
             className="mt-[24rpx] w-full h-[88rpx] leading-[88rpx] rounded-md text-label font-medium bg-[var(--color-cta)] text-[var(--color-cta-foreground)] disabled:opacity-60"
             disabled={!prompt || status === 'pending' || status === 'running'}
             onClick={onGenerate}
           >
             {status === 'pending' || status === 'running' ? statusText : t('ai.video.generate')}
-          </Button>
+          </SharedButton>
         </View>
 
         {status !== 'idle' && status !== 'failed' ? (
@@ -314,19 +316,19 @@ export default function VideoPage() {
             )}
             {resultUrl ? (
               <View className="flex gap-[16rpx] mt-[24rpx]">
-                <Button
+                <OpenTypeButton
                   className="flex-1 h-[80rpx] leading-[80rpx] text-label rounded-md border border-line-container bg-transparent text-muted-foreground"
                   onClick={onDownload}
                 >
                   {t('ai.video.download')}
-                </Button>
-                <Button
+                </OpenTypeButton>
+                <OpenTypeButton
                   className="flex-1 h-[80rpx] leading-[80rpx] text-label rounded-md border border-line-container bg-transparent text-muted-foreground"
                   onClick={onShare}
                   openType="share"
                 >
                   {t('ai.video.share')}
-                </Button>
+                </OpenTypeButton>
               </View>
             ) : null}
           </View>

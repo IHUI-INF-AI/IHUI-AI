@@ -52,7 +52,7 @@ import LineIcon from '@/components/LineIcon'
 import { useTheme } from '@/rn-compat/theme'
 import { publicModelLabel, resolveModelVendorAsset } from '@ihui/shared/model-vendor'
 import { modelVendorAsset } from '@/utils/model-brand-assets'
-import { rpx, rpx, toUnit } from '@/utils/rpx'
+import { rpx, toUnit } from '@/utils/rpx'
 import {
   categoryLabel as categoryLabelOf,
   categoryOf,
@@ -61,7 +61,7 @@ import {
   historyLabel,
   splitModelCatalog,
 } from '@/utils/model-catalog'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 
 export type ModelItem = LlmModel
 
@@ -329,7 +329,8 @@ export default function ModelList({
 
         {/* Agent 模式选项(对齐原项目 chu-row pitch === -1)*/}
         {agentVisible ? (
-          <Button variant="bare"
+          <Button
+            variant="bare"
             className={cn(
               'ai-chu-row',
               animateEntrance && 'ai-slide-up',
@@ -415,7 +416,8 @@ export default function ModelList({
         {split.primary.map((model, index) => {
           const selected = selectedSet.has(String(model.id))
           return (
-            <Button variant="bare"
+            <Button
+              variant="bare"
               key={model.id}
               className={cn(
                 'ai-chu-row',
@@ -580,7 +582,8 @@ export default function ModelList({
 
         {/* ===== 历史模型折叠区(默认收起,点按钮才展开) ===== */}
         {split.archivedCount > 0 ? (
-          <Button variant="bare"
+          <Button
+            variant="bare"
             className="ai-chu-row"
             style={{ background: 'var(--color-muted)', marginTop: rpx(10) }}
             onClick={() => setHistoryExpanded((v) => !v)}
@@ -626,7 +629,8 @@ export default function ModelList({
                 {group.items.map((model) => {
                   const selected = selectedSet.has(String(model.id))
                   return (
-                    <Button variant="bare"
+                    <Button
+                      variant="bare"
                       key={model.id}
                       className={cn(
                         'ai-chu-row',
@@ -753,7 +757,8 @@ export default function ModelList({
       {split.primary.map((model) => {
         const selected = selectedSet.has(String(model.id))
         return (
-          <Button variant="bare"
+          <Button
+            variant="bare"
             key={model.id}
             className={`flex items-center py-[20rpx] px-md mb-sm rounded-md transition-colors ${
               selected ? 'bg-muted' : 'bg-card'
@@ -793,7 +798,8 @@ export default function ModelList({
 
       {/* ===== 历史模型折叠区(默认收起) ===== */}
       {split.archivedCount > 0 ? (
-        <Button variant="bare"
+        <Button
+          variant="bare"
           className="flex items-center justify-between px-md py-[20rpx] mb-sm rounded-md bg-muted"
           onClick={() => setHistoryExpanded((v) => !v)}
           hoverClass="opacity-60"
@@ -824,7 +830,8 @@ export default function ModelList({
               {group.items.map((model) => {
                 const selected = selectedSet.has(String(model.id))
                 return (
-                  <Button variant="bare"
+                  <Button
+                    variant="bare"
                     key={model.id}
                     className={`flex items-center py-[20rpx] px-md mb-sm rounded-md transition-colors ${
                       selected ? 'bg-muted' : 'bg-card'

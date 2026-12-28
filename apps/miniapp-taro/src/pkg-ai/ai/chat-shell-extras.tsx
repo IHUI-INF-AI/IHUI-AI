@@ -55,7 +55,7 @@ import { ChatListHeader, ChatThinkingPlaceholder } from './chat-list-extras'
 import { ModelDrawer, AgentDrawer, HistoryDrawer } from './ChatDrawers'
 import AgentTipDialog from './AgentTipDialog'
 import type { ChatScreenMessage, ChatScreenProps } from '@ihui/rn-app'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 
 // 端内壳上下文:页级状态/回调按页内局部名 shorthand 传入。
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -270,9 +270,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
           hoverClass="opacity-60"
           onClick={() => Taro.navigateTo({ url: '/pkg-mirror3/agent-canvas/index' })}
         >
-          <Text
-            style={{ fontSize: taroType.strong.fontSize, fontWeight: FONT_WEIGHTS.semibold }}
-          >
+          <Text style={{ fontSize: taroType.strong.fontSize, fontWeight: FONT_WEIGHTS.semibold }}>
             画布
           </Text>
         </Button>

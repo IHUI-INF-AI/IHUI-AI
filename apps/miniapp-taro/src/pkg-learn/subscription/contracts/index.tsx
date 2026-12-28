@@ -12,7 +12,7 @@ import { formatDateByTemplate } from '@ihui/shared'
 import ThemeRoot from '@/components/ThemeRoot'
 import EmptyState from '@/components/EmptyState'
 import { onToast } from '@/host/on-toast'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 
 // 状态样式走 token:生效中浅绿标签 --color-success-tag-bg(与 RN ModelPlaza 一致);
 // pending 用 --color-warning-tint(warning/10 对 var() 色不生效,改用既有 tint token)
@@ -169,7 +169,8 @@ export default function SubscriptionContractsPage() {
                 </View>
                 {c.status === 'active' && (
                   <View className="mt-[24rpx] text-right">
-                    <Button variant="bare"
+                    <Button
+                      variant="bare"
                       className="inline-block text-body font-semibold text-[var(--color-text-medium)] bg-background px-[24rpx] py-[12rpx] border-[length:2rpx] border-line-container rounded-md"
                       hoverClass="opacity-60"
                       onClick={() => onCancel(c)}

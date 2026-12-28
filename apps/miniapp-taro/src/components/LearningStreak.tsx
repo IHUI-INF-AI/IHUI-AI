@@ -5,7 +5,7 @@
 import { useTt, useI18n } from '@/i18n'
 import { View, Text } from '@tarojs/components'
 import LineIcon from '@/components/LineIcon'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 
 interface StreakDay {
   date: string

@@ -4,7 +4,8 @@
 
 // 独立业务页：小程序名片图片上传/保存/分享，与 RN 电子名片展示屏不是同一业务对象，不做共享屏镜像。
 import { useTt } from '@/i18n'
-import { View, Text, Image, Button } from '@tarojs/components'
+import { View, Text, Image } from '@tarojs/components'
+import OpenTypeButton from '@/components/OpenTypeButton'
 import LineIcon from '@/components/LineIcon'
 import Taro, { useDidShow, useShareAppMessage, useShareTimeline } from '@tarojs/taro'
 import { useState, useCallback } from 'react'
@@ -13,7 +14,7 @@ import { BUSINESS_CARD_DATA_KEY } from '@/constants/storage'
 import ThemeRoot from '@/components/ThemeRoot'
 import './index.css'
 import { onToast } from '@/host/on-toast'
-import SharedButton from '@/components/Button'
+import { Button as SharedButton } from '@ihui/ui-native'
 
 type StoredData = {
   uuid?: string
@@ -98,7 +99,12 @@ export default function BusinessCardIndex() {
           <Text className="page-title">{tt('businessCardEditor.title', '我的社区名片')}</Text>
         </View>
 
-        <SharedButton variant="bare" className="card-entry" onClick={buyToken} hoverClass="opacity-85">
+        <SharedButton
+          variant="bare"
+          className="card-entry"
+          onClick={buyToken}
+          hoverClass="opacity-85"
+        >
           <LineIcon
             className="card-entry-icon"
             name="user"
@@ -111,7 +117,12 @@ export default function BusinessCardIndex() {
           <LineIcon name="chevron-right" size={24} color="var(--color-muted-foreground)" />
         </SharedButton>
 
-        <SharedButton variant="bare" className="card-entry" onClick={goManage} hoverClass="opacity-85">
+        <SharedButton
+          variant="bare"
+          className="card-entry"
+          onClick={goManage}
+          hoverClass="opacity-85"
+        >
           <LineIcon
             className="card-entry-icon"
             name="user"
@@ -127,27 +138,32 @@ export default function BusinessCardIndex() {
             <View className="card-preview">
               <Image className="card-image" src={card} mode="widthFix" />
               <View className="card-actions">
-                <Button
+                <OpenTypeButton
                   className="action-btn"
                   loading={uploading}
                   disabled={uploading}
                   onClick={onUploadClick}
                 >
                   {tt('businessCardEditor.reupload', '重新上传')}
-                </Button>
-                <Button className="action-btn" onClick={onSaveAlbum}>
+                </OpenTypeButton>
+                <OpenTypeButton className="action-btn" onClick={onSaveAlbum}>
                   {tt('businessCardEditor.saveToAlbum', '保存到相册')}
-                </Button>
-                <Button className="action-btn" openType="share">
+                </OpenTypeButton>
+                <OpenTypeButton className="action-btn" openType="share">
                   {tt('businessCardEditor.shareWx', '分享给好友')}
-                </Button>
-                <Button className="action-btn" openType={'shareTimeline' as 'share'}>
+                </OpenTypeButton>
+                <OpenTypeButton className="action-btn" openType={'shareTimeline' as 'share'}>
                   {tt('businessCardEditor.sharePyq', '分享到朋友圈')}
-                </Button>
+                </OpenTypeButton>
               </View>
             </View>
           ) : (
-            <SharedButton variant="bare" className="upload-placeholder" onClick={onUploadClick} hoverClass="opacity-85">
+            <SharedButton
+              variant="bare"
+              className="upload-placeholder"
+              onClick={onUploadClick}
+              hoverClass="opacity-85"
+            >
               <Text className="upload-icon">+</Text>
               <Text className="upload-text">
                 {uploading

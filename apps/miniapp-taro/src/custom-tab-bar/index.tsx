@@ -41,7 +41,7 @@ import {
   TAB_BAR_OCCUPIED_CSS,
 } from '@/constants/tab-bar-metrics'
 import { t as tGlobal } from '@/i18n'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 
 interface TabItem {
   pagePath: string
@@ -136,7 +136,8 @@ export default function CustomTabBar() {
         {TABS.map((item) => {
           const active = current === item.pagePath
           return (
-            <Button variant="bare"
+            <Button
+              variant="bare"
               key={item.pagePath}
               style={{
                 flex: 1,

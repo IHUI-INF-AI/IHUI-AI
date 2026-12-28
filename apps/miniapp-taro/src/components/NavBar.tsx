@@ -2,36 +2,49 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useTt, t } from '@/i18n';
+import { useTt, t } from '@/i18n'
 
-import { View, Text, Image } from '@tarojs/components';
+import { View, Text, Image } from '@tarojs/components'
 
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react'
 
-import LineIcon from '@/components/LineIcon';
+import LineIcon from '@/components/LineIcon'
 
-import Taro from '@tarojs/taro';
+import Taro from '@tarojs/taro'
 
-import type { AppIcon } from '@ihui/types';
+import type { AppIcon } from '@ihui/types'
 
-import { FONT_WEIGHTS, rnRadiusFor, TARO_RPX_PER_PX } from '@ihui/design-tokens';
+import { FONT_WEIGHTS, rnRadiusFor, TARO_RPX_PER_PX } from '@ihui/design-tokens'
 
-import { dockSurface } from '@/constants/bar-surface';
+import { dockSurface } from '@/constants/bar-surface'
 
-import { useAppTheme } from '@/lib/theme';
+import { useAppTheme } from '@/lib/theme'
 
-import { NAVBAR_ACTION_GLYPH_PX, NAVBAR_ACTION_LABEL_FONT_PX, NAVBAR_ACTION_LABEL_MAX_WIDTH_PX, NAVBAR_CENTER_MIN_WIDTH_PX, NAVBAR_ROW_HEIGHT_PX, NAVBAR_ROW_HEIGHT_SUBTITLE_PX, NAVBAR_SIDE_PADDING_PX, NAVBAR_SUBTITLE_FONT_PX, NAVBAR_SUBTITLE_MARGIN_TOP_PX, NAVBAR_TITLE_FONT_PX, NAVBAR_TITLE_MAX_WIDTH_PX, navbarActionBoxStyle } from '@ihui/shared/ui/navbar-spec';
+import {
+  NAVBAR_ACTION_GLYPH_PX,
+  NAVBAR_ACTION_LABEL_FONT_PX,
+  NAVBAR_ACTION_LABEL_MAX_WIDTH_PX,
+  NAVBAR_CENTER_MIN_WIDTH_PX,
+  NAVBAR_ROW_HEIGHT_PX,
+  NAVBAR_ROW_HEIGHT_SUBTITLE_PX,
+  NAVBAR_SIDE_PADDING_PX,
+  NAVBAR_SUBTITLE_FONT_PX,
+  NAVBAR_SUBTITLE_MARGIN_TOP_PX,
+  NAVBAR_TITLE_FONT_PX,
+  NAVBAR_TITLE_MAX_WIDTH_PX,
+  navbarActionBoxStyle,
+} from '@ihui/shared/ui/navbar-spec'
 
-import { TAB_BAR_GAP_TOP_PX } from '@ihui/shared/ui/tab-bar-spec';
+import { TAB_BAR_GAP_TOP_PX } from '@ihui/shared/ui/tab-bar-spec'
 
-import { NavBarCore, type NavBarCoreBoxProps, type NavBarCoreTextProps } from '@ihui/shared/ui';
+import { NavBarCore, type NavBarCoreBoxProps, type NavBarCoreTextProps } from '@ihui/shared/ui'
 
-import { px, toUnit } from '@/utils/rpx';
+import { px, toUnit } from '@/utils/rpx'
 
-import BackChevron from '@/components/BackChevron';
+import BackChevron from '@/components/BackChevron'
 
-import { TAB_BAR_MARGIN_H } from '@/constants/tab-bar-metrics';
-import Button from '@/components/Button'
+import { TAB_BAR_MARGIN_H } from '@/constants/tab-bar-metrics'
+import { Button } from '@ihui/ui-native'
 
 /// 档位数字与盒子结构在 @ihui/shared/ui/navbar-spec(与 RN 端同表);本文件只做 rpx 换算 + 挂 Taro 原语。
 
@@ -82,7 +95,8 @@ function NavBarActionButton({ action }: { action: NavBarAction }) {
   const tt = useTt()
   const IconComp = typeof action.icon === 'function' ? (action.icon as AppIcon) : null
   return (
-    <Button variant="bare"
+    <Button
+      variant="bare"
       ariaRole="button"
       ariaLabel={action.a11yLabel ?? action.label ?? tt('common.actions', '操作')}
       style={ACTION_BOX_STYLE}
@@ -442,7 +456,8 @@ export default function NavBar({
             ))}
             {rightAction}
             {showFeedback ? (
-              <Button variant="bare"
+              <Button
+                variant="bare"
                 ariaRole="button"
                 ariaLabel={tt('setting.feedback', '意见反馈')}
                 style={ACTION_BOX_STYLE}
@@ -457,7 +472,8 @@ export default function NavBar({
               </Button>
             ) : null}
             {showFenLei ? (
-              <Button variant="bare"
+              <Button
+                variant="bare"
                 ariaRole="button"
                 ariaLabel={tt('a11y.menu', '菜单')}
                 style={ACTION_BOX_STYLE}
@@ -472,7 +488,8 @@ export default function NavBar({
               </Button>
             ) : null}
             {showSearch ? (
-              <Button variant="bare"
+              <Button
+                variant="bare"
                 ariaRole="button"
                 ariaLabel={tt('common.search', '搜索')}
                 style={ACTION_BOX_STYLE}
@@ -487,7 +504,8 @@ export default function NavBar({
               </Button>
             ) : null}
             {onJoinClick ? (
-              <Button variant="bare"
+              <Button
+                variant="bare"
                 className="flex flex-shrink-0 items-center justify-center"
                 style={{
                   // 侧按钮盒档(最小宽 + 定高)与同行图标钮、RN 的 actionBtn 同一份 spec 盒子;

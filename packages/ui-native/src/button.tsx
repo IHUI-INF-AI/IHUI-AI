@@ -68,6 +68,9 @@ export const buttonVariants = cva(`flex flex-row ${SHARED_BUTTON_BASE_CLASS} rou
       'overlay-soft': '',
       outline: SHARED_BUTTON_VARIANT_CLASSES.outline,
       ghost: SHARED_BUTTON_VARIANT_CLASSES.ghost,
+      // 裸档:只负责结构与无障碍,外观全部由调用方 className/style 决定(与 Web 的 bare 同义)。
+      // 小程序端本地按钮已收编到本组件,原 bare 用法需保留「无圆角/无内边距/无固定高度」。
+      bare: 'bg-transparent text-foreground font-normal',
     },
     size: {
       ...SHARED_BUTTON_SIZE_CLASSES,
@@ -169,6 +172,7 @@ const BUTTON_LABEL_TONE: Record<string, string> = {
   tertiary: 'text-foreground',
   outline: 'text-foreground',
   ghost: 'text-foreground',
+  bare: '',
   'destructive-outline': 'text-destructive',
   'destructive-soft': 'text-destructive',
   'brand-outline': 'text-foreground',
@@ -379,10 +383,7 @@ const BUTTON_MIN_HEIGHT: Record<string, number> = {
  * 现在按「style 里有哪组属性,className 就让位」处理:style 成为最终权威,
  * Button 基座的 variant/size 只在调用方没覆盖时生效。
  */
-function stripOverriddenButtonClasses(
-  cls: string,
-  flatStyle: Record<string, unknown>,
-): string {
+function stripOverriddenButtonClasses(cls: string, flatStyle: Record<string, unknown>): string {
   if (!flatStyle || Object.keys(flatStyle).length === 0) return cls
   const drop: RegExp[] = []
   if ('backgroundColor' in flatStyle) drop.push(/^bg-/)
@@ -420,9 +421,10 @@ function renderButtonLabel(
   variant: string,
   labelStyle?: TextStyle,
 ): ReactNode {
+  const bare = variant === 'bare'
   const tone = BUTTON_LABEL_TONE[variant] ?? BUTTON_LABEL_TONE.outline
-  const labelClass = cn('text-sm font-medium leading-none', tone)
-  const resolvedLabelStyle = labelStyle ?? BUTTON_VARIANT_LABEL_STYLE[variant]
+  const labelClass = bare ? '' : cn('text-sm font-medium leading-none', tone)
+  const resolvedLabelStyle = bare ? undefined : (labelStyle ?? BUTTON_VARIANT_LABEL_STYLE[variant])
   if (labelIsRawText(children)) {
     return (
       <Text className={labelClass} style={resolvedLabelStyle}>
@@ -490,23 +492,27 @@ export function Button({
     return () => handle.dispose()
   }, [register])
 
+  const variantKey = variant ?? 'default'
+  const isBare = variantKey === 'bare'
   const flatStyle = flattenButtonStyle(style)
   const ownHeight = 'height' in flatStyle || 'minHeight' in flatStyle
-  const minHeight = BUTTON_MIN_HEIGHT[size ?? 'md']
-  const paddingHorizontal = BUTTON_PADDING_X[size ?? 'md']
+  const minHeight = isBare ? undefined : BUTTON_MIN_HEIGHT[size ?? 'md']
+  const paddingHorizontal = isBare ? undefined : BUTTON_PADDING_X[size ?? 'md']
   // 图标档的高度由 h-*/w-* 尺寸类直接给,不落 minHeight(免与固定方形盒互相撑高)。
-  const baseStyle: ViewStyle = {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: rnRadius.md,
-    ...(paddingHorizontal == null ? {} : { paddingHorizontal }),
-    ...(ownHeight || minHeight == null ? {} : { minHeight }),
-  }
+  // bare 档不注入任何基座样式,否则会盖掉调用方 className/style 的 flex 方向与盒模型。
+  const baseStyle: ViewStyle = isBare
+    ? {}
+    : {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderRadius: rnRadius.md,
+        ...(paddingHorizontal === undefined ? {} : { paddingHorizontal }),
+        ...(ownHeight || minHeight === undefined ? {} : { minHeight }),
+      }
   const scheme = useAppColorScheme()
   const tk = scheme === 'dark' ? rnDarkTokens : rnLightTokens
-  const variantKey = variant ?? 'default'
-  const themedStyle = themeButtonVariantStyle(variantKey, tk)
+  const themedStyle = isBare ? {} : themeButtonVariantStyle(variantKey, tk)
   const fixedVariantStyle = BUTTON_VARIANT_STYLE[variantKey]
   const variantStyle =
     themedStyle.container || fixedVariantStyle
@@ -529,8 +535,11 @@ export function Button({
       : [baseStyle, variantStyle, style, disabledOpacityStyle]
   // 按压反馈字面量留在 JSX 的 className 上(而非只埋进 boxClassName 变量):
   // 交互卫生守门 H2 只读标签自己的 props 区,埋进变量会让它看不见 active:opacity-60。
+  const baseClassName = isBare
+    ? `flex flex-row ${SHARED_BUTTON_BASE_CLASS}`
+    : buttonVariants({ variant, size })
   const boxClassName = stripOverriddenButtonClasses(
-    cn(buttonVariants({ variant, size }), disabled && 'opacity-50', className),
+    cn(baseClassName, disabled && 'opacity-50', className),
     flatStyle,
   )
 

@@ -11,7 +11,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { voiceChat, type ChatMessage } from '@/api'
 import ThemeRoot from '@/components/ThemeRoot'
 import { onToast } from '@/host/on-toast'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 
 type RecorderManager = ReturnType<typeof Taro.getRecorderManager>
 type Speed = 'normal' | 'fast' | 'slow'

@@ -7,7 +7,7 @@
 import { View, Text, Video } from '@tarojs/components'
 import type { ReactNode } from 'react'
 import { FocusInput } from '@/components/FocusField'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 
 export interface TaroChatComposerOptions {
   value: string

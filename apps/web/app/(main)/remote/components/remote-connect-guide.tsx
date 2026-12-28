@@ -4,6 +4,8 @@
 
 'use client'
 
+import { Button } from '@ihui/ui-react'
+
 interface RemoteConnectGuideProps {
   show: boolean
   onRefresh: () => void
@@ -20,13 +22,14 @@ export function RemoteConnectGuide({ show, onRefresh, tr }: RemoteConnectGuidePr
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-medium">{tr('connectGuideTitle')}</span>
-        <button
-          type="button"
+        <Button
+          variant="outline"
+          size="xs"
           onClick={onRefresh}
-          className="inline-flex items-center rounded-md border border-line-container-strong px-3 py-1 text-[length:inherit] hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
+          className="gap-0 border-line-container-strong text-[length:inherit] shadow-none hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
         >
           {tr('refreshDevicesLabel')}
-        </button>
+        </Button>
       </div>
       <ol className="list-decimal space-y-1 pl-5 text-label leading-relaxed text-black/65 dark:text-white/65">
         <li>{tr('connectGuideStep1')}</li>

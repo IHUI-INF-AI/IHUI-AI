@@ -15,7 +15,7 @@ import { useEffect, useState } from 'react'
 import { get, patch } from '@/api'
 import { useAuthReadyGate } from '@/hooks/use-auth-ready-gate'
 import { onToast } from '@/host/on-toast'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 
 /** 与 src/api getMessages 同形状;本模块只用到这些字段 */
 interface InSiteMessageRow {
@@ -174,7 +174,8 @@ export function InSiteMessagePane({ msgType, onOpen }: InSiteMessagePaneProps) {
       {rows.map((row) => {
         const unread = row.isRead === false
         return (
-          <Button variant="bare"
+          <Button
+            variant="bare"
             key={row.id}
             className={`rounded-md border border-line-container px-[32rpx] py-[24rpx] ${
               unread ? 'bg-primary/5' : 'bg-card'

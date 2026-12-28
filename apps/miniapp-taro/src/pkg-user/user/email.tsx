@@ -16,7 +16,7 @@ import { useAuthReadyGate } from '@/hooks/use-auth-ready-gate'
 import ThemeRoot from '@/components/ThemeRoot'
 import './email.css'
 import { onToast } from '@/host/on-toast'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 
 export default function Email() {
   const { t } = useI18n()
@@ -190,7 +190,8 @@ export default function Email() {
               value={code}
               onInput={(e) => setCode(e.detail.value)}
             />
-            <Button variant="bare"
+            <Button
+              variant="bare"
               className={`email-code-btn ${codeCountdown.isRunning ? 'disabled' : ''}`}
               hoverClass={codeCountdown.isRunning ? 'none' : 'opacity-60'}
               onClick={sendCode}
@@ -203,7 +204,8 @@ export default function Email() {
             </Button>
           </View>
         </View>
-        <Button variant="bare"
+        <Button
+          variant="bare"
           className={`email-submit ${/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((email || '').trim()) && code.trim().length === 6 && !submitting ? '' : 'disabled'}`}
           hoverClass="opacity-60"
           onClick={onSubmit}

@@ -6,7 +6,8 @@
 // 小程序通知走平台订阅消息，本页按同一信息结构改做可达性自检与授权/跳转入口。
 import { useCallback, useEffect, useState } from 'react'
 import Taro from '@tarojs/taro'
-import { Button, Text, View } from '@tarojs/components'
+import { Text, View } from '@tarojs/components'
+import { Button as SharedButton } from '@ihui/ui-native'
 import ThemeRoot from '@/components/ThemeRoot'
 import { get } from '@/utils/api-bridge'
 import { logger } from '@/utils/logger'
@@ -87,8 +88,12 @@ export default function Page() {
           <Text className="text-title text-foreground">服务端通道</Text>
           <View className="flex justify-between">
             <Text className="text-muted-foreground">当前通道</Text>
-            <Text className={provider?.provider && provider.provider !== 'stub' ? 'text-success' : 'text-danger'}>
-              {loading ? '读取中…' : provider?.provider ?? '未获取'}
+            <Text
+              className={
+                provider?.provider && provider.provider !== 'stub' ? 'text-success' : 'text-danger'
+              }
+            >
+              {loading ? '读取中…' : (provider?.provider ?? '未获取')}
             </Text>
           </View>
           <View className="flex justify-between">
@@ -107,18 +112,30 @@ export default function Page() {
 
         <View className="card p-lg space-y-sm">
           <Text className="text-title text-foreground">一键处理</Text>
-          <Button className="w-full" onClick={() => void onSubscribe()}>
+          <SharedButton
+            variant="bare"
+            hoverClass="opacity-60"
+            className="w-full"
+            onClick={() => void onSubscribe()}
+          >
             授权订阅消息
-          </Button>
-          <Button className="w-full" onClick={onOpenSetting}>
+          </SharedButton>
+          <SharedButton
+            variant="bare"
+            hoverClass="opacity-60"
+            className="w-full"
+            onClick={onOpenSetting}
+          >
             打开小程序设置
-          </Button>
-          <Button
+          </SharedButton>
+          <SharedButton
+            variant="bare"
+            hoverClass="opacity-60"
             className="w-full"
             onClick={() => void Taro.navigateTo({ url: '/pages/setting/notification' })}
           >
             通知偏好设置
-          </Button>
+          </SharedButton>
           {message ? <Text className="text-body-sm text-muted-foreground">{message}</Text> : null}
         </View>
       </View>

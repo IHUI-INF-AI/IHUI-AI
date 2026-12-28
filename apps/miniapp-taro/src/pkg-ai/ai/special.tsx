@@ -5,7 +5,7 @@
 import { useTt, type TtFn, t } from '@/i18n'
 import { View, Text, ScrollView, Image } from '@tarojs/components'
 import LineIcon from '@/components/LineIcon'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 import Taro, { usePullDownRefresh, useReachBottom, useDidShow } from '@tarojs/taro'
 import { useState, useCallback, useRef } from 'react'
 import { logger } from '@/utils/logger'
@@ -341,7 +341,8 @@ export default function SpecialModelsPage() {
       ) : null}
 
       {error && !loading ? (
-        <Button variant="bare"
+        <Button
+          variant="bare"
           className="flex flex-col items-center py-[80rpx] text-body-sm leading-[normal] text-muted-foreground"
           onClick={() => void load(true)}
           hoverClass="opacity-60"

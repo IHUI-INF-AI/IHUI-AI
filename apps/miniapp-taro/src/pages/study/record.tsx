@@ -25,7 +25,7 @@ import type { StudyStats } from './record-stats'
 import { RecordCard, statusOf, type RecordStatus, type StudyRecordRow } from './record-card'
 import { onToast } from '@/host/on-toast'
 import { navigateToPage } from '@/lib/mini-navigate'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 
 type FilterTab = 'all' | RecordStatus
 
@@ -187,7 +187,8 @@ export default function StudyRecord() {
         renderListHeader={() => (
           <View className="flex gap-[12rpx] mb-[24rpx]">
             {tabs.map((tb) => (
-              <Button variant="bare"
+              <Button
+                variant="bare"
                 key={tb.key}
                 className={`${TAB_BASE} ${activeTab === tb.key ? TAB_ACTIVE : 'bg-card'}`}
                 hoverClass="opacity-60"

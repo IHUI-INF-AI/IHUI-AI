@@ -5,7 +5,7 @@
 import { useTt } from '@/i18n'
 import { View, Text, Image } from '@tarojs/components'
 import { FocusTextarea } from '@/components/FocusField'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 
 export interface MessageDetailItem {
   id: string

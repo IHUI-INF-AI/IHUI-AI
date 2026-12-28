@@ -2,12 +2,12 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { View } from '@tarojs/components'
+import { Text, View } from '@tarojs/components'
 import { type ReactNode, type ReactElement } from 'react'
-import Button from './Button'
+import { Button } from '@ihui/ui-native'
 
 /**
- * 认证按钮 —— 委托端内唯一按钮基座 Button(视觉与 RN/Web 同源),
+ * 认证按钮 —— 委托全项目唯一按钮基座 @ihui/ui-native 的 Button(与 RN/Web 同源),
  * 保留 login/register 两个历史变体与页面 CSS 钩子(login-btn / btn-login / btn-register)。
  * 外层 login-btn 控制宽度、高度与上边距;内层 Button 撑满并由共享基座统一交互与按压反馈。
  */
@@ -34,13 +34,12 @@ export default function AuthButton({
     <View className="login-btn">
       <Button
         className={`btn ${variantClass}`}
-        textClassName="text-title font-semibold leading-none"
         style={{ width: '100%', height: '100%', padding: 0, borderRadius: 'var(--radius-md)' }}
         disabled={disabled}
         onClick={onClick}
         hoverClass="opacity-60"
       >
-        {children}
+        <Text className="text-title font-semibold leading-none">{children}</Text>
       </Button>
     </View>
   )

@@ -42,7 +42,7 @@ import {
   type TranslateWithFallback,
 } from './tool-approval-text'
 import './tool-approval-card.css'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 
 /** 上送给页层的决策载荷(页层只负责经 api-client 送出,不再判档)。 */
 export type ApprovalDecisionPayload = ReturnType<typeof buildApprovePayload>
@@ -125,7 +125,8 @@ export default function ToolApprovalCard({
             <Text className="tac-args-label">{texts.scopeLabel}</Text>
             <View className="tac-scope-row">
               {tiers.map((tier) => (
-                <Button variant="bare"
+                <Button
+                  variant="bare"
                   key={tier.scope}
                   className={scope === tier.scope ? 'tac-scope-btn is-active' : 'tac-scope-btn'}
                   hoverClass="tac-hover"
@@ -139,7 +140,8 @@ export default function ToolApprovalCard({
           </View>
 
           <View className="tac-actions">
-            <Button variant="bare"
+            <Button
+              variant="bare"
               className="tac-reject"
               hoverClass="tac-hover"
               data-testid="tool-approval-reject"
@@ -151,7 +153,8 @@ export default function ToolApprovalCard({
               <LineIcon name="x-error" size={28} color="var(--color-danger)" />
               <Text>{texts.reject}</Text>
             </Button>
-            <Button variant="bare"
+            <Button
+              variant="bare"
               className="tac-approve"
               hoverClass="tac-hover"
               data-testid="tool-approval-approve"
@@ -194,7 +197,8 @@ export default function ToolApprovalCard({
                 </View>
                 {/* §30:被拒/未生效的条目必须留着人工放行口子,且这一行不在卡内 —— 关掉卡还在 */}
                 {offersManualOverride(record) ? (
-                  <Button variant="bare"
+                  <Button
+                    variant="bare"
                     className="tac-override"
                     hoverClass="tac-hover"
                     data-testid={`tool-approval-override-${record.approvalId}`}

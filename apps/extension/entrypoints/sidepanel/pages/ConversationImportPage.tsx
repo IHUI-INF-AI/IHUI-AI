@@ -32,7 +32,7 @@ import {
   type ConversationImportParseResult,
   type ConversationImportSource,
 } from '@ihui/api-client'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Button, Card, CardContent, Checkbox } from '@ihui/ui-react'
 import { useI18n } from '../../../src/i18n'
 import { openInWeb as openItemInWeb } from '../../../lib/open-in-web'
 import {
@@ -228,7 +228,8 @@ export default function ConversationImportPage() {
     <div className="p-3 md:p-4 flex flex-col gap-2.5">
       <div className="flex items-center justify-between pb-2">
         <h3 className="m-0 text-sm font-semibold">{t('conversationImport.title')}</h3>
-        <Button variant="bare"
+        <Button
+          variant="bare"
           type="button"
           onClick={() => navigate('/chat/history')}
           className="h-auto gap-0 px-2 py-1 text-size-caption rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
@@ -246,7 +247,8 @@ export default function ConversationImportPage() {
             {IMPORT_SOURCES.map((s) => {
               const active = source === s.value
               return (
-                <Button variant="bare"
+                <Button
+                  variant="bare"
                   key={s.value}
                   type="button"
                   data-testid="import-source-card"
@@ -300,7 +302,8 @@ export default function ConversationImportPage() {
                 })}
               </p>
             )}
-            <Button variant="bare"
+            <Button
+              variant="bare"
               type="button"
               data-testid="import-parse-btn"
               onClick={() => void onParse()}
@@ -335,7 +338,8 @@ export default function ConversationImportPage() {
               <>
                 <div className="flex items-center justify-between gap-2">
                   <p className="m-0 text-sm font-medium">{t('conversationImport.previewTitle')}</p>
-                  <Button variant="bare"
+                  <Button
+                    variant="bare"
                     type="button"
                     onClick={toggleAll}
                     className="h-auto gap-0 text-xs text-primary hover:underline cursor-pointer"
@@ -392,11 +396,10 @@ export default function ConversationImportPage() {
                             : 'border-line-container hover:bg-muted/50'
                         }`}
                       >
-                        <input
+                        <Checkbox
                           id={`import-conv-${i}`}
-                          type="checkbox"
                           checked={checked}
-                          onChange={() => toggleSelected(i)}
+                          onCheckedChange={() => toggleSelected(i)}
                           className="mt-0.5 h-3.5 w-3.5"
                         />
                         <label
@@ -417,7 +420,8 @@ export default function ConversationImportPage() {
                   })}
                 </div>
 
-                <Button variant="bare"
+                <Button
+                  variant="bare"
                   type="button"
                   data-testid="import-commit-btn"
                   onClick={() => void onCommit()}
@@ -462,7 +466,8 @@ export default function ConversationImportPage() {
             )}
             <div className="flex flex-wrap gap-1.5">
               {outcome.imported > 0 && outcome.firstConversationId && (
-                <Button variant="bare"
+                <Button
+                  variant="bare"
                   type="button"
                   data-testid="import-open-conversation"
                   onClick={() =>
@@ -475,7 +480,8 @@ export default function ConversationImportPage() {
                   {t('conversationImport.openConversation')}
                 </Button>
               )}
-              <Button variant="bare"
+              <Button
+                variant="bare"
                 type="button"
                 onClick={() => navigate('/chat/history')}
                 className="h-auto gap-0 px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"

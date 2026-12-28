@@ -461,8 +461,7 @@ function ViewInner(props: RNCompatProps, ref: ForwardedRef<ViewInstance>) {
   const pointerNone = p.pointerEvents === 'none'
   const pointerClassName = pointerNone ? 'rn-pointer-events-none' : ''
   const mergedClassName = [className, pointerClassName].filter(Boolean).join(' ') || undefined
-  const pointerStyle =
-    pointerNone ? ({ pointerEvents: 'none' } as unknown as ViewStyle) : undefined
+  const pointerStyle = pointerNone ? ({ pointerEvents: 'none' } as unknown as ViewStyle) : undefined
   const mergedStyle = merged(p.style, VIEW_BASE, mergedClassName, pointerStyle)
   // 2026-12-14 纯色化后顶栏/底栏/弹层都是不透明卡面,不再产生玻璃底色或 backdropFilter,
   // 原先给"玻璃面节点补 0.92 实底"的探测分支(isGlassSurface + .rn-glass-surface)随之删除。
@@ -471,8 +470,9 @@ function ViewInner(props: RNCompatProps, ref: ForwardedRef<ViewInstance>) {
       className={mergedClassName}
       style={toTaroStyle(mergedStyle)}
       id={probeId}
-      ariaRole={p.accessibilityRole as never}
-      ariaLabel={p.accessibilityLabel}
+      ariaRole={(p.ariaRole ?? p.accessibilityRole ?? p.role) as never}
+      ariaLabel={(p.ariaLabel ?? p.accessibilityLabel ?? p['aria-label']) as string | undefined}
+      hoverClass={typeof p.hoverClass === 'string' ? p.hoverClass : undefined}
       onClick={onClick}
       onLongPress={p.onLongPress as EventHandler}
       onTouchStart={p.onTouchStart as TaroViewProps['onTouchStart']}
@@ -544,6 +544,14 @@ export interface PressableProps extends Omit<RNCompatProps, 'style' | 'children'
     | StyleProp<ViewStyle | TextStyle>
     | ((state: PressableStateCallbackType) => StyleProp<ViewStyle | TextStyle>)
   children?: ReactNode | ((state: PressableStateCallbackType) => ReactNode)
+  /** Taro 事件/无障碍/按压反馈透传位:共享 ui-native Button 在小程序宿主接收本地调用形态 */
+  onClick?: NonNullable<ComponentProps<typeof TaroView>['onClick']>
+  ariaLabel?: string
+  ariaRole?: string
+  role?: string
+  'aria-label'?: string
+  'aria-checked'?: boolean
+  hoverClass?: string
   /**
    * ref 位:RN 的 Pressable 是 forwardRef 组件,ui-native 的 Tappable 正按
    * `forwardRef<ComponentRef<typeof Pressable>>` 派生 ref 类型。本层的 Pressable 是普通函数组件,
@@ -789,7 +797,10 @@ function ScrollViewInner(props: RNBaseProps, ref: ForwardedRef<ScrollViewHandle>
       userScrollRef.current?.(rnEvent as never)
       if (momentumRef.current) {
         if (momentumTimer.current) clearTimeout(momentumTimer.current)
-        momentumTimer.current = setTimeout(() => momentumRef.current?.(lastScrollEvent.current), 120)
+        momentumTimer.current = setTimeout(
+          () => momentumRef.current?.(lastScrollEvent.current),
+          120,
+        )
       }
     }
   }
@@ -952,7 +963,9 @@ function ScrollViewInner(props: RNBaseProps, ref: ForwardedRef<ScrollViewHandle>
       {...(typeof scrollLeft === 'number' ? { scrollLeft } : null)}
       {...(typeof scrollWithAnimation === 'boolean' ? { scrollWithAnimation } : null)}
       // SectionList 的 scrollToLocation 翻译成 Taro 的 scrollIntoView(id 定位)
-      {...(typeof props.scrollIntoView === 'string' ? { scrollIntoView: props.scrollIntoView } : null)}
+      {...(typeof props.scrollIntoView === 'string'
+        ? { scrollIntoView: props.scrollIntoView }
+        : null)}
       showScrollbar={showScrollbar}
       refresherEnabled={rc?.enabled === true}
       refresherTriggered={rc?.refreshing === true}
@@ -1568,7 +1581,6 @@ export function ImageBackground(props: RNBaseProps) {
 }
 
 export { PanResponder } from './pan-responder'
-
 
 export const NativeModules: Record<string, unknown> = {}
 export const DevSettings = {

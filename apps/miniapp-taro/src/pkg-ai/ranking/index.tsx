@@ -14,7 +14,7 @@ import ThemeRoot from '@/components/ThemeRoot'
 // 屏幕状态四件套的小程序镜像件(对齐 RN 端 packages/app/src/components/ScreenStates.tsx)
 import { EmptyState, ErrorState, ScreenSkeleton } from '@/components/ScreenStates.taro'
 import { WEB_BASE_URL } from '@/constants/web-portal'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 
 /** AI 工具榜单条目(后端字段命名不统一,pick 函数兼容多命名) */
 interface ToolItem {

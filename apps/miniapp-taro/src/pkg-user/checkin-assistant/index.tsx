@@ -15,7 +15,7 @@ import { CHECKIN_PLATFORMS } from '@ihui/types'
 // 组件自身只在存在 platform==='workbuddy' 账号时渲染,页面只负责挂载。
 import WorkbuddyTaskSection from './WorkbuddyTaskSection'
 import { onToast } from '@/host/on-toast'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 import { rpx } from '@/utils/rpx'
 
 const PLATFORMS = CHECKIN_PLATFORMS

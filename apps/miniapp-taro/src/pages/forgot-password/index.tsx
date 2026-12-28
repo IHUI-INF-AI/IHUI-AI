@@ -17,7 +17,7 @@ import ThemeRoot from '@/components/ThemeRoot'
 import BackChevron from '@/components/BackChevron'
 import './index.css'
 import { onToast } from '@/host/on-toast'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 
 /**
  * 找回密码页 — 视觉对齐 RN SharedChangePwdScreen(2026-09-08 样式迁移)
@@ -170,7 +170,8 @@ export default function ForgotPassword() {
                       onInput={(e) => setCode(e.detail.value)}
                     />
                   </View>
-                  <Button variant="bare"
+                  <Button
+                    variant="bare"
                     className={`fp-codebtn ${codeBtnDisabled ? 'fp-codebtn-disabled' : ''}`}
                     hoverClass="opacity-60"
                     onClick={sendCode}
@@ -241,13 +242,19 @@ export default function ForgotPassword() {
               /* back-label-exempt: 步骤回退文字链接,非页头返回键 until 2026-12-31 */
               <Button
                 variant="ghost"
-                style={{ height: 'auto', padding: 0 }} hoverClass="opacity-60" onClick={() => setStep(1)}>
+                style={{ height: 'auto', padding: 0 }}
+                hoverClass="opacity-60"
+                onClick={() => setStep(1)}
+              >
                 <Text className="back-link">{t('forgot.back')}</Text>
               </Button>
             ) : (
               <Button
                 variant="ghost"
-                style={{ height: 'auto', padding: 0 }} hoverClass="opacity-60" onClick={backToLogin}>
+                style={{ height: 'auto', padding: 0 }}
+                hoverClass="opacity-60"
+                onClick={backToLogin}
+              >
                 <Text className="back-link">{t('forgot.backLogin')}</Text>
               </Button>
             )}

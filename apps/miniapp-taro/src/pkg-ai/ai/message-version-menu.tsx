@@ -23,7 +23,7 @@ import {
   versionFamilyPosition,
   type VersionFamilyMessage,
 } from '@ihui/shared/chat/message-version-family'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 
 /** 切换器需要读正文摘要与 role,消息形状取共享族判定的超集 */
 interface VersionMenuMessage extends VersionFamilyMessage {

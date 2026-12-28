@@ -5,7 +5,7 @@
 import { useI18n } from '@/i18n'
 import { View, Text, ScrollView, Image } from '@tarojs/components'
 import LineIcon from '@/components/LineIcon'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 import { useCallback } from 'react'
 import { formatDateByTemplate } from '@ihui/shared'
 import DrawerComponent from './DrawerComponent'
@@ -119,7 +119,8 @@ export default function MaterialPopup({
             {isImageTab ? (
               <View className="grid grid-cols-3 gap-sm">
                 {items.map((item) => (
-                  <Button variant="bare"
+                  <Button
+                    variant="bare"
                     key={item.id}
                     /* weapp 端不支持 CSS :active,active:opacity-80 为死样式,精确翻译为 hoverClass */
                     className={`relative aspect-square rounded-md overflow-hidden bg-muted ${selectedId === item.id ? 'ring-2 ring-line-selected' : ''}`}
@@ -144,7 +145,8 @@ export default function MaterialPopup({
             ) : (
               <View>
                 {items.map((item) => (
-                  <Button variant="bare"
+                  <Button
+                    variant="bare"
                     key={item.id}
                     className={`flex p-md mb-sm rounded-md ${selectedId === item.id ? 'bg-primary/10 border border-line-selected' : 'bg-muted'}`}
                     onClick={() => onSelect?.(item)}

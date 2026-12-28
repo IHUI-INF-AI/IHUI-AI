@@ -4,7 +4,8 @@
 
 import { useI18n } from '@/i18n'
 import { logger } from '@/utils/logger'
-import { View, Text, Button, Image } from '@tarojs/components'
+import { View, Text, Image } from '@tarojs/components'
+import OpenTypeButton from '@/components/OpenTypeButton'
 import { FocusTextarea } from '@/components/FocusField'
 import LineIcon from '@/components/LineIcon'
 import Taro, { useDidShow, useRouter, useShareAppMessage } from '@tarojs/taro'
@@ -15,7 +16,7 @@ import { formatAiMessageTime as fmtTime } from './format-time'
 import { safeDecodeURIComponent } from '@ihui/shared'
 import ThemeRoot from '@/components/ThemeRoot'
 import { onToast } from '@/host/on-toast'
-import SharedButton from '@/components/Button'
+import { Button as SharedButton } from '@ihui/ui-native'
 
 interface HistoryItem {
   id: string
@@ -62,7 +63,6 @@ function saveFavorites(set: Set<string>): void {
     // ignore
   }
 }
-
 
 export default function ImagePage() {
   const { t, tList } = useI18n()
@@ -172,19 +172,21 @@ export default function ImagePage() {
       )}
       {result ? (
         <View className="flex gap-[16rpx] px-[32rpx] pb-[16rpx]">
-          <Button
+          <OpenTypeButton
             className="flex-1 text-label rounded-md h-[80rpx] leading-[80rpx] border border-line-container bg-transparent text-muted-foreground"
             onClick={onDownload}
           >
             {t('ai.image.download')}
-          </Button>
-          <Button
+          </OpenTypeButton>
+          <OpenTypeButton
             className="flex-1 text-label rounded-md h-[80rpx] leading-[80rpx] border border-line-container bg-transparent text-muted-foreground"
             openType="share"
           >
             {t('ai.image.share')}
-          </Button>
-          <Button
+          </OpenTypeButton>
+          <SharedButton
+            variant="bare"
+            hoverClass="opacity-60"
             className={`flex-1 text-label rounded-md h-[80rpx] leading-[80rpx] ${
               isFavorited
                 ? 'bg-cta text-cta-foreground'
@@ -193,7 +195,7 @@ export default function ImagePage() {
             onClick={onToggleFavorite}
           >
             {isFavorited ? t('ai.image.favorited') : t('ai.image.favorite')}
-          </Button>
+          </SharedButton>
         </View>
       ) : null}
       {!result ? (
@@ -263,13 +265,15 @@ export default function ImagePage() {
             ))}
           </View>
         ) : null}
-        <Button
+        <SharedButton
+          variant="bare"
+          hoverClass="opacity-60"
           className="bg-[var(--color-cta)] text-[var(--color-cta-foreground)] rounded-md text-badge font-medium mt-[32rpx] w-full h-[88rpx] leading-[88rpx] disabled:opacity-60"
           onClick={onGenerate}
           disabled={!prompt || loading}
         >
           {loading ? t('ai.image.generating') : t('ai.image.generate')}
-        </Button>
+        </SharedButton>
       </View>
 
       <View className="mx-[24rpx] mt-[24rpx] mb-[48rpx] bg-card rounded-lg p-[24rpx]">

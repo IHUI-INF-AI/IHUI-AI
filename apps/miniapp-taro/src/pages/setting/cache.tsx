@@ -4,7 +4,7 @@
 
 import { useI18n } from '@/i18n'
 import { logger } from '@/utils/logger'
-import { View, Text, Button } from '@tarojs/components'
+import { View, Text } from '@tarojs/components'
 import Taro, { useDidShow } from '@tarojs/taro'
 import { useState, useCallback } from 'react'
 import { clearCache } from '@/api'
@@ -12,7 +12,7 @@ import ThemeRoot from '@/components/ThemeRoot'
 import LineIcon from '@/components/LineIcon'
 import { onToast } from '@/host/on-toast'
 import { KEEP_KEYS_ON_CLEAR } from '@/constants/storage'
-import SharedButton from '@/components/Button'
+import { Button as SharedButton } from '@ihui/ui-native'
 
 const IMAGE_KEYS = ['ihui_image_history', 'ihui_image_favorites']
 const FILE_KEYS = ['ihui_video_history', 'ihui_sso_code']
@@ -184,7 +184,9 @@ export default function CachePage() {
         {/* 清空按钮对齐 RN NotificationSettingsScreen saveBtn: 高 50dp→100rpx + 圆角 12dp→24rpx
             + brand(--color-primary)底;文字 16dp→32rpx semibold;
             文字色用 --color-primary-foreground 修正 RN surface.light 在暗色 brand 白底下不可读 */}
-        <Button
+        <SharedButton
+          variant="bare"
+          hoverClass="opacity-60"
           className="mx-[20rpx] mt-[32rpx] flex h-[100rpx] items-center justify-center rounded-md bg-primary text-title font-semibold disabled:opacity-60"
           style={{ color: 'var(--color-primary-foreground)' }}
           onClick={onClearAll}
@@ -192,7 +194,7 @@ export default function CachePage() {
           loading={clearing}
         >
           {t('setting.cache.clearAll')}
-        </Button>
+        </SharedButton>
 
         {/* 提示文字对齐 RN versionText: 12dp→24rpx + text.tertiary + 居中;marginTop 4dp→8rpx */}
         <View className="mx-[20rpx] mt-[32rpx]">

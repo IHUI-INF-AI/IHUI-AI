@@ -7,7 +7,8 @@
  * 同一接口 POST /api/image-gen/generate；生成历史/模板页的「去生成」都落到本页。
  */
 import { useState } from 'react'
-import { Button, Image, ScrollView, Text, Textarea, View } from '@tarojs/components'
+import { Image, ScrollView, Text, Textarea, View } from '@tarojs/components'
+import { Button as SharedButton } from '@ihui/ui-native'
 
 import { generateImage } from '@ihui/api-client'
 import { toFriendlyOr } from '@ihui/shared/utils'
@@ -87,17 +88,21 @@ export default function ImageGenCreatePage() {
           />
           <View className="image-gen-create-chips">
             {SIZES.map((item) => (
-              <Button
+              <SharedButton
+                variant="bare"
+                hoverClass="opacity-60"
                 key={item.value}
                 className={`image-gen-create-chip${size === item.value ? ' active' : ''}`}
                 onClick={() => setSize(item.value)}
               >
                 {tt(item.labelKey, item.fallback)}
-              </Button>
+              </SharedButton>
             ))}
           </View>
           {error ? <Text className="image-gen-create-error">{error}</Text> : null}
-          <Button
+          <SharedButton
+            variant="bare"
+            hoverClass="opacity-60"
             className="image-gen-create-primary"
             disabled={generating}
             loading={generating}
@@ -106,11 +111,13 @@ export default function ImageGenCreatePage() {
             {generating
               ? tt('imageGen.generating', '生成中…')
               : tt('imageGen.generate', '开始生成')}
-          </Button>
+          </SharedButton>
           {resultUrl ? (
             <View className="image-gen-create-result">
               <Image className="image-gen-create-image" src={resultUrl} mode="widthFix" />
-              <Button
+              <SharedButton
+                variant="bare"
+                hoverClass="opacity-60"
                 className="image-gen-create-secondary"
                 disabled={saving}
                 onClick={() => void onSave()}
@@ -118,7 +125,7 @@ export default function ImageGenCreatePage() {
                 {saving
                   ? tt('imageGen.saving', '保存中…')
                   : tt('imageGen.saveToAlbum', '保存到相册')}
-              </Button>
+              </SharedButton>
             </View>
           ) : null}
         </View>

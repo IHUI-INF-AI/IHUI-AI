@@ -32,7 +32,14 @@ import {
   shouldSubmitOnEnter,
   type CompositionLatch,
 } from '@ihui/shared/chat/enter-submit'
-import { Button, Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@ihui/ui-react'
+import {
+  Button,
+  Textarea,
+  Tooltip,
+  TooltipTrigger,
+  TooltipContent,
+  TooltipProvider,
+} from '@ihui/ui-react'
 import { useI18n } from '../../../src/i18n'
 import { PlanStepsView, enumLabel, makeToolTranslate, toolDisplayName } from './MessageContent'
 
@@ -288,7 +295,8 @@ export function AgentRuntimePanel({ agentId }: AgentRuntimePanelProps) {
           <span>{getStatusText(status)}</span>
         </span>
         <span className="flex-1" />
-        <Button variant="bare"
+        <Button
+          variant="bare"
           type="button"
           className="h-auto gap-0 bg-transparent border border-line-container rounded-md px-2 py-1 text-xs cursor-pointer text-muted-foreground shrink-0"
           onClick={handleClear}
@@ -334,7 +342,8 @@ export function AgentRuntimePanel({ agentId }: AgentRuntimePanelProps) {
             </div>
             {/* W6:审批按钮。缺 approvalId 时降级只读并给出提示 */}
             <div className="flex items-center gap-1.5 mt-2">
-              <Button variant="bare"
+              <Button
+                variant="bare"
                 type="button"
                 className="h-auto gap-0 bg-cta text-cta-foreground border-none rounded-md px-2.5 py-1 text-xs font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 onClick={() => void handleApproval('approve')}
@@ -347,7 +356,8 @@ export function AgentRuntimePanel({ agentId }: AgentRuntimePanelProps) {
               >
                 {t('agent.approve')}
               </Button>
-              <Button variant="bare"
+              <Button
+                variant="bare"
                 type="button"
                 className="h-auto gap-0 bg-destructive text-white border-none rounded-md px-2.5 py-1 text-xs font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 onClick={() => void handleApproval('reject')}
@@ -401,7 +411,7 @@ export function AgentRuntimePanel({ agentId }: AgentRuntimePanelProps) {
       </div>
 
       <div className="flex gap-1.5 items-stretch">
-        <textarea
+        <Textarea
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {
@@ -444,7 +454,8 @@ export function AgentRuntimePanel({ agentId }: AgentRuntimePanelProps) {
           data-testid="agent-runtime-input"
         />
         {status === 'running' ? (
-          <Button variant="bare"
+          <Button
+            variant="bare"
             type="button"
             className="h-auto gap-0 bg-destructive text-white border-none rounded-md px-3.5 py-1.5 text-xs font-medium cursor-pointer shrink-0 self-stretch"
             onClick={handleStop}
@@ -453,7 +464,8 @@ export function AgentRuntimePanel({ agentId }: AgentRuntimePanelProps) {
             {t('agent.stop')}
           </Button>
         ) : (
-          <Button variant="bare"
+          <Button
+            variant="bare"
             type="button"
             className="h-auto gap-0 bg-cta text-cta-foreground border-none rounded-md px-3.5 py-1.5 text-xs font-medium cursor-pointer shrink-0 self-stretch"
             onClick={handleSend}

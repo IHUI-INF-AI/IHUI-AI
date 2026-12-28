@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useI18n } from '@/i18n'
-import { View, Text, Button } from '@tarojs/components'
+import { View, Text } from '@tarojs/components'
 import Taro, { useDidShow, usePullDownRefresh } from '@tarojs/taro'
 import { useState, useCallback, useRef } from 'react'
 import { claimAvailableCoupon, getAvailableCoupons } from '@/api'
@@ -11,7 +11,7 @@ import { logger } from '@/utils/logger'
 import ThemeRoot from '@/components/ThemeRoot'
 import EmptyState from '@/components/EmptyState'
 import { onToast } from '@/host/on-toast'
-import SharedButton from '@/components/Button'
+import { Button as SharedButton } from '@ihui/ui-native'
 
 interface Coupon {
   id: string
@@ -101,10 +101,7 @@ export default function CouponListPage() {
         ) : list.length ? (
           <View className="flex flex-col gap-[16rpx]">
             {list.map((c) => (
-              <View
-                key={c.id}
-                className="flex bg-card rounded-lg overflow-hidden"
-              >
+              <View key={c.id} className="flex bg-card rounded-lg overflow-hidden">
                 <View className="w-[192rpx] bg-[var(--color-success-light)] flex flex-col items-center justify-center py-[32rpx]">
                   <View className="flex items-baseline">
                     <Text className="text-headline text-[var(--color-success)]">{c.amount}</Text>
@@ -126,12 +123,14 @@ export default function CouponListPage() {
                   <Text className="block mt-[8rpx] text-caption text-[var(--color-text-tertiary)]">
                     {tt('member.couponList.expireText', '有效期至 {time}', { time: c.expireTime })}
                   </Text>
-                  <Button
+                  <SharedButton
+                    variant="bare"
+                    hoverClass="opacity-60"
                     className="self-end mt-[16rpx] text-label text-cta-foreground bg-cta rounded-md px-[28rpx] leading-[56rpx]"
                     onClick={() => onReceive(c.id)}
                   >
                     {tt('member.couponList.receive', '立即领取')}
-                  </Button>
+                  </SharedButton>
                 </View>
               </View>
             ))}

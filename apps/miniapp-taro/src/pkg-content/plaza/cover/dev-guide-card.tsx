@@ -5,7 +5,7 @@
 // 部分收敛保留段:未开发者引导卡(RN 共享屏无对应实现,留页内;与 header CTA 语义重复,
 // 按用户裁决"重复段,建议后续由 RN 决定是否补",本批不迁、不新造 RN 功能)。
 import { View, Text } from '@tarojs/components'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 
 interface DevGuideCardProps {
   title: string
@@ -21,7 +21,8 @@ export default function DevGuideCard({ title, description, ctaLabel, onPress }: 
       <Text className="block text-body leading-[38rpx] text-[var(--color-text-tertiary)]">
         {description}
       </Text>
-      <Button variant="bare"
+      <Button
+        variant="bare"
         className="flex items-center justify-center py-[30rpx] bg-[var(--color-brand)] rounded-md"
         onClick={onPress}
         hoverClass="opacity-60"

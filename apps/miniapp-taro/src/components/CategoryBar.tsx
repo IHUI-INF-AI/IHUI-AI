@@ -4,7 +4,7 @@
 
 import { ScrollView, View, Text, Image } from '@tarojs/components'
 import './CategoryBar.css'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 
 /**
  * 统一分类条 —— web `@ihui/ui-react` CategoryBar 与 RN `CategoryInlineBar` 的 Taro 同形实现。
@@ -54,7 +54,8 @@ export default function CategoryBar({ items, value, onChange, className }: Categ
         {items.map((item) => {
           const active = item.id === value
           return (
-            <Button variant="bare"
+            <Button
+              variant="bare"
               key={item.id}
               className={`category-bar__item${active ? ' category-bar__item--active' : ''}`}
               onClick={() => onChange(item.id)}

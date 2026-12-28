@@ -36,7 +36,7 @@ import {
 import * as api from '@/api'
 import LineIcon from '@/components/LineIcon'
 import { toFriendlyOr } from '@ihui/shared/utils'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 
 /** 最小账号形态(只取本区块要用的字段,不耦合页面完整类型)。 */
 interface TaskSectionAccount {

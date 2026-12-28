@@ -11,7 +11,7 @@
  * 催费订阅消息跳转页 = /pkg-user/bill/index(本页)。
  */
 
-import { View, Text, Button } from '@tarojs/components'
+import { View, Text } from '@tarojs/components'
 import Taro, { usePullDownRefresh } from '@tarojs/taro'
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import type { AnyPayParams } from '@ihui/types'
@@ -19,7 +19,7 @@ import { get } from '@/utils/api-bridge'
 import { wechatPay } from '@/api'
 import { useAuthReadyGate } from '@/hooks/use-auth-ready-gate'
 import EmptyState from '@/components/EmptyState'
-import SharedButton from '@/components/Button'
+import { Button as SharedButton } from '@ihui/ui-native'
 import { requestWxPayment } from '@/utils/pay'
 import { requestPushSubscription } from '@/utils/push-init'
 import ThemeRoot from '@/components/ThemeRoot'
@@ -238,7 +238,8 @@ export default function Bill() {
               {tt('bill.wxSubscribeDesc', '订阅后欠费催缴将推送到微信')}
             </Text>
           </View>
-          <SharedButton variant="bare"
+          <SharedButton
+            variant="bare"
             className="shrink-0 rounded-md bg-[var(--color-surface-light)] px-[28rpx] py-[12rpx]"
             hoverClass="opacity-60"
             onClick={() => void onSubscribe()}
@@ -264,10 +265,7 @@ export default function Bill() {
                 ? Math.max(0, ...ledger.schedules.map((s) => s.overdueDays))
                 : 0
               return (
-                <View
-                  key={item.id}
-                  className="mb-[20rpx] rounded-lg bg-card p-[24rpx]"
-                >
+                <View key={item.id} className="mb-[20rpx] rounded-lg bg-card p-[24rpx]">
                   <View className="flex items-center justify-between gap-[16rpx]">
                     <Text className="flex-1 truncate text-title font-semibold text-foreground">
                       {item.className}
@@ -382,13 +380,14 @@ export default function Bill() {
 
         {/* 底部说明 */}
         <View className="mt-[32rpx] px-[40rpx] text-center">
-          <Button
-            className="h-[72rpx] rounded-md text-body-sm leading-[72rpx]" /* 控件档 md(6px):项目不允许胶囊 */
-            plain
+          <SharedButton
+            variant="bare"
+            className="h-[72rpx] rounded-md border border-line-container text-body-sm leading-[72rpx] text-foreground"
+            hoverClass="opacity-60"
             onClick={() => void onSubscribe()}
           >
             {tt('bill.enableArrearsRemind', '开启欠费提醒')}
-          </Button>
+          </SharedButton>
         </View>
       </View>
     </ThemeRoot>

@@ -20,7 +20,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@tarojs/taro', () => ({ default: { showToast: vi.fn() } }))
 vi.mock('@/i18n', () => ({ useI18n: () => ({ t: (k: string) => `«${k}»` }) }))
-vi.mock('@/components/Button', () => ({
+vi.mock('@ihui/ui-native', () => ({
   Button: (props: { children?: ReactNode; loading?: boolean }) =>
     createElement('button', { 'data-loading': props.loading ? '1' : '0' }, props.children),
 }))

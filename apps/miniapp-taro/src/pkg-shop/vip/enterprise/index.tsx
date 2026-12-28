@@ -8,7 +8,8 @@
  */
 import { useState } from 'react'
 import Taro from '@tarojs/taro'
-import { Button, Input, ScrollView, Text, Textarea, View } from '@tarojs/components'
+import { Input, ScrollView, Text, Textarea, View } from '@tarojs/components'
+import { Button as SharedButton } from '@ihui/ui-native'
 
 import { fetchApi } from '@ihui/api-client'
 import { taroGeometry } from '@ihui/design-tokens'
@@ -67,11 +68,16 @@ export default function VipEnterprisePage() {
       <ScrollView className="vip-enterprise-page" scrollY>
         <View className="vip-enterprise-body">
           <Text className="vip-enterprise-lead">
-            {tt('vipService.enterpriseLead', '告诉我们团队规模和需求，顾问会按席位给出企业版方案。')}
+            {tt(
+              'vipService.enterpriseLead',
+              '告诉我们团队规模和需求，顾问会按席位给出企业版方案。',
+            )}
           </Text>
 
           <View className="vip-enterprise-field">
-            <Text className="vip-enterprise-label">{tt('vipService.company', '公司 / 团队名称')}</Text>
+            <Text className="vip-enterprise-label">
+              {tt('vipService.company', '公司 / 团队名称')}
+            </Text>
             <Input
               className="vip-enterprise-input"
               value={company}
@@ -123,7 +129,9 @@ export default function VipEnterprisePage() {
             <View className="vip-enterprise-done">
               <Text className="vip-enterprise-done-text">{done}</Text>
               {/* back-label-exempt: 提交成功后的返回按钮，不是页头返回导航 */}
-              <Button
+              <SharedButton
+                variant="bare"
+                hoverClass="opacity-60"
                 className="vip-enterprise-secondary"
                 onClick={() => {
                   if (Taro.getCurrentPages().length > 1) void Taro.navigateBack({ delta: 1 })
@@ -145,12 +153,19 @@ export default function VipEnterprisePage() {
                   />
                   <Text>{tt('common.back', '返回')}</Text>
                 </View>
-              </Button>
+              </SharedButton>
             </View>
           ) : (
-            <Button className="vip-enterprise-submit" disabled={busy} loading={busy} onClick={() => void submit()}>
+            <SharedButton
+              variant="bare"
+              hoverClass="opacity-60"
+              className="vip-enterprise-submit"
+              disabled={busy}
+              loading={busy}
+              onClick={() => void submit()}
+            >
               {busy ? tt('common.submitting', '提交中…') : tt('vipService.submit', '提交咨询')}
-            </Button>
+            </SharedButton>
           )}
         </View>
       </ScrollView>

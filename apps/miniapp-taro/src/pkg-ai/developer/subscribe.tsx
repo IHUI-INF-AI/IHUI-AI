@@ -4,7 +4,7 @@
 
 import { useTt, useI18n } from '@/i18n'
 import { logger } from '@/utils/logger'
-import { View, Text, Image, Button, Switch } from '@tarojs/components'
+import { View, Text, Image, Switch } from '@tarojs/components'
 import Taro, { useDidShow, useRouter } from '@tarojs/taro'
 import { useState, useCallback } from 'react'
 import { get, post } from '@/api'
@@ -13,7 +13,7 @@ import EmptyState from '@/components/EmptyState'
 import { getRnTokens } from '@ihui/design-tokens'
 import { useAppTheme } from '@/lib/theme'
 import { onToast } from '@/host/on-toast'
-import SharedButton from '@/components/Button'
+import { Button as SharedButton } from '@ihui/ui-native'
 
 interface DevInfo {
   id: string
@@ -196,7 +196,9 @@ export default function DeveloperSubscribePage() {
               {dev.bio || tt('developer.subscribe.bioDefault', '暂无简介')}
             </Text>
           </View>
-          <Button
+          <SharedButton
+            variant="bare"
+            hoverClass="opacity-60"
             className={`flex-shrink-0 px-[28rpx] h-[56rpx] leading-[56rpx] text-body-sm font-semibold rounded-md border-none disabled:opacity-60 ${dev.subscribed ? 'bg-[var(--color-muted)] text-muted-foreground' : 'bg-cta text-cta-foreground'}`}
             disabled={subscribing}
             onClick={toggleSubscribe}
@@ -204,7 +206,7 @@ export default function DeveloperSubscribePage() {
             {dev.subscribed
               ? tt('developer.subscribe.subscribedBtn', '已关注')
               : tt('developer.subscribe.subscribeBtn', '+ 关注')}
-          </Button>
+          </SharedButton>
         </View>
 
         {/* 统计行 — 对齐 RN statRow(bg card/radius rpx(16)/py rpx(24)/value 16 600/label 12 tertiary) */}
@@ -264,7 +266,8 @@ export default function DeveloperSubscribePage() {
                       {m.description || tt('developer.subscribe.noDesc', '暂无描述')}
                     </Text>
                   </View>
-                  <SharedButton variant="bare"
+                  <SharedButton
+                    variant="bare"
                     className="flex-shrink-0 px-[24rpx] py-[12rpx] text-label font-medium text-[var(--color-brand-accent-deep)] border-[length:2rpx] border-line-selected rounded-md"
                     onClick={() => handleUseModel(m)}
                     hoverClass="opacity-60"
@@ -334,12 +337,14 @@ export default function DeveloperSubscribePage() {
         </View>
 
         {/* 底部动作条 — 对齐 RN footerBar/footerBtn(brand 底/radius rpx(44)/text 16 600) */}
-        <Button
+        <SharedButton
+          variant="bare"
+          hoverClass="opacity-60"
           className="h-[88rpx] leading-[88rpx] text-title font-semibold text-cta-foreground bg-cta rounded-md border-none" /* 订阅按钮是控件 ⇒ control 档 sm(项目不允许胶囊) */
           onClick={contactDev}
         >
           {tt('developer.subscribe.contact', '联系开发者')}
-        </Button>
+        </SharedButton>
 
         {loading && (
           <Text className="block text-center text-body text-muted-foreground py-[40rpx]">

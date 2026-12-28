@@ -18,7 +18,7 @@ import { PlazaScreen } from '@ihui/rn-app/features/plaza/PlazaScreen'
 import { useUserStore } from '@/stores/user'
 import type { PlazaItem } from '@ihui/types'
 import './index.css'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 
 const PAGE_SIZE = 10
 
@@ -168,7 +168,8 @@ export default function PlazaIndex() {
                 onClick: () => setShowSearch((v) => !v),
               },
             ].map((action) => (
-              <Button variant="bare"
+              <Button
+                variant="bare"
                 key={action.id}
                 className="pza-nav-btn"
                 hoverClass="opacity-60"

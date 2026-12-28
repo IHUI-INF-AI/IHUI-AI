@@ -21,7 +21,7 @@ import LineIcon from '@/components/LineIcon'
 import { EmptyState, ScreenSkeleton } from '@/components/ScreenStates.taro'
 import { onToast } from '@/host/on-toast'
 import { resolveAvatarUrl } from '@/utils/web-asset-url'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 
 // 智能体小类(对齐原 category() 返回的 modelTypes)
 interface ModelType {

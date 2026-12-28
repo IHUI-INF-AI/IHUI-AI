@@ -55,7 +55,7 @@ vi.mock('@/components/ThemeRoot', () => {
     createElement('div', { 'data-theme-root': '' }, props.children)
   return { default: ThemeRoot }
 })
-vi.mock('@/components/Button', () => {
+vi.mock('@ihui/ui-native', () => {
   const Button = (props: {
     children?: ReactNode
     disabled?: boolean
@@ -70,7 +70,7 @@ vi.mock('@/components/Button', () => {
       },
       props.children,
     )
-  return { default: Button, Button }
+  return { Button }
 })
 const mockGet = vi.fn()
 const mockPost = vi.fn()

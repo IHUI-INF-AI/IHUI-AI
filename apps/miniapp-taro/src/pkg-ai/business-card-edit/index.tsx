@@ -11,7 +11,8 @@ import { BUSINESS_CARD_TEMPLATES } from '@ihui/types'
 import { asString as textOf } from '@ihui/shared/utils/trim-string'
 import { updateFieldValue } from '@ihui/shared/utils/form-field'
 import { useEffect, useState } from 'react'
-import { View, Text, Picker, Button } from '@tarojs/components'
+import { View, Text, Picker } from '@tarojs/components'
+import { Button as SharedButton } from '@ihui/ui-native'
 import { FocusInput, FocusTextarea } from '@/components/FocusField'
 import Taro, { useRouter } from '@tarojs/taro'
 import * as api from '@/api'
@@ -267,7 +268,11 @@ export default function BusinessCardEditPage() {
                 range={templateLabels}
                 value={templateIndex}
                 onChange={(e) =>
-                  updateFieldValue(setForm, 'template', TEMPLATE_VALUES[Number(e.detail.value)] ?? 'minimal')
+                  updateFieldValue(
+                    setForm,
+                    'template',
+                    TEMPLATE_VALUES[Number(e.detail.value)] ?? 'minimal',
+                  )
                 }
               >
                 <View className="h-xl ui-control rounded-md border border-line-container px-md flex items-center text-body bg-card">
@@ -276,14 +281,16 @@ export default function BusinessCardEditPage() {
               </Picker>
             </View>
 
-            <Button
+            <SharedButton
+              variant="bare"
+              hoverClass="opacity-60"
               className="h-xl rounded-md bg-cta text-cta-foreground text-title"
               loading={saving}
               disabled={saving}
               onClick={() => void onSave()}
             >
               {t('businessCardEditor.save')}
-            </Button>
+            </SharedButton>
           </View>
         )}
       </View>

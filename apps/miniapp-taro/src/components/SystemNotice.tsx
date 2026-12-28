@@ -5,7 +5,7 @@
 import { useTt, type TtFn } from '@/i18n'
 import EmptyState from '@/components/EmptyState'
 import { View, Text, Image } from '@tarojs/components'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 
 export interface SystemNoticeItem {
   id: string
@@ -48,7 +48,8 @@ export default function SystemNotice({ list, onClick }: SystemNoticeProps) {
   return (
     <View className="px-md py-sm">
       {list.map((item) => (
-        <Button variant="bare"
+        <Button
+          variant="bare"
           key={item.id}
           className="flex bg-card rounded-md p-md mb-sm items-start justify-start"
           onClick={() => onClick?.(item)}

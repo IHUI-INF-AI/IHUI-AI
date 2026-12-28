@@ -5,28 +5,66 @@
 // 平台独占:小程序无 WebAuthn —— Passkey 入口只留在 web,本组件不出现该入口(G-874 / AGENTS §9)。
 
 import { toFriendlyOr } from '@ihui/shared/utils'
-import { useTt } from '@/i18n';
+import { useTt } from '@/i18n'
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react'
 
-import Taro from '@tarojs/taro';
+import Taro from '@tarojs/taro'
 
-import { View, Text, Image, Button, ScrollView } from '@tarojs/components';
+import { View, Text, Image, ScrollView } from '@tarojs/components'
+import OpenTypeButton from '@/components/OpenTypeButton'
 
-import { FocusInput } from '@/components/FocusField';
+import { FocusInput } from '@/components/FocusField'
 
-import LineIcon from '@/components/LineIcon';
-import SharedButton from '@/components/Button';
+import LineIcon from '@/components/LineIcon'
+import { Button as SharedButton } from '@ihui/ui-native'
 
-import { FONT_WEIGHTS, taroType } from '@ihui/design-tokens';
+import { FONT_WEIGHTS, taroType } from '@ihui/design-tokens'
 
-import { toUnit } from '@/utils/rpx';
+import { toUnit } from '@/utils/rpx'
 
-import { LOGIN_POPUP_AVATAR_BOX_PX, LOGIN_POPUP_AVATAR_HINT_GAP_PX, LOGIN_POPUP_CHANGE_HINT_FONT_PX, LOGIN_POPUP_SECTION_GAP_PX, LOGIN_POPUP_ROW_HEIGHT_PX, LOGIN_POPUP_ROW_PADDING_X_PX, LOGIN_POPUP_BODY_FONT_PX, LOGIN_POPUP_TITLE_FONT_PX, LOGIN_POPUP_PILL_HEIGHT_PX, LOGIN_POPUP_PILL_PADDING_X_PX, LOGIN_POPUP_PILL_FONT_PX, LOGIN_POPUP_BUTTON_HEIGHT_PX, LOGIN_POPUP_BUTTON_FONT_PX, LOGIN_POPUP_CARD_PADDING_X_PX, LOGIN_POPUP_CARD_PADDING_BOTTOM_PX, LOGIN_POPUP_SHEET_PADDING_TOP_PX, LOGIN_POPUP_DRAG_BAR_WIDTH_PX, LOGIN_POPUP_DRAG_BAR_HEIGHT_PX, LOGIN_POPUP_DRAG_BAR_MARGIN_BOTTOM_PX, LOGIN_POPUP_CLOSE_BUTTON_SIZE_PX, LOGIN_POPUP_CLOSE_ICON_FONT_PX, LOGIN_POPUP_CLOSE_INSET_PX, LOGIN_POPUP_TITLE_MARGIN_BOTTOM_PX, LOGIN_POPUP_DESC_MARGIN_BOTTOM_PX, LOGIN_POPUP_ICON_BADGE_SIZE_PX, LOGIN_POPUP_ICON_BADGE_MARGIN_RIGHT_PX, LOGIN_POPUP_ICON_GLYPH_FONT_PX, LOGIN_POPUP_AGREEMENT_FONT_PX, LOGIN_POPUP_AGREEMENT_GAP_PX, LOGIN_POPUP_CHECKBOX_SIZE_PX, LOGIN_POPUP_AGREEMENT_MARK_PX, LOGIN_POPUP_NOTE_FONT_PX, LOGIN_POPUP_NOTE_MARGIN_TOP_PX, LOGIN_POPUP_FOOTER_MARGIN_TOP_PX, LOGIN_POPUP_FOOTER_GAP_PX, LOGIN_POPUP_SECONDARY_BUTTON_MARGIN_BOTTOM_PX } from '@ihui/shared/ui/login-popup-spec';
+import {
+  LOGIN_POPUP_AVATAR_BOX_PX,
+  LOGIN_POPUP_AVATAR_HINT_GAP_PX,
+  LOGIN_POPUP_CHANGE_HINT_FONT_PX,
+  LOGIN_POPUP_SECTION_GAP_PX,
+  LOGIN_POPUP_ROW_HEIGHT_PX,
+  LOGIN_POPUP_ROW_PADDING_X_PX,
+  LOGIN_POPUP_BODY_FONT_PX,
+  LOGIN_POPUP_TITLE_FONT_PX,
+  LOGIN_POPUP_PILL_HEIGHT_PX,
+  LOGIN_POPUP_PILL_PADDING_X_PX,
+  LOGIN_POPUP_PILL_FONT_PX,
+  LOGIN_POPUP_BUTTON_HEIGHT_PX,
+  LOGIN_POPUP_BUTTON_FONT_PX,
+  LOGIN_POPUP_CARD_PADDING_X_PX,
+  LOGIN_POPUP_CARD_PADDING_BOTTOM_PX,
+  LOGIN_POPUP_SHEET_PADDING_TOP_PX,
+  LOGIN_POPUP_DRAG_BAR_WIDTH_PX,
+  LOGIN_POPUP_DRAG_BAR_HEIGHT_PX,
+  LOGIN_POPUP_DRAG_BAR_MARGIN_BOTTOM_PX,
+  LOGIN_POPUP_CLOSE_BUTTON_SIZE_PX,
+  LOGIN_POPUP_CLOSE_ICON_FONT_PX,
+  LOGIN_POPUP_CLOSE_INSET_PX,
+  LOGIN_POPUP_TITLE_MARGIN_BOTTOM_PX,
+  LOGIN_POPUP_DESC_MARGIN_BOTTOM_PX,
+  LOGIN_POPUP_ICON_BADGE_SIZE_PX,
+  LOGIN_POPUP_ICON_BADGE_MARGIN_RIGHT_PX,
+  LOGIN_POPUP_ICON_GLYPH_FONT_PX,
+  LOGIN_POPUP_AGREEMENT_FONT_PX,
+  LOGIN_POPUP_AGREEMENT_GAP_PX,
+  LOGIN_POPUP_CHECKBOX_SIZE_PX,
+  LOGIN_POPUP_AGREEMENT_MARK_PX,
+  LOGIN_POPUP_NOTE_FONT_PX,
+  LOGIN_POPUP_NOTE_MARGIN_TOP_PX,
+  LOGIN_POPUP_FOOTER_MARGIN_TOP_PX,
+  LOGIN_POPUP_FOOTER_GAP_PX,
+  LOGIN_POPUP_SECONDARY_BUTTON_MARGIN_BOTTOM_PX,
+} from '@ihui/shared/ui/login-popup-spec'
 
-import { onToast } from '@/host/on-toast';
+import { onToast } from '@/host/on-toast'
 
-import { setLoginPopupVisible } from '@/lib/login-popup-visibility';
+import { setLoginPopupVisible } from '@/lib/login-popup-visibility'
 
 /**
  * LoginPopUp 登录弹窗 — 对齐 mobile-rn 端底部抽屉形态(2026-11-26 机主定档)。
@@ -230,7 +268,8 @@ export default function LoginPopUp({
           }}
         />
         {/* 右上 × 关闭(矢量 LineIcon,与 RN lucide X 同槽) */}
-        <SharedButton variant="bare"
+        <SharedButton
+          variant="bare"
           className="absolute flex items-center justify-center"
           style={{
             top: toUnit(LOGIN_POPUP_CLOSE_INSET_PX),
@@ -320,7 +359,7 @@ export default function LoginPopUp({
             className="flex flex-col items-center"
             style={{ marginBottom: toUnit(LOGIN_POPUP_SECTION_GAP_PX) }}
           >
-            <Button
+            <OpenTypeButton
               ariaLabel={tt('profileEdit.avatarTip', '点击更换头像')}
               openType="chooseAvatar"
               onChooseAvatar={(e: { detail: { avatarUrl?: string } }) => {
@@ -362,7 +401,7 @@ export default function LoginPopUp({
                   height: toUnit(LOGIN_POPUP_AVATAR_BOX_PX),
                 }}
               />
-            </Button>
+            </OpenTypeButton>
             <Text
               className="text-muted-foreground"
               style={{
@@ -449,7 +488,7 @@ export default function LoginPopUp({
 
           {/* 微信一键登录 Button(openType="getPhoneNumber" 仅微信小程序端生效)。 */}
           {onOneClickLogin ? (
-            <Button
+            <OpenTypeButton
               openType="getPhoneNumber"
               onGetPhoneNumber={async (e) => {
                 if (e.detail.errMsg !== 'getPhoneNumber:ok') {
@@ -488,12 +527,14 @@ export default function LoginPopUp({
               >
                 {tt('login.wechatOneClick', '微信一键登录')}
               </Text>
-            </Button>
+            </OpenTypeButton>
           ) : null}
 
           {/* 网页授权登录(G-957):一行收起入口,点一下由宿主页打开 web 中转页。 */}
           {onWebAuthLogin ? (
-            <SharedButton variant="bare" className="justify-start"
+            <SharedButton
+              variant="bare"
+              className="justify-start"
               style={{ marginBottom: toUnit(LOGIN_POPUP_SECTION_GAP_PX) }}
               onClick={onWebAuthLogin}
               hoverClass="opacity-60"
@@ -529,8 +570,10 @@ export default function LoginPopUp({
                   <View className="login-field">
                     <View className="login-label-row">
                       <Text className="login-label">{tt('login.password', '密码')}</Text>
-                      <SharedButton variant="bare"
-                        className="text-label text-muted-foreground" hoverClass="opacity-60"
+                      <SharedButton
+                        variant="bare"
+                        className="text-label text-muted-foreground"
+                        hoverClass="opacity-60"
                         onClick={() => Taro.navigateTo({ url: '/pages/forgot-password/index' })}
                       >
                         {tt('login.forgotPassword', '忘记密码')}
@@ -546,7 +589,8 @@ export default function LoginPopUp({
                       onInput={(e) => setPwdValue(e.detail.value)}
                     />
                   </View>
-                  <Button
+                  <SharedButton
+                    variant="bare"
                     className="w-full px-lg rounded-md !border-none text-center"
                     style={{
                       paddingTop: 0,
@@ -569,10 +613,9 @@ export default function LoginPopUp({
                       try {
                         await onPasswordLogin(account, password)
                       } catch (e) {
-                        onToast(
-                          toFriendlyOr(e, tt('login.loginFailed', '登录失败,请重试')),
-                          { kind: 'error' },
-                        )
+                        onToast(toFriendlyOr(e, tt('login.loginFailed', '登录失败,请重试')), {
+                          kind: 'error',
+                        })
                       } finally {
                         setPwdSubmitting(false)
                       }
@@ -584,11 +627,13 @@ export default function LoginPopUp({
                     >
                       {pwdSubmitting ? tt('login.logging', '登录中…') : tt('login.login', '登录')}
                     </Text>
-                  </Button>
+                  </SharedButton>
                 </>
               ) : (
-                <SharedButton variant="bare"
-                  className="text-label text-muted-foreground justify-start" hoverClass="opacity-60"
+                <SharedButton
+                  variant="bare"
+                  className="text-label text-muted-foreground justify-start"
+                  hoverClass="opacity-60"
                   style={{
                     lineHeight: toUnit(LOGIN_POPUP_ROW_HEIGHT_PX),
                     fontSize: toUnit(LOGIN_POPUP_NOTE_FONT_PX),
@@ -603,7 +648,8 @@ export default function LoginPopUp({
 
           {/* 用户协议勾选(受控;传入 onAgreeChange 才渲染)。勾选框内用矢量 LineIcon check。 */}
           {onAgreeChange ? (
-            <SharedButton variant="bare"
+            <SharedButton
+              variant="bare"
               className="w-full flex items-center justify-center"
               style={{
                 marginBottom: toUnit(LOGIN_POPUP_SECTION_GAP_PX),

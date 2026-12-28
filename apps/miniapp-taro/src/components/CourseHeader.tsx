@@ -6,7 +6,7 @@ import { useTt } from '@/i18n'
 import { View, Text, Image } from '@tarojs/components'
 import LineIcon from '@/components/LineIcon'
 import { bspappUrl } from '@/constants/icon-urls'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 
 export interface CourseHeaderData {
   title: string
@@ -50,7 +50,12 @@ export default function CourseHeader({ data = { title: '' }, onTeacherClick }: C
         )}
 
         <View className="flex items-center justify-between mt-md">
-          <Button variant="bare" className="flex items-center" hoverClass="opacity-60" onClick={onTeacherClick}>
+          <Button
+            variant="bare"
+            className="flex items-center"
+            hoverClass="opacity-60"
+            onClick={onTeacherClick}
+          >
             {data.teacherAvatar && (
               <Image
                 className="w-[calc(var(--spacing-2xl)+var(--spacing-xs))] h-[calc(var(--spacing-2xl)+var(--spacing-xs))] mr-sm rounded-md bg-muted"
@@ -58,7 +63,9 @@ export default function CourseHeader({ data = { title: '' }, onTeacherClick }: C
                 mode="aspectFill"
               />
             )}
-            {data.teacher && <Text className="text-label text-foreground mr-md">{data.teacher}</Text>}
+            {data.teacher && (
+              <Text className="text-label text-foreground mr-md">{data.teacher}</Text>
+            )}
           </Button>
           <View className="flex items-center">
             {data.lessonCount !== undefined && (

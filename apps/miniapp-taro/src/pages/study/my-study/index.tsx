@@ -14,7 +14,7 @@ import { formatRelativeTime } from '@ihui/shared'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import ThemeRoot from '@/components/ThemeRoot'
 import EmptyState from '@/components/EmptyState'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 type TabKey = 'inProgress' | 'completed' | 'favorited'
 
 const TABS = (tt: TtFn): Array<{ key: TabKey; labelKey: string; fallback: string }> => [

@@ -6,7 +6,7 @@ import { useTt, type TtFn } from '@/i18n'
 import { PHONE_AREA_CODES, type PhoneAreaCodeKey } from '@ihui/types'
 import { View, Text, ScrollView } from '@tarojs/components'
 import { useState, type ReactElement } from 'react'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 import { rpx } from '@/utils/rpx'
 
 /**
@@ -62,7 +62,8 @@ export default function PhoneAreaCodePicker({
 
   return (
     <>
-      <Button variant="bare"
+      <Button
+        variant="bare"
         className={`xiaicc ${focused ? 'xiaicc-focused' : ''}`}
         onClick={() => setNationShow((v) => !v)}
         hoverClass="opacity-60"
@@ -76,7 +77,8 @@ export default function PhoneAreaCodePicker({
             <ScrollView scrollY style={{ height: `${rpx(280)}` }}>
               {NATION_DATA(tt).map((item) => (
                 <View className="nationInfo" key={item.id}>
-                  <Button variant="bare"
+                  <Button
+                    variant="bare"
                     className="nation-info1"
                     onClick={() => selectnati(item.content)}
                     hoverClass="opacity-60"

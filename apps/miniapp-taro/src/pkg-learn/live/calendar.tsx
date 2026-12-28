@@ -14,7 +14,7 @@ import LineIcon from '@/components/LineIcon'
 import './calendar.css'
 import { onToast } from '@/host/on-toast'
 import { pad2 } from '@ihui/shared/utils/pad'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 
 type LiveStatus = Live['status']
 
@@ -154,7 +154,8 @@ export default function LiveCalendar() {
     <View className="cal-page">
       <View className="cal-header">
         <View className="cal-nav">
-          <Button variant="bare"
+          <Button
+            variant="bare"
             className="cal-nav-btn"
             hoverClass="opacity-60"
             onClick={() => shift(-1)}
@@ -169,7 +170,8 @@ export default function LiveCalendar() {
             {month + 1}
             {tt('live.calendar.month', '月')}
           </Text>
-          <Button variant="bare"
+          <Button
+            variant="bare"
             className="cal-nav-btn"
             hoverClass="opacity-60"
             onClick={() => shift(1)}
@@ -203,7 +205,8 @@ export default function LiveCalendar() {
           const active = ds === selected
           return (
             <ThemeRoot key={i}>
-              <Button variant="bare"
+              <Button
+                variant="bare"
                 key={i}
                 className={`cal-cell${active ? ' cal-cell-active' : ''}`}
                 onClick={() => setSelected(ds)}
@@ -238,7 +241,8 @@ export default function LiveCalendar() {
                   )}
                   {live.startTime && <Text>{live.startTime}</Text>}
                 </View>
-                <Button variant="bare"
+                <Button
+                  variant="bare"
                   className={`cal-action ${cfg.actionCls}`}
                   hoverClass="opacity-60"
                   onClick={() => onAction(live)}

@@ -4,7 +4,7 @@
 
 // ai-entry-exempt: 优惠券为空是选择器内联占位,不是整页空态,不需要独立 AI 入口 until 2027-03-08
 import { useTt, useI18n } from '@/i18n'
-import { View, Text, Button } from '@tarojs/components'
+import { View, Text } from '@tarojs/components'
 import LineIcon from '@/components/LineIcon'
 import { useAuthReadyGate } from '@/hooks/use-auth-ready-gate'
 import Taro, { useRouter } from '@tarojs/taro'
@@ -17,7 +17,7 @@ import ThemeRoot from '@/components/ThemeRoot'
 import { onToast } from '@/host/on-toast'
 import { createNumberFormatter } from '@ihui/shared/utils/number-format'
 import { pad2 } from '@ihui/shared/utils/pad'
-import SharedButton from '@/components/Button'
+import { Button as SharedButton } from '@ihui/ui-native'
 
 type PayMethod = 'wechat' | 'alipay' | 'balance'
 
@@ -418,7 +418,8 @@ export default function PayIndex() {
         <View className="py-method-card">
           <Text className="py-section-title">{t('pay.selectMethod')}</Text>
 
-          <SharedButton variant="bare"
+          <SharedButton
+            variant="bare"
             className={`${methodBase}${payMethod === 'wechat' ? ` ${methodActive}` : ''}`}
             hoverClass="opacity-60"
             onClick={() => onSelectMethod('wechat')}
@@ -436,7 +437,8 @@ export default function PayIndex() {
             </View>
           </SharedButton>
 
-          <SharedButton variant="bare"
+          <SharedButton
+            variant="bare"
             className={`${methodBase}${payMethod === 'alipay' ? ` ${methodActive}` : ''}`}
             hoverClass="opacity-60"
             onClick={() => onSelectMethod('alipay')}
@@ -454,7 +456,8 @@ export default function PayIndex() {
             </View>
           </SharedButton>
 
-          <SharedButton variant="bare"
+          <SharedButton
+            variant="bare"
             className={`${methodBase}${payMethod === 'balance' ? ` ${methodActive}` : ''}`}
             hoverClass="opacity-60"
             onClick={() => onSelectMethod('balance')}
@@ -472,8 +475,10 @@ export default function PayIndex() {
               </Text>
             </View>
             {balanceInsufficient ? (
-              <SharedButton variant="bare"
-                className="py-recharge-link" hoverClass="opacity-60"
+              <SharedButton
+                variant="bare"
+                className="py-recharge-link"
+                hoverClass="opacity-60"
                 onClick={(e) => {
                   e.stopPropagation()
                   goRecharge()
@@ -491,7 +496,12 @@ export default function PayIndex() {
           </SharedButton>
         </View>
 
-        <SharedButton variant="bare" className="py-coupon-card" hoverClass="opacity-60" onClick={onSelectCoupon}>
+        <SharedButton
+          variant="bare"
+          className="py-coupon-card"
+          hoverClass="opacity-60"
+          onClick={onSelectCoupon}
+        >
           <Text className="py-coupon-label">{tt('pay.coupon', '优惠券')}</Text>
           <View className="py-coupon-right">
             {selectedCoupon ? (
@@ -512,7 +522,9 @@ export default function PayIndex() {
           </View>
         </SharedButton>
 
-        <Button
+        <SharedButton
+          variant="bare"
+          hoverClass="opacity-60"
           className={`py-submit${payDisabled ? ' py-submit--disabled' : ''}`}
           loading={submitting}
           disabled={payDisabled}
@@ -521,7 +533,7 @@ export default function PayIndex() {
           {expired
             ? tt('pay.orderExpired', '订单已超时')
             : `${t('pay.confirm')} ¥${yuan(finalAmount)}`}
-        </Button>
+        </SharedButton>
       </View>
     </ThemeRoot>
   )

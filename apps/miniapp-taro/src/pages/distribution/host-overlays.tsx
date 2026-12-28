@@ -4,11 +4,12 @@
 // 宿主能力节点(仅小程序消费,不上收共享屏):
 // - 实名验证弹层:FocusInput(微信身份证键盘) + api.realNameAuth 提交;RN 走独立 RealNameAuth 页,web 无此路由;
 // - 微信分享按钮:<Button openType="share"> 无 Taro 程序化替代,共享屏只接收 shareAction 节点。
-import { Button, Image, Text, View } from '@tarojs/components'
+import { Image, Text, View } from '@tarojs/components'
+import OpenTypeButton from '@/components/OpenTypeButton'
 import { taroGeometry } from '@ihui/design-tokens'
 import { FocusInput } from '@/components/FocusField'
 import LineIcon from '@/components/LineIcon'
-import SharedButton from '@/components/Button'
+import { Button as SharedButton } from '@ihui/ui-native'
 import { rpx } from '@/utils/rpx'
 
 interface VerifySheetProps {
@@ -38,14 +39,19 @@ export function renderVerifySheet(props: VerifySheetProps) {
         <View className="dist-verify-header">
           <Text className="dist-verify-title">{props.title}</Text>
           {props.onClose ? (
-            <SharedButton variant="bare"
+            <SharedButton
+              variant="bare"
               className="dist-verify-close"
               aria-role="button"
               aria-label={props.closeLabel ?? '关闭'}
               onClick={props.onClose}
               hoverClass="opacity-60"
             >
-              <LineIcon name="x" size={taroGeometry.glyphMd} color="var(--color-muted-foreground)" />
+              <LineIcon
+                name="x"
+                size={taroGeometry.glyphMd}
+                color="var(--color-muted-foreground)"
+              />
             </SharedButton>
           ) : null}
         </View>
@@ -87,9 +93,9 @@ export function renderVerifySheet(props: VerifySheetProps) {
 /** 微信原生分享按钮(open-type=share),注入共享屏 qrSheet.shareAction */
 export function renderWxShareButton(label: string) {
   return (
-    <Button className="dist-qrpop-btn" openType="share">
+    <OpenTypeButton className="dist-qrpop-btn" openType="share">
       {label}
-    </Button>
+    </OpenTypeButton>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

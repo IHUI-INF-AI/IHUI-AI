@@ -7,7 +7,8 @@
  * 静态条款页，词条与 RN/Web 同一份 `refundPolicy` 命名空间。
  */
 import Taro from '@tarojs/taro'
-import { Button, ScrollView, Text, View } from '@tarojs/components'
+import { ScrollView, Text, View } from '@tarojs/components'
+import { Button as SharedButton } from '@ihui/ui-native'
 
 import ThemeRoot from '@/components/ThemeRoot'
 import { useTt } from '@/i18n'
@@ -29,7 +30,9 @@ export default function VipRefundPage() {
     <ThemeRoot>
       <ScrollView className="vip-service-page" scrollY>
         <View className="vip-service-body">
-          <Text className="vip-service-lead">{tt('refundPolicy.intro', '这份说明长期有效，适用于本站所有会员、智汇值包与代做服务。')}</Text>
+          <Text className="vip-service-lead">
+            {tt('refundPolicy.intro', '这份说明长期有效，适用于本站所有会员、智汇值包与代做服务。')}
+          </Text>
           {REFUND_SECTIONS.map(([section, bullets]) => (
             <View key={section} className="vip-service-card">
               <Text className="vip-service-card-title">{tt(section, section)}</Text>
@@ -44,12 +47,14 @@ export default function VipRefundPage() {
             {tt('refundPolicy.contactBefore', '如有疑问请联系：')} 502319984@qq.com
             {tt('refundPolicy.contactAfter', '')}
           </Text>
-          <Button
+          <SharedButton
+            variant="bare"
+            hoverClass="opacity-60"
             className="vip-service-secondary"
             onClick={() => void Taro.navigateTo({ url: '/pkg-shop/vip/license/index' })}
           >
             {tt('vipService.licenseLink', '授权与使用范围说明')}
-          </Button>
+          </SharedButton>
         </View>
       </ScrollView>
     </ThemeRoot>

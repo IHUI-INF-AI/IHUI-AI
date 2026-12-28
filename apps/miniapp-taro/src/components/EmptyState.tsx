@@ -5,7 +5,7 @@
 import Taro from '@tarojs/taro'
 import { t } from '@/i18n'
 import { View, Text } from '@tarojs/components'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 
 interface EmptyStateProps {
   text?: string

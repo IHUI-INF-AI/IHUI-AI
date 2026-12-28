@@ -43,7 +43,7 @@ import {
   interactionAllowed,
   type FollowUpMode,
 } from '@ihui/shared/chat/queue-interactions'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 
 /** 词包键拼接(queueOps 命名空间在 shared 五语言词包,深合并后可直取) */
 /** D69 拒绝文案本体住在 inputNotices 命名空间(2026-09-24 单点消费收口,不得在 queueOps 留副本) */

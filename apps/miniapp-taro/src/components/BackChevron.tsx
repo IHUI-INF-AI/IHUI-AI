@@ -14,7 +14,7 @@ import {
 import LineIcon from '@/components/LineIcon'
 import { useTt } from '@/i18n'
 import { rpx } from '@/utils/rpx'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 
 /**
  * 页头返回键的唯一实现(小程序端)—— 自 O81 票③起它是 **Taro adapter 壳**:
@@ -61,7 +61,8 @@ const TARO_PLATFORM: BackChevronPlatform<string, CSSProperties, ITouchEvent> = {
     children,
   }: BackChevronPressableProps<string, CSSProperties, ITouchEvent>) {
     return (
-      <Button variant="bare"
+      <Button
+        variant="bare"
         className={className}
         ariaRole="button"
         ariaLabel={accessibilityLabel}

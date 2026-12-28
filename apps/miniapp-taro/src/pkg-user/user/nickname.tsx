@@ -4,7 +4,7 @@
 
 import { useI18n, t } from '@/i18n'
 import { logger } from '@/utils/logger'
-import { View, Text, Button } from '@tarojs/components'
+import { View, Text } from '@tarojs/components'
 import { FocusInput } from '@/components/FocusField'
 import Taro, { useDidShow } from '@tarojs/taro'
 import { useState, useCallback, useEffect, useRef } from 'react'
@@ -14,7 +14,7 @@ import { useAuthReadyGate } from '@/hooks/use-auth-ready-gate'
 import ThemeRoot from '@/components/ThemeRoot'
 import './nickname.css'
 import { onToast } from '@/host/on-toast'
-import SharedButton from '@/components/Button'
+import { Button as SharedButton } from '@ihui/ui-native'
 
 const MIN_LENGTH = 2
 const MAX_LENGTH = 20
@@ -146,7 +146,12 @@ export default function Nickname() {
             value={nickname}
             onInput={onInput}
           />
-          <SharedButton variant="bare" className="nick-random" hoverClass="opacity-60" onClick={fillRandom}>
+          <SharedButton
+            variant="bare"
+            className="nick-random"
+            hoverClass="opacity-60"
+            onClick={fillRandom}
+          >
             <Text className="nick-random-text">
               {tt('user.nickname.randomNickname', '🎲 随机推荐昵称')}
             </Text>
@@ -166,13 +171,15 @@ export default function Nickname() {
           </Text>
         </View>
 
-        <Button
+        <SharedButton
+          variant="bare"
+          hoverClass="opacity-60"
           className={`nick-submit${canSubmit ? '' : ' disabled'}`}
           disabled={!canSubmit}
           onClick={onSubmit}
         >
           {submitting ? tt('user.nickname.saving', '保存中…') : t('user.nickname.save')}
-        </Button>
+        </SharedButton>
       </View>
     </ThemeRoot>
   )

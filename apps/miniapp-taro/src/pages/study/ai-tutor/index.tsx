@@ -6,7 +6,7 @@
 import { t as tStatic } from '@/i18n'
 import { useI18n } from '@/i18n'
 import { View, Text, Input } from '@tarojs/components'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 import { useDidShow } from '@tarojs/taro'
 import { useState, useCallback } from 'react'
 import { get, post } from '@/api'
@@ -109,7 +109,7 @@ export default function AiTutor() {
               key={m}
               variant="ghost"
               className={`px-[24rpx] py-[12rpx] rounded-md ${
-                mode === m ?'bg-primary' :'bg-card'
+                mode === m ? 'bg-primary' : 'bg-card'
               }`}
               style={{ height: 'auto' }}
               hoverClass="opacity-60"
@@ -134,10 +134,7 @@ export default function AiTutor() {
 
         <View className="p-[28rpx] pb-[64rpx]">
           {history.map((item) => (
-            <View
-              key={item.id}
-              className="bg-card rounded-lg p-[24rpx] mb-[20rpx]"
-            >
+            <View key={item.id} className="bg-card rounded-lg p-[24rpx] mb-[20rpx]">
               <Text className="text-title font-bold text-foreground text-ellipsis-2">
                 {item.question}
               </Text>
@@ -158,10 +155,7 @@ export default function AiTutor() {
         </View>
 
         <View className="flex flex-row items-center gap-[16rpx] px-[20rpx] pb-[48rpx]">
-          <View
-            className="flex-1 rounded-lg bg-card px-[20rpx] py-[12rpx]"
-            style={ff.focusStyle}
-          >
+          <View className="flex-1 rounded-lg bg-card px-[20rpx] py-[12rpx]" style={ff.focusStyle}>
             <Input
               value={question}
               placeholder={t('ai.inputPlaceholder')}

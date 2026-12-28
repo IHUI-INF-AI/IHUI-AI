@@ -8,7 +8,8 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import Taro from '@tarojs/taro'
-import { Button, ScrollView, Text, View } from '@tarojs/components'
+import { ScrollView, Text, View } from '@tarojs/components'
+import { Button as SharedButton } from '@ihui/ui-native'
 
 import { fetchApi } from '@ihui/api-client'
 import { toFriendlyOr } from '@ihui/shared/utils'
@@ -107,9 +108,14 @@ export default function WithdrawalRecordsPage() {
           ) : error ? (
             <View className="withdrawal-records-card">
               <Text className="withdrawal-records-error">{error}</Text>
-              <Button className="withdrawal-records-retry" onClick={() => void load()}>
+              <SharedButton
+                variant="bare"
+                hoverClass="opacity-60"
+                className="withdrawal-records-retry"
+                onClick={() => void load()}
+              >
                 {tt('common.retry', '重试')}
-              </Button>
+              </SharedButton>
             </View>
           ) : (
             <>
@@ -159,7 +165,9 @@ export default function WithdrawalRecordsPage() {
                 items.map((item) => (
                   <View key={item.id} className="withdrawal-records-card">
                     <View className="withdrawal-records-row">
-                      <Text className="withdrawal-records-amount">{formatPriceCny(item.amount)}</Text>
+                      <Text className="withdrawal-records-amount">
+                        {formatPriceCny(item.amount)}
+                      </Text>
                       <Text
                         className={`withdrawal-records-status${item.status === 3 ? ' danger' : ''}`}
                       >
@@ -167,8 +175,9 @@ export default function WithdrawalRecordsPage() {
                       </Text>
                     </View>
                     <Text className="withdrawal-records-detail">
-                      {tt('withdrawalRecords.apply', '申请')} {formatPriceCny(item.originalAmount)} ·{' '}
-                      {tt('withdrawalRecords.fee', '手续费')} {formatPriceCny(item.fee)} · {item.method}
+                      {tt('withdrawalRecords.apply', '申请')} {formatPriceCny(item.originalAmount)}{' '}
+                      · {tt('withdrawalRecords.fee', '手续费')} {formatPriceCny(item.fee)} ·{' '}
+                      {item.method}
                     </Text>
                     <Text className="withdrawal-records-detail">
                       {formatTime(item.createdAt)}

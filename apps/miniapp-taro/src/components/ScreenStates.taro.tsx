@@ -5,9 +5,12 @@
 import type { CSSProperties } from 'react'
 import { View, Text } from '@tarojs/components'
 import { GLYPH_BOX_SIZES, rnRadius, taroType } from '@ihui/design-tokens'
-import { SCREEN_STATES_STATE_BTN_PAD_X_PX, SCREEN_STATES_STATE_MIN_HEIGHT_PX } from '@ihui/shared/ui/screen-states-spec'
+import {
+  SCREEN_STATES_STATE_BTN_PAD_X_PX,
+  SCREEN_STATES_STATE_MIN_HEIGHT_PX,
+} from '@ihui/shared/ui/screen-states-spec'
 import LineIcon, { type IconName } from './LineIcon'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 import './ScreenStates.taro.css'
 
 /**
@@ -246,7 +249,8 @@ export function PressableCard({
   className,
 }: PressableCardProps) {
   return (
-    <Button variant="bare"
+    <Button
+      variant="bare"
       className={`ihui-press-card ${colorScheme === 'dark' ? 'ihui-press-card-dark' : ''} ${className ?? ''} flex-col items-stretch justify-start`}
       hoverClass="opacity-60"
       onClick={onClick}

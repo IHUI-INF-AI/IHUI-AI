@@ -6,6 +6,7 @@
 
 import * as React from 'react'
 import { QRCodeSVG } from 'qrcode.react'
+import { Button } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 
 interface ActivePairCode {
@@ -105,13 +106,14 @@ export function RemoteAssistCodeCard({ show, tr }: RemoteAssistCodeCardProps) {
             >
               {active.code}
             </code>
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="xs"
               onClick={() => void copy()}
-              className="inline-flex items-center rounded-md border border-line-container-strong px-3 py-1 text-[length:inherit] hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
+              className="gap-0 border-line-container-strong text-[length:inherit] shadow-none hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
             >
               {copied ? tr('assistCodeCopied') : tr('assistCodeCopy')}
-            </button>
+            </Button>
           </div>
           <p className="text-label leading-relaxed text-black/60 dark:text-white/60">
             {tr('assistCodeDesc')}

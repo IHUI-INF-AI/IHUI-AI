@@ -2,25 +2,39 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { aizhsUrl } from '@/constants/icon-urls';
+import { aizhsUrl } from '@/constants/icon-urls'
 
-import { useTt } from '@/i18n';
+import { useTt } from '@/i18n'
 
-import { View, Text, Image } from '@tarojs/components';
+import { View, Text, Image } from '@tarojs/components'
 
-import { cn } from '@ihui/design-tokens';
+import { cn } from '@ihui/design-tokens'
 
-import { USER_INFO_CARD_ACTION_PADDING_X_PX, USER_INFO_CARD_ACTION_PADDING_Y_PX, USER_INFO_CARD_AVATAR_PX, USER_INFO_CARD_GROWTH_BAR_HEIGHT_PX, USER_INFO_CARD_HEADER_GAP_PX, USER_INFO_CARD_LOGIN_FONT_PX, USER_INFO_CARD_LOGIN_PADDING_Y_PX, USER_INFO_CARD_NAME_FONT_PX, USER_INFO_CARD_PADDING_PX, USER_INFO_CARD_ROW_MARGIN_TOP_PX, USER_INFO_CARD_SMALL_FONT_PX, USER_INFO_CARD_TOKEN_FONT_PX, userInfoCardAvatarStyle } from '@ihui/shared/ui/user-info-card-spec';
+import {
+  USER_INFO_CARD_ACTION_PADDING_X_PX,
+  USER_INFO_CARD_ACTION_PADDING_Y_PX,
+  USER_INFO_CARD_AVATAR_PX,
+  USER_INFO_CARD_GROWTH_BAR_HEIGHT_PX,
+  USER_INFO_CARD_HEADER_GAP_PX,
+  USER_INFO_CARD_LOGIN_FONT_PX,
+  USER_INFO_CARD_LOGIN_PADDING_Y_PX,
+  USER_INFO_CARD_NAME_FONT_PX,
+  USER_INFO_CARD_PADDING_PX,
+  USER_INFO_CARD_ROW_MARGIN_TOP_PX,
+  USER_INFO_CARD_SMALL_FONT_PX,
+  USER_INFO_CARD_TOKEN_FONT_PX,
+  userInfoCardAvatarStyle,
+} from '@ihui/shared/ui/user-info-card-spec'
 
-import { toUnit } from '@/utils/rpx';
+import { toUnit } from '@/utils/rpx'
 
 // 2026-12-21:智汇值统一 1 元 = 100 智汇值，直接两位小数展示(共享 formatZhihui),不再用万/亿缩写。
-import { formatZhihui } from '@ihui/shared/utils/format';
+import { formatZhihui } from '@ihui/shared/utils/format'
 
-import LineIcon from './LineIcon';
+import LineIcon from './LineIcon'
 
-import type { UserInfo, UserInfoCardMinimalProps } from '@ihui/types';
-import Button from '@/components/Button'
+import type { UserInfo, UserInfoCardMinimalProps } from '@ihui/types'
+import { Button } from '@ihui/ui-native'
 
 /// 档位数字唯一源在 @ihui/shared/ui/user-info-card-spec(与 RN 端同表);本文件只做 rpx 换算 + 挂 Taro 原语。
 /// 书写形态:**本族全部档位经 `toUnit(具名档)` 内联**,端内不落第二个数字。
@@ -177,7 +191,12 @@ export default function UserInfoCard({
           </Text>
         </Button>
       ) : (
-        <Button variant="bare" className="flex-col items-stretch justify-start" hoverClass="opacity-85" onClick={onClick}>
+        <Button
+          variant="bare"
+          className="flex-col items-stretch justify-start"
+          hoverClass="opacity-85"
+          onClick={onClick}
+        >
           <View className="flex items-center" style={HEADER_GAP_STYLE}>
             {/* 头像:有 avatar 用 avatar,无则用原项目默认头像 daixaodiming.png(可点击编辑) */}
             {/* 头像半径 = 2xl(16),与 RN 两份实现(features/cards 的 avatar/avatarImg、
@@ -239,7 +258,8 @@ export default function UserInfoCard({
                 {/* 智汇值行:品牌标识位图(保留,理由见声明处)+ tokenDisplay + 文字充值按钮
                     (对齐原项目 token 显示;充值钮此前是烘了汉字的位图按钮,已矢量化/文字化) */}
                 {tokenDisplay ? (
-                  <Button variant="bare"
+                  <Button
+                    variant="bare"
                     className="flex items-center gap-xs flex-1 min-w-none justify-start"
                     hoverClass="opacity-85"
                     onClick={
@@ -284,7 +304,13 @@ export default function UserInfoCard({
 
               {/* ===== 成长值进度条(对齐原项目 growth-bar:外层灰底 + 内层渐变填充)===== */}
               {showGrowthBar ? (
-                <Button variant="bare" className="flex-col items-stretch justify-start" style={ROW_MARGIN_STYLE} onClick={onOpenLevel} hoverClass="opacity-85">
+                <Button
+                  variant="bare"
+                  className="flex-col items-stretch justify-start"
+                  style={ROW_MARGIN_STYLE}
+                  onClick={onOpenLevel}
+                  hoverClass="opacity-85"
+                >
                   <View className="flex items-center justify-between mb-xs">
                     <Text className="text-muted-foreground" style={SMALL_FONT_STYLE}>
                       {tt('member.index.growth', '成长值')}
@@ -325,10 +351,13 @@ export default function UserInfoCard({
                   <Button
                     variant="ghost"
                     className="rounded-md"
-                    style={{ ...{
-                      ...ACTION_PAD_STYLE,
-                      background: 'var(--color-cta)',
-                    }, height: 'auto' }}
+                    style={{
+                      ...{
+                        ...ACTION_PAD_STYLE,
+                        background: 'var(--color-cta)',
+                      },
+                      height: 'auto',
+                    }}
                     onClick={(e) => {
                       e.stopPropagation()
                       onOpenVip()

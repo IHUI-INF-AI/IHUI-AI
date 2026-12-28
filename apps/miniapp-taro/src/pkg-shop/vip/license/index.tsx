@@ -7,7 +7,8 @@
  * 静态条款页，不取业务数据，不走 WebView。
  */
 import Taro from '@tarojs/taro'
-import { Button, ScrollView, Text, View } from '@tarojs/components'
+import { ScrollView, Text, View } from '@tarojs/components'
+import { Button as SharedButton } from '@ihui/ui-native'
 
 import ThemeRoot from '@/components/ThemeRoot'
 
@@ -72,12 +73,14 @@ export default function VipLicensePage() {
             </Text>
           </View>
 
-          <Button
+          <SharedButton
+            variant="bare"
+            hoverClass="opacity-60"
             className="vip-service-secondary"
             onClick={() => void Taro.navigateTo({ url: '/pkg-shop/vip/refund/index' })}
           >
             查看退款说明
-          </Button>
+          </SharedButton>
         </View>
       </ScrollView>
     </ThemeRoot>

@@ -6,7 +6,7 @@ import { useTt } from '@/i18n'
 import { View, Text, ScrollView, Image } from '@tarojs/components'
 import { FocusInput } from '@/components/FocusField'
 import EmptyState from './EmptyState'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 
 export interface CommentItem {
   id: string
@@ -76,7 +76,8 @@ export default function Comment({
                     {item.content}
                   </Text>
                   <View className="flex justify-end mt-xs">
-                    <Button variant="bare"
+                    <Button
+                      variant="bare"
                       className="text-label text-primary"
                       hoverClass="opacity-60"
                       onClick={() => onReply?.(item.id)}

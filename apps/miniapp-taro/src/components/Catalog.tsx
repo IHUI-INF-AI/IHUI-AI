@@ -5,7 +5,7 @@
 import { useTt } from '@/i18n'
 import { View, Text, ScrollView, Image } from '@tarojs/components'
 import EmptyState from './EmptyState'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 
 export interface ChapterItem {
   id: string
@@ -58,7 +58,8 @@ export default function Catalog({
       {chapters.map((chapter, idx) => {
         const active = chapter.id === currentId
         return (
-          <Button variant="bare"
+          <Button
+            variant="bare"
             key={chapter.id}
             className={`flex py-[20rpx] px-md mb-sm rounded-md transition-colors ${
               active ? 'bg-primary/10' : 'bg-muted'

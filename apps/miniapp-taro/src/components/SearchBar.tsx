@@ -11,7 +11,7 @@ import { useUiField } from '@/lib/ui-field-registry'
 import { useSearchHistory } from '@/hooks/use-search-history'
 // 聚焦态描边走本端唯一实现(墨档 var(--color-primary),只换色不换宽 ⇒ 零布局跳动)
 import { useFieldFocus } from '@/hooks/use-field-focus'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 
 type ConfirmType = NonNullable<InputProps['confirmType']>
 
@@ -98,7 +98,8 @@ export default function SearchBar({
           onConfirm={submit}
         />
         {value && (
-          <Button variant="bare"
+          <Button
+            variant="bare"
             className="text-body text-muted-foreground"
             hoverClass="opacity-60"
             onClick={onClear}
@@ -124,7 +125,8 @@ export default function SearchBar({
           </View>
           <View className="flex flex-wrap gap-sm">
             {history.map((item) => (
-              <Button variant="bare"
+              <Button
+                variant="bare"
                 key={item}
                 className="px-md py-xs bg-muted rounded-md"
                 hoverClass="opacity-60"

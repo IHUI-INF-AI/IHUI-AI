@@ -45,7 +45,7 @@ import {
 import type { ToolSubjectKind } from '@ihui/shared/chat'
 import './ai-cards.css'
 import { onToast } from '@/host/on-toast'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 
 /** 耗时格式化(ms / s,单位非中文,无需 i18n):零/负/非法值返回空串。 */
 function formatDurationValue(ms?: number): string {
@@ -260,7 +260,8 @@ function TerminalTaskItem({
       {task.output ? (
         <View className="ai-card-term-output-wrap">
           <Text className="ai-card-term-output">{task.output}</Text>
-          <Button variant="bare"
+          <Button
+            variant="bare"
             className="ai-card-term-copy"
             onClick={copyOutput}
             hoverClass="opacity-60"
@@ -348,7 +349,8 @@ function InjectionRow({
           <Text className="ai-card-term-duration">{item.count}</Text>
         ) : null}
         {item.fullText ? (
-          <Button variant="bare"
+          <Button
+            variant="bare"
             className="ai-card-term-duration"
             hoverClass="opacity-60"
             onClick={() => setOpen((v) => !v)}
@@ -606,7 +608,12 @@ export function StreamActivityCards({
   if (total === 0) return null
   return (
     <View className="ai-card-root">
-      <Button variant="bare" className="ai-card-root-head" onClick={onToggleExpand} hoverClass="opacity-60">
+      <Button
+        variant="bare"
+        className="ai-card-root-head"
+        onClick={onToggleExpand}
+        hoverClass="opacity-60"
+      >
         <LineIcon name="flask-conical" size={28} color="var(--color-muted-foreground)" />
         <Text className="ai-card-root-title">
           {t('ai.stream.title')} ({total})

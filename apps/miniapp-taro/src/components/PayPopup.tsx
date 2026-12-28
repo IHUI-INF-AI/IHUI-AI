@@ -13,7 +13,7 @@ import {
   type PayResult,
 } from '@/platform/pay'
 import './PayPopup.css'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 
 /**
  * 支付按钮变体(对齐历史项目 pay_btn.vue 的 5 类型语义)

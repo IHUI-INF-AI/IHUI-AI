@@ -4,7 +4,8 @@
 
 // 独立业务页：小程序学习计划发布，与 RN 课程发布屏不是同一业务对象，不做共享屏镜像。
 import { useI18n } from '@/i18n'
-import { View, Text, Button, Picker } from '@tarojs/components'
+import { View, Text, Picker } from '@tarojs/components'
+import { Button as SharedButton } from '@ihui/ui-native'
 import { FocusInput, FocusTextarea } from '@/components/FocusField'
 import { logger } from '@/utils/logger'
 import Taro from '@tarojs/taro'
@@ -154,14 +155,16 @@ export default function StudyPublish() {
           />
         </View>
 
-        <Button
+        <SharedButton
+          variant="bare"
+          hoverClass="opacity-60"
           className="fixed bottom-[32rpx] left-[32rpx] right-[32rpx] h-[100rpx] leading-[100rpx] bg-cta text-cta-foreground rounded-md text-title font-semibold text-center"
           loading={saving}
           onClick={submit}
           disabled={saving}
         >
           {t('study.publish.submit')}
-        </Button>
+        </SharedButton>
       </View>
     </ThemeRoot>
   )

@@ -10,7 +10,7 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useState } from 'react'
 import Taro from '@tarojs/taro'
 import { useI18n } from '@/i18n'
-import { Button } from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 import { post } from '@/api'
 import { buildSelfCheckOutPayload, statusLabelOf } from '../edu-mgmt-attendance/contract'
 
@@ -34,7 +34,10 @@ export async function submitSelfCheckOut(
     const res = await postFn<SelfCheckOutResult>(SELF_CHECK_OUT_URL, buildSelfCheckOutPayload(date))
     return res ? { ok: true, status: res.status } : { ok: false, error: '' }
   } catch (e) {
-    return { ok: false, error: e instanceof Error && e.message.trim() ? toUserFriendlyMessage(e).trim() : '' }
+    return {
+      ok: false,
+      error: e instanceof Error && e.message.trim() ? toUserFriendlyMessage(e).trim() : '',
+    }
   }
 }
 

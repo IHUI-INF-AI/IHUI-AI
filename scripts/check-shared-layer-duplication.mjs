@@ -408,13 +408,7 @@ const WHITELIST = [
   },
 
   // ---- A4:2026-12-27 共享层同名不同物登记 ----
-  {
-    app: 'miniapp-taro',
-    name: 'Button',
-    file: 'apps/miniapp-taro/src/components/Button.tsx',
-    reason: '端内按钮组件（基于设计令牌的 Button 组件）；shared 同名导出是博客内容数据模型类型，语义无关',
-    reviewBy: '2027-06-30',
-  },
+  // 2026-12-28:miniapp-taro Button 已收编到 @ihui/ui-native,不再保留端内同名实现。
   {
     app: 'web',
     name: 'textareaClass',

@@ -3,7 +3,8 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useTt } from '@/i18n'
-import { View, Button, Text } from '@tarojs/components'
+import { View, Text } from '@tarojs/components'
+import OpenTypeButton from '@/components/OpenTypeButton'
 import LineIcon from '@/components/LineIcon'
 import { useState, useEffect, useRef, type CSSProperties } from 'react'
 import Taro from '@tarojs/taro'
@@ -117,7 +118,7 @@ export default function CustomerServiceFloat({
   if (!draggable && variant === 'default') {
     return (
       <View className="cs-float">
-        <Button
+        <OpenTypeButton
           className="cs-float-btn"
           openType="contact"
           sessionFrom="global_float"
@@ -127,7 +128,7 @@ export default function CustomerServiceFloat({
           ariaLabel={tt('common.consult', '咨询')}
         >
           <LineIcon className="cs-float-icon" name="message-circle" size={72} />
-        </Button>
+        </OpenTypeButton>
       </View>
     )
   }
@@ -240,7 +241,7 @@ export default function CustomerServiceFloat({
       onTouchEnd={handleTouchEnd}
       onTouchCancel={handleTouchCancel}
     >
-      <Button
+      <OpenTypeButton
         className="cs-float-btn"
         openType="contact"
         sessionFrom="global_float"
@@ -250,7 +251,7 @@ export default function CustomerServiceFloat({
         ariaLabel={tt('common.consult', '咨询')}
       >
         <LineIcon className="cs-float-icon" name="message-circle" size={72} />
-      </Button>
+      </OpenTypeButton>
     </View>
   )
 }

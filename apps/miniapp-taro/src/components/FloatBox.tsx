@@ -2,26 +2,26 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { t as tStatic } from '@/i18n';
+import { t as tStatic } from '@/i18n'
 
-import { View } from '@tarojs/components';
+import { View } from '@tarojs/components'
 
-import LineIcon from '@/components/LineIcon';
+import LineIcon from '@/components/LineIcon'
 
-import Taro from '@tarojs/taro';
+import Taro from '@tarojs/taro'
 
-import { useState } from 'react';
+import { useState } from 'react'
 
-import { rnRadius } from '@ihui/design-tokens';
+import { rnRadius } from '@ihui/design-tokens'
 
-import { FLOAT_BOX_ICON_SIZE_PX } from '@ihui/shared/ui/float-box-spec';
+import { FLOAT_BOX_ICON_SIZE_PX } from '@ihui/shared/ui/float-box-spec'
 
-import { rpx, toUnit } from '@/utils/rpx';
+import { rpx, toUnit } from '@/utils/rpx'
 
-import { onToast } from '@/host/on-toast';
+import { onToast } from '@/host/on-toast'
 
-import { useTt } from '@/i18n';
-import Button from '@/components/Button'
+import { useTt } from '@/i18n'
+import { Button } from '@ihui/ui-native'
 
 /**
  * FloatBox 浮动组件 — 对齐原项目 FloatBox.vue
@@ -125,7 +125,8 @@ export default function FloatBox({
         }}
       >
         {/* 展开/收起箭头 — 对齐原项目 float-arrow */}
-        <Button variant="bare"
+        <Button
+          variant="bare"
           ariaRole="button"
           ariaLabel={isOpen ? tt('a11y.collapse', '折叠') : tt('a11y.expand', '展开')}
           style={{
@@ -173,7 +174,8 @@ export default function FloatBox({
             }}
           >
             {/* 赚米按钮(分享/推广)— 纯图标,无文字标签 */}
-            <Button variant="bare"
+            <Button
+              variant="bare"
               ariaRole="button"
               ariaLabel={tStatic('uiText.earnMoney')}
               style={{
@@ -192,7 +194,8 @@ export default function FloatBox({
             </Button>
 
             {/* 客服按钮 — 纯图标,无文字标签 */}
-            <Button variant="bare"
+            <Button
+              variant="bare"
               ariaRole="button"
               ariaLabel={tStatic('uiText.customerService')}
               style={{
@@ -211,7 +214,8 @@ export default function FloatBox({
             </Button>
 
             {/* 反馈按钮 — 纯图标,无文字标签 */}
-            <Button variant="bare"
+            <Button
+              variant="bare"
               ariaRole="button"
               ariaLabel={tStatic('uiText.feedback')}
               style={{

@@ -15,7 +15,7 @@ import {
 } from '@ihui/api-client'
 import { cn } from '@ihui/design-tokens'
 import { DrawerComponent, ModelList, type ModelItem } from '@/components'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 import type { ChatMessage } from '@/api'
 // 2026-11-23:历史脏标题兜底 —— 与 web 侧栏、RN 抽屉同一份净化规则(住共享层)。
 import { DEFAULT_CONVERSATION_TITLE, plainTitleText } from '@ihui/shared'
@@ -94,7 +94,8 @@ export function ModelDrawer({
         aria-label={t('ai.chatDrawers.selectModel')}
         style={{ display: isAdmin ? 'flex' : 'none' }}
       >
-        <Button variant="bare"
+        <Button
+          variant="bare"
           className={cn(
             'model-scope-option',
             poolScope === 'personal' && 'model-scope-option-active',
@@ -112,7 +113,8 @@ export function ModelDrawer({
             {t('ai.chatDrawers.poolScopePersonal')}
           </Text>
         </Button>
-        <Button variant="bare"
+        <Button
+          variant="bare"
           className={cn('model-scope-option', poolScope === 'ops' && 'model-scope-option-active')}
           role="radio"
           aria-checked={poolScope === 'ops'}
@@ -214,7 +216,8 @@ export function HistoryDrawer({
       {histories.length ? (
         <ScrollView scrollY className="history-list">
           {histories.map((h) => (
-            <Button variant="bare"
+            <Button
+              variant="bare"
               key={h.id}
               className="history-item flex-col items-stretch justify-start"
               onClick={() => onSelect(h)}
@@ -245,9 +248,8 @@ export function HistoryDrawer({
           }}
           onClick={handleClear}
           hoverClass="opacity-60"
-          textClassName="font-normal"
         >
-          {t('ai.clear')}
+          <Text className="font-normal">{t('ai.clear')}</Text>
         </Button>
       ) : null}
     </DrawerComponent>

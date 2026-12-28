@@ -2,31 +2,31 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { aizhsUrl } from '@/constants/icon-urls';
+import { aizhsUrl } from '@/constants/icon-urls'
 
-import { useTt, type TtFn } from '@/i18n';
+import { useTt, type TtFn } from '@/i18n'
 
-import { View, Text, ScrollView, Image } from '@tarojs/components';
+import { View, Text, ScrollView, Image } from '@tarojs/components'
 
-import { navigateTo } from '@tarojs/taro';
+import { navigateTo } from '@tarojs/taro'
 
-import { FONT_WEIGHTS, cn, rnRadiusFor, taroGeometry, taroSpacing } from '@ihui/design-tokens';
+import { FONT_WEIGHTS, cn, rnRadiusFor, taroGeometry, taroSpacing } from '@ihui/design-tokens'
 
-import { DEFAULT_CONVERSATION_TITLE, drawerActionKey, plainTitleText } from '@ihui/shared';
+import { DEFAULT_CONVERSATION_TITLE, drawerActionKey, plainTitleText } from '@ihui/shared'
 
-import { listConversations } from '@ihui/api-client';
+import { listConversations } from '@ihui/api-client'
 
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react'
 
-import LineIcon, { isIconName } from '@/components/LineIcon';
+import LineIcon, { isIconName } from '@/components/LineIcon'
 
-import EmptyState from '@/components/EmptyState';
+import EmptyState from '@/components/EmptyState'
 
-import ScrollEdgeFades from '@/components/ScrollEdgeFades';
+import ScrollEdgeFades from '@/components/ScrollEdgeFades'
 
-import { useAppTheme } from '@/lib/theme';
+import { useAppTheme } from '@/lib/theme'
 
-import { COLORS } from '@/constants/style';
+import { COLORS } from '@/constants/style'
 
 // 图片内容(非 UI 图标)只有两枚:头部品牌 logo 与默认头像 —— 其余界面图标一律 LineIcon 矢量
 // (O81 票:菜单/标签/设置/模型兜底图标从 CDN 位图收进矢量,与 RN 端 lucide 同一载体类)
@@ -34,13 +34,12 @@ import { COLORS } from '@/constants/style';
 const choutilogoH = aizhsUrl('remote-images/choutilogo_h.png')
 // icon-bitmap-exempt: 用户头像兜底插画(非 UI 图标;RN 侧同一张图见 IntroducePopup.tsx DECOR_AVATAR_FALLBACK) until 2027-01-15
 const daixaodimingPng = aizhsUrl('remote-images/daixaodiming.png')
-import { rpx } from '@/utils/rpx';
+import { rpx } from '@/utils/rpx'
 
-import { getTopBarMetrics } from '@/utils/system-info';
+import { getTopBarMetrics } from '@/utils/system-info'
 
-import { useDrawerScrollBump } from '@/lib/use-drawer-scroll-fade';
-import Button from '@/components/Button'
-
+import { useDrawerScrollBump } from '@/lib/use-drawer-scroll-fade'
+import { Button } from '@ihui/ui-native'
 
 /**
  * DrawerComponent 抽屉组件
@@ -308,8 +307,17 @@ export default function DrawerComponent(props: DrawerComponentProps) {
                 <Image src={choutilogoH} style={{ height: rpx(66) }} mode="heightFix" />
               )}
             </View>
-            <Button variant="bare" ariaLabel={tt('a11y.close', '关闭')} hoverClass="opacity-60" onClick={onClose}>
-              <LineIcon name="x" size={taroGeometry.glyphMd} color="var(--color-muted-foreground)" />
+            <Button
+              variant="bare"
+              ariaLabel={tt('a11y.close', '关闭')}
+              hoverClass="opacity-60"
+              onClick={onClose}
+            >
+              <LineIcon
+                name="x"
+                size={taroGeometry.glyphMd}
+                color="var(--color-muted-foreground)"
+              />
             </Button>
           </View>
 
@@ -318,9 +326,13 @@ export default function DrawerComponent(props: DrawerComponentProps) {
               由 500rpx 收到 320rpx 后,扣掉左右各 28rpx 内边距只剩 264rpx,而 5×60rpx = 300rpx
               仅图标就放不下 ⇒ 横排必然挤压重叠。改竖排后每行 = 36rpx 图标 + 12rpx 间距 + 标签,
               与下方 3 个标签项同一形态;行高取 tapBox 档保证可点面积。 */}
-          <View className="flex flex-col" style={{ padding: 'var(--spacing-xs) var(--spacing-md-loose) var(--spacing-sm)' }}>
+          <View
+            className="flex flex-col"
+            style={{ padding: 'var(--spacing-xs) var(--spacing-md-loose) var(--spacing-sm)' }}
+          >
             {menuItems.map((item) => (
-              <Button variant="bare"
+              <Button
+                variant="bare"
                 key={item.key}
                 className="flex items-center justify-start"
                 style={{ minHeight: rpx(taroGeometry.tapBox) }}
@@ -347,7 +359,8 @@ export default function DrawerComponent(props: DrawerComponentProps) {
           {/* 3 个标签项(我的公司/领取资料/创建新对话)*/}
           <View className="flex flex-col">
             {labelItems.map((item) => (
-              <Button variant="bare"
+              <Button
+                variant="bare"
                 key={item.key}
                 className="flex items-center justify-start"
                 style={{
@@ -406,7 +419,10 @@ export default function DrawerComponent(props: DrawerComponentProps) {
               groupedData.map((modelGroup) => (
                 <View key={modelGroup.modelName}>
                   {/* 模型标题:有官方 modelLogo 用图,兜底改矢量 bot(与 RN 端 Bot 同字),不再拿位图冒充图标 */}
-                  <View className="inline-flex items-center" style={{ padding: `${rpx(10)} ${rpx(23)}` }}>
+                  <View
+                    className="inline-flex items-center"
+                    style={{ padding: `${rpx(10)} ${rpx(23)}` }}
+                  >
                     {modelGroup.modelLogo ? (
                       <Image
                         src={modelGroup.modelLogo}
@@ -458,7 +474,8 @@ export default function DrawerComponent(props: DrawerComponentProps) {
                             )}
                             style={{ padding: 'var(--spacing-sm-loose) 23rpx' }}
                           >
-                            <Button variant="bare"
+                            <Button
+                              variant="bare"
                               className="flex-1 min-w-[var(--spacing-none)]"
                               onClick={() => onChatItemClick?.(chat)}
                               hoverClass="opacity-60"
@@ -478,7 +495,8 @@ export default function DrawerComponent(props: DrawerComponentProps) {
                             </Button>
                             {onRemoveChat ? (
                               // 删除键载体 = 矢量(RN 端左滑删除同为矢量),文字 × 冒充图标已收口
-                              <Button variant="bare"
+                              <Button
+                                variant="bare"
                                 ariaLabel={tt(drawerActionKey('delete'), '删除')}
                                 className="flex-shrink-0 ml-[12rpx]"
                                 style={{ padding: '0 8rpx' }}
@@ -521,7 +539,8 @@ export default function DrawerComponent(props: DrawerComponentProps) {
                   </Text>
                 </View>
                 {crossEndChats.map((chat) => (
-                  <Button variant="bare"
+                  <Button
+                    variant="bare"
                     key={chat.id}
                     className="flex items-center"
                     style={{ padding: 'var(--spacing-sm-loose) 23rpx' }}

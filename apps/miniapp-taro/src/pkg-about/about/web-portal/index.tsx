@@ -35,7 +35,7 @@ import {
   toSsoRedirectUri,
   type WebPortalEntry,
 } from '@/constants/web-portal'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 
 export default function WebPortalPage() {
   const { t } = useI18n()
@@ -94,7 +94,8 @@ export default function WebPortalPage() {
             </Text>
             <View className="flex flex-col gap-[2rpx] overflow-hidden rounded-lg bg-[color:var(--color-line-container)]">
               {section.entries.map((entry) => (
-                <Button variant="bare"
+                <Button
+                  variant="bare"
                   key={entry.key}
                   className="flex min-h-[120rpx] items-center justify-between bg-card px-[24rpx] py-[28rpx] dark:bg-muted"
                   onClick={() => void openEntry(entry)}

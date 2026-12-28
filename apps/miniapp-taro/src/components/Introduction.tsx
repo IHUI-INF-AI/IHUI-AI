@@ -6,7 +6,7 @@ import { useTt } from '@/i18n'
 import EmptyState from '@/components/EmptyState'
 import { View, Text } from '@tarojs/components'
 import type { Agent } from '@ihui/api-client'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 
 /** 本地视图模型:契约主键是 Agent.agentId,本端沿用 id 承载(对齐 mobile-rn AgentShopItem.id) */
 type AgentRef = Pick<Agent, 'name'> & { id: string }
@@ -40,7 +40,8 @@ export default function Introduction({
           </Text>
           <View className="flex flex-wrap">
             {agents.map((agent) => (
-              <Button variant="bare"
+              <Button
+                variant="bare"
                 key={agent.id}
                 className="mr-sm mb-[12rpx] px-[20rpx] py-xs rounded-md border border-line-selected bg-primary/10"
                 onClick={() => onAgentClick?.(agent)}

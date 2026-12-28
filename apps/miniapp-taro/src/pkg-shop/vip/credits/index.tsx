@@ -8,7 +8,8 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import Taro from '@tarojs/taro'
-import { Button, ScrollView, Text, View } from '@tarojs/components'
+import { ScrollView, Text, View } from '@tarojs/components'
+import { Button as SharedButton } from '@ihui/ui-native'
 
 import { fetchApi } from '@ihui/api-client'
 import { formatPrice } from '@ihui/shared/utils/format'
@@ -63,12 +64,19 @@ export default function VipCreditsPage() {
           ) : error ? (
             <View className="vip-service-card">
               <Text className="vip-service-meta">{tt('common.loadFailed', '加载失败')}</Text>
-              <Button className="vip-service-secondary" onClick={() => void load()}>
+              <SharedButton
+                variant="bare"
+                hoverClass="opacity-60"
+                className="vip-service-secondary"
+                onClick={() => void load()}
+              >
                 {tt('common.retry', '重试')}
-              </Button>
+              </SharedButton>
             </View>
           ) : products.length === 0 ? (
-            <Text className="vip-service-hint">{tt('common.empty', '暂时没有可购买的智汇值包')}</Text>
+            <Text className="vip-service-hint">
+              {tt('common.empty', '暂时没有可购买的智汇值包')}
+            </Text>
           ) : (
             <>
               {products.map((p) => (
@@ -91,20 +99,26 @@ export default function VipCreditsPage() {
                   ))}
                 </View>
               ))}
-              <Text className="vip-service-hint">{tt('vipService.buyHint', '如需购买，可在「充值」或「会员中心」完成。')}</Text>
+              <Text className="vip-service-hint">
+                {tt('vipService.buyHint', '如需购买，可在「充值」或「会员中心」完成。')}
+              </Text>
               <View className="vip-service-row">
-                <Button
+                <SharedButton
+                  variant="bare"
+                  hoverClass="opacity-60"
                   className="vip-service-primary"
                   onClick={() => void Taro.navigateTo({ url: '/pkg-shop/pay/index' })}
                 >
                   {tt('vipService.goRecharge', '去充值')}
-                </Button>
-                <Button
+                </SharedButton>
+                <SharedButton
+                  variant="bare"
+                  hoverClass="opacity-60"
                   className="vip-service-secondary"
                   onClick={() => void Taro.navigateTo({ url: '/pkg-shop/vip/index' })}
                 >
                   {tt('vipService.goVip', '会员中心')}
-                </Button>
+                </SharedButton>
               </View>
             </>
           )}

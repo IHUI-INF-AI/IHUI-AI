@@ -26,7 +26,7 @@ import {
   useAppUpdateReady,
 } from '@/lib/app-update'
 import LineIcon from '@/components/LineIcon'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 
 const SLIDE_MS = 300
 

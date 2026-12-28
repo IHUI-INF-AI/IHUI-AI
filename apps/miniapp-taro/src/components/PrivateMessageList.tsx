@@ -6,7 +6,7 @@ import { useTt } from '@/i18n'
 import EmptyState from '@/components/EmptyState'
 import { View, Text, Image } from '@tarojs/components'
 import { UnreadCountBadge } from './UnreadCountBadge'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 
 export interface PrivateMessageItem {
   id: string
@@ -38,7 +38,8 @@ export default function PrivateMessageList({ list, onClick }: PrivateMessageList
   return (
     <View className="bg-card">
       {list.map((item) => (
-        <Button variant="bare"
+        <Button
+          variant="bare"
           key={item.id}
           className="flex items-center px-md py-md mb-[12rpx]"
           onClick={() => onClick?.(item)}

@@ -9,7 +9,8 @@
  */
 import { useRef, useState } from 'react'
 import Taro from '@tarojs/taro'
-import { Button, Input, ScrollView, Text, View } from '@tarojs/components'
+import { Input, ScrollView, Text, View } from '@tarojs/components'
+import { Button as SharedButton } from '@ihui/ui-native'
 
 import {
   TOPUP_DEFAULT_YUAN,
@@ -56,9 +57,9 @@ export default function PurchasePage() {
     if (!isValidTopupAmount(amount)) {
       onToast(
         tt('purchase.amountRange', `请输入 ${TOPUP_MIN_YUAN}–${TOPUP_MAX_YUAN} 之间的整数金额`, {
-              min: TOPUP_MIN_YUAN,
-              max: TOPUP_MAX_YUAN,
-            }),
+          min: TOPUP_MIN_YUAN,
+          max: TOPUP_MAX_YUAN,
+        }),
         { kind: 'error' },
       )
       return
@@ -130,13 +131,15 @@ export default function PurchasePage() {
             />
             <View className="purchase-quick-row">
               {TOPUP_QUICK_AMOUNTS.map((v) => (
-                <Button
+                <SharedButton
+                  variant="bare"
+                  hoverClass="opacity-60"
                   key={v}
                   className={`purchase-quick${parseTopupAmount(amountText) === v ? ' active' : ''}`}
                   onClick={() => setAmountText(String(v))}
                 >
                   ¥{v}
-                </Button>
+                </SharedButton>
               ))}
             </View>
           </View>
@@ -145,7 +148,9 @@ export default function PurchasePage() {
             <Text className="purchase-label">{tt('purchase.payMethod', '支付方式')}</Text>
             <View className="purchase-methods">
               {(['wechat', 'alipay'] as const).map((m) => (
-                <Button
+                <SharedButton
+                  variant="bare"
+                  hoverClass="opacity-60"
                   key={m}
                   className={`purchase-method${method === m ? ' active' : ''}`}
                   onClick={() => setMethod(m)}
@@ -153,7 +158,7 @@ export default function PurchasePage() {
                   {m === 'wechat'
                     ? tt('purchase.wechat', '微信支付')
                     : tt('purchase.alipay', '支付宝')}
-                </Button>
+                </SharedButton>
               ))}
             </View>
           </View>
@@ -164,23 +169,25 @@ export default function PurchasePage() {
 
           {done ? <Text className="purchase-done">{done}</Text> : null}
 
-          <Button
+          <SharedButton
+            variant="bare"
+            hoverClass="opacity-60"
             className="purchase-primary"
             disabled={paying}
             loading={paying}
             onClick={() => void onTopup()}
           >
-            {paying
-              ? tt('purchase.paying', '支付中…')
-              : tt('purchase.goTopup', '立即充值')}
-          </Button>
+            {paying ? tt('purchase.paying', '支付中…') : tt('purchase.goTopup', '立即充值')}
+          </SharedButton>
 
-          <Button
+          <SharedButton
+            variant="bare"
+            hoverClass="opacity-60"
             className="purchase-secondary"
             onClick={() => void Taro.navigateTo({ url: '/pkg-ai/developer/index' })}
           >
             {tt('purchase.subscribeEntry', '开通开发者订阅')}
-          </Button>
+          </SharedButton>
         </View>
       </ScrollView>
     </ThemeRoot>

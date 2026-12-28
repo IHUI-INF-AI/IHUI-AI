@@ -14,7 +14,7 @@ import Taro from '@tarojs/taro'
 import { useI18n } from '@/i18n'
 import { settleIfCurrent } from '@ihui/shared/utils/async-settle'
 import ThemeRoot from '@/components/ThemeRoot'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 import { get, post, put } from '@/api'
 import { formatDate, nowDate } from '@/utils/time'
 import { ChildRecordsView, type ChildRecordRow } from '../edu-child/records-page'
@@ -103,15 +103,39 @@ export default function Page() {
       // 窗口起点算不出来(日键形状不合契约)⇒ 连请求都不发,只落一条常驻回显
       const url = attendanceStatsUrl({ date: day, classId: firstClassIdOf(list) })
       if (!url) {
-        settleIfCurrent(statsSeq.current, seq, null, t('common.loadFailed'), setStats, setStatsError, setStatsLoading)
+        settleIfCurrent(
+          statsSeq.current,
+          seq,
+          null,
+          t('common.loadFailed'),
+          setStats,
+          setStatsError,
+          setStatsLoading,
+        )
         return
       }
       try {
         const res = await get<AttendanceStatsPayload>(url)
-        settleIfCurrent(statsSeq.current, seq, res ?? null, '', setStats, setStatsError, setStatsLoading)
+        settleIfCurrent(
+          statsSeq.current,
+          seq,
+          res ?? null,
+          '',
+          setStats,
+          setStatsError,
+          setStatsLoading,
+        )
       } catch (e) {
         // 传输层已 toast 过一次;这里只落常驻回显,不拦列表渲染
-        settleIfCurrent(statsSeq.current, seq, null, toFriendlyOr(e, t('common.loadFailed')), setStats, setStatsError, setStatsLoading)
+        settleIfCurrent(
+          statsSeq.current,
+          seq,
+          null,
+          toFriendlyOr(e, t('common.loadFailed')),
+          setStats,
+          setStatsError,
+          setStatsLoading,
+        )
       }
     },
     [t],

@@ -211,7 +211,7 @@ describe('ConversationImportPage 逐会话 commit', () => {
 
   /** 取消勾选第 N 个会话(预览默认全选) */
   async function uncheck(index: number): Promise<void> {
-    const checkboxes = [...container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')]
+    const checkboxes = [...container.querySelectorAll<HTMLElement>('[role="checkbox"]')]
     await act(async () => {
       checkboxes[index]!.click()
     })

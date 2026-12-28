@@ -20,7 +20,7 @@ import { IntelligentAssistant } from '@/components'
 import BusinessFormCard, { type BusinessFormCardProps } from '@/components/BusinessFormCard'
 import { aizhsUrl } from '@/constants/icon-urls'
 import { taroType } from '@ihui/design-tokens'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 
 const tishiIcon = aizhsUrl('remote-images/tishi_icon.png')
 const recordBackIcon = '/pkg-ai/assets/record_back.png'

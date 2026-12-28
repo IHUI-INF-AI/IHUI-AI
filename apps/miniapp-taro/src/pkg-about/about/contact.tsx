@@ -5,7 +5,7 @@
 import { aizhsUrl } from '@/constants/icon-urls'
 import { useI18n } from '@/i18n'
 import { logger } from '@/utils/logger'
-import { View, Text, Button, Image } from '@tarojs/components'
+import { View, Text, Image } from '@tarojs/components'
 import Taro, { useDidShow } from '@tarojs/taro'
 import { useState, useCallback, useMemo } from 'react'
 import { getContact } from '@/api'
@@ -17,7 +17,7 @@ const sandMsgIcon = aizhsUrl('remote-images/sand_msg.png')
 import ThemeRoot from '@/components/ThemeRoot'
 import EmptyState from '@/components/EmptyState'
 import { onToast } from '@/host/on-toast'
-import SharedButton from '@/components/Button'
+import { Button as SharedButton } from '@ihui/ui-native'
 
 function isImagePath(s: string): boolean {
   return /^(https?:)?\/\//.test(s) || s.startsWith('/') || s.startsWith('data:')
@@ -242,12 +242,14 @@ export default function ContactPage() {
 
         {info.phone ? (
           <View className="pt-[16rpx] pb-[16rpx]">
-            <Button
+            <SharedButton
+              variant="bare"
+              hoverClass="opacity-60"
               className="w-full h-[100rpx] leading-[100rpx] bg-primary text-[var(--color-primary-foreground)] text-title font-semibold rounded-md m-none border-line-container after:border-0"
               onClick={() => call(info.phone)}
             >
               {tt('about.contact.callNow', '立即拨打客服')}
-            </Button>
+            </SharedButton>
           </View>
         ) : null}
 

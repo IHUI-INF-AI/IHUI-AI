@@ -3,40 +3,39 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 // 端内独立实现:本路由是 AI 工具详情,与学员积分详情类共享屏业务对象不同,不参与镜像对账
-import { pickField as pick } from './field-pick';
+import { pickField as pick } from './field-pick'
 
-import { useI18n, type TtFn } from '@/i18n';
+import { useI18n, type TtFn } from '@/i18n'
 
-import { logger } from '@/utils/logger';
+import { logger } from '@/utils/logger'
 
-import { View, Text, Image, ScrollView } from '@tarojs/components';
+import { View, Text, Image, ScrollView } from '@tarojs/components'
 
-import Taro, { useRouter, useDidShow } from '@tarojs/taro';
+import Taro, { useRouter, useDidShow } from '@tarojs/taro'
 
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo } from 'react'
 
-import * as api from '@/api';
+import * as api from '@/api'
 
-import { DrawerComponent } from '@/components';
+import { DrawerComponent } from '@/components'
 
-import ThemeRoot from '@/components/ThemeRoot';
+import ThemeRoot from '@/components/ThemeRoot'
 
-import EmptyState from '@/components/EmptyState';
+import EmptyState from '@/components/EmptyState'
 
-import { ScreenSkeleton } from '@/components/ScreenStates.taro';
+import { ScreenSkeleton } from '@/components/ScreenStates.taro'
 
-import ScrollEdgeFades from '@/components/ScrollEdgeFades';
+import ScrollEdgeFades from '@/components/ScrollEdgeFades'
 
-import { useAppTheme } from '@/lib/theme';
+import { useAppTheme } from '@/lib/theme'
 
-import { COLORS } from '@/constants/style';
+import { COLORS } from '@/constants/style'
 
 import './detail.css'
-import { onToast } from '@/host/on-toast';
+import { onToast } from '@/host/on-toast'
 
-import { useDrawerScrollBump } from '@/lib/use-drawer-scroll-fade';
-import Button from '@/components/Button'
-
+import { useDrawerScrollBump } from '@/lib/use-drawer-scroll-fade'
+import { Button } from '@ihui/ui-native'
 
 /** 排行榜详情数据(字段从列表项中筛选,后端无单条详情接口时走列表 find) */
 interface RankingDetail {
@@ -214,14 +213,16 @@ export default function RankingDetailPage() {
       <View className="detail-nav">
         <Text className="detail-nav-title">{navTitle}</Text>
         <View className="detail-nav-actions">
-          <Button variant="bare"
+          <Button
+            variant="bare"
             className="detail-nav-btn"
             onClick={() => openDrawer('fenlei')}
             hoverClass="opacity-60"
           >
             <Text>{tt('ranking.fenlei', '分类')}</Text>
           </Button>
-          <Button variant="bare"
+          <Button
+            variant="bare"
             className="detail-nav-btn"
             onClick={() => openDrawer('menu')}
             hoverClass="opacity-60"
@@ -299,7 +300,8 @@ export default function RankingDetailPage() {
 
           {/* 官方网址(点击复制 + "点击复制"提示) */}
           {data.url ? (
-            <Button variant="bare"
+            <Button
+              variant="bare"
               className="field-card flex-col items-stretch justify-start"
               onClick={() => onCopyUrl(data.url!)}
               hoverClass="opacity-60"
@@ -345,7 +347,8 @@ export default function RankingDetailPage() {
                   const name = pick(raw, ['name', 'title'])
                   return (
                     <ThemeRoot key={String(it.id)}>
-                      <Button variant="bare"
+                      <Button
+                        variant="bare"
                         className="drawer-item"
                         onClick={() => {
                           const itemId = it.id

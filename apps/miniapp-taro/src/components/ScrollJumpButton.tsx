@@ -2,22 +2,28 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import type { CSSProperties } from 'react';
+import type { CSSProperties } from 'react'
 
-import { type ITouchEvent } from '@tarojs/components';
+import { type ITouchEvent } from '@tarojs/components'
 
-import { TARO_RPX_PER_PX } from '@ihui/design-tokens';
+import { TARO_RPX_PER_PX } from '@ihui/design-tokens'
 
-import { scrollJumpBoxStyle, scrollJumpGlyphPx, scrollJumpIconName, SCROLL_JUMP_PRESSED_OPACITY, type ScrollJumpDirection } from '@ihui/shared/ui';
+import {
+  scrollJumpBoxStyle,
+  scrollJumpGlyphPx,
+  scrollJumpIconName,
+  SCROLL_JUMP_PRESSED_OPACITY,
+  type ScrollJumpDirection,
+} from '@ihui/shared/ui'
 
-import LineIcon from '@/components/LineIcon';
+import LineIcon from '@/components/LineIcon'
 
-import { useTt } from '@/i18n';
+import { useTt } from '@/i18n'
 
-import { toUnit } from '@/utils/rpx';
+import { toUnit } from '@/utils/rpx'
 
 import './ScrollJumpButton.css'
-import Button from '@/components/Button'
+import { Button } from '@ihui/ui-native'
 
 /**
  * 滚动方向浮动按钮(「返回顶部 / 跳到最新」)的小程序端唯一实现。
@@ -78,7 +84,8 @@ export default function ScrollJumpButton({
 }: ScrollJumpButtonProps) {
   const tt = useTt()
   return (
-    <Button variant="bare"
+    <Button
+      variant="bare"
       className={`scroll-jump ${className ?? ''}`.trim()}
       ariaRole="button"
       ariaLabel={tt(labelKey, '返回顶部')}

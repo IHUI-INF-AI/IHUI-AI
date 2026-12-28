@@ -4,7 +4,8 @@
 
 import { aizhsUrl } from '@/constants/icon-urls'
 import { useI18n } from '@/i18n'
-import { Button, Image, Text, Video, View } from '@tarojs/components'
+import { Image, Text, Video, View } from '@tarojs/components'
+import OpenTypeButton from '@/components/OpenTypeButton'
 import type { ReactNode } from 'react'
 import LineIcon, { isIconName } from '@/components/LineIcon'
 import { isErrorTurn } from '@ihui/shared/chat'
@@ -18,7 +19,7 @@ import { APPROVAL_ACTIONS } from './permission-tier-text'
 import { rpx } from '@/utils/rpx'
 import { onToast } from '@/host/on-toast'
 import { ChatMessageItemView } from '@ihui/rn-app/features/chat/ChatMessageItem'
-import SharedButton from '@/components/Button'
+import { Button as SharedButton } from '@ihui/ui-native'
 
 const sikaoIcon = aizhsUrl('remote-images/sikao_icon.png')
 const downloadIcon = aizhsUrl('remote-images/download.png')
@@ -173,7 +174,8 @@ export default function ChatMessageItem({
             </Text>
             {onRegenerate ? (
               <View className="px-md pb-sm">
-                <SharedButton variant="bare"
+                <SharedButton
+                  variant="bare"
                   className="inline-flex items-center"
                   onClick={() => onRegenerate(msg)}
                   hoverClass="opacity-60"
@@ -218,7 +220,15 @@ export default function ChatMessageItem({
       }}
       renderIcon={({ name, size, color, className, style, onClick }) =>
         isIconName(name) ? (
-          <Button variant="bare" ariaLabel={t('common.actions')} ariaRole="button" hoverClass="opacity-60" onClick={onClick}><LineIcon name={name} size={size} color={color} className={className} style={style} /></Button>
+          <SharedButton
+            variant="bare"
+            ariaLabel={t('common.actions')}
+            ariaRole="button"
+            hoverClass="opacity-60"
+            onClick={onClick}
+          >
+            <LineIcon name={name} size={size} color={color} className={className} style={style} />
+          </SharedButton>
         ) : null
       }
       rpx={rpx}
@@ -284,9 +294,9 @@ export default function ChatMessageItem({
           onClick={onShare}
           hoverClass="opacity-60"
         >
-          <Button openType="share" className="share-button">
+          <OpenTypeButton openType="share" className="share-button">
             {t('ai.chatMessageItem.share')}
-          </Button>
+          </OpenTypeButton>
           <Image className="share-icon" src={agentsharePng} mode="widthFix" />
         </View>
       }

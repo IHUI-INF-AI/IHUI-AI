@@ -3,6 +3,7 @@
 
 'use client'
 
+import { Button } from '@ihui/ui-react'
 import type { Phase, QualityKey } from '../remote-shared'
 
 interface RemoteConnectionStatusBarProps {
@@ -99,57 +100,63 @@ export function RemoteConnectionStatusBar({
           {uploading ? (
             <span className="inline-flex items-center gap-1">
               {uploadPaused ? (
-                <button
-                  type="button"
+                <Button
+                  variant="outline"
+                  size="2xs"
                   onClick={onResumeUpload}
-                  className="rounded border border-line-container-strong px-2 py-0.5 text-[length:inherit] hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
+                  className="gap-0 rounded border-line-container-strong text-[length:inherit] shadow-none hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
                 >
                   {tr('uploadResume')}
-                </button>
+                </Button>
               ) : (
-                <button
-                  type="button"
+                <Button
+                  variant="outline"
+                  size="2xs"
                   onClick={onPauseUpload}
-                  className="rounded border border-line-container-strong px-2 py-0.5 text-[length:inherit] hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
+                  className="gap-0 rounded border-line-container-strong text-[length:inherit] shadow-none hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
                 >
                   {tr('uploadPause')}
-                </button>
+                </Button>
               )}
-              <button
-                type="button"
+              <Button
+                variant="outline"
+                size="2xs"
                 onClick={onCancelUpload}
-                className="rounded border border-line-container-strong px-2 py-0.5 text-[length:inherit] hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
+                className="gap-0 rounded border-line-container-strong text-[length:inherit] shadow-none hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
               >
                 {tr('uploadCancel')}
-              </button>
+              </Button>
             </span>
           ) : null}
           {downloading ? (
             <span className="inline-flex items-center gap-1">
               {downloadPaused ? (
-                <button
-                  type="button"
+                <Button
+                  variant="outline"
+                  size="2xs"
                   onClick={onResumeDownload}
-                  className="rounded border border-line-container-strong px-2 py-0.5 text-[length:inherit] hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
+                  className="gap-0 rounded border-line-container-strong text-[length:inherit] shadow-none hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
                 >
                   {tr('downloadResume')}
-                </button>
+                </Button>
               ) : (
-                <button
-                  type="button"
+                <Button
+                  variant="outline"
+                  size="2xs"
                   onClick={onPauseDownload}
-                  className="rounded border border-line-container-strong px-2 py-0.5 text-[length:inherit] hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
+                  className="gap-0 rounded border-line-container-strong text-[length:inherit] shadow-none hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
                 >
                   {tr('downloadPause')}
-                </button>
+                </Button>
               )}
-              <button
-                type="button"
+              <Button
+                variant="outline"
+                size="2xs"
                 onClick={onCancelDownload}
-                className="rounded border border-line-container-strong px-2 py-0.5 text-[length:inherit] hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
+                className="gap-0 rounded border-line-container-strong text-[length:inherit] shadow-none hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
               >
                 {tr('downloadCancel')}
-              </button>
+              </Button>
             </span>
           ) : null}
         </span>
