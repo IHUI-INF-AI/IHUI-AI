@@ -8,8 +8,8 @@
 
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/miniapp-taro/scripts/generate-ui-routes.mjs
-// sourceCommit: 048bcfac5b8aa9550c79e79297da0906a51e64a8
-// inputsSha256: 2454992c874dc54ee446fd53ad2a26ddaedaa2a410074d710c85e23fb5f50476
+// sourceCommit: 69840de86cc1b37d12d8e9d14598066a5cc26098
+// inputsSha256: 3d078db1da50a0591d0ce827be92b1b19aaf5529275e3c0b06bb709508077cc7
 // input: apps/miniapp-taro/src/api/distribution-normalize.ts 029f745497e0932335f349928a9fc2a2f62dd9e8f0bc089e50ceb2d0492f9c98
 // input: apps/miniapp-taro/src/api/index.ts a2efa225e4cf2fabab0a591eb4ab903c63e815dd42773ca0247ad2d77e246f05
 // input: apps/miniapp-taro/src/api/master-stream.ts f6120ab658c828c8e31196a4834d59f82d84928f1b9558137f01521d43f9bbb0
@@ -31,27 +31,27 @@
 // input: apps/miniapp-taro/src/components/Catalog.tsx 73bde4d34654cc821e561c4509321d4d547e11d44a0f68c235c7ee25abfc5b83
 // input: apps/miniapp-taro/src/components/CategoryBar.tsx 75239cabdc7b153a65d9bb0b53b6a6cbe5f42e50f158fff27e0c2b78e084209f
 // input: apps/miniapp-taro/src/components/Comment.tsx cf5b6320ebf17ec93408822e6809a5ee7cfd05b9f63a8cf5a6210d86c991efb3
-// input: apps/miniapp-taro/src/components/CourseHeader.tsx 6b8fea7fc3f6c2d8c48678c059d8598edbdd0c9eed41430625af24c7998ed195
+// input: apps/miniapp-taro/src/components/CourseHeader.tsx ca8f695ec764316cee1e01cddd191ec85b1f7f1ab3ed191131d315cc07dcd590
 // input: apps/miniapp-taro/src/components/CustomerServiceFloat.tsx 11daf2405713450089914a381fab8a09041d5447aa289757687dad18210057fa
-// input: apps/miniapp-taro/src/components/DrawerComponent.tsx 18057f7eb2a07c9915e1996d7c4af43f0c5a2b3eb805b1ebf3e32e004478608d
-// input: apps/miniapp-taro/src/components/EmptyState.tsx a1f2f877dfdbd6972f8e98c3983e8f28a0c5a91fbcca8814901b5a94d3b882bd
+// input: apps/miniapp-taro/src/components/DrawerComponent.tsx 076c8665a8b122fdac02f88bd069ae8f0e217fe25d5ea76711a4281a74ac6bd1
+// input: apps/miniapp-taro/src/components/EmptyState.tsx 5f4383e3727e62a77c86b7f056a4bbbaebb9691e15ee523454080c4bf7ae2f37
 // input: apps/miniapp-taro/src/components/ErrorView.tsx 9ebbfdc9b584e50c209768a559e76e50c066e21c3201e5907feaaf8a16f826be
-// input: apps/miniapp-taro/src/components/FloatBox.tsx dc3f49ea4483a490563b80e3845118242671ac496541f6a3923dd6c43e3fc174
+// input: apps/miniapp-taro/src/components/FloatBox.tsx 35564ac7f68b99b945cae35110ce55b4f61e636e97c677f79831f88e621131fa
 // input: apps/miniapp-taro/src/components/FocusField.tsx 28e975ea74021c9727b7eaedc343690a08f342e01cd7443f9c13a84c071d4ff0
-// input: apps/miniapp-taro/src/components/InputArea.tsx 51c8eb631bb11e4dba69b2156f9e1a25444cb2cc1753be541e1651791453a2dc
+// input: apps/miniapp-taro/src/components/InputArea.tsx 34f44f5f69a65c8ca5f27f1244e7f31ed8023e76168b0c1f233806a133f164ab
 // input: apps/miniapp-taro/src/components/IntelligentAssistant.tsx 33c5f36e61d8947cc836dcf698301a9e4736faefd87aa542665d2bf4d958e358
 // input: apps/miniapp-taro/src/components/Introduction.tsx 4c26c21c66761bbc45c47b2c141e79025bb31ca809eca14cf57fa116069b3119
-// input: apps/miniapp-taro/src/components/LearningStreak.tsx dfb9c52ad5d014cbda2e5410a8a6eea8409d082e8ead122e10c03099887732bd
+// input: apps/miniapp-taro/src/components/LearningStreak.tsx 97b45e43fc2e5ed2c3bd6204c2b8aac28c3a8582281d8823aa17441aa6e8ab2d
 // input: apps/miniapp-taro/src/components/LineIcon/icons.ts 853f672184bbf7c0ceeec4519645e6cb167eef7c5dc99512458df9832147bf39
 // input: apps/miniapp-taro/src/components/LineIcon/index.tsx 6ce111eb9fa86f5aecb370abff1575fe748aea36b21ec347dbffea26a8556ce1
 // input: apps/miniapp-taro/src/components/LineIcon/semantic-icons.ts c9439193c155d2d6b2da3506a83174da05de389e6c440884bbac701f3cc13bf0
 // input: apps/miniapp-taro/src/components/LoginPopUp.tsx dd9e93f0551f0186ad44b97ce408a01aee748330d0e91111fffdd26ec894218c
 // input: apps/miniapp-taro/src/components/MaterialPopup.tsx fd51454562154ccdc786a27ce25e760c452b05b3064406bbd0129f51244c4eee
-// input: apps/miniapp-taro/src/components/MessageActions.tsx c402cad5f8bb0d03b22fa5d1185fb177ef04db6ff3c6eba198e0a28230418152
+// input: apps/miniapp-taro/src/components/MessageActions.tsx a259537ef46c0716818d546f9751ad9cf026241a8efa4fe012205c894375f039
 // input: apps/miniapp-taro/src/components/MessageDetail.tsx 27a7fc7a1d80ec8bc1597ac054c198e0d80f02025fe83a3a8947f12f92e2a70f
 // input: apps/miniapp-taro/src/components/MessageTabs.tsx efd87808e15e9976674db1af8bfb1e1872439860e1e3a0862ebba82d5cd750b1
 // input: apps/miniapp-taro/src/components/ModelConfigDialog.tsx 697b22b087208cfa090336f7df4fcc08b9330081ef82c4b92fa80221c6548193
-// input: apps/miniapp-taro/src/components/ModelList.tsx 0a48f4675e41a30954cd6386a897c35231b4f7d90efdc0162613214e6dcbad7b
+// input: apps/miniapp-taro/src/components/ModelList.tsx 7a1ce68e9066d7567361f57446d1b3cd02ed3e4ce099cf83762fa5dce05fae69
 // input: apps/miniapp-taro/src/components/ModelTypeButton.tsx 875be73901f1d613b0cf39238a9876465e30df0475d7bb1b2ae1f87b8c824082
 // input: apps/miniapp-taro/src/components/NavBar.tsx c46c5fac9cc3e2d3b1f05a98698c728f559f61e41c952e17db71de9185f87e33
 // input: apps/miniapp-taro/src/components/NetworkBanner.tsx 172a8eec29e9a5f3c524ff6579a983bddf1cdf4a530a6ac343565890488ec307
@@ -59,16 +59,16 @@
 // input: apps/miniapp-taro/src/components/PageLoading.tsx 7b293ada02df4a87ec46ecea7f3236ea17e5cc63cc94cd12f390127ba1c41da5
 // input: apps/miniapp-taro/src/components/PasswordVisibilityToggle.tsx 6a6dd029f2af1fb89fc041c16b9bb22f7001c2629d286e2b14649edf944fd2ba
 // input: apps/miniapp-taro/src/components/PayPopup.tsx 3d2e8d65d19e10596af05b3c4575d48848f880801df8f8f68b6328fdfab04518
-// input: apps/miniapp-taro/src/components/PhoneAreaCodePicker.tsx 691fc76f90c9528a32e5e5e14a873e7aaadfcdc3ed5453d321f4045a8ee7bb3c
-// input: apps/miniapp-taro/src/components/PrivateMessageList.tsx f51b6ab4261e493c8acd16e6717dc77a298f903447cb90464b4cd32f6d800283
-// input: apps/miniapp-taro/src/components/Ranking.tsx cc07711a3b843cbf21b4e663e84eed5dcb2bac70c8e857bcd1560d17b8477281
+// input: apps/miniapp-taro/src/components/PhoneAreaCodePicker.tsx 9c27b7fcf2e75382c4d7a8fcfcfc2dacc6e3908c88dfaa0f3071c94ad3f9a385
+// input: apps/miniapp-taro/src/components/PrivateMessageList.tsx 39649e8fccfeb658e2d908d7dabf392e33829f7d67118c5ca3e17859a42e75f1
+// input: apps/miniapp-taro/src/components/Ranking.tsx c6116962aa32c10a0d805917b15802925ca39c5344461bf113540499748843a8
 // input: apps/miniapp-taro/src/components/RnShellPage.tsx 96d63069b9445a2ccefade809e4ffd8bbebfe87ac3ff87a9e569e639d0f179fa
 // input: apps/miniapp-taro/src/components/ScreenStates.taro.tsx 945229a6aa60c99b94ea13b93fc37e5a66ab50a6066693e8db08ce67d61af114
 // input: apps/miniapp-taro/src/components/ScrollEdgeFades.tsx cd74689227cf91714709ff03e12dfbc368468ae9154e040ad2f6d5d29218825d
 // input: apps/miniapp-taro/src/components/ScrollJumpButton.tsx 36dda46367aaa1e3849c8d3324106743ae371e8111db73a58f8063cee9bf3ed2
-// input: apps/miniapp-taro/src/components/SearchBar.tsx 1865e59c463bd5aa611fd11db08f3e9b474302ab521ab2560d74bf87f3927e3e
+// input: apps/miniapp-taro/src/components/SearchBar.tsx 1b5657ac46aaf380bfc41ed4b2174e90e16c37c93d714700bb643a0f085c2eca
 // input: apps/miniapp-taro/src/components/SkillsPopup.tsx 733a82af61d94765af0df2ba769d126ea16f838ded20776577399dc31b567da2
-// input: apps/miniapp-taro/src/components/StudyBar.tsx 9946c866d28f4cfc7e1b0f6408a53ad186cc60f0a9acdceaf618de2ab6235777
+// input: apps/miniapp-taro/src/components/StudyBar.tsx 27a3f89419f133cf43590600fa9349fa64f6306538fdac2336efdd9d31c24138
 // input: apps/miniapp-taro/src/components/SystemNotice.tsx f53183b87cf04eef0a6743497bda74505a5525cc6125e204ba7c78c9167da2b9
 // input: apps/miniapp-taro/src/components/ThemeRoot.tsx bfa973ce3a2a712c18d7a6bf002b90cb477382f6cec57800104c5485b4b464d6
 // input: apps/miniapp-taro/src/components/TitleSwitchScrollTitle.tsx 41d32ca60f569f61c1f09b1533e63b17f363a6d6866b522a57ab8b92ae2d925a
@@ -123,10 +123,10 @@
 // input: apps/miniapp-taro/src/lib/skin.ts 73d653e36c741c7c326c456b25fd9fff97e8c4686bceff6fe83913f5286dc5dc
 // input: apps/miniapp-taro/src/lib/sse.ts e39e483b1cd8b7728c7ba11d8df7016335bf9358f79f26df8c277be7a0aa434a
 // input: apps/miniapp-taro/src/lib/tenant-providers.ts 4194b4b9fdb8fb8e49a786cb079fdbd93b33a429b58083c241afd0a66d32ec90
-// input: apps/miniapp-taro/src/lib/theme.ts 9e9084810775ae0bf2ca012886b58a18fc7f7cb3da00d687bf8f10c73f850395
+// input: apps/miniapp-taro/src/lib/theme.ts 900d985ce4df1cc9682cfa59d68da026d6c3321ec57859f32f244024f583f08c
 // input: apps/miniapp-taro/src/lib/tool-approval-frame.ts cd92b88c5edb4cc8b459907cf7795ca38b17606857daa8c439e2b703a11fa749
 // input: apps/miniapp-taro/src/lib/ui-action-registry.ts fa8bb17f1d242d5582d5f69c78a6bc4a27af2b535335d4da346202ef0791a861
-// input: apps/miniapp-taro/src/lib/ui-control-tools.ts ccd757d9bff5e022c0aae946aed196d81f98d9b5ea0abeddd873e6829799de08
+// input: apps/miniapp-taro/src/lib/ui-control-tools.ts 1f45f49604c083813b9090f6597e02275e962078aa57812107646b51824767a6
 // input: apps/miniapp-taro/src/lib/ui-field-registry.ts 80ba147253a63c9635bd84a2d578edc1979637f91140977dcc445a46aa521486
 // input: apps/miniapp-taro/src/lib/use-drawer-scroll-fade.ts ffdc5bd34e87fa7f90c6c48703248ee5983e5ef06f30241f48c5918208e6d602
 // input: apps/miniapp-taro/src/lib/user-broadcast.ts cbcf082cae64c33d05171508ca248c5ba9eb345312bc58c1e0eddfc620cf0294
@@ -147,7 +147,7 @@
 // input: apps/miniapp-taro/src/pages/community/components/MyAgents.tsx f66e2c1371f9d1d17ab43453280f010e54863165896b3e0d832d64e2c42d0540
 // input: apps/miniapp-taro/src/pages/community/components/RecentAgents.tsx 7c4056b465cf7497db07bf1d2fcbcd2ef65f4a4aacde400647dceb3362ad4c1c
 // input: apps/miniapp-taro/src/pages/community/index.config.ts d32fc25a34242a000e69788cec19b8ccef0333be9a285eec0d2cd2abec61fb8f
-// input: apps/miniapp-taro/src/pages/community/index.tsx 092c9972a9a8a8d29303fa01be20f2bf16c425e3a5395a1409b1b66b4789a7bf
+// input: apps/miniapp-taro/src/pages/community/index.tsx 340969da06916089f1b261185707b515404ede75c8385f41a30795a1580397df
 // input: apps/miniapp-taro/src/pages/company/index.config.ts 6026a6b4de2438cb4155d9e94abef06ed3019cba863ad94ed220d2686a1aef85
 // input: apps/miniapp-taro/src/pages/company/index.tsx ac2e8e13242112d3566853fe673605476a937206f5c8c80be1f5be8e3114c950
 // input: apps/miniapp-taro/src/pages/distribution/company-capabilities/index.tsx a2992032b25f43b111ae1623873f78fd7a6a5568c1444febc5f0f2fa4b41a6fc
@@ -155,7 +155,7 @@
 // input: apps/miniapp-taro/src/pages/distribution/company/company-constants.ts 5000612f91a98588edd93fdd82794307843d550d0d843e786b0b32c8b19d11de
 // input: apps/miniapp-taro/src/pages/distribution/company/index.config.ts 26c9beeb0a31b33b909887ebcea27fb6b2cf4719986a4f7b2608103041f08aab
 // input: apps/miniapp-taro/src/pages/distribution/company/index.tsx 1433bb167f3a18695c59db161c6c30c9bbf52aeacc7b2ca8cab54b20c6afe984
-// input: apps/miniapp-taro/src/pages/distribution/host-overlays.tsx 6805ae223094494af28d5b7775675377974446f26ca59b0aac760890183ebd4f
+// input: apps/miniapp-taro/src/pages/distribution/host-overlays.tsx 92dfb6463310c204bf138963c14c5f91e1d7020e834b30185046f641861645d3
 // input: apps/miniapp-taro/src/pages/distribution/index.config.ts eb461ab8e2d54f83f2f0327654ddf8b7c92a13ed81393d1c08bc296a8e32bcc9
 // input: apps/miniapp-taro/src/pages/distribution/index.tsx 3066b5616caeca4c28f715199bd1c462bb2c2ba7a0c42f94bb03785ab4707ac1
 // input: apps/miniapp-taro/src/pages/distribution/member-detail/index.tsx 20eec90b31799ceb23732da8562f0137e0929e4c4874c9418f28b26b7f263619
@@ -280,7 +280,7 @@
 // input: apps/miniapp-taro/src/pkg-ai/ai-skill/index.tsx 43807cf09843dd4677deb57a546c81ad6aac8fefb99fd9b857de446d5a2bcc51
 // input: apps/miniapp-taro/src/pkg-ai/ai/AgentTipDialog.tsx d9f0fd2d6582be7b0209013043960425388531f1b66528dda3243e04eba553b4
 // input: apps/miniapp-taro/src/pkg-ai/ai/ChatDrawers.tsx 5593cfba0727fd66ec53404c6a648ddc6b5180bf0b278a2801434050a4960f8d
-// input: apps/miniapp-taro/src/pkg-ai/ai/ChatMessageItem.tsx d2ba089cbe5a5cf074cbda7f056e7c04415a24e9b55eba61243c495c995c6e9d
+// input: apps/miniapp-taro/src/pkg-ai/ai/ChatMessageItem.tsx 6ab206a87da7a0413feb6ff3893e334ae74f52519d39748db1c221c9f951e45e
 // input: apps/miniapp-taro/src/pkg-ai/ai/agent-detail.config.ts 082d465918990be2ca7296df7286f5fab2b5a9437298de44d73bc2df7f7ec9c6
 // input: apps/miniapp-taro/src/pkg-ai/ai/agent-detail.tsx 05a567a77de1b46b2b6a1d9655b5afbd3446432f29a37cc49d598ac96cae68e7
 // input: apps/miniapp-taro/src/pkg-ai/ai/agent.config.ts 53a5c0833877d30760816c2fd739d0cb564b3ca4c5b677f4e24798453c82093a
@@ -293,7 +293,7 @@
 // input: apps/miniapp-taro/src/pkg-ai/ai/cards/types.ts 267f98c772811bddeca86c89a765ceb5d9030c3c46735afd59cf7e84ac6df88b
 // input: apps/miniapp-taro/src/pkg-ai/ai/chat-cap-text.ts dd666d9fd734eebd7c7019232ba9635849f8fa1559c46fc854c9ec9a666480a7
 // input: apps/miniapp-taro/src/pkg-ai/ai/chat-list-extras.tsx 92ea2b6c9dd8e71296d7c492b49c14089dc8e1e88ea255481d952fec4d33ba9d
-// input: apps/miniapp-taro/src/pkg-ai/ai/chat-shell-extras.tsx fd1d1a615c59d2828ca75184101e1fe5fc90961a1d7fca0e05b16d0d120c0a6b
+// input: apps/miniapp-taro/src/pkg-ai/ai/chat-shell-extras.tsx 820d8d7782f2341c2685eae40f71658b4886924b695ee5bd9810fc8f9f26f601
 // input: apps/miniapp-taro/src/pkg-ai/ai/chat.config.ts 5cbbde710f52f07e43cc2348a0df560442c5c594d9112f128bae6057aaa17f07
 // input: apps/miniapp-taro/src/pkg-ai/ai/chat.tsx ddab65ffe3536f41dc75d71ec89252e2811d1f9bc28e2533cd5a7d009aeea128
 // input: apps/miniapp-taro/src/pkg-ai/ai/compaction-boundary-strip.tsx b8bbfaaa763a23643a2318f33fca777af15ecee4e78f9fcc4e8db64a6630d49f
@@ -313,7 +313,7 @@
 // input: apps/miniapp-taro/src/pkg-ai/ai/notice-log.tsx 02699b749ba5225580728a38003e2cbf2edcc937b57c9d1325e2fd3a9fc88635
 // input: apps/miniapp-taro/src/pkg-ai/ai/permission-tier-text.ts ec1d83a21bdfbc8da775c9b8b75de9be8b7d2cb2cd2e2e3de53006eff73ce3af
 // input: apps/miniapp-taro/src/pkg-ai/ai/qa-share-snapshot.ts 9a0bfd54b7bb9ae673c07b74ce6e0eac507bf789a9c9bfca59ea6c4c585f3292
-// input: apps/miniapp-taro/src/pkg-ai/ai/queue-interaction-bar.tsx 888cdc8a9318cf2f6b4bc970d36a9c5e547bc3cfe12fb8cdc3c5c149d8cc3a24
+// input: apps/miniapp-taro/src/pkg-ai/ai/queue-interaction-bar.tsx 2b72354d9ecaa5844daca0d4724b6734f5f08e01613539b73bfb08240fcf5d73
 // input: apps/miniapp-taro/src/pkg-ai/ai/server-chat-replay.ts af24eaf3d335e3eecdf833df166056774849e7405042af72f3c1725b0a04c289
 // input: apps/miniapp-taro/src/pkg-ai/ai/side-queue-host.ts 167c80b0e7e23b8694a6f79ef0bbb7e5c4670e0d2432280ccf69d83f61ea8963
 // input: apps/miniapp-taro/src/pkg-ai/ai/special.config.ts 97b950db9601d2d0672c59f8f66885143bf90a821ea859c807d02ea2882daf25
@@ -329,7 +329,7 @@
 // input: apps/miniapp-taro/src/pkg-ai/aigc/list.tsx 83a06eaa97e360d1c6d2a5240fd9d25c1a0322ad6c3edf91d378710cad13731a
 // input: apps/miniapp-taro/src/pkg-ai/aigc/publish.tsx 6be2ae39fa79e1253eadb1a5d2ef6cd5d3c48dac538601586d0f45b23f73124d
 // input: apps/miniapp-taro/src/pkg-ai/business-card-edit/index.config.ts 20525159cf673e44142f2898244a4d6c4e1d62f02fafa399df0c147160718a85
-// input: apps/miniapp-taro/src/pkg-ai/business-card-edit/index.tsx f70f6da61f88a36cfe5519d2374b6e46e5f2009cd684e9ed8d18ca1eee39b386
+// input: apps/miniapp-taro/src/pkg-ai/business-card-edit/index.tsx 5e06d02f9e93bf6806a9725e1aa8bc7451af53cf58951a8e2b9d385777e3f1bd
 // input: apps/miniapp-taro/src/pkg-ai/business-card-manage/index.tsx 83521f0ed6c4cf11667e798b7d0019c77048dbaf9419b9438c065a2f4dbb8bec
 // input: apps/miniapp-taro/src/pkg-ai/business-card/index.tsx 85570e5ba720d228998718b19e10674be92b0fa1da3abb7ebb8534ed31968f2d
 // input: apps/miniapp-taro/src/pkg-ai/deep-research/index.tsx e8538041df033cf51a11719c894e579b6f295a2efa13e25f304ee35ad76ae97e
@@ -382,7 +382,7 @@
 // input: apps/miniapp-taro/src/pkg-content/search-history/index.tsx 995597eb821665c38f8f8b02b29e65c56225a77f24c77d9f80f4b935fbf9a64a
 // input: apps/miniapp-taro/src/pkg-content/search/index.config.ts 50c0ae3d3aeb6902edeb61098cc68017996219dca9b136281c2f61673b6b763c
 // input: apps/miniapp-taro/src/pkg-content/search/index.tsx 8cfc224c882602fe2638859539cf8e3612fec4274eb66f0d1fbe723b963c86ce
-// input: apps/miniapp-taro/src/pkg-content/share/creation-media.tsx 763d7510c9a2e52819ae31a70c52cf4638c849b6338eec595022accabd76cd6c
+// input: apps/miniapp-taro/src/pkg-content/share/creation-media.tsx 6b8c1d569895acf14151e9aff8f636999d7a1ab3dd5e1c5473a803a59c63c2fe
 // input: apps/miniapp-taro/src/pkg-content/share/creation.config.ts 2574752fde73e8dc1371d73563318c53cd702056ae265958bcfb727fd5638833
 // input: apps/miniapp-taro/src/pkg-content/share/creation.tsx c1ca34e6c7ff6f3163de3de10a4b23171e29e98c3ccf8e5e27de751e1f2b1034
 // input: apps/miniapp-taro/src/pkg-content/topic/detail.config.ts 268f7425b7472f11c1067ab817cf6932fcec5cb8f1f7b29d38185564cde5ddc8
@@ -482,7 +482,7 @@
 // input: apps/miniapp-taro/src/pkg-mirror2/user/index.tsx 403c178936dbecbc5270c50640f6b8cd20502bb095d010cb82813528baf8f67b
 // input: apps/miniapp-taro/src/pkg-mirror3/a2-a-console/index.tsx dea3fb7e872618b6933cad08f73d9a309eb80a4e36e050017b080b06cb0f3674
 // input: apps/miniapp-taro/src/pkg-mirror3/admin-console/index.tsx 10eb67ab3ae3929f82ce5db526458c9bf134abf1d602418761d17676262625f7
-// input: apps/miniapp-taro/src/pkg-mirror3/agent-canvas/index.tsx 42e18b2e5592c88c584028aaa74bf02a2c08ffe0a0886a37b73087f853444969
+// input: apps/miniapp-taro/src/pkg-mirror3/agent-canvas/index.tsx 3a430c78b9998b61db5f7b4a23d3eae2dfa82a095b5c1fc030358eaaa0776f11
 // input: apps/miniapp-taro/src/pkg-mirror3/agent-categories/index.tsx dae5aadca377794f90e7943c3b73da79d117bc9fb610f9483cd162a3bf128e4e
 // input: apps/miniapp-taro/src/pkg-mirror3/agent-plan-progress/index.tsx 4567dab74e6cf9af5f8653113009ae2ffa865b4fa00089a53670e6a3e37ffe81
 // input: apps/miniapp-taro/src/pkg-mirror3/agent-runtime/index.tsx c56399eefb8764b04d3dbcdd205065a967a447e94f7be7febd0d8a947e0fcae3
@@ -560,7 +560,7 @@
 // input: apps/miniapp-taro/src/pkg-mirror3/my-apps/index.tsx 28bcbbc879efa3ad57a0a56a16634d2d3a568ac46ef8f7d80af186f73003262c
 // input: apps/miniapp-taro/src/pkg-mirror3/note-list/index.tsx 060a786b13cf6377939d5fdc4af1848758ca90736834c95d83bd57521e65d33f
 // input: apps/miniapp-taro/src/pkg-mirror3/note/index.tsx 629e57296fdb7ed70a7b1dc4735ddd49f49539216479fb85d399b04743275b7c
-// input: apps/miniapp-taro/src/pkg-mirror3/notification-diagnostics/index.tsx 5444bb2b34cdd80d17b888dea9b97d5671b1bb9bf724733d8245c4f1f7d9512e
+// input: apps/miniapp-taro/src/pkg-mirror3/notification-diagnostics/index.tsx 5a083489820e302700469ad7d2053bac9d3cc352672be39df47d5feb65d0a044
 // input: apps/miniapp-taro/src/pkg-mirror3/oauth-platform/index.tsx 1938e34e095673fa47adcae35bedc158472baa13dfc6c6e8b62c802eef8f064c
 // input: apps/miniapp-taro/src/pkg-mirror3/on-device-model/index.tsx 833b18d22cd58382f7d2ad0ab58004284da4ec1097f2a18ef6e42a0b1965efde
 // input: apps/miniapp-taro/src/pkg-mirror3/onboarding/index.tsx ccff4660203bcf1e31b19d95c9fd61214505c062d99703eb4e79b065fda3e332
@@ -644,7 +644,7 @@
 // input: apps/miniapp-taro/src/pkg-shop/vip/details.config.ts e97ee02f4e7a9cfa2655c2297085424d48ea2e86c44c1b82ced5657aea5ac51c
 // input: apps/miniapp-taro/src/pkg-shop/vip/details.tsx 256d71f0b62cc14994ff056efb2bff6354cdd782695aaa3b6c466cbbf89d1f3f
 // input: apps/miniapp-taro/src/pkg-shop/vip/enterprise/index.config.ts 732ac2abeea1a160dcd6c19fa11011106ad1ec03b4fb0babe24c43c6c2f1834a
-// input: apps/miniapp-taro/src/pkg-shop/vip/enterprise/index.tsx 2f0cdddada73bce96a74d7d992534c0ce48880478c7893f8bb24001752f3a8f4
+// input: apps/miniapp-taro/src/pkg-shop/vip/enterprise/index.tsx 38a2fe514c90c50d63c339ac2db12e7f681acd6052a7175229c6cbfce813bdc3
 // input: apps/miniapp-taro/src/pkg-shop/vip/index.config.ts e0866cfd48c2b9deccbbcc1969790699f5604d700dd740f1ab16b7a1ba687237
 // input: apps/miniapp-taro/src/pkg-shop/vip/index.tsx 53d73a068555efe105d9c9e94416e7e48f1cc127b1c76b53d175e18851467a2b
 // input: apps/miniapp-taro/src/pkg-shop/vip/license/index.config.ts f8c66a574ca0244e27e7accc660cc73c24497e8df698e7a2952e333b78dcb36f
@@ -664,7 +664,7 @@
 // input: apps/miniapp-taro/src/pkg-shop/wallet/commission/index.tsx 0df5ecb00383ae152d2a1ff5acb8ad9b9044071f31423ffa966fedd37964cb11
 // input: apps/miniapp-taro/src/pkg-shop/wallet/index.tsx 00720bce7d4b7f05faca562f30f73f55d96e7512e4c781baeb6711149f58a44c
 // input: apps/miniapp-taro/src/pkg-shop/wallet/withdrawal-records/index.config.ts 9d853a314b6ffeb0024776e7b9022cb9ca15f366b641c1c504399c402437a877
-// input: apps/miniapp-taro/src/pkg-shop/wallet/withdrawal-records/index.tsx e49a3821959833bda2fb9bca91f3e7a5bb050500e38b70b2c981916151846cf5
+// input: apps/miniapp-taro/src/pkg-shop/wallet/withdrawal-records/index.tsx 1d9cddde8216f228e34e92157acf121ca308bf428fbed061b52d8a19bf4b0b5c
 // input: apps/miniapp-taro/src/pkg-shop/wallet/withdrawal/index.config.ts ea140c8808c407cedb59ec32cd65fc38c04823460d4b6f52a16d463ca17acd47
 // input: apps/miniapp-taro/src/pkg-shop/wallet/withdrawal/index.tsx 9e2619c45501d55de77ddc0f1fc39900ed59fc32ee6f512ecce3d59abc0b9f23
 // input: apps/miniapp-taro/src/pkg-shop/wallet/withdrawal/withdrawal-props.ts 79e2b3e8beb680beda8b93bf47666bef5930befed8e28c41738c1a7adec319c6
@@ -697,7 +697,7 @@
 // input: apps/miniapp-taro/src/pkg-user/chat-workbench/index.tsx f7fa8018658cf4e5e74a35b3c593be1c8bd61941315790bacd52c44bb17ede14
 // input: apps/miniapp-taro/src/pkg-user/check-in/index.tsx e644c3e4abf2fcc29bde56df536b78a9dd6e1bfc6c6dd0a69f3b777c6414dce4
 // input: apps/miniapp-taro/src/pkg-user/checkin-assistant/WorkbuddyTaskSection.tsx e39d57209b0aee3aa5e70b4b341b9398c6d5e0e8e05bfd677a1c0a6cb0bdb933
-// input: apps/miniapp-taro/src/pkg-user/checkin-assistant/index.tsx 5bd93f6863376963b86e33ecc0e099a7b847cd3e7f8beb962ae5b9fbf3e14cc8
+// input: apps/miniapp-taro/src/pkg-user/checkin-assistant/index.tsx dfb4933697798c975cd0f13b0459852654bfe9f67c0913b68d959e3bc5efb300
 // input: apps/miniapp-taro/src/pkg-user/circle-chat/index.tsx 8b67abdbdcb79f07c8a267ec0893b9a4879ad8c77026f29c921760a5a0ce4508
 // input: apps/miniapp-taro/src/pkg-user/circle-create/index.tsx 3c527d3d5ffdb092ff0fa87867d2391b402bfca5cfd9a5534cf50b8fc5dceb07
 // input: apps/miniapp-taro/src/pkg-user/circle-detail/index.config.ts 24ee1e6a5f35e730d971396116df68aaa6c31151d485f0249d37eefec511407e
@@ -736,7 +736,7 @@
 // input: apps/miniapp-taro/src/pkg-user/edu-mgmt-grades/index.tsx 9dd6a7f3c5428b0724c732699f39f1cbc4f0ba9852b339acc0e8d35569c79677
 // input: apps/miniapp-taro/src/pkg-user/edu-mgmt-leave/index.tsx 0f20d793aaaceed56739cdf9e918971f8f59aa2d2a0539ca2ea3fbd66bb218da
 // input: apps/miniapp-taro/src/pkg-user/edu-my-attendance/checkout-action.tsx 0715b2a853eae78db4bcc7b695d162eb50a108282b93516f3a90f5a8fa5d1c07
-// input: apps/miniapp-taro/src/pkg-user/edu-my-attendance/index.tsx e780daf858c8afb668b38321c7fb3e7a75a5bd70df3f017e8589683aff948218
+// input: apps/miniapp-taro/src/pkg-user/edu-my-attendance/index.tsx 3209d1a84d0bd04810fb538e8da9b4869fc487290808343e863215c365b89c1d
 // input: apps/miniapp-taro/src/pkg-user/edu-parent/index.tsx 735d9f11ab29947f72339dc591431dc1e68db205859e14fb432cc362c7e5f7dc
 // input: apps/miniapp-taro/src/pkg-user/edu-teacher-study-plan/index.tsx 3a289cb7468fa811f2fde76e20907d548e7a33aabf7f73364050d985a20d6173
 // input: apps/miniapp-taro/src/pkg-user/fans/index.config.ts 7311b4e06c791b6d7f638bef538c6af67dbc89f22b967ebc96f5ce5e5ab75eaf
@@ -843,7 +843,7 @@
 // input: apps/miniapp-taro/src/platform/push.ts 868a4d7dcaab6a16e1ab7bfd6222d18394d95e59689aa975e53c5020ce86eed7
 // input: apps/miniapp-taro/src/platform/updates.ts 4367d5d761b07de2948178ceff92c437819e43b0bf103c973ad9930ce61fbcb0
 // input: apps/miniapp-taro/src/polyfills.ts 499ed1891fc51d35ee02caaa78a8752a20f9c05e751558c39e3a01ff7ff563dd
-// input: apps/miniapp-taro/src/rn-compat/apis.ts aa359546612320672dfb07527354779bb66f471f5414cdb8e879d241eb37d7f9
+// input: apps/miniapp-taro/src/rn-compat/apis.ts 26327f3569fa4ad34a1a3b999b861428310128b1e61e5c636cdbc4c6ef76e991
 // input: apps/miniapp-taro/src/rn-compat/auth.tsx 2ffc812da2e26ed691a572eae1c5c35f740ebb430d996ce2bbf9911673e26f4b
 // input: apps/miniapp-taro/src/rn-compat/brand-icon.tsx e297d36859561ba86cbf0989a7f5d7228e6514618c708fed0dafa70d0dadbe3f
 // input: apps/miniapp-taro/src/rn-compat/drawer.tsx d010e342c25be5e9a0e62447c8939deca8c00ef1fe3ab834f6d651da71294988
@@ -860,7 +860,7 @@
 // input: apps/miniapp-taro/src/rn-compat/i18n.ts 461a8ba859200da271d4dc314c68f994543ad9405633f5e51b87825f8122490f
 // input: apps/miniapp-taro/src/rn-compat/icons-generated.tsx 83539fcae32e32c875a080a7bd64571fe680834fb8b338e034ca052c0baa71e4
 // input: apps/miniapp-taro/src/rn-compat/icons-runtime.tsx 8cc3f263601c51a48da970a3d8b3a789536188d5c1d3cb75eaa538037e2eb6b0
-// input: apps/miniapp-taro/src/rn-compat/index.ts 70fed3953ef78331cdd8b7e889f92756ecde9f3fdb679013ed6108c24585efbe
+// input: apps/miniapp-taro/src/rn-compat/index.ts 9e96b99bb5a41989cd21177216cf67bcf7ee1c667fd939cb680647740fd69d8e
 // input: apps/miniapp-taro/src/rn-compat/llama-rn.ts 77567952a73bc754f68258b84bd2447b410a0582368e86b2a0b9c0fdfc9d178d
 // input: apps/miniapp-taro/src/rn-compat/native-asset.ts 7c05ffa372a11cca4c4fab9cdcfad1cc613c23266526117f70ed1180883ad17d
 // input: apps/miniapp-taro/src/rn-compat/native-audio.ts 2d004155fd3caec989c9d24779440c1995dfd0335ac2821cc908367134183588
@@ -872,12 +872,11 @@
 // input: apps/miniapp-taro/src/rn-compat/native-webview.tsx 39f2099cdccdc9ea82ceed3a81569971fa27478adb25d705ac7bba8245e61596
 // input: apps/miniapp-taro/src/rn-compat/native-wechat.ts 5c7911a6884c0d3f6db3fe4c9befb6b495ed195051753353e7660dad0085e537
 // input: apps/miniapp-taro/src/rn-compat/navigation.tsx 41292d8a80053f6e04a6995fea9e9601ef31daf5bea6893b280f73a8feba2d80
-// input: apps/miniapp-taro/src/rn-compat/pan-responder.ts 02567217546ca3fbd0de5b7e7c88ceedd30eedb0ec0d5aacbc9a924efd87abcc
 // input: apps/miniapp-taro/src/rn-compat/panel-left-rounded.tsx ba4bc7389ff227b37f62763acf8780220ac5eb9c847b052ca19359e28a04dcaa
 // input: apps/miniapp-taro/src/rn-compat/passthrough.tsx ead637d4a95af762fb751735a7103c64521288572e68d1f81f267bbe9722cd60
 // input: apps/miniapp-taro/src/rn-compat/platform.tsx 873fef6af6718ee6b8fba41c7f5ce74e7fa5abf0d9b3bb4ee261a629c5bf67a9
 // input: apps/miniapp-taro/src/rn-compat/press-handlers.ts 224cebfe853797b4ee5539ab63692e9573e0d70cd0f7e878763ecc42ebdb9831
-// input: apps/miniapp-taro/src/rn-compat/primitives.tsx 90181a85085b0ef9e7386ae1189568e2757cb8698d973ff8793404a8696bb747
+// input: apps/miniapp-taro/src/rn-compat/primitives.tsx f7159e41fb20c610167964e45ac86e050f5fe83350a3a43cb7060acceb42c2fd
 // input: apps/miniapp-taro/src/rn-compat/props-resolution.ts 956bef2f81ce17b0d31765b4a5f76b6500f5c3f260f52e7eabe43b6395556871
 // input: apps/miniapp-taro/src/rn-compat/qrcode-svg.tsx 226c8e9a3c44a35addaeae911a82cce405e7bb7ea4a1fc2f58b13d8bab725ee8
 // input: apps/miniapp-taro/src/rn-compat/qrcodegen.ts d7502676a84f1928fa60115737a3c0ed2cebc57fe6dea0042cb7a862f9d03bf4
@@ -885,7 +884,7 @@
 // input: apps/miniapp-taro/src/rn-compat/react-native-webrtc.ts e331176ad3f1831bd7066eebb004746034dbd734c3fd607332a1689bbf886359
 // input: apps/miniapp-taro/src/rn-compat/storage.ts 6dddcbc0c98306826837394b1cb39c48ddaaad9e5eb6b82a91d55a055f786e88
 // input: apps/miniapp-taro/src/rn-compat/style.ts e12fbb7b852e1d7ec4485955421a3acbea554c7c6727b77020773a67a1bca254
-// input: apps/miniapp-taro/src/rn-compat/theme.tsx 438def7f3e8fe03a966660839f2ec75dc068cbb504298c78adeda914c9593a62
+// input: apps/miniapp-taro/src/rn-compat/theme.tsx 402a9b67e807794b0258f42f670490144191478b4db31b505d9f9f4a425c4b3a
 // input: apps/miniapp-taro/src/rn-compat/use-tts-playback.ts 97c686b92b80d2b0602c9dfd743940087023f2c7132a3f73c8d73710e5e91c4b
 // input: apps/miniapp-taro/src/rn-compat/warn-once.ts 501d2a3144652c2e2929c858f485f51d4da6569ad95c15e7f20b7558b4bb5de8
 // input: apps/miniapp-taro/src/stores/chat-sync.ts 6867fd5965cdef0d9db295a2a50dacca248446fc0a5158dece211bdf603ff4bb
@@ -934,9 +933,9 @@
 // input: apps/miniapp-taro/src/utils/webview-nav.ts f20524e5a9fe79feb4d3d3444d8e856e91ebdbbdcc73408b685d7b1488a4026f
 // input: apps/miniapp-taro/src/utils/webview-trust.ts b4d4033b91bbb645385ab43a9c9afb17de933574cf11fbf4a60baee201008ee7
 // input: apps/miniapp-taro/src/utils/wechat-login.ts 8bc5b063f72465af04d48cd837629130b2ac556713d5289a2cc6ebbae6dd204a
-// scanned: 784 source files(navigateTo url 参数探测,requiresParams 的依据)
+// scanned: 783 source files(navigateTo url 参数探测,requiresParams 的依据)
 // skipped: pagesWithoutOwnConfig=353(标题回落 app window / tabBar 文案)
-// generatedAt: 2026-12-27T17:51:20.755Z
+// generatedAt: 2026-12-27T08:58:58.033Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航页面条目:path 为 Taro 导航全路径(含前导斜杠,分包已拼 root) */
@@ -3837,6 +3836,13 @@ export const TARO_UI_ROUTES: readonly TaroUiRouteEntry[] = [
   },
   {
     path: '/pkg-mirror3/remote-control/index',
+    title: '智汇AI',
+    tab: false,
+    subPackageRoot: 'pkg-mirror3',
+    requiresParams: false,
+  },
+  {
+    path: '/pkg-mirror3/remote-assist-scan/index',
     title: '智汇AI',
     tab: false,
     subPackageRoot: 'pkg-mirror3',

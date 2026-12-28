@@ -521,6 +521,7 @@ export default defineAppConfig({
         'on-device-model/index',
         'remote/index',
         'remote-control/index',
+        'remote-assist-scan/index',
         'domain-hub/index',
         'api-keys/index',
         'pending-decisions/index',
