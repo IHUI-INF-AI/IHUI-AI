@@ -569,5 +569,24 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     expect(CDP).not.toContain('ctxMenuCard')
     expect(CDP).not.toContain("closest('[data-workspace-card]')")
   })
+
+  it('㉕ 工作区弹层按宿主卡片矩形自动内缩限宽限高，全局弹层保持原样', () => {
+    const DIALOG = readFileSync(
+      join(REPO_ROOT, 'packages', 'ui-react', 'src', 'components', 'dialog.tsx'),
+      'utf8',
+    )
+    expect(DIALOG).toContain('workspaceBound')
+    expect(DIALOG).toContain('workspaceBound.clientWidth - 24')
+    expect(DIALOG).toContain('workspaceBound.clientHeight - 24')
+    expect(DIALOG).toContain('el.offsetWidth')
+    expect(DIALOG).toContain('el.offsetHeight')
+    expect(DIALOG).toContain("overflowY === 'visible'")
+    expect(DIALOG).toContain('portalHost !== document.body')
+    expect(DIALOG).toContain('portalHost !== document.documentElement')
+    expect(DIALOG).toContain('new ResizeObserver(measure)')
+    expect(DIALOG).toContain(
+      'style={workspaceStyle || style ? { ...workspaceStyle, ...style } : undefined}',
+    )
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

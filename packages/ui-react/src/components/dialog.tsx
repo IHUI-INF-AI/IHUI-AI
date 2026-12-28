@@ -72,6 +72,7 @@ const DialogContent = React.forwardRef<
       overlayClassName,
       portalContainer,
       onEscapeKeyDown,
+      style,
       ...props
     },
     ref,
@@ -89,11 +90,89 @@ const DialogContent = React.forwardRef<
     // 全局弹层(登录/更新/通知)在作用域外 → workspaceContainer 为 null → 仍挂 document.body。
     // 显式 portalContainer 优先(如文件预览/调用方自定义宿主)。
     const workspaceContainer = useWorkspacePortalContainer()
-    if (!inDialog) return null
     const portalHost =
       portalContainer ??
       workspaceContainer ??
       (typeof document !== 'undefined' ? document.body : undefined)
+    // 工作区弹层宽高按宿主矩形收口(2026-12-28 补):卡片较窄/较矮时,调用方写死的 max-w-2xl/3xl/4xl
+    // 或 max-h-[90vh] 会超出卡片被 overflow-hidden 裁掉(关闭按钮/边框/底部操作被切)。
+    // 用实际渲染尺寸与宿主内缩 12px 比较,只在确实超出时才设置内联上限,保留调用方原本较小的档位与响应式类;
+    // 全局弹层(宿主为 body)完全不变。
+    const workspaceBound = React.useMemo(() => {
+      if (typeof document === 'undefined' || typeof HTMLElement === 'undefined') return null
+      return portalHost instanceof HTMLElement &&
+        portalHost !== document.body &&
+        portalHost !== document.documentElement
+        ? portalHost
+        : null
+    }, [portalHost])
+    const contentDomRef = React.useRef<HTMLDivElement | null>(null)
+    const mergedContentRef = React.useCallback(
+      (node: HTMLDivElement | null) => {
+        contentDomRef.current = node
+        escStackRef(node)
+      },
+      [escStackRef],
+    )
+    const [workspaceFit, setWorkspaceFit] = React.useState<{
+      maxWidth?: number
+      maxHeight?: number
+      overflowY?: 'auto'
+    } | null>(null)
+    React.useLayoutEffect(() => {
+      const el = contentDomRef.current
+      if (!workspaceBound || !el) {
+        setWorkspaceFit(null)
+        return
+      }
+      const measure = () => {
+        if (!el.isConnected) return
+        const limitW = Math.max(240, workspaceBound.clientWidth - 24)
+        const limitH = Math.max(180, workspaceBound.clientHeight - 24)
+        const prevMaxW = el.style.maxWidth
+        const prevMaxH = el.style.maxHeight
+        // 先量宽度:临时拿掉宽度上限,量出调用方 class 决定的真实宽度;同步完成,浏览器不会在中间绘制。
+        el.style.maxWidth = ''
+        const naturalW = el.offsetWidth
+        el.style.maxWidth = prevMaxW
+        // 再量高度:保留当前宽度上限(窄卡限宽后内容会换行变高),只拿掉高度上限。
+        el.style.maxHeight = ''
+        const naturalH = el.offsetHeight
+        const overflowY = getComputedStyle(el).overflowY
+        el.style.maxHeight = prevMaxH
+        const needW = naturalW > limitW + 0.5
+        const needH = naturalH > limitH + 0.5
+        setWorkspaceFit((prev) => {
+          const nextMaxW = needW ? limitW : undefined
+          const nextMaxH = needH ? limitH : undefined
+          const nextOverflowY =
+            needH && (overflowY === 'visible' || overflowY === '') ? ('auto' as const) : undefined
+          if (
+            (prev?.maxWidth ?? undefined) === nextMaxW &&
+            (prev?.maxHeight ?? undefined) === nextMaxH &&
+            (prev?.overflowY ?? undefined) === nextOverflowY
+          ) {
+            return prev
+          }
+          if (nextMaxW === undefined && nextMaxH === undefined) return null
+          return { maxWidth: nextMaxW, maxHeight: nextMaxH, overflowY: nextOverflowY }
+        })
+      }
+      measure()
+      if (typeof ResizeObserver === 'undefined') return
+      const ro = new ResizeObserver(measure)
+      ro.observe(workspaceBound)
+      ro.observe(el)
+      return () => ro.disconnect()
+    }, [workspaceBound])
+    const workspaceStyle = workspaceFit
+      ? {
+          ...(workspaceFit.maxWidth !== undefined ? { maxWidth: workspaceFit.maxWidth } : null),
+          ...(workspaceFit.maxHeight !== undefined ? { maxHeight: workspaceFit.maxHeight } : null),
+          ...(workspaceFit.overflowY ? { overflowY: workspaceFit.overflowY } : null),
+        }
+      : undefined
+    if (!inDialog) return null
     return (
       // container 选择优先级(2026-07-28 立,2026-12-28 演进):
       //   显式 portalContainer > 工作区作用域卡片 > document.body。
@@ -119,7 +198,7 @@ const DialogContent = React.forwardRef<
           )}
         />
         <DialogPrimitive.Content
-          ref={escStackRef}
+          ref={mergedContentRef}
           onEscapeKeyDown={guardEscKeyDown(escStackId, onEscapeKeyDown)}
           className={cn(
             // 2026-07-31 移动端适配:padding/gap 按断点渐进放大
@@ -130,6 +209,7 @@ const DialogContent = React.forwardRef<
               ' translate-x-[-50%] translate-y-[-50%] gap-3 border border-line-container-strong bg-background p-3 shadow-elevation-lg duration-(--duration-unified) ease-unified data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 min-[640px]:rounded-xl min-[640px]:gap-4',
             className,
           )}
+          style={workspaceStyle || style ? { ...workspaceStyle, ...style } : undefined}
           {...props}
         >
           {children}
