@@ -7,7 +7,7 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
-import { Send, Square, ListFilter, ListTodo, Monitor, PenLine } from 'lucide-react'
+import { ListFilter, ListTodo, Monitor, PenLine } from 'lucide-react'
 import { ICON_BUTTON_ACTION_DISABLED_CLASS } from '@ihui/design-tokens'
 import { AI_MARKING_QUICK_PROMPT } from '@ihui/shared/constants/edu-marking-quick-prompt'
 import { InputShellProvider, Button, QuickActionButton } from '@ihui/ui-react'
@@ -19,7 +19,11 @@ import { RealtimeVoiceButton } from './realtime-voice-button'
 import { VoiceCompanion } from './voice-companion'
 
 import { ModelSelector, type ModelSelectorHeaderContext } from '@/components/chat/model-selector'
-import { LaserHaloRing } from '@/components/chat/laser-halo-ring'
+import {
+  ComposerSendStopActions,
+  ComposerShell,
+  ComposerToolbar,
+} from '@/components/chat/composer-frame'
 import { AgentNoticeBar } from '@/components/chat/agent-notice-bar'
 import { BrowserCheckpointNotice } from '@/components/chat/browser-checkpoint-notice'
 
@@ -72,7 +76,6 @@ import { queueInteractionPerms } from '@ihui/shared/chat/input-notices'
 // Runtime 插话能力声明的**唯一回落判点**(未声明 ⇒ false,与写死 false 同形)
 // G-171a:审批待决事实源(turn-status-line 的 waitingConfirm 同一位,不另取数)
 import { refillDraftAfterWithdraw } from '@ihui/shared/chat/steer-admission'
-import { MASTER_COMPOSER_STREAM_SLOTS } from '@ihui/shared/ui/master-composer-spec'
 
 import { useChatDocRevisionStore } from '@/stores/chat-doc-revision'
 import { useOptionalPaneId } from '@/stores/chat-pane-context'
@@ -652,19 +655,14 @@ function MessageInputImpl(props: MessageInputProps) {
               2026-11-23 用户定档(三端统一):静息不画描边,只留填充底;聚焦才出现一圈
               1px 墨档(亮纯黑 / 暗纯白)。描边色由 .ai-input-shell* 语义类在 globals.css
               里给(见该处注释),此处只留结构类。*/}
-          <div
+          <ComposerShell
             onDragOver={handleDragOverWithConversation}
             onDragLeave={handleDragLeaveWithConversation}
             onDrop={handleDropWithConversation}
-            data-no-hover-lift="true"
-            className={cn(
-              // 聚焦反馈由 .ai-input-shell--idle:focus-within 给一圈墨档边框;
-              // 这里不再挂 ring/shadow 工具类,避免和内层 textarea 叠成第二层。
-              'ai-input-shell flex flex-col relative rounded-xl border border-line-container bg-card transition-[border-color,box-shadow] duration-200',
+            isStreaming={isStreaming}
+            stateClassName={cn(
               // 互斥的边框逻辑:拖拽(文件或会话) > 高风险 > 默认。
-              // 拖拽分支的 ring-2 有专属视觉,聚焦不覆盖它;高风险分支只留脉冲,
-              // 不叠琥珀 glow(2026-10-20 用户定档:全项目禁止橙色描边,
-              // 风险信号由 animate-pulse-soft 独占承担)。
+              // 聚焦反馈由 .ai-input-shell--idle:focus-within 给一圈墨档边框。
               isDragOver || isConvDragOver
                 ? 'ai-input-shell--dragging ring-2 ring-line-focus'
                 : isHighRisk
@@ -726,13 +724,7 @@ function MessageInputImpl(props: MessageInputProps) {
                 - 多源建议 / 一键润色 → "添加"菜单收纳(extraMenuItems);
                 - 推理强度轴(D130)+ 采样参数 → 模型弹层 footer(footer prop)。
                 容器降级阶梯见 globals.css .ai-input-toolbar(原生 CSS container query)。 */}
-            <div
-              className={cn(
-                'ai-input-toolbar flex min-w-0 flex-wrap items-center gap-1 overflow-visible px-2 pb-2 pt-1',
-                forceToolbarText && 'ai-input-toolbar--force-text',
-              )}
-              data-testid="ai-input-toolbar"
-            >
+            <ComposerToolbar forceToolbarText={forceToolbarText} data-testid="ai-input-toolbar">
               {/* ── 左簇:「实时状态」芯片(仅活跃时) + 「添加 +」───────────
                   2026-11-04 信息架构重构:权限、模式、Agent、上下文环、语音、语音笔记
                   移入「+ → 更多工具」抽屉;底栏锚点 = 状态芯片(条件渲染) / + / 模型 /
@@ -1045,66 +1037,18 @@ function MessageInputImpl(props: MessageInputProps) {
                       已于 2026-11-04 移入「+ → 更多工具」抽屉(toolsMenuItems)。
                       底栏常驻锚点 = 状态芯片(仅活跃时) / + / 模型 / 发送·停止三动作。 */}
                 </div>
-                {/* 主操作独立成组且 shrink-0:发送/停止在任何宽度下都不参与收缩,永远可见可点 */}
-                <div className="ai-input-toolbar-send flex shrink-0 items-center gap-1">
-                  {/* 主操作位(2026-12-25 李总二次收口,对齐豆包 / Trae / Qoder):
-                    流式态主操作位永远只保留一枚停止钮(独立终止),不再因草稿非空并排长出第二枚发送钮;
-                    跟进排队/插话走 Enter 提交或输入框上方队列条;空闲态仍只渲染发送钮。 */}
-                  {isStreaming ? (
-                    <Tooltip content={stopLabel ?? t('stop')}>
-                      <Button
-                        variant="bare"
-                        size="icon-3xs"
-                        type="button"
-                        onClick={onStop}
-                        className={cn(
-                          // 尺寸走 size="icon-3xs" 档位(24×24 紧凑方形,居中与 14px 图标由档位给),
-                          // 对齐 VS Code / Trae / Qoder 等 IDE 的紧凑发送·停止动作,不再用 32px 大方块;
-                          // className 禁写 h-auto;relative:让「任务进行中」激光光带贴住本按钮四边
-                          'relative bg-cta text-cta-foreground hover:bg-cta/90',
-                        )}
-                        aria-label={stopLabel ?? t('stop')}
-                        data-stream-slot={MASTER_COMPOSER_STREAM_SLOTS[0]}
-                        data-testid="stop-button"
-                      >
-                        <Square fill="currentColor" />
-                        <LaserHaloRing active />
-                      </Button>
-                    </Tooltip>
-                  ) : (
-                    <Tooltip content={sendLabel ?? t('send')}>
-                      <span className="inline-flex">
-                        <Button
-                          variant="bare"
-                          size="icon-3xs"
-                          type="button"
-                          // 包一层避免把 MouseEvent 传成 submit 的 overrideValue(TS2322)
-                          onClick={() => void submitAndDismissLinkPreview()}
-                          disabled={!canSend}
-                          data-send-ready={canSend ? 'true' : 'false'}
-                          className={cn(
-                            'ihui-send-action',
-                            // 尺寸走 size="icon-3xs" 档位(24×24 紧凑方形,居中与 14px 图标由档位给),
-                            // 与停止键同档;对齐主流 IDE 的紧凑发送动作,className 禁写 h-auto
-                            canSend
-                              ? 'bg-cta text-cta-foreground hover:bg-cta/90'
-                              : ICON_BUTTON_ACTION_DISABLED_CLASS,
-                          )}
-                          aria-label={sendLabel ?? t('send')}
-                          data-testid="send-button"
-                        >
-                          <Send />
-                        </Button>
-                      </span>
-                    </Tooltip>
-                  )}
-                </div>
+                {/* 主操作按钮样式唯一源：与总管输入框共用 ComposerSendStopActions。 */}
+                <ComposerSendStopActions
+                  isStreaming={isStreaming}
+                  canSend={canSend}
+                  onSend={() => void submitAndDismissLinkPreview()}
+                  onStop={onStop}
+                  sendLabel={sendLabel ?? t('send')}
+                  stopLabel={stopLabel ?? t('stop')}
+                />
               </div>
-            </div>
-            {/* 任务进行中：整个输入框外沿复用同一套 LaserHaloRing（与停止键/下翻键同组件同画法），
-                只在流式态挂载、结束自动卸载；canvas 透明中心 + pointer-events:none，不影响输入。 */}
-            <LaserHaloRing active={isStreaming} />
-          </div>
+            </ComposerToolbar>
+          </ComposerShell>
         </div>
         {/* AI 免责提示行放输入卡片外(2026-09-30 用户指定:对齐 ChatGPT "can make mistakes" 在框外,
             不进圆角描边卡内;字号 text-size-badge + muted;上下间距对称各 1px:上方 mt-[calc(var(--spacing-2xs)_-_1px)](卡→字),

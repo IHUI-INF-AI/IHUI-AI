@@ -23,7 +23,7 @@ import { describe, expect, it } from 'vitest'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const CORE_SRC = readFileSync(join(HERE, '..', 'web-input-core.tsx'), 'utf8')
-const SHELL_SRC = readFileSync(join(HERE, '..', 'message-input.tsx'), 'utf8')
+const SHELL_SRC = readFileSync(join(HERE, '..', 'composer-frame.tsx'), 'utf8')
 
 function handleClassName(source: string): string {
   const at = source.indexOf('data-testid="composer-resize-handle"')

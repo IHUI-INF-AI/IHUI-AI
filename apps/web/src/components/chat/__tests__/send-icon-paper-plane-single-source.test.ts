@@ -20,8 +20,7 @@ function readRepo(rel: string): string {
 }
 
 const WEB_SEND_SOURCES = [
-  'src/components/chat/message-input.tsx',
-  'src/components/master/web-master-composer.tsx',
+  'src/components/chat/composer-frame.tsx',
   'src/components/master/master-dispatch-composer.tsx',
   'src/components/master/MasterQuickAsk.tsx',
   'src/components/chat/realtime-voice-dialog.tsx',
@@ -59,12 +58,17 @@ describe('AI 发送键纸飞机图标跨端统一锁', () => {
     expect(css).toContain('@keyframes ihui-send-ring')
     expect(css).toContain('prefers-reduced-motion: reduce')
     for (const rel of [
-      'src/components/chat/message-input.tsx',
-      'src/components/master/web-master-composer.tsx',
+      'src/components/chat/composer-frame.tsx',
       'src/components/master/MasterQuickAsk.tsx',
       'src/components/master/master-dispatch-composer.tsx',
     ]) {
       expect(readWeb(rel)).toContain('ihui-send-action')
+    }
+    for (const rel of [
+      'src/components/chat/message-input.tsx',
+      'src/components/master/web-master-composer.tsx',
+    ]) {
+      expect(readWeb(rel)).toContain("from '@/components/chat/composer-frame'")
     }
   })
 

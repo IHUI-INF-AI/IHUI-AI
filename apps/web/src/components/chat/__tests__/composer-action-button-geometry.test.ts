@@ -15,13 +15,16 @@ import { ICON_BUTTON_ACTION_DISABLED_CLASS } from '@ihui/design-tokens'
 import { buttonVariants, cn } from '@ihui/ui-react'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
-const SOURCE = fs.readFileSync(path.resolve(HERE, '..', 'message-input.tsx'), 'utf8')
+// 发送/停止按钮在唯一共享组件 composer-frame.tsx；引用当前页面等工具钮仍在 message-input.tsx。
+const SOURCE = [
+  fs.readFileSync(path.resolve(HERE, '..', 'composer-frame.tsx'), 'utf8'),
+  fs.readFileSync(path.resolve(HERE, '..', 'message-input.tsx'), 'utf8'),
+].join('\n')
 const GLOBALS_CSS = fs.readFileSync(path.resolve(HERE, '../../../../app/globals.css'), 'utf8')
 const WEB_ROOT = path.resolve(HERE, '../../../..')
 
 /** 桌面 Web 其余 AI 对话发送按钮:同一 24×24 档位,禁止退回手写尺寸或 32/40 大按钮 */
 const AI_SEND_SOURCES = [
-  'src/components/master/web-master-composer.tsx',
   'src/components/media/ai-document-panel.tsx',
   'app/(main)/admin/agents/examine/ExamineChatDialog.tsx',
   'app/(main)/admin/demand-audit/DemandAuditApprovalDialog.tsx',
@@ -36,7 +39,13 @@ function merged(className: string): string[] {
 
 /** 从源码里取出包含指定 data-testid 的完整 <Button>…</Button> 块(花括号/字符串感知) */
 function buttonTagByTestId(testId: string): string {
-  const needle = `data-testid="${testId}"`
+  // 主对话/总管发送停止钮共用 composer-frame.tsx，testid 由 sendTestId/stopTestId 属性传入
+  const needle =
+    testId === 'stop-button'
+      ? 'data-testid={stopTestId}'
+      : testId === 'send-button'
+        ? 'data-testid={sendTestId}'
+        : `data-testid="${testId}"`
   let from = 0
   while (from < SOURCE.length) {
     const start = SOURCE.indexOf('<Button', from)
@@ -69,7 +78,7 @@ function buttonTagByTestId(testId: string): string {
     }
     from = start + 7
   }
-  throw new Error(`message-input.tsx 里找不到带 ${needle} 的 <Button>`)
+  throw new Error(`输入框源码里找不到带 ${needle} 的 <Button>`)
 }
 
 const ACTION_TIERS = [
@@ -131,13 +140,23 @@ describe('AI 对话框主操作按钮几何回归锁', () => {
 
   it('停止按钮保留 relative 供激光光带贴边', () => {
     const stop = buttonTagByTestId('stop-button')
-    expect(stop).toContain("'relative bg-cta text-cta-foreground hover:bg-cta/90'")
+    expect(stop).toContain('relative bg-cta text-cta-foreground hover:bg-cta/90')
   })
 
   it.each(AI_SEND_SOURCES)('%s 的 AI 发送按钮也走 size="icon-3xs" 统一档位', (relative) => {
     const source = fs.readFileSync(path.resolve(WEB_ROOT, relative), 'utf8')
     expect(source).toContain('size="icon-3xs"')
     expect(source).not.toMatch(/size="(?:icon|sm)"[^>]*>\s*<Send\b/)
+  })
+
+  it('总管输入卡不再自写发送按钮，必须委托共享 ComposerSendStopActions', () => {
+    const master = fs.readFileSync(
+      path.resolve(WEB_ROOT, 'src/components/master/web-master-composer.tsx'),
+      'utf8',
+    )
+    expect(master).toContain('<ComposerSendStopActions')
+    expect(master).not.toContain('data-testid="master-composer-send"')
+    expect(master).not.toContain('data-testid="master-composer-stop"')
   })
 
   it('底栏 40px 最小点击区只作用于触屏设备,桌面窄面板发送/停止保持 24×24', () => {
@@ -147,3 +166,4 @@ describe('AI 对话框主操作按钮几何回归锁', () => {
     expect(GLOBALS_CSS).not.toMatch(/@media \(max-width: 639px\) \{\s*\.ai-input-toolbar/)
   })
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

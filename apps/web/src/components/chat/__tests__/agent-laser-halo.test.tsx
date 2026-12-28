@@ -93,33 +93,44 @@ describe('行为面:下翻按钮随流式亮灭', () => {
   })
 })
 
-describe('接线面:停止键 + 单源动画', () => {
-  it('message-input 的停止键 relative + 真挂 LaserHaloRing', () => {
-    const face = readFace('components/chat/message-input.tsx')
-    // 2026-12-25 李总二次收口:流式主操作位只保留一枚停止键,恒走品牌 CTA,
-    // 不再随草稿非空退为中性描边次级;relative 仍保留给光带贴边。
-    expect(face).not.toMatch(/bg-sky-500/)
-    expect(face).toMatch(/'relative bg-cta text-cta-foreground hover:bg-cta\/90'/)
-    expect(face).not.toContain(
-      'border border-line-container bg-card text-foreground hover:bg-secondary',
+describe('接线面:主对话与总管共用唯一输入框组件 + 单源动画', () => {
+  it('唯一外壳/发送停止组件同时给停指键与整个输入框挂 LaserHaloRing', () => {
+    const frame = readFace('components/chat/composer-frame.tsx')
+    expect(frame).toContain("import { LaserHaloRing } from './laser-halo-ring'")
+    expect((frame.match(/<LaserHaloRing/g) ?? []).length).toBe(2)
+    expect(frame).toContain('<LaserHaloRing active={isStreaming} />')
+    expect(frame).toMatch(/data-testid=\{stopTestId\}[\s\S]{0,240}<LaserHaloRing active \/>/)
+    expect(frame).toContain('ai-input-shell flex flex-col relative rounded-xl border border-line-container bg-card')
+    expect(frame).toContain('ai-input-toolbar flex min-w-0 flex-wrap items-center gap-1')
+    expect(frame.indexOf('<LaserHaloRing active={isStreaming} />')).toBeLessThan(
+      frame.indexOf('interface ComposerToolbarProps'),
     )
-    // 窗口 120 → 400:停止键里 data-testid 与 <LaserHaloRing/> 之间还隔着
-    // <Square className="h-4 w-4" fill="currentColor" /> 这枚图标,120 字符窗口装不下
-    // (2026-11-21 实测恰好越过边界),断言意图不变(同一按钮内真挂光带)。
-    expect(face).toMatch(/data-testid="stop-button"[\s\S]{0,400}<LaserHaloRing active \/>/)
   })
 
-  it('任务进行中整个输入框外沿复用同一个 LaserHaloRing(与停止键同组件同样式)', () => {
-    const face = readFace('components/chat/message-input.tsx')
-    expect(face).toContain("import { LaserHaloRing } from '@/components/chat/laser-halo-ring'")
-    expect((face.match(/<LaserHaloRing/g) ?? []).length).toBe(2)
-    expect(face).toContain('<LaserHaloRing active={isStreaming} />')
-    const shellAt = face.indexOf('ai-input-shell flex flex-col')
-    expect(shellAt).toBeGreaterThan(-1)
-    expect(face.slice(shellAt, shellAt + 240)).toContain('relative')
-    expect(face.indexOf('<LaserHaloRing active={isStreaming} />')).toBeLessThan(
-      face.indexOf('aiDisclaimer'),
-    )
+  it('主对话与总管输入卡都只复用 ComposerShell/ComposerToolbar/ComposerSendStopActions，不得手写第二套', () => {
+    for (const rel of [
+      'components/chat/message-input.tsx',
+      'components/master/web-master-composer.tsx',
+    ]) {
+      const face = readFace(rel)
+      expect(face).toContain("from '@/components/chat/composer-frame'")
+      expect(face).toContain('<ComposerShell')
+      expect(face).toContain('<ComposerToolbar')
+      expect(face).toContain('<ComposerSendStopActions')
+      expect(face).not.toMatch(/<LaserHaloRing/)
+      expect(face).not.toContain('ai-input-shell flex flex-col')
+      expect(face).not.toContain('ai-input-toolbar flex min-w-0')
+      expect(face).not.toMatch(/data-testid="(?:send-button|stop-button|master-composer-send|master-composer-stop)"/)
+      expect(face).not.toMatch(/<Button[^>]*size="icon-3xs"[^>]*>\s*<(?:Send|Square)\b/)
+    }
+  })
+
+  it('总管输入卡还复用共享 WebInputCore，不再自己手写 Textarea', () => {
+    const face = readFace('components/master/web-master-composer.tsx')
+    expect(face).toContain("import { WebInputCore")
+    expect(face).toContain('<WebInputCore')
+    expect(face).not.toContain('<Textarea')
+    expect(face).not.toContain('MASTER_COMPOSER_SPEC.input.defaultLines')
   })
 
   it('模型下拉 / Agent 下拉不得挂光带(用户 2026-11-21 校订,防回潮)', () => {

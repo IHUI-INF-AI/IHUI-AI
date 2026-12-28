@@ -9,30 +9,24 @@
  *
  * 不再经 react-native-web 渲染 RN 共享 MasterComposer；附件上传（选/拖/贴）、
  * 实时语音弹层、加号菜单与总管发送接线保持原样，并遵守 Web 原生组件规范。
+ * 2026-12-28 统一：输入区复用共享 WebInputCore，外壳复用 .ai-input-shell，
+ * 任务进行中的光带/停止键样式复用 LaserHaloRing 与主对话同一套类，不再另起第二套视觉。
  * 头部附件条与加号菜单进 web-master-composer-header，拒因文案进 web-master-composer-utils。
  */
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
-import { Mic, Plus, Send, Square, X } from 'lucide-react'
+import { Mic, Plus } from 'lucide-react'
 import type { ChatAttachmentInput } from '@ihui/types'
-import {
-  INITIAL_COMPOSITION_LATCH,
-  isCompositionEndPress,
-  noteCompositionEnd,
-  noteCompositionStart,
-  noteKeyDown,
-  noteKeyUp,
-  shouldSubmitOnEnter,
-  type CompositionLatch,
-} from '@ihui/shared/chat/enter-submit'
-import {
-  MASTER_COMPOSER_SPEC,
-  MASTER_COMPOSER_STREAM_SLOTS,
-} from '@ihui/shared/ui/master-composer-spec'
 
 import { toast } from '@/components/common/Toaster'
 import { playSendPlaneFlight } from '@/components/chat/send-plane-flight'
+import {
+  ComposerSendStopActions,
+  ComposerShell,
+  ComposerToolbar,
+} from '@/components/chat/composer-frame'
+import { WebInputCore, type WebInputCoreHandle } from '@/components/chat/web-input-core'
 import { subscribePendingAiPrompt, takePendingAiPrompt } from '@/lib/ai-handoff-pending'
 import {
   CHAT_ATTACHMENT_ACCEPT,
@@ -41,14 +35,12 @@ import {
 } from '@/hooks/use-message-references'
 import { WebMasterComposerHeader } from './web-master-composer-header'
 import { describeRejections } from './web-master-composer-utils'
-import { Textarea, Button } from '@ihui/ui-react'
+import { Button, InputShellProvider } from '@ihui/ui-react'
 
 const RealtimeVoiceDialog = dynamic(
   () => import('@/components/chat/realtime-voice-dialog').then((m) => m.RealtimeVoiceDialog),
   { ssr: false },
 )
-
-const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now())
 
 interface WebMasterComposerProps {
   placeholder: string
@@ -85,11 +77,7 @@ export function WebMasterComposer({
   const voiceBtnRef = React.useRef<HTMLButtonElement | null>(null)
   const fileInputRef = React.useRef<HTMLInputElement | null>(null)
   const rootRef = React.useRef<HTMLDivElement | null>(null)
-  const textareaRef = React.useRef<HTMLTextAreaElement | null>(null)
-  const latchRef = React.useRef<CompositionLatch>(INITIAL_COMPOSITION_LATCH)
-  const valueRef = React.useRef(value)
-  valueRef.current = value
-  const submitRef = React.useRef<() => void>(() => {})
+  const inputCoreRef = React.useRef<WebInputCoreHandle | null>(null)
   const refs = useMessageReferences()
   const { canSend: attachmentsReady, blockingReason } = canSendReferences(refs.references)
 
@@ -101,16 +89,9 @@ export function WebMasterComposer({
 
   React.useEffect(() => {
     if (!focusOnMount) return
-    const timer = window.setTimeout(() => textareaRef.current?.focus(), 0)
+    const timer = window.setTimeout(() => inputCoreRef.current?.focus(), 0)
     return () => window.clearTimeout(timer)
   }, [focusOnMount])
-
-  React.useEffect(() => {
-    const el = textareaRef.current
-    if (!el) return
-    el.style.height = 'auto'
-    el.style.height = `${Math.min(el.scrollHeight, MASTER_COMPOSER_SPEC.input.maxHeight)}px`
-  }, [value])
 
   React.useEffect(() => {
     if (!menuOpen) return
@@ -207,41 +188,12 @@ export function WebMasterComposer({
     }
     submit()
   }, [handleQueueFollowUp, isStreaming, onQueueFollowUp, submit, value])
-  submitRef.current = submitOrQueue
-
-  const handleCompositionStart = React.useCallback(() => {
-    latchRef.current = noteCompositionStart()
-  }, [])
-  const handleCompositionEnd = React.useCallback(() => {
-    latchRef.current = noteCompositionEnd(nowMs())
-  }, [])
-  const handleKeyUp = React.useCallback(() => {
-    latchRef.current = noteKeyUp(latchRef.current)
-  }, [])
-  const handleKeyDown = React.useCallback((event: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    const at = nowMs()
-    const latch = latchRef.current
-    const nativeComposing =
-      event.nativeEvent.isComposing === true || event.nativeEvent.keyCode === 229
-    const allowed = shouldSubmitOnEnter({
-      key: event.key,
-      shiftKey: event.shiftKey,
-      defaultPrevented: event.defaultPrevented,
-      localComposing: latch.active,
-      nativeComposing,
-      justEndedComposing: isCompositionEndPress(latch, at),
-      imeKeyCode229: event.nativeEvent.keyCode === 229,
-      hasContent: valueRef.current.trim().length > 0,
-    })
-    latchRef.current = noteKeyDown(latch)
-    if (!allowed) return
-    event.preventDefault()
-    submitRef.current()
-  }, [])
 
   const hasMenu = Boolean(onNewSession) || refs.references.length > 0 || value.length > 0
   const showHeader = refs.references.length > 0 || menuOpen
   const canSubmit = value.trim().length > 0 && attachmentsReady
+  const sendAriaLabel = t('send')
+  const stopAriaLabel = t('stop')
 
   const headerSlot = showHeader ? (
     <WebMasterComposerHeader
@@ -300,43 +252,25 @@ export function WebMasterComposer({
         }}
       />
 
-      <div className="rounded-lg border border-line-container bg-card">
+      <ComposerShell isStreaming={isStreaming} stateClassName="ai-input-shell--idle">
         {headerSlot}
-        <div className="px-3 pt-2">
-          <div
-            className="mx-auto mb-1 h-1.5 w-14 rounded-md border border-line-container bg-card"
-            aria-hidden="true"
+        {/* 复用与主对话输入框同一件 WebInputCore：同一套 textarea/三行高度/拖拽手柄/
+            清除与字数/输入法回车判定；不再在总管页自写第二套输入区。 */}
+        <InputShellProvider>
+          <WebInputCore
+            ref={inputCoreRef}
+            text={value}
+            placeholder={placeholder}
+            isStreaming={isStreaming}
+            onTextChange={setValue}
+            onSend={submitOrQueue}
+            onStop={() => onStop?.()}
+            onClear={() => setValue('')}
+            t={t}
           />
-          <div className="relative">
-            <Textarea
-              ref={textareaRef}
-              value={value}
-              onChange={(event) => setValue(event.target.value)}
-              onCompositionStart={handleCompositionStart}
-              onCompositionEnd={handleCompositionEnd}
-              onKeyUp={handleKeyUp}
-              onKeyDown={handleKeyDown}
-              placeholder={placeholder}
-              rows={MASTER_COMPOSER_SPEC.input.defaultLines}
-              aria-label={placeholder}
-              className="block w-full resize-none border-0 bg-transparent pr-3 text-body leading-snug shadow-none outline-none placeholder:text-muted-foreground"
-            />
-            {value.length > 0 ? (
-              <Button
-                variant="bare"
-                size="icon-3xs"
-                type="button"
-                onClick={() => setValue('')}
-                aria-label={t('clearInputAriaLabel')}
-                className="absolute right-0 top-1 text-muted-foreground transition hover:bg-muted hover:text-foreground"
-              >
-                <X aria-hidden="true" />
-              </Button>
-            ) : null}
-          </div>
-        </div>
+        </InputShellProvider>
 
-        <div className="flex items-center gap-1 px-2 pb-2 pt-1">
+        <ComposerToolbar>
           <Button
             size="icon-sm"
             variant="bare"
@@ -366,43 +300,19 @@ export function WebMasterComposer({
           <div className="mx-1 h-5" aria-hidden="true" />
           {modelSlot}
 
-          <div className="ml-auto flex items-center gap-1">
-            {value.length > 0 ? (
-              <span className="pr-1 text-label text-muted-foreground">
-                {t('charCount', { count: value.length })}
-              </span>
-            ) : null}
-            {isStreaming ? (
-              <Button
-                size="icon-3xs"
-                variant="bare"
-                type="button"
-                data-testid="master-composer-stop"
-                data-stream-slot={MASTER_COMPOSER_STREAM_SLOTS[0]}
-                aria-label={t('stop')}
-                onClick={() => onStop?.()}
-                className="bg-cta text-cta-foreground transition hover:opacity-90"
-              >
-                <Square aria-hidden="true" />
-              </Button>
-            ) : (
-              <Button
-                size="icon-3xs"
-                variant="bare"
-                type="button"
-                data-testid="master-composer-send"
-                aria-label={t('send')}
-                data-send-ready={canSubmit ? 'true' : 'false'}
-                disabled={!canSubmit}
-                onClick={submit}
-                className="ihui-send-action bg-cta text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
-              >
-                <Send aria-hidden="true" />
-              </Button>
-            )}
-          </div>
-        </div>
-      </div>
+          <ComposerSendStopActions
+            className="ml-auto"
+            isStreaming={isStreaming}
+            canSend={canSubmit}
+            onSend={submit}
+            onStop={() => onStop?.()}
+            sendLabel={sendAriaLabel}
+            stopLabel={stopAriaLabel}
+            sendTestId="master-composer-send"
+            stopTestId="master-composer-stop"
+          />
+        </ComposerToolbar>
+      </ComposerShell>
 
       <p className="px-2 pt-1.5 text-center text-label text-muted-foreground">
         {t('aiDisclaimer')}
