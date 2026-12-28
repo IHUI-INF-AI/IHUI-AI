@@ -32,6 +32,7 @@ import {
   pushTaxSessionSnapshot,
   putTaxSession,
   readTaxSession,
+  resolveTaxSnapshotAccountKey,
   toView,
 } from '../services/tax-session-vault.js'
 import {
@@ -206,12 +207,16 @@ const taxSessionRoutes: FastifyPluginAsync = async (app) => {
     const deviceCaller = isTaxDesktopDeviceRequest(req)
     const admin = isAdminCaller(req) || deviceCaller
     const key = deviceCaller
-      ? DEFAULT_ACCOUNT_KEY
+      ? resolveTaxSnapshotAccountKey(
+          parsed.data.localStorage,
+          (await readTaxSession(DEFAULT_ACCOUNT_KEY).catch(() => ({ creds: null }))).creds
+            ?.companyName,
+        )
       : resolveSessionKey(req, parsed.data.accountKey)
     const result = await pushTaxSessionSnapshot(
       parsed.data,
       key,
-      { createIfMissing: !admin },
+      { createIfMissing: deviceCaller ? key !== DEFAULT_ACCOUNT_KEY : !admin },
     )
     if (!result.ok) return reply.code(409).send(error(409, result.reason || '税局会话快照未写入'))
     return success(result)

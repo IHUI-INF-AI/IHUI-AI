@@ -14,6 +14,7 @@
  * 任何对外的视图都必须走 toView() 脱敏。
  */
 import https from 'node:https'
+import { createHash } from 'node:crypto'
 
 import { and, eq } from 'drizzle-orm'
 
@@ -125,6 +126,32 @@ function readCreds(cipher: string): TaxCredentials | null {
   } catch {
     return null
   }
+}
+
+/** 从税局页面快照 localStorage 解析当前登录企业名称（navUserinfo.company_name） */
+export function taxSnapshotCompanyName(localStorage?: Record<string, string> | null): string {
+  try {
+    const nav = JSON.parse(String(localStorage?.navUserinfo || '')) as { company_name?: unknown }
+    return typeof nav?.company_name === 'string' ? nav.company_name.trim() : ''
+  } catch {
+    return ''
+  }
+}
+
+/**
+ * 同一自然人电子税务局账号下切换不同企业时，桌面端快照统一回写 admin 会互相覆盖。
+ * 第一家企业沿用 admin（兼容既有账号），后续企业按企业名称派生独立号池键。
+ */
+export function resolveTaxSnapshotAccountKey(
+  localStorage: Record<string, string> | null | undefined,
+  adminCompanyName: string | null | undefined,
+): string {
+  const company = taxSnapshotCompanyName(localStorage)
+  if (!company) return DEFAULT_ACCOUNT_KEY
+  const primary = String(adminCompanyName || '').trim()
+  if (!primary || primary === company) return DEFAULT_ACCOUNT_KEY
+  const digest = createHash('sha256').update(company).digest('hex').slice(0, 16)
+  return `company:${digest}`
 }
 
 export function toView(
@@ -300,12 +327,8 @@ export async function pushTaxSessionSnapshot(
   const savedIso = new Date(incomingMs).toISOString()
   // 税局页面 localStorage.navUserinfo 带有当前登录企业名称；旧实现只沿用首次建档时的 companyName，
   // 同一自然人切换另一家公司登录后，税局号池仍显示旧公司名，会误判/串号。这里以当前页面真实企业名为准。
-  let snapshotCompanyName = ''
+  let snapshotCompanyName = taxSnapshotCompanyName(localStorage)
   let snapshotBureauName = ''
-  try {
-    const nav = JSON.parse(String(localStorage.navUserinfo || '')) as { company_name?: unknown }
-    if (typeof nav?.company_name === 'string') snapshotCompanyName = nav.company_name.trim()
-  } catch {}
   try {
     const info = JSON.parse(String(localStorage.userInfo || '')) as { competent_tax_bureau_name?: unknown }
     if (typeof info?.competent_tax_bureau_name === 'string') {
