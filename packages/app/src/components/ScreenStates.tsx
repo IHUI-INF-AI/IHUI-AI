@@ -18,6 +18,7 @@ import {
 } from '@ihui/design-tokens'
 import {
   SCREEN_STATES_STATE_BTN_PAD_X_PX,
+  SCREEN_STATES_STATE_BTN_PAD_Y_PX,
   SCREEN_STATES_STATE_MIN_HEIGHT_PX,
 } from '@ihui/shared/ui/screen-states-spec'
 import {
@@ -639,7 +640,7 @@ function createStyles(tk: AppThemeTokens) {
       // "仅小程序档 18 / 仅 RN 档 20"。按上一版注释的本意落到 18/9(本文件既有风格即为裸数值:
       // fontSize 26 / width 64 / paddingVertical 9),三端同形。
       paddingHorizontal: SCREEN_STATES_STATE_BTN_PAD_X_PX,
-      paddingVertical: rnSpacing['sm-loose'],
+      paddingVertical: SCREEN_STATES_STATE_BTN_PAD_Y_PX,
     },
     stateBtnText: {
       fontSize: rnType.body.size,

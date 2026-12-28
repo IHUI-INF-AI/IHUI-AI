@@ -1,14 +1,48 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { CSSProperties } from 'react'
 import { View, Text } from '@tarojs/components'
-import { GLYPH_BOX_SIZES, rnRadius, taroType } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  GLYPH_BOX_SIZES,
+  ICON_SIZES,
+  rnRadius,
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  taroType,
+} from '@ihui/design-tokens'
+import {
+  EMPTY_BARE_PADDING_Y_PX,
+  EMPTY_DENSE_GAP_PX,
+  EMPTY_DENSE_GLYPH_PX,
+  EMPTY_DENSE_PADDING_PX,
+  EMPTY_DESC_TIER,
+  EMPTY_GAP_PX,
+  EMPTY_ICON_BOX_PX,
+  EMPTY_ICON_PX,
+  EMPTY_ICON_RADIUS_TIER,
+  EMPTY_PADDING_Y_PX,
+  EMPTY_TITLE_TIER,
+} from '@ihui/shared/ui/empty-state-spec'
 import {
   SCREEN_STATES_STATE_BTN_PAD_X_PX,
+  SCREEN_STATES_STATE_BTN_PAD_Y_PX,
   SCREEN_STATES_STATE_MIN_HEIGHT_PX,
 } from '@ihui/shared/ui/screen-states-spec'
+import {
+  SKELETON_AVATAR_PX,
+  SKELETON_GRID_LINE_WIDTH_PCT,
+  SKELETON_GRID_THUMB_HEIGHT_PX,
+  SKELETON_LINE_GAP_PX,
+  SKELETON_LINE_LG_HEIGHT_PX,
+  SKELETON_LINE_SM_HEIGHT_PX,
+  SKELETON_RADIUS_TIER,
+  SKELETON_ROW_GAP_PX,
+  SKELETON_SECTION_PADDING_PX,
+} from '@ihui/shared/ui/skeleton-spec'
 import LineIcon, { type IconName } from './LineIcon'
 import { Button } from '@ihui/ui-native'
 import './ScreenStates.taro.css'
@@ -18,9 +52,9 @@ import './ScreenStates.taro.css'
  *
  * 换算口径(与仓内既有镜像页一致,见 pkg-content/activity/index.tsx 头注):
  *   RN raw dp × 2 = rpx(750 设计稿基准)。toRpx 的入参一律是**RN 端 StyleSheet 的 px 原值**
- *   (函数内部 ×2 落 rpx),因此骨架块尺寸与 RN 同数:44/12/10/92,不得再自行折半。
+ *   (函数内部 ×2 落 rpx),骨架几何、空态图标砖与按钮盒均直接消费共享 spec,不再端内手写。
  * 取档一律走 packages/design-tokens 的**同一份档位表**,不在本文件里重写数值:
- *   rnSpacing{lg:16,md:12,sm:8} → 32/24/16 rpx;rnRadius{md:6,lg:8,2xl:16} → 12/16/32 rpx(4px 档已于 2026-11-26 删除)。
+ *   rnSpacing / rnSpacingFor / rnRadius / rnRadiusFor / rnType 与 RN 端同源同值。
  * 颜色一律引用 app.css 语义变量(暗色经 ThemeRoot .dark 自动适配),与 RN tk.* 一一映射。
  *
  * 平台差异如实登记:**触感(haptics)在小程序端无对应能力**,故不提供该 prop;
@@ -28,21 +62,27 @@ import './ScreenStates.taro.css'
  */
 
 const toRpx = (px: number): string => `${px * 2}rpx`
-/** 状态按钮横向内边距与 RN 同取 spec token(18 逻辑 px ⇒ 36rpx);竖向 9px 仍由 CSS 的 18rpx 承担。 */
-const stateBtnPadXStyle: CSSProperties = {
+/** 状态按钮内边距与 RN 同取 spec token(纵向 10 / 横向 20 逻辑 px)。 */
+const stateBtnBoxStyle: CSSProperties = {
   paddingLeft: toRpx(SCREEN_STATES_STATE_BTN_PAD_X_PX),
   paddingRight: toRpx(SCREEN_STATES_STATE_BTN_PAD_X_PX),
+  paddingTop: toRpx(SCREEN_STATES_STATE_BTN_PAD_Y_PX),
+  paddingBottom: toRpx(SCREEN_STATES_STATE_BTN_PAD_Y_PX),
+}
+const STATE_BTN_TEXT_STYLE: CSSProperties = {
+  fontSize: taroType.body.fontSize,
+  lineHeight: taroType.body.lineHeight,
 }
 
 type Scheme = 'light' | 'dark'
-
-/* ────────────── 档位常量:Rpackage/design-tokens 的档位表在此落地为 rpx ────────────── */
-const SP = { lg: 16, md: 12, sm: 8 } as const // rnSpacing(端内仅有该三档,非圆角常量)
+type BareSize = 'caption' | 'bodySm' | 'body' | 'label'
+type BareTone = 'medium' | 'secondary'
+type BarePadding = 'none' | 'sm' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl' | '5xl' | '6xl'
 
 /** 圆角一律取 packages/design-tokens 的 rnRadius 单源,本文件不再自持 *_RADIUS 副本。 */
 const blockBase = (): CSSProperties => ({
   backgroundColor: 'var(--color-muted)',
-  borderRadius: toRpx(rnRadius.md),
+  borderRadius: toRpx(rnRadius[SKELETON_RADIUS_TIER]),
 })
 
 /* ────────────────────────── 1. 骨架屏 ────────────────────────── */
@@ -63,27 +103,47 @@ export function ScreenSkeleton({
 
   if (variant === 'grid') {
     return (
-      <View className="ihui-sk-wrap" style={{ padding: toRpx(SP.lg), gap: toRpx(SP.md) }}>
+      <View
+        className="ihui-sk-wrap"
+        style={{
+          padding: toRpx(SKELETON_SECTION_PADDING_PX),
+          gap: toRpx(rnSpacingFor.cardGap),
+        }}
+      >
         <View
-          style={{ display: 'flex', flexDirection: 'row', flexWrap: 'wrap', gap: toRpx(SP.md) }}
+          style={{
+            display: 'flex',
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            gap: toRpx(SKELETON_ROW_GAP_PX),
+          }}
         >
           {blocks.map((i) => (
             <View
               key={`${key}-${i}`}
-              style={{ width: '47%', display: 'flex', flexDirection: 'column', gap: toRpx(SP.sm) }}
+              style={{
+                width: '47%',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: toRpx(SKELETON_LINE_GAP_PX),
+              }}
             >
               <View
                 className="ihui-sk-shimmer"
                 style={{
-                  ...blockBase(),
-                  height: toRpx(92),
+                  backgroundColor: 'var(--color-muted)',
+                  borderRadius: toRpx(rnRadiusFor.popover),
+                  height: toRpx(SKELETON_GRID_THUMB_HEIGHT_PX),
                   width: '100%',
-                  borderRadius: toRpx(rnRadius.md),
                 }}
               />
               <View
                 className="ihui-sk-shimmer"
-                style={{ ...blockBase(), height: toRpx(10), width: '70%' }}
+                style={{
+                  ...blockBase(),
+                  height: toRpx(SKELETON_LINE_SM_HEIGHT_PX),
+                  width: `${SKELETON_GRID_LINE_WIDTH_PCT}%`,
+                }}
               />
             </View>
           ))}
@@ -93,7 +153,13 @@ export function ScreenSkeleton({
   }
 
   return (
-    <View className="ihui-sk-wrap" style={{ padding: toRpx(SP.lg), gap: toRpx(SP.md) }}>
+    <View
+      className="ihui-sk-wrap"
+      style={{
+        padding: toRpx(SKELETON_SECTION_PADDING_PX),
+        gap: toRpx(rnSpacingFor.cardGap),
+      }}
+    >
       {blocks.map((i) => (
         <View
           key={`${key}-${i}`}
@@ -102,29 +168,44 @@ export function ScreenSkeleton({
             display: 'flex',
             flexDirection: 'row',
             alignItems: variant === 'card' ? 'flex-start' : 'center',
-            gap: toRpx(SP.md),
-            padding: variant === 'card' ? toRpx(SP.lg) : toRpx(SP.md + 2),
-            borderRadius: toRpx(rnRadius.lg),
+            gap: toRpx(rnSpacing.md),
+            padding: toRpx(variant === 'card' ? rnSpacing.lg : rnSpacing['md-loose']),
+            borderRadius: toRpx(rnRadiusFor.card),
             backgroundColor: 'var(--color-card)',
           }}
         >
           <View
             className="ihui-sk-shimmer"
             style={{
-              width: toRpx(44),
-              height: toRpx(44),
-              borderRadius: toRpx(rnRadius.md),
+              width: toRpx(SKELETON_AVATAR_PX),
+              height: toRpx(SKELETON_AVATAR_PX),
+              borderRadius: toRpx(rnRadius[SKELETON_RADIUS_TIER]),
               ...blockBase(),
             }}
           />
-          <View style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: toRpx(SP.sm) }}>
+          <View
+            style={{
+              flex: 1,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: toRpx(SKELETON_LINE_GAP_PX),
+            }}
+          >
             <View
               className="ihui-sk-shimmer"
-              style={{ ...blockBase(), height: toRpx(12), width: '80%' }}
+              style={{
+                ...blockBase(),
+                height: toRpx(SKELETON_LINE_LG_HEIGHT_PX),
+                width: '80%',
+              }}
             />
             <View
               className="ihui-sk-shimmer"
-              style={{ ...blockBase(), height: toRpx(10), width: '50%' }}
+              style={{
+                ...blockBase(),
+                height: toRpx(SKELETON_LINE_SM_HEIGHT_PX),
+                width: '50%',
+              }}
             />
           </View>
         </View>
@@ -144,6 +225,35 @@ interface EmptyStateProps {
   actionLabel?: string
   onAction?: () => void
   colorScheme?: Scheme
+  /** 紧凑档(列表格/面板内用):不 flex、内边距一档、圆底 44、标题走 bodySm。 */
+  dense?: boolean
+  /** 极简档:只渲染一行居中文字,不画图标圆、不渲染描述/按钮。 */
+  bare?: boolean
+  bareSize?: BareSize
+  bareTone?: BareTone
+  barePadding?: BarePadding
+}
+
+const stateWrapStyle = (dense: boolean): CSSProperties =>
+  dense
+    ? {
+        padding: toRpx(EMPTY_DENSE_PADDING_PX),
+        gap: toRpx(EMPTY_DENSE_GAP_PX),
+        minHeight: toRpx(rnSpacing.none),
+      }
+    : {
+        padding: toRpx(EMPTY_PADDING_Y_PX),
+        gap: toRpx(EMPTY_GAP_PX),
+        minHeight: toRpx(SCREEN_STATES_STATE_MIN_HEIGHT_PX),
+      }
+
+const stateGlyphBoxStyle = (dense: boolean): CSSProperties => {
+  const box = dense ? EMPTY_DENSE_GLYPH_PX : EMPTY_ICON_BOX_PX
+  return {
+    width: toRpx(box),
+    height: toRpx(box),
+    borderRadius: toRpx(rnRadius[EMPTY_ICON_RADIUS_TIER]),
+  }
 }
 
 export function EmptyState({
@@ -153,34 +263,78 @@ export function EmptyState({
   actionLabel,
   onAction,
   colorScheme = 'light',
+  dense = false,
+  bare = false,
+  bareSize = 'bodySm',
+  bareTone = 'medium',
+  barePadding,
 }: EmptyStateProps) {
-  return (
-    <View
-      className={`ihui-state ${colorScheme === 'dark' ? 'ihui-state-dark' : ''}`}
-      style={{ minHeight: toRpx(SCREEN_STATES_STATE_MIN_HEIGHT_PX) }}
-    >
-      <View className="ihui-state-glyph-circle">
-        {/* 图标尺寸走字形盒单源 GLYPH_BOX_SIZES.sm(26px),与 RN 端 stateGlyph 同值;
-            原先写死 52rpx 是第二份真值,门读 RN 的常量引用读不到 ⇒ 长期报「仅小程序 26」 */}
-        <LineIcon name={icon} size={toRpx(GLYPH_BOX_SIZES.sm)} color="var(--color-text-tertiary)" />
-      </View>
-      {/* 标题字号/行高同 RN 端 rnType.strong —— 两端共同消费 TYPE_STEPS 单源,端内不再手写 */}
+  if (bare) {
+    const pad = barePadding ? rnSpacing[barePadding] : EMPTY_BARE_PADDING_Y_PX
+    return (
       <Text
-        className="ihui-state-title"
-        style={{ fontSize: taroType.strong.fontSize, lineHeight: taroType.strong.lineHeight }}
+        style={{
+          display: 'block',
+          textAlign: 'center',
+          paddingTop: toRpx(pad),
+          paddingBottom: toRpx(pad),
+          fontSize: toRpx(rnType[bareSize].size),
+          lineHeight: toRpx(rnType[bareSize].lineHeight),
+          color:
+            bareTone === 'secondary'
+              ? 'var(--color-text-tertiary)'
+              : 'var(--color-muted-foreground)',
+        }}
       >
         {title}
       </Text>
-      {desc ? <Text className="ihui-state-desc">{desc}</Text> : null}
+    )
+  }
+
+  return (
+    <View
+      className={`ihui-state ${colorScheme === 'dark' ? 'ihui-state-dark' : ''}`}
+      style={stateWrapStyle(dense)}
+    >
+      <View className="ihui-state-glyph-circle" style={stateGlyphBoxStyle(dense)}>
+        <LineIcon
+          name={icon}
+          size={toRpx(dense ? ICON_SIZES.xl : EMPTY_ICON_PX)}
+          color="var(--color-text-tertiary)"
+        />
+      </View>
+      <Text
+        className="ihui-state-title"
+        style={{
+          fontSize: toRpx(rnType[dense ? 'bodySm' : EMPTY_TITLE_TIER].size),
+          lineHeight: toRpx(rnType[dense ? 'bodySm' : EMPTY_TITLE_TIER].lineHeight),
+          fontWeight: FONT_WEIGHTS.medium,
+        }}
+      >
+        {title}
+      </Text>
+      {desc && !dense ? (
+        <Text
+          className="ihui-state-desc"
+          style={{
+            fontSize: toRpx(rnType[EMPTY_DESC_TIER].size),
+            lineHeight: toRpx(rnType[EMPTY_DESC_TIER].lineHeight),
+          }}
+        >
+          {desc}
+        </Text>
+      ) : null}
       {actionLabel && onAction ? (
         <Button
           variant="ghost"
           className="ihui-state-btn"
           hoverClass="opacity-60"
-          style={{ ...stateBtnPadXStyle, height: 'auto' }}
+          style={{ ...stateBtnBoxStyle, height: 'auto' }}
           onClick={onAction}
         >
-          <Text className="ihui-state-btn-text">{actionLabel}</Text>
+          <Text className="ihui-state-btn-text" style={STATE_BTN_TEXT_STYLE}>
+            {actionLabel}
+          </Text>
         </Button>
       ) : null}
     </View>
@@ -194,6 +348,7 @@ interface ErrorStateProps {
   onRetry?: () => void
   retryLabel?: string
   colorScheme?: Scheme
+  dense?: boolean
 }
 
 export function ErrorState({
@@ -201,18 +356,28 @@ export function ErrorState({
   onRetry,
   retryLabel = '重试',
   colorScheme = 'light',
+  dense = false,
 }: ErrorStateProps) {
   return (
     <View
       className={`ihui-state ${colorScheme === 'dark' ? 'ihui-state-dark' : ''}`}
-      style={{ minHeight: toRpx(SCREEN_STATES_STATE_MIN_HEIGHT_PX) }}
+      style={stateWrapStyle(dense)}
     >
-      <View className="ihui-state-glyph-circle">
-        <Text className="ihui-state-glyph">!</Text>
+      <View className="ihui-state-glyph-circle" style={stateGlyphBoxStyle(dense)}>
+        <Text
+          className="ihui-state-glyph"
+          style={{ fontSize: toRpx(GLYPH_BOX_SIZES.sm), color: 'var(--color-text-tertiary)' }}
+        >
+          !
+        </Text>
       </View>
       <Text
         className="ihui-state-title"
-        style={{ fontSize: taroType.strong.fontSize, lineHeight: taroType.strong.lineHeight }}
+        style={{
+          fontSize: toRpx(rnType[dense ? 'bodySm' : EMPTY_TITLE_TIER].size),
+          lineHeight: toRpx(rnType[dense ? 'bodySm' : EMPTY_TITLE_TIER].lineHeight),
+          fontWeight: FONT_WEIGHTS.medium,
+        }}
       >
         {message}
       </Text>
@@ -221,10 +386,12 @@ export function ErrorState({
           variant="ghost"
           className="ihui-state-btn"
           hoverClass="opacity-60"
-          style={{ ...stateBtnPadXStyle, height: 'auto' }}
+          style={{ ...stateBtnBoxStyle, height: 'auto' }}
           onClick={onRetry}
         >
-          <Text className="ihui-state-btn-text">{retryLabel}</Text>
+          <Text className="ihui-state-btn-text" style={STATE_BTN_TEXT_STYLE}>
+            {retryLabel}
+          </Text>
         </Button>
       ) : null}
     </View>
@@ -260,4 +427,3 @@ export function PressableCard({
     </Button>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
