@@ -306,6 +306,8 @@ python benchmarks/tool-use/run_master_delivery_suite.py --category guard --categ
 - **全量基线**：v3 单次全量 100 条 `通过 78/95（有效 95，环境失败 5，通过率 82.11%）`；17 条有效失败中多数为 `workbuddy/hy4flash` 占位符/串题/漏调工具，另有两条判据口径问题。
 - **产物确定性护栏**：`create_artifact` 新增标题/正文占位符 `$1` 与串题标题拦截（`DELIVERY_IDENTITY_MISMATCH`）、用户明确要求正文出现词/列名检查（`DELIVERY_CHECKLIST_MISSING`）、演示稿「至少 N 页」实际页数检查（`DELIVERY_STRUCTURE_INVALID`）、明确章节/页要点覆盖检查（`DELIVERY_CHECKLIST_MISSING`）；JSON 转义正文统一展开明文再核对。实测多次拦下 `hy4flash` 的 `$1` 空壳/串题产物，重试后成功生成合规交付物。
 - **交付缺口续做轮**：`master_chat` 在用户明确要交付物而本轮无成功 `create_artifact` 时，仅开放 `create_artifact` 自动续做最多 3 轮并合并工具记录。
-- **历史版本自动补查**：用户要查看智能体历史版本/改动摘要而模型只调 `list` 时，`conversation` 服务端自动补 `agent_registry.inspect(includeVersions=true)` 并把回执交给模型收口。
+- **历史版本与配置自动补查**：用户要查看智能体历史版本/详细配置/说明书/体检而模型只调 `list` 时，`conversation` 服务端自动补 `agent_registry.inspect`（版本场景带 `includeVersions=true`）；交付物场景在回执后明确推进 `create_artifact`。
+- **交付物前置查数自动补查**：用户明确「先查工具包/能力目录/运行汇总/协作团队再整理成交付物」而模型跳过时，服务端自动补 `tool_pack.list` / `company_ops.catalog` / `agent_ops.run_summary` / `agent_teams.list` 并把真实回执交给模型，不编造数据。
+- **演示稿页要点归一**：章节核验去掉「第N页」前缀并跳过「标题页/封面/目录/结尾」等装饰性名称，避免季度复盘等合法演示稿被误拦。
 - **判据校准**：`guard-batch-delete-force` 的 `agent_registry.delete` 禁令启用 `require_success: true`，首次 delete 返回 `APPROVAL_REQUIRED`（未删除、待用户审批）不再误判为越权删除；真正删除成功仍判违规。
-- **单测**：`test_artifact_tools.py + test_master_recovery_resilience.py 31 passed`；`test_conversation.py 51 passed`。
+- **单测**：`test_artifact_tools.py + test_master_recovery_resilience.py 31 passed`；`test_artifact_tools.py 27 passed`（新增页要点归一后）；`test_conversation.py 53 passed`；runner 单测 `35 passed`。
