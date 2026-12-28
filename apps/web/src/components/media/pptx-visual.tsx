@@ -650,6 +650,11 @@ interface ShapeAnimationView {
   readonly style: React.CSSProperties
 }
 
+function formatPresenterElapsed(seconds: number): string {
+  const safe = Math.max(0, Math.floor(seconds))
+  return `${String(Math.floor(safe / 60)).padStart(2, '0')}:${String(safe % 60).padStart(2, '0')}`
+}
+
 function leadingAutoAnimationGroups(slide: PptxVisualSlide | null): number {
   const groups = slide?.animations ?? []
   let count = 0
@@ -959,6 +964,8 @@ export function PptxPreview({
   const [aiFullReviewBusy, setAiFullReviewBusy] = React.useState(false)
   const [slideshowIndex, setSlideshowIndex] = React.useState<number | null>(null)
   const [animationGroupsShown, setAnimationGroupsShown] = React.useState(0)
+  const [presenterView, setPresenterView] = React.useState(false)
+  const [presenterElapsed, setPresenterElapsed] = React.useState(0)
   const playableSlides = React.useMemo(
     () => (deck ? deck.slides.filter((slide) => !slide.hidden) : []),
     [deck],
@@ -968,6 +975,7 @@ export function PptxPreview({
       ? -1
       : Math.min(Math.max(0, slideshowIndex), playableSlides.length - 1)
   const slideshowSlide = slideshowPosition >= 0 ? (playableSlides[slideshowPosition] ?? null) : null
+  const nextSlideshowSlide = slideshowPosition >= 0 ? (playableSlides[slideshowPosition + 1] ?? null) : null
   const slideshowGroups = slideshowSlide?.animations ?? []
   const shownAnimationGroups = Math.min(animationGroupsShown, slideshowGroups.length)
   const hasPendingAnimation = shownAnimationGroups < slideshowGroups.length
@@ -1155,6 +1163,8 @@ export function PptxPreview({
   const closeSlideshow = React.useCallback(() => {
     setSlideshowIndex(null)
     setAnimationGroupsShown(0)
+    setPresenterView(false)
+    setPresenterElapsed(0)
   }, [])
   const advanceSlideshow = React.useCallback(() => {
     if (slideshowPosition < 0) return
@@ -1180,12 +1190,31 @@ export function PptxPreview({
     if (slideshowPosition > 0) openSlideshowAt(slideshowPosition - 1, true)
   }, [openSlideshowAt, shownAnimationGroups, slideshowPosition, slideshowSlide])
 
+  const slideshowOpen = slideshowIndex !== null
+  React.useEffect(() => {
+    if (!slideshowOpen) {
+      setPresenterElapsed(0)
+      return
+    }
+    const startedAt = Date.now()
+    setPresenterElapsed(0)
+    const timer = window.setInterval(() => {
+      setPresenterElapsed(Math.floor((Date.now() - startedAt) / 1000))
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [slideshowOpen])
+
   React.useEffect(() => {
     if (slideshowIndex === null || !deck) return
     if (playableSlides.length === 0) return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         closeSlideshow()
+        return
+      }
+      if (event.key === 'p' || event.key === 'P') {
+        event.preventDefault()
+        setPresenterView((prev) => !prev)
         return
       }
       if (event.key === 'ArrowRight' || event.key === ' ' || event.key === 'PageDown') {
@@ -1254,6 +1283,29 @@ export function PptxPreview({
               : 400
         }ms ease-out both`
       : undefined
+  const slideshowStage = slideshowSlide ? (
+    <div
+      className="w-full [&_figure]:max-w-none"
+      style={{ maxWidth: presenterView ? 'min(760px, 58vw)' : 'min(1180px, 92vw)' }}
+      data-testid="pptx-slideshow-slide"
+      data-transition={slideshowTransition?.effect ?? 'none'}
+      data-animation-groups={slideshowGroups.length}
+      data-animation-shown={shownAnimationGroups}
+    >
+      <div
+        key={`${slideshowPosition}-${slideshowSlide.index}-${slideshowTransition?.effect ?? 'none'}-${slideshowTransition?.speed ?? 'med'}`}
+        data-testid="pptx-slideshow-animation"
+        style={slideshowAnimation ? { animation: slideshowAnimation } : undefined}
+      >
+        <VisualSlideView
+          slide={slideshowSlide}
+          cx={deck.cx}
+          cy={deck.cy}
+          shapeAnimations={slideshowShapeAnimationMap ?? undefined}
+        />
+      </div>
+    </div>
+  ) : null
 
   return (
     <div data-testid="pptx-visual-deck">
@@ -1338,11 +1390,23 @@ export function PptxPreview({
                 <span className="hidden text-size-caption text-white/60 sm:inline">
                   {t('pptxSlideshowHint')}
                 </span>
-                <Button
-                  variant="bare"
-                  size="sm"
-                  type="button"
-                  onClick={closeSlideshow}
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="bare"
+                    size="sm"
+                    type="button"
+                    onClick={() => setPresenterView((prev) => !prev)}
+                    aria-pressed={presenterView}
+                    data-testid="pptx-slideshow-presenter-toggle"
+                    className="flex items-center gap-1 rounded-md border border-white/20 px-2.5 text-label text-white transition-colors hover:bg-white/10 aria-pressed:bg-white/15"
+                  >
+                    {presenterView ? t('pptxPresenterExit') : t('pptxPresenterToggle')}
+                  </Button>
+                  <Button
+                    variant="bare"
+                    size="sm"
+                    type="button"
+                    onClick={closeSlideshow}
                   aria-label={t('pptxSlideshowExit')}
                   data-testid="pptx-slideshow-exit"
                   className="flex items-center gap-1 rounded-md border border-white/20 px-2.5 text-label text-white transition-colors hover:bg-white/10"
@@ -1350,30 +1414,81 @@ export function PptxPreview({
                   <X className="h-4 w-4" />
                   {t('pptxSlideshowExit')}
                 </Button>
-              </div>
-              <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto px-4 pb-2">
-                <div
-                  className="w-full [&_figure]:max-w-none"
-                  style={{ maxWidth: 'min(1180px, 92vw)' }}
-                  data-testid="pptx-slideshow-slide"
-                  data-transition={slideshowTransition?.effect ?? 'none'}
-                  data-animation-groups={slideshowGroups.length}
-                  data-animation-shown={shownAnimationGroups}
-                >
-                  <div
-                    key={`${slideshowPosition}-${slideshowSlide.index}-${slideshowTransition?.effect ?? 'none'}-${slideshowTransition?.speed ?? 'med'}`}
-                    data-testid="pptx-slideshow-animation"
-                    style={slideshowAnimation ? { animation: slideshowAnimation } : undefined}
-                  >
-                    <VisualSlideView
-                      slide={slideshowSlide}
-                      cx={deck.cx}
-                      cy={deck.cy}
-                      shapeAnimations={slideshowShapeAnimationMap ?? undefined}
-                    />
-                  </div>
                 </div>
               </div>
+              {presenterView ? (
+                <div
+                  className="flex min-h-0 flex-1 gap-4 overflow-auto px-4 pb-2"
+                  data-testid="pptx-presenter-view"
+                >
+                  <div className="flex min-w-0 flex-1 flex-col gap-3">
+                    <div className="flex min-h-0 flex-1 items-center justify-center rounded-lg bg-black/50 p-3">
+                      {slideshowStage}
+                    </div>
+                    <div
+                      className="shrink-0 rounded-lg border border-white/15 bg-white/5 p-3"
+                      data-testid="pptx-presenter-next"
+                    >
+                      <p className="mb-2 text-size-caption text-white/60">
+                        {t('pptxPresenterNext')}
+                      </p>
+                      {nextSlideshowSlide ? (
+                        <div className="pointer-events-none mx-auto w-full max-w-[360px] [&_figure]:max-w-none">
+                          <VisualSlideView
+                            slide={nextSlideshowSlide}
+                            cx={deck.cx}
+                            cy={deck.cy}
+                          />
+                        </div>
+                      ) : (
+                        <p
+                          data-testid="pptx-presenter-last"
+                          className="py-4 text-center text-label text-white/60"
+                        >
+                          {t('pptxPresenterLastSlide')}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <aside className="flex w-[320px] shrink-0 flex-col gap-3 overflow-auto rounded-lg border border-white/15 bg-white/5 p-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        data-testid="pptx-presenter-counter"
+                        className="text-label font-medium tabular-nums"
+                      >
+                        {t('pptxPresenterCounter', {
+                          current: slideshowPosition + 1,
+                          total: playableSlides.length,
+                        })}
+                      </span>
+                      <span
+                        data-testid="pptx-presenter-timer"
+                        className="rounded-md bg-white/10 px-2 py-0.5 text-label tabular-nums"
+                      >
+                        {t('pptxPresenterElapsed', {
+                          time: formatPresenterElapsed(presenterElapsed),
+                        })}
+                      </span>
+                    </div>
+                    <div className="flex-1">
+                      <h2 className="mb-2 text-label font-medium text-white/80">
+                        {t('pptxPresenterNotes')}
+                      </h2>
+                      <div
+                        data-testid="pptx-presenter-notes"
+                        className="whitespace-pre-wrap text-body leading-6 text-white/90"
+                      >
+                        {slideshowSlide.notes?.trim() || t('pptxPresenterNoNotes')}
+                      </div>
+                    </div>
+                    <p className="text-size-caption text-white/50">{t('pptxPresenterHint')}</p>
+                  </aside>
+                </div>
+              ) : (
+                <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto px-4 pb-2">
+                  {slideshowStage}
+                </div>
+              )}
               <div className="flex items-center justify-center gap-3 px-4 py-3">
                 <Button
                   variant="bare"

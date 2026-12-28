@@ -83,6 +83,7 @@ async function makePptx(
     readonly gradient?: boolean
     readonly hideSlide1?: boolean
     readonly slide2Transition?: string
+    readonly firstSlideNotes?: string
   } = {},
 ): Promise<ArrayBuffer> {
   const zip = new JSZip()
@@ -161,6 +162,21 @@ async function makePptx(
       size: 2000,
     })}</p:spTree></p:cSld>${options.slide2Transition ?? ''}</p:sld>`,
   )
+  if (options.firstSlideNotes) {
+    zip.file(
+      'ppt/slides/_rels/slide2.xml.rels',
+      `<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+        <Relationship Id="rIdNotes" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesSlide" Target="../notesSlides/notesSlide1.xml"/>
+      </Relationships>`,
+    )
+    zip.file(
+      'ppt/notesSlides/notesSlide1.xml',
+      `<?xml version="1.0"?><p:notes ${NS}><p:cSld><p:spTree><p:sp>
+        <p:nvSpPr><p:cNvPr id="2" name="Notes"/><p:cNvSpPr/><p:nvPr><p:ph type="body"/></p:nvPr></p:nvSpPr>
+        <p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:t>${options.firstSlideNotes}</a:t></a:r></a:p></p:txBody>
+      </p:sp></p:spTree></p:cSld></p:notes>`,
+    )
+  }
   return zip.generateAsync({ type: 'arraybuffer' })
 }
 
@@ -729,6 +745,25 @@ describe('parsePptxVisual', () => {
     fireEvent.click(screen.getByTestId('pptx-slideshow-start'))
     fireEvent.click(screen.getByTestId('pptx-slideshow-exit'))
     expect(screen.queryByTestId('pptx-slideshow-overlay')).toBeNull()
+  })
+
+  it('放映时可切换演讲者视图，显示当前页、下一页预览、备注与计时', async () => {
+    render(<PptxPreview data={await makePptx({ firstSlideNotes: '第一页演讲备注' })} />)
+    await screen.findByTestId('pptx-visual-deck')
+    fireEvent.click(screen.getByTestId('pptx-slideshow-start'))
+    fireEvent.click(screen.getByTestId('pptx-slideshow-presenter-toggle'))
+    expect(screen.getByTestId('pptx-presenter-view')).toBeTruthy()
+    expect(screen.getByTestId('pptx-presenter-counter').textContent).toContain('1 / 2')
+    expect(screen.getByTestId('pptx-presenter-timer').textContent).toMatch(/00:0\d/)
+    expect(screen.getByTestId('pptx-presenter-notes').textContent).toContain('第一页演讲备注')
+    expect(screen.getByTestId('pptx-presenter-next').textContent).toContain('视觉标题')
+    expect(screen.getByTestId('pptx-slideshow-slide').textContent).toContain('第二页正文')
+    fireEvent.click(screen.getByTestId('pptx-slideshow-next'))
+    expect(screen.getByTestId('pptx-presenter-counter').textContent).toContain('2 / 2')
+    expect(screen.getByTestId('pptx-presenter-last')).toBeTruthy()
+    expect(screen.getByTestId('pptx-presenter-notes').textContent).toContain('本页暂无演讲者备注')
+    fireEvent.click(screen.getByTestId('pptx-slideshow-presenter-toggle'))
+    expect(screen.queryByTestId('pptx-presenter-view')).toBeNull()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
