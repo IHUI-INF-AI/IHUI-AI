@@ -36,6 +36,8 @@ interface ConfirmDialogProps {
   loading?: boolean
   /** loading 时确认钮文案（D186 归档在途等本地化在途文案；默认保留旧兜底“处理中...”）。 */
   loadingText?: string
+  /** 自定义弹层宿主（命令式确认服务从工作区触发时传工作区卡片）。 */
+  portalContainer?: Element | null
 }
 
 export function ConfirmDialog({
@@ -51,6 +53,7 @@ export function ConfirmDialog({
   onCancel,
   loading = false,
   loadingText,
+  portalContainer,
 }: ConfirmDialogProps) {
   const t = useTranslations('common')
   const resolvedTitle = title ?? t('confirmTitle')
@@ -62,6 +65,7 @@ export function ConfirmDialog({
   return (
     <Modal
       open={open}
+      portalContainer={portalContainer}
       onClose={onCancel}
       title={
         <div className="flex items-center gap-2">

@@ -46,3 +46,46 @@ export function workspacePortalHost(): HTMLElement | null {
   if (typeof document === 'undefined') return null
   return document.querySelector<HTMLElement>('[data-workspace-card]') ?? document.body
 }
+
+/**
+ * 最近一次用户交互所在的工作区卡片。
+ * 挂在 app/layout 根部的命令式弹层宿主(如确认框、付费模型授权)拿不到 WorkspacePortalScope,
+ * 需要在触发时按交互来源判定归属:工作区内触发 → 挂卡片;顶栏/侧栏/AI 面板触发 → 整窗 body。
+ */
+let lastInteractionWorkspaceHost: HTMLElement | null = null
+let interactionTracked = false
+
+function workspaceHostOf(node: unknown): HTMLElement | null {
+  if (!node || typeof node !== 'object') return null
+  const candidate = node as { closest?: (selector: string) => Element | null }
+  if (typeof candidate.closest !== 'function') return null
+  const own = candidate.closest('[data-workspace-card]')
+  if (own) return own as HTMLElement
+  // 菜单/弹层仍挂 body 保持视口坐标,但 React 树属于工作区:
+  // 共享下拉/选择/提示/统一浮层内容会标 data-workspace-origin,点击其中删除项时仍归工作区。
+  if (candidate.closest('[data-workspace-origin]') && typeof document !== 'undefined') {
+    return document.querySelector<HTMLElement>('[data-workspace-card]')
+  }
+  return null
+}
+
+function recordInteractionHost(event: Event) {
+  interactionTracked = true
+  lastInteractionWorkspaceHost = workspaceHostOf(event.target)
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('pointerdown', recordInteractionHost, true)
+  document.addEventListener('click', recordInteractionHost, true)
+  document.addEventListener('keydown', recordInteractionHost, true)
+}
+
+/** 取最近一次交互对应的工作区卡片;最近交互在工作区外返回 null。 */
+export function workspaceHostFromLastInteraction(): Element | null {
+  if (lastInteractionWorkspaceHost && lastInteractionWorkspaceHost.isConnected !== false) {
+    return lastInteractionWorkspaceHost
+  }
+  if (interactionTracked) return null
+  if (typeof document !== 'undefined') return workspaceHostOf(document.activeElement)
+  return null
+}

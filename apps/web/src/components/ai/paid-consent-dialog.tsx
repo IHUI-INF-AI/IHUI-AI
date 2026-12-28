@@ -373,6 +373,7 @@ export function PaidConsentDialog() {
     >
       {/* 授权弹窗必须始终可见：禁用入场动画，避免动画被挂起时停在 opacity:0。 */}
       <DialogContent
+        portalContainer={request?.container ?? undefined}
         className="max-h-[88vh] max-w-lg overflow-y-auto"
         style={{ animation: 'none' }}
       >

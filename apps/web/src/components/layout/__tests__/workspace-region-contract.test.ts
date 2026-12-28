@@ -453,5 +453,52 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     expect(CDP).toContain("closest('[data-workspace-card]')")
     expect(CDP).toContain('ctxMenuCard ?? document.body')
   })
+
+  it('㉒ 命令式确认框服务必须按触发交互把弹层宿主收进工作区卡片，工作区外仍回落整窗', () => {
+    const WEB = join(REPO_ROOT, 'apps', 'web')
+    const readWeb = (rel: string) => readFileSync(join(WEB, rel), 'utf8')
+    const CONFIRM_SERVICE = readWeb('src/components/feedback/confirm-service.tsx')
+    const CONFIRM_DIALOG = readWeb('src/components/feedback/ConfirmDialog.tsx')
+    const MODAL = readWeb('src/components/feedback/Modal.tsx')
+    const FIXED_LAYER = readWeb('src/lib/workspace-fixed-layer.ts')
+
+    // 确认服务宿主挂在 app/layout 根部，拿不到 WorkspacePortalScope；
+    // 必须在触发交互时捕获 [data-workspace-card] 并通过 portalContainer 透传。
+    expect(FIXED_LAYER).toContain("closest('[data-workspace-card]')")
+    expect(FIXED_LAYER).toContain('workspaceHostFromLastInteraction')
+    expect(CONFIRM_SERVICE).toContain('workspaceHostFromLastInteraction()')
+    expect(CONFIRM_SERVICE).toContain('portalContainer={current.container}')
+    expect(CONFIRM_SERVICE).toContain('options.container !== undefined')
+    expect(CONFIRM_DIALOG).toContain('portalContainer={portalContainer}')
+    expect(MODAL).toContain('portalContainer={portalContainer}')
+    expect(MODAL).toContain('portalContainer?: Element | null')
+    // 同样挂在根部的付费模型授权弹窗，也要按触发交互回收到工作区卡片
+    expect(readWeb('src/stores/ai-paid-consent-dialog.ts')).toContain(
+      'workspaceHostFromLastInteraction()',
+    )
+    expect(readWeb('src/components/ai/paid-consent-dialog.tsx')).toContain(
+      'portalContainer={request?.container ?? undefined}',
+    )
+    // (main) 布局里的全局快捷检索挂在 MainShell 之外，必须 portal 进工作区卡片，否则整窗遮罩
+    const GLOBAL_SEARCH = readWeb('src/components/search/global-search-palette.tsx')
+    expect(GLOBAL_SEARCH).toContain('workspacePortalHost()')
+    expect(GLOBAL_SEARCH).toContain('createPortal(overlay, host)')
+    // 挂 body 的共享浮层内容仍属工作区 React 树,必须带 origin 标记,供命令式确认回捕工作区宿主
+    const DROPDOWN = readWeb('src/components/ui/dropdown-menu.tsx')
+    expect(DROPDOWN.match(/data-workspace-origin/g)?.length ?? 0).toBeGreaterThanOrEqual(2)
+    expect(readWeb('src/components/feedback/portal-panel.tsx')).toContain('data-workspace-origin')
+    expect(
+      readFileSync(
+        join(REPO_ROOT, 'packages', 'ui-react', 'src', 'components', 'select.tsx'),
+        'utf8',
+      ),
+    ).toContain('data-workspace-origin')
+    expect(
+      readFileSync(
+        join(REPO_ROOT, 'packages', 'ui-react', 'src', 'components', 'tooltip.tsx'),
+        'utf8',
+      ),
+    ).toContain('data-workspace-origin')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

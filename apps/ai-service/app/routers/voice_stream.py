@@ -157,14 +157,18 @@ def _voice_model_speed(thread_id: str) -> str:
     return entry[1] if entry and entry[1] in _VOICE_MODEL_SPEEDS else "default"
 
 
-def _voice_model_override(thread_id: str) -> str | None:
-    """最快档解析为现有总管快档模型;其他情况返回 None 保持原选模型行为。"""
+async def _voice_model_override(thread_id: str, user_id: str = "") -> str | None:
+    """最快档解析为总管快档模型（优先用户为快档单独指定的模型）；其他情况返回 None。"""
     if _voice_model_speed(thread_id) != "fastest":
         return None
     try:
         from app.services.master_model_tier import resolve_master_model
+        from app.services.master_persona_prefs import get_master_persona
 
-        return resolve_master_model("fast") or None
+        persona = await get_master_persona(user_id)
+        return (
+            resolve_master_model("fast", tier_models=persona.tier_models()) or None
+        )
     except Exception as e:  # noqa: BLE001 - 快档解析失败不阻断语音,回落默认模型
         logger.warning("[voice-stream] 解析快档模型失败,按默认档继续: %s", e)
         return None
@@ -268,8 +272,10 @@ async def _voice_engine_prompt(
     if _voice_model_speed(thread_id) == "fastest":
         try:
             from app.services.master_model_tier import set_current_tier
+            from app.services.master_persona_prefs import get_master_persona
 
-            tier_token = set_current_tier("fast")
+            persona = await get_master_persona(user_id)
+            tier_token = set_current_tier("fast", persona.tier_models())
         except Exception as e:  # noqa: BLE001 - 档位上下文失败不阻断回落引擎
             logger.warning("[voice-stream] 设置快档上下文失败,按默认档继续: %s", e)
     try:
@@ -510,7 +516,7 @@ async def _direct_stream(
     from app.core import llm_direct
     from app.services.agent_engine import _VOICE_LIGHT_SYSTEM_PROMPT
 
-    turn_model = _voice_model_override(thread_id)
+    turn_model = await _voice_model_override(thread_id, user_id)
     primary_model, fallback_models = _voice_direct_chain(turn_model)
     direct_available = (
         llm_direct.available()

@@ -17,6 +17,8 @@ interface ModalProps {
   footer?: React.ReactNode
   size?: 'sm' | 'md' | 'lg' | 'xl' | 'full'
   className?: string
+  /** 自定义弹层宿主(如工作区卡片);不传则由共享 Dialog 按工作区作用域自动解析。 */
+  portalContainer?: Element | null
 }
 
 /** 尺寸档:共享 DialogContent 默认 max-w-lg,这里由 tailwind-merge 覆盖为调用方所需档位 */
@@ -41,10 +43,12 @@ export function Modal({
   footer,
   size = 'md',
   className,
+  portalContainer,
 }: ModalProps) {
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
       <DialogContent
+        portalContainer={portalContainer}
         {...(description ? {} : { 'aria-describedby': undefined })}
         className={cn(
           'gap-4 border-line-container p-3 min-[640px]:rounded-lg',

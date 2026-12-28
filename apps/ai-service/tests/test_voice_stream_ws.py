@@ -147,7 +147,9 @@ def test_fastest_model_speed_uses_fast_model_for_direct_stream(monkeypatch):
 
     seen: dict[str, object] = {}
     monkeypatch.setattr(
-        master_model_tier, "resolve_master_model", lambda tier: f"fast/{tier}-model"
+        master_model_tier,
+        "resolve_master_model",
+        lambda tier, **kwargs: f"fast/{tier}-model",
     )
 
     def _fake_available(*args):
