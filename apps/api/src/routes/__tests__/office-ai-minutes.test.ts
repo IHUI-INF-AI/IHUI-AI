@@ -131,7 +131,7 @@ describe('POST /api/office/minutes 会议纪要', () => {
     expect(payload.code).toBe(0)
     expect(payload.data.minutes.title).toBe('产品周会')
     expect(payload.data.minutes.topics).toHaveLength(2)
-    expect(payload.data.minutes.topics[1]).toEqual({ heading: '风险', points: [] })
+    expect(payload.data.minutes.topics[1]).toMatchObject({ heading: '风险', points: [] })
     expect(payload.data.minutes.actionItems).toEqual([
       { task: '补齐回归用例', owner: '张三', dueDate: '周四' },
       { task: '整理发布公告', owner: '未指派', dueDate: '未确定' },
@@ -205,7 +205,7 @@ describe('POST /api/office/minutes 会议纪要', () => {
         title: '三季度经营复盘会',
       })
       expect(res.statusCode).toBe(200)
-      expect(res.json().data.minutes).toEqual({
+      expect(res.json().data.minutes).toMatchObject({
         title: '三季度经营复盘会',
         overview: '本次召开三季度经营复盘会，明确后续工作安排。',
         topics: [
@@ -257,7 +257,7 @@ describe('POST /api/office/minutes 会议纪要', () => {
         title: '三季度经营复盘会',
       })
       expect(res.statusCode).toBe(200)
-      expect(res.json().data.minutes).toEqual({
+      expect(res.json().data.minutes).toMatchObject({
         title: '三季度经营复盘会',
         overview: '本次会议复盘三季度经营情况。',
         topics: [

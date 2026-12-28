@@ -100,7 +100,7 @@ describe('tax-session 桌面端拉取路径契约', () => {
     expect(dock).toContain('SSO 回调页跳过补种')
     expect(rust).toContain('SSO 回调页跳过补种/刷新')
     // 隐藏保活窗：启动即常驻，不依赖用户开着内置浏览器标签
-    expect(rust).toContain('KEEPER_WEBVIEW_LABEL')
+    expect(rust).toContain('KEEPER_TAB_TITLE')
     expect(rust).toContain('fn build_keeper')
     expect(rust).toContain('DOCK_PROFILE_DIR')
     expect(rust).toContain('kick_keeper')
@@ -112,6 +112,6 @@ describe('tax-session 桌面端拉取路径契约', () => {
     expect(rust).toContain('判定创建失效并重建')
     // 同一 webview 一次页面加载多条 Finished 事件去重，禁止并发覆盖补种
     expect(rust).toContain('HANDLE_BUSY')
-    expect(lib).toContain('crate::tax_session_keepalive::ensure_started(app.handle())')
+    expect(lib).toContain('crate::tax_session_keepalive::ensure_started(&bg_app)')
   })
 })

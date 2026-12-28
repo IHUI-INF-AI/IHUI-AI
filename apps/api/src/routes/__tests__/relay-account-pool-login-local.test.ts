@@ -86,7 +86,9 @@ vi.mock('@ihui/database', () => ({
     { get: (_t, prop) => ({ __col: typeof prop === 'string' ? prop : String(prop) }) },
   ),
 }))
-vi.mock('@ihui/types', () => ({
+vi.mock('@ihui/types', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  UI_LOCALES: ['zh-CN', 'zh-TW', 'en', 'ja', 'ko'],
   PROVIDER_HEALTH_STATUSES: ['healthy', 'degraded', 'down', 'unknown'],
   // 路由顶层经 @ihui/shared → packages/shared/src/sse/contract.ts 读取本表;
   // mock 少一个导出会在 import 期抛错(整套件 collection 失败),故按真值补齐。
