@@ -258,7 +258,7 @@ export function QuantBigScreen({
           variant="bare"
           type="button"
           onClick={onToggleExpanded}
-          className="fixed right-4 top-4 z-[1000] flex items-center gap-1.5 rounded-md bg-white/10 px-3 py-1.5 text-label text-slate-100 hover:bg-white/15"
+          className="fixed right-4 top-4 z-popover flex items-center gap-1.5 rounded-md bg-white/10 px-3 py-1.5 text-label text-slate-100 hover:bg-white/15"
         >
           <Minimize2 className="h-3.5 w-3.5" />
           退出全屏
@@ -773,7 +773,7 @@ export function QuantBigScreen({
 
   if (expanded) {
     const overlay = (
-      <div className="quant-expanded-shell fixed inset-0 z-[999] overflow-y-auto overflow-x-hidden bg-[#040a14] text-slate-100">
+      <div className="quant-expanded-shell fixed inset-0 z-overlay overflow-y-auto overflow-x-hidden bg-[#040a14] text-slate-100">
         {body}
       </div>
     )
