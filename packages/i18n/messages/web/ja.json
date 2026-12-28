@@ -24734,6 +24734,7 @@
       "bitablePermissionBlockRecordCopy": "レコードのコピーを禁止",
       "bitablePermissionBlockRecordDelete": "レコードの削除を禁止",
       "bitablePermissionBlockAddRecord": "レコードの追加を禁止",
+      "bitablePermissionBlockShare": "リンク共有を禁止",
       "bitableCopyRecordText": "レコード内容をコピー",
       "bitableRecordCopied": "レコード内容をコピーしました",
       "bitableCopyRecordLink": "レコードリンクをコピー",

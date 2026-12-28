@@ -74,6 +74,7 @@ import {
   isBitableFieldReadOnly,
   isBitableRecordCopyBlocked,
   isBitableRecordDeleteBlocked,
+  isBitableShareBlocked,
   isSafeAttachmentUrl,
   moveBitableFieldOrder,
   moveBitableView,
@@ -97,6 +98,7 @@ import {
   setBitableBlockExport,
   setBitableBlockRecordCopy,
   setBitableBlockRecordDelete,
+  setBitableBlockShare,
   setBitableFieldReadOnly,
   setBitableTableIcon,
   submitBitableForm,
@@ -519,6 +521,7 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
 
   const copyRecordLink = async (record: BitableRecord): Promise<void> => {
     if (!fileId) return
+    if (isBitableShareBlocked(doc)) return
     try {
       const result = await fetchApi<{ share?: { shareToken?: string } }>(
         `/api/files/${encodeURIComponent(fileId)}/share`,
@@ -3610,6 +3613,18 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
             />
             <span>{t('bitablePermissionBlockAddRecord')}</span>
           </label>
+          <label className="flex items-center gap-1.5">
+            <input
+              type="checkbox"
+              data-testid="bitable-permission-block-share"
+              checked={doc.permissions?.blockShare === true}
+              disabled={doc.permissions?.enabled !== true}
+              onChange={(event) =>
+                patch((current) => setBitableBlockShare(current, event.target.checked))
+              }
+            />
+            <span>{t('bitablePermissionBlockShare')}</span>
+          </label>
           <div
             className="flex flex-wrap items-center gap-2"
             data-testid="bitable-permission-fields"
@@ -4731,6 +4746,7 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
                                   size="icon-2xs"
                                   data-testid={`bitable-record-link-${globalIndex + 1}`}
                                   aria-label={`${t('bitableCopyRecordLink')} ${globalIndex + 1}`}
+                                  disabled={isBitableShareBlocked(doc)}
                                   onClick={() => void copyRecordLink(record)}
                                 >
                                   <Link2 className="h-3.5 w-3.5" />

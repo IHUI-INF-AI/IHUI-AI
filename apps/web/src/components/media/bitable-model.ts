@@ -440,6 +440,8 @@ export interface BitablePermissions {
   blockRecordDelete?: boolean
   /** 禁止新增记录 */
   blockAddRecord?: boolean
+  /** 禁止分享记录链接 */
+  blockShare?: boolean
 }
 
 export interface BitableDoc {
@@ -991,13 +993,15 @@ function sanitizeBitablePermissions(raw: unknown): BitablePermissions | undefine
   const blockRecordCopy = source.blockRecordCopy === true
   const blockRecordDelete = source.blockRecordDelete === true
   const blockAddRecord = source.blockAddRecord === true
+  const blockShare = source.blockShare === true
   if (
     !enabled &&
     ids.length === 0 &&
     !blockExport &&
     !blockRecordCopy &&
     !blockRecordDelete &&
-    !blockAddRecord
+    !blockAddRecord &&
+    !blockShare
   ) {
     return undefined
   }
@@ -1008,6 +1012,7 @@ function sanitizeBitablePermissions(raw: unknown): BitablePermissions | undefine
     ...(blockRecordCopy ? { blockRecordCopy: true } : {}),
     ...(blockRecordDelete ? { blockRecordDelete: true } : {}),
     ...(blockAddRecord ? { blockAddRecord: true } : {}),
+    ...(blockShare ? { blockShare: true } : {}),
   }
 }
 
@@ -2329,6 +2334,23 @@ export function setBitableBlockAddRecord(doc: BitableDoc, blocked: boolean): Bit
 /** 是否禁止新增记录（未启用总开关时恒为 false）。 */
 export function isBitableAddRecordBlocked(doc: BitableDoc): boolean {
   return doc.permissions?.enabled === true && doc.permissions.blockAddRecord === true
+}
+
+/** 设置「高级权限」下是否禁止分享记录链接。 */
+export function setBitableBlockShare(doc: BitableDoc, blocked: boolean): BitableDoc {
+  const current = sanitizeBitablePermissions(doc.permissions) ?? {
+    enabled: false,
+    readOnlyFieldIds: [],
+  }
+  const nextPermissions: BitablePermissions = { ...current }
+  if (blocked) nextPermissions.blockShare = true
+  else delete nextPermissions.blockShare
+  return { ...doc, permissions: nextPermissions }
+}
+
+/** 是否禁止分享记录链接（未启用总开关时恒为 false）。 */
+export function isBitableShareBlocked(doc: BitableDoc): boolean {
+  return doc.permissions?.enabled === true && doc.permissions.blockShare === true
 }
 
 export function removeBitableTable(doc: BitableDoc, tableId: string): BitableDoc {
