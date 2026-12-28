@@ -1,64 +1,68 @@
-<!--
-  © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-  Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-  [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
--->
-
 # 小浣熊号池云端保活
 
 这是 IHUI 生产号池 `raccoon` 账号的无人值守续期器，部署在云主机 `vm` 的 `/home/user/raccoon-keepalive/`。
 
 ## 组成
 
-- `renew.js`：Playwright + Chromium 打开小浣熊桌面授权页，用旧 `xhx_token` 换新 30 天票，再写回生产 API。
-- `run.sh`：生产入口；`flock` 防重入、`timeout 900s` 防挂死、日志与状态落盘。
-- `supervisord.conf`：常驻 `raccoon-loop`，每 6 小时兜底执行一次。
-- `ensure-supervisor.sh`：cron 每 5 分钟检查守护进程，掉了就拉起。
-- `boot.sh`：云主机重启后延迟拉起守护进程。
+- `renew.js`：连接云主机**现有真实 Chrome** 的 CDP（`http://127.0.0.1:9222`），在隔离浏览器上下文里打开小浣熊桌面授权页，拖动滑块过验证，拿一次性 code 换新 30 天票，再通过生产内部端点写回号池（CAS 版本号）。**不启动任何新浏览器/Chromium**。
+- `run.sh`：单次入口；`flock` 防重入、`timeout 900s` 防挂死；写回前备份 `seed.json.bak`。
+- `run-loop.sh`：常驻循环，每 30 分钟检查一次；距到期 ≤ 8 天自动续期。
+- `raccoon-keepalive.gem-supervisor.conf`：部署到云主机 `/opt/gem/supervisord/raccoon-keepalive.conf`，由云主机既有 supervisord 托管，开机自启、退出自动拉起。
+- `boot.sh` / `ensure-supervisor.sh` / `supervisord.conf`：旧版自起 Playwright+Chromium 方案的遗留文件，当前部署**不使用**（违反“禁止自起浏览器内核”）。
 
 ## 部署（云主机）
 
 ```bash
 mkdir -p /home/user/raccoon-keepalive/logs
 cd /home/user/raccoon-keepalive
-# 放入 renew.js / run.sh / supervisord.conf / ensure-supervisor.sh / boot.sh
-chmod 700 run.sh ensure-supervisor.sh boot.sh
-chmod 600 supervisord.conf
+# 放入 renew.js / run.sh / run-loop.sh / seed.json（600，不入库）
+chmod 700 run.sh run-loop.sh
+chmod 600 seed.json
 
-# 配置（不提交真实值）
-cat > .env <<'EOF'
-API_BASE=https://api.aizhs.top
-KEEPALIVE_SECRET=<RACCOON_KEEPALIVE_SECRET>
-HEADLESS=1
-CHROMIUM_PATH=/usr/local/bin/chromium
-EOF
-chmod 600 .env
+# 确认云主机现有真实 Chrome 的 CDP 可用（不是新起浏览器）
+curl -s http://127.0.0.1:9222/json/version
 
-# 首次从加密种子导入状态；之后 state.enc.json 为唯一事实源
-# state.key / seed.enc.json 只放在云主机，权限 600
-
-crontab -e
-# 15 */6 * * * /home/user/raccoon-keepalive/run.sh >> /home/user/raccoon-keepalive/logs/cron.log 2>&1
-# */5 * * * * /home/user/raccoon-keepalive/ensure-supervisor.sh >> /home/user/raccoon-keepalive/logs/watchdog.log 2>&1
-# @reboot /home/user/raccoon-keepalive/boot.sh >> /home/user/raccoon-keepalive/logs/boot.log 2>&1
-
-/usr/local/bin/supervisord -c /home/user/raccoon-keepalive/supervisord.conf
-/usr/local/bin/supervisorctl -c /home/user/raccoon-keepalive/supervisord.conf status
+# 挂载 supervisord（需要 sudo）
+sudo cp raccoon-keepalive.gem-supervisor.conf /opt/gem/supervisord/raccoon-keepalive.conf
+sudo supervisorctl -c /opt/gem/supervisord.conf reread
+sudo supervisorctl -c /opt/gem/supervisord.conf update
+sudo supervisorctl -c /opt/gem/supervisord.conf status raccoon-keepalive
 ```
+
+`seed.json` 结构（**只放云主机、绝不提交仓库**）：
+
+```json
+{
+  "secret": "<RACCOON_KEEPALIVE_SECRET>",
+  "accounts": [
+    {
+      "name": "手机号",
+      "uid": "pu-...",
+      "id": "生产 ai_relay_account_pool.id",
+      "apiBase": "https://api.aizhs.top",
+      "token": "<当前可用 access token>",
+      "refreshToken": "<同 token>",
+      "expiresAt": "2027-01-27T00:00:00.000Z",
+      "baseVersion": 5
+    }
+  ]
+}
+```
+
+生产 `.env` 必须配置 `RACCOON_KEEPALIVE_SECRET`（与 `seed.json.secret` 一致），并重启活跃 API 加载。仓库不保存任何真实密钥/票。
 
 ## 手动排查
 
 ```bash
 cd /home/user/raccoon-keepalive
-./run.sh --check
-./run.sh --force --account='李总-小浣熊'
+node renew.js --check
+node renew.js --force --account=19944895160
 tail -50 logs/run.log
 cat status.json
 ```
 
 ## 约束
 
+- 不提交 `seed.json`、`seed.json.bak`、`status.json`、日志与任何真实 token/secret。
 - 旧票必须先能通过 `GET https://xiaohuanxiong.com/api/web/auth/v1/user_info` 的 200 校验；401 的账号无法用旧票续期，必须重新登录一次。
-- 不把 `state.key`、`seed.enc.json`、`state.enc.json`、`.env`、日志提交到仓库。
-- 云端只调用生产写回端点，不直连生产数据库。
-<!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
+- 云端只调用生产写回端点，不直连生产数据库。生产写回成功会把健康态重新置为 `healthy`，本地同步任务会按 `updatedAt` 拉回新票。

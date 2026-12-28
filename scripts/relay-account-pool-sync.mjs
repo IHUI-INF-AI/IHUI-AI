@@ -487,6 +487,14 @@ function emitReport(plan, options, extra) {
     })),
     push: extra.push,
     pull: extra.pull,
+    ownershipDrift: plan.ownershipDrift.map((d) => ({
+      providerCode: d.providerCode,
+      uid: d.uid,
+      localOwner: d.localOwner,
+      prodOwner: d.prodOwner,
+      localUpdatedAt: d.localUpdatedAt,
+      prodUpdatedAt: d.prodUpdatedAt,
+    })),
     staleMissingLocal: plan.staleMissingLocal.map((s) => ({
       providerCode: s.providerCode,
       uid: s.uid,
@@ -499,12 +507,25 @@ function emitReport(plan, options, extra) {
     process.stdout.write(`${JSON.stringify(summary)}\n`)
     return
   }
-  if (options.quiet && plan.stats.toPush === 0 && plan.stats.toPull === 0 && extra.ok) return
+  if (
+    options.quiet &&
+    plan.stats.toPush === 0 &&
+    plan.stats.toPull === 0 &&
+    plan.stats.ownershipDrift === 0 &&
+    extra.ok
+  )
+    return
   const head = options.dryRun ? '预检(不落库)' : '同步'
   process.stdout.write(
     `${head}: 范围=${extra.scopeDesc ?? '-'} 本地=${plan.stats.localTotal} 生产=${plan.stats.prodTotal} ` +
-      `待推=${plan.stats.toPush} 待拉=${plan.stats.toPull} 一致=${plan.stats.unchanged} 冲突=${plan.stats.conflicts}\n`,
+      `待推=${plan.stats.toPush} 待拉=${plan.stats.toPull} 一致=${plan.stats.unchanged} 冲突=${plan.stats.conflicts} 归属漂移=${plan.stats.ownershipDrift}\n`,
   )
+  for (const d of plan.ownershipDrift.slice(0, 10)) {
+    process.stdout.write(
+      `  · 归属漂移 ${d.providerCode}/${d.uid.slice(0, 12)}… 本地=${d.localOwner ?? 'ops'} 生产=${d.prodOwner ?? 'ops'}` +
+        ` —— 不自动推拉,需人工统一归属(同一上游账号只保留一条续期链)\n`,
+    )
+  }
   for (const c of plan.conflicts.slice(0, 10)) {
     process.stdout.write(
       `  · 冲突 ${c.providerCode}/${c.uid.slice(0, 12)}… → ${c.winner === 'local' ? '本地胜' : '生产胜'}` +
@@ -1003,7 +1024,7 @@ async function main(argv) {
     options,
     `sync ${ok ? 'ok' : 'FAIL'} 本地=${plan.stats.localTotal} 生产=${plan.stats.prodTotal} ` +
       `推=${plan.stats.toPush} 拉=${plan.stats.toPull} 一致=${plan.stats.unchanged} ` +
-      `失败推=${push.failed} 失败拉=${pull.failed} ` +
+      `归属漂移=${plan.stats.ownershipDrift} 失败推=${push.failed} 失败拉=${pull.failed} ` +
       `owner翻译跳过=${skippedPush.length + skippedPull.length}${options.dryRun ? ' (dry-run)' : ''}`,
   )
 

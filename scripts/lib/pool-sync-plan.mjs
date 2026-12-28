@@ -11,7 +11,9 @@
  * 都会被下一轮同步收敛到两端,新增入口无需再改同步代码。
  *
  * 决策规则(全部可解释、无隐藏状态):
- *   1. 键 = `ownerUserId|providerCode|uid` —— 归属参与键,个人池与运营池同 uid 互不干扰;
+ *   1. 键 = `providerCode|uid` —— 同一上游账号全库唯一(数据库唯一索引 + 导入器跨池闸门),
+ *      归属是跨环境各自的行属性,不参与配对;双端归属不一致时记入 ownershipDrift、不互推互拉
+ *      (否则两端各按自己的归属键判「对侧缺失」,每轮都会生成被跨池闸门跳过的空推空拉);
  *   2. 仅一侧有 → 复制到另一侧(补缺,这是「我在任何一端加号,另一端自动有」的主路径);
  *   3. 两侧都有 + **凭证指纹相同** → 跳过(绝不空写:importAccounts 的覆盖分支会无条件
  *      bump credVersion,空写会污染签到侧 CAS 基准,见 relay-account-pool-service.ts);
@@ -115,6 +117,18 @@ function stripVolatile(value) {
  * 已知取舍:secrets 里非凭证类的附属材料(设备密钥、会话模板)变更不参与指纹,
  * 因此不会被自动同步;需要时人工重导覆盖(见 docs/engineering/account-pool-cross-env-sync.md)。
  */
+/**
+ * 到期时刻归一化到秒:PostgreSQL timestamp 精度与 JS Date/导入落库互相截断毫秒,
+ * 同一枚票 12:34:00.179 和 12:34:00.000 不能再被算成两次凭据变更(否则每轮判冲突,
+ * 导入覆盖又会把健康态重置成 unknown —— 2026-12-28 复活号实测)。
+ */
+function normalizeExpiryForFingerprint(value) {
+  const raw = String(value ?? '')
+  if (!raw) return ''
+  const ms = Date.parse(raw)
+  return Number.isFinite(ms) ? new Date(Math.floor(ms / 1000) * 1000).toISOString() : raw
+}
+
 export function credentialFingerprint(account) {
   const raw =
     account && typeof account === 'object' && account.payload ? account.payload : account
@@ -128,7 +142,7 @@ export function credentialFingerprint(account) {
         stableStringify([
           String(core.token ?? ''),
           String(core.refreshToken ?? ''),
-          String(core.tokenExpiresAt ?? ''),
+          normalizeExpiryForFingerprint(core.tokenExpiresAt),
           enabledBit,
         ]),
       )
@@ -152,6 +166,18 @@ export function accountSyncKey(account, ownerIdentity = null) {
   const a = normalizeSyncAccount(account)
   const owner = ownerIdentity || a.ownerIdentity || a.ownerEmail || a.ownerUserId || OPS_OWNER
   return `${owner}|${a.providerCode}|${a.uid}`
+}
+
+/**
+ * 同步配对键 = 平台 + 上游 uid(归属不参与)。
+ *
+ * 数据库唯一索引 `(provider_code, uid)` 与导入器跨池闸门共同保证「同一上游账号全环境只养
+ * 一条续期链」;旧键把归属拼进前缀会把同一条链在双端归属不同时拆成两条,导致每轮都报
+ * 对侧缺失、推拉被跨池闸门静默 skipped,永远收敛不了(2026-12-28 实测 3 条每 2 分钟互推)。
+ */
+export function upstreamAccountKey(account) {
+  const a = normalizeSyncAccount(account)
+  return `${a.providerCode}|${a.uid}`
 }
 
 /**
@@ -192,9 +218,11 @@ function parseTime(text) {
  *   toPull: Array<{account: object, key: string, reason: string}>,
  *   unchanged: Array<{key: string, providerCode: string, uid: string}>,
  *   conflicts: Array<{key: string, providerCode: string, uid: string, winner: 'local'|'prod', deltaMs: number}>,
+ *   ownershipDrift: Array<{key: string, providerCode: string, uid: string, localOwner: string|null,
+ *     prodOwner: string|null, localUpdatedAt: string, prodUpdatedAt: string}>,
  *   staleMissingLocal: Array<{key: string, providerCode: string, uid: string, updatedAt: string}>,
  *   stats: {localTotal: number, prodTotal: number, toPush: number, toPull: number,
- *           unchanged: number, conflicts: number, staleMissingLocal: number},
+ *           unchanged: number, conflicts: number, ownershipDrift: number, staleMissingLocal: number},
  * }}
  */
 export function planPoolSync({
@@ -216,9 +244,9 @@ export function planPoolSync({
       const a = normalizeSyncAccount(raw)
       if (!a.uid || !a.providerCode) continue
       if (allow && !allow.has(a.providerCode)) continue
-      // 键用有效归属身份;identity 也写回账号对象,供 groupForImport 落库翻译复用
+      // 配对键只看上游账号;归属写回账号对象,供双端比对与 groupForImport 落库翻译复用
       a.ownerIdentity = ownerIdentityOf(a, sideMap)
-      map.set(accountSyncKey(a, a.ownerIdentity), a)
+      map.set(upstreamAccountKey(a), a)
     }
   }
   index(local, mapLocal, localSideMap)
@@ -228,6 +256,7 @@ export function planPoolSync({
   const toPull = []
   const unchanged = []
   const conflicts = []
+  const ownershipDrift = []
   const staleMissingLocal = []
   const windowMs = Math.max(0, Number(pullWindowDays) || 0) * 86_400_000
   const keys = new Set([...mapLocal.keys(), ...mapProd.keys()])
@@ -252,6 +281,21 @@ export function planPoolSync({
       } else {
         staleMissingLocal.push({ key, providerCode, uid, updatedAt: p.updatedAt })
       }
+      continue
+    }
+
+    // 同一上游账号双端归属不同:不互推不拉(跨池闸门会跳过,硬推只会每轮空转)。
+    // 凭证需人工归并归属后由下一轮正常同步;先在此点名,避免静默丢同步。
+    if (l.ownerIdentity !== p.ownerIdentity) {
+      ownershipDrift.push({
+        key,
+        providerCode,
+        uid,
+        localOwner: l.ownerIdentity ?? null,
+        prodOwner: p.ownerIdentity ?? null,
+        localUpdatedAt: l.updatedAt,
+        prodUpdatedAt: p.updatedAt,
+      })
       continue
     }
 
@@ -281,6 +325,7 @@ export function planPoolSync({
     toPull,
     unchanged,
     conflicts,
+    ownershipDrift,
     staleMissingLocal,
     stats: {
       localTotal: mapLocal.size,
@@ -289,6 +334,7 @@ export function planPoolSync({
       toPull: toPull.length,
       unchanged: unchanged.length,
       conflicts: conflicts.length,
+      ownershipDrift: ownershipDrift.length,
       staleMissingLocal: staleMissingLocal.length,
     },
   }
@@ -359,6 +405,13 @@ export function groupForImport(items, targetMaps = null) {
     void _dropUpdatedAt
     void _dropOwner
     void _dropProvider
+    // 会话条目型平台(豆包/loomy)的导入映射不产 expiresAt,但导出 core 里带着到期时刻;
+    // 不把 core 到期时间带进原生载荷,导入落库会写成 NULL ⇒ 双端指纹永远差一个到期字段,
+    // 每轮互相覆盖(2026-12-28 实测 Doubao 行 2 分钟一次推拉)。原生已有时不覆盖。
+    const coreExpiry = src?.__sync?.core?.tokenExpiresAt
+    if (native.expiresAt === undefined && typeof coreExpiry === 'string' && coreExpiry) {
+      native.expiresAt = coreExpiry
+    }
     buckets.get(bucketKey).accounts.push(native)
   }
   const out = [...buckets.values()]

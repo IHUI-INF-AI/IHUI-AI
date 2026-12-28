@@ -21,6 +21,7 @@ import {
   groupForImport,
   normalizeSyncAccount,
   planPoolSync,
+  upstreamAccountKey,
 } from '../lib/pool-sync-plan.mjs'
 import { RELAY_PROVIDER_CODES } from '../lib/pool-providers.mjs'
 
@@ -113,13 +114,32 @@ test('⑦ 仅生产有但超拉回窗口 → 不复活,记 stale', () => {
   assert.equal(plan.staleMissingLocal[0].uid, 'uid-1')
 })
 
-test('⑧ 归属参与键:个人池与运营池同 uid 互不干扰', () => {
-  const personal = acc({ ownerUserId: 'owner-1', token: 'tok-personal' })
-  const ops = acc({ ownerUserId: null, token: 'tok-ops' })
+test('⑦a 凭证指纹:同一票到期时间仅差毫秒(数据库截断)不算凭据变更', () => {
+  const withMs = exported({
+    uid: 'uid-ms',
+    core: { token: 'tok-A', refreshToken: 'ref-A', tokenExpiresAt: '2027-01-11T12:34:00.179Z' },
+  })
+  const truncated = exported({
+    uid: 'uid-ms',
+    core: { token: 'tok-A', refreshToken: 'ref-A', tokenExpiresAt: '2027-01-11T12:34:00.000Z' },
+  })
+  assert.equal(credentialFingerprint(withMs), credentialFingerprint(truncated))
+})
+
+test('⑧ 归属不参与配对:双端同上游账号归属不同 → 报归属漂移,不互推互拉(防跨池闸门空转)', () => {
+  const personal = acc({ ownerUserId: 'owner-1', token: 'tok-personal', updatedAt: new Date(NOW).toISOString() })
+  const ops = acc({ ownerUserId: null, token: 'tok-ops', updatedAt: new Date(NOW - DAY).toISOString() })
+  // accountSyncKey 保留旧语义(供旧调用/展示),但同步引擎配对按上游账号唯一键
   assert.notEqual(accountSyncKey(personal), accountSyncKey(ops))
+  assert.equal(upstreamAccountKey(personal), upstreamAccountKey(ops))
   const plan = planPoolSync({ local: [personal], prod: [ops], nowMs: NOW })
-  assert.equal(plan.stats.toPush, 1) // 个人的推出去
-  assert.equal(plan.stats.toPull, 1) // 运营池的拉回来
+  assert.equal(plan.stats.toPush, 0)
+  assert.equal(plan.stats.toPull, 0)
+  assert.equal(plan.stats.ownershipDrift, 1)
+  assert.equal(plan.ownershipDrift[0].providerCode, 'raccoon')
+  assert.equal(plan.ownershipDrift[0].uid, 'uid-1')
+  assert.equal(plan.ownershipDrift[0].localOwner, 'owner-1')
+  assert.equal(plan.ownershipDrift[0].prodOwner, 'ops')
 })
 
 test('⑨ 平台过滤只影响指定平台', () => {
@@ -142,6 +162,30 @@ test('⑩ 分组:按归属+平台分桶,且剥掉同步元字段', () => {
     assert.ok(!('updatedAt' in b.accounts[0]), 'updatedAt 必须剥掉,否则进 extraMetadata')
     assert.ok(!('ownerUserId' in b.accounts[0]), 'ownerUserId 由命令行显式传')
   }
+})
+
+test('⑩a 分组:把 core.tokenExpiresAt 带入原生载荷,豆包等会话条目型导入不再丢到期时间', () => {
+  const exportedRow = {
+    value: 'tok-doubao',
+    cookies: [{ name: 'sessionid', value: 'sid' }],
+    __sync: {
+      uid: 'auto:doubao-1',
+      providerCode: 'doubao',
+      ownerUserId: null,
+      enabled: true,
+      core: {
+        token: 'tok-doubao',
+        refreshToken: '',
+        tokenExpiresAt: '2026-12-28T12:52:01.228Z',
+      },
+    },
+  }
+  const batches = groupForImport([{ account: exportedRow }])
+  assert.equal(batches.length, 1)
+  assert.equal(batches[0].accounts[0].expiresAt, '2026-12-28T12:52:01.228Z')
+  // 原生载荷自带 expiresAt 时不覆盖
+  const nativeHas = groupForImport([{ account: { ...exportedRow, expiresAt: '2027-01-01T00:00:00.000Z' } }])
+  assert.equal(nativeHas[0].accounts[0].expiresAt, '2027-01-01T00:00:00.000Z')
 })
 
 test('⑪ 脏行(缺 uid/providerCode)被忽略,不阻断整批', () => {
@@ -313,10 +357,11 @@ test('㉒ ownerMaps 翻译:无 ownerEmail 的旧导出也按 email 归键;不传
   })
   assert.equal(translated.stats.unchanged, 1)
   assert.equal(translated.stats.toPush, 0)
-  // 向后兼容:不传 maps 且无 ownerEmail ⇒ 键用 ownerUserId 原值(现行为,两侧互推)
+  // 向后兼容:不传 maps 且无 ownerEmail ⇒ 两侧归属身份不同,按归属漂移拦下而不互推互拉
   const legacy = planPoolSync({ local, prod, nowMs: NOW })
-  assert.equal(legacy.stats.toPush, 1)
-  assert.equal(legacy.stats.toPull, 1)
+  assert.equal(legacy.stats.toPush, 0)
+  assert.equal(legacy.stats.toPull, 0)
+  assert.equal(legacy.stats.ownershipDrift, 1)
   // 运营池不参与翻译:恒为 'ops'
   assert.equal(accountSyncKey(exported({ ownerUserId: null })), 'ops|raccoon|uid-1')
   assert.equal(accountSyncKey(exported({ ownerUserId: 'lid', ownerEmail: 'a@b.c' })), 'a@b.c|raccoon|uid-1')
