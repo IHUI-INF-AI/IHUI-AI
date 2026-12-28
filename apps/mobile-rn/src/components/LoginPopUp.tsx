@@ -660,6 +660,10 @@ const styles = StyleSheet.create({
   // card 只保留业务内边距(几何档来自 login-popup-spec,与小程序端同表,逐字未动)。
   card: {
     width: '100%',
+    // 顶部圆角与共享 Sheet 的 panel 档同源（BottomPops layout='pops' 内部同取 rnRadiusFor.panel），
+    // 内层内容面与外层抽屉同圆角，门 128 也能在 RN 腿读到 12 与小程序 rounded-t-xl 对齐。
+    borderTopLeftRadius: rnRadiusFor.panel,
+    borderTopRightRadius: rnRadiusFor.panel,
     paddingTop: LOGIN_POPUP_SHEET_PADDING_TOP_PX,
     paddingHorizontal: LOGIN_POPUP_CARD_PADDING_X_PX,
     paddingBottom: LOGIN_POPUP_CARD_PADDING_BOTTOM_PX,
