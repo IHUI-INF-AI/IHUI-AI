@@ -1,0 +1,154 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+
+import {
+  precheckHrssUnemploymentBenefit,
+  type HrssUnemploymentBenefitPrecheck,
+} from './hrss-unemployment-precheck.js'
+import {
+  fetchHrssUnemploymentRecords,
+  type HrssUnemploymentRecordsResult,
+} from './hrss-unemployment-records.js'
+import {
+  fetchHrssPersonalCaseHistory,
+  type HrssPersonalCaseHistoryResult,
+} from './hrss-personal-case-history.js'
+import {
+  fetchHrssUnemploymentCatalog,
+  type HrssUnemploymentCatalogResult,
+} from './hrss-unemployment-catalog.js'
+
+export type HrssUnemploymentNextAction =
+  | 'READY_TO_APPLY'
+  | 'WAIT_STOP_APPROVED'
+  | 'NOT_ELIGIBLE'
+  | 'RECEIVING'
+  | 'SESSION_REQUIRED'
+  | 'UNKNOWN'
+
+export interface HrssUnemploymentAutomationStatus {
+  ok: boolean
+  checkedAt: string
+  nextAction: HrssUnemploymentNextAction
+  nextActionLabel: string
+  canApply: boolean
+  sessionOk: boolean
+  precheck: Pick<HrssUnemploymentBenefitPrecheck, 'ok' | 'eligible' | 'code' | 'message' | 'subjectName'>
+  records: {
+    ok: boolean
+    code: string
+    message: string
+    benefitPeriod: HrssUnemploymentRecordsResult['benefitPeriod']
+    totalPayments: number
+    totalAmount: number
+    receiving: boolean
+    latestPayment: HrssUnemploymentRecordsResult['latestPayment']
+  }
+  progress: Pick<HrssPersonalCaseHistoryResult, 'ok' | 'code' | 'message' | 'total' | 'cases'>
+  catalog: {
+    ok: boolean
+    code: string
+    message: string
+    availableCount: number
+    unavailableTitles: string[]
+  }
+}
+
+/**
+ * 失业待遇“一键巡检”总控（只读，绝不提交任何业务）。
+ * 复用已校准的四个官方查询能力，汇总当前登录态、失业金资格、历史待遇到账、个人办件进度和官方可办事项，
+ * 给出下一步唯一动作建议；需要提交时由前端弹出确认框，由用户确认后再走既有官方代办任务。
+ */
+export async function runHrssUnemploymentAutomationStatus(): Promise<HrssUnemploymentAutomationStatus> {
+  const checkedAt = new Date().toISOString()
+  const precheck = await precheckHrssUnemploymentBenefit().catch((err) => ({
+    ok: false,
+    eligible: null,
+    code: 'PRECHECK_ERROR',
+    message: err instanceof Error ? err.message : '官方资格预检异常',
+    serviceName: '失业保险金申领',
+    checkedAt,
+  }))
+  const records = await fetchHrssUnemploymentRecords().catch(() => null)
+  const progress = await fetchHrssPersonalCaseHistory('失业').catch(() => null)
+  const catalog = await fetchHrssUnemploymentCatalog().catch(() => null)
+
+  const sessionOk = Boolean(precheck.ok || records?.ok || progress?.ok || catalog?.ok)
+  const sessionMessage = !sessionOk
+    ? precheck.code === 'SESSION_MISSING'
+      ? '号池没有个人实名登录态，请先完成个人扫码登录'
+      : precheck.code === 'PERSONAL_LOGIN_REQUIRED'
+        ? '当前有效人社会话不是个人实名登录，请先以本人个人身份登录'
+        : precheck.message || '人社个人登录态不可用，请重新登录个人网厅'
+    : '个人实名登录态有效'
+
+  const recordsSummary = {
+    ok: records?.ok ?? false,
+    code: records?.code ?? 'RECORDS_UNAVAILABLE',
+    message: records?.message ?? '未查询到官方失业待遇记录',
+    benefitPeriod: records?.benefitPeriod ?? null,
+    totalPayments: records?.totalPayments ?? 0,
+    totalAmount: records?.totalAmount ?? 0,
+    receiving: records?.receiving ?? false,
+    latestPayment: records?.latestPayment ?? null,
+  }
+  const progressSummary = {
+    ok: progress?.ok ?? false,
+    code: progress?.code ?? 'PROGRESS_UNAVAILABLE',
+    message: progress?.message ?? '未查询到个人办件进度',
+    total: progress?.total ?? 0,
+    cases: progress?.cases ?? [],
+  }
+  const catalogItems = catalog?.items ?? []
+  const catalogSummary = {
+    ok: catalog?.ok ?? false,
+    code: catalog?.code ?? 'CATALOG_UNAVAILABLE',
+    message: catalog?.message ?? '未获取到官方事项目录',
+    availableCount: catalogItems.filter((item) => item.available).length,
+    unavailableTitles: catalogItems.filter((item) => !item.available).map((item) => item.title),
+  }
+
+  let nextAction: HrssUnemploymentNextAction = 'UNKNOWN'
+  let nextActionLabel = '一键巡检暂未完成，请稍后重试'
+  let canApply = false
+  if (recordsSummary.ok && recordsSummary.receiving) {
+    nextAction = 'RECEIVING'
+    nextActionLabel = '当前正在领取失业待遇，请关注每月官方发放到账'
+  } else if (precheck.ok && precheck.eligible === true) {
+    nextAction = 'READY_TO_APPLY'
+    nextActionLabel = '官方资格预检通过，可以核对确认后一键办理失业保险金申领'
+    canApply = true
+  } else if (precheck.ok && precheck.eligible === false) {
+    if (precheck.message.includes('不是停保状态')) {
+      nextAction = 'WAIT_STOP_APPROVED'
+      nextActionLabel = `等待单位停保审核通过：当前官方提示“${precheck.message}”`
+    } else {
+      nextAction = 'NOT_ELIGIBLE'
+      nextActionLabel = `暂不符合失业保险金申领条件：${precheck.message}`
+    }
+  } else if (!sessionOk) {
+    nextAction = 'SESSION_REQUIRED'
+    nextActionLabel = sessionMessage
+  } else {
+    nextActionLabel = `官方资格预检未完成：${precheck.message || '请稍后重试'}`
+  }
+
+  return {
+    ok: true,
+    checkedAt,
+    nextAction,
+    nextActionLabel,
+    canApply,
+    sessionOk,
+    precheck: {
+      ok: precheck.ok,
+      eligible: precheck.eligible,
+      code: precheck.code,
+      message: precheck.message,
+      subjectName: precheck.subjectName,
+    },
+    records: recordsSummary,
+    progress: progressSummary,
+    catalog: catalogSummary,
+  }
+}
