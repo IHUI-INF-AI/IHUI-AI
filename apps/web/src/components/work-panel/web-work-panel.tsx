@@ -2629,7 +2629,7 @@ export function WebWorkPanel() {
   const panelLayoutClass = React.useMemo(() => {
     if (panelLayout === 'full') return 'fixed inset-0 z-[1000] rounded-none bg-shell-panel'
     if (panelLayout === 'float')
-      return 'fixed right-4 top-16 bottom-16 z-[1000] w-[min(920px,72vw)] rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg'
+      return 'fixed right-4 top-16 bottom-16 z-[1000] w-[min(920px,72cqw)] rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg'
     // 停靠档必须与 MainShell 工作区卡片共用同一套几何：全断点 wrapper 是
     // pb-2 pr-2 pl-[var(--topbar-content-left)]（左侧口径全断点只吃这一条变量），卡片 rounded-xl。
     // 旧写法 absolute inset-0 直接铺满 work-area-content，比工作区卡片多出左/下 8px，
