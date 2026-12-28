@@ -2701,7 +2701,7 @@ export function ConnectivityAnalysisPanel({
                           {expanded ? (
                             <tr className="quant-live-log-in bg-muted/15">
                               <td colSpan={6} className="px-3 py-2">
-                                <div className="grid gap-x-4 gap-y-1 [grid-template-columns:repeat(auto-fit,minmax(180px,1fr))]">
+                                <div className="grid gap-x-4 gap-y-1 [grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))]">
                                   <InlineStat
                                     label={t('detailCallShare')}
                                     value={fmtPct(r.callShare)}

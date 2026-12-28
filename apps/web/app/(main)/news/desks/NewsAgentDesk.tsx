@@ -169,7 +169,7 @@ export function NewsAgentDesk() {
           {t('resourcesTitle')}
         </h2>
         <p className="mt-0.5 text-caption text-muted-foreground">{t('resourcesDesc')}</p>
-        <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-2">
+        <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(min(100%,210px),1fr))] gap-2">
           {RESOURCE_LINKS.map((item) => (
             <a
               key={item.href}

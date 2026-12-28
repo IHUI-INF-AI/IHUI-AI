@@ -84,7 +84,7 @@ export function NewsSubscriptionsDesk() {
       {isLoading && !data ? (
         <div className="space-y-3" role="status" aria-label={t('subscriptionDesk.loading')}>
           <div className="h-40 animate-pulse rounded-2xl bg-muted" />
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(270px,1fr))] gap-2.5">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,270px),1fr))] gap-2.5">
             {Array.from({ length: 4 }).map((_, index) => (
               <div key={index} className="h-28 animate-pulse rounded-xl bg-muted" />
             ))}
@@ -176,7 +176,7 @@ export function NewsSubscriptionsDesk() {
                 {t('subscriptionDesk.streamsCount', { count: data.streams.length })}
               </span>
             </div>
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(270px,1fr))] gap-2.5">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,270px),1fr))] gap-2.5">
               {data.streams.map((stream) => (
                 <NewsFeedStreamCard
                   key={stream.id}

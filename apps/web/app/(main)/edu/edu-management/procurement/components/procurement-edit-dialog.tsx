@@ -279,11 +279,11 @@ export function ProcurementEditDialog({
                   {t('edit.addRow')}
                 </Button>
               </div>
-              <div className="space-y-2">
+              <div className="min-w-0 space-y-2 overflow-x-auto">
                 {form.items.map((it, idx) => (
                   <div
                     key={idx}
-                    className="grid grid-cols-[1fr_repeat(4,minmax(0,72px))_minmax(0,84px)_32px] items-center gap-1.5"
+                    className="grid min-w-[440px] grid-cols-[1fr_repeat(4,minmax(0,72px))_minmax(0,84px)_32px] items-center gap-1.5"
                   >
                     <Input
                       value={it.itemName}

@@ -134,7 +134,7 @@ export function NewsEngineSources({ sources }: { sources: NewsEngineSource[] }) 
           {t('newsEngine.sourcesEmpty')}
         </div>
       ) : (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-2.5">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,230px),1fr))] gap-2.5">
           {sources.map((source) => (
             <EngineSourceCard key={source.id} source={source} />
           ))}

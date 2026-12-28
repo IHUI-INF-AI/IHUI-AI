@@ -1157,5 +1157,42 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     expect(superAgent).toContain('workspace-grid-super grid gap-4')
     expect(superAgent).not.toContain('lg:grid-cols-[minmax(0,1fr)_380px]')
   })
+
+  it('58 剩余固定最小列宽与三处工作区网格全部收口', () => {
+    const css = readFileSync(join(REPO_ROOT, 'apps', 'web', 'app', 'globals.css'), 'utf8')
+    expect(css).toContain('@container workspace (min-width: 560px)')
+    expect(css).toContain('.workspace-template-editor-grid')
+    expect(css).toContain('.workspace-settings-grid')
+    expect(css).toContain('.workspace-news-reset-grid')
+    const browserEditor = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'browser-pip', 'browser-task-template-editor.tsx'),
+      'utf8',
+    )
+    expect(browserEditor).toContain('workspace-template-editor-grid grid min-h-[520px] grid-cols-1')
+    const settingsLlm = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'app', '(main)', 'settings', 'llm', 'PageClient.tsx'),
+      'utf8',
+    )
+    expect(settingsLlm).toContain('workspace-settings-grid grid gap-4')
+    const newsReset = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'app', '(main)', 'news', 'desks', 'NewsResetDesk.tsx'),
+      'utf8',
+    )
+    expect(newsReset).toContain('workspace-news-reset-grid grid gap-3')
+    const procurement = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'app', '(main)', 'edu', 'edu-management', 'procurement', 'components', 'procurement-edit-dialog.tsx'),
+      'utf8',
+    )
+    expect(procurement).toContain('min-w-[440px]')
+    expect(procurement).toContain('min-w-0 space-y-2 overflow-x-auto')
+    for (const p of [
+      'apps/web/app/(main)/news/desks/NewsAgentDesk.tsx',
+      'apps/web/app/(main)/news/desks/NewsEngineCapabilities.tsx',
+      'apps/web/src/components/master/registry-definition-list.tsx',
+    ]) {
+      const text = readFileSync(join(REPO_ROOT, p), 'utf8')
+      expect(text).not.toMatch(/minmax\((?!min\(100%,)[0-9]+px,1fr\)/)
+    }
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

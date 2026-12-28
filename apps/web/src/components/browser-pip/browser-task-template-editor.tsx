@@ -248,7 +248,7 @@ export function BrowserTaskTemplateEditor({
           <DialogTitle>{t('pictureInPicture.templateEditorTitle')}</DialogTitle>
           <DialogDescription>{t('pictureInPicture.templateEditorHint')}</DialogDescription>
         </DialogHeader>
-        <div className="grid min-h-[520px] grid-cols-[300px_1fr] overflow-hidden">
+        <div className="workspace-template-editor-grid grid min-h-[520px] grid-cols-1 overflow-hidden">
           <aside className="flex min-h-0 flex-col border-r bg-muted/20">
             <div className="flex items-center justify-between px-4 py-3">
               <span className="text-body font-medium">{t('pictureInPicture.templateCatalog')}</span>

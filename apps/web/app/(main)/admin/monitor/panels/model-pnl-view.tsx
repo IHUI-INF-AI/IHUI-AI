@@ -516,7 +516,7 @@ function AllTrafficOverview({
           {t('overviewOpenDetail')}
         </Button>
       </div>
-      <div className="grid gap-[calc(var(--spacing-2xs)_-_1px)] border-t border-line-container bg-line-container/70 [grid-template-columns:repeat(auto-fit,minmax(190px,1fr))]">
+      <div className="grid gap-[calc(var(--spacing-2xs)_-_1px)] border-t border-line-container bg-line-container/70 [grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))]">
         <SecondaryMetric
           label={t('overviewCalls')}
           value={`${s.calls.toLocaleString('zh-CN')} 次`}
@@ -1844,7 +1844,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
               </div>
             ) : null}
             <div className="overflow-hidden rounded-lg border border-line-container bg-line-container/70">
-              <div className="grid gap-[calc(var(--spacing-2xs)_-_1px)] [grid-template-columns:repeat(auto-fit,minmax(160px,1fr))]">
+              <div className="grid gap-[calc(var(--spacing-2xs)_-_1px)] [grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))]">
                 <KpiCard
                   label={t('kpiRevenue')}
                   value={fmtYuan(s.revenueCents)}
@@ -1899,7 +1899,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                   tone={fullCoverageTone}
                 />
               </div>
-              <div className="mt-[calc(var(--spacing-2xs)_-_1px)] grid gap-[calc(var(--spacing-2xs)_-_1px)] [grid-template-columns:repeat(auto-fit,minmax(210px,1fr))]">
+              <div className="mt-[calc(var(--spacing-2xs)_-_1px)] grid gap-[calc(var(--spacing-2xs)_-_1px)] [grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))]">
                 <SecondaryMetric
                   label={t('secGateway')}
                   value={fmtYuan(s.gatewayCostCents)}
@@ -1969,7 +1969,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             </div>
 
             <div className="overflow-hidden rounded-lg border border-line-container bg-line-container/70">
-              <div className="grid gap-[calc(var(--spacing-2xs)_-_1px)] [grid-template-columns:repeat(auto-fit,minmax(210px,1fr))]">
+              <div className="grid gap-[calc(var(--spacing-2xs)_-_1px)] [grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))]">
                 <SecondaryMetric
                   label={t('secRealCost')}
                   value={fmtYuan(s.realCostCents ?? 0)}

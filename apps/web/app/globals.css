@@ -4638,6 +4638,21 @@ html.high-contrast .ink-scenery {
   container-type: inline-size;
   container-name: workspace;
 }
+@container workspace (min-width: 560px) {
+  .workspace-template-editor-grid {
+    grid-template-columns: 300px minmax(0, 1fr);
+  }
+}
+@container workspace (min-width: 860px) {
+  .workspace-settings-grid {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+}
+@container workspace (min-width: 896px) {
+  .workspace-news-reset-grid {
+    grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+  }
+}
 @container workspace (min-width: 900px) {
   .workspace-grid-spec {
     grid-template-columns: 200px minmax(0, 1fr) 320px;
