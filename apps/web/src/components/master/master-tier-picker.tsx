@@ -8,7 +8,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Check, ChevronLeft, ChevronRight, Gauge } from 'lucide-react'
 import { ChevronDown } from '@/components/icons/lucide-safe'
-import { Button, SearchInput } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 
 import { toast } from '@/components/common/Toaster'
 import { useMasterPersona } from '@/hooks/use-master-persona'
@@ -87,6 +87,7 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
       setChoicesError('')
       try {
         const catalog = await fetchChatModelCatalog(force)
+        const seenValues = new Set<string>()
         const next = buildOptionsFromApi(catalog.models)
           .filter(
             (opt) =>
@@ -95,6 +96,11 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
               !(opt.healthReason && isBlockingReason(opt.healthReason)) &&
               (!opt.category || opt.category === 'chat' || opt.category === 'vision'),
           )
+          .filter((opt) => {
+            if (!opt.value || seenValues.has(opt.value)) return false
+            seenValues.add(opt.value)
+            return true
+          })
           .map((opt) => ({
             value: opt.value,
             label: opt.label,
@@ -253,6 +259,7 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
                         type="button"
                         role="option"
                         aria-selected={active}
+                        disabled={blocked}
                         onClick={() => void choose(option.value)}
                         className="flex h-auto w-full flex-col items-start justify-start gap-0.5 rounded-md px-2.5 pb-1 pt-2 text-left transition-colors"
                       >
@@ -270,6 +277,7 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
                         variant="bare"
                         type="button"
                         aria-label={t('chooseModel', { label: option.label })}
+                        disabled={blocked}
                         onClick={() => openModelChooser(option.value)}
                         className="flex h-auto w-full items-center justify-between gap-2 rounded-md px-2.5 pb-2 pt-1 text-left text-label text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
                       >
@@ -291,7 +299,6 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
               <div className="flex items-center gap-1 px-1 pb-1 pt-0.5">
                 <Button
                   variant="bare"
-                  size="xs"
                   type="button"
                   aria-label={t('backToTiers')}
                   onClick={() => {
@@ -299,7 +306,7 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
                     setPickTier(null)
                     setQuery('')
                   }}
-                  className="inline-flex items-center gap-1 px-1.5 text-label text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  className="inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-label text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{t('backToTiers')}</span>
@@ -308,13 +315,12 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
               <p className="px-2 pb-1.5 text-label text-muted-foreground">
                 {t('chooseModel', { label: pickOption?.label ?? '' })}
               </p>
-              <SearchInput
-                variant="bare"
-                wrapperClassName="mb-1.5"
+              <input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder={t('searchPlaceholder')}
                 aria-label={t('searchPlaceholder')}
+                className="mb-1.5 h-8 w-full rounded-md border border-line-divider bg-transparent px-2 text-label text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-line-focus"
               />
               {choicesLoading ? (
                 <p className="px-2 py-2 text-label text-muted-foreground">
@@ -325,26 +331,23 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
                   <span>{choicesError}</span>
                   <Button
                     variant="bare"
-                    size="xs"
                     type="button"
                     onClick={() => void loadChoices(true)}
-                    className="shrink-0 px-2 text-label text-foreground hover:bg-muted"
+                    className="h-7 shrink-0 rounded-md px-2 text-label text-foreground hover:bg-muted"
                   >
                     {t('retry')}
                   </Button>
                 </div>
               ) : (
                 <div className="max-h-64 space-y-1 overflow-y-auto">
-                  <Button
-                    variant="bare"
-                    size="auto"
+                  <button
                     type="button"
                     role="option"
                     aria-selected={!pickedModel}
                     disabled={blocked}
                     onClick={() => void saveTierModel(null)}
                     className={cn(
-                      'flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left font-normal transition-colors disabled:opacity-50',
+                      'flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left transition-colors disabled:opacity-50',
                       !pickedModel ? 'bg-muted' : 'hover:bg-muted/60',
                     )}
                   >
@@ -357,13 +360,11 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
                     {!pickedModel ? (
                       <Check className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
                     ) : null}
-                  </Button>
+                  </button>
                   {filteredChoices.map((choice) => {
                     const active = pickedModel === choice.value
                     return (
-                      <Button
-                        variant="bare"
-                        size="auto"
+                      <button
                         key={choice.value}
                         type="button"
                         role="option"
@@ -371,7 +372,7 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
                         disabled={blocked}
                         onClick={() => void saveTierModel(choice.value)}
                         className={cn(
-                          'flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-body font-normal transition-colors disabled:opacity-50',
+                          'flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-body transition-colors disabled:opacity-50',
                           active ? 'bg-muted' : 'hover:bg-muted/60',
                         )}
                       >
@@ -390,7 +391,7 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
                             aria-hidden="true"
                           />
                         ) : null}
-                      </Button>
+                      </button>
                     )
                   })}
                   {filteredChoices.length === 0 ? (

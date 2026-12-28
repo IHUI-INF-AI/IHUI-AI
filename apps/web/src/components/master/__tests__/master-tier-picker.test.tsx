@@ -49,6 +49,15 @@ const MODEL_CATALOG = [
     model_tier: 'latest',
     points_multiplier: 0,
   },
+  {
+    id: 'vendor/strong-model',
+    name: '强档专用模型重复通道',
+    provider: 'vendor2',
+    channel: 'platform',
+    category: 'chat',
+    model_tier: 'latest',
+    points_multiplier: 0,
+  },
 ]
 
 function envelope(payload: unknown): Response {
