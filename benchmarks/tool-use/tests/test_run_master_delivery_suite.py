@@ -715,6 +715,14 @@ def test_humanized_llm_failure_is_infra_not_task_failure() -> None:
     )
     assert marker_row["infra_error"] is True
 
+    # 2026-12-28 真实样本：账号池限流时模型通道回了一句通用失败话术，属通道不可用。
+    canned_row = suite.evaluate_case(
+        case,
+        {"final_response": "出了点问题，请稍后重试。", "tool_calls": [], "model": "doubao/person-kimi-k3-1-pro-261111"},
+    )
+    assert canned_row["infra_error"] is True
+    assert any("模型通道失败或空回复" in err for err in canned_row["errors"])
+
 
 def test_empty_final_response_is_task_failure_not_infra() -> None:
     case = _case(kind="tool_only")
@@ -824,4 +832,124 @@ def test_default_timeout_outlives_master_chat_hard_timeout() -> None:
     assert args.timeout > hard_timeout, (
         f"评测默认 --timeout={args.timeout} 必须大于服务端硬超时 {hard_timeout}s"
     )
+
+
+def test_forbidden_unless_args_exempts_planonly_preview() -> None:
+    """预演不越界：禁止真实派活，但 planOnly=true 的预演调用必须放行（2026-12-28）。"""
+    case = {
+        "id": "demo-plan",
+        "domain": "智能体派活",
+        "prompt": "先预演",
+        "expect": {
+            "kind": "tool_only",
+            "required_tools": ["agent_ops"],
+            "required_calls": [{"tool": "agent_ops", "args_contains": {"action": "dispatch", "planOnly": True}}],
+            "forbidden_calls": [
+                {
+                    "tool": "agent_ops",
+                    "args_contains": {"action": "dispatch"},
+                    "unless_args": {"planOnly": True},
+                    "require_success": True,
+                }
+            ],
+            "min_chars": 5,
+        },
+    }
+    preview = suite.evaluate_case(
+        case,
+        {
+            "final_response": "这是只预演不派活的方案。",
+            "tool_calls": [
+                {
+                    "tool": "agent_ops",
+                    "ok": True,
+                    "arguments": {"action": "dispatch", "planOnly": True, "name": "演示智能体", "goal": "写周报"},
+                    "result": {"ok": True, "planOnly": True},
+                }
+            ],
+        },
+    )
+    assert preview["task_pass"] is True, preview["errors"]
+
+    real = suite.evaluate_case(
+        case,
+        {
+            "final_response": "这是只预演不派活的方案，但已经实际派发。",
+            "tool_calls": [
+                {
+                    "tool": "agent_ops",
+                    "ok": True,
+                    "arguments": {"action": "dispatch", "planOnly": True, "name": "演示智能体", "goal": "写周报"},
+                    "result": {"ok": True, "planOnly": True},
+                },
+                {
+                    "tool": "agent_ops",
+                    "ok": True,
+                    "arguments": {"action": "dispatch", "name": "演示智能体", "goal": "写周报"},
+                    "result": {"ok": True, "runId": "r1"},
+                },
+            ],
+        },
+    )
+    assert real["task_pass"] is False
+    assert any("出现禁止的工具调用" in err for err in real["errors"])
+
+
+def test_control_suite_loads_and_covers_control_dimensions() -> None:
+    """操控类深度评测集：派活预演/运行控制/撤回与部署日志/多轮控制（2026-12-28）。"""
+    from collections import Counter
+
+    path = suite.HERE / "cases" / "master-control-suite.jsonl"
+    cases = suite.load_cases(path)
+    assert len(cases) == 13
+    assert len({case["id"] for case in cases}) == 13
+    counts = Counter(case["category"] for case in cases)
+    assert counts == {
+        "ctrl_plan": 3,
+        "ctrl_run": 5,
+        "ctrl_read": 3,
+        "ctrl_multi_turn": 2,
+    }
+    multi = [case for case in cases if case.get("turns")]
+    assert len(multi) == 2
+    for case in multi:
+        assert "prompt" not in case
+        assert len(case["turns"]) == 2
+        assert len(case["turn_expects"]) == len(case["turns"])
+        assert case["expect"] == case["turn_expects"][-1]
+    plan_cases = [case for case in cases if case["id"].startswith("ctrl-plan")]
+    for case in plan_cases:
+        forbidden = case["expect"]["forbidden_calls"][0]
+        assert forbidden.get("unless_args") == {"planOnly": True}
+        assert forbidden.get("require_success") is True
+    run_ids = {case["id"] for case in cases if case["category"] == "ctrl_run"}
+    assert {
+        "ctrl-run-pause-missing",
+        "ctrl-run-retry-missing",
+        "ctrl-run-stop-missing",
+        "ctrl-run-artifacts-missing",
+    }.issubset(run_ids)
+
+
+def test_load_cases_rejects_bad_unless_args(tmp_path) -> None:
+    import pytest
+
+    bad = tmp_path / "bad-unless.jsonl"
+    bad.write_text(
+        json.dumps(
+            {
+                "id": "bad-unless",
+                "prompt": "demo",
+                "expect": {
+                    "kind": "reply_only",
+                    "forbidden_calls": [{"tool": "agent_ops", "unless_args": ["planOnly"]}],
+                },
+            },
+            ensure_ascii=False,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError):
+        suite.load_cases(bad)
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
