@@ -55,10 +55,12 @@ import {
 import { triageOfficialFailure } from './official-channel/failure-triage.js'
 import { hasMedicalServerSession } from './official-channel/medical-server-api.js'
 import {
-  hasHrssServerSession,
   saveOfficialSessionFromTargetSmart,
 } from './official-channel/hrss-server-client.js'
-import { officialSessionKeepaliveSnapshot } from './official-channel/official-session-keepalive.js'
+import {
+  checkHrssPersonalSessionHealth,
+  checkHrssUnitSessionHealth,
+} from './official-channel/hrss-unemployment-automation.js'
 import {
   prepareHrssPageInfo,
   probeHrssInPage,
@@ -724,12 +726,15 @@ async function inspectOfficialChannelTarget(
         () => undefined,
       )
     }
-    // 单位网厅登录态单独判定：医保个人网厅(hallPersonal)会话不能冒充单位经办人登录
+    // 单位网厅登录态单独判定：医保个人网厅(hallPersonal)、人社个人页都不能冒充单位经办人/法人登录。
+    // 吉林人社单位页顶部明确显示“单位名称：xxx”，个人页只显示“经办人：xxx”，据此区分两种身份。
+    const hrssUnitPage = channel === 'hrss' && loggedIn === true && /单位名称[:：]/.test(text)
+    if (hrssUnitPage) loggedIn = false
     const unitLoggedIn =
       channel === 'medical'
         ? isUnitMedicalHallLoggedIn({ url, title, text })
         : channel === 'hrss'
-          ? loggedIn === true
+          ? hrssUnitPage
           : null
     const message =
       unitLoggedIn === true && loggedIn !== true
@@ -755,6 +760,24 @@ async function inspectOfficialChannelTarget(
   }
 }
 
+let hrssPoolHealthCache: { at: number; personal: boolean; unit: boolean } | null = null
+
+async function getHrssPoolHealth(): Promise<{ personal: boolean; unit: boolean }> {
+  if (hrssPoolHealthCache && Date.now() - hrssPoolHealthCache.at < 30_000) {
+    return { personal: hrssPoolHealthCache.personal, unit: hrssPoolHealthCache.unit }
+  }
+  const [personalHealth, unitHealth] = await Promise.all([
+    checkHrssPersonalSessionHealth().catch(() => ({ ok: false })),
+    checkHrssUnitSessionHealth().catch(() => ({ ok: false })),
+  ])
+  hrssPoolHealthCache = {
+    at: Date.now(),
+    personal: personalHealth.ok === true,
+    unit: unitHealth.ok === true,
+  }
+  return { personal: hrssPoolHealthCache.personal, unit: hrssPoolHealthCache.unit }
+}
+
 export async function probeOfficialSession() {
   const [entries, savedSessions, discoveredApis, taxSessions] = await Promise.all([
     Promise.all(
@@ -778,29 +801,37 @@ export async function probeOfficialSession() {
       message: '医保官方会话已由号池接管并自动续期，无需保持官方页面打开',
     }
   }
-  if (!channels.hrss.loggedIn) {
-    const lastRun = officialSessionKeepaliveSnapshot()
-    const hrssKeepalive =
-      lastRun && Date.now() - Date.parse(lastRun.ranAt) <= 30 * 60_000
-        ? lastRun.results.find((item) => item.channel === 'hrss')
-        : undefined
-    const hrssPoolHealthy = hrssKeepalive ? hrssKeepalive.ok : await hasHrssServerSession()
-    if (hrssPoolHealthy) {
-      channels.hrss = {
-        ...channels.hrss,
-        available: true,
-        loggedIn: true,
-        poolManaged: true,
-        message: '人社官方会话已由号池接管并自动续期，无需保持官方页面打开',
+  {
+    const pagePersonal = channels.hrss.loggedIn === true
+    const pageUnit = channels.hrss.unitLoggedIn === true
+    if (!pagePersonal || !pageUnit) {
+      const pool = await getHrssPoolHealth()
+      let next = { ...channels.hrss }
+      if (!pagePersonal && pool.personal) {
+        next = {
+          ...next,
+          available: true,
+          loggedIn: true,
+          poolManaged: true,
+          message: '人社个人实名会话已由号池接管并自动续期，无需保持官方页面打开',
+        }
+      } else if (!pagePersonal && !pool.personal && next.poolManaged) {
+        next = {
+          ...next,
+          available: false,
+          loggedIn: false,
+          message: '人社个人实名会话已过期，需要重新登录个人网厅后才能恢复自动续期',
+        }
       }
-    } else if (hrssKeepalive && (await hasHrssServerSession())) {
-      channels.hrss = {
-        ...channels.hrss,
-        available: false,
-        loggedIn: false,
-        poolManaged: true,
-        message: '人社号池会话探活未通过，需要重新登录一次后才能恢复自动续期',
+      if (pageUnit || pool.unit) {
+        next = { ...next, unitLoggedIn: true }
+        if (next.loggedIn !== true) {
+          next.message = '人社单位/法人会话已有效并由号池接管自动续期'
+        }
+      } else {
+        next = { ...next, unitLoggedIn: false }
       }
+      channels.hrss = next
     }
   }
   if (!channels.tax.loggedIn) {

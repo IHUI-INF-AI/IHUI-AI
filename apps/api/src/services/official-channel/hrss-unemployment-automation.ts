@@ -14,6 +14,7 @@ import {
 } from './hrss-server-client.js'
 import {
   listOfficialSessionPayloads,
+  loadLatestPersonalHrssPayload,
 } from './official-session-vault.js'
 import {
   fetchHrssUnemploymentRecords,
@@ -108,6 +109,40 @@ export async function checkHrssUnitSessionHealth(checkedAt = new Date().toISOStr
     ok: false,
     code: 'EXPIRED',
     message: '单位/法人人社登录态已过期，无法自动回查单位停保审核状态；重新登录单位网厅后可恢复',
+  }
+}
+
+/**
+ * 校验个人实名（UT01）人社会话是否真实可用：只认个人标签文件，不拿单位/法人会话冒充。
+ */
+export async function checkHrssPersonalSessionHealth(): Promise<{
+  ok: boolean
+  code: string
+  message: string
+  accountLabel?: string
+}> {
+  const payload = await loadLatestPersonalHrssPayload().catch(() => null)
+  if (!payload) {
+    return {
+      ok: false,
+      code: 'MISSING',
+      message: '号池没有个人实名人社登录态，请重新登录个人网厅',
+    }
+  }
+  const probe = await probeHrssServerSession(payload).catch(() => null)
+  if (probe?.ok) {
+    return {
+      ok: true,
+      code: 'VALID',
+      message: `个人实名人社登录态有效（${payload.accountLabel}）`,
+      accountLabel: payload.accountLabel,
+    }
+  }
+  return {
+    ok: false,
+    code: 'EXPIRED',
+    message: '个人实名人社登录态已过期，需要重新登录个人网厅后再恢复',
+    accountLabel: payload.accountLabel,
   }
 }
 
