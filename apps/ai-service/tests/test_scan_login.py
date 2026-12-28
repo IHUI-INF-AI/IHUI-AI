@@ -1207,30 +1207,46 @@ class _FakePlaywright:
         return _FakeLeaseBrowser()
 
 
-def test_open_browser_and_lease_uses_own_browser(monkeypatch, tmp_path):
-    """2026-12-24:扫码登录只走项目自有浏览器(智汇AI内置浏览器),不再拉起外部 Chromium。"""
+def test_open_browser_and_lease_uses_headless_chromium_not_window(monkeypatch, tmp_path):
+    """2026-12-29 铁律:扫码登录用无头 Chromium 出码,绝不碰智汇AI内置浏览器/不弹任何窗口。
+
+    旧实现走内置浏览器 CDP new_page,CDP 新建的 page target 会被桌面端呈现成独立浏览器
+    窗口(违反“禁止独立浏览器窗口”铁律)。这里钉死:① 必须 headless=True;② 不得调用
+    OwnBrowserSyncBrowser(内置浏览器)= 不会在桌面端建任何标签/窗口。
+    """
     from app.services import own_browser as own_browser_mod
 
     monkeypatch.setenv("SCAN_LOGIN_PROFILE_DIR", str(tmp_path))
 
-    class _FakeOwnBrowser:
-        def __init__(self, p: object) -> None:
-            self.p = p
-            self.closed = False
+    launched: list[dict[str, object]] = []
+    closed: list[bool] = []
 
+    class _HeadlessBrowser:
         def new_context(self, **kw: object) -> _FakeLeaseContext:
-            return _FakeLeaseContext("own")
+            return _FakeLeaseContext("ephemeral")
 
         def close(self) -> None:
-            self.closed = True
+            closed.append(True)
 
-    monkeypatch.setattr(own_browser_mod, "OwnBrowserSyncBrowser", _FakeOwnBrowser)
-    lease = scan_login_mod._open_browser_and_lease(_FakePlaywright(False), "zhihu", None)
-    assert lease.context.tag == "own"
-    assert lease._browser is not None
+    class _HeadlessPlaywright:
+        @property
+        def chromium(self) -> _HeadlessPlaywright:
+            return self
+
+        def launch(self, **kw: object) -> _HeadlessBrowser:
+            launched.append(kw)
+            return _HeadlessBrowser()
+
+    class _ForbiddenOwnBrowser:
+        def __init__(self, p: object) -> None:
+            raise AssertionError("扫码登录不得再连智汇AI内置浏览器(会弹独立窗口)")
+
+    monkeypatch.setattr(own_browser_mod, "OwnBrowserSyncBrowser", _ForbiddenOwnBrowser)
+    lease = scan_login_mod._open_browser_and_lease(_HeadlessPlaywright(), "zhihu", None)
+    assert launched and launched[0].get("headless") is True
+    assert lease.context.tag == "ephemeral"
     lease.close()
-    assert lease._browser.closed is True
-    # 不再创建每平台独立的 Playwright user_data_dir
+    assert closed == [True]
     assert not (tmp_path / "zhihu").exists()
 
 
@@ -1533,27 +1549,16 @@ def test_drag_parse_shapes():
 
 
 def test_open_browser_and_lease_two_arg_call_is_scoped(monkeypatch):
-    """_run_scan_task 以两个参数调用不得再 TypeError;上下文必须带平台 cookie 域作用域。"""
+    """_run_scan_task 以两个参数调用不得再 TypeError;扫码租约走无头上下文且不碰内置浏览器。"""
     from app.services import own_browser as own_browser_mod
 
-    seen: dict[str, object] = {}
-
-    class _FakeOwnBrowser:
+    class _ForbiddenOwnBrowser:
         def __init__(self, p: object) -> None:
-            self.p = p
-            self.closed = False
+            raise AssertionError("扫码登录不得再连智汇AI内置浏览器(会弹独立窗口)")
 
-        def new_context(self, **kw: object) -> _FakeLeaseContext:
-            seen.update(kw)
-            return _FakeLeaseContext("own")
-
-        def close(self) -> None:
-            self.closed = True
-
-    monkeypatch.setattr(own_browser_mod, "OwnBrowserSyncBrowser", _FakeOwnBrowser)
+    monkeypatch.setattr(own_browser_mod, "OwnBrowserSyncBrowser", _ForbiddenOwnBrowser)
     lease = scan_login_mod._open_browser_and_lease(_FakePlaywright(False), "zhihu")
-    assert lease.context.tag == "own"
-    assert seen.get("cookie_domains") == ("zhihu.com", "zhimg.com")
+    assert lease.context.tag == "ephemeral"
     lease.close()
 
     # 伪平台按 account_platform 归并到真实账号平台取域白名单

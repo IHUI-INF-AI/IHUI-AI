@@ -165,7 +165,7 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
       className="fixed inset-0 z-modal flex items-center justify-center bg-white/40 p-3 dark:bg-black/40"
       onClick={(e) => e.target === e.currentTarget && onClose?.()}
     >
-      <div className="flex max-h-[85vh] w-full max-w-2xl flex-col space-y-3 rounded-lg bg-card p-3 shadow-elevation-lg">
+      <div className="flex max-h-full w-full max-w-2xl flex-col space-y-3 rounded-lg bg-card p-3 shadow-elevation-lg">
         <div className="flex items-center justify-between">
           <span className="section-title-sm">{t('ruleDetailTitle', { name: rule.name })}</span>
           <CloseButton aria-label={tCommon('close')} onClick={onClose} />

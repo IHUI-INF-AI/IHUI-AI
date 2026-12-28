@@ -406,7 +406,7 @@ function HookEditor({
       onClick={onClose}
     >
       <Card
-        className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden shadow-elevation-xl"
+        className="flex max-h-full w-full max-w-2xl flex-col overflow-hidden shadow-elevation-xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* 标题栏 */}
@@ -689,7 +689,7 @@ function HookLogsDialog({ hookId, onClose }: { hookId: string; onClose: () => vo
       onClick={onClose}
     >
       <Card
-        className="flex max-h-[80vh] w-full max-w-2xl flex-col overflow-hidden shadow-elevation-xl"
+        className="flex max-h-full w-full max-w-2xl flex-col overflow-hidden shadow-elevation-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-5 py-3">
