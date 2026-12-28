@@ -249,11 +249,12 @@ def test_scan_task_roundtrip_keeps_login_mode():
 
 
 def test_form_login_never_short_circuits_with_session_reuse():
-    """网易号表单登录不得被旧 cookie 复用短路跳过表单;扫码平台仍保持原有复用能力。"""
+    """2026-12-29:无头独立上下文里旧快照补种的同名 cookie 不能当“已登录”证据(掘金实测假复用
+    →翻 healthy→下一轮体检又判过期),扫码流程一律不得走旧 cookie 复用短路(含表单平台)。"""
     form_task = ScanTask(task_id="t-form", user_id="u1", platform="netease", reuse_session=True)
     assert scan_login_mod._session_reuse_enabled(form_task, PLATFORM_SCAN_CONFIG["netease"]) is False
     qr_task = ScanTask(task_id="t-qr", user_id="u1", platform="zhihu", reuse_session=True)
-    assert scan_login_mod._session_reuse_enabled(qr_task, PLATFORM_SCAN_CONFIG["zhihu"]) is True
+    assert scan_login_mod._session_reuse_enabled(qr_task, PLATFORM_SCAN_CONFIG["zhihu"]) is False
     forced_task = ScanTask(task_id="t-force", user_id="u1", platform="zhihu", reuse_session=False)
     assert scan_login_mod._session_reuse_enabled(forced_task, PLATFORM_SCAN_CONFIG["zhihu"]) is False
 

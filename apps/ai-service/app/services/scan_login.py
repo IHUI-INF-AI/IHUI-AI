@@ -2093,8 +2093,11 @@ def _run_form_login_after_open(
 
 
 def _session_reuse_enabled(task: ScanTask, config: dict[str, Any]) -> bool:
-    """表单登录平台每次都要用户提交凭据，不套用扫码平台的旧 cookie 复用短路。"""
-    return bool(task.reuse_session) and config.get("login_mode") != "form"
+    """2026-12-29:扫码登录已改无头 Chromium 独立上下文（cookie 只来自账号旧快照的补种），
+    旧快照里往往仍带着同名 success cookie，按“名字命中+首页 URL”会被误判成已登录
+    （掘金实测：假复用→翻 healthy→下一轮体检立刻又判过期；头条/视频号亦为旧快照补种）。
+    扫描流程不再走旧 cookie 复用捷径，一律真实出码扫码；参数保留兼容旧调用。"""
+    return False
 
 
 def _run_scan_task(task: ScanTask) -> None:
