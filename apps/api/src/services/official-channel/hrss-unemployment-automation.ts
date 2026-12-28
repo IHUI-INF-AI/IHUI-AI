@@ -152,3 +152,68 @@ export async function runHrssUnemploymentAutomationStatus(): Promise<HrssUnemplo
     catalog: catalogSummary,
   }
 }
+
+export interface HrssUnemploymentMonitorEvent {
+  at: string
+  type: 'state-changed' | 'payment-arrived'
+  message: string
+}
+
+export interface HrssUnemploymentMonitorSnapshot {
+  lastRunAt: string | null
+  lastStatus: HrssUnemploymentAutomationStatus | null
+  events: HrssUnemploymentMonitorEvent[]
+}
+
+let lastStatus: HrssUnemploymentAutomationStatus | null = null
+let lastRunAt: string | null = null
+let monitorEvents: HrssUnemploymentMonitorEvent[] = []
+let monitorRunning = false
+
+export function unemploymentMonitorSnapshot(): HrssUnemploymentMonitorSnapshot {
+  return {
+    lastRunAt,
+    lastStatus,
+    events: [...monitorEvents],
+  }
+}
+
+/**
+ * 后台定时巡检一轮：复用一键巡检总控，与上一轮对比状态和发放笔数，记录变更事件。
+ * 只读，不提交；由 apps/api/src/jobs/unemployment-monitor.ts 调度。
+ */
+export async function runHrssUnemploymentMonitorOnce(): Promise<HrssUnemploymentMonitorSnapshot> {
+  if (monitorRunning) return unemploymentMonitorSnapshot()
+  monitorRunning = true
+  try {
+    const status = await runHrssUnemploymentAutomationStatus()
+    const at = status.checkedAt
+    if (lastStatus) {
+      if (lastStatus.nextAction !== status.nextAction) {
+        monitorEvents.unshift({
+          at,
+          type: 'state-changed',
+          message: `失业待遇巡检状态变更：${lastStatus.nextActionLabel} → ${status.nextActionLabel}`,
+        })
+      }
+      const prevCount = lastStatus.records.totalPayments
+      const nextCount = status.records.totalPayments
+      if (nextCount > prevCount) {
+        const latest = status.records.latestPayment
+        monitorEvents.unshift({
+          at,
+          type: 'payment-arrived',
+          message: `发现新增失业待遇发放 ${nextCount - prevCount} 笔${
+            latest?.amount != null ? `，最近一笔 ${latest.amount.toFixed(2)} 元` : ''
+          }`,
+        })
+      }
+    }
+    lastStatus = status
+    lastRunAt = at
+    monitorEvents = monitorEvents.slice(0, 20)
+    return unemploymentMonitorSnapshot()
+  } finally {
+    monitorRunning = false
+  }
+}
