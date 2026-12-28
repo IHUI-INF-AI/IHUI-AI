@@ -868,7 +868,7 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
       join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'master', 'MasterReportInbox.tsx'),
       'utf8',
     )
-    expect(inbox).toContain('w-[min(352px,calc(100vw-5rem))]')
+    expect(inbox).toContain('w-[min(352px,calc(100cqw-5rem))]')
     const identity = readFileSync(
       join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'master', 'MasterIdentityHeader.tsx'),
       'utf8',
@@ -905,12 +905,12 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
       join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'master', 'master-session-bar.tsx'),
       'utf8',
     )
-    expect(session).toContain('w-[min(18rem,calc(100vw-5rem))]')
+    expect(session).toContain('w-[min(18rem,calc(100cqw-5rem))]')
     const tier = readFileSync(
       join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'master', 'master-tier-picker.tsx'),
       'utf8',
     )
-    expect(tier).toContain('w-[min(280px,calc(100vw-5rem))]')
+    expect(tier).toContain('w-[min(280px,calc(100cqw-5rem))]')
   })
 
   it('㊼ 签到账号表在窄工作区卡片内可横向滚动，不得被卡片裁掉列', () => {
@@ -936,7 +936,7 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
       'max-h-[min(60vh,24rem)] min-w-[10rem]',
     )
     expect(read('src/components/master/MasterIdentityHeader.tsx')).toContain(
-      'w-[min(300px,calc(100vw-5rem))]',
+      'w-[min(300px,calc(100cqw-5rem))]',
     )
     expect(read('src/gen-app/workspace-host.tsx')).toContain('top-0 z-sticky flex h-2')
     const remote = read('app/(main)/remote/page.tsx')
@@ -1193,6 +1193,40 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
       const text = readFileSync(join(REPO_ROOT, p), 'utf8')
       expect(text).not.toMatch(/minmax\((?!min\(100%,)[0-9]+px,1fr\)/)
     }
+  })
+
+  it('59 主智能体浮层按卡片宽度、短视口面板补最小高度', () => {
+    for (const rel of [
+      'apps/web/src/components/master/master-session-bar.tsx',
+      'apps/web/src/components/master/master-tier-picker.tsx',
+      'apps/web/src/components/master/MasterIdentityHeader.tsx',
+      'apps/web/src/components/master/MasterReportInbox.tsx',
+      'apps/web/src/components/master/MasterAssistantMoreMenu.tsx',
+    ]) {
+      const text = readFileSync(join(REPO_ROOT, rel), 'utf8')
+      expect(text).toContain('100cqw')
+      expect(text).not.toContain('100vw')
+    }
+    const clearDialog = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'master', 'shared-master-tasks-clear-dialog.tsx'),
+      'utf8',
+    )
+    expect(clearDialog).toContain('max-h-full w-full max-w-[520px]')
+    const design = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'app', '(main)', 'design', 'DesignPage.tsx'),
+      'utf8',
+    )
+    expect(design).toContain('minHeight: 360,')
+    const cs = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'app', '(main)', 'admin', 'customer-service', 'page.tsx'),
+      'utf8',
+    )
+    expect(cs).toContain('h-[calc(100vh-280px)] min-h-[320px]')
+    const agent = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'app', '(main)', 'agents', '[id]', 'PageClient.tsx'),
+      'utf8',
+    )
+    expect(agent).toContain('h-[calc(100dvh-13rem)] min-h-[320px]')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
