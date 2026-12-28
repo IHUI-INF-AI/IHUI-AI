@@ -217,6 +217,135 @@ export function sha256File(file) {
 }
 
 /**
+ * npm 国内镜像腿校验闸(2026-12-29 根治「更新窗口弹了但下载不动」):
+ * 客户端 1.42.x 下载整包更新时第一优先走 `@ihui-ai/mobile-apk@<version>` 的 npmmirror CDN;
+ * 此前有人只手工跑了站点腿,漏发 npm 镜像包就翻了 latest 指针并登记了 app_versions ——
+ * 用户看到更新弹窗,但下载腿在 404 上空转,直接流失。
+ *
+ * 所以站点发布脚本不再允许「只发站点腿」:翻指针与登记 DB 之前,必须从国内 CDN 实际读到
+ * 这版 npm 包的 tar 头与首段 APK 字节,并与本地安装包逐字节对拍。取不到/版本或体积不符
+ * 一律判未判定(exit 2),既不翻指针也不登记。
+ */
+export const NPM_MIRROR_CDN_BASE = 'https://cdn.npmmirror.com/packages/%40ihui-ai/mobile-apk'
+export const NPM_MIRROR_BLOCK_BYTES = 65535 + 5
+export const NPM_MIRROR_GZIP_DATA_OFFSET = 10
+export const NPM_MIRROR_APK_TAR_OFFSET = 512
+
+export function npmMirrorTarballUrl(version) {
+  const v = encodeURIComponent(String(version ?? '').trim())
+  return `${NPM_MIRROR_CDN_BASE}/${v}/mobile-apk-${v}.tgz`
+}
+
+function parseStoredTgzHead(head) {
+  if (!Buffer.isBuffer(head) || head.length < 1024) throw new Error('npm 镜像 tar 头响应不足 1KB')
+  const flags = head[NPM_MIRROR_GZIP_DATA_OFFSET] ?? 0
+  const btype = (flags >> 1) & 0x03
+  const len = (head[NPM_MIRROR_GZIP_DATA_OFFSET + 1] ?? 0) | ((head[NPM_MIRROR_GZIP_DATA_OFFSET + 2] ?? 0) << 8)
+  const nlen = (head[NPM_MIRROR_GZIP_DATA_OFFSET + 3] ?? 0) | ((head[NPM_MIRROR_GZIP_DATA_OFFSET + 4] ?? 0) << 8)
+  if (btype !== 0 || (len ^ 0xffff) !== nlen || len === 0) {
+    throw new Error('npm 镜像不是零压缩 gzip 存储块格式')
+  }
+  const tarAt = NPM_MIRROR_GZIP_DATA_OFFSET + 5
+  const name = head.subarray(tarAt, tarAt + 100).toString('ascii').replace(/\0[\s\S]*$/, '').trim()
+  const sizeRaw = head.subarray(tarAt + 124, tarAt + 136).toString('ascii').replace(/\0/g, '').trim()
+  if (!/^[0-7]+$/.test(sizeRaw)) throw new Error(`npm 镜像 tar 大小字段非法:${sizeRaw}`)
+  return { name, size: parseInt(sizeRaw, 8) }
+}
+
+function extractStoredBlockBytes(raw, apkBytes) {
+  if (!Number.isInteger(apkBytes) || apkBytes <= 0) throw new Error('APK 取样长度非法')
+  const uStart = NPM_MIRROR_APK_TAR_OFFSET
+  const uEnd = uStart + apkBytes
+  const firstBlock = Math.floor(uStart / 65535)
+  const lastBlock = Math.floor((uEnd - 1) / 65535)
+  const out = Buffer.alloc(apkBytes)
+  let rawPos = 0
+  let blockIndex = firstBlock
+  let uPos = blockIndex * 65535
+  let written = 0
+  while (written < apkBytes) {
+    if (rawPos + 5 > raw.length) throw new Error('npm 镜像 Range 数据提前结束')
+    const flags = raw[rawPos] ?? 0
+    const btype = (flags >> 1) & 0x03
+    const len = (raw[rawPos + 1] ?? 0) | ((raw[rawPos + 2] ?? 0) << 8)
+    const nlen = (raw[rawPos + 3] ?? 0) | ((raw[rawPos + 4] ?? 0) << 8)
+    if (btype !== 0 || (len ^ 0xffff) !== nlen || len === 0) throw new Error('npm 镜像存储块头损坏')
+    if (rawPos + 5 + len > raw.length) throw new Error('npm 镜像存储块被截断')
+    const blockStart = uPos
+    const blockEnd = uPos + len
+    const copyStart = Math.max(uStart, blockStart)
+    const copyEnd = Math.min(uEnd, blockEnd)
+    if (copyEnd > copyStart) {
+      const take = copyEnd - copyStart
+      const srcAt = rawPos + 5 + (copyStart - blockStart)
+      raw.copy(out, copyStart - uStart, srcAt, srcAt + take)
+      written += take
+    }
+    rawPos += 5 + len
+    uPos = blockEnd
+    blockIndex += 1
+  }
+  return out
+}
+
+export async function verifyNpmMirrorLeg({
+  version,
+  versionCode,
+  expectedSize,
+  apkPath,
+  fetchImpl = fetch,
+}) {
+  const v = String(version ?? '').trim()
+  const code = Number(versionCode)
+  const url = npmMirrorTarballUrl(v)
+  try {
+    const signal = () => AbortSignal.timeout(10_000)
+    const headRes = await fetchImpl(url, { headers: { Range: 'bytes=0-1023' }, signal: signal() })
+    if (headRes.status !== 206) return { ok: false, url, reason: `CDN 探测返回 HTTP ${headRes.status}` }
+    const head = Buffer.from(await headRes.arrayBuffer())
+    const parsed = parseStoredTgzHead(head)
+    const expectedName = `package/ihui-ai-${v}-${code}.apk`
+    if (parsed.name !== expectedName) {
+      return { ok: false, url, reason: `CDN 包内文件名 ${parsed.name || '(空)'} ≠ ${expectedName}` }
+    }
+    if (parsed.size !== expectedSize) {
+      return { ok: false, url, reason: `CDN 包内 APK 大小 ${parsed.size} ≠ 本地 ${expectedSize}` }
+    }
+    const sampleBytes = Math.min(64 * 1024, expectedSize)
+    const uStart = NPM_MIRROR_APK_TAR_OFFSET
+    const uEnd = uStart + sampleBytes
+    const firstBlock = Math.floor(uStart / 65535)
+    const lastBlock = Math.floor((uEnd - 1) / 65535)
+    const tgzStart = NPM_MIRROR_GZIP_DATA_OFFSET + firstBlock * NPM_MIRROR_BLOCK_BYTES
+    const tgzEnd =
+      NPM_MIRROR_GZIP_DATA_OFFSET + lastBlock * NPM_MIRROR_BLOCK_BYTES + 5 + 65535 - 1
+    const chunkRes = await fetchImpl(url, {
+      headers: { Range: `bytes=${tgzStart}-${tgzEnd}` },
+      signal: signal(),
+    })
+    if (chunkRes.status !== 206) {
+      return { ok: false, url, reason: `CDN 首片 Range 返回 HTTP ${chunkRes.status}` }
+    }
+    const raw = Buffer.from(await chunkRes.arrayBuffer())
+    const cdnHead = extractStoredBlockBytes(raw, sampleBytes)
+    const local = Buffer.alloc(sampleBytes)
+    const fd = openSync(apkPath, 'r')
+    try {
+      const n = readSync(fd, local, 0, sampleBytes, 0)
+      if (n !== sampleBytes) return { ok: false, url, reason: `本地 APK 首段只读到 ${n} 字节` }
+    } finally {
+      closeSync(fd)
+    }
+    if (!cdnHead.equals(local)) {
+      return { ok: false, url, reason: 'CDN 首段 APK 字节与本地安装包不一致' }
+    }
+    return { ok: true, url, reason: 'CDN tar 头、版本号、体积与首段字节全部一致' }
+  } catch (e) {
+    return { ok: false, url, reason: String(e?.message ?? e).slice(0, 240) }
+  }
+}
+
+/**
  * 写站点腿:①先落版本名并回读大小 ②再翻指针。顺序不可颠倒——先翻指针等于把用户
  * 指向一个还没落地的文件(302 打到 404),而 404 在边缘会被当成"这个包不存在"缓存住。
  *
@@ -617,6 +746,25 @@ async function main() {
     return 0
   }
 
+  // 2026-12-29 根治:在翻 latest 指针与登记 app_versions 之前,先证明这版 npm 国内镜像包已就绪
+  // 且与本地安装包一致。只发站点腿会让客户端第一优先下载腿(1.42.x 起)空转,用户看到更新窗口却下不动。
+  const npmLeg = await verifyNpmMirrorLeg({
+    version: args.version,
+    versionCode: args.versionCode,
+    expectedSize: size,
+    apkPath: args.apk,
+  })
+  if (!npmLeg.ok) {
+    console.error('[publish] ✗ npm 国内镜像腿未通过校验 ⇒ 拒绝翻 latest 指针与登记 app_versions')
+    console.error(`[publish]   镜像地址: ${npmLeg.url}`)
+    console.error(`[publish]   失败原因: ${npmLeg.reason}`)
+    console.error(
+      `[publish]   整改命令: node scripts/publish-mobile-apk-npm.mjs --apk "${args.apk}" --version ${args.version} --version-code ${args.versionCode}`,
+    )
+    return 2
+  }
+  console.log(`[publish] ✓ npm 国内镜像腿已就绪且与本地包一致 (${npmLeg.url})`)
+
   // 版本名先落盘,指针最后翻(顺序反了等于把用户 302 到一个还不存在的文件)
   const site = publishSiteLeg({
     apk: args.apk,
@@ -696,6 +844,9 @@ if (isDirectRun) {
 export const __test__ = {
   versionKey,
   siteLegUrl,
+  npmMirrorTarballUrl,
+  verifyNpmMirrorLeg,
+  NPM_MIRROR_APK_TAR_OFFSET,
   siteLegPlan,
   publishSiteLeg,
   verifySiteLegLive,

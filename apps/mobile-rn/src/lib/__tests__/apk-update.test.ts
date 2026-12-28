@@ -49,6 +49,24 @@ const ranged = vi.hoisted(() => ({
  */
 const legChoice = vi.hoisted(() => ({ url: null as string | null }))
 
+/**
+ * npm 镜像腿接管点:默认恒"镜像包不可用" ⇒ 既有用例继续验证回退到混合腿/快腿/Gitee。
+ * 单独接管避免用例真发跨域 XHR 到 npm CDN(既慢又会随线上是否发版而漂)。
+ */
+const npmMirror = vi.hoisted(() => ({
+  impl: null as null | (() => Promise<never>),
+}))
+
+vi.mock('../npm-mirror-download', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../npm-mirror-download')>()
+  return {
+    ...actual,
+    fetchNpmLatestApkVersion: async () => null,
+    downloadApkFromNpmMirror: () =>
+      npmMirror.impl ? npmMirror.impl() : Promise.reject(new Error('测试:npm 镜像包不可用')),
+  }
+})
+
 vi.mock('@ihui/api-client', () => ({
   checkAppVersion: h.checkAppVersion,
 }))
@@ -217,6 +235,7 @@ beforeEach(() => {
   h.startActivityAsync.mockReset()
   h.downloadAsync.mockReset()
   ranged.impl = null
+  npmMirror.impl = null
   parts.impl = null
   parts.calls = 0
   parts.lastOptions = null
@@ -371,7 +390,8 @@ describe('检查:环境判定与状态落库', () => {
     h.checkAppVersion.mockRejectedValue(new Error('boom'))
     const mod = await freshModule()
     await expect(mod.checkApkUpdate()).resolves.toBe('error')
-    expect(mod.apkSnapshot().lastError).toBe('boom')
+    // 错误文案统一过共享层 toUserFriendlyMessage:未知英文错误不外泄,落通用中文兜底。
+    expect(mod.apkSnapshot().lastError).toBe('操作失败,请稍后重试')
   })
 
   it('关掉的一次性提示,在新一轮查到更新时复位', async () => {
@@ -453,6 +473,27 @@ describe('下载 + 安装', () => {
       type: 'application/vnd.android.package-archive',
     })
     expect(mod.apkSnapshot().installMode).toBe('in-app')
+    expect(mod.apkSnapshot().progress).toBe(100)
+  })
+
+  it('npm 镜像腿内部取消(非用户点取消)⇒ 不许把状态晾在 0%,必须继续回退快腿并装成功', async () => {
+    h.checkAppVersion.mockResolvedValue(updateResponse())
+    h.downloadAsync.mockResolvedValue({
+      uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk`,
+    })
+    h.createDownloadResumable.mockReturnValue({ downloadAsync: h.downloadAsync })
+    h.getContentUriAsync.mockResolvedValue('content://zh.ai.sq.FileSystemFileProvider/apk')
+    h.startActivity.mockResolvedValue(undefined)
+    const { DownloadCancelledError } = await import('../ranged-download')
+    npmMirror.impl = async () => {
+      throw new DownloadCancelledError()
+    }
+    setNativeLauncher(true)
+
+    const mod = await freshModule()
+    await mod.checkApkUpdate()
+    await expect(mod.applyApkUpdate()).resolves.toBe('installing')
+    expect(h.createDownloadResumable).toHaveBeenCalledTimes(1)
     expect(mod.apkSnapshot().progress).toBe(100)
   })
 

@@ -453,6 +453,55 @@ describe('npm 最新版本探测(更新检查兜底)', () => {
   })
 })
 
+describe('XHR 传输取消语义(2026-12-29 镜像包缺失 0% 卡死回归)', () => {
+  it('镜像返回 HTTP 404 时必须抛 HTTP 错误而不是 DownloadCancelledError,上层才能回退快腿', async () => {
+    class FakeXhr {
+      readyState = 0
+      status = 0
+      responseType = ''
+      timeout = 0
+      response: ArrayBuffer | null = null
+      onreadystatechange: (() => void) | null = null
+      onload: (() => void) | null = null
+      onerror: (() => void) | null = null
+      ontimeout: (() => void) | null = null
+      onabort: (() => void) | null = null
+      open(): void {}
+      setRequestHeader(): void {}
+      getResponseHeader(): string | null {
+        return null
+      }
+      abort(): void {
+        this.onabort?.()
+      }
+      send(): void {
+        queueMicrotask(() => {
+          this.readyState = 2
+          this.status = 404
+          this.onreadystatechange?.()
+        })
+      }
+    }
+    vi.stubGlobal('XMLHttpRequest', FakeXhr)
+    try {
+      const transport = __test__.createXhrRangeTransport()
+      const { DownloadCancellation } = await import('../ranged-download')
+      const cancellation = new DownloadCancellation()
+      let caught: unknown
+      try {
+        await transport.getRange('https://cdn.npmmirror.com/x.tgz', 0, 1023, 8000, cancellation)
+      } catch (e) {
+        caught = e
+      }
+      expect(caught).toBeInstanceOf(Error)
+      expect(caught).not.toBeInstanceOf(DownloadCancelledError)
+      expect((caught as Error).message).toMatch(/HTTP 404/)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
+
 function makeServe(buf: Uint8Array, start: number, end: number): NpmRangeResponse {
   const realEnd = Math.min(end, buf.byteLength - 1)
   if (start < 0 || start > realEnd) throw new Error(`bad range ${start}-${end}`)
