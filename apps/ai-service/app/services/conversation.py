@@ -215,6 +215,13 @@ _ARTIFACT_DELIVERY_RE = re.compile(
     r"[^。；\n]{0,24}(?:文档|报告|简报|周报|纪要|邮件|计划|清单|表格|sheet|slides|演示稿?|幻灯片|ppt|网页|html))",
     re.IGNORECASE,
 )
+# create_artifact 交付校验类错误属于模型可修正的入参问题（标题串题/占位符/缺列名/
+# 缺章节/页数不足），应让模型按错误详情修正后立即重试，而不是当成最终失败回给用户。
+_ARTIFACT_RETRYABLE_ERROR_CODES = frozenset({
+    "DELIVERY_IDENTITY_MISMATCH",
+    "DELIVERY_CHECKLIST_MISSING",
+    "DELIVERY_STRUCTURE_INVALID",
+})
 # 用户只要求删除前预检（precheck_delete）时，模型常在清单类只读工具里多轮打转，
 # 预算耗尽还没调到真正的预检动作；第一轮回执后直接把它收口到 precheck_delete。
 _PRECHECK_DELETE_RE = re.compile(
@@ -3134,7 +3141,11 @@ class ConversationService:
                 guidance = (
                     "你是一个能调用工具的 AI 助手。调用工具后,务必检查返回结果中的 ok 字段:\n"
                     "- ok=true:工具执行成功,可以告诉用户已完成\n"
-                    "- ok=false:工具执行失败,必须如实告知用户失败原因"
+                    "- ok=false:工具执行失败,先看 errorCode/message。若是 create_artifact 的"
+                    "标题/内容/结构校验类错误（DELIVERY_IDENTITY_MISMATCH、"
+                    "DELIVERY_CHECKLIST_MISSING、DELIVERY_STRUCTURE_INVALID），属于可修正的"
+                    "参数问题，必须按提示修正标题/正文/结构后立即重试 create_artifact，不要"
+                    "先向用户报失败；其他错误或重试后仍失败时，必须如实告知用户失败原因"
                     "(包括 errorCode/error 字段),"
                     "禁止声称已完成或成功\n"
                     "常见失败场景:TARGET_NOT_CONNECTED(浏览器扩展/桌面端/Web 前端未连接)、"
@@ -3395,12 +3406,32 @@ class ConversationService:
                         artifact_text_retry += 1
                         forced_tool_choice = "required"
                         messages.append({"role": "assistant", "content": content})
+                        last_failed_artifact = next(
+                            (
+                                tc
+                                for tc in reversed(tool_calls)
+                                if tc.tool == "create_artifact" and not tc.ok
+                            ),
+                            None,
+                        )
+                        failed_hint = ""
+                        if last_failed_artifact is not None:
+                            failed_code, failed_msg = _extract_tool_error(
+                                last_failed_artifact.result
+                            )
+                            failed_hint = (
+                                f"上一次 create_artifact 校验未通过（{failed_code}：{failed_msg}），"
+                                "必须按该错误修正标题/正文/结构后重新调用，"
+                            )
                         messages.append({
                             "role": "user",
                             "content": (
                                 "用户要的是文件/表格/演示交付物，不是聊天文字。"
+                                f"{failed_hint}"
                                 "现在必须调用 create_artifact"
                                 f"（kind=\"{artifact_kind_hint}\"）把内容落成产物，"
+                                "标题严格沿用用户原话指定标题，正文逐项覆盖用户要求的"
+                                "列名、行数、页数、章节和关键词；"
                                 "不要再用文字作答，也不要再调只读查询工具。"
                             ),
                         })
@@ -3711,6 +3742,18 @@ class ConversationService:
                             )
                         elif err_code == "IDENTITY_REQUIRED":
                             steer = "Tell the user the request had no identifiable user and to sign in again."
+                        elif (
+                            tool_name == "create_artifact"
+                            and err_code in _ARTIFACT_RETRYABLE_ERROR_CODES
+                        ):
+                            steer = (
+                                "This is a correctable delivery validation error. Do NOT tell the user "
+                                "it failed and do NOT stop. Next round you MUST call create_artifact "
+                                f'(kind="{artifact_kind_hint}") again with corrected parameters: use the '
+                                "exact title from the user request, and make the complete content cover "
+                                "every column name, row count, page count, section and required keyword "
+                                "from the user's original message."
+                            )
                         else:
                             steer = (
                                 "Tell the user it failed and quote the errorCode verbatim; "
@@ -4056,8 +4099,29 @@ class ConversationService:
                     artifact_done = any(
                         tc.tool == "create_artifact" and tc.ok for tc in tool_calls
                     )
+                    retryable_artifact_failure = any(
+                        name == "create_artifact"
+                        and not bool(exec_result.get("ok"))
+                        and _extract_tool_error(exec_result)[0]
+                        in _ARTIFACT_RETRYABLE_ERROR_CODES
+                        for _, name, _, exec_result, _ in round_exec
+                    )
                     if not artifact_done:
-                        if duplicate_read_round:
+                        if retryable_artifact_failure:
+                            messages.append({
+                                "role": "user",
+                                "content": (
+                                    "上一轮 create_artifact 未落盘：交付校验未通过（错误详情见"
+                                    "上一条工具消息）。这不是最终结果，不要向用户报失败或只写"
+                                    "错误说明。下一轮必须再次调用 create_artifact"
+                                    f"（kind=\"{artifact_kind_hint}\"）：标题严格使用用户原话"
+                                    "里的指定标题，正文逐项覆盖用户明确给出的列名、行数、页数、"
+                                    "章节和关键词，完整重新生成后再提交。"
+                                ),
+                            })
+                            forced_tool_choice = "required"
+                            artifact_steered = True
+                        elif duplicate_read_round:
                             messages.append({
                                 "role": "user",
                                 "content": (

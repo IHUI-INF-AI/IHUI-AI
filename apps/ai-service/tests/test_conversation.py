@@ -1169,6 +1169,114 @@ async def test_master_artifact_delivery_forces_create_artifact_when_model_only_r
 
 
 @pytest.mark.asyncio
+async def test_master_artifact_validation_failure_forces_corrected_retry(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """create_artifact 标题串题被校验拦截后，必须要求模型修正标题重试，而不是把失败当最终答复。"""
+    from app.core.llm_gateway import llm_gateway
+    from app.services.mcp_server import mcp_server
+
+    calls: list[dict] = []
+    artifact_calls = 0
+
+    async def fake_call_tool(
+        name, arguments=None, *, user_role=0, user_id=None, session_id=None
+    ):
+        nonlocal artifact_calls
+        if name == "create_artifact":
+            artifact_calls += 1
+            title = str((arguments or {}).get("title") or "")
+            if "十二月值班表" not in title:
+                return {
+                    "ok": False,
+                    "errorCode": "DELIVERY_IDENTITY_MISMATCH",
+                    "message": "交付物标题与用户指定不符：标题必须包含「十二月值班表」",
+                }
+            return {
+                "ok": True,
+                "artifact": {
+                    "artifact_id": "11111111-1111-1111-1111-111111111111",
+                    "kind": "sheet",
+                    "title": title,
+                },
+            }
+        return {"ok": True, "data": {}}
+
+    async def fake_complete(messages, model=None, **kwargs):
+        calls.append({"tool_choice": kwargs.get("tool_choice"), "messages": list(messages)})
+        seq = len(calls)
+        if seq == 1:
+            return {
+                "content": "",
+                "model": "stub",
+                "stub": True,
+                "tool_calls": [{
+                    "id": "call_bad",
+                    "type": "function",
+                    "function": {
+                        "name": "create_artifact",
+                        "arguments": json.dumps({
+                            "kind": "sheet",
+                            "title": "运行汇总表",
+                            "content": json.dumps(
+                                {"columns": ["日期", "姓名", "班次"], "rows": [["12月1日", "张三", "白班"]]},
+                                ensure_ascii=False,
+                            ),
+                            "message_id": "master-output",
+                        }, ensure_ascii=False),
+                    },
+                }],
+            }
+        if seq == 2:
+            assert kwargs.get("tool_choice") == "required"
+            assert any(
+                m.get("role") == "user" and "交付校验未通过" in str(m.get("content"))
+                for m in messages
+            )
+            return {
+                "content": "",
+                "model": "stub",
+                "stub": True,
+                "tool_calls": [{
+                    "id": "call_good",
+                    "type": "function",
+                    "function": {
+                        "name": "create_artifact",
+                        "arguments": json.dumps({
+                            "kind": "sheet",
+                            "title": "十二月值班表",
+                            "content": json.dumps(
+                                {"columns": ["日期", "姓名", "班次"], "rows": [["12月1日", "张三", "白班"]]},
+                                ensure_ascii=False,
+                            ),
+                            "message_id": "master-output",
+                        }, ensure_ascii=False),
+                    },
+                }],
+            }
+        return {
+            "content": "已生成《十二月值班表》。",
+            "model": "stub",
+            "stub": True,
+        }
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call_tool)
+    monkeypatch.setattr(llm_gateway, "complete", fake_complete)
+    svc = ConversationService()
+    result = await svc.chat(
+        user_input="请用 sheet 交付物做一份 2026 年 12 月值班表，标题「十二月值班表」。直接生成交付物。",
+        session_id="artifact-validation-retry-session",
+        allowed_tools=["create_artifact"],
+        skip_intent=True,
+        max_iterations=4,
+        strict_tool_use=True,
+    )
+    assert artifact_calls == 2
+    assert [tc.ok for tc in result.tool_calls if tc.tool == "create_artifact"] == [False, True]
+    assert "已生成《十二月值班表》" in result.final_response
+
+
+@pytest.mark.asyncio
 async def test_master_precheck_delete_auto_runs_precheck_after_list(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
