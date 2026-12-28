@@ -583,7 +583,6 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     expect(DIALOG).toContain('workspaceBound.clientHeight - 24')
     expect(DIALOG).toContain('el.offsetWidth')
     expect(DIALOG).toContain('el.offsetHeight')
-    expect(DIALOG).toContain("overflowY === 'visible'")
     expect(DIALOG).toContain('portalHost !== document.body')
     expect(DIALOG).toContain('portalHost !== document.documentElement')
     expect(DIALOG).toContain('new ResizeObserver(measure)')
@@ -1013,6 +1012,15 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     expect(read('src/components/media/epub-preview.tsx')).toContain(
       'max-h-[min(72vh,100%)] min-h-0',
     )
+  })
+
+  it('51 共享弹窗在工作区宿主内高度超出时一律开启纵向滚动，不被 overflow-hidden 裁内容', () => {
+    const dialogSrc = readFileSync(
+      join(REPO_ROOT, 'packages', 'ui-react', 'src', 'components', 'dialog.tsx'),
+      'utf8',
+    )
+    expect(dialogSrc).toContain("const nextOverflowY = needH ? ('auto' as const) : undefined")
+    expect(dialogSrc).not.toContain("overflowY === 'visible'")
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
