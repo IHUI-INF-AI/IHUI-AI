@@ -56,6 +56,7 @@ vi.mock('../src/plugins/auth.js', () => ({
     request.jwtPayload = { userId: 'probe-user', roleId: 1 }
   },
   checkAuth: async () => true,
+  checkAuthOrInternalService: async () => true,
 }))
 vi.mock('../src/plugins/require-permission.js', () => ({
   isJwtSystemAdmin: (request: { jwtPayload?: { roleId?: number } }) => (request.jwtPayload?.roleId ?? 0) >= 1,
