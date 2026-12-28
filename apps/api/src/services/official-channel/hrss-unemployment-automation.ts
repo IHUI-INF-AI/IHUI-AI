@@ -254,7 +254,7 @@ export async function runHrssUnemploymentAutomationStatus(): Promise<HrssUnemplo
 
 export interface HrssUnemploymentMonitorEvent {
   at: string
-  type: 'state-changed' | 'payment-arrived'
+  type: 'state-changed' | 'stop-approved' | 'payment-arrived'
   message: string
 }
 
@@ -323,10 +323,14 @@ export async function runHrssUnemploymentMonitorOnce(): Promise<HrssUnemployment
     const at = status.checkedAt
     if (lastStatus) {
       if (lastStatus.nextAction !== status.nextAction) {
+        const stopApproved =
+          lastStatus.nextAction === 'WAIT_STOP_APPROVED' && status.nextAction === 'READY_TO_APPLY'
         monitorEvents.unshift({
           at,
-          type: 'state-changed',
-          message: `失业待遇巡检状态变更：${lastStatus.nextActionLabel} → ${status.nextActionLabel}`,
+          type: stopApproved ? 'stop-approved' : 'state-changed',
+          message: stopApproved
+            ? '单位停保审核已通过，官方失业金资格预检已通过，可以核对确认后一键申领失业保险金'
+            : `失业待遇巡检状态变更：${lastStatus.nextActionLabel} → ${status.nextActionLabel}`,
         })
       }
       const prevCount = lastStatus.records.totalPayments

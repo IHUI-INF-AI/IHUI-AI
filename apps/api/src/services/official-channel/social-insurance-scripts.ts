@@ -846,6 +846,9 @@ function unemploymentServiceDraft(serviceTitle: string): OfficialStep[] {
       optional: true,
     },
     { type: 'clickAnyText', texts: ['确认', '我知道了'], optional: true },
+    // 与人社其他个人事项一致：告知确认后可能仍停在“经办须知”步骤，需要再点一次“下一步”才进入申报表单
+    { type: 'waitForAnyText', texts: ['下一步', serviceTitle, '基本信息', '核对', '保存', '提交'], timeoutMs: 15000 },
+    { type: 'clickAnyText', texts: ['下一步'], optional: true },
     {
       type: 'waitFor',
       expression:
