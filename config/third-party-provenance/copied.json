@@ -299,6 +299,48 @@
       "modificationNote": "上游文件原样复制,未改代码;仅本仓补充 decode.d.ts 类型声明。",
       "attributionBoundary": "本条只覆盖 roots 列出的 7 个上游文件;同目录的 decode.d.ts、jxl-preview.ts 为本仓自研,不属上游。",
       "obligations": "Apache-2.0:随二进制与脚本保留 LICENSE 原文;升级 @jsquash/jxl 时同笔更新 version、roots 与许可 sha256+byteLength。"
+    },
+    {
+      "id": "djvu-rs-0.46.0",
+      "kind": "copied",
+      "name": "djvu-rs DjVu 解码器(纯 Rust WASM 标量 + SIMD128 变体)",
+      "purpose": "apps/web 的 DjVu 扫描文档像素预览:djvu-preview.ts 动态加载 djvu-codec/djvu_rs.js,按浏览器能力从 scalar/ 或 simd128/ 加载 djvu_rs_bg.wasm,把 DjVu 第 1 页分层像素渲染为 RGBA 画面并读取文本层(引用方:apps/web/src/lib/djvu-preview.ts、apps/web/src/lib/format-inspect.ts)。",
+      "upstream": {
+        "project": "djvu-rs",
+        "repository": "https://github.com/matyushkin/djvu-rs",
+        "acquisition": "取自 npm 包 djvu-rs@0.46.0 的 djvu_rs.js、djvu_rs.d.ts、scalar/djvu_rs.js、scalar/djvu_rs_bg.wasm、scalar/djvu_rs.d.ts、simd128/djvu_rs.js、simd128/djvu_rs_bg.wasm、simd128/djvu_rs.d.ts、LICENSE 与 THIRD_PARTY_NOTICES,原样复制到 apps/web/src/lib/djvu-codec/。",
+        "version": "0.46.0",
+        "gitRevision": null,
+        "gitRevisionNote": "取自 npm 发布包 djvu-rs@0.46.0,包内不携带上游 commit;本条以 npm 包版本为来源锚点。"
+      },
+      "license": {
+        "spdx": "MIT",
+        "texts": [
+          {
+            "form": "inRepo",
+            "inRepo": "apps/web/src/lib/djvu-codec/LICENSE",
+            "sha256": "9b634d974fb7ccacccc877fa6b36016eb48884b09732485d7ad92b6294699163",
+            "byteLength": 1071,
+            "note": "上游包随附 MIT 许可原文;THIRD_PARTY_NOTICES 另列 WASM 内静态链接的 36 个 Rust crate 许可声明。"
+          }
+        ]
+      },
+      "roots": [
+        "apps/web/src/lib/djvu-codec/djvu_rs.js",
+        "apps/web/src/lib/djvu-codec/djvu_rs.d.ts",
+        "apps/web/src/lib/djvu-codec/scalar/djvu_rs.js",
+        "apps/web/src/lib/djvu-codec/scalar/djvu_rs_bg.wasm",
+        "apps/web/src/lib/djvu-codec/scalar/djvu_rs.d.ts",
+        "apps/web/src/lib/djvu-codec/simd128/djvu_rs.js",
+        "apps/web/src/lib/djvu-codec/simd128/djvu_rs_bg.wasm",
+        "apps/web/src/lib/djvu-codec/simd128/djvu_rs.d.ts",
+        "apps/web/src/lib/djvu-codec/LICENSE",
+        "apps/web/src/lib/djvu-codec/THIRD_PARTY_NOTICES"
+      ],
+      "modification": "unmodified-copy",
+      "modificationNote": "上游文件原样复制,未改代码;djvu-preview.ts 为本仓自研,不属上游。",
+      "attributionBoundary": "本条只覆盖 roots 列出的 10 个上游文件;同目录的 djvu-preview.ts 为本仓自研,不属上游。",
+      "obligations": "MIT:随源码与二进制保留 LICENSE 与 THIRD_PARTY_NOTICES 原文;升级 djvu-rs 时同笔更新 version、roots 与许可 sha256+byteLength。"
     }
   ]
 }

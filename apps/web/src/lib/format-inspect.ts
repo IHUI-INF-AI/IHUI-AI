@@ -9,6 +9,7 @@
  * 只做结构解析与信息展示,不执行解码器代码、不写盘。
  */
 
+import { decodeDjvuPreview } from './djvu-preview'
 import { decodeExrRgba, parseExrHeader } from './exr-decoder'
 import { decompressDeflateBytes } from './stream-decompress'
 
@@ -359,7 +360,7 @@ function parseChm(bytes: Uint8Array): InspectResult {
   }
 }
 
-function parseDjvu(bytes: Uint8Array): InspectResult {
+async function parseDjvu(bytes: Uint8Array): Promise<InspectResult> {
   if (ascii(bytes, 0, 4) !== 'AT&T') throw new Error('不是有效的 DjVu 文档(缺少 AT&T 文件头)')
   const formType = ascii(bytes, 12, 4)
   const fields: InspectField[] = [
@@ -377,12 +378,40 @@ function parseDjvu(bytes: Uint8Array): InspectResult {
     fields.push({ label: '版本', value: `v${version}` })
     if (dpi > 0) fields.push({ label: '分辨率', value: `${dpi} DPI` })
   }
+  let image: InspectImage | undefined
+  let pixelSummary = '仅元数据（当前环境不支持浏览器画布解码）'
+  let pageCount: number | undefined
+  let textLength: number | undefined
+  try {
+    const decoded = await decodeDjvuPreview(bytes)
+    if (decoded) {
+      pageCount = decoded.pageCount
+      textLength = decoded.textLength
+      image = {
+        width: decoded.width,
+        height: decoded.height,
+        pixels: decoded.pixels,
+        note: decoded.note,
+      }
+      pixelSummary = `已解码（djvu-rs WASM 渲染第 1 页，${decoded.dpi} DPI 转 8 位显示）`
+    }
+  } catch (err) {
+    pixelSummary = err instanceof Error ? `解码失败：${err.message}` : '解码失败'
+  }
+  if (pageCount !== undefined) fields.push({ label: '页数', value: `${pageCount} 页` })
+  if (textLength !== undefined) {
+    fields.push({ label: '文本层', value: textLength > 0 ? `已检测到 ${textLength} 个字符` : '无' })
+  }
+  fields.push({ label: '像素预览', value: pixelSummary })
   return {
     kind: 'djvu',
     title: 'DjVu 扫描文档',
-    subtitle: '已解析 DjVu 容器与 INFO 页面信息；正文由分层像素编码组成',
+    subtitle: image
+      ? '已解析 DjVu 容器与 INFO 页面信息，并完成第 1 页像素渲染（djvu-rs WASM）'
+      : '已解析 DjVu 容器与 INFO 页面信息；正文由分层像素编码组成',
     fields,
     sections: [],
+    ...(image ? { image } : {}),
   }
 }
 function findAscii(b: Uint8Array, text: string, from: number): number {
