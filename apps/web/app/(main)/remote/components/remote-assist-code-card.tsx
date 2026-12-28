@@ -4,6 +4,7 @@
 'use client'
 
 import * as React from 'react'
+import { QRCodeSVG } from 'qrcode.react'
 import { fetchApi } from '@/lib/api'
 
 interface ActivePairCode {
@@ -87,24 +88,35 @@ export function RemoteAssistCodeCard({ show, tr }: RemoteAssistCodeCardProps) {
           {tr('assistCodeExpires', { sec: remaining })}
         </span>
       </div>
-      <div className="flex flex-wrap items-center gap-3">
-        <code
-          className="select-all rounded-lg border border-line-container-strong px-3 py-1.5 text-2xl font-semibold tracking-[0.3em]"
+      <div className="flex flex-wrap items-start gap-4">
+        <div
+          className="inline-flex shrink-0 rounded-lg border border-line-container bg-white p-2"
           aria-label={tr('assistCodeTitle')}
+          role="img"
         >
-          {active.code}
-        </code>
-        <button
-          type="button"
-          onClick={() => void copy()}
-          className="inline-flex items-center rounded-md border border-line-container-strong px-3 py-1 text-[length:inherit] hover:bg-black/5 dark:hover:bg-white/5"
-        >
-          {copied ? tr('assistCodeCopied') : tr('assistCodeCopy')}
-        </button>
+          <QRCodeSVG value={active.code} size={104} level="M" bgColor="#ffffff" fgColor="#111111" />
+        </div>
+        <div className="flex min-w-[200px] flex-1 flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-3">
+            <code
+              className="select-all rounded-lg border border-line-container-strong px-3 py-1.5 text-2xl font-semibold tracking-[0.3em]"
+              aria-label={tr('assistCodeTitle')}
+            >
+              {active.code}
+            </code>
+            <button
+              type="button"
+              onClick={() => void copy()}
+              className="inline-flex items-center rounded-md border border-line-container-strong px-3 py-1 text-[length:inherit] hover:bg-black/5 dark:hover:bg-white/5"
+            >
+              {copied ? tr('assistCodeCopied') : tr('assistCodeCopy')}
+            </button>
+          </div>
+          <p className="text-label leading-relaxed text-black/60 dark:text-white/60">
+            {tr('assistCodeDesc')}
+          </p>
+        </div>
       </div>
-      <p className="text-label leading-relaxed text-black/60 dark:text-white/60">
-        {tr('assistCodeDesc')}
-      </p>
     </section>
   )
 }

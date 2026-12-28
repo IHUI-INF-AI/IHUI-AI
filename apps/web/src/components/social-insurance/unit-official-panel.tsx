@@ -306,6 +306,22 @@ export function UnitOfficialPanel({
   const [benefitCatalog, setBenefitCatalog] = React.useState<
     Record<string, { available: boolean; officialTitle: string | null }>
   >({})
+  const [automationStatus, setAutomationStatus] = React.useState<{
+    ok: boolean
+    nextAction: string
+    nextActionLabel: string
+    canApply: boolean
+    sessionOk: boolean
+    precheck: { message: string }
+    records: { totalPayments: number; totalAmount: number; receiving: boolean }
+    progress: {
+      message: string
+      total: number
+      cases: Array<{ serialNo: string; itemName: string; statusLabel: string; startedAt: string | null }>
+    }
+    catalog: { availableCount: number; unavailableTitles: string[] }
+  } | null>(null)
+  const [automationLoading, setAutomationLoading] = React.useState(false)
   const [materials, setMaterials] = React.useState<File[]>([])
   const [fileInputKey, setFileInputKey] = React.useState(0)
   const requestId = React.useRef(0)
@@ -739,6 +755,36 @@ export function UnitOfficialPanel({
     }
   }
 
+  const runAutomationCheck = async () => {
+    if (automationLoading) return
+    setAutomationLoading(true)
+    try {
+      const res = await api<{
+        ok: boolean
+        nextAction: string
+        nextActionLabel: string
+        canApply: boolean
+        sessionOk: boolean
+        precheck: { message: string }
+        records: { totalPayments: number; totalAmount: number; receiving: boolean }
+        progress: {
+          message: string
+          total: number
+          cases: Array<{ serialNo: string; itemName: string; statusLabel: string; startedAt: string | null }>
+        }
+        catalog: { availableCount: number; unavailableTitles: string[] }
+      }>(`${OFFICIAL}/unemployment/automation/status`)
+      setAutomationStatus(res)
+      if (res.nextAction === 'READY_TO_APPLY') toast.success(res.nextActionLabel)
+      else if (res.nextAction === 'WAIT_STOP_APPROVED' || res.nextAction === 'RECEIVING') toast.info(res.nextActionLabel)
+      else toast.error(res.nextActionLabel)
+    } catch (err) {
+      toast.error(toFriendlyOr(err, '失业待遇一键巡检失败'))
+    } finally {
+      setAutomationLoading(false)
+    }
+  }
+
   const createAndRunBenefit = async (jobType: string, label: string) => {
     if (busyKey || !period) return
     setBusyKey(jobType)
@@ -1134,6 +1180,13 @@ export function UnitOfficialPanel({
               })}
             </NativeSelect>
           </label>
+          <Button
+            size="sm"
+            disabled={automationLoading || busyKey !== null}
+            onClick={() => void runAutomationCheck()}
+          >
+            {automationLoading ? '一键巡检中…' : '一键巡检'}
+          </Button>
           {benefitJobType === 'unemployment_benefit' ? (
             <Button
               size="sm"
@@ -1176,6 +1229,32 @@ export function UnitOfficialPanel({
           {selectedBenefit.hint}
           {selectedBenefitUnavailable ? '（官方个人网厅当前未开放此事项，暂不能在线办理）' : ''}
         </p>
+        {automationStatus ? (
+          <div className="mt-2 rounded-md border border-line-divider p-3 text-label">
+            <div className={automationStatus.canApply ? 'text-success' : 'text-foreground'}>
+              一键巡检：{automationStatus.nextActionLabel}
+            </div>
+            <div className="mt-1 text-muted-foreground">
+              个人登录态：{automationStatus.sessionOk ? '有效' : '需重新登录'}；官方可办事项：
+              {automationStatus.catalog.availableCount} 项；历史到账：{automationStatus.records.totalPayments} 笔共{' '}
+              {automationStatus.records.totalAmount.toFixed(2)} 元；个人办件：{automationStatus.progress.total} 条
+            </div>
+            {automationStatus.canApply ? (
+              <div className="mt-2">
+                <Button
+                  size="sm"
+                  disabled={busyKey !== null || !period}
+                  onClick={() => {
+                    setBenefitJobType('unemployment_benefit')
+                    setBenefitConfirmOpen(true)
+                  }}
+                >
+                  一键办理失业保险金申领
+                </Button>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
         {benefitPrecheck ? (
           <p
             className={`mt-1 text-label ${
