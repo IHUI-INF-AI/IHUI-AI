@@ -1236,3 +1236,27 @@ egister_all() 前过 should_register_system_links() 闸门。
 - 全新 profile 启动后立即(主窗尚未显示、初始化未落定)点第一条外链仍可能等主窗初始化,本次观察到 2548ms(其中主窗首次 show 800ms+);待主窗落定/常驻热态后,后续外链已稳定 19~118ms。改善这一段需进一步改主窗首次显示关键路径。
 - 墙钟样本含 \`Start-Process\` 拉起根 Launcher 的进程创建开销,并非应用内部精确计时;本轮不宣称所有负载/所有状态下恒定毫秒级。
 - 验收完毕已停止测试用正式版进程与根 Launcher、停止探针、删除测试生成的 \`%LOCALAPPDATA%\com.ihui.desktop\builtin-browser-profile\`;未污染生产数据。
+
+
+## 外链唤起二十一压(主窗几何单一落定 + fit/clip 幂等:削掉启动期重复 SetWindowPos / 整窗重绘)(2026-12-29)
+
+**问题**:二十压把热态后续外链压到 19~118ms 后,启动后首次亮窗/首条外链仍出现 2548ms / 1199ms(主窗首次 ShowWindow 800ms+)。启动日志核实:Windows 主窗无持久化窗口状态时,`restore_window_state` 先走 `adapt_window_to_screen` 自适应推导并起 1.5s 延时二次自适应线程,setup 随后又用 `fit_main_to_work_area` 铺满可用区;之后 2s/6s/9s/10s 多枚兜底线程反复调用 `fit_main_to_work_area` + `clip_main_to_client`:旧 `fit_main_to_work_area` 每次走 Tauri 阻塞 getter(hwnd/scale_factor)、`unmaximize()`、无条件 `SetWindowPos`;旧 `clip_main_to_client` 在非最大化态无条件 `SetWindowRgn(None)` + `RedrawWindow(RDW_FRAME|RDW_INVALIDATE|RDW_UPDATENOW|RDW_ALLCHILDREN)` 强制整窗同步重绘。这些重复几何写入/重绘在首次亮窗与首条外链导航时争抢主线程,造成首次 ShowWindow 约 800ms、热链尾延迟抖动。
+
+**结构性改动(`apps/desktop/src-tauri/src/lib.rs`)**:
+- **启动几何单一来源**:`restore_window_state` 无持久化记录分支在 Windows `main` 上跳过 `adapt_window_to_screen` 自适应推导与 1.5s 延时二次自适应,日志明确记录“Windows 主窗几何交由可用区铺满单一落定:跳过自适应推导与延时二次自适应”;非 Windows 与 admin 窗口维持原逻辑,冷启动引导分支不变。
+- **fit 去掉阻塞 getter 与重复 SetWindowPos**:`fit_main_to_work_area` 直接用缓存的 `MAIN_HWND`(缺失才回退一次 `win.hwnd()`),用 Win32 `GetAncestor(GA_ROOT)` + `GetDpiForWindow` 计算缩放;仅 `IsZoomed` 时 `ShowWindow(SW_RESTORE)`;`fit_root_hwnd_to_work_area` 先 `GetWindowRect` 与目标可用区比对,已贴合直接返回,不再重复 `SetWindowPos`。
+- **clip 幂等**:`clip_main_to_client` 非最大化态先用临时 region + `GetWindowRgn` 探测;窗口当前没有任何区域(`RGN_ERROR`)直接返回;确实有裁剪区才清区域并重绘;探针创建失败仍走原路径清一次,不因探针失败漏清。
+
+**devx 隔离实测(`com.ihui.desktop.devx`,干净 EBWebView + dock-profile,探针 127.0.0.1:18767)**:
+- 修复后启动隐藏常驻,预暖完成 1529ms;启动后 3.3s 发首条外链,墙钟 **1432ms**,分段显示 `show=889ms / bring=132ms / total=1034ms`(首次 `ShowWindow` 仍占约 0.9s,是当前剩余主瓶颈);紧接 3 条热链墙钟 **93 / 94 / 81ms**,全部走“标签 N 接管外链预暖控制器导航”,无现场冷建控制器。
+- 启动日志验证几何收敛生效:无“延时二次自适应”日志,`[layout]` 仅在 setup 出现一次,2s/6s/9s/10s 兜底线程不再产生重复 `[layout]` / `[clip]` 整窗重绘;热链 `原生前景分段 show=0 bring=4~6ms total=12~19ms`。
+- 测试中确认并规避了一项污染源:主窗 WebView2 的 localStorage 会在主页面首次加载后恢复上次浏览器标签,若不清干净主 profile 会重放旧探针标签并在测试中新建宿位;本轮样本前同时原子重命名 `EBWebView` 与 `dock-profile`,并清空 `url-inbox`,确保 4 条外链全部命中预暖接管。
+- 真实窗口截图:`docs/benchmark-evidence/2026-12/desktop-external-url-layout-single-source21-devx-2026-12-29.png`(顶栏「首页/浏览器」、4 个 `cb-probe` 标签、当前地址 `http://127.0.0.1:18767/probe?tag=p21m-4-1798493508003`、探针绿色 HIT `p21m-4-1798493508003`,停靠位置正常无漂移)。
+
+**正式版构建与部署**:
+- 正式标识 `com.ihui.desktop`、版本 `1.41.0` 构建成功(`ihui-desktop.exe` 28,812,288 字节,SHA256 `49DF6B72130BE4A9A0F44C9BB1494F3D2B40CA3D623D4D1BCC1F7504C892F324`);部署到 `D:\software\智汇AI\versions\1.41.0\ihui-app.exe`;生产 `state.json` 已备份为 `state.json.bak-20261229-before-layout21` 后更新为 `current=1.41.0 / previous=1.40.9 / pending=null`(保留原 `fail_count=0` / `last_good_at` / `bad=null`)。
+- **未触碰李总正在使用的正式客户端**:部署时生产 `1.40.9` 实例(由根 Launcher 带 `--ihui-url` 拉起)正在处理 WorkBuddy 登录授权,全程未停止/重启/转发调用该实例,也未改动其 `%LOCALAPPDATA%\com.ihui.desktop` 数据;新版本已就位,下一次正常启动自动落到 `1.41.0`。
+
+**边界与未宣称项**:
+- 首次隐藏态亮窗的 `ShowWindow` 仍耗时约 0.89s,首条外链总墙钟 1432ms,未达到毫秒级;该段与主线程启动初始化/窗口首次展示强相关,是后续继续压的首个目标。
+- 本轮 devx 热链 81~94ms,接近二十压正式版 19~118ms 区间;由于未重启生产客户端,21 压正式版尚未做生产实机读数,不宣称生产复测已完成;表格与读数仅来自 devx 独立标识真实进程。
