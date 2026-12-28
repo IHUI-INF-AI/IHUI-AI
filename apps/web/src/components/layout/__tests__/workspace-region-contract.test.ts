@@ -1314,5 +1314,18 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     expect(pptx).not.toContain("'fixed inset-0 z-[10000] flex flex-col bg-black text-white'")
     expect(pptx).toContain("workspaceContainer ? 'z-modal' : 'z-[10000]'")
   })
+
+  it('67 工作区级吸顶导航统一使用 z-sticky 语义层级', () => {
+    const tabs = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'layout', 'admin-workspace-tabs.tsx'),
+      'utf8',
+    )
+    expect(tabs).toContain('sticky top-0 z-sticky p-sm')
+    const frame = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'layout', 'workspace-frame.tsx'),
+      'utf8',
+    )
+    expect(frame).toContain('sticky top-0 z-sticky backdrop-blur')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
