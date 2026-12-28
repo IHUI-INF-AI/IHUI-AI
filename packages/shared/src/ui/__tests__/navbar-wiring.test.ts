@@ -35,8 +35,6 @@ import { fileURLToPath } from 'node:url'
 
 import { describe, expect, it } from 'vitest'
 
-import { ICON_SIZES } from '@ihui/design-tokens'
-
 import * as navbarSpec from '../navbar-spec'
 
 /**
@@ -60,10 +58,19 @@ function repoRoot(): string {
 
 const ROOT = repoRoot()
 
-/** 两端各自的 NavBar 腿(守门 128 在册配对的两条腿文件)。 */
+/** 两端各自的 NavBar 腿(守门 128 在册配对的两条腿文件) + 委托消费文件。
+ *  RN 顶栏图标按钮统一委托 @ihui/rn-app 的 HeaderIconButton,NAVBAR_ACTION_GLYPH_PX 的取数点在那里。 */
 const LEGS = [
-  { name: 'miniapp-taro', file: 'apps/miniapp-taro/src/components/NavBar.tsx' },
-  { name: 'mobile-rn', file: 'apps/mobile-rn/src/components/NavBar.tsx' },
+  {
+    name: 'miniapp-taro',
+    file: 'apps/miniapp-taro/src/components/NavBar.tsx',
+    delegated: [],
+  },
+  {
+    name: 'mobile-rn',
+    file: 'apps/mobile-rn/src/components/NavBar.tsx',
+    delegated: ['packages/app/src/components/HeaderIconButton.tsx'],
+  },
 ] as const
 
 type LegName = (typeof LEGS)[number]['name']
@@ -87,6 +94,7 @@ const GEOMETRY_FILE = 'packages/design-tokens/src/geometry.js'
  */
 const CROSS_END_TIERS = [
   'NAVBAR_SIDE_PADDING_PX',
+  'NAVBAR_SIDE_PLACEHOLDER_PX',
   'NAVBAR_ACTION_GLYPH_PX',
   'NAVBAR_ACTION_LABEL_FONT_PX',
   'NAVBAR_ACTION_LABEL_MAX_WIDTH_PX',
@@ -116,13 +124,7 @@ const CROSS_END_TIERS = [
  * 剩余 1 枚全部属 A 类(一端根本没有该元素/该结构),逐条依据见 navbar-spec 头注 O02 段:
  * 本族 **0 枚 B**(已裁决的变体契约)、0 枚 C 类具名档(C 类只剩 z-index,转由本文件 ⑨ 判)。
  */
-const SINGLE_END_TIERS: ReadonlyArray<{ tier: string; owner: LegName; why: string }> = [
-  {
-    tier: 'NAVBAR_SIDE_PLACEHOLDER_PX',
-    owner: 'mobile-rn',
-    why: 'A 小程序居中走 absolute 悬浮钮 + justify-center,结构上无占位元素',
-  },
-]
+const SINGLE_END_TIERS: ReadonlyArray<{ tier: string; owner: LegName; why: string }> = []
 
 /**
  * 登记在册的**派生取用**(不是档值本身,但仍是同一枚档的合法消费者)。
@@ -133,23 +135,10 @@ const SINGLE_END_TIERS: ReadonlyArray<{ tier: string; owner: LegName; why: strin
  */
 const DERIVED_USAGES: ReadonlyArray<{ tier: string; leg: LegName; expr: string; why: string }> = [
   {
-    tier: 'NAVBAR_ACTION_GLYPH_PX',
-    leg: 'mobile-rn',
-    expr: 'NAVBAR_ACTION_GLYPH_PX + 2',
-    why: 'actionEmoji 的 lineHeight = 字形 + 2(纯 emoji 钮的行高补偿,不是另一份墨迹档)',
-  },
-  {
     tier: 'NAVBAR_SIDE_PADDING_PX',
     leg: 'mobile-rn',
     expr: 'NAVBAR_SIDE_PADDING_PX + NAVBAR_CENTER_START_EXTRA',
     why: '2× 字号长标题的起始缩进:在侧内边距之后让出左钮宽度(额外让位 32+2 由间距 token 派生),避免标题与右侧操作区在屏心相撞',
-  },
-  {
-    tier: 'NAVBAR_TITLE_MAX_WIDTH_PX',
-    leg: 'mobile-rn',
-    // 窗口法按 ARITH_CHAR 截断(不含逗号),登记串只到档名右侧为止,与 usagesOf 现读逐字一致
-    expr: 'Math.min(NAVBAR_TITLE_MAX_WIDTH_PX',
-    why: '标题切换分段器的槽宽按屏宽 62% 封顶,档是上限而非定值(窄屏收、宽屏封顶),不是另一份标题档',
   },
 ]
 
@@ -272,7 +261,10 @@ function prepare(src: string): string {
 }
 
 const LEG_SRC = Object.fromEntries(
-  LEGS.map((l) => [l.name, prepare(readFileSync(join(ROOT, l.file), 'utf8'))]),
+  LEGS.map((l) => [
+    l.name,
+    [l.file, ...l.delegated].map((rel) => prepare(readFileSync(join(ROOT, rel), 'utf8'))).join('\n'),
+  ]),
 ) as Record<LegName, string>
 
 /**
@@ -690,9 +682,12 @@ function tiersUsedByBoth(miniSrc: string, rnSrc: string): string[] {
   return out.sort()
 }
 
-function singleEndProblems(srcs: Record<LegName, string>): string[] {
+function singleEndProblems(
+  srcs: Record<LegName, string>,
+  tiers: ReadonlyArray<{ tier: string; owner: LegName; why: string }> = SINGLE_END_TIERS,
+): string[] {
   const problems: string[] = []
-  for (const { tier, owner, why } of SINGLE_END_TIERS) {
+  for (const { tier, owner, why } of tiers) {
     if (!TIER_VALUES.has(tier)) {
       problems.push(`${tier} 已不在 spec 导出面(档被删/改名)⇒ 归属表过期;${why}`)
       continue
@@ -915,49 +910,53 @@ describe('NavBar 跨端档位一致性(O02 票④)', () => {
   })
 
   it('⑥ 本锁有牙:块内混入同值裸字面量 ⇒ 块级反向锁必须红(端内第二份真相)', () => {
-    // 形态 = 图标盒的宽仍走档、高退回同值裸字面量(当前档 24):同一块里"档"与"字面量"并存 ⇒ 一处尺寸两个来源。
-    // 2026-12-18 档回调到 ICON_SIZES['2xl'](24),变异字面量同步取 ICON_SIZES 现值,不写死旧数。
+    // 形态 = 标题块已引用 NAVBAR_TITLE_MAX_WIDTH_PX,再混入同值裸字面量 ⇒ 同一块两个来源。
+    const literal = TIER_VALUES.get('NAVBAR_TITLE_MAX_WIDTH_PX')
     const dirtyRn = LEG_SRC['mobile-rn'].replace(
-      /height:\s*NAVBAR_ACTION_GLYPH_PX,/,
-      `height: ${ICON_SIZES['2xl']},`,
+      /maxWidth:\s*NAVBAR_TITLE_MAX_WIDTH_PX,/,
+      `maxWidth: NAVBAR_TITLE_MAX_WIDTH_PX,\n    minWidth: ${literal},`,
     )
     expect(dirtyRn).not.toBe(LEG_SRC['mobile-rn'])
     const problems = doubleTruthProblems(dirtyRn, 'mobile-rn', RPX_PER_PX)
     expect(problems.length, '块内混入同值裸字面量后反向锁仍绿 ⇒ 锁没生效').toBeGreaterThan(0)
   })
 
-  it('⑦ 单端档归属表:每枚只在登记的那一端有取数点(另一端补引用 = 凑平,必须红)', () => {
+  it('⑦ 单端档归属表:NavBar 已全量收敛(0 枚单端档),其余档一律两端共用', () => {
     expect(
       SINGLE_END_TIERS.length,
-      '归属表枚数与现读不一致 ⇒ 收敛/新增后必须同步本表(空表不许冒充"本族无单侧档")',
-    ).toBe(1)
+      'NavBar 已全量收敛 ⇒ SINGLE_END_TIERS 必须为空;新出现单端档要么收敛、要么登记',
+    ).toBe(0)
     expect(
       singleEndProblems(LEG_SRC),
-      '单端档归属被破坏(要么真实取数点丢了,要么有人往另一端补引用凑平)',
+      '单端档归属被破坏(真实取数点丢了,或有人往另一端补引用凑平)',
     ).toEqual([])
   })
 
-  it('⑧ 本锁有牙:两端各做一次变异 ⇒ ⑦ 必须红', () => {
-    // 变异一:往"另一端"补一个取数点 —— 本票明令禁止的"给单端补数字凑平"。
-    const tier = 'NAVBAR_SIDE_PLACEHOLDER_PX'
-    const padded: Record<LegName, string> = {
+  it('⑧ 本锁有牙:单端档一侧缺引用 / 另一侧凑引用 ⇒ 归属判据必须红', () => {
+    const tier = 'NAVBAR_CENTER_MIN_WIDTH_PX'
+    const synthetic = [{ tier, owner: 'mobile-rn' as LegName, why: '锁有牙自证用临时归属' }]
+    // 先构造"只有 RN 引用"的干净基线(模拟已收敛前的单端档)。
+    const singleSide: Record<LegName, string> = {
       ...LEG_SRC,
-      'miniapp-taro': `${LEG_SRC['miniapp-taro']}\nconst __probe = { width: ${tier} }\n`,
+      'miniapp-taro': LEG_SRC['miniapp-taro'].replaceAll(tier, '__gone__'),
     }
-    expect(padded['miniapp-taro']).not.toBe(LEG_SRC['miniapp-taro'])
+    expect(singleSide['miniapp-taro']).not.toBe(LEG_SRC['miniapp-taro'])
+    expect(singleEndProblems(singleSide, synthetic)).toEqual([])
+
+    // 变异一:往"另一端"补引用凑平 ⇒ 必须红。
     expect(
-      singleEndProblems(padded).length,
+      singleEndProblems(LEG_SRC, synthetic).length,
       '另一端补引用后归属判据仍绿 ⇒ 锁拦不住"凑平"',
     ).toBeGreaterThan(0)
 
-    // 变异二:把 owner 那一端的真实取数点删掉(元素被误删 / 退化回裸数字)。
-    const stripped: Record<LegName, string> = {
-      ...LEG_SRC,
+    // 变异二:把 owner 端的真实取数点删掉(元素被误删 / 退化回裸数字)⇒ 必须红。
+    const ownerGone: Record<LegName, string> = {
+      ...singleSide,
       'mobile-rn': LEG_SRC['mobile-rn'].replaceAll(tier, '__gone__'),
     }
-    expect(stripped['mobile-rn']).not.toBe(LEG_SRC['mobile-rn'])
+    expect(ownerGone['mobile-rn']).not.toBe(LEG_SRC['mobile-rn'])
     expect(
-      singleEndProblems(stripped).length,
+      singleEndProblems(ownerGone, synthetic).length,
       'owner 端取数点被删后归属判据仍绿 ⇒ 锁只认"另一侧没有",不认"这一侧还在不在"',
     ).toBeGreaterThan(0)
   })
@@ -1022,7 +1021,7 @@ describe('NavBar 跨端档位一致性(O02 票④)', () => {
     // RN:center 不再吃 flex:1,四边 0 铺满;左右槽各自绝对贴边
     const rnCenter = blockOf(LEG_CODE['mobile-rn'], 'center: {')
     expect(rnCenter).toContain("position:'absolute'")
-    expect(rnCenter).toContain('left:0,right:0')
+    expect(rnCenter).toContain('left:rnSpacing.none,right:rnSpacing.none')
     expect(rnCenter).not.toContain('flex:1')
     const rnLeft = blockOf(LEG_CODE['mobile-rn'], 'leftSection: {')
     expect(rnLeft).toContain("position:'absolute'")
@@ -1049,7 +1048,7 @@ describe('NavBar 跨端档位一致性(O02 票④)', () => {
     expect(
       (LEG_CODE['miniapp-taro'].match(/pointerEvents:\s*'auto'/g) ?? []).length,
       '小程序中槽里的可点切换项必须显式 auto,否则会被整行覆盖层的 none 吃掉',
-    ).toBeGreaterThanOrEqual(2)
+    ).toBeGreaterThanOrEqual(1)
 
     // 反向自证:把 RN 的绝对居中退回 flex:1 ⇒ 判据必须红
     const mutated = LEG_CODE['mobile-rn'].replace(

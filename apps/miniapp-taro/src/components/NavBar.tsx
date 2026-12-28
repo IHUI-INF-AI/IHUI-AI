@@ -5,6 +5,7 @@
 import { useTt, t } from '@/i18n'
 
 import { View, Text, Image } from '@tarojs/components'
+import { useWindowDimensions } from 'react-native'
 
 import type { CSSProperties, ReactNode } from 'react'
 
@@ -14,11 +15,13 @@ import Taro from '@tarojs/taro'
 
 import type { AppIcon } from '@ihui/types'
 
-import { FONT_WEIGHTS, rnRadiusFor, TARO_RPX_PER_PX } from '@ihui/design-tokens'
+import { TARO_RPX_PER_PX } from '@ihui/design-tokens'
 
 import { dockSurface } from '@/constants/bar-surface'
+import { getTopBarMetrics } from '@/utils/system-info'
 
 import { useAppTheme } from '@/lib/theme'
+import { SegmentedTabs } from '@ihui/rn-app/components/common/SegmentedTabs'
 
 import {
   NAVBAR_ACTION_GLYPH_PX,
@@ -28,11 +31,13 @@ import {
   NAVBAR_ROW_HEIGHT_PX,
   NAVBAR_ROW_HEIGHT_SUBTITLE_PX,
   NAVBAR_SIDE_PADDING_PX,
+  NAVBAR_SIDE_PLACEHOLDER_PX,
   NAVBAR_SUBTITLE_FONT_PX,
   NAVBAR_SUBTITLE_MARGIN_TOP_PX,
   NAVBAR_TITLE_FONT_PX,
   NAVBAR_TITLE_MAX_WIDTH_PX,
   navbarActionBoxStyle,
+  navbarTitleSwitchWidth,
 } from '@ihui/shared/ui/navbar-spec'
 
 import { TAB_BAR_GAP_TOP_PX } from '@ihui/shared/ui/tab-bar-spec'
@@ -44,7 +49,7 @@ import { px, toUnit } from '@/utils/rpx'
 import BackChevron from '@/components/BackChevron'
 
 import { TAB_BAR_MARGIN_H } from '@/constants/tab-bar-metrics'
-import { Button } from '@ihui/ui-native'
+import { Button, CloseButton } from '@ihui/ui-native'
 
 /// 档位数字与盒子结构在 @ihui/shared/ui/navbar-spec(与 RN 端同表);本文件只做 rpx 换算 + 挂 Taro 原语。
 
@@ -64,15 +69,6 @@ const TITLE_STYLE = {
   display: 'inline-flex',
   alignItems: 'center',
   justifyContent: 'center',
-} as const
-/// 首页标题切换的两枚标签也不再各成底片,只保留点击区高度与间距(与 RN titleSwitchChip 同档)。
-const TITLE_SWITCH_CHIP_STYLE = {
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  height: toUnit(28),
-  padding: `0 ${toUnit(8)}`,
-  boxSizing: 'border-box',
 } as const
 /// 副标题档与 RN 端 `subtitle` 同表同值(字号 12 / 上距 2),颜色由调用方的 textColor 决定
 const SUBTITLE_STYLE = {
@@ -225,13 +221,10 @@ interface NavBarProps {
   onActiveNav?: (index: number) => void
 }
 
-/// 平台机制差异(waiver):状态栏占位与行高在小程序端由微信胶囊实测推导
-/// (menuButton.top / menuButton.height + 8),RN 端走 SafeAreaView + navbar-spec 行高档;
-/// 通道各端保留,可共享的几何档(字号、内边距、标题上下限、侧按钮盒子)已全部收进 navbar-spec。
-/// 返回命中块 36 **不在本文件取数** —— 它由 `<BackChevron>` 经 `backChevronBoxStyle`(唯一源
-/// `GEOMETRY_PX.tapBox`)自持,本组件只负责把它放进一个行高的 flex 容器里居中;此前本文件用 36 做
-/// `(navBarHeight - 36) / 2` 的算术 = 同一尺寸的第二个名字(守门 128 的 SL 正是这样报出来的)。
-const menuButton = Taro.getMenuButtonBoundingClientRect?.() || { top: 26, height: 32 }
+/// 平台机制差异:状态栏占位与行高在小程序端由微信胶囊实测推导
+/// (getTopBarMetrics 唯一出口:胶囊 API 不可用时按状态栏高度推算,组件不得再自写字面量),
+/// RN 端走 SafeAreaView + navbar-spec 行高档;可共享的几何档(字号、内边距、标题上下限、侧按钮盒子)
+/// 已全部收进 navbar-spec。返回命中块 36 由 `<BackChevron>` 经 `backChevronBoxStyle` 自持。
 
 export default function NavBar({
   title = '',
@@ -264,6 +257,8 @@ export default function NavBar({
 }: NavBarProps) {
   const tt = useTt()
   const { resolved } = useAppTheme()
+  const { width: viewportWidth } = useWindowDimensions()
+  const { menuButton } = getTopBarMetrics()
   const barSurface = dockSurface(resolved)
   /// 2026-11-24 顶栏与 RN `NavChrome` 全量同形:外框只做定位,不铺色;玻璃面只铺导航行,
   /// 左右留边取底栏同一枚(TAB_BAR_MARGIN_H = RN marginHorizontal),顶部留 6px 呼吸
@@ -373,11 +368,9 @@ export default function NavBar({
           </>
         }
         centerClassName={
-          onActiveNav
-            ? 'flex items-center justify-center gap-[40rpx]'
-            : subtitle
-              ? 'flex flex-col items-center justify-center'
-              : 'flex items-center justify-center'
+          subtitle
+            ? 'flex flex-col items-center justify-center'
+            : 'flex items-center justify-center'
         }
         centerStyle={{
           ...CENTER_STYLE,
@@ -392,47 +385,25 @@ export default function NavBar({
         }}
         center={
           onActiveNav ? (
-            <>
-              {/* 中间:标题切换(每日资讯/排行榜) */}
-              <View
-                style={{ pointerEvents: 'auto', ...TITLE_SWITCH_CHIP_STYLE }}
-                onClick={() => onActiveNav(0)}
-                hoverClass="opacity-60"
-              >
-                <Text
-                  style={{
-                    color:
-                      activeTitleIndex === 0
-                        ? 'var(--color-primary)'
-                        : 'var(--color-muted-foreground)',
-                    fontSize: TITLE_FONT,
-                    fontWeight:
-                      activeTitleIndex === 0 ? FONT_WEIGHTS.semibold : FONT_WEIGHTS.regular,
-                  }}
-                >
-                  {tt('NavBar.text1', '每日资讯')}
-                </Text>
-              </View>
-              <View
-                style={{ pointerEvents: 'auto', ...TITLE_SWITCH_CHIP_STYLE }}
-                onClick={() => onActiveNav(1)}
-                hoverClass="opacity-60"
-              >
-                <Text
-                  style={{
-                    color:
-                      activeTitleIndex === 1
-                        ? 'var(--color-primary)'
-                        : 'var(--color-muted-foreground)',
-                    fontSize: TITLE_FONT,
-                    fontWeight:
-                      activeTitleIndex === 1 ? FONT_WEIGHTS.semibold : FONT_WEIGHTS.regular,
-                  }}
-                >
-                  {tt('ranking.title', '排行榜')}
-                </Text>
-              </View>
-            </>
+            // 中间:标题切换与 RN 端渲染同一份共享 <SegmentedTabs>,不再各画一套文字页签。
+            // weapp 覆盖层子项必须显式 pointerEvents:'auto' 才能收到点击。
+            <View
+              style={{
+                pointerEvents: 'auto',
+                width: toUnit(navbarTitleSwitchWidth(viewportWidth)),
+              }}
+            >
+              <SegmentedTabs
+                colorScheme={resolved}
+                items={[
+                  { id: '0', label: tt('NavBar.text1', '每日资讯') },
+                  { id: '1', label: tt('ranking.title', '排行榜') },
+                ]}
+                value={String(activeTitleIndex)}
+                onChange={(id) => onActiveNav(id === '1' ? 1 : 0)}
+                testID="navbar-title-switch"
+              />
+            </View>
           ) : undefined
         }
         title={title}
@@ -505,17 +476,10 @@ export default function NavBar({
             ) : null}
             {onJoinClick ? (
               <Button
-                variant="bare"
+                variant="secondary"
+                size="touch"
                 className="flex flex-shrink-0 items-center justify-center"
-                style={{
-                  // 侧按钮盒档(最小宽 + 定高)与同行图标钮、RN 的 actionBtn 同一份 spec 盒子;
-                  // 原端内自写 height: rpx(48)=24px 是本文件里第二枚按钮盒档,收口到 spec 的 32。
-                  ...ACTION_BOX_STYLE,
-                  padding: '0 16rpx',
-                  border: '2rpx solid var(--color-line-selected)',
-                  borderRadius: rnRadiusFor.control,
-                  background: 'var(--color-card)',
-                }}
+                style={{ minWidth: toUnit(NAVBAR_SIDE_PLACEHOLDER_PX) }}
                 onClick={onJoinClick}
                 hoverClass="opacity-60"
                 ariaRole="button"
@@ -533,8 +497,12 @@ export default function NavBar({
         trailing={
           notification ? (
             <View
-              className="flex items-center justify-between px-[32rpx] py-[16rpx]"
-              style={{ backgroundColor: 'var(--color-notification-bg)' }}
+              className="flex items-center justify-between py-[16rpx]"
+              style={{
+                backgroundColor: 'var(--color-notification-bg)',
+                paddingLeft: toUnit(NAVBAR_SIDE_PADDING_PX),
+                paddingRight: toUnit(NAVBAR_SIDE_PADDING_PX),
+              }}
             >
               <Text
                 className="flex-1 truncate text-label"
@@ -542,16 +510,12 @@ export default function NavBar({
               >
                 {notification.text}
               </Text>
-              {/* 关闭键载体 = 矢量(O81 票:原为字符 × 冒充图标);
-                  尺寸沿用该元素原数值档 32rpx,色档沿用 var(--color-notification-text) 不变 */}
-              <LineIcon
-                ariaRole="button"
-                ariaLabel={tt('a11y.close', '关闭')}
-                name="x"
-                size={32}
-                color="var(--color-notification-text)"
-                className="ml-[16rpx]"
-                onClick={notification.onClose}
+              {/* 关闭键与 RN 端共用 @ihui/ui-native 唯一 CloseButton(32×32 触控盒 + 16px 叉号),
+                  不再自画矢量图标与尺寸档;左侧间距取顶栏同一枚侧内边距档。 */}
+              <CloseButton
+                onPress={notification.onClose}
+                accessibilityLabel={tt('a11y.close', '关闭')}
+                style={{ marginLeft: toUnit(NAVBAR_SIDE_PADDING_PX) }}
               />
             </View>
           ) : null
@@ -636,10 +600,12 @@ export default function NavBar({
       trailing={
         notification ? (
           <View
-            className="absolute left-none right-none flex items-center justify-between px-[32rpx] py-[16rpx]"
+            className="absolute left-none right-none flex items-center justify-between py-[16rpx]"
             style={{
               top: px(statusBarHeight + rowHeight),
               backgroundColor: 'var(--color-notification-bg)',
+              paddingLeft: toUnit(NAVBAR_SIDE_PADDING_PX),
+              paddingRight: toUnit(NAVBAR_SIDE_PADDING_PX),
             }}
           >
             <Text
@@ -648,15 +614,11 @@ export default function NavBar({
             >
               {notification.text}
             </Text>
-            {/* 关闭键载体 = 矢量(与上方 ai-home 同一处 × 同批收口);尺寸/色档同口径 */}
-            <LineIcon
-              ariaRole="button"
-              ariaLabel={tt('a11y.close', '关闭')}
-              name="x"
-              size={32}
-              color="var(--color-notification-text)"
-              className="ml-[16rpx]"
-              onClick={notification.onClose}
+            {/* 关闭键与 ai-home/RN 同走 @ihui/ui-native 唯一 CloseButton */}
+            <CloseButton
+              onPress={notification.onClose}
+              accessibilityLabel={tt('a11y.close', '关闭')}
+              style={{ marginLeft: toUnit(NAVBAR_SIDE_PADDING_PX) }}
             />
           </View>
         ) : null

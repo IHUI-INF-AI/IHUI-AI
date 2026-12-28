@@ -43,6 +43,11 @@
       "import": "./src/components/VoiceWaveform.tsx",
       "default": "./src/components/VoiceWaveform.tsx"
     },
+    "./components/common/SegmentedTabs": {
+      "types": "./src/components/common/SegmentedTabs.tsx",
+      "import": "./src/components/common/SegmentedTabs.tsx",
+      "default": "./src/components/common/SegmentedTabs.tsx"
+    },
     "./components/ai-ask-bridge": {
       "types": "./src/components/ai-ask-bridge.ts",
       "import": "./src/components/ai-ask-bridge.ts",

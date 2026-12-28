@@ -5,7 +5,6 @@
     "InputArea": 19,
     "ModelConfigDialog": 6,
     "ModelList": 7,
-    "NavBar": 3,
     "ScreenStates": 4,
     "VideoPlayer": 5
   },
@@ -15,7 +14,6 @@
     "InputArea": 3,
     "ModelConfigDialog": 3,
     "ModelList": 1,
-    "NavBar": 1,
     "ScreenStates": 1,
     "VideoPlayer": 0
   },
@@ -25,7 +23,6 @@
     "InputArea": 0,
     "ModelConfigDialog": 0,
     "ModelList": 0,
-    "NavBar": 0,
     "ScreenStates": 0,
     "VideoPlayer": 0
   },
@@ -57,20 +54,6 @@
     "VideoPlayer": 0
   },
   "waivers": {
-    "NavBar": {
-      "reason": "2026-11-04 收敛:小程序 NavBar 补 subtitle 一支(fe50a4123d,门 285 B3 属性对齐 RN),双行行高 56 / 副标题字号 12 / 上距 2 已两端真引用,从单侧账撤下并登记进共用清单(门 SL NavBar 5→2,counts 7→4)。2026-11-26 现读:小程序 NavBar 行高兜底已改为 import 共享 `NAVBAR_ROW_HEIGHT_PX`(44),该档从单侧账撤下并进共用清单,SL 仅余 32;32 是 RN 空侧占位块,小程序用 absolute 悬浮钮居中,无占位元素;4 是 hitSlop 命中扩张通道;13 = 胶囊兜底对象 `{ top: 26, height: 32 }` 的量纲误读(该对象是逻辑 px,经 utils/rpx.ts 的 px() 落成真 CSS px,门按小程序裸数字=rpx 折半读成 13;对面无对应元素,状态栏由 App.tsx SafeAreaView 单点注入)。圆角 RD 4 同属单侧:小程序 ai-home「加入社区群」胶囊的 rnRadius.sm,RN 无该带边框 CTA。更正@2026-10-27:旧文案「px() 通道门读不到」与现读矛盾(门确实读到了这一行,只是量纲读错),已删。",
-      "singleEndTiers": [
-        {
-          "tier": "NAVBAR_SIDE_PLACEHOLDER_PX",
-          "side": "rn",
-          "kind": "element-absent",
-          "element": "空侧占位块宽 32",
-          "reason": "RN 用一块空占位把标题夹在中间;小程序腿居中走 absolute 悬浮钮 + justify-center,结构上没有占位元素,补一个 32 = 往屏上加节点。",
-          "until": "2027-03-27"
-        }
-      ],
-      "until": "2027-03-27"
-    },
     "InputArea": {
       "reason": "O02 票④ 第④格(2026-10-28 现读复核):本族无\"同一元素两端各取一档却本可同值\"的剩余分叉,counts 维持 15(不生造收敛、不给单端补引用凑平)。现读 `node scripts/check-cross-end-ui-parity.mjs --json` 取 findings[name=InputArea].diffCount = 15:几何仅小程序 10 = [5,9,25,30,60,90,106.5,146,192,250]、几何仅 RN 5 = [26,48,72,96,120];radiusCount = 2(仅 RN [2,12]);elementRadiusCount = 0(RE 维两侧无一同名元素,⊘ 行自报零判据)。\\n一份源证据:两端组件的几何档全部经 packages/shared/src/ui/input-area-spec.ts 取数 —— 小程序腿 apps/miniapp-taro/src/components/InputArea.tsx 与 RN 腿 apps/mobile-rn/src/components/InputArea.tsx 各自 import 同一 import 面,端内不再自持跨端可取数的裸数字;RN 端最后一枚几何档 `catChip.maxWidth: 96` 经实测**不收成**:入表即成「仅 RN 引用、小程序无该元素」的单侧档,门 128 的 SL 维当场新增一条单侧判红(2026-10-28 实测 36→37),故按该边界留在端内;本轮曾试收编为 INPUT_AREA_MODEL_CHIP_MAX_WIDTH_PX 又撤回,那枚无人取数的幻影档不在表内,现由 wiring 测试 ⑪「导出面全覆盖」+ ⑫ 三枚变异钉住(⑨ 只测已登记单端档的归属,拦不住入表却无人取数)。\\n15 档三类归属 —— A 一端根本没有该元素(补引用 = 往屏幕上加一个不存在的节点):小程序 30/90(表情面板)、146(fixed 全屏浮层)、192(default 变体 Tailwind h-48,类名档)、RN 26(collapsible 折叠 FAB)/96(模型钮,小程序 ai-home 无该元素);B 同一元素、按已裁决的变体契约取不同档(取任一端会破另一端的版,属产品裁决面):25↔32(RN VOICE_BTN_WIDTH;紧凑条 22 行高 vs 卡片 48 行高)、48↔22(小程序裸 rpx(44))、72↔106.5×60(方盒 vs 16:9 内容盒)、120↔250(卡片内滚 vs ai-home 可放大到全屏);C 同槽位留白、两端各由自身机制决定:5(INLINE_GAP,RN 同位是实底钮 marginLeft 4)、9(SEND_ICON_MARGIN,同上)。\\n机器锁:packages/shared/src/ui/__tests__/input-area-wiring.test.ts ⑨「单端档归属表」钉住这 13 枚具名档(2026-10-28 现读 SINGLE_END_TIERS.length)各自只许在哪一端出现;⑪ 再钉「每一枚导出档都有真消费方」;⑩ 用\"往另一端补引用\"与\"删 owner 端取数点\"两枚变异证明该锁有牙 —— 想靠 import / 补一处取数点让 diffCount 变小,会先被这条用例拦下。\\n更正(2026-09-27 复量):RN 的 `collapsible`/`images` 两支是**用户明令不传**(HomeScreen 注记)的公开能力位,不是遗留死分支;删它等于收回一个被明确保留的能力,须产品裁定。",
       "singleEndTiers": [
@@ -179,14 +162,6 @@
           "until": "2027-03-27"
         },
         {
-          "tier": "INPUT_AREA_INPUT_PADDING_TOP_PX",
-          "side": "rn",
-          "kind": "cross-file-consumption",
-          "element": "输入行顶部内边距 10",
-          "reason": "小程序同一处存在但落在 CSS 类臂字符串(textareaPadding),门 SL 维只认具名标识符 ⇒ 读成\"仅 RN 引用\"。是测量边界,不是缺口。",
-          "until": "2027-03-27"
-        },
-        {
           "tier": "INPUT_AREA_DOC_NAME_FONT_PX",
           "side": "rn",
           "kind": "cross-file-consumption",
@@ -216,14 +191,6 @@
           "kind": "mechanism-variant",
           "element": "容器纵向留白 8",
           "reason": "小程序底部留白随 calc(20rpx + env(safe-area-inset-bottom)) 动态决定,RN 由 useSafeAreaInsets 在容器外补偿 —— 上留白不是同一个量,强同值会把键盘避让算进静态档。",
-          "until": "2027-03-27"
-        },
-        {
-          "tier": "INPUT_AREA_INPUT_PADDING_X_PX",
-          "side": "rn",
-          "kind": "cross-file-consumption",
-          "element": "输入框内左右留白 12",
-          "reason": "小程序按放大/长文三种形态切 textareaPadding 串,不具名也无单一档;测量边界。",
           "until": "2027-03-27"
         },
         {

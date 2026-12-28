@@ -57,16 +57,10 @@ const ROOT = repoRoot()
  *  counts.SectionHeader=1 钉住;单侧档裁定账对转锚点族不再适用,故从本清单摘除。
  *  2026-12-13 摘 LoginPopUp:RN 关闭位改用矢量 CloseIcon 后,原唯一单侧档
  *  CLOSE_ICON_LINE_HEIGHT_PX(字形行盒补偿 22)两端都无消费方 ⇒ 删档;本族 spec 导出面
- *  现算无单侧档(login-popup-wiring ⑧ 判归零),裁定账不再适用,同处置摘除。 */
+ *  现算无单侧档(login-popup-wiring ⑧ 判归零),裁定账不再适用,同处置摘除。
+ *  2026-12-28 摘 NavBar:顶栏全量收敛后两端共用全部导出档(NAVBAR_SIDE_PLACEHOLDER_PX 两端真消费、
+ *  NAVBAR_ACTION_GLYPH_PX 经共享 HeaderIconButton 委托消费),无单侧档、族级豁免一并撤账。 */
 const FAMILIES = [
-  {
-    name: 'NavBar',
-    spec: 'packages/shared/src/ui/navbar-spec.ts',
-    legs: {
-      miniapp: 'apps/miniapp-taro/src/components/NavBar.tsx',
-      rn: 'apps/mobile-rn/src/components/NavBar.tsx',
-    },
-  },
   {
     name: 'ModelConfigDialog',
     spec: 'packages/shared/src/ui/model-config-dialog-spec.ts',
@@ -304,12 +298,12 @@ describe('waivers.<族>.singleEndTiers —— 单侧档裁定账的机读锁', (
   })
 
   it('⑤ 本锁有牙:凑平/吞掉取数点/清单腐烂三种改坏都能被同一把尺子量到', () => {
-    const f = LOADED.find((x) => x.family === 'NavBar')
-    if (!f) throw new Error('找不到 NavBar 的裁定账(本用例的前提没了)')
+    const f = LOADED.find((x) => x.family === 'ModelConfigDialog')
+    if (!f) throw new Error('找不到 ModelConfigDialog 的裁定账(本用例的前提没了)')
     // 取第一条裁定并按它登记的 side 动态决定"哪端是 owner / 往哪端补引用",尺子照样有牙。
-    // 2026-12-13 由 LoginPopUp 换成 NavBar:前者的单侧档已随矢量关闭图标归零、族被摘除。
+    // 2026-12-13 曾换成 NavBar;2026-12-28 NavBar 全量收敛摘族后改锚到 ModelConfigDialog。
     const owned = f.rulings[0]
-    if (!owned) throw new Error('NavBar 裁定账为空(本用例的前提没了)')
+    if (!owned) throw new Error('ModelConfigDialog 裁定账为空(本用例的前提没了)')
     const ownerSide = owned.side
     const otherSide: Side = ownerSide === 'miniapp' ? 'rn' : 'miniapp'
 

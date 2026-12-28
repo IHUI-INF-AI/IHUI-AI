@@ -129,6 +129,14 @@ export const NAVBAR_SUBTITLE_MARGIN_TOP_PX = rnSpacing['2xs']
 export const NAVBAR_TITLE_MAX_WIDTH_PX = 150
 
 /**
+ * 顶栏首页「每日资讯 / 排行榜」标题切换条宽度:两端共用同一算式(满屏 62%,封顶标题档 150)。
+ * 小程序与 RN 都渲染共享 <SegmentedTabs>,宽度必须由同一函数给出,不再各写一份比例。
+ */
+export function navbarTitleSwitchWidth(viewportWidth: number): number {
+  return Math.min(NAVBAR_TITLE_MAX_WIDTH_PX, Math.round(viewportWidth * 0.62))
+}
+
+/**
  * 标题区最小宽 80:RN 端 2026-09-23 P1 修复的既定格(容纳 4 个 16px 中文字,防"智汇AI"被压成"智汇…")。
  * 两端原值:RN `center.minWidth: 80` / 小程序端**没有这条约束**(标题容器只有 flex-1)
  * ⇒ 规则 1 不适用(web 顶栏标题用 `min-w-0 flex-1`,刻意不给下限,与本档方向相反),

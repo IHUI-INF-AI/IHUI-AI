@@ -9,7 +9,7 @@
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/miniapp-taro/scripts/generate-ui-routes.mjs
 // sourceCommit: 92787a53198f9ea098c59c07c51408fba859be00
-// inputsSha256: 85f4ad938423a87cff8502bdc650faa35856e25bf9f12b9da37aba75a89155a1
+// inputsSha256: a4d5c00c9940de02a0f54a245588e1a45b993b4cc3775447ba751d114bb56017
 // input: apps/miniapp-taro/src/api/distribution-normalize.ts 029f745497e0932335f349928a9fc2a2f62dd9e8f0bc089e50ceb2d0492f9c98
 // input: apps/miniapp-taro/src/api/index.ts a2efa225e4cf2fabab0a591eb4ab903c63e815dd42773ca0247ad2d77e246f05
 // input: apps/miniapp-taro/src/api/master-stream.ts f6120ab658c828c8e31196a4834d59f82d84928f1b9558137f01521d43f9bbb0
@@ -50,10 +50,10 @@
 // input: apps/miniapp-taro/src/components/MessageActions.tsx 5f3d1b438db0ce659b3124d65d7491814a0d63b317a0136b1bd8183e2e6266d3
 // input: apps/miniapp-taro/src/components/MessageDetail.tsx 0a41622addee50c615c677601cf0e4191ce9e5beaa694f8c438f62feaed8503d
 // input: apps/miniapp-taro/src/components/MessageTabs.tsx efd87808e15e9976674db1af8bfb1e1872439860e1e3a0862ebba82d5cd750b1
-// input: apps/miniapp-taro/src/components/ModelConfigDialog.tsx 7184af072552c4d88965c59d4d7fa3ada99953b8c6ef8a24a7a62a4396b65a20
+// input: apps/miniapp-taro/src/components/ModelConfigDialog.tsx bb12e4bd0cc9367c955c0e9a456486535004c174820422d2e805a837fe242321
 // input: apps/miniapp-taro/src/components/ModelList.tsx a6528e54922b51db52147e771d9b3dfdedb1717fe2c136459ab5f0eeb2481c41
 // input: apps/miniapp-taro/src/components/ModelTypeButton.tsx 875be73901f1d613b0cf39238a9876465e30df0475d7bb1b2ae1f87b8c824082
-// input: apps/miniapp-taro/src/components/NavBar.tsx 3d3323add696927f6be28ce8891221f96bdee39015d53066a4f9634fcc10e687
+// input: apps/miniapp-taro/src/components/NavBar.tsx 476a5aa6dfa655ce72b1f39440bc3496a23f2983cb59551bd2d82bc83705ad96
 // input: apps/miniapp-taro/src/components/NetworkBanner.tsx 172a8eec29e9a5f3c524ff6579a983bddf1cdf4a530a6ac343565890488ec307
 // input: apps/miniapp-taro/src/components/NotificationSettings.tsx 270b8c73a7cc1e0e7aac2caaddbf8b9f768d325cdf83fc3311aa9c947cc5b8ce
 // input: apps/miniapp-taro/src/components/OpenTypeButton.tsx c9f3fa6ac54b9b3b9d8fae9a89f89c6efffcf3f702d7accc78073c33caf5aedd

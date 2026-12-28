@@ -40,7 +40,6 @@ import {
   MODEL_CONFIG_MENU_ROW_PAD_Y_PX,
   MODEL_CONFIG_SWITCH_THUMB_PX,
   MODEL_CONFIG_SWITCH_THUMB_TRAVEL_PX,
-  MODEL_CONFIG_SYS_PROMPT_MIN_HEIGHT_PX,
   MODEL_CONFIG_UPLOAD_TILE_PX,
   modelConfigAudioMenuIconStyle,
   modelConfigChipInnerStyle,
@@ -536,10 +535,7 @@ export default function ModelConfigDialog({
                   </View>
                   <Textarea
                     className="mcd-textarea text-label"
-                    style={{
-                      ...modelConfigSysPromptBoxStyle(MODEL_CONFIG_INPUT_PAD_X_PX, toUnit),
-                      minHeight: toUnit(MODEL_CONFIG_SYS_PROMPT_MIN_HEIGHT_PX),
-                    }}
+                    style={modelConfigSysPromptBoxStyle(MODEL_CONFIG_INPUT_PAD_X_PX, toUnit)}
                     maxlength={field.maxLength}
                     placeholder={field.placeholder}
                     value={systemPrompt}

@@ -27,10 +27,12 @@ import { currentRnTheme, tokens } from '../theme/active-tokens'
 // (本端条目 margin、小程序容器 `gap`),换机制属重构不在本票,故只统一数值。
 import {
   MODEL_CONFIG_CHIP_GAP_PX,
+  MODEL_CONFIG_INPUT_PAD_X_PX,
   MODEL_CONFIG_LABEL_GAP_PX,
-  MODEL_CONFIG_SYS_PROMPT_MIN_HEIGHT_PX,
   modelConfigChipItemMarginStyle,
+  modelConfigInputBoxStyle,
   modelConfigLabelGapStyle,
+  modelConfigSysPromptBoxStyle,
 } from '@ihui/shared/ui/model-config-dialog-spec'
 import { TextField } from '@ihui/rn-app'
 import { Tappable } from '@ihui/ui-native'
@@ -312,6 +314,7 @@ function DynamicVariables({
                 value={String(cur ?? '')}
                 onChangeText={(t) => emit({ [v.name]: t })}
                 placeholder={t('modelConfig.inputPrefix', { desc: String(v.desc) })}
+                style={modelConfigInputBoxStyle(MODEL_CONFIG_INPUT_PAD_X_PX, toUnit)}
               />
             </Row>
           )
@@ -389,6 +392,7 @@ function DeveloperSamplingFields({
             keyboardType="numeric"
             onChangeText={(v) => update({ temperature: Number(v) || 0 })}
             className="mr-2 flex-1"
+            style={modelConfigInputBoxStyle(MODEL_CONFIG_INPUT_PAD_X_PX, toUnit)}
           />
           <Text style={{ color: tokens.text.medium }}>0.0 - 2.0</Text>
         </View>
@@ -399,6 +403,7 @@ function DeveloperSamplingFields({
           value={String(config.maxTokens)}
           keyboardType="numeric"
           onChangeText={(v) => update({ maxTokens: Number(v) || 0 })}
+          style={modelConfigInputBoxStyle(MODEL_CONFIG_INPUT_PAD_X_PX, toUnit)}
         />
       </Row>
       <Row label={t('chat.sampling.topP')}>
@@ -407,6 +412,7 @@ function DeveloperSamplingFields({
           value={String(config.topP)}
           keyboardType="numeric"
           onChangeText={(v) => update({ topP: Number(v) || 0 })}
+          style={modelConfigInputBoxStyle(MODEL_CONFIG_INPUT_PAD_X_PX, toUnit)}
         />
       </Row>
       <Row label={t('chat.sampling.topK')}>
@@ -421,6 +427,7 @@ function DeveloperSamplingFields({
             }}
             placeholder="1 - 1000"
             className="mr-2 flex-1"
+            style={modelConfigInputBoxStyle(MODEL_CONFIG_INPUT_PAD_X_PX, toUnit)}
           />
           <Text style={{ color: tokens.text.medium }}>1 - 1000</Text>
         </View>
@@ -481,7 +488,7 @@ function ModelParamsBody(props: ModelParamsBodyProps) {
           onChangeText={(v) => update({ systemPrompt: v })}
           placeholder={t('chat.sampling.systemPromptPlaceholder')}
           multiline
-          style={{ minHeight: MODEL_CONFIG_SYS_PROMPT_MIN_HEIGHT_PX }}
+          style={modelConfigSysPromptBoxStyle(MODEL_CONFIG_INPUT_PAD_X_PX, toUnit)}
         />
         <Text className="mt-1.5" style={{ color: tokens.text.secondary }}>
           {t('chat.sampling.systemPromptHint')}

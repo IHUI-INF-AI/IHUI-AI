@@ -43,6 +43,7 @@ import {
   NAVBAR_TITLE_FONT_PX,
   NAVBAR_TITLE_MAX_WIDTH_PX,
   navbarActionBoxStyle,
+  navbarTitleSwitchWidth,
 } from '@ihui/shared/ui/navbar-spec'
 import { NavBarCore, type NavBarCoreBoxProps, type NavBarCoreTextProps } from '@ihui/shared/ui'
 import { useI18n } from '../i18n'
@@ -319,7 +320,7 @@ export function NavBar({
             value={String(activeTitleIndex)}
             onChange={(id) => onActiveNav?.(id === '1' ? 1 : 0)}
             style={{
-              width: Math.min(NAVBAR_TITLE_MAX_WIDTH_PX, Math.round(viewportWidth * 0.62)),
+              width: navbarTitleSwitchWidth(viewportWidth),
             }}
             testID="navbar-title-switch"
           />
