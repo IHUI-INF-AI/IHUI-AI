@@ -726,15 +726,27 @@ export async function resolveHrssAccountLabelFromCookies(
     const naturalName = String(
       (currentUser as any).naturalBo?.name ?? (currentUser as any).naturalBo?.aac003 ?? '',
     ).trim()
-    const legalName = String(
+    const legalCompanyName = String((currentUser as any).legalBo?.legalName ?? '').trim()
+    const legalRepresentativeName = String(
       (currentUser as any).legalBo?.legalRepresentativeName ??
         (currentUser as any).legalBo?.legalName ??
         '',
     ).trim()
     const unitName = String((currentUser as any).insureUnitBo?.aab004 ?? '').trim()
+    const unitCode = String(
+      (currentUser as any).insureUnitBo?.aab001 ??
+        (currentUser as any).legalBo?.legalCode ??
+        '',
+    ).trim()
     if (userType === 'UT01' && naturalName) return `${naturalName}（个人）`
-    if (unitName) return `${unitName}（单位）`
-    if (legalName || naturalName) return `${legalName || naturalName}（单位）`
+    // 企业法人账号必须优先用“企业名称”而不是法定代表人姓名做标签：
+    // 同一法人名下多家公司都显示“李春川”，只用姓名会把多家公司写进同一号池文件互相覆盖。
+    if (unitName || legalCompanyName) return `${unitName || legalCompanyName}（单位）`
+    if (legalRepresentativeName || naturalName) {
+      const fallback = legalRepresentativeName || naturalName
+      return `${fallback}${unitCode ? `（单位-${unitCode}）` : '（单位）'}`
+    }
+    if (unitCode) return `${unitCode}（单位）`
     return null
   } catch {
     return null
