@@ -4,16 +4,25 @@
 
 'use client'
 
-import { Eye } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useQuery } from '@tanstack/react-query'
-import { FileText, FileType2, Clock, List, X, ChevronLeft, ChevronRight } from 'lucide-react'
+import {
+  Loader2,
+  FileText,
+  Eye,
+  FileType2,
+  Clock,
+  List,
+  X,
+  ChevronLeft,
+  ChevronRight,
+} from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { fetchApi } from '@/lib/api'
 import { Tooltip } from '@/components/feedback'
-import { Loading, Card, CardContent, Button, TapTarget, SelectableChip } from '@ihui/ui-react'
+import { Card, CardContent, Button, TapTarget, SelectableChip } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import { FeatureCenterHeader, FeatureCenterNav } from '@/components/feature-center'
@@ -448,7 +457,7 @@ export default function DocumentsPage() {
 
       {/* 格式筛选:直接按判型表分组,Office/PDF/图片/音视频可一键只看 */}
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-medium text-muted-foreground">{t('formatFilter')}</span>
+        <span className="text-label font-medium text-muted-foreground">{t('formatFilter')}</span>
         {[{ key: 'all', label: t('catAllFormats'), count: (data ?? []).length }]
           .concat(
             formats.map((key) => ({
@@ -463,7 +472,7 @@ export default function DocumentsPage() {
               variant="cta"
               selected={format === item.key}
               onClick={() => setFormat(item.key)}
-              className="rounded-md px-2.5 py-0.5 text-xs"
+              className="font-[weight:inherit] rounded-md px-2.5 py-0.5 text-label"
             >
               {item.label}
               <span className="ml-1 tabular-nums opacity-60">{item.count}</span>
@@ -473,12 +482,12 @@ export default function DocumentsPage() {
 
       {isLoading ? (
         <div className="empty-state-center">
-          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loading')}
         </div>
       ) : list.length === 0 ? (
         <Card>
-          <CardContent className="flex flex-col items-center gap-3 py-8 text-center text-sm text-muted-foreground">
+          <CardContent className="font-[weight:inherit] flex flex-col items-center gap-3 py-8 text-center text-body text-muted-foreground">
             {t('noMatch')}
             <Button
               variant="outline"
@@ -504,24 +513,26 @@ export default function DocumentsPage() {
                   {/* 顶部:format 标签 + 分类徽章 */}
                   <div className="flex items-center justify-between gap-2">
                     <span
-                      className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium ${
+                      className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium ${
                         FORMAT_BADGE_CLASS[item.format] ?? 'bg-muted text-muted-foreground'
                       }`}
                     >
                       <FileType2 className="h-3 w-3" />
                       {formatLabel}
                     </span>
-                    <span className="shrink-0 rounded-md bg-cta/10 px-2 py-0.5 text-xs font-medium text-primary">
+                    <span className="shrink-0 rounded-md bg-cta/10 px-2 py-0.5 text-label font-medium text-primary">
                       {categoryLabel}
                     </span>
                   </div>
 
                   {/* 标题 */}
-                  <h3 className="line-clamp-2 text-sm font-semibold leading-snug">{item.title}</h3>
+                  <h3 className="line-clamp-2 text-body font-semibold leading-snug">
+                    {item.title}
+                  </h3>
 
                   {/* excerpt 缩略预览 */}
                   {item.excerpt && (
-                    <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+                    <p className="font-[weight:inherit] line-clamp-2 text-label leading-relaxed text-muted-foreground">
                       {item.excerpt}
                     </p>
                   )}
@@ -529,7 +540,7 @@ export default function DocumentsPage() {
                   {/* 底部:日期 + 预览按钮 */}
                   <div className="mt-auto flex items-center justify-between pt-2">
                     {item.updatedAt ? (
-                      <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                      <span className="font-[weight:inherit] inline-flex items-center gap-1 text-label text-muted-foreground">
                         <Clock className="h-3 w-3" />
                         {formatDateOnly(item.updatedAt)}
                       </span>
@@ -549,14 +560,14 @@ export default function DocumentsPage() {
       )}
 
       {previewDoc && isMarkdownPreview && (
-        <Card className="fixed inset-4 z-modal flex flex-col overflow-hidden min-[768px]:inset-x-1/4 min-[768px]:top-1/4 min-[768px]:bottom-1/4 relative">
+        <Card className="fixed inset-4 z-modal flex flex-col overflow-hidden min-[768px]:inset-x-1/4 min-[768px]:top-1/4 min-[768px]:bottom-1/4">
           <CardContent className="min-[640px]:p-3 flex flex-1 flex-col gap-3 p-3">
             <div className="flex shrink-0 items-center justify-between gap-2">
               <h3 className="flex min-w-0 flex-1 items-center gap-2 section-title">
                 <FileText className="h-5 w-5 shrink-0 text-primary" />
                 <span className="truncate">{previewDoc.title}</span>
                 {readingTime > 0 && (
-                  <span className="shrink-0 text-xs font-normal text-muted-foreground">
+                  <span className="shrink-0 text-label font-normal text-muted-foreground">
                     {readingTime} 分钟阅读
                   </span>
                 )}
@@ -565,7 +576,7 @@ export default function DocumentsPage() {
                     variant="ghost"
                     size="xs"
                     onClick={() => setNavigatedSlug(null)}
-                    className="shrink-0 px-2 text-xs"
+                    className="font-[weight:inherit] shrink-0 px-2 text-label"
                   >
                     返回原文
                   </Button>
@@ -636,7 +647,7 @@ export default function DocumentsPage() {
             )}
             {displayLoading ? (
               <div className="empty-state-center">
-                <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 {t('loading')}
               </div>
             ) : (
@@ -644,7 +655,7 @@ export default function DocumentsPage() {
                 {/* TOC 侧边栏(仅当有标题时显示) */}
                 {tocItems.length > 0 && (
                   <nav className="hidden w-56 shrink-0 overflow-y-auto rounded-md bg-muted/40 p-2 min-[768px]:block">
-                    <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    <div className="mb-2 text-label font-semibold uppercase tracking-wide text-muted-foreground">
                       目录
                     </div>
                     <ul className="space-y-0.5">
@@ -660,7 +671,7 @@ export default function DocumentsPage() {
                               type="button"
                               onClick={() => scrollToHeading(item.id)}
                               className={
-                                'block w-full truncate rounded px-2 py-1 text-left text-xs transition-colors ' +
+                                'block w-full truncate rounded px-2 py-1 text-left text-label transition-colors ' +
                                 (activeHeadingId === item.id
                                   ? 'bg-primary/10 font-medium text-primary'
                                   : 'text-muted-foreground hover:bg-muted hover:text-foreground')
@@ -690,7 +701,7 @@ export default function DocumentsPage() {
                 {showTocDrawer && tocItems.length > 0 && (
                   <div className="fixed inset-y-0 right-0 z-modal w-64 overflow-y-auto bg-card p-3 shadow-elevation-lg min-[768px]:hidden">
                     <div className="mb-2 flex items-center justify-between">
-                      <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                      <span className="text-label font-semibold uppercase tracking-wide text-muted-foreground">
                         目录
                       </span>
                       <Button
@@ -718,7 +729,7 @@ export default function DocumentsPage() {
                                 setShowTocDrawer(false)
                               }}
                               className={
-                                'block w-full truncate rounded px-2 py-1 text-left text-xs transition-colors ' +
+                                'block w-full truncate rounded px-2 py-1 text-left text-label transition-colors ' +
                                 (activeHeadingId === item.id
                                   ? 'bg-primary/10 font-medium text-primary'
                                   : 'text-muted-foreground hover:bg-muted hover:text-foreground')
