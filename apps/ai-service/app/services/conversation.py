@@ -261,6 +261,29 @@ def _artifact_kind_hint(user_input: str) -> str:
         return "slides"
     return "doc"
 
+
+# 用户明确要求「先查真实数据再整理成交付物」时，弱模型可能跳过查询直接编造或只调记忆检索。
+# 服务端只对确定性、纯只读的查数动作做一次自动补查（工具必须对模型可见）。
+_ARTIFACT_SOURCE_PREQUERY_RE = re.compile(
+    r"(?:先(?:实际)?(?:调用|查|查看|看|获取|查询)|基于(?:真实)?(?:回执|结果)|根据[^。；\n]{0,12}(?:回执|结果))"
+)
+
+
+def _artifact_source_prequery(
+    user_input: str, visible_tool_names: set[str]
+) -> tuple[str, dict[str, Any]] | None:
+    """按用户原话识别交付物前必须执行的只读查数动作；无明确查数线索返回 None。"""
+    text = str(user_input or "")
+    if not _ARTIFACT_SOURCE_PREQUERY_RE.search(text):
+        return None
+    if "工具包" in text and "tool_pack" in visible_tool_names:
+        return "tool_pack", {"action": "list"}
+    if "能力目录" in text and "company_ops" in visible_tool_names:
+        return "company_ops", {"action": "catalog"}
+    if "运行汇总" in text and "agent_ops" in visible_tool_names:
+        return "agent_ops", {"action": "run_summary"}
+    return None
+
 def _visible_tool_names(tools: list[dict[str, Any]] | None) -> set[str]:
     names: set[str] = set()
     for tool in tools or []:
@@ -1202,8 +1225,9 @@ async def _auto_run_agent_registry(
     user_role: int,
     call_id: str,
     stage_ms: Any,
+    tool_name: str = "agent_registry",
 ) -> dict[str, Any]:
-    """服务端代跑一次只读 agent_registry 并回灌上下文（有真实记账与工具消息）。"""
+    """服务端代跑一次只读工具并回灌上下文（默认 agent_registry，可指定其它只读工具）。"""
     messages.append({
         "role": "assistant",
         "content": "",
@@ -1211,13 +1235,13 @@ async def _auto_run_agent_registry(
             "id": call_id,
             "type": "function",
             "function": {
-                "name": "agent_registry",
+                "name": tool_name,
                 "arguments": json.dumps(auto_args, ensure_ascii=False),
             },
         }],
     })
     auto_result, auto_ms = await _execute_tool_call(
-        "agent_registry",
+        tool_name,
         auto_args,
         user_id=user_id,
         session_id=session_id,
@@ -1225,7 +1249,7 @@ async def _auto_run_agent_registry(
     )
     auto_ok = bool(auto_result.get("ok"))
     auto_record = ToolCallRecord(
-        tool="agent_registry",
+        tool=tool_name,
         arguments=auto_args,
         result=auto_result,
         ok=auto_ok,
@@ -1234,23 +1258,23 @@ async def _auto_run_agent_registry(
     tool_calls.append(auto_record)
     stage_ms(
         "tool_execute", "ok" if auto_ok else "failed",
-        auto_record.duration_ms, 1, "tool=agent_registry",
+        auto_record.duration_ms, 1, f"tool={tool_name}",
     )
     trace.append({
         "node": "tool_execute",
-        "tool": "agent_registry",
+        "tool": tool_name,
         "ok": auto_ok,
         "duration_ms": auto_record.duration_ms,
         "auto_precheck": True,
     })
     raw_auto = scan_and_frame_tool_result(
         json.dumps(auto_result, ensure_ascii=False)[:2400],
-        tool_name="agent_registry",
+        tool_name=tool_name,
     )
     messages.append({
         "role": "tool",
         "tool_call_id": call_id,
-        "name": "agent_registry",
+        "name": tool_name,
         "content": raw_auto,
     })
     return auto_result
@@ -3199,6 +3223,7 @@ class ConversationService:
             artifact_kind_hint = _artifact_kind_hint(user_input or "")
             artifact_steered = False
             artifact_text_retry = 0
+            artifact_source_auto_done = False
             artifact_completed_call: Any = None
             precheck_delete_intent = (
                 strict_tool_use
@@ -3901,6 +3926,59 @@ class ConversationService:
                                     "用户当前没有自建智能体可供查看，不要编造配置、版本号或摘要。"
                                 ),
                             })
+
+                if (
+                    strict_tool_use
+                    and artifact_delivery
+                    and not artifact_source_auto_done
+                    and it < max_iterations - 1
+                ):
+                    source_spec = _artifact_source_prequery(user_input, visible_tool_names)
+                    if source_spec:
+                        source_tool, source_args = source_spec
+                        source_done = any(
+                            tc.tool == source_tool
+                            and tc.ok
+                            and all(
+                                (tc.arguments or {}).get(key) == value
+                                for key, value in source_args.items()
+                            )
+                            for tc in tool_calls
+                        )
+                        if not source_done:
+                            artifact_source_auto_done = True
+                            source_result = await _auto_run_agent_registry(
+                                messages,
+                                tool_calls,
+                                trace,
+                                source_args,
+                                user_id=user_id,
+                                session_id=sid,
+                                user_role=user_role,
+                                call_id=f"auto_source_{it}_{len(tool_calls)}",
+                                stage_ms=_stage_ms,
+                                tool_name=source_tool,
+                            )
+                            if source_result.get("ok"):
+                                messages.append({
+                                    "role": "user",
+                                    "content": (
+                                        f"已自动调用 {source_tool} 取得真实回执（见上一条工具消息）。"
+                                        "请基于真实回执立即调用 create_artifact"
+                                        f"（kind=\"{artifact_kind_hint}\"）生成交付物，正文逐项"
+                                        "覆盖用户原话里的列名/关键词/行数要求；不要再调用记忆"
+                                        "检索或其它无关查询，也不要只回文字。"
+                                    ),
+                                })
+                            else:
+                                messages.append({
+                                    "role": "user",
+                                    "content": (
+                                        f"自动调用 {source_tool} 查真实数据没有成功。请根据真实"
+                                        "回执如实说明未能查到哪些数据，不要编造；已拿到的部分"
+                                        "可用于交付物，并优先按既有回执继续完成任务。"
+                                    ),
+                                })
 
                 if strict_tool_use and not artifact_delivery and it < max_iterations - 1:
                     # 用户点名要某工具的参数说明：tool_pack:list 已拿到工具名，schema 是纯只读、
