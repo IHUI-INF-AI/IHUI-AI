@@ -7,10 +7,11 @@
  * XPS 与 OXPS 本质是 ZIP 容器：FixedDocumentSequence.fdseq → *.fdoc → *.fpage。
  * 这里解析文档顺序与每个固定页里的 Glyphs（文本）、Path（矢量）与 ImageBrush（内嵌位图），
  * 输出可直接用 React SVG 分页渲染的模型；不依赖服务端、不转 PDF、不执行任何脚本。
- * 文本使用系统字体近似渲染（XPS 内嵌的 .odttf 子集字体不注入页面，避免字体解析风险）。
+ * 内嵌 .odttf 字体按 XPS 规范还原前 32 字节后经 FontFace 注入，缺失字形才回落系统字体。
  */
 
 import JSZip from 'jszip'
+import { normalizeArchivePath } from './archive-path'
 
 export interface XpsTextItem {
   readonly kind: 'text'
@@ -22,6 +23,14 @@ export interface XpsTextItem {
   readonly transform?: string
   readonly fontStyle?: 'italic' | 'normal'
   readonly fontWeight?: 'bold' | 'normal'
+  readonly fontFamily?: string
+}
+
+export interface XpsEmbeddedFont {
+  readonly family: string
+  readonly sourceName: string
+  readonly mime: string
+  readonly bytes: Uint8Array
 }
 
 export interface XpsPathItem {
@@ -59,6 +68,7 @@ export interface XpsPage {
 export interface XpsDocument {
   readonly pages: readonly XpsPage[]
   readonly note: string
+  readonly fonts: readonly XpsEmbeddedFont[]
 }
 
 type Matrix = readonly [number, number, number, number, number, number]
@@ -230,6 +240,56 @@ function bytesToBase64(bytes: Uint8Array): string {
   return btoa(binary)
 }
 
+function isSfntFont(bytes: Uint8Array): boolean {
+  if (bytes.length < 4) return false
+  const tag =
+    ((bytes[0] ?? 0) << 24) | ((bytes[1] ?? 0) << 16) | ((bytes[2] ?? 0) << 8) | (bytes[3] ?? 0)
+  if (tag === 0x00010000) return true
+  const magic = String.fromCharCode(bytes[0] ?? 0, bytes[1] ?? 0, bytes[2] ?? 0, bytes[3] ?? 0)
+  return (
+    magic === 'OTTO' ||
+    magic === 'true' ||
+    magic === 'typ1' ||
+    magic === 'ttcf' ||
+    magic === 'wOFF' ||
+    magic === 'wOF2'
+  )
+}
+
+function xpsFontMimeOf(bytes: Uint8Array): string {
+  const magic = String.fromCharCode(bytes[0] ?? 0, bytes[1] ?? 0, bytes[2] ?? 0, bytes[3] ?? 0)
+  if (magic === 'OTTO') return 'font/otf'
+  if (magic === 'ttcf') return 'font/collection'
+  if (magic === 'wOFF') return 'font/woff'
+  if (magic === 'wOF2') return 'font/woff2'
+  return 'font/ttf'
+}
+
+/**
+ * 还原 XPS/ODTTF 字体：文件名（GUID）去掉连字符后按字节顺序取反，与前 32 字节循环 XOR。
+ * 还原后必须是合法 sfnt 字体头，否则视为损坏/非字体的 .odttf 并忽略。
+ */
+export function deobfuscateOdttf(bytes: Uint8Array, fileName: string): Uint8Array | null {
+  const base = fileName.replace(/\\/g, '/').split('/').pop() ?? ''
+  if (!/\.odttf$/i.test(base)) return null
+  const compact = base
+    .replace(/\.odttf$/i, '')
+    .replace(/[{}]/g, '')
+    .replace(/-/g, '')
+  if (!/^[0-9a-fA-F]{32}$/.test(compact)) return null
+  const key = new Uint8Array(16)
+  for (let i = 0; i < 16; i++) key[i] = parseInt(compact.slice(i * 2, i * 2 + 2), 16)
+  const out = bytes.slice()
+  const count = Math.min(32, out.length)
+  for (let i = 0; i < count; i++) out[i] = (out[i] ?? 0) ^ (key[15 - (i % 16)] ?? 0)
+  return isSfntFont(out) ? out : null
+}
+
+interface XpsFontLookup {
+  readonly byPath: ReadonlyMap<string, string>
+  readonly byBase: ReadonlyMap<string, string>
+}
+
 function mimeForName(name: string): string | null {
   const ext = name.toLowerCase().split('.').pop() ?? ''
   if (ext === 'png') return 'image/png'
@@ -392,6 +452,7 @@ async function parseFixedPage(
   pagePath: string,
   index: number,
   imageCache: Map<string, string | null>,
+  fontLookup: XpsFontLookup,
 ): Promise<XpsPage | null> {
   const text = await readEntryText(access, pagePath)
   if (!text) return null
@@ -443,6 +504,13 @@ async function parseFixedPage(
           const fontSize = Number(getAttr(child, 'FontRenderingEmSize')) || 12
           const fill = findBrushColor(child, 'Fill') ?? '#000000'
           const simulations = (getAttr(child, 'StyleSimulations') ?? '').toLowerCase()
+          const fontUri = getAttr(child, 'FontUri') ?? ''
+          const fontBase = fontUri.replace(/\\/g, '/').split('/').pop()?.toLowerCase() ?? ''
+          const fontFamily = fontUri
+            ? (fontLookup.byPath.get(resolveEntryPath(pagePath, fontUri).toLowerCase()) ??
+              fontLookup.byPath.get(normalizeArchivePath(fontUri).toLowerCase()) ??
+              fontLookup.byBase.get(fontBase))
+            : undefined
           items.push({
             kind: 'text',
             text: unicode,
@@ -453,6 +521,7 @@ async function parseFixedPage(
             ...(transformSvg ? { transform: transformSvg } : {}),
             ...(simulations.includes('italicsimulation') ? { fontStyle: 'italic' as const } : {}),
             ...(simulations.includes('boldsimulation') ? { fontWeight: 'bold' as const } : {}),
+            ...(fontFamily ? { fontFamily } : {}),
           })
           textChunks.push(unicode)
         }
@@ -532,10 +601,29 @@ export async function openXps(bytes: Uint8Array): Promise<XpsDocument> {
   if (pageSources.length === 0) {
     throw new Error('XPS/OXPS 中没有找到可渲染的固定页（.fpage）')
   }
+  const fonts: XpsEmbeddedFont[] = []
+  const fontByPath = new Map<string, string>()
+  const fontByBase = new Map<string, string>()
+  let fontBytesTotal = 0
+  for (const actual of access.entries.values()) {
+    if (!actual.toLowerCase().endsWith('.odttf')) continue
+    const raw = await readEntryBytes(access, actual)
+    if (!raw || raw.length < 4 || raw.length > 16 * 1024 * 1024) continue
+    if (fontBytesTotal + raw.length > 48 * 1024 * 1024) break
+    const restored = deobfuscateOdttf(raw, actual)
+    if (!restored) continue
+    const family = `IHUI-XPS-Font-${fonts.length}`
+    fonts.push({ family, sourceName: actual, mime: xpsFontMimeOf(restored), bytes: restored })
+    fontByPath.set(actual.toLowerCase(), family)
+    const base = actual.split('/').pop()?.toLowerCase()
+    if (base) fontByBase.set(base, family)
+    fontBytesTotal += restored.length
+  }
+  const fontLookup: XpsFontLookup = { byPath: fontByPath, byBase: fontByBase }
   const pages: XpsPage[] = []
   const imageCache = new Map<string, string | null>()
   for (const source of pageSources) {
-    const page = await parseFixedPage(access, source, pages.length, imageCache)
+    const page = await parseFixedPage(access, source, pages.length, imageCache, fontLookup)
     if (page) pages.push(page)
   }
   if (pages.length === 0) {
@@ -549,9 +637,10 @@ export async function openXps(bytes: Uint8Array): Promise<XpsDocument> {
     (sum, page) => sum + page.items.filter((item) => item.kind === 'text').length,
     0,
   )
+  const fontNote = fonts.length > 0 ? ` · 内嵌字体 ${fonts.length} 个已还原` : ''
   const note =
-    imageCount > 0
+    (imageCount > 0
       ? `共 ${pages.length} 页 · 纯前端分页渲染（文本 ${textCount} 段、矢量与内嵌位图 ${imageCount} 处）`
-      : `共 ${pages.length} 页 · 纯前端分页渲染（文本 ${textCount} 段、矢量图形已解析）`
-  return { pages, note }
+      : `共 ${pages.length} 页 · 纯前端分页渲染（文本 ${textCount} 段、矢量图形已解析）`) + fontNote
+  return { pages, note, fonts }
 }

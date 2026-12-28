@@ -28,6 +28,7 @@ export function XpsPreview({ src, name, ext, className }: XpsPreviewProps) {
   const [error, setError] = React.useState<string | null>(null)
   const [loading, setLoading] = React.useState(true)
   const [pageIndex, setPageIndex] = React.useState(0)
+  const [loadedFontCount, setLoadedFontCount] = React.useState(0)
 
   React.useEffect(() => {
     const controller = new AbortController()
@@ -55,6 +56,39 @@ export function XpsPreview({ src, name, ext, className }: XpsPreviewProps) {
       controller.abort()
     }
   }, [src, name, ext])
+
+  React.useEffect(() => {
+    setLoadedFontCount(0)
+    if (!doc || doc.fonts.length === 0) return
+    let cancelled = false
+    const faces: FontFace[] = []
+    void (async () => {
+      if (typeof FontFace === 'undefined' || typeof document === 'undefined' || !document.fonts) {
+        return
+      }
+      let added = 0
+      for (const font of doc.fonts) {
+        try {
+          const copy = new Uint8Array(font.bytes.byteLength)
+          copy.set(font.bytes)
+          const loaded = await new FontFace(font.family, copy.buffer as ArrayBuffer).load()
+          if (cancelled) return
+          document.fonts.add(loaded)
+          faces.push(loaded)
+          added += 1
+        } catch {
+          // 单个内嵌字体损坏或格式不受支持时，继续加载其余字体并回落系统字体。
+        }
+      }
+      if (!cancelled) setLoadedFontCount(added)
+    })()
+    return () => {
+      cancelled = true
+      if (typeof document !== 'undefined' && document.fonts) {
+        for (const face of faces) document.fonts.delete(face)
+      }
+    }
+  }, [doc])
 
   const page = doc ? (doc.pages[Math.min(pageIndex, doc.pages.length - 1)] ?? null) : null
 
@@ -187,6 +221,7 @@ export function XpsPreview({ src, name, ext, className }: XpsPreviewProps) {
                       fill={item.fill}
                       fontStyle={item.fontStyle}
                       fontWeight={item.fontWeight}
+                      fontFamily={item.fontFamily}
                       transform={item.transform}
                       style={{ whiteSpace: 'pre' }}
                     >
@@ -230,8 +265,9 @@ export function XpsPreview({ src, name, ext, className }: XpsPreviewProps) {
             </p>
           ) : null}
           <p className="text-label text-muted-foreground">
-            {doc.note}
-            ；文字使用系统字体近似排版，内嵌字体子集不注入页面。可切换到「归档目录」查看或解压包内全部资源。
+            {doc.fonts.length > 0
+              ? `${doc.note}；已注入 ${loadedFontCount} 个内嵌字体，缺失字形由系统字体兜底。可切换到「归档目录」查看或解压包内全部资源。`
+              : `${doc.note}；文件未内嵌字体，文字使用系统字体近似排版。可切换到「归档目录」查看或解压包内全部资源。`}
           </p>
         </>
       )}
