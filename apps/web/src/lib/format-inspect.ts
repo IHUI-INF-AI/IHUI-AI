@@ -117,6 +117,10 @@ async function parseExr(bytes: Uint8Array): Promise<InspectResult> {
     'B44A',
     'DWAA',
     'DWAB',
+    'HTJ2K (256 行)',
+    'HTJ2K (32 行)',
+    'LJ2K',
+    'ZSTD',
   ]
   const fields: InspectField[] = [
     { label: '版本', value: `${header.version & 0xff}.${(header.version >> 8) & 0xff}` },

@@ -20,6 +20,16 @@ const MULTI_LEVEL_FIXTURES = {
   piz: 'di8xAQIAAABjaGFubmVscwBjaGxpc3QASQAAAEEAAQAAAAAAAAABAAAAAQAAAEIAAQAAAAAAAAABAAAAAQAAAEcAAQAAAAAAAAABAAAAAQAAAFIAAQAAAAAAAAABAAAAAQAAAABjb21wcmVzc2lvbgBjb21wcmVzc2lvbgABAAAABGRhdGFXaW5kb3cAYm94MmkAEAAAAAAAAAAAAAAADwAAAAcAAABkaXNwbGF5V2luZG93AGJveDJpABAAAAAAAAAAAAAAAA8AAAAHAAAAbGluZU9yZGVyAGxpbmVPcmRlcgABAAAAAHBpeGVsQXNwZWN0UmF0aW8AZmxvYXQABAAAAAAAgD9zY3JlZW5XaW5kb3dDZW50ZXIAdjJmAAgAAAAAAAAAAAAAAHNjcmVlbldpbmRvd1dpZHRoAGZsb2F0AAQAAAAAAIA/dHlwZQBzdHJpbmcADQAAAHNjYW5saW5laW1hZ2UAcAEAAAAAAAAAAAAAAAQAAAA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEQsRDBmMkQ0VTVmNnc3RDjNOFU53jlmOu86dzsAPAAAVSlVLQAwVTGrMgA0qzRVNQA2qzZVNwA4VTirOAA5ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8ADySMJIwkjCSMJIwkjCSMJIwkjCSMJIwkjCSMJIwkjCSMAAARCxEMGYyRDRVNWY2dzdEOM04VTneOWY67zp3OwA8VSlVLQAwVTGrMgA0qzRVNQA2qzZVNwA4VTirOAA5VTkAPAA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPJI0kjSSNJI0kjSSNJI0kjSSNJI0kjSSNJI0kjSSNJI0AABELEQwZjJENFU1ZjZ3N0Q4zThVOd45ZjrvOnc7ADxVLQAwVTGrMgA0qzRVNQA2qzZVNwA4VTirOAA5VTmrOQA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA82zbbNts22zbbNts22zbbNts22zbbNts22zbbNts22zYAAEQsRDBmMkQ0VTVmNnc3RDjNOFU53jlmOu86dzsAPAAwVTGrMgA0qzRVNQA2qzZVNwA4VTirOAA5VTmrOQA6ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8ADySOJI4kjiSOJI4kjiSOJI4kjiSOJI4kjiSOJI4kjiSOAAARCxEMGYyRDRVNWY2dzdEOM04VTneOWY67zp3OwA8VTGrMgA0qzRVNQA2qzZVNwA4VTirOAA5VTmrOQA6VToAPAA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPLc5tzm3Obc5tzm3Obc5tzm3Obc5tzm3Obc5tzm3Obc5AABELEQwZjJENFU1ZjZ3N0Q4zThVOd45ZjrvOnc7ADyrMgA0qzRVNQA2qzZVNwA4VTirOAA5VTmrOQA6VTqrOgA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA82zrbOts62zrbOts62zrbOts62zrbOts62zrbOts62zoAAEQsRDBmMkQ0VTVmNnc3RDjNOFU53jlmOu86dzsAPAA0qzRVNQA2qzZVNwA4VTirOAA5VTmrOQA6VTqrOgA7ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAAARCxEMGYyRDRVNWY2dzdEOM04VTneOWY67zp3OwA8qzRVNQA2qzZVNwA4VTirOAA5VTmrOQA6VTqrOgA7VTs=',
 } as const
 
+const B44_FIXTURES = {
+  b44: 'di8xAQIAAABjaGFubmVscwBjaGxpc3QASQAAAEEAAQAAAAAAAAABAAAAAQAAAEIAAQAAAAAAAAABAAAAAQAAAEcAAQAAAAAAAAABAAAAAQAAAFIAAQAAAAAAAAABAAAAAQAAAABjb21wcmVzc2lvbgBjb21wcmVzc2lvbgABAAAABmRhdGFXaW5kb3cAYm94MmkAEAAAAAAAAAAAAAAADwAAAAcAAABkaXNwbGF5V2luZG93AGJveDJpABAAAAAAAAAAAAAAAA8AAAAHAAAAbGluZU9yZGVyAGxpbmVPcmRlcgABAAAAAHBpeGVsQXNwZWN0UmF0aW8AZmxvYXQABAAAAAAAgD9zY3JlZW5XaW5kb3dDZW50ZXIAdjJmAAgAAAAAAAAAAAAAAHNjcmVlbldpbmRvd1dpZHRoAGZsb2F0AAQAAAAAAIA/dHlwZQBzdHJpbmcADQAAAHNjYW5saW5laW1hZ2UAcAEAAAAAAAAAAAAAwAEAALwAAgggggggggggggggvAACCCCCCCCCCCCCCCC8AAIIIIIIIIIIIIIIILwAAgggggggggggggggvAACCCCCCCCCCCCCCCC8AAIIIIIIIIIIIIIIILwAAgggggggggggggggvAACCCCCCCCCCCCCCCCwzQ+ueuueueeubeubbbP+C665665665655656tZgLrrnrrnrrnrnnrnq3NQuereerbOrbLbbLbbP+C665665665655656tZgLrrnrrnrrnrnnrnq3NQuereerbOrbLbbLbbhmB665665565565566rT0bGuaCCCCCCCCCCCCtPRsa5oIIIIIIIIIIIK09GxrmggggggggggggrT0bGuaCCCCCCCCCCCC3NxMrLIIIIIIIIIIIILc3EyssggggggggggggtzcTKyyCCCCCCCCCCCC3NxMrLIIIIIIIIIIIIKpKGgggyyyyqqqqnnnntG4OCCD3333333333324BwoIIPfffffffffffbnXCggg999999999999qkoaCCDLLLKqqqqeeee0bg4IIPfffffffffffbgHCggg999999999999udcKCCD333333333330=',
+  b44a: 'di8xAQIAAABjaGFubmVscwBjaGxpc3QASQAAAEEAAQAAAAAAAAABAAAAAQAAAEIAAQAAAAAAAAABAAAAAQAAAEcAAQAAAAAAAAABAAAAAQAAAFIAAQAAAAAAAAABAAAAAQAAAABjb21wcmVzc2lvbgBjb21wcmVzc2lvbgABAAAAB2RhdGFXaW5kb3cAYm94MmkAEAAAAAAAAAAAAAAADwAAAAcAAABkaXNwbGF5V2luZG93AGJveDJpABAAAAAAAAAAAAAAAA8AAAAHAAAAbGluZU9yZGVyAGxpbmVPcmRlcgABAAAAAHBpeGVsQXNwZWN0UmF0aW8AZmxvYXQABAAAAAAAgD9zY3JlZW5XaW5kb3dDZW50ZXIAdjJmAAgAAAAAAAAAAAAAAHNjcmVlbldpbmRvd1dpZHRoAGZsb2F0AAQAAAAAAIA/dHlwZQBzdHJpbmcADQAAAHNjYW5saW5laW1hZ2UAcAEAAAAAAAAAAAAAaAEAALwA/LwA/LwA/LwA/LwA/LwA/LwA/LwA/LDND6566565565t65tts/4Lrrnrrnrrnrnnrnq1mAuuueuueuueueeuerc1C56t56ts6tsttstts/4Lrrnrrnrrnrnnrnq1mAuuueuueuueueeuerc1C56t56ts6tsttsttuGYHrrnrrnnrnnrnnrqtPRsa5oIIIIIIIIIIIK09GxrmggggggggggggrT0bGuaCCCCCCCCCCCCtPRsa5oIIIIIIIIIIILc3EyssggggggggggggtzcTKyyCCCCCCCCCCCC3NxMrLIIIIIIIIIIIILc3EyssggggggggggggqkoaCCDLLLKqqqqeeee0bg4IIPfffffffffffbgHCggg999999999999udcKCCD333333333332qShoIIMsssqqqqp5557RuDggg999999999999uAcKCCD33333333333251woIIPfffffffffffQ==',
+} as const
+
+const DWA_FIXTURES = {
+  dwaa: 'di8xAQIAAABjaGFubmVscwBjaGxpc3QASQAAAEEAAQAAAAAAAAABAAAAAQAAAEIAAQAAAAAAAAABAAAAAQAAAEcAAQAAAAAAAAABAAAAAQAAAFIAAQAAAAAAAAABAAAAAQAAAABjb21wcmVzc2lvbgBjb21wcmVzc2lvbgABAAAACGRhdGFXaW5kb3cAYm94MmkAEAAAAAAAAAAAAAAADwAAAAcAAABkaXNwbGF5V2luZG93AGJveDJpABAAAAAAAAAAAAAAAA8AAAAHAAAAbGluZU9yZGVyAGxpbmVPcmRlcgABAAAAAHBpeGVsQXNwZWN0UmF0aW8AZmxvYXQABAAAAAAAgD9zY3JlZW5XaW5kb3dDZW50ZXIAdjJmAAgAAAAAAAAAAAAAAHNjcmVlbldpbmRvd1dpZHRoAGZsb2F0AAQAAAAAAIA/dHlwZQBzdHJpbmcADQAAAHNjYW5saW5laW1hZ2UAcAEAAAAAAAAAAAAA/gIAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAG4CAAAAAAAAFwAAAAAAAAAPAAAAAAAAAAQAAAAAAAAAAAEAAAAAAABxAAAAAAAAAAYAAAAAAAAAAAAAAAAAAAASAFIAFAFHACQBQgA0AUEACAEAAAAADv8AAAsCAAB4AgAAAAAAAB////////////////////////////////////64f/////////////////1hv///////+of////////qE///3Qf/////28f/5F/+Rv/kb////////qH/eR/9kf9JH///wQb8ZG/////////////////0of+7H//////wH/Ah///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////8wE////////6h////////+oT///9B////0H////Qf///9Bf3kf///dBP///0F/+R//kf95H/+R///8kH/CR/1kb+ZG/////+fH/mR/ykf8BH////////Kh/wEfwf8FG////////eh/ykf////////JH////////rR/wAf////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////6sQAUUUUccAfwUc+jbHFi8TrMu6bUKal7zAkOSB7uhXaA1SgS6qehGMKGjMV1ZFCc1ro96S/PImxpCETjMsHzahXvNihBHH5gZyZ11BegFsAeKxXVlj5rXW/eF4BDADz/9cqf7igJUeB5AoEAyVHBLt42gEEAPv/fwB/PAM6ATs=',
+  dwab: 'di8xAQIAAABjaGFubmVscwBjaGxpc3QASQAAAEEAAQAAAAAAAAABAAAAAQAAAEIAAQAAAAAAAAABAAAAAQAAAEcAAQAAAAAAAAABAAAAAQAAAFIAAQAAAAAAAAABAAAAAQAAAABjb21wcmVzc2lvbgBjb21wcmVzc2lvbgABAAAACWRhdGFXaW5kb3cAYm94MmkAEAAAAAAAAAAAAAAADwAAAAcAAABkaXNwbGF5V2luZG93AGJveDJpABAAAAAAAAAAAAAAAA8AAAAHAAAAbGluZU9yZGVyAGxpbmVPcmRlcgABAAAAAHBpeGVsQXNwZWN0UmF0aW8AZmxvYXQABAAAAAAAgD9zY3JlZW5XaW5kb3dDZW50ZXIAdjJmAAgAAAAAAAAAAAAAAHNjcmVlbldpbmRvd1dpZHRoAGZsb2F0AAQAAAAAAIA/dHlwZQBzdHJpbmcADQAAAHNjYW5saW5laW1hZ2UAcAEAAAAAAAAAAAAA/gIAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAG4CAAAAAAAAFwAAAAAAAAAPAAAAAAAAAAQAAAAAAAAAAAEAAAAAAABxAAAAAAAAAAYAAAAAAAAAAAAAAAAAAAASAFIAFAFHACQBQgA0AUEACAEAAAAADv8AAAsCAAB4AgAAAAAAAB////////////////////////////////////64f/////////////////1hv///////+of////////qE///3Qf/////28f/5F/+Rv/kb////////qH/eR/9kf9JH///wQb8ZG/////////////////0of+7H//////wH/Ah///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////8wE////////6h////////+oT///9B////0H////Qf///9Bf3kf///dBP///0F/+R//kf95H/+R///8kH/CR/1kb+ZG/////+fH/mR/ykf8BH////////Kh/wEfwf8FG////////eh/ykf////////JH////////rR/wAf////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////6sQAUUUUccAfwUc+jbHFi8TrMu6bUKal7zAkOSB7uhXaA1SgS6qehGMKGjMV1ZFCc1ro96S/PImxpCETjMsHzahXvNihBHH5gZyZ11BegFsAeKxXVlj5rXW/eF4BDADz/9cqf7igJUeB5AoEAyVHBLt42gEEAPv/fwB/PAM6ATs=',
+} as const
+
 function bytesOf(base64: string): Uint8Array {
   const raw = atob(base64)
   const out = new Uint8Array(raw.length)
@@ -81,7 +91,39 @@ describe('OpenEXR 扫描线像素解码', () => {
     expect(piz.fields.find((field) => field.label === '像素预览')?.value).toContain('已解码')
   })
 
-  it('B44 等未内置压缩方式保留元数据并返回无像素图', async () => {
+  it('B44 与 B44A 两种压缩方式还原出正确的 RGBA 像素', async () => {
+    const b44 = await inspectAdvancedFormat('exr', bytesOf(B44_FIXTURES.b44))
+    const b44a = await inspectAdvancedFormat('exr', bytesOf(B44_FIXTURES.b44a))
+    expect(b44.image).toMatchObject({ width: 16, height: 8 })
+    expect(b44a.image).toMatchObject({ width: 16, height: 8 })
+    expect(b44.fields.find((field) => field.label === '像素预览')?.value).toContain('已解码')
+    expect(b44a.fields.find((field) => field.label === '压缩方式')?.value).toBe('B44A')
+    const pixels = b44.image?.pixels ?? new Uint8ClampedArray()
+    const pixelsA = b44a.image?.pixels ?? new Uint8ClampedArray()
+    expect(Array.from(pixels)).toEqual(Array.from(pixelsA))
+    expect(Array.from(pixelAt(pixels, 16, 0, 0))).toEqual([61, 78, 101, 255])
+    expect(Array.from(pixelAt(pixels, 16, 1, 0))).toEqual([87, 78, 108, 255])
+    expect(new Set(Array.from(pixels)).size).toBeGreaterThan(32)
+  })
+
+  it('DWAA 与 DWAB 两种有损压缩方式还原出正确的 RGBA 像素', async () => {
+    const dwaa = await inspectAdvancedFormat('exr', bytesOf(DWA_FIXTURES.dwaa))
+    const dwab = await inspectAdvancedFormat('exr', bytesOf(DWA_FIXTURES.dwab))
+    expect(dwaa.image).toMatchObject({ width: 16, height: 8 })
+    expect(dwab.image).toMatchObject({ width: 16, height: 8 })
+    expect(dwaa.fields.find((field) => field.label === '像素预览')?.value).toContain('DWAA')
+    expect(dwab.fields.find((field) => field.label === '像素预览')?.value).toContain('DWAB')
+    expect(dwaa.fields.find((field) => field.label === '压缩方式')?.value).toBe('DWAA')
+    expect(dwab.fields.find((field) => field.label === '压缩方式')?.value).toBe('DWAB')
+    const pixels = dwaa.image?.pixels ?? new Uint8ClampedArray()
+    const pixelsB = dwab.image?.pixels ?? new Uint8ClampedArray()
+    expect(Array.from(pixels)).toEqual(Array.from(pixelsB))
+    expect(Array.from(pixelAt(pixels, 16, 0, 0))).toEqual([61, 78, 102, 255])
+    expect(Array.from(pixelAt(pixels, 16, 1, 0))).toEqual([87, 78, 108, 255])
+    expect(new Set(Array.from(pixels)).size).toBeGreaterThan(32)
+  })
+
+  it('HTJ2K 等未内置压缩方式保留元数据并返回无像素图', async () => {
     const bytes = bytesOf(FIXTURES.zip)
     const marker = new Uint8Array([
       0x63, 0x6f, 0x6d, 0x70, 0x72, 0x65, 0x73, 0x73, 0x69, 0x6f, 0x6e,
@@ -101,13 +143,13 @@ describe('OpenEXR 扫描线像素解码', () => {
     const typeEnd = bytes.indexOf(0, nameEnd + 1)
     const valueStart = typeEnd + 1 + 4
     expect(bytes[valueStart]).toBe(3)
-    bytes[valueStart] = 6
+    bytes[valueStart] = 10
     const header = parseExrHeader(bytes)
-    expect(header.compression).toBe(6)
+    expect(header.compression).toBe(10)
     expect(await decodeExrRgba(bytes, header)).toBeNull()
     const result = await inspectAdvancedFormat('exr', bytes)
     expect(result.image).toBeUndefined()
-    expect(result.fields.find((field) => field.label === '压缩方式')?.value).toBe('B44')
+    expect(result.fields.find((field) => field.label === '压缩方式')?.value).toBe('HTJ2K (256 行)')
     expect(result.fields.find((field) => field.label === '像素预览')?.value).toContain('暂未内置')
   })
 })
