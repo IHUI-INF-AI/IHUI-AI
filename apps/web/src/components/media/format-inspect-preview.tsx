@@ -160,6 +160,54 @@ function InspectImageCanvas({ image }: { readonly image: InspectImage }) {
   )
 }
 
+const NATIVE_AUDIO_MIME: Record<string, string> = {
+  mka: 'audio/x-matroska',
+  wma: 'audio/x-ms-wma',
+  ape: 'audio/x-ape',
+  wv: 'audio/wavpack',
+}
+
+/** 交给浏览器内核直接播放的容器音频（MKA 等），失败时降级提示。 */
+function NativeInspectAudio({
+  bytes,
+  ext,
+}: {
+  readonly bytes: Uint8Array
+  readonly ext: string
+}) {
+  const [url, setUrl] = React.useState<string | null>(null)
+  const [failed, setFailed] = React.useState(false)
+  React.useEffect(() => {
+    setFailed(false)
+    const copy = bytes.slice()
+    const blob = new Blob([copy.buffer as ArrayBuffer], {
+      type: NATIVE_AUDIO_MIME[ext] ?? 'application/octet-stream',
+    })
+    const objectUrl = URL.createObjectURL(blob)
+    setUrl(objectUrl)
+    return () => URL.revokeObjectURL(objectUrl)
+  }, [bytes, ext])
+  return (
+    <div className="flex flex-col gap-1.5 rounded-md border border-line-container bg-background p-3">
+      <p className="text-label font-medium text-foreground">直接播放（浏览器内核）</p>
+      {url ? (
+        <audio
+          controls
+          preload="metadata"
+          src={url}
+          className="w-full"
+          onError={() => setFailed(true)}
+        />
+      ) : null}
+      {failed ? (
+        <p className="text-label text-muted-foreground">
+          当前浏览器内核不支持该音频编码，可下载后使用本地播放器播放。
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
 /** 高级格式信息卡/结构预览:EXR/JP2/JXL/CHM/DjVu/WPD/HWP/DMG/WMA/APE/AMR/MKA/MIDI/TORRENT 共用。 */
 export function FormatInspectPreview({ src, name, ext, className }: FormatInspectPreviewProps) {
   const [result, setResult] = React.useState<InspectResult | null>(null)
@@ -250,6 +298,39 @@ export function FormatInspectPreview({ src, name, ext, className }: FormatInspec
       {isDecodeAudioExt(ext) && bytes ? (
         <div className="rounded-md border border-line-container bg-background p-3">
           <DecodedAudioPlayer src={src} name={name} ext={ext} bytes={bytes} showName={false} />
+        </div>
+      ) : null}
+      {result.nativeAudioExt && bytes && !isDecodeAudioExt(ext) ? (
+        <NativeInspectAudio bytes={bytes} ext={result.nativeAudioExt} />
+      ) : null}
+      {result.document ? (
+        <div className="flex flex-col gap-3 rounded-md border border-line-container bg-background p-3">
+          <p className="text-label font-medium text-foreground">文档正文</p>
+          {result.document.paragraphs.length > 0 ? (
+            <div className="whitespace-pre-wrap break-words text-body leading-relaxed text-foreground">
+              {result.document.paragraphs.slice(0, 300).join('\n\n')}
+            </div>
+          ) : null}
+          {result.document.tables.slice(0, 20).map((table, tableIndex) => (
+            <div key={tableIndex} className="overflow-auto rounded-md border border-line-container">
+              <table className="w-full border-collapse text-left text-label">
+                <tbody>
+                  {table.slice(0, 80).map((row, rowIndex) => (
+                    <tr key={rowIndex}>
+                      {row.slice(0, 20).map((cell, cellIndex) => (
+                        <td
+                          key={cellIndex}
+                          className="whitespace-pre-wrap border-b border-r border-line-container/60 px-2 py-1.5 align-top text-body"
+                        >
+                          {cell}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ))}
         </div>
       ) : null}
       {result.fields.length > 0 ? (

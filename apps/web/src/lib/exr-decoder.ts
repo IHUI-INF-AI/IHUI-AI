@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { decompressDeflateBytes, decompressZstdBytes } from './stream-decompress'
+import { canUseOpenJphCodec, loadOpenJphCodec } from './openjph-loader'
 
 export interface ExrChannel {
   readonly name: string
@@ -1523,18 +1524,102 @@ function decodeZstdChunk(stored: Uint8Array, header: ExrHeader, rows: number): U
 }
 
 /**
- * 解码 OpenEXR 扫描线像素（支持 NO_COMPRESSION / RLE / ZIPS / ZIP / PIZ / PXR24 / B44 / B44A / DWAA / DWAB / ZSTD）。
+ * 解码单个 EXR HTJ2K/HTJ2K32 扫描线块（OpenEXR 3.4+ compression 10/11）。
+ * 块格式：MAGIC('HT', 2 字节大端) + PLEN(4 字节大端) + 通道映射(NCH + CS_TO_F[]) + J2K 码流。
+ * OpenJPH 输出按像素交错的解压样本，本函数按 CS_TO_F 重排回 EXR 逐扫描线逐通道布局。
+ */
+async function decodeHtj2kChunk(
+  stored: Uint8Array,
+  header: ExrHeader,
+  rows: number,
+): Promise<Uint8Array> {
+  if (stored.length < 6 || stored[0] !== 0x48 || stored[1] !== 0x54) {
+    throw new Error('EXR HTJ2K 块缺少 HT 头')
+  }
+  const payloadLength =
+    ((stored[2]! << 24) | (stored[3]! << 16) | (stored[4]! << 8) | stored[5]!) >>> 0
+  if (payloadLength < 4 || 6 + payloadLength > stored.length) {
+    throw new Error('EXR HTJ2K 块头长度无效')
+  }
+  const payload = stored.subarray(6, 6 + payloadLength)
+  const channelCount = (payload[0]! << 8) | payload[1]!
+  if (channelCount === 0 || channelCount !== header.channels.length) {
+    throw new Error('EXR HTJ2K 通道数不匹配')
+  }
+  if (2 + channelCount * 2 > payload.length) throw new Error('EXR HTJ2K 通道映射被截断')
+  const csToFile: number[] = []
+  for (let i = 0; i < channelCount; i++) {
+    const fileIndex = (payload[2 + i * 2]! << 8) | payload[3 + i * 2]!
+    if (fileIndex >= channelCount) throw new Error('EXR HTJ2K 通道映射越界')
+    csToFile.push(fileIndex)
+  }
+  const pixelType = header.channels[0]!.pixelType
+  if (pixelType !== 1 && pixelType !== 2) {
+    throw new Error('EXR HTJ2K 仅支持 HALF / FLOAT 通道')
+  }
+  if (header.channels.some((channel) => channel.pixelType !== pixelType)) {
+    throw new Error('EXR HTJ2K 暂不支持混合位深通道')
+  }
+  const sampleSize = pixelType === 1 ? 2 : 4
+  const codestream = stored.subarray(6 + payloadLength)
+  if (codestream.length < 2) throw new Error('EXR HTJ2K 码流为空')
+  if (!canUseOpenJphCodec()) throw new Error('当前环境无法加载 OpenJPH 解码器')
+  const codec = await loadOpenJphCodec()
+  const decoder = new codec.HTJ2KDecoder!()
+  try {
+    decoder.getEncodedBuffer(codestream.length).set(codestream)
+    decoder.decode()
+    const frame = decoder.getFrameInfo()
+    if (
+      !Number.isFinite(frame.width) ||
+      !Number.isFinite(frame.height) ||
+      frame.width < header.width ||
+      frame.height < rows ||
+      frame.componentCount !== channelCount ||
+      frame.bitsPerSample !== sampleSize * 8
+    ) {
+      throw new Error('EXR HTJ2K 解码帧尺寸或位深与文件头不一致')
+    }
+    const decoded = decoder.getDecodedBuffer()
+    const neededBytes = frame.width * frame.height * channelCount * sampleSize
+    if (decoded.length < neededBytes) throw new Error('EXR HTJ2K 解码数据不完整')
+    const rowBytes = header.channels.length * header.width * sampleSize
+    const channelOffsets: number[] = []
+    let cursor = 0
+    for (let i = 0; i < header.channels.length; i++) {
+      channelOffsets.push(cursor)
+      cursor += header.width * sampleSize
+    }
+    const raw = new Uint8Array(rows * rowBytes)
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < header.width; x++) {
+        const pixelBase = (y * frame.width + x) * channelCount
+        for (let cs = 0; cs < channelCount; cs++) {
+          const src = (pixelBase + cs) * sampleSize
+          const fileIndex = csToFile[cs]!
+          const dst = y * rowBytes + channelOffsets[fileIndex]! + x * sampleSize
+          for (let b = 0; b < sampleSize; b++) raw[dst + b] = decoded[src + b]!
+        }
+      }
+    }
+    return raw
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    throw new Error(`EXR HTJ2K 解码失败：${message}`)
+  } finally {
+    decoder.delete()
+  }
+}
+
+/**
+ * 解码 OpenEXR 扫描线像素（支持 NO_COMPRESSION / RLE / ZIPS / ZIP / PIZ / PXR24 / B44 / B44A / DWAA / DWAB / HTJ2K / HTJ2K32 / ZSTD）。
  * HTJ2K、LJ2K 等压缩方式返回 null，由上层保留元数据预览。
  */
 export async function decodeExrRgba(
   bytes: Uint8Array,
   header: ExrHeader,
 ): Promise<ExrDecodedImage | null> {
-  if (
-    header.compression < 0 ||
-    header.compression > 13 ||
-    (header.compression >= 10 && header.compression <= 12)
-  ) {
+  if (header.compression < 0 || header.compression > 13 || header.compression === 12) {
     return null
   }
   if (header.width * header.height > MAX_PIXELS) {
@@ -1544,12 +1629,13 @@ export async function decodeExrRgba(
     return null
   }
   const linesPerChunk =
-    header.compression === 9
+    header.compression === 9 || header.compression === 10
       ? 256
       : header.compression === 4 ||
           header.compression === 6 ||
           header.compression === 7 ||
-          header.compression === 8
+          header.compression === 8 ||
+          header.compression === 11
         ? 32
         : header.compression === 3 || header.compression === 5
           ? 16
@@ -1592,8 +1678,22 @@ export async function decodeExrRgba(
     const expectedSize = rows * rowBytes
     const stored = bytes.subarray(dataStart, dataStart + dataSize)
     let raw: Uint8Array
-    if (header.compression === 0 || (header.compression !== 13 && dataSize >= expectedSize)) {
+    if (header.compression === 0) {
       if (dataSize < expectedSize) continue
+      raw = stored.subarray(0, expectedSize)
+    } else if (header.compression === 10 || header.compression === 11) {
+      if (stored.length >= 2 && stored[0] === 0x48 && stored[1] === 0x54) {
+        try {
+          raw = await decodeHtj2kChunk(stored, header, rows)
+        } catch {
+          return null
+        }
+      } else if (dataSize >= expectedSize) {
+        raw = stored.subarray(0, expectedSize)
+      } else {
+        return null
+      }
+    } else if (header.compression !== 13 && dataSize >= expectedSize) {
       raw = stored.subarray(0, expectedSize)
     } else if (header.compression === 1) {
       raw = decodeRlePixelData(stored, expectedSize)

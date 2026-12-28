@@ -144,11 +144,18 @@ export function checkMagicNumber(ext: string, buf: Buffer): boolean {
     case 'zip':
     case 'docx':
     case 'xlsx':
+    case 'xlsb':
     case 'pptx':
     case 'odt':
     case 'odp':
     case 'ods':
     case 'epub':
+    case 'pages':
+    case 'numbers':
+    case 'key':
+    case 'xps':
+    case 'oxps':
+    case 'ofd':
       // docx/xlsx/pptx(OOXML)与 odt/odp/ods/epub(开放文档)物理结构均为 ZIP;
       // 空归档与跨卷归档亦放行
       return matchesAny(buf, [
@@ -156,6 +163,118 @@ export function checkMagicNumber(ext: string, buf: Buffer): boolean {
         [0x50, 0x4b, 0x05, 0x06],
         [0x50, 0x4b, 0x07, 0x08],
       ])
+    case '7z':
+      return matchesAny(buf, [[0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c]])
+    case 'rar':
+      return matchesAny(buf, [
+        [0x52, 0x61, 0x72, 0x21, 0x1a, 0x07, 0x00],
+        [0x52, 0x61, 0x72, 0x21, 0x1a, 0x07, 0x01, 0x00],
+      ])
+    case 'cab':
+      return buf.length >= 4 && buf.subarray(0, 4).toString('latin1') === 'MSCF'
+    case 'xz':
+    case 'txz':
+      return matchesAny(buf, [[0xfd, 0x37, 0x7a, 0x58, 0x5a, 0x00]])
+    case 'bz2':
+    case 'tbz':
+    case 'tbz2':
+      return (
+        buf.length >= 4 &&
+        buf[0] === 0x42 &&
+        buf[1] === 0x5a &&
+        buf[2] === 0x68 &&
+        buf[3]! >= 0x31 &&
+        buf[3]! <= 0x39
+      )
+    case 'zst':
+    case 'tzst':
+      return matchesAny(buf, [[0x28, 0xb5, 0x2f, 0xfd]])
+    case 'cpio':
+      return buf.length >= 6 && /^0707\d\d$/.test(buf.subarray(0, 6).toString('latin1'))
+    case 'ar':
+    case 'deb':
+      return buf.length >= 8 && buf.subarray(0, 8).toString('latin1') === '!<arch>\n'
+    case 'rpm':
+      return matchesAny(buf, [[0xed, 0xab, 0xee, 0xdb]])
+    case 'wpd':
+      return (
+        matchesAny(buf, [[0xff, 0x57, 0x50, 0x43]]) ||
+        matchesAny(buf, [
+          [0x50, 0x4b, 0x03, 0x04],
+          [0x50, 0x4b, 0x05, 0x06],
+        ])
+      )
+    case 'chm':
+      return buf.length >= 4 && buf.subarray(0, 4).toString('latin1') === 'ITSF'
+    case 'djvu':
+    case 'djv':
+      return (
+        buf.subarray(0, 8).toString('latin1') === 'AT&TFORM' ||
+        buf.subarray(0, 4).toString('latin1') === 'FORM'
+      )
+    case 'hwp':
+    case 'hwt':
+      return matchesAny(buf, [[0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]])
+    case 'mid':
+    case 'midi':
+    case 'kar':
+      return buf.length >= 4 && buf.subarray(0, 4).toString('latin1') === 'MThd'
+    case 'rmi':
+      return (
+        buf.length >= 12 &&
+        buf.subarray(0, 4).toString('latin1') === 'RIFF' &&
+        buf.subarray(8, 12).toString('latin1') === 'RMID'
+      )
+    case 'ics':
+    case 'ical':
+      return true
+    case 'torrent':
+      return buf.length > 0 && buf[0] === 0x64 && buf.includes('4:info')
+    case 'tif':
+    case 'tiff':
+      return matchesAny(buf, [
+        [0x49, 0x49, 0x2a, 0x00],
+        [0x4d, 0x4d, 0x00, 0x2a],
+        [0x49, 0x49, 0x2b, 0x00],
+        [0x4d, 0x4d, 0x00, 0x2b],
+      ])
+    case 'psd':
+    case 'psb':
+      return matchesAny(buf, [[0x38, 0x42, 0x50, 0x53]])
+    case 'heic':
+    case 'heif':
+      if (buf.length < 12 || buf.subarray(4, 8).toString('latin1') !== 'ftyp') return false
+      return /heic|heix|hevc|hevx|mif1|msf1/.test(
+        buf.subarray(8, Math.min(buf.length, 48)).toString('latin1'),
+      )
+    case 'jp2':
+    case 'j2k':
+    case 'jpf':
+    case 'jpx':
+    case 'jpm':
+      return (
+        matchesAny(buf, [[0xff, 0x4f]]) ||
+        matchesAny(buf, [[0x00, 0x00, 0x00, 0x0c, 0x6a, 0x50, 0x20, 0x20, 0x0d, 0x0a, 0x87, 0x0a]])
+      )
+    case 'jxl':
+      return matchesAny(buf, [[0xff, 0x0a]]) || buf.includes('JXL ')
+    case 'exr':
+      return matchesAny(buf, [[0x76, 0x2f, 0x31, 0x01]])
+    case 'sqlite':
+    case 'sqlite3':
+    case 'db':
+      return buf.length >= 16 && buf.subarray(0, 16).toString('latin1') === 'SQLite format 3\u0000'
+    case 'parquet':
+      return buf.length >= 4 && buf.subarray(0, 4).toString('latin1') === 'PAR1'
+    case 'avro':
+      return matchesAny(buf, [[0x4f, 0x62, 0x6a, 0x01]])
+    case 'orc':
+      return buf.length >= 3 && buf.subarray(0, 3).toString('latin1') === 'ORC'
+    case 'ttc':
+    case 'otc':
+      return buf.length >= 4 && buf.subarray(0, 4).toString('latin1') === 'ttcf'
+    case 'eot':
+      return buf.length >= 36 && buf[34] === 0x4c && buf[35] === 0x50
     case 'tar':
       return buf.length >= 262 && buf.subarray(257, 262).toString('latin1') === 'ustar'
     case 'tgz':
@@ -292,6 +411,40 @@ export function checkMagicNumber(ext: string, buf: Buffer): boolean {
         buf.subarray(0, 4).toString('latin1') === 'RIFF' &&
         buf.subarray(8, 12).toString('latin1') === 'WAVE'
       )
+    case 'amr':
+      return (
+        matchesAny(buf, [[0x23, 0x21, 0x41, 0x4d, 0x52, 0x0a]]) ||
+        matchesAny(buf, [[0x23, 0x21, 0x41, 0x4d, 0x52, 0x2d, 0x57, 0x42, 0x0a]])
+      )
+    case 'wv':
+      return matchesAny(buf, [[0x77, 0x76, 0x70, 0x6b]])
+    case 'mpc':
+      return (
+        matchesAny(buf, [[0x4d, 0x50, 0x43, 0x4b]]) ||
+        matchesAny(buf, [[0x4d, 0x50, 0x2b]])
+      )
+    case 'tta':
+      return matchesAny(buf, [[0x54, 0x54, 0x41, 0x31]])
+    case 'qoa':
+      return matchesAny(buf, [[0x71, 0x6f, 0x61, 0x66]])
+    case 'dsf':
+      return matchesAny(buf, [[0x44, 0x53, 0x44, 0x20]])
+    case 'dff':
+      return matchesAny(buf, [[0x46, 0x52, 0x4d, 0x38]])
+    case 'gsm':
+      // GSM 06.10 裸流没有文件头，按最短有效帧长度放行，避免任意空文件
+      return buf.length >= 33
+    case 'mka':
+      return matchesAny(buf, [[0x1a, 0x45, 0xdf, 0xa3]])
+    case 'wma':
+      return matchesAny(buf, [
+        [
+          0x30, 0x26, 0xb2, 0x75, 0x8e, 0x66, 0xcf, 0x11, 0xa6, 0xd9, 0x00, 0xaa, 0x00, 0x62, 0xce,
+          0x6c,
+        ],
+      ])
+    case 'ape':
+      return matchesAny(buf, [[0x4d, 0x41, 0x43, 0x20]])
     default:
       return false
   }

@@ -50,6 +50,11 @@ export interface MidiInspectData {
   readonly totalNotes: number
 }
 
+export interface InspectDocumentContent {
+  readonly paragraphs: string[]
+  readonly tables: string[][][]
+}
+
 export interface InspectResult {
   readonly kind: string
   readonly title: string
@@ -58,6 +63,8 @@ export interface InspectResult {
   readonly sections: InspectSection[]
   readonly midi?: MidiInspectData
   readonly image?: InspectImage
+  readonly document?: InspectDocumentContent
+  readonly nativeAudioExt?: string
 }
 
 const utf8 = new TextDecoder('utf-8')
@@ -635,51 +642,249 @@ async function parseHwp(bytes: Uint8Array): Promise<InspectResult> {
   }
 }
 
-function parseWpd(bytes: Uint8Array): InspectResult {
+interface WpdBlockLike {
+  kind?: unknown
+  runs?: unknown
+  rows?: unknown
+  blocks?: unknown
+}
+interface WpdDocumentLike {
+  metadata?: Record<string, unknown>
+  sections?: unknown
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : null
+}
+
+function wpdBlockText(block: WpdBlockLike, depth = 0): string {
+  if (depth > 6) return ''
+  const parts: string[] = []
+  if (Array.isArray(block.runs)) {
+    for (const run of block.runs) {
+      const text = asRecord(run)?.text
+      if (typeof text === 'string') parts.push(text)
+    }
+  }
+  if (parts.length === 0 && Array.isArray(block.blocks)) {
+    for (const child of block.blocks) {
+      const rec = asRecord(child)
+      if (rec) parts.push(wpdBlockText(rec as WpdBlockLike, depth + 1))
+    }
+  }
+  return parts.join('')
+}
+
+function wpdBlocksText(blocks: unknown, depth = 0): string {
+  if (!Array.isArray(blocks) || depth > 6) return ''
+  const parts: string[] = []
+  for (const raw of blocks) {
+    const block = asRecord(raw)
+    if (!block) continue
+    if (block.kind === 'paragraph') parts.push(wpdBlockText(block as WpdBlockLike, depth + 1))
+    else if (Array.isArray(block.blocks)) parts.push(wpdBlocksText(block.blocks, depth + 1))
+  }
+  return parts.join('\n').trim()
+}
+
+function collectWpdDocument(value: unknown): InspectDocumentContent {
+  const paragraphs: string[] = []
+  const tables: string[][][] = []
+  const visitBlocks = (blocks: unknown[], depth: number): void => {
+    if (!Array.isArray(blocks) || depth > 6) return
+    for (const rawBlock of blocks) {
+      if (paragraphs.length >= 300 && tables.length >= 20) return
+      const block = asRecord(rawBlock)
+      if (!block) continue
+      const kind = block.kind
+      if (kind === 'paragraph') {
+        if (paragraphs.length < 300) {
+          const text = wpdBlockText(block as WpdBlockLike)
+          if (text.trim()) paragraphs.push(text)
+        }
+        if (Array.isArray(block.blocks)) visitBlocks(block.blocks, depth + 1)
+      } else if (kind === 'table') {
+        if (tables.length < 20 && Array.isArray(block.rows)) {
+          const rows: string[][] = []
+          for (const rawRow of block.rows) {
+            if (rows.length >= 80) break
+            const row = asRecord(rawRow)
+            if (!row || !Array.isArray(row.cells)) continue
+            const cells: string[] = []
+            for (const rawCell of row.cells) {
+              if (cells.length >= 20) break
+              const cell = asRecord(rawCell)
+              const cellBlocks = cell && Array.isArray(cell.blocks) ? cell.blocks : []
+              const text: string[] = []
+              for (const rawChild of cellBlocks) {
+                const child = asRecord(rawChild)
+                if (!child) continue
+                if (child.kind === 'paragraph') text.push(wpdBlockText(child as WpdBlockLike))
+                else if (Array.isArray(child.blocks)) text.push(wpdBlocksText(child.blocks))
+              }
+              cells.push(text.join('\n').trim())
+            }
+            rows.push(cells)
+          }
+          if (rows.length > 0) tables.push(rows)
+        }
+      } else if (Array.isArray(block.blocks)) {
+        visitBlocks(block.blocks, depth + 1)
+      }
+    }
+  }
+  const doc = asRecord(value) as WpdDocumentLike | null
+  if (doc && Array.isArray(doc.sections)) {
+    for (const rawSection of doc.sections) {
+      const section = asRecord(rawSection)
+      if (section && Array.isArray(section.blocks)) visitBlocks(section.blocks, 0)
+    }
+  }
+  return { paragraphs, tables }
+}
+
+async function parseWpd(bytes: Uint8Array): Promise<InspectResult> {
   const fields: InspectField[] = [{ label: '文件大小', value: fmtBytes(bytes.length) }]
+  const isZip = hasBytes(bytes, 0, [0x50, 0x4b, 0x03, 0x04])
   if (hasBytes(bytes, 0, [0xff, 0x57, 0x50, 0x43])) {
     const version = bytes[4] ?? 0
     fields.unshift({ label: '文件标识', value: 'WordPerfect WPC 文档头 (ÿWPC)' })
     fields.push({ label: '版本字节', value: `0x${version.toString(16).padStart(2, '0')}` })
-  } else if (hasBytes(bytes, 0, [0x50, 0x4b, 0x03, 0x04])) {
+  } else if (isZip) {
     fields.unshift({ label: '文件标识', value: 'ZIP 复合容器(新版 WordPerfect 文档)' })
   } else {
     throw new Error('不是有效的 WordPerfect 文档(缺少 ÿWPC 头或 ZIP 容器)')
   }
-  return {
-    kind: 'wpd',
-    title: 'WordPerfect 文档',
-    subtitle: '已识别 WordPerfect 文件结构；正文编码由专用文字处理软件解析',
-    fields,
-    sections: [],
+  if (isZip) {
+    return {
+      kind: 'wpd',
+      title: 'WordPerfect 文档',
+      subtitle: '已识别 ZIP 复合容器结构；新版封装正文需 WordPerfect 本体解析',
+      fields,
+      sections: [],
+    }
+  }
+  try {
+    const mod = await import('wpd-codec')
+    const doc = mod.readWpdContent(bytes) as unknown as WpdDocumentLike
+    const content = collectWpdDocument(doc)
+    if (content.paragraphs.length > 0 || content.tables.length > 0) {
+      fields.push({ label: '正文段落', value: `${content.paragraphs.length} 段` })
+      if (content.tables.length > 0) fields.push({ label: '表格', value: `${content.tables.length} 个` })
+      return {
+        kind: 'wpd',
+        title: 'WordPerfect 文档',
+        subtitle: `已解析 WordPerfect 正文（${content.paragraphs.length} 段${content.tables.length > 0 ? ` · ${content.tables.length} 个表格` : ''}）`,
+        fields,
+        sections: [],
+        document: content,
+      }
+    }
+    return {
+      kind: 'wpd',
+      title: 'WordPerfect 文档',
+      subtitle: '已识别 WordPerfect 文件结构；未发现可显示的正文段落',
+      fields,
+      sections: [],
+    }
+  } catch (error) {
+    const name = error instanceof Error ? error.name : ''
+    const message = error instanceof Error ? error.message : String(error)
+    const encrypted =
+      name.includes('Encrypted') ||
+      name.includes('WrongPassword') ||
+      /encrypted|password/i.test(message)
+    fields.push({
+      label: '正文解析',
+      value: encrypted ? '文档已加密，需要密码才能读取正文' : `正文解码失败：${message}`,
+    })
+    return {
+      kind: 'wpd',
+      title: 'WordPerfect 文档',
+      subtitle: encrypted
+        ? '已识别 WordPerfect 文件结构；文档已加密，当前仅展示结构与元数据'
+        : '已识别 WordPerfect 文件结构；当前仅展示结构与元数据',
+      fields,
+      sections: [],
+    }
   }
 }
 
-/** 统计 plist 中 resource-fork.blkx 数组的块描述条目数(真实 DMG 使用 <key>blkx</key> + <array>)。 */
-function countBlkxEntries(xml: string): number {
+interface DmgBlkxEntry {
+  name: string
+  sectorNumber: number
+  sectorCount: number
+  dataBytes: number
+}
+
+function decodeBase64Bytes(text: string): Uint8Array | null {
+  const cleaned = text.replace(/\s+/g, '')
+  if (!cleaned) return null
+  try {
+    const binary = atob(cleaned)
+    const out = new Uint8Array(binary.length)
+    for (let i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i)
+    return out
+  } catch {
+    return null
+  }
+}
+
+function decodeXmlEntities(text: string): string {
+  return text
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
+    .replace(/&amp;/g, '&')
+}
+
+/** 解析 plist 中 resource-fork.blkx 数组的块描述，并读取 mish 头里的扇区范围。 */
+function parseBlkxEntries(xml: string): DmgBlkxEntry[] {
   const keyMatch = /<key>\s*blkx\s*<\/key>/i.exec(xml)
-  if (keyMatch) {
-    const arrayStart = xml.indexOf('<array>', keyMatch.index)
-    const arrayEnd = arrayStart >= 0 ? xml.indexOf('</array>', arrayStart) : -1
-    if (arrayStart >= 0 && arrayEnd > arrayStart) {
-      let depth = 0
-      let count = 0
-      const tag = /<(\/?)dict\b[^>]*>/gi
-      tag.lastIndex = arrayStart + '<array>'.length
-      for (;;) {
-        const match = tag.exec(xml)
-        if (!match || match.index >= arrayEnd) break
-        if (match[1] === '/') {
-          depth -= 1
-        } else {
-          if (depth === 0) count += 1
-          depth += 1
+  if (!keyMatch) return []
+  const arrayStart = xml.indexOf('<array>', keyMatch.index)
+  const arrayEnd = arrayStart >= 0 ? xml.indexOf('</array>', arrayStart) : -1
+  if (arrayStart < 0 || arrayEnd <= arrayStart) return []
+  const entries: DmgBlkxEntry[] = []
+  const tag = /<(\/?)dict\b[^>]*>/gi
+  tag.lastIndex = arrayStart + '<array>'.length
+  let depth = 0
+  let blockStart = -1
+  for (;;) {
+    const match = tag.exec(xml)
+    if (!match || match.index >= arrayEnd) break
+    if (match[1] === '/') {
+      depth -= 1
+      if (depth === 0 && blockStart >= 0) {
+        const block = xml.slice(blockStart, match.index)
+        const nameMatch = /<key>\s*(?:CF)?Name\s*<\/key>\s*<string>([\s\S]*?)<\/string>/i.exec(block)
+        const dataMatch = /<key>\s*Data\s*<\/key>\s*<data>([\s\S]*?)<\/data>/i.exec(block)
+        const decoded = dataMatch ? decodeBase64Bytes(dataMatch[1] ?? '') : null
+        let sectorNumber = 0
+        let sectorCount = 0
+        if (
+          decoded &&
+          decoded.length >= 24 &&
+          ascii(decoded, 0, 4) === 'mish'
+        ) {
+          sectorNumber = u32leReal(decoded, 8) + u32leReal(decoded, 12) * 4294967296
+          sectorCount = u32leReal(decoded, 16) + u32leReal(decoded, 20) * 4294967296
         }
+        entries.push({
+          name: nameMatch ? decodeXmlEntities(nameMatch[1] ?? '').trim() : `分区 ${entries.length + 1}`,
+          sectorNumber,
+          sectorCount,
+          dataBytes: decoded?.length ?? 0,
+        })
       }
-      if (count > 0) return count
+    } else {
+      if (depth === 0) blockStart = match.index
+      depth += 1
     }
   }
-  return (xml.match(/<blkx\b/gi) ?? []).length
+  return entries
 }
 
 function parseDmg(bytes: Uint8Array): InspectResult {
@@ -705,18 +910,42 @@ function parseDmg(bytes: Uint8Array): InspectResult {
     { label: '标志位', value: `0x${flags.toString(16)}` },
     { label: '文件大小', value: fmtBytes(bytes.length) },
   ]
-  let blocks = 0
+  let entries: DmgBlkxEntry[] = []
   if (xmlLength > 0 && xmlOffset + xmlLength <= bytes.length) {
     const xml = utf8.decode(bytes.subarray(xmlOffset, xmlOffset + xmlLength))
-    blocks = countBlkxEntries(xml)
-    fields.push({ label: '属性表', value: `${fmtBytes(xmlLength)} · ${blocks} 个块描述 (blkx)` })
+    entries = parseBlkxEntries(xml)
+    fields.push({ label: '属性表', value: `${fmtBytes(xmlLength)} · ${entries.length} 个块描述 (blkx)` })
+    if (entries.length > 0) {
+      const totalSectors = entries.reduce((sum, entry) => sum + entry.sectorCount, 0)
+      fields.push({
+        label: '分区扇区总量',
+        value: `${totalSectors.toLocaleString('en-US')} 扇区 · 约 ${fmtBytes(totalSectors * 512)}`,
+      })
+    }
   }
   return {
     kind: 'dmg',
     title: 'Apple DMG 磁盘映像',
-    subtitle: '已解析 UDIF koly 尾部与分卷/数据区元数据；解包安装需 macOS 磁盘工具或转换工具',
+    subtitle: entries.length > 0
+      ? '已解析 UDIF koly 尾部与 blkx 分区表；HFS/APFS 文件系统解包需 macOS 磁盘工具'
+      : '已解析 UDIF koly 尾部与分卷/数据区元数据；解包安装需 macOS 磁盘工具或转换工具',
     fields,
-    sections: [],
+    sections:
+      entries.length > 0
+        ? [
+            {
+              title: 'UDIF 分区表 (blkx)',
+              columns: ['#', '名称', '起始扇区', '扇区数', '数据字节'],
+              rows: entries.map((entry, index) => [
+                String(index + 1),
+                entry.name,
+                String(entry.sectorNumber),
+                String(entry.sectorCount),
+                entry.dataBytes > 0 ? fmtBytes(entry.dataBytes) : '—',
+              ]),
+            },
+          ]
+        : [],
   }
 }
 
@@ -973,12 +1202,13 @@ function parseMka(bytes: Uint8Array): InspectResult {
   return {
     kind: 'mka',
     title: docType === 'webm' ? 'WebM 音频容器' : 'Matroska (MKA/MKV) 媒体容器',
-    subtitle: '已解析 EBML 头、Segment Info 与 TrackEntry 元数据；音轨解码由浏览器内核决定',
+    subtitle: '已解析 EBML 头与音轨元数据；可直接在下方播放（取决于浏览器内核支持的 Opus/FLAC/Vorbis 等编码）',
     fields,
     sections:
       tracks.length > 0
         ? [{ title: '轨道列表', columns: ['编码', '采样率', '声道'], rows: tracks }]
         : [],
+    nativeAudioExt: 'mka',
   }
 }
 function readUnsigned(bytes: Uint8Array): number {
