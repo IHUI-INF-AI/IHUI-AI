@@ -27,6 +27,7 @@ import json
 import os
 import re
 import secrets
+import sys
 import uuid
 from collections.abc import Callable, Mapping
 from datetime import UTC, date, datetime, timedelta
@@ -467,6 +468,8 @@ _fernet_source: str = ""
 # 本就不保证稳定)。用构造时的原始 key 算指纹来比较两把 Fernet 是否同钥，
 # 避免“env 与 key 文件同时存在且同钥”时直接抛 AttributeError 把所有密文判死。
 _FERNET_FINGERPRINTS: dict[int, str] = {}
+# 用于云端密钥托管:记住每个 Fernet 实例对应的原始 key 文本(非凭据,仅密钥本体)
+_FERNET_KEY_TEXTS: dict[int, str] = {}
 
 
 def _fernet_key_fp(raw: bytes | str) -> str:
@@ -480,6 +483,7 @@ def _fernet_key_fp(raw: bytes | str) -> str:
 
 def _register_fernet(f: Fernet, raw: bytes | str) -> Fernet:
     _FERNET_FINGERPRINTS[id(f)] = _fernet_key_fp(raw)
+    _FERNET_KEY_TEXTS[id(f)] = raw.decode("ascii") if isinstance(raw, bytes) else raw
     return f
 
 
@@ -489,6 +493,146 @@ def _fernet_same(a: Fernet, b: Fernet) -> bool:
     if fa is None or fb is None:
         return a is b
     return fa == fb
+
+
+# ---------------------------------------------------------------------------
+# 云端密钥托管（2026-12-28 立，对齐 publish/credentials_crypto 的托管面）
+#
+# 立因：2026-12-17 密钥文件被重建过一把（换启动目录/换钥），旧密文 26 行从此解不开，
+# 「密文解不开」静默多日没人知道；Fernet 主密钥一丢没有找回路径。这里用同源
+# CREDENTIALS_ENCRYPTION_KEY 派生 KEK，把主密钥与解密环里的历史密钥加密后存进数据库；
+# 换机/丢文件/换目录时启动自动从库里恢复同一把钥，不再静默生成新钥把历史密文全校作废。
+# ---------------------------------------------------------------------------
+
+_KEY_BACKUP_TABLE = "checkin_fernet_key_backups"
+_KEY_BACKUP_KEK_ENV = "CREDENTIALS_ENCRYPTION_KEY"
+_KEY_BACKUP_IV_LEN = 12
+
+
+def _db_key_backup_enabled() -> bool:
+    """云端托管开关：测试进程默认关闭，生产可用显式环境变量强制开关。"""
+    flag = os.environ.get("CHECKIN_KEY_BACKUP_ENABLED", "").strip().lower()
+    if flag in ("0", "false", "off", "no"):
+        return False
+    if flag in ("1", "true", "on", "yes"):
+        return True
+    return "pytest" not in sys.modules
+
+
+def _key_backup_runtime_value(name: str) -> str:
+    raw = os.environ.get(name, "").strip()
+    if raw:
+        return raw
+    if name == _KEY_BACKUP_KEK_ENV:
+        try:
+            from app.core.config import settings
+
+            return str(getattr(settings, "credentials_encryption_key", "") or "").strip()
+        except Exception:  # noqa: BLE001
+            pass
+    try:
+        from dotenv import dotenv_values
+
+        values = dotenv_values(str(_SERVICE_ROOT / ".env"))
+        return str(values.get(name) or "").strip()
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def _key_backup_dsn() -> str:
+    raw = os.environ.get("DATABASE_URL", "").strip()
+    if raw:
+        return raw
+    try:
+        from app.core.config import settings
+
+        return str(getattr(settings, "database_url", "") or "").strip()
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def _escrow_kek() -> bytes | None:
+    raw = _key_backup_runtime_value(_KEY_BACKUP_KEK_ENV)
+    if not raw:
+        return None
+    return hashlib.sha256(b"ihui:checkin-fernet-key-escrow:v1:" + raw.encode("utf-8")).digest()
+
+
+def _wrap_key_for_cloud(key_text: str) -> str | None:
+    kek = _escrow_kek()
+    if kek is None:
+        return None
+    nonce = os.urandom(_KEY_BACKUP_IV_LEN)
+    ct = AESGCM(kek).encrypt(nonce, key_text.encode("ascii"), None)
+    return base64.b64encode(nonce + ct).decode("ascii")
+
+
+def _unwrap_key_from_cloud(wrapped: str) -> str | None:
+    kek = _escrow_kek()
+    if kek is None:
+        return None
+    try:
+        blob = base64.b64decode(wrapped, validate=True)
+        if len(blob) < _KEY_BACKUP_IV_LEN + 16:
+            return None
+        plain = AESGCM(kek).decrypt(blob[:_KEY_BACKUP_IV_LEN], blob[_KEY_BACKUP_IV_LEN:], None)
+    except Exception:  # noqa: BLE001 —— 单条损坏不影响其它密钥
+        return None
+    try:
+        return plain.decode("ascii").strip() or None
+    except UnicodeDecodeError:
+        return None
+
+
+def _store_db_key_backup(key_text: str) -> None:
+    if not _db_key_backup_enabled():
+        return
+    wrapped = _wrap_key_for_cloud(key_text)
+    dsn = _key_backup_dsn()
+    if wrapped is None or not dsn:
+        return
+    import psycopg
+
+    fp = hashlib.sha256(key_text.strip().encode("ascii")).hexdigest()[:32]
+    try:
+        with psycopg.connect(dsn, autocommit=True, connect_timeout=2) as conn:
+            conn.execute(
+                f"CREATE TABLE IF NOT EXISTS {_KEY_BACKUP_TABLE} ("
+                "fingerprint TEXT PRIMARY KEY, wrapped_key TEXT NOT NULL, "
+                "created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), "
+                "updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())"
+            )
+            conn.execute(
+                f"INSERT INTO {_KEY_BACKUP_TABLE} (fingerprint, wrapped_key) VALUES (%s, %s) "
+                "ON CONFLICT (fingerprint) DO UPDATE SET wrapped_key = EXCLUDED.wrapped_key, "
+                "updated_at = NOW()",
+                (fp, wrapped),
+            )
+    except Exception as e:  # noqa: BLE001 —— 托管失败不能影响正常加解密
+        logger.warning("[checkin_store] Fernet 密钥云端托管写入失败(不阻断业务): %s", e)
+
+
+def _load_db_key_backups() -> list[str]:
+    if not _db_key_backup_enabled():
+        return []
+    dsn = _key_backup_dsn()
+    if not dsn or _escrow_kek() is None:
+        return []
+    import psycopg
+
+    out: list[str] = []
+    try:
+        with psycopg.connect(dsn, autocommit=True, connect_timeout=2) as conn:
+            rows = conn.execute(
+                f"SELECT wrapped_key FROM {_KEY_BACKUP_TABLE} ORDER BY updated_at DESC"
+            ).fetchall()
+    except Exception:  # noqa: BLE001 —— 表未建/库暂不可用均按无托管记录处理
+        return []
+    for (wrapped,) in rows:
+        text = _unwrap_key_from_cloud(str(wrapped or ""))
+        if text is not None and text not in out:
+            out.append(text)
+    return out
 
 
 def _candidate_key_files() -> list[str]:
@@ -554,6 +698,14 @@ def _load_fernets() -> tuple[Fernet, list[Fernet], str]:
                 path, _KEY_FILE,
             )
 
+    db_key_texts = _load_db_key_backups()
+    db_fernets: list[Fernet] = []
+    for text in db_key_texts:
+        f = _fernet_from(text)
+        if f is not None:
+            db_fernets.append(f)
+    db_primary: Fernet | None = db_fernets[0] if db_fernets else None
+
     env_val = os.environ.get(_KEY_ENV, "").strip()
     env_fernet = _fernet_from(env_val) if env_val else None
     if env_fernet is not None:
@@ -562,6 +714,23 @@ def _load_fernets() -> tuple[Fernet, list[Fernet], str]:
             legacy.append(file_primary)
     elif file_primary is not None:
         primary, source = file_primary, _KEY_FILE
+    elif db_primary is not None:
+        # 换机/丢文件/换启动目录时从云端托管恢复同一把主密钥,不再静默生成新钥作废历史密文。
+        primary, source = db_primary, "db-backup"
+        try:
+            os.makedirs(os.path.dirname(_KEY_FILE), exist_ok=True)
+            with open(_KEY_FILE, "wb") as fh:
+                fh.write((_FERNET_KEY_TEXTS.get(id(db_primary)) or "").encode("ascii"))
+            logger.warning(
+                "[checkin_store] %s 未设置且本地无密钥文件,已从云端密钥托管恢复主密钥 %s。",
+                _KEY_ENV,
+                _KEY_FILE,
+            )
+        except OSError as e:
+            logger.warning(
+                "[checkin_store] 云端托管主密钥已载入,但写回本地密钥文件失败(%s);本进程仍可正常解密。",
+                e,
+            )
     else:
         key = Fernet.generate_key()
         primary, source = _register_fernet(Fernet(key), key), "generated"
@@ -580,12 +749,23 @@ def _load_fernets() -> tuple[Fernet, list[Fernet], str]:
                 e,
             )
 
+    for f in db_fernets:
+        if not _fernet_same(f, primary):
+            legacy.append(f)
+
     ring: list[Fernet] = []
     for f in legacy:
         if not _fernet_same(f, primary) and all(
             not _fernet_same(f, g) for g in ring
         ):
             ring.append(f)
+    # 云端密钥托管:把当前主密钥与解密环里的历史密钥加密后写入数据库。这样换机/
+    # 丢密钥文件/换启动目录后,也能用同源的 CREDENTIALS_ENCRYPTION_KEY 解出同一把钥,
+    # 不会再次出现"启动时静默生成新钥、全部历史密文作废"的事故(2026-12-17 实事故)。
+    for f in [primary, *ring]:
+        text = _FERNET_KEY_TEXTS.get(id(f))
+        if text:
+            _store_db_key_backup(text)
     return primary, ring, source
 
 
