@@ -39,7 +39,10 @@ export function DesignLeftPanel({
   return (
     <section
       style={{
-        flex: '0 0 220px',
+        // 工作区 806px 宽时四栏总和会超宽:220/280/280 固定不缩 → 画布被挤到 16px、右栏被裁 42px。
+        // 改可收缩 + 下限(卡在 150px),窄宽度让四栏整体适配卡片;宽屏(基准值)不变。
+        flex: '0 1 220px',
+        minWidth: 150,
         display: 'flex',
         flexDirection: 'column',
         gap: 8,

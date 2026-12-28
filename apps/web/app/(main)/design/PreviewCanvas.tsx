@@ -29,6 +29,8 @@ export function PreviewCanvas({
     <section
       style={{
         flex: 1,
+        // 画布允许收缩但不允许被压没:工作区 806px 宽时保留至少 160px 预览区(原先会被挤到 16px)。
+        minWidth: 160,
         display: 'flex',
         flexDirection: 'column',
         overflow: 'auto',

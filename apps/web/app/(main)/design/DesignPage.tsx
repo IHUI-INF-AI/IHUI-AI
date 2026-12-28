@@ -529,7 +529,16 @@ export default function DesignPage({ onComment }: DesignPageProps) {
         </p>
       )}
 
-      <div style={{ display: 'flex', gap: 12, height: 'calc(100vh - 200px)' }}>
+      <div
+        style={{
+          display: 'flex',
+          gap: 12,
+          height: 'calc(100vh - 200px)',
+          // 四栏含下限收缩后仍放不下(更窄窗口)时只在行内横向滚动,不把 main 撑出整页横向溢出。
+          minWidth: 0,
+          overflowX: 'auto',
+        }}
+      >
         <DesignLeftPanel
           previewsLoading={previewsLoading}
           previewsError={previewsError}

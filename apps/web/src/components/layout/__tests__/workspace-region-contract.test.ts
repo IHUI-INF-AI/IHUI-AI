@@ -220,5 +220,27 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
       "anchor === 'workspace' ? undefined : FLOATING_BANNER_ANCHOR_STYLE",
     )
   })
+
+  it('⑮ 设计页四栏不把工作区撑出横向溢出(220/280/280 栏可收缩 + 下限,行容器 overflowX auto 兜底)', () => {
+    const designDir = join(REPO_ROOT, 'apps', 'web', 'app', '(main)', 'design')
+    const designPage = readFileSync(join(designDir, 'DesignPage.tsx'), 'utf8')
+    const leftPanel = readFileSync(join(designDir, 'DesignLeftPanel.tsx'), 'utf8')
+    const sourceEditor = readFileSync(join(designDir, 'HtmlSourceEditor.tsx'), 'utf8')
+    const inspector = readFileSync(join(designDir, 'InspectorPanel.tsx'), 'utf8')
+    const canvas = readFileSync(join(designDir, 'PreviewCanvas.tsx'), 'utf8')
+    // 1280 视口 + 400 停靠 AI 面板 → 工作区卡片 806px、内容宽 774px;三栏写死 220/280/280 + 36 gap
+    // 已超宽,曾把预览画布挤到 16px、右栏 Inspector 超出 42px 把 main 撑出横向滚动。
+    expect(designPage).toContain("overflowX: 'auto'")
+    expect(designPage).toContain('minWidth: 0')
+    expect(leftPanel).toContain("flex: '0 1 220px'")
+    expect(leftPanel).toContain('minWidth: 150')
+    expect(sourceEditor).toContain("flex: '0 1 280px'")
+    expect(inspector).toContain("flex: '0 1 280px'")
+    expect(canvas).toContain('minWidth: 160')
+    // 不得回退成不可收缩的固定栏
+    expect(leftPanel).not.toContain("flex: '0 0 220px'")
+    expect(sourceEditor).not.toContain("flex: '0 0 280px'")
+    expect(inspector).not.toContain("flex: '0 0 280px'")
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

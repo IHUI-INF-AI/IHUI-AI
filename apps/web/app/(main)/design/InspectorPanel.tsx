@@ -59,7 +59,8 @@ export function InspectorPanel({
   return (
     <section
       style={{
-        flex: '0 0 280px',
+        flex: '0 1 280px',
+        minWidth: 180,
         display: 'flex',
         flexDirection: 'column',
         gap: 8,

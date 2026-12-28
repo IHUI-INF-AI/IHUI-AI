@@ -30,7 +30,15 @@ export function HtmlSourceEditor({
 }: HtmlSourceEditorProps) {
   const t = useTranslations()
   return (
-    <section style={{ flex: '0 0 280px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+    <section
+      style={{
+        flex: '0 1 280px',
+        minWidth: 180,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 8,
+      }}
+    >
       <label style={{ fontSize: 'var(--text-label)', color: 'var(--muted)' }}>
         {t('design.htmlLabel')}
       </label>
