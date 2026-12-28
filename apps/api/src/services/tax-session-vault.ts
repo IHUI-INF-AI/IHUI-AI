@@ -298,8 +298,24 @@ export async function pushTaxSessionSnapshot(
     }
   }
   const savedIso = new Date(incomingMs).toISOString()
+  // 税局页面 localStorage.navUserinfo 带有当前登录企业名称；旧实现只沿用首次建档时的 companyName，
+  // 同一自然人切换另一家公司登录后，税局号池仍显示旧公司名，会误判/串号。这里以当前页面真实企业名为准。
+  let snapshotCompanyName = ''
+  let snapshotBureauName = ''
+  try {
+    const nav = JSON.parse(String(localStorage.navUserinfo || '')) as { company_name?: unknown }
+    if (typeof nav?.company_name === 'string') snapshotCompanyName = nav.company_name.trim()
+  } catch {}
+  try {
+    const info = JSON.parse(String(localStorage.userInfo || '')) as { competent_tax_bureau_name?: unknown }
+    if (typeof info?.competent_tax_bureau_name === 'string') {
+      snapshotBureauName = info.competent_tax_bureau_name.trim()
+    }
+  } catch {}
   const next: TaxCredentials = {
     ...creds,
+    companyName: snapshotCompanyName || creds.companyName,
+    ...(snapshotBureauName ? { bureauName: snapshotBureauName } : {}),
     cookies,
     localStorage,
     localStorageSavedAt: savedIso,
@@ -308,7 +324,7 @@ export async function pushTaxSessionSnapshot(
   }
   await putTaxSession(next, {
     accountKey,
-    displayName: creds.companyName || row?.displayName || undefined,
+    displayName: next.companyName || creds.companyName || row?.displayName || undefined,
     probeIntervalMinutes: row?.probeIntervalMinutes,
   })
   return { ok: true, cookieCount: cookies.length, localStorageCount: lsCount }
