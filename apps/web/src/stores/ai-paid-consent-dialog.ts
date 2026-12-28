@@ -5,6 +5,7 @@
 'use client'
 
 import { create } from 'zustand'
+import { workspaceHostFromLastInteraction } from '@/lib/workspace-fixed-layer'
 
 /** 平台付费模型被拦截时，AI 请求的上下文；弹窗据此预选模型并在同意后重试。 */
 export interface AiPaidConsentRequest {
@@ -17,6 +18,8 @@ export interface AiPaidConsentRequest {
   paneId?: string
   /** 非聊天流场景（如生图）同意后原地续跑的专用回调。 */
   onRetry?: () => void | Promise<void>
+  /** 触发请求时所在的工作区卡片；工作区外/AI 面板为空(宿主仍按整窗居中)。 */
+  container?: Element | null
 }
 
 /** 单次同意短票最多可勾选的模型数，与后端签发上限保持一致。 */
@@ -71,6 +74,7 @@ export function openPaidConsentFromError(
     requiredModels: info?.requiredModels,
     messageId,
     onRetry,
+    container: workspaceHostFromLastInteraction(),
   })
   return true
 }

@@ -69,6 +69,7 @@ const DropdownMenuSubContent = React.forwardRef<
     <DropdownMenuPrimitive.SubContent
       ref={escStackRef}
       onEscapeKeyDown={guardEscKeyDown(escStackId, onEscapeKeyDown)}
+      data-workspace-origin={workspaceContainer ? '' : undefined}
       {...(workspaceContainer ? { collisionBoundary: workspaceContainer } : {})}
       className={cn(
         'z-popover min-w-[8rem] overflow-hidden rounded-md border border-line-container-strong bg-popover p-1 text-popover-foreground shadow-elevation-md data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 duration-(--duration-unified) ease-unified',
@@ -104,6 +105,7 @@ const DropdownMenuContent = React.forwardRef<
           onEscapeKeyDown={guardEscKeyDown(escStackId, onEscapeKeyDown)}
           sideOffset={sideOffset}
           align={align}
+          data-workspace-origin={workspaceContainer ? '' : undefined}
           {...(workspaceContainer ? { collisionBoundary: workspaceContainer } : {})}
           // 2026-11-16 立:与视口边缘留统一安全间距,避免菜单贴屏幕边缘
           collisionPadding={FLOATING_VIEWPORT_PADDING_PX}
