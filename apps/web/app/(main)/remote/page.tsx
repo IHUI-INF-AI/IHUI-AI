@@ -75,7 +75,9 @@ export default function RemotePage() {
   const qualityAutoRef = React.useRef(createRemoteQualityState('smooth', 'hd'))
   const persistUiPrefs = React.useCallback((patch: RemoteUiPreferences) => {
     try {
-      const current = parseRemoteUiPreferences(window.localStorage.getItem(REMOTE_UI_PREFS_STORAGE_KEY))
+      const current = parseRemoteUiPreferences(
+        window.localStorage.getItem(REMOTE_UI_PREFS_STORAGE_KEY),
+      )
       const next = mergeRemoteUiPreferences(current, patch)
       window.localStorage.setItem(REMOTE_UI_PREFS_STORAGE_KEY, serializeRemoteUiPreferences(next))
     } catch {
@@ -412,10 +414,11 @@ export default function RemotePage() {
       if (phaseRef.current === 'streaming') {
         const now = Date.now()
         const silent = now - lastFrameAtRef.current
-        const pongSilent = now - lastPongAtRef.current
-        // 静屏时没有新帧但 pong 正常，属于健康连接，不能误报停住或触发重连。
-        if (linkRef.current === 'relay' && silent > 4000 && pongSilent > 4000) sendStartRef.current(true)
-        if (silent > 8000 && pongSilent > 8000) {
+        // 被控端静屏时也会按帧率补发上一帧，所以「还在 pong 但连续 8 秒没有新帧」
+        // 是推流管线停了/解码卡死，不是静屏健康状态；页面可见时不能因为心跳正常就放着冻屏不管。
+        const visible = document.visibilityState !== 'hidden'
+        if (visible && linkRef.current === 'relay' && silent > 4000) sendStartRef.current(true)
+        if (visible && silent > 8000) {
           if (!reconnectTimerRef.current) {
             setMessage(tr('frozenReconnect'))
             reconnectTimerRef.current = window.setTimeout(() => {
@@ -425,19 +428,21 @@ export default function RemotePage() {
           }
         }
       }
-      // 断线自愈兜底（2026-12-10 李总实报「对面刷新不动」的余波）：票据模式下只要不是
+      // 断线自愈兜底（2026-12-10 李总实报「对面刷新不动」的余波）：只要不是
       // 手动断开，通道真的死了就自己重连——别把用户停在一个再也不动的「连接异常」上。
       // 被控端重启属于「通道还活着、对面不在」，那条走服务端等待队列，不在这里重连。
-      if (manualCloseRef.current || connectModeRef.current !== 'ticket') return
+      if (manualCloseRef.current) return
       if (phaseRef.current === 'idle' || phaseRef.current === 'connecting') return
       const cur = wsRef.current
       const wsAlive =
         Boolean(cur) &&
         (cur!.readyState === WebSocket.OPEN || cur!.readyState === WebSocket.CONNECTING)
       if (wsAlive) {
-        // 通道活着但一直等不到被控端：12 秒还没画面就换一条新票据重挂一次
+        // 票据模式通道活着但一直等不到被控端：12 秒还没画面就换一条新票据重挂一次
         // （服务端等待队列万一没把我们挂回去，这条腿兜住，最多 12 秒一次，不刷屏）。
+        // 连接码模式在等待队列里由服务端配对通知唤醒，不能主动换码重复消费协助码。
         if (
+          String(connectModeRef.current) === 'ticket' &&
           phaseRef.current === 'waiting' &&
           Date.now() - lastFrameAtRef.current > 12000 &&
           Date.now() - lastAttemptAtRef.current > 12000
@@ -448,13 +453,16 @@ export default function RemotePage() {
         }
         return
       }
-      if (retryCountRef.current >= 15) {
-        // 连接码模式没有票据、无法自动重取；票据模式则一直自愈到用户手动断开，
-        // 不能因一次部署/网络波动重试 60 秒就把人永久按在「连接异常」上。
-        if (String(connectModeRef.current) === 'pair' && phaseRef.current !== 'error') {
-          setPhase('error')
-          setMessage(tr('reconnectExhausted'))
-        }
+      if (String(connectModeRef.current) === 'pair') {
+        // 连接码模式最后一道兜底：onclose 没排上定时器或握手超时也按 4 秒节拍重连；
+        // 已判定过期（phase=error）时不再打扰用户。
+        if (reconnectTimerRef.current || phaseRef.current === 'error') return
+        if (Date.now() - lastAttemptAtRef.current < 4000) return
+        lastAttemptAtRef.current = Date.now()
+        setPhase('waiting')
+        setMessage(tr('reconnectInProgress'))
+        void connectRef.current(targetDeviceIdRef.current || undefined)
+        return
       }
       if (Date.now() - lastAttemptAtRef.current < 4000) return
       lastAttemptAtRef.current = Date.now()
@@ -482,8 +490,9 @@ export default function RemotePage() {
       const silentlyFrozen =
         phaseRef.current === 'streaming' &&
         linkRef.current !== 'p2p' &&
-        wakeNow - lastFrameAtRef.current > 8000 &&
-        wakeNow - lastPongAtRef.current > 8000
+        wakeNow - lastFrameAtRef.current > 8000
+      // 回到前台/网络恢复时若画面已超过 8 秒没更新就立刻重建连接（切后台期间帧断流同理）；
+      // 不再要求 pong 同时静默：pong 正常但推流管线停了时画面同样是冻的。
       if (!wsDead && !silentlyFrozen) return
       if (reconnectTimerRef.current) {
         window.clearTimeout(reconnectTimerRef.current)
@@ -825,27 +834,27 @@ export default function RemotePage() {
     resumeUpload,
     cancelUpload,
   } = useRemoteActions({
-      audioOn,
-      clipboardOn,
-      termInput,
-      downloadPath,
-      audioCtxRef,
-      audioOnRef,
-      wsRef,
-      downloadSinkRef,
-      downloadRef,
-      uploadAckRef,
-      termSeqRef,
-      sendJson,
-      setMessage,
-      setTermInput,
-      setTermLines,
-      setTransfer,
-      setDownloading,
-      setAudioOn,
-      setClipboardOn,
-      tr,
-    })
+    audioOn,
+    clipboardOn,
+    termInput,
+    downloadPath,
+    audioCtxRef,
+    audioOnRef,
+    wsRef,
+    downloadSinkRef,
+    downloadRef,
+    uploadAckRef,
+    termSeqRef,
+    sendJson,
+    setMessage,
+    setTermInput,
+    setTermLines,
+    setTransfer,
+    setDownloading,
+    setAudioOn,
+    setClipboardOn,
+    tr,
+  })
 
   const [touchMode, setTouchMode] = React.useState<TouchMode>('direct')
   const touchModeRef = React.useRef<TouchMode>('direct')
@@ -868,7 +877,9 @@ export default function RemotePage() {
   // 恢复上次手动选定的画质与触控模式；只读白名单字段，不涉及登录凭据。
   React.useEffect(() => {
     try {
-      const saved = parseRemoteUiPreferences(window.localStorage.getItem(REMOTE_UI_PREFS_STORAGE_KEY))
+      const saved = parseRemoteUiPreferences(
+        window.localStorage.getItem(REMOTE_UI_PREFS_STORAGE_KEY),
+      )
       if (saved.quality) {
         const preset = QUALITY_PRESETS[saved.quality]
         if (preset) {

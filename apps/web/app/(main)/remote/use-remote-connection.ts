@@ -6,6 +6,8 @@
 
 import * as React from 'react'
 import {
+  REMOTE_CONNECT_TIMEOUT_MS,
+  REMOTE_PAIR_INVALID_GRACE_MS,
   REMOTE_PING_TIMEOUT_MS,
   drainRemoteInput,
   remoteReconnectDelay,
@@ -75,6 +77,10 @@ export function useRemoteConnection(ctx: RemoteConnectionContext) {
   // 已建立过的连接掉线后，沿同一枚协助码按共享退避自动重连，不再只停在「连接已关闭」。
   const pairEstablishedRef = React.useRef(false)
   const lastPairCodeRef = React.useRef('')
+  // 首次连就 4003 也可能只是被控端/API 切流期间还没重新登记同码，给一段宽限自动重试；
+  // 只有持续 4003 超过宽限才判定连接码真的失效。
+  const pairInvalidSinceRef = React.useRef(0)
+  const connectTimeoutRef = React.useRef(0)
   const connectWithCodeRef = React.useRef<(raw: string) => void>(() => {})
 
   const onMessage = React.useCallback(
@@ -84,6 +90,8 @@ export function useRemoteConnection(ctx: RemoteConnectionContext) {
           const parsed = JSON.parse(ev.data) as Record<string, unknown>
           if (parsed.type === 'paired' && connectModeRef.current === 'pair') {
             pairEstablishedRef.current = true
+            pairInvalidSinceRef.current = 0
+            retryCountRef.current = 0
           }
           if (parsed.type === 'pong') lastPongAtRef.current = Date.now()
           handleControl(parsed)
@@ -111,10 +119,55 @@ export function useRemoteConnection(ctx: RemoteConnectionContext) {
     (url: string, failHint: string) => {
       // 新连接建立：解除手动标记，允许断线自愈接管
       manualCloseRef.current = false
-      const ws = new WebSocket(url)
+      let ws: WebSocket
+      try {
+        ws = new WebSocket(url)
+      } catch {
+        wsRef.current = null
+        setPhase('error')
+        setMessage(failHint)
+        return
+      }
       ws.binaryType = 'arraybuffer'
       wsRef.current = ws
+      let closeFallbackTimer = 0
+      const clearConnectTimeout = () => {
+        if (connectTimeoutRef.current) {
+          window.clearTimeout(connectTimeoutRef.current)
+          connectTimeoutRef.current = 0
+        }
+        if (closeFallbackTimer) {
+          window.clearTimeout(closeFallbackTimer)
+          closeFallbackTimer = 0
+        }
+      }
+      clearConnectTimeout()
+      // 握手可能被反代/边缘挂住永远不返回 onclose：10 秒仍未 OPEN 就主动放弃，交给 onclose 自愈。
+      connectTimeoutRef.current = window.setTimeout(() => {
+        connectTimeoutRef.current = 0
+        if (wsRef.current === ws && ws.readyState === WebSocket.CONNECTING) {
+          try {
+            ws.close()
+          } catch {
+            // 关闭失败由下面的兜底继续处理
+          }
+          // 极少数环境 close 后不派发 close 事件：2 秒后仍未 OPEN 就人工触发同一条自愈路径
+          closeFallbackTimer = window.setTimeout(() => {
+            closeFallbackTimer = 0
+            if (wsRef.current === ws && ws.readyState !== WebSocket.OPEN) {
+              try {
+                ws.onclose?.call(ws, new CloseEvent('close', { code: 1006 }))
+              } catch {
+                // 通知失败由页面巡检兜底
+              }
+            }
+          }, 2000)
+        }
+      }, REMOTE_CONNECT_TIMEOUT_MS)
       ws.onopen = () => {
+        // 旧连接迟到的 open 事件绝不能再改当前界面状态
+        if (wsRef.current !== ws) return
+        clearConnectTimeout()
         setPhase('waiting')
         startSentAt.current = 0
         // 等待画面从这里重新计时：断线巡检别把「刚连上还没出帧」当成等太久
@@ -134,18 +187,29 @@ export function useRemoteConnection(ctx: RemoteConnectionContext) {
         ws.send(JSON.stringify({ type: 'monitors_get' }))
         if (pingTimerRef.current) window.clearInterval(pingTimerRef.current)
         pingTimerRef.current = window.setInterval(() => {
-          const cur = wsRef.current
-          if (cur && cur.readyState === WebSocket.OPEN) {
-            cur.send(JSON.stringify({ type: 'ping', t: performance.now() }))
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: 'ping', t: performance.now() }))
           }
         }, 2000)
         setLatency(null)
       }
-      ws.onmessage = onMessage
+      ws.onmessage = (ev) => {
+        if (wsRef.current !== ws) return
+        onMessage(ev)
+      }
       ws.onerror = () => {
+        if (wsRef.current !== ws) return
         setMessage(failHint)
       }
       ws.onclose = (e) => {
+        // 已切到新连接后旧 socket 迟到的 close 不得干扰新连接状态或重复排重连
+        if (wsRef.current !== ws) return
+        clearConnectTimeout()
+        wsRef.current = null
+        if (pingTimerRef.current) {
+          window.clearInterval(pingTimerRef.current)
+          pingTimerRef.current = 0
+        }
         if (phaseRef.current === 'idle') return
         // P2P 已接管时中继断开不算故障：视频/输入都走 DataChannel，中继只
         // 剩延迟统计。别把正常画面报成「连接已关闭」（2026-12-09 真机实报：
@@ -155,19 +219,11 @@ export function useRemoteConnection(ctx: RemoteConnectionContext) {
         // 不能把用户停在一个不会再动的「连接异常」上（2026-12-29 连接码模式补齐）。
         if (manualCloseRef.current) return
         const mode = connectModeRef.current
-        if (mode === 'pair') {
-          if (!pairEstablishedRef.current) {
-            // 从未成功换过码：首次就失败通常是连接码错误/过期，不再无意义重试
-            setPhase('error')
-            setMessage((prev) =>
-              prev ||
-              (e.code === 4003 ? tr('pairInvalidExpired') : tr('connectionClosed', { code: e.code })),
-            )
-            return
-          }
-          // 已连上过的连接掉线：服务端兑换即删，重连可能短暂 4003，等被控端每 15 秒
-          // 重新登记同码后即可恢复；给少量重试窗口，仍失败才判连接码已过期。
-          if (e.code === 4003 && retryCountRef.current >= 6) {
+        if (mode === 'pair' && e.code === 4003) {
+          // 服务端兑换即删，被控端重启/API 蓝绿切流后重新登记同码需要几秒；
+          // 首次打开/刷新撞上切流也会先吃 4003。宽限期内继续自动重试，不能立刻判过期。
+          if (!pairInvalidSinceRef.current) pairInvalidSinceRef.current = Date.now()
+          if (Date.now() - pairInvalidSinceRef.current >= REMOTE_PAIR_INVALID_GRACE_MS) {
             setPhase('error')
             setMessage(tr('pairInvalidExpired'))
             return
@@ -189,7 +245,7 @@ export function useRemoteConnection(ctx: RemoteConnectionContext) {
         setMessage((prev) => prev || tr('connectionClosed', { code: e.code }))
       }
     },
-    [onMessage, sendStart],
+    [onMessage, sendStart, tr],
   )
 
   // 每次 connect/disconnect 递增：取票是异步的，若用户在等待期间点了断开，
@@ -200,6 +256,7 @@ export function useRemoteConnection(ctx: RemoteConnectionContext) {
     async (targetDeviceId?: string) => {
       connectModeRef.current = 'ticket'
       pairEstablishedRef.current = false
+      pairInvalidSinceRef.current = 0
       lastPairCodeRef.current = ''
       if (targetDeviceId) targetDeviceIdRef.current = targetDeviceId
       connectSeqRef.current += 1
@@ -252,6 +309,7 @@ export function useRemoteConnection(ctx: RemoteConnectionContext) {
       // 同一枚码的自动重连沿用已建立标记与重试计数；换新码或从票据模式切过来时重置
       if (prevMode !== 'pair' || lastPairCodeRef.current !== code) {
         pairEstablishedRef.current = false
+        pairInvalidSinceRef.current = 0
         retryCountRef.current = 0
       }
       lastPairCodeRef.current = code
@@ -292,10 +350,15 @@ export function useRemoteConnection(ctx: RemoteConnectionContext) {
       window.clearTimeout(reconnectTimerRef.current)
       reconnectTimerRef.current = 0
     }
+    if (connectTimeoutRef.current) {
+      window.clearTimeout(connectTimeoutRef.current)
+      connectTimeoutRef.current = 0
+    }
     targetDeviceIdRef.current = ''
     retryCountRef.current = 0
     inputQueueRef.current.length = 0
     pairEstablishedRef.current = false
+    pairInvalidSinceRef.current = 0
     lastPairCodeRef.current = ''
     teardown()
     setPhase('idle')
@@ -312,7 +375,7 @@ export function useRemoteConnection(ctx: RemoteConnectionContext) {
       if (phaseRef.current === 'idle' || phaseRef.current === 'connecting') return
       const ws = wsRef.current
       if (!ws || ws.readyState !== WebSocket.OPEN) return
-      const last = lastPongAtRef.current || lastFrameAtRef.current
+      const last = Math.max(lastPongAtRef.current, lastFrameAtRef.current)
       if (!last || Date.now() - last <= REMOTE_PING_TIMEOUT_MS) return
       try {
         ws.close()
@@ -322,6 +385,16 @@ export function useRemoteConnection(ctx: RemoteConnectionContext) {
     }, 1000)
     return () => window.clearInterval(timer)
   }, [])
+
+  React.useEffect(
+    () => () => {
+      if (connectTimeoutRef.current) {
+        window.clearTimeout(connectTimeoutRef.current)
+        connectTimeoutRef.current = 0
+      }
+    },
+    [],
+  )
 
   return { connect, connectWithCode, disconnect }
 }
