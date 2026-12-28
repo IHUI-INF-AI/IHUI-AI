@@ -23,6 +23,7 @@
  * 任何输出面零凭据:只报 uid/edition/键计数/文件路径。
  */
 import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { spawn } from 'node:child_process'
 import { resolve as resolvePath, dirname } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -52,9 +53,15 @@ class UndeterminedError extends Error {
 interface WorkbuddyTemplatePayload {
   uid: string
   edition: string
+  name: string
   sessionTemplate: Record<string, unknown>
   sealedPaths: string[]
   authFile: string
+  accessToken: string
+  refreshToken: string
+  tokenExpiresAt: string | null
+  refreshExpiresAt: string | null
+  lastRefreshAt: string | null
 }
 
 interface WorkbuddySyncSummary {
@@ -67,6 +74,7 @@ interface WorkbuddySyncSummary {
   sealedPaths: number
   authFile: string
   applied: boolean
+  tokenAction?: 'adopted-client' | 'pushed-pool-to-client' | 'push-failed' | 'unchanged'
   error?: string
 }
 
@@ -90,13 +98,65 @@ function mergeWorkbuddyTemplate(
   }
 }
 
+/** 池内票比客户端新时,把池票热写回客户端登录文件(经既有镜像桥 → local-login.applyWorkbuddy)。
+ *  凭据只经 stdin/stdout 管道,不落日志;失败返回原因供下轮重试。 */
+function pushWorkbuddyPoolTokenToClient(input: {
+  tpl: WorkbuddyTemplatePayload
+  rowName: string | null
+  poolToken: string
+  poolRefreshToken: string
+  tokenExpiresAt: Date | null
+  refreshExpiresAt: Date | null
+}): Promise<{ ok: boolean; message?: string }> {
+  const bridge = resolvePath(REPO_ROOT, 'scripts', 'client-session-mirror-bridge.mjs')
+  const payload = {
+    provider: 'workbuddy',
+    uid: input.tpl.uid,
+    name: input.rowName ?? input.tpl.name,
+    token: input.poolToken,
+    refreshToken: input.poolRefreshToken,
+    expiresAt: input.tokenExpiresAt ? input.tokenExpiresAt.toISOString() : '',
+    refreshExpiresAt: input.refreshExpiresAt ? input.refreshExpiresAt.toISOString() : '',
+    secrets: { edition: input.tpl.edition, authFile: input.tpl.authFile },
+    cookies: [],
+    target: '',
+  }
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, [bridge], {
+      cwd: REPO_ROOT,
+      windowsHide: true,
+      stdio: ['pipe', 'pipe', 'pipe'],
+      timeout: 90_000,
+    })
+    let stdout = ''
+    let stderr = ''
+    child.stdout.on('data', (d) => (stdout += String(d)))
+    child.stderr.on('data', (d) => (stderr += String(d)))
+    child.on('error', (e) => resolve({ ok: false, message: e.message.slice(0, 200) }))
+    child.on('close', (code) => {
+      let parsed: { ok?: boolean; message?: string } | null = null
+      try {
+        parsed = JSON.parse(stdout.trim().split(/\r?\n/).filter(Boolean).pop() ?? '')
+      } catch {
+        /* 非 JSON 按失败处理 */
+      }
+      if (code === 0 && parsed?.ok) resolve({ ok: true })
+      else resolve({ ok: false, message: (parsed?.message ?? stderr).slice(0, 200) })
+    })
+    child.stdin.end(JSON.stringify({ op: 'push', provider: 'workbuddy', payload }))
+  })
+}
+
 /** 提取本机登录号模板;提取器抛错(未运行/进程歧义/会话缺失等)一律转未判定 */
 async function collectTemplate(): Promise<WorkbuddyTemplatePayload> {
   const extractorPath = resolvePath(REPO_ROOT, 'scripts', 'lib', 'workbuddy-auth-extract.mjs')
-  let extracted: { meta?: Record<string, unknown> }
+  let extracted: { meta?: Record<string, unknown>; accounts?: Array<Record<string, unknown>> }
   try {
     const mod = (await import(pathToFileURL(extractorPath).href)) as {
-      extractWorkbuddyAccount: () => Promise<{ meta?: Record<string, unknown> }>
+      extractWorkbuddyAccount: () => Promise<{
+        meta?: Record<string, unknown>
+        accounts?: Array<Record<string, unknown>>
+      }>
     }
     extracted = await mod.extractWorkbuddyAccount()
   } catch (e) {
@@ -118,12 +178,24 @@ async function collectTemplate(): Promise<WorkbuddyTemplatePayload> {
   }
   const edition =
     typeof meta.edition === 'string' && meta.edition.trim() ? meta.edition.trim() : 'workbuddy'
+  const account = Array.isArray(extracted?.accounts) ? extracted.accounts[0] ?? {} : {}
+  const accessToken = typeof account.token === 'string' ? account.token : ''
+  const refreshToken = typeof account.refreshToken === 'string' ? account.refreshToken : ''
+  if (!accessToken || !refreshToken) {
+    throw new UndeterminedError('本机会话里没有完整 accessToken/refreshToken(未判定)')
+  }
   return {
     uid,
     edition,
+    name: typeof meta.name === 'string' ? meta.name : '',
     sessionTemplate,
     sealedPaths,
     authFile: typeof meta.authFile === 'string' ? meta.authFile : '',
+    accessToken,
+    refreshToken,
+    tokenExpiresAt: typeof meta.tokenExpiresAt === 'string' ? meta.tokenExpiresAt : null,
+    refreshExpiresAt: typeof meta.refreshExpiresAt === 'string' ? meta.refreshExpiresAt : null,
+    lastRefreshAt: typeof meta.lastRefreshAt === 'string' ? meta.lastRefreshAt : null,
   }
 }
 
@@ -169,19 +241,98 @@ async function runSync(dryRun: boolean): Promise<WorkbuddySyncSummary> {
     sealedPaths: tpl.sealedPaths.length,
     authFile: tpl.authFile,
     applied: false,
+    tokenAction: 'unchanged',
+  }
+  // 客户端/池内双副本凭据仲裁:过期更晚的一方胜(不依赖墙钟),保证两边最终收敛到同一枚票。
+  let poolToken = ''
+  let poolRefreshToken = ''
+  try {
+    if (row.tokenEnc) poolToken = decryptField(row.tokenEnc)
+    if (row.refreshTokenEnc) poolRefreshToken = decryptField(row.refreshTokenEnc)
+  } catch {
+    /* 解不开池密文 ⇒ 视为无票,采纳客户端 */
+  }
+  const clientExpMs = tpl.tokenExpiresAt ? Date.parse(tpl.tokenExpiresAt) : NaN
+  const poolExpMs = row.tokenExpiresAt ? row.tokenExpiresAt.getTime() : NaN
+  const differs = poolToken !== tpl.accessToken
+  const hasClientExp = Number.isFinite(clientExpMs) && clientExpMs > 0
+  const hasPoolExp = Number.isFinite(poolExpMs) && poolExpMs > 0
+  const clientNewer = differs && hasClientExp && (!hasPoolExp || clientExpMs > poolExpMs)
+  const poolNewer =
+    differs && !clientNewer && hasPoolExp && Boolean(poolToken) && (!hasClientExp || poolExpMs > clientExpMs)
+  const templateChanged = JSON.stringify(base) !== JSON.stringify(secrets)
+
+  if (clientNewer) {
+    summary.tokenAction = 'adopted-client'
+    if (dryRun) {
+      summary.error = 'dry-run 未写'
+      return summary
+    }
+    const now = new Date()
+    const clientTouchedAt =
+      tpl.lastRefreshAt && Number.isFinite(Date.parse(tpl.lastRefreshAt))
+        ? new Date(tpl.lastRefreshAt)
+        : now
+    const clientRefExp =
+      tpl.refreshExpiresAt && Number.isFinite(Date.parse(tpl.refreshExpiresAt))
+        ? new Date(tpl.refreshExpiresAt)
+        : null
+    await db
+      .update(aiRelayAccountPool)
+      .set({
+        secretsEnc: encryptField(JSON.stringify(secrets)),
+        tokenEnc: encryptField(tpl.accessToken),
+        refreshTokenEnc: encryptField(tpl.refreshToken),
+        tokenExpiresAt: new Date(clientExpMs),
+        ...(clientRefExp ? { refreshExpiresAt: clientRefExp } : {}),
+        // 本机客户端成功续出了新票 ⇒ 此前因 refresh 失败被停用/摘除的状态一并自愈
+        isEnabled: true,
+        healthStatus: 'unknown',
+        tempUnschedulable: false,
+        lastErrorMessage: null,
+        credVersion: (row.credVersion ?? 0) + 1,
+        lastRefreshAt: clientTouchedAt,
+        updatedAt: now,
+      })
+      .where(eq(aiRelayAccountPool.id, row.id))
+    summary.applied = true
+    return summary
+  }
+
+  if (poolNewer) {
+    if (dryRun) {
+      summary.error = 'dry-run 未写'
+      return summary
+    }
+    const pushed = await pushWorkbuddyPoolTokenToClient({
+      tpl,
+      rowName: (row.name as string | null) ?? null,
+      poolToken,
+      poolRefreshToken,
+      tokenExpiresAt: row.tokenExpiresAt ?? null,
+      refreshExpiresAt: row.refreshExpiresAt ?? null,
+    })
+    summary.tokenAction = pushed.ok ? 'pushed-pool-to-client' : 'push-failed'
+    if (!pushed.ok && pushed.message) summary.error = `写回客户端失败:${pushed.message}`
+  }
+
+  if (!templateChanged && !poolNewer) {
+    return summary
   }
   if (dryRun) {
     summary.error = 'dry-run 未写'
     return summary
   }
-  await db
-    .update(aiRelayAccountPool)
-    .set({
-      secretsEnc: encryptField(JSON.stringify(secrets)),
-      updatedAt: new Date(),
-    })
-    .where(eq(aiRelayAccountPool.id, row.id))
-  summary.applied = true
+  if (templateChanged) {
+    await db
+      .update(aiRelayAccountPool)
+      .set({
+        secretsEnc: encryptField(JSON.stringify(secrets)),
+        updatedAt: new Date(),
+      })
+      .where(eq(aiRelayAccountPool.id, row.id))
+    summary.applied = true
+  }
   return summary
 }
 

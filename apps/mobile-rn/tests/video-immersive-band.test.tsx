@@ -135,6 +135,8 @@ vi.mock('@ihui/ui-native', () => ({
   // 整包 mock 后必须在这里补一个能挂载 children 的替身,否则弹层一开就崩
   AppModal: (props: { visible?: boolean; children?: unknown }) =>
     props.visible === false ? null : props.children,
+  // 同窗底部弹层基座:BottomPops 走 Sheet,整包 mock 后缺符号会在弹层渲染时抛
+  Sheet: (props: { open?: boolean; children?: unknown }) => (props.open === false ? null : props.children),
   // 新出口替身(R8 Refreshable / R9 AppImage / R10 KeyboardAware / R11 log):
   // 真实组件依赖原生模块,测试里只需符号存在且 children 能透传
   Refreshable: () => null,
@@ -293,6 +295,7 @@ const SRC_DIR = testFileDir()
 const SRC = {
   app: resolve(SRC_DIR, '../App.tsx'),
   player: resolve(SRC_DIR, '../src/components/VideoPlayer.tsx'),
+  playerCore: resolve(SRC_DIR, '../../../packages/app/src/features/video-player/VideoPlayerCore.tsx'),
   signal: resolve(SRC_DIR, '../src/lib/video-immersive.ts'),
 }
 for (const [key, path] of Object.entries(SRC)) {
@@ -589,12 +592,15 @@ describe('④ 反向锁(判据失效的表现永远是安静,这三格只能用�
 
   it('端内不得回到已被真机证伪的负 margin / paddingTop 凑带位', () => {
     const src = codeFace(sourceOf('player'))
+    const core = codeFace(sourceOf('playerCore'))
     expect(/marginTop\s*:\s*-/.test(src)).toBe(false)
     expect(/paddingTop/.test(src)).toBe(false)
     expect(/statusBarHeight|currentHeight|insets\.top/.test(src)).toBe(false)
-    // 而接线的确凿证据必须在代码位:两个全屏事件真的喂给了 <Video>
-    expect(/onFullscreenPlayerDidPresent=\{handleFullscreenDidPresent\}/.test(src)).toBe(true)
-    expect(/onFullscreenPlayerDidDismiss=\{handleFullscreenDidDismiss\}/.test(src)).toBe(true)
+    // 播放器已收敛到共享 VideoPlayerCore:RN 壳把沉浸态回调交给共享核,共享核把原生全屏事件喂给视频载体。
+    expect(/onFullscreenDidPresent=\{holdImmersive\}/.test(src)).toBe(true)
+    expect(/onFullscreenDidDismiss=\{dropImmersive\}/.test(src)).toBe(true)
+    expect(/onFullscreenPlayerDidPresent=\{handleFullscreenDidPresent\}/.test(core)).toBe(true)
+    expect(/onFullscreenPlayerDidDismiss=\{handleFullscreenDidDismiss\}/.test(core)).toBe(true)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -97,6 +97,11 @@
 - **安全红线**:JWT、SSO code、Cookie、`JWT_SECRET` 一律不得写入仓库、日志、提交信息、截图或聊天回复;`apps/api/.env` 只许脚本读取。禁止为登录另开 Chrome 窗口/测试配置/Playwright(§0a 第 19 条),只许豆包内置浏览器现有标签。
 - **判据**:以 `/chat` 实际页面出现「系统管理员」为准;只看到接口 200 或令牌存在不算登录完成。
 - **渲染层边界(2026-12-20 李总定规,与上条同生命但互不混用)**:「一个 web 页面 = 一张 RN 原生屏」是路由与功能承载对等要求,不是让 Web 用 RN 视图层渲染。Web 页面必须用 `@ihui/ui-react` / Web 原生组件渲染,禁止 import `@ihui/rn-app` / `@ihui/ui-native` / `react-native` / `react-native-web`;RN 端继续用共享屏 + 原生壳,两端通过共享类型/逻辑/API/i18n 对齐功能与数据契约。细则见 §4「Web 原生渲染红线」,守门 `scripts/check-web-native-screen-policy.mjs`。
+## 0e. 生产客户端不可触碰铁律(强制,2026-12-29 李总定规,最高优先级之一)
+- **立因(真实事故)**:2026-12-28 深夜为验 YouTube 8K,多个会话反复拿李总**正在用**的「智汇AI」正式版(安装目录 `D:\software\智汇AI\versions\*\ihui-app.exe`)做验证——用 `ihui-app.exe "<url>"` 单实例转发往它开页、用 `Stop-Process` 杀进程去写它的 Local Storage、强置前台截图,把李总正在用的客户端反复重启、抢走焦点。李总严厉批评:「为啥总动我生产使用客户端呢?我自己在用呢……非要占用我生产客户端程序?」定规:**开发端能干的绝不许碰生产客户端**。
+- **硬规矩**:严禁对李总正在使用的生产客户端做任何操作——不得 `Start-Process`/单实例转发往它开页,不得 `Stop-Process`/taskkill 杀它,不得强置前台/模拟点击/截图,不得改写它的 Local Storage、配置或 `%LOCALAPPDATA%\com.ihui.desktop`(含 `builtin-browser-profile`)里的任何数据。
+- **唯一出路 = 开发端独立实例**:一切验收/调试/探针/8K 验证走 `pnpm dev:desktop:saas`(dev 标识取 `apps/desktop/src-tauri/tauri.dev.json` 的 `com.ihui.desktop.dev` ⇒ 独立 single-instance 锁 `{id}-sim/-siw` + 独立 WebView2/app_data 目录 `%LOCALAPPDATA%\com.ihui.desktop.dev` + 独立日志)或本仓 `apps/desktop/src-tauri/target` 下的自建产物;`scripts/desktop-dev-saas.mjs` 的 `selectDesktopVictims` 只允许停本仓 target 目录里的实例,绝不动安装版(G-921)。确需正式版出场(眼见为实)时,先问李总何时方便,或由李总自己点开看。
+- **守门**:`scripts/check-prod-client-untouched.mjs`(扫仓库跟踪的脚本源码:①同一行 `ihui-app` + 启动/杀进程/置前台/抓进程 类动作;②同一行生产数据目录 `com.ihui.desktop`(不含 `.dev`)+ 写/删类动作;命中即红;`--self-test` 自检,豁免标记 `prod-client-untouched:allow`);已挂 `scripts/lib/pre-commit-hook.js`(blocking,应急 `HUSKY_SKIP_PROD_CLIENT_UNTOUCHED=1` 须在提交信息写定向说明)。
 ## 1. 任务计划文档规则(强制)
 - 唯一任务计划文档 = `PROJECT_PLAN.md`(根目录)。所有计划/进度/待办**只写**此文件,禁止在别处新建计划/TODO/ROADMAP 文件(唯一例外:`/goal` 模式的 `.ihui-agent/goal-runtime/STATE.md` + `loop-run-log.md`,以及 `.ihui-agent/skills/SKILL.md`)。
 - **完成即整行删除**(2026-10-28 起结清即删:`live-doc-edit` 把 `[ ]`→`[x]` 默认转成删行;回退 `LIVE_KEEP_CLOSED_ROW=1` 才写已勾形态);新增任务追加到对应优先级末尾;commit message 用 `feat/fix/docs/chore/test/refactor` 前缀。

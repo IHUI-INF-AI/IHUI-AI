@@ -59,7 +59,9 @@ const ROOT = repoRoot()
  *  CLOSE_ICON_LINE_HEIGHT_PX(字形行盒补偿 22)两端都无消费方 ⇒ 删档;本族 spec 导出面
  *  现算无单侧档(login-popup-wiring ⑧ 判归零),裁定账不再适用,同处置摘除。
  *  2026-12-28 摘 NavBar:顶栏全量收敛后两端共用全部导出档(NAVBAR_SIDE_PLACEHOLDER_PX 两端真消费、
- *  NAVBAR_ACTION_GLYPH_PX 经共享 HeaderIconButton 委托消费),无单侧档、族级豁免一并撤账。 */
+ *  NAVBAR_ACTION_GLYPH_PX 经共享 HeaderIconButton 委托消费),无单侧档、族级豁免一并撤账。
+ *  2026-12-28 摘 VideoPlayer:播放器全量收敛为共享 VideoPlayerCore,视频载体/文案/主题由两端壳注入,
+ *  spec 导出档由共享核统一消费,无单侧档、族级豁免一并撤账。 */
 const FAMILIES = [
   {
     name: 'ModelConfigDialog',
@@ -67,14 +69,6 @@ const FAMILIES = [
     legs: {
       miniapp: 'apps/miniapp-taro/src/components/ModelConfigDialog.tsx',
       rn: 'apps/mobile-rn/src/components/ModelConfigDialog.tsx',
-    },
-  },
-  {
-    name: 'VideoPlayer',
-    spec: 'packages/shared/src/ui/video-player-spec.ts',
-    legs: {
-      miniapp: 'apps/miniapp-taro/src/components/VideoPlayer.tsx',
-      rn: 'apps/mobile-rn/src/components/VideoPlayer.tsx',
     },
   },
   {

@@ -3,27 +3,35 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useTt } from '@/i18n'
-import { View, Text, Video } from '@tarojs/components'
+import { View, Text } from '@tarojs/components'
 import EmptyState from '@/components/EmptyState'
 import type { CSSProperties } from 'react'
 import { vpStageHeightRpx } from '@ihui/shared/ui/video-player-spec'
+import { rnRadiusFor } from '@ihui/design-tokens'
 import { rpx } from '@/utils/rpx'
+import NativeVideo from '@/rn-compat/native-video'
+import {
+  VideoPlayerCore,
+  type VideoPlayerVideoComponent,
+} from '@ihui/rn-app/features/video-player/VideoPlayerCore'
 
 /**
  * 舞台高度单一源是 `video-player-spec` 的 16:9 比例(与 RN `aspectRatio` 同源同值);
- * 原先写死 `210px` 是"375 参考宽上的投影",换算成 rpx 后随屏宽缩放,行为也与 RN 对齐。
- * 控制条是微信原生 chrome(平台机制,登记 waiver),故本端只吃舞台尺寸这一档。
+ * 加载占位复用同一高度,避免首帧跳动。
  */
 const STAGE_STYLE: CSSProperties = { height: rpx(vpStageHeightRpx()) }
+
+const MiniappVideoComponent = NativeVideo as unknown as VideoPlayerVideoComponent
 
 interface VideoPlayerProps {
   src?: string
   poster?: string
   /** 标题(与 RN 端同名同义):显示在控制条上方 */
   title?: string
-  /** 起始播放位置(秒)(与 RN 端同名同义):喂给原生 Video 的 initialTime */
+  /** 起始播放位置(秒)(与 RN 端同名同义) */
   startPosition?: number
   autoplay?: boolean
+  /** 原生 chrome 开关(默认 false,与 RN 一致由共享自绘控制条承载;传 true 额外打开原生控件) */
   controls?: boolean
   loading?: boolean
   onPlay?: () => void
@@ -39,7 +47,7 @@ export default function VideoPlayer({
   title,
   startPosition,
   autoplay = false,
-  controls = true,
+  controls = false,
   loading = false,
   onPlay,
   onPause,
@@ -51,8 +59,8 @@ export default function VideoPlayer({
   if (loading) {
     return (
       <View
-        className="flex items-center justify-center w-full overflow-hidden rounded-lg bg-[var(--color-black)]"
-        style={STAGE_STYLE}
+        className="flex items-center justify-center w-full overflow-hidden bg-[var(--color-black)]"
+        style={{ ...STAGE_STYLE, borderRadius: rnRadiusFor.card }}
       >
         <Text className="text-body text-muted-foreground">
           {tt('common.loadingShort', '加载中...')}
@@ -72,29 +80,29 @@ export default function VideoPlayer({
   }
 
   return (
-    <View className="w-full overflow-hidden rounded-lg bg-[var(--color-black)]">
-      {/* 标题(与 RN 端同槽):原生 Video 之上无法叠放兄弟节点,故排在舞台正上方一行 */}
-      {title ? (
-        <Text className="w-full truncate px-[24rpx] pt-[16rpx] text-label font-medium text-[var(--color-surface-light)]">
-          {title}
-        </Text>
-      ) : null}
-      <Video
-        className="w-full rounded-lg"
-        style={STAGE_STYLE}
-        src={src}
-        poster={poster}
-        initialTime={startPosition}
-        controls={controls}
-        autoplay={autoplay}
-        objectFit="contain"
-        onPlay={() => onPlay?.()}
-        onPause={() => onPause?.()}
-        onTimeUpdate={(e) => onTimeUpdate?.(e.detail.currentTime, e.detail.duration)}
-        onEnded={() => onEnded?.()}
-        onError={(e) => onError?.(e.detail.errMsg || tt('VideoPlayer.p1', '播放错误'))}
-      />
-    </View>
+    <VideoPlayerCore
+      url={src}
+      poster={poster}
+      title={title}
+      startPosition={startPosition}
+      autoplay={autoplay}
+      controls={controls}
+      loading={loading}
+      onPlay={onPlay}
+      onPause={onPause}
+      onProgress={(currentTime, duration) => onTimeUpdate?.(currentTime, duration)}
+      onComplete={onEnded}
+      onError={onError}
+      labels={{
+        fullscreen: tt('player.fullscreen', '全屏'),
+        exitFullscreen: tt('player.exitFullscreen', '退出全屏'),
+        play: tt('player.play', '播放'),
+        pause: tt('player.pause', '暂停'),
+        rate: tt('player.rate', '倍速'),
+        seek: tt('player.seek', '跳转'),
+        playError: tt('VideoPlayer.p1', '播放错误'),
+      }}
+      VideoComponent={MiniappVideoComponent}
+    />
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
