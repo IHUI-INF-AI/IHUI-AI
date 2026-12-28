@@ -262,7 +262,7 @@ export function FileExplorer() {
   }
 
   return (
-    <div className="flex w-56 shrink-0 flex-col bg-muted/20">
+    <div className="flex w-[min(14rem,38%)] min-w-0 shrink-0 flex-col bg-muted/20">
       <div className="flex items-center gap-1 px-2 py-1.5">
         {(['files', 'outline', 'timeline'] as SubTab[]).map((tab) => (
           <TapTarget

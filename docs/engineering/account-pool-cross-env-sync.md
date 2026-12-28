@@ -37,8 +37,8 @@
 │                                    ↓            │        │                                ↓             │
 │                     ~/.wb-switch/pool-sync-dirty │        │                     (同样写标记,无人读)     │
 │                                    ↓            │        │                                              │
-│  计划任务 IHUI-Pool-Sync(每 2 分钟)             │        │                                              │
-│    └─ relay-account-pool-sync.mjs --if-dirty    │        │                                              │
+│  自有守护进程 pool-local-agent(每 2 分钟)      │        │                                              │
+│    └─ relay-account-pool-sync.mjs --apply       │        │                                              │
 │         ① 本地快照(tsx --export-all)           │        │                                              │
 │         ② 生产快照(SSH 一次 --export-all) ─────┼───────→│  只读导出(含明文+updatedAt)                  │
 │         ③ planPoolSync 决策(纯函数)             │        │                                              │
@@ -91,7 +91,8 @@ email 相同),导出器在 `__sync.ownerEmail` 带 owner 的 email;键与落库�
 | `scripts/lib/pool-sync-plan.mjs` | **决策核心**(纯函数、零 IO):归一化、指纹、`planPoolSync`、`groupForImport` |
 | `scripts/relay-account-pool-sync.mjs` | **同步编排器**:两侧快照 → 决策 → 双写 → 报告;支持 `--dry-run/--apply/--if-dirty/--push-only/--pull-only/--provider/--pull-window-days` |
 | `scripts/lib/pool-providers.mjs` | 平台清单 ESM 镜像(TS 唯一真相源的只读副本,单测防漂移) |
-| `scripts/register-pool-sync-task.mjs` | Windows 计划任务注册/查询/注销/立即触发 |
+| `scripts/pool-local-agent.mjs` | 登录用户态**自有守护进程**:进程内调度会话回灌/跨环境同步/每日重提取,登录自启走 HKCU Run 隐藏启动器,不依赖 Windows 计划任务 |
+| `scripts/register-pool-sync-task.mjs` | 旧命令兼容入口:全部转交 `pool-local-agent.mjs`,不再注册 Windows 计划任务 |
 | `scripts/tests/pool-sync-plan.test.mjs` | 13 例回归:六条规则 + 分组 + 脏行 + 防漂移 |
 | `apps/api/scripts/relay-account-import.ts` | 新增 `--export-all`(一次导出全平台);导出走 `buildExportPayload` **平台原生形状** + `validateExportRoundTrip` 硬校验,元数据放 `__sync` 命名空间 |
 | `apps/api/src/services/relay-account-pool-service.ts` | ① `buildExportPayload` 补 `raccoon` 分支(此前 default 直接拒出,小浣熊永远无法同步);② `importAccounts` 成功后写脏标记 `markPoolSyncDirty()` |
@@ -114,8 +115,16 @@ node scripts/relay-account-pool-sync.mjs --apply --provider raccoon
 node scripts/relay-account-pool-sync.mjs --apply --owners 30763d9f-...
 node scripts/relay-account-pool-sync.mjs --dry-run --all-owners
 
-# 计划任务:注册 / 查询 / 注销 / 立刻跑一次
-node scripts/register-pool-sync-task.mjs --register --interval 2
+# 自有守护进程(进程内调度):登记登录自启 / 查看状态 / 停止并移除 / 立即跑一轮
+node scripts/pool-local-agent.mjs --install
+node scripts/pool-local-agent.mjs --start
+node scripts/pool-local-agent.mjs --status
+node scripts/pool-local-agent.mjs --stop
+node scripts/pool-local-agent.mjs --uninstall
+node scripts/pool-local-agent.mjs --once
+
+# 旧命令仍可用,但已转交自有守护进程(不再注册计划任务)
+node scripts/register-pool-sync-task.mjs --register
 node scripts/register-pool-sync-task.mjs --query
 node scripts/register-pool-sync-task.mjs --unregister
 node scripts/register-pool-sync-task.mjs --run-now
@@ -128,17 +137,17 @@ node scripts/relay-account-pool-sync.mjs --status
 
 | 检查项 | 失效后果 | 判定 |
 | --- | --- | --- |
-| 计划任务注册状态 + `LastTaskResult` | 换机器/重装后忘注册 → 脏标记天天写没人消费,两端悄悄分叉 | `STATE=Ready` 且 `0x0` 才算健康 |
+| 自有守护进程运行 + 心跳状态 | 换机器/未登录/守护挂掉 → 脏标记天天写没人消费,两端悄悄分叉 | 进程存活且心跳新鲜才算健康 |
 | **任务执行面**(EXEC / 工作目录 / 脚本路径是否还在) | node 升级后旧版本目录被清理 → 任务照常"启动"、立即失败、无声无息 | 任一不存在即报警 |
 | 最近一轮同步日志 | 失败只有一行字躺在 `.tmp/pool-sync.log` | 末行含 `FAIL` 即报警 |
-| 脏标记存在时长 | 标记滞留 > 10 分钟 = 计划任务没在消费 | 超时报警(正常 2 分钟内清掉) |
+| 脏标记存在时长 | 标记滞留 > 10 分钟 = 自有守护没在消费 | 超时报警(正常 2 分钟内清掉) |
 | 生产 checkout 能力 + HEAD 同链 | 缺 `--export-all` 每轮必败;HEAD 有远端不存在的本地提交则下次 pull 必分叉 | `CAP_OK` 且 `origin/main..HEAD` 计数为 0 |
 | **本机 tsx 是否在位** | 缺 tsx ⇒ 快照导不出,每一轮都失败 | 缺失即报警(先 `pnpm install`) |
 
 ```bash
 号池同步健康自检
-  ✅ 计划任务 IHUI-Pool-Sync: Ready,上次 11/12/2026 00:49:36,结果 0x0
-  ℹ️ 任务执行体: C:\Program Files\nodejs\node.exe
+  ✅ 号池本地自有守护进程运行中(pid=39268) · 会话=ok 同步=ok
+  ℹ️ 自有守护:心跳新鲜,不依赖 Windows 计划任务
   ✅ 最近一轮有动作 20 秒前: sync ok 本地=52 生产=52 推=3 拉=4 一致=45 失败推=0 失败拉=0
   ✅ 无待同步变更(脏标记已清空)
   ✅ 生产 checkout 支持 --export-all
@@ -181,7 +190,7 @@ node scripts/relay-account-pool-sync.mjs --status
 
 ## 6. 边界与已知限制
 
-1. **延迟 ≤ 2 分钟**(计划任务周期)。要求秒级可在 `importAccounts` 后直接触发,但会把
+1. **延迟 ≤ 2 分钟**(自有守护进程内部调度周期)。要求秒级可在 `importAccounts` 后直接触发,但会把
    SSH 抖动带进请求链路,不划算。
 2. **删除不自动传播**,见 §3。
 3. **`updatedAt` 是各库本地写入时间**,两台机器时钟若有偏差,冲突裁决会偏向时钟快的一侧。
@@ -202,7 +211,7 @@ node scripts/relay-account-pool-sync.mjs --status
 
 ## 7. 故障排查
 
-**先跑 `node scripts/relay-account-pool-sync.mjs --status`** —— 四类静默失效(没注册任务 / 上轮失败 /
+**先跑 `node scripts/relay-account-pool-sync.mjs --status`** —— 四类静默失效(自有守护没跑 / 上轮失败 /
 脏标记滞留 / 生产 checkout 缺能力或分叉)它一条命令全查,能省掉大半排障。下表是它判定"有问题"后的细分。
 
 | 现象 | 原因 | 处置 |
@@ -211,9 +220,9 @@ node scripts/relay-account-pool-sync.mjs --status
 | `本地快照导出失败` | tsx 缺失 / .env 数据库不可达 | `pnpm install`;查 `DATABASE_APP_URL` |
 | 每轮都有相同 `toPush` | 对端写入后 `updatedAt` 更新更快 | 看 `--dry-run --json` 的 conflicts;必要时核对时钟 |
 | 号被"复活" | 在拉回窗口内删除 | 超窗口后不再复活;或人工清对端 |
-| 任务不跑 | 计划任务未注册 / 用户未登录 | `--status` 看状态;`--run-now` 试触发 |
-| `--status` 报"执行体已失效" | 注册时写下的 node 绝对路径被清理(版本目录升级) | 重跑 `node scripts/register-pool-sync-task.mjs --register`,会自动选中系统安装的稳定 node |
-| `--status` 报"结果 0x41301" | 这是 `SCHED_S_TASK_RUNNING`,不是失败 | 无需处置;等这一轮跑完再看(`--status` 已单独识别该码) |
+| 守护不跑 | 未登录当前用户 / 守护进程退出 | 跑 `node scripts/pool-local-agent.mjs --status`;`--install && --start` 恢复 |
+| `--status` 报守护未运行 | 登录自启未登记或进程退出 | 重跑 `node scripts/pool-local-agent.mjs --install && --start` |
+| 旧计划任务已删除仍被查询 | 已改为进程内自有调度 | 无需重建任务;看 `pool-local-agent --status` |
 | 同步后签到侧异常 | `credVersion` 被频繁 bump | 确认指纹去重生效(相同内容不应写库) |
 | `一致=0` 且冲突全是 `差 0s` | 两端导出代码版本不同(一端无 `__sync.core`) | 把生产 checkout 拉到与本地同一 commit |
 | 某平台永远不同步 | `buildExportPayload` 缺该平台映射(如 2026-11-11 的 raccoon) | 补导出映射,并用 `--export-all` 的"被跳过"明细确认 |

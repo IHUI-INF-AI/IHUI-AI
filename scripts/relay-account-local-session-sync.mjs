@@ -4,9 +4,10 @@
  *
  * 立因:本地与生产 API 服务都以 SYSTEM / LocalSystem 运行,结构上读不到交互用户的
  * APPDATA / DPAPI 与客户端进程,7 条 session-sync 回灌腿在服务进程里每 10 分钟必然失败。
- * 本脚本由登录用户态计划任务 IHUI-Pool-Client-Sync(每 10 分钟)执行,顺序调用 7 个
- * 既有的 sync-*-client-session.mjs(不重写任何提取/落库逻辑),把本机客户端最新凭据
- * 写回本地号池;随后 IHUI-Pool-Sync 每 2 分钟把变化收敛到生产库。
+ * 本脚本由登录用户态自有守护进程 scripts/pool-local-agent.mjs 在进程内每 10 分钟调度,
+ * 不再依赖 Windows 计划任务。它顺序调用 8 个既有的 sync-*-client-session.mjs(含 WorkBuddy
+ * 与豆包全 Profile,不重写任何提取/落库逻辑),把本机客户端最新凭据写回本地号池;随后自有
+ * 守护进程每 2 分钟复用 relay-account-pool-sync.mjs 把变化收敛到生产库。
  *
  * 退出码:0 全部成功或未判定(exit 2 是「本机没装/没登录该客户端」的常态) / 1 存在失败。
  *
@@ -79,7 +80,7 @@ async function main(argv) {
   if (options.help) {
     process.stdout.write(
       '用法: node scripts/relay-account-local-session-sync.mjs [--log] [--json]\n' +
-        '  由登录用户态计划任务 IHUI-Pool-Client-Sync 每 10 分钟执行,顺序回灌 7 条客户端会话腿。\n',
+        '  由自有守护进程 scripts/pool-local-agent.mjs 每 10 分钟调度,顺序回灌 8 条客户端会话腿。\n',
     )
     return 0
   }

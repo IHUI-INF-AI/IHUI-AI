@@ -116,7 +116,7 @@ export function NewsEngineLatest({
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(360px,1fr))] gap-2.5">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,360px),1fr))] gap-2.5">
             {visible.map((item) => (
               <article
                 key={item.id}

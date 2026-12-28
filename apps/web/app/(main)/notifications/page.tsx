@@ -289,7 +289,7 @@ export default function NotificationsPage() {
               </Button>
             ))}
           </div>
-          <div className="flex min-w-80 flex-1 flex-nowrap gap-0.5 table-shell border bg-muted/30 p-0.5">
+          <div className="flex min-w-0 flex-1 flex-nowrap gap-0.5 overflow-x-auto table-shell border bg-muted/30 p-0.5">
             {TABS.map((tabItem) => (
               <Button
                 variant="bare"

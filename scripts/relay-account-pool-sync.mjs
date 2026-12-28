@@ -8,7 +8,8 @@
  *
  * 定位:这不是"再补一个手动命令",而是把「本地库 ⇄ 生产库」的收敛做成**默认自动行为**:
  *   · 手动:node scripts/relay-account-pool-sync.mjs --apply
- *   · 定时:Windows 计划任务每 2 分钟跑一次 --if-dirty --apply(见 register-pool-sync-task.mjs)
+ *   · 定时:本地用户态自有守护 scripts/pool-local-agent.mjs 每 2 分钟在进程内调度一次
+ *     (2026-12-29 起不再依赖 Windows 计划任务 IHUI-Pool-Sync)
  *   · 触发:apps/api 每次 importAccounts 落库后写脏标记(见 relay-account-pool-service.ts),
  *           定时器发现标记立刻同步 ⇒ Web 加号 / 管理员导入 / 会话回灌都能在 2 分钟内进另一端。
  *
@@ -37,7 +38,7 @@
  *     [--prod-host <alias>]      SSH 别名(默认 ssh.aizhs.top)
  *     [--prod-checkout <path>]   生产 checkout 根(默认 C:\DevEnv\ihui-prod,可用 IHUI_PROD_CHECKOUT 覆盖)
      [--local-mode]              本机即生产:跳过 SSH 隧道,直接在本机 prodCheckout 跑导入器(同库等价)
- *     [--status]                 一键健康自检(计划任务/日志/脏标记/生产 checkout 能力),不写库
+ *     [--status]                 一键健康自检(本地自有守护/日志/脏标记/生产 checkout 能力),不写库
  *     [--json] [--quiet]
  *
  * 退出码:0 无失败(含"无变更"与"未到脏") / 1 有失败 / 2 参数或环境未判定。
@@ -51,7 +52,6 @@ import { runProcess } from './relay-account-pool.mjs'
 import { groupForImport, planPoolSync } from './lib/pool-sync-plan.mjs'
 import { invertOwnerMap, maskPoolOwner, resolveDefaultPoolOwner } from './lib/pool-owner.mjs'
 import { RELAY_PROVIDER_CODES } from './lib/pool-providers.mjs'
-import { resolvePowerShell } from './lib/pwsh-bin.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const API_DIR = path.join(ROOT, 'apps', 'api')
@@ -81,7 +81,7 @@ const HELP = `号池跨环境双向同步(本地库 ⇄ 生产库)
     [--dirty-file <path>]      脏标记路径(缺省 ~/.wb-switch/pool-sync-dirty)
     [--prod-host <alias>]      SSH 别名(默认 ssh.aizhs.top)
     [--prod-checkout <path>]   生产 checkout 根(默认 C:\\DevEnv\\ihui-prod,可用 IHUI_PROD_CHECKOUT 覆盖)
-    [--status]                 一键健康自检(不写库):计划任务 / 日志 / 脏标记 / 生产 checkout 能力
+    [--status]                 一键健康自检(不写库):本地自有守护 / 日志 / 脏标记 / 生产 checkout 能力
     [--json] [--quiet]
     [--log <path>]             追加写一行摘要到该文件(计划任务用:不依赖 shell 重定向,
                                因为 cmd 在非交互会话里会被系统中断,实测 0xC000013A)
@@ -644,7 +644,7 @@ function judgeTaskSnapshot({
     push(
       'warn',
       `计划任务 ${TASK_NAME} 未注册 —— 脏标记没人消费,自动同步等于没开` +
-        `(跑 node scripts/register-pool-sync-task.mjs --register)`,
+        `(现在由自有守护进程负责:跑 node scripts/pool-local-agent.mjs --install && --start;兼容入口 register-pool-sync-task.mjs --register)`,
     )
     return out
   }
@@ -710,7 +710,7 @@ function judgeTaskSnapshot({
     push(
       'warn',
       `任务执行体已失效: ${execPath} 不存在` +
-        ` —— 多半是 node 升级后旧版本目录被清理,重跑 node scripts/register-pool-sync-task.mjs --register`,
+        ` —— 多半是 node 升级后旧版本目录被清理;自有守护请重跑 node scripts/pool-local-agent.mjs --install --start(兼容入口 register-pool-sync-task.mjs --register)`,
     )
   }
   if (workDir && !exists(workDir)) {
@@ -753,47 +753,53 @@ async function reportStatus(options) {
   }
   const good = (text) => rows.push(`✅ ${text}`)
 
-  // ① 计划任务:注册状态 / 上次结果 / 上次时间 / 执行面三件套
-  const psScript = `
-$ErrorActionPreference = 'Stop'
-try {
-  $t = Get-ScheduledTask -TaskName '${TASK_NAME}'
-  $i = $t | Get-ScheduledTaskInfo
-  Write-Output ('STATE=' + $t.State)
-  Write-Output ('LASTRUN=' + $i.LastRunTime)
-  Write-Output ('LASTRESULT=0x' + ('{0:X}' -f $i.LastTaskResult))
-  Write-Output ('EXEC=' + $t.Actions[0].Execute)
-  Write-Output ('WORKDIR=' + $t.Actions[0].WorkingDirectory)
-  Write-Output ('ARGS=' + $t.Actions[0].Arguments)
-} catch {
-  # PowerShell 7 无 ScheduledTasks 模块:退回 Schedule.Service COM(本机实际环境)
-  $s = New-Object -ComObject Schedule.Service
-  $s.Connect()
-  $f = $s.GetFolder('\\')
-  $t = $f.GetTask('${TASK_NAME}')
-  $act = $t.Definition.Actions.Item(1)
-  $stateMap = @{0='Unknown';1='Disabled';2='Queued';3='Ready';4='Running'}
-  Write-Output ('STATE=' + $stateMap[[int]$t.State])
-  Write-Output ('LASTRUN=' + $t.LastRunTime)
-  Write-Output ('LASTRESULT=0x' + ('{0:X}' -f [int]$t.LastTaskResult))
-  Write-Output ('EXEC=' + $act.Path)
-  Write-Output ('WORKDIR=' + $act.WorkingDirectory)
-  Write-Output ('ARGS=' + $act.Arguments)
-}
-`.trim()
-  const taskRun = await runProcess(
-    resolvePowerShell(),
-    ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', psScript],
-    {},
-  )
-  const taskOut = `${taskRun.stdout ?? ''}`
-  for (const r of judgeTaskSnapshot({ taskCode: taskRun.code, taskOut })) {
-    if (r.level === 'warn') warn(r.text)
-    else if (r.level === 'ok') good(r.text)
-    else rows.push(`ℹ️ ${r.text}`)
+  // ① 本地用户态自有守护进程(2026-12-29 起不再依赖 Windows 计划任务)
+  const agentStateFile = path.join(ROOT, '.ihui-agent', 'state', 'pool-local-agent.json')
+  const agentLockFile = path.join(ROOT, '.ihui-agent', 'state', 'pool-local-agent.lock')
+  let agentState = null
+  let agentLock = null
+  try {
+    agentState = JSON.parse(fs.readFileSync(agentStateFile, 'utf8'))
+  } catch {
+    agentState = null
+  }
+  try {
+    agentLock = JSON.parse(fs.readFileSync(agentLockFile, 'utf8'))
+  } catch {
+    agentLock = null
+  }
+  let agentAlive = false
+  if (agentLock && Number.isInteger(agentLock.pid) && agentLock.pid > 0) {
+    try {
+      process.kill(agentLock.pid, 0)
+      agentAlive = true
+    } catch {
+      /* 进程不在 */
+    }
+  }
+  if (!agentAlive) {
+    warn(
+      '号池本地用户态守护进程未运行 —— 会话回灌/跨环境同步不会自动执行;' +
+        '请跑 node scripts/pool-local-agent.mjs --start(登录自启走 HKCU Run,不使用 Windows 计划任务)',
+    )
+  } else {
+    const heart = agentState?.lastTickAt ? new Date(agentState.lastTickAt).getTime() : NaN
+    const ageMs = Number.isFinite(heart) ? Date.now() - heart : NaN
+    const stale = Number.isFinite(ageMs) && ageMs > 5 * 60 * 1000
+    if (stale) {
+      warn(
+        `号池本地守护进程心跳超过 ${humanAge(ageMs)} 未更新(pid=${agentLock.pid}) —— 可能卡死,请查 .tmp/pool-local-agent.log`,
+      )
+    } else {
+      good(
+        `号池本地自有守护进程运行中(pid=${agentLock.pid},最近心跳 ${Number.isFinite(ageMs) ? humanAge(ageMs) : '未知'})` +
+          ` · 会话=${agentState?.legs?.['session-sync']?.status ?? '-'}` +
+          ` 同步=${agentState?.legs?.['pool-sync']?.status ?? '-'}`,
+      )
+    }
   }
 
-  // ② 最近的同步日志(计划任务每轮一行;只写"有动作"的轮次与失败)
+  // ② 最近的同步日志(本地守护每轮一行;只写"有动作"的轮次与失败)
   const logFile = options.logFile || DEFAULT_LOG_FILE
   let logLines = []
   try {
@@ -803,7 +809,7 @@ try {
   }
   if (logLines.length === 0) {
     rows.push(
-      `ℹ️ 暂无同步日志(${logFile})—— 只记录真有变更/真失败的轮次;空转不写,存活看上面的计划任务时间`,
+      `ℹ️ 暂无同步日志(${logFile})—— 只记录真有变更/真失败的轮次;空转不写,存活看上方的本地守护心跳`,
     )
   } else {
     const last = logLines[logLines.length - 1]
@@ -812,7 +818,7 @@ try {
     const failed = /\bFAIL\b/.test(last)
     const tail = last.replace(/^\[.+?\]\s*/, '')
     if (failed) warn(`最近一轮失败(${humanAge(ageMs)}): ${tail}`)
-    else good(`最近一轮有动作 ${humanAge(ageMs)}: ${tail}(空转轮不写日志,存活看上面的计划任务时间)`)
+    else good(`最近一轮有动作 ${humanAge(ageMs)}: ${tail}(空转轮不写日志,存活看上方的本地守护心跳)`)
     if (Number.isFinite(ageMs) && ageMs > 24 * 3600 * 1000) {
       rows.push('ℹ️ 超过一天没有同步记录 —— 无新账号变更时属正常(空转不写日志)')
     }
@@ -827,7 +833,7 @@ try {
       /* ignore */
     }
     if (Number.isFinite(ageMs) && ageMs > 10 * 60 * 1000) {
-      warn(`脏标记已存在 ${humanAge(ageMs)} 未消化 —— 计划任务大概率没在跑(正常 2 分钟内清掉)`)
+      warn(`脏标记已存在 ${humanAge(ageMs)} 未消化 —— 本地守护大概率没在跑(正常 2 分钟内清掉)`)
     } else {
       rows.push(`ℹ️ 有待同步变更(脏标记 ${humanAge(ageMs)}),下一轮自动处理`)
     }

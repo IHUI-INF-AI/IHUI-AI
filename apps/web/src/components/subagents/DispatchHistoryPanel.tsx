@@ -163,7 +163,7 @@ export default function DispatchHistoryPanel() {
       </div>
 
       <div className="flex flex-col gap-4 lg:flex-row">
-        <div className="w-full shrink-0 rounded-xl border p-3 lg:w-96">
+        <div className="w-full shrink-0 rounded-xl border p-3 lg:w-[min(24rem,65%)] lg:min-w-0">
           {loading && dispatches.length === 0 ? (
             <div className="flex items-center justify-center gap-2 py-10 text-body text-muted-foreground">
               <RefreshCw className="h-4 w-4 animate-spin" />

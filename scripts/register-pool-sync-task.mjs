@@ -38,7 +38,7 @@
  *   node scripts/register-pool-sync-task.mjs --run-now
  */
 import { quoteSingleLiteral } from './lib/script-utils.mjs'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -62,31 +62,24 @@ const REEXTRACT_DAILY_TIME = '09:10'
 const VBS_PATH = path.join(ROOT, 'scripts', 'pool-sync-hidden.vbs')
 const WSCRIPT_EXE = 'C:\\Windows\\System32\\wscript.exe'
 
-const HELP = `号池跨环境自动同步 + 本机重新提取兜底 · Windows 计划任务管理
+const HELP = `号池本地自有守护进程管理(兼容旧命令入口)
+
+说明(2026-12-29 李总定规):
+  账号池保活、客户端会话回灌、跨环境同步、每日重新提取都是我们自己程序的功能,
+  已全部由 scripts/pool-local-agent.mjs 在进程内调度,不再注册或依赖 Windows 计划任务。
+  本脚本保留旧参数作为兼容薄壳,实际转交 pool-local-agent.mjs。
 
 用法:
-  node scripts/register-pool-sync-task.mjs --register [--interval 2] [--dry-run-task]
-  node scripts/register-pool-sync-task.mjs --register-reextract [--dry-run-task]
-  node scripts/register-pool-sync-task.mjs --register-client-sync [--dry-run-task]
-  node scripts/register-pool-sync-task.mjs --query [--reextract|--client-sync]
-  node scripts/register-pool-sync-task.mjs --unregister [--reextract|--client-sync]
-  node scripts/register-pool-sync-task.mjs --run-now [--reextract|--client-sync]
+  node scripts/register-pool-sync-task.mjs --register           登记登录自启并隐藏启动守护
+  node scripts/register-pool-sync-task.mjs --query              查看自有守护运行状态与心跳
+  node scripts/register-pool-sync-task.mjs --unregister         停止守护并移除登录自启
+  node scripts/register-pool-sync-task.mjs --run-now            立即执行一轮(会话回灌+同步)
 
 说明:
-  · --register     注册号池跨环境同步任务 IHUI-Pool-Sync,每 <interval> 分钟跑 sync --apply --quiet(无条件对账);
-  · --register-reextract 注册本机重新提取兜底任务 IHUI-Pool-Local-Reextract,每天 ${REEXTRACT_DAILY_TIME} 跑
-                     relay-account-local-reextract --apply --log(refreshable=false 且已知到期进入窗口的平台做本机提取);
-  · --register-client-sync 注册本机用户态客户端会话回灌任务 IHUI-Pool-Client-Sync,每 ${CLIENT_SYNC_INTERVAL_MIN} 分钟跑
-                     relay-account-local-session-sync --log(API 以 SYSTEM 跑时读不到用户 APPDATA/DPAPI,由该任务代劳);
-  · 带目标开关(--reextract/--client-sync)时,--query/--unregister/--run-now 作用于对应任务;
-  · --dry-run-task 只打印将注册的 PowerShell,不写系统计划任务;
-  · 没有变更标记时 sync 立即退出(零开销),有标记才做两端全量对账;
-  · Execute = wscript.exe + 隐藏启动器 .vbs(SW_HIDE 包装,内层 node 桌面零弹窗);内层 node 优先选**路径稳定**的 node(系统安装 → 用户级安装 → 当前进程),
-    逐个校验主版本达 engines 下限;绝不把带版本号的目录写死进任务(升级即失效);
-  · 日志由 sync 脚本 --log 追加到 .tmp/pool-sync.log(只在真有动作时写一行);reextract 的 --log
-    追加到 .tmp/reextract.log(每轮一行,含逐平台成功/失败与退出码);
-  · 健康自检不在这里:node scripts/relay-account-pool-sync.mjs --status(任务状态+执行面+日志+脏标记+生产 checkout+tsx);
-  · schtasks.exe 在本机被安全策略黑名单,本脚本走 PowerShell ScheduledTasks 模块。`
+  · --register-reextract / --register-client-sync 同样转交登录自启,不再建计划任务;
+  · --reextract / --client-sync 只影响 --run-now 的提示;调度节拍由守护进程内部维护;
+  · 日志: .tmp/pool-local-agent.log、.tmp/pool-sync.log、.tmp/client-session-sync.log;
+  · 状态文件: .ihui-agent/state/pool-local-agent.json。`
 
 function parseArgs(argv) {
   const options = { action: 'query', interval: 2, dryRunTask: false, target: 'sync' }
@@ -598,6 +591,17 @@ function doRunNow(options) {
   return 0
 }
 
+const AGENT_SCRIPT = path.join(ROOT, 'scripts', 'pool-local-agent.mjs')
+
+function runAgent(args) {
+  const r = spawnSync(process.execPath, [AGENT_SCRIPT, ...args], {
+    cwd: ROOT,
+    stdio: 'inherit',
+    windowsHide: true,
+  })
+  return r.status ?? 1
+}
+
 function main(argv) {
   const parsed = parseArgs(argv)
   if (parsed.error) {
@@ -605,20 +609,36 @@ function main(argv) {
     return 2
   }
   const options = parsed.options
+  if (options.dryRunTask) {
+    process.stdout.write(
+      `[dry-run] 转交自有守护: node scripts/pool-local-agent.mjs --install && --start\n` +
+        `  target=${options.target} interval=${options.interval}min\n`,
+    )
+    return 0
+  }
   switch (options.action) {
     case 'help':
       process.stdout.write(`${HELP}\n`)
       return 0
-    case 'register':
-      if (options.target === 'reextract') return doRegisterReextract(options)
-      if (options.target === 'client-sync') return doRegisterClientSync(options)
-      return doRegister(options)
+    case 'register': {
+      const installed = runAgent(['--install'])
+      if (installed !== 0) return installed
+      return runAgent(['--start'])
+    }
     case 'unregister':
-      return doUnregister(options)
+      return runAgent(['--uninstall'])
     case 'run-now':
-      return doRunNow(options)
+      if (options.target === 'reextract') {
+        const r = spawnSync(
+          process.execPath,
+          [path.join(ROOT, 'scripts', 'relay-account-local-reextract.mjs'), '--apply', '--json', '--log'],
+          { cwd: ROOT, stdio: 'inherit', windowsHide: true },
+        )
+        return r.status ?? 1
+      }
+      return runAgent(['--once'])
     default:
-      return doQuery(options)
+      return runAgent(['--status'])
   }
 }
 

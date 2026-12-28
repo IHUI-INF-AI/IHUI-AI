@@ -13,6 +13,12 @@ import { navigateTo } from '@tarojs/taro'
 import { FONT_WEIGHTS, cn, rnRadiusFor, taroGeometry, taroSpacing } from '@ihui/design-tokens'
 
 import { DEFAULT_CONVERSATION_TITLE, drawerActionKey, plainTitleText } from '@ihui/shared'
+import {
+  DRAWER_HEADER_LOGO_HEIGHT_PX,
+  DRAWER_HEADER_PADDING_BOTTOM_PX,
+  DRAWER_HEADER_PADDING_TOP_PX,
+  DRAWER_HEADER_PADDING_X_PX,
+} from '@ihui/shared/ui/drawer-layout-spec'
 
 import { listConversations } from '@ihui/api-client'
 
@@ -298,13 +304,23 @@ export default function DrawerComponent(props: DrawerComponentProps) {
           {/* 头部:logo + 关闭按钮 */}
           <View
             className="flex items-center justify-between"
-            style={{ padding: `${rpx(15)} ${rpx(28)} ${rpx(25)}` }}
+            style={{
+              padding: `${rpx(DRAWER_HEADER_PADDING_TOP_PX)} ${rpx(DRAWER_HEADER_PADDING_X_PX)} ${rpx(DRAWER_HEADER_PADDING_BOTTOM_PX)}`,
+            }}
           >
             <View className="flex items-center">
               {logoUrl ? (
-                <Image src={logoUrl} style={{ height: rpx(66) }} mode="heightFix" />
+                <Image
+                  src={logoUrl}
+                  style={{ height: rpx(DRAWER_HEADER_LOGO_HEIGHT_PX) }}
+                  mode="heightFix"
+                />
               ) : (
-                <Image src={choutilogoH} style={{ height: rpx(66) }} mode="heightFix" />
+                <Image
+                  src={choutilogoH}
+                  style={{ height: rpx(DRAWER_HEADER_LOGO_HEIGHT_PX) }}
+                  mode="heightFix"
+                />
               )}
             </View>
             <Button

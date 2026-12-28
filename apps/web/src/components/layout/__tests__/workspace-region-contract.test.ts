@@ -1088,5 +1088,38 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     )
     expect(pptx).toContain('w-[min(20rem,54%)] min-w-0 shrink-0')
   })
+
+  it('56 通知筛选栏、资讯最新列表、IDE/工作流侧栏与派单历史在窄卡不溢出', () => {
+    const notif = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'app', '(main)', 'notifications', 'page.tsx'),
+      'utf8',
+    )
+    expect(notif).not.toContain('min-w-80')
+    expect(notif).toContain('min-w-0 flex-1 flex-nowrap gap-0.5 overflow-x-auto')
+    const newsLatest = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'app', '(main)', 'news', 'desks', 'NewsEngineLatest.tsx'),
+      'utf8',
+    )
+    expect(newsLatest).toContain('minmax(min(100%,360px),1fr)')
+    const props = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'app', '(main)', 'workflows', 'editor', 'PropertiesPanel.tsx'),
+      'utf8',
+    )
+    expect(props.match(/w-\[min\(16rem,44%\)\] min-w-0 shrink-0/g)?.length).toBe(2)
+    const dispatch = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'subagents', 'DispatchHistoryPanel.tsx'),
+      'utf8',
+    )
+    expect(dispatch).toContain('lg:w-[min(24rem,65%)] lg:min-w-0')
+    for (const [p, text] of [
+      ['apps/web/src/components/ide/applications-panel.tsx', 'w-[min(18rem,48%)] min-w-0 shrink-0'],
+      ['apps/web/src/components/ide/debug-panel/DebugPanel.tsx', 'w-[min(18rem,48%)] min-w-0 shrink-0'],
+      ['apps/web/src/components/ide/search-panel.tsx', 'w-[min(18rem,48%)] min-w-0 shrink-0'],
+      ['apps/web/src/components/ide/source-control-panel.tsx', 'w-[min(18rem,48%)] min-w-0 shrink-0'],
+      ['apps/web/src/components/ide/file-explorer/FileExplorer.tsx', 'w-[min(14rem,38%)] min-w-0 shrink-0'],
+    ]) {
+      expect(readFileSync(join(REPO_ROOT, p), 'utf8')).toContain(text)
+    }
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
