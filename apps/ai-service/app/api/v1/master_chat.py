@@ -733,7 +733,7 @@ def _master_prompt_requests_deliverable(prompt: str) -> bool:
 
 
 def _master_data_has_created_artifact(data: dict[str, Any]) -> bool:
-    """本轮是否已经成功落过 create_artifact。"""
+    """本轮是否真的落过一份带产物编号的交付物（成功回执必须带 artifact.id）。"""
     calls = data.get("tool_calls")
     if not isinstance(calls, list):
         return False
@@ -743,10 +743,26 @@ def _master_data_has_created_artifact(data: dict[str, Any]) -> bool:
         if call.get("tool") != "create_artifact" or call.get("ok") is False:
             continue
         result = call.get("result")
-        if isinstance(result, dict) and result.get("ok") is False:
+        if not isinstance(result, dict) or result.get("ok") is False:
             continue
-        return True
+        artifact = result.get("artifact")
+        if isinstance(artifact, dict) and str(artifact.get("id") or "").strip():
+            return True
+        if str(result.get("artifact_id") or "").strip():
+            return True
     return False
+
+
+def _master_deliverable_continuation_prompt(prompt: str, evidence: str) -> str:
+    """交付物补产轮的合成提示词（别在这里写具体交付类型英文名，原话才是唯一判据）。"""
+    return (
+        "用户要求生成交付物，但上一轮没有成功创建。请严格依据下面的原始任务和已有工具回执，"
+        "立即调用 create_artifact 一次性创建完整交付物（标题、kind、content 都要符合用户要求；"
+        "表格用 columns/rows 结构，演示稿用分页结构，网页交付物给完整网页代码），"
+        "成功后只用一句简短自然的中文告诉用户产物已生成。\n\n"
+        f"原始任务与要求：\n{(prompt or '').strip()[:7000]}\n\n"
+        f"已有工具回执摘要：\n{evidence or '（暂无工具回执，按原始任务直接生成）'}"
+    )
 
 
 async def _recover_master_deliverable_if_needed(
@@ -771,14 +787,7 @@ async def _recover_master_deliverable_if_needed(
     if _master_data_has_created_artifact(data):
         return ""
     evidence = _tool_evidence_digest(data)
-    continuation_prompt = (
-        "用户要求生成交付物，但上一轮没有成功创建。请严格依据下面的原始任务和已有工具回执，"
-        "立即调用 create_artifact 一次性创建完整交付物（标题、kind、content 都要符合用户要求；"
-        "表格必须用 columns/rows JSON，演示稿必须用 slides JSON，HTML 必须是完整 HTML 文档），"
-        "成功后只用一句简短自然的中文告诉用户产物已生成。\n\n"
-        f"原始任务与要求：\n{(prompt or '').strip()[:7000]}\n\n"
-        f"已有工具回执摘要：\n{evidence or '（暂无工具回执，按原始任务直接生成）'}"
-    )
+    continuation_prompt = _master_deliverable_continuation_prompt(prompt, evidence)
     effective_timeout = _recovery_effective_timeout(timeout_s)
     continuation_system_prompt = (
         _MASTER_RECOVERY_SYSTEM_PROMPT
@@ -804,6 +813,7 @@ async def _recover_master_deliverable_if_needed(
                 max_iterations=3,
                 user_role=user_role,
                 strict_tool_use=False,
+                kind_guard_prompt=prompt,
             ),
             timeout=effective_timeout,
         )
@@ -916,6 +926,7 @@ async def _call_master_once(
     max_iterations: int,
     user_role: int = 0,
     strict_tool_use: bool = True,
+    kind_guard_prompt: str | None = None,
 ) -> dict[str, Any]:
     """跑一次总管后台会话，并保证临时会话与档位上下文一定清理。"""
     session_id = f"{session_prefix}-{uuid.uuid4().hex[:12]}"
@@ -934,6 +945,7 @@ async def _call_master_once(
             system_prompt=system_prompt,
             skip_intent=True,
             strict_tool_use=strict_tool_use,
+            kind_guard_prompt=kind_guard_prompt,
         )
     finally:
         reset_current_tier(tier_token)
