@@ -147,7 +147,7 @@ describe('admin ai-model-config 连通测试锁定配置行', () => {
       baseUrl: 'https://api.anthropic.com',
       apiKeyEnc: 'enc-key-4',
       apiFormat: 'anthropic_messages',
-      modelId: null,
+      modelId: 'claude-sonnet-4-5',
       fallbackModelId: 'claude-sonnet-4-5',
     })
   })
