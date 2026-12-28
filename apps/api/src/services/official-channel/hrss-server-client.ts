@@ -271,11 +271,11 @@ export function isHrssProbeSuccess(body: unknown): boolean {
   const result = record.resultData
   if (result && typeof result === 'object') {
     const inner = String((result as Record<string, unknown>).code ?? '').trim()
-    if (inner) return inner === '1'
+    if (inner) return inner === '1' || inner === '200'
   }
   if (record.success === true) return true
   const code = String(record.code ?? '').trim()
-  return code === '1' || code === '100000'
+  return code === '1' || code === '100000' || code === '200'
 }
 
 /**
