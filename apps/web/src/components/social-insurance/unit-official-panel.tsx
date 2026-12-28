@@ -327,6 +327,7 @@ export function UnitOfficialPanel({
     lastStatus: { nextActionLabel: string; sessionOk: boolean } | null
     events: Array<{ at: string; type: string; message: string }>
   } | null>(null)
+  const monitorEventSeenRef = React.useRef<string | null>(null)
   const [materials, setMaterials] = React.useState<File[]>([])
   const [fileInputKey, setFileInputKey] = React.useState(0)
   const requestId = React.useRef(0)
@@ -388,6 +389,37 @@ export function UnitOfficialPanel({
   React.useEffect(() => {
     void load()
   }, [load])
+
+  React.useEffect(() => {
+    let cancelled = false
+    const pollMonitor = async () => {
+      try {
+        const res = await api<{
+          lastRunAt: string | null
+          lastStatus: { nextActionLabel: string; sessionOk: boolean } | null
+          events: Array<{ at: string; type: string; message: string }>
+        }>(`${OFFICIAL}/unemployment/monitor`)
+        if (cancelled || !res?.lastRunAt) return
+        setMonitorSnapshot(res)
+        const latest = res.events?.[0]
+        if (!latest) return
+        if (monitorEventSeenRef.current === null) {
+          monitorEventSeenRef.current = latest.at
+        } else if (monitorEventSeenRef.current !== latest.at) {
+          monitorEventSeenRef.current = latest.at
+          toast.success(latest.message)
+        }
+      } catch {}
+    }
+    void pollMonitor()
+    const timer = window.setInterval(() => {
+      void pollMonitor()
+    }, 60_000)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+    }
+  }, [])
 
   const scriptController = useOfficialScript(OFFICIAL, load, setBusyKey)
   const { loadScript, scriptFor, scriptLoading } = scriptController

@@ -1,6 +1,10 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+
+import { privateUploadsDir } from '../../utils/upload-paths.js'
 import {
   precheckHrssUnemploymentBenefit,
   type HrssUnemploymentBenefitPrecheck,
@@ -169,8 +173,41 @@ let lastStatus: HrssUnemploymentAutomationStatus | null = null
 let lastRunAt: string | null = null
 let monitorEvents: HrssUnemploymentMonitorEvent[] = []
 let monitorRunning = false
+let monitorStateLoaded = false
+
+function monitorStateFile(): string {
+  return join(privateUploadsDir(), 'social-insurance-monitor', 'unemployment-monitor.json')
+}
+
+function ensureMonitorStateLoaded(): void {
+  if (monitorStateLoaded) return
+  monitorStateLoaded = true
+  try {
+    const path = monitorStateFile()
+    if (!existsSync(path)) return
+    const parsed = JSON.parse(readFileSync(path, 'utf8')) as Partial<HrssUnemploymentMonitorSnapshot>
+    if (parsed && typeof parsed === 'object') {
+      lastRunAt = typeof parsed.lastRunAt === 'string' ? parsed.lastRunAt : null
+      lastStatus = parsed.lastStatus && typeof parsed.lastStatus === 'object' ? parsed.lastStatus : null
+      monitorEvents = Array.isArray(parsed.events) ? parsed.events.slice(0, 20) : []
+    }
+  } catch {}
+}
+
+function persistMonitorState(): void {
+  try {
+    const path = monitorStateFile()
+    mkdirSync(dirname(path), { recursive: true })
+    writeFileSync(
+      path,
+      JSON.stringify({ lastRunAt, lastStatus, events: monitorEvents }, null, 2),
+      'utf8',
+    )
+  } catch {}
+}
 
 export function unemploymentMonitorSnapshot(): HrssUnemploymentMonitorSnapshot {
+  ensureMonitorStateLoaded()
   return {
     lastRunAt,
     lastStatus,
@@ -184,6 +221,7 @@ export function unemploymentMonitorSnapshot(): HrssUnemploymentMonitorSnapshot {
  */
 export async function runHrssUnemploymentMonitorOnce(): Promise<HrssUnemploymentMonitorSnapshot> {
   if (monitorRunning) return unemploymentMonitorSnapshot()
+  ensureMonitorStateLoaded()
   monitorRunning = true
   try {
     const status = await runHrssUnemploymentAutomationStatus()
@@ -212,6 +250,7 @@ export async function runHrssUnemploymentMonitorOnce(): Promise<HrssUnemployment
     lastStatus = status
     lastRunAt = at
     monitorEvents = monitorEvents.slice(0, 20)
+    persistMonitorState()
     return unemploymentMonitorSnapshot()
   } finally {
     monitorRunning = false
