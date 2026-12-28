@@ -2713,6 +2713,120 @@ async function checkBackupReplicaPresence({
 }
 
 /**
+ * P7c（2026-12-28 立）—— 配置小包云端副本的覆盖 / 新鲜度 / 同哈希 + 备份加密钥匙在位。
+ *
+ * 立因：P7 只量了 `.dump`（数据库密文），没量含 **各 .env、secrets、checkin_fernet_key、
+ * credentials_key** 的配置小包（`ihui_config_*.zip.enc`，12-21 起才有）。整机掉了/换机时只恢复
+ * 数据库没用 —— 拿不到密钥文件与 CHECKIN_FERNET_KEY / CREDENTIALS_ENCRYPTION_KEY 时，库里的
+ * 密文（签到 jwt、号池 cookies、发布凭证…）全部解不开。若配置包的云同步断更或同步盘缺了钥匙，
+ * 这件事必须有人喊，不能等换机那天才发现。
+ */
+async function checkConfigBackupReplicaPresence({
+  now = Date.now(),
+  devEnv = devEnvRoot(REPO),
+  sourceDir = join(devEnv, 'backups', 'config'),
+  replicaDir = defaultOffsiteReplicaDir()
+    ? join(dirname(defaultOffsiteReplicaDir()), 'prod-config')
+    : null,
+  retentionDays = LIMITS.pgBackupRetentionDays,
+  maxAgeHours = LIMITS.pgDumpMaxAgeHours,
+  hashFile = sha256File,
+} = {}) {
+  const rows = []
+  const listPacks = (dir) => {
+    if (!existsSync(dir)) return null
+    let names
+    try {
+      names = readdirSync(dir)
+    } catch {
+      return null
+    }
+    const out = []
+    for (const n of names) {
+      if (!/^ihui_config_\d{8}_\d{6}\.zip\.enc$/i.test(n)) continue
+      try {
+        out.push({ name: n, mtimeMs: statSync(join(dir, n)).mtimeMs })
+      } catch {
+        /* 单文件取不到 mtime 不算整目录失败 */
+      }
+    }
+    return out
+  }
+  const src = listPacks(sourceDir)
+  const rep = replicaDir ? listPacks(replicaDir) : null
+  const srcWindow = src ? src.filter((f) => now - f.mtimeMs <= retentionDays * 86400000) : []
+
+  if (!src) {
+    rows.push({ id: 'P7c·配置包覆盖', state: 'undetermined', detail: `源配置包目录取不到:${sourceDir} ⇒ 未判定` })
+  } else if (!replicaDir) {
+    rows.push({ id: 'P7c·配置包覆盖', state: 'undetermined', detail: '网盘根解析不到(同 P7 的覆盖口)⇒ 未判定,不读成"没副本"' })
+  } else if (!rep) {
+    rows.push({ id: 'P7c·配置包覆盖', state: 'undetermined', detail: `副本配置包目录取不到:${replicaDir} ⇒ 未判定` })
+  } else {
+    const have = new Set(rep.map((f) => f.name))
+    const missing = srcWindow.map((f) => f.name).filter((n) => !have.has(n))
+    rows.push(
+      missing.length
+        ? { id: 'P7c·配置包覆盖', state: 'finding', detail: `保留期(≤${retentionDays} 天)内 ${srcWindow.length} 份配置包里 ${missing.length} 份在副本缺同名文件:${missing.join(', ')} ⇒ 换机恢复会缺密钥,密文将解不开` }
+        : { id: 'P7c·配置包覆盖', state: 'ok', detail: `源保留期内 ${srcWindow.length} 份(全量 ${src.length} 份)在副本(${rep.length} 份)里逐名都在` },
+    )
+  }
+
+  if (!rep || !rep.length) {
+    rows.push({ id: 'P7c·配置包新鲜度', state: 'undetermined', detail: `副本里没有配置小包 ${replicaDir ? `(目录在位:${replicaDir})` : '(目录取不到)'} ⇒ 未判定;缺份已由覆盖对账点名` })
+  } else {
+    const newest = rep.reduce((a, b) => (b.mtimeMs > a.mtimeMs ? b : a))
+    const v = ageVerdict(now - newest.mtimeMs, maxAgeHours * 60)
+    rows.push({ id: 'P7c·配置包新鲜度', state: v, detail: `副本最新 ${newest.name} 距今 ${Math.round((now - newest.mtimeMs) / 60000)} 分钟 | 阈 ${maxAgeHours}h(与源侧备份产出同一数)` })
+  }
+
+  if (!src || !rep) {
+    rows.push({ id: 'P7c·配置包同哈希', state: 'undetermined', detail: `两侧至少一边取不到清单(源${src ? '在' : '无'}/副本${rep ? '在' : '无'})⇒ 未判定` })
+  } else {
+    const names = new Set(rep.map((f) => f.name))
+    const pairs = src.filter((f) => names.has(f.name))
+    if (!pairs.length) {
+      rows.push({ id: 'P7c·配置包同哈希', state: 'undetermined', detail: '两侧没有同名配置包可配对 ⇒ 未判定(缺份由覆盖对账点名)' })
+    } else {
+      const pair = pairs.reduce((a, b) => (b.mtimeMs > a.mtimeMs ? b : a))
+      try {
+        const a = await hashFile(join(sourceDir, pair.name))
+        const b = await hashFile(join(replicaDir, pair.name))
+        const same = a.hash === b.hash && a.bytes === b.bytes
+        const evidence = `对 ${pair.name}:源 sha256:${a.hash.slice(0, 16)}…/${a.bytes} B vs 副本 sha256:${b.hash.slice(0, 16)}…/${b.bytes} B(只报哈希与字节数)`
+        rows.push(
+          same
+            ? { id: 'P7c·配置包同哈希', state: 'ok', detail: `${evidence} ⇒ 同值` }
+            : { id: 'P7c·配置包同哈希', state: 'finding', detail: `${evidence} ⇒ **不同值**,副本那份不是源的重拷(等同步追平或人工重拷)` },
+        )
+      } catch (e) {
+        rows.push({ id: 'P7c·配置包同哈希', state: 'undetermined', detail: `配对 ${pair.name} 的哈希读不到:${String(e?.message || e).slice(0, 160)} ⇒ 未判定` })
+      }
+    }
+  }
+
+  // ④ 云端备份加密钥匙:换机后没有它,所有 .enc 备份(含配置小包里的密钥)都解不开。
+  //   钥匙由机主手动放到网盘 密钥\,不住在仓库里 —— 只要它不在位就喊。
+  const keyPath = replicaDir ? join(dirname(dirname(replicaDir)), '密钥', 'backup_encryption_key.txt') : null
+  if (!keyPath) {
+    rows.push({ id: 'P7c·备份加密钥匙', state: 'undetermined', detail: '网盘根解析不到 ⇒ 未判定' })
+  } else if (!existsSync(keyPath)) {
+    rows.push({ id: 'P7c·备份加密钥匙', state: 'finding', detail: `网盘备份加密钥匙不在位:${keyPath} ⇒ 换机后所有 .enc 都解不开` })
+  } else {
+    let hex = ''
+    try {
+      hex = readFileSync(keyPath, 'utf8').trim()
+    } catch { /* 读不到按未判定 */ }
+    rows.push(
+      hex
+        ? { id: 'P7c·备份加密钥匙', state: 'ok', detail: `网盘备份加密钥匙在位(${hex.length} 字符${/^[0-9a-fA-F]{64}$/.test(hex) ? '、64 位十六进制' : '、⚠️不是 64 位十六进制'})` }
+        : { id: 'P7c·备份加密钥匙', state: 'undetermined', detail: '钥匙文件读不到内容 ⇒ 未判定' },
+    )
+  }
+  return rows
+}
+
+/**
  * P12:G-181「HEAD 面能否类型检查」的**主动出口** —— 已有的是构建失败时归因(巡检 P5b)，
  * 没有的是"没人构建也想知道"。本条不自建判据：整条结论(landed / 疑似在飞 / 未判定 三态、
  * 脏树"候选"告示、耗时与预算)一律取自 scripts/check-head-typecheck.mjs 自己的末行读数，
@@ -2895,7 +3009,7 @@ async function checkHeadTypecheckLanded(opts = {}) {
   return { id: 'P12', state, detail }
 }
 
-async function patrol({ now = Date.now(), apply = false, strict = false, devEnv = devEnvRoot(REPO), ledgerFile = join(REPO, 'scripts/data/ops-patrol-adjudications.json') } = {}) {
+export async function patrol({ now = Date.now(), apply = false, strict = false, devEnv = devEnvRoot(REPO), ledgerFile = join(REPO, 'scripts/data/ops-patrol-adjudications.json') } = {}) {
   const amUrl = 'http://127.0.0.1:9093/-/reload'
   const promUrl = 'http://127.0.0.1:8815/-/reload'
   const rows = []
@@ -2972,6 +3086,9 @@ async function patrol({ now = Date.now(), apply = false, strict = false, devEnv 
   // P7:副本在位/新鲜/同哈希三维。"网盘客户端在不在跑"这一维**留在上面 P5 那一行**,
   // 这里只量副本本身 —— 同一条债不在两个判据各计一次(机主明令)。
   ;(await checkBackupReplicaPresence({ now, devEnv: devEnvArtifactRoot('backups/pg') })).forEach(add)
+  // P7c:配置小包(含各 .env/secrets/checkin_fernet_key 等密钥)与网盘备份加密钥匙
+  // 同样要走云同步腿 —— 整机掉了/换机时缺了它们,库里的密文全部解不开。
+  ;(await checkConfigBackupReplicaPresence({ now, devEnv: devEnvArtifactRoot('backups/config') })).forEach(add)
   // P8:投递失败标记。放在 P7 之后是刻意的 —— P7 量"副本在不在",P8 量"上一轮故障有没有人知道",
   // 两问不同,不得合并成一条(合并后任一侧变绿都会替另一侧作证)。
   add(checkUndeliveredAlertMarkers())
@@ -4394,6 +4511,7 @@ export const __test__ = {
   checkInertAlertRules,
   // P7 的构造面入口:镜像测试(import __test__)必须复用同一把尺子,不得在测试里重写判定(§22c)。
   checkBackupReplicaPresence,
+  checkConfigBackupReplicaPresence,
   listDumpFiles,
   sha256File,
   P7_BOUNDARY_NOTE,
