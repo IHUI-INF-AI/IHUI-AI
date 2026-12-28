@@ -18299,3 +18299,4 @@
 {"reason":"2026-12-27 李总要求删除通用五连提示词快捷按钮，旧模板组件与数据映射及对应视觉用例已物理删除，由唯一 QuickActionButton 取代，不再恢复","path":"apps/web/src/components/chat/prompt-template-data.ts"}
 {"reason":"2026-12-27 李总要求删除通用五连提示词快捷按钮，旧模板组件与数据映射及对应视觉用例已物理删除，由唯一 QuickActionButton 取代，不再恢复","path":"apps/web/tests/visual/prompt-templates.spec.ts"}
 {"path":"apps/miniapp-taro/src/pkg-mirror3/hospital/index.tsx","reason":"医院镜像页已迁出 pkg-mirror3 消除分包 2048KB 超限并同步路由映射与跨端契约,旧页删除不再复活"}
+{"path":"apps/miniapp-taro/src/components/IntelligentAssistant.css","reason":"智汇值助手卡已收敛为共享唯一实现，旧小程序样式文件不再使用"}
