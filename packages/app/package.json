@@ -48,6 +48,11 @@
       "import": "./src/components/common/SegmentedTabs.tsx",
       "default": "./src/components/common/SegmentedTabs.tsx"
     },
+    "./components/category/CategoryMenu": {
+      "types": "./src/components/category/CategoryMenu.tsx",
+      "import": "./src/components/category/CategoryMenu.tsx",
+      "default": "./src/components/category/CategoryMenu.tsx"
+    },
     "./components/ai-ask-bridge": {
       "types": "./src/components/ai-ask-bridge.ts",
       "import": "./src/components/ai-ask-bridge.ts",

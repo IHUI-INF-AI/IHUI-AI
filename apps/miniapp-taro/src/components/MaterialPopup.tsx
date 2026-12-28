@@ -10,7 +10,7 @@ import { useCallback } from 'react'
 import { formatDateByTemplate } from '@ihui/shared'
 import DrawerComponent from './DrawerComponent'
 import EmptyState from './EmptyState'
-import CategoryBar from './CategoryBar'
+import { CategoryMenu } from '@ihui/rn-app/components/category/CategoryMenu'
 import { icon } from '@/constants/remote-icons'
 
 export type MaterialTab = 1 | 2 | 3 | 4
@@ -92,16 +92,17 @@ export default function MaterialPopup({
         </Button>
       </View>
 
-      <CategoryBar
-        className="px-md py-sm mb-sm"
-        value={String(tab)}
-        onChange={(id) => onTabChange?.(Number(id) as MaterialTab)}
-        items={TABS.map((tabItem) => ({
-          id: String(tabItem.key),
-          label: t(tabItem.labelKey),
-          icon: tabItem.icon,
-        }))}
-      />
+      <View className="px-md py-sm mb-sm">
+        <CategoryMenu
+          items={TABS.map((tabItem) => ({
+            id: String(tabItem.key),
+            label: t(tabItem.labelKey),
+            image: { uri: tabItem.icon },
+          }))}
+          selectedId={String(tab)}
+          onSelect={(id) => onTabChange?.(Number(id) as MaterialTab)}
+        />
+      </View>
 
       <ScrollView
         scrollY
