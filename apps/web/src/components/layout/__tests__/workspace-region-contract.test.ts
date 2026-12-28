@@ -1237,5 +1237,19 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     expect(workPanel).toContain('w-[min(920px,72cqw)]')
     expect(workPanel).not.toContain('w-[min(920px,72vw)]')
   })
+
+  it('61 主智能体自绘弹窗高度贴合工作区卡片', () => {
+    for (const rel of [
+      'apps/web/src/components/master/master-role-edit-dialog.tsx',
+      'apps/web/src/components/master/MasterOperationLogDialog.tsx',
+      'apps/web/src/components/master/MasterProjectDialog.tsx',
+      'apps/web/src/components/master/MasterScheduleDialog.tsx',
+      'apps/web/src/components/master/shared-master-tasks-run-detail.tsx',
+    ]) {
+      const text = readFileSync(join(REPO_ROOT, rel), 'utf8')
+      expect(text).toContain('max-h-full')
+      expect(text).not.toMatch(/max-h-\[(?:88|86|80)vh\]/)
+    }
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

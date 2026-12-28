@@ -165,7 +165,7 @@ export function MasterRoleEditDialog({
         aria-modal="true"
         aria-labelledby="edit-role-title"
         onSubmit={(event) => void submit(event)}
-        className="relative flex max-h-[88vh] w-full max-w-[560px] flex-col rounded-xl border border-line-divider bg-master-surface p-5 shadow-elevation-xl"
+        className="relative flex max-h-full w-full max-w-[560px] flex-col rounded-xl border border-line-divider bg-master-surface p-5 shadow-elevation-xl"
       >
         <div className="flex items-start gap-3">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-master-soft-3">

@@ -62,7 +62,7 @@ interface MasterProjectBrief {
 
 const SHELL = 'fixed inset-0 z-modal flex items-center justify-center bg-black/25 p-4'
 const PANEL =
-  'flex max-h-[86vh] w-full max-w-[560px] flex-col rounded-xl bg-master-canvas p-3 shadow-elevation-lg'
+  'flex max-h-full w-full max-w-[560px] flex-col rounded-xl bg-master-canvas p-3 shadow-elevation-lg'
 const CLOSE = 'text-master-ink-muted hover:bg-master-soft'
 const SOFT_BLOCK = 'rounded-lg bg-master-soft px-3 py-2.5 text-size-label leading-5'
 
