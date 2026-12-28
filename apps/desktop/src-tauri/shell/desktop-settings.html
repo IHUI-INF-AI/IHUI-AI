@@ -372,6 +372,24 @@
         </p>
       </section>
 
+      <section class="card" aria-labelledby="title-watch-daemon">
+        <div class="card-title">
+          <h2 id="title-watch-daemon">常驻看屏守护</h2>
+          <span class="hint">默认关闭，由独立看屏进程持续看屏</span>
+        </div>
+        <div class="seg" role="radiogroup" aria-labelledby="title-watch-daemon">
+          <button type="button" data-watch-daemon="false" role="radio" aria-checked="false">
+            <strong>关闭</strong><span>不启用常驻看屏</span>
+          </button>
+          <button type="button" data-watch-daemon="true" role="radio" aria-checked="false">
+            <strong>开启</strong><span>主程序退出后仍继续看屏</span>
+          </button>
+        </div>
+        <p class="note">
+          开启后由独立看屏侧车进程连接语音流并上送画面帧，需先开启「电脑控制」；主程序退出后侧车继续看屏直到登录令牌到期（约 15 分钟），隐私屏蔽窗口不会被采集。
+        </p>
+      </section>
+
       <section class="card" aria-labelledby="title-corner">
         <div class="card-title">
           <h2 id="title-corner">协作条位置</h2>

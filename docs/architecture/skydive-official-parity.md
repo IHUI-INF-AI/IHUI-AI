@@ -715,7 +715,8 @@
 - **鉴权边界（不抢刷新令牌）**：主程序存活期间由 `spawn_token_bridge` 每 10 秒把最新 `auth_token` 写入应用配置目录的令牌文件（不写日志/不入库）供侧车重连取用；刷新令牌绝不外借给侧车。访问令牌默认 15 分钟有效，主程序退出后侧车凭最近一次令牌继续看屏，令牌过期后按退避等待，主程序重启写入新令牌即恢复；不共用刷新令牌，避免轮换后旧令牌重放触发令牌族整族撤销。
 - **AI 服务端**：`ScreenWatcher.enable_standalone()` 允许 `watch_start{standalone:true}` 不依赖主进程桌面桥（读取前台窗口）直接进入收帧态，并回 `screen_watch enabled:true reason:"standalone"`；隐私屏蔽仍由侧车采集侧 `active_shield_reason` 实时判断。新增单测 `test_screen_watcher_standalone_enables_frames_without_reader`（隔离 pytest **1 passed**）。
 - **验证**：`cargo test --lib desktop_watch_daemon` **7 passed**（含新增令牌文件解析/侧车载荷单测）；pytest 新增 `test_screen_watcher_standalone_enables_frames_without_reader` **1 passed**；**独立侧车进程实测通过**：用隔离构建的 `ihui-desktop.exe --watch-daemon-sidecar` 指向本地模拟语音流（websockets 服务），实收 `watch_start` 且 `standalone:true`、服务端回 `screen_watch enabled:true reason:"standalone"` 后 30fps 段共收到 **3 帧 `data:image/jpeg`**（首帧 65651 字符），状态文件记录 `mode:"sidecar"`、`framesSent:3`、无 `lastError`，写停止标志后进程 `exit 0`（证据 `.ihui-agent/tmp/b106-e2e/result.json`；脚本 `.ihui-agent/tmp/b106_sidecar_e2e.py`）。
-- **诚实边界**：①侧车是当前登录用户会话里的用户态进程，不是 Windows 系统服务（服务在 Session 0 拿不到桌面画面），系统注销/重启后需主程序重新拉起；②主程序退出后受访问令牌有效期约束，令牌过期后等待主程序重新写入，不碰刷新令牌；③未接 Web/设置页开关，未做“真实主程序窗口拉起侧车→主程序退出→侧车续看”的整链路桌面端到端验收（当前实测是直接拉起侧车进程 + 本地模拟语音流）；④与页面同时看屏时仍共用同一引擎会话与帧槽。
+- **设置入口**：桌面原生设置窗口（`apps/desktop/src-tauri/shell/desktop-settings.html` + `desktop-settings.js`）新增「常驻看屏守护」开关（默认关闭），保存时按开关调用 `desktop_hud_action` 的 `watch-daemon:start` / `watch-daemon:stop`，读取 `desktop_skydive_settings_get.watchDaemonEnabled` 恢复状态；脚本 `node --check` 通过。属桌面原生面板，平台独占，不涉及 RN/小程序。
+- **诚实边界**：①侧车是当前登录用户会话里的用户态进程，不是 Windows 系统服务（服务在 Session 0 拿不到桌面画面），系统注销/重启后需主程序重新拉起；②主程序退出后受访问令牌有效期约束，令牌过期后等待主程序重新写入，不碰刷新令牌；③未做“真实主程序窗口拉起侧车→主程序退出→侧车续看”的整链路桌面端到端验收，设置开关尚未在真实设置窗口点击截图验收（当前实测是直接拉起侧车进程 + 本地模拟语音流）；④与页面同时看屏时仍共用同一引擎会话与帧槽。
 
 ## 3. 仍未补齐的差距(不藏着)
 
@@ -731,7 +732,7 @@
 - 真实物理拔插显示器 E2E: 第一百批已由李总在线物理拔掉一根显示器线再插回，原生持久 WGC 帧流引擎自动检测 2→1→2 屏布局变化并重建（streamRebuilds 1→2→3、单屏 activeCaptures 1→1、双屏恢复 activeCaptures 2、无 lastError），单屏与双屏均取到真实新帧（证据 `workspace/sessions/38461659213522690/agents/m_0cwrqpllKMW/batch105/hotplug-e2e-result.json`、`hotplug-frame-r2-d0.png`、`hotplug-frame-r3-d0.png`、`hotplug-frame-r3-d1.png`）；不是软件改分辨率/禁用显示器模拟。
 - 30fps 连续视频流: 第一百零四批已落地（原生引擎 `watch-engine:video-start` 33ms 采样/发布 + JPEG 960 宽质量 60 + `mime` 字段，Web 33ms 取帧，服务端 JPEG 帧回归；Rust 8 passed + 51 passed、Web 53 passed、pytest 1 passed）；画面变化时最高 30 帧/秒，静止画面不重复上送；第九十九批“不采用”封板已被李总否决作废。
 - 原生常驻看屏守护（不依赖 Web 页面）: 第一百零五批已落地 `desktop_watch_daemon`（`watch-daemon:start/stop/status` 走既有 `desktop_hud_action` 窄桥、`watch_daemon_enabled` 默认关闭并持久化、启动自动恢复；Rust 6 passed + 设置 9 passed）；主窗关闭/隐藏期间托盘常驻可继续看屏。
-- 应用进程退出后独立运行的系统级常驻看屏守护: 第一百零六批已落地独立用户态侧车进程（同一可执行文件 `--watch-daemon-sidecar` 隐藏子模式、主程序退出后继续看屏、`watch_start{standalone:true}` 服务端收帧、`ScreenWatcher.enable_standalone`）；保留边界: 不是系统服务（Session 0 不能拿桌面画面）、主程序退出期间受访问令牌 15 分钟有效期约束（不抢刷新令牌）、系统注销/重启后需主程序重新拉起、未做真实桌面端到端验收。
+- 应用进程退出后独立运行的系统级常驻看屏守护: 第一百零六批已落地独立用户态侧车进程（同一可执行文件 `--watch-daemon-sidecar` 隐藏子模式、主程序退出后继续看屏、`watch_start{standalone:true}` 服务端收帧、`ScreenWatcher.enable_standalone`）；保留边界: 不是系统服务（Session 0 不能拿桌面画面）、主程序退出期间受访问令牌 15 分钟有效期约束（不抢刷新令牌）、系统注销/重启后需主程序重新拉起、设置窗口已有默认关闭的「常驻看屏守护」开关（待真实设置窗口点击截图验收）、未做“真实主程序拉起侧车→主程序退出→侧车续看”整链路真实桌面端到端验收（已做独立侧车进程+本地模拟语音流实测：3 帧 JPEG、exit 0）。
 - 生产语音服务单进程契约: `run-ai.ps1` 头注与 `conn_guard.py` / `checkin_outbound.py` 均明令禁 `--workers`/`--reload`,单进程内存暂存即全量视角,多 worker 非受支持形态;进程重启丢失未完成暂存回合属已知边界。
 - 改口接管等待上限: 默认保持 12 秒,部署可用 `VOICE_TAKEOVER_DRAIN_TIMEOUT_S` 在 1–60 秒间调整,非法值回落默认;超时或再次打断仍急停 + 本机确认恢复。
 - 真实凭据管理器窗口隐私屏蔽: 第六十六批已用真实桌面端隔离副本 + 真实 Windows 凭据管理器窗口实测,截屏、控件读取、鼠标输入均被 `PRIVACY_SHIELDED` 拦截(证据 `D:/DevCaches/Temp/ihui-b65-privacy/privacy-e2e-result.json`);不依赖模拟窗口。
