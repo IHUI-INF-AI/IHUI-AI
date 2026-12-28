@@ -74,12 +74,16 @@ import {
 import { logger } from '../utils/logger.js'
 import { assertRelayEgressSafe, directEgressDispatcher } from '../utils/relay-egress-guard.js'
 import { isLoopbackSelfService } from '../utils/loopback-self-service-allowlist.js'
-import { decryptAccountCredentials } from './relay-account-pool-service.js'
+import { decryptAccountCredentials, markPoolSyncDirty } from './relay-account-pool-service.js'
 import {
   ACCOUNT_REFRESH_LOCK_TTL_MS,
   accountRefreshLockName,
   accountSchedulableCondition,
+  accessTokenRejectedPatch,
+  isManuallyUnschedulable,
   readAccountForRefresh,
+  refreshExpiresAtOf,
+  refreshSuccessExtraMetadataPatch,
 } from './relay-account-pool-scheduler.js'
 import { isRelayProviderCode, type RelayProviderCode } from './relay-account-format.js'
 import { canonicalPoolPublicModelId } from './pool-model-identity.js'
@@ -1286,6 +1290,7 @@ async function doRefreshRowInPlaceLocked(
     const result = await adapter.refreshToken!({ row, credentials }, { proxyUrl: row.proxyUrl })
     if (!result) return null
     const tokenEnc = encryptField(result.token)
+    const refreshExpiresAt = refreshExpiresAtOf(result.refreshExpiresIn, startedAt)
     const applied = await db
       .update(aiRelayAccountPool)
       .set({
@@ -1295,13 +1300,27 @@ async function doRefreshRowInPlaceLocked(
         ...(result.refreshToken !== undefined && result.refreshToken !== null
           ? { refreshTokenEnc: encryptField(result.refreshToken) }
           : {}),
+        ...(result.secrets && Object.keys(result.secrets).length > 0
+          ? { secretsEnc: encryptField(JSON.stringify(result.secrets)) }
+          : {}),
+        ...(result.cookies && result.cookies.length > 0
+          ? { cookiesEnc: encryptField(JSON.stringify(result.cookies)) }
+          : {}),
         tokenExpiresAt: result.expiresAt,
+        // WorkBuddy 等平台回传 refreshExpiresIn 时同步刷新绝对寿命;缺失保持旧值不猜
+        ...(refreshExpiresAt !== null ? { refreshExpiresAt } : {}),
         lastRefreshAt: startedAt,
         refreshFailureCount: 0,
         // 换票成功 = 凭据版本前进(与 relay-account-pool-scheduler.refreshOne 同口径):
         // 号池↔签到同步只按版本差补推,不涨版本 ⇒ 签到侧永远拿不到新票。
         credVersion: sql`${aiRelayAccountPool.credVersion} + 1`,
+        // 与巡检成功口径一致:清掉降级/熔断/判死留痕,否则好票仍被卡在选号门外
+        ...(isManuallyUnschedulable(row) ? {} : { tempUnschedulable: false }),
+        healthStatus: 'healthy',
+        healthCheckedAt: startedAt,
+        consecutiveFailures: 0,
         lastErrorMessage: null,
+        extraMetadata: refreshSuccessExtraMetadataPatch(),
         updatedAt: startedAt,
       })
       // 写入侧 CAS(SDB-32):快照 credVersion 之后别的路径已换过票 ⇒ 本次整笔作废。
@@ -1310,6 +1329,7 @@ async function doRefreshRowInPlaceLocked(
       )
       .returning({ id: aiRelayAccountPool.id })
       .catch(() => [] as Array<{ id: string }>)
+    if (applied.length > 0) markPoolSyncDirty()
     if (applied.length === 0) {
       // 命中 0 行:回读库里当前值判断「谁赢了」。
       // 版本已前进 ⇒ 别的路径抢先换票成功:本次结果不落库(旧票不覆盖新票),返回当前值;
@@ -1339,19 +1359,27 @@ async function doRefreshRowInPlaceLocked(
     }
   } catch (e) {
     // 失败也要落账:refreshFailureCount 是管理面「该补池了」的判据,不能永远为 0
+    markPoolSyncDirty()
     const failures = (row.refreshFailureCount ?? 0) + 1
     const msg = e instanceof Error ? e.message : String(e)
     // 上游明确拒收换票(401/403 等结构化判定)→ 到期列收敛到当下,与失败计数同一次写;
     // 网络/5xx 不确定失败不碰该列。
     const authRejected = adapter.isAuthError?.(e) === true
+    const failedAt = new Date()
     await db
       .update(aiRelayAccountPool)
       .set({
         refreshFailureCount: failures,
-        lastRefreshAt: startedAt,
+        // 失败不是「已续期」:不写 lastRefreshAt,避免面板误显示刚续过期、也避免重置空闲保活时钟
         lastErrorMessage: msg.slice(0, 500),
         ...(failures >= 3 ? { healthStatus: 'degraded' } : {}),
-        ...(authRejected ? { tokenExpiresAt: new Date() } : {}),
+        ...(authRejected
+          ? {
+              tokenExpiresAt: failedAt,
+              // 访问票已收到上游 401 且换票也失败:钉住「已拒收」,防止巡检再按 JWT exp 把死票当活票复活
+              extraMetadata: accessTokenRejectedPatch(row, failedAt),
+            }
+          : {}),
         updatedAt: startedAt,
       })
       // 失败落账同样走 CAS(SDB-32):快照之后已被别的路径换票成功的号,

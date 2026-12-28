@@ -16,6 +16,8 @@
  * ③ 正常刷新 ⇒ 新票 + 递增版本一起回写,WHERE 带刷新前读到的版本。
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import { PgDialect } from 'drizzle-orm/pg-core'
 
 vi.hoisted(() => {
@@ -59,6 +61,10 @@ vi.mock('../src/db/index.js', () => {
     })
     // returning 之后的 await/.catch 决定「CAS 是否命中」:按队列逐次弹出
     step.returning = vi.fn(() => withSettlers(step, () => updateReturnRows.shift() ?? []))
+    // 失败分支走 .where(...).catch(...)（无 returning），同样要可按 Promise 消费
+    step.catch = vi.fn((reject?: (e: unknown) => void) =>
+      Promise.resolve().then(() => undefined).catch(reject),
+    )
     return step
   }
   return {
@@ -120,7 +126,10 @@ vi.mock('node:dns/promises', () => ({
   lookup: vi.fn(async () => [{ address: '203.0.113.10', family: 4 }]),
 }))
 
-import { refreshOne } from '../src/services/relay-account-pool-scheduler.js'
+import {
+  accessTokenRejectedAtCurrentCredential,
+  refreshOne,
+} from '../src/services/relay-account-pool-scheduler.js'
 import { __test__ as F } from '../src/services/relay-account-forwarder.js'
 import { __test__ as sharedState } from '../src/services/relay-account-shared-state.js'
 import {
@@ -185,6 +194,7 @@ function renderedVersion(where: unknown): number {
 }
 
 beforeEach(async () => {
+  process.env['IHUI_POOL_SYNC_DIRTY_FILE'] = path.join(tmpdir(), 'ihui-sdb32-pool-dirty-test')
   updateSets.length = 0
   updateWheres.length = 0
   updateReturnRows = []
@@ -252,6 +262,88 @@ describe('SDB-32 换票回写:只写真实返回字段 + cred_version CAS + 已�
     // 版本前进是 SQL 片段(cred_version + 1),不是 JS 快照值
     expect(set.credVersion).toBeTruthy()
     expect(renderedVersion(updateWheres[0])).toBe(2)
+  })
+
+  it('④ 转发链路 401 自愈成功带 refreshExpiresIn ⇒ 回写绝对寿命并清理降级态', async () => {
+    registerRelayAdapter({
+      providerCode: 'qoder',
+      refreshToken: async () => ({
+        token: 'tok-healed',
+        refreshToken: 'rt-healed',
+        expiresAt: FUTURE,
+        refreshExpiresIn: 7200,
+      }),
+      buildChatRequest: () => {
+        throw new Error('本用例不跑 chat')
+      },
+      translateStreamChunk: () => null,
+      translateNonStream: (_c: unknown, body: unknown) => (body ?? {}) as Record<string, unknown>,
+      isAuthFailure: () => false,
+    } as never)
+    updateReturnRows = [[{ id: 'acct-sdb32' }]]
+    const adapter = getRelayAdapter('qoder')!
+    const before = Date.now()
+
+    const out = await F.refreshRowInPlace(
+      poolRow({
+        credVersion: 5,
+        healthStatus: 'degraded',
+        consecutiveFailures: 2,
+        tempUnschedulable: true,
+        extraMetadata: { unschedulableSource: 'auto' },
+      }),
+      adapter,
+    )
+
+    expect(out).not.toBeNull()
+    const set = updateSets[0]!
+    expect(set.tokenEnc).toBe('enc:tok-healed')
+    expect(set.refreshExpiresAt).toBeInstanceOf(Date)
+    expect((set.refreshExpiresAt as Date).getTime()).toBeGreaterThan(before + 7100_000)
+    expect(set.healthStatus).toBe('healthy')
+    expect(set.consecutiveFailures).toBe(0)
+    expect(set.refreshFailureCount).toBe(0)
+    expect(set.tempUnschedulable).toBe(false)
+    expect(set.extraMetadata).toBeTruthy()
+  })
+
+  it('⑤ 转发链路 401 自愈失败 ⇒ 不伪造 lastRefreshAt,保留失败计数与失败时刻', async () => {
+    registerRelayAdapter({
+      providerCode: 'qoder',
+      refreshToken: async () => {
+        throw new Error('qoder refresh 失败: HTTP 401')
+      },
+      buildChatRequest: () => {
+        throw new Error('本用例不跑 chat')
+      },
+      translateStreamChunk: () => null,
+      translateNonStream: (_c: unknown, body: unknown) => (body ?? {}) as Record<string, unknown>,
+      isAuthFailure: () => true,
+      isAuthError: () => true,
+    } as never)
+    const adapter = getRelayAdapter('qoder')!
+
+    const out = await F.refreshRowInPlace(poolRow({ credVersion: 6 }), adapter)
+
+    expect(out).toBeNull()
+    const set = updateSets[0]!
+    expect(Object.prototype.hasOwnProperty.call(set, 'lastRefreshAt')).toBe(false)
+    expect(set.refreshFailureCount).toBe(1)
+    expect(set.tokenExpiresAt).toBeInstanceOf(Date)
+    expect(set.extraMetadata).toBeTruthy()
+    expect(String(set.lastErrorMessage)).toContain('401')
+  })
+
+  it('⑥ 访问票已被拒收标记只在当前凭据版本生效,新凭据进池自动失效', () => {
+    const meta = {
+      keepalive: {
+        accessTokenRejectedAt: '2026-12-29T03:50:00.000Z',
+        accessTokenRejectedCredVersion: 2,
+      },
+    }
+    expect(accessTokenRejectedAtCurrentCredential({ credVersion: 2, extraMetadata: meta })).toBe(true)
+    expect(accessTokenRejectedAtCurrentCredential({ credVersion: 3, extraMetadata: meta })).toBe(false)
+    expect(accessTokenRejectedAtCurrentCredential({ credVersion: 2, extraMetadata: null })).toBe(false)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

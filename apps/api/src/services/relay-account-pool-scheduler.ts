@@ -321,13 +321,51 @@ export function rtDeadAtCurrentCredential(row: {
   return true
 }
 
-/** 换票成功时清掉 RT 判死台账一组键(保留 keepalive 其它键,jsonb 原子叠加不整对象覆盖) */
+/** 换票成功时清掉 RT/访问票判死台账一组键(保留 keepalive 其它键,jsonb 原子叠加不整对象覆盖) */
 function keepaliveRtDeadClearPatch() {
-  return sql`jsonb_build_object('keepalive', coalesce(${aiRelayAccountPool.extraMetadata}->'keepalive', '{}'::jsonb) - 'rtDeadAt' - 'rtError' - 'rtFailureCount' - 'accessTokenAliveUntil' - ${RT_DEAD_CRED_VERSION_KEY_SQL})`
+  return sql`jsonb_build_object('keepalive', coalesce(${aiRelayAccountPool.extraMetadata}->'keepalive', '{}'::jsonb) - 'rtDeadAt' - 'rtError' - 'rtFailureCount' - 'accessTokenAliveUntil' - 'accessTokenRejectedAt' - 'accessTokenRejectedCredVersion' - ${RT_DEAD_CRED_VERSION_KEY_SQL})`
+}
+
+function accessTokenRejectedCredVersionOf(row: {
+  extraMetadata?: unknown
+  credVersion?: number | null
+}): { at: string; credVersion: number | null } | null {
+  const meta = row.extraMetadata
+  if (!meta || typeof meta !== 'object') return null
+  const keepalive = (meta as Record<string, unknown>).keepalive
+  if (!keepalive || typeof keepalive !== 'object') return null
+  const k = keepalive as Record<string, unknown>
+  const at = typeof k.accessTokenRejectedAt === 'string' ? k.accessTokenRejectedAt : null
+  if (!at) return null
+  const raw = k.accessTokenRejectedCredVersion
+  return {
+    at,
+    credVersion: typeof raw === 'number' && Number.isFinite(raw) ? raw : null,
+  }
+}
+
+/** 访问票已被上游明确拒收(且换票也失败)的当前凭据判据:有版本则只认同版本,避免误伤新票 */
+export function accessTokenRejectedAtCurrentCredential(row: {
+  extraMetadata?: unknown
+  credVersion?: number | null
+}): boolean {
+  const mark = accessTokenRejectedCredVersionOf(row)
+  if (!mark) return false
+  const cur =
+    typeof row.credVersion === 'number' && Number.isFinite(row.credVersion) ? row.credVersion : null
+  if (mark.credVersion !== null && cur !== null && cur > mark.credVersion) return false
+  return true
+}
+
+/** 转发链路 401 自愈失败落账:把「这张访问票已被上游拒收」钉在当前 credVersion 上 */
+export function accessTokenRejectedPatch(row: { credVersion?: number | null }, at: Date) {
+  const credVersion =
+    typeof row.credVersion === 'number' && Number.isFinite(row.credVersion) ? row.credVersion : null
+  return sql`coalesce(${aiRelayAccountPool.extraMetadata}, '{}'::jsonb) || jsonb_build_object('keepalive', coalesce(${aiRelayAccountPool.extraMetadata}->'keepalive', '{}'::jsonb) || jsonb_build_object('accessTokenRejectedAt', ${at.toISOString()}::text, 'accessTokenRejectedCredVersion', ${credVersion}::int))`
 }
 
 /** 换票成功统一 extraMetadata 补丁:摘掉旧判死留痕 + 清掉 RT 判死台账(两处成功写库共用) */
-function refreshSuccessExtraMetadataPatch() {
+export function refreshSuccessExtraMetadataPatch() {
   return sql`${terminalVerdictRemovalPatch()} || ${keepaliveRtDeadClearPatch()}`
 }
 
@@ -1826,12 +1864,13 @@ async function refreshOneLocked(
     // JWT exp 是票面事实,优先于会被 authRejected 改写成失败时刻的 token_expires_at;
     // 非 JWT 才回落到列值。只有「还剩超过宽限期」才算活,避免拿一张 10 分钟后到期的
     // 票把号从摘除态放回调度池后又马上 401。
-    const accessAliveUntil = authRejected
-      ? (accessTokenExpiryOf(credentials.token) ??
-        (row.tokenExpiresAt instanceof Date && row.tokenExpiresAt.getTime() > failedAt.getTime()
-          ? row.tokenExpiresAt
-          : null))
-      : null
+    const accessAliveUntil =
+      authRejected && !accessTokenRejectedAtCurrentCredential(row)
+        ? (accessTokenExpiryOf(credentials.token) ??
+          (row.tokenExpiresAt instanceof Date && row.tokenExpiresAt.getTime() > failedAt.getTime()
+            ? row.tokenExpiresAt
+            : null))
+        : null
     const accessTokenAlive =
       accessAliveUntil !== null &&
       accessAliveUntil.getTime() > failedAt.getTime() + ACCESS_TOKEN_ALIVE_GRACE_MS
