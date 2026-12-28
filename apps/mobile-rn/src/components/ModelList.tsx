@@ -817,6 +817,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.lg,
     paddingVertical: rnSpacing.md,
     gap: rnSpacing.md,
+    // 行是可点控件，圆角与小程序同槽 Button 的 rounded-md 同取 control 档(6)：
+    // 选中态整行铺 muted 底时四角不再方角，两端列表行同形。
+    borderRadius: rnRadiusFor.control,
     // 行容器不铺底(L1 契约):它落在列表/弹层里,底色由父卡透出。
     // 2026-12-14:原刷 surface.bg,在弹层卡里每行都是一条与页底同色的灰洞。
     backgroundColor: 'transparent',
