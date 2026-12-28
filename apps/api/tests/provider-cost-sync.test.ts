@@ -8,6 +8,10 @@ import {
   parseCursorPlanBilling,
 } from '../src/services/upstream-adapters/cursor-adapter.js'
 import {
+  isLoomyDailyFreeSnapshot,
+  parseLoomyDailyQuotaPayload,
+} from '../src/services/upstream-adapters/loomy-adapter.js'
+import {
   buildCodeArtsPriceIndex,
   buildOpenCodePriceIndex,
   buildOpenRouterPriceIndex,
@@ -419,6 +423,27 @@ describe('provider-cost-sync free quota channels', () => {
         channel: { name: 'Google Gemini' },
       }),
     ).toBeNull()
+  })
+
+  it('recognizes Loomy daily free credits only when recent usage is all from daily source', () => {
+    const snapshot = parseLoomyDailyQuotaPayload({
+      code: '000000',
+      data: {
+        dailyBalance: 5000,
+        availableBalance: 6000,
+        list: [{ consumeSource: 'daily' }, { consumeSource: 'daily' }],
+      },
+    })
+    expect(snapshot?.dailyBalance).toBe(5000)
+    expect(snapshot && isLoomyDailyFreeSnapshot(snapshot)).toBe(true)
+    expect(
+      snapshot &&
+        isLoomyDailyFreeSnapshot({
+          ...snapshot,
+          recentSources: ['daily', 'balance'],
+        }),
+    ).toBe(false)
+    expect(parseLoomyDailyQuotaPayload({ data: { dailyBalance: 0 } })).toBeNull()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

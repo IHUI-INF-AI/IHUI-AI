@@ -70,6 +70,7 @@ const SYNC_PROVIDERS = [
   'opencode',
   'qoder',
   'cursor',
+  'loomy',
   'qwen',
   'huggingface',
   'llm7',
@@ -950,6 +951,50 @@ async function fetchCursorFreePlanDecision(): Promise<CostVerificationDecision> 
   }
 }
 
+async function fetchLoomyDailyFreeDecision(): Promise<CostVerificationDecision> {
+  const accounts = await db
+    .select()
+    .from(aiRelayAccountPool)
+    .where(
+      and(eq(aiRelayAccountPool.providerCode, 'loomy'), eq(aiRelayAccountPool.isEnabled, true)),
+    )
+    .orderBy(asc(aiRelayAccountPool.priority), asc(aiRelayAccountPool.id))
+    .limit(10)
+  if (accounts.length === 0) throw new Error('Loomy 账号池无可用账号')
+  const { decryptAccountCredentials } = await import('./relay-account-pool-service.js')
+  const { isLoomyDailyFreeSnapshot, probeLoomyDailyQuota } = await import(
+    './upstream-adapters/loomy-adapter.js'
+  )
+  let checked = 0
+  let dailyBalance = 0
+  for (const row of accounts) {
+    try {
+      const credentials = decryptAccountCredentials(row as never)
+      const result = await probeLoomyDailyQuota({ row, credentials }, {})
+      if (!result.ok || !result.snapshot) {
+        throw new Error(result.error ?? '每日积分状态未判定')
+      }
+      if (!isLoomyDailyFreeSnapshot(result.snapshot)) {
+        throw new Error(
+          `账号近期消费并非全部来自每日免费积分（dailyBalance=${result.snapshot.dailyBalance}，sources=${result.snapshot.recentSources.join(',') || '空'}）`,
+        )
+      }
+      dailyBalance = result.snapshot.dailyBalance
+      checked += 1
+    } catch (err) {
+      throw new Error(
+        `Loomy 每日免费积分核验失败：${err instanceof Error ? err.message : String(err)}`,
+      )
+    }
+  }
+  if (checked !== accounts.length) throw new Error('Loomy 每日免费积分核验账号数不一致')
+  return {
+    source: 'free_quota',
+    evidenceRef: `https://loomyad.xunfei.cn/api/v1/points/records：启用号池 ${checked} 个账号 dailyBalance=${dailyBalance}，近期消费来源全部为 daily 免费积分`,
+    note: 'Loomy 每日签到赠送积分（当日有效），号池账号近期消费全部由该每日免费积分覆盖，未发生采购支出，按零成本入账',
+  }
+}
+
 function emptyProviderStats(): Record<
   string,
   { verified: number; alreadyVerified: number; skipped: number }
@@ -1124,6 +1169,7 @@ export async function syncProviderCosts(options?: {
   let codeArtsPriceIndex: Map<string, CodeArtsModelPrice> | null = null
   let openCodePriceIndex: Map<string, OpenCodeModelPrice> | null = null
   let cursorFreeDecision: CostVerificationDecision | null = null
+  let loomyFreeDecision: CostVerificationDecision | null = null
   const fetchTasks: Promise<void>[] = []
   const addFetchTask = (providers: readonly string[], load: () => Promise<void>) => {
     if (!needsFetch(providers)) return
@@ -1176,6 +1222,9 @@ export async function syncProviderCosts(options?: {
   })
   addFetchTask(['cursor'], async () => {
     cursorFreeDecision = await fetchCursorFreePlanDecision()
+  })
+  addFetchTask(['loomy'], async () => {
+    loomyFreeDecision = await fetchLoomyDailyFreeDecision()
   })
   if (fetchTasks.length > 0) await Promise.all(fetchTasks)
   if (needsSwiftImageMedia && swiftImagePriceIndex) {
@@ -1340,6 +1389,13 @@ export async function syncProviderCosts(options?: {
         continue
       }
       decision = cursorFreeDecision
+      costUpdate = { input: 0, output: 0 }
+    } else if (provider === 'loomy') {
+      if (!loomyFreeDecision) {
+        stats.skipped++
+        continue
+      }
+      decision = loomyFreeDecision
       costUpdate = { input: 0, output: 0 }
     } else {
       decision = resolvePackageCostVerification({

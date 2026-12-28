@@ -278,6 +278,80 @@ export class LoomyUpstreamError extends Error {
 // 适配器
 // =============================================================================
 
+export interface LoomyDailyQuotaSnapshot {
+  dailyBalance: number
+  availableBalance: number | null
+  recentSources: string[]
+}
+
+/** 解析 Loomy 积分流水响应：dailyBalance + 最近消费来源，用于日免费额度核验。 */
+export function parseLoomyDailyQuotaPayload(payload: unknown): LoomyDailyQuotaSnapshot | null {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return null
+  const root = payload as Record<string, unknown>
+  const data = root['data']
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return null
+  const d = data as Record<string, unknown>
+  const dailyBalance = Number(d['dailyBalance'])
+  if (!Number.isFinite(dailyBalance) || dailyBalance <= 0) return null
+  const rawAvailable = d['availableBalance']
+  const availableBalance =
+    rawAvailable === null || rawAvailable === undefined || rawAvailable === ''
+      ? null
+      : Number(rawAvailable)
+  const list = Array.isArray(d['list']) ? d['list'] : []
+  const recentSources = list
+    .map((item) =>
+      item && typeof item === 'object'
+        ? String((item as Record<string, unknown>)['consumeSource'] ?? '').trim()
+        : '',
+    )
+    .filter(Boolean)
+  return {
+    dailyBalance,
+    availableBalance:
+      availableBalance !== null && Number.isFinite(availableBalance) ? availableBalance : null,
+    recentSources,
+  }
+}
+
+/** 只有每日免费积分存在、近期消费也全部来自 daily 免费额度时才算零成本依据。 */
+export function isLoomyDailyFreeSnapshot(snapshot: LoomyDailyQuotaSnapshot): boolean {
+  return (
+    snapshot.dailyBalance > 0 &&
+    snapshot.recentSources.length > 0 &&
+    snapshot.recentSources.every((source) => source === 'daily')
+  )
+}
+
+/** 读取启用 Loomy 账号的每日积分与近期消费来源（只读额度接口）。 */
+export async function probeLoomyDailyQuota(
+  ctx: AdapterAccountContext,
+  opts?: QuotaCallOptions,
+): Promise<{ ok: boolean; snapshot?: LoomyDailyQuotaSnapshot; error?: string }> {
+  const ticket = loomySessionToken(ctx.credentials.token)
+  if (!ticket) return { ok: false, error: '本地缺少 Loomy 会话票' }
+  try {
+    const res = await resolveFetchImpl(opts ?? {})(LOOMY_QUOTA_URL, {
+      method: 'GET',
+      headers: { accept: 'application/json', token: ticket },
+      signal: opts?.signal,
+    })
+    const text = await res.text().catch(() => '')
+    if (!res.ok) return { ok: false, error: `quota HTTP ${res.status}` }
+    let payload: unknown
+    try {
+      payload = JSON.parse(text)
+    } catch {
+      return { ok: false, error: 'quota 响应非 JSON' }
+    }
+    const snapshot = parseLoomyDailyQuotaPayload(payload)
+    if (!snapshot) return { ok: false, error: 'quota 响应缺少有效 dailyBalance' }
+    return { ok: true, snapshot }
+  } catch (e) {
+    return { ok: false, error: `quota 请求失败: ${errorMessage(e)}` }
+  }
+}
+
 export const loomyAdapter: RelayUpstreamAdapter = {
   // 主会话集成点:需把 'loomy' 加入 relay-account-format.ts 的 RELAY_PROVIDERS(本文件不改共享文件)
   providerCode: 'loomy' as RelayProviderCode,
