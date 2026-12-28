@@ -182,8 +182,9 @@ describe('withFallbackMark：降级可被 SQL 直接计数', () => {
 describe('configuredSmsOrder：候选序单一真相源', () => {
   const all = { tencent: true, aliyun: true, proxy: true }
 
-  it('auto 不含腾讯云(未显式声明就保持历史行为)', () => {
-    expect(configuredSmsOrder('auto', all)).toEqual(['aliyun', 'proxy'])
+  it('auto 三档都参与且腾讯云优先(未配齐的档由 configured 过滤)', () => {
+    expect(configuredSmsOrder('auto', all)).toEqual(['tencent', 'aliyun', 'proxy'])
+    expect(configuredSmsOrder('auto', { ...all, tencent: false })).toEqual(['aliyun', 'proxy'])
   })
 
   it('tencent 档且腾讯未配齐 ⇒ 退成阿里云 → 代理', () => {

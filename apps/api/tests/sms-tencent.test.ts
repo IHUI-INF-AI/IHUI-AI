@@ -178,8 +178,8 @@ describe('pickTencentTemplateId：场景优先,缺配回落主模板', () => {
 })
 
 describe('通道优先级与 fallback', () => {
-  it('auto(缺省)= 阿里云 → 代理,与接入腾讯云之前的行为一字不差', () => {
-    expect(smsProviderOrder('auto')).toEqual(['aliyun', 'proxy'])
+  it('auto(缺省)= 三档都参与且腾讯云优先,未配齐的档自动回落', () => {
+    expect(smsProviderOrder('auto')).toEqual(['tencent', 'aliyun', 'proxy'])
     expect(smsProviderOrder('aliyun')).toEqual(['aliyun', 'proxy'])
   })
   it('tencent 档把腾讯云提到第一,后面仍留阿里云与代理', () => {
@@ -188,8 +188,8 @@ describe('通道优先级与 fallback', () => {
   it('proxy 档只认代理(显式指定就不该偷偷回落到云厂商)', () => {
     expect(smsProviderOrder('proxy')).toEqual(['proxy'])
   })
-  it('档位名拼错 ⇒ 落回 auto,不得静默变成"没有通道"', () => {
-    expect(smsProviderOrder('nonsense' as 'auto')).toEqual(['aliyun', 'proxy'])
+  it('档位名拼错 ⇒ 落回 auto(腾讯云 → 阿里云 → 代理),不得静默变成"没有通道"', () => {
+    expect(smsProviderOrder('nonsense' as 'auto')).toEqual(['tencent', 'aliyun', 'proxy'])
   })
 
   it('腾讯云没配齐时自动落回阿里云(报审那 7~10 个工作日就靠这条不断档)', () => {
@@ -202,8 +202,13 @@ describe('通道优先级与 fallback', () => {
       'tencent',
     )
   })
-  it('auto 档即使腾讯云配齐也不走它(未显式声明就保持历史行为)', () => {
+  it('auto 档腾讯云配齐时优先走腾讯云', () => {
     expect(pickConfiguredSmsChannel('auto', { tencent: true, aliyun: true, proxy: false })).toBe(
+      'tencent',
+    )
+  })
+  it('auto 档腾讯云未配齐时回落阿里云', () => {
+    expect(pickConfiguredSmsChannel('auto', { tencent: false, aliyun: true, proxy: true })).toBe(
       'aliyun',
     )
   })
