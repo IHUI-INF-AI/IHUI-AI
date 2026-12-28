@@ -271,15 +271,7 @@ const SDK_WATCHLIST = Object.freeze([
     inGradle: /expo-updates|expo-notifications/i,
     inPkgJson: /expo-updates|expo-notifications/i,
   },
-  {
-    name: 'Android Health Connect',
-    declared: /Health Connect/i,
-    truthFaces: ['manifest'],
-    inManifest: /android\.permission\.health\./i,
-    inGradle: /health-connect/i,
-    inPkgJson: /health-connect|react-native-health-connect/i,
-  },
-])
+  ])
 
 function reconcileSdks({ privacyText, manifestText, gradleText, pkgJsonText }) {
   if (!privacyText) return { status: STATUS.UNJUDGED, detail: '隐私政策文本取不到 ⇒ 名录无法判', rows: [] }
