@@ -1626,7 +1626,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
       )}
     >
       {/* 豁免类别：吸顶页头底缘方向性边缘影，非层级投影 */}
-      <header className="group/header relative sticky top-0 z-20 flex shrink-0 flex-wrap items-center gap-2 overflow-hidden bg-shell-panel px-3 py-1.5 shadow-[0_8px_20px_-18px_rgba(0,0,0,0.55)]">
+      <header className="group/header relative sticky top-0 z-sticky flex shrink-0 flex-wrap items-center gap-2 overflow-hidden bg-shell-panel px-3 py-1.5 shadow-[0_8px_20px_-18px_rgba(0,0,0,0.55)]">
         <span
           aria-hidden="true"
           className="quant-live-header-aura pointer-events-none absolute inset-0"

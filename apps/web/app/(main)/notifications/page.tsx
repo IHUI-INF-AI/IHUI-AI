@@ -370,7 +370,7 @@ export default function NotificationsPage() {
       )}
 
       {showBackTop && (
-        <div className="pointer-events-none sticky bottom-3 z-20 flex justify-end">
+        <div className="pointer-events-none sticky bottom-3 z-sticky flex justify-end">
           <Button
             variant="outline"
             size="sm"
