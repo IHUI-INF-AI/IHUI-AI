@@ -19,50 +19,56 @@ import type { DownloadEntry } from '@/lib/downloads'
 export function DownloadDetailHeader({
   icon: Icon,
   label,
+  desc,
   meta,
   isAvailable,
   t,
 }: {
   icon: DownloadEntry['icon']
   label: string
+  /** 平台一句话说明（来自 DOWNLOADS 的 descKey，可选） */
+  desc?: string
   meta: PlatformMeta
   isAvailable: boolean
   t: (key: string) => string
 }) {
   return (
-    <Card className="mb-6 p-3">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-4">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-md bg-cta/10 text-primary">
-            <Icon className="h-7 w-7" />
-          </div>
-          <div className="min-w-0">
-            <h1 className="flex items-center gap-2 text-heading font-semibold text-foreground">
-              <span>{label}</span>
-              {meta.version && (
-                <span className="rounded-md bg-muted px-1.5 py-0.5 text-label font-medium text-muted-foreground">
-                  v{meta.version}
-                </span>
-              )}
-            </h1>
-            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-label text-muted-foreground">
-              {meta.releaseDate && (
-                <span className="inline-flex items-center gap-1">
-                  <Calendar className="h-3 w-3" />
-                  {meta.releaseDate}
-                </span>
-              )}
-              {isAvailable ? (
-                <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
-                  <CheckCircle2 className="h-3 w-3" />
-                  {t('downloadAvailable')}
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400">
-                  <Package className="h-3 w-3" />
-                  {t('downloadComingSoon')}
-                </span>
-              )}
+    <Card className="mb-6 overflow-hidden border-0 bg-cta p-0 text-cta-foreground">
+      <div className="p-5 sm:p-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-4">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg bg-cta-foreground/10 text-cta-foreground">
+              <Icon className="h-8 w-8" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <h1 className="page-title flex-wrap text-cta-foreground">
+                <span>{label}</span>
+                {meta.version && (
+                  <span className="rounded-md bg-cta-foreground/15 px-2 py-0.5 text-label font-medium text-cta-foreground">
+                    v{meta.version}
+                  </span>
+                )}
+              </h1>
+              {desc && <p className="page-subtitle text-cta-foreground/70">{desc}</p>}
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-cta-foreground/70">
+                {meta.releaseDate && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+                    {meta.releaseDate}
+                  </span>
+                )}
+                {isAvailable ? (
+                  <span className="inline-flex items-center gap-1.5 text-cta-foreground">
+                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    {t('downloadAvailable')}
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Package className="h-3.5 w-3.5" aria-hidden="true" />
+                    {t('downloadComingSoon')}
+                  </span>
+                )}
+              </div>
             </div>
           </div>
         </div>

@@ -27,19 +27,18 @@ export function DesktopFirstRunNotice({ t }: { t: (key: string) => string }) {
   return (
     <a
       href={isMac ? '#macos-first-run' : '#windows-first-run'}
-      className="mb-3 flex items-start gap-2 rounded-lg bg-sky-500/5 px-3 py-2.5 transition-colors hover:bg-sky-500/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
+      className="mb-3 flex items-center gap-3 rounded-lg border border-line-container bg-card px-3.5 py-3 transition-colors hover:bg-muted/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
     >
-      <ShieldAlert
-        className="mt-0.5 h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400"
-        aria-hidden="true"
-      />
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
+        <ShieldAlert className="h-4 w-4" aria-hidden="true" />
+      </span>
       <span className="min-w-0 flex-1 text-label leading-relaxed text-muted-foreground">
         <span className="font-medium text-foreground">
           {t(isMac ? 'downloadMacNoticeLead' : 'downloadWinNoticeLead')}
         </span>
         {t(isMac ? 'downloadMacNotice' : 'downloadWinNotice')}
       </span>
-      <span className="hidden shrink-0 items-center gap-0.5 text-label font-medium text-sky-700 tablet:inline-flex dark:text-sky-300">
+      <span className="hidden shrink-0 items-center gap-0.5 text-label font-medium text-foreground tablet:inline-flex">
         {t(isMac ? 'downloadMacNoticeCta' : 'downloadWinNoticeCta')}
         <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
       </span>

@@ -88,10 +88,11 @@ export function DownloadDetailContent({
         <span>{t('downloadBack')}</span>
       </Button>
 
-      {/* 头部卡片:平台图标 + 名称 + 版本 + 发布日期 + 状态徽章 */}
+      {/* 头部卡片:平台图标 + 名称 + 说明 + 版本 + 发布日期 + 状态徽章 */}
       <DownloadDetailHeader
         icon={entry.icon}
         label={label}
+        desc={entry.descKey ? t(entry.descKey) : undefined}
         meta={meta}
         isAvailable={isAvailable}
         t={t}
@@ -100,13 +101,17 @@ export function DownloadDetailContent({
       {/* 主区域:基于 assets 状态分支渲染 */}
       {hasAssets ? (
         // 已接入:显示下载资源列表
-        <section className="mb-6">
+        <section className="mb-8">
           <h2 className="mb-3 section-title-sm uppercase tracking-wider text-muted-foreground/70">
             {t('downloadAssets')}
           </h2>
           {/* 下载前的预告:按访问者系统提示对应的首次运行拦截(Windows SmartScreen / macOS Gatekeeper) */}
           {platform === 'desktop' && <DesktopFirstRunNotice t={t} />}
-          <div className="grid gap-3">
+          <div
+            className={
+              meta.assets.length > 1 ? 'grid items-stretch gap-3 sm:grid-cols-2' : 'grid gap-3'
+            }
+          >
             {meta.assets.map((asset, idx) => (
               <DownloadAssetCard
                 key={`${asset.href}-${idx}`}
@@ -162,11 +167,11 @@ export function DownloadDetailContent({
 
       {/* 安装指南(CLI 显示 npm 命令 / Mobile 显示构建说明 / 其他显示通用步骤) */}
       {meta.installGuideKey && (
-        <section className="mb-6">
+        <section className="mb-8">
           <h2 className="mb-3 section-title-sm uppercase tracking-wider text-muted-foreground/70">
             {t('downloadInstallGuide')}
           </h2>
-          <Card className="p-3">
+          <Card className="p-4">
             <InstallGuideContent platform={platform} t={t} guideKey={meta.installGuideKey} />
           </Card>
         </section>
@@ -174,12 +179,12 @@ export function DownloadDetailContent({
 
       {/* 系统要求 */}
       {meta.systemRequirementsKey && (
-        <section className="mb-6">
+        <section className="mb-8">
           <h2 className="mb-3 section-title-sm uppercase tracking-wider text-muted-foreground/70">
             {t('downloadSystemRequirements')}
           </h2>
-          <Card className="p-3">
-            <p className="whitespace-pre-line text-body text-muted-foreground">
+          <Card className="p-4">
+            <p className="whitespace-pre-line text-body leading-relaxed text-muted-foreground">
               {t(meta.systemRequirementsKey)}
             </p>
           </Card>

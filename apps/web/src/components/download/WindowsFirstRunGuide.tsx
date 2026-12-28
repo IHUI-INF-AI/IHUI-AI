@@ -5,7 +5,15 @@
 'use client'
 
 import { ChevronDown } from '@/components/icons/lucide-safe'
-import { BadgeCheck, Check, Clock3, Info, LockKeyhole, MousePointerClick, ShieldAlert } from 'lucide-react'
+import {
+  BadgeCheck,
+  Check,
+  Clock3,
+  Info,
+  LockKeyhole,
+  MousePointerClick,
+  ShieldAlert,
+} from 'lucide-react'
 
 /**
  * Windows 首次运行引导(2026-11-25)。
@@ -41,16 +49,16 @@ export function WindowsFirstRunGuide({ t }: { t: (key: string) => string }) {
     <section
       id="windows-first-run"
       aria-labelledby="windows-first-run-title"
-      className="mb-6 scroll-mt-24"
+      className="mb-8 scroll-mt-24"
     >
-      <div className="overflow-hidden rounded-lg bg-card text-card-foreground">
+      <div className="overflow-hidden rounded-lg border border-line-container bg-card text-card-foreground">
         <div className="p-4 sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <span className="inline-flex items-center gap-1.5 rounded-md bg-sky-500/10 px-2.5 py-1 text-size-caption font-medium text-sky-700 dark:bg-sky-400/10 dark:text-sky-300">
+              <span className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2.5 py-1 text-size-caption font-medium text-foreground">
                 <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
                 {t('downloadWinGuideEyebrow')}
-                <span aria-hidden="true" className="h-1 w-1 rounded-full bg-sky-500/60" />
+                <span aria-hidden="true" className="h-1 w-1 rounded-full bg-muted-foreground/50" />
                 {t('downloadWinBadge')}
               </span>
               <h2
@@ -59,9 +67,7 @@ export function WindowsFirstRunGuide({ t }: { t: (key: string) => string }) {
               >
                 {t('downloadWinGuideTitle')}
               </h2>
-              <p className="mt-1.5 max-w-2xl text-body leading-relaxed text-muted-foreground">
-                {t('downloadWinGuideIntro')}
-              </p>
+              <p className="page-subtitle max-w-2xl">{t('downloadWinGuideIntro')}</p>
             </div>
             <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line-container bg-muted/40 px-2 py-1 text-label text-muted-foreground">
               <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -136,9 +142,9 @@ export function WindowsFirstRunGuide({ t }: { t: (key: string) => string }) {
               {steps.map((step, index) => (
                 <li
                   key={step.title}
-                  className="flex gap-2.5 rounded-lg border border-line-container bg-background p-2.5"
+                  className="flex gap-3 rounded-lg border border-line-container bg-background p-3"
                 >
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-sky-500/15 text-size-caption font-semibold text-sky-700 dark:bg-sky-400/15 dark:text-sky-300">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-cta text-size-caption font-semibold text-cta-foreground">
                     {index + 1}
                   </span>
                   <div className="min-w-0">
@@ -152,8 +158,8 @@ export function WindowsFirstRunGuide({ t }: { t: (key: string) => string }) {
             </ol>
           </div>
 
-          <div className="mt-4 rounded-lg bg-emerald-500/5 p-3">
-            <p className="flex items-center gap-1.5 text-body font-medium text-emerald-800 dark:text-emerald-300">
+          <div className="mt-4 rounded-lg border border-line-container bg-muted/30 p-3">
+            <p className="flex items-center gap-1.5 text-body font-medium text-foreground">
               <BadgeCheck className="h-4 w-4" aria-hidden="true" />
               {t('downloadWinTrustTitle')}
             </p>
@@ -165,7 +171,7 @@ export function WindowsFirstRunGuide({ t }: { t: (key: string) => string }) {
                     className="flex items-start gap-1.5 text-label leading-relaxed text-muted-foreground"
                   >
                     <Check
-                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400"
+                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-foreground"
                       aria-hidden="true"
                     />
                     <span>{item}</span>
@@ -177,7 +183,7 @@ export function WindowsFirstRunGuide({ t }: { t: (key: string) => string }) {
 
           <details className="group mt-3 rounded-lg bg-background p-3">
             <summary className="flex cursor-pointer list-none items-center gap-2 text-body font-medium text-foreground [&::-webkit-details-marker]:hidden">
-              <Info className="h-4 w-4 text-sky-600 dark:text-sky-400" aria-hidden="true" />
+              <Info className="h-4 w-4 text-foreground" aria-hidden="true" />
               {t('downloadWinWhyTitle')}
               <ChevronDown
                 aria-hidden="true"
@@ -189,7 +195,7 @@ export function WindowsFirstRunGuide({ t }: { t: (key: string) => string }) {
             </p>
           </details>
 
-          <p className="mt-3 flex items-start gap-2 rounded-lg bg-amber-500/5 px-3 py-2 text-label leading-relaxed text-amber-800 dark:text-amber-300">
+          <p className="mt-3 flex items-start gap-2 rounded-lg border border-line-container bg-muted/30 px-3 py-2 text-label leading-relaxed text-muted-foreground">
             <LockKeyhole className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{t('downloadWinSafety')}</span>
           </p>

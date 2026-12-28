@@ -4,10 +4,11 @@
 
 'use client'
 
-import { Cpu, Download, HardDrive } from 'lucide-react'
+import { Download, HardDrive, Monitor } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { assetNameFromHref, isSafeAssetName } from '@/lib/desktop-download-leg'
+import { AppleIcon } from '@/lib/downloads'
 import { Card } from '@ihui/ui-react'
 import {
   formatFileSize,
@@ -39,45 +40,61 @@ export function DownloadAssetCard({
       ? `/dl/desktop?file=${encodeURIComponent(assetName)}`
       : asset.href
   const sizeLabel = formatFileSize(asset.sizeBytes)
+  const isMacAsset = /mac|pkg/i.test(asset.format)
+  const isWindowsAsset = /win/i.test(asset.format)
+  const AssetIcon = isMacAsset ? AppleIcon : isWindowsAsset ? Monitor : Download
 
   return (
-    <Card className="flex flex-col gap-3 p-3 tablet:flex-row tablet:items-center tablet:justify-between">
-      <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-cta/10 text-primary">
-          <Download className="h-5 w-5" />
-        </div>
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="font-medium text-foreground">{asset.format}</span>
-            {asset.arch && (
-              <span className="inline-flex items-center gap-0.5 rounded-md bg-muted px-1 py-[calc(var(--spacing-2xs)_-_1px)] text-size-badge text-muted-foreground">
-                <Cpu className="h-2.5 w-2.5" />
-                {asset.arch}
-              </span>
-            )}
+    <Card className="flex flex-col overflow-hidden p-0">
+      <div className="flex flex-1 flex-col p-4 sm:p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
+              <AssetIcon className="h-6 w-6" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="truncate text-heading font-semibold text-foreground">
+                {asset.format}
+              </h3>
+              <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-label text-muted-foreground">
+                {asset.arch && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span
+                      aria-hidden="true"
+                      className="h-1.5 w-1.5 rounded-full bg-muted-foreground/50"
+                    />
+                    {asset.arch}
+                  </span>
+                )}
+                <span className="inline-flex items-center gap-1.5">
+                  <HardDrive className="h-3 w-3" aria-hidden="true" />
+                  {sizeLabel}
+                </span>
+              </p>
+            </div>
           </div>
-          <div className="mt-0.5 flex items-center gap-3 text-label text-muted-foreground">
-            <span className="inline-flex items-center gap-0.5">
-              <HardDrive className="h-2.5 w-2.5" />
-              {sizeLabel}
-            </span>
-            {asset.sha256 && <span className="font-mono">SHA256: {asset.sha256.slice(0, 8)}…</span>}
-          </div>
         </div>
-      </div>
-      <a
-        href={legHref}
-        target={isExternal ? '_blank' : undefined}
-        rel={isExternal ? 'noopener noreferrer' : undefined}
-        onClick={() => trackDownload(platform, 'detail_page', asset.href)}
-        className={cn(
-          'inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-md bg-cta px-4 text-body font-medium text-cta-foreground transition-colors hover:bg-cta/90 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
+        {asset.sha256 && (
+          <p className="mt-4 truncate rounded-md bg-muted/50 px-2.5 py-1.5 font-mono text-size-caption text-muted-foreground">
+            SHA256: {asset.sha256.slice(0, 8)}…
+          </p>
         )}
-      >
-        <Download className="h-4 w-4" />
-        <span>{t('downloadNow')}</span>
-        <span className="sr-only">— {label}</span>
-      </a>
+      </div>
+      <div className="border-t border-line-divider p-3 sm:px-4">
+        <a
+          href={legHref}
+          target={isExternal ? '_blank' : undefined}
+          rel={isExternal ? 'noopener noreferrer' : undefined}
+          onClick={() => trackDownload(platform, 'detail_page', asset.href)}
+          className={cn(
+            'inline-flex h-10 w-full shrink-0 items-center justify-center gap-1.5 rounded-md bg-cta px-4 text-body font-medium text-cta-foreground transition-colors hover:bg-cta/90 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
+          )}
+        >
+          <Download className="h-4 w-4" aria-hidden="true" />
+          <span>{t('downloadNow')}</span>
+          <span className="sr-only">— {label}</span>
+        </a>
+      </div>
     </Card>
   )
 }
