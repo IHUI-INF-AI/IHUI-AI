@@ -131,7 +131,7 @@ function AuthorizeContent() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center">
+      <div className="flex min-h-[min(60vh,100%)] items-center justify-center">
         <Loading iconOnly size="md" className="h-6 w-6 text-muted-foreground" />
       </div>
     )
@@ -139,7 +139,7 @@ function AuthorizeContent() {
 
   if (error) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center">
+      <div className="flex min-h-[min(60vh,100%)] items-center justify-center">
         <Card className="w-full max-w-md">
           <CardContent className="min-[640px]:p-3 flex flex-col items-center gap-3 p-3 text-center">
             <ShieldAlert className="h-10 w-10 text-destructive" />
@@ -151,7 +151,7 @@ function AuthorizeContent() {
   }
 
   return (
-    <div className="px-4 py-4 mx-auto flex min-h-[60vh] max-w-lg items-center">
+    <div className="px-4 py-4 mx-auto flex min-h-[min(60vh,100%)] max-w-lg items-center">
       <Card className="w-full">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -217,7 +217,7 @@ export default function AuthorizePage() {
   return (
     <React.Suspense
       fallback={
-        <div className="flex min-h-[60vh] items-center justify-center">
+        <div className="flex min-h-[min(60vh,100%)] items-center justify-center">
           <Loading iconOnly size="md" className="h-6 w-6 text-muted-foreground" />
         </div>
       }

@@ -1022,5 +1022,24 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     expect(dialogSrc).toContain("const nextOverflowY = needH ? ('auto' as const) : undefined")
     expect(dialogSrc).not.toContain("overflowY === 'visible'")
   })
+
+  it('52 工作区快捷检索顶端留白与页面占位高度按容器收口，不再撑出整窗滚动', () => {
+    const read = (rel) => readFileSync(join(REPO_ROOT, 'apps', 'web', rel), 'utf8')
+    expect(read('src/components/search/global-search-palette.tsx')).toContain(
+      'bg-foreground/25 p-4 pt-[min(12vh,12%)]',
+    )
+    expect(read('app/(main)/chat/page.tsx')).not.toContain('h-[calc(100vh-58px)]')
+    expect(read('app/(main)/chat/page.tsx')).toContain('h-[min(calc(100vh-58px),100%)]')
+    expect(read('app/(main)/chat/workbench/page.tsx')).not.toContain('h-[calc(100vh-58px)]')
+    for (const rel of [
+      'app/(main)/admin/unauthorized/page.tsx',
+      'app/(main)/community/plaza/[id]/PageClient.tsx',
+      'app/(main)/oauth/authorize/PageClient.tsx',
+      'app/(main)/news/NewsDeskViews.tsx',
+    ]) {
+      expect(read(rel)).not.toContain('min-h-[60vh]')
+      expect(read(rel)).toContain('min-h-[min(60vh,100%)]')
+    }
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

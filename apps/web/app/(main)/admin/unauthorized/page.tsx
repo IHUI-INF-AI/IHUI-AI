@@ -20,7 +20,7 @@ export default function UnauthorizedPage() {
   const goBack = () => navigateBackOr(router, '/')
   return (
     <PageShell adminSurface padded={false} back={false}>
-      <div className="flex min-h-[60vh] items-center justify-center">
+      <div className="flex min-h-[min(60vh,100%)] items-center justify-center">
         <div className="w-full max-w-md space-y-sm text-center">
           <div className="space-y-2">
             <ShieldX className="mx-auto h-16 w-16 text-muted-foreground/40" />
