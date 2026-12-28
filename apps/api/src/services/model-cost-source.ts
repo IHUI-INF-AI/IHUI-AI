@@ -41,6 +41,16 @@ function finiteNonNegative(value: unknown): number | null {
 /** 成本证据最长有效期：超过即自动降级为未核验，禁止长期拿旧证据冒充当前真实成本。 */
 export const COST_EVIDENCE_TTL_DAYS = 30
 
+/** 核验时间是否在有效期内（缺失/非法/过期都返回 false）。 */
+export function isCostEvidenceFresh(
+  verifiedAt: Date | string | null | undefined,
+  nowMs: number = Date.now(),
+): boolean {
+  if (verifiedAt === null || verifiedAt === undefined) return false
+  const verifiedMs = new Date(verifiedAt).getTime()
+  return Number.isFinite(verifiedMs) && nowMs - verifiedMs <= COST_EVIDENCE_TTL_DAYS * 86_400_000
+}
+
 /** 已登记的来源还必须具备凭证与有效期内核验时间，缺一或过期一律退回历史未核验。 */
 export function effectiveRowCostSource(
   row: ModelCostEvidenceRow | null | undefined,
@@ -50,13 +60,7 @@ export function effectiveRowCostSource(
   if (!isVerifiedModelCostSource(source)) return source
   const hasEvidence =
     typeof row?.costEvidenceRef === 'string' && row.costEvidenceRef.trim().length > 0
-  if (!hasEvidence || row?.costVerifiedAt === null || row?.costVerifiedAt === undefined) {
-    return 'unverified'
-  }
-  const verifiedMs = new Date(row.costVerifiedAt).getTime()
-  if (!Number.isFinite(verifiedMs) || nowMs - verifiedMs > COST_EVIDENCE_TTL_DAYS * 86_400_000) {
-    return 'unverified'
-  }
+  if (!hasEvidence || !isCostEvidenceFresh(row?.costVerifiedAt, nowMs)) return 'unverified'
   return source
 }
 

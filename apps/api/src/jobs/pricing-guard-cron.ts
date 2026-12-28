@@ -23,6 +23,7 @@ import {
 } from '../services/model-pricing-admin.js'
 import { repricePlaceholderModels } from '../services/model-price-resolver.js'
 import { upsertPricing } from '../services/pricing-service.js'
+import { syncProviderCosts } from '../services/provider-cost-sync.js'
 import { cleanupPointHolds } from '../services/points-service.js'
 import { db } from '../db/index.js'
 import { stopScheduledTaskWithLog } from './scheduled-task-control'
@@ -65,6 +66,24 @@ export function startPricingGuardScheduler(): void {
         //      避免模型同步/新上架后成本列长期为空,利润大屏覆盖率随时间衰减。
         const costBackfilled = await backfillCostPrices()
         logger.info('[pricing-guard] 成本列回填', costBackfilled)
+        // 2.2) 自动重验缺失/过期的成本证据；证据过期自动降级为未核验，绝不用旧证据冒充真实成本。
+        try {
+          const costSync = await syncProviderCosts()
+          logger.info('[pricing-guard] 成本自动重验', {
+            verified: costSync.verified,
+            alreadyVerified: costSync.alreadyVerified,
+            skipped: costSync.skipped,
+            errors: costSync.errors.slice(0, 5),
+          })
+          if (costSync.errors.length > 0) {
+            logger.warn('[pricing-guard] 成本自动重验存在未核验项', {
+              errorCount: costSync.errors.length,
+              sample: costSync.errors.slice(0, 5),
+            })
+          }
+        } catch (e) {
+          logger.warn('[pricing-guard] 成本自动重验异常(不阻断本轮)', { err: errorMessage(e) })
+        }
         // 3) 回收过期冻结并清理 90 天前历史行,防止 reserved_points 被不活跃用户长期占住。
         const holds = await cleanupPointHolds({ retentionDays: 90 })
         logger.info('[pricing-guard] 冻结回收', holds)

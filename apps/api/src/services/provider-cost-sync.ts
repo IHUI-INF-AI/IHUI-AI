@@ -45,6 +45,7 @@ import { logger } from '../utils/logger.js'
 import { safeFetch } from '../utils/ssrf-guard.js'
 import { getUsdToCnyRate } from './litellm-price-sync.js'
 import { salePricePer1k } from './model-price-resolver.js'
+import { isCostEvidenceFresh } from './model-cost-source.js'
 import {
   isVerifiedModelCostSource,
   type ModelCostSource,
@@ -1151,7 +1152,7 @@ export async function syncProviderCosts(options?: {
       (row) =>
         providers.includes(row.providerCode) &&
         row.enabled !== false &&
-        !(isVerifiedModelCostSource(row.costSource as ModelCostSource) && row.costVerifiedAt),
+        !(isVerifiedModelCostSource(row.costSource as ModelCostSource) && isCostEvidenceFresh(row.costVerifiedAt)),
     )
 
   const needSwiftWelfare = needsFetch(['swiftapi_claude', 'swiftapi_gpt'])
@@ -1266,8 +1267,10 @@ export async function syncProviderCosts(options?: {
     const provider = row.providerCode as SyncProvider
     if (!(provider in providerStats)) continue
     const stats = providerStats[provider]
-    const verifiedSource = isVerifiedModelCostSource(row.costSource as ModelCostSource)
-    if (verifiedSource && row.costVerifiedAt) {
+    const verifiedSource =
+      isVerifiedModelCostSource(row.costSource as ModelCostSource) &&
+      isCostEvidenceFresh(row.costVerifiedAt)
+    if (verifiedSource) {
       stats.alreadyVerified++
       continue
     }
