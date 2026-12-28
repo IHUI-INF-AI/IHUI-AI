@@ -13,6 +13,7 @@
  *   - 非 Android 平台直接视为就绪。
  */
 import { NativeModules, Platform } from 'react-native'
+import { log } from '@ihui/ui-native'
 
 export interface SdkConsentGateResult {
   ok: boolean
@@ -28,7 +29,7 @@ export function activateThirdPartySdksAfterConsent(): Promise<SdkConsentGateResu
     | { activate?: () => Promise<{ ok?: boolean; errors?: string[] }> }
     | undefined
   if (!mod || typeof mod.activate !== 'function') {
-    console.warn('[sdk-consent-gate] 原生模块 SdkConsentGateModule 不可用,跳过同意后 SDK 激活')
+    log.warn('[sdk-consent-gate] 原生模块 SdkConsentGateModule 不可用,跳过同意后 SDK 激活')
     pending = Promise.resolve({ ok: false, errors: ['native-module-missing'] })
     return pending
   }
@@ -36,13 +37,13 @@ export function activateThirdPartySdksAfterConsent(): Promise<SdkConsentGateResu
     .then((res) => {
       const errors = Array.isArray(res?.errors) ? res.errors : []
       if (errors.length) {
-        console.warn('[sdk-consent-gate] 部分 SDK 同意后初始化失败:', errors)
+        log.warn('[sdk-consent-gate] 部分 SDK 同意后初始化失败:', errors)
       }
       return { ok: res?.ok !== false && errors.length === 0, errors }
     })
     .catch((err: unknown) => {
       const message = err instanceof Error ? err.message : String(err)
-      console.warn('[sdk-consent-gate] 同意后 SDK 激活调用失败:', message)
+      log.warn('[sdk-consent-gate] 同意后 SDK 激活调用失败:', message)
       return { ok: false, errors: [message] }
     })
   return pending
