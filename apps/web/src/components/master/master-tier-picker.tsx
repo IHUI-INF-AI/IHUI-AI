@@ -8,7 +8,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Check, ChevronLeft, ChevronRight, Gauge } from 'lucide-react'
 import { ChevronDown } from '@/components/icons/lucide-safe'
-import { Loading, Button } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 
 import { toast } from '@/components/common/Toaster'
 import { useMasterPersona } from '@/hooks/use-master-persona'
