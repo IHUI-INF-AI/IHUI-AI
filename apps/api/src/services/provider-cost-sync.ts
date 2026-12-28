@@ -788,7 +788,7 @@ async function applySwiftPublishedImageCosts(args: {
   for (const row of args.mediaRows) {
     if (
       isVerifiedModelCostSource(row.costSource as ModelCostSource) &&
-      row.costVerifiedAt &&
+      isCostEvidenceFresh(row.costVerifiedAt) &&
       typeof row.costEvidenceRef === 'string' &&
       row.costEvidenceRef.trim()
     ) {
@@ -1176,7 +1176,7 @@ export async function syncProviderCosts(options?: {
     (row) =>
       !(
         isVerifiedModelCostSource(row.costSource as ModelCostSource) &&
-        row.costVerifiedAt &&
+        isCostEvidenceFresh(row.costVerifiedAt) &&
         typeof row.costEvidenceRef === 'string' &&
         row.costEvidenceRef.trim()
       ),
