@@ -295,29 +295,6 @@ async function fetchDailyHotApi(url: string, sourceCode: string): Promise<Fetche
   }))
 }
 
-async function fetchRssHub(url: string, sourceCode: string): Promise<FetchedFeedItem[]> {
-  const target = url.includes('?') ? `${url}&format=json` : `${url}?format=json`
-  const res = await fetchWithTimeout(target, { headers: { Accept: 'application/json' } })
-  if (!res.ok) throw new Error(`RSSHub ${url} 返回 ${res.status}`)
-  const json = (await res.json()) as {
-    items?: Array<Record<string, unknown>>
-    data?: Array<Record<string, unknown>>
-  }
-  const list = json.items ?? json.data ?? []
-  return list.map((raw, idx) => ({
-    sourceCode,
-    platformItemId: String(raw.id ?? raw.guid ?? idx).slice(0, 128),
-    title: String(raw.title ?? '').slice(0, 500),
-    summary: raw.description ? String(raw.description).slice(0, 2000) : null,
-    url: raw.link ? String(raw.link) : raw.url ? String(raw.url) : null,
-    coverUrl: raw.enclosure ? String(raw.enclosure) : null,
-    author: raw.author ? String(raw.author).slice(0, 200) : null,
-    currentRank: idx + 1,
-    currentHot: null,
-    publishTime: raw.pubDate ? new Date(String(raw.pubDate)) : null,
-  }))
-}
-
 /**
  * 安全转 string:处理 rss-parser 返回的 object 类型 guid/link(Atom feed 非标准格式)。
  * Atom feed 的 guid 可能是 { isPermaLink: false, value: "xxx" } 这样的对象,
@@ -959,7 +936,6 @@ export async function collectAllSources(): Promise<CollectResult> {
     .orderBy(asc(aiFeedSource.sortOrder))
 
   const dailyHotUrl = env.DAILYHOT_API_URL
-  const rsshubUrl = env.RSSHUB_URL
 
   const details: CollectResult['details'] = []
   let totalItems = 0
@@ -1006,24 +982,14 @@ export async function collectAllSources(): Promise<CollectResult> {
           : `${dailyHotUrl}/news`
         items = await fetchDailyHotApi(url, src.sourceCode)
       } else if (src.sourceType === 'rss') {
-        // RSS 分支:优先用原生 RSS feed(完整 URL 且非 rsshub.app),否则走 RSSHub
+        // RSS 分支只抓原生 RSS/Atom feed，不再依赖 RSSHub 转码。
         if (
           src.endpoint &&
           src.endpoint.startsWith('http') &&
           !src.endpoint.includes('rsshub.app')
         ) {
-          // 原生 RSS/Atom XML(如 https://export.arxiv.org/rss/cs.AI)
           items = await fetchRssXml(src.endpoint, src.sourceCode)
-        } else if (rsshubUrl) {
-          // RSSHub 相对路径(如 /openai/blog),拼接 rsshubUrl 后走 JSON 接口
-          const url = src.endpoint
-            ? src.endpoint.startsWith('http')
-              ? src.endpoint
-              : new URL(src.endpoint, rsshubUrl).toString()
-            : `${rsshubUrl}/热门订阅`
-          items = await fetchRssHub(url, src.sourceCode)
         } else {
-          // 既不是原生 RSS,也未配 rsshubUrl,跳过
           details.push({ sourceCode: src.sourceCode, status: 'skipped', count: 0 })
           await db
             .update(aiFeedSource)

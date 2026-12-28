@@ -115,12 +115,6 @@ export interface LeaderboardEntry {
 
 // ===== 数据源配置 =====
 
-/** RSSHub base URL(默认公共实例,生产建议自部署) */
-function rsshub(path: string): string {
-  const base = process.env.RSSHUB_URL?.replace(/\/$/, '') || 'https://rsshub.app'
-  return `${base}${path}`
-}
-
 /** 国外官方 blog RSS(12 站) */
 const RSS_FEEDS_OFFICIAL: Array<{
   source: string
@@ -220,19 +214,17 @@ const RSS_FEEDS_MEDIA: Array<{ source: string; url: string; kind: ItemKind }> = 
   { source: 'unite-ai', url: 'https://www.unite.ai/feed/', kind: 'news' },
 ]
 
-/** 国内 AI 媒体 RSS(走自建 RSSHub,2026-09-05 深度根治后的存活清单) */
+/** 国内 AI 媒体官方 RSS（直连官方源，不依赖 RSSHub） */
 const RSS_FEEDS_CHINA: Array<{ source: string; url: string; kind: ItemKind }> = [
-  { source: 'qbitai', url: rsshub('/qbitai/category/%E8%B5%84%E8%AE%AF'), kind: 'news' }, // 旧 /qbitai/articles 路由已被 RSSHub 移除,改用分类路由(资讯)
-  { source: '36kr-ai', url: rsshub('/36kr/information/AI'), kind: 'news' }, // 旧 motif/452080 上游 404,information/AI 为 36氪 AI 频道(实测有文章)
-  { source: 'leiphone-ai', url: rsshub('/leiphone/category/ai'), kind: 'news' }, // 旧 /leiphone/ai 改为 /category/ai
-  { source: 'thepaper-ai', url: rsshub('/thepaper/channel/119908'), kind: 'news' }, // 259 非法频道 id;119908=科技;上游路由 ofetch 返回值 bug 已在本地 RSSHub 修复
+  { source: 'qbitai', url: 'https://www.qbitai.com/feed', kind: 'news' },
+  { source: 'leiphone-ai', url: 'https://www.leiphone.com/feed', kind: 'news' },
+]
   // 虎嗅为综合科技/商业源,2026-11-29 移出:实测混入关税、青旅、商学院等非 AI 新闻。
   // 以下源已确认无法恢复,不再配置(2026-09-05 审计):
   // - jiqizhixin:站点为反爬壳页,官方 /rss 302 至数据服务页,/graphql 与 /api/* 全部 404
   // - infoq:/topic/:id 的 alias 参数已被上游 API 移除(-2005 ID不能为空),无可用数字 id
   // - xinzhiyuan / aitechtalk / paperweekly:域名死亡(000)
   // - aiqianxun:域名已被无关站点抢注,严禁抓取
-]
 
 const RSS_FEEDS = [...RSS_FEEDS_OFFICIAL, ...RSS_FEEDS_MEDIA, ...RSS_FEEDS_CHINA]
 
@@ -246,9 +238,7 @@ const AI_ONLY_RSS_SOURCES = new Set([
   'ars-technica',
   'stratechery',
   'qbitai',
-  '36kr-ai',
   'leiphone-ai',
-  'thepaper-ai',
   'huxiu',
 ])
 
@@ -516,7 +506,12 @@ async function fetchRssFeed(feed: {
   kind: ItemKind
   categorySlug?: string
 }): Promise<FetchedItem[]> {
-  const res = await fetchWithTimeout(feed.url)
+  const res = await fetchWithTimeout(feed.url, {
+    headers: {
+      'User-Agent': 'Mozilla/5.0 (compatible; IHUI-AI/1.0 AI-World-Sync)',
+      Accept: 'application/rss+xml, application/xml, text/xml, */*',
+    },
+  })
   if (!res.ok) throw new Error(`RSS ${feed.source} HTTP ${res.status}`)
   const xml = await res.text()
   const parsed = await rssParser.parseString(xml)

@@ -16,8 +16,8 @@
 
 $ErrorActionPreference = 'Stop'
 
-$exe = 'D:\DevEnv\monitor\promtail\promtail-windows-amd64.exe'
-$cfg = 'D:\DevEnv\monitor\promtail\promtail-config.yml'
+$exe = 'C:\DevEnv\monitor\promtail\promtail-windows-amd64.exe'
+$cfg = 'C:\DevEnv\monitor\promtail\promtail-config.yml'
 
 if (-not (Test-Path -LiteralPath $exe)) {
   Write-Error "promtail 可执行文件不存在: $exe"
