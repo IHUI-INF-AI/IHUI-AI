@@ -665,6 +665,8 @@ function createStyles(tk: AppThemeTokens) {
     // 按压卡片
     pressCard: {
       ...cardSurface(tk),
+      // cardSurface 已按 rnRadiusFor.card 设圆角；显式重申同一真相源，便于门 128 读到 RN 侧圆角档，与小程序 .ihui-press-card 的 --radius-lg 对齐。
+      borderRadius: rnRadiusFor.card,
       padding: rnSpacing['md-loose'],
     },
   })

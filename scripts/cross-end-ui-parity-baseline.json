@@ -5,7 +5,6 @@
     "InputArea": 19,
     "ModelConfigDialog": 6,
     "ModelList": 7,
-    "ScreenStates": 4,
     "VideoPlayer": 5
   },
   "radiusCounts": {
@@ -14,7 +13,6 @@
     "InputArea": 3,
     "ModelConfigDialog": 3,
     "ModelList": 1,
-    "ScreenStates": 1,
     "VideoPlayer": 0
   },
   "elementRadiusCounts": {
@@ -23,7 +21,6 @@
     "InputArea": 0,
     "ModelConfigDialog": 0,
     "ModelList": 0,
-    "ScreenStates": 0,
     "VideoPlayer": 0
   },
   "webCounts": {
