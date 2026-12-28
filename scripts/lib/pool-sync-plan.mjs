@@ -141,6 +141,7 @@ function fingerprintOf(account, includeEnabled, includeRefreshExpiry = true) {
       String(core.token ?? ''),
       String(core.refreshToken ?? ''),
       normalizeExpiryForFingerprint(core.tokenExpiresAt),
+      String(core.cookiesFingerprint ?? ''),
     ]
     if (includeRefreshExpiry) parts.push(normalizeExpiryForFingerprint(core.refreshExpiresAt))
     if (includeEnabled) parts.push(enabledBit)
