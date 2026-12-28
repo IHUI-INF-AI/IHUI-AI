@@ -1570,15 +1570,42 @@ def _tool_result_char_limit(tool_name: str, arguments: dict[str, Any] | None) ->
 
 
 _READ_ONLY_TOOL_ACTIONS: dict[str, frozenset[str]] = {
-    "tool_pack": frozenset({"list", "schema"}),
+    "tool_pack": frozenset({"list", "search", "schema"}),
     "agent_registry": frozenset({"list", "inspect", "precheck_delete"}),
     "agent_ops": frozenset(
-        {"health", "chat_list", "run_summary", "run_list", "run_get", "run_history"}
+        {
+            "health",
+            "chat_list",
+            "chat_history",
+            "run_summary",
+            "run_list",
+            "run_get",
+            "run_logs",
+            "run_history",
+            "run_stats",
+            "run_artifacts",
+        }
     ),
+    "agent_teams": frozenset({"list", "get", "list_inbox"}),
     "workspace_agents": frozenset({"list"}),
     "subagent_roles": frozenset({"list"}),
     "master_schedule": frozenset({"list"}),
     "master_memory": frozenset({"memory_search", "project_brief"}),
+    "master_undo": frozenset({"list"}),
+    "company_ops": frozenset(
+        {
+            "overview",
+            "catalog",
+            "todos_list",
+            "workflows_list",
+            "workflow_get",
+            "workflow_instances",
+            "workflow_instance_get",
+            "workflow_instance_tasks",
+            "workflow_instance_logs",
+        }
+    ),
+    "project_ops": frozenset({"status", "health", "deploy_logs"}),
 }
 
 
@@ -1591,6 +1618,55 @@ def _is_read_only_tool_call(record: Any) -> bool:
     args = getattr(record, "arguments", None)
     action = str((args or {}).get("action") or "").strip() if isinstance(args, dict) else ""
     return action in allowed
+
+
+def _tool_call_signature(tool_name: str, arguments: Any) -> tuple[str, str]:
+    """工具名 + 规范化参数，作为「同参重复调用」的比对键（单一实现）。"""
+    try:
+        raw = json.dumps(arguments or {}, ensure_ascii=False, sort_keys=True, default=str)
+    except (TypeError, ValueError):
+        raw = str(arguments)
+    return (str(tool_name or "").strip(), raw)
+
+
+def _is_repeatable_readonly_call(tool_name: str, arguments: Any) -> bool:
+    """同一轮对话里同参重复的只读查询可安全复用首次回执，不必再打一次后端。"""
+    tool = str(tool_name or "").strip()
+    allowed = _READ_ONLY_TOOL_ACTIONS.get(tool)
+    if not allowed:
+        return False
+    args = arguments if isinstance(arguments, dict) else {}
+    action = str(args.get("action") or "").strip()
+    return action in allowed
+
+
+# 2026-12-28 立：同一次对话内模型反复用同参调同一个只读工具（评测实测连续 5~6 次
+# precheck_delete）会白烧 200~300ms/次并把总轮次拖长。命中缓存的调用仍返回 ok=True
+# 与首次回执本体（下游 _blocked_precheck_reply 等仍读得到字段），只加两个显眼标记。
+_DUPLICATE_READ_NOTE = (
+    "本轮已经用完全相同的参数成功调用过这个只读查询，结果见前面那条工具回执。"
+    "不要重复调用，直接基于已有回执回答用户。"
+)
+
+
+def _duplicate_readonly_result(original: dict[str, Any]) -> dict[str, Any]:
+    """同参只读重复调用命中去重缓存时的回执：保留首次结果 + 显眼去重标记。"""
+    ok = bool(original.get("ok", True)) if isinstance(original, dict) else True
+    out: dict[str, Any] = {
+        "duplicateRead": True,
+        "note": (
+            _DUPLICATE_READ_NOTE
+            if ok
+            else "本轮已经用相同参数调用过这个只读查询，回执同上（未成功）；不要原样重复，"
+            "可换参数/换工具或如实告知用户失败原因。"
+        ),
+    }
+    if isinstance(original, dict):
+        for key, value in original.items():
+            if key not in out:
+                out[key] = value
+    out.setdefault("ok", True)
+    return out
 
 
 _READ_ONLY_STEP_BUDGET_SECONDS = 90.0
@@ -3136,11 +3212,17 @@ class ConversationService:
             )
             delete_agent_auto_checked = False
             prior_tool_signatures: set[tuple[str, str]] = set()
+            # 同参只读调用去重缓存：只在本次 chat() 请求内有效（跨请求不复用，避免脏读）
+            readonly_result_cache: dict[
+                tuple[str, str], tuple[dict[str, Any], float]
+            ] = {}
+            # 整轮全是重复只读调用时，下一轮不再给模型工具，只让它用已有回执收口
+            suppress_tools_for_conclusion = False
             for it in range(max_iterations):
                 iterations = it + 1
                 llm_clock = stages.clock()
                 call_kwargs: dict[str, Any] = {}
-                if tools:
+                if tools and not suppress_tools_for_conclusion:
                     call_kwargs["tools"] = tools
                     call_kwargs["tool_choice"] = forced_tool_choice or "auto"
                 if on_token is None:
@@ -3243,6 +3325,14 @@ class ConversationService:
 
                 # 5.1 无 tool_call:最终回复
                 if not tool_calls_raw:
+                    if suppress_tools_for_conclusion:
+                        final_response = (
+                            content.strip()
+                            or _blocked_precheck_reply(tool_calls)
+                            or _tool_receipt_summary(tool_calls)
+                            or content
+                        )
+                        break
                     if (
                         strict_tool_use
                         and artifact_delivery
@@ -3415,12 +3505,34 @@ class ConversationService:
                 )
 
                 # 并行执行,单轮最大 MAX_PARALLEL_TOOL_CALLS,超出分批 gather
+                # 2026-12-28：只读工具同参重复调用走缓存复用（同一 chat 请求内），
+                # 批内/跨轮重复都不再重复打后端，回执里带 duplicateRead 标记与提示。
                 round_exec: list[
                     tuple[dict[str, Any], str, dict[str, Any], dict[str, Any], float]
                 ] = []
                 for i in range(0, len(parsed_calls), MAX_PARALLEL_TOOL_CALLS):
                     batch = parsed_calls[i:i + MAX_PARALLEL_TOOL_CALLS]
-                    outcomes = await asyncio.gather(
+                    batch_outcomes: list[tuple[dict[str, Any], float] | None] = [
+                        None
+                    ] * len(batch)
+                    to_run: list[tuple[int, str, dict[str, Any]]] = []
+                    leaders: dict[tuple[str, str], int] = {}
+                    followers: dict[tuple[str, str], list[int]] = {}
+                    for pos, (_, name, args) in enumerate(batch):
+                        if not _is_repeatable_readonly_call(name, args):
+                            to_run.append((pos, name, args))
+                            continue
+                        sig = _tool_call_signature(name, args)
+                        cached = readonly_result_cache.get(sig)
+                        if cached is not None:
+                            batch_outcomes[pos] = (_duplicate_readonly_result(cached[0]), 0.0)
+                            continue
+                        if sig in leaders:
+                            followers.setdefault(sig, []).append(pos)
+                            continue
+                        leaders[sig] = pos
+                        to_run.append((pos, name, args))
+                    run_outcomes = await asyncio.gather(
                         *(
                             _execute_tool_call_for_turn(
                                 name,
@@ -3430,16 +3542,48 @@ class ConversationService:
                                 session_id=sid,
                                 user_role=user_role,
                             )
-                            for _, name, args in batch
+                            for _, name, args in to_run
                         ),
                         return_exceptions=True,
                     )
-                    for (tc, tool_name, args), outcome in zip(batch, outcomes, strict=True):
+                    for (pos, tool_name, args), outcome in zip(
+                        to_run, run_outcomes, strict=True
+                    ):
                         if isinstance(outcome, BaseException):
                             # 防御:helper 已归一化,理论上到不了这里
                             exec_result = {
                                 "ok": False,
                                 "error": f"工具 {tool_name} 执行失败: {outcome}",
+                            }
+                            duration_ms = 0.0
+                        else:
+                            exec_result, duration_ms = outcome
+                        if (
+                            isinstance(exec_result, dict)
+                            and exec_result.get("ok")
+                            and _is_repeatable_readonly_call(tool_name, args)
+                        ):
+                            readonly_result_cache[_tool_call_signature(tool_name, args)] = (
+                                exec_result,
+                                duration_ms,
+                            )
+                        batch_outcomes[pos] = (exec_result, duration_ms)
+                    for sig, follower_positions in followers.items():
+                        leader = batch_outcomes[leaders[sig]]
+                        if leader is None:
+                            continue
+                        for pos in follower_positions:
+                            batch_outcomes[pos] = (
+                                _duplicate_readonly_result(leader[0]),
+                                0.0,
+                            )
+                    for (tc, tool_name, args), outcome in zip(
+                        batch, batch_outcomes, strict=True
+                    ):
+                        if outcome is None:
+                            exec_result = {
+                                "ok": False,
+                                "error": f"工具 {tool_name} 未执行",
                             }
                             duration_ms = 0.0
                         else:
@@ -3487,6 +3631,8 @@ class ConversationService:
                     }
                     if len(round_exec) > 1:
                         tool_trace["parallel"] = True
+                    if exec_result.get("duplicateRead"):
+                        tool_trace["duplicate_read"] = True
                     if not ok:
                         tool_trace["_tool_error"] = (
                             exec_result.get("error")
@@ -3534,6 +3680,27 @@ class ConversationService:
                         "tool_call_id": tc.get("id", ""),
                         "name": tool_name,
                         "content": result_json,
+                    })
+
+                round_all_duplicate_read = bool(round_exec) and all(
+                    bool(exec_result.get("duplicateRead"))
+                    for _, _, _, exec_result, _ in round_exec
+                )
+                if (
+                    round_all_duplicate_read
+                    and not artifact_delivery
+                    and not suppress_tools_for_conclusion
+                    and it < max_iterations - 1
+                ):
+                    # 整轮全是重复只读调用：下一轮直接不提供工具，只让它用已有回执收口，
+                    # 不再把「别再查了」押在弱模型自觉上（评测实测曾连续重复 5~6 次）。
+                    suppress_tools_for_conclusion = True
+                    messages.append({
+                        "role": "user",
+                        "content": (
+                            "刚才这一轮调用的只读查询与前面完全相同，结果已在上文，没有新信息。"
+                            "现在不要调用任何工具，直接根据已经拿到的回执用中文回答用户。"
+                        ),
                     })
 
                 if (
@@ -3676,15 +3843,13 @@ class ConversationService:
 
                 if strict_tool_use and artifact_delivery and it < max_iterations - 1:
                     round_signatures = [
-                        (
-                            tool_name,
-                            json.dumps(args or {}, ensure_ascii=False, sort_keys=True),
-                        )
+                        _tool_call_signature(tool_name, args)
                         for _, tool_name, args, exec_result, _ in round_exec
-                        if exec_result.get("ok")
+                        if exec_result.get("ok") and not exec_result.get("duplicateRead")
                     ]
-                    duplicate_read_round = bool(round_signatures) and all(
-                        sig in prior_tool_signatures for sig in round_signatures
+                    duplicate_read_round = round_all_duplicate_read or (
+                        bool(round_signatures)
+                        and all(sig in prior_tool_signatures for sig in round_signatures)
                     )
                     prior_tool_signatures.update(round_signatures)
                     artifact_done = any(
