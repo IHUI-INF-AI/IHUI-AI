@@ -111,6 +111,22 @@ describe('model-cost-source', () => {
         costVerifiedAt: verifiedAt,
       }),
     ).toBe('verified_purchase')
+    expect(
+      resolveMediaCostSource({
+        costUnitPrice: 0,
+        costSource: 'free_quota',
+        costEvidenceRef: '官方免费层说明',
+        costVerifiedAt: verifiedAt,
+      }),
+    ).toBe('free_quota')
+    expect(
+      resolveMediaCostSource({
+        costUnitPrice: 0,
+        costSource: 'free_quota',
+        costEvidenceRef: '',
+        costVerifiedAt: verifiedAt,
+      }),
+    ).toBe('missing')
   })
 
   it('数值等于售价÷3只作为疑似倒推提示，不自动认定真实成本', () => {

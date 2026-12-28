@@ -55,8 +55,11 @@ export function resolveMediaCostSource(
   hit: MediaCostSourceRow | null | undefined,
 ): ModelCostSource {
   const cost = finiteNonNegative(hit?.costUnitPrice)
-  if (cost === null || cost <= 0) return 'missing'
-  return effectiveRowCostSource(hit)
+  if (cost === null) return 'missing'
+  const source = effectiveRowCostSource(hit)
+  // 已核验的免费额度/订阅覆盖媒体模型允许零成本；未核验零价仍按缺价处理。
+  if (cost <= 0 && !isVerifiedModelCostSource(source)) return 'missing'
+  return source
 }
 
 /** 同模型配置组的聚合成本来源：与 selectModelConfigRow 的成本汇总范围保持一致（启用行优先）。 */
