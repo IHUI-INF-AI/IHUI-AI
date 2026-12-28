@@ -322,6 +322,8 @@ test('配置小包覆盖仓内忽略的密钥/证书与集群/监控配置', () 
     'apps\\api\\.audit-keys',
     'apps\\api\\cert',
     'apps\\ai-service\\data',
+    'apps\\ai-service\\.data',
+    '.ihui/browser-sessions.json',
     'deploy\\win\\public-edge\\lego',
     'postgresql.conf',
     'pg_hba.conf',

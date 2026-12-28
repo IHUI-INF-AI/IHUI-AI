@@ -1081,6 +1081,12 @@ try {
                 $bundle += [pscustomobject]@{ Entry = "machine/home/$($u.Name)/$hf"; Full = $hp }
             }
         }
+        # 浏览器会话现场(2026-12-28 补):browser_hub 把 storage_state 密文存 ~/.ihui/browser-sessions.json,
+        # 用 apps/ai-service/.data/browser-state.key 解;两样都漏在包外时换机后登录态全解不开(和 12-17 签到钥同一病)。
+        $bsPath = Join-Path (Join-Path $u.FullName '.ihui') 'browser-sessions.json'
+        if (Test-Path -LiteralPath $bsPath -PathType Leaf) {
+            $bundle += [pscustomobject]@{ Entry = "machine/home/$($u.Name)/.ihui/browser-sessions.json"; Full = $bsPath }
+        }
     }
     $redisRdb = Join-Path $DevEnvRoot 'runtimes\redis-data\dump.rdb'
     if (Test-Path -LiteralPath $redisRdb -PathType Leaf) {
@@ -1090,8 +1096,9 @@ try {
     #    · apps/api/.audit-keys(审计日志签名 ed25519 公私钥)
     #    · apps/api/cert(第三方平台证书/私钥/p12)
     #    · apps/ai-service/data(checkin_fernet_key / credentials_key 等运行密钥)
+    #    · apps/ai-service/.data(browser-state.key —— browser_hub 的 storage_state 密文钥,2026-12-28 补;漏了换机登录态解不开)
     #    · deploy/win/public-edge/lego(Let's Encrypt 证书与 ACME 账户私钥,公网 HTTPS 用)
-    foreach ($extra in @('apps\api\.audit-keys', 'apps\api\cert', 'apps\ai-service\data', 'deploy\win\public-edge\lego')) {
+    foreach ($extra in @('apps\api\.audit-keys', 'apps\api\cert', 'apps\ai-service\data', 'apps\ai-service\.data', 'deploy\win\public-edge\lego')) {
         $absExtra = Join-Path $ProjectRoot $extra
         if (-not (Test-Path -LiteralPath $absExtra)) { continue }
         foreach ($f in @(Get-ChildItem -LiteralPath $absExtra -Recurse -Force -File -ErrorAction SilentlyContinue)) {

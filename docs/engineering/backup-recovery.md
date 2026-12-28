@@ -100,7 +100,7 @@ Expand-Archive 'C:\DevEnv\backups\restore\config.zip' 'C:\DevEnv\backups\restore
 #    repo\...                    → 按原相对路径拷回仓库根
 #    secrets\*                   → 拷回 C:\DevEnv\secrets\
 #    machine\cloudflared\*       → 拷回 C:\ProgramData\cloudflared\（公网隧道配置与凭据，丢了公网入口回不来）
-#    machine\home\<用户名>\*     → 拷回 C:\Users\<用户名>\（git 推送凭据）
+#    machine\home\<用户名>\*     → 拷回 C:\Users\<用户名>\（git 推送凭据、浏览器会话现场 .ihui\browser-sessions.json）
 #    machine\postgres\*          → 拷回 C:\DevEnv\data\pgdata\（数据库集群配置）
 #    machine\monitor\<组件>\*    → 拷回 C:\DevEnv\monitor\<组件>\（监控配置）
 #    repo\apps\api\.audit-keys、apps\api\cert、apps\ai-service\data、deploy\win\public-edge\lego → 按原路径拷回仓库
