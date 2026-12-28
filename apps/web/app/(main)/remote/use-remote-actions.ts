@@ -17,7 +17,7 @@ import {
   isRemoteClipboardTextTooLarge,
 } from '@ihui/shared/constants/remote-clipboard'
 import { createSha256 } from '@ihui/shared/utils/sha256'
-import { bytesToBase64, type RemoteDownloadSink } from './remote-shared'
+import { bytesToBase64, type RemoteDownloadSink, type RemoteUploadAckState } from './remote-shared'
 import type {
   RemoteTermLine,
   RemoteTransferState,
@@ -33,6 +33,7 @@ interface RemoteActionsContext {
   audioOnRef: { current: boolean }
   wsRef: { current: WebSocket | null }
   downloadSinkRef: { current: RemoteDownloadSink | null }
+  uploadAckRef: { current: RemoteUploadAckState | null }
   termSeqRef: { current: number }
   sendJson: (payload: unknown) => void
   setMessage: SetStateLike<string>
@@ -54,6 +55,7 @@ export function useRemoteActions(ctx: RemoteActionsContext) {
     audioOnRef,
     wsRef,
     downloadSinkRef,
+    uploadAckRef,
     termSeqRef,
     sendJson,
     setMessage,
@@ -144,11 +146,14 @@ export function useRemoteActions(ctx: RemoteActionsContext) {
       setUploading(true)
       setUploadPaused(false)
       setTransfer({ name: safeName, pct: 0, note: tr('uploading') })
+      uploadAckRef.current = { id, bytes: 0 }
       sendJson({ type: 'file_begin', id, name: safeName, size: file.size })
       // 逐片从磁盘切片读取，不再把最高 200MB 的整文件一次性读进内存导致标签页卡顿/OOM。
       const chunk = REMOTE_FILE_CHUNK_BYTES
       const hasher = createSha256()
       let pct = 0
+      let sentBytes = 0
+      let lastAckWait = 0
       try {
         for (let off = 0; off < file.size; off += chunk) {
           while (control.paused && !control.cancelled) {
@@ -159,8 +164,27 @@ export function useRemoteActions(ctx: RemoteActionsContext) {
           hasher.update(part)
           sendJson({ type: 'file_chunk', id, data: bytesToBase64(part) })
           pct = Math.min(99, Math.round(((off + part.length) / file.size) * 100))
+          sentBytes += part.length
           if (!control.paused) {
             setTransfer({ name: safeName, pct, note: tr('uploading') })
+          }
+          // 服务端窗口 ACK：每约 256KB 等被控端确认已收妥，避免只靠本地发送缓冲判断导致对端积压。
+          if (sentBytes - lastAckWait >= chunk * 4) {
+            const ackDeadline = Date.now() + 30000
+            while (Date.now() < ackDeadline && !control.cancelled) {
+              const ack = uploadAckRef.current
+              if (!ack || ack.id !== id || ack.bytes >= sentBytes) break
+              const currentWs = wsRef.current
+              if (!currentWs || currentWs.readyState !== WebSocket.OPEN) {
+                throw new Error('connection closed')
+              }
+              await new Promise((resolve) => window.setTimeout(resolve, 50))
+            }
+            const ack = uploadAckRef.current
+            if (!control.cancelled && ack && ack.id === id && ack.bytes < sentBytes) {
+              throw new Error('ack timeout')
+            }
+            lastAckWait = sentBytes
           }
           // WebSocket 发送缓冲背压：弱网时等底层发出去再继续切下一片，避免标签页内存爆涨。
           const ws = wsRef.current
@@ -191,11 +215,12 @@ export function useRemoteActions(ctx: RemoteActionsContext) {
         if (!cancelled) setMessage(tr('fileTransferFailed'))
       } finally {
         if (uploadControlRef.current === control) uploadControlRef.current = null
+        if (uploadAckRef.current?.id === id) uploadAckRef.current = null
         setUploading(false)
         setUploadPaused(false)
       }
     },
-    [sendJson, wsRef, setTransfer, setMessage, tr],
+    [sendJson, wsRef, uploadAckRef, setTransfer, setMessage, tr],
   )
 
   const pauseUpload = React.useCallback(() => {

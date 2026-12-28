@@ -15,6 +15,7 @@ import {
   type MonitorInfo,
   type Phase,
   type RemoteDownloadSink,
+  type RemoteUploadAckState,
 } from './remote-shared'
 
 export type SetStateLike<T> = (value: T | ((prev: T) => T)) => void
@@ -56,6 +57,7 @@ interface RemoteControlHandlerContext {
   decoderRef: { current: VideoDecoder | null }
   downloadRef: { current: RemoteDownloadRefState | null }
   downloadSinkRef: { current: RemoteDownloadSink | null }
+  uploadAckRef: { current: RemoteUploadAckState | null }
   lastFrameAtRef: { current: number }
   monitorRef: { current: number }
   p2pRef: { current: RemoteP2PState | null }
@@ -86,6 +88,7 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
     decoderRef,
     downloadRef,
     downloadSinkRef,
+    uploadAckRef,
     lastFrameAtRef,
     monitorRef,
     p2pRef,
@@ -386,6 +389,13 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
           setTransfer({ name: cur.name, pct: 100, note: tr('savedBrowser') })
           window.setTimeout(() => setTransfer(null), 4000)
         })()
+        return
+      }
+      if (kind === 'file_progress') {
+        const ack = uploadAckRef.current
+        if (ack && ack.id === String(msg.id ?? '')) {
+          ack.bytes = Math.max(ack.bytes, Number(msg.bytes ?? 0))
+        }
         return
       }
       if (kind === 'file_ack') {

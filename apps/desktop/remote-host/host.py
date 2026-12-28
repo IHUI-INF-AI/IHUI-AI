@@ -2651,6 +2651,7 @@ async def run(
                         "hasher": hashlib.sha256(),
                         "updated": time.time(),
                         "paused": False,
+                        "last_ack": 0,
                     }
                     print(f"[host] 接收文件 {os.path.basename(target)}", flush=True)
                 except Exception as exc:  # noqa: BLE001
@@ -2689,6 +2690,11 @@ async def run(
                     item["fh"].write(data)
                     item["hasher"].update(data)
                     item["bytes"] += len(data)
+                    if item["bytes"] - int(item.get("last_ack", 0)) >= 256 * 1024:
+                        item["last_ack"] = item["bytes"]
+                        await main_ws.send(
+                            json.dumps({"type": "file_progress", "id": file_id, "bytes": item["bytes"]})
+                        )
             elif kind == "file_pause":
                 item = uploads.get(str(event.get("id") or ""))
                 if item:

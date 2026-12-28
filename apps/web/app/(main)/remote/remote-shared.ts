@@ -124,6 +124,11 @@ export interface RemoteDownloadSink {
   }
 }
 
+export interface RemoteUploadAckState {
+  id: string
+  bytes: number
+}
+
 export function friendlyError(raw: unknown): string {
   const text = toFriendlyOr(raw, '操作失败，请稍后重试')
   const t = text.trim()
