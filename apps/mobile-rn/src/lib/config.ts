@@ -90,15 +90,6 @@ export const APP_USER_AGENT = `IHUIAI-App/${APP_VERSION} (${Platform.OS}/${
   typeof Platform.Version === 'number' ? Platform.Version : (Platform.Version ?? 'unknown')
 })`
 
-const ENV_API_BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL || 'http://localhost:8802'
-
-// 10.0.2.2 是 Android 模拟器访问宿主机的专用 IP,web 平台浏览器无法访问,替换为 localhost。
-// 生产环境配置的真实域名(如 https://api.example.com)不受影响。
-export const API_BASE_URL =
-  Platform.OS === 'web' && ENV_API_BASE_URL.includes('10.0.2.2')
-    ? ENV_API_BASE_URL.replace('10.0.2.2', 'localhost')
-    : ENV_API_BASE_URL
-
 // 2026-12-17: 国内 IPv6 直连入口（仅 RN 原生端启用）。旧服务器家宽 IPv4 入站不可用，
 // 但 IPv6 入站可达（国内实测 30ms 级），用来绕开 Cloudflare 隧道跨境慢与抖动；
 // 设备无 IPv6 或直连失败时传输层自动回退 API_BASE_URL，不破坏既有用户网络。
@@ -107,6 +98,27 @@ export const API_BASE_URL =
 //   - /ws、/ws/* → 8802 API（WebSocket 升级直通）。
 // 不再使用 direct.aizhs.top / api-direct.aizhs.top 这两个重复入口。
 const FAST_DIRECT_BASE_URL = 'https://fast.aizhs.top:8443'
+/**
+ * 稳定主入口。fast 域名在国内 DNS 可能同时返回不可达的 Cloudflare IP（8443 连接挂死），
+ * 因此它只能做「直连加速候选」，不能当 API/WS/Web 主基址：主基址必须是可稳定回落的本域名，
+ * 由 direct-transport 先试快线、5s 不可达自动回落本主入口。eas.json 即使把主基址钉到 fast，
+ * 这里也统一归一到本主入口，避免出现「主基址挂死且没有第二条路」的死局。
+ */
+const STABLE_PUBLIC_BASE_URL = 'https://www.aizhs.top'
+function stablePrimaryBase(url: string): string {
+  return url.replace(/\/+$/, '') === FAST_DIRECT_BASE_URL ? STABLE_PUBLIC_BASE_URL : url
+}
+
+const ENV_API_BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL || 'http://localhost:8802'
+
+// 10.0.2.2 是 Android 模拟器访问宿主机的专用 IP,web 平台浏览器无法访问,替换为 localhost。
+// 生产环境配置的真实域名(如 https://api.example.com)不受影响。
+export const API_BASE_URL = stablePrimaryBase(
+  Platform.OS === 'web' && ENV_API_BASE_URL.includes('10.0.2.2')
+    ? ENV_API_BASE_URL.replace('10.0.2.2', 'localhost')
+    : ENV_API_BASE_URL,
+)
+
 const ENV_DIRECT_API_BASE_URL = process.env.EXPO_PUBLIC_API_DIRECT_BASE_URL
 export const DIRECT_API_BASE_URL =
   ENV_DIRECT_API_BASE_URL === 'off'
@@ -154,12 +166,14 @@ if (
  * 显式钉到 fast。仍回退到 `API_BASE_URL`(而不是某个写死的域):开发构建里两者同为
  * 本机回环,行为零变化;生产漏钉由镜像回归点名。
  */
-export const WS_BASE_URL = process.env.EXPO_PUBLIC_WS_BASE_URL || API_BASE_URL
+export const WS_BASE_URL = stablePrimaryBase(process.env.EXPO_PUBLIC_WS_BASE_URL || API_BASE_URL)
 
 export { TOKEN_STORAGE_KEY, REFRESH_TOKEN_STORAGE_KEY } from '@ihui/shared/constants'
 
 /** Web 站点根地址(WebView、分享链接等用途)。 */
-export const WEB_BASE_URL = process.env.EXPO_PUBLIC_WEB_URL || 'http://localhost:8801'
+export const WEB_BASE_URL = stablePrimaryBase(
+  process.env.EXPO_PUBLIC_WEB_URL || 'http://localhost:8801',
+)
 
 // 2026-12-11 产品定案:App 不再提供网页授权登录。原 SSO_CLIENT_ID / SSO_REDIRECT_URI
 // (ihui://sso/callback)已随 src/lib/sso.ts 一并删除,App 登录只走验证码/账密与原生第三方 SDK。
