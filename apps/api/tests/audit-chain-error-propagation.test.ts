@@ -263,12 +263,19 @@ describe('F-246 审计链查询失败 ⇒ 5xx(不得吞成空结果)', () => {
       'utf8',
     )
 
-    // 8 处读查询 catch 全部改写为 auditQueryFailed;仅 insertAuditLog(写路径)保留降级
+    // 8 处读查询 catch 全部改写为 auditQueryFailed;写路径已下沉 audit-log-service
     expect(source.match(/auditQueryFailed\('.*?'/g) ?? []).toHaveLength(8)
-    expect(source.match(/\bcatch\s*\(/g) ?? []).toHaveLength(9)
-    expect(source).toContain("logger.warn('[audit-queries] insertAuditLog failed")
+    expect(source.match(/\bcatch\s*\(/g) ?? []).toHaveLength(8)
+    const writer = readFileSync(
+      resolve(dirname(fileURLToPath(import.meta.url)), '../src/services/audit-log-service.ts'),
+      'utf8',
+    )
+    expect(writer).toContain("logger.warn('[audit-log-service] recordAuditLog transaction failed'")
     // 写路径那处 catch 只能是 `return undefined`,不得吞成空结果
-    const catchBody = source.slice(source.search(/\bcatch\s*\(/), source.search(/\bcatch\s*\(/) + 400)
+    const catchBody = writer.slice(
+      writer.search(/catch\s*\(e\)\s*\{\s*logger\.warn\('\[audit-log-service\] recordAuditLog transaction failed/),
+      writer.search(/catch\s*\(e\)\s*\{\s*logger\.warn\('\[audit-log-service\] recordAuditLog transaction failed/) + 400,
+    )
     expect(catchBody).toContain('return undefined')
     expect(catchBody).not.toContain('return []')
     expect(catchBody).not.toContain('return 0')

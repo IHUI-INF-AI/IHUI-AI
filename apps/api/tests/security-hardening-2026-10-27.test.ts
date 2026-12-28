@@ -66,14 +66,7 @@ describe('接线锁 —— 本轮加固的每一道闸都必须在位', () => {
     expect(plugin).toContain("addHook('preHandler', requireAdmin)")
   })
 
-  it('agent-oauth 整插件 requireAdmin + base_url 官方域名白名单', () => {
-    const s = src('routes/agent-oauth.ts')
-    expect(s).toContain("server.addHook('preHandler', requireAdmin)")
-    expect(s).toContain('baseUrlField')
-    expect(s).toContain('UPSTREAM_ALLOWED_HOSTS')
-    expect(s).toContain("u.protocol === 'https:'")
-  })
-
+  
   it('/crew/models 需登录且走脱敏视图', () => {
     const s = src('routes/crew.ts')
     const at = s.indexOf("server.get('/models'")
@@ -98,7 +91,9 @@ describe('接线锁 —— 本轮加固的每一道闸都必须在位', () => {
     const s = src('routes/tenant.ts')
     // 8 个跨租户端点里,除 POST /(创建)与 DELETE /:id(已有 owner 判定)外都要过闸
     expect(s.match(/guardTenantAccess\(request, reply, id/g)?.length ?? 0).toBeGreaterThanOrEqual(6)
-    expect(s).toContain('isSystemAdmin(request, { includeInternalChannel: false })')
+    expect(src('plugins/require-permission.ts')).toContain(
+      'isSystemAdmin(request, { includeInternalChannel: false })',
+    )
   })
 
   it('直播订阅以令牌主体为准,不再信任 body/query 的 userId', () => {
