@@ -240,6 +240,7 @@ export function useRemoteConnection(ctx: RemoteConnectionContext) {
   // 免密协助：不登录也能连 —— 用对方屏幕上那组 8 位连接码换通道
   const connectWithCode = React.useCallback(
     (raw: string) => {
+      const prevMode = connectModeRef.current
       connectModeRef.current = 'pair'
       connectSeqRef.current += 1
       const code = normalizeRemotePairCode(raw)
@@ -248,8 +249,11 @@ export function useRemoteConnection(ctx: RemoteConnectionContext) {
         setMessage(tr('pairFormatInvalid'))
         return
       }
-      // 同一枚码的自动重连沿用已建立标记；换成新码时重新判定首次换码是否成功
-      if (lastPairCodeRef.current !== code) pairEstablishedRef.current = false
+      // 同一枚码的自动重连沿用已建立标记与重试计数；换新码或从票据模式切过来时重置
+      if (prevMode !== 'pair' || lastPairCodeRef.current !== code) {
+        pairEstablishedRef.current = false
+        retryCountRef.current = 0
+      }
       lastPairCodeRef.current = code
       teardown()
       setPhase('connecting')
