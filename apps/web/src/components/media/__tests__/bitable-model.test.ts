@@ -2311,5 +2311,19 @@ describe('bitable-model 多维表格文件模型', () => {
     expect(clearedView.rowHeight).toBeUndefined()
     expect(noteField.id).not.toBe(statusField.id)
   })
+
+  it('视图可持久化冻结首列并随复制保留、清空后移除', () => {
+    let doc = createBitableDoc('冻结首列')
+    const tableId = doc.tables[0]!.id
+    const viewId = doc.tables[0]!.views[0]!.id
+    doc = updateBitableView(doc, tableId, viewId, { freezeFirstColumn: true })
+    expect(parseBitable(serializeBitable(doc)).tables[0]!.views[0]!.freezeFirstColumn).toBe(true)
+    const copied = duplicateBitableView(doc, tableId, viewId)
+    const copiedView = copied.tables[0]!.views[1]!
+    expect(copiedView.freezeFirstColumn).toBe(true)
+    expect(copiedView.id).not.toBe(viewId)
+    const cleared = updateBitableView(doc, tableId, viewId, { freezeFirstColumn: null })
+    expect(cleared.tables[0]!.views[0]!.freezeFirstColumn).toBeUndefined()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

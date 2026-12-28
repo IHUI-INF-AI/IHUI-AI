@@ -25026,6 +25026,7 @@
       "bitableRowHeightCompact": "コンパクト",
       "bitableRowHeightMedium": "標準",
       "bitableRowHeightTall": "ゆったり",
+      "bitableFreezeFirstColumn": "先頭列を固定",
       "bitableDuplicateRecords": "選択したレコードを複製",
       "bitableDeleteRecords": "選択したレコードを削除",
       "bitableClearSelection": "選択を解除",

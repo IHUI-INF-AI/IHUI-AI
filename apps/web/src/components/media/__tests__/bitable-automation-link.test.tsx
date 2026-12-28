@@ -127,6 +127,7 @@ const MESSAGES: Record<string, string> = {
   bitableBatchApply: '应用到所选记录',
   bitableBatchApplied: '已修改 {count} 条记录',
   bitableFields: '显示字段',
+  bitableFreezeFirstColumn: '冻结首列',
   bitableRowHeight: '行高',
   bitableRowHeightCompact: '紧凑',
   bitableRowHeightMedium: '适中',
@@ -1048,5 +1049,30 @@ describe('BitableGrid 自动化与关联字段', () => {
     const view = saved.tables[0]!.views[0]!
     expect(view.hiddenFieldIds).toEqual([statusField.id])
     expect(view.rowHeight).toBe('tall')
+  })
+
+  it('网格视图支持冻结首列并随文件保存', async () => {
+    let doc = createBitableDoc('冻结首列验收')
+    const tableId = doc.tables[0]!.id
+    doc = addBitableRecord(doc, tableId)
+    const blob = new Blob([serializeBitable(doc)], { type: 'application/json' })
+    const onSaved = vi.fn()
+    render(<BitableEditPanel file={blob} name="冻结首列验收.ibase" onClose={vi.fn()} onSaved={onSaved} />)
+    expect(await screen.findByTestId('bitable-edit-panel')).toBeTruthy()
+    const freezeButton = screen.getByTestId('bitable-freeze-first-column')
+    expect(freezeButton.getAttribute('aria-pressed')).toBe('false')
+    expect(document.querySelectorAll('[data-frozen-column="true"]')).toHaveLength(0)
+    fireEvent.click(freezeButton)
+    expect(freezeButton.getAttribute('aria-pressed')).toBe('true')
+    const frozenCells = Array.from(document.querySelectorAll('[data-frozen-column="true"]'))
+    expect(frozenCells.length).toBeGreaterThanOrEqual(2)
+    for (const cell of frozenCells) {
+      expect(cell.className).toContain('sticky')
+      expect((cell as HTMLElement).style.left).toBe('4.5rem')
+    }
+    fireEvent.click(screen.getByTestId('bitable-save'))
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
+    const saved = parseBitable(await (onSaved.mock.calls[0]![0] as Blob).text())
+    expect(saved.tables[0]!.views[0]!.freezeFirstColumn).toBe(true)
   })
 })

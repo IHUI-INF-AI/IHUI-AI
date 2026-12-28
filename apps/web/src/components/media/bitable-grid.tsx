@@ -313,6 +313,11 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
     (activeView.rowHeight === 'compact' || activeView.rowHeight === 'tall')
       ? activeView.rowHeight
       : 'medium'
+  const freezeFirstFieldId =
+    activeView.type === 'grid' && activeView.freezeFirstColumn === true
+      ? displayFields[0]?.id
+      : undefined
+  const frozenColumnLeft = editable ? '4.5rem' : '2.5rem'
   const summary = summarizeBitableRecords(table, visibleRecords, doc)
   const singleSelectFields = table.fields.filter((field) => field.type === 'single_select')
   const hasCheckbox = table.fields.some((field) => field.type === 'checkbox')
@@ -1568,6 +1573,23 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
               >
                 <Eye className="mr-1 h-3.5 w-3.5" />
                 {t('bitableFields')}
+              </Button>
+            ) : null}
+            {activeView.type === 'grid' ? (
+              <Button
+                variant={freezeFirstFieldId ? 'default' : 'outline'}
+                size="sm"
+                data-testid="bitable-freeze-first-column"
+                aria-pressed={Boolean(freezeFirstFieldId)}
+                onClick={() =>
+                  patch((current) =>
+                    updateBitableView(current, table.id, activeView.id, {
+                      freezeFirstColumn: freezeFirstFieldId ? null : true,
+                    }),
+                  )
+                }
+              >
+                {t('bitableFreezeFirstColumn')}
               </Button>
             ) : null}
             <Tooltip content={t('bitableDeleteView')}>
@@ -4087,7 +4109,15 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                 {displayFields.map((field) => (
                   <th
                     key={field.id}
-                    className="min-w-[10rem] border-b border-l border-line-container px-2 py-2 text-left align-top font-medium"
+                    data-frozen-column={field.id === freezeFirstFieldId ? 'true' : undefined}
+                    style={
+                      field.id === freezeFirstFieldId ? { left: frozenColumnLeft } : undefined
+                    }
+                    className={cn(
+                      'min-w-[10rem] border-b border-l border-line-container px-2 py-2 text-left align-top font-medium',
+                      field.id === freezeFirstFieldId &&
+                        'sticky z-20 border-r border-line-container bg-muted',
+                    )}
                   >
                     {editable ? (
                       <div className="grid gap-1">
@@ -4250,9 +4280,17 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                         return (
                           <td
                             key={field.id}
+                            data-frozen-column={field.id === freezeFirstFieldId ? 'true' : undefined}
                             data-conditional-format={cellStyle ?? undefined}
+                            style={
+                              field.id === freezeFirstFieldId
+                                ? { left: frozenColumnLeft }
+                                : undefined
+                            }
                             className={cn(
                               'border-b border-l border-line-container px-2 py-1.5 align-middle',
+                              field.id === freezeFirstFieldId &&
+                                'sticky z-10 border-r border-line-container bg-background',
                               rowConditionalClass,
                               cellStyle && CONDITIONAL_STYLE_CLASSES[cellStyle],
                             )}

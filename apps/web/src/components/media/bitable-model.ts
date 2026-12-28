@@ -295,6 +295,8 @@ export interface BitableView {
   hiddenFieldIds?: string[]
   /** 网格视图行高；缺省按适中显示。 */
   rowHeight?: BitableRowHeight
+  /** 网格视图是否冻结首个数据列；缺省不冻结。 */
+  freezeFirstColumn?: boolean
 }
 
 export interface BitableViewFilter {
@@ -1815,6 +1817,7 @@ function normalizeViews(table: Pick<BitableTable, 'views' | 'fields'>): BitableV
       if (trimmed.length > 0) next.hiddenFieldIds = trimmed
     }
     if (isBitableRowHeight(view.rowHeight)) next.rowHeight = view.rowHeight
+    if (view.freezeFirstColumn === true) next.freezeFirstColumn = true
     const sorts = sanitizeBitableSortList(view.sorts, fieldIds)
     if (sorts.length >= 2) {
       next.sorts = sorts
@@ -2897,6 +2900,7 @@ export function updateBitableView(
     formConfig?: BitableFormConfig | null
     hiddenFieldIds?: string[] | null
     rowHeight?: BitableRowHeight | null
+    freezeFirstColumn?: boolean | null
   },
 ): BitableDoc {
   return mapTable(doc, tableId, (table) => {
@@ -3015,6 +3019,10 @@ export function updateBitableView(
       if (patch.rowHeight !== undefined) {
         if (isBitableRowHeight(patch.rowHeight)) next.rowHeight = patch.rowHeight
         else delete next.rowHeight
+      }
+      if (patch.freezeFirstColumn !== undefined) {
+        if (patch.freezeFirstColumn === true) next.freezeFirstColumn = true
+        else delete next.freezeFirstColumn
       }
       if (next.type === 'gantt') {
         const range = defaultGanttFields(table.fields)

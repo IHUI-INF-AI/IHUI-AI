@@ -25026,6 +25026,7 @@
       "bitableRowHeightCompact": "촘촘하게",
       "bitableRowHeightMedium": "보통",
       "bitableRowHeightTall": "넓게",
+      "bitableFreezeFirstColumn": "첫 열 고정",
       "bitableDuplicateRecords": "선택한 레코드 복제",
       "bitableDeleteRecords": "선택한 레코드 삭제",
       "bitableClearSelection": "선택 해제",
