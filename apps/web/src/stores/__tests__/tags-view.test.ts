@@ -4,7 +4,13 @@
 
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from 'vitest'
-import { useTagsViewStore } from '../tags-view'
+import {
+  TAGS_VIEW_STORAGE_KEY,
+  hydrateTagsViewStore,
+  parsePersistedTagsViewState,
+  serializeTagsViewState,
+  useTagsViewStore,
+} from '../tags-view'
 
 beforeEach(() => {
   useTagsViewStore.setState({
@@ -132,5 +138,86 @@ describe('标签最近关闭恢复', () => {
     expect(useTagsViewStore.getState().reopenLastClosed()?.path).toBe('/b')
     expect(useTagsViewStore.getState().reopenLastClosed()?.path).toBe('/a')
     expect(useTagsViewStore.getState().reopenLastClosed()).toBeNull()
+  })
+})
+
+describe('标签别名归并与会话持久化', () => {
+  it('别名深链并入已有首页标签并保留实际 routePath，回到普通首页时清理深链', () => {
+    const store = useTagsViewStore.getState()
+    store.addTag({ path: '/' })
+    store.addTag({ path: '/', routePath: '/chat', query: { conversationId: 'abc' } })
+    expect(useTagsViewStore.getState().tags).toEqual([
+      { path: '/', routePath: '/chat', query: { conversationId: 'abc' } },
+    ])
+    expect(useTagsViewStore.getState().activePath).toBe('/')
+
+    useTagsViewStore.getState().addTag({ path: '/' })
+    expect(useTagsViewStore.getState().tags).toEqual([{ path: '/' }])
+  })
+
+  it('持久化序列化只保留标签/固定/最近关闭，严格拒绝畸形存储数据', () => {
+    const store = useTagsViewStore.getState()
+    store.addTag({ path: '/models' })
+    store.addTag({ path: '/status' })
+    store.togglePin('/models')
+    store.removeTag('/status')
+    const raw = serializeTagsViewState(useTagsViewStore.getState())
+    expect(parsePersistedTagsViewState(raw)).toEqual({
+      tags: [{ path: '/models' }],
+      pinnedPaths: ['/models'],
+      recentClosed: [{ path: '/status' }],
+    })
+    expect(parsePersistedTagsViewState('{bad json')).toBeNull()
+    expect(
+      parsePersistedTagsViewState(
+        JSON.stringify({
+          v: 1,
+          tags: [
+            { path: 'https://evil.example' },
+            { path: '//evil.example' },
+            { path: '/ok', routePath: '//evil.example' },
+            { path: '/ok' },
+          ],
+          pinnedPaths: ['/ghost', '/ok'],
+          recentClosed: [{ path: 'javascript:alert(1)' }],
+        }),
+      ),
+    ).toEqual({ tags: [{ path: '/ok' }], pinnedPaths: ['/ok'], recentClosed: [] })
+  })
+
+  it('刷新后 hydrate 恢复标签、固定态与最近关闭，后续操作继续写回同一存储', () => {
+    const backing = new Map<string, string>()
+    const storage = {
+      getItem: (key: string) => backing.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        backing.set(key, value)
+      },
+    }
+    const store = useTagsViewStore.getState()
+    store.addTag({ path: '/models' })
+    store.addTag({ path: '/docs' })
+    store.addTag({ path: '/', routePath: '/chat', query: { conversationId: 'abc' } })
+    store.togglePin('/models')
+    store.removeTag('/docs')
+    storage.setItem(TAGS_VIEW_STORAGE_KEY, serializeTagsViewState(useTagsViewStore.getState()))
+
+    // 模拟新页面加载：内存 store 清空后 hydrate 恢复
+    useTagsViewStore.setState({
+      tags: [],
+      activePath: null,
+      dirtyPaths: new Set(),
+      pinnedPaths: new Set(),
+      recentClosed: [],
+    })
+    hydrateTagsViewStore(storage)
+    const restored = useTagsViewStore.getState()
+    expect(restored.tags.map((t) => t.path)).toEqual(['/models', '/'])
+    expect(restored.tags.find((t) => t.path === '/')?.routePath).toBe('/chat')
+    expect(restored.pinnedPaths.has('/models')).toBe(true)
+    expect(restored.recentClosed.map((t) => t.path)).toEqual(['/docs'])
+
+    useTagsViewStore.getState().addTag({ path: '/status' })
+    const written = parsePersistedTagsViewState(backing.get(TAGS_VIEW_STORAGE_KEY) ?? null)
+    expect(written?.tags.map((t) => t.path)).toEqual(['/models', '/', '/status'])
   })
 })

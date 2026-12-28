@@ -20,6 +20,12 @@ export interface TagItem {
    */
   title?: string
   query?: Record<string, string>
+  /**
+   * 实际路由地址（仅当标签 key 是别名归并后的规范路径时存在）。
+   * 例：/chat?conversationId=xxx 归并到「首页」标签（path='/'），
+   * routePath 保留 '/chat'，点标签仍能回到 AI 对话深链而不是丢失会话。
+   */
+  routePath?: string
 }
 
 /** 最近关闭项附带关闭前的固定状态，重开时才能回到 pinned 区而不是变成普通标签 */
@@ -73,6 +79,180 @@ function sameQuery(
   return ak.every((k) => a?.[k] === b?.[k])
 }
 
+// ── 标签会话持久化（sessionStorage，同一浏览器标签页/应用窗口刷新后不丢标签） ──
+// 仅覆盖刷新/整页跳转/多语言重载；不同浏览器标签页各自独立，不跨窗口污染。
+
+export const TAGS_VIEW_STORAGE_KEY = 'ihui.workspace.tags.v1'
+const MAX_PERSISTED_TAGS = 120
+const MAX_PERSISTED_RECENT = 10
+
+export interface TagsViewStorage {
+  getItem(key: string): string | null
+  setItem(key: string, value: string): void
+}
+
+interface PersistedTagsViewState {
+  tags: TagItem[]
+  pinnedPaths: string[]
+  recentClosed: RecentClosedTag[]
+}
+
+function cleanTagForPersist(tag: TagItem | RecentClosedTag): TagItem | RecentClosedTag {
+  const out: TagItem | RecentClosedTag = { path: tag.path }
+  if (tag.query && Object.keys(tag.query).length > 0) out.query = { ...tag.query }
+  if (tag.routePath) out.routePath = tag.routePath
+  if ((tag as RecentClosedTag).pinned === true) (out as RecentClosedTag).pinned = true
+  return out
+}
+
+export function serializeTagsViewState(
+  state: Pick<TagsViewState, 'tags' | 'pinnedPaths' | 'recentClosed'>,
+): string {
+  return JSON.stringify({
+    v: 1,
+    tags: state.tags.map(cleanTagForPersist),
+    pinnedPaths: Array.from(state.pinnedPaths),
+    recentClosed: state.recentClosed.map(cleanTagForPersist),
+  })
+}
+
+function safeStoredPath(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  // 只接受站内绝对路径；拒绝协议相对地址(//evil.example)、反斜杠与空字节，防止持久化数据被篡改后变成外跳。
+  if (
+    !value.startsWith('/') ||
+    value.startsWith('//') ||
+    value.includes('\\') ||
+    value.includes('\0')
+  ) {
+    return null
+  }
+  return value.slice(0, 2048)
+}
+
+function sanitizePersistedTag(raw: unknown, allowPinned: boolean): RecentClosedTag | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
+  const input = raw as Record<string, unknown>
+  const path = safeStoredPath(input.path)
+  if (!path) return null
+  const tag: RecentClosedTag = { path }
+  if (input.query && typeof input.query === 'object' && !Array.isArray(input.query)) {
+    const query: Record<string, string> = {}
+    for (const [key, value] of Object.entries(input.query as Record<string, unknown>)) {
+      if (typeof value !== 'string' || !key) continue
+      if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue
+      query[key.slice(0, 512)] = value.slice(0, 2048)
+      if (Object.keys(query).length >= 64) break
+    }
+    if (Object.keys(query).length > 0) tag.query = query
+  }
+  const routePath = safeStoredPath(input.routePath)
+  if (routePath) tag.routePath = routePath
+  if (allowPinned && input.pinned === true) tag.pinned = true
+  return tag
+}
+
+/** 解析并严格校验持久化状态；任何异常/脏数据返回 null，绝不影响正常启动。 */
+export function parsePersistedTagsViewState(raw: string | null): PersistedTagsViewState | null {
+  if (!raw) return null
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw)
+  } catch {
+    return null
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null
+  const input = parsed as Record<string, unknown>
+  if (input.v !== 1) return null
+  const tags: TagItem[] = []
+  const seenPaths = new Set<string>()
+  if (Array.isArray(input.tags)) {
+    for (const item of input.tags) {
+      const tag = sanitizePersistedTag(item, false)
+      if (!tag || seenPaths.has(tag.path)) continue
+      seenPaths.add(tag.path)
+      tags.push(tag)
+      if (tags.length >= MAX_PERSISTED_TAGS) break
+    }
+  }
+  const pinnedPaths: string[] = []
+  if (Array.isArray(input.pinnedPaths)) {
+    for (const value of input.pinnedPaths) {
+      if (typeof value === 'string' && seenPaths.has(value) && !pinnedPaths.includes(value)) {
+        pinnedPaths.push(value)
+      }
+    }
+  }
+  const recentByPath = new Map<string, RecentClosedTag>()
+  if (Array.isArray(input.recentClosed)) {
+    for (const item of input.recentClosed) {
+      const tag = sanitizePersistedTag(item, true)
+      if (!tag) continue
+      recentByPath.delete(tag.path)
+      recentByPath.set(tag.path, tag)
+    }
+  }
+  return {
+    tags,
+    pinnedPaths,
+    recentClosed: Array.from(recentByPath.values()).slice(-MAX_PERSISTED_RECENT),
+  }
+}
+
+function defaultStorage(): TagsViewStorage | null {
+  try {
+    if (typeof window === 'undefined' || !window.sessionStorage) return null
+    return window.sessionStorage
+  } catch {
+    return null
+  }
+}
+
+let subscribedStorage: TagsViewStorage | null = null
+
+/**
+ * 客户端挂载时调用一次：安装持久化订阅，并在 store 尚为空时恢复同一会话的标签。
+ * 页面自身路由会随后由 TagsView 的 addTag 补入并激活，不会覆盖已有关闭/固定状态。
+ */
+export function hydrateTagsViewStore(storageOverride?: TagsViewStorage): void {
+  const storage = storageOverride ?? defaultStorage()
+  if (!storage) return
+  if (subscribedStorage !== storage) {
+    subscribedStorage = storage
+    useTagsViewStore.subscribe((state, prev) => {
+      if (
+        state.tags === prev.tags &&
+        state.pinnedPaths === prev.pinnedPaths &&
+        state.recentClosed === prev.recentClosed
+      ) {
+        return
+      }
+      try {
+        storage.setItem(TAGS_VIEW_STORAGE_KEY, serializeTagsViewState(state))
+      } catch {
+        /* 隐私模式/配额满时静默降级为内存态，不影响标签栏使用 */
+      }
+    })
+  }
+  const current = useTagsViewStore.getState()
+  if (current.tags.length > 0) return
+  let raw: string | null = null
+  try {
+    raw = storage.getItem(TAGS_VIEW_STORAGE_KEY)
+  } catch {
+    return
+  }
+  const restored = parsePersistedTagsViewState(raw)
+  if (!restored) return
+  useTagsViewStore.setState({
+    tags: restored.tags,
+    pinnedPaths: new Set(restored.pinnedPaths),
+    recentClosed: restored.recentClosed,
+    activePath: null,
+    dirtyPaths: new Set<string>(),
+  })
+}
+
 export const useTagsViewStore = create<TagsViewState>((set, get) => ({
   tags: [],
   activePath: null,
@@ -81,15 +261,28 @@ export const useTagsViewStore = create<TagsViewState>((set, get) => ({
   recentClosed: [],
   addTag: (tag) =>
     set((s) => {
+      const nextRoutePath = tag.routePath
+      const makeTag = (): TagItem => {
+        const next: TagItem = { path: tag.path }
+        if (tag.query !== undefined) next.query = tag.query
+        if (nextRoutePath) next.routePath = nextRoutePath
+        return next
+      }
       const index = s.tags.findIndex((t) => t.path === tag.path)
-      if (index === -1) return { tags: [...s.tags, tag], activePath: tag.path }
+      if (index === -1) return { tags: [...s.tags, makeTag()], activePath: tag.path }
       const existing = s.tags[index]!
-      // 同路径只换查询参数(如 /assets?tab=...、/chat?conversationId=...)时,
-      // 旧实现直接 return 只改 activePath,标签 href 永远停在第一次的 query,
-      // 点回该标签会跳回旧状态。这里同步刷新 query,其余字段与顺序不动。
-      if (sameQuery(existing.query, tag.query)) return { activePath: tag.path }
+      // 同路径只换查询参数(如 /assets?tab=...、/chat?conversationId=...)或别名入口
+      // (如 /chat 归并回「首页」)时,同步刷新 query 与 routePath,其余字段与顺序不动。
+      if (sameQuery(existing.query, tag.query) && existing.routePath === nextRoutePath) {
+        return { activePath: tag.path }
+      }
+      const updated: TagItem = { ...existing }
+      if (tag.query !== undefined) updated.query = tag.query
+      else delete updated.query
+      if (nextRoutePath) updated.routePath = nextRoutePath
+      else delete updated.routePath
       const tags = s.tags.slice()
-      tags[index] = { ...existing, query: tag.query }
+      tags[index] = updated
       return { tags, activePath: tag.path }
     }),
   removeTag: (path) =>

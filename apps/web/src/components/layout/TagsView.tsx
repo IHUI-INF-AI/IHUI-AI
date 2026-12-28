@@ -20,7 +20,7 @@ import { MENU_ITEM_CLASS } from '@/lib/menu-item'
 
 import { useNavigateWithProgress } from '@/stores/navigation'
 import { useIsoLayoutEffect } from '@/hooks/use-iso-layout-effect'
-import { useTagsViewStore, type TagItem } from '@/stores/tags-view'
+import { hydrateTagsViewStore, useTagsViewStore, type TagItem } from '@/stores/tags-view'
 import { useWorkPanelStore } from '@/stores/work-panel'
 import { destroyDockedBrowser, onDockedBrowserTabs } from '@/lib/tauri-bridge'
 import { DESKTOP_COMMANDS } from '@/lib/desktop-commands'
@@ -29,7 +29,7 @@ import { safeDecodeURIComponent } from '@ihui/shared/utils/safe-decode-uri'
 import { Dropdown, type DropdownItem } from '@/components/feedback'
 // 2026-12-04 修(报告 P1-26):顶栏纯图标按钮补悬停文字,不再只能靠猜
 import { Tooltip } from '@/components/feedback'
-import { resolvePathLabelSpec } from '@/lib/path-labels'
+import { canonicalTagPath, resolvePathLabelSpec } from '@/lib/path-labels'
 import { PAGE_TAB_STRIP_MARKER } from '@/lib/workspace-tag-bar'
 import { TOPBAR_BTN_BASE } from '@/lib/nav-styles'
 
@@ -69,10 +69,11 @@ function buildQuery(search: URLSearchParams | null): Record<string, string> | un
 }
 
 function buildHref(tag: TagItem): string {
-  if (!tag.query) return tag.path
+  const path = tag.routePath ?? tag.path
+  if (!tag.query) return path
   const sp = new URLSearchParams(tag.query)
   const qs = sp.toString()
-  return qs ? `${tag.path}?${qs}` : tag.path
+  return qs ? `${path}?${qs}` : path
 }
 
 /**
@@ -81,13 +82,13 @@ function buildHref(tag: TagItem): string {
  * 给它们追加该页路径末段的短标识(如 quickstart / 42);只有一个实例时保持原标题不变。
  */
 function duplicateTagSuffixes(tags: readonly TagItem[]): Map<string, string> {
-  const identityOf = (path: string) => {
-    const spec = resolvePathLabelSpec(path)
-    return spec ? `${spec.ns}.${spec.key}` : `path:${path}`
+  const identityOf = (tag: TagItem) => {
+    const spec = resolvePathLabelSpec(tag.path, tag.query)
+    return spec ? `${spec.ns}.${spec.key}` : `path:${tag.path}`
   }
   const groups = new Map<string, TagItem[]>()
   for (const tag of tags) {
-    const id = identityOf(tag.path)
+    const id = identityOf(tag)
     const list = groups.get(id)
     if (list) list.push(tag)
     else groups.set(id, [tag])
@@ -260,7 +261,7 @@ export const TagsViewChevronButton = React.memo(function TagsViewChevronButton()
           variant="bare"
           size="icon-lg"
           type="button"
-          className={cn(TOPBAR_BTN_BASE, 'dark:bg-shell-panel max-[639px]:hidden')}
+          className={cn(TOPBAR_BTN_BASE, 'dark:bg-shell-panel')}
           aria-label={tCommon('moreActions')}
         >
           <ChevronDown className="h-4 w-4" />
@@ -466,6 +467,12 @@ export function TagsView() {
     closeBrowserTagRef.current()
   }
 
+  // 标签页在刷新/整页跳转/语言切换后保留：客户端挂载先恢复同会话标签，再补入当前路由。
+  // 声明在路由 addTag 之前，保证 layout effect 执行顺序为“恢复 → 增补当前页”，首帧不跳。
+  useIsoLayoutEffect(() => {
+    hydrateTagsViewStore()
+  }, [])
+
   // 路由切换:把当前 path 加入标签栏(只存 path+query,标题由渲染时派生)
   //
   // 2026-10-16 CLS 修复(实测:@1280px /checkin 量到 value=0.10094@2502ms,
@@ -477,8 +484,10 @@ export function TagsView() {
   // GlobalTopBar 对该组件是直连导入(非 lazy),所以「pre-paint 就绪」成立,不存在 Suspense 兜底延后。
   useIsoLayoutEffect(() => {
     if (!pathname) return
+    const canonicalPath = canonicalTagPath(pathname)
     addTag({
-      path: pathname,
+      path: canonicalPath,
+      routePath: canonicalPath !== pathname ? pathname : undefined,
       query: buildQuery(searchParams),
     })
   }, [pathname, searchParams, addTag])
@@ -489,8 +498,13 @@ export function TagsView() {
   const goAfterClose = React.useCallback(
     (nextPath: string | null) => {
       const target = nextPath ?? '/'
-      if (pathname && target === pathname) {
-        addTag({ path: pathname, query: buildQuery(searchParams) })
+      const currentCanonical = pathname ? canonicalTagPath(pathname) : null
+      if (pathname && currentCanonical === target) {
+        addTag({
+          path: currentCanonical,
+          routePath: currentCanonical !== pathname ? pathname : undefined,
+          query: buildQuery(searchParams),
+        })
         return
       }
       // 相邻标签可能带查询参数(如 /chat?conversationId=...、/assets?tab=...);
@@ -687,6 +701,13 @@ export function TagsView() {
         ctxReturnFocusRef.current?.focus()
         return
       }
+      if (e.key === 'Tab') {
+        // Tab 不允许焦点留在菜单外而菜单还开着：关闭菜单并把焦点还回触发标签，
+        // 随后浏览器默认 Tab 导航从标签继续向后走。
+        setCtxMenu(null)
+        ctxReturnFocusRef.current?.focus()
+        return
+      }
       if (!menu || !menu.contains(document.activeElement)) return
       const list = items()
       if (list.length === 0) return
@@ -718,6 +739,10 @@ export function TagsView() {
     ctxReturnFocusRef.current = e.currentTarget as HTMLElement
     setCtxMenu({ x: e.clientX, y: e.clientY, path })
   }
+  // 被右键的标签若通过快捷键/其他入口先被关闭，菜单随标签一起卸载，避免对幽灵标签操作。
+  React.useEffect(() => {
+    if (ctxMenu && !tags.some((tag) => tag.path === ctxMenu.path)) setCtxMenu(null)
+  }, [ctxMenu, tags])
 
   const confirmDialogRef = React.useRef<HTMLDivElement>(null)
   const confirmReturnFocusRef = React.useRef<HTMLElement | null>(null)
@@ -910,6 +935,16 @@ export function TagsView() {
                   onDrop={(e) => onDrop(e, index)}
                   onDragEnd={onDragEnd}
                   onContextMenu={(e) => handleContextMenu(e, tag.path)}
+                  onMouseDown={(e) => {
+                    // 中键按下禁止浏览器自动滚动/默认新标签行为；中键抬起(auxclick)关闭该标签
+                    if (e.button === 1) e.preventDefault()
+                  }}
+                  onAuxClick={(e) => {
+                    if (e.button !== 1) return
+                    e.preventDefault()
+                    e.stopPropagation()
+                    requestClose(tag.path)
+                  }}
                   // 点任何路由页签都先把停靠浏览器收起(只收面板不销毁标签,点「浏览器」页签即恢复)。
                   // 同时打"用户主动收起"标记,否则 2.5 秒对账轮询会把面板重新弹开。
                   onClick={() => {
@@ -964,7 +999,11 @@ export function TagsView() {
                   {/* 标签纯文字(2026-12-09 用户定案):不再显示 Pin 图钉或路由图标,只保留文字。 */}
                   {/* 性能修复:TagLabel 子组件内部根据 path 解析到的 ns 只调用 1 次 useTranslations,
                   而非顶层 22 个 translator 全量初始化。React.memo 浅比较 path 避免无关重渲染。 */}
-                  <TagLabel path={tag.path} suffix={duplicateSuffixes.get(tag.path)} />
+                  <TagLabel
+                    path={tag.path}
+                    query={tag.query}
+                    suffix={duplicateSuffixes.get(tag.path)}
+                  />
                   {/* Feature 5: 未保存指示点 - 文字左侧小圆点,使用 amber-500 与项目主色区分 */}
                   {isDirty && (
                     <span
@@ -1107,7 +1146,9 @@ export function TagsView() {
         <div
           role="presentation"
           className="fixed inset-0 z-popover flex items-center justify-center bg-background/50 p-4"
-          onClick={() => setConfirmClose(null)}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setConfirmClose(null)
+          }}
         >
           <div
             ref={confirmDialogRef}
@@ -1117,7 +1158,6 @@ export function TagsView() {
             aria-describedby="tagsview-close-confirm-desc"
             data-testid="tagsview-close-confirm"
             className="w-full max-w-sm rounded-md border border-line-container bg-popover p-4 text-popover-foreground shadow-elevation-md"
-            onClick={(e) => e.stopPropagation()}
           >
             <h2 id="tagsview-close-confirm-title" className="section-title-sm">
               {confirmClose.kind === 'single'
@@ -1175,8 +1215,16 @@ export function TagsView() {
  * - React.memo 浅比较 path prop,TagsView 父组件无关重渲染时本组件不重渲染
  * - 语言切换时 NextIntlClientProvider context 变化,本组件自动重渲染重新翻译
  */
-const TagLabel = React.memo(function TagLabel({ path, suffix }: { path: string; suffix?: string }) {
-  const spec = resolvePathLabelSpec(path)
+const TagLabel = React.memo(function TagLabel({
+  path,
+  query,
+  suffix,
+}: {
+  path: string
+  query?: Record<string, string>
+  suffix?: string
+}) {
+  const spec = resolvePathLabelSpec(path, query)
   // 标签名唯一走 i18n spec:任何语言下都按词条翻译,不再有中文硬编码旁路。
   // spec 为 null 时也必须无条件调用 useTranslations(React hook 规则)
   const t = useTranslations(spec?.ns ?? 'common')

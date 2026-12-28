@@ -16,7 +16,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, it, expect } from 'vitest'
-import { __ALL_PATH_LABEL_MAP, resolvePathLabelSpec } from '../path-labels'
+import { __ALL_PATH_LABEL_MAP, canonicalTagPath, resolvePathLabelSpec } from '../path-labels'
 
 describe('resolvePathLabelSpec i18n 路由前缀剥离', () => {
   it('根路径 / 命中 nav.home(回归)', () => {
@@ -509,5 +509,43 @@ describe('后台页签专属页与前台无标签页(2026-12-24 体检整改第 
       if (!resolvePathLabelSpec(route)) missing.push(route)
     }
     expect(missing).toEqual([])
+  })
+})
+
+describe('查询态标签与入口别名统一（2026-12-28 深挖修复）', () => {
+  it('/following?tab=followers 复用侧栏入口词条显示“粉丝”，不被 /following 的关注态串页', () => {
+    expect(resolvePathLabelSpec('/following', { tab: 'followers' })).toEqual({
+      ns: 'nav',
+      key: 'userFans',
+    })
+    expect(resolvePathLabelSpec('/en/following', new URLSearchParams('tab=followers'))).toEqual({
+      ns: 'nav',
+      key: 'userFans',
+    })
+    expect(resolvePathLabelSpec('/following', { tab: 'following' })).toEqual({
+      ns: 'nav',
+      key: 'following',
+    })
+    expect(resolvePathLabelSpec('/following')).toEqual({ ns: 'nav', key: 'following' })
+  })
+
+  it('直接传带查询串的 href 同样按查询态精确解析（兼容导航清单审计调用）', () => {
+    expect(resolvePathLabelSpec('/following?tab=followers')).toEqual({
+      ns: 'nav',
+      key: 'userFans',
+    })
+    expect(resolvePathLabelSpec('/en/following?tab=followers')).toEqual({
+      ns: 'nav',
+      key: 'userFans',
+    })
+  })
+
+  it('canonicalTagPath 将 /chat 与 /m/master 别名归并，普通页面与多语言路径保持原样', () => {
+    expect(canonicalTagPath('/chat')).toBe('/')
+    expect(canonicalTagPath('/m/master')).toBe('/master')
+    expect(canonicalTagPath('/')).toBe('/')
+    expect(canonicalTagPath('/master')).toBe('/master')
+    expect(canonicalTagPath('/docs')).toBe('/docs')
+    expect(canonicalTagPath('/en/docs')).toBe('/en/docs')
   })
 })

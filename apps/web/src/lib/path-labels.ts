@@ -64,20 +64,63 @@ function stripI18nPrefix(pathname: string): string {
   return pathname
 }
 
+/** 带查询参数的页面身份：同一 path 的不同查询态可能是完全不同的页面（如 /following?tab=followers 是「粉丝」）。 */
+interface QueryPathLabelEntry {
+  path: string
+  query: Record<string, string>
+  spec: PathLabelSpec
+}
+
+/**
+ * 复用导航清单里的带 ? 入口作为查询态标签规格唯一来源，避免手写第二份映射。
+ * 例：sidebar 的 { href: '/following?tab=followers', labelKey: 'userFans' } →
+ * 打开 /following?tab=followers 时标签显示「粉丝」，而 /following 仍是「关注」。
+ */
+const QUERY_PATH_LABEL_ENTRIES: QueryPathLabelEntry[] = []
+
+function splitQueryHref(href: string): { path: string; query: Record<string, string> } | null {
+  const queryIndex = href.indexOf('?')
+  if (queryIndex < 0) return null
+  const path = href.slice(0, queryIndex)
+  const query: Record<string, string> = {}
+  new URLSearchParams(href.slice(queryIndex + 1)).forEach((value, key) => {
+    query[key] = value
+  })
+  return Object.keys(query).length > 0 ? { path, query } : null
+}
+
+function registerQueryNavEntry(href: string, spec: PathLabelSpec): boolean {
+  const parsed = splitQueryHref(href)
+  if (!parsed) return false
+  const exists = QUERY_PATH_LABEL_ENTRIES.some(
+    (entry) =>
+      entry.path === parsed.path &&
+      entry.spec.ns === spec.ns &&
+      entry.spec.key === spec.key &&
+      Object.entries(parsed.query).every(([key, value]) => entry.query[key] === value) &&
+      Object.keys(entry.query).length === Object.keys(parsed.query).length,
+  )
+  if (!exists) QUERY_PATH_LABEL_ENTRIES.push({ ...parsed, spec })
+  return true
+}
+
 /** 主侧边栏路由 → ns='nav',key=labelKey
  *
  * 2026-12-07:排除 `adminOnly` 项。统一侧栏把部分 admin 路由也塞进 FLAT_NAV_ITEMS,
  * 它们排在 ADMIN_ENTRIES 之前会用 `dashboard` 等占位键遮蔽真正的 admin 标签
  * (如 /admin/system/login-logs 被显示成「仪表盘」)。admin 路由统一由 ADMIN_ENTRIES 负责。
+ * 带 ? 的入口不进 path 表，转登记到 QUERY_PATH_LABEL_ENTRIES 按 pathname + query 精确匹配。
  */
-const NAV_ENTRIES: PathLabelEntry[] = FLAT_NAV_ITEMS.filter(
-  // path resolver 只接收 usePathname()（不含查询串），带 ? 的菜单项不能作为路径标签键；
-  // 例：/following?tab=followers 是 sidebar 的“我的粉丝”入口，/following 自身另有 nav.following 规格。
-  (item) => !item.adminOnly && !item.href.includes('?'),
-).map((item) => ({
-  href: item.href,
-  spec: { ns: 'nav', key: item.labelKey },
-}))
+const NAV_ENTRIES: PathLabelEntry[] = (() => {
+  const entries: PathLabelEntry[] = []
+  for (const item of FLAT_NAV_ITEMS) {
+    if (item.adminOnly) continue
+    const spec: PathLabelSpec = { ns: 'nav', key: item.labelKey }
+    if (registerQueryNavEntry(item.href, spec)) continue
+    entries.push({ href: item.href, spec })
+  }
+  return entries
+})()
 
 /**
  * 后台导航路由 → ns='nav',key=labelKey(单一来源 = ADMIN_NAV_GROUPS 分组表)
@@ -94,23 +137,22 @@ const ADMIN_ENTRIES: PathLabelEntry[] = (() => {
   // 旧扁平表 ADMIN_NAV 已并入分组表并删除,后台路由只认这一份来源。
   for (const group of ADMIN_NAV_GROUPS) {
     for (const item of group.items) {
+      const spec: PathLabelSpec = { ns: 'nav', key: item.labelKey }
+      if (registerQueryNavEntry(item.href, spec)) continue
       if (seen.has(item.href)) continue
       seen.add(item.href)
-      entries.push({
-        href: item.href,
-        spec: { ns: 'nav', key: item.labelKey },
-      })
+      entries.push({ href: item.href, spec })
     }
   }
   // 侧栏管理域还有几枚直接写在 ADMIN_ITEMS 的静态页(数据统计、成员、AI 学院等),
   // 两张后台表都不含它们;不补的话标签栏会掉进 /admin 前缀或英文兜底。
   for (const item of FLAT_NAV_ITEMS) {
-    if (!item.adminOnly || seen.has(item.href)) continue
+    if (!item.adminOnly) continue
+    const spec: PathLabelSpec = { ns: 'nav', key: item.labelKey }
+    if (registerQueryNavEntry(item.href, spec)) continue
+    if (seen.has(item.href)) continue
     seen.add(item.href)
-    entries.push({
-      href: item.href,
-      spec: { ns: 'nav', key: item.labelKey },
-    })
+    entries.push({ href: item.href, spec })
   }
   return entries
 })()
@@ -175,7 +217,10 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/community/circles/post', spec: { ns: 'circlePostPage', key: 'cardTitle' } },
   { href: '/distribution/commission', spec: { ns: 'distribution', key: 'commissionTitle' } },
   { href: '/distribution/team', spec: { ns: 'distribution', key: 'teamTitle' } },
-  { href: '/distribution/team/[id]', spec: { ns: 'tagsview', key: 'titles.distributionTeamDetail' } },
+  {
+    href: '/distribution/team/[id]',
+    spec: { ns: 'tagsview', key: 'titles.distributionTeamDetail' },
+  },
   { href: '/docs', spec: { ns: 'nav', key: 'docs' } },
   { href: '/edu', spec: { ns: 'eduHub', key: 'title' } },
   { href: '/feature-center/agents', spec: { ns: 'featureCenter.agents', key: 'title' } },
@@ -205,10 +250,19 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/activities/[slug]', spec: { ns: 'tagsview', key: 'titles.activityDetail' } },
   { href: '/admin/crew/[id]', spec: { ns: 'admin', key: 'title' } },
   { href: '/admin/distribution/rules', spec: { ns: 'distribution', key: 'adminRules.pageTitle' } },
-  { href: '/admin/distribution/settlements', spec: { ns: 'admin', key: 'distributionSettlementsPage.title' } },
-  { href: '/admin/i18n-dashboard/missing', spec: { ns: 'admin', key: 'i18nDashboard.missingTitle' } },
+  {
+    href: '/admin/distribution/settlements',
+    spec: { ns: 'admin', key: 'distributionSettlementsPage.title' },
+  },
+  {
+    href: '/admin/i18n-dashboard/missing',
+    spec: { ns: 'admin', key: 'i18nDashboard.missingTitle' },
+  },
   { href: '/admin/member/companies', spec: { ns: 'admin', key: 'member.companiesTitle' } },
-  { href: '/admin/member/company-types', spec: { ns: 'tagsview', key: 'titles.memberCompanyTypes' } },
+  {
+    href: '/admin/member/company-types',
+    spec: { ns: 'tagsview', key: 'titles.memberCompanyTypes' },
+  },
   { href: '/admin/member/departments', spec: { ns: 'admin', key: 'userDeptPage.title' } },
   { href: '/admin/member/unaudited', spec: { ns: 'admin', key: 'unauditedPage.title' } },
   { href: '/admin/members/levels', spec: { ns: 'admin', key: 'membersLevels.title' } },
@@ -216,7 +270,10 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/admin/point/rules', spec: { ns: 'adminWorkspace', key: 'pointRules' } },
   { href: '/admin/relay/overview', spec: { ns: 'admin', key: 'relayOverviewPage.title' } },
   { href: '/admin/resources/categories', spec: { ns: 'admin', key: 'resources.categoriesTitle' } },
-  { href: '/admin/resources/product-categories', spec: { ns: 'admin', key: 'resources.categoryTreeTitle' } },
+  {
+    href: '/admin/resources/product-categories',
+    spec: { ns: 'admin', key: 'resources.categoryTreeTitle' },
+  },
   { href: '/admin/theme/edit/[id]', spec: { ns: 'admin', key: 'themeEdit' } },
   { href: '/admin/unauthorized', spec: { ns: 'admin', key: 'unauthorized' } },
   { href: '/agent-plan', spec: { ns: 'agentPlan', key: 'title' } },
@@ -244,34 +301,70 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/compare', spec: { ns: 'compare', key: 'title' } },
   { href: '/compare/ihui-vs-autogen', spec: { ns: 'tagsview', key: 'titles.compareVsAutogen' } },
   { href: '/compare/ihui-vs-bolt-new', spec: { ns: 'tagsview', key: 'titles.compareVsBoltNew' } },
-  { href: '/compare/ihui-vs-claude-code', spec: { ns: 'tagsview', key: 'titles.compareVsClaudeCode' } },
-  { href: '/compare/ihui-vs-copilot-studio', spec: { ns: 'tagsview', key: 'titles.compareVsCopilotStudio' } },
+  {
+    href: '/compare/ihui-vs-claude-code',
+    spec: { ns: 'tagsview', key: 'titles.compareVsClaudeCode' },
+  },
+  {
+    href: '/compare/ihui-vs-copilot-studio',
+    spec: { ns: 'tagsview', key: 'titles.compareVsCopilotStudio' },
+  },
   { href: '/compare/ihui-vs-crewai', spec: { ns: 'tagsview', key: 'titles.compareVsCrewai' } },
   { href: '/compare/ihui-vs-cursor', spec: { ns: 'tagsview', key: 'titles.compareVsCursor' } },
-  { href: '/compare/ihui-vs-deepseek-platform', spec: { ns: 'tagsview', key: 'titles.compareVsDeepseekPlatform' } },
+  {
+    href: '/compare/ihui-vs-deepseek-platform',
+    spec: { ns: 'tagsview', key: 'titles.compareVsDeepseekPlatform' },
+  },
   { href: '/compare/ihui-vs-devin', spec: { ns: 'tagsview', key: 'titles.compareVsDevin' } },
   { href: '/compare/ihui-vs-dify', spec: { ns: 'tagsview', key: 'titles.compareVsDify' } },
   { href: '/compare/ihui-vs-doubao', spec: { ns: 'tagsview', key: 'titles.compareVsDoubao' } },
   { href: '/compare/ihui-vs-ernie', spec: { ns: 'tagsview', key: 'titles.compareVsErnie' } },
   { href: '/compare/ihui-vs-fastgpt', spec: { ns: 'tagsview', key: 'titles.compareVsFastgpt' } },
   { href: '/compare/ihui-vs-flowise', spec: { ns: 'tagsview', key: 'titles.compareVsFlowise' } },
-  { href: '/compare/ihui-vs-github-copilot', spec: { ns: 'tagsview', key: 'titles.compareVsGithubCopilot' } },
-  { href: '/compare/ihui-vs-kimi-platform', spec: { ns: 'tagsview', key: 'titles.compareVsKimiPlatform' } },
-  { href: '/compare/ihui-vs-langchain', spec: { ns: 'tagsview', key: 'titles.compareVsLangchain' } },
-  { href: '/compare/ihui-vs-llamaindex', spec: { ns: 'tagsview', key: 'titles.compareVsLlamaindex' } },
+  {
+    href: '/compare/ihui-vs-github-copilot',
+    spec: { ns: 'tagsview', key: 'titles.compareVsGithubCopilot' },
+  },
+  {
+    href: '/compare/ihui-vs-kimi-platform',
+    spec: { ns: 'tagsview', key: 'titles.compareVsKimiPlatform' },
+  },
+  {
+    href: '/compare/ihui-vs-langchain',
+    spec: { ns: 'tagsview', key: 'titles.compareVsLangchain' },
+  },
+  {
+    href: '/compare/ihui-vs-llamaindex',
+    spec: { ns: 'tagsview', key: 'titles.compareVsLlamaindex' },
+  },
   { href: '/compare/ihui-vs-lovable', spec: { ns: 'tagsview', key: 'titles.compareVsLovable' } },
   { href: '/compare/ihui-vs-make', spec: { ns: 'tagsview', key: 'titles.compareVsMake' } },
   { href: '/compare/ihui-vs-manus', spec: { ns: 'tagsview', key: 'titles.compareVsManus' } },
   { href: '/compare/ihui-vs-minimax', spec: { ns: 'tagsview', key: 'titles.compareVsMinimax' } },
-  { href: '/compare/ihui-vs-openai-agent', spec: { ns: 'tagsview', key: 'titles.compareVsOpenaiAgent' } },
-  { href: '/compare/ihui-vs-qwen-platform', spec: { ns: 'tagsview', key: 'titles.compareVsQwenPlatform' } },
-  { href: '/compare/ihui-vs-relevance-ai', spec: { ns: 'tagsview', key: 'titles.compareVsRelevanceAi' } },
-  { href: '/compare/ihui-vs-replit-agent', spec: { ns: 'tagsview', key: 'titles.compareVsReplitAgent' } },
+  {
+    href: '/compare/ihui-vs-openai-agent',
+    spec: { ns: 'tagsview', key: 'titles.compareVsOpenaiAgent' },
+  },
+  {
+    href: '/compare/ihui-vs-qwen-platform',
+    spec: { ns: 'tagsview', key: 'titles.compareVsQwenPlatform' },
+  },
+  {
+    href: '/compare/ihui-vs-relevance-ai',
+    spec: { ns: 'tagsview', key: 'titles.compareVsRelevanceAi' },
+  },
+  {
+    href: '/compare/ihui-vs-replit-agent',
+    spec: { ns: 'tagsview', key: 'titles.compareVsReplitAgent' },
+  },
   { href: '/compare/ihui-vs-spark', spec: { ns: 'tagsview', key: 'titles.compareVsSpark' } },
   { href: '/compare/ihui-vs-stack-ai', spec: { ns: 'tagsview', key: 'titles.compareVsStackAi' } },
   { href: '/compare/ihui-vs-typebot', spec: { ns: 'tagsview', key: 'titles.compareVsTypebot' } },
   { href: '/compare/ihui-vs-v0-dev', spec: { ns: 'tagsview', key: 'titles.compareVsV0Dev' } },
-  { href: '/compare/ihui-vs-voiceflow', spec: { ns: 'tagsview', key: 'titles.compareVsVoiceflow' } },
+  {
+    href: '/compare/ihui-vs-voiceflow',
+    spec: { ns: 'tagsview', key: 'titles.compareVsVoiceflow' },
+  },
   { href: '/compare/ihui-vs-windsurf', spec: { ns: 'tagsview', key: 'titles.compareVsWindsurf' } },
   { href: '/compare/ihui-vs-wordware', spec: { ns: 'tagsview', key: 'titles.compareVsWordware' } },
   { href: '/compare/ihui-vs-zapier-ai', spec: { ns: 'tagsview', key: 'titles.compareVsZapierAi' } },
@@ -380,16 +473,37 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/use-cases/ai-edu', spec: { ns: 'tagsview', key: 'titles.useCaseAiEdu' } },
   { href: '/use-cases/ai-marketing', spec: { ns: 'tagsview', key: 'titles.useCaseAiMarketing' } },
   { href: '/use-cases/ai-research', spec: { ns: 'tagsview', key: 'titles.useCaseAiResearch' } },
-  { href: '/use-cases/ai-translation', spec: { ns: 'tagsview', key: 'titles.useCaseAiTranslation' } },
-  { href: '/use-cases/code-assistant', spec: { ns: 'tagsview', key: 'titles.useCaseCodeAssistant' } },
-  { href: '/use-cases/content-generation', spec: { ns: 'tagsview', key: 'titles.useCaseContentGeneration' } },
-  { href: '/use-cases/customer-support', spec: { ns: 'tagsview', key: 'titles.useCaseCustomerSupport' } },
+  {
+    href: '/use-cases/ai-translation',
+    spec: { ns: 'tagsview', key: 'titles.useCaseAiTranslation' },
+  },
+  {
+    href: '/use-cases/code-assistant',
+    spec: { ns: 'tagsview', key: 'titles.useCaseCodeAssistant' },
+  },
+  {
+    href: '/use-cases/content-generation',
+    spec: { ns: 'tagsview', key: 'titles.useCaseContentGeneration' },
+  },
+  {
+    href: '/use-cases/customer-support',
+    spec: { ns: 'tagsview', key: 'titles.useCaseCustomerSupport' },
+  },
   { href: '/use-cases/data-analysis', spec: { ns: 'tagsview', key: 'titles.useCaseDataAnalysis' } },
   { href: '/use-cases/hr-recruiting', spec: { ns: 'tagsview', key: 'titles.useCaseHrRecruiting' } },
   { href: '/use-cases/it-ops', spec: { ns: 'tagsview', key: 'titles.useCaseItOps' } },
-  { href: '/use-cases/knowledge-base', spec: { ns: 'tagsview', key: 'titles.useCaseKnowledgeBase' } },
-  { href: '/use-cases/market-analysis', spec: { ns: 'tagsview', key: 'titles.useCaseMarketAnalysis' } },
-  { href: '/use-cases/product-analysis', spec: { ns: 'tagsview', key: 'titles.useCaseProductAnalysis' } },
+  {
+    href: '/use-cases/knowledge-base',
+    spec: { ns: 'tagsview', key: 'titles.useCaseKnowledgeBase' },
+  },
+  {
+    href: '/use-cases/market-analysis',
+    spec: { ns: 'tagsview', key: 'titles.useCaseMarketAnalysis' },
+  },
+  {
+    href: '/use-cases/product-analysis',
+    spec: { ns: 'tagsview', key: 'titles.useCaseProductAnalysis' },
+  },
   { href: '/use-cases/sales', spec: { ns: 'tagsview', key: 'titles.useCaseSales' } },
   { href: '/user/[id]', spec: { ns: 'user', key: 'profile.title' } },
   { href: '/user/qr-code', spec: { ns: 'qrCode', key: 'title' } },
@@ -465,14 +579,20 @@ const FRONT_SUBPAGE_LABELS: PathLabelEntry[] = [
   { href: '/admin/members', spec: { ns: 'tagsview', key: 'titles.membersAdmin' } },
   { href: '/admin/relay/enterprise', spec: { ns: 'tagsview', key: 'titles.adminRelayEnterprise' } },
   { href: '/admin/edu/learn/records', spec: { ns: 'tagsview', key: 'titles.adminLearnRecords' } },
-  { href: '/edu/edu-management/scheduling', spec: { ns: 'tagsview', key: 'titles.smartScheduling' } },
+  {
+    href: '/edu/edu-management/scheduling',
+    spec: { ns: 'tagsview', key: 'titles.smartScheduling' },
+  },
   { href: '/edu/schedule', spec: { ns: 'tagsview', key: 'titles.eduSchedule' } },
   { href: '/developer/settings', spec: { ns: 'tagsview', key: 'titles.developerSettings' } },
   { href: '/knowledge-rag', spec: { ns: 'tagsview', key: 'titles.knowledgeRagList' } },
   { href: '/member/history', spec: { ns: 'tagsview', key: 'titles.memberHistory' } },
 
   // 2026-12-28 标签栏全量审计补齐:精确指向页面自身标题/独立词条,避免与同名页面混淆。
-  { href: '/admin/edu/learn/community', spec: { ns: 'tagsview', key: 'titles.adminLearnCommunity' } },
+  {
+    href: '/admin/edu/learn/community',
+    spec: { ns: 'tagsview', key: 'titles.adminLearnCommunity' },
+  },
   { href: '/admin/gen-ui/ai', spec: { ns: 'tagsview', key: 'titles.adminGenUiAi' } },
   { href: '/admin/news/categories', spec: { ns: 'tagsview', key: 'titles.newsCategoriesAdmin' } },
   { href: '/feature-center/documents', spec: { ns: 'featureCenter.documents', key: 'title' } },
@@ -533,17 +653,32 @@ const FRONT_SUBPAGE_LABELS: PathLabelEntry[] = [
   { href: '/assets/recharge/success', spec: { ns: 'tagsview', key: 'titles.rechargeSuccess' } },
   { href: '/business-card/edit', spec: { ns: 'businessCardEditPage', key: 'editTitle' } },
   { href: '/business-card/share/[id]', spec: { ns: 'tagsview', key: 'titles.businessCardShare' } },
-  { href: '/admin/demand-audit/[id]', spec: { ns: 'tagsview', key: 'titles.adminDemandAuditDetail' } },
+  {
+    href: '/admin/demand-audit/[id]',
+    spec: { ns: 'tagsview', key: 'titles.adminDemandAuditDetail' },
+  },
   { href: '/admin/edu/student/detail', spec: { ns: 'tagsview', key: 'titles.adminStudentDetail' } },
   { href: '/admin/edu/teacher/detail', spec: { ns: 'tagsview', key: 'titles.adminTeacherDetail' } },
   { href: '/admin/gen/[specId]', spec: { ns: 'tagsview', key: 'titles.adminGenSpecDetail' } },
-  { href: '/admin/saas/[slug]/backups', spec: { ns: 'tagsview', key: 'titles.adminTenantBackups' } },
-  { href: '/app-square/authors/[userId]', spec: { ns: 'tagsview', key: 'titles.appAuthorProfile' } },
-  { href: '/community/circles/posts/[id]', spec: { ns: 'tagsview', key: 'titles.circlePostDetail' } },
+  {
+    href: '/admin/saas/[slug]/backups',
+    spec: { ns: 'tagsview', key: 'titles.adminTenantBackups' },
+  },
+  {
+    href: '/app-square/authors/[userId]',
+    spec: { ns: 'tagsview', key: 'titles.appAuthorProfile' },
+  },
+  {
+    href: '/community/circles/posts/[id]',
+    spec: { ns: 'tagsview', key: 'titles.circlePostDetail' },
+  },
   { href: '/community/plaza/[id]', spec: { ns: 'tagsview', key: 'titles.plazaDetail' } },
   { href: '/company/departments/[dept]', spec: { ns: 'tagsview', key: 'titles.departmentDetail' } },
   { href: '/edu/courses/[id]/learn', spec: { ns: 'tagsview', key: 'titles.courseLearn' } },
-  { href: '/edu/edu-management/grades/trend/[studentId]', spec: { ns: 'eduGrades', key: 'scoreTrend' } },
+  {
+    href: '/edu/edu-management/grades/trend/[studentId]',
+    spec: { ns: 'eduGrades', key: 'scoreTrend' },
+  },
   { href: '/recruitment/[id]', spec: { ns: 'tagsview', key: 'titles.jobDetail' } },
 ]
 
@@ -633,25 +768,73 @@ function pathEntryMatches(entryHref: string, normalized: string): boolean {
 }
 
 /**
+ * 标签身份别名：同一工作区页面的多个入口 URL 归并成一个标签，避免同时出现两个「首页」。
+ * 例如 /chat?conversationId=xxx 是首页工作区的深链（页面保持 URL 不跳走），
+ * 标签栏必须复用「首页」标签而不是再开一枚「首页 · chat」。
+ */
+const TAG_PATH_ALIASES: Readonly<Record<string, string>> = {
+  '/chat': '/',
+  '/m/master': '/master',
+}
+
+/** 把入口别名归并成稳定标签 key；非别名路径原样返回（保留 /en/docs 等多语言页面区分）。 */
+export function canonicalTagPath(pathname: string): string {
+  if (!pathname) return pathname
+  return TAG_PATH_ALIASES[pathname] ?? pathname
+}
+
+export type PathLabelQuery =
+  Readonly<Record<string, string | undefined>> | URLSearchParams | null | undefined
+
+function readQueryParam(query: PathLabelQuery, key: string): string | null {
+  if (!query) return null
+  if (query instanceof URLSearchParams) return query.get(key)
+  const value = (query as Record<string, string | undefined>)[key]
+  return typeof value === 'string' ? value : null
+}
+
+/**
  * 解析 pathname → 标签规格。
  *
  * 1. '/' → {ns:'nav', key:'home'}
  * 2. 先剥离 i18n 路由前缀(/en//ko//ja//zh-TW//zh-CN-)→ 复用 /docs 等非前缀版本 spec
- * 3. 精确匹配 ALL_PATH_LABEL_MAP
- * 4. 最长前缀匹配(SORTED_PATH_LABELS 中按 href 长度降序的第一条 startsWith 命中)
- * 5. 未命中返回 null(TagsView 会回退到 deriveTitle,kebab-case → Title Case)
+ * 3. 带查询参数的入口优先按 pathname + query 精确匹配（如 /following?tab=followers → nav.userFans）
+ * 4. 精确匹配 ALL_PATH_LABEL_MAP
+ * 5. 最长前缀匹配(SORTED_PATH_LABELS 中按 href 长度降序的第一条 startsWith 命中)
+ * 6. 未命中返回 null(TagsView 会回退到 deriveTitle,kebab-case → Title Case)
  */
-export function resolvePathLabelSpec(pathname: string): PathLabelSpec | null {
+export function resolvePathLabelSpec(
+  pathname: string,
+  query?: PathLabelQuery,
+): PathLabelSpec | null {
   if (!pathname || pathname === '/') return { ns: 'nav', key: 'home' }
+
+  // 兼容直接传带 ? 的 href（导航清单审计/旧调用点）：路径与查询串拆开分别参与匹配。
+  const queryIndex = pathname.indexOf('?')
+  const pathnameOnly = queryIndex >= 0 ? pathname.slice(0, queryIndex) : pathname
+  const effectiveQuery: PathLabelQuery =
+    query ?? (queryIndex >= 0 ? new URLSearchParams(pathname.slice(queryIndex + 1)) : undefined)
 
   // 2026-08-12 修复:i18n 路由前缀剥离(用户反馈"/en/docs 标签栏卡片文本没做好 i18n")。
   // 例:`/en/docs` → 剥离后 `/docs` → 命中 EXTRA_PATH_LABELS 的 nav.docs = "文档"。
   // 副作用:`/en/agents`、`/en/models`、`/ko/use-cases/...` 等 i18n 路由全部自动受益,
   // 不再退化为 deriveTitle 兜底的英文 Title Case。
-  const normalized = stripI18nPrefix(pathname)
+  const normalized = stripI18nPrefix(pathnameOnly)
   // `/en` 这类纯语言前缀剥离后是 `/`;入口的根路径判断发生在剥离前,
   // 这里必须再判一次,否则英文首页会掉到 deriveTitle 兜底。
   if (!normalized || normalized === '/') return { ns: 'nav', key: 'home' }
+
+  // 查询态精确匹配优先于基础 path：/following?tab=followers 是「粉丝」，
+  // 而 /following 自身仍是「关注」；两者互不串页。
+  if (effectiveQuery) {
+    for (const entry of QUERY_PATH_LABEL_ENTRIES) {
+      if (entry.path !== normalized) continue
+      const matched = Object.entries(entry.query).every(
+        ([key, value]) => readQueryParam(effectiveQuery, key) === value,
+      )
+      if (matched) return entry.spec
+    }
+  }
 
   // 精确匹配
   const exact = ALL_PATH_LABEL_MAP.find((e) => e.href === normalized)

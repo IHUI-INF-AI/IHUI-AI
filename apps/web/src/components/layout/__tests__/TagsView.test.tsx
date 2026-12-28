@@ -21,6 +21,8 @@ vi.mock('next/link', () => ({
     onDrop,
     onDragEnd,
     onContextMenu,
+    onAuxClick,
+    onMouseDown,
   }: {
     children: React.ReactNode
     className?: string
@@ -31,6 +33,8 @@ vi.mock('next/link', () => ({
     onDrop?: React.DragEventHandler
     onDragEnd?: React.DragEventHandler
     onContextMenu?: React.MouseEventHandler
+    onAuxClick?: React.MouseEventHandler
+    onMouseDown?: React.MouseEventHandler
   }) => (
     <a
       href={href}
@@ -41,6 +45,8 @@ vi.mock('next/link', () => ({
       onDrop={onDrop}
       onDragEnd={onDragEnd}
       onContextMenu={onContextMenu}
+      onAuxClick={onAuxClick}
+      onMouseDown={onMouseDown}
     >
       {children}
     </a>
@@ -90,7 +96,12 @@ const { mockLocale, MESSAGES, setMockLocale } = vi.hoisted(() => {
         moreActions: '更多操作',
       },
       // zh-CN 下 nav 返回 key 字面值,保持现有断言 toContain('home') 兼容
-      nav: { home: 'home', workspace: 'workspace' },
+      nav: {
+        home: 'home',
+        workspace: 'workspace',
+        following: '关注',
+        userFans: '粉丝',
+      },
       docs: { detail: '文档详情' },
     },
     en: {
@@ -100,7 +111,12 @@ const { mockLocale, MESSAGES, setMockLocale } = vi.hoisted(() => {
         unsaved: 'Unsaved',
         moreActions: 'More',
       },
-      nav: { home: 'Home', workspace: 'Workspace' },
+      nav: {
+        home: 'Home',
+        workspace: 'Workspace',
+        following: 'Following',
+        userFans: 'Followers',
+      },
       docs: { detail: 'Document detail' },
     },
   }
@@ -166,17 +182,29 @@ vi.mock('next-intl', async () => {
 // Mock path-labels:绕过对 sidebar / AdminNav 的真实导入,
 // 直接提供测试所需的路径 → 标签规格映射。
 vi.mock('@/lib/path-labels', () => ({
-  resolvePathLabelSpec: (pathname: string) => {
+  resolvePathLabelSpec: (
+    pathname: string,
+    query?: Readonly<Record<string, string | undefined>> | URLSearchParams | null,
+  ) => {
     if (!pathname || pathname === '/') return { ns: 'nav', key: 'home' }
+    if (pathname === '/following') {
+      const tab = query instanceof URLSearchParams ? query.get('tab') : query?.tab
+      return tab === 'followers' ? { ns: 'nav', key: 'userFans' } : { ns: 'nav', key: 'following' }
+    }
     if (pathname.startsWith('/docs/') || pathname.startsWith('/en/docs/')) {
       return { ns: 'docs', key: 'detail' }
     }
     return null
   },
+  canonicalTagPath: (pathname: string) => {
+    if (pathname === '/chat') return '/'
+    if (pathname === '/m/master') return '/master'
+    return pathname
+  },
   resolvePathIcon: (_pathname: string) => null,
 }))
 
-import { TagsView } from '../TagsView'
+import { TagsView, TagsViewChevronButton } from '../TagsView'
 import { useTagsViewStore } from '@/stores/tags-view'
 
 /**
@@ -203,6 +231,7 @@ describe('TagsView 视觉守门', () => {
       pinnedPaths: new Set(),
       recentClosed: [],
     })
+    window.sessionStorage.clear()
     // 重置 mock locale 为 zh-CN(防止上一条用例切换到 en 后影响下一条)
     __setMockLocale('zh-CN')
     mockPush.mockClear()
@@ -845,6 +874,93 @@ describe('TagsView 视觉守门', () => {
     })
     expect(useTagsViewStore.getState().tags.some((t) => t.path === '/a')).toBe(true)
     expect(container.querySelector('[data-testid="tagsview-close-confirm"]')).not.toBeNull()
+  })
+
+  it('带查询态的页面按当前查询显示正确标题：/following?tab=followers 显示粉丝而非关注', () => {
+    act(() => {
+      useTagsViewStore.getState().addTag({ path: '/following', query: { tab: 'followers' } })
+    })
+    const { container, rerender } = render(<TagsView />)
+    const followersLink = container.querySelector('a[href="/following?tab=followers"]')
+    expect(followersLink, '应有带查询参数的粉丝页标签').not.toBeNull()
+    expect(followersLink!.textContent, '应显示侧栏入口对应的“粉丝”').toContain('粉丝')
+
+    act(() => {
+      useTagsViewStore.getState().addTag({ path: '/following', query: { tab: 'following' } })
+    })
+    rerender(<TagsView />)
+    const followingLink = container.querySelector('a[href="/following?tab=following"]')
+    expect(followingLink, '查询切换后仍是同一枚标签并更新 href').not.toBeNull()
+    expect(followingLink!.textContent, '切回关注态应显示“关注”').toContain('关注')
+    expect(
+      container.querySelectorAll('[data-tagsview] a[href^="/following"]').length,
+      '同一路径的查询态切换只更新一枚标签，不得重复开花',
+    ).toBe(1)
+  })
+
+  it('刷新/整页加载后从 sessionStorage 恢复同会话标签、固定态与最近关闭', () => {
+    const seeded = {
+      v: 1,
+      tags: [{ path: '/models' }, { path: '/docs/quickstart' }],
+      pinnedPaths: ['/models'],
+      recentClosed: [{ path: '/status', query: { tab: 'all' } }],
+    }
+    window.sessionStorage.setItem('ihui.workspace.tags.v1', JSON.stringify(seeded))
+    const { container } = render(<TagsView />)
+    const state = useTagsViewStore.getState()
+    expect(state.tags.map((t) => t.path)).toContain('/models')
+    expect(state.tags.map((t) => t.path)).toContain('/docs/quickstart')
+    expect(state.tags.map((t) => t.path)).toContain('/')
+    expect(state.pinnedPaths.has('/models')).toBe(true)
+    expect(state.recentClosed[0]?.path).toBe('/status')
+    const restoredLinks = container.querySelectorAll('[data-tagsview] a')
+    expect(restoredLinks.length, '恢复标签 + 当前页标签都应渲染').toBeGreaterThanOrEqual(3)
+  })
+
+  it('更多操作按钮在窄视口也显示（不再被 max-[639px]:hidden 隐藏）', () => {
+    act(() => {
+      useTagsViewStore.getState().addTag({ path: '/' })
+    })
+    const { container } = render(<TagsViewChevronButton />)
+    const btn = container.querySelector('button[aria-label="更多操作"]') as HTMLElement
+    expect(btn, '应渲染更多操作按钮').not.toBeNull()
+    expect(btn.className, '窄视口不得隐藏更多操作').not.toContain('max-[639px]:hidden')
+  })
+
+  it('中键点击标签直接关闭该标签（Chrome 风格）', () => {
+    act(() => {
+      useTagsViewStore.getState().addTag({ path: '/' })
+      useTagsViewStore.getState().addTag({ path: '/a' })
+    })
+    const { container } = render(<TagsView />)
+    const linkA = container.querySelector('a[href="/a"]') as HTMLElement
+    expect(linkA).not.toBeNull()
+    act(() => {
+      fireEvent(linkA, new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 }))
+    })
+    expect(useTagsViewStore.getState().tags.map((t) => t.path)).toEqual(['/'])
+    expect(useTagsViewStore.getState().recentClosed[0]?.path).toBe('/a')
+  })
+
+  it('右键菜单按 Tab 会关闭菜单并把焦点还给触发标签', () => {
+    const { container } = render(<TagsView />)
+    const link = container.querySelector('a') as HTMLElement
+    act(() => {
+      link.dispatchEvent(
+        new MouseEvent('contextmenu', {
+          bubbles: true,
+          cancelable: true,
+          clientX: 100,
+          clientY: 50,
+        }),
+      )
+    })
+    expect(container.querySelector('[data-testid="tagsview-context-menu"]')).not.toBeNull()
+    act(() => {
+      fireEvent.keyDown(document, { key: 'Tab' })
+    })
+    expect(container.querySelector('[data-testid="tagsview-context-menu"]')).toBeNull()
+    expect(document.activeElement).toBe(link)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
