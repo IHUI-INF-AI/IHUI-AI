@@ -71,6 +71,7 @@ const SYNC_PROVIDERS = [
   'qoder',
   'cursor',
   'loomy',
+  'gemini',
   'qwen',
   'huggingface',
   'llm7',
@@ -627,6 +628,22 @@ export function buildSwiftPublishedImagePriceIndex(
     })
   }
   return index
+}
+
+/**
+ * Google Gemini 渠道使用 Google AI Studio 免费层密钥（生产实测 15 RPM 免费层限速），
+ * 未开通付费计费层级，按免费额度零成本入账。
+ */
+export function resolveGeminiFreeTierVerification(args: {
+  enabled: boolean
+}): CostVerificationDecision | null {
+  if (!args.enabled) return null
+  return {
+    source: 'free_quota',
+    evidenceRef:
+      'Google AI Studio Gemini 免费层密钥：运行评测实测 15 RPM 免费层限速（deploy/scripts/prod-bundle/svc/run-ai.ps1）；登记见 apps/ai-service/app/services/free_provider_registry.py#gemini',
+    note: 'Google Gemini 渠道使用 Google AI Studio 免费层密钥，未开通付费层级，未发生采购支出，按零成本入账',
+  }
 }
 
 /** 渠道配置名称/说明明确标注免费层、免费额度、免费镜像或免费 plan。 */
@@ -1396,6 +1413,13 @@ export async function syncProviderCosts(options?: {
         continue
       }
       decision = loomyFreeDecision
+      costUpdate = { input: 0, output: 0 }
+    } else if (provider === 'gemini') {
+      decision = resolveGeminiFreeTierVerification({ enabled: row.enabled !== false })
+      if (!decision) {
+        stats.skipped++
+        continue
+      }
       costUpdate = { input: 0, output: 0 }
     } else {
       decision = resolvePackageCostVerification({

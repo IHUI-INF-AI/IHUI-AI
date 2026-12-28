@@ -29,6 +29,7 @@ import {
   resolveOpenCodeCostDecision,
   resolveOpenRouterCostDecision,
   resolveFreeQuotaVerification,
+  resolveGeminiFreeTierVerification,
   resolvePackageCostVerification,
   resolveSwiftPublishedCostDecision,
   resolveXaiCostDecision,
@@ -444,6 +445,13 @@ describe('provider-cost-sync free quota channels', () => {
         }),
     ).toBe(false)
     expect(parseLoomyDailyQuotaPayload({ data: { dailyBalance: 0 } })).toBeNull()
+  })
+
+  it('verifies Google Gemini free-tier key as zero-cost only when enabled', () => {
+    const decision = resolveGeminiFreeTierVerification({ enabled: true })
+    expect(decision?.source).toBe('free_quota')
+    expect(decision?.evidenceRef).toContain('免费层')
+    expect(resolveGeminiFreeTierVerification({ enabled: false })).toBeNull()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
