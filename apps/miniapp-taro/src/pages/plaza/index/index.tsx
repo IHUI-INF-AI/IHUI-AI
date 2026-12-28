@@ -172,10 +172,12 @@ export default function PlazaIndex() {
                 variant="bare"
                 key={action.id}
                 className="pza-nav-btn"
+                ariaRole="button"
+                ariaLabel={action.label}
                 hoverClass="opacity-60"
                 onClick={action.onClick}
               >
-                <LineIcon name={action.icon} size={40} ariaRole="button" ariaLabel={action.label} />
+                <LineIcon name={action.icon} size={40} />
               </Button>
             ))}
           </View>

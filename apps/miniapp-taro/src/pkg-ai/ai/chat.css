@@ -1077,6 +1077,9 @@
   left: 0;
   top: 0;
 }
+.share-btn-hover + .share-icon {
+  opacity: 0.6;
+}
 
 /* ============ 底部输入区容器(对齐原 ai_assistant.vue .input_box_content + .bottom-fixed-area) ============ */
 .input-box-content {
@@ -1170,7 +1173,8 @@
 
 /* ============ search-box 紫色描边圆角(对齐原 .search_box_bor) ============ */
 .search-box-bor {
-  padding: calc(var(--spacing-2xs) * 2.5) calc(var(--spacing-2xs) * 3.75) calc(var(--spacing-2xs) * 2.5) calc(var(--spacing-2xs) * 6.25);
+  padding: calc(var(--spacing-2xs) * 2.5) calc(var(--spacing-2xs) * 3.75)
+    calc(var(--spacing-2xs) * 2.5) calc(var(--spacing-2xs) * 6.25);
   /* 与 web .ai-input-shell 同档:常态 1px field 灰描边(聚焦只加紫辉光,不换墨色)。
      聚焦辉光由 InputArea.tsx 的 --color-ai-input-glow-* 内联样式叠加。 */
   border: 2rpx solid var(--color-line-container);
