@@ -44,6 +44,7 @@ vi.mock('../src/plugins/auth.js', () => ({
   default: vi.fn(),
 }))
 vi.mock('../src/plugins/require-permission.js', () => ({
+  isJwtSystemAdmin: (request: { jwtPayload?: { roleId?: number } }) => (request.jwtPayload?.roleId ?? 0) >= 1,
   requireAuth: mocks.requireAuth,
   requireAdmin: mocks.requireAdmin,
   requirePermission: vi.fn(() => mocks.requireAuth),

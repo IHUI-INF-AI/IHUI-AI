@@ -58,6 +58,7 @@ vi.mock('../src/plugins/auth.js', () => ({
   checkAuth: async () => true,
 }))
 vi.mock('../src/plugins/require-permission.js', () => ({
+  isJwtSystemAdmin: (request: { jwtPayload?: { roleId?: number } }) => (request.jwtPayload?.roleId ?? 0) >= 1,
   requireAuth: async () => undefined,
   requireAdmin: async () => undefined,
   requireAdminRouteGuard: async () => undefined,
