@@ -899,11 +899,17 @@ function AutoTooltipLayer() {
     const gap = TOOLTIP_GAP_PX
     // 2026-12-28:锚点在工作区卡片内时,自动提示气泡的翻转/左右与上下边界都以卡片为准,
     // 否则靠近卡片左右缘触发的原生 title 提示仍按整窗居中,会探出工作区盖住 AI 面板/边缘。
+    // 内置浏览器面板挂在 MainShell 之外,单独以面板根节点为边界(停靠/悬浮/全屏三态都不越出面板)。
     const cardEl =
       typeof tip.anchor.closest === 'function'
         ? (tip.anchor.closest('[data-workspace-card]') as HTMLElement | null)
         : null
-    const cardRect = cardEl ? cardEl.getBoundingClientRect() : null
+    const panelEl =
+      !cardEl && typeof tip.anchor.closest === 'function'
+        ? (tip.anchor.closest('[data-testid="web-work-panel"]') as HTMLElement | null)
+        : null
+    const boundaryEl = cardEl ?? panelEl
+    const cardRect = boundaryEl ? boundaryEl.getBoundingClientRect() : null
     const useCardBounds = Boolean(cardRect && cardRect.width > 0 && cardRect.height > 0)
     const maxWidth = useCardBounds
       ? Math.max(120, Math.floor((cardRect as DOMRect).width - padding * 2))
