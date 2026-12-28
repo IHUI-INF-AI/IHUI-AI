@@ -110,19 +110,17 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
                   aria-selected={active}
                   onClick={() => void choose(option.value)}
                   className={cn(
-                    'h-auto gap-0 justify-start w-full rounded-md px-2.5 py-2 text-left transition-colors',
-                    active
-                      ? 'h-auto gap-0 justify-start bg-muted'
-                      : 'h-auto gap-0 justify-start hover:bg-muted/60',
+                    'flex h-auto w-full flex-col items-start justify-start gap-0.5 rounded-md px-2.5 py-2 text-left transition-colors',
+                    active ? 'bg-muted' : 'hover:bg-muted/60',
                   )}
                 >
-                  <span className="flex items-center gap-2">
+                  <span className="flex items-center gap-1.5">
                     <span className="text-body font-medium">{option.label}</span>
                     {active ? (
                       <Check className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                     ) : null}
                   </span>
-                  <span className="mt-0.5 block text-label leading-snug text-muted-foreground">
+                  <span className="block w-full text-label leading-snug text-muted-foreground">
                     {option.hint}
                   </span>
                 </Button>

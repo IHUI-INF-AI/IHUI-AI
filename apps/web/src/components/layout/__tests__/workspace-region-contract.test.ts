@@ -15,7 +15,7 @@
  * 任何把「工作区」另起别名、把左侧 AI 面板的「空工作区」绑定 chip 当工作区、或删改 ARIA 锚点的改动,本锁判红。
  */
 import { describe, it, expect } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -272,6 +272,57 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
       expect(src, `${name} 宽度未按卡片收敛`).toContain('max-w-[calc(100%-3rem)]')
       expect(src, `${name} 仍用视口高度单位 vh`).not.toContain('vh]')
     }
+  })
+
+  it('⑰ 能力目录/REA 能力页的长串字段(target/probe/measured)必须可断行,不把工作区撑出横向滚动', () => {
+    const directory = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'common', 'capability-directory.tsx'),
+      'utf8',
+    )
+    const reaPage = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'app', '(main)', 'rea-capabilities', 'PageClient.tsx'),
+      'utf8',
+    )
+    // 实测 /rea-capabilities:长无空格串(如 preload/index.js:23:D.list/D.startDownload/...)把卡片撑到 955px,
+    // main 横向滚出 337px。长串字段必须 [overflow-wrap:anywhere] 才允许在任意字符处断行。
+    const directoryHits = directory.match(/\[overflow-wrap:anywhere\]/g) ?? []
+    expect(
+      directoryHits.length,
+      'CapabilityDirectory 摘要/target 至少两处可断行',
+    ).toBeGreaterThanOrEqual(2)
+    expect(directory).toContain('min-w-0 max-w-full')
+    const reaHits = reaPage.match(/\[overflow-wrap:anywhere\]/g) ?? []
+    expect(reaHits.length, 'REA 能力页 probe/measured 至少两处可断行').toBeGreaterThanOrEqual(2)
+  })
+
+  it('⑱ 工作区页面同一 className 不得同时写 fixed 与 relative(构建 CSS 中 relative 在后会盖掉 fixed,弹层退回文档流)', () => {
+    // 实测 2026-12-28:.next-green CSS 里 .fixed(23146) 在 .relative(23168) 之前,
+    // /feature-center/documents 的 Markdown 预览 Card 因同时写了 fixed 与 relative,
+    // 计算结果成了 position:relative——弹层不悬浮、变成文档流里被 inset 偏移的一张卡。
+    const roots = [
+      join(REPO_ROOT, 'apps', 'web', 'app', '(main)'),
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components'),
+    ]
+    const offenders: string[] = []
+    const walk = (dir: string) => {
+      for (const ent of readdirSync(dir, { withFileTypes: true })) {
+        const p = join(dir, ent.name)
+        if (ent.isDirectory()) walk(p)
+        else if (ent.name.endsWith('.tsx')) {
+          const lines = readFileSync(p, 'utf8').split('\n')
+          lines.forEach((line, i) => {
+            const m = line.match(/className="([^"]*)"/)
+            if (!m) return
+            const tokens = m[1].split(/\s+/)
+            if (tokens.includes('fixed') && tokens.includes('relative')) {
+              offenders.push(`${p.replace(REPO_ROOT, '')}:${i + 1}`)
+            }
+          })
+        }
+      }
+    }
+    roots.forEach(walk)
+    expect(offenders, 'fixed 与 relative 同节点互斥(relative 会盖掉 fixed)').toEqual([])
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
