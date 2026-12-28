@@ -2808,6 +2808,7 @@ async function checkConfigBackupReplicaPresence({
   // ④ 云端备份加密钥匙:换机后没有它,所有 .enc 备份(含配置小包里的密钥)都解不开。
   //   钥匙由机主手动放到网盘 密钥\,不住在仓库里 —— 只要它不在位就喊。
   const keyPath = replicaDir ? join(dirname(dirname(replicaDir)), '密钥', 'backup_encryption_key.txt') : null
+  const localKeyPath = join(devEnv, 'secrets', 'backup_encryption_key.txt')
   if (!keyPath) {
     rows.push({ id: 'P7c·备份加密钥匙', state: 'undetermined', detail: '网盘根解析不到 ⇒ 未判定' })
   } else if (!existsSync(keyPath)) {
@@ -2817,11 +2818,32 @@ async function checkConfigBackupReplicaPresence({
     try {
       hex = readFileSync(keyPath, 'utf8').trim()
     } catch { /* 读不到按未判定 */ }
-    rows.push(
-      hex
-        ? { id: 'P7c·备份加密钥匙', state: 'ok', detail: `网盘备份加密钥匙在位(${hex.length} 字符${/^[0-9a-fA-F]{64}$/.test(hex) ? '、64 位十六进制' : '、⚠️不是 64 位十六进制'})` }
-        : { id: 'P7c·备份加密钥匙', state: 'undetermined', detail: '钥匙文件读不到内容 ⇒ 未判定' },
-    )
+    if (!hex) {
+      rows.push({ id: 'P7c·备份加密钥匙', state: 'undetermined', detail: '钥匙文件读不到内容 ⇒ 未判定' })
+    } else {
+      // 云端那把必须与**本机现用的**那把逐字相同 —— 只查"在位"不够:机主换过钥匙却忘了
+      // 覆盖网盘那份时,换机拿旧钥解新备份依然解不开,且没有任何响声。
+      let localHex = null
+      try {
+        localHex = readFileSync(localKeyPath, 'utf8').trim()
+      } catch { /* 本机取不到按未判定,不判红 */ }
+      const formatOk = /^[0-9a-fA-F]{64}$/.test(hex)
+      if (localHex === null) {
+        rows.push({
+          id: 'P7c·备份加密钥匙',
+          state: 'undetermined',
+          detail: `网盘备份加密钥匙在位(${hex.length} 字符${formatOk ? '、64 位十六进制' : '、⚠️不是 64 位十六进制'}),但本机 ${localKeyPath} 取不到 ⇒ 无法比对是否同一把,未判定`,
+        })
+      } else if (localHex === hex) {
+        rows.push({ id: 'P7c·备份加密钥匙', state: 'ok', detail: `网盘备份加密钥匙在位且与本机现用那把逐字一致(${hex.length} 字符${formatOk ? '、64 位十六进制' : '、⚠️不是 64 位十六进制'})` })
+      } else {
+        rows.push({
+          id: 'P7c·备份加密钥匙',
+          state: 'finding',
+          detail: `网盘备份加密钥匙与本机现用那把**不一致** ⇒ 换机时用网盘那把解不开最新备份(出路:把本机 ${localKeyPath} 覆盖到网盘 ${keyPath};旧备份仍需旧钥)`,
+        })
+      }
+    }
   }
   return rows
 }
