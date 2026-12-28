@@ -435,7 +435,10 @@ describe('TagsView 视觉守门', () => {
       fireEvent.click(closeBtn)
     })
     const state = useTagsViewStore.getState()
-    expect(state.tags.map((t) => t.path), '当前首页标签必须仍在').toEqual(['/'])
+    expect(
+      state.tags.map((t) => t.path),
+      '当前首页标签必须仍在',
+    ).toEqual(['/'])
     expect(state.activePath, '当前激活页必须仍是 /').toBe('/')
   })
 
@@ -449,7 +452,10 @@ describe('TagsView 视觉守门', () => {
       window.dispatchEvent(new Event('ihui:tags-request-close-all'))
     })
     const state = useTagsViewStore.getState()
-    expect(state.tags.map((t) => t.path), '关闭全部后仍必须为当前页 / 保留标签').toEqual(['/'])
+    expect(
+      state.tags.map((t) => t.path),
+      '关闭全部后仍必须为当前页 / 保留标签',
+    ).toEqual(['/'])
     expect(state.activePath, '当前激活页应为 /').toBe('/')
   })
 
