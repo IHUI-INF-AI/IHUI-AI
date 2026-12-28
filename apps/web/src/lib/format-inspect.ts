@@ -368,15 +368,25 @@ async function parseDjvu(bytes: Uint8Array): Promise<InspectResult> {
     { label: '文件大小', value: fmtBytes(bytes.length) },
   ]
   const infoIndex = findAscii(bytes, 'INFO', 20)
-  if (infoIndex >= 0 && infoIndex + 16 <= bytes.length) {
-    // INFO 块:4 字节块标识 + 4 字节块长度 + width/height/version/dpi
-    const width = u16be(bytes, infoIndex + 8)
-    const height = u16be(bytes, infoIndex + 10)
-    const version = bytes[infoIndex + 12] ?? 0
-    const dpi = u16be(bytes, infoIndex + 14)
-    fields.unshift({ label: '页面尺寸', value: `${width} × ${height} 像素` })
-    fields.push({ label: '版本', value: `v${version}` })
-    if (dpi > 0) fields.push({ label: '分辨率', value: `${dpi} DPI` })
+  if (infoIndex >= 0 && infoIndex + 12 <= bytes.length) {
+    // INFO 块:4 字节块标识 + 4 字节大端块长度 + width(2)/height(2)/version(1);
+    // 块长度≥10 时还有 gamma(1)/dpi(2,真实文件多为小端,历史夹具为大端,按合理范围择一)。
+    const infoLength = u32be(bytes, infoIndex + 4)
+    const infoPayload = Math.min(infoLength, 10)
+    const infoComplete = infoLength >= 5 && infoIndex + 8 + infoPayload <= bytes.length
+    if (infoComplete) {
+      const width = u16be(bytes, infoIndex + 8)
+      const height = u16be(bytes, infoIndex + 10)
+      const version = bytes[infoIndex + 12] ?? 0
+      fields.unshift({ label: '页面尺寸', value: `${width} × ${height} 像素` })
+      fields.push({ label: '版本', value: `v${version}` })
+      if (infoLength >= 10) {
+        const le = u16le(bytes, infoIndex + 14)
+        const be = u16be(bytes, infoIndex + 14)
+        const dpi = le >= 24 && le <= 2400 ? le : be >= 24 && be <= 2400 ? be : 0
+        if (dpi > 0) fields.push({ label: '分辨率', value: `${dpi} DPI` })
+      }
+    }
   }
   let image: InspectImage | undefined
   let pixelSummary = '仅元数据（当前环境不支持浏览器画布解码）'

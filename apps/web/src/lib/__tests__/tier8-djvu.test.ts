@@ -15,13 +15,12 @@ function minimalDjvu(width: number, height: number, dpi: number): Uint8Array {
   asciiAt(bytes, 0, 'AT&T')
   asciiAt(bytes, 12, 'DJVU')
   asciiAt(bytes, 20, 'INFO')
-  bytes[24] = 0
-  bytes[25] = 10
   const view = new DataView(bytes.buffer)
+  view.setUint32(24, 10, false)
   view.setUint16(28, width, false)
   view.setUint16(30, height, false)
   bytes[32] = 1
-  view.setUint16(34, dpi, false)
+  view.setUint16(34, dpi, true)
   return bytes
 }
 
@@ -35,6 +34,14 @@ describe('第八档:DjVu 像素预览准备', () => {
       '仅元数据（当前环境不支持浏览器画布解码）',
     )
     expect(result.image).toBeUndefined()
+  })
+
+  it('旧式 5 字节 INFO 不把后续块头误读成 DPI', async () => {
+    const bytes = minimalDjvu(640, 480, 300)
+    new DataView(bytes.buffer).setUint32(24, 5, false)
+    const result = await inspectAdvancedFormat('djvu', bytes)
+    expect(result.fields.find((f) => f.label === '页面尺寸')?.value).toBe('640 × 480 像素')
+    expect(result.fields.find((f) => f.label === '分辨率')).toBeUndefined()
   })
 
   it('DjVu 无 AT&T 文件头时抛出明确错误', async () => {
