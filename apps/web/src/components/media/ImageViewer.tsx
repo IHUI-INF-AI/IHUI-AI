@@ -269,7 +269,9 @@ export function ImageViewer({
                 onLoad={() => setImageState({ source: currentSrc, status: 'loaded' })}
                 onError={() => setImageState({ source: currentSrc, status: 'error' })}
                 className={cn(
-                  'h-auto w-auto max-h-[90vh] max-w-[90vw] object-contain',
+                  // 工作区卡片是封闭画框：卡内 fixed 全屏层的包含块是卡片，90vw/90vh 按整视口算会宽/高于卡片被 overflow-hidden 裁；
+                  // 取 min(90vw, 100%) 同时兼容卡内(100%=卡片)与卡外(100%=视口)两种场景。
+                  'h-auto w-auto max-h-[min(90vh,100%)] max-w-[min(90vw,100%)] object-contain',
                   effectiveStatus === 'loading' && 'invisible',
                 )}
                 style={{ transform: `scale(${zoom}) rotate(${rotation}deg)` }}
