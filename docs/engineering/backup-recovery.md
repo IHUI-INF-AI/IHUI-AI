@@ -47,6 +47,8 @@
   - 存在两处：① 配置小包里的 `repo\apps\ai-service\.env` 和 `repo\apps\ai-service\data\checkin_fernet_key`（同一把）；② 数据库表 `checkin_fernet_key_backups`（用 `CREDENTIALS_ENCRYPTION_KEY` 包裹的云端托管副本，只存密文）。
   - ai-service 启动时的取钥顺序：环境变量 → 本地 `data\checkin_fernet_key` → 从库表 `checkin_fernet_key_backups` 解包并写回本地文件 → 都没有才生成新钥。换过钥时旧钥自动进「解密环」随托管表保存，旧密文仍可解。
   - 因此换机只要按 3.2 恢复配置小包 + 按 3.1 恢复数据库，签到密文即能解开，不用另外找旧钥（2026-12-28 用真备份演练过：启用中的签到账号 36/36 可解）。
+- 凭据加密主钥 `CREDENTIALS_ENCRYPTION_KEY`（AES-256-GCM，号池 token/cookie、税局凭据、`enc:v1` 字段共用；配置包 `.env` 与 `secrets\credentials_key.txt` 各一份）：**轮换时**把旧钥用英文逗号写进 `CREDENTIALS_ENCRYPTION_KEY_LEGACY`（apps/api 与 ai-service 同 env），旧密文仍可解 —— `apps/api/src/utils/crypto.ts` 与 `app/core/cred_key_ring.py` 解密按主钥→历史钥依次试，加密只用主钥。
+- 发布凭据钥 `PUBLISH_CREDENTIALS_KEY` 另有 `publish_credentials_key_backups` 托管行 + 解密环（见 `credentials_crypto.py`）。
 
 ## 3. 恢复步骤
 

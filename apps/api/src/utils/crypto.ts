@@ -28,6 +28,40 @@ function getKey(): Buffer {
   return bytes.subarray(0, KEY_LENGTH)
 }
 
+/**
+ * 历史密钥环（2026-12-28 立）：`CREDENTIALS_ENCRYPTION_KEY_LEGACY` 逗号分隔的旧钥，
+ * 只用于解密（加密永远只用主钥）。兜的是「主钥被换过」那一档：旧数据用旧钥还能读出，
+ * 别让一次换钥把池凭据/税局/字段密文全校作废。与 ai-service 侧同名 env 同一语义。
+ */
+function getLegacyKeys(): Buffer[] {
+  const raw = process.env.CREDENTIALS_ENCRYPTION_KEY_LEGACY ?? ''
+  const out: Buffer[] = []
+  for (const part of raw.split(',')) {
+    const key = part.trim()
+    if (!key) continue
+    const bytes = Buffer.from(key, 'utf8')
+    if (bytes.length < KEY_LENGTH) continue
+    if (Buffer.byteLength(bytes.subarray(0, KEY_LENGTH).toString('utf8'), 'utf8') !== KEY_LENGTH) continue
+    out.push(bytes.subarray(0, KEY_LENGTH))
+  }
+  return out
+}
+
+function decryptCandidateKeys(): Buffer[] {
+  const out = [getKey()]
+  for (const k of getLegacyKeys()) if (!out.some((x) => x.equals(k))) out.push(k)
+  return out
+}
+
+function decryptGcm(key: Buffer, ivB64: string, ciphertextB64: string, tagB64: string): string {
+  const iv = Buffer.from(ivB64, 'base64')
+  const ciphertext = Buffer.from(ciphertextB64, 'base64')
+  const tag = Buffer.from(tagB64, 'base64')
+  const decipher = createDecipheriv(ALGORITHM, key, iv)
+  decipher.setAuthTag(tag)
+  return Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString('utf8')
+}
+
 export interface EncryptedPayload {
   iv: string // base64
   ciphertext: string // base64
@@ -59,14 +93,18 @@ export function encryptJSON(data: unknown): EncryptedPayload {
  * 新格式:直接加密 "key" → JSON.parse("key") 会失败 → 回退返回裸字符串
  */
 export function decryptJSON(payload: EncryptedPayload): unknown {
-  const key = getKey()
-  const iv = Buffer.from(payload.iv, 'base64')
-  const ciphertext = Buffer.from(payload.ciphertext, 'base64')
-  const tag = Buffer.from(payload.tag, 'base64')
-  const decipher = createDecipheriv(ALGORITHM, key, iv)
-  decipher.setAuthTag(tag)
-  const plaintext = Buffer.concat([decipher.update(ciphertext), decipher.final()])
-  const text = plaintext.toString('utf8')
+  let text = ''
+  let lastErr: unknown = null
+  for (const key of decryptCandidateKeys()) {
+    try {
+      text = decryptGcm(key, payload.iv, payload.ciphertext, payload.tag)
+      lastErr = null
+      break
+    } catch (e) {
+      lastErr = e
+    }
+  }
+  if (lastErr) throw lastErr
   try {
     return JSON.parse(text)
   } catch {
@@ -156,13 +194,14 @@ export function decryptCredential(stored: string): string {
     throw new Error('凭据密文格式非法:字段数不为 3,拒绝按明文处理')
   }
   const [ivB64, tagB64, ciphertextB64] = parts as [string, string, string]
-  const key = getKey()
-  const decipher = createDecipheriv(ALGORITHM, key, Buffer.from(ivB64, 'base64'))
-  decipher.setAuthTag(Buffer.from(tagB64, 'base64'))
-  const plaintext = Buffer.concat([
-    decipher.update(Buffer.from(ciphertextB64, 'base64')),
-    decipher.final(),
-  ])
-  return plaintext.toString('utf8')
+  let lastErr: unknown = null
+  for (const key of decryptCandidateKeys()) {
+    try {
+      return decryptGcm(key, ivB64, ciphertextB64, tagB64)
+    } catch (e) {
+      lastErr = e
+    }
+  }
+  throw lastErr
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

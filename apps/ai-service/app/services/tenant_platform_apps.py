@@ -27,6 +27,7 @@ from typing import Any
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from app.core.config import settings
+from app.core.cred_key_ring import credential_aes_keys
 from app.core.pg_sync import SyncPgSession
 
 _UUID_RE = re.compile(
@@ -77,14 +78,19 @@ def _decrypt_secret(stored: str) -> str:
         raise ValueError("凭据密文格式非法:字段数不为 3")
     iv_b64, tag_b64, ciphertext_b64 = parts
     key_text = str(getattr(settings, "credentials_encryption_key", "") or "")
-    key = key_text.encode("utf-8")[:32]
-    if len(key) < 32:
+    keys = credential_aes_keys(key_text)
+    if not keys:
         raise ValueError("CREDENTIALS_ENCRYPTION_KEY 少于 32 字节")
     iv = base64.b64decode(iv_b64)
     tag = base64.b64decode(tag_b64)
     ciphertext = base64.b64decode(ciphertext_b64)
-    plaintext = AESGCM(key).decrypt(iv, ciphertext + tag, None)
-    return plaintext.decode("utf-8")
+    last_err: Exception | None = None
+    for key in keys:
+        try:
+            return AESGCM(key).decrypt(iv, ciphertext + tag, None).decode("utf-8")
+        except Exception as e:  # noqa: BLE001 —— 试下一把历史钥
+            last_err = e
+    raise last_err if last_err else ValueError("凭据解密失败")
 
 
 def _extra_dict(raw: Any) -> dict[str, str]:
