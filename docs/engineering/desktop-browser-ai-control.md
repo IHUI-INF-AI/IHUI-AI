@@ -1013,4 +1013,29 @@ P3 72 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p3.json` / `
 **硬边界**:本轮修复的是上一轮引入的 setup 同步阻塞回归,并把停靠 WebView2 环境预暖扩展到隐藏常驻(实测环境预暖 ready 在启动前 550ms 内完成);早到点击仍主要受「主窗隐藏态 WebView2 首显 ShowWindow 700ms+Attach 580ms」与「导航提交到首脚本 3.2s(本机 CPU 63%)」拖累,不能宣称达到 Chrome 秒开。未改主页面启动加载策略、未改 `ihui://sso|oauth|auth` 拦截回跳与移动版/定制容器回退逻辑。
 
 **部署与回归**:安装版壳 `ihui-app.exe` SHA256 `3A0BE99D17DD04A36EC7522C750185253D9247F89F0BF11A9ECEF6888D53DA70`(28595712 字节;构建 `BUILD_EXIT=0`);上一交付版备份 `ihui-app.exe.bak-20261228-before-envprewarm`(SHA `2FEFFF35…`)。真实系统屏幕捕获(DPI 感知,3440×1440):`docs/benchmark-evidence/2026-12/desktop-external-url-envprewarm-2026-12-28.png`(活动标签地址 `http://127.0.0.1:18765/probe.html?tag=envPrewarmShot-182713985`,页面 tag 可见;截图中多个同标题探针标签为并行会话同时测试所留,非示意图)。
+
+## 外链唤起六压:移除冷启动猜测矩形兜底,修复探针页盖首页/位置漂移(2026-12-28 五续)
+
+**问题(李总实报)**:外链测速探针页位置随便漂移,甚至直接盖在首页界面上。
+
+**根因**:
+- 原生停靠层在冷启动/首页态前端尚未量到真实宿位 `[data-ihui-dock-host]` 时,用 `rect_of` 默认矩形 `(688,108,1032,564)`(约 40% 宽)提前把 `DOCK_GEOMETRY_TRUSTED` 置真并 `place_host(..., show=true)` 揭幕;前端首帧测量再把窗口拉回真实工作区,形成肉眼可见的「随便漂移、盖首页」。
+- 具体四条路径:① `open_link` 冷启动兜底揭幕整段;② `create_tab` 内 5 秒后按当前猜测矩形强制 `show_only` 的线程;③ 预暖接管分支无条件 `place_host(..., show=true)`;④ 前端实测后调用 `embedded_browser_dock_open` 时只改 `s.rect`、不置可信/不清隐藏、不给已有活动标签重新落位(删除旧兜底后会留下永久隐藏)。
+- 测试污染:Dock 浏览器 profile 历史/偏好里残留 `127.0.0.1:18765` 测速探针记录;并行会话在共享运行实例上反复注入探针标签,放大了现象。
+
+**实现(仅 `apps/desktop/src-tauri/src/embedded_browser_dock.rs`,沿用统一停靠宿位链路)**:
+- `open_link`:删除冷启动默认矩形兜底揭幕,几何未就绪时保持隐藏,等前端 `WebWorkPanel` 实测上报。
+- `create_tab`:删除 5 秒猜测矩形揭幕线程,只认前端实测宿位几何。
+- `new_tab_with_id_container`:预暖接管分支按 `DOCK_GEOMETRY_TRUSTED && !DOCK_HIDDEN && !DOCK_PAGE_HIDDEN` 决定是否显形,冷启动未测量时保持隐藏,不再用预暖默认矩形盖首页。
+- `embedded_browser_dock_open`:该命令由前端量完真实 `[data-ihui-dock-host]` 后调用,现显式置 `DOCK_HIDDEN=false`、`DOCK_GEOMETRY_TRUSTED=true`,更新 `s.rect` 后立即 `apply_rect_to_all` 重落位,保证预暖接管的活动标签也按权威矩形显形。
+
+**部署**:安装版壳 `D:\software\智汇AI\versions\1.40.9\ihui-app.exe` SHA256 `690EC63D8AD2DE1C5FC3FD775692398A5A046F6809BCC2B78689081C5B8E0A5C`(28,663,296 字节;旧版备份 `ihui-app.exe.bak-20261228-before-driftfix` SHA `3A0BE99D17DD04A36EC7522C750185253D9247F89F0BF11A9ECEF6888D53DA70`;构建 `BUILD_EXIT=0`)。
+
+**真实安装版验收(窗口原始位图抓取,非示意图、非旧图)**:
+- 干净首页:`desktop-external-url-dock-clean-home-2026-12-28.png` — 首页无探针标签、无浏览器宿位盖住。
+- 可见首页态打开外链(`finalVisible-20261228`):日志 `add_child id=1 rect=(688,108,1032,564)`(隐藏初建,无「外链冷启动几何兜底揭幕」)→ 前端 `zoom rect=1246.0` → 导航提交;截图 `desktop-external-url-dock-visible-2026-12-28.png` 显示左侧首页与右侧工作区停靠页对齐,页面显示「外链打开验收页 / 页面已就绪 · ?tag=finalVisible-20261228」。
+- 隐藏常驻 `--minimized` 预暖 + 早到点击(`finalColdEarly3-20261228`):日志 `隐藏常驻外链预暖完成 id=1` → `标签 1 接管外链预暖控制器导航` → `zoom rect=1246.0`,全程无「外链冷启动几何兜底揭幕」;截图 `desktop-external-url-dock-cold-early-2026-12-28.png` 显示左侧首页 + 右侧停靠页对齐,页面显示 `?tag=finalColdEarly3-20261228`。
+
+**残留清理**:Dock profile 清理 `127.0.0.1:18765/18766` 探针 URL 6 条、访问记录 7 条、Preferences 键 2 个,移除 `Preferences.bak`,清 `Sessions`/`Session Storage`/`Cache`/`Code Cache`/`GPUCache`;主窗口 profile 同步清缓存与 Sessions;恢复干净 `Local Storage` 标签状态;两 profile 探针 URL 复查均为 0。测试用临时 HTTP 服务、验收页、脚本与备份在收尾时删除。
+
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

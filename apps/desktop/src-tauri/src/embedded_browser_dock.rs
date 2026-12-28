@@ -21405,26 +21405,8 @@ fn create_tab(
         }
         set_tab_memory_low(app, id, true);
     }
-    // 5 秒兜底：若主界面 DOM 测量一直没回来（旧前端/注入失败），不能让页面
-    // 永久隐藏；按当前矩形揭幕一次，后续 measured 到达仍会按权威值重落位。
-    {
-        let app_fallback = app.clone();
-        std::thread::spawn(move || {
-            std::thread::sleep(Duration::from_millis(5000));
-            if DOCK_HIDDEN.load(Ordering::SeqCst) {
-                return;
-            }
-            let active = {
-                let s = state(&app_fallback);
-                s.active == Some(id)
-            };
-            if !active || DOCK_GEOMETRY_TRUSTED.load(Ordering::SeqCst) {
-                return;
-            }
-            DOCK_GEOMETRY_TRUSTED.store(true, Ordering::SeqCst);
-            show_only(&app_fallback, id);
-        });
-    }
+    // 不再做"5 秒按当前猜测矩形揭幕"兜底：猜测矩形会在首页/未展开工作区时把原生页
+    // 裸盖在主界面上且位置漂移。几何只认前端 [data-ihui-dock-host] 实测上报，未到达就保持隐藏。
 
     // add_child 不会自动加载 Builder 里的 URL，显式导航一次（与独立窗同一条实测结论）。
     if deferred_container_calls.is_some() || deferred_fp_script.is_some() {
@@ -22884,26 +22866,9 @@ pub async fn open_link(app: AppHandle, url: String) -> Result<Value, String> {
         );
         crate::startup_trace("open-link-reveal-scheduled");
     }
-    // 冷启动时前端还没量过宿位几何（DOCK_GEOMETRY_TRUSTED=false），页面会被隐藏到
-    // React 首次加载完成之后。外链是用户当下要看的页面，先用默认右侧矩形兜底揭幕，
-    // 前端挂载后的事件/实测几何会立刻把宿位校正到真实工作区。
-    if !DOCK_GEOMETRY_TRUSTED.load(Ordering::SeqCst) {
-        let fallback_rect = clamp_rect(rect_of(&app), &app);
-        {
-            let mut s = state(&app);
-            if s.rect.is_none() {
-                s.rect = Some(fallback_rect);
-            }
-        }
-        DOCK_GEOMETRY_TRUSTED.store(true, Ordering::SeqCst);
-        log::info!(
-            "[embedded-browser-dock] 外链冷启动几何兜底揭幕 rect=({:.0},{:.0},{:.0},{:.0})",
-            fallback_rect.x,
-            fallback_rect.y,
-            fallback_rect.width,
-            fallback_rect.height
-        );
-    }
+    // 绝不拿默认矩形兜底揭幕：冷启动/首页态前端还没量过宿位时，默认矩形会把原生页
+    // 胡乱盖在首页上并随前端首帧测量来回跳(李总实报"探针页位置随便漂移、盖在首页")。
+    // 这里只确保几何未就绪时保持隐藏，等前端 WebWorkPanel 实测到真实宿位后再显形。
     crate::startup_trace("open-link-geometry-ready");
     let new_tab_result = new_tab_with_id(&app, Some(target_text.clone()));
     if defer_reveal {
@@ -23089,11 +23054,14 @@ fn new_tab_with_id_container(
         s.active = Some(id);
     }
     crate::startup_trace("newtab-before-show-only");
+    let can_show = DOCK_GEOMETRY_TRUSTED.load(Ordering::SeqCst)
+        && !DOCK_HIDDEN.load(Ordering::SeqCst)
+        && !DOCK_PAGE_HIDDEN.load(Ordering::SeqCst);
     if adopted {
-        // 预暖宿位是在隐藏态落位好的，直接按当前外链矩形显形(纯 Win32)；
-        // 随后的 show_only 会命中“唯一活动标签且宿位已可见”的快速通道。
+        // 预暖宿位只在几何已由前端真实测量过时才显形；冷启动未测量时保持隐藏，
+        // 避免用预暖的默认矩形盖到首页上，等前端 bounds/open 到达再按真实宿位显示。
         if let Some(host) = app.get_window(&host_label(id)) {
-            place_host(app, &host, rect, true, Some(id));
+            place_host(app, &host, rect, can_show, Some(id));
         }
     }
     show_only(app, id);
@@ -23618,11 +23586,18 @@ pub async fn embedded_browser_dock_open(
         .parse()
         .map_err(|e| format!("地址解析失败: {e}"))?;
     let rect = clamp_to_main_client(&app, DockRect { x, y, width, height });
+    // 这个命令只由前端在量完真实 [data-ihui-dock-host] 后调用，传入矩形就是权威几何：
+    // 必须同步置可信并清掉隐藏标记，否则冷启动没有旧"兜底揭幕"后页面会一直藏着不显示。
+    DOCK_HIDDEN.store(false, Ordering::SeqCst);
+    DOCK_GEOMETRY_TRUSTED.store(true, Ordering::SeqCst);
     let should_navigate = navigate.unwrap_or(true);
     {
         let mut s = state(&app);
         s.rect = Some(rect);
     }
+    // 用前端刚实测到的矩形立刻给现有标签落位并显形（含刚被外链预暖接管的活动标签，
+    // 它此前几何未可信时保持隐藏，不能直接 show_only 沿用预暖默认矩形）。
+    apply_rect_to_all(&app, rect);
     if !should_navigate {
         // 切回「浏览器」页面标签：恢复已有会话，不把页面导回 Tab 记的初始 URL。
         let existing = {
