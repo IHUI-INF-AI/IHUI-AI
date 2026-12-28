@@ -121,6 +121,10 @@ export const MASTER_COMPOSER_SPEC = {
       padTop: rnSpacing['2xs'],
       padBottom: rnSpacing.xs,
     },
+    /** 选模型列表滚动上限：与 Web 端 280px 面板高度同档。 */
+    modelList: {
+      maxHeight: 280,
+    },
     option: {
       padX: rnSpacing.sm,
       padY: rnSpacing['xs-loose'],

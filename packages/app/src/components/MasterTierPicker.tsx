@@ -441,7 +441,7 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing['2xs'],
   },
   modelList: {
-    maxHeight: 280,
+    maxHeight: SPEC.modelList.maxHeight,
   },
   optionTitleRow: {
     flexDirection: 'row',
