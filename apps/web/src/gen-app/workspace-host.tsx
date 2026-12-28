@@ -42,7 +42,7 @@ import { AppSettings } from './settings'
 import { AppDataManager } from './data-manager'
 import { parseGenAppPath, genAppHref } from './routes'
 import { GEN_APP_MAX_TABS, useGenAppWorkspace, type GenAppTab } from './workspace-store'
-import { TapTarget, NativeSelect, Button } from '@ihui/ui-react'
+import { NativeSelect, Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 
 const WORKSPACE_FULLSCREEN_OVERLAY_ID = 'gen-app-workspace-fullscreen'
@@ -401,14 +401,16 @@ export function GenAppWorkspaceHost() {
             </span>
           </Tooltip>
         </div>
-        <TapTarget
+        <Button
+          variant="bare"
+          size="auto"
           type="button"
           onClick={() => router.push('/app-square')}
-          className="font-[weight:inherit] inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-label text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+          className="font-[weight:inherit] inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-label text-slate-500 hover:bg-slate-50 hover:text-slate-900 [&_svg]:size-3.5"
         >
           <Plus className="h-3.5 w-3.5" />
           {t('square')}
-        </TapTarget>
+        </Button>
       </div>
 
       <div className="flex shrink-0 flex-wrap items-center gap-2 bg-white px-3 py-2">
@@ -466,24 +468,28 @@ export function GenAppWorkspaceHost() {
         <div className="ml-auto flex flex-wrap items-center gap-1">
           {route.mode === 'edit' && (
             <>
-              <TapTarget
+              <Button
+                variant="bare"
+                size="auto"
                 type="button"
                 onClick={() => router.push(`/apps/${app.id}/settings`)}
-                className="font-[weight:inherit] inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-label text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+                className="font-[weight:inherit] inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-label text-slate-500 hover:bg-slate-50 hover:text-slate-900 [&_svg]:size-3.5"
               >
                 <Settings2 className="h-3.5 w-3.5" />
                 {t('settings')}
-              </TapTarget>
-              <TapTarget
+              </Button>
+              <Button
+                variant="bare"
+                size="auto"
                 type="button"
                 onClick={() =>
                   router.push(`/apps/${app.id}/data/${app.spec.collections[0]?.key ?? ''}`)
                 }
-                className="font-[weight:inherit] inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-label text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+                className="font-[weight:inherit] inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-label text-slate-500 hover:bg-slate-50 hover:text-slate-900 [&_svg]:size-3.5"
               >
                 <Database className="h-3.5 w-3.5" />
                 {t('data')}
-              </TapTarget>
+              </Button>
               <Button
                 variant="bare"
                 size="auto"

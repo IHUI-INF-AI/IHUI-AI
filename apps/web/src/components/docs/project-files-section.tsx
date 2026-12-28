@@ -8,12 +8,13 @@ import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Copy, FolderOpen, Loader2, Pencil, Plus } from 'lucide-react'
+import { Copy, FolderOpen, Loader2, Pencil, Plus, Search } from 'lucide-react'
 import { Eye } from '@/components/icons/lucide-safe'
 import {
   Button,
   Card,
   CardContent,
+  NativeSelect,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { toast } from '@/components/common'
@@ -31,6 +32,12 @@ import {
   CreateOfficeFileDialog,
   type CreatedOfficeFile,
 } from '@/components/docs/create-office-file-dialog'
+import {
+  filterProjectFiles,
+  PROJECT_FILE_KINDS,
+  type ProjectFileKind,
+  type ProjectFileSort,
+} from '@/components/docs/project-files-filter'
 
 /** 统一预览栈较重且只在点击「预览」后需要:按需异步加载,不随文档列表首屏下发。 */
 const FileViewerDialog = dynamic(
@@ -104,6 +111,19 @@ async function fetchProjectFiles(): Promise<ProjectFilesData> {
 
 const formatSize = formatFileSize
 
+const KIND_LABEL_KEYS: Record<ProjectFileKind, string> = {
+  all: 'filterKindAll',
+  document: 'filterKindDocument',
+  spreadsheet: 'filterKindSpreadsheet',
+  presentation: 'filterKindPresentation',
+  bitable: 'filterKindBitable',
+  pdf: 'filterKindPdf',
+  image: 'filterKindImage',
+  media: 'filterKindMedia',
+  archive: 'filterKindArchive',
+  other: 'filterKindOther',
+}
+
 export function ProjectFilesSection() {
   const t = useTranslations('docs.projectFiles')
   const tc = useTranslations('officeCreate')
@@ -129,9 +149,30 @@ export function ProjectFilesSection() {
   const [createOpen, setCreateOpen] = React.useState(false)
   const [renamingFile, setRenamingFile] = React.useState<ProjectFile | null>(null)
   const [copyingId, setCopyingId] = React.useState<string | null>(null)
+  const [query, setQuery] = React.useState('')
+  const [kind, setKind] = React.useState<ProjectFileKind>('all')
+  const [projectFilter, setProjectFilter] = React.useState('all')
+  const [sort, setSort] = React.useState<ProjectFileSort>('newest')
 
   const files = data?.files ?? []
   const projects = data?.projects ?? []
+  const filterableProjects = projects.filter((project) =>
+    files.some((file) => file.projectId === project.id),
+  )
+  const filteredFiles = filterProjectFiles(files, {
+    query,
+    kind,
+    projectId: projectFilter === 'all' ? undefined : projectFilter,
+    sort,
+  })
+  const hasActiveFilters =
+    query.trim() !== '' || kind !== 'all' || projectFilter !== 'all' || sort !== 'newest'
+  const clearFilters = (): void => {
+    setQuery('')
+    setKind('all')
+    setProjectFilter('all')
+    setSort('newest')
+  }
 
   const handleCreated = async (created: CreatedOfficeFile, projectId: string): Promise<void> => {
     const project = projects.find((item) => item.id === projectId)
@@ -213,8 +254,85 @@ export function ProjectFilesSection() {
             {t('bitableEmptyFiles')}
           </p>
         ) : (
-          <ul className="grid grid-cols-1 gap-2 min-[768px]:grid-cols-2">
-            {files.map((file) => (
+          <>
+            <div className="flex flex-wrap items-center gap-2" data-testid="project-files-filters">
+              <div className="relative min-w-[12rem] flex-1">
+                <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                <input
+                  data-testid="project-files-search"
+                  aria-label={t('searchPlaceholder')}
+                  placeholder={t('searchPlaceholder')}
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  className="h-8 w-full rounded-md border border-line-container bg-background pl-7 pr-2 text-body outline-none focus-visible:ring-1 focus-visible:ring-primary"
+                />
+              </div>
+              <NativeSelect
+                aria-label={t('filterType')}
+                data-testid="project-files-kind"
+                value={kind}
+                onChange={(event) => setKind(event.target.value as ProjectFileKind)}
+                className="h-8 w-28 text-body"
+              >
+                {PROJECT_FILE_KINDS.map((item) => (
+                  <option key={item} value={item}>
+                    {t(KIND_LABEL_KEYS[item])}
+                  </option>
+                ))}
+              </NativeSelect>
+              <NativeSelect
+                aria-label={t('filterProject')}
+                data-testid="project-files-project"
+                value={projectFilter}
+                onChange={(event) => setProjectFilter(event.target.value)}
+                className="h-8 max-w-40 text-body"
+              >
+                <option value="all">{t('filterProjectAll')}</option>
+                {filterableProjects.map((project) => (
+                  <option key={project.id} value={project.id}>
+                    {project.name}
+                  </option>
+                ))}
+              </NativeSelect>
+              <NativeSelect
+                aria-label={t('sortLabel')}
+                data-testid="project-files-sort"
+                value={sort}
+                onChange={(event) => setSort(event.target.value as ProjectFileSort)}
+                className="h-8 w-32 text-body"
+              >
+                <option value="newest">{t('sortNewest')}</option>
+                <option value="name">{t('sortName')}</option>
+                <option value="size">{t('sortSize')}</option>
+              </NativeSelect>
+              {hasActiveFilters ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  data-testid="project-files-clear"
+                  onClick={clearFilters}
+                >
+                  {t('clearFilters')}
+                </Button>
+              ) : null}
+              <span
+                className="text-label text-muted-foreground"
+                data-testid="project-files-filtered-count"
+              >
+                {t('filteredCount', { visible: filteredFiles.length, total: files.length })}
+              </span>
+            </div>
+            {filteredFiles.length === 0 ? (
+              <p
+                className="rounded-lg border border-dashed border-line-container px-4 py-6 text-center text-body text-muted-foreground"
+                data-testid="project-files-filter-empty"
+              >
+                {t('filterEmpty')}
+              </p>
+            ) : (
+              <ul className="grid grid-cols-1 gap-2 min-[768px]:grid-cols-2">
+                {filteredFiles.map((file) => (
               <li
                 key={file.id}
                 className="flex items-center gap-2 rounded-lg border border-line-container bg-background p-2"
@@ -267,8 +385,10 @@ export function ProjectFilesSection() {
                   {t('preview')}
                 </Button>
               </li>
-            ))}
-          </ul>
+                ))}
+              </ul>
+            )}
+          </>
         )}
       </CardContent>
       {target ? <FileViewerDialog target={target} onClose={() => setTarget(null)} /> : null}

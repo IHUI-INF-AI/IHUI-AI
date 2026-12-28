@@ -26,7 +26,7 @@ import {
 } from '@/lib/document-revision'
 import { previewExtOf } from '@/lib/file-preview-kind'
 import type { DiffHunk, HunkDiff } from '@/lib/hunk-diff'
-import { Loading, Button, TapTarget, Textarea, NativeSelect } from '@ihui/ui-react'
+import { Loading, Button, Textarea, NativeSelect } from '@ihui/ui-react'
 import { useCopyFeedback } from '@/hooks/use-copy-feedback'
 import { HighlightedLine, HunkBar } from './ai-revision-panel-parts'
 
@@ -644,30 +644,34 @@ export function AiRevisionPanel({
               </span>
             ) : null}
             <div className="flex items-center gap-1 rounded-md p-0.5">
-              <TapTarget
+              <Button
+                variant="bare"
+                size="auto"
                 type="button"
                 onClick={() => setViewMode('split')}
                 aria-pressed={viewMode === 'split'}
                 className={cn(
-                  'inline-flex items-center gap-1 rounded-md px-2 py-0.5',
+                  'gap-1 rounded-md px-2 py-0.5 text-size-caption [&_svg]:size-3',
                   viewMode === 'split' ? 'bg-violet-600 text-white' : 'text-muted-foreground',
                 )}
               >
                 <Columns2 className="h-3 w-3" />
                 {t('reviseViewSplit')}
-              </TapTarget>
-              <TapTarget
+              </Button>
+              <Button
+                variant="bare"
+                size="auto"
                 type="button"
                 onClick={() => setViewMode('unified')}
                 aria-pressed={viewMode === 'unified'}
                 className={cn(
-                  'inline-flex items-center gap-1 rounded-md px-2 py-0.5',
+                  'gap-1 rounded-md px-2 py-0.5 text-size-caption [&_svg]:size-3',
                   viewMode === 'unified' ? 'bg-violet-600 text-white' : 'text-muted-foreground',
                 )}
               >
                 <Rows2 className="h-3 w-3" />
                 {t('reviseViewUnified')}
-              </TapTarget>
+              </Button>
             </div>
           </div>
 
