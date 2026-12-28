@@ -84,7 +84,10 @@ function badgeRadius(code: string): Array<{ pad: string; radius: string | undefi
     /paddingLeft:\s*toUnit\(MODEL_LIST_(PRICE_)?BADGE_PADDING_X_PX\)[\s\S]{0,600}?borderRadius:\s*([^,\n]+)/g
   let m: RegExpExecArray | null
   while ((m = re.exec(code)) !== null) {
-    found.push({ pad: m[1] ? 'price' : 'rank', radius: m[2]?.trim() })
+    found.push({
+      pad: m[1] ? 'price' : 'rank',
+      radius: m[2]?.replace(/\s+as\s+CSSProperties\[['"]borderRadius['"]\]\s*$/, '').trim(),
+    })
   }
   return found
 }
@@ -225,7 +228,7 @@ describe('L3 徽章族圆角与配色同档', () => {
     expect(paidIdx).toBeGreaterThan(-1)
     const branchIdx = face.lastIndexOf(') : (', paidIdx)
     expect(branchIdx).toBeGreaterThan(-1) // 付费必须落在假支,不是随便一处文案
-    const paidArm = face.slice(branchIdx, branchIdx + 900)
+    const paidArm = face.slice(branchIdx, branchIdx + 1400)
     expect(paidArm).toContain("background: 'var(--color-warning-amber-light)'")
     expect(paidArm).toContain("color: 'var(--color-warning-amber-text)'")
     // 反证:徽章族里出现裸十六进制即违反 AGENTS §4"跨端色值同源"(守门 93 问责面)

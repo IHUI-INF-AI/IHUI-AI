@@ -705,7 +705,7 @@ export default function ModelList({
           <Button
             variant="bare"
             key={model.id}
-            className={`flex items-center py-[20rpx] px-md mb-sm rounded-lg transition-colors ${
+            className={`flex items-center py-[20rpx] px-md mb-sm rounded-md transition-colors ${
               selected ? 'bg-muted' : 'bg-card'
             }`}
             onClick={() => handleSelect(model)}
@@ -745,7 +745,7 @@ export default function ModelList({
       {split.archivedCount > 0 ? (
         <Button
           variant="bare"
-          className="flex items-center justify-between px-md py-[20rpx] mb-sm rounded-lg bg-muted"
+          className="flex items-center justify-between px-md py-[20rpx] mb-sm rounded-md bg-muted"
           onClick={() => setHistoryExpanded((v) => !v)}
           hoverClass="opacity-60"
         >
@@ -778,7 +778,7 @@ export default function ModelList({
                   <Button
                     variant="bare"
                     key={model.id}
-                    className={`flex items-center py-[20rpx] px-md mb-sm rounded-lg transition-colors ${
+                    className={`flex items-center py-[20rpx] px-md mb-sm rounded-md transition-colors ${
                       selected ? 'bg-muted' : 'bg-card'
                     }`}
                     onClick={() => handleSelect(model)}
