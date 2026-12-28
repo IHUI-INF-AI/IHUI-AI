@@ -288,6 +288,15 @@ function leafPredicate(leaf: string, params: unknown[]): ((r: FixtureRow) => boo
     }
   }
 
+  // 内部管理员/测试账号排除子查询:非管理员行放行,管理员行排除。
+  if (
+    /^not exists \(select 1 from "?users"? u where u\.id = .+ and \(u\.is_system_admin = true or coalesce\(u\.role_id, 0\) >= 1 or lower\(coalesce\(u\.username, ''\)\) ~ \$\d+\)\)$/i.test(
+      body,
+    )
+  ) {
+    return (r) => !(r['is_system_admin'] === true || Number(r['role_id'] ?? 0) >= 1)
+  }
+
   return null
 }
 
