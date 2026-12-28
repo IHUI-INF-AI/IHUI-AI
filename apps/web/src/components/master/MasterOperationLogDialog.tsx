@@ -32,7 +32,7 @@ import { useMasterOverlayTrap } from './use-master-overlay-trap'
 
 const SHELL = 'fixed inset-0 z-modal flex items-center justify-center p-4'
 const PANEL =
-  'relative flex max-h-[80vh] w-full max-w-[560px] flex-col rounded-xl bg-master-canvas p-3 shadow-elevation-lg outline-none'
+  'relative flex max-h-full w-full max-w-[560px] flex-col rounded-xl bg-master-canvas p-3 shadow-elevation-lg outline-none'
 const PAGE_SIZE = 20
 
 function auditUrl(category: MasterAuditFilterKey, page: number): string {

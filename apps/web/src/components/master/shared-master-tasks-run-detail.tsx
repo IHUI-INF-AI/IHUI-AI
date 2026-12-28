@@ -78,7 +78,7 @@ export function RunDetailDialog({
     >
       <div
         ref={panelRef}
-        className="max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-lg bg-master-surface p-5 shadow-elevation-xl"
+        className="max-h-full w-full max-w-lg overflow-y-auto rounded-lg bg-master-surface p-5 shadow-elevation-xl"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">

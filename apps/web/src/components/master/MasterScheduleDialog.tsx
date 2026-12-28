@@ -88,7 +88,7 @@ function MasterScheduleDialogBody({
     >
       <div
         ref={panelRef}
-        className="flex max-h-[80vh] w-full max-w-[560px] flex-col overflow-hidden rounded-xl border border-line-container bg-master-surface shadow-elevation-lg"
+        className="flex max-h-full w-full max-w-[560px] flex-col overflow-hidden rounded-xl border border-line-container bg-master-surface shadow-elevation-lg"
       >
         <header className="flex h-11 shrink-0 items-center justify-between px-3">
           <span className="inline-flex items-center gap-1.5 text-body font-medium text-master-ink">
