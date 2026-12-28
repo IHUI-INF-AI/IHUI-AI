@@ -494,6 +494,105 @@ fn kill_tree_for_reap(pid: u32) -> bool {
 ///
 /// 判据用 Lockfile 独占打开:成功/不存在 = 已释放;ERROR_SHARING_VIOLATION(32)
 /// = 仍被占用,继续等;其他错误(如权限) = 无法判定,放行——绝不因守护卡死启动。
+/// 十九压结构性根治：强杀宿主后残留的 `msedgewebview2.exe` 有时挂在共享 WebView2
+/// 运行时进程下，父进程链看起来还“活着”，旧 `reap_orphan_webview2_processes` 判不到，
+/// 于是 `EBWebView\Lockfile` 被占 1~3 分钟、下次启动在 preflight 里整段干等。
+/// 这里在已确认本标识没有其它存活实例时，用 Windows Restart Manager 直接按锁文件
+/// 反查持有者 PID（只可能是本应用 profile 的 WebView2 进程），整树终止并把锁释放。
+#[cfg(target_os = "windows")]
+fn reap_webview_lock_holders(lockfile: &Path) -> usize {
+    use std::os::windows::ffi::OsStrExt;
+
+    #[repr(C)]
+    struct RmUniqueProcess {
+        dw_process_id: u32,
+        process_start_time: [u32; 2],
+    }
+    #[repr(C)]
+    struct RmProcessInfo {
+        process: RmUniqueProcess,
+        str_app_name: [u16; 256],
+        str_service_short_name: [u16; 64],
+        application_type: i32,
+        app_status: u32,
+        ts_session_id: u32,
+        restartable: i32,
+    }
+    #[link(name = "rstrtmgr")]
+    extern "system" {
+        fn RmStartSession(session: *mut u32, flags: u32, key: *mut u16) -> u32;
+        fn RmRegisterResources(
+            session: u32,
+            n_files: u32,
+            files: *const *const u16,
+            n_apps: u32,
+            apps: *const *const u16,
+            n_services: u32,
+            services: *const *const u16,
+        ) -> u32;
+        fn RmGetList(
+            session: u32,
+            needed: *mut u32,
+            count: *mut u32,
+            infos: *mut RmProcessInfo,
+            reasons: *mut u32,
+        ) -> u32;
+        fn RmEndSession(session: u32) -> u32;
+    }
+    const ERROR_MORE_DATA: u32 = 234;
+    const CCH_RM_SESSION_KEY: usize = 32;
+
+    let wide: Vec<u16> = lockfile
+        .as_os_str()
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect();
+    let mut key = [0u16; CCH_RM_SESSION_KEY + 1];
+    let mut session = 0u32;
+    unsafe {
+        if RmStartSession(&mut session, 0, key.as_mut_ptr()) != 0 {
+            return 0;
+        }
+        let files = [wide.as_ptr()];
+        if RmRegisterResources(session, 1, files.as_ptr(), 0, std::ptr::null(), 0, std::ptr::null())
+            != 0
+        {
+            RmEndSession(session);
+            return 0;
+        }
+        let mut needed = 0u32;
+        let mut count = 0u32;
+        let mut reasons = 0u32;
+        let mut rc = RmGetList(
+            session,
+            &mut needed,
+            &mut count,
+            std::ptr::null_mut(),
+            &mut reasons,
+        );
+        let mut killed = 0usize;
+        if rc == ERROR_MORE_DATA {
+            let cap = needed.max(1) as usize;
+            let mut infos: Vec<RmProcessInfo> = (0..cap)
+                .map(|_| std::mem::zeroed::<RmProcessInfo>())
+                .collect();
+            count = cap as u32;
+            rc = RmGetList(session, &mut needed, &mut count, infos.as_mut_ptr(), &mut reasons);
+            if rc == 0 {
+                let own = std::process::id();
+                for info in infos.iter().take(count as usize) {
+                    let pid = info.process.dw_process_id;
+                    if pid != 0 && pid != own && kill_tree_for_reap(pid) {
+                        killed += 1;
+                    }
+                }
+            }
+        }
+        RmEndSession(session);
+        killed
+    }
+}
+
 #[cfg(target_os = "windows")]
 pub fn wait_for_webview_lock_release(lockfile: &Path, max_wait_ms: u64) -> u64 {
     use std::os::windows::fs::OpenOptionsExt;
@@ -560,9 +659,10 @@ pub fn preflight(app_id: &str, log_stem: &str) {
     const SIW_PROBE_TIMEOUT_MS: DWORD = 2000;
     /// 等待被终止进程退出的上限(毫秒)。
     const KILL_WAIT_MS: DWORD = 5000;
-    /// 等待 EBWebView 目录锁释放的上限(毫秒)。孤儿 browser 实测父死后 1~3 分钟
-    /// 自行退出;超过上限仍继续启动(回到旧行为),不无限卡死。
-    const WEBVIEW_LOCK_WAIT_MAX_MS: u64 = 120_000;
+    /// 等待 EBWebView 目录锁释放的上限(毫秒)。十九压起先按 Restart Manager 精确清理
+    /// Lockfile 持有者，正常情况下 1~2 轮（≤2s）即释放；这里保留 15s 兜底，避免旧版
+    /// 120s 干等把用户挡在“双击没反应”里，同时仍给系统一点收尾时间。
+    const WEBVIEW_LOCK_WAIT_MAX_MS: u64 = 15_000;
     /// 「启动相位只等不杀」的等待上限(毫秒)与轮询步长(模块头注第 6 条)。
     ///
     /// ⚠️ 如实登记射程:对方实例从建 `{id}-sim` 到插件 setup 建出 `{id}-siw`,中间可能
@@ -631,6 +731,9 @@ pub fn preflight(app_id: &str, log_stem: &str) {
         }
         let mutex_exists = GetLastError() == ERROR_ALREADY_EXISTS;
         reading.mutex_exists = Some(mutex_exists);
+        // 只有确认“本标识没有别的存活实例”时，才允许按锁文件清理残留 WebView2，
+        // 避免误杀另一个正在启动/运行的实例的浏览器进程。
+        let mut sole_instance = !mutex_exists;
 
         if mutex_exists {
             let mut sample = sample_other(&class_name, &window_name);
@@ -766,11 +869,16 @@ pub fn preflight(app_id: &str, log_stem: &str) {
                     if killed > 0 {
                         KILLED_STALE_COUNT.store(killed, Ordering::SeqCst);
                     }
+                    sole_instance = true;
                 }
                 // mutex 在、却一个同名实例都没枚举到(对方正在退出的瞬时状态或异常残留):
                 // 没有任何可移交的对象,**继续启动** —— 绝不允许在这种状态下静默退出,
                 // 那正是本模块要消灭的"双击毫无反应"。
-                PreflightAction::ContinueLaunch => {}
+                PreflightAction::ContinueLaunch => {
+                    if !sample.found {
+                        sole_instance = true;
+                    }
+                }
                 // 重判后若仍落在启动相位档(对方进程还在、siw 仍未现):继续启动,不杀。
                 // 留空臂而不是 panic:release 档 `panic = "abort"`,守护里任何一臂都不许以
                 // 中止进程为代价;也不在此二次等待(单层 if,结构上无循环)。
@@ -800,6 +908,18 @@ pub fn preflight(app_id: &str, log_stem: &str) {
                 .join(app_id)
                 .join("EBWebView")
                 .join("Lockfile");
+            if sole_instance && lockfile.exists() {
+                // 旧孤儿判据按父进程链识别不到“挂在共享 WebView2 运行时下”的残留，
+                // 这里直接按 Lockfile 的持有者清理（只在确认本标识无其它存活实例时做）。
+                let lock_holders = reap_webview_lock_holders(&lockfile);
+                if lock_holders > 0 {
+                    log::warn!(
+                        "[startup_guard] 强制结束残留：按 EBWebView Lockfile 清理了 {} 个 WebView2 进程树",
+                        lock_holders
+                    );
+                    crate::startup_trace("preflight-lock-holders-reaped");
+                }
+            }
             let waited = wait_for_webview_lock_release(&lockfile, WEBVIEW_LOCK_WAIT_MAX_MS);
             if waited > 0 {
                 reading.waited_lock_ms = waited;

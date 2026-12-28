@@ -20668,36 +20668,24 @@ fn install_dock_accelerator(
     _has_css_rewrite: bool,
 ) {}
 
-/// 外链冷启动：在主窗 WebView2 创建的同时，后台先把停靠浏览器当前容器的
-/// WebView2 浏览器进程预热起来。
+/// 外链冷启动：在插件 setup 阶段（单实例判定之后、主窗创建之前）起一个后台 STA
+/// 线程，用与真实停靠标签**逐字相同**的 user data 目录、浏览器参数、扩展开关和语言
+/// 调用 `CreateCoreWebView2EnvironmentWithOptions`，只提前拿到轻量环境句柄（不创建
+/// 任何隐藏控制器、不拉起第二套渲染器）。
 ///
-/// 立因（2026-12-28，实测）：停靠子 WebView 的 `add_child` 要 500~620ms，大头是
-/// WebView2 浏览器进程冷启动；而主窗创建会同步占住主线程约 540ms，这两段原本是
-/// 串行的。这里在插件 setup 阶段（单实例判定之后、主窗创建之前）起一个后台 STA
-/// 线程，用与真实停靠标签**逐字相同**的 user data 目录、浏览器参数、扩展开关和
-/// 语言调用 `CreateCoreWebView2EnvironmentWithOptions`，让停靠浏览器进程与主窗
-/// WebView2 并行起跑；随后 wry 为真实标签创建同配置环境时命中同一套 WebView2
-/// 进程（微软进程模型：同配置环境共享浏览器进程），把冷启动时间重叠掉。
-///
-/// 参数必须与真实停靠 WebView 完全一致（同目录不同参数会 0x8007139F），因此这里
-/// 复用 `browser_data_dir` / `container_profile_name` / `container_browser_args`
-/// 单一真相源，不另写一份参数或路径。环境句柄最多保留 10 秒再释放，真实标签的
-/// 环境会让浏览器进程继续存活，不改变标签环境的生命周期。
+/// 十九压结构性根治（2026-12-29）：曾在这里额外建隐藏控制器“暖场”，但 WebView2 控制器
+/// 线程亲和生产环境下两套控制器并发创建会互相争用，真实停靠标签 `add_child` 实测被卡
+/// 14.9~15.2s；现在只允许主线程 wry 创建唯一一份真实控制器，环境句柄预热后即释放。
+/// 参数必须与真实停靠 WebView 完全一致（同目录不同参数会 0x8007139F），因此这里复用
+/// `browser_data_dir` / `container_profile_name` / `container_browser_args` 单一真相源。
 #[cfg(target_os = "windows")]
 static DOCK_ENV_PREWARM_STARTED: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
-/// 首条真实停靠标签建好后通知隐藏控制器预热线程尽快收尾，避免首屏已就绪
-/// 还继续在本机保留一份隐藏 about:blank 渲染器直到 10 秒保活窗口结束。
-#[cfg(target_os = "windows")]
-static DOCK_ENV_PREWARM_RELEASE: std::sync::atomic::AtomicBool =
-    std::sync::atomic::AtomicBool::new(false);
-
-/// 早启版停靠 WebView2 预热：在 Tauri Builder/预检/主窗创建之前（`run()` 里拿到
-/// identifier 后立即调用）就把 dock-profile 浏览器进程拉起来，让最贵的浏览器冷启动
-/// 与 preflight、插件初始化、纯原生主窗创建完全并行，而不是等插件 setup 阶段才起跑。
-/// 路径/容器/参数全部复用与真实停靠标签同一套真相源；拿不到目录或已预热过则返回
-/// false，由原插件 setup 入口继续兜底，保证非 Windows 与普通启动行为不变。
+/// 早启版停靠 WebView2 环境预热：在 Tauri Builder/预检/主窗创建之前（`run()` 里拿到
+/// identifier 后立即调用）只创建轻量环境句柄，路径/容器/参数与真实停靠标签复用同一套
+/// 真相源；拿不到目录或已预热过则返回 false，由原插件 setup 入口兜底，保证非 Windows
+/// 与普通启动行为不变。
 #[cfg(target_os = "windows")]
 pub(crate) fn spawn_dock_environment_prewarm_early(identifier: &str) -> bool {
     use std::sync::atomic::Ordering;
@@ -20734,7 +20722,15 @@ pub(crate) fn spawn_dock_environment_prewarm_early(identifier: &str) -> bool {
     if DOCK_ENV_PREWARM_STARTED.swap(true, Ordering::SeqCst) {
         return false;
     }
-    spawn_webview2_environment_prewarm("dock", dir, args, true, true);
+    // 2026-12-29 十九压结构性根治（实测结论，勿回退成隐藏控制器）：
+    // 此前这里传 true 在后台 STA 线程额外创建一个隐藏 ICoreWebView2Controller 来“暖场”，
+    // 同一 dock-profile 下两套控制器并发创建会互相争用，devx 干净交替 A/B 实测真实停靠
+    // 标签 add_child 被卡 14.9~15.2s（隐藏控制器保活上限 10s 与之吻合），而只建环境单控制器
+    // 仅 ~0.8s。WebView2 控制器是线程亲和对象（跨 STA 调 SetParentWindow 会报
+    // 0x802A000C 只能从创建对象的线程调用该方法），无法安全“收养”到主线程 wry 真实标签；
+    // 因此结构上只允许主线程创建唯一一个真实停靠控制器，后台线程最多只轻量预热环境句柄，
+    // 从根上消除“同 profile 两套控制器并发创建”这一长尾来源。
+    spawn_webview2_environment_prewarm("dock", dir, args, true);
     true
 }
 
@@ -20752,39 +20748,33 @@ pub(crate) fn spawn_dock_environment_prewarm(app: &AppHandle) {
     let dir = base.join(container_profile_name(&container));
     let _ = std::fs::create_dir_all(&dir);
     let args = container_browser_args(container_spec.as_ref());
-    // 普通启动只建环境不建隐藏控制器：环境本身不拉起浏览器进程（成本仅几毫秒），
-    // 避免拖慢主页首屏/白占一份隐藏渲染器；隐藏控制器只服务「带外链冷启动」早启路径。
-    spawn_webview2_environment_prewarm("dock", dir, args, true, false);
+    // 只建轻量环境句柄，绝不建隐藏控制器（见 spawn_dock_environment_prewarm_early 的根治说明）。
+    spawn_webview2_environment_prewarm("dock", dir, args, true);
 }
 
-/// 起后台 STA 线程创建 WebView2 环境；`warm_controller` 为真时再建隐藏控制器，
-/// 真正把浏览器/渲染进程提前拉起来（用于带外链冷启动），并保持至多 10 秒或首条
-/// 真实停靠标签建好即收尾；否则只建轻量环境句柄。
+/// 起后台 STA 线程创建 WebView2 环境句柄。只做轻量环境创建，绝不创建隐藏控制器：
+/// 控制器必须由主线程 wry 真实停靠标签创建唯一一份（同 profile 并发建两套控制器会
+/// 触发十几秒长尾，跨 STA 也无法把后台控制器交给主线程，详见
+/// `spawn_dock_environment_prewarm_early` 的根治说明）。
 #[cfg(target_os = "windows")]
 fn spawn_webview2_environment_prewarm(
     tag: &'static str,
     dir: std::path::PathBuf,
     args: String,
     browser_extensions_enabled: bool,
-    warm_controller: bool,
 ) {
     use std::sync::mpsc;
     use webview2_com::Microsoft::Web::WebView2::Win32::*;
     use webview2_com::{
-        wait_with_pump, CreateCoreWebView2ControllerCompletedHandler,
-        CreateCoreWebView2EnvironmentCompletedHandler, CoreWebView2EnvironmentOptions,
+        wait_with_pump, CreateCoreWebView2EnvironmentCompletedHandler,
+        CoreWebView2EnvironmentOptions,
     };
-    use windows::core::{w, HSTRING, PCWSTR};
-    use windows::Win32::Foundation::{E_POINTER, E_UNEXPECTED, HWND};
+    use windows::core::{HSTRING, PCWSTR};
+    use windows::Win32::Foundation::{E_POINTER, E_UNEXPECTED};
     use windows::Win32::Globalization::{
         GetUserDefaultUILanguage, LCIDToLocaleName, LOCALE_ALLOW_NEUTRAL_NAMES, MAX_LOCALE_NAME,
     };
     use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED};
-    use windows::Win32::System::LibraryLoader::GetModuleHandleW;
-    use windows::Win32::UI::WindowsAndMessaging::{
-        CreateWindowExW, DestroyWindow, DispatchMessageW, PeekMessageW, TranslateMessage, MSG,
-        PM_REMOVE, WINDOW_EX_STYLE, WINDOW_STYLE, WS_POPUP,
-    };
 
     unsafe fn create_environment(
         dir: &std::path::Path,
@@ -20819,68 +20809,6 @@ fn spawn_webview2_environment_prewarm(
         wait_with_pump(rx)?
     }
 
-    /// 只建环境不会真正拉起 msedgewebview2 浏览器进程（实测 ready 仅 5~30ms，
-    /// 真正起进程发生在下一个控制器创建期）。这里在同一条 STA 预热线程用
-    /// 隐藏窗口建一个完整控制器，把冷启动最贵的那段浏览器/渲染进程启动提前
-    /// 到主窗创建期间并行跑；真实停靠标签仍按 wry 原路径创建，命中同一 profile
-    /// 且参数逐字一致的共享浏览器进程。
-    unsafe fn create_hidden_controller(
-        env: &ICoreWebView2Environment,
-    ) -> webview2_com::Result<(ICoreWebView2Controller, ICoreWebView2, HWND)> {
-        let module = GetModuleHandleW(None)?;
-        let hwnd = CreateWindowExW(
-            WINDOW_EX_STYLE(0),
-            w!("STATIC"),
-            w!("ihui-dock-env-prewarm"),
-            WINDOW_STYLE(WS_POPUP.0),
-            0,
-            0,
-            64,
-            64,
-            None,
-            None,
-            Some(windows::Win32::Foundation::HINSTANCE(module.0)),
-            None,
-        )?;
-        let (tx, rx) = mpsc::channel();
-        let handler = CreateCoreWebView2ControllerCompletedHandler::create(Box::new(
-            move |error_code, controller| {
-                let result = (|| {
-                    error_code?;
-                    controller.ok_or_else(|| windows::core::Error::from(E_POINTER).into())
-                })();
-                tx.send(result)
-                    .map_err(|_| windows::core::Error::from(E_UNEXPECTED))
-            },
-        ));
-        if let Err(err) = env.CreateCoreWebView2Controller(hwnd, &handler) {
-            let _ = DestroyWindow(hwnd);
-            return Err(err.into());
-        }
-        let controller = match wait_with_pump(rx) {
-            Ok(Ok(controller)) => controller,
-            Ok(Err(err)) => {
-                let _ = DestroyWindow(hwnd);
-                return Err(err);
-            }
-            Err(err) => {
-                let _ = DestroyWindow(hwnd);
-                return Err(err.into());
-            }
-        };
-        let webview = match controller.CoreWebView2() {
-            Ok(webview) => webview,
-            Err(err) => {
-                unsafe {
-                    let _ = controller.Close();
-                    let _ = DestroyWindow(hwnd);
-                }
-                return Err(err.into());
-            }
-        };
-        Ok((controller, webview, hwnd))
-    }
-
     let spawn_stage = format!("{tag}-env-prewarm-spawn");
     crate::startup_trace(&spawn_stage);
     let _ = std::thread::Builder::new()
@@ -20888,82 +20816,15 @@ fn spawn_webview2_environment_prewarm(
         .spawn(move || {
             let ready_stage = format!("{tag}-env-prewarm-ready");
             let failed_stage = format!("{tag}-env-prewarm-failed");
-            let controller_ready_stage = format!("{tag}-env-prewarm-controller-ready");
-            let controller_failed_stage = format!("{tag}-env-prewarm-controller-failed");
             let _ = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
             let result = unsafe { create_environment(&dir, args, browser_extensions_enabled) };
             match result {
                 Ok(env) => {
                     crate::startup_trace(&ready_stage);
-                    // 诊断开关：IHUI_PREWARM_HIDDEN_CTRL=0 时只建环境不建隐藏控制器，
-                    // 用于同机同版本 A/B 对比隐藏控制器预热的净收益（默认开启）。
-                    if !warm_controller
-                        || std::env::var("IHUI_PREWARM_HIDDEN_CTRL").as_deref() == Ok("0")
-                    {
-                        crate::startup_trace("dock-env-prewarm-controller-skipped");
-                        drop(env);
-                        unsafe { CoUninitialize() };
-                        return;
-                    }
-                    // 只建环境不会拉起浏览器进程；继续在隐藏窗口上建控制器，真正把
-                    // msedgewebview2 浏览器/渲染进程预热起来，再保持句柄 10 秒供首条
-                    // 停靠标签复用同一个 profile 的共享浏览器进程。
-                    match unsafe { create_hidden_controller(&env) } {
-                        Ok((controller, webview, hwnd)) => {
-                            crate::startup_trace(&controller_ready_stage);
-                            // WebView2 控制器所在 STA 线程必须持续抽消息：直接 sleep
-                            // 会让共享同一 dock-profile 浏览器进程 UI 线程的跨线程调用
-                            // 等不到应答，真实停靠标签的导航/首屏被整段拖慢（实测
-                            // devctrl2~5 命中从 899ms 恶化到 5~6.7s，main attach 甚至
-                            // 卡满 10s）。这里在 10 秒保活窗口内持续 Peek/Dispatch。
-                            let keep_alive_until =
-                                std::time::Instant::now() + std::time::Duration::from_secs(10);
-                            while std::time::Instant::now() < keep_alive_until
-                                && !DOCK_ENV_PREWARM_RELEASE.load(std::sync::atomic::Ordering::SeqCst)
-                            {
-                                let mut msg = MSG::default();
-                                while unsafe { PeekMessageW(&mut msg, None, 0, 0, PM_REMOVE) }
-                                    .as_bool()
-                                {
-                                    unsafe {
-                                        let _ = TranslateMessage(&msg);
-                                        DispatchMessageW(&msg);
-                                    }
-                                }
-                                std::thread::sleep(std::time::Duration::from_millis(4));
-                            }
-                            drop(webview);
-                            unsafe {
-                                let _ = controller.Close();
-                            }
-                            // Close 后也抽一小段消息再销毁隐藏窗，让共享浏览器进程把
-                            // 控制器清理消息处理完，避免保活到期瞬间反卡真实停靠页。
-                            let close_until =
-                                std::time::Instant::now() + std::time::Duration::from_millis(200);
-                            while std::time::Instant::now() < close_until {
-                                let mut msg = MSG::default();
-                                while unsafe { PeekMessageW(&mut msg, None, 0, 0, PM_REMOVE) }
-                                    .as_bool()
-                                {
-                                    unsafe {
-                                        let _ = TranslateMessage(&msg);
-                                        DispatchMessageW(&msg);
-                                    }
-                                }
-                                std::thread::sleep(std::time::Duration::from_millis(4));
-                            }
-                            unsafe {
-                                let _ = DestroyWindow(hwnd);
-                            }
-                        }
-                        Err(e) => {
-                            log::warn!(
-                                "[embedded-browser-dock] {tag} WebView2 隐藏控制器预热失败: {e}"
-                            );
-                            crate::startup_trace(&controller_failed_stage);
-                        }
-                    }
+                    // 只建环境句柄供确认 WebView2 运行时/配置可用；真实控制器唯一一份
+                    // 由主线程 wry 创建，详见 spawn_dock_environment_prewarm_early。
                     drop(env);
+                    crate::startup_trace("dock-env-prewarm-env-only");
                 }
                 Err(e) => {
                     log::warn!("[embedded-browser-dock] {tag} WebView2 环境预热失败: {e}");
@@ -21570,10 +21431,6 @@ fn create_tab(
     ) {
         Ok(wv) => {
             crate::startup_trace("dock-add-child-returned");
-            // 首条真实停靠标签已经建成，通知后台隐藏控制器预热线程尽快关闭临时
-            // about:blank 控制器，不再让预热渲染器陪跑首屏/后续加载。
-            #[cfg(target_os = "windows")]
-            DOCK_ENV_PREWARM_RELEASE.store(true, std::sync::atomic::Ordering::SeqCst);
             // 先 add_child 再把宿位收编为主窗子窗：主窗最小化时，子窗的 WebView2
             // 控制器创建会以 E_INVALIDARG(参数错误) 失败；放在主窗最小化前仍是独立
             // 隐藏顶层窗，能正常建 WebView2，之后再由 place_host 挂成子窗。
