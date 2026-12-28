@@ -127,7 +127,7 @@ INPUT_SCHEMA: dict[str, Any] = {
         "memoryId": {"type": "string", "description": "要更新/遗忘的记忆 id（memory_update/memory_forget 必填，先用 memory_search 查回）"},
         "confirm": {
             "type": "boolean",
-            "description": "遗忘确认：memory_forget 第一次不传只回将要遗忘的条目摘要，用户明确同意后传 true 再调",
+            "description": "记忆改写/遗忘确认：memory_forget 与 memory_update 第一次不传只回条目摘要或前后对比，用户明确同意后传 true 再调",
         },
         "reason": {"type": "string", "maxLength": 500, "description": "写入或遗忘原因/审计备注（可选）"},
     },
@@ -136,7 +136,8 @@ INPUT_SCHEMA: dict[str, Any] = {
 DESCRIPTION = (
     "检索、写入、改写、遗忘长期记忆，以及读取项目现场。user 作用域写用户语义记忆；"
     "memory_update 按 memoryId 原地改写已有记忆（可改 content/kind/importance，团队记忆还可改"
-    "标题与标签；先 memory_search 查清再改，改前跟用户确认）；"
+    "标题与标签；先 memory_search 查清目标，第一次必须不带 confirm 只回修改前后摘要、不会写入，"
+    "等用户下一条消息明确同意后再带 confirm=true 重试）；"
     "memory_forget 第一次必须先不带 confirm 调一次，只返回将要遗忘的条目摘要、不会删除，"
     "等用户下一条消息明确同意后再带 confirm=true 重试；"
     "team 作用域写团队共享记忆，必须给 scopeId；project 作用域必须给 projectPath，"
@@ -601,6 +602,34 @@ def _forget_preview(
     return payload
 
 
+def _update_preview(
+    row: dict[str, Any],
+    memory_id: str,
+    scope: str,
+    proposed: dict[str, Any],
+    **extra: Any,
+) -> dict[str, Any]:
+    """返回「将要怎么改」的前后摘要，不执行写入。"""
+    content = str(row.get("content") or "")
+    before = {
+        "summary": str(row.get("summary") or "").strip() or content[:120],
+        "contentPreview": content[:240],
+        "importance": row.get("importanceScore", row.get("importance")),
+    }
+    after = {key: value for key, value in proposed.items() if value is not None and value != {}}
+    payload: dict[str, Any] = {
+        "memoryId": memory_id,
+        "status": "preview",
+        "needsConfirm": True,
+        "scope": scope,
+        "before": before,
+        "after": after,
+        "hint": "这次没有修改任何记忆；请把前后对比给用户看，等用户下一条消息明确同意后再带 confirm=true 重调 memory_update。",
+    }
+    payload.update(extra)
+    return payload
+
+
 class MasterMemoryTool:
     name = TOOL_NAME
     description = DESCRIPTION
@@ -727,6 +756,13 @@ class MasterMemoryTool:
                     "记忆不存在、不属于当前作用域或不属于当前用户",
                     details={"memoryId": memory_id, "scope": "user"},
                 )
+            if arguments.get("confirm") is not True:
+                return action, _update_preview(
+                    existing,
+                    memory_id,
+                    "user",
+                    {"content": content, "importance": importance, "metadataPatch": metadata_patch},
+                )
             updated = await service.update_semantic(
                 user_id,
                 memory_id,
@@ -839,6 +875,14 @@ class MasterMemoryTool:
                     "MEMORY_NOT_FOUND",
                     "记忆不存在、不属于这个智能体或不属于当前用户",
                     details={"memoryId": memory_id, "agentId": agent_id, "scope": "agent"},
+                )
+            if arguments.get("confirm") is not True:
+                return action, _update_preview(
+                    existing,
+                    memory_id,
+                    "agent",
+                    {"content": content, "importance": importance, "metadataPatch": metadata_patch},
+                    agentId=agent_id,
                 )
             updated = await service.update_semantic(
                 user_id,
@@ -964,6 +1008,14 @@ class MasterMemoryTool:
                     "记忆不存在、不属于这个项目或不属于当前用户",
                     details={"memoryId": memory_id, "project": project_key, "scope": "project"},
                 )
+            if arguments.get("confirm") is not True:
+                return action, _update_preview(
+                    existing,
+                    memory_id,
+                    "project",
+                    {"content": content, "importance": importance, "metadataPatch": metadata_patch},
+                    project=project_key,
+                )
             updated = await service.update_semantic(
                 user_id,
                 memory_id,
@@ -1088,6 +1140,10 @@ class MasterMemoryTool:
                     "MEMORY_NOT_FOUND",
                     "记忆不存在、不属于这个团队作用域或当前账号无权限",
                     details={"memoryId": memory_id, "scopeId": scope_id},
+                )
+            if arguments.get("confirm") is not True:
+                return action, _update_preview(
+                    existing, memory_id, "team", payload, scopeId=scope_id
                 )
             body = await self._team_request(
                 "PUT", f"/api/team-memory/{memory_id}", user_id=user_id, json=payload

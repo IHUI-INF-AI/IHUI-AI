@@ -500,6 +500,23 @@ async def test_user_memory_update_rewrites_content_and_guards_scoped_rows() -> N
     }
     tool = MasterMemoryTool(service)
 
+    preview = await tool.handle(
+        {
+            "action": "memory_update",
+            "memoryId": "mem-user",
+            "content": "  用户要求永久用中文回复  ",
+            "importance": 0.9,
+            "kind": "preference",
+        },
+        user_id="user-1",
+    )
+    assert preview["ok"] is True
+    assert preview["data"]["status"] == "preview"
+    assert preview["data"]["needsConfirm"] is True
+    assert preview["data"]["before"]["contentPreview"] == "用户喜欢英文回复"
+    assert preview["data"]["after"]["content"] == "用户要求永久用中文回复"
+    assert service.updated == []
+
     ok = await tool.handle(
         {
             "action": "memory_update",
@@ -507,6 +524,7 @@ async def test_user_memory_update_rewrites_content_and_guards_scoped_rows() -> N
             "content": "  用户要求永久用中文回复  ",
             "importance": 0.9,
             "kind": "preference",
+            "confirm": True,
         },
         user_id="user-1",
     )
@@ -558,6 +576,7 @@ async def test_agent_memory_update_requires_matching_agent_scope() -> None:
             "scopeId": "agent-a",
             "memoryId": "mem-a",
             "content": "新偏好",
+            "confirm": True,
         },
         user_id="user-1",
     )
@@ -605,6 +624,7 @@ async def test_project_memory_update_requires_same_project(
             "projectPath": str(project),
             "memoryId": "mem-p",
             "content": "发布分支是 main",
+            "confirm": True,
         },
         user_id="user-1",
     )
@@ -665,6 +685,7 @@ async def test_team_memory_update_checks_scope_before_put(with_jwt_secret: None)
             "content": "更新后的约定",
             "summary": "新标题",
             "tags": ["convention"],
+            "confirm": True,
         },
         user_id=UID,
     )

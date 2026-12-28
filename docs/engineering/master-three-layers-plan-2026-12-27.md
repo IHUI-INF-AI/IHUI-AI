@@ -339,7 +339,7 @@
 ## 6. 2026-12-28 晚间收尾：后续工作逐项核查清零
 
 ### 1. 确认硬门边界逐件核查（结论：非总管工具无自填 confirm 开关）
-- 扫描运行期 `mcp_server._TOOLS` 全部 **197** 件工具的输入 schema：带布尔型 `confirm` 入参的恰好是总管六件套 `workspace_agents`、`agent_teams`、`subagent_roles`、`company_ops`、`project_ops`、`master_memory`，全部已登记进服务端确认硬门。
+- 扫描运行期 `mcp_server._TOOLS` 全部 **197** 件工具的输入 schema：带布尔型 `confirm` 入参的恰好是总管七件套 `workspace_agents`、`agent_teams`、`subagent_roles`、`company_ops`、`project_ops`、`master_memory`、`agent_ops`，全部已登记进服务端确认硬门（第二轮补入 `agent_ops`，见第 7 节）。
 - 其余两处同名 `confirm` 经核对不是模型自填开关：`app/tools/publish_tools.py` 的 `confirm` 是草稿创建/修改成功后的返回提示（引导用户去发布历史手动点确认发布）；browser 工具的 `confirm` 是独立的页内等待动作，需用户在页面顶部点「同意执行」后带一次性 `preApproved` 凭据，模型不能自批。
 - 新增静态守卫测试 `test_every_schema_confirm_switch_has_a_hard_gate`：今后任何工具 schema 若新增布尔 `confirm` 入参而未进硬门，单测直接判红。
 
@@ -355,4 +355,25 @@
 
 ### 4. 测试与收口读数
 - 回归 `test_master_memory_tool.py` + `test_master_tool_confirmation.py` + `test_master_prompt_tool_face.py` + `test_master_schedule_tool.py`：**81 passed**；此前确认硬门、撤回、提示词、验收四文件 54 passed，本轮记忆遗忘新增用例单测与调用链两段式均通过。
-- 后续工作清单：上述两项代码缺口已关闭，边界核查与夹具核对已完成，**总管剩余后续工作清零**。
+- 后续工作清单：上述第一轮两项代码缺口已关闭，边界核查与夹具核对已完成；第二轮更深入复查又发现三项同类缺口，见第 7 节并已全部关闭。
+
+## 7. 2026-12-28 第二轮深度复查：补齐「说明写了要确认、服务端却没硬门」的三处漏口
+
+按「工具说明/总管红线里出现必须确认、不可恢复」逐条对代码复查，发现三处只有提示词约束、没有服务端硬门的写动作，已全部补齐：
+
+### 1. `company_ops.todo_resolve`（结清/忽略流程待办）
+- 原状：说明书写明「必须用户明确确认后才能调用」，但 `_CONFIRM_REQUIRED_ACTIONS` 与单轮确认硬门都没有它，模型可直接把待办标成已办。
+- 修复：`company.py` 将 `todo_resolve` 纳入 `_CONFIRM_REQUIRED_ACTIONS`、参数白名单补 `confirm`；`master_tool_confirmation.py` 的 `SINGLE_TURN_CONFIRM_ACTIONS["company_ops"]` 增补 `todo_resolve`，目标字段补 `todoId`，助手上一句关键词补「结清/忽略/办结/待办/处理/关闭/解决」。
+
+### 2. `agent_ops.chat_delete`（删除智能体单聊会话）
+- 原状：说明书与工具描述写明「不可恢复、删前先向用户确认」，但 `agent_ops` 没有 `confirm` 参数、也没有服务端硬门，模型可直接清空单聊历史。
+- 修复：`ops.py` schema 新增 `confirm`，`_ACTION_ARGS["chat_delete"]` 放行该字段；agent_ops 纳入单轮确认硬门，目标字段 `sessionId`；处理器在 `confirm=true` 之前返回 `AGENT_CHAT_DELETE_CONFIRM_REQUIRED`、不触碰记忆存储；同一轮自批/用户催办跳过由硬门拒绝，用户下一条明确确认后才放行。
+
+### 3. `master_memory.memory_update`（原地改写记忆）
+- 原状：说明书写明「改前跟用户确认」，实际直接覆盖写入。
+- 修复：`memory_update` 纳入 `CONFIRM_GATED_ACTIONS`，四个作用域（user/agent/project/team）首次不带 `confirm` 只返回 `status=preview` 的 before/after 摘要、不调用更新接口；下一轮用户明确确认后带 `confirm=true` 才写入。`master.md` 改写与遗忘说明同步改为两段式。
+
+### 4. 守卫与回归
+- `test_every_schema_confirm_switch_has_a_hard_gate` 继续守住「所有布尔 confirm 入参工具 == 硬门登记工具」；当前为总管七件套（新增 `agent_ops`），任何新增未登记工具会直接判红。
+- 回归读数：`test_company_ops_tool.py` + `test_master_tool_confirmation.py` + `test_master_prompt_tool_face.py` **30 passed**；最终 `test_master_memory_tool.py` + `test_master_tool_confirmation.py` + `test_master_prompt_tool_face.py` **43 passed**；`test_master_ops_tool.py -k "chat_delete"` 含在确认/操作筛选回归 **19 passed**。
+- 复查范围结论：总管工具说明与 `master.md` 中明确写「必须用户确认/不可恢复」的动作已逐项对上服务端硬门或审批流（删除智能体走审批，不直接删）；`tool_pack`/外部桥接工具的通用业务确认沿用既有工具审批机制，本轮未改其边界。

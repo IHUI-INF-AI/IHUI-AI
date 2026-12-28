@@ -162,7 +162,7 @@ DESCRIPTION = (
     "catalog 按关键词或部门检索完整能力目录（部门、章节、能力、页面、路径与执行通道），用于定位该去哪办；"
     "todos_list 列出流程待办（可按状态/严重度/来源筛选）；"
     "todo_claim 认领或取消认领一条待办（todoId 必填，默认认领到自己）；"
-    "todo_resolve 结清或忽略一条待办（todoId + status=resolved|ignored + note 必填，必须用户明确确认后才能调用）；"
+    "todo_resolve 结清或忽略一条待办（todoId + status=resolved|ignored + note 必填，必须用户明确确认后传 confirm=true 才能调用）；"
     "自定义自动化全套管理走这里（对接用户在 /workflows 页面看到的工作流）："
     "workflows_list 分页列出本人工作流；workflow_get 看工作流详情（含步骤）；"
     "workflow_create 创建工作流（workflowName + steps 必填，可选 description/triggerType/triggerConfig）；"
@@ -172,6 +172,7 @@ DESCRIPTION = (
     "workflow_instance_tasks 看实例任务；workflow_instance_logs 看实例日志（分页）；"
     "workflow_instance_cancel 取消运行中实例；workflow_instance_retry 重试失败实例。"
     "workflow_delete/workflow_trigger/workflow_instance_cancel/workflow_instance_retry 必须用户明确确认后传 confirm=true 才能调用；"
+    "todo_resolve 结清或忽略待办同样必须用户明确确认后传 confirm=true 才能调用；"
     "涉及提交申报、扣款、对外发送或不可逆动作前必须先征得用户确认。"
     "本工具只做盘点、流程待办与自定义自动化管理，不替代具体专业动作：看清目录里的执行通道后，再按部门用 "
     "tool_pack（如 business 里的财务/人事/教务动作、ops 的派活与产物）或 agent_ops.dispatch 办理。"
@@ -200,14 +201,14 @@ _ROUTES: dict[str, tuple[str, str]] = {
 }
 
 _CONFIRM_REQUIRED_ACTIONS = frozenset(
-    {"workflow_trigger", "workflow_delete", "workflow_instance_cancel", "workflow_instance_retry"}
+    {"workflow_trigger", "workflow_delete", "workflow_instance_cancel", "workflow_instance_retry", "todo_resolve"}
 )
 
 _HINT = (
     "公司实时进度读取失败时先如实说明哪一项不可用（不要当成没有客户或没有待办）；"
     "部门能力走 catalog，具体办理按目录里的执行通道用 tool_pack 或 agent_ops；"
     "自定义自动化先 workflows_list/overview 查清工作流，再对具体 workflowId/instanceId 操作；"
-    "回执向用户说明时讲中文名称与状态，不念十六进制 id；触发/取消/重试/删除前必须用户明确确认。"
+    "回执向用户说明时讲中文名称与状态，不念十六进制 id；触发/取消/重试/删除工作流与结清/忽略待办前必须用户明确确认。"
 )
 
 
@@ -222,7 +223,7 @@ def _build_payload(action: str, arguments: dict[str, Any]) -> dict[str, Any]:
         "catalog": frozenset({"query", "department", "limit", "offset"}),
         "todos_list": frozenset({"status", "sourceType", "severity", "limit", "offset"}),
         "todo_claim": frozenset({"todoId", "assign"}),
-        "todo_resolve": frozenset({"todoId", "status", "note"}),
+        "todo_resolve": frozenset({"todoId", "status", "note", "confirm"}),
         "workflows_list": frozenset({"page", "pageSize"}),
         "workflow_get": frozenset({"workflowId"}),
         "workflow_create": frozenset(
@@ -340,7 +341,7 @@ def validate_arguments(action: str, payload: dict[str, Any]) -> dict[str, Any] |
         return fail(
             TOOL_NAME,
             "CONFIRM_REQUIRED",
-            "该动作会触发运行、取消/重试实例或删除工作流，必须用户明确确认后传 confirm=true 才能执行",
+            "该动作会触发运行、取消/重试实例、删除工作流或结清/忽略待办，必须用户明确确认后传 confirm=true 才能执行",
         )
     return None
 
