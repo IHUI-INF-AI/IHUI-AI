@@ -39,10 +39,36 @@ export function WorkspacePopperBoundaryScope({
   )
 }
 
+// SSR 下 useLayoutEffect 会告警:同构写法(服务端退化为 useEffect)。
+const useIsomorphicLayoutEffect =
+  typeof window !== 'undefined' ? React.useLayoutEffect : React.useEffect
+
 export function WorkspacePortalScope({ children }: { children: React.ReactNode }) {
   const [container, setContainer] = React.useState<HTMLElement | null>(null)
-  React.useEffect(() => {
-    setContainer(document.querySelector<HTMLElement>('[data-workspace-card]'))
+  useIsomorphicLayoutEffect(() => {
+    const find = () => document.querySelector<HTMLElement>('[data-workspace-card]')
+    const found = find()
+    if (found) {
+      setContainer(found)
+      return
+    }
+    // 卡片若晚一步挂载(分段渲染 / Suspense 等),持续观察到拿到为止:
+    // 不能用一次 effect 的 null 结果永久回落 document.body——那样整个会话里
+    // 该作用域的弹层都会按整窗定位、盖住 AI 面板/标签栏(表现为“漂出工作区”)。
+    // 同时用 layoutEffect 在首帧绘制前拿到卡片,开屏即打开的弹层不会先按整窗画一帧。
+    let cancelled = false
+    const mo = new MutationObserver(() => {
+      const next = find()
+      if (next && !cancelled) {
+        setContainer(next)
+        mo.disconnect()
+      }
+    })
+    mo.observe(document.body, { childList: true, subtree: true })
+    return () => {
+      cancelled = true
+      mo.disconnect()
+    }
   }, [])
   return (
     <WorkspacePortalContext.Provider value={container}>{children}</WorkspacePortalContext.Provider>
