@@ -20,7 +20,7 @@ export const MAX_MULTIPART_UPLOAD_SIZE = 100 * 1024 * 1024
  * 扩展名 -> 允许的 MIME 集合。唯一源是 `@ihui/shared/utils/file-mime` 的
  * `UPLOAD_MIME_ALIASES_BY_EXT`(2026-12-14 收口),本文件不再手写第二张表。
  * 集合首项为 canonical MIME。svg / html / htm 等危险类型故意不在白名单
- * (XSS / RCE 风险);rar 没有解码路径,也不收。
+ * (XSS / RCE 风险)。
  */
 const EXT_MIME_MAP: Record<string, string[]> = UPLOAD_MIME_ALIASES_BY_EXT
 
