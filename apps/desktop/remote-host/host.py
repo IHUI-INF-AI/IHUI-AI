@@ -72,7 +72,7 @@ def load_media_modules() -> bool:
         import numpy as _np
 
         # 2026-12-29：cv2 原来在采集线程首帧时才 import，满负载下导入可卡 20 秒+
-        # 并拖住首次出帧；这里一并预热（失败不影响，采集线程仍会按需再试）。
+        # 并拖住首次出帧；这里一并加载（首次仍可能较慢，但不再另起后台预热线程抢 GIL）。
         try:
             import cv2 as _cv2  # noqa: F401
         except Exception:  # noqa: BLE001
@@ -3310,18 +3310,10 @@ async def run(
     # 82 秒，期间被控端根本没连上 WS 也没有心跳，守护 120 秒宽限一到就会误杀重启，
     # 控制端页面只能看到连接异常。现在先秒级上线并写心跳，预热慢只影响首帧等待。
     global _MEDIA_PREHEAT_STARTED
-    if not _MEDIA_PREHEAT_STARTED and os.environ.get("IHUI_REMOTE_NO_PREHEAT", "0").strip() != "1":
-        _MEDIA_PREHEAT_STARTED = True
-
-        def _preheat_worker() -> None:
-            try:
-                t0 = time.time()
-                load_media_modules()
-                print(f"[host] 媒体模块预热完成 {time.time() - t0:.2f}s", flush=True)
-            except Exception as exc:  # noqa: BLE001
-                print(f"[host] 媒体模块预热失败（后续按需重试）：{type(exc).__name__}: {exc}", flush=True)
-
-        threading.Thread(target=_preheat_worker, name="ihui-media-preheat", daemon=True).start()
+    # 2026-12-29：取消主连接建立后的“后台预热线程”。生产实测预热在线程里导入 av/dxcam/cv2
+    # 时会长时间占住 GIL，主事件循环心跳任务停摆超过 15 秒，被进程内看门狗/守护误判卡死
+    # 反复强杀（连空闲无人都被杀）。改为首次收到 start 时由采集线程按需加载，预热不再抢跑。
+    _MEDIA_PREHEAT_STARTED = True
 
     try:
         async for message in main_ws:
