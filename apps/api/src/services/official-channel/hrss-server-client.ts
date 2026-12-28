@@ -5,9 +5,11 @@
 import crypto from 'node:crypto'
 import {
   loadLatestOfficialSessionPayload,
+  saveOfficialSessionFromTarget,
   saveOfficialSessionPayload,
   type OfficialSessionPayload,
 } from './official-session-vault.js'
+import type { CdpSession } from './cdp-client.js'
 
 /**
  * 吉林省人社公共服务平台服务端直连。
@@ -737,6 +739,29 @@ export async function resolveHrssAccountLabelFromCookies(
   } catch {
     return null
   }
+}
+
+/**
+ * 所有官方页面保存入口的唯一包装：人社先按当前浏览器真实账号解析个人/单位标签，
+ * 再交给号池保存，避免自动入池、操作回读、任务执行等不同入口各自靠页面文字把
+ * 个人和单位/法人写进同一个号池文件。
+ */
+export async function saveOfficialSessionFromTargetSmart(
+  channel: Parameters<typeof saveOfficialSessionFromTarget>[0],
+  session: CdpSession,
+  info: { url?: string; title?: string; text?: string; accountLabel?: string } = {},
+): Promise<Awaited<ReturnType<typeof saveOfficialSessionFromTarget>>> {
+  let accountLabel = info.accountLabel
+  if (!accountLabel && channel === 'hrss') {
+    const cookies = await session.getAllCookies().catch(() => [])
+    if (cookies.length > 0) {
+      const resolved = await resolveHrssAccountLabelFromCookies({
+        cookies: cookies as never,
+      }).catch(() => null)
+      if (resolved) accountLabel = resolved
+    }
+  }
+  return saveOfficialSessionFromTarget(channel, session, { ...info, accountLabel })
 }
 
 function isHrssPoolCookieDomain(domain: string): boolean {
