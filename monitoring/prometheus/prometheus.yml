@@ -179,7 +179,7 @@ scrape_configs:
       #   原文件一字未动 —— 它的键名形状可能被别处当 env 用,不改别人的东西。
       #   通用规矩:`password_file` 类"文件内容即秘密"的接口,落盘时必须逐字量文件字节
       #   (`od -c` 一眼就能看出是不是键值形态),不能凭"文件在位 + 哈希看起来对"下结论。
-      password_file: 'D:/DevEnv/secrets/windows-exporter-password.txt'
+      password_file: 'C:/DevEnv/secrets/windows-exporter-password.txt'
     static_configs:
       - targets: ['localhost:9182']
         labels:
