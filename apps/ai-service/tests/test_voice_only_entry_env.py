@@ -119,4 +119,35 @@ def test_config_syncs_piper_env_from_dotenv(monkeypatch, tmp_path: Path) -> None
     assert os.environ["PIPER_MODEL_PATH"] == "C:/models/piper/zh_CN-huayan-medium.onnx"
     assert os.environ["PIPER_LENGTH_SCALE"] == "0.95"
     assert os.environ["PIPER_SYNTH_TIMEOUT"] == "6"
+
+
+def test_config_syncs_voice_stream_env_from_dotenv(monkeypatch, tmp_path: Path):
+    """VOICE_DIRECT_HEDGE_DELAY_SECONDS 等语音流参数必须进 os.environ，否则 .env 静默失效。"""
+    from app.core import config
+
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "VOICE_DIRECT_HEDGE_DELAY_SECONDS=1.2\n"
+        "VOICE_EDGE_TTS_TIMEOUT=4\n"
+        "VOICE_TTS_HEDGE_DELAY_SECONDS=0.35\n"
+        "VOICE_TTS_PIPER_COOLDOWN_SECONDS=15\n"
+        "PIPER_SYNTH_LOCK_TIMEOUT=2\n",
+        encoding="utf-8",
+    )
+    keys = (
+        "VOICE_DIRECT_HEDGE_DELAY_SECONDS",
+        "VOICE_EDGE_TTS_TIMEOUT",
+        "VOICE_TTS_HEDGE_DELAY_SECONDS",
+        "VOICE_TTS_PIPER_COOLDOWN_SECONDS",
+        "PIPER_SYNTH_LOCK_TIMEOUT",
+    )
+    for key in keys:
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setattr(config, "ENV_FILE", env_file)
+    config._sync_env_file_to_os()
+    assert os.environ["VOICE_DIRECT_HEDGE_DELAY_SECONDS"] == "1.2"
+    assert os.environ["VOICE_EDGE_TTS_TIMEOUT"] == "4"
+    assert os.environ["VOICE_TTS_HEDGE_DELAY_SECONDS"] == "0.35"
+    assert os.environ["VOICE_TTS_PIPER_COOLDOWN_SECONDS"] == "15"
+    assert os.environ["PIPER_SYNTH_LOCK_TIMEOUT"] == "2"
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

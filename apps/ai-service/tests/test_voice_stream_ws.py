@@ -1490,4 +1490,322 @@ def test_ping_returns_pong_before_and_after_start(client):
         assert ws.receive_json() == {"type": "pong"}
         ws.send_json({"type": "close"})
         assert ws.receive_json()["type"] == "closed"
+
+
+def _reset_tts_hedge(
+    monkeypatch, *, hedge: float = 0.05, edge_timeout: float = 0.5, cooldown: float = 15.0
+):
+    from app.core import tts_piper
+
+    monkeypatch.setattr(tts_piper, "available", lambda: True)
+    monkeypatch.setattr(voice_stream, "_TTS_HEDGE_DELAY_SECONDS", hedge)
+    monkeypatch.setattr(voice_stream, "_EDGE_TTS_TIMEOUT_SECONDS", edge_timeout)
+    monkeypatch.setattr(voice_stream, "_TTS_PIPER_COOLDOWN_SECONDS", cooldown)
+    monkeypatch.setattr(voice_stream, "_piper_bad_until", 0.0)
+
+
+def test_tts_fast_piper_does_not_call_edge(monkeypatch):
+    """piper 正常快返回：直接用本地音频，不启动 edge-tts 对冲。"""
+    from app.core import tts_piper
+
+    _reset_tts_hedge(monkeypatch)
+    edge_calls: list[str] = []
+
+    async def _fast_piper(_text: str) -> bytes:
+        return b"WAV-PIPER"
+
+    async def _edge(text: str, _voice: str) -> bytes:
+        edge_calls.append(text)
+        return b"MP3-EDGE"
+
+    monkeypatch.setattr(tts_piper, "synthesize_wav", _fast_piper)
+    monkeypatch.setattr(voice_stream, "_edge_tts_bytes", _edge)
+    try:
+        audio = asyncio.run(voice_stream._tts("你好", "zh-CN-XiaoxiaoNeural"))
+    finally:
+        voice_stream._piper_bad_until = 0.0
+    assert audio == b"WAV-PIPER"
+    assert edge_calls == []
+    assert voice_stream._piper_bad_until == 0.0
+
+
+def test_tts_hedges_to_edge_when_piper_hangs(monkeypatch):
+    """piper 病态挂起：超过对冲延迟后并发走 edge-tts，不等满 6 秒超时；随后熔断直走 edge。"""
+    from app.core import tts_piper
+
+    _reset_tts_hedge(monkeypatch, hedge=0.05, edge_timeout=0.5, cooldown=15.0)
+    piper_calls: list[str] = []
+    piper_cancelled: list[bool] = []
+    edge_calls: list[str] = []
+
+    async def _hung_piper(text: str) -> bytes:
+        piper_calls.append(text)
+        try:
+            await asyncio.sleep(5)
+        finally:
+            piper_cancelled.append(True)
+        return b"WAV-LATE"
+
+    async def _fast_edge(text: str, _voice: str) -> bytes:
+        edge_calls.append(text)
+        await asyncio.sleep(0.02)
+        return b"MP3-EDGE"
+
+    monkeypatch.setattr(tts_piper, "synthesize_wav", _hung_piper)
+    monkeypatch.setattr(voice_stream, "_edge_tts_bytes", _fast_edge)
+    try:
+        started = time.monotonic()
+        audio = asyncio.run(voice_stream._tts("第一段", "zh-CN-XiaoxiaoNeural"))
+        elapsed = time.monotonic() - started
+        assert audio == b"MP3-EDGE"
+        assert elapsed < 0.5, f"piper 挂起时被拖住 {elapsed:.2f}s"
+        assert piper_cancelled, "piper 任务应被取消，避免后台挂起"
+        assert voice_stream._piper_bad_until > time.monotonic()
+
+        async def _collect_second() -> bytes:
+            return await voice_stream._tts("第二段", "zh-CN-XiaoxiaoNeural")
+
+        audio2 = asyncio.run(_collect_second())
+        assert audio2 == b"MP3-EDGE"
+        assert piper_calls == ["第一段"], "熔断期内不应再调用 piper"
+        assert edge_calls == ["第一段", "第二段"]
+    finally:
+        voice_stream._piper_bad_until = 0.0
+
+
+def test_tts_empty_piper_falls_back_to_edge_and_trips_breaker(monkeypatch):
+    """piper 快速返回空音频：立即回落 edge-tts 并熔断，不把空音频当成功。"""
+    from app.core import tts_piper
+
+    _reset_tts_hedge(monkeypatch, hedge=0.05, edge_timeout=0.3, cooldown=10.0)
+    piper_calls: list[str] = []
+    edge_calls: list[str] = []
+
+    async def _empty_piper(text: str) -> bytes:
+        piper_calls.append(text)
+        return b""
+
+    async def _edge(text: str, _voice: str) -> bytes:
+        edge_calls.append(text)
+        return b"MP3-EDGE"
+
+    monkeypatch.setattr(tts_piper, "synthesize_wav", _empty_piper)
+    monkeypatch.setattr(voice_stream, "_edge_tts_bytes", _edge)
+    try:
+        audio = asyncio.run(voice_stream._tts("一段", "v"))
+        assert audio == b"MP3-EDGE"
+        assert piper_calls == ["一段"]
+        assert edge_calls == ["一段"]
+        assert voice_stream._piper_bad_until > time.monotonic()
+
+        async def _collect_second() -> bytes:
+            return await voice_stream._tts("二段", "v")
+
+        assert asyncio.run(_collect_second()) == b"MP3-EDGE"
+        assert piper_calls == ["一段"], "熔断期内应跳过 piper"
+    finally:
+        voice_stream._piper_bad_until = 0.0
+
+
+def test_tts_both_engines_fail_returns_empty_within_bound(monkeypatch):
+    """piper 挂起且 edge 失败/超时：在有界时间内返回空字节，不抛异常、不拖垮会话。"""
+    from app.core import tts_piper
+
+    _reset_tts_hedge(monkeypatch, hedge=0.03, edge_timeout=0.12, cooldown=10.0)
+
+    async def _hung_piper(_text: str) -> bytes:
+        await asyncio.sleep(5)
+        return b"WAV-LATE"
+
+    async def _slow_edge(_text: str, _voice: str) -> bytes:
+        await asyncio.sleep(5)
+        return b"MP3-LATE"
+
+    monkeypatch.setattr(tts_piper, "synthesize_wav", _hung_piper)
+    monkeypatch.setattr(voice_stream, "_edge_tts_bytes", _slow_edge)
+    try:
+        started = time.monotonic()
+        audio = asyncio.run(voice_stream._tts("失败段", "v"))
+        elapsed = time.monotonic() - started
+        assert audio == b""
+        assert elapsed < 0.6, f"对冲超时仍未收住: {elapsed:.2f}s"
+        assert voice_stream._piper_bad_until > time.monotonic()
+    finally:
+        voice_stream._piper_bad_until = 0.0
+
+
+def test_direct_stream_stall_detected_even_when_cancel_is_slow(monkeypatch):
+    """上游流停住且取消清理很慢：仍须按墙钟触发流式停顿，不能卡死整轮语音。"""
+    from app.core import llm_direct
+
+    class _StubbornStream:
+        def __init__(self) -> None:
+            self.count = 0
+
+        def __aiter__(self):
+            return self
+
+        async def __anext__(self) -> str:
+            if self.count == 0:
+                self.count = 1
+                return "开头"
+            try:
+                await asyncio.sleep(30)
+            except asyncio.CancelledError:
+                await asyncio.shield(asyncio.sleep(0.2))
+                raise
+            return "永远到不了"
+
+        async def aclose(self) -> None:
+            return None
+
+    monkeypatch.setattr(llm_direct, "stream_reply", lambda *_a, **_k: _StubbornStream())
+
+    async def _run() -> float:
+        gen = voice_stream._stream_direct_model(
+            [{"role": "user", "content": "x"}],
+            "test/model",
+            first_timeout=0.5,
+            idle_timeout=0.05,
+            deadline=time.monotonic() + 5,
+        )
+        assert await gen.__anext__() == "开头"
+        started = time.monotonic()
+        try:
+            await gen.__anext__()
+        except voice_stream._DirectStreamStalled:
+            return time.monotonic() - started
+        raise AssertionError("上游停顿时应抛 _DirectStreamStalled")
+
+    elapsed = asyncio.run(_run())
+    assert elapsed < 0.25, f"流式停顿触发被取消清理拖住: {elapsed:.2f}s"
+
+
+def test_tts_returns_edge_without_waiting_stubborn_piper_cancel(monkeypatch):
+    """piper 线程取消不掉（取消收尾很慢）时，edge 先出声就必须立刻返回，不能 await 落败任务。"""
+    from app.core import tts_piper
+
+    _reset_tts_hedge(monkeypatch, hedge=0.04, edge_timeout=0.5, cooldown=15.0)
+
+    async def _stubborn_piper(_text: str) -> bytes:
+        try:
+            await asyncio.sleep(5)
+        except asyncio.CancelledError:
+            await asyncio.shield(asyncio.sleep(0.4))
+            raise
+        return b"WAV-LATE"
+
+    async def _fast_edge(_text: str, _voice: str) -> bytes:
+        await asyncio.sleep(0.02)
+        return b"MP3-EDGE"
+
+    monkeypatch.setattr(tts_piper, "synthesize_wav", _stubborn_piper)
+    monkeypatch.setattr(voice_stream, "_edge_tts_bytes", _fast_edge)
+    try:
+        async def _run() -> tuple[bytes, float]:
+            started = time.monotonic()
+            audio = await voice_stream._tts("第一段", "v")
+            return audio, time.monotonic() - started
+
+        audio, elapsed = asyncio.run(_run())
+        assert audio == b"MP3-EDGE"
+        assert elapsed < 0.25, f"piper 取消收尾把 edge 胜果拖住 {elapsed:.2f}s"
+        assert voice_stream._piper_bad_until > time.monotonic()
+    finally:
+        voice_stream._piper_bad_until = 0.0
+
+
+def test_tts_post_hedge_empty_piper_does_not_spin_and_edge_wins(monkeypatch):
+    """piper 在对冲后才返回空音频：移除已完成任务继续等 edge，不空转也不丢音频。"""
+    from app.core import tts_piper
+
+    _reset_tts_hedge(monkeypatch, hedge=0.03, edge_timeout=0.6, cooldown=15.0)
+
+    async def _late_empty_piper(_text: str) -> bytes:
+        await asyncio.sleep(0.08)
+        return b""
+
+    async def _slower_edge(_text: str, _voice: str) -> bytes:
+        await asyncio.sleep(0.14)
+        return b"MP3-EDGE"
+
+    monkeypatch.setattr(tts_piper, "synthesize_wav", _late_empty_piper)
+    monkeypatch.setattr(voice_stream, "_edge_tts_bytes", _slower_edge)
+    try:
+        async def _run() -> tuple[bytes, float]:
+            started = time.monotonic()
+            audio = await voice_stream._tts("一段", "v")
+            return audio, time.monotonic() - started
+
+        audio, elapsed = asyncio.run(_run())
+        assert audio == b"MP3-EDGE"
+        assert 0.1 < elapsed < 0.45, f"piper 返回空后的对冲耗时异常: {elapsed:.2f}s"
+        assert voice_stream._piper_bad_until > time.monotonic()
+    finally:
+        voice_stream._piper_bad_until = 0.0
+
+
+def test_edge_tts_timeout_does_not_wait_stubborn_cancel(monkeypatch):
+    """edge-tts 底层流取消收尾慢时，4 秒级总时限也必须按墙钟返回空字节。"""
+    _reset_tts_hedge(monkeypatch, hedge=0.03, edge_timeout=0.05, cooldown=15.0)
+
+    async def _stubborn_edge(_text: str, _voice: str) -> bytes:
+        try:
+            await asyncio.sleep(5)
+        except asyncio.CancelledError:
+            await asyncio.shield(asyncio.sleep(0.4))
+            raise
+        return b"MP3-LATE"
+
+    monkeypatch.setattr(voice_stream, "_edge_tts_bytes", _stubborn_edge)
+
+    async def _run() -> tuple[bytes, float]:
+        started = time.monotonic()
+        audio = await voice_stream._edge_tts_with_timeout("一段", "v")
+        return audio, time.monotonic() - started
+
+    audio, elapsed = asyncio.run(_run())
+    assert audio == b""
+    assert elapsed < 0.25, f"edge-tts 超时被取消收尾拖住: {elapsed:.2f}s"
+
+
+def test_direct_stream_skips_dead_local_fallback_immediately(monkeypatch):
+    """候选全失败且本机 llama 8807 不可达时：不发本机请求，立刻返回可朗读说明。"""
+    from app.core import llm_direct
+
+    monkeypatch.setattr(voice_stream, "_voice_direct_chain", lambda _turn: ("bad/one", []))
+    monkeypatch.setattr(voice_stream, "_voice_direct_timing", lambda: (0.05, 0.05, 0.2))
+    monkeypatch.setattr(voice_stream, "_voice_hedge_delay", lambda: 0.0)
+    monkeypatch.setattr(llm_direct, "available", lambda *args: True)
+    monkeypatch.setattr(llm_direct, "local_fallback_worth_trying", lambda *args: True)
+
+    async def _unreachable() -> bool:
+        return False
+
+    async def _must_not_call_local(*_args, **_kwargs):
+        raise AssertionError("8807 不可达时不应再发本机 llama 请求")
+        yield ""  # pragma: no cover
+
+    async def _fast_fail(*_args, **_kwargs):
+        raise RuntimeError("upstream down")
+        yield ""  # pragma: no cover
+
+    monkeypatch.setattr(llm_direct, "local_fallback_reachable", _unreachable)
+    monkeypatch.setattr(llm_direct, "stream_reply_local", _must_not_call_local)
+    monkeypatch.setattr(llm_direct, "stream_reply", _fast_fail)
+    thread_id = "th_dead_local_fallback"
+    voice_stream._VOICE_HISTORY.pop(thread_id, None)
+    try:
+        async def _run() -> tuple[str, float]:
+            started = time.monotonic()
+            parts: list[str] = []
+            async for piece in voice_stream._direct_stream(thread_id, "你好", "u1", 1):
+                parts.append(piece)
+            return "".join(parts), time.monotonic() - started
+
+        reply, elapsed = asyncio.run(_run())
+        assert "抱歉" in reply and "慢" in reply
+        assert elapsed < 0.5, f"死本机保底拖慢了道歉帧: {elapsed:.2f}s"
+    finally:
+        voice_stream._VOICE_HISTORY.pop(thread_id, None)
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

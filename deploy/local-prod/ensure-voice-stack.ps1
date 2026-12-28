@@ -2,7 +2,9 @@
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-# 语音栈自愈：8807 本地推理 / 8808 语音专用进程 掉线时拉起；开机与每 5 分钟调用。
+# 语音栈自愈：8807 本地推理 / 8808 语音专用进程 掉线时拉起；单次检查逻辑唯一入口。
+# 2026-12-28 起生产由 NSSM 常驻服务 IHUI-VOICE-STACK 运行 ensure-voice-stack-service.ps1，
+# 由它每 30 秒调用本脚本一次（开机随 NSSM 服务自动启动，不再使用任务计划程序）。
 #
 # 为什么单独一栈：实时语音对首响极敏感（目标 1 秒内）。全功能 ai-service 的
 # browser_hub / keepalive / publish.scheduler 会占满 asyncio 线程池，把一次 4 秒
@@ -15,10 +17,11 @@ $ErrorActionPreference = 'Continue'
 # 计划任务本身在非交互会话里运行、拉起服务走 cmd start /b 无窗口，不再需要 Add-Type。
 # 若确实从可见终端手动运行，请用 powershell -WindowStyle Hidden -File 本脚本。
 #
-# 2026-12-28 生产任务配置（IHUI-Voice-Stack 每 5 分钟 / IHUI-Voice-Stack-Boot 开机）：
-# 两个任务都以 SYSTEM 调用本机已有的 PowerShell 7（pwsh.exe）执行本脚本，不再用
-# Windows PowerShell 5.1（SYSTEM 计划任务下实测偶发卡在进程启动阶段、连第一行日志都不写）；
-# 任务执行上限设为 PT2M、MultipleInstances=IgnoreNew，并关闭电池限制避免服务器受限。
+# 2026-12-28 生产配置（迁移后）：NSSM 服务 IHUI-VOICE-STACK 以 LocalSystem 常驻运行
+# ensure-voice-stack-service.ps1（内部每 30 秒调用本脚本一次），由 NSSM 负责开机自启
+# 与守护进程异常拉起；原计划任务 IHUI-Voice-Stack / IHUI-Voice-Stack-Boot 已删除。
+# 不再让 SYSTEM 计划任务每次新起 pwsh/powershell 进程——生产机会话 0 桌面堆紧张时
+# 计划任务会卡在进程启动阶段，直到 PT2M 被强杀（返回码 0x41306）。
 
 $Root = if ($env:IHUI_PROD_ROOT) { $env:IHUI_PROD_ROOT } else { (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path }
 # 语音的运行件（模型与 llama.cpp）放在独立目录里，和主仓分开：

@@ -934,6 +934,17 @@ def _sync_env_file_to_os() -> None:
             "PIPER_MODEL_PATH",
             "PIPER_LENGTH_SCALE",
             "PIPER_SYNTH_TIMEOUT",
+            "PIPER_SYNTH_LOCK_TIMEOUT",
+            # 实时语音流式链路参数(2026-12-29):voice_stream.py 在模块导入/运行期用
+            # os.environ.get 直读这些键；不进白名单则 .env 里调小对冲延迟、edge 超时
+            # 或熔断时长全部静默不生效（实测 .env 写了 2.0 实际仍读代码默认值）。
+            "VOICE_DIRECT_HEDGE_DELAY_SECONDS",
+            "VOICE_EDGE_TTS_TIMEOUT",
+            "VOICE_TTS_HEDGE_DELAY_SECONDS",
+            "VOICE_TTS_PIPER_COOLDOWN_SECONDS",
+            "VOICE_PRIMARY_COOLDOWN_SECONDS",
+            "VOICE_LOCAL_FALLBACK_BASE",
+            "VOICE_LOCAL_FALLBACK_MODEL",
             # 2026-09-12 2-3 自愈产品化:自愈三键由 routers/self_healing.py、
             # services/agent_loop_v2.py、services/self_healing_llm.py 以
             # os.environ.get 直读,不在白名单则 .env 配置静默失效(门控恒 off)。

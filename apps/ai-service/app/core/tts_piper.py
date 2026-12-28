@@ -225,18 +225,44 @@ async def synthesize_wav(text: str) -> bytes:
     内存(BFCArena 分配失败)并卡三十多秒 —— 那三十秒里用户听到的是死寂，比读错
     几个字难接受得多。卡住的线程本身没法从外面取消，但调用方不必陪着等：超时
     就返回空字节，上层已经有 edge-tts 回落，能正常出声。
+
+    2026-12-29 改为墙钟 asyncio.wait：asyncio.wait_for 超时会等 to_thread 线程
+    取消收尾，线程卡住时 6 秒上限根本回不来；这里到点直接放弃任务（线程留着
+    自行结束），保证调用方严格按 6 秒收尾。
     """
+    task: asyncio.Task[bytes] = asyncio.ensure_future(
+        asyncio.to_thread(_synthesize_wav_serial, text)
+    )
     try:
-        return await asyncio.wait_for(
-            asyncio.to_thread(_synthesize_wav_serial, text), timeout=_SYNTH_TIMEOUT_SECONDS
-        )
-    except TimeoutError:
-        logger.warning(
-            "[tts-piper] 合成超时(%.0fs)，放弃这一段并回落: %r",
-            _SYNTH_TIMEOUT_SECONDS,
-            text[:24],
-        )
-        return b""
+        done, _ = await asyncio.wait({task}, timeout=_SYNTH_TIMEOUT_SECONDS)
+    except asyncio.CancelledError:
+        task.cancel()
+        raise
+    if task in done:
+        try:
+            return task.result()
+        except asyncio.CancelledError:
+            raise
+        except Exception:  # noqa: BLE001 - 单段合成失败返回空,交给上层回落
+            logger.warning("[tts-piper] 合成失败,返回空音频: %r", text[:24], exc_info=True)
+            return b""
+    task.cancel()
+    logger.warning(
+        "[tts-piper] 合成超时(%.0fs)，放弃这一段并回落: %r",
+        _SYNTH_TIMEOUT_SECONDS,
+        text[:24],
+    )
+
+    def _consume(t: asyncio.Future[object]) -> None:
+        if t.cancelled():
+            return
+        try:
+            t.exception()
+        except Exception:  # noqa: BLE001 - 回收后台异常,避免未取异常告警
+            pass
+
+    task.add_done_callback(_consume)
+    return b""
 
 
 async def warmup() -> bool:

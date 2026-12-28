@@ -298,9 +298,9 @@ async def _voice_engine_prompt(
 # 语音直连快速候选链(2026-12-28):只在默认模型失败/超时后按序切换;全部是
 # 零成本账号池模型,不碰任何付费通道。生产 .env 可用 VOICE_DIRECT_MODEL 指定主模型,
 # 用 VOICE_DIRECT_FALLBACK_MODELS(逗号分隔)覆盖备选链。
-# 2026-12-28 按生产实测耗时排序:loomy/GLM-5.3-Flash 2.3~3.7 秒、workbuddy/glm-5.3-flash
-# 2.2~3.7 秒、minimax-m3.1-flash 约 4.6 秒;deepseek-v4.1-flash 实测 25 秒无首字、
-# doubao/person 会直接回拒答话术,二者不再放进语音快链。
+# 2026-12-28 23:50 生产实测首字:trae/deepseek-v4.1-flash-1214 0.87~1.8 秒(最快,设为
+# 主模型),loomy/GLM-5.3-Flash 2.5~4.8 秒、workbuddy/glm-5.3-flash 2.2~4.8 秒、
+# minimax-m3.1-flash ~4.6 秒;后三者保留为对冲备选,不再把最先出字的 deepseek 排除。
 _VOICE_DIRECT_FALLBACK_MODELS = (
     "loomy/GLM-5.3-Flash",
     "workbuddy/glm-5.3-flash",
@@ -330,11 +330,15 @@ def _voice_direct_chain(turn_model: str | None) -> tuple[str | None, list[str]]:
 
 
 def _voice_hedge_delay() -> float:
-    """首字迟迟不来时,提前并行拉起下一候选的对冲延迟(秒);0 表示关闭对冲。"""
+    """首字迟迟不来时,提前并行拉起下一候选的对冲延迟(秒);0 表示关闭对冲。
+
+    2026-12-28 生产实测主模型 trae/deepseek-v4.1-flash-1214 首字 0.87~1.8 秒，
+    默认 1.2 秒开始对冲：正常不额外发请求，偶发慢时更早让备选并行接手。
+    """
     try:
-        value = float(os.environ.get("VOICE_DIRECT_HEDGE_DELAY_SECONDS") or "2.0")
+        value = float(os.environ.get("VOICE_DIRECT_HEDGE_DELAY_SECONDS") or "1.2")
     except (TypeError, ValueError):
-        value = 2.0
+        value = 1.2
     return max(0.0, value)
 
 
@@ -388,6 +392,78 @@ def _continuation_messages(messages: list[dict[str, str]], said: str) -> list[di
     ]
 
 
+async def _anext_with_wall_timeout(iterator: Any, timeout: float) -> Any:
+    """严格按墙钟等待下一个流式片段；超时不等底层取消收尾就抛 TimeoutError。
+
+    2026-12-28 生产实测：``asyncio.wait_for`` 超时后会继续等内层 httpx 流取消耗时收尾；
+    模型输出到一半上游停住且取消耗时，2.5 秒空闲超时永远不触发，整轮再无声音也没有
+    任何续写日志。这里用 ``asyncio.wait`` 只看墙钟，到点直接放弃等待后台取消。
+    """
+    task = asyncio.ensure_future(iterator.__anext__())
+    try:
+        done, _ = await asyncio.wait({task}, timeout=timeout)
+    except asyncio.CancelledError:
+        task.cancel()
+
+        def _consume_cancelled(t: asyncio.Future[Any]) -> None:
+            if t.cancelled():
+                return
+            with contextlib.suppress(Exception):
+                t.exception()
+
+        task.add_done_callback(_consume_cancelled)
+        raise
+    if task in done:
+        return task.result()
+    task.cancel()
+
+    def _consume(t: asyncio.Future[Any]) -> None:
+        if t.cancelled():
+            return
+        with contextlib.suppress(Exception):
+            t.exception()
+
+    task.add_done_callback(_consume)
+    raise asyncio.TimeoutError()
+
+
+async def _close_iterator_quietly(iterator: Any, timeout: float = 0.5) -> None:
+    """关闭上游流迭代器且有硬等待上限；取消耗时也不拖住整轮语音。"""
+    aclose = getattr(iterator, "aclose", None)
+    if aclose is None:
+        return
+    try:
+        task = asyncio.ensure_future(aclose())
+    except Exception:  # noqa: BLE001 - 关闭失败不影响已收内容
+        return
+    try:
+        done, _ = await asyncio.wait({task}, timeout=timeout)
+    except asyncio.CancelledError:
+        task.cancel()
+
+        def _consume_cancel(t: asyncio.Future[Any]) -> None:
+            if t.cancelled():
+                return
+            with contextlib.suppress(Exception):
+                t.exception()
+
+        task.add_done_callback(_consume_cancel)
+        raise
+    if task in done:
+        with contextlib.suppress(Exception):
+            task.result()
+        return
+    task.cancel()
+
+    def _consume(t: asyncio.Future[Any]) -> None:
+        if t.cancelled():
+            return
+        with contextlib.suppress(Exception):
+            t.exception()
+
+    task.add_done_callback(_consume)
+
+
 async def _stream_direct_model(
     messages: list[dict[str, str]],
     model: str | None,
@@ -415,13 +491,11 @@ async def _stream_direct_model(
                     remaining = deadline - time.monotonic()
                     if remaining <= 0.05:
                         raise asyncio.TimeoutError()
-                    piece = await asyncio.wait_for(
-                        iterator.__anext__(), timeout=min(first_timeout, remaining)
+                    piece = await _anext_with_wall_timeout(
+                        iterator, min(first_timeout, remaining)
                     )
                 else:
-                    piece = await asyncio.wait_for(
-                        iterator.__anext__(), timeout=idle_timeout
-                    )
+                    piece = await _anext_with_wall_timeout(iterator, idle_timeout)
             except StopAsyncIteration:
                 return
             except asyncio.TimeoutError:
@@ -440,12 +514,12 @@ async def _stream_direct_model(
             first = False
             yield piece
     finally:
-        aclose = getattr(iterator, "aclose", None)
-        if aclose is not None:
-            try:
-                await aclose()
-            except Exception:  # noqa: BLE001 - 关闭上游流失败不影响已收内容
-                pass
+        try:
+            await _close_iterator_quietly(iterator)
+        except asyncio.CancelledError:
+            raise
+        except Exception:  # noqa: BLE001 - 关闭上游流失败不影响已收内容
+            pass
 
 
 # 建语音线程等首响前的引擎初始化必须设硬上限:生产实测冷启动时
@@ -810,14 +884,14 @@ async def _direct_stream(
         # 记一笔冷却:主通道确认不可用的这段时间里,后续请求直接走本机,不再白等。
         llm_direct.note_primary_failure()
         # 主通道挂了以后先试本机 llama(2026-12-03):本机这条路不依赖外网与余额。
-        # 全部候选失败后不再进引擎整段:生产实测该回落会同步拖住事件循环十几秒,
-        # 填充音与超时定时器都被冻住;完整直连链已给过机会,这里直接发可朗读说明。
+        # 但 8807 没有常驻 llama 时 Windows 回环拒连要白等约 2 秒,所以先做一次
+        # 0.15 秒短探测并缓存结论,死端口直接跳过、立刻发可朗读说明。
         fallback_worth = (
             llm_direct.local_fallback_worth_trying()
             if turn_model is None
             else llm_direct.local_fallback_worth_trying(turn_model)
         )
-        if fallback_worth:
+        if fallback_worth and await llm_direct.local_fallback_reachable():
             try:
                 async for piece in llm_direct.stream_reply_local(messages):
                     if not piece:
@@ -1226,22 +1300,24 @@ async def _warm_engines() -> None:
     # 失败只记日志:预热不上最多回到 617 毫秒,链路不受影响。
     try:
         from app.core import llm_direct
-        from app.services.agent_engine import _VOICE_LIGHT_SYSTEM_PROMPT
 
-        warm_messages = [
-            {"role": "system", "content": _VOICE_LIGHT_SYSTEM_PROMPT},
-            {"role": "user", "content": "在吗"},
-        ]
-        # 必须显式 aclose:async 生成器被 break 掉不等于退出 `async with` 里的
-        # client.stream,连接不会归还连接池。2026-12-03 实测过这个坑 ——
-        # 没关的预热连接把池子占死,真实请求排队 17 秒才出声,而引擎侧
-        # engineMs 只有 26ms,看起来像"模型很快但声音不出来"。
-        warm_gen = llm_direct.stream_reply_local(warm_messages, max_tokens=1)
-        try:
-            async for _ in warm_gen:
-                break
-        finally:
-            await warm_gen.aclose()
+        if await llm_direct.local_fallback_reachable():
+            from app.services.agent_engine import _VOICE_LIGHT_SYSTEM_PROMPT
+
+            warm_messages = [
+                {"role": "system", "content": _VOICE_LIGHT_SYSTEM_PROMPT},
+                {"role": "user", "content": "在吗"},
+            ]
+            # 必须显式 aclose:async 生成器被 break 掉不等于退出 `async with` 里的
+            # client.stream,连接不会归还连接池。2026-12-03 实测过这个坑 ——
+            # 没关的预热连接把池子占死,真实请求排队 17 秒才出声,而引擎侧
+            # engineMs 只有 26ms,看起来像"模型很快但声音不出来"。
+            warm_gen = llm_direct.stream_reply_local(warm_messages, max_tokens=1)
+            try:
+                async for _ in warm_gen:
+                    break
+            finally:
+                await warm_gen.aclose()
     except Exception:  # noqa: BLE001 - 预热是优化不是前提
         import logging
 
@@ -1249,6 +1325,44 @@ async def _warm_engines() -> None:
 
 
 _EDGE_TTS_TIMEOUT_SECONDS = float(os.environ.get("VOICE_EDGE_TTS_TIMEOUT") or "4")
+# 2026-12-28 生产断音修复：piper 正常 40~150ms，偶发 ONNX 病态挂起会等满 6 秒超时，
+# 之后又串行等 edge-tts 4 秒超时，整段音频被跳过，客户端上一句播完即出现 1.8~4.2 秒断档。
+# 改为对冲：piper 超过 0.35 秒未出声就同时启动 edge-tts，谁先返回可用音频就用谁；
+# piper 在一次失败/慢于回落之后进入短熔断，后续段直接走 edge-tts，避免反复卡锁。
+_TTS_HEDGE_DELAY_SECONDS = max(
+    0.05, float(os.environ.get("VOICE_TTS_HEDGE_DELAY_SECONDS") or "0.35")
+)
+_TTS_PIPER_COOLDOWN_SECONDS = max(
+    0.0, float(os.environ.get("VOICE_TTS_PIPER_COOLDOWN_SECONDS") or "15")
+)
+# 进程级熔断截止时刻(monotonic)。测试会直接重置它。
+_piper_bad_until = 0.0
+
+
+def _mark_piper_bad() -> None:
+    """piper 本次失败/慢于回落：短时间优先走 edge-tts，避免连续段反复等 6 秒。"""
+    global _piper_bad_until
+    _piper_bad_until = time.monotonic() + _TTS_PIPER_COOLDOWN_SECONDS
+
+
+def _abandon_task(task: asyncio.Task[Any]) -> None:
+    """取消任务但**绝不等待**它的取消收尾；只挂回调回收异常。
+
+    2026-12-28 生产实测：asyncio.to_thread 里的 piper 合成线程无法真正取消，
+    await canceled_task（或 asyncio.wait_for 超时）会一直等线程结束，
+    上层以为已经改用 edge-tts，实际仍被卡住的 piper 拖住。失败/落败的引擎任务
+    一律走这里放弃，谁先产出可用音频谁先返回。
+    """
+    if not task.done():
+        task.cancel()
+
+    def _consume(t: asyncio.Future[Any]) -> None:
+        if t.cancelled():
+            return
+        with contextlib.suppress(Exception):
+            t.exception()
+
+    task.add_done_callback(_consume)
 
 
 async def _edge_tts_bytes(text: str, voice: str) -> bytes:
@@ -1265,51 +1379,143 @@ async def _edge_tts_bytes(text: str, voice: str) -> bytes:
     return b"".join(chunks)
 
 
-async def _tts(text: str, voice: str) -> bytes:
-    """单段文本 → 音频字节。优先本地 piper(热态首块 42~150 毫秒),失败回落 edge-tts。
+async def _edge_tts_with_timeout(text: str, voice: str) -> bytes:
+    """单走 edge-tts 的总时限包装；任何失败都返回空字节，不把异常抛给整场会话。
 
-    回落而不是失败:合成引擎属于体验层,模型目录不在位、onnxruntime 缺失、单段合成
-    报错都不该把整场会话打断 —— edge-tts 慢,但它不依赖本地模型。
-    两家的输出格式不同(piper 出 WAV/PCM,edge-tts 出 mp3),客户端按 audio/* 解码即可,
-    `VoiceStreamClient` 的注释已同步改成"一块完整音频",不再假定 mp3。
+    用墙钟 asyncio.wait 而不是 wait_for：edge-tts 底层 httpx 流取消收尾慢，
+    wait_for 会等取消收尾把 4 秒上限拖长；这里到点直接放弃任务。
     """
-    from app.core import tts_piper
-
-    if tts_piper.available():
-        try:
-            audio = await tts_piper.synthesize_wav(text)
-            # 空字节不等于成功：piper 有"逐块补救也一块都补不出来"的情形（中文模型的
-            # phoneme 边界缺陷），它返回空而不抛异常。原先这里直接 return 空，
-            # 用户那一段就只剩字幕、没有声音（实测出现过 firstAudioMs=null）。
-            # 只要没拿到音频就继续走 edge-tts —— 宁慢一点，也不能让回答没声。
-            if audio:
-                return audio
-            import logging
-
-            logging.getLogger(__name__).warning(
-                "[voice-stream] piper 返回空音频,回落 edge-tts: %s", text[:20]
-            )
-        except Exception:  # noqa: BLE001 - 见 docstring 的回落口径
-            import logging
-
-            logging.getLogger(__name__).warning(
-                "[voice-stream] piper 合成失败,回落 edge-tts", exc_info=True
-            )
-    # 回落网络合成也要有总时限:生产网络慢时 edge-tts 单段可拖 20 秒,
-    # 宁可这一段只显示字幕也不让整场对话被拖进长时间空白。
+    task: asyncio.Task[bytes] = asyncio.ensure_future(_edge_tts_bytes(text, voice))
     try:
-        return await asyncio.wait_for(
-            _edge_tts_bytes(text, voice), timeout=_EDGE_TTS_TIMEOUT_SECONDS
-        )
-    except asyncio.TimeoutError:
-        import logging
-
-        logging.getLogger(__name__).warning(
-            "[voice-stream] edge-tts 回落超时(%.1f 秒),跳过本段音频: %s",
+        done, _ = await asyncio.wait({task}, timeout=_EDGE_TTS_TIMEOUT_SECONDS)
+    except asyncio.CancelledError:
+        _abandon_task(task)
+        raise
+    if task not in done:
+        _abandon_task(task)
+        logger.warning(
+            "[voice-stream] edge-tts 超时(%.1f 秒),跳过本段音频: %s",
             _EDGE_TTS_TIMEOUT_SECONDS,
             text[:20],
         )
         return b""
+    try:
+        audio = task.result()
+    except asyncio.CancelledError:
+        raise
+    except Exception:  # noqa: BLE001 - 回落引擎失败按无音频处理
+        logger.warning("[voice-stream] edge-tts 合成失败,跳过本段音频: %s", text[:20], exc_info=True)
+        return b""
+    if audio:
+        return audio
+    logger.warning("[voice-stream] edge-tts 返回空音频: %s", text[:20])
+    return b""
+
+
+async def _tts(text: str, voice: str) -> bytes:
+    """单段文本 → 音频字节。优先本地 piper(热态首块 42~150 毫秒),失败回落 edge-tts。
+
+    对冲(2026-12-28 生产断音修复):piper 正常 40~150ms,但生产上偶发 ONNX 病态挂起
+    会占满 6 秒超时,随后串行回落 edge-tts 再等 4 秒,整段音频被跳过,客户端上一句
+    播完后直接出现 1.8~4.2 秒断档。现在 piper 超过 hedge 延迟(默认 0.35s)仍未返回,
+    立即并发启动 edge-tts,谁先产出可用音频就返回谁;piper 失败或输给回落后短时熔断，
+    后续段直接走 edge-tts，避免每个分段都重复卡满超时。
+
+    2026-12-29 二次修复:落败/失败的任务一律 _abandon_task 非阻塞放弃,绝不 await
+    取消耗时（to_thread 里的 piper 线程取消不掉，await 会把对冲拖回 6 秒）；
+    同时只等待仍在 pending 的任务，避免 piper 先返回空后对已完成任务空转。
+    """
+    from app.core import tts_piper
+
+    if tts_piper.available() and time.monotonic() >= _piper_bad_until:
+        piper_task: asyncio.Task[bytes] = asyncio.ensure_future(
+            tts_piper.synthesize_wav(text)
+        )
+        try:
+            done, _ = await asyncio.wait({piper_task}, timeout=_TTS_HEDGE_DELAY_SECONDS)
+        except asyncio.CancelledError:
+            _abandon_task(piper_task)
+            raise
+        if piper_task in done:
+            try:
+                audio = piper_task.result()
+            except asyncio.CancelledError:
+                raise
+            except Exception:  # noqa: BLE001 - 见 docstring 的回落口径
+                logger.warning("[voice-stream] piper 合成失败,回落 edge-tts", exc_info=True)
+                audio = b""
+            if audio:
+                return audio
+            # 空字节不等于成功：piper 有"逐块补救也一块都补不出来"的情形（中文模型的
+            # phoneme 边界缺陷），它返回空而不抛异常。原先这里直接 return 空，
+            # 用户那一段就只剩字幕、没有声音（实测出现过 firstAudioMs=null）。
+            _mark_piper_bad()
+            logger.warning("[voice-stream] piper 未产出音频,回落 edge-tts: %s", text[:20])
+            return await _edge_tts_with_timeout(text, voice)
+
+        # piper 超过对冲延迟：与 edge-tts 并发竞速，谁先返回可用音频用谁。
+        edge_task: asyncio.Task[bytes] = asyncio.ensure_future(_edge_tts_bytes(text, voice))
+        pending: set[asyncio.Task[bytes]] = {piper_task, edge_task}
+        deadline = asyncio.get_running_loop().time() + _EDGE_TTS_TIMEOUT_SECONDS
+        try:
+            while pending:
+                remaining = deadline - asyncio.get_running_loop().time()
+                if remaining <= 0:
+                    break
+                done, pending = await asyncio.wait(
+                    pending, timeout=remaining, return_when=asyncio.FIRST_COMPLETED
+                )
+                if not done:
+                    break
+                results: dict[asyncio.Task[bytes], bytes] = {}
+                for task in done:
+                    try:
+                        audio = task.result()
+                    except asyncio.CancelledError:
+                        raise
+                    except Exception:  # noqa: BLE001 - 任一引擎异常交给另一家兜底
+                        if task is piper_task:
+                            logger.warning(
+                                "[voice-stream] piper 对冲合成异常,改用 edge-tts: %s",
+                                text[:20],
+                                exc_info=True,
+                            )
+                        else:
+                            logger.warning(
+                                "[voice-stream] edge-tts 对冲失败: %s", text[:20], exc_info=True
+                            )
+                        audio = b""
+                    results[task] = audio
+                    if task is piper_task and not audio:
+                        _mark_piper_bad()
+                if results.get(piper_task):
+                    return results[piper_task]
+                if results.get(edge_task):
+                    _mark_piper_bad()
+                    logger.warning(
+                        "[voice-stream] piper 超过 %.0fms 未出声,本段采用 edge-tts: %s",
+                        _TTS_HEDGE_DELAY_SECONDS * 1000,
+                        text[:20],
+                    )
+                    return results[edge_task]
+            if not pending:
+                return b""
+            _mark_piper_bad()
+            logger.warning(
+                "[voice-stream] TTS 对冲超时(%.1f 秒),跳过本段音频: %s",
+                _EDGE_TTS_TIMEOUT_SECONDS,
+                text[:20],
+            )
+            return b""
+        except asyncio.CancelledError:
+            raise
+        finally:
+            # 绝不 await 取消耗时：piper 线程取消不掉，等它会把 edge 的胜果拖没。
+            for task in (piper_task, edge_task):
+                if not task.done():
+                    _abandon_task(task)
+    # piper 不可用/熔断中：回落网络合成也要有总时限。
+    return await _edge_tts_with_timeout(text, voice)
 
 
 async def _new_thread(user_id: str, role_id: int) -> str:
