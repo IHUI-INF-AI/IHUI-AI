@@ -1342,5 +1342,28 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
       expect(readFileSync(join(REPO_ROOT, rel), 'utf8')).toContain(text)
     }
   })
+
+  it('69 工作区绝对下拉菜单按卡片宽度兜底最大宽度', () => {
+    const bitable = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'media', 'bitable-grid.tsx'),
+      'utf8',
+    )
+    expect(bitable).toContain('w-56 max-w-[calc(100cqw-1rem)]')
+    const address = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'work-panel', 'dock-address-field.tsx'),
+      'utf8',
+    )
+    expect(address).toContain('w-72 max-w-[calc(100cqw-1rem)]')
+    const dockMenus = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'work-panel', 'dock-browser-menus.tsx'),
+      'utf8',
+    )
+    expect(dockMenus.match(/w-80 max-w-\[calc\(100cqw-1rem\)\]/g)?.length).toBe(2)
+    const workPanel = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'work-panel', 'web-work-panel.tsx'),
+      'utf8',
+    )
+    expect(workPanel.match(/w-56 max-w-\[calc\(100cqw-1rem\)\]/g)?.length).toBe(2)
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
