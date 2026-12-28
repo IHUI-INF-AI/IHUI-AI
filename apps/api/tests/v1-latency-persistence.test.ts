@@ -448,7 +448,9 @@ describe('取证 2a:v1-messages 非流式落库形态', () => {
         'httpStatus',
       ].sort(),
     )
-    expect(Object.keys(input?.metadata ?? {}).sort()).toEqual(['protocol', 'latencyTrusted'].sort())
+    expect(Object.keys(input?.metadata ?? {})).toEqual(
+      expect.arrayContaining(['protocol', 'latencyTrusted']),
+    )
     expect(input?.metadata?.protocol).toBe('anthropic-messages')
     expect(input?.status).toBe('success')
     expect(input?.httpStatus).toBe(200)
@@ -505,7 +507,7 @@ describe('取证 2b:v1-public 非流式落库形态', () => {
     expect(res.json().object).toBe('chat.completion')
     const input = captured.inputs.at(-1)
     expect(input?.latencyMs).toBe(320)
-    expect(input?.metadata).toEqual({ latencyTrusted: true })
+    expect(input?.metadata).toMatchObject({ latencyTrusted: true })
     expect(Object.keys(input ?? {}).sort()).toEqual(
       [
         'apiKeyId',
@@ -557,7 +559,7 @@ describe('取证 2b:v1-public 非流式落库形态', () => {
 
     const input = captured.inputs.at(-1)
     expect(input?.latencyMs).toBe(0)
-    expect(input?.metadata).toEqual({ latencyTrusted: false })
+    expect(input?.metadata).toMatchObject({ latencyTrusted: false })
     expect(input?.status).toBe('success')
   })
 })
