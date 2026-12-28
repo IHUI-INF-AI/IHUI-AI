@@ -71,13 +71,36 @@ class TestCreateStealthBrowserContext:
         await create_stealth_browser_context(account_id="22", platform="youtube", playwright_instance=MagicMock())
         assert mock_get_profile.call_args.args[0] == "youtube_db22"
 
+    @patch("app.services.publish.anti_risk.browser_factory.apply_advanced_stealth", new_callable=AsyncMock)
+    @patch("app.services.publish.anti_risk.browser_factory.apply_stealth", new_callable=AsyncMock)
     @patch("app.services.publish.anti_risk.browser_factory.get_account_profile")
     @patch("app.services.publish.anti_risk.browser_factory.connect_async", new_callable=AsyncMock)
-    async def test_own_browser_unavailable_propagates(self, mock_connect, mock_get_profile):
-        mock_get_profile.return_value = _make_mock_profile()
+    async def test_own_browser_unavailable_falls_back_to_headless(
+        self, mock_connect, mock_get_profile, mock_stealth, mock_adv
+    ):
+        """2026-12-29 李总放宽：内置浏览器不可用时回退无头 Chromium 兜底，
+        24 小时保活不再依赖智汇AI桌面端在线。"""
+        profile = _make_mock_profile()
+        profile.fingerprint.to_context_options.return_value = {"locale": "zh-CN"}
+        mock_get_profile.return_value = profile
         mock_connect.side_effect = OwnBrowserUnavailable("请先打开智汇AI桌面端")
-        with pytest.raises(OwnBrowserUnavailable):
-            await create_stealth_browser_context(account_id="a1", platform="csdn", playwright_instance=MagicMock())
+        pw = MagicMock()
+        headless_browser = MagicMock(name="headless_browser")
+        headless_context = MagicMock(name="headless_ctx")
+        headless_browser.new_context = AsyncMock(return_value=headless_context)
+        pw.chromium.launch = AsyncMock(return_value=headless_browser)
+
+        browser, context = await create_stealth_browser_context(
+            account_id="a1", platform="csdn", playwright_instance=pw
+        )
+
+        assert browser is headless_browser
+        assert context is headless_context
+        pw.chromium.launch.assert_awaited_once()
+        assert pw.chromium.launch.await_args.kwargs["headless"] is True
+        headless_browser.new_context.assert_awaited_once_with(locale="zh-CN")
+        mock_stealth.assert_awaited_once_with(headless_context, 12345)
+        mock_adv.assert_awaited_once_with(headless_context, "a1")
 
 
 class TestCloseStealthContext:
@@ -91,4 +114,14 @@ class TestCloseStealthContext:
         context = MagicMock()
         context.close = AsyncMock(side_effect=RuntimeError("boom"))
         await close_stealth_context(None, context)
+
+    async def test_closes_launched_browser_too(self):
+        """无头兜底模式：context 与本次启动的 Chromium 一并关闭。"""
+        context = MagicMock()
+        context.close = AsyncMock()
+        browser = MagicMock()
+        browser.close = AsyncMock()
+        await close_stealth_context(browser, context)
+        context.close.assert_awaited_once()
+        browser.close.assert_awaited_once()
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

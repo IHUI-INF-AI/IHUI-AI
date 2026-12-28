@@ -347,14 +347,15 @@ class CookieRefreshDaemon:
 
     @staticmethod
     def _visit_and_check(platform: str, login_url: str, credentials: dict[str, Any]) -> tuple[bool, dict[str, str]]:
-        """同步版保活：在项目自有浏览器（智汇AI内置浏览器）里开受控标签访问后台，
+        """同步版保活：优先在项目自有浏览器（智汇AI内置浏览器）里开受控标签访问后台，
         返回(登录态是否仍有效, 平台最终下发的 cookie 值)。
 
-        2026-12-24 定规：不再自动拉起系统 Chrome / Playwright Chromium。
+        2026-12-29 李总放宽：内置浏览器不可用（桌面端没开 / CDP 连不上）时回退到
+        Playwright 无头 Chromium 兜底，24 小时保活不再依赖桌面端在线。
         """
         from playwright.sync_api import sync_playwright
 
-        from app.services.own_browser import connect_sync
+        from app.services.own_browser import OwnBrowserUnavailable, connect_sync
         from app.services.publish.cookie_session import (
             COOKIE_HOME_URLS,
             LOGIN_BODY_MARKERS,
@@ -365,10 +366,47 @@ class CookieRefreshDaemon:
         cfg = PLATFORM_SCAN_CONFIG[platform]
         visit_url = CookieRefreshDaemon._visit_url(platform, login_url)
         with sync_playwright() as p:
-            browser, context = connect_sync(p, label=f"cookie_refresh:{platform}")
+            launched_headless: Any = None
+            try:
+                _own_browser, context = connect_sync(p, label=f"cookie_refresh:{platform}")
+            except OwnBrowserUnavailable as e:
+                # 2026-12-29 李总放宽：内置浏览器不可用时用无头 Chromium 兜底，
+                # 保活/续期 24 小时都能跑，不再因为桌面端关着就整夜空转。
+                logger.info(
+                    "[cookie_daemon] 自有浏览器不可用(%s)，回退无头 Chromium: platform=%s",
+                    e, platform,
+                )
+                from app.services.publish.anti_risk.browser_factory import (
+                    resolve_headless_browser_executable,
+                )
+
+                launch_kwargs: dict[str, Any] = {
+                    "headless": True,
+                    "args": [
+                        "--no-sandbox",
+                        "--disable-setuid-sandbox",
+                        "--disable-dev-shm-usage",
+                        "--disable-gpu",
+                        "--disable-blink-features=AutomationControlled",
+                    ],
+                }
+                exe = resolve_headless_browser_executable()
+                if exe:
+                    launch_kwargs["executable_path"] = exe
+                launched_headless = p.chromium.launch(**launch_kwargs)
+                context = launched_headless.new_context(
+                    viewport={"width": 1280, "height": 800},
+                    locale="zh-CN",
+                    timezone_id="Asia/Shanghai",
+                    user_agent=(
+                        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                        "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+                    ),
+                )
             try:
                 # 优先使用内置浏览器 profile 的现役登录态；现役没有该平台登录 Cookie
                 # 时再把账号快照补种进去，避免旧快照覆盖用户刚在里面登录的新会话。
+                # 无头兜底是新开的空上下文，live_names 为空 ⇒ 自动走 should_seed 投递。
                 cookies_list = CookieRefreshDaemon._build_playwright_cookies(
                     platform, credentials, visit_url
                 )
@@ -403,9 +441,16 @@ class CookieRefreshDaemon:
                         alive = target in final_names
                     return alive, updated
                 finally:
-                    context.close()
+                    try:
+                        context.close()
+                    except Exception:
+                        pass
             finally:
-                pass
+                if launched_headless is not None:
+                    try:
+                        launched_headless.close()
+                    except Exception:
+                        pass
 
     @staticmethod
     def _build_playwright_cookies(
