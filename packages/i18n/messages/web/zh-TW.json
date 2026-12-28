@@ -25039,6 +25039,8 @@
       "bitableFreezeFirstColumn": "凍結首列",
       "bitableMoveFieldUp": "上移欄位",
       "bitableMoveFieldDown": "下移欄位",
+      "bitableResizeColumn": "調整欄寬",
+      "bitableResizeColumnHint": "拖曳調整欄寬，雙擊恢復預設",
       "bitableDuplicateRecords": "複製所選記錄",
       "bitableDeleteRecords": "刪除所選記錄",
       "bitableClearSelection": "取消選取",
