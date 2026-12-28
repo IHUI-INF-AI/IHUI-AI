@@ -48,10 +48,11 @@ vi.mock('next/link', () => ({
 }))
 
 // Mock next/navigation:返回固定 pathname,触发 addTag
+const { mockPush } = vi.hoisted(() => ({ mockPush: vi.fn() }))
 vi.mock('next/navigation', () => ({
   usePathname: () => '/',
   useSearchParams: () => null,
-  useRouter: () => ({ push: () => {} }),
+  useRouter: () => ({ push: mockPush }),
 }))
 
 // Mock Dropdown:仅渲染 trigger,避免 Radix 依赖
@@ -87,6 +88,7 @@ const { mockLocale, MESSAGES, setMockLocale } = vi.hoisted(() => {
       },
       // zh-CN 下 nav 返回 key 字面值,保持现有断言 toContain('home') 兼容
       nav: { home: 'home', workspace: 'workspace' },
+      docs: { detail: '文档详情' },
     },
     en: {
       common: {
@@ -96,6 +98,7 @@ const { mockLocale, MESSAGES, setMockLocale } = vi.hoisted(() => {
         moreActions: 'More',
       },
       nav: { home: 'Home', workspace: 'Workspace' },
+      docs: { detail: 'Document detail' },
     },
   }
   const listeners = new Set<() => void>()
@@ -162,6 +165,7 @@ vi.mock('next-intl', async () => {
 vi.mock('@/lib/path-labels', () => ({
   resolvePathLabelSpec: (pathname: string) => {
     if (!pathname || pathname === '/') return { ns: 'nav', key: 'home' }
+    if (pathname.startsWith('/docs/')) return { ns: 'docs', key: 'detail' }
     return null
   },
   resolvePathIcon: (_pathname: string) => null,
@@ -196,6 +200,7 @@ describe('TagsView 视觉守门', () => {
     })
     // 重置 mock locale 为 zh-CN(防止上一条用例切换到 en 后影响下一条)
     __setMockLocale('zh-CN')
+    mockPush.mockClear()
   })
 
   afterEach(() => {
@@ -457,6 +462,67 @@ describe('TagsView 视觉守门', () => {
       '关闭全部后仍必须为当前页 / 保留标签',
     ).toEqual(['/'])
     expect(state.activePath, '当前激活页应为 /').toBe('/')
+  })
+
+  it('关闭当前标签切到带查询参数的相邻标签时保留原查询串', () => {
+    act(() => {
+      useTagsViewStore.getState().addTag({ path: '/assets', query: { tab: 'paper-trading' } })
+      useTagsViewStore.getState().addTag({ path: '/', query: undefined })
+    })
+    const { container } = render(<TagsView />)
+    const closeBtn = container.querySelector(
+      'a[href="/"] [role="button"][aria-label="关闭"]',
+    ) as HTMLElement
+    expect(closeBtn, '首页激活标签应有关闭按钮').not.toBeNull()
+    act(() => {
+      fireEvent.click(closeBtn)
+    })
+    expect(mockPush, '应导航到相邻标签且保留其 query').toHaveBeenCalledWith(
+      '/assets?tab=paper-trading',
+    )
+    const state = useTagsViewStore.getState()
+    expect(state.activePath, '激活页应切到左侧相邻标签').toBe('/assets')
+    expect(
+      state.tags.find((t) => t.path === '/assets')?.query,
+      '相邻标签 query 不得被覆盖',
+    ).toEqual({
+      tab: 'paper-trading',
+    })
+  })
+
+  it('同一动态路由打开多个实例时自动追加路径短标识以区分同名标签', () => {
+    act(() => {
+      useTagsViewStore.getState().addTag({ path: '/' })
+      useTagsViewStore.getState().addTag({ path: '/docs/quickstart' })
+      useTagsViewStore.getState().addTag({ path: '/docs/faq' })
+    })
+    const { container } = render(<TagsView />)
+    const docLinks = Array.from(container.querySelectorAll('a')).filter((a) =>
+      (a.getAttribute('href') ?? '').startsWith('/docs/'),
+    )
+    expect(docLinks.length, '应有两个文档详情标签').toBe(2)
+    const texts = docLinks.map((a) => a.textContent ?? '')
+    expect(
+      texts.some((t) => t.includes('文档详情') && t.includes('quickstart')),
+      '第一个文档标签应带 quickstart 标识',
+    ).toBe(true)
+    expect(
+      texts.some((t) => t.includes('文档详情') && t.includes('faq')),
+      '第二个文档标签应带 faq 标识',
+    ).toBe(true)
+    expect(texts[0], '两个同名标签的完整文本必须不同').not.toBe(texts[1])
+  })
+
+  it('同一动态路由只有一个实例时不追加路径短标识', () => {
+    act(() => {
+      useTagsViewStore.getState().addTag({ path: '/' })
+      useTagsViewStore.getState().addTag({ path: '/docs/quickstart' })
+    })
+    const { container } = render(<TagsView />)
+    const docLink = container.querySelector('a[href="/docs/quickstart"]')
+    expect(docLink, '应有文档详情标签').not.toBeNull()
+    expect(docLink!.textContent, '单个实例保持纯标题').toContain('文档详情')
+    expect(docLink!.textContent, '单个实例不追加路径短标识').not.toContain('quickstart')
   })
 
   it('右键标签弹出 [data-testid="tagsview-context-menu"],含三项操作', () => {

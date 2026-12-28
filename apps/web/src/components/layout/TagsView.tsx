@@ -75,6 +75,32 @@ function buildHref(tag: TagItem): string {
   return qs ? `${tag.path}?${qs}` : tag.path
 }
 
+/**
+ * 同名标签消歧:同一动态路由模板(如 /docs/[slug])打开多个实例时,基础标题完全相同,
+ * 顶栏会出现多个“文档详情”分不清各自是哪一页。当多个已打开标签命中同一标签规格时,
+ * 给它们追加该页路径末段的短标识(如 quickstart / 42);只有一个实例时保持原标题不变。
+ */
+function duplicateTagSuffixes(tags: readonly TagItem[]): Map<string, string> {
+  const identityOf = (path: string) => {
+    const spec = resolvePathLabelSpec(path)
+    return spec ? `${spec.ns}.${spec.key}` : `path:${path}`
+  }
+  const counts = new Map<string, number>()
+  for (const tag of tags) {
+    const id = identityOf(tag.path)
+    counts.set(id, (counts.get(id) ?? 0) + 1)
+  }
+  const suffixes = new Map<string, string>()
+  for (const tag of tags) {
+    if ((counts.get(identityOf(tag.path)) ?? 0) < 2) continue
+    const segment = tag.path.split('/').filter(Boolean).pop() ?? ''
+    const decoded = safeDecodeURIComponent(segment)
+    if (!decoded) continue
+    suffixes.set(tag.path, decoded.length > 16 ? `…${decoded.slice(-15)}` : decoded)
+  }
+  return suffixes
+}
+
 interface CtxMenuState {
   x: number
   y: number
@@ -242,6 +268,7 @@ export function TagsView() {
   const pinnedPaths = useTagsViewStore((s) => s.pinnedPaths)
   const togglePin = useTagsViewStore((s) => s.togglePin)
   const [confirmClose, setConfirmClose] = React.useState<ConfirmCloseState | null>(null)
+  const duplicateSuffixes = React.useMemo(() => duplicateTagSuffixes(tags), [tags])
 
   // 2026-12-03:「浏览器」独立页签(用户定案:浏览器不能算在「首页」里,标签就叫「浏览器」)。
   // 三层事实源,按可用性降级:
@@ -439,7 +466,11 @@ export function TagsView() {
         addTag({ path: pathname, query: buildQuery(searchParams) })
         return
       }
-      navigate(target)
+      // 相邻标签可能带查询参数(如 /chat?conversationId=...、/assets?tab=...);
+      // 直接 navigate(path) 会把该标签的查询串丢掉并触发 addTag 把标签 query 覆盖成空。
+      // 这里复用标签自身 href 构建逻辑,关闭当前页后完整回到相邻标签的原地址。
+      const nextTag = useTagsViewStore.getState().tags.find((t) => t.path === target)
+      navigate(nextTag ? buildHref(nextTag) : target)
     },
     [addTag, navigate, pathname, searchParams],
   )
@@ -794,7 +825,7 @@ export function TagsView() {
                   {/* 标签纯文字(2026-12-09 用户定案):不再显示 Pin 图钉或路由图标,只保留文字。 */}
                   {/* 性能修复:TagLabel 子组件内部根据 path 解析到的 ns 只调用 1 次 useTranslations,
                   而非顶层 22 个 translator 全量初始化。React.memo 浅比较 path 避免无关重渲染。 */}
-                  <TagLabel path={tag.path} />
+                  <TagLabel path={tag.path} suffix={duplicateSuffixes.get(tag.path)} />
                   {/* Feature 5: 未保存指示点 - 文字左侧小圆点,使用 amber-500 与项目主色区分 */}
                   {isDirty && (
                     <span
@@ -1003,15 +1034,11 @@ export function TagsView() {
  * - React.memo 浅比较 path prop,TagsView 父组件无关重渲染时本组件不重渲染
  * - 语言切换时 NextIntlClientProvider context 变化,本组件自动重渲染重新翻译
  */
-const TagLabel = React.memo(function TagLabel({ path }: { path: string }) {
+const TagLabel = React.memo(function TagLabel({ path, suffix }: { path: string; suffix?: string }) {
   const spec = resolvePathLabelSpec(path)
   // 标签名唯一走 i18n spec:任何语言下都按词条翻译,不再有中文硬编码旁路。
   // spec 为 null 时也必须无条件调用 useTranslations(React hook 规则)
   const t = useTranslations(spec?.ns ?? 'common')
-  if (!spec)
-    return (
-      <span className="min-w-0 flex-1 truncate text-body leading-none">{deriveTitle(path)}</span>
-    )
   // 2026-07-29 根治"标签栏显示 i18n 键名"问题:
   // next-intl 的 t() 在 key 缺失时不会抛错,而是调用 onError 后返回 key 路径字符串
   // (如 "aiChat.title"),导致标签栏直接显示键名。原 try/catch 永远进不去 catch 分支。
@@ -1020,7 +1047,10 @@ const TagLabel = React.memo(function TagLabel({ path }: { path: string }) {
   // 2026-10-19 补一层 typeof 判定:next-intl 的 t.has() 只判 null,**对象子树也返回 true**
   // (见 use-intl 内部 resolvePath 只判 next == null),而 t() 对非字符串抛 FORMATTING_ERROR
   // 后回退成裸键名 —— 那是比英文兜底更糟的形态,必须在这里挡住。
-  if (!t.has(spec.key) || typeof t.raw(spec.key) !== 'string') {
+  let label: string
+  if (!spec) {
+    label = deriveTitle(path)
+  } else if (!t.has(spec.key) || typeof t.raw(spec.key) !== 'string') {
     // 2026-12-27 纵深防御:路由首屏切片已由 gen-route-i18n-map 纳入标签命名空间;
     // 万一未来新路由或接口返回对不上,这里主动调一次 t() 触发 next-intl 的 MISSING_MESSAGE
     // 回调,由 I18nProvider 按命名空间定向补词,补丁落地后本组件随 context 重渲染自动恢复中文,
@@ -1032,11 +1062,20 @@ const TagLabel = React.memo(function TagLabel({ path }: { path: string }) {
         /* 缺词由 provider onError 接管,这里只做触发 */
       }
     }
-    return (
-      <span className="min-w-0 flex-1 truncate text-body leading-none">{deriveTitle(path)}</span>
-    )
+    label = deriveTitle(path)
+  } else {
+    label = t(spec.key)
   }
-  return <span className="min-w-0 flex-1 truncate text-body leading-none">{t(spec.key)}</span>
+  return (
+    <span className="min-w-0 flex-1 truncate text-body leading-none">
+      {label}
+      {suffix ? (
+        <span className="ml-1 text-muted-foreground/70" data-testid="tag-label-suffix">
+          · {suffix}
+        </span>
+      ) : null}
+    </span>
+  )
 })
 
 /**
