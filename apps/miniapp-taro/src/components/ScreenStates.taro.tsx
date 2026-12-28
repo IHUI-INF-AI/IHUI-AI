@@ -320,7 +320,7 @@ export function EmptyState({
           name={icon}
           size={toRpx(dense ? ICON_SIZES.xl : EMPTY_ICON_PX)}
           strokeWidth={EMPTY_ICON_STROKE_WIDTH_PX}
-          color="var(--color-text-tertiary)"
+          color="var(--color-master-gold)"
         />
       </View>
       <Text
@@ -354,7 +354,7 @@ export function EmptyState({
       ) : null}
       {actionLabel && onAction ? (
         <Button
-          variant="ghost"
+          variant="default"
           className="ihui-state-btn"
           hoverClass="opacity-60"
           style={{ ...stateBtnBoxStyle, height: 'auto' }}
@@ -368,11 +368,13 @@ export function EmptyState({
       {askAiLabel && onAskAi ? (
         <Button
           variant="ghost"
+          size="touch"
           className="ihui-state-btn"
           hoverClass="opacity-60"
           style={{ ...stateAskBtnStyle, height: 'auto' }}
           onClick={onAskAi}
         >
+          <LineIcon name="sparkles" size={toRpx(ICON_SIZES.md)} color="var(--color-master-gold)" />
           <Text style={STATE_ASK_TEXT_STYLE}>{askAiLabel}</Text>
         </Button>
       ) : null}
@@ -411,7 +413,7 @@ export function ErrorState({
           name="triangle-alert"
           size={toRpx(dense ? ICON_SIZES.xl : EMPTY_ICON_PX)}
           strokeWidth={EMPTY_ICON_STROKE_WIDTH_PX}
-          color="var(--color-text-tertiary)"
+          color="var(--color-danger)"
         />
       </View>
       <Text
@@ -434,7 +436,7 @@ export function ErrorState({
       </Text>
       {onRetry ? (
         <Button
-          variant="ghost"
+          variant="default"
           className="ihui-state-btn"
           hoverClass="opacity-60"
           style={{ ...stateBtnBoxStyle, height: 'auto' }}
@@ -448,11 +450,13 @@ export function ErrorState({
       {askAiLabel && onAskAi ? (
         <Button
           variant="ghost"
+          size="touch"
           className="ihui-state-btn"
           hoverClass="opacity-60"
           style={{ ...stateAskBtnStyle, height: 'auto' }}
           onClick={onAskAi}
         >
+          <LineIcon name="sparkles" size={toRpx(ICON_SIZES.md)} color="var(--color-master-gold)" />
           <Text style={STATE_ASK_TEXT_STYLE}>{askAiLabel}</Text>
         </Button>
       ) : null}

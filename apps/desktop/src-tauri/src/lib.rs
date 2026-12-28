@@ -3399,19 +3399,40 @@ pub(crate) fn reveal_window_to_front(window: &tauri::WebviewWindow, site: &str, 
     );
     #[cfg(target_os = "windows")]
     {
-        // 2026-12-28(外链秒开):置前动作一律投递到主线程执行,调用方立即返回。
-        // 立因(真机实测):外部链接冷启动时 async 工作线程直接调 Tauri 窗口 getter +
-        // 跨线程 SetWindowPos,主线程正在建主 WebView2/加载主页面,`window.hwnd()`
-        // 被阻塞 4.9s、随后 SetWindowPos 被跨线程消息再阻塞 6.7s(合计 12.4s),
-        // 把建停靠标签整段卡死。主线程内执行原生 ShowWindow/SetForegroundWindow
-        // 不再跨线程等消息;open_link 投递后立刻继续建标签。
-        let app = window.app_handle().clone();
-        let win = window.clone();
-        let site = site.to_string();
-        let trigger = trigger.to_string();
-        let _ = app.run_on_main_thread(move || {
-            reveal_window_to_front_on_ui_thread(&win, &site, &trigger);
-        });
+        // 2026-12-28(外链秒开对标 Chrome·去主线程阻塞):
+        // 真机分段实测,主窗隐藏/刚启动时在**主线程**同步做 ShowWindow(约 520ms)+
+        // AttachThreadInput/SetForegroundWindow(约 565ms)合计约 1.1s,把主线程消息队列
+        // 后面的建停靠宿位窗/HWND 轮询(1.3~1.9s)和 add_child(0.43~5.4s)整段堵死;
+        // 上一版把置前投到主线程是为了躲工作线程调 Tauri `window.hwnd()`/跨线程
+        // SetWindowPos 的 12s 阻塞,但原生前景本身仍占住主线程。现在:①主窗 HWND 直接
+        // 读 setup 缓存的 MAIN_HWND,工作线程完全不碰 Tauri getter;②ShowWindow/
+        // 前台兜底整段丢给独立后台线程,主线程只负责建标签/加载,毫秒级返回。
+        let site_owned = site.to_string();
+        let trigger_owned = trigger.to_string();
+        let cached = if window.label() == "main" {
+            crate::main_window_hwnd()
+        } else {
+            None
+        };
+        if let Some(hwnd) = cached {
+            log::info!(
+                "[window-show] site={site} trigger={trigger} native_fg=async_worker"
+            );
+            spawn_reveal_window_worker(hwnd.0 as isize, site_owned);
+        } else {
+            // 极罕见(缓存尚未写入):回主线程只做一次轻量 HWND 取值,原生前景仍在后台线程。
+            let app = window.app_handle().clone();
+            let win = window.clone();
+            let site_for_err = site_owned.clone();
+            let _ = app.run_on_main_thread(move || match win.hwnd() {
+                Ok(raw) => spawn_reveal_window_worker(raw.0 as isize, site_owned),
+                Err(e) => log::warn!(
+                    "[window-show] site={} trigger={} 取 HWND 失败:{e}",
+                    site_for_err,
+                    trigger_owned
+                ),
+            });
+        }
         return;
     }
     #[cfg(not(target_os = "windows"))]
@@ -3420,7 +3441,8 @@ pub(crate) fn reveal_window_to_front(window: &tauri::WebviewWindow, site: &str, 
     }
 }
 
-/// 已在主线程上时直接点亮(冷启动 setup 里调用,不经过 run_on_main_thread 队列)。
+/// 2026-12-28:冷启动 setup 期(主线程)也走后台线程亮窗,避免同步 ShowWindow 把 setup
+/// 拖慢 1.1s;保留函数名给既有调用点,语义改为「立刻安排原生亮窗」。
 #[cfg(target_os = "windows")]
 pub(crate) fn reveal_window_to_front_now(
     window: &tauri::WebviewWindow,
@@ -3428,46 +3450,25 @@ pub(crate) fn reveal_window_to_front_now(
     trigger: &str,
 ) {
     log::info!(
-        "[window-show] site={site} trigger={trigger} label={} ui_thread=true",
+        "[window-show] site={site} trigger={trigger} label={} async_worker=true",
         window.label()
     );
-    reveal_window_to_front_on_ui_thread(window, site, trigger);
+    reveal_window_to_front(window, site, trigger);
 }
 
 #[cfg(target_os = "windows")]
-fn reveal_window_to_front_on_ui_thread(
-    window: &tauri::WebviewWindow,
-    site: &str,
-    trigger: &str,
-) {
+fn spawn_reveal_window_worker(raw: isize, site: String) {
     use windows::Win32::UI::WindowsAndMessaging::{GetAncestor, GA_ROOT};
-    let _ = trigger;
-    let t_all = std::time::Instant::now();
-    // 2026-12-28:全程走原生 Win32,不再调 Tauri 的 show()/set_focus()/settle_before_show。
-    // 真机分段(冷启动主窗首次点亮):settle=1241ms、Tauri show=3722ms、Tauri focus=1244ms,
-    // 合计 6.2s;原因都是主线程里跨 WebView2/事件循环的同步调用。原生 ShowWindow/
-    // SetForegroundWindow 同段实测 0ms。几何结算交给 restore_window_state 的后台线程,
-    // 等窗口可见后在事件循环里做一次(不再挡首显)。
-    let raw = if window.label() == "main" {
-        crate::main_window_hwnd()
-    } else {
-        None
-    }
-    .or_else(|| window.hwnd().ok());
-    match raw {
-        Some(raw) => {
+    let _ = std::thread::Builder::new()
+        .name("ihui-reveal-fg".into())
+        .spawn(move || {
+            let raw = windows::Win32::Foundation::HWND(raw as *mut core::ffi::c_void);
             let hwnd = unsafe {
                 let root = GetAncestor(raw, GA_ROOT);
                 if root.0.is_null() { raw } else { root }
             };
-            force_windows_foreground(hwnd, site);
-        }
-        None => log::warn!("[window-show] site={site} 取 HWND 失败,跳过原生前景兜底"),
-    }
-    let m_total = t_all.elapsed().as_millis();
-    log::info!(
-        "[window-show] site={site} 时序(ms): settle=0 unmin=0 show=0 focus=0 native_fg={m_total} total={m_total}"
-    );
+            force_windows_foreground(hwnd, &site);
+        });
 }
 
 #[cfg(not(target_os = "windows"))]
@@ -3487,6 +3488,16 @@ fn force_windows_foreground(hwnd: windows::Win32::Foundation::HWND, site: &str) 
     };
     let t_native = std::time::Instant::now();
     unsafe {
+        // 2026-12-28:后台工作线程执行前景兜底前先建消息队列——AttachThreadInput 要求
+        // 调用的两个线程都有消息队列,否则挂接会静默失败。只做一次 PeekMessage,不 spin。
+        let mut msg: windows::Win32::UI::WindowsAndMessaging::MSG = std::mem::zeroed();
+        let _ = windows::Win32::UI::WindowsAndMessaging::PeekMessageW(
+            &mut msg,
+            None,
+            0,
+            0,
+            windows::Win32::UI::WindowsAndMessaging::PM_NOREMOVE,
+        );
         let mut t_show = 0u128;
         let mut t_bring = 0u128;
         let mut t_setfg = 0u128;
@@ -8291,8 +8302,31 @@ pub fn run() {
                 if label == "main" {
                     startup_trace("page-load-started");
                     let _ = wv.eval(FIRST_PAINT_GUARD_JS);
+                    // 2026-12-28(外链秒开对标 Chrome):普通可见启动主文档一开始加载就建
+                    // 一个隐藏空白预暖停靠标签(与隐藏常驻同一函数/同一状态机)。环境预热
+                    // 线程已在插件 setup 并行启动,此时建标签 add_child 约 70~90ms,完成后
+                    // 常驻保活停靠 WebView2 浏览器进程;用户第一次点外链直接接管这个空白
+                    // 标签改导航,不再冷建 WebView2(2026-12-28 真机冷建 432ms~5.4s)。
+                    // 带外链/深链/本地文件参数的启动不走预暖(它们走自己的打开链路)。
+                    if !STARTUP_START_HIDDEN.load(std::sync::atomic::Ordering::SeqCst) {
+                        let launch_args: Vec<String> = std::env::args().collect();
+                        let has_external = crate::default_browser::url_from_args(&launch_args).is_some()
+                            || crate::file_open_arg(&launch_args).is_some()
+                            || launch_args
+                                .iter()
+                                .any(|a| a.to_ascii_lowercase().starts_with("ihui://"));
+                        if !has_external {
+                            crate::embedded_browser_dock::schedule_idle_external_prewarm(
+                                wv.app_handle().clone(),
+                            );
+                        }
+                    }
                 }
-                return;
+                // 2026-12-28(启动响应对标 Chrome):这里不能再 `return` —— 下面就是
+                // 「Started|Finished 都点亮主窗」分支(注释写明导航开始即点亮,冷启动从 5s
+                // 收到 1s 级)。历史早退让主窗只剩 Finished 一条路,真机实测线上首页资源
+                // 在忙时 50s 才 Finished,窗口整段不出现;让 Started 继续落到点亮分支,
+                // 主文档一开始导航就按记忆几何亮窗(先出界面,资源继续加载)。
             }
             if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
                 if label == "main" {
@@ -8485,31 +8519,12 @@ pub fn run() {
                 .setup(|app, _api| {
                     #[cfg(target_os = "windows")]
                     {
-                        let args: Vec<String> = std::env::args().collect();
-                        // 2026-12-28:隐藏常驻启动随后会建空白预暖标签,同样先把停靠
-                        // WebView2 环境与主窗创建并行预热,缩短预暖标签 add_child 的等待。
-                        // 判据必须与主 setup 同口径(含首次带 --minimized 的内存迁移),
-                        // 否则插件先于主 setup 执行时读到迁移前 launch_minimized=false 会漏启。
-                        let argv_has_minimized = args.iter().any(|a| a == "--minimized");
-                        let hidden_resident = crate::default_browser::url_from_args(&args).is_none()
-                            && {
-                                let prefs = load_desktop_prefs(app);
-                                let prefs_absent = desktop_prefs_path(app)
-                                    .map(|p| !p.exists())
-                                    .unwrap_or(false);
-                                let migrated = should_migrate_launch_minimized(
-                                    prefs_absent,
-                                    prefs.launch_minimized,
-                                    argv_has_minimized,
-                                );
-                                should_start_hidden(
-                                    prefs.launch_minimized || migrated,
-                                    argv_has_minimized,
-                                ) && !prefs.home_wallpaper_mode
-                            };
-                        if crate::default_browser::url_from_args(&args).is_some() || hidden_resident {
-                            crate::embedded_browser_dock::spawn_dock_environment_prewarm(app);
-                        }
+                        // 2026-12-28(外链秒开对标 Chrome):普通可见启动也预热停靠 WebView2 环境。
+                        // 真机分段实测:不预热时首次停靠标签 add_child 要 432ms~5.4s(冷建停靠
+                        // 浏览器进程+profile),预热后同机 add_child 稳定约 70~90ms。环境预热
+                        // 线程与主窗创建并行,不挡 setup;随后主文档 Started 时再建空白预暖标签
+                        // 常驻保活环境,用户点外链时可直接接管(与隐藏常驻走同一套机制)。
+                        crate::embedded_browser_dock::spawn_dock_environment_prewarm(app);
                     }
                     Ok(())
                 })

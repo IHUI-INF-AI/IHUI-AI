@@ -48,30 +48,25 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--color-card);
-  border: 2rpx solid var(--color-line-container);
-}
-
-.ihui-state-glyph {
-  color: var(--color-text-tertiary);
+  background-color: var(--color-master-soft);
+  border-color: var(--color-master-gold-line);
 }
 
 /* 标题字号/字重由 tsx 内联消费 empty-state-spec + rnType + FONT_WEIGHTS(与 RN 同源),
    本表保留颜色 / 对齐。 */
 .ihui-state-title {
-  color: var(--color-muted-foreground);
+  color: var(--color-foreground);
   text-align: center;
 }
 
 .ihui-state-desc {
-  color: var(--color-text-tertiary);
+  color: var(--color-muted-foreground);
   text-align: center;
 }
 
+/* 空态/错误态主钮:底与圆角走共享 Button 的 default 档,本表只补上间距。 */
 .ihui-state-btn {
   margin-top: var(--spacing-xs-loose);
-  border-radius: var(--radius-md);
-  background-color: var(--color-brand);
 }
 
 .ihui-state-btn:active {
@@ -81,7 +76,7 @@
 .ihui-state-btn-text {
   font-size: var(--text-body);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-primary-foreground);
+  color: var(--color-cta-foreground);
 }
 
 /* 按压卡片(2026-11-23 用户定档:卡片静息无描边,只留填充底) */
