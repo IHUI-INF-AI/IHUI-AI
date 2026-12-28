@@ -245,12 +245,6 @@ const EXEMPTIONS: { file: string; anchor: string; class: string; reason: string 
   // `9103baba9b` 把 mintInternalJwt 的实现下沉到 `src/utils/internal-jwt.ts`,v1-shared.ts 只留
   // `export { mintInternalJwt } from '../utils/internal-jwt.js'` 再导出,不再有函数体与签发调用;
   // 本测试取材面只有 src/routes,utils 下的实现属"原语自身、守卫在调用方",不需要也够不到豁免。
-  {
-    file: 'src/routes/oauth-authorization-server.ts',
-    anchor: 'fn:issueIdToken',
-    class: 'third-party',
-    reason: 'OIDC id_token 面向 RP，不是本平台的会话凭据；授权面已过用户侧的授权页',
-  },
 ]
 
 function groupKey(site: IssuanceSite): string {

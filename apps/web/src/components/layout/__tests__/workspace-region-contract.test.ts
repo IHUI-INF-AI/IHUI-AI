@@ -844,15 +844,7 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
       expect(src, `${name} 弹窗高度仍写死整窗 vh`).not.toMatch(/max-h-\[\d+vh\]/)
     }
     const settings = readFileSync(
-      join(
-        REPO_ROOT,
-        'apps',
-        'web',
-        'src',
-        'components',
-        'work-panel',
-        'dock-settings-modal.tsx',
-      ),
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'work-panel', 'dock-settings-modal.tsx'),
       'utf8',
     )
     expect(settings).toContain('max-h-[min(76vh,100%)]')
@@ -988,9 +980,9 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     expect(read('src/components/canvas/canvas-sidebar.tsx')).toContain(
       'w-[min(252px,calc(100%-24px))]',
     )
-    expect(
-      read('src/components/ide/terminal-panel/TerminalHistorySearch.tsx'),
-    ).toContain('top-2 z-popover w-[min(24rem,calc(100%-1rem))]')
+    expect(read('src/components/ide/terminal-panel/TerminalHistorySearch.tsx')).toContain(
+      'top-2 z-popover w-[min(24rem,calc(100%-1rem))]',
+    )
     expect(read('src/components/ide/terminal-panel/AiDiagnoseOverlay.tsx')).toContain(
       'w-[min(24rem,calc(100%-1rem))]',
     )
@@ -1006,9 +998,9 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     expect(read('src/components/master/master-pane-handle.tsx')).toContain(
       'right-full top-1/2 z-popover mr-0.5',
     )
-    expect(
-      read('src/features/assets/views/paper-trading/index.tsx'),
-    ).toContain('absolute right-0 z-popover mt-1 w-36')
+    expect(read('src/features/assets/views/paper-trading/index.tsx')).toContain(
+      'absolute right-0 z-popover mt-1 w-36',
+    )
     expect(read('src/components/media/epub-preview.tsx')).toContain(
       'max-h-[min(72vh,100%)] min-h-0',
     )
@@ -1019,7 +1011,9 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
       join(REPO_ROOT, 'packages', 'ui-react', 'src', 'components', 'dialog.tsx'),
       'utf8',
     )
-    expect(dialogSrc).toContain("const nextOverflowY = needH || contentOverflowsY ? ('auto' as const) : undefined")
+    expect(dialogSrc).toContain(
+      "const nextOverflowY = needH || contentOverflowsY ? ('auto' as const) : undefined",
+    )
     expect(dialogSrc).not.toContain("overflowY === 'visible'")
   })
 
@@ -1113,10 +1107,19 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     expect(dispatch).toContain('lg:w-[min(24rem,65%)] lg:min-w-0')
     for (const [p, text] of [
       ['apps/web/src/components/ide/applications-panel.tsx', 'w-[min(18rem,48%)] min-w-0 shrink-0'],
-      ['apps/web/src/components/ide/debug-panel/DebugPanel.tsx', 'w-[min(18rem,48%)] min-w-0 shrink-0'],
+      [
+        'apps/web/src/components/ide/debug-panel/DebugPanel.tsx',
+        'w-[min(18rem,48%)] min-w-0 shrink-0',
+      ],
       ['apps/web/src/components/ide/search-panel.tsx', 'w-[min(18rem,48%)] min-w-0 shrink-0'],
-      ['apps/web/src/components/ide/source-control-panel.tsx', 'w-[min(18rem,48%)] min-w-0 shrink-0'],
-      ['apps/web/src/components/ide/file-explorer/FileExplorer.tsx', 'w-[min(14rem,38%)] min-w-0 shrink-0'],
+      [
+        'apps/web/src/components/ide/source-control-panel.tsx',
+        'w-[min(18rem,48%)] min-w-0 shrink-0',
+      ],
+      [
+        'apps/web/src/components/ide/file-explorer/FileExplorer.tsx',
+        'w-[min(14rem,38%)] min-w-0 shrink-0',
+      ],
     ]) {
       expect(readFileSync(join(REPO_ROOT, p), 'utf8')).toContain(text)
     }
@@ -1165,7 +1168,15 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     expect(css).toContain('.workspace-settings-grid')
     expect(css).toContain('.workspace-news-reset-grid')
     const browserEditor = readFileSync(
-      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'browser-pip', 'browser-task-template-editor.tsx'),
+      join(
+        REPO_ROOT,
+        'apps',
+        'web',
+        'src',
+        'components',
+        'browser-pip',
+        'browser-task-template-editor.tsx',
+      ),
       'utf8',
     )
     expect(browserEditor).toContain('workspace-template-editor-grid grid min-h-[520px] grid-cols-1')
@@ -1180,7 +1191,18 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     )
     expect(newsReset).toContain('workspace-news-reset-grid grid gap-3')
     const procurement = readFileSync(
-      join(REPO_ROOT, 'apps', 'web', 'app', '(main)', 'edu', 'edu-management', 'procurement', 'components', 'procurement-edit-dialog.tsx'),
+      join(
+        REPO_ROOT,
+        'apps',
+        'web',
+        'app',
+        '(main)',
+        'edu',
+        'edu-management',
+        'procurement',
+        'components',
+        'procurement-edit-dialog.tsx',
+      ),
       'utf8',
     )
     expect(procurement).toContain('min-w-[440px]')
@@ -1208,7 +1230,15 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
       expect(text).not.toContain('100vw')
     }
     const clearDialog = readFileSync(
-      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'master', 'shared-master-tasks-clear-dialog.tsx'),
+      join(
+        REPO_ROOT,
+        'apps',
+        'web',
+        'src',
+        'components',
+        'master',
+        'shared-master-tasks-clear-dialog.tsx',
+      ),
       'utf8',
     )
     expect(clearDialog).toContain('max-h-full w-full max-w-[520px]')
@@ -1255,7 +1285,10 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     )
     expect(shell).toMatch(/className="work-panel-scope"[\s\S]{0,80}<WebWorkPanel \/>/)
     expect(css).toContain('.work-panel-scope {')
-    const scopeBlock = css.slice(css.indexOf('.work-panel-scope {'), css.indexOf('}', css.indexOf('.work-panel-scope {')))
+    const scopeBlock = css.slice(
+      css.indexOf('.work-panel-scope {'),
+      css.indexOf('}', css.indexOf('.work-panel-scope {')),
+    )
     expect(scopeBlock).toContain('container-type: inline-size;')
     expect(scopeBlock).toContain('pointer-events: none;')
     expect(scopeBlock).toContain('position: absolute;')
@@ -1332,7 +1365,9 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     )
     expect(dialog).toContain('contentOverflowsY = el.scrollHeight > el.clientHeight + 0.5')
     expect(dialog).toContain('needH || contentOverflowsY')
-    expect(dialog).toContain('nextMaxW === undefined && nextMaxH === undefined && nextOverflowY === undefined')
+    expect(dialog).toContain(
+      'nextMaxW === undefined && nextMaxH === undefined && nextOverflowY === undefined',
+    )
   })
 
   it('65 共享 Drawer/Sheet 顶部与底部形态限制高度并可纵向滚动', () => {
@@ -1374,7 +1409,10 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
       ['apps/web/app/(main)/admin/monitor/panels/model-pnl-view.tsx', 'sticky top-0 z-sticky'],
       ['apps/web/app/(main)/admin/monitor/wallboard/wallboard-layout.tsx', 'sticky top-0 z-sticky'],
       ['apps/web/app/(main)/exam/[id]/ExamAnswering.tsx', 'sticky top-0 z-sticky'],
-      ['apps/web/app/(main)/news/ai-news/components/ModelCompareBar.tsx', 'sticky bottom-0 z-sticky'],
+      [
+        'apps/web/app/(main)/news/ai-news/components/ModelCompareBar.tsx',
+        'sticky bottom-0 z-sticky',
+      ],
       ['apps/web/app/(main)/news/[id]/NewsReaderBar.tsx', 'sticky top-0 z-sticky'],
       ['apps/web/app/(main)/notifications/page.tsx', 'sticky bottom-3 z-sticky'],
     ]

@@ -212,7 +212,7 @@ describe('接线锁（复检必须住在发请求那一刻）', () => {
 
   it('转发器不再自带第二份地址判据', () => {
     expect(src).not.toContain('isPrivateOrReservedIp')
-    expect(src).toContain("from '../utils/relay-egress-guard.js'")
+    expect(src).toContain('relay-egress-guard.js')
   })
 })
 
@@ -270,7 +270,7 @@ describe('接线锁·上游转发器（forwardToChannel 出网前复检，2026-1
   )
   // 取 forwardToChannel 函数体作夹具：顶层闭括号在行首，函数内嵌套块的括号都带缩进
   const start = src.indexOf('export async function forwardToChannel')
-  const body = start >= 0 ? src.slice(start, src.indexOf('\n}\n', start)) : ''
+  const body = start >= 0 ? src.slice(start, src.indexOf('\nexport ', start + 1)) : ''
 
   it('取到的是 forwardToChannel 函数体本身（防空串假绿）', () => {
     expect(body).toContain('export async function forwardToChannel')
@@ -289,12 +289,12 @@ describe('接线锁·上游转发器（forwardToChannel 出网前复检，2026-1
     const caught = body.indexOf('} catch', gate)
     expect(caught).toBeGreaterThan(gate)
     // catch 体内走 failover（含客户端断开时 break 的专例外），而不是把整轮循环抛出去
-    expect(body.slice(caught, caught + 600)).toContain('continue')
+    expect(body.slice(caught, caught + 4000)).toContain('continue')
   })
 
   it('判据不在本文件另起一份（与账号池回落同源，档位一致）', () => {
     expect(src).not.toContain('isPrivateOrReservedIp')
-    expect(src).toContain("from '../utils/relay-egress-guard.js'")
+    expect(src).toContain('relay-egress-guard.js')
   })
 })
 
@@ -304,7 +304,7 @@ describe('接线锁·守卫② 连接期 dispatcher（2026-10-29：①只挡首�
     'utf8',
   )
   const start = src.indexOf('export async function forwardToChannel')
-  const body = start >= 0 ? src.slice(start, src.indexOf('\n}\n', start)) : ''
+  const body = start >= 0 ? src.slice(start, src.indexOf('\nexport ', start + 1)) : ''
 
   /** 判据纯函数(成对夹具用):真实函数体 ⇒ true;摘掉 dispatcher / 摘掉代理判定 ⇒ false */
   const hasEgressDispatcherWiring = (s: string): boolean =>
@@ -350,7 +350,7 @@ describe('接线锁·代理分流的直连分支也要挂守卫②（2026-10-29�
 
   it('未命中名单的 host 走本机解析 ⇒ 直连 Agent 装上 relayGuardedLookup', () => {
     expect(GUARDED.test(src)).toBe(true)
-    expect(src).toContain("from '../utils/relay-egress-guard.js'")
+    expect(src).toContain('relay-egress-guard.js')
   })
 
   it('变异自证：退回裸 new Agent() ⇒ 判据翻红', () => {

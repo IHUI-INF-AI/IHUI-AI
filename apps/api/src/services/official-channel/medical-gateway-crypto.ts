@@ -293,9 +293,7 @@ export function unwrapMedicalRefreshResponse(body: unknown): unknown {
     if (!encrypted) return current
     const decrypted = decryptMedicalEncryptedPayload(encrypted.encData as string)
     const decryptedRecord = asRecord(decrypted)
-    current = decryptedRecord
-      ? { ...record, ...decryptedRecord, data: decryptedRecord }
-      : { ...record, data: decrypted }
+    current = decryptedRecord ? { ...record, data: decryptedRecord } : { ...record, data: decrypted }
   }
   return current
 }

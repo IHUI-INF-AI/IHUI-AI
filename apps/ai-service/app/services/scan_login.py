@@ -3568,6 +3568,22 @@ async def detect_login_from_profile(platform: str, user_id: str) -> dict[str, An
 
     # cookies_dict 在上面已经按平台归属筛过(filter_platform_cookies 的 kept 集),
     # 这里不得再套一层"名字黑名单" —— 那是把已被证伪的口径再抄一遍。
+    # 2026-12-29:Google/YouTube 等跨域登录态依赖完整 cookie 域(实测 SID 在 .google.com、
+    # LOGIN_INFO 在 .youtube.com),只传扁平 name→value 时校验会把域猜错、误判成"登录态已过期"
+    # 而拒绝覆盖。这里把内置浏览器原始条目里的完整字段打包进 __cookie_jar__，校验与落库共用。
+    try:
+        raw_entries = await hub.read_profile_cookie_entries()
+    except Exception:
+        raw_entries = []
+    kept_names = set(cookies_dict.keys())
+    jar = [
+        {k: c.get(k) for k in ("name", "value", "domain", "path", "expires", "httpOnly", "secure", "sameSite")}
+        for c in raw_entries
+        if str(c.get("name") or "") in kept_names and c.get("value")
+    ]
+    if jar:
+        cookies_dict = dict(cookies_dict)
+        cookies_dict["__cookie_jar__"] = jar  # type: ignore[assignment]
     all_relevant = cookies_dict
 
     # 先验后写:库里已有凭据时,一份**没通过校验**的候选集不得覆盖它。
