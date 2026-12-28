@@ -9,7 +9,7 @@ import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import { randomUUID } from 'node:crypto'
 import { join, resolve, sep } from 'node:path'
-import { createReadStream, existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { createReadStream, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import sharp from 'sharp'
 import { findFileById } from '../db/workspace-queries.js'
@@ -453,7 +453,7 @@ export const fileRoutes: FastifyPluginAsync = async (server) => {
         )
       }
 
-      const rawQuery = (request.query ?? {}) as { pwd?: unknown }
+      const rawQuery = (request.query ?? {}) as { pwd?: unknown; record?: unknown }
       const pwd = typeof rawQuery.pwd === 'string' ? rawQuery.pwd : ''
       if (share.passwordHash) {
         if (!pwd) {
@@ -474,6 +474,46 @@ export const fileRoutes: FastifyPluginAsync = async (server) => {
         }
       }
 
+      const recordId = typeof rawQuery.record === 'string' ? rawQuery.record : ''
+      let recordLines: Array<{ name: string; value: string }> | undefined
+      if (recordId && file.name.toLowerCase().endsWith('.ibase')) {
+        try {
+          const diskPath = resolveDiskPath(file.path)
+          if (existsSync(diskPath)) {
+            const parsedDoc = JSON.parse(readFileSync(diskPath, 'utf-8')) as {
+              tables?: Array<{
+                fields?: Array<{ id?: string; name?: string }>
+                records?: Array<{ id?: string; cells?: Record<string, unknown> }>
+              }>
+            }
+            for (const table of parsedDoc.tables ?? []) {
+              const record = (table.records ?? []).find((item) => item?.id === recordId)
+              if (!record) continue
+              const cells = record.cells ?? {}
+              recordLines = (table.fields ?? [])
+                .map((field) => {
+                  const rawValue = cells[field.id ?? '']
+                  const text =
+                    typeof rawValue === 'string'
+                      ? rawValue
+                      : rawValue === true
+                        ? '是'
+                        : rawValue === false
+                          ? '否'
+                          : Array.isArray(rawValue)
+                            ? rawValue.map(String).join(', ')
+                            : ''
+                  return { name: field.name ?? '', value: text }
+                })
+                .filter((item) => item.value.trim().length > 0)
+              break
+            }
+          }
+        } catch {
+          recordLines = undefined
+        }
+      }
+
       return sendHtml(
         200,
         renderShareLandingPage({
@@ -483,6 +523,7 @@ export const fileRoutes: FastifyPluginAsync = async (server) => {
           expiresAt: share.expiresAt,
           hasPassword: Boolean(share.passwordHash),
           pwd: pwd || undefined,
+          recordLines,
         }),
       )
     },
