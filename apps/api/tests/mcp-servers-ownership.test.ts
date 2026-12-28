@@ -97,6 +97,7 @@ vi.mock('../src/plugins/auth.js', () => ({
 }))
 
 vi.mock('../src/plugins/require-permission.js', () => ({
+  isJwtSystemAdmin: (request: { jwtPayload?: { roleId?: number } }) => (request.jwtPayload?.roleId ?? 0) >= 1,
   ADMIN_ROLE_ID: 1,
   isSystemAdmin: (request: { jwtPayload?: { roleId?: number } }) =>
     (request.jwtPayload?.roleId ?? 0) >= 1,

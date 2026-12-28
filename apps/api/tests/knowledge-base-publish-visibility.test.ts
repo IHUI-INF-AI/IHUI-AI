@@ -204,6 +204,7 @@ vi.mock('../src/plugins/auth.js', () => {
 
 /** requireAdmin 替身:未登录 401、roleId<1 403、管理员放行;isSystemAdmin 与真实谓词同语义。 */
 vi.mock('../src/plugins/require-permission.js', () => ({
+  isJwtSystemAdmin: (request: { jwtPayload?: { roleId?: number } }) => (request.jwtPayload?.roleId ?? 0) >= 1,
   requireAdmin: async (
     request: { headers: Record<string, string | string[] | undefined> },
     reply: { status: (code: number) => { send: (body: unknown) => void } },
