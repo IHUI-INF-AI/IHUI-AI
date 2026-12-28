@@ -3,7 +3,6 @@
     "CategoryBar": 4,
     "DrawerComponent": 16,
     "InputArea": 19,
-    "IntelligentAssistant": 7,
     "ModelConfigDialog": 6,
     "ModelList": 7,
     "NavBar": 3,
@@ -14,7 +13,6 @@
     "CategoryBar": 1,
     "DrawerComponent": 2,
     "InputArea": 3,
-    "IntelligentAssistant": 2,
     "ModelConfigDialog": 3,
     "ModelList": 1,
     "NavBar": 1,
@@ -25,7 +23,6 @@
     "CategoryBar": 0,
     "DrawerComponent": 0,
     "InputArea": 0,
-    "IntelligentAssistant": 0,
     "ModelConfigDialog": 0,
     "ModelList": 0,
     "NavBar": 0,
@@ -339,76 +336,6 @@
           "kind": "element-absent",
           "element": "输入卡中号控件图标 18",
           "reason": "2026-12-22:RN 控件图标统一走共享图标档,不再单独取本档;小程序仍用本档。",
-          "until": "2027-03-27"
-        }
-      ],
-      "until": "2027-03-27"
-    },
-    "IntelligentAssistant": {
-      "reason": "32 是小程序行内矢量机器人(单侧载体);9/107/110 属 RN 的 robotImage 位图装饰分支 —— 实测该 prop 的调用点只有 apps/mobile-rn/tests/intelligent-assistant.test.tsx 两处,生产四个调用方(AgentScreen/AiAssistantN8n/ChatScreen/HomeScreen)都不传 ⇒ 屏幕上不渲染;16 是避让该装饰的文本缩进;3 是充值胶囊内衬。0.5 是 line-height:1 被折半的读数噪音。\n更正(2026-09-27 复量):`robotImage` 的宿主文件 `apps/mobile-rn/src/components/IntelligentAssistant.tsx` 此刻被并行会话持有(工作树 ` M`)⇒ 本会话未改;该 prop 生产 4 个调用方都不传、只有测试传,是**已导出未取用的装饰面**而非误留死码,清理须等持有方收尾后另判。\n更正(2026-10-29 首页去重):RN 首页已不再渲染该卡,生产调用方由 4 枚减为 3 枚(AgentScreen / AiAssistantN8nScreen / ChatScreen)⇒ 上方「生产四个调用方含 HomeScreen」的叙述自此过期;数字维 counts 由门现算,不因本叙述变动,本条只更正事实描述、未动豁免射程与到期日。",
-      "singleEndTiers": [
-        {
-          "tier": "IA_ROBOT_ICON_INK_PX",
-          "side": "miniapp",
-          "kind": "mechanism-variant",
-          "element": "行内矢量机器人墨迹 32",
-          "reason": "小程序是行内矢量(LineIcon);RN 同位置是 absolute 位图装饰(IA_ROBOT_DECOR_*),媒介与占据方式都不同 —— 不是同一元素取两档。",
-          "until": "2027-03-27"
-        },
-        {
-          "tier": "IA_ROBOT_DECOR_W_PX",
-          "side": "rn",
-          "kind": "element-absent",
-          "element": "位图装饰布局盒宽 107",
-          "reason": "装饰层是 RN 独有 absolute 分支(RN 侧为位图),小程序同行内矢量、不占 absolute 层,没有\"贴卡右上\"这一落点。",
-          "until": "2027-03-27"
-        },
-        {
-          "tier": "IA_ROBOT_DECOR_H_PX",
-          "side": "rn",
-          "kind": "element-absent",
-          "element": "位图装饰布局盒高 110",
-          "reason": "同 IA_ROBOT_DECOR_W_PX:位图装饰的布局盒只存在于 RN 的 absolute 装饰分支,小程序端没有这一层。",
-          "until": "2027-03-27"
-        },
-        {
-          "tier": "IA_ROBOT_DECOR_RIGHT_PX",
-          "side": "rn",
-          "kind": "element-absent",
-          "element": "位图装饰贴卡右偏移 9",
-          "reason": "同 IA_ROBOT_DECOR_W_PX;另注:同组的 IA_ROBOT_DECOR_TOP_PX(-8)因门内 spec 档解析只认非负字面量而不进 SL 读数,登记在此以免被当成\"已覆盖\"。",
-          "until": "2027-03-27"
-        },
-        {
-          "tier": "IA_TEXT_INDENT_PX",
-          "side": "rn",
-          "kind": "element-absent",
-          "element": "文本块左缩进 16",
-          "reason": "缩进是为了避让 RN 的 absolute 装饰层;小程序装饰是行内矢量、不遮挡,没有避让需求。",
-          "until": "2027-03-27"
-        },
-        {
-          "tier": "IA_RECHARGE_FONT_PX",
-          "side": "miniapp",
-          "kind": "element-absent",
-          "element": "充值入口字号 12",
-          "reason": "2026-12-18:RN 充值按钮收编共享 Button(default/sm),字号由共享基座决定;小程序充值仍是纯文字链,自持本档。",
-          "until": "2027-03-27"
-        },
-        {
-          "tier": "IA_RECHARGE_HIT_PX",
-          "side": "miniapp",
-          "kind": "element-absent",
-          "element": "充值命中块最小高度 44",
-          "reason": "2026-12-18:RN 充值按钮改走共享 Button 高度档,不再单独引用本档;小程序充值外壳仍以本档兜底命中。",
-          "until": "2027-03-27"
-        },
-        {
-          "tier": "IA_ROBOT_DECOR_TOP_PX",
-          "side": "rn",
-          "kind": "element-absent",
-          "element": "位图装饰贴顶偏移 -8",
-          "reason": "同 IA_ROBOT_DECOR_W_PX 的装饰层;它是负值档,门内 spec 档解析只认非负字面量 ⇒ 不进 SL 读数 —— 本条目正是给这个漏读补一条机读登记。",
           "until": "2027-03-27"
         }
       ],

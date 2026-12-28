@@ -63,26 +63,6 @@
       "evidence": "2026-12-28 门 128 全量档现读：小程序单侧 [1,3,5,14,18,20,24,25,30,36,56,60,90,106.5,146,192,250]，RN 单侧 [8,12,13,72,84,160]，共 21 处；额度由 23 收紧到 21，仍待逐档收敛，到期复核。"
     },
     {
-      "component": "IntelligentAssistant",
-      "key": "geometry",
-      "platform": "miniapp",
-      "owner": "李春川",
-      "expires": "2027-03-31",
-      "count": 8,
-      "reason": "小程序端已恢复维护(2026-12-24 李总定案),IntelligentAssistant 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界暂登记,到期前须逐档收敛;不得再按弃用端豁免",
-      "evidence": "2026-12-25 门 128 全量档实测：小程序单侧 [10,44]，RN 单侧 [6,14,16,28,136,140]，共 8 处（原额度 6）。小程序端已恢复维护(2026-12-24 李总定案),该差异仍待逐档收敛，增量来自 RN 端近轮对齐 Web 的统一收口，按平台边界登记至 2027-03-31，到期复核。"
-    },
-    {
-      "component": "IntelligentAssistant",
-      "key": "radius",
-      "platform": "miniapp",
-      "owner": "李春川",
-      "expires": "2027-03-31",
-      "count": 2,
-      "reason": "小程序端已恢复维护(2026-12-24 李总定案),IntelligentAssistant 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界暂登记,到期前须逐档收敛;不得再按弃用端豁免",
-      "evidence": "2026-12-12 门 128 全量档 AD 清单实测:apps/miniapp-taro/src/components/IntelligentAssistant.tsx 与同名 Web/RN 腿比对 1 处差异"
-    },
-    {
       "component": "ModelConfigDialog",
       "key": "geometry",
       "platform": "miniapp",

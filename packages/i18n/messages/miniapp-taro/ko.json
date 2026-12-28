@@ -1838,7 +1838,8 @@
     "me": "나",
     "studyHours": "{count}시간 학습",
     "anonymous": "익명 사용자",
-    "title": "순위"
+    "title": "순위",
+    "wanSuffix": "{v}만"
   },
   "recruitment": {
     "title": "트레이더 계획"
@@ -7553,5 +7554,14 @@
   "banner": {
     "carouselLabel": "캐러셀",
     "carouselItemLabel": "캐러셀 {index}"
+  },
+  "ia": {
+    "remainingPoints": "남은 포인트",
+    "loginRequired": "먼저 로그인 후 이용해 주세요",
+    "recharge": "충전",
+    "badge": "샤오팡 · AI 어시스턴트",
+    "greeting": "안녕하세요, 샤오팡입니다",
+    "slogan1": "AI 찾기 · 배우기 · 쓰기",
+    "slogan2": "모두 IHUI 커뮤니티에서"
   }
 }

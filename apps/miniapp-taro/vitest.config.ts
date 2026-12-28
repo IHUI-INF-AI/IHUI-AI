@@ -63,6 +63,12 @@ export default defineConfig({
         find: /^react-native$/,
         replacement: path.resolve(__dirname, 'tests/stubs/react-native.ts'),
       },
+      // 与 build 侧同源:共享组件(MoneyCtaButton / IntelligentAssistantCard)引用
+      // react-native-svg,测试侧必须走同一份 Taro 兼容实现,否则命中 Flow 源码报 typeof。
+      {
+        find: /^react-native-svg$/,
+        replacement: path.resolve(__dirname, 'src/rn-compat/native-svg.tsx'),
+      },
       // 2026-11-10:共享屏的图标(主线 dc4c471aa2 起)统一 `import ... from 'lucide-react-native'`。
       // 构建侧早已别名成端内实现;测试侧没配 ⇒ node 直接加载 lucide 的 ESM 入口会经
       // react-native-svg 命中 Flow 源,报 `SyntaxError: Unexpected token 'typeof'`(整份 suite 收集失败)。

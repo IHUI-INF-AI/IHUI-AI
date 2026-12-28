@@ -33,6 +33,11 @@
       "import": "./src/components/MasterComposer.tsx",
       "default": "./src/components/MasterComposer.tsx"
     },
+    "./components/IntelligentAssistantCard": {
+      "types": "./src/components/IntelligentAssistantCard.tsx",
+      "import": "./src/components/IntelligentAssistantCard.tsx",
+      "default": "./src/components/IntelligentAssistantCard.tsx"
+    },
     "./components/VoiceWaveform": {
       "types": "./src/components/VoiceWaveform.tsx",
       "import": "./src/components/VoiceWaveform.tsx",

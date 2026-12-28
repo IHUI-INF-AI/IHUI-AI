@@ -48,6 +48,7 @@ export const CircleDollarSign = Icon
 export const Clapperboard = Icon
 export const ClipboardList = Icon
 export const Clock = Icon
+export const Coins = Icon
 export const Cloud = Icon
 export const Code = Icon
 export const Copy = Icon

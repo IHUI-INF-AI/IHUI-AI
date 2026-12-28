@@ -5067,8 +5067,8 @@
     "mentionsSearch": "上下文提及檢索",
     "mentionsPlaceholder": "搜尋檔案/表/符號…",
     "empty": "暫無符合結果",
-      "gatewayBreakdownTitle": "最近請求上下文拆解",
-      "gatewayBreakdownRefresh": "重新整理"
+    "gatewayBreakdownTitle": "最近請求上下文拆解",
+    "gatewayBreakdownRefresh": "重新整理"
   },
   "pdfTools": {
     "title": "文件轉 Markdown",
@@ -6257,7 +6257,11 @@
   "ia": {
     "remainingPoints": "剩餘智匯值",
     "loginRequired": "請先登入後使用",
-    "recharge": "充值"
+    "recharge": "充值",
+    "badge": "小方 · AI 助手",
+    "greeting": "Hi，我是小方",
+    "slogan1": "找 AI · 學 AI · 用 AI",
+    "slogan2": "都在智匯社區"
   },
   "uiCard": {
     "inviteCodeBody": "邀請碼:{code}\n(長按複製)",

@@ -45,9 +45,7 @@
     },
     "InputArea": {
       "state": "ok",
-      "onlyRn": [
-        "onMicPress"
-      ],
+      "onlyRn": ["onMicPress"],
       "onlyMini": [],
       "reqDrift": [],
       "mapped": [
@@ -89,21 +87,13 @@
       "onlyRn": [],
       "onlyMini": [],
       "reqDrift": [],
-      "mapped": [
-        {
-          "ours": "tokenQuantity",
-          "theirs": "tokenBalance",
-          "kind": "content"
-        }
-      ],
+      "mapped": [],
       "driftTotal": 0
     },
     "LoginPopUp": {
       "state": "ok",
       "onlyRn": [],
-      "onlyMini": [
-        "onTokenLogin"
-      ],
+      "onlyMini": ["onTokenLogin"],
       "reqDrift": [],
       "mapped": [],
       "driftTotal": 1
