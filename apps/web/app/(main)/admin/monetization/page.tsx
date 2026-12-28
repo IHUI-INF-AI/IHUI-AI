@@ -145,7 +145,7 @@ export default function AdminMonetizationMarginPage() {
             <CardHeader>
               <CardTitle className="text-base">{t('perProduct')}</CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="overflow-x-auto">
               <DataTable
                 className="min-w-[760px]"
                 columns={columns}

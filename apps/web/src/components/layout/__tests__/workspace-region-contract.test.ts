@@ -954,5 +954,31 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
       'fixed inset-0 z-overlay overflow-auto',
     )
   })
+
+  it('㊾ 付费管理宽表可横向滚动，交易大屏层级改走令牌', () => {
+    const monetization = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'app', '(main)', 'admin', 'monetization', 'page.tsx'),
+      'utf8',
+    )
+    expect(monetization).toContain('<CardContent className="overflow-x-auto">')
+    const bigScreen = readFileSync(
+      join(
+        REPO_ROOT,
+        'apps',
+        'web',
+        'src',
+        'features',
+        'assets',
+        'views',
+        'paper-trading',
+        'big-screen.tsx',
+      ),
+      'utf8',
+    )
+    expect(bigScreen).toContain('fixed inset-0 z-overlay')
+    expect(bigScreen).toContain('fixed right-4 top-4 z-popover')
+    expect(bigScreen).not.toContain('z-[999]')
+    expect(bigScreen).not.toContain('z-[1000]')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
