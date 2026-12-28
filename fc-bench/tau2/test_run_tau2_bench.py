@@ -211,8 +211,62 @@ def test_confirmation_ask_predicate(monkeypatch) -> None:
     assert ns["_is_confirmation_ask"](
         M(content="Please reply “yes” if you want to proceed with these cabin downgrades and the total refund estimate of $14190.", tool_calls=None)
     ) is True
+    assert ns["_is_confirmation_ask"](
+        M(content="Your booking is ready. Please reply **yes** if you want to proceed with the total of $348 for these flights.", tool_calls=None)
+    ) is True
+    assert ns["_is_confirmation_ask"](
+        M(content="Before I can cancel it, please tell me the cancellation reason for this reservation so I can check the policy.", tool_calls=None)
+    ) is True
     assert ns["_is_confirmation_ask"](M(content="Shall I proceed?", tool_calls=[1])) is False
     assert ns["_is_confirmation_ask"](M(content="Your booking is confirmed. Have a nice day!", tool_calls=None)) is False
+
+
+def test_confirmation_planner_helpers(monkeypatch) -> None:
+    import types
+
+    monkeypatch.setenv("IHUI_TAU2_CONFIRM_RETRY", "1")
+    ns: dict = {}
+    source = (HERE / "sitecustomize.py").read_text(encoding="utf-8")
+    exec(compile(source, "sitecustomize.py", "exec"), ns)
+    assert ns["_parse_planner_json"](
+        '```json\n{"name":"cancel_reservation","arguments":{"reservation_id":"X1"}}\n```'
+    ) == {"name": "cancel_reservation", "arguments": {"reservation_id": "X1"}}
+    assert ns["_parse_planner_json"](
+        'Result: {"name":"","arguments":{},"reason":"missing payment"}'
+    ) == {"name": "", "arguments": {}, "reason": "missing payment"}
+    assert ns["_parse_planner_json"]("not json at all") is None
+    tools = [
+        types.SimpleNamespace(
+            openai_schema={
+                "function": {
+                    "name": "get_order_details",
+                    "description": "read only",
+                    "parameters": {"type": "object", "properties": {}},
+                }
+            }
+        ),
+        types.SimpleNamespace(
+            openai_schema={
+                "function": {
+                    "name": "cancel_pending_order",
+                    "description": "write",
+                    "parameters": {"type": "object", "properties": {}},
+                }
+            }
+        ),
+        types.SimpleNamespace(
+            openai_schema={
+                "function": {
+                    "name": "transfer_to_human_agents",
+                    "description": "transfer",
+                    "parameters": {"type": "object", "properties": {}},
+                }
+            }
+        ),
+    ]
+    specs, allowed = ns["_planner_tool_specs"](tools)
+    assert [item["name"] for item in specs] == ["cancel_pending_order"]
+    assert allowed == {"cancel_pending_order"}
 
 
 def test_transfer_retry_predicate(monkeypatch) -> None:

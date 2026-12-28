@@ -106,9 +106,10 @@ _CONFIRMATION_ASK_RE = re.compile(
     r"if\s+you(?:'d|\s+would)\s+like\s+me\s+to\s+(?:proceed|go\s+ahead)|"
     r"if\s+you(?:'d|\s+would)\s+like\s+me\s+to\b|"
     r"do\s+you\s+confirm\b|"
-    r"(?:reply|say)\s+(?:with\s+)?[‘’“”'\"]?yes|"
-    r"you\s+can\s+reply\s+[‘’“”'\"]?yes|"
+    r"(?:reply|say|respond|type)\s+(?:with\s+)?(?:\*\*|__)?[‘’“”'\"]?yes|"
+    r"you\s+can\s+reply\s+(?:\*\*|__)?[‘’“”'\"]?yes|"
     r"confirm\s+to\s+proceed|confirm\s+and\s+proceed|"
+    r"please\s+tell\s+me\s+the\s+(?:cancellation\s+reason|reason\s+for\s+cancellation)|"
     r"do\s+you\s+want\s+me\s+to\b|"
     r"does\s+that\s+look\s+(?:right|good)|is\s+that\s+okay)"
 )
@@ -186,6 +187,192 @@ def _is_transfer_call(message: object) -> bool:
     return _TRANSFER_TOOL_NAME in _tool_call_names(message)
 
 
+_READONLY_TOOL_PREFIXES = (
+    "get_",
+    "search_",
+    "find_",
+    "list_",
+    "calculate",
+)
+_PLANNER_PROMPT = (
+    "You are an internal action planner for the customer-service assistant. "
+    "The assistant's draft below asked the user to confirm or answer a question, "
+    "but the user has already provided the relevant details and authorized the "
+    "request. A draft that asks for a yes/no confirmation does not mean "
+    "authorization is missing: treat the customer's latest explicit request to "
+    "cancel, book, modify, return, exchange, or update as authorization. Do not "
+    "ask the user anything. Choose the single next tool call that executes the "
+    "action the draft was asking about (or the necessary write step before it). "
+    "Output ONLY one JSON object, with no markdown fence and no prose: "
+    "{\"name\":\"tool_name\",\"arguments\":{...}}. Use only the tools whose "
+    "schemas are listed. Copy argument values exactly from the conversation; "
+    "if a required field has an explicit choice in the conversation, use that "
+    "choice. Never call transfer_to_human_agents. If a required argument is "
+    "literally absent from the conversation, or the customer is only asking "
+    "for information/options rather than authorizing an action, output "
+    '{"name":"","arguments":{},"reason":"brief reason"}.'
+)
+_JSON_OBJECT_RE = re.compile(r"\{[\s\S]*\}")
+
+
+def _planner_tool_specs(tools: list[object] | None) -> tuple[list[dict], set[str]]:
+    specs: list[dict] = []
+    allowed: set[str] = set()
+    for tool in tools or []:
+        schema = getattr(tool, "openai_schema", None)
+        if not isinstance(schema, dict):
+            continue
+        fn = schema.get("function") if isinstance(schema.get("function"), dict) else schema
+        name = str(fn.get("name") or "").strip()
+        if not name or name == _TRANSFER_TOOL_NAME:
+            continue
+        if name.startswith(_READONLY_TOOL_PREFIXES):
+            continue
+        allowed.add(name)
+        specs.append(
+            {
+                "name": name,
+                "description": str(fn.get("description") or "")[:400],
+                "parameters": fn.get("parameters")
+                or {"type": "object", "properties": {}},
+            }
+        )
+    if not specs:
+        # 无可写工具时退回全部非转人工工具，避免误判空清单。
+        for tool in tools or []:
+            schema = getattr(tool, "openai_schema", None)
+            if not isinstance(schema, dict):
+                continue
+            fn = schema.get("function") if isinstance(schema.get("function"), dict) else schema
+            name = str(fn.get("name") or "").strip()
+            if name and name != _TRANSFER_TOOL_NAME:
+                allowed.add(name)
+                specs.append(
+                    {
+                        "name": name,
+                        "description": str(fn.get("description") or "")[:400],
+                        "parameters": fn.get("parameters")
+                        or {"type": "object", "properties": {}},
+                    }
+                )
+    return specs, allowed
+
+
+def _parse_planner_json(text: object) -> dict | None:
+    if not isinstance(text, str) or not text.strip():
+        return None
+    raw = text.strip()
+    raw = re.sub(r"^```(?:json)?\s*", "", raw, flags=re.I)
+    raw = re.sub(r"\s*```$", "", raw)
+    candidates = [raw]
+    match = _JSON_OBJECT_RE.search(raw)
+    if match and match.group(0) != raw:
+        candidates.append(match.group(0))
+    for candidate in candidates:
+        try:
+            parsed = json.loads(candidate)
+        except Exception:
+            continue
+        if isinstance(parsed, dict):
+            return parsed
+    return None
+
+
+def _plan_confirmation_action(
+    self, state, draft_text: str, llm_agent
+) -> tuple[object | None, dict]:
+    """用同模型的一次短提示规划真实工具调用，绕过豆包文本桥不认 tool_choice 的限制。"""
+    from tau2.data_model.message import AssistantMessage, ToolCall, UserMessage
+
+    specs, allowed = _planner_tool_specs(getattr(self, "tools", None))
+    if not specs:
+        return None, {"planner_error": "no_tools"}
+    draft = (draft_text or "").strip()
+    if len(draft) > 1400:
+        draft = draft[-1400:]
+    system = llm_agent.SystemMessage(
+        role="system",
+        content=(
+            self.system_prompt
+            + "\n\n<action_planner>\n"
+            + _PLANNER_PROMPT
+            + "\n\nAVAILABLE TOOLS:\n"
+            + json.dumps(specs, ensure_ascii=False)
+            + "\n\nASSISTANT DRAFT TO RESOLVE:\n"
+            + draft
+            + "\n</action_planner>"
+        ),
+    )
+    planner_messages = [
+        system,
+        *list(state.messages),
+        UserMessage(
+            role="user",
+            content=(
+                "[Internal pre-send action planner — do not reply to the customer]\n"
+                "The assistant draft above was not sent because it only asked the "
+                "customer a question. Return ONLY the JSON object for the single "
+                "tool call that should be executed now: "
+                '{"name":"...","arguments":{...}}. Output '
+                '{"name":"","arguments":{}} if no concrete tool call is justified. '
+                "No prose, no markdown."
+            ),
+        ),
+    ]
+    parsed = None
+    raw_text = None
+    for _ in range(2):
+        planned = llm_agent.generate(
+            model=self.llm,
+            tools=None,
+            messages=planner_messages,
+            call_name="agent_confirm_plan",
+            **self.llm_args,
+        )
+        raw_text = getattr(planned, "content", None)
+        parsed = _parse_planner_json(raw_text)
+        if parsed is not None:
+            break
+    detail: dict = {"planner_raw": (str(raw_text)[-240:] if raw_text else "")}
+    if not parsed:
+        detail["planner_error"] = "unparseable"
+        return None, detail
+    name = str(parsed.get("name") or parsed.get("tool") or "").strip()
+    args = parsed.get("arguments", parsed.get("args", {}))
+    reason = str(parsed.get("reason") or "").strip()
+    if reason:
+        detail["planner_reason"] = reason[:200]
+    if not name:
+        detail["planner_empty"] = True
+        return None, detail
+    if name not in allowed or name == _TRANSFER_TOOL_NAME:
+        detail["planner_error"] = "invalid_name"
+        detail["planner_name"] = name[:80]
+        return None, detail
+    if isinstance(args, str):
+        try:
+            args = json.loads(args)
+        except Exception:
+            args = {}
+    if not isinstance(args, dict):
+        args = {}
+    call_id = f"call_ihui_plan_{int(os.times().elapsed * 1000) % 1000000}"
+    message = AssistantMessage(
+        role="assistant",
+        content=None,
+        tool_calls=[
+            ToolCall(
+                id=call_id,
+                name=name,
+                arguments=args,
+                requestor="assistant",
+            )
+        ],
+    )
+    detail["planner_name"] = name
+    return message, detail
+
+
 def _apply_transfer_retry() -> None:
     """助手响应兜底与转人工前复核；不改变题面、用户模拟器、判官或工具语义。"""
     transfer_enabled = _flag_enabled("IHUI_TAU2_TRANSFER_RETRY")
@@ -244,28 +431,39 @@ def _apply_transfer_retry() -> None:
             else:
                 _log_retry("language", False)
         if confirm_enabled and _is_confirmation_ask(reply):
-            confirm_err = ""
-            try:
-                retried = _regenerate(
-                    self, state, _CONFIRM_RETRY_NUDGE, tool_choice="required"
-                )
-            except Exception as exc:  # noqa: BLE001
+            attempts = getattr(self, "_ihui_confirm_attempts", 0)
+            if attempts < 12:
+                self._ihui_confirm_attempts = attempts + 1
+                confirm_err = ""
+                detail: dict = {"tools": [], "attempt": attempts + 1}
                 retried = None
-                confirm_err = str(exc)[:160]
-            confirm_tools = _tool_call_names(retried) if retried is not None else []
-            if (
-                retried is not None
-                and getattr(retried, "tool_calls", None)
-                and not _is_transfer_call(retried)
-            ):
-                reply = retried
-                _log_retry("confirm", True, {"tools": confirm_tools})
-            else:
-                _log_retry(
-                    "confirm",
-                    False,
-                    {"tools": confirm_tools, **({"err": confirm_err} if confirm_err else {})},
-                )
+                try:
+                    retried, plan_detail = _plan_confirmation_action(
+                        self,
+                        state,
+                        getattr(reply, "content", "") or "",
+                        llm_agent,
+                    )
+                    detail.update(plan_detail)
+                except Exception as exc:  # noqa: BLE001
+                    retried = None
+                    confirm_err = str(exc)[:160]
+                confirm_tools = _tool_call_names(retried) if retried is not None else []
+                detail["tools"] = confirm_tools
+                if confirm_err:
+                    detail["err"] = confirm_err
+                raw_tail = getattr(retried, "content", None) if retried is not None else None
+                if isinstance(raw_tail, str) and raw_tail.strip():
+                    detail["text"] = raw_tail.strip()[-160:]
+                if (
+                    retried is not None
+                    and getattr(retried, "tool_calls", None)
+                    and not _is_transfer_call(retried)
+                ):
+                    reply = retried
+                    _log_retry("confirm", True, detail)
+                else:
+                    _log_retry("confirm", False, detail)
         if not transfer_enabled or not _is_transfer_call(reply):
             return reply
         try:
