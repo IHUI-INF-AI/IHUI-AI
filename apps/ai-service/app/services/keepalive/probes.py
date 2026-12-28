@@ -47,7 +47,7 @@ logger = get_logger(__name__)
 
 # 单账号探活硬超时(秒)。cookie 探活内部页面超时 30s + 等待 7s + 浏览器启动,
 # 60s 是正常上限;给到 120s 是为了容忍慢网络,同时保证坏账号不会挂死整轮。
-PROBE_TIMEOUT_SECONDS = 120.0
+PROBE_TIMEOUT_SECONDS = 180.0
 
 # 并发上限(可配 KEEPALIVE_PROBE_CONCURRENCY,夹在 1..10)。
 #
