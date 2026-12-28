@@ -639,6 +639,31 @@ export function keepaliveIdleWhere(cutoff: Date, foreverCutoff?: Date) {
 }
 
 /**
+ * 余额守护摘除的永久保活号续期候选面(2026-12-28 立)。
+ *
+ * 立因:qoder-pool-balance.ts 每 30 分钟把低余额号写 `temp_unschedulable=true`
+ * + `extraMetadata.qoderBalanceGuard.reason='low-balance'` 以挡住调度流量。
+ * 但 keepaliveIdleWhere/expiringRefreshWhere 都要求 `temp_unschedulable=false`,
+ * 导致这些永久保活号被挡在续期门外 → refreshToken 不再轮换 → 2027-01-06~15 陆续到期。
+ * 余额守护只该控制「能不能接流量」,不该控制「要不要续期」。
+ *
+ * 这里只给余额守护自己打的标记开口(必须同时满足 keepAliveForever=true 且
+ * qoderBalanceGuard.reason='low-balance'):人工 temp 拆除仍不得被自动通道撤旗,
+ * refreshOne 成功回写也因 isManuallyUnschedulable 不会清掉 temp,调度继续屏蔽。
+ */
+export function balanceGuardKeepaliveWhere(cutoff: Date) {
+  return and(
+    eq(aiRelayAccountPool.isEnabled, true),
+    eq(aiRelayAccountPool.tempUnschedulable, true),
+    inArray(aiRelayAccountPool.healthStatus, [...ACCOUNT_SCHEDULABLE_HEALTH_STATES]),
+    recredentialableCondition(),
+    keepAliveForeverCondition(),
+    sql`jsonb_typeof(${aiRelayAccountPool.extraMetadata}->'qoderBalanceGuard') = 'object' and ${aiRelayAccountPool.extraMetadata}->'qoderBalanceGuard'->>'reason' = 'low-balance'`,
+    lt(accountRefreshClock(), sql`${cutoff.toISOString()}::timestamptz`),
+  )
+}
+
+/**
  * 永久保活解摘区(2026-10-31 立;2026-11-15 叠加判死闸门)。
  *
  * 下方判死码清单与 revive 闸门是 §0.6 单一真相源(config/relay-irreversible-verdicts.json):
@@ -2278,15 +2303,34 @@ async function runSweepOnce(
       .from(aiRelayAccountPool)
       .where(scope ? and(idleWhere, inArray(aiRelayAccountPool.id, scope)) : idleWhere)
       .limit(KEEPALIVE_MAX_PER_SWEEP)
-    out.keepalive = idles.length
-    if (idles.length > 0) {
+    // 余额守护摘除的低余额永久保活号不满足 temp_unschedulable=false;单独捞回并入本轮候选,
+    // 让它们继续 refreshToken 续期(调度仍被 temp 挡着,不会产生流量)。
+    const balanceGuardedIdles = foreverCutoff
+      ? await dbRead
+          .select()
+          .from(aiRelayAccountPool)
+          .where(
+            scope
+              ? and(balanceGuardKeepaliveWhere(foreverCutoff), inArray(aiRelayAccountPool.id, scope))
+              : balanceGuardKeepaliveWhere(foreverCutoff),
+          )
+          .limit(KEEPALIVE_MAX_PER_SWEEP)
+      : []
+    const idleSeen = new Set(idles.map((r) => r.id))
+    const mergedIdles = [
+      ...idles,
+      ...balanceGuardedIdles.filter((r) => !idleSeen.has(r.id)),
+    ].slice(0, KEEPALIVE_MAX_PER_SWEEP)
+    out.keepalive = mergedIdles.length
+    if (mergedIdles.length > 0) {
       logger.info('[relay-account-pool] 空闲保活轮开始', {
-        candidates: idles.length,
+        candidates: mergedIdles.length,
+        balanceGuarded: balanceGuardedIdles.filter((r) => !idleSeen.has(r.id)).length,
         idleDays: keepaliveDays ?? 'off',
         foreverHours: foreverHours ?? 'off',
       })
     }
-    await runWithConcurrency(idles, SWEEP_CONCURRENCY, async (row) => {
+    await runWithConcurrency(mergedIdles, SWEEP_CONCURRENCY, async (row) => {
       // RT 已在当前凭据版本被判死 ⇒ 本轮不刷,避免死号每 24h 再空撞一次上游鉴权点
       if (rtDeadAtCurrentCredential(row)) {
         out.refreshSkipped++

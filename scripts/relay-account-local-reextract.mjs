@@ -275,6 +275,9 @@ async function main(argv) {
   if (options.apply) {
     for (const item of summary.planned) {
       const args = [POOL_CLI, '--from', item.providerCode, '--no-health']
+      // 豆包客户端按多套 Profile 并存(Default 常为空壳),只扫 Default 必然 DOUBAO_NO_SESSION;
+      // 2026-12-28 实测本机登录态在非 Default Profile,必须全 Profile 扫才能提取到活会话。
+      if (item.providerCode === 'doubao') args.push('--all-profiles')
       if (!options.syncProd) args.push('--no-sync-prod')
       const r = await runProcess(process.execPath, args, {})
       const detail = String(r.error ?? '')

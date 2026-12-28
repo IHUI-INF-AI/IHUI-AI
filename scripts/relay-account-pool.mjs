@@ -175,7 +175,10 @@ function parseArgs(argv) {
     pushProdExplicit: false,
     prodOnly: false,
     prodHost: 'ssh.aizhs.top',
-    prodCheckout: 'D:\\DevEnv\\ihui-prod',
+    // 2026-12-28 修正:生产机重装后只有 C 盘,D:\DevEnv\ihui-prod 已不存在 ⇒ 远端 cd 失败后
+    // node 落在 %USERPROFILE% 里报 Cannot find module ...\apps\api\node_modules\tsx;
+    // 与 relay-account-pool-sync.mjs 同口径,默认 C:\DevEnv\ihui-prod,可用 IHUI_PROD_CHECKOUT 覆盖。
+    prodCheckout: process.env.IHUI_PROD_CHECKOUT || 'C:\\DevEnv\\ihui-prod',
     prodOwner: '',
     withHealth: false,
     syncPull: '',

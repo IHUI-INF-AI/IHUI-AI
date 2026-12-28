@@ -35,7 +35,7 @@
  *     [--if-dirty]               仅当脏标记存在才跑(计划任务用;--force 可忽略标记)
  *     [--dirty-file <path>]      脏标记路径(缺省 ~/.wb-switch/pool-sync-dirty)
  *     [--prod-host <alias>]      SSH 别名(默认 ssh.aizhs.top)
- *     [--prod-checkout <path>]   生产 checkout 根(默认 D:\DevEnv\ihui-prod)
+ *     [--prod-checkout <path>]   生产 checkout 根(默认 C:\DevEnv\ihui-prod,可用 IHUI_PROD_CHECKOUT 覆盖)
      [--local-mode]              本机即生产:跳过 SSH 隧道,直接在本机 prodCheckout 跑导入器(同库等价)
  *     [--status]                 一键健康自检(计划任务/日志/脏标记/生产 checkout 能力),不写库
  *     [--json] [--quiet]
@@ -57,7 +57,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const API_DIR = path.join(ROOT, 'apps', 'api')
 const IMPORTER = path.join(API_DIR, 'scripts', 'relay-account-import.ts')
 const OWNER_MAP = path.join(API_DIR, 'scripts', 'relay-pool-owner-map.ts')
-const PROD_TEMP = 'D:\\DevEnv\\Temp'
+const PROD_TEMP = process.env.IHUI_PROD_TEMP || 'C:\\DevEnv\\Temp'
 const DEFAULT_DIRTY_FILE = path.join(os.homedir(), '.wb-switch', 'pool-sync-dirty')
 // 本机即生产标记:存在则自动进入本地模式(免 SSH 隧道,直接在本机 prodCheckout 跑导入器)。
 // 适用场景:开发机同时就是生产机(同一 Postgres),SSH 回环 ssh.aizhs.top 纯属多余且需额外凭据。
@@ -80,7 +80,7 @@ const HELP = `号池跨环境双向同步(本地库 ⇄ 生产库)
     [--if-dirty]               仅当脏标记存在才跑(计划任务用)
     [--dirty-file <path>]      脏标记路径(缺省 ~/.wb-switch/pool-sync-dirty)
     [--prod-host <alias>]      SSH 别名(默认 ssh.aizhs.top)
-    [--prod-checkout <path>]   生产 checkout 根(默认 D:\\DevEnv\\ihui-prod)
+    [--prod-checkout <path>]   生产 checkout 根(默认 C:\\DevEnv\\ihui-prod,可用 IHUI_PROD_CHECKOUT 覆盖)
     [--status]                 一键健康自检(不写库):计划任务 / 日志 / 脏标记 / 生产 checkout 能力
     [--json] [--quiet]
     [--log <path>]             追加写一行摘要到该文件(计划任务用:不依赖 shell 重定向,
@@ -104,7 +104,7 @@ function parseArgs(argv) {
     force: false,
     dirtyFile: DEFAULT_DIRTY_FILE,
     prodHost: 'ssh.aizhs.top',
-    prodCheckout: 'D:\\DevEnv\\ihui-prod',
+    prodCheckout: process.env.IHUI_PROD_CHECKOUT || 'C:\\DevEnv\\ihui-prod',
     localMode: false,
     json: false,
     quiet: false,
@@ -457,11 +457,19 @@ async function applyPush(batches, options) {
     updated += Number(m[3])
     failed += Number(m[5])
   }
+  if (failed > 0 && !options.quiet) {
+    for (const line of text.split(/\r?\n/)) {
+      if (/^\s+#\d+\s.*\sfailed(\s|$)/.test(line)) {
+        process.stderr.write(`⚠️ 推送失败明细:${line.trim()}\n`)
+      }
+    }
+  }
   if (r.code !== 0) {
     // 失败时补一次清理,避免明文留在生产盘上
     await runProcess('ssh', [...SSH_OPTS, options.prodHost, `rmdir /s /q "${remoteDir}"`], {})
-    if (!options.quiet)
+    if (!options.quiet) {
       process.stderr.write(`⚠️ 推送生产失败(退出码 ${r.code}): ${r.error || ''}\n`)
+    }
   }
   return { code: r.code ?? 2, imported, updated, failed }
 }

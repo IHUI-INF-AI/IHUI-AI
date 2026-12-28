@@ -113,7 +113,7 @@ function pickImportableRecords(records) {
 }
 
 /** 单会话 stderr 摘要(零凭据明文;token 只报指纹/长度/布尔) */
-function summarizeRecord(rec, region, recordKey) {
+export function summarizeRecord(rec, region, recordKey) {
   const expires = typeof rec.expiresAtMs === 'number' && Number.isFinite(rec.expiresAtMs)
     ? new Date(rec.expiresAtMs).toISOString()
     : '-'
@@ -133,6 +133,66 @@ function summarizeRecord(rec, region, recordKey) {
  * 提取本机 MiniMax Code(mcode)会话 → 编排器 payload。任何一步取不到都 throw 带 code,绝不静默返回空。
  * @param {{roots?: string[]}} [opts] 仅供测试注入
  */
+export async function extractMinimaxAccounts(opts = {}) {
+  const roots = candidateRoots(opts)
+  if (roots.length === 0) {
+    throw Object.assign(
+      new Error('未找到 MiniMax Code 数据根(候选 ~/.minimax、~/.minimax-global,或 MINIMAX_DATA_DIR)'),
+      { code: 'MINIMAX_DIR_MISSING' },
+    )
+  }
+  const accounts = []
+  const sessions = []
+  let skipped = 0
+  for (const root of roots) {
+    for (const { regionDir, authPath } of discoverAuthFiles(root)) {
+      let parsed
+      try {
+        parsed = JSON.parse(fs.readFileSync(authPath, 'utf8'))
+      } catch {
+        continue
+      }
+      const records = parsed && typeof parsed === 'object' ? parsed.records : null
+      if (!records || typeof records !== 'object' || Array.isArray(records)) continue
+      for (const [recordKey, rec] of Object.entries(records)) {
+        if (!rec || typeof rec !== 'object') {
+          skipped++
+          continue
+        }
+        const { valid, skipped: skippedHere } = pickImportableRecords([rec])
+        skipped += skippedHere
+        if (valid.length === 0) continue
+        // region 优先取记录键自带的区域;键形不符时退回目录名(不猜,仅照实取)
+        const region = regionFromRecordKey(recordKey) ?? regionDir
+        accounts.push({
+          ...rec,
+          region,
+          recordKey,
+          sourcePath: authPath,
+        })
+        sessions.push(summarizeRecord(rec, region, recordKey))
+      }
+    }
+  }
+  if (accounts.length === 0) {
+    throw Object.assign(
+      new Error(
+        `MiniMax 数据根存在但无可用会话(已试 ${roots.length} 个根,跳过 ${skipped} 条缺 accessToken/refreshToken 的记录)`,
+      ),
+      { code: 'MINIMAX_NO_SESSION' },
+    )
+  }
+  return {
+    providerCode: 'minimax',
+    accounts,
+    meta: {
+      count: accounts.length,
+      skipped,
+      sessions,
+      roots: roots.map((root) => ({ root })),
+    },
+  }
+}
 
 /** 可续期登录态(auth-state.json 的 status 取值;出现即代表客户端手里的票还能自己轮换) */
 export const RENEWING_STATUSES = new Set(['authenticated', 'refreshing'])
@@ -206,6 +266,7 @@ export function readMinimaxAuthState(opts = {}) {
 export const __test__ = {
   candidateRoots,
   discoverAuthFiles,
+  extractMinimaxAccounts,
   regionFromRecordKey,
   pickImportableRecords,
   readMinimaxAuthState,

@@ -25,6 +25,7 @@
 import type { FastifyInstance } from 'fastify'
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { userInfo } from 'node:os'
 import { Queue, Worker } from 'bullmq'
 import { dirname, resolve as resolvePath } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -40,6 +41,63 @@ import {
   type UnjudgedNoiseState,
 } from '../services/relay-session-sync-noise.js'
 import { registerAllRelayAdapters } from '../services/upstream-adapters/index.js'
+
+const RELAY_POOL_SWEEP_SCHEDULER_ID = 'relay-account-pool-cron'
+/**
+ * 号池巡检主控开关(2026-12-28 立,双活互撞止血)。
+ *
+ * 立因:本地开发机与生产机各跑一份 api,两份 sweep 每 5 分钟拿同一批「轮换型
+ * refreshToken」去换票 ⇒ 先换的拿新票、后换的拿旧票吃 401,上游把整族 refresh token
+ * 吊销(生产实读:12-28 09:10 两端同一轮同时 refreshFailed=3,workbuddy 三枚 rtDead;
+ * 08:50 两端 trae 两枚同样)。refreshToken 一次性时,巡检只能单实例主控。
+ *
+ * 口径:env RELAY_ACCOUNT_POOL_SWEEP_ENABLED 设 '0'/'false'/'off'/'no'/'disabled' ⇒ 从机:
+ * 不注册并移除残留的 sweep 调度(保留客户端会话回灌腿 —— 它只跟客户端读票,不消费 refreshToken);
+ * 未设/其它值 ⇒ 默认主控(向后兼容旧部署)。
+ */
+export function sweepSchedulerEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  const raw = (env.RELAY_ACCOUNT_POOL_SWEEP_ENABLED ?? '').trim().toLowerCase()
+  return !['0', 'false', 'off', 'no', 'disabled'].includes(raw)
+}
+
+/**
+ * 客户端会话回灌腿主控开关(2026-12-28 立,服务账户读不到用户态会话)。
+ *
+ * 立因:本地 API 与生产 API 都以 SYSTEM / LocalSystem 运行,结构上读不到交互用户的
+ * APPDATA/DPAPI 与客户端进程,7 条 session-sync 腿每 10 分钟必然未判定/失败(生产实测
+ * trae 找不到会话信封、doubao DPAPI 解密失败、qoder/minimax/zcode 找不到目录)。
+ * 这些腿改由本地登录用户态计划任务(IHUI-Pool-Client-Sync,每 10 分钟)执行并把结果写回
+ * 本地库,再由 IHUI-Pool-Sync 收敛到生产;服务进程里默认不再注册,避免双跑和噪音。
+ *
+ * 口径:env 显式 1/on/true/yes ⇒ 强制开启(兼容用户态 dev 进程);
+ * 显式 0/off/false/no/disabled ⇒ 关闭;未设 ⇒ Windows SYSTEM/LocalSystem 自动关闭。
+ */
+export function clientSessionSyncSchedulerEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  const raw = (env.RELAY_ACCOUNT_POOL_SESSION_SYNC_ENABLED ?? '').trim().toLowerCase()
+  if (['0', 'false', 'off', 'no', 'disabled'].includes(raw)) return false
+  if (['1', 'true', 'on', 'yes', 'enabled'].includes(raw)) return true
+  if (process.platform === 'win32') {
+    try {
+      const username = userInfo().username.trim().toLowerCase()
+      if (username === 'system' || username === 'local system' || username === 'localsystem') {
+        return false
+      }
+    } catch {
+      /* 取不到用户名时按默认开启(兼容旧行为) */
+    }
+  }
+  return true
+}
+
+const SESSION_SYNC_SCHEDULER_IDS = [
+  'trae-session-sync-cron',
+  'qoder-session-sync-cron',
+  'minimax-session-sync-cron',
+  'loomy-session-sync-cron',
+  'zcode-session-sync-cron',
+  'raccoon-session-sync-cron',
+  'doubao-session-sync-cron',
+]
 
 /** 队列**基础名**;真实队列名由 relay-queue-name 按库身份解析(隔离库加后缀) */
 export const RELAY_ACCOUNT_POOL_QUEUE_NAME = 'relay-account-pool-queue'
@@ -525,19 +583,30 @@ export function startRelayAccountPoolWorker(server: FastifyInstance): Worker {
 
   const queue = new Queue(queueName, { connection })
   server.addHook('onReady', async () => {
+    const sweepEnabled = sweepSchedulerEnabled()
+    const sessionSyncEnabled = clientSessionSyncSchedulerEnabled()
     try {
-      await queue.upsertJobScheduler(
-        'relay-account-pool-cron',
-        { pattern: CRON_PATTERN },
-        {
-          name: 'sweep',
-          data: {},
-          opts: {
-            removeOnComplete: 100,
-            removeOnFail: 500,
+      if (sweepEnabled) {
+        await queue.upsertJobScheduler(
+          RELAY_POOL_SWEEP_SCHEDULER_ID,
+          { pattern: CRON_PATTERN },
+          {
+            name: 'sweep',
+            data: {},
+            opts: {
+              removeOnComplete: 100,
+              removeOnFail: 500,
+            },
           },
-        },
-      )
+        )
+      } else {
+        // 从机模式:清掉本 Redis 里残留的 sweep 调度,避免旧注册继续投递换票作业
+        await queue.removeJobScheduler(RELAY_POOL_SWEEP_SCHEDULER_ID).catch(() => {})
+        server.log.warn(
+          'relay-account-pool sweep 已按配置停用(RELAY_ACCOUNT_POOL_SWEEP_ENABLED=off,从机只跑客户端会话回灌腿)',
+        )
+      }
+      if (sessionSyncEnabled) {
       await queue.upsertJobScheduler(
         'trae-session-sync-cron',
         { pattern: TRAE_SYNC_CRON_PATTERN },
@@ -614,6 +683,16 @@ export function startRelayAccountPoolWorker(server: FastifyInstance): Worker {
           opts: { removeOnComplete: 100, removeOnFail: 500 },
         },
       )
+      } else {
+        // 服务账户(SYSTEM/LocalSystem)读不到交互用户 APPDATA/DPAPI:移除残留的客户端回灌
+        // 调度,改由登录用户态计划任务 IHUI-Pool-Client-Sync 执行(结果经 pool-sync 收敛到生产)。
+        for (const schedulerId of SESSION_SYNC_SCHEDULER_IDS) {
+          await queue.removeJobScheduler(schedulerId).catch(() => {})
+        }
+        server.log.warn(
+          'relay-account-pool 客户端会话回灌腿已按服务账户声明停用(改由用户态计划任务执行)',
+        )
+      }
       // 模型目录自动同步(2026-11-18):上游上新进发现表待审批,下架的待审批行自动退役
       await queue.upsertJobScheduler(
         'model-discovery-cron',
@@ -655,14 +734,18 @@ export function startRelayAccountPoolWorker(server: FastifyInstance): Worker {
           '移除 workbuddy-session-sync 遗留定时注册失败(该腿已停用,不影响其它调度)',
         )
       }
-      server.log.info({ pattern: CRON_PATTERN }, 'relay-account-pool sweep scheduled')
-      server.log.info({ pattern: TRAE_SYNC_CRON_PATTERN }, 'trae-session-sync scheduled')
-      server.log.info({ pattern: QODER_SYNC_CRON_PATTERN }, 'qoder-session-sync scheduled')
-      server.log.info({ pattern: MINIMAX_SYNC_CRON_PATTERN }, 'minimax-session-sync scheduled')
-      server.log.info({ pattern: LOOMY_SYNC_CRON_PATTERN }, 'loomy-session-sync scheduled')
-      server.log.info({ pattern: ZCODE_SYNC_CRON_PATTERN }, 'zcode-session-sync scheduled')
-      server.log.info({ pattern: RACCOON_SYNC_CRON_PATTERN }, 'raccoon-session-sync scheduled')
-      server.log.info({ pattern: DOUBAO_SYNC_CRON_PATTERN }, 'doubao-session-sync scheduled')
+      if (sweepEnabled) {
+        server.log.info({ pattern: CRON_PATTERN }, 'relay-account-pool sweep scheduled')
+      }
+      if (sessionSyncEnabled) {
+        server.log.info({ pattern: TRAE_SYNC_CRON_PATTERN }, 'trae-session-sync scheduled')
+        server.log.info({ pattern: QODER_SYNC_CRON_PATTERN }, 'qoder-session-sync scheduled')
+        server.log.info({ pattern: MINIMAX_SYNC_CRON_PATTERN }, 'minimax-session-sync scheduled')
+        server.log.info({ pattern: LOOMY_SYNC_CRON_PATTERN }, 'loomy-session-sync scheduled')
+        server.log.info({ pattern: ZCODE_SYNC_CRON_PATTERN }, 'zcode-session-sync scheduled')
+        server.log.info({ pattern: RACCOON_SYNC_CRON_PATTERN }, 'raccoon-session-sync scheduled')
+        server.log.info({ pattern: DOUBAO_SYNC_CRON_PATTERN }, 'doubao-session-sync scheduled')
+      }
       server.log.info({ pattern: MODEL_DISCOVERY_CRON_PATTERN }, 'model-discovery-sync scheduled')
     } catch (err) {
       server.log.error({ err }, 'failed to schedule relay-account-pool sweep')
@@ -710,6 +793,15 @@ export function startRelayAccountPoolWorker(server: FastifyInstance): Worker {
         job.name === 'raccoon-session-sync' ||
         job.name === 'doubao-session-sync'
       ) {
+        // 服务账户(SYSTEM/LocalSystem)结构上读不到交互用户会话:残留/手工投递的作业一律跳过,
+        // 不启动必失败的子进程;客户端回灌由用户态计划任务 IHUI-Pool-Client-Sync 负责。
+        if (!clientSessionSyncSchedulerEnabled()) {
+          server.log.debug(
+            { jobName: job.name },
+            'session-sync 作业在服务账户下跳过(改由用户态计划任务执行)',
+          )
+          return { skipped: true, reason: 'session-sync-disabled-in-service-account' }
+        }
         // 脚本名单源在命名出口里,调度分支与手动触发口走同一条路
         const outcome = await (job.name === 'qoder-session-sync'
           ? runQoderSessionSync()
@@ -782,6 +874,11 @@ export function startRelayAccountPoolWorker(server: FastifyInstance): Worker {
       if (job.name !== 'sweep') {
         server.log.warn({ jobName: job.name }, 'relay-account-pool: unknown job')
         return null
+      }
+      if (!sweepSchedulerEnabled()) {
+        // 从机兜底:残留/手工投递的 sweep 作业一律不换票(防双活互撞)
+        server.log.info('relay-account-pool sweep 从机跳过(RELAY_ACCOUNT_POOL_SWEEP_ENABLED=off)')
+        return { skipped: true, follower: true }
       }
       // C 档(2026-11-10):接管前当场再探一次客户端 —— 探测结果由调用方(本 worker)传入,
       // scheduler 不自己 spawn。探测失败/取不到 ⇒ 平台按 null ⇒ 永久保活号本轮让位(多让)。

@@ -302,7 +302,7 @@ function candidateRoots(opts = {}) {
 }
 
 /** 解析 project-key-location 存储键名 → { host, region };解不动 ⇒ null(未判定,不猜) */
-function parseProjectKeyStorageKey(storageKey) {
+export function parseProjectKeyStorageKey(storageKey) {
   if (!String(storageKey ?? '').startsWith(PROJECT_KEY_PREFIX)) return null
   try {
     const arr = JSON.parse(decodeURIComponent(String(storageKey).slice(PROJECT_KEY_PREFIX.length)))
@@ -316,7 +316,7 @@ function parseProjectKeyStorageKey(storageKey) {
 }
 
 /** 从整图收集 region 集合(project-key 键名判定;值为空的键不算真键,跳过);一个都没有 ⇒ [](未判定) */
-function collectRegions(credMap) {
+export function collectRegions(credMap) {
   const regions = new Set()
   for (const key of Object.keys(credMap)) {
     if (cstr(credMap[key]) === '') continue
@@ -349,7 +349,7 @@ function hasUsableCredential(credMap) {
 }
 
 /** 单账号摘要(零凭据明文) */
-function summarizeCredentials(credMap, regions) {
+export function summarizeCredentials(credMap, regions) {
   const projectKeys = Object.keys(credMap).filter((k) => k.startsWith(PROJECT_KEY_PREFIX))
   const oauth = firstCstr(credMap, OAUTH_TOKEN_KEYS)
   return {
@@ -366,11 +366,67 @@ function summarizeCredentials(credMap, regions) {
 
 /**
  * 提取本机 ZCode 会话 → 编排器 payload。任何一步取不到都 throw 带 code,绝不静默返回空。
- * @param {{roots?: string[]}} [opts] 仅供测试注入
+ * @param {{roots?: string[], env?: Record<string, string | undefined>}} [opts] 仅供测试注入
  */
+export async function extractZcodeAccounts(opts = {}) {
+  const roots = candidateRoots(opts)
+  if (roots.length === 0) {
+    throw Object.assign(new Error('未找到 ZCode 数据根(候选 ~/.zcode)'), { code: 'ZCODE_DIR_MISSING' })
+  }
+  const accounts = []
+  const sessions = []
+  const decryptErrorsAll = []
+  let skipped = 0
+  for (const root of roots) {
+    const credPath = path.join(root, CREDENTIALS_REL)
+    let credMap
+    try {
+      credMap = JSON.parse(fs.readFileSync(credPath, 'utf8'))
+    } catch {
+      continue
+    }
+    if (!credMap || typeof credMap !== 'object' || Array.isArray(credMap)) continue
+    const { plainMap, decryptErrors } = decryptCredentialMap(
+      credMap,
+      deriveCipherKey(opts.env ?? process.env),
+    )
+    decryptErrorsAll.push(...decryptErrors)
+    if (!hasUsableCredential(plainMap)) {
+      skipped++
+      continue
+    }
+    const regions = collectRegions(plainMap)
+    const region = regions.length === 1 ? regions[0] : regions.length === 0 ? null : 'mixed'
+    // §0.6:解密后的整图逐字直通 + region/regions/sourcePath 溯源字段,归一交 mapZcodeImport
+    accounts.push({ ...plainMap, region, regions, sourcePath: credPath })
+    sessions.push(summarizeCredentials(plainMap, regions))
+  }
+  if (accounts.length === 0) {
+    const hint =
+      decryptErrorsAll.length > 0
+        ? `(另有 ${decryptErrorsAll.length} 个键解密失败:${decryptErrorsAll[0].code})`
+        : ''
+    throw Object.assign(
+      new Error(`ZCode 数据根存在但凭据图无可用令牌(已试 ${roots.length} 个根,跳过 ${skipped} 个空图)${hint}`),
+      { code: 'ZCODE_NO_SESSION' },
+    )
+  }
+  return {
+    providerCode: 'zcode',
+    accounts,
+    meta: {
+      count: accounts.length,
+      skipped,
+      sessions,
+      decryptErrors: decryptErrorsAll,
+      roots: roots.map((root) => ({ root })),
+    },
+  }
+}
 
 export const __test__ = {
   candidateRoots,
+  extractZcodeAccounts,
   parseProjectKeyStorageKey,
   collectRegions,
   hasUsableCredential,

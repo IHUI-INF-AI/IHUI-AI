@@ -4,4 +4,4 @@
 Option Explicit
 Dim shell
 Set shell = CreateObject("WScript.Shell")
-shell.Run """D:\caches\node-portable\node-v24.19.0-win-x64\node.exe"" ""C:\IHUI-AI\scripts\relay-account-local-reextract.mjs"" --apply", 0, False
+shell.Run """C:\Program Files\nodejs\node.exe"" ""C:\IHUI-AI\scripts\relay-account-local-reextract.mjs"" --apply --log", 0, False
