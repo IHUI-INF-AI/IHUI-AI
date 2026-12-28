@@ -22,7 +22,7 @@ import type { GestureResponderEvent, LayoutChangeEvent } from 'react-native'
 import Svg, { Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg'
 import { callCanvasSiteCapabilityTool, fetchApi } from '@ihui/api-client'
 import { PageShell, getTokens } from '@ihui/rn-app'
-import { Button, cardSurface, cardSurfaceRaised, Input } from '@ihui/ui-native'
+import { Button, cardSurface, cardSurfaceRaised, Input, openExternal } from '@ihui/ui-native'
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
@@ -45,6 +45,9 @@ import {
   canvasEdgeArrowPath,
   canvasEdgeToneHexes,
   canvasNodeRunLabelOf,
+  canvasSiteCapabilityInvocationLabelOf,
+  canvasSiteCapabilityInvocationOf,
+  canvasSiteCapabilityOpenTargetOf,
   canvasStylePresetOfDocument,
   canvasSurfaceTargetOf,
   centerOnWorldPoint,
@@ -75,6 +78,8 @@ import type {
   CanvasViewport,
 } from '@ihui/shared/canvas'
 import { useTheme } from '../context/ThemeContext'
+import { WEB_BASE_URL } from '../lib/config'
+import { toAbsoluteUrl } from '../lib/external-url'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { rnCanvasSyncAdapter } from '../components/canvas/rn-canvas-adapter'
 import { CanvasNodeCard } from '../components/canvas/CanvasNodeCard'
@@ -257,6 +262,17 @@ export function AgentCanvasScreen({ onClose }: { onClose?: () => void } = {}) {
     [selectedNode],
   )
   const selectedSurfaceTarget = useMemo(() => canvasSurfaceTargetOf(selectedNode), [selectedNode])
+  const selectedSiteInvocation = useMemo(
+    () =>
+      selectedNode?.type === CANVAS_SITE_CAPABILITY_NODE_TYPE
+        ? canvasSiteCapabilityInvocationOf(selectedNode.data.capability, selectedNode.data.args)
+        : null,
+    [selectedNode],
+  )
+  const selectedSiteOpenTarget = useMemo(
+    () => canvasSiteCapabilityOpenTargetOf(selectedNode),
+    [selectedNode],
+  )
   // 节点运行回执(与 Web 端 canvas-work-node-body 的 runSummary/run-status 同源):
   // 全站能力真实调用、界面/样式/内容上下文输出后,在选中操作条里把结果直接展示给用户。
   const selectedRunSummary =
@@ -931,9 +947,16 @@ export function AgentCanvasScreen({ onClose }: { onClose?: () => void } = {}) {
           {selectedNode ? (
             /* prettier-ignore */
             <View style={styles.selectionBar}>{/* spacing-role-exempt: 画布选中操作条是绝对定位浮层，不参与纵向卡片流间距 */}
-              <Text style={styles.selectionTitle} numberOfLines={1}>
-                {selectedNode.title.trim() || getCanvasNodeSpec(selectedNode.type).label}
-              </Text>
+              <View style={styles.selectionHeader}>
+                <Text style={styles.selectionTitle} numberOfLines={1}>
+                  {selectedNode.title.trim() || getCanvasNodeSpec(selectedNode.type).label}
+                </Text>
+                {selectedSiteInvocation ? (
+                  <Text style={styles.selectionReadiness}>
+                    {canvasSiteCapabilityInvocationLabelOf(selectedSiteInvocation.state)}
+                  </Text>
+                ) : null}
+              </View>
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
@@ -960,6 +983,21 @@ export function AgentCanvasScreen({ onClose }: { onClose?: () => void } = {}) {
                     }
                   >
                     {`打开${selectedSurfaceTarget.label}`}
+                  </Button>
+                ) : null}
+                {selectedSiteOpenTarget ? (
+                  <Button
+                    variant="default"
+                    size="sm"
+                    onPress={() => {
+                      if (selectedSiteOpenTarget.route) {
+                        navigation.dispatch(CommonActions.navigate(selectedSiteOpenTarget.route))
+                      } else {
+                        void openExternal(toAbsoluteUrl(selectedSiteOpenTarget.path, WEB_BASE_URL))
+                      }
+                    }}
+                  >
+                    {`打开${selectedSiteOpenTarget.label || '功能页面'}`}
                   </Button>
                 ) : null}
                 {isCanvasContentNodeType(selectedNode.type) ? (
@@ -989,7 +1027,8 @@ export function AgentCanvasScreen({ onClose }: { onClose?: () => void } = {}) {
                     输出样式上下文
                   </Button>
                 ) : null}
-                {isCanvasNodeContextType(selectedNode.type) ? (
+                {isCanvasNodeContextType(selectedNode.type) &&
+                (!selectedSiteInvocation || selectedSiteInvocation.callable) ? (
                   <Button
                     variant="outline"
                     size="sm"
@@ -1007,7 +1046,8 @@ export function AgentCanvasScreen({ onClose }: { onClose?: () => void } = {}) {
                     {canvasNodeRunLabelOf(selectedNode)}
                   </Button>
                 ) : null}
-                {isCanvasRunnableNode(selectedNode) ? (
+                {isCanvasRunnableNode(selectedNode) &&
+                (!selectedSiteInvocation || selectedSiteInvocation.callable) ? (
                   <Button
                     variant="outline"
                     size="sm"
@@ -1297,10 +1337,20 @@ function makeStyles(tk: AppTokens) {
       gap: rnSpacing.xs,
       padding: rnSpacing.sm,
     },
+    selectionHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.xs,
+    },
     selectionTitle: {
       ...rnType.caption,
       color: tk.text.primary,
       fontWeight: FONT_WEIGHTS.semibold,
+      flexShrink: 1,
+    },
+    selectionReadiness: {
+      ...rnType.caption,
+      color: tk.text.secondary,
     },
     selectionActions: {
       flexDirection: 'row',

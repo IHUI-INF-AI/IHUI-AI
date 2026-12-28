@@ -99,12 +99,34 @@ export function detectAppControlIntent(content: string): AppControlIntent {
 /** 后端能力入口工具名(各端同名;UI 族名仍由各端注入)。 */
 export const API_CONTROL_TOOLS = ['api_endpoints_search', 'api_endpoint_call'] as const
 
+/** 无限画布全权限 AI 操作工具名(三端同名,由服务端 canvas_ops 统一执行)。 */
+export const CANVAS_OPS_TOOL = 'canvas_ops'
+export const CANVAS_CONTROL_TOOLS = [CANVAS_OPS_TOOL] as const
+
+/**
+ * 画布意图判据(2026-12-28 从 Web 端 tool-config 迁入共享层,三端共用同一把尺子)。
+ * 普通页面只在消息明确提到画布或节点操作时携带 canvas_ops;画布内嵌 AI 对话节点由
+ * 调用方通过 extraTools 强制携带,保证“放一张图片、把节点连起来”也能直接操作当前画布。
+ */
+const CANVAS_INTENT_RE =
+  /画布|无限画布|canvas|添加节点|加个节点|放一?张|放个.*(图片|视频|节点)|连起来|连线|自动排版|生成.{0,6}(图片|视频).{0,6}(画布|节点)/i
+
+export function detectCanvasIntent(content: string): boolean {
+  return typeof content === 'string' && content.length > 0 && CANVAS_INTENT_RE.test(content)
+}
+
+export function canvasToolsFor(content: string): string[] {
+  return detectCanvasIntent(content) ? [...CANVAS_CONTROL_TOOLS] : []
+}
+
 /** 一个端的工具族:命中哪类信号就带哪组名字(前缀各端不同,由端注入)。 */
 interface AppControlToolFamily {
   /** 本端 UI 操控工具名,如 web_ui_* / mobile_ui_* / taro_ui_* */
   ui: readonly string[]
   /** 后端能力入口工具名,各端同名(api_endpoints_search / api_endpoint_call) */
   api: readonly string[]
+  /** 画布操作工具族(各端同名,默认不注入;需要画布能力的端显式传 canvas_ops) */
+  canvas?: readonly string[]
 }
 
 /**
@@ -122,12 +144,15 @@ export function createAppControlToolSelector(
 ): (content: string) => string[] {
   return (content: string): string[] => {
     const { ui, api } = detectAppControlIntent(content)
-    if (!ui && !api) return []
+    const canvas = Boolean(family.canvas?.length) && detectCanvasIntent(content)
+    if (!ui && !api && !canvas) return []
     const out = new Set<string>()
     // 动作类工具依赖 describe 返回的 name/参数形状,整族一起带(拆细会让模型拿不到定位符)
     if (ui) for (const t of family.ui) out.add(t)
     // 入口工具必须成对:只给 search,模型搜到了却调不动
     if (api) for (const t of family.api) out.add(t)
+    // 画布操作单独成族:画布意图与普通界面操控可同时存在,去重后一起携带
+    if (canvas) for (const t of family.canvas ?? []) out.add(t)
     return [...out]
   }
 }

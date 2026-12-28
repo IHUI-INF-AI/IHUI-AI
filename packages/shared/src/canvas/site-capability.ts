@@ -54,6 +54,25 @@ export interface CanvasSiteCapabilityInfo {
 export type CanvasSiteCapabilityInvocationState =
   'ready' | 'missing-args' | 'invalid-args' | 'ui-only' | 'planned' | 'unavailable'
 
+/** 调用就绪度状态 → 画布节点上的中文短标签(三端共用同一份文案) */
+export const CANVAS_SITE_INVOCATION_STATE_LABELS: Record<
+  CanvasSiteCapabilityInvocationState,
+  string
+> = {
+  ready: '可调用',
+  'missing-args': '需补全参数',
+  'invalid-args': '参数格式有误',
+  'ui-only': '仅界面可用',
+  planned: '规划中',
+  unavailable: '能力不可用',
+}
+
+export function canvasSiteCapabilityInvocationLabelOf(
+  state: CanvasSiteCapabilityInvocationState,
+): string {
+  return CANVAS_SITE_INVOCATION_STATE_LABELS[state] ?? state
+}
+
 /** 能力调用就绪度：下游节点与 AI 不靠猜状态字段，直接读这一份结构化结论 */
 export interface CanvasSiteCapabilityInvocation {
   readonly callable: boolean

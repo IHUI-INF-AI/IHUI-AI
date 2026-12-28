@@ -231,6 +231,71 @@ describe('CanvasWorkNodeBody · 画布样式节点', () => {
   })
 })
 
+describe('CanvasWorkNodeBody · 全站能力节点就绪度与界面直达', () => {
+  function capabilityNode(capabilityId: string, args?: Record<string, unknown>) {
+    const seed = canvasCapabilityNodeSeed(getCanvasCapability(`site:${capabilityId}`)!)
+    return createCanvasNode(
+      seed.type,
+      { x: 0, y: 0 },
+      {
+        ...seed,
+        data: args ? { ...seed.data, args } : seed.data,
+      },
+    )
+  }
+
+  function renderCapability(node: ReturnType<typeof capabilityNode>) {
+    const store = {
+      setNodeData: vi.fn(),
+      updateNode: vi.fn(),
+      invokeSiteCapabilityNode: vi.fn(),
+    } as unknown as CanvasStore
+    render(
+      <CanvasWorkbenchContext.Provider value={{ store, beginEdit: vi.fn(), endEdit: vi.fn() }}>
+        <CanvasWorkNodeBody node={node} live />
+      </CanvasWorkbenchContext.Provider>,
+    )
+    return store
+  }
+
+  it('仅界面可用能力显示就绪标签与功能页面直达链接,不渲染注定失败的调用按钮', () => {
+    const node = capabilityNode('content.rewrite')
+    const store = renderCapability(node)
+    const readiness = screen.getByTestId(`canvas-site-readiness-${node.id}`)
+    expect(readiness.getAttribute('data-state')).toBe('ui-only')
+    expect(readiness.textContent).toBe('仅界面可用')
+    expect(screen.queryByTestId(`canvas-node-context-run-${node.id}`)).toBeNull()
+    const link = screen.getByTestId(`canvas-site-open-${node.id}`)
+    expect(link.getAttribute('href')).toBe('/ai-generation')
+    expect(link.getAttribute('aria-label')).toContain('打开功能页面')
+    expect(store.invokeSiteCapabilityNode).not.toHaveBeenCalled()
+  })
+
+  it('Agent 能力缺必填参数时显示需补全参数并隐藏调用按钮,补齐后恢复可调用', () => {
+    const missing = capabilityNode('publish.preflight')
+    renderCapability(missing)
+    const missingTag = screen.getByTestId(`canvas-site-readiness-${missing.id}`)
+    expect(missingTag.getAttribute('data-state')).toBe('missing-args')
+    expect(missingTag.textContent).toBe('需补全参数')
+    expect(screen.queryByTestId(`canvas-node-context-run-${missing.id}`)).toBeNull()
+    cleanup()
+
+    const ready = capabilityNode('publish.preflight', {
+      title: '画布互通验收',
+      format: 'md',
+      targets: [{ platform: 'douyin' }],
+    })
+    renderCapability(ready)
+    const readyTag = screen.getByTestId(`canvas-site-readiness-${ready.id}`)
+    expect(readyTag.getAttribute('data-state')).toBe('ready')
+    expect(readyTag.textContent).toBe('可调用')
+    expect(screen.getByTestId(`canvas-node-context-run-${ready.id}`)).toBeTruthy()
+    expect(screen.getByTestId(`canvas-site-open-${ready.id}`).getAttribute('href')).toBe(
+      '/publish/new',
+    )
+  })
+})
+
 describe('CanvasSidebar · 全域能力检索', () => {
   it('搜索课表命中功能界面能力并一键落节点', () => {
     const onAddCapability = vi.fn()

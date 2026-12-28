@@ -12,8 +12,11 @@
  */
 import { describe, it, expect } from 'vitest'
 import {
-  detectAppControlIntent,
+  CANVAS_OPS_TOOL,
+  canvasToolsFor,
   createAppControlToolSelector,
+  detectAppControlIntent,
+  detectCanvasIntent,
   lastUserContent,
 } from '../../src/utils/app-control-intent'
 
@@ -155,6 +158,48 @@ describe('createAppControlToolSelector - 端族名注入', () => {
   it('同一 selector 复用不残留上一次结果', () => {
     expect(selector('打开页面')).toHaveLength(2)
     expect(selector('今天天气')).toHaveLength(0)
+  })
+})
+
+describe('画布意图与 canvas_ops 工具族(三端共用判据)', () => {
+  const positives = [
+    '在画布上加一个文本节点',
+    '把这两个节点连起来',
+    '帮我自动排版一下',
+    '添加节点叫发布队列',
+    '生成一张封面图片放到画布',
+  ]
+
+  for (const content of positives) {
+    it(`命中画布意图: ${content}`, () => {
+      expect(detectCanvasIntent(content)).toBe(true)
+      expect(canvasToolsFor(content)).toEqual([CANVAS_OPS_TOOL])
+    })
+  }
+
+  it('普通问答不误带 canvas_ops', () => {
+    expect(detectCanvasIntent('帮我写一封请假邮件')).toBe(false)
+    expect(canvasToolsFor('帮我写一封请假邮件')).toEqual([])
+    expect(canvasToolsFor('')).toEqual([])
+  })
+
+  it('选择器只有显式注入 canvas 族时才追加 canvas_ops,且与 UI/API 族去重', () => {
+    const withCanvas = createAppControlToolSelector({
+      ui: ['taro_ui_describe', 'taro_ui_navigate'],
+      api: ['api_endpoints_search', 'api_endpoint_call'],
+      canvas: [CANVAS_OPS_TOOL, CANVAS_OPS_TOOL],
+    })
+    expect(withCanvas('在画布上加一个节点')).toEqual([CANVAS_OPS_TOOL])
+    expect(withCanvas('打开画布并加一个节点')).toEqual([
+      'taro_ui_describe',
+      'taro_ui_navigate',
+      CANVAS_OPS_TOOL,
+    ])
+    const withoutCanvas = createAppControlToolSelector({
+      ui: ['taro_ui_describe'],
+      api: ['api_endpoints_search'],
+    })
+    expect(withoutCanvas('在画布上加一个节点')).toEqual([])
   })
 })
 

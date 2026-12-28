@@ -5,6 +5,7 @@
 // 端内只负责注入本端族名:判断逻辑与关键词表在 @ihui/shared/utils/app-control-intent
 import {
   API_CONTROL_TOOLS as SHARED_API_CONTROL_TOOLS,
+  CANVAS_CONTROL_TOOLS,
   createAppControlToolSelector,
   lastUserContent,
 } from '@ihui/shared/utils/app-control-intent'
@@ -42,6 +43,7 @@ export { API_CONTROL_TOOLS } from '@ihui/shared/utils/app-control-intent'
 export const uiControlToolsFor = createAppControlToolSelector({
   ui: TARO_UI_CONTROL_TOOLS,
   api: SHARED_API_CONTROL_TOOLS,
+  canvas: CANVAS_CONTROL_TOOLS,
 })
 
 /**

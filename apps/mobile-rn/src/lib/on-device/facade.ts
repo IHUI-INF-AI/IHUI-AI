@@ -12,7 +12,7 @@
  */
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
-import { detectAppControlIntent } from '@ihui/shared/utils/app-control-intent'
+import { canvasToolsFor, detectAppControlIntent } from '@ihui/shared/utils/app-control-intent'
 import { probeDeviceCapability } from './device'
 import { createOnDeviceEngine } from './engine'
 import {
@@ -215,7 +215,14 @@ function peekIntentSignals(text: string): OnDeviceIntentSignals {
 
 /** ChatScreen / AI 助手聊天页 的 agentTools 入口(替换 uiControlToolsFor)。 */
 export function resolveAgentToolsFor(text: string): string[] {
-  return signalsToTools(peekIntentSignals(text))
+  const base = signalsToTools(peekIntentSignals(text))
+  const canvas = canvasToolsFor(text)
+  if (canvas.length === 0) return base
+  const merged = [...base]
+  for (const tool of canvas) {
+    if (!merged.includes(tool)) merged.push(tool)
+  }
+  return merged
 }
 
 interface OutboundPayload {

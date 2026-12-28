@@ -8,6 +8,7 @@ import type { ChatStore } from '@/stores/chat-pane-context'
 import { detectPastedUrl } from '@/hooks/use-link-preview'
 import {
   API_CONTROL_TOOLS as SHARED_API_CONTROL_TOOLS,
+  CANVAS_CONTROL_TOOLS,
   createAppControlToolSelector,
 } from '@ihui/shared/utils/app-control-intent'
 
@@ -497,6 +498,7 @@ export { API_CONTROL_TOOLS } from '@ihui/shared/utils/app-control-intent'
 export const uiControlToolsFor = createAppControlToolSelector({
   ui: WEB_UI_CONTROL_TOOLS,
   api: SHARED_API_CONTROL_TOOLS,
+  canvas: CANVAS_CONTROL_TOOLS,
 })
 
 /**
@@ -546,16 +548,10 @@ export function docReviseToolsFor(content: string): string[] {
 
 /**
  * 无限画布意图 → 携带 canvas_ops 全权限画布工具。
- * 普通页面只在消息明确提到画布时带入;画布内嵌 AI 对话节点通过 extraTools 强制携带,
- * 保证用户只说“放一张图片、把节点连起来”时模型也能直接操作当前画布。
+ * 判据已迁入共享层 @ihui/shared/utils/app-control-intent,Web/RN/小程序三端同一把尺子;
+ * 这里保留 re-export 不打断既有 import 面,画布内嵌 AI 对话节点仍通过 extraTools 强制携带。
  */
-const CANVAS_INTENT_RE =
-  /画布|无限画布|canvas|添加节点|加个节点|放一?张|放个.*(图片|视频|节点)|连起来|连线|自动排版|生成.{0,6}(图片|视频).{0,6}(画布|节点)/i
-
-export function canvasToolsFor(content: string): string[] {
-  if (!content) return []
-  return CANVAS_INTENT_RE.test(content) ? ['canvas_ops'] : []
-}
+export { canvasToolsFor } from '@ihui/shared/utils/app-control-intent'
 
 export function eduToolsFor(content: string): string[] {
   if (!content) return []

@@ -70,6 +70,12 @@ describe('端侧门面', () => {
     expect(getOnDeviceStatus().state).toBe('ready')
   })
 
+  it('画布意图零成本携带 canvas_ops', () => {
+    const tools = resolveAgentToolsFor('在画布加一个文本节点')
+    expect(tools).toContain('canvas_ops')
+    expect(fakeEngine.generate).not.toHaveBeenCalled()
+  })
+
   it('模型输出 NONE 时不带任何 agentTools', async () => {
     mockState.output = 'NONE'
     await warmIntent('今天天气怎么样')

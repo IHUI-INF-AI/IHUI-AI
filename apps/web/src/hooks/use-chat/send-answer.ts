@@ -60,6 +60,7 @@ import {
 } from '@/lib/subagent-timeline-mapper'
 import { loadBrowserWorkspaceContext } from './workspace'
 import {
+  canvasToolsFor,
   eduToolsFor,
   fileToolsFor,
   financeToolsFor,
@@ -499,12 +500,8 @@ export function createSendAnswer(
             allowMultiple: q.allowMultiple,
             ...(ext.header ? { header: ext.header } : {}),
             ...(ext.expiresAt !== undefined ? { expiresAt: ext.expiresAt } : {}),
-            ...(ext.recommendedOptionId
-              ? { recommendedOptionId: ext.recommendedOptionId }
-              : {}),
-            ...(ext.recommendedReason
-              ? { recommendedReason: ext.recommendedReason }
-              : {}),
+            ...(ext.recommendedOptionId ? { recommendedOptionId: ext.recommendedOptionId } : {}),
+            ...(ext.recommendedReason ? { recommendedReason: ext.recommendedReason } : {}),
             ...(ext.questions?.length ? { questions: ext.questions } : {}),
             assistantMessageId: assistantId,
           })
@@ -518,12 +515,8 @@ export function createSendAnswer(
               allowMultiple: q.allowMultiple,
               ...(ext.header ? { header: ext.header } : {}),
               ...(ext.expiresAt !== undefined ? { expiresAt: ext.expiresAt } : {}),
-              ...(ext.recommendedOptionId
-                ? { recommendedOptionId: ext.recommendedOptionId }
-                : {}),
-              ...(ext.recommendedReason
-                ? { recommendedReason: ext.recommendedReason }
-                : {}),
+              ...(ext.recommendedOptionId ? { recommendedOptionId: ext.recommendedOptionId } : {}),
+              ...(ext.recommendedReason ? { recommendedReason: ext.recommendedReason } : {}),
               ...(ext.questions?.length ? { questions: ext.questions } : {}),
             })
           }
@@ -707,6 +700,7 @@ export function createSendAnswer(
               ...fileToolsFor(answer),
               // G-17(2026-11-28):运营内容意图条件携带,与 sendMessage 同源同判据
               ...opsContentToolsFor(answer),
+              ...canvasToolsFor(answer),
               ...videoToolsFor(answer),
               ...financeToolsFor(answer),
               ...hrToolsFor(answer),

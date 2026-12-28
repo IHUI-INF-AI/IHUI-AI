@@ -56,6 +56,12 @@ describe('uiControlToolsFor', () => {
     expect(got).toHaveLength(TARO_UI_CONTROL_TOOLS.length + API_CONTROL_TOOLS.length)
     expect(new Set(got).size).toBe(got.length)
   })
+
+  it('画布意图 → 携带 canvas_ops,普通问答不携带', () => {
+    expect(uiControlToolsFor('在画布加一个文本节点')).toEqual(['canvas_ops'])
+    expect(uiControlToolsFor('把画布节点连起来')).toEqual(['canvas_ops'])
+    expect(uiControlToolsFor('今天天气怎么样')).toEqual([])
+  })
 })
 
 describe('resolveAgentTools - chatStream 请求体的最终取值', () => {
@@ -70,6 +76,10 @@ describe('resolveAgentTools - chatStream 请求体的最终取值', () => {
     expect(resolveAgentTools(undefined, userMsg('打开充值页面'))).toEqual([
       ...TARO_UI_CONTROL_TOOLS,
     ])
+  })
+
+  it('画布意图返回 canvas_ops', () => {
+    expect(resolveAgentTools(undefined, userMsg('把画布上的节点自动排版'))).toEqual(['canvas_ops'])
   })
 
   it('只看最后一条 user 消息,不受更早的操控语句带偏', () => {

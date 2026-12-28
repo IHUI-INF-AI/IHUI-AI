@@ -20,7 +20,11 @@ import {
   CANVAS_STYLE_NODE_TYPE,
   CANVAS_SURFACE_NODE_TYPE,
 } from './constants'
-import { CANVAS_SITE_DOMAIN_LABELS, CANVAS_SITE_STATUS_LABELS } from './site-capability'
+import {
+  CANVAS_SITE_DOMAIN_LABELS,
+  CANVAS_SITE_STATUS_LABELS,
+  canvasSiteCapabilityInfoOf,
+} from './site-capability'
 import {
   AI_PANEL_CHAT_TYPE,
   AI_PANEL_TOOL_TABS,
@@ -382,6 +386,33 @@ export function canvasSurfaceTargetOf(
     label: rawLabel || screenLabelOf(item.keywords, item.route),
     path,
     mobileOnly: !path && RN_ONLY_ROUTE_SET.has(item.route),
+  }
+}
+
+/** 全站能力节点对应的功能页面入口:Web 直接打开 path,RN 有原生屏时按 route 跳转 */
+export interface CanvasSiteCapabilityOpenTarget {
+  readonly label: string
+  readonly path: string
+  readonly route: string
+}
+
+/**
+ * 从「全站能力」节点解析功能页面入口(跨端单一真相源)。
+ * 目录里的 uiHref 就是该能力在界面里的真实入口;只接受站内相对路径(以 / 开头且非 //),
+ * 能反查到功能目录原生屏时一并带回 route,RN/小程序可原生跳转而非只能走浏览器。
+ */
+export function canvasSiteCapabilityOpenTargetOf(
+  node: CanvasNode | null | undefined,
+): CanvasSiteCapabilityOpenTarget | null {
+  if (!node || node.type !== CANVAS_SITE_CAPABILITY_NODE_TYPE) return null
+  const info = canvasSiteCapabilityInfoOf(node.data?.capability)
+  const path = typeof info?.uiHref === 'string' ? info.uiHref.trim() : ''
+  if (!path.startsWith('/') || path.startsWith('//')) return null
+  const item = FUNCTION_CATALOG.find((entry) => FUNCTION_CATALOG_WEB_PATHS[entry.route] === path)
+  return {
+    label: info?.title ?? '',
+    path,
+    route: item?.route ?? '',
   }
 }
 

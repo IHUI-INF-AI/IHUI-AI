@@ -28,7 +28,9 @@ import {
   canvasInputPortsOf,
   canvasOutputPortsOf,
   canvasSiteCapabilityContextOf,
+  canvasSiteCapabilityInvocationLabelOf,
   canvasSiteCapabilityInvocationOf,
+  canvasSiteCapabilityOpenTargetOf,
   canvasStyleContextOf,
   canvasStylePresetOfDocument,
   canvasStyleCssVars,
@@ -478,6 +480,50 @@ describe('功能界面节点打开目标解析', () => {
     ).toBeNull()
     expect(canvasSurfaceTargetOf(createCanvasNode('text', { x: 0, y: 0 }, { data: {} }))).toBeNull()
     expect(canvasSurfaceTargetOf(null)).toBeNull()
+  })
+})
+
+describe('全站能力节点功能页面入口与就绪标签', () => {
+  it('按能力目录 uiHref 解析入口,路径命中功能目录时带原生 route', () => {
+    const rewrite = createCanvasNode(
+      CANVAS_SITE_CAPABILITY_NODE_TYPE,
+      { x: 0, y: 0 },
+      { data: { capability: 'content.rewrite' } },
+    )
+    expect(canvasSiteCapabilityOpenTargetOf(rewrite)).toEqual({
+      label: '按平台改写',
+      path: '/ai-generation',
+      route: '',
+    })
+
+    const translate = createCanvasNode(
+      CANVAS_SITE_CAPABILITY_NODE_TYPE,
+      { x: 0, y: 0 },
+      { data: { capability: 'content.translate' } },
+    )
+    expect(canvasSiteCapabilityOpenTargetOf(translate)).toEqual({
+      label: '多语翻译',
+      path: '/tools',
+      route: 'Tools',
+    })
+  })
+
+  it('非全站能力节点或未知能力返回 null;就绪状态有统一中文标签', () => {
+    expect(
+      canvasSiteCapabilityOpenTargetOf(createCanvasNode('text', { x: 0, y: 0 }, { data: {} })),
+    ).toBeNull()
+    expect(
+      canvasSiteCapabilityOpenTargetOf(
+        createCanvasNode(
+          CANVAS_SITE_CAPABILITY_NODE_TYPE,
+          { x: 0, y: 0 },
+          { data: { capability: 'not.exist' } },
+        ),
+      ),
+    ).toBeNull()
+    expect(canvasSiteCapabilityInvocationLabelOf('ui-only')).toBe('仅界面可用')
+    expect(canvasSiteCapabilityInvocationLabelOf('missing-args')).toBe('需补全参数')
+    expect(canvasSiteCapabilityInvocationLabelOf('ready')).toBe('可调用')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
