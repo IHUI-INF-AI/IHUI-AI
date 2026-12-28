@@ -4,6 +4,7 @@
 
 package __PACKAGE__.push
 
+import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
@@ -33,7 +34,11 @@ class SdkConsentGateModule(reactContext: ReactApplicationContext) : ReactContext
   @ReactMethod
   fun activate(promise: Promise) {
     if (!activated.compareAndSet(false, true)) {
-      promise.resolve(mapOf("ok" to true, "alreadyActivated" to true, "errors" to emptyList<String>()))
+      val repeated = Arguments.createMap()
+      repeated.putBoolean("ok", true)
+      repeated.putBoolean("alreadyActivated", true)
+      repeated.putArray("errors", Arguments.createArray())
+      promise.resolve(repeated)
       return
     }
     val ctx = reactApplicationContext.applicationContext
@@ -60,7 +65,14 @@ class SdkConsentGateModule(reactContext: ReactApplicationContext) : ReactContext
     } catch (t: Throwable) {
       errors.add("mlkit:" + t.javaClass.simpleName + ":" + (t.message ?: ""))
     }
-    promise.resolve(mapOf("ok" to errors.isEmpty(), "errors" to errors.toList()))
+    // React Native 旧架构的 Promise.resolve 只认 WritableMap,直接传 Kotlin Map 会被
+    // "Cannot convert argument of type class java.util.LinkedHashMap" 拒绝(真机实测)。
+    val result = Arguments.createMap()
+    result.putBoolean("ok", errors.isEmpty())
+    val errorArray = Arguments.createArray()
+    for (e in errors) errorArray.pushString(e)
+    result.putArray("errors", errorArray)
+    promise.resolve(result)
   }
 
   companion object {
