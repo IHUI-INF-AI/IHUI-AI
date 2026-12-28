@@ -40,6 +40,7 @@ import {
   removeBitableRecords,
   removeBitableTable,
   removeBitableView,
+  retryBitableAutomationLog,
   runBitableScheduledAutomations,
   runBitableScheduledRule,
   serializeBitable,
@@ -1458,6 +1459,144 @@ describe('bitable-model 多维表格文件模型', () => {
     const repaired = parseBitable(JSON.stringify(raw))
     expect(repaired.tables[0]!.automations![0]!.scheduleInterval).toBe('daily')
     expect(bitableAutomationScheduleInterval({ scheduleInterval: undefined })).toBe('daily')
+  })
+
+  it('自动化失败记录与重试：关联目标失效不写入字段，修复后可重试成功并累计次数', () => {
+    let doc = createBitableDoc('失败重试')
+    const tableId = doc.tables[0]!.id
+    const mainTitle = doc.tables[0]!.fields.find((field) => field.name === '任务名称')!
+    doc = addBitableTable(doc, '客户档案')
+    const customerId = doc.tables[1]!.id
+    const customerTitle = doc.tables[1]!.fields.find((field) => field.name === '任务名称')!
+    doc = addBitableRecord(doc, customerId)
+    const customerA = doc.tables[1]!.records[0]!.id
+    doc = updateBitableCell(doc, customerId, customerA, customerTitle.id, '客户甲')
+    doc = addBitableRecord(doc, customerId)
+    const customerB = doc.tables[1]!.records[1]!.id
+    doc = updateBitableCell(doc, customerId, customerB, customerTitle.id, '客户乙')
+    doc = removeBitableRecord(doc, customerId, customerB)
+    doc = addBitableField(doc, tableId, '关联客户', 'link', [], '', customerId)
+    const linkField = doc.tables[0]!.fields.find((field) => field.name === '关联客户')!
+    doc = addBitableAutomation(doc, tableId, {
+      name: '自动关联客户',
+      triggerFieldId: mainTitle.id,
+      triggerOperator: 'is_not_empty',
+      actionFieldId: linkField.id,
+      actionValue: customerB,
+    })
+    const rule = doc.tables[0]!.automations![0]!
+    doc = addBitableRecord(doc, tableId)
+    const orderId = doc.tables[0]!.records[0]!.id
+    doc = updateBitableCell(doc, tableId, orderId, mainTitle.id, '订单A')
+
+    expect(doc.tables[0]!.records[0]!.cells[linkField.id]).toBe('')
+    expect(doc.tables[0]!.automationLogs).toHaveLength(1)
+    const failed = doc.tables[0]!.automationLogs![0]!
+    expect(failed).toMatchObject({
+      ruleId: rule.id,
+      ruleName: '自动关联客户',
+      recordId: orderId,
+      status: 'failed',
+      changes: [],
+    })
+    expect(failed.error).toContain('关联目标记录不存在')
+    expect(failed.attempts).toBeUndefined()
+
+    // 未修复规则直接重试：仍失败，累计为第 2 次执行。
+    const retryAt = new Date('2026-12-28T03:00:00.000Z')
+    const stillFailed = retryBitableAutomationLog(doc, tableId, failed.id, retryAt)
+    expect(stillFailed.tables[0]!.records[0]!.cells[linkField.id]).toBe('')
+    expect(stillFailed.tables[0]!.automationLogs).toHaveLength(1)
+    expect(stillFailed.tables[0]!.automationLogs![0]).toMatchObject({
+      id: failed.id,
+      status: 'failed',
+      attempts: 2,
+      at: retryAt.toISOString(),
+    })
+    expect(stillFailed.tables[0]!.automationLogs![0]!.error).toContain('关联目标记录不存在')
+
+    // 失败记录可持久化并在刷新后继续重试。
+    const persisted = parseBitable(serializeBitable(stillFailed))
+    expect(persisted.tables[0]!.automationLogs![0]).toMatchObject({
+      id: failed.id,
+      status: 'failed',
+      attempts: 2,
+    })
+    expect(persisted.tables[0]!.automationLogs![0]!.error).toContain('关联目标记录不存在')
+
+    // 修复动作值为存在的客户甲后重试：写入关联字段，失败记录转为成功记录。
+    const fixed = updateBitableAutomation(persisted, tableId, rule.id, { actionValue: customerA })
+    const successAt = new Date('2026-12-28T03:05:00.000Z')
+    const retried = retryBitableAutomationLog(fixed, tableId, failed.id, successAt)
+    expect(retried.tables[0]!.records[0]!.cells[linkField.id]).toBe(customerA)
+    expect(retried.tables[0]!.automationLogs).toHaveLength(1)
+    const successLog = retried.tables[0]!.automationLogs![0]!
+    expect(successLog).toMatchObject({
+      id: failed.id,
+      ruleId: rule.id,
+      recordId: orderId,
+      event: 'updated',
+      attempts: 3,
+      at: successAt.toISOString(),
+      changes: [{ fieldId: linkField.id, value: customerA }],
+    })
+    expect(successLog.status).toBeUndefined()
+    expect(successLog.error).toBeUndefined()
+    expect(retryBitableAutomationLog(retried, tableId, failed.id, successAt)).toBe(retried)
+    expect(parseBitable(serializeBitable(retried)).tables[0]!.automationLogs![0]!.attempts).toBe(3)
+  })
+
+  it('自动化动作值校验：数字与日期无效时记录失败原因，修复后可重试成功', () => {
+    let doc = createBitableDoc('动作值校验')
+    const tableId = doc.tables[0]!.id
+    const titleField = doc.tables[0]!.fields.find((field) => field.name === '任务名称')!
+    doc = addBitableField(doc, tableId, '预算', 'number')
+    doc = addBitableField(doc, tableId, '开始日期', 'date')
+    const numberField = doc.tables[0]!.fields.find((field) => field.name === '预算')!
+    const dateField = doc.tables[0]!.fields.find((field) => field.name === '开始日期')!
+    doc = addBitableAutomation(doc, tableId, {
+      name: '格式检查',
+      triggerFieldId: titleField.id,
+      triggerOperator: 'is_not_empty',
+      actionFieldId: numberField.id,
+      actionValue: 'abc',
+    })
+    doc = addBitableAutomation(doc, tableId, {
+      name: '日期检查',
+      triggerFieldId: titleField.id,
+      triggerOperator: 'is_not_empty',
+      actionFieldId: dateField.id,
+      actionValue: '2026-13-40',
+    })
+    const numberRule = doc.tables[0]!.automations![0]!
+    const dateRule = doc.tables[0]!.automations![1]!
+    doc = addBitableRecord(doc, tableId)
+    const recordId = doc.tables[0]!.records[0]!.id
+    doc = updateBitableCell(doc, tableId, recordId, titleField.id, '订单A')
+    expect(doc.tables[0]!.records[0]!.cells[numberField.id]).toBe('')
+    expect(doc.tables[0]!.records[0]!.cells[dateField.id]).toBe('')
+    expect(doc.tables[0]!.automationLogs).toHaveLength(2)
+    expect(doc.tables[0]!.automationLogs!.every((entry) => entry.status === 'failed')).toBe(true)
+    expect(doc.tables[0]!.automationLogs![0]!.error).toContain('数字格式无效')
+    expect(doc.tables[0]!.automationLogs![1]!.error).toContain('日期格式无效')
+
+    let fixed = updateBitableAutomation(doc, tableId, numberRule.id, { actionValue: '88' })
+    fixed = updateBitableAutomation(fixed, tableId, dateRule.id, { actionValue: '2026-12-28' })
+    const retriedNumber = retryBitableAutomationLog(
+      fixed,
+      tableId,
+      doc.tables[0]!.automationLogs![0]!.id,
+    )
+    expect(retriedNumber.tables[0]!.records[0]!.cells[numberField.id]).toBe('88')
+    const retriedBoth = retryBitableAutomationLog(
+      retriedNumber,
+      tableId,
+      doc.tables[0]!.automationLogs![1]!.id,
+    )
+    expect(retriedBoth.tables[0]!.records[0]!.cells[dateField.id]).toBe('2026-12-28')
+    expect(retriedBoth.tables[0]!.automationLogs!.every((entry) => entry.status === undefined)).toBe(
+      true,
+    )
   })
 
   it('查找引用与汇总统计字段：跟随关联记录计算、支持聚合、查询导出与持久化清理', () => {

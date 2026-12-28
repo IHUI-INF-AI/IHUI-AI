@@ -65,6 +65,7 @@ import {
   removeBitableTable,
   removeBitableView,
   renameBitableTable,
+  retryBitableAutomationLog,
   runBitableScheduledAutomations,
   runBitableScheduledRule,
   sanitizeBitableFormConfig,
@@ -2549,18 +2550,21 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                   const recordLabel = record
                     ? bitableRecordTitle(table, record, doc) || t('bitableUntitledRecord')
                     : t('bitableAutomationLogDeletedRecord')
-                  const changesLabel = entry.changes
-                    .map((change) => {
-                      const changeField = table.fields.find((field) => field.id === change.fieldId)
-                      const fieldName = changeField?.name ?? t('bitableAutomationLogDeletedField')
-                      const value =
-                        changeField?.type === 'link'
-                          ? bitableLinkLabel(doc, changeField, change.value) ||
-                            t('bitableLinkUnlinked')
-                          : change.value
-                      return `${fieldName} → ${value}`
-                    })
-                    .join(' · ')
+                  const failed = entry.status === 'failed'
+                  const changesLabel = failed
+                    ? (entry.error ?? t('bitableAutomationLogFailed'))
+                    : entry.changes
+                        .map((change) => {
+                          const changeField = table.fields.find((field) => field.id === change.fieldId)
+                          const fieldName = changeField?.name ?? t('bitableAutomationLogDeletedField')
+                          const value =
+                            changeField?.type === 'link'
+                              ? bitableLinkLabel(doc, changeField, change.value) ||
+                                t('bitableLinkUnlinked')
+                              : change.value
+                          return `${fieldName} → ${value}`
+                        })
+                        .join(' · ')
                   return (
                     <div
                       key={entry.id}
@@ -2570,16 +2574,42 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-medium text-foreground">{ruleLabel}</span>
                         <span className="text-muted-foreground">{recordLabel}</span>
+                        {failed ? (
+                          <span className="rounded bg-destructive/10 px-1 text-destructive">
+                            {t('bitableAutomationLogFailed')}
+                          </span>
+                        ) : null}
                         {entry.event === 'scheduled' ? (
                           <span className="rounded bg-muted px-1 text-muted-foreground">
                             {t('bitableAutomationEventScheduled')}
                           </span>
                         ) : null}
+                        {(entry.attempts ?? 1) > 1 ? (
+                          <span className="text-muted-foreground">
+                            {t('bitableAutomationLogAttempts', { count: entry.attempts ?? 1 })}
+                          </span>
+                        ) : null}
+                        {failed ? (
+                          <Button
+                            variant="outline"
+                            size="xs"
+                            data-testid={`bitable-automation-log-retry-${logIndex}`}
+                            onClick={() =>
+                              patch((current) =>
+                                retryBitableAutomationLog(current, table.id, entry.id),
+                              )
+                            }
+                          >
+                            {t('bitableAutomationRetry')}
+                          </Button>
+                        ) : null}
                         <span className="ml-auto text-muted-foreground">
                           {formatAutomationLogTime(entry.at)}
                         </span>
                       </div>
-                      <div className="text-muted-foreground">{changesLabel}</div>
+                      <div className={cn('text-muted-foreground', failed && 'text-destructive')}>
+                        {changesLabel}
+                      </div>
                     </div>
                   )
                 })}
