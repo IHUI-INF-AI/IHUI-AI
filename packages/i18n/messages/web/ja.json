@@ -24736,6 +24736,8 @@
       "bitablePermissionBlockAddRecord": "レコードの追加を禁止",
       "bitableCopyRecordText": "レコード内容をコピー",
       "bitableRecordCopied": "レコード内容をコピーしました",
+      "bitableCopyRecordLink": "レコードリンクをコピー",
+      "bitableRecordLinkCopied": "レコードリンクをコピーしました",
       "bitableViewForm": "フォームビュー",
       "bitableFormDefaultTitle": "情報収集",
       "bitableFormSubmit": "送信",

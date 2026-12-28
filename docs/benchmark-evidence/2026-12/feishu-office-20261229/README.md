@@ -9,7 +9,7 @@
 目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
 边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
 
-## 零、落地总览（2026-12-29 共 16 轮，全部已入 origin/main）
+## 零、落地总览（2026-12-29 共 17 轮，全部已入 origin/main）
 
 | 轮次 | 主题 | 提交 |
 |---|---|---|
@@ -27,6 +27,7 @@
 | 14 | 对外分享落地页（服务端直出 HTML + 密码表单） | 见下方第十四轮 |
 | 15 | 多维表格单记录分享第一刀（复制记录内容到剪贴板） | 见下方第十五轮 |
 | 16 | 记录级公开链接 API 侧（落地页 `?record=` 展示记录字段） | 见下方第十六轮 |
+| 17 | 记录级公开链接 UI 入口（网格行内「复制记录链接」） | 见下方第十七轮 |
 
 ### 剩余未做（按建议顺序）
 
@@ -76,7 +77,7 @@
 | 2 | 幻灯片「保持对象宽高比」 | `LarkCCM_Slides_KeepObjectAspectRatio_Text` | **已补**（第一轮文本块；第三轮扩到形状与图片） | 已做 |
 | 3 | 电子表格「迷你图 Sparkline」 | `LarkCCM_Sheets_Sparkline_*`（6 键；Insert > Sparkline） | **第二轮已补**（折线/柱形/盈亏三型 + 写回 x14 扩展） | 已做 |
 | 4 | 多维表格「高级权限」 | `Bitable_AdvancedPermission`（13 键） | **第八轮第一刀**：`BitableDoc.permissions`（启用开关 + `readOnlyFieldIds`）→ 启用后只读字段：界面只读 + 批量编辑过滤 + 模型层 `updateBitableCell` 拒绝写入；**第九轮第二刀**：`blockExport` 禁止导出 CSV（导出按钮禁用 + `exportCsv` 兜底）；**第十轮第三刀**：`blockRecordCopy` 禁止复制记录（单条/批量复制入口禁用 + 处理器兜底）；**第十一轮第四刀**：`blockRecordDelete` 禁止删除记录（单条/批量删除入口禁用 + 处理器兜底）；**第十二轮第五刀**：`blockAddRecord` 禁止新增记录（新增记录按钮 / 导入 CSV 入口禁用 + 处理器兜底）；角色/行级/分享范围等未做 | 部分已做 |
-| 5 | 文档/记录「分享」体系（对外分享、自定义密码） | `LarkCCM_CM_CustomPassword`（18）、`ExSharing`（11）、`SharePanel`、`ShareSingleRecord` | **第四轮已补第一刀**：文件查看器「分享」按钮 → 复用 `/api/files/:id/share` 生成只读链接 + 新增 `/api/files/shared/:token/download` 公开下载；**第五轮已补分享管理**：`GET /api/files/:id/shares` + 文件查看器右上「分享」打开管理面板（列表 / 新建 / 复制 / 撤销）；**第六轮已补分享设置**：新建时可选「仅查看 / 可编辑」与有效期（永久 / 1 天 / 7 天 / 30 天，沿用 `expiresAt`），列表显示有效期；**第十三轮已补自定义密码**：`file_shares.password_hash` 迁移 + 创建分享可设访问密码（4~64 位，随机盐 sha256）+ 公开下载端点校验（`?pwd=` 或 `x-share-password` 头，失败 401），分享面板可填密码、列表显示「需密码」；**第十四轮已补对外分享落地页**：`GET /api/files/shared/:token/page` 服务端直出 HTML（文件名/大小/有效期 + 下载按钮，设密分享先出密码表单，错误提示重试），分享面板复制的链接改为落地页；**第十五轮已补单记录分享第一刀**：记录行内「复制记录内容」按钮（按字段名: 值复制到剪贴板，受「禁止复制记录」权限约束）；**第十六轮已补记录级公开链接（API 侧）**：落地页 `?record=<id>` 对 `.ibase` 文件展示该记录字段行；记录链接 UI 入口未做 | 部分已做 |
+| 5 | 文档/记录「分享」体系（对外分享、自定义密码） | `LarkCCM_CM_CustomPassword`（18）、`ExSharing`（11）、`SharePanel`、`ShareSingleRecord` | **第四轮已补第一刀**：文件查看器「分享」按钮 → 复用 `/api/files/:id/share` 生成只读链接 + 新增 `/api/files/shared/:token/download` 公开下载；**第五轮已补分享管理**：`GET /api/files/:id/shares` + 文件查看器右上「分享」打开管理面板（列表 / 新建 / 复制 / 撤销）；**第六轮已补分享设置**：新建时可选「仅查看 / 可编辑」与有效期（永久 / 1 天 / 7 天 / 30 天，沿用 `expiresAt`），列表显示有效期；**第十三轮已补自定义密码**：`file_shares.password_hash` 迁移 + 创建分享可设访问密码（4~64 位，随机盐 sha256）+ 公开下载端点校验（`?pwd=` 或 `x-share-password` 头，失败 401），分享面板可填密码、列表显示「需密码」；**第十四轮已补对外分享落地页**：`GET /api/files/shared/:token/page` 服务端直出 HTML（文件名/大小/有效期 + 下载按钮，设密分享先出密码表单，错误提示重试），分享面板复制的链接改为落地页；**第十五轮已补单记录分享第一刀**：记录行内「复制记录内容」按钮（按字段名: 值复制到剪贴板，受「禁止复制记录」权限约束）；**第十六轮已补记录级公开链接（API 侧）**：落地页 `?record=<id>` 对 `.ibase` 文件展示该记录字段行；**第十七轮已补 UI 入口**：`.ibase` 编辑网格行内新增「复制记录链接」按钮（复用文件分享 token 拼 `?record=`） | 已做（记录级） |
 | 6 | 知识库 Wiki（权限/存储/移动/回收站/主页模板） | `LarkCCM_Wiki_*`（116 键） | 有 knowledge-base 文章库，形态不同（不是文档树） | P1 |
 | 7 | 多维表格「订阅记录」 | `Bitable_SubscribeRecords`（3 键） | 无 | P2 |
 | 8 | 多维表格「机器人 / 插件」 | `Bitable_ChatBot`（4 键）、`MiniAppsInBase`（2 键） | 无 | P2 |
@@ -213,6 +214,13 @@
 - 测试：`apps/api/src/utils/__tests__/share-page.test.ts` 新增第 4 例（字段行转义 + 保留下载入口），4/4 通过
 - 检查：eslint 0 error
 - 未做：Web 端「复制记录链接」按钮（需把 fileId 传进网格并调 `/api/files/:id/share` 拿 token）
+
+### 第十七轮落地（2026-12-29 续）：记录级公开链接 UI 入口
+
+- `apps/web/src/components/media/bitable-grid.tsx`：`BitableGridProps` 新增可选 `fileId`；行操作列新增「复制记录链接」按钮（`data-testid="bitable-record-link-{n}"`，Link2 图标，仅提供 fileId 时显示）；点击调 `POST /api/files/:id/share` 拿 shareToken → 拼 `${origin}/api/files/shared/{token}/page?record={recordId}` 写剪贴板 → 页脚提示「已复制记录链接」；失败静默
+- `apps/web/src/components/media/bitable-edit-panel.tsx`：`<BitableGrid ... fileId={collabFileId} />`
+- 五语 i18n 的 `docs.projectFiles` 新增 2 键：`bitableCopyRecordLink`、`bitableRecordLinkCopied`
+- 检查：eslint 本轮新代码 0 error（`bitable-grid.tsx:707` 的 `!=` 与 `bitable-edit-panel.tsx:158` 的 static-element 均为 HEAD 存量行）
 
 ## 七、复现方式
 

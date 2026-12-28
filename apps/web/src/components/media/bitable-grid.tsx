@@ -14,6 +14,7 @@ import {
   ChevronRight,
   Copy,
   Download,
+  Link2,
   Minus,
   Pencil,
   Plus,
@@ -27,6 +28,7 @@ import { Button, Input, NativeSelect, SearchInput, Textarea } from '@ihui/ui-rea
 import { CHART_PALETTE } from '@ihui/design-tokens'
 import { Eye } from '@/components/icons/lucide-safe'
 import { Tooltip } from '@/components/feedback'
+import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import {
   addBitableAutomation,
@@ -134,6 +136,8 @@ interface BitableGridProps {
   readonly doc: BitableDoc
   readonly editable?: boolean
   readonly onChange?: (updater: (doc: BitableDoc) => BitableDoc) => void
+  /** 工作区文件 id：提供后可生成记录级分享链接（复用文件分享 token）。 */
+  readonly fileId?: string
   readonly className?: string
 }
 
@@ -207,7 +211,7 @@ const CONDITIONAL_STYLE_CLASSES: Record<BitableConditionalStyle, string> = {
  * 多维表格网格（预览与编辑共用同一渲染）。
  * 预览态只读展示；编辑态提供数据表/字段/记录增删改，保存由外层编辑面板负责。
  */
-export function BitableGrid({ doc, editable = false, onChange, className }: BitableGridProps) {
+export function BitableGrid({ doc, editable = false, onChange, className, fileId }: BitableGridProps) {
   const t = useTranslations('docs.projectFiles')
   const [activeTableId, setActiveTableId] = React.useState(doc.tables[0]?.id ?? '')
   const [activeViewId, setActiveViewId] = React.useState('')
@@ -511,6 +515,24 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
         window.setTimeout(() => setRecordCopyHint(''), 1500)
       })
       .catch(() => undefined)
+  }
+
+  const copyRecordLink = async (record: BitableRecord): Promise<void> => {
+    if (!fileId) return
+    try {
+      const result = await fetchApi<{ share?: { shareToken?: string } }>(
+        `/api/files/${encodeURIComponent(fileId)}/share`,
+        { method: 'POST', body: JSON.stringify({ permissions: 'view' }) },
+      )
+      const token = result.success ? result.data?.share?.shareToken : undefined
+      if (!token || typeof navigator === 'undefined' || !navigator.clipboard) return
+      const link = `${window.location.origin}/api/files/shared/${encodeURIComponent(token)}/page?record=${encodeURIComponent(record.id)}`
+      await navigator.clipboard.writeText(link)
+      setRecordCopyHint(t('bitableRecordLinkCopied'))
+      window.setTimeout(() => setRecordCopyHint(''), 1500)
+    } catch {
+      // 静默失败：无网络/无剪贴板权限时不阻塞表格操作
+    }
   }
 
   const duplicateSelectedRecords = (): void => {
@@ -4702,6 +4724,19 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                                 <Share2 className="h-3.5 w-3.5" />
                               </Button>
                             </Tooltip>
+                            {fileId ? (
+                              <Tooltip content={t('bitableCopyRecordLink')}>
+                                <Button
+                                  variant="ghost"
+                                  size="icon-2xs"
+                                  data-testid={`bitable-record-link-${globalIndex + 1}`}
+                                  aria-label={`${t('bitableCopyRecordLink')} ${globalIndex + 1}`}
+                                  onClick={() => void copyRecordLink(record)}
+                                >
+                                  <Link2 className="h-3.5 w-3.5" />
+                                </Button>
+                              </Tooltip>
+                            ) : null}
                             <Tooltip content={t('bitableDuplicateRecord')}>
                             <Button
                               variant="ghost"
