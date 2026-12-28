@@ -57,6 +57,7 @@ vi.mock('../../plugins/ws-helpers.js', () => ({
   sendWsJson: vi.fn((socket: { send(data: string): void }, obj: unknown) => {
     socket.send(JSON.stringify(obj))
   }),
+  touchActivity: vi.fn(),
   wsAuth: vi.fn(async (_socket: unknown, token?: string) =>
     token === 'token-a' ? 'server-user-a' : null,
   ),
@@ -135,7 +136,7 @@ async function connect(app: FastifyInstance, url: string): Promise<Conn> {
       while (!predicate(frames) && Date.now() < deadline) {
         await new Promise((r) => setTimeout(r, 20))
       }
-      if (!predicate(frames)) throw new Error('等待 WS 帧超时')
+      if (!predicate(frames)) throw new Error('等待 WS 帧超时: ' + frames.join(' | '))
       return frames
     },
   }
