@@ -1467,7 +1467,7 @@ export function PptxPreview({
                       )}
                     </div>
                   </div>
-                  <aside className="flex w-[320px] shrink-0 flex-col gap-3 overflow-auto rounded-lg border border-white/15 bg-white/5 p-4">
+                  <aside className="flex w-[min(20rem,54%)] min-w-0 shrink-0 flex-col gap-3 overflow-auto rounded-lg border border-white/15 bg-white/5 p-4">
                     <div className="flex items-center justify-between gap-2">
                       <span
                         data-testid="pptx-presenter-counter"
