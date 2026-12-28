@@ -106,13 +106,19 @@ export function MasterScreen() {
   // Web 侧是常驻侧栏采集当前页，RN 侧是全屏页从某页跳进来 —— 都是"总管现在看的是哪一页"。
   const persona = useMasterPersona(request)
   const [tierModelChoices, setTierModelChoices] = useState<MasterTierModelChoice[]>([])
+  const tierModelsLoadingRef = useRef(false)
   const loadTierModelChoices = useCallback(() => {
+    if (tierModelsLoadingRef.current) return
+    tierModelsLoadingRef.current = true
     void fetchChatModels()
       .then((res) => {
         const seen = new Set<string>()
         const choices: MasterTierModelChoice[] = []
         for (const item of buildRnModelPickerItems(res?.models ?? [], 'ops')) {
-          if (item.locked || item.healthReason) continue
+          const healthReason = (item.healthReason ?? '').trim()
+          const blockingHealth =
+            healthReason === 'quota' || healthReason === 'auth' || healthReason === 'model_missing'
+          if (item.locked || blockingHealth) continue
           if (item.category && item.category !== 'chat' && item.category !== 'vision') continue
           if (!item.id || seen.has(item.id)) continue
           seen.add(item.id)
@@ -121,6 +127,9 @@ export function MasterScreen() {
         setTierModelChoices(choices)
       })
       .catch(() => {})
+      .finally(() => {
+        tierModelsLoadingRef.current = false
+      })
   }, [])
   const masterName = persona.displayName?.trim() || t('masterOrg.masterName')
   const chatPageContext = useMemo(
