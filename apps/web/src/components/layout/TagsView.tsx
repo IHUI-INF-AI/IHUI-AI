@@ -121,7 +121,7 @@ function duplicateTagSuffixes(tags: readonly TagItem[]): Map<string, string> {
           .filter(Boolean)
           .map(safeDecodeURIComponent)
           .filter(Boolean),
-        ...queryIdentityValuesOf(tag.path),
+        ...queryIdentityValuesOf(tag.path, tag.query),
       ],
     }))
     const maxSegments = Math.max(0, ...items.map((item) => item.segments.length))
@@ -818,12 +818,13 @@ export function TagsView() {
     }
   }, [confirmClose])
 
-  // Feature 4: HTML5 拖拽排序(active 标签不可拖,避免误移走当前页)
+  // Feature 4: HTML5 拖拽排序（所有路由标签都可拖动：含当前页与固定页；
+  // 固定标签只能在固定区内排序，普通标签不能拖进固定区，避免当前页/固定区出现“拖不动”的假功能）
   const [dragIndex, setDragIndex] = React.useState<number | null>(null)
   const [overIndex, setOverIndex] = React.useState<number | null>(null)
   const onDragStart = (e: React.DragEvent, index: number) => {
     const tag = tags[index]
-    if (!tag || tag.path === activePath || pinnedPaths.has(tag.path)) {
+    if (!tag) {
       e.preventDefault()
       return
     }
@@ -948,19 +949,16 @@ export function TagsView() {
               // 浏览器页签激活时,路由页签一律不显示为激活态(同一时刻只有一个"当前")
               const active = tag.path === activePath && !browserActive
               const isPinned = pinnedPaths.has(tag.path)
-              // pinned 标签不可拖拽(Chrome 风格,位置固定在 pinned 区)
-              const draggable = !active && !isPinned
               const isOver = overIndex === index && dragIndex !== null
               const isDirty = dirtyPaths.has(tag.path)
               return (
-                // 标签布局(2026-08-14 修正:加入路由图标,pl-8 → pl-2.5):
-                // - [icon] [text] [X close] 三段式布局,图标在前(对齐 Chrome 标签页 favicon)
-                // - pinned 标签:Pin 图标替代路由图标(图钉 = 固定状态指示)
+                // 标签布局(纯文字,2026-12-09 起不再显示图标):
+                // - [text] [X close],左侧 pl-2.5 与关闭按钮右侧占位对齐
                 <Link
                   key={tag.path}
                   href={buildHref(tag)}
                   aria-current={active ? 'page' : undefined}
-                  draggable={draggable}
+                  draggable
                   onDragStart={(e) => onDragStart(e, index)}
                   onDragOver={(e) => onDragOver(e, index)}
                   onDrop={(e) => onDrop(e, index)}
@@ -998,13 +996,14 @@ export function TagsView() {
                     //   → 改用 bg-accent text-accent-foreground(与 sidebar/GlobalTopBar 全局选中态一致,
                     //     对比度足够,浅深模式都清晰可辨)+ font-medium
                     // - 拖拽视觉简化:目标位 + 源项共用 opacity-50,无 border-dashed 残留
-                    // - pl-2.5 (10px) + 图标 (14px) + gap-1 (4px) = 28px 文字到左边缘
-                    //   pl-8 → pl-2.5:原 pl-8 为与关闭按钮对称的空白,现改为图标填充左侧空间
+                    // - 标签纯文字(2026-12-09 移除图标)后不再保留 32px 图标槽的 pl-8:
+                    //   左侧 pl-2.5(10px) + 标题 + 右侧关闭按钮,与工作区会话标签条同口径;
+                    //   原 pl-8 白占 22px 会把「标题 · 实例后缀」提前挤成省略号。
                     // 2026-10-12:行盒为容纳 outline 外描边扩容到 44px(见行首注释),TOPBAR_BTN_BASE
                     //   的 h-full 会把标签跟着拉成 44px(比窗口按钮/搜索/Plus 的 36px 高 8px),
                     //   故用 h-9 显式锁回 36px(twMerge 后写覆盖前写)。
                     TOPBAR_BTN_BASE,
-                    'group relative h-9 min-w-0 max-w-[200px] cursor-pointer gap-1 pl-8 pr-1 text-label',
+                    'group relative h-9 min-w-0 max-w-[200px] cursor-pointer gap-1 pl-2.5 pr-1 text-label',
                     active
                       ? // active(当前显示页面):外描边突出当前页,不占元素内部空间。
                         //   2026-08-13 用户反馈:pure black/white 太突兀,定稿 outline-2 outline-line-container(主题灰)。
@@ -1027,7 +1026,7 @@ export function TagsView() {
                     // 拖拽中视觉简化:isOver 给 placeholder 半透明,源项半透明
                     dragIndex !== null && isOver && 'opacity-50',
                     dragIndex === index && 'opacity-40',
-                    draggable && 'cursor-grab active:cursor-grabbing',
+                    'cursor-grab active:cursor-grabbing',
                   )}
                 >
                   {/* 标签纯文字(2026-12-09 用户定案):不再显示 Pin 图钉或路由图标,只保留文字。 */}
@@ -1095,7 +1094,7 @@ export function TagsView() {
                   }}
                   className={cn(
                     TOPBAR_BTN_BASE,
-                    'group relative h-9 min-w-0 max-w-[200px] cursor-pointer gap-1 pl-8 pr-1 text-label',
+                    'group relative h-9 min-w-0 max-w-[200px] cursor-pointer gap-1 pl-2.5 pr-1 text-label',
                     browserActive
                       ? 'bg-card font-medium text-foreground hover:bg-card outline outline-2 outline-line-container'
                       : 'bg-tag-inactive-bg text-muted-foreground hover:text-foreground',

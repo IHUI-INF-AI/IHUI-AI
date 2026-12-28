@@ -602,6 +602,29 @@ describe('查询态标签与入口别名统一（2026-12-28 深挖修复）', ()
     expect(canonicalTagPath('/resources/edit', { id: 'abc' })).toBe('/resources/edit?id=abc')
   })
 
+  it('pathname 自带查询串与显式 query 合并：显式 query 非空时不丢 pathname 里的身份/查询态参数', () => {
+    expect(resolvePathLabelSpec('/following?tab=followers', {})).toEqual({
+      ns: 'nav',
+      key: 'userFans',
+    })
+    expect(resolvePathLabelSpec('/following?tab=followers', { utm: '1' })).toEqual({
+      ns: 'nav',
+      key: 'userFans',
+    })
+    expect(canonicalTagPath('/following?tab=followers', {})).toBe('/following?tab=followers')
+    expect(canonicalTagPath('/subagents/detail?id=42', { from: 'list' })).toBe(
+      '/subagents/detail?id=42',
+    )
+    expect(queryIdentityValuesOf('/subagents/detail?id=42', { from: 'list' })).toEqual(['42'])
+    // 显式 query 与 pathname 内嵌查询同名时以显式值为准。
+    expect(canonicalTagPath('/subagents/detail?id=42', { id: '43' })).toBe(
+      '/subagents/detail?id=43',
+    )
+    expect(
+      resolvePathLabelSpec('/following?tab=followers', new URLSearchParams('tab=following')),
+    ).toEqual({ ns: 'nav', key: 'following' })
+  })
+
   it('已登记的详情/编辑实例页路径都有标签规格且实例 key 与基础页标签规格一致', () => {
     const identityCases: [string, string, string][] = [
       ['/subagents/detail', 'id', '42'],
@@ -616,6 +639,7 @@ describe('查询态标签与入口别名统一（2026-12-28 深挖修复）', ()
       ['/admin/edu/teacher/detail', 'id', 't-1'],
       ['/admin/edu/student/detail', 'id', 's-1'],
       ['/admin/ticket-reply', 'ticketId', 'ticket-1'],
+      ['/admin/gen-ui/ai', 'spec', 'spec-1'],
       ['/admin/gen-ui/preview', 'spec', 'spec-1'],
     ]
     for (const [path, key, value] of identityCases) {

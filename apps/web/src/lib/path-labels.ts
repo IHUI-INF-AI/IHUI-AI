@@ -806,13 +806,29 @@ const QUERY_IDENTITY_KEYS: Readonly<Record<string, readonly string[]>> = {
   '/admin/edu/teacher/detail': ['id'],
   '/admin/edu/student/detail': ['id'],
   '/admin/ticket-reply': ['ticketId'],
+  '/admin/gen-ui/ai': ['spec'],
   '/admin/gen-ui/preview': ['spec'],
 }
 
+/**
+ * pathname 自带查询串与调用方显式传入的 query 合并：显式 query 优先，但不得把
+ * pathname 里的参数整体丢掉（如 `resolvePathLabelSpec('/following?tab=followers', {})`
+ * 或 `queryIdentityValuesOf('/subagents/detail?id=42', { from: 'list' })`）。
+ */
 function effectiveQueryOf(pathname: string, query?: PathLabelQuery): PathLabelQuery | undefined {
-  if (query) return query
   const queryIndex = pathname.indexOf('?')
-  return queryIndex >= 0 ? new URLSearchParams(pathname.slice(queryIndex + 1)) : undefined
+  const embedded = queryIndex >= 0 ? new URLSearchParams(pathname.slice(queryIndex + 1)) : null
+  if (!embedded) return query ?? undefined
+  if (!query) return embedded
+  const merged = new URLSearchParams(embedded)
+  if (query instanceof URLSearchParams) {
+    query.forEach((value, key) => merged.set(key, value))
+  } else {
+    for (const [key, value] of Object.entries(query)) {
+      if (typeof value === 'string') merged.set(key, value)
+    }
+  }
+  return merged
 }
 
 function queryIdentityParamsOf(pathOnly: string, query?: PathLabelQuery): string | null {
@@ -889,8 +905,7 @@ function findQueryPathLabelEntry(
   if (!pathname) return null
   const queryIndex = pathname.indexOf('?')
   const pathnameOnly = normalizePathname(queryIndex >= 0 ? pathname.slice(0, queryIndex) : pathname)
-  const effectiveQuery: PathLabelQuery =
-    query ?? (queryIndex >= 0 ? new URLSearchParams(pathname.slice(queryIndex + 1)) : undefined)
+  const effectiveQuery = effectiveQueryOf(pathname, query)
   if (!effectiveQuery) return null
   const normalized = normalizePathname(stripI18nPrefix(pathnameOnly))
   for (const entry of QUERY_PATH_LABEL_ENTRIES) {

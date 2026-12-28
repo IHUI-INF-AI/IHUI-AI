@@ -352,15 +352,14 @@ describe('TagsView 视觉守门', () => {
     expect(closeBtn!.className, 'X 按钮触屏须常驻可见').toContain('touch-reveal')
   })
 
-  it('标签 Link 左右 padding 对称(文字视觉居中, X 紧贴右侧)', () => {
+  it('标签 Link 左右 padding 与纯文字形态匹配(左侧不再残留图标槽 pl-8，避免标题提前截断)', () => {
     const outerDiv = renderWithTags()
     const link = outerDiv.querySelector('a')
     expect(link, '应有 a 标签').not.toBeNull()
-    // 右侧 = gap-1(4px) + X w-5(20px) + pr-1(4px) = 28px
-    // 左侧 pl-7(28px) 与右侧总占位对称,文字几何居中
-    // gap-1 + pr-1 让 X 紧贴标签右侧(pr 仅 4px padding)
-    // 2026-08-05 更新:关闭按钮加大后 pl 同步调整为 pl-8
-    expect(link!.className, '应有 pl-8').toContain('pl-8')
+    // 2026-12-09 已移除图标，保留 pl-8(32px) 会白占左侧 22px，让「标题 · 实例后缀」更容易被截断；
+    // 2026-12-28 收回为与工作区会话标签条一致的 pl-2.5(10px)，右侧 X 仍紧贴 pr-1。
+    expect(link!.className, '左侧应为 pl-2.5').toContain('pl-2.5')
+    expect(link!.className, '不应残留已无图标对应的 pl-8').not.toContain('pl-8')
     expect(link!.className, '应有 pr-1(X 紧贴右侧)').toContain('pr-1')
     expect(link!.className, '应有 gap-1(X 与文字紧贴)').toContain('gap-1')
   })
@@ -796,18 +795,21 @@ describe('TagsView 视觉守门', () => {
     ).toEqual(before)
   })
 
-  it('非 active 标签的 Link 设置 draggable=true(可拖),active 标签 draggable=false', () => {
+  it('所有路由标签都可拖拽（含当前页与固定页），固定区边界由拖放校验限制', () => {
     act(() => {
       useTagsViewStore.getState().addTag({ path: '/', title: '首页' })
       useTagsViewStore.getState().addTag({ path: '/a', title: 'A' })
+      useTagsViewStore.getState().addTag({ path: '/b', title: 'B' })
+      useTagsViewStore.getState().togglePin('/')
+      useTagsViewStore.setState({ activePath: '/b' })
     })
     const { container } = render(<TagsView />)
     const links = container.querySelectorAll('a')
-    expect(links.length, '应有两个 Link').toBe(2)
-    const activeLink = links[0] as HTMLElement // '/' 是 active
-    const inactiveLink = links[1] as HTMLElement
-    expect(activeLink.getAttribute('draggable'), 'active 标签不可拖').toBe('false')
-    expect(inactiveLink.getAttribute('draggable'), '非 active 标签可拖').toBe('true')
+    expect(links.length, '应有三个 Link').toBe(3)
+    const [pinnedLink, inactiveLink, activeLink] = Array.from(links) as HTMLElement[]
+    expect(pinnedLink.getAttribute('draggable'), '固定标签可拖拽（仅限固定区内重排）').toBe('true')
+    expect(inactiveLink.getAttribute('draggable'), '非 active 标签可拖拽').toBe('true')
+    expect(activeLink.getAttribute('draggable'), 'active 标签也可拖拽').toBe('true')
   })
 
   // ─── Feature 6: Alt+W 快捷键关闭当前 active 标签 ───
