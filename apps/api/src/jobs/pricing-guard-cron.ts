@@ -24,6 +24,8 @@ import {
 import { repricePlaceholderModels } from '../services/model-price-resolver.js'
 import { upsertPricing } from '../services/pricing-service.js'
 import { syncProviderCosts } from '../services/provider-cost-sync.js'
+import { COST_EVIDENCE_TTL_DAYS } from '../services/model-cost-source.js'
+import { sql } from 'drizzle-orm'
 import { cleanupPointHolds } from '../services/points-service.js'
 import { db } from '../db/index.js'
 import { stopScheduledTaskWithLog } from './scheduled-task-control'
@@ -83,6 +85,39 @@ export function startPricingGuardScheduler(): void {
           }
         } catch (e) {
           logger.warn('[pricing-guard] 成本自动重验异常(不阻断本轮)', { err: errorMessage(e) })
+        }
+        try {
+          const auditRes = await db.execute(sql`
+            select count(*)::int as n
+            from ai_model_config_models m
+            join ai_model_config c on c.id = m.config_id
+            where c.owner_uuid is null and c.enabled = true and m.enabled = true
+              and (
+                m.cost_source in ('unverified', 'missing')
+                or (
+                  m.cost_source in ('verified_purchase', 'account_pool_package', 'free_quota')
+                  and (
+                    coalesce(btrim(m.cost_evidence_ref), '') = ''
+                    or m.cost_verified_at is null
+                    or m.cost_verified_at < now() - (${COST_EVIDENCE_TTL_DAYS} * interval '1 day')
+                  )
+                )
+              )
+          `)
+          const auditRows = (Array.isArray(auditRes)
+            ? auditRes
+            : ((auditRes as { rows?: unknown[] }).rows ?? [])) as Array<{ n?: number }>
+          const invalidCostModels = Number(auditRows[0]?.n ?? 0)
+          if (invalidCostModels > 0) {
+            logger.warn('[pricing-guard] 成本核验告警:存在未核验/缺成本/证据过期的启用模型', {
+              invalidCostModels,
+              ttlDays: COST_EVIDENCE_TTL_DAYS,
+            })
+          } else {
+            logger.info('[pricing-guard] 成本证据巡检通过(无未核验/缺成本/过期证据)')
+          }
+        } catch (e) {
+          logger.warn('[pricing-guard] 成本证据巡检异常(不阻断本轮)', { err: errorMessage(e) })
         }
         // 3) 回收过期冻结并清理 90 天前历史行,防止 reserved_points 被不活跃用户长期占住。
         const holds = await cleanupPointHolds({ retentionDays: 90 })
