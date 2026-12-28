@@ -3,6 +3,8 @@
 
 'use client'
 
+import * as React from 'react'
+
 interface RemoteConnectGuideProps {
   show: boolean
   onRefresh: () => void
@@ -22,7 +24,7 @@ export function RemoteConnectGuide({ show, onRefresh, tr }: RemoteConnectGuidePr
         <button
           type="button"
           onClick={onRefresh}
-          className="inline-flex items-center rounded-md border border-line-container-strong px-3 py-1 text-[length:inherit] hover:bg-black/5 dark:hover:bg-white/5"
+          className="inline-flex items-center rounded-md border border-line-container-strong px-3 py-1 text-[length:inherit] hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
         >
           {tr('refreshDevicesLabel')}
         </button>
