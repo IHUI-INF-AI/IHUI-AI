@@ -1,0 +1,45 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { describe, expect, it } from 'vitest'
+import {
+  addBitableRecord,
+  createBitableDoc,
+  isBitableFieldReadOnly,
+  parseBitable,
+  serializeBitable,
+  setBitableAdvancedPermissionEnabled,
+  setBitableFieldReadOnly,
+  updateBitableCell,
+} from '../bitable-model'
+
+describe('多维表格高级权限（字段只读）', () => {
+  it('启用后只读字段不可写入、关闭后可编辑，且可序列化往返', () => {
+    let doc = createBitableDoc('权限测试')
+    const table = doc.tables[0]!
+    const fieldId = table.fields[0]!.id
+    doc = addBitableRecord(doc, table.id)
+    const recordId = doc.tables[0]!.records[0]!.id
+
+    doc = setBitableFieldReadOnly(doc, fieldId, true)
+    // 未启用总开关时只读配置不生效
+    expect(isBitableFieldReadOnly(doc, fieldId)).toBe(false)
+
+    doc = setBitableAdvancedPermissionEnabled(doc, true)
+    expect(isBitableFieldReadOnly(doc, fieldId)).toBe(true)
+
+    const blocked = updateBitableCell(doc, table.id, recordId, fieldId, '尝试写入')
+    expect(blocked.tables[0]!.records[0]!.cells[fieldId]).toBe(
+      doc.tables[0]!.records[0]!.cells[fieldId],
+    )
+
+    const roundTrip = parseBitable(serializeBitable(doc))
+    expect(roundTrip.permissions?.enabled).toBe(true)
+    expect(roundTrip.permissions?.readOnlyFieldIds).toContain(fieldId)
+
+    const editableDoc = setBitableAdvancedPermissionEnabled(doc, false)
+    const allowed = updateBitableCell(editableDoc, table.id, recordId, fieldId, '允许写入')
+    expect(allowed.tables[0]!.records[0]!.cells[fieldId]).toBe('允许写入')
+  })
+})
