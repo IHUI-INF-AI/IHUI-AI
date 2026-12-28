@@ -94,7 +94,7 @@ function MidiRoll({ midi }: { readonly midi: MidiInspectData }) {
                     y={y}
                     width={w}
                     height={h}
-                    rx={1}
+                    rx={2}
                     fill="currentColor"
                     opacity={velocityOpacity}
                   />
@@ -147,7 +147,7 @@ function InspectImageCanvas({ image }: { readonly image: InspectImage }) {
       <div className="flex justify-center overflow-auto rounded-md bg-muted/20 p-2">
         <canvas
           ref={canvasRef}
-          className="mx-auto block h-auto max-h-[480px] w-auto max-w-full rounded-sm"
+          className="mx-auto block h-auto max-h-[480px] w-auto max-w-full rounded-xs"
           role="img"
           aria-label={`图像像素预览 ${image.width} × ${image.height}`}
         />

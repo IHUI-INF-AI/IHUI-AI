@@ -22,7 +22,22 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Archive, ArrowUpToLine, Copy, Download, FolderInput, Import, MessageSquare, PackageOpen, Pencil, Plus, RefreshCw, Share2, Sparkles, Trash2, X } from 'lucide-react'
+import {
+  Archive,
+  ArrowUpToLine,
+  Copy,
+  Download,
+  FolderInput,
+  Import,
+  MessageSquare,
+  PackageOpen,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Sparkles,
+  Trash2,
+  X,
+} from 'lucide-react'
 import { Eye } from '@/components/icons/lucide-safe'
 
 import {
@@ -42,6 +57,7 @@ import {
   Input,
   NativeSelect,
   SearchInput,
+  ShareGlyph,
   Table,
   TableBody,
   TableCell,
@@ -864,7 +880,7 @@ export default function ArtifactsPage() {
                                           rel="noopener noreferrer"
                                           data-testid={`magpie-share-link-${item.id}`}
                                         >
-                                          <Share2 className="mr-1 h-3.5 w-3.5" />
+                                          <ShareGlyph className="mr-1 h-3.5 w-3.5" />
                                           {copy('shareUrlLabel')}
                                         </a>
                                       </Button>
@@ -886,7 +902,7 @@ export default function ArtifactsPage() {
                                     ) : action === 'unshare' ? (
                                       <X className="mr-1 h-3.5 w-3.5" />
                                     ) : (
-                                      <Share2 className="mr-1 h-3.5 w-3.5" />
+                                      <ShareGlyph className="mr-1 h-3.5 w-3.5" />
                                     )
                                   const label =
                                     action === 'rename'
@@ -942,7 +958,9 @@ export default function ArtifactsPage() {
                       disabled={loadingMore}
                       onClick={() => void load(page + 1, true)}
                     >
-                      {loadingMore ? <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" /> : null}
+                      {loadingMore ? (
+                        <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
+                      ) : null}
                       {t('loadMore')}
                     </Button>
                   )}
