@@ -33,6 +33,11 @@ export function resetAsyncStorageMock(): void {
   removeItem.mockClear()
 }
 
+/** 预置存储键(不经过 mock 调用计数);用于让渲染 App 的用例默认处于已同意隐私政策的冷启动状态 */
+export function seedAsyncStorage(entries: Record<string, string>): void {
+  for (const [key, value] of Object.entries(entries)) store.set(key, value)
+}
+
 export default {
   getItem,
   setItem,
