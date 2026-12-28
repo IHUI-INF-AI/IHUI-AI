@@ -90,7 +90,6 @@ export class ContentToolbar {
       'color:var(--color-foreground)',
       'border:1px solid var(--color-line-container)',
       `border-radius:${RADIUS_CSS_PX.md}`,
-      'box-shadow:var(--shadow-toolbar)',
       'font-size:var(--text-label, 12px)',
       'line-height:1',
       'font-family:var(--font-brand, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif)',
@@ -101,6 +100,7 @@ export class ContentToolbar {
       'transform-origin:center top',
       'transition:opacity 140ms ease-out, transform 140ms ease-out',
     ].join(';')
+    root.style.boxShadow = 'var(--shadow-toolbar)'
 
     const translateBtn = this.mkBtn('translate')
     const highlightBtn = this.mkBtn('highlight')

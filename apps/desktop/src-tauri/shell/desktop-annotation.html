@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>IHUI 屏幕标注</title>
+    <link rel="stylesheet" href="shell-controls.css" />
     <style>
       html, body {
         margin: 0;
@@ -103,11 +104,9 @@
         border: 1px solid rgba(248, 250, 252, 0.85);
         background: #0f172a;
         color: #f8fafc;
-        font-family: inherit;
         font-size: 15px;
         font-weight: 700;
         line-height: 1;
-        cursor: pointer;
         pointer-events: none;
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
         animation: ann-in 0.14s ease-out both;
@@ -120,7 +119,6 @@
       .ann-delete:focus-visible {
         background: #dc2626;
         border-color: #fecaca;
-        outline: none;
       }
       @keyframes ann-in {
         from { opacity: 0; transform: scale(0.96); }

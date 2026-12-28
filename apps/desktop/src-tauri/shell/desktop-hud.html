@@ -154,7 +154,6 @@
     }
     .mode-chip {
       flex: 0 0 auto;
-      cursor: pointer;
       font-size: 10px;
       font-weight: 600;
       letter-spacing: 0.02em;
@@ -165,10 +164,9 @@
       white-space: nowrap;
     }
     .mode-chip:hover { filter: brightness(1.12); }
-.mode-chip[hidden] { display: none; }
+    .mode-chip[hidden] { display: none; }
     .speed-chip {
       flex: 0 0 auto;
-      cursor: pointer;
       font-size: 10px;
       font-weight: 600;
       letter-spacing: 0.02em;
@@ -210,10 +208,6 @@
       align-items: center;
       gap: 6px;
       -webkit-app-region: no-drag;
-    }
-    button {
-      border: none;
-      outline: none;
     }
     .btn-resume {
       height: 32px;
@@ -340,8 +334,8 @@
     <div class="status-copy" data-tauri-drag-region>
       <div class="title-row">
         <span class="state-label" id="state-label">待命</span>
-        <span class="mode-chip" id="mode-chip" role="button" tabindex="0" aria-label="点击切换电脑控制模式" hidden>标准</span>
-        <span class="speed-chip" id="speed-chip" role="button" tabindex="0" aria-label="点击切换操作速度">均衡</span>
+        <button type="button" class="mode-chip" id="mode-chip" aria-label="点击切换电脑控制模式" hidden>标准</button>
+        <button type="button" class="speed-chip" id="speed-chip" aria-label="点击切换操作速度">均衡</button>
       </div>
       <span class="state-sub" id="state-sub">说说你想让我做什么</span>
     </div>

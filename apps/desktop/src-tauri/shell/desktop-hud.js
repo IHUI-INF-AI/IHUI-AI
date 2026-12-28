@@ -632,24 +632,12 @@
     var next = MODE_ORDER[(index + 1) % MODE_ORDER.length];
     fireAction('mode:' + next);
   });
-  modeChip.addEventListener('keydown', function (event) {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      modeChip.click();
-    }
-  });
   speedChip.addEventListener('click', function () {
     if (previewMode) return;
     var current = snapshot && snapshot.actionSpeed ? snapshot.actionSpeed : 'balanced';
     var index = SPEED_ORDER.indexOf(current);
     var next = SPEED_ORDER[(index + 1) % SPEED_ORDER.length];
     fireAction('speed:' + next);
-  });
-  speedChip.addEventListener('keydown', function (event) {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      speedChip.click();
-    }
   });
   btnMute.addEventListener('click', function () { fireAction('mute'); });
   btnCommand.addEventListener('click', function () {
