@@ -74,6 +74,13 @@ function textsOf(count: number): string[] {
   return Array.from({ length: count }, (_, i) => `t-${i}`)
 }
 
+
+vi.mock('../src/services/ai-paid-channel-policy.js', () => ({
+  PaidChannelNotAuthorizedError: class PaidChannelNotAuthorizedError extends Error {},
+  isPaidChannelRequestAllowed: vi.fn(async () => true),
+  assertPaidChannelRequestAllowed: vi.fn(async () => {}),
+  paidChannelDeniedResponse: vi.fn(() => ({ code: 403, errorCode: 'PAID_CHANNEL_NOT_AUTHORIZED', message: '平台付费模型尚未获得管理员授权，已拦截' })),
+}))
 describe('F-416 批量 embedding 必须按上游上限分片且失败不静默', () => {
   const fetchMock = vi.fn<typeof fetch>()
 

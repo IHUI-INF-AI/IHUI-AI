@@ -23,6 +23,13 @@ import {
  *
  * 只替换全局 fetch,不触达真实上游、PG、Redis。
  */
+
+vi.mock('../src/services/ai-paid-channel-policy.js', () => ({
+  PaidChannelNotAuthorizedError: class PaidChannelNotAuthorizedError extends Error {},
+  isPaidChannelRequestAllowed: vi.fn(async () => true),
+  assertPaidChannelRequestAllowed: vi.fn(async () => {}),
+  paidChannelDeniedResponse: vi.fn(() => ({ code: 403, errorCode: 'PAID_CHANNEL_NOT_AUTHORIZED', message: '平台付费模型尚未获得管理员授权，已拦截' })),
+}))
 describe('F-144 embedding 出站请求必须有超时中断', () => {
   const ORIGINAL_ENV = { ...process.env }
   const fetchMock = vi.fn<typeof fetch>()
