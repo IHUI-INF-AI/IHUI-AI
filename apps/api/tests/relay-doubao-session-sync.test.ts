@@ -43,3 +43,33 @@ describe('豆包整包 cookie 指纹(2026-11-26 回灌腿)', () => {
     expect(__test__.parseArgs([]).error).toMatch(/stdin/)
   })
 })
+
+describe('豆包 uid 轮换后的掩码手机号归宿(2026-12-28 防重复建行)', () => {
+  const row = (id: string, uid: string, enabled = true, name = '18643389808') => ({
+    id,
+    uid,
+    name,
+    isEnabled: enabled,
+    ownerUserId: null,
+  })
+
+  it('uid_tt 轮换后按掩码手机号命中唯一启用行', () => {
+    const rows = [row('old', 'auto:old', false), row('live', 'auto:new', true)]
+    const t = __test__.selectPhoneMatchedTarget(rows, '186******08')
+    expect(t.kind).toBe('row')
+    if (t.kind === 'row') expect(t.row.id).toBe('live')
+  })
+
+  it('同号多条启用行保持 ambiguous,不猜行也不自动新建', () => {
+    const rows = [row('a', 'auto:a'), row('b', 'auto:b')]
+    const t = __test__.selectPhoneMatchedTarget(rows, '186******08')
+    expect(t.kind).toBe('ambiguous')
+    if (t.kind === 'ambiguous') expect(t.count).toBe(2)
+  })
+
+  it('掩码不匹配或缺少掩码时为 none,交由原自动入池路径', () => {
+    const rows = [row('a', 'auto:a', true, '18643389808')]
+    expect(__test__.selectPhoneMatchedTarget(rows, '199******60').kind).toBe('none')
+    expect(__test__.selectPhoneMatchedTarget(rows, '').kind).toBe('none')
+  })
+})

@@ -15,6 +15,7 @@
  */
 import { asString as asText } from '@ihui/shared/utils/trim-string'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { detectPhoneMask, isFullPhone, phoneMatchesMask } from '../src/services/relay-account-format.js'
 import { readStdin } from './relay-stdin.js'
 import { createHash } from 'node:crypto'
 import { resolve as resolvePath, dirname } from 'node:path'
@@ -109,6 +110,34 @@ function poolBundleFingerprint(cookiesEnc: string | null): string {
   }
 }
 
+interface PhoneTargetRow {
+  id: string
+  uid: string
+  name: string
+  isEnabled: boolean
+  ownerUserId: string | null
+}
+
+/**
+ * uid 由 uid_tt 派生,而豆包会轮换 uid_tt(2026-12-28 实测每 10 分钟换一次)。
+ * uid 查不到任何行时,再用上游验票返回的掩码手机号(如 186******08)匹配池内全号行,
+ * 命中唯一启用行就回灌到它,避免每次轮换都 auto-import 出一枚新行。
+ * 命中多行启用行仍按 chooseSyncTargetRow 判 ambiguous,绝不猜行写穿。
+ */
+function selectPhoneMatchedTarget<T extends PhoneTargetRow>(
+  rows: readonly T[],
+  rawPhone: unknown,
+): ReturnType<typeof chooseSyncTargetRow<T>> {
+  const mask = detectPhoneMask(asText(rawPhone))
+  if (!mask) return { kind: 'none' }
+  const matches = rows.filter(
+    (r) => isFullPhone(asText(r.name)) && phoneMatchesMask(asText(r.name), mask),
+  )
+  if (matches.length === 0) return { kind: 'none' }
+  const enabled = matches.filter((r) => r.isEnabled)
+  return chooseSyncTargetRow(enabled.length > 0 ? enabled : matches)
+}
+
 function parseArgs(argv: string[]): {
   stdin: boolean
   dryRun: boolean
@@ -198,11 +227,14 @@ async function runSync(payloadText: string, dryRun: boolean): Promise<DoubaoSync
     rowsByUid.set(r.uid, list)
   }
 
+  const heartbeatRowIds = new Set<string>()
+  for (const uid of candidateUids) {
+    const rows = (rowsByUid.get(uid) ?? []).filter((r) => r.isEnabled)
+    const t = chooseSyncTargetRow(rows)
+    if (t.kind === 'row') heartbeatRowIds.add(t.row.id)
+  }
   summary.heartbeat = await touchClientHeartbeat(
-    candidateUids.flatMap((uid) => {
-      const t = chooseSyncTargetRow(rowsByUid.get(uid) ?? [])
-      return t.kind === 'row' ? [t.row.id] : []
-    }),
+    [...heartbeatRowIds],
     payload.clientActiveAt ?? null,
     dryRun,
   )
@@ -237,14 +269,27 @@ async function runSync(payloadText: string, dryRun: boolean): Promise<DoubaoSync
         })
         continue
       }
-      const target = chooseSyncTargetRow(rowsByUid.get(uid) ?? [])
+      const uidRows = rowsByUid.get(uid) ?? []
+      const enabledUidRows = uidRows.filter((r) => r.isEnabled)
+      let target = namedUid
+        ? chooseSyncTargetRow(uidRows)
+        : enabledUidRows.length > 0
+          ? chooseSyncTargetRow(enabledUidRows)
+          : ({ kind: 'none' } as const)
+      if (target.kind === 'none' && !namedUid) {
+        const allDoubaoRows = await db
+          .select()
+          .from(aiRelayAccountPool)
+          .where(eq(aiRelayAccountPool.providerCode, 'doubao'))
+        target = selectPhoneMatchedTarget(allDoubaoRows, account.phone)
+      }
       if (target.kind === 'ambiguous') {
         summary.failed++
         summary.rows.push({
           uid,
           decision: 'apply',
           applied: false,
-          error: `同 uid 有 ${target.count} 行且无运营池行,归属未判定(不猜)`,
+          error: `同 uid 或同手机号有 ${target.count} 行启用行且无唯一运营池行,归属未判定(不猜)`,
         })
         continue
       }
@@ -304,6 +349,14 @@ async function runSync(payloadText: string, dryRun: boolean): Promise<DoubaoSync
       }
 
       const row = target.row
+      if (!heartbeatRowIds.has(row.id) && payload.clientActiveAt) {
+        heartbeatRowIds.add(row.id)
+        summary.heartbeat += await touchClientHeartbeat(
+          [row.id],
+          payload.clientActiveAt,
+          dryRun,
+        )
+      }
       let poolToken: string | null = null
       try {
         poolToken = row.tokenEnc ? decryptField(row.tokenEnc) : null
@@ -313,13 +366,13 @@ async function runSync(payloadText: string, dryRun: boolean): Promise<DoubaoSync
       const poolFingerprint = poolBundleFingerprint(row.cookiesEnc)
       if (poolFingerprint === fingerprint && poolToken === token) {
         summary.skipped++
-        summary.rows.push({ uid, decision: 'same-bundle', applied: false })
+        summary.rows.push({ uid: row.uid, decision: 'same-bundle', applied: false })
         continue
       }
       if (dryRun) {
         summary.applied++
         summary.rows.push({
-          uid,
+          uid: row.uid,
           decision: 'cookie-bundle-changed',
           applied: false,
           error: 'dry-run 未写',
@@ -336,7 +389,7 @@ async function runSync(payloadText: string, dryRun: boolean): Promise<DoubaoSync
         })
         .where(eq(aiRelayAccountPool.id, row.id))
       summary.applied++
-      summary.rows.push({ uid, decision: 'cookie-bundle-changed', applied: true })
+      summary.rows.push({ uid: row.uid, decision: 'cookie-bundle-changed', applied: true })
     } catch (e) {
       summary.failed++
       summary.rows.push({
@@ -401,4 +454,9 @@ if (isDirectRun) {
     })
 }
 
-export const __test__ = { parseArgs, normalizeDoubaoCookieBundle, doubaoBundleFingerprint }
+export const __test__ = {
+  parseArgs,
+  normalizeDoubaoCookieBundle,
+  doubaoBundleFingerprint,
+  selectPhoneMatchedTarget,
+}
