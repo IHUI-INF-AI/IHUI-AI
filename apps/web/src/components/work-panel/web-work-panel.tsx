@@ -26,6 +26,8 @@ import {
   SEARCH_ENGINE_OPTIONS,
   searchEngineUrl,
 } from '@/stores/work-panel'
+import { useAiPanelStore } from '@/stores/ai-panel'
+import { readStoredSidebarCollapsed, requestSidebarCollapsed } from '@/lib/sidebar-preference'
 import { useMounted } from '@/hooks/use-mounted'
 import { Empty } from '@/components/common/Empty'
 import { useWebViewFrameLabels } from '@/hooks/use-web-view-frame-labels'
@@ -2579,6 +2581,35 @@ export function WebWorkPanel() {
   // 原因:WebWorkPanel 从右列独立面板改为 absolute inset-0 覆盖 work-area children,
   // 不再需要固定宽度 + resize handle + 空间不足自动关闭(由父容器 work-area 控制宽度)
   const effectiveOpen = mounted && open
+
+  // 2026-12-28 李总定规：浏览器页面打开时自动给网页让位 ——
+  // 左侧 AI 面板自动最小化（停靠态 open=false = 只留拖拽手柄条）、左侧侧边栏自动收回（折叠成图标条）；
+  // 浏览器页关掉/切走时，只恢复「被这次自动收起」的那两样（用户自己原本就收着的不动）。
+  const isBrowserPageOpen = effectiveOpen && activeTab?.type === 'browser'
+  React.useEffect(() => {
+    if (!isBrowserPageOpen) return
+    let restoreAi = false
+    let restoreSidebar = false
+    try {
+      const ai = useAiPanelStore.getState()
+      // 仅停靠档（open 是唯一可见开关）才自动最小化；浮窗档/窄屏档不动（那里 open 是整块隐藏语义）。
+      if (ai.open && !ai.floatMode) {
+        restoreAi = true
+        useAiPanelStore.setState({ open: false })
+      }
+      // 侧边栏：只有「原本没折叠」才发收回信号并记下待恢复；原本折叠着的不抢用户偏好。
+      if (readStoredSidebarCollapsed() !== true) {
+        restoreSidebar = true
+        requestSidebarCollapsed(true)
+      }
+    } catch {
+      /* SSR/非浏览器环境：忽略 */
+    }
+    return () => {
+      if (restoreAi) useAiPanelStore.setState({ open: true })
+      if (restoreSidebar) requestSidebarCollapsed(false)
+    }
+  }, [isBrowserPageOpen])
 
   // SSO 兜底登录成功 → 外部桥接发事件收起停靠浏览器(原生层已由桥接销毁,
   // 这里负责把面板里的 docked Tab 一并关掉,否则面板会把它重新铺回来)。

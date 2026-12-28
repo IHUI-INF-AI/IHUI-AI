@@ -32,6 +32,7 @@ import { ScrollEdgeFades } from '@/components/common/ScrollEdgeFades'
 import { SidebarQuickActions } from './SidebarQuickActions'
 import { useNavVisibilityFilter } from './use-nav-visibility'
 import {
+  SIDEBAR_COLLAPSE_EVENT,
   SIDEBAR_KEY,
   parseSidebarCollapsed,
   readStoredSidebarCollapsed,
@@ -191,6 +192,18 @@ const Sidebar = React.memo(function Sidebar({
     }
     window.addEventListener('storage', onStorage)
     return () => window.removeEventListener('storage', onStorage)
+  }, [])
+
+  // 程序化折叠信号(2026-12-28 李总定规):内置浏览器页面打开时侧边栏自动收回(成图标条)、
+  // 关掉再自动恢复。折叠态是本组件本地 state,跨组件只能经 sidebar-preference 的广播通道请求;
+  // 这里收到后只 setCollapsed,持久化仍由上面 writeSidebarCollapsed 的唯一 effect 落盘。
+  React.useEffect(() => {
+    const onRequest = (e: Event) => {
+      const want = (e as CustomEvent<boolean>).detail
+      if (typeof want === 'boolean') setCollapsed(want)
+    }
+    window.addEventListener(SIDEBAR_COLLAPSE_EVENT, onRequest)
+    return () => window.removeEventListener(SIDEBAR_COLLAPSE_EVENT, onRequest)
   }, [])
 
   const t = useTranslations('nav')
