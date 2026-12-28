@@ -41,6 +41,32 @@ def test_takeover_drain_timeout_env_is_bounded(monkeypatch) -> None:
         assert voice_desktop_actions._takeover_drain_timeout_s() == 7.5, bad
 
 
+def test_background_plan_step_uses_user_fast_tier_model(monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    import app.services.desktop_fast_plan as desktop_fast_plan
+    import app.services.master_persona_prefs as master_persona_prefs
+
+    seen: dict[str, str | None] = {}
+
+    async def _persona(_user_id: str):
+        return SimpleNamespace(
+            tier_models=lambda: {"auto": None, "fast": "qoder/fast-user", "strong": None}
+        )
+
+    async def _plan(goal, observation="", *, history=None, model=None, stream_fn=None):
+        seen["model"] = model
+        return {"wait": True, "reason": "继续观察"}
+
+    monkeypatch.setattr(master_persona_prefs, "get_master_persona", _persona)
+    monkeypatch.setattr(desktop_fast_plan, "plan_background_step", _plan)
+    result = asyncio.run(
+        voice_desktop_actions._background_plan_step("目标", "画面", [], user_id=_USER)
+    )
+    assert result == {"wait": True, "reason": "继续观察"}
+    assert seen["model"] == "qoder/fast-user"
+
+
 def test_looks_like_desktop_command_positive_cases() -> None:
     for text in (
         "帮我打开记事本并输入你好",
