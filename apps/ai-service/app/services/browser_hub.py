@@ -3296,6 +3296,12 @@ class BrowserHub:
                 domains[name] = dom
         return values, domains
 
+    async def read_profile_cookie_entries(
+        self, user_data: Path | None = None
+    ) -> list[dict[str, object]]:
+        """公开给登录态导入：内置浏览器现役 Cookie 原始条目（含 domain/path/expires 等完整字段）。"""
+        return await self._read_profile_cookie_entries(user_data)
+
     async def _read_profile_cookie_entries(
         self, user_data: Path | None = None
     ) -> list[dict[str, object]]:
