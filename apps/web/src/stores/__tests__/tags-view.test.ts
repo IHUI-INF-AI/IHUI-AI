@@ -33,6 +33,22 @@ describe('标签最近关闭恢复', () => {
     expect(useTagsViewStore.getState().recentClosed).toEqual([])
   })
 
+  it('重新打开最近关闭的固定标签时恢复固定状态并回到 pinned 区', () => {
+    const store = useTagsViewStore.getState()
+    for (const path of ['/pinned-1', '/pinned-2', '/normal']) store.addTag({ path })
+    useTagsViewStore.getState().togglePin('/pinned-2')
+    useTagsViewStore.getState().removeTag('/pinned-2')
+    expect(useTagsViewStore.getState().pinnedPaths.has('/pinned-2')).toBe(false)
+    const reopened = useTagsViewStore.getState().reopenLastClosed()
+    expect(reopened?.path).toBe('/pinned-2')
+    expect(useTagsViewStore.getState().pinnedPaths.has('/pinned-2')).toBe(true)
+    expect(useTagsViewStore.getState().tags.map((t) => t.path)).toEqual([
+      '/pinned-2',
+      '/pinned-1',
+      '/normal',
+    ])
+  })
+
   it('同一路径重复关闭只保留最新一条，最多保留十条', () => {
     const store = useTagsViewStore.getState()
     for (let i = 0; i < 12; i += 1) {

@@ -621,6 +621,53 @@ describe('TagsView 视觉守门', () => {
     ).toBeNull()
   })
 
+  it('右键菜单支持方向键切换焦点、Escape 关闭并把焦点还给标签', () => {
+    const { container } = render(<TagsView />)
+    const link = container.querySelector('a') as HTMLElement
+    act(() => {
+      link.dispatchEvent(
+        new MouseEvent('contextmenu', {
+          bubbles: true,
+          cancelable: true,
+          clientX: 100,
+          clientY: 50,
+        }),
+      )
+    })
+    const menu = container.querySelector('[data-testid="tagsview-context-menu"]') as HTMLElement
+    expect(menu).not.toBeNull()
+    expect(document.activeElement?.textContent, '打开菜单后焦点落到第一项关闭').toContain('关闭')
+    fireEvent.keyDown(document, { key: 'ArrowDown' })
+    expect(document.activeElement?.textContent, '方向键下移到固定项').toContain('pin')
+    fireEvent.keyDown(document, { key: 'End' })
+    expect(document.activeElement?.textContent, 'End 跳到关闭全部').toContain('关闭全部')
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(container.querySelector('[data-testid="tagsview-context-menu"]')).toBeNull()
+    expect(document.activeElement, 'Escape 后焦点回到触发菜单的标签').toBe(link)
+  })
+
+  it('未保存关闭确认弹窗支持 Escape 取消并恢复焦点', () => {
+    act(() => {
+      useTagsViewStore.getState().addTag({ path: '/', title: '首页' })
+      useTagsViewStore.getState().addTag({ path: '/a', title: 'A' })
+      useTagsViewStore.getState().setDirty('/a', true)
+    })
+    const { container } = render(<TagsView />)
+    const closeBtn = container.querySelector('a[href="/a"] [role="button"]') as HTMLElement
+    closeBtn.focus()
+    fireEvent.click(closeBtn)
+    const dialog = container.querySelector('[data-testid="tagsview-close-confirm"]')
+    expect(dialog).not.toBeNull()
+    const cancel = container.querySelector(
+      '[data-testid="tagsview-close-confirm-cancel"]',
+    ) as HTMLElement
+    expect(document.activeElement, '弹窗打开后默认聚焦取消按钮').toBe(cancel)
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(container.querySelector('[data-testid="tagsview-close-confirm"]')).toBeNull()
+    expect(useTagsViewStore.getState().tags.some((t) => t.path === '/a')).toBe(true)
+    expect(document.activeElement, '关闭弹窗后焦点回到关闭按钮').toBe(closeBtn)
+  })
+
   // ─── Feature 4: HTML5 拖拽排序 ───
   it('reorderTags 移动非 active 标签到目标位置,active 标签保持不动', () => {
     act(() => {
