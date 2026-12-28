@@ -66,6 +66,11 @@ import { UpdateReadyMini } from './UpdateReadyMini'
 import { appAlert } from './BottomPops'
 import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import { drawerActionKey, drawerActionSpec } from '@ihui/shared'
+import {
+  DRAWER_HEADER_LOGO_HEIGHT_PX,
+  DRAWER_HEADER_PADDING_TOP_PX,
+  DRAWER_HEADER_PADDING_X_PX,
+} from '@ihui/shared/ui/drawer-layout-spec'
 import { useOrgServerStore, folderNameById } from '@ihui/shared/chat/conversation-org-server'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation, useNavigationState } from '@react-navigation/native'
@@ -215,9 +220,8 @@ const DAY_MS = 24 * 60 * 60 * 1000
  */
 const USER_MENU_BOTTOM_OFFSET = rnGeometry.tapBox + 12
 
-/** 横版品牌字标:web ThemeLogo mobile 变体 80×26(h-[26px]),同源 logo.svg 导出 */
+/** 横版品牌字标:web ThemeLogo mobile 变体 80×26(h-[26px]),同源 logo.svg 导出；高度与小程序共用单一源 */
 const HEADER_LOGO_WIDTH = 80
-const HEADER_LOGO_HEIGHT = 26
 /** UserRow 头像 28:web SidebarUserRow 头像 h-7 w-7 同源 */
 const USER_AVATAR_SIZE = 28
 
@@ -460,7 +464,7 @@ function SwipeableConversationItem({
           android_ripple={{ color: tokens.surface.muted }}
         >
           {selected ? <Checkbox checked style={{ marginRight: rnSpacing.sm }} /> : null}
-          <View style={{ flex: 1, minWidth: rnSpacing.none}}>
+          <View style={{ flex: 1, minWidth: rnSpacing.none }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: rnSpacing.xs }}>
               <Text
                 numberOfLines={1}
@@ -1245,9 +1249,9 @@ export function Drawer(props: DrawerProps) {
                 flexDirection: 'row',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                paddingLeft: rnSpacing.sm,
-                paddingRight: rnSpacing.sm,
-                paddingTop: rnSpacing.sm,
+                paddingLeft: DRAWER_HEADER_PADDING_X_PX,
+                paddingRight: DRAWER_HEADER_PADDING_X_PX,
+                paddingTop: DRAWER_HEADER_PADDING_TOP_PX,
               }}
             >
               {/* web 160px 侧栏顶部同形(实拍核对 2026-12-08):左侧品牌字标 80×26,
@@ -1255,13 +1259,13 @@ export function Drawer(props: DrawerProps) {
                   与生产截图不符,已按 web 恢复。 */}
               <Tappable
                 onPress={handleLogoPress}
-                style={{ flex: 1, minWidth: rnSpacing.none}}
+                style={{ flex: 1, minWidth: rnSpacing.none }}
                 className="h-9 flex-row items-center active:opacity-60"
                 android_ripple={{ color: tokens.surface.muted }}
                 accessibilityRole="button"
                 accessibilityLabel={t('legal.backToHome')}
               >
-                <LogoWordmark width={HEADER_LOGO_WIDTH} height={HEADER_LOGO_HEIGHT} />
+                <LogoWordmark width={HEADER_LOGO_WIDTH} height={DRAWER_HEADER_LOGO_HEIGHT_PX} />
               </Tappable>
               <Button
                 variant="icon-muted"
