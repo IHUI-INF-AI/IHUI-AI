@@ -247,14 +247,7 @@ scrape_configs:
   # alerts.yml 也没有它的任何规则 —— "19 台 IHUI 服务少一台"账面全绿,即本 job + RsshubServiceDown 补的那格。
   # /metrics 契约取证:dist/index.mjs 主应用注册 `I.get('/metrics',…)`,仅 DEBUG_INFO=false 才摘除
   # (本安装 env 无该项);若日后设 DEBUG_INFO=false,把规则换成 windows_service_state 形态(见 alerts.yml 注)。
-  - job_name: 'rsshub'
-    metrics_path: '/metrics'
-    scheme: 'http'
-    static_configs:
-      - targets: ['localhost:12000']
-        labels:
-          service: 'rsshub'
-          layer: 'backend'
+  # rsshub job 已移除：项目资讯抓取已改官方 RSS/自有源，不再依赖 RSSHub。
 
   # Cloudflare 隧道(cloudflared,公网唯一入口)。
   # 立因(2026-10-19 监控覆盖率审计):公网链路 aizhs.top 的可用性此前完全没有指标——隧道
