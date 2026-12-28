@@ -65,7 +65,7 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
   }
 
   return (
-    <div className="relative" ref={rootRef}>
+    <div className="relative shrink-0" ref={rootRef}>
       <Button
         size="sm"
         variant="bare"
@@ -76,14 +76,15 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
         aria-expanded={open}
         disabled={blocked}
         onClick={() => setOpen((current) => !current)}
-        className={cn(
-          'inline-flex items-center gap-1 rounded-md border border-line-divider bg-muted/40 px-2.5 text-caption text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus disabled:opacity-50',
-        )}
+        className="inline-flex min-w-0 items-center gap-1 rounded-md px-2 text-title font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:cursor-not-allowed disabled:opacity-60"
       >
-        <Gauge className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-        <span className="max-w-24 truncate">{modelTierLabel(tier)}</span>
+        <Gauge className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <span className="max-w-40 truncate">{modelTierLabel(tier)}</span>
         <ChevronDown
-          className={cn('h-3 w-3 transition-transform', open ? 'rotate-180' : '')}
+          className={cn(
+            'h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform',
+            open ? 'rotate-180' : '',
+          )}
           aria-hidden="true"
         />
       </Button>
@@ -92,7 +93,7 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
         <div
           role="listbox"
           aria-label={t('listAria')}
-          className="absolute bottom-full right-0 z-popover mb-1.5 w-[260px] rounded-lg border border-line-divider bg-card p-1.5 shadow-elevation-lg"
+          className="absolute bottom-full left-0 z-popover mb-1.5 w-[260px] rounded-lg border border-line-divider bg-card p-1.5 shadow-elevation-lg"
         >
           <p className="px-2 pb-1.5 pt-1 text-label leading-snug text-muted-foreground">
             {MODEL_TIER_PANEL_HINT}
