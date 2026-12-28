@@ -27,6 +27,8 @@ import {
   canvasCapabilityNodeSeed,
   canvasInputPortsOf,
   canvasOutputPortsOf,
+  canvasSiteCapabilityContextOf,
+  canvasSiteCapabilityInvocationOf,
   canvasStyleContextOf,
   canvasStylePresetOfDocument,
   canvasStyleCssVars,
@@ -158,6 +160,92 @@ describe('全域能力目录:从现有单一真相源派生', () => {
     expect(spec.configFields?.[0]?.options?.map((option) => option.value)).toEqual(
       CAPABILITY_CATALOG.map((capability) => capability.id),
     )
+  })
+
+  it('全站能力节点调用就绪度:必填/类型/非对象/未知字段与不可调用状态如实给出', () => {
+    const ready = canvasSiteCapabilityInvocationOf('content.generate', '{"brief":"开学通知"}')
+    expect(ready).toMatchObject({
+      callable: true,
+      state: 'ready',
+      reason: '调用参数已就绪',
+      tool: 'generate_content',
+      uiHref: '/ai-generation',
+      args: { brief: '开学通知' },
+      missingRequiredFields: [],
+      invalidFields: [],
+      unknownFields: [],
+    })
+
+    const missing = canvasSiteCapabilityInvocationOf('content.generate', '{"platform":"小红书"}')
+    expect(missing).toMatchObject({
+      callable: false,
+      state: 'missing-args',
+      missingRequiredFields: ['brief'],
+      invalidFields: [],
+    })
+    expect(missing.reason).toContain('brief')
+    expect(canvasSiteCapabilityInvocationOf('content.generate', '{"brief":"   "}').state).toBe(
+      'missing-args',
+    )
+
+    const invalid = canvasSiteCapabilityInvocationOf(
+      'content.generate',
+      '{"brief":"开学通知","max_chars":"很多"}',
+    )
+    expect(invalid).toMatchObject({
+      callable: false,
+      state: 'invalid-args',
+      invalidFields: ['max_chars'],
+      missingRequiredFields: [],
+    })
+    expect(invalid.reason).toContain('max_chars')
+
+    const nonObject = canvasSiteCapabilityInvocationOf('content.generate', 'brief=开学通知')
+    expect(nonObject).toMatchObject({
+      callable: false,
+      state: 'invalid-args',
+      reason: '调用参数应为 JSON 对象',
+    })
+
+    const extra = canvasSiteCapabilityInvocationOf(
+      'content.generate',
+      '{"brief":"开学通知","unexpected":"x"}',
+    )
+    expect(extra).toMatchObject({
+      callable: true,
+      state: 'ready',
+      unknownFields: ['unexpected'],
+    })
+
+    expect(canvasSiteCapabilityInvocationOf('content.rewrite', '{}')).toMatchObject({
+      callable: false,
+      state: 'ui-only',
+      tool: null,
+    })
+    expect(canvasSiteCapabilityInvocationOf('knowledge.export', '{}')).toMatchObject({
+      callable: false,
+      state: 'planned',
+      tool: null,
+      uiHref: null,
+    })
+    expect(canvasSiteCapabilityInvocationOf('not.exist', '{}')).toMatchObject({
+      callable: false,
+      state: 'unavailable',
+      tool: null,
+      uiHref: null,
+    })
+  })
+
+  it('全站能力上下文直接携带结构化 invocation,未知能力返回 null', () => {
+    const context = canvasSiteCapabilityContextOf('content.generate', '{"platform":"小红书"}')
+    expect(context?.args).toEqual({ platform: '小红书' })
+    expect(context?.invocation).toMatchObject({
+      callable: false,
+      state: 'missing-args',
+      missingRequiredFields: ['brief'],
+      tool: 'generate_content',
+    })
+    expect(canvasSiteCapabilityContextOf('not.exist', '{}')).toBeNull()
   })
 
   it('三类全域节点已注册规格:功能界面可连线、画布样式输出样式上下文、功能调用产出结果', () => {

@@ -15,11 +15,7 @@ import {
   CANVAS_SURFACE_NODE_TYPE,
 } from './constants'
 import { isCanvasContentNodeType } from './content-node'
-import {
-  canvasSiteCapabilityInfoOf,
-  parseCanvasSiteCapabilityArgs,
-  type CanvasSiteCapabilityContext,
-} from './site-capability'
+import { canvasSiteCapabilityContextOf, type CanvasSiteCapabilityContext } from './site-capability'
 import {
   AI_PANEL_TOOL_TABS,
   aiPanelTabOfNodeType,
@@ -236,9 +232,9 @@ export function canvasWorkNodeContextOf(
   const meaningful = hasMeaningfulFields(node.type, fields, explicitKeys) || inputCount > 0
   if (!meaningful) return null
   const strategy = typeof fields.strategy === 'string' ? fields.strategy.trim() : ''
-  const siteCapabilityInfo =
+  const siteCapability =
     node.type === CANVAS_SITE_CAPABILITY_NODE_TYPE
-      ? canvasSiteCapabilityInfoOf(fields.capability)
+      ? canvasSiteCapabilityContextOf(fields.capability, fields.args)
       : null
   const base: CanvasWorkNodeContext = {
     kind: 'node',
@@ -253,14 +249,7 @@ export function canvasWorkNodeContextOf(
     ...(node.type === 'control:merge'
       ? { value: mergeValueOf(node.type, inputs, strategy || 'all'), strategy: strategy || 'all' }
       : {}),
-    ...(siteCapabilityInfo
-      ? {
-          siteCapability: {
-            ...siteCapabilityInfo,
-            args: parseCanvasSiteCapabilityArgs(fields.args),
-          },
-        }
-      : {}),
+    ...(siteCapability ? { siteCapability } : {}),
   }
   return base
 }
@@ -298,8 +287,16 @@ export function canvasNodeContextRunSummaryOf(context: CanvasNodeContext): strin
     return `面板上下文：${context.label}（${context.tab}）`
   }
   if (context.siteCapability) {
-    const tool = context.siteCapability.agentTool ? ` · ${context.siteCapability.agentTool}` : ''
-    return `能力上下文：${context.siteCapability.title}（${context.siteCapability.statusLabel}${tool}）`
+    const capability = context.siteCapability
+    const tool = capability.agentTool ? ` · ${capability.agentTool}` : ''
+    const state = capability.invocation.state
+    const readiness =
+      state === 'ready'
+        ? ' · 参数就绪'
+        : state === 'missing-args' || state === 'invalid-args'
+          ? ` · ${capability.invocation.reason}`
+          : ''
+    return `能力上下文：${capability.title}（${capability.statusLabel}${tool}${readiness}）`
   }
   const strategyLabels: Record<string, string> = {
     all: '全部汇总',
