@@ -69,9 +69,13 @@ function buildQuery(search: URLSearchParams | null): Record<string, string> | un
 }
 
 function buildHref(tag: TagItem): string {
-  const path = tag.routePath ?? tag.path
-  if (!tag.query) return path
-  const sp = new URLSearchParams(tag.query)
+  const raw = tag.routePath ?? tag.path
+  const queryIndex = raw.indexOf('?')
+  const path = queryIndex >= 0 ? raw.slice(0, queryIndex) : raw
+  const sp = new URLSearchParams(queryIndex >= 0 ? raw.slice(queryIndex + 1) : '')
+  if (tag.query) {
+    for (const [key, value] of Object.entries(tag.query)) sp.set(key, value)
+  }
   const qs = sp.toString()
   return qs ? `${path}?${qs}` : path
 }
@@ -100,7 +104,12 @@ function duplicateTagSuffixes(tags: readonly TagItem[]): Map<string, string> {
     if (group.length < 2) continue
     const items = group.map((tag) => ({
       tag,
-      segments: tag.path.split('/').filter(Boolean).map(safeDecodeURIComponent).filter(Boolean),
+      segments: tag.path
+        .split('?')[0]!
+        .split('/')
+        .filter(Boolean)
+        .map(safeDecodeURIComponent)
+        .filter(Boolean),
     }))
     const maxSegments = Math.max(0, ...items.map((item) => item.segments.length))
     // 从末段往前逐级加长，直到同组路径两两可区分：
@@ -470,7 +479,7 @@ export function TagsView() {
   // 标签页在刷新/整页跳转/语言切换后保留：客户端挂载先恢复同会话标签，再补入当前路由。
   // 声明在路由 addTag 之前，保证 layout effect 执行顺序为“恢复 → 增补当前页”，首帧不跳。
   useIsoLayoutEffect(() => {
-    hydrateTagsViewStore()
+    hydrateTagsViewStore(undefined, canonicalTagPath)
   }, [])
 
   // 路由切换:把当前 path 加入标签栏(只存 path+query,标题由渲染时派生)
@@ -484,11 +493,14 @@ export function TagsView() {
   // GlobalTopBar 对该组件是直连导入(非 lazy),所以「pre-paint 就绪」成立,不存在 Suspense 兜底延后。
   useIsoLayoutEffect(() => {
     if (!pathname) return
-    const canonicalPath = canonicalTagPath(pathname)
+    const query = buildQuery(searchParams)
+    // canonicalTagPath 同时处理入口别名与导航清单声明的查询态独立页
+    // （如「粉丝」/following?tab=followers 与「关注」/following 各自保留一枚标签）。
+    const canonicalPath = canonicalTagPath(pathname, query)
     addTag({
       path: canonicalPath,
       routePath: canonicalPath !== pathname ? pathname : undefined,
-      query: buildQuery(searchParams),
+      query,
     })
   }, [pathname, searchParams, addTag])
 
@@ -498,12 +510,13 @@ export function TagsView() {
   const goAfterClose = React.useCallback(
     (nextPath: string | null) => {
       const target = nextPath ?? '/'
-      const currentCanonical = pathname ? canonicalTagPath(pathname) : null
+      const query = buildQuery(searchParams)
+      const currentCanonical = pathname ? canonicalTagPath(pathname, query) : null
       if (pathname && currentCanonical === target) {
         addTag({
           path: currentCanonical,
           routePath: currentCanonical !== pathname ? pathname : undefined,
-          query: buildQuery(searchParams),
+          query,
         })
         return
       }
@@ -586,15 +599,20 @@ export function TagsView() {
   // - Alt+Shift+T：重新打开最近关闭的页面（带原查询参数）
   React.useEffect(() => {
     const handler = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return
+      // macOS Option 组合键会把 e.key 改成特殊符号（Alt+W 得到 ∑、Alt+Shift+T 得到 ˇ），
+      // 物理键位 e.code 才是跨平台稳定判据；e.key 只作为老环境/合成事件的兜底。
       const key = (e.key ?? '').toLowerCase() // WebView2 偶发 key 为 undefined(IME/合成事件)
-      if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && key === 't') {
+      const isT = key === 't' || e.code === 'KeyT'
+      const isW = key === 'w' || e.code === 'KeyW'
+      if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && isT) {
         e.preventDefault()
         const reopened = useTagsViewStore.getState().reopenLastClosed()
         if (reopened) navigate(buildHref(reopened))
         return
       }
       if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
-      if (key !== 'w') return
+      if (!isW) return
       // 「浏览器」页签激活时,当前高亮的是它而不是背后的路由标签;Alt+W 必须关浏览器页签,
       // 否则用户看到的是浏览器却把背后的路由标签关掉/跳走。
       if (browserActive) {
@@ -947,7 +965,10 @@ export function TagsView() {
                   }}
                   // 点任何路由页签都先把停靠浏览器收起(只收面板不销毁标签,点「浏览器」页签即恢复)。
                   // 同时打"用户主动收起"标记,否则 2.5 秒对账轮询会把面板重新弹开。
-                  onClick={() => {
+                  onClick={(e) => {
+                    // 修饰键点击(Ctrl/Cmd/Shift/Alt)是浏览器级新标签/新窗口语义，
+                    // 不改当前工作区面板，避免“后台开新标签”却把当前右侧浏览器收起。
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
                     // 判据不能只看 browserActive:browserActive 还要求 store 里有 docked Tab,
                     // 而"原生已开标签、前端 store 还没补建 Tab"这段窗口里它恒为 false,
                     // 面板就成了点名关不掉。这里只问「面板开着且存在浏览器页签」。
@@ -1044,6 +1065,15 @@ export function TagsView() {
                   data-testid="tagsview-browser-tag"
                   aria-current={browserActive ? 'page' : undefined}
                   onClick={handleBrowserTagClick}
+                  onMouseDown={(e) => {
+                    if (e.button === 1) e.preventDefault()
+                  }}
+                  onAuxClick={(e) => {
+                    if (e.button !== 1) return
+                    e.preventDefault()
+                    e.stopPropagation()
+                    closeBrowserTagRef.current()
+                  }}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault()

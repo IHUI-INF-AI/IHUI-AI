@@ -548,4 +548,37 @@ describe('查询态标签与入口别名统一（2026-12-28 深挖修复）', ()
     expect(canonicalTagPath('/docs')).toBe('/docs')
     expect(canonicalTagPath('/en/docs')).toBe('/en/docs')
   })
+
+  it('导航清单声明的查询态入口拥有独立标签 key，与基础路径并存且地址不串', () => {
+    expect(canonicalTagPath('/following', { tab: 'followers' })).toBe('/following?tab=followers')
+    expect(canonicalTagPath('/following', { tab: 'following' })).toBe('/following')
+    expect(canonicalTagPath('/following')).toBe('/following')
+    expect(canonicalTagPath('/en/following', new URLSearchParams('tab=followers'))).toBe(
+      '/en/following?tab=followers',
+    )
+    // 页面附加的额外查询参数不改变页面身份 key，但完整 query 仍由调用方保存。
+    expect(canonicalTagPath('/following', { tab: 'followers', utm: '1' })).toBe(
+      '/following?tab=followers',
+    )
+    // 非导航声明的普通查询筛选仍归并为同一标签（保持 /assets?tab=... 原地更新语义）。
+    expect(canonicalTagPath('/assets', { tab: 'recharge' })).toBe('/assets')
+  })
+
+  it('尾斜杠路径统一规范化：标签解析与 key 不再产生第二个同名幽灵标签', () => {
+    expect(resolvePathLabelSpec('/status/')).toEqual({ ns: 'tagsview', key: 'titles.systemStatus' })
+    expect(resolvePathLabelSpec('/en/status/')).toEqual({
+      ns: 'tagsview',
+      key: 'titles.systemStatus',
+    })
+    expect(resolvePathLabelSpec('/docs/quickstart/')).toEqual(
+      resolvePathLabelSpec('/docs/quickstart'),
+    )
+    expect(resolvePathLabelSpec('/following/', { tab: 'followers' })).toEqual({
+      ns: 'nav',
+      key: 'userFans',
+    })
+    expect(canonicalTagPath('/status/')).toBe('/status')
+    expect(canonicalTagPath('/following/', { tab: 'followers' })).toBe('/following?tab=followers')
+    expect(canonicalTagPath('/chat/')).toBe('/')
+  })
 })

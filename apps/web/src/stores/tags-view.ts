@@ -209,17 +209,74 @@ function defaultStorage(): TagsViewStorage | null {
 }
 
 let subscribedStorage: TagsViewStorage | null = null
+let unsubscribeStorage: (() => void) | null = null
+
+export type TagPathNormalizer = (path: string, query?: Record<string, string>) => string
+
+/**
+ * 把旧版本持久化的标签路径归一成当前版本的稳定 key（尾斜杠、入口别名、查询态独立页）。
+ * 不归一的话，升级后旧会话里的 `/following` + `tab=followers` 会与新的
+ * `/following?tab=followers` 同时存在，刷新后立刻多出一枚同名标签。
+ */
+function normalizePersistedTag(
+  tag: TagItem | RecentClosedTag,
+  normalizePath?: TagPathNormalizer,
+): { tag: RecentClosedTag; legacyPath: string | null } {
+  if (!normalizePath) return { tag, legacyPath: null }
+  const normalizedPath = normalizePath(tag.path, tag.query) || tag.path
+  if (normalizedPath === tag.path) return { tag, legacyPath: null }
+  const next: RecentClosedTag = { ...tag, path: normalizedPath }
+  if (!next.routePath) {
+    const cleanBase = tag.path.split('?')[0]!.replace(/\/+$/, '') || '/'
+    if (cleanBase !== normalizedPath) next.routePath = cleanBase
+  }
+  return { tag: next, legacyPath: tag.path }
+}
+
+function mergeNormalizedTags(
+  tags: readonly TagItem[],
+  normalizePath: TagPathNormalizer | undefined,
+): { tags: TagItem[]; pathByLegacy: Map<string, string> } {
+  if (!normalizePath) return { tags: [...tags], pathByLegacy: new Map() }
+  const out: TagItem[] = []
+  const indexByPath = new Map<string, number>()
+  const pathByLegacy = new Map<string, string>()
+  for (const raw of tags) {
+    const { tag, legacyPath } = normalizePersistedTag(raw, normalizePath)
+    if (legacyPath) pathByLegacy.set(legacyPath, tag.path)
+    const existingIndex = indexByPath.get(tag.path)
+    if (existingIndex === undefined) {
+      indexByPath.set(tag.path, out.length)
+      out.push(tag)
+    } else {
+      // 两条旧标签归一到同一个 key 时只保留一条，避免升级后出现重复页签。
+      const existing = out[existingIndex]!
+      out[existingIndex] = {
+        ...existing,
+        ...tag,
+        ...(existing.routePath && !tag.routePath ? { routePath: existing.routePath } : {}),
+        ...(existing.query && !tag.query ? { query: existing.query } : {}),
+      }
+    }
+  }
+  return { tags: out, pathByLegacy }
+}
 
 /**
  * 客户端挂载时调用一次：安装持久化订阅，并在 store 尚为空时恢复同一会话的标签。
  * 页面自身路由会随后由 TagsView 的 addTag 补入并激活，不会覆盖已有关闭/固定状态。
+ * `normalizePath` 由标签栏传入 canonicalTagPath，用于迁移旧版本持久化的页面 key。
  */
-export function hydrateTagsViewStore(storageOverride?: TagsViewStorage): void {
+export function hydrateTagsViewStore(
+  storageOverride?: TagsViewStorage,
+  normalizePath?: TagPathNormalizer,
+): void {
   const storage = storageOverride ?? defaultStorage()
   if (!storage) return
   if (subscribedStorage !== storage) {
+    unsubscribeStorage?.()
     subscribedStorage = storage
-    useTagsViewStore.subscribe((state, prev) => {
+    unsubscribeStorage = useTagsViewStore.subscribe((state, prev) => {
       if (
         state.tags === prev.tags &&
         state.pinnedPaths === prev.pinnedPaths &&
@@ -244,10 +301,23 @@ export function hydrateTagsViewStore(storageOverride?: TagsViewStorage): void {
   }
   const restored = parsePersistedTagsViewState(raw)
   if (!restored) return
+  const { tags, pathByLegacy } = mergeNormalizedTags(restored.tags, normalizePath)
+  const tagPaths = new Set(tags.map((tag) => tag.path))
+  const pinnedPaths: string[] = []
+  for (const pinned of restored.pinnedPaths) {
+    const canonical = pathByLegacy.get(pinned) ?? pinned
+    if (tagPaths.has(canonical) && !pinnedPaths.includes(canonical)) pinnedPaths.push(canonical)
+  }
+  const recentByPath = new Map<string, RecentClosedTag>()
+  for (const raw of restored.recentClosed) {
+    const { tag } = normalizePersistedTag(raw, normalizePath)
+    recentByPath.delete(tag.path)
+    recentByPath.set(tag.path, tag)
+  }
   useTagsViewStore.setState({
-    tags: restored.tags,
-    pinnedPaths: new Set(restored.pinnedPaths),
-    recentClosed: restored.recentClosed,
+    tags,
+    pinnedPaths: new Set(pinnedPaths),
+    recentClosed: Array.from(recentByPath.values()).slice(-MAX_PERSISTED_RECENT),
     activePath: null,
     dirtyPaths: new Set<string>(),
   })

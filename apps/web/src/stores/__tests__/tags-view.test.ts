@@ -220,4 +220,51 @@ describe('标签别名归并与会话持久化', () => {
     const written = parsePersistedTagsViewState(backing.get(TAGS_VIEW_STORAGE_KEY) ?? null)
     expect(written?.tags.map((t) => t.path)).toEqual(['/models', '/', '/status'])
   })
+
+  it('hydrate 用当前路径规则迁移旧会话标签(尾斜杠/查询态独立页)，去重并同步固定态与最近关闭', () => {
+    const backing = new Map<string, string>()
+    const storage = {
+      getItem: (key: string) => backing.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        backing.set(key, value)
+      },
+    }
+    backing.set(
+      TAGS_VIEW_STORAGE_KEY,
+      JSON.stringify({
+        v: 1,
+        tags: [
+          { path: '/following', query: { tab: 'followers' } },
+          { path: '/following?tab=followers', query: { tab: 'followers' } },
+          { path: '/status/' },
+        ],
+        pinnedPaths: ['/following'],
+        recentClosed: [
+          { path: '/docs/', pinned: true },
+          { path: '/following', query: { tab: 'followers' }, pinned: true },
+        ],
+      }),
+    )
+    useTagsViewStore.setState({
+      tags: [],
+      activePath: null,
+      dirtyPaths: new Set(),
+      pinnedPaths: new Set(),
+      recentClosed: [],
+    })
+    hydrateTagsViewStore(storage, (path, query) => {
+      const clean = path.split('?')[0]!.replace(/\/+$/, '') || '/'
+      if (clean === '/following' && query?.tab === 'followers') return '/following?tab=followers'
+      return clean
+    })
+    const restored = useTagsViewStore.getState()
+    expect(restored.tags).toEqual([
+      { path: '/following?tab=followers', query: { tab: 'followers' }, routePath: '/following' },
+      { path: '/status' },
+    ])
+    expect(restored.pinnedPaths.has('/following?tab=followers')).toBe(true)
+    expect(restored.recentClosed.map((t) => t.path)).toEqual(['/docs', '/following?tab=followers'])
+    const written = parsePersistedTagsViewState(backing.get(TAGS_VIEW_STORAGE_KEY) ?? null)
+    expect(written?.tags.map((t) => t.path)).toEqual(['/following?tab=followers', '/status'])
+  })
 })

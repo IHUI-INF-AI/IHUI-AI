@@ -64,6 +64,13 @@ function stripI18nPrefix(pathname: string): string {
   return pathname
 }
 
+/** 去掉路径末尾多余斜杠（根路径保留 `/`），避免 `/status/` 与 `/status` 被当成两个标签或漏掉查询态规格。 */
+function normalizePathname(pathname: string): string {
+  if (!pathname) return pathname
+  const trimmed = pathname.replace(/\/+$/, '')
+  return trimmed || '/'
+}
+
 /** 带查询参数的页面身份：同一 path 的不同查询态可能是完全不同的页面（如 /following?tab=followers 是「粉丝」）。 */
 interface QueryPathLabelEntry {
   path: string
@@ -777,10 +784,20 @@ const TAG_PATH_ALIASES: Readonly<Record<string, string>> = {
   '/m/master': '/master',
 }
 
-/** 把入口别名归并成稳定标签 key；非别名路径原样返回（保留 /en/docs 等多语言页面区分）。 */
-export function canonicalTagPath(pathname: string): string {
+/**
+ * 把入口别名归并成稳定标签 key；非别名路径原样返回（保留 /en/docs 等多语言页面区分）。
+ * 带查询参数的独立导航入口（如 /following?tab=followers 粉丝页）也拥有独立 key，
+ * 允许与 /following（关注页）同时存在，不再互相覆盖标题与地址。
+ */
+export function canonicalTagPath(pathname: string, query?: PathLabelQuery): string {
   if (!pathname) return pathname
-  return TAG_PATH_ALIASES[pathname] ?? pathname
+  const queryIndex = pathname.indexOf('?')
+  const pathOnly = normalizePathname(queryIndex >= 0 ? pathname.slice(0, queryIndex) : pathname)
+  const alias = TAG_PATH_ALIASES[pathOnly]
+  if (alias) return alias
+  const matched = findQueryPathLabelEntry(pathname, query)
+  if (!matched) return pathOnly
+  return `${pathOnly}?${new URLSearchParams(matched.query).toString()}`
 }
 
 export type PathLabelQuery =
@@ -791,6 +808,31 @@ function readQueryParam(query: PathLabelQuery, key: string): string | null {
   if (query instanceof URLSearchParams) return query.get(key)
   const value = (query as Record<string, string | undefined>)[key]
   return typeof value === 'string' ? value : null
+}
+
+/**
+ * 在导航清单登记的查询态入口里找当前 pathname + query 对应的页面身份。
+ * 路径统一去尾斜杠并剥离多语言前缀；查询参数按入口声明逐项精确匹配(允许页面附带其它参数)。
+ */
+function findQueryPathLabelEntry(
+  pathname: string,
+  query?: PathLabelQuery,
+): QueryPathLabelEntry | null {
+  if (!pathname) return null
+  const queryIndex = pathname.indexOf('?')
+  const pathnameOnly = normalizePathname(queryIndex >= 0 ? pathname.slice(0, queryIndex) : pathname)
+  const effectiveQuery: PathLabelQuery =
+    query ?? (queryIndex >= 0 ? new URLSearchParams(pathname.slice(queryIndex + 1)) : undefined)
+  if (!effectiveQuery) return null
+  const normalized = normalizePathname(stripI18nPrefix(pathnameOnly))
+  for (const entry of QUERY_PATH_LABEL_ENTRIES) {
+    if (normalizePathname(entry.path) !== normalized) continue
+    const matched = Object.entries(entry.query).every(
+      ([key, value]) => readQueryParam(effectiveQuery, key) === value,
+    )
+    if (matched) return entry
+  }
+  return null
 }
 
 /**
@@ -807,34 +849,26 @@ export function resolvePathLabelSpec(
   pathname: string,
   query?: PathLabelQuery,
 ): PathLabelSpec | null {
-  if (!pathname || pathname === '/') return { ns: 'nav', key: 'home' }
+  if (!pathname) return { ns: 'nav', key: 'home' }
 
   // 兼容直接传带 ? 的 href（导航清单审计/旧调用点）：路径与查询串拆开分别参与匹配。
   const queryIndex = pathname.indexOf('?')
-  const pathnameOnly = queryIndex >= 0 ? pathname.slice(0, queryIndex) : pathname
-  const effectiveQuery: PathLabelQuery =
-    query ?? (queryIndex >= 0 ? new URLSearchParams(pathname.slice(queryIndex + 1)) : undefined)
+  const pathnameOnly = normalizePathname(queryIndex >= 0 ? pathname.slice(0, queryIndex) : pathname)
+  if (!pathnameOnly || pathnameOnly === '/') return { ns: 'nav', key: 'home' }
 
   // 2026-08-12 修复:i18n 路由前缀剥离(用户反馈"/en/docs 标签栏卡片文本没做好 i18n")。
   // 例:`/en/docs` → 剥离后 `/docs` → 命中 EXTRA_PATH_LABELS 的 nav.docs = "文档"。
   // 副作用:`/en/agents`、`/en/models`、`/ko/use-cases/...` 等 i18n 路由全部自动受益,
   // 不再退化为 deriveTitle 兜底的英文 Title Case。
-  const normalized = stripI18nPrefix(pathnameOnly)
+  const normalized = normalizePathname(stripI18nPrefix(pathnameOnly))
   // `/en` 这类纯语言前缀剥离后是 `/`;入口的根路径判断发生在剥离前,
   // 这里必须再判一次,否则英文首页会掉到 deriveTitle 兜底。
   if (!normalized || normalized === '/') return { ns: 'nav', key: 'home' }
 
   // 查询态精确匹配优先于基础 path：/following?tab=followers 是「粉丝」，
   // 而 /following 自身仍是「关注」；两者互不串页。
-  if (effectiveQuery) {
-    for (const entry of QUERY_PATH_LABEL_ENTRIES) {
-      if (entry.path !== normalized) continue
-      const matched = Object.entries(entry.query).every(
-        ([key, value]) => readQueryParam(effectiveQuery, key) === value,
-      )
-      if (matched) return entry.spec
-    }
-  }
+  const queryMatched = findQueryPathLabelEntry(pathname, query)
+  if (queryMatched) return queryMatched.spec
 
   // 精确匹配
   const exact = ALL_PATH_LABEL_MAP.find((e) => e.href === normalized)

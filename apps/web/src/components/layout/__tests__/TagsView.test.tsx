@@ -187,18 +187,27 @@ vi.mock('@/lib/path-labels', () => ({
     query?: Readonly<Record<string, string | undefined>> | URLSearchParams | null,
   ) => {
     if (!pathname || pathname === '/') return { ns: 'nav', key: 'home' }
-    if (pathname === '/following') {
-      const tab = query instanceof URLSearchParams ? query.get('tab') : query?.tab
+    const [pathOnly, embeddedQuery] = pathname.split('?')
+    const tab =
+      query instanceof URLSearchParams
+        ? query.get('tab')
+        : (query?.tab ?? (embeddedQuery ? new URLSearchParams(embeddedQuery).get('tab') : null))
+    if (pathOnly === '/following') {
       return tab === 'followers' ? { ns: 'nav', key: 'userFans' } : { ns: 'nav', key: 'following' }
     }
-    if (pathname.startsWith('/docs/') || pathname.startsWith('/en/docs/')) {
+    if (pathOnly!.startsWith('/docs/') || pathOnly!.startsWith('/en/docs/')) {
       return { ns: 'docs', key: 'detail' }
     }
     return null
   },
-  canonicalTagPath: (pathname: string) => {
+  canonicalTagPath: (
+    pathname: string,
+    query?: Readonly<Record<string, string | undefined>> | URLSearchParams | null,
+  ) => {
     if (pathname === '/chat') return '/'
     if (pathname === '/m/master') return '/master'
+    const tab = query instanceof URLSearchParams ? query.get('tab') : query?.tab
+    if (pathname === '/following' && tab === 'followers') return '/following?tab=followers'
     return pathname
   },
   resolvePathIcon: (_pathname: string) => null,
@@ -915,6 +924,67 @@ describe('TagsView 视觉守门', () => {
     expect(state.recentClosed[0]?.path).toBe('/status')
     const restoredLinks = container.querySelectorAll('[data-tagsview] a')
     expect(restoredLinks.length, '恢复标签 + 当前页标签都应渲染').toBeGreaterThanOrEqual(3)
+  })
+
+  it('带查询态的独立导航页(粉丝)与基础页(关注)可同时保留为两枚标签，互不覆盖且各自可切换', () => {
+    act(() => {
+      useTagsViewStore.getState().addTag({ path: '/following', query: { tab: 'following' } })
+      useTagsViewStore.getState().addTag({
+        path: '/following?tab=followers',
+        routePath: '/following',
+        query: { tab: 'followers' },
+      })
+    })
+    const { container } = render(<TagsView />)
+    const followingLinks = container.querySelectorAll('[data-tagsview] a[href^="/following"]')
+    expect(followingLinks.length, '关注与粉丝应各占一枚标签').toBe(2)
+    const followingLink = container.querySelector('a[href="/following?tab=following"]')
+    const followersLink = container.querySelector('a[href="/following?tab=followers"]')
+    expect(followingLink, '关注标签应保留自己的 href').not.toBeNull()
+    expect(followersLink, '粉丝标签 href 不得出现重复查询串').not.toBeNull()
+    expect(followingLink!.textContent).toContain('关注')
+    expect(followersLink!.textContent).toContain('粉丝')
+    expect(
+      useTagsViewStore
+        .getState()
+        .tags.map((t) => t.path)
+        .filter((path) => path.startsWith('/following')),
+    ).toEqual(['/following', '/following?tab=followers'])
+  })
+
+  it('macOS Option 组合键改写 e.key 时仍按物理键位识别 Alt+Shift+T / Alt+W', () => {
+    act(() => {
+      useTagsViewStore.getState().addTag({ path: '/' })
+      useTagsViewStore.getState().addTag({ path: '/a' })
+    })
+    render(<TagsView />)
+    act(() => {
+      useTagsViewStore.setState({ activePath: '/a' })
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: '∑',
+          code: 'KeyW',
+          altKey: true,
+          bubbles: true,
+          cancelable: true,
+        }),
+      )
+    })
+    expect(useTagsViewStore.getState().tags.map((t) => t.path)).toEqual(['/'])
+    act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'ˇ',
+          code: 'KeyT',
+          altKey: true,
+          shiftKey: true,
+          bubbles: true,
+          cancelable: true,
+        }),
+      )
+    })
+    expect(useTagsViewStore.getState().tags.map((t) => t.path)).toEqual(['/', '/a'])
+    expect(useTagsViewStore.getState().activePath).toBe('/a')
   })
 
   it('更多操作按钮在窄视口也显示（不再被 max-[639px]:hidden 隐藏）', () => {
