@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-embedded-browser-delete-history"
+description = "Enables the embedded_browser_delete_history command without any pre-configured scope."
+commands.allow = ["embedded_browser_delete_history"]
+
+[[permission]]
+identifier = "deny-embedded-browser-delete-history"
+description = "Denies the embedded_browser_delete_history command without any pre-configured scope."
+commands.deny = ["embedded_browser_delete_history"]

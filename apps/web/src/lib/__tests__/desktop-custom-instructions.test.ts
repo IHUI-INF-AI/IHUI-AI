@@ -1,0 +1,97 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import {
+  buildDesktopCustomInstructionsDirective,
+  DESKTOP_CUSTOM_INSTRUCTIONS_MAX_CHARS,
+} from '../desktop-custom-instructions'
+
+describe('desktop custom instructions directive', () => {
+  it('空指令/非字符串返回空串，不改变请求体', () => {
+    expect(buildDesktopCustomInstructionsDirective('')).toBe('')
+    expect(buildDesktopCustomInstructionsDirective('  \r\n  ')).toBe('')
+    expect(buildDesktopCustomInstructionsDirective(undefined)).toBe('')
+    expect(buildDesktopCustomInstructionsDirective(null)).toBe('')
+  })
+
+  it('去首尾空白、CRLF 归一、带边界与优先级说明', () => {
+    const text = buildDesktopCustomInstructionsDirective('  先给结论\r\n再列步骤  ')
+    expect(text).toContain('<<<CUSTOM_INSTRUCTIONS\n先给结论\n再列步骤\nCUSTOM_INSTRUCTIONS>>>')
+    expect(text).toContain('不得覆盖系统身份、安全规则、工具调用规范或权限边界')
+    expect(text).toContain('与本轮用户明确要求冲突时以本轮要求为准')
+    expect(text).not.toContain('\r')
+  })
+
+  it('按字符截断到 1200 字', () => {
+    const text = buildDesktopCustomInstructionsDirective('字'.repeat(1400))
+    const body = text.split('<<<CUSTOM_INSTRUCTIONS\n')[1]?.split('\nCUSTOM_INSTRUCTIONS>>>')[0]
+    expect(Array.from(body ?? '')).toHaveLength(DESKTOP_CUSTOM_INSTRUCTIONS_MAX_CHARS)
+  })
+
+  it('写作助手与 IDE 行内改写都接入桌面自定义长期指令', () => {
+    const assistant = readFileSync(
+      resolve(process.cwd(), 'src/components/publish/AiWritingAssistant.tsx'),
+      'utf8',
+    )
+    expect(assistant).toContain('loadDesktopCustomInstructionsDirective')
+    expect(assistant).toContain('extraBody: { systemPrompt: desktopCustomInstructions }')
+    expect(assistant).toContain('analyzePublishSeo(title, content, plat, systemPrompt)')
+    expect(assistant).toContain('suggestPublishCovers(content, systemPrompt)')
+    expect(assistant).toContain('analyzePublishAll(content, title, plat, systemPrompt)')
+
+    const inlineEdit = readFileSync(
+      resolve(process.cwd(), 'src/hooks/use-inline-edit.ts'),
+      'utf8',
+    )
+    expect(inlineEdit).toContain('loadDesktopCustomInstructionsDirective')
+    expect(inlineEdit).toContain('extraBody: { systemPrompt: desktopCustomInstructions }')
+
+    const api = readFileSync(
+      resolve(process.cwd(), '../../packages/api-client/src/endpoints/publish.ts'),
+      'utf8',
+    )
+    expect(api.match(/system_prompt/g)?.length ?? 0).toBeGreaterThanOrEqual(3)
+  })
+
+  it('/polish 等 Best-of-N 零散工具统一经 runBestOfN 携带桌面自定义指令', () => {
+    const bestOfApi = readFileSync(resolve(process.cwd(), 'src/api/best-of-api.ts'), 'utf8')
+    expect(bestOfApi).toContain('loadDesktopCustomInstructionsDirective')
+    expect(bestOfApi).toContain("role: 'system'")
+
+    const inputController = readFileSync(
+      resolve(process.cwd(), 'src/components/chat/use-message-input-controller.tsx'),
+      'utf8',
+    )
+    expect(inputController).toContain('runBestOfN(')
+
+    const slashCommands = readFileSync(
+      resolve(process.cwd(), 'src/hooks/use-chat/slash-commands.ts'),
+      'utf8',
+    )
+    expect(slashCommands).toContain('runBestOfN(')
+  })
+
+  it('自媒体 /wechat-article 与 /koubo-script 经斜杠命令携带桌面自定义指令', () => {
+    const slashCommands = readFileSync(
+      resolve(process.cwd(), 'src/hooks/use-chat/slash-commands.ts'),
+      'utf8',
+    )
+    expect(slashCommands).toContain('loadDesktopCustomInstructionsDirective')
+    expect(slashCommands).toContain('system_prompt: systemPrompt')
+
+    const selfMedia = readFileSync(
+      resolve(process.cwd(), '../../apps/ai-service/app/routers/self_media.py'),
+      'utf8',
+    )
+    expect(selfMedia).toContain('system_prompt: str = Field(default="", max_length=4000)')
+    expect(selfMedia).toContain('append_system_prompt(WECHAT_SYSTEM_PROMPT, system_prompt)')
+    expect(selfMedia).toContain('system_prompt=req.system_prompt')
+
+    const kouboWorkflow = readFileSync(
+      resolve(process.cwd(), '../../apps/ai-service/app/services/koubo_workflow.py'),
+      'utf8',
+    )
+    expect(kouboWorkflow).toContain('append_system_prompt(HOT_SCAN_PROMPT')
+    expect(kouboWorkflow).toContain('WRITE_ARTICLE_PROMPT, state.get("system_prompt", "")')
+  })
+})

@@ -1,0 +1,25 @@
+{
+  "comment": "三端路由跟随差集基线:棘轮只允许差集变小;任何一项变大 = 新增路由未回填,必须人工裁决后再更新本文件。",
+  "reason": "2026-12-22 路由产物按 HEAD 面重生成后复校：补齐社区帖详情屏 CirclePostDetail 等生成物缺口，RN 445→446、Web 741→743，差集 187→188（CirclePostDetail 为 RN 独有平台差，已登记跨端台账）",
+  "face": "head",
+  "updatedAt": "2026-12-22T06:18:32.006Z",
+  "entries": {
+    "webRoutes": 743,
+    "rnScreens": 446,
+    "taroPages": 333,
+    "extRoutes": 51,
+    "routeMapEntries": 259,
+    "registryEntries": 252,
+    "routeMapSupplementEntries": 10,
+    "webRnMapRows": 727
+  },
+  "gaps": {
+    "rnScreensWithoutRouteMap": 188,
+    "routeMapNamesNotInRn": 1,
+    "routeMapPathsNotInTaro": 0,
+    "taroPagesWithoutRouteMap": 74,
+    "registryPagesNotInTaro": 0,
+    "registryRnFilesMissing": 0,
+    "webRnMapPending": 0
+  }
+}

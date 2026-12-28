@@ -1,0 +1,189 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import * as React from 'react'
+import { confirmDialog } from '@/components/feedback'
+import Link from 'next/link'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
+import { FileText, Download } from 'lucide-react'
+import { Eye } from '@/components/icons/lucide-safe'
+
+import { apiOrThrow } from '@/lib/api'
+import { Loading, Badge, Card, CardContent } from '@ihui/ui-react'
+import { formatDateOnly as fmtDate } from '@/lib/date-utils'
+import { formatFileSizeOrDash } from '@/lib/file-size'
+import { AuthGatePrompt, Empty, ListPager, PageShell } from '@/components/common'
+import { useAuthGate } from '@/hooks/use-auth-gate'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
+import { cn } from '@/lib/utils'
+
+interface MyResource {
+  id: string
+  title: string
+  description?: string | null
+  fileType?: string | null
+  fileSize?: number | null
+  viewCount: number
+  downloadCount: number
+  status: number
+  createdAt: string
+}
+
+interface ResourcesData {
+  list: MyResource[]
+  total: number
+  page: number
+  pageSize: number
+}
+
+const PAGE_SIZE = 20
+
+const STATUS_STYLE: Record<number, string> = {
+  0: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+  1: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+  2: 'bg-muted text-muted-foreground',
+  3: 'bg-red-500/10 text-red-600 dark:text-red-400',
+}
+
+export default function MyResourcesPage() {
+  const t = useTranslations('student')
+  const tr = useTranslations('myResources')
+  const qc = useQueryClient()
+  const [page, setPage] = React.useState(1)
+
+  // 2026-09-30 登录态门:未登录不发注定 401 的请求
+  const { allow } = useAuthGate()
+
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['student', 'my-resources', page],
+    queryFn: () =>
+      apiOrThrow<ResourcesData>(`/api/resources/mine?page=${page}&pageSize=${PAGE_SIZE}`),
+    enabled: allow,
+  })
+
+  const delMut = useMutation({
+    mutationFn: (id: string) => apiOrThrow(`/api/resources/${id}`, { method: 'DELETE' }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['student', 'my-resources'] }),
+  })
+
+  function handleDelete(resource: MyResource) {
+    void confirmDialog({ title: tr('deleteConfirm') }).then((ok) => {
+      if (ok) delMut.mutate(resource.id)
+    })
+  }
+
+  const list = data?.list ?? []
+  const total = data?.total ?? 0
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+
+  return (
+    <PageShell className="mx-auto w-full max-w-6xl space-y-4">
+      <header className="space-y-1">
+        <h1 className="flex items-center gap-2 page-heading">
+          <FileText className="h-7 w-7 text-primary" />
+          {tr('title')}
+        </h1>
+        <p className="text-label text-muted-foreground">{tr('subtitle')}</p>
+      </header>
+
+      {!allow ? (
+        <AuthGatePrompt />
+      ) : isLoading ? (
+        <div className="empty-state-center">
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
+          {t('loading')}
+        </div>
+      ) : error ? (
+        <div className="form-error-box">{toUserFriendlyMessage(error)}</div>
+      ) : list.length === 0 ? (
+        <Empty icon={FileText} title={t('empty')} />
+      ) : (
+        <>
+          <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
+            {list.map((resource) => {
+              const statusKey =
+                resource.status === 1
+                  ? 'statusPublished'
+                  : resource.status === 2
+                    ? 'statusOffline'
+                    : resource.status === 3
+                      ? 'statusRejected'
+                      : 'statusPending'
+              return (
+                <Card
+                  key={resource.id}
+                  className="overflow-hidden transition-colors hover:bg-accent"
+                >
+                  <Link href={`/resources/${resource.id}`} aria-label={resource.title}>
+                    <div className="flex h-28 items-center justify-center bg-gradient-to-br from-primary/10 to-primary/5">
+                      <FileText className="h-10 w-10 text-primary/40" aria-hidden="true" />
+                    </div>
+                  </Link>
+                  <CardContent className="min-[640px]:p-3 space-y-3 p-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <Link href={`/resources/${resource.id}`} className="min-w-0 flex-1">
+                        <h3 className="font-medium hover:text-primary">{resource.title}</h3>
+                      </Link>
+                      <RowDeleteButton
+                        disabled={delMut.isPending}
+                        onClick={() => handleDelete(resource)}
+                        className="shrink-0"
+                      />
+                    </div>
+                    {resource.description && (
+                      <p className="text-label text-muted-foreground">{resource.description}</p>
+                    )}
+                    <div className="flex flex-wrap items-center gap-3 text-label text-muted-foreground">
+                      <span className="flex items-center gap-1">
+                        <Eye className="h-3.5 w-3.5" />
+                        {resource.viewCount}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <Download className="h-3.5 w-3.5" />
+                        {resource.downloadCount}
+                      </span>
+                      {resource.fileType && <span>{resource.fileType}</span>}
+                      {resource.fileSize !== null && (
+                        <span>{formatFileSizeOrDash(resource.fileSize)}</span>
+                      )}
+                      <span>{fmtDate(resource.createdAt)}</span>
+                    </div>
+                    <Badge
+                      variant="outline"
+                      className={cn(
+                        'h-auto border-transparent hover:bg-transparent',
+                        `inline-flex rounded-md px-2 py-0.5 text-label font-medium ${
+                          STATUS_STYLE[resource.status] ?? STATUS_STYLE[0]
+                        }`,
+                      )}
+                    >
+                      {tr(statusKey)}
+                    </Badge>
+                  </CardContent>
+                </Card>
+              )
+            })}
+          </div>
+
+          {totalPages > 1 && (
+            <ListPager
+              summary={t('page', { page, total: totalPages })}
+              page={page}
+              totalPages={totalPages}
+              prevLabel={t('prev')}
+              nextLabel={t('next')}
+              onPrev={() => setPage((p) => Math.max(1, p - 1))}
+              onNext={() => setPage((p) => p + 1)}
+            />
+          )}
+        </>
+      )}
+    </PageShell>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

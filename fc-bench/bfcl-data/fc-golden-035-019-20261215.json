@@ -1,0 +1,62 @@
+{
+  "model": "glm-5.4",
+  "passed": 2,
+  "total": 2,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-019",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "master_schedule"
+      ],
+      "succeeded": [
+        "master_schedule"
+      ],
+      "called_by_round": [
+        [
+          "master_schedule"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 75,
+      "calls": [
+        {
+          "name": "master_schedule",
+          "args": "{\"action\": \"create\", \"at\": \"2026-12-16T09:00:00\", \"text\": \"⏰ 提醒：该开周会了！\", \"title\": \"周会提醒\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "已经设好提醒啦 ⏰\n\n- **时间**：明天（12 月 16 日）早上 9:00\n- **内容**：提醒你开周会\n\n到点我会把这条提醒发到你的会话里。",
+      "elapsed_ms": 7609
+    },
+    {
+      "id": "fc-golden-035",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 44,
+      "calls": [],
+      "reasons": [],
+      "content_head": "现在是 **2026年12月15日（星期二）14:58**，中国标准时间（UTC+8）。",
+      "elapsed_ms": 3099
+    }
+  ]
+}

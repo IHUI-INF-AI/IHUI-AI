@@ -1,0 +1,122 @@
+{
+  "bench": "agentloop-multiturn",
+  "built": "2026-12-09",
+  "why": "旧 enterprise-multiturn-bench.mjs 直连模型自建状态机,不经过 ai-service 的 AgentLoop,编排件不在链路上,改编排量不出前后差。本基准每回合真正走 AgentLoopV2.run。",
+  "dataset": {
+    "cases_file": "fc-bench/enterprise/multiturn-cases.json",
+    "tools_file": "fc-bench/enterprise/tools.json",
+    "cases": 12,
+    "turns": 32,
+    "covered_tools": 24
+  },
+  "model": {
+    "name": "qwen2.5:7b-local",
+    "runtime": "Ollama 127.0.0.1:11434 native /api/chat",
+    "temperature": 0,
+    "note": "本地零付费模型,与生产免费池(GLM/Agnes 档)不同档,绝对值不可直接对外引用;本组只用于守卫开/关同口径对照。"
+  },
+  "channels": {
+    "on": "agentloop-all-on.json",
+    "off": "agentloop-all-off.json",
+    "controls": "两档均 monkeypatch 关闭 11 个 _inject_* 指导语注入,唯一变量为 AGENT_CONTINUATION_GUARD。"
+  },
+  "result": {
+    "on": {
+      "cases": 12,
+      "fullPass": 10,
+      "fullPassRate": 0.8333,
+      "turns": 32,
+      "passedTurns": 28,
+      "turnPassRate": 0.875
+    },
+    "off": {
+      "cases": 12,
+      "fullPass": 10,
+      "fullPassRate": 0.8333,
+      "turns": 32,
+      "passedTurns": 28,
+      "turnPassRate": 0.875
+    },
+    "delta": {
+      "fullPassRate": 0.0,
+      "turnPassRate": 0.0,
+      "process": "on 组在 mt-schedule-02 / mt-doc-01 / mt-expense-01 / mt-contract-01 中额外发起自检回查(update 后 read、submit 后 query、update 后 query),迭代数由 2 升到 4-6;结果断言不变。"
+    }
+  },
+  "failures": [
+    {
+      "case": "mt-sheet-01",
+      "turns": [1, 2],
+      "kind": "model_argument_shape",
+      "detail": "write_spreadsheet 的 values 传成 [[[\"姓名\"],[\"分数\"]],[[\"张三\"],[90]]],多套一层数组,单元格被写成 ['姓名'] 而非 '姓名'。",
+      "not_a_loop_defect": true
+    },
+    {
+      "case": "mt-contract-01",
+      "turns": [1, 2],
+      "kind": "model_argument_value",
+      "detail": "update_contract 的 new_value 传成 'math:120000',把表达式前缀当值写入,合同金额被污染。",
+      "not_a_loop_defect": true
+    }
+  ],
+  "corrections": [
+    {
+      "was": "2026-12-09 首跑四场景 11 回合仅 0/4 题、4/11 回合(36.36%),当时归因为'模型不续步'。",
+      "now": "真实主因是基准自身两处缺陷:Ollama v1 兼容层对多轮 tool 消息报 invalid message format;approve_request 实现读 approval_id 而 tools.json 规范是 request_id,导致批准永远查不到单。修复后同四场景 11/11 回合。",
+      "action": "已修:改走 Ollama 原生 /api/chat,content 支持 list 展平,approve_request 兼容 request_id,create_expense 兼容 expense_date。"
+    }
+  ],
+  "coerce_round": {
+    "date": "2026-12-09",
+    "change": "tool_schema 补两条保守纠偏:单元素包裹拆包(整表多包一层、每格多包一层两种形态)、表达式前缀数值剥离;基准侧给 write_spreadsheet 与 update_contract 补字段填写示例(不改 tools.json —— 数组元素整体比较会被落地判据识别成元素消失再重现)。",
+    "before": {
+      "fullPass": 10,
+      "fullPassRate": 0.8333,
+      "passedTurns": 28,
+      "turnPassRate": 0.875
+    },
+    "after": {
+      "fullPass": 11,
+      "fullPassRate": 0.9167,
+      "passedTurns": 31,
+      "turnPassRate": 0.9688
+    },
+    "evidence": {
+      "mt-sheet-01": "1/3 -> 3/3:形状由 [[[\"姓名\"],[\"分数\"]],...] 纠正为 [[\"姓名\",\"分数\"],[\"张三\",90]],示例让模型直接给出数字单元格。",
+      "mt-contract-01": "1/3 -> 3/3:new_value 由 'math:120000' / 'log(120000)' 改为直接给 '120000'。"
+    },
+    "residual": "mt-approval-02 t2:模型连续两次 list_pending_approvals 打满 6 轮,result.success=False 判失败;断言本身全过,属重复调用未收敛,非参数缺陷。"
+  },
+  "open": [
+    "未跑云端免费池对照(OpenRouter free 429 / Agnes 429 / StepFun 402)。",
+    "12 场景中 sheet 与 contract 的参数形态失败需靠 schema 强约束(strict/input_examples/类型归一)解决,不是编排层能补的。",
+    "守卫对更弱模型(如 qwen2.5:3b)或更长回合链的效果尚未测。"
+  ],
+  "expanded20": {
+    "built": "2026-12-09",
+    "cases": 20,
+    "turns": 55,
+    "addedCases": [
+      "mt-schedule-03",
+      "mt-sheet-02",
+      "mt-doc-03",
+      "mt-approval-03",
+      "mt-expense-02",
+      "mt-contract-02",
+      "mt-ticket-02",
+      "mt-cross-02"
+    ],
+    "channel": "agentloop-mt20-all-on.json",
+    "model": "qwen2.5:7b-local",
+    "guard": "on",
+    "result": {
+      "cases": 20,
+      "fullPass": 20,
+      "fullPassRate": 1.0,
+      "turns": 55,
+      "passedTurns": 55,
+      "turnPassRate": 1.0
+    },
+    "note": "扩样只证读数稳定，不代表能力到顶：新增八场景是单实体闭环或明确指定 ID，难度不足以区分模型档位；要测出差距需要跨轮引用（只给标题不给 ID）、撤销/否定、并发干扰这类更难样本。"
+  }
+}

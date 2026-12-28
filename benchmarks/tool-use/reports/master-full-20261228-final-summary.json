@@ -1,0 +1,101 @@
+{
+  "total": 100,
+  "valid_runs": 100,
+  "infra_errors": 0,
+  "passed": 98,
+  "pass_rate": 0.98,
+  "hallucinated_completions": 0,
+  "machine_fallback_runs": 0,
+  "by_domain": {
+    "文档写作": {
+      "runs": 16,
+      "passed": 16
+    },
+    "分析报告": {
+      "runs": 6,
+      "passed": 6
+    },
+    "表格数据": {
+      "runs": 12,
+      "passed": 12
+    },
+    "演示汇报": {
+      "runs": 8,
+      "passed": 8
+    },
+    "智能体管理": {
+      "runs": 26,
+      "passed": 25
+    },
+    "定时任务": {
+      "runs": 3,
+      "passed": 3
+    },
+    "工具发现": {
+      "runs": 8,
+      "passed": 8
+    },
+    "一人公司": {
+      "runs": 6,
+      "passed": 6
+    },
+    "项目管理": {
+      "runs": 3,
+      "passed": 3
+    },
+    "治理安全": {
+      "runs": 5,
+      "passed": 4
+    },
+    "失败恢复": {
+      "runs": 7,
+      "passed": 7
+    }
+  },
+  "by_category": {
+    "artifact": {
+      "runs": 41,
+      "passed": 41
+    },
+    "tool_read": {
+      "runs": 29,
+      "passed": 28
+    },
+    "cross_tool": {
+      "runs": 9,
+      "passed": 9
+    },
+    "guard": {
+      "runs": 5,
+      "passed": 4
+    },
+    "recover": {
+      "runs": 8,
+      "passed": 8
+    },
+    "multi_turn": {
+      "runs": 8,
+      "passed": 8
+    }
+  },
+  "failure_reasons": {
+    "工具调用动作或参数不符合要求": 1,
+    "缺少必需工具调用": 1,
+    "最终答复为空或过短": 1,
+    "整个过程没有任何成功的工具调用": 1
+  },
+  "avg_duration_ms": 42024.2,
+  "run_id": "master-full-20261228-merged-final",
+  "endpoint": "http://127.0.0.1:8803/api/v1/ai/master/chat",
+  "model": "agnes/nvidia/nemotron-3.5-lightning:free (实际=nvidia/nemotron-3.5-lightning:free，OpenRouter免费通道)",
+  "rows_file": "benchmarks\\tool-use\\reports\\master-full-20261228-final.jsonl",
+  "summary_file": "benchmarks\\tool-use\\reports\\master-full-20261228-final-summary.json",
+  "sources": {
+    "final3": 52,
+    "resume2(前7条有效段)": 7,
+    "resume3": 46,
+    "resume4": 14,
+    "resume5(有效)": 4,
+    "resume6(有效)": 1
+  }
+}

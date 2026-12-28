@@ -1,0 +1,86 @@
+{
+  "_note": "P-17/S-11 小程序手写页结构等价登记（2026-11-27）。口径：逐页以 docs/engineering/rn-miniapp-page-parity-2026-11-26.csv 的共享屏/路由/还原度为唯一来源；hand 页必须在本表登记，键面还原度必须 100%，否则不得记等价。",
+  "source": "docs/engineering/rn-miniapp-page-parity-2026-11-26.csv",
+  "baseline": {
+    "pairs": 264,
+    "hosted": 254,
+    "hand": 7,
+    "section": 3,
+    "avgFidelityPct": 100,
+    "missingKeys": 0
+  },
+  "promotedToSharedShell": [
+    {
+      "sharedScreen": "packages/app/src/features/hr-attendance/HrAttendanceScreen.tsx",
+      "miniRoute": "pkg-hr/hr-attendance",
+      "reason": "已由端内 50 行手写改为 HrAttendanceScreen 共享壳承载；签到入口/记录/业务日与 RN 同源。"
+    },
+    {
+      "sharedScreen": "packages/app/src/features/course-tab/CourseTabScreen.tsx",
+      "miniRoute": "pkg-learn/course/list",
+      "reason": "已改为渲染 RN CourseScreenView，五区一次到位，端内只保留取数与平台存储。"
+    },
+    {
+      "sharedScreen": "packages/app/src/features/article-list/ArticleListScreen.tsx",
+      "miniRoute": "pages/news/index",
+      "reason": "已改为渲染共享 ArticleListScreen；搜索/分类/置顶/已读态按源码逐项对齐。"
+    }
+  ],
+  "structureEquivalentHandPages": [
+    {
+      "sharedScreen": "packages/app/src/features/agent-detail/AgentDetailScreen.tsx",
+      "miniRoute": "pkg-ai/ai/agent-detail",
+      "fidelityPct": 100,
+      "verdict": "structure-equivalent",
+      "reason": "同一 Agent 业务对象与字段集，键面 100%；小程序保留端内导航/客服按钮布局，不复制 RN 外壳。"
+    },
+    {
+      "sharedScreen": "packages/app/src/features/agent-screen/AgentScreen.tsx",
+      "miniRoute": "pkg-ai/ai/agent",
+      "fidelityPct": 100,
+      "verdict": "structure-equivalent",
+      "reason": "同一 Agent 工作区入口与模型卡数据面，键面 100%；小程序按原生页面栈承载，不引入 RN 容器。"
+    },
+    {
+      "sharedScreen": "packages/app/src/features/course-detail/CourseDetailScreen.tsx",
+      "miniRoute": "pkg-learn/course/detail",
+      "fidelityPct": 100,
+      "verdict": "structure-equivalent",
+      "reason": "三态目录（completed/learning/locked）与课程业务字段已逐分支对齐，键面 100%；仅布局自绘。"
+    },
+    {
+      "sharedScreen": "packages/app/src/features/order-refund/OrderRefundScreen.tsx",
+      "miniRoute": "pkg-shop/order/refund",
+      "fidelityPct": 100,
+      "verdict": "structure-equivalent",
+      "reason": "退款原因/金额/凭证字段与提交契约同源，键面 100%；小程序保留原生表单布局。"
+    },
+    {
+      "sharedScreen": "packages/app/src/features/share/ShareScreen.tsx",
+      "miniRoute": "pkg-share/share/index",
+      "fidelityPct": 100,
+      "verdict": "structure-equivalent",
+      "reason": "分享创建/分享卡/复制链接业务键 100%；平台分享通道（微信小程序 vs RN Share）本就不同，不按同壳处理。"
+    },
+    {
+      "sharedScreen": "packages/app/src/features/vip-compare/VipCompareScreen.tsx",
+      "miniRoute": "pkg-shop/vip/details",
+      "fidelityPct": 100,
+      "verdict": "structure-equivalent",
+      "reason": "会员档位/权益对比/价格字段 100%；小程序保留原生表格式对比布局。"
+    },
+    {
+      "sharedScreen": "packages/app/src/features/vip/VipScreen.tsx",
+      "miniRoute": "pages/member/index",
+      "fidelityPct": 100,
+      "verdict": "structure-equivalent",
+      "reason": "会员主页权益/开通态/价格字段 100%；小程序保留原生会员卡布局。"
+    }
+  ],
+  "sections": [
+    "packages/app/src/features/profile-edit/ProfileEditScreen.tsx -> pkg-user/user/avatar",
+    "packages/app/src/features/settings/SettingsScreen.tsx -> pages/setting/language",
+    "packages/app/src/features/settings/SettingsScreen.tsx -> pages/setting/theme"
+  ],
+  "closure": "P-17/S-11 收口：3 页已提升共享壳，7 个 hand 页逐页登记 structure-equivalent 且键面 100%，3 个 section 为端专属原子；不再以“布局自绘”记未解决。"
+}

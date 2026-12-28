@@ -1,0 +1,79 @@
+[
+  {
+    "id": "ptc-schedule-01",
+    "domain": "日程",
+    "turns": [
+      {
+        "prompt": "先查 2026-12-08 的日程，再查 2026-12-09 的日程，然后对比两天的会议数量。",
+        "expectTool": "list_schedule",
+        "assertions": []
+      }
+    ]
+  },
+  {
+    "id": "ptc-customer-01",
+    "domain": "客户",
+    "turns": [
+      {
+        "prompt": "先查东北区域关键词是长春的客户，再查客户 C-100 的订单，然后汇总订单金额。",
+        "expectTool": "query_orders",
+        "assertions": []
+      }
+    ]
+  },
+  {
+    "id": "ptc-inventory-01",
+    "domain": "库存",
+    "turns": [
+      {
+        "prompt": "先查 SKU-1 在长春仓的库存，再查 SKU-1 的订单，然后对比库存和订单数量。",
+        "expectTool": "query_inventory",
+        "assertions": []
+      }
+    ]
+  },
+  {
+    "id": "ptc-order-inventory-01",
+    "domain": "订单",
+    "turns": [
+      {
+        "prompt": "先查客户 C-100 的订单，再查 SKU-1 的库存，然后对比订单数和库存量。",
+        "expectTool": "query_orders",
+        "assertions": []
+      }
+    ]
+  },
+  {
+    "id": "ptc-customer-profile-01",
+    "domain": "客户",
+    "turns": [
+      {
+        "prompt": "先查长春智汇的客户资料，再查 C-100 的订单状态，然后汇总客户与订单信息。",
+        "expectTool": "query_customers",
+        "assertions": []
+      }
+    ]
+  },
+  {
+    "id": "ptc-stock-order-01",
+    "domain": "库存",
+    "turns": [
+      {
+        "prompt": "先查 SKU-1 在长春仓的库存，再查 C-100 的订单，然后统计两边的数据。",
+        "expectTool": "query_inventory",
+        "assertions": []
+      }
+    ]
+  },
+  {
+    "id": "ptc-schedule-02",
+    "domain": "日程",
+    "turns": [
+      {
+        "prompt": "先列 2026-12-08 的日程，再查 2026-12-09 的日程，然后汇总两天安排。",
+        "expectTool": "list_schedule",
+        "assertions": []
+      }
+    ]
+  }
+]

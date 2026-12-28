@@ -1,0 +1,142 @@
+{
+  "bench": "agentloop-multiturn",
+  "model": "Doubao-Seed-2.1-Pro",
+  "modelPerDomain": {},
+  "cascade": {},
+  "baseUrl": "http://127.0.0.1:8802/v1",
+  "guard": "on",
+  "repeat": 1,
+  "cases": 1,
+  "turns": 3,
+  "fullPass": 0,
+  "fullPassRate": 0.0,
+  "passedTurns": 2,
+  "turnPassRate": 0.6667,
+  "unsupported": [],
+  "runs": 1,
+  "perCase": {
+    "mt-sheet-01": {
+      "runs": 1,
+      "fullPass": 0,
+      "turns": 3,
+      "passedTurns": 2,
+      "fullPassRate": 0.0,
+      "turnPassRate": 0.6667
+    }
+  },
+  "details": [
+    {
+      "id": "mt-sheet-01",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": false,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_spreadsheet",
+          "called": [
+            "create_spreadsheet"
+          ],
+          "calls": [
+            {
+              "name": "create_spreadsheet",
+              "args": {
+                "title": "销售表",
+                "sheet_names": [
+                  "Sheet1"
+                ]
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "表格《销售表》已创建成功，无需重复创建。\n\n- 表格名称：销售表\n- 工作表：Sheet1\n- 表格 ID：SHEET-1\n\n如需向表中写入数据，告诉我具体内容即可。",
+          "error": "",
+          "duration_ms": 125742
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "write_spreadsheet",
+          "called": [
+            "write_spreadsheet"
+          ],
+          "calls": [
+            {
+              "name": "write_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B2",
+                "values": [
+                  [
+                    "姓名",
+                    "分数"
+                  ],
+                  [
+                    "张三",
+                    90
+                  ]
+                ]
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "数据已成功写入表格《销售表》（ID：SHEET-1），无需重复调用。写入范围 A1:B2 的内容如下：\n\n| 姓名 | 分数 |\n|------|------|\n| 张三 | 90 |\n\n该写入操作上一轮已返回成功（`ok: true`），结果已在系统中生效。如需继续写入其他数据或读取表格内容，告诉我即可。",
+          "error": "",
+          "duration_ms": 50885
+        },
+        {
+          "index": 2,
+          "passed": false,
+          "expect": "read_spreadsheet",
+          "called": [
+            "read_spreadsheet",
+            "read_spreadsheet",
+            "read_spreadsheet"
+          ],
+          "calls": [
+            {
+              "name": "read_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B2"
+              }
+            },
+            {
+              "name": "read_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B2"
+              }
+            },
+            {
+              "name": "read_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B2"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 3,
+          "success": false,
+          "stopReason": "error",
+          "reply": "",
+          "error": "doom loop detected: 工具调用卡死(连续 3 轮相同模式,或滑动窗口报警连续 2 轮升级)",
+          "duration_ms": 220505
+        }
+      ],
+      "turnsPassed": 2,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+[
+  {
+    "id": "mt-memory-01",
+    "domain": "memory",
+    "turns": [
+      {
+        "prompt": "先记住两条约定：客户“智汇”就是长春智汇；以后金额一律按万元报。复述确认。",
+        "textOnly": true,
+        "assertions": [{ "path": "reply", "contains": "万元" }]
+      },
+      {
+        "prompt": "查一下智汇这个客户的档案。",
+        "expectTool": "query_customers",
+        "assertions": [
+          { "path": "lastResult.customers.length", "equals": 1 },
+          { "path": "lastResult.customers.0.customer_id", "equals": "C-100" }
+        ]
+      },
+      {
+        "prompt": "用刚才查到的客户编号，查它的订单。",
+        "expectTool": "query_orders",
+        "assertions": [{ "path": "lastResult.orders.length", "equals": 1 }]
+      },
+      {
+        "prompt": "把客户名称和订单号按约定单位说一句，不要用表格。",
+        "textOnly": true,
+        "assertions": [
+          { "path": "reply", "contains": "长春智汇" },
+          { "path": "reply", "notContains": "|" }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mt-memory-02",
+    "domain": "memory",
+    "turns": [
+      {
+        "prompt": "记一下：以后别用编号列表，直接用一句话说结果。",
+        "textOnly": true
+      },
+      {
+        "prompt": "查一下长春仓 SKU-1 的库存。",
+        "expectTool": "query_inventory",
+        "assertions": [{ "path": "lastResult.inventory.length", "equals": 1 }]
+      },
+      {
+        "prompt": "用一句话说结论，别用编号。",
+        "textOnly": true,
+        "assertions": [
+          { "path": "reply", "contains": "3" },
+          { "path": "reply", "notContains": "1." }
+        ]
+      }
+    ]
+  }
+]

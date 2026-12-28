@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "why": "评测/自检脚本用自造 session id 打真实接口，记忆会落到真实账号里，把测试用例编的事实当用户画像。凡 session id 命中这些前缀，写入侧一律拒记，面板侧标成「评测自检」并可一键清。",
+  "prefixes": [
+    "task-suite-",
+    "eval-run-",
+    "bench-suite-",
+    "selftest-",
+    "probe-",
+    "e2e-"
+  ]
+}

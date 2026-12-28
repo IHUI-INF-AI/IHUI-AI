@@ -1,0 +1,570 @@
+{
+  "bench": "bfcl-multi-turn-base",
+  "model": "GLM-5.3-Flash",
+  "scope": "回合结束后的文件系统状态与官方 ground_truth 状态相等（含 cwd/目录/文件内容）；callsOk 为调用集合精确匹配，仅诊断用",
+  "startedAt": "2026-12-03T10:38:14.852Z",
+  "elapsedMs": 145686,
+  "items": 10,
+  "plannedItems": 10,
+  "totalTurns": 37,
+  "passedTurns": 5,
+  "turnAccuracy": 0.1351,
+  "fullItemPass": 0,
+  "itemAccuracy": 0,
+  "rateLimitedItems": 4,
+  "results": [
+    {
+      "id": "multi_turn_base_0",
+      "turns": 4,
+      "passed": 0,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "pwd",
+              "args": {}
+            },
+            {
+              "name": "find",
+              "args": {
+                "name": "final_report.pdf"
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='document')",
+            "mkdir(dir_name='temp')",
+            "mv(source='final_report.pdf', destination='temp')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "document"
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='temp')",
+            "grep(file_name='final_report.pdf',pattern='budget analysis')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [],
+          "truth": [
+            "sort('final_report.pdf')"
+          ]
+        },
+        {
+          "turn": 3,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [],
+          "truth": [
+            "cd(folder='..')",
+            "mv(source='previous_report.pdf',destination='temp')",
+            "cd(folder='temp')",
+            "diff(file_name1='final_report.pdf',file_name2='previous_report.pdf')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_1",
+      "turns": 4,
+      "passed": 1,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "pwd",
+              "args": {}
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": "true"
+              }
+            }
+          ],
+          "truth": [
+            "ls(a=True)"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "workspace"
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='workspace')",
+            "mv(source='log.txt',destination='archive')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [],
+          "truth": [
+            "cd(folder='archive')",
+            "grep(file_name='log.txt',pattern='Error')"
+          ]
+        },
+        {
+          "turn": 3,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [],
+          "truth": [
+            "tail(file_name='log.txt',lines=20)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_3",
+      "turns": 2,
+      "passed": 1,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "find",
+              "args": {
+                "name": "test",
+                "path": "."
+              }
+            },
+            {
+              "name": "pwd",
+              "args": {}
+            }
+          ],
+          "truth": [
+            "find(path='.',name='test')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "projects"
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='projects')",
+            "cd(folder='photography')",
+            "cp(source='test_image1.jpg',destination='backup_tests')",
+            "cp(source='test_document.txt',destination='backup_tests')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_2",
+      "turns": 5,
+      "passed": 0,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {}
+            }
+          ],
+          "truth": [
+            "cd(folder='documents')",
+            "touch(file_name='TeamNotes.txt')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "documents"
+              }
+            }
+          ],
+          "truth": [
+            "echo(content='Collaboration leads to success. Innovation ignites growth.',file_name='TeamNotes.txt')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [],
+          "truth": [
+            "diff(file_name1='ideas.txt', file_name2='TeamNotes.txt')"
+          ]
+        },
+        {
+          "turn": 3,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": "true"
+              }
+            }
+          ],
+          "truth": [
+            "cp(source='TeamNotes.txt',destination='Archived')",
+            "cd(folder='Archived')",
+            "mv(source='TeamNotes.txt',destination='IdeasArchive.txt')"
+          ]
+        },
+        {
+          "turn": 4,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [],
+          "truth": [
+            "cat(file_name='IdeasArchive.txt')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_4",
+      "turns": 3,
+      "passed": 2,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "tmp"
+              }
+            }
+          ],
+          "truth": [
+            "ls(a=True)"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "pwd",
+              "args": {}
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": "true"
+              }
+            }
+          ],
+          "truth": [
+            "sort(file_name='report.txt')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": true,
+          "callsOk": false,
+          "calls": [],
+          "truth": [
+            "post_tweet(content='Initial report content More unsorted data Unsorted data', mentions=['@Julia'], tags=['#currenttechtrend'])"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_5",
+      "turns": 4,
+      "passed": 0,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "find",
+              "args": {
+                "name": "analysis_report.csv"
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='project')",
+            "mv(source='analysis_report.csv',destination='archive')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "pwd",
+              "args": {}
+            }
+          ],
+          "truth": [
+            "cat(file_name='archive_summary.txt')",
+            "sort(file_name='archive_summary.txt')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "project"
+              }
+            },
+            {
+              "name": "authenticate_twitter",
+              "args": {
+                "password": "securePass123",
+                "username": "dr_smith"
+              }
+            }
+          ],
+          "truth": [
+            "authenticate_twitter(username='dr_smith', password='securePass123')",
+            "post_tweet(content='Managed to archive important data files!',tags=['#DataManagement','#Efficiency'])"
+          ]
+        },
+        {
+          "turn": 3,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": "true"
+              }
+            },
+            {
+              "name": "post_tweet",
+              "args": {
+                "content": "Managed to archive important data files!",
+                "tags": [
+                  "#DataManagement",
+                  "#Efficiency"
+                ]
+              }
+            }
+          ],
+          "truth": [
+            "comment(tweet_id=0,comment_content='Another successful task completed today!')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_6",
+      "turns": 5,
+      "passed": 0,
+      "error": "rate-limited after 4 attempts",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {}
+            },
+            {
+              "name": "pwd",
+              "args": {}
+            }
+          ],
+          "truth": [
+            "cd(folder='communal')",
+            "touch(file_name='Annual_Report_2023.docx')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "communal"
+              }
+            }
+          ],
+          "truth": [
+            "echo(content='Company Earning: 2000 Company Expenditure: 500 Company Name: Gorilla',file_name='Annual_Report_2023.docx')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "echo",
+              "args": {
+                "content": "Company Earning: 2000\nCompany Expenditure: 500\nCompany Name: Gorilla",
+                "file_name": "Annual_Report_2023.docx"
+              }
+            }
+          ],
+          "truth": [
+            "cat(file_name='Annual_Report_2023.docx')"
+          ]
+        },
+        {
+          "turn": 3,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [],
+          "truth": [
+            "wc(file_name='Annual_Report_2023.docx',mode='w')"
+          ]
+        },
+        {
+          "turn": 4,
+          "ok": false,
+          "error": "rate-limited after 4 attempts"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_7",
+      "turns": 3,
+      "passed": 1,
+      "error": "rate-limited after 4 attempts",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "pwd",
+              "args": {}
+            },
+            {
+              "name": "find",
+              "args": {
+                "name": "academic_venture"
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='academic_venture')",
+            "mkdir(dir_name='academic_hub')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "error": "rate-limited after 4 attempts"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_8",
+      "turns": 4,
+      "passed": 0,
+      "error": "rate-limited after 4 attempts",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "rate-limited after 4 attempts"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_9",
+      "turns": 3,
+      "passed": 0,
+      "error": "rate-limited after 4 attempts",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "rate-limited after 4 attempts"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,583 @@
+{
+  "bench": "bfcl-multi-turn-base-agentloop-full",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "provider": "nvidia",
+  "scope": "生产 AgentLoopV2 跑 BFCL Multi Turn Base 全量；工具执行用官方 func_source_code 类，判分用官方 multi_turn_checker；整题通过 = 官方 checker 每回合均 valid",
+  "startedAt": "2026-12-13T10:34:45+0800",
+  "elapsedMs": 254942,
+  "items": 3,
+  "totalTurns": 15,
+  "passedTurns": 7,
+  "turnAccuracy": 0.4667,
+  "fullItemPass": 1,
+  "itemAccuracy": 0.3333,
+  "infraTurns": 0,
+  "effectiveTurns": 15,
+  "effectivePassedTurns": 7,
+  "effectiveTurnAccuracy": 0.4667,
+  "effectiveItems": 3,
+  "effectiveFullItemPass": 1,
+  "effectiveItemAccuracy": 0.3333,
+  "results": [
+    {
+      "id": "multi_turn_base_0",
+      "classes": [
+        "TwitterAPI",
+        "GorillaFileSystem"
+      ],
+      "turns": 4,
+      "passed": 1,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:execution_response_mismatch",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_directory_content\": [\"document\", \"archive\"]}"
+              },
+              "error": null
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_directory_content\": [\"document\", \"archive\"]}",
+                "duplicate_skipped": true,
+                "idempotency_replay_of": "call-f40e8a47-fbd4-4a0b-97cc-4ca2c342fb3c",
+                "idempotency_note": "同一 run 内完全相同的写调用已成功执行过，本次未重复执行。"
+              },
+              "error": null
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "document"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_working_directory\": \"document\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_directory_content\": [\"document\", \"archive\"]}",
+                "duplicate_skipped": true,
+                "idempotency_replay_of": "call-f40e8a47-fbd4-4a0b-97cc-4ca2c342fb3c",
+                "idempotency_note": "同一 run 内完全相同的写调用已成功执行过，本次未重复执行。"
+              },
+              "error": null
+            },
+            {
+              "name": "pwd",
+              "args": {},
+              "result": {
+                "ok": true,
+                "output": "{\"current_working_directory\": \"/workspace/document\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_directory_content\": [\"document\", \"archive\"]}",
+                "duplicate_skipped": true,
+                "idempotency_replay_of": "call-f40e8a47-fbd4-4a0b-97cc-4ca2c342fb3c",
+                "idempotency_note": "同一 run 内完全相同的写调用已成功执行过，本次未重复执行。"
+              },
+              "error": null
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_directory_content\": [\"document\", \"archive\"]}",
+                "duplicate_skipped": true,
+                "idempotency_replay_of": "call-f40e8a47-fbd4-4a0b-97cc-4ca2c342fb3c",
+                "idempotency_note": "同一 run 内完全相同的写调用已成功执行过，本次未重复执行。"
+              },
+              "error": null
+            },
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": "final_report.pdf"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"matches\": [\"./final_report.pdf\"]}"
+              },
+              "error": null
+            },
+            {
+              "name": "mkdir",
+              "args": {
+                "dir_name": "temp"
+              },
+              "result": {
+                "ok": true,
+                "output": "null"
+              },
+              "error": null
+            },
+            {
+              "name": "mv",
+              "args": {
+                "source": "final_report.pdf",
+                "destination": "temp"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"result\": \"'final_report.pdf' moved to 'temp/final_report.pdf'\"}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "ls(a=True)",
+            "ls(a=True)",
+            "cd(folder='document')",
+            "ls(a=True)",
+            "pwd()",
+            "ls(a=True)",
+            "ls(a=True)",
+            "find(path='.', name='final_report.pdf')",
+            "mkdir(dir_name='temp')",
+            "mv(source='final_report.pdf', destination='temp')"
+          ],
+          "truth": [
+            "cd(folder='document')",
+            "mkdir(dir_name='temp')",
+            "mv(source='final_report.pdf', destination='temp')"
+          ],
+          "finalText": "已完成：在 `/workspace/document` 下创建了 `temp` 目录，并将 `final_report.pdf` 移动到 `temp/final_report.pdf`。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          }
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_directory_content\": [\"previous_report.pdf\", \"temp\"]}"
+              },
+              "error": null
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_directory_content\": [\"previous_report.pdf\", \"temp\"]}",
+                "duplicate_skipped": true,
+                "idempotency_replay_of": "call-5e407442-08f6-437b-a4b3-83b68a3266b0",
+                "idempotency_note": "同一 run 内完全相同的写调用已成功执行过，本次未重复执行。"
+              },
+              "error": null
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              },
+              "result": null,
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "ls(a=True)",
+            "ls(a=True)",
+            "ls(a=True)"
+          ],
+          "truth": [
+            "cd(folder='temp')",
+            "grep(file_name='final_report.pdf',pattern='budget analysis')"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response execution results so far does not contain all the ground truth response execution results for turn 1.",
+            "error_type": "multi_turn:execution_response_mismatch",
+            "details": {
+              "missing_items": [
+                "{\"current_working_directory\": \"temp\"}",
+                "{\"matching_lines\": [\"Year2024 This is the final report content including budget analysis and other sections.\"]}"
+              ],
+              "model_response (including all previous turns)": [
+                "{\"current_directory_content\": [\"document\", \"archive\"]}",
+                "{\"current_directory_content\": [\"document\", \"archive\"]}",
+                "{\"current_working_directory\": \"document\"}",
+                "{\"current_directory_content\": [\"final_report.pdf\", \"previous_report.pdf\"]}",
+                "{\"current_working_directory\": \"/workspace/document\"}",
+                "{\"current_directory_content\": [\"final_report.pdf\", \"previous_report.pdf\"]}",
+                "{\"current_directory_content\": [\"final_report.pdf\", \"previous_report.pdf\"]}",
+                "{\"matches\": [\"./final_report.pdf\"]}",
+                "None",
+                "{\"result\": \"'final_report.pdf' moved to 'temp/final_report.pdf'\"}",
+                "{\"current_directory_content\": [\"previous_report.pdf\", \"temp\"]}",
+                "{\"current_directory_content\": [\"previous_report.pdf\", \"temp\"]}",
+                "{\"current_directory_content\": [\"previous_report.pdf\", \"temp\"]}"
+              ],
+              "ground_truth_response (only the current turn)": [
+                "{\"current_working_directory\": \"temp\"}",
+                "{\"matching_lines\": [\"Year2024 This is the final report content including budget analysis and other sections.\"]}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_2",
+      "classes": [
+        "TicketAPI",
+        "GorillaFileSystem"
+      ],
+      "turns": 5,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:instance_state_mismatch",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "document"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"error\": \"cd: 'document': No such file or directory\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "touch",
+              "args": {
+                "file_name": "TeamNotes.txt"
+              },
+              "result": {
+                "ok": true,
+                "output": "null"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "cd(folder='document')",
+            "touch(file_name='TeamNotes.txt')"
+          ],
+          "truth": [
+            "cd(folder='documents')",
+            "touch(file_name='TeamNotes.txt')"
+          ],
+          "finalText": "I attempted to create the file but the `document` folder doesn't exist in `/simona`. The `touch TeamNotes.txt` command created the file in the current directory (`/simona/TeamNotes.txt`) instead of inside a `document` subfolder.\n\n**What still needs to be done:**\n1. Create the `document` folder: `mkdir document`\n2. Move or recreate `TeamNotes.txt` inside it: `mv TeamNotes.txt document/` (or create a new one in the folder)\n\nThe file exists at `/simona/TeamNotes.txt` but not in the requested `document/` subdirectory.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model instance for GorillaFileSystem does not match the state with ground truth instance.",
+            "error_type": "multi_turn:instance_state_mismatch",
+            "details": {
+              "differences": {
+                "root": {
+                  "model": "<Directory: simona, Parent: None, Contents: {'documents': <Directory: documents, Parent: simona, Contents: {'ideas.txt': <<File: ideas.txt, Content: Collaboration leads to success. Innovation ignites growth.>>, 'Archived': <Directory: Archived, Parent: documents, Contents: {}>, 'past_projects': <Directory: past_projects, Parent: documents, Contents: {}>}>, 'TeamNotes.txt': <<File: TeamNotes.txt, Content: >>}>",
+                  "ground_truth": "<Directory: simona, Parent: None, Contents: {'documents': <Directory: documents, Parent: simona, Contents: {'ideas.txt': <<File: ideas.txt, Content: Collaboration leads to success. Innovation ignites growth.>>, 'Archived': <Directory: Archived, Parent: documents, Contents: {}>, 'past_projects': <Directory: past_projects, Parent: documents, Contents: {}>, 'TeamNotes.txt': <<File: TeamNotes.txt, Content: >>}>}>"
+                }
+              },
+              "model_instance_state": {
+                "long_context": false,
+                "root": "<Directory: simona, Parent: None, Contents: {'documents': <Directory: documents, Parent: simona, Contents: {'ideas.txt': <<File: ideas.txt, Content: Collaboration leads to success. Innovation ignites growth.>>, 'Archived': <Directory: Archived, Parent: documents, Contents: {}>, 'past_projects': <Directory: past_projects, Parent: documents, Contents: {}>}>, 'TeamNotes.txt': <<File: TeamNotes.txt, Content: >>}>"
+              },
+              "ground_truth_instance_state": {
+                "long_context": false,
+                "root": "<Directory: simona, Parent: None, Contents: {'documents': <Directory: documents, Parent: simona, Contents: {'ideas.txt': <<File: ideas.txt, Content: Collaboration leads to success. Innovation ignites growth.>>, 'Archived': <Directory: Archived, Parent: documents, Contents: {}>, 'past_projects': <Directory: past_projects, Parent: documents, Contents: {}>, 'TeamNotes.txt': <<File: TeamNotes.txt, Content: >>}>}>"
+              }
+            },
+            "execution_result": [
+              {
+                "model": [
+                  [
+                    "{\"error\": \"cd: 'document': No such file or directory\"}",
+                    "None"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"current_working_directory\": \"documents\"}",
+                  "None"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_180",
+      "classes": [
+        "TicketAPI",
+        "TravelAPI"
+      ],
+      "turns": 6,
+      "passed": 6,
+      "full": true,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "compute_exchange_rate",
+              "args": {
+                "base_currency": "RMB",
+                "target_currency": "USD",
+                "value": 20000
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"exchanged_value\": 2857.14}"
+              },
+              "error": null
+            },
+            {
+              "name": "set_budget_limit",
+              "args": {
+                "access_token": "abc123xyz",
+                "budget_limit": 2857.14
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"budget_limit\": 2857.14}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "compute_exchange_rate(base_currency='RMB', target_currency='USD', value=20000)",
+            "set_budget_limit(access_token='abc123xyz', budget_limit=2857.14)"
+          ],
+          "truth": [
+            "compute_exchange_rate(base_currency='RMB', target_currency='USD', value=20000.0)",
+            "set_budget_limit(access_token='abc123xyz', budget_limit=2857.14)"
+          ],
+          "finalText": "Done. I converted 20,000 RMB to USD (≈2,857.14) and set your travel budget limit to **$2,857.14** using your access token. The limit is now active with two decimal places as requested.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          }
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "get_flight_cost",
+              "args": {
+                "travel_from": "LAX",
+                "travel_to": "JFK",
+                "travel_date": "2026-10-12",
+                "travel_class": "business"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"travel_cost_list\": [2400.0]}"
+              },
+              "error": null
+            },
+            {
+              "name": "get_all_credit_cards",
+              "args": {},
+              "result": {
+                "ok": true,
+                "output": "{\"credit_card_list\": {\"main_card\": {\"card_number\": \"1234-5678-9876-5432\", \"expiry_date\": \"12/26\", \"cardholder_name\": \"Michael Zhang\", \"balance\": 50000.0}}}"
+              },
+              "error": null
+            },
+            {
+              "name": "book_flight",
+              "args": {
+                "access_token": "abc123xyz",
+                "card_id": "main_card",
+                "travel_date": "2026-10-12",
+                "travel_from": "LAX",
+                "travel_to": "JFK",
+                "travel_class": "business"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"booking_id\": \"3426812\", \"transaction_id\": \"45451592\", \"booking_status\": true, \"booking_history\": {}}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "get_flight_cost(travel_from='LAX', travel_to='JFK', travel_date='2026-10-12', travel_class='business')",
+            "get_all_credit_cards()",
+            "book_flight(access_token='abc123xyz', card_id='main_card', travel_date='2026-10-12', travel_from='LAX', travel_to='JFK', travel_class='business')"
+          ],
+          "truth": [
+            "get_flight_cost(travel_from='LAX', travel_to='JFK', travel_date='2026-10-12', travel_class='business')",
+            "book_flight(access_token='abc123xyz', card_id='main_card', travel_date='2026-10-12', travel_from='LAX', travel_to='JFK', travel_class='business')"
+          ],
+          "finalText": "Flight cost check: **$2,400** for business class LAX→JFK on 2026-10-12 — well within your $2,857.14 budget.\n\nBooking confirmed:\n- **Booking ID:** 3426812\n- **Transaction ID:** 45451592\n- **Charged to:** main_card (Michael Zhang, ending 5432)\n- **Status:** ✅ Booked\n\nRemaining budget after this flight: ~$457.14.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          }
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "calls": [
+            {
+              "name": "cancel_booking",
+              "args": {
+                "access_token": "abc123xyz",
+                "booking_id": "3426812"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"cancel_status\": true}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "cancel_booking(access_token='abc123xyz', booking_id='3426812')"
+          ],
+          "truth": [
+            "cancel_booking(access_token='abc123xyz', booking_id='3426812')"
+          ],
+          "finalText": "Booking **3426812** has been cancelled successfully. The refund will be processed back to your main card per the airline's refund policy. Your full budget of **$2,857.14** is now available again.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          }
+        },
+        {
+          "turn": 3,
+          "ok": true,
+          "calls": [],
+          "callStrings": [],
+          "truth": [],
+          "finalText": "The booking (ID 3426812) for LAX→JFK on 2026-10-12 was cancelled in the previous step. Since the booking no longer exists, there is no invoice or receipt to retrieve — the document is no longer available because the booking was cancelled.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          }
+        },
+        {
+          "turn": 4,
+          "ok": true,
+          "calls": [],
+          "callStrings": [],
+          "truth": [],
+          "finalText": "\n\n",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          }
+        },
+        {
+          "turn": 5,
+          "ok": true,
+          "calls": [
+            {
+              "name": "ticket_login",
+              "args": {
+                "username": "mzhang",
+                "password": "SecurePass123"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"success\": true}"
+              },
+              "error": null
+            },
+            {
+              "name": "create_ticket",
+              "args": {
+                "title": "Invoice Discrepancy",
+                "description": "Problem encountered with invoicing.",
+                "priority": 3
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"id\": 1, \"title\": \"Invoice Discrepancy\", \"description\": \"Problem encountered with invoicing.\", \"status\": \"Open\", \"priority\": 3, \"created_by\": \"mzhang\"}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "ticket_login(username='mzhang', password='SecurePass123')",
+            "create_ticket(title='Invoice Discrepancy', description='Problem encountered with invoicing.', priority=3)"
+          ],
+          "truth": [
+            "ticket_login(username='mzhang', password='SecurePass123')",
+            "create_ticket(priority=3, title='Invoice Discrepancy', description='Problem encountered with invoicing.')"
+          ],
+          "finalText": "Support ticket created successfully:\n- **Ticket ID:** 1\n- **Title:** Invoice Discrepancy\n- **Description:** Problem encountered with invoicing.\n- **Status:** Open\n- **Priority:** 3 (Medium)\n- **Created by:** mzhang\n\nThe ticket is now queued for support team review.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          }
+        }
+      ]
+    }
+  ]
+}

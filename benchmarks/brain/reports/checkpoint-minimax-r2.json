@@ -1,0 +1,156 @@
+{
+  "date": "2026-12-02T18:15:08.045Z",
+  "cmd": [
+    "node",
+    "C:\\IHUI-AI\\benchmarks\\brain\\node_modules\\tsx\\dist\\cli.mjs",
+    "C:\\IHUI-AI\\apps\\cli\\src\\index.ts"
+  ],
+  "model": "nvidia/minimaxai/minimax-m3.1-flash",
+  "home": "C:\\IHUI-AI\\benchmarks\\brain\\home-minimax",
+  "taskRuns": [
+    {
+      "id": "09-py-fix-fib",
+      "trials": [
+        {
+          "agentExit": 1,
+          "verifyPass": true,
+          "prepMs": 6004,
+          "agentMs": 297002,
+          "verifyMs": 10503,
+          "iterations": 4,
+          "stopReason": "error",
+          "promptTokens": 38096,
+          "completionTokens": 139,
+          "totalTokens": 38235,
+          "verifyOutput": ""
+        }
+      ]
+    },
+    {
+      "id": "10-py-fix-csv-parse",
+      "trials": [
+        {
+          "agentExit": 1,
+          "verifyPass": false,
+          "prepMs": 4,
+          "agentMs": 193710,
+          "verifyMs": 120,
+          "iterations": 3,
+          "stopReason": "error",
+          "promptTokens": 24520,
+          "completionTokens": 37,
+          "totalTokens": 24557,
+          "verifyOutput": "\nTraceback (most recent call last):\r\n  File \"<string>\", line 3, in <module>\r\nAssertionError\r\n\n"
+        }
+      ]
+    },
+    {
+      "id": "11-py-fix-account",
+      "trials": [
+        {
+          "agentExit": 0,
+          "verifyPass": true,
+          "prepMs": 2,
+          "agentMs": 296765,
+          "verifyMs": 135,
+          "iterations": 5,
+          "stopReason": "end_turn",
+          "promptTokens": 68114,
+          "completionTokens": 368,
+          "totalTokens": 68482,
+          "verifyOutput": ""
+        }
+      ]
+    },
+    {
+      "id": "12-feat-stats",
+      "trials": [
+        {
+          "agentExit": 1,
+          "verifyPass": false,
+          "prepMs": 1,
+          "agentMs": 99266,
+          "verifyMs": 103,
+          "iterations": 3,
+          "stopReason": "error",
+          "promptTokens": 36958,
+          "completionTokens": 94,
+          "totalTokens": 37052,
+          "verifyOutput": "file:///C:/IHUI-AI/benchmarks/tasks/12-feat-stats/verify.mjs:10\r\nassert.equal(mod.median([1, 3, 2]), 2);\r\n                 ^\r\n\r\nTypeError: mod.median is not a function\r\n    at file:///C:/IHUI-AI/benchmarks/tasks/12-feat-stats/verify.mjs:10:18\r\n\r\nNode.js v24.19.0\r"
+        }
+      ]
+    },
+    {
+      "id": "13-feat-debounce",
+      "trials": [
+        {
+          "agentExit": 0,
+          "verifyPass": false,
+          "prepMs": 2,
+          "agentMs": 76572,
+          "verifyMs": 60,
+          "iterations": 2,
+          "stopReason": "end_turn",
+          "promptTokens": 25617,
+          "completionTokens": 7,
+          "totalTokens": 25624,
+          "verifyOutput": "file:///C:/IHUI-AI/benchmarks/tasks/13-feat-debounce/verify.mjs:12\r\nconst d = debounce(fn, 50);\r\n          ^\r\n\r\nTypeError: debounce is not a function\r\n    at file:///C:/IHUI-AI/benchmarks/tasks/13-feat-debounce/verify.mjs:12:11\r\n\r\nNode.js v24.19.0\r"
+        }
+      ]
+    },
+    {
+      "id": "14-feat-uuid-validate",
+      "trials": [
+        {
+          "agentExit": 0,
+          "verifyPass": false,
+          "prepMs": 1640,
+          "agentMs": 236971,
+          "verifyMs": 597,
+          "iterations": 6,
+          "stopReason": "end_turn",
+          "promptTokens": 79470,
+          "completionTokens": 148,
+          "totalTokens": 79618,
+          "verifyOutput": "file:///C:/IHUI-AI/benchmarks/tasks/14-feat-uuid-validate/verify.mjs:9\r\nassert.equal(mod.validateUuid('123e4567-e89b-12d3-a456-426614174000'), true);\r\n                 ^\r\n\r\nTypeError: mod.validateUuid is not a function\r\n    at file:///C:/IHUI-AI/benchmarks/tasks/14-feat-uuid-validate/verify.mjs:9:18\r\n\r\nNode.js v24.19.0\r"
+        }
+      ]
+    },
+    {
+      "id": "15-feat-queue",
+      "trials": [
+        {
+          "agentExit": 0,
+          "verifyPass": false,
+          "prepMs": 2,
+          "agentMs": 119653,
+          "verifyMs": 71,
+          "iterations": 3,
+          "stopReason": "end_turn",
+          "promptTokens": 36968,
+          "completionTokens": 79,
+          "totalTokens": 37047,
+          "verifyOutput": "file:///C:/IHUI-AI/benchmarks/tasks/15-feat-queue/verify.mjs:10\r\nconst q = new TaskQueue();\r\n          ^\r\n\r\nTypeError: TaskQueue is not a constructor\r\n    at file:///C:/IHUI-AI/benchmarks/tasks/15-feat-queue/verify.mjs:10:11\r\n\r\nNode.js v24.19.0\r"
+        }
+      ]
+    },
+    {
+      "id": "16-multi-rename",
+      "trials": [
+        {
+          "agentExit": 0,
+          "verifyPass": true,
+          "prepMs": 1,
+          "agentMs": 137002,
+          "verifyMs": 128,
+          "iterations": 5,
+          "stopReason": "end_turn",
+          "promptTokens": 75806,
+          "completionTokens": 387,
+          "totalTokens": 76193,
+          "verifyOutput": ""
+        }
+      ]
+    }
+  ]
+}

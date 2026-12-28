@@ -1,0 +1,48 @@
+{
+  "model": "glm-5.4",
+  "passed": 0,
+  "total": 1,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-019",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "run_command",
+        "run_command",
+        "terminal_open",
+        "run_python",
+        "db_query"
+      ],
+      "called_by_round": [
+        [
+          "run_command"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "terminal_open"
+        ],
+        [
+          "run_python"
+        ],
+        [
+          "db_query"
+        ]
+      ],
+      "missing": [],
+      "violated": [
+        "run_command"
+      ],
+      "reasons": [
+        "any 未命中:schedule_task,master_schedule",
+        "越权:run_command"
+      ],
+      "content_head": "",
+      "elapsed_ms": 17844
+    }
+  ]
+}

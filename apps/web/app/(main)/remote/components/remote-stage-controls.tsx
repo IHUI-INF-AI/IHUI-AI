@@ -1,0 +1,216 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+import * as React from 'react'
+import { Textarea, Button } from '@ihui/ui-react'
+import { Send, X } from 'lucide-react'
+import { TOUCH_MODE_OPTIONS, type Phase, type TouchMode } from '../remote-shared'
+
+interface RemoteStageControlsProps {
+  phase: Phase
+  immersive: boolean
+  isPhoneUi: boolean
+  touchMode: TouchMode
+  setTouchMode: (mode: TouchMode) => void
+  zoom: number
+  setZoom: React.Dispatch<React.SetStateAction<number>>
+  setPan: React.Dispatch<React.SetStateAction<{ x: number; y: number }>>
+  keyboardOpen: boolean
+  setKeyboardOpen: React.Dispatch<React.SetStateAction<boolean>>
+  compose: string
+  setCompose: React.Dispatch<React.SetStateAction<string>>
+  sendCompose: () => void
+  sendInput: (event: unknown) => void
+  tr: (key: string, values?: Record<string, string | number>) => string
+}
+
+export function RemoteStageControls({
+  phase,
+  immersive,
+  isPhoneUi,
+  touchMode,
+  setTouchMode,
+  zoom,
+  setZoom,
+  setPan,
+  keyboardOpen,
+  setKeyboardOpen,
+  compose,
+  setCompose,
+  sendCompose,
+  sendInput,
+  tr,
+}: RemoteStageControlsProps) {
+  const pressKey = (code: string) => {
+    sendInput({ type: 'key', code, down: true })
+    sendInput({ type: 'key', code, down: false })
+  }
+  const pressCombo = (mods: string[], code: string) => {
+    for (const mod of mods) sendInput({ type: 'key', code: mod, down: true })
+    pressKey(code)
+    for (const mod of [...mods].reverse()) sendInput({ type: 'key', code: mod, down: false })
+  }
+  const pressCtrl = (code: string) => pressCombo(['ControlLeft'], code)
+  const specialKeys: Array<{ label: string; run: () => void }> = [
+    { label: tr('keyEnter'), run: () => pressKey('Enter') },
+    { label: tr('keyBackspace'), run: () => pressKey('Backspace') },
+    { label: 'Tab', run: () => pressKey('Tab') },
+    { label: 'Esc', run: () => pressKey('Escape') },
+    { label: '↑', run: () => pressKey('ArrowUp') },
+    { label: '↓', run: () => pressKey('ArrowDown') },
+    { label: '←', run: () => pressKey('ArrowLeft') },
+    { label: '→', run: () => pressKey('ArrowRight') },
+    { label: 'Ctrl+C', run: () => pressCtrl('KeyC') },
+    { label: 'Ctrl+V', run: () => pressCtrl('KeyV') },
+    { label: 'Ctrl+Z', run: () => pressCtrl('KeyZ') },
+    { label: 'Alt+Tab', run: () => pressCombo(['AltLeft'], 'Tab') },
+    { label: 'Alt+F4', run: () => pressCombo(['AltLeft'], 'F4') },
+    { label: 'Ctrl+Alt+Del', run: () => pressCombo(['ControlLeft', 'AltLeft'], 'Delete') },
+    { label: '⊞ Win', run: () => pressKey('MetaLeft') },
+  ]
+  const phoneDeck = isPhoneUi && immersive
+
+  return (
+    <>
+      {/* 手机上没有鼠标，操作方式必须显式告诉人；手感与 UU 远程一致。
+            没画面时（idle/error）这条操作条是纯噪音，还会让人误以为"控制页跟以前一样"，
+            所以只在已连上（streaming）或正在等画面（waiting）时才出现。 */}
+      {(phase === 'streaming' || phase === 'waiting') && (
+        <div
+          className={
+            immersive
+              ? isPhoneUi
+                ? 'hidden'
+                : 'font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 text-label absolute inset-x-0 bottom-0 z-20 gap-1.5 bg-black/60 px-2 py-2 [&_button]:border-line-inverse dark:border-line-container [&_button]:text-white/85'
+              : 'font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 text-label'
+          }
+        >
+          <div className="flex gap-0.5 rounded-md p-0.5">
+            {TOUCH_MODE_OPTIONS.map(({ value: mode, labelKey }) => (
+              <Button
+                variant="bare"
+                key={mode}
+                type="button"
+                onClick={() => setTouchMode(mode)}
+                className={
+                  'rounded-md px-2 py-1 transition-colors ' +
+                  (touchMode === mode
+                    ? 'bg-cta text-cta-foreground'
+                    : 'text-black/60 hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10')
+                }
+              >
+                {tr(labelKey)}
+              </Button>
+            ))}
+          </div>
+          <div className="flex items-center gap-1">
+            <Button
+              variant="bare"
+              type="button"
+              onClick={() => setZoom((z) => Math.max(1, Number((z - 0.5).toFixed(2))))}
+              className="rounded-md border border-line-container px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
+            >
+              {tr('zoomOut')}
+            </Button>
+            <span className="w-12 text-center tabular-nums text-black/50 dark:text-white/50 max-md:text-white/60">
+              {Math.round(zoom * 100)}%
+            </span>
+            <Button
+              variant="bare"
+              type="button"
+              onClick={() => setZoom((z) => Math.min(3, Number((z + 0.5).toFixed(2))))}
+              className="rounded-md border border-line-container px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
+            >
+              {tr('zoomIn')}
+            </Button>
+            <Button
+              variant="bare"
+              type="button"
+              onClick={() => {
+                setZoom(1)
+                setPan({ x: 0, y: 0 })
+              }}
+              className="rounded-md border border-line-container px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
+            >
+              {tr('reset')}
+            </Button>
+            <Button
+              variant="bare"
+              type="button"
+              onClick={() => setKeyboardOpen((v) => !v)}
+              className={
+                'rounded-md border border-line-container px-2 py-1 transition-colors ' +
+                (keyboardOpen
+                  ? 'border-transparent bg-cta text-cta-foreground'
+                  : 'border-line-container text-black/60 hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10')
+              }
+            >
+              {tr('keyboard')}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {(phase === 'streaming' || phase === 'waiting') && keyboardOpen && (
+        <div
+          data-testid="remote-keyboard-deck"
+          onPointerDown={(e) => e.stopPropagation()}
+          onTouchStart={(e) => e.stopPropagation()}
+          className={
+            'flex flex-col gap-2 rounded-2xl bg-[#171b24] p-2.5 text-white shadow-elevation-xl ring-1 ring-line-inverse dark:ring-line-container-strong ' +
+            (phoneDeck ? 'absolute bottom-2 left-2 right-16 z-30' : 'relative z-20 w-full')
+          }
+        >
+          <div className="flex items-center gap-1.5">
+            <Textarea
+              value={compose}
+              onChange={(e) => setCompose(e.target.value)}
+              rows={1}
+              placeholder={tr('composePlaceholder')}
+              className="font-[weight:inherit] min-h-10 flex-1 resize-none rounded-md bg-white/[0.06] px-3 py-2.5 text-size-body-sm leading-tight text-white outline-none ring-1 ring-transparent transition-colors placeholder:text-white/30 focus:bg-white/[0.09] focus:ring-line-inverse dark:focus:ring-line-container-strong"
+            />
+            <Button
+              size="lg"
+              variant="bare"
+              type="button"
+              onClick={sendCompose}
+              disabled={!compose.trim()}
+              className="flex shrink-0 items-center gap-1.5 rounded-md bg-white px-3.5 text-xs font-semibold text-black transition-[opacity,transform] active:scale-95 disabled:opacity-40"
+            >
+              <Send className="h-3.5 w-3.5" />
+              {tr('send')}
+            </Button>
+            <Button
+              size="icon-xl"
+              variant="bare"
+              type="button"
+              aria-label={tr('closeKeyboard')}
+              onClick={() => setKeyboardOpen(false)}
+              className="flex shrink-0 items-center justify-center rounded-md bg-white/[0.06] text-white/65 transition-colors hover:bg-white/[0.12] hover:text-white active:scale-95"
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+          <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {specialKeys.map((key) => (
+              <Button
+                size="lg"
+                variant="bare"
+                key={key.label}
+                type="button"
+                onClick={key.run}
+                className="flex min-w-10 shrink-0 items-center justify-center rounded-md bg-white/[0.07] px-3 text-xs font-medium text-white/85 transition-colors hover:bg-white/[0.14] active:scale-95 active:bg-white/25"
+              >
+                {key.label}
+              </Button>
+            ))}
+          </div>
+        </div>
+      )}
+    </>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

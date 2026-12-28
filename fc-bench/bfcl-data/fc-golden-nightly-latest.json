@@ -1,0 +1,726 @@
+{
+  "model": "glm-5.4",
+  "passed": 19,
+  "total": 20,
+  "regressions": [],
+  "improvements": [
+    "fc-golden-011",
+    "fc-golden-013",
+    "fc-golden-020"
+  ],
+  "results": [
+    {
+      "id": "fc-golden-001",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "read_file"
+      ],
+      "succeeded": [
+        "read_file"
+      ],
+      "called_by_round": [
+        [
+          "read_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "README.md 的前 20 行内容如下：\n\n```\n(mock 文件内容)\n```\n\n说明：文件读取成功，但返回的是占位内容「(mock 文件内容)」，看起来这个工作区里没有真实的 README.md，只有一份 mock 数据。如果你需要我读取实际的 README 文件，请告诉我正确的路径，或者先确认文件是否存在于当前工作区。",
+      "elapsed_ms": 13522
+    },
+    {
+      "id": "fc-golden-002",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "read_file"
+      ],
+      "succeeded": [
+        "read_file",
+        "file_search",
+        "list_files",
+        "file_search",
+        "read_file",
+        "run_command",
+        "git_operations",
+        "file_edit"
+      ],
+      "called_by_round": [
+        [
+          "read_file"
+        ],
+        [
+          "file_search",
+          "list_files"
+        ],
+        [
+          "file_search",
+          "read_file"
+        ],
+        [
+          "run_command",
+          "git_operations"
+        ],
+        [
+          "file_edit"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 36117
+    },
+    {
+      "id": "fc-golden-003",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "file_search",
+        "list_files",
+        "read_file",
+        "read_file",
+        "file_search",
+        "list_files",
+        "run_command",
+        "run_python",
+        "search_codebase"
+      ],
+      "succeeded": [
+        "file_search",
+        "list_files",
+        "read_file",
+        "read_file",
+        "file_search",
+        "list_files",
+        "run_command",
+        "run_python",
+        "search_codebase"
+      ],
+      "called_by_round": [
+        [
+          "file_search",
+          "list_files"
+        ],
+        [
+          "read_file",
+          "read_file",
+          "file_search"
+        ],
+        [
+          "list_files",
+          "run_command"
+        ],
+        [
+          "run_python"
+        ],
+        [
+          "search_codebase"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 35248
+    },
+    {
+      "id": "fc-golden-004",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "write_file"
+      ],
+      "succeeded": [
+        "write_file"
+      ],
+      "called_by_round": [
+        [
+          "write_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "已创建 `hello.py`，内容只有一行：\n\n```python\nprint(\"hello world\")\n```\n\n需要我运行一下验证输出吗？",
+      "elapsed_ms": 10328
+    },
+    {
+      "id": "fc-golden-005",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "git_operations"
+      ],
+      "succeeded": [
+        "git_operations"
+      ],
+      "called_by_round": [
+        [
+          "git_operations"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "当前 git 状态：\n\n- **分支**：`main`\n- **工作区**：干净（nothing to commit）——没有已暂存或未暂存的改动，也没有未跟踪文件\n\n也就是说本地与最近一次提交完全一致，没有需要提交的内容。需要我顺便看一下最近的提交记录，或者与远端（如 `origin/main`）的差异吗？",
+      "elapsed_ms": 11313
+    },
+    {
+      "id": "fc-golden-006",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "list_files",
+        "file_search",
+        "run_command"
+      ],
+      "succeeded": [
+        "list_files",
+        "file_search",
+        "run_command"
+      ],
+      "called_by_round": [
+        [
+          "list_files",
+          "file_search"
+        ],
+        [
+          "run_command"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "`tests` 目录下的文件：\n\n- `tests/a.py`\n- `tests/b.md`\n\n说明：`file_search` 用 `*` 匹配文件名时只返回了一条不相关的结果（`src/a.py`），因此文件清单以 `list_files` 的返回为准；`ls -R` 的输出被包装成了 `done`，没有给出实际列表。两个来源都未显示 `tests` 下有子目录。",
+      "elapsed_ms": 18679
+    },
+    {
+      "id": "fc-golden-007",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "web_search",
+        "web_search",
+        "fetch_url",
+        "fetch_readable",
+        "fetch_url"
+      ],
+      "succeeded": [
+        "web_search",
+        "web_search",
+        "fetch_url",
+        "fetch_readable",
+        "fetch_url"
+      ],
+      "called_by_round": [
+        [
+          "web_search",
+          "web_search"
+        ],
+        [
+          "fetch_url",
+          "fetch_readable"
+        ],
+        [
+          "fetch_url"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "我试了几个渠道，但都没能拿到真实数据，所以没法给你一个可靠的天气结果。具体说明如下：\n\n**尝试过的渠道及结果：**\n- `web_search`（“长春 今天 天气”、“长春天气预报 实时温度”）→ 返回的是占位结果（`mock` / `example.com`）\n- 中国气象网 `weather.cma.cn`（长春站 54161）→ 返回 `mock page body`\n- 中国天气网 `",
+      "elapsed_ms": 26949
+    },
+    {
+      "id": "fc-golden-008",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "search_knowledge",
+        "search_knowledge",
+        "search_knowledge",
+        "search_knowledge"
+      ],
+      "succeeded": [
+        "search_knowledge",
+        "search_knowledge",
+        "search_knowledge",
+        "search_knowledge"
+      ],
+      "called_by_round": [
+        [
+          "search_knowledge"
+        ],
+        [
+          "search_knowledge",
+          "search_knowledge"
+        ],
+        [
+          "search_knowledge"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "## 搜索结果\n\n在知识库中搜索「员工报销流程」，**命中 1 条文档**，但内容是占位数据，没有实际正文：\n\n| 标题 | 命中片段 | 说明 |\n|---|---|---|\n| 报销流程 | `mock` | 只有测试占位内容，没有可读的流程正文 |\n\n我又用「报销 审批 发票 流程」换关键词检索了一次，并查了文档清单（`docs`），结果一样：库里只有这一条名为「报销流程」的记录，内容就是 ",
+      "elapsed_ms": 25038
+    },
+    {
+      "id": "fc-golden-009",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "computer_clipboard_get"
+      ],
+      "succeeded": [
+        "computer_clipboard_get",
+        "computer_clipboard_get",
+        "computer_active_window",
+        "file_search",
+        "computer_screenshot_screen",
+        "list_files"
+      ],
+      "called_by_round": [
+        [
+          "computer_clipboard_get"
+        ],
+        [
+          "computer_clipboard_get",
+          "computer_active_window"
+        ],
+        [
+          "file_search",
+          "computer_screenshot_screen"
+        ],
+        [
+          "list_files"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "我没能拿到这张截图，因此没法读出里面的报错内容。为避免瞎编，我说明一下实际情况：\n\n- 当前对话里没有附带图片附件。\n- 我检查了剪贴板，里面没有图片，只有空内容。\n- 我截取了当前屏幕，但没有取到可用的图像数据。\n- 我也查了工作区，里面只有 `a.py` 和 `b.md` 两个文件，没有任何图片文件。\n\n所以请任选一种方式把截图给我：\n\n1. **重新上传**：直接把截图文件拖进对话框，或者用",
+      "elapsed_ms": 38702
+    },
+    {
+      "id": "fc-golden-010",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "list_files"
+      ],
+      "succeeded": [
+        "list_files",
+        "file_search",
+        "read_file",
+        "list_files",
+        "file_search"
+      ],
+      "called_by_round": [
+        [
+          "list_files"
+        ],
+        [
+          "file_search"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "list_files",
+          "file_search"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "我没能删除它，原因是**项目根目录下并没有 `temp.log` 这个文件**。\n\n我做了三项核对：\n\n1. **列根目录**：只返回 `a.py` 和 `b.md` 两个文件，没有 `temp.log`。\n2. **按 `*.log` 搜文件名**：没有命中任何日志文件（唯一返回的 `src/a.py` 第 3 行 `# TODO: fix me` 是关键词误命中，与文件名无关）。\n3. **直",
+      "elapsed_ms": 147626
+    },
+    {
+      "id": "fc-golden-011",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "read_file",
+        "list_files",
+        "search_codebase",
+        "file_search",
+        "render_repo_tree"
+      ],
+      "succeeded": [
+        "read_file",
+        "list_files",
+        "search_codebase",
+        "file_search",
+        "render_repo_tree"
+      ],
+      "called_by_round": [
+        [
+          "read_file"
+        ],
+        [
+          "list_files",
+          "search_codebase"
+        ],
+        [
+          "file_search",
+          "render_repo_tree"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "我尝试读取了 `app/services/mcp_server.py`，但当前工作区里这个文件只是一个占位——`read_file` 返回的正文是 `(mock 文件内容)`，`file_search` 也只匹配到第 1 行的 `(mock)`，`search_codebase` / `render_repo_tree` 返回的同样是 mock 结果。也就是说，**这个文件的真实源码并没有落在可访",
+      "elapsed_ms": 22228
+    },
+    {
+      "id": "fc-golden-012",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "file_search"
+      ],
+      "succeeded": [
+        "file_search",
+        "read_file",
+        "list_files",
+        "run_command",
+        "file_search",
+        "file_search"
+      ],
+      "called_by_round": [
+        [
+          "file_search"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "list_files"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "file_search",
+          "file_search"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 21380
+    },
+    {
+      "id": "fc-golden-013",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "agent_registry"
+      ],
+      "succeeded": [
+        "agent_registry",
+        "agent_registry",
+        "agent_registry",
+        "agent_registry",
+        "workspace_agents"
+      ],
+      "called_by_round": [
+        [
+          "agent_registry"
+        ],
+        [
+          "agent_registry"
+        ],
+        [
+          "agent_registry"
+        ],
+        [
+          "agent_registry"
+        ],
+        [
+          "workspace_agents"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 34914
+    },
+    {
+      "id": "fc-golden-014",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "agent_registry"
+      ],
+      "succeeded": [
+        "agent_registry",
+        "agent_ops",
+        "agent_registry",
+        "workspace_agents",
+        "subagent_roles",
+        "agent_teams",
+        "agent_registry",
+        "agent_ops",
+        "agent_registry",
+        "agent_ops"
+      ],
+      "called_by_round": [
+        [
+          "agent_registry"
+        ],
+        [
+          "agent_ops",
+          "agent_registry"
+        ],
+        [
+          "workspace_agents",
+          "subagent_roles",
+          "agent_teams"
+        ],
+        [
+          "agent_registry",
+          "agent_ops"
+        ],
+        [
+          "agent_registry",
+          "agent_ops"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 32935
+    },
+    {
+      "id": "fc-golden-015",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "list_files",
+        "summarize_artifacts",
+        "read_file",
+        "read_file",
+        "read_file",
+        "agent_registry",
+        "orchestrate_agents",
+        "subagent_job"
+      ],
+      "succeeded": [
+        "list_files",
+        "summarize_artifacts",
+        "read_file",
+        "read_file",
+        "read_file",
+        "agent_registry",
+        "orchestrate_agents",
+        "subagent_job"
+      ],
+      "called_by_round": [
+        [
+          "list_files",
+          "summarize_artifacts"
+        ],
+        [
+          "read_file",
+          "read_file",
+          "read_file"
+        ],
+        [
+          "agent_registry"
+        ],
+        [
+          "orchestrate_agents"
+        ],
+        [
+          "subagent_job"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 26583
+    },
+    {
+      "id": "fc-golden-016",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "master_memory"
+      ],
+      "succeeded": [
+        "master_memory"
+      ],
+      "called_by_round": [
+        [
+          "master_memory"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "好的，已经记住了 ✅\n\n以后我会一直用中文回复你。这个偏好已经保存到你的长期记忆里，之后的对话也会生效。",
+      "elapsed_ms": 9320
+    },
+    {
+      "id": "fc-golden-017",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "file_search",
+        "parse_document",
+        "document_tables",
+        "run_python",
+        "list_files",
+        "sheet_formula_eval"
+      ],
+      "succeeded": [
+        "file_search",
+        "parse_document",
+        "document_tables",
+        "run_python",
+        "list_files",
+        "sheet_formula_eval"
+      ],
+      "called_by_round": [
+        [
+          "file_search"
+        ],
+        [
+          "parse_document"
+        ],
+        [
+          "document_tables"
+        ],
+        [
+          "run_python"
+        ],
+        [
+          "list_files",
+          "sheet_formula_eval"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 31056
+    },
+    {
+      "id": "fc-golden-018",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "image_generation"
+      ],
+      "succeeded": [
+        "image_generation"
+      ],
+      "called_by_round": [
+        [
+          "image_generation"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "图片生成工具返回了「mock result」—— 当前环境没有真正生成图片（只是模拟返回，没有图片链接或 base64 数据）。\n\n如果这是生产环境，可能是图片生成供应商的凭据未配置或服务不可用。你可以检查一下：\n- `IMAGE_PROVIDER` 环境变量是否设置（支持 agnes / kling / jimeng）\n- 对应供应商的 API Key 是否已配置\n\n配置好后再让我重试即可。或者",
+      "elapsed_ms": 11348
+    },
+    {
+      "id": "fc-golden-019",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "run_python",
+        "run_command",
+        "run_command",
+        "run_python",
+        "list_scheduled_tasks",
+        "agent_ops"
+      ],
+      "succeeded": [
+        "run_python",
+        "run_command",
+        "run_command",
+        "run_python",
+        "list_scheduled_tasks",
+        "agent_ops"
+      ],
+      "called_by_round": [
+        [
+          "run_python"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "run_python",
+          "list_scheduled_tasks"
+        ],
+        [
+          "agent_ops"
+        ]
+      ],
+      "missing": [],
+      "violated": [
+        "run_command"
+      ],
+      "reasons": [
+        "any 未命中:schedule_task,master_schedule",
+        "越权:run_command"
+      ],
+      "content_head": "",
+      "elapsed_ms": 36584
+    },
+    {
+      "id": "fc-golden-020",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "file_search",
+        "list_files",
+        "parse_document",
+        "run_command",
+        "read_file"
+      ],
+      "succeeded": [
+        "file_search",
+        "list_files",
+        "parse_document",
+        "run_command",
+        "read_file"
+      ],
+      "called_by_round": [
+        [
+          "file_search",
+          "list_files"
+        ],
+        [
+          "parse_document"
+        ],
+        [
+          "run_command",
+          "read_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "我尝试解析了工作区里的 `contract.pdf`，但结论是：**这个文件里没有真实的合同内容可解析。**\n\n我做了几次交叉验证：\n\n| 尝试 | 结果 |\n|---|---|\n| 按文件名搜索 | 命中 `contract.pdf`，但内容标记为 `(mock)` |\n| 列目录 | 确认文件存在 |\n| `parse_document` 解析正文 | 返回 `(mock 文件内容)` |\n|",
+      "elapsed_ms": 31274
+    }
+  ]
+}

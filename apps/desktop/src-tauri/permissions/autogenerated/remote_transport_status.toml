@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-remote-transport-status"
+description = "Enables the remote_transport_status command without any pre-configured scope."
+commands.allow = ["remote_transport_status"]
+
+[[permission]]
+identifier = "deny-remote-transport-status"
+description = "Denies the remote_transport_status command without any pre-configured scope."
+commands.deny = ["remote_transport_status"]

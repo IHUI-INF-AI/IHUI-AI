@@ -1,0 +1,30 @@
+{
+  "bench": "bfcl-multi-turn-base",
+  "model": "agnes-3.0-pro",
+  "scope": "回合结束后的文件系统状态与官方 ground_truth 状态相等（含 cwd/目录/文件内容）；callsOk 为调用集合精确匹配，仅诊断用",
+  "startedAt": "2026-12-05T12:28:35.840Z",
+  "elapsedMs": 1368,
+  "items": 1,
+  "plannedItems": 1,
+  "totalTurns": 4,
+  "passedTurns": 0,
+  "turnAccuracy": 0,
+  "fullItemPass": 0,
+  "itemAccuracy": 0,
+  "rateLimitedItems": 1,
+  "results": [
+    {
+      "id": "multi_turn_base_0",
+      "turns": 4,
+      "passed": 0,
+      "error": "HTTP 403: {\"error\":{\"message\":\"Failed to pre-consume quota, remaining: ＄0.000044, required: ＄0.000338 (request id: 20261205122835347355933PK0zr63d)\",\"type\":\"Agn",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "HTTP 403: {\"error\":{\"message\":\"Failed to pre-consume quota, remaining: ＄0.000044, required: ＄0.000338 (request id: 20261205122835347355933PK0zr63d)\",\"type\":\"Agn"
+        }
+      ]
+    }
+  ]
+}

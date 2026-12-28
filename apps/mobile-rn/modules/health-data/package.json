@@ -1,0 +1,7 @@
+{
+  "name": "ihui-health-data",
+  "version": "1.0.0",
+  "private": true,
+  "description": "IHUI AI 健康数据原生桥(Android Health Connect)",
+  "license": "Apache-2.0"
+}

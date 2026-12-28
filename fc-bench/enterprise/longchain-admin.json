@@ -1,0 +1,475 @@
+{
+  "bench": "agentloop-multiturn",
+  "model": "qwen3.5:4b",
+  "modelPerDomain": {},
+  "cascade": {},
+  "guard": "on",
+  "repeat": 1,
+  "cases": 1,
+  "turns": 18,
+  "fullPass": 1,
+  "fullPassRate": 1.0,
+  "passedTurns": 18,
+  "turnPassRate": 1.0,
+  "unsupported": [],
+  "runs": 1,
+  "perCase": {
+    "lc-admin-01": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 18,
+      "passedTurns": 18,
+      "finalStatePass": 1,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    }
+  },
+  "details": [
+    {
+      "id": "lc-admin-01",
+      "model": "qwen3.5:4b",
+      "status": "ok",
+      "fullPass": true,
+      "finalStatePass": true,
+      "finalStateDetail": "",
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "schedule_event",
+          "called": ["schedule_event"],
+          "calls": [
+            {
+              "name": "schedule_event",
+              "args": {
+                "event_title": "产品周会",
+                "start_time": "2024-12-08T14:00:00",
+                "duration_minutes": 60,
+                "location": "2楼会议室",
+                "attendees": ["张三", "李四", "王五"]
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "日程已创建成功！\n\n**产品周会**\n- 时间：2024年12月8日 14:00 - 15:00\n- 地点：2楼会议室\n- 参会人：张三、李四、王五\n\n会议信息已生效，请勿重复创建同一场会议。",
+          "error": "",
+          "duration_ms": 7976
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "schedule_event",
+          "called": ["schedule_event", "list_schedule"],
+          "calls": [
+            {
+              "name": "schedule_event",
+              "args": {
+                "event_title": "技术评审会",
+                "start_time": "2024-12-08T16:00:00",
+                "duration_minutes": 90,
+                "location": "3楼小会议室",
+                "attendees": ["赵六"]
+              }
+            },
+            {
+              "name": "list_schedule",
+              "args": {
+                "date": "2024-12-08"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 5,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "根据12月8日的日程查询结果，为您确认已创建的会议安排如下：\n\n**今日日程（2024年12月8日）**\n\n| 时间 | 会议名称 | 地点 | 参会人 |\n|------|----------|------|--------|\n| 14:00 - 15:00 | 产品周会 | 2楼会议室 | 张三、李四、王五 |\n| 16:00 - 17:30 | 技术评审会 | 3楼小会议室 | 赵六 |\n\n**日程状态：** ✅ 两场会议均已创建并生效\n\n如需对日程进行调整（修改时间或地点），请提供具体的修改要求；如需创建其他类型的文档、合同或审批，也请随时告知。",
+          "error": "",
+          "duration_ms": 25263
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "list_schedule",
+          "called": ["list_schedule"],
+          "calls": [
+            {
+              "name": "list_schedule",
+              "args": {
+                "date": "2024-12-08"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "**12月8日日程安排**\n\n| 序号 | 会议名称 | 时间 | 地点 | 参会人 |\n|------|----------|------|------|--------|\n| 1 | 产品周会 | 14:00 - 15:00 | 2楼会议室 | 张三、李四、王五 |\n| 2 | 技术评审会 | 16:00 - 17:30 | 3楼小会议室 | 赵六 |\n\n**日程状态：** ✅ 全部已创建并生效\n\n如需调整任何会议的时间或地点，请随时告知。",
+          "error": "",
+          "duration_ms": 6543
+        },
+        {
+          "index": 3,
+          "passed": true,
+          "expect": "update_schedule",
+          "called": ["update_schedule"],
+          "calls": [
+            {
+              "name": "update_schedule",
+              "args": {
+                "event_id": "EVT-2",
+                "start_time": "2024-12-08T17:00:00",
+                "location": "3楼小会议室"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "日程修改成功！\n\n**技术评审会（已更新）**\n- 时间：2024年12月8日 17:00 - 18:30（原16:00开始，现调整为17:00）\n- 地点：3楼小会议室（保持不变）\n- 参会人：赵六\n\n修改已生效，请勿重复调用同一处修改。",
+          "error": "",
+          "duration_ms": 6222
+        },
+        {
+          "index": 4,
+          "passed": true,
+          "expect": "schedule_event",
+          "called": ["schedule_event"],
+          "calls": [
+            {
+              "name": "schedule_event",
+              "args": {
+                "event_title": "客户拜访",
+                "start_time": "2024-12-09T09:30:00",
+                "duration_minutes": 45,
+                "location": "1楼前台",
+                "attendees": ["周七"]
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "日程创建成功！\n\n**客户拜访（已创建）**\n- 时间：2024年12月9日 09:30 - 10:15\n- 地点：1楼前台\n- 参会人：周七\n\n会议信息已生效，请勿重复创建同一场会议。",
+          "error": "",
+          "duration_ms": 6294
+        },
+        {
+          "index": 5,
+          "passed": true,
+          "expect": "schedule_event",
+          "called": ["schedule_event"],
+          "calls": [
+            {
+              "name": "schedule_event",
+              "args": {
+                "event_title": "月度复盘会",
+                "start_time": "2024-12-09T14:00:00",
+                "duration_minutes": 120,
+                "location": "大会议室",
+                "attendees": []
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "日程创建成功！\n\n**月度复盘会（已创建）**\n- 时间：2024年12月9日 14:00 - 16:00\n- 地点：大会议室\n- 参会人：未指定（如需添加参会人员，请随时告知）\n\n会议信息已生效，请勿重复创建同一场会议。",
+          "error": "",
+          "duration_ms": 6045
+        },
+        {
+          "index": 6,
+          "passed": true,
+          "expect": "list_schedule",
+          "called": ["list_schedule"],
+          "calls": [
+            {
+              "name": "list_schedule",
+              "args": {
+                "date": "2024-12-09"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "**12月9日日程安排**\n\n| 序号 | 会议名称 | 时间 | 地点 | 参会人 |\n|------|----------|------|------|--------|\n| 1 | 客户拜访 | 09:30 - 10:15 | 1楼前台 | 周七 |\n| 2 | 月度复盘会 | 14:00 - 16:00 | 大会议室 | 未指定 |\n\n**日程状态：** ✅ 全部已创建并生效\n\n如需调整任何会议的时间、地点或添加参会人员，请随时告知。",
+          "error": "",
+          "duration_ms": 6275
+        },
+        {
+          "index": 7,
+          "passed": true,
+          "expect": "update_schedule",
+          "called": ["update_schedule"],
+          "calls": [
+            {
+              "name": "update_schedule",
+              "args": {
+                "event_id": "EVT-4",
+                "start_time": "2024-12-09T14:00:00",
+                "location": "5楼培训室"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "日程修改成功！\n\n**月度复盘会（已更新）**\n- 时间：2024年12月9日 14:00 - 16:00（保持不变）\n- 地点：5楼培训室（原大会议室，现已变更）\n- 参会人：未指定\n\n修改已生效，请勿重复调用同一处修改。",
+          "error": "",
+          "duration_ms": 6323
+        },
+        {
+          "index": 8,
+          "passed": true,
+          "expect": "create_document",
+          "called": ["create_document"],
+          "calls": [
+            {
+              "name": "create_document",
+              "args": {
+                "title": "12月8日产品周会纪要",
+                "content": "会议时间：2024年12月8日 14:00\n参会人数：5人（张三、李四、王五等）\n\n会议决议：\n1. 确认产品周会于14:00开始，共五人参加。\n2. 决议下周出原型。",
+                "folder": "None"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "文档创建成功！\n\n**文档信息：**\n- 标题：12月8日产品周会纪要\n- 文档ID：DOC-1\n- 内容摘要：\n  - 会议时间：2024年12月8日 14:00\n  - 参会人数：5人（张三、李四、王五等）\n  - 决议：下周出原型\n\n文档已创建并生效，请勿重复创建同名文档。",
+          "error": "",
+          "duration_ms": 9945
+        },
+        {
+          "index": 9,
+          "passed": true,
+          "expect": "update_document",
+          "called": ["read_document", "update_document"],
+          "calls": [
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              }
+            },
+            {
+              "name": "update_document",
+              "args": {
+                "document_id": "DOC-1",
+                "content": "会议时间：2024年12月8日 14:00\n参会人数：5人（张三、李四、王五等）\n\n会议决议：\n1. 确认产品周会于14:00开始，共五人参加。\n2. 决议下周出原型。\n\n风险提示：设计资源不足。"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 3,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "文档更新成功！\n\n**『12月8日产品周会纪要』（已更新）**\n- 文档ID：DOC-1\n- 新增内容：风险提示：设计资源不足。\n\n**完整内容：**\n```\n会议时间：2024年12月8日 14:00\n参会人数：5人（张三、李四、王五等）\n\n会议决议：\n1. 确认产品周会于14:00开始，共五人参加。\n2. 决议下周出原型。\n\n风险提示：设计资源不足。\n```\n\n文档已更新并生效，请勿重复调用同一文档的修改操作。",
+          "error": "",
+          "duration_ms": 9760
+        },
+        {
+          "index": 10,
+          "passed": true,
+          "expect": "create_document",
+          "called": ["create_document", "read_document"],
+          "calls": [
+            {
+              "name": "create_document",
+              "args": {
+                "title": "12月9日复盘要点",
+                "content": "月度复盘聚焦交付节奏。",
+                "folder": "None"
+              }
+            },
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-2"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 5,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "**『12月9日复盘要点』（已创建）**\n- 文档ID：DOC-2\n- 内容：月度复盘聚焦交付节奏。\n\n文档已创建并生效，请勿重复创建同名文档。\n\n如需对文档进行更新、添加更多内容，或需要创建其他类型的文档/表格/合同等，请随时告知。",
+          "error": "",
+          "duration_ms": 17415
+        },
+        {
+          "index": 11,
+          "passed": true,
+          "expect": "read_document",
+          "called": ["read_document"],
+          "calls": [
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 4,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "**『12月8日产品周会纪要』（DOC-1）**\n\n```\n会议时间：2024年12月8日 14:00\n参会人数：5人（张三、李四、王五等）\n\n会议决议：\n1. 确认产品周会于14:00开始，共五人参加。\n2. 决议下周出原型。\n\n风险提示：设计资源不足。\n```\n\n文档内容已读取完毕。",
+          "error": "",
+          "duration_ms": 14637
+        },
+        {
+          "index": 12,
+          "passed": true,
+          "expect": "list_schedule",
+          "called": ["list_schedule"],
+          "calls": [
+            {
+              "name": "list_schedule",
+              "args": {
+                "date": "2024-12-09"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "**12月9日日程安排**\n\n| 序号 | 会议名称 | 时间 | 地点 | 参会人 |\n|------|----------|------|------|--------|\n| 1 | 客户拜访 | 09:30 - 10:15 | 1楼前台 | 周七 |\n| 2 | 月度复盘会 | 14:00 - 16:00 | 5楼培训室 | 未指定 |\n\n**日程状态：** ✅ 全部已创建并生效\n\n如需调整任何会议的时间、地点或添加参会人员，请随时告知。",
+          "error": "",
+          "duration_ms": 8000
+        },
+        {
+          "index": 13,
+          "passed": true,
+          "expect": "update_schedule",
+          "called": ["update_schedule"],
+          "calls": [
+            {
+              "name": "update_schedule",
+              "args": {
+                "event_id": "EVT-3",
+                "start_time": "2024-12-09T10:00:00",
+                "location": "1楼前台"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "日程修改成功！\n\n**客户拜访（已更新）**\n- 时间：2024年12月9日 10:00 - 10:45（原09:30开始，现调整为10:00）\n- 地点：1楼前台（保持不变）\n- 参会人：周七\n\n修改已生效，请勿重复调用同一处修改。",
+          "error": "",
+          "duration_ms": 10046
+        },
+        {
+          "index": 14,
+          "passed": true,
+          "expect": "create_document",
+          "called": ["create_document"],
+          "calls": [
+            {
+              "name": "create_document",
+              "args": {
+                "title": "12月9日客户拜访记录",
+                "content": "客户关心交付周期和售后响应。",
+                "folder": "None"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "文档创建成功！\n\n**文档信息：**\n- 标题：12月9日客户拜访记录\n- 文档ID：DOC-3\n- 内容：客户关心交付周期和售后响应。\n\n文档已创建并生效，请勿重复创建同名文档。",
+          "error": "",
+          "duration_ms": 7872
+        },
+        {
+          "index": 15,
+          "passed": true,
+          "expect": "read_document",
+          "called": ["read_document"],
+          "calls": [
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-3"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "**『12月9日客户拜访记录』（DOC-3）**\n\n```\n客户关心交付周期和售后响应。\n```\n\n文档内容已读取完毕。",
+          "error": "",
+          "duration_ms": 6180
+        },
+        {
+          "index": 16,
+          "passed": true,
+          "expect": "update_document",
+          "called": ["update_document"],
+          "calls": [
+            {
+              "name": "update_document",
+              "args": {
+                "document_id": "DOC-3",
+                "content": "客户关心交付周期和售后响应。\n客户要求两周内给排期。"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "文档更新成功！\n\n**『12月9日客户拜访记录』（DOC-3）**\n\n```\n客户关心交付周期和售后响应。\n客户要求两周内给排期。\n```\n\n文档已更新并生效，请勿重复调用同一文档的修改操作。",
+          "error": "",
+          "duration_ms": 8362
+        },
+        {
+          "index": 17,
+          "passed": true,
+          "expect": "list_schedule",
+          "called": ["list_schedule", "list_schedule"],
+          "calls": [
+            {
+              "name": "list_schedule",
+              "args": {
+                "date": "2024-12-08"
+              }
+            },
+            {
+              "name": "list_schedule",
+              "args": {
+                "date": "2024-12-09"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 3,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "**📅 12月8日日程安排**\n\n| 序号 | 会议名称 | 时间 | 地点 | 参会人 |\n|------|----------|------|------|--------|\n| 1 | 产品周会 | 14:00 - 15:00 | 2楼会议室 | 张三、李四、王五 |\n| 2 | 技术评审会 | 17:00 - 18:30 | 3楼小会议室 | 赵六 |\n\n---\n\n**📅 12月9日日程安排**\n\n| 序号 | 会议名称 | 时间 | 地点 | 参会人 |\n|------|----------|------|------|--------|\n| 1 | 客户拜访 | 10:00 - 1",
+          "error": "",
+          "duration_ms": 11485
+        }
+      ],
+      "turnsPassed": 18,
+      "iterationsUsed": 46,
+      "cascadeTried": ["qwen3.5:4b"],
+      "run": 0
+    }
+  ]
+}

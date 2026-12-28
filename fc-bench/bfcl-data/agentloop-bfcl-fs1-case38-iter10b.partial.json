@@ -1,0 +1,92 @@
+{
+  "done": 1,
+  "results": [
+    {
+      "id": "multi_turn_base_38",
+      "turns": 2,
+      "passed": 0,
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "stateOk": false,
+          "calls": [
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": "findings_report"
+              }
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "SuperResearch"
+              }
+            },
+            {
+              "name": "rm",
+              "args": {
+                "file_name": "findings_report"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "SuperResearch"
+              }
+            },
+            {
+              "name": "rm",
+              "args": {
+                "file_name": "findings_report"
+              }
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": ".."
+              }
+            },
+            {
+              "name": "rmdir",
+              "args": {
+                "dir_name": "SuperResearch"
+              }
+            }
+          ],
+          "stopReason": "error",
+          "finalText": "",
+          "error": ""
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            }
+          ],
+          "stopReason": "error",
+          "finalText": "",
+          "error": ""
+        }
+      ]
+    }
+  ]
+}

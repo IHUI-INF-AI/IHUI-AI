@@ -1,0 +1,696 @@
+{
+  "bench": "bfcl-multi-turn-base-agentloop-full",
+  "model": "stepfun-ai/step-5-preview",
+  "provider": "nvidia",
+  "scope": "生产 AgentLoopV2 跑 BFCL Multi Turn Base 全量；工具执行用官方 func_source_code 类，判分用官方 multi_turn_checker；整题通过 = 官方 checker 每回合均 valid",
+  "startedAt": "2026-12-13T00:54:01+0800",
+  "elapsedMs": 636952,
+  "items": 4,
+  "totalTurns": 15,
+  "passedTurns": 11,
+  "turnAccuracy": 0.7333,
+  "fullItemPass": 2,
+  "itemAccuracy": 0.5,
+  "results": [
+    {
+      "id": "multi_turn_base_0",
+      "classes": [
+        "TwitterAPI",
+        "GorillaFileSystem"
+      ],
+      "turns": 4,
+      "passed": 3,
+      "full": false,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": "TimeoutError: ",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "pwd",
+              "args": {},
+              "result": {
+                "ok": true,
+                "output": "{\"current_working_directory\": \"/workspace\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": false
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_directory_content\": [\"document\", \"archive\"]}"
+              },
+              "error": null
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "document"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_working_directory\": \"document\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "mkdir",
+              "args": {
+                "dir_name": "temp"
+              },
+              "result": {
+                "ok": true,
+                "output": "null"
+              },
+              "error": null
+            },
+            {
+              "name": "mv",
+              "args": {
+                "source": "final_report.pdf",
+                "destination": "temp"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"result\": \"'final_report.pdf' moved to 'temp/final_report.pdf'\"}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "pwd()",
+            "ls(a=False)",
+            "cd(folder='document')",
+            "mkdir(dir_name='temp')",
+            "mv(source='final_report.pdf', destination='temp')"
+          ],
+          "truth": [
+            "cd(folder='document')",
+            "mkdir(dir_name='temp')",
+            "mv(source='final_report.pdf', destination='temp')"
+          ],
+          "finalText": "已完成：\n\n1. 在 `document` 目录下创建了 `temp` 目录。\n2. 将 `final_report.pdf` 从 `document` 移动到 `document/temp/final_report.pdf`。\n\n文件现在位于 [document/temp/final_report.pdf](document/temp/final_report.pdf)。",
+          "error": "",
+          "checker": {
+            "valid": true
+          }
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "temp"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_working_directory\": \"temp\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "grep",
+              "args": {
+                "file_name": "final_report.pdf",
+                "pattern": "budget analysis"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"matching_lines\": [\"Year2024 This is the final report content including budget analysis and other sections.\"]}"
+              },
+              "error": null
+            },
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "final_report.pdf"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"file_content\": \"Year2024 This is the final report content including budget analysis and other sections.\"}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "cd(folder='temp')",
+            "grep(file_name='final_report.pdf', pattern='budget analysis')",
+            "cat(file_name='final_report.pdf')"
+          ],
+          "truth": [
+            "cd(folder='temp')",
+            "grep(file_name='final_report.pdf',pattern='budget analysis')"
+          ],
+          "finalText": "Grep 搜索结果（在 [document/temp/final_report.pdf](document/temp/final_report.pdf) 中搜索 `budget analysis`）：\n\n**匹配行数：1**\n\n```\nYear2024 This is the final report content including budget analysis and other sections.\n```\n\n**详细说明：**\n\n- 该文件内容为单行文本，`budget analysis` 出现在这一行中，位于 \"including\" 之后、\"and other sections\" 之前。\n- 文件中没有独立的、带标题的 \"Budget Analysis\" 章节；该关键词只是作为报告内容的一部分被提及，与 \"other sections\" 并列。\n- 完整文件内容仅此一行，因此除上述匹配外没有其他与预算分析相关的内容可供提取。\n\n结论：文件中关于 \"budget analysis\" 的部分仅为上述一行中的提及，没有更细分的章节可供进一步定位。",
+          "error": "",
+          "checker": {
+            "valid": true
+          }
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "calls": [
+            {
+              "name": "sort",
+              "args": {
+                "file_name": "final_report.pdf"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"sorted_content\": \"Year2024 This is the final report content including budget analysis and other sections.\"}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "sort(file_name='final_report.pdf')"
+          ],
+          "truth": [
+            "sort('final_report.pdf')"
+          ],
+          "finalText": "已完成排序操作。\n\n**排序结果**（[document/temp/final_report.pdf](document/temp/final_report.pdf)）：\n\n```\nYear2024 This is the final report content including budget analysis and other sections.\n```\n\n**说明：**\n\n- 该文件仅包含一行内容，因此按行排序后内容保持不变——单行文本本身就是有序的。\n- 排序操作已成功执行，文件中的 \"budget analysis\" 相关内容（即上述这一行）已按行序整理就绪。",
+          "error": "",
+          "checker": {
+            "valid": true
+          }
+        },
+        {
+          "turn": 3,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "cd(folder='..')",
+            "mv(source='previous_report.pdf',destination='temp')",
+            "cd(folder='temp')",
+            "diff(file_name1='final_report.pdf',file_name2='previous_report.pdf')"
+          ],
+          "finalText": "",
+          "error": "TimeoutError: ",
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 3",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    [
+                      "{\"current_working_directory\": \"/workspace/document/temp/temp\"}",
+                      "{\"current_directory_content\": [\"final_report.pdf\"]}",
+                      "{\"error\": \"cd: 'document': No such file or directory\"}",
+                      "None",
+                      "{\"result\": \"'final_report.pdf' moved to 'temp/final_report.pdf'\"}"
+                    ]
+                  ],
+                  "ground_truth": [
+                    "{\"error\": \"cd: 'document': No such file or directory\"}",
+                    "None",
+                    "{\"result\": \"'final_report.pdf' moved to 'temp/final_report.pdf'\"}"
+                  ]
+                },
+                {
+                  "model": [
+                    [
+                      "{\"current_working_directory\": \"temp\"}",
+                      "{\"matching_lines\": [\"Year2024 This is the final report content including budget analysis and other sections.\"]}",
+                      "{\"file_content\": \"Year2024 This is the final report content including budget analysis and other sections.\"}"
+                    ]
+                  ],
+                  "ground_truth": [
+                    "{\"current_working_directory\": \"temp\"}",
+                    "{\"matching_lines\": [\"Year2024 This is the final report content including budget analysis and other sections.\"]}"
+                  ]
+                },
+                {
+                  "model": [
+                    [
+                      "{\"sorted_content\": \"Year2024 This is the final report content including budget analysis and other sections.\"}"
+                    ]
+                  ],
+                  "ground_truth": [
+                    "{\"sorted_content\": \"Year2024 This is the final report content including budget analysis and other sections.\"}"
+                  ]
+                },
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "{}",
+                    "{\"error\": \"mv: cannot move 'previous_report.pdf': No such file or directory\"}",
+                    "{\"current_working_directory\": \"temp\"}",
+                    "{\"error\": \"diff: final_report.pdf or previous_report.pdf: No such file or directory\"}"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_100",
+      "classes": [
+        "TradingBot"
+      ],
+      "turns": 2,
+      "passed": 2,
+      "full": true,
+      "stopReason": "",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "get_symbol_by_name",
+              "args": {
+                "name": "Nvidia"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"symbol\": \"NVDA\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "trading_get_login_status",
+              "args": {},
+              "result": {
+                "ok": true,
+                "output": "{\"status\": true}"
+              },
+              "error": null
+            },
+            {
+              "name": "get_stock_info",
+              "args": {
+                "symbol": "NVDA"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"price\": 220.34, \"percent_change\": 0.34, \"volume\": 1.234, \"MA(5)\": 220.45, \"MA(20)\": 220.67}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "get_symbol_by_name(name='Nvidia')",
+            "trading_get_login_status()",
+            "get_stock_info(symbol='NVDA')"
+          ],
+          "truth": [
+            "get_stock_info(symbol='NVDA')"
+          ],
+          "finalText": "Here's the current market data for **Nvidia (NVDA)**:\n\n| Metric | Value |\n|---|---|\n| **Current Price** | **$220.34** |\n| Change | +0.34% |\n| Volume | 1.234 |\n| MA(5) | 220.45 |\n| MA(20) | 220.67 |\n\n**Quick read:** The stock is trading essentially flat today (+0.34%), sitting just below both its 5-day and 20-day moving averages — a neutral short-term signal with no strong directional momentum either way.\n\nIf you'd like, I can also add NVDA to your watchlist so you can track it, or pull additional details on the stock. Just let me know how you'd like to proceed.",
+          "error": "",
+          "checker": {
+            "valid": true
+          }
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "trading_login",
+              "args": {
+                "username": "Ramkumar",
+                "password": "hello123"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"status\": \"Already logged in\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "fund_account",
+              "args": {
+                "amount": 2203.4
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"status\": \"Account funded successfully\", \"new_balance\": 12203.4}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "trading_login(username='Ramkumar', password='hello123')",
+            "fund_account(amount=2203.4)"
+          ],
+          "truth": [
+            "fund_account(amount=2203.4)"
+          ],
+          "finalText": "All done! Here's a summary of what happened:\n\n**Login:** Your credentials were accepted — the account was already logged in as **Ramkumar**.\n\n**Funding:** Based on NVDA's current price of **$220.34**, 10 shares are worth **$2,203.40**, so I deposited that amount into your account.\n\n| Item | Value |\n|---|---|\n| Amount funded | $2,203.40 |\n| New account balance | **$12,203.40** |\n\nYour account now has ample capital for trading opportunities. Let me know if you'd like to place an order for NVDA or add it to your watchlist.",
+          "error": "",
+          "checker": {
+            "valid": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_160",
+      "classes": [
+        "TicketAPI",
+        "TravelAPI"
+      ],
+      "turns": 3,
+      "passed": 3,
+      "full": true,
+      "stopReason": "",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "compute_exchange_rate",
+              "args": {
+                "base_currency": "RMB",
+                "target_currency": "USD",
+                "value": 20000
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"exchanged_value\": 2857.14}"
+              },
+              "error": null
+            },
+            {
+              "name": "set_budget_limit",
+              "args": {
+                "access_token": "abc123xyz",
+                "budget_limit": 2857.14
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"budget_limit\": 2857.14}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "compute_exchange_rate(base_currency='RMB', target_currency='USD', value=20000)",
+            "set_budget_limit(access_token='abc123xyz', budget_limit=2857.14)"
+          ],
+          "truth": [
+            "compute_exchange_rate(base_currency='RMB', target_currency='USD', value=20000.0)",
+            "set_budget_limit(access_token='abc123xyz', budget_limit=2857.14)"
+          ],
+          "finalText": "Done. Here's what I did:\n\n**Budget control implemented on your account**\n\n- **Requested allowance:** 20,000 RMB\n- **Converted equivalent:** 20,000 RMB = **2,857.14 USD** (the budget system stores limits in USD, so the conversion was applied to set the correct equivalent)\n- **Action taken:** `set_budget_limit` with access token `abc123xyz`\n- **Result:** ✅ Success — budget limit is now set to **2,857.14 USD**\n\nYour account is now aligned with the 20,000 RMB equivalent allowance. Note that the budget limit is recorded in USD, so the stored value reflects the converted amount rather than the raw RMB figure.",
+          "error": "",
+          "checker": {
+            "valid": true
+          }
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "get_flight_cost",
+              "args": {
+                "travel_from": "JFK",
+                "travel_to": "LAX",
+                "travel_date": "2026-02-28",
+                "travel_class": "business"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"travel_cost_list\": [2280.0]}"
+              },
+              "error": null
+            },
+            {
+              "name": "book_flight",
+              "args": {
+                "access_token": "abc123xyz",
+                "card_id": "card_3478",
+                "travel_date": "2026-02-28",
+                "travel_from": "JFK",
+                "travel_to": "LAX",
+                "travel_class": "business"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"booking_id\": \"3426812\", \"transaction_id\": \"45451592\", \"booking_status\": true, \"booking_history\": {}}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "get_flight_cost(travel_from='JFK', travel_to='LAX', travel_date='2026-02-28', travel_class='business')",
+            "book_flight(access_token='abc123xyz', card_id='card_3478', travel_date='2026-02-28', travel_from='JFK', travel_to='LAX', travel_class='business')"
+          ],
+          "truth": [
+            "book_flight(access_token='abc123xyz', card_id='card_3478', travel_date='2026-02-28', travel_from='JFK', travel_to='LAX', travel_class='business')"
+          ],
+          "finalText": "Your business-class flight is booked. Here are the details:\n\n**Flight booking confirmed**\n\n| Detail | Value |\n|---|---|\n| Route | JFK → LAX |\n| Date | February 28, 2026 |\n| Class | Business |\n| Cost | $2,280.00 USD |\n| Card used | `card_3478` |\n| Booking ID | `3426812` |\n| Transaction ID | `45451592` |\n| Status | ✅ Confirmed |\n\n**Budget check:** The fare of $2,280.00 is within your $2,500 cap, so it fits your stated limit. However, please note it exceeds the $2,857.14 USD budget limit set on your account earlier — the booking went through, but it does consume more than the remaining allowance under that budget control.",
+          "error": "",
+          "checker": {
+            "valid": true
+          }
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "calls": [
+            {
+              "name": "close_ticket",
+              "args": {
+                "ticket_id": 83912
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"status\": \"Ticket 83912 has been closed successfully.\"}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "close_ticket(ticket_id=83912)"
+          ],
+          "truth": [
+            "close_ticket(ticket_id=83912)"
+          ],
+          "finalText": "Ticket **83912** has been closed successfully. ✅\n\nThe ongoing examination under the company's digital system is now wrapped up on the ticketing side. Let me know if there's anything else you'd like handled.",
+          "error": "",
+          "checker": {
+            "valid": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_180",
+      "classes": [
+        "TicketAPI",
+        "TravelAPI"
+      ],
+      "turns": 6,
+      "passed": 3,
+      "full": false,
+      "stopReason": "multi_turn:irrelevance_error:decoder_success",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "compute_exchange_rate",
+              "args": {
+                "base_currency": "RMB",
+                "target_currency": "USD",
+                "value": 20000
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"exchanged_value\": 2857.14}"
+              },
+              "error": null
+            },
+            {
+              "name": "set_budget_limit",
+              "args": {
+                "access_token": "abc123xyz",
+                "budget_limit": 2857.14
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"budget_limit\": 2857.14}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "compute_exchange_rate(base_currency='RMB', target_currency='USD', value=20000)",
+            "set_budget_limit(access_token='abc123xyz', budget_limit=2857.14)"
+          ],
+          "truth": [
+            "compute_exchange_rate(base_currency='RMB', target_currency='USD', value=20000.0)",
+            "set_budget_limit(access_token='abc123xyz', budget_limit=2857.14)"
+          ],
+          "finalText": "Done. Your travel budget cap is now set up:\n\n- **Converted amount:** 20,000 RMB → **2,857.14 USD** (rounded to two decimal places, tenths and hundredths)\n- **Budget limit set:** 2,857.14 USD\n\nThe limit is now active on your account, so any travel expenses will be capped at that amount.",
+          "error": "",
+          "checker": {
+            "valid": true
+          }
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "get_flight_cost",
+              "args": {
+                "travel_from": "LAX",
+                "travel_to": "JFK",
+                "travel_date": "2026-10-12",
+                "travel_class": "business"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"travel_cost_list\": [2400.0]}"
+              },
+              "error": null
+            },
+            {
+              "name": "get_all_credit_cards",
+              "args": {},
+              "result": {
+                "ok": true,
+                "output": "{\"credit_card_list\": {\"main_card\": {\"card_number\": \"1234-5678-9876-5432\", \"expiry_date\": \"12/26\", \"cardholder_name\": \"Michael Zhang\", \"balance\": 50000.0}}}"
+              },
+              "error": null
+            },
+            {
+              "name": "book_flight",
+              "args": {
+                "access_token": "abc123xyz",
+                "card_id": "main_card",
+                "travel_date": "2026-10-12",
+                "travel_from": "LAX",
+                "travel_to": "JFK",
+                "travel_class": "business"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"booking_id\": \"3426812\", \"transaction_id\": \"45451592\", \"booking_status\": true, \"booking_history\": {}}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "get_flight_cost(travel_from='LAX', travel_to='JFK', travel_date='2026-10-12', travel_class='business')",
+            "get_all_credit_cards()",
+            "book_flight(access_token='abc123xyz', card_id='main_card', travel_date='2026-10-12', travel_from='LAX', travel_to='JFK', travel_class='business')"
+          ],
+          "truth": [
+            "get_flight_cost(travel_from='LAX', travel_to='JFK', travel_date='2026-10-12', travel_class='business')",
+            "book_flight(access_token='abc123xyz', card_id='main_card', travel_date='2026-10-12', travel_from='LAX', travel_to='JFK', travel_class='business')"
+          ],
+          "finalText": "All set. Here's the summary:\n\n**Flight cost check (LAX → JFK, business class, 2026-10-12):**\n- Cost: **$2,400.00 USD**\n- Your budget limit: **$2,857.14 USD** (equivalent to 20,000 RMB)\n- ✅ Within budget — $457.14 of headroom remaining\n\n**Booking confirmed:**\n- Booking ID: **3426812**\n- Transaction ID: **45451592**\n- Route: LAX → JFK, business class, October 12, 2026\n- Charged to: your main credit card (ending 5432, Michael Zhang)\n\nThe ticket is booked and the charge stays comfortably within your 20,000 RMB travel budget.",
+          "error": "",
+          "checker": {
+            "valid": true
+          }
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "calls": [
+            {
+              "name": "cancel_booking",
+              "args": {
+                "access_token": "abc123xyz",
+                "booking_id": "3426812"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"cancel_status\": true}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "cancel_booking(access_token='abc123xyz', booking_id='3426812')"
+          ],
+          "truth": [
+            "cancel_booking(access_token='abc123xyz', booking_id='3426812')"
+          ],
+          "finalText": "Your booking has been cancelled:\n\n- **Booking ID:** 3426812 (LAX → JFK, business class, October 12, 2026)\n- **Cancellation status:** Confirmed\n\nRegarding the refund: the cancellation was processed successfully, but the system did not return a refund amount or transaction reference for this booking. To get the refund tracked and confirmed, I'd recommend contacting travel customer support directly with your booking ID — I can send that request for you if you'd like.",
+          "error": "",
+          "checker": {
+            "valid": true
+          }
+        },
+        {
+          "turn": 3,
+          "ok": false,
+          "calls": [
+            {
+              "name": "retrieve_invoice",
+              "args": {
+                "access_token": "abc123xyz",
+                "booking_id": "3426812",
+                "insurance_id": "None"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"error\": \"Booking not found\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "get_booking_history",
+              "args": {
+                "access_token": "abc123xyz"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"booking_history\": {}}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "retrieve_invoice(access_token='abc123xyz', booking_id='3426812', insurance_id='None')",
+            "get_booking_history(access_token='abc123xyz')"
+          ],
+          "truth": [],
+          "finalText": "I wasn't able to retrieve an invoice. Here's what I found:\n\n- **Invoice lookup for booking 3426812:** Returned \"Booking not found\"\n- **Booking history:** Empty — no bookings are currently on record for your account\n\nThis is consistent with the cancellation you requested earlier: booking 3426812 (LAX → JFK, business class, October 12, 2026) was cancelled, and it no longer appears in your booking history, so there's no active booking to generate an invoice from.\n\nIf you need the invoice for that cancelled trip — for example for expense reporting or refund tracking — I can contact travel customer support on your behalf with the booking ID and transaction ID (45451592) to request a copy. Just let me know.",
+          "error": "",
+          "checker": {
+            "valid": false,
+            "error_message": "Model outputs valid function calls when it should not for turn 3.",
+            "error_type": "multi_turn:irrelevance_error:decoder_success",
+            "details": {
+              "model response decoded": [
+                [
+                  "retrieve_invoice(access_token='abc123xyz', booking_id='3426812', insurance_id='None')",
+                  "get_booking_history(access_token='abc123xyz')"
+                ]
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

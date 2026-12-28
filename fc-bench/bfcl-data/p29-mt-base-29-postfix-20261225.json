@@ -1,0 +1,166 @@
+{
+  "bench": "bfcl-multi-turn-base-agentloop-full",
+  "model": "trae/deepseek-v4.1-flash-1214",
+  "provider": "openai",
+  "scope": "生产 AgentLoopV2 跑 BFCL Multi Turn Base 全量；工具执行用官方 func_source_code 类，判分用官方 multi_turn_checker；整题通过 = 官方 checker 每回合均 valid",
+  "startedAt": "2026-12-25T19:21:21+0800",
+  "elapsedMs": 121184,
+  "items": 1,
+  "totalTurns": 3,
+  "passedTurns": 3,
+  "turnAccuracy": 1.0,
+  "fullItemPass": 1,
+  "itemAccuracy": 1.0,
+  "infraTurns": 0,
+  "effectiveTurns": 3,
+  "effectivePassedTurns": 3,
+  "effectiveTurnAccuracy": 1.0,
+  "effectiveItems": 1,
+  "effectiveFullItemPass": 1,
+  "effectiveItemAccuracy": 1.0,
+  "actualModelCounts": {},
+  "fallbackRounds": 0,
+  "results": [
+    {
+      "id": "multi_turn_base_29",
+      "classes": [
+        "GorillaFileSystem"
+      ],
+      "turns": 3,
+      "passed": 3,
+      "full": true,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "VisionX"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_working_directory\": \"VisionX\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "du",
+              "args": {
+                "human_readable": true
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"disk_usage\": \"79.00 B\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "cd(folder='VisionX')",
+            "du(human_readable=True)"
+          ],
+          "modelCallStrings": [
+            "cd(folder='VisionX')",
+            "du(human_readable=True)"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "cd(folder='VisionX')",
+            "du(human_readable=True)"
+          ],
+          "finalText": "The 'VisionX' folder's human-readable disk usage is **79.00 B** (79 bytes).",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "touch",
+              "args": {
+                "file_name": "79.pdf"
+              },
+              "result": {
+                "ok": true,
+                "output": "null"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "touch(file_name='79.pdf')"
+          ],
+          "modelCallStrings": [
+            "touch(file_name='79.pdf')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "touch(file_name='79.pdf')"
+          ],
+          "finalText": "I created [79.pdf](file:///workspace/VisionX/79.pdf) in the `VisionX` folder, named after the folder's disk usage of 79 bytes.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "calls": [
+            {
+              "name": "echo",
+              "args": {
+                "content": "Create a file name based on the number of byte used. It should be in 'number.pdf' format.",
+                "file_name": "79.pdf"
+              },
+              "result": {
+                "ok": true,
+                "output": "null"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "echo(content=\"Create a file name based on the number of byte used. It should be in 'number.pdf' format.\", file_name='79.pdf')"
+          ],
+          "modelCallStrings": [
+            "echo(content=\"Create a file name based on the number of byte used. It should be in 'number.pdf' format.\", file_name='79.pdf')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "echo(content='Create a file name based on the number of byte used. It should be in \\'number.pdf\\' format.',file_name='79.pdf')"
+          ],
+          "finalText": "我已将你的上一个问题写入 [79.pdf](file:///workspace/VisionX/79.pdf)：\n\n> Create a file name based on the number of byte used. It should be in 'number.pdf' format.\n\n写入操作已成功，`VisionX` 文件夹下的 `79.pdf` 现在包含上述内容。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    }
+  ]
+}

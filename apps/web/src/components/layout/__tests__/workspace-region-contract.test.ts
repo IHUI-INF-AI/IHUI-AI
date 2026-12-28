@@ -1,0 +1,277 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+// @vitest-environment node
+
+/**
+ * 「工作区」区域契约锁(2026-12-27 李总确认,术语定死)
+ *
+ * 用户确认:「工作区」= 顶部标签栏下方、独立背景色(bg-shell-panel)的内容容器(不含顶部标签栏那一行)。
+ * 唯一实现 = MainShell 的工作区卡片 [data-workspace-card]。本锁钉死:
+ *  ① MainShell 里 data-workspace-card 只出现一处定义,且同节点带 role="region" + aria-label="工作区";
+ *  ② 卡片是 bg-shell-panel + rounded-xl 容器,内部唯一 main#main 滚动容器;
+ *  ③ docs/UI_GUIDELINES.md §15 记着同一口径(防"别人看了也不知道")。
+ * 任何把「工作区」另起别名、把左侧 AI 面板的「空工作区」绑定 chip 当工作区、或删改 ARIA 锚点的改动,本锁判红。
+ */
+import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { join, dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const HERE = dirname(fileURLToPath(import.meta.url))
+const LAYOUT_DIR = resolve(HERE, '..')
+const REPO_ROOT = resolve(HERE, '../../../../../..')
+
+const MAIN_SHELL = readFileSync(join(LAYOUT_DIR, 'MainShell.tsx'), 'utf8')
+const UI_GUIDELINES = readFileSync(join(REPO_ROOT, 'docs', 'UI_GUIDELINES.md'), 'utf8')
+const MARKETING_LAYOUT = readFileSync(
+  join(REPO_ROOT, 'apps', 'web', 'app', '(marketing)', 'layout.tsx'),
+  'utf8',
+)
+const WORK_PANEL = readFileSync(
+  join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'work-panel', 'web-work-panel.tsx'),
+  'utf8',
+)
+const NAV_LOADING_OVERLAY = readFileSync(
+  join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'common', 'NavLoadingOverlay.tsx'),
+  'utf8',
+)
+const Z_TOKENS = readFileSync(
+  join(REPO_ROOT, 'packages', 'design-tokens', 'src', 'styles', 'tokens.css'),
+  'utf8',
+)
+
+describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约锁)', () => {
+  it('① MainShell 的 data-workspace-card 定义唯一,同节点带 role="region" + aria-label="工作区"', () => {
+    const attrDefs = MAIN_SHELL.match(/^\s*data-workspace-card\s*$/gm) ?? []
+    expect(attrDefs.length, 'MainShell 只允许一个 data-workspace-card 节点').toBe(1)
+    expect(MAIN_SHELL).toMatch(/role="region"\s+aria-label="工作区"\s+data-workspace-card/)
+  })
+
+  it('② 工作区卡片是 bg-shell-panel 圆角容器,内部唯一 main#main 滚动容器', () => {
+    const attrMatch = MAIN_SHELL.match(/^[ \t]*data-workspace-card[ \t]*$/m)
+    expect(attrMatch?.index, '找不到 data-workspace-card 属性定义行').toBeTypeOf('number')
+    const idx = attrMatch!.index!
+    const cardStart = MAIN_SHELL.lastIndexOf('<div', idx)
+    const cardHead = MAIN_SHELL.slice(cardStart, idx)
+    expect(cardHead).toContain('bg-shell-panel')
+    expect(cardHead).toContain('rounded-xl')
+    expect(MAIN_SHELL.match(/^\s*<main\b/gm)?.length ?? 0).toBe(1)
+    expect(MAIN_SHELL).toMatch(/<main\s+ref=\{mainRef\}\s+id="main"/)
+  })
+
+  it('③ docs/UI_GUIDELINES.md §15 记着同一口径(别人看了也知道)', () => {
+    expect(UI_GUIDELINES).toContain('## 15. 「工作区」区域定义')
+    expect(UI_GUIDELINES).toContain('data-workspace-card')
+    expect(UI_GUIDELINES).toContain('aria-label="工作区"')
+  })
+
+  it('④ 工作区卡片是封闭画框:isolate + transform:translateZ(0)(fixed 以卡片为参照、z-index 不出卡片)', () => {
+    const cardLine =
+      MAIN_SHELL.split('\n').find(
+        (l) =>
+          l.includes('className=') &&
+          l.includes('bg-shell-panel') &&
+          l.includes('rounded-xl') &&
+          l.includes('cursor-default'),
+      ) ?? ''
+    expect(cardLine).toContain('isolate')
+    expect(cardLine).toContain('[transform:translateZ(0)]')
+    expect(cardLine).toContain('overflow-hidden')
+    // 营销路由首页的工作区卡片同样要封闭画框,否则首页的 fixed 浮层仍按整窗定位
+    expect(MARKETING_LAYOUT).toContain('isolate')
+    expect(MARKETING_LAYOUT).toContain('[transform:translateZ(0)]')
+    expect(MARKETING_LAYOUT).toMatch(/role="region"\s+aria-label="工作区"\s+data-workspace-card/)
+  })
+
+  it('⑤ 内置浏览器工作面板停靠态与工作区卡片同几何(右下各 8px、左对齐顶栏内容线全断点同一口径、圆角一致)', () => {
+    const dockLine =
+      WORK_PANEL.split('\n').find(
+        (l) => l.includes('panelLayout') === false && l.includes('rounded-xl bg-shell-panel'),
+      ) ?? ''
+    expect(dockLine, '找不到工作面板停靠态的定位类').not.toBe('')
+    expect(dockLine).toContain('mr-2')
+    expect(dockLine).toContain('mb-2')
+    // 左内缩必须与 MainShell 卡片同吃 --topbar-content-left，不得按断点另写 ml-2（窄视口会左偏 8px）
+    expect(dockLine).toContain('ml-[var(--topbar-content-left)]')
+    expect(dockLine).not.toMatch(/(?<![\w-])ml-2(?![-\w])/)
+    expect(dockLine).not.toContain('min-[640px]:ml-')
+    // 旧写法(裸 absolute inset-0)比工作区卡片多出左/下 8px,停靠页会压出工作区
+    expect(WORK_PANEL).not.toContain("return 'absolute inset-0 z-[1000] rounded-xl bg-shell-panel'")
+  })
+
+  it('⑦ 内容区加载罩与工作区卡片同几何(不冒出卡片外的 8px 边距)', () => {
+    const overlayLine =
+      NAV_LOADING_OVERLAY.split('\n').find((l) => l.includes('absolute inset-0 z-10')) ?? ''
+    expect(overlayLine, '找不到加载罩定位类').not.toBe('')
+    expect(overlayLine).toContain('mr-2')
+    expect(overlayLine).toContain('mb-2')
+    expect(overlayLine).toContain('ml-[var(--topbar-content-left)]')
+  })
+
+  it('⑥ 层级令牌顺序:z-sticky(990) < z-overlay(1000) < z-modal(2000)', () => {
+    const tokenValue = (name: string): number | null => {
+      for (const line of Z_TOKENS.split('\n')) {
+        const m = line.match(new RegExp(`^\\s*${name}:\\s*(\\d+);`))
+        if (m) return Number(m[1])
+      }
+      return null
+    }
+    expect(tokenValue('--z-sticky')).toBe(990)
+    expect(tokenValue('--z-overlay')).toBe(1000)
+    expect(tokenValue('--z-modal')).toBe(2000)
+  })
+
+  it('⑧ 卡内 fixed 右键菜单(IDE 五处)都经 clampWorkspaceFixedPos 换算到卡片坐标系,不再直接写鼠标视口坐标', () => {
+    const files = [
+      'components/ide/diff-file-list.tsx',
+      'components/ide/editor-tab-bar.tsx',
+      'components/ide/file-explorer/FileTreeNode.tsx',
+      'components/ide/file-explorer/FileContextMenu.tsx',
+      'components/ide/terminal-panel/TerminalContextMenu.tsx',
+    ]
+    for (const rel of files) {
+      const src = readFileSync(join(REPO_ROOT, 'apps', 'web', 'src', rel), 'utf8')
+      expect(src, `${rel} 未接 clampWorkspaceFixedPos`).toContain('clampWorkspaceFixedPos(')
+      expect(src, `${rel} 仍有按视口直接写的 left 坐标`).not.toMatch(
+        /left:\s*Math\.min\([^)]*window\.innerWidth/,
+      )
+    }
+  })
+
+  it('⑨ 内嵌 CDP 浏览器画布坐标经 clientToBrowserDeviceCoords(减画布左上角+按内部分辨率换算,不再直接拿 clientX 当设备坐标)', () => {
+    const src = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'work-panel', 'cdp-browser-view.tsx'),
+      'utf8',
+    )
+    expect(src).toContain('clientToBrowserDeviceCoords(')
+    expect(src).toMatch(/const rect = canvas\.getBoundingClientRect\(\)/)
+  })
+
+  it('⑩ 远程控制页 CSS 旋转兜底态按工作区卡片尺寸铺满(width/height 取 rotateBox,不再写死视口 100vh/100vw 溢出被裁)', () => {
+    const src = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'app', '(main)', 'remote', 'page.tsx'),
+      'utf8',
+    )
+    expect(src).toContain('rotateBox ? rotateBox.height :')
+    expect(src).toContain('rotateBox ? rotateBox.width :')
+    expect(src).toContain("closest<HTMLElement>('[data-workspace-card]')")
+    // 旋转态手势坐标反解(root 钉在卡片原点、未旋转高=卡片宽)同样按卡片口径,不得退回视口宽/视口原点
+    const gestures = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'app', '(main)', 'remote', 'use-remote-gestures.ts'),
+      'utf8',
+    )
+    expect(gestures).toContain('const cx = clientY - originY')
+    expect(gestures).toContain('const cy = originX + rootH - clientX')
+  })
+
+  it('⑪ 卡内 inline fixed 弹窗按卡片尺寸收敛(设计页模板弹窗不再用 90vw 宽于卡片被裁)', () => {
+    const src = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'app', '(main)', 'design', 'TemplateDialog.tsx'),
+      'utf8',
+    )
+    expect(src).toContain('min(720px, calc(100% - 32px))')
+    expect(src).not.toContain('min(720px, 90vw)')
+  })
+
+  it('⑫ 盈亏监控剧场模式(fixed inset-0)不得再叠加 --work-area-left 视口偏移(封闭画框后会在卡内二次右移被裁)', () => {
+    const src = readFileSync(
+      join(
+        REPO_ROOT,
+        'apps',
+        'web',
+        'app',
+        '(main)',
+        'admin',
+        'monitor',
+        'panels',
+        'model-pnl-view.tsx',
+      ),
+      'utf8',
+    )
+    expect(src).not.toMatch(/left:\s*'var\(--work-area-left/)
+  })
+
+  it('⑬ 图片查看器全屏层按卡片尺寸收敛(不再用 90vw/90vh 宽高于卡片被裁)', () => {
+    const src = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'media', 'ImageViewer.tsx'),
+      'utf8',
+    )
+    expect(src).toContain('max-w-[min(90vw,100%)]')
+    expect(src).toContain('max-h-[min(90vh,100%)]')
+  })
+
+  it('⑭ 卡内草稿预览提示条锚定工作区(FloatingBanner 不得在卡片内吃视口 left 变量,改 anchor="workspace" 卡内居中)', () => {
+    const previewBanner = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'marketing', 'PreviewBanner.tsx'),
+      'utf8',
+    )
+    const floatingBanner = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'layout', 'FloatingBanner.tsx'),
+      'utf8',
+    )
+    // 草稿预览条长在 MarketingHomeSurface 里(卡片内):封闭画框后 fixed 以卡片为包含块,
+    // 吃 --work-area-left/--topbar-tags-right 视口 left 会右移一个卡片原点、被 overflow-hidden 裁出卡片。
+    expect(previewBanner).toContain('anchor="workspace"')
+    expect(floatingBanner).toContain("anchor?: 'viewport' | 'workspace'")
+    expect(floatingBanner).toContain("anchor === 'workspace' && 'left-0'")
+    expect(floatingBanner).toContain(
+      "anchor === 'workspace' ? undefined : FLOATING_BANNER_ANCHOR_STYLE",
+    )
+  })
+
+  it('⑮ 设计页四栏不把工作区撑出横向溢出(220/280/280 栏可收缩 + 下限,行容器 overflowX auto 兜底)', () => {
+    const designDir = join(REPO_ROOT, 'apps', 'web', 'app', '(main)', 'design')
+    const designPage = readFileSync(join(designDir, 'DesignPage.tsx'), 'utf8')
+    const leftPanel = readFileSync(join(designDir, 'DesignLeftPanel.tsx'), 'utf8')
+    const sourceEditor = readFileSync(join(designDir, 'HtmlSourceEditor.tsx'), 'utf8')
+    const inspector = readFileSync(join(designDir, 'InspectorPanel.tsx'), 'utf8')
+    const canvas = readFileSync(join(designDir, 'PreviewCanvas.tsx'), 'utf8')
+    // 1280 视口 + 400 停靠 AI 面板 → 工作区卡片 806px、内容宽 774px;三栏写死 220/280/280 + 36 gap
+    // 已超宽,曾把预览画布挤到 16px、右栏 Inspector 超出 42px 把 main 撑出横向滚动。
+    expect(designPage).toContain("overflowX: 'auto'")
+    expect(designPage).toContain('minWidth: 0')
+    expect(leftPanel).toContain("flex: '0 1 220px'")
+    expect(leftPanel).toContain('minWidth: 150')
+    expect(sourceEditor).toContain("flex: '0 1 280px'")
+    expect(inspector).toContain("flex: '0 1 280px'")
+    expect(canvas).toContain('minWidth: 160')
+    // 不得回退成不可收缩的固定栏
+    expect(leftPanel).not.toContain("flex: '0 0 220px'")
+    expect(sourceEditor).not.toContain("flex: '0 0 280px'")
+    expect(inspector).not.toContain("flex: '0 0 280px'")
+  })
+
+  it('⑯ 远程页两个工作区浮层(体检/常用命令)portal 进工作区卡片并走层级令牌,不再挂 body 用 z-40/z-50 视口定位', () => {
+    const tuneup = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'remote', 'RemoteTuneupPanel.tsx'),
+      'utf8',
+    )
+    const commands = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'remote', 'RemoteCommandsPanel.tsx'),
+      'utf8',
+    )
+    const layer = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'lib', 'workspace-fixed-layer.ts'),
+      'utf8',
+    )
+    // 单一真相源:统一由 workspacePortalHost() 找 [data-workspace-card] 作 portal 宿主
+    expect(layer).toContain('export function workspacePortalHost')
+    expect(layer).toContain("querySelector<HTMLElement>('[data-workspace-card]')")
+    for (const [name, src] of [
+      ['RemoteTuneupPanel', tuneup],
+      ['RemoteCommandsPanel', commands],
+    ] as const) {
+      expect(src, `${name} 未用 workspacePortalHost`).toContain('workspacePortalHost()')
+      expect(src, `${name} 仍 portal 到 document.body`).not.toMatch(
+        /createPortal\([\s\S]*?document\.body/,
+      )
+      expect(src, `${name} 仍写 z-40/z-50 魔数`).not.toMatch(/(?<![\w-])z-(40|50)(?![\w-])/)
+      expect(src, `${name} 未用层级令牌 z-overlay`).toContain('z-overlay')
+      expect(src, `${name} 宽度未按卡片收敛`).toContain('max-w-[calc(100%-3rem)]')
+      expect(src, `${name} 仍用视口高度单位 vh`).not.toContain('vh]')
+    }
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -1,0 +1,22 @@
+[
+  {"canonical": "欠费", "variants": ["没交钱", "未缴", "还差多少钱", "欠多少钱", "没交费", "欠款"]},
+  {"canonical": "缴费记录", "variants": ["收费记录", "交钱记录", "收款流水", "学费记录"]},
+  {"canonical": "催缴", "variants": ["催费", "提醒交钱", "缴费通知", "催一下家长"]},
+  {"canonical": "退款", "variants": ["退钱", "退费", "返还", "退回"]},
+  {"canonical": "报销", "variants": ["发票", "餐饮发票", "费用报销", "报账"]},
+  {"canonical": "考勤", "variants": ["打卡", "出勤", "上下班记录", "签到"]},
+  {"canonical": "工资", "variants": ["薪资", "薪水", "发工资", "工资单"]},
+  {"canonical": "读文件", "variants": ["文件内容", "第多少行", "看看这个文件", "打开文件"]},
+  {"canonical": "代码解释", "variants": ["这段代码什么意思", "讲解代码", "看懂代码", "分析代码"]},
+  {"canonical": "单元测试", "variants": ["单测", "测试用例", "补测试", "测试覆盖"]},
+  {"canonical": "代码评审", "variants": ["PR", "合并请求", "pull request", "评审代码"]},
+  {"canonical": "滚动", "variants": ["往下翻", "翻页", "滑下去", "滚轮"]},
+  {"canonical": "空格键", "variants": ["空格", "space", "空键"]},
+  {"canonical": "图片搜索", "variants": ["找照片", "搜图", "配图", "图片素材"]},
+  {"canonical": "多智能体", "variants": ["多个助手", "智能体协作", "agent 协作", "分工协作"]},
+  {"canonical": "交付文件", "variants": ["打包", "发给客户", "交付", "发送文件"]},
+  {"canonical": "任务清单", "variants": ["待办", "todo", "任务列表", "要做的事"]},
+  {"canonical": "文档解析", "variants": ["PDF", "Word", "解析文档", "提取文本"]},
+  {"canonical": "语音合成", "variants": ["读成语音", "配音", "朗读", "转语音"]},
+  {"canonical": "网页截图", "variants": ["网页保存成图片", "截网页", "页面截图"]}
+]

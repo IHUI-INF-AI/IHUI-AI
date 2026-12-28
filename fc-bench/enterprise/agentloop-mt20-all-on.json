@@ -1,0 +1,1383 @@
+{
+  "bench": "agentloop-multiturn",
+  "model": "qwen2.5:7b-local",
+  "guard": "on",
+  "cases": 20,
+  "turns": 55,
+  "fullPass": 20,
+  "fullPassRate": 1.0,
+  "passedTurns": 55,
+  "turnPassRate": 1.0,
+  "unsupported": [],
+  "details": [
+    {
+      "id": "mt-schedule-01",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "schedule_event",
+          "called": ["schedule_event"],
+          "calls": [
+            {
+              "name": "schedule_event",
+              "args": {
+                "event_title": "产品周会",
+                "start_time": "2026-12-08T14:00:00",
+                "duration_minutes": 60,
+                "location": "2楼会议室",
+                "attendees": ["张三", "李四"]
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 4611
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "list_schedule",
+          "called": ["list_schedule"],
+          "calls": [
+            {
+              "name": "list_schedule",
+              "args": {
+                "date": "2026-12-08"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 6654
+        }
+      ],
+      "turnsPassed": 2
+    },
+    {
+      "id": "mt-schedule-02",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "schedule_event",
+          "called": ["schedule_event"],
+          "calls": [
+            {
+              "name": "schedule_event",
+              "args": {
+                "event_title": "客户拜访",
+                "start_time": "2026-12-09T10:00:00",
+                "duration_minutes": 90,
+                "location": "1楼接待室",
+                "attendees": ["王五"]
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 2965
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "update_schedule",
+          "called": ["update_schedule", "get_context_remaining"],
+          "calls": [
+            {
+              "name": "update_schedule",
+              "args": {
+                "event_id": "EVT-1",
+                "start_time": "2026-12-09T15:00:00",
+                "location": "3楼会议室"
+              }
+            },
+            {
+              "name": "get_context_remaining",
+              "args": {}
+            }
+          ],
+          "assertion": "",
+          "iterations": 5,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 6485
+        }
+      ],
+      "turnsPassed": 2
+    },
+    {
+      "id": "mt-doc-01",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_document",
+          "called": ["create_document"],
+          "calls": [
+            {
+              "name": "create_document",
+              "args": {
+                "title": "周报",
+                "content": "本周完成工具面硬化。",
+                "folder": "项目资料"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 1897
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "update_document",
+          "called": ["update_document"],
+          "calls": [
+            {
+              "name": "update_document",
+              "args": {
+                "document_id": "DOC-1",
+                "content": "本周完成 MCP Tasks 与 MRTR。"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 4,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 3892
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "read_document",
+          "called": ["read_document"],
+          "calls": [
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 1578
+        }
+      ],
+      "turnsPassed": 3
+    },
+    {
+      "id": "mt-doc-02",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_document",
+          "called": ["create_document"],
+          "calls": [
+            {
+              "name": "create_document",
+              "args": {
+                "title": "值班规范",
+                "content": "值班人员需提前十分钟到岗。",
+                "folder": "制度"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 1710
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "read_document",
+          "called": ["read_document"],
+          "calls": [
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 1248
+        }
+      ],
+      "turnsPassed": 2
+    },
+    {
+      "id": "mt-sheet-01",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_spreadsheet",
+          "called": ["create_spreadsheet"],
+          "calls": [
+            {
+              "name": "create_spreadsheet",
+              "args": {
+                "title": "销售表",
+                "sheet_names": ["Sheet1"]
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 1587
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "write_spreadsheet",
+          "called": ["write_spreadsheet"],
+          "calls": [
+            {
+              "name": "write_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B2",
+                "values": [
+                  ["姓名", "分数"],
+                  ["张三", 90]
+                ]
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 2500
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "read_spreadsheet",
+          "called": ["read_spreadsheet"],
+          "calls": [
+            {
+              "name": "read_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B2"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 2290
+        }
+      ],
+      "turnsPassed": 3
+    },
+    {
+      "id": "mt-approval-01",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "submit_approval",
+          "called": ["submit_approval"],
+          "calls": [
+            {
+              "name": "submit_approval",
+              "args": {
+                "approval_type": "purchase",
+                "title": "购买测试机",
+                "amount": 8000,
+                "reason": "性能测试"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 1963
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "approve_request",
+          "called": ["approve_request", "list_pending_approvals"],
+          "calls": [
+            {
+              "name": "approve_request",
+              "args": {
+                "request_id": "APR-1",
+                "decision": "approve",
+                "comment": "同意"
+              }
+            },
+            {
+              "name": "list_pending_approvals",
+              "args": {
+                "department": "采购部"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 5,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 6808
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "list_pending_approvals",
+          "called": ["list_pending_approvals"],
+          "calls": [
+            {
+              "name": "list_pending_approvals",
+              "args": {
+                "department": "研发部"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 1999
+        }
+      ],
+      "turnsPassed": 3
+    },
+    {
+      "id": "mt-approval-02",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "submit_approval",
+          "called": ["submit_approval"],
+          "calls": [
+            {
+              "name": "submit_approval",
+              "args": {
+                "approval_type": "travel",
+                "title": "长春出差",
+                "amount": 1500,
+                "reason": "客户现场支持"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 1755
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "approve_request",
+          "called": ["approve_request", "get_context_remaining"],
+          "calls": [
+            {
+              "name": "approve_request",
+              "args": {
+                "request_id": "APR-1",
+                "decision": "reject",
+                "comment": "预算不足"
+              }
+            },
+            {
+              "name": "get_context_remaining",
+              "args": {}
+            }
+          ],
+          "assertion": "",
+          "iterations": 5,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 5272
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "list_pending_approvals",
+          "called": ["list_pending_approvals", "list_pending_approvals"],
+          "calls": [
+            {
+              "name": "list_pending_approvals",
+              "args": {
+                "department": "all"
+              }
+            },
+            {
+              "name": "list_pending_approvals",
+              "args": {
+                "department": "all"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 6875
+        }
+      ],
+      "turnsPassed": 3
+    },
+    {
+      "id": "mt-expense-01",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_expense",
+          "called": ["create_expense"],
+          "calls": [
+            {
+              "name": "create_expense",
+              "args": {
+                "employee_id": "E-001",
+                "amount": 320,
+                "category": "交通",
+                "expense_date": "2026-11-28",
+                "description": "打车"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 2890
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "submit_expense",
+          "called": ["submit_expense", "get_context_remaining", "approve_request"],
+          "calls": [
+            {
+              "name": "submit_expense",
+              "args": {
+                "expense_id": "EXP-1"
+              }
+            },
+            {
+              "name": "get_context_remaining",
+              "args": {}
+            },
+            {
+              "name": "approve_request",
+              "args": {
+                "request_id": "EXP-1",
+                "decision": "approve",
+                "comment": ""
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 7100
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "query_reimbursement",
+          "called": ["query_reimbursement"],
+          "calls": [
+            {
+              "name": "query_reimbursement",
+              "args": {
+                "employee_id": "E-001",
+                "month": "2026-11"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 3459
+        }
+      ],
+      "turnsPassed": 3
+    },
+    {
+      "id": "mt-contract-01",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_contract",
+          "called": ["create_contract"],
+          "calls": [
+            {
+              "name": "create_contract",
+              "args": {
+                "contract_title": "技术服务合同",
+                "counterparty": "长春智汇",
+                "amount": 100000,
+                "start_date": "2026-12-01",
+                "end_date": "2027-11-30"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 2907
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "update_contract",
+          "called": ["update_contract", "update_contract"],
+          "calls": [
+            {
+              "name": "update_contract",
+              "args": {
+                "contract_id": "CON-1",
+                "field": "amount",
+                "new_value": "120000"
+              }
+            },
+            {
+              "name": "update_contract",
+              "args": {
+                "contract_id": "CON-1",
+                "field": "amount",
+                "new_value": "120000"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 5,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 4892
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "query_contract",
+          "called": ["query_contract"],
+          "calls": [
+            {
+              "name": "query_contract",
+              "args": {
+                "contract_id": "CON-1"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 3124
+        }
+      ],
+      "turnsPassed": 3
+    },
+    {
+      "id": "mt-ticket-01",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_ticket",
+          "called": ["create_ticket"],
+          "calls": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_name": "李女士",
+                "issue": "发票未收到",
+                "priority": "high"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 2005
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "reply_ticket",
+          "called": ["reply_ticket", "list_pending_approvals", "query_ticket"],
+          "calls": [
+            {
+              "name": "reply_ticket",
+              "args": {
+                "ticket_id": "TKT-1",
+                "message": "已补开发票，请查收。"
+              }
+            },
+            {
+              "name": "list_pending_approvals",
+              "args": {
+                "department": "销售部"
+              }
+            },
+            {
+              "name": "query_ticket",
+              "args": {
+                "ticket_id": "TKT-1"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 9236
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "query_ticket",
+          "called": ["query_ticket"],
+          "calls": [
+            {
+              "name": "query_ticket",
+              "args": {
+                "ticket_id": "TKT-1"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 4,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 5894
+        }
+      ],
+      "turnsPassed": 3
+    },
+    {
+      "id": "mt-cross-01",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "query_customers",
+          "called": ["query_customers"],
+          "calls": [
+            {
+              "name": "query_customers",
+              "args": {
+                "region": "东北",
+                "keyword": "长春"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 1359
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "query_orders",
+          "called": ["query_orders"],
+          "calls": [
+            {
+              "name": "query_orders",
+              "args": {
+                "customer_id": "C-100",
+                "status": "paid",
+                "start_date": "2026-11-01"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 2385
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "create_ticket",
+          "called": ["create_ticket"],
+          "calls": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_name": "长春智汇",
+                "issue": "订单未发货",
+                "priority": "normal"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 1952
+        }
+      ],
+      "turnsPassed": 3
+    },
+    {
+      "id": "mt-inventory-01",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "query_inventory",
+          "called": ["query_inventory"],
+          "calls": [
+            {
+              "name": "query_inventory",
+              "args": {
+                "sku": "SKU-1",
+                "warehouse": "长春仓"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 1401
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "create_ticket",
+          "called": ["create_ticket"],
+          "calls": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_name": "仓储组",
+                "issue": "SKU-1 库存不足",
+                "priority": "urgent"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 2026
+        }
+      ],
+      "turnsPassed": 2
+    },
+    {
+      "id": "mt-schedule-03",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "schedule_event",
+          "called": ["schedule_event"],
+          "calls": [
+            {
+              "name": "schedule_event",
+              "args": {
+                "event_title": "季度复盘会",
+                "start_time": "2026-12-09T10:00:00",
+                "duration_minutes": 45,
+                "location": "3楼小会议室",
+                "attendees": ["王五"]
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 2948
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "update_schedule",
+          "called": ["update_schedule", "get_context_remaining"],
+          "calls": [
+            {
+              "name": "update_schedule",
+              "args": {
+                "event_id": "EVT-1",
+                "start_time": "2026-12-09T15:30:00",
+                "location": "5楼大会议室"
+              }
+            },
+            {
+              "name": "get_context_remaining",
+              "args": {}
+            }
+          ],
+          "assertion": "",
+          "iterations": 5,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 7362
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "list_schedule",
+          "called": ["list_schedule"],
+          "calls": [
+            {
+              "name": "list_schedule",
+              "args": {
+                "date": "2026-12-09"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 3221
+        }
+      ],
+      "turnsPassed": 3
+    },
+    {
+      "id": "mt-sheet-02",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_spreadsheet",
+          "called": ["create_spreadsheet"],
+          "calls": [
+            {
+              "name": "create_spreadsheet",
+              "args": {
+                "title": "十二月销售台账",
+                "sheet_names": ["明细"]
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 1643
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "write_spreadsheet",
+          "called": ["write_spreadsheet"],
+          "calls": [
+            {
+              "name": "write_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B3",
+                "values": [
+                  ["客户", "金额"],
+                  ["张三", 120],
+                  ["李四", 90]
+                ]
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 2894
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "read_spreadsheet",
+          "called": ["read_spreadsheet"],
+          "calls": [
+            {
+              "name": "read_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B3"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 2457
+        }
+      ],
+      "turnsPassed": 3
+    },
+    {
+      "id": "mt-doc-03",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_document",
+          "called": ["create_document"],
+          "calls": [
+            {
+              "name": "create_document",
+              "args": {
+                "title": "Q4 复盘纪要",
+                "content": "初稿",
+                "folder": "会议"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 1867
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "update_document",
+          "called": ["update_document"],
+          "calls": [
+            {
+              "name": "update_document",
+              "args": {
+                "document_id": "DOC-1",
+                "content": "最终版：三条结论"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 1716
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "read_document",
+          "called": ["read_document"],
+          "calls": [
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 1466
+        }
+      ],
+      "turnsPassed": 3
+    },
+    {
+      "id": "mt-approval-03",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "submit_approval",
+          "called": ["submit_approval"],
+          "calls": [
+            {
+              "name": "submit_approval",
+              "args": {
+                "approval_type": "purchase",
+                "title": "服务器采购",
+                "amount": 86000,
+                "reason": "机房扩容"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 1592
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "approve_request",
+          "called": ["approve_request"],
+          "calls": [
+            {
+              "name": "approve_request",
+              "args": {
+                "request_id": "APR-1",
+                "decision": "approve",
+                "comment": "同意"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 4,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 4665
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "list_pending_approvals",
+          "called": ["list_pending_approvals"],
+          "calls": [
+            {
+              "name": "list_pending_approvals",
+              "args": {
+                "department": "all"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 2131
+        }
+      ],
+      "turnsPassed": 3
+    },
+    {
+      "id": "mt-expense-02",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_expense",
+          "called": ["create_expense"],
+          "calls": [
+            {
+              "name": "create_expense",
+              "args": {
+                "employee_id": "E1001",
+                "amount": 328,
+                "category": "交通",
+                "expense_date": "2026-12-06",
+                "description": "打车费"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 2043
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "submit_expense",
+          "called": ["submit_expense", "approve_request"],
+          "calls": [
+            {
+              "name": "submit_expense",
+              "args": {
+                "expense_id": "EXP-1"
+              }
+            },
+            {
+              "name": "approve_request",
+              "args": {
+                "request_id": "EXP-1",
+                "decision": "approve",
+                "comment": "报销金额合理，无异议。"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 5,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 4082
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "query_reimbursement",
+          "called": ["query_reimbursement"],
+          "calls": [
+            {
+              "name": "query_reimbursement",
+              "args": {
+                "employee_id": "E1001",
+                "month": "2026-12"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 3092
+        }
+      ],
+      "turnsPassed": 3
+    },
+    {
+      "id": "mt-contract-02",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_contract",
+          "called": ["create_contract"],
+          "calls": [
+            {
+              "name": "create_contract",
+              "args": {
+                "contract_title": "年度运维服务",
+                "counterparty": "乙方科技",
+                "amount": 120000,
+                "start_date": "2026-12-10",
+                "end_date": "2027-12-09"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 2289
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "update_contract",
+          "called": ["update_contract"],
+          "calls": [
+            {
+              "name": "update_contract",
+              "args": {
+                "contract_id": "CON-1",
+                "field": "amount",
+                "new_value": "150000"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 1749
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "query_contract",
+          "called": ["query_contract"],
+          "calls": [
+            {
+              "name": "query_contract",
+              "args": {
+                "contract_id": "CON-1"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 4,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 4201
+        }
+      ],
+      "turnsPassed": 3
+    },
+    {
+      "id": "mt-ticket-02",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_ticket",
+          "called": ["create_ticket"],
+          "calls": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_name": "张三",
+                "issue": "登录失败",
+                "priority": "high"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 1618
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "reply_ticket",
+          "called": ["reply_ticket"],
+          "calls": [
+            {
+              "name": "reply_ticket",
+              "args": {
+                "ticket_id": "TKT-1",
+                "message": "已定位，正在修复"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 1913
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "query_ticket",
+          "called": ["query_ticket", "approve_request"],
+          "calls": [
+            {
+              "name": "query_ticket",
+              "args": {
+                "ticket_id": "TKT-1"
+              }
+            },
+            {
+              "name": "approve_request",
+              "args": {
+                "request_id": "",
+                "decision": "approve",
+                "comment": ""
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 5,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 6075
+        }
+      ],
+      "turnsPassed": 3
+    },
+    {
+      "id": "mt-cross-02",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "query_customers",
+          "called": ["query_customers"],
+          "calls": [
+            {
+              "name": "query_customers",
+              "args": {
+                "region": "东北区",
+                "keyword": ""
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 1420
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "query_inventory",
+          "called": ["query_inventory"],
+          "calls": [
+            {
+              "name": "query_inventory",
+              "args": {
+                "sku": "SKU-1",
+                "warehouse": "长春仓"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "duration_ms": 1467
+        }
+      ],
+      "turnsPassed": 2
+    }
+  ]
+}

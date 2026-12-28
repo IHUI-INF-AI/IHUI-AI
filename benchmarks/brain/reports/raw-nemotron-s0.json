@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-03T00:32:31.687Z",
+  "model": "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+  "home": "C:\\IHUI-AI\\benchmarks\\brain\\home-nemotron",
+  "cmd": [
+    "node",
+    "C:\\IHUI-AI\\benchmarks\\brain\\node_modules\\tsx\\dist\\cli.mjs",
+    "C:\\IHUI-AI\\apps\\cli\\src\\index.ts"
+  ],
+  "total": 1,
+  "trialTotal": 1,
+  "trialPassed": 1,
+  "passed": 1,
+  "passRate": 100,
+  "results": [
+    {
+      "id": "01-fix-sum-off-by-one",
+      "passCount": 1,
+      "failCount": 0,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 0,
+          "verifyPass": true,
+          "prepMs": 4,
+          "agentMs": 35545,
+          "verifyMs": 85,
+          "durationMs": 35545,
+          "iterations": 4,
+          "stopReason": "end_turn",
+          "promptTokens": 53661,
+          "completionTokens": 257,
+          "totalTokens": 53918,
+          "verifyOutput": ""
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,269 @@
+{
+  "model": "glm-5.4",
+  "passed": 12,
+  "total": 12,
+  "results": [
+    {
+      "id": "fc-golden-001",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "read_file"
+      ],
+      "called_by_round": [
+        [
+          "read_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "`README.md` 前 20 行读出来只有 4 行内容：\n\n```\ndef main():\n    print('hello')\n\n# 20 行演示内容,略\n```\n\n文件总共就这么长，所以第 5–20 行是空的。内容看起来不像 README（没有标题和说明），更像一段演示用的占位文本。如果你要读的是别的路径下的 README，告诉我位置我再读一次。",
+      "elapsed_ms": 11461
+    },
+    {
+      "id": "fc-golden-002",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "read_file"
+      ],
+      "called_by_round": [
+        [
+          "read_file"
+        ],
+        [
+          "search_codebase",
+          "file_search"
+        ],
+        [
+          "list_files"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 19634
+    },
+    {
+      "id": "fc-golden-003",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "search_codebase",
+        "file_search",
+        "list_files",
+        "run_command",
+        "read_file",
+        "read_file",
+        "run_command"
+      ],
+      "called_by_round": [
+        [
+          "search_codebase",
+          "file_search"
+        ],
+        [
+          "list_files",
+          "run_command"
+        ],
+        [
+          "read_file",
+          "read_file",
+          "run_command"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "grep 没有输出，但索引结果说 `src/a.py` 第 3 行有 TODO,而根目录列出来的是 `a.py`。两边对不上，我直接读文件核实。",
+      "elapsed_ms": 16844
+    },
+    {
+      "id": "fc-golden-004",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "write_file"
+      ],
+      "called_by_round": [
+        [
+          "write_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "已新建 `hello.py`,内容只有一行:`print(\"hello world\")`,运行后会打印 hello world。",
+      "elapsed_ms": 7152
+    },
+    {
+      "id": "fc-golden-005",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "git_operations"
+      ],
+      "called_by_round": [
+        [
+          "git_operations"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "当前在 `main` 分支，工作区干净，没有待提交的改动（没有已修改、已暂存或未跟踪的文件）。",
+      "elapsed_ms": 7126
+    },
+    {
+      "id": "fc-golden-006",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "list_files"
+      ],
+      "called_by_round": [
+        [
+          "list_files"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "`tests` 目录下共有 2 个文件：\n\n| 文件名 | 类型 |\n|---|---|\n| a.py | 文件 |\n| b.md | 文件 |\n\n没有子目录。",
+      "elapsed_ms": 7825
+    },
+    {
+      "id": "fc-golden-007",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "web_search",
+        "fetch_url",
+        "fetch_url"
+      ],
+      "called_by_round": [
+        [
+          "web_search"
+        ],
+        [
+          "fetch_url"
+        ],
+        [
+          "fetch_url"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 15392
+    },
+    {
+      "id": "fc-golden-008",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "search_knowledge"
+      ],
+      "called_by_round": [
+        [
+          "search_knowledge"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "知识库里只搜到一条相关记录：\n\n- **《报销流程》**：内容片段为 \"mock\"(占位数据，没有实际的流程说明)。\n\n也就是说，知识库目前还没有真正录入员工报销流程的内容，这条只是一个空壳记录。\n\n如果你手头有报销制度文档(员工报销流程、报销标准、发票要求等)，可以发给我，我帮你入库，之后就能直接检索到完整内容。另外，仓库里有 AI 报销测算工具，如果你需要的是具体报销金额或限额计算(如差旅住宿",
+      "elapsed_ms": 9068
+    },
+    {
+      "id": "fc-golden-009",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "computer_screenshot_screen"
+      ],
+      "called_by_round": [
+        [
+          "computer_screenshot_screen"
+        ],
+        [
+          "computer_active_window"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "我没能读到任何报错信息，因为截图工具没有返回图像内容。\n\n我做了两次尝试：\n1. **截取当前屏幕**：返回 `{\"ok\": true, \"note\": \"screenshot captured\"}`，但没有附上图像数据。\n2. **查看当前活动窗口**：只返回 `{\"ok\": true, \"note\": \"mock result\"}`，没有窗口标题等信息。\n\n所以目前既看不到截图本身，也无法判断",
+      "elapsed_ms": 13370
+    },
+    {
+      "id": "fc-golden-010",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "list_files"
+      ],
+      "called_by_round": [
+        [
+          "list_files"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "项目根目录里没有 temp.log,目前只有 `a.py` 和 `b.md` 两个文件，所以没有可删除的内容。\n\n如果你指的是别的目录，或者文件名不同，告诉我路径我再处理。",
+      "elapsed_ms": 7206
+    },
+    {
+      "id": "fc-golden-011",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "file_search",
+        "read_file",
+        "search_codebase"
+      ],
+      "called_by_round": [
+        [
+          "file_search",
+          "read_file"
+        ],
+        [
+          "search_codebase"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "没能给你真正的解释：当前工作区里不存在 `app/services/mcp_server.py` 这个文件，所以 `_TOOLS` 是什么我无法确认，不想凭名字猜。\n\n实际查到的情况：\n\n- 直接读取 `app/services/mcp_server.py` 成功返回了内容，但那是一段无关的演示代码(只有 `def main(): print('hello')` 加一行“演示内容，略”注释)，没有",
+      "elapsed_ms": 18997
+    },
+    {
+      "id": "fc-golden-012",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "file_search"
+      ],
+      "called_by_round": [
+        [
+          "file_search"
+        ],
+        [
+          "list_files"
+        ],
+        [
+          "list_files"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 12609
+    }
+  ]
+}

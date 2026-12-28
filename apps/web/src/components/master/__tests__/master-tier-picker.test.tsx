@@ -1,0 +1,135 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('next-intl', async () => {
+  const { default: zh } = await import('@ihui/i18n/messages/web/zh-CN.json')
+  const lookup = (ns: string, key: string) => {
+    let node: unknown = zh
+    for (const part of `${ns}.${key}`.split('.')) {
+      node = (node as Record<string, unknown> | undefined)?.[part]
+    }
+    return typeof node === 'string' ? node : key
+  }
+  const withNs = (ns: string) => (key: string, values?: Record<string, unknown>) =>
+    lookup(ns, key).replace(/\{(\w+)\}/g, (m, k) => (values && k in values ? String(values[k]) : m))
+  return {
+    useTranslations: (ns = '') => withNs(ns),
+    useLocale: () => 'zh-CN',
+    NextIntlClientProvider: ({ children }: { children: unknown }) => children,
+  }
+})
+
+import { MASTER_PERSONA_CHANGED_EVENT } from '@/hooks/use-master-persona'
+import { MasterTierPicker } from '../master-tier-picker'
+import { useAuthStore } from '@/stores/auth'
+
+/**
+ * 模型档位选择器回归锁（2026-12-16）：
+ * 对话工具条里只留这一处能改「自动 / 快档 / 强档」，选中即写进总管偏好（与人格设置同一份），
+ * 并广播给同页其它持有 useMasterPersona 的组件。
+ */
+
+const store = { modelTier: 'fast' as 'auto' | 'fast' | 'strong' | null }
+const calls: Array<{ url: string; method?: string; body?: string }> = []
+
+function envelope(payload: unknown): Response {
+  const body = JSON.stringify(payload)
+  return {
+    ok: true,
+    status: 200,
+    headers: new Headers({ 'content-type': 'application/json' }),
+    text: async () => body,
+    json: async () => JSON.parse(body),
+  } as Response
+}
+
+beforeEach(() => {
+  // useMasterPersona 的取数受登录守卫约束：未登录不发请求，档位会一直停在默认「自动档」。
+  useAuthStore.setState({ isAuthenticated: true })
+  store.modelTier = 'fast'
+  calls.length = 0
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string, init?: RequestInit) => {
+      calls.push({ url: String(url), method: init?.method, body: init?.body as string | undefined })
+      if (init?.method === 'PUT') {
+        const body = JSON.parse(String(init.body)) as Record<string, unknown>
+        store.modelTier = (body.modelTier as 'auto' | 'fast' | 'strong' | null) ?? null
+      }
+      return Promise.resolve(
+        envelope({
+          code: 0,
+          message: 'ok',
+          data: {
+            style: null,
+            proactivity: null,
+            preferredName: null,
+            modelTier: store.modelTier,
+          },
+        }),
+      )
+    }),
+  )
+})
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+describe('MasterTierPicker', () => {
+  it('先显示当前档位，点开列三项，选「强档」保存到偏好并广播', async () => {
+    const seen: Array<unknown> = []
+    const onChanged = (event: Event) => seen.push((event as CustomEvent).detail)
+    window.addEventListener(MASTER_PERSONA_CHANGED_EVENT, onChanged)
+    try {
+      render(<MasterTierPicker />)
+
+      const trigger = await screen.findByTestId('master-tier-picker-trigger')
+      await waitFor(() => expect(trigger.getAttribute('aria-label')).toContain('快档'))
+
+      fireEvent.click(trigger)
+      expect(screen.getByRole('option', { name: /自动/ })).toBeTruthy()
+      expect(screen.getByRole('option', { name: /强档/ })).toBeTruthy()
+      // 与主对话模型选择器同一视觉语言：无边框无底色、hover 才出 accent；菜单与触发钮左对齐防裁切
+      expect(trigger.className).toContain('hover:bg-accent')
+      expect(trigger.className).not.toContain('border-line-divider')
+      expect(screen.getByRole('listbox').className).toContain('left-0')
+
+      fireEvent.click(screen.getByRole('option', { name: /强档/ }))
+
+      await waitFor(() => {
+        const put = calls.find(
+          (call) => call.url.endsWith('/api/master/profile') && call.method === 'PUT',
+        )
+        expect(put).toBeTruthy()
+        expect(JSON.parse(String(put?.body ?? '{}'))).toMatchObject({ modelTier: 'strong' })
+      })
+      await waitFor(() => expect(trigger.getAttribute('aria-label')).toContain('强档'))
+      expect(seen.at(-1)).toMatchObject({ modelTier: 'strong' })
+    } finally {
+      window.removeEventListener(MASTER_PERSONA_CHANGED_EVENT, onChanged)
+    }
+  })
+
+  it('选「自动档」时把 modelTier 存成 null（回到跟随部署默认）', async () => {
+    render(<MasterTierPicker />)
+    const trigger = await screen.findByTestId('master-tier-picker-trigger')
+    await waitFor(() => expect(trigger.getAttribute('aria-label')).toContain('快档'))
+
+    fireEvent.click(trigger)
+    fireEvent.click(screen.getByRole('option', { name: /自动/ }))
+
+    await waitFor(() => {
+      const put = calls.find(
+        (call) => call.url.endsWith('/api/master/profile') && call.method === 'PUT',
+      )
+      expect(JSON.parse(String(put?.body ?? '{}'))).toMatchObject({ modelTier: null })
+    })
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

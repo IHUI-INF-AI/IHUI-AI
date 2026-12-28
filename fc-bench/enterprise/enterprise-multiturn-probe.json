@@ -1,0 +1,107 @@
+{
+  "model": "GLM-5.3-Flash",
+  "base": "http://127.0.0.1:8802/v1",
+  "totalCases": 1,
+  "validCases": 1,
+  "fullPass": 1,
+  "fullPassRate": 1,
+  "totalTurns": 2,
+  "passedTurns": 2,
+  "turnPassRate": 1,
+  "infraFailures": 0,
+  "generatedAt": "2026-12-03T10:28:03.609Z",
+  "byDomain": {
+    "日程": {
+      "cases": 1,
+      "pass": 1,
+      "turns": 2,
+      "passedTurns": 2,
+      "fullPassRate": 1,
+      "turnPassRate": 1
+    }
+  },
+  "results": [
+    {
+      "id": "mt-schedule-01",
+      "domain": "日程",
+      "pass": true,
+      "infra": false,
+      "turns": 2,
+      "passedTurns": 2,
+      "turnResults": [
+        {
+          "index": 0,
+          "prompt": "帮我约『产品周会』，2026-12-08 14:00 开始，60 分钟，地点 2 楼会议室，参会人张三、李四。",
+          "pass": true,
+          "infra": false,
+          "expectTool": "schedule_event",
+          "actualTools": [
+            "schedule_event"
+          ],
+          "toolOk": true,
+          "assertionErrors": [],
+          "toolResults": [
+            {
+              "name": "schedule_event",
+              "args": {
+                "attendees": [
+                  "张三",
+                  "李四"
+                ],
+                "duration_minutes": 60,
+                "event_title": "产品周会",
+                "location": "2楼会议室",
+                "start_time": "2026-12-08T14:00:00"
+              },
+              "result": {
+                "ok": true,
+                "tool": "schedule_event",
+                "event_id": "EVT-1"
+              }
+            }
+          ],
+          "duration": 3304
+        },
+        {
+          "index": 1,
+          "prompt": "把 2026-12-08 的日程列出来。",
+          "pass": true,
+          "infra": false,
+          "expectTool": "list_schedule",
+          "actualTools": [
+            "list_schedule"
+          ],
+          "toolOk": true,
+          "assertionErrors": [],
+          "toolResults": [
+            {
+              "name": "list_schedule",
+              "args": {
+                "date": "2026-12-08"
+              },
+              "result": {
+                "ok": true,
+                "tool": "list_schedule",
+                "events": [
+                  {
+                    "event_id": "EVT-1",
+                    "event_title": "产品周会",
+                    "start_time": "2026-12-08T14:00:00",
+                    "duration_minutes": 60,
+                    "location": "2楼会议室",
+                    "attendees": [
+                      "张三",
+                      "李四"
+                    ],
+                    "status": "confirmed"
+                  }
+                ]
+              }
+            }
+          ],
+          "duration": 1760
+        }
+      ]
+    }
+  ]
+}

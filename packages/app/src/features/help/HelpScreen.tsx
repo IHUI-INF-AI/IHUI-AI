@@ -1,0 +1,455 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+} from '@ihui/design-tokens'
+
+import { useMemo } from 'react'
+import { View, Text, FlatList, ScrollView, StyleSheet } from 'react-native'
+import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import type { HelpListItem, HelpScreenProps } from '../../types'
+import { PageShell } from '../../components/PageShell'
+import { SearchInput } from '../../components/SearchInput'
+
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
+import { FieldError } from '../../components/FieldError'
+import { filterHelpItems } from './filter-help-items'
+import { assertRequiredPort } from '../../host/ports'
+
+import {
+  cardSurface,
+  Button,
+  buttonForeground,
+  Input,
+  Tappable,
+  Refreshable,
+} from '@ihui/ui-native'
+import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react-native'
+/** 帮助列表共享屏 — props 注入式跨端组件 */
+
+export function HelpScreen({
+  t,
+  items,
+  loading,
+  refreshing,
+  error,
+  expandedId,
+  onRefresh,
+  onRetry = onRefresh,
+  onToggle,
+  onBack,
+  colorScheme = 'light',
+  searchValue,
+  onSearchChange,
+  searchPlaceholder,
+  feedbackName,
+  feedbackContact,
+  feedbackContent,
+  feedbackStatus = 'idle',
+  feedbackError,
+  onFeedbackNameChange,
+  onFeedbackContactChange,
+  onFeedbackContentChange,
+  onSubmitFeedback,
+  onToast,
+  onOpenArticle,
+  articleDetail,
+  onCloseArticle,
+  onOpenNeighbor,
+  formatArticleDate,
+  showSummary = false,
+  metaOf,
+  footerText,
+  onPressFooter,
+}: HelpScreenProps) {
+  assertRequiredPort('onToast', onToast)
+
+  const tk = getTokens(colorScheme)
+  const styles = useMemo(() => createStyles(tk), [tk])
+
+  // 过滤住在共享屏:两端(以及以后从手写页转过来的端)拿到同一套判定,不在壳里各写一份。
+  const visibleItems = useMemo(() => filterHelpItems(items, searchValue), [items, searchValue])
+  // 首屏失败(无任何数据)走整屏 ErrorState;已有数据时仍保留列表 + 顶部滑下 ErrorToast,不清空用户已看到的内容
+  const firstLoadFailed = Boolean(error) && items.length === 0 && !loading
+
+  // slug 详情态:与 web `help/[slug]` 同一组信息(category/updatedAt/viewCount/prev/next),
+  // 但渲染仍在共享屏内,RN/小程序同一套;返回键回列表而不是退出帮助。
+  if (articleDetail) {
+    const a = articleDetail.article
+    const dateText = a.updatedAt && formatArticleDate ? formatArticleDate(a.updatedAt) : a.updatedAt
+    return (
+      <PageShell
+        style={styles.container}
+        title={t('help.title')}
+        onBack={onCloseArticle ?? onBack}
+        backLabel={t('common.back')}
+        colorScheme={colorScheme}
+      >
+        <ScrollView contentContainerStyle={styles.articleBody}>
+          <Text style={styles.articleTitle}>{a.title}</Text>
+          <View style={styles.articleMetaRow}>
+            {a.categoryName || a.category ? (
+              <Text style={styles.articleMeta}>{a.categoryName ?? a.category}</Text>
+            ) : null}
+            {dateText ? <Text style={styles.articleMeta}>{dateText}</Text> : null}
+            {typeof a.viewCount === 'number' ? (
+              <Text style={styles.articleMeta}>{a.viewCount}</Text>
+            ) : null}
+          </View>
+          <Text style={styles.articleContent} selectable>
+            {a.content}
+          </Text>
+          {articleDetail.prev || articleDetail.next ? (
+            <View style={styles.neighborRow}>
+              {articleDetail.prev && onOpenNeighbor ? (
+                <Tappable
+                  accessibilityRole="button"
+                  accessibilityLabel={articleDetail.prev.title}
+                  style={styles.neighborBtn}
+                  onPress={() => onOpenNeighbor(articleDetail.prev!.slug)}
+                >
+                  <ChevronLeft size={ICON_SIZES.xl} color={tk.brand.DEFAULT} />
+                  <Text style={styles.neighborTitle} numberOfLines={2}>
+                    {articleDetail.prev.title}
+                  </Text>
+                </Tappable>
+              ) : (
+                <View style={styles.neighborBtn} />
+              )}
+              {articleDetail.next && onOpenNeighbor ? (
+                <Tappable
+                  accessibilityRole="button"
+                  accessibilityLabel={articleDetail.next.title}
+                  style={[styles.neighborBtn, styles.neighborBtnRight]}
+                  onPress={() => onOpenNeighbor(articleDetail.next!.slug)}
+                >
+                  <Text style={[styles.neighborTitle, styles.neighborTitleRight]} numberOfLines={2}>
+                    {articleDetail.next.title}
+                  </Text>
+                  <ChevronRight size={ICON_SIZES.xl} color={tk.brand.DEFAULT} />
+                </Tappable>
+              ) : (
+                <View style={styles.neighborBtn} />
+              )}
+            </View>
+          ) : null}
+        </ScrollView>
+      </PageShell>
+    )
+  }
+
+  return (
+    <PageShell
+      style={styles.container}
+      title={t('help.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
+    >
+      <ErrorToast message={error && items.length > 0 ? error : null} />
+
+      {onSearchChange ? (
+        <View style={styles.searchWrap}>
+          <SearchInput
+            value={searchValue ?? ''}
+            onChangeText={onSearchChange}
+            placeholder={searchPlaceholder ?? t('help.searchPlaceholder')}
+            accessibilityLabel={searchPlaceholder ?? t('help.searchPlaceholder')}
+            colorScheme={colorScheme}
+            testID="help-search"
+          />
+        </View>
+      ) : null}
+
+      <FlatList<HelpListItem>
+        data={visibleItems}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={styles.listBody}
+        ItemSeparatorComponent={() => <View style={styles.separator} />}
+        refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
+        ListHeaderComponent={<Text style={styles.sectionTitle}>{t('webViewPortal.docs.faq')}</Text>}
+        ListFooterComponent={
+          <>
+            {onSubmitFeedback ? (
+              <View style={styles.feedbackCard}>
+                <Text style={styles.sectionTitle}>{t('feedback.title')}</Text>
+                <Text style={styles.fieldLabel}>{t('certApply.name')}</Text>
+                <Input
+                 
+                  value={feedbackName ?? ''}
+                  onChangeText={onFeedbackNameChange}
+                  placeholder={t('feedback.namePlaceholder')}
+                 
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                />
+                <Text style={styles.fieldLabel}>{t('feedback.contact')}</Text>
+                <Input
+                 
+                  value={feedbackContact ?? ''}
+                  onChangeText={onFeedbackContactChange}
+                  placeholder={t('feedback.contactPlaceholder')}
+                 
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                />
+                <Text style={styles.fieldLabel}>{t('courseQAAsk.question')}</Text>
+                <Input
+                 
+                  value={feedbackContent ?? ''}
+                  onChangeText={onFeedbackContentChange}
+                  placeholder={t('feedback.contentPlaceholder')}
+                 
+                  multiline
+                 style={styles.fieldInputMulti} />
+                <Text style={styles.feedbackTip}>{t('feedback.tip')}</Text>
+                <Button
+                  variant="default"
+                  style={styles.feedbackBtn}
+                  onPress={onSubmitFeedback}
+                  disabled={feedbackStatus === 'submitting'}
+                >
+                  <Text style={styles.feedbackBtnText}>
+                    {feedbackStatus === 'submitting'
+                      ? t('feedback.submitting')
+                      : t('feedback.submit')}
+                  </Text>
+                </Button>
+                <FieldError message={feedbackError} colorScheme={colorScheme} />
+                {feedbackStatus === 'success' ? (
+                  <Text style={styles.feedbackOk}>{t('feedback.success')}</Text>
+                ) : null}
+              </View>
+            ) : null}
+            {footerText && onPressFooter ? (
+              <Button
+                variant="outline"
+                size="sm"
+                accessibilityLabel={footerText}
+                style={styles.footerBtn}
+                onPress={onPressFooter}
+              >
+                <Text style={styles.footerBtnText}>{footerText}</Text>
+              </Button>
+            ) : null}
+          </>
+        }
+        ListEmptyComponent={
+          firstLoadFailed ? (
+            <ErrorState
+              message={error ?? ''}
+              onRetry={onRetry}
+              retryLabel={t('common.retry')}
+              colorScheme={colorScheme}
+              testID="help-error"
+            />
+          ) : loading ? (
+            <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
+          ) : (
+            <EmptyState title={t('help.empty')} colorScheme={colorScheme} testID="help-empty" />
+          )
+        }
+        renderItem={({ item }) => (
+          <View style={styles.card} testID={`help-card-${item.id}`}>
+            <Tappable
+              accessibilityRole="button"
+              style={styles.question}
+              onPress={() => {
+                if (onOpenArticle && item.slug) {
+                  onOpenArticle(item.slug)
+                  return
+                }
+                onToggle(item.id)
+              }}
+            >
+              <Text style={styles.questionText} numberOfLines={2}>
+                {item.question}
+              </Text>
+              <View style={styles.toggle}>
+                {onOpenArticle && item.slug ? (
+                  <ChevronRight size={ICON_SIZES.md} color={tk.success.deepText} />
+                ) : expandedId === item.id ? (
+                  <ChevronDown size={ICON_SIZES.md} color={tk.success.deepText} />
+                ) : (
+                  <ChevronRight size={ICON_SIZES.md} color={tk.success.deepText} />
+                )}
+              </View>
+            </Tappable>
+            {showSummary && item.summary ? (
+              <Text style={styles.itemSummary} numberOfLines={2}>
+                {item.summary}
+              </Text>
+            ) : null}
+            {metaOf ? <Text style={styles.itemMeta}>{metaOf(item) ?? ''}</Text> : null}
+            {!onOpenArticle && expandedId === item.id ? (
+              <Text style={styles.answerText}>{item.answer}</Text>
+            ) : null}
+          </View>
+        )}
+      />
+    </PageShell>
+  )
+}
+
+function createStyles(tk: AppThemeTokens) {
+  return StyleSheet.create({
+    container: { flex: 1, backgroundColor: tk.surface.bg },
+    title: {
+      fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
+    searchWrap: {
+      paddingTop: rnSpacing.sm,
+    },
+    listBody: {
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom,
+    },
+    separator: { height: rnSpacingFor.cardGap },
+    card: {
+      ...cardSurface(tk),
+      padding: rnSpacingFor.cardPad,
+    },
+    question: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    questionText: {
+      flex: 1,
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
+    itemSummary: {
+      marginTop: rnSpacing['2xs'],
+      fontSize: rnType.bodySm.size,
+      color: tk.text.medium,
+      lineHeight: rnType.bodySm.lineHeight,
+    },
+    itemMeta: {
+      marginTop: rnSpacing['2xs'],
+      fontSize: rnType.badge.size,
+      color: tk.text.secondary,
+    },
+    footerBtn: {
+      alignSelf: 'center',
+      marginTop: rnSpacing.md,
+      paddingHorizontal: rnSpacing['sm-loose'],
+    },
+    footerBtnText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: buttonForeground(tk, 'outline'),
+    },
+    toggle: {
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginLeft: rnSpacing.sm,
+    },
+    answerText: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      color: tk.text.medium,
+      lineHeight: rnType.bodySm.lineHeight,
+    },
+    articleBody: {
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom,
+    },
+    articleTitle: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+      lineHeight: rnType.heading.lineHeight,
+    },
+    articleMetaRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: rnSpacing.md,
+      marginTop: rnSpacing.sm,
+      marginBottom: rnSpacing['md-loose'],
+    },
+    articleMeta: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
+    articleContent: {
+      fontSize: rnType.body.size,
+      color: tk.text.medium,
+      lineHeight: rnType.body.lineHeight,
+    },
+    neighborRow: {
+      flexDirection: 'row',
+      gap: rnSpacing.md,
+      marginTop: rnSpacing['2xl'],
+    },
+    // button-exempt: 上一篇/下一篇是双行标题+箭头的卡片式导航链接，不是按钮控件
+    neighborBtn: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.xs,
+      padding: rnSpacing.md,
+      borderRadius: rnRadius.md,
+      backgroundColor: tk.surface.card,
+    },
+    neighborBtnRight: { justifyContent: 'flex-end' },
+    neighborTitle: {
+      flex: 1,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.primary,
+    },
+    neighborTitleRight: { textAlign: 'right' },
+    sectionTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+      paddingBottom: rnSpacing.xs,
+    },
+    feedbackCard: {
+      ...cardSurface(tk),
+      marginTop: rnSpacingFor.cardGap,
+      padding: rnSpacing.md,
+    },
+    fieldLabel: {
+      marginTop: rnSpacing.md,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      fontWeight: FONT_WEIGHTS.medium,
+      color: tk.text.primary,
+    },
+fieldInputMulti: { minHeight: rnSpacing['2xs'] * 44, textAlignVertical: 'top' },
+    feedbackTip: {
+      marginTop: rnSpacing.md,
+      fontSize: rnType.label.size,
+      color: tk.text.medium,
+      lineHeight: rnType.label.lineHeight,
+    },
+    feedbackBtn: {
+      marginTop: rnSpacing.md,
+    },
+    feedbackBtnText: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: buttonForeground(tk, 'primary'),
+    },
+    feedbackOk: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.success.deepText,
+    },
+  })
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

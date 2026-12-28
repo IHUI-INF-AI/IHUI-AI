@@ -1,0 +1,76 @@
+{
+  "bench": "bfcl-multi-turn-base-agentloop-full",
+  "model": "stepfun-ai/step-5-preview",
+  "provider": "nvidia",
+  "scope": "生产 AgentLoopV2 跑 BFCL Multi Turn Base 全量；工具执行用官方 func_source_code 类，判分用官方 multi_turn_checker；整题通过 = 官方 checker 每回合均 valid",
+  "startedAt": "2026-12-13T00:41:48+0800",
+  "elapsedMs": 30214,
+  "items": 1,
+  "totalTurns": 1,
+  "passedTurns": 1,
+  "turnAccuracy": 1.0,
+  "fullItemPass": 1,
+  "itemAccuracy": 1.0,
+  "results": [
+    {
+      "id": "multi_turn_base_50",
+      "classes": [
+        "VehicleControlAPI"
+      ],
+      "turns": 1,
+      "passed": 1,
+      "full": true,
+      "stopReason": "",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "lockDoors",
+              "args": {
+                "unlock": true,
+                "door": [
+                  "driver",
+                  "passenger",
+                  "rear_left",
+                  "rear_right"
+                ]
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"lockStatus\": \"unlocked\", \"remainingUnlockedDoors\": 4}"
+              },
+              "error": null
+            },
+            {
+              "name": "setHeadlights",
+              "args": {
+                "mode": "on"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"headlightStatus\": \"on\"}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "lockDoors(unlock=True, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "setHeadlights(mode='on')"
+          ],
+          "truth": [
+            "lockDoors(unlock=True, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "setHeadlights(mode='on')"
+          ],
+          "finalText": "```json\n{\n  \"summary\": \"Goal: get the car ready to drive in low visibility. Completed: all four doors (driver, passenger, rear left, rear right) are now unlocked, and the headlights have been switched on. No outstanding issues or pending verification remain; both requested actions were confirmed successful.\",\n  \"next_action\": null\n}\n```",
+          "error": "",
+          "checker": {
+            "valid": true
+          }
+        }
+      ]
+    }
+  ]
+}

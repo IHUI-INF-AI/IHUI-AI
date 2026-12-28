@@ -1,0 +1,574 @@
+<!--
+  © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+  Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+  [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+-->
+
+# UI 设计规范
+
+> IHUI-AI 前端设计系统:compact 紧凑 + elegant 优雅风格、圆角守门、中文字体垂直对齐、组件库使用规范。强制规则见 [AGENTS.md §4 前端 UI 约束](../AGENTS.md),本文档聚焦设计系统与组件库实操,不重复规则条款。
+
+---
+
+## 1. 总览
+
+IHUI-AI 前端遵循 **compact 紧凑 + elegant 优雅** 风格,通过 `packages/ui`(Web 组件库)+ Tailwind CSS 4 + shadcn/ui 实现设计系统。
+
+- **组件库**:`@ihui/ui-react`(25+ 组件,详见 [packages/ui/src/index.ts](../packages/ui/src/index.ts))
+- **样式引擎**:Tailwind CSS 4(`@theme` 序列化 `--color-*` 为 `hsl()`)
+- **图标**:lucide-react
+- **通知**:sonner toast
+- **状态**:`@tanstack/react-query` 5(服务端)+ Zustand(客户端)
+- **强制规则**:见 [AGENTS.md §4 前端 UI 约束](../AGENTS.md)
+
+### 设计原则
+
+1. **做减法**:最小化代码,零冗余,复用现有组件和模式
+2. **每页 < 250 行**:超长页面拆分组件
+3. **compact 紧凑**:信息密度高,间距克制
+4. **elegant 优雅**:hover 用 subtle 颜色变化,**不要蓝色发光边框**
+5. **复用 `packages/ui`**:Card / Button / Input / Dialog 等基础组件,不重复造轮子
+6. **时间用 `Intl.DateTimeFormat`**:不用 moment/dayjs
+7. **头像用 initials**:不用默认头像图
+
+---
+
+## 2. 设计原则详解
+
+### 2.1 状态徽章颜色规则
+
+| 状态              | 颜色                     | 场景       |
+| ----------------- | ------------------------ | ---------- |
+| draft(草稿)       | 灰色(`bg-muted`)         | 未发布内容 |
+| published(已发布) | 绿色(`bg-success`)       | 已发布内容 |
+| 积分正数          | 绿色(`text-success`)     | 积分增加   |
+| 积分负数          | 红色(`text-destructive`) | 积分扣减   |
+
+### 2.2 hover 规则
+
+- 用 subtle 颜色变化(`hover:bg-accent` / `hover:bg-muted`),**不要蓝色发光边框**
+- 侧边栏按钮 hover 用同色系 stroke(`--color-sidebar-item-hover-bg`)
+- 登录栏 `.login-scope` 内 hover 强制为纯白(凸出 hover 语义),详见 [§7 登录弹窗视觉规范](#7-登录弹窗视觉规范)
+
+### 2.3 时间格式化
+
+```typescript
+// 用 Intl.DateTimeFormat,不用 moment/dayjs
+const formatter = new Intl.DateTimeFormat('zh-CN', {
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+})
+formatter.format(new Date()) // 2026/07/22 14:30
+```
+
+### 2.4 头像 initials
+
+```typescript
+function getInitials(name: string): string {
+  return name
+    .split(/\s+/)
+    .map((n) => n[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase()
+}
+// "李思涵" → "李", "John Doe" → "JD"
+```
+
+---
+
+## 3. 圆角守门
+
+**禁止**纯圆形 / 胶囊形状容器。守门脚本:`scripts/check-rounded-full.mjs`(pre-commit 第 11 项,阻塞)。
+
+### 3.1 规范圆角档位
+
+**档位值的唯一真相源是 `packages/design-tokens/src/radius.js` 的 `RADIUS_STEPS`，"哪类元素用哪档"的唯一记录是同文件的 `RADIUS_ROLES`。** 本表是它两节的展开，改档位只改 JS 表、再回头同步本表，不得在本表另立数字。
+
+| Tailwind 类   | 像素值 | 角色键    | 用途                                                                                                                                         |
+| ------------- | ------ | --------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rounded-xs`  | 2px    | `tiny`    | 极小元素（标签内角、计数点）                                                                                                                 |
+| `rounded-md`  | 6px    | `control` | 小元素（按钮、输入框）——**项目最小控件圆角**（2026-11-26 定档，原 4px `rounded-sm` 档已删除并全部并入本档）                                  |
+| `rounded-md`  | 6px    | `chip`    | 中等元素（导航项、chip）                                                                                                                     |
+| `rounded-lg`  | 8px    | `card`    | **卡片、下拉、列表项容器**                                                                                                                   |
+| `rounded-xl`  | 12px   | `panel`   | 大容器（面板、弹窗）                                                                                                                         |
+| `rounded-2xl` | 16px   | `hero`    | 特大容器（主卡片）                                                                                                                           |
+| `rounded-md`  | 6px    | `popover` | **轻量浮层**（右键菜单、tooltip、贴锚小菜单）—— 不是 panel：一个 160px 宽的菜单套 12px 会变成卡片；也不同于**下拉列表**（下拉列表按 `card`） |
+| `rounded-2xl` | 16px   | `bubble`  | **聊天气泡**（会话流消息盒）—— 与卡片不同类，两端实测同值 16px，并进 `card` 等于把聊天界面重新设计                                           |
+
+> **身份怎么被认出来（2026-09-28 票㉘）**：守门 150 的类别证据按强弱排序，**名字与身份优先于颜色档** ——
+> ① 显式取用 `rnRadiusFor.<role>`（最硬，作者已经把类别说出来）；② 元素自身的 JSX 标签名 / 样式键名；
+> ③ **容器包含关系**（自称 card 而祖先模态 ⇒ 按 panel，见守门 150 C4）；④ 组件根容器的**组件名**（C5，只认根元素）；
+> ⑤ **身份通道**：ARIA `role=`（`menu`/`dialog`/`tooltip`…，ARIA 角色就是元素的身份）、`data-testid`（作者给盒子起的名字）、
+> 显式身份标记类 `ui-<role>`（角色名封闭集，给"连名字都没有"的元素留的出口）、以及色档里唯一算身份的 `bg-popover`（浮层类族名）。
+> ⑥ 其余颜色档（`bg-card`、`bg-muted`）**只是背景档**，一律进"弱证据待裁"名单，不据此判红 ——
+> 按色档批量改档 = 拿 20–70% 判错率的证据重新设计界面；要给一个元素定性，就把它写进代码（命名 / `role=` / `ui-<role>`），
+> 让门从此能判。
+
+> 档位表已两次收口：2026-09-27 更正 `rounded` 旧文档值（现 8px，与 `rounded-lg` 同值）；2026-11-26 机主定档删除 4px 档，原 `rounded-sm` / `control→sm` 全部并入 `rounded-md`（6px），此后源码不得再出现 `rounded-sm`。
+
+> **卡片取 `lg`（8px）是 2026-09-27 的定档**，不得在某一端单独改取 `xl`：实测同一张 `UserInfoCard` 小程序 8px、App(RN) 12px 长期并存，而两端都规矩引用 token，圆角单一源守门（77）看不见这一型。跨端同名组件的圆角对账现由守门 128 负责（见其 `RADIUS_FORM_RE` 一条）。
+
+### 3.2 禁止模式
+
+```
+rounded-full          ❌
+rounded-pill          ❌
+border-radius: 9999px ❌
+border-radius: 50%    ❌
+```
+
+### 3.3 唯一豁免清单
+
+仅限**非容器装饰元素**(不承载主要内容/交互):
+
+| 豁免                                | 场景                       | 检测特征                                                                          |
+| ----------------------------------- | -------------------------- | --------------------------------------------------------------------------------- |
+| `<img>` / `<Image>` / `AvatarImage` | 头像图片本身               | `<img ... rounded-full`                                                           |
+| Switch Thumb                        | Radix Switch 拇指          | `block rounded-full bg-background shadow-lg` / `data-[state=checked]:translate-x` |
+| Radio                               | Radix RadioGroup Indicator | `flex h-4 w-4 items-center justify-center rounded-full border border-stroke-default`       |
+| `<=14px` 装饰点                     | 纯装饰状态点               | `w-2 h-2` / `h-1.5 w-1.5`                                                         |
+| 未读红点底                          | 红点背景                   | `bg-red-500` + `min-w-[16px] h-4`                                                 |
+| `animate-spin`                      | 进度环 / LoadingSpinner    | `border` + `animate-spin`                                                         |
+
+> 详见 [GATEKEEPERS.md 第 11 项](./GATEKEEPERS.md)。
+
+---
+
+## 4. 中文字体 + 图标垂直对齐
+
+中文字体(HarmonyOS Sans SC)ascent(≈11px)≠ descent(≈3px)不对称,14px 字号下 ink 几何中心比 line-box 中心低 0.4-0.5px,导致 flex `items-center` 时图标与文字视觉不齐。
+
+### 4.1 根治方案
+
+`apps/web/app/globals.css` 建立 CSS 变量 + 全局规则,自动应用 GPU 位移:
+
+```css
+/* globals.css 第 163 行 */
+:root {
+  --text-vcenter-offset: 0.3px;
+}
+
+/* globals.css 第 171 行 — 全局自动应用 */
+:where(button, a, [role='button'], [role='menuitem']):has(> svg):has(> span) > span {
+  transform: translateY(var(--text-vcenter-offset));
+}
+
+/* globals.css 第 179 行 — text-xs (12px) 专用 0.7px */
+button.text-xs:has(> svg):has(> span) > span,
+a.text-xs:has(> svg):has(> span) > span,
+[role='button'].text-xs:has(> svg):has(> span) > span,
+[role='menuitem'].text-xs:has(> svg):has(> span) > span {
+  transform: translateY(0.7px);
+}
+```
+
+**触发条件**:父级是 `button` / `a` / `[role='button']` / `[role='menuitem']` 语义元素 + 同时含 `svg` 子节点(图标)+ `span` 子节点(文字)。纯文字按钮(no svg)自动排除。
+
+> **2026-09-24 校正(实测,勿照上面代码块去 grep)**:上面两段是 2026-09-15 立项时的形态。规则本体现在
+> `packages/design-tokens/src/styles/tokens.css`(不在 `globals.css`),且已于 2026-08-28 从
+> `transform: translateY()` **改为 `translate` 属性**(原因见 tokens.css 内注:Tailwind v4 的 `translate-y-*`
+> 编译成独立 `translate` 属性,与 `transform` 同时命中会几何叠加成 0.6px)。因此读 `getComputedStyle` 时
+> **必须看 `.translate`** —— 本票复核 `ViewMoreLink` 时先读 `.transform` 得到 `none`,一度误判补偿规则没生效。
+
+### 4.2 实测调优日志
+
+跨 11 个侧边栏 nav 验证(`getBoundingClientRect` + Range 实测):
+
+| 偏移值    | delta     | 结论                    |
+| --------- | --------- | ----------------------- |
+| 0.5px     | +0.4px    | 过冲,文字略低于图标     |
+| 0.4px     | +0.2px    | 可接受                  |
+| **0.3px** | **0.0px** | **完美居中,选定** ★     |
+| 0.2px     | -0.2px    | 文字略高于图标          |
+| 0.0px     | -0.5px    | 自然态,文字明显高于图标 |
+
+### 4.3 配套组件与常量
+
+| 资源                           | 路径                                              | 用途                               |
+| ------------------------------ | ------------------------------------------------- | ---------------------------------- |
+| `CenteredText` 组件            | `apps/web/src/components/common/CenteredText.tsx` | 非语义元素(div/li)场景显式应用偏移 |
+| `NAV_ITEM_BASE_CLASS`          | `apps/web/src/lib/nav-styles.ts`                  | 侧边栏 / 顶栏主导航项基础类        |
+| `NAV_CHILD_CLASS`              | `apps/web/src/lib/nav-styles.ts`                  | 展开子项(缩进 5 单位)              |
+| `BTN_NEW_CONVERSATION_CLASS`   | `apps/web/src/lib/nav-styles.ts`                  | 通用按钮(新建任务 / 工具栏)        |
+| `HEADER_BAR_CLASS`             | `apps/web/src/lib/nav-styles.ts`                  | 顶部标题栏(h-14)                   |
+| `MODEL_SELECTOR_TRIGGER_CLASS` | `apps/web/src/lib/nav-styles.ts`                  | 模型选择器下拉触发器               |
+
+**`CenteredText` 用法**:
+
+```tsx
+import { CenteredText } from '@/components/common/CenteredText'
+
+// 非语义元素(div/li)场景用 CenteredText 显式应用偏移
+;<div className="flex h-9 items-center gap-2">
+  <Icon className="h-4 w-4" />
+  <CenteredText>我的学习</CenteredText>
+</div>
+```
+
+> button/a/[role=button]/[role=menuitem] 场景无需手动包组件,全局规则自动应用。
+
+### 4.4 严禁反向微调
+
+```css
+/* ❌ 严禁 -mt-px / margin-top: -1px 反向微调 */
+/* 实测让 delta 从 0 变 -0.5,反向恶化 */
+.nav-item span {
+  margin-top: -1px;
+}
+```
+
+### 4.5 守门
+
+`apps/web/e2e/icon-text-alignment.spec.ts`:5 个 case,阈值 |delta| ≤ 0.15px,跨 6 个关键 nav + 新建任务按钮 + AI panel header + CSS 变量验证。任何漏改 → CI fail。
+
+### 4.6 区段头「更多」入口(三端唯一实现)
+
+用户实拍反馈"查看更多按钮图标跟文字错位"。量产后确认这不是一处疏忽,而是一类写法错误:
+**箭头被当成文字写**(字符 `›` / `>`),而且给的字号比它自己的标签还大。
+
+| 端                           | 唯一实现                                                        | 取用形态                                                            |
+| ---------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------- |
+| RN(mobile-rn + packages/app) | `packages/app/src/components/MoreLink.tsx`(`@ihui/rn-app` 导出) | `<MoreLink label={t('common.more')} onPress={…} colorScheme={…} />` |
+| web                          | `apps/web/src/components/common/view-more-link.tsx`             | `<ViewMoreLink label={tc('more')} href={…} />`                      |
+| 小程序                       | 复用 `LineIcon name="chevron-right"`(`icons.ts` 已含,零新素材)  | `<SectionHeader … />` 或页面级 flex 行                              |
+
+**三条硬约束**:
+
+1. **禁止用字符 `›` / `»` / `>` 充当箭头图标**。半行距模型下,字形相对自身行盒中心的偏移
+   `d = (ascent − descent) / 2 + 墨迹中心`,**与 line-height 无关、与字号无关**。用应用实际字体
+   HarmonyOS Sans SC 实测:12px 的「更」d = −1.0px(墨迹偏上),而 `›` 在 14/16/18/20px 档
+   d = +1.0 ~ +1.5px(墨迹偏下)—— 两者是**相加**不是相消,所以"标签 12px + 箭头 16/18px"
+   的旧写法实测错位 **2.0 ~ 2.5px**。lucide `ChevronRight` 是 24 单位网格的固定几何、
+   墨迹天然居中外框中心(d = 0),换掉载体即把"相加"变成"抵消"。
+2. **标签与箭头必须同一光学尺寸**(web/RN 12px、小程序 24rpx),并且**必须同一缩放倍率**。
+   旧写法箭头带 `allowFontScaling={false}` 而标签允许缩放,用户在系统里调大字号后两者分叉 ——
+   换掉字形载体并不消除这一半病因,固定 dp 的 SVG 同样不随字号长。`MoreLink` 现把同一个
+   倍率同时喂给 `Text.maxFontSizeMultiplier` 与图标尺寸(clamp 到 1..1.4)。Android 另需
+   `includeFontPadding: false`(端内既有 8 处同样写法),否则 `fm.top`/`fm.bottom` 的
+   不对称字体留白把行盒撑高,又变回"盒对齐、字不对齐"。
+3. **禁止反向微调补丁** —— 承 §4.4。`MyAgents.tsx` 曾带 `teamArrow: { marginBottom: -2 }`,
+   数值正是在补第 1 条那个 2px,换机型即失效,已随迁移删除。
+
+**文案**:统一取 `common.more`(zh `更多` / en `More` / ja `もっと見る` / ko `더 보기`),
+不得再出现"查看更多 / 查看全部 / 完整榜单"。但 `accessibilityLabel` **刻意保留更长口径**
+(如"查看更多模型")—— 可见文案求短,无障碍名称必须脱离上下文也能成立。
+
+---
+
+## 5. 禁止分割线
+
+| 禁止                                 | 替代方案                                                                 |
+| ------------------------------------ | ------------------------------------------------------------------------ |
+| `<hr>`                               | 区块间距(`gap-*`/`space-y-*`)或容器背景色对比(`bg-card` vs `bg-background`) |
+| `divide-y` / `divide-x`              | 间距分隔(`gap-*`)                                                        |
+| 区域容器四边框(圆角+描边+内边距三件套) | 间距 + 区块标题分区;确需断开用单条 `border-t border-stroke-subtle` 分隔线 |
+
+**允许**:
+
+- 区块间距(`gap-*` / `space-y-*`)与区块标题分区
+- 容器背景色对比(`bg-card` vs `bg-background`;L2 卡片无描边)
+- 确需断开时的单条 `border-t border-stroke-subtle` 分隔线
+- 浮层/控件 1px `border-stroke-default`(聚焦 `stroke-focus`、选中 `stroke-selected`)
+
+---
+
+## 6. 禁止渐变遮罩
+
+| 禁止                           | 替代方案       |
+| ------------------------------ | -------------- |
+| `mask-image`                   | 显式 UI 元素   |
+| `-webkit-mask-image`           | "查看更多"按钮 |
+| `linear-gradient` 用作边缘淡出 | 计数徽章       |
+|                                | 分页           |
+
+---
+
+## 7. 登录弹窗视觉规范
+
+`.login-scope` 作用域(AuthShell 容器)为凸出 hover 语义,把 `--color-muted` 覆写为 `hsl(0 0% 100%)`(亮)/ `hsl(0 0% 22%)`(暗)。这导致作用域内所有 `bg-muted` / `bg-muted/40` 容器在亮色下与 `bg-card` 完全同色,看不出"凹槽"结构。
+
+### 7.1 强制约束
+
+`.login-scope` 内需要呈现"凹槽"语义的容器(TabsList、密码强度条轨道等)**必须用显式 `hsl()` 值,禁止用 `var(--color-muted)`** — 后者会被 `.login-scope` 覆写为白,绕不开继承链。
+
+| 元素              | 选择器                                      | 亮色                      | 暗色                      | 与 bg-card L 差距 |
+| ----------------- | ------------------------------------------- | ------------------------- | ------------------------- | ----------------- |
+| TabsList 凹槽容器 | `.login-scope [role='tablist']`             | `hsl(0 0% 92%)` `#EBEBEB` | `hsl(0 0% 18%)` `#2E2E2E` | ~8%(对称)         |
+| 密码强度条轨道    | `.login-scope [data-slot='strength-track']` | `hsl(0 0% 92%)` `#EBEBEB` | `hsl(0 0% 18%)` `#2E2E2E` | ~8%(对称)         |
+
+**实现位置**:`apps/web/app/globals.css` 第 263-278 行。
+
+**data-slot 锚点**:密码强度条轨道用 `data-slot="strength-track"` 属性(在 `PasswordStrengthIndicator.tsx`),比 class 匹配更稳定。
+
+### 7.2 守门
+
+`apps/web/tests/visual/login-tabs-groove.spec.ts`:2 个 test case(light + dark),断言:
+
+- TabsList 容器亮 `rgb(235, 235, 235)` / 暗 `rgb(46, 46, 46)`
+- strength-track 轨道亮 `rgb(235, 235, 235)` / 暗 `rgb(46, 46, 46)`
+
+### 7.3 .login-scope hover 高亮
+
+```css
+/* globals.css 第 240 行 */
+.login-scope {
+  --color-accent: hsl(0 0% 100%); /* 亮色:hover 凸出为纯白 */
+  --color-accent-foreground: hsl(0 0% 3.9%);
+  --color-muted: hsl(0 0% 100%);
+}
+.dark .login-scope {
+  --color-accent: hsl(0 0% 22%); /* 暗色:hover 提到 22% */
+  --color-muted: hsl(0 0% 22%);
+}
+.login-scope .border-stroke-default:hover {
+  border-color: hsl(0 0% 3.9% / 0.2); /* 亮色:hover 边框微微变深 */
+}
+.dark .login-scope .border-stroke-default:hover {
+  border-color: hsl(0 0% 98% / 0.2); /* 暗色:hover 边框微微变浅 */
+}
+```
+
+**作用域**:AuthShell 弹窗外壳(主站 LoginDialog + `/sso/login` + `/sso/register`)+ LoginPopup。
+
+---
+
+## 8. 圆角容器内 absolute 子元素避让
+
+父容器 `rounded-xl` + `overflow-hidden` 时,贴边子元素**禁止** `h-full`/`w-full`,会撑满到圆角外溢。
+
+### 8.1 替代方案
+
+用 `top-<radius> bottom-<radius>`(纵向)或 `left-<radius> right-<radius>`(横向)替代:
+
+| 父容器圆角          | 替代类(纵向)     | 替代类(横向)     |
+| ------------------- | ---------------- | ---------------- |
+| `rounded-lg`(8px)   | `top-2 bottom-2` | `left-2 right-2` |
+| `rounded-xl`(12px)  | `top-3 bottom-3` | `left-3 right-3` |
+| `rounded-2xl`(16px) | `top-4 bottom-4` | `left-4 right-4` |
+
+### 8.2 拖拽手柄
+
+拖拽手柄用**双层 div 结构**(外层命中区 + 内层可见细线),**禁止** `before:` 伪元素方案:
+
+```tsx
+// ✅ 双层 div 结构
+<div className="absolute left-2 right-2 top-3 bottom-3 cursor-ew-resize">
+  <div className="h-full w-0.5 bg-stroke-default mx-auto" />
+</div>
+
+// ❌ 禁止 before: 伪元素
+// <div className="before:content-[''] before:absolute before:h-full ..." />
+```
+
+---
+
+## 9. 输入框规则
+
+- **亮色/暗色**:输入框统一走语义角色 `--color-stroke-default`(亮 `rgba(0, 0, 0, 0.12)` / 暗 `rgba(255, 255, 255, 0.14)`;原 `stroke-field` 已并入)
+- **不要其他颜色**
+
+### 9.1 CSS 颜色 token 嵌套守门
+
+**禁止** `hsl(var(--xxx))` / `rgb(var(--xxx))` 嵌套形式。根因:Tailwind v4 `@theme` 把 `--color-*` 序列化为 `hsl()`,外层包裹变成 `hsl(hsl(...))` 非法,被浏览器静默丢弃。
+
+```css
+/* ❌ 禁止 */
+border-color: hsl(var(--color-stroke-default));
+background: rgb(var(--color-muted));
+
+/* ✅ 正确 */
+border-color: var(--color-stroke-default);
+/* 需要透明度用 color-mix */
+background: color-mix(in srgb, var(--color-muted) 60%, transparent);
+```
+
+**守门**:`scripts/check-input-border-var.mjs`(pre-commit 第 17 项,阻塞)。
+
+---
+
+## 10. 禁止原生 title tooltip
+
+用 `packages/ui` 的 `<Tooltip>` 替代 HTML `title` 属性(浏览器原生样式与项目 `<Tooltip>` 不一致)。
+
+```tsx
+// ❌ 禁止
+<Button title="点击保存">保存</Button>
+<td title="详细说明">...</td>
+
+// ✅ 正确
+<Tooltip>
+  <TooltipTrigger asChild>
+    <Button>保存</Button>
+  </TooltipTrigger>
+  <TooltipContent>点击保存</TooltipContent>
+</Tooltip>
+```
+
+**豁免**:
+
+- `<Modal>` / `<Alert>` / `<StatCard>` 等组件自带 `title` prop
+- `<Button asChild title="...">`(透传)
+- `<iframe title="...">`(a11y 必需)
+
+**守门**:`scripts/check-native-title-tooltip.mjs`(pre-commit 第 18 项,阻塞)。
+
+---
+
+## 11. Tailwind class 冲突
+
+防止 className 模板字面量 BASE/BRANCH 出现多套 size 类,后值覆盖前值导致 UI 实际渲染与设计意图脱节。
+
+```tsx
+// ❌ 冲突:h-4/h-2 + w-1.5/w-2,后值覆盖前值
+<div className={`h-4 w-1.5 ${active ? '' : 'h-2 w-2'}`} />
+
+// ✅ 正确:用 cn() 合并
+<div className={cn('h-4 w-1.5', !active && 'h-2 w-2')} />
+```
+
+**豁免**:行内/上方一行 `// tailwind-class-conflict-allow` / 纯三元 / 纯字符串 / `cn()` 调用。
+
+**守门**:`scripts/check-tailwind-class-conflict.mjs`(pre-commit 第 20 项,阻塞)。
+
+---
+
+## 12. 组件库使用
+
+### 12.1 @ihui/ui-react 组件清单
+
+`packages/ui/src/index.ts` 导出 25+ 组件:
+
+| 分类 | 组件                                                                  |
+| ---- | --------------------------------------------------------------------- |
+| 基础 | Button、Input、Label、Checkbox、Switch                                |
+| 容器 | Card(+ Header/Title/Description/Content/Footer)、Dialog、Sheet        |
+| 导航 | Sidebar(+ SidebarItem/SidebarGroup)、Tabs、TreeSelect                 |
+| 数据 | Table(+ Header/Body/Footer/Head/Row/Cell)、DataTable、Badge、VipBadge |
+| 反馈 | Tooltip、Collapsible、CodeBlock、LogViewer                            |
+| 其他 | Select、Upload、ThemeLogo、Resizable、WebViewFrame、WorkPanel         |
+
+### 12.2 使用示例
+
+```tsx
+import { Button, Card, CardHeader, CardTitle, CardContent } from '@ihui/ui-react'
+
+export function UserCard() {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>用户信息</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <Button variant="default">编辑</Button>
+      </CardContent>
+    </Card>
+  )
+}
+```
+
+---
+
+## 13. 新增页面 / 组件 checklist
+
+新增页面或组件前,逐项确认:
+
+- [ ] 页面 < 250 行,超长拆分组件
+- [ ] 复用 `@ihui/ui-react` 组件,不重复造轮子
+- [ ] 圆角用规范档位(§3),无 `rounded-full`/`9999px`/`50%`
+- [ ] 中文字体 + 图标同行布局自动应用 `--text-vcenter-offset`(§4),非语义元素用 `<CenteredText>`
+- [ ] 无 `<hr>` / `divide-y` / `divide-x` / 单边 border 当分割线(§5)
+- [ ] 无 `mask-image` / `linear-gradient` 渐变遮罩(§6)
+- [ ] 圆角容器内 absolute 子元素用 `top-<radius> bottom-<radius>` 避让(§8)
+- [ ] 输入框描边用 `var(--color-stroke-default)`,无 `hsl(var(--xxx))` 嵌套(§9)
+- [ ] hover 用 subtle 颜色变化,无蓝色发光边框(§2.2)
+- [ ] 用 `<Tooltip>` 替代原生 `title`(§10)
+- [ ] className 模板字面量用 `cn()` 合并,无 BASE/BRANCH size 冲突(§11)
+- [ ] 状态徽章:draft 灰 / published 绿,积分正绿负红(§2.1)
+- [ ] 时间用 `Intl.DateTimeFormat`,头像用 initials(§2.3 / §2.4)
+- [ ] i18n key 已添加(见 [I18N.md §7](./I18N.md))
+- [ ] 涉及 CSS 改动附 `Verified-DOM:` trailer(见 [AGENTS.md §17](../AGENTS.md))
+
+## 7. 主题皮肤(换肤)边界
+
+皮肤(customTheme 色板,如「芭比粉」)只在 `apps/web/app/globals.css` 的
+`html[data-custom-theme='true']` 与 `html.dark[data-custom-theme='true']` 两段里映射;
+新增任何 `--color-*` 容器/描边角色时,必须同时回答"是否随皮肤":
+
+| 族         | 变量                                                                                                                                                              | 随皮肤        |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| 基础面     | background / foreground / card / popover / muted / secondary / accent / sidebar 族 / shell-panel / chrome / screen-canvas / surface-light / glass-bg / muted-soft | ✅            |
+| 品牌主色   | primary / primary-foreground / brand-accent-deep / cta / cta-foreground / link / link-bg / selection / selection-foreground                                       | ✅            |
+| 描边       | 随肤:stroke-subtle/default/strong/selected;全局固定:stroke-inverse/focus/danger(2026-12-18 三层模型 17→7,原 warning/success/info/brand-ai 与 *-soft 淡边档已删,状态容器改浅底色 + 图标/文字色) | 部分          |
+| 容器底     | streamed-container-bg(+hover) / float-indicator-bg / tag-inactive-bg / pinned-tag-bg / track-active-bg                                                            | ✅            |
+| 文字       | text-medium / text-tertiary / muted-foreground                                                                                                                    | ✅            |
+| 语义       | success / warning / danger / destructive / info 全族                                                                                                              | ❌ 语义恒定   |
+| 装饰       | gold / vip / rank-* / brand / brand-* / gradient-* / ai-input-glow-* / model-type-*                                                                               | ❌ 品牌资产   |
+| 遮罩/提示  | scrim / scrim-foreground / notification-bg / warm-bg / toast-*                                                                                                    | ❌ 对比度优先 |
+| 结构透明度 | black-* / white-* 阶 / stroke-inverse / surface-dark 深面                                                                                                         | ❌ 叠层 alpha |
+
+- **高对比 > 皮肤**:`html[data-high-contrast]` 两块必须排在皮肤段**之后**(同特异度后写者胜,
+  顺序即优先级,勿上移);皮肤用户开高对比时描边回中性高对比阶梯。
+- **固定亮档**:粉色皮肤 `applySkinChoice('pink')` 固定 `light`,不跟随系统深色
+  (深色粉板观感发灰黑,用户已否决;需要暗色请增设独立皮肤,不要改跟随语义)。
+- **新增角色三选一**:接进皮肤映射 / 本表"不随"并写理由 / 行内 `skin-surface-exempt: <原因>`。
+
+---
+
+## 14. 官网营销页视觉语言(强制,2026-12-21 李总定规)
+
+适用范围:`apps/web/src/components/marketing/**`、`apps/web/app/(marketing)/**`、`apps/web/app/en/**`、`apps/web/app/(main)/en/**` 与企业官网落地页 `apps/web/app/(main)/enterprise/**` 全部 `.ts/.tsx/.js/.jsx/.css/.scss`。
+
+- **只用语义令牌与品牌黑白语言**:`bg-card`、`text-foreground`、`text-muted-foreground`、`bg-secondary`、`bg-muted`、`border-line-*`、`bg-primary`/`text-primary-foreground`、语义状态色;允许中性/语义渐变(如 `from-card/70 via-transparent to-transparent`)与中性灰阶点阵/蒙版(`#000`/`#fff` 或 `var(--color-line-*)`)。
+- **禁止自创彩色视觉**:① Tailwind 名色调色板(violet/indigo/fuchsia/emerald/blue/amber 等 `50/x00/950` 或无档位,含 `/opacity`、侧边变体与状态/暗色变体);② 任意色值类(`bg-[#7c3aed]`、`from-[rgb(...)]`、`bg-[linear-gradient(...)]`、`bg-[purple]`、彩色 `shadow-[...]`);③ 硬编码颜色(CSS/TSX/SVG 里的非中性 `#hex`、`rgb()/hsl()/oklch()`、CSS 颜色名、彩色内联渐变);④ `blur-2xl/3xl/4xl`、大尺寸 `blur-[≥24px]`、CSS `filter: blur(≥24px)` 极光光晕;⑤ 渐变文字(`bg-clip-text` + `text-transparent`)。中性灰阶 `#000/#fff` 蒙版/阴影、`var(--color-*)` 与语义令牌放行。
+- **高级感来自版式、间距、层次与黑白对比**,不是加色、发光或渐变;卡片/标签沿用 `Card`、`rounded-*` 规范档位与既有 hover 反黑模式。
+- **流程**:"继续优化美化"不等于自由创作授权;视觉风格方向改变前必须先向李总说明方案并获明确同意,改完用真实页面截图请李总确认。既有历史彩色装饰不顺手重写,存量只减不增。
+- **守门(四道独立通道,无放行开关)**:`scripts/check-marketing-visual-language.mjs --staged` 已接入 `scripts/lib/pre-commit-hook.js` 与 `scripts/land-file.mjs`(`--no-guard` 也绕不过);`scripts/object-space-land.mjs` 在造树阶段直调 `--rev --base --only --root`;推送中继 `scripts/lib/push-gate-check.mjs` 在服务端 pre-receive 按 `oldrev..newrev` 复核,`--no-verify` 跳不过;全局 `pushInsteadOf` 同时覆盖 https/http/SSH 地址,直连远端 URL 也会被改写进中继。HEAD 全量基线 `scripts/data/marketing-visual-language-baseline.json`,存量下降后跑 `node scripts/check-marketing-visual-language.mjs --update-baseline` 缩表。规则变更须李总书面确认后,同步改脚本与本文档。
+
+---
+
+## 15. 「工作区」区域定义(术语定死,2026-12-27 李总确认)
+
+全项目(含用户与 AI 对话)说「工作区」,只指**顶部标签栏下方、AI 面板右侧、独立背景色(`bg-shell-panel`)的圆角内容容器**——不含顶部标签栏那一行,也不是 AI 面板。
+
+- **唯一实现**:`apps/web/src/components/layout/MainShell.tsx` 的工作区卡片 = `[data-workspace-card]`(同节点 `role="region"` + `aria-label="工作区"`)。营销路由复用同一卡片标记:`apps/web/app/(marketing)/layout.tsx` 的 `data-workspace-card`。
+- **边界**:左 = AI 面板右缘(6px 间隔);上 = GlobalTopBar/TagsView 标签栏下方;右、下 = 距窗口边各 8px(`pr-2 pb-2`);内部唯一滚动容器 = `<main id="main">`。
+- **封闭画框(2026-12-27)**:卡片同时挂 `isolate` + `[transform:translateZ(0)]`——建立独立层叠上下文,并成为内部 `position: fixed` 的包含块:页面/预览里的 fixed 浮层(分页圆点、弹层、浮窗)一律以卡片为参照,不再按整窗定位而漂出工作区;`z-index` 也只在卡片内比较,压不到卡片外的 AI 面板/标签栏。营销路由卡片同步具备。
+- **易混点(都不是工作区)**:① 左侧「AI 面板」(黑色竖栏,`data-testid="ai-panel-root"`);② AI 面板顶部工作区绑定选择器显示的「空工作区」(`emptyWorkspace`/`addWorkspace`/`clearWorkspace`,指本机文件夹绑定,另一概念)。
+- **开发约定**:布局 / 预览 / 文件 / 漂移 / 层级类需求里说「工作区」一律指本容器;DOM 选择器统一用 `[data-workspace-card]`(已有消费方:`file-viewer-dialog.tsx`、`topbar-workarea-align.spec.ts` 等);新增页面内容必须挂在 `<main id="main">` 内,不得绕开卡片另起容器,或让浮层盖住 AI 面板/标签栏。
+- **防回退锁**:`apps/web/src/components/layout/__tests__/workspace-region-contract.test.ts` 钉死 `[data-workspace-card]` 唯一且带 `role="region"` + `aria-label="工作区"`,并钉住本节词条。
+- **卡内 `fixed` 浮层写法(2026-12-28 根治清单,开发必看)**:卡片封闭画框后,卡内 `position: fixed` 的包含块是卡片、层级只在卡内比较——
+  - 坐标/尺寸一律按卡片算:禁止把鼠标视口坐标 `clientX/clientY` 直接当局部坐标,禁止再叠 `left: var(--work-area-left)` 等视口偏移(盈亏剧场模式已因此回移被裁);
+  - 右键菜单类浮层统一用 `apps/web/src/lib/workspace-fixed-layer.ts` 的 `clampWorkspaceFixedPos(x, y, 宽, 高)`(IDE 文件/文件树/变更列表/编辑器标签/终端五处已接);
+  - 画布点击换算(内嵌 CDP 浏览器)统一用 `apps/web/src/lib/browser-canvas-coords.ts` 的 `clientToBrowserDeviceCoords`(先减画布左上角,再按画布内部分辨率与 `object-cover` 裁剪换算);
+  - 需要覆盖整窗的浮层一律 portal 到 `document.body`(Radix 弹窗/图表预览/Office 批注气泡/PortalPanel/PPT 放映/聊天侧右键菜单等);留在卡内的弹层用 `absolute inset-0` 或按卡片收敛(如模板弹窗 `min(720px, calc(100% - 32px))`、图片查看器 `max-w-[min(90vw,100%)] max-h-[min(90vh,100%)]`);
+  - 卡内提示条统一用 `FloatingBanner` 的 `anchor="workspace"`(`left:0 + right:0` 在卡片内居中);卡片内不得吃 `--topbar-tags-right`/`--work-area-left` 等视口 left 变量——否则右移一个卡片原点被裁(草稿预览条已按此修,契约锁⑭);
+  - 远程控制页的体检面板(`RemoteTuneupPanel`)/常用命令面板(`RemoteCommandsPanel`)属工作区浮层:统一用 `apps/web/src/lib/workspace-fixed-layer.ts` 的 `workspacePortalHost()` portal 进 `[data-workspace-card]`,遮罩 `z-sticky`、面板 `z-overlay`,宽度上限 `max-w-[calc(100%-3rem)]` 按卡片收敛,不再挂 `document.body` 写 `z-40/z-50` + 视口高度(契约锁⑯);
+  - 多栏工作台(如设计页 220 / 280 / 画布 / 280 四栏)的固定栏必须可收缩(`flex: 0 1 …` + `minWidth` 下限),行容器 `overflowX: auto` 兜底——1280 视口下工作区仅 806px 宽,固定四栏会把画布挤到 16px、右栏超出 42px 把 `main` 撑出横向滚动(契约锁⑮);
+  - 远程控制旋转兜底态:根节点尺寸按卡片高/宽互换(`rotateBox`),触控与本地光标反解按卡片原点、root 未旋转高=卡片宽换算;
+  - 层级:卡内普通浮层 ≤ `z-sticky`(990);工作区文件预览 = `z-overlay`(1000, `absolute inset-0` 且 portal 进卡片);站内弹窗 `z-modal`(2000)只在卡内;全局层(通知/强更/AI 光标)挂 body;
+  - 停靠浏览器/内容区加载罩几何与卡片同参:`ml-[var(--topbar-content-left)] mr-2 mb-2` + `rounded-xl`;
+  - 契约锁 `workspace-region-contract.test.ts` 共 16 条(封闭画框、层级令牌、停靠与加载罩几何、坐标工具、CDP 坐标、远程旋转、模板弹窗、图片查看器、盈亏剧场无 `--work-area-left`、提示条锚定、设计页四栏、远程浮层入卡),改动相关代码后必跑。
+- **桌面壳四区位置速查(看图认区,防再认错)**:
+
+  | 区域 | 位置 | 唯一锚点 |
+  | --- | --- | --- |
+  | 导航栏 | 最左窄条图标列 | `main-sidebar` |
+  | AI 面板(黑色竖栏) | 导航栏右侧,顶部标题显示「空工作区」的那块 | `[data-testid="ai-panel-root"]` |
+  | 顶部标签栏 | 工作区上方独立一行(搜索 / ＋ / 页签 / 窗口按钮) | `[data-global-topbar]` / TagsView |
+  | **工作区** | **标签栏下方、AI 面板右侧、独立背景色圆角容器** | **`[data-workspace-card]`(aria-label="工作区")** |
+
+---
+
+## 相关文档
+
+- [AGENTS.md §4 前端 UI 约束](../AGENTS.md) — 强制规则原文(圆角守门 / 中文字体对齐 / 禁止分割线 / 禁止渐变遮罩 / 圆角避让)
+- [GATEKEEPERS.md](./GATEKEEPERS.md) — UI 守门(第 11/17/18/20 项)详解
+- [architecture.md §4 前端架构](./architecture.md) — 路由组织 / API 调用 / i18n / 登录弹窗视觉规范
+- [I18N.md](./I18N.md) — 前端 i18n 使用
+- [PACKAGES.md](./PACKAGES.md) — `@ihui/ui-react` / `@ihui/ui-native` 组件库
+
+<!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

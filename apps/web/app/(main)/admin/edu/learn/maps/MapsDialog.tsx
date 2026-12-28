@@ -1,0 +1,123 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+import * as React from 'react'
+import { useTranslations } from 'next-intl'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  Label,
+  Select,
+  SelectTrigger,
+  SelectContent,
+  SelectItem,
+  SelectValue,
+  Textarea,
+} from '@ihui/ui-react'
+import { selectClass, textareaClass } from '@/lib/edu'
+import type { MForm, Map } from './types'
+import { FormDialogFooter } from '@/components/common/form-dialog-footer'
+
+interface Props {
+  open: boolean
+  editing: Map | null
+  form: MForm
+  setForm: React.Dispatch<React.SetStateAction<MForm>>
+  err: string | null
+  savePending: boolean
+  onSubmit: (e: React.FormEvent) => void
+  onClose: () => void
+}
+
+export function MapsDialog({
+  open,
+  editing,
+  form,
+  setForm,
+  err,
+  savePending,
+  onSubmit,
+  onClose,
+}: Props) {
+  const t = useTranslations('admin.edu.learn.maps')
+  return (
+    <Dialog open={open} onOpenChange={(o) => (o ? null : onClose())}>
+      <DialogContent>
+        <form onSubmit={onSubmit} className="space-y-4">
+          <DialogHeader>
+            <DialogTitle>{editing ? t('editTitle') : t('createTitle')}</DialogTitle>
+          </DialogHeader>
+          {err && <div className="form-error">{err}</div>}
+          <div className="space-y-2">
+            <Label htmlFor="m-title">{t('fieldTitle')}</Label>
+            <Input
+              id="m-title"
+              maxLength={200}
+              value={form.title}
+              onChange={(e) => setForm({ ...form, title: e.target.value })}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="m-desc">{t('fieldDescription')}</Label>
+            <Textarea
+              id="m-desc"
+              className={textareaClass}
+              rows={3}
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="m-cover">{t('fieldCover')}</Label>
+            <Input
+              id="m-cover"
+              maxLength={500}
+              value={form.cover}
+              onChange={(e) => setForm({ ...form, cover: e.target.value })}
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-2">
+              <Label htmlFor="m-sort">{t('fieldSort')}</Label>
+              <Input
+                id="m-sort"
+                type="number"
+                min="0"
+                step={1}
+                value={form.sort}
+                onChange={(e) => setForm({ ...form, sort: e.target.value })}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="m-published">{t('fieldPublished')}</Label>
+              <Select
+                value={String(form.isPublished)}
+                onValueChange={(v) => setForm({ ...form, isPublished: v === 'true' })}
+              >
+                <SelectTrigger className={selectClass} id="m-published">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="false">{t('statusDraft')}</SelectItem>
+                  <SelectItem value="true">{t('statusPublished')}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <FormDialogFooter
+            pending={savePending}
+            onCancel={onClose}
+            cancelLabel={t('cancel')}
+            submitLabel={t('save')}
+          />
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}

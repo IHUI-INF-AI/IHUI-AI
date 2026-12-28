@@ -1,0 +1,113 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import * as React from 'react'
+import Link from 'next/link'
+import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
+import { GraduationCap, ArrowRight } from 'lucide-react'
+
+import { apiOrThrow } from '@/lib/api'
+import { Loading, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
+import { Avatar } from '@/components/data/Avatar'
+import { Empty } from '@/components/common'
+import { FeaturePageShell } from '@/components/layout'
+
+interface Lecturer {
+  id: string
+  name: string
+  avatar: string | null
+  title: string | null
+  intro: string | null
+  sort: number
+  status: number
+}
+interface LecturersResp {
+  list: Lecturer[]
+}
+
+export default function LecturersPage() {
+  const t = useTranslations('lecturer')
+  const [search, setSearch] = React.useState('')
+
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['lecturers'],
+    queryFn: () => apiOrThrow<LecturersResp>('/api/live/lecturers').then((d) => d.list ?? []),
+  })
+
+  const list = data ?? []
+  const kw = search.trim().toLowerCase()
+  const filtered = kw
+    ? list.filter((l) =>
+        [l.name, l.title, l.intro].filter(Boolean).join(' ').toLowerCase().includes(kw),
+      )
+    : list
+
+  return (
+    // 2026-11-16 接入统一子功能页外壳:BackButton + 手写 header 收编为页头卡,
+    // 自动带上「教育」返回 chip(取 eduHub.title,与域入口页大标题恒等)。
+    <FeaturePageShell
+      title={t('title')}
+      description={t('subtitle')}
+      icon={GraduationCap}
+      domain="edu"
+    >
+      <SearchInput
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        placeholder={t('search')}
+        aria-label={t('search')}
+        wrapperClassName="w-full max-w-xs"
+      />
+
+      {isLoading ? (
+        <div className="empty-state-center">
+          <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
+          {t('loading')}
+        </div>
+      ) : error ? (
+        <div className="rounded-lg bg-destructive/10 p-3 text-body text-destructive">
+          {toUserFriendlyMessage(error)}
+        </div>
+      ) : filtered.length === 0 ? (
+        <Empty icon={GraduationCap} title={t('empty')} />
+      ) : (
+        <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
+          {filtered.map((l) => (
+            <Link key={l.id} href={`/lecturers/${l.id}`} className="group block">
+              <Card className="h-full transition-colors hover:bg-accent">
+                <CardHeader className="flex flex-row items-center gap-3 p-3 pb-2">
+                  <Avatar
+                    src={l.avatar ?? undefined}
+                    name={l.name}
+                    size="lg"
+                    className="h-12 w-12 text-base"
+                  />
+                  <div className="min-w-0">
+                    <CardTitle className="break-words text-base">{l.name}</CardTitle>
+                    {l.title ? (
+                      <p className="break-words text-label text-muted-foreground">{l.title}</p>
+                    ) : null}
+                  </div>
+                </CardHeader>
+                <CardContent className="min-[640px]:p-3 space-y-3 p-3 pt-0">
+                  <p className="text-body text-muted-foreground">{l.intro ?? ''}</p>
+                  <span className="inline-flex items-center gap-1 text-label text-primary transition-colors group-hover:underline">
+                    {t('viewDetail')}
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </span>
+                </CardContent>
+              </Card>
+            </Link>
+          ))}
+        </div>
+      )}
+    </FeaturePageShell>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

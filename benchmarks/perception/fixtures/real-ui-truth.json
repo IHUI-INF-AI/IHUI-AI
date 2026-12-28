@@ -1,0 +1,55 @@
+{
+  "generatedAt": "2026-12-03",
+  "note": "真实界面截图（仓库内既有取证件，非合成）。真值由人逐张读像素抄录，不是模型自评；单标注人，无第二人仲裁，属上限读数。路径相对仓库根。",
+  "images": [
+    {
+      "file": "docs/benchmark-evidence/2026-12/desktop-browser-ai-selftest-2026-12-01.png",
+      "kind": "desktop-selftest",
+      "questions": [
+        { "q": "搜索框里输入的文字是什么？", "answer": "智汇AI自检-20261130" },
+        { "q": "页面顶部的大标题写的是什么？", "answer": "IHUI Desktop Browser Selftest" }
+      ]
+    },
+    {
+      "file": "docs/benchmark-evidence/2026-12/desktop-browser-ai-manual-2026-12-01.png",
+      "kind": "desktop-home",
+      "questions": [
+        { "q": "“Star on GitHub”按钮上显示的数字是多少？", "answer": "32" },
+        { "q": "页面中部横幅里写的 API 数量是多少？", "answer": "1029" },
+        { "q": "早鸟价是多少钱一年？", "answer": "6000" }
+      ]
+    },
+    {
+      "file": "docs/benchmark-evidence/2026-12/desktop-browser-ai-mcp-2026-12-01.png",
+      "kind": "desktop-mcp-panel",
+      "questions": [
+        { "q": "右侧面板第一张卡片上的入口名称是什么？", "answer": "ihui-miniapp" },
+        { "q": "右侧面板左侧竖排第一个标签是什么？", "answer": "小程序" }
+      ]
+    },
+    {
+      "file": "docs/benchmark-evidence/2026-12/desktop-browser-ai-permanent-install-2026-12-01.png",
+      "kind": "desktop-example-domain",
+      "questions": [
+        { "q": "地址栏里的网址是什么？", "answer": "https://example.com/" }
+      ]
+    },
+    {
+      "file": "docs/engineering/visual-signoff/shots/rn/agents-20261130.png",
+      "kind": "rn-agents",
+      "questions": [
+        { "q": "页面上显示的剩余智汇值是多少？", "answer": "893" },
+        { "q": "AI 助手叫什么名字？", "answer": "小方" },
+        { "q": "底部导航栏第一个标签是什么？", "answer": "AI应用商店" }
+      ]
+    },
+    {
+      "file": "docs/engineering/visual-signoff/shots/rn/settings-20261130.png",
+      "kind": "rn-settings",
+      "questions": [
+        { "q": "“智汇值”那一栏显示的数字是多少？", "answer": "20015" },
+        { "q": "实名认证后面的状态文字是什么？", "answer": "审核中" }
+      ]
+    }
+  ]
+}

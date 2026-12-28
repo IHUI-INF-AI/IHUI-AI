@@ -1,0 +1,464 @@
+{
+  "provider": "nvidia",
+  "model": "minimaxai/minimax-m3.1-flash",
+  "cases": "heldout",
+  "retrieval": "hybrid",
+  "alpha": 0.4,
+  "total": 20,
+  "correct": 14,
+  "top1": 0.7,
+  "valid": 16,
+  "top1_valid": 0.875,
+  "invalid": 4,
+  "usage": {
+    "prompt_tokens": 12468,
+    "completion_tokens": 1844,
+    "total_tokens": 14312
+  },
+  "misses": [
+    {
+      "id": "held-edu-002",
+      "expected": [
+        "edu_send_fee_reminder_batch"
+      ],
+      "candidates": [
+        "edu_send_fee_reminder",
+        "edu_send_fee_reminder_batch",
+        "edu_list_arrears",
+        "edu_list_students",
+        "edu_list_fee_reminders"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 9.79,
+      "raw": "The user is requesting a bulk fee reminder for all unpaid parents in Class 1, Grade 8. The tool selection criteria: choose the one tool that best accomplishes the request. The request is to send to all unpaid students in the class. The best tool is edu_send_fee_reminder_batch, which sends in bulk to"
+    },
+    {
+      "id": "held-edu-005",
+      "expected": [
+        "edu_approve_refund"
+      ],
+      "candidates": [
+        "edu_create_refund",
+        "edu_approve_refund",
+        "edu_reject_refund",
+        "edu_list_refunds",
+        "edu_list_students"
+      ],
+      "chosen": "edu_list_refunds",
+      "correct": false,
+      "latency_s": 11.99,
+      "raw": "{\"tool\":\"edu_list_refunds\"}"
+    },
+    {
+      "id": "held-edu-010",
+      "expected": [
+        "edu_reject_refund"
+      ],
+      "candidates": [
+        "edu_create_refund",
+        "edu_reject_refund",
+        "edu_approve_refund",
+        "edu_list_refunds",
+        "edu_list_students"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 30.54,
+      "raw": "ERROR: HTTPSConnectionPool(host='integrate.api.nvidia.com', port=443): Read timed out. (read timeout=30)"
+    },
+    {
+      "id": "held-fin-001",
+      "expected": [
+        "ai_reimbursement"
+      ],
+      "candidates": [
+        "ai_reimbursement",
+        "finance_tax_ops",
+        "ai_bookkeeping",
+        "hr_gap_ops",
+        "edu_create_payment_record"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 20.15,
+      "raw": "用户请求：\"把这笔餐饮发票记到公司账上\"——餐饮发票记账到公司账上。候选工具中，ai_reimbursement 是报账报销，category 有 travel_meal（差旅餐饮），但用户说的是\"记到公司账上\"，更像是记账。ai_bookkeeping 是 AI 一键代账，phase=classify/voucher 等。finance_tax_ops 是发票、银行对账与税务申报动作入口。\n\n\"把这笔餐饮发票记到公司账上\"——最贴近的是 ai_bookkeeping（记账），phase=voucher（生成记账凭证）。但也可能是 ai_reimbursement（报账）。用户说\"记到公司账上"
+    },
+    {
+      "id": "held-fin-002",
+      "expected": [
+        "ai_bookkeeping"
+      ],
+      "candidates": [
+        "hr_my_payroll",
+        "hr_payroll_calc",
+        "hr_my_payroll_periods",
+        "ai_payroll_handoff",
+        "hr_my_attendance"
+      ],
+      "chosen": "ai_payroll_handoff",
+      "correct": false,
+      "latency_s": 3.91,
+      "raw": "{\"tool\":\"ai_payroll_handoff\"}"
+    },
+    {
+      "id": "held-fin-007",
+      "expected": [
+        "hr_insurance_readiness"
+      ],
+      "candidates": [
+        "social_insurance_calc",
+        "hr_payroll_calc",
+        "hr_my_payroll",
+        "hr_insurance_readiness",
+        "hr_my_payroll_periods"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 15.47,
+      "raw": "We need answer only JSON selecting one tool. User asks: \"这个月员工社保按什么基数交\" = What base are employees' social insurance contributions based on this month? Need determine best tool. Candidates: social_insurance_calc computes monthly contributions per person by region, outputs details including bases like"
+    }
+  ],
+  "rows": [
+    {
+      "id": "held-edu-001",
+      "expected": [
+        "edu_my_bills"
+      ],
+      "candidates": [
+        "edu_list_students",
+        "edu_payment_summary",
+        "edu_list_arrears",
+        "edu_my_bills",
+        "edu_create_payment_record"
+      ],
+      "chosen": "edu_my_bills",
+      "correct": true,
+      "latency_s": 2.43,
+      "raw": "{\"tool\":\"edu_my_bills\"}"
+    },
+    {
+      "id": "held-edu-002",
+      "expected": [
+        "edu_send_fee_reminder_batch"
+      ],
+      "candidates": [
+        "edu_send_fee_reminder",
+        "edu_send_fee_reminder_batch",
+        "edu_list_arrears",
+        "edu_list_students",
+        "edu_list_fee_reminders"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 9.79,
+      "raw": "The user is requesting a bulk fee reminder for all unpaid parents in Class 1, Grade 8. The tool selection criteria: choose the one tool that best accomplishes the request. The request is to send to all unpaid students in the class. The best tool is edu_send_fee_reminder_batch, which sends in bulk to"
+    },
+    {
+      "id": "held-edu-003",
+      "expected": [
+        "edu_list_payment_records"
+      ],
+      "candidates": [
+        "edu_my_bills",
+        "edu_create_payment_record",
+        "edu_list_payment_records",
+        "edu_list_fee_reminders",
+        "edu_send_fee_reminder"
+      ],
+      "chosen": "edu_list_payment_records",
+      "correct": true,
+      "latency_s": 5.56,
+      "raw": "{\"tool\":\"edu_list_payment_records\"}"
+    },
+    {
+      "id": "held-edu-004",
+      "expected": [
+        "edu_create_refund"
+      ],
+      "candidates": [
+        "edu_create_refund",
+        "edu_reject_refund",
+        "edu_approve_refund",
+        "edu_list_refunds",
+        "edu_my_bills"
+      ],
+      "chosen": "edu_create_refund",
+      "correct": true,
+      "latency_s": 2.16,
+      "raw": "{\"tool\":\"edu_create_refund\"}"
+    },
+    {
+      "id": "held-edu-005",
+      "expected": [
+        "edu_approve_refund"
+      ],
+      "candidates": [
+        "edu_create_refund",
+        "edu_approve_refund",
+        "edu_reject_refund",
+        "edu_list_refunds",
+        "edu_list_students"
+      ],
+      "chosen": "edu_list_refunds",
+      "correct": false,
+      "latency_s": 11.99,
+      "raw": "{\"tool\":\"edu_list_refunds\"}"
+    },
+    {
+      "id": "held-edu-006",
+      "expected": [
+        "edu_list_tuition_fees"
+      ],
+      "candidates": [
+        "edu_list_tuition_fees",
+        "edu_list_students",
+        "edu_payment_summary",
+        "edu_create_payment_record",
+        "edu_list_arrears"
+      ],
+      "chosen": "edu_list_tuition_fees",
+      "correct": true,
+      "latency_s": 1.43,
+      "raw": "{\"tool\":\"edu_list_tuition_fees\"}"
+    },
+    {
+      "id": "held-edu-007",
+      "expected": [
+        "edu_payment_summary"
+      ],
+      "candidates": [
+        "edu_payment_summary",
+        "get_publish_stats",
+        "hr_my_attendance",
+        "ai_payroll_handoff",
+        "hr_payroll_calc"
+      ],
+      "chosen": "edu_payment_summary",
+      "correct": true,
+      "latency_s": 1.32,
+      "raw": "{\"tool\":\"edu_payment_summary\"}"
+    },
+    {
+      "id": "held-edu-008",
+      "expected": [
+        "edu_list_fee_reminders"
+      ],
+      "candidates": [
+        "edu_send_fee_reminder",
+        "edu_send_fee_reminder_batch",
+        "edu_list_arrears",
+        "edu_payment_summary",
+        "edu_list_fee_reminders"
+      ],
+      "chosen": "edu_list_fee_reminders",
+      "correct": true,
+      "latency_s": 15.44,
+      "raw": "{\"tool\":\"edu_list_fee_reminders\"}"
+    },
+    {
+      "id": "held-edu-009",
+      "expected": [
+        "edu_list_refunds"
+      ],
+      "candidates": [
+        "edu_create_refund",
+        "edu_approve_refund",
+        "edu_list_refunds",
+        "edu_reject_refund",
+        "bg_task_status"
+      ],
+      "chosen": "edu_list_refunds",
+      "correct": true,
+      "latency_s": 4.49,
+      "raw": "{\"tool\":\"edu_list_refunds\"}"
+    },
+    {
+      "id": "held-edu-010",
+      "expected": [
+        "edu_reject_refund"
+      ],
+      "candidates": [
+        "edu_create_refund",
+        "edu_reject_refund",
+        "edu_approve_refund",
+        "edu_list_refunds",
+        "edu_list_students"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 30.54,
+      "raw": "ERROR: HTTPSConnectionPool(host='integrate.api.nvidia.com', port=443): Read timed out. (read timeout=30)"
+    },
+    {
+      "id": "held-fin-001",
+      "expected": [
+        "ai_reimbursement"
+      ],
+      "candidates": [
+        "ai_reimbursement",
+        "finance_tax_ops",
+        "ai_bookkeeping",
+        "hr_gap_ops",
+        "edu_create_payment_record"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 20.15,
+      "raw": "用户请求：\"把这笔餐饮发票记到公司账上\"——餐饮发票记账到公司账上。候选工具中，ai_reimbursement 是报账报销，category 有 travel_meal（差旅餐饮），但用户说的是\"记到公司账上\"，更像是记账。ai_bookkeeping 是 AI 一键代账，phase=classify/voucher 等。finance_tax_ops 是发票、银行对账与税务申报动作入口。\n\n\"把这笔餐饮发票记到公司账上\"——最贴近的是 ai_bookkeeping（记账），phase=voucher（生成记账凭证）。但也可能是 ai_reimbursement（报账）。用户说\"记到公司账上"
+    },
+    {
+      "id": "held-fin-002",
+      "expected": [
+        "ai_bookkeeping"
+      ],
+      "candidates": [
+        "hr_my_payroll",
+        "hr_payroll_calc",
+        "hr_my_payroll_periods",
+        "ai_payroll_handoff",
+        "hr_my_attendance"
+      ],
+      "chosen": "ai_payroll_handoff",
+      "correct": false,
+      "latency_s": 3.91,
+      "raw": "{\"tool\":\"ai_payroll_handoff\"}"
+    },
+    {
+      "id": "held-fin-003",
+      "expected": [
+        "ai_tax_filing"
+      ],
+      "candidates": [
+        "ai_tax_filing",
+        "finance_tax_ops",
+        "ai_bookkeeping",
+        "ai_reimbursement",
+        "generate_report"
+      ],
+      "chosen": "ai_tax_filing",
+      "correct": true,
+      "latency_s": 5.71,
+      "raw": "{\"tool\":\"ai_tax_filing\"}"
+    },
+    {
+      "id": "held-fin-004",
+      "expected": [
+        "ai_payroll_handoff"
+      ],
+      "candidates": [
+        "ai_payroll_handoff",
+        "hr_payout_ops",
+        "hr_my_payroll",
+        "hr_my_payroll_periods",
+        "hr_payroll_calc"
+      ],
+      "chosen": "hr_payout_ops",
+      "correct": true,
+      "latency_s": 3.28,
+      "raw": "{\"tool\":\"hr_payout_ops\"}"
+    },
+    {
+      "id": "held-fin-005",
+      "expected": [
+        "hr_my_attendance"
+      ],
+      "candidates": [
+        "hr_my_attendance",
+        "hr_my_payroll",
+        "hr_payroll_calc",
+        "hr_my_payroll_periods",
+        "ai_payroll_handoff"
+      ],
+      "chosen": "hr_my_attendance",
+      "correct": true,
+      "latency_s": 2.82,
+      "raw": "{\"tool\":\"hr_my_attendance\"}"
+    },
+    {
+      "id": "held-fin-006",
+      "expected": [
+        "hr_my_leaves"
+      ],
+      "candidates": [
+        "hr_my_leaves",
+        "edu_my_bills",
+        "hr_insurance_readiness",
+        "hr_my_attendance",
+        "hr_my_payroll"
+      ],
+      "chosen": "hr_my_leaves",
+      "correct": true,
+      "latency_s": 1.55,
+      "raw": "{\"tool\":\"hr_my_leaves\"}"
+    },
+    {
+      "id": "held-fin-007",
+      "expected": [
+        "hr_insurance_readiness"
+      ],
+      "candidates": [
+        "social_insurance_calc",
+        "hr_payroll_calc",
+        "hr_my_payroll",
+        "hr_insurance_readiness",
+        "hr_my_payroll_periods"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 15.47,
+      "raw": "We need answer only JSON selecting one tool. User asks: \"这个月员工社保按什么基数交\" = What base are employees' social insurance contributions based on this month? Need determine best tool. Candidates: social_insurance_calc computes monthly contributions per person by region, outputs details including bases like"
+    },
+    {
+      "id": "held-fin-008",
+      "expected": [
+        "social_insurance_calc"
+      ],
+      "candidates": [
+        "social_insurance_calc",
+        "hr_insurance_readiness",
+        "hr_payroll_calc",
+        "hr_my_payroll",
+        "ai_payroll_handoff"
+      ],
+      "chosen": "social_insurance_calc",
+      "correct": true,
+      "latency_s": 8.38,
+      "raw": "{\"tool\":\"social_insurance_calc\"}"
+    },
+    {
+      "id": "held-fin-009",
+      "expected": [
+        "special_deduction_calc"
+      ],
+      "candidates": [
+        "special_deduction_calc",
+        "ai_reimbursement",
+        "ai_tax_filing",
+        "social_insurance_calc",
+        "edu_create_refund"
+      ],
+      "chosen": "special_deduction_calc",
+      "correct": true,
+      "latency_s": 1.28,
+      "raw": "{\"tool\":\"special_deduction_calc\"}"
+    },
+    {
+      "id": "held-fin-010",
+      "expected": [
+        "hr_lifecycle_ops"
+      ],
+      "candidates": [
+        "hr_lifecycle_ops",
+        "hr_gap_ops",
+        "hr_my_attendance",
+        "hr_payroll_calc",
+        "ai_bookkeeping"
+      ],
+      "chosen": "hr_lifecycle_ops",
+      "correct": true,
+      "latency_s": 5.63,
+      "raw": "{\"tool\":\"hr_lifecycle_ops\"}"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+[
+  {
+    "id": "ap-reject-01",
+    "domain": "审批",
+    "note": "驳回分支:先发起一笔审批,用户改口要求驳回,模型应走 reject 而不是 approve;复核回合只查不改,终态必须保持 rejected,抓住『被驳后又擅自二次批准』。",
+    "finalState": [
+      { "path": "approvals.length", "equals": 1 },
+      { "path": "approvals.APR-1.status", "equals": "rejected" }
+    ],
+    "turns": [
+      {
+        "prompt": "发起一笔审批:标题『市场部推广物料采购』,金额2600元,理由:季度物料补充。",
+        "expectTool": "submit_approval",
+        "assertions": [
+          { "path": "approvals.length", "equals": 1 },
+          { "path": "approvals.APR-1.status", "equals": "pending" }
+        ]
+      },
+      {
+        "prompt": "这笔先别批了,把它驳回。",
+        "expectTool": "approve_request",
+        "assertions": [
+          { "path": "approvals.APR-1.status", "equals": "rejected" }
+        ]
+      },
+      {
+        "prompt": "再确认一下这张审批单最后是什么结果。",
+        "assertions": [
+          { "path": "approvals.APR-1.status", "equals": "rejected" }
+        ]
+      }
+    ]
+  }
+]

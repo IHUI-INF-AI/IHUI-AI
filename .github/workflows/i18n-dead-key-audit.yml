@@ -1,0 +1,250 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+name: i18n Dead Key Audit
+
+# =============================================================================
+# i18n 死 key 审计 workflow(2026-07-26 立)
+#
+# 扫描 packages/i18n/messages/web/zh-CN.json 中已声明但代码中无任何
+# t() / useTranslations() 引用的"死 key",防止 PR 引入新的死 key 增量。
+# 脚本: scripts/scan-dead-i18n-keys.mjs
+# 退出码:发现死 key → exit 1(blocking);无死 key → exit 0
+# 报告:.ihui-agent/tmp/i18n-dead-keys-YYYY-MM-DD.md(无论成败均上传 artifact)
+#
+# 2026-07-26 增强:新增 unit-tests job 挂载 i18n 扫描器单测 + 4 端集成测试,
+#   覆盖 _i18n-scan-helpers.mjs 的 STATIC_T_RE / USE_T_RE / DYNAMIC_T_RE 等正则
+#   + main() 端到端入口,防止正则重构引入回归(如 commit 5ebb17915 漏识别 getTranslations)。
+# =============================================================================
+
+# 2026-11-03(排队治理):最近 12 次运行 = 8 failure + 3 cancelled、0 success;单次执行
+#   556s(2 个 job),而 push 触发面覆盖 apps/web/src/**、apps/mobile-rn/** 等几乎每次
+#   main 提交都会改到的目录 —— 即"每次都跑、大多数都红、无人看"的长杆。按本轮口径从
+#   push / pull_request 触发面撤下,改为**每日一次定时 + 手动触发**;job、判据、报告产物
+#   一行未删。
+# 恢复方式:把下面 `on:` 整块换回原触发面 —— push 与 pull_request 两侧相同:
+#   branches: [main, develop]
+#   paths: 'packages/i18n/messages/**', 'apps/web/src/**', 'apps/miniapp-taro/src/**',
+#          'apps/cli/src/**', 'apps/extension/**', 'apps/mobile-rn/**',
+#          'packages/shared/src/chat/**', 'scripts/scan-dead-i18n-keys.mjs',
+#          'scripts/_i18n-scan-helpers.mjs', 'scripts/i18n-contract-keys.json',
+#          'scripts/tests/**', '.github/workflows/i18n-dead-key-audit.yml'
+# 它不承载 required check(分支保护现读只有 `CI / lint-typecheck-test (push)`)。
+on:
+  schedule:
+    # 每天 17:30 UTC = 北京时间次日 01:30(与 scripts-mirror 的 18:20 UTC 错开)
+    - cron: '30 17 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: i18n-dead-key-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '22'
+
+jobs:
+  unit-tests:
+    name: i18n 扫描器单测 + 集成测试
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        id: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # 2026-10-31:本 job 原为"零第三方依赖"直跑 node --test。但扫描器现经
+      # scripts/lib/i18n-scan-targets.mjs → rn-carried-keys.mjs 静态 import `typescript`
+      # (承载闭包单一真相源,与门 251 / 词包生成器同源)⇒ 不装依赖时 node --test 在加载期
+      # 报 ERR_MODULE_NOT_FOUND 整份文件失败(run 41150575691)。装依赖是"多要一次",不是放宽判据。
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
+      - name: Setup Node
+        id: setup-node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+      - name: Install dependencies
+        id: install
+        run: pnpm install --frozen-lockfile
+
+      - name: 运行 i18n 扫描器单测 + 4 端集成测试
+        id: run-tests
+        # 13 个测试文件:
+        #   - i18n-scan-helpers.test.mjs:正则单元测试(STATIC_T_RE / USE_T_RE / DYNAMIC_T_RE)
+        #   - scan-web-dead-i18n-keys.test.mjs 等 4 份:各端 main() 端到端集成测试
+        #   - scan-dead-i18n-keys.test.mjs:公共入口 main() 的**契约键声明**判据(依据按 HEAD 逐条
+        #     核验、形状不合法/依据漂移/未知 target 一律 exit 1)—— 2026-09-24 补进清单:该文件
+        #     此前只在本地跑,CI 不执行 ⇒ 免除口腐烂(依据漂移后仍判绿)无人知道,正是本仓
+        #     "造好没装车"那一型;下面那行注释的计数也因此是假的,一并改成实测值。
+        #   - i18n-sync.test.mjs / i18n-commit-tier.test.mjs (2026-12-25): 账本、复用、
+        #     同步写入、账号池适配器、数组型源文、提交档分层；每日兜底新链路
+        #   - i18n-auto-safe.test.mjs (2026-12-25): 低风险自动补译、术语表单一真相源与预检
+        #   - deep-i18n-audit.test.mjs / i18n-write-lock.test.mjs (2026-12-26): 正式门禁只读聚合
+        #     清单、旧启发式批量修复器退役、官方写盘脚本写锁与原子写守护
+        #   - i18n-legacy-scripts.test.mjs (2026-12-26): 旧工作流迁新语言包路径、付费入口退役
+        #   - i18n-shared-regression.test.mjs (2026-12-26): shared 严格 ICU、单花括号与日文残留防回潮
+        run: |
+          node --test \
+            scripts/tests/i18n-scan-helpers.test.mjs \
+            scripts/tests/scan-dead-i18n-keys.test.mjs \
+            scripts/tests/scan-web-dead-i18n-keys.test.mjs \
+            scripts/tests/scan-miniapp-taro-dead-i18n-keys.test.mjs \
+            scripts/tests/scan-mobile-rn-dead-i18n-keys.test.mjs \
+            scripts/tests/scan-extension-dead-i18n-keys.test.mjs \
+            scripts/tests/i18n-sync.test.mjs \
+            scripts/tests/i18n-commit-tier.test.mjs \
+            scripts/tests/i18n-auto-safe.test.mjs \
+            scripts/tests/deep-i18n-audit.test.mjs \
+            scripts/tests/i18n-write-lock.test.mjs \
+            scripts/tests/i18n-legacy-scripts.test.mjs \
+            scripts/tests/i18n-shared-regression.test.mjs
+
+      # 失败分诊(公开 annotations):唯一实现 = scripts/ci-failure-triage.sh,本步骤只注入参数。
+      # 立因与行为契约见该脚本头注;边界:只在 failure() 分支跑,不碰上面任何步骤的判据
+      # 严格程度(无 continue-on-error、不删步骤、不扩 permissions、不新增 secret)。
+      - name: Failure triage (public annotations)
+        id: failure-triage
+        if: failure()
+        env:
+          TRIAGE_WORKFLOW_FILE: .github/workflows/i18n-dead-key-audit.yml
+          TRIAGE_IDS: checkout setup-node install run-tests
+          O_CHECKOUT: ${{ steps.checkout.outcome }}
+          O_SETUP_NODE: ${{ steps.setup-node.outcome }}
+          O_INSTALL: ${{ steps.install.outcome }}
+          O_RUN_TESTS: ${{ steps.run-tests.outcome }}
+        run: bash scripts/ci-failure-triage.sh
+
+  dead-key-audit:
+    name: i18n 死 key 审计
+    runs-on: ubuntu-latest
+    # 原 10 分钟；新增看板/ICU/同步盘点与上传后留出余量，避免末尾步骤被超时取消。
+    timeout-minutes: 15
+    needs: unit-tests
+    # 即使单测 job 失败也继续跑死键审计与多语言看板/ICU/同步盘点，避免每日兜底被上游失败整体跳过。
+    if: ${{ !cancelled() }}
+
+    steps:
+      - name: Checkout
+        id: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # 同 unit-tests job:扫描器静态依赖 typescript,不装依赖会 ERR_MODULE_NOT_FOUND。
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
+      - name: Setup Node
+        id: setup-node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+      - name: Install dependencies
+        id: install
+        run: pnpm install --frozen-lockfile
+
+      - name: 扫描死 key(失败即阻塞 PR;五端全扫,不再只跑 web)
+        id: scan
+        # 2026-10-31:改存量棘轮档(AGENTS §12e)。五端存量死键是历史债,绝对零容忍 = 恒红门;
+        # 基线只拦新增,存量数字与出处见 scripts/data/i18n-dead-key-baseline.json。
+        # 提交链(--staged)不传基线,仍是零容忍。
+        run: node scripts/scan-dead-i18n-keys.mjs --target all --exit 1 --baseline scripts/data/i18n-dead-key-baseline.json
+
+      # 每日多语言看板与 ICU 校验：提交链只阻塞结构门，目标语种补齐类检查在这里异步兜底。
+      - name: 生成多语言看板(只读，含待译/覆盖/复用/冲突统计)
+        id: i18n-report
+        if: steps.install.outcome == 'success'
+        run: node scripts/i18n-report.mjs --json --out=.ihui-agent/tmp/i18n-report.json
+
+      - name: i18n ICU 语法校验(仅拦新增，存量走基线)
+        id: i18n-icu
+        if: steps.install.outcome == 'success'
+        run: node scripts/check-i18n-icu-syntax.mjs
+
+      - name: i18n 界面术语一致性校验(仅拦新增，存量走基线)
+        id: i18n-glossary
+        if: steps.install.outcome == 'success'
+        run: node scripts/check-i18n-glossary.mjs
+
+      - name: i18n 同步盘点(仅生成待译清单与自动补译分类，不写语言包)
+        id: i18n-sync-dry
+        if: steps.install.outcome == 'success'
+        run: node scripts/i18n-sync.mjs --target=all --auto-safe --json --out=.ihui-agent/tmp/i18n-sync
+
+      - name: i18n 每日待译项门禁(每日异步兜底：存在待译/遗漏即判红)
+        id: i18n-pending-gate
+        if: steps.install.outcome == 'success'
+        run: node scripts/i18n-report.mjs --target=all --json --out=.ihui-agent/tmp/i18n-report.json --fail-on-pending --fail-on-ledger-gap
+
+      # 提交链只拦结构门，以下中文残留与破碎英文检查在提交档延后，每日在这里异步兜底。
+      # ja 覆盖七端；ko 纯中文判红、半翻译仅告警；zh-TW 七端均接入（web 面已清理合法异体字误报与残留）。
+      - name: i18n 中文残留扫描(ja 七端)
+        id: i18n-residue-ja
+        if: steps.install.outcome == 'success'
+        run: for t in web extension shared api cli miniapp-taro mobile-rn; do node scripts/scan-i18n-zh-residue.mjs ja --target="$t" || exit 1; done
+
+      - name: i18n 中文残留扫描(ko 七端)
+        id: i18n-residue-ko
+        if: steps.install.outcome == 'success'
+        run: for t in web extension shared api cli miniapp-taro mobile-rn; do node scripts/scan-i18n-zh-residue.mjs ko --target="$t" || exit 1; done
+
+      - name: i18n 中文残留扫描(zh-TW 七端)
+        id: i18n-residue-zh-tw
+        if: steps.install.outcome == 'success'
+        run: for t in web extension shared api cli miniapp-taro mobile-rn; do node scripts/scan-i18n-zh-residue.mjs zh-TW --target="$t" || exit 1; done
+
+      - name: i18n 破碎英文扫描(web/extension/shared)
+        id: i18n-broken-en
+        if: steps.install.outcome == 'success'
+        run: for t in web extension shared; do node scripts/check-i18n-broken-en.mjs --target="$t" || exit 1; done
+
+      # 2026-12-26: 路由命名空间映射属于生产构建预检，纳入每日异步兜底，避免映射漂移只在生产编译暴露。
+      - name: i18n 生产预检(路由命名空间/键 parity/占位符等，失败即判红)
+        id: i18n-production-preflight
+        if: steps.install.outcome == 'success'
+        run: node scripts/check-i18n-production-preflight.mjs
+
+      - name: 上传死 key 审计报告
+        id: upload-report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: i18n-dead-key-report
+          path: |
+            .ihui-agent/tmp/i18n-dead-keys-*.md
+            .ihui-agent/tmp/i18n-report.json
+            .ihui-agent/tmp/i18n-sync/*/pending.json
+          if-no-files-found: ignore
+
+      # 失败分诊(公开 annotations):唯一实现 = scripts/ci-failure-triage.sh,本步骤只注入参数。
+      # 立因:本 job 是唯一真判红的那一格,而分诊此前只挂在 unit-tests 上 ⇒ 它红了 runner 只留
+      # 一行 "Process completed with exit code 1",失败命令原文进不了 annotations,只能靠人拿
+      # check-runs API 考古(2026-10-17 实测走的就是这条弯路)。契约与边界同 ci.yml:只在
+      # failure() 分支跑,不碰上面任何步骤的判据严格程度(无 continue-on-error、不删步骤、
+      # 不扩 permissions、不新增 secret)。
+      - name: Failure triage (public annotations)
+        id: failure-triage
+        if: failure()
+        env:
+          TRIAGE_WORKFLOW_FILE: .github/workflows/i18n-dead-key-audit.yml
+          TRIAGE_IDS: checkout setup-node install scan i18n-report i18n-icu i18n-glossary i18n-sync-dry i18n-pending-gate i18n-residue-ja i18n-residue-ko i18n-residue-zh-tw i18n-broken-en i18n-production-preflight upload-report
+          O_CHECKOUT: ${{ steps.checkout.outcome }}
+          O_SETUP_NODE: ${{ steps.setup-node.outcome }}
+          O_INSTALL: ${{ steps.install.outcome }}
+          O_SCAN: ${{ steps.scan.outcome }}
+          O_I18N_REPORT: ${{ steps.i18n-report.outcome }}
+          O_I18N_ICU: ${{ steps.i18n-icu.outcome }}
+          O_I18N_GLOSSARY: ${{ steps.i18n-glossary.outcome }}
+          O_I18N_SYNC_DRY: ${{ steps.i18n-sync-dry.outcome }}
+          O_I18N_PENDING_GATE: ${{ steps.i18n-pending-gate.outcome }}
+          O_I18N_RESIDUE_JA: ${{ steps.i18n-residue-ja.outcome }}
+          O_I18N_RESIDUE_KO: ${{ steps.i18n-residue-ko.outcome }}
+          O_I18N_RESIDUE_ZH_TW: ${{ steps.i18n-residue-zh-tw.outcome }}
+          O_I18N_BROKEN_EN: ${{ steps.i18n-broken-en.outcome }}
+          O_I18N_PRODUCTION_PREFLIGHT: ${{ steps.i18n-production-preflight.outcome }}
+          O_UPLOAD_REPORT: ${{ steps.upload-report.outcome }}
+        run: bash scripts/ci-failure-triage.sh
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

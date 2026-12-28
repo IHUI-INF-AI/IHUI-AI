@@ -1,0 +1,700 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 远程控制转发：同账号的"被控端"与"控制端"配对，服务端只做双向搬运，不解析视频内容。
+ *
+ * 路由：GET /ws/remote?token=<ws ticket 或 access token>&role=host|viewer
+ *
+ * 角色：
+ *   host   = 被控端（桌面应用），推视频帧、收输入事件；可带 deviceId/name/platform/width/height
+ *   viewer = 控制端（浏览器/手机），收视频帧、发输入事件；可带 deviceId 指定连哪台
+ *
+ * 配对键是 userId + deviceId：同一账号下可以同时有多台被控端在线，互不顶替。
+ * 控制端不指定 deviceId 时落到第一台在线设备；指定了但设备还没上线就先挂起，
+ * 等那台设备上线再自动配过去 —— 这样"手机先开着等电脑登录"也能连上。
+ */
+import type { FastifyPluginAsync } from 'fastify'
+import type { WebSocket } from '@fastify/websocket'
+import {
+  WS_CLOSE,
+  WsUserConnectionLimiter,
+  wsAuth,
+  wsUpgradeRequiresCredential,
+} from './ws-helpers.js'
+import { normalizeRemoteMac } from '@ihui/shared/constants/remote-power'
+import type {
+  RemotePowerCapabilities,
+  RemotePowerDeviceFields,
+  RemotePowerDeviceView,
+} from '@ihui/shared/constants/remote-power'
+import { remotePowerManager, setRemotePowerTransport } from '../services/remote-power.js'
+
+/** 一台在线被控端的对外画像，给控制端列表用（RP-65 起叠加远程电源字段）。 */
+interface OnlineDevice extends RemotePowerDeviceView {}
+
+interface DeviceRoom {
+  socket: WebSocket
+  deviceId: string
+  name: string
+  platform: string
+  width: number | null
+  height: number | null
+  connectedAt: number
+  viewers: Set<WebSocket>
+  /** 远程开机：本机网卡 MAC 与网段广播地址，由被控端连接参数带上来 */
+  mac: string | null
+  broadcast: string | null
+  /**
+   * 多连接（lane）支持（2026-12-06）：被控端可以把视频帧轮转从多条 WS 连接发来，
+   * 服务端按 frameId 重排后再按原协议（9 字节头 + 整帧负载）转给控制端 ——
+   * 这样控制端零改动，而总吞吐能绕开单条 TCP 的带宽时延积。
+   * lanesCount <= 1 时全部走原直通路径，行为与改造前逐字节一致。
+   */
+  lanes: Map<number, WebSocket>
+  lanesCount: number
+  /** frameId -> 整帧（含 9 字节头）与到达时刻；frameId 单调递增，按序 flush */
+  reorder: Map<number, { frame: Buffer; at: number }>
+  nextFrameId: number
+  reorderTimer: ReturnType<typeof setInterval> | null
+}
+
+interface ViewerBinding {
+  userId: string
+  /** null = 不挑设备，谁先在线连谁 */
+  wantedDeviceId: string | null
+  room: DeviceRoom | null
+}
+
+/** userId -> deviceId -> 在线设备 */
+const devicesByUser = new Map<string, Map<string, DeviceRoom>>()
+/** 还没配上设备的控制端 */
+const pendingViewers = new Map<WebSocket, ViewerBinding>()
+/** 控制端连接与其绑定（被控端断开时把活着的控制端转回 pending，主连接重启后自动挂回） */
+const viewerBindings = new Map<WebSocket, ViewerBinding>()
+
+/**
+ * 免密协助连接码：被控端在自己屏幕上显示一组短码，控制端免登录输入这组码即可建立通道。
+ * 码由被控端生成并通过 WS 上报，服务端只做校验：5 分钟有效、一次性消费。
+ */
+interface PairCodeEntry {
+  userId: string
+  deviceId: string
+  expiresAt: number
+}
+
+const PAIR_CODE_TTL_MS = 5 * 60 * 1000
+const pairCodes = new Map<string, PairCodeEntry>()
+
+/**
+ * 远程开机与电源能力已统一收口到 services/remote-power.ts 状态机；
+ * ws-remote 只负责 WS 收发/房间生命周期并注入 transport。
+ * 这里保留同名兼容出口：旧调用方仍可拿 ok/via/mac/online/reason，同时获得 requestId/status 等新字段。
+ */
+export function requestWake(
+  userId: string,
+  deviceId: string,
+): {
+  ok: boolean
+  via: string | null
+  mac: string | null
+  online?: boolean
+  reason?: string
+  requestId: string
+  status: string
+  expiresAt: number | null
+  relayDeviceId: string | null
+  attempts: number
+} {
+  const result = remotePowerManager.requestWake(userId, deviceId)
+  const failureReason = (result as { reason?: string }).reason
+  return {
+    ok: result.ok,
+    via: result.via,
+    mac: result.mac,
+    online: result.online,
+    ...(result.ok ? {} : { reason: failureReason || 'wake_failed' }),
+    requestId: result.requestId,
+    status: result.status,
+    expiresAt: result.expiresAt,
+    relayDeviceId: result.relayDeviceId ?? null,
+    attempts: result.attempts ?? 0,
+  }
+}
+
+function sweepPairCodes(now = Date.now()): void {
+  for (const [code, entry] of pairCodes) {
+    if (entry.expiresAt <= now) pairCodes.delete(code)
+  }
+}
+
+/** 被控端上报连接码后登记；格式不合法直接忽略，避免脏码占位。 */
+function registerPairCode(code: string, userId: string, deviceId: string): boolean {
+  const key = code.trim().toUpperCase()
+  if (!/^[A-Z0-9]{6,10}$/.test(key)) return false
+  sweepPairCodes()
+  pairCodes.set(key, { userId, deviceId, expiresAt: Date.now() + PAIR_CODE_TTL_MS })
+  return true
+}
+
+/** 控制端用码换设备；命中即作废（一次性），码过期或已被用掉都返回 null。 */
+function redeemPairCode(code: string): { userId: string; deviceId: string } | null {
+  const key = (code || '').trim().toUpperCase()
+  if (!key) return null
+  sweepPairCodes()
+  const entry = pairCodes.get(key)
+  if (!entry) return null
+  pairCodes.delete(key)
+  return { userId: entry.userId, deviceId: entry.deviceId }
+}
+
+/** 取当前账号最新生成的有效协助码，仅供已登录本人页面展示；不暴露给其他账号。 */
+export function getLatestActivePairCode(
+  userId: string,
+): { code: string; deviceId: string; expiresAt: number } | null {
+  sweepPairCodes()
+  let best: { code: string; deviceId: string; expiresAt: number } | null = null
+  for (const [code, entry] of pairCodes) {
+    if (entry.userId !== userId) continue
+    if (!best || entry.expiresAt > best.expiresAt) {
+      best = { code, deviceId: entry.deviceId, expiresAt: entry.expiresAt }
+    }
+  }
+  return best
+}
+
+function userDeviceMap(userId: string): Map<string, DeviceRoom> {
+  let map = devicesByUser.get(userId)
+  if (!map) {
+    map = new Map()
+    devicesByUser.set(userId, map)
+  }
+  return map
+}
+
+function text(value: unknown, fallback: string): string {
+  const s = typeof value === 'string' ? value.trim() : ''
+  return s ? s.slice(0, 64) : fallback
+}
+
+function num(value: unknown): number | null {
+  const n = Number(value)
+  return Number.isFinite(n) && n > 0 ? Math.round(n) : null
+}
+
+function sendJson(socket: WebSocket, payload: unknown): void {
+  if (socket.readyState === 1) {
+    try {
+      socket.send(JSON.stringify(payload))
+    } catch {
+      // 对端正在断开，close 事件会负责清理
+    }
+  }
+}
+
+function emptyPowerCapabilities(): RemotePowerCapabilities {
+  return {
+    actions: [],
+    cancellable: false,
+    sleepAvailable: false,
+    hibernationEnabled: false,
+    sessionState: 'unknown',
+    powerMode: 'off',
+    wol: { supported: false, mac: null, broadcast: null, ipv4: null, adapter: null, relayEligible: false },
+    probedAt: 0,
+  }
+}
+
+function emptyPowerFields(online: boolean): RemotePowerDeviceFields {
+  return {
+    powerState: online ? 'online' : 'offline',
+    powerCapabilities: emptyPowerCapabilities(),
+    supportsWake: false,
+    wakeRelayAvailable: false,
+    wakeUnavailableReason: online ? null : 'wol_not_supported',
+    lastSeenAt: null,
+    lastPowerAction: null,
+    lastPowerErrorCode: null,
+    lastPowerFinishedAt: null,
+    activePowerRequest: null,
+  }
+}
+
+function powerFieldsFor(userId: string, deviceId: string, online: boolean): RemotePowerDeviceFields {
+  return remotePowerManager.getDeviceFields(userId, deviceId) || emptyPowerFields(online)
+}
+
+/** 控制端列表接口用；只读快照，不改任何连接状态。includeOffline 时返回管理器里已知的离线设备。 */
+export function listOnlineDevices(userId: string, options: { includeOffline?: boolean } = {}): OnlineDevice[] {
+  const map = devicesByUser.get(userId)
+  const onlineIds = new Set<string>()
+  const list: OnlineDevice[] = [...(map?.values() ?? [])].map((d) => {
+    onlineIds.add(d.deviceId)
+    const fields = powerFieldsFor(userId, d.deviceId, true)
+    return {
+      deviceId: d.deviceId,
+      name: d.name,
+      platform: d.platform,
+      width: d.width,
+      height: d.height,
+      connectedAt: d.connectedAt,
+      viewers: d.viewers.size,
+      mac: d.mac ?? fields.powerCapabilities.wol.mac,
+      broadcast: d.broadcast ?? fields.powerCapabilities.wol.broadcast,
+      ...fields,
+      online: true,
+    }
+  })
+  if (options.includeOffline) {
+    for (const known of remotePowerManager.listKnownHosts(userId)) {
+      if (onlineIds.has(known.deviceId)) continue
+      const fields = known.fields
+      list.push({
+        deviceId: known.deviceId,
+        name: known.name,
+        platform: known.platform,
+        width: null,
+        height: null,
+        connectedAt: known.lastSeenAt ?? 0,
+        viewers: 0,
+        mac: fields.powerCapabilities.wol.mac,
+        broadcast: fields.powerCapabilities.wol.broadcast,
+        ...fields,
+        online: false,
+      })
+    }
+  }
+  return list
+}
+
+/** 把控制端挂到某台设备；返回是否挂上。 */
+function attachViewer(binding: ViewerBinding, socket: WebSocket, room: DeviceRoom): void {
+  room.viewers.add(socket)
+  binding.room = room
+  pendingViewers.delete(socket)
+  sendJson(socket, { type: 'paired', hostOnline: true, deviceId: room.deviceId })
+  sendJson(room.socket, { type: 'viewer_joined' })
+}
+
+/** 设备上线时，把一直挂着的控制端一次性配过去。 */
+function drainPendingViewers(userId: string, room: DeviceRoom): void {
+  for (const [socket, binding] of pendingViewers) {
+    if (binding.userId !== userId) continue
+    if (binding.wantedDeviceId && binding.wantedDeviceId !== room.deviceId) continue
+    if (socket.readyState !== 1) {
+      pendingViewers.delete(socket)
+      continue
+    }
+    attachViewer(binding, socket, room)
+  }
+}
+
+/** 只有被控端自己断开时才允许从表里摘掉；控制端走光不代表设备下线。 */
+function forgetDevice(userId: string, room: DeviceRoom): void {
+  const map = devicesByUser.get(userId)
+  if (!map) return
+  if (map.get(room.deviceId) === room) map.delete(room.deviceId)
+  if (map.size === 0) devicesByUser.delete(userId)
+}
+
+/** 把整帧发给所有控制端（原协议：9 字节头 + 负载），控制端无需感知分片。 */
+function broadcastFrame(room: DeviceRoom, frame: Buffer): void {
+  for (const viewer of room.viewers) {
+    if (viewer.readyState !== 1) continue
+    try {
+      viewer.send(frame, { binary: true })
+    } catch {
+      // 对端正在断开，close 事件会负责清理
+    }
+  }
+}
+
+/** 按 frameId 单调顺序把已到达的整帧排出去。 */
+function flushReorder(room: DeviceRoom): void {
+  for (;;) {
+    const entry = room.reorder.get(room.nextFrameId)
+    if (!entry) return
+    room.reorder.delete(room.nextFrameId)
+    broadcastFrame(room, entry.frame)
+    room.nextFrameId = room.nextFrameId >= 0xffffffff ? 1 : room.nextFrameId + 1
+  }
+}
+
+/** 在途帧超时（丢包/断连）时跳过它，避免整条流被一帧卡死。 */
+function sweepReorder(room: DeviceRoom): void {
+  if (room.reorder.size === 0) return
+  let minId = Number.POSITIVE_INFINITY
+  let minAt = Date.now()
+  for (const [id, entry] of room.reorder) {
+    if (id < minId) {
+      minId = id
+      minAt = entry.at
+    }
+  }
+  // 800ms（原 2500ms）：多 lane 经 Cloudflare 偶发乱序时，等太久等于整条流被一帧卡死，
+  // 控制端表现就是「画面突然停住」；超时就跳过丢帧继续放行后面的帧。
+  if (minId <= room.nextFrameId || Date.now() - minAt <= 800) return
+  for (const id of [...room.reorder.keys()]) {
+    if (id < minId) room.reorder.delete(id)
+  }
+  room.nextFrameId = minId
+  flushReorder(room)
+}
+
+/** 收到一条 lane 上的整帧：普通帧直通；带分片标记的按 frameId 重排保序。 */
+function handleHostBinary(room: DeviceRoom, data: Buffer): void {
+  // 分片帧标记：9 字节原头的最高位（原协议只用 bit0 表关键帧，bit7 空闲）。
+  // 这样 fMP4 直通帧与被控端多连接帧可以安全共存在同一房间，不靠连接数猜。
+  const tag = data.length > 0 ? data[0] : undefined
+  if (tag === undefined || (tag & 0x80) === 0) {
+    broadcastFrame(room, data)
+    return
+  }
+  // 多连接帧头 = 原 9 字节头（清除标记位）+ frameId(uint32 LE) + 负载
+  if (data.length < 13) return
+  const frameId = data.readUInt32LE(9)
+  if (frameId === 0) return
+  const header = Buffer.from(data.subarray(0, 9))
+  header[0] = (header[0] ?? 0) & 0x7f
+  room.reorder.set(frameId, {
+    frame: Buffer.concat([header, data.subarray(13)]),
+    at: Date.now(),
+  })
+  flushReorder(room)
+}
+
+export const wsRemote: FastifyPluginAsync = async (server) => {
+  // 同一账号允许若干条连接。12 = 一台被控端最多 4 条 lane（多连接分片）
+  // + 手机/电脑/平板等多个控制端各一条；纯单连接模式仍只用 2 条。
+  const limiter = new WsUserConnectionLimiter(12)
+
+  // RP-63/65：把真实 WS 房间收发注入远程电源管理器（单一 transport，避免循环依赖）。
+  setRemotePowerTransport({
+    sendToHost(userId, deviceId, message) {
+      const room = userDeviceMap(userId).get(deviceId)
+      if (!room || room.socket.readyState !== 1) return false
+      try {
+        room.socket.send(JSON.stringify(message))
+        return true
+      } catch {
+        return false
+      }
+    },
+    broadcastToViewers(userId, deviceId, message) {
+      const room = userDeviceMap(userId).get(deviceId)
+      if (!room) return
+      for (const viewer of room.viewers) sendJson(viewer, message)
+    },
+  })
+
+  server.get(
+    '/ws/remote',
+    { websocket: true, preValidation: wsUpgradeRequiresCredential(['token', 'pair']) },
+    async (socket, request) => {
+      const query = request.query as Record<string, string | undefined>
+      const role = query.role === 'host' ? 'host' : 'viewer'
+      // 免密协助：控制端可以不登录，用被控端屏幕上的连接码换到目标设备所在账号
+      let pairTarget: { userId: string; deviceId: string } | null = null
+      let userId: string | null = null
+      if (role === 'viewer' && query.pair) {
+        pairTarget = redeemPairCode(query.pair)
+        if (!pairTarget) {
+          socket.close(WS_CLOSE.INVALID_TOKEN, '连接码无效或已过期')
+          return
+        }
+        userId = pairTarget.userId
+      } else {
+        userId = await wsAuth(socket, query.token, undefined, { allowHostToken: true })
+        if (!userId) return
+      }
+      if (!limiter.acquire(userId)) {
+        socket.close(WS_CLOSE.TOO_MANY_CONNECTIONS, '连接数超限')
+        return
+      }
+
+      if (role === 'host') {
+        const deviceId = text(query.deviceId, 'default')
+        // lane = 第几条物理连接（0 为主连接），lanes = 本次分了几条
+        const lane = Math.max(0, Math.min(7, Math.trunc(Number(query.lane) || 0)))
+        const lanesCount = Math.max(1, Math.min(8, Math.trunc(Number(query.lanes) || 1)))
+
+        if (lane > 0) {
+          // 分流连接：只登记到已有房间，不新建房间、不重复发配对通知
+          const room = userDeviceMap(userId).get(deviceId)
+          if (!room) {
+            socket.close(4001, '主连接尚未就绪')
+            return
+          }
+          room.lanes.set(lane, socket)
+          socket.on('message', (data: Buffer, isBinary: boolean) => {
+            if (isBinary) handleHostBinary(room, data)
+          })
+          socket.on('close', () => {
+            room.lanes.delete(lane)
+            limiter.release(userId)
+          })
+          socket.on('error', () => {
+            // close 紧随其后，清理只在 close 里做一次
+          })
+          sendJson(socket, { type: 'lane_ready', lane, deviceId })
+          // Cloudflare 对「源站→被控端」方向无数据帧的 WebSocket 约 100 秒会断开，
+          // 协议级 ping/pong 不算数。分流连接只上行发视频，必须由服务端主动下发文本心跳保活。
+          const laneKeepalive = setInterval(() => {
+            if (socket.readyState === 1) {
+              try {
+                sendJson(socket, { type: 'keepalive', ts: Date.now() })
+              } catch {
+                // 连接刚断，交给 close 清理
+              }
+            }
+          }, 15_000)
+          ;(laneKeepalive as { unref?: () => void }).unref?.()
+          socket.on('close', () => {
+            clearInterval(laneKeepalive)
+          })
+          return
+        }
+
+        const name = text(query.name, '桌面端')
+        const platform = text(query.platform, 'windows')
+        const map = userDeviceMap(userId)
+        const prev = map.get(deviceId)
+        if (prev && prev.socket !== socket) {
+          try {
+            prev.socket.close(4000, '同一设备的新连接接管')
+          } catch {
+            // 旧连接已死
+          }
+          if (prev.reorderTimer) {
+            clearInterval(prev.reorderTimer)
+            prev.reorderTimer = null
+          }
+        }
+        const room: DeviceRoom = {
+          socket,
+          deviceId,
+          name,
+          platform,
+          width: num(query.width),
+          height: num(query.height),
+          connectedAt: Date.now(),
+          viewers: prev ? new Set(prev.viewers) : new Set(),
+          mac: normalizeRemoteMac(text(query.mac, '')),
+          broadcast: text(query.broadcast, '').trim() || null,
+          lanes: new Map([[0, socket]]),
+          lanesCount,
+          reorder: new Map(),
+          nextFrameId: 1,
+          reorderTimer: null,
+        }
+        if (lanesCount > 1) {
+          const timer = setInterval(() => sweepReorder(room), 1000)
+          ;(timer as { unref?: () => void }).unref?.()
+          room.reorderTimer = timer
+        }
+        map.set(deviceId, room)
+        remotePowerManager.hostOnline(userId, deviceId, name, platform, room.connectedAt)
+        // 被控端断线重连/新连接接管时，旧房间里挂着的控制端被原样带入新房间；
+        // 它们的 binding.room 仍指向旧房间会把 start/input 发到已关闭的旧连接上
+        // （实测新被控端收不到 start，预览小窗永远等不到画面）。这里统一改绑到新房间。
+        for (const viewerSocket of room.viewers) {
+          const viewerBinding = viewerBindings.get(viewerSocket)
+          if (viewerBinding) {
+            viewerBinding.room = room
+            pendingViewers.delete(viewerSocket)
+          }
+        }
+        sendJson(socket, {
+          type: 'host_ready',
+          viewers: room.viewers.size,
+          deviceId,
+          lanes: lanesCount,
+        })
+        // 已经在等的控制端立刻配过来（否则它们以为对面一直不在，永远不发 start）
+        // 记下原本就在房间里的控制端：它们需要 host_online；刚 drain 进来的已经收到
+        // paired(hostOnline:true)，再补一条 host_online 会让客户端连发两次 start、画面闪一下。
+        const existingViewers = new Set(room.viewers)
+        drainPendingViewers(userId, room)
+        for (const viewer of existingViewers) {
+          if (viewer.readyState === 1) sendJson(viewer, { type: 'host_online', deviceId })
+        }
+        if (room.viewers.size > 0) sendJson(socket, { type: 'viewer_joined' })
+        const hostKeepalive = setInterval(() => {
+          if (socket.readyState === 1) {
+            try {
+              sendJson(socket, { type: 'keepalive', ts: Date.now() })
+            } catch {
+              // 连接刚断，交给 close 清理
+            }
+          }
+        }, 15_000)
+        ;(hostKeepalive as { unref?: () => void }).unref?.()
+        socket.on('close', () => {
+          clearInterval(hostKeepalive)
+        })
+
+        socket.on('message', (data: Buffer, isBinary: boolean) => {
+          if (isBinary) {
+            handleHostBinary(room, data)
+            return
+          }
+          const raw = data.toString()
+          if (raw.startsWith('{')) {
+            try {
+              const msg = JSON.parse(raw) as { type?: string; code?: string } & Record<string, unknown>
+              if (msg.type === 'pair_code' && typeof msg.code === 'string') {
+                const ok = registerPairCode(msg.code, userId, deviceId)
+                sendJson(socket, { type: 'pair_code_ack', ok, code: msg.code })
+                return
+              }
+              // 远程电源协议消息由管理器消费，不下发给控制端（控制端只收 remote_device_power 状态事件）。
+              if (
+                msg.type === 'host_caps' ||
+                msg.type === 'power_ack' ||
+                msg.type === 'power_countdown' ||
+                msg.type === 'power_cancelled' ||
+                msg.type === 'wol_ack'
+              ) {
+                remotePowerManager.handleHostMessage(userId, deviceId, msg)
+                return
+              }
+            } catch {
+              // 不是合法 JSON 就当普通控制帧继续转发
+            }
+          }
+          for (const viewer of room.viewers) {
+            if (viewer.readyState === 1) viewer.send(data, { binary: false })
+          }
+        })
+
+        socket.on('close', () => {
+          limiter.release(userId)
+          for (const [n, ws] of room.lanes) {
+            try {
+              if (n !== 0 && ws.readyState === 1) ws.close(4000, '主连接已断开')
+            } catch {
+              // 已死
+            }
+          }
+          room.lanes.clear()
+          if (room.reorderTimer) {
+            clearInterval(room.reorderTimer)
+            room.reorderTimer = null
+          }
+          room.reorder.clear()
+          // 同一设备的新连接接管时，旧房间已经被替换：控制端此刻挂在新房间里，
+          // 再给它们发 host_offline 会把好好的画面打断（重启被控端时正好撞上）。
+          const stillCurrent = userDeviceMap(userId).get(deviceId) === room
+          forgetDevice(userId, room)
+          if (!stillCurrent) return
+          remotePowerManager.hostOffline(userId, deviceId)
+          for (const viewer of room.viewers) {
+            sendJson(viewer, { type: 'host_offline', deviceId })
+            // 被控端重启（更新/断网重连）时，活着的控制端转回等待队列：
+            // 新主连接上线后 drainPendingViewers 自动挂回并补发 paired(hostOnline=true)，
+            // 页面无需手动重新连接就能恢复画面。
+            const binding = viewerBindings.get(viewer)
+            if (binding && viewer.readyState === 1) {
+              binding.room = null
+              pendingViewers.set(viewer, binding)
+            }
+          }
+          for (const [pendingSocket, binding] of pendingViewers) {
+            if (binding.userId === userId && binding.wantedDeviceId === deviceId) {
+              sendJson(pendingSocket, { type: 'host_offline', deviceId })
+            }
+          }
+        })
+
+        socket.on('error', () => {
+          // close 紧随其后，清理只在 close 里做一次
+        })
+        return
+      }
+
+      // 控制端
+      const binding: ViewerBinding = {
+        userId,
+        wantedDeviceId: pairTarget
+          ? pairTarget.deviceId
+          : query.deviceId
+            ? text(query.deviceId, '') || null
+            : null,
+        room: null,
+      }
+      const map = userDeviceMap(userId)
+      const target = binding.wantedDeviceId ? map.get(binding.wantedDeviceId) : [...map.values()][0]
+      if (target) {
+        attachViewer(binding, socket, target)
+      } else {
+        pendingViewers.set(socket, binding)
+        sendJson(socket, {
+          type: 'paired',
+          hostOnline: false,
+          deviceId: binding.wantedDeviceId,
+        })
+      }
+      viewerBindings.set(socket, binding)
+
+      // 控制端下行保活：等待被控端上线时房间没有帧也没有回包，反代会把
+      // 「服务端→客户端」方向的静默连接判死（Cloudflare 约 100 秒），表现就是
+      // 一直「等待电脑上线」却反复重连。15 秒一条文本心跳成本可忽略。
+      const viewerKeepalive = setInterval(() => {
+        if (socket.readyState === 1) sendJson(socket, { type: 'keepalive', ts: Date.now() })
+      }, 15_000)
+      ;(viewerKeepalive as { unref?: () => void }).unref?.()
+
+      socket.on('message', (data: Buffer, isBinary: boolean) => {
+        // 手机原生预览纯下行收帧，反代会按「客户端→服务端」无数据帧约 100 秒断开；
+        // 客户端每 10 秒发一条文本保活，服务端原路回执，两个方向都有数据帧。
+        if (!isBinary && data[0] === 0x7b) {
+          try {
+            const msg = JSON.parse(data.toString()) as { type?: string; t?: number }
+            if (msg.type === 'viewer_keepalive') {
+              sendJson(socket, { type: 'viewer_keepalive_ack', t: msg.t ?? Date.now() })
+              return
+            }
+            if (msg.type === 'ping' && !binding.room) {
+              // 被控端还没上线时由服务端先回 pong，保证「客户端→服务端→客户端」双向都有数据，
+              // 不被中间层当空闲连接掐掉；真连上后被控端会回端到端延迟。
+              sendJson(socket, { type: 'pong', t: msg.t ?? 0, waiting: true })
+              return
+            }
+          } catch {
+            // 不是合法 JSON 就当普通控制帧转发
+          }
+        }
+        const room = binding.room
+        if (room && room.socket.readyState === 1) {
+          try {
+            room.socket.send(data, { binary: isBinary })
+          } catch {
+            // 被控端正在断开，close 事件会负责收尾
+          }
+        }
+      })
+
+      socket.on('close', () => {
+        clearInterval(viewerKeepalive)
+        limiter.release(userId)
+        pendingViewers.delete(socket)
+        viewerBindings.delete(socket)
+        const room = binding.room
+        if (room) {
+          room.viewers.delete(socket)
+          // 只有最后一个控制端离开才通知被控端停流；多端同看（手机总览预览 + 电脑控制台）
+          // 时先走的一方不能把剩下那方的画面掐断（2026-12-21）。
+          if (room.viewers.size === 0 && room.socket.readyState === 1) {
+            sendJson(room.socket, { type: 'viewer_left' })
+          }
+        }
+      })
+
+      socket.on('error', () => {
+        // close 紧随其后，清理只在 close 里做一次
+      })
+    },
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

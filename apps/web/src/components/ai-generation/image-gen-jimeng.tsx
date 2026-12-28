@@ -1,0 +1,91 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { unwrapApiResult } from '@/lib/api-result'
+import { AI_GENERATION_STYLE_OPTIONS } from '@ihui/shared'
+import * as React from 'react'
+import { useMutation } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
+import { toast } from '@/components/common'
+
+import { fetchApi } from '@/lib/api'
+import { extractMediaUrls } from '@/lib/ai-media'
+import {
+  AiGenerateButton,
+  AiGenerationCard,
+  AiPromptField,
+  AiSelectField,
+  ImageGenGallery,
+} from './generation-ui'
+
+const STYLES = AI_GENERATION_STYLE_OPTIONS
+
+const RATIOS = [
+  { value: '1:1', w: 1024, h: 1024 },
+  { value: '16:9', w: 1280, h: 720 },
+  { value: '9:16', w: 720, h: 1280 },
+] as const
+
+export const ImageGenJimeng = React.memo(function ImageGenJimeng() {
+  const t = useTranslations('aiGeneration')
+  const [prompt, setPrompt] = React.useState('')
+  const [style, setStyle] = React.useState<string>(STYLES[0].value)
+  const [ratio, setRatio] = React.useState<string>(RATIOS[0].value)
+
+  const mutation = useMutation({
+    mutationFn: async (payload: { prompt: string; width: number; height: number }) => {
+      const res = await fetchApi<unknown>('/api/ai/jimeng4/image', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      })
+      return unwrapApiResult(res)
+    },
+    onSuccess: () => toast.success(t('generateSuccess')),
+    onError: (err: Error) => toast.error(toUserFriendlyMessage(err)),
+  })
+
+  const images = mutation.data ? extractMediaUrls(mutation.data) : []
+
+  const onSubmit = () => {
+    if (!prompt.trim()) {
+      toast.error(t('promptRequired'))
+      return
+    }
+    const selected = RATIOS.find((r) => r.value === ratio) ?? RATIOS[0]
+    const styleLabel = STYLES.find((s) => s.value === style)?.labelKey
+    const prefix = styleLabel ? `${t(styleLabel)} ` : ''
+    mutation.mutate({ prompt: `${prefix}${prompt.trim()}`, width: selected.w, height: selected.h })
+  }
+
+  return (
+    <AiGenerationCard title={t('jimengImageTitle')} subtitle={t('jimengImageSubtitle')}>
+      <AiPromptField id="jimeng-img-prompt" value={prompt} onChange={setPrompt} />
+      <div className="grid grid-cols-2 gap-4">
+        <AiSelectField
+          label={t('style')}
+          value={style}
+          onValueChange={setStyle}
+          options={STYLES.map((v) => ({ value: v.value, label: t(v.labelKey) }))}
+        />
+        <AiSelectField
+          label={t('aspectRatio')}
+          value={ratio}
+          onValueChange={setRatio}
+          options={RATIOS.map((v) => ({ value: v.value, label: v.value }))}
+        />
+      </div>
+      <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
+
+      {mutation.isPending ? <div className="h-64 animate-pulse rounded-md bg-muted" /> : null}
+
+      {images.length > 0 ? <ImageGenGallery images={images} prompt={prompt} /> : null}
+    </AiGenerationCard>
+  )
+})
+
+export default ImageGenJimeng
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

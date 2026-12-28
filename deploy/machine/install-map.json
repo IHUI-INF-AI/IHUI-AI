@@ -1,0 +1,157 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-16",
+  "note": "copy-from-repo / rebuild 两类资产装机映射（2026-12-16 立）。键与 deploy/machine/asset-disposition.json 中旧机路径逐字一致；source 为仓库相对路径，dest 支持 <repo> / <devenv> 前缀；install-machine.ps1 -Apply 只装本表 source 在位的条目。",
+  "items": {
+    "C:\\ProgramData\\IHUI-Tools\\recycle-purge\\purge.bat": {
+      "bucket": "rebuild",
+      "source": "scripts/ops/recycle-purge.ps1",
+      "dest": "<repo>\\scripts\\ops\\recycle-purge.ps1"
+    },
+    "D:\\DevEnv\\ihui-jobs\\auto-deploy-loop.ps1": {
+      "bucket": "copy-from-repo",
+      "source": "deploy/win/jobs/auto-deploy-loop.ps1",
+      "dest": "<devenv>\\ihui-jobs\\auto-deploy-loop.ps1"
+    },
+    "D:\\DevEnv\\ihui-jobs\\build-all-and-deploy.ps1": {
+      "bucket": "rebuild",
+      "source": "deploy/win/jobs/build-all-and-deploy.ps1",
+      "dest": "<devenv>\\ihui-jobs\\build-all-and-deploy.ps1"
+    },
+    "D:\\DevEnv\\ihui-jobs\\ihui-autonomy-cycle-bootstrap.mjs": {
+      "bucket": "rebuild",
+      "source": "deploy/win/jobs/ihui-autonomy-cycle-bootstrap.mjs",
+      "dest": "<devenv>\\ihui-jobs\\ihui-autonomy-cycle-bootstrap.mjs"
+    },
+    "D:\\DevEnv\\ihui-jobs\\ihui-guard-bootstrap.mjs": {
+      "bucket": "rebuild",
+      "source": "deploy/win/jobs/ihui-guard-bootstrap.mjs",
+      "dest": "<devenv>\\ihui-jobs\\ihui-guard-bootstrap.mjs"
+    },
+    "D:\\DevEnv\\ihui-prod\\.ihui-agent\\bin\\eo-origin-heal.cmd": {
+      "bucket": "rebuild",
+      "source": "scripts/ops/eo-origin-heal.cmd",
+      "dest": "<repo>\\.ihui-agent\\bin\\eo-origin-heal.cmd"
+    },
+    "D:\\DevEnv\\ihui-prod\\deploy\\prod-bundle\\alert-webhook-bridge.cjs": {
+      "bucket": "copy-from-repo",
+      "source": "deploy/scripts/prod-bundle/alert-webhook-bridge.cjs",
+      "dest": "<repo>\\deploy\\prod-bundle\\alert-webhook-bridge.cjs"
+    },
+    "D:\\DevEnv\\ihui-prod\\deploy\\prod-bundle\\monitor.ps1": {
+      "bucket": "copy-from-repo",
+      "source": "deploy/scripts/prod-bundle/monitor.ps1",
+      "dest": "<repo>\\deploy\\prod-bundle\\monitor.ps1"
+    },
+    "D:\\DevEnv\\ihui-prod\\deploy\\prod-bundle\\pg-backup-scheduler.ps1": {
+      "bucket": "copy-from-repo",
+      "source": "deploy/win/ihui-pg-backup-scheduler.ps1",
+      "dest": "<repo>\\deploy\\prod-bundle\\pg-backup-scheduler.ps1"
+    },
+    "D:\\DevEnv\\ihui-prod\\deploy\\prod-bundle\\svc\\run-ai.ps1": {
+      "bucket": "copy-from-repo",
+      "source": "deploy/scripts/prod-bundle/svc/run-ai.ps1",
+      "dest": "<repo>\\deploy\\prod-bundle\\svc\\run-ai.ps1"
+    },
+    "D:\\DevEnv\\ihui-prod\\deploy\\prod-bundle\\svc\\run-api-blue.ps1": {
+      "bucket": "rebuild",
+      "source": "deploy/scripts/prod-bundle/svc/run-api-blue.ps1",
+      "dest": "<repo>\\deploy\\prod-bundle\\svc\\run-api-blue.ps1"
+    },
+    "D:\\DevEnv\\ihui-prod\\deploy\\prod-bundle\\svc\\run-api-green.ps1": {
+      "bucket": "rebuild",
+      "source": "deploy/scripts/prod-bundle/svc/run-api-green.ps1",
+      "dest": "<repo>\\deploy\\prod-bundle\\svc\\run-api-green.ps1"
+    },
+    "D:\\DevEnv\\ihui-prod\\deploy\\prod-bundle\\svc\\run-api.ps1": {
+      "bucket": "copy-from-repo",
+      "source": "deploy/scripts/prod-bundle/svc/run-api.ps1",
+      "dest": "<repo>\\deploy\\prod-bundle\\svc\\run-api.ps1"
+    },
+    "D:\\DevEnv\\ihui-prod\\deploy\\prod-bundle\\svc\\run-web.ps1": {
+      "bucket": "copy-from-repo",
+      "source": "deploy/scripts/prod-bundle/svc/run-web.ps1",
+      "dest": "<repo>\\deploy\\prod-bundle\\svc\\run-web.ps1"
+    },
+    "D:\\DevEnv\\ihui-prod\\deploy\\win\\edge-8804-proxy.mjs": {
+      "bucket": "rebuild",
+      "source": "deploy/win/edge-8804-proxy.mjs",
+      "dest": "<repo>\\deploy\\win\\edge-8804-proxy.mjs"
+    },
+    "D:\\DevEnv\\ihui-prod\\deploy\\win\\ihui-boot-guard.ps1": {
+      "bucket": "rebuild",
+      "source": "deploy/win/ihui-boot-guard.ps1",
+      "dest": "<repo>\\deploy\\win\\ihui-boot-guard.ps1"
+    },
+    "D:\\DevEnv\\ihui-prod\\deploy\\win\\open-wallboard.cmd": {
+      "bucket": "rebuild",
+      "source": "deploy/win/open-wallboard.cmd",
+      "dest": "<repo>\\deploy\\win\\open-wallboard.cmd"
+    },
+    "D:\\DevEnv\\ihui-prod\\deploy\\win\\render-boot-screen.ps1": {
+      "bucket": "rebuild",
+      "source": "deploy/win/render-boot-screen.ps1",
+      "dest": "<repo>\\deploy\\win\\render-boot-screen.ps1"
+    },
+    "D:\\DevEnv\\monitor\\alertmanager\\alertmanager.yml": {
+      "bucket": "copy-from-repo",
+      "source": "monitoring/alertmanager/alertmanager.yml",
+      "dest": "<devenv>\\monitor\\alertmanager\\alertmanager.yml"
+    },
+    "D:\\DevEnv\\monitor\\bin\\web-config.yml": {
+      "bucket": "rebuild",
+      "source": "deploy/machine/config/monitor/web-config.yml",
+      "dest": "<devenv>\\monitor\\bin\\web-config.yml"
+    },
+    "D:\\DevEnv\\monitor\\loki\\loki-config.yml": {
+      "bucket": "copy-from-repo",
+      "source": "monitoring/loki/loki-config.yml",
+      "dest": "<devenv>\\monitor\\loki\\loki-config.yml"
+    },
+    "D:\\DevEnv\\monitor\\promtail\\promtail-config.yml": {
+      "bucket": "copy-from-repo",
+      "source": "monitoring/promtail/promtail-config.yml",
+      "dest": "<devenv>\\monitor\\promtail\\promtail-config.yml"
+    },
+    "D:\\DevEnv\\monitor\\prometheus\\prometheus.yml": {
+      "bucket": "copy-from-repo",
+      "source": "deploy/observability/prometheus.yml",
+      "dest": "<devenv>\\monitor\\prometheus\\prometheus.yml"
+    },
+    "D:\\DevEnv\\ops\\process-guard.ps1": {
+      "bucket": "rebuild",
+      "source": "deploy/win/process-guard.ps1",
+      "dest": "<devenv>\\ops\\process-guard.ps1"
+    },
+    "D:\\DevEnv\\scripts\\pc-cache-clean-hidden.vbs": {
+      "bucket": "rebuild",
+      "source": "scripts/pc-cache-clean-hidden.vbs",
+      "dest": "<devenv>\\scripts\\pc-cache-clean-hidden.vbs"
+    },
+    "D:\\IHUI-AI\\scripts\\desktop\\etax-dock-reflow.ps1": {
+      "bucket": "rebuild",
+      "source": "scripts/desktop/etax-dock-reflow.ps1",
+      "dest": "<repo>\\scripts\\desktop\\etax-dock-reflow.ps1"
+    },
+    "D:\\IHUI-AI\\scripts\\desktop\\etax-tab-autoswitch.ps1": {
+      "bucket": "rebuild",
+      "source": "scripts/desktop/etax-tab-autoswitch.ps1",
+      "dest": "<repo>\\scripts\\desktop\\etax-tab-autoswitch.ps1"
+    },
+    "D:\\IHUI-AI\\scripts\\env-egress-probe.mjs": {
+      "bucket": "rebuild",
+      "source": "scripts/env-egress-probe.mjs",
+      "dest": "<repo>\\scripts\\env-egress-probe.mjs"
+    },
+    "D:\\IHUI-AI\\scripts\\log-prune-hidden.vbs": {
+      "bucket": "rebuild",
+      "source": "scripts/log-prune-hidden.vbs",
+      "dest": "<repo>\\scripts\\log-prune-hidden.vbs"
+    },
+    "C:\\Users\\Administrator\\.ihui-silent-guard\\windows-console-watcher.py": {
+      "bucket": "copy-from-repo",
+      "source": "deploy/silent-guard/windows-console-watcher.py",
+      "dest": "<home>\\.ihui-silent-guard\\windows-console-watcher.py"
+    }
+  }
+}
