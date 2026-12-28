@@ -12,6 +12,7 @@ import {
   Check,
   Copy,
   Download,
+  Eye,
   Minus,
   Pencil,
   Plus,
@@ -101,6 +102,7 @@ import {
   type BitableFormConfig,
   type BitablePivotAggregation,
   type BitableRecord,
+  type BitableRowHeight,
   type BitableViewSort,
   type BitableViewType,
 } from './bitable-model'
@@ -184,6 +186,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
   const [activeViewId, setActiveViewId] = React.useState('')
   const [selectedRecordIds, setSelectedRecordIds] = React.useState<string[]>([])
   const [batchEditOpen, setBatchEditOpen] = React.useState(false)
+  const [fieldsOpen, setFieldsOpen] = React.useState(false)
   const [batchFieldId, setBatchFieldId] = React.useState('')
   const [batchValue, setBatchValue] = React.useState('')
   const [batchStatus, setBatchStatus] = React.useState<string | null>(null)
@@ -252,6 +255,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
     setBatchFieldId('')
     setBatchValue('')
     setBatchStatus(null)
+    setFieldsOpen(false)
   }, [activeTableId, activeViewId])
 
   React.useEffect(() => {
@@ -297,6 +301,18 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
   const gridPage = activeView.type === 'grid' ? pageResult.page : 1
   const gridPageCount = activeView.type === 'grid' ? pageResult.pageCount : 1
   const gridPageRecords = activeView.type === 'grid' ? pageResult.items : visibleRecords
+  const hiddenFieldSet = new Set<string>(
+    activeView.type === 'grid'
+      ? (activeView.hiddenFieldIds ?? []).filter((id) => table.fields.some((field) => field.id === id))
+      : [],
+  )
+  const visibleFieldList = table.fields.filter((field) => !hiddenFieldSet.has(field.id))
+  const displayFields = visibleFieldList.length > 0 ? visibleFieldList : table.fields.slice(0, 1)
+  const gridRowHeight: BitableRowHeight =
+    activeView.type === 'grid' &&
+    (activeView.rowHeight === 'compact' || activeView.rowHeight === 'tall')
+      ? activeView.rowHeight
+      : 'medium'
   const summary = summarizeBitableRecords(table, visibleRecords, doc)
   const singleSelectFields = table.fields.filter((field) => field.type === 'single_select')
   const hasCheckbox = table.fields.some((field) => field.type === 'checkbox')
@@ -506,6 +522,26 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
 
   const patch = (updater: (current: BitableDoc) => BitableDoc): void => {
     onChange?.(updater)
+  }
+
+  const toggleFieldVisibility = (fieldId: string, visible: boolean): void => {
+    if (activeView.type !== 'grid') return
+    const currentHidden = new Set(activeView.hiddenFieldIds ?? [])
+    if (visible) {
+      currentHidden.delete(fieldId)
+    } else {
+      const currentlyVisible = table.fields.filter((field) => !currentHidden.has(field.id))
+      if (currentlyVisible.length <= 1 && currentlyVisible[0]?.id === fieldId) return
+      currentHidden.add(fieldId)
+    }
+    const hidden = table.fields
+      .filter((field) => currentHidden.has(field.id))
+      .map((field) => field.id)
+    patch((current) =>
+      updateBitableView(current, table.id, activeView.id, {
+        hiddenFieldIds: hidden.length > 0 ? hidden : null,
+      }),
+    )
   }
 
   const commitFormConfig = (update: Partial<BitableFormConfig>): void => {
@@ -1522,6 +1558,18 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                 {conditionalFormats.length > 0 ? ` (${conditionalFormats.length})` : ''}
               </Button>
             ) : null}
+            {activeView.type === 'grid' ? (
+              <Button
+                variant="outline"
+                size="sm"
+                data-testid="bitable-toggle-fields"
+                aria-expanded={fieldsOpen}
+                onClick={() => setFieldsOpen((open) => !open)}
+              >
+                <Eye className="mr-1 h-3.5 w-3.5" />
+                {t('bitableFields')}
+              </Button>
+            ) : null}
             <Tooltip content={t('bitableDeleteView')}>
               <span className="inline-flex">
                 <Button
@@ -1545,6 +1593,26 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
         <span className="ml-auto flex flex-wrap items-center gap-2">
           {activeView.type === 'grid' ? (
             <span className="flex items-center gap-1" data-testid="bitable-pagination">
+              {editable ? (
+                <NativeSelect
+                  aria-label={t('bitableRowHeight')}
+                  data-testid="bitable-row-height"
+                  value={gridRowHeight}
+                  onChange={(event) => {
+                    const height = event.target.value as BitableRowHeight
+                    patch((current) =>
+                      updateBitableView(current, table.id, activeView.id, {
+                        rowHeight: height === 'medium' ? null : height,
+                      }),
+                    )
+                  }}
+                  className="h-7 w-20 text-label"
+                >
+                  <option value="compact">{t('bitableRowHeightCompact')}</option>
+                  <option value="medium">{t('bitableRowHeightMedium')}</option>
+                  <option value="tall">{t('bitableRowHeightTall')}</option>
+                </NativeSelect>
+              ) : null}
               <NativeSelect
                 aria-label={t('bitablePageSize')}
                 data-testid="bitable-page-size"
@@ -3205,6 +3273,31 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
         </div>
       ) : null}
 
+      {editable && activeView.type === 'grid' && fieldsOpen ? (
+        <div
+          className="flex flex-wrap items-center gap-3 rounded-md border border-line-container bg-background/60 px-2 py-1.5 text-label"
+          data-testid="bitable-fields-panel"
+        >
+          <span className="font-medium text-foreground">{t('bitableFields')}</span>
+          {table.fields.map((field) => {
+            const visible = !hiddenFieldSet.has(field.id)
+            const onlyVisible = visible && displayFields.length <= 1
+            return (
+              <label key={field.id} className="inline-flex items-center gap-1">
+                <input
+                  type="checkbox"
+                  checked={visible}
+                  disabled={onlyVisible}
+                  data-testid={`bitable-field-visible-${field.id}`}
+                  onChange={(event) => toggleFieldVisibility(field.id, event.target.checked)}
+                />
+                <span>{field.name}</span>
+              </label>
+            )
+          })}
+        </div>
+      ) : null}
+
       {activeView.type === 'form' && formConfig ? (
         <React.Fragment>
           <div
@@ -3963,7 +4056,15 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
         </div>
       ) : (
         <div className="min-h-[160px] flex-1 overflow-auto rounded-md border border-line-container">
-          <table className="w-full min-w-max border-separate border-spacing-0 text-body">
+          <table
+            data-testid="bitable-grid-table"
+            data-row-height={gridRowHeight}
+            className={cn(
+              'w-full min-w-max border-separate border-spacing-0 text-body',
+              gridRowHeight === 'compact' && '[&>tbody>tr>td]:py-0.5',
+              gridRowHeight === 'tall' && '[&>tbody>tr>td]:py-3',
+            )}
+          >
             <thead className="sticky top-0 z-10 bg-muted/70">
               <tr>
                 {editable ? (
@@ -3983,7 +4084,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                 <th className="w-10 border-b border-line-container px-2 py-2 text-left text-label font-medium text-muted-foreground">
                   #
                 </th>
-                {table.fields.map((field) => (
+                {displayFields.map((field) => (
                   <th
                     key={field.id}
                     className="min-w-[10rem] border-b border-l border-line-container px-2 py-2 text-left align-top font-medium"
@@ -4085,7 +4186,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
               {table.records.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={table.fields.length + (editable ? 3 : 1)}
+                    colSpan={displayFields.length + (editable ? 3 : 1)}
                     className="px-3 py-8 text-center text-body text-muted-foreground"
                   >
                     {t('bitableEmptyRecords')}
@@ -4094,7 +4195,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
               ) : visibleRecords.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={table.fields.length + (editable ? 3 : 1)}
+                    colSpan={displayFields.length + (editable ? 3 : 1)}
                     className="px-3 py-8 text-center text-body text-muted-foreground"
                     data-testid="bitable-no-matching-records"
                   >
@@ -4144,7 +4245,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                       >
                         {globalIndex + 1}
                       </td>
-                      {table.fields.map((field) => {
+                      {displayFields.map((field) => {
                         const cellStyle = conditionalStyles.cells[field.id]
                         return (
                           <td

@@ -2276,5 +2276,40 @@ describe('bitable-model 多维表格文件模型', () => {
     expect(updateBitableRecordsCell(doc, tableId, [], nameField.id, '无')).toBe(doc)
     expect(updateBitableRecordsCell(doc, 'missing', ids, nameField.id, '无')).toBe(doc)
   })
+
+  it('视图可持久化隐藏字段与行高，并清理非法字段且保留至少一个可见字段', () => {
+    let doc = createBitableDoc('视图显示设置')
+    const tableId = doc.tables[0]!.id
+    doc = addBitableField(doc, tableId, '备注', 'text')
+    const table = doc.tables[0]!
+    const viewId = table.views[0]!.id
+    const statusField = table.fields.find((field) => field.name === '状态')!
+    const noteField = table.fields.find((field) => field.name === '备注')!
+    doc = updateBitableView(doc, tableId, viewId, {
+      hiddenFieldIds: [statusField.id, 'missing', statusField.id],
+      rowHeight: 'tall',
+    })
+    doc = updateBitableView(doc, tableId, viewId, { hiddenFieldIds: [statusField.id, 'missing', statusField.id] })
+    const parsed = parseBitable(serializeBitable(doc))
+    const view = parsed.tables[0]!.views[0]!
+    expect(view.hiddenFieldIds).toEqual([statusField.id])
+    expect(view.rowHeight).toBe('tall')
+
+    const allHidden = updateBitableView(doc, tableId, viewId, {
+      hiddenFieldIds: table.fields.map((field) => field.id),
+    })
+    const hidden = allHidden.tables[0]!.views[0]!.hiddenFieldIds ?? []
+    expect(hidden).toHaveLength(Math.max(0, table.fields.length - 1))
+    expect(hidden).not.toContain('missing')
+
+    const cleared = updateBitableView(doc, tableId, viewId, {
+      hiddenFieldIds: null,
+      rowHeight: null,
+    })
+    const clearedView = cleared.tables[0]!.views[0]!
+    expect(clearedView.hiddenFieldIds).toBeUndefined()
+    expect(clearedView.rowHeight).toBeUndefined()
+    expect(noteField.id).not.toBe(statusField.id)
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

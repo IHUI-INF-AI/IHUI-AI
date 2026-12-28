@@ -250,6 +250,13 @@ export interface BitableConditionalFormat {
   scope?: 'row' | 'cell'
 }
 
+export type BitableRowHeight = 'compact' | 'medium' | 'tall'
+export const BITABLE_ROW_HEIGHTS: readonly BitableRowHeight[] = ['compact', 'medium', 'tall']
+
+function isBitableRowHeight(value: unknown): value is BitableRowHeight {
+  return value === 'compact' || value === 'medium' || value === 'tall'
+}
+
 export interface BitableView {
   id: string
   name: string
@@ -284,6 +291,10 @@ export interface BitableView {
   dashboardWidgets?: BitableDashboardWidget[]
   /** 表单视图：标题、说明、展示字段、必填字段与提交提示。 */
   formConfig?: BitableFormConfig
+  /** 网格视图隐藏的字段 ID；不影响其他视图，至少保留一个字段可见。 */
+  hiddenFieldIds?: string[]
+  /** 网格视图行高；缺省按适中显示。 */
+  rowHeight?: BitableRowHeight
 }
 
 export interface BitableViewFilter {
@@ -1794,6 +1805,16 @@ function normalizeViews(table: Pick<BitableTable, 'views' | 'fields'>): BitableV
       type,
     }
     if (typeof view.groupBy === 'string' && selectIds.has(view.groupBy)) next.groupBy = view.groupBy
+    if (Array.isArray(view.hiddenFieldIds)) {
+      const hidden: string[] = []
+      for (const rawId of view.hiddenFieldIds) {
+        if (typeof rawId !== 'string' || !fieldIds.has(rawId) || hidden.includes(rawId)) continue
+        hidden.push(rawId)
+      }
+      const trimmed = hidden.slice(0, Math.max(0, fields.length - 1))
+      if (trimmed.length > 0) next.hiddenFieldIds = trimmed
+    }
+    if (isBitableRowHeight(view.rowHeight)) next.rowHeight = view.rowHeight
     const sorts = sanitizeBitableSortList(view.sorts, fieldIds)
     if (sorts.length >= 2) {
       next.sorts = sorts
@@ -2795,6 +2816,7 @@ export function duplicateBitableView(doc: BitableDoc, tableId: string, viewId: s
       id: makeId('viw'),
       name,
       ...(source.sort ? { sort: { ...source.sort } } : {}),
+      ...(source.hiddenFieldIds ? { hiddenFieldIds: [...source.hiddenFieldIds] } : {}),
       ...(source.dashboardWidgets
         ? { dashboardWidgets: source.dashboardWidgets.map((widget) => ({ ...widget })) }
         : {}),
@@ -2873,6 +2895,8 @@ export function updateBitableView(
     pivotAggregation?: BitablePivotAggregation | null
     dashboardWidgets?: BitableDashboardWidget[] | null
     formConfig?: BitableFormConfig | null
+    hiddenFieldIds?: string[] | null
+    rowHeight?: BitableRowHeight | null
   },
 ): BitableDoc {
   return mapTable(doc, tableId, (table) => {
@@ -2973,6 +2997,24 @@ export function updateBitableView(
         } else {
           next.formConfig = sanitizeBitableFormConfig(patch.formConfig, table.fields)
         }
+      }
+      if (patch.hiddenFieldIds !== undefined) {
+        if (patch.hiddenFieldIds === null) {
+          delete next.hiddenFieldIds
+        } else {
+          const hidden: string[] = []
+          for (const rawId of patch.hiddenFieldIds) {
+            if (!fieldIds.has(rawId) || hidden.includes(rawId)) continue
+            hidden.push(rawId)
+          }
+          const trimmed = hidden.slice(0, Math.max(0, table.fields.length - 1))
+          if (trimmed.length > 0) next.hiddenFieldIds = trimmed
+          else delete next.hiddenFieldIds
+        }
+      }
+      if (patch.rowHeight !== undefined) {
+        if (isBitableRowHeight(patch.rowHeight)) next.rowHeight = patch.rowHeight
+        else delete next.rowHeight
       }
       if (next.type === 'gantt') {
         const range = defaultGanttFields(table.fields)
