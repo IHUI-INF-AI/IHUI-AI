@@ -161,7 +161,7 @@ export function MasterSessionBar({
       <div className="flex items-center gap-1">
         <div className="relative" ref={historyTriggerRef}>
           {open ? (
-            <div className="fixed inset-0 z-40" aria-hidden onClick={closeHistoryDropdown} />
+            <div className="fixed inset-0 z-overlay" aria-hidden onClick={closeHistoryDropdown} />
           ) : null}
           <Button
             variant="bare"
@@ -181,13 +181,13 @@ export function MasterSessionBar({
               setOpen((value) => !value)
             }}
             aria-expanded={open}
-            className="h-auto font-[weight:inherit] relative z-50 inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
+            className="h-auto font-[weight:inherit] relative z-popover inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
           >
             <History className="h-3.5 w-3.5" aria-hidden />
             <span>{t('historyTitle')}</span>
           </Button>
           {open ? (
-            <div className="absolute left-0 top-full z-50 mt-1 max-h-80 w-72 overflow-y-auto rounded-lg border border-line-container bg-master-surface p-1 shadow-elevation-lg">
+            <div className="absolute left-0 top-full z-popover mt-1 max-h-80 w-72 overflow-y-auto rounded-lg border border-line-container bg-master-surface p-1 shadow-elevation-lg">
               <MasterSessionHistoryDropdown
                 isPending={sessionsQuery.isPending}
                 isError={sessionsQuery.isError}
