@@ -115,6 +115,15 @@ export const DEVICE_ID_KEY = 'ihui.remote.deviceId'
  * ——2026-12-10 真机上就出现过页面上孤零零一行 "Internal Server Error"。
  * 连不上时人只需要知道「现在连不上，等会儿自动重试」。
  */
+export interface RemoteDownloadSink {
+  name: string
+  writable: {
+    write(data: Uint8Array): Promise<void>
+    close(): Promise<void>
+    abort(): Promise<void>
+  }
+}
+
 export function friendlyError(raw: unknown): string {
   const text = toFriendlyOr(raw, '操作失败，请稍后重试')
   const t = text.trim()

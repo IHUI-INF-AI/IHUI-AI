@@ -45999,6 +45999,7 @@
     "receivingFile": "Receiving {mb}MB…",
     "retrieving": "Retrieving from computer...",
     "savedBrowser": "Saved to browser download directory",
+    "savedToDisk": "Saved to the selected location",
     "fileFallbackName": "document",
     "savedComputer": "Saved to computer: {path}",
     "fileTransferFailed": "File transfer failed",

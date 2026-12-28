@@ -17,7 +17,7 @@ import {
   isRemoteClipboardTextTooLarge,
 } from '@ihui/shared/constants/remote-clipboard'
 import { createSha256 } from '@ihui/shared/utils/sha256'
-import { bytesToBase64 } from './remote-shared'
+import { bytesToBase64, type RemoteDownloadSink } from './remote-shared'
 import type {
   RemoteTermLine,
   RemoteTransferState,
@@ -32,6 +32,7 @@ interface RemoteActionsContext {
   audioCtxRef: { current: AudioContext | null }
   audioOnRef: { current: boolean }
   wsRef: { current: WebSocket | null }
+  downloadSinkRef: { current: RemoteDownloadSink | null }
   termSeqRef: { current: number }
   sendJson: (payload: unknown) => void
   setMessage: SetStateLike<string>
@@ -52,6 +53,7 @@ export function useRemoteActions(ctx: RemoteActionsContext) {
     audioCtxRef,
     audioOnRef,
     wsRef,
+    downloadSinkRef,
     termSeqRef,
     sendJson,
     setMessage,
@@ -176,19 +178,39 @@ export function useRemoteActions(ctx: RemoteActionsContext) {
     [sendJson, wsRef, setTransfer, setMessage, tr],
   )
 
-  const downloadFile = React.useCallback(() => {
+  const downloadFile = React.useCallback(async () => {
     const path = downloadPath.trim()
     if (!path) {
       setMessage(tr('emptyDownloadPath'))
       return
     }
-    sendJson({ type: 'file_get', id: window.crypto?.randomUUID?.() ?? String(Date.now()), path })
-    setTransfer({
-      name: path.split(/[\\/]/).pop() || tr('downloadingFallback'),
-      pct: 0,
-      note: tr('retrieving'),
-    })
-  }, [downloadPath, sendJson])
+    const id = window.crypto?.randomUUID?.() ?? String(Date.now())
+    const fallbackName = path.split(/[\\/]/).pop() || tr('downloadingFallback')
+    downloadSinkRef.current = null
+    // 支持文件系统直写流时，在用户点击的同一手势内选好保存位置，随后边收边写盘，避免整文件堆内存。
+    const picker = (
+      window as unknown as {
+        showSaveFilePicker?: (options: {
+          suggestedName?: string
+        }) => Promise<{ createWritable: () => Promise<RemoteDownloadSink['writable']> }>
+      }
+    ).showSaveFilePicker
+    if (typeof picker === 'function') {
+      try {
+        const handle = await picker.call(window, { suggestedName: fallbackName })
+        const writable = await handle.createWritable()
+        downloadSinkRef.current = { name: fallbackName, writable }
+      } catch (err) {
+        const name = err && typeof err === 'object' ? (err as { name?: string }).name : ''
+        // 用户取消保存位置选择：不发起下载，不报错
+        if (name === 'AbortError') return
+        // 浏览器不支持/权限限制时退回原来的浏览器内拼 Blob 路径
+        downloadSinkRef.current = null
+      }
+    }
+    sendJson({ type: 'file_get', id, path })
+    setTransfer({ name: fallbackName, pct: 0, note: tr('retrieving') })
+  }, [downloadPath, sendJson, downloadSinkRef, setMessage, setTransfer, tr])
 
   // 手机/平板没有鼠标指针，手指动作必须翻译成鼠标事件才能操作被控电脑。
   // 手势与 UU 远程（网易）通行手感对齐：

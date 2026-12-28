@@ -42,6 +42,7 @@ import {
   type MonitorInfo,
   type Phase,
   type QualityKey,
+  type RemoteDownloadSink,
   type RemoteStats,
   type TouchMode,
 } from './remote-shared'
@@ -144,6 +145,7 @@ export default function RemotePage() {
     received: number
     parts: Uint8Array[]
   } | null>(null)
+  const downloadSinkRef = React.useRef<RemoteDownloadSink | null>(null)
   // 声音回传：AudioContext 按 24kHz 建（被控端采样后就是 24kHz 单声道），游标记录下一包播放时刻
   const audioCtxRef = React.useRef<AudioContext | null>(null)
   const audioCursorRef = React.useRef(0)
@@ -507,6 +509,10 @@ export default function RemotePage() {
     setLatency(null)
     setTransfer(null)
     downloadRef.current = null
+    if (downloadSinkRef.current) {
+      void downloadSinkRef.current.writable.abort().catch(() => {})
+      downloadSinkRef.current = null
+    }
     fpsWindowRef.current = []
     bytesWindowRef.current = []
     framesRef.current = 0
@@ -627,6 +633,7 @@ export default function RemotePage() {
     audioOnRef,
     decoderRef,
     downloadRef,
+    downloadSinkRef,
     lastFrameAtRef,
     monitorRef,
     p2pRef,
@@ -796,6 +803,7 @@ export default function RemotePage() {
       audioCtxRef,
       audioOnRef,
       wsRef,
+      downloadSinkRef,
       termSeqRef,
       sendJson,
       setMessage,

@@ -46014,6 +46014,7 @@
     "receivingFile": "正在接收 {mb}MB…",
     "retrieving": "正在從電腦取回…",
     "savedBrowser": "已儲存至瀏覽器下載目錄",
+    "savedToDisk": "已儲存至所選位置",
     "fileFallbackName": "檔案",
     "savedComputer": "已存到電腦：{path}",
     "fileTransferFailed": "檔案傳輸失敗",

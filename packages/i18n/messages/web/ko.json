@@ -46004,6 +46004,7 @@
     "receivingFile": "{mb}MB 수신 중…",
     "retrieving": "컴퓨터에서 검색하는 중...",
     "savedBrowser": "브라우저 다운로드 디렉토리에 저장됨",
+    "savedToDisk": "선택한 위치에 저장됨",
     "fileFallbackName": "문서",
     "savedComputer": "컴퓨터에 저장됨: {path}",
     "fileTransferFailed": "파일 전송 실패",

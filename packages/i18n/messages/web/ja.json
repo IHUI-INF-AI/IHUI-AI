@@ -46004,6 +46004,7 @@
     "receivingFile": "{mb}MBを受信中…",
     "retrieving": "パソコンから取り込んでいます...",
     "savedBrowser": "ブラウザのダウンロード ディレクトリに保存されます",
+    "savedToDisk": "選択した場所に保存しました",
     "fileFallbackName": "書類",
     "savedComputer": "コンピュータに保存されました: {path}",
     "fileTransferFailed": "ファイル転送に失敗しました",

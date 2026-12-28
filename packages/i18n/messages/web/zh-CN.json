@@ -46014,6 +46014,7 @@
     "receivingFile": "正在接收 {mb}MB…",
     "retrieving": "正在从电脑取回…",
     "savedBrowser": "已保存到浏览器下载目录",
+    "savedToDisk": "已保存到所选位置",
     "fileFallbackName": "文件",
     "savedComputer": "已存到电脑：{path}",
     "fileTransferFailed": "文件传输失败",

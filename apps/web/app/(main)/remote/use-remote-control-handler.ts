@@ -10,7 +10,12 @@ import {
   isRemoteClipboardTextTooLarge,
 } from '@ihui/shared/constants/remote-clipboard'
 import { createSha256, type Sha256Hasher } from '@ihui/shared/utils/sha256'
-import { base64ToBytes, type MonitorInfo, type Phase } from './remote-shared'
+import {
+  base64ToBytes,
+  type MonitorInfo,
+  type Phase,
+  type RemoteDownloadSink,
+} from './remote-shared'
 
 export type SetStateLike<T> = (value: T | ((prev: T) => T)) => void
 
@@ -33,6 +38,9 @@ interface RemoteDownloadRefState {
   received: number
   parts: Uint8Array[]
   hasher?: Sha256Hasher
+  sink?: RemoteDownloadSink
+  writeChain?: Promise<void>
+  writeError?: unknown
 }
 
 export interface RemoteP2PState {
@@ -47,6 +55,7 @@ interface RemoteControlHandlerContext {
   audioOnRef: { current: boolean }
   decoderRef: { current: VideoDecoder | null }
   downloadRef: { current: RemoteDownloadRefState | null }
+  downloadSinkRef: { current: RemoteDownloadSink | null }
   lastFrameAtRef: { current: number }
   monitorRef: { current: number }
   p2pRef: { current: RemoteP2PState | null }
@@ -76,6 +85,7 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
     audioOnRef,
     decoderRef,
     downloadRef,
+    downloadSinkRef,
     lastFrameAtRef,
     monitorRef,
     p2pRef,
@@ -237,7 +247,9 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
       }
       if (kind === 'clipboard_ack') {
         if (!msg.ok) {
-          setMessage(msg.error === 'too_large' ? tr('clipboardTooLarge') : tr('clipboardWriteRejected'))
+          setMessage(
+            msg.error === 'too_large' ? tr('clipboardTooLarge') : tr('clipboardWriteRejected'),
+          )
         }
         return
       }
@@ -284,17 +296,41 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
         const id = String(msg.id ?? '')
         const name = String(msg.name ?? tr('downloadFile'))
         const size = Number(msg.size ?? 0)
-        downloadRef.current = { id, name, size, received: 0, parts: [], hasher: createSha256() }
-        setTransfer({ name, pct: 0, note: tr('receivingFile', { mb: (size / 1024 / 1024).toFixed(1) }) })
+        const sink = downloadSinkRef.current ?? undefined
+        downloadSinkRef.current = null
+        downloadRef.current = {
+          id,
+          name,
+          size,
+          received: 0,
+          parts: [],
+          hasher: createSha256(),
+          sink,
+          writeChain: sink ? Promise.resolve() : undefined,
+        }
+        setTransfer({
+          name,
+          pct: 0,
+          note: tr('receivingFile', { mb: (size / 1024 / 1024).toFixed(1) }),
+        })
         return
       }
       if (kind === 'file_chunk') {
         const cur = downloadRef.current
         if (!cur) return
         const chunk = base64ToBytes(String(msg.data ?? ''))
-        cur.parts.push(chunk)
         cur.received += chunk.length
         cur.hasher?.update(chunk)
+        if (cur.sink) {
+          const sink = cur.sink
+          cur.writeChain = (cur.writeChain ?? Promise.resolve())
+            .then(() => sink.writable.write(chunk))
+            .catch((err: unknown) => {
+              cur.writeError = err
+            })
+        } else {
+          cur.parts.push(chunk)
+        }
         const pct = cur.size > 0 ? Math.min(100, Math.round((cur.received / cur.size) * 100)) : 0
         setTransfer({ name: cur.name, pct, note: tr('retrieving') })
         return
@@ -303,22 +339,53 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
         const cur = downloadRef.current
         downloadRef.current = null
         if (!cur) return
-        const expectedSha = typeof msg.sha256 === 'string' ? msg.sha256.trim().toLowerCase() : ''
-        const sizeInvalid = cur.size > 0 && cur.received !== cur.size
-        if (sizeInvalid || (expectedSha && cur.hasher && cur.hasher.digestHex() !== expectedSha)) {
-          setTransfer(null)
-          setMessage(tr('fileVerifyFailed'))
-          return
-        }
-        const blob = new Blob(cur.parts as BlobPart[], { type: 'application/octet-stream' })
-        const url = URL.createObjectURL(blob)
-        const a = document.createElement('a')
-        a.href = url
-        a.download = cur.name
-        a.click()
-        URL.revokeObjectURL(url)
-        setTransfer({ name: cur.name, pct: 100, note: tr('savedBrowser') })
-        window.setTimeout(() => setTransfer(null), 4000)
+        void (async () => {
+          if (cur.writeChain) {
+            try {
+              await cur.writeChain
+            } catch (err) {
+              cur.writeError = cur.writeError ?? err
+            }
+          }
+          const expectedSha = typeof msg.sha256 === 'string' ? msg.sha256.trim().toLowerCase() : ''
+          const sizeInvalid = cur.size > 0 && cur.received !== cur.size
+          const hashInvalid = Boolean(
+            expectedSha && cur.hasher && cur.hasher.digestHex() !== expectedSha,
+          )
+          if (sizeInvalid || hashInvalid || cur.writeError) {
+            if (cur.sink) {
+              try {
+                await cur.sink.writable.abort()
+              } catch {
+                // 中止流失败时不覆盖上层校验失败提示
+              }
+            }
+            setTransfer(null)
+            setMessage(tr('fileVerifyFailed'))
+            return
+          }
+          if (cur.sink) {
+            try {
+              await cur.sink.writable.close()
+            } catch {
+              setTransfer(null)
+              setMessage(tr('fileTransferFailed'))
+              return
+            }
+            setTransfer({ name: cur.name, pct: 100, note: tr('savedToDisk') })
+            window.setTimeout(() => setTransfer(null), 4000)
+            return
+          }
+          const blob = new Blob(cur.parts as BlobPart[], { type: 'application/octet-stream' })
+          const url = URL.createObjectURL(blob)
+          const a = document.createElement('a')
+          a.href = url
+          a.download = cur.name
+          a.click()
+          URL.revokeObjectURL(url)
+          setTransfer({ name: cur.name, pct: 100, note: tr('savedBrowser') })
+          window.setTimeout(() => setTransfer(null), 4000)
+        })()
         return
       }
       if (kind === 'file_ack') {
@@ -337,6 +404,10 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
         return
       }
       if (kind === 'file_error') {
+        const cur = downloadRef.current
+        downloadRef.current = null
+        downloadSinkRef.current = null
+        if (cur?.sink) void cur.sink.writable.abort().catch(() => {})
         setTransfer(null)
         setMessage(String(msg.message ?? tr('fileTransferFailed')))
         return
