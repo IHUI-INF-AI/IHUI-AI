@@ -148,7 +148,13 @@ export function PortalPanel({
       ref={panelRef}
       role={role}
       data-testid={testId}
-      data-workspace-origin={workspaceBoundary ? '' : undefined}
+      data-workspace-origin={
+        workspaceBoundary
+          ? workspaceBoundary.hasAttribute('data-workspace-card')
+            ? 'card'
+            : 'panel'
+          : undefined
+      }
       className={cn(
         zIndexClassName,
         // 手写 tooltip 角色(如拓扑图节点详情)与全站 Tooltip 共用同一套进出场动效,
