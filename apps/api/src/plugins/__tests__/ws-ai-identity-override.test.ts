@@ -54,6 +54,9 @@ vi.mock('../../utils/ai-service-fetch.js', () => ({
 
 
 vi.mock('../../plugins/ws-helpers.js', () => ({
+  sendWsJson: vi.fn((socket: { send(data: string): void }, obj: unknown) => {
+    socket.send(JSON.stringify(obj))
+  }),
   wsAuth: vi.fn(async (_socket: unknown, token?: string) =>
     token === 'token-a' ? 'server-user-a' : null,
   ),
