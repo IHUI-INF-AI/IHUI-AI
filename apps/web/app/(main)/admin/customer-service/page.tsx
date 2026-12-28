@@ -139,7 +139,7 @@ export default function AdminCustomerServicePage() {
       <StatCards stats={stats} />
 
       <div className="flex h-[calc(100vh-280px)] overflow-hidden rounded-lg bg-card">
-        <div className="flex w-72 shrink-0 flex-col">
+        <div className="flex w-[min(18rem,42%)] min-w-0 shrink-0 flex-col">
           <div className="px-4 py-2.5">
             <p className="flex items-center gap-1.5 text-body font-medium">
               <Users className="h-4 w-4" /> {t('sessionList')}
