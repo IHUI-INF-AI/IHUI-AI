@@ -26,6 +26,7 @@ import {
   isLoggedInOfficialPage,
 } from '../services/official-channel/portal-reader.js'
 import { probeHrssInPage } from '../services/official-channel/official-page-guard.js'
+import { resolveHrssAccountLabelFromCookies } from '../services/official-channel/hrss-server-client.js'
 import {
   bestMedicalTokenCookie,
   loadLatestOfficialSessionPayload,
@@ -133,7 +134,24 @@ async function runOfficialSessionAutosaveOnce(): Promise<OfficialSessionAutosave
             }
           }
         }
-        const meta = await saveOfficialSessionFromTarget(channel, session, { url, title, text })
+        let accountLabel: string | undefined
+        if (channel === 'hrss') {
+          // 个人页与单位/法人页都可能写“经办人：李春川”，必须按官方 userType 生成区分标签，
+          // 否则个人页面自动入池会覆盖单位/法人号池文件。
+          const browserCookies = await session.getAllCookies().catch(() => [])
+          if (browserCookies.length > 0) {
+            const resolved = await resolveHrssAccountLabelFromCookies({
+              cookies: browserCookies as never,
+            }).catch(() => null)
+            if (resolved) accountLabel = resolved
+          }
+        }
+        const meta = await saveOfficialSessionFromTarget(channel, session, {
+          url,
+          title,
+          text,
+          accountLabel,
+        })
         if (meta) {
           saved += 1
           lastSavedAt.set(key, Date.now())
