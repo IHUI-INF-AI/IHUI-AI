@@ -269,6 +269,43 @@ def test_confirmation_planner_helpers(monkeypatch) -> None:
     assert allowed == {"cancel_pending_order"}
 
 
+def test_sitecustomize_retry_policy_extends_retries_without_changing_config(
+    monkeypatch,
+) -> None:
+    import types
+
+    calls: list[dict] = []
+
+    def original(run_fn, task, trial, seed, *args, **kwargs):
+        calls.append(kwargs)
+        return "ok"
+
+    pkg_tau2 = types.ModuleType("tau2")
+    pkg_runner = types.ModuleType("tau2.runner")
+    mod_progress = types.ModuleType("tau2.runner.progress")
+    mod_progress.run_with_retry = original
+    monkeypatch.setitem(sys.modules, "tau2", pkg_tau2)
+    monkeypatch.setitem(sys.modules, "tau2.runner", pkg_runner)
+    monkeypatch.setitem(sys.modules, "tau2.runner.progress", mod_progress)
+    for key in (
+        "IHUI_TAU2_NL_JUDGE_MODEL",
+        "IHUI_TAU2_AGENT_GUIDE",
+        "IHUI_TAU2_TRANSFER_RETRY",
+        "IHUI_TAU2_RESPONSE_RECOVERY",
+        "IHUI_TAU2_CONFIRM_RETRY",
+    ):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("IHUI_TAU2_RETRY_POLICY", "24:15")
+    ns: dict = {}
+    source = (HERE / "sitecustomize.py").read_text(encoding="utf-8")
+    exec(compile(source, "sitecustomize.py", "exec"), ns)
+    ns["_apply"]()
+    ns["_apply"]()  # 二次调用不能重复包装
+    assert mod_progress.run_with_retry(None, "t", 0, 0, max_retries=3, retry_delay=1.0) == "ok"
+    assert calls == [{"max_retries": 24, "retry_delay": 15.0}]
+    monkeypatch.delenv("IHUI_TAU2_RETRY_POLICY", raising=False)
+
+
 def test_transfer_retry_predicate(monkeypatch) -> None:
     import types
 

@@ -482,10 +482,39 @@ def _apply_transfer_retry() -> None:
     cls._ihui_transfer_retry_patched = True
 
 
+def _apply_retry_policy() -> None:
+    """账号池短时限流时延长任务级基础设施重试等待；不改 RunConfig 指纹。
+
+    官方 tau2 默认只重试 3 次、间隔约 1 秒，遇到网关「全部账号冷却中」的 502
+    会在几秒内把临时故障落成永久 infrastructure_error。这里只放宽重试次数与
+    间隔，不触碰模型、题面、用户模拟器、判官或工具语义。
+    """
+    raw = os.environ.get("IHUI_TAU2_RETRY_POLICY", "").strip()
+    if not raw:
+        return
+    retries_s, delay_s = raw.split(":", 1)
+    extra_retries = max(0, int(retries_s))
+    extra_delay = max(0.0, float(delay_s))
+    import tau2.runner.progress as progress
+
+    original = progress.run_with_retry
+    if getattr(progress, "_ihui_retry_policy_patched", False):
+        return
+
+    def run_with_retry_extended(run_fn, task, trial, seed, *args, **kwargs):
+        kwargs["max_retries"] = max(int(kwargs.get("max_retries", 0)), extra_retries)
+        kwargs["retry_delay"] = max(float(kwargs.get("retry_delay", 0.0)), extra_delay)
+        return original(run_fn, task, trial, seed, *args, **kwargs)
+
+    progress.run_with_retry = run_with_retry_extended
+    progress._ihui_retry_policy_patched = True
+
+
 def _apply() -> None:
     _apply_nl_judge()
     _apply_agent_guardrails()
     _apply_transfer_retry()
+    _apply_retry_policy()
 
 
 try:
