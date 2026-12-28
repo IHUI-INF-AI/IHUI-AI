@@ -161,7 +161,7 @@ export function assertPortChoice(port) {
 }
 
 /** 一次 TCP 连接尝试:能连上 = 有东西在听(占用);连不上 = 空闲。 */
-function probePortBusy(port, host = '127.0.0.1', timeoutMs = 400) {
+export function probePortBusy(port, host = '127.0.0.1', timeoutMs = 400) {
   return new Promise((settled) => {
     const socket = net.connect({ host, port })
     let done = false
