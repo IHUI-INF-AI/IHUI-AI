@@ -198,7 +198,7 @@ export default function SuperAgentPanelPage() {
               <p className="text-caption text-muted-foreground">{t('emptyHint')}</p>
             </div>
           ) : (
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+            <div className="workspace-grid-super grid gap-4">
               <div className="table-shell">
                 <table className="w-full min-w-[720px] border-collapse text-body">
                   <thead>

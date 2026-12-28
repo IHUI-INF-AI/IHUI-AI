@@ -117,7 +117,7 @@ export function MainShell({ children }: { children: React.ReactNode }) {
             z-index 也只在卡片内比较,压不到 AI 面板/标签栏;所有内容一律锁在工作区内。
           - cursor-default:覆盖外层(工作区内是默认光标) */}
         <div
-          className="bg-shell-panel relative isolate flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl cursor-default [transform:translateZ(0)]"
+          className="workspace-container bg-shell-panel relative isolate flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl cursor-default [transform:translateZ(0)]"
           role="region"
           aria-label="工作区"
           data-workspace-card

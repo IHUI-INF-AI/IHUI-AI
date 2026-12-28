@@ -84,7 +84,7 @@ export default function HospitalPage() {
         <p className="font-[weight:inherit] text-body text-muted-foreground">{t('subtitle')}</p>
       </header>
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="workspace-grid-health grid gap-4">
         <HealthViewer
           selection={selection}
           brief={brief}
