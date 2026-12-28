@@ -5,7 +5,8 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { ExternalLink, Play } from 'lucide-react'
+import { Play } from 'lucide-react'
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import { Button, Input, NativeSelect, Textarea } from '@ihui/ui-react'
 import { callCanvasSiteCapabilityTool } from '@ihui/api-client'
 import {
