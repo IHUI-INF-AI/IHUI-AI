@@ -215,7 +215,9 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     // 吃 --work-area-left/--topbar-tags-right 视口 left 会右移一个卡片原点、被 overflow-hidden 裁出卡片。
     expect(previewBanner).toContain('anchor="workspace"')
     expect(floatingBanner).toContain("anchor?: 'viewport' | 'workspace'")
-    expect(floatingBanner).toContain("anchor === 'workspace' ? 'left-0 z-sticky' : 'z-notification'")
+    expect(floatingBanner).toContain(
+      "anchor === 'workspace' ? 'left-0 z-sticky' : 'z-notification'",
+    )
     expect(floatingBanner).toContain(
       "anchor === 'workspace' ? undefined : FLOATING_BANNER_ANCHOR_STYLE",
     )
@@ -598,6 +600,23 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     const MODAL = web('feedback/Modal.tsx')
     expect(MODAL).not.toContain('max-w-[90vw]')
     expect(MODAL).toContain("full: 'max-w-[90%]'")
+  })
+
+  it('㉗ 工作区模态出现时卡片临时抬升到内置浏览器停靠面板之上(不再被兄弟 z-[1000] 压住)', () => {
+    const web = (rel: string) =>
+      readFileSync(join(REPO_ROOT, 'apps', 'web', 'src', 'components', rel), 'utf8')
+    const pkg = (rel: string) =>
+      readFileSync(join(REPO_ROOT, 'packages', 'ui-react', 'src', 'components', rel), 'utf8')
+    expect(pkg('dialog.tsx')).toContain(
+      "data-workspace-modal={workspaceBound ? 'true' : undefined}",
+    )
+    for (const file of ['drawer.tsx', 'sheet.tsx', 'search-input.tsx']) {
+      expect(pkg(file)).toContain("data-workspace-modal={workspaceContainer ? 'true' : undefined}")
+    }
+    expect(web('search/global-search-palette.tsx')).toContain('data-workspace-modal="true"')
+    const GLOBALS = readFileSync(join(REPO_ROOT, 'apps', 'web', 'app', 'globals.css'), 'utf8')
+    expect(GLOBALS).toContain('[data-workspace-card]:has([data-workspace-modal])')
+    expect(GLOBALS).toContain('z-index: 1001;')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

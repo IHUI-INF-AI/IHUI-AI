@@ -25031,6 +25031,7 @@
       "bitableMoveFieldDown": "필드 아래로 이동",
       "bitableResizeColumn": "열 너비 조정",
       "bitableResizeColumnHint": "드래그하여 열 너비 조정, 두 번 클릭하면 기본값으로 복원",
+      "bitableGridGroupBy": "필드로 그룹화",
       "bitableDuplicateRecords": "선택한 레코드 복제",
       "bitableDeleteRecords": "선택한 레코드 삭제",
       "bitableClearSelection": "선택 해제",

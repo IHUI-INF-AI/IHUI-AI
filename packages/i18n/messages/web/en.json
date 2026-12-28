@@ -25026,6 +25026,7 @@
       "bitableMoveFieldDown": "Move field down",
       "bitableResizeColumn": "Resize column",
       "bitableResizeColumnHint": "Drag to resize the column; double-click to reset",
+      "bitableGridGroupBy": "Group by field",
       "bitableDuplicateRecords": "Duplicate selected records",
       "bitableDeleteRecords": "Delete selected records",
       "bitableClearSelection": "Clear selection",

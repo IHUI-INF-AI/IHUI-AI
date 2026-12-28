@@ -5458,3 +5458,10 @@ main[data-workspace-has-frame] {
     animation-delay: -0.4s;
   }
 }
+
+/* 工作区模态抬升卡片层叠上下文(2026-12-28 补):内置浏览器停靠面板是 MainShell 的兄弟节点且 z-[1000],
+   工作区弹层在卡片内时默认会被它整体压住(搜索/确认框/抽屉看似“没弹出来”);带 data-workspace-modal 的
+   模态出现时把卡片临时抬到 1001(> 停靠面板 1000,仍 < 全局模态 2000/通知 9999),关闭后自动回落。 */
+[data-workspace-card]:has([data-workspace-modal]) {
+  z-index: 1001;
+}

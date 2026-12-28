@@ -199,6 +199,7 @@ const DialogContent = React.forwardRef<
         />
         <DialogPrimitive.Content
           ref={mergedContentRef}
+          data-workspace-modal={workspaceBound ? 'true' : undefined}
           onEscapeKeyDown={guardEscKeyDown(escStackId, onEscapeKeyDown)}
           className={cn(
             // 2026-07-31 移动端适配:padding/gap 按断点渐进放大

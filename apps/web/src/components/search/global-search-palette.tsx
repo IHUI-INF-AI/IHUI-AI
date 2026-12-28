@@ -174,6 +174,7 @@ export function GlobalSearchPalette({ initialOpen = false }: { initialOpen?: boo
 
   const overlay = (
     <div
+      data-workspace-modal="true"
       className={OVERLAY_CLASS}
       role="presentation"
       onMouseDown={(event) => {

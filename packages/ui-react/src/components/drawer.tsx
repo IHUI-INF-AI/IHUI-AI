@@ -63,6 +63,7 @@ const DrawerContent = React.forwardRef<
       <DialogPrimitive.Overlay className="fixed inset-0 z-modal bg-black/80 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:duration-(--duration-unified) data-[state=closed]:ease-unified" />
       <DialogPrimitive.Content
         ref={escStackRef}
+        data-workspace-modal={workspaceContainer ? 'true' : undefined}
         onEscapeKeyDown={guardEscKeyDown(escStackId, onEscapeKeyDown)}
         className={cn(drawerSideVariants({ side }), className)}
         {...props}
