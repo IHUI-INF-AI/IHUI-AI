@@ -347,7 +347,14 @@ export default function NavBar({
             {leftActions?.map((action, index) => (
               <NavBarActionButton key={index} action={action} />
             ))}
-            <View style={ACTION_BOX_STYLE} onClick={onMenuClick} hoverClass="opacity-60">
+            <Button
+              variant="bare"
+              ariaRole="button"
+              ariaLabel={tt('a11y.menu', '菜单')}
+              style={ACTION_BOX_STYLE}
+              onClick={onMenuClick}
+              hoverClass="opacity-60"
+            >
               {menuIcon ? (
                 <Text
                   style={{
@@ -364,7 +371,7 @@ export default function NavBar({
                   color="var(--color-muted-foreground)"
                 />
               )}
-            </View>
+            </Button>
           </>
         }
         centerClassName={
@@ -583,7 +590,10 @@ export default function NavBar({
           {rightText ? (
             /* 侧按钮盒子 = navbarActionBoxStyle(最小宽 28 + 定高 32 + 行内居中),与 RN 的 actionBtn
                同一条出口、同一份尺寸;端内只加自己的水平留白 px-2。 */
-            <View
+            <Button
+              variant="bare"
+              ariaRole="button"
+              ariaLabel={rightText}
               className="px-sm"
               style={ACTION_BOX_STYLE}
               onClick={onRightClick}
@@ -593,7 +603,7 @@ export default function NavBar({
               <Text className="truncate" style={{ color: textColor, ...ACTION_LABEL_STYLE }}>
                 {rightText}
               </Text>
-            </View>
+            </Button>
           ) : null}
         </>
       }
