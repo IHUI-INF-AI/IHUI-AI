@@ -291,12 +291,13 @@ async def _voice_engine_prompt(
 # 语音直连快速候选链(2026-12-28):只在默认模型失败/超时后按序切换;全部是
 # 零成本账号池模型,不碰任何付费通道。生产 .env 可用 VOICE_DIRECT_MODEL 指定主模型,
 # 用 VOICE_DIRECT_FALLBACK_MODELS(逗号分隔)覆盖备选链。
+# 2026-12-28 按生产实测耗时排序:loomy/GLM-5.3-Flash 2.3~3.7 秒、workbuddy/glm-5.3-flash
+# 2.2~3.7 秒、minimax-m3.1-flash 约 4.6 秒;deepseek-v4.1-flash 实测 25 秒无首字、
+# doubao/person 会直接回拒答话术,二者不再放进语音快链。
 _VOICE_DIRECT_FALLBACK_MODELS = (
     "loomy/GLM-5.3-Flash",
     "workbuddy/glm-5.3-flash",
     "workbuddy/minimax-m3.1-flash",
-    "workbuddy/deepseek-v4.1-flash",
-    "doubao/person-deepseek-v4-1-flash-261017",
 )
 
 
@@ -333,7 +334,7 @@ def _voice_direct_timing() -> tuple[float, float, float]:
         return value if value > 0 else default
 
     return (
-        _positive("voice_direct_first_timeout_seconds", 3.6),
+        _positive("voice_direct_first_timeout_seconds", 4.8),
         _positive("voice_direct_idle_timeout_seconds", 2.5),
         _positive("voice_direct_deadline_seconds", 12.0),
     )
@@ -633,8 +634,13 @@ async def _direct_stream(
                     e,
                 )
                 break
-            errors.append(f"{label}: {e}")
-            logger.warning("[voice-stream] 直连模型 %s 失败(已吐 0 段): %s", label, e)
+            # asyncio.TimeoutError 的 str 是空串,日志里只剩一个空白冒号,排查看不出是
+            # 「3.6 秒首字超时把马上返回的模型掐掉」。统一标成可读原因。
+            err_text = str(e) or type(e).__name__
+            if isinstance(e, asyncio.TimeoutError):
+                err_text = f"首字超时(>{first_timeout:.1f}s)"
+            errors.append(f"{label}: {err_text}")
+            logger.warning("[voice-stream] 直连模型 %s 失败(已吐 0 段): %s", label, err_text)
 
     if not parts:
         logger.warning(
@@ -800,47 +806,99 @@ async def _voice_turn_stream(
 
 
 # ── 流式切句(2026-12-01 第二刀) ─────────────────────────────────────────────
-# 边收正文边切"能开口的整句":句末标点必切,长逗号软切(>=20 字,避免一句话拖太长)。
-# 首段门槛比后续低(8 vs 6):首段越早出音频越好,但也不能碎到"我去"两个字一句。
+# 边收正文边切"能开口的整句":句末标点必切,长逗号软切,并设硬上限避免长句拖尾。
+#
+# 2026-12-28 复盘(生产直连实测):旧实现只对首段设 11 字硬上限,后续段只认标点
+# 或 20 字后的逗号 —— 模型一旦吐出 30~50 字没有标点的长句,整段会一直压在 buf
+# 里等到句末才进 TTS;前一秒首段音频已经播完,下一段还在等生成,听感就是"说着
+# 突然卡住"。现在每段都有硬上限,并在上限附近回退到最近的标点/虚词/空格/词边界,
+# 既保证生成永远跑在播放前面,也不把双字词或英文单词劈开。
 _SPEAK_HARD_BREAKS = "。！？!?；;\n"
-_SPEAK_SOFT_BREAKS = "，,、"
-# 首段门槛 8→5(2026-12-03):本地模型首字 164~215ms、33~128 tok/s,8 个字要等到
-# 300~400ms 才切得出第一段。降到 5 字后第一口气在"可以慢跑，"就能开口,
-# 实测首段音频提前 80~140ms。碎一点可以接受 —— 首响优先,后续段仍按 6 字。
-_FIRST_SEGMENT_MIN_CHARS = 5
-_SEGMENT_MIN_CHARS = 6
-_SOFT_BREAK_MIN_CHARS = 20
-# 首段的切点策略(2026-12-03 第二轮):第一版按"满 9 字硬切",实测把双字词劈开了
-# ——"喝酒后腰疼可能是酒" / "精引起的"、"做轻松的瑜" / "伽",听感像口吃,这是比
-# 慢几百毫秒严重得多的错。改成两级:先找虚词(的/了/是/在…,这些字后面本来就是
-# 自然换气点),首段 6 字起就认;虚词也没有才在 11 字处硬切。停顿标点(，、)在首段
-# 的门槛也从 12 降到 4,「先别看手机，」这种 6 字短句能立刻开口。
+_SPEAK_SOFT_BREAKS = "，,、：:"
+# 首段门槛 5→6:太短的"春天来了，"只有 1 秒音频,下一大段稍微晚到就断音。
+_FIRST_SEGMENT_MIN_CHARS = 6
+_SEGMENT_MIN_CHARS = 4
+# 后续段逗号/顿号软切门槛从 20 降到 10:让每段保持在约 2~3.5 秒音频,
+# 给合成队列留足缓冲,而不是一整句 20 多字的大段。
+_SOFT_BREAK_MIN_CHARS = 10
+# 后续段硬上限:再没有标点/逗号也必须切开,保证流式合成跟上播放。
+_MAX_SEGMENT_CHARS = 16
+# 首场的切点策略:先找标点/逗号,再无标点按虚词或 13 字硬切。
 _FIRST_CUT_PARTICLES = "的了是在和就都也很得地过著着吗呢吧啊嘛呀"
-_FIRST_CUT_MIN_CHARS = 6
-_FIRST_PAUSE_MIN_CHARS = 4
-_FIRST_HARD_CUT_CHARS = 11
-# 首段的软切门槛更低(实测 2026-12-01):单句长回复(34 字只有一个句号)时,
-# 按 20 字软切根本切不出来,首段音频要等到整段生成完(2606ms)。降到 12 字后
-# 第一口气在 12~14 字就能出音频,代价是段间拼接处多一次,自然度略降 ——
-# 首响优先,后续段仍按 20 字,不让整场都碎。
-_FIRST_SOFT_BREAK_MIN_CHARS = 12
+_FIRST_CUT_MIN_CHARS = 9
+_FIRST_PAUSE_MIN_CHARS = 7
+_FIRST_HARD_CUT_CHARS = 13
+_FIRST_SOFT_BREAK_MIN_CHARS = 13
+# 句末/段尾的收束符号要跟前面的正文贴在一起切走,不能单独攒成一段纯符号。
+_SPEAK_CLOSING_TAILS = "”’」』）】》〉〕］｝\""
+_SPEAK_TTS_EDGE_NOISE = _SPEAK_CLOSING_TAILS + "'"
 
-# ── 等待填充音(2026-12-01 第三刀,2026-12-03 重做) ──────────────────────────
-# 号池渠道的首 token 稳定在 1.8 秒上下,本机 160~650ms。填充音的作用是
+
+def _has_speakable(text: str) -> bool:
+    return any(ch.isalnum() for ch in text)
+
+
+def _clean_speakable(text: str) -> str:
+    """去掉首尾的收束引号/空白;没有可读字符返回空串。
+
+    2026-12-28 生产实测:回复以 ``。”`` 结尾时,切句把单独的 ``”`` 送进 piper,
+    piper 返回空音频并卡满 6 秒超时,又回落 edge-tts 再等 4 秒——持有合成锁期间
+    会把下一段正文的合成全部堵住,正文正在播时就成了突然卡顿。这里从源头过滤,
+    worker 侧再兜一层(流式块边界也可能把收束引号单独切到下一块)。
+    """
+    cleaned = text.strip().strip(_SPEAK_TTS_EDGE_NOISE).strip()
+    return cleaned if _has_speakable(cleaned) else ""
+
+# ── 等待填充音(2026-12-01 第三刀,2026-12-03 重做,2026-12-28 修连续) ──────
+# 号池渠道的首 token 稳定在 1.8~3.7 秒上下,本机 160~650ms。填充音的作用是
 # 「不让用户听见空白」——和豆包/Siri 同型的思考提示音,只补,不掩盖真实延迟。
 #
-# 2026-12-03 重做三处:
-#   ① 阈值 0.9→0.32 秒:豆包体感首响就是 0.3 秒级,空等 0.9 秒才"嗯"太被动;
-#   ② 音频**预生成**:原先到点才现场合成(再付 100~200ms),现在启动预热时
-#      就把这几条合成好放内存,到点直接发字节,零合成延迟;
-#   ③ 两档:0.32 秒"嗯",1.15 秒还没出字就补"嗯……让我想想" —— 长静默最难受,
-#      一档补完就没声音了,不如再垫一句。两档都只补一次,字一到立刻停。
+# 2026-12-28 生产实测出的两处断音:
+#   ① 旧节奏:第一句"嗯，"只有 0.30 秒,第二句却要等到 1.15 秒才入队 ⇒ 中间
+#      固定空 0.54 秒,每轮都能听见"嗯，……(断)……让我想想";
+#   ② 旧两档在 1.55 秒就说完,而模型首字常要 2.5~3.7 秒(主备候选都超时时要 9.8 秒),
+#      之后是 0.8~7.6 秒死寂。
+# 现在按前一句的实际 WAV 时长排下一句,并略提前入队让客户端连续排程;话术从短到长
+# 覆盖到约 7 秒,一句正文到达就立刻停排(worker 也会丢掉尚未发出的多余填充)。
 _FILLER_PRIMARY = "嗯，"
 _FILLER_SECONDARY = "嗯……让我想想。"
+# 每句都控制在 ~1.5 秒内:正文随时可能到达,如果预先排了一句 3.7 秒的长填充,
+# 它会把已经生成好的正文硬拖到 3.7 秒后才开口(生产探针实测实测延迟 2.5 秒)。
+# 因此改成滚动短句,最多一直垫到 8.5 秒;正文一到立刻停排,已排的当前短句
+# 最多再播 1.5 秒。
+_FILLER_PHRASES: tuple[str, ...] = (
+    _FILLER_PRIMARY,
+    _FILLER_SECONDARY,
+    "嗯……让我再想想。",
+    "让我想想……",
+)
+_FILLER_MAX_SECONDS = 8.5
 _FILLER_DELAY_SECONDS = 0.32
-_FILLER_SECOND_DELAY_SECONDS = 1.15
+# 下一句比上一句播放结束早 80ms 入队,给网络/解码留出排程余量。
+_FILLER_ENQUEUE_EARLY_SECONDS = 0.08
 # 预热阶段填好;键是文本,值是完整 WAV 字节。空字典表示预生成失败,回落现场合成。
 _filler_audio: dict[str, bytes] = {}
+
+
+def _wav_duration_seconds(raw: bytes) -> float:
+    """读 WAV 字节里的实际播放时长(秒);读不出返回 0。"""
+    try:
+        with wave.open(io.BytesIO(raw), "rb") as wav:
+            rate = wav.getframerate()
+            if rate <= 0:
+                return 0.0
+            return wav.getnframes() / float(rate)
+    except Exception:  # noqa: BLE001 - 非 WAV / 坏头只影响填充节奏估算
+        return 0.0
+
+
+def _filler_duration_seconds(text: str) -> float:
+    raw = _filler_audio.get(text)
+    duration = _wav_duration_seconds(raw) if raw else 0.0
+    if duration <= 0:
+        # 没预生成成功时按语速粗估(中文 piper 实测约 0.17s/字),只用于排下一句。
+        duration = max(0.35, 0.17 * len(text) + 0.18)
+    return duration
 
 # ── 边说边转写(2026-12-03 第四刀) ──────────────────────────────────────────
 # 用户说完到听见第一声之间,最大的一块固定开销是转写(实测 411~1129ms)。
@@ -865,43 +923,119 @@ _PRE_STT_FALLBACK_TIMEOUT_SECONDS = float(
 )
 
 
+def _refine_cut_position(buf: str, cap: int, min_chars: int) -> int:
+    """在硬上限附近回退到最近的标点/虚词边界,尽量不劈开词语。"""
+    low = max(min_chars, cap - 6)
+    for i in range(cap - 1, low - 1, -1):
+        if buf[i] in _SPEAK_HARD_BREAKS or buf[i] in _SPEAK_SOFT_BREAKS:
+            return i + 1
+    for i in range(cap - 1, low - 1, -1):
+        if buf[i] in _FIRST_CUT_PARTICLES:
+            return i + 1
+    cut = cap
+    # 英文/数字串不要在单词中间劈开:能回退到词边界就回退,否则保持硬切。
+    while (
+        cut > min_chars
+        and cut < len(buf)
+        and buf[cut - 1].isascii()
+        and buf[cut - 1].isalnum()
+        and buf[cut].isascii()
+        and buf[cut].isalnum()
+    ):
+        cut -= 1
+    if cut < cap and cut > min_chars and buf[cut - 1] in " \t":
+        cut -= 1
+    return cut
+
+
+def _next_segment_cut(seg: str, *, is_first: bool) -> int | None:
+    """返回当前缓冲区可切下来的第一个段长;还不能切返回 None。"""
+    min_chars = _FIRST_SEGMENT_MIN_CHARS if is_first else _SEGMENT_MIN_CHARS
+    soft_min = _FIRST_PAUSE_MIN_CHARS if is_first else _SOFT_BREAK_MIN_CHARS
+    hard_cap = _FIRST_HARD_CUT_CHARS if is_first else _MAX_SEGMENT_CHARS
+    reached_cap = False
+    for i, ch in enumerate(seg):
+        seg_len = i + 1
+        if seg_len >= hard_cap:
+            # 句末标点恰好落在上限这一字仍优先按标点切。
+            if seg_len == hard_cap and ch in _SPEAK_HARD_BREAKS:
+                return seg_len
+            reached_cap = True
+            break
+        if seg_len < min_chars:
+            continue
+        if ch in _SPEAK_HARD_BREAKS:
+            return seg_len
+        if ch in _SPEAK_SOFT_BREAKS and seg_len >= soft_min:
+            return seg_len
+        if is_first and ch in _FIRST_CUT_PARTICLES and seg_len >= _FIRST_CUT_MIN_CHARS:
+            return seg_len
+    if not reached_cap:
+        return None
+    if len(seg) < hard_cap:
+        return None
+    # 到硬上限了。若尾巴正卡在英文/数字单词中间,多等最多 12 字找到词边界;
+    # 中文没有空格,直接用回退规则在最近 6 字找标点/虚词。
+    tail = seg[hard_cap - 1]
+    if tail.isascii() and tail.isalnum():
+        limit = min(len(seg), hard_cap + 12)
+        for j in range(hard_cap, limit):
+            nxt = seg[j]
+            if not (nxt.isascii() and nxt.isalnum()):
+                if nxt in " \t":
+                    return j
+                if nxt in _SPEAK_HARD_BREAKS or nxt in _SPEAK_SOFT_BREAKS:
+                    return j + 1
+                return j
+        if len(seg) < hard_cap + 12:
+            return None
+    return _refine_cut_position(seg, hard_cap, min_chars)
+
+
 def _cut_speakable(buf: str, *, first: bool) -> tuple[list[str], str]:
     """从缓冲区切出可合成的整句,返回(切出的句子列表,剩下的尾巴)。
 
     纯函数、无 IO:只为"什么时候可以开口"做判定,切出来的片段直接进合成队列。
-
-    首段除了按标点切,还有两级兜底:虚词切点(6 字起)与死线(11 字)。中文第一个
-    标点常在第 14 字往后,死等标点会让第一声平白晚 80~240ms;但纯按字数硬切会
-    劈开双字词,所以先用虚词当"自然换气点",实在没有才硬切。
+    首段优先尽早开口;后续段每段都受 `_MAX_SEGMENT_CHARS` 约束,不会把一整句
+    无标点长文本攒到最后才合成导致播放断粮。
     """
     out: list[str] = []
     start = 0
     is_first = first
-    min_chars = _FIRST_SEGMENT_MIN_CHARS if is_first else _SEGMENT_MIN_CHARS
-    soft_min = _FIRST_SOFT_BREAK_MIN_CHARS if is_first else _SOFT_BREAK_MIN_CHARS
-    for i, ch in enumerate(buf):
-        seg_len = i + 1 - start
-        if seg_len < min_chars:
-            continue
-        if ch in _SPEAK_HARD_BREAKS:
-            piece = buf[start : i + 1].strip()
-            if piece:
-                out.append(piece)
-            start = i + 1
-            is_first = False
-        elif is_first:
-            if ch in _SPEAK_SOFT_BREAKS and seg_len >= _FIRST_PAUSE_MIN_CHARS or seg_len >= _FIRST_CUT_MIN_CHARS and ch in _FIRST_CUT_PARTICLES or seg_len >= _FIRST_HARD_CUT_CHARS:
-                piece = buf[start : i + 1].strip()
-                if piece:
-                    out.append(piece)
-                start = i + 1
-                is_first = False
-        elif ch in _SPEAK_SOFT_BREAKS and seg_len >= soft_min:
-            piece = buf[start : i + 1].strip()
-            if piece:
-                out.append(piece)
-            start = i + 1
+    while start < len(buf):
+        cut_len = _next_segment_cut(buf[start:], is_first=is_first)
+        if cut_len is None:
+            break
+        cut = start + cut_len
+        # 把紧跟着的收束引号/括号并进这一段,避免产出单独的 `”` 段。
+        while cut < len(buf) and buf[cut] in _SPEAK_CLOSING_TAILS:
+            cut += 1
+        piece = _clean_speakable(buf[start:cut])
+        if piece:
+            out.append(piece)
+        start = cut
+        is_first = False
     return out, buf[start:]
+
+
+async def prepare_filler_audio() -> None:
+    """预热并缓存整组等待填充音;服务启动期调用一次,避免首连接时与首回合抢合成。"""
+    try:
+        from app.core import tts_piper
+
+        if not await tts_piper.warmup():
+            return
+        for text in _FILLER_PHRASES:
+            if text in _filler_audio:
+                continue
+            try:
+                audio = await tts_piper.synthesize_wav(text)
+                if audio:
+                    _filler_audio[text] = audio
+            except Exception:  # noqa: BLE001 - 单条失败不影响其他句
+                pass
+    except Exception:  # noqa: BLE001 - 预热是优化不是前提
+        logger.debug("[voice-stream] 填充音预热失败", exc_info=True)
 
 
 async def _warm_engines() -> None:
@@ -914,24 +1048,8 @@ async def _warm_engines() -> None:
     两者挪到 ready 之后、用户说话的这几秒里并行加载,首轮只付纯推理耗时。失败只记
     日志,不影响会话。
     """
-    try:
-        from app.core import tts_piper
-
-        if await tts_piper.warmup():
-            # 顺手把两条填充音合成好(2026-12-03):到点直接发字节,不再付一次合成。
-            # 失败只记日志 —— 没有预生成就回落现场合成,体验差一点但不影响链路。
-            for text in (_FILLER_PRIMARY, _FILLER_SECONDARY):
-                if text in _filler_audio:
-                    continue
-                try:
-                    audio = await tts_piper.synthesize_wav(text)
-                    if audio:
-                        _filler_audio[text] = audio
-                except Exception:  # noqa: BLE001 - 单条失败不影响另一条
-                    pass
-    except Exception:  # noqa: BLE001 - 预热是优化不是前提
-        import logging
-        logging.getLogger(__name__).debug("[voice-stream] TTS 预热失败", exc_info=True)
+    # 顺手把整组填充音合成好(2026-12-28):到点直接发字节,不再付一次合成。
+    await prepare_filler_audio()
 
     try:
         from app.routers import voice_stt
@@ -1629,6 +1747,14 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                     return
                 index, segment = item
                 is_filler = index < 0  # 填充音:不发字幕,只出声
+                # 正文已经到达就别再补新的填充音,免得把真正想听的话再往后拖。
+                if is_filler and first_reply[0] is not None:
+                    continue
+                if not is_filler:
+                    # 兜底:流式块边界可能把 `”` 单独切到下一段,绝不把纯符号送进 TTS。
+                    segment = _clean_speakable(segment)
+                    if not segment:
+                        continue
                 try:
                     # 预生成命中就零延迟,否则现场合成。
                     pre = _filler_audio.get(segment) if is_filler else None
@@ -1663,20 +1789,24 @@ async def voice_stream_ws(ws: WebSocket) -> None:
         worker = asyncio.create_task(_speak_worker())
 
         async def _late_filler() -> None:
-            """首字迟迟不来时垫一声,只为不让用户听见静默。
+            """首字迟迟不来时垫话,只为不让用户听见空白。
 
-            两档(2026-12-03):0.32 秒补一声"嗯",再等不到字就补"嗯……让我想想"。
-            每档到点那一刻**还没有任何正文**才补 —— 已经吐字就什么都不做,
-            用户已经在听了,再插一声反而打断。失败静默(填充音是锦上添花,不是链路)。
+            2026-12-28 改为按上一句 WAV 的实际时长排下一句(略早 80ms 入队),
+            句与句之间不再有固定 0.54 秒空档;只用 ≤1.5 秒的短句滚动垫到 8.5 秒,
+            避免长填充把已生成的正文拖住。正文一到立刻停排,worker 也会丢掉尚未
+            发出的多余填充。失败静默(填充音是锦上添花,不是链路)。
             """
+            started = time.monotonic()
             await asyncio.sleep(_FILLER_DELAY_SECONDS)
-            if first_reply[0] is not None:
-                return
-            await queue.put((-1, _FILLER_PRIMARY))
-            await asyncio.sleep(_FILLER_SECOND_DELAY_SECONDS - _FILLER_DELAY_SECONDS)
-            if first_reply[0] is not None:
-                return
-            await queue.put((-2, _FILLER_SECONDARY))
+            order = 0
+            while time.monotonic() - started < _FILLER_MAX_SECONDS:
+                if first_reply[0] is not None:
+                    return
+                phrase = _FILLER_PHRASES[min(order, len(_FILLER_PHRASES) - 1)]
+                order += 1
+                await queue.put((-order, phrase))
+                duration = _filler_duration_seconds(phrase)
+                await asyncio.sleep(max(0.12, duration - _FILLER_ENQUEUE_EARLY_SECONDS))
 
         filler = asyncio.create_task(_late_filler())
         buf = ""

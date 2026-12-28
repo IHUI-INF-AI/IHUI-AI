@@ -22,6 +22,7 @@ import asyncio
 import io
 import logging
 import os
+import threading
 import wave
 from pathlib import Path
 from typing import Any
@@ -31,6 +32,14 @@ logger = logging.getLogger(__name__)
 DEFAULT_MODEL_PATH = r"D:\IHUI-AI-models\piper\zh\zh_CN\huayan\medium\zh_CN-huayan-medium.onnx"
 
 _voice: Any = None
+# onnxruntime session 对同一 PiperVoice 的并发调用不是线程安全的:预热填充音与首个
+# 回合的合成如果同时进到同一个 session,生产上出现过 6 秒超时并连带后续合成卡死。
+# 所有合成统一串行过这把锁(跨事件循环/线程都有效)。
+_synth_lock = threading.Lock()
+# 等锁上限:正常单句合成 40~300ms,多会话排队也远小于 2 秒。若某次 native 调用
+# 病态挂住不归还锁,后续等待者不能无限排在它后面(会一直接连 6 秒超时),
+# 到点直接放弃本段并回落 edge-tts,不堆积后台线程。
+_SYNTH_LOCK_TIMEOUT_SECONDS = float(os.environ.get("PIPER_SYNTH_LOCK_TIMEOUT") or "2")
 # 单段合成上限。正常一段 5~30 字只要 40~200ms；给到 6 秒已经是很宽的余量，
 # 再久说明撞上了 piper 的病态路径，及早放弃让上层回落比干等更划算。
 _SYNTH_TIMEOUT_SECONDS = float(os.environ.get("PIPER_SYNTH_TIMEOUT") or "6")
@@ -199,6 +208,16 @@ def _raw_pcm(data: bytes) -> bytes:
         return b""
 
 
+def _synthesize_wav_serial(text: str) -> bytes:
+    if not _synth_lock.acquire(timeout=_SYNTH_LOCK_TIMEOUT_SECONDS):
+        logger.warning("[tts-piper] 等待合成锁超过 %.1fs,放弃本段并回落", _SYNTH_LOCK_TIMEOUT_SECONDS)
+        return b""
+    try:
+        return _synthesize_wav_sync(text)
+    finally:
+        _synth_lock.release()
+
+
 async def synthesize_wav(text: str) -> bytes:
     """文本 → WAV 字节。放到线程里跑，不占事件循环。
 
@@ -209,7 +228,7 @@ async def synthesize_wav(text: str) -> bytes:
     """
     try:
         return await asyncio.wait_for(
-            asyncio.to_thread(_synthesize_wav_sync, text), timeout=_SYNTH_TIMEOUT_SECONDS
+            asyncio.to_thread(_synthesize_wav_serial, text), timeout=_SYNTH_TIMEOUT_SECONDS
         )
     except TimeoutError:
         logger.warning(
