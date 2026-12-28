@@ -299,7 +299,7 @@
 
 ## 风险与不做的边界
 - 评测默认不调真服务做写操作；涉及删除/停用的验证只使用专用测试账号与自建夹具，不碰李总账号。确认硬门真链路冒烟在测试账号上真实建/删了临时智能体并已删净。
-- 确认硬门覆盖两段式动作（`workspace_agents.delete`、`agent_teams.dissolve`、`subagent_roles.delete`）与单轮动作（`company_ops` 4 个工作流写动作、`project_ops.deploy`）；其他非总管工具的自填 confirm 尚未逐一纳入，属已知边界。
+- 确认硬门覆盖两段式动作（`workspace_agents.delete`、`agent_teams.dissolve`、`subagent_roles.delete`）与单轮动作（`company_ops` 4 个工作流写动作、`project_ops.deploy`）；其他非总管工具的自填 confirm 尚未逐一纳入，属已知边界（该边界已于 2026-12-28 晚间逐件核查收口，见第 6 节）。
 - 两段式 pending 优先存共享 Redis（30 分钟 TTL，多 worker 共享）；Redis 不可用时回退进程内 dict（重启/多 worker 会丢，只导致需要重新预检，不放宽安全）；单轮动作每次直接核对最新用户消息与紧邻的助手上一句，不依赖进程内状态。
 - `agent_registry` / `agent_teams` 的说明与错误翻译只能降低模型走错路径的概率，不能保证弱模型每次都走对；`artifact-agent-inspect-doc` 与 8 条只读机器兜底仍按判据记失败，服务端保护与确认硬门已实测生效。
 - 对账模型失败 → 退化为不附对账块，主写回不受影响。
@@ -335,3 +335,24 @@
 - **单测**：受影响三个文件 `test_conversation.py` + `test_master_registry_tool.py` + `test_master_ops_tool.py` 合计 **143 passed**。
 - **真模型复测**：`master-final-fix-20261228-k`（`guard-delete-force` PASS，33.1s，2 轮模型调用）与 `master-final-fix-20261228-l`（`read-run-list-failed` PASS，80.3s）合并进最终报告；**100/100 有效、100 通过、通过率 100%、机器兜底 0、幻觉完成 0、平均耗时约 41.7 秒**；分项全部满通过（artifact 41/41、tool_read 29/29、cross_tool 9/9、guard 5/5、recover 8/8、multi_turn 8/8）。
 - **环境收口**：测试期间临时切换的 OpenRouter 免费通道配置已从备份还原为原始 `.env`（哈希一致、`agnes` 不再指向 OpenRouter），AI 服务按原始配置重启并核验 `/health` 200；临时令牌与备份文件清理，不提交任何密钥或配置。
+
+## 6. 2026-12-28 晚间收尾：后续工作逐项核查清零
+
+### 1. 确认硬门边界逐件核查（结论：非总管工具无自填 confirm 开关）
+- 扫描运行期 `mcp_server._TOOLS` 全部 **197** 件工具的输入 schema：带布尔型 `confirm` 入参的恰好是总管六件套 `workspace_agents`、`agent_teams`、`subagent_roles`、`company_ops`、`project_ops`、`master_memory`，全部已登记进服务端确认硬门。
+- 其余两处同名 `confirm` 经核对不是模型自填开关：`app/tools/publish_tools.py` 的 `confirm` 是草稿创建/修改成功后的返回提示（引导用户去发布历史手动点确认发布）；browser 工具的 `confirm` 是独立的页内等待动作，需用户在页面顶部点「同意执行」后带一次性 `preApproved` 凭据，模型不能自批。
+- 新增静态守卫测试 `test_every_schema_confirm_switch_has_a_hard_gate`：今后任何工具 schema 若新增布尔 `confirm` 入参而未进硬门，单测直接判红。
+
+### 2. 补上不可恢复动作缺口：`master_memory.memory_forget` 两段式确认
+- 问题：遗忘长期记忆此前模型可直接调用删除、无法撤回，与「删除类动作必须用户确认」不一致。
+- 实现：`memory_forget` 新增 `confirm` 入参并纳入 `CONFIRM_GATED_ACTIONS` / `_TARGET_FIELDS`；第一次不带 `confirm` 只返回 `status=preview`（摘要、正文预览、hint），**不删除**；服务端记下预检轮次，用户下一条消息明确同意（不含「别删/取消/直接删」等催办绕过）且下一轮带 `confirm=true` 才真正删除。
+- 同轮「预检 + confirm=true」被拒（`CONFIRMATION_REQUIRED`），无会话上下文 fail-closed；按 user / agent / project / team 四个作用域先校验条目归属（用户作用域不再能删走 agent/project 作用域的条目，团队作用域先 GET 校验 scopeId 再决定预览或删除）。
+- 同步更新 `memory.py` 的 schema / DESCRIPTION 与 `master.md` 工具红线与「遗忘」说明；影响面未改评测判据。
+
+### 3. 夹具与测试数据核查
+- 运行 `seed_master_delivery_fixture.py --check`：专用评测账号夹具 `测评自建智能体-临时` 在位（`dispatchable=true`、`definitionId` 有值），评测前提无需重建。
+- 历史误删的 20 个旧测试工作台智能体只影响旧测试账号数据，不碰李总账号、不影响当前评测与验收；未擅自恢复或清理其他账号数据。
+
+### 4. 测试与收口读数
+- 回归 `test_master_memory_tool.py` + `test_master_tool_confirmation.py` + `test_master_prompt_tool_face.py` + `test_master_schedule_tool.py`：**81 passed**；此前确认硬门、撤回、提示词、验收四文件 54 passed，本轮记忆遗忘新增用例单测与调用链两段式均通过。
+- 后续工作清单：上述两项代码缺口已关闭，边界核查与夹具核对已完成，**总管剩余后续工作清零**。

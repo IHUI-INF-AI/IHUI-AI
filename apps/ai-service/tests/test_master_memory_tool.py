@@ -143,7 +143,6 @@ async def test_write_coerces_string_numeric_scalars() -> None:
 @pytest.mark.asyncio
 async def test_forget_rejects_other_users_memory() -> None:
     service = FakeMemoryService()
-    service.exists = False
     envelope = await MasterMemoryTool(service).handle(
         {"action": "memory_forget", "memoryId": "mem-1", "reason": "过期"},
         user_id="user-1",
@@ -151,7 +150,55 @@ async def test_forget_rejects_other_users_memory() -> None:
 
     assert envelope["ok"] is False
     assert envelope["error"]["code"] == "MEMORY_NOT_FOUND"
+    assert service.deleted == []
+
+
+@pytest.mark.asyncio
+async def test_forget_previews_first_then_deletes_after_confirm() -> None:
+    service = FakeMemoryService()
+    service.semantic_rows["mem-1"] = {
+        "id": "mem-1",
+        "summary": "用户偏好深色主题",
+        "content": "用户偏好深色主题，长时间使用不刺眼",
+        "metadata": {"scope": "user"},
+    }
+    preview = await MasterMemoryTool(service).handle(
+        {"action": "memory_forget", "memoryId": "mem-1", "reason": "用户要求"},
+        user_id="user-1",
+    )
+
+    assert preview["ok"] is True
+    assert preview["data"]["status"] == "preview"
+    assert preview["data"]["needsConfirm"] is True
+    assert preview["data"]["summary"] == "用户偏好深色主题"
+    assert preview["data"]["contentPreview"].startswith("用户偏好深色主题")
+    assert service.deleted == []
+
+    deleted = await MasterMemoryTool(service).handle(
+        {"action": "memory_forget", "memoryId": "mem-1", "confirm": True},
+        user_id="user-1",
+    )
+    assert deleted["ok"] is True
+    assert deleted["data"]["status"] == "deleted"
     assert service.deleted == [("user-1", "mem-1")]
+
+
+@pytest.mark.asyncio
+async def test_user_forget_refuses_memory_owned_by_other_scope() -> None:
+    service = FakeMemoryService()
+    service.semantic_rows["mem-1"] = {
+        "id": "mem-1",
+        "content": "子智能体经验",
+        "metadata": {"scope": "agent", "agent": "writer"},
+    }
+    envelope = await MasterMemoryTool(service).handle(
+        {"action": "memory_forget", "memoryId": "mem-1", "confirm": True},
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is False
+    assert envelope["error"]["code"] == "MEMORY_NOT_FOUND"
+    assert service.deleted == []
 
 
 @pytest.mark.asyncio

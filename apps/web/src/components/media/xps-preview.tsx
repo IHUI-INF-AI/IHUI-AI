@@ -192,7 +192,7 @@ export function XpsPreview({ src, name, ext, className }: XpsPreviewProps) {
           <div className="max-h-[620px] overflow-auto rounded-md border border-line-container bg-muted/40 p-3">
             <svg
               viewBox={`0 0 ${page.width} ${page.height}`}
-              className="mx-auto block h-auto w-full max-w-[860px] rounded-sm bg-white shadow-sm"
+              className="mx-auto block h-auto w-full max-w-[860px] rounded-xs bg-white shadow-elevation-sm"
               role="img"
               aria-label={`${name} 第 ${page.index + 1} 页`}
             >
