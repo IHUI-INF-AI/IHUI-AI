@@ -45,6 +45,7 @@ const { mockDbReadSelect, mockDbInsert, mockDbUpdate, mockIncrementUsage } = vi.
 vi.mock('../src/db/index.js', () => ({
   registerPoolTrackerCleanup: vi.fn(),
   db: {
+    execute: vi.fn(async () => []),
     select: vi.fn(),
     insert: mockDbInsert,
     update: mockDbUpdate,
