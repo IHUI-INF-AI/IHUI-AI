@@ -136,6 +136,15 @@ function mapAsset(asset, version) {
   if (/^ihui-\d+\.\d+\.\d+-windows-(?:x86_64|x64|amd64)\.zip$/.test(name)) {
     return { ...base, format: 'Windows ZIP', arch: 'x64' }
   }
+  // macOS:1.40.9 起下载页主安装包改用 PKG(双击进安装器,不再拖拽);旧版 DMG 继续识别
+  if (name.endsWith('.pkg')) {
+    const arch = name.includes('universal')
+      ? 'universal'
+      : name.includes('aarch64') || name.includes('arm64')
+        ? 'aarch64'
+        : 'x64'
+    return { ...base, format: 'macOS PKG', arch }
+  }
   // macOS:IHUI.AI_0.1.14_x64.dmg / aarch64.dmg / universal.dmg
   if (name.endsWith('.dmg')) {
     const arch = name.includes('universal')
@@ -511,10 +520,12 @@ async function resolveFromGithub() {
   }
 }
 
-/** 平台优先级排序:Windows(exe→msi)→ macOS(dmg x64→aarch64)→ Linux(AppImage→deb) */
+/** 平台优先级排序:Windows(exe→msi)→ macOS(PKG→旧 DMG)→ Linux(AppImage→deb);同架构有 PKG 时隐藏 DMG */
 function sortAssets(assets) {
-  const order = ['Windows NSIS exe', 'Windows MSI', 'Windows ZIP', 'macOS DMG', 'Linux AppImage', 'Linux DEB']
-  return assets.sort((a, b) => {
+  const order = ['Windows NSIS exe', 'Windows MSI', 'Windows ZIP', 'macOS PKG', 'macOS DMG', 'Linux AppImage', 'Linux DEB']
+  const pkgArchs = new Set(assets.filter((a) => a.format === 'macOS PKG').map((a) => a.arch))
+  const preferred = assets.filter((a) => !(a.format === 'macOS DMG' && pkgArchs.has(a.arch)))
+  return preferred.sort((a, b) => {
     const ai = order.indexOf(a.format)
     const bi = order.indexOf(b.format)
     if (ai !== bi) return ai - bi
@@ -990,6 +1001,7 @@ if (isDirectRun) {
 export const __test__ = {
   decidePlatformNarrowing,
   fetchSignature,
+  mapAsset,
   parseSnapshot,
   readLocalSnapshot,
   runCli,

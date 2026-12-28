@@ -40,8 +40,8 @@ const UPDATER_PLATFORM_ORDER = [
   'darwin-aarch64',
 ]
 
-/** 允许出现在 updater feed URL 里的 host(GitHub 资产直链 / Gitee release 直链) */
-const ALLOWED_URL_HOSTS = new Set(['github.com', 'gitee.com'])
+/** 允许出现在 updater feed URL 里的 host(GitHub/Gitee 资产直链 / 本站同域镜像) */
+const ALLOWED_URL_HOSTS = new Set(['github.com', 'gitee.com', 'www.aizhs.top'])
 
 /**
  * 允许使用 Gitee 直链的平台 —— 2026-10-12 起 Gitee 资产已全平台补齐
@@ -94,14 +94,14 @@ export function inferPlatform(sigName) {
 }
 
 /**
- * 安装包文件名(不带 .sig)→ 平台推断。`.dmg` / `latest.json` / 裸 `.sig` 之外的
- * 非可更新产物一律返回 null —— 尤其是 dmg:**dmg 没有配套签名,永远不得进 feed**。
+ * 安装包文件名(不带 .sig)→ 平台推断。`.dmg` / `.pkg` / `latest.json` / 裸 `.sig` 之外的
+ * 非可更新产物一律返回 null —— 尤其是 dmg/pkg:**没有配套 Tauri 签名,永远不得进 feed**。
  * @param {string} name
  * @returns {{ platform: string, kind: string, alsoPlatforms?: string[] } | null}
  */
 export function inferPlatformForPackage(name) {
   if (typeof name !== 'string' || name.length === 0) return null
-  if (name.endsWith('.dmg')) return null
+  if (name.endsWith('.dmg') || name.endsWith('.pkg')) return null
   return inferPlatform(name.endsWith('.sig') ? name : `${name}.sig`)
 }
 
@@ -136,9 +136,10 @@ function shouldReplacePlatform(platform, newKind, newVerMatch, existingKind, exi
 }
 
 /**
- * updater URL 白名单闸:必须 https、host ∈ {github.com, gitee.com},
+ * updater URL 白名单闸:必须 https、host ∈ {github.com, gitee.com, www.aizhs.top},
  * Gitee 直链四平台均允许(2026-10-12 资产补齐后复测直链 200)。
- * 相对路径 / 占位符 / 未知 host 一律拒(宁缺平台键不出错链)。
+ * 本站 www.aizhs.top 用于同域镜像(/dl/update 与 /downloads/desktop),解决国内直连 GitHub 被重置;
+ * 其余未知 host / 相对路径 / 占位符一律拒(宁缺平台键不出错链)。
  * @param {string} platform
  * @param {string} url
  * @returns {boolean}

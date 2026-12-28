@@ -7,9 +7,10 @@
 import { ShieldAlert } from 'lucide-react'
 
 /**
- * macOS 首次打开引导（2026-12-28 立）。
+ * macOS 首次安装引导（2026-12-28 立；同日随 PKG 安装包更新）。
  *
- * 背景：macOS 通用版 DMG 未做 Apple 开发者公证，首次双击会遇 Gatekeeper 拦截。
+ * 背景：macOS 通用版 PKG 安装包未做 Apple 开发者公证，下载后首次双击会被 Gatekeeper 拦截
+ * （弹窗只有「完成」），需到「系统设置 → 隐私与安全性」底部点「仍要打开」后进入安装器。
  * 下载页按访问者系统只展示对应端的首次运行说明，避免 macOS 访客误读 Windows SmartScreen 步骤。
  * 不教用户关闭任何安全设置，只走系统自带的「仍要打开」单次放行路径。
  */

@@ -163,6 +163,14 @@ function mapAsset(asset: UpstreamReleaseAsset, version: string): DesktopFeedAsse
   if (/^ihui-\d+\.\d+\.\d+-windows-(?:x86_64|x64|amd64)\.zip$/.test(name)) {
     return { ...base, format: 'Windows ZIP', arch: 'x64' }
   }
+  if (name.endsWith('.pkg')) {
+    const pkgArch = name.includes('universal')
+      ? 'universal'
+      : name.includes('aarch64') || name.includes('arm64')
+        ? 'aarch64'
+        : 'x64'
+    return { ...base, format: 'macOS PKG', arch: pkgArch }
+  }
   if (name.endsWith('.dmg')) {
     const dmgArch = name.includes('universal')
       ? 'universal'
@@ -181,13 +189,19 @@ const DOWNLOAD_PAGE_ORDER = [
   'Windows NSIS exe',
   'Windows MSI',
   'Windows ZIP',
+  'macOS PKG',
   'macOS DMG',
   'Linux AppImage',
   'Linux DEB',
 ]
 
 function sortAssets(assets: DesktopFeedAsset[]): DesktopFeedAsset[] {
-  return [...assets].sort((a, b) => {
+  // 同架构已有 PKG(双击安装包)时隐藏旧 DMG,避免下载页又出现拖拽安装的旧入口。
+  const pkgArchs = new Set(assets.filter((a) => a.format === 'macOS PKG').map((a) => a.arch))
+  const preferred = assets.filter(
+    (a) => !(a.format === 'macOS DMG' && pkgArchs.has(a.arch)),
+  )
+  return [...preferred].sort((a, b) => {
     const ai = DOWNLOAD_PAGE_ORDER.indexOf(a.format)
     const bi = DOWNLOAD_PAGE_ORDER.indexOf(b.format)
     if (ai !== bi) return ai - bi
