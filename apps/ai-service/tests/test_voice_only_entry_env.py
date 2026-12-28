@@ -27,10 +27,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-import pytest
-
 SERVICE_DIR = Path(__file__).resolve().parents[1]
-ENV_FILE = SERVICE_DIR / ".env"
 
 # 语音链路在模块导入期读的五个键(config.py 白名单里同款五条)
 _WHISPER_KEYS = (
@@ -42,30 +39,20 @@ _WHISPER_KEYS = (
 )
 
 
-def _dotenv_value(key: str) -> str | None:
-    """只读解析项目 .env 里某个键(不导入 dotenv,免得测试自己先把环境灌了)。"""
-    if not ENV_FILE.is_file():
-        return None
-    try:
-        text = ENV_FILE.read_text(encoding="utf-8", errors="ignore")
-    except OSError:  # pragma: no cover - 权限/占用
-        return None
-    for raw in text.splitlines():
-        line = raw.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        name, _, value = line.partition("=")
-        if name.strip() != key:
-            continue
-        return value.strip().strip('"').strip("'")
-    return None
-
-
-def test_voice_only_entry_syncs_whisper_env_from_dotenv() -> None:
-    """.env 里配了 WHISPER_* 就必须真的进到语音专用进程的环境里。"""
-    expected_dir = _dotenv_value("WHISPER_MODEL_DIR")
-    if not expected_dir:
-        pytest.skip("项目 .env 未配置 WHISPER_MODEL_DIR,跳过(无现场可验)")
+def test_voice_only_entry_syncs_whisper_env_from_dotenv(tmp_path: Path) -> None:
+    """.env 里配了 WHISPER_* 就必须真的进到语音专用进程的环境里(隔离临时 .env,不依赖现场文件)。"""
+    expected = {
+        "WHISPER_MODEL_DIR": "C:/models/faster-whisper-test",
+        "WHISPER_MODEL_SIZE": "small",
+        "WHISPER_DEVICE": "cpu",
+        "WHISPER_COMPUTE_TYPE": "int8",
+        "WHISPER_INITIAL_PROMPT": "测试",
+    }
+    env_file = tmp_path / "voice-test.env"
+    env_file.write_text(
+        "".join(f"{key}={value}\n" for key, value in expected.items()),
+        encoding="utf-8",
+    )
 
     probe = (
         "import json, os, voice_only_app\n"
@@ -75,6 +62,7 @@ def test_voice_only_entry_syncs_whisper_env_from_dotenv() -> None:
     env = {k: v for k, v in os.environ.items() if not k.startswith("WHISPER_")}
     # 子进程从 ai-service 目录起,与生产启动形态(uvicorn voice_only_app:app)一致
     env["PYTHONPATH"] = str(SERVICE_DIR)
+    env["IHUI_AI_SERVICE_ENV_FILE"] = str(env_file)
     proc = subprocess.run(  # noqa: S603 - 固定解释器 + 固定脚本,无外部输入
         [sys.executable, "-c", probe],
         cwd=str(SERVICE_DIR),
@@ -90,14 +78,10 @@ def test_voice_only_entry_syncs_whisper_env_from_dotenv() -> None:
     import json
 
     seen = json.loads(marker[0][len("__ENV__") :])
-    assert seen["WHISPER_MODEL_DIR"].strip() == expected_dir, (
-        "语音专用入口没有把 .env 的 WHISPER_MODEL_DIR 同步进 os.environ —— "
+    assert seen == expected, (
+        "语音专用入口没有把 .env 的 WHISPER_* 同步进 os.environ —— "
         "这正是生产 STT 恒返回 stub 假文本的根因(见本文件头注)"
     )
-    for key in _WHISPER_KEYS:
-        expected = _dotenv_value(key)
-        if expected:
-            assert seen[key].strip() == expected, f"{key} 未从 .env 同步进 os.environ"
 
 
 def test_config_syncs_piper_env_from_dotenv(monkeypatch, tmp_path: Path) -> None:

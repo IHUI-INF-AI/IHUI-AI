@@ -45,7 +45,9 @@ if TYPE_CHECKING:
 #: 原实现写相对路径 `.env`：服务以 `apps/ai-service` 为工作目录时正常，
 #: 但脚本从仓库根启动就读不到，只剩机器级同名环境变量（已实测存在过期副本），
 #: 表现为“模型全部 401”却看不出是配置问题。
-ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
+SERVICE_DIR = Path(__file__).resolve().parents[2]
+#: 允许隔离测试用临时 .env 验证配置同步；生产未设置时仍读固定权威路径，行为不变。
+ENV_FILE = Path(os.environ.get("IHUI_AI_SERVICE_ENV_FILE") or (SERVICE_DIR / ".env")).expanduser()
 
 #: 与主 API 共享的 JWT 配置权威文件（唯一真相源）。
 #: 2026-12-21 根治生产 /api/llm/complete 恒 401：NSSM 服务环境里残留的旧
@@ -55,7 +57,7 @@ ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
 #: apps/api/.env.production.local 覆盖同名键；这里必须按同一顺序读取两份文件，
 #: 否则生产覆盖文件里的 JWT_SECRET 不会同步过来，仍然对不上主 API。
 #: 文件/键缺失时保持原配置不变，不改变 fail-closed 语义，也不打印密钥本体。
-API_ENV_FILE = ENV_FILE.parent.parent / "api" / ".env"
+API_ENV_FILE = SERVICE_DIR.parent / "api" / ".env"
 API_PROD_ENV_FILE = API_ENV_FILE.with_name(".env.production.local")
 
 
@@ -719,7 +721,7 @@ def _jwt_env_file_candidates() -> list[tuple[str, Path]]:
     源码树相对路径、生产常见根都纳入候选，由 /api/auth/me 实时实证裁决。
     """
     raw_roots: list[object] = [
-        ENV_FILE.parents[2],
+        SERVICE_DIR,
         os.environ.get("IHUI_ROOT"),
         os.environ.get("IHUI_PROD_ROOT"),
         Path("D:/IHUI-AI"),
