@@ -1039,3 +1039,37 @@ P3 72 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p3.json` / `
 **残留清理**:Dock profile 清理 `127.0.0.1:18765/18766` 探针 URL 6 条、访问记录 7 条、Preferences 键 2 个,移除 `Preferences.bak`,清 `Sessions`/`Session Storage`/`Cache`/`Code Cache`/`GPUCache`;主窗口 profile 同步清缓存与 Sessions;恢复干净 `Local Storage` 标签状态;两 profile 探针 URL 复查均为 0。测试用临时 HTTP 服务、验收页、脚本与备份在收尾时删除。
 
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
+
+## 外链唤起七压:对标 Chrome 分段实测,普通可见启动预暖 + 后台原生置前 + 主窗 Started 即显(2026-12-28 六续)
+
+**问题(李总实报)**:外链探针页漂移修完后仍反馈「还是有问题、太慢了,你得调研对标一下 Chrome」。
+
+**对标 Chrome 同机实测(本地 `127.0.0.1:18767` 探针页,记录点击时刻到服务端收到页面内联脚本信标的差值)**:
+- Chrome 热态(已有 Chrome 进程直接传 URL):早先 3 样本 **201ms / 87ms / 100ms**;同负载复测 **152ms / 174ms**(一次 10.3s 为新建窗口异常样本,不采信)。
+- Chrome 冷态(全新临时 `--user-data-dir`,独立进程):**634ms**(单样本;临时 profile 已清理)。
+- 结论:Chrome 热态是「已有浏览器进程 + 已有渲染器池,只新建一个标签页」,目标量级 100~200ms;冷态靠单一浏览器进程启动,约 0.6s。
+
+**IHUI 慢点分段(真机 trace `startup-timing.log` + `embedded-browser-dock` 日志)**:
+- 普通可见启动**从未预热**停靠 WebView2 环境(旧判据只对 `--minimized` 隐藏常驻或带 URL 参数启动预热),也未建空白预暖标签;首次外链点击只能冷建停靠进程,`add_child` 实测 **432ms~5.4s**。
+- `reveal_window_to_front` 在主线程同步 `ShowWindow`(约 520ms)+ `AttachThreadInput`/`SetForegroundWindow`(约 565ms),合计约 **1.1s**,堵住主线程队列里后面的建停靠宿位窗(1.3~1.9s)和 `add_child`。
+- `on_page_load` 的 `Started` 分支新增首帧脚本注入时带了 `return`,把下面「Started | Finished 都点亮主窗」分支截断,主窗只剩 `Finished` 一条路;本机忙时线上首页 **38.6s~50s** 才 `Finished`,整段主窗不可见。
+
+**实现(只改 `apps/desktop/src-tauri/src/lib.rs`,复用统一停靠预暖状态机/停靠创建链路,未另建第二套)**:
+- `dock-env-prewarm` 插件 setup:去掉仅隐藏常驻/带 URL 的条件,普通可见启动也立即并行 `spawn_dock_environment_prewarm(app)`(与主窗创建并行,不挡 setup)。
+- `on_page_load` `Started`:普通可见启动(`!STARTUP_START_HIDDEN`)且启动参数不含外链/深链/本地文件时,调用既有 `schedule_idle_external_prewarm` 建一个隐藏空白停靠标签常驻保活停靠 WebView2 进程;用户首次点外链时 `open_link` 接管该空白标签直接改导航。同文件删除 `Started` 分支末尾早退 `return`,让 `Started` 按原设计走 `settle_before_show + win.show()` 点亮主窗,不再等整页 `Finished`。
+- `reveal_window_to_front`:主窗直接读 setup 缓存的 `MAIN_HWND`,不再从工作线程调 Tauri getter;`ShowWindow`/前台兜底整段交给独立后台线程 `ihui-reveal-fg`(`reveal_window_to_front_now` 也改走同一后台路径);工作线程先 `PeekMessageW(PM_NOREMOVE)` 建消息队列,保证 `AttachThreadInput` 生效。主线程只负责建标签/加载,置前不再阻塞标签创建。
+
+**真实安装版实测(安装版 `D:\software\智汇AI\versions\1.40.9\ihui-app.exe` SHA256 `00732E43B9A1684DF9A6C911F4B1DEBD1CF42B468C3F0CE491DF810830C38FD0`,28,633,088 字节;默认浏览器关联与 Launcher 未改;本机 CPU 负载约 35%~41%,并行会话/QEMU 噪声如实标注)**:
+
+| 场景 | click→首脚本 | 关键分段(相对点击) |
+| --- | --- | --- |
+| 普通可见启动,待首页 `page-load-finished` 后首次点外链 `v3prewarm-1798459015462` | **165ms** | open-link-enter +86ms → open-link-geometry-ready +89ms → **dock-prewarm-adopted +91ms** → newtab-after-show-only +96ms → **dock-prewarm-nav-submitted +130ms**;与 Chrome 热态 152~174ms 同量级 |
+| 可见首页空闲后第二次点外链(新建标签,进程已热)`v3idle-1798458965363` | **310ms** | open-link-enter +72ms → dock-host-built +100ms → dock-host-hwnd-after +120ms → add_child 返回 +223ms(96ms)→ open-link-tab-created +284ms |
+| 可见空闲三连样本 `benchIhui-1/2/3` | **301ms / 265ms / 1467ms**(中位 301ms) | 同机并行负载下宿主窗创建偶发被主线程拖到 1s 级;不掩盖离群值 |
+| 主窗刚可见 0.5s、首页仍在加载时首次点外链 `v3first-1798458903706` | **2383ms** | 预暖创建被主线程启动任务推迟到点击后 +227ms → add_child 返回 +977ms → newtab-after-show-only +1265ms → nav-submitted +2217ms;主页面未就绪时前端挂载停靠面板仍慢 |
+| 应用未运行,直接点 URL 冷启动 `v3coldB-1798459077939` / `v3cold-1798459036965` | **5626ms / 10936ms** | 冷 B:run-start +97ms → setup-end +830ms → open-link-enter +831ms → dock-host-hwnd-after +1669ms(主线程建主窗 WebView2 阻塞)→ add_child 返回 +2361ms(692ms)→ place_host 后 +3176ms(815ms)→ 导航提交 +3200ms → 首脚本 +5626ms(渲染器冷启动+主页面并发加载) |
+| 普通启动主窗可见 | 修复前等 `Finished` **38.6s~50s**;修复后 `Started` 即显(本次 launch→page-load-started 4471ms,含 Launcher 调度与并行负载) | 主窗可见后首次外链走预暖接管 165ms |
+
+**硬边界(不宣称已全面追平 Chrome)**:①热态(应用已打开、首页加载完成)首次外链 165ms、后续热标签 265~310ms,达到 Chrome 热态 152~174ms 同量级;②应用未运行时的冷启动仍为 5.6s(好样本)~10.9s(坏样本),与 Chrome 冷态 634ms 差距大,根因是 Tauri 主窗 WebView2 与停靠 WebView2 双进程冷启 + 线上首页并发加载 + 主线程串行建宿位/`SetParent`,本轮未改主页面启动加载策略、未改「外链打开在停靠右侧面板」交互;③主窗刚出现、首页资源仍在加载时首次点击仍 2.4s 级。后续若继续压冷启动,需单独立项评估「冷启动外链延后加载线上首页/专用轻量落地页」方案,不在本轮偷改交互。
+
+**部署与证据**:安装版 `ihui-app.exe` SHA256 `00732E43B9A1684DF9A6C911F4B1DEBD1CF42B468C3F0CE491DF810830C38FD0`(构建 `cargo build --release --bin ihui-desktop` 退出码 0);上一交付版 `690EC63D…` 备份为 `ihui-app.exe.bak-20261228-before-fastopen2`。真实窗口位图截图:`docs/benchmark-evidence/2026-12/desktop-external-url-chrome-benchmark-cold-2026-12-28.png`(冷启动 URL `http://127.0.0.1:18767/probe?tag=v3coldB-1798459077939`,左侧首页工作区、右侧停靠面板对齐,页面显示「外链打开验收页 / 就绪 tag=v3coldB-1798459077939」;标签条上多个同标题省略号标签为并行会话测试残留,非示意图)。
