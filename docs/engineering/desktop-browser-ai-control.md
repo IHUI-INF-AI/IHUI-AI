@@ -1260,3 +1260,28 @@ egister_all() 前过 should_register_system_links() 闸门。
 **边界与未宣称项**:
 - 首次隐藏态亮窗的 `ShowWindow` 仍耗时约 0.89s,首条外链总墙钟 1432ms,未达到毫秒级;该段与主线程启动初始化/窗口首次展示强相关,是后续继续压的首个目标。
 - 本轮 devx 热链 81~94ms,接近二十压正式版 19~118ms 区间;由于未重启生产客户端,21 压正式版尚未做生产实机读数,不宣称生产复测已完成;表格与读数仅来自 devx 独立标识真实进程。
+
+## 外链唤起二十二压(首显去阻塞 + 预暖接管零竞态:首次 ShowWindow 从 889ms 压到 22ms)(2026-12-29)
+
+**问题**:二十一压后 devx 干净实测首条隐藏态外链墙钟 1432ms,分段显示 `ShowWindow=889ms`,热链 81~94ms。继续排查发现两处根因:
+- Windows 主窗无持久化状态分支跳过 1.5s 延时自适应后,没有把 `STARTUP_SETTLED` 置真;首次 `ShowWindow` 触发 `Focused` 事件进入 `settle_before_show` → `reclamp_to_current_monitor`,在主线程同步做 Tauri `current_monitor`/尺寸/位置调用,把首次亮窗拖慢约 0.9s。持久化状态分支同样依赖稍后才落定的标记,首显仍可能在 Focused 回调里被同步 reclamp 卡住。
+- 循环预暖位在 `create_tab` 返回前就置 `PREWARM_READY`,而 `create_tab` 内异步投递 `about:blank` 首次导航;外链恰好此时接管并 `Navigate` 真实 URL 时,两条跨线程导航执行顺序会颠倒,`about:blank` 后落地把真实页面顶回空白。22压实测曾出现第 4 条 `p22b-4` 日志已记录接管导航但探针 5s 未命中。
+
+**结构性改动**:
+- `apps/desktop/src-tauri/src/lib.rs`:Windows 主窗在无持久化记录分支(几何由 setup 的 `fit_main_to_work_area` 一次铺满)与持久化几何分支(恢复阶段已套用几何)都立刻置 `STARTUP_SETTLED=true`;首次 `ShowWindow` 的 `Focused` 回调不再走 `settle_before_show` 同步 reclamp。非 Windows、admin 保持原逻辑;持久化分支的可见后兜底线程保留。
+- `apps/desktop/src-tauri/src/embedded_browser_dock.rs`:预暖空白位跳过 `about:blank` 首次导航(`create_tab` 在 `prewarm` 时直接返回,仅保留控制器/宿位就绪),接管时只投递唯一一条真实导航,根除与空白首航的竞态;ServiceWorker 自动附加仍在预暖就绪后异步预置,不阻塞接管。
+
+**devx 隔离实测(`com.ihui.desktop.devx`,干净 EBWebView + dock-profile + 无 window-state,探针 127.0.0.1:18767)**:
+- 首次隐藏常驻预暖完成;启动后发首条外链墙钟 **287ms**(命中相对发令 **210ms**),日志 `原生前景分段(ms): show=22 bring=0 setfg=0 attach=0 fallback=0 total=22`(21压 show=889ms),`标签 1 接管外链预暖控制器导航`。
+- 后续间隔 1.2s 连续 3 条:墙钟 **110 / 95 / 98ms**(命中相对发令 **74 / 91 / 86ms**),全部由预暖位接管导航,无冷建控制器、无超时;热链前景分段 `total=12~29ms`。
+- 有持久化窗口状态分支另测 `p22d-1`:首次亮窗 `show=19ms total=19ms`,墙钟 160ms。
+- 真实窗口截图:`docs/benchmark-evidence/2026-12/desktop-external-url-show-unblock-prewarm-race22-devx-2026-12-29.png`(顶栏「首页/浏览器」、4 个 `cb-probe` 标签、当前地址 `http://127.0.0.1:18767/probe?tag=p22c-4`、绿色 HIT `p22c-4`,停靠位置正常无漂移)。
+
+**正式版构建与部署**:
+- 正式标识 `com.ihui.desktop`、版本 `1.41.1` 构建成功(`ihui-desktop.exe` 28,793,344 字节,SHA256 `62989F2CFB34101DFE8EF6E1DDF61A4BB5C80A32C274EB82946327EAC2D7119C`);部署到 `D:\software\智汇AI\versions\1.41.1\ihui-app.exe`;生产 `state.json` 备份为 `state.json.bak-20261229-before-show22` 后更新为 `current=1.41.1 / previous=1.41.0 / pending=null`。
+- **未触碰李总正在使用的正式客户端**:部署时生产 `1.40.9` 实例(PID 49412 + 根 Launcher 33232)仍在运行处理 WorkBuddy 登录授权,全程未停止/重启/转发调用,也未改动其 `%LOCALAPPDATA%\com.ihui.desktop` 数据;下一次正常启动自动落到 `1.41.1`。
+
+**边界与未宣称项**:
+- 首次隐藏态 `ShowWindow` 已从 889ms 压到 22ms(有状态分支 19ms),首次外链墙钟 287ms、热链 95~110ms(命中延迟 74~91ms);墙钟含 `Start-Process` 拉起第二实例的进程创建/Tauri 单实例转发开销,并非应用内部单一计时,不宣称所有负载下恒定个位数毫秒。
+- 预暖位补位后仍存在极短窗口(补位 `add_child` 进行中),此时新外链可能等待预暖或冷建;本轮只消除了预暖接管导航竞态。
+- 本轮 devx 实测完成;因未重启生产客户端,`1.41.1` 尚未做生产实机读数;`gitee/main` 仍受远端仓库 1024MB 配额限制未同步。

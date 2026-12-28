@@ -3731,6 +3731,13 @@ fn restore_window_state(label: Option<String>, app: tauri::AppHandle) -> Result<
         // DISPLAY5 的 2772 宽屏上,窗口反而超出屏幕,随后又被判为"越界"夹回来)。
         // 改为等窗口显示落定后(2s 兜底)再做一次 settle:那时 current_monitor 才是真的,
         // 由 reclamp_to_current_monitor 统一处理"有记忆就恢复、没记忆就只夹越界"。
+        // 2026-12-29(外链秒开·首显去阻塞):持久化几何已在上面套用到窗口,Windows 主窗
+        // 首次亮窗无需再在 Focused/ShowWindow 回调里同步 reclamp(会走 Tauri monitor/size/
+        // position 同步调用,实测把首次 ShowWindow 拖约 0.9s);直接标记已落定,保留下面的
+        // 可见后兜底线程按需校正。
+        if cfg!(target_os = "windows") && label == "main" {
+            STARTUP_SETTLED.store(true, std::sync::atomic::Ordering::SeqCst);
+        }
         let win = window.clone();
         std::thread::spawn(move || {
             // 等窗口真正显示出来再结算。真机实测:restore 在页面加载前就被调用,而窗口是
@@ -3796,6 +3803,11 @@ fn restore_window_state(label: Option<String>, app: tauri::AppHandle) -> Result<
         if !cold_boot_layout && !is_windows_main {
             let _ = adapt_window_to_screen(&window);
         } else if is_windows_main {
+            // 2026-12-29(外链秒开·首显去阻塞):几何由 setup 的 fit_main_to_work_area 一次铺满,
+            // 这里立刻把启动结算标记置真——否则在无持久化窗口状态的首次启动里,首次 ShowWindow
+            // 触发 Focused 事件时会进入 settle_before_show → reclamp_to_current_monitor(同步
+            // Tauri monitor/size/position 调用),把首次亮窗拖慢约 0.9s(21压实测 show=889ms)。
+            STARTUP_SETTLED.store(true, std::sync::atomic::Ordering::SeqCst);
             log::info!(
                 "[desktop] Windows 主窗几何交由可用区铺满单一落定：跳过自适应推导与延时二次自适应"
             );
