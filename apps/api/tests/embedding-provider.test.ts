@@ -8,6 +8,11 @@ import {
   __resetEmbeddingProviderForTests,
 } from '../src/services/embedding-provider.js'
 
+vi.mock('../src/services/ai-paid-channel-policy.js', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  assertPaidChannelRequestAllowed: vi.fn(async () => undefined),
+}))
+
 describe('embedding-provider 工厂', () => {
   const ORIGINAL_ENV = { ...process.env }
 
