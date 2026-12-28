@@ -668,7 +668,7 @@ export default function DrawerComponent(props: DrawerComponentProps) {
         hoverClass="opacity-60"
       >
         <View className="flex justify-center pt-sm pb-xs">
-          <View className="w-[calc(var(--spacing-3xl)+var(--spacing-xs))] h-xs rounded-lg bg-muted" />
+          <View className="w-[calc(var(--spacing-3xl)+var(--spacing-xs))] h-xs rounded-md bg-muted" />
         </View>
         {children}
       </View>
