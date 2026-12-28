@@ -89,11 +89,16 @@ export const useTagsViewStore = create<TagsViewState>((set, get) => ({
     }),
   removeTag: (path) =>
     set((s) => {
-      const closing = s.tags.find((t) => t.path === path)
-      if (!closing) return s
+      const closingIndex = s.tags.findIndex((t) => t.path === path)
+      if (closingIndex === -1) return s
+      const closing = s.tags[closingIndex]!
       const tags = s.tags.filter((t) => t.path !== path)
+      // 关闭当前标签时与浏览器一致:优先激活右侧相邻标签,右侧没有才回退左侧;
+      // 旧实现固定跳最右标签,标签一多就会莫名跳到无关页面。
       const activePath =
-        s.activePath === path ? (tags[tags.length - 1]?.path ?? null) : s.activePath
+        s.activePath === path
+          ? (tags[closingIndex]?.path ?? tags[closingIndex - 1]?.path ?? null)
+          : s.activePath
       // 标签关闭时同步清理脏状态 + pinned 状态,防止残留导致幽灵指示点 / 幽灵 pin
       let dirtyPaths = s.dirtyPaths
       if (s.dirtyPaths.has(path)) {

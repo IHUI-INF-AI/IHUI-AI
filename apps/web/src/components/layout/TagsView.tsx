@@ -429,6 +429,50 @@ export function TagsView() {
     })
   }, [pathname, searchParams, addTag])
 
+  // 关闭标签后的路由落点:当落点就是当前页面(典型:在首页 / 关闭全部或最后一个首页标签,
+  // navigate('/') 对当前路径是 no-op,不会触发上面的 addTag),必须主动把当前页标签补回,
+  // 否则页面还开着、标签栏却空了,当前页从此没有标签。
+  const goAfterClose = React.useCallback(
+    (nextPath: string | null) => {
+      const target = nextPath ?? '/'
+      if (pathname && target === pathname) {
+        addTag({ path: pathname, query: buildQuery(searchParams) })
+        return
+      }
+      navigate(target)
+    },
+    [addTag, navigate, pathname, searchParams],
+  )
+
+  // 标签一多横向溢出时,新打开/切换到的当前标签必须自动滚入可视区;
+  // 旧实现只支持手动滚轮横滑,页签滚到右侧后新增标签被裁在视口外,看起来像“标签缺失”。
+  const tagStripRef = React.useRef<HTMLDivElement | null>(null)
+  const ensureActiveTagVisible = React.useCallback(() => {
+    const row = tagStripRef.current
+    if (!row) return
+    const active = row.querySelector<HTMLElement>('[aria-current="page"]')
+    if (!active) return
+    const rowRect = row.getBoundingClientRect()
+    const tagRect = active.getBoundingClientRect()
+    if (!rowRect.width || !tagRect.width) return
+    const gutter = 8
+    if (tagRect.left < rowRect.left + gutter) {
+      row.scrollLeft = Math.max(0, row.scrollLeft - (rowRect.left + gutter - tagRect.left))
+    } else if (tagRect.right > rowRect.right - gutter) {
+      row.scrollLeft += tagRect.right - (rowRect.right - gutter)
+    }
+  }, [])
+  useIsoLayoutEffect(() => {
+    ensureActiveTagVisible()
+  }, [activePath, tags, hasBrowserTab, browserActive, ensureActiveTagVisible])
+  React.useEffect(() => {
+    const row = tagStripRef.current
+    if (!row || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => ensureActiveTagVisible())
+    observer.observe(row)
+    return () => observer.disconnect()
+  }, [ensureActiveTagVisible])
+
   // 标签快捷键（Chrome 风格）：
   // - Alt+W：关闭当前标签；有未保存修改时先弹确认，不再直接丢修改
   // - Alt+Shift+T：重新打开最近关闭的页面（带原查询参数）
@@ -459,12 +503,11 @@ export function TagsView() {
         return
       }
       state.removeTag(current)
-      const next = useTagsViewStore.getState().activePath
-      navigate(next ?? '/')
+      goAfterClose(useTagsViewStore.getState().activePath)
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [navigate, browserActive])
+  }, [navigate, browserActive, goAfterClose])
 
   // 关闭全部入口：有未保存的普通标签时先确认，确认后再统一关闭并跳到剩余标签。
   React.useEffect(() => {
@@ -480,18 +523,17 @@ export function TagsView() {
       const before = state.activePath
       state.closeAll()
       const after = useTagsViewStore.getState().activePath
-      if (after !== before) navigate(after ?? '/')
+      if (after !== before) goAfterClose(after)
     }
     window.addEventListener('ihui:tags-request-close-all', handler)
     return () => window.removeEventListener('ihui:tags-request-close-all', handler)
-  }, [navigate])
+  }, [goAfterClose])
 
   const performClose = (path: string) => {
     const wasActive = useTagsViewStore.getState().activePath === path
     removeTag(path)
     if (wasActive) {
-      const next = useTagsViewStore.getState().activePath
-      navigate(next ?? '/')
+      goAfterClose(useTagsViewStore.getState().activePath)
     }
   }
 
@@ -508,7 +550,7 @@ export function TagsView() {
     closeAll()
     const after = useTagsViewStore.getState().activePath
     setConfirmClose(null)
-    if (after !== before) navigate(after ?? '/')
+    if (after !== before) goAfterClose(after)
   }
 
   const requestCloseAll = () => {
@@ -649,6 +691,7 @@ export function TagsView() {
         //   代价:行盒最小 border-box 4px,极限压缩时最多溢出 wrap 4px(有界),
         //   远小于本文件 2026-10-12 修复前 972px 的无界溢出,e2e 重叠守门各宽度档不受影响。
         className="hover-scroll -my-1 flex h-[calc(100%_+_8px)] min-w-0 flex-1 items-center gap-1 overflow-x-auto pl-0.5 pr-0.5 whitespace-nowrap"
+        ref={tagStripRef}
         onWheel={(e) => {
           // 2026-08-13 立 / 2026-10-12 复活:把垂直滚轮转为横向滚动,滚动标签行。
           // 2026-08-12 曾为放开 outline 去掉 overflow-x:auto,副作用是行不再是滚动容器、

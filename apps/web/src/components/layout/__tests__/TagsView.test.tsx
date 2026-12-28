@@ -427,6 +427,32 @@ describe('TagsView 视觉守门', () => {
   })
 
   // ─── Feature 3: 右键上下文菜单 ───
+  it('在首页关闭最后一个标签后当前页标签自动补回,不出现“页面开着但标签栏为空”', () => {
+    const { container } = render(<TagsView />)
+    const closeBtn = container.querySelector('[aria-label="关闭"]') as HTMLElement
+    expect(closeBtn, '应有关闭按钮').not.toBeNull()
+    act(() => {
+      fireEvent.click(closeBtn)
+    })
+    const state = useTagsViewStore.getState()
+    expect(state.tags.map((t) => t.path), '当前首页标签必须仍在').toEqual(['/'])
+    expect(state.activePath, '当前激活页必须仍是 /').toBe('/')
+  })
+
+  it('在首页执行关闭全部后自动保留当前首页标签', () => {
+    act(() => {
+      useTagsViewStore.getState().addTag({ path: '/status' })
+      useTagsViewStore.setState({ activePath: '/' })
+    })
+    render(<TagsView />)
+    act(() => {
+      window.dispatchEvent(new Event('ihui:tags-request-close-all'))
+    })
+    const state = useTagsViewStore.getState()
+    expect(state.tags.map((t) => t.path), '关闭全部后仍必须为当前页 / 保留标签').toEqual(['/'])
+    expect(state.activePath, '当前激活页应为 /').toBe('/')
+  })
+
   it('右键标签弹出 [data-testid="tagsview-context-menu"],含三项操作', () => {
     const { container } = render(<TagsView />)
     const link = container.querySelector('a') as HTMLElement

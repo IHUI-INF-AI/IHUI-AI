@@ -43,6 +43,25 @@ describe('标签最近关闭恢复', () => {
     expect(recent).toEqual(['/p2', '/p3', '/p4', '/p5', '/p6', '/p7', '/p8', '/p9', '/p10', '/p11'])
   })
 
+  it('关闭当前标签优先激活右侧邻居,右侧为空才回退左侧', () => {
+    const store = useTagsViewStore.getState()
+    for (const path of ['/a', '/b', '/c']) store.addTag({ path })
+    useTagsViewStore.getState().addTag({ path: '/b' })
+    expect(useTagsViewStore.getState().activePath).toBe('/b')
+    useTagsViewStore.getState().removeTag('/b')
+    expect(useTagsViewStore.getState().activePath).toBe('/c')
+    useTagsViewStore.getState().removeTag('/c')
+    expect(useTagsViewStore.getState().activePath).toBe('/a')
+  })
+
+  it('关闭非当前标签不改变当前激活页', () => {
+    const store = useTagsViewStore.getState()
+    for (const path of ['/a', '/b', '/c']) store.addTag({ path })
+    store.addTag({ path: '/b' })
+    useTagsViewStore.getState().removeTag('/a')
+    expect(useTagsViewStore.getState().activePath).toBe('/b')
+  })
+
   it('同一路径仅 query 变化时刷新已有标签的 query，不再停留在旧地址', () => {
     const store = useTagsViewStore.getState()
     store.addTag({ path: '/assets', query: { tab: 'overview' } })
