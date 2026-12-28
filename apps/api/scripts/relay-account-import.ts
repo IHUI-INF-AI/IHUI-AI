@@ -31,6 +31,7 @@
  * 退出码:0 成功 / 1 校验不通过或全部失败 / 2 参数/读取/环境未判定。
  */
 import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { createHash } from 'node:crypto'
 import { toRows } from '../src/utils/sql-rows.js'
 import { config } from 'dotenv'
 import { resolve as resolvePath, dirname } from 'node:path'
@@ -482,6 +483,12 @@ async function buildExportAccounts(providerCode: RelayProviderCode): Promise<{
           refreshToken: creds.refreshToken ?? '',
           tokenExpiresAt: row.tokenExpiresAt ? row.tokenExpiresAt.toISOString() : '',
           refreshExpiresAt: row.refreshExpiresAt ? row.refreshExpiresAt.toISOString() : '',
+          // 会话型平台(豆包/loomy)的真凭据是整包 cookies:只带 token 会让客户端换出的
+          // 新 cookies 在跨环境同步里指纹相同、永远判 unchanged,本地回灌的新会话推不到生产。
+          cookiesFingerprint:
+            Array.isArray(creds.cookies) && creds.cookies.length > 0
+              ? createHash('sha256').update(JSON.stringify(creds.cookies)).digest('hex').slice(0, 16)
+              : '',
         },
       },
     })

@@ -375,6 +375,19 @@ test('⑯ 指纹:core 四元组任一变化都必须被识别', () => {
   )
 })
 
+test('⑯b 指纹:会话型平台 cookies 变化必须被识别', () => {
+  const mk = (cookiesFingerprint) => ({
+    __sync: {
+      uid: 'u1',
+      providerCode: 'doubao',
+      enabled: true,
+      core: { token: 'same-token', refreshToken: '', tokenExpiresAt: '', cookiesFingerprint },
+    },
+  })
+  assert.notEqual(credentialFingerprint(mk('cookie-a')), credentialFingerprint(mk('cookie-b')))
+  assert.equal(credentialFingerprint(mk('')), credentialFingerprint(mk(undefined)))
+})
+
 test('⑱ 指纹:载荷里的本机环境字段(sourcePath/region)不同不算变更', () => {
   const core = { token: 'same-token', refreshToken: '', tokenExpiresAt: '' }
   const a = { value: 'v', sourcePath: 'C:\\Users\\A\\.tool', region: 'cn', __sync: { uid: 'u1', providerCode: 'zcode', enabled: true, core } }

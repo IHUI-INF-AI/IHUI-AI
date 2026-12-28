@@ -3785,13 +3785,20 @@ fn restore_window_state(label: Option<String>, app: tauri::AppHandle) -> Result<
         // 无持久化记录(首次安装 / reset_window_state 后):按当前显示器推导默认尺寸
         // (见 adaptive_default_size),而不是沿用 tauri.conf.json 的写死值。
         // 2026-09-01 接入 adapt_window_to_screen;2026-11-30 改为自适应推导。
-        // 2026-12-28(外链冷启动)：带外链参数时主窗已按工作区精确落定，自适应推导会把
-        // 窗口改小/改高再被夹回(实测 3440x1344→3096x1440)，且 1.5s 后的二次自适应
-        // 正好落在建停靠宿位/place_host 时争抢主线程(place_host 9ms→821ms，整体 2.2s→4.8s)；
-        // 引导阶段整段跳过，引导结束切入首页后也不再补做，保持工作区满幅。
+        // 2026-12-29(外链秒开·启动几何单一收敛):Windows 主窗随后由 setup 的
+        // fit_main_to_work_area 按系统可用区一次铺满；这里再跑自适应推导 + 1.5s
+        // 延时二次自适应，会在首次显示/首条外链到达时与 ShowWindow、导航派发抢主线程
+        // (实测延时自适应把窗口从 3440x1344 改回 3096x1440 并触发整窗重绘，首次亮窗
+        // ShowWindow 被拖 800ms、导航被拖到 2.5s)。主窗只保留可用区铺满这一条几何来源，
+        // 非 Windows 与 admin 窗口维持原自适应逻辑。
+        let is_windows_main = cfg!(target_os = "windows") && label == "main";
         let cold_boot_layout = crate::cold_external_boot_active();
-        if !cold_boot_layout {
+        if !cold_boot_layout && !is_windows_main {
             let _ = adapt_window_to_screen(&window);
+        } else if is_windows_main {
+            log::info!(
+                "[desktop] Windows 主窗几何交由可用区铺满单一落定：跳过自适应推导与延时二次自适应"
+            );
         } else {
             log::info!(
                 "[desktop] 冷启动外链引导阶段：跳过自适应尺寸推导，主窗保持工作区满幅落定"
@@ -3801,7 +3808,7 @@ fn restore_window_state(label: Option<String>, app: tauri::AppHandle) -> Result<
         // (WebView/窗口刚创建,monitor 枚举未就绪),此时 adaptive_default_size 会退回
         // conf 最小尺寸(=1280x720),开出来的窗口偏窄。这里在 1.5s 后再补一次:
         // 只在"盘面无持久化记录"的这次启动补,用户自己拖过的尺寸不会被动。
-        if !cold_boot_layout {
+        if !cold_boot_layout && !is_windows_main {
             let win = window.clone();
             std::thread::spawn(move || {
                 std::thread::sleep(std::time::Duration::from_millis(1500));
@@ -4254,8 +4261,12 @@ fn maximize_main_window(win: &tauri::WebviewWindow) {
 
 #[cfg(target_os = "windows")]
 fn fit_main_to_work_area(win: &tauri::WebviewWindow) {
-    let _ = win.unmaximize();
-    let Ok(raw) = win.hwnd() else { return };
+    // 2026-12-29(外链秒开):启动期多个兜底线程会重复调用本函数，旧实现每次都先走
+    // Tauri 阻塞 getter(hwnd/scale_factor)并 unmaximize + SetWindowPos，即使几何早已
+    // 正确也会触发 Resized/整窗重绘，恰好撞在首次亮窗/外链导航派发上。主窗 HWND 与
+    // DPI 直接走 Win32（缓存 HWND + GetDpiForWindow），完全不进主线程消息队列。
+    let raw = main_window_hwnd().or_else(|| win.hwnd().ok());
+    let Some(raw) = raw else { return };
     let hwnd = unsafe {
         windows::Win32::UI::WindowsAndMessaging::GetAncestor(
             raw,
@@ -4265,9 +4276,17 @@ fn fit_main_to_work_area(win: &tauri::WebviewWindow) {
     if hwnd.0.is_null() {
         return;
     }
-    let scale = win.scale_factor().unwrap_or(1.0).max(0.01);
-    let fallback = current_work_area(win);
-    fit_root_hwnd_to_work_area(hwnd, scale, fallback);
+    let dpi = unsafe { windows::Win32::UI::HiDpi::GetDpiForWindow(hwnd) };
+    let scale = if dpi > 0 { dpi as f64 / 96.0 } else { 1.0 }.max(0.01);
+    if unsafe { windows::Win32::UI::WindowsAndMessaging::IsZoomed(hwnd).as_bool() } {
+        unsafe {
+            let _ = windows::Win32::UI::WindowsAndMessaging::ShowWindow(
+                hwnd,
+                windows::Win32::UI::WindowsAndMessaging::SW_RESTORE,
+            );
+        }
+    }
+    fit_root_hwnd_to_work_area(hwnd, scale, None);
 }
 
 /// 冷启动外链两段式主窗第一段(纯原生 Window,尚无 webview)也走这一份可用区铺满实现:
@@ -4338,6 +4357,18 @@ fn fit_root_hwnd_to_work_area(
     let y = (wy * scale).round() as i32 - ft;
     let w = (ww * scale).round() as i32 + fl + fr;
     let h = (wh * scale).round() as i32 + ft + fb;
+    // 2026-12-29(外链秒开·幂等):几何已经贴合可用区时直接返回，不再重复
+    // SetWindowPos。旧实现每次兜底线程都重放一次，触发 Resized→reflow→clip→整窗重绘，
+    // 启动后 2s/6s/9s/10s 反复抢主线程，既拖慢首条外链也让后续外链尾延迟抖动。
+    let mut current = RECT::default();
+    let already = unsafe { GetWindowRect(hwnd, &mut current).is_ok() }
+        && current.left == x
+        && current.top == y
+        && current.right - current.left == w
+        && current.bottom - current.top == h;
+    if already {
+        return;
+    }
     // 启动/换显示器后一律按系统可用区把外框铺满:历史 window-state 里存的小尺寸
     // 可能是上一次漂移/拖出来的残留,不能让它把窗口留在右侧/底部留缝。会话内用户
     // 手动缩放由 Resized/记忆链路另管,这里不做"记住小尺寸跳过铺满"。
@@ -4360,8 +4391,8 @@ fn fit_root_hwnd_to_work_area(
 #[cfg(target_os = "windows")]
 fn clip_main_to_client(win: &tauri::WebviewWindow) {
     use windows::Win32::Graphics::Gdi::{
-        CreateRectRgn, RedrawWindow, SetWindowRgn, HRGN, RDW_ALLCHILDREN, RDW_FRAME,
-        RDW_INVALIDATE, RDW_UPDATENOW,
+        CreateRectRgn, DeleteObject, GetWindowRgn, HGDIOBJ, RedrawWindow, SetWindowRgn, HRGN,
+        RGN_ERROR, RDW_ALLCHILDREN, RDW_FRAME, RDW_INVALIDATE, RDW_UPDATENOW,
     };
     use windows::Win32::UI::WindowsAndMessaging::{GetAncestor, GetClientRect, IsZoomed, GA_ROOT};
     let Ok(raw) = win.hwnd() else { return };
@@ -4374,6 +4405,21 @@ fn clip_main_to_client(win: &tauri::WebviewWindow) {
     // Tauri 的 is_maximized 在自定义无边框窗上实测会一直报 false（Win32 IsZoomed
     // 才是真的），不能用它判定；否则裁剪区每 5 秒就被清掉，页面继续盖任务栏。
     if !unsafe { IsZoomed(hwnd).as_bool() } {
+        // 2026-12-29(外链秒开·幂等):非最大化态若本就没有窗口区域，直接返回。
+        // 旧实现每次兜底线程都 SetWindowRgn(None)+RedrawWindow(UPDATENOW|ALLCHILDREN)
+        // 强制整窗同步重绘，启动后 2s/6s/9s/10s 反复把主线程拖住；裁剪区本来就为空时
+        // 这次重绘纯属自伤。
+        let probe = unsafe { CreateRectRgn(0, 0, 0, 0) };
+        let had_region = if probe.is_invalid() {
+            true // 判定不了就按原路径清一次，绝不因探针失败漏掉清裁剪
+        } else {
+            let rc = unsafe { GetWindowRgn(hwnd, probe) };
+            let _ = unsafe { DeleteObject(HGDIOBJ::from(probe)) };
+            rc != RGN_ERROR // RGN_ERROR：窗口当前没有任何区域
+        };
+        if !had_region {
+            return;
+        }
         log::info!("[clip] raw={raw:?} root={hwnd:?} 非最大化，清零裁剪区");
         unsafe {
             let _ = SetWindowRgn(hwnd, None, true);
