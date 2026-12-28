@@ -456,6 +456,66 @@ def write_clipboard_text(text: str) -> bool:
         user32.CloseClipboard()
 
 
+def _enum_monitors_win32() -> list[dict]:
+    """用 Win32 API 枚举物理显示器，不依赖 mss（生产 venv 未装 mss 也能切屏）。"""
+    class RECT(ctypes.Structure):
+        _fields_ = [
+            ("left", wintypes.LONG),
+            ("top", wintypes.LONG),
+            ("right", wintypes.LONG),
+            ("bottom", wintypes.LONG),
+        ]
+
+    class MONITORINFO(ctypes.Structure):
+        _fields_ = [
+            ("cbSize", wintypes.DWORD),
+            ("rcMonitor", RECT),
+            ("rcWork", RECT),
+            ("dwFlags", wintypes.DWORD),
+        ]
+
+    user32 = ctypes.windll.user32
+    found: list[dict] = []
+    enum_proc = ctypes.WINFUNCTYPE(
+        wintypes.BOOL, wintypes.HANDLE, wintypes.HDC, ctypes.POINTER(RECT), wintypes.LPARAM
+    )
+
+    def _collect(hmon, _hdc, _rect, _lparam):
+        info = MONITORINFO()
+        info.cbSize = ctypes.sizeof(MONITORINFO)
+        if user32.GetMonitorInfoW(hmon, ctypes.byref(info)):
+            r = info.rcMonitor
+            found.append(
+                {
+                    "width": int(r.right - r.left),
+                    "height": int(r.bottom - r.top),
+                    "left": int(r.left),
+                    "top": int(r.top),
+                    "primary": bool(info.dwFlags & 1),
+                }
+            )
+        return True
+
+    callback = enum_proc(_collect)
+    user32.GetMonitorInfoW.argtypes = [wintypes.HANDLE, ctypes.c_void_p]
+    user32.GetMonitorInfoW.restype = wintypes.BOOL
+    user32.EnumDisplayMonitors.argtypes = [wintypes.HDC, ctypes.c_void_p, enum_proc, wintypes.LPARAM]
+    user32.EnumDisplayMonitors.restype = wintypes.BOOL
+    if not user32.EnumDisplayMonitors(0, 0, callback, 0):
+        return []
+    found.sort(key=lambda m: (not m["primary"], m["left"], m["top"]))
+    return [
+        {
+            "index": index,
+            "width": m["width"],
+            "height": m["height"],
+            "left": m["left"],
+            "top": m["top"],
+        }
+        for index, m in enumerate(found)
+    ]
+
+
 def current_monitor_size(index: int = 0) -> tuple[int, int]:
     """显示器当前的实际像素尺寸。
 
@@ -464,15 +524,14 @@ def current_monitor_size(index: int = 0) -> tuple[int, int]:
     建好的编码器硬编新尺寸的帧，编出来就是一整片黑。开始推流时按现值校验一次，
     尺寸对不上就重建管线，别让用户对着黑屏。
     """
-    try:
-        import mss
-
-        with mss.mss() as sct:
-            idx = max(0, int(index)) + 1
-            mon = sct.monitors[idx] if idx < len(sct.monitors) else sct.monitors[0]
-            return int(mon["width"]), int(mon["height"])
-    except Exception:  # noqa: BLE001 - 取不到就返回未知，交给采集线程自己判断
+    monitors = list_monitors()
+    if not monitors:
         return (0, 0)
+    idx = max(0, int(index))
+    if idx >= len(monitors):
+        idx = 0
+    mon = monitors[idx]
+    return int(mon["width"]), int(mon["height"])
 
 
 def pipeline_screen_ok(pipe: object, monitor: int) -> bool:
@@ -488,7 +547,14 @@ def pipeline_screen_ok(pipe: object, monitor: int) -> bool:
 
 
 def list_monitors() -> list[dict]:
-    """枚举物理显示器：mss 的 index 0 是全屏并集，从 1 开始才是单块屏。"""
+    """枚举显示器：Win32 API 优先（零依赖），失败时回退 mss。"""
+    if sys.platform == "win32":
+        try:
+            monitors = _enum_monitors_win32()
+            if monitors:
+                return monitors
+        except Exception as exc:  # noqa: BLE001 - 继续尝试 mss 回退
+            print(f"[host] Win32 枚举显示器失败：{exc}", flush=True)
     try:
         import mss
 
@@ -505,8 +571,7 @@ def list_monitors() -> list[dict]:
                     }
                 )
             return out
-    except Exception as exc:  # noqa: BLE001 - 枚举失败不该断会话
-        print(f"[host] 枚举显示器失败：{exc}", flush=True)
+    except Exception:  # noqa: BLE001 - 枚举失败不该断会话
         return []
 
 
@@ -3241,11 +3306,10 @@ def ensure_p2p_firewall() -> None:
         out = subprocess.run(
             [netsh, "advfirewall", "firewall", "show", "rule", f"name={FIREWALL_RULE}"],
             capture_output=True,
-            text=True,
             timeout=10,
             creationflags=0x08000000,  # CREATE_NO_WINDOW：后台静默，不弹控制台
         )
-        if FIREWALL_RULE in (out.stdout or ""):
+        if FIREWALL_RULE in _decode_console(out.stdout or b""):
             return
     except (OSError, subprocess.SubprocessError):
         return
