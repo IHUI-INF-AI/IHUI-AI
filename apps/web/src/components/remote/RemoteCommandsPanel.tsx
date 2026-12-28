@@ -14,10 +14,11 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { createPortal } from 'react-dom'
-import { X } from 'lucide-react'
+import { Loader2, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { workspacePortalHost } from '@/lib/workspace-fixed-layer'
 import type { QuickCommand } from './remote-commands'
-import { Loading, Button, Textarea, Input } from '@ihui/ui-react'
+import { Button, Textarea, Input } from '@ihui/ui-react'
 import { IconDeleteButton } from '@/components/common/row-delete-button'
 
 interface Props {
@@ -39,7 +40,9 @@ export function RemoteCommandsPanel({ open, commands, onClose, onRemove, onSave 
   const [danger, setDanger] = React.useState(false)
   const [saving, setSaving] = React.useState(false)
 
-  if (!open || typeof document === 'undefined') return null
+  // 常用命令面板属于工作区浮层:portal 进工作区卡片(封闭画框),right/top 相对卡片算、层级只在卡内比较。
+  const host = workspacePortalHost()
+  if (!open || !host) return null
 
   const submit = async () => {
     setSaving(true)
@@ -55,7 +58,7 @@ export function RemoteCommandsPanel({ open, commands, onClose, onRemove, onSave 
   const canSave = label.trim().length > 0 && text.trim().length > 0 && !saving
 
   return createPortal(
-    <div className="fixed right-6 top-[180px] z-50 w-[440px] rounded-xl border border-line-container bg-card p-3 shadow-elevation-lg">
+    <div className="fixed right-6 top-[180px] z-overlay w-[440px] max-w-[calc(100%-3rem)] rounded-xl border border-line-container bg-card p-3 shadow-elevation-lg">
       <div className="mb-1.5 flex items-center justify-between">
         <span className="text-body font-medium text-foreground">{t('commonCommands')}</span>
         <Button
@@ -133,12 +136,12 @@ export function RemoteCommandsPanel({ open, commands, onClose, onRemove, onSave 
           disabled={!canSave}
           className="h-auto flex w-full items-center justify-center gap-1.5 rounded-md bg-cta px-3 py-1.5 text-label font-medium text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
         >
-          {saving ? <Loading iconOnly size="md" className="h-3.5 w-3.5" /> : null}
+          {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
           {t('saveCommand')}
         </Button>
       </div>
     </div>,
-    document.body,
+    host,
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

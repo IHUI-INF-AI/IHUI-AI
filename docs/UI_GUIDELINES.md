@@ -546,11 +546,12 @@ export function UserCard() {
   - 画布点击换算(内嵌 CDP 浏览器)统一用 `apps/web/src/lib/browser-canvas-coords.ts` 的 `clientToBrowserDeviceCoords`(先减画布左上角,再按画布内部分辨率与 `object-cover` 裁剪换算);
   - 需要覆盖整窗的浮层一律 portal 到 `document.body`(Radix 弹窗/图表预览/Office 批注气泡/PortalPanel/PPT 放映/聊天侧右键菜单等);留在卡内的弹层用 `absolute inset-0` 或按卡片收敛(如模板弹窗 `min(720px, calc(100% - 32px))`、图片查看器 `max-w-[min(90vw,100%)] max-h-[min(90vh,100%)]`);
   - 卡内提示条统一用 `FloatingBanner` 的 `anchor="workspace"`(`left:0 + right:0` 在卡片内居中);卡片内不得吃 `--topbar-tags-right`/`--work-area-left` 等视口 left 变量——否则右移一个卡片原点被裁(草稿预览条已按此修,契约锁⑭);
+  - 远程控制页的体检面板(`RemoteTuneupPanel`)/常用命令面板(`RemoteCommandsPanel`)属工作区浮层:统一用 `apps/web/src/lib/workspace-fixed-layer.ts` 的 `workspacePortalHost()` portal 进 `[data-workspace-card]`,遮罩 `z-sticky`、面板 `z-overlay`,宽度上限 `max-w-[calc(100%-3rem)]` 按卡片收敛,不再挂 `document.body` 写 `z-40/z-50` + 视口高度(契约锁⑯);
   - 多栏工作台(如设计页 220 / 280 / 画布 / 280 四栏)的固定栏必须可收缩(`flex: 0 1 …` + `minWidth` 下限),行容器 `overflowX: auto` 兜底——1280 视口下工作区仅 806px 宽,固定四栏会把画布挤到 16px、右栏超出 42px 把 `main` 撑出横向滚动(契约锁⑮);
   - 远程控制旋转兜底态:根节点尺寸按卡片高/宽互换(`rotateBox`),触控与本地光标反解按卡片原点、root 未旋转高=卡片宽换算;
   - 层级:卡内普通浮层 ≤ `z-sticky`(990);工作区文件预览 = `z-overlay`(1000, `absolute inset-0` 且 portal 进卡片);站内弹窗 `z-modal`(2000)只在卡内;全局层(通知/强更/AI 光标)挂 body;
   - 停靠浏览器/内容区加载罩几何与卡片同参:`ml-[var(--topbar-content-left)] mr-2 mb-2` + `rounded-xl`;
-  - 契约锁 `workspace-region-contract.test.ts` 共 13 条(封闭画框、层级令牌、停靠与加载罩几何、坐标工具、CDP 坐标、远程旋转、模板弹窗、图片查看器、盈亏剧场无 `--work-area-left`),改动相关代码后必跑。
+  - 契约锁 `workspace-region-contract.test.ts` 共 16 条(封闭画框、层级令牌、停靠与加载罩几何、坐标工具、CDP 坐标、远程旋转、模板弹窗、图片查看器、盈亏剧场无 `--work-area-left`、提示条锚定、设计页四栏、远程浮层入卡),改动相关代码后必跑。
 - **桌面壳四区位置速查(看图认区,防再认错)**:
 
   | 区域 | 位置 | 唯一锚点 |
