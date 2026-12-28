@@ -70,7 +70,7 @@ export function DockQrDialog({ url, title, t, onCopy, onSaveImage, onClose }: Do
         aria-label={t('qrDialogTitle')}
         aria-describedby="dock-qr-hint"
         data-testid="dock-qr-dialog"
-        className="flex max-h-[82vh] w-[min(420px,94%)] flex-col overflow-hidden rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg"
+        className="flex max-h-[min(82vh,100%)] w-[min(420px,94%)] flex-col overflow-hidden rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg"
       >
         <div className="flex items-center justify-between gap-2 px-4 py-3">
           <div className="flex min-w-0 items-center gap-2 text-label font-medium text-foreground">

@@ -149,7 +149,7 @@ export function DockSettingsModal({
         aria-modal="true"
         aria-label={t('browserSettingsTitle')}
         data-testid="dock-settings-modal"
-        className="flex max-h-[76vh] w-[min(640px,95%)] flex-col overflow-hidden rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg"
+        className="flex max-h-[min(76vh,100%)] w-[min(640px,95%)] flex-col overflow-hidden rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg"
       >
         <div className="flex items-center justify-between gap-2 px-4 py-3">
           <div className="flex items-center gap-2 text-label font-medium text-foreground">
