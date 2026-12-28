@@ -8,19 +8,9 @@
       "platform": "miniapp",
       "owner": "李春川",
       "expires": "2027-03-31",
-      "count": 9,
+      "count": 6,
       "reason": "小程序端已恢复维护(2026-12-24 李总定案),DrawerComponent 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界暂登记,到期前须逐档收敛;不得再按弃用端豁免",
-      "evidence": "2026-12-29 门 128 索引面现读：小程序单侧 [5,6.5,11.5,16]，RN 单侧 [13,32,50,64,80]，共 9 处；抽屉头部字标高度统一取共享 DRAWER_HEADER_LOGO_HEIGHT_PX=26，头部内衬改走共享 DRAWER_HEADER_PADDING_*（8/8/0），额度由 13 收紧到 9，仍待逐档收敛，到期复核。"
-    },
-    {
-      "component": "DrawerComponent",
-      "key": "radius",
-      "platform": "miniapp",
-      "owner": "李春川",
-      "expires": "2027-03-31",
-      "count": 2,
-      "reason": "小程序端已恢复维护(2026-12-24 李总定案),DrawerComponent 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界暂登记,到期前须逐档收敛;不得再按弃用端豁免",
-      "evidence": "2026-12-12 门 128 全量档 AD 清单实测:apps/miniapp-taro/src/components/DrawerComponent.tsx 与同名 Web/RN 腿比对 2 处差异"
+      "evidence": "2026-12-29 门 128 现读：DrawerComponent 历史/会话行档外 rpx 间距收口至 var(--spacing-*)、底部头像改用共享 Avatar 后，圆角差异归零（已撤 radius 条目）；仅剩几何小程序单侧 [16] + RN 单侧 [13,32,50,64,80] 共 6 处，仍待逐档收敛，到期复核。"
     },
     {
       "component": "InputArea",
