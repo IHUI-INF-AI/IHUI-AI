@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: unknown
-// inputsSha256: 1e7264b129f92311c4ea058b9219679dd48cac47ca0573932077e7ede7d0dd05
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 14d434814be87e33760ee0bff29fe4c627d7b54034ad6a38d7077ef6a21313c4
+// sourceCommit: db8af544c4f4b309067341cba4a495a80a4115ee
+// inputsSha256: 8ad5ad9e324574e1b9eaa9bb71b054f7c01dcf98a03874daf84f3772ee0abdf0
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 13f9e92dab9c42908ad0910f0b1a115049758be001bdeacd4826c246d0f23e34
 // input: apps/mobile-rn/src/navigation/linking.ts 4a85975801cbea81b5bb962b3885dc064c79384e29f3e42047256306e6af9fa0
 // skipped: unauthedBranchScreens=7(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-24T17:12:29.797Z
+// generatedAt: 2026-12-28T07:48:20.911Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 438 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 439 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -434,6 +434,7 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Context', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'PdfTools', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'RemoteControl', tab: false, requiresParams: true, requiredParams: ['url'] },
+  { name: 'RemoteAssistScan', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Remote', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'KnowledgeRag', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Sag2', tab: false, requiresParams: false, requiredParams: [] },
