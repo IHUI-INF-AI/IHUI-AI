@@ -51,7 +51,7 @@ interface ErrorBoundaryState {
  */
 function StaticErrorFallback({ onReset }: { onReset?: () => void }) {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-3">
+    <div className="error-fallback-surface flex min-h-screen flex-col items-center justify-center gap-4 p-3">
       <AlertCircle className="h-10 w-10 text-destructive" />
       <h1 className="text-display font-bold">页面出错了</h1>
       <p className="text-muted-foreground">应用发生了错误,请刷新页面重试</p>
@@ -99,7 +99,7 @@ class FallbackSlot extends React.Component<
  */
 function AiAssistErrorFallback({ error, onReset }: { error?: Error; onReset?: () => void }) {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-3">
+    <div className="error-fallback-surface flex min-h-screen flex-col items-center justify-center gap-4 p-3">
       <AlertCircle className="h-10 w-10 text-destructive" />
       <h1 className="text-display font-bold">页面出错了</h1>
       <p className="text-muted-foreground">应用发生了错误,请刷新页面重试</p>

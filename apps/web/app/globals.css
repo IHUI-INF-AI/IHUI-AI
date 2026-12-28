@@ -4638,6 +4638,9 @@ html.high-contrast .ink-scenery {
   container-type: inline-size;
   container-name: workspace;
 }
+[data-workspace-card] .error-fallback-surface {
+  min-height: 320px;
+}
 @container workspace (min-width: 560px) {
   .workspace-template-editor-grid {
     grid-template-columns: 300px minmax(0, 1fr);
