@@ -629,5 +629,18 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     )
     expect(MAIN_SHELL).toContain('data-[workspace-has-frame]:overflow-y-hidden')
   })
+
+  it('㉙ 自动提示层(原生 title/data-tooltip 兜底)在内置浏览器面板内同样按面板矩形收敛', () => {
+    const TOOLTIP = readFileSync(
+      join(REPO_ROOT, 'packages', 'ui-react', 'src', 'components', 'tooltip.tsx'),
+      'utf8',
+    )
+    expect(TOOLTIP).toContain("closest('[data-workspace-card]')")
+    expect(TOOLTIP).toContain('closest(\'[data-testid="web-work-panel"]\')')
+    expect(TOOLTIP).toContain('const boundaryEl = cardEl ?? panelEl')
+    expect(TOOLTIP).toContain(
+      'const cardRect = boundaryEl ? boundaryEl.getBoundingClientRect() : null',
+    )
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
