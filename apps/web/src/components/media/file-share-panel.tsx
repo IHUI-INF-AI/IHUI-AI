@@ -23,7 +23,7 @@ interface ShareRow {
 
 function shareUrlOf(token: string): string {
   const origin = typeof window === 'undefined' ? '' : window.location.origin
-  return `${origin}/api/files/shared/${encodeURIComponent(token)}/download`
+  return `${origin}/api/files/shared/${encodeURIComponent(token)}/page`
 }
 
 type SharePermission = 'view' | 'edit'

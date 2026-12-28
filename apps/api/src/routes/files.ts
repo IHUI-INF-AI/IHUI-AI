@@ -4,6 +4,7 @@
 
 import { requireRouteAuth as requireAuth } from '../plugins/require-route-auth.js'
 import { hashSharePassword, verifySharePassword } from '../lib/share-password.js'
+import { renderShareLandingPage } from '../lib/share-page.js'
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import { randomUUID } from 'node:crypto'
@@ -410,6 +411,78 @@ export const fileRoutes: FastifyPluginAsync = async (server) => {
             mimeType: file.mimeType,
             createdAt: file.createdAt,
           },
+        }),
+      )
+    },
+  )
+
+  // GET /files/shared/:token/page - 对外分享落地页（服务端直出 HTML，无需登录）
+  server.get(
+    '/files/shared/:token/page',
+    {
+      schema: buildSchema({
+        summary: '打开分享落地页',
+        description: '分享链接的浏览器落地页(无需登录,设密分享先填密码)',
+        tags: ['File'],
+        params: tokenParamSchema,
+        auth: false,
+      }),
+    },
+    async (request, reply) => {
+      const parsed = tokenParamSchema.safeParse(request.params)
+      const sendHtml = (status: number, html: string) =>
+        reply.status(status).type('text/html; charset=utf-8').send(html)
+
+      if (!parsed.success) {
+        return sendHtml(400, renderShareLandingPage({ token: '', error: 'notFound' }))
+      }
+
+      const share = await findShareByToken(parsed.data.token)
+      if (!share) {
+        return sendHtml(
+          404,
+          renderShareLandingPage({ token: parsed.data.token, error: 'notFound' }),
+        )
+      }
+
+      const file = await findFileById(share.fileId)
+      if (!file || file.deletedAt) {
+        return sendHtml(
+          404,
+          renderShareLandingPage({ token: parsed.data.token, error: 'notFound' }),
+        )
+      }
+
+      const rawQuery = (request.query ?? {}) as { pwd?: unknown }
+      const pwd = typeof rawQuery.pwd === 'string' ? rawQuery.pwd : ''
+      if (share.passwordHash) {
+        if (!pwd) {
+          return sendHtml(
+            401,
+            renderShareLandingPage({ token: parsed.data.token, hasPassword: true }),
+          )
+        }
+        if (!verifySharePassword(pwd, share.passwordHash)) {
+          return sendHtml(
+            401,
+            renderShareLandingPage({
+              token: parsed.data.token,
+              hasPassword: true,
+              error: 'wrongPassword',
+            }),
+          )
+        }
+      }
+
+      return sendHtml(
+        200,
+        renderShareLandingPage({
+          token: parsed.data.token,
+          fileName: file.name,
+          size: Number(file.size),
+          expiresAt: share.expiresAt,
+          hasPassword: Boolean(share.passwordHash),
+          pwd: pwd || undefined,
         }),
       )
     },
