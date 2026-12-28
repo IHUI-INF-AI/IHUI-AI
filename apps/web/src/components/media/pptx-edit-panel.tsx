@@ -13,10 +13,12 @@ import {
   ArrowDown,
   ArrowUp,
   Bold,
+  ClipboardPaste,
   Copy,
   FileText,
   ImagePlus,
   Italic,
+  Lock,
   Plus,
   Palette,
   RotateCcw,
@@ -860,6 +862,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
     {},
   )
   const [styleDrafts, setStyleDrafts] = React.useState<Record<string, PptxTextStyleState>>({})
+  const [copiedTextStyle, setCopiedTextStyle] = React.useState<PptxTextStyleState | null>(null)
+  const [aspectLockedBlocks, setAspectLockedBlocks] = React.useState<Record<string, boolean>>({})
   const [boxDrafts, setBoxDrafts] = React.useState<Record<string, PptxTextBoxGeometry>>({})
   const [blockLinkDrafts, setBlockLinkDrafts] = React.useState<Record<string, string>>({})
   const [tableLinkDrafts, setTableLinkDrafts] = React.useState<Record<string, string>>({})
@@ -1871,9 +1875,23 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
     const min = field === 'w' || field === 'h' ? 1 : 0
     const percent = Math.min(100, Math.max(min, percentValue))
     const base = boxDrafts[block.id] ?? displayBoxOf(block, active)
+    const next: PptxTextBoxGeometry = { ...base, [field]: Math.round(percent) / 100 }
+    if (
+      aspectLockedBlocks[block.id] &&
+      (field === 'w' || field === 'h') &&
+      base.w > 0 &&
+      base.h > 0
+    ) {
+      const ratio = base.w / base.h
+      if (field === 'w') {
+        next.h = Math.min(1, Math.max(0.01, next.w / ratio))
+      } else {
+        next.w = Math.min(1, Math.max(0.01, next.h * ratio))
+      }
+    }
     setBoxDrafts((prev) => ({
       ...prev,
-      [block.id]: { ...base, [field]: Math.round(percent) / 100 },
+      [block.id]: next,
     }))
   }
 
@@ -3692,6 +3710,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
   })
 
   return (
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 根容器只监听编辑器级快捷键(Ctrl+Z/Y 等)，具体交互由内部控件处理，容器本身不需要交互 role。
     <div
       data-testid="pptx-edit-panel"
       className="flex min-h-0 flex-1 flex-col bg-shell-panel"
@@ -5542,6 +5561,41 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                 ))}
                               </NativeSelect>
                             </div>
+                            <div className="mb-1.5 flex flex-wrap items-center gap-1">
+                              <Tooltip content={t('copyStyleTitle')}>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => {
+                                    setCopiedTextStyle({ ...style })
+                                    toast.success(t('styleCopied'))
+                                  }}
+                                  data-testid={`pptx-edit-copy-style-${activeNumber}-${block.sourceIndex}`}
+                                  className="gap-1"
+                                >
+                                  <Copy className="h-3.5 w-3.5" />
+                                  {t('copyStyle')}
+                                </Button>
+                              </Tooltip>
+                              <Tooltip content={t('pasteStyleTitle')}>
+                                <span className="inline-flex">
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    disabled={!copiedTextStyle}
+                                    onClick={() => {
+                                      if (!copiedTextStyle) return
+                                      setBlockStyle(block, { ...copiedTextStyle })
+                                    }}
+                                    data-testid={`pptx-edit-paste-style-${activeNumber}-${block.sourceIndex}`}
+                                    className="gap-1"
+                                  >
+                                    <ClipboardPaste className="h-3.5 w-3.5" />
+                                    {t('pasteStyle')}
+                                  </Button>
+                                </span>
+                              </Tooltip>
+                            </div>
                             {canAdjustBox ? (
                               <div className="mb-2 flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
                                 <span className="shrink-0 font-medium text-foreground">
@@ -5575,6 +5629,22 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                     <span>%</span>
                                   </label>
                                 ))}
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  aria-pressed={aspectLockedBlocks[block.id] === true}
+                                  onClick={() =>
+                                    setAspectLockedBlocks((prev) => ({
+                                      ...prev,
+                                      [block.id]: !prev[block.id],
+                                    }))
+                                  }
+                                  data-testid={`pptx-edit-aspect-lock-${activeNumber}-${block.sourceIndex}`}
+                                  className="gap-1"
+                                >
+                                  <Lock className="h-3.5 w-3.5" />
+                                  {t('lockAspect')}
+                                </Button>
                               </div>
                             ) : null}
                             {canEditLink ? (

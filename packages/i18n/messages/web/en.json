@@ -49512,6 +49512,12 @@
     "commentAnchorPreview": "Current paragraph: {text}"
   },
   "pptxEdit": {
+    "lockAspect": "Lock aspect ratio",
+    "copyStyle": "Copy style",
+    "pasteStyle": "Paste style",
+    "styleCopied": "Style copied — paste it onto another text",
+    "copyStyleTitle": "Copy this text style",
+    "pasteStyleTitle": "Paste the copied style onto this text",
     "undoAction": "Undo",
     "redoAction": "Redo",
     "aiSlidesToggle": "AI slides",
