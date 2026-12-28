@@ -2,11 +2,9 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-'use client'
+// 列表行/内联动作按钮统一经 @ihui/ui-react 的 Button（bare + auto 档保留原紧凑几何）。
 
-// button-exempt-file: 整份文件属「远程控制台沉浸黑底视觉域」——画布工具条按钮统一为半透明白描边、
-//   font-[weight:inherit] 继承字重、画布浮层绝对定位，不适用 @ihui/ui-react 的 Button 档位体系。
-//   迁入会丢字重继承与浮层定位。复核期限 @2027-06-30。
+'use client'
 
 import { Button } from '@ihui/ui-react'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
@@ -484,13 +482,15 @@ export function RemoteConsole() {
           {accessError ? (
             <>
               {t('accessReadFailedWarning', { error: accessError })}
-              <button
+              <Button
+                variant="bare"
+                size="auto"
                 type="button"
                 onClick={retryAccess}
-                className="ml-1 underline underline-offset-2 hover:text-amber-900"
+                className="ml-1 text-inherit underline underline-offset-2 hover:text-amber-900"
               >
                 {t('retry')}
-              </button>
+              </Button>
             </>
           ) : (
             t('accessChecking')
@@ -588,9 +588,11 @@ export function RemoteConsole() {
                           }
                         />
                       </div>
-                      <button
+                      <Button
+                        variant="bare"
+                        size="auto"
                         type="button"
-                        className="min-w-0 flex-1 text-left"
+                        className="flex min-w-0 flex-1 flex-col items-stretch justify-start gap-0 p-0 text-left"
                         onClick={() => void connect(h)}
                         disabled={busy}
                       >
@@ -630,33 +632,39 @@ export function RemoteConsole() {
                             ·{describeAgo(h.lastTuneup.at, (key, values) => t(key, values))}
                           </span>
                         ) : null}
-                      </button>
+                      </Button>
                     </div>
                     <div className="mt-1 flex items-center gap-1 pl-4">
-                      <button
+                      <Button
+                        variant="bare"
+                        size="auto"
                         type="button"
                         onClick={() => void probeHost(h)}
-                        className="rounded-md px-1.5 py-0.5 text-size-caption text-muted-foreground hover:bg-background hover:text-foreground"
+                        className="px-1.5 py-0.5 text-size-caption text-muted-foreground hover:bg-background hover:text-foreground"
                       >
                         {t('probe')}
-                      </button>
-                      <button
+                      </Button>
+                      <Button
+                        variant="bare"
+                        size="auto"
                         type="button"
                         onClick={() => void runTuneup(h)}
-                        className="rounded-md px-1.5 py-0.5 text-size-caption text-muted-foreground hover:bg-background hover:text-foreground"
+                        className="px-1.5 py-0.5 text-size-caption text-muted-foreground hover:bg-background hover:text-foreground"
                       >
                         {t('tuneup')}
-                      </button>
-                      <button
+                      </Button>
+                      <Button
+                        variant="bare"
+                        size="auto"
                         type="button"
                         onClick={() => {
                           setLocalError(null)
                           setDraft({ ...h })
                         }}
-                        className="rounded-md px-1.5 py-0.5 text-size-caption text-muted-foreground hover:bg-background hover:text-foreground"
+                        className="px-1.5 py-0.5 text-size-caption text-muted-foreground hover:bg-background hover:text-foreground"
                       >
                         {t('edit')}
-                      </button>
+                      </Button>
                       <RowDeleteButton
                         variant="bare"
                         size="icon-3xs"
@@ -718,31 +726,37 @@ export function RemoteConsole() {
                     )}
                   </div>
                   <div className="flex items-center gap-1">
-                    <button
+                    <Button
+                      variant="bare"
+                      size="auto"
                       type="button"
                       onClick={() => (activeHost ? void runTuneup(activeHost) : undefined)}
-                      className="font-[weight:inherit] flex items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
+                      className="flex items-center gap-1 px-2 py-1 text-label text-muted-foreground hover:bg-accent hover:text-foreground [&_svg]:size-3.5"
                       aria-label={t('remoteHostCheckAria')}
                     >
                       <Shield className="h-3.5 w-3.5" />
                       {t('remoteHost')}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="bare"
+                      size="auto"
                       type="button"
                       onClick={() => void reconnect()}
-                      className="font-[weight:inherit] flex items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
+                      className="flex items-center gap-1 px-2 py-1 text-label text-muted-foreground hover:bg-accent hover:text-foreground [&_svg]:size-3.5"
                     >
                       <RefreshCw className="h-3.5 w-3.5" />
                       {t('reconnect')}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="bare"
+                      size="auto"
                       type="button"
                       onClick={disconnect}
-                      className="font-[weight:inherit] flex items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
+                      className="flex items-center gap-1 px-2 py-1 text-label text-muted-foreground hover:bg-accent hover:text-foreground [&_svg]:size-3.5"
                     >
                       <Unplug className="h-3.5 w-3.5" />
                       {t('disconnect')}
-                    </button>
+                    </Button>
                   </div>
                 </div>
 
@@ -750,11 +764,13 @@ export function RemoteConsole() {
                   <div className="contents">
                     {quickCommands.map((q) => (
                       <Tooltip key={q.id} content={q.command}>
-                        <button
+                        <Button
+                          variant="bare"
+                          size="auto"
                           type="button"
                           onClick={() => runQuick(q)}
                           className={cn(
-                            'flex items-center gap-1 rounded-md px-2 py-1 text-size-caption transition-colors',
+                            'flex items-center gap-1 px-2 py-1 text-size-caption transition-colors [&_svg]:size-3.5',
                             q.danger
                               ? 'text-destructive hover:bg-destructive/10'
                               : 'text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -763,18 +779,20 @@ export function RemoteConsole() {
                         >
                           {COMMAND_ICON_BY_ID[q.id] ?? <Command className="h-3.5 w-3.5" />}
                           {pendingCommandId === q.id ? t('confirmAgain') : q.label}
-                        </button>
+                        </Button>
                       </Tooltip>
                     ))}
-                    <button
+                    <Button
+                      variant="bare"
+                      size="auto"
                       type="button"
                       onClick={() => setCmdPanelOpen((v) => !v)}
-                      className="flex items-center gap-1 rounded-md px-2 py-1 text-size-caption text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                      className="flex items-center gap-1 px-2 py-1 text-size-caption text-muted-foreground transition-colors hover:bg-accent hover:text-foreground [&_svg]:size-3.5"
                       aria-label={t('manageCommandsAria')}
                     >
                       <Plus className="h-3.5 w-3.5" />
                       {t('commonCommands')}
-                    </button>
+                    </Button>
                   </div>
 
                   {cmdPanelOpen ? (

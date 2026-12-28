@@ -54,6 +54,11 @@ const buttonVariants = cva(
         // 外观 100% 由 className 决定**。要用品牌色请用 default/outline/ghost 等语义档,
         // 只有「外观确实自成一派」时才用本档,并在调用点写清为什么。
         bare: 'bg-transparent text-foreground font-normal text-[length:inherit] whitespace-normal',
+        // 2026-12-28 立档:远程控制台沉浸黑底视觉域按钮档 —— 浮在实时画面/深色浮层上的按钮
+        // 共用「半透明白描边 + 字重继承 + 半透明悬停 + 允许换行」这一组外观，结束该域文件级豁免。
+        // 调用方仍可叠加选中态/危险态/尺寸类(className 在 cn 中后写胜出)，但不再各自手写底层描边。
+        immersive:
+          'border border-line-inverse bg-transparent text-white font-[weight:inherit] whitespace-normal hover:bg-white/10 dark:border-line-container-strong',
         // 2026-12-13 立档:图标钮「弱化字色」档 —— 收编 IconButton 基座的视觉。
         // 背景:全项目图标按钮长期有两条出口 —— <Button size="icon-*">(181 处) 与
         // <IconButton>(85 处)。两族的**档位刻度还是错位的**(本档配套的 icon-3xs 就是为补
@@ -96,6 +101,9 @@ const buttonVariants = cva(
       size: {
         // 共享档位(唯一源)先展开;下面只在基座之外追加
         ...SHARED_BUTTON_SIZE_CLASSES,
+        // 2026-12-28 立档:内容自适应档 —— 不预设高度/内边距/字号，几何完全由调用方 className 决定。
+        // 用于沉浸域/列表行内等高度由内容或行高决定的按钮，避免用 className 覆盖 h-* 绕过尺寸档表。
+        auto: '',
         sm: `${SHARED_BUTTON_SIZE_CLASSES.sm} rounded-md text-xs`,
         lg: `${SHARED_BUTTON_SIZE_CLASSES.lg} rounded-md`,
         // 2026-12-27 立档:44 / 48 / 56px 大触控档(移动端远程控制等「可点区域至少 44px」场景)。
