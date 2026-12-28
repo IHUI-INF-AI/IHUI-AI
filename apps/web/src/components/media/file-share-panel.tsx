@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Copy, Link2, Trash2 } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
-import { Loading, Button, NativeSelect } from '@ihui/ui-react'
+import { Loading, Button, NativeSelect, Input } from '@ihui/ui-react'
 import { toast } from '@/components/common'
 import { formatDateTimeWithSeconds } from '@/lib/format'
 
@@ -18,6 +18,7 @@ interface ShareRow {
   permissions: string
   expiresAt: string | null
   createdAt: string
+  hasPassword?: boolean
 }
 
 function shareUrlOf(token: string): string {
@@ -46,6 +47,7 @@ export function FileSharePanel({ fileId }: { fileId: string }) {
   const [revoking, setRevoking] = React.useState<string | null>(null)
   const [permission, setPermission] = React.useState<SharePermission>('view')
   const [expiry, setExpiry] = React.useState<ShareExpiry>('never')
+  const [password, setPassword] = React.useState('')
 
   const load = React.useCallback(async (): Promise<ShareRow[]> => {
     const res = await fetchApi<{ shares?: ShareRow[] }>(
@@ -89,9 +91,17 @@ export function FileSharePanel({ fileId }: { fileId: string }) {
         expiry === 'never'
           ? undefined
           : new Date(Date.now() + SHARE_EXPIRY_DAYS[expiry] * 86_400_000).toISOString()
+      const trimmedPassword = password.trim()
       const res = await fetchApi<{ share?: ShareRow }>(
         `/api/files/${encodeURIComponent(fileId)}/share`,
-        { method: 'POST', body: JSON.stringify({ permissions: permission, expiresAt }) },
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            permissions: permission,
+            expiresAt,
+            ...(trimmedPassword ? { password: trimmedPassword } : {}),
+          }),
+        },
       )
       if (!res.success || !res.data?.share) {
         toast.error(res.error || t('shareFailed'))
@@ -99,6 +109,7 @@ export function FileSharePanel({ fileId }: { fileId: string }) {
       }
       const share = res.data.share
       setRows((prev) => [share, ...(prev ?? [])])
+      setPassword('')
       await copy(share.shareToken)
     } finally {
       setBusy(false)
@@ -166,6 +177,15 @@ export function FileSharePanel({ fileId }: { fileId: string }) {
           <option value="7d">{t('shareExpiry7d')}</option>
           <option value="30d">{t('shareExpiry30d')}</option>
         </NativeSelect>
+        <Input
+          type="password"
+          aria-label={t('sharePasswordLabel')}
+          data-testid="file-share-password"
+          placeholder={t('sharePasswordPlaceholder')}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          className="h-8 w-44 text-body"
+        />
       </div>
       {failed ? (
         <div className="py-6 text-center text-label text-muted-foreground">{t('shareFailed')}</div>
@@ -192,6 +212,7 @@ export function FileSharePanel({ fileId }: { fileId: string }) {
                     ? t('shareExpiryUntil', { time: formatDateTimeWithSeconds(row.expiresAt) })
                     : t('shareExpiryNever')}{' '}
                   · {formatDateTimeWithSeconds(row.createdAt)}
+                  {row.hasPassword ? ` · ${t('shareHasPassword')}` : ''}
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-1">

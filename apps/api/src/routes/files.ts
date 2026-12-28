@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { requireRouteAuth as requireAuth } from '../plugins/require-route-auth.js'
+import { hashSharePassword, verifySharePassword } from '../lib/share-password.js'
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import { randomUUID } from 'node:crypto'
@@ -148,6 +149,8 @@ const createShareSchemaDoc = z.object({
   sharedWith: z.uuid().optional(),
   permissions: z.enum(['view', 'edit']).default('view'),
   expiresAt: z.iso.datetime().optional(),
+  /** 访问密码（可选，4~64 位；不传表示无需密码）。 */
+  password: z.string().min(4).max(64).optional(),
 })
 // 用于运行时校验（含 transform，Date 对象流入业务逻辑）
 const createShareSchema = createShareSchemaDoc.extend({
@@ -398,6 +401,7 @@ export const fileRoutes: FastifyPluginAsync = async (server) => {
             permissions: share.permissions,
             expiresAt: share.expiresAt,
             createdAt: share.createdAt,
+            hasPassword: Boolean(share.passwordHash),
           },
           file: {
             id: file.id,
@@ -435,6 +439,21 @@ export const fileRoutes: FastifyPluginAsync = async (server) => {
       }
       if (share.expiresAt && share.expiresAt.getTime() < Date.now()) {
         return reply.status(410).send(error(410, '分享已过期'))
+      }
+      if (share.passwordHash) {
+        const rawQuery = (request.query ?? {}) as { pwd?: unknown }
+        const rawHeader = request.headers['x-share-password']
+        const provided =
+          typeof rawQuery.pwd === 'string'
+            ? rawQuery.pwd
+            : typeof rawHeader === 'string'
+              ? rawHeader
+              : ''
+        if (!verifySharePassword(provided, share.passwordHash)) {
+          return reply
+            .status(401)
+            .send(error(401, provided ? '分享密码错误' : '该分享需要访问密码'))
+        }
       }
 
       const file = await findFileById(share.fileId)
@@ -782,6 +801,9 @@ export const fileRoutes: FastifyPluginAsync = async (server) => {
           sharedWith: bodyParsed.data.sharedWith,
           permissions: bodyParsed.data.permissions,
           expiresAt: bodyParsed.data.expiresAt,
+          passwordHash: bodyParsed.data.password
+            ? hashSharePassword(bodyParsed.data.password)
+            : undefined,
         })
       } catch (e) {
         request.log.error({ err: e }, '创建分享失败')
@@ -797,6 +819,7 @@ export const fileRoutes: FastifyPluginAsync = async (server) => {
             sharedWith: share.sharedWith,
             expiresAt: share.expiresAt,
             createdAt: share.createdAt,
+            hasPassword: Boolean(share.passwordHash),
           },
         }),
       )
@@ -842,6 +865,7 @@ export const fileRoutes: FastifyPluginAsync = async (server) => {
             sharedWith: share.sharedWith,
             expiresAt: share.expiresAt,
             createdAt: share.createdAt,
+            hasPassword: Boolean(share.passwordHash),
           })),
         }),
       )

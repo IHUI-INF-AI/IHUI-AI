@@ -18,6 +18,8 @@ export const fileShares = pgTable('file_shares', {
     .notNull(),
   sharedWith: uuid('shared_with').references(() => users.id, { onDelete: 'cascade' }),
   shareToken: varchar('share_token', { length: 128 }).notNull().unique(),
+  /** 分享访问密码哈希（salt:sha256hex）；null 表示无需密码。 */
+  passwordHash: varchar('password_hash', { length: 128 }),
   permissions: varchar('permissions', { length: 8 }).default('view').notNull(),
   expiresAt: timestamp('expires_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
