@@ -1285,7 +1285,7 @@ export function PptxPreview({
       : undefined
   const slideshowStage = slideshowSlide ? (
     <div
-      className="w-full [&_figure]:max-w-none"
+      className="pptx-slideshow-stage w-full"
       style={{ maxWidth: presenterView ? 'min(760px, 58vw)' : 'min(1180px, 92vw)' }}
       data-testid="pptx-slideshow-slide"
       data-transition={slideshowTransition?.effect ?? 'none'}
@@ -1379,7 +1379,7 @@ export function PptxPreview({
               data-testid="pptx-slideshow-overlay"
               className="fixed inset-0 z-[10000] flex flex-col bg-black text-white"
             >
-              <style>{`@keyframes pptx-slide-fade{from{opacity:0}to{opacity:1}}@keyframes pptx-slide-push{from{transform:translateX(10%);opacity:.4}to{transform:translateX(0);opacity:1}}@keyframes pptx-slide-wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}@keyframes pptx-anim-appear{from{opacity:0}to{opacity:1}}@keyframes pptx-anim-fade-in{from{opacity:0}to{opacity:1}}@keyframes pptx-anim-fly-in{from{opacity:0;transform:translateY(18%)}to{opacity:1;transform:translateY(0)}}@keyframes pptx-anim-zoom-in{from{opacity:0;transform:scale(.72)}to{opacity:1;transform:scale(1)}}@keyframes pptx-anim-wipe-in{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}@keyframes pptx-anim-disappear{from{opacity:1}to{opacity:0}}@keyframes pptx-anim-fade-out{from{opacity:1}to{opacity:0}}@keyframes pptx-anim-fly-out{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-18%)}}@keyframes pptx-anim-zoom-out{from{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(.72)}}@keyframes pptx-anim-wipe-out{from{clip-path:inset(0 0 0 0)}to{clip-path:inset(0 0 0 100%)}}@keyframes pptx-anim-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}`}</style>
+              <style>{`.pptx-slideshow-stage figure{max-width:none}@keyframes pptx-slide-fade{from{opacity:0}to{opacity:1}}@keyframes pptx-slide-push{from{transform:translateX(10%);opacity:.4}to{transform:translateX(0);opacity:1}}@keyframes pptx-slide-wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}@keyframes pptx-anim-appear{from{opacity:0}to{opacity:1}}@keyframes pptx-anim-fade-in{from{opacity:0}to{opacity:1}}@keyframes pptx-anim-fly-in{from{opacity:0;transform:translateY(18%)}to{opacity:1;transform:translateY(0)}}@keyframes pptx-anim-zoom-in{from{opacity:0;transform:scale(.72)}to{opacity:1;transform:scale(1)}}@keyframes pptx-anim-wipe-in{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}@keyframes pptx-anim-disappear{from{opacity:1}to{opacity:0}}@keyframes pptx-anim-fade-out{from{opacity:1}to{opacity:0}}@keyframes pptx-anim-fly-out{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-18%)}}@keyframes pptx-anim-zoom-out{from{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(.72)}}@keyframes pptx-anim-wipe-out{from{clip-path:inset(0 0 0 0)}to{clip-path:inset(0 0 0 100%)}}@keyframes pptx-anim-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}`}</style>
               <div className="flex items-center justify-between gap-3 px-4 py-3">
                 <span
                   data-testid="pptx-slideshow-counter"
@@ -1433,7 +1433,7 @@ export function PptxPreview({
                         {t('pptxPresenterNext')}
                       </p>
                       {nextSlideshowSlide ? (
-                        <div className="pointer-events-none mx-auto w-full max-w-[360px] [&_figure]:max-w-none">
+                        <div className="pointer-events-none mx-auto w-full max-w-[360px]">
                           <VisualSlideView
                             slide={nextSlideshowSlide}
                             cx={deck.cx}
