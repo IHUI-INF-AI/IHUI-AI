@@ -19,6 +19,8 @@ export interface ShareLandingInput {
   pwd?: string
   /** 错误态 */
   error?: ShareLandingError
+  /** 单记录分享：落地页展示的记录字段行 */
+  recordLines?: Array<{ name: string; value: string }>
 }
 
 function escapeHtml(raw: string): string {
@@ -70,8 +72,14 @@ export function renderShareLandingPage(input: ShareLandingInput): string {
       passwordForm(tokenPart)
   } else {
     const pwdQuery = input.pwd ? `?pwd=${encodeURIComponent(input.pwd)}` : ''
+    const recordBlock = input.recordLines
+      ? `<dl class="rec">${input.recordLines
+          .map((line) => `<dt>${escapeHtml(line.name)}</dt><dd>${escapeHtml(line.value)}</dd>`)
+          .join('')}</dl>`
+      : ''
     body =
       `<h1>${title}</h1>` +
+      recordBlock +
       `<p class="muted">大小：${escapeHtml(formatSize(input.size))}</p>` +
       `<p class="muted">有效期：${escapeHtml(formatTime(input.expiresAt))}</p>` +
       `<p><a class="btn" href="/api/files/shared/${tokenPart}/download${escapeHtml(pwdQuery)}">下载文件</a></p>`
@@ -93,6 +101,9 @@ export function renderShareLandingPage(input: ShareLandingInput): string {
   form{margin-top:14px;display:flex;gap:8px}
   input[type=password]{flex:1;height:34px;border:1px solid #d0d3d9;border-radius:8px;padding:0 10px;font-size:14px}
   button{height:34px;border:0;border-radius:8px;background:#1f2329;color:#fff;padding:0 16px;font-size:14px;cursor:pointer}
+  .rec{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px;margin:10px 0;max-height:50vh;overflow:auto}
+  .rec dt{color:#646a73}
+  .rec dd{margin:0;word-break:break-all}
 </style>
 </head>
 <body><main>${body}</main></body>

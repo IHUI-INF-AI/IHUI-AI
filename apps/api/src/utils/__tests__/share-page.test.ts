@@ -38,4 +38,14 @@ describe('分享对外落地页', () => {
     const html = renderShareLandingPage({ token: 't-3', error: 'notFound' })
     expect(html).toContain('分享不存在或已过期')
   })
+
+  it('单记录链接展示字段行并保留下载入口', () => {
+    const html = renderShareLandingPage({
+      token: 't-4',
+      fileName: '任务表.ibase',
+      recordLines: [{ name: '任务名称', value: '<b>修</b>' }],
+    })
+    expect(html).toContain('&lt;b&gt;修&lt;/b&gt;')
+    expect(html).toContain('/api/files/shared/t-4/download')
+  })
 })
