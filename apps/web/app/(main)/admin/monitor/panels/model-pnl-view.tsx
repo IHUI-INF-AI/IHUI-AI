@@ -1622,7 +1622,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
     <div
       className={cn(
         'flex min-h-full shrink-0 flex-col',
-        theater && 'fixed inset-0 z-[90] overflow-auto bg-background p-0',
+        theater && 'fixed inset-0 z-overlay overflow-auto bg-background p-0',
       )}
     >
       {/* 豁免类别：吸顶页头底缘方向性边缘影，非层级投影 */}

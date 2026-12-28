@@ -495,7 +495,7 @@ export function PDFViewer({
           )}
           {pagePins.length > 0 ? (
             <div
-              className="pointer-events-none absolute right-2 top-2 z-40 flex flex-col items-end gap-1.5"
+              className="pointer-events-none absolute right-2 top-2 z-popover flex flex-col items-end gap-1.5"
               data-testid="pdf-annotation-pins"
             >
               {pagePins.map((pin, index) => (

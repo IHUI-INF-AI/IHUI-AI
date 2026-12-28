@@ -88,7 +88,7 @@ export function AdminWorkspaceTabs({ items }: { items?: AdminWorkspaceTab[] }) {
             <DropdownMenuContent
               align="start"
               sideOffset={6}
-              className="max-h-[60vh] min-w-[10rem] !overflow-y-auto rounded-md border border-line-container-strong bg-popover p-1 text-popover-foreground shadow-elevation-md"
+              className="max-h-[min(60vh,24rem)] min-w-[10rem] !overflow-y-auto rounded-md border border-line-container-strong bg-popover p-1 text-popover-foreground shadow-elevation-md"
             >
               {hidden.map((item) => (
                 <DropdownMenuItem key={item.href} asChild>
