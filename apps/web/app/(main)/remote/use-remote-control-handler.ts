@@ -32,7 +32,7 @@ export interface RemoteTransferState {
   note: string
 }
 
-interface RemoteDownloadRefState {
+export interface RemoteDownloadRefState {
   id: string
   name: string
   size: number
@@ -58,6 +58,7 @@ interface RemoteControlHandlerContext {
   downloadRef: { current: RemoteDownloadRefState | null }
   downloadSinkRef: { current: RemoteDownloadSink | null }
   uploadAckRef: { current: RemoteUploadAckState | null }
+  setDownloading: SetStateLike<boolean>
   lastFrameAtRef: { current: number }
   monitorRef: { current: number }
   p2pRef: { current: RemoteP2PState | null }
@@ -111,6 +112,7 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
     setPhase,
     setTermLines,
     setTransfer,
+    setDownloading,
   } = ctx
   // 被控端掉线/重连时旧 P2P 通道已经不可用：必须主动销毁并回到中继态，
   // 否则 host_online 里的 startP2P 会因 linkRef 还是 p2p 直接返回，页面卡在
@@ -316,6 +318,7 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
           pct: 0,
           note: tr('receivingFile', { mb: (size / 1024 / 1024).toFixed(1) }),
         })
+        setDownloading(true)
         return
       }
       if (kind === 'file_chunk') {
@@ -365,6 +368,7 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
             }
             setTransfer(null)
             setMessage(tr('fileVerifyFailed'))
+            setDownloading(false)
             return
           }
           if (cur.sink) {
@@ -373,10 +377,12 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
             } catch {
               setTransfer(null)
               setMessage(tr('fileTransferFailed'))
+              setDownloading(false)
               return
             }
             setTransfer({ name: cur.name, pct: 100, note: tr('savedToDisk') })
             window.setTimeout(() => setTransfer(null), 4000)
+            setDownloading(false)
             return
           }
           const blob = new Blob(cur.parts as BlobPart[], { type: 'application/octet-stream' })
@@ -388,6 +394,7 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
           URL.revokeObjectURL(url)
           setTransfer({ name: cur.name, pct: 100, note: tr('savedBrowser') })
           window.setTimeout(() => setTransfer(null), 4000)
+          setDownloading(false)
         })()
         return
       }
@@ -418,6 +425,7 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
         downloadRef.current = null
         downloadSinkRef.current = null
         if (cur?.sink) void cur.sink.writable.abort().catch(() => {})
+        setDownloading(false)
         setTransfer(null)
         setMessage(String(msg.message ?? tr('fileTransferFailed')))
         return

@@ -19,6 +19,7 @@ import {
 import { createSha256 } from '@ihui/shared/utils/sha256'
 import { bytesToBase64, type RemoteDownloadSink, type RemoteUploadAckState } from './remote-shared'
 import type {
+  RemoteDownloadRefState,
   RemoteTermLine,
   RemoteTransferState,
   SetStateLike,
@@ -33,6 +34,7 @@ interface RemoteActionsContext {
   audioOnRef: { current: boolean }
   wsRef: { current: WebSocket | null }
   downloadSinkRef: { current: RemoteDownloadSink | null }
+  downloadRef: { current: RemoteDownloadRefState | null }
   uploadAckRef: { current: RemoteUploadAckState | null }
   termSeqRef: { current: number }
   sendJson: (payload: unknown) => void
@@ -40,6 +42,7 @@ interface RemoteActionsContext {
   setTermInput: SetStateLike<string>
   setTermLines: SetStateLike<RemoteTermLine[]>
   setTransfer: SetStateLike<RemoteTransferState | null>
+  setDownloading: SetStateLike<boolean>
   setAudioOn: SetStateLike<boolean>
   setClipboardOn: SetStateLike<boolean>
   tr: (key: string, values?: Record<string, string | number>) => string
@@ -55,6 +58,7 @@ export function useRemoteActions(ctx: RemoteActionsContext) {
     audioOnRef,
     wsRef,
     downloadSinkRef,
+    downloadRef,
     uploadAckRef,
     termSeqRef,
     sendJson,
@@ -62,6 +66,7 @@ export function useRemoteActions(ctx: RemoteActionsContext) {
     setTermInput,
     setTermLines,
     setTransfer,
+    setDownloading,
     setAudioOn,
     setClipboardOn,
     tr,
@@ -72,6 +77,7 @@ export function useRemoteActions(ctx: RemoteActionsContext) {
   const uploadControlRef = React.useRef<{ id: string; paused: boolean; cancelled: boolean } | null>(
     null,
   )
+  const downloadControlRef = React.useRef<{ id: string; cancelled: boolean } | null>(null)
 
   const toggleAudio = React.useCallback(() => {
     const next = !audioOn
@@ -259,6 +265,8 @@ export function useRemoteActions(ctx: RemoteActionsContext) {
     }
     const id = window.crypto?.randomUUID?.() ?? String(Date.now())
     const fallbackName = path.split(/[\\/]/).pop() || tr('downloadingFallback')
+    const control = { id, cancelled: false }
+    downloadControlRef.current = control
     downloadSinkRef.current = null
     // 支持文件系统直写流时，在用户点击的同一手势内选好保存位置，随后边收边写盘，避免整文件堆内存。
     const picker = (
@@ -283,7 +291,23 @@ export function useRemoteActions(ctx: RemoteActionsContext) {
     }
     sendJson({ type: 'file_get', id, path })
     setTransfer({ name: fallbackName, pct: 0, note: tr('retrieving') })
-  }, [downloadPath, sendJson, downloadSinkRef, setMessage, setTransfer, tr])
+    setDownloading(true)
+  }, [downloadPath, sendJson, downloadSinkRef, setMessage, setTransfer, setDownloading, tr])
+
+  const cancelDownload = React.useCallback(() => {
+    const control = downloadControlRef.current
+    if (!control) return
+    control.cancelled = true
+    downloadControlRef.current = null
+    downloadRef.current = null
+    if (downloadSinkRef.current) {
+      void downloadSinkRef.current.writable.abort().catch(() => {})
+      downloadSinkRef.current = null
+    }
+    sendJson({ type: 'file_cancel', id: control.id })
+    setTransfer(null)
+    setDownloading(false)
+  }, [downloadRef, downloadSinkRef, sendJson, setDownloading, setTransfer])
 
   // 手机/平板没有鼠标指针，手指动作必须翻译成鼠标事件才能操作被控电脑。
   // 手势与 UU 远程（网易）通行手感对齐：
@@ -300,6 +324,7 @@ export function useRemoteActions(ctx: RemoteActionsContext) {
     pushClipboard,
     uploadFile,
     downloadFile,
+    cancelDownload,
     uploading,
     uploadPaused,
     pauseUpload,

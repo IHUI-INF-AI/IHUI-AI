@@ -98,6 +98,7 @@ export default function RemotePage() {
     pct: number
     note: string
   } | null>(null)
+  const [downloading, setDownloading] = React.useState(false)
   const [sessionMenu, setSessionMenu] = React.useState<SessionMenu>('')
   const [downloadPath, setDownloadPath] = React.useState('')
   // 桌面端专属：把本机挂成被控端
@@ -517,6 +518,7 @@ export default function RemotePage() {
       downloadSinkRef.current = null
     }
     uploadAckRef.current = null
+    setDownloading(false)
     fpsWindowRef.current = []
     bytesWindowRef.current = []
     framesRef.current = 0
@@ -661,6 +663,7 @@ export default function RemotePage() {
     setPhase,
     setTermLines,
     setTransfer,
+    setDownloading,
   })
 
   const { connect, connectWithCode, disconnect } = useRemoteConnection({
@@ -806,6 +809,7 @@ export default function RemotePage() {
     pushClipboard,
     uploadFile,
     downloadFile,
+    cancelDownload,
     uploading,
     uploadPaused,
     pauseUpload,
@@ -820,6 +824,7 @@ export default function RemotePage() {
       audioOnRef,
       wsRef,
       downloadSinkRef,
+      downloadRef,
       uploadAckRef,
       termSeqRef,
       sendJson,
@@ -827,6 +832,7 @@ export default function RemotePage() {
       setTermInput,
       setTermLines,
       setTransfer,
+      setDownloading,
       setAudioOn,
       setClipboardOn,
       tr,
@@ -1230,10 +1236,12 @@ export default function RemotePage() {
           quality={quality}
           transfer={transfer}
           uploading={uploading}
+          downloading={downloading}
           uploadPaused={uploadPaused}
           onPauseUpload={pauseUpload}
           onResumeUpload={resumeUpload}
           onCancelUpload={cancelUpload}
+          onCancelDownload={cancelDownload}
           tr={tr}
         />
       )}

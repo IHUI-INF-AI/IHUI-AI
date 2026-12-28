@@ -20623,11 +20623,7 @@
   "attachments": {
     "placeholder": "點擊或拖拽上傳附件",
     "remove": "刪除",
-    "uploading": "上傳中...",
-    "uploadPaused": "已暫停，點繼續接著傳",
-    "uploadPause": "暫停",
-    "uploadResume": "繼續",
-    "uploadCancel": "取消上傳"
+    "uploading": "上傳中..."
   },
   "auth": {
     "account": "賬號",
@@ -46138,7 +46134,12 @@
     "wakeNoMac": "這台裝置尚未回報可喚醒網卡資訊",
     "wakeNoMacShort": "未回報網路卡",
     "wakeNoRelay": "遠端開機需要一台同區域網路（同一網段）的上線被控端作為中繼",
-    "wakeUnavailable": "目前沒有可用的同區域網路中繼"
+    "wakeUnavailable": "目前沒有可用的同區域網路中繼",
+    "uploadPaused": "已暫停，點繼續接著傳",
+    "uploadPause": "暫停",
+    "uploadResume": "繼續",
+    "uploadCancel": "取消上傳",
+    "downloadCancel": "取消下載"
   },
   "planProgress": {
     "title": "計劃任務進度",
