@@ -138,6 +138,7 @@ const DialogContent = React.forwardRef<
         // 再量高度:保留当前宽度上限(窄卡限宽后内容会换行变高),只拿掉高度上限。
         el.style.maxHeight = ''
         const naturalH = el.offsetHeight
+        const contentOverflowsY = el.scrollHeight > el.clientHeight + 0.5
         el.style.maxHeight = prevMaxH
         const needW = naturalW > limitW + 0.5
         const needH = naturalH > limitH + 0.5
@@ -145,7 +146,7 @@ const DialogContent = React.forwardRef<
           const nextMaxW = needW ? limitW : undefined
           const nextMaxH = needH ? limitH : undefined
           // 工作区宿主内只要高度超出可用空间就启用纵向滚动，不能因调用方写了 overflow-hidden 而裁掉内容。
-          const nextOverflowY = needH ? ('auto' as const) : undefined
+          const nextOverflowY = needH || contentOverflowsY ? ('auto' as const) : undefined
           if (
             (prev?.maxWidth ?? undefined) === nextMaxW &&
             (prev?.maxHeight ?? undefined) === nextMaxH &&
@@ -153,7 +154,7 @@ const DialogContent = React.forwardRef<
           ) {
             return prev
           }
-          if (nextMaxW === undefined && nextMaxH === undefined) return null
+          if (nextMaxW === undefined && nextMaxH === undefined && nextOverflowY === undefined) return null
           return { maxWidth: nextMaxW, maxHeight: nextMaxH, overflowY: nextOverflowY }
         })
       }

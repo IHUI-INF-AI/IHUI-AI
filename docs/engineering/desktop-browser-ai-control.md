@@ -841,13 +841,11 @@ P3 72 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p3.json` / `
 2. 旧版系统关联命令直指 ersions\<版本>\ihui-app.exe(43MB 壳),每次点链接都要重新加载整个壳约 1s+ 才进单实例转交。
 
 **修复(复用现有单实例回调、dispatch_deep_links 深链闸门与 Launcher)**:
-- default_browser.rs:新增 launch_exe_path(),安装态把默认浏览器命令与 ihui:// 协议命令统一指向根目录稳定 Launcher(约 500KB),升级换版本目录无需重写注册表;新增 should_register_system_links(),自检/开发副本临时路径(\temp\、\devcaches\、	arget\debug|release、.ihui-agent)启动时跳过自动写系统关联,防止并发自检把默认浏览器劫持到临时副本;前端显式「设为默认」入口仍走 
-egister_explicit() 写盘。
+- default_browser.rs:新增 launch_exe_path(),安装态把默认浏览器命令与 ihui:// 协议命令统一指向根目录稳定 Launcher(约 500KB),升级换版本目录无需重写注册表;新增 should_register_system_links(),自检/开发副本临时路径(\temp\、\devcaches\、	arget\debug|release、.ihui-agent)启动时跳过自动写系统关联,防止并发自检把默认浏览器劫持到临时副本;前端显式「设为默认」入口仍走 egister_explicit() 写盘。
 - Launcher(platform.rs/main.rs):新增 ast_handoff_running(),枚举并核验已有壳的隐藏单实例窗({id}-sic/{id}-siw 成对且映像为 ihui-app.exe),用 WM_COPYDATA(dwData=1542,负载 cwd|argv...\0)把本次参数直投已有壳并立即退出;失败回退原起壳路径。
 - startup_guard.rs:壳的预检健康路径同样先 send_fast_handoff,成功即退出,免完整 Tauri 初始化;外部唤起时保留「快速移交」日志。
 - mbedded_browser_dock.rs / mbedded_browser.rs:在 .on_navigation 顶部拦截 ihui 协议,记录 [deep-link] 停靠浏览器标签 {id} 捕获自定义协议回跳,异步复用 dispatch_deep_links 投递并取消真实导航;sso/oauth/uth 回跳 600ms 后收起登录标签,非 sso 的 ihui:// 不误关。
-- lib.rs:deep_link_log_form/dispatch_deep_links 供内置浏览器复用;单实例深链过滤与外部激活判断改为大小写不敏感;
-egister_all() 前过 should_register_system_links() 闸门。
+- lib.rs:deep_link_log_form/dispatch_deep_links 供内置浏览器复用;单实例深链过滤与外部激活判断改为大小写不敏感;egister_all() 前过 should_register_system_links() 闸门。
 
 **真实环境验证(本机安装版 ersions\1.40.9\ihui-app.exe + 根 智汇AI.exe Launcher)**:
 - 真实 ShellExecute 打开外链(xample.com):single_instance_url 113ms → dd_child id=1 114ms → dd_child ok 396ms(另一轮 115ms/116ms/178ms),页面在停靠标签正常显示,地址栏与标签标题正确;证据截图 `docs/benchmark-evidence/2026-12/desktop-external-url-fast-open-2026-12-27.png`。
