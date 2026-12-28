@@ -41,17 +41,31 @@ vi.mock('../src/db/index.js', () => {
         capturedInserts.push({ values: v, table: name })
         return [{ id: 'mock-id' }]
       },
+      onConflictDoNothing: async () => [],
     }),
   })
   // 事务 tx:insert 复用 makeInsert(捕获审计字段),update 返回非空行(applyWithdrawal 冻结余额需要)
   const makeUpdate = () => ({
     set: () => ({
       where: () => ({
-        returning: async () => [{ id: 'mock-update-id', tokenQuantity: 100, frozenQuantity: 100 }],
+        returning: async () => [
+          { id: 'mock-update-id', tokenQuantity: 100, frozenQuantity: 100, balanceCents: 100000 },
+        ],
       }),
     }),
   })
-  const tx = { insert: makeInsert, update: makeUpdate }
+  const makeSelect = () => {
+    const rows = [{ id: 'acct-1', userId: 'user-withdraw-001', balanceCents: 100000, frozenCents: 0 }]
+    const chain: Record<string, unknown> = {}
+    chain.from = () => chain
+    chain.where = () => chain
+    chain.limit = () => chain
+    chain.for = async () => rows
+    chain.then = (ok: (v: unknown) => unknown, err?: (e: unknown) => unknown) =>
+      Promise.resolve(rows).then(ok, err)
+    return chain
+  }
+  const tx = { insert: makeInsert, update: makeUpdate, select: makeSelect, execute: async () => [] }
   return {
     db: {
       insert: makeInsert,
