@@ -1206,6 +1206,12 @@ async def test_master_artifact_validation_failure_forces_corrected_retry(
         calls.append({"tool_choice": kwargs.get("tool_choice"), "messages": list(messages)})
         seq = len(calls)
         if seq == 1:
+            # 「直接生成交付物」且无先查要求：首轮只开放 create_artifact 并强制调用，
+            # 防止弱模型先去调 master_memory 等无关只读工具。
+            assert kwargs.get("tool_choice") == "required"
+            assert [
+                t.get("function", {}).get("name") for t in kwargs.get("tools", [])
+            ] == ["create_artifact"]
             return {
                 "content": "",
                 "model": "stub",
