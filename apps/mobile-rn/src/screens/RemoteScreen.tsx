@@ -18,13 +18,7 @@ import {
   RemotePowerConfirmDialog,
   RemotePowerControls,
 } from '../components/remote/RemotePowerPanel'
-import {
-  Button,
-  CARD_PADDING,
-  Tappable,
-  Refreshable,
-  cardSurface,
-} from '@ihui/ui-native'
+import { Button, CARD_PADDING, Tappable, Refreshable, cardSurface } from '@ihui/ui-native'
 import { useIsFocused, useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronRight, KeyRound, Monitor, Power, RefreshCw, Smartphone } from 'lucide-react-native'
@@ -84,7 +78,8 @@ function powerErrorText(error: unknown): string {
 
 function wakeBlockedReason(device: OnlineDevice): string {
   if (device.wakeUnavailableReason) return REMOTE_WAKE_UNAVAILABLE_ZH[device.wakeUnavailableReason]
-  if (device.powerCapabilities.powerMode === 'off' && !device.supportsWake) return '未开启远程电源/唤醒能力'
+  if (device.powerCapabilities.powerMode === 'off' && !device.supportsWake)
+    return '未开启远程电源/唤醒能力'
   if (!device.mac) return REMOTE_WAKE_UNAVAILABLE_ZH.no_mac
   if (!device.wakeRelayAvailable) return REMOTE_WAKE_UNAVAILABLE_ZH.no_relay
   if (!device.supportsWake) return REMOTE_WAKE_UNAVAILABLE_ZH.wol_not_supported
@@ -128,10 +123,16 @@ export function RemoteScreen() {
   const [powerBusyId, setPowerBusyId] = useState('')
   const [cancellingId, setCancellingId] = useState('')
   const [wakingId, setWakingId] = useState('')
-  const [confirm, setConfirm] = useState<{ device: OnlineDevice; action: RemotePowerAction } | null>(null)
+  const [confirm, setConfirm] = useState<{
+    device: OnlineDevice
+    action: RemotePowerAction
+  } | null>(null)
   const aliveRef = useRef(true)
   const devices = useMemo(() => allDevices.filter((d) => d.online), [allDevices])
-  const offlineDevices = useMemo(() => allDevices.filter((d) => !d.online).slice(0, 6), [allDevices])
+  const offlineDevices = useMemo(
+    () => allDevices.filter((d) => !d.online).slice(0, 6),
+    [allDevices],
+  )
 
   // 总览页预览小窗只在「页面在前台 + App 在前台 + 没点进控制页」时拉流；
   // 点卡片进全屏远控先把预览断掉，把被控端推流让给控制页，避免两路 start 抢管线。
@@ -339,7 +340,12 @@ export function RemoteScreen() {
           prev.map((d) => {
             if (d.deviceId !== device.deviceId) return d
             if (action === 'lock') {
-              return { ...d, powerState: 'online', lastPowerAction: action, activePowerRequest: null }
+              return {
+                ...d,
+                powerState: 'online',
+                lastPowerAction: action,
+                activePowerRequest: null,
+              }
             }
             return {
               ...d,
@@ -515,7 +521,10 @@ export function RemoteScreen() {
                   }}
                 >
                   <Text
-                    style={[faint, { fontSize: rnType.caption.size, flexShrink: 1, textAlign: 'left' }]}
+                    style={[
+                      faint,
+                      { fontSize: rnType.caption.size, flexShrink: 1, textAlign: 'left' },
+                    ]}
                   >
                     息屏后系统可能掐断共享：点这里把智汇AI 加进电池后台白名单
                   </Text>
@@ -528,14 +537,41 @@ export function RemoteScreen() {
         {!known ? (
           <BlockLoading />
         ) : devices.length === 0 ? (
-          <View className="items-center gap-2 py-10">
-            <Monitor size={ICON_SIZES['4xl']} color={tokens.text.tertiary} />
-            <Text className="text-sm" style={dim}>
-              当前没有在线电脑
-            </Text>
-            <Text className="text-center text-xs" style={faint}>
-              桌面端开机并在后台自动待命后会自动出现在这里，每 3 秒刷新一次；离线设备可在下方尝试远程开机
-            </Text>
+          <View className="w-full gap-2 py-10">
+            <View className="items-center gap-2">
+              <Monitor size={ICON_SIZES['4xl']} color={tokens.text.tertiary} />
+              <Text className="text-sm" style={dim}>
+                当前没有在线电脑
+              </Text>
+            </View>
+            <View
+              style={[
+                cardSurface(tokens),
+                { gap: rnSpacing.sm, padding: CARD_PADDING, alignSelf: 'stretch' },
+              ]}
+            >
+              <Text className="text-xs" style={dim}>
+                第一次连接？按这三步来
+              </Text>
+              <Text className="text-xs" style={faint}>
+                1. 在要控制的电脑上打开智汇AI桌面端并登录同一账号，保持联网。
+              </Text>
+              <Text className="text-xs" style={faint}>
+                2. 等这台电脑出现在列表里，点一下设备卡片就能直接连接，不需要改任何设置。
+              </Text>
+              <Text className="text-xs" style={faint}>
+                3.
+                如果电脑登录的不是同一账号，请在那台电脑打开协助码，再回到本页点「用协助码连接」。
+              </Text>
+              <Button
+                variant="outline"
+                size="sm"
+                accessibilityLabel="刷新在线设备列表"
+                onPress={() => void onRefresh()}
+              >
+                刷新在线设备列表
+              </Button>
+            </View>
             <InlineAiAsk
               prompt="我的账号下还没有待命的电脑,远程控制该怎么用、桌面端要怎么登录待命"
               colorScheme={resolvedTheme}
@@ -632,7 +668,10 @@ export function RemoteScreen() {
               return (
                 <View
                   key={device.deviceId}
-                  style={[cardSurface(tokens), { padding: CARD_PADDING, gap: rnSpacingFor.cardGap }]}
+                  style={[
+                    cardSurface(tokens),
+                    { padding: CARD_PADDING, gap: rnSpacingFor.cardGap },
+                  ]}
                 >
                   <View className="flex-row items-center gap-3">
                     <View
