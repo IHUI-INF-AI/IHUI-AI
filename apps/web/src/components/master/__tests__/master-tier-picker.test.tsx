@@ -95,6 +95,10 @@ describe('MasterTierPicker', () => {
       fireEvent.click(trigger)
       expect(screen.getByRole('option', { name: /自动/ })).toBeTruthy()
       expect(screen.getByRole('option', { name: /强档/ })).toBeTruthy()
+      // 与主对话模型选择器同一视觉语言：无边框无底色、hover 才出 accent；菜单与触发钮左对齐防裁切
+      expect(trigger.className).toContain('hover:bg-accent')
+      expect(trigger.className).not.toContain('border-line-divider')
+      expect(screen.getByRole('listbox').className).toContain('left-0')
 
       fireEvent.click(screen.getByRole('option', { name: /强档/ }))
 
