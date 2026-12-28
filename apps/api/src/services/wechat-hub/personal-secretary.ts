@@ -655,7 +655,9 @@ async function resolveWechatKeepaliveForUser(userId: string): Promise<{
       .where(and(eq(wechatHubAccounts.userId, userId), eq(wechatHubAccounts.backend, 'ilink')))
     const now = Date.now()
     for (const row of rows) {
-      if (row.status !== 'online') continue
+      // error 是长轮询抖动后的可自愈态（ilink 成功轮询会回写 online），也让它参与续约判定：
+      // 小助手的一条固定心跳能把主动推送上下文刷新，加速账号恢复推送。
+      if (row.status !== 'online' && row.status !== 'error') continue
       const verdict = evaluateWechatKeepalive(row.metadata, now)
       if (verdict.needed) {
         return {

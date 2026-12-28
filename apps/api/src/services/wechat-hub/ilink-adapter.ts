@@ -386,6 +386,23 @@ export class IlinkAdapter implements WechatAdapter {
           break
         }
         failures = 0
+        // 长轮询成功就证明通道已经恢复：连续失败被写成 error 后，原先的成功分支不回写状态，
+        // 账号会永远停在 error（出站被判 409 离线、推送全停）。这里必须当场恢复 online。
+        if (this.status !== 'online') {
+          try {
+            await this.ctx?.onStatus('online')
+            this.setStatus('online')
+            await this.ctx?.logger.info(
+              { accountId: this.ctx?.account.id },
+              '[wechat-hub/ilink] 长轮询已恢复，账号状态回到在线',
+            )
+          } catch (e) {
+            await this.ctx?.logger.warn(
+              { err: e instanceof Error ? e.message : String(e) },
+              '[wechat-hub/ilink] 在线状态回写失败，下一轮成功轮询会再试',
+            )
+          }
+        }
         if (Date.now() - this.lastPollTouchAt >= 60_000) {
           this.lastPollTouchAt = Date.now()
           try {
