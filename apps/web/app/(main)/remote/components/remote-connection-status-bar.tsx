@@ -3,7 +3,6 @@
 
 'use client'
 
-import * as React from 'react'
 import type { Phase, QualityKey } from '../remote-shared'
 
 interface RemoteConnectionStatusBarProps {
@@ -12,6 +11,11 @@ interface RemoteConnectionStatusBarProps {
   latency: number | null
   quality: QualityKey
   transfer: { name: string; pct: number; note: string } | null
+  uploading?: boolean
+  uploadPaused?: boolean
+  onPauseUpload?: () => void
+  onResumeUpload?: () => void
+  onCancelUpload?: () => void
   tr: (key: string, values?: Record<string, string | number>) => string
 }
 
@@ -33,6 +37,11 @@ export function RemoteConnectionStatusBar({
   latency,
   quality,
   transfer,
+  uploading,
+  uploadPaused,
+  onPauseUpload,
+  onResumeUpload,
+  onCancelUpload,
   tr,
 }: RemoteConnectionStatusBarProps) {
   if (phase === 'idle') return null
@@ -73,8 +82,38 @@ export function RemoteConnectionStatusBar({
       <span>{qualityLabel}</span>
       {showLatency ? <span>{tr('latencyValue', { latency })}</span> : null}
       {transfer ? (
-        <span className="min-w-0 truncate" aria-live="polite">
-          {transfer.name} {transfer.pct}% · {transfer.note}
+        <span className="flex min-w-0 flex-wrap items-center gap-1.5" aria-live="polite">
+          <span className="min-w-0 truncate">
+            {transfer.name} {transfer.pct}% · {transfer.note}
+          </span>
+          {uploading ? (
+            <span className="inline-flex items-center gap-1">
+              {uploadPaused ? (
+                <button
+                  type="button"
+                  onClick={onResumeUpload}
+                  className="rounded border border-line-container-strong px-2 py-0.5 text-[length:inherit] hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
+                >
+                  {tr('uploadResume')}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onPauseUpload}
+                  className="rounded border border-line-container-strong px-2 py-0.5 text-[length:inherit] hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
+                >
+                  {tr('uploadPause')}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onCancelUpload}
+                className="rounded border border-line-container-strong px-2 py-0.5 text-[length:inherit] hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
+              >
+                {tr('uploadCancel')}
+              </button>
+            </span>
+          ) : null}
         </span>
       ) : null}
     </section>

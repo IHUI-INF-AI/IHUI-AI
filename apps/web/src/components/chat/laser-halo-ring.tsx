@@ -97,7 +97,7 @@ function laserSpectrum(base: [number, number, number]): {
   glow: [number, number, number]
   flare: [number, number, number]
 } {
-  const [h, s, l] = rgbToHsl(base)
+  const [h, , l] = rgbToHsl(base)
   const light = Math.min(0.8, Math.max(l, 0.7))
   const orchid = hslColor(h + 20 / 360, 0.6, Math.min(0.84, light + 0.05))
   const iris = hslColor(h + 8 / 360, 0.66, Math.min(0.78, light + 0.01))
