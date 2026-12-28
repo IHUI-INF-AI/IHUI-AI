@@ -8,7 +8,7 @@ import * as React from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { CLOSE_BUTTON_BASE, CLOSE_BUTTON_ICON, CLOSE_BUTTON_POSITION } from '@ihui/design-tokens'
 import { guardEscKeyDown, mergeEscStackRef, useEscStackId } from '../lib/use-esc-stack'
-import { useWorkspacePortalContainer } from '../lib/workspace-portal'
+import { WorkspacePopperBoundaryScope, useWorkspacePortalContainer } from '../lib/workspace-portal'
 import { cn } from '../lib/utils'
 import { DIALOG_MAX_WIDTH_TIER } from '@ihui/shared/ui/dialog-spec'
 
@@ -186,56 +186,61 @@ const DialogContent = React.forwardRef<
       //   LoginDialog 顶部 WELCOME 标题被推到视口顶部、协议弹窗被推到视口底部。
       //   改为只保留 fade-in-0/fade-out-0(opacity 动画不影响 transform,居中永远稳)。
       <DialogPrimitive.Portal container={portalHost}>
-        {/* Overlay 无 fade-in 动画(2026-07-24 立):
+        {/* 弹窗内容里的 Tooltip/Select/Dropdown 等 popper 也要跟随工作区卡片边界:
+            根部宿主(文件预览/确认框等)经 portalContainer 入卡时,React 树仍在工作区作用域之外,
+            此处显式提供 popper 边界作用域,避免弹窗内提示气泡按整窗漂出卡片。 */}
+        <WorkspacePopperBoundaryScope container={workspaceBound}>
+          {/* Overlay 无 fade-in 动画(2026-07-24 立):
         原 fade-in-0 让遮罩从 opacity:0 渐显,在 150ms 动画期间 AI 面板(z-sticky=990)
         以全亮度暴露在遮罩之下,用户视觉感知为"AI 面板跟着登录窗一起发亮"。
         移除 open 态 animate-in + fade-in-0,遮罩瞬间出现,AI 面板从第一帧就被暗化。
         保留 closed 态 fade-out-0,关闭时仍有平滑淡出过渡。 */}
-        <DialogPrimitive.Overlay
-          className={cn(
-            'fixed inset-0 z-modal bg-black/80 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:duration-(--duration-unified) data-[state=closed]:ease-unified',
-            overlayClassName,
-          )}
-        />
-        <DialogPrimitive.Content
-          ref={mergedContentRef}
-          data-workspace-modal={workspaceBound ? 'true' : undefined}
-          onEscapeKeyDown={guardEscKeyDown(escStackId, onEscapeKeyDown)}
-          className={cn(
-            // 2026-07-31 移动端适配:padding/gap 按断点渐进放大
-            //   - 默认(移动端):p-3 gap-3,sm(≥375px)及以上:p-3 gap-4
-            //   - max-w-lg + w-full 在小屏会撑满视口减去边距,避免内容溢出
-            'fixed left-[50%] top-[50%] z-modal grid w-full ' +
-              MAX_WIDTH_CLASS[DIALOG_MAX_WIDTH_TIER] +
-              ' translate-x-[-50%] translate-y-[-50%] gap-3 border border-line-container-strong bg-background p-3 shadow-elevation-lg duration-(--duration-unified) ease-unified data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 min-[640px]:rounded-xl min-[640px]:gap-4',
-            className,
-          )}
-          style={workspaceStyle || style ? { ...workspaceStyle, ...style } : undefined}
-          {...props}
-        >
-          {children}
-          {!hideCloseButton && (
-            // 2026-09-16:样式 token 化,单一来源 @ihui/design-tokens close-button.ts
-            <DialogPrimitive.Close className={cn(CLOSE_BUTTON_BASE, CLOSE_BUTTON_POSITION)}>
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className={cn(CLOSE_BUTTON_ICON)}
-              >
-                <path d="M18 6 6 18" />
-                <path d="m6 6 12 12" />
-              </svg>
-              <span className="sr-only">Close</span>
-            </DialogPrimitive.Close>
-          )}
-        </DialogPrimitive.Content>
+          <DialogPrimitive.Overlay
+            className={cn(
+              'fixed inset-0 z-modal bg-black/80 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:duration-(--duration-unified) data-[state=closed]:ease-unified',
+              overlayClassName,
+            )}
+          />
+          <DialogPrimitive.Content
+            ref={mergedContentRef}
+            data-workspace-modal={workspaceBound ? 'true' : undefined}
+            onEscapeKeyDown={guardEscKeyDown(escStackId, onEscapeKeyDown)}
+            className={cn(
+              // 2026-07-31 移动端适配:padding/gap 按断点渐进放大
+              //   - 默认(移动端):p-3 gap-3,sm(≥375px)及以上:p-3 gap-4
+              //   - max-w-lg + w-full 在小屏会撑满视口减去边距,避免内容溢出
+              'fixed left-[50%] top-[50%] z-modal grid w-full ' +
+                MAX_WIDTH_CLASS[DIALOG_MAX_WIDTH_TIER] +
+                ' translate-x-[-50%] translate-y-[-50%] gap-3 border border-line-container-strong bg-background p-3 shadow-elevation-lg duration-(--duration-unified) ease-unified data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 min-[640px]:rounded-xl min-[640px]:gap-4',
+              className,
+            )}
+            style={workspaceStyle || style ? { ...workspaceStyle, ...style } : undefined}
+            {...props}
+          >
+            {children}
+            {!hideCloseButton && (
+              // 2026-09-16:样式 token 化,单一来源 @ihui/design-tokens close-button.ts
+              <DialogPrimitive.Close className={cn(CLOSE_BUTTON_BASE, CLOSE_BUTTON_POSITION)}>
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className={cn(CLOSE_BUTTON_ICON)}
+                >
+                  <path d="M18 6 6 18" />
+                  <path d="m6 6 12 12" />
+                </svg>
+                <span className="sr-only">Close</span>
+              </DialogPrimitive.Close>
+            )}
+          </DialogPrimitive.Content>
+        </WorkspacePopperBoundaryScope>
       </DialogPrimitive.Portal>
     )
   },

@@ -185,6 +185,24 @@ describe('WorkspacePortalScope 工作区浮层宿主作用域', () => {
     }
   })
 
+  it('根部宿主经 portalContainer 入卡的弹窗，内容里的 popper 也拿到卡片边界', async () => {
+    const card = makeCard()
+    const view = await render(
+      <Dialog open>
+        <DialogContent portalContainer={card}>
+          <DialogTitle>根部弹窗</DialogTitle>
+          <BoundaryProbe />
+        </DialogContent>
+      </Dialog>,
+    )
+    expect(
+      card.querySelector('[data-testid="boundary-probe"]')?.textContent,
+      '工作区作用域之外的 React 树经 portalContainer 入卡后,弹窗内 popper 边界也应为卡片',
+    ).toBe('card|none')
+    await view.unmount()
+    card.remove()
+  })
+
   it('作用域外的全局 Dialog 仍挂到 document.body(登录/更新等全局层不变)', async () => {
     const card = makeCard()
     const view = await render(

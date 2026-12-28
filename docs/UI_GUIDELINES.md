@@ -563,7 +563,8 @@ export function UserCard() {
 - **工作区模态抬升卡片层叠上下文(2026-12-28 补)**:内置浏览器停靠面板是 `MainShell` 的兄弟节点且 `z-[1000]`,工作区弹层入卡后被卡片层叠上下文封住,会被停靠面板整体压住;`Dialog/Drawer/Sheet/SearchInput` 入卡时输出 `data-workspace-modal`,全局快捷检索遮罩同样标记,`globals.css` 用 `[data-workspace-card]:has([data-workspace-modal]) { z-index: 1001 }` 在模态打开期间把卡片临时抬到停靠面板之上(仍低于全局 `z-modal 2000`/`z-notification 9999`),关闭即自动回落;契约锁㉗;
 - **工作区滚动容器封住横向漂移(2026-12-28 补)**:`main#main` 原先只写 `overflow-y-auto`,按 CSS 规则 `overflow-x` 会被计算为 `auto`,任意超宽元素都能让整张工作区页面左右滑动或被裁;现显式加 `overflow-x-hidden` 强制封住横向溢出,宽表格/代码块必须由各页面自己包 `overflow-x-auto` 内层滚动,禁止撑宽整个工作区;契约锁㉘;
 - **自动提示层边界覆盖内置浏览器面板(2026-12-28 补)**:`AutoTooltipLayer` 原先只把 `[data-workspace-card]` 当边界,锚点在内置浏览器面板(`[data-testid="web-work-panel"]`)内时仍按整窗定位,靠左按钮的原生 title/`data-tooltip` 提示会漂到 AI 面板上方;现最近边界优先取工作区卡片、否则取内置浏览器面板根节点,停靠/悬浮/全屏三态下自动提示都按面板矩形翻转/内收/限宽(宽卡片/面板下仍保留原 24rem 上限,不再被内联宽度拉成长条);契约锁㉙;
-- 契约锁 `workspace-region-contract.test.ts` 共 29 条(封闭画框、层级令牌、停靠与加载罩几何、坐标工具、CDP 坐标、远程旋转、模板弹窗、图片查看器、盈亏剧场无 `--work-area-left`、提示条锚定、设计页四栏、远程浮层入卡、能力目录长串断行、fixed/relative 互斥、工作区模态弹层入卡作用域、popper 碰撞边界收敛卡片、自建 portal 入卡/自动提示边界、根部命令式弹层来源捕获、共享抽屉/侧边栏包含块限宽、卡片外工作面板的 popper 边界与右键菜单 clamp、工作区弹层按宿主自动内缩限宽限高、提示条与 Modal full 档令牌收口、工作区模态抬升卡片层叠上下文、主滚动容器封住横向漂移、自动提示层覆盖内置浏览器面板边界),改动相关代码后必跑。
+- **入卡弹窗内部 popper 同样拿卡片边界(2026-12-28 补)**:文件预览、根部署名确认框等经 `portalContainer` 入卡的弹窗,React 树仍在工作区作用域之外,弹窗内部 `Tooltip/Select/Dropdown` 拿不到卡片边界;共享 `DialogContent` 在 Portal 内包一层 `WorkspacePopperBoundaryScope container={workspaceBound}`,弹窗内提示/下拉/选择器全部按卡片或当前工作区边界收敛;契约锁㉚;
+- 契约锁 `workspace-region-contract.test.ts` 共 30 条(封闭画框、层级令牌、停靠与加载罩几何、坐标工具、CDP 坐标、远程旋转、模板弹窗、图片查看器、盈亏剧场无 `--work-area-left`、提示条锚定、设计页四栏、远程浮层入卡、能力目录长串断行、fixed/relative 互斥、工作区模态弹层入卡作用域、popper 碰撞边界收敛卡片、自建 portal 入卡/自动提示边界、根部命令式弹层来源捕获、共享抽屉/侧边栏包含块限宽、卡片外工作面板的 popper 边界与右键菜单 clamp、工作区弹层按宿主自动内缩限宽限高、提示条与 Modal full 档令牌收口、工作区模态抬升卡片层叠上下文、主滚动容器封住横向漂移、自动提示层覆盖内置浏览器面板边界、入卡弹窗内部 popper 边界),改动相关代码后必跑。
 - **桌面壳四区位置速查(看图认区,防再认错)**:
 
   | 区域 | 位置 | 唯一锚点 |
