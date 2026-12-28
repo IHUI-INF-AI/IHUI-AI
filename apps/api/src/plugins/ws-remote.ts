@@ -149,6 +149,21 @@ function redeemPairCode(code: string): { userId: string; deviceId: string } | nu
   return { userId: entry.userId, deviceId: entry.deviceId }
 }
 
+/** 取当前账号最新生成的有效协助码，仅供已登录本人页面展示；不暴露给其他账号。 */
+export function getLatestActivePairCode(
+  userId: string,
+): { code: string; deviceId: string; expiresAt: number } | null {
+  sweepPairCodes()
+  let best: { code: string; deviceId: string; expiresAt: number } | null = null
+  for (const [code, entry] of pairCodes) {
+    if (entry.userId !== userId) continue
+    if (!best || entry.expiresAt > best.expiresAt) {
+      best = { code, deviceId: entry.deviceId, expiresAt: entry.expiresAt }
+    }
+  }
+  return best
+}
+
 function userDeviceMap(userId: string): Map<string, DeviceRoom> {
   let map = devicesByUser.get(userId)
   if (!map) {

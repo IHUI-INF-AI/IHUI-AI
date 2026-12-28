@@ -11,7 +11,7 @@ import { generateHostToken, HOST_TOKEN_TTL_SECONDS } from '@ihui/auth'
 import { authenticate } from '../plugins/auth.js'
 import { requireAdmin } from '../plugins/require-permission.js'
 import { success, error } from '../utils/response.js'
-import { listOnlineDevices } from '../plugins/ws-remote.js'
+import { listOnlineDevices, getLatestActivePairCode } from '../plugins/ws-remote.js'
 import {
   remotePowerManager,
   errorBodyOf,
@@ -46,6 +46,24 @@ export const remoteDevicesRoutes: FastifyPluginAsync = async (server) => {
     const includeOffline = query.includeOffline === '1' || query.includeOffline === 'true' || query.includeOffline === true
     await remotePowerManager.hydrate(userId)
     return reply.send(success(listOnlineDevices(userId, { includeOffline })))
+  })
+
+  // 当前登录账号最新有效的协助连接码（只回本人，5 分钟内有效；用于被控电脑端展示给用户）。
+  server.get('/remote/pair-code/active', async (request, reply) => {
+    await authenticate(request)
+    const userId = request.userId!
+    const latest = getLatestActivePairCode(userId)
+    if (!latest) return reply.send(success(null))
+    const devices = listOnlineDevices(userId, { includeOffline: true })
+    const device = devices.find((item) => item.deviceId === latest.deviceId)
+    return reply.send(
+      success({
+        code: latest.code,
+        expiresAt: latest.expiresAt,
+        deviceId: latest.deviceId,
+        deviceName: device?.name ?? '',
+      }),
+    )
   })
 
   // 管理员只读审计查询（RP-65）：只返回业务码与设备/动作/状态，不返回任何凭据、IP 或堆栈。

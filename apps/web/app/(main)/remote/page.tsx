@@ -56,6 +56,7 @@ import { RemoteHeaderSection } from './components/remote-header-section'
 import { RemoteDeviceSections } from './components/remote-device-sections'
 import { RemoteHostStandbyPanel, RemoteMessageBanner } from './components/remote-host-panels'
 import { RemoteConnectGuide } from './components/remote-connect-guide'
+import { RemoteAssistCodeCard } from './components/remote-assist-code-card'
 import { RemoteStage } from './components/remote-stage'
 import { RemoteStageControls } from './components/remote-stage-controls'
 import { RemoteOverlays } from './components/remote-overlays'
@@ -1155,6 +1156,8 @@ export default function RemotePage() {
         onRefresh={refreshDevices}
         tr={tr}
       />
+
+      <RemoteAssistCodeCard show={desktop} tr={tr} />
 
       {desktop && (
         <RemoteHostStandbyPanel
