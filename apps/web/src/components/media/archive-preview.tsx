@@ -313,7 +313,16 @@ export function ArchivePreview({ src, name, ext, className }: ArchivePreviewProp
 
   const extractAll = React.useCallback(async () => {
     if (!source || !listing || extracting) return
-    const plan = buildExtractPlan(listing, name)
+    let plan: ReturnType<typeof buildExtractPlan>
+    try {
+      plan = buildExtractPlan(listing, name)
+    } catch (err) {
+      setNotice({
+        tone: 'error',
+        text: err instanceof Error ? err.message : '无法读取压缩包目录，请重新打开后再试。',
+      })
+      return
+    }
     if (plan.items.length === 0) {
       setNotice({
         tone: 'error',

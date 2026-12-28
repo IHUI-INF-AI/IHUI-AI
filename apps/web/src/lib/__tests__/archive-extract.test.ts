@@ -187,6 +187,64 @@ describe('归档解压:真实执行与保存工具', () => {
     expect(progress).toEqual(['1/2', '2/2'])
   })
 
+  it('解压真实 tar.bz2/tar.zst、单文件 bz2/zst 与 7z 存储条目', async () => {
+    for (const [kind, key] of [
+      ['bz2', 'tar_bz2'],
+      ['zst', 'tar_zst'],
+    ] as const) {
+      const bytes = bytesOf(key)
+      const listing = await openArchive(kind, bytes, `bundle.tar.${kind}`)
+      const written = new Map<string, string>()
+      const result = await extractArchive(
+        { bytes, name: `bundle.tar.${kind}`, kind, listing },
+        {
+          writeFile: async (targetRelPath, data) => {
+            written.set(targetRelPath, textOf(data))
+          },
+        },
+      )
+      expect(result.written, key).toBe(2)
+      expect([...written.keys()].sort(), key).toEqual(['bundle/docs/note.txt', 'bundle/top.txt'])
+      expect(written.get('bundle/docs/note.txt'), key).toContain('tar 压缩归档')
+    }
+
+    for (const [kind, key] of [
+      ['bz2', 'hello_bz2'],
+      ['zst', 'hello_zst'],
+    ] as const) {
+      const bytes = bytesOf(key)
+      const listing = await openArchive(kind, bytes, `hello.txt.${kind}`)
+      const written = new Map<string, string>()
+      const result = await extractArchive(
+        { bytes, name: `hello.txt.${kind}`, kind, listing },
+        {
+          writeFile: async (targetRelPath, data) => {
+            written.set(targetRelPath, textOf(data))
+          },
+        },
+      )
+      expect(result.written, key).toBe(1)
+      expect([...written.keys()], key).toEqual(['hello.txt'])
+      expect(written.get('hello.txt'), key).toContain('智汇AI')
+    }
+
+    const sevenBytes = bytesOf('store_7z')
+    const sevenListing = await openArchive('7z', sevenBytes, 'store.7z')
+    const sevenWritten = new Map<string, string>()
+    const sevenResult = await extractArchive(
+      { bytes: sevenBytes, name: 'store.7z', kind: '7z', listing: sevenListing },
+      {
+        fallback: async () => new Map<string, Uint8Array>(),
+        writeFile: async (targetRelPath, data) => {
+          sevenWritten.set(targetRelPath, textOf(data))
+        },
+      },
+    )
+    expect(sevenResult.written).toBe(2)
+    expect(sevenWritten.get('store/hello.txt')).toContain('7z 存储模式直读成功')
+    expect(sevenWritten.get('store/docs/readme.txt')).toContain('7z COPY 条目正文读取成功')
+  })
+
   it('全部条目非法时拒绝执行;写入失败时带目标路径报错', async () => {
     const unsafeSource: ArchiveSource = {
       bytes: new Uint8Array(),
