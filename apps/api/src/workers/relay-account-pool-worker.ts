@@ -66,8 +66,8 @@ export function sweepSchedulerEnabled(env: NodeJS.ProcessEnv = process.env): boo
  * 立因:本地 API 与生产 API 都以 SYSTEM / LocalSystem 运行,结构上读不到交互用户的
  * APPDATA/DPAPI 与客户端进程,7 条 session-sync 腿每 10 分钟必然未判定/失败(生产实测
  * trae 找不到会话信封、doubao DPAPI 解密失败、qoder/minimax/zcode 找不到目录)。
- * 这些腿改由本地登录用户态计划任务(IHUI-Pool-Client-Sync,每 10 分钟)执行并把结果写回
- * 本地库,再由 IHUI-Pool-Sync 收敛到生产;服务进程里默认不再注册,避免双跑和噪音。
+ * 这些腿改由本地登录用户态自有守护进程 scripts/pool-local-agent.mjs(每 10 分钟)执行并
+ * 把结果写回本地库,再由同一守护进程复用 pool-sync 收敛到生产;服务进程里默认不再注册,避免双跑和噪音。
  *
  * 口径:env 显式 1/on/true/yes ⇒ 强制开启(兼容用户态 dev 进程);
  * 显式 0/off/false/no/disabled ⇒ 关闭;未设 ⇒ Windows SYSTEM/LocalSystem 自动关闭。
@@ -685,12 +685,12 @@ export function startRelayAccountPoolWorker(server: FastifyInstance): Worker {
       )
       } else {
         // 服务账户(SYSTEM/LocalSystem)读不到交互用户 APPDATA/DPAPI:移除残留的客户端回灌
-        // 调度,改由登录用户态计划任务 IHUI-Pool-Client-Sync 执行(结果经 pool-sync 收敛到生产)。
+        // 调度,改由登录用户态自有守护进程 pool-local-agent 执行(结果经 pool-sync 收敛到生产)。
         for (const schedulerId of SESSION_SYNC_SCHEDULER_IDS) {
           await queue.removeJobScheduler(schedulerId).catch(() => {})
         }
         server.log.warn(
-          'relay-account-pool 客户端会话回灌腿已按服务账户声明停用(改由用户态计划任务执行)',
+          'relay-account-pool 客户端会话回灌腿已按服务账户声明停用(改由用户态自有守护进程执行)',
         )
       }
       // 模型目录自动同步(2026-11-18):上游上新进发现表待审批,下架的待审批行自动退役
@@ -794,11 +794,11 @@ export function startRelayAccountPoolWorker(server: FastifyInstance): Worker {
         job.name === 'doubao-session-sync'
       ) {
         // 服务账户(SYSTEM/LocalSystem)结构上读不到交互用户会话:残留/手工投递的作业一律跳过,
-        // 不启动必失败的子进程;客户端回灌由用户态计划任务 IHUI-Pool-Client-Sync 负责。
+        // 不启动必失败的子进程;客户端回灌由用户态自有守护进程 pool-local-agent 负责。
         if (!clientSessionSyncSchedulerEnabled()) {
           server.log.debug(
             { jobName: job.name },
-            'session-sync 作业在服务账户下跳过(改由用户态计划任务执行)',
+            'session-sync 作业在服务账户下跳过(改由用户态自有守护进程执行)',
           )
           return { skipped: true, reason: 'session-sync-disabled-in-service-account' }
         }

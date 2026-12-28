@@ -76,9 +76,9 @@
   `/login/phone/sendMsgCode`、`/login/phone/checkCode`、`/login/account/byPwd`、`/login/account/logout`，
   会话（session）失效一律走重新登录；客户端内 `refreshTokenRequest` 仅来自打包的 `@vercel/oidc`，与本产品无关。
   ⇒ 无 refresh 通路，适配器保持 `refreshTokenSupported: false`。
-- **替代保活通路**：loomy / zcode / raccoon 由 worker 的客户端会话回灌腿
-  （`loomy-session-sync` / `zcode-session-sync` / `raccoon-session-sync`，每 10 分钟）从本机客户端存储重捞凭据入池，
-  再经 `IHUI-Pool-Sync`（每 2 分钟）镜像到生产；池侧三档（临期/空闲/down）对它们一律 skip，绝不记 `refreshFailed`。
+- **替代保活通路**:loomy / zcode / raccoon 由登录用户态自有守护进程 `scripts/pool-local-agent.mjs`
+  (进程内每 10 分钟调度 `relay-account-local-session-sync.mjs`)从本机客户端存储重捞凭据入池,
+  再复用 `relay-account-pool-sync.mjs` 每 2 分钟镜像到生产(不依赖 Windows 计划任务);池侧三档(临期/空闲/down)对它们一律 skip,绝不记 `refreshFailed`。
 
 ### 3.2 2026-11-17 二轮：raccoon / loomy 源码级实证（结论从「未实证」升级为「无静默续期通路」）
 
