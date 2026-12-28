@@ -1990,6 +1990,13 @@ fn build_tab_builder(
                 // 实测 127 枚种子一枚都没落库);加载完成后顺带回写种子。
                 crate::store_browser::on_browser_page_loaded(&app, tab_id, &wv);
                 refresh_active_bar(&app);
+                // 独立内置浏览器标签（不是右侧停靠工作区）同样要接税局会话保活/快照回写：
+                // 否则在独立浏览器窗口登录税局时，隐藏的统一认证主票与 HttpOnly Cookie
+                // 永远不会落盘到 etax-session.json，服务端号池只能拿到半套票。
+                if url.contains("chinatax.gov.cn") {
+                    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+                    crate::tax_session_keepalive::handle_tax_page_loaded(&app, &wv, &url).await;
+                }
             });
         })
 }
