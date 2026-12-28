@@ -24744,6 +24744,8 @@
       "bitablePermissionBlockRecordCopy": "禁止複製記錄",
       "bitablePermissionBlockRecordDelete": "禁止刪除記錄",
       "bitablePermissionBlockAddRecord": "禁止新增記錄",
+      "bitableCopyRecordText": "複製記錄內容",
+      "bitableRecordCopied": "已複製記錄內容",
       "bitableViewForm": "表單視圖",
       "bitableFormDefaultTitle": "資訊收集",
       "bitableFormSubmit": "提交",

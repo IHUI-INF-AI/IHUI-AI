@@ -17,6 +17,7 @@ import {
   Minus,
   Pencil,
   Plus,
+  Share2,
   Trash2,
   Upload,
   X,
@@ -61,6 +62,7 @@ import {
   createBitableConditionalFormat,
   defaultAutomationActionValue,
   duplicateBitableView,
+  formatBitableRecordText,
   duplicateBitableRecords,
   groupBitableRecords,
   importBitableCsv,
@@ -211,6 +213,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
   const [activeViewId, setActiveViewId] = React.useState('')
   const [iconPickerOpen, setIconPickerOpen] = React.useState(false)
   const [permissionOpen, setPermissionOpen] = React.useState(false)
+  const [recordCopyHint, setRecordCopyHint] = React.useState('')
   const [selectedRecordIds, setSelectedRecordIds] = React.useState<string[]>([])
   const [batchEditOpen, setBatchEditOpen] = React.useState(false)
   const [fieldsOpen, setFieldsOpen] = React.useState(false)
@@ -495,6 +498,19 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
       }
       return current.filter((id) => !visibleIds.has(id))
     })
+  }
+
+  const copyRecordText = (record: BitableRecord): void => {
+    if (isBitableRecordCopyBlocked(doc)) return
+    const text = formatBitableRecordText(table, record, doc)
+    if (!text || typeof navigator === 'undefined' || !navigator.clipboard) return
+    void navigator.clipboard
+      .writeText(text)
+      .then(() => {
+        setRecordCopyHint(t('bitableRecordCopied'))
+        window.setTimeout(() => setRecordCopyHint(''), 1500)
+      })
+      .catch(() => undefined)
   }
 
   const duplicateSelectedRecords = (): void => {
@@ -4674,7 +4690,19 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                             rowConditionalClass,
                           )}
                         >
-                          <Tooltip content={t('bitableDuplicateRecord')}>
+                          <Tooltip content={t('bitableCopyRecordText')}>
+                              <Button
+                                variant="ghost"
+                                size="icon-2xs"
+                                data-testid={`bitable-share-record-${globalIndex + 1}`}
+                                aria-label={`${t('bitableCopyRecordText')} ${globalIndex + 1}`}
+                                disabled={isBitableRecordCopyBlocked(doc)}
+                                onClick={() => copyRecordText(record)}
+                              >
+                                <Share2 className="h-3.5 w-3.5" />
+                              </Button>
+                            </Tooltip>
+                            <Tooltip content={t('bitableDuplicateRecord')}>
                             <Button
                               variant="ghost"
                               size="icon-2xs"
@@ -4723,6 +4751,14 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
         className="flex flex-wrap items-center gap-2 text-label text-muted-foreground"
         data-testid="bitable-summary"
       >
+        {recordCopyHint ? (
+          <span
+            className="rounded-md bg-secondary px-2 py-0.5"
+            data-testid="bitable-record-copy-hint"
+          >
+            {recordCopyHint}
+          </span>
+        ) : null}
         {hasCheckbox ? (
           <span
             className="rounded-md bg-secondary px-2 py-0.5"

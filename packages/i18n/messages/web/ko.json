@@ -24734,6 +24734,8 @@
       "bitablePermissionBlockRecordCopy": "레코드 복사 금지",
       "bitablePermissionBlockRecordDelete": "레코드 삭제 금지",
       "bitablePermissionBlockAddRecord": "레코드 추가 금지",
+      "bitableCopyRecordText": "레코드 내용 복사",
+      "bitableRecordCopied": "레코드 내용을 복사했습니다",
       "bitableViewForm": "폼 보기",
       "bitableFormDefaultTitle": "정보 수집",
       "bitableFormSubmit": "제출",

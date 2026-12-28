@@ -4318,6 +4318,20 @@ export function bitableRecordTitle(
   return value ? value.slice(0, 80) : ''
 }
 
+/** 把一条记录格式化为可粘贴分享的纯文本（按字段顺序，跳过空值）。 */
+export function formatBitableRecordText(
+  table: BitableTable,
+  record: BitableRecord,
+  doc?: BitableDoc,
+): string {
+  const lines: string[] = []
+  for (const field of table.fields) {
+    const text = bitableResolvedText(table, field, record, doc).trim()
+    if (text) lines.push(`${field.name}: ${text}`)
+  }
+  return lines.join('\n')
+}
+
 export function summarizeBitableRecords(
   table: BitableTable,
   records: BitableRecord[],
