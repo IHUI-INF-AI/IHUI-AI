@@ -14,7 +14,7 @@
 import { useCallback, useEffect, useState } from 'react'
 
 import type { MasterPersonaValue } from '@/components/master/MasterPersonaSettings'
-import { normalizeMasterTierModelMap } from '@/components/master/master-persona-options'
+import { buildMasterPersonaPatch, normalizeMasterTierModelMap } from '@/components/master/master-persona-options'
 import { masterApi } from '@/components/master/master-api'
 import { isPollingLoggedIn, onPollingAuthChange } from '@/lib/auth-poll-guard'
 
@@ -104,15 +104,7 @@ export function useMasterPersona() {
   const save = useCallback(async (next: MasterPersonaValue): Promise<MasterPersonaValue> => {
     const view = await masterApi<PersonaProfileView>('/api/master/profile', {
       method: 'PUT',
-      body: JSON.stringify({
-        style: next.style,
-        proactivity: next.proactivity,
-        preferredName: next.preferredName,
-        modelTier: next.modelTier,
-        ...(next.modelTierModels !== undefined
-          ? { modelTierModels: normalizeMasterTierModelMap(next.modelTierModels) }
-          : {}),
-      }),
+      body: JSON.stringify(buildMasterPersonaPatch(persona, next)),
     })
     const saved = toValue(view ?? {})
     setPersona(saved)
@@ -122,7 +114,7 @@ export function useMasterPersona() {
       )
     }
     return saved
-  }, [])
+  }, [persona])
 
   return { persona, loaded, guest, save }
 }

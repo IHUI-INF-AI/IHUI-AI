@@ -12,6 +12,7 @@ export {
   EMPTY_MASTER_TIER_MODEL_MAP,
   normalizeModelTier,
   normalizeMasterTierModelMap,
+  buildMasterPersonaPatch,
   modelTierLabel,
   type MasterModelTier,
   type MasterTierModelMap,

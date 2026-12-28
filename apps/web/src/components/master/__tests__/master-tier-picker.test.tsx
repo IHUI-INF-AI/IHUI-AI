@@ -207,10 +207,12 @@ describe('MasterTierPicker', () => {
       const put = calls.find(
         (call) => call.url.endsWith('/api/master/profile') && call.method === 'PUT',
       )
-      expect(JSON.parse(String(put?.body ?? '{}'))).toMatchObject({
-        modelTier: 'fast',
+      const body = JSON.parse(String(put?.body ?? '{}'))
+      expect(body).toMatchObject({
         modelTierModels: { strong: 'vendor/strong-model' },
       })
+      // 未改动的档位不再随整包重复提交，避免偏好未拉回时覆盖服务端原值。
+      expect(body).not.toHaveProperty('modelTier')
     })
     await waitFor(() =>
       expect(screen.getByText('模型：强档专用模型')).toBeTruthy(),
