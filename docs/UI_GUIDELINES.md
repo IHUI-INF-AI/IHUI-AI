@@ -551,7 +551,8 @@ export function UserCard() {
   - 远程控制旋转兜底态:根节点尺寸按卡片高/宽互换(`rotateBox`),触控与本地光标反解按卡片原点、root 未旋转高=卡片宽换算;
   - 层级:卡内普通浮层 ≤ `z-sticky`(990);工作区文件预览 = `z-overlay`(1000, `absolute inset-0` 且 portal 进卡片);站内弹窗 `z-modal`(2000)只在卡内;全局层(通知/强更/AI 光标)挂 body;
   - 停靠浏览器/内容区加载罩几何与卡片同参:`ml-[var(--topbar-content-left)] mr-2 mb-2` + `rounded-xl`;
-  - 契约锁 `workspace-region-contract.test.ts` 共 16 条(封闭画框、层级令牌、停靠与加载罩几何、坐标工具、CDP 坐标、远程旋转、模板弹窗、图片查看器、盈亏剧场无 `--work-area-left`、提示条锚定、设计页四栏、远程浮层入卡),改动相关代码后必跑。
+  - 卡片里的长无空格字符串(路径/函数签名/探针证据等)必须能断行:文本容器加 `[overflow-wrap:anywhere]`(配合 `min-w-0`),否则 min-content 超过卡片宽会把 `<main id="main">` 撑出横向滚动(`/rea-capabilities` 的 `measured`/`probe` 曾把 806 卡片撑到 1036,已修,契约锁⑰);
+  - 契约锁 `workspace-region-contract.test.ts` 共 17 条(封闭画框、层级令牌、停靠与加载罩几何、坐标工具、CDP 坐标、远程旋转、模板弹窗、图片查看器、盈亏剧场无 `--work-area-left`、提示条锚定、设计页四栏、远程浮层入卡、能力目录长串断行),改动相关代码后必跑。
 - **桌面壳四区位置速查(看图认区,防再认错)**:
 
   | 区域 | 位置 | 唯一锚点 |

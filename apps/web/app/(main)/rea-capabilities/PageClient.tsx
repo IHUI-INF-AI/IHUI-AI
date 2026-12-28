@@ -136,7 +136,7 @@ export default function ReaCapabilitiesPageClient() {
           <>
             <div className="flex flex-wrap items-center gap-1.5">
               <Search className="h-3 w-3 shrink-0" />
-              <span className="font-mono">{c.evidence.probe}</span>
+              <span className="min-w-0 font-mono [overflow-wrap:anywhere]">{c.evidence.probe}</span>
               <Tooltip content={c.evidence.file}>
                 <Badge variant="default">
                   {c.evidence.version}
@@ -144,7 +144,9 @@ export default function ReaCapabilitiesPageClient() {
                 </Badge>
               </Tooltip>
             </div>
-            <div className="text-size-caption leading-relaxed">{c.evidence.measured}</div>
+            <div className="text-size-caption leading-relaxed [overflow-wrap:anywhere]">
+              {c.evidence.measured}
+            </div>
           </>
         )}
         footerLead="本目录是逆向复用"

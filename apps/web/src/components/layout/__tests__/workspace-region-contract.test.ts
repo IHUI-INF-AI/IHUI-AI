@@ -273,5 +273,26 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
       expect(src, `${name} 仍用视口高度单位 vh`).not.toContain('vh]')
     }
   })
+
+  it('⑰ 能力目录/REA 能力页的长串字段(target/probe/measured)必须可断行,不把工作区撑出横向滚动', () => {
+    const directory = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'common', 'capability-directory.tsx'),
+      'utf8',
+    )
+    const reaPage = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'app', '(main)', 'rea-capabilities', 'PageClient.tsx'),
+      'utf8',
+    )
+    // 实测 /rea-capabilities:长无空格串(如 preload/index.js:23:D.list/D.startDownload/...)把卡片撑到 955px,
+    // main 横向滚出 337px。长串字段必须 [overflow-wrap:anywhere] 才允许在任意字符处断行。
+    const directoryHits = directory.match(/\[overflow-wrap:anywhere\]/g) ?? []
+    expect(
+      directoryHits.length,
+      'CapabilityDirectory 摘要/target 至少两处可断行',
+    ).toBeGreaterThanOrEqual(2)
+    expect(directory).toContain('min-w-0 max-w-full')
+    const reaHits = reaPage.match(/\[overflow-wrap:anywhere\]/g) ?? []
+    expect(reaHits.length, 'REA 能力页 probe/measured 至少两处可断行').toBeGreaterThanOrEqual(2)
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
