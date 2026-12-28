@@ -2254,6 +2254,12 @@ function flightI18nCoreOfLocale(locale) {
     const root = join(HERE, '..', '..', 'packages', 'i18n', 'messages')
     const shared = JSON.parse(readFileSync(join(root, 'shared', `${locale}.json`), 'utf8'))
     const web = JSON.parse(readFileSync(join(root, 'web', `${locale}.json`), 'utf8'))
+    // 标签栏标题独立成片（web/tagsview-titles/）：整本 web 词库被并发编辑覆盖后，
+    // 边缘首屏核心词库仍必须带上标签标题，否则 /status 等页面标签会退回英文 slug。
+    try {
+      const tagsviewTitles = JSON.parse(readFileSync(join(root, 'web', 'tagsview-titles', `${locale}.json`), 'utf8'))
+      web.tagsview = { ...(web.tagsview || {}), titles: tagsviewTitles }
+    } catch {}
     const full = mergeI18nMessages(shared, web)
     const core = {}
     for (const key of keys) {
