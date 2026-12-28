@@ -8,6 +8,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>IHUI 桌面操控设置</title>
+    <link rel="stylesheet" href="shell-controls.css" />
     <style>
       :root {
         --bg: #0b0e14;
@@ -116,8 +117,6 @@
         border: 1px solid var(--line);
         background: var(--panel-soft);
         color: #dce6f4;
-        font: inherit;
-        cursor: pointer;
         transition:
           border-color 140ms ease,
           background 140ms ease,
@@ -143,10 +142,7 @@
       .seg button.active span {
         color: #b7cdf0;
       }
-      .seg button:focus-visible,
-      textarea:focus-visible,
-      .save-btn:focus-visible,
-      .shortcut-capture:focus-visible {
+      textarea:focus-visible {
         outline: 2px solid var(--accent);
         outline-offset: 1px;
       }
@@ -216,8 +212,6 @@
         border: none;
         background: transparent;
         color: inherit;
-        font: inherit;
-        cursor: pointer;
         border-radius: 6px;
       }
       .shortcut-capture:hover kbd {
@@ -275,10 +269,8 @@
         border: none;
         background: #f2f6fc;
         color: #0b0e14;
-        font: inherit;
         font-size: 12.5px;
         font-weight: 680;
-        cursor: pointer;
         transition:
           transform 120ms ease,
           opacity 120ms ease,

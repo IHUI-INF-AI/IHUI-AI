@@ -1,0 +1,24 @@
+/*
+ * © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+ * Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+ *
+ * Tauri 本地静态壳（desktop-settings.html / desktop-hud.html）按钮基座唯一真相源。
+ * 只收敛所有原生 button 共用的继承字体、可点击指针、键盘焦点环与禁用态；
+ * 各窗口的配色、尺寸、圆角由自身局部样式覆盖，避免两端各写一套 button 重置。
+ */
+:root {
+  --shell-control-focus-ring: 2px solid var(--accent, #59b7ff);
+}
+button {
+  font: inherit;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+}
+button:focus-visible {
+  outline: var(--shell-control-focus-ring);
+  outline-offset: 1px;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
