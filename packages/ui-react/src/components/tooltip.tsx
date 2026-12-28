@@ -912,7 +912,7 @@ function AutoTooltipLayer() {
     const cardRect = boundaryEl ? boundaryEl.getBoundingClientRect() : null
     const useCardBounds = Boolean(cardRect && cardRect.width > 0 && cardRect.height > 0)
     const maxWidth = useCardBounds
-      ? Math.max(120, Math.floor((cardRect as DOMRect).width - padding * 2))
+      ? Math.max(120, Math.min(384, Math.floor((cardRect as DOMRect).width - padding * 2)))
       : null
     if (maxWidth !== null) element.style.maxWidth = `${maxWidth}px`
     else element.style.removeProperty('max-width')
