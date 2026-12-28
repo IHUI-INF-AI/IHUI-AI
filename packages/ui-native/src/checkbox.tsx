@@ -64,6 +64,7 @@ export function Checkbox({
   const boxStyle = {
     width: boxSize,
     height: boxSize,
+    boxSizing: 'border-box' as const,
     borderRadius: rnRadiusFor.control,
     borderWidth: STROKE_WIDTH.base,
     borderColor: checked ? 'transparent' : error ? tk.line.danger : tk.line.container,

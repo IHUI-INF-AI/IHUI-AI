@@ -17,7 +17,7 @@ import OpenTypeButton from '@/components/OpenTypeButton'
 import { FocusInput } from '@/components/FocusField'
 
 import LineIcon from '@/components/LineIcon'
-import { Button as SharedButton } from '@ihui/ui-native'
+import { Button as SharedButton, Checkbox } from '@ihui/ui-native'
 
 import { FONT_WEIGHTS, taroControlHeight } from '@ihui/design-tokens'
 
@@ -737,7 +737,7 @@ export default function LoginPopUp({
             </View>
           ) : null}
 
-          {/* 用户协议勾选(受控;传入 onAgreeChange 才渲染)。勾选框内用矢量 LineIcon check。 */}
+          {/* 用户协议勾选(受控;传入 onAgreeChange 才渲染)。勾选框复用共享 @ihui/ui-native Checkbox。 */}
           {onAgreeChange ? (
             <SharedButton
               variant="bare"
@@ -749,25 +749,11 @@ export default function LoginPopUp({
               onClick={() => onAgreeChange(!agreeChecked)}
               hoverClass="opacity-60"
             >
-              <View
-                className="flex items-center justify-center rounded-md border border-line-container border-solid"
-                style={{
-                  width: toUnit(LOGIN_POPUP_CHECKBOX_SIZE_PX),
-                  height: toUnit(LOGIN_POPUP_CHECKBOX_SIZE_PX),
-                  borderColor: agreeChecked
-                    ? 'var(--color-line-selected)'
-                    : 'var(--color-line-container)',
-                  background: agreeChecked ? 'var(--color-primary)' : 'transparent',
-                }}
-              >
-                {agreeChecked ? (
-                  <LineIcon
-                    name="check"
-                    size={LOGIN_POPUP_AGREEMENT_MARK_PX}
-                    color="var(--color-primary-foreground)"
-                  />
-                ) : null}
-              </View>
+              <Checkbox
+                checked={agreeChecked}
+                boxSize={LOGIN_POPUP_CHECKBOX_SIZE_PX}
+                markSize={LOGIN_POPUP_AGREEMENT_MARK_PX}
+              />
               <Text
                 className="text-muted-foreground"
                 style={{ fontSize: toUnit(LOGIN_POPUP_AGREEMENT_FONT_PX) }}

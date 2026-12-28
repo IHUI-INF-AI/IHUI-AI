@@ -160,27 +160,6 @@
   border: 2rpx solid var(--color-line-container);
   border-radius: var(--radius-md);
 }
-.py-radio {
-  width: calc(var(--spacing-2xs) * 9);
-  height: calc(var(--spacing-2xs) * 9);
-  border: 2rpx solid var(--color-line-container);
-  border-radius: var(--radius-md);
-  background: var(--color-secondary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.py-radio--on {
-  border-color: var(--color-line-selected);
-  background: var(--color-cta);
-}
-.py-radio-mark {
-  color: var(--color-cta-foreground);
-  font-size: var(--text-label);
-  font-weight: var(--font-weight-bold);
-  line-height: 1;
-}
-
 .py-coupon-card {
   display: flex;
   align-items: center;

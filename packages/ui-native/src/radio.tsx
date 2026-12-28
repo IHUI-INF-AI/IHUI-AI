@@ -39,6 +39,7 @@ export function Radio({
         {
           width: 18,
           height: 18,
+          boxSizing: 'border-box' as const,
           borderRadius: rnRadiusFor.full,
           borderWidth: STROKE_WIDTH.base,
           borderColor: checked ? tk.line.selected : tk.line.containerStrong,

@@ -135,28 +135,11 @@
 }
 
 /* 勾选框(对齐 RN checkbox:16×16 圆角 4,勾选态 brand 底 + 对比色勾) */
-.reg-checkbox {
-  width: var(--spacing-lg);
-  height: var(--spacing-lg);
-  border: 2rpx solid var(--color-line-container);
-  border-radius: var(--radius-md);
+/* 勾选框本体由共享 @ihui/ui-native Checkbox 渲染,这里只保留协议行里的对位槽与纵向偏移。 */
+.reg-checkbox-slot {
   margin-top: var(--spacing-sm);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-color: var(--color-card);
   flex-shrink: 0;
-  transition: all 0.2s ease;
 }
-
-.reg-checkbox-checked {
-  /* 同 login.css 的 .custom-checkbox-checked:实底即边界,描边不留墨色残留 */
-  border-color: transparent;
-  background-color: var(--color-foreground);
-}
-
-/* .reg-checkmark 已删:只剩排版属性,唯一使用者是勾选位上的勾字符;
-   换成 LineIcon 后尺寸/颜色由组件 size / color prop 单点给出(见 index.tsx)。 */
 
 .reg-agreement-text {
   flex: 1;
