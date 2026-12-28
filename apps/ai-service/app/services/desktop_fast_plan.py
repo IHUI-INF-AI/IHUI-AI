@@ -16,7 +16,7 @@ import logging
 from collections.abc import AsyncIterator, Callable
 from typing import Any
 
-from app.services.master_model_tier import resolve_master_model
+from app.services.master_model_tier import current_tier_models, resolve_master_model
 
 logger = logging.getLogger(__name__)
 
@@ -73,8 +73,12 @@ StreamFn = Callable[[list[dict[str, Any]], str], AsyncIterator[dict[str, Any]]]
 
 
 def fast_plan_model() -> str:
-    """独立快判模型 = 现有总管快档腿,不另起模型配置。"""
-    return resolve_master_model("fast")
+    """独立快判模型 = 现有总管快档腿,不另起模型配置。
+
+    在总管/子智能体上下文里执行时沿用用户为快档单独指定的模型；
+    没有上下文时回落到部署默认快档腿。
+    """
+    return resolve_master_model("fast", tier_models=current_tier_models())
 
 
 def build_fast_plan_messages(

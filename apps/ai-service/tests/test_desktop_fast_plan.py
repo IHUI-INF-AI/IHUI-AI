@@ -31,6 +31,17 @@ def _collect(stream: AsyncIterator[dict[str, Any]]) -> list[dict[str, Any]]:
     return asyncio.run(run())
 
 
+def test_fast_plan_model_uses_user_fast_tier_override_from_context() -> None:
+    import app.services.desktop_fast_plan as fast_plan
+    from app.services.master_model_tier import reset_current_tier, set_current_tier
+
+    token = set_current_tier("fast", {"auto": None, "fast": "qoder/fast-user", "strong": None})
+    try:
+        assert fast_plan.fast_plan_model() == "qoder/fast-user"
+    finally:
+        reset_current_tier(token)
+
+
 def test_fast_plan_uses_master_fast_model_and_streams_lines(monkeypatch) -> None:
     import app.services.desktop_fast_plan as fast_plan
     from app.core.config import settings
