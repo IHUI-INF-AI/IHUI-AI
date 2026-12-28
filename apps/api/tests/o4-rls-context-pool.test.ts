@@ -42,6 +42,7 @@ const LIVE_CHECK_URL = pathToFileURL(
 ).href
 
 interface LiveCheckModule {
+  __test__?: LiveCheckModule
   resolvePgBin: (
     platform?: string,
     env?: Record<string, string | undefined>,
@@ -129,7 +130,8 @@ async function readState(): Promise<{
 
 beforeAll(async () => {
   liveCheck = (await import(LIVE_CHECK_URL)) as unknown as LiveCheckModule
-  const pg = liveCheck.resolvePgBin(process.platform, {
+  const hc = liveCheck.__test__ ?? liveCheck
+  const pg = hc.resolvePgBin(process.platform, {
     ...process.env,
     // 本机/CI 的 PG 不在 C:\Program Files 时由这里指路(live-check 认这个 env)
     IHUI_RLS_LIVE_PG_BIN: process.env.IHUI_RLS_LIVE_PG_BIN ?? 'D:\\DevEnv\\runtimes\\pgsql\\bin',
@@ -142,8 +144,8 @@ beforeAll(async () => {
   // 端口:只取空闲且非 5432/8810/8811(live-check 的判据原样复用)
   for (let candidate = 55432; candidate < 55500; candidate += 1) {
     if ([5432, 8810, 8811].includes(candidate)) continue
-    if ((await liveCheck.probePortBusy(candidate)).busy) continue
-    liveCheck.assertPortChoice(candidate)
+    if ((await hc.probePortBusy(candidate)).busy) continue
+    hc.assertPortChoice(candidate)
     port = candidate
     break
   }
