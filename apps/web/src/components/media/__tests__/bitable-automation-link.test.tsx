@@ -56,6 +56,11 @@ const MESSAGES: Record<string, string> = {
   bitableMoveViewUp: '上移视图',
   bitableMoveViewDown: '下移视图',
   bitableVisibleCount: '显示 {visible} / {total} 条',
+  bitablePageSize: '每页',
+  bitablePageSizeOption: '{count} 条',
+  bitablePagePrev: '上一页',
+  bitablePageNext: '下一页',
+  bitablePageInfo: '第 {page} / {total} 页',
   bitableSearchPlaceholder: '搜索记录',
   bitableFilterField: '筛选字段',
   bitableFilterNone: '不筛选',
@@ -949,5 +954,26 @@ describe('BitableGrid 自动化与关联字段', () => {
     expect(screen.getByTestId('bitable-csv-issue-0').textContent).toContain('第 3 行「截止日期」')
     expect(screen.getByTestId('bitable-csv-issue-0').textContent).toContain('日期格式无法识别')
     expect(screen.getByTestId('bitable-csv-errors-download')).toBeTruthy()
+  })
+
+  it('网格视图支持每页条数切换与上一页下一页分页', async () => {
+    let doc = createBitableDoc('分页验收')
+    const tableId = doc.tables[0]!.id
+    for (let index = 0; index < 60; index += 1) {
+      doc = addBitableRecord(doc, tableId)
+    }
+    const blob = new Blob([serializeBitable(doc)], { type: 'application/json' })
+    render(
+      <BitableEditPanel file={blob} name="分页验收.ibase" onClose={vi.fn()} onSaved={vi.fn()} />,
+    )
+    expect(await screen.findByTestId('bitable-edit-panel')).toBeTruthy()
+    expect(screen.getByTestId('bitable-page-info').textContent).toContain('第 1 / 2 页')
+    expect((screen.getByTestId('bitable-page-prev') as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.click(screen.getByTestId('bitable-page-next'))
+    expect(screen.getByTestId('bitable-page-info').textContent).toContain('第 2 / 2 页')
+    expect(screen.getByLabelText('选择第 51 条记录')).toBeTruthy()
+    expect((screen.getByTestId('bitable-page-next') as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.change(screen.getByTestId('bitable-page-size'), { target: { value: '20' } })
+    expect(screen.getByTestId('bitable-page-info').textContent).toContain('第 1 / 3 页')
   })
 })

@@ -38,6 +38,7 @@ import {
   groupBitableRecords,
   importBitableCsv,
   moveBitableView,
+  paginateBitableRecords,
   parseBitable,
   queryBitableRecords,
   removeBitableField,
@@ -2228,6 +2229,22 @@ describe('bitable-model 多维表格文件模型', () => {
     expect(allInvalid.doc.tables[0]!.records).toHaveLength(0)
     expect(allInvalid.errorCsv).toContain('无效日期,不是日期')
     expect(table.name).toBe('任务清单')
+  })
+
+  it('分页函数按页切片并在页码或每页条数越界时自动夹紧', () => {
+    const records = Array.from({ length: 55 }, (_, index) => index + 1)
+    expect(paginateBitableRecords(records, 1, 20)).toMatchObject({
+      page: 1,
+      pageCount: 3,
+      pageSize: 20,
+    })
+    expect(paginateBitableRecords(records, 1, 20).items).toHaveLength(20)
+    expect(paginateBitableRecords(records, 2, 20).items[0]).toBe(21)
+    expect(paginateBitableRecords(records, 3, 20).items).toEqual([41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55])
+    expect(paginateBitableRecords(records, 99, 20).page).toBe(3)
+    expect(paginateBitableRecords(records, 0, 20).page).toBe(1)
+    expect(paginateBitableRecords(records, 2, 0)).toEqual({ items: [2], page: 2, pageCount: 55, pageSize: 1 })
+    expect(paginateBitableRecords([], 1, 50)).toEqual({ items: [], page: 1, pageCount: 1, pageSize: 50 })
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
