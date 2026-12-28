@@ -9,7 +9,7 @@ import * as React from 'react'
 import * as SelectPrimitive from '@radix-ui/react-select'
 import { Check } from 'lucide-react'
 import { guardEscKeyDown, mergeEscStackRef, useEscStackId } from '../lib/use-esc-stack'
-import { useWorkspacePortalContainer } from '../lib/workspace-portal'
+import { useWorkspacePopperBoundary } from '../lib/workspace-portal'
 import { cn } from '../lib/utils'
 // 2026-11-16 立:浮层与视口边缘的统一安全间距(单一源)
 import { FLOATING_VIEWPORT_PADDING_PX } from '@ihui/shared/ui/floating-layer-spec'
@@ -81,7 +81,7 @@ const SelectContent = React.forwardRef<
   const escStackRef = React.useCallback(mergeEscStackRef(escStackId, ref), [escStackId, ref])
   // 2026-12-28:工作区内的下拉浮层仍挂 body(保持视口坐标系不偏),但把碰撞边界设为工作区卡片,
   // 靠近卡片右/下缘时翻转/内收,不再探出工作区盖住 AI 面板/标签栏(作用域外保持默认视口边界)。
-  const workspaceContainer = useWorkspacePortalContainer()
+  const workspaceContainer = useWorkspacePopperBoundary()
   const workspaceMaxWidth = workspaceContainer
     ? Math.max(160, Math.min(1680, workspaceContainer.clientWidth - 16))
     : undefined

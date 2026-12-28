@@ -7,7 +7,7 @@
 import * as React from 'react'
 import * as TooltipPrimitive from '@radix-ui/react-tooltip'
 import { cn } from '../lib/utils'
-import { useWorkspacePortalContainer } from '../lib/workspace-portal'
+import { useWorkspacePopperBoundary } from '../lib/workspace-portal'
 import {
   TOOLTIP_GAP_PX,
   TOOLTIP_MOTION_DURATION_MS,
@@ -156,7 +156,7 @@ const TooltipContent = React.forwardRef<
 >(({ className, sideOffset = TOOLTIP_GAP_PX, style, ...props }, ref) => {
   // 2026-12-28:工作区内的提示气泡以工作区卡片为碰撞边界,靠近卡片边缘时翻转/内收不探出卡片
   // (仍挂 body 保持视口坐标系,不受卡片 transform 包含块影响)。
-  const workspaceContainer = useWorkspacePortalContainer()
+  const workspaceContainer = useWorkspacePopperBoundary()
   const workspaceMaxWidth = workspaceContainer
     ? Math.max(160, Math.min(384, workspaceContainer.clientWidth - 16))
     : undefined

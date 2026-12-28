@@ -11,7 +11,7 @@ import { DEFAULT_FLOATING_LAYER_ALIGN } from '@ihui/shared/ui/floating-layer-spe
 import { usePortalPanelPosition } from '@/hooks/use-portal-panel-position'
 import { useLayerEscape } from '@/hooks/use-layer-escape'
 import { cn } from '@/lib/utils'
-import { useWorkspacePortalContainer } from '@ihui/ui-react'
+import { useWorkspacePopperBoundary } from '@ihui/ui-react'
 import { TOOLTIP_MOTION_CLASS } from '@ihui/ui-react/tooltip'
 
 /**
@@ -93,7 +93,7 @@ export function PortalPanel({
   const stackId = overlayId ?? `portal-panel:${autoId}`
   // 工作区作用域内以工作区卡片为碰撞边界(见 workspace-portal.tsx);
   // 靠卡片边翻转/内收,不再按整窗 clamp 探出卡片盖住 AI 面板/标签栏;作用域外为 null 保持视口口径。
-  const workspaceBoundary = useWorkspacePortalContainer()
+  const workspaceBoundary = useWorkspacePopperBoundary()
   const coords = usePortalPanelPosition({
     anchorRef,
     panelRef,

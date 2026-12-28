@@ -374,12 +374,12 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
       ['Select', SELECT],
       ['Tooltip', TOOLTIP],
     ] as const) {
-      expect(src, `${name} 未消费工作区作用域`).toContain('useWorkspacePortalContainer()')
+      expect(src, `${name} 未消费工作区 popper 边界`).toContain('useWorkspacePopperBoundary()')
       expect(src, `${name} 未把碰撞边界收敛到工作区卡片`).toContain(
         'collisionBoundary: workspaceContainer',
       )
     }
-    expect(DROPDOWN).toContain('useWorkspacePortalContainer')
+    expect(DROPDOWN).toContain('useWorkspacePopperBoundary')
     expect(
       DROPDOWN.match(/collisionBoundary: workspaceContainer/g)?.length ?? 0,
     ).toBeGreaterThanOrEqual(2)
@@ -400,7 +400,7 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
       join(REPO_ROOT, 'apps', 'web', 'src', 'lib', 'portal-panel-position.ts'),
       'utf8',
     )
-    expect(PORTAL_PANEL).toContain('useWorkspacePortalContainer()')
+    expect(PORTAL_PANEL).toContain('useWorkspacePopperBoundary()')
     expect(PORTAL_PANEL).toContain('boundary: workspaceBoundary')
     expect(PANEL_POSITION).toContain('boundary')
     expect(PANEL_POSITION).toContain('getBoundingClientRect()')
@@ -447,11 +447,11 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     expect(NEWS_ANNOTATIONS).toContain('portalHost,')
     expect(NEWS_ANNOTATIONS).toContain('fixed z-overlay')
 
-    // 内置浏览器右键菜单:停靠档 portal 进卡片并用共享 clamp 助手,全屏/悬浮档保留 body 视口 clamp
+    // 内置浏览器右键菜单:三态(停靠/全屏/悬浮)一律按画布容器自身矩形 clamp 并挂 body 保持视口坐标
     const CDP = readWeb('src/components/work-panel/cdp-browser-view.tsx')
-    expect(CDP).toContain('clampWorkspaceFixedPos(')
-    expect(CDP).toContain("closest('[data-workspace-card]')")
-    expect(CDP).toContain('ctxMenuCard ?? document.body')
+    expect(CDP).toContain('containerRef.current?.getBoundingClientRect()')
+    expect(CDP).not.toContain('ctxMenuCard')
+    expect(CDP).not.toContain("closest('[data-workspace-card]')")
   })
 
   it('㉒ 命令式确认框服务必须按触发交互把弹层宿主收进工作区卡片，工作区外仍回落整窗', () => {
@@ -539,6 +539,35 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     expect(readWeb('app/(main)/admin/ai-models/AiModelGradeBadge.tsx')).toContain(
       'w-[420px] max-w-full',
     )
+  })
+
+  it('㉔ 卡片外的工作面板(内置浏览器)必须提供自身 popper 边界，右键菜单按面板矩形 clamp 且不再用卡片作用域误判', () => {
+    const readWeb = (rel: string) =>
+      readFileSync(join(REPO_ROOT, 'apps', 'web', 'src', rel), 'utf8')
+    const readPkgLib = (rel: string) =>
+      readFileSync(join(REPO_ROOT, 'packages', 'ui-react', 'src', rel), 'utf8')
+    const PORTAL = readPkgLib('lib/workspace-portal.tsx')
+    const INDEX = readPkgLib('index.ts')
+    expect(PORTAL).toContain('WorkspacePopperBoundaryScope')
+    expect(PORTAL).toContain('useWorkspacePopperBoundary')
+    expect(INDEX).toContain('WorkspacePopperBoundaryScope')
+    expect(INDEX).toContain('useWorkspacePopperBoundary')
+    const TOOLTIP = readPkgLib('components/tooltip.tsx')
+    const SELECT = readPkgLib('components/select.tsx')
+    const DROPDOWN = readWeb('components/ui/dropdown-menu.tsx')
+    const PORTAL_PANEL = readWeb('components/feedback/portal-panel.tsx')
+    for (const source of [TOOLTIP, SELECT, DROPDOWN, PORTAL_PANEL]) {
+      expect(source).toContain('useWorkspacePopperBoundary')
+      expect(source).not.toContain('useWorkspacePortalContainer')
+    }
+    const WORK_PANEL = readWeb('components/work-panel/web-work-panel.tsx')
+    expect(WORK_PANEL).toContain('WorkspacePopperBoundaryScope container={popperBoundary}')
+    expect(WORK_PANEL).toContain('ref={setPanelNode}')
+    expect(WORK_PANEL).not.toContain('ref={panelRef}')
+    const CDP = readWeb('components/work-panel/cdp-browser-view.tsx')
+    expect(CDP).toContain('containerRef.current?.getBoundingClientRect()')
+    expect(CDP).not.toContain('ctxMenuCard')
+    expect(CDP).not.toContain("closest('[data-workspace-card]')")
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
