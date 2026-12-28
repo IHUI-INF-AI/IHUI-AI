@@ -39,6 +39,7 @@ from cryptography.fernet import Fernet, InvalidToken
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from app.core.db_pool import get_shared_pool
+from app.core.cred_key_ring import credential_aes_keys
 from app.core.logging import get_logger
 from app.services.checkin_engine import (
     extract_display_name,
@@ -908,7 +909,19 @@ def _relay_decrypt(stored: str) -> str:
     iv = base64.b64decode(p["iv"])
     ct = base64.b64decode(p["ciphertext"])
     tag = base64.b64decode(p["tag"])
-    raw = AESGCM(_relay_aes_key()).decrypt(iv, ct + tag, None).decode("utf-8")
+    keys = credential_aes_keys(os.environ.get("CREDENTIALS_ENCRYPTION_KEY", ""))
+    if not keys:
+        _relay_aes_key()  # 没配主钥:沿用既有 RuntimeError 文案
+    raw = None
+    last_err: Exception | None = None
+    for key in keys:
+        try:
+            raw = AESGCM(key).decrypt(iv, ct + tag, None).decode("utf-8")
+            break
+        except Exception as e:  # noqa: BLE001 —— 试下一把历史钥
+            last_err = e
+    if raw is None:
+        raise last_err if last_err else RuntimeError("relay 凭证解密失败")
     try:
         val = json.loads(raw)  # 裸字符串 token:json.loads('"dt-..."') -> 'dt-...'
         return val if isinstance(val, str) else str(val)
