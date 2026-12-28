@@ -14,6 +14,11 @@ $ErrorActionPreference = 'Continue'
 # powershell 时会卡在 csc.exe 编译（实测 22:08 启动到 22:09 仍未跑过第一行日志）。
 # 计划任务本身在非交互会话里运行、拉起服务走 cmd start /b 无窗口，不再需要 Add-Type。
 # 若确实从可见终端手动运行，请用 powershell -WindowStyle Hidden -File 本脚本。
+#
+# 2026-12-28 生产任务配置（IHUI-Voice-Stack 每 5 分钟 / IHUI-Voice-Stack-Boot 开机）：
+# 两个任务都以 SYSTEM 调用本机已有的 PowerShell 7（pwsh.exe）执行本脚本，不再用
+# Windows PowerShell 5.1（SYSTEM 计划任务下实测偶发卡在进程启动阶段、连第一行日志都不写）；
+# 任务执行上限设为 PT2M、MultipleInstances=IgnoreNew，并关闭电池限制避免服务器受限。
 
 $Root = if ($env:IHUI_PROD_ROOT) { $env:IHUI_PROD_ROOT } else { (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path }
 # 语音的运行件（模型与 llama.cpp）放在独立目录里，和主仓分开：
