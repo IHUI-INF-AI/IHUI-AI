@@ -6379,6 +6379,28 @@ if ($webBg) {
             }
         }
     }
+    # [EDGE-I18N-SOURCE 2026-12-28] 把本轮源码面（净面快照/共享树）的 i18n 源文件随构建一块打包进
+    # .next-staging/ihui-i18n-source，随目录换位成为活跃色构建的一部分。边缘按活跃色构建目录读取首屏词库，
+    # 不再依赖旁路提交可能长期滞留旧基线的主仓共享工作树；否则词片更新后边缘会持续吐旧译文/缺新键。
+    $i18nSnapSrcRoot = if (Test-Path -LiteralPath (Join-Path $CleanBuildWt 'packages\i18n\messages\web\en.json')) { $CleanBuildWt } else { $Root }
+    $i18nSnapDstRoot = Join-Path $WebDir '.next-staging\ihui-i18n-source'
+    try {
+        New-Item -ItemType Directory -Force -Path `
+            (Join-Path $i18nSnapDstRoot 'messages\shared'), `
+            (Join-Path $i18nSnapDstRoot 'messages\web\tagsview-titles'), `
+            (Join-Path $i18nSnapDstRoot 'web-i18n') -ErrorAction Stop | Out-Null
+        foreach ($i18nLoc in @('zh-CN', 'zh-TW', 'en', 'ja', 'ko')) {
+            Copy-Item -LiteralPath (Join-Path $i18nSnapSrcRoot "packages\i18n\messages\shared\$i18nLoc.json") -Destination (Join-Path $i18nSnapDstRoot "messages\shared\$i18nLoc.json") -Force -ErrorAction Stop
+            Copy-Item -LiteralPath (Join-Path $i18nSnapSrcRoot "packages\i18n\messages\web\$i18nLoc.json") -Destination (Join-Path $i18nSnapDstRoot "messages\web\$i18nLoc.json") -Force -ErrorAction Stop
+            Copy-Item -LiteralPath (Join-Path $i18nSnapSrcRoot "packages\i18n\messages\web\tagsview-titles\$i18nLoc.json") -Destination (Join-Path $i18nSnapDstRoot "messages\web\tagsview-titles\$i18nLoc.json") -Force -ErrorAction Stop
+        }
+        foreach ($i18nRel in @('shell-ns.json', 'route-messages.ts')) {
+            Copy-Item -LiteralPath (Join-Path $i18nSnapSrcRoot "apps\web\src\i18n\$i18nRel") -Destination (Join-Path $i18nSnapDstRoot "web-i18n\$i18nRel") -Force -ErrorAction Stop
+        }
+        Log "  [EDGE-I18N-SOURCE] 已随构建打包五语言词库快照(活跃色构建目录自包含,边缘不再读主仓共享工作树)"
+    } catch {
+        Log "WARN  [EDGE-I18N-SOURCE] 词库快照打包失败(不阻断,边缘回落主仓词库):$($_.Exception.Message)"
+    }
     $swapTargetDir = "$WebDir\$webTargetDist"
     if (Test-Path -LiteralPath $swapTargetDir) {
         $swapStale = "$swapTargetDir.stale-" + (Get-Date -Format 'yyyyMMddHHmmss')

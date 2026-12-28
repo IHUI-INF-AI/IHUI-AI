@@ -20,7 +20,7 @@ import zlib from 'node:zlib'
 import crypto from 'node:crypto'
 import v8 from 'node:v8'
 import vm from 'node:vm'
-import { readFileSync, statSync, writeFileSync, openSync, fstatSync, readSync, closeSync, promises as fsp } from 'node:fs'
+import { existsSync, readFileSync, statSync, writeFileSync, openSync, fstatSync, readSync, closeSync, promises as fsp } from 'node:fs'
 import { dirname, extname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -2227,10 +2227,31 @@ function mergeI18nMessages(base, override) {
   return out
 }
 
+// 活跃蓝绿槽的构建目录里由部署脚本随包生成 ihui-i18n-source 快照：
+// 边缘首屏词库必须跟当前活跃构建逐字节一致，不能读主仓共享工作树（旁路提交只推进 HEAD，
+// 工作树可能长期停在旧基线，词片更新后边缘会一直吐旧译文/缺新键）。旧构建没有快照时回落主仓。
+function edgeI18nSourceDirs() {
+  try {
+    if (activeWebColor === 'blue' || activeWebColor === 'green') {
+      const snap = join(ACTIVE_WEB_DIR, `.next-${activeWebColor}`, 'ihui-i18n-source')
+      if (existsSync(join(snap, 'messages', 'web', 'en.json'))) {
+        return {
+          messages: join(snap, 'messages'),
+          webI18n: join(snap, 'web-i18n'),
+        }
+      }
+    }
+  } catch {}
+  return {
+    messages: join(HERE, '..', '..', 'packages', 'i18n', 'messages'),
+    webI18n: join(HERE, '..', '..', 'apps', 'web', 'src', 'i18n'),
+  }
+}
+
 function loadFlightI18nCoreKeys() {
   if (flightI18nCoreKeys) return flightI18nCoreKeys
   try {
-    const i18nDir = join(HERE, '..', '..', 'apps', 'web', 'src', 'i18n')
+    const i18nDir = edgeI18nSourceDirs().webI18n
     const shellNs = JSON.parse(readFileSync(join(i18nDir, 'shell-ns.json'), 'utf8'))
     const source = readFileSync(join(i18nDir, 'route-messages.ts'), 'utf8')
     const block = /const WEB_SHELL_KEYS\s*=\s*\[([\s\S]*?)\]\s*as const/.exec(source)
@@ -2251,7 +2272,7 @@ function flightI18nCoreOfLocale(locale) {
   const keys = loadFlightI18nCoreKeys()
   if (!keys || !/^[A-Za-z-]+$/.test(locale)) return null
   try {
-    const root = join(HERE, '..', '..', 'packages', 'i18n', 'messages')
+    const root = edgeI18nSourceDirs().messages
     const shared = JSON.parse(readFileSync(join(root, 'shared', `${locale}.json`), 'utf8'))
     const web = JSON.parse(readFileSync(join(root, 'web', `${locale}.json`), 'utf8'))
     // 标签栏标题独立成片（web/tagsview-titles/）：整本 web 词库被并发编辑覆盖后，
@@ -3338,7 +3359,7 @@ function flushHtmlCachesForManifestReload(reason) {
   try { flightLiveCache.clear() } catch {}
   // flight/i18n 脚本与图片优化缓存也随构建切换清理：旧快照的 flight/i18n 字节若一直留在这些 Map 里，
   // 热重载恢复新快照后会与新字节同时常驻，实测把边缘私有内存从 ~2.4GB 抬到 4.3GB，逼近 V8 堆上限。
-  try { flightI18nAssetCache.clear(); flightI18nCoreByLocale.clear() } catch {}
+  try { flightI18nAssetCache.clear(); flightI18nCoreByLocale.clear(); flightI18nCoreKeys = null } catch {}
   try { imgOptCache.clear() } catch {}
   try { i18nCache.clear() } catch {}
   try { i18nInflight.clear() } catch {}
@@ -3495,7 +3516,7 @@ function syncActiveWebBuild(force = false) {
   staticInflight.clear()
   staticCacheBytes = 0
   // 新构建切流时把旧构建快照派生的 flight/i18n/图片缓存一并释放，避免多代快照字节叠加常驻。
-  try { flightCache.clear(); flightLiveCache.clear(); flightI18nAssetCache.clear(); flightI18nCoreByLocale.clear() } catch {}
+  try { flightCache.clear(); flightLiveCache.clear(); flightI18nAssetCache.clear(); flightI18nCoreByLocale.clear(); flightI18nCoreKeys = null } catch {}
   try { imgOptCache.clear() } catch {}
   try { i18nCache.clear() } catch {}
   edgeManifestFileStamp = edgeManifestStampNow()
