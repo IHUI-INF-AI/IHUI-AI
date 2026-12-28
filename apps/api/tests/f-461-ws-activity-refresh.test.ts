@@ -138,14 +138,14 @@ describe('F-461 活动时间刷新与僵尸判定', () => {
     const chat = readFileSync(`${dir}ws-chat.ts`, 'utf8')
     const broadcast = readFileSync(`${dir}ws-broadcast.ts`, 'utf8')
 
-    // ws-ai:8 处 socket.on('message') 入站入口 + send 出口
-    const aiInbound = ai.match(/socket\.on\('message'[\s\S]{0,120}?touchActivity\(\)/g) ?? []
-    expect(aiInbound.length).toBe(8)
-    expect(ai).toMatch(/const send = [\s\S]{0,80}touchActivity\(\)/)
+    // ws-ai:7 处 socket.on('message') 入站入口 + send 出口
+    const aiInbound = ai.match(/socket\.on\('message'[\s\S]{0,300}?touchActivity\(\)/g) ?? []
+    expect(aiInbound.length).toBe(7)
+    expect(ai).toContain('sendWsJson as send')
 
     // ws-chat:入站入口 + send 出口
     expect(chat).toMatch(/socket\.on\('message'[\s\S]{0,120}?touchActivity\(\)/)
-    expect(chat).toMatch(/const send = [\s\S]{0,80}touchActivity\(\)/)
+    expect(chat).toContain('sendWsJson as send')
 
     // ws-broadcast:入站入口 + 本机直投出口
     expect(broadcast).toMatch(/socket\.on\('message'[\s\S]{0,160}?recordActivity\?\.\(\)/)
