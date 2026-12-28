@@ -111,7 +111,7 @@
   width: calc(var(--spacing-2xs) * 2.5);
   height: calc(var(--spacing-2xs) * 2.5);
   background: var(--color-primary);
-  border-radius: var(--radius-md);
+  border-radius: 50%;
   margin-top: 6rpx;
 }
 

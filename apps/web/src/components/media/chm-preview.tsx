@@ -143,7 +143,7 @@ export function ChmPreview({ src, name, className }: ChmPreviewProps) {
                   type="button"
                   onClick={() => setSelectedPath(topic.path)}
                   className={cn(
-                    'flex flex-col items-start justify-start gap-0.5 rounded px-2 py-1.5 text-left text-label transition-colors',
+                    'flex flex-col items-start justify-start gap-0.5 rounded-md px-2 py-1.5 text-left text-label transition-colors',
                     topic.path === activeTopic?.path
                       ? 'bg-primary/10 font-medium text-primary'
                       : 'text-foreground hover:bg-muted/60',

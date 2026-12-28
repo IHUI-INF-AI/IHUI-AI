@@ -77,7 +77,7 @@ export function RemoteAssistCodeCard({ show, tr }: RemoteAssistCodeCardProps) {
   return (
     <section
       aria-label={tr('assistCodeTitle')}
-      className="flex flex-col gap-2 rounded-xl border border-line-container bg-card p-3 text-body text-black/75 dark:text-white/80"
+      className="flex flex-col gap-2 rounded-lg border border-line-container bg-card p-3 text-body text-black/75 dark:text-white/80"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-baseline gap-2">

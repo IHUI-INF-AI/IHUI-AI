@@ -104,7 +104,7 @@ export function RemoteConnectionStatusBar({
                   variant="outline"
                   size="2xs"
                   onClick={onResumeUpload}
-                  className="gap-0 rounded border-line-container-strong text-[length:inherit] shadow-none hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
+                  className="gap-0 rounded-md border-line-container-strong text-[length:inherit] shadow-none hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
                 >
                   {tr('uploadResume')}
                 </Button>
@@ -113,7 +113,7 @@ export function RemoteConnectionStatusBar({
                   variant="outline"
                   size="2xs"
                   onClick={onPauseUpload}
-                  className="gap-0 rounded border-line-container-strong text-[length:inherit] shadow-none hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
+                  className="gap-0 rounded-md border-line-container-strong text-[length:inherit] shadow-none hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
                 >
                   {tr('uploadPause')}
                 </Button>
@@ -122,7 +122,7 @@ export function RemoteConnectionStatusBar({
                 variant="outline"
                 size="2xs"
                 onClick={onCancelUpload}
-                className="gap-0 rounded border-line-container-strong text-[length:inherit] shadow-none hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
+                className="gap-0 rounded-md border-line-container-strong text-[length:inherit] shadow-none hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
               >
                 {tr('uploadCancel')}
               </Button>
@@ -135,7 +135,7 @@ export function RemoteConnectionStatusBar({
                   variant="outline"
                   size="2xs"
                   onClick={onResumeDownload}
-                  className="gap-0 rounded border-line-container-strong text-[length:inherit] shadow-none hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
+                  className="gap-0 rounded-md border-line-container-strong text-[length:inherit] shadow-none hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
                 >
                   {tr('downloadResume')}
                 </Button>
@@ -144,7 +144,7 @@ export function RemoteConnectionStatusBar({
                   variant="outline"
                   size="2xs"
                   onClick={onPauseDownload}
-                  className="gap-0 rounded border-line-container-strong text-[length:inherit] shadow-none hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
+                  className="gap-0 rounded-md border-line-container-strong text-[length:inherit] shadow-none hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
                 >
                   {tr('downloadPause')}
                 </Button>
@@ -153,7 +153,7 @@ export function RemoteConnectionStatusBar({
                 variant="outline"
                 size="2xs"
                 onClick={onCancelDownload}
-                className="gap-0 rounded border-line-container-strong text-[length:inherit] shadow-none hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
+                className="gap-0 rounded-md border-line-container-strong text-[length:inherit] shadow-none hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
               >
                 {tr('downloadCancel')}
               </Button>

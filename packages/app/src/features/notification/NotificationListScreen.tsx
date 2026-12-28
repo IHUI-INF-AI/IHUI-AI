@@ -14,7 +14,7 @@ import {
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
-  rnRadius,
+  rnRadiusFor,
   rnSpacing,
   rnSpacingFor,
   rnType,
@@ -417,7 +417,7 @@ function createStyles(tk: AppThemeTokens) {
     tlDot: {
       width: rnSpacing['2xs'] * 4.5,
       height: rnSpacing['2xs'] * 4.5,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.full,
       marginLeft: -rnSpacing['xs-loose'],
       backgroundColor: tk.text.medium,
     },

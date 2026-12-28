@@ -174,7 +174,7 @@ export function XpsPreview({ src, name, ext, className }: XpsPreviewProps) {
               <span>跳到</span>
               <NativeSelect
                 aria-label="选择 XPS 页码"
-                className="h-7 rounded border border-line-container bg-background px-1.5 text-label text-foreground"
+                className="h-7 rounded-md border border-line-container bg-background px-1.5 text-label text-foreground"
                 value={page.index}
                 onChange={(event) => setPageIndex(Number(event.target.value) || 0)}
               >
