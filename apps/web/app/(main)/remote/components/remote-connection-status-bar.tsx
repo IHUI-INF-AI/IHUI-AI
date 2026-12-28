@@ -3,7 +3,6 @@
 
 'use client'
 
-import * as React from 'react'
 import type { Phase, QualityKey } from '../remote-shared'
 
 interface RemoteConnectionStatusBarProps {
