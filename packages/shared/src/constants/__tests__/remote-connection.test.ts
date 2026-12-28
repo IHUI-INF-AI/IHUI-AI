@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import {
   REMOTE_CONNECTION_INITIAL_STATE,
   REMOTE_CONNECTION_MAX_DELAY_MS,
+  REMOTE_CONNECT_TIMEOUT_MS,
   REMOTE_INPUT_QUEUE_MAX,
+  REMOTE_PAIR_INVALID_GRACE_MS,
   drainRemoteInput,
   enqueueRemoteInput,
   reduceRemoteConnection,
@@ -60,6 +62,12 @@ describe('remote-connection 共享稳定性契约', () => {
     const reconnected = reduceRemoteConnection(state, { type: 'connect' })
     expect(reconnected.phase).toBe('connecting')
     expect(reconnected.manualClosed).toBe(false)
+  })
+
+  it('握手超时与协助码临时 4003 宽限足以覆盖蓝绿切流窗口', () => {
+    expect(REMOTE_CONNECT_TIMEOUT_MS).toBeGreaterThanOrEqual(8000)
+    expect(REMOTE_CONNECT_TIMEOUT_MS).toBeLessThanOrEqual(15000)
+    expect(REMOTE_PAIR_INVALID_GRACE_MS).toBeGreaterThanOrEqual(60000)
   })
 
   it('有界输入队列超限丢最旧项，drain 按序取出并清空', () => {

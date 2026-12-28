@@ -12,6 +12,10 @@ export const REMOTE_CONNECTION_JITTER_RATIO = 0.2
 export const REMOTE_CONNECTION_STABLE_RESET_MS = 10_000
 export const REMOTE_PING_INTERVAL_MS = 2000
 export const REMOTE_PING_TIMEOUT_MS = 6000
+/** 单次 WebSocket 握手最长等待：反代/边缘卡住时不能永远停在“连接中”。 */
+export const REMOTE_CONNECT_TIMEOUT_MS = 10_000
+/** 协助码临时 4003 的宽限：被控端/API 切流重连登记同码期间必须允许自动重试。 */
+export const REMOTE_PAIR_INVALID_GRACE_MS = 60_000
 export const REMOTE_P2P_DISCONNECT_GRACE_MS = 2000
 export const REMOTE_INPUT_QUEUE_MAX = 200
 

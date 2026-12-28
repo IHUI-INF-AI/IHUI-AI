@@ -40,4 +40,15 @@ describe('Web 远程连接稳定性接线锁', () => {
     expect(page).not.toContain("setMessage(tr('frozenPair'))")
     expect(page).toContain('void connectRef.current(targetDeviceIdRef.current || undefined)')
   })
+
+  it('连接握手超时、首次 4003 宽限与可见冻屏自愈都有接线锁', () => {
+    const hook = read('use-remote-connection.ts')
+    const page = read('page.tsx')
+    expect(hook).toContain('REMOTE_CONNECT_TIMEOUT_MS')
+    expect(hook).toContain('REMOTE_PAIR_INVALID_GRACE_MS')
+    expect(hook).toContain('pairInvalidSinceRef.current')
+    expect(hook).toContain('Math.max(lastPongAtRef.current, lastFrameAtRef.current)')
+    expect(page).toContain("document.visibilityState !== 'hidden'")
+    expect(page).not.toContain('pongSilent > 8000')
+  })
 })
