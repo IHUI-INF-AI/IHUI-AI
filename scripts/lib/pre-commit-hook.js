@@ -2450,6 +2450,32 @@ if (!TOOL_ONLY && process.env.HUSKY_SKIP_MONEY_NUMBER_SINGLE_SOURCE !== '1') {
   )
 }
 
+// 🛑 生产客户端不可触碰守门(2026-12-29 李总定规,blocking,AGENTS.md §0e)
+// 严禁仓库内脚本/自动化对李总正在用的「智汇AI」正式版(ihui-app.exe)做启停/置前台/改写数据;
+// 验收/调试一律走开发端独立实例(tauri.dev.json 的 com.ihui.desktop.dev)。
+// 判据单源 scripts/check-prod-client-untouched.mjs;应急跳过须在提交信息写定向说明。
+if (!TOOL_ONLY && process.env.HUSKY_SKIP_PROD_CLIENT_UNTOUCHED !== '1') {
+  if (
+    !run(
+      '🛑 生产客户端不可触碰守门(禁对安装版 ihui-app.exe 启停/改写数据,2026-12-29 立)...',
+      'node scripts/check-prod-client-untouched.mjs',
+    )
+  ) {
+    console.error('❌ 生产客户端不可触碰守门失败,提交已阻止')
+    console.error(
+      '   改法:验收/调试走开发端独立实例(pnpm dev:desktop:saas → com.ihui.desktop.dev,或本仓 target 内自建产物),不要碰安装版 ihui-app.exe 与 %LOCALAPPDATA%\\com.ihui.desktop',
+    )
+    console.error(
+      '   紧急跳过: HUSKY_SKIP_PROD_CLIENT_UNTOUCHED=1 git commit ...(提交信息写定向说明)',
+    )
+    process.exit(1)
+  }
+} else {
+  console.log(
+    `⏭  生产客户端不可触碰守门(${skipCause('HUSKY_SKIP_PROD_CLIENT_UNTOUCHED')}, 跳过)`,
+  )
+}
+
 // 🛡️ button 文字换行守门(2026-07-28 立,warn-only 起步,1 周后评估升级 strict)
 // 背景:小高度 button(h-4~h-8)+ 极小字号(text-xs / text-[10px])+ 中文 label 时,
 //      若缺 shrink-0 / whitespace-nowrap,在 flex 父容器窄空间下会被压缩/换行,
