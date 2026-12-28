@@ -32,7 +32,7 @@ import {
   type ConversationImportParseResult,
   type ConversationImportSource,
 } from '@ihui/api-client'
-import { Button, Card, CardContent, Checkbox } from '@ihui/ui-react'
+import { Button, Card, CardContent, Checkbox, Input } from '@ihui/ui-react'
 import { useI18n } from '../../../src/i18n'
 import { openInWeb as openItemInWeb } from '../../../lib/open-in-web'
 import {
@@ -286,12 +286,12 @@ export default function ConversationImportPage() {
               <span className="text-xs text-muted-foreground">
                 {t('conversationImport.chooseFile')}
               </span>
-              <input
+              <Input
                 type="file"
                 data-testid="import-file-input"
                 accept={activeSource?.accept}
                 onChange={(e) => onFileChange(e.target.files?.[0] ?? null)}
-                className="text-size-caption max-w-full"
+                className="h-auto w-auto max-w-full rounded-none border-0 bg-transparent p-0 text-size-caption shadow-none file:text-size-caption"
               />
             </label>
             {file && (
