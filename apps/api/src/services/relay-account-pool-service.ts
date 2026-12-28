@@ -1065,12 +1065,18 @@ export async function importAccounts(
       }
       seenInBatch.add(uid)
 
-      // 到期时刻:平台映射优先 → JWT exp → 显式 expiresAt(归一化已折成 ISO;
-      // 非 JWT 平台或 claims 无 exp 时不至于留 NULL 让临期刷新失明)
+      // 到期时刻:平台映射 / JWT exp / 显式 expiresAt 三者取最早(保守,绝不虚报有效期)。
+      // 显式 expiresAt 常来自跨环境同步快照的 core.tokenExpiresAt(上游 401 拒收后已收敛到失败时刻),
+      // 若无条件让 JWT exp 胜出,快照来回导入会把已收敛的到期列复活回未来时刻 ⇒ 账永不收敛、2 分钟互推。
+      const expiryCandidates = [
+        mapped ? mapped.expiresAt : null,
+        extractTokenExpiry(token),
+        parseFlexibleExpiry(acc.expiresAt),
+      ].filter((d): d is Date => d instanceof Date && !Number.isNaN(d.getTime()))
       const tokenExpiresAt =
-        (mapped ? mapped.expiresAt : null) ??
-        extractTokenExpiry(token) ??
-        parseFlexibleExpiry(acc.expiresAt)
+        expiryCandidates.length > 0
+          ? new Date(Math.min(...expiryCandidates.map((d) => d.getTime())))
+          : null
       const now = new Date()
       const expired = tokenExpiresAt !== null && tokenExpiresAt <= now
 
