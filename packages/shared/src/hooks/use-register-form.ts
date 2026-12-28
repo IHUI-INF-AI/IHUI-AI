@@ -69,6 +69,12 @@ export interface SendCodeApiResult {
   error?: string
 }
 
+/** 发送验证码结果(供调用方决定是否启动倒计时与展示失败原因) */
+export interface SendCodeOutcome {
+  success: boolean
+  error?: string
+}
+
 interface UseRegisterFormOptions {
   /** 注册类型:account(账号)/ email(邮箱)/ phone(手机) */
   type: RegisterType
@@ -130,7 +136,7 @@ interface UseRegisterFormReturn {
   countdown: number
   /** 操作函数 */
   register: () => Promise<void>
-  sendCode: () => Promise<void>
+  sendCode: () => Promise<SendCodeOutcome>
   /** 是否禁用提交按钮 */
   disabled: boolean
   /** 是否禁用发送验证码按钮(countdown > 0 或 sendingCode) */
@@ -301,17 +307,20 @@ export function useRegisterForm(options: UseRegisterFormOptions): UseRegisterFor
     }
   }, [validate, registerApi, values, enableAutoLogin, onRegisterSuccess, onSuccess])
 
-  const sendCode = useCallback(async () => {
-    if (!sendCodeApi || countdown > 0 || sendingCode) return
+  const sendCode = useCallback(async (): Promise<SendCodeOutcome> => {
+    if (!sendCodeApi || countdown > 0 || sendingCode) return { success: false }
 
-    // 发送前校验对应字段
+    // 发送前校验对应字段(account + 验证码的注册形态实际以手机号为账号)
     if (type === 'email' && !emailRegex.test(values.email)) {
       setError('auth.invalidEmail')
-      return
+      return { success: false, error: 'auth.invalidEmail' }
     }
-    if (type === 'phone' && !phoneRegex.test(values.phone.trim())) {
-      setError('auth.invalidPhone')
-      return
+    if (type === 'phone' || (type === 'account' && enableCode)) {
+      const phoneValue = type === 'phone' ? values.phone : values.account
+      if (!phoneRegex.test(phoneValue.trim())) {
+        setError('auth.invalidPhone')
+        return { success: false, error: 'auth.invalidPhone' }
+      }
     }
 
     setError(null)
@@ -321,15 +330,18 @@ export function useRegisterForm(options: UseRegisterFormOptions): UseRegisterFor
       if (result.success) {
         setInfo('auth.codeSent')
         startCountdown()
-      } else {
-        setError(result.error ?? 'auth.sendCodeFailed')
+        return { success: true }
       }
+      const failure = result.error ?? 'register.sendCodeFailed'
+      setError(failure)
+      return { success: false, error: failure }
     } catch {
-      setError('auth.sendCodeFailed')
+      setError('register.sendCodeFailed')
+      return { success: false, error: 'register.sendCodeFailed' }
     } finally {
       setSendingCode(false)
     }
-  }, [sendCodeApi, countdown, sendingCode, type, values, phoneRegex, emailRegex, startCountdown])
+  }, [sendCodeApi, countdown, sendingCode, type, enableCode, values, phoneRegex, emailRegex, startCountdown])
 
   return {
     values,

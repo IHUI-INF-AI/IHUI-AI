@@ -31,8 +31,8 @@ interface RegisterCodeOptions {
   code?: string
   /** 验证码变更回调(受控) */
   onCodeChange?: (text: string) => void
-  /** 发送验证码回调(发送成功后组件启动 60s 倒计时) */
-  onSendCode?: () => Promise<void>
+  /** 发送验证码回调(返回 false 表示失败,不启动倒计时;无返回值按旧契约视为成功) */
+  onSendCode?: () => Promise<boolean | void>
   /** 发送倒计时秒数(受控;未注入时组件内部维护) */
   countdown?: number
   /** 发送中标志(受控) */
@@ -105,7 +105,8 @@ export function RegisterScreen({
     setCodeSendError('')
     setSendingState(true)
     try {
-      await onSendCode()
+      const ok = await onSendCode()
+      if (ok === false) return
       if (countdownProp === undefined) setCountdownState(60)
     } catch {
       setCodeSendError(t('register.sendCodeFailed'))

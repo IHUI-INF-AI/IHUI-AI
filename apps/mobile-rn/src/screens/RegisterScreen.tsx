@@ -51,6 +51,8 @@ export function RegisterScreen() {
   const [toastVisible, setToastVisible] = useState(false)
   const [toastType, setToastType] = useState<FloatBoxType>('info')
   const [toastMessage, setToastMessage] = useState('')
+  // 发码失败原因固定显示在页面顶部 ErrorToast，避免只落在屏幕下方被键盘遮挡
+  const [codeSendError, setCodeSendError] = useState('')
 
   const showToast = useCallback((type: FloatBoxType, message: string): void => {
     setToastType(type)
@@ -113,10 +115,10 @@ export function RegisterScreen() {
     },
   })
 
-  // hook 的 error 为 i18n key(auth.*)时走 t() 翻译,后端错误消息原样透传
+  // hook 的 error 为 i18n key(auth.* / register.*)时走 t() 翻译,后端错误消息原样透传
   const translateError = (err: string | null): string => {
     if (!err) return ''
-    if (err.startsWith('auth.')) return t(err)
+    if (err.startsWith('auth.') || err.startsWith('register.')) return t(err)
     return err
   }
 
@@ -142,13 +144,32 @@ export function RegisterScreen() {
         confirmPassword={form.values.confirmPassword}
         code={form.values.code}
         loading={form.submitting}
-        error={translateError(form.error)}
-        onAccountChange={form.setAccount}
+        error={codeSendError ? '' : translateError(form.error)}
+        onAccountChange={(value) => {
+          setCodeSendError('')
+          form.setAccount(value)
+          if (form.error) form.clearError()
+        }}
         onPasswordChange={form.setPassword}
         onConfirmPasswordChange={form.setConfirmPassword}
         onCodeChange={form.setCode}
-        onSendCode={form.sendCode}
-        onRegister={form.register}
+        countdown={form.countdown}
+        sendingCode={form.sendingCode}
+        codeSendError={codeSendError}
+        onSendCode={async () => {
+          setCodeSendError('')
+          const result = await form.sendCode()
+          if (!result.success) {
+            setCodeSendError(translateError(result.error ?? 'register.sendCodeFailed'))
+            return false
+          }
+          showToast('success', t('auth.codeSent'))
+          return true
+        }}
+        onRegister={async () => {
+          setCodeSendError('')
+          await form.register()
+        }}
         onBack={() => navigation.goBack()}
         colorScheme={resolvedTheme}
         enableAgreement

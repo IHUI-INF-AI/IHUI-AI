@@ -26,9 +26,10 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createElement, useState, type ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, render } from '@testing-library/react'
+import { fireEvent, render, waitFor } from '@testing-library/react'
 
 import { RegisterScreen } from '../src/features/register/RegisterScreen'
+import { subscribeHostToast } from '@ihui/shared/utils/host-toast'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const SCREEN_SRC = join(HERE, '../src/features/register/RegisterScreen.tsx')
@@ -257,6 +258,55 @@ describe('对齐端口 ④:词典逐键查实(裸键名不得上屏)', () => {
     ]
     expect(en.join('')).not.toMatch(/[\u3400-\u4dbf\u4e00-\u9fff\u3040-\u30ff]/)
     expect(ko.join('')).not.toMatch(/[\u3400-\u4dbf\u4e00-\u9fff]/)
+  })
+})
+
+describe('注册发码结果契约:失败不启动倒计时,并给出可见反馈', () => {
+  const clickSendCode = (container: HTMLElement) => {
+    const btn = Array.from(container.querySelectorAll('[role="button"]')).find((el) =>
+      (el.textContent ?? '').includes(MARKED('register.sendCode')),
+    )
+    expect(btn).toBeTruthy()
+    fireEvent.click(btn!)
+  }
+
+  it('onSendCode 返回 false 时不启动倒计时,按钮保持"发送验证码"', async () => {
+    const onSendCode = vi.fn(async () => false)
+    const r = renderScreen({ onSendCode })
+    clickSendCode(r.container)
+    await waitFor(() => expect(onSendCode).toHaveBeenCalledTimes(1))
+    await waitFor(() => {
+      const text = r.container.textContent ?? ''
+      expect(text).toContain(MARKED('register.sendCode'))
+      expect(text).not.toContain(MARKED('register.resendIn'))
+    })
+  })
+
+  it('onSendCode 抛出异常时通过全局顶部提示展示失败原因,不启动倒计时', async () => {
+    const seen: string[] = []
+    const unsubscribe = subscribeHostToast((message) => {
+      seen.push(message)
+    })
+    const onSendCode = vi.fn(async () => {
+      throw new Error('network')
+    })
+    const r = renderScreen({ onSendCode })
+    clickSendCode(r.container)
+    await waitFor(() => {
+      expect(seen).toContain(MARKED('register.sendCodeFailed'))
+      expect(r.container.textContent ?? '').not.toContain(MARKED('register.resendIn'))
+    })
+    unsubscribe()
+  })
+
+  it('onSendCode 返回 true 才启动内部 60s 倒计时', async () => {
+    const onSendCode = vi.fn(async () => true)
+    const r = renderScreen({ onSendCode })
+    clickSendCode(r.container)
+    await waitFor(() => expect(onSendCode).toHaveBeenCalledTimes(1))
+    await waitFor(() => {
+      expect(r.container.textContent ?? '').toContain(MARKED('register.resendIn'))
+    })
   })
 })
 
