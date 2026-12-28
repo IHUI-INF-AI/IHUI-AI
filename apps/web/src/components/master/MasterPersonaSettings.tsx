@@ -25,9 +25,11 @@ import { MasterButton } from './master-button'
 import { MASTER_FOCUS_RING } from './master-form-fields'
 import { MasterInlineNotice } from './master-inline-notice'
 import {
+  EMPTY_MASTER_TIER_MODEL_MAP,
   MODEL_TIER_OPTIONS,
   normalizeModelTier,
   type MasterModelTier,
+  type MasterTierModelMap,
 } from './master-persona-options'
 
 type MasterStyle = 'brief' | 'detailed'
@@ -42,6 +44,8 @@ export interface MasterPersonaValue {
    * 它不进提示词：只决定「这次用哪条腿」，改的是一次调用的参数，不是说话方式。
    */
   modelTier: MasterModelTier | null
+  /** 各档位单独指定的模型；null = 跟随部署默认。 */
+  modelTierModels?: MasterTierModelMap
 }
 
 interface MasterPersonaSettingsProps {
@@ -56,6 +60,7 @@ const EMPTY_PERSONA: MasterPersonaValue = {
   proactivity: null,
   preferredName: null,
   modelTier: null,
+  modelTierModels: { ...EMPTY_MASTER_TIER_MODEL_MAP },
 }
 
 const STYLE_OPTIONS = [

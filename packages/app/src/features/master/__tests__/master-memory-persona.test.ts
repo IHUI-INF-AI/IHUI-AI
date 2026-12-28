@@ -77,12 +77,14 @@ describe('pickPersona', () => {
         proactivity: 'passive',
         preferredName: '李总',
         modelTier: 'strong',
+        modelTierModels: { auto: 'vendor/auto', fast: 'vendor/fast', strong: 'vendor/strong' },
       }),
     ).toEqual({
       style: 'brief',
       proactivity: 'passive',
       preferredName: '李总',
       modelTier: 'strong',
+      modelTierModels: { auto: 'vendor/auto', fast: 'vendor/fast', strong: 'vendor/strong' },
     })
   })
 
@@ -92,12 +94,14 @@ describe('pickPersona', () => {
       proactivity: 'always' as never,
       preferredName: '   ',
       modelTier: 'turbo' as never,
+      modelTierModels: { fast: 'vendor/bad\nmodel' },
     })
     expect(value).toEqual({
       style: null,
       proactivity: null,
       preferredName: null,
       modelTier: null,
+      modelTierModels: { auto: null, fast: null, strong: null },
     })
   })
 
@@ -107,6 +111,7 @@ describe('pickPersona', () => {
       proactivity: null,
       preferredName: null,
       modelTier: null,
+      modelTierModels: { auto: null, fast: null, strong: null },
     })
   })
 })

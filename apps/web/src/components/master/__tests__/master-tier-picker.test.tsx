@@ -33,8 +33,23 @@ import { useAuthStore } from '@/stores/auth'
  * 并广播给同页其它持有 useMasterPersona 的组件。
  */
 
-const store = { modelTier: 'fast' as 'auto' | 'fast' | 'strong' | null }
+const store = {
+  modelTier: 'fast' as 'auto' | 'fast' | 'strong' | null,
+  modelTierModels: { auto: null, fast: null, strong: null } as Record<string, string | null>,
+}
 const calls: Array<{ url: string; method?: string; body?: string }> = []
+
+const MODEL_CATALOG = [
+  {
+    id: 'vendor/strong-model',
+    name: '强档专用模型',
+    provider: 'vendor',
+    channel: 'platform',
+    category: 'chat',
+    model_tier: 'latest',
+    points_multiplier: 0,
+  },
+]
 
 function envelope(payload: unknown): Response {
   const body = JSON.stringify(payload)
@@ -51,14 +66,23 @@ beforeEach(() => {
   // useMasterPersona 的取数受登录守卫约束：未登录不发请求，档位会一直停在默认「自动档」。
   useAuthStore.setState({ isAuthenticated: true })
   store.modelTier = 'fast'
+  store.modelTierModels = { auto: null, fast: null, strong: null }
   calls.length = 0
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string, init?: RequestInit) => {
       calls.push({ url: String(url), method: init?.method, body: init?.body as string | undefined })
+      if (String(url).includes('/api/chat/models')) {
+        return Promise.resolve(
+          envelope({ code: 0, message: 'ok', data: { models: MODEL_CATALOG, unavailable: [] } }),
+        )
+      }
       if (init?.method === 'PUT') {
         const body = JSON.parse(String(init.body)) as Record<string, unknown>
         store.modelTier = (body.modelTier as 'auto' | 'fast' | 'strong' | null) ?? null
+        if (body.modelTierModels && typeof body.modelTierModels === 'object') {
+          store.modelTierModels = body.modelTierModels as Record<string, string | null>
+        }
       }
       return Promise.resolve(
         envelope({
@@ -69,6 +93,7 @@ beforeEach(() => {
             proactivity: null,
             preferredName: null,
             modelTier: store.modelTier,
+            modelTierModels: store.modelTierModels,
           },
         }),
       )
@@ -135,6 +160,32 @@ describe('MasterTierPicker', () => {
       )
       expect(JSON.parse(String(put?.body ?? '{}'))).toMatchObject({ modelTier: null })
     })
+  })
+
+  it('每个档位可从统一模型目录单独指定模型并保存', async () => {
+    render(<MasterTierPicker />)
+    const trigger = await screen.findByTestId('master-tier-picker-trigger')
+    await waitFor(() => expect(trigger.getAttribute('aria-label')).toContain('快档'))
+
+    fireEvent.click(trigger)
+    fireEvent.click(screen.getByRole('button', { name: '选择强档模型' }))
+    fireEvent.change(await screen.findByPlaceholderText('搜索模型'), {
+      target: { value: '强档专用' },
+    })
+    fireEvent.click(await screen.findByRole('option', { name: /强档专用模型/ }))
+
+    await waitFor(() => {
+      const put = calls.find(
+        (call) => call.url.endsWith('/api/master/profile') && call.method === 'PUT',
+      )
+      expect(JSON.parse(String(put?.body ?? '{}'))).toMatchObject({
+        modelTier: 'fast',
+        modelTierModels: { strong: 'vendor/strong-model' },
+      })
+    })
+    await waitFor(() =>
+      expect(screen.getByText('模型：强档专用模型')).toBeTruthy(),
+    )
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

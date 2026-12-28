@@ -127,6 +127,46 @@ def test_current_tier_scope_is_reset(monkeypatch: pytest.MonkeyPatch) -> None:
     assert tier_mod.current_tier() == "auto"
 
 
+def test_user_tier_models_override_default_legs(monkeypatch: pytest.MonkeyPatch) -> None:
+    """用户给档位单独指定模型时优先用它，未指定才回原部署默认腿。"""
+    monkeypatch.setattr(settings, "litellm_model", "meta/strong-default", raising=False)
+    monkeypatch.setattr(settings, "master_fast_model", "", raising=False)
+    monkeypatch.setattr(settings, "litellm_fallback_model", "meta/fast-default", raising=False)
+    models = {
+        "auto": "meta/auto-chosen",
+        "fast": "meta/fast-chosen",
+        "strong": "meta/strong-chosen",
+    }
+    assert tier_mod.resolve_master_model("auto", env_model="meta/env", tier_models=models) == "meta/auto-chosen"
+    assert tier_mod.resolve_master_model("fast", env_model="meta/env", tier_models=models) == "meta/fast-chosen"
+    assert tier_mod.resolve_master_model("strong", env_model="meta/env", tier_models=models) == "meta/strong-chosen"
+    assert tier_mod.resolve_master_model("strong", env_model="meta/env", tier_models={}) == "meta/strong-default"
+
+
+def test_retired_user_tier_model_falls_back(monkeypatch: pytest.MonkeyPatch) -> None:
+    """退役厂商的模型即使被用户写进档位也不许回到主链。"""
+    monkeypatch.setattr(settings, "litellm_model", "meta/strong-default", raising=False)
+    out = tier_mod.resolve_master_model(
+        "strong",
+        env_model="meta/env",
+        tier_models={"strong": "stepfun/old-model"},
+    )
+    assert out == "meta/strong-default"
+
+
+def test_agent_inherits_user_tier_model_and_resets(monkeypatch: pytest.MonkeyPatch) -> None:
+    """子智能体继承当前档位自定义模型；离开上下文后恢复自己的稳定池。"""
+    monkeypatch.setattr(settings, "master_fast_model", "", raising=False)
+    monkeypatch.setattr(settings, "litellm_fallback_model", "", raising=False)
+    monkeypatch.setattr(tier_mod, "default_chat_model_for", lambda _key: "pool/model")
+    token = tier_mod.set_current_tier("fast", {"fast": "meta/user-fast"})
+    try:
+        assert tier_mod.agent_model_for_tier("fast", "sid:agent") == "meta/user-fast"
+    finally:
+        tier_mod.reset_current_tier(token)
+    assert tier_mod.agent_model_for_tier("fast", "sid:agent") == "pool/model"
+
+
 def test_missing_env_uses_stable_default_master_model(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
