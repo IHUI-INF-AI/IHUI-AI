@@ -33,11 +33,8 @@ import { HighlightedLine, HunkBar } from './ai-revision-panel-parts'
 /**
  * AI 修订稿面板(2026-11-28 立,统一查看器里的「AI 修订」)。
  *
- * button-exempt-file: 本文件是**紫色语义域**（AI 修订专属视觉身份）——
- *   预设 chip 用 `bg-violet-50/60`（浅底色，无描边）、导出按钮用 `bg-violet-600`、
- *   保存按钮用 `text-violet-700`，三处都带 `dark:` 对应暗档。
- *   通用 Button 的 primary/outline 是主站品牌档，迁入会把「AI 修订」染成主站主色，
- *   丢掉这个功能自己的识别色。复核期限 @2027-06-30。
+ * 本文件属于 AI 修订紫色语义域（用 brand-ai 令牌承载）：预设 chip、保存/导出等按钮
+ * 全部收编到共享 Button（brand-ai / bare + auto），紫色识别色与紧凑几何按原样保留。
  *
  * 产品语义不是“再生成一段文字”,而是把 AI 的修订变成**可签署的动作**:
  *  - 左原文 / 右修订稿双栏对齐,改动逐 hunk 高亮;
@@ -520,15 +517,17 @@ export function AiRevisionPanel({
             { key: 'concise', text: t('revisePresetConcise') },
             { key: 'evidence', text: t('revisePresetEvidence') },
           ].map((preset) => (
-            <button
+            <Button
               key={preset.key}
+              variant="bare"
+              size="auto"
               type="button"
               disabled={running}
               onClick={() => setInstruction(preset.text)}
               className="rounded-md bg-violet-50/60 px-2 py-0.5 text-size-caption text-violet-700 transition-colors hover:bg-violet-100 disabled:opacity-40 dark:bg-violet-950/30 dark:text-violet-300"
             >
               {preset.text.length > 18 ? `${preset.text.slice(0, 18)}…` : preset.text}
-            </button>
+            </Button>
           ))}
         </div>
 
@@ -854,11 +853,13 @@ export function AiRevisionPanel({
               </Button>
             ) : null}
             {totalHunks > 0 ? (
-              <button
+              <Button
+                variant="bare"
+                size="auto"
                 type="button"
                 onClick={() => void startSave()}
                 disabled={accepted.size === 0 || saving || exporting}
-                className="ml-auto inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-size-caption font-medium text-violet-700 hover:bg-violet-50 disabled:opacity-50 dark:text-violet-300 dark:hover:bg-violet-950/40"
+                className="ml-auto rounded-md px-3 py-1.5 text-size-caption font-medium text-violet-700 hover:bg-violet-50 disabled:opacity-50 dark:text-violet-300 dark:hover:bg-violet-950/40 [&_svg]:size-3"
               >
                 {saving ? (
                   <Loading iconOnly size="md" className="h-3 w-3" />
@@ -866,14 +867,16 @@ export function AiRevisionPanel({
                   <Save className="h-3 w-3" />
                 )}
                 {saving ? t('reviseSavingToDocs') : t('reviseSaveToDocs')}
-              </button>
+              </Button>
             ) : null}
-            <button
+            <Button
+              variant="brand-ai"
+              size="auto"
               type="button"
               onClick={() => void exportFile()}
               disabled={accepted.size === 0 || exporting || saving}
               className={cn(
-                'inline-flex items-center gap-1.5 rounded-md bg-violet-600 px-3 py-1.5 text-size-caption font-medium text-white hover:bg-violet-700 disabled:opacity-50',
+                'gap-1.5 rounded-md px-3 py-1.5 text-size-caption font-medium shadow-none hover:bg-violet-700 disabled:opacity-50 [&_svg]:size-3',
                 totalHunks === 0 && 'ml-auto',
               )}
             >
@@ -883,7 +886,7 @@ export function AiRevisionPanel({
                 <Download className="h-3 w-3" />
               )}
               {exporting ? t('reviseExporting') : t('reviseExport')}
-            </button>
+            </Button>
           </footer>
           {pickerOpen ? (
             <div

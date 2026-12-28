@@ -4,16 +4,14 @@
 
 'use client'
 
+import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { type InlineSegments } from '@/lib/document-revision'
 import type { DiffHunk } from '@/lib/hunk-diff'
 
 /**
- * button-exempt-file: 本文件是**紫色语义域**（AI 修订专属视觉身份）——
- *   预设 chip 用 `bg-violet-50/60`（浅底色，无描边）、导出按钮用 `bg-violet-600`、
- *   保存按钮用 `text-violet-700`，三处都带 `dark:` 对应暗档。
- *   通用 Button 的 primary/outline 是主站品牌档，迁入会把「AI 修订」染成主站主色，
- *   丢掉这个功能自己的识别色。复核期限 @2027-06-30。
+ * 本文件属于 AI 修订紫色语义域（用 brand-ai 令牌承载）：接受/驳回按钮全部走共享 Button
+ * 的 bare + auto，紧凑行高、内边距与接受/驳回语义态由 className 保留。
  */
 
 interface HighlightedLineProps {
@@ -93,32 +91,36 @@ export function HunkBar({
         <span className="text-rose-600 dark:text-rose-400">−{hunk.removed}</span>
       </span>
       <span className="flex items-center gap-1">
-        <button
+        <Button
+          variant="bare"
+          size="auto"
           type="button"
           aria-pressed={accepted}
           onClick={onAccept}
           className={cn(
-            'rounded-md border border-line-container px-2 py-0.5 transition-colors',
+            'whitespace-nowrap rounded-md border border-line-container px-2 py-0.5',
             accepted
               ? 'bg-emerald-600 text-white'
               : 'border-line-container bg-background text-muted-foreground',
           )}
         >
           {acceptLabel}
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="bare"
+          size="auto"
           type="button"
           aria-pressed={!accepted}
           onClick={onReject}
           className={cn(
-            'rounded-md border border-line-container px-2 py-0.5 transition-colors',
+            'whitespace-nowrap rounded-md border border-line-container px-2 py-0.5',
             !accepted
               ? 'border-line-danger bg-rose-600 text-white'
               : 'border-line-container bg-background text-muted-foreground hover:border-line-danger',
           )}
         >
           {rejectLabel}
-        </button>
+        </Button>
       </span>
     </div>
   )

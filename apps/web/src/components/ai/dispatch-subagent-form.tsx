@@ -36,13 +36,8 @@ import type { DispatchPreset, DagNodeInput, DagEdgeInput } from './dispatch-suba
 import { Field } from './dispatch-subagent-field'
 import { createClientId } from '@/lib/client-id'
 
-// button-exempt-file: 本文件两类按钮都不适合迁 Button 档位体系——
-//   ① 优先级/最大次数选择器（3 处）：外观由数据驱动的 `o.color`、`emerald-500` 运行时拼接，
-//      静态基座表达不了「每一档一个语义色」；
-//   ② DAG 节点移除、角色列表的「手动新建/编辑/删除」（4 处）：都是 `px-1.5 py-0.5 text-size-badge`
-//      的 18-20px 微徽章，通用 Button 最小档 xs 是 28px，迁入会把密集列表行撑高 8-10px 并错行。
-//   若要统一这两类，得先立「微徽章档」和「语义色枚举档」，属设计体系决策，不是代码整洁度能推的。
-//   复核期限 @2027-06-30。
+// 本文件按钮全部收编到共享 Button：优先级选择器与 DAG 密集行内微徽章走 bare + auto，
+// 几何（紧凑行高/内边距/字号）与数据驱动的语义色由 className 按原样保留。
 
 // ===========================================================================
 // Tab 1: 派发表单(原有功能)
@@ -275,19 +270,21 @@ export function DispatchForm({
       <Field label={t('fields.priority')}>
         <div className="flex gap-1">
           {PRIORITY_OPTIONS.map((o) => (
-            <button
+            <Button
               key={o.value}
+              variant="bare"
+              size="auto"
               type="button"
               onClick={() => setPriority(o.value)}
               className={
-                'flex-1 rounded-md border border-line-container px-2 py-1 text-size-caption font-medium transition-colors ' +
+                'flex-1 whitespace-nowrap rounded-md border border-line-container px-2 py-1 text-size-caption font-medium ' +
                 (priority === o.value
                   ? `border-line-container-strong ${o.color}`
                   : 'border-line-container bg-background text-muted-foreground hover:bg-muted')
               }
             >
               {t(o.labelKey)}
-            </button>
+            </Button>
           ))}
         </div>
       </Field>

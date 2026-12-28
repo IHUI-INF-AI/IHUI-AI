@@ -32,13 +32,8 @@ import type {
 } from './dispatch-subagent-types'
 import { Field } from './dispatch-subagent-field'
 
-// button-exempt-file: 本文件两类按钮都不适合迁 Button 档位体系——
-//   ① 优先级/最大次数选择器（3 处）：外观由数据驱动的 `o.color`、`emerald-500` 运行时拼接，
-//      静态基座表达不了「每一档一个语义色」；
-//   ② DAG 节点移除、角色列表的「手动新建/编辑/删除」（4 处）：都是 `px-1.5 py-0.5 text-size-badge`
-//      的 18-20px 微徽章，通用 Button 最小档 xs 是 28px，迁入会把密集列表行撑高 8-10px 并错行。
-//   若要统一这两类，得先立「微徽章档」和「语义色枚举档」，属设计体系决策，不是代码整洁度能推的。
-//   复核期限 @2027-06-30。
+// 本文件按钮全部收编到共享 Button：角色列表的新建/编辑/删除微徽章走 bare + auto，
+// 几何（紧凑行高/内边距/字号）与语义字色由 className 按原样保留。
 
 // ===========================================================================
 // Tab 2: 智能规划(LLM 推荐编排)
@@ -317,16 +312,18 @@ export function CustomRolesPanel() {
         <span className="text-size-caption font-medium text-foreground">
           {t('customRolesCount', { n: roles.length })}
         </span>
-        <button
+        <Button
+          variant="bare"
+          size="auto"
           type="button"
           onClick={() => {
             setEditingRole(null)
             setShowForm(true)
           }}
-          className="rounded-md border border-line-container bg-background px-1.5 py-0.5 text-size-badge text-foreground hover:bg-muted"
+          className="whitespace-nowrap rounded-md border border-line-container bg-background px-1.5 py-0.5 text-size-badge text-foreground hover:bg-muted"
         >
           {t('manualCreate')}
-        </button>
+        </Button>
       </div>
       {loading ? (
         <div className="py-4 text-center text-size-caption text-muted-foreground">
@@ -348,23 +345,27 @@ export function CustomRolesPanel() {
                   </code>
                 </div>
                 <div className="flex gap-1">
-                  <button
+                  <Button
+                    variant="bare"
+                    size="auto"
                     type="button"
                     onClick={() => {
                       setEditingRole(role)
                       setShowForm(true)
                     }}
-                    className="rounded-md border border-line-container bg-background px-1.5 py-0.5 text-size-badge text-foreground hover:bg-muted"
+                    className="whitespace-nowrap rounded-md border border-line-container bg-background px-1.5 py-0.5 text-size-badge text-foreground hover:bg-muted"
                   >
                     {t('edit')}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="bare"
+                    size="auto"
                     type="button"
                     onClick={() => handleDelete(role.id)}
-                    className="rounded-md border border-line-container bg-background px-1.5 py-0.5 text-size-badge text-red-500 hover:bg-red-500/10"
+                    className="whitespace-nowrap rounded-md border border-line-container bg-background px-1.5 py-0.5 text-size-badge text-red-500 hover:bg-red-500/10"
                   >
                     {tcommon('delete')}
-                  </button>
+                  </Button>
                 </div>
               </div>
               <div className="mt-1 line-clamp-2 text-size-caption text-muted-foreground">

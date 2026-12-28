@@ -3,37 +3,56 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 // AppSpec 标准区块渲染器：结构化组件 + 数据闭环（表单/列表/详情/表格/图表/统计）。
-// button-exempt-file: 生成应用皮肤域——按钮底色/描边/圆角全部取运行时注入的 --gen-primary/--gen-border/--gen-radius，每个生成应用自带品牌色与圆角，宿主主站令牌不适用；另有 rounded-full 选择胶囊与 emerald/rose 审核徽章属语义色。迁移需先立「生成应用品牌色基座」。 @2027-06-30
+// 生成应用皮肤域：按钮统一走共享 Button 的 bare + auto，品牌色/圆角由运行时 --gen-* 变量经 className 提供。
 
 'use client'
 
-;
-
 import { ExternalLink } from '@/components/icons/lucide-safe'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
-import * as React from 'react';
+import * as React from 'react'
 
-import { useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation'
 
-import { ArrowRight, CalendarDays, CheckCircle2, CircleAlert, Clock3, FileText, Image as ImageIcon, Mail, Phone, RefreshCw, Send, ShieldCheck } from 'lucide-react';
+import {
+  ArrowRight,
+  CalendarDays,
+  CheckCircle2,
+  CircleAlert,
+  Clock3,
+  FileText,
+  Image as ImageIcon,
+  Mail,
+  Phone,
+  RefreshCw,
+  Send,
+  ShieldCheck,
+} from 'lucide-react'
 
-import type { GenAppBlock, GenAppField } from '@ihui/shared/gen-app';
+import type { GenAppBlock, GenAppField } from '@ihui/shared/gen-app'
 
 import { toast } from '@/components/common/Toaster'
 
-import { usePrompt } from '@/hooks/use-confirm';
+import { usePrompt } from '@/hooks/use-confirm'
 
-import { cn } from '@/lib/utils';
+import { cn } from '@/lib/utils'
 
-import { formatDateTimeWithSeconds } from '@/lib/format';
+import { formatDateTimeWithSeconds } from '@/lib/format'
 
-import { useGenAppRender } from './render-context';
+import { useGenAppRender } from './render-context'
 
-import type { GenAppApiRecord } from './types';
+import type { GenAppApiRecord } from './types'
 
-import { asNumber, asString, asStringArray, blockProp, fieldLabel, statusLabel, statusTone } from './spec';
+import {
+  asNumber,
+  asString,
+  asStringArray,
+  blockProp,
+  fieldLabel,
+  statusLabel,
+  statusTone,
+} from './spec'
 
-import { Loading, TapTarget, Textarea, NativeSelect, Input } from '@ihui/ui-react';
+import { Button, Loading, TapTarget, Textarea, NativeSelect, Input } from '@ihui/ui-react'
 
 function PrimaryButton({
   children,
@@ -61,7 +80,9 @@ function GhostButton({
   ...props
 }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <button
+    <Button
+      variant="bare"
+      size="auto"
       type="button"
       className={cn(
         'inline-flex items-center justify-center gap-2 rounded-[var(--gen-radius)] border border-line-container bg-white px-4 py-2 text-body font-medium text-slate-700 transition hover:bg-[var(--gen-primary-soft)] disabled:cursor-not-allowed disabled:opacity-50',
@@ -70,7 +91,7 @@ function GhostButton({
       {...props}
     >
       {children}
-    </button>
+    </Button>
   )
 }
 
@@ -691,20 +712,24 @@ function RecordTable({
                 <td className="whitespace-nowrap px-3 py-2">
                   {record.status === 'pending' ? (
                     <div className="flex gap-1">
-                      <button
+                      <Button
+                        variant="bare"
+                        size="auto"
                         type="button"
                         className="font-[weight:inherit] rounded-md bg-emerald-50 px-2 py-1 text-label text-emerald-700"
                         onClick={() => onReview(record, 'approved')}
                       >
                         通过
-                      </button>
-                      <button
+                      </Button>
+                      <Button
+                        variant="bare"
+                        size="auto"
                         type="button"
                         className="font-[weight:inherit] rounded-md bg-rose-50 px-2 py-1 text-label text-rose-700"
                         onClick={() => onReview(record, 'rejected')}
                       >
                         驳回
-                      </button>
+                      </Button>
                     </div>
                   ) : (
                     <span className="font-[weight:inherit] text-label text-slate-400">已处理</span>
@@ -884,7 +909,9 @@ function FieldInput({
         {(field.options ?? []).map((option) => {
           const active = selected.includes(option.value)
           return (
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               key={option.value}
               type="button"
               onClick={() =>
@@ -902,7 +929,7 @@ function FieldInput({
               )}
             >
               {option.label}
-            </button>
+            </Button>
           )
         })}
       </div>
@@ -1084,7 +1111,11 @@ export function FormBlock({ block }: { block: GenAppBlock }) {
           </div>
         )}
         <PrimaryButton type="submit" disabled={submitting}>
-          {submitting ? <Loading iconOnly size="md" className="h-4 w-4" /> : <Send className="h-4 w-4" />}
+          {submitting ? (
+            <Loading iconOnly size="md" className="h-4 w-4" />
+          ) : (
+            <Send className="h-4 w-4" />
+          )}
           {submitting ? '提交中…' : submitText}
         </PrimaryButton>
         {collection.permissions?.requireReview && (

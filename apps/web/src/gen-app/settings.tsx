@@ -4,21 +4,31 @@
 
 // 应用设置：发布、版本、页面、集合、协作者、通知、外网请求、AI 生成。
 //
-// button-exempt-file: 整份文件属「生成应用皮肤域」——按钮底色取运行时注入的
-//   `--gen-primary`（每个生成出来的应用有自己的品牌色，fallback #0f766e），字号走
-//   `text-body`/`text-label` 这套生成器文档档位而非主站 size 档，描边另用 `slate-200/300`
-//   与主站 `border-line-container` 刻意不同源（生成应用的界面不该带主站品牌色）。
-//   迁入 @ihui/ui-react 的 Button 会把按钮一律染成主站 primary/border-line-container，抹掉应用自己的品牌色。
-//   已知待还的债（不在本豁免内赦免）：同页主操作色一半 `--gen-primary`、一半 `slate-900`，
-//   应收敛为「生成应用主操作色」单一口径 —— 那是一次产品视觉决策，先记在这里。
-//   复核期限 @2027-06-30。
+// 生成应用皮肤域：按钮统一走共享 Button 的 bare + auto，应用品牌色（--gen-primary）与生成器文档档位
+// 由 className 保留；不再为每个生成应用另起原生按钮实现。
 
 'use client'
 
 import { ExternalLink } from '@/components/icons/lucide-safe'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
-import { BarChart3, Bell, Check, CircleAlert, Code2, Database, FileClock, Globe2, Plus, RefreshCw, Rocket, Settings2, ShieldCheck, Sparkles, Users } from 'lucide-react'
+import {
+  BarChart3,
+  Bell,
+  Check,
+  CircleAlert,
+  Code2,
+  Database,
+  FileClock,
+  Globe2,
+  Plus,
+  RefreshCw,
+  Rocket,
+  Settings2,
+  ShieldCheck,
+  Sparkles,
+  Users,
+} from 'lucide-react'
 
 import type { GenAppAnalytics, GenAppDetail } from './types'
 import type {
@@ -49,7 +59,7 @@ import {
 } from './client'
 import { cn } from '@/lib/utils'
 import { formatDateTimeWithSeconds } from '@/lib/format'
-import { Loading, TapTarget, Textarea, NativeSelect, Input } from '@ihui/ui-react'
+import { Button, Loading, TapTarget, Textarea, NativeSelect, Input } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { IconDeleteButton } from '@/components/common/row-delete-button'
 
@@ -346,7 +356,9 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
             <ExternalLink className="h-4 w-4" />
             公开页
           </a>
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             type="button"
             onClick={() => void publish()}
             disabled={busy === 'publish'}
@@ -358,7 +370,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
               <Rocket className="h-4 w-4" />
             )}
             发布
-          </button>
+          </Button>
         </div>
       </header>
 
@@ -410,7 +422,9 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                 className="font-[weight:inherit] min-h-28 w-full rounded-md border border-line-container px-3 py-2.5 text-body outline-none focus:border-line-focus"
               />
               <div className="flex flex-wrap gap-2">
-                <button
+                <Button
+                  variant="bare"
+                  size="auto"
                   type="button"
                   onClick={() => void generate()}
                   disabled={busy === 'generate'}
@@ -422,7 +436,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                     <Sparkles className="h-4 w-4" />
                   )}
                   生成新版本
-                </button>
+                </Button>
                 <span className="font-[weight:inherit] self-center text-label text-slate-400">
                   生成后先预览，再点右上角发布
                 </span>
@@ -461,7 +475,9 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                 />
                 发布后自动上架到生成应用广场
               </label>
-              <button
+              <Button
+                variant="bare"
+                size="auto"
                 type="button"
                 onClick={() => void saveBasic()}
                 disabled={busy === 'basic'}
@@ -473,7 +489,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                   <Check className="h-4 w-4" />
                 )}
                 保存基本信息
-              </button>
+              </Button>
             </Card>
           )}
 
@@ -561,16 +577,18 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                       访问与公开提交为生成应用广场累计口径，转化率 = 公开提交 / 访问。
                     </p>
                   </div>
-                  <button
+                  <Button
+                    variant="bare"
+                    size="auto"
                     type="button"
                     onClick={() => void loadTab('analytics')}
-                    className="font-[weight:inherit] inline-flex items-center gap-1 text-label text-slate-500 hover:text-slate-800"
+                    className="font-[weight:inherit] inline-flex items-center gap-1 text-label text-slate-500 hover:text-slate-800 [&_svg]:size-3.5"
                   >
                     <RefreshCw
                       className={cn('h-3.5 w-3.5', busy === 'load-analytics' && 'animate-spin')}
                     />
                     刷新
-                  </button>
+                  </Button>
                 </div>
                 {analytics ? (
                   <>
@@ -638,11 +656,8 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                       {analytics.trend.map((point) => {
                         const max = Math.max(1, ...analytics.trend.map((item) => item.count))
                         return (
-                          <Tooltip content={`${point.date}：${point.count} 条`}>
-                            <div
-                              key={point.date}
-                              className="flex min-w-0 flex-1 flex-col items-center gap-1"
-                            >
+                          <Tooltip key={point.date} content={`${point.date}：${point.count} 条`}>
+                            <div className="flex min-w-0 flex-1 flex-col items-center gap-1">
                               <div
                                 className={cn(
                                   'w-full rounded-t-md',
@@ -731,7 +746,9 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                   placeholder="输入用户 ID"
                   className="font-[weight:inherit] min-w-0 flex-1 rounded-md border border-line-container px-3 py-2.5 text-body h-auto focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                 />
-                <button
+                <Button
+                  variant="bare"
+                  size="auto"
                   type="button"
                   onClick={() =>
                     void run('permission-add', async () => {
@@ -751,7 +768,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                 >
                   <Plus className="h-4 w-4" />
                   添加数据协作者
-                </button>
+                </Button>
               </div>
               <div className="space-y-2">
                 {permissions.map((item) => (
@@ -815,7 +832,9 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                             (config) => config.role === role && config.channel === channel,
                           )
                           return (
-                            <button
+                            <Button
+                              variant="bare"
+                              size="auto"
                               key={channel}
                               type="button"
                               onClick={() =>
@@ -864,7 +883,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                                   : channel === 'sms'
                                     ? '短信'
                                     : 'IM'}
-                            </button>
+                            </Button>
                           )
                         })}
                       </div>
@@ -892,7 +911,9 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                                         ? '短信投递目标'
                                         : 'IM 机器人'}
                                   </span>
-                                  <button
+                                  <Button
+                                    variant="bare"
+                                    size="auto"
                                     type="button"
                                     disabled={
                                       busy === `save-notify-${draftKey}` ||
@@ -931,7 +952,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                                         { refresh: false },
                                       )
                                     }
-                                    className="font-[weight:inherit] inline-flex items-center gap-1 rounded-lg border border-line-container-strong bg-white px-2.5 py-1 text-label text-slate-700 disabled:opacity-40"
+                                    className="font-[weight:inherit] inline-flex items-center gap-1 rounded-lg border border-line-container-strong bg-white px-2.5 py-1 text-label text-slate-700 disabled:opacity-40 [&_svg]:size-3"
                                   >
                                     {busy === `save-notify-${draftKey}` ? (
                                       <Loading iconOnly size="md" className="h-3 w-3" />
@@ -939,7 +960,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                                       <Check className="h-3 w-3" />
                                     )}
                                     保存
-                                  </button>
+                                  </Button>
                                 </div>
                                 {config.channel === 'email' || config.channel === 'sms' ? (
                                   <>
@@ -1028,16 +1049,18 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
             <Card>
               <div className="mb-4 flex items-center justify-between">
                 <h2 className="section-title-sm text-slate-900">版本历史</h2>
-                <button
+                <Button
+                  variant="bare"
+                  size="auto"
                   type="button"
                   onClick={() => void loadTab('versions')}
-                  className="font-[weight:inherit] inline-flex items-center gap-1 text-label text-slate-500 hover:text-slate-800"
+                  className="font-[weight:inherit] inline-flex items-center gap-1 text-label text-slate-500 hover:text-slate-800 [&_svg]:size-3.5"
                 >
                   <RefreshCw
                     className={cn('h-3.5 w-3.5', busy === 'load-versions' && 'animate-spin')}
                   />
                   刷新
-                </button>
+                </Button>
               </div>
               <div className="space-y-2">
                 {versions.map((version) => (
@@ -1056,7 +1079,9 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                         {formatDateTimeWithSeconds(version.createdAt, { locale: 'zh-CN' })}
                       </div>
                     </div>
-                    <button
+                    <Button
+                      variant="bare"
+                      size="auto"
                       type="button"
                       onClick={() =>
                         void run(`rollback-${version.version}`, async () => {
@@ -1067,7 +1092,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                       className="font-[weight:inherit] rounded-md border border-line-container px-3 py-1.5 text-label text-slate-600 hover:bg-slate-50"
                     >
                       回滚到此版
-                    </button>
+                    </Button>
                   </div>
                 ))}
                 {versions.length === 0 && (
@@ -1137,7 +1162,9 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                   />
                 </Field>
                 <div className="flex flex-wrap items-center gap-2">
-                  <button
+                  <Button
+                    variant="bare"
+                    size="auto"
                     type="button"
                     onClick={() => void saveCode()}
                     disabled={busy === 'code-save'}
@@ -1149,7 +1176,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                       <Code2 className="h-4 w-4" />
                     )}
                     保存并检查
-                  </button>
+                  </Button>
                   <span className="font-[weight:inherit] text-label text-slate-400">
                     保存后自动插入页面；React 区块还要点“编译”才能预览
                   </span>
@@ -1161,16 +1188,18 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                   <h2 className="section-title-sm text-slate-900">
                     已保存区块（{codeBlocks.length}）
                   </h2>
-                  <button
+                  <Button
+                    variant="bare"
+                    size="auto"
                     type="button"
                     onClick={() => void loadTab('code')}
-                    className="font-[weight:inherit] inline-flex items-center gap-1 text-label text-slate-500 hover:text-slate-800"
+                    className="font-[weight:inherit] inline-flex items-center gap-1 text-label text-slate-500 hover:text-slate-800 [&_svg]:size-3.5"
                   >
                     <RefreshCw
                       className={cn('h-3.5 w-3.5', busy === 'load-code' && 'animate-spin')}
                     />
                     刷新
-                  </button>
+                  </Button>
                 </div>
                 <div className="space-y-2">
                   {codeBlocks.map((block) => (
@@ -1202,25 +1231,29 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                         </div>
                       </div>
                       <div className="flex gap-2">
-                        <button
+                        <Button
+                          variant="bare"
+                          size="auto"
                           type="button"
                           onClick={() => loadCode(block)}
                           className="font-[weight:inherit] rounded-md border border-line-container px-3 py-1.5 text-label text-slate-600 hover:bg-slate-50"
                         >
                           载入
-                        </button>
+                        </Button>
                         {block.kind === 'react' && (
-                          <button
+                          <Button
+                            variant="bare"
+                            size="auto"
                             type="button"
                             onClick={() => void compileCode(block.blockId)}
                             disabled={busy === `code-compile-${block.blockId}`}
-                            className="font-[weight:inherit] inline-flex items-center gap-1 rounded-lg border border-line-container px-3 py-1.5 text-label text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+                            className="font-[weight:inherit] inline-flex items-center gap-1 rounded-lg border border-line-container px-3 py-1.5 text-label text-slate-600 hover:bg-slate-50 disabled:opacity-50 [&_svg]:size-3"
                           >
                             {busy === `code-compile-${block.blockId}` && (
                               <Loading iconOnly size="md" className="h-3 w-3" />
                             )}
                             编译
-                          </button>
+                          </Button>
                         )}
                       </div>
                     </div>
@@ -1271,7 +1304,9 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                     </div>
                     {item.status === 'pending' && (
                       <div className="mt-2 flex gap-2">
-                        <button
+                        <Button
+                          variant="bare"
+                          size="auto"
                           type="button"
                           onClick={() =>
                             void run(`net-approve-${item.id}`, async () => {
@@ -1284,8 +1319,10 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                           className="font-[weight:inherit] rounded-md bg-emerald-50 px-3 py-1.5 text-label text-emerald-700"
                         >
                           通过
-                        </button>
-                        <button
+                        </Button>
+                        <Button
+                          variant="bare"
+                          size="auto"
                           type="button"
                           onClick={() =>
                             void run(`net-reject-${item.id}`, async () => {
@@ -1298,7 +1335,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                           className="font-[weight:inherit] rounded-md bg-rose-50 px-3 py-1.5 text-label text-rose-700"
                         >
                           拒绝
-                        </button>
+                        </Button>
                       </div>
                     )}
                   </div>

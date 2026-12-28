@@ -4,11 +4,7 @@
 
 // 生成式应用工作区宿主：固定壳之内的可替换工作区、最多 5 标签、全屏、真实路由。
 //
-// button-exempt-file: 同 `gen-app/settings.tsx` —— 本文件是「生成应用皮肤域」的宿主壳，
-//   工具条与标签页按钮走 `slate-200` 描边 + `bg-white` + `text-body` 这套生成器自己的档位，
-//   标签页本身是 `min-w-0` 弹性编排 + `font-[weight:inherit]` 继承字重，全屏热区还是
-//   `fixed inset-x-0 top-0` 的浮层（Button 基座 inline-flex 会盖掉定位）。
-//   迁入 @ihui/ui-react 的 Button 会同时丢弹性编排、字重继承与浮层定位。复核期限 @2027-06-30。
+// 生成应用皮肤域宿主壳：按钮统一走共享 Button 的 bare + auto，弹性编排、全屏浮层定位与字重继承由 className 保留。
 
 'use client'
 
@@ -18,7 +14,17 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { usePathname, useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, Database, LayoutGrid, Lock, Plus, RefreshCw, Rocket, Settings2, X } from 'lucide-react'
+import {
+  ArrowLeft,
+  Database,
+  LayoutGrid,
+  Lock,
+  Plus,
+  RefreshCw,
+  Rocket,
+  Settings2,
+  X,
+} from 'lucide-react'
 
 import type { GenAppSpec } from '@ihui/shared/gen-app'
 import { cn } from '@/lib/utils'
@@ -259,14 +265,16 @@ export function GenAppWorkspaceHost() {
       <div className="p-6">
         <AppNotFound message={error || t('appNotFound')} />
         <div className="mt-4 flex justify-center gap-2">
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             type="button"
             onClick={() => void load()}
             className="font-[weight:inherit] inline-flex items-center gap-2 rounded-xl border border-line-container bg-white px-4 py-2 text-body text-slate-700"
           >
             <RefreshCw className="h-4 w-4" />
             {t('retry')}
-          </button>
+          </Button>
           <Link
             href="/app-square"
             className="font-[weight:inherit] inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-body text-white"
@@ -313,11 +321,13 @@ export function GenAppWorkspaceHost() {
       {/* 全屏退出热区层级取 z-sticky(990)：工作区是封闭画框后卡片内层级只在卡片内比较，
           且必须低于工作区文件预览(z-overlay 1000)，否则预览打开时热区会压在预览上(原 9999)。 */}
       {isFullscreen && (
-        <button
+        <Button
+          variant="bare"
+          size="auto"
           type="button"
           aria-label={t('exitFullscreen')}
           onClick={() => activeTab && setFullscreen(activeTab.key, false)}
-          className="group fixed inset-x-0 top-0 z-[990] flex h-2 items-center justify-center bg-transparent hover:h-9 hover:bg-slate-950/85"
+          className="font-[weight:inherit] text-inherit group fixed inset-x-0 top-0 z-[990] flex h-2 items-center justify-center rounded-none bg-transparent hover:h-9 hover:bg-slate-950/85 [&_svg]:size-3"
         >
           <span
             className={cn(
@@ -330,7 +340,7 @@ export function GenAppWorkspaceHost() {
             <Minimize2 className="h-3 w-3" />
             {t('exitFullscreenEsc')}
           </span>
-        </button>
+        </Button>
       )}
 
       <div className="flex h-10 shrink-0 items-center gap-1 bg-white px-2">
@@ -347,10 +357,12 @@ export function GenAppWorkspaceHost() {
                     : 'border-transparent text-slate-500 hover:bg-slate-50',
                 )}
               >
-                <button
+                <Button
+                  variant="bare"
+                  size="auto"
                   type="button"
                   onClick={() => router.push(tabHref(tab))}
-                  className="inline-flex min-w-0 items-center gap-1.5"
+                  className="text-inherit inline-flex min-w-0 items-center gap-1.5 [&_svg]:size-3.5"
                 >
                   {tab.mode === 'public' ? (
                     <ExternalLink className="h-3.5 w-3.5 shrink-0" />
@@ -363,7 +375,7 @@ export function GenAppWorkspaceHost() {
                       {t('publicLabel')}
                     </span>
                   )}
-                </button>
+                </Button>
                 <Button
                   variant="bare"
                   size="icon-3xs"
@@ -472,14 +484,16 @@ export function GenAppWorkspaceHost() {
                 <Database className="h-3.5 w-3.5" />
                 {t('data')}
               </TapTarget>
-              <button
+              <Button
+                variant="bare"
+                size="auto"
                 type="button"
                 onClick={() => router.push(`/apps/${app.id}/settings`)}
-                className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-label font-medium text-white hover:bg-slate-800"
+                className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-label font-medium text-white hover:bg-slate-800 [&_svg]:size-3.5"
               >
                 <Rocket className="h-3.5 w-3.5" />
                 {t('publish')}
-              </button>
+              </Button>
             </>
           )}
           <ShareButton
@@ -555,13 +569,15 @@ export function GenAppWorkspaceHost() {
                   className="font-[weight:inherit] flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-body"
                 >
                   <span className="truncate text-slate-700">{tab.title}</span>
-                  <button
+                  <Button
+                    variant="bare"
+                    size="auto"
                     type="button"
                     onClick={() => closeForLimit(tab.key)}
                     className="font-[weight:inherit] shrink-0 rounded-md bg-rose-50 px-2.5 py-1 text-label text-rose-700"
                   >
                     {t('close')}
-                  </button>
+                  </Button>
                 </div>
               ))}
             </div>
