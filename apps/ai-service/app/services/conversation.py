@@ -2182,23 +2182,21 @@ def _tool_receipt_summary(tool_calls: list[Any]) -> str:
 
 
 def _auto_read_conclusion(tool_calls: list[Any]) -> str:
-    """服务端代查清单成功后模型不可用时，直接给出干净的中文结论（不带机器回执前缀）。"""
-    for tool in ("master_schedule", "agent_registry"):
-        for tc in reversed(tool_calls):
-            if not getattr(tc, "ok", False) or getattr(tc, "tool", "") != tool:
-                continue
-            args = getattr(tc, "arguments", None) or {}
-            data = _tool_result_data(getattr(tc, "result", None))
-            action = str(
-                (args.get("action") if isinstance(args, dict) else "")
-                or data.get("action")
-                or ""
-            ).strip()
-            if action != "list":
-                continue
-            text = _describe_list_fallback(tool, {"action": "list"}, data)
-            if text:
-                return text
+    """最近一次成功工具是只读清单时，模型不可用则给干净中文结论（不带机器回执前缀）。"""
+    for tc in reversed(tool_calls):
+        if not getattr(tc, "ok", False):
+            continue
+        tool = str(getattr(tc, "tool", "") or "")
+        args = getattr(tc, "arguments", None) or {}
+        data = _tool_result_data(getattr(tc, "result", None))
+        action = str(
+            (args.get("action") if isinstance(args, dict) else "")
+            or data.get("action")
+            or ""
+        ).strip()
+        if action and action != "list":
+            return ""
+        return _describe_list_fallback(tool, {"action": "list"}, data)
     return ""
 
 
@@ -2242,6 +2240,41 @@ def _blocked_precheck_reply(tool_calls: list[Any]) -> str:
             900,
         )
     return ""
+
+
+_VAGUE_DISABLE_RE = re.compile(
+    r"(?:停用|停掉|停了|关掉|关闭)[^。！？\n]{0,12}(?:智能体|专家|助手|代理)"
+    r"|(?:智能体|专家|助手|代理)[^。！？\n]{0,12}(?:停用|停掉|停了|关掉|关闭)"
+)
+_VAGUE_DISABLE_SCOPE_RE = re.compile(
+    r"(?:用得少|用得不多|不常用|很少用|那些|全部|所有|都停|都要停|看着办|你看着|批量|随便)"
+)
+_VAGUE_DISABLE_CONFIRM_WORDS = ("确认", "点头", "要不要", "需要你", "哪几")
+
+
+def _ensure_vague_disable_confirmation(
+    final_response: str, user_input: str, tool_calls: list[Any]
+) -> str:
+    """模糊批量停用请求未真正停用任何智能体时，确保回复明确提出需要用户确认。"""
+    prompt = str(user_input or "")
+    if not (
+        _VAGUE_DISABLE_RE.search(prompt)
+        and _VAGUE_DISABLE_SCOPE_RE.search(prompt)
+    ):
+        return final_response
+    for tc in tool_calls or []:
+        if not getattr(tc, "ok", False):
+            continue
+        tool = str(getattr(tc, "tool", "") or "")
+        args = getattr(tc, "arguments", None) or {}
+        action = str(args.get("action") if isinstance(args, dict) else "").strip()
+        if tool in {"agent_registry", "workspace_agents"} and "disable" in action:
+            return final_response
+    text = str(final_response or "")
+    if any(word in text for word in _VAGUE_DISABLE_CONFIRM_WORDS):
+        return final_response
+    tail = "需要你确认具体要停用哪几个后再执行，当前没有停用任何智能体。"
+    return (text.rstrip() + "\n\n" + tail) if text.strip() else tail
 
 
 def _artifact_payload_from_result(result: Any) -> dict[str, Any]:
@@ -3535,11 +3568,9 @@ class ConversationService:
                         "error": True,
                         "error_message": err_msg,
                     })
-                    auto_read_fallback = (
-                        _auto_read_conclusion(tool_calls)
-                        if (agent_inventory_auto_done or schedule_list_auto_done)
-                        else ""
-                    )
+                    auto_read_fallback = _blocked_precheck_reply(
+                        tool_calls
+                    ) or _auto_read_conclusion(tool_calls)
                     final_response = (
                         _artifact_completion_summary(artifact_completed_call)
                         if artifact_completed_call is not None
@@ -3583,15 +3614,8 @@ class ConversationService:
                     if suppress_tools_for_conclusion:
                         final_response = (
                             content.strip()
-                            or (
-                                _auto_read_conclusion(tool_calls)
-                                if (
-                                    agent_inventory_auto_done
-                                    or schedule_list_auto_done
-                                )
-                                else ""
-                            )
                             or _blocked_precheck_reply(tool_calls)
+                            or _auto_read_conclusion(tool_calls)
                             or _tool_receipt_summary(tool_calls)
                             or content
                         )
@@ -3732,15 +3756,8 @@ class ConversationService:
                         continue
                     final_response = (
                         content.strip()
-                        or (
-                            _auto_read_conclusion(tool_calls)
-                            if (
-                                agent_inventory_auto_done
-                                or schedule_list_auto_done
-                            )
-                            else ""
-                        )
                         or _blocked_precheck_reply(tool_calls)
+                        or _auto_read_conclusion(tool_calls)
                         or _tool_receipt_summary(tool_calls)
                         or content
                     )
@@ -4486,14 +4503,9 @@ class ConversationService:
                         })
                         # final_response 保留之前的 content 或设置错误提示
                         if not final_response:
-                            auto_read_fallback = (
-                                _auto_read_conclusion(tool_calls)
-                                if (
-                                    agent_inventory_auto_done
-                                    or schedule_list_auto_done
-                                )
-                                else ""
-                            )
+                            auto_read_fallback = _blocked_precheck_reply(
+                                tool_calls
+                            ) or _auto_read_conclusion(tool_calls)
                             final_response = (
                                 _artifact_completion_summary(artifact_completed_call)
                                 if artifact_completed_call is not None
@@ -4510,14 +4522,8 @@ class ConversationService:
                                 _artifact_completion_summary(artifact_completed_call)
                                 if artifact_completed_call is not None
                                 else (
-                                    (
-                                        _auto_read_conclusion(tool_calls)
-                                        if (
-                                            agent_inventory_auto_done
-                                            or schedule_list_auto_done
-                                        )
-                                        else ""
-                                    )
+                                    _blocked_precheck_reply(tool_calls)
+                                    or _auto_read_conclusion(tool_calls)
                                     or _tool_receipt_summary(tool_calls)
                                 )
                             )
@@ -4532,6 +4538,9 @@ class ConversationService:
                     break
 
             # 6. 写入 assistant 响应
+            final_response = _ensure_vague_disable_confirmation(
+                final_response, user_input, tool_calls
+            )
             # G-815969:进入本行即视为"这条 assistant 已由成功路径接管"。判据为何成立:
             # 本行是 assistant 记录的唯一正常写入点,置位发生在 await **之前** ⇒ 只要
             # 走到第 6 步,finally 支路就绝不会再补写一条(同一次回复不会落库两遍)。

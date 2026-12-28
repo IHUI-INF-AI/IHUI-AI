@@ -601,6 +601,27 @@ async def test_create_artifact_kind_mismatch_is_blocked_before_write() -> None:
     assert duration_ms == 0.0
 
 
+def test_master_prompt_deliverable_detection_rejects_readonly_queries() -> None:
+    from app.api.v1 import master_chat
+
+    assert not master_chat._master_prompt_requests_deliverable(
+        "请实际调用工具包查看总管可用的工具分类，重点整理和文档、表格、文件、搜索相关的工具有哪些，"
+        "告诉我工具包名称、每类大概多少个工具，并列出至少 5 个具体工具名。"
+    )
+    assert not master_chat._master_prompt_requests_deliverable(
+        "帮我看一下 create_artifact 这个工具的参数结构是怎么定义的，只查不调。"
+    )
+    assert not master_chat._master_prompt_requests_deliverable(
+        "先查一下 create_artifact 这个工具的参数结构，我要看看 sheet 类型怎么给。"
+    )
+    assert master_chat._master_prompt_requests_deliverable(
+        "请用 sheet 交付物做一份办公用品采购清单，标题「办公用品采购清单」。"
+    )
+    assert master_chat._master_prompt_requests_deliverable(
+        "帮我写一份培训方案，标题「新人培训方案」。"
+    )
+
+
 def test_master_data_has_created_artifact_requires_artifact_id() -> None:
     from app.api.v1 import master_chat
 

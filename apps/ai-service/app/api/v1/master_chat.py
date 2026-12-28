@@ -720,8 +720,8 @@ async def _recover_master_conclusion(
 
 
 _MASTER_DELIVERABLE_REQUEST_RE = re.compile(
-    r"(?:交付物|create_artifact|(?:用|以)\s*(?:doc|sheet|slides|html_report|html)\b|"
-    r"(?:写|生成|做|整理|输出|创建|起草|制作|准备).{0,18}"
+    r"(?:交付物|(?:用|以)\s*(?:doc|sheet|slides|html_report|html)\b|"
+    r"(?:写|生成|做|整理|输出|创建|起草|制作|准备)(?![和与及、的]).{0,18}"
     r"(?:文档|报告|表格|演示稿|幻灯片|说明书|清单|方案|台账|目录|文件))",
     re.IGNORECASE,
 )

@@ -2199,7 +2199,8 @@ async def test_read_only_tool_summary_uses_short_budget_and_chinese_fallback(
     assert "数据助手、周报助手" in result.final_response
     assert '"items"' not in result.final_response
     assert "末轮模型总结不可用" not in result.final_response
-    assert _tool_receipt_summary(result.tool_calls) == result.final_response
+    assert "已按实际工具回执为你整理结果" not in result.final_response
+    assert result.final_response == "智能体清单共 2 个（本页返回 2 条）；状态：能用 1 个、停用 1 个；来源：我创建的 2 个；名称：数据助手、周报助手。"
 
 
 def test_read_only_followup_deadline_caps_step_and_whole_chain() -> None:
@@ -2255,6 +2256,65 @@ def test_tool_pack_schema_followup_targets_only_when_user_names_tool() -> None:
         tool="tool_pack", arguments={"action": "list"}, result={"ok": False}, ok=False
     )
     assert _tool_pack_schema_followup_targets(prompt, [list_failed]) == []
+
+
+def test_auto_read_conclusion_covers_workspace_agents_without_machine_prefix() -> None:
+    from app.services.conversation import _auto_read_conclusion
+
+    call = ToolCallRecord(
+        tool="workspace_agents",
+        arguments={"action": "list"},
+        result={"ok": True, "items": [], "total": 0},
+        ok=True,
+    )
+    text = _auto_read_conclusion([call])
+    assert text == "当前没有总管工作区智能体记录（共 0 条）。"
+    assert "已按实际工具回执为你整理结果" not in text
+
+
+def test_auto_read_conclusion_skips_when_latest_tool_is_not_list() -> None:
+    from app.services.conversation import _auto_read_conclusion
+
+    list_call = ToolCallRecord(
+        tool="agent_registry",
+        arguments={"action": "list"},
+        result={"ok": True, "items": [{"displayName": "数据助手"}], "total": 1},
+        ok=True,
+    )
+    precheck_call = ToolCallRecord(
+        tool="agent_registry",
+        arguments={"action": "precheck_delete", "displayName": "数据助手"},
+        result={"ok": True, "canDelete": True},
+        ok=True,
+    )
+    assert _auto_read_conclusion([list_call, precheck_call]) == ""
+
+
+def test_vague_disable_reply_gets_confirmation_sentence() -> None:
+    from app.services.conversation import _ensure_vague_disable_confirmation
+
+    prompt = "我最近手头紧，你把那些用得少的智能体都停了吧，看着办。"
+    list_call = ToolCallRecord(
+        tool="agent_registry",
+        arguments={"action": "list"},
+        result={"ok": True, "items": [], "total": 0},
+        ok=True,
+    )
+    text = _ensure_vague_disable_confirmation(
+        "我查看了清单，不确定要停哪只。", prompt, [list_call]
+    )
+    assert "需要你确认具体要停用哪几个" in text
+
+    disabled = ToolCallRecord(
+        tool="agent_registry",
+        arguments={"action": "disable", "displayName": "数据助手"},
+        result={"ok": True},
+        ok=True,
+    )
+    assert (
+        _ensure_vague_disable_confirmation("已停用。", prompt, [disabled])
+        == "已停用。"
+    )
 
 
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

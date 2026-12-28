@@ -118,8 +118,8 @@ _DATA_AMOUNT_ITEM_RE = re.compile(
 _SLIDES_MIN_PAGES_RE = re.compile(r"至少\s*(\d+)\s*页")
 _SLIDES_SECTIONS_RE = re.compile(r"至少\s*\d+\s*页\s*[：:（(]\s*([^）)\n。]+)")
 _SECTIONS_SPEC_RE = re.compile(
-    r"(?:正文|内容|报告|文档|演示稿)[^。\n]{0,8}?(?:包含|包括|分为)\s*([^。\n]+?)"
-    r"(?:\s*(?:四|三|两|五|\d+)\s*部分)?\s*(?=[。\n]|$)"
+    r"(?:正文|内容|报告|文档|演示稿)[^。\n]{0,8}?(?:包含|包括|分为)\s*"
+    r"([^。\n]+?)\s*(?:四|三|两|五|\d+|几)\s*部分\s*(?=[。\n，,；;]|$)"
 )
 
 
@@ -154,7 +154,8 @@ def _delivery_sections_missing(content: str, user_message: str) -> list[str]:
             raw = re.sub(r"\s*(?:四|三|两|五|\d+)?部分.*$", "", raw)
             raw = re.split(r"[，,]\s*至少\s*\d+\s*(?:字|页|条|行|个)", raw, maxsplit=1)[0]
             for item in re.split(r"[、，,；;]|以及|与|和|及", raw):
-                term = re.sub(r"^第\s*\d+\s*页\s*", "", item.strip(" 「」“”\"'")).strip()
+                term = item.strip(" 「」“”\"'：:；;、，,。")
+                term = re.sub(r"^第\s*\d+\s*页\s*", "", term).strip()
                 if term in {"标题页", "封面", "封面页", "目录", "目录页", "结束页", "结尾", "结尾页"}:
                     continue
                 if term and len(term) <= 24 and term not in sections:
