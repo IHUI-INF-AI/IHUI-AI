@@ -479,10 +479,22 @@ async def create_artifact(arguments: dict[str, Any]) -> dict[str, Any]:
             )
 
         artifact_id = arguments.get("artifact_id")
+        if isinstance(artifact_id, str):
+            artifact_id = artifact_id.strip()
+        # 2026-12-28 真实评测：模型新建交付物时把标题 slug 填进 artifact_id
+        # （如 competitor-brief），旧实现直接拒绝导致整次交付失败。新建场景下
+        # 非 UUID / 空串一律视为「未指定」，由服务端自动分配 UUID；合法 UUID
+        # 的更新路径（存在性/归属/kind 校验）逐字保持不变。
+        if artifact_id is not None and (
+            not isinstance(artifact_id, str) or not _UUID_RE.match(artifact_id)
+        ):
+            logger.info(
+                "create_artifact 忽略非法 artifact_id=%r（按新建自动分配 UUID）",
+                artifact_id,
+            )
+            artifact_id = None
         prev_record: dict[str, Any] | None = None
         if artifact_id is not None:
-            if not isinstance(artifact_id, str) or not _UUID_RE.match(artifact_id):
-                return _fail(tool_name, "INVALID_ARTIFACT_ID", "artifact_id 必须是合法 UUID")
             prev_file = _artifacts_dir() / artifact_id / "artifact.json"
             if not prev_file.is_file():
                 return _fail(tool_name, "NOT_FOUND", f"待更新的产物不存在: {artifact_id}")
