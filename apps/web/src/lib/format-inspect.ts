@@ -763,7 +763,7 @@ function parseWma(bytes: Uint8Array): InspectResult {
   return {
     kind: 'wma',
     title: 'WMA 音频(ASF 容器)',
-    subtitle: '已解析 ASF 头部与文件属性对象；Windows Media 编码播放由系统解码器决定',
+    subtitle: '已解析 ASF 头部与文件属性对象；当前仅提供结构与元数据预览，播放请使用本地播放器',
     fields,
     sections: [],
   }
@@ -820,7 +820,7 @@ function parseApe(bytes: Uint8Array): InspectResult {
   return {
     kind: 'ape',
     title: "Monkey's Audio (APE) 无损音频",
-    subtitle: '已解析 MAC 头部与音频参数；浏览器未内置 APE 解码器，可下载后用本地播放器播放',
+    subtitle: '已解析 MAC 头部与音频参数；当前仅提供结构与元数据预览，播放请使用本地播放器',
     fields,
     sections: [],
   }
@@ -856,7 +856,7 @@ function parseAmr(bytes: Uint8Array): InspectResult {
   return {
     kind: 'amr',
     title: wideband ? 'AMR-WB 宽带语音音频' : 'AMR-NB 窄带语音音频',
-    subtitle: '已按帧头统计帧数与时长；AMR 语音编码需系统/专用解码器播放',
+    subtitle: '已按帧头统计帧数与时长；内置 opencore-amr WASM 解码，可在下方直接播放',
     fields: [
       { label: '采样率', value: wideband ? '16000 Hz (宽带)' : '8000 Hz (窄带)' },
       { label: '音频帧数', value: `${frames} 帧` },
