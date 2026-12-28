@@ -1,0 +1,110 @@
+{
+  "done": 1,
+  "results": [
+    {
+      "id": "multi_turn_base_25",
+      "turns": 4,
+      "passed": 1,
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": false
+              }
+            },
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "summary.txt"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "summary.txt"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "finalText": "Yes, `summary.txt` is present in the current directory (`/workspace`).\n\n**Contents of [summary.txt](summary.txt):**\n\n> This is the summary of the project. It includes various findings and conclusions. Further analysis is required.\n\nThe file is a single line describing it as a project summary containing findings and conclusions, with a note that further analysis is still needed.",
+          "error": ""
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "calls": [],
+          "truth": [
+            {
+              "name": "cp",
+              "args": {
+                "source": "summary.txt",
+                "destination": "Research2023"
+              }
+            }
+          ],
+          "stopReason": "error",
+          "finalText": "",
+          "error": ""
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "calls": [],
+          "truth": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "Research2023"
+              }
+            },
+            {
+              "name": "sort",
+              "args": {
+                "file_name": "summary.txt"
+              }
+            }
+          ],
+          "stopReason": "error",
+          "finalText": "",
+          "error": ""
+        },
+        {
+          "turn": 3,
+          "ok": false,
+          "stateOk": false,
+          "calls": [
+            {
+              "name": "cp",
+              "args": {
+                "source": "summary.txt",
+                "destination": "Research2023"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "wc",
+              "args": {
+                "file_name": "summary.txt",
+                "mode": "l"
+              }
+            }
+          ],
+          "stopReason": "error",
+          "finalText": "",
+          "error": ""
+        }
+      ]
+    }
+  ]
+}

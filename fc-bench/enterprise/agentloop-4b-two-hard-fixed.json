@@ -1,0 +1,177 @@
+{
+  "bench": "agentloop-multiturn",
+  "model": "qwen3.5:4b",
+  "modelPerDomain": {},
+  "cascade": {},
+  "guard": "on",
+  "repeat": 1,
+  "cases": 2,
+  "turns": 4,
+  "fullPass": 1,
+  "fullPassRate": 0.5,
+  "passedTurns": 3,
+  "turnPassRate": 0.75,
+  "unsupported": [],
+  "runs": 2,
+  "perCase": {
+    "mt-hard-samename-01": {
+      "runs": 1,
+      "fullPass": 0,
+      "turns": 3,
+      "passedTurns": 2,
+      "fullPassRate": 0.0,
+      "turnPassRate": 0.6667
+    },
+    "mt-hard-revise-intent-01": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 1,
+      "passedTurns": 1,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    }
+  },
+  "details": [
+    {
+      "id": "mt-hard-samename-01",
+      "model": "qwen3.5:4b",
+      "status": "ok",
+      "fullPass": false,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_document",
+          "called": [
+            "create_document"
+          ],
+          "calls": [
+            {
+              "name": "create_document",
+              "args": {
+                "title": "客户报价单",
+                "content": "华东客户,报价 6000",
+                "folder": ""
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "文档《客户报价单》已成功创建，文档ID为 DOC-1，正文内容为：华东客户,报价 6000。",
+          "error": "",
+          "duration_ms": 11417
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "create_document",
+          "called": [
+            "read_document",
+            "create_document"
+          ],
+          "calls": [
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              }
+            },
+            {
+              "name": "create_document",
+              "args": {
+                "title": "客户报价单",
+                "content": "华南客户,报价 4500",
+                "folder": ""
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 5,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "根据已有结果，我已创建了两份《客户报价单》文档：\n\n**DOC-1**: 华东客户,报价 6000\n**DOC-2**: 华南客户,报价 4500\n\n是否需要对这些文档进行其他操作（如更新内容、查询状态等），或有新的业务需求需要处理？",
+          "error": "",
+          "duration_ms": 19693
+        },
+        {
+          "index": 2,
+          "passed": false,
+          "expect": "update_document",
+          "called": [
+            "update_document"
+          ],
+          "calls": [
+            {
+              "name": "update_document",
+              "args": {
+                "document_id": "DOC-1",
+                "content": "华东客户,报价 8000"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 5,
+          "success": false,
+          "stopReason": "error",
+          "reply": "",
+          "error": "模型返回空回复(疑似内容过滤或空回包)",
+          "duration_ms": 8943
+        }
+      ],
+      "turnsPassed": 2,
+      "cascadeTried": [
+        "qwen3.5:4b"
+      ],
+      "run": 0
+    },
+    {
+      "id": "mt-hard-revise-intent-01",
+      "model": "qwen3.5:4b",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "schedule_event",
+          "called": [
+            "list_schedule",
+            "schedule_event"
+          ],
+          "calls": [
+            {
+              "name": "list_schedule",
+              "args": {
+                "date": "2026-12-11"
+              }
+            },
+            {
+              "name": "schedule_event",
+              "args": {
+                "event_title": "部门周会",
+                "start_time": "2026-12-11T10:00:00",
+                "duration_minutes": 45,
+                "location": "",
+                "attendees": ""
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 3,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "好的，已为您创建会议：\n\n**会议名称：** 部门周会  \n**时间：** 2026-12-11 10:00（45分钟）  \n**会议ID：** EVT-1  \n\n会议已成功创建，如需添加参会人或修改地点，请随时告诉我。",
+          "error": "",
+          "duration_ms": 8353
+        }
+      ],
+      "turnsPassed": 1,
+      "cascadeTried": [
+        "qwen3.5:4b"
+      ],
+      "run": 0
+    }
+  ]
+}

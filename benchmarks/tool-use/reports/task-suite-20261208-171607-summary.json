@@ -1,0 +1,81 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 1,
+  "passed": 1,
+  "pass_rate": 1.0,
+  "infra_failures": 0,
+  "transport_errors": 0,
+  "budget_hard_stops": 0,
+  "raw_passed": 1,
+  "raw_pass_rate": 1.0,
+  "avg_iterations": 4.0,
+  "avg_elapsed_s": 163.77,
+  "by_domain": {
+    "automation": {
+      "total": 1,
+      "passed": 1
+    }
+  },
+  "results": [
+    {
+      "id": "task-auto-toolpack",
+      "domain": "automation",
+      "goal": "把和定时、自动化相关的工具都找出来给我看看。",
+      "expected_tools": ["tool_pack"],
+      "http_status": 200,
+      "elapsed_s": 163.77,
+      "status": "completed",
+      "iterations": 4,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 4,
+      "step_types": ["tool", "tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "search_codebase",
+          "tool_args": {
+            "query": "定时 自动化 cron schedule timer 任务调度",
+            "path": "C:/IHUI-AI",
+            "pattern": null,
+            "symbol_type": null,
+            "symbol_name": null,
+            "max_results": 50,
+            "use_semantic": true
+          },
+          "status": "completed",
+          "content_preview": "{'ok': False, 'error': '工具 search_codebase 执行超时(120s)', 'errorCode': 'TIMEOUT'}"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "tool_pack",
+          "tool_args": {
+            "action": "list",
+            "pack": "all"
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'packs': {'code': {'count': 28, 'tools': ['read_file', 'write_file', 'file_edit', 'apply_patch_set', 'list_files', 'file_search', 'search_codebase', 'index_codebase', "
+        },
+        {
+          "iteration": 3,
+          "tool_name": "tool_pack",
+          "tool_args": {
+            "action": "schema",
+            "pack": "productivity",
+            "tool": "schedule_task"
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'tool': {'name': 'schedule_task', 'description': '调度定时任务(once/recurring)。仅记录到进程内任务列表,需 ai-service 后台 worker 启动才会自动执行。admin 专属工具。', 'input_schema': {'type': 'object', '"
+        }
+      ],
+      "successful_tools": ["tool_pack", "tool_pack"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "(已调用工具)",
+      "attempts": 1
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-desktop-quick-command-parse"
+description = "Enables the desktop_quick_command_parse command without any pre-configured scope."
+commands.allow = ["desktop_quick_command_parse"]
+
+[[permission]]
+identifier = "deny-desktop-quick-command-parse"
+description = "Denies the desktop_quick_command_parse command without any pre-configured scope."
+commands.deny = ["desktop_quick_command_parse"]

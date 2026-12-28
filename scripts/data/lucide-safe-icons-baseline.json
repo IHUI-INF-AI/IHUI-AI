@@ -1,0 +1,22 @@
+{
+  "note": "lucide-react 13 个桶优化黑洞图标的历史导入清单（差值棘轮基线）。只拦新增；存量收敛后逐条删除，删空即零容忍。生成器: scripts/check-lucide-safe-icons.mjs --write-baseline",
+  "dangerousIcons": [
+    "AlertCircle",
+    "ArrowUpDown",
+    "ArrowUpRight",
+    "ChevronDown",
+    "ChevronUp",
+    "ExternalLink",
+    "Eye",
+    "EyeOff",
+    "Flame",
+    "Link",
+    "ListTree",
+    "Maximize2",
+    "Minimize2"
+  ],
+  "generatedAt": "2026-12-27",
+  "face": "head",
+  "count": 0,
+  "pairs": []
+}

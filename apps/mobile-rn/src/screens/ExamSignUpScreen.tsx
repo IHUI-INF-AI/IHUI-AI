@@ -1,0 +1,263 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * ExamSignUpScreen — 原生「我的考试报名」。
+ *
+ * 与 Web `/member/exam/sign-up` 同源：getMySignUps / submitSignUp / cancelSignUp，
+ * 支持分页、状态筛选、提交与取消确认，不再需要 WebView。
+ */
+
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
+import { useCallback, useEffect, useState } from 'react'
+import {
+  FONT_WEIGHTS,
+  rnType,
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
+import { Button, cardSurface } from '@ihui/ui-native'
+import BlockLoading from '../components/common/Loading'
+import { FlatList, StyleSheet, Text, View } from 'react-native'
+import { useNavigation } from '@react-navigation/native'
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
+import { cancelSignUp, getMySignUps, submitSignUp } from '@ihui/api-client'
+import { ErrorState, ErrorToast, InlineAiAsk, ListPager, PageShell } from '@ihui/rn-app'
+import { appAlert } from '../components/BottomPops'
+import { tokens } from '../theme/active-tokens'
+import { useTheme } from '../context/ThemeContext'
+import { useI18n } from '../i18n'
+import type { RootStackParamList } from '../navigation/RootNavigator'
+
+type NavigationProp = NativeStackNavigationProp<RootStackParamList>
+
+interface SignUpRow {
+  id: string
+  examId: string
+  status: string
+  signedAt: string
+  examTitle?: string | null
+  examStartTime?: string | null
+  examEndTime?: string | null
+}
+
+const PAGE_SIZE = 10
+const STATUS_LABEL: Record<string, string> = {
+  pending: '待参加',
+  attended: '已参加',
+  canceled: '已取消',
+}
+
+function dateText(value?: string | null): string {
+  if (!value) return '-'
+  const d = new Date(value)
+  return Number.isNaN(d.getTime()) ? '-' : d.toLocaleString('zh-CN')
+}
+
+export function ExamSignUpScreen() {
+  const navigation = useNavigation<NavigationProp>()
+  const { resolvedTheme } = useTheme()
+  const { t } = useI18n()
+  const [items, setItems] = useState<SignUpRow[]>([])
+  const [total, setTotal] = useState(0)
+  const [page, setPage] = useState(1)
+  const [loading, setLoading] = useState(true)
+  const [busyId, setBusyId] = useState('')
+  const [error, setError] = useState('')
+
+  const load = useCallback(async (targetPage: number) => {
+    setLoading(true)
+    setError('')
+    try {
+      const res = await getMySignUps({ page: targetPage, pageSize: PAGE_SIZE })
+      if (!res.success) throw new Error(res.error || '报名记录加载失败')
+      setItems(res.data?.list ?? [])
+      setTotal(res.data?.total ?? 0)
+      setPage(targetPage)
+    } catch (e) {
+      setError(toFriendlyOr(e, '报名记录加载失败'))
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void load(1)
+  }, [load])
+
+  const act = (row: SignUpRow, kind: 'submit' | 'cancel') => {
+    const text =
+      kind === 'submit'
+        ? `确认提交「${row.examTitle ?? '这场考试'}」的报名？`
+        : '确认取消这条报名？'
+    appAlert(kind === 'submit' ? '提交报名' : '取消报名', text, [
+      { text: '再想想', style: 'cancel' },
+      {
+        text: kind === 'submit' ? '提交' : '取消报名',
+        style: kind === 'submit' ? 'default' : 'destructive',
+        onPress: () => {
+          setBusyId(row.id)
+          const action = kind === 'submit' ? submitSignUp(row.id) : cancelSignUp(row.id)
+          void action
+            .then((res) => {
+              if (!res.success) throw new Error(res.error || '操作失败')
+              return load(page)
+            })
+            .catch((e) => setError(toFriendlyOr(e, '操作失败')))
+            .finally(() => setBusyId(''))
+        },
+      },
+    ])
+  }
+
+  const tk = tokens
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+
+  return (
+    <PageShell
+      style={styles.shell}
+      colorScheme={resolvedTheme}
+      onBack={() => navigation.goBack()}
+      backLabel={t('examRegistration.title')}
+      title={t('examRegistration.title')}
+      subtitle={`共 ${total}条报名记录`}
+    >
+      {loading ? (
+        <BlockLoading fill text="正在加载报名记录…" />
+      ) : (
+        <FlatList
+          data={items}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={styles.list}
+
+          ListEmptyComponent={
+            error ? (
+              <ErrorState
+                message={error}
+                onRetry={() => void load(page)}
+                retryLabel={t('common.retry')}
+                colorScheme={resolvedTheme}
+                dense
+              />
+            ) : (
+              <>
+                <Text style={[styles.hint, { color: tk.text.secondary }]}>
+                  还没有考试报名记录
+                </Text>
+                <InlineAiAsk
+                  prompt="还没有考试报名记录，帮我看看有哪些考试可以报名以及怎么报名"
+                  colorScheme={resolvedTheme}
+                />
+              </>
+            )
+          }
+          renderItem={({ item }) => {
+            const busy = busyId === item.id
+            return (
+              <View
+                style={[styles.card, cardSurface(tk)]}
+              >
+                <View style={styles.row}>
+                  <Text style={[styles.examTitle, { color: tk.text.primary }]} numberOfLines={2}>
+                    {item.examTitle || '未命名考试'}
+                  </Text>
+                  <Text style={[styles.status, { color: tk.text.secondary }]}>
+                    {STATUS_LABEL[item.status] ?? item.status}
+                  </Text>
+                </View>
+                <Text style={[styles.detail, { color: tk.text.secondary }]}>
+                  考试时间：{dateText(item.examStartTime)} — {dateText(item.examEndTime)}
+                </Text>
+                <Text style={[styles.detail, { color: tk.text.secondary }]}>
+                  报名于 {dateText(item.signedAt)}
+                </Text>
+                {item.status !== 'canceled' ? (
+                  <View style={styles.actions}>
+                    {item.status === 'pending' ? (
+                      <Button
+                        variant="default"
+                        size="mini"
+                        disabled={busy}
+                        onPress={() => act(item, 'submit')}
+                      >
+                        提交报名
+                      </Button>
+                    ) : null}
+                    <Button
+                      variant="ghost"
+                      size="mini"
+                      disabled={busy}
+                      onPress={() => act(item, 'cancel')}
+                    >
+                      {t('examRegistration.cancelBtn')}
+                    </Button>
+                  </View>
+                ) : null}
+              </View>
+            )
+          }}
+          ListFooterComponent={
+            <ListPager
+              t={t}
+              page={page}
+              totalPages={pages}
+              onPageChange={(p) => void load(p)}
+              colorScheme={resolvedTheme}
+            />
+          }
+        />
+      )}
+      <ErrorToast message={items.length > 0 ? error : null} />
+    </PageShell>
+  )
+}
+
+const styles = StyleSheet.create({
+  shell: { flex: 1 },
+  title: {
+    fontSize: rnType.headline.size,
+    lineHeight: rnType.headline.lineHeight,
+    fontWeight: FONT_WEIGHTS.bold,
+  },
+  subtitle: { fontSize: rnType.label.size },
+  list: {
+    paddingTop: rnSpacingFor.pagePadTop,
+    paddingBottom: rnSpacingFor.pageBottom,
+    gap: rnSpacing['sm-loose'],
+  },
+  card: {
+    borderRadius: rnRadiusFor.card,
+    padding: rnSpacing['md-loose'],
+    gap: rnSpacing['xs-loose'],
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: rnSpacing.sm,
+  },
+  examTitle: {
+    flex: 1,
+    fontSize: rnType.title.size,
+    lineHeight: rnType.title.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
+  status: { fontSize: rnType.label.size },
+  detail: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight },
+  actions: { flexDirection: 'row', gap: rnSpacing.xl, paddingTop: rnSpacing.xs },
+  pager: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: rnSpacing.md,
+  },
+  hint: {
+    fontSize: rnType.body.size,
+    textAlign: 'center',
+    lineHeight: rnType.body.lineHeight,
+    paddingTop: rnSpacing['2xl'],
+  },
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

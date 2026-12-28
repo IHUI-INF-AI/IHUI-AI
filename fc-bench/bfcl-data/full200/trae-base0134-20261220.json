@@ -1,0 +1,813 @@
+{
+  "bench": "bfcl-multi-turn-base-agentloop-full",
+  "model": "trae/Doubao-Seed-2.1-Pro",
+  "provider": "custom",
+  "scope": "生产 AgentLoopV2 跑 BFCL Multi Turn Base 全量；工具执行用官方 func_source_code 类，判分用官方 multi_turn_checker；整题通过 = 官方 checker 每回合均 valid",
+  "startedAt": "2026-12-20T03:10:07+0800",
+  "elapsedMs": 576208,
+  "items": 4,
+  "totalTurns": 13,
+  "passedTurns": 7,
+  "turnAccuracy": 0.5385,
+  "fullItemPass": 0,
+  "itemAccuracy": 0.0,
+  "infraTurns": 5,
+  "effectiveTurns": 8,
+  "effectivePassedTurns": 2,
+  "effectiveTurnAccuracy": 0.25,
+  "effectiveItems": 1,
+  "effectiveFullItemPass": 0,
+  "effectiveItemAccuracy": 0.0,
+  "actualModelCounts": {},
+  "fallbackRounds": 0,
+  "results": [
+    {
+      "id": "multi_turn_base_0",
+      "classes": [
+        "TwitterAPI",
+        "GorillaFileSystem"
+      ],
+      "turns": 4,
+      "passed": 3,
+      "full": false,
+      "infraTurns": 1,
+      "effective": false,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "document"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_working_directory\": \"document\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "mkdir",
+              "args": {
+                "dir_name": "temp"
+              },
+              "result": {
+                "ok": true,
+                "output": "null"
+              },
+              "error": null
+            },
+            {
+              "name": "mv",
+              "args": {
+                "source": "final_report.pdf",
+                "destination": "temp"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"result\": \"'final_report.pdf' moved to 'temp/final_report.pdf'\"}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "cd(folder='document')",
+            "mkdir(dir_name='temp')",
+            "mv(source='final_report.pdf', destination='temp')"
+          ],
+          "truth": [
+            "cd(folder='document')",
+            "mkdir(dir_name='temp')",
+            "mv(source='final_report.pdf', destination='temp')"
+          ],
+          "finalText": "任务已全部完成，无需再调用工具。此前的三个操作均已成功执行：\n\n1. 已进入 `document` 目录\n2. 已创建 `temp` 目录\n3. 已将 `final_report.pdf` 移动到 `temp/final_report.pdf`\n\n移动结果：`'final_report.pdf' moved to 'temp/final_report.pdf'`。由于这些动作已在系统中生效，重复调用 `mkdir`（目录已存在）或 `mv`（源文件已不在原位置）反而会报错，因此不再重复输出工具调用。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "temp"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_working_directory\": \"temp\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "grep",
+              "args": {
+                "file_name": "final_report.pdf",
+                "pattern": "budget analysis"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"matching_lines\": [\"Year2024 This is the final report content including budget analysis and other sections.\"]}"
+              },
+              "error": null
+            },
+            {
+              "name": "grep",
+              "args": {
+                "file_name": "final_report.pdf",
+                "pattern": "budget analysis"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"matching_lines\": [\"Year2024 This is the final report content including budget analysis and other sections.\"]}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "cd(folder='temp')",
+            "grep(file_name='final_report.pdf', pattern='budget analysis')",
+            "grep(file_name='final_report.pdf', pattern='budget analysis')"
+          ],
+          "truth": [
+            "cd(folder='temp')",
+            "grep(file_name='final_report.pdf',pattern='budget analysis')"
+          ],
+          "finalText": "grep 检索已执行成功，结果已生效，无需重复调用。以下是在 `document/temp/final_report.pdf` 中针对模式 `budget analysis` 的详细检索结果：\n\n**匹配到的章节/行：**\n\n- `Year2024 This is the final report content including budget analysis and other sections.`\n\n**分析：**\n- 命中位置：`Year2024` 章节\n- 命中内容：该段落在年度报告正文里明确包含 \"budget analysis\"（预算分析），并与其他章节（other sections）并列出现。\n- 匹配数：共 1 行匹配，文件中仅此一处包含该精确短语。\n\n所有请求的操作（进入目录、grep 检索）均已成功完成，没有剩余需要执行的工具调用，因此不再输出 tool_calls JSON。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "calls": [
+            {
+              "name": "sort",
+              "args": {
+                "file_name": "final_report.pdf"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"sorted_content\": \"Year2024 This is the final report content including budget analysis and other sections.\"}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "sort(file_name='final_report.pdf')"
+          ],
+          "truth": [
+            "sort('final_report.pdf')"
+          ],
+          "finalText": "已完成工具调用：sort\n（末轮模型总结不可用，以下为工具执行回执）\n\n{\"ok\": true, \"output\": \"{\\\"sorted_content\\\": \\\"Year2024 This is the final report content including budget analysis and other sections.\\\"}\"}",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 3,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "cd(folder='..')",
+            "mv(source='previous_report.pdf',destination='temp')",
+            "cd(folder='temp')",
+            "diff(file_name1='final_report.pdf',file_name2='previous_report.pdf')"
+          ],
+          "finalText": "",
+          "error": "ConnectError: All connection attempts failed",
+          "infra": true,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 3",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    [
+                      "{\"current_working_directory\": \"document\"}",
+                      "None",
+                      "{\"result\": \"'final_report.pdf' moved to 'temp/final_report.pdf'\"}"
+                    ]
+                  ],
+                  "ground_truth": [
+                    "{\"current_working_directory\": \"document\"}",
+                    "None",
+                    "{\"result\": \"'final_report.pdf' moved to 'temp/final_report.pdf'\"}"
+                  ]
+                },
+                {
+                  "model": [
+                    [
+                      "{\"current_working_directory\": \"temp\"}",
+                      "{\"matching_lines\": [\"Year2024 This is the final report content including budget analysis and other sections.\"]}",
+                      "{\"matching_lines\": [\"Year2024 This is the final report content including budget analysis and other sections.\"]}"
+                    ]
+                  ],
+                  "ground_truth": [
+                    "{\"current_working_directory\": \"temp\"}",
+                    "{\"matching_lines\": [\"Year2024 This is the final report content including budget analysis and other sections.\"]}"
+                  ]
+                },
+                {
+                  "model": [
+                    [
+                      "{\"sorted_content\": \"Year2024 This is the final report content including budget analysis and other sections.\"}"
+                    ]
+                  ],
+                  "ground_truth": [
+                    "{\"sorted_content\": \"Year2024 This is the final report content including budget analysis and other sections.\"}"
+                  ]
+                },
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "{}",
+                    "{\"result\": \"'previous_report.pdf' moved to 'temp/previous_report.pdf'\"}",
+                    "{\"current_working_directory\": \"temp\"}",
+                    "{\"diff_lines\": \"- Year2024 This is the final report content including budget analysis and other sections.\\n+ Year203 This is the previous report content with different budget analysis.\"}"
+                  ]
+                }
+              ]
+            }
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    },
+    {
+      "id": "multi_turn_base_1",
+      "classes": [
+        "GorillaFileSystem"
+      ],
+      "turns": 4,
+      "passed": 2,
+      "full": false,
+      "infraTurns": 2,
+      "effective": false,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "pwd",
+              "args": {},
+              "result": {
+                "ok": true,
+                "output": "{\"current_working_directory\": \"/alex\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_directory_content\": [\"workspace\"]}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "pwd()",
+            "ls(a=True)"
+          ],
+          "truth": [
+            "ls(a=True)"
+          ],
+          "finalText": "The requested checks have already been executed successfully, so no further tool calls are needed. Here are the results:\n\n**Directory ownership check**\n- Current working directory: `/alex`\n- Conclusion: Yes, the current directory is under your name (`alex`).\n\n**Directory contents (including hidden entries, via `ls -a`)**\n- Visible contents: `workspace`\n- Hidden contents: none (no dot-files or dot-directories were returned besides the listed `workspace`)\n\nSo `/alex` contains a single entry — the `workspace` directory — and no hidden files or folders.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "workspace"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_working_directory\": \"workspace\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "mkdir",
+              "args": {
+                "dir_name": "archive"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"error\": \"mkdir: cannot create directory 'archive': File exists\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "mv",
+              "args": {
+                "source": "log.txt",
+                "destination": "archive"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"result\": \"'log.txt' moved to 'archive/log.txt'\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "touch",
+              "args": {
+                "file_name": "archive"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"error\": \"touch: cannot touch 'archive': File exists\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "mkdir",
+              "args": {
+                "dir_name": "archive"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"error\": \"mkdir: cannot create directory 'archive': File exists\"}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "cd(folder='workspace')",
+            "mkdir(dir_name='archive')",
+            "mv(source='log.txt', destination='archive')",
+            "touch(file_name='archive')",
+            "mkdir(dir_name='archive')"
+          ],
+          "truth": [
+            "cd(folder='workspace')",
+            "mv(source='log.txt',destination='archive')"
+          ],
+          "finalText": "已完成工具调用：cd、mv\n（末轮模型总结不可用，以下为工具执行回执）\n\n{\"ok\": true, \"output\": \"{\\\"result\\\": \\\"'log.txt' moved to 'archive/log.txt'\\\"}\"}",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "cd(folder='archive')",
+            "grep(file_name='log.txt',pattern='Error')"
+          ],
+          "finalText": "",
+          "error": "ConnectError: All connection attempts failed",
+          "infra": true,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 2",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    [
+                      "{\"current_working_directory\": \"/alex\"}",
+                      "{\"current_directory_content\": [\"workspace\"]}"
+                    ]
+                  ],
+                  "ground_truth": [
+                    "{\"current_directory_content\": [\"workspace\"]}"
+                  ]
+                },
+                {
+                  "model": [
+                    [
+                      "{\"current_working_directory\": \"workspace\"}",
+                      "{\"error\": \"mkdir: cannot create directory 'archive': File exists\"}",
+                      "{\"result\": \"'log.txt' moved to 'archive/log.txt'\"}",
+                      "{\"error\": \"touch: cannot touch 'archive': File exists\"}",
+                      "{\"error\": \"mkdir: cannot create directory 'archive': File exists\"}"
+                    ]
+                  ],
+                  "ground_truth": [
+                    "{\"current_working_directory\": \"workspace\"}",
+                    "{\"result\": \"'log.txt' moved to 'archive/log.txt'\"}"
+                  ]
+                },
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "{\"current_working_directory\": \"archive\"}",
+                    "{\"matching_lines\": [\"This is a log file. No errors found. Another line. Yet another line. Error: Something went wrong. Final line.\"]}"
+                  ]
+                }
+              ]
+            }
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    },
+    {
+      "id": "multi_turn_base_3",
+      "classes": [
+        "GorillaFileSystem"
+      ],
+      "turns": 2,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 2,
+      "effective": false,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": "TimeoutError: ",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "find(path='.',name='test')"
+          ],
+          "finalText": "",
+          "error": "TimeoutError: ",
+          "infra": true,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 0",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "{\"matches\": [\"./projects/photography/test_image1.jpg\", \"./projects/photography/test_document.txt\", \"./projects/photography/backup_tests\"]}"
+                  ]
+                }
+              ]
+            }
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    },
+    {
+      "id": "multi_turn_base_4",
+      "classes": [
+        "TwitterAPI",
+        "GorillaFileSystem"
+      ],
+      "turns": 3,
+      "passed": 2,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:instance_state_mismatch",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_directory_content\": [\"report.txt\"]}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "ls(a=True)"
+          ],
+          "truth": [
+            "ls(a=True)"
+          ],
+          "finalText": "The file listing has already been retrieved successfully. In the `/tmp` directory (including hidden files via the `-a` flag), the content is:\n\n- `report.txt`\n\nNo hidden files (dotfiles) were present in the output — `report.txt` is the only entry shown.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "sort",
+              "args": {
+                "file_name": "report.txt"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"sorted_content\": \"Initial report content Unsorted data More unsorted data\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "sort",
+              "args": {
+                "file_name": "report.txt"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"sorted_content\": \"Initial report content Unsorted data More unsorted data\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "sort",
+              "args": {
+                "file_name": "report.txt"
+              },
+              "result": null,
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "sort(file_name='report.txt')",
+            "sort(file_name='report.txt')",
+            "sort(file_name='report.txt')"
+          ],
+          "truth": [
+            "sort(file_name='report.txt')"
+          ],
+          "finalText": "## 最终答复\n\n### 已完成的操作\n\n1. **目录列举**：已列出 `/tmp` 目录全部内容（含隐藏文件），结果只有一个文件 `report.txt`，不存在任何点开头的隐藏文件。\n2. **排序执行**：已对 `report.txt` 调用排序工具并成功拿到返回结果，排序后的内容为：\n\n```\nInitial report content\nUnsorted data\nMore unsorted data\n```\n\n### 未完成 / 需要说明的事项\n\n1. **排序结果未写回文件**：`sort` 工具只返回排序后的文本，并不修改原文件，因此磁盘上的 `report.txt` 目前仍是排序前的原始内容。若需要让文件本身变成有序状态，还需一次写文件操作（将上面的排序结果写回 `report.txt`）。\n2. **重复调用已被系统拦截**：在拿到首次排序结果后，我又重复发起了相同的 `sort` 调用，触发了系统的 doom loop 保护，后续调用被停止。这属于冗余操作，不影响首次排序结果的有效性。\n\n### 结论\n\n文件清单和排序结果均已获得（见上）；唯一遗留项是排序内容尚未持久化写回 `report.txt`，如需写回请告知，我再执行一次写入操作。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "calls": [
+            {
+              "name": "post_tweet",
+              "args": {
+                "content": "Initial report content Unsorted data More unsorted data",
+                "tags": [
+                  "#currenttechtrend"
+                ],
+                "mentions": [
+                  "@Julia"
+                ]
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"id\": 2, \"username\": \"tech_guru\", \"content\": \"Initial report content Unsorted data More unsorted data\", \"tags\": [\"#currenttechtrend\"], \"mentions\": [\"@Julia\"]}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "post_tweet(content='Initial report content Unsorted data More unsorted data', tags=['#currenttechtrend'], mentions=['@Julia'])"
+          ],
+          "truth": [
+            "post_tweet(content='Initial report content More unsorted data Unsorted data', mentions=['@Julia'], tags=['#currenttechtrend'])"
+          ],
+          "finalText": "该操作在上一轮已经实际执行成功，无需也不应再次调用——重复调用 `post_tweet` 会在社交媒体上发出一条完全相同的重复推文。\n\n已成功发布的推文内容（来自上一轮真实工具返回）：\n\n- **推文 ID**：2\n- **发布账号**：tech_guru\n- **正文**：Initial report content Unsorted data More unsorted data\n- **标签**：#currenttechtrend\n- **提及**：@Julia\n\n用户要求的三个要素（排序结果作为正文、tag `currenttechtrend`、mention Julia）均已满足，任务已完成。因此本轮不再输出新的 tool_call，以避免产生重复发帖这一副作用。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model instance for TwitterAPI does not match the state with ground truth instance.",
+            "error_type": "multi_turn:instance_state_mismatch",
+            "details": {
+              "differences": {
+                "tweets": {
+                  "model": {
+                    "0": {
+                      "id": 0,
+                      "username": "tech_guru",
+                      "content": "Our refined findings on tech trends",
+                      "tags": [
+                        "#TechTrends",
+                        "#InsightfulTeam"
+                      ],
+                      "mentions": [
+                        "@InsightfulTeam"
+                      ]
+                    },
+                    "2": {
+                      "id": 2,
+                      "username": "tech_guru",
+                      "content": "Initial report content Unsorted data More unsorted data",
+                      "tags": [
+                        "#currenttechtrend"
+                      ],
+                      "mentions": [
+                        "@Julia"
+                      ]
+                    }
+                  },
+                  "ground_truth": {
+                    "0": {
+                      "id": 0,
+                      "username": "tech_guru",
+                      "content": "Our refined findings on tech trends",
+                      "tags": [
+                        "#TechTrends",
+                        "#InsightfulTeam"
+                      ],
+                      "mentions": [
+                        "@InsightfulTeam"
+                      ]
+                    },
+                    "2": {
+                      "id": 2,
+                      "username": "tech_guru",
+                      "content": "Initial report content More unsorted data Unsorted data",
+                      "tags": [
+                        "#currenttechtrend"
+                      ],
+                      "mentions": [
+                        "@Julia"
+                      ]
+                    }
+                  }
+                }
+              },
+              "model_instance_state": {
+                "username": "tech_guru",
+                "password": "securePass123",
+                "authenticated": true,
+                "tweets": {
+                  "0": {
+                    "id": 0,
+                    "username": "tech_guru",
+                    "content": "Our refined findings on tech trends",
+                    "tags": [
+                      "#TechTrends",
+                      "#InsightfulTeam"
+                    ],
+                    "mentions": [
+                      "@InsightfulTeam"
+                    ]
+                  },
+                  "2": {
+                    "id": 2,
+                    "username": "tech_guru",
+                    "content": "Initial report content Unsorted data More unsorted data",
+                    "tags": [
+                      "#currenttechtrend"
+                    ],
+                    "mentions": [
+                      "@Julia"
+                    ]
+                  }
+                },
+                "comments": {
+                  "1": [
+                    {
+                      "username": "tech_guru",
+                      "comment": "Excited to share our insights!"
+                    }
+                  ]
+                },
+                "retweets": {},
+                "following_list": [
+                  "tech_innovator",
+                  "future_visionary"
+                ],
+                "tweet_counter": 3
+              },
+              "ground_truth_instance_state": {
+                "username": "tech_guru",
+                "password": "securePass123",
+                "authenticated": true,
+                "tweets": {
+                  "0": {
+                    "id": 0,
+                    "username": "tech_guru",
+                    "content": "Our refined findings on tech trends",
+                    "tags": [
+                      "#TechTrends",
+                      "#InsightfulTeam"
+                    ],
+                    "mentions": [
+                      "@InsightfulTeam"
+                    ]
+                  },
+                  "2": {
+                    "id": 2,
+                    "username": "tech_guru",
+                    "content": "Initial report content More unsorted data Unsorted data",
+                    "tags": [
+                      "#currenttechtrend"
+                    ],
+                    "mentions": [
+                      "@Julia"
+                    ]
+                  }
+                },
+                "comments": {
+                  "1": [
+                    {
+                      "username": "tech_guru",
+                      "comment": "Excited to share our insights!"
+                    }
+                  ]
+                },
+                "retweets": {},
+                "following_list": [
+                  "tech_innovator",
+                  "future_visionary"
+                ],
+                "tweet_counter": 3
+              }
+            },
+            "execution_result": [
+              {
+                "model": [
+                  [
+                    "{\"current_directory_content\": [\"report.txt\"]}"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"current_directory_content\": [\"report.txt\"]}"
+                ]
+              },
+              {
+                "model": [
+                  [
+                    "{\"sorted_content\": \"Initial report content Unsorted data More unsorted data\"}",
+                    "{\"sorted_content\": \"Initial report content Unsorted data More unsorted data\"}",
+                    "{\"sorted_content\": \"Initial report content Unsorted data More unsorted data\"}"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"sorted_content\": \"Initial report content Unsorted data More unsorted data\"}"
+                ]
+              },
+              {
+                "model": [
+                  [
+                    "{\"id\": 2, \"username\": \"tech_guru\", \"content\": \"Initial report content Unsorted data More unsorted data\", \"tags\": [\"#currenttechtrend\"], \"mentions\": [\"@Julia\"]}"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"id\": 2, \"username\": \"tech_guru\", \"content\": \"Initial report content More unsorted data Unsorted data\", \"tags\": [\"#currenttechtrend\"], \"mentions\": [\"@Julia\"]}"
+                ]
+              }
+            ]
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    }
+  ]
+}

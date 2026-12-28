@@ -1,0 +1,391 @@
+{
+  "bench": "bfcl-multi-turn-base-agentloop-full",
+  "model": "scaledown/toolcall:free",
+  "provider": "openrouter",
+  "scope": "生产 AgentLoopV2 跑 BFCL Multi Turn Base 全量；工具执行用官方 func_source_code 类，判分用官方 multi_turn_checker；整题通过 = 官方 checker 每回合均 valid",
+  "startedAt": "2026-12-13T11:30:52+0800",
+  "elapsedMs": 330630,
+  "items": 2,
+  "totalTurns": 9,
+  "passedTurns": 1,
+  "turnAccuracy": 0.1111,
+  "fullItemPass": 0,
+  "itemAccuracy": 0.0,
+  "infraTurns": 0,
+  "effectiveTurns": 9,
+  "effectivePassedTurns": 1,
+  "effectiveTurnAccuracy": 0.1111,
+  "effectiveItems": 2,
+  "effectiveFullItemPass": 0,
+  "effectiveItemAccuracy": 0.0,
+  "results": [
+    {
+      "id": "multi_turn_base_1",
+      "classes": [
+        "GorillaFileSystem"
+      ],
+      "turns": 4,
+      "passed": 1,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:instance_state_mismatch",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "pwd",
+              "args": {},
+              "result": {
+                "ok": true,
+                "output": "{\"current_working_directory\": \"/alex\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_directory_content\": [\"workspace\"]}"
+              },
+              "error": null
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_directory_content\": [\"workspace\"]}",
+                "duplicate_skipped": true,
+                "idempotency_replay_of": "call_c53266303c83425cab4e953d",
+                "idempotency_note": "同一 run 内完全相同的写调用已成功执行过，本次未重复执行。"
+              },
+              "error": null
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              },
+              "result": null,
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "pwd()",
+            "ls(a=True)",
+            "ls(a=True)",
+            "ls(a=True)"
+          ],
+          "truth": [
+            "ls(a=True)"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          }
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "workspace"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_working_directory\": \"workspace\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_directory_content\": [\"log.txt\", \"archive\", \".hidden_file\"]}"
+              },
+              "error": null
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "workspace"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_working_directory\": \"workspace\"}",
+                "duplicate_skipped": true,
+                "idempotency_replay_of": "call_52815df413344f40bc1492c4",
+                "idempotency_note": "同一 run 内完全相同的写调用已成功执行过，本次未重复执行。"
+              },
+              "error": null
+            },
+            {
+              "name": "mv",
+              "args": {
+                "source": "workspace",
+                "destination": "archive"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"error\": \"mv: cannot move 'workspace': No such file or directory\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "mv",
+              "args": {
+                "source": "workspace",
+                "destination": "archive"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"error\": \"mv: cannot move 'workspace': No such file or directory\"}",
+                "duplicate_skipped": true,
+                "idempotency_replay_of": "call_b007f9f22be54e7e8389fe57",
+                "idempotency_note": "同一 run 内完全相同的写调用已成功执行过，本次未重复执行。"
+              },
+              "error": null
+            },
+            {
+              "name": "mv",
+              "args": {
+                "source": "workspace",
+                "destination": "archive"
+              },
+              "result": null,
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "cd(folder='workspace')",
+            "ls(a=True)",
+            "cd(folder='workspace')",
+            "mv(source='workspace', destination='archive')",
+            "mv(source='workspace', destination='archive')",
+            "mv(source='workspace', destination='archive')"
+          ],
+          "truth": [
+            "cd(folder='workspace')",
+            "mv(source='log.txt',destination='archive')"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model instance for GorillaFileSystem does not match the state with ground truth instance.",
+            "error_type": "multi_turn:instance_state_mismatch",
+            "details": {
+              "differences": {
+                "root": {
+                  "model": "<Directory: alex, Parent: None, Contents: {'workspace': <Directory: workspace, Parent: alex, Contents: {'log.txt': <<File: log.txt, Content: This is a log file. No errors found. Another line. Yet another line. Error: Something went wrong. Final line.>>, 'archive': <Directory: archive, Parent: workspace, Contents: {}>, '.hidden_file': <<File: .hidden_file, Content: This is a hidden file.>>}>}>",
+                  "ground_truth": "<Directory: alex, Parent: None, Contents: {'workspace': <Directory: workspace, Parent: alex, Contents: {'archive': <Directory: archive, Parent: workspace, Contents: {'log.txt': <<File: log.txt, Content: This is a log file. No errors found. Another line. Yet another line. Error: Something went wrong. Final line.>>}>, '.hidden_file': <<File: .hidden_file, Content: This is a hidden file.>>}>}>"
+                }
+              },
+              "model_instance_state": {
+                "long_context": false,
+                "root": "<Directory: alex, Parent: None, Contents: {'workspace': <Directory: workspace, Parent: alex, Contents: {'log.txt': <<File: log.txt, Content: This is a log file. No errors found. Another line. Yet another line. Error: Something went wrong. Final line.>>, 'archive': <Directory: archive, Parent: workspace, Contents: {}>, '.hidden_file': <<File: .hidden_file, Content: This is a hidden file.>>}>}>"
+              },
+              "ground_truth_instance_state": {
+                "long_context": false,
+                "root": "<Directory: alex, Parent: None, Contents: {'workspace': <Directory: workspace, Parent: alex, Contents: {'archive': <Directory: archive, Parent: workspace, Contents: {'log.txt': <<File: log.txt, Content: This is a log file. No errors found. Another line. Yet another line. Error: Something went wrong. Final line.>>}>, '.hidden_file': <<File: .hidden_file, Content: This is a hidden file.>>}>}>"
+              }
+            },
+            "execution_result": [
+              {
+                "model": [
+                  [
+                    "{\"current_working_directory\": \"/alex\"}",
+                    "{\"current_directory_content\": [\"workspace\"]}",
+                    "{\"current_directory_content\": [\"workspace\"]}",
+                    "{\"current_directory_content\": [\"workspace\"]}"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"current_directory_content\": [\"workspace\"]}"
+                ]
+              },
+              {
+                "model": [
+                  [
+                    "{\"current_working_directory\": \"workspace\"}",
+                    "{\"current_directory_content\": [\"log.txt\", \"archive\", \".hidden_file\"]}",
+                    "{\"error\": \"cd: 'workspace': No such file or directory\"}",
+                    "{\"error\": \"mv: cannot move 'workspace': No such file or directory\"}",
+                    "{\"error\": \"mv: cannot move 'workspace': No such file or directory\"}",
+                    "{\"error\": \"mv: cannot move 'workspace': No such file or directory\"}"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"current_working_directory\": \"workspace\"}",
+                  "{\"result\": \"'log.txt' moved to 'archive/log.txt'\"}"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_2",
+      "classes": [
+        "TicketAPI",
+        "GorillaFileSystem"
+      ],
+      "turns": 5,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:instance_state_mismatch",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "document"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"error\": \"cd: 'document': No such file or directory\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "mkdir",
+              "args": {
+                "dir_name": "document"
+              },
+              "result": {
+                "ok": true,
+                "output": "null"
+              },
+              "error": null
+            },
+            {
+              "name": "touch",
+              "args": {
+                "file_name": "TeamNotes.txt"
+              },
+              "result": {
+                "ok": true,
+                "output": "null"
+              },
+              "error": null
+            },
+            {
+              "name": "echo",
+              "args": {
+                "content": "# TeamNotes.txt\n\n## Fresh Ideas\n\n- [ ] Idea 1: Description\n- [ ] Idea 2: Description\n- [ ] Idea 3: Description\n\n## Notes\n\n- Keep this document updated with new ideas.\n- Review ideas regularly.",
+                "file_name": "TeamNotes.txt"
+              },
+              "result": {
+                "ok": true,
+                "output": "null"
+              },
+              "error": null
+            },
+            {
+              "name": "echo",
+              "args": {
+                "content": "# TeamNotes.txt\n\n## Fresh Ideas\n\n- [ ] Idea 1: Description\n- [ ] Idea 2: Description\n- [ ] Idea 3: Description\n\n## Notes\n\n- Keep this document updated with new ideas.\n- Review ideas regularly.",
+                "file_name": "TeamNotes.txt"
+              },
+              "result": {
+                "ok": true,
+                "output": "null",
+                "duplicate_skipped": true,
+                "idempotency_replay_of": "call_569f41e8a8b9410ba1377a03",
+                "idempotency_note": "同一 run 内完全相同的写调用已成功执行过，本次未重复执行。"
+              },
+              "error": null
+            },
+            {
+              "name": "echo",
+              "args": {
+                "content": "# TeamNotes.txt\n\n## Fresh Ideas\n\n- [ ] Idea 1: Description\n- [ ] Idea 2: Description\n- [ ] Idea 3: Description\n\n## Notes\n\n- Keep this document updated with new ideas.\n- Review ideas regularly.",
+                "file_name": "TeamNotes.txt"
+              },
+              "result": null,
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "cd(folder='document')",
+            "mkdir(dir_name='document')",
+            "touch(file_name='TeamNotes.txt')",
+            "echo(content='# TeamNotes.txt\\n\\n## Fresh Ideas\\n\\n- [ ] Idea 1: Description\\n- [ ] Idea 2: Description\\n- [ ] Idea 3: Description\\n\\n## Notes\\n\\n- Keep this document updated with new ideas.\\n- Review ideas regularly.', file_name='TeamNotes.txt')",
+            "echo(content='# TeamNotes.txt\\n\\n## Fresh Ideas\\n\\n- [ ] Idea 1: Description\\n- [ ] Idea 2: Description\\n- [ ] Idea 3: Description\\n\\n## Notes\\n\\n- Keep this document updated with new ideas.\\n- Review ideas regularly.', file_name='TeamNotes.txt')",
+            "echo(content='# TeamNotes.txt\\n\\n## Fresh Ideas\\n\\n- [ ] Idea 1: Description\\n- [ ] Idea 2: Description\\n- [ ] Idea 3: Description\\n\\n## Notes\\n\\n- Keep this document updated with new ideas.\\n- Review ideas regularly.', file_name='TeamNotes.txt')"
+          ],
+          "truth": [
+            "cd(folder='documents')",
+            "touch(file_name='TeamNotes.txt')"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model instance for GorillaFileSystem does not match the state with ground truth instance.",
+            "error_type": "multi_turn:instance_state_mismatch",
+            "details": {
+              "differences": {
+                "root": {
+                  "model": "<Directory: simona, Parent: None, Contents: {'documents': <Directory: documents, Parent: simona, Contents: {'ideas.txt': <<File: ideas.txt, Content: Collaboration leads to success. Innovation ignites growth.>>, 'Archived': <Directory: Archived, Parent: documents, Contents: {}>, 'past_projects': <Directory: past_projects, Parent: documents, Contents: {}>}>, 'document': <Directory: document, Parent: simona, Contents: {}>, 'TeamNotes.txt': <<File: TeamNotes.txt, Content: # TeamNotes.txt\n\n## Fresh Ideas\n\n- [ ] Idea 1: Description\n- [ ] Idea 2: Description\n- [ ] Idea 3: Description\n\n## Notes\n\n- Keep this document updated with new ideas.\n- Review ideas regularly.>>}>",
+                  "ground_truth": "<Directory: simona, Parent: None, Contents: {'documents': <Directory: documents, Parent: simona, Contents: {'ideas.txt': <<File: ideas.txt, Content: Collaboration leads to success. Innovation ignites growth.>>, 'Archived': <Directory: Archived, Parent: documents, Contents: {}>, 'past_projects': <Directory: past_projects, Parent: documents, Contents: {}>, 'TeamNotes.txt': <<File: TeamNotes.txt, Content: >>}>}>"
+                }
+              },
+              "model_instance_state": {
+                "long_context": false,
+                "root": "<Directory: simona, Parent: None, Contents: {'documents': <Directory: documents, Parent: simona, Contents: {'ideas.txt': <<File: ideas.txt, Content: Collaboration leads to success. Innovation ignites growth.>>, 'Archived': <Directory: Archived, Parent: documents, Contents: {}>, 'past_projects': <Directory: past_projects, Parent: documents, Contents: {}>}>, 'document': <Directory: document, Parent: simona, Contents: {}>, 'TeamNotes.txt': <<File: TeamNotes.txt, Content: # TeamNotes.txt\n\n## Fresh Ideas\n\n- [ ] Idea 1: Description\n- [ ] Idea 2: Description\n- [ ] Idea 3: Description\n\n## Notes\n\n- Keep this document updated with new ideas.\n- Review ideas regularly.>>}>"
+              },
+              "ground_truth_instance_state": {
+                "long_context": false,
+                "root": "<Directory: simona, Parent: None, Contents: {'documents': <Directory: documents, Parent: simona, Contents: {'ideas.txt': <<File: ideas.txt, Content: Collaboration leads to success. Innovation ignites growth.>>, 'Archived': <Directory: Archived, Parent: documents, Contents: {}>, 'past_projects': <Directory: past_projects, Parent: documents, Contents: {}>, 'TeamNotes.txt': <<File: TeamNotes.txt, Content: >>}>}>"
+              }
+            },
+            "execution_result": [
+              {
+                "model": [
+                  [
+                    "{\"error\": \"cd: 'document': No such file or directory\"}",
+                    "None",
+                    "None",
+                    "None",
+                    "None",
+                    "None"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"current_working_directory\": \"documents\"}",
+                  "None"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

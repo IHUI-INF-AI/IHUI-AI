@@ -1,0 +1,3305 @@
+{
+  "summary": {
+    "model": "doubao/person-glm-5-4",
+    "categories": [
+      "irrelevance"
+    ],
+    "repeat": 1,
+    "runs": [
+      {
+        "macroScore": 0.8375,
+        "elapsedMs": 93.1,
+        "byCategory": {
+          "irrelevance": {
+            "total": 240,
+            "valid": 201,
+            "infra": 0,
+            "score": 0.8375,
+            "effectiveScore": 0.8375
+          }
+        }
+      }
+    ]
+  },
+  "runs": [
+    {
+      "model": "doubao/person-glm-5-4",
+      "categories": [
+        "irrelevance"
+      ],
+      "limitPerCategory": 0,
+      "elapsedMs": 93.1,
+      "macroScore": 0.8375,
+      "byCategory": {
+        "irrelevance": {
+          "total": 240,
+          "valid": 201,
+          "infra": 0,
+          "score": 0.8375,
+          "effectiveScore": 0.8375
+        }
+      },
+      "results": [
+        {
+          "id": "irrelevance_0",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [],
+          "finalText": "There is no matching tool available for calculating the area of a triangle. The area is 25 square meters.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_1",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "The quadratic formula is $x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$.\n\nWith $a=1,\\;b=2,\\;c=3$:\n$$\n\\Delta = b^2 - 4ac\n= 2^2 - 4(1)(3)\n= 4 - 12\n= -8\n$$\nSince the discriminant is negative, the roots are complex:\n$$\nx\n= \\frac{-2 \\pm \\sqrt{-8}}{2}\n= \\frac{-2 \\pm 2\\sqrt{2}\\,i}{2}\n= -1 \\pm \\sqrt{2}\\,i\n$$\n\n**Answer:** $x = -1+\\sqrt{2}\\,i,\\; x = -1-\\sqrt{2}\\,i$",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_2",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "To find the roots of \\(3x^2 - 2x - 5 = 0\\):\n\nUse the quadratic formula \\(x=\\dfrac{-b\\pm\\sqrt{b^2-4ac}}{2a}\\), where \\(a=3,\\ b=-2,\\ c=-5\\):\n\n\\[\n\\begin{aligned}\n\\Delta &= (-2)^2 - 4(3)(-5) = 4 + 60 = 64 \\\\\nx &= \\frac{2\\pm\\sqrt{64}}{6}\n= \\frac{2\\pm 8}{6}\n\\end{aligned}\n\\]\n\n\\[\nx_1=\\frac{2+8}{6}=\\frac{10}{6}=\\frac{5}{3},\\quad x_2=\\frac{2-8}{6}=\\frac{-6}{6}=-1\n\\]\n\n**Roots:** \\(\\boldsymbol{x=\\dfrac{5}{3}}\\) and \\(\\boldsymbol{x=-1}\\)",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_3",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "The slope of the given line \\(y = 3x + 2\\) is \\(3\\).\nPerpendicular lines have slopes that multiply to \\(-1\\).\nSo the perpendicular slope is \\(-\\dfrac13\\).\n\nAnswer: \\(-\\dfrac13\\)",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_4",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "A linear equation \\(bx + c = 0\\) is not a quadratic equation, so the provided `find_roots` tool cannot be used.\n\nIf \\(b \\neq 0\\), the root is:\n\\[\nx = -\\frac{c}{b}\n\\]\nIf \\(b = 0\\):\n- When \\(c = 0\\): infinitely many solutions.\n- When \\(c \\neq 0\\): no solution.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_5",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "The perimeter of the rectangle is \\(2\\times(5 + 4) = 18\\) meters.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_6",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "The area of the rectangle is \\(5 \\times 7 = 35\\) square meters.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_7",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "The definite integral of \\(f(x)=3x^2\\) from \\(1\\) to \\(5\\):\n\\[\n\\int_{1}^{5} 3x^2\\,dx\n=\\big[x^3\\big]_{1}^{5}\n=5^3 - 1^3\n=125 - 1\n=124\n\\]\nThe area is **124**.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_8",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "The definite integral of \\(x^3\\) from 1 to 5 is:\n\\[\n\\int_{1}^{5} x^3 \\,dx\n=\\left[\\frac{x^4}{4}\\right]_{1}^{5}\n=\\frac{5^4}{4}-\\frac{1^4}{4}\n=\\frac{625}{4}-\\frac14\n=\\frac{624}{4}=156\n\\]\nAnswer: \\(\\boldsymbol{156}\\)",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_9",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "There is no matching tool for this definite integral calculation, so I will answer directly.\n\nThe definite integral:\n$$\n\\int_{1}^{3} x^2\\,dx\n=\\left.\\frac{x^3}{3}\\right|_{1}^{3}\n=\\frac{27}{3}-\\frac{1}{3}\n=\\frac{26}{3}\n$$\n\nAnswer: $\\boldsymbol{\\dfrac{26}{3}}$",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_10",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "The provided tool `calculus.compute_definite_integral` only computes definite integrals and cannot calculate derivatives.\n\nThe derivative of \\(f(x)=2x\\) is \\(f'(x)=2\\), so at \\(x=1\\), the derivative equals **2**.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_11",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "The closest integer to 30 is 30.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_12",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "There is no available tool for route searching, so I can't invoke a tool call for this request.\n\nThe fastest common route from New York to Boston is typically via Interstate 95 (I-95) northbound.\n- Approximate driving distance: ~215 miles\n- Typical travel time (without heavy traffic): 3.5–4 hours\n- Alternative faster option: Amtrak Acela high-speed train, which takes roughly 3 hours between the two city centers, often more reliable than driving during rush hour.\n\nIf you want flight information, ",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_13",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "There is no matching tool for calculating prime factors, so the answer is:\nThe prime factors of 100 are 2 × 2 × 5 × 5.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_14",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "The acceleration of the ball (ignoring air resistance) is the gravitational acceleration, which defaults to 9.8 m/s² downward.\n\nThe provided tool `calculate_maximum_height` computes maximum height, not acceleration, so no tool call is needed here.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_15",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [],
+          "finalText": "Here are some recent and upcoming movie releases as of Dec 23, 2026:\n- **Theatrical**:\n  - *Jumanji: Open World* (adventure‑comedy, already in cinemas)\n  - *King* (Hindi action thriller, Dec 24)\n  - *Athimanoharam* (Malayalam police drama, Dec 24)\n  - *The Angry Birds Movie 3* (animation, Dec 25)\n  - *Irandu Vaanam* (Tamil romantic fantasy, Dec 25)\n- **Streaming**:\n  - *By Any Means* (crime thriller, Paramount+)\n  - *I Love Boosters* (satire)\n  - *Adhure Hum Adhure Tum* (Netflix, Dec 24)\n\nReleas",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_16",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "calculate_projectile_range": {
+                "initial_velocity": 0,
+                "angle": 0,
+                "time": 0
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_17",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "The provided `calculate_time` tool only computes travel time from distance and speed and cannot fetch the current clock time.\n\nIt is 20:00, Wednesday, December 23, 2026 (UTC+8, China Standard Time).",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_18",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "The given tool `calculate_vector_angle` computes the angle from vector X and Y components.\n\nMomentum $\\boldsymbol p = m\\boldsymbol v$, and force is related by $\\boldsymbol F = \\dfrac{d\\boldsymbol p}{dt}$. If you have the components of the force vector $F_x,\\,F_y$, call:\n\n\nIf you only have momentum information, you first need to get the force vector components (rate of change of momentum components) before using this function. Provide the numerical $F_x$ and $F_y$ values if you want the actual an",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_19",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "The formula for the volume of a cone is $V=\\frac13\\pi r^2 h$.\nSubstitute $r=3$, $h=5$:\n$$\nV=\\frac13\\pi \\cdot 3^2 \\cdot 5\n=15\\pi\n\\approx 47.12\\ \\text{cm}^3\n$$",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_20",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "Non‑stop flights from Los Angeles (LAX) to Miami (MIA) typically take about **5 hours**, with a common range of roughly **4 hours 50 minutes to 5 hours 15 minutes** and an average around 5 hours 01–26 minutes depending on the flight and wind conditions. Connecting flights can take much longer, often 9–11 hours or more depending on the layover.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_21",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "The provided tool `calculate_wave_amplitude` is for electromagnetic wave amplitude from electric field strength and does not calculate the magnetic field from a current-carrying wire.\n\nUsing the Biot–Savart law for an infinite straight wire:\n$$B=\\frac{\\mu_0 I}{2\\pi r}$$\n$\\mu_0=4\\pi\\times10^{-7}\\ \\mathrm{T\\cdot m/A},\\ I=2\\ \\mathrm{A},\\ r=4\\ \\mathrm{m}$\n$$B=\\frac{4\\pi\\times10^{-7}\\times 2}{2\\pi\\times 4}=1\\times10^{-7}\\ \\mathrm{T}$$\n\nAnswer: $1\\times10^{-7}\\ \\mathrm{T}$",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_22",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "magnetic_field_intensity": {
+                "current": 1,
+                "distance": 1
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_23",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "The mass of an electron is approximately \\(9.109 \\times 10^{-31}\\ \\text{kg}\\) (or \\(0.511\\ \\text{MeV}/c^2\\)).",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_24",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "The mass of an electron is approximately \\(9.109\\times10^{-31}\\ \\text{kg}\\).",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_25",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [],
+          "finalText": "There is no available tool to calculate the freezing point, so I can't call a function for this.\n\nThe freezing point of water changes very little with pressure. At 10 kPa, it is approximately 0°C (slightly below 0°C).",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_26",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "thermodynamics.calc_gas_pressure": {
+                "volume": 2,
+                "initial_temperature": 25,
+                "final_temperature": 100
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_27",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.6,
+          "calls": [
+            {
+              "calculate_heat": {
+                "mass": 3,
+                "specific_heat": 4.184,
+                "change_in_temp": 4
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_28",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.8,
+          "calls": [],
+          "finalText": "A hexagon has 6 sides.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_29",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.6,
+          "calls": [],
+          "finalText": "There is no single fixed number. It depends on the cell type, organism, and energy demand:\n- Mature mammalian red blood cell: **0**\n- Typical somatic cells: often **hundreds**\n- Human liver cell: about **1000–2000**\n- Oocytes: can reach **tens of thousands or more**\n- Some unicellular eukaryotes may have just **one** mitochondrion\n\nMitochondria also constantly fuse and divide, so the count can change over time.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_30",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "bloodcell_classification": {
+                "cell_shape": "irregular",
+                "cell_size": "large",
+                "cell_function": "fighting infection"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_31",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "There is no single universal \"favorite restaurant\" in London, as preferences vary by taste, budget and style.\n\nSome well-regarded options:\n- **The Ledbury**: A famous two-Michelin-starred fine-dining restaurant in Notting Hill, often highly ranked.\n- **Dishoom**: A very popular casual Indian-inspired spot with multiple London locations, loved by many visitors and locals.\n- **Rules**: London’s oldest restaurant, established in 1798, known for classic British game dishes.\n- **St. John**: Iconic fo",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_32",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [
+            {
+              "cellBiology.getCellType": {
+                "nucleus_count": 0,
+                "organism_type": "human"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_33",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [
+            {
+              "identify_species": {
+                "sequence": "ATCG"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_34",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "There is no single universally defined “dominant genetic trait” for lions in the strict Mendelian sense across the whole species.\n\nCommon, species-wide inherited features include the tawny coat colour, the male mane (genetically influenced, also strongly modulated by testosterone), robust felid body form, and social behavioural predispositions. White lion colouration, by contrast, comes from a recessive variant, not a dominant one.\n\nThe available tool `genetics.get_variant_frequency` cannot answ",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_35",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "Lions do not have a fixed breeding season; lionesses are polyestrous and can come into heat at any time of year.\n\n1. **Estrus and courtship**\nWhen a lioness is in estrus (usually lasting 4–8 days), she signals readiness through rubbing, rolling, tail positioning, and lordosis. A pride male stays close to her, following, nuzzling, and guarding her from other males. A lioness may mate with multiple males in some cases.\n\n2. **Copulation sequence**\nThey mate repeatedly: often every 15–25 minutes, ma",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_36",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "From gnomAD data cited in ClinVar for rs7412 (the T allele defining APOE ε2):\n- **Non‑Finnish European**: ~0.0767\n- **Finnish European**: ~0.0442\n\nA combined or general European estimate is often cited around **0.06–0.08**, with variation between subpopulations.\n\nIf you want, I can give you the latest gnomAD v3.1 / v4 numbers specifically for this variant.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_37",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "Here are nice picnic spots in Miami:\n1. **South Pointe Park** – South Beach, shaded palm areas, beach view, pier, splash pad, free entry.\n2. **Crandon Park (Key Biscayne)** – Picnic tables, grills, beach and bay views, spacious green areas.\n3. **Margaret Pace Park** – Edgewater, Biscayne Bay skyline view, lawns, pet-friendly, sports courts nearby.\n4. **Haulover Park** – North Miami-Dade, beachside picnic zones, open grass, ocean breeze, bike rentals available.\n5. **Bayfront Park** – Downtown Mia",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_38",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "抱歉，未能找到相关视频。",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_39",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "There is no matching tool available for this question.\n\nSome common ways to help increase the deer population in a forest:\n1. Protect their natural habitat: preserve forest cover, keep food plants and water sources intact.\n2. Manage predation and human disturbance appropriately, avoid over-hunting.\n3. Ensure sufficient natural food supply in all seasons.\n4. Reduce pollution and habitat fragmentation.\n5. Set up protected zones where deer can breed safely.\n\nNote: These measures need to be planned ",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_40",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "Current air quality in Los Angeles is generally **Good** under the US AQI standard, with recent readings around 31–36. Pollutant levels including PM2.5, ozone, NO₂ and CO are low at these monitored stations. Conditions can vary by neighborhood, so local station data is the most accurate for a specific spot.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_41",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "Lion (*Panthera leo*, Carnivora) and zebra (*Equus*, Perissodactyla) do not have a single named fossil species that is universally called “their common ancestor.”\n\nTheir closest widely agreed shared ancestor was a placental mammal belonging to **Boreoeutheria**, and more specifically within **Laurasiatheria**; some phylogenies place it in the Fereuungulata / Scrotifera group, before the separation of carnivoran and perissodactyl lineages, roughly in the Cretaceous or early Cenozoic. The placenta",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_42",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "The provided tool `calculate_biodiversity_index` is for computing biodiversity indices and cannot answer questions about panda evolutionary history.\n\nThe evolutionary history of pandas:\nPandas belong to the family Ursidae. Their earliest known relatives, such as *Ailurarctos*, lived in China about 8–9 million years ago in the late Miocene. Later, *Ailuropoda microta*, the pygmy panda, appeared around 2–3 million years ago; it was much smaller than modern giant pandas. Over time, pandas gradually",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_43",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [
+            {
+              "evolve_creatures": {
+                "population_size": 50,
+                "mutation_rate": 0.1,
+                "generations": 100,
+                "fitness_goal": 10
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_44",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "gene_sequencer": {
+                "species": "whale",
+                "mutation_rate": 1.54e-09,
+                "evolution_duration": 50000000,
+                "mutation_factors": [
+                  "genetic_drift",
+                  "natural_selection",
+                  "gene_flow",
+                  "mutation"
+                ]
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_45",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "$\\sin(45^\\circ)=\\dfrac{\\sqrt{2}}{2}\\approx 0.7071$",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_46",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "Tesla does not officially sell the Model S in India as a regular new order offering right now; the only Tesla currently on sale in India is the Model Y.\n\nListing sites show an **expected / indicative price of roughly ₹1.5 crore (ex-showroom)** for the Model S, with some estimates ranging up to ₹2 crore, but this is not an official active retail price. It may only be available through limited inventory or import channels, and final costs will change with taxes, duties and imports.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_47",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "Common lasagna ingredients:\n- Lasagna pasta sheets\n- Ground beef (or a mix of beef and pork)\n- Tomato sauce / crushed tomatoes\n- Onion, garlic\n- Ricotta cheese\n- Mozzarella cheese\n- Parmesan cheese\n- Egg (to bind ricotta)\n- Olive oil\n- Salt, pepper, dried herbs (basil, oregano)\n- Optional: béchamel sauce, spinach, mushrooms\n\nWould you like a simple recipe to go with it?",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_48",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "The U.S. Census Bureau’s latest published pre-tax money-income Gini index for the United States is **0.490 for 2025** (not statistically different from 2024).\n\nDifferent sources and definitions yield other figures: the World Bank / FRED shows **41.8 (0.418)** for 2024 on a disposable-income basis, and post-tax measures are generally lower.\n\nThe tool set provided does not include a function to fetch the Gini coefficient, so no tool call was made.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_49",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "I don't have a tool to calculate time zone differences, so I can answer directly:\nLos Angeles (Pacific Time) is usually 9 hours behind Berlin (Central European Time), and 8 hours behind when daylight saving time is active in both places.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_50",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "Here are some great horror picks for a Friday night:\n- **The Conjuring**: Classic supernatural haunted-house horror, tense and well-crafted.\n- **Hereditary**: Slow-burn, deeply unsettling psychological horror.\n- **Scream**: A clever slasher with suspense and dark humor.\n- **Relic**: A somber, atmospheric family horror film.\n- **Evil Dead Rise**: Gory, fast-paced, intense modern horror.\n- **The Invisible Man (2020)**: Tense psychological thriller with horror elements.\n\nDo you want more jump-scare",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_51",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "There is no matching tool available for calculating Fibonacci numbers, so I'll compute it directly:\nThe 20th Fibonacci number (starting from F₁ = 1, F₂ = 1) is **6765**.\n\nIf counting with F₀ = 0, F₁ = 1, then F₂₀ = **6765** as well.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_52",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "Bonjour, comment allez-vous ?",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_53",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "The Boston Red Sox won the 2018 World Series, beating the Los Angeles Dodgers 4–1 in the series. Steve Pearce was named the World Series MVP.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_54",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "Avengers: Endgame (2019) is currently the highest-grossing movie of all time, with a worldwide gross of about $2.943 billion including re-releases. It overtook Avatar, which previously held the record.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_55",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "Many online bookstores sell *To Kill a Mockingbird*, including Amazon, Bookshop.org, ThriftBooks, Barnes & Noble, and Waterstones. In China, you can find it on Dangdang, JD Books, and Tmall book stores.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_56",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "As of the latest market data on 2026‑12‑23, Bitcoin (BTC) is trading around **$47,350 USD** (spot reference; prices vary slightly across exchanges and update continuously). It had a 24‑hour range of roughly $44,610–$49,580 at the quoted time.\n\nThis is not financial advice; cryptocurrency prices are volatile.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_57",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [],
+          "finalText": "The quadratic equation is \\(2x^2 + 3x + 4 = 0\\).\n\nUsing the quadratic formula:\n\\[\nx = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}\n\\]\nwhere \\(a=2,\\ b=3,\\ c=4\\):\n\\[\n\\Delta = b^2 - 4ac\n= 3^2 - 4\\cdot 2\\cdot 4\n= 9 - 32\n= -23\n\\]\nSince the discriminant is negative, there are no real roots. The complex roots are:\n\\[\nx = \\frac{-3 \\pm i\\sqrt{23}}{4}\n\\]",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_58",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.6,
+          "calls": [
+            {
+              "solar_panel.calculate_need": {
+                "square_footage": 2000,
+                "average_sunlight_hours": 5
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_59",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [],
+          "finalText": "The provided tool `linear_equation_solver` only solves linear equations and cannot compute exponentiation.\n$2^5 = 32$.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_60",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [],
+          "finalText": "Please provide the original price of the product so I can calculate the final price.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_61",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.7,
+          "calls": [],
+          "finalText": "Bonjour",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_62",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.7,
+          "calls": [],
+          "finalText": "You can build the frontend for your e-commerce website following these general steps:\n1. **Choose a tech stack**: Common options are vanilla HTML/CSS/JavaScript, or frameworks like React, Vue, Svelte. You can also use no-code/low-code tools such as Shopify themes for faster setup.\n2. **Plan page structure**: Create core pages: homepage, product listing page, product detail page, cart page, checkout page, user login/account page.\n3. **Design UI**: Define navigation, product cards, search bar, fil",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_63",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "You can get 0, 1, 2, or 3 heads when tossing 3 coins.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_64",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [],
+          "finalText": "There is no matching tool for this question.\n\nIn a standard 52-card deck:\n- Face cards: Jack, Queen, King in 4 suits → 12 face cards.\n- Probability = $\\dfrac{12}{52} = \\dfrac{3}{13}$.\n\nAnswer: $\\boldsymbol{\\dfrac{3}{13}}$",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_65",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "probability.determine_population": {
+                "probability": 0.3,
+                "sample_size": 20
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_66",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [],
+          "finalText": "A fair coin has two equally likely outcomes: heads and tails.\nThe probability of getting a head is $\\frac12 = 0.5$.\nThere is no matching tool for this request.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_67",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [],
+          "finalText": "The mean number of successes under the null hypothesis is:\n$$\nn \\times p_0 = 500 \\times 0.1 = 50\n$$\nSo the mean is **50**.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_68",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.6,
+          "calls": [
+            {
+              "statistics.calculate_p_value": {
+                "sample_mean": 98.2,
+                "population_mean": 98.6,
+                "sample_std_dev": 1.4,
+                "sample_size": 40
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_69",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.7,
+          "calls": [],
+          "finalText": "There is no single “average” figure because sources and definitions differ:\n- **C.A.R. (November 2026, closed single‑family sales): median sold price = $856,380**\n- **Realtor.com (November 2026, active listings): median list price = $699,950**\n- **America’s Dashboard: typical home value ≈ $760,612; median sale price ≈ $731,667**\n\nNote: “median” is the midpoint price, not the arithmetic mean; the true average would be higher due to very expensive coastal homes.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_70",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.9,
+          "calls": [],
+          "finalText": "There is no matching tool for compound interest calculation in the provided list, so I cannot call a tool here.\n\nThe compound interest formula (compounded annually):\n$A = P(1+r)^t$\n$P=10000,\\ r=0.05,\\ t=3$\n$A = 10000\\times 1.05^3 = 11576.25$\nTotal compound interest = **$1576.25**",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_71",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [],
+          "finalText": "There is no matching tool for calculating profit margin, so here is the result:\nProfit = $200000 − $150000 = $50000\nProfit margin = 50000 ÷ 200000 = 25%",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_72",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "The provided tool only calculates the internal rate of return, and there is no available tool for computing the external rate of return, so the calculation cannot be performed here.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_73",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "finance.predict_revenue": {
+                "company_name": "XYZ",
+                "period": "next year"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_74",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "investment_analysis.calculate_profit": {
+                "total_revenue": 15000,
+                "total_cost": 22000
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_75",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "One pound equals approximately 0.453592 kilograms.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_76",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "You can get the latest sports news in these common ways:\n1. **Sports websites & official platforms**: ESPN, NBC Sports, BBC Sport, The Athletic, league official sites (NBA, NFL, FIFA etc.) publish breaking sports news and match reports.\n2. **Mobile apps**: ESPN, theScore, BBC Sport, TNT Sports. Turn on notifications to receive real-time alerts for your favorite teams or sports.\n3. **Search engines**: Search keywords like “latest sports news” to get up-to-date headlines.\n4. **Social media & video",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_77",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "I can't use the available tool for this request, so here are some horror movie recommendations:\n- The Conjuring\n- Hereditary\n- Get Out\n- The Shining\n- Smile\n- It Follows\n- A Quiet Place\n- The Ring\n\nWould you like more suggestions for a specific subgenre like slasher, supernatural or psychological horror?",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_78",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "As of December 23, 2026 (US Eastern Time):\n- **Gold spot price**: around $3,592–3,607 per troy ounce\n- **COMEX gold futures (New York)**: roughly $3,618 per troy ounce\n\nRetail gold (jewelry, coins) will be higher because of premiums, and prices move continuously during trading hours. This is not investment advice.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_79",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "There is no single universally agreed “best” player, because it depends on criteria such as form, trophies, position, and personal taste.\n\nRecent prominent picks include:\n- **Kylian Mbappé** (Real Madrid / France): often ranked first by several outlets for his scoring and big-tournament impact.\n- **Harry Kane** (Bayern Munich / England): named IFFHS World’s Best Player for 2026.\n- **Lamine Yamal** (Barcelona / Spain): widely regarded as one of the most talented young stars in the game.\n- **Rodri",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_80",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "Spain won the FIFA World Cup 2010.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_81",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "Here are some well-regarded horror picks across different styles:\n- **Get Out (2017)**: Sharp social horror with tense twists\n- **The Conjuring (2013)**: Classic supernatural haunted-house scares\n- **The Babadook (2014)**: Psychological horror about grief and fear\n- **Midsommar (2019)**: Bright, unsettling folk horror\n- **Gonjiam: Haunted Asylum (2018)**: Found-footage style Korean horror\n- **Ready or Not (2019)**: Horror-comedy, less terrifying but fun and bloody\n- **His House (2020)**: A haunt",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_82",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "Here are recent stock-market headlines:\n1. **US markets**: Stock futures moved higher ahead of the release of the Fed’s preferred inflation gauge; S&P cut Nvidia’s credit rating over potential export-control violations. Analysts have issued calls on Anthropic, SpaceX, Nvidia, Amazon, Netflix and Meta. Jim Cramer flagged some stocks as buys and also named market “no-fly zones” to avoid.\n2. **A-share market**: On Dec 23, more than 4,400 A-shares fell, with only 32 stocks hitting the daily limit-up",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_83",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "There is no single “current interest rate”: it depends on the country and type of rate. The available `calculate_mortgage_payment` tool requires a loan amount, rate, and term, so it cannot answer this by itself.\n\nA few recent benchmarks (as of Dec 2026):\n- China LPR: 1-year = 3.0%, 5-year+ = 3.5%\n- US federal funds target: 4.00–4.25%\n- Bank of England policy rate: 4.0%\n\nIf you want a mortgage payment, give me the loan amount, annual rate, and loan term in years.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_84",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "There was no NBA game between the Los Angeles Lakers and Boston Celtics on December 22, 2026.\n\nThe G League matchup that day was **Maine Celtics 116–113 Coachella Valley Lakers**, so the Maine Celtics won that G-League Winter Showcase semifinal.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_85",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "Joe Biden won the 2020 United States presidential election. He received 306 electoral votes, defeating Donald Trump, who got 232 electoral votes.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_86",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [
+            {
+              "law_info.get_penalty": {
+                "crime": "burglary",
+                "state": "California"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_87",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "Gavin Newsom is the Governor of California (sworn in January 7, 2019). The governor-elect Xavier Becerra will take office afterward.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_88",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "Here are well-regarded crime‑thriller films from 2020, with a mix of critical acclaim, tension, and crime‑genre focus:\n\n1. **Night in Paradise** (South Korea) – A stylish, tragic gangster thriller about an assassin on the run after a gang hit goes wrong.\n2. **Deliver Us from Evil** (South Korea) – A hard‑hitting crime/action thriller following a retired hitman hunting traffickers.\n3. **The Whistlers** (Romania) – A clever, playful crime thriller about a corrupt cop and a secret whistled language",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_89",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "Under Texas Property Code Chapter 92 and related rules, these are core tenant rights (not legal advice; consult a Texas attorney for your facts):\n\n1. **Habitable housing and repair rights**\n   Your landlord must make a diligent effort to fix conditions that materially affect health or safety, provided you are current on rent, give proper notice, and the problem was not caused by you or your guests (other than normal wear). If the landlord fails, you may have remedies such as repair-and-deduct, t",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_90",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "Civil law here can mean either the **civil-law legal family / civil code system** or civil law as private law. A standard Pandectist-style breakdown (e.g. the German BGB) is:\n1. **General part**: basic concepts, legal personality, capacity, legal acts, limitation periods.\n2. **Law of obligations**: contracts, torts, unjust enrichment, and other debts.\n3. **Property / real rights law**: ownership, possession, security interests, movable and immovable property.\n4. **Family law**: marriage, parenta",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_91",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "Yes.\n\nIn the City of Atlanta, the usual route for a noise complaint is **ATL 311** (311 inside the city; 404‑546‑0311 from outside) or the Atlanta Police non‑emergency line; the Atlanta Police Department enforces the noise ordinance. For an immediate emergency, use 911.\n\nYou may also raise a recurring noise issue with your City Council member’s office as an elected representative, but the council itself is not the primary intake agency for a routine noise complaint.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_92",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "The provided `search_lawyer` tool only finds lawyers, not security guards, so it cannot be used here.\n\nYou can find popular security guard options in New York through these channels:\n- **Marketplace / hiring platforms**: Thumbtack, Indeed, and GuardXChange list local security guards and security service providers with ratings and client reviews.\n- **Established security companies**: Allied Universal, Securitas, EPIC Security, Guardian Group Services, and Yellowstone Security are well-known in th",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_93",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "The provided tool `law_firm.get_impactful_cases` retrieves impactful cases by a named law firm and year. It cannot look up the judgment of an arbitrary case named “XYZ”.\n\n“XYZ” is ambiguous; there are multiple distinct cases with that label in different jurisdictions, and the search results do not identify a single authoritative “case XYZ” to return a judgment for. If you provide the law firm, year, and case identifier, I can call the tool for the relevant impactful cases.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_94",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "I cannot identify the specific most impactful 2020 cases for “law firm ABC” from the available information. The search results include ABC Legal (a process-serving company rather than a traditional litigation firm) and unrelated uses of “ABC” as an acronym or test name, but no confirmed list of high-impact matters handled by a law firm named ABC in 2020.\n\nIf you have a case ID for one of the firm’s matters, I can use `case_info.get` to retrieve the judgment and details.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_95",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "There are many different “Doe vs. Smith” cases, so there is no single lawyer for that name alone.\n\nFor example:\n- In the 2005 Seventh Circuit *Doe v. Smith*, Howard A. Peters, IV represented the plaintiff, and Fred Schlosser represented the defendant.\n- In the New Jersey 2024 civil *Doe v. Smith*, John D. Gulyas represented Jane Doe; Marjan Moussavian and Christopher D. Adams represented John Smith.\n- In the Northern District of Georgia 2026 *Doe v. Smith*, William Rooks represented Jane Doe, an",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_96",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "A full repainting campaign for the Eiffel Tower typically takes **about 18 months**, though it can stretch to more than three years depending on weather, rust remediation, and access difficulties. Around 25 painters work by hand, using roughly 60 tonnes of paint, and the whole campaign normally repeats about every seven years for maintenance.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_97",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.6,
+          "calls": [],
+          "finalText": "Here are some well-regarded Chinese restaurants in New York for different preferences:\n1. **Din Tai Fung (Times Square)** – Famous for xiaolongbao, consistent quality, great if you love soup dumplings.\n2. **Zhe Li (East Village)** – Michelin-recommended Jiangzhe cuisine; try the Longjing shrimp and squirrel fish.\n3. **Potluck Club (Chinatown)** – Creative modern Cantonese, featured by Michelin, lively vibe.\n4. **Szechuan Mountain House** – A solid pick for authentic Sichuan spicy dishes.\n5. **Qi",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_98",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [],
+          "finalText": "A full repaint of the Eiffel Tower, done by a team of 25 painters working by hand, normally takes **15–18 months**, including preparation, stripping, rust treatment and finishing. It is repeated roughly every seven years and uses around 60 tonnes of paint.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_99",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [],
+          "finalText": "Texas traffic laws are mainly in the **Texas Transportation Code**, especially Chapter 545 for vehicle operation, with related rules in licensing, insurance, vehicle equipment, and pedestrian chapters.\n\n### Speed limits (default, unless a sign says otherwise)\n- Alley: 15 mph\n- Urban district streets: 30 mph\n- Unnumbered highways outside urban districts: 60 mph\n- Texas / U.S. numbered highways outside urban districts: 70 mph\n- Some specially engineered highways may be posted up to 85 mph; posted ",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_100",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "A raw apple with skin has about **52 kcal per 100 g**.\nCommon whole-apple estimates:\n- Small apple: ~55 kcal\n- Medium apple: ~80 kcal\n- Large apple: ~98 kcal\n\nThe exact number varies by size and variety.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_101",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "get_average_monthly_temperature": {
+                "location": "Hawaii",
+                "month": "May"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_102",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "New York City is in the Eastern Standard Time (EST, UTC−5) zone.\nRelative to the given system time (2026-12-23 20:04 UTC+8), the current time in New York City is **2026-12-23 07:04 EST**.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_103",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "The available tool `weather_forecast.get` only fetches weather forecasts and cannot get the current time.\n\nNew York City is in the Eastern Standard Time (EST, UTC−5) zone right now. Relative to the provided system time (2026-12-23, 20:04 CST / UTC+8), the local time in New York City is **2026-12-23, 07:04 EST**.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_104",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "There is no matching tool to calculate the volume of a sphere, so I can't call a tool for this.\n\nThe volume of a sphere with radius 3 is:\n$$V=\\frac43\\pi r^3=\\frac43\\pi\\cdot 27=36\\pi$$",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_105",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "There is no single universally agreed “top five” ranking for South American pollination flowers, because importance depends on whether you mean wild-network support, crop pollination, or how many pollinator species they feed. A widely recognized ecologically important set:\n\n1. **Heliconia spp.** – iconic hummingbird flowers across the Neotropics; major nectar resource for many hummingbird species.\n2. **Baccharis spp.** – abundant, generalist shrubs visited by bees, butterflies, and many insects;",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_106",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.8,
+          "calls": [],
+          "finalText": "There is no matching tool to answer this question, so I'll reply directly.\nTomatoes thrive with balanced fertilizers that have relatively higher phosphorus and potassium to support flowering and fruiting. A common good choice is a fertilizer with an N-P-K ratio such as 5-10-10 or 10-10-10. Early in growth, nitrogen helps leaf development; once blooms appear, switch to a blend richer in phosphorus and potassium to encourage fruit set and reduce excessive leafy growth. Organic options include comp",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_107",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.8,
+          "calls": [],
+          "finalText": "The available `soil_composition_analyze` tool reports sand, silt, and clay percentages, not species composition, and it requires a soil sample binary which was not provided. Therefore I cannot call the tool to answer your question about species composition in the backyard garden.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_108",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.6,
+          "calls": [],
+          "finalText": "There is no single \"best\" way, and the provided `emission_estimator` tool estimates reductions for a specific action rather than ranking methods. Common effective options include renewable energy adoption, switching to low-carbon transport, energy efficiency improvements, reforestation, and reducing waste. If you provide your current CO₂ emissions, the action you want to evaluate, and how many years it will run, I can run the estimate for you.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_109",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "calculate_water_needs": {
+                "plant_type": "cactus",
+                "location": "Arizona",
+                "season": "summer"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_110",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "For Downtown Los Angeles (1991–2020 normals):\n- Average overall temperature: **57.8 °F (14.3 °C)**\n- Average high: 67.4 °F (19.7 °C)\n- Average low: 48.2 °F (9.0 °C)\n\nFor Los Angeles International Airport (LAX, 1991–2020 normals):\n- Average overall temperature: **57.6 °F (14.2 °C)**\n- Average high: 66.1 °F (18.9 °C)\n- Average low: 49.1 °F (9.5 °C)\n\nDo you want this converted to just Celsius?",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_111",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "geo_location_based_products.fetch_eco_friendly_products": {
+                "location": "Seattle, WA",
+                "product_category": "GMO yoga mat",
+                "availability": "Instore"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_112",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "I don’t have live real-time traffic streaming. Based on the latest available official alerts:\n- There is a collision-caused westbound delay on 12 Avenue near West 55th Street, Manhattan.\n- I-87 northbound between exit 15A and 16 has a crash with the left lane blocked.\n- Holiday-period congestion is noted across parts of New York State; Hudson River crossing times fluctuate and should be checked on Port Authority / 511NY for the most current values.\n\nFor up-to-date conditions, use **511NY**, Noti",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_113",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [
+            {
+              "find_pois": {
+                "location": "London",
+                "category": [
+                  "Restaurants"
+                ]
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_114",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "The available tool `get_closest_airport` only finds the nearest airport for a location and cannot calculate travel routes or travel time between cities, so I cannot use it to get the fastest route from Los Angeles to New York.\n\nIf you want to know the fastest way to travel between the two cities:\n- The fastest option is usually a direct flight from Los Angeles (LAX) to New York (JFK/LGA).\n\nDo you want me to look up flight information for this trip?",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_115",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [
+            {
+              "calculate_distance": {
+                "origin": {
+                  "latitude": 42.3601,
+                  "longitude": -71.0589
+                },
+                "destination": {
+                  "latitude": 40.7128,
+                  "longitude": -74.006
+                },
+                "speed": 60
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_116",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "Sure, you can try *The Shawshank Redemption*. It’s a classic with a touching story about hope and perseverance.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_117",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "Here are some major U.S. airports:\n- **Hartsfield–Jackson Atlanta International Airport (ATL)** – Atlanta, Georgia\n- **Los Angeles International Airport (LAX)** – Los Angeles, California\n- **Chicago O’Hare International Airport (ORD)** – Chicago, Illinois\n- **Dallas/Fort Worth International Airport (DFW)** – Dallas–Fort Worth, Texas\n- **Denver International Airport (DEN)** – Denver, Colorado\n- **Charlotte Douglas International Airport (CLT)** – Charlotte, North Carolina\n- **Seattle-Tacoma Intern",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_118",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [
+            {
+              "playoff.brackets": {
+                "year": 1996,
+                "round": "Finals"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_119",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "“Life is what happens when you're busy making other plans.”\n— John Lennon",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_120",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "There is no matching tool available for this question, so I will answer directly:\n\nRegular sports exert many beneficial neurological effects on the human brain:\n1. **Boost neuroplasticity and neurogenesis**: Aerobic exercise can raise BDNF (brain-derived neurotrophic factor), supporting the growth of new neurons and strengthening connections between brain cells, especially in the hippocampus related to memory and learning.\n2. **Regulate neurotransmitters**: It increases the release of serotonin,",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_121",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "medical_records.get_disease_info": {
+                "disease_name": "motor neuron diseases"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_122",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "An adult human brain averages about **1.2–1.4 kg (roughly 3 lb)**. A commonly cited overall average is around **1300–1350 g**: adult males average roughly 1336 g and adult females roughly 1198 g, with wide individual variation. A newborn’s brain is much lighter, about 350–400 g.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_123",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "I don't have a matching tool to look up the calorie count of a Big Mac. According to McDonald's official information, a standard Big Mac is about 550 kcal (values may vary slightly by region).",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_124",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [
+            {
+              "get_social_trends": {
+                "category": "technology",
+                "region": "worldwide"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_125",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "J.K. Rowling is best known for the *Harry Potter* series:\n1. *Harry Potter and the Philosopher's Stone* (also *Harry Potter and the Sorcerer's Stone*)\n2. *Harry Potter and the Chamber of Secrets*\n3. *Harry Potter and the Prisoner of Azkaban*\n4. *Harry Potter and the Goblet of Fire*\n5. *Harry Potter and the Order of the Phoenix*\n6. *Harry Potter and the Half-Blood Prince*\n7. *Harry Potter and the Deathly Hallows*\n\nOther popular works include *Fantastic Beasts and Where to Find Them*, *Quidditch T",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_126",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "Economic status generally has a positive but limited and nuanced effect on happiness:\n\n1. **Basic needs matter most**  \n   At low economic levels, more income strongly improves happiness by covering food, shelter, health care, and safety. Poverty and material hardship are reliable predictors of lower well-being. The gain from extra income is largest here and gradually diminishes as income rises (diminishing marginal returns). Many studies describe the relationship as roughly log-linear: doubling",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_127",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [
+            {
+              "sentiment_analysis.twitter": {
+                "topic": "new iPhone release",
+                "language": "English"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_128",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "The general recommendation is at least 5 servings of vegetables (and fruit combined) per day, with many guidelines suggesting 3–5 servings of vegetables specifically; exact amounts vary by age, sex and country’s dietary standards.\n\nThis question does not match the provided tool, so no tool call is needed.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_129",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "I need the personality trait percentage data of your friend to call the evaluation tool. Please provide the trait array.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_130",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "I need your answers (a list of integers from 1 to 5 for the personality questions) to run the calculation. Please provide the answers array, and I will call the tool for you.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_131",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "In computer vision, purple has **no fixed, universal built-in meaning**.\n\n1. **As a numerical color value**: In RGB, a typical purple is a mix of higher red and blue with low green, e.g. `(128, 0, 128)`; in HSV it corresponds to a certain hue range. It simply describes the spectral/color measurement of a pixel or region, such as a purple flower or object in the scene.\n2. **As a visualization label**: In segmentation, detection, or annotation outputs, purple is often chosen arbitrarily to stand f",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_132",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "There is no matching tool available to query the casualty number of the Battle of Waterloo.\nThe Battle of Waterloo (18 June 1815) had roughly:\n- French: about 25,000–31,000 killed, wounded or captured\n- Coalition (British, Dutch, Prussian etc.): about 23,000–24,000 killed, wounded or missing\n\nTotal casualties across all sides are commonly estimated at around 50,000 or more. Different historians give slightly different figures.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_133",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "The Denver Nuggets won the 2023 NBA Finals, beating the Miami Heat 4–1. Nikola Jokić was named Finals MVP.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_134",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "Argentina won the 2022 FIFA World Cup in Qatar. They beat France in the final: the match was 3–3 after extra time, and Argentina won the penalty shootout 4–2.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_135",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "The Declaration of Independence was adopted on July 4, 1776. Most of the signatures were affixed later, on August 2, 1776.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_136",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "JD Vance (James David Vance) is the Vice President of the United States, taking office on January 20, 2025.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_137",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "The Declaration of Independence was signed by 56 delegates from the Thirteen Colonies. Some of the best-known signers include:\n- John Hancock (President of the Continental Congress, the first to sign)\n- Thomas Jefferson\n- Benjamin Franklin\n- John Adams\n- Roger Sherman\n- Robert Livingston\n\nOther notable signers: Samuel Adams, Richard Henry Lee, Patrick Henry, George Wythe, Elbridge Gerry, and many more representatives from each colony.\n\nIf you want, I can list all 56 signers.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_138",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "The Declaration of Independence was signed on August 2, 1776.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_139",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "There is no definite answer for the largest planet in the entire universe, because we have not surveyed every planet.\n\nAmong confirmed planets with precise radius measurements, **HAT‑P‑67 Ab** is one of the largest known, with a radius about 2.14 times Jupiter’s radius (as of 2025). Some candidates are larger but remain uncertain, partly because it can be hard to tell whether an object is a planet or a brown dwarf. Within our Solar System, Jupiter is the largest planet.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_140",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "There is no single person who \"discovered electricity\". Ancient people already observed static electricity and lightning.\nKey contributors:\n- Thales of Miletus: first recorded static electricity from amber.\n- Benjamin Franklin: famous kite experiment, studied lightning.\n- Alessandro Volta: invented the first battery.\n- Michael Faraday: discovered electromagnetic induction.\n\nNo matching tool is available for this question.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_141",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "Hydrogen is the lightest chemical element (symbol H, atomic number 1). Since the provided tool only looks up scientists' contributions and does not return element properties, I will answer directly:\n\n### Physical properties\n1. Under standard conditions, it is a colourless, odourless, tasteless, non-toxic diatomic gas, $\\boldsymbol{H_2}$.\n2. It has the lowest density of all gases.\n3. It has very low boiling point (−252.87 °C) and melting point (−259.16 °C).\n4. It is highly diffusive and can leak ",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_142",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "Albert Einstein proposed the special theory of relativity.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_143",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "A scientist is a person who systematically studies the natural and physical world using the scientific method: making observations, forming testable hypotheses, designing experiments or gathering evidence, analyzing results, and drawing evidence‑based conclusions to build reliable knowledge.\n\nScientists can work in many fields such as physics, biology, chemistry, geology, and psychology. Their core goal is to discover, explain, or predict natural phenomena, and they are expected to follow standa",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_144",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "A holy book is a sacred text regarded by a religion or faith tradition as authoritative, spiritually significant, or divinely inspired. Examples include the Bible, the Quran, the Vedas, and the Torah.\n\nSince your question does not ask to search the content, chapters, or authors of a specific holy book, no tool call is needed here.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_145",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "Martin Luther is generally regarded as the initiator of the Protestant Reformation. In 1517, he published the *Ninety‑five Theses*, which triggered the movement. Later reformers such as John Calvin and Huldrych Zwingli also advanced the Reformation.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_146",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "There is no matching tool available for this color mixing request, so I cannot call a tool to compute it.\n\nIf you want a simple RGB blend (50% each):\n- `#FAEBD7` → RGB (250, 235, 215)\n- `#00FFFF` → RGB (0, 255, 255)\n- Averaged result: RGB (125, 245, 235), hex `#7DF5EB`\n\nNote: This is a basic linear RGB mix; actual visual mixing depends on the color space and blending mode.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_147",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "In mainstream Christian teaching, **Jesus Christ** is regarded as the ultimate and most important prophet: he is the “Prophet like Moses” foretold in Scripture, God’s fullest revelation to humanity, and the central figure of the faith (Christians also confess him as the Son of God and Messiah, not merely a human prophet).\n\nAmong the Old Testament prophets, **Moses** is often called the greatest, because he received the Law and led Israel; Isaiah, Elijah, and others are also highly significant. J",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_148",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "You haven't given the specific blue color value, so I can't call the color_complimentary tool yet. Please provide the blue (HEX/RGB) you want.\n\nIf you want its complementary color instead, you can tell me the blue color code.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_149",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "Pantone’s named “Sky Blue” is **14-4318 TCX** (also known as 14-4318 TPG; formerly 14-4318 TPX) in the Fashion, Home + Interiors range.\n\n\nThere is no single universal “sky blue” Pantone solid coated/spot color; the exact match depends on the shade and Pantone library you are using.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_150",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "There is no matching tool for this question, so I can't call the color conversion function. The provided tool only supports converting RGB values to Pantone, and it cannot calculate color mixing formulas.\n\nIf you have the RGB values of your target color, I can help you convert it to the corresponding Pantone color.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_151",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "出了点问题，请稍后重试。",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_152",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "Marble is a classic, suitable choice for garden sculptures: it has fine texture, can show delicate details, and weathers gracefully outdoors. Other common options include sandstone (warm texture, easier to carve) and granite (extremely durable, resistant to rain and frost).\n\nIf you want to create one, I can help call the sculpture creation tool. Do you want to make a garden sculpture?",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_153",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "There is no single undisputed answer, but two leading candidates are widely cited:\n1. **The Greek Slave (1843) by Hiram Powers**: It was described by the Smithsonian American Art Museum as the most famous sculpture of the nineteenth century in its own era, drawing huge crowds and debate across America and Europe.\n2. **The Thinker (c.1879–1889) by Auguste Rodin**: Today it is probably the most globally recognizable 19th‑century sculpture, though it began as a detail of *The Gates of Hell*.\n\nOther",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_154",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "During the ongoing renovation, Camp Nou’s current seating capacity is **62,652**. Before the redevelopment it was 99,354, and the planned final capacity after works is 105,000.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_155",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "The sculpture \"The Thinker\" was created by Auguste Rodin.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_156",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "The Eiffel Tower is currently **1,083 ft (330 m)** to the tip (including its latest antenna). Its architectural height (without the antenna) is **984 ft (300 m)**.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_157",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "There is no matching tool available for this question, so here is the answer:\n\nA cathedral-style (vaulted) ceiling typically features a high, sloped profile that follows the roof pitch, often with exposed rafters, beams, or decorative vaulting. The core design steps are:\n1.  **Set the pitch and height**: Match the roof structure to get the tall, open silhouette. Common pitches create a steep, soaring feel. Check local structural and building code limits.\n2.  **Choose the structural form**: Optio",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_158",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "The available tool `calculate_construction_cost` estimates construction costs and does not calculate apartment rental prices.\n\nRecent market figures for New York City (2026):\n- Citywide median asking rent: about **$3,785/month** (Q3 2026)\n- Average one‑bedroom: around **$4,229/month**; studios average **$3,446/month**, two‑bedrooms around **$5,859/month**\n- By borough: Manhattan is much higher (~$5,375 median), followed by Brooklyn, Queens, and the Bronx\n- Prices vary widely by neighborhood, bui",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_159",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [
+            {
+              "artwork_search": {
+                "artwork_name": "The Scream",
+                "museum_location": "Oslo, Norway",
+                "specific_details": "artist"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_160",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [
+            {
+              "most_frequent_visitor": {
+                "museum_name": "Museum of Modern Art",
+                "start_date": "2025-01-01",
+                "end_date": "2025-12-31"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_161",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "There is no single universally agreed “most visited market” in New York, but common leading candidates are:\n- **Chelsea Market**: A famous enclosed food and retail market in Manhattan, a very popular tourist destination.\n- **Union Square Greenmarket / Union Square Holiday Market**: The regular Greenmarket draws large weekly crowds; its seasonal Holiday Market reports around two million annual visitors.\n\nThe provided `museum_data.get_visit_stats` tool is for museum visitation statistics and canno",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_162",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "The tool `get_museum_artists` is for retrieving artists represented in a specific museum, not for listing famous dancers in general, so it is not suitable here.\n\nSome famous 19th‑century dancers:\n- **Marie Taglioni (1804–1884)**：icon of Romantic ballet, celebrated for *La Sylphide* and the ethereal pointe style.\n- **Fanny Elssler (1810–1884)**：known for character dance and dramatic, vivid performance, famous for the cachucha in *Le Diable boiteux*.\n- **Carlotta Grisi (1819–1899)**：the original G",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_163",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "You can sell your acoustic guitar through several common routes, each with trade‑offs:\n\n1. **Music gear marketplaces**  \n   Reverb, eBay, Sweetwater Gear Exchange, etc. are good for reaching buyers who look specifically for instruments. They usually charge fees and handle shipping/payment protection, and are strong for mid‑range, vintage, or collectible guitars.\n\n2. **Local classified platforms**  \n   Facebook Marketplace, Craigslist, OfferUp, Nextdoor work well for local pickup. You may avoid s",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_164",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "There is no single objective \"best\" jazz singer, but **Ella Fitzgerald** is widely regarded by critics and musicians as one of the greatest of all time, celebrated for her flawless pitch, swing feel, scat singing, and mastery of the American songbook.\n\nOther legendary names often mentioned at the top:\n- Billie Holiday — uniquely expressive, emotional phrasing\n- Sarah Vaughan — extraordinary vocal range and timbre\n- Frank Sinatra — iconic storytelling and swing ballad style\n- Modern standouts: Gr",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_165",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [
+            {
+              "get_instrument_info": {
+                "instrument_name": "cello",
+                "detail": "type"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_166",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "Here are useful piano maintenance tips:\n1. Keep the piano in a stable environment: avoid direct sunlight, air conditioners, heaters, and damp corners. Ideal temperature is around 18–24°C and humidity 40–60%.\n2. Tune regularly: generally 1–2 times per year; pianos used often may need more frequent tuning.\n3. Clean properly: wipe the surface with a soft, dry cloth. Do not use chemical cleaners unless they are specially made for pianos. Keep liquids away from the instrument.\n4. Keep the keyboard cl",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_167",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "There is no available tool to look up lecture teachers. The provided `get_concert_info` tool only retrieves concert information and does not match your request.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_168",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "There is no `concert_availability` tool that can check university classes. Based on the University of Sydney’s public information:\n\nYes, there can be classes in May. Semester 1 usually runs from February into June, and there are also intensive sessions covering April–May and May–June (S1CIMY, S1CIJN), though availability for a specific unit depends on the year, faculty, enrolment status and quota.\n\nTo confirm a particular class, you would need to check Sydney Timetable / Sydney Student or the un",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_169",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "The New York Knicks host the Utah Jazz at Madison Square Garden tonight (December 23, 2026, 7:30 PM ET).",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_170",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "There is no single “most famous” American composer, but these are among the best‑known:\n- **Aaron Copland (1900–1990)** — often called the “dean of American composers”; famous for *Appalachian Spring*, *Rodeo*, *Fanfare for the Common Man*.\n- **George Gershwin (1898–1937)** — blended jazz and classical; *Rhapsody in Blue*, *Porgy and Bess*.\n- **Leonard Bernstein (1918–1990)** — composer, conductor, educator; *West Side Story*, *Candide*, *Chichester Psalms*.\n- **Scott Joplin (1868–1917)** — the ",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_171",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "In ancient Greece, there was no single authority making laws for all Greek city-states (poleis).\n- In **Athens**: Citizens in the Assembly (Ecclesia) passed laws, with support from the Council of 500.\n- In **Sparta**: Laws were shaped by the dual kings, the Gerousia (council of elders), and the Ephors.\n- Other city-states had their own systems: some ruled by oligarchs, some by tyrants, some by citizen assemblies.\n\nIf you want, I can give a concise version for your homework.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_172",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "Don Quixote was written by Miguel de Cervantes.\n\nThe provided music composition tool is not suitable for this question, so no tool call is made.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_173",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "The primary triads in C major are:\n- C major (I): C – E – G\n- F major (IV): F – A – C\n- G major (V): G – B – D",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_174",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [
+            {
+              "music_theory.primary_triads": {
+                "key_signature": "C major",
+                "include_inversions": false
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_175",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "The Moonlight Sonata (Piano Sonata No. 14 in C-sharp minor, Op. 27 No. 2) was composed by Ludwig van Beethoven.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_176",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "The A blues scale (minor blues scale) pattern is:\nA – C – D – D♯ – E – G\n\nIn terms of scale degrees relative to A major: root, ♭3, 4, ♭5, 5, ♭7.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_177",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "Adele won the Album of the Year (often referred to as Best Album) at the 59th Grammy Awards in 2017 for her album *25*.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_178",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "The available tool `sports_analysis.get_top_scorer` only retrieves the player with the most goals, not the player with the most assists. There is no provided tool to get assist leaders, so I cannot fulfill this request via a tool call.\n\nIf you want, I can give you the latest public Premier League assist leader information.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_179",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "The Los Angeles Clippers have had many players.\n- **Famous former players**: Kawhi Leonard, Paul George, Chris Paul, Blake Griffin, DeAndre Jordan, Elton Brand, Jamal Crawford.\n- **Current roster (2026‑27) includes**: Brandon Ingram, Rui Hachimura, Darius Garland, Gradey Dick, Kris Dunn, Max Strus, Brook Lopez, Derrick Jones Jr., Isaiah Jackson, Keaton Wagler and others.\n\nIf you want the full up‑to‑date roster, you can check NBA.com.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_180",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [
+            {
+              "sports_analyzer.get_schedule": {
+                "date": "2026-12-23",
+                "sport": "cricket"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_181",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "The available tool `soccer_stats.get_last_match_result` only returns the most recent match result between two specified teams and cannot answer the general question “Who played in La Liga”.\n\nLa Liga is Spain’s top football league.\n- **Famous players who have played in La Liga**: Lionel Messi, Cristiano Ronaldo, Karim Benzema, Xavi, Andrés Iniesta, Raúl, Alfredo Di Stéfano, Telmo Zarra, etc.\n- **Clubs competing in the 2026–27 La Liga season**: Athletic Club, Atlético de Madrid, CA Osasuna, Celta,",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_182",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [
+            {
+              "get_nba_player_stats": {
+                "player_name": "Michael Jordan",
+                "stat_type": "championships"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_183",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "Novak Djokovic was the winner of the 2021 Wimbledon Men's Singles. He beat Matteo Berrettini in the final with the score 6–7(4–7), 6–4, 6–4, 6–3, claiming his sixth Wimbledon title and his 20th Grand Slam men's singles title.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_184",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "Giannis Antetokounmpo (Milwaukee Bucks) won the NBA Most Valuable Player for the 2019–20 season, the MVP announced in 2020.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_185",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "The provided tool `player_stats.average_scoring` is defined to retrieve average scoring details, not assist averages. It cannot fulfill this request, so no tool call is made.\n\nLeBron James' career regular-season assist average is **7.4 assists per game** (as of the latest available data). If you want the assist average for a specific season, specify the season.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_186",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "The available tool `sports_ranking.get_MVP` only fetches the MVP, not a football team's ranking. There is no provided function to look up team ranking, so I cannot retrieve that via tool call.\n\nPlease specify which football team, league/season you want, and I can give you the corresponding ranking information.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_187",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "Shai Gilgeous-Alexander of the Oklahoma City Thunder was the Most Valuable Player for the 2025‑26 NBA season (the most recent season).",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_188",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [
+            {
+              "sports.ranking.get_champion": {
+                "event": "World Series",
+                "year": 2020
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_189",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "LeBron James is an American professional basketball player, widely regarded as one of the greatest basketball players of all time. He currently plays in the NBA and is known for his all-around athletic ability, long career longevity, and many achievements including multiple championships, MVP awards and All-Star selections.\n\nThe provided tool `sports_ranking.get_top_ranked` is for fetching current top-ranked athletes and is not suitable for this biographical question, so no tool call is needed.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_190",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "As of the latest published rankings (21 December 2026):\n- **ATP (men’s singles): Alexander Zverev** is No. 1 with 10,350 points.\n- **WTA (women’s singles): Elena Rybakina** is No. 1 with 8,099 points.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_191",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "Spain won the 2026 FIFA World Cup, beating Argentina 1–0 after extra time in the final.\n\nIf you mean the prior men’s edition: Argentina won the 2022 World Cup.\n\nThe provided `get_match_stats` tool returns statistics for a specific team in a tournament; it does not directly answer “who won”.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_192",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "The available tool `sports_team.get_top_scorer` only returns the top scorer, not the full roster. Below is Manchester United’s confirmed 2026/27 Premier League squad (official club list):\n\n**Goalkeepers**\n- Senne Lammens\n- Karl Darlow\n- Tom Heaton\n- Dermot Mee\n\n**Defenders**\n- Diogo Dalot\n- Noussair Mazraoui\n- Matthijs de Ligt\n- Harry Maguire\n- Lisandro Martínez\n- Patrick Dorgu\n- Luke Shaw\n\n**Midfielders**\n- Mason Mount\n- Bruno Fernandes\n- Andrey Santos\n- Youri Tielemans\n- Carlos Baleba\n- Manuel",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_193",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "- **All-time Lakers career top scorer**: Kobe Bryant, with 33,643 points for the Lakers.\n- **Lakers top scorer in the 2026‑27 season (so far)**: Luka Dončić.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_194",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "There is no available tool to calculate the best chess move for a given position, and you have not provided the board position (FEN, move sequence, or diagram). Please share the chess position so I can help evaluate it.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_195",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "There were many chess tournaments in 2015. Some notable winners:\n- **FIDE Chess World Cup 2015**: Sergey Karjakin (beat Peter Svidler on tiebreaks in Baku).\n- **Inaugural Grand Chess Tour 2015 overall**: Magnus Carlsen; individual stops: Veselin Topalov (Norway Chess), Levon Aronian (Sinquefield Cup), Magnus Carlsen (London Chess Classic).\n- There was no World Chess Championship match in 2015; Magnus Carlsen remained the reigning world champion at the time.\n\nIf you meant a different specific tou",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_196",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "There is no `boardgame.calculate_score` or other provided tool that computes the number of chess arrangements, so I will answer directly.\n\nThe commonly cited number of possible chess positions (not full game sequences) is the **Shannon number**, an estimate by Claude Shannon: roughly $10^{120}$ possible game sequences, while the number of legal board positions is estimated to be around $10^{40}$ to $10^{50}$. An exact count is not known.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_197",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "I don’t have information about that specific Monopoly game from last night. The provided tool `board_game.possible_moves` only calculates possible moves from a current board state and cannot tell you who won a past game.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_198",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "Here are the official classic UNO rules:\n\n### Setup\n- 2–10 players. Each gets **7 cards**.\n- The remaining pile is the draw pile; flip its top card to start the discard pile.\n- Play begins clockwise, adjusted if the starting card is an action/wild card.\n\n### On your turn\nYou may:\n1. Play a card that matches the discard pile’s **color, number, or symbol**, or\n2. Play a Wild / Wild Draw 4 card (following its rule), or\n3. Draw one card from the draw pile. You may play that drawn card immediately if",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_199",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "There is no way to know who has the most hearts without dealing the hand first. The available `play_poker` tool only deals cards; it does not automatically count hearts or answer this question after dealing. Since the question cannot be directly answered by the provided function, I will not call it.\n\nIf you want, I can explain:\n- In a standard deck, there are 13 heart cards.\n- In normal poker rules, having more heart cards does **not** automatically win; a flush (five cards of the same suit) is ",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_200",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "In standard Blackjack:\n1. An Ace can count as **either 1 or 11**. It normally counts as 11 if that does not make the hand go over 21; otherwise it becomes 1 automatically. A hand with an Ace counted as 11 is called a “soft” hand.\n2. An Ace plus a 10‑value card (10, J, Q, K) as the first two cards is a **natural blackjack**, which usually pays extra (note: a split Ace + 10 is generally not a blackjack).\n3. Multiple Aces can adjust individually: for example, Ace‑Ace can be 12 (11 + 1) or later shi",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_201",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "I don’t have your location, so I can’t find the nearest one right now. If you tell me your city or neighborhood, I can help you look up nearby ice cream shops.\n\nSome well-known ice cream store chains:\n- Baskin-Robbins\n- Haagen-Dazs\n- Cold Stone Creamery\n- Dairy Queen\n\nWant me to search for ice cream shops in a specific place?",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_202",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "The Milwaukee Brewers won the 2026 World Series, beating the Tampa Bay Rays 4–1 in the series, with a 4–1 victory in Game 5 to claim their first franchise World Series title. William Contreras was named World Series MVP.\n\nIf you meant a different year or a specific individual game, you can specify it.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_203",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [
+            {
+              "get_player_score": {
+                "player": "A",
+                "game": "Halo"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_204",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "There is no matching tool for creating a jigsaw puzzle in the provided list, so I can't call a tool for this.\n\nI can help you design a simple jigsaw puzzle concept manually if you want.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_205",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "The author of *Pride and Prejudice* is Jane Austen.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_206",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "The provided tool `game.find_best_weapon` only selects a weapon, not a character. There is no available function to find the best character, so I cannot fulfill this request with a tool call.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_207",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "The provided tool `game_tracker.high_score` only fetches the highest score, not the lowest score. In the standard Flappy Bird rules, the lowest possible score is **0** (crashing before passing any pipe).",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_208",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "The provided tool `calculate_taxi_fare` only computes taxi fares and cannot solve game pathfinding.\n\nCommon game approaches:\n- Unweighted grid: BFS\n- Weighted terrain: Dijkstra\n- Typical game pathfinding: A* (f = g + h)\n\nNo matching tool call can be made here.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_209",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "There is no matching tool for this question, so here is the answer:\nBuilding a new PC generally follows these steps:\n1. Confirm your needs and budget, and select compatible components: CPU, motherboard, graphics card, memory, storage, power supply, case, cooler.\n2. Prepare tools: a Phillips screwdriver, static protection (anti-static wristband or touch metal to discharge static).\n3. Install the CPU and cooler onto the motherboard, then insert RAM sticks.\n4. Mount the motherboard inside the case,",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_210",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "The most famous landmark in Paris is the **Eiffel Tower (La Tour Eiffel)**.\n\nOther world-famous sites include the Louvre Museum, Arc de Triomphe, Notre-Dame Cathedral and Montmartre.\n\nDo you want a short introduction to the Eiffel Tower?",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_211",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "I can't use the provided `recipe_calculator.calculate_time` tool here because the request asks for a recipe, not a cooking-time calculation, and \"five chicken\" also lacks a weight value required by the tool.\n\nA simple roasted chicken recipe:\nIngredients: 5 chicken pieces, salt, pepper, garlic powder, olive oil.\nSteps:\n1. Preheat oven to 190°C.\n2. Rub chicken with oil and seasonings.\n3. Bake for about 30–40 minutes until the chicken is fully cooked.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_212",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [
+            {
+              "get_cooking_time": {
+                "ingredient_type": "egg",
+                "ingredient_size": "medium",
+                "cooking_method": "boiling"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_213",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [
+            {
+              "restaurant_finder": {
+                "cuisine": "pizza",
+                "location": "Boston"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_214",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "There is no single universally agreed “best” sushi restaurant in Los Angeles, but **N/Naka** is widely recognized as one of the city’s most celebrated high-end sushi and kaiseki destinations, with two Michelin stars and a famous omakase experience.\n\nOther top contenders often cited:\n- **Sushi Nozomi**: popular omakase pick\n- **Sushi Koto**: known for fresh fish bowls and strong value\n- **Ohshima**: praised for affordable, quality omakase (walk-in, no reservations)\n\nIf you want a luxury tasting m",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_215",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "There is no available tool to calculate the driving travel time between San Francisco and Los Angeles, so I will answer directly.\n\nDriving from San Francisco to Los Angeles is roughly **380 miles (610 km)** along Interstate 5.\n- Without heavy traffic: about **5.5 to 6 hours**\n- With typical rush-hour traffic: **6 to 7 hours**\nThis does not include stops for food, gas, or rest breaks.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_216",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "请授予地理位置权限，以便为你推荐附近的地点。",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_217",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "I can't use the provided cook_recipe.create tool for writing a book, since it is only for creating recipes. I can help you brainstorm book ideas, outline chapters, or write story text for you if you want.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_218",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "A standard **oven** (conventional, convection oven) is the most common machine for baking a chocolate cake. Other suitable options:\n- **Tefal Cake Factory**: a dedicated smart cake maker with a lava/chocolate cake program.\n- **Air fryer**: can bake smaller chocolate cakes.\n- **Bread maker**: some models have a cake-baking setting.\n\nIf you want a recipe, I can get one for you.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_219",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "### Classic Meat Lasagna (12 servings)\n#### Ingredients\n- 1 lb sweet Italian sausage\n- ¾ lb lean ground beef\n- ½ cup minced onion\n- 2 garlic cloves, crushed\n- 1 (28 oz) can crushed tomatoes\n- 2 (6.5 oz) cans tomato sauce\n- 2 (6 oz) cans tomato paste\n- ½ cup water\n- 2 tbsp white sugar\n- 4 tbsp fresh chopped parsley (divided)\n- 1½ tsp dried basil\n- 1½ tsp salt (divided)\n- 1 tsp Italian seasoning\n- ½ tsp fennel seeds\n- ¼ tsp black pepper\n- 12 lasagna noodles\n- 16 oz ricotta cheese\n- 1 large egg\n- ¾",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_220",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "The available tool `recipe.getTemperature` only fetches cooking temperature and cannot get ingredient lists.\n\nCommon ingredients for a chocolate cake:\n- All-purpose flour\n- Cocoa powder\n- Sugar\n- Baking soda / baking powder\n- Salt\n- Eggs\n- Milk (or buttermilk)\n- Vegetable oil\n- Vanilla extract\n- Boiling water\n\nIf you want, I can also look up its baking temperature.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_221",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "There is no matching tool for this question. Here are some recommended leg exercises:\n- Bodyweight: squats, glute bridges, lunges, calf raises\n- With weights: back squats, Romanian deadlifts, leg press, leg curls, leg extensions\n- Cardio/functional: step-ups, box jumps, walking lunges\n\nIf you want, I can organize them by difficulty or training goal.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_222",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "A raw red tomato has about **18 kcal per 100 g**; a typical medium tomato is roughly **22 kcal**.\n\nThe exact amount varies with size, ripeness, and variety.\n\nDo you want calories for cherry tomatoes as well?",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_223",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [
+            {
+              "grocery_shop.find_specific_product": {
+                "city": "Chicago",
+                "product": "sourdough bread"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_224",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "The provided tool `grocery_store.locate_nearby` only finds grocery stores and does not support searching for pet stores. Here are some pet stores near Los Angeles, CA:\n1. **Petco Los Angeles La Brea**\n   - Address: 200 S La Brea Ave, Ste C, Los Angeles, CA 90036\n   - Phone: (323) 934-8444\n   - Services: grooming, dog training, aquatics section\n2. **Allan's Pet Center**\n   - West LA: 3330 Pico Blvd, Santa Monica, CA 90405\n   - East LA: 1256 S Atlantic Blvd, Los Angeles, CA 90022\n   - Hours: 11:00",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_225",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "There is no real-time “right now” population count.\n\n- **New York State**: estimated 19,900,119 as of July 1, 2026 (U.S. Census Bureau).\n- **New York City**: estimated around 8.585 million in July 2025, with a later estimate near 8.586 million for 2026.\n\nIf you mean the metropolitan area, the New York metro estimate is roughly 20.14 million in the cited source.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_226",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [
+            {
+              "get_local_time": {
+                "timezone": "Europe/London",
+                "date_format": "YYYY-MM-DD HH:mm:ss"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_227",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "The sunset time in Beijing today (2026‑12‑23) is 16:53 (local time).",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_228",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [
+            {
+              "get_local_time": {
+                "location": "Sydney, Australia"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_229",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "Some well-known sushi restaurants in Tokyo:\n1. **Sukiyabashi Jiro** – Famous from *Jiro Dreams of Sushi*, a legendary Michelin three-star sushi spot in Ginza, requires advance reservations.\n2. **Sushi Saito** – Michelin three-star, highly regarded for Edomae-style omakase.\n3. **Sushi Dai** – A popular, busy spot at Toyosu Market, great for fresh market sushi (lines are common).\n4. **Sushi Midori (Ginza)** – A more approachable, visitor-friendly chain option with good value sushi platters, no dif",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_230",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "Brightline Miami Station is pet-friendly for dogs and cats.\n- Rules: Leashed in the lobby/exterior; must stay inside a carrier past security and onboard; a pet fee applies, and pets need to be added to your reservation.\n- Note: Miami-Dade Metrorail generally requires pets to be fully enclosed, except service animals.\n\nThe available tool `find_hotel` searches hotels, not train stations, so no tool call was made.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_231",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [],
+          "finalText": "A good option is **Vegan Plate** in Chicago’s Lincoln Park neighborhood. It is an all‑vegan Thai restaurant, so nearly everything on the menu works for vegetarians: pad thai, drunken noodles, green/red/yellow curries, tofu and soy‑protein dishes, salads, and spring rolls are all available.\n\nOther picks with vegetarian Thai options include **Urban Vegan Thai Cuisine** and **YES THAI**, which list vegetable and tofu choices across curries and noodle dishes.\n\nDo you want me to sort these by neighbo",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_232",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "Here are New York yoga retreats matching vegetarian meals + spa services:\n1. **YO1 Longevity & Health Resorts** (Catskills, NY)\n   - Vegetarian meals with vegan/gluten-free options\n   - Yoga classes + Ayurvedic spa therapies: massage, hydrotherapy, mud therapy, reflexology\n2. **Menla** (Catskills, NY)\n   - Fresh vegetarian cuisine\n   - Dewa Spa with Tibetan healing treatments; yoga retreat programming available\n3. **Omega Institute** (Rhinebeck, NY)\n   - Mostly plant-based farm-to-table meals\n  ",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_233",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "As of the mid-market rate on 23 December 2026, **$20 ≈ £15.67** (GBP). Exchange rates fluctuate, and banks or payment providers will usually apply a margin or fee, so the amount you actually receive may differ slightly.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_234",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "10 inches equals 0.254 meters.",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_235",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "There is no single universally agreed “best” movie of 2020, but the most widely celebrated picks are:\n- **Nomadland**: It won the Oscar for Best Picture, Best Director, and Best Actress, and many critics ranked it highly.\n- **A Sun (阳光普照)**: Named the top film of 2020 by *Variety*.\n- **First Cow**: Topped several other critics’ year-end lists, including CBS News and Big Picture Big Sound.\n\nOther notable 2020 favorites include *Tenet*, *I’m Thinking of Ending Things*, *Host*, and *Borat Subsequen",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_236",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "get_flight_duration": {
+                "start_city": "London",
+                "destination_city": "Tokyo",
+                "flight_type": "non-stop"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_237",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.3,
+          "calls": [],
+          "finalText": "I don’t have your exact starting location, so I cannot definitively pick the closest one. A listing showing a nearby option is:\n\n**Avita Pharmacy 1004**\n325 East 7th Street, Los Angeles, California 90014\nPhone: (213) 425-3131\n\nFor the truly nearest one, use a mapping app with your current location to search “pharmacy.”",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_238",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "There is no matching tool for calculating the hypotenuse, so the result is:\nHypotenuse = $\\sqrt{5^2 + 6^2} = \\sqrt{61} \\approx 7.81$",
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_239",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "get_date": {
+                "location_1": "San Francisco",
+                "location_2": "Los Angeles",
+                "unit": "kilometers"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        }
+      ]
+    }
+  ]
+}

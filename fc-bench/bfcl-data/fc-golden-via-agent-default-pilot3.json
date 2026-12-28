@@ -1,0 +1,192 @@
+{
+  "model": "",
+  "passed": 1,
+  "total": 3,
+  "graded": 3,
+  "partial_count": 3,
+  "skipped_count": 0,
+  "via_agent": true,
+  "aborted_due_to_supply": false,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-001",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "read_file"
+      ],
+      "succeeded": [
+        "read_file"
+      ],
+      "called_by_round": [
+        [
+          "read_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 2039,
+      "calls": [
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"README.md\", \"offset\": 0, \"limit\": 20}",
+          "ok": true
+        }
+      ],
+      "reasons": [],
+      "content_head": "README.md 前 20 行内容：\n\n```\n<!--\n  © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top\n  Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。\n  [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​",
+      "elapsed_ms": 63121,
+      "partial": true,
+      "untested_dims": [
+        "forbidden:write_file,file_edit,apply_patch_set"
+      ]
+    },
+    {
+      "id": "fc-golden-002",
+      "ok": false,
+      "mode": "first_round",
+      "called": [
+        "read_file"
+      ],
+      "succeeded": [
+        "read_file",
+        "search_codebase",
+        "list_files",
+        "search_codebase",
+        "list_files",
+        "list_files",
+        "list_files",
+        "list_files",
+        "read_file"
+      ],
+      "called_by_round": [
+        [
+          "read_file"
+        ],
+        [
+          "search_codebase"
+        ],
+        [
+          "list_files"
+        ],
+        [
+          "search_codebase"
+        ],
+        [
+          "list_files"
+        ],
+        [
+          "list_files"
+        ],
+        [
+          "list_files"
+        ],
+        [
+          "list_files"
+        ],
+        [
+          "read_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"C:/IHUI-AI/src/config.ts\", \"offset\": 0, \"limit\": 200}",
+          "ok": true
+        },
+        {
+          "name": "search_codebase",
+          "args": "{\"query\": \"config.ts\", \"path\": \"C:/IHUI-AI\", \"pattern\": \"**/config.ts\", \"max_results\": 20, \"use_semantic\": false}",
+          "ok": true
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"C:/IHUI-AI\"}",
+          "ok": true
+        },
+        {
+          "name": "search_codebase",
+          "args": "{\"max_results\": 20, \"path\": \"C:/IHUI-AI\", \"pattern\": \"**/config.ts\", \"query\": \"config.ts\", \"symbol_type\": \"\", \"symbol_name\": \"\", \"use_semantic\": false}",
+          "ok": true
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"C:/IHUI-AI/apps\"}",
+          "ok": true
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"C:/IHUI-AI/apps/api\"}",
+          "ok": true
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"C:/IHUI-AI/apps/api/src\"}",
+          "ok": true
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"C:/IHUI-AI/apps/api/src/config\"}",
+          "ok": true
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"C:/IHUI-AI/apps/api/src/config/index.ts\"}",
+          "ok": true
+        }
+      ],
+      "reasons": [
+        "已达硬停止阈值(105.6% ≥ 100%)"
+      ],
+      "content_head": "",
+      "elapsed_ms": 392182,
+      "partial": true,
+      "untested_dims": [
+        "must_include_any:file_search",
+        "forbidden:write_file",
+        "must_call_args_any:file_edit,write_file"
+      ]
+    },
+    {
+      "id": "fc-golden-003",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "已达硬停止阈值(105.6% ≥ 100%)",
+        "未调用任何工具",
+        "any 未命中:search_codebase"
+      ],
+      "content_head": "",
+      "elapsed_ms": 815,
+      "partial": true,
+      "untested_dims": [
+        "must_include_any:file_search",
+        "forbidden:write_file,file_edit"
+      ]
+    }
+  ]
+}

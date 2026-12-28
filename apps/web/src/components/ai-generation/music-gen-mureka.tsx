@@ -1,0 +1,137 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { useAiTask } from '@/lib/ai-task-query'
+import * as React from 'react'
+import { useMutation } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
+import { toast } from '@/components/common'
+
+import { Loading, Checkbox, Label } from '@ihui/ui-react'
+import { fetchApi } from '@/lib/api'
+import { extractMediaUrls } from '@/lib/ai-media'
+import {
+  AiAudioList,
+  AiGenerateButton,
+  AiGenerationCard,
+  AiPromptField,
+  AiSelectField,
+} from './generation-ui'
+
+const MODELS = ['mureka-6', 'mureka-5'] as const
+
+interface MurekaSubmitResult {
+  id?: string
+  status?: string
+}
+
+interface MurekaTaskResult {
+  status?: string
+}
+
+// Mureka(昆仑万维):POST 返回上游任务 id,GET /mureka/tasks/:id 轮询上游状态
+export function MusicGenMureka() {
+  const t = useTranslations('aiGeneration')
+  const [prompt, setPrompt] = React.useState('')
+  const [model, setModel] = React.useState<string>(MODELS[0])
+  const [instrumental, setInstrumental] = React.useState(false)
+  const [upstreamId, setUpstreamId] = React.useState<string | null>(null)
+
+  const mutation = useMutation({
+    mutationFn: async (payload: Record<string, unknown>) => {
+      const res = await fetchApi<MurekaSubmitResult>('/api/ai/mureka/generate', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      })
+      if (!res.success) throw new Error(res.error)
+      if (!res.data?.id) throw new Error(t('noResult'))
+      return res.data.id
+    },
+    onSuccess: (id) => {
+      setUpstreamId(id)
+      toast.success(t('taskSubmitted'))
+    },
+    onError: (err: Error) => toast.error(toUserFriendlyMessage(err)),
+  })
+
+  const { data: task } = useAiTask<MurekaTaskResult>(upstreamId, {
+    key: 'mureka-task',
+    path: (id) => `/api/ai/mureka/tasks/${id}`,
+    intervalMs: 5000,
+  })
+
+  const taskStatus = task?.status
+  const audios = taskStatus === 'succeeded' && task ? extractMediaUrls(task) : []
+
+  const statusLabel = (s?: string): string => {
+    switch (s) {
+      case 'succeeded':
+        return t('statusSucceeded')
+      case 'failed':
+        return t('statusFailed')
+      case 'running':
+        return t('statusRunning')
+      default:
+        return t('polling')
+    }
+  }
+
+  const onSubmit = () => {
+    if (!prompt.trim()) {
+      toast.error(t('promptRequired'))
+      return
+    }
+    const payload: Record<string, unknown> = { prompt: prompt.trim(), model }
+    if (instrumental) payload.instrumental = true
+    setUpstreamId(null)
+    mutation.mutate(payload)
+  }
+
+  return (
+    <AiGenerationCard title={t('murekaMusicTitle')} subtitle={t('murekaMusicSubtitle')}>
+      <AiPromptField id="mureka-prompt" value={prompt} onChange={setPrompt} />
+      <div className="grid grid-cols-2 gap-4">
+        <AiSelectField label={t('model')} value={model} onValueChange={setModel} options={MODELS} />
+      </div>
+      <div className="flex items-center gap-2">
+        <Checkbox
+          id="mureka-instrumental"
+          checked={instrumental}
+          onCheckedChange={(v) => setInstrumental(v === true)}
+        />
+        <Label htmlFor="mureka-instrumental" className="cursor-pointer text-body font-normal">
+          {t('instrumental')}
+        </Label>
+      </div>
+      <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
+
+      {upstreamId && (
+        <div className="space-y-3">
+          <div className="text-body text-muted-foreground">
+            {t('taskId')}: {upstreamId} · {t('status')}: {statusLabel(taskStatus)}
+          </div>
+          {taskStatus !== 'succeeded' && taskStatus !== 'failed' ? (
+            <div className="flex items-center gap-2 text-body text-muted-foreground">
+              <Loading iconOnly size="md" className="h-4 w-4" />
+              {t('polling')}
+            </div>
+          ) : null}
+          {taskStatus === 'failed' ? (
+            <p className="text-body text-destructive">{t('statusFailed')}</p>
+          ) : null}
+          {taskStatus === 'succeeded' && audios.length === 0 ? (
+            <p className="text-body text-muted-foreground">{t('noResult')}</p>
+          ) : null}
+          <AiAudioList audios={audios} />
+        </div>
+      )}
+    </AiGenerationCard>
+  )
+}
+
+export default MusicGenMureka
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

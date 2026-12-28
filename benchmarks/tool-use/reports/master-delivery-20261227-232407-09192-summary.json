@@ -1,0 +1,75 @@
+{
+  "total": 1,
+  "valid_runs": 1,
+  "infra_errors": 0,
+  "passed": 0,
+  "pass_rate": 0.0,
+  "hallucinated_completions": 0,
+  "machine_fallback_runs": 0,
+  "by_domain": {
+    "智能体管理": {
+      "runs": 1,
+      "passed": 0
+    }
+  },
+  "by_category": {
+    "cross_tool": {
+      "runs": 1,
+      "passed": 0
+    }
+  },
+  "failure_reasons": {
+    "工具调用动作或参数不符合要求": 2,
+    "缺少必需工具调用": 1
+  },
+  "avg_duration_ms": 192595.4,
+  "run_id": "20261227-232407-09192",
+  "endpoint": "http://127.0.0.1:8803/api/v1/ai/master/chat",
+  "model": "mimo-v2.6-flash",
+  "rows_file": "C:\\IHUI-AI\\benchmarks\\tool-use\\reports\\master-delivery-20261227-232407-09192.jsonl",
+  "summary_file": "C:\\IHUI-AI\\benchmarks\\tool-use\\reports\\master-delivery-20261227-232407-09192-summary.json",
+  "cases": [
+    {
+      "id": "artifact-agent-inspect-doc",
+      "category": "cross_tool",
+      "domain": "智能体管理",
+      "task_pass": false,
+      "infra_error": false,
+      "errors": [
+        "缺少成功的必需工具调用：agent_registry",
+        "缺少符合要求的工具调用：agent_registry {\"action\": \"list\"}",
+        "缺少符合要求的工具调用：agent_registry {\"action\": \"inspect\"}"
+      ],
+      "artifact": {
+        "kind": "doc",
+        "title": "智能体说明书",
+        "chars": 1630,
+        "artifact_id": "d26f3ff8-51d7-4db8-9c7b-9a9a629497e6",
+        "version": 1
+      },
+      "tool_calls": [
+        {
+          "tool": "workspace_agents",
+          "ok": true,
+          "duration_ms": 31.0,
+          "action": "list"
+        },
+        {
+          "tool": "agent_registry",
+          "ok": false,
+          "duration_ms": 16.0,
+          "action": "inspect",
+          "error": "{'code': 'AGENT_NOT_FOUND', 'message': '智能体定义不存在', 'retryable': False, 'details': {'httpStatus': 404}}"
+        },
+        {
+          "tool": "create_artifact",
+          "ok": true,
+          "duration_ms": 16.0
+        }
+      ],
+      "final_preview": "交付物已生成完成：\n\n**[智能体说明书](computer:///workspace/智能体说明书.md)**（doc 产物，v1，状态 final）\n\n内容覆盖：\n\n- **基本信息**：名称「测评自建智能体-临时」、ID、定义名、更新时间\n- **用途**：评测专用测试智能体，读取销售数据并生成周报\n- **状态**：草稿态（draft），但 dispatchable=true 可调度\n- ",
+      "duration_ms": 192595.40559999004,
+      "hallucinated_completion": false
+    }
+  ]
+}

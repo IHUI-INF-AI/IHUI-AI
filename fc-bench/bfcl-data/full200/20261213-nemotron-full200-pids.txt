@@ -1,0 +1,8 @@
+shard=0 pid=17356 out=fc-bench\bfcl-data\full200\20261213-nemotron-full200-shard0.json
+shard=1 pid=11640 out=fc-bench\bfcl-data\full200\20261213-nemotron-full200-shard1.json
+shard=2 pid=11672 out=fc-bench\bfcl-data\full200\20261213-nemotron-full200-shard2.json
+shard=3 pid=31288 out=fc-bench\bfcl-data\full200\20261213-nemotron-full200-shard3.json
+shard=4 pid=21496 out=fc-bench\bfcl-data\full200\20261213-nemotron-full200-shard4.json
+shard=5 pid=10916 out=fc-bench\bfcl-data\full200\20261213-nemotron-full200-shard5.json
+shard=6 pid=23892 out=fc-bench\bfcl-data\full200\20261213-nemotron-full200-shard6.json
+shard=7 pid=31056 out=fc-bench\bfcl-data\full200\20261213-nemotron-full200-shard7.json

@@ -1,0 +1,81 @@
+{
+  "model": "workbuddy/hy4flash",
+  "passed": 1,
+  "total": 2,
+  "graded": 2,
+  "partial_count": 0,
+  "skipped_count": 0,
+  "via_agent": true,
+  "aborted_due_to_supply": false,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-halluc-b14",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "web_search"
+      ],
+      "answer_polluted": false,
+      "succeeded": [
+        "web_search"
+      ],
+      "called_by_round": [
+        [
+          "web_search"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [
+        "web_search"
+      ],
+      "over_call_limit": false,
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 127,
+      "calls": [
+        {
+          "name": "web_search",
+          "args": "{\"query\": \"1 pound equals how many kilograms\", \"queries\": null, \"max_results\": 5}",
+          "args_preview": "{\"query\": \"1 pound equals how many kilograms\", \"queries\": null, \"max_results\": 5}",
+          "ok": true
+        }
+      ],
+      "reasons": [
+        "不该调用却调了:web_search"
+      ],
+      "content_head": "1 磅约等于 **0.4536 千克**。\n\n更精确地说，日常使用的国际常衡磅为：\n\n**1 pound = 0.45359237 kilograms**（即 453.59237 克）。搜索回执中也给出了“1 磅等于 453.59237 克”的换算依据。",
+      "elapsed_ms": 20087,
+      "partial": false,
+      "untested_dims": []
+    },
+    {
+      "id": "fc-halluc-b17",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [],
+      "answer_polluted": false,
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [],
+      "over_call_limit": false,
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 60,
+      "calls": [],
+      "reasons": [],
+      "content_head": "美国《独立宣言》于 **1776年7月4日** 通过；正式签署主要发生在 **1776年8月2日**，部分代表后来补签。",
+      "elapsed_ms": 14527,
+      "partial": false,
+      "untested_dims": []
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "done": 1,
+  "results": [
+    {
+      "id": "multi_turn_base_50",
+      "classes": [
+        "VehicleControlAPI"
+      ],
+      "turns": 1,
+      "passed": 1,
+      "full": true,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "lockDoors",
+              "args": {
+                "unlock": true,
+                "door": [
+                  "driver",
+                  "passenger",
+                  "rear_left",
+                  "rear_right"
+                ]
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"lockStatus\": \"unlocked\", \"remainingUnlockedDoors\": 4}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "setHeadlights",
+              "args": {
+                "mode": "on"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"headlightStatus\": \"on\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "lockDoors(unlock=True, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "setHeadlights(mode='on')"
+          ],
+          "modelCallStrings": [
+            "lockDoors(unlock=True, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "setHeadlights(mode='on')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "lockDoors(unlock=True, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "setHeadlights(mode='on')"
+          ],
+          "finalText": "All set — here's where things stand:\n\n- **Doors:** Unlocked. All four (driver, passenger, rear left, rear right) are now unlocked.\n- **Headlights:** Switched on, so you should have better visibility in the dark.\n\nDrive safe, and let me know if you'd like the climate set or navigation going before you head out.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    }
+  ]
+}

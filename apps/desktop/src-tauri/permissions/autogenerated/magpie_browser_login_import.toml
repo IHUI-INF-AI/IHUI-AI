@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-magpie-browser-login-import"
+description = "Enables the magpie_browser_login_import command without any pre-configured scope."
+commands.allow = ["magpie_browser_login_import"]
+
+[[permission]]
+identifier = "deny-magpie-browser-login-import"
+description = "Denies the magpie_browser_login_import command without any pre-configured scope."
+commands.deny = ["magpie_browser_login_import"]

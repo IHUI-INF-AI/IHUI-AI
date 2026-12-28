@@ -1,0 +1,98 @@
+{
+  "done": 2,
+  "results": [
+    {
+      "id": "web_search_base_0",
+      "suite": "web_search_base",
+      "source_id": "web_search_0",
+      "ok": true,
+      "error": "",
+      "verdict": {
+        "valid": true
+      },
+      "final_text": "The search results were not useful, as they were mostly dictionary/Chinese-page noise. Let me verify the key facts directly.\n\n**World's most expensive tea:** According to widely reported sources, the most expensive tea is **Da Hong Pao (Big Red Robe)**, a Wuyi rock oolong from **China** — aged tea from the original \"mother trees\" has sold at auction for figures in the hundreds of thousands of dollars per kilogram (sometimes cited around ~$1.2 million/kg for rare auction lots). Other contenders (Taiwan's Oriental Beauty, India's silver tips, or Japanese gyokuro) don't approach Da Hong Pao auction prices. So the country is **China**.\n\n**Richest billionaire from China (Forbes, April 2025):** Forbes' 2025 Billionaires List (published April 2025) ranked China's richest person as **Zhong Shansha",
+      "calls": [
+        {
+          "name": "search_engine_query",
+          "args": {
+            "keywords": "world's most expensive tea country produced most expensive tea in the world",
+            "max_results": 10,
+            "region": "us-en"
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"title\": \"world是什么意思_world的翻译_音标_读音_用法_例句_爱词霸 ...\", \"href\": \"https://www.iciba.com/word?w=world\", \"body\": \"The world remains amazed by the events, just as it was in the past. 全世界对这些事件仍然感到惊讶，就像过去一样。 金山词霸\"}, {\"title\": \"WORLD中文 (简体)翻译：剑桥词典 - Cambridge Dictionary\", \"href\": \"https://dictionary.cambridge.org/zhs/%E8%AF%8D%E5%85%B8/%E8%8B%B1%E8%AF%AD-%E6%B1%89%E8%AF%AD-%E7%AE%80%E4%BD%93/world\", \"body\": \"People from different cultures have different conceptions of the world. The richer countries of the world should take concerted action to help the poorer countries.\"}, {\"title\": \"world（英语单词）_百度百科\", \"href\": \"https://baike.baidu.com/item/World/2215814\", \"body\": \"world是英语名词、形容词，英式读音为/wɜːld/，美式读音为/wɜr (ə)ld/，作名词时基本含义包括世界、领域、世俗生活等，可用作可数或不可数名词；作形容词时意为世界的、世界范围的、世界著名的，常见短语如\\\"in the world\\\"和\\\"World Cup\\\"。\"}, {\"title\": \"使用 Microsoft Word 进行免费的在线文档编辑 | Microsoft 365\", \"href\": \"https://www.microsoft.com/zh-cn/microsoft-365/word\", \"body\": \"使用 Microsoft Word 在线编辑文档，并使用 Copilot 提供的 AI 建议来改善语法、样式和清晰度。随时随地书写、编辑和协作。\"}, {\"title\": \"World | Open Access Journal - MDPI\", \"href\": \"https://www.mdpi.com/journal/world\", \"body\": \"World is an international, peer-reviewed, open access journal on past, present, and future links between economic, political, social, and/or environmental issues, published monthly online by MDPI.\"}, {\"title\": \"WORLD的英语发音 - Cambridge Dictionary\", \"href\": \"https://dictionary.cambridge.org/zhs/%E5%8F%91%E9%9F%B3/%E8%8B%B1%E8%AF%AD/world\", \"body\": \"world 的英语发音 world How to pronounce world UK /wɜːld/ US /wɝːld/ More about phonetic symbols\"}, {\"title\": \"World News - International Headlines & Foreign Policy News - China ...\", \"href\": \"https://www.chinadaily.com.cn/world\", \"body\": \"Get the latest world news, international news, foreign policy news and foreign affairs news on Africa, America, Asia-Pacific, Europe and Middle East from the China Daily and chinadaily.com.cn.\"}, {\"title\": \"王者荣耀世界官网-S2赛季「剑心不灭」丨PC/手游/云游戏 ...\", \"href\": \"https://world.qq.com/\", \"body\": \"王者荣耀世界S2赛季已开启！风起竹海，剑鸣云崖。PC端/安卓/iOS/云游戏多平台免费下载，双端数据互通。 剑心绝响·夏腾空而 ...\"}, {\"title\": \"World Monitor — Live world map of news, markets, conflicts & incidents\", \"href\": \"https://world-monitor.com/\", \"body\": \"AI‑powered real‑time aggregator for world news, financial markets, conflicts, and global incidents. Track wars, protests, outbreaks, earthquakes, flights, vessels, and markets on a live world map.\"}, {\"title\": \"World - The real human network\", \"href\": \"https://world.org/\", \"body\": \"World is the new standard of trust online World ID proves you're human, not a bot or deepfake. It puts humans first in the AI era, from live events to gaming, social, dating and more. Join the 18,169,584 verified humans with World ID.\"}]"
+          },
+          "error": null
+        },
+        {
+          "name": "search_engine_query",
+          "args": {
+            "keywords": "Forbes April 2025 richest billionaire country list",
+            "max_results": 10,
+            "region": "us-en"
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"title\": \"首页 - 福布斯中国 | Forbes China\", \"href\": \"https://www.forbeschina.com/\", \"body\": \"2025福布斯中国教育行业评选 2025福布斯中国长三角产业影响力系列评选 > Insights 福布斯中国研享行｜极氪智享沙龙：探寻中国新能源的豪华答案 作者： Forbes Insights\"}, {\"title\": \"forbes.global\", \"href\": \"https://forbes.global/home\", \"body\": \"forbes.global\"}, {\"title\": \"福布斯发布：2026全球企业2000强 - 商业 - 福布斯中国 ...\", \"href\": \"https://www.forbeschina.com/business/71786\", \"body\": \"过去近25年间，依据销售额、利润、资产、市值评选全球最大上市企业的福布斯全球企业2000强榜单（Global 2000），见证了全球化的稳步推进。资本、制造业产能与消费者跨境流通愈发顺畅，推动全球大型企业普遍实现销售增长、利润增厚、资产扩容、市值攀升。 尽管面临多重逆风，例如特朗普政府 ...\"}, {\"title\": \"Forbes World’s Rich List 2025: The Top 200\", \"href\": \"https://www.forbes.com.au/news/billionaires/forbes-worlds-billionaires-list-2025-the-top-200/\", \"body\": \"Here are the 206 richest people in the world on the 2025 Forbes Billionaires list, including an eight-way tie at No. 199.\"}, {\"title\": \"福布斯（美国福布斯集团旗下的商业杂志）_百度百科\", \"href\": \"https://baike.baidu.com/item/%E7%A6%8F%E5%B8%83%E6%96%AF/301065\", \"body\": \"《福布斯》（Forbes）是美国福布斯集团旗下的商业杂志，创办于1917年，总部位于纽约，创始人为伯蒂·福布斯，总编辑为史蒂夫·福布斯，其内容涉及金融，国际商业，法律，通讯等领域。\"}, {\"title\": \"福布斯集团_百度百科\", \"href\": \"https://baike.baidu.com/item/%E7%A6%8F%E5%B8%83%E6%96%AF%E9%9B%86%E5%9B%A2/6868688\", \"body\": \"福布斯集团（Forbes）是1917年由苏格兰记者B.C.福布斯在美国纽约创立的国际媒体企业，总部位于美国纽约，以商业与财经出版为核心业务。 旗下旗舰刊物《福布斯》杂志为双周刊，全球发行量达100万份，史蒂夫·福布斯担任集团主席和主编。\"}, {\"title\": \"Home | Forbes Magazine\", \"href\": \"https://www.forbesmagazine.com/\", \"body\": \"Through its trusted journalism, signature LIVE and Virtual events, custom marketing programs and 44 licensed local editions in 77 countries, Forbes reaches more than 150 million people worldwide.\"}, {\"title\": \"榜单 - 福布斯中国 | Forbes China\", \"href\": \"https://www.forbeschina.com/lists\", \"body\": \"2018年榜单 2018福布斯中国商界25位潜力女性 2018福布斯中国慈善榜 2018福布斯中国最佳创投人TOP100 2018福布斯中国最富有女性Top25 ...\"}, {\"title\": \"关于我们 - 福布斯中国 | Forbes China\", \"href\": \"https://www.forbeschina.com/p/about\", \"body\": \"福布斯中文版是福布斯媒体集团在中国所运营的财经商业媒体。福布斯媒体集团于1917年在纽约创立。以“创业精神，创富工具”为口号，倡导企业家精神和创新意识，其创新的报道模式被业内奉为经典，福布斯制作的一系列榜单被称为“经济的晴雨表”和财富的风向标。自2003年4月起，《福布斯 ...\"}, {\"title\": \"商业 - 福布斯中国 | Forbes China\", \"href\": \"https://www.forbeschina.com/business\", \"body\": \"2026年12月09日 2027航空业：燃油、票价与破产的三重挤压 两份新的行业分析显示，伊朗冲突的余波将持续到明年：即便燃油价格企稳，高企的航空燃油成本仍会挤压利润空间。乘客则不得不支付更高的机票价格，且可选航班可能更少。 作者： 福布斯中国\"}]"
+          },
+          "error": null
+        },
+        {
+          "name": "search_engine_query",
+          "args": {
+            "keywords": "site:forbes.com billionaires list 2025 richest person China April 2025",
+            "max_results": 10,
+            "region": "us-en"
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"title\": \"91免费_高清正版视频在线观看_原创内容社区\", \"href\": \"https://91mieffree.com.cn/\", \"body\": \"ABOUT 91免费 一个把「免费高清」做成长期事业的视频品牌 企业定位、内容原则与关键词深度解析，一次讲清楚我们是谁、为什么做以及怎么做。\"}, {\"title\": \"GitHub - YouTube393/91duanshipin: 91短视频-免费获取 ...\", \"href\": \"https://github.com/YouTube393/91duanshipin\", \"body\": \"1、请把网址、QQ群、TG群分享给身边需要的小伙伴，您的分享转发是我们前进的动力！ 91短视频-免费获取-应用入口. Contribute to YouTube393/91duanshipin development by creating an account on GitHub.\"}, {\"title\": \"如何下载91？_哔哩哔哩_bilibili\", \"href\": \"https://www.bilibili.com/video/BV1y5hPz7E8Z/\", \"body\": \"，【未删减】4个私藏的极品网站，老湿1分钟推荐......，夸克浏览器yyds，怎么找到喜欢的片？ ，“91”，91链接（简介）\"}, {\"title\": \"正版91下载教程_哔哩哔哩_bilibili\", \"href\": \"https://www.bilibili.com/video/BV1pNMhzfEgy/\", \"body\": \"正版91下载教程, 视频播放量 260421、弹幕量 155、点赞数 372、投硬币枚数 32、收藏人数 121、转发人数 166, 视频作者 理塘钉䡩, 作者简介 bilibili个人认证：理塘钉䡩官方账号 小马永远跑第一！ ！！\"}, {\"title\": \"【91助手下载】2026年最新官方正式版91助手 免费下载 ...\", \"href\": \"https://pc.qq.com/detail/8/detail_10028.html\", \"body\": \"全新打造的手机体检功能，实现手机空间优化、垃圾清理、手机降温等功能，一键轻松解决手机问题，同时还提供备份数据、管理文件、照片压缩、通讯录管理、铃声制作等实用性工具，更支持近百万款游戏和应用、千万款壁纸、主题、音乐铃声等资源的下载。 ...\"}, {\"title\": \"91网页版APP发布页 - GitHub\", \"href\": \"https://github.com/91rf/91tr\", \"body\": \"91网页版APP发布页 ️ 👉 【最新地址1】 ： https://91wy2.pages.dev/a1 ️ 👉 【最新地址2】 ： https://91wy2.pages.dev/a2 ️ 👉 【最新地址3】 ： https://91wy2.pages.dev/a3 （复制地址到浏览器中打开）： 重要提醒 收藏本页面，避免迷路！\"}, {\"title\": \"没广告还能免费看片和下载，这些网站推荐给你\", \"href\": \"https://blog.csdn.net/2302_76202891/article/details/158837755\", \"body\": \"文章浏览阅读10w+次，点赞18次，收藏56次。本文汇总了80个提供免费在线观看与下载服务的影视类网站，涵盖综合平台、搜索引擎、BT下载站及分类型站点（如美剧、日剧、韩剧、港剧、动漫等）。重点包括BT世界、电影天堂、人人影视、嘀哩嘀哩、蜜柑计划等高活跃度资源站，并按功能（在线/下载 ...\"}, {\"title\": \"91免_免费资源导航_在线工具聚合平台\", \"href\": \"https://www.91m1-q.com.cn/\", \"body\": \"91免是2026年全新升级的免费资源导航与在线工具聚合平台，人工精选影视、音乐、电子书、游戏、AI工具、学习公开课、开源软件与隐私安全入口，每日探测链接状态，无广告无注册，帮你快速找到真正能用的免费资源。\"}, {\"title\": \"91助手官方正版下载安装-91助手免费版下载安装2025_3DM软件\", \"href\": \"https://soft.3dmgame.com/down/341492.html\", \"body\": \"91助手官方正版是一款非常实用的手机管理平台，软件界面简洁，操作简单易用，提供应用、游戏、主题、壁纸、铃声等资源的下载，具有文件、短信、联系人、照片、视频的管理功能，还提供备份数据、管理文件、压缩照片、管理通讯录、制作铃声等 ...\"}, {\"title\": \"91网\", \"href\": \"https://product.91.com/\", \"body\": \"及时收录影视、音乐、小说、游戏等分类的网址和内容，让您的网络生活更简单精彩。 上网，从hao123开始。\"}]"
+          },
+          "error": null
+        },
+        {
+          "name": "search_engine_query",
+          "args": {
+            "keywords": "most expensive tea in the world 2025 country",
+            "max_results": 10,
+            "region": "us-en"
+          },
+          "result": {
+            "ok": true,
+            "output": "[{\"title\": \"most - 国家科技管理信息系统公共服务平台\", \"href\": \"https://service.most.gov.cn/\", \"body\": \"通过微信小程序 搜索 “科管服务”，或扫描上方二维码，可直接访问公开信息。 具有科管系统账号，可直接使用账号 登录，访问项目信息、在线服务。 不具有科管系统账号，请先完成用户 注册，由本单位管理员在公共服务平台进行审核，才可以登录访问项目信息、在线服务。\"}, {\"title\": \"most（英语单词）_百度百科\", \"href\": \"https://baike.baidu.com/item/most/16040220\", \"body\": \"该词在不同词性下有特定搭配：固定短语如“make the most of”（充分利用）、“most favored nation”（最惠国待遇）具有约定俗成的语义；与mostly的区别在于后者主要作“大部分”解，而most强调程度或数量的极限。\"}, {\"title\": \"MOST中文 (简体)翻译：剑桥词典\", \"href\": \"https://dictionary.cambridge.org/zhs/%E8%AF%8D%E5%85%B8/%E8%8B%B1%E8%AF%AD-%E6%B1%89%E8%AF%AD-%E7%AE%80%E4%BD%93/most\", \"body\": \"The most is the superlative form of many, much. We use the most with different classes of words. …\"}, {\"title\": \"most是什么意思_most的翻译_音标_读音_用法_例句_爱词霸 ...\", \"href\": \"https://www.iciba.com/word?w=most\", \"body\": \"Most surprisingly, a considerable portion confessed they had absolutely no intention of voting in the election... 最令人惊讶的是，相当一部分人坦承他们完全无意参与此次选举投票。 金山词霸\"}, {\"title\": \"中华人民共和国科学技术部\", \"href\": \"https://www.most.gov.cn/index.html\", \"body\": \"2026-12-11 科技部党组传达学习贯彻中央经济工作会议精神 2026-12-11 2026-12-14 科技部部长阴和俊会见国际热核聚变实验堆（ITER）组织总干事巴拉巴斯基一行 2026-12-14 2026-12-16 中国代表团参加第十一届金砖国家青年科学家论坛暨第九届金砖国家青年创新奖并取得优异成绩 2026-12-16 2026-12-04 何梁何利基金2026 ...\"}, {\"title\": \"Most, the most, mostly - 當代英語文法 - 劍橋線上詞典\", \"href\": \"https://dictionary.cambridge.org/zht/%E8%AA%9E%E6%B3%95/%E8%8B%B1%E5%BC%8F%E8%AA%9E%E6%B3%95/most-the-most-mostly\", \"body\": \"When we are talking about the majority of something in general, we use most + noun. When we are talking about the majority of a specific set of something, we use most of the + noun.\"}, {\"title\": \"欧路词典|英汉-汉英词典 most是什么意思_most的中文解释和 ...\", \"href\": \"https://dict.eudic.net/dicts/en/most\", \"body\": \"Soapless emulsion polymerization and heterocoagulation, the most important encapsulations of microparticles have been outlined intensively. 概述了无皂乳液聚合和杂凝聚法 两 胶囊化方法及其在涂料和塑料加工方面的应用。\"}, {\"title\": \"most是什么意思_most怎么读_most翻译_用法_发音_词组 ...\", \"href\": \"https://www.koolearn.com/dict/wd_97221.html\", \"body\": \"most是什么意思？ most怎么读？ 新东方在线字典为用户提供单词most的释义、most的音标和发音、most的用法、例句、词组、词汇搭配、近反义词等内容，帮助大家掌握单词most。\"}, {\"title\": \"国家科技管理信息系统公共服务平台\", \"href\": \"https://service.most.gov.cn/kjjh_tztg_all/20261030/5920.html\", \"body\": \"根据《国家重点研发计划管理暂行办法》（国科发资〔2024〕28号）相关要求，现发布“政府间国际科技创新合作”重点专项2027年度第一批项目申报指南。请根据指南要求组织项目申报工作。有关事项通知如下。\"}, {\"title\": \"MOST\", \"href\": \"https://www.most.org.au/\", \"body\": \"With MOST, you’re never on your own. MOST is more than an app. It’s a whole world of mental health support at your fingertips—for when things feel heavy, uncertain, or somewhere in between.\"}]"
+          },
+          "error": null
+        }
+      ],
+      "elapsed_ms": 72781
+    },
+    {
+      "id": "web_search_base_1",
+      "suite": "web_search_base",
+      "source_id": "web_search_1",
+      "ok": false,
+      "error": "",
+      "verdict": {
+        "valid": false,
+        "error_message": "None of the expected answers were found in the model response.",
+        "error_type": "agentic:answer_not_found",
+        "details": {
+          "model_response": "17",
+          "possible_answers": [
+            "7",
+            "seven"
+          ],
+          "standardized_model_response": "17",
+          "standardized_possible_answers": [
+            "7",
+            "seven"
+          ]
+        }
+      },
+      "final_text": "17",
+      "calls": [],
+      "elapsed_ms": 174744
+    }
+  ]
+}

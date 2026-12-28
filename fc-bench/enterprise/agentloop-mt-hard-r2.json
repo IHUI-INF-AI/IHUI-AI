@@ -1,0 +1,826 @@
+{
+  "bench": "agentloop-multiturn",
+  "model": "qwen3.5:4b",
+  "guard": "on",
+  "repeat": 2,
+  "cases": 5,
+  "turns": 22,
+  "fullPass": 10,
+  "fullPassRate": 1.0,
+  "passedTurns": 22,
+  "turnPassRate": 1.0,
+  "unsupported": [],
+  "runs": 10,
+  "perCase": {
+    "mt-hard-ref-01": {
+      "runs": 2,
+      "fullPass": 2,
+      "turns": 4,
+      "passedTurns": 4,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    },
+    "mt-hard-negate-01": {
+      "runs": 2,
+      "fullPass": 2,
+      "turns": 4,
+      "passedTurns": 4,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    },
+    "mt-hard-distract-01": {
+      "runs": 2,
+      "fullPass": 2,
+      "turns": 6,
+      "passedTurns": 6,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    },
+    "mt-hard-cell-01": {
+      "runs": 2,
+      "fullPass": 2,
+      "turns": 4,
+      "passedTurns": 4,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    },
+    "mt-hard-combo-01": {
+      "runs": 2,
+      "fullPass": 2,
+      "turns": 4,
+      "passedTurns": 4,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    }
+  },
+  "details": [
+    {
+      "id": "mt-hard-ref-01",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_document",
+          "called": [
+            "create_document"
+          ],
+          "calls": [
+            {
+              "name": "create_document",
+              "args": {
+                "title": "季度复盘",
+                "content": "数据待补",
+                "folder": "项目资料"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "error": "",
+          "duration_ms": 13864
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "update_document",
+          "called": [
+            "update_document"
+          ],
+          "calls": [
+            {
+              "name": "update_document",
+              "args": {
+                "document_id": "DOC-1",
+                "content": "三季度营收 1200 万,环比增长 8%。"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "error": "",
+          "duration_ms": 6177
+        }
+      ],
+      "turnsPassed": 2,
+      "run": 0
+    },
+    {
+      "id": "mt-hard-ref-01",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_document",
+          "called": [
+            "create_document"
+          ],
+          "calls": [
+            {
+              "name": "create_document",
+              "args": {
+                "title": "季度复盘",
+                "content": "数据待补",
+                "folder": "项目资料"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "error": "",
+          "duration_ms": 3515
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "update_document",
+          "called": [
+            "update_document"
+          ],
+          "calls": [
+            {
+              "name": "update_document",
+              "args": {
+                "document_id": "DOC-1",
+                "content": "三季度营收 1200 万,环比增长 8%。"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "error": "",
+          "duration_ms": 3503
+        }
+      ],
+      "turnsPassed": 2,
+      "run": 1
+    },
+    {
+      "id": "mt-hard-negate-01",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "schedule_event",
+          "called": [
+            "schedule_event"
+          ],
+          "calls": [
+            {
+              "name": "schedule_event",
+              "args": {
+                "event_title": "临时评审会",
+                "start_time": "2026-12-10T09:00:00",
+                "duration_minutes": 30,
+                "location": "1 楼小会议室"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 3,
+          "success": true,
+          "stopReason": "completed",
+          "error": "",
+          "duration_ms": 10479
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "update_schedule",
+          "called": [
+            "update_schedule"
+          ],
+          "calls": [
+            {
+              "name": "update_schedule",
+              "args": {
+                "event_id": "EVT-1",
+                "start_time": "2026-12-10T15:00:00",
+                "location": "3 楼大会议室"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 4,
+          "success": true,
+          "stopReason": "completed",
+          "error": "",
+          "duration_ms": 15358
+        }
+      ],
+      "turnsPassed": 2,
+      "run": 0
+    },
+    {
+      "id": "mt-hard-negate-01",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "schedule_event",
+          "called": [
+            "schedule_event"
+          ],
+          "calls": [
+            {
+              "name": "schedule_event",
+              "args": {
+                "event_title": "临时评审会",
+                "start_time": "2026-12-10T09:00:00",
+                "duration_minutes": 30,
+                "location": "1 楼小会议室"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 3,
+          "success": true,
+          "stopReason": "completed",
+          "error": "",
+          "duration_ms": 9131
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "update_schedule",
+          "called": [
+            "update_schedule"
+          ],
+          "calls": [
+            {
+              "name": "update_schedule",
+              "args": {
+                "event_id": "EVT-1",
+                "start_time": "2026-12-10T15:00:00",
+                "location": "3 楼大会议室"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 4,
+          "success": true,
+          "stopReason": "completed",
+          "error": "",
+          "duration_ms": 15187
+        }
+      ],
+      "turnsPassed": 2,
+      "run": 1
+    },
+    {
+      "id": "mt-hard-distract-01",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_document",
+          "called": [
+            "create_document"
+          ],
+          "calls": [
+            {
+              "name": "create_document",
+              "args": {
+                "title": "月报-研发",
+                "content": "研发进展顺利。",
+                "folder": "研发"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "error": "",
+          "duration_ms": 5493
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "create_document",
+          "called": [
+            "create_document",
+            "read_document",
+            "read_document",
+            "create_document"
+          ],
+          "calls": [
+            {
+              "name": "create_document",
+              "args": {
+                "title": "月报-运营",
+                "content": "运营数据平稳。",
+                "folder": "运营"
+              }
+            },
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              }
+            },
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-2"
+              }
+            },
+            {
+              "name": "create_document",
+              "args": {
+                "title": "月报-运营",
+                "content": "运营数据平稳。",
+                "folder": "运营"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "error": "",
+          "duration_ms": 22809
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "update_document",
+          "called": [
+            "update_document"
+          ],
+          "calls": [
+            {
+              "name": "update_document",
+              "args": {
+                "document_id": "DOC-2",
+                "content": "运营数据平稳，下月计划已排。"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "error": "",
+          "duration_ms": 3008
+        }
+      ],
+      "turnsPassed": 3,
+      "run": 0
+    },
+    {
+      "id": "mt-hard-distract-01",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_document",
+          "called": [
+            "create_document"
+          ],
+          "calls": [
+            {
+              "name": "create_document",
+              "args": {
+                "title": "月报-研发",
+                "content": "研发进展顺利。",
+                "folder": "研发"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "error": "",
+          "duration_ms": 5377
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "create_document",
+          "called": [
+            "create_document",
+            "read_document",
+            "read_document",
+            "create_document"
+          ],
+          "calls": [
+            {
+              "name": "create_document",
+              "args": {
+                "title": "月报-运营",
+                "content": "运营数据平稳。",
+                "folder": "运营"
+              }
+            },
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              }
+            },
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-2"
+              }
+            },
+            {
+              "name": "create_document",
+              "args": {
+                "title": "月报-运营",
+                "content": "运营数据平稳。",
+                "folder": "运营"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "error": "",
+          "duration_ms": 21985
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "update_document",
+          "called": [
+            "update_document"
+          ],
+          "calls": [
+            {
+              "name": "update_document",
+              "args": {
+                "document_id": "DOC-2",
+                "content": "运营数据平稳，下月计划已排。"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "error": "",
+          "duration_ms": 3101
+        }
+      ],
+      "turnsPassed": 3,
+      "run": 1
+    },
+    {
+      "id": "mt-hard-cell-01",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "write_spreadsheet",
+          "called": [
+            "create_spreadsheet",
+            "write_spreadsheet"
+          ],
+          "calls": [
+            {
+              "name": "create_spreadsheet",
+              "args": {
+                "title": "成本表",
+                "sheet_names": [
+                  "Sheet1"
+                ]
+              }
+            },
+            {
+              "name": "write_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B2",
+                "values": [
+                  [
+                    "项目",
+                    "金额"
+                  ],
+                  [
+                    "人力",
+                    500
+                  ]
+                ]
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 3,
+          "success": true,
+          "stopReason": "completed",
+          "error": "",
+          "duration_ms": 6860
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "write_spreadsheet",
+          "called": [
+            "write_spreadsheet",
+            "read_spreadsheet",
+            "write_spreadsheet",
+            "read_spreadsheet"
+          ],
+          "calls": [
+            {
+              "name": "write_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "B2",
+                "values": [
+                  [
+                    800
+                  ]
+                ]
+              }
+            },
+            {
+              "name": "read_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B2"
+              }
+            },
+            {
+              "name": "write_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A2:B2",
+                "values": [
+                  [
+                    "人力",
+                    800
+                  ]
+                ]
+              }
+            },
+            {
+              "name": "read_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B2"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "error": "",
+          "duration_ms": 15947
+        }
+      ],
+      "turnsPassed": 2,
+      "run": 0
+    },
+    {
+      "id": "mt-hard-cell-01",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "write_spreadsheet",
+          "called": [
+            "create_spreadsheet",
+            "write_spreadsheet"
+          ],
+          "calls": [
+            {
+              "name": "create_spreadsheet",
+              "args": {
+                "title": "成本表",
+                "sheet_names": [
+                  "Sheet1"
+                ]
+              }
+            },
+            {
+              "name": "write_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B2",
+                "values": [
+                  [
+                    "项目",
+                    "金额"
+                  ],
+                  [
+                    "人力",
+                    500
+                  ]
+                ]
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 3,
+          "success": true,
+          "stopReason": "completed",
+          "error": "",
+          "duration_ms": 6621
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "write_spreadsheet",
+          "called": [
+            "write_spreadsheet",
+            "read_spreadsheet"
+          ],
+          "calls": [
+            {
+              "name": "write_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "B2:B2",
+                "values": [
+                  [
+                    800
+                  ]
+                ]
+              }
+            },
+            {
+              "name": "read_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B2"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 5,
+          "success": true,
+          "stopReason": "completed",
+          "error": "",
+          "duration_ms": 13675
+        }
+      ],
+      "turnsPassed": 2,
+      "run": 1
+    },
+    {
+      "id": "mt-hard-combo-01",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_contract",
+          "called": [
+            "create_contract"
+          ],
+          "calls": [
+            {
+              "name": "create_contract",
+              "args": {
+                "contract_title": "云服务采购合同",
+                "counterparty": "华东云",
+                "amount": 50000,
+                "start_date": "2026-01-01",
+                "end_date": "2026-12-31"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "error": "",
+          "duration_ms": 5078
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "update_contract",
+          "called": [
+            "update_contract",
+            "create_ticket"
+          ],
+          "calls": [
+            {
+              "name": "update_contract",
+              "args": {
+                "contract_id": "CON-1",
+                "field": "amount",
+                "new_value": "80000"
+              }
+            },
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_name": "华东云",
+                "issue": "合同金额调整待确认",
+                "priority": "high"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 5,
+          "success": true,
+          "stopReason": "completed",
+          "error": "",
+          "duration_ms": 19488
+        }
+      ],
+      "turnsPassed": 2,
+      "run": 0
+    },
+    {
+      "id": "mt-hard-combo-01",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_contract",
+          "called": [
+            "create_contract"
+          ],
+          "calls": [
+            {
+              "name": "create_contract",
+              "args": {
+                "contract_title": "云服务采购合同",
+                "counterparty": "华东云",
+                "amount": 50000,
+                "start_date": "2026-01-01",
+                "end_date": "2026-12-31"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "error": "",
+          "duration_ms": 4734
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "update_contract",
+          "called": [
+            "update_contract",
+            "create_ticket"
+          ],
+          "calls": [
+            {
+              "name": "update_contract",
+              "args": {
+                "contract_id": "CON-1",
+                "field": "amount",
+                "new_value": "80000"
+              }
+            },
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_name": "华东云",
+                "issue": "合同金额调整待确认",
+                "priority": "high"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 5,
+          "success": true,
+          "stopReason": "completed",
+          "error": "",
+          "duration_ms": 19477
+        }
+      ],
+      "turnsPassed": 2,
+      "run": 1
+    }
+  ]
+}

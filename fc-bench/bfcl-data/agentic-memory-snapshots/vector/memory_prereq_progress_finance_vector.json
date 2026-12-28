@@ -1,0 +1,10 @@
+{
+  "schema": 2,
+  "scenario": "finance",
+  "backend": "vector",
+  "done_entries": 7,
+  "total_entries": 7,
+  "calls": 28,
+  "writes": 28,
+  "errors": []
+}

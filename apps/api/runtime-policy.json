@@ -1,0 +1,10 @@
+{
+  "probe": { "intervalMs": 60000, "timeoutMs": 2000 },
+  "timeout": { "requestMs": 300000 },
+  "backgroundLimit": { "maxConcurrent": 32 },
+  "meta": {
+    "by": "李总",
+    "why": "2026-12-02 并发调优：后台任务并发 24→32，配合 32 路 Agent 会话",
+    "at": "2026-12-03T00:25:00+08:00"
+  }
+}

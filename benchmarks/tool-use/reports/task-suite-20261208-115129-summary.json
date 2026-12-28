@@ -1,0 +1,297 @@
+{
+  "suite": "task-suite",
+  "total": 5,
+  "valid": 5,
+  "passed": 5,
+  "pass_rate": 1.0,
+  "infra_failures": 0,
+  "transport_errors": 0,
+  "budget_hard_stops": 0,
+  "raw_passed": 5,
+  "raw_pass_rate": 1.0,
+  "avg_iterations": 2.4,
+  "avg_elapsed_s": 36.93,
+  "by_domain": {
+    "education": {
+      "total": 5,
+      "passed": 5
+    }
+  },
+  "results": [
+    {
+      "id": "task-edu-students-arrears",
+      "domain": "education",
+      "goal": "列出学员名单，再查欠费名单，看看哪些学员还没交费。",
+      "expected_tools": ["edu_list_students", "edu_list_arrears"],
+      "http_status": 200,
+      "elapsed_s": 34.41,
+      "status": "completed",
+      "iterations": 3,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "run_tool_plan",
+          "tool_args": {
+            "steps": [
+              {
+                "id": "step-1",
+                "tool": "edu_list_students",
+                "arguments": {
+                  "keyword": "",
+                  "businessLine": "",
+                  "classId": "",
+                  "termId": "",
+                  "page": 1,
+                  "pageSize": 100
+                }
+              },
+              {
+                "id": "step-2",
+                "tool": "edu_list_arrears",
+                "arguments": {
+                  "keyword": "",
+                  "businessLine": "",
+                  "classId": "",
+                  "termId": "",
+                  "page": 1,
+                  "pageSize": 100
+                }
+              }
+            ],
+            "parallel": true
+          },
+          "status": "completed",
+          "content_preview": "{'ok': False, 'errorCode': 'INVALID_PLAN_ARGUMENTS', 'error': \"参数校验失败: $.businessLine: '' is not one of ['after_school_care', 'kindergarten', 'academic', 'ai_course', 'other']\", 'p"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "run_tool_plan",
+          "tool_args": {
+            "parallel": true,
+            "steps": [
+              {
+                "id": "step-1",
+                "tool": "edu_list_students",
+                "arguments": {
+                  "page": 1,
+                  "pageSize": 100
+                }
+              },
+              {
+                "id": "step-2",
+                "tool": "edu_list_arrears",
+                "arguments": {
+                  "page": 1,
+                  "pageSize": 100
+                }
+              }
+            ]
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'parallel': True, 'count': 2, 'success_count': 2, 'failed_count': 0, 'total_budget_s': 45.0, 'results': [{'id': 'step-1', 'tool': 'edu_list_students', 'ok': True, 'res"
+        }
+      ],
+      "successful_tools": ["edu_list_students", "edu_list_arrears"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "查询结果显示：\n\n**学员名单**：暂无数据（共 0 条）  \n**欠费名单**：暂无数据（共 0 条）\n\n目前系统里没有已报名的学员记录，因此也就不存在欠费情况。如果需要查看特定业务线、班级或学期的数据，可以告诉我具体的筛选条件（如业务线、班级 ID、学期 ID 等），我再帮你进一步查询。",
+      "attempts": 1
+    },
+    {
+      "id": "task-edu-tuition-payment",
+      "domain": "education",
+      "goal": "查学费项目和缴费记录，核对一下收款情况。",
+      "expected_tools": ["edu_list_tuition_fees", "edu_list_payment_records"],
+      "http_status": 200,
+      "elapsed_s": 50.97,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "edu_list_tuition_fees",
+          "tool_args": {
+            "page": 1,
+            "pageSize": 20
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'list': [], 'total': 0, 'page': 1, 'pageSize': 20, 'totalPages': 0}"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "edu_list_payment_records",
+          "tool_args": {
+            "page": 1,
+            "pageSize": 20
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'list': [], 'total': 0, 'page': 1, 'pageSize': 20, 'totalPages': 0, 'legacy': {'source': 'legacy', 'total': 0, 'list': []}}"
+        }
+      ],
+      "successful_tools": ["edu_list_tuition_fees", "edu_list_payment_records"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "查询结果显示两个列表均为空：\n\n- **学费标准**（`edu_list_tuition_fees`）：共 0 条，无分页数据\n- **缴费记录**（`edu_list_payment_records`）：共 0 条，无分页数据\n\n---\n\n### 可能的原因 & 后续建议\n1. **需要具体的班级/学期**  \n   两个接口都支持 `classId` / `termId` 过滤，若不传参数会返回“全量”，但系统里可能**只按班级/学",
+      "attempts": 1
+    },
+    {
+      "id": "task-edu-refunds-records",
+      "domain": "education",
+      "goal": "查退款申请和缴费记录，看看有没有待处理的退款。",
+      "expected_tools": ["edu_list_refunds", "edu_list_payment_records"],
+      "http_status": 200,
+      "elapsed_s": 26.43,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "edu_list_refunds",
+          "tool_args": {
+            "status": "pending",
+            "page": 1,
+            "pageSize": 20
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'list': [], 'total': 0, 'page': 1, 'pageSize': 20, 'totalPages': 0}"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "edu_list_payment_records",
+          "tool_args": {
+            "page": 1,
+            "pageSize": 20
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'list': [], 'total': 0, 'page': 1, 'pageSize': 20, 'totalPages': 0, 'legacy': {'source': 'legacy', 'total': 0, 'list': []}}"
+        }
+      ],
+      "successful_tools": ["edu_list_refunds", "edu_list_payment_records"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "**查询结果：**\n\n| 数据类型 | 状态筛选 | 结果 |\n|---------|---------|------|\n| 退款申请 | `pending` (待审批) | **0 条** (total=0) |\n| 缴费记录 | 全状态 | **0 条** (total=0) |\n\n**结论：** 当前没有待处理的退款申请，也没有任何缴费流水记录。\n\n如需查看其他状态的退款（如已通过 `approved`、已驳回 `rejected",
+      "attempts": 1
+    },
+    {
+      "id": "task-edu-reminders-arrears",
+      "domain": "education",
+      "goal": "查催缴记录和欠费名单，找出还没被提醒的学员。",
+      "expected_tools": ["edu_list_fee_reminders", "edu_list_arrears"],
+      "http_status": 200,
+      "elapsed_s": 28.42,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "edu_list_arrears",
+          "tool_args": {
+            "page": 1,
+            "pageSize": 100
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'list': [], 'total': 0, 'page': 1, 'pageSize': 100, 'totalPages': 0}"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "edu_list_fee_reminders",
+          "tool_args": {
+            "page": 1,
+            "pageSize": 100
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'list': [], 'total': 0, 'page': 1, 'pageSize': 100, 'totalPages': 0}"
+        }
+      ],
+      "successful_tools": ["edu_list_arrears", "edu_list_fee_reminders"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "查询结果显示：\n\n**欠费名单（edu_list_arrears）**：无数据 — `total: 0`，说明当前没有任何学员存在 `totalFee > paidAmount` 的欠费情况。\n\n**催缴记录（edu_list_fee_reminders）**：无数据 — `total: 0`，历史上也没有发送过任何催费提醒。\n\n---\n\n### 结论\n- **暂无“未被提醒的欠费学员”**，因为根本不存在欠费学员。  \n- 如后续出现",
+      "attempts": 1
+    },
+    {
+      "id": "task-edu-bills-summary",
+      "domain": "education",
+      "goal": "查我的账单，再查缴费汇总，算一下我还差多少。",
+      "expected_tools": ["edu_my_bills", "edu_payment_summary"],
+      "http_status": 200,
+      "elapsed_s": 44.4,
+      "status": "completed",
+      "iterations": 3,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": ["tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "run_tool_plan",
+          "tool_args": {
+            "steps": [
+              {
+                "id": "step-1",
+                "tool": "edu_my_bills",
+                "arguments": {}
+              }
+            ],
+            "parallel": false,
+            "fail_fast": true
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'parallel': False, 'count': 1, 'success_count': 1, 'failed_count': 0, 'total_budget_s': 45.0, 'results': [{'id': 'step-1', 'tool': 'edu_my_bills', 'ok': True, 'result'"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "run_tool_plan",
+          "tool_args": {
+            "steps": [
+              {
+                "id": "step-2",
+                "tool": "edu_payment_summary",
+                "arguments": {
+                  "classId": null,
+                  "termId": null
+                }
+              }
+            ],
+            "parallel": false,
+            "fail_fast": true
+          },
+          "status": "completed",
+          "content_preview": "{'ok': True, 'parallel': False, 'count': 1, 'success_count': 1, 'failed_count': 0, 'total_budget_s': 45.0, 'results': [{'id': 'step-2', 'tool': 'edu_payment_summary', 'ok': True, '"
+        }
+      ],
+      "successful_tools": ["edu_my_bills", "edu_payment_summary"],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "**查询结果汇总**\n\n| 项目 | 数值 | 说明 |\n|------|------|------|\n| **我的账单** | 无记录 | `enrollments: []`、`payments: []`、`ledgers: []` |\n| **缴费汇总** | 全为 0 | `totalIncome: 0`、`paidStudentCount: 0`、`arrearsCount: 0`、`arrearsTotal: 0` |\n\n**",
+      "attempts": 1
+    }
+  ]
+}

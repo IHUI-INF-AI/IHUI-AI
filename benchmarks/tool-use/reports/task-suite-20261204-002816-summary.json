@@ -1,0 +1,45 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 0,
+  "passed": 0,
+  "pass_rate": 0.0,
+  "infra_failures": 1,
+  "transport_errors": 1,
+  "budget_hard_stops": 0,
+  "raw_passed": 0,
+  "raw_pass_rate": 0.0,
+  "avg_iterations": 0.0,
+  "avg_elapsed_s": 0.0,
+  "by_domain": {},
+  "results": [
+    {
+      "id": "task-code-list-read",
+      "domain": "code",
+      "goal": "先列出 C:\\IHUI-AI 根目录的文件，再读 C:\\IHUI-AI\\README.md 前 20 行，告诉我 README 第一行是什么。",
+      "expected_tools": [
+        "list_files",
+        "read_file"
+      ],
+      "http_status": 200,
+      "elapsed_s": 22.86,
+      "status": "failed",
+      "iterations": 1,
+      "error": "[LLM_ERROR] litellm.BadRequestError: OpenAIException - Error code: 400 LiteLLM Retried: 2 times",
+      "transport_error": true,
+      "infra_error": false,
+      "step_count": 0,
+      "step_types": [],
+      "tool_steps": [],
+      "successful_tools": [],
+      "missing": [
+        "list_files",
+        "read_file"
+      ],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "",
+      "attempts": 1
+    }
+  ]
+}

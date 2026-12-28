@@ -1,0 +1,69 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 1,
+  "passed": 0,
+  "pass_rate": 0.0,
+  "infra_failures": 0,
+  "transport_errors": 0,
+  "budget_hard_stops": 0,
+  "raw_passed": 0,
+  "raw_pass_rate": 0.0,
+  "avg_iterations": 3.0,
+  "avg_elapsed_s": 37.52,
+  "by_domain": {
+    "education": {
+      "total": 1,
+      "passed": 0
+    }
+  },
+  "results": [
+    {
+      "id": "task-edu-bills-summary",
+      "domain": "education",
+      "goal": "查我的账单，再查缴费汇总，算一下我还差多少。",
+      "expected_tools": [
+        "edu_my_bills",
+        "edu_payment_summary"
+      ],
+      "http_status": 200,
+      "elapsed_s": 37.52,
+      "status": "completed",
+      "iterations": 3,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": [
+        "tool",
+        "tool",
+        "assistant"
+      ],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "run_tool_plan",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': False, 'parallel': False, 'count': 1, 'success_count': 0, 'failed_count': 1, 'total_budget_s': 45.0, 'results': [{'id': 'step-1', 'tool': 'edu_my_bills', 'ok': False, 'resul"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "edu_payment_summary",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': False, 'error': 'Invalid internal service ticket', 'errorCode': 'HTTP_401'}"
+        }
+      ],
+      "successful_tools": [],
+      "missing": [
+        "edu_my_bills",
+        "edu_payment_summary"
+      ],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "很抱歉，两个接口都返回 **HTTP 401 “Invalid internal service ticket”**，说明当前会话的身份凭证未被后端识别（可能需要重新登录、Token 过期或权限不足）。\n\n**您可以尝试：**\n1. **重新登录** 系统，再发一次同样指令；\n2. 如果您是 **家长/学员**，只需登录后直接说“查我的账单”即可（`edu_my_bills` 无需任何参数）；\n3. 如果您是 **管理员/班主任**，想",
+      "attempts": 1
+    }
+  ]
+}

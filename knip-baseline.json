@@ -1,0 +1,2593 @@
+{
+  "note": "Knip 棘轮基线(差值棘轮形态):counts 只作报数;判定看 items——当前面里凡是基线 items 没有的符号一律判红(只拦新增,存量不判)。",
+  "recordedFrom": "recordedFrom: ⚠️ DIRTY worktree(6 个未提交改动) —— 经 --allow-dirty 人工放行,该数与 CI 不可比,须复核；2026-12-22 按 origin/main 文件树裁剪已删除路径的陈旧键(保留可能由构建生成的 dist 键)；2026-12-23 按 origin/main 源码 AST 导出面复核并裁剪已删除/已不再导出的陈旧 exports/types 键（不新增任何豁免，仅收紧存量基线）；2026-12-23 续裁 3 条已不再重复的陈旧 duplicates 键；2026-12-23 将 3 个已取消导出的内部常量从存量基线剔除（只收紧不新增）；2026-12-23 清理 agent-sdk 未公开 __test__ 聚合对象并同步收紧基线 1 条",
+  "generatedAt": "2026-12-09T06:26:25.577Z",
+  "total": 1123,
+  "counts": {
+    "files": 43,
+    "exports": 550,
+    "types": 145,
+    "duplicates": 275,
+    "enumMembers": 0,
+    "namespaceMembers": 0,
+    "dependencies": 26,
+    "devDependencies": 70,
+    "optionalPeerDependencies": 0,
+    "unlisted": 11,
+    "binaries": 3,
+    "unresolved": 0
+  },
+  "items": {
+    "files": {
+      "fc-bench/arg-guidance-bench.mjs": [
+        "fc-bench/arg-guidance-bench.mjs"
+      ],
+      "fc-bench/artifact-recoverability-bench.mjs": [
+        "fc-bench/artifact-recoverability-bench.mjs"
+      ],
+      "fc-bench/bench-regression-bench.mjs": [
+        "fc-bench/bench-regression-bench.mjs"
+      ],
+      "fc-bench/bfcl-multi-turn-bench.mjs": [
+        "fc-bench/bfcl-multi-turn-bench.mjs"
+      ],
+      "fc-bench/competitor-parity-bench.mjs": [
+        "fc-bench/competitor-parity-bench.mjs"
+      ],
+      "fc-bench/hooks-interop-bench.mjs": [
+        "fc-bench/hooks-interop-bench.mjs"
+      ],
+      "fc-bench/hooks-pretool-triple-bench.mjs": [
+        "fc-bench/hooks-pretool-triple-bench.mjs"
+      ],
+      "fc-bench/image-real-bench.ts": [
+        "fc-bench/image-real-bench.ts"
+      ],
+      "fc-bench/image-tools-bench.mjs": [
+        "fc-bench/image-tools-bench.mjs"
+      ],
+      "fc-bench/secret-redaction-bench.mjs": [
+        "fc-bench/secret-redaction-bench.mjs"
+      ],
+      "fc-bench/stream-monitor-bench.mjs": [
+        "fc-bench/stream-monitor-bench.mjs"
+      ],
+      "fc-bench/enterprise/enterprise-bench.mjs": [
+        "fc-bench/enterprise/enterprise-bench.mjs"
+      ],
+      "fc-bench/enterprise/enterprise-multiturn-bench.mjs": [
+        "fc-bench/enterprise/enterprise-multiturn-bench.mjs"
+      ],
+      "fc-bench/lib/gorilla-fs.mjs": [
+        "fc-bench/lib/gorilla-fs.mjs"
+      ],
+      "ops/edge/edge-switch-guard.mjs": [
+        "ops/edge/edge-switch-guard.mjs"
+      ],
+      "ops/edge/resume-eo.mjs": [
+        "ops/edge/resume-eo.mjs"
+      ],
+      "ops/edge/zero-spend-guard.mjs": [
+        "ops/edge/zero-spend-guard.mjs"
+      ],
+      "protocol/src/tool-contract.ts": [
+        "protocol/src/tool-contract.ts"
+      ],
+      "apps/miniapp-taro/src/lib/generated/semantic-icons.tsx": [
+        "apps/miniapp-taro/src/lib/generated/semantic-icons.tsx"
+      ],
+      "apps/miniapp-taro/src/pages/index/h5-home-preview.h5.tsx": [
+        "apps/miniapp-taro/src/pages/index/h5-home-preview.h5.tsx"
+      ],
+      "apps/miniapp-taro/src/pages/login/login.config.ts": [
+        "apps/miniapp-taro/src/pages/login/login.config.ts"
+      ],
+      "apps/miniapp-taro/src/pkg-user/master-tasks/index.tsx": [
+        "apps/miniapp-taro/src/pkg-user/master-tasks/index.tsx"
+      ],
+      "apps/miniapp-taro/src/pkg-user/memory-detail/index.tsx": [
+        "apps/miniapp-taro/src/pkg-user/memory-detail/index.tsx"
+      ],
+      "apps/miniapp-taro/src/pkg-user/referral-center/index.config.ts": [
+        "apps/miniapp-taro/src/pkg-user/referral-center/index.config.ts"
+      ],
+      "apps/miniapp-taro/src/pkg-user/referral-center/index.tsx": [
+        "apps/miniapp-taro/src/pkg-user/referral-center/index.tsx"
+      ],
+      "apps/web/scripts/gen-ui-preview.ts": [
+        "apps/web/scripts/gen-ui-preview.ts"
+      ],
+      "apps/web/app/(main)/support/helpers.ts": [
+        "apps/web/app/(main)/support/helpers.ts"
+      ],
+      "apps/web/app/(main)/support/NewTicketForm.tsx": [
+        "apps/web/app/(main)/support/NewTicketForm.tsx"
+      ],
+      "apps/web/app/(main)/support/TicketDetailDialog.tsx": [
+        "apps/web/app/(main)/support/TicketDetailDialog.tsx"
+      ],
+      "apps/web/app/(main)/support/TicketList.tsx": [
+        "apps/web/app/(main)/support/TicketList.tsx"
+      ],
+      "apps/web/app/(main)/support/types.ts": [
+        "apps/web/app/(main)/support/types.ts"
+      ],
+      "apps/web/app/(main)/teams/TeamList.tsx": [
+        "apps/web/app/(main)/teams/TeamList.tsx"
+      ],
+      "apps/web/src/components/memory/MemoryScopeTabs.tsx": [
+        "apps/web/src/components/memory/MemoryScopeTabs.tsx"
+      ],
+      "apps/web/src/gen-ui/preview/static-preview.ts": [
+        "apps/web/src/gen-ui/preview/static-preview.ts"
+      ],
+      "apps/web/app/(main)/settings/llm/CompareModelsDialog.tsx": [
+        "apps/web/app/(main)/settings/llm/CompareModelsDialog.tsx"
+      ],
+      "apps/web/app/(main)/settings/llm/ProviderCardV2.tsx": [
+        "apps/web/app/(main)/settings/llm/ProviderCardV2.tsx"
+      ],
+      "apps/web/app/(main)/teams/[id]/InviteMemberDialog.tsx": [
+        "apps/web/app/(main)/teams/[id]/InviteMemberDialog.tsx"
+      ],
+      "apps/web/app/(main)/teams/[id]/TeamInfoCard.tsx": [
+        "apps/web/app/(main)/teams/[id]/TeamInfoCard.tsx"
+      ],
+      "apps/web/app/(main)/teams/[id]/TeamInvitationsList.tsx": [
+        "apps/web/app/(main)/teams/[id]/TeamInvitationsList.tsx"
+      ],
+      "apps/web/app/(main)/teams/[id]/TeamMembersList.tsx": [
+        "apps/web/app/(main)/teams/[id]/TeamMembersList.tsx"
+      ],
+      "apps/web/app/(main)/teams/[id]/TeamSettingsPanel.tsx": [
+        "apps/web/app/(main)/teams/[id]/TeamSettingsPanel.tsx"
+      ],
+      "apps/web/app/(main)/admin/monitor/wallboard/wallboard-view.tsx": [
+        "apps/web/app/(main)/admin/monitor/wallboard/wallboard-view.tsx"
+      ],
+      "apps/api/src/services/enterprise-lead-mailer.ts": [
+        "apps/api/src/services/enterprise-lead-mailer.ts"
+      ]
+    },
+    "exports": {
+      "packages/design-tokens/scripts/copy-assets.mjs": [
+        "copyOne",
+        "runCli",
+        "runCopy",
+        "stylesFiles"
+      ],
+      "apps/miniapp-taro/src/api/index.ts": [
+        "api.accountCancel",
+        "api.addGroup",
+        "api.addVideo",
+        "api.addVideoComment",
+        "api.agentCreationShare",
+        "api.cancelExamSignup",
+        "api.chat",
+        "api.checkExamSignup",
+        "api.checkFirstShareStatus",
+        "api.clearCacheSize",
+        "api.closeOrder",
+        "api.courseDelete",
+        "api.coursePut",
+        "api.createAskComment",
+        "api.createCircle",
+        "api.createExamSignup",
+        "api.createModelChat",
+        "api.createZntCharge",
+        "api.deleteAskAnswer",
+        "api.deleteExamWrongQuestion",
+        "api.deleteMessage",
+        "api.deletePrivateMessage",
+        "api.delistCourse",
+        "api.editImageDashscope",
+        "api.editImageDoubao",
+        "api.favoriteAsk",
+        "api.fetchAudioText",
+        "api.generate3dTencent",
+        "api.generateImageDashscope",
+        "api.generateImageDoubao",
+        "api.generateImageJimeng",
+        "api.generateImageKling",
+        "api.generateImageVolcengine",
+        "api.getAbout",
+        "api.getAgentApiList",
+        "api.getAgentCollections",
+        "api.getAgentInfo",
+        "api.getAgentListAll",
+        "api.getAgentListBase1",
+        "api.getAgentPermission",
+        "api.getAgentTokens",
+        "api.getAgentsAlllist",
+        "api.getAskCategories",
+        "api.getAskComments",
+        "api.getAskDetail",
+        "api.getAskList",
+        "api.getAskMemberAnswers",
+        "api.getBusinessCard",
+        "api.getCircleDetail",
+        "api.getCircleList",
+        "api.getCirclePosts",
+        "api.getCouponList",
+        "api.getCourseDetail",
+        "api.getDeveloperIncome",
+        "api.getDeveloperPricingList",
+        "api.getExamFavorites",
+        "api.getExamHot",
+        "api.getExamList",
+        "api.getExamRecommend",
+        "api.getExamSignup",
+        "api.getExamSignups",
+        "api.getFlowList",
+        "api.getFlowOrderList",
+        "api.getGroupDetail",
+        "api.getIntegral",
+        "api.getInviteeOrders",
+        "api.getKnowledgePlanetInfo",
+        "api.getKnowledgePlanetNews",
+        "api.getLiveDetail",
+        "api.getLiveHistory",
+        "api.getMemberInfo",
+        "api.getMessageRooms",
+        "api.getMessages",
+        "api.getModelPlazaList",
+        "api.getMyReferral",
+        "api.getNewsDetail",
+        "api.getOrderDetail",
+        "api.getPayResult",
+        "api.getPhoneNumber",
+        "api.getPrivacy",
+        "api.getPrivacyPolicy",
+        "api.getPrivateMessages",
+        "api.getProduct",
+        "api.getRankingList",
+        "api.getRecurringContract",
+        "api.getRefundList",
+        "api.getRelatedNews",
+        "api.getSettings",
+        "api.getStudyGroupDetail",
+        "api.getStudyGroups",
+        "api.getStudyRanking",
+        "api.getSubordinates",
+        "api.getSubscriptionStatus",
+        "api.getSystemNotices",
+        "api.getTeacherList",
+        "api.getTokenBalance",
+        "api.getTokenRecords",
+        "api.getTopicDetail",
+        "api.getUserAgreement",
+        "api.getUserContext",
+        "api.getUserContextField",
+        "api.getVideoCommentList",
+        "api.getVipLevels",
+        "api.getWithdrawalRecords",
+        "api.getWithdrawalStatus",
+        "api.getZHZ",
+        "api.getZHZDMX",
+        "api.issueCourse",
+        "api.likeAsk",
+        "api.likeNews",
+        "api.markMessageRead",
+        "api.markPrivateRead",
+        "api.openId",
+        "api.postContext",
+        "api.putZntCharge",
+        "api.queryAgentContext",
+        "api.recordAgentUse",
+        "api.refund",
+        "api.removeChatHistory",
+        "api.removeContextField",
+        "api.saveChatHistory",
+        "api.selectGoods",
+        "api.signRecurringContract",
+        "api.subscribeDeveloper",
+        "api.updateAskAnswer",
+        "api.updatePassword",
+        "api.upgradeVip",
+        "api.uploadBusinessCarda",
+        "api.videoDelete",
+        "api.videoLogOperate",
+        "api.videoPut"
+      ],
+      "apps/miniapp-taro/config/rn-shell-replace-plugin.ts": [
+        "__test__"
+      ],
+      "apps/miniapp-taro/src/pkg-user/edu-mgmt-attendance/day-bar.tsx": [
+        "DayBar"
+      ],
+      "apps/miniapp-taro/src/pkg-user/edu-mgmt-attendance/stats-panel.tsx": [
+        "AttendanceStatsPanel"
+      ],
+      "apps/mobile-rn/src/screens/NewsScreen.tsx": [
+        "NewsScreen"
+      ],
+      "apps/mobile-rn/src/lib/wechat.ts": [
+        "WECHAT_ERRCODE"
+      ],
+      "apps/mobile-rn/src/lib/config.ts": [
+        "APP_SEMVER_VERSION"
+      ],
+      "apps/mobile-rn/src/components/AgentRuntimePanel.tsx": [
+        "default"
+      ],
+      "apps/mobile-rn/src/lib/token.ts": [
+        "bindTokenStoreToApiClient"
+      ],
+      "packages/app/src/components/BackChevron.tsx": [
+        "default"
+      ],
+      "apps/mobile-rn/src/hooks/index.ts": [
+        "useCountdown",
+        "useDebounce",
+        "useDebouncedCallback",
+        "useLoadMore",
+        "useMounted",
+        "useNotificationWebSocket",
+        "usePagination",
+        "useWechatPayment"
+      ],
+      "apps/mobile-rn/src/components/VerifyCodeModal.tsx": [
+        "default"
+      ],
+      "apps/mobile-rn/src/components/InputArea.tsx": [
+        "default"
+      ],
+      "apps/mobile-rn/src/lib/apk-download-legs.ts": [
+        "APK_PARTS_MANIFEST_URL"
+      ],
+      "apps/mobile-rn/src/lib/on-device/model-catalog.ts": [
+        "ON_DEVICE_MODELS"
+      ],
+      "apps/web/e2e/fixtures.ts": [
+        "loginAndSaveStorageState"
+      ],
+      "apps/web/src/components/ai/ai-assist.tsx": [
+        "AI_ASSIST_CHANNELS"
+      ],
+      "apps/web/src/components/common/index.ts": [
+        "ClientOnly",
+        "PageSkeleton"
+      ],
+      "apps/web/tests/e2e/fixtures/helpers.ts": [
+        "ADMIN_TITLE_KEYWORDS",
+        "setLocaleCookie"
+      ],
+      "apps/web/app/(main)/edu/edu-management/attendance/AttendanceTrendChart.tsx": [
+        "default"
+      ],
+      "apps/web/app/(main)/free-ai/FreeTokenRadar.tsx": [
+        "default"
+      ],
+      "apps/web/app/(main)/free-ai/FreeTokenCards.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/chat/model-selector.tsx": [
+        "default"
+      ],
+      "apps/web/src/lib/relay-web-login.ts": [
+        "normalizeWorkbuddyProbe"
+      ],
+      "apps/web/src/components/ai/task-status-bar.tsx": [
+        "default"
+      ],
+      "apps/web/src/lib/api.ts": [
+        "Api.setBaseUrl",
+        "Api.setStreamBaseUrl",
+        "Api.setTokenProvider",
+        "Api.streamChat"
+      ],
+      "apps/web/src/components/chat/unified-suggestion-panel.tsx": [
+        "SUGGESTION_SOURCE_KINDS"
+      ],
+      "apps/web/src/lib/ai-news-api.ts": [
+        "fetchLeaderboard",
+        "fetchLeaderboardEntry"
+      ],
+      "apps/web/src/lib/content.tsx": [
+        "extractToc"
+      ],
+      "apps/web/src/lib/display-currency.ts": [
+        "formatRateLine"
+      ],
+      "apps/web/src/components/ui/dropdown-menu.tsx": [
+        "DropdownMenuCheckboxItem",
+        "DropdownMenuGroup",
+        "DropdownMenuPortal",
+        "DropdownMenuRadioGroup",
+        "DropdownMenuRadioItem",
+        "DropdownMenuShortcut"
+      ],
+      "apps/web/app/(main)/deep-research/status-panel.tsx": [
+        "default"
+      ],
+      "apps/web/app/(main)/deep-research/history-panel.tsx": [
+        "default"
+      ],
+      "apps/web/app/(main)/free-ai/FreeAiContent.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/plan/PlanCard.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ui/skeleton.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/rules/rules-manager.tsx": [
+        "default"
+      ],
+      "apps/web/app/(main)/settings/helpers.ts": [
+        "SUB_PAGES"
+      ],
+      "apps/web/src/components/workspace/project-card.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/docs/markdown-body.tsx": [
+        "default"
+      ],
+      "apps/web/src/lib/ai-panel-bucket.ts": [
+        "AI_FLOAT_SNAP_DISTANCE"
+      ],
+      "apps/web/src/components/customer-service/MessageBubble.tsx": [
+        "default"
+      ],
+      "apps/web/src/lib/generated/semantic-icons.ts": [
+        "SEMANTIC_ICON_PASCAL_NAMES"
+      ],
+      "apps/web/src/gen-ui/spec/validate.ts": [
+        "summarizeValidation"
+      ],
+      "apps/web/src/hooks/use-saas-tenants.ts": [
+        "useBackupsQuery"
+      ],
+      "apps/web/src/hooks/use-saas-tenant-mutations.ts": [
+        "useDeleteBackup",
+        "useRestoreTenant"
+      ],
+      "apps/web/src/components/chat/conversation-list.tsx": [
+        "default"
+      ],
+      "apps/web/app/(main)/settings/llm/helpers-v2.ts": [
+        "EMPTY_MODEL_FORM",
+        "EMPTY_PROVIDER_FORM",
+        "createGroupV2",
+        "deleteGroupV2"
+      ],
+      "apps/web/src/components/docs/code-block.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/plan/PlanForm.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/settings/sampling-params-card.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/settings/fold-policy-card.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/settings/title-update-card.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/settings/web-search-card.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/settings/engine-mode-card.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/token-usage-panel.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/routines-panel.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/chat/voice-record.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/agent-tasks/agent-task-center.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/agents/DeliveryReviewPanel.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/ambient-suggestions.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/chart-template-card.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/import-source-banner.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/context-reference-panel.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/chat/connection-status-bar.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/background-agents-panel.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/inline-diff-card.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/plan-review-panel.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/diff-comment-panel.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/checkpoint-rollback-confirm.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/github-config-dialog.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/hook-summary-card.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/memory-graph-panel.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/progress-sections/memory-notice-bar.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/reply-annotation.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/tool-approval-dialog.tsx": [
+        "NETWORK_DENIAL_REASON_UNKNOWN",
+        "TOOL_APPROVAL_EVENT",
+        "default",
+        "deriveAfterDecision",
+        "deriveWhyNow",
+        "deriveWhyYou",
+        "getToolApprovalPending",
+        "subscribeToolApprovalPending"
+      ],
+      "apps/web/src/components/ai/trace-replay.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/diff-preview.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/inline-diff-viewer.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/voice-subtitle-bar.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/chat/message-list/scroll-jump-buttons.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/chat/message-list/streaming-skeleton.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/chat/diff-comments-bar.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/chat/voice-toolbar.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/chat/notice-log.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/chat/voice-stream-speaker.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/chat/message-input.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/chat/realtime-voice-dialog.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/chat/reasoning-effort-input-axis.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/chat/reasoning-effort-axis.tsx": [
+        "ReasoningEffortAxis"
+      ],
+      "apps/web/src/components/chat/session-usage-badge.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/chat/message-list/turn-changes-card.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/chat/message-list/turn-status-line.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/chat/voice-note.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ide/agent-pane/AgentPane.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ide/agent-pane/AgentVerificationSection.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/diff-hunk-controls.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/layout/GlobalTopBar.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/layout/TagsView.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/master/MasterDispatchTimeline.tsx": [
+        "DispatchTimeline"
+      ],
+      "apps/web/src/components/master/SharedMasterTasksView.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/plan/PlanVersionSwitcher.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/plan/PlanVersionDiff.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/workspace/upload-zone.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/common/PageContainer.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/developer/KeyUseDialog.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/progress-sections/batch-header.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/progress-sections/tool-call-summary-card.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/progress-sections/multi-agent-action-card.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/progress-sections/steer-notice-bar.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/dispatch-subagent-dialog.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/connectors/coverage/coverage-panel.tsx": [
+        "isProbeLimitValid"
+      ],
+      "apps/extension/src/lib/generated/semantic-icons.ts": [
+        "SEMANTIC_ICON_COMPONENTS",
+        "SEMANTIC_ICON_PASCAL_NAMES",
+        "semanticIconPascalName"
+      ],
+      "packages/app/src/lib/generated/semantic-icons.ts": [
+        "SEMANTIC_ICON_COMPONENTS",
+        "SEMANTIC_ICON_PASCAL_NAMES",
+        "semanticIconPascalName"
+      ],
+      "apps/api/src/jobs/ai-world-sync.ts": [
+        "seedAiWorldCatalog"
+      ],
+      "apps/api/src/services/relay-channel-router.ts": [
+        "startRelayChannelRouterSweep"
+      ],
+      "apps/api/src/services/upstream-adapters/trae-protocol.ts": [
+        "extractDeviceBindReceipt"
+      ],
+      "apps/api/src/services/relay-local-login.ts": [
+        "buildMinimalTraeTemplate"
+      ],
+      "apps/api/src/db/admin-sys-queries.ts": [
+        "deleteConfig",
+        "deleteJob",
+        "deleteJobLog",
+        "deleteNotice",
+        "deletePost"
+      ],
+      "apps/api/src/plugins/token-balance-service.ts": [
+        "settleWalletUsage"
+      ],
+      "apps/api/src/services/agent-event-trigger.ts": [
+        "triggerService.INTAKE_SUMMARY_INPUT_MAX_CHARS",
+        "triggerService.UNATTENDED_INTAKE_KINDS",
+        "triggerService.ciFailedPayloadSchema",
+        "triggerService.fireEventTrigger",
+        "triggerService.gateFailedPayloadSchema"
+      ],
+      "apps/api/src/db/agents-queries.ts": [
+        "updateAgentDetails"
+      ],
+      "apps/api/src/utils/capability-guard.ts": [
+        "requireAnyCapability"
+      ],
+      "apps/api/src/services/automations/index.ts": [
+        "buildFixGoal",
+        "makeAuditLogger",
+        "prTitleFor",
+        "validateConfig"
+      ],
+      "apps/api/src/routes/context-mentions.ts": [
+        "default"
+      ],
+      "apps/api/src/routes/crash-reports.ts": [
+        "default"
+      ],
+      "apps/api/src/db/exam-queries.ts": [
+        "mockedQueries.findAdminExamRecords"
+      ],
+      "apps/api/src/services/agent-service.ts": [
+        "executeAgent",
+        "offlineAgent",
+        "publishAgent",
+        "submitForReview"
+      ],
+      "apps/api/src/services/workspace-lock-heartbeat.ts": [
+        "LockHeartbeatModule.LOCK_HEARTBEAT_INTERVAL_MS"
+      ],
+      "apps/api/src/services/storage-service.ts": [
+        "storageService.deleteOssObject",
+        "storageService.getCache",
+        "storageService.getSignedUrl",
+        "storageService.getThumbnail",
+        "storageService.issueStsCredentials",
+        "storageService.listFiles",
+        "storageService.saveThumbnail",
+        "storageService.setCache",
+        "storageService.verifySignedUrl"
+      ],
+      "apps/api/src/routes/terminal.ts": [
+        "default"
+      ],
+      "apps/api/src/testing/fake-redis.ts": [
+        "resetFakeRedisState"
+      ],
+      "apps/api/src/services/registry-sync/index.ts": [
+        "customRegistryAdapter",
+        "githubAdapter",
+        "mcpMarketplaceAdapter",
+        "npmAdapter"
+      ],
+      "apps/api/src/services/automations/orchestrator.ts": [
+        "buildFixGoal",
+        "prTitleFor"
+      ],
+      "apps/api/src/routes/github-app.ts": [
+        "githubAppRoutes"
+      ],
+      "apps/api/src/routes/admin/relay-diagnostics.ts": [
+        "default"
+      ],
+      "apps/api/src/services/upstream-adapters/codearts-adapter.ts": [
+        "fetchCodeartsAccountPhone"
+      ],
+      "apps/api/src/services/relay-workbuddy-model-map.ts": [
+        "WORKBUDDY_MODEL_PREFIX",
+        "buildWorkbuddyModelRows"
+      ],
+      "apps/api/src/services/auto-rollback.ts": [
+        "rollbackCanary"
+      ],
+      "apps/api/src/services/developer-api-keys-service.ts": [
+        "apiKeysService.getKey"
+      ],
+      "apps/api/src/routes/spec.ts": [
+        "default"
+      ],
+      "apps/api/src/routes/subagents-extended-routes.ts": [
+        "default"
+      ],
+      "apps/api/src/services/vendor-auth-strategies.ts": [
+        "VendorAuth.CustomHeadersAuthStrategy"
+      ],
+      "apps/api/src/services/vip-points-service.ts": [
+        "revokePurchasedCreditPoints"
+      ],
+      "apps/api/src/routes/carousel.ts": [
+        "default"
+      ],
+      "apps/api/src/routes/chat-issue-binding.ts": [
+        "default"
+      ],
+      "apps/api/src/routes/chat-model-catalog.ts": [
+        "default"
+      ],
+      "apps/api/src/routes/tencent-hunyuan-3d.ts": [
+        "default"
+      ],
+      "apps/api/src/routes/url-preview.ts": [
+        "default"
+      ],
+      "apps/api/src/services/permission-grants.ts": [
+        "clearApprovalHistory"
+      ],
+      "apps/api/src/routes/admin/update-check.ts": [
+        "default"
+      ],
+      "apps/api/src/routes/admin/relay-model-availability.ts": [
+        "default"
+      ],
+      "apps/api/src/routes/admin/relay-dsml-parse.ts": [
+        "default"
+      ],
+      "apps/api/src/routes/admin/relay-device-identity.ts": [
+        "default"
+      ],
+      "apps/api/src/routes/admin/relay-client-config.ts": [
+        "default"
+      ],
+      "apps/api/src/routes/admin/relay-welfare-claim.ts": [
+        "default"
+      ],
+      "apps/api/src/routes/admin/relay-access-kit.ts": [
+        "default"
+      ],
+      "apps/api/src/routes/admin/relay-cosy-capability.ts": [
+        "default"
+      ],
+      "apps/api/src/routes/admin/relay-signing-admin.ts": [
+        "default"
+      ],
+      "apps/cli/src/tools/background-registry.ts": [
+        "decideTerminalSettlement"
+      ],
+      "apps/cli/src/commands/session.ts": [
+        "ShareManager",
+        "UndoRedoManager"
+      ],
+      "apps/cli/src/i18n/index.ts": [
+        "i18n"
+      ],
+      "apps/cli/src/tui/index.ts": [
+        "buildModeBanner",
+        "buildModeHistory",
+        "buildModePrompt",
+        "computeBoxes",
+        "decideFullscreenCapability",
+        "enhancePrompt",
+        "enhanceWithImage",
+        "findFiles",
+        "readImageFromClipboard",
+        "readImageFromPath",
+        "runFullScreenSession",
+        "snapshotFrame"
+      ],
+      "apps/cli/src/telemetry/bench-regression.ts": [
+        "brokenChecksBetween"
+      ],
+      "apps/cli/src/config/index.ts": [
+        "CONFIG_LAYERS"
+      ],
+      "apps/cli/src/tools/mcp-credentials.ts": [
+        "credentialsModule.openCredentialEnvelope"
+      ],
+      "apps/cli/src/tools/mcp-oauth.ts": [
+        "oauthModule.McpRefreshError",
+        "oauthModule.openBrowser"
+      ],
+      "packages/ui-react/src/components/engine-mode-toggle.tsx": [
+        "default"
+      ],
+      "packages/api-client/src/recovery-gate.ts": [
+        "RECOVERY_DELIVERY_KINDS",
+        "RECOVERY_REASON_CODE_DECISIONS"
+      ],
+      "packages/api-client/src/error-serialize.ts": [
+        "ERROR_SERIALIZE_MAX_DEPTH"
+      ],
+      "packages/api-client/src/stream-idle.ts": [
+        "ModelStreamIdleError"
+      ],
+      "packages/agent-sdk/src/protocol.ts": [
+        "AGENT_SDK_ERROR_CODES"
+      ],
+      "packages/agent-sdk/src/contract.ts": [
+        "AGENT_PROTOCOL_METHOD_HEADER",
+        "acpMethodHeaders"
+      ],
+      "packages/design-tokens/src/tailwind-alpha-plugin.ts": [
+        "ALPHA_CHANNEL_SUFFIX",
+        "ALPHA_UTILITY_KINDS",
+        "alphaTiers",
+        "buildAlphaUtilities",
+        "cssVarFromTierColor",
+        "escapeSelectorClass",
+        "resolveThemeColor"
+      ],
+      "apps/miniapp-taro/src/components/LearningStreak.tsx": [
+        "default"
+      ],
+      "apps/mobile-rn/src/components/BottomPopup.tsx": [
+        "default"
+      ],
+      "apps/mobile-rn/src/components/PurchaseNoticePopUp.tsx": [
+        "default"
+      ],
+      "apps/mobile-rn/src/components/IntroducePopup.tsx": [
+        "default"
+      ],
+      "apps/mobile-rn/src/components/TabBar.styles.ts": [
+        "TAB_BAR_FLOAT_MARGIN_H",
+        "TAB_BAR_ICON_SIZE"
+      ],
+      "apps/mobile-rn/src/lib/generated/semantic-icons.ts": [
+        "SEMANTIC_ICON_COMPONENTS",
+        "SEMANTIC_ICON_PASCAL_NAMES",
+        "semanticIconPascalName"
+      ],
+      "apps/mobile-rn/src/components/KnowledgePlanet.tsx": [
+        "default"
+      ],
+      "apps/mobile-rn/src/components/FunctionBlockColumn.tsx": [
+        "default"
+      ],
+      "apps/mobile-rn/src/components/MoreTitles.tsx": [
+        "default"
+      ],
+      "apps/mobile-rn/src/components/ConfirmPurchasePopUp.tsx": [
+        "default"
+      ],
+      "apps/mobile-rn/src/components/VoiceInput.tsx": [
+        "default"
+      ],
+      "apps/mobile-rn/src/components/BottomActionBar.tsx": [
+        "default"
+      ],
+      "apps/mobile-rn/src/screens/FinanceAiHubScreen.tsx": [
+        "default"
+      ],
+      "apps/mobile-rn/src/screens/DevEnterScreen.tsx": [
+        "DevEnterScreen"
+      ],
+      "apps/mobile-rn/src/components/HandPlatePops.tsx": [
+        "default"
+      ],
+      "apps/mobile-rn/src/components/AttendanceStatsPanel.tsx": [
+        "default"
+      ],
+      "apps/mobile-rn/src/components/VoiceBubble.tsx": [
+        "default"
+      ],
+      "apps/web/src/lib/ai-handoff-pending.ts": [
+        "resetPendingAiPrompt"
+      ],
+      "apps/web/src/components/sidebar.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/ai-side-panel.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/collapsible-output.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/progress-sections/copy-button.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/progress-sections/checklist.tsx": [
+        "default"
+      ],
+      "apps/web/app/(main)/free-ai/FreeTokenClaimDialog.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/full-access-confirm-dialog.tsx": [
+        "default"
+      ],
+      "apps/web/src/lib/model-context-capacity.ts": [
+        "DEFAULT_CONTEXT_CAPACITY"
+      ],
+      "apps/web/src/components/ai/sub-agent-activity-feed.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/swarm-topology-view.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai-generation/resource-library.tsx": [
+        "default"
+      ],
+      "apps/web/src/lib/ai-news-api/leaderboard.ts": [
+        "FALLBACK_LEADERBOARD",
+        "fetchLeaderboard",
+        "fetchLeaderboardEntry"
+      ],
+      "apps/web/src/hooks/use-apply-diff.ts": [
+        "default"
+      ],
+      "apps/web/src/components/form/FormField.tsx": [
+        "FormField"
+      ],
+      "apps/web/src/components/plan/ProgressStats.tsx": [
+        "default"
+      ],
+      "apps/web/app/(main)/workflows/helpers.ts": [
+        "DETAIL_TAB_KEYS"
+      ],
+      "apps/web/src/components/editor/RichTextEditor.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/agent-progress-panel.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/task-list-panel.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/agent-swarm-monitor.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/permission-confirm-dialog.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/checkpoint-history-panel.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/operation/HotNews.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/plan/StepList.tsx": [
+        "default"
+      ],
+      "apps/web/app/(main)/teams/[id]/types.ts": [
+        "ROLE_BADGE",
+        "ROLE_ICON"
+      ],
+      "apps/web/src/components/workspace/file-list.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/agents/UnifiedTaskDashboard.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/progress-sections/citation-bar.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/agent-manager.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/agent-pill.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/orchestration-hub-panel.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/AgentTraceViewer.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/best-of-compare.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/worlds-compare.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/workspace-folder-selector.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/chat/message-list/query-thumb-rail.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/chat/browser-checkpoint-notice.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/permission-shortcuts-modal.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/permission-mode-info-modal.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/chat/message-list/file-chips.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/prompt-templates.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/learn/ai-tutor-panel.tsx": [
+        "default"
+      ],
+      "apps/api/src/services/llm-points-pricing.ts": [
+        "clearLlmPointsRatesCache"
+      ],
+      "monitoring/alertbridge/log-source-anchor.js": [
+        "MARKER",
+        "MARKER_RE",
+        "PROMTAIL_REL",
+        "RULES_REL",
+        "auditProducer",
+        "coveredComponents",
+        "parseMarker",
+        "parsePartitions",
+        "resolveAnchor",
+        "resolveAnchorFromTexts",
+        "splitAlertsByLogSource",
+        "validateAlertRules"
+      ],
+      "apps/api/src/routes/service-inquiry.ts": [
+        "default"
+      ],
+      "apps/api/src/routes/v1-apply-diff.ts": [
+        "default"
+      ],
+      "apps/api/src/plugins/terminal-cleanup.ts": [
+        "terminalCleanup"
+      ],
+      "apps/api/src/routes/rules.ts": [
+        "default"
+      ],
+      "apps/cli/src/tui/fuzzy-file.ts": [
+        "findFiles"
+      ],
+      "apps/cli/src/tui/image-input.ts": [
+        "readImageFromClipboard",
+        "readImageFromPath"
+      ],
+      "apps/cli/src/tui/prompt-enhancer.ts": [
+        "enhancePrompt",
+        "enhanceWithImage"
+      ],
+      "apps/cli/src/tui/prompt-builder.ts": [
+        "buildModeHistory"
+      ],
+      "apps/cli/src/tui/fullscreen/index.ts": [
+        "createFullScreenTerminal",
+        "runFullScreenSession",
+        "safeSize",
+        "snapshotFrame",
+        "withFullScreen"
+      ],
+      "apps/cli/src/tools/ai-bridge-runner.ts": [
+        "assertInvocationPath"
+      ],
+      "packages/ui-react/src/lib/generated/semantic-icons.ts": [
+        "SEMANTIC_ICON_COMPONENTS",
+        "SEMANTIC_ICON_PASCAL_NAMES",
+        "semanticIconPascalName"
+      ],
+      "apps/miniapp-taro/src/components/LineIcon/semantic-icons.ts": [
+        "SEMANTIC_ICON_NAMES"
+      ],
+      "apps/web/src/components/sidebar/Sidebar.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/chat/sr-stream-announcer.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/cost-estimate-bar.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/permission-history-panel.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai-generation/generation-type-selector.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai-generation/text-generator.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai-generation/image-generator.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai-generation/video-generator.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai-generation/audio-generator.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai-generation/music-generator.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai-generation/code-generator.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai-generation/vision-analysis.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai-generation/model-3d-generator.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai-generation/image-gen-qwen.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai-generation/image-gen-doubao.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai-generation/image-gen-jimeng.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai-generation/image-gen-agnes.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai-generation/image-gen-gemini.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai-generation/image-gen-zhipu.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai-generation/image-gen-ideogram.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai-generation/image-gen-recraft.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai-generation/image-gen-fal.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai-generation/image-gen-freepik.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai-generation/image-edit-qwen.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai-generation/video-gen-kling.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai-generation/video-gen-qwen.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai-generation/video-gen-jimeng.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai-generation/video-gen-vidu.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai-generation/video-gen-runway.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai-generation/video-gen-luma.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai-generation/video-gen-pixverse.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai-generation/video-gen-zhipu.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai-generation/video-gen-veo.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai-generation/video-gen-one-click.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai-generation/video-gen-sora2.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai-generation/video-gen-agnes.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai-generation/chat-gen-agnes.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai-generation/chat-gen-openai-compat.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai-generation/music-gen-suno.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai-generation/music-gen-mureka.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai-generation/music-gen-elevenlabs.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai-generation/model-3d-gen-hunyuan.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/marketing/footer-data.ts": [
+        "MODELS"
+      ],
+      "apps/web/src/components/ide/agent-pane/index.ts": [
+        "default"
+      ],
+      "apps/web/src/components/plan/StepItem.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/chat/voice-input.tsx": [
+        "default"
+      ],
+      "apps/api/src/services/relay-session-sync-decision.ts": [
+        "decideSync",
+        "parseIso"
+      ],
+      "apps/api/src/services/relay-switch/core.ts": [
+        "applySwitch",
+        "assertNoSecretLeak",
+        "captureCurrent",
+        "checkCoherence",
+        "collectSecretLiterals",
+        "listSnapshots",
+        "loadExternalTargets",
+        "planSwitch",
+        "readCurrentState",
+        "resolveBaseDir"
+      ],
+      "apps/api/src/services/relay-switch/profiles.ts": [
+        "resolveTargets"
+      ],
+      "apps/mobile-rn/src/lib/on-device/llama-engine.ts": [
+        "activateLlamaRnEngine"
+      ],
+      "apps/web/src/components/ai/environment-commit-dialog.tsx": [
+        "default"
+      ],
+      "apps/web/src/components/ai/environment-info-full-dialog.tsx": [
+        "default"
+      ]
+    },
+    "types": {
+      "apps/miniapp-taro/src/api/index.ts": [
+        "api.AgentPermission",
+        "api.AggregateMessages",
+        "api.AlipayMiniappPayResult",
+        "api.Ask",
+        "api.CircleGroup",
+        "api.CirclePost",
+        "api.DeveloperPricing",
+        "api.Exam",
+        "api.MemberInfo",
+        "api.SignContractResult",
+        "api.VipOrderResult",
+        "api.VipPayInfo"
+      ],
+      "apps/mobile-rn/src/lib/token.ts": [
+        "TokenStoreWithUserInfo"
+      ],
+      "apps/mobile-rn/src/components/Carousel.tsx": [
+        "CourseMetaItem"
+      ],
+      "apps/mobile-rn/src/hooks/index.ts": [
+        "Fetcher",
+        "PaginatedListResult",
+        "UseTaskReceiverReturn",
+        "UseWechatPaymentMessages",
+        "UseWechatPaymentOptions",
+        "UseWechatPaymentReturn"
+      ],
+      "apps/web/e2e/fixtures.ts": [
+        "APIRequestContext"
+      ],
+      "apps/web/src/components/ai/ai-assist.tsx": [
+        "AiAssistChannel",
+        "AiAssistPlanStep"
+      ],
+      "apps/web/src/components/common/index.ts": [
+        "CenteredTextProps",
+        "RevealOnViewProps",
+        "TruncatedTextProps",
+        "UpdateNoticeCardProps"
+      ],
+      "apps/web/src/components/chat/model-selector.tsx": [
+        "ModelSelectorHeaderContext",
+        "ModelTier",
+        "ModelUsageCategory"
+      ],
+      "apps/web/app/(main)/settings/llm/types-v2.ts": [
+        "ModelDefaultParamsStructured",
+        "ProviderGroup"
+      ],
+      "apps/web/src/lib/api.ts": [
+        "Api.ApiResponse"
+      ],
+      "apps/web/src/components/media/index.ts": [
+        "ImagePreviewItem"
+      ],
+      "apps/web/src/stores/work-panel.ts": [
+        "FavoriteItem",
+        "WebViewMode",
+        "WebViewStatus"
+      ],
+      "apps/web/src/components/ai/tool-approval-dialog.tsx": [
+        "ToolApprovalExecEnvironment",
+        "ToolApprovalNetworkTarget"
+      ],
+      "apps/api/src/services/upstream-adapters/trae-protocol.ts": [
+        "TraeDeviceBindReceipt"
+      ],
+      "apps/api/src/db/admin-sys-queries.ts": [
+        "ListQuery"
+      ],
+      "apps/api/src/services/document-text-extract.ts": [
+        "OfficeConversionErrorType"
+      ],
+      "apps/api/src/services/ai-feed-service.ts": [
+        "TrendChartPoint"
+      ],
+      "apps/api/src/queue/batch-queue.ts": [
+        "AnthropicMessage"
+      ],
+      "apps/api/src/services/storage-service.ts": [
+        "storageService.StsCredentialsResult"
+      ],
+      "apps/api/src/testing/fake-redis.ts": [
+        "FakeRedisRow"
+      ],
+      "apps/api/src/services/github-app/pr-review.ts": [
+        "ReviewFinding"
+      ],
+      "apps/api/src/services/relay-workbuddy-model-map.ts": [
+        "WorkbuddyPoolModelRow",
+        "WorkbuddyUpstreamModel"
+      ],
+      "apps/api/src/services/developer-api-keys-service.ts": [
+        "apiKeysService.KeyQuotaFields"
+      ],
+      "apps/api/src/routes/chat-model-catalog.ts": [
+        "ChatModelCatalogItem"
+      ],
+      "apps/cli/src/tui/index.ts": [
+        "ConversationHost",
+        "EnhancedPrompt",
+        "FullScreenTerminal",
+        "FuzzyFileResult",
+        "ImageInput",
+        "ImageReadResult",
+        "ModeHistoryEntry",
+        "ModeManagerOptions",
+        "ModeSuggestion",
+        "RegionBoxes",
+        "Size",
+        "WorkMode"
+      ],
+      "apps/cli/src/config/index.ts": [
+        "ConfigLayerName"
+      ],
+      "apps/cli/src/tools/mcp-credentials.ts": [
+        "credentialsModule.CredentialStoreBackend",
+        "credentialsModule.McpCredentialStoreState"
+      ],
+      "packages/api-client/src/recovery-gate.ts": [
+        "ChunkDisposition",
+        "ChunkDispositionKind",
+        "ChunkDispositionReason",
+        "ChunkOrdinalRead",
+        "DeliveryKindRead",
+        "GateReleaseDecision",
+        "GateReleaseReason",
+        "GateReleaseVerdict",
+        "RecoveryDeliveryKind",
+        "RecoveryGateUndeterminedItem",
+        "RecoveryReasonCode",
+        "RecoverySubscriptionDecision",
+        "SubscriptionDecisionOutcome",
+        "SubscriptionDecisionReason",
+        "SubscriptionDecisionVerdict"
+      ],
+      "apps/mobile-rn/src/hooks/useTaskReceiver.ts": [
+        "UseTaskReceiverReturn"
+      ],
+      "apps/api/src/services/fin-accounting/tax-service.ts": [
+        "TaxType"
+      ],
+      "apps/api/src/jobs/aihot-news.ts": [
+        "AihotItem"
+      ],
+      "apps/cli/src/tui/fuzzy-file.ts": [
+        "FuzzyFileResult"
+      ],
+      "apps/cli/src/tui/image-input.ts": [
+        "ImageReadResult"
+      ],
+      "apps/cli/src/tui/prompt-enhancer.ts": [
+        "EnhancedPrompt"
+      ],
+      "apps/cli/src/tui/fullscreen/index.ts": [
+        "ConversationHost",
+        "FullScreenAppOptions",
+        "FullScreenAppState",
+        "FullScreenTerminal",
+        "TerminalIo"
+      ],
+      "packages/ui-native/src/field-host.ts": [
+        "UiFieldKind"
+      ],
+      "apps/api/src/services/relay-session-sync-decision.ts": [
+        "DecideInput",
+        "SyncDecision",
+        "SyncReason"
+      ],
+      "apps/api/src/services/relay-switch/core.ts": [
+        "ExternalTargetError",
+        "SwitchPaths",
+        "SwitchPlan"
+      ],
+      "packages/app/src/types.ts": [
+        "FavoriteItemRow",
+        "PlazaItem"
+      ],
+      "apps/mobile-rn/src/lib/auto-login-policy.ts": [
+        "rnFace.AutoLoginDeps",
+        "rnFace.SilentReloginDeps"
+      ],
+      "apps/mobile-rn/src/hooks/useWechatPayment.ts": [
+        "UseWechatPaymentMessages"
+      ],
+      "apps/web/src/hooks/use-analytics.ts": [
+        "AnalyticsEvent"
+      ],
+      "apps/web/src/components/chat/model-tier-utils.ts": [
+        "ModelTier"
+      ],
+      "apps/web/src/hooks/use-ai-ws-business.ts": [
+        "AgentContentListItem",
+        "AiModelKey",
+        "IHuiLlmBody",
+        "TaskPollingResult",
+        "WebSocketAiMessage",
+        "WebSocketSendParam"
+      ],
+      "apps/web/app/(main)/admin/members/types.ts": [
+        "ImportResultItem"
+      ],
+      "apps/web/app/(main)/admin/saas/types.ts": [
+        "Backup"
+      ],
+      "apps/web/src/components/business/NotificationFeed.tsx": [
+        "NotificationTabType",
+        "NotificationView"
+      ],
+      "apps/web/app/(main)/admin/security/threat-dashboard/types.ts": [
+        "RecentBlock",
+        "WatchedIp"
+      ],
+      "apps/web/src/components/connectors/coverage/types.ts": [
+        "CoverageBadgeVariant",
+        "CoverageEventsView",
+        "CoveragePlanConnector",
+        "CoveragePlanResponse",
+        "CoverageProbeResponse",
+        "CoverageTotals",
+        "CoverageUnenumeratedDomain"
+      ],
+      "apps/api/src/workers/registry-sync-worker.ts": [
+        "RegistryWorkerStats"
+      ],
+      "apps/api/src/plugins/queue.ts": [
+        "QueueEvents"
+      ],
+      "apps/api/src/utils/elapsed-ms.ts": [
+        "ElapsedMs.UntrustworthyReason"
+      ],
+      "apps/api/src/services/crew-orchestrator.ts": [
+        "SessionConfig"
+      ],
+      "apps/api/src/services/crew-llm-adapter.ts": [
+        "ToolCall"
+      ],
+      "apps/api/src/services/repo-wiki-service.ts": [
+        "RepoWikiDocRef"
+      ],
+      "apps/api/src/services/anomaly-detector.ts": [
+        "AnomalyDimension"
+      ],
+      "packages/ui-native/src/rn.ts": [
+        "PressableProps",
+        "StyleProp",
+        "TextInputProps",
+        "TextProps",
+        "TextStyle",
+        "ViewProps"
+      ],
+      "packages/ui-react/src/components/button.tsx": [
+        "ButtonProps"
+      ],
+      "packages/ui-react/src/components/sidebar.tsx": [
+        "SidebarProps"
+      ],
+      "packages/ui-react/src/components/login-form/email-code-login-form.tsx": [
+        "CodeLoginFormProps"
+      ],
+      "packages/ui-react/src/components/login-form/phone-code-login-form.tsx": [
+        "CodeLoginFormProps"
+      ],
+      "packages/api-client/src/frame-ownership-barrier.ts": [
+        "FrameBarrierDeliveryKind"
+      ],
+      "apps/mobile-rn/src/navigation/linking.screens.generated.ts": [
+        "LinkingScreenName"
+      ],
+      "apps/api/src/routes/v1-shared.ts": [
+        "ApiKeyContext"
+      ]
+    },
+    "duplicates": {
+      "apps/miniapp-taro/src/pkg-user/edu-mgmt-attendance/day-bar.tsx": [
+        "DayBar|default"
+      ],
+      "apps/miniapp-taro/src/pkg-user/edu-mgmt-attendance/stats-panel.tsx": [
+        "AttendanceStatsPanel|default"
+      ],
+      "apps/mobile-rn/src/components/AgentRuntimePanel.tsx": [
+        "AgentRuntimePanel|default"
+      ],
+      "packages/app/src/components/BackChevron.tsx": [
+        "BackChevron|default"
+      ],
+      "apps/mobile-rn/src/components/FloatBox.tsx": [
+        "FloatBox|default"
+      ],
+      "apps/mobile-rn/src/components/VerifyCodeModal.tsx": [
+        "VerifyCodeModal|default"
+      ],
+      "apps/mobile-rn/src/components/InputArea.tsx": [
+        "InputArea|default"
+      ],
+      "apps/web/app/(main)/edu/edu-management/attendance/AttendanceTrendChart.tsx": [
+        "AttendanceTrendChart|default"
+      ],
+      "apps/web/app/(main)/free-ai/FreeTokenRadar.tsx": [
+        "FreeTokenRadar|default"
+      ],
+      "apps/web/app/(main)/free-ai/FreeTokenCards.tsx": [
+        "FreeTokenCards|default"
+      ],
+      "apps/web/src/components/chat/model-selector.tsx": [
+        "ModelSelector|default"
+      ],
+      "apps/web/src/components/ai/task-status-bar.tsx": [
+        "TaskStatusBar|default"
+      ],
+      "apps/web/src/config/downloads.config.ts": [
+        "IOS_IPA_ASSET_NAME|IOS_POINTER_KEY"
+      ],
+      "apps/web/app/(main)/deep-research/status-panel.tsx": [
+        "RunStatusPanel|default"
+      ],
+      "apps/web/app/(main)/deep-research/history-panel.tsx": [
+        "HistoryPanel|default"
+      ],
+      "apps/web/app/(main)/free-ai/FreeAiContent.tsx": [
+        "FreeAiContent|default"
+      ],
+      "apps/web/src/components/plan/PlanCard.tsx": [
+        "PlanCard|default"
+      ],
+      "apps/web/src/components/rules/rules-manager.tsx": [
+        "RulesManager|default"
+      ],
+      "apps/web/src/components/workspace/project-card.tsx": [
+        "ProjectCard|default"
+      ],
+      "apps/web/src/components/docs/markdown-body.tsx": [
+        "MarkdownBody|default"
+      ],
+      "apps/web/src/components/customer-service/MessageBubble.tsx": [
+        "MessageBubble|default"
+      ],
+      "apps/web/src/components/chat/conversation-list.tsx": [
+        "ConversationList|default"
+      ],
+      "apps/web/src/components/docs/code-block.tsx": [
+        "CodeBlock|default"
+      ],
+      "apps/web/src/components/plan/PlanForm.tsx": [
+        "PlanForm|default"
+      ],
+      "apps/web/src/components/settings/sampling-params-card.tsx": [
+        "SamplingParamsCard|default"
+      ],
+      "apps/web/src/components/settings/fold-policy-card.tsx": [
+        "FoldPolicyCard|default"
+      ],
+      "apps/web/src/components/settings/title-update-card.tsx": [
+        "TitleUpdateCard|default"
+      ],
+      "apps/web/src/components/settings/web-search-card.tsx": [
+        "WebSearchCard|default"
+      ],
+      "apps/web/src/components/settings/engine-mode-card.tsx": [
+        "EngineModeCard|default"
+      ],
+      "apps/web/src/components/ai/token-usage-panel.tsx": [
+        "TokenUsagePanel|default"
+      ],
+      "apps/web/src/components/ai/routines-panel.tsx": [
+        "RoutinesPanel|default"
+      ],
+      "apps/web/src/components/chat/voice-record.tsx": [
+        "VoiceRecord|default"
+      ],
+      "apps/web/src/components/agent-tasks/agent-task-center.tsx": [
+        "AgentTaskCenter|default"
+      ],
+      "apps/web/src/components/agents/DeliveryReviewPanel.tsx": [
+        "DeliveryReviewPanel|default"
+      ],
+      "apps/web/src/components/ai/ambient-suggestions.tsx": [
+        "AmbientSuggestions|default"
+      ],
+      "apps/web/src/components/ai/chart-template-card.tsx": [
+        "ChartTemplateCard|default"
+      ],
+      "apps/web/src/components/ai/import-source-banner.tsx": [
+        "ImportSourceBanner|default"
+      ],
+      "apps/web/src/components/ai/context-reference-panel.tsx": [
+        "ContextReferencePanel|default"
+      ],
+      "apps/web/src/components/chat/connection-status-bar.tsx": [
+        "ConnectionStatusBar|default"
+      ],
+      "apps/web/src/components/ai/background-agents-panel.tsx": [
+        "BackgroundAgentsPanel|default"
+      ],
+      "apps/web/src/components/ai/inline-diff-card.tsx": [
+        "InlineDiffCard|default"
+      ],
+      "apps/web/src/components/ai/plan-review-panel.tsx": [
+        "PlanReviewPanel|default"
+      ],
+      "apps/web/src/components/ai/diff-comment-panel.tsx": [
+        "DiffCommentPanel|default"
+      ],
+      "apps/web/src/components/ai/checkpoint-rollback-confirm.tsx": [
+        "CheckpointRollbackConfirm|default"
+      ],
+      "apps/web/src/components/ai/github-config-dialog.tsx": [
+        "GithubConfigDialog|default"
+      ],
+      "apps/web/src/components/ai/hook-summary-card.tsx": [
+        "HookSummaryCard|default"
+      ],
+      "apps/web/src/components/ai/memory-graph-panel.tsx": [
+        "MemoryGraphPanel|default"
+      ],
+      "apps/web/src/components/ai/progress-sections/memory-notice-bar.tsx": [
+        "MemoryNoticeBar|default"
+      ],
+      "apps/web/src/components/ai/reply-annotation.tsx": [
+        "ReplyAnnotationLayer|default"
+      ],
+      "apps/web/src/components/ai/tool-approval-dialog.tsx": [
+        "ToolApprovalDialog|default"
+      ],
+      "apps/web/src/components/ai/trace-replay.tsx": [
+        "TraceReplay|default"
+      ],
+      "apps/web/src/components/ai/diff-preview.tsx": [
+        "DiffPreview|default"
+      ],
+      "apps/web/src/components/ai/inline-diff-viewer.tsx": [
+        "InlineDiffViewer|default"
+      ],
+      "apps/web/src/components/ai/voice-subtitle-bar.tsx": [
+        "VoiceSubtitleBar|default"
+      ],
+      "apps/web/src/components/chat/message-list/scroll-jump-buttons.tsx": [
+        "ScrollJumpButtons|default"
+      ],
+      "apps/web/src/components/chat/message-list/streaming-skeleton.tsx": [
+        "StreamingSkeleton|default"
+      ],
+      "apps/web/src/components/chat/diff-comments-bar.tsx": [
+        "DiffCommentsBar|default"
+      ],
+      "apps/web/src/components/chat/voice-toolbar.tsx": [
+        "VoiceToolbar|default"
+      ],
+      "apps/web/src/components/chat/voice-stream-speaker.tsx": [
+        "VoiceStreamSpeaker|default"
+      ],
+      "apps/web/src/components/chat/message-input.tsx": [
+        "MessageInput|default"
+      ],
+      "apps/web/src/components/chat/realtime-voice-dialog.tsx": [
+        "RealtimeVoiceDialog|default"
+      ],
+      "apps/web/src/components/chat/reasoning-effort-input-axis.tsx": [
+        "ReasoningEffortInputAxis|default"
+      ],
+      "apps/web/src/components/chat/reasoning-effort-axis.tsx": [
+        "ReasoningEffortAxis|default"
+      ],
+      "apps/web/src/components/chat/session-usage-badge.tsx": [
+        "SessionUsageBadge|default"
+      ],
+      "apps/web/src/components/chat/message-list/turn-changes-card.tsx": [
+        "TurnChangesCard|default"
+      ],
+      "apps/web/src/components/chat/message-list/turn-status-line.tsx": [
+        "TurnStatusLine|default"
+      ],
+      "apps/web/src/components/chat/voice-note.tsx": [
+        "VoiceNote|default"
+      ],
+      "apps/web/src/components/ide/agent-pane/AgentPane.tsx": [
+        "AgentPane|default"
+      ],
+      "apps/web/src/components/ide/agent-pane/AgentVerificationSection.tsx": [
+        "AgentVerificationSection|default"
+      ],
+      "apps/web/src/components/ai/diff-hunk-controls.tsx": [
+        "HunkToolbar|default"
+      ],
+      "apps/web/src/components/layout/GlobalTopBar.tsx": [
+        "GlobalTopBar|default"
+      ],
+      "apps/web/src/components/layout/TagsView.tsx": [
+        "TagsView|default"
+      ],
+      "apps/web/src/components/master/SharedMasterTasksView.tsx": [
+        "SharedMasterTasksView|default"
+      ],
+      "apps/web/src/components/plan/PlanVersionSwitcher.tsx": [
+        "PlanVersionSwitcher|default"
+      ],
+      "apps/web/src/components/plan/PlanVersionDiff.tsx": [
+        "PlanVersionDiff|default"
+      ],
+      "apps/web/src/components/workspace/upload-zone.tsx": [
+        "UploadZone|default"
+      ],
+      "apps/web/src/components/common/PageContainer.tsx": [
+        "PageContainer|default"
+      ],
+      "apps/web/src/components/developer/KeyUseDialog.tsx": [
+        "KeyUseDialog|default"
+      ],
+      "apps/web/src/components/ai/progress-sections/batch-header.tsx": [
+        "BatchHeader|default"
+      ],
+      "apps/web/src/components/ai/progress-sections/tool-call-summary-card.tsx": [
+        "ToolCallSummaryCard|default"
+      ],
+      "apps/web/src/components/ai/progress-sections/multi-agent-action-card.tsx": [
+        "MultiAgentActionCard|default"
+      ],
+      "apps/web/src/components/ai/progress-sections/steer-notice-bar.tsx": [
+        "SteerNoticeBar|default"
+      ],
+      "apps/web/src/components/ai/dispatch-subagent-dialog.tsx": [
+        "DispatchSubagentDialog|default"
+      ],
+      "apps/api/src/routes/context-mentions.ts": [
+        "contextMentionRoutes|default"
+      ],
+      "apps/api/src/routes/crash-reports.ts": [
+        "crashReportsRoutes|default"
+      ],
+      "apps/api/src/routes/terminal.ts": [
+        "terminalRoutes|default"
+      ],
+      "apps/api/src/routes/github-app.ts": [
+        "githubAppRoutes|default"
+      ],
+      "apps/api/src/routes/admin/relay-diagnostics.ts": [
+        "relayDiagnosticsRoutes|default"
+      ],
+      "apps/api/src/routes/spec.ts": [
+        "specRoutes|default"
+      ],
+      "apps/api/src/routes/subagents-extended-routes.ts": [
+        "subagentsExtendedRoutes|default"
+      ],
+      "apps/api/src/routes/carousel.ts": [
+        "carouselPublicRoutes|default"
+      ],
+      "apps/api/src/routes/chat-issue-binding.ts": [
+        "chatIssueBindingRoutes|default"
+      ],
+      "apps/api/src/routes/chat-model-catalog.ts": [
+        "chatModelCatalogRoutes|default"
+      ],
+      "apps/api/src/routes/tencent-hunyuan-3d.ts": [
+        "tencentHunyuan3dRoutes|default"
+      ],
+      "apps/api/src/routes/url-preview.ts": [
+        "urlPreviewRoutes|default"
+      ],
+      "apps/api/src/routes/admin/update-check.ts": [
+        "systemUpdateCheckRoutes|default"
+      ],
+      "apps/api/src/routes/admin/relay-model-availability.ts": [
+        "relayModelAvailabilityRoutes|default"
+      ],
+      "apps/api/src/routes/admin/relay-dsml-parse.ts": [
+        "relayDsmlParseRoutes|default"
+      ],
+      "apps/api/src/routes/admin/relay-device-identity.ts": [
+        "relayDeviceIdentityRoutes|default"
+      ],
+      "apps/api/src/routes/admin/relay-client-config.ts": [
+        "relayClientConfigRoutes|default"
+      ],
+      "apps/api/src/routes/admin/relay-welfare-claim.ts": [
+        "relayWelfareClaimRoutes|default"
+      ],
+      "apps/api/src/routes/admin/relay-access-kit.ts": [
+        "relayAccessKitRoutes|default"
+      ],
+      "apps/api/src/routes/admin/relay-cosy-capability.ts": [
+        "relayCosyCapabilityRoutes|default"
+      ],
+      "apps/api/src/routes/admin/relay-signing-admin.ts": [
+        "relaySigningAdminRoutes|default"
+      ],
+      "packages/ui-react/src/components/engine-mode-toggle.tsx": [
+        "EngineModeToggle|default"
+      ],
+      "apps/mobile-rn/src/components/BottomPopup.tsx": [
+        "BottomPopup|default"
+      ],
+      "apps/mobile-rn/src/components/PurchaseNoticePopUp.tsx": [
+        "PurchaseNoticePopUp|default"
+      ],
+      "apps/mobile-rn/src/components/IntroducePopup.tsx": [
+        "IntroducePopup|default"
+      ],
+      "apps/mobile-rn/src/components/KnowledgePlanet.tsx": [
+        "KnowledgePlanet|default"
+      ],
+      "apps/mobile-rn/src/components/FunctionBlockColumn.tsx": [
+        "FunctionBlockColumn|default"
+      ],
+      "apps/mobile-rn/src/components/MoreTitles.tsx": [
+        "MoreTitles|default"
+      ],
+      "apps/mobile-rn/src/components/ConfirmPurchasePopUp.tsx": [
+        "ConfirmPurchasePopUp|default"
+      ],
+      "apps/mobile-rn/src/components/VoiceInput.tsx": [
+        "VoiceInput|default"
+      ],
+      "apps/mobile-rn/src/components/BottomActionBar.tsx": [
+        "BottomActionBar|default"
+      ],
+      "apps/mobile-rn/src/screens/FinanceAiHubScreen.tsx": [
+        "FinanceAiHubScreen|default"
+      ],
+      "apps/mobile-rn/src/components/HandPlatePops.tsx": [
+        "HandPlatePops|default"
+      ],
+      "apps/mobile-rn/src/components/AttendanceStatsPanel.tsx": [
+        "AttendanceStatsPanel|default"
+      ],
+      "apps/mobile-rn/src/components/VoiceBubble.tsx": [
+        "VoiceBubble|default"
+      ],
+      "apps/web/src/components/ai/ai-side-panel.tsx": [
+        "AISidePanel|default"
+      ],
+      "apps/web/src/components/ai/collapsible-output.tsx": [
+        "CollapsibleOutput|default"
+      ],
+      "apps/web/src/components/ai/progress-sections/copy-button.tsx": [
+        "CopyButton|default"
+      ],
+      "apps/web/src/components/ai/progress-sections/checklist.tsx": [
+        "Checklist|default"
+      ],
+      "apps/web/app/(main)/free-ai/FreeTokenClaimDialog.tsx": [
+        "FreeTokenClaimDialog|default"
+      ],
+      "apps/web/src/components/ai/full-access-confirm-dialog.tsx": [
+        "FullAccessConfirmDialog|default"
+      ],
+      "apps/web/src/components/ai/sub-agent-activity-feed.tsx": [
+        "SubAgentActivityFeed|default"
+      ],
+      "apps/web/src/components/ai/swarm-topology-view.tsx": [
+        "SwarmTopologyView|default"
+      ],
+      "apps/web/src/components/ai-generation/resource-library.tsx": [
+        "ResourceLibrary|default"
+      ],
+      "apps/web/src/hooks/use-apply-diff.ts": [
+        "useApplyDiff|default"
+      ],
+      "apps/web/src/components/plan/ProgressStats.tsx": [
+        "ProgressStats|default"
+      ],
+      "apps/web/src/components/editor/RichTextEditor.tsx": [
+        "RichTextEditor|default"
+      ],
+      "apps/web/src/components/ai/agent-progress-panel.tsx": [
+        "AgentProgressPanel|default"
+      ],
+      "apps/web/src/components/ai/task-list-panel.tsx": [
+        "TaskListPanel|default"
+      ],
+      "apps/web/src/components/ai/agent-swarm-monitor.tsx": [
+        "AgentSwarmMonitor|default"
+      ],
+      "apps/web/src/components/ai/permission-confirm-dialog.tsx": [
+        "PermissionConfirmDialog|default"
+      ],
+      "apps/web/src/components/ai/checkpoint-history-panel.tsx": [
+        "CheckpointHistoryPanel|default"
+      ],
+      "apps/web/src/components/operation/HotNews.tsx": [
+        "HotNews|default"
+      ],
+      "apps/web/src/components/plan/StepList.tsx": [
+        "StepList|default"
+      ],
+      "apps/web/src/components/workspace/file-list.tsx": [
+        "FileList|default"
+      ],
+      "apps/web/src/components/agents/UnifiedTaskDashboard.tsx": [
+        "UnifiedTaskDashboard|default"
+      ],
+      "apps/web/src/components/ai/progress-sections/citation-bar.tsx": [
+        "CitationBar|default"
+      ],
+      "apps/web/src/components/ai/agent-manager.tsx": [
+        "AgentManager|default"
+      ],
+      "apps/web/src/components/ai/agent-pill.tsx": [
+        "AgentPill|default"
+      ],
+      "apps/web/src/components/ai/orchestration-hub-panel.tsx": [
+        "OrchestrationHubPanel|default"
+      ],
+      "apps/web/src/components/ai/AgentTraceViewer.tsx": [
+        "AgentTraceViewer|default"
+      ],
+      "apps/web/src/components/ai/best-of-compare.tsx": [
+        "BestOfCompare|default"
+      ],
+      "apps/web/src/components/ai/worlds-compare.tsx": [
+        "WorldsCompare|default"
+      ],
+      "apps/web/src/components/ai/workspace-folder-selector.tsx": [
+        "WorkspaceFolderSelector|default"
+      ],
+      "apps/web/src/components/chat/message-list/query-thumb-rail.tsx": [
+        "QueryThumbRail|default"
+      ],
+      "apps/web/src/components/chat/browser-checkpoint-notice.tsx": [
+        "BrowserCheckpointNotice|default"
+      ],
+      "apps/web/src/components/ai/permission-shortcuts-modal.tsx": [
+        "PermissionShortcutsModal|default"
+      ],
+      "apps/web/src/components/ai/permission-mode-info-modal.tsx": [
+        "PermissionModeInfoModal|default"
+      ],
+      "apps/web/src/components/chat/message-list/file-chips.tsx": [
+        "MessageFileChips|default"
+      ],
+      "apps/web/src/components/ai/prompt-templates.tsx": [
+        "PromptTemplates|default"
+      ],
+      "apps/web/src/components/learn/ai-tutor-panel.tsx": [
+        "AiTutorPanel|default"
+      ],
+      "apps/api/src/routes/service-inquiry.ts": [
+        "serviceInquiryRoutes|default"
+      ],
+      "apps/api/src/routes/v1-apply-diff.ts": [
+        "aiApplyDiffRoutes|default"
+      ],
+      "apps/api/src/plugins/terminal-cleanup.ts": [
+        "terminalCleanup|default"
+      ],
+      "apps/api/src/routes/rules.ts": [
+        "rulesRoutes|default"
+      ],
+      "apps/web/src/components/chat/sr-stream-announcer.tsx": [
+        "SrStreamAnnouncer|default"
+      ],
+      "apps/web/src/components/ai/cost-estimate-bar.tsx": [
+        "CostEstimateBar|default"
+      ],
+      "apps/web/src/components/ai/permission-history-panel.tsx": [
+        "PermissionHistoryPanel|default"
+      ],
+      "apps/web/src/components/ai-generation/generation-type-selector.tsx": [
+        "GenerationTypeSelector|default"
+      ],
+      "apps/web/src/components/ai-generation/text-generator.tsx": [
+        "TextGenerator|default"
+      ],
+      "apps/web/src/components/ai-generation/image-generator.tsx": [
+        "ImageGenerator|default"
+      ],
+      "apps/web/src/components/ai-generation/video-generator.tsx": [
+        "VideoGenerator|default"
+      ],
+      "apps/web/src/components/ai-generation/audio-generator.tsx": [
+        "AudioGenerator|default"
+      ],
+      "apps/web/src/components/ai-generation/music-generator.tsx": [
+        "MusicGenerator|default"
+      ],
+      "apps/web/src/components/ai-generation/code-generator.tsx": [
+        "CodeGenerator|default"
+      ],
+      "apps/web/src/components/ai-generation/vision-analysis.tsx": [
+        "VisionAnalysis|default"
+      ],
+      "apps/web/src/components/ai-generation/model-3d-generator.tsx": [
+        "Model3DGenerator|default"
+      ],
+      "apps/web/src/components/ai-generation/image-gen-qwen.tsx": [
+        "ImageGenQwen|default"
+      ],
+      "apps/web/src/components/ai-generation/image-gen-doubao.tsx": [
+        "ImageGenDoubao|default"
+      ],
+      "apps/web/src/components/ai-generation/image-gen-jimeng.tsx": [
+        "ImageGenJimeng|default"
+      ],
+      "apps/web/src/components/ai-generation/image-gen-agnes.tsx": [
+        "ImageGenAgnes|default"
+      ],
+      "apps/web/src/components/ai-generation/image-gen-gemini.tsx": [
+        "ImageGenGemini|default"
+      ],
+      "apps/web/src/components/ai-generation/image-gen-zhipu.tsx": [
+        "ImageGenZhipu|default"
+      ],
+      "apps/web/src/components/ai-generation/image-gen-ideogram.tsx": [
+        "ImageGenIdeogram|default"
+      ],
+      "apps/web/src/components/ai-generation/image-gen-recraft.tsx": [
+        "ImageGenRecraft|default"
+      ],
+      "apps/web/src/components/ai-generation/image-gen-fal.tsx": [
+        "ImageGenFal|default"
+      ],
+      "apps/web/src/components/ai-generation/image-gen-freepik.tsx": [
+        "ImageGenFreepik|default"
+      ],
+      "apps/web/src/components/ai-generation/image-edit-qwen.tsx": [
+        "ImageEditQwen|default"
+      ],
+      "apps/web/src/components/ai-generation/video-gen-kling.tsx": [
+        "VideoGenKling|default"
+      ],
+      "apps/web/src/components/ai-generation/video-gen-qwen.tsx": [
+        "VideoGenQwen|default"
+      ],
+      "apps/web/src/components/ai-generation/video-gen-jimeng.tsx": [
+        "VideoGenJimeng|default"
+      ],
+      "apps/web/src/components/ai-generation/video-gen-vidu.tsx": [
+        "VideoGenVidu|default"
+      ],
+      "apps/web/src/components/ai-generation/video-gen-runway.tsx": [
+        "VideoGenRunway|default"
+      ],
+      "apps/web/src/components/ai-generation/video-gen-luma.tsx": [
+        "VideoGenLuma|default"
+      ],
+      "apps/web/src/components/ai-generation/video-gen-pixverse.tsx": [
+        "VideoGenPixverse|default"
+      ],
+      "apps/web/src/components/ai-generation/video-gen-zhipu.tsx": [
+        "VideoGenZhipu|default"
+      ],
+      "apps/web/src/components/ai-generation/video-gen-veo.tsx": [
+        "VideoGenVeo|default"
+      ],
+      "apps/web/src/components/ai-generation/video-gen-one-click.tsx": [
+        "VideoGenOneClick|default"
+      ],
+      "apps/web/src/components/ai-generation/video-gen-sora2.tsx": [
+        "VideoGenSora2|default"
+      ],
+      "apps/web/src/components/ai-generation/video-gen-agnes.tsx": [
+        "VideoGenAgnes|default"
+      ],
+      "apps/web/src/components/ai-generation/chat-gen-agnes.tsx": [
+        "ChatGenAgnes|default"
+      ],
+      "apps/web/src/components/ai-generation/chat-gen-openai-compat.tsx": [
+        "ChatGenOpenAICompat|default"
+      ],
+      "apps/web/src/components/ai-generation/music-gen-suno.tsx": [
+        "MusicGenSuno|default"
+      ],
+      "apps/web/src/components/ai-generation/music-gen-mureka.tsx": [
+        "MusicGenMureka|default"
+      ],
+      "apps/web/src/components/ai-generation/music-gen-elevenlabs.tsx": [
+        "MusicGenElevenlabs|default"
+      ],
+      "apps/web/src/components/ai-generation/model-3d-gen-hunyuan.tsx": [
+        "Model3dGenHunyuan|default"
+      ],
+      "apps/web/src/components/plan/StepItem.tsx": [
+        "StepItem|default"
+      ],
+      "apps/web/src/components/chat/voice-input.tsx": [
+        "VoiceInput|default"
+      ],
+      "apps/web/src/components/ai/environment-commit-dialog.tsx": [
+        "EnvironmentCommitDialog|default"
+      ],
+      "apps/web/src/components/ai/environment-info-full-dialog.tsx": [
+        "EnvironmentInfoFullDialog|default"
+      ],
+      "apps/miniapp-taro/src/pkg-user/checkin-assistant/WorkbuddyTaskSection.tsx": [
+        "WorkbuddyTaskSection|default"
+      ],
+      "apps/mobile-rn/src/components/LoginPopUp.tsx": [
+        "LoginPopUp|default"
+      ],
+      "apps/mobile-rn/src/components/NavBar.tsx": [
+        "NavBar|default"
+      ],
+      "apps/mobile-rn/src/components/VideoPlayer.tsx": [
+        "VideoPlayer|default"
+      ],
+      "apps/mobile-rn/src/components/Drawer.tsx": [
+        "Drawer|default"
+      ],
+      "apps/mobile-rn/src/components/ModelConfigDialog.tsx": [
+        "ModelConfigDialog|default"
+      ],
+      "apps/miniapp-taro/src/rn-compat/primitives.tsx": [
+        "View|TouchableOpacity|SafeAreaView|KeyboardAvoidingView|TouchableHighlight|TouchableWithoutFeedback"
+      ],
+      "apps/miniapp-taro/src/rn-compat/platform.tsx": [
+        "Clipboard|default"
+      ],
+      "apps/miniapp-taro/src/rn-compat/drawer.tsx": [
+        "Drawer|default"
+      ],
+      "apps/mobile-rn/src/screens/KnowledgeBaseListScreen.tsx": [
+        "KnowledgeBaseListScreen|default"
+      ],
+      "apps/mobile-rn/src/screens/AiWorldDetailScreen.tsx": [
+        "AiWorldDetailScreen|default"
+      ],
+      "apps/mobile-rn/src/screens/AiWorldEditScreen.tsx": [
+        "AiWorldEditScreen|default"
+      ],
+      "apps/mobile-rn/src/screens/EduAiHubScreen.tsx": [
+        "EduAiHubScreen|default"
+      ],
+      "apps/mobile-rn/src/screens/EduAiVideoComposeScreen.tsx": [
+        "EduAiVideoComposeScreen|default"
+      ],
+      "apps/mobile-rn/src/screens/MyCommentsScreen.tsx": [
+        "MyCommentsScreen|default"
+      ],
+      "apps/mobile-rn/src/screens/MyLessonsScreen.tsx": [
+        "MyLessonsScreen|default"
+      ],
+      "apps/mobile-rn/src/screens/MyResourcesScreen.tsx": [
+        "MyResourcesScreen|default"
+      ],
+      "apps/mobile-rn/src/screens/OfflineRecordsScreen.tsx": [
+        "OfflineRecordsScreen|default"
+      ],
+      "apps/mobile-rn/src/screens/StatusScreen.tsx": [
+        "StatusScreen|default"
+      ],
+      "apps/mobile-rn/src/screens/StudentCenterScreen.tsx": [
+        "StudentCenterScreen|default"
+      ],
+      "apps/mobile-rn/src/screens/WorkflowDetailScreen.tsx": [
+        "WorkflowDetailScreen|default"
+      ],
+      "apps/mobile-rn/src/screens/WorkflowInstanceDetailScreen.tsx": [
+        "WorkflowInstanceDetailScreen|default"
+      ],
+      "apps/mobile-rn/src/screens/WorkflowListScreen.tsx": [
+        "WorkflowListScreen|default"
+      ],
+      "apps/mobile-rn/src/screens/CartScreen.tsx": [
+        "CartScreen|default"
+      ],
+      "apps/mobile-rn/src/screens/AiWorldFavoritesScreen.tsx": [
+        "AiWorldFavoritesScreen|default"
+      ],
+      "apps/mobile-rn/src/screens/CloudRunsScreen.tsx": [
+        "CloudRunsScreen|default"
+      ],
+      "packages/app/src/features/devices/DevicesScreen.tsx": [
+        "DevicesScreen|default"
+      ],
+      "apps/mobile-rn/src/screens/EduGradeTrendScreen.tsx": [
+        "EduGradeTrendScreen|default"
+      ],
+      "apps/mobile-rn/src/screens/EduTeacherStudyPlanScreen.tsx": [
+        "EduTeacherStudyPlanScreen|default"
+      ],
+      "apps/mobile-rn/src/screens/UserFansScreen.tsx": [
+        "UserFansScreen|default"
+      ],
+      "apps/mobile-rn/src/screens/LegalDocScreen.tsx": [
+        "LegalDocScreen|default"
+      ],
+      "apps/mobile-rn/src/screens/QuickNotesScreen.tsx": [
+        "QuickNotesOverlay|default"
+      ],
+      "apps/mobile-rn/src/screens/SupportScreen.tsx": [
+        "SupportScreen|default"
+      ],
+      "apps/mobile-rn/src/screens/TagDetailScreen.tsx": [
+        "TagDetailScreen|default"
+      ],
+      "apps/mobile-rn/src/screens/TagsScreen.tsx": [
+        "TagsScreen|default"
+      ],
+      "apps/mobile-rn/src/screens/TeamWorkspaceScreen.tsx": [
+        "TeamWorkspaceScreen|default"
+      ],
+      "apps/mobile-rn/src/screens/TeamsScreen.tsx": [
+        "TeamsScreen|default"
+      ],
+      "apps/mobile-rn/src/screens/ToolsScreen.tsx": [
+        "ToolsScreen|default"
+      ],
+      "apps/mobile-rn/src/screens/PlanDetailScreen.tsx": [
+        "PlanDetailScreen|default"
+      ],
+      "apps/mobile-rn/src/screens/PlanNewScreen.tsx": [
+        "PlanNewScreen|default"
+      ],
+      "apps/mobile-rn/src/screens/PlanScreen.tsx": [
+        "PlanScreen|default"
+      ],
+      "apps/mobile-rn/src/screens/ModelRecordScreen.tsx": [
+        "ModelRecordScreen|default"
+      ],
+      "apps/mobile-rn/src/components/BottomPops.tsx": [
+        "BottomPops|default"
+      ],
+      "apps/mobile-rn/src/screens/EduAttendanceQrScreen.tsx": [
+        "EduAttendanceQrScreen|default"
+      ],
+      "packages/app/src/components/MoreLink.tsx": [
+        "MoreLink|default"
+      ],
+      "apps/mobile-rn/src/screens/StudyIndexScreen.tsx": [
+        "StudyIndexScreen|default"
+      ],
+      "apps/mobile-rn/src/hooks/use-voice-recorder.ts": [
+        "useVoiceRecorder|default"
+      ],
+      "packages/design-tokens/src/radius.js": [
+        "RADIUS_STEPS|rnRadius"
+      ],
+      "packages/design-tokens/src/geometry.js": [
+        "GEOMETRY_PX|rnGeometry"
+      ],
+      "apps/web/src/components/ai/agent-task-progress-pane.tsx": [
+        "AgentTaskProgressPane|default"
+      ],
+      "apps/web/src/components/ai/markdown-stream.tsx": [
+        "MarkdownStream|default"
+      ],
+      "apps/web/src/components/common/GlobalErrorBanner.tsx": [
+        "GlobalErrorBanner|default"
+      ],
+      "apps/web/src/components/ai/context-usage-ring.tsx": [
+        "ContextUsageRing|default"
+      ],
+      "apps/web/src/components/ai/d176-task-recap.tsx": [
+        "TaskRecapDialog|default"
+      ],
+      "apps/web/src/components/ai/import-analysis-dialog.tsx": [
+        "ImportAnalysisDialog|default"
+      ],
+      "apps/web/src/components/chat/message-list/MessageList.tsx": [
+        "MessageList|default"
+      ],
+      "apps/web/src/components/chat/conversation-folder-admin.tsx": [
+        "ConversationFolderAdmin|default"
+      ],
+      "apps/web/src/components/chat/conversation-org-dialog.tsx": [
+        "ConversationOrgDialog|default"
+      ],
+      "apps/web/src/components/common/ScrollEdgeFades.tsx": [
+        "ScrollEdgeFades|default"
+      ],
+      "apps/web/src/components/media/MermaidDiagram.tsx": [
+        "MermaidDiagram|default"
+      ],
+      "packages/app/src/features/master/MasterTasksScreen.tsx": [
+        "MasterTasksScreen|default"
+      ],
+      "apps/api/src/routes/hooks.ts": [
+        "hooksRoutes|default"
+      ],
+      "packages/types/src/permission-mode.ts": [
+        "normalizePermissionMode|permissionModeId"
+      ],
+      "apps/api/src/plugins/anomaly-detector-plugin.ts": [
+        "anomalyDetectorPlugin|default"
+      ],
+      "apps/api/src/routes/interactions.ts": [
+        "interactionsRoutes|default"
+      ],
+      "packages/api-client/src/endpoints/voice-stt.ts": [
+        "voiceSttFromBlob|default"
+      ],
+      "packages/design-tokens/src/control-height.ts": [
+        "CONTROL_HEIGHT|rnControlHeight"
+      ],
+      "packages/design-tokens/src/spacing.ts": [
+        "SPACING_STEPS|rnSpacing"
+      ],
+      "packages/types/src/reasoning-effort.ts": [
+        "REASONING_EFFORT_VALUES|REASONING_EFFORT_ORDER"
+      ],
+      "apps/mobile-rn/src/components/BottomFigure.tsx": [
+        "BottomFigure|default"
+      ],
+      "apps/web/src/components/form/TiptapRichText.tsx": [
+        "TiptapRichText|default"
+      ],
+      "apps/web/src/components/ai/environment-info-popover.tsx": [
+        "EnvironmentInfoPopover|default"
+      ]
+    },
+    "enumMembers": {},
+    "namespaceMembers": {},
+    "dependencies": {
+      "apps/miniapp-taro/package.json": [
+        "@babel/runtime",
+        "@tarojs/plugin-framework-react",
+        "@tarojs/plugin-html",
+        "@tarojs/plugin-platform-alipay",
+        "@tarojs/plugin-platform-h5",
+        "@tarojs/plugin-platform-swan",
+        "@tarojs/plugin-platform-tt",
+        "@tarojs/plugin-platform-weapp",
+        "@tarojs/react",
+        "@tarojs/runtime"
+      ],
+      "apps/mobile-rn/package.json": [
+        "@babel/runtime",
+        "expo-local-authentication",
+        "expo-modules-core"
+      ],
+      "apps/web/package.json": [
+        "react-native-web",
+        "tailwindcss-animate",
+        "tslib"
+      ],
+      "apps/api/package.json": [
+        "pino-pretty"
+      ],
+      "apps/mobile-cap/package.json": [
+        "@capacitor/app",
+        "@capacitor/camera",
+        "@capacitor/geolocation",
+        "@capacitor/haptics",
+        "@capacitor/keyboard",
+        "@capacitor/local-notifications",
+        "@capacitor/share",
+        "@capacitor/splash-screen",
+        "@capacitor/status-bar"
+      ]
+    },
+    "devDependencies": {
+      "apps/miniapp-taro/package.json": [
+        "@tarojs/taro-loader",
+        "@tarojs/vite-runner",
+        "@tarojs/webpack5-runner",
+        "babel-preset-taro"
+      ],
+      "apps/mobile-rn/package.json": [
+        "@babel/helper-module-imports",
+        "@babel/plugin-proposal-decorators",
+        "@babel/plugin-syntax-dynamic-import",
+        "@babel/plugin-transform-arrow-functions",
+        "@babel/plugin-transform-async-generator-functions",
+        "@babel/plugin-transform-async-to-generator",
+        "@babel/plugin-transform-block-scoping",
+        "@babel/plugin-transform-class-properties",
+        "@babel/plugin-transform-class-static-block",
+        "@babel/plugin-transform-classes",
+        "@babel/plugin-transform-computed-properties",
+        "@babel/plugin-transform-destructuring",
+        "@babel/plugin-transform-export-namespace-from",
+        "@babel/plugin-transform-flow-strip-types",
+        "@babel/plugin-transform-for-of",
+        "@babel/plugin-transform-logical-assignment-operators",
+        "@babel/plugin-transform-modules-commonjs",
+        "@babel/plugin-transform-named-capturing-groups-regex",
+        "@babel/plugin-transform-nullish-coalescing-operator",
+        "@babel/plugin-transform-object-rest-spread",
+        "@babel/plugin-transform-optional-catch-binding",
+        "@babel/plugin-transform-optional-chaining",
+        "@babel/plugin-transform-parameters",
+        "@babel/plugin-transform-private-methods",
+        "@babel/plugin-transform-private-property-in-object",
+        "@babel/plugin-transform-react-display-name",
+        "@babel/plugin-transform-react-jsx",
+        "@babel/plugin-transform-react-jsx-development",
+        "@babel/plugin-transform-react-pure-annotations",
+        "@babel/plugin-transform-regenerator",
+        "@babel/plugin-transform-runtime",
+        "@babel/plugin-transform-shorthand-properties",
+        "@babel/plugin-transform-spread",
+        "@babel/plugin-transform-template-literals",
+        "@babel/plugin-transform-typeof-symbol",
+        "@babel/plugin-transform-typescript",
+        "@babel/plugin-transform-unicode-regex",
+        "@babel/preset-flow",
+        "@babel/preset-react",
+        "@babel/preset-typescript",
+        "@testing-library/jest-dom",
+        "eas-cli"
+      ],
+      "apps/web/package.json": [
+        "@tailwindcss/typography",
+        "@types/katex",
+        "autoprefixer",
+        "eslint-config-next",
+        "tailwindcss"
+      ],
+      "apps/api/package.json": [
+        "@types/mailparser",
+        "@types/node-cron",
+        "@types/smtp-server",
+        "drizzle-kit",
+        "mailparser",
+        "smtp-server"
+      ],
+      "package.json": [
+        "@svgr/plugin-jsx",
+        "@svgr/plugin-svgo",
+        "lint-staged",
+        "opencc-js"
+      ],
+      "apps/extension/package.json": [
+        "@wxt-dev/storage"
+      ],
+      "packages/app/package.json": [
+        "@ihui/eslint-config"
+      ],
+      "packages/browser-platform/package.json": [
+        "@ihui/eslint-config",
+        "@types/chrome"
+      ],
+      "packages/dom-actions/package.json": [
+        "@ihui/eslint-config"
+      ],
+      "packages/ui-native/package.json": [
+        "@ihui/eslint-config"
+      ],
+      "packages/shared/package.json": [
+        "@ihui/eslint-config"
+      ],
+      "packages/i18n/package.json": [
+        "@ihui/eslint-config",
+        "@ihui/tsconfig"
+      ]
+    },
+    "optionalPeerDependencies": {},
+    "unlisted": {
+      "apps/mobile-rn/app.json": [
+        "expo-system-ui"
+      ],
+      "packages/sdk/dist/ihui-types.d.ts": [
+        "react"
+      ],
+      "apps/miniapp-taro/config/index.ts": [
+        "babel-loader"
+      ],
+      "apps/mobile-rn/metro.config.cjs": [
+        "query-string"
+      ],
+      "apps/web/nativewind-env.d.ts": [
+        "nativewind"
+      ],
+      "packages/app/src/nativewind-env.d.ts": [
+        "react-native-css-interop"
+      ],
+      "apps/api/src/services/search-es-service.ts": [
+        "@elastic/elasticsearch"
+      ],
+      "apps/cli/src/tools/ptc-executor.ts": [
+        "@ihui/ptc-runtime"
+      ],
+      "apps/cli/src/tools/ptc-tool.ts": [
+        "@ihui/ptc-runtime"
+      ],
+      "apps/cli/src/tools/terminal.ts": [
+        "node-pty"
+      ],
+      "apps/cli/tests/ptc-bindings.test.ts": [
+        "@ihui/ptc-runtime"
+      ]
+    },
+    "binaries": {
+      "package.json": [
+        "appsai-service.venvScriptspython.exe"
+      ],
+      "apps/cli/src/commands/device.ts": [
+        "wscript.exe"
+      ],
+      "apps/api/src/routes/remote-console.ts": [
+        "schtasks"
+      ]
+    },
+    "unresolved": {}
+  }
+}

@@ -1,0 +1,127 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE).
+
+/**
+ * 远程画质自适应控制器（远程体验 P2）。
+ * 纯函数、无平台依赖：Web / RN / 小程序与测试共用同一套阈值、滞回与冷却，禁止端内另写判据。
+ */
+
+export const REMOTE_QUALITY_LADDER = ['smooth', 'hd', 'uhd', 'origin'] as const
+export type RemoteQualityTier = (typeof REMOTE_QUALITY_LADDER)[number]
+
+export const REMOTE_QUALITY_LOW_FPS = 12
+export const REMOTE_QUALITY_HIGH_FPS = 24
+export const REMOTE_QUALITY_HIGH_RTT_MS = 250
+export const REMOTE_QUALITY_LOW_RTT_MS = 150
+export const REMOTE_QUALITY_DOWNGRADE_STREAK = 2
+export const REMOTE_QUALITY_UPGRADE_STREAK = 3
+export const REMOTE_QUALITY_COOLDOWN_MS = 8000
+
+export interface RemoteQualitySample {
+  fps: number
+  kbps?: number
+  rttMs?: number | null
+}
+
+export interface RemoteQualityState {
+  current: RemoteQualityTier
+  ceiling: RemoteQualityTier
+  manual: boolean
+  lowStreak: number
+  highStreak: number
+  lastSwitchAtMs: number | null
+}
+
+export interface RemoteQualityEvaluation {
+  state: RemoteQualityState
+  action: 'none' | 'up' | 'down'
+  key: RemoteQualityTier
+}
+
+function tierIndex(key: RemoteQualityTier): number {
+  return REMOTE_QUALITY_LADDER.indexOf(key)
+}
+
+export function createRemoteQualityState(
+  initial: RemoteQualityTier = 'smooth',
+  ceiling: RemoteQualityTier = 'hd',
+  manual = false,
+): RemoteQualityState {
+  const start = tierIndex(initial) >= 0 ? initial : 'smooth'
+  const cap = tierIndex(ceiling) >= 0 ? ceiling : 'hd'
+  return {
+    current: start,
+    ceiling: cap,
+    manual,
+    lowStreak: 0,
+    highStreak: 0,
+    lastSwitchAtMs: null,
+  }
+}
+
+/** 手动选档即锁定：自动控制不再升降，直到用户重新选择自动档。 */
+export function lockRemoteQuality(
+  state: RemoteQualityState,
+  key: RemoteQualityTier,
+): RemoteQualityState {
+  return {
+    ...state,
+    current: key,
+    ceiling: key,
+    manual: true,
+    lowStreak: 0,
+    highStreak: 0,
+    lastSwitchAtMs: null,
+  }
+}
+
+export function evaluateRemoteQuality(
+  state: RemoteQualityState,
+  sample: RemoteQualitySample,
+  nowMs: number,
+): RemoteQualityEvaluation {
+  const noChange: RemoteQualityEvaluation = { state, action: 'none', key: state.current }
+  if (state.manual) return noChange
+  const fps = Number(sample.fps)
+  if (!Number.isFinite(fps) || fps < 0) return noChange
+  const rtt =
+    typeof sample.rttMs === 'number' && Number.isFinite(sample.rttMs) ? sample.rttMs : null
+
+  const cooling =
+    state.lastSwitchAtMs !== null && nowMs - state.lastSwitchAtMs < REMOTE_QUALITY_COOLDOWN_MS
+  const low = fps < REMOTE_QUALITY_LOW_FPS || (rtt !== null && rtt > REMOTE_QUALITY_HIGH_RTT_MS)
+  const high = fps >= REMOTE_QUALITY_HIGH_FPS && (rtt === null || rtt < REMOTE_QUALITY_LOW_RTT_MS)
+
+  if (low) {
+    const lowStreak = state.lowStreak + 1
+    const highStreak = 0
+    const idx = tierIndex(state.current)
+    if (lowStreak >= REMOTE_QUALITY_DOWNGRADE_STREAK && idx > 0 && !cooling) {
+      const key = REMOTE_QUALITY_LADDER[idx - 1] ?? state.current
+      return {
+        state: { ...state, current: key, lowStreak: 0, highStreak: 0, lastSwitchAtMs: nowMs },
+        action: 'down',
+        key,
+      }
+    }
+    return { state: { ...state, lowStreak, highStreak }, action: 'none', key: state.current }
+  }
+
+  if (high) {
+    const highStreak = state.highStreak + 1
+    const lowStreak = 0
+    const idx = tierIndex(state.current)
+    const capIdx = tierIndex(state.ceiling)
+    if (highStreak >= REMOTE_QUALITY_UPGRADE_STREAK && idx < capIdx && !cooling) {
+      const key = REMOTE_QUALITY_LADDER[idx + 1] ?? state.current
+      return {
+        state: { ...state, current: key, lowStreak: 0, highStreak: 0, lastSwitchAtMs: nowMs },
+        action: 'up',
+        key,
+      }
+    }
+    return { state: { ...state, lowStreak, highStreak }, action: 'none', key: state.current }
+  }
+
+  return { state: { ...state, lowStreak: 0, highStreak: 0 }, action: 'none', key: state.current }
+}

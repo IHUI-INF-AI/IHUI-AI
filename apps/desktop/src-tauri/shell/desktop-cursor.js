@@ -1,0 +1,44 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​​​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌‌‌​‌‍‍​‌​​​​​‌‍‍​‌​‌​​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​‌​​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​​​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​​‌‌‌​‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+// 桌面 AI 指针层脚本:零 IPC、零网络,只负责切换动作文案并重播一次指针动画。
+// Rust 侧通过 win.eval 调用 window.__ihuiCursorPulse(kind, seq);窗口显示时
+// visibilitychange 也会兜底重播,因此首次预热未就绪时的 eval 丢失不影响观感。
+(function () {
+  var stage = document.getElementById('stage');
+  var label = document.getElementById('label-text');
+  var lastKind = 'click';
+  var lastSeq = 0;
+  var preview = new URLSearchParams(location.search).get('preview');
+  var labels = {
+    click: '正在点击',
+    scroll: '正在滚动页面',
+    move: '正在定位目标',
+    drag: '正在拖动内容',
+    type: '正在输入内容'
+  };
+  function normalized(kind) {
+    return ['click', 'scroll', 'move', 'drag', 'type'].indexOf(kind) >= 0 ? kind : 'click';
+  }
+  function play(kind, seq) {
+    if (seq && seq < lastSeq) return;
+    if (seq) lastSeq = seq;
+    lastKind = normalized(kind);
+    stage.dataset.kind = lastKind;
+    if (label) label.textContent = labels[lastKind];
+    stage.classList.remove('play');
+    void stage.offsetWidth;
+    stage.classList.add('play');
+  }
+  if (preview) {
+    document.documentElement.dataset.preview = '1';
+    play(preview, 0);
+  } else {
+    play('click', 0);
+  }
+  window.__ihuiCursorPulse = play;
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && !preview) play(lastKind, 0);
+  });
+})();

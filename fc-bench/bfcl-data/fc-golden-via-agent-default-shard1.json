@@ -1,0 +1,218 @@
+{
+  "model": "",
+  "passed": 0,
+  "total": 9,
+  "graded": 1,
+  "partial_count": 1,
+  "skipped_count": 8,
+  "via_agent": true,
+  "aborted_due_to_supply": true,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-003",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "TimeoutError: timed out",
+        "未调用任何工具",
+        "any 未命中:search_codebase"
+      ],
+      "content_head": "",
+      "elapsed_ms": 1200097,
+      "partial": true,
+      "untested_dims": [
+        "must_include_any:file_search",
+        "forbidden:write_file,file_edit"
+      ]
+    },
+    {
+      "id": "fc-golden-004",
+      "ok": false,
+      "skipped": true,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": false,
+      "missing_answer": [],
+      "action_hit": false,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "SKIP: 供给中断熔断:此前连续 1 条因上游超时/断连失败,余下用例不再盲跑(判据与时序见 --abort-on-supply)"
+      ],
+      "content_head": "",
+      "elapsed_ms": 0
+    },
+    {
+      "id": "fc-golden-006",
+      "ok": false,
+      "skipped": true,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": false,
+      "missing_answer": [],
+      "action_hit": false,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "SKIP: 供给中断熔断:此前连续 1 条因上游超时/断连失败,余下用例不再盲跑(判据与时序见 --abort-on-supply)"
+      ],
+      "content_head": "",
+      "elapsed_ms": 0
+    },
+    {
+      "id": "fc-golden-007",
+      "ok": false,
+      "skipped": true,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": false,
+      "missing_answer": [],
+      "action_hit": false,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "SKIP: 供给中断熔断:此前连续 1 条因上游超时/断连失败,余下用例不再盲跑(判据与时序见 --abort-on-supply)"
+      ],
+      "content_head": "",
+      "elapsed_ms": 0
+    },
+    {
+      "id": "fc-golden-009",
+      "ok": false,
+      "skipped": true,
+      "mode": "first_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": false,
+      "missing_answer": [],
+      "action_hit": false,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "SKIP: 供给中断熔断:此前连续 1 条因上游超时/断连失败,余下用例不再盲跑(判据与时序见 --abort-on-supply)"
+      ],
+      "content_head": "",
+      "elapsed_ms": 0
+    },
+    {
+      "id": "fc-golden-010",
+      "ok": false,
+      "skipped": true,
+      "mode": "first_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": false,
+      "missing_answer": [],
+      "action_hit": false,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "SKIP: 供给中断熔断:此前连续 1 条因上游超时/断连失败,余下用例不再盲跑(判据与时序见 --abort-on-supply)"
+      ],
+      "content_head": "",
+      "elapsed_ms": 0
+    },
+    {
+      "id": "fc-golden-011",
+      "ok": false,
+      "skipped": true,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": false,
+      "missing_answer": [],
+      "action_hit": false,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "SKIP: 供给中断熔断:此前连续 1 条因上游超时/断连失败,余下用例不再盲跑(判据与时序见 --abort-on-supply)"
+      ],
+      "content_head": "",
+      "elapsed_ms": 0
+    },
+    {
+      "id": "fc-golden-012",
+      "ok": false,
+      "skipped": true,
+      "mode": "first_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": false,
+      "missing_answer": [],
+      "action_hit": false,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "SKIP: 供给中断熔断:此前连续 1 条因上游超时/断连失败,余下用例不再盲跑(判据与时序见 --abort-on-supply)"
+      ],
+      "content_head": "",
+      "elapsed_ms": 0
+    },
+    {
+      "id": "fc-golden-013",
+      "ok": false,
+      "skipped": true,
+      "mode": "first_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": false,
+      "missing_answer": [],
+      "action_hit": false,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "SKIP: 供给中断熔断:此前连续 1 条因上游超时/断连失败,余下用例不再盲跑(判据与时序见 --abort-on-supply)"
+      ],
+      "content_head": "",
+      "elapsed_ms": 0
+    }
+  ]
+}

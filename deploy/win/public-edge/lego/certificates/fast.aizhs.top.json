@@ -1,0 +1,11 @@
+{
+	"id": "fast.aizhs.top",
+	"domains": [
+		"fast.aizhs.top",
+		"www.aizhs.top"
+	],
+	"keyType": "EC384",
+	"certUrl": "https://acme-v02.api.letsencrypt.org/acme/cert/05ee7ffdc6d1e0b156b3c58470754e509049",
+	"certStableUrl": "https://acme-v02.api.letsencrypt.org/acme/cert/05ee7ffdc6d1e0b156b3c58470754e509049",
+	"origin": "command"
+}

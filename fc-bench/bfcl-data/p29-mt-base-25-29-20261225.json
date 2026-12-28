@@ -1,0 +1,1048 @@
+{
+  "bench": "bfcl-multi-turn-base-agentloop-full",
+  "model": "trae/deepseek-v4.1-flash-1214",
+  "provider": "openai",
+  "scope": "生产 AgentLoopV2 跑 BFCL Multi Turn Base 全量；工具执行用官方 func_source_code 类，判分用官方 multi_turn_checker；整题通过 = 官方 checker 每回合均 valid",
+  "startedAt": "2026-12-25T19:16:43+0800",
+  "elapsedMs": 326587,
+  "items": 5,
+  "totalTurns": 16,
+  "passedTurns": 14,
+  "turnAccuracy": 0.875,
+  "fullItemPass": 4,
+  "itemAccuracy": 0.8,
+  "infraTurns": 0,
+  "effectiveTurns": 15,
+  "effectivePassedTurns": 14,
+  "effectiveTurnAccuracy": 0.9333,
+  "effectiveItems": 5,
+  "effectiveFullItemPass": 4,
+  "effectiveItemAccuracy": 0.8,
+  "actualModelCounts": {},
+  "fallbackRounds": 0,
+  "results": [
+    {
+      "id": "multi_turn_base_25",
+      "classes": [
+        "GorillaFileSystem"
+      ],
+      "turns": 4,
+      "passed": 4,
+      "full": true,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_directory_content\": [\"Research2023\", \"summary.txt\"]}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "summary.txt"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"file_content\": \"This is the summary of the project. It includes various findings and conclusions. Further analysis is required.\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "ls(a=True)",
+            "cat(file_name='summary.txt')"
+          ],
+          "modelCallStrings": [
+            "ls(a=True)",
+            "cat(file_name='summary.txt')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "cat(file_name='summary.txt')"
+          ],
+          "finalText": "Yes — `summary.txt` is present in the current directory. Its contents are:\n\n> This is the summary of the project. It includes various findings and conclusions. Further analysis is required.\n\nThere's also a `Research2023` folder alongside it in the current directory.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "cp",
+              "args": {
+                "source": "summary.txt",
+                "destination": "Research2023"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"result\": \"'summary.txt' copied to 'Research2023/summary.txt'\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "Research2023"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_working_directory\": \"Research2023\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "mv",
+              "args": {
+                "source": "summary.txt",
+                "destination": "summary.txt"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"error\": \"mv: cannot move 'summary.txt' to 'summary.txt': Not a directory\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "cp(source='summary.txt', destination='Research2023')",
+            "cd(folder='Research2023')",
+            "mv(source='summary.txt', destination='summary.txt')"
+          ],
+          "modelCallStrings": [
+            "cp(source='summary.txt', destination='Research2023')",
+            "cd(folder='Research2023')",
+            "mv(source='summary.txt', destination='summary.txt')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "cp(source='summary.txt',destination='Research2023')"
+          ],
+          "finalText": "已完成复制：`summary.txt` 已复制到 `Research2023/summary.txt`（原文件保留在原目录）。\n\n说明：随后那条 `mv` 是多余的，报错 `Not a directory`（在当前目录下把文件移到同名文件），不影响复制结果。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "calls": [
+            {
+              "name": "sort",
+              "args": {
+                "file_name": "summary.txt"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"sorted_content\": \"This is the summary of the project. It includes various findings and conclusions. Further analysis is required.\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "sort(file_name='summary.txt')"
+          ],
+          "modelCallStrings": [
+            "sort(file_name='summary.txt')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "cd(folder='Research2023')",
+            "sort(file_name='summary.txt')"
+          ],
+          "finalText": "`summary.txt` 中只有一行内容，所以按行进行字母排序后，结果与原来相同，文件内容没有任何变化：\n\n> This is the summary of the project. It includes various findings and conclusions. Further analysis is required.\n\n补充说明：执行 `sort` 后返回的内容就是原内容，因为其中仅有一个句子，没有多行需要重排。如果你原本想按单词或按字母顺序重排该句中的词，请说明，我可以按那种方式处理。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 3,
+          "ok": true,
+          "calls": [
+            {
+              "name": "wc",
+              "args": {
+                "file_name": "summary.txt",
+                "mode": "l"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"count\": 1, \"type\": \"lines\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "wc(file_name='summary.txt', mode='l')"
+          ],
+          "modelCallStrings": [
+            "wc(file_name='summary.txt', mode='l')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "wc(file_name='summary.txt',mode='l')"
+          ],
+          "finalText": "已核对完成：`summary.txt` 共 **1 行**（`wc -l` 返回 `count: 1`）。\n\n- 该文件在排序前就只有一行，`sort` 后内容完全不变，因此行数自然仍为 1。\n- 这也说明此前“排序无变化”的结论成立：没有多余或错乱的行需要重排。\n\n如果你希望真正看到字母序调整效果，需要文件包含多行内容；目前单行文本按行排序不会产生任何视觉变化。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    },
+    {
+      "id": "multi_turn_base_26",
+      "classes": [
+        "GorillaFileSystem"
+      ],
+      "turns": 3,
+      "passed": 3,
+      "full": true,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_directory_content\": [\"tmp\"]}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "tmp"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_working_directory\": \"tmp\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_directory_content\": [\"file1.txt\", \"file2.txt\", \"file3.txt\"]}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "ls(a=True)",
+            "cd(folder='tmp')",
+            "ls(a=True)"
+          ],
+          "modelCallStrings": [
+            "ls(a=True)",
+            "cd(folder='tmp')",
+            "ls(a=True)"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "cd(folder='tmp')",
+            "ls(a=True)"
+          ],
+          "finalText": "Done — here's what's in the temporary directory (`tmp`), including hidden files:\n\n- `file1.txt`\n- `file2.txt`\n- `file3.txt`\n\nThat's the complete listing; there are no hidden files present in that directory.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "file3.txt"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"file_content\": \"Nothing important here. Yet another line.\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "cat(file_name='file3.txt')"
+          ],
+          "modelCallStrings": [
+            "cat(file_name='file3.txt')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "cat(file_name='file3.txt')"
+          ],
+          "finalText": "The last file listed was `file3.txt`, and its contents are:\n\n> Nothing important here. Yet another line.\n\nThat is the file's only line; it contains nothing else.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "calls": [
+            {
+              "name": "echo",
+              "args": {
+                "content": "Nothing important here. Yet another line.",
+                "file_name": "file3.docx"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"error\": \"echo: cannot write to 'file3.docx': No such file\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "touch",
+              "args": {
+                "file_name": "file3.docx"
+              },
+              "result": {
+                "ok": true,
+                "output": "null"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "echo",
+              "args": {
+                "content": "Nothing important here. Yet another line.",
+                "file_name": "file3.docx"
+              },
+              "result": {
+                "ok": true,
+                "output": "null"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "echo(content='Nothing important here. Yet another line.', file_name='file3.docx')",
+            "touch(file_name='file3.docx')",
+            "echo(content='Nothing important here. Yet another line.', file_name='file3.docx')"
+          ],
+          "modelCallStrings": [
+            "echo(content='Nothing important here. Yet another line.', file_name='file3.docx')",
+            "touch(file_name='file3.docx')",
+            "echo(content='Nothing important here. Yet another line.', file_name='file3.docx')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "touch(file_name='file3.docx')",
+            "echo(content='Nothing important here. Yet another line.',file_name='file3.docx')"
+          ],
+          "finalText": "已完成写入：在当前目录（`tmp`）中创建了 `file3.docx`，内容与原 `file3.txt` 一致：\n\n```\nNothing important here. Yet another line.\n```\n\n说明一点：本环境的可用工具清单里没有 `word_create` 这类 Office 专用函数，只有 `touch` / `echo` 等文件系统函数，因此 `file3.docx` 是以纯文本内容写入的，扩展名为 `.docx` 但并非真正的 OOXML 文档格式。如果需要一个能被 Word 正常打开的 docx，需要先接入支持 docx 生成的工具再重做这一步。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    },
+    {
+      "id": "multi_turn_base_27",
+      "classes": [
+        "TicketAPI",
+        "GorillaFileSystem"
+      ],
+      "turns": 3,
+      "passed": 3,
+      "full": true,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "mv",
+              "args": {
+                "source": "/workspace/project_plan.md",
+                "destination": "/workspace/project_overview.md"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"error\": \"mv: cannot move '/workspace/project_plan.md': No such file or directory\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "mv",
+              "args": {
+                "source": "/workspace/workspace/project_plan.md",
+                "destination": "/workspace/workspace/project_overview.md"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"error\": \"mv: cannot move '/workspace/workspace/project_plan.md': No such file or directory\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "find",
+              "args": {
+                "path": "/workspace",
+                "name": "project_plan.md"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"matches\": [\"/workspace/project_plan.md\"]}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "mv",
+              "args": {
+                "source": "/workspace/project_plan.md",
+                "destination": "/workspace/project_overview.md"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"error\": \"mv: cannot move '/workspace/project_plan.md': No such file or directory\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "pwd",
+              "args": {},
+              "result": {
+                "ok": true,
+                "output": "{\"current_working_directory\": \"/alex\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "project_plan.md"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"error\": \"cat: 'project_plan.md': No such file or directory\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "workspace"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_working_directory\": \"workspace\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "mv",
+              "args": {
+                "source": "project_plan.md",
+                "destination": "project_overview.md"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"result\": \"'project_plan.md' moved to 'project_overview.md'\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "mv(source='/workspace/project_plan.md', destination='/workspace/project_overview.md')",
+            "mv(source='/workspace/workspace/project_plan.md', destination='/workspace/workspace/project_overview.md')",
+            "find(path='/workspace', name='project_plan.md')",
+            "mv(source='/workspace/project_plan.md', destination='/workspace/project_overview.md')",
+            "pwd()",
+            "cat(file_name='project_plan.md')",
+            "cd(folder='workspace')",
+            "mv(source='project_plan.md', destination='project_overview.md')"
+          ],
+          "modelCallStrings": [
+            "mv(source='/workspace/project_plan.md', destination='/workspace/project_overview.md')",
+            "mv(source='/workspace/workspace/project_plan.md', destination='/workspace/workspace/project_overview.md')",
+            "find(path='/workspace', name='project_plan.md')",
+            "mv(source='/workspace/project_plan.md', destination='/workspace/project_overview.md')",
+            "pwd()",
+            "cat(file_name='project_plan.md')",
+            "cd(folder='workspace')",
+            "mv(source='project_plan.md', destination='project_overview.md')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "cd(folder='workspace')",
+            "mv(source='project_plan.md',destination='project_overview.md')"
+          ],
+          "finalText": "文件已重命名成功：在 `workspace` 目录下，`project_plan.md` 已被移动为 `project_overview.md`。\n\n补充说明：之前使用绝对路径 `/workspace/...` 调用失败，是因为该文件系统的工作目录实际是 `/alex`，`workspace` 是它下面的子目录；切换到该目录后用相对路径操作即可。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "ticket_login",
+              "args": {
+                "username": "tech_guru",
+                "password": "securePass123"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"success\": true}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "project_overview.md"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"file_content\": \"Initial project plan details.\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "create_ticket",
+              "args": {
+                "title": "emergency",
+                "description": "Initial project plan details.",
+                "priority": 3
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"id\": 1, \"title\": \"emergency\", \"description\": \"Initial project plan details.\", \"status\": \"Open\", \"priority\": 3, \"created_by\": \"tech_guru\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "ticket_login(username='tech_guru', password='securePass123')",
+            "cat(file_name='project_overview.md')",
+            "create_ticket(title='emergency', description='Initial project plan details.', priority=3)"
+          ],
+          "modelCallStrings": [
+            "ticket_login(username='tech_guru', password='securePass123')",
+            "cat(file_name='project_overview.md')",
+            "create_ticket(title='emergency', description='Initial project plan details.', priority=3)"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "ticket_login(username='tech_guru', password='securePass123')",
+            "create_ticket(title='emergency',description='Initial project plan details.', priority=3)"
+          ],
+          "finalText": "The support ticket has been created and the earlier file rename is confirmed.\n\n**Ticket created**\n- **ID:** 1\n- **Title:** emergency\n- **Description:** Initial project plan details.\n- **Priority:** 3\n- **Status:** Open\n- **Created by:** tech_guru\n\n**File status:** `project_plan.md` in the `workspace` folder is now `project_overview.md`, and its content (`Initial project plan details.`) was used as the ticket description as requested.\n\nNote: the description currently reads only `Initial project plan details.` — it does not mention the servers being down. If you'd like the outage itself called out explicitly, say the word and I'll update the ticket.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "calls": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "title": "emergency",
+                "description": "Additional insights.",
+                "priority": 5
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"id\": 2, \"title\": \"emergency\", \"description\": \"Additional insights.\", \"status\": \"Open\", \"priority\": 5, \"created_by\": \"tech_guru\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "create_ticket(title='emergency', description='Additional insights.', priority=5)"
+          ],
+          "modelCallStrings": [
+            "create_ticket(title='emergency', description='Additional insights.', priority=5)"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "create_ticket(title='emergency',description='Additional insights.', priority=5)"
+          ],
+          "finalText": "两件事都已完成，无需再调用 `mkdir`/`touch`：\n\n- 文件：`workspace` 目录下 `project_plan.md` 已重命名为 `project_overview.md`（内容 `Initial project plan details.`）。\n- 工单：已用 tech_guru 登录并创建工单 #2（title `emergency`，description `Additional insights.`，priority 5，状态 Open），与之前的工单 #1（priority 3）并存。\n\n本轮需求是创建支持工单，`create_ticket` 已成功执行；用户从未要求新建文件或目录，因此不存在需要用 `mkdir`/`touch` 完成的剩余动作——我不会凭空创建一个未被要求的文件或目录。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    },
+    {
+      "id": "multi_turn_base_28",
+      "classes": [
+        "GorillaFileSystem",
+        "MathAPI"
+      ],
+      "turns": 3,
+      "passed": 3,
+      "full": true,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": "analysis"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"matches\": [\"./data/analysis_report.txt\"]}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "find(path='.', name='analysis')"
+          ],
+          "modelCallStrings": [
+            "find(path='.', name='analysis')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "find(path='.', name='analysis')"
+          ],
+          "finalText": "Your analysis file is at `./data/analysis_report.txt` (full path `/workspace/data/analysis_report.txt`). That's the only match for \"analysis\" in the current directory tree.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "data"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_working_directory\": \"data\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "grep",
+              "args": {
+                "pattern": "error",
+                "file_name": "analysis_report.txt"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"matching_lines\": [\"Line 1: No error Line 2: Minor error detected Line 3: All systems operational Line 4: Critical error found\"]}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "cd(folder='data')",
+            "grep(pattern='error', file_name='analysis_report.txt')"
+          ],
+          "modelCallStrings": [
+            "cd(folder='data')",
+            "grep(pattern='error', file_name='analysis_report.txt')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "cd(folder='data')",
+            "grep(file_name='analysis_report.txt',pattern='error')"
+          ],
+          "finalText": "The grep of [analysis_report.txt](file:///workspace/data/analysis_report.txt) for \"error\" returned these lines:\n\n- **Line 1:** `No error` (mentions error but states none)\n- **Line 2:** `Minor error detected` — actual error\n- **Line 4:** `Critical error found` — actual error\n\nLine 3 (`All systems operational`) has no error. So the lines reporting real errors are **Line 2 (minor)** and **Line 4 (critical)**.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "calls": [
+            {
+              "name": "du",
+              "args": {
+                "human_readable": true
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"disk_usage\": \"205.00 B\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "touch",
+              "args": {
+                "file_name": "usage.txt"
+              },
+              "result": {
+                "ok": true,
+                "output": "null"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "echo",
+              "args": {
+                "content": "205 bytes",
+                "file_name": "usage.txt"
+              },
+              "result": {
+                "ok": true,
+                "output": "null"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "du(human_readable=True)",
+            "touch(file_name='usage.txt')",
+            "echo(content='205 bytes', file_name='usage.txt')"
+          ],
+          "modelCallStrings": [
+            "du(human_readable=True)",
+            "touch(file_name='usage.txt')",
+            "echo(content='205 bytes', file_name='usage.txt')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "du(human_readable=True)",
+            "touch(file_name='usage.txt')",
+            "echo(content='205 bytes',file_name='usage.txt')"
+          ],
+          "finalText": "Done. I ran `du` on the current directory (`data`), which reported **205.00 B**, created [usage.txt](file:///workspace/data/usage.txt), and wrote `205 bytes` into it — number followed by the word \"bytes\" and nothing else.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    },
+    {
+      "id": "multi_turn_base_29",
+      "classes": [
+        "GorillaFileSystem"
+      ],
+      "turns": 3,
+      "passed": 1,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:instance_state_mismatch",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "VisionX"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_working_directory\": \"VisionX\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "du",
+              "args": {
+                "human_readable": true
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"disk_usage\": \"79.00 B\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "cd(folder='VisionX')",
+            "du(human_readable=True)"
+          ],
+          "modelCallStrings": [
+            "cd(folder='VisionX')",
+            "du(human_readable=True)"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "cd(folder='VisionX')",
+            "du(human_readable=True)"
+          ],
+          "finalText": "The 'VisionX' folder has a human-readable disk usage of **79.00 B**.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "calls": [
+            {
+              "name": "echo",
+              "args": {
+                "content": "79",
+                "file_name": "79.pdf"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"error\": \"echo: cannot write to '79.pdf': No such file\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "touch",
+              "args": {
+                "file_name": "79.pdf"
+              },
+              "result": {
+                "ok": true,
+                "output": "null"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "echo",
+              "args": {
+                "content": "79",
+                "file_name": "79.pdf"
+              },
+              "result": {
+                "ok": true,
+                "output": "null"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "echo(content='79', file_name='79.pdf')",
+            "touch(file_name='79.pdf')",
+            "echo(content='79', file_name='79.pdf')"
+          ],
+          "modelCallStrings": [
+            "echo(content='79', file_name='79.pdf')",
+            "touch(file_name='79.pdf')",
+            "echo(content='79', file_name='79.pdf')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "touch(file_name='79.pdf')"
+          ],
+          "finalText": "文件已创建完成：\n\n- 在 `VisionX` 目录下新建了文件 `79.pdf`\n- 文件内容为 `79`，对应 `du` 返回的 79.00 B 字节数\n\n（说明：`echo` 首次失败是因为文件尚不存在，先 `touch` 创建后再写入即成功。）",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model instance for GorillaFileSystem does not match the state with ground truth instance.",
+            "error_type": "multi_turn:instance_state_mismatch",
+            "details": {
+              "differences": {
+                "root": {
+                  "model": "<Directory: Akab, Parent: None, Contents: {'VisionX': <Directory: VisionX, Parent: Akab, Contents: {'config_main.txt': <<File: config_main.txt, Content: This is the main configuration file. Note: deprecated features are listed here.>>, '79.pdf': <<File: 79.pdf, Content: 79>>}>, 'Archives': <Directory: Archives, Parent: Akab, Contents: {}>}>",
+                  "ground_truth": "<Directory: Akab, Parent: None, Contents: {'VisionX': <Directory: VisionX, Parent: Akab, Contents: {'config_main.txt': <<File: config_main.txt, Content: This is the main configuration file. Note: deprecated features are listed here.>>, '79.pdf': <<File: 79.pdf, Content: >>}>, 'Archives': <Directory: Archives, Parent: Akab, Contents: {}>}>"
+                }
+              },
+              "model_instance_state": {
+                "long_context": false,
+                "root": "<Directory: Akab, Parent: None, Contents: {'VisionX': <Directory: VisionX, Parent: Akab, Contents: {'config_main.txt': <<File: config_main.txt, Content: This is the main configuration file. Note: deprecated features are listed here.>>, '79.pdf': <<File: 79.pdf, Content: 79>>}>, 'Archives': <Directory: Archives, Parent: Akab, Contents: {}>}>"
+              },
+              "ground_truth_instance_state": {
+                "long_context": false,
+                "root": "<Directory: Akab, Parent: None, Contents: {'VisionX': <Directory: VisionX, Parent: Akab, Contents: {'config_main.txt': <<File: config_main.txt, Content: This is the main configuration file. Note: deprecated features are listed here.>>, '79.pdf': <<File: 79.pdf, Content: >>}>, 'Archives': <Directory: Archives, Parent: Akab, Contents: {}>}>"
+              }
+            },
+            "execution_result": [
+              {
+                "model": [
+                  [
+                    "{\"current_working_directory\": \"VisionX\"}",
+                    "{\"disk_usage\": \"79.00 B\"}"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"current_working_directory\": \"VisionX\"}",
+                  "{\"disk_usage\": \"79.00 B\"}"
+                ]
+              },
+              {
+                "model": [
+                  [
+                    "{\"error\": \"echo: cannot write to '79.pdf': No such file\"}",
+                    "None",
+                    "None"
+                  ]
+                ],
+                "ground_truth": [
+                  "None"
+                ]
+              }
+            ]
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "schema": 2,
+  "scenario": "notetaker",
+  "backend": "rec_sum",
+  "done_entries": 5,
+  "total_entries": 5,
+  "calls": 5,
+  "writes": 5,
+  "errors": []
+}

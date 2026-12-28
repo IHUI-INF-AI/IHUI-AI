@@ -1,0 +1,17 @@
+{
+  "generatedAt": "2026-10-22T08:46:48.842Z",
+  "targets": [
+    "apps/web/app",
+    "apps/web/src/components",
+    "apps/web/src/hooks",
+    "packages/ui-react/src",
+    "packages/shared/src",
+    "packages/app/src",
+    "apps/mobile-rn/src",
+    "apps/extension/entrypoints",
+    "apps/extension/src",
+    "apps/extension/lib",
+    "apps/cli/src"
+  ],
+  "total": 13477
+}

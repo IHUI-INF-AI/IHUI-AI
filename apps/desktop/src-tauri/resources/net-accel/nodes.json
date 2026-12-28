@@ -1,0 +1,362 @@
+[
+  {
+    "name": "N00-185.184.223.135-185.184.223.13",
+    "type": "hysteria2",
+    "server": "185.184.223.135",
+    "port": 443,
+    "password": "9df5fd4683520f3ca1b87bf140efd3e3",
+    "skip-cert-verify": true,
+    "sni": "185.184.223.135"
+  },
+  {
+    "name": "N01-62.210.7.139-google.com",
+    "type": "hysteria2",
+    "server": "62.210.7.139",
+    "port": 60111,
+    "password": "github.com/Alvin9999-newpac/fanqiang",
+    "skip-cert-verify": true,
+    "sni": "google.com"
+  },
+  {
+    "name": "N02-38.91.101.116-",
+    "type": "ss",
+    "server": "38.91.101.116",
+    "port": 19999,
+    "cipher": "aes-256-gcm",
+    "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=",
+    "udp": true
+  },
+  {
+    "name": "N03-23.81.37.216-wa.freeguard.o",
+    "type": "hysteria2",
+    "server": "23.81.37.216",
+    "port": 2443,
+    "password": "b652305a-0c63-4527-8cb3-0ea582076124",
+    "skip-cert-verify": true,
+    "udp": true,
+    "sni": "wa.freeguard.org"
+  },
+  {
+    "name": "N04-171.22.183.158-171.22.183.158",
+    "type": "hysteria2",
+    "server": "171.22.183.158",
+    "port": 42848,
+    "password": "04920673-035c-410d-94e4-5b1469d3fb6f",
+    "skip-cert-verify": true,
+    "sni": "171.22.183.158"
+  },
+  {
+    "name": "N05-69.33.238.27-",
+    "type": "ss",
+    "server": "69.33.238.27",
+    "port": 19999,
+    "cipher": "aes-256-gcm",
+    "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=",
+    "udp": true
+  },
+  {
+    "name": "N06-38.91.107.57-",
+    "type": "ss",
+    "server": "38.91.107.57",
+    "port": 19999,
+    "cipher": "aes-256-gcm",
+    "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=",
+    "udp": true
+  },
+  {
+    "name": "N07-31.56.102.36-",
+    "type": "ss",
+    "server": "31.56.102.36",
+    "port": 19999,
+    "cipher": "aes-256-gcm",
+    "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=",
+    "udp": true
+  },
+  {
+    "name": "N08-202.146.222.89-",
+    "type": "hysteria2",
+    "server": "202.146.222.89",
+    "port": 443,
+    "password": "H7mP2xY9kJ4nQ8wR5tF6vB3z",
+    "skip-cert-verify": true
+  },
+  {
+    "name": "N09-79.110.53.169-",
+    "type": "ss",
+    "server": "79.110.53.169",
+    "port": 8080,
+    "cipher": "rc4-md5",
+    "password": "14fFPrbezE3HDZzsMOr6",
+    "udp": true
+  },
+  {
+    "name": "N10-216.106.183.123-",
+    "type": "ss",
+    "server": "216.106.183.123",
+    "port": 19999,
+    "cipher": "aes-256-gcm",
+    "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=",
+    "udp": true
+  },
+  {
+    "name": "N11-172.111.38.211-",
+    "type": "ss",
+    "server": "172.111.38.211",
+    "port": 19999,
+    "cipher": "aes-256-gcm",
+    "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=",
+    "udp": true
+  },
+  {
+    "name": "N12-68.67.199.54-",
+    "type": "ss",
+    "server": "68.67.199.54",
+    "port": 19999,
+    "cipher": "aes-256-gcm",
+    "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=",
+    "udp": true
+  },
+  {
+    "name": "N13-149.40.57.134-",
+    "type": "ss",
+    "server": "149.40.57.134",
+    "port": 19999,
+    "cipher": "aes-256-gcm",
+    "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=",
+    "udp": true
+  },
+  {
+    "name": "N14-167.88.61.6-",
+    "type": "ss",
+    "server": "167.88.61.6",
+    "port": 19999,
+    "cipher": "aes-256-gcm",
+    "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=",
+    "udp": true
+  },
+  {
+    "name": "N15-45.86.50.18-",
+    "type": "ss",
+    "server": "45.86.50.18",
+    "port": 19999,
+    "cipher": "aes-256-gcm",
+    "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=",
+    "udp": true
+  },
+  {
+    "name": "N16-169.197.141.130-",
+    "type": "ss",
+    "server": "169.197.141.130",
+    "port": 19999,
+    "cipher": "aes-256-gcm",
+    "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=",
+    "udp": true
+  },
+  {
+    "name": "N17-172.111.36.151-",
+    "type": "ss",
+    "server": "172.111.36.151",
+    "port": 19999,
+    "cipher": "aes-256-gcm",
+    "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=",
+    "udp": true
+  },
+  {
+    "name": "N18-38.91.101.25-",
+    "type": "ss",
+    "server": "38.91.101.25",
+    "port": 19999,
+    "cipher": "aes-256-gcm",
+    "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=",
+    "udp": true
+  },
+  {
+    "name": "N19-140.150.199.50-",
+    "type": "ss",
+    "server": "140.150.199.50",
+    "port": 19999,
+    "cipher": "aes-256-gcm",
+    "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=",
+    "udp": true
+  },
+  {
+    "name": "N20-67.220.74.193-",
+    "type": "ss",
+    "server": "67.220.74.193",
+    "port": 19999,
+    "cipher": "aes-256-gcm",
+    "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=",
+    "udp": true
+  },
+  {
+    "name": "N21-169.197.141.81-",
+    "type": "ss",
+    "server": "169.197.141.81",
+    "port": 19999,
+    "cipher": "aes-256-gcm",
+    "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=",
+    "udp": true
+  },
+  {
+    "name": "N22-178.93.212.216-",
+    "type": "ss",
+    "server": "178.93.212.216",
+    "port": 19999,
+    "cipher": "aes-256-gcm",
+    "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=",
+    "udp": true
+  },
+  {
+    "name": "N23-38.107.226.88-",
+    "type": "ss",
+    "server": "38.107.226.88",
+    "port": 19999,
+    "cipher": "aes-256-gcm",
+    "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=",
+    "udp": true
+  },
+  {
+    "name": "N24-172.111.38.170-",
+    "type": "ss",
+    "server": "172.111.38.170",
+    "port": 19999,
+    "cipher": "aes-256-gcm",
+    "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=",
+    "udp": true
+  },
+  {
+    "name": "N25-149.88.105.198-",
+    "type": "ss",
+    "server": "149.88.105.198",
+    "port": 19999,
+    "cipher": "aes-256-gcm",
+    "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=",
+    "udp": true
+  },
+  {
+    "name": "N26-207.210.125.9-",
+    "type": "ss",
+    "server": "207.210.125.9",
+    "port": 19999,
+    "cipher": "aes-256-gcm",
+    "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=",
+    "udp": true
+  },
+  {
+    "name": "N27-38.128.66.70-",
+    "type": "ss",
+    "server": "38.128.66.70",
+    "port": 19999,
+    "cipher": "aes-256-gcm",
+    "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=",
+    "udp": true
+  },
+  {
+    "name": "N28-38.91.101.90-",
+    "type": "ss",
+    "server": "38.91.101.90",
+    "port": 19999,
+    "cipher": "aes-256-gcm",
+    "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=",
+    "udp": true
+  },
+  {
+    "name": "N29-87.249.134.166-",
+    "type": "ss",
+    "server": "87.249.134.166",
+    "port": 19999,
+    "cipher": "aes-256-gcm",
+    "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=",
+    "udp": true
+  },
+  {
+    "name": "N30-199.189.85.67-",
+    "type": "ss",
+    "server": "199.189.85.67",
+    "port": 19999,
+    "cipher": "aes-256-gcm",
+    "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=",
+    "udp": true
+  },
+  {
+    "name": "N31-178.93.212.207-",
+    "type": "ss",
+    "server": "178.93.212.207",
+    "port": 19999,
+    "cipher": "aes-256-gcm",
+    "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=",
+    "udp": true
+  },
+  {
+    "name": "N32-66.163.123.120-",
+    "type": "ss",
+    "server": "66.163.123.120",
+    "port": 19999,
+    "cipher": "aes-256-gcm",
+    "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=",
+    "udp": true
+  },
+  {
+    "name": "N33-173.232.182.162-",
+    "type": "ss",
+    "server": "173.232.182.162",
+    "port": 19999,
+    "cipher": "aes-256-gcm",
+    "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=",
+    "udp": true
+  },
+  {
+    "name": "N34-38.99.82.231-",
+    "type": "ss",
+    "server": "38.99.82.231",
+    "port": 19999,
+    "cipher": "aes-256-gcm",
+    "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=",
+    "udp": true
+  },
+  {
+    "name": "N35-38.91.100.144-",
+    "type": "ss",
+    "server": "38.91.100.144",
+    "port": 19999,
+    "cipher": "aes-256-gcm",
+    "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=",
+    "udp": true
+  },
+  {
+    "name": "N36-152.233.17.98-",
+    "type": "ss",
+    "server": "152.233.17.98",
+    "port": 19999,
+    "cipher": "aes-256-gcm",
+    "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=",
+    "udp": true
+  },
+  {
+    "name": "N37-31.56.102.18-",
+    "type": "ss",
+    "server": "31.56.102.18",
+    "port": 19999,
+    "cipher": "aes-256-gcm",
+    "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=",
+    "udp": true
+  },
+  {
+    "name": "N38-158.173.6.9-",
+    "type": "ss",
+    "server": "158.173.6.9",
+    "port": 19999,
+    "cipher": "aes-256-gcm",
+    "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=",
+    "udp": true
+  },
+  {
+    "name": "N39-23.154.136.86-",
+    "type": "ss",
+    "server": "23.154.136.86",
+    "port": 19999,
+    "cipher": "aes-256-gcm",
+    "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4=",
+    "udp": true
+  }
+]

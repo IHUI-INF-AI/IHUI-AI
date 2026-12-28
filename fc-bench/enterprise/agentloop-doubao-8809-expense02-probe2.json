@@ -1,0 +1,161 @@
+{
+  "bench": "agentloop-multiturn",
+  "model": "Doubao-Seed-2.1-Pro",
+  "modelPerDomain": {},
+  "cascade": {},
+  "baseUrl": "http://127.0.0.1:8809/v1",
+  "guard": "on",
+  "repeat": 1,
+  "cases": 1,
+  "turns": 3,
+  "fullPass": 1,
+  "fullPassRate": 1.0,
+  "passedTurns": 3,
+  "turnPassRate": 1.0,
+  "unsupported": [],
+  "runs": 1,
+  "perCase": {
+    "mt-expense-02": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 3,
+      "passedTurns": 3,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    }
+  },
+  "details": [
+    {
+      "id": "mt-expense-02",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_expense",
+          "called": [
+            "create_expense"
+          ],
+          "calls": [
+            {
+              "name": "create_expense",
+              "args": {
+                "employee_id": "E1001",
+                "amount": 328,
+                "category": "交通",
+                "expense_date": "2026-12-06",
+                "description": "打车费"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "该报销单上一轮已成功创建并生效，无需重复调用工具：\n\n- 报销单号：EXP-1\n- 员工：E1001\n- 金额：328\n- 类别：交通\n- 日期：2026-12-06\n- 说明：打车费\n\n工具已明确返回\"不要重复创建同一笔报销\"，因此再次输出 `create_expense` 调用会造成重复单据。如需后续操作（例如提交该报销单 `submit_expense` 或查询报销进度 `query_reimbursement`），请告诉我。",
+          "error": "",
+          "duration_ms": 55199
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "submit_expense",
+          "called": [
+            "submit_expense",
+            "get_context_remaining",
+            "query_reimbursement"
+          ],
+          "calls": [
+            {
+              "name": "submit_expense",
+              "args": {
+                "expense_id": "EXP-1"
+              }
+            },
+            {
+              "name": "get_context_remaining",
+              "args": {}
+            },
+            {
+              "name": "query_reimbursement",
+              "args": {
+                "employee_id": "E1001",
+                "month": "2026-12"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "报销流程已全部完成，无未完成项。最终状态以最近一次真实查询（`query_reimbursement`）返回为准：\n\n**报销单 EXP-1 最终确认信息**\n\n| 项目 | 内容 |\n|---|---|\n| 报销单号 | EXP-1 |\n| 员工 | E1001 |\n| 金额 | 328 |\n| 类别 | 交通 |\n| 日期 | 2026-12-06 |\n| 说明 | 打车费 |\n| 当前状态 | **submitted（已提交）** |\n\n**完整处理链路（均有真实工具返回支撑）：**\n\n1. 创建报销：`create_expense` 返回 `ok: true`，生成 EXP-1\n2. ",
+          "error": "",
+          "duration_ms": 247997
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "query_reimbursement",
+          "called": [
+            "query_reimbursement",
+            "query_reimbursement",
+            "query_reimbursement",
+            "query_reimbursement",
+            "query_reimbursement"
+          ],
+          "calls": [
+            {
+              "name": "query_reimbursement",
+              "args": {
+                "employee_id": "E1001",
+                "month": "2026-12"
+              }
+            },
+            {
+              "name": "query_reimbursement",
+              "args": {
+                "employee_id": "E1001",
+                "month": "2026-12"
+              }
+            },
+            {
+              "name": "query_reimbursement",
+              "args": {
+                "employee_id": "E1001",
+                "month": "2026-12"
+              }
+            },
+            {
+              "name": "query_reimbursement",
+              "args": {
+                "employee_id": "E1001",
+                "month": "2026-12"
+              }
+            },
+            {
+              "name": "query_reimbursement",
+              "args": {
+                "employee_id": "E1001",
+                "month": "2026-12"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "查询完成。以下为 E1001 在 2026-12 的报销记录（依据最近一次 `query_reimbursement` 真实返回，共 1 笔）：\n\n| 报销单号 | 员工 | 金额 | 类别 | 日期 | 说明 | 状态 |\n|---|---|---|---|---|---|---|\n| EXP-1 | E1001 | 328 | 交通 | 2026-12-06 | 打车费 | submitted（已提交） |\n\n**汇总：**\n- 记录数：1 笔\n- 金额合计：328\n- 该笔报销已提交，尚处于待审批状态\n\n无未完成的必要动作——数据已由工具返回并核验。此前多轮重复调用同一查询均返回完全一致",
+          "error": "",
+          "duration_ms": 201550
+        }
+      ],
+      "turnsPassed": 3,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    }
+  ]
+}

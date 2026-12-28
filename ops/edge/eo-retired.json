@@ -1,0 +1,17 @@
+{
+  "retired": true,
+  "at": "2026-12-13T01:10:00+08:00",
+  "reason": "腾讯云账号欠费 17 元导致 EdgeOne 站点被平台置为 paused。按项目铁律『任何项目不得产生付费开销，方案必须零成本』：不补缴、不续费、不恢复 EdgeOne。公网唯一入口收敛为 Cloudflare 隧道（2026-12-13 01:01 实测 https://aizhs.top/ 200 / 257KB，/api/health 200）。本条为『已接受』而非『已修复』——欠费仍挂在账上，但它不再构成故障，也不再重复发信。",
+  "owner": "李总",
+  "reviewBy": "2027-06-30",
+  "acceptance": {
+    "silences": [
+      "tencent-balance-negative（余额为负但未继续下降 ⇒ 已接受，不发信）",
+      "eo-blocked:paused / eo-unavailable:zone-paused（EO 停用属设计内，不发信）"
+    ],
+    "stillAlerts": [
+      "charged（余额比基线继续下降 = 发生了新扣费，真事件，照发）",
+      "cf-down（Cloudflare 隧道断流，真故障，照发）"
+    ]
+  }
+}

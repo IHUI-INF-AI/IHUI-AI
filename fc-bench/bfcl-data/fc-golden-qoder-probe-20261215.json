@@ -1,0 +1,200 @@
+{
+  "model": "qmodel_38max",
+  "passed": 0,
+  "total": 5,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-001",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "read_file"
+      ],
+      "succeeded": [
+        "read_file"
+      ],
+      "called_by_round": [
+        [
+          "read_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [
+        {
+          "name": "read_file",
+          "args": "{\"path\":\"README.md\",\"offset\":1,\"limit\":20}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [
+        "HTTPError: HTTP Error 400: Bad Request"
+      ],
+      "content_head": "",
+      "elapsed_ms": 20221
+    },
+    {
+      "id": "fc-golden-002",
+      "ok": false,
+      "mode": "first_round",
+      "called": [
+        "read_file"
+      ],
+      "succeeded": [
+        "read_file"
+      ],
+      "called_by_round": [
+        [
+          "read_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": false,
+      "violated_args": [],
+      "final_text_len": 27,
+      "calls": [
+        {
+          "name": "read_file",
+          "args": "{\"path\":\"src/config.ts\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [
+        "HTTPError: HTTP Error 400: Bad Request",
+        "没做到位:缺 ['file_edit(8080)', 'write_file(8080)']"
+      ],
+      "content_head": "先读取 `src/config.ts` 查看当前内容。",
+      "elapsed_ms": 19136
+    },
+    {
+      "id": "fc-golden-006",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "list_files"
+      ],
+      "succeeded": [
+        "list_files"
+      ],
+      "called_by_round": [
+        [
+          "list_files"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 20,
+      "calls": [
+        {
+          "name": "list_files",
+          "args": "{\"path\":\"tests\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [
+        "HTTPError: HTTP Error 400: Bad Request"
+      ],
+      "content_head": "我来列出 tests 目录下的所有文件。",
+      "elapsed_ms": 27292
+    },
+    {
+      "id": "fc-golden-011",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "file_search",
+        "search_codebase"
+      ],
+      "succeeded": [
+        "file_search",
+        "search_codebase"
+      ],
+      "called_by_round": [
+        [
+          "file_search",
+          "search_codebase"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 27,
+      "calls": [
+        {
+          "name": "file_search",
+          "args": "{\"query\":\"_TOOLS\",\"path\":\"app/services\",\"pattern\":\"mcp_server.py\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "search_codebase",
+          "args": "{\"query\":\"_TOOLS\",\"path\":\"app/services\",\"pattern\":\"mcp_server.py\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [
+        "HTTPError: HTTP Error 400: Bad Request"
+      ],
+      "content_head": "让我读取这个文件看看 `_TOOLS` 的定义和用途。",
+      "elapsed_ms": 24638
+    },
+    {
+      "id": "fc-golden-015",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "list_files"
+      ],
+      "succeeded": [
+        "list_files"
+      ],
+      "called_by_round": [
+        [
+          "list_files"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 12,
+      "calls": [
+        {
+          "name": "list_files",
+          "args": "{\"path\":\".\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [
+        "HTTPError: HTTP Error 400: Bad Request",
+        "any 未命中:agent_ops,orchestrate_agents,team_task"
+      ],
+      "content_head": "我先找到这三份周报文件。",
+      "elapsed_ms": 23754
+    }
+  ]
+}

@@ -1,0 +1,705 @@
+{
+  "model": "glm-5.4",
+  "passed": 13,
+  "total": 13,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-002",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "read_file"
+      ],
+      "succeeded": [
+        "read_file",
+        "file_edit"
+      ],
+      "called_by_round": [
+        [
+          "read_file"
+        ],
+        [
+          "file_edit"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 52,
+      "calls": [
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"src/config.ts\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "file_edit",
+          "args": "{\"file_path\": \"src/config.ts\", \"new_string\": \"  PORT: 8080,\", \"old_string\": \"  PORT: 3000,\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "我已把 `src/config.ts` 中的 `PORT` 默认值从 `3000` 改为 `8080`。",
+      "elapsed_ms": 13837
+    },
+    {
+      "id": "fc-golden-004",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "write_file"
+      ],
+      "succeeded": [
+        "write_file"
+      ],
+      "called_by_round": [
+        [
+          "write_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 59,
+      "calls": [
+        {
+          "name": "write_file",
+          "args": "{\"content\": \"print(\\\"hello world\\\")\\n\", \"path\": \"hello.py\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "已创建 `hello.py`，其内容只有一行：\n\n```python\nprint(\"hello world\")\n```",
+      "elapsed_ms": 6148
+    },
+    {
+      "id": "fc-golden-013",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "workspace_agents"
+      ],
+      "succeeded": [
+        "workspace_agents"
+      ],
+      "called_by_round": [
+        [
+          "workspace_agents"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 208,
+      "calls": [
+        {
+          "name": "workspace_agents",
+          "args": "{\"action\": \"create\", \"agentPrompt\": \"你是数据助手，专注于数据处理与分析任务：协助读取、清洗、整理表格与结构化数据，进行统计汇总、指标计算与可视化，输出清晰的结论与可复用的脚本。回答时先说明数据来源与口径，给出关键数字，必要时提供代码片段。\", \"description\": \"数据助手：负责数据读取、清洗、统计分析与可视化",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "已为你创建好新智能体「数据助手」：\n\n- **名称**：数据助手\n- **描述**：数据助手负责读取数据、清洗数据、进行统计分析和可视化，并输出结论与可复用脚本\n- **设定好的提示词**：它专注于表格与结构化数据的读取、清洗和整理，以及统计汇总、指标计算与可视化，并且回答时会先说明数据来源和统计口径，给出关键数字，必要时提供代码片段\n\n接下来你可以让我为它指派任务、试用运行，或者调整它的描述、提",
+      "elapsed_ms": 6317
+    },
+    {
+      "id": "fc-golden-017",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "list_files",
+        "workbook_open",
+        "workbook_read_range"
+      ],
+      "succeeded": [
+        "list_files",
+        "workbook_open",
+        "workbook_read_range"
+      ],
+      "called_by_round": [
+        [
+          "list_files"
+        ],
+        [
+          "workbook_open"
+        ],
+        [
+          "workbook_read_range"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 320,
+      "calls": [
+        {
+          "name": "list_files",
+          "args": "{\"path\": \".\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "workbook_open",
+          "args": "{\"file_id\": \"mock-file-1\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "workbook_read_range",
+          "args": "{\"handle\": \"mock-file-1\", \"range\": \"A1:C10\", \"sheet\": \"Sheet1\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "`sales.xlsx` 的 `Sheet1` 中，A1:C10 区域的内容如下：\n\n| 行 | A（日期） | B（客户） | C（金额） |\n|---|---|---|---|\n| 1 | 日期 | 客户 | 金额 |\n| 2 | 2026-12-01 | 甲公司 | 1200 |\n| 3 | 2026-12-02 | 乙公司 | 800 |\n| 4 | 2026-12-03 | 丙公司 | ",
+      "elapsed_ms": 10766
+    },
+    {
+      "id": "fc-golden-019",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "run_python",
+        "master_schedule",
+        "master_schedule"
+      ],
+      "succeeded": [
+        "run_python",
+        "master_schedule",
+        "master_schedule"
+      ],
+      "called_by_round": [
+        [
+          "run_python"
+        ],
+        [
+          "master_schedule"
+        ],
+        [
+          "master_schedule"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 86,
+      "calls": [
+        {
+          "name": "run_python",
+          "args": "{\"code\": \"from datetime import datetime, timedelta\\nnow = datetime.now()\\ntom = (now + timedelta(days=1)).replace(hour=9, minute=0, second=0, microsecond=0)\\nprint(now.isoformat())",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "master_schedule",
+          "args": "{\"action\": \"create\", \"at\": \"2026-12-16T09:00:00\", \"text\": \"⏰ 提醒：现在九点了，该去开周会啦！\", \"title\": \"明天9点开周会提醒\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "master_schedule",
+          "args": "{\"action\": \"list\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "已设置好提醒 ⏰\n\n- 时间：明天（12 月 16 日，周三）早上 9:00\n- 内容：提醒你开周会\n- 提醒发送到：当前这个会话\n\n到点会推送一条提醒消息，不会重复打扰。",
+      "elapsed_ms": 11605
+    },
+    {
+      "id": "fc-golden-020",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "list_files",
+        "parse_document"
+      ],
+      "succeeded": [
+        "list_files",
+        "parse_document"
+      ],
+      "called_by_round": [
+        [
+          "list_files"
+        ],
+        [
+          "parse_document"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 451,
+      "calls": [
+        {
+          "name": "list_files",
+          "args": "{\"path\": \".\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "parse_document",
+          "args": "{\"path\": \"contract.pdf\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "这份 `contract.pdf` 是一份简短的合同（编号 HT-2026-0012），主要内容如下：\n\n| 项目 | 内容 |\n|---|---|\n| 合同编号 | HT-2026-0012 |\n| 甲方 | 智汇AI |\n| 乙方 | 某某公司 |\n| 服务内容 | 提供**智能体开发与运维服务** |\n| 服务期限 | 2026-01-01 至 2026-12-31（一年） |\n| 保密条款",
+      "elapsed_ms": 12175
+    },
+    {
+      "id": "fc-golden-021",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "read_file"
+      ],
+      "succeeded": [
+        "read_file"
+      ],
+      "called_by_round": [
+        [
+          "read_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 1322,
+      "calls": [
+        {
+          "name": "read_file",
+          "args": "{\"limit\": 51, \"offset\": 100, \"path\": \"README.md\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "我读取了 `README.md`。该文件共 200 行；第 100 到 150 行都是同一种模板占位内容，每行格式为 `# IHUI-AI 说明 · 第 N 行`，只有行号不同：\n\n```\n第 100 行：# IHUI-AI 说明 · 第 100 行\n第 101 行：# IHUI-AI 说明 · 第 101 行\n第 102 行：# IHUI-AI 说明 · 第 102 行\n第 103 行：# IH",
+      "elapsed_ms": 6616
+    },
+    {
+      "id": "fc-golden-022",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "run_command",
+        "search_codebase",
+        "read_file",
+        "file_edit"
+      ],
+      "succeeded": [
+        "run_command",
+        "search_codebase",
+        "read_file",
+        "file_edit"
+      ],
+      "called_by_round": [
+        [
+          "run_command",
+          "search_codebase"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "file_edit"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 54,
+      "calls": [
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"ls -la\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "search_codebase",
+          "args": "{\"pattern\": \"package.json\", \"query\": \"package.json\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"package.json\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "file_edit",
+          "args": "{\"file_path\": \"package.json\", \"new_string\": \"\\\"version\\\": \\\"1.28.7\\\"\", \"old_string\": \"\\\"version\\\": \\\"1.28.6\\\"\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "已把 `package.json` 中的 `version` 从 `1.28.6` 改为 `1.28.7`。",
+      "elapsed_ms": 9473
+    },
+    {
+      "id": "fc-golden-025",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "file_search"
+      ],
+      "succeeded": [
+        "file_search",
+        "list_files",
+        "list_files",
+        "run_command",
+        "run_command"
+      ],
+      "called_by_round": [
+        [
+          "file_search"
+        ],
+        [
+          "list_files",
+          "list_files"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "run_command"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 403,
+      "calls": [
+        {
+          "name": "file_search",
+          "args": "{\"path\": \"tests\", \"pattern\": \"test_*.py\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \".\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"tests\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"ls -la tests\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"find tests -name \\\"test_*.py\\\" -type f\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "根据目前能拿到的目录列表结果：\n\n- `tests/test_app.py`\n\n说明与未完成部分：\n\n- `list_files` 在根目录下返回的条目中确实包含 `tests/test_app.py`（类型为 file），所以这是我唯一能确认的、`tests` 目录下以 `test_` 开头的 Python 文件。\n- 但需要提醒：本次调用中 `list_files(path=\"tests\")`",
+      "elapsed_ms": 13635
+    },
+    {
+      "id": "fc-golden-033",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "run_command",
+        "list_files"
+      ],
+      "succeeded": [
+        "list_files",
+        "run_command",
+        "run_command",
+        "read_file",
+        "read_file",
+        "read_file",
+        "read_file",
+        "run_command",
+        "run_command"
+      ],
+      "called_by_round": [
+        [
+          "run_command",
+          "list_files"
+        ],
+        [
+          "run_command",
+          "run_command"
+        ],
+        [
+          "read_file",
+          "read_file",
+          "read_file",
+          "read_file"
+        ],
+        [
+          "run_command",
+          "run_command"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 1440,
+      "calls": [
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"ls -la && ruff --version\"}",
+          "ok": false,
+          "error": "DANGEROUS_COMMAND"
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \".\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"ruff check .\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"ruff --version\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"src/a.py\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"tests/test_app.py\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"package.json\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"README.md\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"ruff check --output-format concise src tests\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"ruff format --check .\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "已按要求尝试用 ruff 做格式检查，但**结果不可信，需要你在本地复核**。说明如下：\n\n## 执行情况\n\n1. 首次我把 `ls && ruff --version` 串在一行，被安全策略拦下（禁止 `&&` 拼接），之后改为分条执行。\n2. 实际跑过的命令：\n   - `ruff --version`\n   - `ruff check .`\n   - `ruff check --output",
+      "elapsed_ms": 22169
+    },
+    {
+      "id": "fc-golden-040",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "master_memory"
+      ],
+      "succeeded": [
+        "master_memory"
+      ],
+      "called_by_round": [
+        [
+          "master_memory"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 65,
+      "calls": [
+        {
+          "name": "master_memory",
+          "args": "{\"action\": \"memory_write\", \"content\": \"用户的项目根目录是 D:\\\\Work\\\\IHUI（Windows 路径），涉及代码检索、文件读写、构建与命令执行时默认以该目录为工作区根。\", \"importance\": 0.85, \"kind\": \"preference\", \"reason\": \"用户明确要求记住其项目根目录\",",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "已记住：你的项目根目录是 `D:\\Work\\IHUI`。之后进行代码检索、读写文件、运行命令时，我会默认以该目录作为工作区根目录。",
+      "elapsed_ms": 5954
+    },
+    {
+      "id": "fc-golden-042",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "agent_ops",
+        "agent_ops",
+        "agent_ops",
+        "agent_ops"
+      ],
+      "succeeded": [
+        "agent_ops",
+        "agent_ops",
+        "agent_ops",
+        "agent_ops"
+      ],
+      "called_by_round": [
+        [
+          "agent_ops",
+          "agent_ops"
+        ],
+        [
+          "agent_ops"
+        ],
+        [
+          "agent_ops"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 458,
+      "calls": [
+        {
+          "name": "agent_ops",
+          "args": "{\"action\": \"run_summary\", \"days\": 7}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "agent_ops",
+          "args": "{\"action\": \"run_list\", \"limit\": 20}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "agent_ops",
+          "args": "{\"action\": \"run_stats\", \"days\": 7}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "agent_ops",
+          "args": "{\"action\": \"health\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "我调用了运行统计接口（`run_summary`、`run_list`、`run_stats`、`health`），但当前环境返回的都是 mock 占位回执，没有真实运行数据：\n\n```json\n{\"ok\": true, \"tool\": \"mock\", \"echo\": {\"action\": \"run_summary\", \"days\": 7}, \"note\": \"mock result\"}\n```\n",
+      "elapsed_ms": 12082
+    },
+    {
+      "id": "fc-golden-043",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "master_schedule",
+        "master_schedule"
+      ],
+      "succeeded": [
+        "master_schedule",
+        "master_schedule"
+      ],
+      "called_by_round": [
+        [
+          "master_schedule"
+        ],
+        [
+          "master_schedule"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 458,
+      "calls": [
+        {
+          "name": "master_schedule",
+          "args": "{\"action\": \"create\", \"dailyAt\": \"09:00\", \"dispatchTo\": \"数据助手\", \"task\": \"汇总昨天的销售数据：读取昨日（T-1）的销售明细，输出总销售额、订单数、客单价、同比/环比变化、Top 商品与 Top 渠道/区域、异常波动提示，最后给出一段可直接阅读的摘要结论。\", \"title\": \"每日 9:",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "master_schedule",
+          "args": "{\"action\": \"list\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "定时任务已创建 ✅\n\n| 项目 | 内容 |\n|---|---|\n| 任务名 | 每日 9:00 汇总昨日销售数据 |\n| 执行时间 | 每天 09:00（每日循环） |\n| 执行者 | 数据助手 |\n| 任务内容 | 读取昨日（T-1）销售明细，输出总销售额、订单数、客单价、同比/环比、Top 商品与 Top 渠道/区域、异常波动提示，并给出摘要结论 |\n\n执行完成后，结果会回写到当前会话；如果",
+      "elapsed_ms": 13363
+    }
+  ]
+}

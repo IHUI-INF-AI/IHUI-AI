@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675" role="img" aria-label="Agent 工作流设计课程封面">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1226"/>
+      <stop offset="0.55" stop-color="#1e1b6b"/>
+      <stop offset="1" stop-color="#7c3aed"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.2" cy="0.82" r="0.58">
+      <stop offset="0" stop-color="#a5b4fc" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#a5b4fc" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.3" fill="#ffffff" fill-opacity="0.1"/>
+    </pattern>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="18" stdDeviation="24" flood-color="#080418" flood-opacity="0.5"/>
+    </filter>
+  </defs>
+  <rect width="1200" height="675" fill="url(#bg)"/>
+  <rect width="1200" height="675" fill="url(#dots)"/>
+  <rect width="1200" height="675" fill="url(#glow)"/>
+  <circle cx="1090" cy="80" r="200" fill="#8b5cf6" fill-opacity="0.2"/>
+  <circle cx="640" cy="620" r="220" fill="#6366f1" fill-opacity="0.12"/>
+
+  <g transform="translate(76 118)">
+    <rect width="232" height="46" rx="23" fill="#ffffff" fill-opacity="0.12"/>
+    <circle cx="30" cy="23" r="7" fill="#a5b4fc"/>
+    <text x="48" y="30" font-family="'Segoe UI','Microsoft YaHei','PingFang SC',sans-serif" font-size="21" font-weight="600" fill="#e0e7ff">高级课程 · 20 课时</text>
+    <text x="0" y="168" font-family="'Segoe UI','Microsoft YaHei','PingFang SC',sans-serif" font-size="78" font-weight="800" fill="#ffffff">Agent 工作流设计</text>
+    <text x="2" y="240" font-family="'Segoe UI','Microsoft YaHei','PingFang SC',sans-serif" font-size="31" font-weight="500" fill="#c7d2fe">从拓扑设计到可观测的生产系统</text>
+    <text x="2" y="304" font-family="'Segoe UI','Microsoft YaHei','PingFang SC',sans-serif" font-size="23" fill="#e0e7ff" fill-opacity="0.78">状态编排 · 并行调度 · 容错重试 · 人工介入节点</text>
+  </g>
+
+  <g transform="translate(742 110)" filter="url(#shadow)">
+    <rect width="404" height="420" rx="26" fill="#10112e" fill-opacity="0.8" stroke="#a5b4fc" stroke-opacity="0.25"/>
+    <g fill="none" stroke="#a5b4fc" stroke-width="3" stroke-linecap="round" stroke-opacity="0.8">
+      <path d="M76 126h72"/>
+      <path d="M220 126h64v-44h56"/>
+      <path d="M284 126v78h56"/>
+      <path d="M284 126c0 48-38 48-38 48h-44v70h34"/>
+      <path d="M76 296h72"/>
+      <path d="M220 296h64v70h56"/>
+      <path d="M284 296v70h-120"/>
+    </g>
+    <g>
+      <rect x="46" y="102" width="72" height="48" rx="14" fill="#4f46e5"/>
+      <text x="82" y="132" text-anchor="middle" font-family="'Segoe UI',sans-serif" font-size="15" font-weight="600" fill="#e0e7ff">任务</text>
+      <circle cx="180" cy="126" r="30" fill="#7c3aed"/>
+      <path d="M168 126h24M180 114v24" stroke="#ede9fe" stroke-width="4" stroke-linecap="round"/>
+      <rect x="184" y="214" width="96" height="46" rx="14" fill="#0ea5e9"/>
+      <text x="232" y="243" text-anchor="middle" font-family="'Segoe UI',sans-serif" font-size="15" font-weight="600" fill="#e0f2fe">并行执行</text>
+      <rect x="342" y="62" width="38" height="38" rx="12" fill="#22d3ee"/>
+      <rect x="342" y="168" width="38" height="38" rx="12" fill="#f472b6"/>
+      <rect x="342" y="278" width="38" height="38" rx="12" fill="#34d399"/>
+      <rect x="46" y="272" width="72" height="48" rx="14" fill="#4338ca"/>
+      <text x="82" y="302" text-anchor="middle" font-family="'Segoe UI',sans-serif" font-size="15" font-weight="600" fill="#e0e7ff">人工</text>
+      <rect x="150" y="344" width="128" height="40" rx="20" fill="#22d3ee" fill-opacity="0.18"/>
+      <text x="214" y="370" text-anchor="middle" font-family="Consolas,monospace" font-size="15" fill="#a5f3fc">trace.log</text>
+    </g>
+  </g>
+</svg>

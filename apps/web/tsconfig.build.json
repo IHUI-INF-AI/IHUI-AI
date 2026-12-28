@@ -1,0 +1,20 @@
+{
+  "extends": "./tsconfig.json",
+  "exclude": [
+    "**/node_modules.*",
+    "node_modules",
+    ".next*",
+    "e2e",
+    "tests",
+    "src/stories",
+    ".storybook",
+    "scripts",
+    ".static-excluded",
+    "__nextstale-*",
+    "**/__tests__/**",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/*.spec.ts",
+    "**/*.spec.tsx"
+  ]
+}

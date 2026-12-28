@@ -1,0 +1,17 @@
+{
+  "tool_count": 124,
+  "bad_count": 0,
+  "bad": [],
+  "last_names": [
+    "advisor_consult",
+    "run_workflow",
+    "workbook_open",
+    "workbook_read_range",
+    "workbook_write_cells",
+    "workbook_close",
+    "skill",
+    "todo_write",
+    "todo_read",
+    "ask_user_question"
+  ]
+}

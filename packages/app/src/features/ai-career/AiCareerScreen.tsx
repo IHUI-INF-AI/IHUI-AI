@@ -1,0 +1,337 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { useMemo } from 'react'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import type { AiCareerReportFormat } from '@ihui/types'
+import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { EmptyState } from '../../components/ScreenStates'
+import { FieldError } from '../../components/FieldError'
+import type { AiCareerScreenProps } from '../../types'
+
+import {
+  rnSpacingFor,
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
+import { PageShell } from '../../components/PageShell'
+
+import { TextField } from '../../components/TextField'
+
+import { cardSurface, Button, buttonForeground, OptionChip } from '@ihui/ui-native'
+/** 导出格式选项(PDF/Word/PPT 为通用专名,无需 i18n) */
+const REPORT_FORMATS: ReadonlyArray<{ value: AiCareerReportFormat; label: string }> = [
+  { value: 'pdf', label: 'PDF' },
+  { value: 'word', label: 'Word' },
+  { value: 'ppt', label: 'PPT' },
+]
+
+/** AI 生涯指导 — 孩子学业问卷共享屏(props 注入式跨端组件,纯 UI,不依赖平台 API) */
+
+export function AiCareerScreen({
+  t,
+  questions,
+  formData,
+  error,
+  submitting,
+  onSelectOption,
+  onInputChange,
+  onSubmit,
+  onBack,
+  colorScheme = 'light',
+  result,
+  format = 'pdf',
+  onFormatChange,
+  onExport,
+  exporting = false,
+  titleText,
+  subtitleText,
+  submitLabel,
+  resultTitle,
+  exportLabel,
+  submitDisabled = false,
+}: AiCareerScreenProps) {
+  const tk = getTokens(colorScheme)
+  const styles = useMemo(() => createStyles(tk), [tk])
+
+  return (
+    <PageShell
+      title={titleText ?? t('aiCareer.defaultTitle')}
+      onBack={onBack}
+      subtitle={subtitleText ?? t('aiCareer.defaultSubtitle')}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
+    >
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+      >
+        {questions.map((q) => (
+          <View key={q.key} style={styles.questionCard}>
+            <Text style={styles.questionTitle}>
+              {q.required ? <Text style={styles.required}>* </Text> : null}
+              {q.titleKey ? t(q.titleKey) : q.title}
+            </Text>
+
+            {(q.type === 'choice' || q.type === 'score') && (
+              <View style={q.type === 'score' ? styles.scoreRow : styles.optionsContainer}>
+                {(q.options ?? []).map((opt) => {
+                  const active = formData[q.key] === opt.value
+                  if (q.type === 'score') {
+                    return (
+                      <OptionChip
+                        role="radio"
+                        key={opt.value}
+                        selected={active}
+                        inactiveSurface="muted"
+                        label={opt.labelKey ? t(opt.labelKey) : (opt.label ?? '')}
+                        onPress={() => onSelectOption(q.key, opt.value)}
+                        style={styles.scoreChip}
+                        textStyle={styles.scoreChipText}
+                      />
+                    )
+                  }
+                  return (
+                    <OptionChip
+                      role="radio"
+                      key={opt.value}
+                      selected={active}
+                      inactiveSurface="transparent"
+                      label={opt.labelKey ? t(opt.labelKey) : (opt.label ?? '')}
+                      onPress={() => onSelectOption(q.key, opt.value)}
+                      style={styles.optionChip}
+                      textStyle={styles.optionChipText}
+                    />
+                  )
+                })}
+              </View>
+            )}
+
+            {(q.type === 'input' || q.type === 'textarea') && (
+              <TextField
+                colorScheme={colorScheme}
+                style={q.type === 'textarea' ? styles.textareaInput : styles.inputField}
+                value={formData[q.key]}
+                onChangeText={(value) => onInputChange(q.key, value)}
+                placeholder={q.placeholderKey ? t(q.placeholderKey) : q.placeholder}
+                placeholderTextColor={tk.text.secondary}
+                maxLength={q.maxLength}
+                multiline={q.type === 'textarea'}
+                textAlignVertical={q.type === 'textarea' ? 'top' : 'center'}
+              />
+            )}
+          </View>
+        ))}
+
+        <View style={styles.fieldGap}>
+          <FieldError message={error} colorScheme={colorScheme} />
+        </View>
+
+        <View style={styles.submitContainer}>
+          <Button
+            variant="default"
+            style={styles.submitBtn}
+            onPress={onSubmit}
+            disabled={submitting || submitDisabled}
+          >
+            <Text style={styles.submitBtnText}>
+              {submitting ? t('common.submitting') : (submitLabel ?? t('aiCareer.defaultSubmit'))}
+            </Text>
+          </Button>
+        </View>
+
+        {result !== undefined || onExport ? (
+          <View style={styles.reportCard}>
+            <View style={styles.reportHeader}>
+              <Text style={styles.reportTitle}>
+                {resultTitle ?? t('aiCareer.defaultResultTitle')}
+              </Text>
+              {onExport ? (
+                <Button onPress={onExport} disabled={!result || exporting}>
+                  <Text
+                    style={[
+                      styles.exportBtnText,
+                      (!result || exporting) && styles.exportBtnTextDisabled,
+                    ]}
+                  >
+                    {exporting
+                      ? t('career.exportingReport')
+                      : (exportLabel ?? t('studentPage.exportReport'))}
+                  </Text>
+                </Button>
+              ) : null}
+            </View>
+
+            {onExport && onFormatChange ? (
+              <View style={styles.formatRow}>
+                {REPORT_FORMATS.map((item) => {
+                  const active = format === item.value
+                  return (
+                    <OptionChip
+                      key={item.value}
+                      selected={active}
+                      role="radio"
+                      onPress={() => onFormatChange(item.value)}
+                      disabled={exporting}
+                      label={item.label}
+                      variant="outline"
+                      palette={{
+                        activeBg: tk.brand.cta,
+                        activeBorder: tk.line.selected,
+                        activeText: tk.brand.ctaForeground,
+                        activeWeight: FONT_WEIGHTS.semibold,
+                        inactiveBg: tk.surface.muted,
+                        inactiveBorder: tk.line.container,
+                        inactiveText: tk.text.medium,
+                        inactiveWeight: FONT_WEIGHTS.regular,
+                      }}
+                      style={styles.formatChip}
+                      textStyle={styles.formatText}
+                    />
+                  )
+                })}
+              </View>
+            ) : null}
+
+            {result ? (
+              <Text style={styles.reportBody}>{result}</Text>
+            ) : (
+              <EmptyState
+                bare
+                title={t('career.exportEmptyHint')}
+                colorScheme={colorScheme}
+                barePadding="sm"
+              />
+            )}
+          </View>
+        ) : null}
+      </ScrollView>
+    </PageShell>
+  )
+}
+
+function createStyles(tk: AppThemeTokens) {
+  return StyleSheet.create({
+    container: { flex: 1, backgroundColor: tk.surface.bg },
+    content: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
+    questionCard: {
+      ...cardSurface(tk),
+      paddingVertical: rnSpacing.lg,
+      marginBottom: rnSpacingFor.cardGap,
+    },
+    questionTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+      lineHeight: rnType.title.lineHeight,
+      marginBottom: rnSpacing['md-loose'],
+    },
+    required: { color: tk.danger.deepText },
+    optionsContainer: { gap: rnSpacing['sm-loose'] },
+    optionChip: {
+      alignSelf: 'stretch',
+      paddingVertical: rnSpacing.md,
+      paddingHorizontal: rnSpacing['md-loose'],
+      borderRadius: rnRadiusFor.card,
+    },
+    optionChipText: {
+      fontSize: rnType.strong.size,
+      lineHeight: rnType.strong.lineHeight,
+    },
+    scoreRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      gap: rnSpacing.sm,
+    },
+    scoreChip: {
+      flex: 1,
+      minWidth: rnSpacing['2xs'] * 22,
+      justifyContent: 'center',
+      paddingVertical: rnSpacing.md,
+      borderRadius: rnRadiusFor.card,
+    },
+    scoreChipText: {
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
+    inputField: {
+      minHeight: rnControlHeight.touch,
+      fontSize: rnType.strong.size,
+      lineHeight: rnType.strong.lineHeight,
+      color: tk.text.primary,
+    },
+    textareaInput: {
+      minHeight: rnSpacing['2xs'] * 60,
+      fontSize: rnType.strong.size,
+      color: tk.text.primary,
+      lineHeight: rnType.strong.lineHeight,
+    },
+    fieldGap: {
+      marginBottom: rnSpacing.sm,
+    },
+    submitContainer: {
+      paddingVertical: rnSpacing['2xl'],
+      alignItems: 'center',
+    },
+    submitBtn: {
+      width: '100%',
+    },
+    submitBtnText: {
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: buttonForeground(tk, 'primary'),
+    },
+    reportCard: {
+      ...cardSurface(tk),
+      padding: rnSpacing.lg,
+    },
+    reportHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: rnSpacing.sm,
+      marginBottom: rnSpacing.md,
+    },
+    reportTitle: {
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
+    exportBtnText: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.brand.ctaForeground,
+    },
+    exportBtnTextDisabled: { color: tk.text.inverse },
+    formatRow: {
+      flexDirection: 'row',
+      gap: rnSpacing['sm-loose'],
+      marginBottom: rnSpacing.md,
+    },
+    formatChip: {
+      flex: 1,
+      justifyContent: 'center',
+      paddingVertical: rnSpacing.sm,
+      borderRadius: rnRadius.md,
+    },
+    formatText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+    },
+    reportBody: {
+      fontSize: rnType.body.size,
+      color: tk.text.secondary,
+      lineHeight: rnType.strong.lineHeight,
+    },
+  })
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
