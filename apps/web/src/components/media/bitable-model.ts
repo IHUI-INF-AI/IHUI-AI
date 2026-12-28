@@ -2600,6 +2600,34 @@ export function updateBitableCell(
   }
 }
 
+/**
+ * 批量修改多条记录的同一字段值：复用单元格更新逻辑（含类型归一化、系统字段保护与自动化联动）。
+ * 未知记录、重复记录或不可写字段会被忽略；没有可写目标时保持原文档引用不变。
+ */
+export function updateBitableRecordsCell(
+  doc: BitableDoc,
+  tableId: string,
+  recordIds: readonly string[],
+  fieldId: string,
+  value: BitableCellValue,
+  now = new Date(),
+): BitableDoc {
+  const table = doc.tables.find((item) => item.id === tableId)
+  const field = table?.fields.find((item) => item.id === fieldId)
+  if (!table || !field || isBitableComputedField(field)) return doc
+  const targets = new Set(recordIds)
+  if (targets.size === 0) return doc
+  const orderedIds = table.records
+    .filter((record) => targets.has(record.id))
+    .map((record) => record.id)
+  if (orderedIds.length === 0) return doc
+  let next = doc
+  for (const recordId of orderedIds) {
+    next = updateBitableCell(next, tableId, recordId, fieldId, value, now)
+  }
+  return next
+}
+
 /** 删除目标记录后清空全文档所有指向这些记录的关联引用（单记录与多记录关联均处理）。 */
 function stripLinkRecordRefs(doc: BitableDoc, targetTableId: string, removedIds: readonly string[]): BitableDoc {
   if (removedIds.length === 0) return doc

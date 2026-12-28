@@ -121,6 +121,11 @@ const MESSAGES: Record<string, string> = {
   bitableDuplicateRecords: '复制所选记录',
   bitableDeleteRecords: '删除所选记录',
   bitableClearSelection: '取消选择',
+  bitableBatchEdit: '批量修改字段',
+  bitableBatchField: '要修改的字段',
+  bitableBatchValue: '批量修改值',
+  bitableBatchApply: '应用到所选记录',
+  bitableBatchApplied: '已修改 {count} 条记录',
   bitableUndo: '撤销',
   bitableRedo: '重做',
   bitableFilterAnd: '全部满足',
@@ -975,5 +980,41 @@ describe('BitableGrid 自动化与关联字段', () => {
     expect((screen.getByTestId('bitable-page-next') as HTMLButtonElement).disabled).toBe(true)
     fireEvent.change(screen.getByTestId('bitable-page-size'), { target: { value: '20' } })
     expect(screen.getByTestId('bitable-page-info').textContent).toContain('第 1 / 3 页')
+  })
+
+  it('多选记录后可批量修改同一字段并支持一键撤回', async () => {
+    let doc = createBitableDoc('批量修改验收')
+    const tableId = doc.tables[0]!.id
+    const nameField = doc.tables[0]!.fields.find((field) => field.name === '任务名称')!
+    for (const name of ['任务甲', '任务乙', '任务丙']) {
+      doc = addBitableRecord(doc, tableId)
+      const recordId = doc.tables[0]!.records.at(-1)!.id
+      doc = updateBitableCell(doc, tableId, recordId, nameField.id, name)
+    }
+    const blob = new Blob([serializeBitable(doc)], { type: 'application/json' })
+    render(
+      <BitableEditPanel file={blob} name="批量修改验收.ibase" onClose={vi.fn()} onSaved={vi.fn()} />,
+    )
+    expect(await screen.findByTestId('bitable-edit-panel')).toBeTruthy()
+    fireEvent.click(screen.getByLabelText('选择第 1 条记录'))
+    fireEvent.click(screen.getByLabelText('选择第 3 条记录'))
+    expect(screen.getByTestId('bitable-batch-bar').textContent).toContain('已选 2 条记录')
+    fireEvent.click(screen.getByTestId('bitable-batch-edit-open'))
+    expect(screen.getByTestId('bitable-batch-edit-panel')).toBeTruthy()
+    expect((screen.getByTestId('bitable-batch-field') as HTMLSelectElement).value).toBe(
+      nameField.id,
+    )
+    fireEvent.change(screen.getByTestId('bitable-batch-value'), {
+      target: { value: '已批量处理' },
+    })
+    fireEvent.click(screen.getByTestId('bitable-batch-apply'))
+    expect(screen.getByTestId('bitable-batch-status').textContent).toContain('已修改 2 条记录')
+    expect((screen.getByLabelText('任务名称 · 1') as HTMLInputElement).value).toBe('已批量处理')
+    expect((screen.getByLabelText('任务名称 · 2') as HTMLInputElement).value).toBe('任务乙')
+    expect((screen.getByLabelText('任务名称 · 3') as HTMLInputElement).value).toBe('已批量处理')
+    fireEvent.click(screen.getByTestId('bitable-undo'))
+    expect((screen.getByLabelText('任务名称 · 1') as HTMLInputElement).value).toBe('任务甲')
+    expect((screen.getByLabelText('任务名称 · 2') as HTMLInputElement).value).toBe('任务乙')
+    expect((screen.getByLabelText('任务名称 · 3') as HTMLInputElement).value).toBe('任务丙')
   })
 })

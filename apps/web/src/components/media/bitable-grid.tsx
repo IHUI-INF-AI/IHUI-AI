@@ -13,6 +13,7 @@ import {
   Copy,
   Download,
   Minus,
+  Pencil,
   Plus,
   Trash2,
   Upload,
@@ -79,6 +80,7 @@ import {
   summarizeBitableRecords,
   updateBitableAutomation,
   updateBitableCell,
+  updateBitableRecordsCell,
   updateBitableField,
   updateBitableView,
   type BitableAutomationEvent,
@@ -108,6 +110,14 @@ interface BitableGridProps {
   readonly editable?: boolean
   readonly onChange?: (updater: (doc: BitableDoc) => BitableDoc) => void
   readonly className?: string
+}
+
+function defaultBatchEditValue(field: BitableField): string {
+  if (field.type === 'checkbox') return '是'
+  if (field.type === 'number') return '0'
+  if (field.type === 'date') return new Date().toISOString().slice(0, 10)
+  if (field.type === 'single_select' || field.type === 'multi_select') return field.options?.[0] ?? ''
+  return ''
 }
 
 function splitOptions(text: string): string[] {
@@ -173,6 +183,10 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
   const [activeTableId, setActiveTableId] = React.useState(doc.tables[0]?.id ?? '')
   const [activeViewId, setActiveViewId] = React.useState('')
   const [selectedRecordIds, setSelectedRecordIds] = React.useState<string[]>([])
+  const [batchEditOpen, setBatchEditOpen] = React.useState(false)
+  const [batchFieldId, setBatchFieldId] = React.useState('')
+  const [batchValue, setBatchValue] = React.useState('')
+  const [batchStatus, setBatchStatus] = React.useState<string | null>(null)
   const [page, setPage] = React.useState(1)
   const [pageSize, setPageSize] = React.useState(50)
   const [formValues, setFormValues] = React.useState<Record<string, BitableCellValue>>({})
@@ -234,6 +248,10 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
     setFormStatus(null)
     setCalendarMonth('')
     setPage(1)
+    setBatchEditOpen(false)
+    setBatchFieldId('')
+    setBatchValue('')
+    setBatchStatus(null)
   }, [activeTableId, activeViewId])
 
   React.useEffect(() => {
@@ -359,6 +377,8 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
   const allVisibleSelected =
     visibleRecords.length > 0 && visibleSelectedIds.length === visibleRecords.length
   const someVisibleSelected = visibleSelectedIds.length > 0 && !allVisibleSelected
+  const batchWritableFields = table.fields.filter((field) => !isBitableComputedField(field))
+  const batchField = batchWritableFields.find((field) => field.id === batchFieldId)
 
   const toggleRecordSelected = (recordId: string, checked: boolean): void => {
     setSelectedRecordIds((current) => {
@@ -391,6 +411,19 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
     if (visibleSelectedIds.length === 0) return
     patch((current) => removeBitableRecords(current, table.id, visibleSelectedIds))
     setSelectedRecordIds([])
+  }
+
+  const applyBatchEdit = (): void => {
+    if (!batchField || visibleSelectedIds.length === 0) return
+    const next = updateBitableRecordsCell(
+      doc,
+      table.id,
+      visibleSelectedIds,
+      batchField.id,
+      batchValue,
+    )
+    if (next !== doc) patch(() => next)
+    setBatchStatus(t('bitableBatchApplied', { count: visibleSelectedIds.length }))
   }
 
   const fieldTypeLabel = (type: BitableFieldType): string => {
@@ -894,12 +927,13 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
     value: string,
     onChange: (value: string) => void,
     testId: string,
+    ariaLabel: string = t('bitableAutomationValue'),
   ): React.ReactNode => {
     if (!field) return null
     if (field.type === 'checkbox') {
       return (
         <NativeSelect
-          aria-label={t('bitableAutomationValue')}
+          aria-label={ariaLabel}
           data-testid={testId}
           value={value || '是'}
           onChange={(event) => onChange(event.target.value)}
@@ -914,7 +948,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
       const options = field.options ?? []
       return (
         <NativeSelect
-          aria-label={t('bitableAutomationValue')}
+          aria-label={ariaLabel}
           data-testid={testId}
           value={value}
           onChange={(event) => onChange(event.target.value)}
@@ -934,7 +968,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
       const target = doc.tables.find((item) => item.id === field.linkTableId)
       return (
         <NativeSelect
-          aria-label={t('bitableAutomationValue')}
+          aria-label={ariaLabel}
           data-testid={testId}
           value={value}
           onChange={(event) => onChange(event.target.value)}
@@ -953,7 +987,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
     }
     return (
       <Input
-        aria-label={t('bitableAutomationValue')}
+        aria-label={ariaLabel}
         data-testid={testId}
         type={field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : 'text'}
         value={value}
@@ -3066,6 +3100,30 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
           <Button
             variant="outline"
             size="sm"
+            data-testid="bitable-batch-edit-open"
+            aria-expanded={batchEditOpen}
+            disabled={batchWritableFields.length === 0}
+            onClick={() => {
+              if (batchEditOpen) {
+                setBatchEditOpen(false)
+                return
+              }
+              const field =
+                batchWritableFields.find((item) => item.id === batchFieldId) ??
+                batchWritableFields[0]
+              if (!field) return
+              setBatchFieldId(field.id)
+              setBatchValue(defaultBatchEditValue(field))
+              setBatchStatus(null)
+              setBatchEditOpen(true)
+            }}
+          >
+            <Pencil className="mr-1 h-3.5 w-3.5" />
+            {t('bitableBatchEdit')}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
             data-testid="bitable-duplicate-selected"
             onClick={duplicateSelectedRecords}
           >
@@ -3089,6 +3147,61 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
           >
             {t('bitableClearSelection')}
           </Button>
+        </div>
+      ) : null}
+
+      {editable && activeView.type === 'grid' && visibleSelectedIds.length > 0 && batchEditOpen ? (
+        <div
+          className="flex flex-wrap items-center gap-2 rounded-md border border-line-container bg-background/60 px-2 py-1.5 text-label"
+          data-testid="bitable-batch-edit-panel"
+        >
+          <span className="font-medium text-foreground">{t('bitableBatchField')}</span>
+          <NativeSelect
+            aria-label={t('bitableBatchField')}
+            data-testid="bitable-batch-field"
+            value={batchFieldId}
+            onChange={(event) => {
+              const nextField = batchWritableFields.find((item) => item.id === event.target.value)
+              setBatchFieldId(event.target.value)
+              setBatchValue(nextField ? defaultBatchEditValue(nextField) : '')
+              setBatchStatus(null)
+            }}
+            className="h-8 w-32 text-body"
+          >
+            {batchWritableFields.map((field) => (
+              <option key={field.id} value={field.id}>
+                {field.name}
+              </option>
+            ))}
+          </NativeSelect>
+          {renderRuleValue(
+            batchField,
+            batchValue,
+            (value) => {
+              setBatchValue(value)
+              setBatchStatus(null)
+            },
+            'bitable-batch-value',
+            t('bitableBatchValue'),
+          )}
+          <Button
+            type="button"
+            size="sm"
+            data-testid="bitable-batch-apply"
+            disabled={!batchField}
+            onClick={applyBatchEdit}
+          >
+            {t('bitableBatchApply')}
+          </Button>
+          {batchStatus ? (
+            <span
+              className="text-muted-foreground"
+              data-testid="bitable-batch-status"
+              role="status"
+            >
+              {batchStatus}
+            </span>
+          ) : null}
         </div>
       ) : null}
 
