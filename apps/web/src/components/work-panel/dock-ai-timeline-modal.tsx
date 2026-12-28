@@ -529,7 +529,7 @@ export function DockAiTimelineModal({
         aria-modal="true"
         aria-label={t('aiTimelineTitle')}
         data-testid="dock-ai-timeline-modal"
-        className="flex max-h-[76vh] w-[min(680px,95%)] flex-col overflow-y-auto rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg"
+        className="flex max-h-[min(76vh,100%)] w-[min(680px,95%)] flex-col overflow-y-auto rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg"
       >
         <div className="sticky top-0 z-20 flex items-center justify-between gap-2 bg-shell-panel px-4 py-3">
           <div className="flex min-w-0 items-center gap-2 text-label font-medium text-foreground">

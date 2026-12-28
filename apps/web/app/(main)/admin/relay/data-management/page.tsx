@@ -241,7 +241,7 @@ export default function DataManagementPage() {
 
       <ConfirmDialogRenderer />
       {statsQ.isLoading && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/60">
+        <div className="fixed inset-0 z-overlay flex items-center justify-center bg-background/60">
           <Loading iconOnly size="md" className="h-6 w-6 text-muted-foreground" />
         </div>
       )}
