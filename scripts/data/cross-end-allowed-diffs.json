@@ -60,17 +60,7 @@
       "expires": "2027-03-31",
       "count": 4,
       "reason": "小程序端已恢复维护(2026-12-24 李总定案),ModelList 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界暂登记,到期前须逐档收敛;不得再按弃用端豁免",
-      "evidence": "2026-12-29 门 128 实测：ModelList 加载骨架屏提取共享 ModelListSkeleton、popup 容器留白对齐、移除隐藏锚点行后，仅小程序几何档归零，仅 RN [4,14,15,48]，共 4 处（原额度 8，现收紧到 4）；仍待逐档收敛，到期复核。"
-    },
-    {
-      "component": "ModelList",
-      "key": "radius",
-      "platform": "miniapp",
-      "owner": "李春川",
-      "expires": "2027-03-31",
-      "count": 1,
-      "reason": "小程序端已恢复维护(2026-12-24 李总定案),ModelList 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界暂登记,到期前须逐档收敛;不得再按弃用端豁免",
-      "evidence": "2026-12-12 门 128 全量档 AD 清单实测:apps/miniapp-taro/src/components/ModelList.tsx 与同名 Web/RN 腿比对 1 处差异"
+      "evidence": "2026-12-29 门 128 实测：ModelList 加载骨架屏提取共享 ModelListSkeleton（列表/弹层两态均用）、popup 容器留白对齐、移除隐藏锚点行、小程序列表行圆角对齐 RN card 档、徽章圆角统一取 badgeBox 共享档后，仅小程序几何与圆角差异均归零；仅 RN 剩余 [4,14,15,48] 共 4 处，仍待逐档收敛，到期复核。"
     }
   ]
 }

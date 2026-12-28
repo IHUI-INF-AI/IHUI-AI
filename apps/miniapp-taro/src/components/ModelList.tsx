@@ -10,7 +10,6 @@ import { View, Text, Image } from '@tarojs/components'
 import {
   FONT_WEIGHTS,
   cn,
-  rnRadius,
   rnRadiusFor,
   TARO_RPX_PER_PX,
   taroSpacing,
@@ -63,7 +62,7 @@ import {
   historyLabel,
   splitModelCatalog,
 } from '@/utils/model-catalog'
-import { Button } from '@ihui/ui-native'
+import { badgeBox, Button } from '@ihui/ui-native'
 import { ModelListSkeleton } from '@ihui/rn-app/features/model-list/ModelListSkeleton'
 
 export type ModelItem = LlmModel
@@ -336,7 +335,7 @@ export default function ModelList({
                   paddingRight: toUnit(MODEL_LIST_PRICE_BADGE_PADDING_X_PX),
                   paddingTop: toUnit(MODEL_LIST_PRICE_BADGE_PADDING_Y_PX),
                   paddingBottom: toUnit(MODEL_LIST_PRICE_BADGE_PADDING_Y_PX),
-                  borderRadius: rnRadius.md,
+                  borderRadius: badgeBox.borderRadius,
                   background: 'var(--color-success-lighter)',
                 }}
               >
@@ -420,7 +419,7 @@ export default function ModelList({
                 </Text>
                 {/* 排名第一(rankone.png)已换与 RN rankBadge 同形的 TOP1 文字徽章:
                     实底金/琥珀 + 近白字走 --color-warning 链(RN 同语义 = #F5B301 复刻档),
-                    几何经 spec 档,圆角取 rnRadius.md —— RN `styles.rankBadge` 本就是 md(6px)。
+                    几何经 spec 档,圆角取 badgeBox.borderRadius —— 与 RN `styles.rankBadge` 同源 `badgeBox`。
                     (此处原写"rnRadius.xs(与 RN rankBadge 同档)",那句注释是错的:xs=2px 而
                     RN rankBadge=md=6px,两端差两档而账面一路报绿;2026-09-27 随手改对,不留给
                     下一个人按它执行。) */}
@@ -433,7 +432,7 @@ export default function ModelList({
                       paddingRight: toUnit(MODEL_LIST_BADGE_PADDING_X_PX),
                       paddingTop: toUnit(MODEL_LIST_BADGE_PADDING_Y_PX),
                       paddingBottom: toUnit(MODEL_LIST_BADGE_PADDING_Y_PX),
-                      borderRadius: rnRadius.md,
+                      borderRadius: badgeBox.borderRadius,
                       background: 'var(--color-warning)',
                     }}
                   >
@@ -453,7 +452,7 @@ export default function ModelList({
                     付费模型在本端也被渲染成"免费",这是假陈述而不是"少一个徽章"。
                     现判据走唯一源 modelIsFree(价格字段在场以价格为准,两档皆缺才回落自由网关
                     id 前缀);分支形状与 RN `ModelList.tsx` 的 freeBadge/paidBadge 同形,
-                    几何经 spec 的 MODEL_LIST_PRICE_BADGE_* 档,圆角取 rnRadius.md(RN 同元素同档)。
+                    几何经 spec 的 MODEL_LIST_PRICE_BADGE_* 档,圆角取 badgeBox.borderRadius(RN 同元素同档)。
                     配色走 tokens 派生链、不自拼十六进制:RN warning.amberLight/amberText 的
                     同源 CSS 档 = --color-warning-amber-light / --color-warning-amber-text
                     (packages/design-tokens/src/styles/tokens.css 亮 243-244、暗 617-618)。
@@ -470,7 +469,7 @@ export default function ModelList({
                       paddingRight: toUnit(MODEL_LIST_PRICE_BADGE_PADDING_X_PX),
                       paddingTop: toUnit(MODEL_LIST_PRICE_BADGE_PADDING_Y_PX),
                       paddingBottom: toUnit(MODEL_LIST_PRICE_BADGE_PADDING_Y_PX),
-                      borderRadius: rnRadius.md,
+                      borderRadius: badgeBox.borderRadius,
                       background: 'var(--color-success-lighter)',
                     }}
                   >
@@ -492,7 +491,7 @@ export default function ModelList({
                       paddingRight: toUnit(MODEL_LIST_PRICE_BADGE_PADDING_X_PX),
                       paddingTop: toUnit(MODEL_LIST_PRICE_BADGE_PADDING_Y_PX),
                       paddingBottom: toUnit(MODEL_LIST_PRICE_BADGE_PADDING_Y_PX),
-                      borderRadius: rnRadius.md,
+                      borderRadius: badgeBox.borderRadius,
                       background: 'var(--color-warning-amber-light)',
                     }}
                   >
@@ -673,16 +672,10 @@ export default function ModelList({
   // ===== 默认 'list' 模式:兼容 ChatDrawers 等旧调用 =====
   if (loading) {
     return (
-      <View id={measureId} className="px-md py-sm" style={style}>
-        {Array.from({ length: 3 }).map((_, i) => (
-          <View key={i} className="flex items-center py-md animate-pulse">
-            <View className="w-4xl h-4xl mr-md rounded-lg bg-muted" />
-            <View className="flex-1 space-y-sm">
-              <View className="h-md w-1/3 rounded bg-muted" />
-              <View className="h-[20rpx] w-2/3 rounded bg-muted" />
-            </View>
-          </View>
-        ))}
+      <View id={measureId} style={style}>
+        <ModelListSkeleton
+          colors={{ row: 'var(--color-muted)', block: 'var(--color-line-container)' }}
+        />
       </View>
     )
   }
@@ -721,7 +714,7 @@ export default function ModelList({
           <Button
             variant="bare"
             key={model.id}
-            className={`flex items-center py-[20rpx] px-md mb-sm rounded-md transition-colors ${
+            className={`flex items-center py-[20rpx] px-md mb-sm rounded-lg transition-colors ${
               selected ? 'bg-muted' : 'bg-card'
             }`}
             onClick={() => handleSelect(model)}
@@ -761,7 +754,7 @@ export default function ModelList({
       {split.archivedCount > 0 ? (
         <Button
           variant="bare"
-          className="flex items-center justify-between px-md py-[20rpx] mb-sm rounded-md bg-muted"
+          className="flex items-center justify-between px-md py-[20rpx] mb-sm rounded-lg bg-muted"
           onClick={() => setHistoryExpanded((v) => !v)}
           hoverClass="opacity-60"
         >
@@ -794,7 +787,7 @@ export default function ModelList({
                   <Button
                     variant="bare"
                     key={model.id}
-                    className={`flex items-center py-[20rpx] px-md mb-sm rounded-md transition-colors ${
+                    className={`flex items-center py-[20rpx] px-md mb-sm rounded-lg transition-colors ${
                       selected ? 'bg-muted' : 'bg-card'
                     }`}
                     onClick={() => handleSelect(model)}
