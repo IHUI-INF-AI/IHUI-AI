@@ -50,6 +50,7 @@ const DEFAULT_PRUNED = Object.freeze([
   'com.htc.launcher.permission.UPDATE_SHORTCUT',
   'com.sonyericsson.home.permission.BROADCAST_BADGE',
   'com.sonymobile.home.permission.PROVIDER_BADGE',
+  'com.sonymobile.home.permission.PROVIDER_INSERT_BADGE',
   'com.anddoes.launcher.permission.UPDATE_COUNT',
   'com.majeur.launcher.permission.UPDATE_BADGE',
   'com.huawei.android.launcher.permission.CHANGE_BADGE',
