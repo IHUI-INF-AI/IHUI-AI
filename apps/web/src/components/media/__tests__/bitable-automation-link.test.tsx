@@ -143,6 +143,9 @@ const MESSAGES: Record<string, string> = {
   bitableAutomationScheduleHint: '到点自动检查记录并执行，也可立即运行',
   bitableAutomationLogs: '执行记录',
   bitableAutomationLogsEmpty: '暂无执行记录',
+  bitableAutomationLogFailed: '执行失败',
+  bitableAutomationRetry: '重试',
+  bitableAutomationLogAttempts: '第 {count} 次执行',
   bitableAutomationLogRule: '规则 {index}',
   bitableAutomationLogDeletedRule: '已删除规则',
   bitableAutomationLogDeletedRecord: '已删除记录',
@@ -180,6 +183,7 @@ import {
   addBitableTable,
   createBitableDoc,
   parseBitable,
+  removeBitableRecord,
   serializeBitable,
   updateBitableCell,
 } from '../bitable-model'
@@ -480,6 +484,80 @@ describe('BitableGrid 自动化与关联字段', () => {
       event: 'scheduled',
       changes: [{ fieldId: doneField.id, value: '是' }],
     })
+  })
+
+  it('自动化执行失败显示原因与重试按钮，修复动作值后重试成功', async () => {
+    let doc = createBitableDoc('失败重试界面')
+    const tableId = doc.tables[0]!.id
+    const titleField = doc.tables[0]!.fields.find((field) => field.name === '任务名称')!
+    doc = addBitableTable(doc, '客户档案')
+    const customerId = doc.tables[1]!.id
+    const customerTitle = doc.tables[1]!.fields.find((field) => field.name === '任务名称')!
+    doc = addBitableRecord(doc, customerId)
+    const customerA = doc.tables[1]!.records[0]!.id
+    doc = updateBitableCell(doc, customerId, customerA, customerTitle.id, '客户甲')
+    doc = addBitableRecord(doc, customerId)
+    const customerB = doc.tables[1]!.records[1]!.id
+    doc = updateBitableCell(doc, customerId, customerB, customerTitle.id, '客户乙')
+    doc = removeBitableRecord(doc, customerId, customerB)
+    doc = addBitableField(doc, tableId, '关联客户', 'link', [], '', customerId)
+    const linkField = doc.tables[0]!.fields.find((field) => field.name === '关联客户')!
+    doc = addBitableAutomation(doc, tableId, {
+      name: '自动关联客户',
+      triggerFieldId: titleField.id,
+      triggerOperator: 'is_not_empty',
+      actionFieldId: linkField.id,
+      actionValue: customerB,
+    })
+    doc = addBitableRecord(doc, tableId)
+    const orderId = doc.tables[0]!.records[0]!.id
+    doc = updateBitableCell(doc, tableId, orderId, titleField.id, '订单A')
+
+    const blob = new Blob([serializeBitable(doc)], { type: 'application/json' })
+    const onSaved = vi.fn()
+    render(
+      <BitableEditPanel
+        file={blob}
+        name="失败重试界面.ibase"
+        onClose={vi.fn()}
+        onSaved={onSaved}
+      />,
+    )
+    expect(await screen.findByTestId('bitable-edit-panel')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('bitable-toggle-automations'))
+    const failedLog = screen.getByTestId('bitable-automation-log-0')
+    expect(failedLog.textContent).toContain('执行失败')
+    expect(failedLog.textContent).toContain('关联目标记录不存在')
+    expect(screen.getByTestId('bitable-automation-log-retry-0')).toBeTruthy()
+
+    const actionValue = screen.getByTestId('bitable-automation-action-value-0') as HTMLSelectElement
+    const customerOption = Array.from(actionValue.options).find(
+      (option) => option.textContent === '客户甲',
+    )!
+    fireEvent.change(actionValue, { target: { value: customerOption.value } })
+    expect(actionValue.value).toBe(customerA)
+    fireEvent.click(screen.getByTestId('bitable-automation-log-retry-0'))
+    await waitFor(() =>
+      expect(screen.getByTestId('bitable-automation-log-0').textContent).toContain(
+        '关联客户 → 客户甲',
+      ),
+    )
+    const successLog = screen.getByTestId('bitable-automation-log-0')
+    expect(successLog.textContent).not.toContain('执行失败')
+    expect(successLog.textContent).toContain('第 2 次执行')
+    expect(screen.queryByTestId('bitable-automation-log-retry-0')).toBeNull()
+
+    fireEvent.click(screen.getByTestId('bitable-save'))
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
+    const saved = parseBitable(await (onSaved.mock.calls[0]![0] as Blob).text())
+    const savedTable = saved.tables[0]!
+    expect(savedTable.records[0]!.cells[linkField.id]).toBe(customerA)
+    expect(savedTable.automationLogs).toHaveLength(1)
+    expect(savedTable.automationLogs![0]).toMatchObject({
+      attempts: 2,
+      changes: [{ fieldId: linkField.id, value: customerA }],
+    })
+    expect(savedTable.automationLogs![0]!.status).toBeUndefined()
   })
 
   it('支持创建查找引用与汇总统计字段并展示计算结果', async () => {

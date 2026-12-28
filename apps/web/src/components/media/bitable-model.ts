@@ -317,6 +317,12 @@ export interface BitableAutomationLogEntry {
   at: string
   event: 'created' | 'updated' | 'scheduled'
   changes: BitableAutomationLogChange[]
+  /** 执行失败标记；成功记录不带该字段，兼容旧文件。 */
+  status?: 'failed'
+  /** 失败原因（例如关联目标记录不存在或数字格式无效）。 */
+  error?: string
+  /** 累计执行次数；首次执行或旧记录缺省为 1。 */
+  attempts?: number
 }
 
 export interface BitableTable {
@@ -742,7 +748,7 @@ export function submitBitableForm(
     cells[field.id] = normalizeCellForField(field, value)
   }
   const baseRecord: BitableRecord = { id: makeId('rec'), cells }
-  const applied = applyBitableAutomations(table, baseRecord, 'created')
+  const applied = applyBitableAutomations(table, baseRecord, 'created', { doc })
   const record = applied.record
   const automationLogs = appendBitableAutomationLogs(table.automationLogs, applied.logs)
   const nextTable: BitableTable = {
@@ -1151,7 +1157,12 @@ function sanitizeBitableAutomationLogs(raw: unknown): BitableAutomationLogEntry[
         if (changes.length >= BITABLE_AUTOMATION_MAX_ACTIONS) break
       }
     }
-    if (changes.length === 0) continue
+    const status = entry.status === 'failed' ? ('failed' as const) : undefined
+    const error =
+      typeof entry.error === 'string' && entry.error.trim()
+        ? entry.error.trim().slice(0, 300)
+        : undefined
+    if (changes.length === 0 && !(status === 'failed' && error)) continue
     const rawId =
       typeof entry.id === 'string' && entry.id.trim() && !seenIds.has(entry.id.trim())
         ? entry.id.trim()
@@ -1173,6 +1184,12 @@ function sanitizeBitableAutomationLogs(raw: unknown): BitableAutomationLogEntry[
     if (typeof entry.ruleName === 'string' && entry.ruleName.trim()) {
       log.ruleName = entry.ruleName.trim().slice(0, MAX_AUTOMATION_NAME)
     }
+    if (status === 'failed' && error) {
+      log.status = 'failed'
+      log.error = error
+    }
+    const attempts = typeof entry.attempts === 'number' ? Math.floor(entry.attempts) : 0
+    if (attempts > 1) log.attempts = Math.min(attempts, 99)
     logs.push(log)
     if (logs.length >= BITABLE_AUTOMATION_MAX_LOGS) break
   }
@@ -1191,6 +1208,10 @@ function appendBitableAutomationLogs(
 interface BitableAutomationApplyOptions {
   changedFieldIds?: ReadonlySet<string>
   at?: string
+  doc?: BitableDoc
+  /** 手动重试时忽略启用状态与触发时机，只按当前条件与动作重新执行。 */
+  force?: boolean
+  attempts?: number
 }
 
 function automationRuleMatchesEvent(
@@ -1213,6 +1234,47 @@ function automationRuleMatchesEvent(
   return false
 }
 
+function validateAutomationActionValue(
+  doc: BitableDoc | undefined,
+  field: BitableField,
+  value: string,
+): string | null {
+  if (field.type === 'number') {
+    const text = value.trim()
+    return text && Number.isFinite(Number(text)) ? null : '数字格式无效'
+  }
+  if (field.type === 'date') {
+    const text = value.trim()
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text)
+    if (!match) return '日期格式无效'
+    const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])))
+    if (
+      date.getUTCFullYear() !== Number(match[1]) ||
+      date.getUTCMonth() !== Number(match[2]) - 1 ||
+      date.getUTCDate() !== Number(match[3])
+    ) {
+      return '日期格式无效'
+    }
+    return null
+  }
+  if (field.type === 'checkbox') {
+    const text = value.trim().toLowerCase()
+    return text === '是' || text === '否' || text === 'true' || text === 'false'
+      ? null
+      : '复选框只能填写是或否'
+  }
+  if (field.type === 'link') {
+    if (!doc) return null
+    const ids = bitableLinkIds(value)
+    if (ids.length === 0) return '关联记录为空'
+    const target = doc.tables.find((item) => item.id === field.linkTableId)
+    if (!target || !field.linkTableId) return '关联数据表不存在'
+    const recordIds = new Set(target.records.map((record) => record.id))
+    return ids.every((id) => recordIds.has(id)) ? null : '关联目标记录不存在'
+  }
+  return null
+}
+
 /** 执行自动化规则：按触发时机与多条件判断，满足后写入所有动作字段并生成执行记录；只跑一轮，公式字段不可写。 */
 function applyBitableAutomations(
   table: BitableTable,
@@ -1225,8 +1287,9 @@ function applyBitableAutomations(
   let cells = record.cells
   let changed = false
   const logs: BitableAutomationLogEntry[] = []
+  const at = options.at ?? new Date().toISOString()
   for (const rule of rules) {
-    if (!automationRuleMatchesEvent(rule, event, options.changedFieldIds)) continue
+    if (!options.force && !automationRuleMatchesEvent(rule, event, options.changedFieldIds)) continue
     const conditions = bitableAutomationTriggerConditions(rule)
     if (conditions.length === 0) continue
     if (
@@ -1246,30 +1309,64 @@ function applyBitableAutomations(
     )
     const ok = rule.triggerLogic === 'or' ? matched.some(Boolean) : matched.every(Boolean)
     if (!ok) continue
-    const changes: BitableAutomationLogChange[] = []
+    const pending: { fieldId: string; nextValue: BitableCellValue; text: string }[] = []
+    const actionErrors: string[] = []
     for (const action of actions) {
       const actionField = table.fields.find((field) => field.id === action.fieldId)
-      if (!actionField || isBitableComputedField(actionField)) continue
+      if (!actionField || isBitableComputedField(actionField)) {
+        actionErrors.push('写入字段不存在或不可写')
+        continue
+      }
+      const error = validateAutomationActionValue(options.doc, actionField, action.value)
+      if (error) {
+        actionErrors.push(`${actionField.name}：${error}`)
+        continue
+      }
       const nextValue = normalizeCellForField(actionField, action.value)
       const currentValue = cells[actionField.id]
       const same = Array.isArray(nextValue)
         ? Array.isArray(currentValue) && nextValue.join('\u0000') === currentValue.join('\u0000')
         : currentValue === nextValue
       if (same) continue
-      cells = { ...cells, [actionField.id]: nextValue }
+      pending.push({
+        fieldId: actionField.id,
+        nextValue,
+        text: bitableCellText(nextValue),
+      })
+    }
+    if (actionErrors.length > 0) {
+      const log: BitableAutomationLogEntry = {
+        id: makeId('log'),
+        ruleId: rule.id,
+        recordId: record.id,
+        at,
+        event,
+        changes: [],
+        status: 'failed',
+        error: actionErrors.join('；').slice(0, 300),
+      }
+      if (rule.name?.trim()) log.ruleName = rule.name.trim()
+      if (options.attempts && options.attempts > 1) log.attempts = options.attempts
+      logs.push(log)
+      continue
+    }
+    const changes: BitableAutomationLogChange[] = []
+    for (const item of pending) {
+      cells = { ...cells, [item.fieldId]: item.nextValue }
       changed = true
-      changes.push({ fieldId: actionField.id, value: bitableCellText(nextValue) })
+      changes.push({ fieldId: item.fieldId, value: item.text })
     }
     if (changes.length > 0) {
       const log: BitableAutomationLogEntry = {
         id: makeId('log'),
         ruleId: rule.id,
         recordId: record.id,
-        at: options.at ?? new Date().toISOString(),
+        at,
         event,
         changes,
       }
       if (rule.name?.trim()) log.ruleName = rule.name.trim()
+      if (options.attempts && options.attempts > 1) log.attempts = options.attempts
       logs.push(log)
     }
   }
@@ -1297,13 +1394,14 @@ function applyScheduledRules(
   table: BitableTable,
   rules: readonly BitableAutomationRule[],
   at: string,
+  doc: BitableDoc,
 ): BitableTable {
   let records = table.records
   const logs: BitableAutomationLogEntry[] = []
   for (const rule of rules) {
     const scopedTable: BitableTable = { ...table, automations: [rule], records }
     records = records.map((record) => {
-      const applied = applyBitableAutomations(scopedTable, record, 'scheduled', { at })
+      const applied = applyBitableAutomations(scopedTable, record, 'scheduled', { at, doc })
       logs.push(...applied.logs)
       return applied.record
     })
@@ -1331,7 +1429,7 @@ export function runBitableScheduledAutomations(doc: BitableDoc, now = new Date()
     anyDue = true
     const dueIds = new Set(due.map((rule) => rule.id))
     const nextRules = rules.map((rule) => (dueIds.has(rule.id) ? { ...rule, lastRunAt: at } : rule))
-    const nextTable = applyScheduledRules({ ...table, automations: nextRules }, due, at)
+    const nextTable = applyScheduledRules({ ...table, automations: nextRules }, due, at, doc)
     return { ...nextTable, automations: nextRules }
   })
   return anyDue ? { ...doc, tables } : doc
@@ -1355,10 +1453,59 @@ export function runBitableScheduledRule(
     const nextRules = (item.automations ?? []).map((entry) =>
       entry.id === ruleId ? nextRule : entry,
     )
-    const nextTable = applyScheduledRules({ ...item, automations: nextRules }, [nextRule], at)
+    const nextTable = applyScheduledRules({ ...item, automations: nextRules }, [nextRule], at, doc)
     return { ...nextTable, automations: nextRules }
   })
   return { ...doc, tables }
+}
+
+/** 重试一条失败的自动化执行记录：按当前规则与记录重新计算，成功则写入字段并替换为成功记录，失败则累计重试次数。 */
+export function retryBitableAutomationLog(
+  doc: BitableDoc,
+  tableId: string,
+  logId: string,
+  now = new Date(),
+): BitableDoc {
+  if (!Number.isFinite(now.getTime())) return doc
+  const table = doc.tables.find((item) => item.id === tableId)
+  const logs = table?.automationLogs ?? []
+  const failed = logs.find((entry) => entry.id === logId && entry.status === 'failed')
+  if (!table || !failed) return doc
+  const rule = table.automations?.find((entry) => entry.id === failed.ruleId)
+  const record = table.records.find((entry) => entry.id === failed.recordId)
+  if (!rule || !record) return doc
+  const attempts = (failed.attempts ?? 1) + 1
+  const applied = applyBitableAutomations(
+    { ...table, automations: [rule] },
+    record,
+    failed.event,
+    { doc, at: now.toISOString(), force: true, attempts },
+  )
+  const outcome = applied.logs[0]
+  if (!outcome) return doc
+  const nextOutcome: BitableAutomationLogEntry = {
+    ...outcome,
+    id: failed.id,
+  }
+  if (!nextOutcome.ruleName && failed.ruleName) nextOutcome.ruleName = failed.ruleName
+  const automationLogs = [nextOutcome, ...logs.filter((entry) => entry.id !== failed.id)].slice(
+    0,
+    BITABLE_AUTOMATION_MAX_LOGS,
+  )
+  return {
+    ...doc,
+    tables: doc.tables.map((item) =>
+      item.id !== tableId
+        ? item
+        : {
+            ...item,
+            records: item.records.map((entry) =>
+              entry.id === record.id ? applied.record : entry,
+            ),
+            automationLogs,
+          },
+    ),
+  }
 }
 
 /** 读取视图的排序列表：多字段排序优先，旧文件只有单排序时回退为单元素列表。 */
@@ -1597,11 +1744,11 @@ function parseRecord(raw: unknown, fields: BitableField[], recordIndex: number):
 function mapTable(
   doc: BitableDoc,
   tableId: string,
-  mapper: (table: BitableTable) => BitableTable,
+  mapper: (table: BitableTable, currentDoc: BitableDoc) => BitableTable,
 ): BitableDoc {
   return {
     ...doc,
-    tables: doc.tables.map((table) => (table.id === tableId ? mapper(table) : table)),
+    tables: doc.tables.map((table) => (table.id === tableId ? mapper(table, doc) : table)),
   }
 }
 
@@ -2082,11 +2229,13 @@ export function removeBitableField(doc: BitableDoc, tableId: string, fieldId: st
 }
 
 export function addBitableRecord(doc: BitableDoc, tableId: string): BitableDoc {
-  return mapTable(doc, tableId, (table) => {
+  return mapTable(doc, tableId, (table, currentDoc) => {
     if (table.records.length >= MAX_RECORDS) return table
     const cells: Record<string, BitableCellValue> = {}
     for (const field of table.fields) cells[field.id] = emptyCellForField(field)
-    const applied = applyBitableAutomations(table, { id: makeId('rec'), cells }, 'created')
+    const applied = applyBitableAutomations(table, { id: makeId('rec'), cells }, 'created', {
+      doc: currentDoc,
+    })
     const automationLogs = appendBitableAutomationLogs(table.automationLogs, applied.logs)
     return {
       ...table,
@@ -2123,7 +2272,7 @@ export function updateBitableCell(
   const sourceTableBefore = doc.tables.find((table) => table.id === tableId)
   const fieldBefore = sourceTableBefore?.fields.find((field) => field.id === fieldId)
   const recordBefore = sourceTableBefore?.records.find((record) => record.id === recordId)
-  const updated = mapTable(doc, tableId, (table) => {
+  const updated = mapTable(doc, tableId, (table, currentDoc) => {
     const targetField = table.fields.find((field) => field.id === fieldId)
     const normalized = targetField ? normalizeCellForField(targetField, value) : value
     let newLogs: BitableAutomationLogEntry[] = []
@@ -2136,7 +2285,7 @@ export function updateBitableCell(
         table,
         { ...record, cells: { ...record.cells, [fieldId]: normalized } },
         'updated',
-        { changedFieldIds: valueChanged ? new Set([fieldId]) : new Set() },
+        { changedFieldIds: valueChanged ? new Set([fieldId]) : new Set(), doc: currentDoc },
       )
       newLogs = applied.logs
       return applied.record
@@ -3260,7 +3409,7 @@ export function importBitableCsv(
   const appliedRecords: BitableRecord[] = []
   const addedLogs: BitableAutomationLogEntry[] = []
   for (const record of addedRecords) {
-    const applied = applyBitableAutomations(baseTable, record, 'created')
+    const applied = applyBitableAutomations(baseTable, record, 'created', { doc })
     appliedRecords.push(applied.record)
     addedLogs.push(...applied.logs)
   }
