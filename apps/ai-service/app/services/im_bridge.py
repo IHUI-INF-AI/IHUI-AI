@@ -618,19 +618,45 @@ class ImBridgeService:
     async def _handle_master_message(
         self, user_id: str, platform: str, chat_id: str, text: str
     ) -> bool:
+        """绑定后走总管：读用户档位/档位模型，并把档位上下文传给派出的子智能体。"""
+        from .master_model_tier import (
+            deployment_master_model,
+            normalize_tier,
+            reset_current_tier,
+            resolve_master_model,
+            set_current_tier,
+        )
+        from .master_persona_prefs import get_master_persona
+
+        persona = await get_master_persona(user_id)
+        master_model = resolve_master_model(
+            persona.model_tier,
+            env_model=deployment_master_model(),
+            tier_models=persona.tier_models(),
+        )
+        tier_token = set_current_tier(
+            normalize_tier(persona.model_tier), persona.tier_models()
+        )
+        try:
+            return await self._handle_master_message_with_model(
+                user_id, platform, chat_id, text, master_model
+            )
+        finally:
+            reset_current_tier(tier_token)
+
+    async def _handle_master_message_with_model(
+        self, user_id: str, platform: str, chat_id: str, text: str, master_model: str
+    ) -> bool:
         """绑定后走总管：固定人格 + MASTER_TOOL_NAMES，session 按 chat 隔离。"""
         from ..agents.master_profile import MASTER_TOOL_NAMES, build_master_system_prompt
         from .conversation import conversation_service
         from .master_model_tier import (
-            deployment_master_model,
             mark_master_model_healthy,
             mark_master_model_unhealthy,
-            resolve_master_model,
         )
 
-        # 固定总管工具集，直接跳过意图分类；并显式使用总管模型，
-        # 不能落到默认 "auto"（自动路由会优先尝试慢/不可达的免费端点，微信里等半天还超时）。
-        master_model = resolve_master_model(None, env_model=deployment_master_model())
+        # 固定总管工具集，直接跳过意图分类；master_model 由外层按用户当前档位/
+        # 档位自选模型解析，未指定才回落部署默认。
         candidates = self._master_model_candidates(master_model)
         last_error = ""
         deadline = time.monotonic() + _MASTER_TOTAL_BUDGET_S

@@ -54,10 +54,14 @@ export function useMasterPersona(request?: MasterRequest) {
   const [value, setValue] = useState<MasterPersonaValue>(EMPTY_PERSONA)
   const [displayName, setDisplayName] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [loaded, setLoaded] = useState(false)
   const [error, setError] = useState('')
 
   const reload = useCallback(async () => {
-    if (!request) return
+    if (!request) {
+      setLoaded(true)
+      return
+    }
     setError('')
     try {
       const res = await request<ProfileResponse>('/api/master/profile', { method: 'GET' })
@@ -69,6 +73,8 @@ export function useMasterPersona(request?: MasterRequest) {
       setDisplayName((res.data.displayName ?? '').trim() || null)
     } catch {
       setError(t('master.personaHook.loadNetwork'))
+    } finally {
+      setLoaded(true)
     }
   }, [request, t])
 
@@ -144,6 +150,6 @@ export function useMasterPersona(request?: MasterRequest) {
     [request, t],
   )
 
-  return { value, displayName, saving, error, save, renameDisplayName, reload }
+  return { value, displayName, saving, loaded, error, save, renameDisplayName, reload }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

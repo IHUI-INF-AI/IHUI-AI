@@ -376,8 +376,8 @@ export function MasterScreen() {
           modelSlot={
             <MasterTierPicker
               value={persona.value.modelTier}
-              saving={persona.saving}
-              disabled={state.sending}
+              saving={persona.saving || !persona.loaded}
+              disabled={state.sending || !persona.loaded}
               onSelect={(next) =>
                 persona.save({
                   ...persona.value,
