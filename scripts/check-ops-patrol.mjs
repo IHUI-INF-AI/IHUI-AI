@@ -4431,6 +4431,42 @@ async function selfTest() {
     const src = readFileSync(join(SELF_DIR, 'check-ops-patrol.mjs'), 'utf8')
     return src.includes('checkDeployLoopOutcome(makeBuildAttributionDeps())') && src.includes("from './lib/face-reader.mjs'")
   })())
+  // ── P7c 配置小包/备份加密钥匙云端副本(2026-12-28 立):三态与钥匙逐字比对 ──
+  {
+    const hexKey = (ch) => ch.repeat(64)
+    const mkP7c = ({
+      srcFiles = ['ihui_config_20261228_030558.zip.enc'],
+      repFiles = ['ihui_config_20261228_030558.zip.enc'],
+      srcBody = 'A',
+      repBody = 'A',
+      localKey = hexKey('a'),
+      cloudKey = hexKey('a'),
+    } = {}) => {
+      const b = mkdtempSync(join(scratchRoot(), 'ops-p7c-'))
+      const devEnv = join(b, 'dev')
+      mkdirSync(join(devEnv, 'backups', 'config'), { recursive: true })
+      mkdirSync(join(devEnv, 'secrets'), { recursive: true })
+      for (const n of srcFiles) writeFileSync(join(devEnv, 'backups', 'config', n), srcBody)
+      const replicaDir = join(b, 'sync', 'prod-config')
+      mkdirSync(replicaDir, { recursive: true })
+      for (const n of repFiles) writeFileSync(join(replicaDir, n), repBody)
+      mkdirSync(join(b, '密钥'), { recursive: true })
+      if (cloudKey !== null) writeFileSync(join(b, '密钥', 'backup_encryption_key.txt'), cloudKey)
+      if (localKey !== null) writeFileSync(join(devEnv, 'secrets', 'backup_encryption_key.txt'), localKey)
+      return { devEnv, sourceDir: join(devEnv, 'backups', 'config'), replicaDir }
+    }
+    const runP7c = (g) => checkConfigBackupReplicaPresence({ ...g, now: Date.now() })
+    const r1 = await runP7c(mkP7c())
+    t('P7c 全绿:覆盖/新鲜度/同哈希/钥匙逐字一致 四行都是 ok', r1.length === 4 && r1.every((r) => r.state === 'ok') && r1.some((r) => r.id === 'P7c·备份加密钥匙' && r.detail.includes('逐字一致')))
+    const r2 = await runP7c(mkP7c({ cloudKey: hexKey('b') }))
+    t('P7c 钥匙不一致(换过钥匙忘更新网盘)⇒ finding,不得冒绿', r2.find((r) => r.id === 'P7c·备份加密钥匙')?.state === 'finding' && r2.find((r) => r.id === 'P7c·备份加密钥匙')?.detail.includes('不一致'))
+    const r3 = await runP7c(mkP7c({ localKey: null }))
+    t('P7c 本机钥匙取不到 ⇒ 钥匙行 undetermined(不判红也不冒绿)', r3.find((r) => r.id === 'P7c·备份加密钥匙')?.state === 'undetermined')
+    const r4 = await runP7c(mkP7c({ repFiles: [] }))
+    t('P7c 副本缺配置包 ⇒ 覆盖 finding,新鲜度/同哈希 undetermined', r4.find((r) => r.id === 'P7c·配置包覆盖')?.state === 'finding' && r4.find((r) => r.id === 'P7c·配置包新鲜度')?.state === 'undetermined' && r4.find((r) => r.id === 'P7c·配置包同哈希')?.state === 'undetermined')
+    const r5 = await runP7c(mkP7c({ repBody: 'B' }))
+    t('P7c 源/副本同哈希不等 ⇒ finding(副本不是源的重拷)', r5.find((r) => r.id === 'P7c·配置包同哈希')?.state === 'finding')
+  }
   let pass = 0
   for (const c of cases) {
     console.log(`${c.pass ? '✅' : '❌'} ${c.name}`)
