@@ -22,7 +22,36 @@ export const MODEL_TIER_OPTIONS: MasterModelTierOption[] = [
 ]
 
 /** 档位面板顶部说明（Web 与 RN 的输入卡档位面板共用一句文案）。 */
-export const MODEL_TIER_PANEL_HINT = '模型档位 · 总管和它派出去的智能体都按这一档跑，不改说话风格'
+export const MODEL_TIER_PANEL_HINT =
+  '模型档位 · 总管和它派出去的智能体都按这一档跑；每个档位可单独指定模型，未指定时按部署默认'
+
+/** 三个档位各自指定的模型；null = 不单独指定，跟随部署默认。 */
+export type MasterTierModelMap = Record<MasterModelTier, string | null>
+
+export const EMPTY_MASTER_TIER_MODEL_MAP: MasterTierModelMap = {
+  auto: null,
+  fast: null,
+  strong: null,
+}
+
+function cleanTierModelId(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  const text = value.trim()
+  if (!text || text.length > 200) return null
+  if (/[\r\n\t\u0000-\u001f]/.test(text)) return null
+  return text
+}
+
+/** 把接口/本地状态归一到三个档位的模型表；乱七八糟的值一律回 null（跟随默认）。 */
+export function normalizeMasterTierModelMap(value: unknown): MasterTierModelMap {
+  const record =
+    value && typeof value === 'object' ? (value as Record<string, unknown>) : {}
+  return {
+    auto: cleanTierModelId(record.auto),
+    fast: cleanTierModelId(record.fast),
+    strong: cleanTierModelId(record.strong),
+  }
+}
 
 /** null / undefined 都归到「自动」。 */
 export function normalizeModelTier(value: MasterModelTier | null | undefined): MasterModelTier {

@@ -37,6 +37,12 @@ const PROACTIVITY_KEY = 'proactivity'
 const PREFERRED_NAME_KEY = 'preferred_name'
 // 2026-12-14:模型档位随 persona 一起落库,只决定「用哪个模型」,不进提示词。
 const MODEL_TIER_KEY = 'model_tier'
+// 2026-12-28:每个档位可单独指定模型；null/缺省跟随部署默认。
+const MODEL_TIER_MODEL_KEYS = {
+  auto: 'model_tier_auto',
+  fast: 'model_tier_fast',
+  strong: 'model_tier_strong',
+} as const
 const DEFAULT_DISPLAY_NAME = '总管'
 const MAX_DISPLAY_NAME = 24
 const MAX_PREFERRED_NAME = 12
@@ -89,12 +95,27 @@ const preferredNameSchema = z
   .max(MAX_PREFERRED_NAME, `称呼最多 ${MAX_PREFERRED_NAME} 个字符`)
   .regex(/^[\u4e00-\u9fffA-Za-z0-9·\- ]+$/, '称呼只能包含中英文、数字、空格、下划线或中间点')
 
+/** 模型 id 会原样交给模型路由；只做长度与不可见控制字符防护，不猜厂商格式。 */
+const tierModelIdSchema = z
+  .string()
+  .trim()
+  .min(1, '模型 id 不能为空')
+  .max(200, '模型 id 过长')
+  .refine((value) => !/[\r\n\t\u0000-\u001f]/.test(value), '模型 id 含控制字符')
+
+const tierModelsSchema = z.object({
+  auto: tierModelIdSchema.nullable().optional(),
+  fast: tierModelIdSchema.nullable().optional(),
+  strong: tierModelIdSchema.nullable().optional(),
+})
+
 interface MasterProfile {
   displayName: string
   style: (typeof STYLE_VALUES)[number] | null
   proactivity: (typeof PROACTIVITY_VALUES)[number] | null
   preferredName: string | null
   modelTier: (typeof MODEL_TIER_VALUES)[number] | null
+  modelTierModels: Record<keyof typeof MODEL_TIER_MODEL_KEYS, string | null>
 }
 
 function profileBody(profile: MasterProfile) {
@@ -132,8 +153,19 @@ async function readProfile(userId: string): Promise<MasterProfile> {
   const modelTier = (MODEL_TIER_VALUES as readonly string[]).includes(rawTier ?? '')
     ? (rawTier as MasterProfile['modelTier'])
     : null
+  const readTierModel = (tier: keyof typeof MODEL_TIER_MODEL_KEYS): string | null => {
+    const raw = values.get(MODEL_TIER_MODEL_KEYS[tier])
+    if (!raw) return null
+    const parsed = tierModelIdSchema.safeParse(raw)
+    return parsed.success ? parsed.data : null
+  }
+  const modelTierModels = {
+    auto: readTierModel('auto'),
+    fast: readTierModel('fast'),
+    strong: readTierModel('strong'),
+  }
 
-  return { displayName, style, proactivity, preferredName, modelTier }
+  return { displayName, style, proactivity, preferredName, modelTier, modelTierModels }
 }
 
 /** 运行只读面与产物枚举共用同一套 owner 主体来源(不信任前端传 owner)。 */
@@ -262,6 +294,7 @@ export const masterProfileRoutes: FastifyPluginAsync = async (server) => {
         proactivity: z.enum(PROACTIVITY_VALUES).nullable().optional(),
         preferredName: preferredNameSchema.nullable().optional(),
         modelTier: z.enum(MODEL_TIER_VALUES).nullable().optional(),
+        modelTierModels: tierModelsSchema.optional(),
       })
       .safeParse(request.body ?? {})
     if (!parsed.success) {
@@ -289,6 +322,16 @@ export const masterProfileRoutes: FastifyPluginAsync = async (server) => {
       if (!(prop in patch)) continue
       if (value) await upsertUserPreference(userId, PROFILE_GROUP, key, value)
       else await deleteUserPreference(userId, PROFILE_GROUP, key)
+    }
+
+    if (patch.modelTierModels) {
+      for (const tier of ['auto', 'fast', 'strong'] as const) {
+        if (!(tier in patch.modelTierModels)) continue
+        const value = patch.modelTierModels[tier]
+        const key = MODEL_TIER_MODEL_KEYS[tier]
+        if (value) await upsertUserPreference(userId, PROFILE_GROUP, key, value)
+        else await deleteUserPreference(userId, PROFILE_GROUP, key)
+      }
     }
 
     const profile = await readProfile(userId)

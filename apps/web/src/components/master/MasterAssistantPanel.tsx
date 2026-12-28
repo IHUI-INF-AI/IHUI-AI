@@ -93,7 +93,13 @@ export function MasterAssistantPanel() {
     if (typeof window !== 'undefined') {
       window.dispatchEvent(
         new CustomEvent<MasterPersonaValue>(MASTER_PERSONA_CHANGED_EVENT, {
-          detail: { style: null, proactivity: null, preferredName: null, modelTier: null },
+          detail: {
+            style: null,
+            proactivity: null,
+            preferredName: null,
+            modelTier: null,
+            modelTierModels: { auto: null, fast: null, strong: null },
+          },
         }),
       )
     }

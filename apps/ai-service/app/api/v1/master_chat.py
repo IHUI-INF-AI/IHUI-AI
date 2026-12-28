@@ -757,7 +757,7 @@ async def _call_master_once(
     """跑一次总管后台会话，并保证临时会话与档位上下文一定清理。"""
     session_id = f"{session_prefix}-{uuid.uuid4().hex[:12]}"
     model, model_fallbacks = master_model_plan(model)
-    tier_token = set_current_tier(await _master_tier_for(user_id))
+    tier_token = await _enter_master_tier_context(user_id)
     try:
         result = await conversation_service.chat(
             user_input=prompt,
@@ -1331,6 +1331,7 @@ async def _master_model_for(user_id: str | None, explicit: str | None) -> str:
         persona.model_tier,
         explicit=explicit,
         env_model=deployment_master_model(),
+        tier_models=persona.tier_models(),
     )
     # 档位错选是「用户改了没效果」的头号嫌疑人，一行日志就能把当时的档位和落到的模型对上。
     logger.info("master model resolved: %s (tier=%s)", model, persona.model_tier or "auto")
@@ -1358,6 +1359,12 @@ async def _master_tier_for(user_id: str | None) -> str:
     """
     persona = await get_master_persona(user_id)
     return normalize_tier(persona.model_tier)
+
+
+async def _enter_master_tier_context(user_id: str | None):
+    """把当前档位与该档位自定义模型一起打进上下文，供总管与派出的子智能体继承。"""
+    persona = await get_master_persona(user_id)
+    return set_current_tier(normalize_tier(persona.model_tier), persona.tier_models())
 
 
 class MasterChatRequest(BaseModel):
@@ -1795,7 +1802,7 @@ async def master_chat(req: MasterChatRequest, request: Request) -> dict[str, Any
     user_input = _compose_user_input(req)
     memory_query = _memory_recall_query(req)
     try:
-        tier_token = set_current_tier(await _master_tier_for(user_id))
+        tier_token = await _enter_master_tier_context(user_id)
         try:
             master_model, master_fallbacks = await _master_model_plan_for(
                 user_id, req.model
@@ -1895,7 +1902,7 @@ async def master_chat_stream(req: MasterChatRequest, request: Request) -> Stream
 
         async def run() -> None:
             try:
-                tier_token = set_current_tier(await _master_tier_for(user_id))
+                tier_token = await _enter_master_tier_context(user_id)
                 try:
                     stream_master_model, stream_master_fallbacks = await _master_model_plan_for(
                         user_id, req.model
@@ -3113,6 +3120,7 @@ async def master_persona_snapshot(request: Request) -> dict[str, Any]:
             "proactivity": persona.proactivity,
             "preferredName": persona.preferred_name,
             "modelTier": normalize_tier(persona.model_tier),
+            "modelTierModels": persona.tier_models(),
         },
     }
 
@@ -3130,12 +3138,19 @@ async def master_model_route(request: Request) -> dict[str, Any]:
     persona = await get_master_persona(user_id)
     tier = normalize_tier(persona.model_tier)
     env_model = deployment_master_model()
+    tier_models = persona.tier_models()
     return {
         "code": 0,
         "message": "ok",
         "data": {
             "tier": tier,
-            "resolved": resolve_master_model(tier, explicit=None, env_model=env_model),
+            "resolved": resolve_master_model(
+                tier,
+                explicit=None,
+                env_model=env_model,
+                tier_models=tier_models,
+            ),
+            "tierModels": tier_models,
             "candidates": {
                 "strong": _strong_model(),
                 "fast": _fast_model(),

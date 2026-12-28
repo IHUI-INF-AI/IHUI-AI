@@ -8,13 +8,14 @@ import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Copy, FolderOpen, Loader2, Pencil, Plus, Search } from 'lucide-react'
+import { Copy, FolderOpen, Loader2, Pencil, Plus } from 'lucide-react'
 import { Eye } from '@/components/icons/lucide-safe'
 import {
   Button,
   Card,
   CardContent,
   NativeSelect,
+  SearchInput,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { toast } from '@/components/common'
@@ -256,17 +257,14 @@ export function ProjectFilesSection() {
         ) : (
           <>
             <div className="flex flex-wrap items-center gap-2" data-testid="project-files-filters">
-              <div className="relative min-w-[12rem] flex-1">
-                <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-                <input
-                  data-testid="project-files-search"
-                  aria-label={t('searchPlaceholder')}
-                  placeholder={t('searchPlaceholder')}
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  className="h-8 w-full rounded-md border border-line-container bg-background pl-7 pr-2 text-body outline-none focus-visible:ring-1 focus-visible:ring-primary"
-                />
-              </div>
+              <SearchInput
+                data-testid="project-files-search"
+                aria-label={t('searchPlaceholder')}
+                placeholder={t('searchPlaceholder')}
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                wrapperClassName="min-w-[12rem] flex-1"
+              />
               <NativeSelect
                 aria-label={t('filterType')}
                 data-testid="project-files-kind"

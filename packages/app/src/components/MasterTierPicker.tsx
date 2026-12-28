@@ -10,20 +10,28 @@
  * 两端只保留各自取主题与保存后 toast 的薄壳，界面、文案、开合、选中态全部同一份代码。
  * 规格全部取 `@ihui/shared/ui/master-composer-spec`，选项取 `@ihui/shared/master-persona-options`。
  */
-import { useEffect, useRef, useState } from 'react'
-import { Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 import type { ViewStyle } from 'react-native'
-import { Check, ChevronDown, Gauge } from 'lucide-react-native'
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Gauge } from 'lucide-react-native'
 import { rnCssDark, rnCssLight, getRnTokens, rnSpacing } from '@ihui/design-tokens'
 import { AppModal, Tappable } from '@ihui/ui-native'
 import {
+  EMPTY_MASTER_TIER_MODEL_MAP,
   MODEL_TIER_OPTIONS,
   MODEL_TIER_PANEL_HINT,
   modelTierLabel,
+  normalizeMasterTierModelMap,
   normalizeModelTier,
   type MasterModelTier,
+  type MasterTierModelMap,
 } from '@ihui/shared'
 import { MASTER_COMPOSER_SPEC } from '@ihui/shared/ui/master-composer-spec'
+
+export interface MasterTierModelChoice {
+  value: string
+  label: string
+}
 
 interface MasterTierPickerProps {
   value: MasterModelTier | null
@@ -32,6 +40,14 @@ interface MasterTierPickerProps {
   colorScheme?: 'light' | 'dark'
   /** 选择结果始终为选项原值：auto / fast / strong；持久化时由宿主把 auto 映射成 null。 */
   onSelect: (next: MasterModelTier) => void | Promise<unknown>
+  /** 各档位单独指定的模型；null/缺省跟随部署默认。 */
+  tierModels?: MasterTierModelMap | null
+  modelChoices?: ReadonlyArray<MasterTierModelChoice>
+  onSelectTierModel?: (
+    tier: MasterModelTier,
+    model: string | null,
+  ) => void | Promise<unknown>
+  onRequestModels?: () => void
 }
 
 interface AnchorRect {
@@ -49,8 +65,13 @@ export function MasterTierPicker({
   disabled = false,
   colorScheme = 'light',
   onSelect,
+  tierModels,
+  modelChoices = [],
+  onSelectTierModel,
+  onRequestModels,
 }: MasterTierPickerProps) {
   const [open, setOpen] = useState(false)
+  const [pickingTier, setPickingTier] = useState<MasterModelTier | null>(null)
   const [anchor, setAnchor] = useState<AnchorRect | null>(null)
   const [triggerHovered, setTriggerHovered] = useState(false)
   const [triggerFocused, setTriggerFocused] = useState(false)
@@ -61,8 +82,24 @@ export function MasterTierPicker({
   const tk = getRnTokens(colorScheme)
   const tier = normalizeModelTier(value)
   const blocked = disabled || saving
+  const normalizedTierModels = useMemo(
+    () => normalizeMasterTierModelMap(tierModels ?? EMPTY_MASTER_TIER_MODEL_MAP),
+    [tierModels],
+  )
+  const pickingOption = pickingTier
+    ? MODEL_TIER_OPTIONS.find((option) => option.value === pickingTier)
+    : undefined
+  const pickedModel = pickingTier ? normalizedTierModels[pickingTier] : null
 
-  const close = () => setOpen(false)
+  const close = () => {
+    setOpen(false)
+    setPickingTier(null)
+  }
+  const modelLabelOf = (tierKey: MasterModelTier): string => {
+    const selected = normalizedTierModels[tierKey]
+    if (!selected) return '跟随部署默认'
+    return modelChoices.find((choice) => choice.value === selected)?.label ?? selected
+  }
 
   useEffect(() => {
     if (!open) {
@@ -89,6 +126,12 @@ export function MasterTierPicker({
     close()
     if (blocked || next === tier) return
     void onSelect(next)
+  }
+
+  const chooseModel = (model: string | null): void => {
+    if (!pickingTier || blocked) return
+    void onSelectTierModel?.(pickingTier, model)
+    setPickingTier(null)
   }
 
   const vw = viewportWidth || 1024
@@ -178,53 +221,153 @@ export function MasterTierPicker({
             <Text style={[styles.panelHint, { color: palette.masterInkFaint }]}>
               {MODEL_TIER_PANEL_HINT}
             </Text>
-            <View style={styles.optionList}>
-              {MODEL_TIER_OPTIONS.map((option) => {
-                const active = tier === option.value
-                const hovered = hoveredTier === option.value
-                return (
+            {pickingTier ? (
+              <View style={styles.optionList}>
+                <Tappable
+                  onPress={() => setPickingTier(null)}
+                  style={styles.modelBackRow}
+                  accessibilityLabel="返回模型档位"
+                >
+                  <ChevronLeft size={SPEC.trigger.chevron} color={palette.masterInkMuted} />
+                  <Text style={[styles.optionHint, { color: palette.masterInkMuted }]}>
+                    返回模型档位 · 选择{pickingOption?.label ?? ''}模型
+                  </Text>
+                </Tappable>
+                <ScrollView style={styles.modelList} nestedScrollEnabled>
                   <Tappable
-                    key={option.value}
                     role="option"
-                    aria-selected={active}
-                    onPress={() => choose(option.value)}
-                    onHoverIn={() => setHoveredTier(option.value)}
-                    onHoverOut={() =>
-                      setHoveredTier((current) => (current === option.value ? null : current))
-                    }
+                    aria-selected={!pickedModel}
+                    onPress={() => chooseModel(null)}
                     style={[
                       styles.option,
                       {
-                        backgroundColor: hovered
-                          ? palette.masterSoft
-                          : active
-                            ? palette.masterGoldSoft
-                            : palette.masterSurface,
+                        backgroundColor: !pickedModel ? palette.masterGoldSoft : palette.masterSurface,
                         borderWidth: SPEC.option.borderWidth,
-                        borderColor: active ? tk.line.selected : tk.line.divider,
+                        borderColor: !pickedModel ? tk.line.selected : tk.line.divider,
                       },
                     ]}
                   >
                     <View style={styles.optionTitleRow}>
-                      <Text
-                        style={[
-                          styles.optionTitle,
-                          { color: active ? palette.masterInk : palette.masterInkMuted },
-                        ]}
-                      >
-                        {option.label}
+                      <Text style={[styles.optionTitle, { color: palette.masterInk }]}>
+                        跟随部署默认
                       </Text>
-                      {active ? (
+                      {!pickedModel ? (
                         <Check size={SPEC.option.check} color={palette.masterGold} />
                       ) : null}
                     </View>
                     <Text style={[styles.optionHint, { color: palette.masterInkSubtle }]}>
-                      {option.hint}
+                      不单独指定，沿用部署默认模型
                     </Text>
                   </Tappable>
-                )
-              })}
-            </View>
+                  {modelChoices.map((choice) => {
+                    const active = pickedModel === choice.value
+                    return (
+                      <Tappable
+                        key={choice.value}
+                        role="option"
+                        aria-selected={active}
+                        onPress={() => chooseModel(choice.value)}
+                        style={[
+                          styles.option,
+                          {
+                            backgroundColor: active ? palette.masterGoldSoft : palette.masterSurface,
+                            borderWidth: SPEC.option.borderWidth,
+                            borderColor: active ? tk.line.selected : tk.line.divider,
+                          },
+                        ]}
+                      >
+                        <View style={styles.optionTitleRow}>
+                          <Text
+                            numberOfLines={1}
+                            style={[styles.optionTitle, { color: palette.masterInk, flex: 1 }]}
+                          >
+                            {choice.label}
+                          </Text>
+                          {active ? (
+                            <Check size={SPEC.option.check} color={palette.masterGold} />
+                          ) : null}
+                        </View>
+                      </Tappable>
+                    )
+                  })}
+                  {modelChoices.length === 0 ? (
+                    <Text style={[styles.optionHint, { color: palette.masterInkSubtle }]}>
+                      暂无可用模型，请稍后再试
+                    </Text>
+                  ) : null}
+                </ScrollView>
+              </View>
+            ) : (
+              <View style={styles.optionList}>
+                {MODEL_TIER_OPTIONS.map((option) => {
+                  const active = tier === option.value
+                  const hovered = hoveredTier === option.value
+                  return (
+                    <View
+                      key={option.value}
+                      style={[
+                        styles.optionCard,
+                        {
+                          backgroundColor: hovered
+                            ? palette.masterSoft
+                            : active
+                              ? palette.masterGoldSoft
+                              : palette.masterSurface,
+                          borderWidth: SPEC.option.borderWidth,
+                          borderColor: active ? tk.line.selected : tk.line.divider,
+                        },
+                      ]}
+                    >
+                      <Tappable
+                        role="option"
+                        aria-selected={active}
+                        onPress={() => choose(option.value)}
+                        onHoverIn={() => setHoveredTier(option.value)}
+                        onHoverOut={() =>
+                          setHoveredTier((current) => (current === option.value ? null : current))
+                        }
+                        style={styles.option}
+                      >
+                        <View style={styles.optionTitleRow}>
+                          <Text
+                            style={[
+                              styles.optionTitle,
+                              { color: active ? palette.masterInk : palette.masterInkMuted },
+                            ]}
+                          >
+                            {option.label}
+                          </Text>
+                          {active ? (
+                            <Check size={SPEC.option.check} color={palette.masterGold} />
+                          ) : null}
+                        </View>
+                        <Text style={[styles.optionHint, { color: palette.masterInkSubtle }]}>
+                          {option.hint}
+                        </Text>
+                      </Tappable>
+                      {onSelectTierModel ? (
+                        <Tappable
+                          onPress={() => {
+                            setPickingTier(option.value)
+                            onRequestModels?.()
+                          }}
+                          accessibilityLabel={`选择${option.label}模型`}
+                          style={styles.optionModelRow}
+                        >
+                          <Text
+                            numberOfLines={1}
+                            style={[styles.optionHint, { color: palette.masterInkMuted, flex: 1 }]}
+                          >
+                            模型：{modelLabelOf(option.value)}
+                          </Text>
+                          <ChevronRight size={SPEC.trigger.chevron} color={palette.masterInkFaint} />
+                        </Tappable>
+                      ) : null}
+                    </View>
+                  )
+                })}
+              </View>
+            )}
           </View>
         </View>
       </AppModal>
@@ -267,10 +410,31 @@ const styles = StyleSheet.create({
   optionList: {
     gap: SPEC.panel.gap,
   },
+  optionCard: {
+    borderRadius: SPEC.option.radius,
+    overflow: 'hidden',
+  },
   option: {
     paddingHorizontal: SPEC.option.padX,
     paddingVertical: SPEC.option.padY,
     borderRadius: SPEC.option.radius,
+  },
+  optionModelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rnSpacing['2xs'],
+    paddingHorizontal: SPEC.option.padX,
+    paddingBottom: SPEC.option.padY,
+  },
+  modelBackRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rnSpacing['2xs'],
+    paddingHorizontal: SPEC.option.padX,
+    paddingVertical: rnSpacing['2xs'],
+  },
+  modelList: {
+    maxHeight: 280,
   },
   optionTitleRow: {
     flexDirection: 'row',
