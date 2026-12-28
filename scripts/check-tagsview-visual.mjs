@@ -9,18 +9,18 @@
  *
  * 触发背景(真实回退事故):
  * 8-13 提交 85294855d5 用户反馈"pure black/white 太突兀",active 态定稿为
- * outline-2 outline-border(主题灰 2px 外描边);8-17 提交 3c22437562 重构时
+ * outline-2 outline-line-container(主题灰 2px 外描边);8-17 提交 3c22437562 重构时
  * 基于旧版覆盖,回退成 outline-black / dark:outline-white(纯黑/纯白),
  * 用户肉眼察觉"描边怎么变纯白纯黑了"。修复提交 9472c44bca 恢复定稿后,
  * 本守门在每次 commit 时跑,确保定稿不被再次静默回退。
  *
  * 2026-08-18 扩展:用户确认全站统一,其余 5 处选项选中态(agent-pill /
  * workspace-permission-dialog / generation-type-selector / question-dialog /
- * SpecGenerateForm)同步改为 outline-border,本守门新增全站扫描段,
+ * SpecGenerateForm)同步改为 outline-line-container,本守门新增全站扫描段,
  * 任何 .tsx/.ts 代码中再出现 outline-black / dark:outline-white 即拦截。
  *
  * 守门项(TagsView 专项,定稿依据见 TagsView.tsx 注释):
- * 1. active 态 className 必须含 outline-2 + outline-border(同一字符串)
+ * 1. active 态 className 必须含 outline-2 + outline-line-container(同一字符串)
  * 2. 禁止 outline-black(亮色纯黑描边)
  * 3. 禁止 dark:outline-white(暗色纯白描边)
  * 4. pinned 标签必须用 bg-pinned-tag-bg(2026-08-07 定稿 token)
@@ -79,11 +79,11 @@ if (!existsSync(tsxPath)) {
   const src = readFileSync(tsxPath, 'utf8')
   const code = extractQuotedStrings(src).join('\n')
 
-  // active 态必须同时含 outline-2 + outline-border(主题灰 2px 外描边,8-13 定稿)
+  // active 态必须同时含 outline-2 + outline-line-container(主题灰 2px 外描边,8-13 定稿)
   check(
-    'active 态用 outline-2 + outline-border(主题灰)',
-    code.includes('outline-2') && code.includes('outline-border'),
-    '8-13 用户定稿:outline-2 outline-border;被回退成纯黑/纯白会在此拦截',
+    'active 态用 outline-2 + outline-line-container(主题灰)',
+    code.includes('outline-2') && code.includes('outline-line-container'),
+    '8-13 用户定稿:outline-2 outline-line-container;被回退成纯黑/纯白会在此拦截',
   )
 
   // 禁止纯黑/纯白描边(8-13 用户反馈"太突兀"后永久禁用)
@@ -129,8 +129,8 @@ if (!existsSync(testPath)) {
     '9472c44bca 起要求测试必须反向断言禁用纯白,防回退静默通过',
   )
   check(
-    '测试断言 outline-2 + outline-border',
-    testSrc.includes('outline-2') && testSrc.includes('outline-border'),
+    '测试断言 outline-2 + outline-line-container',
+    testSrc.includes('outline-2') && testSrc.includes('outline-line-container'),
     '测试应断言定稿样式存在,与 8-13 定稿保持一致',
   )
 }
@@ -182,8 +182,8 @@ if (existsSync(WEB_ROOT)) {
 if (errors.length > 0) {
   console.error(
     `\n❌ 选中态描边定稿守门失败(${errors.length} 项),提交已阻止。\n` +
-      '   修复方法:恢复主题灰描边定稿(TagsView 用 outline-2 outline-border,' +
-      '其他选中态用 outline-1 outline-border),不要用 outline-black / dark:outline-white。\n' +
+      '   修复方法:恢复主题灰描边定稿(TagsView 用 outline-2 outline-line-container,' +
+      '其他选中态用 outline-1 outline-line-container),不要用 outline-black / dark:outline-white。\n' +
       '   紧急跳过:HUSKY_SKIP_TAGSVIEW_GUARD=1 git commit ...\n',
   )
   process.exit(1)
