@@ -322,6 +322,11 @@ export function UnitOfficialPanel({
     catalog: { availableCount: number; unavailableTitles: string[] }
   } | null>(null)
   const [automationLoading, setAutomationLoading] = React.useState(false)
+  const [monitorSnapshot, setMonitorSnapshot] = React.useState<{
+    lastRunAt: string | null
+    lastStatus: { nextActionLabel: string; sessionOk: boolean } | null
+    events: Array<{ at: string; type: string; message: string }>
+  } | null>(null)
   const [materials, setMaterials] = React.useState<File[]>([])
   const [fileInputKey, setFileInputKey] = React.useState(0)
   const requestId = React.useRef(0)
@@ -332,7 +337,7 @@ export function UnitOfficialPanel({
     setLoading(true)
     setError(null)
     try {
-      const [jobRes, sessionRes, employeeRes, metaRes, catalogRes] = await Promise.all([
+      const [jobRes, sessionRes, employeeRes, metaRes, catalogRes, monitorRes] = await Promise.all([
         api<{ period: string; jobs: JobRow[] }>(
           `${OFFICIAL}/jobs?period=${encodeURIComponent(period)}&scope=unit`,
         ),
@@ -350,12 +355,18 @@ export function UnitOfficialPanel({
             officialTitle: string | null
           }>
         }>(`${OFFICIAL}/unemployment/catalog`).catch(() => null),
+        api<{
+          lastRunAt: string | null
+          lastStatus: { nextActionLabel: string; sessionOk: boolean } | null
+          events: Array<{ at: string; type: string; message: string }>
+        }>(`${OFFICIAL}/unemployment/monitor`).catch(() => null),
       ])
       if (id !== requestId.current) return
       setJobs(jobRes.jobs)
       setSession(sessionRes)
       setEmployees(employeeRes)
       setMeta(metaRes.items)
+      if (monitorRes) setMonitorSnapshot(monitorRes)
       if (catalogRes?.ok && Array.isArray(catalogRes.items)) {
         setBenefitCatalog(
           Object.fromEntries(
@@ -1229,6 +1240,13 @@ export function UnitOfficialPanel({
           {selectedBenefit.hint}
           {selectedBenefitUnavailable ? '（官方个人网厅当前未开放此事项，暂不能在线办理）' : ''}
         </p>
+        {monitorSnapshot?.lastRunAt ? (
+          <p className="mt-1 text-label text-muted-foreground">
+            后台自动巡检：最近 {monitorSnapshot.lastRunAt.replace('T', ' ').slice(0, 16)}；
+            {monitorSnapshot.lastStatus?.nextActionLabel ?? '巡检完成'}
+            {monitorSnapshot.events[0] ? `；最新提醒：${monitorSnapshot.events[0].message}` : ''}
+          </p>
+        ) : null}
         {automationStatus ? (
           <div className="mt-2 rounded-md border border-line-divider p-3 text-label">
             <div className={automationStatus.canApply ? 'text-success' : 'text-foreground'}>

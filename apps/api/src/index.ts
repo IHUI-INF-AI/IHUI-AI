@@ -66,6 +66,10 @@ import {
   stopOfficialSessionKeepaliveScheduler,
 } from './jobs/official-session-keepalive.js'
 import {
+  startUnemploymentMonitorScheduler,
+  stopUnemploymentMonitorScheduler,
+} from './jobs/unemployment-monitor.js'
+import {
   startTaxSessionKeepaliveScheduler,
   stopTaxSessionKeepaliveScheduler,
 } from './jobs/tax-session-keepalive.js'
@@ -420,6 +424,9 @@ function startBackgroundSchedulers(server: Awaited<ReturnType<typeof buildServer
   if (process.env.ENABLE_OFFICIAL_SESSION_KEEPALIVE !== 'false') {
     startOfficialSessionKeepaliveScheduler()
   }
+  if (process.env.ENABLE_UNEMPLOYMENT_MONITOR !== 'false') {
+    startUnemploymentMonitorScheduler()
+  }
 
   // 启动免费额度雷达(每小时第 5 分钟抓厂商官方活动页,ENABLE_FREE_TOKEN_RADAR=false 禁用)
   if (process.env.ENABLE_FREE_TOKEN_RADAR !== 'false') {
@@ -658,6 +665,7 @@ async function start() {
       syncStopPhase('stopSourceProbeScheduler', stopSourceProbeScheduler),
       syncStopPhase('stopOfficialSessionAutosaveScheduler', stopOfficialSessionAutosaveScheduler),
       syncStopPhase('stopOfficialSessionKeepaliveScheduler', stopOfficialSessionKeepaliveScheduler),
+      syncStopPhase('stopUnemploymentMonitorScheduler', stopUnemploymentMonitorScheduler),
       syncStopPhase('stopTaxSessionKeepaliveScheduler', stopTaxSessionKeepaliveScheduler),
       syncStopPhase('stopStoreSessionKeepaliveScheduler', stopStoreSessionKeepaliveScheduler),
       syncStopPhase('stopFreeTokenRadarScheduler', stopFreeTokenRadarScheduler),
