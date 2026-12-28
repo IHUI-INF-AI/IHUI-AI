@@ -16,6 +16,7 @@ import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Brain, Network, SlidersHorizontal } from 'lucide-react'
+import { useWorkspacePortalContainer } from '@ihui/ui-react'
 
 import { useMasterPersona } from '@/hooks/use-master-persona'
 import { MasterMemoryDialog, MasterPersonaDialog } from './master-cockpit-dialogs'
@@ -36,6 +37,8 @@ export function MobileMasterObserveSection({ onNavigate }: { onNavigate: () => v
   const tCockpit = useTranslations('masterCockpit')
   const [memoryOpen, setMemoryOpen] = useState(false)
   const [personaOpen, setPersonaOpen] = useState(false)
+  // 2026-12-28:弹层挂进工作区卡片,不再 portal body 盖住整窗;作用域外回退 body。
+  const workspaceContainer = useWorkspacePortalContainer()
 
   return (
     <>
@@ -83,11 +86,14 @@ export function MobileMasterObserveSection({ onNavigate }: { onNavigate: () => v
       {memoryOpen
         ? createPortal(
             <MasterMemoryDialog open onClose={() => setMemoryOpen(false)} />,
-            document.body,
+            workspaceContainer ?? document.body,
           )
         : null}
       {personaOpen
-        ? createPortal(<PersonaDialogHost onClose={() => setPersonaOpen(false)} />, document.body)
+        ? createPortal(
+            <PersonaDialogHost onClose={() => setPersonaOpen(false)} />,
+            workspaceContainer ?? document.body,
+          )
         : null}
     </>
   )

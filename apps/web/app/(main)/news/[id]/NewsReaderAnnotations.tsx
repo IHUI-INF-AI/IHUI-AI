@@ -17,6 +17,7 @@ import {
   Textarea,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
+import { workspacePortalHost } from '@/lib/workspace-fixed-layer'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { NEWS_READER_BODY_ID, scrollReaderRectIntoView } from './news-reader'
 import {
@@ -136,11 +137,42 @@ export function NewsReaderAnnotations({
     window.setTimeout(() => scrollToAnnotationMark(id), 80)
   }
 
+  // 2026-12-28:批注选区工具条属于工作区内容,portal 进 [data-workspace-card] 并按卡片内坐标定位
+  // (卡内 fixed 包含块=卡片)、层级取 z-overlay(高于页面粘性栏,低于弹窗);卡外回退 body 视口口径。
+  const portalHost = typeof document === 'undefined' ? null : workspacePortalHost()
+  const portalCardRect =
+    portalHost && typeof document !== 'undefined' && portalHost !== document.body
+      ? portalHost.getBoundingClientRect()
+      : null
+  let toolbarStyle: React.CSSProperties | null = null
+  if (selection) {
+    if (portalCardRect) {
+      const width = Math.min(
+        READER_SELECTION_TOOLBAR_WIDTH,
+        Math.max(120, portalCardRect.width - 16),
+      )
+      const left = Math.min(
+        Math.max(8, selection.left - portalCardRect.left),
+        Math.max(8, portalCardRect.width - width - 8),
+      )
+      const top = Math.min(
+        Math.max(8, selection.top - portalCardRect.top),
+        Math.max(8, portalCardRect.height - 52),
+      )
+      toolbarStyle = { top, left, width }
+    } else if (typeof window !== 'undefined') {
+      const width = Math.min(READER_SELECTION_TOOLBAR_WIDTH, Math.max(120, window.innerWidth - 16))
+      const left = Math.min(Math.max(8, selection.left), Math.max(8, window.innerWidth - width - 8))
+      const top = Math.min(Math.max(8, selection.top), Math.max(8, window.innerHeight - 52))
+      toolbarStyle = { top, left, width }
+    }
+  }
+
   return (
     <>
       <style>{ANNOTATION_STYLE}</style>
 
-      {typeof document !== 'undefined' &&
+      {portalHost &&
         createPortal(
           <>
             {selection && (
@@ -148,12 +180,8 @@ export function NewsReaderAnnotations({
                 data-news-annotation-toolbar
                 role="toolbar"
                 aria-label="批注选区工具"
-                className="fixed z-[90] flex items-center gap-0.5 rounded-lg border border-line-container bg-card p-1.5 text-foreground shadow-elevation-sm"
-                style={{
-                  top: selection.top,
-                  left: selection.left,
-                  width: READER_SELECTION_TOOLBAR_WIDTH,
-                }}
+                className="fixed z-overlay flex items-center gap-0.5 rounded-lg border border-line-container bg-card p-1.5 text-foreground shadow-elevation-sm"
+                style={toolbarStyle ?? undefined}
                 onMouseDown={(event) => event.preventDefault()}
               >
                 {READER_NOTE_COLORS.map((item) => (
@@ -211,7 +239,7 @@ export function NewsReaderAnnotations({
               </div>
             )}
           </>,
-          document.body,
+          portalHost,
         )}
 
       <Dialog open={panelOpen} onOpenChange={setPanelOpen}>

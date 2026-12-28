@@ -132,8 +132,16 @@ export function PortalPanel({
         top: coords.top,
         left: coords.left,
         maxHeight: coords.maxHeight,
+        maxWidth: coords.maxWidth,
+        // 弹窗打开时 body 会被锁定为 pointer-events:none;浮层挂在 body 下必须显式恢复可点。
+        pointerEvents: 'auto',
       }
-    : { ...PORTAL_PANEL_POSITION_STYLE, top: -9999, left: -9999 }
+    : {
+        ...PORTAL_PANEL_POSITION_STYLE,
+        top: -9999,
+        left: -9999,
+        pointerEvents: 'auto',
+      }
 
   return createPortal(
     <div

@@ -29,6 +29,7 @@ import { useTranslations } from 'next-intl'
 import { createPortal } from 'react-dom'
 import { useCopyFeedback } from '@/hooks/use-copy-feedback'
 import { clientToBrowserDeviceCoords } from '@/lib/browser-canvas-coords'
+import { clampWorkspaceFixedPos } from '@/lib/workspace-fixed-layer'
 import { ArrowLeft, ArrowRight, RotateCw, Copy, MousePointerClick, PictureInPicture2 } from 'lucide-react'
 
 import { AnnotationStylePanel, type PickedVisualElement } from './annotation-style-panel'
@@ -771,6 +772,22 @@ export function CdpBrowserView({
     })
   }, [currentUrl, pipInPanel, pipLabels, sessionId])
 
+  // 右键菜单:停靠在工作区卡片内时 portal 进卡片,坐标转成卡内坐标并 clamp 到卡片
+  // (卡内 fixed 包含块=卡片);全屏/悬浮面板在卡片外,回退 body + 视口 clamp。
+  const ctxMenuCard =
+    ctxMenu && typeof document !== 'undefined'
+      ? (containerRef.current?.closest('[data-workspace-card]') as HTMLElement | null)
+      : null
+  const ctxMenuHeight = menuItems.length * 30 + 16
+  const ctxMenuStyle = ctxMenu
+    ? ctxMenuCard
+      ? clampWorkspaceFixedPos(ctxMenu.x, ctxMenu.y, 188, ctxMenuHeight)
+      : {
+          left: Math.min(ctxMenu.x, window.innerWidth - 188),
+          top: Math.min(ctxMenu.y, window.innerHeight - ctxMenuHeight),
+        }
+    : undefined
+
   return (
     <div ref={containerRef} className="relative h-full w-full overflow-hidden bg-background">
       <canvas
@@ -929,10 +946,7 @@ export function CdpBrowserView({
             role="menu"
             tabIndex={-1}
             className="fixed z-popover min-w-[180px] rounded-md border border-line-container-strong bg-popover p-1 shadow-elevation-md animate-in fade-in-0 zoom-in-95 duration-(--duration-unified) ease-unified focus:outline-none"
-            style={{
-              left: Math.min(ctxMenu.x, window.innerWidth - 188),
-              top: Math.min(ctxMenu.y, window.innerHeight - menuItems.length * 30 - 16),
-            }}
+            style={ctxMenuStyle}
             onMouseDown={(e) => e.stopPropagation()}
           >
             {menuItems.map((item) => {
@@ -952,7 +966,7 @@ export function CdpBrowserView({
               )
             })}
           </div>,
-          document.body,
+          ctxMenuCard ?? document.body,
         )}
     </div>
   )

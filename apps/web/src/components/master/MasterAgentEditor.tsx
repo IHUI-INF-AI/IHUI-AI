@@ -26,7 +26,7 @@ import { useAgentEditorModel } from './master-agent-editor-model'
 import { AgentEditorRollbackDialog } from './master-agent-editor-rollback-dialog'
 import { AgentEditorVersions } from './master-agent-editor-versions'
 import { unifiedRowLabel } from './created-agents-unified-label'
-import { Loading, Button } from '@ihui/ui-react'
+import { Loading, Button, useWorkspacePortalContainer } from '@ihui/ui-react'
 import { useMasterOverlayTrap } from './use-master-overlay-trap'
 import { MasterButton } from '@/components/master/master-button'
 import { MasterInlineNotice } from './master-inline-notice'
@@ -50,6 +50,9 @@ export function MasterAgentEditor({
   onSaved,
 }: MasterAgentEditorProps) {
   const t = useTranslations('agentEditor')
+  // 2026-12-28:工作区作用域内(从工作区页面打开)抽屉进工作区卡片,遮罩/位移只在卡内,不再盖住整窗;
+  // 作用域外(如全局壳/AI 面板)仍回退 body 保持整窗模态。
+  const workspaceContainer = useWorkspacePortalContainer()
   const src = useAgentEditorModel(definitionId, knownTools, knownSkills)
   const { rollback, save } = createAgentEditorActions(src, { onClose, onSaved }, t)
   const { detail, error, loading, reloadDetail, saving, setTab, tab } = src
@@ -227,6 +230,8 @@ export function MasterAgentEditor({
       </section>
     </div>
   )
-  return typeof document === 'undefined' ? drawer : createPortal(drawer, document.body)
+  return typeof document === 'undefined'
+    ? drawer
+    : createPortal(drawer, workspaceContainer ?? document.body)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

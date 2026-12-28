@@ -700,7 +700,8 @@ function AutoTooltipLayer() {
     left: number
     side: 'top' | 'bottom'
     ready: boolean
-  }>({ top: 0, left: 0, side: 'top', ready: false })
+    maxWidth: number | null
+  }>({ top: 0, left: 0, side: 'top', ready: false, maxWidth: null })
   const layerRef = React.useRef<HTMLDivElement | null>(null)
   const openRef = React.useRef(false)
   const tipRef = React.useRef<AutoTooltipCandidate | null>(null)
@@ -757,7 +758,7 @@ function AutoTooltipLayer() {
       describedRef.current = { el: next.anchor, previous }
       tipRef.current = next
       openRef.current = true
-      setPosition({ top: 0, left: 0, side: 'top', ready: false })
+      setPosition({ top: 0, left: 0, side: 'top', ready: false, maxWidth: null })
       setTip(next)
       setOpen(true)
     },
@@ -887,26 +888,48 @@ function AutoTooltipLayer() {
     const element = layerRef.current
     if (!element) return
     const anchorRect = tip.anchor.getBoundingClientRect()
-    const bubbleRect = element.getBoundingClientRect()
     const viewportWidth = window.innerWidth || document.documentElement.clientWidth
     const viewportHeight = window.innerHeight || document.documentElement.clientHeight
     const padding = FLOATING_VIEWPORT_PADDING_PX
     const gap = TOOLTIP_GAP_PX
+    // 2026-12-28:锚点在工作区卡片内时,自动提示气泡的翻转/左右与上下边界都以卡片为准,
+    // 否则靠近卡片左右缘触发的原生 title 提示仍按整窗居中,会探出工作区盖住 AI 面板/边缘。
+    const cardEl =
+      typeof tip.anchor.closest === 'function'
+        ? (tip.anchor.closest('[data-workspace-card]') as HTMLElement | null)
+        : null
+    const cardRect = cardEl ? cardEl.getBoundingClientRect() : null
+    const useCardBounds = Boolean(cardRect && cardRect.width > 0 && cardRect.height > 0)
+    const maxWidth = useCardBounds
+      ? Math.max(120, Math.floor((cardRect as DOMRect).width - padding * 2))
+      : null
+    if (maxWidth !== null) element.style.maxWidth = `${maxWidth}px`
+    else element.style.removeProperty('max-width')
+    const bubbleRect = element.getBoundingClientRect()
+    const boundLeft = useCardBounds ? (cardRect as DOMRect).left + padding : padding
+    const boundRight = useCardBounds
+      ? (cardRect as DOMRect).right - padding
+      : viewportWidth - padding
+    const boundTop = useCardBounds ? (cardRect as DOMRect).top + padding : padding
+    const boundBottom = useCardBounds
+      ? (cardRect as DOMRect).bottom - padding
+      : viewportHeight - padding
     let side: 'top' | 'bottom' = 'top'
     let top = anchorRect.top - bubbleRect.height - gap
-    if (top < padding) {
+    if (top < boundTop) {
       side = 'bottom'
       top = anchorRect.bottom + gap
     }
-    if (side === 'bottom' && top + bubbleRect.height > viewportHeight - padding) {
-      top = Math.max(padding, viewportHeight - padding - bubbleRect.height)
+    if (side === 'bottom' && top + bubbleRect.height > boundBottom) {
+      top = Math.max(boundTop, boundBottom - bubbleRect.height)
     }
-    const maxLeft = Math.max(padding, viewportWidth - padding - bubbleRect.width)
+    top = Math.min(Math.max(top, boundTop), Math.max(boundTop, boundBottom - bubbleRect.height))
+    const maxLeft = Math.max(boundLeft, boundRight - bubbleRect.width)
     const left = Math.min(
-      Math.max(anchorRect.left + anchorRect.width / 2 - bubbleRect.width / 2, padding),
+      Math.max(anchorRect.left + anchorRect.width / 2 - bubbleRect.width / 2, boundLeft),
       maxLeft,
     )
-    setPosition({ top, left, side, ready: true })
+    setPosition({ top, left, side, ready: true, maxWidth })
   }, [tip, open])
 
   if (!tip) return null
@@ -928,6 +951,7 @@ function AutoTooltipLayer() {
       style={{
         top: position.top,
         left: position.left,
+        maxWidth: position.maxWidth ?? undefined,
         visibility: position.ready ? 'visible' : 'hidden',
       }}
     >

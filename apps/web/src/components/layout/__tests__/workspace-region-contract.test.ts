@@ -396,10 +396,62 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
       join(REPO_ROOT, 'apps', 'web', 'src', 'hooks', 'use-portal-panel-position.ts'),
       'utf8',
     )
+    const PANEL_COORDS = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'lib', 'portal-panel-position.ts'),
+      'utf8',
+    )
     expect(PORTAL_PANEL).toContain('useWorkspacePortalContainer()')
     expect(PORTAL_PANEL).toContain('boundary: workspaceBoundary')
     expect(PANEL_POSITION).toContain('boundary')
     expect(PANEL_POSITION).toContain('getBoundingClientRect()')
+    // 固定宽面板在窄卡/窄窗下不得超出边界:坐标返回值带 maxWidth,面板根样式消费
+    expect(PANEL_COORDS).toContain('maxWidth: maxPanelW')
+    expect(PORTAL_PANEL).toContain('maxWidth: coords.maxWidth')
+  })
+
+  it('㉑ 工作区其余自建 portal 浮层(批注工具条/大师编辑抽屉/幻灯片放映/交易大屏/内置浏览器右键菜单/移动端总管弹层)必须收进工作区卡片或按卡片边界约束', () => {
+    const WEB = join(REPO_ROOT, 'apps', 'web')
+    const UI_REACT = join(REPO_ROOT, 'packages', 'ui-react', 'src')
+    const readWeb = (rel: string) => readFileSync(join(WEB, rel), 'utf8')
+
+    // 共享自动提示层(原生 title 兜底):锚点在卡片内时按卡片矩形翻转/clamp 并限宽
+    const AUTO_TOOLTIP = readFileSync(join(UI_REACT, 'components', 'tooltip.tsx'), 'utf8')
+    expect(AUTO_TOOLTIP).toContain("closest('[data-workspace-card]')")
+    expect(AUTO_TOOLTIP).toContain('maxWidth: position.maxWidth')
+
+    // 工作区页面自建 portal:一律进工作区卡片/作用域容器,禁止再直接 portal 到 document.body
+    const MASTER_EDITOR = readWeb('src/components/master/MasterAgentEditor.tsx')
+    expect(MASTER_EDITOR).toContain('useWorkspacePortalContainer()')
+    expect(MASTER_EDITOR).toContain('workspaceContainer ?? document.body')
+
+    const MOBILE_MASTER = readWeb('src/components/master/mobile-master-observe-section.tsx')
+    expect(MOBILE_MASTER).toContain('useWorkspacePortalContainer()')
+    expect(
+      MOBILE_MASTER.match(/workspaceContainer \?\? document\.body/g)?.length ?? 0,
+    ).toBeGreaterThanOrEqual(2)
+
+    const PPTX = readWeb('src/components/media/pptx-visual.tsx')
+    expect(PPTX).toContain('useWorkspacePortalContainer()')
+    expect(PPTX).toContain('workspaceContainer ?? document.body')
+
+    const BIG_SCREEN = readWeb('src/features/assets/views/paper-trading/big-screen.tsx')
+    expect(BIG_SCREEN).toContain('useWorkspacePortalContainer()')
+    expect(BIG_SCREEN).toContain('workspaceContainer ?? document.body')
+
+    // 资讯批注选区工具条:portal 进工作区卡片、卡内坐标定位、层级走 z-overlay
+    const NEWS_ANNOTATIONS = readFileSync(
+      join(WEB, 'app', '(main)', 'news', '[id]', 'NewsReaderAnnotations.tsx'),
+      'utf8',
+    )
+    expect(NEWS_ANNOTATIONS).toContain('workspacePortalHost()')
+    expect(NEWS_ANNOTATIONS).toContain('portalHost,')
+    expect(NEWS_ANNOTATIONS).toContain('fixed z-overlay')
+
+    // 内置浏览器右键菜单:停靠档 portal 进卡片并用共享 clamp 助手,全屏/悬浮档保留 body 视口 clamp
+    const CDP = readWeb('src/components/work-panel/cdp-browser-view.tsx')
+    expect(CDP).toContain('clampWorkspaceFixedPos(')
+    expect(CDP).toContain("closest('[data-workspace-card]')")
+    expect(CDP).toContain('ctxMenuCard ?? document.body')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

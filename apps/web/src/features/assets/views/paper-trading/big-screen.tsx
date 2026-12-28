@@ -44,7 +44,7 @@ import {
   type PaperSchedulerRuntime,
   type PaperUsdCnyRate,
 } from './types'
-import { Button } from '@ihui/ui-react'
+import { Button, useWorkspacePortalContainer } from '@ihui/ui-react'
 
 interface QuantBigScreenProps {
   account: PaperAccount
@@ -177,6 +177,8 @@ export function QuantBigScreen({
   onToggleExpanded,
 }: QuantBigScreenProps) {
   const metrics = analytics?.metrics ?? fallbackMetrics(account, orders)
+  // 2026-12-28:大屏展开态属工作区页面内容:工作区内挂进卡片铺满卡片,不再整窗漂出盖住 AI 面板/标签栏。
+  const workspaceContainer = useWorkspacePortalContainer()
   const curve = analytics?.equityCurve?.length
     ? analytics.equityCurve
     : buildFallbackCurve(account, runs)
@@ -775,7 +777,9 @@ export function QuantBigScreen({
         {body}
       </div>
     )
-    return typeof document !== 'undefined' ? createPortal(overlay, document.body) : null
+    return typeof document !== 'undefined'
+      ? createPortal(overlay, workspaceContainer ?? document.body)
+      : null
   }
 
   return (

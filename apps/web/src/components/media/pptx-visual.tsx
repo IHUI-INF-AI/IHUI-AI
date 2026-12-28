@@ -21,7 +21,7 @@ import {
 } from '@/lib/document-annotations'
 import { AnnotationAnchorCapture } from '@/components/chat/annotation-anchor'
 import { toast } from '@/components/common'
-import { Loading, Button, TapTarget } from '@ihui/ui-react'
+import { Loading, Button, TapTarget, useWorkspacePortalContainer } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import {
@@ -958,6 +958,8 @@ export function PptxPreview({
 }) {
   const t = useTranslations('chat')
   const tv = useTranslations('documentViewer')
+  // 2026-12-28:工作区内放映时挂进工作区卡片(卡内 fixed 铺满卡片),不再盖住 AI 面板/标签栏/整窗。
+  const workspaceContainer = useWorkspacePortalContainer()
   const [deck, setDeck] = React.useState<PptxVisualDeck | null>(null)
   const [failed, setFailed] = React.useState(false)
   const [aiReviewSlide, setAiReviewSlide] = React.useState<number | null>(null)
@@ -1519,7 +1521,7 @@ export function PptxPreview({
                 </Button>
               </div>
             </div>,
-            document.body,
+            workspaceContainer ?? document.body,
           )
         : null}
     </div>
