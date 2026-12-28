@@ -100,6 +100,8 @@ interface CreateShareInput {
   sharedWith?: string
   permissions?: 'view' | 'edit'
   expiresAt?: Date
+  /** 访问密码哈希（salt:sha256hex）；不传表示无需密码。 */
+  passwordHash?: string
 }
 
 /**
@@ -115,6 +117,7 @@ export async function createShare(input: CreateShareInput): Promise<FileShare> {
       shareToken: randomUUID(),
       permissions: input.permissions ?? 'view',
       expiresAt: input.expiresAt,
+      passwordHash: input.passwordHash,
     })
     .returning()
   const row = rows[0]

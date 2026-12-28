@@ -122,6 +122,41 @@ vi.mock('../src/db/index.js', () => {
   }
 })
 
+vi.mock('postgres', () => ({
+  default: () => ({
+    options: { parsers: {}, serializers: {} },
+    reserve: async () => {
+      const statements: Array<{ sql: string; params: unknown[] }> = []
+      const lease: {
+        options: { parsers: Record<string, unknown>; serializers: Record<string, unknown> }
+        statements: typeof statements
+        released: boolean
+        unsafe: (sqlText: string, params?: unknown[]) => Promise<unknown[]>
+        release: () => void
+      } = {
+        options: { parsers: {}, serializers: {} },
+        statements,
+        released: false,
+        unsafe(sqlText: string, params: unknown[] = []): Promise<unknown[]> {
+          statements.push({ sql: sqlText, params })
+          contextCapture.queries.push({ sql: sqlText, params })
+          const rows: unknown[] = []
+          const promise = Promise.resolve(rows) as Promise<unknown[]> & {
+            values: () => Promise<unknown[]>
+          }
+          promise.values = (): Promise<unknown[]> => Promise.resolve(rows)
+          return promise
+        },
+        release(): void {
+          lease.released = true
+        },
+      }
+      contextCapture.leases.push(lease)
+      return lease
+    },
+  }),
+}))
+
 // ----------------------------------------------------------------------------
 // 被测模块
 // ----------------------------------------------------------------------------
@@ -759,6 +794,7 @@ describe('O4-7 请求链集成(Fastify)', () => {
     })
     await app.register(principalPlugin)
     await app.register(rlsContextPlugin)
+    await app.after()
 
     app.get('/v1/whoami', { preHandler: [authAsMachine(scopedReadCap)] }, (request) => ({
       principal: request.principal,
