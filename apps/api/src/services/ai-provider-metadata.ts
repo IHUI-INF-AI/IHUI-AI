@@ -15,7 +15,7 @@ export type ProviderRuntimeMode = 'account_pool' | 'local_bridge' | 'http' | 'mo
 const LOCAL_BRIDGE_PROVIDERS = new Set(['qoder'])
 const MOCK_PROVIDERS = new Set(['custom', 'mock'])
 
-const DISPLAY_NAMES: Record<string, string> = {
+export const DISPLAY_NAMES: Record<string, string> = {
   qoder: 'Qoder',
   trae: 'Trae',
   workbuddy: 'WorkBuddy',

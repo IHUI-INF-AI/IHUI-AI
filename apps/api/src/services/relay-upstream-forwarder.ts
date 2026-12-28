@@ -1838,6 +1838,7 @@ export interface PipedStreamStats {
   envelopeError: EnvelopeError | null;
   /** 已向客户端写出的帧数(含 SSE 注释帧之外的每一帧);0 = 一个字节都没写,重开是安全的 */
   writtenFrames: number;
+  tierServed?: string | null;
 }
 
 interface PipeStreamOptions {

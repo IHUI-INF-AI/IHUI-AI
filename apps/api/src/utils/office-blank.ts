@@ -189,7 +189,7 @@ async function buildProjectTrackerXlsx(): Promise<Buffer> {
     const row = sheet.addRow(values)
     row.getCell(6).numFmt = '0%'
   }
-  sheet.dataValidations.add('E2:E6', {
+  (sheet as unknown as { dataValidations: { add(range: string, options: unknown): void } }).dataValidations.add('E2:E6', {
     type: 'list',
     allowBlank: true,
     formulae: ['"未开始,进行中,已完成,已延期"'],

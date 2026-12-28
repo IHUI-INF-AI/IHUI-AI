@@ -346,7 +346,7 @@ export async function runAccountMiddleware(
     if (!plugin?.onAccount) continue
     const name = pluginName(plugin, i)
     const snapshot = cloneJson(current)
-    const wasSkip = skip
+    const wasSkip: boolean = skip
     try {
       const accountClone = cloneJson(current)
       const ctx = magpieCtx({

@@ -264,8 +264,8 @@ export async function installPluginFromSpec(
   }
   const result = normalized.startsWith('github:')
     ? await installFromGithub(
-        normalized.slice('github:'.length).split('/')[0],
-        normalized.slice('github:'.length).split('/')[1],
+        normalized.slice('github:'.length).split('/')[0]!,
+        normalized.slice('github:'.length).split('/')[1]!,
         opts,
       )
     : await installFromNpm(normalized.slice('npm:'.length), opts)
@@ -396,7 +396,7 @@ export async function uninstallPlugin(
       const pkgRel = parts[1]?.startsWith('@') ? parts.slice(1, 3).join('/') : parts[1]
       if (pkgRel) matched.add(path.join(resolvedDir, 'node_modules', ...pkgRel.split('/')))
     } else if (rel.includes('/')) {
-      matched.add(path.join(resolvedDir, rel.split('/')[0]))
+      matched.add(path.join(resolvedDir, rel.split('/')[0]!))
     } else {
       matched.add(abs)
     }

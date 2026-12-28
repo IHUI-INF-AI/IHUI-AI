@@ -186,7 +186,7 @@ interface RelayAccountReauthInput {
   lastError?: string | null
 }
 
-interface RelayAccountReauthResult {
+export interface RelayAccountReauthResult {
   needsReauth: boolean
   reason: RelayAccountReauthReason | null
   /** 全部命中,主原因在第一位;用于审计,不参与计数 */

@@ -28,7 +28,6 @@ import {
 } from './hrss-personal-case-history.js'
 import {
   fetchHrssUnemploymentCatalog,
-  type HrssUnemploymentCatalogResult,
 } from './hrss-unemployment-catalog.js'
 
 export type HrssUnemploymentNextAction =
@@ -245,7 +244,7 @@ export async function runHrssUnemploymentAutomationStatus(): Promise<HrssUnemplo
       eligible: precheck.eligible,
       code: precheck.code,
       message: precheck.message,
-      subjectName: 'subjectName' in precheck ? precheck.subjectName : null,
+      subjectName: 'subjectName' in precheck ? (precheck.subjectName ?? undefined) : undefined,
     },
     records: recordsSummary,
     progress: progressSummary,

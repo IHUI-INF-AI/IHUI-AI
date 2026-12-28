@@ -172,7 +172,7 @@ describe('runRequestMiddleware', () => {
     const plugins: RelayMiddlewarePlugin[] = [
       {
         name: 'system-prompt',
-        onRequest(ctx) {
+        onRequest(ctx: any) {
           const messages = ctx.body['messages'] as Array<Record<string, unknown>>
           messages.unshift({ role: 'system', content: '你是 IHUI 助手' })
         },
@@ -196,14 +196,14 @@ describe('runRequestMiddleware', () => {
     const plugins: RelayMiddlewarePlugin[] = [
       {
         name: 'broken',
-        onRequest(ctx) {
+        onRequest(ctx: any) {
           ctx.body['dirty'] = true
           throw new Error('boom')
         },
       },
       {
         name: 'ok',
-        onRequest(ctx) {
+        onRequest(ctx: any) {
           ctx.body['ok'] = true
         },
       },
@@ -224,7 +224,7 @@ describe('runRequestMiddleware', () => {
       },
       {
         name: 'bad-messages',
-        onRequest(ctx) {
+        onRequest(ctx: any) {
           ctx.body['messages'] = 'not-array'
         },
       },
@@ -242,7 +242,7 @@ describe('runRequestMiddleware', () => {
     const plugins: RelayMiddlewarePlugin[] = [
       {
         name: 'stream-flip',
-        onRequest(ctx) {
+        onRequest(ctx: any) {
           ctx.body['stream'] = !ctx.body['stream']
         },
       },
@@ -261,7 +261,7 @@ describe('runRequestMiddleware', () => {
     const plugins: RelayMiddlewarePlugin[] = [
       {
         name: 'mut',
-        onRequest(ctx) {
+        onRequest(ctx: any) {
           ctx.body['extra'] = 1
         },
       },
@@ -277,7 +277,7 @@ describe('runResponseMiddleware', () => {
     const plugins: RelayMiddlewarePlugin[] = [
       {
         name: 'footer',
-        onResponse(ctx) {
+        onResponse(ctx: any) {
           const json = ctx.json as Record<string, unknown>
           const choices = json['choices'] as Array<Record<string, unknown>>
           const first = choices[0]
@@ -382,7 +382,7 @@ describe('Magpie 兼容签名与 onProvider / onAccount 钩子', () => {
     const plugins: RelayMiddlewarePlugin[] = [
       {
         name: 'provider-tag',
-        onProvider(body, ctx) {
+        onProvider(body, ctx: any) {
           const provider = ctx['provider'] as Record<string, unknown>
           expect(provider['id']).toBe('openai')
           expect(provider['origin']).toBe('https://api.openai.test')
@@ -455,7 +455,7 @@ describe('Magpie 兼容签名与 onProvider / onAccount 钩子', () => {
         [
           {
             name: 'reject-provider',
-            onProvider(body, ctx) {
+            onProvider(_body, ctx: any) {
               const reject = ctx['reject'] as (status: number, message: string) => never
               reject(429, 'slow down')
             },

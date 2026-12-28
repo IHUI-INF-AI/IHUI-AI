@@ -8,7 +8,6 @@ import {
 } from './hrss-server-client.js'
 import {
   loadLatestPersonalHrssPayload,
-  type OfficialSessionPayload,
 } from './official-session-vault.js'
 
 export interface HrssPersonalCaseSummary {

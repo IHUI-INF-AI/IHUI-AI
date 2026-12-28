@@ -135,7 +135,7 @@ function parseFeedFile(file: string): { name: string; format: NewsFeedFormat } |
     (item) => FORMAT_META[item].extension === extension,
   )
   if (!format) return null
-  return { name: match[1], format }
+  return { name: match[1]!, format }
 }
 
 export function parseNewsFeedFile(
@@ -167,7 +167,7 @@ export function parseNewsFeedChannelFile(
     (item) => FORMAT_META[item].extension === extension,
   )
   if (!format) return null
-  return { channelId: match[1], format, fullContent: Boolean(match[2]) }
+  return { channelId: match[1]!, format, fullContent: Boolean(match[2]) }
 }
 
 export function parseNewsFeedsOpmlFormat(

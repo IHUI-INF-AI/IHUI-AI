@@ -1110,7 +1110,7 @@ const eduCanteenRoutes: FastifyPluginAsync = async (server) => {
         'aiConfidence',
         'notes',
       ]
-      const lines = [header.map(escapeCsvCell).join(',')]
+      const lines = [header.map((v) => escapeCsvCell(v)).join(',')]
       for (const row of rows) {
         lines.push(fields.map((f) => escapeCsvCell(row[f])).join(','))
       }

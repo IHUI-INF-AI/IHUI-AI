@@ -681,7 +681,7 @@ export async function v1MagpieRemoteRoutes(server: FastifyInstance): Promise<voi
         } catch {}
       }
       for (const change of initial.events) writeChange(change)
-      if (!once && initial.cursor > lastCursor) lastCursor = initial.cursor
+      if (!once && (initial.cursor ?? lastCursor) > lastCursor) lastCursor = initial.cursor ?? lastCursor
       if (once) {
         reply.raw.end()
         return reply

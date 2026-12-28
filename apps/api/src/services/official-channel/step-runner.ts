@@ -766,7 +766,7 @@ async function uploadByFileChooser(
     return 'NOT_UPLOADED'
   } finally {
     if (off) (off as unknown as () => void)()
-    await session.send('Page.setInterceptFileChooserDialog', { enabled: false }).catch(() => undefined)
+    await (session.send as unknown as (method: string, params?: unknown) => Promise<void>)('Page.setInterceptFileChooserDialog', { enabled: false }).catch(() => undefined)
   }
 }
 

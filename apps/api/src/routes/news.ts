@@ -808,9 +808,9 @@ async function loadHotTopicsData(limit = 10) {
   const rowByStory = new Map<string, HotTopicBase>()
   for (const row of rows) {
     const id = String(row.storyPublicId ?? '').trim()
-    if (id) rowByStory.set(id, row)
+    if (id) rowByStory.set(id, row as unknown as HotTopicBase)
   }
-  let baseRows: HotTopicBase[] = rows
+  let baseRows: HotTopicBase[] = rows as unknown as HotTopicBase[]
   if (snapshot && snapshot.entries.length > 0) {
     const fromSnapshot: HotTopicBase[] = []
     for (let i = 0; i < snapshot.entries.length && fromSnapshot.length < safeLimit; i += 1) {
@@ -842,7 +842,7 @@ async function loadHotTopicsData(limit = 10) {
         if (fromSnapshot.length >= safeLimit) break
         const id = String(row.storyPublicId ?? '').trim()
         if (!id || fromSnapshot.some((item) => item.storyPublicId === id)) continue
-        fromSnapshot.push(row)
+        fromSnapshot.push(row as unknown as HotTopicBase)
       }
     }
     if (fromSnapshot.length > 0) baseRows = fromSnapshot
