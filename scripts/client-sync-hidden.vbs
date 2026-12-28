@@ -4,4 +4,4 @@
 Option Explicit
 Dim shell
 Set shell = CreateObject("WScript.Shell")
-shell.Run """C:\Program Files\nodejs\node.exe"" ""C:\IHUI-AI\scripts\relay-account-local-session-sync.mjs"" --log", 0, False
+shell.Run """C:\Program Files\nodejs\node.exe"" ""C:\DevEnv\ihui-prod\scripts\relay-account-local-session-sync.mjs"" --log", 0, False
