@@ -97,8 +97,8 @@ export function InstallGuideContent({
       <div className="grid gap-3 md:grid-cols-2">
         {lines.map((line, index) => {
           const match = line.match(/^([^:：]{1,30})[:：]\s*(.*)$/s)
-          const heading = match ? match[1] : index === 0 ? 'Windows' : 'macOS'
-          const desc = match ? match[2] : line
+          const heading = match?.[1] ?? (index === 0 ? 'Windows' : 'macOS')
+          const desc = match?.[2] ?? line
           const isWindows = /windows/i.test(heading)
           const Icon = isWindows ? Monitor : AppleIcon
           return (
