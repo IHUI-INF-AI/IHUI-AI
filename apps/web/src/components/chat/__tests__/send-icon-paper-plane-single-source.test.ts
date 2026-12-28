@@ -68,14 +68,15 @@ describe('AI 发送键纸飞机图标跨端统一锁', () => {
     }
   })
 
-  it('发送键图标动效只绕中心缩放/旋转，不得向右上偏移出按钮中心(Web + RN 同口径)', () => {
+  it('发送键悬停为反色亮起 + 原地预备，所有状态只绕中心缩放/旋转、绝不偏移(Web + RN)', () => {
     const css = readWeb('app/globals.css')
-    const start = css.indexOf('@keyframes ihui-send-plane-ready')
+    const start = css.indexOf('@keyframes ihui-send-plane-hover')
     const end = css.indexOf('@keyframes ihui-send-ring')
     expect(start).toBeGreaterThan(-1)
     expect(end).toBeGreaterThan(start)
     const planeKeyframes = css.slice(start, end)
     expect(planeKeyframes).not.toMatch(/translate(?:X|Y|3d)?\(/)
+    expect(planeKeyframes).toContain('@keyframes ihui-send-plane-hover')
     expect(planeKeyframes).toContain('@keyframes ihui-send-plane-ready')
     expect(planeKeyframes).toContain('@keyframes ihui-send-plane-launch')
 
@@ -85,8 +86,23 @@ describe('AI 发送键纸飞机图标跨端统一锁', () => {
     expect(actionEnd).toBeGreaterThan(actionStart)
     const actionCss = css.slice(actionStart, actionEnd)
     expect(actionCss).not.toMatch(/translate(?:X|Y|3d)?\(/)
-    expect(actionCss).toContain('scale(1.05)')
-    expect(actionCss).toContain('rotate(-6deg)')
+    expect(actionCss).toContain('scale(1.12)')
+    expect(actionCss).toContain('rotate(-10deg)')
+    expect(actionCss).toContain('background-color: var(--color-cta-foreground)')
+    expect(actionCss).toContain('color: var(--color-cta)')
+    expect(actionCss).toContain('inset 0 0 0 1px var(--color-cta)')
+    expect(actionCss).toContain('ihui-send-plane-hover')
+    expect(actionCss).toContain('scale(0.88)')
+    expect(actionCss).toContain(':not(:disabled):hover')
+
+    const reduceCss = css.slice(
+      css.lastIndexOf(
+        '@media (prefers-reduced-motion: reduce)',
+        css.indexOf('/* 平板/小笔记本档自动收起 AI 侧面板'),
+      ),
+    )
+    expect(reduceCss).toContain('.ihui-send-action:not(:disabled):hover .lucide-send')
+    expect(reduceCss).toContain('animation: none !important')
 
     const hook = readRepo('packages/ui-native/src/use-send-plane-motion.ts')
     expect(hook).not.toMatch(/translate[XY]/)
