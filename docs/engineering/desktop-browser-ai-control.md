@@ -881,14 +881,16 @@ P3 72 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p3.json` / `
 | 旧基线冷启动 `cold-opt2` | build5 | 21169ms | setup 置前 6.2s,caption 1.25s,add_child ~9s |
 | 干净冷启动 `cold-opt7` | build9 | 4195ms | generate_context 1104ms,early reveal t0+2397ms,add_child 991ms,place_host 17ms,show_only 566ms |
 | 冷启动 `cold-opt10` | build12 | 4505ms | run-start 888ms,generate_context 1100ms,early reveal t0+2746ms,caption 28ms,add_child 951ms,place_host 16ms,**show_only 558ms** |
-| 冷启动 `cold-opt12` | build13 | **3454ms** | run-start 83ms,generate_context 1067ms,setup-start 1682ms,early reveal t0+1790ms,setup-end 1890ms,add_child 905ms(1917→2822),place_host 18ms,**show_only 2ms**,page-load-started 2847ms,inline 3454ms |
+| 冷启动 `cold-opt12` | build13 | 3454ms | run-start 83ms,generate_context 1067ms,setup-start 1682ms,early reveal t0+1790ms,setup-end 1890ms,add_child 905ms(1917→2822),place_host 18ms,**show_only 2ms**,page-load-started 2847ms,inline 3454ms |
+| 低负载冷启动 `cold-opt14` | build13 | **2070ms** | 机器空闲(起始 CPU 0%):run-start 67ms,generate_context 933ms,setup-start 1446ms,early reveal t0+1489ms,setup-end 1585ms,add_child **386ms**(1614→2000),host-placed 2013ms,page-load-started 2022ms,**show_only 1ms**,open-link-tab-created 2038ms,inline **2070ms** |
 | 高噪声冷启动 `cold-opt11` | build13 | 15554ms | CPU 80% 时 add_child 7839ms、place_host 1.2s,但 show_only 仍 2ms(证明剩余波动来自环境与 WebView2 冷创建,不是 `show_only`) |
-| 热态新标签 `warm8` | build13 | **473ms** | open-link-enter t0+77ms,add_child 222ms,show_only 15ms,open-link-tab-created 443ms |
+| 热态新标签 `warm8` | build13 | 473ms | open-link-enter t0+77ms,add_child 222ms,show_only 15ms,open-link-tab-created 443ms |
+| 低负载热态 `warm9` | build13 | **207ms** | open-link-enter 53ms,host-built 57ms,add_child 79ms(70→149),show-only 6ms(177→183),open-link-tab-created 188ms,inline 207ms |
 | 热态新标签 `warm6`(此前) | build6 | 261ms | page inline 命中 |
 
-说明:测试期间本机同时存在 QEMU 进程(工作集约 28GB)、多 Doubao 进程,CPU 占用在 33%~80% 间波动,`cold-opt11` 与 `warm7`(第二标签首次创建 WebView2 控制器 3.6s,3855ms)属高噪声/首次控制器创建异常;低噪声干净冷启动以 `cold-opt12` 的 **3454ms** 为准,热态稳态以 `warm8` 的 **473ms**(best 261ms)为准。
+说明:此前本机同时存在 QEMU 进程(工作集约 28GB)、多 Doubao 进程,CPU 占用在 33%~80% 间波动,`cold-opt11` 与 `warm7`(第二标签首次创建 WebView2 控制器 3.6s,3855ms)属高噪声/首次控制器创建异常;环境空闲后复测(Build13 同一份代码)冷启动 **2070ms**、热态新标签 **207ms**,冷暖差异主要来自 `generate_context!()`/Builder/WebView2 首次创建被 CPU 抢占。高噪声下仍以 3454ms 量级记录保留作负载敏感性对照。
 
-**剩余硬边界(诚实标注)**:冷启动中 `generate_context!()` 约 1.0~1.1s、Builder 插件链到 `setup-start` 约 0.5~0.8s、首个 WebView2 控制器 `add_child` 约 0.9s 属 Tauri/WebView2 框架固定成本;当前已做到点击后 Launcher 快投 run-start 83ms、主窗约 1.79s 可见、页面约 3.45s 首脚本可交互。未改主窗 WebView2 安全参数或删插件(风险高于收益)。
+**剩余硬边界(诚实标注)**:低负载下冷启动中 `generate_context!()` 约 0.93s、Builder 到 `setup-start` 约 0.44s、首个 WebView2 控制器 `add_child` 约 0.39s 属 Tauri/WebView2 框架固定成本;当前已做到点击后 Launcher 快投 run-start 67ms、主窗约 **1.49s** 可见、页面约 **2.07s** 首脚本可交互;热态新标签约 **207ms**。未改主窗 WebView2 安全参数或删插件(风险高于收益)。
 
 **`ihui://` 回归(2026-12-28,build13 运行中)**:
 - 系统 `ShellExecute` 打开 `ihui://sso?sso_code=fastopen_regress_20261228`:日志 `[deep-link] 单实例转发:第二实例 argv 携带 1 条深链`、`本次 1 条:直投 1 / 入队 0 / 重复跳过 0 / 队列现有 0`、`deep_link_dispatch` 原生置前 total=9ms。
