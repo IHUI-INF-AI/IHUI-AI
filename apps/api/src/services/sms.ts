@@ -367,9 +367,10 @@ function isAliyunSmsConfigured(): boolean {
   return Boolean(env.ALI_SMS_ACCESS_KEY_ID && env.ALI_SMS_ACCESS_KEY_SECRET)
 }
 
-/** 通道优先级。`auto`(缺省)= 历史行为,已配环境一行不变。
- *  `tencent` 把腾讯云提到第一档,但**没配齐就逐档往下退** —— 签名/模板报审要 7~10 个工作日,
- *  这期间腾讯云必然处于未配置态,自动落回阿里云才不会把功能停在那儿等审批。 */
+/** 通道优先级。`auto`(缺省)= 已配置的三档都参与,按 腾讯云 → 阿里云 → 代理 顺序逐档回落；
+ *  未配齐的档在 configuredSmsOrder 里被过滤,所以历史环境(无腾讯云配置)行为不变。
+ *  2026-12-28 修复:此前 auto 只列阿里云→代理,导致腾讯云配齐且 SMS_PROVIDER 缺省/auto 时
+ *  isSmsConfigured() 为真、dispatchSms 却没有任何候选,线上发码恒 502 not_configured。 */
 export function smsProviderOrder(provider: SmsProvider): Array<'tencent' | 'aliyun' | 'proxy'> {
   switch (provider) {
     case 'tencent':
@@ -380,7 +381,7 @@ export function smsProviderOrder(provider: SmsProvider): Array<'tencent' | 'aliy
       return ['proxy']
     case 'auto':
     default:
-      return ['aliyun', 'proxy']
+      return ['tencent', 'aliyun', 'proxy']
   }
 }
 
