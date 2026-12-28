@@ -201,5 +201,24 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     expect(src).toContain('max-w-[min(90vw,100%)]')
     expect(src).toContain('max-h-[min(90vh,100%)]')
   })
+
+  it('⑭ 卡内草稿预览提示条锚定工作区(FloatingBanner 不得在卡片内吃视口 left 变量,改 anchor="workspace" 卡内居中)', () => {
+    const previewBanner = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'marketing', 'PreviewBanner.tsx'),
+      'utf8',
+    )
+    const floatingBanner = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'layout', 'FloatingBanner.tsx'),
+      'utf8',
+    )
+    // 草稿预览条长在 MarketingHomeSurface 里(卡片内):封闭画框后 fixed 以卡片为包含块,
+    // 吃 --work-area-left/--topbar-tags-right 视口 left 会右移一个卡片原点、被 overflow-hidden 裁出卡片。
+    expect(previewBanner).toContain('anchor="workspace"')
+    expect(floatingBanner).toContain("anchor?: 'viewport' | 'workspace'")
+    expect(floatingBanner).toContain("anchor === 'workspace' && 'left-0'")
+    expect(floatingBanner).toContain(
+      "anchor === 'workspace' ? undefined : FLOATING_BANNER_ANCHOR_STYLE",
+    )
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
