@@ -9,6 +9,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { CLOSE_BUTTON_BASE, CLOSE_BUTTON_ICON, CLOSE_BUTTON_POSITION } from '@ihui/design-tokens'
 import { guardEscKeyDown, mergeEscStackRef, useEscStackId } from '../lib/use-esc-stack'
+import { useWorkspacePortalContainer } from '../lib/workspace-portal'
 import { cn } from '../lib/utils'
 
 // 2026-09-16:与 dialog.tsx 同款安全降级(见 dialog.tsx 注释),游离 DrawerTrigger 降级为纯 children。
@@ -53,9 +54,11 @@ const DrawerContent = React.forwardRef<
   // Esc 非栈顶 → preventDefault 拦下 Radix dismiss。
   const escStackId = useEscStackId()
   const escStackRef = React.useCallback(mergeEscStackRef(escStackId, ref), [escStackId, ref])
+  // 2026-12-28:页面内的抽屉走工作区作用域卡片(见 workspace-portal.tsx),全局抽屉仍挂 body。
+  const workspaceContainer = useWorkspacePortalContainer()
   if (!inDialog) return null
   return (
-    <DialogPrimitive.Portal>
+    <DialogPrimitive.Portal container={workspaceContainer ?? undefined}>
       <DialogPrimitive.Overlay className="fixed inset-0 z-modal bg-black/80 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:duration-(--duration-unified) data-[state=closed]:ease-unified" />
       <DialogPrimitive.Content
         ref={escStackRef}

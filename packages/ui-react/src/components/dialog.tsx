@@ -8,6 +8,7 @@ import * as React from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { CLOSE_BUTTON_BASE, CLOSE_BUTTON_ICON, CLOSE_BUTTON_POSITION } from '@ihui/design-tokens'
 import { guardEscKeyDown, mergeEscStackRef, useEscStackId } from '../lib/use-esc-stack'
+import { useWorkspacePortalContainer } from '../lib/workspace-portal'
 import { cn } from '../lib/utils'
 import { DIALOG_MAX_WIDTH_TIER } from '@ihui/shared/ui/dialog-spec'
 
@@ -62,82 +63,102 @@ const DialogContent = React.forwardRef<
     /** 自定义 Portal 容器；工作表形态传入已有工作区卡片，让浮层绝对定位贴合卡片圆角与边距。 */
     portalContainer?: Element | null
   }
->(({ className, children, hideCloseButton, overlayClassName, portalContainer, onEscapeKeyDown, ...props }, ref) => {
-  // 2026-09-16:无 Root 时(React19 prerender context 断裂)渲染 null 而非抛错——
-  // 同 DialogTrigger 降级逻辑(见文件头),异常分支仅 SSR HTML 缺失,真实交互路径不受影响。
-  const inDialog = React.useContext(InDialogContext)
-  // 2026-09-26 Esc 层栈接入:Content 的 ref callback 同步 commit —— 挂载即注册、
-  // 卸载即注销(ref 时序比 Portal 内 effect 可靠);Esc 非栈顶 → preventDefault
-  // 拦下 Radix dismiss,保证"一次 Esc 只关最上层"。
-  const escStackId = useEscStackId()
-  const escStackRef = React.useCallback(mergeEscStackRef(escStackId, ref), [escStackId, ref])
-  if (!inDialog) return null
-  return (
-    // 强制 container=document.body(2026-07-28 立):
-    //   修复嵌套 Dialog(LoginDialog → LoginForm → AgreementNoticeDialog)时内层 Portal
-    //   被合并到外层 Portal 容器的问题;内层 Dialog 一旦渲染到外层容器,fixed 定位的包含块
-    //   就被外层 DialogContent 接管,叠加外层的 transform 残留 → 内层弹窗相对外层定位,
-    //   视觉上"飘到外层外面"(2026-07-28 用户反馈:协议弹窗出现在视口底部)。
-    //   显式传 document.body 强制内层独立到 body 末尾,fixed 始终相对 viewport 居中。
-    // 移除 zoom-in-95/zoom-out-95 动画(2026-07-28 立):
-    //   原 data-[state=open]:zoom-in-95 关键帧 to { transform: scale(1) } 在动画期间
-    //   覆盖了居中用的 translate-x-[-50%] translate-y-[-50%],动画结束后 transform 回到
-    //   translate(...) 居中正确——但 React 重渲染/嵌套 Context 等场景下 transform
-    //   偶尔残留 scale(1),导致弹窗跑到视口左上 50% 处(= 100% left+top 减去 0% translate),
-    //   LoginDialog 顶部 WELCOME 标题被推到视口顶部、协议弹窗被推到视口底部。
-    //   改为只保留 fade-in-0/fade-out-0(opacity 动画不影响 transform,居中永远稳)。
-    <DialogPrimitive.Portal container={portalContainer ?? (typeof document !== 'undefined' ? document.body : undefined)}>
-      {/* Overlay 无 fade-in 动画(2026-07-24 立):
+>(
+  (
+    {
+      className,
+      children,
+      hideCloseButton,
+      overlayClassName,
+      portalContainer,
+      onEscapeKeyDown,
+      ...props
+    },
+    ref,
+  ) => {
+    // 2026-09-16:无 Root 时(React19 prerender context 断裂)渲染 null 而非抛错——
+    // 同 DialogTrigger 降级逻辑(见文件头),异常分支仅 SSR HTML 缺失,真实交互路径不受影响。
+    const inDialog = React.useContext(InDialogContext)
+    // 2026-09-26 Esc 层栈接入:Content 的 ref callback 同步 commit —— 挂载即注册、
+    // 卸载即注销(ref 时序比 Portal 内 effect 可靠);Esc 非栈顶 → preventDefault
+    // 拦下 Radix dismiss,保证"一次 Esc 只关最上层"。
+    const escStackId = useEscStackId()
+    const escStackRef = React.useCallback(mergeEscStackRef(escStackId, ref), [escStackId, ref])
+    // 工作区作用域(2026-12-28 立):页面组件树在工作区卡片内时,弹层默认挂进 [data-workspace-card]
+    // (卡片封闭画框 → 弹层按卡片居中、层级封在卡内,不再盖住 AI 面板/标签栏);
+    // 全局弹层(登录/更新/通知)在作用域外 → workspaceContainer 为 null → 仍挂 document.body。
+    // 显式 portalContainer 优先(如文件预览/调用方自定义宿主)。
+    const workspaceContainer = useWorkspacePortalContainer()
+    if (!inDialog) return null
+    const portalHost =
+      portalContainer ??
+      workspaceContainer ??
+      (typeof document !== 'undefined' ? document.body : undefined)
+    return (
+      // container 选择优先级(2026-07-28 立,2026-12-28 演进):
+      //   显式 portalContainer > 工作区作用域卡片 > document.body。
+      //   嵌套 Dialog 默认走同一宿主(document.body 或同一工作区卡片),各层 Overlay/Content 都是
+      //   fixed 定位、按同一包含块居中,不会相对外层 Content 定位飘走。
+      // 移除 zoom-in-95/zoom-out-95 动画(2026-07-28 立):
+      //   原 data-[state=open]:zoom-in-95 关键帧 to { transform: scale(1) } 在动画期间
+      //   覆盖了居中用的 translate-x-[-50%] translate-y-[-50%],动画结束后 transform 回到
+      //   translate(...) 居中正确——但 React 重渲染/嵌套 Context 等场景下 transform
+      //   偶尔残留 scale(1),导致弹窗跑到视口左上 50% 处(= 100% left+top 减去 0% translate),
+      //   LoginDialog 顶部 WELCOME 标题被推到视口顶部、协议弹窗被推到视口底部。
+      //   改为只保留 fade-in-0/fade-out-0(opacity 动画不影响 transform,居中永远稳)。
+      <DialogPrimitive.Portal container={portalHost}>
+        {/* Overlay 无 fade-in 动画(2026-07-24 立):
         原 fade-in-0 让遮罩从 opacity:0 渐显,在 150ms 动画期间 AI 面板(z-sticky=990)
         以全亮度暴露在遮罩之下,用户视觉感知为"AI 面板跟着登录窗一起发亮"。
         移除 open 态 animate-in + fade-in-0,遮罩瞬间出现,AI 面板从第一帧就被暗化。
         保留 closed 态 fade-out-0,关闭时仍有平滑淡出过渡。 */}
-      <DialogPrimitive.Overlay
-        className={cn(
-          'fixed inset-0 z-modal bg-black/80 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:duration-(--duration-unified) data-[state=closed]:ease-unified',
-          overlayClassName,
-        )}
-      />
-      <DialogPrimitive.Content
-        ref={escStackRef}
-        onEscapeKeyDown={guardEscKeyDown(escStackId, onEscapeKeyDown)}
-        className={cn(
-          // 2026-07-31 移动端适配:padding/gap 按断点渐进放大
-          //   - 默认(移动端):p-3 gap-3,sm(≥375px)及以上:p-3 gap-4
-          //   - max-w-lg + w-full 在小屏会撑满视口减去边距,避免内容溢出
-          'fixed left-[50%] top-[50%] z-modal grid w-full ' +
-            MAX_WIDTH_CLASS[DIALOG_MAX_WIDTH_TIER] +
-            ' translate-x-[-50%] translate-y-[-50%] gap-3 border border-line-container-strong bg-background p-3 shadow-elevation-lg duration-(--duration-unified) ease-unified data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 min-[640px]:rounded-xl min-[640px]:gap-4',
-          className,
-        )}
-        {...props}
-      >
-        {children}
-        {!hideCloseButton && (
-          // 2026-09-16:样式 token 化,单一来源 @ihui/design-tokens close-button.ts
-          <DialogPrimitive.Close className={cn(CLOSE_BUTTON_BASE, CLOSE_BUTTON_POSITION)}>
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className={cn(CLOSE_BUTTON_ICON)}
-            >
-              <path d="M18 6 6 18" />
-              <path d="m6 6 12 12" />
-            </svg>
-            <span className="sr-only">Close</span>
-          </DialogPrimitive.Close>
-        )}
-      </DialogPrimitive.Content>
-    </DialogPrimitive.Portal>
-  )
-})
+        <DialogPrimitive.Overlay
+          className={cn(
+            'fixed inset-0 z-modal bg-black/80 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:duration-(--duration-unified) data-[state=closed]:ease-unified',
+            overlayClassName,
+          )}
+        />
+        <DialogPrimitive.Content
+          ref={escStackRef}
+          onEscapeKeyDown={guardEscKeyDown(escStackId, onEscapeKeyDown)}
+          className={cn(
+            // 2026-07-31 移动端适配:padding/gap 按断点渐进放大
+            //   - 默认(移动端):p-3 gap-3,sm(≥375px)及以上:p-3 gap-4
+            //   - max-w-lg + w-full 在小屏会撑满视口减去边距,避免内容溢出
+            'fixed left-[50%] top-[50%] z-modal grid w-full ' +
+              MAX_WIDTH_CLASS[DIALOG_MAX_WIDTH_TIER] +
+              ' translate-x-[-50%] translate-y-[-50%] gap-3 border border-line-container-strong bg-background p-3 shadow-elevation-lg duration-(--duration-unified) ease-unified data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 min-[640px]:rounded-xl min-[640px]:gap-4',
+            className,
+          )}
+          {...props}
+        >
+          {children}
+          {!hideCloseButton && (
+            // 2026-09-16:样式 token 化,单一来源 @ihui/design-tokens close-button.ts
+            <DialogPrimitive.Close className={cn(CLOSE_BUTTON_BASE, CLOSE_BUTTON_POSITION)}>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className={cn(CLOSE_BUTTON_ICON)}
+              >
+                <path d="M18 6 6 18" />
+                <path d="m6 6 12 12" />
+              </svg>
+              <span className="sr-only">Close</span>
+            </DialogPrimitive.Close>
+          )}
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    )
+  },
+)
 DialogContent.displayName = DialogPrimitive.Content.displayName
 
 const DialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (

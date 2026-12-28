@@ -4,6 +4,7 @@
 
 import * as React from 'react'
 import type { Metadata } from 'next'
+import { WorkspacePortalScope } from '@ihui/ui-react'
 import { readPreferredLocale, type LocaleKey } from '@/lib/localized-meta'
 
 // 营销首页窄子集字体(2026-11-03 FEO 落地):@font-face('HarmonyOS Sans SC Home')+
@@ -145,16 +146,18 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
     // 2026-08-12 回退:pb-0 → pb-2(用户反馈"工作展示区不应贴屏底,应保留 8px 呼吸空";
     // 上一版改 pb-0 是为了强行让 footer 贴屏底,破坏了卡片底部 8px 呼吸空。
     // 正确策略:让 footer 在 page-7 内部自然紧跟内容,外层 8px padding 保留视觉舒适度)
-    <div className="font-scope-marketing flex min-h-0 flex-1 flex-col pb-2 pl-[var(--topbar-content-left)] pr-2">
-      <div
-        className="bg-shell-panel relative isolate flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl [transform:translateZ(0)]"
-        role="region"
-        aria-label="工作区"
-        data-workspace-card=""
-      >
-        {children}
+    <WorkspacePortalScope>
+      <div className="font-scope-marketing flex min-h-0 flex-1 flex-col pb-2 pl-[var(--topbar-content-left)] pr-2">
+        <div
+          className="bg-shell-panel relative isolate flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl [transform:translateZ(0)]"
+          role="region"
+          aria-label="工作区"
+          data-workspace-card=""
+        >
+          {children}
+        </div>
       </div>
-    </div>
+    </WorkspacePortalScope>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

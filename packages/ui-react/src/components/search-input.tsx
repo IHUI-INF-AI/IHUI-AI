@@ -31,6 +31,7 @@ import * as React from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { Search, X } from 'lucide-react'
 import { guardEscKeyDown, mergeEscStackRef, useEscStackId } from '../lib/use-esc-stack'
+import { useWorkspacePortalContainer } from '../lib/workspace-portal'
 import { cn } from '../lib/utils'
 import { Button } from './button'
 
@@ -285,6 +286,8 @@ const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
     }, [autoFocus, panelMode])
 
     const escStackId = useEscStackId()
+    // 2026-12-28:工作区页面内的搜索面板走工作区卡片宿主(见 workspace-portal.tsx),全局搜索仍挂 body。
+    const workspaceContainer = useWorkspacePortalContainer()
     const escStackRef = React.useMemo(
       () => mergeEscStackRef<HTMLDivElement>(escStackId, undefined),
       [escStackId],
@@ -462,7 +465,9 @@ const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
 
         <DialogPrimitive.Root open={panelOpen} onOpenChange={setPanelOpen}>
           <DialogPrimitive.Portal
-            container={typeof document !== 'undefined' ? document.body : undefined}
+            container={
+              workspaceContainer ?? (typeof document !== 'undefined' ? document.body : undefined)
+            }
           >
             <DialogPrimitive.Overlay className="fixed inset-0 z-modal bg-black/25 dark:bg-black/50" />
             <DialogPrimitive.Content

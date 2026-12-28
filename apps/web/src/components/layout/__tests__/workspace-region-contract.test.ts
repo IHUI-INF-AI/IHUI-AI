@@ -324,5 +324,42 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     roots.forEach(walk)
     expect(offenders, 'fixed 与 relative 同节点互斥(relative 会盖掉 fixed)').toEqual([])
   })
+
+  it('⑲ 工作区页面内的模态弹层(Dialog/Sheet/Drawer/SearchInput)默认 portal 进工作区卡片,不再挂 body 按整窗定位', () => {
+    const UI_REACT = join(REPO_ROOT, 'packages', 'ui-react', 'src')
+    const PORTAL_SCOPE = readFileSync(join(UI_REACT, 'lib', 'workspace-portal.tsx'), 'utf8')
+    expect(PORTAL_SCOPE).toContain('export function WorkspacePortalScope')
+    expect(PORTAL_SCOPE).toContain('export function useWorkspacePortalContainer')
+    expect(PORTAL_SCOPE).toContain("querySelector<HTMLElement>('[data-workspace-card]')")
+    // 两个工作区布局都要挂作用域,否则营销路由/主路由至少有一边弹层仍漂到整窗
+    expect(MAIN_SHELL).toContain('<WorkspacePortalScope>')
+    expect(MARKETING_LAYOUT).toContain('<WorkspacePortalScope>')
+    // 模态家族四个 Portal 出口一律消费作用域容器;显式 portalContainer 仍优先(文件预览)
+    for (const rel of [
+      'components/dialog.tsx',
+      'components/drawer.tsx',
+      'components/sheet.tsx',
+      'components/search-input.tsx',
+    ]) {
+      const src = readFileSync(join(UI_REACT, rel), 'utf8')
+      expect(src, `${rel} 未消费工作区作用域`).toContain('useWorkspacePortalContainer()')
+      expect(src, `${rel} 的 Portal 未传 container`).toMatch(
+        /<DialogPrimitive\.Portal[\s\S]{0,120}container=/,
+      )
+    }
+    const dialogSrc = readFileSync(join(UI_REACT, 'components', 'dialog.tsx'), 'utf8')
+    // 优先级:显式 portalContainer > 工作区作用域容器 > body(prettier 可能换行,按片段断言)
+    expect(dialogSrc).toContain('portalContainer ??')
+    expect(dialogSrc).toContain('workspaceContainer ??')
+    // 禁止再出现不带 container 的裸 DialogPrimitive.Portal(等于绕过作用域回退整窗)
+    const uiFiles = readdirSync(join(UI_REACT, 'components'))
+      .filter((f) => f.endsWith('.tsx'))
+      .map((f) => readFileSync(join(UI_REACT, 'components', f), 'utf8'))
+    for (const src of uiFiles) {
+      const portals = src.match(/<DialogPrimitive\.Portal\b[^>]*>/g) ?? []
+      for (const p of portals)
+        expect(p, 'DialogPrimitive.Portal 必须显式给 container').toContain('container=')
+    }
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

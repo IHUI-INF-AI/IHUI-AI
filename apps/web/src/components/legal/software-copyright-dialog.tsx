@@ -53,7 +53,7 @@ function SoftwareCopyrightDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[86vh] w-[94vw] max-w-[880px] overflow-y-auto">
+      <DialogContent className="max-h-[86vh] w-[min(880px,calc(100%-2rem))] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <BadgeCheck className="h-5 w-5 flex-shrink-0 text-primary" aria-hidden="true" />

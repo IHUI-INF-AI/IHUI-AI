@@ -6,6 +6,7 @@
 
 import * as React from 'react'
 import { usePathname } from 'next/navigation'
+import { WorkspacePortalScope } from '@ihui/ui-react'
 import { useAuthStore } from '@/stores/auth'
 import { GlobalErrorBanner } from '@/components/common/GlobalErrorBanner'
 import { ConnectivityBanner } from '@/components/layout/ConnectivityBanner'
@@ -86,6 +87,9 @@ export function MainShell({ children }: { children: React.ReactNode }) {
   useFlushWorkspaceScrollMemory()
 
   return (
+    // WorkspacePortalScope(2026-12-28 根治):挂在本作用域下的 Dialog/Sheet/Drawer/SearchInput
+    // 默认 portal 进卡片 [data-workspace-card],不再挂 document.body 按整窗定位/盖住 AI 面板与标签栏;
+    // 全局弹层(登录/更新/通知)在本组件之外,仍走 document.body。不产生 DOM,不影响布局。
     // 外层 wrapper:底部 + 右侧各 8px 间距(与 GlobalTopBar 顶部 8px + 左右 8px 互补,
     // 共同构成 work-area 周围的 8px 视觉缓冲)。
     // 顶部间距由 GlobalTopBar 内部 pt-2 提供(统一管理,与 8 方向 resize 区域避让对齐)。
@@ -101,8 +105,9 @@ export function MainShell({ children }: { children: React.ReactNode }) {
     // JS 执行后由 GlobalTopBar 的 ResizeObserver 按实测值覆盖。
     // 禁止再按断点另写 pl-2 / min-[640px]:pl-*(等于再造第二份口径,必然错位);对齐契约见
     // e2e/topbar-workarea-align.spec.ts(宽档 + 窄档各一条)。
-    <div className="flex min-h-0 flex-1 flex-col pb-2 pr-2 pl-[var(--topbar-content-left)] cursor-default">
-      {/* 工作区卡片:仅包含 main 内容
+    <WorkspacePortalScope>
+      <div className="flex min-h-0 flex-1 flex-col pb-2 pr-2 pl-[var(--topbar-content-left)] cursor-default">
+        {/* 工作区卡片:仅包含 main 内容
           - bg-shell-panel rounded-xl 保持卡片视觉
           - flex-1 + min-h-0 填充剩余高度
           - overflow-hidden 裁剪子元素溢出 + 保持圆角不被覆盖
@@ -111,52 +116,53 @@ export function MainShell({ children }: { children: React.ReactNode }) {
             这样页面/预览里的 fixed 浮层(如首页分页圆点)不再相对整个窗口定位、不再漂出工作区,
             z-index 也只在卡片内比较,压不到 AI 面板/标签栏;所有内容一律锁在工作区内。
           - cursor-default:覆盖外层(工作区内是默认光标) */}
-      <div
-        className="bg-shell-panel relative isolate flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl cursor-default [transform:translateZ(0)]"
-        role="region"
-        aria-label="工作区"
-        data-workspace-card
-      >
-        <main
-          ref={mainRef}
-          id="main"
-          tabIndex={-1}
-          onScroll={handleMainScroll}
-          // 2026-08-01 用户要求"完全去掉 padding,内容占满工作内容展示区":
-          // 原 p-3 → laptop:p-8(桌面 32px 四边留白)导致编辑器等所有页面四边有留白,
-          // 用户反馈"为啥不占满啊"。现改为无 padding,内容完全贴工作区卡片边缘。
-          // 各页面如需内部留白应自行在页面组件内设置(统一为 px-4 py-4)。
-          // 2026-08-05 性能优化:content-visibility:auto + contain-intrinsic-size:1000px
-          // 让浏览器跳过副屏外内容的渲染,显著提升首帧渲染速度。
-          // 2026-08-11 移除 content-visibility + contain-intrinsic-size:
-          // 根因:content-visibility:auto 是已知浏览器渲染 bug 来源,
-          // 部分浏览器会错误跳过应当可见的内容渲染,导致页面空白/不显示。
-          // 用户反馈"点击页面按钮后右侧工作展示区显示错误,没有页面,程序崩溃"。
-          //
-          // 2026-10-23 G-828 代裁:不得恢复 content-visibility。移除根因是浏览器渲染 bug
-          // (06bbd6b486),且本容器是全局工作区、无法圈定只给消息列表用;长会话渲染成本
-          // 已由消息列表窗口化挂载承接(chat/windowing.ts:阈值 60 + 挂载上限 120,窗口外
-          // 的行根本不挂载,浏览器无屏外内容可跳,两案收益重叠)。
-          //
-          // 2026-10-22 立 flex 列:main 只有 flex-1(computed height 仍是 auto),
-          // 子页面的 h-full 百分比会解析成 auto ⇒ 想要"填满工作区 + 内部滚动"的页面
-          // 实际被内容撑高、改由 main 整页滚动(监控大屏左侧导航与工具栏就是这样被滚走的)。
-          // 改成 flex 列后,页面根用 `flex-1 min-h-0` 即可拿到确定高度;其余页面作为
-          // flex item 仍按内容高度伸展,不受影响。
-          className="no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto data-[workspace-has-frame]:overflow-y-hidden"
+        <div
+          className="bg-shell-panel relative isolate flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl cursor-default [transform:translateZ(0)]"
+          role="region"
+          aria-label="工作区"
+          data-workspace-card
         >
-          {/* 2026-08-01 全局错误通知条:从顶部滑下,常驻直到用户关闭
+          <main
+            ref={mainRef}
+            id="main"
+            tabIndex={-1}
+            onScroll={handleMainScroll}
+            // 2026-08-01 用户要求"完全去掉 padding,内容占满工作内容展示区":
+            // 原 p-3 → laptop:p-8(桌面 32px 四边留白)导致编辑器等所有页面四边有留白,
+            // 用户反馈"为啥不占满啊"。现改为无 padding,内容完全贴工作区卡片边缘。
+            // 各页面如需内部留白应自行在页面组件内设置(统一为 px-4 py-4)。
+            // 2026-08-05 性能优化:content-visibility:auto + contain-intrinsic-size:1000px
+            // 让浏览器跳过副屏外内容的渲染,显著提升首帧渲染速度。
+            // 2026-08-11 移除 content-visibility + contain-intrinsic-size:
+            // 根因:content-visibility:auto 是已知浏览器渲染 bug 来源,
+            // 部分浏览器会错误跳过应当可见的内容渲染,导致页面空白/不显示。
+            // 用户反馈"点击页面按钮后右侧工作展示区显示错误,没有页面,程序崩溃"。
+            //
+            // 2026-10-23 G-828 代裁:不得恢复 content-visibility。移除根因是浏览器渲染 bug
+            // (06bbd6b486),且本容器是全局工作区、无法圈定只给消息列表用;长会话渲染成本
+            // 已由消息列表窗口化挂载承接(chat/windowing.ts:阈值 60 + 挂载上限 120,窗口外
+            // 的行根本不挂载,浏览器无屏外内容可跳,两案收益重叠)。
+            //
+            // 2026-10-22 立 flex 列:main 只有 flex-1(computed height 仍是 auto),
+            // 子页面的 h-full 百分比会解析成 auto ⇒ 想要"填满工作区 + 内部滚动"的页面
+            // 实际被内容撑高、改由 main 整页滚动(监控大屏左侧导航与工具栏就是这样被滚走的)。
+            // 改成 flex 列后,页面根用 `flex-1 min-h-0` 即可拿到确定高度;其余页面作为
+            // flex item 仍按内容高度伸展,不受影响。
+            className="no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto data-[workspace-has-frame]:overflow-y-hidden"
+          >
+            {/* 2026-08-01 全局错误通知条:从顶部滑下,常驻直到用户关闭
               (用户需求:internet server error 这种错误提示应该从页面上面滑下来,常驻直到错误解决) */}
-          <GlobalErrorBanner />
-          <GenAppWorkspaceHost />
-          <FamilyNavBar />
-          <WorkspaceErrorBoundary resetKey={pathname}>{children}</WorkspaceErrorBoundary>
-        </main>
-      </div>
-      {/* 连通性浮层:覆盖层形态(顶部滑下胶囊),必须挂在滚动容器与工作区卡片之外,
+            <GlobalErrorBanner />
+            <GenAppWorkspaceHost />
+            <FamilyNavBar />
+            <WorkspaceErrorBoundary resetKey={pathname}>{children}</WorkspaceErrorBoundary>
+          </main>
+        </div>
+        {/* 连通性浮层:覆盖层形态(顶部滑下胶囊),必须挂在滚动容器与工作区卡片之外,
           否则会随 main 的滚动/裁剪关系漂移;与 RN FloatBox 同为固定覆盖层。 */}
-      <ConnectivityBanner />
-    </div>
+        <ConnectivityBanner />
+      </div>
+    </WorkspacePortalScope>
   )
 }
 
