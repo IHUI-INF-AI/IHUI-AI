@@ -55,7 +55,7 @@
 - 下载暂停/继续：下载中状态条提供「暂停下载/继续下载」与「取消下载」按钮；暂停时发送 `file_pause`，被控端在每块发送前等待恢复事件，不再继续读文件与发分片；继续后从下一块接着发送，已写入内容不丢。
 - 上传跨连接断点续传：每个上传生成 `resume_key`，被控端在连接断开时保留未完成的 `.part` 与哈希状态 10 分钟；Web 断线后最多等 60 秒自动重连，重发 `file_begin` 带同一 `resume_key`，被控端用 `file_begin_ack` 返回已落盘偏移，Web 按偏移重建增量哈希并从该偏移继续发送；旧被控端不返回偏移时 3 秒后自动从 0 重传，保证兼容。
 - 无障碍检查（代码级）：远程新增引导/协助码/状态条按钮均补 `focus-visible` 焦点环，协助码二维码提供 `role="img"` 与可访问名称，状态条用 `role="status"` + `aria-live`，RN 扫码屏取消按钮与权限按钮有可访问名称。仓库三道无障碍门实测通过：`check-shared-screen-a11y`（412 文件 1/1 命名）、`check-shared-component-a11y`（28 文件）、`check-top50-screen-a11y`（50 屏 53/53 命名）；新增远程无障碍接线测试 3 项通过。
-- 小程序镜像源码已补齐：新增 `apps/miniapp-taro/src/pkg-mirror3/remote-assist-scan/index.tsx` 镜像 RN `RemoteAssistScanScreen`，同步登记到 `app.config.ts`、`rn-compat/route-map.generated.ts` 与 `constants/ui-routes.generated.ts`，使小程序 RN 壳跳转 `RemoteAssistScan` 有对应落地页；按偏好未执行小程序编译与产物验证。
+- 小程序镜像源码已补齐：新增 `apps/miniapp-taro/src/pkg-mirror3/remote-assist-scan/index.tsx` 镜像 RN `RemoteAssistScanScreen`，同步登记到 `app.config.ts`、`rn-compat/route-map.generated.ts` 与 `constants/ui-routes.generated.ts`，并重生成 `types/rn-shells.generated.d.ts`；`node scripts/check-rn-compat-coverage.mjs` 对 HEAD 实测通过（C1–C10 全 0 缺口，路由↔页配对 493/493，本次新增缺键 0）。按偏好未执行小程序编译与产物验证。
 - 尚未完成（需真实环境）：真实弱网限速/丢包实测读数、WebView2/安卓真机扫码与远控闭环。
 
 ### P4 剪贴板同步边界
