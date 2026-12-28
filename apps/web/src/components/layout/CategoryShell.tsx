@@ -164,7 +164,7 @@ export const SHELL_TOKENS = {
   itemIcon: `${ICON_GLYPH} shrink-0`,
   itemLabel: 'min-w-0 truncate whitespace-nowrap',
   /** 移动端抽屉 */
-  sheetContent: 'w-[90vw] p-3 min-[640px]:w-72',
+  sheetContent: 'w-[90%] max-w-full p-3 min-[640px]:w-72',
   sheetHead: 'mb-3 flex items-center gap-2',
   sheetHeadIcon: `${ICON_BRICK} ${ICON_TILE_TONE_PRIMARY}`,
   sheetHeadText: 'min-w-0 flex-1 truncate section-title-sm',

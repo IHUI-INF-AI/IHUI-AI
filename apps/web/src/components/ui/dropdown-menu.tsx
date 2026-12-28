@@ -53,7 +53,7 @@ DropdownMenuSubTrigger.displayName = DropdownMenuPrimitive.SubTrigger.displayNam
 const DropdownMenuSubContent = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.SubContent>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.SubContent>
->(({ className, onEscapeKeyDown, ...props }, ref) => {
+>(({ className, onEscapeKeyDown, style, ...props }, ref) => {
   // 2026-12-27 浮层栈单一来源：下拉菜单与子菜单挂载即入栈，Esc 只关栈顶，
   // 也供移动抽屉的焦点圈闭识别嵌套浮层（菜单打开时圈闭自动让位，不抢菜单焦点）。
   const escStackId = useEscStackId()
@@ -65,6 +65,9 @@ const DropdownMenuSubContent = React.forwardRef<
   )
   // 2026-12-28:工作区内的子菜单以工作区卡片为碰撞边界,靠边翻转/内收不探出卡片(仍挂 body 保持定位坐标)。
   const workspaceContainer = useWorkspacePortalContainer()
+  const workspaceMaxWidth = workspaceContainer
+    ? Math.max(160, Math.min(1680, workspaceContainer.clientWidth - 16))
+    : undefined
   return (
     <DropdownMenuPrimitive.SubContent
       ref={escStackRef}
@@ -76,6 +79,7 @@ const DropdownMenuSubContent = React.forwardRef<
         className,
       )}
       {...props}
+      style={workspaceMaxWidth ? { ...style, maxWidth: workspaceMaxWidth } : style}
     />
   )
 })
@@ -86,7 +90,14 @@ const DropdownMenuContent = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content>
 >(
   (
-    { className, sideOffset = 4, align = DEFAULT_FLOATING_LAYER_ALIGN, onEscapeKeyDown, ...props },
+    {
+      className,
+      sideOffset = 4,
+      align = DEFAULT_FLOATING_LAYER_ALIGN,
+      onEscapeKeyDown,
+      style,
+      ...props
+    },
     ref,
   ) => {
     const escStackId = useEscStackId()
@@ -98,6 +109,9 @@ const DropdownMenuContent = React.forwardRef<
     )
     // 2026-12-28:工作区内的菜单以工作区卡片为碰撞边界,靠边翻转/内收不探出卡片(仍挂 body 保持定位坐标)。
     const workspaceContainer = useWorkspacePortalContainer()
+    const workspaceMaxWidth = workspaceContainer
+      ? Math.max(160, Math.min(1680, workspaceContainer.clientWidth - 16))
+      : undefined
     return (
       <DropdownMenuPrimitive.Portal>
         <DropdownMenuPrimitive.Content
@@ -114,6 +128,7 @@ const DropdownMenuContent = React.forwardRef<
             className,
           )}
           {...props}
+          style={workspaceMaxWidth ? { ...style, maxWidth: workspaceMaxWidth } : style}
         />
       </DropdownMenuPrimitive.Portal>
     )

@@ -37,17 +37,18 @@ const SheetClose = DialogPrimitive.Close
 const sheetSideVariants = cva(
   // 2026-07-31 移动端适配:padding/gap 按断点渐进放大
   //   - 默认(移动端):p-3 gap-3,sm(≥375px)及以上:p-3 gap-4
-  //   - left/right 在 < sm 时占 w-[90vw] 充分利用移动端视口,sm 起恢复 w-3/4 + max-w-sm
-  `fixed z-modal flex flex-col ${CONTENT_GAP_CLASS[SHEET_CONTENT_GAP_PX]} bg-background ${PADDING_CLASS[SHEET_PADDING_PX]} shadow-elevation-lg transition data-[state=closed]:${DURATION_CLASS[SHEET_ANIM_DURATION_MS]} data-[state=open]:${DURATION_CLASS[SHEET_ANIM_DURATION_MS]} ease-unified data-[state=open]:animate-in data-[state=closed]:animate-out min-[640px]:gap-4`,
+  //   - left/right 宽度按包含块算(卡片内=卡片宽,卡外=视口宽),90vw 在窄卡片内会溢出被裁;
+  //     max-w-full 兜住调用方固定宽度,min-[640px] 起恢复 w-3/4 + max-w-sm
+  `fixed z-modal flex max-w-full flex-col ${CONTENT_GAP_CLASS[SHEET_CONTENT_GAP_PX]} bg-background ${PADDING_CLASS[SHEET_PADDING_PX]} shadow-elevation-lg transition data-[state=closed]:${DURATION_CLASS[SHEET_ANIM_DURATION_MS]} data-[state=open]:${DURATION_CLASS[SHEET_ANIM_DURATION_MS]} ease-unified data-[state=open]:animate-in data-[state=closed]:animate-out min-[640px]:gap-4`,
   {
     variants: {
       side: {
         top: 'inset-x-0 top-0 w-full data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top',
         bottom:
           'inset-x-0 bottom-0 w-full data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom',
-        left: 'inset-y-0 left-0 h-full w-[90vw] data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left min-[640px]:w-3/4 min-[640px]:max-w-sm',
+        left: 'inset-y-0 left-0 h-full w-[90%] data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left min-[640px]:w-3/4 min-[640px]:max-w-sm',
         right:
-          'inset-y-0 right-0 h-full w-[90vw] data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right min-[640px]:w-3/4 min-[640px]:max-w-sm',
+          'inset-y-0 right-0 h-full w-[90%] data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right min-[640px]:w-3/4 min-[640px]:max-w-sm',
       },
     },
     defaultVariants: {

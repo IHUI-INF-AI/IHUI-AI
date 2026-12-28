@@ -126,7 +126,7 @@ export function GradeTooltip({
 export function GradeRubric() {
   const t = useTranslations('adminAiModels')
   return (
-    <div className="w-[420px] max-w-[calc(100vw-32px)] space-y-1.5 text-left text-label leading-relaxed">
+    <div className="w-[420px] max-w-full space-y-1.5 text-left text-label leading-relaxed">
       <div className="font-medium text-foreground">{t('telemetry.grade.rubricTitle')}</div>
       <div>{t('telemetry.grade.rubricError')}</div>
       <div>{t('telemetry.grade.rubricLatency')}</div>

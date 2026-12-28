@@ -74,7 +74,7 @@ const SelectContent = React.forwardRef<
   // mergeEscStackRef<HTMLElement> 判为不可赋。Radix Select Content 渲染的就是 div。
   HTMLDivElement,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content>
->(({ className, children, position = 'popper', onEscapeKeyDown, ...props }, ref) => {
+>(({ className, children, position = 'popper', onEscapeKeyDown, style, ...props }, ref) => {
   // 2026-09-26 Esc 层栈接入(同 dialog.tsx):Content ref callback 同步注册/注销,
   // Esc 非栈顶 → preventDefault 拦下 Radix dismiss,与遮罩/Dialog/pane 互斥。
   const escStackId = useEscStackId()
@@ -82,6 +82,9 @@ const SelectContent = React.forwardRef<
   // 2026-12-28:工作区内的下拉浮层仍挂 body(保持视口坐标系不偏),但把碰撞边界设为工作区卡片,
   // 靠近卡片右/下缘时翻转/内收,不再探出工作区盖住 AI 面板/标签栏(作用域外保持默认视口边界)。
   const workspaceContainer = useWorkspacePortalContainer()
+  const workspaceMaxWidth = workspaceContainer
+    ? Math.max(160, Math.min(1680, workspaceContainer.clientWidth - 16))
+    : undefined
   return (
     <SelectPrimitive.Portal>
       <SelectPrimitive.Content
@@ -99,6 +102,7 @@ const SelectContent = React.forwardRef<
         )}
         position={position}
         {...props}
+        style={workspaceMaxWidth ? { ...style, maxWidth: workspaceMaxWidth } : style}
       >
         <SelectScrollUpButton />
         <SelectPrimitive.Viewport
