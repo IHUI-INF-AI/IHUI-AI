@@ -173,6 +173,9 @@ function fromInstallDirVars(env) {
 function enumerateVcvarsCandidates(env) {
   const out = []
   out.push(...fromInstallDirVars(env))
+  // 本机固定的轻量 BuildTools 安装位置（不经过 VS Installer/vswhere 登记，实测 vswhere 返回空时仍可用）。
+  const sysDrive = envGet(env, 'SystemDrive') || 'C:'
+  out.push([sysDrive, 'BuildTools', ...VCVARS_REL].join('\\'))
   const [pf86, pf] = programFilesRoots(env)
   if (pf86) out.push(join(pf86, 'Microsoft Visual Studio', '2022', 'BuildTools', ...VCVARS_REL))
   if (pf) for (const e of EDITIONS) out.push(join(pf, 'Microsoft Visual Studio', '2022', e, ...VCVARS_REL))
