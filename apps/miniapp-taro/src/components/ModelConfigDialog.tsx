@@ -421,7 +421,7 @@ export default function ModelConfigDialog({
             overflow: 'hidden',
             backgroundColor: 'var(--color-card)',
             border: '1px solid var(--color-line-container)',
-            borderRadius: 'var(--radius-lg)',
+            borderRadius: 'var(--radius-xl)',
             boxShadow: 'var(--shadow-elevation-lg)',
             boxSizing: 'border-box',
           }}
@@ -885,7 +885,7 @@ export default function ModelConfigDialog({
                 <View className="relative">
                   {!it.url ? (
                     <View
-                      className="flex items-center justify-center bg-muted rounded-lg"
+                      className="flex items-center justify-center bg-muted rounded-md"
                       style={modelConfigSquareStyle(MODEL_CONFIG_UPLOAD_TILE_PX, toUnit)}
                     >
                       {/* RN 同槽(UploadButton 空态)= `<Plus>`;LineIcon number 量纲是 rpx,乘系数 */}
@@ -897,7 +897,7 @@ export default function ModelConfigDialog({
                     </View>
                   ) : (
                     <View
-                      className="flex items-center justify-center bg-primary/10 rounded-lg"
+                      className="flex items-center justify-center bg-primary/10 rounded-md"
                       style={modelConfigSquareStyle(MODEL_CONFIG_UPLOAD_TILE_PX, toUnit)}
                     >
                       {/* RN 同槽(UploadButton 已上传态)= `<Check>` */}
