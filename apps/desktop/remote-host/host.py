@@ -1335,6 +1335,7 @@ class CapturePipeline:
         self.ready_info: queue.Queue = queue.Queue(maxsize=1)
         self.running = False
         self.thread: threading.Thread | None = None
+        self.phase = "init"
         self.sent_ready = False
         self.width = 0
         self.height = 0
@@ -1354,17 +1355,24 @@ class CapturePipeline:
             else int(os.environ.get("IHUI_ENCODE_WIDTH", "1920"))
         )
 
-    def start(self) -> None:
+    def start(self, loop: asyncio.AbstractEventLoop | None = None, wake: asyncio.Event | None = None) -> None:
         if self.running:
             return
         self.running = True
         self.last_frame_at = time.time()
-        try:
-            self._loop = asyncio.get_running_loop()
-            self._wake = asyncio.Event()
-        except RuntimeError:
-            self._loop = None
-            self._wake = None
+        if loop is not None and wake is not None:
+            # 调用方在事件循环线程里预先建好 loop/Event，再把这个方法放到工作线程执行：
+            # Python 的 Thread.start() 会等新线程完成引导拿到 GIL，满负载冷启动导入大库时
+            # 这一步可能阻塞事件循环十几秒，被主循环看门狗误判卡死强杀。
+            self._loop = loop
+            self._wake = wake
+        else:
+            try:
+                self._loop = asyncio.get_running_loop()
+                self._wake = asyncio.Event()
+            except RuntimeError:
+                self._loop = None
+                self._wake = None
         self.thread = threading.Thread(target=self._run, name="ihui-capture", daemon=True)
         self.thread.start()
 
@@ -1418,7 +1426,15 @@ class CapturePipeline:
             self.running = False
 
     def _run_inner(self) -> None:
+        # 停在导入锁等待期间被停掉的旧管线，拿到锁后不要再白做一轮抓屏和编码初始化，否则
+        # 会往旧队列里塞 ready/帧，让控制端先收到一份马上作废的解码参数。
+        if not self.running:
+            return
+        self.phase = "import"
         load_media_modules()
+        if not self.running:
+            return
+        self.phase = "capture"
         cam = None
         gdi = None
         grab = None
@@ -1830,6 +1846,7 @@ class Fmp4Pipeline:
         self.ready_sent = False
         self.running = False
         self.thread: threading.Thread | None = None
+        self.phase = "init"
         self.width = 0
         self.height = 0
         self._fps_tick = 0
@@ -1851,7 +1868,7 @@ class Fmp4Pipeline:
         self._out_h = 0
         self._need_scale = False
 
-    def start(self) -> None:
+    def start(self, loop: asyncio.AbstractEventLoop | None = None, wake: asyncio.Event | None = None) -> None:
         if self.running:
             return
         self.running = True
@@ -1921,7 +1938,9 @@ class Fmp4Pipeline:
         return sink, container, encoder
 
     def _run(self) -> None:
+        self.phase = "import"
         load_media_modules()
+        self.phase = "capture"
         # 2026-12-05 二轮实测：dxcam 0.3.0 的 grab(new_frame_only=False) 在静态
         # 桌面下会复用上一帧，2560x1440 只要 3.0ms；mss 的 BitBlt 要 35-50ms。
         # 之前「DXGI 只有 2.7fps」是 new_frame_only=True 造成的：静态时它永远
@@ -2880,6 +2899,17 @@ async def run(
                 print(f"[host] 停止采集管线异常：{exc}", flush=True)
                 exited = False
             if not exited:
+                old_thread = getattr(pipe, "thread", None)
+                if (
+                    getattr(pipe, "phase", "") == "import"
+                    and old_thread is not None
+                    and old_thread.is_alive()
+                ):
+                    print("[host] 采集线程仍在导入媒体模块，停止后自行退出，不重启进程", flush=True)
+                    if pipeline is pipe:
+                        pipeline = None
+                        last_ready_payload = None
+                    return
                 # 停止期间控制端可能已经重新连回：绝不能在有人看的时候退出进程。
                 if viewer_watching or pipeline is not pipe:
                     print("[host] 控制端已重新连入，保留进程等待旧采集线程退出", flush=True)
@@ -2925,18 +2955,26 @@ async def run(
             cur = pipeline
             if cur is not None:
                 cur.running = False
-                exited = False
-                try:
-                    exited = await asyncio.to_thread(cur.stop)
-                except Exception as exc:  # noqa: BLE001
-                    print(f"[host] 停止旧管线失败：{exc}", flush=True)
-                if not exited:
-                    force_exit_for_restart("旧采集线程卡在原生抓屏调用未能退出")
-                    return
-                if pipeline is not cur:
-                    # 停旧管线期间 start 事件已建好新管线，不能把新管线覆盖掉
-                    return
-                pipeline = None
+                phase = getattr(cur, "phase", "")
+                thread = getattr(cur, "thread", None)
+                if phase == "import" and thread is not None and thread.is_alive():
+                    # 旧线程还堵在媒体模块导入锁上，不是在原生抓屏调用里卡死：
+                    # 不能等 12 秒后强杀整个进程（预热会从头再来，变成重启循环）。
+                    # 它拿到锁后看到 running=False 会立刻退出，这里直接交给新管线。
+                    pipeline = None
+                else:
+                    exited = False
+                    try:
+                        exited = await asyncio.to_thread(cur.stop)
+                    except Exception as exc:  # noqa: BLE001
+                        print(f"[host] 停止旧管线失败：{exc}", flush=True)
+                    if not exited:
+                        force_exit_for_restart("旧采集线程卡在原生抓屏调用未能退出")
+                        return
+                    if pipeline is not cur:
+                        # 停旧管线期间 start 事件已建好新管线，不能把新管线覆盖掉
+                        return
+                    pipeline = None
             last_ready_payload = None
             if not viewer_watching:
                 return
@@ -2952,7 +2990,7 @@ async def run(
                     else CapturePipeline(req_fps, req_bitrate, req_width, req_monitor)
                 )
                 pipeline = newp
-                newp.start()
+                await asyncio.to_thread(newp.start, asyncio.get_running_loop(), asyncio.Event())
                 print("[host] 推流管线已重建", flush=True)
             except Exception as exc:  # noqa: BLE001
                 pipeline = None
@@ -3052,19 +3090,44 @@ async def run(
                             and cur.running
                         ):
                             viewer_missing_since = 0.0
-                            # 首帧前允许 12 秒冷启动（模块导入/编码器初始化），出帧后 12 秒无新帧才判定卡死
+                            # 首帧前给足 35 秒冷启动（满负载下媒体大库导入实测 15~31 秒），
+                            # 已出过解码参数后 12 秒无新帧才判定卡死。导入阶段线程在等模块锁，
+                            # 此时判卡死只会反复重建、把正常预热拖成重启循环。
+                            thread = getattr(cur, "thread", None)
+                            importing = (
+                                getattr(cur, "phase", "") == "import"
+                                and thread is not None
+                                and thread.is_alive()
+                            )
+                            cold = not (
+                                getattr(cur, "sent_ready", False)
+                                or getattr(cur, "ready_sent", False)
+                            )
+                            stall_limit = 35.0 if cold else 12.0
                             if (
-                                time.time() - cur.last_frame_at > 12.0
+                                not importing
+                                and time.time() - cur.last_frame_at > stall_limit
                                 and now_mono - restart_state["last"] > 4.0
                             ):
                                 restart_state["last"] = now_mono
                                 asyncio.create_task(
-                                    restart_stalled_pipeline(cur, "推流管线超过 12 秒没有产出新帧")
+                                    restart_stalled_pipeline(
+                                        cur, f"推流管线超过 {int(stall_limit)} 秒没有产出新帧"
+                                    )
                                 )
                         elif last_start_spec is not None:
                             # 有控制端观看但管线是 None / 已停：同样要自愈（原逻辑只查 running=True，
                             # 抓屏初始化失败或竞态停掉后会永远停在“在线 0 帧”）。
-                            if viewer_missing_since == 0.0:
+                            thread = getattr(cur, "thread", None) if cur is not None else None
+                            importing = (
+                                cur is not None
+                                and getattr(cur, "phase", "") == "import"
+                                and thread is not None
+                                and thread.is_alive()
+                            )
+                            if importing:
+                                viewer_missing_since = 0.0
+                            elif viewer_missing_since == 0.0:
                                 viewer_missing_since = now_mono
                             elif (
                                 now_mono - viewer_missing_since > 4.0
@@ -3581,19 +3644,28 @@ async def run(
                     if cur_pipe is not None:
                         # 同步先置停，避免 await 停线程期间仍被当成“正在推流”
                         cur_pipe.running = False
-                        if not await asyncio.to_thread(cur_pipe.stop):
+                        old_thread = getattr(cur_pipe, "thread", None)
+                        old_importing = (
+                            getattr(cur_pipe, "phase", "") == "import"
+                            and old_thread is not None
+                            and old_thread.is_alive()
+                        )
+                        # 旧线程只是堵在媒体模块导入锁上时不用等它：新管线会排在锁后面，
+                        # 旧线程拿到锁看到 running=False 就退出，避免 12 秒等待和误杀。
+                        if not old_importing and not await asyncio.to_thread(cur_pipe.stop):
                             # 有人正在看时不能退出整进程（冷启动期间控制端会失去连接）；
                             # 保留进程和旧管线，等旧线程退出后的下一次 start 再重建。
                             print("[host] 切换推流参数时旧采集线程 12 秒未退出，保留进程等待重试", flush=True)
                             continue
                     restart_state["count"] = 0
                     last_ready_payload = None
-                    pipeline = (
+                    new_pipe = (
                         Fmp4Pipeline(req_fps, req_bitrate, req_width, req_monitor)
                         if want_fmp4
                         else CapturePipeline(req_fps, req_bitrate, req_width, req_monitor)
                     )
-                    pipeline.start()
+                    pipeline = new_pipe
+                    await asyncio.to_thread(new_pipe.start, asyncio.get_running_loop(), asyncio.Event())
                     print(
                         f"[host] 开始推流 {req_fps}fps {req_bitrate}Mbps {'fMP4' if want_fmp4 else 'AVCC'} lanes={lanes}",
                         flush=True,
@@ -3602,10 +3674,20 @@ async def run(
                 async with pipeline_lock:
                     if pipeline is not None:
                         pipeline.running = False
-                        if not await asyncio.to_thread(pipeline.stop):
+                        old_thread = getattr(pipeline, "thread", None)
+                        old_importing = (
+                            getattr(pipeline, "phase", "") == "import"
+                            and old_thread is not None
+                            and old_thread.is_alive()
+                        )
+                        if old_importing:
+                            # 还在等媒体库导入锁：它拿到锁后看到 running=False 会自行退出，不杀进程。
+                            pipeline = None
+                        elif not await asyncio.to_thread(pipeline.stop):
                             force_exit_for_restart("停止推流时采集线程卡死未能退出")
                             continue
-                        pipeline = None
+                        else:
+                            pipeline = None
                     last_ready_payload = None
                 trim_working_set()
                 print("[host] 停止推流", flush=True)
