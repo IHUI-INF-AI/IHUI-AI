@@ -126,7 +126,15 @@ export function MasterPersonaSettings({
     setError('')
     setNotice('')
     try {
-      await onSave(draft)
+      await onSave({
+        ...value,
+        style: draft.style,
+        proactivity: draft.proactivity,
+        preferredName: draft.preferredName,
+        modelTier: draft.modelTier,
+        // 设置弹层不改各档位模型；以父级最新值为准，避免保存其它偏好时把别处刚设的档位模型回滚。
+        modelTierModels: value.modelTierModels,
+      })
       setNotice(t('personaSaved'))
       setOpen(false)
       toggleRef.current?.focus()

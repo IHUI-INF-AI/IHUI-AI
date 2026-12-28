@@ -77,6 +77,33 @@ describe('MasterPersonaSettings', () => {
     )
   })
 
+  it('打开设置期间档位模型被别处更新，保存其它偏好不会把它回滚', async () => {
+    const onSave = vi.fn().mockResolvedValue(EMPTY)
+    const { rerender } = render(<MasterPersonaSettings value={EMPTY} onSave={onSave} />)
+
+    fireEvent.click(screen.getByTestId('master-persona-toggle'))
+    fireEvent.click(screen.getByRole('button', { name: '简短' }))
+    rerender(
+      <MasterPersonaSettings
+        value={{
+          ...EMPTY,
+          modelTierModels: { auto: null, fast: null, strong: 'qoder/gfmodel' },
+        }}
+        onSave={onSave}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: '保存' }))
+
+    await waitFor(() =>
+      expect(onSave).toHaveBeenCalledWith(
+        expect.objectContaining({
+          style: 'brief',
+          modelTierModels: { auto: null, fast: null, strong: 'qoder/gfmodel' },
+        }),
+      ),
+    )
+  })
+
   it('点「恢复默认」立即落库，不再要求二次保存', async () => {
     const onSave = vi.fn().mockResolvedValue(EMPTY)
     render(
