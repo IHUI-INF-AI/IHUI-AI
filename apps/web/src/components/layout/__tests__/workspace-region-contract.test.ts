@@ -1041,5 +1041,19 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
       expect(read(rel)).toContain('min-h-[min(60vh,100%)]')
     }
   })
+
+  it('53 错题表可横向滚动，设计页模板弹窗走模态层级', () => {
+    const exam = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'app', '(main)', 'exam', 'wrong-questions', 'page.tsx'),
+      'utf8',
+    )
+    expect(exam).toContain('<div className="overflow-x-auto rounded-lg border">')
+    const template = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'app', '(main)', 'design', 'TemplateDialog.tsx'),
+      'utf8',
+    )
+    expect(template).toContain('zIndex: 2000,')
+    expect(template).not.toContain('zIndex: 50,')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
