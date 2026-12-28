@@ -38,7 +38,7 @@ interface TierModelChoice {
 /** 总管对话 · 模型档位选择器（Web 原生版，2026-12-20 收口；2026-12-28 支持每个档位单独选模型）。 */
 export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
   const t = useTranslations('masterTierPicker')
-  const { persona, save } = useMasterPersona()
+  const { persona, save, loaded } = useMasterPersona()
   const [saving, setSaving] = useState(false)
   const [open, setOpen] = useState(false)
   const [view, setView] = useState<'tiers' | 'models'>('tiers')
@@ -56,7 +56,8 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
     () => normalizeMasterTierModelMap(persona.modelTierModels),
     [persona.modelTierModels],
   )
-  const blocked = disabled || saving
+  // 偏好还没拉回来就允许改档位，会用默认空值整包覆盖用户原来的风格/称呼/档位模型。
+  const blocked = disabled || saving || !loaded
 
   function close() {
     setOpen(false)
