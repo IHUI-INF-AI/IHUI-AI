@@ -10,7 +10,8 @@
     hudCorner: 'left',
     hudShortcut: DEFAULT_SHORTCUT,
     customInstructions: '跟我说中文，回答尽量简短；每次操作前先告诉我准备点哪里。',
-    computerControlEnabled: false
+    computerControlEnabled: false,
+    watchDaemonEnabled: false
   };
   var SPEEDS = ['deliberate', 'balanced', 'fast'];
   var POINTER_SPEEDS = ['slow', 'standard', 'fast'];
@@ -22,7 +23,8 @@
     modelSpeed: 'default',
     hudCorner: 'center',
     hudShortcut: DEFAULT_SHORTCUT,
-    computerControlEnabled: false
+    computerControlEnabled: false,
+    watchDaemonEnabled: false
   };
   var capturing = false;
 
@@ -38,6 +40,9 @@
   var cornerButtons = Array.prototype.slice.call(document.querySelectorAll('[data-corner]'));
   var computerControlButtons = Array.prototype.slice.call(
     document.querySelectorAll('[data-computer-control]')
+  );
+  var watchDaemonButtons = Array.prototype.slice.call(
+    document.querySelectorAll('[data-watch-daemon]')
   );
   var shortcutButton = document.getElementById('shortcut-capture');
   var shortcutValue = document.getElementById('shortcut-value');
@@ -80,6 +85,11 @@
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-checked', active ? 'true' : 'false');
     });
+    watchDaemonButtons.forEach(function (btn) {
+      var active = (btn.getAttribute('data-watch-daemon') === 'true') === state.watchDaemonEnabled;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-checked', active ? 'true' : 'false');
+    });
     shortcutValue.textContent = capturing ? '按下新组合键…' : state.hudShortcut;
     shortcutTip.textContent = capturing ? 'Esc 取消' : '';
     shortcutButton.classList.toggle('capturing', capturing);
@@ -96,6 +106,7 @@
     state.hudShortcut =
       typeof s.hudShortcut === 'string' && s.hudShortcut.trim() ? s.hudShortcut.trim() : DEFAULT_SHORTCUT;
     state.computerControlEnabled = s.computerControlEnabled === true;
+    state.watchDaemonEnabled = s.watchDaemonEnabled === true;
     capturing = false;
     textarea.value = typeof s.customInstructions === 'string' ? s.customInstructions : '';
     render();
@@ -175,6 +186,13 @@
       setStatus('', 'muted');
     });
   });
+  watchDaemonButtons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      state.watchDaemonEnabled = btn.getAttribute('data-watch-daemon') === 'true';
+      render();
+      setStatus('', 'muted');
+    });
+  });
   textarea.addEventListener('input', function () {
     render();
     setStatus('', 'muted');
@@ -244,6 +262,11 @@
       .then(function () {
         return invoke('desktop_skydive_settings_set_computer_control', {
           enabled: state.computerControlEnabled
+        });
+      })
+      .then(function () {
+        return invoke('desktop_hud_action', {
+          action: state.watchDaemonEnabled ? 'watch-daemon:start' : 'watch-daemon:stop'
         });
       })
       .then(function () {
