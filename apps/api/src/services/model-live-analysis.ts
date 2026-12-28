@@ -578,6 +578,16 @@ function emptyCostSourceCounts(): Record<ModelCostSource, number> {
   return counts
 }
 
+/**
+ * 动态成本定价行只按完整模型名（含厂商前缀）建立查表键，不能剥离前缀取尾段：
+ * 否则 openrouter/auto 会把 qoder/auto 误认成动态成本模型。
+ */
+export function dynamicCostLookupKeys(modelId: string): string[] {
+  const raw = String(modelId ?? '').trim()
+  if (!raw) return []
+  return [...new Set([raw.toLowerCase(), pricingLookupKey(raw)].filter(Boolean))]
+}
+
 async function loadDynamicCostKeys(): Promise<Set<string>> {
   const keys = new Set<string>()
   try {
@@ -593,7 +603,7 @@ async function loadDynamicCostKeys(): Promise<Set<string>> {
         ),
       )
     for (const row of rows) {
-      for (const key of configKeysOf(row.modelId)) keys.add(key)
+      for (const key of dynamicCostLookupKeys(row.modelId)) keys.add(key)
     }
   } catch {
     // 读不到动态计费表时按无动态模型处理，不影响其余口径

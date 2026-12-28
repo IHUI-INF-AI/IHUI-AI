@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildMonitorInsights,
+  dynamicCostLookupKeys,
   evaluateMultiplierVerdict,
 } from '../src/services/model-live-analysis.js'
 import { resolveLiveProfitRange } from '../src/services/model-pricing-admin.js'
@@ -39,6 +40,14 @@ const emptyMultiplierSummary = {
   unpricedModels: 0,
   internalModels: 0,
 }
+
+describe('dynamicCostLookupKeys 动态成本查表键', () => {
+  it('保留厂商前缀，不剥离尾段，openrouter/auto 不会误命中 qoder/auto', () => {
+    const keys = dynamicCostLookupKeys('openrouter/auto')
+    expect(keys).toContain('openrouter/auto')
+    expect(keys).not.toContain('auto')
+  })
+})
 
 describe('evaluateMultiplierVerdict 模型倍率与毛利判定', () => {
   it('限时活动折后价计入网关有效倍率与挂牌毛利率，并按成本×1.8保底', () => {
