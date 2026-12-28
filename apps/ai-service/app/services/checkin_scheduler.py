@@ -2472,8 +2472,109 @@ class CheckinScheduler:
                 len(failed),
                 ", ".join(failed)[:300],
             )
+            # 2026-12-28 立:心跳成功=0（已启用号一个都保不住）说明服务端保活链路已失效,
+            # 必须走出到人的唯一告警出口,不能像 12-18~12-23 那样静默 6 天没人知道。
+            if ok == 0 and enabled:
+                await self._alert_doubao_beat_all_failed(len(enabled), failed)
         else:
             logger.info("[checkin_scheduler] 豆包会话心跳:成功 %d/%d", ok, len(enabled))
+
+    async def _alert_doubao_beat_all_failed(self, total: int, failed: list[str]) -> None:
+        """豆包会话心跳全灭 → 经运维到人唯一出口发告警邮件（2026-12-28 立）。
+
+        复用 apps/api/scripts/notify-deploy-failure.ts（同源 --alert-id 去重,
+        12 小时内同一故障不重复寄);ai-service 自身无邮件出口,故用本机 node +
+        tsx loader 拉起同一脚本;失败只记 warning,绝不拖垮心跳 job。
+        """
+        root = Path(__file__).resolve().parents[4]
+        script = root / "apps" / "api" / "scripts" / "notify-deploy-failure.ts"
+        loader = root / "apps" / "api" / "node_modules" / "tsx" / "dist" / "loader.mjs"
+        node_exe = ""
+        env_exe = (os.environ.get("NODE_EXE") or "").strip()
+        if env_exe and Path(env_exe).is_file():
+            node_exe = env_exe
+        else:
+            import shutil
+
+            node_exe = shutil.which("node") or ""
+            if not node_exe:
+                for cand in (r"C:\Program Files\nodejs\node.exe", r"C:\Program Files\nodejs\node"):
+                    if Path(cand).is_file():
+                        node_exe = cand
+                        break
+        if not (script.is_file() and loader.is_file() and node_exe):
+            logger.warning(
+                "[checkin_scheduler] 豆包心跳告警出口缺失:script=%s loader=%s node=%s",
+                script.is_file(),
+                loader.is_file(),
+                node_exe or "未找到",
+            )
+            return
+        msg_file = root / ".ihui-agent" / "tmp" / "doubao-heartbeat-watch.md"
+        message = "\n".join(
+            [
+                "来源：ihui/doubao-heartbeat-watch",
+                "",
+                f"豆包号池服务端会话心跳本次全部失败（成功 0 / 共 {total} 个启用号）。",
+                "这意味着没有客户端参与时,服务端保活链路当前已失效;豆包号池随时会全部过期,总管模型(豆包免费池)将不可用。",
+                "",
+                f"失败账号：{', '.join(failed)[:300]}",
+                "",
+                "排查方向：",
+                "1. apps/ai-service 的 checkin_doubao_token_beat 心跳 job 是否在跑（日志关键词「豆包会话心跳」）;",
+                "2. 豆包号登录态是否已过期(心跳返回 error 即登录态失效,需要重新登录后把会话回灌号池);",
+                "3. 若全部号同时报 error,优先查是否到期/被上游批量清理,而不是代码故障。",
+                "",
+                "说明：12 小时内同一故障不重复提醒;心跳恢复后下一轮自然不再告警。",
+            ]
+        )
+        try:
+            msg_file.parent.mkdir(parents=True, exist_ok=True)
+            msg_file.write_text(message, encoding="utf-8")
+            args = [
+                node_exe,
+                "--import",
+                loader.as_uri(),
+                str(script),
+                "--title",
+                "豆包号池服务端会话心跳全部失败",
+                "--severity",
+                "critical",
+                "--source",
+                "ihui/doubao-heartbeat-watch",
+                "--alert-id",
+                "doubao-heartbeat-all-failed",
+                "--dedupe-hours",
+                "12",
+                "--message-file",
+                str(msg_file),
+                "--strict",
+            ]
+            proc = await asyncio.create_subprocess_exec(
+                *args,
+                cwd=str(root / "apps" / "api"),
+                stdout=asyncio.subprocess.DEVNULL,
+                stderr=asyncio.subprocess.PIPE,
+            )
+            try:
+                _, stderr_bytes = await asyncio.wait_for(proc.communicate(), timeout=90)
+            except asyncio.TimeoutError:
+                proc.kill()
+                logger.warning("[checkin_scheduler] 豆包心跳告警邮件出口超时")
+                return
+            if proc.returncode == 0:
+                logger.warning(
+                    "[checkin_scheduler] 豆包心跳全灭告警邮件已投递（total=%d）", total
+                )
+            else:
+                tail = (stderr_bytes or b"").decode("utf-8", "ignore").replace("\n", " ")[:200]
+                logger.warning(
+                    "[checkin_scheduler] 豆包心跳全灭告警邮件出口失败 rc=%s: %s",
+                    proc.returncode,
+                    tail,
+                )
+        except Exception as e:  # noqa: BLE001 -- 告警失败不能拖垮心跳 job
+            logger.warning("[checkin_scheduler] 豆包心跳告警发送异常: %s", e)
 
     async def _sync_workbuddy_local(self) -> None:
         """WorkBuddy 凭据保活:客户端内存令牌(主)+ 网页会话 cookie(备)。

@@ -9,6 +9,7 @@ import * as React from 'react'
 import * as SelectPrimitive from '@radix-ui/react-select'
 import { Check } from 'lucide-react'
 import { guardEscKeyDown, mergeEscStackRef, useEscStackId } from '../lib/use-esc-stack'
+import { useWorkspacePortalContainer } from '../lib/workspace-portal'
 import { cn } from '../lib/utils'
 // 2026-11-16 立:浮层与视口边缘的统一安全间距(单一源)
 import { FLOATING_VIEWPORT_PADDING_PX } from '@ihui/shared/ui/floating-layer-spec'
@@ -78,6 +79,9 @@ const SelectContent = React.forwardRef<
   // Esc 非栈顶 → preventDefault 拦下 Radix dismiss,与遮罩/Dialog/pane 互斥。
   const escStackId = useEscStackId()
   const escStackRef = React.useCallback(mergeEscStackRef(escStackId, ref), [escStackId, ref])
+  // 2026-12-28:工作区内的下拉浮层仍挂 body(保持视口坐标系不偏),但把碰撞边界设为工作区卡片,
+  // 靠近卡片右/下缘时翻转/内收,不再探出工作区盖住 AI 面板/标签栏(作用域外保持默认视口边界)。
+  const workspaceContainer = useWorkspacePortalContainer()
   return (
     <SelectPrimitive.Portal>
       <SelectPrimitive.Content
@@ -85,6 +89,7 @@ const SelectContent = React.forwardRef<
         onEscapeKeyDown={guardEscKeyDown(escStackId, onEscapeKeyDown)}
         // 2026-11-16 立:下拉浮层与视口边缘留统一安全间距,避免贴屏幕边缘
         collisionPadding={FLOATING_VIEWPORT_PADDING_PX}
+        {...(workspaceContainer ? { collisionBoundary: workspaceContainer } : {})}
         className={cn(
           'relative z-popover max-h-96 min-w-[8rem] overflow-hidden rounded-lg border border-line-container-strong bg-popover text-popover-foreground shadow-elevation-md duration-(--duration-unified) ease-unified data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2',
           position === 'popper' &&

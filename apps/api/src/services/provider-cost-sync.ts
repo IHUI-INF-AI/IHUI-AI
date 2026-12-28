@@ -1113,11 +1113,34 @@ async function applyCostSyncWrites(
  * 拉取渠道接口并核验现有成本来源。幂等：已验证的行不重复改写；
  * 上游失败时只记录 errors，不把任何行降级/改成未核验。
  */
+/** 只有凭证明确来自实时公开价格接口的行才允许定时重拉，人工合同/账单凭证绝不被公开价覆盖。 */
+export function isLivePriceApiEvidenceRow(row: {
+  providerCode?: string | null
+  costEvidenceRef?: string | null
+}): boolean {
+  const ref = String(row.costEvidenceRef ?? '')
+  if (!ref) return false
+  if (row.providerCode === 'openrouter') return /openrouter\.ai\/api\/v1\/models/i.test(ref)
+  if (row.providerCode === 'xai') return /api\.x\.ai\/v1\/models/i.test(ref)
+  if (row.providerCode === 'codearts') return /CodeArts 上游模型目录/.test(ref)
+  if (
+    row.providerCode === 'swiftapi' ||
+    row.providerCode === 'swiftapi_foreign' ||
+    row.providerCode === 'swiftapi_claude' ||
+    row.providerCode === 'swiftapi_gpt'
+  ) {
+    return /(?:new\.x5m5x\.com\/api\/pricing|api\.x6m6x\.com\/pricing)/i.test(ref)
+  }
+  return false
+}
+
 export async function syncProviderCosts(options?: {
   operatorId?: string | null
   fetchSwiftApiGroupRatios?: () => Promise<Record<string, number>>
   fetchOpenRouterPriceIndex?: () => Promise<OpenRouterPriceIndex>
   usdToCny?: number
+  /** 定时轮询模式：对带实时价格接口凭证的已核验行也重新拉取，及时感知上游改价。 */
+  revalidateFresh?: boolean
 }): Promise<ProviderCostSyncResult> {
   const now = new Date()
   const fetchedAt = now.toISOString()
@@ -1135,6 +1158,7 @@ export async function syncProviderCosts(options?: {
       costInputPricePer1k: aiModelConfigModels.costInputPricePer1k,
       costOutputPricePer1k: aiModelConfigModels.costOutputPricePer1k,
       costSource: aiModelConfigModels.costSource,
+      costEvidenceRef: aiModelConfigModels.costEvidenceRef,
       costVerifiedAt: aiModelConfigModels.costVerifiedAt,
       metadata: aiModelConfigModels.metadata,
     })
@@ -1152,7 +1176,9 @@ export async function syncProviderCosts(options?: {
       (row) =>
         providers.includes(row.providerCode) &&
         row.enabled !== false &&
-        !(isVerifiedModelCostSource(row.costSource as ModelCostSource) && isCostEvidenceFresh(row.costVerifiedAt)),
+        (!(isVerifiedModelCostSource(row.costSource as ModelCostSource) &&
+          isCostEvidenceFresh(row.costVerifiedAt)) ||
+          (options?.revalidateFresh === true && isLivePriceApiEvidenceRow(row))),
     )
 
   const needSwiftWelfare = needsFetch(['swiftapi_claude', 'swiftapi_gpt'])
@@ -1270,7 +1296,9 @@ export async function syncProviderCosts(options?: {
     const verifiedSource =
       isVerifiedModelCostSource(row.costSource as ModelCostSource) &&
       isCostEvidenceFresh(row.costVerifiedAt)
-    if (verifiedSource) {
+    const livePriceReload =
+      options?.revalidateFresh === true && isLivePriceApiEvidenceRow(row)
+    if (verifiedSource && !livePriceReload) {
       stats.alreadyVerified++
       continue
     }

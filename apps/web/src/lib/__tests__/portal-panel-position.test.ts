@@ -60,14 +60,58 @@ describe('computePortalPanelCoords 水平对齐', () => {
       width: 131.6,
       height: 32,
     }
-    const coords = computePortalPanelCoords(triggerNearBottom, { width: 620, height: 421.2 }, {
-      side: 'bottom',
-      align: 'end',
-      gap: 8,
-    })
+    const coords = computePortalPanelCoords(
+      triggerNearBottom,
+      { width: 620, height: 421.2 },
+      {
+        side: 'bottom',
+        align: 'end',
+        gap: 8,
+      },
+    )
     expect(coords?.top).toBe(261)
     expect(coords?.maxHeight).toBe(398)
     expect((coords?.top ?? 0) + (coords?.maxHeight ?? 0)).toBeLessThanOrEqual(659)
+  })
+})
+
+describe('computePortalPanelCoords 工作区卡片碰撞边界(2026-12-28)', () => {
+  const card = { top: 50, left: 466, right: 1272, bottom: 952, width: 806, height: 902 }
+
+  beforeEach(() => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1280 })
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 960 })
+  })
+
+  it('靠卡片左缘时 clamp 到卡片内,不会落到视口 x=8 盖住 AI 面板', () => {
+    const coords = computePortalPanelCoords(
+      { top: 100, bottom: 140, left: 470, right: 520, width: 50, height: 40 },
+      panel,
+      { side: 'bottom' },
+      card,
+    )
+    expect(coords?.left).toBe(474)
+  })
+
+  it('靠卡片右缘时 clamp 到卡片内,不会探出卡片右界', () => {
+    const coords = computePortalPanelCoords(
+      { top: 100, bottom: 140, left: 1200, right: 1260, width: 60, height: 40 },
+      panel,
+      { side: 'bottom' },
+      card,
+    )
+    expect(coords?.left).toBe(964)
+  })
+
+  it('卡片底部空间不足时翻到上方并收在卡片内', () => {
+    const coords = computePortalPanelCoords(
+      { top: 880, bottom: 920, left: 600, right: 700, width: 100, height: 40 },
+      panel,
+      { side: 'bottom' },
+      card,
+    )
+    expect(coords?.top).toBe(672)
+    expect((coords?.top ?? 0) + panel.height).toBeLessThanOrEqual(card.bottom - 8)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

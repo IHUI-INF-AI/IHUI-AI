@@ -7,6 +7,7 @@
 import * as React from 'react'
 import * as TooltipPrimitive from '@radix-ui/react-tooltip'
 import { cn } from '../lib/utils'
+import { useWorkspacePortalContainer } from '../lib/workspace-portal'
 import {
   TOOLTIP_GAP_PX,
   TOOLTIP_MOTION_DURATION_MS,
@@ -152,39 +153,45 @@ function bindInputModality() {
 const TooltipContent = React.forwardRef<
   React.ElementRef<typeof TooltipPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Content>
->(({ className, sideOffset = TOOLTIP_GAP_PX, ...props }, ref) => (
-  <TooltipPrimitive.Portal>
-    <TooltipPrimitive.Content
-      ref={ref}
-      // 2026-11-04:Radix 会在内容外再包一层 div[data-radix-popper-content-wrapper],
-      // 只给内容加 pointer-events-none 拦不住那层包装(CI 实测点击仍被 wrapper 吞)。
-      // 该标记让 globals.css 精确定位"含提示气泡的 wrapper"并关掉其指针事件。
-      data-ihui-tooltip=""
-      sideOffset={sideOffset}
-      // 2026-11-16 立:与视口边缘留统一安全间距(单一源),否则贴左/贴右边缘时 left 直接为 0
-      collisionPadding={FLOATING_VIEWPORT_PADDING_PX}
-      className={cn(
-        // 不带 overflow-hidden:Radix 把 Arrow 包在 translateY(100%) 的外溢 wrapper 里,
-        // 裁剪会把箭头整枚切掉。本机无头实测 8801 现网构建:7/7 个悬停样本箭头落在
-        // 气泡盒外被判裁(bottom 6 / right 1),气泡与目标之间留一段空白。
-        // pointer-events-none(2026-11-04):提示气泡纯展示、不承载交互;缺省 pointer-events
-        // 会让悬停出现的 tooltip 盖住被指向的按钮,吞掉用户的真实点击。
-        'pointer-events-none z-popover',
-        // 长路径 / 报错信息等无空格长串不能把气泡撑出视口:统一限宽并在气泡内换行。
-        'max-w-[min(24rem,calc(100vw-2rem))] break-words',
-        TOOLTIP_SURFACE_CLASS,
-        TOOLTIP_MOTION_CLASS,
-        'data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95',
-        MOTION_TRAVEL_CLASS[TOOLTIP_MOTION_TRAVEL_PX],
-        className,
-      )}
-      {...props}
-    >
-      {props.children}
-      <TooltipPrimitive.Arrow className="fill-popover" />
-    </TooltipPrimitive.Content>
-  </TooltipPrimitive.Portal>
-))
+>(({ className, sideOffset = TOOLTIP_GAP_PX, ...props }, ref) => {
+  // 2026-12-28:工作区内的提示气泡以工作区卡片为碰撞边界,靠近卡片边缘时翻转/内收不探出卡片
+  // (仍挂 body 保持视口坐标系,不受卡片 transform 包含块影响)。
+  const workspaceContainer = useWorkspacePortalContainer()
+  return (
+    <TooltipPrimitive.Portal>
+      <TooltipPrimitive.Content
+        ref={ref}
+        // 2026-11-04:Radix 会在内容外再包一层 div[data-radix-popper-content-wrapper],
+        // 只给内容加 pointer-events-none 拦不住那层包装(CI 实测点击仍被 wrapper 吞)。
+        // 该标记让 globals.css 精确定位"含提示气泡的 wrapper"并关掉其指针事件。
+        data-ihui-tooltip=""
+        sideOffset={sideOffset}
+        {...(workspaceContainer ? { collisionBoundary: workspaceContainer } : {})}
+        // 2026-11-16 立:与视口边缘留统一安全间距(单一源),否则贴左/贴右边缘时 left 直接为 0
+        collisionPadding={FLOATING_VIEWPORT_PADDING_PX}
+        className={cn(
+          // 不带 overflow-hidden:Radix 把 Arrow 包在 translateY(100%) 的外溢 wrapper 里,
+          // 裁剪会把箭头整枚切掉。本机无头实测 8801 现网构建:7/7 个悬停样本箭头落在
+          // 气泡盒外被判裁(bottom 6 / right 1),气泡与目标之间留一段空白。
+          // pointer-events-none(2026-11-04):提示气泡纯展示、不承载交互;缺省 pointer-events
+          // 会让悬停出现的 tooltip 盖住被指向的按钮,吞掉用户的真实点击。
+          'pointer-events-none z-popover',
+          // 长路径 / 报错信息等无空格长串不能把气泡撑出视口:统一限宽并在气泡内换行。
+          'max-w-[min(24rem,calc(100vw-2rem))] break-words',
+          TOOLTIP_SURFACE_CLASS,
+          TOOLTIP_MOTION_CLASS,
+          'data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95',
+          MOTION_TRAVEL_CLASS[TOOLTIP_MOTION_TRAVEL_PX],
+          className,
+        )}
+        {...props}
+      >
+        {props.children}
+        <TooltipPrimitive.Arrow className="fill-popover" />
+      </TooltipPrimitive.Content>
+    </TooltipPrimitive.Portal>
+  )
+})
 TooltipContent.displayName = TooltipPrimitive.Content.displayName
 
 interface TooltipWithContentProps {

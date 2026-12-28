@@ -2311,49 +2311,6 @@ pub(crate) async fn cdp_drag(
     result
 }
 
-/// 跨框架拖拽的可信投放：顶层 CDP 鼠标拖拽未能把 drop 送进目标框架时，用 CDP
-/// `Input.dispatchDragEvent` 在顶层视口坐标补发 dragEnter/dragOver/drop，由浏览器按坐标
-/// 路由到目标框架（真机自检实测跨域 iframe 内收到 `isTrusted=true` 的 drop）。
-pub(crate) async fn cdp_dispatch_drop_trusted(
-    wv: &tauri::webview::Webview,
-    to_x: f64,
-    to_y: f64,
-    text: &str,
-) -> Result<(), String> {
-    let data = json!({
-        "items": [{ "mimeType": "text/plain", "data": text }],
-        "dragOperationsMask": 1,
-    });
-    // 与 cdp_click/cdp_press_key 同一纪律：AI 真拖拽期间短暂置忙碌位，
-    // 让页面锁罩 pointer-events 让路且窗口捕获监听不把可信拖拽当成用户接管。
-    set_busy(wv, true).await;
-    let mut failure: Option<String> = None;
-    for event_type in ["dragEnter", "dragOver", "drop"] {
-        let r = call_cdp_on(
-            wv,
-            "Input.dispatchDragEvent",
-            json!({
-                "type": event_type,
-                "x": to_x,
-                "y": to_y,
-                "data": data.clone(),
-            }),
-            Duration::from_millis(5000),
-        )
-        .await;
-        if let Err(e) = r {
-            failure = Some(e);
-            break;
-        }
-        tokio::time::sleep(Duration::from_millis(25)).await;
-    }
-    set_busy(wv, false).await;
-    match failure {
-        Some(e) => Err(e),
-        None => Ok(()),
-    }
-}
-
 /// 解析按键组合（如 "Ctrl+A"、"Shift+Tab"、"Enter"），返回 CDP 按键参数。
 pub(crate) struct ParsedKey {
     pub key: String,
@@ -2778,13 +2735,15 @@ pub(crate) async fn capture_cdp_region(
     wv: &tauri::webview::Webview,
     clip: Option<(f64, f64, f64, f64)>,
 ) -> Result<Value, String> {
+    const MAX_W: f64 = 4000.0;
+    const MAX_H: f64 = 16000.0;
     let (x, y, width, height, truncated) = if let Some((x, y, w, h)) = clip {
         if !(x.is_finite() && y.is_finite() && w.is_finite() && h.is_finite()) || w < 1.0 || h < 1.0 {
             return Err("截图区域尺寸无效".to_string());
         }
-        let cw = w.ceil().clamp(1.0, CAPTURE_MAX_W);
-        let ch = h.ceil().clamp(1.0, CAPTURE_MAX_H);
-        (x.max(0.0), y.max(0.0), cw, ch, w > CAPTURE_MAX_W || h > CAPTURE_MAX_H)
+        let cw = w.ceil().clamp(1.0, MAX_W);
+        let ch = h.ceil().clamp(1.0, MAX_H);
+        (x.max(0.0), y.max(0.0), cw, ch, w > MAX_W || h > MAX_H)
     } else {
         let metrics = call_cdp_on(wv, "Page.getLayoutMetrics", json!({}), Duration::from_millis(8000)).await?;
         let size = metrics
@@ -2796,9 +2755,9 @@ pub(crate) async fn capture_cdp_region(
         if !(rw.is_finite() && rh.is_finite()) || rw < 1.0 || rh < 1.0 {
             return Err("页面尺寸无效，无法整页截图".to_string());
         }
-        let cw = rw.ceil().clamp(1.0, CAPTURE_MAX_W);
-        let ch = rh.ceil().clamp(1.0, CAPTURE_MAX_H);
-        (0.0, 0.0, cw, ch, rw > CAPTURE_MAX_W || rh > CAPTURE_MAX_H)
+        let cw = rw.ceil().clamp(1.0, MAX_W);
+        let ch = rh.ceil().clamp(1.0, MAX_H);
+        (0.0, 0.0, cw, ch, rw > MAX_W || rh > MAX_H)
     };
     let shot = call_cdp_on(
         wv,

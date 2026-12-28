@@ -39,6 +39,8 @@ interface UsePortalPanelPositionArgs {
   open: boolean
   /** 首选停靠侧 + 间距 + 水平对齐 */
   anchor: PortalPanelAnchor
+  /** 碰撞边界元素(工作区卡片);不传则按整个视口 clamp */
+  boundary?: Element | null
 }
 
 /** 返回 fixed 坐标;null = 面板尺寸未测得(首帧),调用方应把面板藏到屏幕外 */
@@ -47,6 +49,7 @@ export function usePortalPanelPosition({
   panelRef,
   open,
   anchor,
+  boundary = null,
 }: UsePortalPanelPositionArgs): PortalPanelCoords | null {
   const { side, align, gap } = anchor
   const [coords, setCoords] = React.useState<PortalPanelCoords | null>(null)
@@ -66,9 +69,10 @@ export function usePortalPanelPosition({
       anchorNow.getBoundingClientRect(),
       panelEl.getBoundingClientRect(),
       { side, align, gap },
+      boundary ? boundary.getBoundingClientRect() : null,
     )
     if (next) setCoords(next)
-  }, [anchorRef, anchorEl, panelRef, side, align, gap])
+  }, [anchorRef, anchorEl, panelRef, side, align, gap, boundary])
 
   // open 变化 / 视口布局事件 → 首次同步测量 + rAF 节流重算
   React.useLayoutEffect(() => {
@@ -94,14 +98,15 @@ export function usePortalPanelPosition({
     }
   }, [open, update])
 
-  // 面板/锚点自身尺寸变化(内容增减、trigger 变形)→ 重算
+  // 面板/锚点/碰撞边界自身尺寸变化(内容增减、trigger 变形、工作区卡片被 AI 面板挤压)→ 重算
   React.useEffect(() => {
     if (!open || typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(update)
     if (panelRef.current) observer.observe(panelRef.current)
     if (anchorEl) observer.observe(anchorEl)
+    if (boundary) observer.observe(boundary)
     return () => observer.disconnect()
-  }, [open, update, anchorEl, panelRef])
+  }, [open, update, anchorEl, panelRef, boundary])
 
   return coords
 }

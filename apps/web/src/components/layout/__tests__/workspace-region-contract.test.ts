@@ -361,5 +361,45 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
         expect(p, 'DialogPrimitive.Portal 必须显式给 container').toContain('container=')
     }
   })
+
+  it('⑳ 工作区内的 popper 浮层(Select/DropdownMenu/Tooltip)仍挂 body 保持视口坐标,但碰撞边界必须收敛到工作区卡片', () => {
+    const UI_REACT = join(REPO_ROOT, 'packages', 'ui-react', 'src')
+    const SELECT = readFileSync(join(UI_REACT, 'components', 'select.tsx'), 'utf8')
+    const TOOLTIP = readFileSync(join(UI_REACT, 'components', 'tooltip.tsx'), 'utf8')
+    const DROPDOWN = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'ui', 'dropdown-menu.tsx'),
+      'utf8',
+    )
+    for (const [name, src] of [
+      ['Select', SELECT],
+      ['Tooltip', TOOLTIP],
+    ] as const) {
+      expect(src, `${name} 未消费工作区作用域`).toContain('useWorkspacePortalContainer()')
+      expect(src, `${name} 未把碰撞边界收敛到工作区卡片`).toContain(
+        'collisionBoundary: workspaceContainer',
+      )
+    }
+    expect(DROPDOWN).toContain('useWorkspacePortalContainer')
+    expect(
+      DROPDOWN.match(/collisionBoundary: workspaceContainer/g)?.length ?? 0,
+    ).toBeGreaterThanOrEqual(2)
+    // popper 仍挂 body(不能塞进 transform 卡片,否则 floating-ui 的视口坐标会整体偏一个卡片原点)
+    expect(SELECT).toContain('<SelectPrimitive.Portal>')
+    expect(TOOLTIP).toContain('<TooltipPrimitive.Portal>')
+    expect(DROPDOWN).toContain('<DropdownMenuPrimitive.Portal>')
+    // 统一浮层 PortalPanel(IDE/表单 Select 等)同样要在工作区作用域内按卡片矩形 clamp/翻转
+    const PORTAL_PANEL = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'feedback', 'portal-panel.tsx'),
+      'utf8',
+    )
+    const PANEL_POSITION = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'hooks', 'use-portal-panel-position.ts'),
+      'utf8',
+    )
+    expect(PORTAL_PANEL).toContain('useWorkspacePortalContainer()')
+    expect(PORTAL_PANEL).toContain('boundary: workspaceBoundary')
+    expect(PANEL_POSITION).toContain('boundary')
+    expect(PANEL_POSITION).toContain('getBoundingClientRect()')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

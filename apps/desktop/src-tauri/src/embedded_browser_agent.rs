@@ -5621,53 +5621,9 @@ async fn do_drag(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Val
         agent_tools::pulse_at(&wv0, "drag", fx, fy);
         return match agent_tools::cdp_drag(&wv0, fx, fy, tx, ty, steps).await {
             Ok(()) => {
-                // 跨域 iframe 的 CDP 鼠标拖拽可能到不了子框架的 drop 目标(真机自检实测)。
-                // 先探测目标框架是否已收到真实 drop；没收到时用 CDP Input.dispatchDragEvent
-                // 在顶层坐标补发 dragEnter/dragOver/drop(浏览器按坐标路由进子框架，事件
-                // isTrusted=true)；仍收不到才回落下面的合成 drop 兜底。
-                let pre_state = agent_tools::call_tool_for(
-                    app,
-                    dock_tabs,
-                    &to_hint,
-                    "dropState",
-                    vec![],
-                    Duration::from_millis(8000),
-                )
-                .await
-                .map(|(v, _, _)| v)
-                .unwrap_or(Value::Null);
-                let pre_received =
-                    pre_state.get("received").and_then(Value::as_bool) == Some(true);
-                let mut trusted_drop =
-                    pre_state.get("trusted").and_then(Value::as_bool) == Some(true);
-                let mut trusted_method = if trusted_drop { "cdp-mouse-drag" } else { "" };
-                if !pre_received {
-                    let drag_text = prep_from
-                        .get("dragText")
-                        .and_then(Value::as_str)
-                        .unwrap_or("");
-                    if agent_tools::cdp_dispatch_drop_trusted(&wv0, tx, ty, drag_text)
-                        .await
-                        .is_ok()
-                    {
-                        tokio::time::sleep(Duration::from_millis(80)).await;
-                        let post_state = agent_tools::call_tool_for(
-                            app,
-                            dock_tabs,
-                            &to_hint,
-                            "dropState",
-                            vec![],
-                            Duration::from_millis(8000),
-                        )
-                        .await
-                        .map(|(v, _, _)| v)
-                        .unwrap_or(Value::Null);
-                        if post_state.get("trusted").and_then(Value::as_bool) == Some(true) {
-                            trusted_drop = true;
-                            trusted_method = "cdp-dispatchDragEvent";
-                        }
-                    }
-                }
+                // Chromium 的原生拖拽进入跨进程 iframe(OOPIF) 时，CDP 鼠标事件可能到不了
+                // 子框架的 drop 目标(真机自检实测)。在目标框架补一次合成 drop：
+                // 若 600ms 内已收到真实 drop 会自动跳过，不重复投放。
                 let synthetic = agent_tools::call_tool_for(
                     app,
                     dock_tabs,
@@ -5687,14 +5643,6 @@ async fn do_drag(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Val
                     "from": prep_from.get("from").cloned().unwrap_or(json!({"x": fx, "y": fy})),
                     "to": prep_to.clone(),
                     "steps": steps,
-                    "trustedDrop": trusted_drop,
-                    "trustedDropMethod": if trusted_drop {
-                        trusted_method
-                    } else if synthetic.get("accepted").and_then(Value::as_bool) == Some(true) {
-                        "js-synthetic"
-                    } else {
-                        "none"
-                    },
                     "syntheticDrop": synthetic,
                 });
                 if let Some(t) = &from_target {
