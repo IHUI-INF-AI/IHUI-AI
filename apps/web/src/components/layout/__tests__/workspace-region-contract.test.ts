@@ -215,7 +215,7 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     // 吃 --work-area-left/--topbar-tags-right 视口 left 会右移一个卡片原点、被 overflow-hidden 裁出卡片。
     expect(previewBanner).toContain('anchor="workspace"')
     expect(floatingBanner).toContain("anchor?: 'viewport' | 'workspace'")
-    expect(floatingBanner).toContain("anchor === 'workspace' && 'left-0'")
+    expect(floatingBanner).toContain("anchor === 'workspace' ? 'left-0 z-sticky' : 'z-notification'")
     expect(floatingBanner).toContain(
       "anchor === 'workspace' ? undefined : FLOATING_BANNER_ANCHOR_STYLE",
     )
@@ -587,6 +587,17 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     expect(DIALOG).toContain(
       'style={workspaceStyle || style ? { ...workspaceStyle, ...style } : undefined}',
     )
+  })
+
+  it('㉖ 工作区悬浮提示条不得用越级 z-[9999] 压住弹窗，Modal full 档按包含块百分比限宽', () => {
+    const web = (rel: string) =>
+      readFileSync(join(REPO_ROOT, 'apps', 'web', 'src', 'components', rel), 'utf8')
+    const BANNER = web('layout/FloatingBanner.tsx')
+    expect(BANNER).not.toContain('z-[9999]')
+    expect(BANNER).toContain("anchor === 'workspace' ? 'left-0 z-sticky' : 'z-notification'")
+    const MODAL = web('feedback/Modal.tsx')
+    expect(MODAL).not.toContain('max-w-[90vw]')
+    expect(MODAL).toContain("full: 'max-w-[90%]'")
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
