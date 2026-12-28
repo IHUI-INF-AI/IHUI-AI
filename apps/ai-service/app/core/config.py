@@ -126,7 +126,9 @@ class Settings(BaseSettings):
     # 后面的候选按顺序快速切换,每个候选只等 first 秒首字,总等待不超过 deadline 秒。
     voice_direct_model: str = ""
     voice_direct_fallback_models: str = ""
-    voice_direct_first_timeout_seconds: float = 3.6
+    # 首字超时 2026-12-28 从 3.6 调到 4.8:生产实测稳定候选首字 2.2~3.7 秒,
+    # 3.6 秒会在 3.65 秒把马上要返回的主模型掐掉,连带触发次候选超时,总等待拖到 ~10 秒。
+    voice_direct_first_timeout_seconds: float = 4.8
     voice_direct_idle_timeout_seconds: float = 2.5
     voice_direct_deadline_seconds: float = 12.0
     voice_engine_fallback_timeout_seconds: float = 8.0

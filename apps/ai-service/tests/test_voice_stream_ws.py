@@ -20,9 +20,12 @@
 from __future__ import annotations
 
 import asyncio
+import io
 import json
+import re
 import threading
 import time
+import wave
 
 import pytest
 from fastapi import FastAPI
@@ -612,6 +615,190 @@ def test_no_filler_when_reply_is_fast(client, monkeypatch):
                     break
 
 
+def _pcm_wav(ms: int, rate: int = 16000) -> bytes:
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(b"\x00\x00" * int(rate * ms / 1000))
+    return buf.getvalue()
+
+
+def test_cut_speakable_caps_unpunctuated_long_text():
+    """没有标点的长句也必须按上限切段,不能在 TTS 前攒成一整段导致播放断粮。"""
+    text = "今天天气真不错我们一起去公园散步看看花花草草然后找个地方坐下来聊聊天再慢慢回家"
+    pieces, rest = voice_stream._cut_speakable(text, first=True)
+    assert pieces, "长句至少应切出首段"
+    assert len(pieces[0]) <= voice_stream._FIRST_HARD_CUT_CHARS
+    assert all(len(p) <= voice_stream._MAX_SEGMENT_CHARS for p in pieces[1:])
+    assert "".join(pieces) + rest == text, "切段不得丢字或改字"
+    assert len(rest) < voice_stream._MAX_SEGMENT_CHARS
+
+
+def test_cut_speakable_avoids_short_first_fragment():
+    """首段不因 5 字逗号切出 1 秒音频,给第二段合成留缓冲。"""
+    pieces, _rest = voice_stream._cut_speakable(
+        "春天来了，冰雪消融，柳树抽出嫩绿的新芽，桃花次第开放。", first=True
+    )
+    assert pieces[0] != "春天来了，"
+    assert len(pieces[0]) >= 7
+
+
+def test_cut_speakable_keeps_english_words_whole():
+    """英文单词在硬上限处不劈开(最多多等 12 字到词边界)。"""
+    text = "alpha beta gamma delta epsilon zeta eta theta iota kappa"
+    pieces, rest = voice_stream._cut_speakable(text, first=False)
+    joined_words = re.findall(r"[A-Za-z0-9]+", " ".join([*pieces, rest]))
+    assert joined_words == re.findall(r"[A-Za-z0-9]+", text)
+
+
+def test_cut_speakable_never_emits_punctuation_only_segment():
+    """句末收束引号跟着正文一起切走,不单独送 `”` 进 piper(生产会卡 6 秒超时)。"""
+    pieces, rest = voice_stream._cut_speakable("他说：“谢谢你，让我听见了时间。”", first=False)
+    assert pieces
+    assert all(voice_stream._has_speakable(p) for p in pieces)
+    assert not any(p.strip() in "”’」』）】》" for p in pieces)
+    assert voice_stream._clean_speakable("”") == ""
+    assert voice_stream._clean_speakable("……") == ""
+    assert voice_stream._clean_speakable("”你好。") == "你好。"
+
+
+def test_closing_quote_attached_when_chunk_boundary_splits_quote():
+    """流式块边界若把收束引号单独留在下一块,也不产出纯符号段。"""
+    pieces, rest = voice_stream._cut_speakable("“谢谢你。”", first=False)
+    assert pieces == ["“谢谢你。"]
+    assert rest == ""
+    assert voice_stream._clean_speakable(rest) == ""
+
+
+def test_worker_skips_punctuation_only_segment(client, monkeypatch):
+    """即便上游漏出纯符号段,worker 也不调用 TTS、不计 segment、不产生空等。"""
+    called: list[str] = []
+
+    async def _fake_tts(text: str, voice: str) -> bytes:
+        called.append(text)
+        return _pcm_wav(120)
+
+    async def _quoted_direct(thread_id: str, text: str, user_id: str, role_id: int):
+        yield "他说：“好的。”"
+
+    monkeypatch.setattr(voice_stream, "_tts", _fake_tts)
+    monkeypatch.setattr(voice_stream, "_direct_stream", _quoted_direct)
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        ws.receive_json()
+        ws.send_json({"type": "start"})
+        ws.receive_json()
+        ws.send_bytes(b"\xff\x7f" * 1600)
+        ws.send_json({"type": "commit"})
+        while True:
+            msg = ws.receive()
+            if msg.get("text") and json.loads(msg["text"]).get("type") == "turn_end":
+                break
+    assert called
+    assert all(voice_stream._has_speakable(t) for t in called), f"纯符号进了 TTS: {called}"
+    assert not any(t.strip() == "”" for t in called)
+
+
+def _collect_filler_bins(ws, count: int) -> list[tuple[float, bytes]]:
+    frames: list[tuple[float, bytes]] = []
+    deadline = time.perf_counter() + 3
+    while len(frames) < count and time.perf_counter() < deadline:
+        msg = ws.receive()
+        if msg.get("bytes") is not None:
+            frames.append((time.perf_counter(), msg["bytes"]))
+        elif msg.get("text"):
+            ev = json.loads(msg["text"])
+            assert ev.get("type") != "segment_start", "真实回复比预期更早到达,填充音未测到"
+    return frames
+
+
+def test_filler_frames_follow_previous_duration_without_long_gap(client, monkeypatch):
+    """填充音按上一句的真实 WAV 时长接着排,不再固定空 0.54 秒。"""
+    monkeypatch.setattr(
+        voice_stream,
+        "_FILLER_PHRASES",
+        ("嗯，", "让我想想。", "再想想。"),
+    )
+    monkeypatch.setattr(
+        voice_stream,
+        "_filler_audio",
+        {
+            "嗯，": _pcm_wav(60),
+            "让我想想。": _pcm_wav(60),
+            "再想想。": _pcm_wav(60),
+        },
+    )
+    monkeypatch.setattr(voice_stream, "_FILLER_DELAY_SECONDS", 0.03)
+    monkeypatch.setattr(voice_stream, "_FILLER_ENQUEUE_EARLY_SECONDS", 0.01)
+
+    async def _slow_direct(thread_id: str, text: str, user_id: str, role_id: int):
+        await asyncio.sleep(0.6)
+        yield "真正的回答。"
+
+    monkeypatch.setattr(voice_stream, "_direct_stream", _slow_direct)
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        ws.receive_json()  # ready
+        ws.send_json({"type": "start"})
+        ws.receive_json()  # started
+        ws.send_bytes(b"\xff\x7f" * 1600)
+        ws.send_json({"type": "commit"})
+        while True:
+            msg = ws.receive()
+            if msg.get("text") and json.loads(msg["text"]).get("type") == "stt":
+                break
+        frames = _collect_filler_bins(ws, 3)
+        assert len(frames) == 3, "三句填充音都应发出"
+        gaps = [frames[i][0] - frames[i - 1][0] for i in range(1, 3)]
+        assert max(gaps) < 0.25, f"填充音间隔过大,会出现可听的空档: {gaps}"
+        while True:
+            msg = ws.receive()
+            if msg.get("text") and json.loads(msg["text"]).get("type") == "turn_end":
+                break
+
+
+def test_filler_stops_once_reply_arrives(client, monkeypatch):
+    """正文到达后不再补发后续填充音,避免把真话继续往后拖。"""
+    monkeypatch.setattr(
+        voice_stream,
+        "_FILLER_PHRASES",
+        ("嗯，", "让我想想。", "再想想。", "再等一下。"),
+    )
+    monkeypatch.setattr(
+        voice_stream,
+        "_filler_audio",
+        {t: _pcm_wav(500) for t in ("嗯，", "让我想想。", "再想想。", "再等一下。")},
+    )
+    monkeypatch.setattr(voice_stream, "_FILLER_DELAY_SECONDS", 0.02)
+    monkeypatch.setattr(voice_stream, "_FILLER_ENQUEUE_EARLY_SECONDS", 0.02)
+
+    async def _quick_direct(thread_id: str, text: str, user_id: str, role_id: int):
+        await asyncio.sleep(0.12)
+        yield "真实回答来了。"
+
+    monkeypatch.setattr(voice_stream, "_direct_stream", _quick_direct)
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        ws.receive_json()  # ready
+        ws.send_json({"type": "start"})
+        ws.receive_json()  # started
+        ws.send_bytes(b"\xff\x7f" * 1600)
+        ws.send_json({"type": "commit"})
+        filler_count = 0
+        while True:
+            msg = ws.receive()
+            if msg.get("bytes") is not None:
+                filler_count += 1
+            elif msg.get("text"):
+                ev = json.loads(msg["text"])
+                if ev.get("type") == "segment_start":
+                    break
+        assert filler_count == 1, f"正文到达后只该保留已发出的第一句填充,实际 {filler_count}"
+        while True:
+            msg = ws.receive()
+            if msg.get("text") and json.loads(msg["text"]).get("type") == "turn_end":
+                break
+
+
 def test_interrupt_cancels_turn(client, monkeypatch):
     """turn 在飞时 interrupt:连接不回错误、回 interrupted,turn 被取消。"""
 
@@ -648,8 +835,7 @@ def test_auto_commit_runs_second_voice_turn_without_manual_commit(client, monkey
     monkeypatch.setattr(voice_stream, "_stt", _stt_by_len)
     monkeypatch.setattr(voice_stream, "_direct_stream", _capture_direct)
     monkeypatch.setattr(voice_stream, "_FILLER_DELAY_SECONDS", 30)
-    monkeypatch.setattr(voice_stream, "_FILLER_SECOND_DELAY_SECONDS", 60)
-
+    
     def _drain_turn(ws) -> list[dict]:
         seen: list[dict] = []
         while True:
@@ -707,8 +893,7 @@ def test_thinking_barge_in_cancels_reply_and_uses_new_speech(client, monkeypatch
     monkeypatch.setattr(voice_stream, "_direct_stream", _slow_or_fast)
     # 本用例要测「尚未出声」的思考阶段,把等待填充音推迟到测试窗口之外。
     monkeypatch.setattr(voice_stream, "_FILLER_DELAY_SECONDS", 30)
-    monkeypatch.setattr(voice_stream, "_FILLER_SECOND_DELAY_SECONDS", 60)
-
+    
     def _recv_type(ws, wanted: set[str], limit: int = 40) -> dict:
         for _ in range(limit):
             msg = ws.receive()
@@ -770,8 +955,7 @@ def test_disconnect_while_generating_replays_reply_on_same_thread(client, monkey
 
     monkeypatch.setattr(voice_stream, "_direct_stream", _slow_direct)
     monkeypatch.setattr(voice_stream, "_FILLER_DELAY_SECONDS", 30)
-    monkeypatch.setattr(voice_stream, "_FILLER_SECOND_DELAY_SECONDS", 60)
-
+    
     with client.websocket_connect("/api/voice/stream?token=t") as ws:
         ws.receive_json()  # ready
         ws.send_json({"type": "start", "threadId": tid, "autoCommit": False})
@@ -835,8 +1019,7 @@ def test_reconnect_attaches_running_turn_and_streams_remaining_chunks(client, mo
 
     monkeypatch.setattr(voice_stream, "_direct_stream", _gated_direct)
     monkeypatch.setattr(voice_stream, "_FILLER_DELAY_SECONDS", 30)
-    monkeypatch.setattr(voice_stream, "_FILLER_SECOND_DELAY_SECONDS", 60)
-
+    
     with client.websocket_connect("/api/voice/stream?token=t") as ws:
         ws.receive_json()  # ready
         ws.send_json({"type": "start", "threadId": tid, "autoCommit": False})

@@ -70,4 +70,18 @@ def test_load_voice_disables_ort_mem_pattern_and_reuses_session(monkeypatch, tmp
     assert captured["providers"] == ["CPUExecutionProvider"]
     assert captured["session_path"] == str(model)
     assert captured["voice_calls"] == 1
+
+
+def test_serial_synthesis_gives_up_when_lock_held_too_long(monkeypatch):
+    """native 合成卡住不还锁时,后续合成不能无限排队,到点返回空回落 edge-tts。"""
+    monkeypatch.setattr(tts_piper, "_SYNTH_LOCK_TIMEOUT_SECONDS", 0.05)
+    called: list[str] = []
+    monkeypatch.setattr(tts_piper, "_synthesize_wav_sync", lambda text: called.append(text) or b"wav")
+    acquired = tts_piper._synth_lock.acquire(timeout=1)
+    assert acquired
+    try:
+        assert tts_piper._synthesize_wav_serial("你好") == b""
+        assert called == []
+    finally:
+        tts_piper._synth_lock.release()
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
