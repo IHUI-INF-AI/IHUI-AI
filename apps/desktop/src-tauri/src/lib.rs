@@ -3388,6 +3388,18 @@ pub(crate) fn reveal_main_window(app: &tauri::AppHandle, site: &str, trigger: &s
     if let Some(window) = app.get_webview_window("main") {
         reveal_window_to_front(&window, site, trigger);
     } else {
+        // 两段式主窗第一段(纯原生 Window,main webview 尚未挂上)没有 WebviewWindow 包装,
+        // 但主窗 HWND 已登记:直接走同一份原生前景兜底线程,不让冷启动外链失去置前。
+        #[cfg(target_os = "windows")]
+        if cold_shell_plain_main_active() {
+            if let Some(hwnd) = main_window_hwnd() {
+                log::info!(
+                    "[window-show] site={site} trigger={trigger} plain_shell_fg_worker"
+                );
+                spawn_reveal_window_worker(hwnd.0 as isize, site.to_string());
+                return;
+            }
+        }
         log::warn!("[window-show] site={site} trigger={trigger} 主窗尚未创建,无法唤起");
     }
 }
@@ -4234,27 +4246,58 @@ fn maximize_main_window(win: &tauri::WebviewWindow) {
 
 #[cfg(target_os = "windows")]
 fn fit_main_to_work_area(win: &tauri::WebviewWindow) {
+    let _ = win.unmaximize();
+    let Ok(raw) = win.hwnd() else { return };
+    let hwnd = unsafe {
+        windows::Win32::UI::WindowsAndMessaging::GetAncestor(
+            raw,
+            windows::Win32::UI::WindowsAndMessaging::GA_ROOT,
+        )
+    };
+    if hwnd.0.is_null() {
+        return;
+    }
+    let scale = win.scale_factor().unwrap_or(1.0).max(0.01);
+    let fallback = current_work_area(win);
+    fit_root_hwnd_to_work_area(hwnd, scale, fallback);
+}
+
+/// 冷启动外链两段式主窗第一段(纯原生 Window,尚无 webview)也走这一份可用区铺满实现:
+/// 调用方只补 HWND/DPI,不再复制第二套边框反推与 SetWindowPos 公式。
+#[cfg(target_os = "windows")]
+fn fit_native_window_to_work_area(win: &tauri::Window) {
+    let Ok(raw) = win.hwnd() else { return };
+    let hwnd = unsafe {
+        windows::Win32::UI::WindowsAndMessaging::GetAncestor(
+            raw,
+            windows::Win32::UI::WindowsAndMessaging::GA_ROOT,
+        )
+    };
+    if hwnd.0.is_null() {
+        return;
+    }
+    let scale = win.scale_factor().unwrap_or(1.0).max(0.01);
+    fit_root_hwnd_to_work_area(hwnd, scale, None);
+}
+
+#[cfg(target_os = "windows")]
+fn fit_root_hwnd_to_work_area(
+    hwnd: windows::Win32::Foundation::HWND,
+    scale: f64,
+    fallback_work: Option<(f64, f64, f64, f64)>,
+) {
     // 不再用原生 maximize/set_size：自定义无边框窗在 125% 缩放下 set_size
     // 设的是客户区，外框会多出 14x8（实测 1536x816 变成 1550x824），仍会
     // 啃掉 8px 任务栏；DirectComposition 最大化后还会画到 864。这里直接用
     // SetWindowPos 把**外框**精确摆在系统可用区（已扣任务栏），非最大化，
     // 任务栏天然可见，右侧工作区随 Resized 事件实时 reflow。
-    use windows::Win32::UI::WindowsAndMessaging::{
-        GetAncestor, SetWindowPos, GA_ROOT, SWP_NOACTIVATE, SWP_NOZORDER,
-    };
-    let _ = win.unmaximize();
-    let Ok(raw) = win.hwnd() else { return };
-    let hwnd = unsafe { GetAncestor(raw, GA_ROOT) };
-    if hwnd.0.is_null() {
-        return;
-    }
-    let scale = win.scale_factor().unwrap_or(1.0).max(0.01);
+    use windows::Win32::UI::WindowsAndMessaging::{SetWindowPos, SWP_NOACTIVATE, SWP_NOZORDER};
     // 可用区优先取 Win32 物理真值(见 physical_work_area 立因),再折回逻辑口径,
     // 沿用下面 ×scale 的外框反推;取不到显示器才退回 Tauri 逻辑可用区。
     let (wx, wy, ww, wh) = if let Some((rx, ry, rw, rh)) = physical_work_area(hwnd) {
         (rx as f64 / scale, ry as f64 / scale, rw as f64 / scale, rh as f64 / scale)
     } else {
-        let Some((wx, wy, ww, wh)) = current_work_area(win) else {
+        let Some((wx, wy, ww, wh)) = fallback_work else {
             return;
         };
         (wx, wy, ww, wh)
@@ -6671,8 +6714,33 @@ static PENDING_EXTERNAL_URLS: LazyLock<Mutex<Vec<String>>> =
 static COLD_EXTERNAL_BOOT_ACTIVE: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
+/// 2026-12-28(结构性冷启动·两段式主窗):冷启动外链时主窗先以「纯原生 Tauri Window
+/// (无 WebView2)」出现,把停靠外链页先挂上并显形,随后再把 label=main 的子 webview
+/// 挂进同一窗口(继续加载线上首页)。本标志在纯原生窗建成后置位、终身不清:
+/// ① 健康门据此放行「暂无 main webview」的两段式过渡;② 主窗 Resized 事件据此
+/// 手动同步子 webview 物理边界(普通 WebviewWindow 由运行时自动跟窗,不需要这一步)。
+static COLD_SHELL_PLAIN_MAIN: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+/// 两段式主窗第二段由 setup 同步外链分支「独占挂载」：`open_link` 会先触发停靠页
+/// `on_page_load(Started)`，旧逻辑在那里经 `finish_cold_external_boot` 提前补挂主窗
+/// 子 webview，和 setup 返回后的正式挂载并发重入（实测报 `a webview with label main
+/// already exists`）。这里在进入同步外链分支前置位、正式挂载尝试结束即清位；期间
+/// `finish_cold_external_boot` 只清引导标志不抢挂。之后若挂载失败，12s 兜底仍可补挂。
+static COLD_SHELL_ATTACH_OWNED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+/// 两段式主窗的 label=main 子 webview 已挂载（幂等门，防任何路径重复 add_child）。
+static COLD_SHELL_MAIN_ATTACHED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
 /// 配置里主窗原本要加载的线上首页地址(从 `context.config_mut()` 取，避免另写字面量)。
 static COLD_BOOT_HOME_URL: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+/// 当前是否处于「两段式主窗」冷启动外链路径。
+pub(crate) fn cold_shell_plain_main_active() -> bool {
+    COLD_SHELL_PLAIN_MAIN.load(std::sync::atomic::Ordering::SeqCst)
+}
 
 /// 冷启动本地引导页是否仍在场（停靠页 page_load 回调据此决定何时让主窗转入线上首页）。
 pub(crate) fn cold_external_boot_active() -> bool {
@@ -6707,6 +6775,169 @@ pub(crate) fn finish_cold_external_boot(app: &tauri::AppHandle, reason: &str) {
         reset_deep_link_gate_for_navigation("main");
         reset_tray_gate_for_navigation("main");
         let _ = win.navigate(home_url);
+    } else if cold_shell_plain_main_active() {
+        // 两段式兜底:setup 正式挂载窗口期内不抢挂(否则与 setup 并发重复 add_child);
+        // 正式挂载失败后由 12s 兜底定时器走到这里补挂。
+        if COLD_SHELL_ATTACH_OWNED.load(std::sync::atomic::Ordering::SeqCst)
+            || COLD_SHELL_MAIN_ATTACHED.load(std::sync::atomic::Ordering::SeqCst)
+        {
+            startup_trace("cold-boot-finish-skip-main-attach");
+        } else {
+            match attach_cold_shell_main_webview(app) {
+                Ok(()) => log::info!("[cold-boot] 两段式兜底补挂主窗子 webview 成功({reason})"),
+                Err(e) => log::warn!("[cold-boot] 两段式兜底补挂主窗子 webview 失败: {e}"),
+            }
+        }
+    }
+}
+
+/// 冷启动外链「两段式主窗」第一段:创建纯原生 Tauri Window(label=main,无 WebView2),
+/// 同配置(无边框/透明系/背景色/尺寸)先归一窗口样式与可用区几何并亮窗,不等任何浏览器进程。
+#[cfg(target_os = "windows")]
+fn init_cold_shell_main_window(
+    app: &mut tauri::App,
+) -> Result<(), Box<dyn std::error::Error>> {
+    if !cold_external_boot_active() {
+        return Ok(());
+    }
+    let args: Vec<String> = std::env::args().collect();
+    let prefs = load_desktop_prefs(app.handle());
+    let argv_has_minimized = args.iter().any(|a| a == "--minimized");
+    let hidden = should_start_hidden(prefs.launch_minimized, argv_has_minimized)
+        || prefs.home_wallpaper_mode;
+    let Some(cfg) = app
+        .config()
+        .app
+        .windows
+        .iter()
+        .find(|w| w.label == "main")
+        .cloned()
+    else {
+        return Ok(());
+    };
+    if hidden {
+        // 托盘/桌面壁纸冷启动本来就不显示窗口:不适用两段式,按原配置直接建标准
+        // WebviewWindow,后续走 cold-boot.html 引导 + 异步 open_link,行为零变化。
+        let w = tauri::WebviewWindowBuilder::from_config(app.handle(), &cfg)?.build()?;
+        if let Ok(hwnd) = w.hwnd() {
+            record_main_hwnd(hwnd);
+        }
+        startup_trace("cold-shell-fallback-normal-webview");
+        return Ok(());
+    }
+    startup_trace("cold-shell-plain-window-create-start");
+    let mut plain_cfg = cfg.clone();
+    // 先隐藏建原生窗 → 去缩放边框 → 精确铺满可用区 → 再亮窗,首帧不出现尺寸/位置跳动。
+    plain_cfg.visible = false;
+    let window = tauri::window::WindowBuilder::from_config(app.handle(), &plain_cfg)?.build()?;
+    if let Ok(hwnd) = window.hwnd() {
+        record_main_hwnd(hwnd);
+    }
+    borderless_main::strip_resize_frame_window(&window);
+    fit_native_window_to_work_area(&window);
+    STARTUP_SETTLED.store(true, std::sync::atomic::Ordering::SeqCst);
+    let _ = window.show();
+    let _ = window.set_focus();
+    COLD_SHELL_PLAIN_MAIN.store(true, std::sync::atomic::Ordering::SeqCst);
+    startup_trace("cold-shell-plain-window-shown");
+    log::info!("[cold-boot] 两段式主窗第一段就绪:纯原生 Window 已亮窗(尚无 WebView2)");
+    Ok(())
+}
+
+/// 冷启动外链「两段式主窗」第二段:把 label 同为 main 的子 webview 挂到已亮的主窗里。
+/// 挂上后 `app.get_webview_window("main")` 与标准配置创建的主窗语义一致(同 label、同
+/// Tauri 事件/IPC 路由),现有全仓主窗 API 零改动;初始 URL 直接取配置里的线上首页。
+#[cfg(target_os = "windows")]
+fn attach_cold_shell_main_webview(
+    app: &tauri::AppHandle,
+) -> Result<(), String> {
+    if COLD_SHELL_MAIN_ATTACHED.load(std::sync::atomic::Ordering::SeqCst) {
+        startup_trace("cold-shell-main-webview-already-attached");
+        return Ok(());
+    }
+    let Some(home) = COLD_BOOT_HOME_URL.get().cloned() else {
+        return Err("冷启动首页地址缺失".into());
+    };
+    let home_url = tauri::Url::parse(&home).map_err(|e| format!("首页地址解析失败: {e}"))?;
+    let mut cfg = app
+        .config()
+        .app
+        .windows
+        .iter()
+        .find(|w| w.label == "main")
+        .cloned()
+        .ok_or_else(|| "main 窗口配置缺失".to_string())?;
+    cfg.url = tauri::WebviewUrl::External(home_url);
+    let window = app
+        .get_window("main")
+        .ok_or_else(|| "纯原生主窗不存在".to_string())?;
+    let size = window
+        .inner_size()
+        .map_err(|e| format!("取主窗客户区失败: {e}"))?;
+    startup_trace("cold-shell-main-webview-attach-start");
+    #[cfg(target_os = "windows")]
+    crate::embedded_browser_dock::start_host_zorder_guard(app);
+    let builder = tauri::webview::WebviewBuilder::from_config(&cfg);
+    let webview = match window.add_child(
+        builder,
+        tauri::LogicalPosition::<f64>::new(0.0, 0.0),
+        size,
+    ) {
+        Ok(wv) => wv,
+        Err(e) => {
+            #[cfg(target_os = "windows")]
+            crate::embedded_browser_dock::stop_host_zorder_guard();
+            return Err(format!("挂载主窗子 webview 失败: {e}"));
+        }
+    };
+    COLD_SHELL_MAIN_ATTACHED.store(true, std::sync::atomic::Ordering::SeqCst);
+    let _ = webview.set_position(tauri::PhysicalPosition::new(0i32, 0i32));
+    let _ = webview.set_size(tauri::PhysicalSize::new(size.width, size.height));
+    startup_trace("cold-shell-main-webview-attach-done");
+    // 停靠宿位先建、主窗子 webview 后挂：新挂的 main 子 webview 会按默认 Z 序压在
+    // 停靠宿位之上（实测 2s 截图整窗只剩首页深色底，探针页被盖住），这里立刻把所有
+    // 已信任落位的停靠宿位重新抬到最上层，保证外链页在首页水合前也持续可见。
+    #[cfg(target_os = "windows")]
+    crate::embedded_browser_dock::raise_hosts_after_main_attach(app);
+    #[cfg(target_os = "windows")]
+    crate::embedded_browser_dock::stop_host_zorder_guard();
+    startup_trace("cold-shell-raise-dock-hosts");
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.set_title(localized_app_name());
+        startup_trace("cold-shell-caption-start");
+        window_chrome::enable_native_caption_buttons(&w);
+        startup_trace("cold-shell-caption-done");
+    }
+    log::info!(
+        "[cold-boot] 两段式主窗第二段就绪:子 webview main 已挂载并直接加载线上首页,客户区 {}x{}",
+        size.width,
+        size.height
+    );
+    Ok(())
+}
+
+/// 两段式主窗的子 webview 不会像 WebviewWindow 那样由运行时自动跟窗缩放;主窗 Resized/
+/// 跨 DPI 时在窗口事件里同步一次物理边界(0,0,inner_size),始终铺满主窗客户区。
+#[cfg(target_os = "windows")]
+fn sync_cold_shell_main_child_bounds(window: &tauri::Window) {
+    if !cold_shell_plain_main_active() {
+        return;
+    }
+    let Ok(size) = window.inner_size() else {
+        return;
+    };
+    if let Some(wv) = window.app_handle().get_webview("main") {
+        let _ = wv.set_position(tauri::PhysicalPosition::new(0i32, 0i32));
+        let _ = wv.set_size(tauri::PhysicalSize::new(size.width, size.height));
+    }
+}
+
+/// 两段式主窗的子 webview 已把线上首页作为初始 URL 直接加载:只清引导阶段标志,
+/// 不再二次 navigate(避免首页多刷一次)。
+pub(crate) fn complete_cold_shell_boot(reason: &str) {
+    if COLD_EXTERNAL_BOOT_ACTIVE.swap(false, std::sync::atomic::Ordering::SeqCst) {
+        startup_trace("cold-shell-home-loading");
+        log::info!("[cold-boot] 两段式主窗子 webview 已直接加载线上首页({reason})");
     }
 }
 
@@ -8292,6 +8523,11 @@ pub fn run() {
                 // 2026-12-28(结构性冷启动):冷启动外链创建期即亮主窗，省掉隐藏窗创建后再
                 // ShowWindow 的长阻塞；冷启动以外仍保持 visible:false，行为零变化。
                 win.visible = true;
+                // 2026-12-28(两段式主窗·结构性攻坚):配置阶段不自动创建标准 WebviewWindow,
+                // 改由 setup 最顶部先建纯原生 Window(无 WebView2)并亮窗,再优先把停靠外链页
+                // 挂上,最后才把主窗子 webview 挂回同一窗口加载线上首页;托盘/壁纸启动在
+                // init_cold_shell_main_window 里回落标准 WebviewWindow。
+                win.create = false;
                 COLD_EXTERNAL_BOOT_ACTIVE.store(true, std::sync::atomic::Ordering::SeqCst);
                 startup_trace("cold-boot-url-switched");
                 log::info!("[cold-boot] 冷启动外链：主窗先用本地引导页，待停靠页开始加载再转入 {configured_home}");
@@ -8730,6 +8966,18 @@ pub fn run() {
             // 150%→200% 时同样的物理宽只剩六成多的逻辑宽,AI 面板会掉出停靠档;
             // 反向则可能超出可用区。只在 main 上做,admin 是工具窗不参与。
             if label == "main" {
+                // 两段式主窗的子 webview 由本层手动跟窗缩放(普通 WebviewWindow 由运行时
+                // 自动跟窗);Resized 与跨 DPI 都在这里同步物理边界,避免页面不跟窗。
+                #[cfg(target_os = "windows")]
+                if cold_shell_plain_main_active() {
+                    match event {
+                        tauri::WindowEvent::Resized(_)
+                        | tauri::WindowEvent::ScaleFactorChanged { .. } => {
+                            sync_cold_shell_main_child_bounds(window);
+                        }
+                        _ => {}
+                    }
+                }
                 // on_window_event 给的是 tauri::Window,重夹逻辑吃 WebviewWindow,这里换一次句柄。
                 if let Some(win) = window.app_handle().get_webview_window("main") {
                     match event {
@@ -8900,6 +9148,10 @@ pub fn run() {
         .manage(terminal_session::TerminalManager::new())
         .setup(|app| {
             startup_trace("setup-start");
+            // 2026-12-28(两段式主窗):冷启动外链必须最先建纯原生主窗并亮窗,不能等
+            // 配置阶段标准 WebviewWindow 的 WebView2 控制器;后面各步按原顺序执行。
+            #[cfg(target_os = "windows")]
+            init_cold_shell_main_window(app)?;
             #[cfg(target_os = "windows")]
             webview2_runtime::check_and_report(app.handle());
             startup_trace("setup-after-webview2-check");
@@ -8927,6 +9179,12 @@ pub fn run() {
                 let nav_app = app.handle().clone();
                 std::thread::spawn(move || {
                     std::thread::sleep(std::time::Duration::from_millis(1500));
+                    // 两段式主窗:子 webview 初始 URL 已配置为线上首页，attach 后这几百毫秒内
+                    // 读到的仍是 about:blank；旧复核会误判未首跳再 navigate 一次，造成首页
+                    // 二次加载、page-load-finished 拖到 47s。此路径直接跳过，12s 兜底再查。
+                    if crate::cold_shell_plain_main_active() {
+                        return;
+                    }
                     let Some(w) = nav_app.get_webview_window("main") else {
                         return;
                     };
@@ -8954,6 +9212,12 @@ pub fn run() {
                 let norm_app = app.handle().clone();
                 std::thread::spawn(move || {
                     std::thread::sleep(std::time::Duration::from_millis(2600));
+                    // 两段式主窗在 init_cold_shell_main_window 里已按原生 HWND 完成去缩放
+                    // 边框与边缘拖拽子类；这里再走 WebviewWindow 包装层会对同一根窗重复归一
+                    // 并误报 subclass ok=false，故直接跳过。
+                    if crate::cold_shell_plain_main_active() {
+                        return;
+                    }
                     if let Some(w) = norm_app.get_webview_window("main") {
                         borderless_main::strip_resize_frame(&w);
                     }
@@ -9241,7 +9505,14 @@ pub fn run() {
             // (本机 40 次启动实测开火 0 次)。它留着是因为还能抓住"配置里就没建出 main 窗"
             // 那一型;而异步失败那一型由上面那枚 `startup_health_gate` 后置判定(判据 =
             // 主文档加载完成过没有),两者不互相替代。
-            if app.get_webview_window("main").is_none() {
+            // 2026-12-28(两段式主窗):冷启动外链的纯原生主窗此刻还没有 main webview
+            // (它要等停靠外链页先挂上、setup 冷启动分支再补挂),这是有意过渡态;
+            // 只要原生主窗在位就放行,不能把两段式误判成「main 窗口未创建」直接退出。
+            #[cfg(target_os = "windows")]
+            let cold_shell_main_pending = cold_shell_plain_main_active();
+            #[cfg(not(target_os = "windows"))]
+            let cold_shell_main_pending = false;
+            if app.get_webview_window("main").is_none() && !cold_shell_main_pending {
                 log::error!(
                     "[desktop] main 窗口未创建成功(最常见原因:另一实例正占住 WebView2 用户数据目录);\
                      不启动后台常驻循环,直接退出本进程。已有实例的窗口不受影响。"
@@ -9725,16 +9996,50 @@ pub fn run() {
                     && !home_wallpaper_on;
                 if cold_sync_open {
                     arm_cold_external_boot_fallback(app.handle());
+                    // 两段式主窗:打开外链前先用与 cold-boot.js 同一份引导几何(26% 左栏、
+                    // 右侧全高)信任停靠宿位,让外链页在主页尚未挂载时就能显形,不再等首页量边。
+                    #[cfg(target_os = "windows")]
+                    if cold_shell_plain_main_active() {
+                        crate::embedded_browser_dock::prepare_cold_shell_boot(app.handle());
+                        // 从 open_link 起直到本分支完成正式挂载前，主窗子 webview 由这里独占，
+                        // 停靠页 on_page_load 里触发的 finish 不得提前补挂（防重复 add_child）。
+                        COLD_SHELL_ATTACH_OWNED.store(true, std::sync::atomic::Ordering::SeqCst);
+                    }
                     startup_trace("setup-cold-open-link-sync-enter");
                     let result = tauri::async_runtime::block_on(
                         crate::embedded_browser_dock::open_link(app.handle().clone(), url.clone()),
                     );
                     startup_trace("setup-cold-open-link-sync-done");
+                    // 两段式主窗:停靠外链页已挂上后,立刻把 label=main 的子 webview 挂回
+                    // 同一主窗并直接加载线上首页;成功即清引导标志,不再二次 navigate。
+                    #[cfg(target_os = "windows")]
+                    let mut cold_shell_attached = false;
+                    #[cfg(target_os = "windows")]
+                    if cold_shell_plain_main_active() {
+                        match attach_cold_shell_main_webview(app.handle()) {
+                            Ok(()) => {
+                                cold_shell_attached = true;
+                                complete_cold_shell_boot("open-link-ready-two-phase");
+                            }
+                            Err(e) => {
+                                log::warn!("[cold-boot] 两段式主窗第二段挂载失败(等兜底重试): {e}");
+                            }
+                        }
+                        COLD_SHELL_ATTACH_OWNED.store(false, std::sync::atomic::Ordering::SeqCst);
+                    }
+                    #[cfg(not(target_os = "windows"))]
+                    let cold_shell_attached = false;
                     match result {
-                        Ok(_) => finish_cold_external_boot(app.handle(), "open-link-ready-sync"),
+                        Ok(_) => {
+                            if !cold_shell_attached {
+                                finish_cold_external_boot(app.handle(), "open-link-ready-sync");
+                            }
+                        }
                         Err(e) => {
                             log::warn!("[default-browser] 同步打开冷启动链接失败: {e}");
-                            finish_cold_external_boot(app.handle(), "open-link-failed-sync");
+                            if !cold_shell_attached {
+                                finish_cold_external_boot(app.handle(), "open-link-failed-sync");
+                            }
                         }
                     }
                 } else {

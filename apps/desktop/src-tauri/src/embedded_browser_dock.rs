@@ -23777,6 +23777,144 @@ fn apply_dock_geometry(
 
 static LAST_APPLIED_RECT_FOR_LOG: Mutex<Option<DockRect>> = Mutex::new(None);
 
+/// 2026-12-28(两段式主窗冷启动):在主页 webview 尚未挂载、前端还没回传权威 bounds 前,
+/// 先用与 `shell/cold-boot.js` 完全同一份引导几何(左栏 max(280, 26%)、右侧全高、圆角 12)
+/// 信任停靠宿位,让外链页在主板就绪前即可显形;前端上线后仍由 `embedded_browser_dock_bounds`
+/// 的权威测量接管并重新落位。复用 `apply_dock_geometry` 单一落位入口,不另写一套状态改写。
+#[cfg(target_os = "windows")]
+pub(crate) fn prepare_cold_shell_boot(app: &AppHandle) {
+    let (w, h, minimized) = main_client_logical_metrics().unwrap_or((1320.0, 820.0, false));
+    if minimized || w < 320.0 || h < 240.0 {
+        crate::startup_trace("cold-shell-dock-geometry-skip");
+        return;
+    }
+    let left = (w * 0.26).round().max(280.0);
+    let width = (w - left).max(120.0);
+    match apply_dock_geometry(app, left, 0.0, width, h, Some(12.0), None, "cold-shell") {
+        Ok(()) => {
+            crate::startup_trace("cold-shell-dock-geometry-armed");
+            log::info!(
+                "[embedded-browser-dock] 两段式冷启动引导几何已信任: x={left} y=0 w={width} h={h}"
+            );
+        }
+        Err(e) => log::warn!("[embedded-browser-dock] 两段式冷启动引导几何落位失败: {e}"),
+    }
+}
+
+/// 两段式主窗在 `window.add_child(main)` 之前启动的 Z 序守卫：add_child 是同步阻塞
+/// ~600ms，新 WebView2 子窗创建过程中会短暂压到已显形的停靠宿位之上，等 add_child
+/// 返回再抬升会有半秒左右「探索页已被盖黑」。守卫只在 add_child 进行期间每 12ms
+/// 把已信任的宿位 HWND 抬回最上层，挂载完成立刻停止；只碰缓存 HWND，不调 Tauri getter。
+#[cfg(target_os = "windows")]
+static HOST_ZORDER_GUARD_STOP: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(true);
+
+#[cfg(target_os = "windows")]
+pub(crate) fn start_host_zorder_guard(app: &AppHandle) {
+    let tabs = {
+        let s = state(app);
+        s.tabs
+            .iter()
+            .filter(|t| !t.background)
+            .map(|t| t.id)
+            .collect::<Vec<_>>()
+    };
+    let mut raw_hwnds = Vec::new();
+    for id in tabs {
+        if let Some(raw) = host_hwnd_cache()
+            .lock()
+            .ok()
+            .and_then(|g| g.get(&id).copied())
+        {
+            raw_hwnds.push(raw);
+        } else if let Some(host) = app.get_window(&host_label(id)) {
+            if let Ok(hwnd) = host.hwnd() {
+                raw_hwnds.push(hwnd.0 as isize);
+            }
+        }
+    }
+    if raw_hwnds.is_empty() {
+        return;
+    }
+    HOST_ZORDER_GUARD_STOP.store(false, Ordering::SeqCst);
+    crate::startup_trace("dock-zorder-guard-start");
+    let _ = std::thread::Builder::new()
+        .name("ihui-dock-zorder-guard".to_string())
+        .spawn(move || {
+            let started = std::time::Instant::now();
+            while !HOST_ZORDER_GUARD_STOP.load(Ordering::SeqCst)
+                && started.elapsed() < std::time::Duration::from_millis(3000)
+            {
+                for raw in &raw_hwnds {
+                    unsafe {
+                        let _ = SetWindowPos(
+                            HWND(*raw as *mut core::ffi::c_void),
+                            Some(HWND_TOP),
+                            0,
+                            0,
+                            0,
+                            0,
+                            SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+                        );
+                    }
+                }
+                std::thread::sleep(std::time::Duration::from_millis(12));
+            }
+        });
+}
+
+#[cfg(target_os = "windows")]
+pub(crate) fn stop_host_zorder_guard() {
+    HOST_ZORDER_GUARD_STOP.store(true, Ordering::SeqCst);
+}
+
+/// 两段式主窗把 label=main 的子 webview 挂到纯原生主窗之后调用：新挂的 WebView2 子窗
+/// 默认排在已停靠的宿位窗口之上，会把先显形的外链页整片盖住（实测冷启动 2s 截图只剩
+/// 首页深色底）。这里复用唯一落位函数 `place_host`，按已信任几何把当前标签宿位重新
+/// `HWND_TOP` 抬回最上层，不另写第二套几何或显隐状态。
+#[cfg(target_os = "windows")]
+pub(crate) fn raise_hosts_after_main_attach(app: &AppHandle) {
+    if DOCK_HIDDEN.load(Ordering::SeqCst) || !DOCK_GEOMETRY_TRUSTED.load(Ordering::SeqCst) {
+        return;
+    }
+    let (rect, active, open, ids) = {
+        let s = state(app);
+        (
+            s.rect,
+            s.active,
+            s.open,
+            s.tabs
+                .iter()
+                .filter(|t| !t.background)
+                .map(|t| t.id)
+                .collect::<Vec<_>>(),
+        )
+    };
+    let Some(rect) = rect else {
+        return;
+    };
+    let mut raised = 0usize;
+    for id in ids {
+        let Some(host) = app.get_window(&host_label(id)) else {
+            continue;
+        };
+        let show = open && active.map_or(true, |a| a == id);
+        place_host(app, &host, rect, show, Some(id));
+        raised += 1;
+    }
+    if raised > 0 {
+        crate::startup_trace("dock-hosts-raised-after-main-attach");
+        log::info!(
+            "[embedded-browser-dock] 主窗子 webview 挂载后已重新抬升停靠宿位: {} 个 x={} y={} w={} h={}",
+            raised,
+            rect.x,
+            rect.y,
+            rect.width,
+            rect.height
+        );
+    }
+}
+
 /// 应用停靠视图的布局边界（位置、大小、圆角与 HTML 遮挡区）。
 #[tauri::command]
 pub fn embedded_browser_dock_bounds(
