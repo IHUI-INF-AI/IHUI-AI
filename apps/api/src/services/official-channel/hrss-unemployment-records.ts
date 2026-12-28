@@ -44,6 +44,9 @@ export interface HrssUnemploymentRecordsResult {
   treatments: HrssUnemploymentTreatmentSummary[]
   payments: HrssUnemploymentPaymentSummary[]
   totalPayments: number
+  totalAmount: number
+  latestPayment: HrssUnemploymentPaymentSummary | null
+  receiving: boolean
   checkedAt: string
 }
 
@@ -139,6 +142,9 @@ export async function fetchHrssUnemploymentRecords(): Promise<HrssUnemploymentRe
     treatments: [],
     payments: [],
     totalPayments: 0,
+    totalAmount: 0,
+    latestPayment: null,
+    receiving: false,
     checkedAt,
   }
   const payload = await loadLatestOfficialSessionPayload('hrss').catch(() => null)
@@ -301,16 +307,32 @@ export async function fetchHrssUnemploymentRecords(): Promise<HrssUnemploymentRe
     }
   }
 
+  const totalAmount = payments.reduce((sum, item) => sum + (item.amount ?? 0), 0)
+  const latestPayment = payments[0] ?? null
+  const benefitPeriod = { startMonth: ym(ac60.aae041), endMonth: ym(ac60.aae814) }
+  const currentMonth = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric',
+    month: '2-digit',
+  })
+    .format(new Date())
+    .slice(0, 7)
+  const receiving = Boolean(benefitPeriod.endMonth && benefitPeriod.endMonth >= currentMonth)
   return {
     ...base,
     ok: true,
     code: 'HAS_RECORD',
-    message: `已查询到官方失业待遇记录：待遇期 ${ym(ac60.aae041)} 至 ${ym(ac60.aae814)}，发放记录 ${totalPayments} 笔`,
+    message: `已查询到官方失业待遇记录：待遇期 ${benefitPeriod.startMonth} 至 ${benefitPeriod.endMonth}，发放记录 ${totalPayments} 笔${
+      payments.length > 0 ? `，累计 ${totalAmount.toFixed(2)} 元` : ''
+    }`,
     subjectName: logInfo.aac003 || undefined,
-    benefitPeriod: { startMonth: ym(ac60.aae041), endMonth: ym(ac60.aae814) },
+    benefitPeriod,
     treatments,
     payments,
     totalPayments,
+    totalAmount,
+    latestPayment,
+    receiving,
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
