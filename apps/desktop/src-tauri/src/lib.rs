@@ -2899,6 +2899,13 @@ fn mime_from_extension(path: &str) -> String {
         "wma" => "audio/x-ms-wma".to_string(),
         "ape" => "audio/x-ape".to_string(),
         "amr" => "audio/amr".to_string(),
+        "wv" => "audio/wavpack".to_string(),
+        "mpc" => "audio/x-musepack".to_string(),
+        "tta" => "audio/x-tta".to_string(),
+        "qoa" => "audio/qoa".to_string(),
+        "dsf" => "audio/x-dsf".to_string(),
+        "dff" => "audio/x-dff".to_string(),
+        "gsm" => "audio/x-gsm".to_string(),
         "mka" => "audio/x-matroska".to_string(),
         "mid" => "audio/midi".to_string(),
         "midi" => "audio/midi".to_string(),
@@ -7251,7 +7258,7 @@ fn ensure_file_associations_registered() {
         ".xlsm", ".xlsx", ".xlt", ".xltm", ".xltx", ".xml", ".xpi", ".xpm", ".xps", ".xq",
         ".xquery", ".xsd", ".xsl", ".xslt", ".xspf", ".y", ".yacc", ".yaml", ".yarnrc", ".yml",
         ".zig", ".zip", ".zprofile", ".zsh", ".zshrc",
-        ".7z", ".amr", ".ape", ".avro", ".bz2", ".chm", ".db", ".djv", ".djvu", ".dmg", ".eot", ".exr", ".hwp", ".hwt", ".j2k", ".jp2", ".jpf", ".jpm", ".jpx", ".jxl", ".kar", ".mid", ".midi", ".mka", ".orc", ".otc", ".parquet", ".rmi", ".rpm", ".sqlite", ".sqlite3", ".tbz", ".tbz2", ".ttc", ".txz", ".tzst", ".wma", ".wpd", ".xz", ".zst",
+        ".7z", ".amr", ".ape", ".avro", ".bz2", ".chm", ".db", ".dff", ".dsf", ".djv", ".djvu", ".dmg", ".eot", ".exr", ".gsm", ".hwp", ".hwt", ".j2k", ".jp2", ".jpf", ".jpm", ".jpx", ".jxl", ".kar", ".mid", ".midi", ".mka", ".mpc", ".orc", ".otc", ".parquet", ".qoa", ".rmi", ".rpm", ".sqlite", ".sqlite3", ".tbz", ".tbz2", ".tta", ".ttc", ".txz", ".tzst", ".wma", ".wpd", ".wv", ".xz", ".zst",
     ];
     // 与 file-preview-kind.ts 的 IMAGE_EXTS / VIDEO_EXTS / AUDIO_EXTS 同集,共 95 项:
     const MEDIA_EXTS: &[&str] = &[

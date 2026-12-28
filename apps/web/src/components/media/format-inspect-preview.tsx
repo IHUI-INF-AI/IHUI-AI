@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
 
@@ -15,6 +16,8 @@ import {
   type MidiInspectData,
 } from '@/lib/format-inspect'
 import { fetchPreviewBytes } from '@/lib/preview-source'
+import { isDecodeAudioExt } from '@/lib/audio-decode-preview'
+import { DecodedAudioPlayer } from './decoded-audio-player'
 import { cn } from '@/lib/utils'
 
 interface FormatInspectPreviewProps {
@@ -160,6 +163,7 @@ function InspectImageCanvas({ image }: { readonly image: InspectImage }) {
 /** 高级格式信息卡/结构预览:EXR/JP2/JXL/CHM/DjVu/WPD/HWP/DMG/WMA/APE/AMR/MKA/MIDI/TORRENT 共用。 */
 export function FormatInspectPreview({ src, name, ext, className }: FormatInspectPreviewProps) {
   const [result, setResult] = React.useState<InspectResult | null>(null)
+  const [bytes, setBytes] = React.useState<Uint8Array | null>(null)
   const [error, setError] = React.useState<string | null>(null)
   const [loading, setLoading] = React.useState(true)
 
@@ -167,13 +171,15 @@ export function FormatInspectPreview({ src, name, ext, className }: FormatInspec
     const controller = new AbortController()
     let disposed = false
     setResult(null)
+    setBytes(null)
     setError(null)
     setLoading(true)
     void (async () => {
       try {
-        const bytes = await fetchPreviewBytes(src, controller.signal)
-        const parsed = await inspectAdvancedFormat(ext, bytes)
+        const loaded = await fetchPreviewBytes(src, controller.signal)
+        const parsed = await inspectAdvancedFormat(ext, loaded)
         if (disposed || controller.signal.aborted) return
+        setBytes(loaded)
         setResult(parsed)
       } catch (err) {
         if (disposed || controller.signal.aborted) return
@@ -241,6 +247,11 @@ export function FormatInspectPreview({ src, name, ext, className }: FormatInspec
         <p className="text-heading font-medium text-foreground">{result.title}</p>
         <p className="text-label text-muted-foreground">{result.subtitle}</p>
       </div>
+      {isDecodeAudioExt(ext) && bytes ? (
+        <div className="rounded-md border border-line-container bg-background p-3">
+          <DecodedAudioPlayer src={src} name={name} ext={ext} bytes={bytes} showName={false} />
+        </div>
+      ) : null}
       {result.fields.length > 0 ? (
         <dl className="grid gap-2 rounded-md border border-line-container bg-background p-3 sm:grid-cols-2 lg:grid-cols-3">
           {result.fields.map((field) => (
@@ -298,3 +309,4 @@ export function FormatInspectPreview({ src, name, ext, className }: FormatInspec
     </div>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
