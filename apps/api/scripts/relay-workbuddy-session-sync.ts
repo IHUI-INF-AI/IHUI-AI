@@ -41,6 +41,10 @@ const { encryptField, decryptField } = await import('../src/utils/crypto.js')
 const { db } = await import('../src/db/index.js')
 // 目标行选择判据单源(与 trae/qoder 腿共用):运营池优先,运营池无行时认个人池唯一行
 const { chooseSyncTargetRow } = await import('../src/services/relay-session-sync-target.js')
+// 客户端新票采纳 = 凭据已恢复:复用调度器换票成功统一补丁,清掉旧判死/拒收台账
+const { refreshSuccessExtraMetadataPatch } = await import(
+  '../src/services/relay-account-pool-scheduler.js'
+)
 
 /** 未判定:环境/数据没就绪 ⇒ 不写库、不算失败(退出码 2) */
 class UndeterminedError extends Error {
@@ -300,6 +304,11 @@ async function runSync(dryRun: boolean): Promise<WorkbuddySyncSummary> {
         tempUnschedulable: false,
         lastErrorMessage: null,
         credVersion: (row.credVersion ?? 0) + 1,
+        // 新票进池必须同时清掉旧失败计数与判死/拒收台账;否则重新登录后的号会带着
+        // 旧 refreshFailureCount=3 与 keepalive 拒收标记,下一次巡检仍按死号处理。
+        refreshFailureCount: 0,
+        consecutiveFailures: 0,
+        extraMetadata: refreshSuccessExtraMetadataPatch(),
         lastRefreshAt: clientTouchedAt,
         updatedAt: now,
       })

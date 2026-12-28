@@ -438,6 +438,8 @@ export interface BitablePermissions {
   blockRecordCopy?: boolean
   /** 禁止删除记录 */
   blockRecordDelete?: boolean
+  /** 禁止新增记录 */
+  blockAddRecord?: boolean
 }
 
 export interface BitableDoc {
@@ -988,7 +990,15 @@ function sanitizeBitablePermissions(raw: unknown): BitablePermissions | undefine
   const blockExport = source.blockExport === true
   const blockRecordCopy = source.blockRecordCopy === true
   const blockRecordDelete = source.blockRecordDelete === true
-  if (!enabled && ids.length === 0 && !blockExport && !blockRecordCopy && !blockRecordDelete) {
+  const blockAddRecord = source.blockAddRecord === true
+  if (
+    !enabled &&
+    ids.length === 0 &&
+    !blockExport &&
+    !blockRecordCopy &&
+    !blockRecordDelete &&
+    !blockAddRecord
+  ) {
     return undefined
   }
   return {
@@ -997,6 +1007,7 @@ function sanitizeBitablePermissions(raw: unknown): BitablePermissions | undefine
     ...(blockExport ? { blockExport: true } : {}),
     ...(blockRecordCopy ? { blockRecordCopy: true } : {}),
     ...(blockRecordDelete ? { blockRecordDelete: true } : {}),
+    ...(blockAddRecord ? { blockAddRecord: true } : {}),
   }
 }
 
@@ -2301,6 +2312,23 @@ export function setBitableBlockRecordDelete(doc: BitableDoc, blocked: boolean): 
 /** 是否禁止删除记录（未启用总开关时恒为 false）。 */
 export function isBitableRecordDeleteBlocked(doc: BitableDoc): boolean {
   return doc.permissions?.enabled === true && doc.permissions.blockRecordDelete === true
+}
+
+/** 设置「高级权限」下是否禁止新增记录。 */
+export function setBitableBlockAddRecord(doc: BitableDoc, blocked: boolean): BitableDoc {
+  const current = sanitizeBitablePermissions(doc.permissions) ?? {
+    enabled: false,
+    readOnlyFieldIds: [],
+  }
+  const nextPermissions: BitablePermissions = { ...current }
+  if (blocked) nextPermissions.blockAddRecord = true
+  else delete nextPermissions.blockAddRecord
+  return { ...doc, permissions: nextPermissions }
+}
+
+/** 是否禁止新增记录（未启用总开关时恒为 false）。 */
+export function isBitableAddRecordBlocked(doc: BitableDoc): boolean {
+  return doc.permissions?.enabled === true && doc.permissions.blockAddRecord === true
 }
 
 export function removeBitableTable(doc: BitableDoc, tableId: string): BitableDoc {

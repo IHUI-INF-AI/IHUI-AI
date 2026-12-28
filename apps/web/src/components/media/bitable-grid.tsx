@@ -64,6 +64,7 @@ import {
   duplicateBitableRecords,
   groupBitableRecords,
   importBitableCsv,
+  isBitableAddRecordBlocked,
   isBitableComputedField,
   isBitableExportBlocked,
   isBitableFieldReadOnly,
@@ -88,6 +89,7 @@ import {
   runBitableScheduledRule,
   sanitizeBitableFormConfig,
   setBitableAdvancedPermissionEnabled,
+  setBitableBlockAddRecord,
   setBitableBlockExport,
   setBitableBlockRecordCopy,
   setBitableBlockRecordDelete,
@@ -941,6 +943,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
   }
 
   const importCsvFile = async (file: File): Promise<void> => {
+    if (isBitableAddRecordBlocked(doc)) return
     try {
       const text = await file.text()
       const result = importBitableCsv(doc, table.id, text)
@@ -3557,6 +3560,18 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
             />
             <span>{t('bitablePermissionBlockRecordDelete')}</span>
           </label>
+          <label className="flex items-center gap-1.5">
+            <input
+              type="checkbox"
+              data-testid="bitable-permission-block-add-record"
+              checked={doc.permissions?.blockAddRecord === true}
+              disabled={doc.permissions?.enabled !== true}
+              onChange={(event) =>
+                patch((current) => setBitableBlockAddRecord(current, event.target.checked))
+              }
+            />
+            <span>{t('bitablePermissionBlockAddRecord')}</span>
+          </label>
           <div
             className="flex flex-wrap items-center gap-2"
             data-testid="bitable-permission-fields"
@@ -4737,7 +4752,11 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
               variant="outline"
               size="sm"
               data-testid="bitable-add-record"
-              onClick={() => patch((current) => addBitableRecord(current, table.id))}
+              disabled={isBitableAddRecordBlocked(doc)}
+              onClick={() => {
+                if (isBitableAddRecordBlocked(doc)) return
+                patch((current) => addBitableRecord(current, table.id))
+              }}
             >
               <Plus className="mr-1 h-3.5 w-3.5" />
               {t('bitableAddRecord')}
@@ -4791,6 +4810,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
               variant="ghost"
               size="sm"
               data-testid="bitable-import-csv"
+              disabled={isBitableAddRecordBlocked(doc)}
               onClick={() => csvInputRef.current?.click()}
             >
               <Upload className="mr-1 h-3.5 w-3.5" />
