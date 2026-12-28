@@ -16,7 +16,6 @@
  * 用法:<LineIcon name="heart" size={32} color="var(--color-brand)" />
  */
 import { View } from '@tarojs/components'
-import type { ITouchEvent } from '@tarojs/components'
 import { ICONS, type IconName } from './icons'
 
 export type { IconName } from './icons'
@@ -37,15 +36,11 @@ export interface LineIconProps {
   strokeWidth?: number
   className?: string
   style?: React.CSSProperties
-  onClick?: (event: ITouchEvent) => void
   /**
-   * 无障碍角色:图标本身没有语义,作为可点击按钮使用时由调用方传 'button'。
-   * LineIcon 内部承载体是 View(Taro 的 View 支持 ariaRole/ariaLabel,Image 只支持 ariaLabel),
-   * 故这两个 prop 在此透传,调用方无需为 a11y 再包一层 View(包层会改动既有盒模型)。
+   * 纯图标组件:不承载点击/无障碍角色。
+   * 需要可点击时必须由调用方包共享 @ihui/ui-native Button(variant="bare"),
+   * 由 Button 统一按压反馈、无障碍名与点击事件,禁止在图标上另起按钮语义。
    */
-  ariaRole?: string
-  /** 无障碍名称:务必传 i18n 文案,不得写裸中文字符串 */
-  ariaLabel?: string
 }
 
 export default function LineIcon({
@@ -55,9 +50,6 @@ export default function LineIcon({
   strokeWidth,
   className,
   style,
-  onClick,
-  ariaRole,
-  ariaLabel,
 }: LineIconProps) {
   const raw = ICONS[name]
   if (!raw) return null
@@ -74,16 +66,14 @@ export default function LineIcon({
     dim = size
   }
   const svg =
-    strokeWidth === undefined ? raw : raw.replace(/stroke-width="[^"]*"/g, `stroke-width="${strokeWidth}"`)
+    strokeWidth === undefined
+      ? raw
+      : raw.replace(/stroke-width="[^"]*"/g, `stroke-width="${strokeWidth}"`)
   const uri = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
 
   return (
     <View
       className={className}
-      onClick={onClick}
-      hoverClass={onClick ? 'opacity-60' : undefined}
-      ariaRole={ariaRole}
-      ariaLabel={ariaLabel}
       style={{
         width: dim,
         height: dim,

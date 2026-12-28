@@ -721,14 +721,20 @@ export default function InputArea({
                 >
                   <View className="search-box3">
                     {/* 放大:与 RN 底部辅助行「放大」槽位同一个 lucide 字形(Maximize) */}
-                    <LineIcon
+                    <Button
+                      variant="bare"
                       ariaRole="button"
                       ariaLabel={t('ai.pane.elementPack.imagePreview.zoomIn')}
-                      className="search-box3-img"
-                      name="maximize"
-                      size={toUnit(INPUT_AREA_AI_HOME_EXPAND_GLYPH_PX)}
+                      className="search-box3-img flex items-center justify-center"
+                      hoverClass="opacity-60"
+                      style={{
+                        width: toUnit(INPUT_AREA_AI_HOME_EXPAND_GLYPH_PX),
+                        height: toUnit(INPUT_AREA_AI_HOME_EXPAND_GLYPH_PX),
+                      }}
                       onClick={toggleFangda}
-                    />
+                    >
+                      <LineIcon name="maximize" size={toUnit(INPUT_AREA_AI_HOME_EXPAND_GLYPH_PX)} />
+                    </Button>
                   </View>
                 </View>
               ) : null}
@@ -750,14 +756,20 @@ export default function InputArea({
                 >
                   <View className="search-box3">
                     {/* 缩小:Maximize 的成对档 lucide Minimize(登记表同名键 minimize) */}
-                    <LineIcon
+                    <Button
+                      variant="bare"
                       ariaRole="button"
                       ariaLabel={t('ai.pane.elementPack.imagePreview.zoomOut')}
-                      className="search-box3-img"
-                      name="minimize"
-                      size={toUnit(INPUT_AREA_AI_HOME_EXPAND_GLYPH_PX)}
+                      className="search-box3-img flex items-center justify-center"
+                      hoverClass="opacity-60"
+                      style={{
+                        width: toUnit(INPUT_AREA_AI_HOME_EXPAND_GLYPH_PX),
+                        height: toUnit(INPUT_AREA_AI_HOME_EXPAND_GLYPH_PX),
+                      }}
                       onClick={toggleFangda}
-                    />
+                    >
+                      <LineIcon name="minimize" size={toUnit(INPUT_AREA_AI_HOME_EXPAND_GLYPH_PX)} />
+                    </Button>
                   </View>
                 </View>
               ) : null}
@@ -836,15 +848,21 @@ export default function InputArea({
                 <View className="search-box3">
                   {/* 清空按钮:叉号与 RN 附件删除角标同字形(lucide X),盒仍是 50rpx 档 */}
                   {mode === 'text' && value.length > 0 ? (
-                    <LineIcon
+                    <Button
+                      variant="bare"
                       ariaRole="button"
                       ariaLabel={t('common.clear')}
-                      className="search-box3-img"
-                      name="x"
-                      size={toUnit(INPUT_AREA_CONTROL_GLYPH_PX)}
-                      style={{ marginRight: toUnit(INPUT_AREA_AI_HOME_INLINE_GAP_PX) }}
+                      className="search-box3-img flex items-center justify-center"
+                      hoverClass="opacity-60"
+                      style={{
+                        width: toUnit(INPUT_AREA_CONTROL_GLYPH_PX),
+                        height: toUnit(INPUT_AREA_CONTROL_GLYPH_PX),
+                        marginRight: toUnit(INPUT_AREA_AI_HOME_INLINE_GAP_PX),
+                      }}
                       onClick={handleClear}
-                    />
+                    >
+                      <LineIcon name="x" size={toUnit(INPUT_AREA_CONTROL_GLYPH_PX)} />
+                    </Button>
                   ) : null}
 
                   {/* 发送按钮:与 RN `<Send>`、web 发送钮同一组档 —— 方块 `GEOMETRY_PX.controlBox`(32)
