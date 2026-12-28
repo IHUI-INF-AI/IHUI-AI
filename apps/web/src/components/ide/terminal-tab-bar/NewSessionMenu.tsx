@@ -125,7 +125,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
         side="bottom"
         align="start"
         gap={4}
-        className="w-64 overflow-hidden rounded-xl border border-line-container-strong bg-popover shadow-elevation-md"
+        className="w-64 max-w-[calc(100cqw-1rem)] overflow-hidden rounded-xl border border-line-container-strong bg-popover shadow-elevation-md"
       >
         {/* 连接类型单选 */}
         <div className="bg-muted/40 px-2.5 py-1 text-size-badge uppercase tracking-wide text-muted-foreground">
