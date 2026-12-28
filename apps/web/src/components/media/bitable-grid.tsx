@@ -47,6 +47,7 @@ import {
   bitableResolvedText,
   bitableTableToCsv,
   bitableViewSorts,
+  buildBitableCalendar,
   buildBitableDashboard,
   buildBitableGantt,
   buildBitablePivot,
@@ -114,6 +115,23 @@ function splitOptions(text: string): string[] {
     .filter(Boolean)
 }
 
+function formatCalendarDateKey(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+
+function shiftCalendarMonthKey(key: string, delta: number): string {
+  const [year, month] = key.split('-').map(Number)
+  const date = new Date(year || 2026, (month || 1) - 1 + delta, 1)
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
+}
+
+function formatCalendarMonthLabel(key: string): string {
+  const [year, month] = key.split('-').map(Number)
+  return new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: 'long' }).format(
+    new Date(year || 2026, (month || 1) - 1, 1),
+  )
+}
+
 function formatGanttDate(ms: number): string {
   return new Intl.DateTimeFormat('zh-CN', { month: '2-digit', day: '2-digit' }).format(new Date(ms))
 }
@@ -160,6 +178,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
     text: string
   } | null>(null)
   const [viewQuery, setViewQuery] = React.useState('')
+  const [calendarMonth, setCalendarMonth] = React.useState('')
   const [dashboardAddChart, setDashboardAddChart] = React.useState<BitableDashboardChart>('kpi')
   const [fieldFormOpen, setFieldFormOpen] = React.useState(false)
   const [newFieldName, setNewFieldName] = React.useState('')
@@ -205,6 +224,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
     setFormValues({})
     setFormMissing([])
     setFormStatus(null)
+    setCalendarMonth('')
   }, [activeTableId, activeViewId])
 
   // 编辑态打开后立即检查一次到期定时规则，并每分钟检查一次；无到期规则时保持原文档引用不变。
@@ -258,6 +278,36 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
     activeView.type === 'gantt'
       ? buildBitableGantt(table, visibleRecords, activeView, doc)
       : null
+  const calendarData =
+    activeView.type === 'calendar'
+      ? buildBitableCalendar(table, visibleRecords, activeView, doc)
+      : null
+  const todayKey = formatCalendarDateKey(new Date())
+  const calendarMonthKey =
+    calendarMonth || calendarData?.items[0]?.date.slice(0, 7) || todayKey.slice(0, 7)
+  const calendarParts = calendarMonthKey.split('-')
+  const calendarYear = Number(calendarParts[0]) || 2026
+  const calendarMonthIndex = Math.max(0, Math.min(11, (Number(calendarParts[1]) || 1) - 1))
+  const calendarLeading = new Date(calendarYear, calendarMonthIndex, 1).getDay()
+  const calendarDaysInMonth = new Date(calendarYear, calendarMonthIndex + 1, 0).getDate()
+  const calendarCells = Array.from(
+    { length: Math.ceil((calendarLeading + calendarDaysInMonth) / 7) * 7 },
+    (_, index) => {
+      const day = index - calendarLeading + 1
+      if (day < 1 || day > calendarDaysInMonth) return null
+      return `${calendarYear}-${String(calendarMonthIndex + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+    },
+  )
+  const calendarEvents = new Map<string, Array<{ recordId: string; title: string }>>()
+  for (const item of calendarData?.items ?? []) {
+    const list = calendarEvents.get(item.date)
+    const entry = { recordId: item.recordId, title: item.title }
+    if (list) list.push(entry)
+    else calendarEvents.set(item.date, [entry])
+  }
+  const rawCalendarWeekdays = t('bitableCalendarWeekdays').split(/\s+/).filter(Boolean)
+  const calendarWeekdays =
+    rawCalendarWeekdays.length === 7 ? rawCalendarWeekdays : ['日', '一', '二', '三', '四', '五', '六']
   const pivotData =
     activeView.type === 'pivot'
       ? buildBitablePivot(table, visibleRecords, activeView, doc)
@@ -1834,6 +1884,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
               <option value="grid">{t('bitableViewGrid')}</option>
               <option value="kanban">{t('bitableViewKanban')}</option>
               <option value="gantt">{t('bitableViewGantt')}</option>
+              <option value="calendar">{t('bitableViewCalendar')}</option>
               <option value="pivot">{t('bitableViewPivot')}</option>
               <option value="dashboard">{t('bitableViewDashboard')}</option>
               <option value="form">{t('bitableViewForm')}</option>
@@ -1882,6 +1933,57 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                 className="h-8 w-32 text-body"
               >
                 {dateFields.map((field) => (
+                  <option key={field.id} value={field.id}>
+                    {field.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            </label>
+          </>
+        ) : null}
+        {activeView.type === 'calendar' ? (
+          <>
+            <label className="flex flex-col gap-0.5 text-label text-muted-foreground">
+              {t('bitableCalendarDate')}
+              <NativeSelect
+                aria-label={t('bitableCalendarDate')}
+                data-testid="bitable-calendar-date"
+                value={activeView.calendarDateFieldId ?? ''}
+                disabled={!editable || dateFields.length === 0}
+                onChange={(event) =>
+                  patch((current) =>
+                    updateBitableView(current, table.id, activeView.id, {
+                      calendarDateFieldId: event.target.value || null,
+                    }),
+                  )
+                }
+                className="h-8 w-32 text-body"
+              >
+                {dateFields.map((field) => (
+                  <option key={field.id} value={field.id}>
+                    {field.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            </label>
+            <label className="flex flex-col gap-0.5 text-label text-muted-foreground">
+              {t('bitableCalendarTitle')}
+              <NativeSelect
+                aria-label={t('bitableCalendarTitle')}
+                data-testid="bitable-calendar-title"
+                value={activeView.calendarTitleFieldId ?? ''}
+                disabled={!editable}
+                onChange={(event) =>
+                  patch((current) =>
+                    updateBitableView(current, table.id, activeView.id, {
+                      calendarTitleFieldId: event.target.value || null,
+                    }),
+                  )
+                }
+                className="h-8 w-32 text-body"
+              >
+                <option value="">{t('bitableCalendarDefaultTitle')}</option>
+                {table.fields.map((field) => (
                   <option key={field.id} value={field.id}>
                     {field.name}
                   </option>
@@ -3092,6 +3194,113 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
             </div>
           ) : null}
         </React.Fragment>
+      ) : activeView.type === 'calendar' && calendarData ? (
+        <div
+          className="min-h-[320px] shrink-0 overflow-auto rounded-md border border-line-container bg-muted/20 p-3"
+          data-testid="bitable-calendar"
+        >
+          {dateFields.length === 0 ? (
+            <div
+              className="rounded border border-dashed border-line-container px-3 py-8 text-center text-body text-muted-foreground"
+              data-testid="bitable-calendar-empty"
+            >
+              {t('bitableCalendarNoDateField')}
+            </div>
+          ) : (
+            <>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    data-testid="bitable-calendar-prev"
+                    aria-label={t('bitableCalendarPrev')}
+                    onClick={() => setCalendarMonth(shiftCalendarMonthKey(calendarMonthKey, -1))}
+                  >
+                    ‹
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    data-testid="bitable-calendar-today"
+                    onClick={() => setCalendarMonth(todayKey.slice(0, 7))}
+                  >
+                    {t('bitableCalendarToday')}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    data-testid="bitable-calendar-next"
+                    aria-label={t('bitableCalendarNext')}
+                    onClick={() => setCalendarMonth(shiftCalendarMonthKey(calendarMonthKey, 1))}
+                  >
+                    ›
+                  </Button>
+                  <span className="ml-1 text-body font-medium" data-testid="bitable-calendar-month">
+                    {formatCalendarMonthLabel(calendarMonthKey)}
+                  </span>
+                </div>
+                <span className="text-label text-muted-foreground" data-testid="bitable-calendar-count">
+                  {t('bitableCalendarEventCount', { count: calendarData.items.length })}
+                </span>
+              </div>
+              {calendarData.items.length === 0 ? (
+                <p
+                  className="mb-2 rounded border border-dashed border-line-container px-3 py-2 text-center text-label text-muted-foreground"
+                  data-testid="bitable-calendar-empty"
+                >
+                  {t('bitableCalendarEmpty')}
+                </p>
+              ) : null}
+              <div className="grid grid-cols-7 gap-1">
+                {calendarWeekdays.map((weekday) => (
+                  <div
+                    key={weekday}
+                    className="px-1 py-1 text-center text-label font-medium text-muted-foreground"
+                  >
+                    {weekday}
+                  </div>
+                ))}
+                {calendarCells.map((dateKey, index) =>
+                  dateKey ? (
+                    <div
+                      key={dateKey}
+                      data-testid={`bitable-calendar-day-${dateKey}`}
+                      className="min-h-20 rounded-md border border-line-container bg-background p-1.5"
+                    >
+                      <div
+                        className={
+                          dateKey === todayKey
+                            ? 'inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-label font-medium text-primary-foreground'
+                            : 'inline-flex h-5 min-w-5 items-center justify-center px-1 text-label text-muted-foreground'
+                        }
+                      >
+                        {Number(dateKey.slice(8, 10))}
+                      </div>
+                      <div className="mt-1 grid gap-0.5">
+                        {(calendarEvents.get(dateKey) ?? []).map((item) => (
+                          <div
+                            key={item.recordId}
+                            data-testid={`bitable-calendar-event-${item.recordId}`}
+                            className="truncate rounded bg-primary/10 px-1 py-0.5 text-label text-foreground"
+                            title={item.title || t('bitableUntitledRecord')}
+                          >
+                            {item.title || t('bitableUntitledRecord')}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <div key={`empty-${index}`} className="min-h-20 rounded-md bg-transparent" />
+                  ),
+                )}
+              </div>
+            </>
+          )}
+        </div>
       ) : activeView.type === 'gantt' && ganttData ? (
         <div
           className="min-h-[180px] shrink-0 overflow-auto rounded-md border border-line-container bg-muted/20 p-3"
