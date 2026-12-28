@@ -72,6 +72,7 @@ import { precheckHrssUnemploymentBenefit } from '../services/official-channel/hr
 import { fetchHrssUnemploymentRecords } from '../services/official-channel/hrss-unemployment-records.js'
 import { fetchHrssPersonalCaseHistory } from '../services/official-channel/hrss-personal-case-history.js'
 import { fetchHrssUnemploymentCatalog } from '../services/official-channel/hrss-unemployment-catalog.js'
+import { runHrssUnemploymentAutomationStatus } from '../services/official-channel/hrss-unemployment-automation.js'
 import {
   addOfficialJobMaterial,
   EVIDENCE_NOT_FOUND_CODE,
@@ -928,6 +929,18 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
     },
     async (_request, reply) => {
       const result = await fetchHrssUnemploymentCatalog()
+      reply.send(success(result))
+    },
+  )
+
+  server.get(
+    '/unit/official/unemployment/automation/status',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '失业待遇一键巡检总控状态（只读）' }),
+    },
+    async (_request, reply) => {
+      const result = await runHrssUnemploymentAutomationStatus()
       reply.send(success(result))
     },
   )
