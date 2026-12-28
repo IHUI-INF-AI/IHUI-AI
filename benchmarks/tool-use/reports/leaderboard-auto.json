@@ -1,0 +1,224 @@
+{
+  "sets": {
+    "heldout": {
+      "total": 200,
+      "recall_at_1": 0.725,
+      "recall_at_5": 0.955,
+      "coverage": 0.795,
+      "mrr": 0.8237,
+      "misses": [
+        {
+          "id": "held-office-008",
+          "expected": ["generate_content"],
+          "top5": [
+            "hr_lifecycle_ops",
+            "workbook_write_cells",
+            "hr_org_ops",
+            "hr_gap_ops",
+            "hr_my_attendance"
+          ]
+        },
+        {
+          "id": "held-tool-003",
+          "expected": ["bg_task_status", "read_tool_output"],
+          "top5": [
+            "bg_command_output",
+            "run_in_background",
+            "run_command_background",
+            "voice_tts",
+            "run_workflow"
+          ]
+        },
+        {
+          "id": "held-auto-018",
+          "expected": ["cancel_scheduled_task", "schedule_task"],
+          "top5": [
+            "schedule_wakeup",
+            "edu_send_fee_reminder_batch",
+            "edu_send_fee_reminder",
+            "edu_list_fee_reminders",
+            "create_artifact"
+          ]
+        },
+        {
+          "id": "held-auto-022",
+          "expected": ["workflow_instance_status"],
+          "top5": ["workflow_resume", "session_search", "tool_pack", "review_pr", "run_workflow"]
+        },
+        {
+          "id": "held-team-015",
+          "expected": ["agent_ops", "bg_task_status"],
+          "top5": [
+            "get_publish_stats",
+            "read_file",
+            "review_pr",
+            "list_publish_tasks",
+            "find_import_edges"
+          ]
+        },
+        {
+          "id": "held-team-016",
+          "expected": ["subagent_job"],
+          "top5": [
+            "generate_report",
+            "send_team_message",
+            "create_artifact",
+            "resolve_conflict",
+            "orchestrate_agents"
+          ]
+        },
+        {
+          "id": "held-browser-103",
+          "expected": ["browser_hover"],
+          "top5": [
+            "computer_mouse_move",
+            "computer_mouse_scroll",
+            "computer_mouse_click",
+            "computer_keyboard_press",
+            "computer_keyboard_hotkey"
+          ]
+        },
+        {
+          "id": "held-hr-101",
+          "expected": ["hr_payroll_calc"],
+          "top5": [
+            "hr_my_payroll",
+            "social_insurance_calc",
+            "hr_insurance_readiness",
+            "hr_my_leaves",
+            "ai_payroll_handoff"
+          ]
+        },
+        {
+          "id": "held-edu-105",
+          "expected": ["edu_create_payment_record"],
+          "top5": [
+            "edu_list_payment_records",
+            "edu_my_bills",
+            "edu_list_fee_reminders",
+            "edu_list_refunds",
+            "edu_list_arrears"
+          ]
+        }
+      ]
+    },
+    "golden": {
+      "total": 100,
+      "recall_at_1": 0.8,
+      "recall_at_5": 1.0,
+      "coverage": 0.91,
+      "mrr": 0.8832,
+      "misses": []
+    },
+    "multitool": {
+      "total": 30,
+      "recall_at_1": 0.7667,
+      "recall_at_5": 1.0,
+      "coverage": 0.3667,
+      "mrr": 0.8778,
+      "misses": []
+    }
+  },
+  "overall": {
+    "total": 330,
+    "recall_at_1": 0.7515,
+    "recall_at_5": 0.9727,
+    "coverage": 0.7909,
+    "mrr": 0.8466
+  },
+  "overall_misses": [
+    {
+      "id": "held-office-008",
+      "expected": ["generate_content"],
+      "top5": [
+        "hr_lifecycle_ops",
+        "workbook_write_cells",
+        "hr_org_ops",
+        "hr_gap_ops",
+        "hr_my_attendance"
+      ]
+    },
+    {
+      "id": "held-tool-003",
+      "expected": ["bg_task_status", "read_tool_output"],
+      "top5": [
+        "bg_command_output",
+        "run_in_background",
+        "run_command_background",
+        "voice_tts",
+        "run_workflow"
+      ]
+    },
+    {
+      "id": "held-auto-018",
+      "expected": ["cancel_scheduled_task", "schedule_task"],
+      "top5": [
+        "schedule_wakeup",
+        "edu_send_fee_reminder_batch",
+        "edu_send_fee_reminder",
+        "edu_list_fee_reminders",
+        "create_artifact"
+      ]
+    },
+    {
+      "id": "held-auto-022",
+      "expected": ["workflow_instance_status"],
+      "top5": ["workflow_resume", "session_search", "tool_pack", "review_pr", "run_workflow"]
+    },
+    {
+      "id": "held-team-015",
+      "expected": ["agent_ops", "bg_task_status"],
+      "top5": [
+        "get_publish_stats",
+        "read_file",
+        "review_pr",
+        "list_publish_tasks",
+        "find_import_edges"
+      ]
+    },
+    {
+      "id": "held-team-016",
+      "expected": ["subagent_job"],
+      "top5": [
+        "generate_report",
+        "send_team_message",
+        "create_artifact",
+        "resolve_conflict",
+        "orchestrate_agents"
+      ]
+    },
+    {
+      "id": "held-browser-103",
+      "expected": ["browser_hover"],
+      "top5": [
+        "computer_mouse_move",
+        "computer_mouse_scroll",
+        "computer_mouse_click",
+        "computer_keyboard_press",
+        "computer_keyboard_hotkey"
+      ]
+    },
+    {
+      "id": "held-hr-101",
+      "expected": ["hr_payroll_calc"],
+      "top5": [
+        "hr_my_payroll",
+        "social_insurance_calc",
+        "hr_insurance_readiness",
+        "hr_my_leaves",
+        "ai_payroll_handoff"
+      ]
+    },
+    {
+      "id": "held-edu-105",
+      "expected": ["edu_create_payment_record"],
+      "top5": [
+        "edu_list_payment_records",
+        "edu_my_bills",
+        "edu_list_fee_reminders",
+        "edu_list_refunds",
+        "edu_list_arrears"
+      ]
+    }
+  ]
+}

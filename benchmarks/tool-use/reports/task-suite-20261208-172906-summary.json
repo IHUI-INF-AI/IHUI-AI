@@ -1,0 +1,83 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 1,
+  "passed": 1,
+  "pass_rate": 1.0,
+  "infra_failures": 0,
+  "transport_errors": 0,
+  "budget_hard_stops": 0,
+  "raw_passed": 1,
+  "raw_pass_rate": 1.0,
+  "avg_iterations": 3.0,
+  "avg_elapsed_s": 59.28,
+  "by_domain": {
+    "browser": {
+      "total": 1,
+      "passed": 1
+    }
+  },
+  "results": [
+    {
+      "id": "task-browser-shot-console",
+      "domain": "browser",
+      "goal": "打开 https://example.com，截一张图，并看看控制台有没有报错。",
+      "expected_tools": ["browser_navigate", "browser_screenshot", "browser_console_messages"],
+      "http_status": 200,
+      "elapsed_s": 59.28,
+      "status": "completed",
+      "iterations": 3,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 4,
+      "step_types": ["tool", "tool", "tool", "assistant"],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "browser_navigate",
+          "tool_args": {
+            "url": "https://example.com",
+            "waitUntil": "load",
+            "timeout": 30000
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'browser_navigate', 'ok': True, 'category': 'browser', 'action': 'navigate', 'fallback': 'browser_hub', 'sessionId': 'mcp-browser-30763d9f-a4c4-4f0c-84c3-16d6b8a67c35', 'r"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "browser_screenshot",
+          "tool_args": {
+            "area": "viewport",
+            "selector": "None"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'browser_screenshot', 'ok': True, 'category': 'browser', 'action': 'screenshot', 'fallback': 'browser_hub', 'sessionId': 'mcp-browser-30763d9f-a4c4-4f0c-84c3-16d6b8a67c35'"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "browser_console_messages",
+          "tool_args": {
+            "session_id": "mcp-browser-30763d9f-a4c4-4f0c-84c3-16d6b8a67c35",
+            "level": "all",
+            "limit": 50,
+            "textContains": "None"
+          },
+          "status": "completed",
+          "content_preview": "{'tool': 'browser_console_messages', 'sessionId': 'mcp-browser-30763d9f-a4c4-4f0c-84c3-16d6b8a67c35', 'ok': True, 'enabled': True, 'count': 0, 'dropped': 0, 'events': []}"
+        }
+      ],
+      "successful_tools": [
+        "browser_navigate",
+        "browser_screenshot",
+        "browser_console_messages",
+        "invoke_tools_batch"
+      ],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "已打开 `https://example.com`，页面状态 200，标题是 “Example Domain”。\n\n截图显示页面正常渲染为示例域说明页。\n\n控制台检查也完成：当前没有捕获到 console 报错、警告或未捕获异常，事件数为 0。",
+      "attempts": 1
+    }
+  ]
+}

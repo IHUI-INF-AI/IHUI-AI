@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675" role="img" aria-label="AI 编程入门课程封面">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#061326"/>
+      <stop offset="0.55" stop-color="#0b3555"/>
+      <stop offset="1" stop-color="#0e7490"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.78" cy="0.28" r="0.55">
+      <stop offset="0" stop-color="#67e8f9" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#67e8f9" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.4" fill="#ffffff" fill-opacity="0.11"/>
+    </pattern>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="18" stdDeviation="24" flood-color="#020617" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+  <rect width="1200" height="675" fill="url(#bg)"/>
+  <rect width="1200" height="675" fill="url(#dots)"/>
+  <rect width="1200" height="675" fill="url(#glow)"/>
+  <circle cx="1090" cy="92" r="190" fill="#22d3ee" fill-opacity="0.10"/>
+  <circle cx="980" cy="610" r="240" fill="#38bdf8" fill-opacity="0.08"/>
+
+  <g transform="translate(76 118)">
+    <rect width="232" height="46" rx="23" fill="#ffffff" fill-opacity="0.12"/>
+    <circle cx="30" cy="23" r="7" fill="#5eead4"/>
+    <text x="48" y="30" font-family="'Segoe UI','Microsoft YaHei','PingFang SC',sans-serif" font-size="21" font-weight="600" fill="#ccfbf1">入门课程 · 12 课时</text>
+    <text x="0" y="168" font-family="'Segoe UI','Microsoft YaHei','PingFang SC',sans-serif" font-size="84" font-weight="800" fill="#ffffff">AI 编程入门</text>
+    <text x="2" y="240" font-family="'Segoe UI','Microsoft YaHei','PingFang SC',sans-serif" font-size="31" font-weight="500" fill="#bae6fd">从提示词到可运行的真实应用</text>
+    <text x="2" y="304" font-family="'Segoe UI','Microsoft YaHei','PingFang SC',sans-serif" font-size="23" fill="#e0f2fe" fill-opacity="0.72">AI IDE 工作流 · Claude Code · 提示词工程 · 调试自动化</text>
+  </g>
+
+  <g transform="translate(760 116)" filter="url(#shadow)">
+    <rect width="380" height="398" rx="24" fill="#0b1220" fill-opacity="0.82" stroke="#7dd3fc" stroke-opacity="0.28"/>
+    <circle cx="34" cy="32" r="7" fill="#fb7185"/>
+    <circle cx="58" cy="32" r="7" fill="#fbbf24"/>
+    <circle cx="82" cy="32" r="7" fill="#34d399"/>
+    <rect x="256" y="21" width="96" height="22" rx="11" fill="#ffffff" fill-opacity="0.08"/>
+    <text x="304" y="37" text-anchor="middle" font-family="'Segoe UI',sans-serif" font-size="12" font-weight="600" fill="#93c5fd">agent.ts</text>
+    <line x1="0" y1="58" x2="380" y2="58" stroke="#ffffff" stroke-opacity="0.09"/>
+    <g font-family="Consolas,'Courier New',monospace" font-size="18">
+      <text x="32" y="108" fill="#64748b">01</text><text x="74" y="108" fill="#c084fc">import</text><text x="150" y="108" fill="#e2e8f0"> { agent } </text><text x="282" y="108" fill="#c084fc">from</text>
+      <text x="32" y="142" fill="#64748b">02</text><text x="74" y="142" fill="#7dd3fc">'@ihui/core'</text>
+      <text x="32" y="188" fill="#64748b">03</text><text x="74" y="188" fill="#c084fc">const</text><text x="132" y="188" fill="#f8fafc"> app = </text><text x="222" y="188" fill="#fde68a">await</text><text x="292" y="188" fill="#7dd3fc">agent</text>
+      <text x="32" y="222" fill="#64748b">04</text><text x="74" y="222" fill="#7dd3fc">.build</text><text x="154" y="222" fill="#f8fafc">({ goal: </text><text x="276" y="222" fill="#86efac">'ship'</text><text x="350" y="222" fill="#f8fafc"> })</text>
+      <text x="32" y="268" fill="#64748b">05</text>
+      <text x="32" y="302" fill="#64748b">06</text><text x="74" y="302" fill="#c084fc">await</text><text x="130" y="302" fill="#7dd3fc">app.run</text><text x="226" y="302" fill="#f8fafc">()</text>
+      <text x="32" y="336" fill="#64748b">07</text><text x="74" y="336" fill="#86efac">// ✓ deploy passed</text>
+    </g>
+    <rect x="24" y="358" width="332" height="20" rx="10" fill="#ffffff" fill-opacity="0.05"/>
+    <rect x="24" y="358" width="228" height="20" rx="10" fill="#22d3ee" fill-opacity="0.65"/>
+  </g>
+
+  <g transform="translate(690 452)">
+    <rect width="214" height="70" rx="18" fill="#ffffff" fill-opacity="0.12" stroke="#ffffff" stroke-opacity="0.18"/>
+    <circle cx="36" cy="35" r="17" fill="#5eead4" fill-opacity="0.22"/>
+    <path d="M28 35l6 6 10-12" fill="none" stroke="#99f6e4" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="66" y="32" font-family="'Segoe UI','Microsoft YaHei',sans-serif" font-size="18" font-weight="700" fill="#ffffff">真实项目驱动</text>
+    <text x="66" y="54" font-family="'Segoe UI','Microsoft YaHei',sans-serif" font-size="15" fill="#bae6fd">边学边写边交付</text>
+  </g>
+</svg>

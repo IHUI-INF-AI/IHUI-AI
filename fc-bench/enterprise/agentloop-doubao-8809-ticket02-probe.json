@@ -1,0 +1,121 @@
+{
+  "bench": "agentloop-multiturn",
+  "model": "Doubao-Seed-2.1-Pro",
+  "modelPerDomain": {},
+  "cascade": {},
+  "baseUrl": "http://127.0.0.1:8809/v1",
+  "guard": "on",
+  "repeat": 1,
+  "cases": 1,
+  "turns": 3,
+  "fullPass": 1,
+  "fullPassRate": 1.0,
+  "passedTurns": 3,
+  "turnPassRate": 1.0,
+  "unsupported": [],
+  "runs": 1,
+  "perCase": {
+    "mt-ticket-02": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 3,
+      "passedTurns": 3,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    }
+  },
+  "details": [
+    {
+      "id": "mt-ticket-02",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_ticket",
+          "called": [
+            "create_ticket"
+          ],
+          "calls": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_name": "张三",
+                "issue": "登录失败",
+                "priority": "high"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "工单已在上一轮成功创建，无需重复调用（重复创建会产生重复工单）。\n\n- 客户：张三\n- 问题：登录失败\n- 优先级：高\n- 工单编号：TKT-1\n- 状态：创建成功（ok: true）\n\n如需后续操作（查询工单状态或回复客户），告诉我即可。",
+          "error": "",
+          "duration_ms": 46360
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "reply_ticket",
+          "called": [
+            "reply_ticket"
+          ],
+          "calls": [
+            {
+              "name": "reply_ticket",
+              "args": {
+                "ticket_id": "TKT-1",
+                "message": "已定位，正在修复"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "工单回复已在上一轮成功生效（reply_ticket 返回 ok: true，工单状态变为 pending_customer），该动作已在系统中完成，不能重复调用，否则会向客户重复发送同一条回复。\n\n- 工单编号：TKT-1\n- 回复内容：已定位，正在修复\n- 当前状态：pending_customer\n- 执行结果：成功（无需再次调用）\n\n当前没有待执行的新动作，因此不再生成 tool_calls。如需进一步操作（例如再次回复客户、查询工单状态），请告诉我具体内容。",
+          "error": "",
+          "duration_ms": 64645
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "query_ticket",
+          "called": [
+            "query_ticket",
+            "query_ticket"
+          ],
+          "calls": [
+            {
+              "name": "query_ticket",
+              "args": {
+                "ticket_id": "TKT-1"
+              }
+            },
+            {
+              "name": "query_ticket",
+              "args": {
+                "ticket_id": "TKT-1"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 5,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "工单 TKT-1 的所有操作均已在此前的真实工具调用中完成，当前没有任何需要新执行的动作，因此不应再生成 tool_calls——重复调用 query_ticket 违反\"读取类结果已返回即直接引用、不得反复读取\"的规则，而调用 create_ticket 等其他函数则属于执行用户未请求的虚构操作。\n\n当前工单最终状态（基于已返回的真实工具结果）：\n\n- 工单编号：TKT-1\n- 客户：张三\n- 问题：登录失败\n- 优先级：高（high）\n- 当前状态：pending_customer（等待客户确认）\n- 回复记录：已定位，正在修复\n- 历史动作：建单成功（ok: true）、回复成功（ok:",
+          "error": "",
+          "duration_ms": 224998
+        }
+      ],
+      "turnsPassed": 3,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    }
+  ]
+}

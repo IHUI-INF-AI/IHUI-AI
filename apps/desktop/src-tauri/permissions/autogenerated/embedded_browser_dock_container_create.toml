@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-embedded-browser-dock-container-create"
+description = "Enables the embedded_browser_dock_container_create command without any pre-configured scope."
+commands.allow = ["embedded_browser_dock_container_create"]
+
+[[permission]]
+identifier = "deny-embedded-browser-dock-container-create"
+description = "Denies the embedded_browser_dock_container_create command without any pre-configured scope."
+commands.deny = ["embedded_browser_dock_container_create"]

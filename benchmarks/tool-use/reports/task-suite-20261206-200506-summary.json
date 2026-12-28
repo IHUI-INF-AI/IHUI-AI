@@ -1,0 +1,61 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 1,
+  "passed": 1,
+  "pass_rate": 1.0,
+  "infra_failures": 0,
+  "transport_errors": 0,
+  "budget_hard_stops": 0,
+  "raw_passed": 1,
+  "raw_pass_rate": 1.0,
+  "avg_iterations": 2.0,
+  "avg_elapsed_s": 12.1,
+  "by_domain": {
+    "education": {
+      "total": 1,
+      "passed": 1
+    }
+  },
+  "results": [
+    {
+      "id": "task-edu-bills-summary",
+      "domain": "education",
+      "goal": "查我的账单，再查缴费汇总，算一下我还差多少。",
+      "expected_tools": [
+        "edu_my_bills",
+        "edu_payment_summary"
+      ],
+      "http_status": 200,
+      "elapsed_s": 12.1,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 2,
+      "step_types": [
+        "tool",
+        "assistant"
+      ],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "run_tool_plan",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': True, 'parallel': True, 'count': 2, 'success_count': 2, 'failed_count': 0, 'total_budget_s': 45.0, 'results': [{'id': 'step-1', 'tool': 'edu_my_bills', 'ok': True, 'result':"
+        }
+      ],
+      "successful_tools": [
+        "edu_my_bills",
+        "edu_payment_summary"
+      ],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "我查询了您的个人账单和缴费汇总，结果如下：\n\n**1. 个人账单查询**\n*   **报名/应缴记录**：未查询到您的报名缴费记录（列表为空）。\n*   **历史缴费记录**：未查询到您近期的缴费流水。\n\n**2. 缴费汇总统计**\n*   **实收总额**：0 元\n*   **已缴人数**：0 人\n*   **欠费人数**：0 人\n*   **欠费总额**：0 元\n\n**结论：**\n由于系统中未检索到您的任何报名数据及历史缴费记录，因",
+      "attempts": 1
+    }
+  ]
+}

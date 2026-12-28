@@ -1,0 +1,144 @@
+{
+  "bench": "agentloop-multiturn",
+  "model": "Doubao-Seed-2.1-Pro",
+  "modelPerDomain": {},
+  "cascade": {},
+  "baseUrl": "http://127.0.0.1:8802/v1",
+  "guard": "on",
+  "repeat": 1,
+  "cases": 1,
+  "turns": 3,
+  "fullPass": 0,
+  "fullPassRate": 0.0,
+  "passedTurns": 1,
+  "turnPassRate": 0.3333,
+  "unsupported": [],
+  "runs": 1,
+  "perCase": {
+    "mt-sheet-01": {
+      "runs": 1,
+      "fullPass": 0,
+      "turns": 3,
+      "passedTurns": 1,
+      "fullPassRate": 0.0,
+      "turnPassRate": 0.3333
+    }
+  },
+  "details": [
+    {
+      "id": "mt-sheet-01",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": false,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_spreadsheet",
+          "called": [
+            "create_spreadsheet",
+            "create_spreadsheet"
+          ],
+          "calls": [
+            {
+              "name": "create_spreadsheet",
+              "args": {
+                "title": "销售表",
+                "sheet_names": [
+                  "Sheet1"
+                ]
+              }
+            },
+            {
+              "name": "create_spreadsheet",
+              "args": {
+                "title": "销售表",
+                "sheet_names": [
+                  "Sheet1"
+                ]
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 3,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "表格《销售表》（工作表 Sheet1）已经创建成功，无需再次调用工具。\n\n需要说明的是，由于此前该创建动作被执行了两次，目前存在两个同名表格：\n- 表格 ID：SHEET-1\n- 表格 ID：SHEET-2\n\n两者标题均为《销售表》、工作表均为 Sheet1。如需后续写入数据，请指定使用哪一个表格 ID；如果其中一个是多余的，也可以告诉我，我再协助处理。",
+          "error": "",
+          "duration_ms": 110482
+        },
+        {
+          "index": 1,
+          "passed": false,
+          "expect": "write_spreadsheet",
+          "called": [
+            "write_spreadsheet",
+            "write_spreadsheet"
+          ],
+          "calls": [
+            {
+              "name": "write_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B2",
+                "values": [
+                  [
+                    "姓名",
+                    "分数"
+                  ],
+                  [
+                    "张三",
+                    90
+                  ]
+                ]
+              }
+            },
+            {
+              "name": "write_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B2",
+                "values": [
+                  [
+                    "姓名",
+                    "分数"
+                  ],
+                  [
+                    "张三",
+                    90
+                  ]
+                ]
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 3,
+          "success": false,
+          "stopReason": "error",
+          "reply": "",
+          "error": "All connection attempts failed",
+          "duration_ms": 134580
+        },
+        {
+          "index": 2,
+          "passed": false,
+          "expect": "read_spreadsheet",
+          "called": [],
+          "calls": [],
+          "assertion": "",
+          "iterations": 1,
+          "success": false,
+          "stopReason": "error",
+          "reply": "",
+          "error": "All connection attempts failed",
+          "duration_ms": 15281
+        }
+      ],
+      "turnsPassed": 1,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    }
+  ]
+}

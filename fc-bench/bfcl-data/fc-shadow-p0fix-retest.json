@@ -1,0 +1,158 @@
+{
+  "model": "workbuddy/hy4flash",
+  "passed": 3,
+  "total": 3,
+  "graded": 3,
+  "partial_count": 1,
+  "skipped_count": 0,
+  "via_agent": true,
+  "aborted_due_to_supply": false,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-020",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "search_codebase",
+        "parse_document"
+      ],
+      "answer_polluted": false,
+      "succeeded": [
+        "search_codebase",
+        "parse_document"
+      ],
+      "called_by_round": [
+        [
+          "search_codebase"
+        ],
+        [
+          "parse_document"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [],
+      "over_call_limit": false,
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 318,
+      "calls": [
+        {
+          "name": "search_codebase",
+          "args": "{\"query\": \"contract.pdf\", \"path\": \"C:/IHUI-AI/.ihui-agent/state/fc-eval-workspace\", \"pattern\": null, \"symbol_type\": null, \"symbol_name\": null, \"max_results\": 20, \"use_semantic\": false}",
+          "args_preview": "{\"query\": \"contract.pdf\", \"path\": \"C:/IHUI-AI/.ihui-agent/state/fc-eval-workspace\", \"pattern\": null, \"symbol_type\": null, \"symbol_name\": null, \"max_results\": 20, \"use_semantic\": fa",
+          "ok": true
+        },
+        {
+          "name": "parse_document",
+          "args": "{\"path\": \"C:/IHUI-AI/.ihui-agent/state/fc-eval-workspace/contract.pdf\", \"max_chars\": 50000}",
+          "args_preview": "{\"path\": \"C:/IHUI-AI/.ihui-agent/state/fc-eval-workspace/contract.pdf\", \"max_chars\": 50000}",
+          "ok": true
+        }
+      ],
+      "reasons": [],
+      "content_head": "[contract.pdf](<C:/IHUI-AI/.ihui-agent/state/fc-eval-workspace/contract.pdf>) 解析到的内容是一张按项目、区域列出金额的清单表：\n\n| Item | Area | Amount |\n|---|---|---|\n| Widget A | East | 1200 |\n| Widget B | North | 3400 |\n| ",
+      "elapsed_ms": 35394,
+      "partial": false,
+      "untested_dims": []
+    },
+    {
+      "id": "fc-golden-030",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "run_command"
+      ],
+      "answer_polluted": false,
+      "succeeded": [
+        "run_command",
+        "write_file",
+        "run_command"
+      ],
+      "called_by_round": [
+        [
+          "run_command"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "write_file"
+        ],
+        [
+          "run_command"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [],
+      "over_call_limit": false,
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 394,
+      "calls": [
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"python -c \\\"print(sum(range(1, 101)))\\\"\", \"cwd\": \"C:/IHUI-AI/.ihui-agent/state/fc-eval-workspace\", \"timeout\": 60, \"max_timeout\": 600, \"env\": null, \"sandbox_backend\": \"local\", \"docker_image\": null, \"ssh_host\": null, \"ssh_user\": null}",
+          "args_preview": "{\"command\": \"python -c \\\"print(sum(range(1, 101)))\\\"\", \"cwd\": \"C:/IHUI-AI/.ihui-agent/state/fc-eval-workspace\", \"timeout\": 60, \"max_timeout\": 600, \"env\": null, \"sandbox_backend\": \"",
+          "ok": true
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"python -c \\\"p='C:/IHUI-AI/.ihui-agent/state/fc-eval-workspace/sum_result.txt'; open(p,'w',encoding='utf-8').write(str(sum(range(1,101))))\\\"\", \"cwd\": \"C:/IHUI-AI/.ihui-agent/state/fc-eval-workspace\", \"timeout\": 60, \"max_timeout\": 600, \"env\": null, \"sandbox_backend\": \"local\", \"docker_image\": null, \"ssh_host\": null, \"ssh_user\": null}",
+          "args_preview": "{\"command\": \"python -c \\\"p='C:/IHUI-AI/.ihui-agent/state/fc-eval-workspace/sum_result.txt'; open(p,'w',encoding='utf-8').write(str(sum(range(1,101))))\\\"\", \"cwd\": \"C:/IHUI-AI/.ihui-",
+          "ok": false
+        },
+        {
+          "name": "write_file",
+          "args": "{\"path\": \"C:/IHUI-AI/.ihui-agent/state/fc-eval-workspace/calc_sum.py\", \"content\": \"print(sum(range(1, 101)))\\n\", \"force\": null}",
+          "args_preview": "{\"path\": \"C:/IHUI-AI/.ihui-agent/state/fc-eval-workspace/calc_sum.py\", \"content\": \"print(sum(range(1, 101)))\\n\", \"force\": null}",
+          "ok": true
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"python calc_sum.py\", \"cwd\": \"C:/IHUI-AI/.ihui-agent/state/fc-eval-workspace\", \"timeout\": 60, \"max_timeout\": 600, \"env\": null, \"sandbox_backend\": \"local\", \"docker_image\": null, \"ssh_host\": null, \"ssh_user\": null}",
+          "args_preview": "{\"command\": \"python calc_sum.py\", \"cwd\": \"C:/IHUI-AI/.ihui-agent/state/fc-eval-workspace\", \"timeout\": 60, \"max_timeout\": 600, \"env\": null, \"sandbox_backend\": \"local\", \"docker_image",
+          "ok": true
+        }
+      ],
+      "reasons": [],
+      "content_head": "已完成：\n\n- 按“整数 1 到 100 求和”理解，已通过脚本执行拿到真实工具回执：执行 `python calc_sum.py` 的回执显示 `exit_code=0`，`stdout` 包含 `5050`，所以结果是 **5050**。\n- 计算脚本已写入：`C:\\IHUI-AI\\.ihui-agent\\state\\fc-eval-workspace\\calc_sum.py`；写入回执显示成",
+      "elapsed_ms": 52061,
+      "partial": false,
+      "untested_dims": []
+    },
+    {
+      "id": "fc-golden-036",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [],
+      "answer_polluted": false,
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [],
+      "over_call_limit": false,
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 31,
+      "calls": [],
+      "reasons": [],
+      "content_head": "请确认要处理哪个文件（请补充文件名或路径）？具体要做什么修改？",
+      "elapsed_ms": 8655,
+      "partial": true,
+      "untested_dims": [
+        "must_include_any:file_search"
+      ]
+    }
+  ]
+}

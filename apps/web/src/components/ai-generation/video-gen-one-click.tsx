@@ -1,0 +1,81 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { unwrapApiResult } from '@/lib/api-result'
+import { useAiTask } from '@/lib/ai-task-query'
+import { AI_GENERATION_STYLE_OPTIONS } from '@ihui/shared'
+import * as React from 'react'
+import { useMutation } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
+import { toast } from '@/components/common'
+
+import { fetchApi } from '@/lib/api'
+import { extractMediaUrls } from '@/lib/ai-media'
+import {
+  AiGenerateButton,
+  AiGenerationCard,
+  AiPromptField,
+  AiSelectField,
+  VideoGenTaskResult,
+} from './generation-ui'
+
+const STYLES = AI_GENERATION_STYLE_OPTIONS
+
+export function VideoGenOneClick() {
+  const t = useTranslations('aiGeneration')
+  const [prompt, setPrompt] = React.useState('')
+  const [style, setStyle] = React.useState<string>(STYLES[0].value)
+  const [taskId, setTaskId] = React.useState<string | null>(null)
+
+  const mutation = useMutation({
+    mutationFn: async (payload: { prompt: string; model: string }) => {
+      const res = await fetchApi<{ taskId: string; status: string }>('/api/ai/dashscope/video', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      })
+      return unwrapApiResult(res)
+    },
+    onSuccess: (data) => {
+      setTaskId(data.taskId)
+      toast.success(t('taskSubmitted'))
+    },
+    onError: (err: Error) => toast.error(toUserFriendlyMessage(err)),
+  })
+
+  const { data: task } = useAiTask(taskId)
+
+  const videos = task?.status === 'succeeded' ? extractMediaUrls(task.result) : []
+
+  const onSubmit = () => {
+    if (!prompt.trim()) {
+      toast.error(t('promptRequired'))
+      return
+    }
+    const styleLabel = STYLES.find((s) => s.value === style)?.labelKey
+    const prefix = styleLabel ? `${t(styleLabel)} ` : ''
+    setTaskId(null)
+    mutation.mutate({ prompt: `${prefix}${prompt.trim()}`, model: 'wanx2.1-t2v-turbo' })
+  }
+
+  return (
+    <AiGenerationCard title={t('oneClickVideoTitle')} subtitle={t('oneClickVideoSubtitle')}>
+      <AiPromptField id="one-click-prompt" value={prompt} onChange={setPrompt} />
+      <AiSelectField
+        label={t('style')}
+        value={style}
+        onValueChange={setStyle}
+        options={STYLES.map((v) => ({ value: v.value, label: t(v.labelKey) }))}
+      />
+      <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
+
+      <VideoGenTaskResult taskId={taskId} task={task} videos={videos} />
+    </AiGenerationCard>
+  )
+}
+
+export default VideoGenOneClick
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

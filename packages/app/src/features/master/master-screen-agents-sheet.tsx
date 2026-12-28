@@ -1,0 +1,144 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 「AI 总管」的「我的智能体」抽屉（2026-12-10 O76 第三十二刀），从 master-screen-sheets 拆出。
+ */
+import { FlatList, Text, View } from 'react-native'
+import { Plus } from 'lucide-react-native'
+import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
+import { InlineAiAsk } from '../../components/InlineAiAsk'
+import type { AppThemeTokens } from '../../theme/tokens'
+import { EmptyState } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
+import { MasterAgentRow } from './master-screen-items'
+import { useMasterT } from './master-i18n'
+import type { MasterAgentSummary } from './master-screen-types'
+import type { createMasterStyles } from './master-styles'
+
+import { Button, CloseButton, Tappable } from '@ihui/ui-native'
+export function MasterAgentsSheet({
+  open,
+  onClose,
+  styles,
+  tk,
+  mode,
+  agents,
+  agentsLoading,
+  agentDeleteError,
+  definitionDeleteError,
+  canEditDefinition,
+  agentDeleteBusyId,
+  definitionDeleteBusyId,
+  createAgentLabel,
+  onCreate,
+  onOpenAgent,
+  onOpenAgentChat,
+  onDeleteAgent,
+  onDeleteDefinition,
+  onEditDefinition,
+  onConfirmWorkspace,
+  onConfirmDefinition,
+}: {
+  open: boolean
+  onClose: () => void
+  styles: ReturnType<typeof createMasterStyles>
+  tk: AppThemeTokens
+  mode: 'light' | 'dark'
+  agents?: MasterAgentSummary[]
+  agentsLoading: boolean
+  agentDeleteError: string
+  definitionDeleteError: string
+  canEditDefinition: boolean
+  agentDeleteBusyId: string | null
+  definitionDeleteBusyId: string | null
+  createAgentLabel: string
+  onCreate?: () => void
+  onOpenAgent?: (agentId: string) => void
+  onOpenAgentChat?: (definitionId: string, name: string) => void
+  onDeleteAgent?: (agentId: string) => void
+  onDeleteDefinition?: (definitionId: string) => void
+  onEditDefinition: (definitionId: string) => void
+  onConfirmWorkspace: (agentId: string) => void
+  onConfirmDefinition: (agentId: string) => void
+}) {
+  const t = useMasterT()
+  if (!open) return null
+  return (
+    <>
+      <Tappable
+        style={styles.sheetBackdrop}
+        onPress={onClose}
+        accessibilityRole="button"
+        accessibilityLabel={t('master.agentsSheet.closeA11y')}
+      />
+      <View style={styles.sheet}>
+        <View style={styles.sheetHeader}>
+          <Text style={styles.sheetTitle}>{t('master.agentsSheet.title')}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm }}>
+            {onCreate ? (
+              <Button
+                variant="outline"
+                size="mini"
+                style={styles.headerAction}
+                onPress={onCreate}
+                accessibilityLabel={createAgentLabel}
+              >
+                <Plus size={ICON_SIZES.sm} color={tk.text.secondary} />
+                <Text style={styles.headerActionText}>{createAgentLabel}</Text>
+              </Button>
+            ) : null}
+            <CloseButton onPress={onClose} accessibilityLabel={t('common.close')} />
+          </View>
+        </View>
+        {agentDeleteError || definitionDeleteError ? (
+          <ErrorToast message={agentDeleteError || definitionDeleteError} />
+        ) : null}
+        {agentsLoading && (agents?.length ?? 0) === 0 ? (
+          <Text style={styles.sheetHint}>{t('master.agentsSheet.loading')}</Text>
+        ) : null}
+        {!agentsLoading && (agents?.length ?? 0) === 0 ? (
+          <View style={styles.sheetEmpty}>
+            <EmptyState
+              dense
+              title={t('master.agentsSheet.empty')}
+              colorScheme={mode}
+              askAiLabel={false}
+            />
+            <InlineAiAsk
+              prompt={t('master.agentsSheet.emptyPrompt')}
+              colorScheme={mode}
+            />
+          </View>
+        ) : (
+          <FlatList
+            style={styles.sheetList}
+            contentContainerStyle={styles.sheetListContent}
+            data={agents ?? []}
+            keyExtractor={(item) => item.id}
+            renderItem={({ item }) => (
+              <MasterAgentRow
+                item={item}
+                styles={styles}
+                tk={tk}
+                canEditDefinition={canEditDefinition}
+                agentDeleteBusyId={agentDeleteBusyId}
+                definitionDeleteBusyId={definitionDeleteBusyId}
+                onOpenAgent={onOpenAgent}
+                onOpenAgentChat={onOpenAgentChat}
+                onDeleteAgent={onDeleteAgent}
+                onDeleteDefinition={onDeleteDefinition}
+                onEditDefinition={onEditDefinition}
+                onConfirmWorkspace={onConfirmWorkspace}
+                onConfirmDefinition={onConfirmDefinition}
+              />
+            )}
+            keyboardShouldPersistTaps="handled"
+          />
+        )}
+      </View>
+    </>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

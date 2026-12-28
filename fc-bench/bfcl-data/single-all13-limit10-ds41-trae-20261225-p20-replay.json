@@ -1,0 +1,134 @@
+{
+  "bench": "bfcl-v4-single-turn-p20-replay",
+  "source": "fc-bench/bfcl-data/single-all13-limit10-ds41-trae-20261225.json",
+  "scope": "原始单轮输出在判分前复用生产 coerce_tool_arguments + 默认值护栏 + Java/JS 字面量与构造适配 + P17 城市国家三段地点补全/回调占位还原 + P18 无 URL/IP 依据的通用 requests.get 调用移除 + P19 单实体数组拆分/同名调用名称前缀裁回/up-to 整数绑定 + P20 按字段描述补齐 City, State/City, Country 格式（离线 GeoNames 精简词典，零模型调用）",
+  "base": 85,
+  "prevValid": 113,
+  "new": 117,
+  "delta": 32,
+  "deltaFromPrev": 4,
+  "total": 130,
+  "macroScore": 0.9,
+  "fixed": [
+    "simple_python_8",
+    "simple_java_4",
+    "simple_java_7",
+    "simple_java_9",
+    "simple_javascript_2",
+    "simple_javascript_3",
+    "simple_javascript_7",
+    "simple_javascript_9",
+    "parallel_3",
+    "parallel_4",
+    "parallel_8",
+    "parallel_9",
+    "parallel_multiple_6",
+    "live_simple_9-3-5",
+    "live_multiple_3-2-0",
+    "live_multiple_5-3-0",
+    "live_multiple_8-4-0",
+    "live_multiple_9-4-1",
+    "live_parallel_0-0-0",
+    "live_parallel_1-0-1",
+    "live_parallel_2-0-2",
+    "live_parallel_3-0-3",
+    "live_parallel_6-3-0",
+    "live_parallel_7-3-1",
+    "live_parallel_multiple_1-1-0",
+    "live_parallel_multiple_3-2-1",
+    "live_parallel_multiple_9-8-0",
+    "live_irrelevance_0-0-0",
+    "live_irrelevance_1-0-1",
+    "live_irrelevance_5-0-5",
+    "live_irrelevance_8-0-8",
+    "live_irrelevance_9-0-9"
+  ],
+  "fixedFromPrev": [
+    "live_multiple_3-2-0",
+    "live_multiple_5-3-0",
+    "live_parallel_7-3-1",
+    "live_parallel_multiple_1-1-0"
+  ],
+  "broke": [],
+  "brokeFromPrev": [],
+  "categoryStats": {
+    "simple_python": {
+      "base": 8,
+      "prev": 9,
+      "new": 9,
+      "total": 10
+    },
+    "simple_java": {
+      "base": 6,
+      "prev": 9,
+      "new": 9,
+      "total": 10
+    },
+    "simple_javascript": {
+      "base": 5,
+      "prev": 9,
+      "new": 9,
+      "total": 10
+    },
+    "multiple": {
+      "base": 9,
+      "prev": 9,
+      "new": 9,
+      "total": 10
+    },
+    "parallel": {
+      "base": 6,
+      "prev": 10,
+      "new": 10,
+      "total": 10
+    },
+    "parallel_multiple": {
+      "base": 8,
+      "prev": 9,
+      "new": 9,
+      "total": 10
+    },
+    "irrelevance": {
+      "base": 5,
+      "prev": 5,
+      "new": 5,
+      "total": 10
+    },
+    "live_simple": {
+      "base": 9,
+      "prev": 10,
+      "new": 10,
+      "total": 10
+    },
+    "live_multiple": {
+      "base": 6,
+      "prev": 8,
+      "new": 10,
+      "total": 10
+    },
+    "live_parallel": {
+      "base": 3,
+      "prev": 8,
+      "new": 9,
+      "total": 10
+    },
+    "live_parallel_multiple": {
+      "base": 6,
+      "prev": 8,
+      "new": 9,
+      "total": 10
+    },
+    "live_irrelevance": {
+      "base": 5,
+      "prev": 10,
+      "new": 10,
+      "total": 10
+    },
+    "live_relevance": {
+      "base": 9,
+      "prev": 9,
+      "new": 9,
+      "total": 10
+    }
+  }
+}

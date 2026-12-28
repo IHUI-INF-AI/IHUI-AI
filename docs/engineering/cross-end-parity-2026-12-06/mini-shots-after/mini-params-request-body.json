@@ -1,0 +1,27 @@
+{
+  "capturedAt": "2026-12-07T04:05:50.149Z",
+  "bodies": [
+    {
+      "url": "https://www.aizhs.top/api/ai/chat/stream",
+      "method": "POST",
+      "body": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "取证消息:你好",
+            "timestamp": 1796616348870
+          }
+        ],
+        "sessionId": "",
+        "channel": "platform",
+        "contextLimit": 0,
+        "systemPrompt": "取证测试:请用简洁中文回答",
+        "temperature": 1.1,
+        "topP": 0.8,
+        "maxTokens": 1024,
+        "mode": "build",
+        "inputId": "392afc1e-8e3b-4053-8a88-e20260b4c825"
+      }
+    }
+  ]
+}

@@ -1,0 +1,132 @@
+{
+  "note": "rn-only 逐屏复核清单；这些 Web 路由在 RN 有屏，但既无共享屏登记，也无小程序直接 shell 承载。现读全部屏已裁决：有同对象小程序页的走 mini-native-own 承载，其余按平台差收口；0 屏待审。",
+  "totalRoutes": 14,
+  "totalScreens": 10,
+  "decidedNotApplicable": 10,
+  "decidedPlatformDifference": 8,
+  "needsReview": 0,
+  "screens": [
+    {
+      "rn": "apps/mobile-rn/src/screens/AgreementByTypeScreen.tsx",
+      "routes": ["agreement/[type]"],
+      "priorVerdicts": [],
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: 小程序 pkg-about/about/agreement/index 只渲染静态 AgreementScreen，没有路由 type 与 GET /api/agreements/current 取当前版协议；Web/RN 的按类型协议页不冒充同一页 ⇒ 平台差。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
+    },
+    {
+      "rn": "apps/mobile-rn/src/screens/AiCareerScreen.tsx",
+      "routes": ["ai-career"],
+      "priorVerdicts": [
+        {
+          "verdict": "not-applicable",
+          "route": "-",
+          "at": "2026-11-02"
+        }
+      ],
+      "decision": null,
+      "disposition": "decided-not-applicable"
+    },
+    {
+      "rn": "apps/mobile-rn/src/screens/BusinessCardEditScreen.tsx",
+      "routes": ["business-card/edit"],
+      "priorVerdicts": [],
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: 小程序 pkg-ai/business-card 页头仍声明对齐 BusinessCardScreen（展示/上传分享），RN BusinessCardEditScreen 是名片资料编辑；对象不同 ⇒ 平台差。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
+    },
+    {
+      "rn": "apps/mobile-rn/src/screens/CompanyMainScreen.tsx",
+      "routes": ["company", "enterprise"],
+      "priorVerdicts": [],
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-12-15 小程序维度复核：Web 路由 company、enterprise 由本 RN 屏原生承载（web-rn-screen-map.jsonl aligned 行背书）；cross-end-screen-registry.json 无本屏三元组、小程序未登记同对象承载，且小程序端自 2026-12 起停维护（李总口径，不再要求镜像与回归）⇒ 小程序 not-applicable，不影响 Web↔RN 原生屏对齐。",
+        "at": "2026-12-15",
+        "source": "web-rn-parity-2026-12-15"
+      },
+      "disposition": "decided-not-applicable"
+    },
+    {
+      "rn": "apps/mobile-rn/src/screens/EduAiVoiceScreen.tsx",
+      "routes": ["edu-ai/voice"],
+      "priorVerdicts": [],
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-12-15 小程序维度复核：Web 路由 edu-ai/voice 由本 RN 屏原生承载（web-rn-screen-map.jsonl aligned 行背书）；cross-end-screen-registry.json 无本屏三元组、小程序未登记同对象承载，且小程序端自 2026-12 起停维护（李总口径，不再要求镜像与回归）⇒ 小程序 not-applicable，不影响 Web↔RN 原生屏对齐。",
+        "at": "2026-12-15",
+        "source": "web-rn-parity-2026-12-15"
+      },
+      "disposition": "decided-not-applicable"
+    },
+    {
+      "rn": "apps/mobile-rn/src/screens/ImageGenCreateScreen.tsx",
+      "routes": ["image-gen"],
+      "priorVerdicts": [],
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: RN ImageGenCreateScreen 走 /api/image-gen/generate；小程序 pkg-ai/ai/image 的 generateImage 走 /ai/agnes/image，模型/后端不同，不是同一创建页 ⇒ 平台差。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
+    },
+    {
+      "rn": "apps/mobile-rn/src/screens/LoginScreen.tsx",
+      "routes": ["login"],
+      "priorVerdicts": [
+        {
+          "verdict": "not-applicable",
+          "route": "-",
+          "at": "2026-10-25"
+        }
+      ],
+      "decision": null,
+      "disposition": "decided-not-applicable"
+    },
+    {
+      "rn": "apps/mobile-rn/src/screens/PurchaseScreen.tsx",
+      "routes": ["learn/buyconfirm", "purchase"],
+      "priorVerdicts": [],
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-11-27 逐屏裁决: 小程序 pkg-shop/pay 是订单支付页；RN PurchaseScreen 是购买中枢（purchase / wallet/recharge 入口），页面职责不同 ⇒ 平台差，支付仍按平台通道。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
+        "at": "2026-11-27",
+        "source": "cross-end-2026-11-27-closure"
+      },
+      "disposition": "decided-not-applicable"
+    },
+    {
+      "rn": "apps/mobile-rn/src/screens/VipLicenseScreen.tsx",
+      "routes": ["vip/license"],
+      "priorVerdicts": [],
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-12-15 小程序维度复核：Web 路由 vip/license 由本 RN 屏原生承载（web-rn-screen-map.jsonl aligned 行背书）；cross-end-screen-registry.json 无本屏三元组、小程序未登记同对象承载，且小程序端自 2026-12 起停维护（李总口径，不再要求镜像与回归）⇒ 小程序 not-applicable，不影响 Web↔RN 原生屏对齐。",
+        "at": "2026-12-15",
+        "source": "web-rn-parity-2026-12-15"
+      },
+      "disposition": "decided-not-applicable"
+    },
+    {
+      "rn": "apps/mobile-rn/src/screens/VipServiceScreen.tsx",
+      "routes": ["developer/enterprise", "vip/enterprise", "vip/refund"],
+      "priorVerdicts": [],
+      "decision": {
+        "verdict": "not-applicable",
+        "evidence": "2026-12-15 小程序维度复核：Web 路由 developer/enterprise、vip/enterprise、vip/refund 由本 RN 屏原生承载（web-rn-screen-map.jsonl aligned 行背书）；cross-end-screen-registry.json 无本屏三元组、小程序未登记同对象承载，且小程序端自 2026-12 起停维护（李总口径，不再要求镜像与回归）⇒ 小程序 not-applicable，不影响 Web↔RN 原生屏对齐。",
+        "at": "2026-12-15",
+        "source": "web-rn-parity-2026-12-15"
+      },
+      "disposition": "decided-not-applicable"
+    }
+  ]
+}

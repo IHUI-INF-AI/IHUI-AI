@@ -1,0 +1,64 @@
+{
+  "ok": true,
+  "base": "http://127.0.0.1:8900",
+  "appId": "1b1ed8e7-ffec-455b-965d-6cda7ad7db43",
+  "tenantId": "aizhihui",
+  "otherTenantId": "cfe95955-7402-4d12-97ed-4ca9531f1da6",
+  "results": [
+    {
+      "name": "owner_read_app",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "cross_tenant_app_read",
+      "ok": true,
+      "detail": "status=404"
+    },
+    {
+      "name": "anonymous_edit_read",
+      "ok": true,
+      "detail": "status=401"
+    },
+    {
+      "name": "cross_tenant_public_read",
+      "ok": true,
+      "detail": "status=404"
+    },
+    {
+      "name": "asset_sign_issue",
+      "ok": true,
+      "detail": "status=200 url=yes"
+    },
+    {
+      "name": "asset_sign_valid_download",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "asset_sign_expired",
+      "ok": true,
+      "detail": "status=403"
+    },
+    {
+      "name": "asset_sign_tampered",
+      "ok": true,
+      "detail": "status=403"
+    },
+    {
+      "name": "asset_sign_public_by_design",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "upload_exe_rejected",
+      "ok": true,
+      "detail": "status=400 msg=文件扩展名不在白名单"
+    },
+    {
+      "name": "upload_eicar_rejected",
+      "ok": true,
+      "detail": "status=400 msg=文件未通过安全扫描：Eicar-Test-Signature"
+    }
+  ]
+}

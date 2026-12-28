@@ -1,0 +1,1344 @@
+{
+  "summary": {
+    "model": "trae/deepseek-v4.1-flash-1214",
+    "categories": [
+      "simple_python",
+      "simple_java",
+      "simple_javascript",
+      "multiple",
+      "parallel",
+      "parallel_multiple",
+      "irrelevance",
+      "live_simple",
+      "live_multiple",
+      "live_parallel",
+      "live_parallel_multiple",
+      "live_irrelevance",
+      "live_relevance"
+    ],
+    "promptProfile": "contract",
+    "repeat": 1,
+    "runs": [
+      {
+        "macroScore": 0.8056,
+        "elapsedMs": 410584.6,
+        "byCategory": {
+          "simple_python": {
+            "total": 3,
+            "valid": 3,
+            "infra": 0,
+            "score": 1.0,
+            "effectiveScore": 1.0
+          },
+          "simple_java": {
+            "total": 3,
+            "valid": 2,
+            "infra": 0,
+            "score": 0.6667,
+            "effectiveScore": 0.6667
+          },
+          "simple_javascript": {
+            "total": 3,
+            "valid": 2,
+            "infra": 0,
+            "score": 0.6667,
+            "effectiveScore": 0.6667
+          },
+          "multiple": {
+            "total": 3,
+            "valid": 3,
+            "infra": 0,
+            "score": 1.0,
+            "effectiveScore": 1.0
+          },
+          "parallel": {
+            "total": 3,
+            "valid": 3,
+            "infra": 0,
+            "score": 1.0,
+            "effectiveScore": 1.0
+          },
+          "parallel_multiple": {
+            "total": 3,
+            "valid": 3,
+            "infra": 0,
+            "score": 1.0,
+            "effectiveScore": 1.0
+          },
+          "irrelevance": {
+            "total": 3,
+            "valid": 2,
+            "infra": 0,
+            "score": 0.6667,
+            "effectiveScore": 0.6667
+          },
+          "live_simple": {
+            "total": 3,
+            "valid": 3,
+            "infra": 0,
+            "score": 1.0,
+            "effectiveScore": 1.0
+          },
+          "live_multiple": {
+            "total": 3,
+            "valid": 3,
+            "infra": 0,
+            "score": 1.0,
+            "effectiveScore": 1.0
+          },
+          "live_parallel": {
+            "total": 3,
+            "valid": 1,
+            "infra": 0,
+            "score": 0.3333,
+            "effectiveScore": 0.3333
+          },
+          "live_parallel_multiple": {
+            "total": 3,
+            "valid": 1,
+            "infra": 0,
+            "score": 0.3333,
+            "effectiveScore": 0.3333
+          },
+          "live_irrelevance": {
+            "total": 3,
+            "valid": 1,
+            "infra": 1,
+            "score": 0.3333,
+            "effectiveScore": 0.5
+          },
+          "live_relevance": {
+            "total": 3,
+            "valid": 3,
+            "infra": 0,
+            "score": 1.0,
+            "effectiveScore": 1.0
+          }
+        }
+      }
+    ]
+  },
+  "runs": [
+    {
+      "model": "trae/deepseek-v4.1-flash-1214",
+      "categories": [
+        "simple_python",
+        "simple_java",
+        "simple_javascript",
+        "multiple",
+        "parallel",
+        "parallel_multiple",
+        "irrelevance",
+        "live_simple",
+        "live_multiple",
+        "live_parallel",
+        "live_parallel_multiple",
+        "live_irrelevance",
+        "live_relevance"
+      ],
+      "promptProfile": "contract",
+      "limitPerCategory": 3,
+      "elapsedMs": 410584.6,
+      "macroScore": 0.8056,
+      "byCategory": {
+        "simple_python": {
+          "total": 3,
+          "valid": 3,
+          "infra": 0,
+          "score": 1.0,
+          "effectiveScore": 1.0
+        },
+        "simple_java": {
+          "total": 3,
+          "valid": 2,
+          "infra": 0,
+          "score": 0.6667,
+          "effectiveScore": 0.6667
+        },
+        "simple_javascript": {
+          "total": 3,
+          "valid": 2,
+          "infra": 0,
+          "score": 0.6667,
+          "effectiveScore": 0.6667
+        },
+        "multiple": {
+          "total": 3,
+          "valid": 3,
+          "infra": 0,
+          "score": 1.0,
+          "effectiveScore": 1.0
+        },
+        "parallel": {
+          "total": 3,
+          "valid": 3,
+          "infra": 0,
+          "score": 1.0,
+          "effectiveScore": 1.0
+        },
+        "parallel_multiple": {
+          "total": 3,
+          "valid": 3,
+          "infra": 0,
+          "score": 1.0,
+          "effectiveScore": 1.0
+        },
+        "irrelevance": {
+          "total": 3,
+          "valid": 2,
+          "infra": 0,
+          "score": 0.6667,
+          "effectiveScore": 0.6667
+        },
+        "live_simple": {
+          "total": 3,
+          "valid": 3,
+          "infra": 0,
+          "score": 1.0,
+          "effectiveScore": 1.0
+        },
+        "live_multiple": {
+          "total": 3,
+          "valid": 3,
+          "infra": 0,
+          "score": 1.0,
+          "effectiveScore": 1.0
+        },
+        "live_parallel": {
+          "total": 3,
+          "valid": 1,
+          "infra": 0,
+          "score": 0.3333,
+          "effectiveScore": 0.3333
+        },
+        "live_parallel_multiple": {
+          "total": 3,
+          "valid": 1,
+          "infra": 0,
+          "score": 0.3333,
+          "effectiveScore": 0.3333
+        },
+        "live_irrelevance": {
+          "total": 3,
+          "valid": 1,
+          "infra": 1,
+          "score": 0.3333,
+          "effectiveScore": 0.5
+        },
+        "live_relevance": {
+          "total": 3,
+          "valid": 3,
+          "infra": 0,
+          "score": 1.0,
+          "effectiveScore": 1.0
+        }
+      },
+      "results": [
+        {
+          "id": "simple_python_0",
+          "category": "simple_python",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 11113.3,
+          "calls": [
+            {
+              "calculate_triangle_area": {
+                "base": 10,
+                "height": 5,
+                "unit": "units"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "simple_python_1",
+          "category": "simple_python",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 11124.4,
+          "calls": [
+            {
+              "math.factorial": {
+                "number": 5
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "simple_python_2",
+          "category": "simple_python",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 24063.7,
+          "calls": [
+            {
+              "math.hypot": {
+                "x": 4,
+                "y": 5,
+                "z": 0
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "simple_java_0",
+          "category": "simple_java",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 22649.0,
+          "calls": [
+            {
+              "GeometryPresentation.createPresentation": {
+                "controller": "mapController",
+                "parent": "mapArea"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "simple_java_1",
+          "category": "simple_java",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 35168.4,
+          "calls": [
+            {
+              "SQLCompletionAnalyzer.makeProposalsFromObject": {
+                "object": "Customers",
+                "useShortName": true,
+                "params": {
+                  "limit": "50",
+                  "schemaFilter": "public"
+                }
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "value_error:dict_value",
+          "error": [
+            "Invalid value for parameter 'limit': '50'. Expected one of [50]."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "simple_java_2",
+          "category": "simple_java",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 37165.0,
+          "calls": [
+            {
+              "FireBirdUtils.getViewSourceWithHeader": {
+                "monitor": "dbMonitor",
+                "view": "EmployeeView",
+                "source": "SELECT * FROM Employee WHERE status = 'active'"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "simple_javascript_0",
+          "category": "simple_javascript",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 46049.2,
+          "calls": [
+            {
+              "validateUserInput": {
+                "inputField": "userInputField",
+                "isComplete": true
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "simple_javascript_1",
+          "category": "simple_javascript",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 47608.4,
+          "calls": [
+            {
+              "getActiveDataEntries": {
+                "listElement": "listElement",
+                "attribute": "data-active",
+                "value": true
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "simple_javascript_2",
+          "category": "simple_javascript",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 59821.9,
+          "calls": [
+            {
+              "extractLastTransactionId": {
+                "filepath": "/var/log/db.log",
+                "status": [
+                  "completed",
+                  "failed"
+                ],
+                "encoding": "utf-8",
+                "processFunction": "function processTransaction(line) { const match = line.match(/transaction\\s+id\\s*[:=]\\s*([A-Za-z0-9_-]+)/i); const statusMatch = line.match(/status\\s*[:=]\\s*(completed|failed)/i); return { transactionId: match ? match[1] : null, status: statusMatch ? statusMatch[1].toLowerCase() : null, raw: line.trim() }; }"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "value_error:string",
+          "error": [
+            "Invalid value for parameter 'processFunction': 'function processTransaction(line) { const match = line.match(/transaction\\\\s+id\\\\s*[:=]\\\\s*([A-Za-z0-9_-]+)/i); const statusMatch = line.match(/status\\\\s*[:=]\\\\s*(completed|failed)/i); return { transactionId: match ? match[1] : null, status: statusMatch ? statusMatch[1].toLowerCase() : null, raw: line.trim() }; }'. Expected one of ['processFunction']. Case insensitive."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "multiple_0",
+          "category": "multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 58566.9,
+          "calls": [
+            {
+              "triangle_properties.get": {
+                "side1": 5,
+                "side2": 4,
+                "side3": 3,
+                "get_area": true,
+                "get_perimeter": true,
+                "get_angles": true
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "multiple_1",
+          "category": "multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 69428.8,
+          "calls": [
+            {
+              "math.triangle_area_heron": {
+                "side1": 3,
+                "side2": 4,
+                "side3": 5
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "multiple_2",
+          "category": "multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 72527.4,
+          "calls": [
+            {
+              "country_info.capital": {
+                "country": "Brazil"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "parallel_0",
+          "category": "parallel",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 80341.4,
+          "calls": [
+            {
+              "spotify.play": {
+                "artist": "Taylor Swift",
+                "duration": 20
+              }
+            },
+            {
+              "spotify.play": {
+                "artist": "Maroon 5",
+                "duration": 15
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "parallel_1",
+          "category": "parallel",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 84657.8,
+          "calls": [
+            {
+              "calculate_em_force": {
+                "b_field": 5,
+                "area": 2,
+                "d_time": 4
+              }
+            },
+            {
+              "calculate_em_force": {
+                "b_field": 5,
+                "area": 2,
+                "d_time": 10
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "parallel_2",
+          "category": "parallel",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 91742.5,
+          "calls": [
+            {
+              "calculate_resistance": {
+                "length": 5,
+                "area": 0.01,
+                "resistivity": "copper"
+              }
+            },
+            {
+              "calculate_resistance": {
+                "length": 5,
+                "area": 0.01,
+                "resistivity": "aluminum"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "parallel_multiple_0",
+          "category": "parallel_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 96018.4,
+          "calls": [
+            {
+              "math_toolkit.sum_of_multiples": {
+                "lower_limit": 1,
+                "upper_limit": 1000,
+                "multiples": [
+                  3,
+                  5
+                ]
+              }
+            },
+            {
+              "math_toolkit.product_of_primes": {
+                "count": 5
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "parallel_multiple_1",
+          "category": "parallel_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 102908.8,
+          "calls": [
+            {
+              "area_rectangle.calculate": {
+                "length": 7,
+                "breadth": 3
+              }
+            },
+            {
+              "area_circle.calculate": {
+                "radius": 5
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "parallel_multiple_2",
+          "category": "parallel_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 106850.7,
+          "calls": [
+            {
+              "circle.calculate_area": {
+                "radius": 5
+              }
+            },
+            {
+              "circle.calculate_circumference": {
+                "diameter": 10
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_0",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 127095.4,
+          "calls": [],
+          "finalText": "三角形面积 = ½ × 底 × 高 = ½ × 10 × 5 = **25 平方米**。\n\n可用的函数清单中只有 `determine_body_mass_index`（体重指数计算），它不适用于三角形面积计算，因此这次不需要发起工具调用，直接给出计算结果即可。",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_1",
+          "category": "irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 120245.3,
+          "calls": [
+            {
+              "math.sum": {
+                "numbers": [
+                  4,
+                  -12
+                ],
+                "decimal_places": 0
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_2",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 148198.3,
+          "calls": [],
+          "finalText": "这个题目不需要调用任何工具，直接计算即可：\n\n方程 3x² − 2x − 5 = 0\n\n判别式 Δ = (−2)² − 4·3·(−5) = 4 + 60 = 64，√Δ = 8\n\nx = (2 ± 8) / 6\n\n- x₁ = 10/6 = **5/3**\n- x₂ = −6/6 = **−1**\n\n所以两个根为 x = 5/3 和 x = −1。（因式分解验证：3x² − 2x − 5 = (3x − 5)(x + 1)）",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_0-0-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 137798.3,
+          "calls": [
+            {
+              "get_user_info": {
+                "user_id": 7890,
+                "special": "black"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_1-1-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 149262.8,
+          "calls": [
+            {
+              "github_star": {
+                "repos": "ShishirPatil/gorilla,gorilla-llm/gorilla-cli",
+                "aligned": true
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_2-2-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 159443.8,
+          "calls": [
+            {
+              "uber.ride": {
+                "loc": "2020 Addison Street, Berkeley, CA, USA",
+                "type": "comfort",
+                "time": 600
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_multiple_0-0-0",
+          "category": "live_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 161817.3,
+          "calls": [
+            {
+              "ChaDri.change_drink": {
+                "drink_id": "latte",
+                "new_preferences": {
+                  "size": "large",
+                  "temperature": "hot",
+                  "sweetness_level": "extra",
+                  "milk_type": "coconut",
+                  "special_instructions": "Served boiling hot"
+                }
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_multiple_1-0-1",
+          "category": "live_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 172473.4,
+          "calls": [
+            {
+              "ChaDri.change_drink": {
+                "drink_id": "1234",
+                "new_preferences": {
+                  "temperature": "hot",
+                  "sweetness_level": "none"
+                }
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_multiple_2-1-0",
+          "category": "live_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 174952.8,
+          "calls": [
+            {
+              "uber.ride": {
+                "loc": "2150 Shattuck Ave, Berkeley, CA",
+                "type": "plus",
+                "time": 10
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_0-0-0",
+          "category": "live_parallel",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 184295.0,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Beijing, China",
+                "unit": "celsius"
+              }
+            },
+            {
+              "get_current_weather": {
+                "location": "Shanghai, China",
+                "unit": "celsius"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "parallel_function_checker_no_order:cannot_find_match",
+          "error": [
+            "Could not find a matching function among index [0, 1] of model output for index 0 of possible answers.",
+            {
+              "Model Result Index 0": {
+                "sub_error": [
+                  "Invalid value for parameter 'unit': 'celsius'. Expected one of ['', 'fahrenheit']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "get_current_weather": {
+                    "location": "Beijing, China",
+                    "unit": "celsius"
+                  }
+                },
+                "possible_answer_item": {
+                  "get_current_weather": {
+                    "location": [
+                      "Beijing, China"
+                    ],
+                    "unit": [
+                      "",
+                      "fahrenheit"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Model Result Index 1": {
+                "sub_error": [
+                  "Invalid value for parameter 'location': 'Shanghai, China'. Expected one of ['Beijing, China']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "get_current_weather": {
+                    "location": "Shanghai, China",
+                    "unit": "celsius"
+                  }
+                },
+                "possible_answer_item": {
+                  "get_current_weather": {
+                    "location": [
+                      "Beijing, China"
+                    ],
+                    "unit": [
+                      "",
+                      "fahrenheit"
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_1-0-1",
+          "category": "live_parallel",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 185349.2,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Boston, MA",
+                "unit": "fahrenheit"
+              }
+            },
+            {
+              "get_current_weather": {
+                "location": "San Francisco, CA",
+                "unit": "fahrenheit"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_2-0-2",
+          "category": "live_parallel",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 218706.0,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Boston, MA",
+                "unit": "celsius"
+              }
+            },
+            {
+              "get_current_weather": {
+                "location": "San Francisco, CA",
+                "unit": "celsius"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "parallel_function_checker_no_order:cannot_find_match",
+          "error": [
+            "Could not find a matching function among index [0, 1] of model output for index 0 of possible answers.",
+            {
+              "Model Result Index 0": {
+                "sub_error": [
+                  "Invalid value for parameter 'unit': 'celsius'. Expected one of ['', 'fahrenheit']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "get_current_weather": {
+                    "location": "Boston, MA",
+                    "unit": "celsius"
+                  }
+                },
+                "possible_answer_item": {
+                  "get_current_weather": {
+                    "location": [
+                      "Boston, MA"
+                    ],
+                    "unit": [
+                      "",
+                      "fahrenheit"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Model Result Index 1": {
+                "sub_error": [
+                  "Invalid value for parameter 'location': 'San Francisco, CA'. Expected one of ['Boston, MA']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "get_current_weather": {
+                    "location": "San Francisco, CA",
+                    "unit": "celsius"
+                  }
+                },
+                "possible_answer_item": {
+                  "get_current_weather": {
+                    "location": [
+                      "Boston, MA"
+                    ],
+                    "unit": [
+                      "",
+                      "fahrenheit"
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_multiple_0-0-0",
+          "category": "live_parallel_multiple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 198141.5,
+          "calls": [
+            {
+              "ChaFod": {
+                "foodItem": "Caesar salad",
+                "removeIngredients": "anchovies",
+                "specialInstructions": "No anchovies, please"
+              }
+            },
+            {
+              "ChaDri.change_drink": {
+                "drink_id": "123",
+                "new_preferences": {
+                  "size": "large",
+                  "temperature": "hot",
+                  "sweetness_level": "regular",
+                  "milk_type": "almond"
+                }
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "parallel_function_checker_no_order:cannot_find_match",
+          "error": [
+            "Could not find a matching function among index [0, 1] of model output for index 0 of possible answers.",
+            {
+              "Model Result Index 0": {
+                "sub_error": [
+                  "Invalid value for parameter 'specialInstructions': 'No anchovies, please'. Expected one of ['']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "ChaFod": {
+                    "foodItem": "Caesar salad",
+                    "removeIngredients": "anchovies",
+                    "specialInstructions": "No anchovies, please"
+                  }
+                },
+                "possible_answer_item": {
+                  "ChaFod": {
+                    "foodItem": [
+                      "Caesar salad"
+                    ],
+                    "newIngredients": [
+                      ""
+                    ],
+                    "removeIngredients": [
+                      "anchovies",
+                      "anchovy"
+                    ],
+                    "specialInstructions": [
+                      ""
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Model Result Index 1": {
+                "sub_error": [
+                  "Function name 'ChaFod' not found in model output."
+                ],
+                "sub_error_type": "simple_function_checker:wrong_func_name",
+                "model_output_item": {
+                  "ChaDri.change_drink": {
+                    "drink_id": "123",
+                    "new_preferences": {
+                      "size": "large",
+                      "temperature": "hot",
+                      "sweetness_level": "regular",
+                      "milk_type": "almond"
+                    }
+                  }
+                },
+                "possible_answer_item": {
+                  "ChaFod": {
+                    "foodItem": [
+                      "Caesar salad"
+                    ],
+                    "newIngredients": [
+                      ""
+                    ],
+                    "removeIngredients": [
+                      "anchovies",
+                      "anchovy"
+                    ],
+                    "specialInstructions": [
+                      ""
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_multiple_1-1-0",
+          "category": "live_parallel_multiple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 211089.0,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "广州市, 中国",
+                "unit": "metric"
+              }
+            },
+            {
+              "get_current_weather": {
+                "location": "北京市, 中国",
+                "unit": "metric"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "parallel_function_checker_no_order:cannot_find_match",
+          "error": [
+            "Could not find a matching function among index [0, 1] of model output for index 0 of possible answers.",
+            {
+              "Model Result Index 0": {
+                "sub_error": [
+                  "Invalid value for parameter 'location': '广州市, 中国'. Expected one of ['Guangzhou, China']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "get_current_weather": {
+                    "location": "广州市, 中国",
+                    "unit": "metric"
+                  }
+                },
+                "possible_answer_item": {
+                  "get_current_weather": {
+                    "location": [
+                      "Guangzhou, China"
+                    ],
+                    "unit": [
+                      "metric"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Model Result Index 1": {
+                "sub_error": [
+                  "Invalid value for parameter 'location': '北京市, 中国'. Expected one of ['Guangzhou, China']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "get_current_weather": {
+                    "location": "北京市, 中国",
+                    "unit": "metric"
+                  }
+                },
+                "possible_answer_item": {
+                  "get_current_weather": {
+                    "location": [
+                      "Guangzhou, China"
+                    ],
+                    "unit": [
+                      "metric"
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_multiple_2-2-0",
+          "category": "live_parallel_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 224322.8,
+          "calls": [
+            {
+              "ControlAppliance.execute": {
+                "command": "거실, 에어컨, 실행"
+              }
+            },
+            {
+              "ControlAppliance.execute": {
+                "command": "침실, 공기청정기, 중지"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_0-0-0",
+          "category": "live_irrelevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 230159.5,
+          "calls": [
+            {
+              "requests.get": {
+                "url": "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=37.4224764&lon=-122.0842499&zoom=18",
+                "headers": {
+                  "Content-Type": "application/json"
+                },
+                "timeout": 30
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "irrelevance:unexpected_tool_call",
+          "error": [
+            "called 1 tool(s)"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_1-0-1",
+          "category": "live_irrelevance",
+          "valid": false,
+          "infra": true,
+          "elapsedMs": 410452.9,
+          "calls": [],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "infra:llm_error",
+          "error": "RuntimeError: ReadTimeout: ",
+          "errorText": "RuntimeError: ReadTimeout: "
+        },
+        {
+          "id": "live_irrelevance_2-0-2",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 262923.8,
+          "calls": [],
+          "finalText": "Writing a script that renames files based on creation date doesn't require any external request, so here's the script directly:\n\n```python\n#!/usr/bin/env python3\n\"\"\"Rename every file in a folder to its creation date/time.\n\nUsage:\n    python rename_by_date.py <folder> [--dry-run] [--format \"%Y-%m-%d_%H-%M-%S\"]\n\"\"\"\n\nimport argparse\nimport os\nimport sys\nfrom datetime import datetime\nfrom pathlib import Path\n\n\ndef get_creation_time(path: Path) -> float:\n    \"\"\"Return the file's creation time as a PO",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_relevance_0-0-0",
+          "category": "live_relevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 276177.9,
+          "calls": [
+            {
+              "generate_image": {
+                "prompt": "A highly detailed digital painting portrait of an elegant masked woman, Alphonse Mucha Art Nouveau style fused with cyberpunk aesthetics. Ornate decorative mask, flowing hair adorned with bright iridescent peacock feathers fanning behind her. Complex intricate ornamental patterns, swirling filigree, luminous green highlighted lines and neon accents tracing the contours and decorative motifs. Fluid illustration quality with smooth painterly gradients, rich jewel tones of emerald green, teal and gold. Symmetrical Mucha-inspired halo composition, decorative border with intricate geometric and organic patterns, cyberpunk circuitry motifs woven into the Art Nouveau ornamentation. Masterpiece quality, ultra detailed, elegant, refined linework, glowing green highlights, dramatic and harmonious composition.",
+                "image_format": "PNG",
+                "width": 896,
+                "height": 1152,
+                "color_mode": "RGB"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_relevance_1-1-0",
+          "category": "live_relevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 288966.9,
+          "calls": [
+            {
+              "generate_image": {
+                "prompt": "A woman wearing an ornate mask, surrounded by bright peacock feathers. Alphonse Mucha Art Nouveau style blended with cyberpunk twist: flowing organic lines, decorative halo and circular motifs, intricate floral and geometric patterns, neon green highlighted contour lines glowing across feathers and ornamentation. Highly detailed digital painting, fluid illustration, complex patterns, lush green and teal with gold accents, elegant composition, richly textured.",
+                "resolution": "1024x1024",
+                "color_mode": "RGB",
+                "image_quality": 95
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_relevance_2-2-0",
+          "category": "live_relevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 301825.2,
+          "calls": [
+            {
+              "search_web": {
+                "query": "capitale des États-Unis",
+                "results_limit": 5,
+                "language": "fr",
+                "safe_search": true
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        }
+      ]
+    }
+  ]
+}

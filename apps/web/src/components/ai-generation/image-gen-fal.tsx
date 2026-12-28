@@ -1,0 +1,83 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import * as React from 'react'
+import { useMutation } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
+import { toast } from '@/components/common'
+
+import { fetchApi } from '@/lib/api'
+import { extractMediaUrls } from '@/lib/ai-media'
+import {
+  AiGenerateButton,
+  AiGenerationCard,
+  AiPromptField,
+  AiSelectField,
+  ImageGenGallery,
+} from './generation-ui'
+
+const IMAGE_SIZES = ['square_hd', 'square', 'landscape_16_9', 'portrait_16_9'] as const
+const MODELS = ['fal-ai/flux/dev', 'fal-ai/flux/schnell', 'fal-ai/flux-pro/v1.1'] as const
+
+export function ImageGenFal() {
+  const t = useTranslations('aiGeneration')
+  const [prompt, setPrompt] = React.useState('')
+  const [model, setModel] = React.useState<string>(MODELS[0])
+  const [imageSize, setImageSize] = React.useState<string>(IMAGE_SIZES[0])
+  const [images, setImages] = React.useState<string[]>([])
+
+  const mutation = useMutation({
+    mutationFn: async (payload: { model: string; prompt: string; image_size: string }) => {
+      const res = await fetchApi<unknown>('/api/ai/fal/generate', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      })
+      if (!res.success) throw new Error(res.error)
+      const urls = extractMediaUrls(res.data)
+      if (urls.length === 0) throw new Error(t('noResult'))
+      return urls
+    },
+    onSuccess: (urls) => {
+      setImages(urls)
+      toast.success(t('generateSuccess'))
+    },
+    onError: (err: Error) => toast.error(toUserFriendlyMessage(err)),
+  })
+
+  const onSubmit = () => {
+    if (!prompt.trim()) {
+      toast.error(t('promptRequired'))
+      return
+    }
+    setImages([])
+    mutation.mutate({ model, prompt: prompt.trim(), image_size: imageSize })
+  }
+
+  return (
+    <AiGenerationCard title={t('falImageTitle')} subtitle={t('falImageSubtitle')}>
+      <AiPromptField id="fal-img-prompt" value={prompt} onChange={setPrompt} />
+      <div className="grid grid-cols-2 gap-4">
+        <AiSelectField label={t('model')} value={model} onValueChange={setModel} options={MODELS} />
+        <AiSelectField
+          label={t('size')}
+          value={imageSize}
+          onValueChange={setImageSize}
+          options={IMAGE_SIZES}
+        />
+      </div>
+      <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
+
+      {mutation.isError ? (
+        <p className="text-body text-destructive">{toUserFriendlyMessage(mutation.error)}</p>
+      ) : null}
+      <ImageGenGallery images={images} prompt={prompt} />
+    </AiGenerationCard>
+  )
+}
+
+export default ImageGenFal
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

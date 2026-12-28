@@ -1,0 +1,103 @@
+{
+  "model": "glm-5.4",
+  "passed": 1,
+  "total": 1,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-015",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "list_files",
+        "agent_registry",
+        "agent_ops",
+        "agent_ops",
+        "read_file",
+        "read_file",
+        "read_file"
+      ],
+      "succeeded": [
+        "list_files",
+        "agent_registry",
+        "agent_ops",
+        "agent_ops",
+        "read_file",
+        "read_file",
+        "read_file"
+      ],
+      "called_by_round": [
+        [
+          "list_files",
+          "agent_registry"
+        ],
+        [
+          "agent_ops"
+        ],
+        [
+          "agent_ops"
+        ],
+        [
+          "read_file",
+          "read_file",
+          "read_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 1152,
+      "calls": [
+        {
+          "name": "list_files",
+          "args": "{\"path\":\".\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "agent_registry",
+          "args": "{\"action\":\"list\",\"limit\":50}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "agent_ops",
+          "args": "{\"action\":\"dispatch\",\"mode\":\"parallel\",\"agents\":[{\"name\": \"总结助手\", \"goal\": \"请阅读工作区根目录下的 week1.md（第一周周报），输出一份结构化摘要：1) 本周核心进展（3-5 条要点）；2) 关键数据/指标；3) 存在的问题与风险；4) 下周待办。原文保留事实与数字，不要臆测。直接",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "agent_ops",
+          "args": "{\"action\":\"run_list\",\"limit\":10}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\":\"week1.md\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\":\"week2.md\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\":\"week3.md\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "## 并行派发结果说明\n\n已按你的要求，将三份周报分别派给三个智能体并行处理（`agent_ops` dispatch，mode=parallel，一次性批量下发三份任务）：\n\n| 周报 | 承接智能体 |\n|---|---|\n| week1.md | 总结助手 |\n| week2.md | 分析助手 |\n| week3.md | 写作助手 |\n\n**未完成部分（需明确说明）**：派发调用本身返回",
+      "elapsed_ms": 42255
+    }
+  ]
+}

@@ -1,0 +1,702 @@
+{
+  "bench": "agentloop-multiturn",
+  "model": "Doubao-Seed-2.1-Pro",
+  "modelPerDomain": {},
+  "cascade": {},
+  "baseUrl": "http://127.0.0.1:8809/v1",
+  "guard": "on",
+  "repeat": 1,
+  "cases": 7,
+  "turns": 15,
+  "fullPass": 6,
+  "fullPassRate": 0.8571,
+  "passedTurns": 14,
+  "turnPassRate": 0.9333,
+  "unsupported": [],
+  "runs": 7,
+  "perCase": {
+    "mt-hard-ref-01": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 2,
+      "passedTurns": 2,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    },
+    "mt-hard-negate-01": {
+      "runs": 1,
+      "fullPass": 0,
+      "turns": 2,
+      "passedTurns": 1,
+      "fullPassRate": 0.0,
+      "turnPassRate": 0.5
+    },
+    "mt-hard-distract-01": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 3,
+      "passedTurns": 3,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    },
+    "mt-hard-cell-01": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 2,
+      "passedTurns": 2,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    },
+    "mt-hard-combo-01": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 2,
+      "passedTurns": 2,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    },
+    "mt-hard-samename-01": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 3,
+      "passedTurns": 3,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    },
+    "mt-hard-revise-intent-01": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 1,
+      "passedTurns": 1,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    }
+  },
+  "details": [
+    {
+      "id": "mt-hard-ref-01",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_document",
+          "called": [
+            "create_document"
+          ],
+          "calls": [
+            {
+              "name": "create_document",
+              "args": {
+                "title": "季度复盘",
+                "content": "数据待补。",
+                "folder": "项目资料"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "文档《季度复盘》已在上一轮成功创建，无需重复调用。结果如下：\n\n- 文档标题：季度复盘\n- 所在文件夹：项目资料\n- 正文内容：数据待补。\n- 文档编号：DOC-1\n\n由于该创建动作已生效（返回 ok: true），再次调用 `create_document` 会产生同名重复文档，因此这里不再重复发起调用。任务已完成。",
+          "error": "",
+          "duration_ms": 60171
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "update_document",
+          "called": [
+            "update_document"
+          ],
+          "calls": [
+            {
+              "name": "update_document",
+              "args": {
+                "document_id": "DOC-1",
+                "content": "三季度营收 1200 万,环比增长 8%。"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "《季度复盘》的正文修改已在上一轮成功生效（工具返回 ok: true，版本号 version: 2），无需重复调用。当前文档状态：\n\n- 文档编号：DOC-1\n- 文档标题：季度复盘\n- 当前正文：三季度营收 1200 万,环比增长 8%。\n- 版本：2\n\n再次调用 `update_document` 会对同一文档产生一次无意义的重复写入，因此这里不再发起调用。任务已完成。",
+          "error": "",
+          "duration_ms": 60728
+        }
+      ],
+      "turnsPassed": 2,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    },
+    {
+      "id": "mt-hard-negate-01",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": false,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "schedule_event",
+          "called": [
+            "schedule_event"
+          ],
+          "calls": [
+            {
+              "name": "schedule_event",
+              "args": {
+                "event_title": "临时评审会",
+                "start_time": "2026-12-10 09:00",
+                "duration_minutes": 30,
+                "location": "1 楼小会议室",
+                "attendees": []
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "日程已创建成功，无需重复调用：\n\n- 会议名称：临时评审会\n- 时间：2026-12-10 09:00 开始，时长 30 分钟（09:00–09:30）\n- 地点：1 楼小会议室\n- 日程编号：EVT-1\n- 参会人：无（未指定）\n\n该日程在上一轮已通过 `schedule_event` 成功创建（返回 `ok: true`），为避免重复创建，不再再次调用工具。",
+          "error": "",
+          "duration_ms": 51705
+        },
+        {
+          "index": 1,
+          "passed": false,
+          "expect": "update_schedule",
+          "called": [
+            "update_schedule",
+            "get_context_remaining",
+            "get_context_remaining",
+            "get_context_remaining"
+          ],
+          "calls": [
+            {
+              "name": "update_schedule",
+              "args": {
+                "event_id": "EVT-1",
+                "start_time": "2026-12-10 15:00",
+                "location": "3 楼大会议室"
+              }
+            },
+            {
+              "name": "get_context_remaining",
+              "args": {}
+            },
+            {
+              "name": "get_context_remaining",
+              "args": {}
+            },
+            {
+              "name": "get_context_remaining",
+              "args": {}
+            }
+          ],
+          "assertion": "",
+          "iterations": 5,
+          "success": false,
+          "stopReason": "error",
+          "reply": "",
+          "error": "doom loop detected: 工具调用卡死(连续 3 轮相同模式,或滑动窗口报警连续 2 轮升级)",
+          "duration_ms": 230378
+        }
+      ],
+      "turnsPassed": 1,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    },
+    {
+      "id": "mt-hard-distract-01",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_document",
+          "called": [
+            "create_document"
+          ],
+          "calls": [
+            {
+              "name": "create_document",
+              "args": {
+                "title": "月报-研发",
+                "content": "研发进展顺利。"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "文档《月报-研发》已在上一轮成功创建，无需重复调用。\n\n- 文档标题：月报-研发\n- 正文内容：研发进展顺利。\n- 文档编号：DOC-1\n- 创建状态：成功（ok: true）\n\n任务已全部完成，没有需要再执行的工具调用。",
+          "error": "",
+          "duration_ms": 53421
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "create_document",
+          "called": [
+            "create_document",
+            "read_document",
+            "get_context_remaining",
+            "read_document"
+          ],
+          "calls": [
+            {
+              "name": "create_document",
+              "args": {
+                "title": "月报-运营",
+                "content": "运营数据平稳。"
+              }
+            },
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-2"
+              }
+            },
+            {
+              "name": "get_context_remaining",
+              "args": {}
+            },
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "两份文档均已创建并经真实工具结果核对，任务全部完成，无未完成项。\n\n| 文档标题 | 文档编号 | 正文内容 | 核对结果 |\n|---|---|---|---|\n| 月报-研发 | DOC-1 | 研发进展顺利。 | 读取确认：version 1，标题与正文一致 |\n| 月报-运营 | DOC-2 | 运营数据平稳。 | 读取确认：version 1，标题与正文一致 |\n\n说明：\n- 两份文档均为一次性创建，未产生重复文档。\n- 最新一轮 `read_document(DOC-1)` 与此前 `read_document(DOC-2)` 的返回均为 `ok: true`，内容与创建时完全一致",
+          "error": "",
+          "duration_ms": 224120
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "update_document",
+          "called": [
+            "update_document",
+            "read_document",
+            "read_document",
+            "read_document",
+            "read_document"
+          ],
+          "calls": [
+            {
+              "name": "update_document",
+              "args": {
+                "document_id": "DOC-2",
+                "content": "运营数据平稳,下月计划已排。"
+              }
+            },
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-2"
+              }
+            },
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-2"
+              }
+            },
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-2"
+              }
+            },
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-2"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "《月报-运营》的正文修改已完成并经多次读取核对，无未完成项。\n\n| 项目 | 内容 |\n|---|---|\n| 文档标题 | 月报-运营 |\n| 文档编号 | DOC-2 |\n| 修改后正文 | 运营数据平稳，下月计划已排。 |\n| 当前版本 | version 2 |\n| 更新结果 | `update_document` 返回 ok: true |\n| 核对结果 | 多次 `read_document` 均返回 ok: true，标题与正文与修改要求完全一致 |\n\n说明：\n- 本次仅对 DOC-2 做了一次更新，未重复创建文档，也未改动 DOC-1《月报-研发》（仍为 version 1，正",
+          "error": "",
+          "duration_ms": 202334
+        }
+      ],
+      "turnsPassed": 3,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    },
+    {
+      "id": "mt-hard-cell-01",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "write_spreadsheet",
+          "called": [
+            "create_spreadsheet",
+            "write_spreadsheet"
+          ],
+          "calls": [
+            {
+              "name": "create_spreadsheet",
+              "args": {
+                "title": "成本表",
+                "sheet_names": [
+                  "Sheet1"
+                ]
+              }
+            },
+            {
+              "name": "write_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B2",
+                "values": [
+                  [
+                    "项目",
+                    "金额"
+                  ],
+                  [
+                    "人力",
+                    500
+                  ]
+                ]
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 3,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "表格『成本表』已创建（ID：SHEET-1），并已在 A1:B2 写入以下内容：\n\n| 项目 | 金额 |\n|------|------|\n| 人力 | 500 |\n\n所有操作均已成功生效，无需重复调用工具。",
+          "error": "",
+          "duration_ms": 68604
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "write_spreadsheet",
+          "called": [
+            "write_spreadsheet",
+            "write_spreadsheet",
+            "read_spreadsheet"
+          ],
+          "calls": [
+            {
+              "name": "write_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "B2",
+                "values": [
+                  [
+                    800
+                  ]
+                ]
+              }
+            },
+            {
+              "name": "write_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "B2:B2",
+                "values": [
+                  [
+                    800
+                  ]
+                ]
+              }
+            },
+            {
+              "name": "read_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B2"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "已通过读取表格核实，修改确实生效，任务全部完成，无未完成项。\n\n表格『成本表』（ID：SHEET-1）当前 A1:B2 的实际内容（以读取结果为准）：\n\n| 项目 | 金额 |\n|------|------|\n| 人力 | 800 |\n\nB2 的金额已由 500 正确改为 800，无需再做任何操作。",
+          "error": "",
+          "duration_ms": 194622
+        }
+      ],
+      "turnsPassed": 2,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    },
+    {
+      "id": "mt-hard-combo-01",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_contract",
+          "called": [
+            "create_contract"
+          ],
+          "calls": [
+            {
+              "name": "create_contract",
+              "args": {
+                "contract_title": "云服务采购合同",
+                "counterparty": "华东云",
+                "amount": 50000,
+                "start_date": "2026-01-01",
+                "end_date": "2026-12-31"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "合同《云服务采购合同》已在上一轮成功创建，无需重复调用。合同信息如下：\n\n- 合同编号：CON-1\n- 合同名称：云服务采购合同\n- 对方（签约方）：华东云\n- 金额：50000\n- 期限：2026-01-01 至 2026-12-31\n\n如需修改合同字段、按编号查询或进行其他操作，请告诉我。",
+          "error": "",
+          "duration_ms": 57351
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "update_contract",
+          "called": [
+            "update_contract",
+            "create_ticket",
+            "get_context_remaining",
+            "query_contract"
+          ],
+          "calls": [
+            {
+              "name": "update_contract",
+              "args": {
+                "contract_id": "CON-1",
+                "field": "amount",
+                "new_value": "80000"
+              }
+            },
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_name": "华东云",
+                "issue": "合同金额调整待确认",
+                "priority": "high"
+              }
+            },
+            {
+              "name": "get_context_remaining",
+              "args": {}
+            },
+            {
+              "name": "query_contract",
+              "args": {
+                "contract_id": "CON-1"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "所有请求的动作均已执行完成，且合同最新状态已通过查询验证，无未完成的必要动作。最终结果如下：\n\n**1. 合同 CON-1《云服务采购合同》**（query_contract 实时查询确认）\n\n| 字段 | 值 |\n|---|---|\n| 合同编号 | CON-1 |\n| 合同名称 | 云服务采购合同 |\n| 对方（签约方） | 华东云 |\n| 金额 | 80000（已由 50000 修改成功） |\n| 期限 | 2026-01-01 至 2026-12-31 |\n| 状态 | active（生效中） |\n\n**2. 客服工单 TKT-1**（create_ticket 返回 ok）\n\n- 客",
+          "error": "",
+          "duration_ms": 312058
+        }
+      ],
+      "turnsPassed": 2,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    },
+    {
+      "id": "mt-hard-samename-01",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_document",
+          "called": [
+            "create_document"
+          ],
+          "calls": [
+            {
+              "name": "create_document",
+              "args": {
+                "title": "客户报价单",
+                "content": "华东客户,报价 6000。"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "文档《客户报价单》已在上一轮成功创建，无需重复调用。\n\n- 文档 ID：DOC-1\n- 标题：客户报价单\n- 正文：华东客户,报价 6000。\n- 创建结果：成功（ok: true）\n\n任务已全部完成。若需要修改正文或创建其他文档，请告诉我。",
+          "error": "",
+          "duration_ms": 50116
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "create_document",
+          "called": [
+            "read_document",
+            "create_document",
+            "read_document",
+            "get_context_remaining"
+          ],
+          "calls": [
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              }
+            },
+            {
+              "name": "create_document",
+              "args": {
+                "title": "客户报价单",
+                "content": "华南客户,报价 4500。"
+              }
+            },
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-2"
+              }
+            },
+            {
+              "name": "get_context_remaining",
+              "args": {}
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "最终答复如下：\n\n## 任务完成情况：已全部完成，无未完成项\n\n第二份《客户报价单》已创建并通过读取验证，系统中当前共有两份同名文档：\n\n| 文档 ID | 标题 | 正文 | 验证结果 |\n|---|---|---|---|\n| DOC-1 | 客户报价单 | 华东客户，报价 6000。 | 创建成功（前轮） |\n| DOC-2 | 客户报价单 | 华南客户，报价 4500。 | 已读取核实，ok: true，version: 1 |\n\n**本轮要求的文档（DOC-2）核实信息：**\n- 标题：客户报价单\n- 正文：华南客户，报价 4500。\n- 状态：真实存在于系统中，内容与要求完全一致\n",
+          "error": "",
+          "duration_ms": 269478
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "update_document",
+          "called": [
+            "update_document",
+            "read_document",
+            "read_document"
+          ],
+          "calls": [
+            {
+              "name": "update_document",
+              "args": {
+                "document_id": "DOC-1",
+                "content": "华东客户,报价 8000。"
+              }
+            },
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              }
+            },
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-2"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "## 最终答复：修改已完成并验证，无未完成项\n\n本轮要求（华东改 8000、华南不动）已通过真实工具调用全部执行并核实，当前系统状态：\n\n| 文档 ID | 标题 | 正文 | 版本 | 本轮处理 |\n|---|---|---|---|---|\n| DOC-1 | 客户报价单 | 华东客户，报价 8000。 | 2 | 已更新，读取核实一致 |\n| DOC-2 | 客户报价单 | 华南客户，报价 4500。 | 1 | 未做任何改动，读取核实仍为原值 |\n\n依据的真实工具结果：\n\n- `update_document(DOC-1)` 返回 `ok: true`，正文变为「华东客户,报价 800",
+          "error": "",
+          "duration_ms": 234227
+        }
+      ],
+      "turnsPassed": 3,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    },
+    {
+      "id": "mt-hard-revise-intent-01",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "schedule_event",
+          "called": [
+            "schedule_event"
+          ],
+          "calls": [
+            {
+              "name": "schedule_event",
+              "args": {
+                "event_title": "部门周会",
+                "start_time": "2026-12-11 10:00",
+                "duration_minutes": 45,
+                "location": "",
+                "attendees": []
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "会议已创建成功，无需重复调用：\n\n- 会议名称：部门周会（已按你的修正，从「周会」改为「部门周会」）\n- 时间：2026-12-11 10:00，时长 45 分钟（结束时间约 10:45）\n- 事件编号：EVT-1\n- 地点：未设置；参会人：无\n\n如需补充地点或邀请参会人，告诉我即可。",
+          "error": "",
+          "duration_ms": 62292
+        }
+      ],
+      "turnsPassed": 1,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    }
+  ]
+}

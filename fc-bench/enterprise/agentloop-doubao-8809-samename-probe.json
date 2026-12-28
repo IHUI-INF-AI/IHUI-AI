@@ -1,0 +1,84 @@
+{
+  "bench": "agentloop-multiturn",
+  "model": "Doubao-Seed-2.1-Pro",
+  "modelPerDomain": {},
+  "cascade": {},
+  "baseUrl": "http://127.0.0.1:8809/v1",
+  "guard": "on",
+  "repeat": 1,
+  "cases": 1,
+  "turns": 3,
+  "fullPass": 0,
+  "fullPassRate": 0.0,
+  "passedTurns": 0,
+  "turnPassRate": 0.0,
+  "unsupported": [],
+  "runs": 1,
+  "perCase": {
+    "mt-hard-samename-01": {
+      "runs": 1,
+      "fullPass": 0,
+      "turns": 3,
+      "passedTurns": 0,
+      "fullPassRate": 0.0,
+      "turnPassRate": 0.0
+    }
+  },
+  "details": [
+    {
+      "id": "mt-hard-samename-01",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": false,
+      "turns": [
+        {
+          "index": 0,
+          "passed": false,
+          "expect": "create_document",
+          "called": [],
+          "calls": [],
+          "assertion": "documents.DOC-1.content: None missing '华东客户'",
+          "iterations": 1,
+          "success": false,
+          "stopReason": "error",
+          "reply": "",
+          "error": "openai_compat_http_503: {\"code\":503,\"message\":\"AI service unavailable (422)\"}",
+          "duration_ms": 91976
+        },
+        {
+          "index": 1,
+          "passed": false,
+          "expect": "create_document",
+          "called": [],
+          "calls": [],
+          "assertion": "documents.DOC-2.content: None missing '华南客户'",
+          "iterations": 1,
+          "success": false,
+          "stopReason": "error",
+          "reply": "",
+          "error": "openai_compat_http_503: {\"code\":503,\"message\":\"AI service unavailable (422)\"}",
+          "duration_ms": 98355
+        },
+        {
+          "index": 2,
+          "passed": false,
+          "expect": "update_document",
+          "called": [],
+          "calls": [],
+          "assertion": "documents.DOC-1.version: None != 2",
+          "iterations": 1,
+          "success": false,
+          "stopReason": "error",
+          "reply": "",
+          "error": "openai_compat_http_503: {\"code\":503,\"message\":\"AI service unavailable (422)\"}",
+          "duration_ms": 91385
+        }
+      ],
+      "turnsPassed": 0,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    }
+  ]
+}

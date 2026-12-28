@@ -1,0 +1,4182 @@
+{
+  "provider": "ollama",
+  "model": "qwen2.5:7b-local",
+  "cases": "heldout",
+  "retrieval": "production",
+  "alpha": 0.4,
+  "total": 200,
+  "correct": 169,
+  "top1": 0.845,
+  "valid": 200,
+  "top1_valid": 0.845,
+  "invalid": 0,
+  "retrieval_hit": 195,
+  "top1_on_retrieval_hit": 0.8667,
+  "usage": {
+    "prompt_tokens": 155993,
+    "completion_tokens": 1599,
+    "total_tokens": 157592
+  },
+  "misses": [
+    {
+      "id": "held-edu-008",
+      "expected": ["edu_list_fee_reminders"],
+      "candidates": [
+        "edu_list_fee_reminders",
+        "edu_my_bills",
+        "edu_send_fee_reminder_batch",
+        "edu_list_arrears",
+        "edu_list_payment_records",
+        "edu_send_fee_reminder",
+        "edu_list_students",
+        "edu_payment_summary"
+      ],
+      "chosen": "edu_list_arrears",
+      "correct": false,
+      "latency_s": 0.5,
+      "raw": "{\"tool\":\"edu_list_arrears\"}"
+    },
+    {
+      "id": "held-fin-001",
+      "expected": ["ai_reimbursement"],
+      "candidates": [
+        "ai_reimbursement",
+        "ai_bookkeeping",
+        "finance_tax_ops",
+        "hr_gap_ops",
+        "search_knowledge",
+        "edu_create_payment_record",
+        "edu_create_refund",
+        "send_to_session"
+      ],
+      "chosen": "ai_bookkeeping",
+      "correct": false,
+      "latency_s": 0.57,
+      "raw": "{\"tool\":\"ai_bookkeeping\"}"
+    },
+    {
+      "id": "held-fin-004",
+      "expected": ["ai_payroll_handoff", "hr_payout_ops"],
+      "candidates": [
+        "ai_payroll_handoff",
+        "ai_reimbursement",
+        "ai_bookkeeping",
+        "hr_my_payroll",
+        "ai_tax_filing",
+        "hr_my_payroll_periods",
+        "hr_payroll_calc",
+        "edu_list_arrears"
+      ],
+      "chosen": "ai_bookkeeping",
+      "correct": false,
+      "latency_s": 0.65,
+      "raw": "{\"tool\":\"ai_bookkeeping\"}"
+    },
+    {
+      "id": "held-fin-010",
+      "expected": ["hr_lifecycle_ops"],
+      "candidates": [
+        "workflow_instance_status",
+        "hr_lifecycle_ops",
+        "hr_org_ops",
+        "hr_gap_ops",
+        "hr_my_attendance",
+        "ai_tax_filing",
+        "ai_bookkeeping",
+        "proactive_suggestion"
+      ],
+      "chosen": "workflow_instance_status",
+      "correct": false,
+      "latency_s": 0.53,
+      "raw": "{\"tool\":\"workflow_instance_status\"}"
+    },
+    {
+      "id": "held-web-004",
+      "expected": ["browser_type_text"],
+      "candidates": [
+        "image_search",
+        "browser_type_text",
+        "search_codebase",
+        "search_web",
+        "file_search",
+        "search_knowledge",
+        "list_symbol_definitions",
+        "subagent_tools"
+      ],
+      "chosen": "image_search",
+      "correct": false,
+      "latency_s": 0.49,
+      "raw": "{\"tool\":\"image_search\"}"
+    },
+    {
+      "id": "held-office-004",
+      "expected": ["document_tables"],
+      "candidates": [
+        "document_tables",
+        "parse_document",
+        "extract_document_assets",
+        "tool_pack",
+        "subagent_tools",
+        "audio_transcription",
+        "voice_tts",
+        "sheet_formula_eval"
+      ],
+      "chosen": "parse_document",
+      "correct": false,
+      "latency_s": 0.66,
+      "raw": "{\"tool\":\"parse_document\"}"
+    },
+    {
+      "id": "held-office-005",
+      "expected": ["extract_document_assets"],
+      "candidates": [
+        "extract_document_assets",
+        "sheet_formula_eval",
+        "desktop_browser",
+        "social_insurance_calc",
+        "search_codebase",
+        "voice_tts",
+        "read_file",
+        "vision_analyze"
+      ],
+      "chosen": "vision_analyze",
+      "correct": false,
+      "latency_s": 0.66,
+      "raw": "{\"tool\":\"vision_analyze\"}"
+    },
+    {
+      "id": "held-office-008",
+      "expected": ["generate_content"],
+      "candidates": [
+        "hr_lifecycle_ops",
+        "workbook_write_cells",
+        "hr_org_ops",
+        "hr_gap_ops",
+        "hr_my_attendance",
+        "hr_my_payroll",
+        "workflow_trigger",
+        "agent_ops"
+      ],
+      "chosen": "workbook_write_cells",
+      "correct": false,
+      "latency_s": 0.61,
+      "raw": "{\"tool\":\"workbook_write_cells\"}"
+    },
+    {
+      "id": "held-tool-001",
+      "expected": ["tool_pack"],
+      "candidates": [
+        "tool_pack",
+        "present_files",
+        "create_artifact",
+        "invoke_tools_batch",
+        "run_python",
+        "subagent_tools",
+        "init_agents_md",
+        "sheet_formula_validate"
+      ],
+      "chosen": "invoke_tools_batch",
+      "correct": false,
+      "latency_s": 0.65,
+      "raw": "{\"tool\":\"invoke_tools_batch\"}"
+    },
+    {
+      "id": "held-tool-003",
+      "expected": ["bg_task_status", "read_tool_output"],
+      "candidates": [
+        "bg_command_output",
+        "run_in_background",
+        "run_command_background",
+        "voice_tts",
+        "run_workflow",
+        "subagent_job",
+        "bg_task_status",
+        "get_tool_schema"
+      ],
+      "chosen": "bg_command_output",
+      "correct": false,
+      "latency_s": 0.58,
+      "raw": "{\"tool\":\"bg_command_output\"}"
+    },
+    {
+      "id": "held-adv-001",
+      "expected": ["advisor_consult", "finance_tax_ops"],
+      "candidates": [
+        "advisor_consult",
+        "ai_tax_filing",
+        "hr_my_payroll",
+        "subagent_roles",
+        "social_insurance_calc",
+        "finance_tax_ops",
+        "ai_bookkeeping",
+        "ai_reimbursement"
+      ],
+      "chosen": "ai_tax_filing",
+      "correct": false,
+      "latency_s": 0.68,
+      "raw": "{\"tool\":\"ai_tax_filing\"}"
+    },
+    {
+      "id": "held-auto-006",
+      "expected": ["configure_automation_task", "create_automation"],
+      "candidates": [
+        "configure_automation_task",
+        "create_automation",
+        "request_business_form",
+        "edu_create_payment_record",
+        "ai_bookkeeping",
+        "edu_create_refund",
+        "run_python",
+        "workspace_agents"
+      ],
+      "chosen": "run_python",
+      "correct": false,
+      "latency_s": 0.63,
+      "raw": "{\"tool\":\"run_python\"}"
+    },
+    {
+      "id": "held-auto-014",
+      "expected": ["terminal"],
+      "candidates": [
+        "terminal",
+        "present_files",
+        "hr_my_payroll",
+        "computer_keyboard_hotkey",
+        "special_deduction_calc",
+        "ai_reimbursement",
+        "orchestrate_agents",
+        "edu_create_payment_record"
+      ],
+      "chosen": "computer_keyboard_hotkey",
+      "correct": false,
+      "latency_s": 0.67,
+      "raw": "{\"tool\":\"computer_keyboard_hotkey\"}"
+    },
+    {
+      "id": "held-auto-015",
+      "expected": ["sandbox_session"],
+      "candidates": [
+        "run_command",
+        "sandbox_session",
+        "terminal",
+        "run_python",
+        "run_command_background",
+        "analyze_code",
+        "skill",
+        "workflow_trigger"
+      ],
+      "chosen": "run_command",
+      "correct": false,
+      "latency_s": 0.6,
+      "raw": "{\"tool\":\"run_command\"}"
+    },
+    {
+      "id": "held-auto-016",
+      "expected": ["terminal"],
+      "candidates": [
+        "terminal",
+        "run_command_background",
+        "run_in_background",
+        "bg_command_output",
+        "subagent_job",
+        "ask_user_question",
+        "run_workflow",
+        "workspace_agents"
+      ],
+      "chosen": "run_command_background",
+      "correct": false,
+      "latency_s": 0.64,
+      "raw": "{\"tool\":\"run_command_background\"}"
+    },
+    {
+      "id": "held-auto-018",
+      "expected": ["cancel_scheduled_task", "schedule_task"],
+      "candidates": [
+        "schedule_wakeup",
+        "edu_send_fee_reminder_batch",
+        "edu_send_fee_reminder",
+        "edu_list_fee_reminders",
+        "create_artifact",
+        "investigate_codebase",
+        "workspace_agents",
+        "master_memory"
+      ],
+      "chosen": "schedule_wakeup",
+      "correct": false,
+      "latency_s": 0.52,
+      "raw": "{\"tool\":\"schedule_wakeup\"}"
+    },
+    {
+      "id": "held-auto-019",
+      "expected": ["list_scheduled_tasks"],
+      "candidates": [
+        "list_scheduled_tasks",
+        "list_publish_tasks",
+        "hr_my_leaves",
+        "get_tool_schema",
+        "hr_lifecycle_ops",
+        "team_task",
+        "schedule_task",
+        "tool_pack"
+      ],
+      "chosen": "team_task",
+      "correct": false,
+      "latency_s": 0.5,
+      "raw": "{\"tool\":\"team_task\"}"
+    },
+    {
+      "id": "held-auto-020",
+      "expected": ["schedule_task", "schedule_wakeup"],
+      "candidates": [
+        "schedule_wakeup",
+        "run_command_background",
+        "hr_gap_ops",
+        "edu_list_fee_reminders",
+        "create_automation",
+        "edu_send_fee_reminder_batch",
+        "edu_send_fee_reminder",
+        "hr_lifecycle_ops"
+      ],
+      "chosen": "create_automation",
+      "correct": false,
+      "latency_s": 0.55,
+      "raw": "{\"tool\":\"create_automation\"}"
+    },
+    {
+      "id": "held-auto-021",
+      "expected": ["configure_automation_task", "create_automation"],
+      "candidates": [
+        "sandbox_session",
+        "configure_automation_task",
+        "create_automation",
+        "ai_bookkeeping",
+        "finance_tax_ops",
+        "ai_tax_filing",
+        "tool_pack",
+        "hr_my_payroll_periods"
+      ],
+      "chosen": "sandbox_session",
+      "correct": false,
+      "latency_s": 0.57,
+      "raw": "{\"tool\":\"sandbox_session\"}"
+    },
+    {
+      "id": "held-auto-022",
+      "expected": ["workflow_instance_status"],
+      "candidates": [
+        "workflow_resume",
+        "session_search",
+        "tool_pack",
+        "review_pr",
+        "run_workflow",
+        "workflow_trigger",
+        "terminal",
+        "get_publish_acceptance"
+      ],
+      "chosen": "run_workflow",
+      "correct": false,
+      "latency_s": 0.57,
+      "raw": "{\"tool\":\"run_workflow\"}"
+    },
+    {
+      "id": "held-auto-025",
+      "expected": ["terminal"],
+      "candidates": [
+        "terminal",
+        "computer_keyboard_press",
+        "desktop_browser",
+        "computer_keyboard_type",
+        "browser_type_text",
+        "list_symbol_definitions",
+        "run_command_background",
+        "image_batch"
+      ],
+      "chosen": "computer_keyboard_type",
+      "correct": false,
+      "latency_s": 0.49,
+      "raw": "{\"tool\":\"computer_keyboard_type\"}"
+    },
+    {
+      "id": "held-team-001",
+      "expected": ["subagent_job", "team_task"],
+      "candidates": [
+        "team_task",
+        "search_knowledge",
+        "ai_bookkeeping",
+        "orchestrate_agents",
+        "workspace_agents",
+        "subagent_roles",
+        "generate_report",
+        "send_to_session"
+      ],
+      "chosen": "orchestrate_agents",
+      "correct": false,
+      "latency_s": 0.6,
+      "raw": "{\"tool\":\"orchestrate_agents\"}"
+    },
+    {
+      "id": "held-team-005",
+      "expected": ["agent_registry", "workspace_agents"],
+      "candidates": [
+        "subagent_job",
+        "subagent_tools",
+        "list_symbol_definitions",
+        "agent_registry",
+        "list_publish_accounts",
+        "workspace_agents",
+        "orchestrate_agents",
+        "subagent_roles"
+      ],
+      "chosen": "subagent_tools",
+      "correct": false,
+      "latency_s": 0.59,
+      "raw": "{\"tool\":\"subagent_tools\"}"
+    },
+    {
+      "id": "held-team-011",
+      "expected": ["read_team_inbox", "session_search"],
+      "candidates": [
+        "team_task",
+        "workbook_read_range",
+        "read_team_inbox",
+        "master_memory",
+        "send_team_message",
+        "ai_tax_filing",
+        "orchestrate_agents",
+        "subagent_tools"
+      ],
+      "chosen": "team_task",
+      "correct": false,
+      "latency_s": 0.63,
+      "raw": "{\"tool\":\"team_task\"}"
+    },
+    {
+      "id": "held-team-013",
+      "expected": ["agent_ops", "send_to_session"],
+      "candidates": [
+        "send_team_message",
+        "agent_ops",
+        "team_task",
+        "social_insurance_calc",
+        "workflow_trigger",
+        "orchestrate_agents",
+        "read_team_inbox",
+        "workflow_resume"
+      ],
+      "chosen": "send_team_message",
+      "correct": false,
+      "latency_s": 0.62,
+      "raw": "{\"tool\":\"send_team_message\"}"
+    },
+    {
+      "id": "held-team-015",
+      "expected": ["agent_ops", "bg_task_status"],
+      "candidates": [
+        "get_publish_stats",
+        "read_file",
+        "review_pr",
+        "list_publish_tasks",
+        "find_import_edges",
+        "edu_my_bills",
+        "list_symbol_definitions",
+        "run_python"
+      ],
+      "chosen": "list_publish_tasks",
+      "correct": false,
+      "latency_s": 0.55,
+      "raw": "{\"tool\":\"list_publish_tasks\"}"
+    },
+    {
+      "id": "held-team-016",
+      "expected": ["subagent_job"],
+      "candidates": [
+        "generate_report",
+        "send_team_message",
+        "create_artifact",
+        "resolve_conflict",
+        "orchestrate_agents",
+        "subagent_tools",
+        "agent_ops",
+        "ai_bookkeeping"
+      ],
+      "chosen": "subagent_tools",
+      "correct": false,
+      "latency_s": 0.59,
+      "raw": "{\"tool\":\"subagent_tools\"}"
+    },
+    {
+      "id": "held-media-103",
+      "expected": ["image_batch"],
+      "candidates": [
+        "invoke_tools_batch",
+        "image_batch",
+        "context_recall",
+        "vision_analyze",
+        "image_search",
+        "image_generation",
+        "apply_patch_set",
+        "run_command_background"
+      ],
+      "chosen": "invoke_tools_batch",
+      "correct": false,
+      "latency_s": 0.53,
+      "raw": "{\"tool\":\"invoke_tools_batch\"}"
+    },
+    {
+      "id": "held-hr-101",
+      "expected": ["hr_payroll_calc"],
+      "candidates": [
+        "hr_my_payroll",
+        "social_insurance_calc",
+        "hr_insurance_readiness",
+        "hr_my_leaves",
+        "ai_payroll_handoff",
+        "edu_my_bills",
+        "hr_payroll_calc",
+        "ai_bookkeeping"
+      ],
+      "chosen": "hr_my_payroll",
+      "correct": false,
+      "latency_s": 0.75,
+      "raw": "{\"tool\":\"hr_my_payroll\"}"
+    },
+    {
+      "id": "held-hr-105",
+      "expected": ["hr_insurance_readiness", "social_insurance_calc"],
+      "candidates": [
+        "hr_insurance_readiness",
+        "social_insurance_calc",
+        "hr_my_payroll",
+        "ai_bookkeeping",
+        "ai_tax_filing",
+        "hr_payroll_calc",
+        "edu_create_payment_record",
+        "edu_list_fee_reminders"
+      ],
+      "chosen": "hr_payroll_calc",
+      "correct": false,
+      "latency_s": 0.69,
+      "raw": "{\"tool\":\"hr_payroll_calc\"}"
+    },
+    {
+      "id": "held-hr-106",
+      "expected": ["hr_payroll_calc", "hr_settle_ops"],
+      "candidates": [
+        "hr_my_payroll",
+        "ai_payroll_handoff",
+        "hr_payroll_calc",
+        "ai_bookkeeping",
+        "hr_settle_ops",
+        "extract_document_assets",
+        "hr_gap_ops",
+        "special_deduction_calc"
+      ],
+      "chosen": "hr_my_payroll",
+      "correct": false,
+      "latency_s": 0.67,
+      "raw": "{\"tool\":\"hr_my_payroll\"}"
+    }
+  ],
+  "rows": [
+    {
+      "id": "held-edu-001",
+      "expected": ["edu_my_bills"],
+      "candidates": [
+        "edu_my_bills",
+        "edu_list_students",
+        "edu_list_arrears",
+        "edu_list_tuition_fees",
+        "todo_read",
+        "hr_my_leaves",
+        "edu_list_fee_reminders",
+        "edu_payment_summary"
+      ],
+      "chosen": "edu_my_bills",
+      "correct": true,
+      "latency_s": 5.39,
+      "raw": "{\"tool\":\"edu_my_bills\"}"
+    },
+    {
+      "id": "held-edu-002",
+      "expected": ["edu_send_fee_reminder", "edu_send_fee_reminder_batch"],
+      "candidates": [
+        "edu_send_fee_reminder",
+        "edu_send_fee_reminder_batch",
+        "edu_create_refund",
+        "edu_create_payment_record",
+        "edu_my_bills",
+        "edu_list_fee_reminders",
+        "edu_payment_summary",
+        "edu_list_arrears"
+      ],
+      "chosen": "edu_send_fee_reminder_batch",
+      "correct": true,
+      "latency_s": 0.57,
+      "raw": "{\"tool\":\"edu_send_fee_reminder_batch\"}"
+    },
+    {
+      "id": "held-edu-003",
+      "expected": ["edu_list_payment_records"],
+      "candidates": [
+        "edu_list_payment_records",
+        "edu_my_bills",
+        "edu_list_refunds",
+        "edu_list_fee_reminders",
+        "edu_list_arrears",
+        "edu_reject_refund",
+        "edu_create_payment_record",
+        "edu_approve_refund"
+      ],
+      "chosen": "edu_list_payment_records",
+      "correct": true,
+      "latency_s": 0.46,
+      "raw": "{\"tool\":\"edu_list_payment_records\"}"
+    },
+    {
+      "id": "held-edu-004",
+      "expected": ["edu_create_refund"],
+      "candidates": [
+        "edu_create_refund",
+        "edu_approve_refund",
+        "edu_reject_refund",
+        "edu_list_refunds",
+        "edu_my_bills",
+        "hr_my_payroll",
+        "edu_list_students",
+        "ai_reimbursement"
+      ],
+      "chosen": "edu_create_refund",
+      "correct": true,
+      "latency_s": 0.5,
+      "raw": "{\"tool\":\"edu_create_refund\"}"
+    },
+    {
+      "id": "held-edu-005",
+      "expected": ["edu_approve_refund"],
+      "candidates": [
+        "edu_create_refund",
+        "edu_approve_refund",
+        "edu_reject_refund",
+        "edu_list_refunds",
+        "edu_list_students",
+        "request_business_form",
+        "edu_list_payment_records",
+        "hr_my_attendance"
+      ],
+      "chosen": "edu_approve_refund",
+      "correct": true,
+      "latency_s": 0.56,
+      "raw": "{\"tool\":\"edu_approve_refund\"}"
+    },
+    {
+      "id": "held-edu-006",
+      "expected": ["edu_list_tuition_fees"],
+      "candidates": [
+        "edu_list_tuition_fees",
+        "edu_list_students",
+        "edu_my_bills",
+        "edu_list_arrears",
+        "edu_list_refunds",
+        "read_file",
+        "edu_list_payment_records",
+        "edu_payment_summary"
+      ],
+      "chosen": "edu_list_tuition_fees",
+      "correct": true,
+      "latency_s": 0.48,
+      "raw": "{\"tool\":\"edu_list_tuition_fees\"}"
+    },
+    {
+      "id": "held-edu-007",
+      "expected": ["edu_payment_summary"],
+      "candidates": [
+        "edu_payment_summary",
+        "get_publish_stats",
+        "edu_list_payment_records",
+        "hr_settle_ops",
+        "summarize_artifacts",
+        "hr_my_attendance",
+        "ai_payroll_handoff",
+        "social_insurance_calc"
+      ],
+      "chosen": "edu_payment_summary",
+      "correct": true,
+      "latency_s": 0.54,
+      "raw": "{\"tool\":\"edu_payment_summary\"}"
+    },
+    {
+      "id": "held-edu-008",
+      "expected": ["edu_list_fee_reminders"],
+      "candidates": [
+        "edu_list_fee_reminders",
+        "edu_my_bills",
+        "edu_send_fee_reminder_batch",
+        "edu_list_arrears",
+        "edu_list_payment_records",
+        "edu_send_fee_reminder",
+        "edu_list_students",
+        "edu_payment_summary"
+      ],
+      "chosen": "edu_list_arrears",
+      "correct": false,
+      "latency_s": 0.5,
+      "raw": "{\"tool\":\"edu_list_arrears\"}"
+    },
+    {
+      "id": "held-edu-009",
+      "expected": ["edu_list_refunds"],
+      "candidates": [
+        "edu_list_refunds",
+        "edu_approve_refund",
+        "edu_reject_refund",
+        "list_publish_tasks",
+        "edu_list_payment_records",
+        "edu_create_refund",
+        "list_scheduled_tasks",
+        "list_publish_accounts"
+      ],
+      "chosen": "edu_list_refunds",
+      "correct": true,
+      "latency_s": 0.45,
+      "raw": "{\"tool\":\"edu_list_refunds\"}"
+    },
+    {
+      "id": "held-edu-010",
+      "expected": ["edu_reject_refund"],
+      "candidates": [
+        "edu_reject_refund",
+        "edu_approve_refund",
+        "edu_create_refund",
+        "edu_list_refunds",
+        "edu_list_students",
+        "hr_my_payroll",
+        "ai_reimbursement",
+        "ai_bookkeeping"
+      ],
+      "chosen": "edu_reject_refund",
+      "correct": true,
+      "latency_s": 0.55,
+      "raw": "{\"tool\":\"edu_reject_refund\"}"
+    },
+    {
+      "id": "held-fin-001",
+      "expected": ["ai_reimbursement"],
+      "candidates": [
+        "ai_reimbursement",
+        "ai_bookkeeping",
+        "finance_tax_ops",
+        "hr_gap_ops",
+        "search_knowledge",
+        "edu_create_payment_record",
+        "edu_create_refund",
+        "send_to_session"
+      ],
+      "chosen": "ai_bookkeeping",
+      "correct": false,
+      "latency_s": 0.57,
+      "raw": "{\"tool\":\"ai_bookkeeping\"}"
+    },
+    {
+      "id": "held-fin-002",
+      "expected": ["ai_bookkeeping"],
+      "candidates": [
+        "ai_bookkeeping",
+        "hr_my_payroll",
+        "hr_payroll_calc",
+        "hr_gap_ops",
+        "ai_payroll_handoff",
+        "hr_my_payroll_periods",
+        "hr_my_attendance",
+        "workbook_read_range"
+      ],
+      "chosen": "ai_bookkeeping",
+      "correct": true,
+      "latency_s": 0.64,
+      "raw": "{\"tool\":\"ai_bookkeeping\"}"
+    },
+    {
+      "id": "held-fin-003",
+      "expected": ["ai_tax_filing", "finance_tax_ops"],
+      "candidates": [
+        "ai_tax_filing",
+        "finance_tax_ops",
+        "orchestrate_agents",
+        "ai_bookkeeping",
+        "social_insurance_calc",
+        "hr_gap_ops",
+        "ai_reimbursement",
+        "request_business_form"
+      ],
+      "chosen": "ai_tax_filing",
+      "correct": true,
+      "latency_s": 0.66,
+      "raw": "{\"tool\":\"ai_tax_filing\"}"
+    },
+    {
+      "id": "held-fin-004",
+      "expected": ["ai_payroll_handoff", "hr_payout_ops"],
+      "candidates": [
+        "ai_payroll_handoff",
+        "ai_reimbursement",
+        "ai_bookkeeping",
+        "hr_my_payroll",
+        "ai_tax_filing",
+        "hr_my_payroll_periods",
+        "hr_payroll_calc",
+        "edu_list_arrears"
+      ],
+      "chosen": "ai_bookkeeping",
+      "correct": false,
+      "latency_s": 0.65,
+      "raw": "{\"tool\":\"ai_bookkeeping\"}"
+    },
+    {
+      "id": "held-fin-005",
+      "expected": ["hr_my_attendance"],
+      "candidates": [
+        "hr_my_attendance",
+        "hr_my_payroll",
+        "hr_import_ops",
+        "hr_my_leaves",
+        "hr_org_ops",
+        "hr_settle_ops",
+        "edu_my_bills",
+        "workbook_read_range"
+      ],
+      "chosen": "hr_my_attendance",
+      "correct": true,
+      "latency_s": 0.59,
+      "raw": "{\"tool\":\"hr_my_attendance\"}"
+    },
+    {
+      "id": "held-fin-006",
+      "expected": ["hr_my_leaves"],
+      "candidates": [
+        "hr_my_leaves",
+        "list_scheduled_tasks",
+        "hr_insurance_readiness",
+        "list_publish_tasks",
+        "get_publish_stats",
+        "read_file",
+        "edu_my_bills",
+        "schedule_task"
+      ],
+      "chosen": "hr_my_leaves",
+      "correct": true,
+      "latency_s": 0.52,
+      "raw": "{\"tool\":\"hr_my_leaves\"}"
+    },
+    {
+      "id": "held-fin-007",
+      "expected": ["hr_insurance_readiness", "social_insurance_calc"],
+      "candidates": [
+        "hr_insurance_readiness",
+        "hr_my_payroll",
+        "hr_payroll_calc",
+        "social_insurance_calc",
+        "hr_gap_ops",
+        "hr_my_attendance",
+        "hr_my_payroll_periods",
+        "ai_tax_filing"
+      ],
+      "chosen": "social_insurance_calc",
+      "correct": true,
+      "latency_s": 0.66,
+      "raw": "{\"tool\":\"social_insurance_calc\"}"
+    },
+    {
+      "id": "held-fin-008",
+      "expected": ["social_insurance_calc"],
+      "candidates": [
+        "social_insurance_calc",
+        "hr_my_payroll",
+        "ai_payroll_handoff",
+        "hr_payroll_calc",
+        "hr_insurance_readiness",
+        "ai_tax_filing",
+        "hr_gap_ops",
+        "workbook_write_cells"
+      ],
+      "chosen": "social_insurance_calc",
+      "correct": true,
+      "latency_s": 0.75,
+      "raw": "{\"tool\":\"social_insurance_calc\"}"
+    },
+    {
+      "id": "held-fin-009",
+      "expected": ["special_deduction_calc"],
+      "candidates": [
+        "special_deduction_calc",
+        "list_publish_tasks",
+        "hr_my_leaves",
+        "edu_list_students",
+        "edu_list_tuition_fees",
+        "hr_my_attendance",
+        "ai_tax_filing",
+        "ai_reimbursement"
+      ],
+      "chosen": "special_deduction_calc",
+      "correct": true,
+      "latency_s": 0.62,
+      "raw": "{\"tool\":\"special_deduction_calc\"}"
+    },
+    {
+      "id": "held-fin-010",
+      "expected": ["hr_lifecycle_ops"],
+      "candidates": [
+        "workflow_instance_status",
+        "hr_lifecycle_ops",
+        "hr_org_ops",
+        "hr_gap_ops",
+        "hr_my_attendance",
+        "ai_tax_filing",
+        "ai_bookkeeping",
+        "proactive_suggestion"
+      ],
+      "chosen": "workflow_instance_status",
+      "correct": false,
+      "latency_s": 0.53,
+      "raw": "{\"tool\":\"workflow_instance_status\"}"
+    },
+    {
+      "id": "held-code-001",
+      "expected": ["read_file"],
+      "candidates": [
+        "read_file",
+        "read_image",
+        "workbook_read_range",
+        "find_import_edges",
+        "audio_transcription",
+        "review_pr",
+        "list_symbol_definitions",
+        "run_python"
+      ],
+      "chosen": "read_file",
+      "correct": true,
+      "latency_s": 0.56,
+      "raw": "{\"tool\":\"read_file\"}"
+    },
+    {
+      "id": "held-code-002",
+      "expected": ["list_symbol_definitions", "search_codebase"],
+      "candidates": [
+        "list_symbol_definitions",
+        "analyze_code",
+        "search_codebase",
+        "get_tool_schema",
+        "agent_registry",
+        "sheet_formula_validate",
+        "subagent_roles",
+        "sheet_formula_eval"
+      ],
+      "chosen": "list_symbol_definitions",
+      "correct": true,
+      "latency_s": 0.64,
+      "raw": "{\"tool\":\"list_symbol_definitions\"}"
+    },
+    {
+      "id": "held-code-003",
+      "expected": ["analyze_code"],
+      "candidates": [
+        "analyze_code",
+        "review_pr",
+        "search_codebase",
+        "vision_analyze",
+        "ai_bookkeeping",
+        "run_python",
+        "ai_tutor",
+        "auto_rebuild_codebase"
+      ],
+      "chosen": "analyze_code",
+      "correct": true,
+      "latency_s": 0.56,
+      "raw": "{\"tool\":\"analyze_code\"}"
+    },
+    {
+      "id": "held-code-004",
+      "expected": ["generate_test"],
+      "candidates": [
+        "generate_test",
+        "run_command_background",
+        "proactive_suggestion",
+        "run_command",
+        "hr_my_payroll",
+        "subagent_tools",
+        "tool_pack",
+        "orchestrate_agents"
+      ],
+      "chosen": "generate_test",
+      "correct": true,
+      "latency_s": 0.58,
+      "raw": "{\"tool\":\"generate_test\"}"
+    },
+    {
+      "id": "held-code-005",
+      "expected": ["get_diagnostics"],
+      "candidates": [
+        "get_diagnostics",
+        "browser_selfcheck",
+        "browser_console_messages",
+        "list_files",
+        "list_publish_tasks",
+        "list_scheduled_tasks",
+        "present_files",
+        "resolve_conflict"
+      ],
+      "chosen": "get_diagnostics",
+      "correct": true,
+      "latency_s": 0.49,
+      "raw": "{\"tool\":\"get_diagnostics\"}"
+    },
+    {
+      "id": "held-code-006",
+      "expected": ["auto_rebuild_codebase", "index_codebase"],
+      "candidates": [
+        "list_symbol_definitions",
+        "index_codebase",
+        "find_import_edges",
+        "auto_rebuild_codebase",
+        "investigate_codebase",
+        "search_codebase",
+        "git_operations",
+        "render_repo_tree"
+      ],
+      "chosen": "index_codebase",
+      "correct": true,
+      "latency_s": 0.58,
+      "raw": "{\"tool\":\"index_codebase\"}"
+    },
+    {
+      "id": "held-code-007",
+      "expected": ["review_pr"],
+      "candidates": [
+        "review_pr",
+        "analyze_code",
+        "search_codebase",
+        "get_publish_acceptance",
+        "session_search",
+        "hr_lifecycle_ops",
+        "hr_gap_ops",
+        "run_python"
+      ],
+      "chosen": "review_pr",
+      "correct": true,
+      "latency_s": 0.53,
+      "raw": "{\"tool\":\"review_pr\"}"
+    },
+    {
+      "id": "held-code-008",
+      "expected": ["list_files"],
+      "candidates": [
+        "list_files",
+        "list_project_rules",
+        "present_files",
+        "find_import_edges",
+        "list_symbol_definitions",
+        "read_file",
+        "review_pr",
+        "render_repo_tree"
+      ],
+      "chosen": "list_files",
+      "correct": true,
+      "latency_s": 0.56,
+      "raw": "{\"tool\":\"list_files\"}"
+    },
+    {
+      "id": "held-code-009",
+      "expected": ["run_command", "terminal"],
+      "candidates": [
+        "terminal",
+        "computer_active_window",
+        "read_file",
+        "computer_mouse_scroll",
+        "desktop_browser",
+        "send_team_message",
+        "video_generation",
+        "browser_scroll"
+      ],
+      "chosen": "terminal",
+      "correct": true,
+      "latency_s": 0.89,
+      "raw": "{\"tool\":\"terminal\"}"
+    },
+    {
+      "id": "held-code-010",
+      "expected": ["run_command", "run_in_background"],
+      "candidates": [
+        "run_in_background",
+        "run_command_background",
+        "run_workflow",
+        "schedule_wakeup",
+        "bg_command_output",
+        "get_diagnostics",
+        "schedule_task",
+        "subagent_job"
+      ],
+      "chosen": "run_in_background",
+      "correct": true,
+      "latency_s": 0.51,
+      "raw": "{\"tool\":\"run_in_background\"}"
+    },
+    {
+      "id": "held-web-001",
+      "expected": ["browser_scroll"],
+      "candidates": [
+        "browser_scroll",
+        "computer_mouse_scroll",
+        "desktop_browser",
+        "browser_selfcheck_screenshot",
+        "browser_selfcheck",
+        "browser_screenshot",
+        "screenshot_url",
+        "browser_select_option"
+      ],
+      "chosen": "browser_scroll",
+      "correct": true,
+      "latency_s": 0.42,
+      "raw": "{\"tool\":\"browser_scroll\"}"
+    },
+    {
+      "id": "held-web-002",
+      "expected": ["browser_select_option"],
+      "candidates": [
+        "browser_select_option",
+        "db_query",
+        "browser_type_text",
+        "list_symbol_definitions",
+        "social_insurance_calc",
+        "send_team_message",
+        "session_search",
+        "find_import_edges"
+      ],
+      "chosen": "browser_select_option",
+      "correct": true,
+      "latency_s": 0.52,
+      "raw": "{\"tool\":\"browser_select_option\"}"
+    },
+    {
+      "id": "held-web-003",
+      "expected": ["browser_switch_tab"],
+      "candidates": [
+        "browser_switch_tab",
+        "browser_close_tab",
+        "browser_screenshot",
+        "computer_keyboard_press",
+        "invoke_tools_batch",
+        "desktop_browser",
+        "fetch_url",
+        "extract_document_assets"
+      ],
+      "chosen": "browser_switch_tab",
+      "correct": true,
+      "latency_s": 0.42,
+      "raw": "{\"tool\":\"browser_switch_tab\"}"
+    },
+    {
+      "id": "held-web-004",
+      "expected": ["browser_type_text"],
+      "candidates": [
+        "image_search",
+        "browser_type_text",
+        "search_codebase",
+        "search_web",
+        "file_search",
+        "search_knowledge",
+        "list_symbol_definitions",
+        "subagent_tools"
+      ],
+      "chosen": "image_search",
+      "correct": false,
+      "latency_s": 0.49,
+      "raw": "{\"tool\":\"image_search\"}"
+    },
+    {
+      "id": "held-web-005",
+      "expected": ["browser_click_element", "browser_wait_for_element"],
+      "candidates": [
+        "browser_click_element",
+        "desktop_browser",
+        "browser_selfcheck",
+        "browser_wait_for_element",
+        "list_publish_accounts",
+        "create_artifact",
+        "prepare_publish_draft",
+        "hr_payout_ops"
+      ],
+      "chosen": "browser_wait_for_element",
+      "correct": true,
+      "latency_s": 0.48,
+      "raw": "{\"tool\":\"browser_wait_for_element\"}"
+    },
+    {
+      "id": "held-web-006",
+      "expected": ["crawl_site", "map_site"],
+      "candidates": [
+        "map_site",
+        "screenshot_url",
+        "crawl_site",
+        "audio_transcription",
+        "proactive_suggestion",
+        "ai_bookkeeping",
+        "configure_automation_task",
+        "desktop_browser"
+      ],
+      "chosen": "crawl_site",
+      "correct": true,
+      "latency_s": 0.5,
+      "raw": "{\"tool\":\"crawl_site\"}"
+    },
+    {
+      "id": "held-web-007",
+      "expected": ["fetch_readable"],
+      "candidates": [
+        "fetch_readable",
+        "audio_transcription",
+        "voice_tts",
+        "search_knowledge",
+        "list_project_rules",
+        "create_artifact",
+        "read_tool_output",
+        "precheck_content"
+      ],
+      "chosen": "fetch_readable",
+      "correct": true,
+      "latency_s": 0.52,
+      "raw": "{\"tool\":\"fetch_readable\"}"
+    },
+    {
+      "id": "held-web-008",
+      "expected": ["crawl_site", "map_site"],
+      "candidates": [
+        "browser_navigate",
+        "map_site",
+        "audio_transcription",
+        "crawl_site",
+        "extract_document_assets",
+        "screenshot_url",
+        "browser_selfcheck_screenshot",
+        "vision_analyze"
+      ],
+      "chosen": "map_site",
+      "correct": true,
+      "latency_s": 0.51,
+      "raw": "{\"tool\":\"map_site\"}"
+    },
+    {
+      "id": "held-web-009",
+      "expected": ["browser_navigate"],
+      "candidates": [
+        "browser_navigate",
+        "run_in_background",
+        "run_command_background",
+        "run_workflow",
+        "bg_command_output",
+        "subagent_job",
+        "agent_ops",
+        "hr_import_ops"
+      ],
+      "chosen": "browser_navigate",
+      "correct": true,
+      "latency_s": 0.52,
+      "raw": "{\"tool\":\"browser_navigate\"}"
+    },
+    {
+      "id": "held-web-010",
+      "expected": ["browser_screenshot", "screenshot_url"],
+      "candidates": [
+        "browser_screenshot",
+        "screenshot_url",
+        "browser_selfcheck_screenshot",
+        "read_image",
+        "browser_selfcheck",
+        "desktop_browser",
+        "image_generation",
+        "browser_console_messages"
+      ],
+      "chosen": "browser_screenshot",
+      "correct": true,
+      "latency_s": 0.53,
+      "raw": "{\"tool\":\"browser_screenshot\"}"
+    },
+    {
+      "id": "held-desk-001",
+      "expected": ["computer_active_window"],
+      "candidates": [
+        "computer_active_window",
+        "computer_mouse_scroll",
+        "desktop_browser",
+        "read_file",
+        "video_generation",
+        "browser_selfcheck_screenshot",
+        "browser_scroll",
+        "search_codebase"
+      ],
+      "chosen": "computer_active_window",
+      "correct": true,
+      "latency_s": 0.5,
+      "raw": "{\"tool\":\"computer_active_window\"}"
+    },
+    {
+      "id": "held-desk-002",
+      "expected": ["computer_clipboard_get"],
+      "candidates": [
+        "computer_clipboard_get",
+        "computer_clipboard_set",
+        "computer_mouse_scroll",
+        "extract_document_assets",
+        "vision_analyze",
+        "voice_tts",
+        "create_publish_draft",
+        "update_publish_draft"
+      ],
+      "chosen": "computer_clipboard_get",
+      "correct": true,
+      "latency_s": 0.5,
+      "raw": "{\"tool\":\"computer_clipboard_get\"}"
+    },
+    {
+      "id": "held-desk-003",
+      "expected": ["computer_clipboard_set"],
+      "candidates": [
+        "computer_clipboard_get",
+        "computer_clipboard_set",
+        "audio_transcription",
+        "ai_bookkeeping",
+        "analyze_code",
+        "apply_patch_set",
+        "search_knowledge",
+        "voice_tts"
+      ],
+      "chosen": "computer_clipboard_set",
+      "correct": true,
+      "latency_s": 0.51,
+      "raw": "{\"tool\":\"computer_clipboard_set\"}"
+    },
+    {
+      "id": "held-desk-004",
+      "expected": ["computer_keyboard_type"],
+      "candidates": [
+        "computer_keyboard_type",
+        "computer_keyboard_press",
+        "computer_keyboard_hotkey",
+        "edu_my_bills",
+        "hr_my_payroll",
+        "computer_mouse_click",
+        "todo_read",
+        "desktop_browser"
+      ],
+      "chosen": "computer_keyboard_type",
+      "correct": true,
+      "latency_s": 0.38,
+      "raw": "{\"tool\":\"computer_keyboard_type\"}"
+    },
+    {
+      "id": "held-desk-005",
+      "expected": ["computer_mouse_scroll"],
+      "candidates": [
+        "computer_mouse_scroll",
+        "browser_scroll",
+        "computer_mouse_move",
+        "computer_mouse_click",
+        "computer_keyboard_press",
+        "desktop_browser",
+        "computer_keyboard_hotkey",
+        "computer_keyboard_type"
+      ],
+      "chosen": "computer_mouse_scroll",
+      "correct": true,
+      "latency_s": 0.33,
+      "raw": "{\"tool\":\"computer_mouse_scroll\"}"
+    },
+    {
+      "id": "held-desk-006",
+      "expected": ["computer_mouse_move"],
+      "candidates": [
+        "computer_mouse_move",
+        "subagent_roles",
+        "computer_mouse_click",
+        "desktop_browser",
+        "ai_bookkeeping",
+        "workspace_agents",
+        "create_automation",
+        "search_knowledge"
+      ],
+      "chosen": "computer_mouse_move",
+      "correct": true,
+      "latency_s": 0.54,
+      "raw": "{\"tool\":\"computer_mouse_move\"}"
+    },
+    {
+      "id": "held-desk-007",
+      "expected": ["computer_mouse_click"],
+      "candidates": [
+        "computer_mouse_click",
+        "browser_click_element",
+        "desktop_browser",
+        "computer_mouse_scroll",
+        "computer_keyboard_type",
+        "computer_mouse_move",
+        "computer_clipboard_set",
+        "computer_screenshot_screen"
+      ],
+      "chosen": "computer_mouse_click",
+      "correct": true,
+      "latency_s": 0.33,
+      "raw": "{\"tool\":\"computer_mouse_click\"}"
+    },
+    {
+      "id": "held-desk-008",
+      "expected": ["computer_screenshot_screen"],
+      "candidates": [
+        "computer_screenshot_screen",
+        "screenshot_url",
+        "browser_selfcheck_screenshot",
+        "desktop_browser",
+        "computer_clipboard_get",
+        "computer_mouse_scroll",
+        "browser_screenshot",
+        "subagent_tools"
+      ],
+      "chosen": "computer_screenshot_screen",
+      "correct": true,
+      "latency_s": 0.49,
+      "raw": "{\"tool\":\"computer_screenshot_screen\"}"
+    },
+    {
+      "id": "held-desk-009",
+      "expected": ["computer_keyboard_hotkey"],
+      "candidates": [
+        "computer_keyboard_hotkey",
+        "orchestrate_agents",
+        "workbook_read_range",
+        "social_insurance_calc",
+        "session_search",
+        "invoke_tools_batch",
+        "edu_create_refund",
+        "hr_settle_ops"
+      ],
+      "chosen": "computer_keyboard_hotkey",
+      "correct": true,
+      "latency_s": 0.62,
+      "raw": "{\"tool\":\"computer_keyboard_hotkey\"}"
+    },
+    {
+      "id": "held-desk-010",
+      "expected": ["computer_keyboard_press"],
+      "candidates": [
+        "computer_keyboard_press",
+        "computer_keyboard_type",
+        "computer_keyboard_hotkey",
+        "computer_mouse_click",
+        "search_web",
+        "todo_read",
+        "image_search",
+        "search_codebase"
+      ],
+      "chosen": "computer_keyboard_press",
+      "correct": true,
+      "latency_s": 0.4,
+      "raw": "{\"tool\":\"computer_keyboard_press\"}"
+    },
+    {
+      "id": "held-media-001",
+      "expected": ["audio_transcription"],
+      "candidates": [
+        "audio_transcription",
+        "voice_tts",
+        "generate_report",
+        "create_artifact",
+        "ai_bookkeeping",
+        "subtitle_add",
+        "analyze_code",
+        "ai_reimbursement"
+      ],
+      "chosen": "audio_transcription",
+      "correct": true,
+      "latency_s": 0.55,
+      "raw": "{\"tool\":\"audio_transcription\"}"
+    },
+    {
+      "id": "held-media-002",
+      "expected": ["generate_chart"],
+      "candidates": [
+        "generate_chart",
+        "tool_pack",
+        "subagent_tools",
+        "present_files",
+        "image_generation",
+        "list_project_rules",
+        "publish_preflight",
+        "image_batch"
+      ],
+      "chosen": "generate_chart",
+      "correct": true,
+      "latency_s": 0.62,
+      "raw": "{\"tool\":\"generate_chart\"}"
+    },
+    {
+      "id": "held-media-003",
+      "expected": ["generate_chart", "generate_report"],
+      "candidates": [
+        "generate_report",
+        "generate_chart",
+        "hr_settle_ops",
+        "ai_payroll_handoff",
+        "hr_payroll_calc",
+        "schedule_task",
+        "create_artifact",
+        "ai_bookkeeping"
+      ],
+      "chosen": "generate_report",
+      "correct": true,
+      "latency_s": 0.91,
+      "raw": "{\"tool\":\"generate_report\"}"
+    },
+    {
+      "id": "held-media-004",
+      "expected": ["image_search"],
+      "candidates": [
+        "image_search",
+        "vision_analyze",
+        "image_generation",
+        "image_batch",
+        "read_image",
+        "video_generation",
+        "publish_preflight",
+        "subagent_tools"
+      ],
+      "chosen": "image_search",
+      "correct": true,
+      "latency_s": 0.58,
+      "raw": "{\"tool\":\"image_search\"}"
+    },
+    {
+      "id": "held-media-005",
+      "expected": ["orchestrate_agents"],
+      "candidates": [
+        "search_knowledge",
+        "orchestrate_agents",
+        "subagent_tools",
+        "agent_ops",
+        "create_artifact",
+        "master_memory",
+        "team_task",
+        "social_insurance_calc"
+      ],
+      "chosen": "orchestrate_agents",
+      "correct": true,
+      "latency_s": 0.66,
+      "raw": "{\"tool\":\"orchestrate_agents\"}"
+    },
+    {
+      "id": "held-media-006",
+      "expected": ["create_artifact", "present_files"],
+      "candidates": [
+        "create_artifact",
+        "present_files",
+        "hr_payout_ops",
+        "summarize_artifacts",
+        "init_agents_md",
+        "sheet_formula_validate",
+        "master_memory",
+        "hr_import_ops"
+      ],
+      "chosen": "create_artifact",
+      "correct": true,
+      "latency_s": 0.66,
+      "raw": "{\"tool\":\"create_artifact\"}"
+    },
+    {
+      "id": "held-media-007",
+      "expected": ["session_search"],
+      "candidates": [
+        "session_search",
+        "context_recall",
+        "ask_user_question",
+        "hr_my_leaves",
+        "desktop_browser",
+        "workbook_write_cells",
+        "todo_read",
+        "present_files"
+      ],
+      "chosen": "session_search",
+      "correct": true,
+      "latency_s": 0.53,
+      "raw": "{\"tool\":\"session_search\"}"
+    },
+    {
+      "id": "held-media-008",
+      "expected": ["todo_read"],
+      "candidates": [
+        "todo_read",
+        "list_scheduled_tasks",
+        "list_publish_tasks",
+        "get_publish_task",
+        "bg_task_status",
+        "vision_analyze",
+        "agent_ops",
+        "todo_write"
+      ],
+      "chosen": "todo_read",
+      "correct": true,
+      "latency_s": 0.5,
+      "raw": "{\"tool\":\"todo_read\"}"
+    },
+    {
+      "id": "held-media-009",
+      "expected": ["read_image", "vision_analyze"],
+      "candidates": [
+        "vision_analyze",
+        "browser_selfcheck_screenshot",
+        "analyze_code",
+        "subagent_tools",
+        "ai_tutor",
+        "browser_selfcheck",
+        "browser_screenshot",
+        "screenshot_url"
+      ],
+      "chosen": "vision_analyze",
+      "correct": true,
+      "latency_s": 0.52,
+      "raw": "{\"tool\":\"vision_analyze\"}"
+    },
+    {
+      "id": "held-media-010",
+      "expected": ["document_tables", "parse_document"],
+      "candidates": [
+        "parse_document",
+        "extract_document_assets",
+        "document_tables",
+        "subagent_tools",
+        "tool_pack",
+        "sheet_formula_eval",
+        "vision_analyze",
+        "sheet_formula_validate"
+      ],
+      "chosen": "parse_document",
+      "correct": true,
+      "latency_s": 0.64,
+      "raw": "{\"tool\":\"parse_document\"}"
+    },
+    {
+      "id": "held-media-011",
+      "expected": ["parse_document"],
+      "candidates": [
+        "parse_document",
+        "vision_analyze",
+        "subagent_tools",
+        "generate_chart",
+        "tool_pack",
+        "create_artifact",
+        "hr_import_ops",
+        "edu_list_students"
+      ],
+      "chosen": "parse_document",
+      "correct": true,
+      "latency_s": 0.53,
+      "raw": "{\"tool\":\"parse_document\"}"
+    },
+    {
+      "id": "held-media-012",
+      "expected": ["voice_tts"],
+      "candidates": [
+        "voice_tts",
+        "audio_transcription",
+        "tool_pack",
+        "video_generation",
+        "subagent_tools",
+        "image_generation",
+        "generate_content",
+        "search_knowledge"
+      ],
+      "chosen": "voice_tts",
+      "correct": true,
+      "latency_s": 0.62,
+      "raw": "{\"tool\":\"voice_tts\"}"
+    },
+    {
+      "id": "held-office-001",
+      "expected": ["generate_report"],
+      "candidates": [
+        "generate_report",
+        "create_publish_draft",
+        "send_team_message",
+        "ai_bookkeeping",
+        "create_artifact",
+        "workbook_write_cells",
+        "run_python",
+        "tool_pack"
+      ],
+      "chosen": "generate_report",
+      "correct": true,
+      "latency_s": 0.61,
+      "raw": "{\"tool\":\"generate_report\"}"
+    },
+    {
+      "id": "held-office-002",
+      "expected": ["generate_content"],
+      "candidates": [
+        "generate_content",
+        "configure_automation_task",
+        "prepare_publish_draft",
+        "workbook_write_cells",
+        "ai_bookkeeping",
+        "request_business_form",
+        "desktop_browser",
+        "sheet_formula_validate"
+      ],
+      "chosen": "generate_content",
+      "correct": true,
+      "latency_s": 0.57,
+      "raw": "{\"tool\":\"generate_content\"}"
+    },
+    {
+      "id": "held-office-003",
+      "expected": ["parse_document", "summarize_artifacts"],
+      "candidates": [
+        "summarize_artifacts",
+        "social_insurance_calc",
+        "desktop_browser",
+        "ai_bookkeeping",
+        "parse_document",
+        "ai_tutor",
+        "hr_insurance_readiness",
+        "hr_lifecycle_ops"
+      ],
+      "chosen": "parse_document",
+      "correct": true,
+      "latency_s": 0.57,
+      "raw": "{\"tool\":\"parse_document\"}"
+    },
+    {
+      "id": "held-office-004",
+      "expected": ["document_tables"],
+      "candidates": [
+        "document_tables",
+        "parse_document",
+        "extract_document_assets",
+        "tool_pack",
+        "subagent_tools",
+        "audio_transcription",
+        "voice_tts",
+        "sheet_formula_eval"
+      ],
+      "chosen": "parse_document",
+      "correct": false,
+      "latency_s": 0.66,
+      "raw": "{\"tool\":\"parse_document\"}"
+    },
+    {
+      "id": "held-office-005",
+      "expected": ["extract_document_assets"],
+      "candidates": [
+        "extract_document_assets",
+        "sheet_formula_eval",
+        "desktop_browser",
+        "social_insurance_calc",
+        "search_codebase",
+        "voice_tts",
+        "read_file",
+        "vision_analyze"
+      ],
+      "chosen": "vision_analyze",
+      "correct": false,
+      "latency_s": 0.66,
+      "raw": "{\"tool\":\"vision_analyze\"}"
+    },
+    {
+      "id": "held-office-006",
+      "expected": ["extract_document_assets"],
+      "candidates": [
+        "extract_document_assets",
+        "vision_analyze",
+        "tool_pack",
+        "parse_document",
+        "subagent_tools",
+        "image_batch",
+        "present_files",
+        "read_image"
+      ],
+      "chosen": "extract_document_assets",
+      "correct": true,
+      "latency_s": 0.6,
+      "raw": "{\"tool\":\"extract_document_assets\"}"
+    },
+    {
+      "id": "held-office-007",
+      "expected": ["generate_chart"],
+      "candidates": [
+        "generate_chart",
+        "tool_pack",
+        "workbook_write_cells",
+        "subagent_tools",
+        "image_generation",
+        "search_web",
+        "hr_my_payroll_periods",
+        "hr_settle_ops"
+      ],
+      "chosen": "generate_chart",
+      "correct": true,
+      "latency_s": 0.56,
+      "raw": "{\"tool\":\"generate_chart\"}"
+    },
+    {
+      "id": "held-office-008",
+      "expected": ["generate_content"],
+      "candidates": [
+        "hr_lifecycle_ops",
+        "workbook_write_cells",
+        "hr_org_ops",
+        "hr_gap_ops",
+        "hr_my_attendance",
+        "hr_my_payroll",
+        "workflow_trigger",
+        "agent_ops"
+      ],
+      "chosen": "workbook_write_cells",
+      "correct": false,
+      "latency_s": 0.61,
+      "raw": "{\"tool\":\"workbook_write_cells\"}"
+    },
+    {
+      "id": "held-office-009",
+      "expected": ["generate_content", "todo_write"],
+      "candidates": [
+        "todo_read",
+        "generate_report",
+        "get_publish_task",
+        "todo_write",
+        "agent_ops",
+        "schedule_task",
+        "orchestrate_agents",
+        "run_in_background"
+      ],
+      "chosen": "todo_write",
+      "correct": true,
+      "latency_s": 0.51,
+      "raw": "{\"tool\":\"todo_write\"}"
+    },
+    {
+      "id": "held-office-010",
+      "expected": ["precheck_content"],
+      "candidates": [
+        "prepare_publish_draft",
+        "precheck_content",
+        "list_symbol_definitions",
+        "get_publish_acceptance",
+        "search_codebase",
+        "workspace_agents",
+        "subagent_roles",
+        "session_search"
+      ],
+      "chosen": "precheck_content",
+      "correct": true,
+      "latency_s": 0.67,
+      "raw": "{\"tool\":\"precheck_content\"}"
+    },
+    {
+      "id": "held-publish-001",
+      "expected": ["create_publish_draft", "prepare_publish_draft"],
+      "candidates": [
+        "create_publish_draft",
+        "configure_automation_task",
+        "generate_content",
+        "update_publish_draft",
+        "prepare_publish_draft",
+        "list_publish_tasks",
+        "create_artifact",
+        "precheck_content"
+      ],
+      "chosen": "prepare_publish_draft",
+      "correct": true,
+      "latency_s": 0.54,
+      "raw": "{\"tool\":\"prepare_publish_draft\"}"
+    },
+    {
+      "id": "held-publish-002",
+      "expected": ["create_publish_draft", "schedule_task"],
+      "candidates": [
+        "generate_content",
+        "schedule_task",
+        "update_publish_draft",
+        "get_publish_task",
+        "configure_automation_task",
+        "create_publish_draft",
+        "list_publish_tasks",
+        "run_python"
+      ],
+      "chosen": "create_publish_draft",
+      "correct": true,
+      "latency_s": 0.47,
+      "raw": "{\"tool\":\"create_publish_draft\"}"
+    },
+    {
+      "id": "held-publish-003",
+      "expected": ["get_publish_stats"],
+      "candidates": [
+        "get_publish_stats",
+        "todo_read",
+        "fetch_readable",
+        "analyze_code",
+        "parse_document",
+        "workbook_read_range",
+        "list_publish_tasks",
+        "read_file"
+      ],
+      "chosen": "get_publish_stats",
+      "correct": true,
+      "latency_s": 0.53,
+      "raw": "{\"tool\":\"get_publish_stats\"}"
+    },
+    {
+      "id": "held-publish-004",
+      "expected": ["get_publish_acceptance", "get_publish_task"],
+      "candidates": [
+        "get_publish_acceptance",
+        "video_generation",
+        "video_edit",
+        "subagent_tools",
+        "subtitle_add",
+        "tool_pack",
+        "ai_payroll_handoff",
+        "hr_payroll_calc"
+      ],
+      "chosen": "get_publish_acceptance",
+      "correct": true,
+      "latency_s": 0.61,
+      "raw": "{\"tool\":\"get_publish_acceptance\"}"
+    },
+    {
+      "id": "held-publish-005",
+      "expected": ["list_publish_accounts"],
+      "candidates": [
+        "list_publish_accounts",
+        "list_publish_tasks",
+        "list_symbol_definitions",
+        "list_scheduled_tasks",
+        "subagent_roles",
+        "workspace_agents",
+        "get_publish_acceptance",
+        "hr_my_leaves"
+      ],
+      "chosen": "list_publish_accounts",
+      "correct": true,
+      "latency_s": 0.55,
+      "raw": "{\"tool\":\"list_publish_accounts\"}"
+    },
+    {
+      "id": "held-publish-006",
+      "expected": ["list_publish_tasks"],
+      "candidates": [
+        "list_publish_tasks",
+        "get_publish_task",
+        "list_publish_accounts",
+        "list_scheduled_tasks",
+        "workbook_read_range",
+        "get_publish_acceptance",
+        "subagent_tools",
+        "subagent_job"
+      ],
+      "chosen": "list_publish_tasks",
+      "correct": true,
+      "latency_s": 0.53,
+      "raw": "{\"tool\":\"list_publish_tasks\"}"
+    },
+    {
+      "id": "held-publish-007",
+      "expected": ["update_publish_draft"],
+      "candidates": [
+        "update_publish_draft",
+        "generate_content",
+        "create_artifact",
+        "create_publish_draft",
+        "prepare_publish_draft",
+        "workspace_agents",
+        "workbook_write_cells",
+        "subagent_roles"
+      ],
+      "chosen": "update_publish_draft",
+      "correct": true,
+      "latency_s": 0.59,
+      "raw": "{\"tool\":\"update_publish_draft\"}"
+    },
+    {
+      "id": "held-publish-008",
+      "expected": ["precheck_content", "publish_preflight"],
+      "candidates": [
+        "precheck_content",
+        "list_publish_accounts",
+        "publish_preflight",
+        "list_publish_tasks",
+        "ai_bookkeeping",
+        "get_publish_task",
+        "get_publish_acceptance",
+        "list_symbol_definitions"
+      ],
+      "chosen": "publish_preflight",
+      "correct": true,
+      "latency_s": 0.55,
+      "raw": "{\"tool\":\"publish_preflight\"}"
+    },
+    {
+      "id": "held-kb-001",
+      "expected": ["knowledge_lookup", "search_knowledge"],
+      "candidates": [
+        "ai_reimbursement",
+        "search_knowledge",
+        "finance_tax_ops",
+        "hr_my_leaves",
+        "edu_my_bills",
+        "social_insurance_calc",
+        "subagent_roles",
+        "advisor_consult"
+      ],
+      "chosen": "search_knowledge",
+      "correct": true,
+      "latency_s": 0.53,
+      "raw": "{\"tool\":\"search_knowledge\"}"
+    },
+    {
+      "id": "held-kb-002",
+      "expected": ["knowledge_lookup", "search_knowledge"],
+      "candidates": [
+        "search_knowledge",
+        "knowledge_lookup",
+        "hr_my_leaves",
+        "list_symbol_definitions",
+        "browser_network_requests",
+        "ai_tutor",
+        "get_tool_schema",
+        "subagent_roles"
+      ],
+      "chosen": "search_knowledge",
+      "correct": true,
+      "latency_s": 0.53,
+      "raw": "{\"tool\":\"search_knowledge\"}"
+    },
+    {
+      "id": "held-kb-003",
+      "expected": ["list_files", "render_repo_tree"],
+      "candidates": [
+        "render_repo_tree",
+        "find_import_edges",
+        "init_agents_md",
+        "investigate_codebase",
+        "list_symbol_definitions",
+        "index_codebase",
+        "git_operations",
+        "present_files"
+      ],
+      "chosen": "render_repo_tree",
+      "correct": true,
+      "latency_s": 0.6,
+      "raw": "{\"tool\":\"render_repo_tree\"}"
+    },
+    {
+      "id": "held-kb-004",
+      "expected": ["list_project_rules"],
+      "candidates": [
+        "list_project_rules",
+        "list_symbol_definitions",
+        "list_files",
+        "read_project_rule",
+        "browser_selfcheck_screenshot",
+        "document_tables",
+        "edu_list_tuition_fees",
+        "master_memory"
+      ],
+      "chosen": "list_project_rules",
+      "correct": true,
+      "latency_s": 0.58,
+      "raw": "{\"tool\":\"list_project_rules\"}"
+    },
+    {
+      "id": "held-kb-005",
+      "expected": ["read_file", "read_project_rule"],
+      "candidates": [
+        "read_project_rule",
+        "list_project_rules",
+        "render_repo_tree",
+        "master_memory",
+        "init_agents_md",
+        "parse_document",
+        "extract_document_assets",
+        "document_tables"
+      ],
+      "chosen": "read_project_rule",
+      "correct": true,
+      "latency_s": 0.6,
+      "raw": "{\"tool\":\"read_project_rule\"}"
+    },
+    {
+      "id": "held-kb-006",
+      "expected": ["init_agents_md"],
+      "candidates": [
+        "init_agents_md",
+        "render_repo_tree",
+        "find_import_edges",
+        "list_symbol_definitions",
+        "send_to_session",
+        "auto_rebuild_codebase",
+        "investigate_codebase",
+        "subagent_roles"
+      ],
+      "chosen": "init_agents_md",
+      "correct": true,
+      "latency_s": 0.58,
+      "raw": "{\"tool\":\"init_agents_md\"}"
+    },
+    {
+      "id": "held-kb-007",
+      "expected": ["find_import_edges"],
+      "candidates": [
+        "find_import_edges",
+        "list_files",
+        "list_symbol_definitions",
+        "git_operations",
+        "search_codebase",
+        "get_tool_schema",
+        "hr_import_ops",
+        "sheet_formula_eval"
+      ],
+      "chosen": "find_import_edges",
+      "correct": true,
+      "latency_s": 0.59,
+      "raw": "{\"tool\":\"find_import_edges\"}"
+    },
+    {
+      "id": "held-kb-008",
+      "expected": ["auto_rebuild_codebase", "index_codebase"],
+      "candidates": [
+        "index_codebase",
+        "auto_rebuild_codebase",
+        "list_symbol_definitions",
+        "run_python",
+        "search_codebase",
+        "find_import_edges",
+        "investigate_codebase",
+        "review_pr"
+      ],
+      "chosen": "index_codebase",
+      "correct": true,
+      "latency_s": 0.6,
+      "raw": "{\"tool\":\"index_codebase\"}"
+    },
+    {
+      "id": "held-kb-009",
+      "expected": ["analyze_code", "investigate_codebase"],
+      "candidates": [
+        "find_import_edges",
+        "list_symbol_definitions",
+        "git_operations",
+        "analyze_code",
+        "read_file",
+        "vision_analyze",
+        "render_repo_tree",
+        "subagent_roles"
+      ],
+      "chosen": "analyze_code",
+      "correct": true,
+      "latency_s": 0.6,
+      "raw": "{\"tool\":\"analyze_code\"}"
+    },
+    {
+      "id": "held-kb-010",
+      "expected": ["auto_rebuild_codebase", "index_codebase"],
+      "candidates": [
+        "index_codebase",
+        "auto_rebuild_codebase",
+        "search_codebase",
+        "list_symbol_definitions",
+        "investigate_codebase",
+        "precheck_content",
+        "knowledge_lookup",
+        "run_python"
+      ],
+      "chosen": "index_codebase",
+      "correct": true,
+      "latency_s": 0.59,
+      "raw": "{\"tool\":\"index_codebase\"}"
+    },
+    {
+      "id": "held-sheet-001",
+      "expected": ["workbook_open"],
+      "candidates": [
+        "read_file",
+        "invoke_tools_batch",
+        "tool_pack",
+        "workbook_open",
+        "workbook_read_range",
+        "list_symbol_definitions",
+        "subagent_tools",
+        "subagent_roles"
+      ],
+      "chosen": "workbook_open",
+      "correct": true,
+      "latency_s": 0.65,
+      "raw": "{\"tool\":\"workbook_open\"}"
+    },
+    {
+      "id": "held-sheet-002",
+      "expected": ["workbook_read_range"],
+      "candidates": [
+        "sheet_formula_eval",
+        "voice_tts",
+        "workbook_read_range",
+        "computer_clipboard_get",
+        "sheet_formula_validate",
+        "extract_document_assets",
+        "computer_screenshot_screen",
+        "read_image"
+      ],
+      "chosen": "workbook_read_range",
+      "correct": true,
+      "latency_s": 0.55,
+      "raw": "{\"tool\":\"workbook_read_range\"}"
+    },
+    {
+      "id": "held-sheet-003",
+      "expected": ["workbook_write_cells"],
+      "candidates": [
+        "workbook_write_cells",
+        "subagent_roles",
+        "read_file",
+        "agent_ops",
+        "list_symbol_definitions",
+        "invoke_tools_batch",
+        "todo_write",
+        "ai_bookkeeping"
+      ],
+      "chosen": "workbook_write_cells",
+      "correct": true,
+      "latency_s": 0.69,
+      "raw": "{\"tool\":\"workbook_write_cells\"}"
+    },
+    {
+      "id": "held-sheet-004",
+      "expected": ["sheet_formula_eval"],
+      "candidates": [
+        "sheet_formula_eval",
+        "workbook_write_cells",
+        "hr_my_payroll",
+        "agent_ops",
+        "ai_bookkeeping",
+        "social_insurance_calc",
+        "orchestrate_agents",
+        "run_python"
+      ],
+      "chosen": "sheet_formula_eval",
+      "correct": true,
+      "latency_s": 0.69,
+      "raw": "{\"tool\":\"sheet_formula_eval\"}"
+    },
+    {
+      "id": "held-sheet-005",
+      "expected": ["sheet_formula_validate"],
+      "candidates": [
+        "sheet_formula_eval",
+        "sheet_formula_validate",
+        "get_publish_acceptance",
+        "workbook_read_range",
+        "get_diagnostics",
+        "browser_selfcheck",
+        "hr_insurance_readiness",
+        "workbook_open"
+      ],
+      "chosen": "sheet_formula_validate",
+      "correct": true,
+      "latency_s": 0.59,
+      "raw": "{\"tool\":\"sheet_formula_validate\"}"
+    },
+    {
+      "id": "held-sheet-006",
+      "expected": ["workbook_close"],
+      "candidates": [
+        "present_files",
+        "subagent_roles",
+        "workbook_close",
+        "summarize_artifacts",
+        "workbook_open",
+        "hr_org_ops",
+        "terminal",
+        "workspace_agents"
+      ],
+      "chosen": "workbook_close",
+      "correct": true,
+      "latency_s": 0.59,
+      "raw": "{\"tool\":\"workbook_close\"}"
+    },
+    {
+      "id": "held-sheet-007",
+      "expected": ["sheet_formula_eval", "workbook_read_range"],
+      "candidates": [
+        "workbook_read_range",
+        "ai_tax_filing",
+        "ai_bookkeeping",
+        "special_deduction_calc",
+        "hr_my_payroll",
+        "ai_reimbursement",
+        "edu_payment_summary",
+        "social_insurance_calc"
+      ],
+      "chosen": "workbook_read_range",
+      "correct": true,
+      "latency_s": 0.69,
+      "raw": "{\"tool\":\"workbook_read_range\"}"
+    },
+    {
+      "id": "held-sheet-008",
+      "expected": ["workbook_write_cells"],
+      "candidates": [
+        "workbook_write_cells",
+        "workbook_read_range",
+        "hr_settle_ops",
+        "audio_transcription",
+        "ai_bookkeeping",
+        "hr_lifecycle_ops",
+        "vision_analyze",
+        "hr_gap_ops"
+      ],
+      "chosen": "workbook_write_cells",
+      "correct": true,
+      "latency_s": 0.59,
+      "raw": "{\"tool\":\"workbook_write_cells\"}"
+    },
+    {
+      "id": "held-doc-001",
+      "expected": ["parse_document"],
+      "candidates": [
+        "parse_document",
+        "vision_analyze",
+        "audio_transcription",
+        "generate_chart",
+        "subagent_tools",
+        "tool_pack",
+        "hr_import_ops",
+        "analyze_code"
+      ],
+      "chosen": "parse_document",
+      "correct": true,
+      "latency_s": 0.54,
+      "raw": "{\"tool\":\"parse_document\"}"
+    },
+    {
+      "id": "held-doc-002",
+      "expected": ["parse_document"],
+      "candidates": [
+        "parse_document",
+        "extract_document_assets",
+        "ai_tutor",
+        "ai_bookkeeping",
+        "configure_automation_task",
+        "desktop_browser",
+        "browser_selfcheck",
+        "generate_content"
+      ],
+      "chosen": "parse_document",
+      "correct": true,
+      "latency_s": 0.58,
+      "raw": "{\"tool\":\"parse_document\"}"
+    },
+    {
+      "id": "held-doc-003",
+      "expected": ["notebook_edit"],
+      "candidates": [
+        "workbook_read_range",
+        "notebook_edit",
+        "workbook_write_cells",
+        "read_file",
+        "review_pr",
+        "run_python",
+        "subagent_roles",
+        "search_codebase"
+      ],
+      "chosen": "notebook_edit",
+      "correct": true,
+      "latency_s": 0.65,
+      "raw": "{\"tool\":\"notebook_edit\"}"
+    },
+    {
+      "id": "held-doc-004",
+      "expected": ["parse_document", "vision_analyze"],
+      "candidates": [
+        "extract_document_assets",
+        "vision_analyze",
+        "audio_transcription",
+        "voice_tts",
+        "render_repo_tree",
+        "init_agents_md",
+        "search_codebase",
+        "sheet_formula_eval"
+      ],
+      "chosen": "vision_analyze",
+      "correct": true,
+      "latency_s": 0.6,
+      "raw": "{\"tool\":\"vision_analyze\"}"
+    },
+    {
+      "id": "held-tool-001",
+      "expected": ["tool_pack"],
+      "candidates": [
+        "tool_pack",
+        "present_files",
+        "create_artifact",
+        "invoke_tools_batch",
+        "run_python",
+        "subagent_tools",
+        "init_agents_md",
+        "sheet_formula_validate"
+      ],
+      "chosen": "invoke_tools_batch",
+      "correct": false,
+      "latency_s": 0.65,
+      "raw": "{\"tool\":\"invoke_tools_batch\"}"
+    },
+    {
+      "id": "held-tool-002",
+      "expected": ["get_tool_schema"],
+      "candidates": [
+        "tool_pack",
+        "subagent_tools",
+        "get_tool_schema",
+        "read_project_rule",
+        "review_pr",
+        "list_symbol_definitions",
+        "run_python",
+        "finance_ledger_ops"
+      ],
+      "chosen": "get_tool_schema",
+      "correct": true,
+      "latency_s": 0.59,
+      "raw": "{\"tool\":\"get_tool_schema\"}"
+    },
+    {
+      "id": "held-tool-003",
+      "expected": ["bg_task_status", "read_tool_output"],
+      "candidates": [
+        "bg_command_output",
+        "run_in_background",
+        "run_command_background",
+        "voice_tts",
+        "run_workflow",
+        "subagent_job",
+        "bg_task_status",
+        "get_tool_schema"
+      ],
+      "chosen": "bg_command_output",
+      "correct": false,
+      "latency_s": 0.58,
+      "raw": "{\"tool\":\"bg_command_output\"}"
+    },
+    {
+      "id": "held-tool-004",
+      "expected": ["master_memory"],
+      "candidates": [
+        "master_memory",
+        "hr_my_payroll",
+        "ai_reimbursement",
+        "subagent_roles",
+        "ask_user_question",
+        "edu_my_bills",
+        "ai_bookkeeping",
+        "notebook_edit"
+      ],
+      "chosen": "master_memory",
+      "correct": true,
+      "latency_s": 0.6,
+      "raw": "{\"tool\":\"master_memory\"}"
+    },
+    {
+      "id": "held-tool-005",
+      "expected": ["context_recall", "session_search"],
+      "candidates": [
+        "session_search",
+        "context_recall",
+        "list_publish_tasks",
+        "get_publish_acceptance",
+        "ai_bookkeeping",
+        "configure_automation_task",
+        "get_publish_stats",
+        "present_files"
+      ],
+      "chosen": "session_search",
+      "correct": true,
+      "latency_s": 0.5,
+      "raw": "{\"tool\":\"session_search\"}"
+    },
+    {
+      "id": "held-tool-006",
+      "expected": ["proactive_suggestion"],
+      "candidates": [
+        "proactive_suggestion",
+        "create_automation",
+        "configure_automation_task",
+        "hr_payout_ops",
+        "orchestrate_agents",
+        "index_codebase",
+        "present_files",
+        "subagent_roles"
+      ],
+      "chosen": "proactive_suggestion",
+      "correct": true,
+      "latency_s": 0.6,
+      "raw": "{\"tool\":\"proactive_suggestion\"}"
+    },
+    {
+      "id": "held-adv-001",
+      "expected": ["advisor_consult", "finance_tax_ops"],
+      "candidates": [
+        "advisor_consult",
+        "ai_tax_filing",
+        "hr_my_payroll",
+        "subagent_roles",
+        "social_insurance_calc",
+        "finance_tax_ops",
+        "ai_bookkeeping",
+        "ai_reimbursement"
+      ],
+      "chosen": "ai_tax_filing",
+      "correct": false,
+      "latency_s": 0.68,
+      "raw": "{\"tool\":\"ai_tax_filing\"}"
+    },
+    {
+      "id": "held-adv-002",
+      "expected": ["request_business_form"],
+      "candidates": [
+        "edu_create_refund",
+        "request_business_form",
+        "hr_gap_ops",
+        "ai_bookkeeping",
+        "hr_settle_ops",
+        "ai_tax_filing",
+        "configure_automation_task",
+        "ai_payroll_handoff"
+      ],
+      "chosen": "request_business_form",
+      "correct": true,
+      "latency_s": 0.65,
+      "raw": "{\"tool\":\"request_business_form\"}"
+    },
+    {
+      "id": "held-auto-001",
+      "expected": ["schedule_task", "schedule_wakeup"],
+      "candidates": [
+        "schedule_wakeup",
+        "edu_send_fee_reminder",
+        "edu_send_fee_reminder_batch",
+        "schedule_task",
+        "send_team_message",
+        "edu_list_fee_reminders",
+        "master_memory",
+        "desktop_browser"
+      ],
+      "chosen": "schedule_task",
+      "correct": true,
+      "latency_s": 0.5,
+      "raw": "{\"tool\":\"schedule_task\"}"
+    },
+    {
+      "id": "held-auto-002",
+      "expected": ["list_scheduled_tasks"],
+      "candidates": [
+        "list_scheduled_tasks",
+        "list_publish_tasks",
+        "configure_automation_task",
+        "bg_task_status",
+        "schedule_task",
+        "cancel_scheduled_task",
+        "schedule_wakeup",
+        "subagent_job"
+      ],
+      "chosen": "list_scheduled_tasks",
+      "correct": true,
+      "latency_s": 0.5,
+      "raw": "{\"tool\":\"list_scheduled_tasks\"}"
+    },
+    {
+      "id": "held-auto-003",
+      "expected": ["cancel_scheduled_task"],
+      "candidates": [
+        "schedule_task",
+        "get_publish_stats",
+        "configure_automation_task",
+        "cancel_scheduled_task",
+        "bg_task_status",
+        "list_scheduled_tasks",
+        "agent_ops",
+        "send_team_message"
+      ],
+      "chosen": "cancel_scheduled_task",
+      "correct": true,
+      "latency_s": 0.5,
+      "raw": "{\"tool\":\"cancel_scheduled_task\"}"
+    },
+    {
+      "id": "held-auto-004",
+      "expected": ["schedule_task", "schedule_wakeup"],
+      "candidates": [
+        "schedule_wakeup",
+        "run_command_background",
+        "ai_tutor",
+        "screenshot_url",
+        "configure_automation_task",
+        "generate_chart",
+        "workbook_write_cells",
+        "hr_org_ops"
+      ],
+      "chosen": "schedule_wakeup",
+      "correct": true,
+      "latency_s": 0.53,
+      "raw": "{\"tool\":\"schedule_wakeup\"}"
+    },
+    {
+      "id": "held-auto-005",
+      "expected": ["configure_automation_task", "create_automation"],
+      "candidates": [
+        "schedule_task",
+        "configure_automation_task",
+        "agent_ops",
+        "auto_rebuild_codebase",
+        "tool_pack",
+        "list_scheduled_tasks",
+        "create_automation",
+        "fetch_readable"
+      ],
+      "chosen": "create_automation",
+      "correct": true,
+      "latency_s": 0.53,
+      "raw": "{\"tool\":\"create_automation\"}"
+    },
+    {
+      "id": "held-auto-006",
+      "expected": ["configure_automation_task", "create_automation"],
+      "candidates": [
+        "configure_automation_task",
+        "create_automation",
+        "request_business_form",
+        "edu_create_payment_record",
+        "ai_bookkeeping",
+        "edu_create_refund",
+        "run_python",
+        "workspace_agents"
+      ],
+      "chosen": "run_python",
+      "correct": false,
+      "latency_s": 0.63,
+      "raw": "{\"tool\":\"run_python\"}"
+    },
+    {
+      "id": "held-auto-007",
+      "expected": ["run_workflow", "workflow_trigger"],
+      "candidates": [
+        "workflow_resume",
+        "tool_pack",
+        "workflow_trigger",
+        "workflow_instance_status",
+        "run_workflow",
+        "configure_automation_task",
+        "terminal",
+        "ai_bookkeeping"
+      ],
+      "chosen": "run_workflow",
+      "correct": true,
+      "latency_s": 0.53,
+      "raw": "{\"tool\":\"run_workflow\"}"
+    },
+    {
+      "id": "held-auto-008",
+      "expected": ["run_workflow", "workflow_trigger"],
+      "candidates": [
+        "list_scheduled_tasks",
+        "workflow_trigger",
+        "get_publish_stats",
+        "list_publish_tasks",
+        "get_publish_task",
+        "hr_lifecycle_ops",
+        "get_publish_acceptance",
+        "tool_pack"
+      ],
+      "chosen": "workflow_trigger",
+      "correct": true,
+      "latency_s": 0.47,
+      "raw": "{\"tool\":\"workflow_trigger\"}"
+    },
+    {
+      "id": "held-auto-009",
+      "expected": ["workflow_resume"],
+      "candidates": [
+        "workflow_resume",
+        "run_workflow",
+        "invoke_tools_batch",
+        "workflow_trigger",
+        "read_tool_output",
+        "terminal",
+        "workflow_instance_status",
+        "run_python"
+      ],
+      "chosen": "workflow_resume",
+      "correct": true,
+      "latency_s": 0.54,
+      "raw": "{\"tool\":\"workflow_resume\"}"
+    },
+    {
+      "id": "held-auto-010",
+      "expected": ["workflow_instance_status"],
+      "candidates": [
+        "workflow_instance_status",
+        "workflow_resume",
+        "workflow_trigger",
+        "tool_pack",
+        "subagent_tools",
+        "agent_ops",
+        "terminal",
+        "workspace_agents"
+      ],
+      "chosen": "workflow_instance_status",
+      "correct": true,
+      "latency_s": 0.59,
+      "raw": "{\"tool\":\"workflow_instance_status\"}"
+    },
+    {
+      "id": "held-auto-011",
+      "expected": ["run_in_background", "terminal"],
+      "candidates": [
+        "bg_command_output",
+        "run_in_background",
+        "run_command_background",
+        "run_workflow",
+        "run_python",
+        "send_team_message",
+        "subagent_job",
+        "agent_ops"
+      ],
+      "chosen": "run_in_background",
+      "correct": true,
+      "latency_s": 0.58,
+      "raw": "{\"tool\":\"run_in_background\"}"
+    },
+    {
+      "id": "held-auto-012",
+      "expected": ["bg_task_status"],
+      "candidates": [
+        "bg_task_status",
+        "run_in_background",
+        "bg_command_output",
+        "subagent_job",
+        "run_command_background",
+        "get_publish_task",
+        "run_workflow",
+        "team_task"
+      ],
+      "chosen": "bg_task_status",
+      "correct": true,
+      "latency_s": 0.58,
+      "raw": "{\"tool\":\"bg_task_status\"}"
+    },
+    {
+      "id": "held-auto-013",
+      "expected": ["terminal"],
+      "candidates": [
+        "terminal",
+        "proactive_suggestion",
+        "bg_task_status",
+        "summarize_artifacts",
+        "session_search",
+        "list_scheduled_tasks",
+        "voice_tts",
+        "subagent_job"
+      ],
+      "chosen": "terminal",
+      "correct": true,
+      "latency_s": 0.49,
+      "raw": "{\"tool\":\"terminal\"}"
+    },
+    {
+      "id": "held-auto-014",
+      "expected": ["terminal"],
+      "candidates": [
+        "terminal",
+        "present_files",
+        "hr_my_payroll",
+        "computer_keyboard_hotkey",
+        "special_deduction_calc",
+        "ai_reimbursement",
+        "orchestrate_agents",
+        "edu_create_payment_record"
+      ],
+      "chosen": "computer_keyboard_hotkey",
+      "correct": false,
+      "latency_s": 0.67,
+      "raw": "{\"tool\":\"computer_keyboard_hotkey\"}"
+    },
+    {
+      "id": "held-auto-015",
+      "expected": ["sandbox_session"],
+      "candidates": [
+        "run_command",
+        "sandbox_session",
+        "terminal",
+        "run_python",
+        "run_command_background",
+        "analyze_code",
+        "skill",
+        "workflow_trigger"
+      ],
+      "chosen": "run_command",
+      "correct": false,
+      "latency_s": 0.6,
+      "raw": "{\"tool\":\"run_command\"}"
+    },
+    {
+      "id": "held-auto-016",
+      "expected": ["terminal"],
+      "candidates": [
+        "terminal",
+        "run_command_background",
+        "run_in_background",
+        "bg_command_output",
+        "subagent_job",
+        "ask_user_question",
+        "run_workflow",
+        "workspace_agents"
+      ],
+      "chosen": "run_command_background",
+      "correct": false,
+      "latency_s": 0.64,
+      "raw": "{\"tool\":\"run_command_background\"}"
+    },
+    {
+      "id": "held-auto-017",
+      "expected": ["configure_automation_task", "schedule_task"],
+      "candidates": [
+        "schedule_task",
+        "generate_report",
+        "create_automation",
+        "generate_chart",
+        "finance_ledger_ops",
+        "ai_bookkeeping",
+        "present_files",
+        "image_generation"
+      ],
+      "chosen": "schedule_task",
+      "correct": true,
+      "latency_s": 0.56,
+      "raw": "{\"tool\":\"schedule_task\"}"
+    },
+    {
+      "id": "held-auto-018",
+      "expected": ["cancel_scheduled_task", "schedule_task"],
+      "candidates": [
+        "schedule_wakeup",
+        "edu_send_fee_reminder_batch",
+        "edu_send_fee_reminder",
+        "edu_list_fee_reminders",
+        "create_artifact",
+        "investigate_codebase",
+        "workspace_agents",
+        "master_memory"
+      ],
+      "chosen": "schedule_wakeup",
+      "correct": false,
+      "latency_s": 0.52,
+      "raw": "{\"tool\":\"schedule_wakeup\"}"
+    },
+    {
+      "id": "held-auto-019",
+      "expected": ["list_scheduled_tasks"],
+      "candidates": [
+        "list_scheduled_tasks",
+        "list_publish_tasks",
+        "hr_my_leaves",
+        "get_tool_schema",
+        "hr_lifecycle_ops",
+        "team_task",
+        "schedule_task",
+        "tool_pack"
+      ],
+      "chosen": "team_task",
+      "correct": false,
+      "latency_s": 0.5,
+      "raw": "{\"tool\":\"team_task\"}"
+    },
+    {
+      "id": "held-auto-020",
+      "expected": ["schedule_task", "schedule_wakeup"],
+      "candidates": [
+        "schedule_wakeup",
+        "run_command_background",
+        "hr_gap_ops",
+        "edu_list_fee_reminders",
+        "create_automation",
+        "edu_send_fee_reminder_batch",
+        "edu_send_fee_reminder",
+        "hr_lifecycle_ops"
+      ],
+      "chosen": "create_automation",
+      "correct": false,
+      "latency_s": 0.55,
+      "raw": "{\"tool\":\"create_automation\"}"
+    },
+    {
+      "id": "held-auto-021",
+      "expected": ["configure_automation_task", "create_automation"],
+      "candidates": [
+        "sandbox_session",
+        "configure_automation_task",
+        "create_automation",
+        "ai_bookkeeping",
+        "finance_tax_ops",
+        "ai_tax_filing",
+        "tool_pack",
+        "hr_my_payroll_periods"
+      ],
+      "chosen": "sandbox_session",
+      "correct": false,
+      "latency_s": 0.57,
+      "raw": "{\"tool\":\"sandbox_session\"}"
+    },
+    {
+      "id": "held-auto-022",
+      "expected": ["workflow_instance_status"],
+      "candidates": [
+        "workflow_resume",
+        "session_search",
+        "tool_pack",
+        "review_pr",
+        "run_workflow",
+        "workflow_trigger",
+        "terminal",
+        "get_publish_acceptance"
+      ],
+      "chosen": "run_workflow",
+      "correct": false,
+      "latency_s": 0.57,
+      "raw": "{\"tool\":\"run_workflow\"}"
+    },
+    {
+      "id": "held-auto-023",
+      "expected": ["terminal"],
+      "candidates": [
+        "terminal",
+        "read_project_rule",
+        "list_project_rules",
+        "extract_document_assets",
+        "render_repo_tree",
+        "generate_report",
+        "master_memory",
+        "ai_reimbursement"
+      ],
+      "chosen": "terminal",
+      "correct": true,
+      "latency_s": 0.55,
+      "raw": "{\"tool\":\"terminal\"}"
+    },
+    {
+      "id": "held-auto-024",
+      "expected": ["read_tool_output", "terminal"],
+      "candidates": [
+        "terminal",
+        "bg_command_output",
+        "present_files",
+        "read_tool_output",
+        "subagent_job",
+        "todo_read",
+        "browser_console_messages",
+        "ai_bookkeeping"
+      ],
+      "chosen": "read_tool_output",
+      "correct": true,
+      "latency_s": 0.53,
+      "raw": "{\"tool\":\"read_tool_output\"}"
+    },
+    {
+      "id": "held-auto-025",
+      "expected": ["terminal"],
+      "candidates": [
+        "terminal",
+        "computer_keyboard_press",
+        "desktop_browser",
+        "computer_keyboard_type",
+        "browser_type_text",
+        "list_symbol_definitions",
+        "run_command_background",
+        "image_batch"
+      ],
+      "chosen": "computer_keyboard_type",
+      "correct": false,
+      "latency_s": 0.49,
+      "raw": "{\"tool\":\"computer_keyboard_type\"}"
+    },
+    {
+      "id": "held-auto-026",
+      "expected": ["terminal"],
+      "candidates": [
+        "terminal",
+        "find_import_edges",
+        "auto_rebuild_codebase",
+        "advisor_consult",
+        "sheet_formula_eval",
+        "session_search",
+        "workbook_close",
+        "get_tool_schema"
+      ],
+      "chosen": "terminal",
+      "correct": true,
+      "latency_s": 0.56,
+      "raw": "{\"tool\":\"terminal\"}"
+    },
+    {
+      "id": "held-auto-027",
+      "expected": ["sandbox_session"],
+      "candidates": [
+        "sandbox_session",
+        "run_python",
+        "session_search",
+        "skill",
+        "subagent_tools",
+        "list_scheduled_tasks",
+        "read_team_inbox",
+        "terminal"
+      ],
+      "chosen": "sandbox_session",
+      "correct": true,
+      "latency_s": 0.57,
+      "raw": "{\"tool\":\"sandbox_session\"}"
+    },
+    {
+      "id": "held-auto-028",
+      "expected": ["master_memory", "search_knowledge"],
+      "candidates": [
+        "generate_report",
+        "search_knowledge",
+        "knowledge_lookup",
+        "ai_tutor",
+        "list_symbol_definitions",
+        "hr_payout_ops",
+        "voice_tts",
+        "run_command_background"
+      ],
+      "chosen": "search_knowledge",
+      "correct": true,
+      "latency_s": 0.58,
+      "raw": "{\"tool\":\"search_knowledge\"}"
+    },
+    {
+      "id": "held-team-001",
+      "expected": ["subagent_job", "team_task"],
+      "candidates": [
+        "team_task",
+        "search_knowledge",
+        "ai_bookkeeping",
+        "orchestrate_agents",
+        "workspace_agents",
+        "subagent_roles",
+        "generate_report",
+        "send_to_session"
+      ],
+      "chosen": "orchestrate_agents",
+      "correct": false,
+      "latency_s": 0.6,
+      "raw": "{\"tool\":\"orchestrate_agents\"}"
+    },
+    {
+      "id": "held-team-002",
+      "expected": ["send_team_message"],
+      "candidates": [
+        "send_to_session",
+        "send_team_message",
+        "list_scheduled_tasks",
+        "read_team_inbox",
+        "create_artifact",
+        "context_recall",
+        "ask_user_question",
+        "generate_report"
+      ],
+      "chosen": "send_team_message",
+      "correct": true,
+      "latency_s": 0.54,
+      "raw": "{\"tool\":\"send_team_message\"}"
+    },
+    {
+      "id": "held-team-003",
+      "expected": ["read_team_inbox"],
+      "candidates": [
+        "read_team_inbox",
+        "team_task",
+        "subagent_job",
+        "send_team_message",
+        "get_publish_acceptance",
+        "proactive_suggestion",
+        "subagent_tools",
+        "run_python"
+      ],
+      "chosen": "read_team_inbox",
+      "correct": true,
+      "latency_s": 0.61,
+      "raw": "{\"tool\":\"read_team_inbox\"}"
+    },
+    {
+      "id": "held-team-004",
+      "expected": ["send_team_message", "send_to_session"],
+      "candidates": [
+        "send_to_session",
+        "advisor_consult",
+        "send_team_message",
+        "summarize_artifacts",
+        "create_artifact",
+        "agent_ops",
+        "ask_user_question",
+        "session_search"
+      ],
+      "chosen": "send_to_session",
+      "correct": true,
+      "latency_s": 0.53,
+      "raw": "{\"tool\":\"send_to_session\"}"
+    },
+    {
+      "id": "held-team-005",
+      "expected": ["agent_registry", "workspace_agents"],
+      "candidates": [
+        "subagent_job",
+        "subagent_tools",
+        "list_symbol_definitions",
+        "agent_registry",
+        "list_publish_accounts",
+        "workspace_agents",
+        "orchestrate_agents",
+        "subagent_roles"
+      ],
+      "chosen": "subagent_tools",
+      "correct": false,
+      "latency_s": 0.59,
+      "raw": "{\"tool\":\"subagent_tools\"}"
+    },
+    {
+      "id": "held-team-006",
+      "expected": ["agent_registry", "workspace_agents"],
+      "candidates": [
+        "agent_registry",
+        "list_scheduled_tasks",
+        "subagent_tools",
+        "list_publish_accounts",
+        "list_symbol_definitions",
+        "list_publish_tasks",
+        "list_files",
+        "workspace_agents"
+      ],
+      "chosen": "agent_registry",
+      "correct": true,
+      "latency_s": 0.53,
+      "raw": "{\"tool\":\"agent_registry\"}"
+    },
+    {
+      "id": "held-team-007",
+      "expected": ["agent_ops"],
+      "candidates": [
+        "agent_ops",
+        "subagent_roles",
+        "edu_create_payment_record",
+        "hr_import_ops",
+        "hr_settle_ops",
+        "hr_payout_ops",
+        "workspace_agents",
+        "hr_org_ops"
+      ],
+      "chosen": "agent_ops",
+      "correct": true,
+      "latency_s": 0.56,
+      "raw": "{\"tool\":\"agent_ops\"}"
+    },
+    {
+      "id": "held-team-008",
+      "expected": ["orchestrate_agents", "subagent_job"],
+      "candidates": [
+        "search_knowledge",
+        "orchestrate_agents",
+        "ai_reimbursement",
+        "subagent_job",
+        "special_deduction_calc",
+        "invoke_tools_batch",
+        "ask_user_question",
+        "read_team_inbox"
+      ],
+      "chosen": "orchestrate_agents",
+      "correct": true,
+      "latency_s": 0.67,
+      "raw": "{\"tool\":\"orchestrate_agents\"}"
+    },
+    {
+      "id": "held-team-009",
+      "expected": ["subagent_tools"],
+      "candidates": [
+        "subagent_tools",
+        "review_pr",
+        "orchestrate_agents",
+        "subagent_job",
+        "get_tool_schema",
+        "analyze_code",
+        "subagent_roles",
+        "agent_registry"
+      ],
+      "chosen": "subagent_tools",
+      "correct": true,
+      "latency_s": 0.59,
+      "raw": "{\"tool\":\"subagent_tools\"}"
+    },
+    {
+      "id": "held-team-010",
+      "expected": ["orchestrate_agents", "subagent_job"],
+      "candidates": [
+        "orchestrate_agents",
+        "sheet_formula_eval",
+        "send_team_message",
+        "agent_ops",
+        "invoke_tools_batch",
+        "image_batch",
+        "run_python",
+        "list_symbol_definitions"
+      ],
+      "chosen": "orchestrate_agents",
+      "correct": true,
+      "latency_s": 0.66,
+      "raw": "{\"tool\":\"orchestrate_agents\"}"
+    },
+    {
+      "id": "held-team-011",
+      "expected": ["read_team_inbox", "session_search"],
+      "candidates": [
+        "team_task",
+        "workbook_read_range",
+        "read_team_inbox",
+        "master_memory",
+        "send_team_message",
+        "ai_tax_filing",
+        "orchestrate_agents",
+        "subagent_tools"
+      ],
+      "chosen": "team_task",
+      "correct": false,
+      "latency_s": 0.63,
+      "raw": "{\"tool\":\"team_task\"}"
+    },
+    {
+      "id": "held-team-012",
+      "expected": ["team_task"],
+      "candidates": [
+        "team_task",
+        "todo_write",
+        "send_team_message",
+        "create_artifact",
+        "master_memory",
+        "configure_automation_task",
+        "invoke_tools_batch",
+        "run_in_background"
+      ],
+      "chosen": "team_task",
+      "correct": true,
+      "latency_s": 0.58,
+      "raw": "{\"tool\":\"team_task\"}"
+    },
+    {
+      "id": "held-team-013",
+      "expected": ["agent_ops", "send_to_session"],
+      "candidates": [
+        "send_team_message",
+        "agent_ops",
+        "team_task",
+        "social_insurance_calc",
+        "workflow_trigger",
+        "orchestrate_agents",
+        "read_team_inbox",
+        "workflow_resume"
+      ],
+      "chosen": "send_team_message",
+      "correct": false,
+      "latency_s": 0.62,
+      "raw": "{\"tool\":\"send_team_message\"}"
+    },
+    {
+      "id": "held-team-014",
+      "expected": ["agent_ops"],
+      "candidates": [
+        "agent_ops",
+        "workspace_agents",
+        "send_team_message",
+        "orchestrate_agents",
+        "ai_bookkeeping",
+        "run_python",
+        "subagent_tools",
+        "subagent_roles"
+      ],
+      "chosen": "agent_ops",
+      "correct": true,
+      "latency_s": 0.64,
+      "raw": "{\"tool\":\"agent_ops\"}"
+    },
+    {
+      "id": "held-team-015",
+      "expected": ["agent_ops", "bg_task_status"],
+      "candidates": [
+        "get_publish_stats",
+        "read_file",
+        "review_pr",
+        "list_publish_tasks",
+        "find_import_edges",
+        "edu_my_bills",
+        "list_symbol_definitions",
+        "run_python"
+      ],
+      "chosen": "list_publish_tasks",
+      "correct": false,
+      "latency_s": 0.55,
+      "raw": "{\"tool\":\"list_publish_tasks\"}"
+    },
+    {
+      "id": "held-team-016",
+      "expected": ["subagent_job"],
+      "candidates": [
+        "generate_report",
+        "send_team_message",
+        "create_artifact",
+        "resolve_conflict",
+        "orchestrate_agents",
+        "subagent_tools",
+        "agent_ops",
+        "ai_bookkeeping"
+      ],
+      "chosen": "subagent_tools",
+      "correct": false,
+      "latency_s": 0.59,
+      "raw": "{\"tool\":\"subagent_tools\"}"
+    },
+    {
+      "id": "held-team-017",
+      "expected": ["bg_task_status", "subagent_job"],
+      "candidates": [
+        "orchestrate_agents",
+        "subagent_job",
+        "agent_ops",
+        "todo_read",
+        "team_task",
+        "get_publish_task",
+        "read_team_inbox",
+        "bg_task_status"
+      ],
+      "chosen": "subagent_job",
+      "correct": true,
+      "latency_s": 0.54,
+      "raw": "{\"tool\":\"subagent_job\"}"
+    },
+    {
+      "id": "held-team-018",
+      "expected": ["team_task"],
+      "candidates": [
+        "team_task",
+        "subagent_job",
+        "todo_read",
+        "list_scheduled_tasks",
+        "read_team_inbox",
+        "list_publish_tasks",
+        "bg_task_status",
+        "computer_clipboard_get"
+      ],
+      "chosen": "team_task",
+      "correct": true,
+      "latency_s": 0.5,
+      "raw": "{\"tool\":\"team_task\"}"
+    },
+    {
+      "id": "held-team-019",
+      "expected": ["send_team_message"],
+      "candidates": [
+        "run_workflow",
+        "send_team_message",
+        "edu_send_fee_reminder_batch",
+        "subagent_roles",
+        "edu_send_fee_reminder",
+        "run_in_background",
+        "hr_payout_ops",
+        "tool_pack"
+      ],
+      "chosen": "send_team_message",
+      "correct": true,
+      "latency_s": 0.61,
+      "raw": "{\"tool\":\"send_team_message\"}"
+    },
+    {
+      "id": "held-team-020",
+      "expected": ["master_memory"],
+      "candidates": [
+        "master_memory",
+        "investigate_codebase",
+        "send_team_message",
+        "team_task",
+        "read_team_inbox",
+        "context_recall",
+        "ai_bookkeeping",
+        "list_scheduled_tasks"
+      ],
+      "chosen": "master_memory",
+      "correct": true,
+      "latency_s": 0.53,
+      "raw": "{\"tool\":\"master_memory\"}"
+    },
+    {
+      "id": "held-media-101",
+      "expected": ["image_generation"],
+      "candidates": [
+        "image_generation",
+        "generate_report",
+        "generate_content",
+        "generate_chart",
+        "music_generation",
+        "video_generation",
+        "ai_bookkeeping",
+        "finance_ledger_ops"
+      ],
+      "chosen": "image_generation",
+      "correct": true,
+      "latency_s": 0.53,
+      "raw": "{\"tool\":\"image_generation\"}"
+    },
+    {
+      "id": "held-media-102",
+      "expected": ["image_edit"],
+      "candidates": [
+        "vision_analyze",
+        "image_generation",
+        "image_search",
+        "image_edit",
+        "workbook_write_cells",
+        "audio_transcription",
+        "read_image",
+        "ai_bookkeeping"
+      ],
+      "chosen": "image_edit",
+      "correct": true,
+      "latency_s": 0.56,
+      "raw": "{\"tool\":\"image_edit\"}"
+    },
+    {
+      "id": "held-media-103",
+      "expected": ["image_batch"],
+      "candidates": [
+        "invoke_tools_batch",
+        "image_batch",
+        "context_recall",
+        "vision_analyze",
+        "image_search",
+        "image_generation",
+        "apply_patch_set",
+        "run_command_background"
+      ],
+      "chosen": "invoke_tools_batch",
+      "correct": false,
+      "latency_s": 0.53,
+      "raw": "{\"tool\":\"invoke_tools_batch\"}"
+    },
+    {
+      "id": "held-media-104",
+      "expected": ["video_generation"],
+      "candidates": [
+        "video_generation",
+        "video_edit",
+        "subtitle_add",
+        "generate_content",
+        "image_generation",
+        "run_python",
+        "tool_pack",
+        "generate_report"
+      ],
+      "chosen": "video_generation",
+      "correct": true,
+      "latency_s": 0.57,
+      "raw": "{\"tool\":\"video_generation\"}"
+    },
+    {
+      "id": "held-media-105",
+      "expected": ["video_edit"],
+      "candidates": [
+        "image_batch",
+        "video_generation",
+        "video_edit",
+        "subtitle_add",
+        "tool_pack",
+        "subagent_tools",
+        "workspace_agents",
+        "audio_transcription"
+      ],
+      "chosen": "video_edit",
+      "correct": true,
+      "latency_s": 0.56,
+      "raw": "{\"tool\":\"video_edit\"}"
+    },
+    {
+      "id": "held-media-106",
+      "expected": ["music_generation"],
+      "candidates": [
+        "audio_transcription",
+        "music_generation",
+        "subagent_tools",
+        "voice_tts",
+        "search_knowledge",
+        "analyze_code",
+        "video_generation",
+        "tool_pack"
+      ],
+      "chosen": "music_generation",
+      "correct": true,
+      "latency_s": 0.56,
+      "raw": "{\"tool\":\"music_generation\"}"
+    },
+    {
+      "id": "held-media-107",
+      "expected": ["subtitle_add"],
+      "candidates": [
+        "subtitle_add",
+        "video_edit",
+        "audio_transcription",
+        "video_generation",
+        "voice_tts",
+        "subagent_roles",
+        "vision_analyze",
+        "generate_chart"
+      ],
+      "chosen": "subtitle_add",
+      "correct": true,
+      "latency_s": 0.5,
+      "raw": "{\"tool\":\"subtitle_add\"}"
+    },
+    {
+      "id": "held-media-108",
+      "expected": ["vision_analyze"],
+      "candidates": [
+        "vision_analyze",
+        "read_image",
+        "image_search",
+        "subagent_tools",
+        "computer_clipboard_get",
+        "image_generation",
+        "tool_pack",
+        "image_edit"
+      ],
+      "chosen": "vision_analyze",
+      "correct": true,
+      "latency_s": 0.52,
+      "raw": "{\"tool\":\"vision_analyze\"}"
+    },
+    {
+      "id": "held-media-109",
+      "expected": ["browser_screenshot", "screenshot_url"],
+      "candidates": [
+        "browser_screenshot",
+        "screenshot_url",
+        "browser_navigate",
+        "browser_selfcheck_screenshot",
+        "browser_selfcheck",
+        "vision_analyze",
+        "fetch_readable",
+        "browser_console_messages"
+      ],
+      "chosen": "browser_screenshot",
+      "correct": true,
+      "latency_s": 0.46,
+      "raw": "{\"tool\":\"browser_screenshot\"}"
+    },
+    {
+      "id": "held-media-110",
+      "expected": ["read_image", "vision_analyze"],
+      "candidates": [
+        "vision_analyze",
+        "image_generation",
+        "image_search",
+        "image_batch",
+        "read_image",
+        "image_edit",
+        "subagent_tools",
+        "create_publish_draft"
+      ],
+      "chosen": "vision_analyze",
+      "correct": true,
+      "latency_s": 0.52,
+      "raw": "{\"tool\":\"vision_analyze\"}"
+    },
+    {
+      "id": "held-browser-101",
+      "expected": ["browser_navigate", "fetch_url"],
+      "candidates": [
+        "map_site",
+        "fetch_url",
+        "computer_clipboard_get",
+        "browser_navigate",
+        "desktop_browser",
+        "browser_selfcheck_screenshot",
+        "screenshot_url",
+        "read_file"
+      ],
+      "chosen": "browser_navigate",
+      "correct": true,
+      "latency_s": 0.46,
+      "raw": "{\"tool\":\"browser_navigate\"}"
+    },
+    {
+      "id": "held-browser-102",
+      "expected": ["browser_click_element"],
+      "candidates": [
+        "browser_click_element",
+        "browser_selfcheck",
+        "desktop_browser",
+        "browser_scroll",
+        "browser_hover",
+        "crawl_site",
+        "browser_extract_dom",
+        "map_site"
+      ],
+      "chosen": "browser_click_element",
+      "correct": true,
+      "latency_s": 0.42,
+      "raw": "{\"tool\":\"browser_click_element\"}"
+    },
+    {
+      "id": "held-browser-103",
+      "expected": ["browser_hover"],
+      "candidates": [
+        "computer_mouse_move",
+        "computer_mouse_scroll",
+        "computer_mouse_click",
+        "computer_keyboard_press",
+        "computer_keyboard_hotkey",
+        "computer_keyboard_type",
+        "browser_hover",
+        "workspace_agents"
+      ],
+      "chosen": "browser_hover",
+      "correct": true,
+      "latency_s": 0.3,
+      "raw": "{\"tool\":\"browser_hover\"}"
+    },
+    {
+      "id": "held-browser-104",
+      "expected": ["browser_extract_dom"],
+      "candidates": [
+        "browser_extract_dom",
+        "workbook_write_cells",
+        "fetch_url",
+        "sheet_formula_eval",
+        "extract_web",
+        "tool_pack",
+        "crawl_site",
+        "screenshot_url"
+      ],
+      "chosen": "browser_extract_dom",
+      "correct": true,
+      "latency_s": 0.57,
+      "raw": "{\"tool\":\"browser_extract_dom\"}"
+    },
+    {
+      "id": "held-browser-105",
+      "expected": ["browser_console_messages"],
+      "candidates": [
+        "browser_console_messages",
+        "browser_selfcheck",
+        "get_publish_acceptance",
+        "browser_selfcheck_screenshot",
+        "get_diagnostics",
+        "edu_list_arrears",
+        "tool_pack",
+        "desktop_browser"
+      ],
+      "chosen": "browser_console_messages",
+      "correct": true,
+      "latency_s": 0.54,
+      "raw": "{\"tool\":\"browser_console_messages\"}"
+    },
+    {
+      "id": "held-browser-106",
+      "expected": ["browser_network_requests"],
+      "candidates": [
+        "browser_network_requests",
+        "browser_selfcheck_screenshot",
+        "fetch_readable",
+        "review_pr",
+        "read_file",
+        "list_publish_tasks",
+        "browser_extract_dom",
+        "hr_org_ops"
+      ],
+      "chosen": "browser_network_requests",
+      "correct": true,
+      "latency_s": 0.54,
+      "raw": "{\"tool\":\"browser_network_requests\"}"
+    },
+    {
+      "id": "held-browser-107",
+      "expected": ["browser_close_tab"],
+      "candidates": [
+        "browser_close_tab",
+        "browser_switch_tab",
+        "browser_screenshot",
+        "computer_keyboard_press",
+        "desktop_browser",
+        "git_operations",
+        "fetch_url",
+        "search_knowledge"
+      ],
+      "chosen": "browser_close_tab",
+      "correct": true,
+      "latency_s": 0.4,
+      "raw": "{\"tool\":\"browser_close_tab\"}"
+    },
+    {
+      "id": "held-browser-108",
+      "expected": ["browser_selfcheck"],
+      "candidates": [
+        "browser_selfcheck",
+        "browser_selfcheck_screenshot",
+        "browser_console_messages",
+        "list_publish_accounts",
+        "browser_get_attribute",
+        "precheck_content",
+        "desktop_browser",
+        "browser_network_requests"
+      ],
+      "chosen": "browser_selfcheck",
+      "correct": true,
+      "latency_s": 0.48,
+      "raw": "{\"tool\":\"browser_selfcheck\"}"
+    },
+    {
+      "id": "held-browser-109",
+      "expected": ["browser_screenshot", "browser_selfcheck_screenshot"],
+      "candidates": [
+        "browser_selfcheck_screenshot",
+        "browser_selfcheck",
+        "browser_close_tab",
+        "browser_screenshot",
+        "desktop_browser",
+        "browser_console_messages",
+        "browser_hover",
+        "browser_get_attribute"
+      ],
+      "chosen": "browser_selfcheck_screenshot",
+      "correct": true,
+      "latency_s": 0.43,
+      "raw": "{\"tool\":\"browser_selfcheck_screenshot\"}"
+    },
+    {
+      "id": "held-browser-110",
+      "expected": ["browser_scroll"],
+      "candidates": [
+        "browser_select_option",
+        "browser_scroll",
+        "browser_hover",
+        "db_query",
+        "desktop_browser",
+        "screenshot_url",
+        "browser_selfcheck_screenshot",
+        "browser_extract_dom"
+      ],
+      "chosen": "browser_scroll",
+      "correct": true,
+      "latency_s": 0.36,
+      "raw": "{\"tool\":\"browser_scroll\"}"
+    },
+    {
+      "id": "held-desktop-101",
+      "expected": ["computer_keyboard_hotkey"],
+      "candidates": [
+        "todo_write",
+        "workbook_open",
+        "workbook_close",
+        "subagent_roles",
+        "computer_keyboard_hotkey",
+        "search_knowledge",
+        "render_repo_tree",
+        "create_artifact"
+      ],
+      "chosen": "computer_keyboard_hotkey",
+      "correct": true,
+      "latency_s": 0.5,
+      "raw": "{\"tool\":\"computer_keyboard_hotkey\"}"
+    },
+    {
+      "id": "held-desktop-102",
+      "expected": ["computer_keyboard_type"],
+      "candidates": [
+        "computer_keyboard_type",
+        "browser_type_text",
+        "desktop_browser",
+        "computer_mouse_scroll",
+        "image_batch",
+        "computer_clipboard_set",
+        "subtitle_add",
+        "video_edit"
+      ],
+      "chosen": "computer_keyboard_type",
+      "correct": true,
+      "latency_s": 0.34,
+      "raw": "{\"tool\":\"computer_keyboard_type\"}"
+    },
+    {
+      "id": "held-desktop-103",
+      "expected": ["computer_mouse_move"],
+      "candidates": [
+        "computer_mouse_move",
+        "computer_screenshot_screen",
+        "computer_mouse_click",
+        "computer_mouse_scroll",
+        "computer_keyboard_hotkey",
+        "computer_keyboard_press",
+        "computer_keyboard_type",
+        "browser_hover"
+      ],
+      "chosen": "computer_mouse_move",
+      "correct": true,
+      "latency_s": 0.3,
+      "raw": "{\"tool\":\"computer_mouse_move\"}"
+    },
+    {
+      "id": "held-desktop-104",
+      "expected": ["computer_mouse_click"],
+      "candidates": [
+        "computer_mouse_click",
+        "desktop_browser",
+        "computer_mouse_scroll",
+        "computer_active_window",
+        "computer_keyboard_type",
+        "computer_clipboard_set",
+        "computer_mouse_move",
+        "computer_screenshot_screen"
+      ],
+      "chosen": "computer_mouse_click",
+      "correct": true,
+      "latency_s": 0.3,
+      "raw": "{\"tool\":\"computer_mouse_click\"}"
+    },
+    {
+      "id": "held-code-101",
+      "expected": ["apply_patch_set", "file_edit"],
+      "candidates": [
+        "apply_patch_set",
+        "run_python",
+        "generate_test",
+        "analyze_code",
+        "index_codebase",
+        "search_codebase",
+        "auto_rebuild_codebase",
+        "review_pr"
+      ],
+      "chosen": "apply_patch_set",
+      "correct": true,
+      "latency_s": 0.53,
+      "raw": "{\"tool\":\"apply_patch_set\"}"
+    },
+    {
+      "id": "held-code-102",
+      "expected": ["resolve_conflict"],
+      "candidates": [
+        "resolve_conflict",
+        "review_pr",
+        "read_file",
+        "orchestrate_agents",
+        "write_file",
+        "hr_lifecycle_ops",
+        "hr_gap_ops",
+        "git_operations"
+      ],
+      "chosen": "resolve_conflict",
+      "correct": true,
+      "latency_s": 0.53,
+      "raw": "{\"tool\":\"resolve_conflict\"}"
+    },
+    {
+      "id": "held-code-103",
+      "expected": ["git_operations"],
+      "candidates": [
+        "git_operations",
+        "workbook_write_cells",
+        "write_file",
+        "computer_mouse_move",
+        "hr_gap_ops",
+        "subagent_roles",
+        "desktop_browser",
+        "review_pr"
+      ],
+      "chosen": "git_operations",
+      "correct": true,
+      "latency_s": 0.51,
+      "raw": "{\"tool\":\"git_operations\"}"
+    },
+    {
+      "id": "held-code-104",
+      "expected": ["git_operations"],
+      "candidates": [
+        "git_operations",
+        "list_symbol_definitions",
+        "list_publish_accounts",
+        "agent_registry",
+        "team_task",
+        "list_publish_tasks",
+        "workspace_agents",
+        "hr_gap_ops"
+      ],
+      "chosen": "git_operations",
+      "correct": true,
+      "latency_s": 0.55,
+      "raw": "{\"tool\":\"git_operations\"}"
+    },
+    {
+      "id": "held-hr-101",
+      "expected": ["hr_payroll_calc"],
+      "candidates": [
+        "hr_my_payroll",
+        "social_insurance_calc",
+        "hr_insurance_readiness",
+        "hr_my_leaves",
+        "ai_payroll_handoff",
+        "edu_my_bills",
+        "hr_payroll_calc",
+        "ai_bookkeeping"
+      ],
+      "chosen": "hr_my_payroll",
+      "correct": false,
+      "latency_s": 0.75,
+      "raw": "{\"tool\":\"hr_my_payroll\"}"
+    },
+    {
+      "id": "held-hr-102",
+      "expected": ["hr_my_payroll", "hr_my_payroll_periods"],
+      "candidates": [
+        "hr_my_payroll",
+        "hr_insurance_readiness",
+        "hr_my_payroll_periods",
+        "todo_read",
+        "hr_gap_ops",
+        "get_tool_schema",
+        "read_tool_output",
+        "edu_my_bills"
+      ],
+      "chosen": "hr_my_payroll_periods",
+      "correct": true,
+      "latency_s": 0.58,
+      "raw": "{\"tool\":\"hr_my_payroll_periods\"}"
+    },
+    {
+      "id": "held-hr-103",
+      "expected": ["hr_my_payroll", "hr_my_payroll_periods"],
+      "candidates": [
+        "hr_my_payroll",
+        "ai_payroll_handoff",
+        "workbook_read_range",
+        "hr_payroll_calc",
+        "hr_my_payroll_periods",
+        "todo_read",
+        "ai_bookkeeping",
+        "hr_gap_ops"
+      ],
+      "chosen": "hr_my_payroll_periods",
+      "correct": true,
+      "latency_s": 0.62,
+      "raw": "{\"tool\":\"hr_my_payroll_periods\"}"
+    },
+    {
+      "id": "held-hr-104",
+      "expected": ["hr_import_ops", "hr_lifecycle_ops"],
+      "candidates": [
+        "hr_my_payroll",
+        "hr_gap_ops",
+        "hr_my_attendance",
+        "orchestrate_agents",
+        "hr_lifecycle_ops",
+        "hr_org_ops",
+        "find_import_edges",
+        "hr_payroll_calc"
+      ],
+      "chosen": "hr_lifecycle_ops",
+      "correct": true,
+      "latency_s": 0.61,
+      "raw": "{\"tool\":\"hr_lifecycle_ops\"}"
+    },
+    {
+      "id": "held-hr-105",
+      "expected": ["hr_insurance_readiness", "social_insurance_calc"],
+      "candidates": [
+        "hr_insurance_readiness",
+        "social_insurance_calc",
+        "hr_my_payroll",
+        "ai_bookkeeping",
+        "ai_tax_filing",
+        "hr_payroll_calc",
+        "edu_create_payment_record",
+        "edu_list_fee_reminders"
+      ],
+      "chosen": "hr_payroll_calc",
+      "correct": false,
+      "latency_s": 0.69,
+      "raw": "{\"tool\":\"hr_payroll_calc\"}"
+    },
+    {
+      "id": "held-edu-101",
+      "expected": ["edu_list_arrears", "edu_list_students"],
+      "candidates": [
+        "edu_list_tuition_fees",
+        "edu_list_arrears",
+        "edu_my_bills",
+        "edu_list_fee_reminders",
+        "edu_list_payment_records",
+        "edu_list_students",
+        "edu_list_refunds",
+        "edu_create_payment_record"
+      ],
+      "chosen": "edu_list_arrears",
+      "correct": true,
+      "latency_s": 0.5,
+      "raw": "{\"tool\":\"edu_list_arrears\"}"
+    },
+    {
+      "id": "held-edu-102",
+      "expected": ["edu_list_arrears", "edu_list_students"],
+      "candidates": [
+        "edu_my_bills",
+        "edu_list_arrears",
+        "edu_send_fee_reminder_batch",
+        "edu_list_students",
+        "edu_payment_summary",
+        "edu_list_fee_reminders",
+        "edu_create_refund",
+        "edu_send_fee_reminder"
+      ],
+      "chosen": "edu_list_arrears",
+      "correct": true,
+      "latency_s": 0.54,
+      "raw": "{\"tool\":\"edu_list_arrears\"}"
+    },
+    {
+      "id": "held-edu-103",
+      "expected": ["edu_send_fee_reminder", "edu_send_fee_reminder_batch"],
+      "candidates": [
+        "edu_send_fee_reminder",
+        "edu_send_fee_reminder_batch",
+        "edu_list_fee_reminders",
+        "edu_list_arrears",
+        "edu_my_bills",
+        "edu_create_payment_record",
+        "edu_create_refund",
+        "edu_payment_summary"
+      ],
+      "chosen": "edu_send_fee_reminder",
+      "correct": true,
+      "latency_s": 0.56,
+      "raw": "{\"tool\":\"edu_send_fee_reminder\"}"
+    },
+    {
+      "id": "held-edu-104",
+      "expected": ["edu_list_tuition_fees", "edu_payment_summary"],
+      "candidates": [
+        "edu_payment_summary",
+        "edu_list_students",
+        "edu_create_payment_record",
+        "edu_list_payment_records",
+        "edu_create_refund",
+        "edu_list_tuition_fees",
+        "edu_list_fee_reminders",
+        "social_insurance_calc"
+      ],
+      "chosen": "edu_payment_summary",
+      "correct": true,
+      "latency_s": 0.52,
+      "raw": "{\"tool\":\"edu_payment_summary\"}"
+    },
+    {
+      "id": "held-desktop-105",
+      "expected": ["computer_screenshot_screen"],
+      "candidates": [
+        "computer_screenshot_screen",
+        "vision_analyze",
+        "image_generation",
+        "screenshot_url",
+        "image_search",
+        "browser_selfcheck",
+        "browser_selfcheck_screenshot",
+        "read_image"
+      ],
+      "chosen": "computer_screenshot_screen",
+      "correct": true,
+      "latency_s": 0.54,
+      "raw": "{\"tool\":\"computer_screenshot_screen\"}"
+    },
+    {
+      "id": "held-desktop-106",
+      "expected": ["computer_clipboard_get"],
+      "candidates": [
+        "computer_clipboard_get",
+        "computer_clipboard_set",
+        "voice_tts",
+        "computer_mouse_scroll",
+        "extract_document_assets",
+        "vision_analyze",
+        "create_publish_draft",
+        "update_publish_draft"
+      ],
+      "chosen": "computer_clipboard_get",
+      "correct": true,
+      "latency_s": 0.48,
+      "raw": "{\"tool\":\"computer_clipboard_get\"}"
+    },
+    {
+      "id": "held-code-105",
+      "expected": ["analyze_code"],
+      "candidates": [
+        "analyze_code",
+        "get_publish_acceptance",
+        "search_codebase",
+        "read_file",
+        "vision_analyze",
+        "ai_tutor",
+        "run_python",
+        "search_knowledge"
+      ],
+      "chosen": "analyze_code",
+      "correct": true,
+      "latency_s": 0.51,
+      "raw": "{\"tool\":\"analyze_code\"}"
+    },
+    {
+      "id": "held-hr-106",
+      "expected": ["hr_payroll_calc", "hr_settle_ops"],
+      "candidates": [
+        "hr_my_payroll",
+        "ai_payroll_handoff",
+        "hr_payroll_calc",
+        "ai_bookkeeping",
+        "hr_settle_ops",
+        "extract_document_assets",
+        "hr_gap_ops",
+        "special_deduction_calc"
+      ],
+      "chosen": "hr_my_payroll",
+      "correct": false,
+      "latency_s": 0.67,
+      "raw": "{\"tool\":\"hr_my_payroll\"}"
+    },
+    {
+      "id": "held-edu-105",
+      "expected": ["edu_create_payment_record"],
+      "candidates": [
+        "edu_list_payment_records",
+        "edu_my_bills",
+        "edu_list_fee_reminders",
+        "edu_list_refunds",
+        "edu_list_arrears",
+        "edu_create_payment_record",
+        "edu_create_refund",
+        "edu_send_fee_reminder_batch"
+      ],
+      "chosen": "edu_create_payment_record",
+      "correct": true,
+      "latency_s": 0.49,
+      "raw": "{\"tool\":\"edu_create_payment_record\"}"
+    }
+  ]
+}

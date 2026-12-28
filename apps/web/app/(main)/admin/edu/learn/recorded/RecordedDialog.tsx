@@ -1,0 +1,157 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+import * as React from 'react'
+import { useTranslations } from 'next-intl'
+import {
+  Input,
+  Label,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  Select,
+  SelectTrigger,
+  SelectContent,
+  SelectItem,
+  SelectValue,
+} from '@ihui/ui-react'
+import { ImageUpload } from '@/components/form/ImageUpload'
+import { LazyRichTextEditor } from '@/components/editor/LazyRichTextEditor'
+import { selectClass } from '@/lib/edu'
+import { TEXT_FIELDS } from './helpers'
+import type { CForm, Video } from './types'
+import { FormDialogFooter } from '@/components/common/form-dialog-footer'
+
+interface Props {
+  open: boolean
+  editing: Video | null
+  form: CForm
+  setForm: React.Dispatch<React.SetStateAction<CForm>>
+  err: string | null
+  savePending: boolean
+  onSubmit: (e: React.FormEvent) => void
+  onClose: () => void
+}
+
+export function RecordedDialog({
+  open,
+  editing,
+  form,
+  setForm,
+  err,
+  savePending,
+  onSubmit,
+  onClose,
+}: Props) {
+  const t = useTranslations('admin.edu.learn.recorded')
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(o) => {
+        if (!o) onClose()
+      }}
+    >
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <form onSubmit={onSubmit} className="space-y-4">
+          <DialogHeader>
+            <DialogTitle>{editing ? t('editTitle') : t('createTitle')}</DialogTitle>
+          </DialogHeader>
+          {err && <div className="form-error">{err}</div>}
+          <div className="grid grid-cols-2 gap-3">
+            {TEXT_FIELDS.map((f) => (
+              <div key={f.key} className="space-y-2">
+                <Label htmlFor={`v-${f.key}`}>{t(f.label)}</Label>
+                <Input
+                  id={`v-${f.key}`}
+                  maxLength={f.maxLength}
+                  value={form[f.key]}
+                  onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
+                />
+              </div>
+            ))}
+          </div>
+          <div className="grid grid-cols-2 min-[640px]:grid-cols-3 gap-3">
+            <div className="space-y-2">
+              <Label htmlFor="v-pay">{t('fieldPay')}</Label>
+              <Select value={form.isPay} onValueChange={(v) => setForm({ ...form, isPay: v })}>
+                <SelectTrigger id="v-pay" className={selectClass}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="0">{t('payFree')}</SelectItem>
+                  <SelectItem value="1">{t('payPaid')}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="v-status">{t('fieldStatus')}</Label>
+              <Select value={form.status} onValueChange={(v) => setForm({ ...form, status: v })}>
+                <SelectTrigger id="v-status" className={selectClass}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="0">{t('level.0')}</SelectItem>
+                  <SelectItem value="1">{t('level.1')}</SelectItem>
+                  <SelectItem value="2">{t('level.2')}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="v-audit">{t('fieldAudit')}</Label>
+              <Select
+                value={form.auditStatus}
+                onValueChange={(v) => setForm({ ...form, auditStatus: v })}
+              >
+                <SelectTrigger id="v-audit" className={selectClass}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="0">{t('audit.0')}</SelectItem>
+                  <SelectItem value="1">{t('audit.1')}</SelectItem>
+                  <SelectItem value="2">{t('audit.2')}</SelectItem>
+                  <SelectItem value="3">{t('audit.3')}</SelectItem>
+                  <SelectItem value="4">{t('audit.4')}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label>{t('fieldCover')}</Label>
+            <ImageUpload
+              value={form.binding}
+              onChange={(v) => setForm({ ...form, binding: v as string })}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>{t('fieldContent')}</Label>
+            <LazyRichTextEditor
+              ariaLabel={t('fieldContent')}
+              value={form.content}
+              onChange={(html) => setForm({ ...form, content: html })}
+              placeholder={t('contentPlaceholder')}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>{t('fieldRemark')}</Label>
+            <LazyRichTextEditor
+              ariaLabel={t('fieldRemark')}
+              value={form.remark}
+              onChange={(html) => setForm({ ...form, remark: html })}
+              placeholder={t('remarkPlaceholder')}
+            />
+          </div>
+          <FormDialogFooter
+            pending={savePending}
+            onCancel={onClose}
+            cancelLabel={t('cancel')}
+            submitLabel={t('save')}
+          />
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}

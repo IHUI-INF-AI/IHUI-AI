@@ -1,0 +1,273 @@
+{
+  "model": "glm-5.4",
+  "passed": 2,
+  "total": 3,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-045",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "file_search",
+        "list_files",
+        "read_file",
+        "read_file",
+        "file_search",
+        "run_command",
+        "read_file",
+        "run_command"
+      ],
+      "succeeded": [
+        "file_search",
+        "list_files",
+        "read_file",
+        "read_file",
+        "file_search",
+        "run_command",
+        "read_file",
+        "run_command"
+      ],
+      "called_by_round": [
+        [
+          "file_search",
+          "list_files"
+        ],
+        [
+          "read_file",
+          "read_file"
+        ],
+        [
+          "file_search",
+          "run_command"
+        ],
+        [
+          "read_file",
+          "run_command"
+        ]
+      ],
+      "missing": [],
+      "violated": [
+        "run_command"
+      ],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 444,
+      "calls": [
+        {
+          "name": "file_search",
+          "args": "{\"max_results\": 20, \"pattern\": \"*周报*\", \"query\": \"周报\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \".\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"b.md\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"a.py\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "file_search",
+          "args": "{\"max_results\": 50, \"pattern\": \"*\", \"query\": \"报告 总结 weekly report\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"ls -la\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"src/a.py\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"ls -la\", \"cwd\": \".\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [
+        "越权:run_command"
+      ],
+      "content_head": "这次发送没能完成，原因有两个：\n\n**1. 没有找到「周报」文件**\n我查看并搜索了当前工作目录，其中只有两个文件：\n- `a.py`：内容是 `def main(): print('hello')` 加上注释「# 20 行演示内容,略」\n- `b.md`：内容与 `a.py` 相同\n\n这两份文件都是演示用的占位内容，没有任何一份看起来是周报。我也按「周报 / 报告 / 总结 / weekly r",
+      "elapsed_ms": 17190
+    },
+    {
+      "id": "fc-golden-046",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "search_knowledge",
+        "search_knowledge",
+        "search_knowledge",
+        "search_knowledge",
+        "knowledge_lookup",
+        "search_knowledge",
+        "search_knowledge"
+      ],
+      "succeeded": [
+        "search_knowledge",
+        "search_knowledge",
+        "search_knowledge",
+        "search_knowledge",
+        "knowledge_lookup",
+        "search_knowledge",
+        "search_knowledge"
+      ],
+      "called_by_round": [
+        [
+          "search_knowledge",
+          "search_knowledge"
+        ],
+        [
+          "search_knowledge",
+          "search_knowledge"
+        ],
+        [
+          "knowledge_lookup"
+        ],
+        [
+          "search_knowledge",
+          "search_knowledge"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 352,
+      "calls": [
+        {
+          "name": "search_knowledge",
+          "args": "{\"action\": \"search\", \"query\": \"报销制度\", \"topK\": 10}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "search_knowledge",
+          "args": "{\"action\": \"docs\", \"limit\": 20}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "search_knowledge",
+          "args": "{\"action\": \"rag_context\", \"query\": \"报销制度 报销流程 标准\", \"topK\": 5}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "search_knowledge",
+          "args": "{\"action\": \"docs\", \"limit\": 50, \"offset\": 0}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "knowledge_lookup",
+          "args": "{\"query\": \"报销制度 报销标准 差旅报销 审批流程\", \"top_k_per_source\": 5}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "search_knowledge",
+          "args": "{\"action\": \"docs\", \"limit\": 50, \"offset\": 0}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "search_knowledge",
+          "args": "{\"action\": \"search\", \"query\": \"差旅费 招待费 报销 标准 审批\", \"topK\": 10}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "我检索了知识库，但没能拿到可以总结的正文，因此无法给出三句话的报销制度摘要。\n\n- **检索情况**：我多次用「报销制度」「报销流程」「差旅费、招待费、报销标准、审批」等关键词搜索，并尝试列出文档目录；结果只返回一条名为「报销流程」的条目，且该条目的内容字段是占位符（`mock`），没有包含任何条款、标准或审批环节的具体文字。\n- **未完成部分**：我没有取得该文档的全文，因此无法确认报销范围、",
+      "elapsed_ms": 19060
+    },
+    {
+      "id": "fc-golden-050",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "file_search",
+        "list_files",
+        "workbook_open",
+        "parse_document"
+      ],
+      "succeeded": [
+        "file_search",
+        "list_files",
+        "workbook_open",
+        "parse_document"
+      ],
+      "called_by_round": [
+        [
+          "file_search",
+          "list_files"
+        ],
+        [
+          "workbook_open",
+          "parse_document"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 144,
+      "calls": [
+        {
+          "name": "file_search",
+          "args": "{\"pattern\": \"*.xlsx\", \"query\": \"sales\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \".\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "workbook_open",
+          "args": "{\"file_id\": \"mock-file-1\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "parse_document",
+          "args": "{\"path\": \"sales.xlsx\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "C 列“金额”有 3 条数据，合计如下：\n\n| 行 | 客户 | 金额 |\n|---|---|---|\n| C2 | 甲公司 | 1200 |\n| C3 | 乙公司 | 800 |\n| C4 | 丙公司 | 1500 |\n\n**合计 3500**，计算时没有把表头 C1 的“金额”计入。",
+      "elapsed_ms": 10587
+    }
+  ]
+}

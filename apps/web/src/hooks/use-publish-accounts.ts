@@ -1,0 +1,212 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+/**
+ * 账号管理 hook:封装 publish accounts 的 CRUD + 验证操作 + toast 反馈
+ * 与 apps/api POST/GET/PUT/DELETE /api/publish/accounts 契约对齐
+ * 后端透传到 ai-service,字段名 display_name(非 nickname)、user_id 从 JWT 取
+ *
+ * 2026-07-31 修复:401 静默(符合懒触发策略 —— GET 401 不打扰用户,
+ * 非 GET 401 由 fetchApi 层统一弹登录框,此处不重复 toast)。
+ */
+
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import * as React from 'react';
+
+import { apiOrThrow, isAbortError, type ApiFailure } from '@/lib/api';
+
+import { useToast } from '@/hooks/use-toast';
+
+type PublishAccountStatus = 'active' | 'disabled' | 'expired'
+
+export interface PublishAccount {
+  id: number
+  platform: string
+  displayName: string
+  status: PublishAccountStatus
+  /** 凭证是否仍在:false + status='disabled' = 凭证已清除,等重新扫码登录 */
+  hasCredentials?: boolean
+  lastVerifiedAt?: string | null
+  credentials?: Record<string, unknown>
+}
+
+interface AccountInput {
+  platform: string
+  displayName: string
+  credentials: Record<string, unknown>
+}
+
+type ListResponse = { items?: PublishAccount[]; list?: PublishAccount[] } | PublishAccount[]
+
+/** 401 静默(懒触发策略:不打扰未登录用户),非 401 才 toast 提示 */
+function reportError(toast: ReturnType<typeof useToast>, e: unknown) {
+  const err = e as ApiFailure
+  if (err.status === 401) return
+  toast.error(toUserFriendlyMessage(err))
+}
+
+export function usePublishAccounts() {
+  const toast = useToast()
+  const [accounts, setAccounts] = React.useState<PublishAccount[]>([])
+  const [loading, setLoading] = React.useState(true)
+  const [saving, setSaving] = React.useState(false)
+  const [verifyingId, setVerifyingId] = React.useState<number | null>(null)
+  const abortControllerRef = React.useRef<AbortController | null>(null)
+
+  const load = React.useCallback(async () => {
+    abortControllerRef.current?.abort()
+    const controller = new AbortController()
+    abortControllerRef.current = controller
+    setLoading(true)
+    try {
+      const data = await apiOrThrow<ListResponse>('/api/publish/accounts/me', {
+        signal: controller.signal,
+      })
+      const list = Array.isArray(data) ? data : (data.items ?? data.list ?? [])
+      setAccounts(list)
+    } catch (e) {
+      if (!isAbortError(e)) {
+        reportError(toast, e)
+      }
+    } finally {
+      if (abortControllerRef.current === controller) {
+        setLoading(false)
+      }
+    }
+  }, [toast])
+
+  const create = React.useCallback(
+    async (input: AccountInput): Promise<boolean> => {
+      setSaving(true)
+      try {
+        await apiOrThrow<void>('/api/publish/accounts', {
+          method: 'POST',
+          body: JSON.stringify({
+            platform: input.platform,
+            display_name: input.displayName,
+            credentials: input.credentials,
+          }),
+          headers: { 'Content-Type': 'application/json' },
+        })
+        toast.success('账号已添加')
+        await load()
+        return true
+      } catch (e) {
+        reportError(toast, e)
+        return false
+      } finally {
+        setSaving(false)
+      }
+    },
+    [toast, load],
+  )
+
+  const update = React.useCallback(
+    async (id: number, input: AccountInput): Promise<boolean> => {
+      setSaving(true)
+      try {
+        await apiOrThrow<void>(`/api/publish/accounts/${id}`, {
+          method: 'PUT',
+          body: JSON.stringify({
+            platform: input.platform,
+            display_name: input.displayName,
+            credentials: input.credentials,
+          }),
+          headers: { 'Content-Type': 'application/json' },
+        })
+        toast.success('账号已更新')
+        await load()
+        return true
+      } catch (e) {
+        reportError(toast, e)
+        return false
+      } finally {
+        setSaving(false)
+      }
+    },
+    [toast, load],
+  )
+
+  const verify = React.useCallback(
+    async (id: number): Promise<void> => {
+      setVerifyingId(id)
+      try {
+        await apiOrThrow<void>(`/api/publish/accounts/${id}/verify`, { method: 'POST' })
+        toast.success('验证通过')
+        await load()
+      } catch (e) {
+        reportError(toast, e)
+      } finally {
+        setVerifyingId(null)
+      }
+    },
+    [toast, load],
+  )
+
+  const remove = React.useCallback(
+    async (id: number): Promise<boolean> => {
+      try {
+        await apiOrThrow<void>(`/api/publish/accounts/${id}`, { method: 'DELETE' })
+        toast.success('账号已删除')
+        await load()
+        return true
+      } catch (e) {
+        reportError(toast, e)
+        return false
+      }
+    },
+    [toast, load],
+  )
+
+  const [batchVerifying, setBatchVerifying] = React.useState(false)
+
+  const batchVerify = React.useCallback(async (): Promise<boolean> => {
+    setBatchVerifying(true)
+    try {
+      await apiOrThrow<void>('/api/publish/accounts/batch-verify', { method: 'POST' })
+      toast.success('批量验证完成')
+      await load()
+      return true
+    } catch (e) {
+      reportError(toast, e)
+      return false
+    } finally {
+      setBatchVerifying(false)
+    }
+  }, [toast, load])
+
+  React.useEffect(() => {
+    void load()
+    return () => {
+      abortControllerRef.current?.abort()
+    }
+  }, [load])
+
+  return {
+    accounts,
+    loading,
+    saving,
+    verifyingId,
+    batchVerifying,
+    create,
+    update,
+    verify,
+    remove,
+    batchVerify,
+    reload: load,
+  }
+}
+
+// =============================================================================
+// 内容模板 hook(2026-08-01 新增)— 从 ContentTemplateLibrary 抽取,可复用
+// =============================================================================
+
+/**
+ * 内容模板管理 hook — 封装 localStorage 自定义模板的 CRUD。
+ * 预设模板为常量(由组件维护),本 hook 只管自定义模板。
+ */
+
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

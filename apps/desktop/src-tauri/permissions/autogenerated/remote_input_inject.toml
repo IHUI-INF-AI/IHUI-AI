@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-remote-input-inject"
+description = "Enables the remote_input_inject command without any pre-configured scope."
+commands.allow = ["remote_input_inject"]
+
+[[permission]]
+identifier = "deny-remote-input-inject"
+description = "Denies the remote_input_inject command without any pre-configured scope."
+commands.deny = ["remote_input_inject"]

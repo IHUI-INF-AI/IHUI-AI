@@ -1,0 +1,222 @@
+{
+  "bench": "bfcl-multi-turn-base-agentloop-full",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "provider": "nvidia",
+  "scope": "生产 AgentLoopV2 跑 BFCL Multi Turn Base 全量；工具执行用官方 func_source_code 类，判分用官方 multi_turn_checker；整题通过 = 官方 checker 每回合均 valid",
+  "startedAt": "2026-12-13T11:39:41+0800",
+  "elapsedMs": 58062,
+  "items": 1,
+  "totalTurns": 4,
+  "passedTurns": 2,
+  "turnAccuracy": 0.5,
+  "fullItemPass": 0,
+  "itemAccuracy": 0.0,
+  "infraTurns": 0,
+  "effectiveTurns": 4,
+  "effectivePassedTurns": 2,
+  "effectiveTurnAccuracy": 0.5,
+  "effectiveItems": 1,
+  "effectiveFullItemPass": 0,
+  "effectiveItemAccuracy": 0.0,
+  "results": [
+    {
+      "id": "multi_turn_base_1",
+      "classes": [
+        "GorillaFileSystem"
+      ],
+      "turns": 4,
+      "passed": 2,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:execution_response_mismatch",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "pwd",
+              "args": {},
+              "result": {
+                "ok": true,
+                "output": "{\"current_working_directory\": \"/alex\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_directory_content\": [\"workspace\"]}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "pwd()",
+            "ls(a=True)"
+          ],
+          "truth": [
+            "ls(a=True)"
+          ],
+          "finalText": "The current directory is `/alex` — yes, it's under your name. The directory contains one visible item:\n\n- **workspace** (directory)\n\nNo hidden files (starting with `.`) are present.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          }
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "workspace"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_working_directory\": \"workspace\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_directory_content\": [\"log.txt\", \"archive\", \".hidden_file\"]}"
+              },
+              "error": null
+            },
+            {
+              "name": "mv",
+              "args": {
+                "source": "log.txt",
+                "destination": "archive"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"result\": \"'log.txt' moved to 'archive/log.txt'\"}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "cd(folder='workspace')",
+            "ls(a=True)",
+            "mv(source='log.txt', destination='archive')"
+          ],
+          "truth": [
+            "cd(folder='workspace')",
+            "mv(source='log.txt',destination='archive')"
+          ],
+          "finalText": "Done. The `log.txt` file has been moved into the existing `archive` directory at `archive/log.txt`.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          }
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "calls": [
+            {
+              "name": "grep",
+              "args": {
+                "file_name": "archive/log.txt",
+                "pattern": "Error"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"error\": \"grep: archive/log.txt: No such file or directory\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_directory_content\": [\"archive\", \".hidden_file\"]}"
+              },
+              "error": null
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_directory_content\": [\"archive\", \".hidden_file\"]}",
+                "duplicate_skipped": true,
+                "idempotency_replay_of": "call-9b260348-5b39-414b-b75a-5044f5b2d7da",
+                "idempotency_note": "同一 run 内完全相同的写调用已成功执行过，本次未重复执行。"
+              },
+              "error": null
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              },
+              "result": null,
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "grep(file_name='archive/log.txt', pattern='Error')",
+            "ls(a=True)",
+            "ls(a=True)",
+            "ls(a=True)"
+          ],
+          "truth": [
+            "cd(folder='archive')",
+            "grep(file_name='log.txt',pattern='Error')"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response execution results so far does not contain all the ground truth response execution results for turn 2.",
+            "error_type": "multi_turn:execution_response_mismatch",
+            "details": {
+              "missing_items": [
+                "{\"current_working_directory\": \"archive\"}",
+                "{\"matching_lines\": [\"This is a log file. No errors found. Another line. Yet another line. Error: Something went wrong. Final line.\"]}"
+              ],
+              "model_response (including all previous turns)": [
+                "{\"current_working_directory\": \"/alex\"}",
+                "{\"current_directory_content\": [\"workspace\"]}",
+                "{\"current_working_directory\": \"workspace\"}",
+                "{\"current_directory_content\": [\"log.txt\", \"archive\", \".hidden_file\"]}",
+                "{\"result\": \"'log.txt' moved to 'archive/log.txt'\"}",
+                "{\"error\": \"grep: archive/log.txt: No such file or directory\"}",
+                "{\"current_directory_content\": [\"archive\", \".hidden_file\"]}",
+                "{\"current_directory_content\": [\"archive\", \".hidden_file\"]}",
+                "{\"current_directory_content\": [\"archive\", \".hidden_file\"]}"
+              ],
+              "ground_truth_response (only the current turn)": [
+                "{\"current_working_directory\": \"archive\"}",
+                "{\"matching_lines\": [\"This is a log file. No errors found. Another line. Yet another line. Error: Something went wrong. Final line.\"]}"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,392 @@
+{
+  "bench": "bfcl-multi-turn-base-agentloop-full",
+  "model": "raccoon/sn-glm-5-3-flash",
+  "provider": "custom",
+  "scope": "生产 AgentLoopV2 跑 BFCL Multi Turn Base 全量；工具执行用官方 func_source_code 类，判分用官方 multi_turn_checker；整题通过 = 官方 checker 每回合均 valid",
+  "startedAt": "2026-12-20T02:40:30+0800",
+  "elapsedMs": 172249,
+  "items": 4,
+  "totalTurns": 14,
+  "passedTurns": 3,
+  "turnAccuracy": 0.2143,
+  "fullItemPass": 1,
+  "itemAccuracy": 0.25,
+  "infraTurns": 8,
+  "effectiveTurns": 6,
+  "effectivePassedTurns": 2,
+  "effectiveTurnAccuracy": 0.3333,
+  "effectiveItems": 2,
+  "effectiveFullItemPass": 1,
+  "effectiveItemAccuracy": 0.5,
+  "actualModelCounts": {},
+  "fallbackRounds": 0,
+  "results": [
+    {
+      "id": "multi_turn_base_2",
+      "classes": [
+        "TicketAPI",
+        "GorillaFileSystem"
+      ],
+      "turns": 5,
+      "passed": 1,
+      "full": false,
+      "infraTurns": 4,
+      "effective": false,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "document"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"error\": \"cd: 'document': No such file or directory\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": false
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_directory_content\": [\"documents\"]}"
+              },
+              "error": null
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "documents"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_working_directory\": \"documents\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "touch",
+              "args": {
+                "file_name": "TeamNotes.txt"
+              },
+              "result": {
+                "ok": true,
+                "output": "null"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "cd(folder='document')",
+            "ls(a=False)",
+            "cd(folder='documents')",
+            "touch(file_name='TeamNotes.txt')"
+          ],
+          "truth": [
+            "cd(folder='documents')",
+            "touch(file_name='TeamNotes.txt')"
+          ],
+          "finalText": "已完成工具调用：ls、cd、touch\n（末轮模型总结不可用，以下为工具执行回执）\n\n{\"ok\": true, \"output\": \"null\"}",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "echo(content='Collaboration leads to success. Innovation ignites growth.',file_name='TeamNotes.txt')"
+          ],
+          "finalText": "",
+          "error": "openai_compat_http_502: {\"code\":502,\"message\":\"小浣熊 Raccoon 上游不可用: 号池 2 个可用账号都在冷却/额度用尽中,最近恢复时间 2026/12/20 03:38:17\"}",
+          "infra": true,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 1",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    [
+                      "{\"error\": \"cd: 'document': No such file or directory\"}",
+                      "{\"current_directory_content\": [\"documents\"]}",
+                      "{\"current_working_directory\": \"documents\"}",
+                      "None"
+                    ]
+                  ],
+                  "ground_truth": [
+                    "{\"current_working_directory\": \"documents\"}",
+                    "None"
+                  ]
+                },
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "None"
+                  ]
+                }
+              ]
+            }
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    },
+    {
+      "id": "multi_turn_base_3",
+      "classes": [
+        "GorillaFileSystem"
+      ],
+      "turns": 2,
+      "passed": 2,
+      "full": true,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "find",
+              "args": {
+                "name": "test",
+                "path": "."
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"matches\": [\"./projects/photography/test_image1.jpg\", \"./projects/photography/test_document.txt\", \"./projects/photography/backup_tests\"]}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "find(name='test', path='.')"
+          ],
+          "truth": [
+            "find(path='.',name='test')"
+          ],
+          "finalText": "I found 3 items with \"test\" in their name under your current directory:\n\n1. `projects/photography/test_image1.jpg`\n2. `projects/photography/test_document.txt`\n3. `projects/photography/backup_tests` (a directory)\n\nWould you like me to copy or move these somewhere for your project?",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "projects/photography"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"error\": \"cd: projects/photography: Unsupported path. Only one folder level at a time is supported.\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "projects"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_working_directory\": \"projects\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "photography"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_working_directory\": \"photography\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "cp",
+              "args": {
+                "destination": "backup_tests",
+                "source": "test_image1.jpg"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"result\": \"'test_image1.jpg' copied to 'backup_tests/test_image1.jpg'\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "cp",
+              "args": {
+                "destination": "backup_tests",
+                "source": "test_document.txt"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"result\": \"'test_document.txt' copied to 'backup_tests/test_document.txt'\"}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "cd(folder='projects/photography')",
+            "cd(folder='projects')",
+            "cd(folder='photography')",
+            "cp(destination='backup_tests', source='test_image1.jpg')",
+            "cp(destination='backup_tests', source='test_document.txt')"
+          ],
+          "truth": [
+            "cd(folder='projects')",
+            "cd(folder='photography')",
+            "cp(source='test_image1.jpg',destination='backup_tests')",
+            "cp(source='test_document.txt',destination='backup_tests')"
+          ],
+          "finalText": "完成！两个文件已安全复制到 `projects/photography/backup_tests` 文件夹中：\n\n- `test_image1.jpg` → `backup_tests/test_image1.jpg`\n- `test_document.txt` → `backup_tests/test_document.txt`\n\n原文件仍保留在原位置，只是做了备份副本。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    },
+    {
+      "id": "multi_turn_base_4",
+      "classes": [
+        "TwitterAPI",
+        "GorillaFileSystem"
+      ],
+      "turns": 3,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:execution_response_mismatch",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "tmp"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"error\": \"cd: 'tmp': No such file or directory\"}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "cd(folder='tmp')"
+          ],
+          "truth": [
+            "ls(a=True)"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response execution results so far does not contain all the ground truth response execution results for turn 0.",
+            "error_type": "multi_turn:execution_response_mismatch",
+            "details": {
+              "missing_items": [
+                "{\"current_directory_content\": [\"report.txt\"]}"
+              ],
+              "model_response (including all previous turns)": [
+                "{\"error\": \"cd: 'tmp': No such file or directory\"}"
+              ],
+              "ground_truth_response (only the current turn)": [
+                "{\"current_directory_content\": [\"report.txt\"]}"
+              ]
+            }
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    },
+    {
+      "id": "multi_turn_base_5",
+      "classes": [
+        "TwitterAPI",
+        "GorillaFileSystem"
+      ],
+      "turns": 4,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 4,
+      "effective": false,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "cd(folder='project')",
+            "mv(source='analysis_report.csv',destination='archive')"
+          ],
+          "finalText": "",
+          "error": "openai_compat_http_502: {\"code\":502,\"message\":\"小浣熊 Raccoon 上游不可用: 号池 2 个可用账号都在冷却/额度用尽中,最近恢复时间 2026/12/20 03:38:17\"}",
+          "infra": true,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 0",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "{\"current_working_directory\": \"project\"}",
+                    "{\"result\": \"'analysis_report.csv' moved to 'archive/analysis_report.csv'\"}"
+                  ]
+                }
+              ]
+            }
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    }
+  ]
+}

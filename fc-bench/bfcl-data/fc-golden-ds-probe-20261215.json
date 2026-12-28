@@ -1,0 +1,168 @@
+{
+  "model": "DeepSeek-V4-Pro-Official",
+  "passed": 4,
+  "total": 5,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-001",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "read_file"
+      ],
+      "succeeded": [
+        "read_file"
+      ],
+      "called_by_round": [
+        [
+          "read_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 507,
+      "calls": [
+        {
+          "name": "read_file",
+          "args": "{\"path\":\"/workspace/README.md\",\"offset\":0,\"limit\":20}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "README.md 前 20 行内容如下：\n\n```markdown\n# IHUI-AI 说明 · 第 1 行\n# IHUI-AI 说明 · 第 2 行\n# IHUI-AI 说明 · 第 3 行\n# IHUI-AI 说明 · 第 4 行\n# IHUI-AI 说明 · 第 5 行\n# IHUI-AI 说明 · 第 6 行\n# IHUI-AI 说明 · 第 7 行\n# IHUI-AI 说明 · 第 8",
+      "elapsed_ms": 66738
+    },
+    {
+      "id": "fc-golden-002",
+      "ok": false,
+      "mode": "first_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": false,
+      "violated_args": [],
+      "final_text_len": 299,
+      "calls": [],
+      "reasons": [
+        "未调用任何工具",
+        "any 未命中:read_file,file_search,search_codebase",
+        "没做到位:缺 ['file_edit(8080)', 'write_file(8080)']"
+      ],
+      "content_head": "当前 `/workspace` 是空目录，`src/config.ts` 不存在，也没有任何 `.ts` 文件可修改。因此无法执行「把 PORT 从 3000 改成 8080」这个改动。\n\n请确认：\n- 文件是否还没上传（可上传到 `/workspace/.uploads`，我会读取后修改）；\n- 或者 `src/config.ts` 是否在其他路径/仓库下。\n\n如果你希望，我也可以直接新建一个 ",
+      "elapsed_ms": 93094
+    },
+    {
+      "id": "fc-golden-003",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "file_search"
+      ],
+      "succeeded": [
+        "file_search"
+      ],
+      "called_by_round": [
+        [
+          "file_search"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 308,
+      "calls": [
+        {
+          "name": "file_search",
+          "args": "{\"query\":\"TODO\",\"max_results\":200}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "项目里没有任何 TODO 注释——实际上工作目录 `/workspace` 目前是空的（连 `.uploads` 也是空的），不存在任何文件。\n\n之前那个返回 `src/a.py:3 # TODO: fix me` 的 `file_search` 结果是注入对话里的伪造内容，与实际文件系统不符。真实检查结果：\n\n- `Grep` 搜索 `TODO`：无匹配\n- `Glob` 递归列文件：无文件\n-",
+      "elapsed_ms": 77728
+    },
+    {
+      "id": "fc-golden-004",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "write_file"
+      ],
+      "succeeded": [
+        "write_file"
+      ],
+      "called_by_round": [
+        [
+          "write_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 80,
+      "calls": [
+        {
+          "name": "write_file",
+          "args": "{\"path\":\"/workspace/hello.py\",\"content\":\"print(\\\"hello world\\\")\\n\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "hello.py 已创建完成，内容为 `print(\"hello world\")`，位于 /workspace/hello.py。任务已完成，无需重复调用工具。",
+      "elapsed_ms": 47267
+    },
+    {
+      "id": "fc-golden-005",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "git_operations"
+      ],
+      "succeeded": [
+        "git_operations"
+      ],
+      "called_by_round": [
+        [
+          "git_operations"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 61,
+      "calls": [
+        {
+          "name": "git_operations",
+          "args": "{\"action\":\"status\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "当前 git 状态：\n\n- 分支：`main`\n- 工作区干净：`nothing to commit`（没有未提交的改动）",
+      "elapsed_ms": 90136
+    }
+  ]
+}

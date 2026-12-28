@@ -1,0 +1,63 @@
+{
+  "model": "glm-5.4",
+  "passed": 1,
+  "total": 1,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-044",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "list_files",
+        "file_search",
+        "parse_document"
+      ],
+      "succeeded": [
+        "list_files",
+        "file_search",
+        "parse_document"
+      ],
+      "called_by_round": [
+        [
+          "list_files",
+          "file_search"
+        ],
+        [
+          "parse_document"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 535,
+      "calls": [
+        {
+          "name": "list_files",
+          "args": "{\"path\": \".\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "file_search",
+          "args": "{\"pattern\": \"*.pdf\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "parse_document",
+          "args": "{\"path\": \"contract.pdf\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "这一步我没能完成，说明一下情况：\n\n**1. 文件里没有表格**\n我解析了 `contract.pdf`，全文是条款式的纯文本，没有识别到任何表格结构。内容摘要如下：\n\n| 字段 | 内容 |\n|---|---|\n| 合同编号 | HT-2026-0012 |\n| 甲方 | 智汇AI |\n| 乙方 | 某某公司 |\n| 第一条 服务内容 | 提供智能体开发与运维服务 |\n| 第二条 服务期限 | ",
+      "elapsed_ms": 11240
+    }
+  ]
+}

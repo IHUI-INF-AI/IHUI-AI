@@ -1,0 +1,100 @@
+{
+  "bench": "bfcl-multi-turn-base-agentloop",
+  "model": "mistralai/mistral-large-4-1t-a52b",
+  "provider": "nvidia",
+  "scope": "生产 AgentLoopV2 跑 BFCL 纯 GorillaFileSystem 题；回合通过 = cwd/目录/文件内容与官方 ground_truth 状态完全相等且本回合至少一次工具调用；整题通过 = 全部回合通过",
+  "ids": [
+    "multi_turn_base_38"
+  ],
+  "startedAt": "2026-12-12T21:16:54+0800",
+  "elapsedMs": 53223,
+  "items": 1,
+  "totalTurns": 2,
+  "passedTurns": 0,
+  "turnAccuracy": 0.0,
+  "fullItemPass": 0,
+  "itemAccuracy": 0.0,
+  "results": [
+    {
+      "id": "multi_turn_base_38",
+      "turns": 2,
+      "passed": 0,
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "stateOk": false,
+          "calls": [
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": "findings_report"
+              }
+            },
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": "SuperResearch"
+              }
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "SuperResearch"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "SuperResearch"
+              }
+            },
+            {
+              "name": "rm",
+              "args": {
+                "file_name": "findings_report"
+              }
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": ".."
+              }
+            },
+            {
+              "name": "rmdir",
+              "args": {
+                "dir_name": "SuperResearch"
+              }
+            }
+          ],
+          "stopReason": "error",
+          "finalText": "",
+          "error": ""
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "calls": [],
+          "truth": [
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            }
+          ],
+          "stopReason": "error",
+          "finalText": "",
+          "error": ""
+        }
+      ]
+    }
+  ]
+}

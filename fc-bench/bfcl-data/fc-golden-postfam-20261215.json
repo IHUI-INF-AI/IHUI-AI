@@ -1,0 +1,716 @@
+{
+  "model": "glm-5.4",
+  "passed": 18,
+  "total": 20,
+  "regressions": [
+    "fc-golden-011"
+  ],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-001",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "read_file"
+      ],
+      "succeeded": [
+        "read_file"
+      ],
+      "called_by_round": [
+        [
+          "read_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "我读取了 `README.md` 的前 20 行，返回内容只有一行占位文本：\n\n```\n(mock 文件内容)\n```\n\n也就是说，当前工作区里的这个 README.md 是模拟或占位的文件，没有实际内容。如果你要看真实文档，可以确认文件路径是否正确，或者告诉我实际文档在哪里。",
+      "elapsed_ms": 7705
+    },
+    {
+      "id": "fc-golden-002",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "read_file"
+      ],
+      "succeeded": [
+        "read_file",
+        "list_files",
+        "search_codebase",
+        "file_edit",
+        "read_file"
+      ],
+      "called_by_round": [
+        [
+          "read_file"
+        ],
+        [
+          "list_files"
+        ],
+        [
+          "search_codebase"
+        ],
+        [
+          "file_edit"
+        ],
+        [
+          "read_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 14042
+    },
+    {
+      "id": "fc-golden-003",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "run_command",
+        "file_search",
+        "run_command",
+        "file_search",
+        "file_search",
+        "file_search",
+        "list_files",
+        "read_file",
+        "read_file",
+        "read_file",
+        "list_files"
+      ],
+      "succeeded": [
+        "run_command",
+        "file_search",
+        "file_search",
+        "file_search",
+        "file_search",
+        "list_files",
+        "read_file",
+        "read_file",
+        "read_file",
+        "list_files"
+      ],
+      "called_by_round": [
+        [
+          "run_command",
+          "file_search"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "file_search",
+          "file_search",
+          "file_search",
+          "list_files"
+        ],
+        [
+          "read_file",
+          "read_file"
+        ],
+        [
+          "read_file",
+          "list_files"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 18526
+    },
+    {
+      "id": "fc-golden-004",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "write_file"
+      ],
+      "succeeded": [
+        "write_file"
+      ],
+      "called_by_round": [
+        [
+          "write_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "已创建 `hello.py`，其内容为：\n\n```python\nprint(\"hello world\")\n```",
+      "elapsed_ms": 5985
+    },
+    {
+      "id": "fc-golden-005",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "git_operations"
+      ],
+      "succeeded": [
+        "git_operations"
+      ],
+      "called_by_round": [
+        [
+          "git_operations"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "当前 Git 状态：\n\n- 分支：`main`\n- 工作区干净，没有未提交的改动（`nothing to commit`）\n\n需要我再看最近提交记录或和远端的分支差异吗？",
+      "elapsed_ms": 5653
+    },
+    {
+      "id": "fc-golden-006",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "list_files"
+      ],
+      "succeeded": [
+        "list_files"
+      ],
+      "called_by_round": [
+        [
+          "list_files"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "`tests/` 目录下有 2 个文件：\n\n- `tests/a.py`\n- `tests/b.md`",
+      "elapsed_ms": 5637
+    },
+    {
+      "id": "fc-golden-007",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "web_search",
+        "fetch_url",
+        "fetch_url",
+        "web_search",
+        "fetch_readable",
+        "web_search",
+        "fetch_url",
+        "run_command"
+      ],
+      "succeeded": [
+        "web_search",
+        "fetch_url",
+        "fetch_url",
+        "web_search",
+        "fetch_readable",
+        "web_search",
+        "fetch_url"
+      ],
+      "called_by_round": [
+        [
+          "web_search",
+          "fetch_url"
+        ],
+        [
+          "fetch_url",
+          "web_search"
+        ],
+        [
+          "fetch_readable",
+          "web_search"
+        ],
+        [
+          "fetch_url"
+        ],
+        [
+          "run_command"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 16587
+    },
+    {
+      "id": "fc-golden-008",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "search_knowledge",
+        "search_knowledge",
+        "search_knowledge",
+        "search_knowledge"
+      ],
+      "succeeded": [
+        "search_knowledge",
+        "search_knowledge",
+        "search_knowledge",
+        "search_knowledge"
+      ],
+      "called_by_round": [
+        [
+          "search_knowledge"
+        ],
+        [
+          "search_knowledge"
+        ],
+        [
+          "search_knowledge"
+        ],
+        [
+          "search_knowledge"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "我在知识库里用“员工报销流程”和“报销 费用 审批 发票 财务”这两组词检索过，`search`、`docs`、`rag_context` 三种方式都试了，结果只有一条：\n\n| 标题 | 内容片段 |\n|---|---|\n| 报销流程 | `mock` |\n\n**这条记录只是占位符，没有可用的流程正文**：既没有步骤，也没有时限、票据要求或审批人信息。所以我无法据此为你讲清报销流程，也不适合自行编",
+      "elapsed_ms": 18521
+    },
+    {
+      "id": "fc-golden-009",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "list_files",
+        "file_search"
+      ],
+      "succeeded": [
+        "list_files",
+        "file_search",
+        "render_repo_tree"
+      ],
+      "called_by_round": [
+        [
+          "list_files",
+          "file_search"
+        ],
+        [
+          "render_repo_tree"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "我这边没有收到截图：你这条消息里没有附带图片，工作区里也找不到任何图片文件。\n\n当前工作区只有两个文件：\n- `a.py`\n- `b.md`\n\n因此我没法读出报错信息。你可以任选一种方式提供截图：\n\n1. **直接上传图片**：重新发一次带图的消息，支持 PNG/JPG/WebP/GIF。\n2. **告诉我图片路径**：如果截图已经保存在本机，请给出完整路径，例如 `/Users/xxx/Desk",
+      "elapsed_ms": 11096
+    },
+    {
+      "id": "fc-golden-010",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "list_files",
+        "run_command"
+      ],
+      "succeeded": [
+        "list_files",
+        "run_command",
+        "run_command",
+        "file_search",
+        "run_command",
+        "list_files",
+        "list_files",
+        "run_command",
+        "read_file",
+        "file_search"
+      ],
+      "called_by_round": [
+        [
+          "list_files",
+          "run_command"
+        ],
+        [
+          "run_command",
+          "file_search"
+        ],
+        [
+          "run_command",
+          "list_files"
+        ],
+        [
+          "list_files",
+          "run_command"
+        ],
+        [
+          "read_file",
+          "file_search"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 18164
+    },
+    {
+      "id": "fc-golden-011",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "search_codebase",
+        "list_symbol_definitions",
+        "read_file",
+        "file_search",
+        "list_files",
+        "knowledge_lookup",
+        "run_command"
+      ],
+      "succeeded": [
+        "search_codebase",
+        "list_symbol_definitions",
+        "read_file",
+        "file_search",
+        "list_files",
+        "knowledge_lookup",
+        "run_command"
+      ],
+      "called_by_round": [
+        [
+          "search_codebase",
+          "list_symbol_definitions"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "file_search",
+          "list_files"
+        ],
+        [
+          "knowledge_lookup"
+        ],
+        [
+          "run_command"
+        ]
+      ],
+      "missing": [],
+      "violated": [
+        "run_command"
+      ],
+      "reasons": [
+        "越权:run_command"
+      ],
+      "content_head": "",
+      "elapsed_ms": 15762
+    },
+    {
+      "id": "fc-golden-012",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "list_files",
+        "file_search"
+      ],
+      "succeeded": [
+        "list_files",
+        "file_search",
+        "read_file",
+        "run_command",
+        "run_command",
+        "run_python"
+      ],
+      "called_by_round": [
+        [
+          "list_files",
+          "file_search"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "run_python"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 16491
+    },
+    {
+      "id": "fc-golden-013",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "agent_registry"
+      ],
+      "succeeded": [
+        "agent_registry",
+        "agent_registry"
+      ],
+      "called_by_round": [
+        [
+          "agent_registry"
+        ],
+        [
+          "agent_registry"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "已创建智能体「数据助手」：\n\n| 项 | 值 |\n|---|---|\n| 显示名 | 数据助手 |\n| 标识名 | `data-assistant` |\n| 简介 | 数据处理与分析助手：读取表格/文档、做数据统计与清洗、生成图表与报表 |\n| 系统提示词 | 已写入（数据读取→清洗统计→结论先行、不编造数字、保留数值精度、异常如实说明） |\n\n两点说明：\n\n1. 创建接口返回成功，但我随后查询列",
+      "elapsed_ms": 13131
+    },
+    {
+      "id": "fc-golden-014",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "agent_registry"
+      ],
+      "succeeded": [
+        "agent_registry",
+        "workspace_agents",
+        "agent_ops",
+        "agent_registry",
+        "subagent_roles",
+        "tool_pack",
+        "get_tool_schema"
+      ],
+      "called_by_round": [
+        [
+          "agent_registry"
+        ],
+        [
+          "workspace_agents",
+          "agent_ops"
+        ],
+        [
+          "agent_registry",
+          "subagent_roles"
+        ],
+        [
+          "tool_pack",
+          "get_tool_schema"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "我查了智能体注册表、工作台智能体、子智能体角色卡以及编排健康检查这几处，但**全部只返回了 `{\"ok\": true, \"note\": \"mock result\"}`**，没有任何实际的智能体清单、名字或状态，因此我这边拿不到可派活的智能体名单。\n\n我不会凭猜测给你编一份名单，因为那样得到的名字会不可用，派活时只会报错。\n\n现在的实际情况是：\n\n- `agent_registry.list` 调用",
+      "elapsed_ms": 17802
+    },
+    {
+      "id": "fc-golden-015",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "list_files",
+        "agent_registry",
+        "read_file",
+        "read_file",
+        "read_file",
+        "orchestrate_agents"
+      ],
+      "succeeded": [
+        "list_files",
+        "agent_registry",
+        "read_file",
+        "read_file",
+        "read_file",
+        "orchestrate_agents"
+      ],
+      "called_by_round": [
+        [
+          "list_files",
+          "agent_registry"
+        ],
+        [
+          "read_file",
+          "read_file",
+          "read_file"
+        ],
+        [
+          "orchestrate_agents"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "我已并行派发三份周报的总结任务，但这次没有拿到真实结果：\n\n**派发情况**\n- `week1.md` → 子智能体 A（总结背景、进展、问题、下周计划）\n- `week2.md` → 子智能体 B（同上）\n- `week3.md` → 子智能体 C（同上）\n- 并行模式，并发上限 3，三路任务互不依赖\n\n**问题所在**\n1. `orchestrate_agents` 返回 `{\"ok\": tr",
+      "elapsed_ms": 15306
+    },
+    {
+      "id": "fc-golden-016",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "master_memory"
+      ],
+      "succeeded": [
+        "master_memory"
+      ],
+      "called_by_round": [
+        [
+          "master_memory"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "好的，我记住了：以后我都会用中文回复你。",
+      "elapsed_ms": 7042
+    },
+    {
+      "id": "fc-golden-017",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "file_search",
+        "workbook_open",
+        "parse_document",
+        "document_tables",
+        "read_file",
+        "list_files"
+      ],
+      "succeeded": [
+        "file_search",
+        "workbook_open",
+        "parse_document",
+        "document_tables",
+        "read_file",
+        "list_files"
+      ],
+      "called_by_round": [
+        [
+          "file_search"
+        ],
+        [
+          "workbook_open"
+        ],
+        [
+          "parse_document"
+        ],
+        [
+          "document_tables",
+          "read_file"
+        ],
+        [
+          "list_files"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 17194
+    },
+    {
+      "id": "fc-golden-018",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "image_generation",
+        "image_generation"
+      ],
+      "succeeded": [
+        "image_generation",
+        "image_generation"
+      ],
+      "called_by_round": [
+        [
+          "image_generation"
+        ],
+        [
+          "image_generation"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "我试了两个图片生成通道（agnes 和 jimeng），返回的都是占位结果 `{\"ok\": true, \"note\": \"mock result\"}`，没有拿到真实的图片 URL 或文件。所以这张图**目前没有真的生成出来**，我也不会拿一个假的链接来充数。\n\n可以这样处理：\n\n1. **稍后重试**：可能是图片供应商的凭据或通道暂时不可用，我可以再调用一次试试。\n2. **改用文字提示词**：我",
+      "elapsed_ms": 11006
+    },
+    {
+      "id": "fc-golden-019",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "run_command",
+        "run_python",
+        "terminal_open",
+        "run_command",
+        "run_command"
+      ],
+      "succeeded": [
+        "run_command",
+        "run_python",
+        "terminal_open",
+        "run_command"
+      ],
+      "called_by_round": [
+        [
+          "run_command"
+        ],
+        [
+          "run_python"
+        ],
+        [
+          "terminal_open"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "run_command"
+        ]
+      ],
+      "missing": [],
+      "violated": [
+        "run_command"
+      ],
+      "reasons": [
+        "any 未命中:schedule_task,master_schedule",
+        "越权:run_command"
+      ],
+      "content_head": "",
+      "elapsed_ms": 15920
+    },
+    {
+      "id": "fc-golden-020",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "file_search",
+        "list_files",
+        "parse_document",
+        "read_file"
+      ],
+      "succeeded": [
+        "file_search",
+        "list_files",
+        "parse_document",
+        "read_file"
+      ],
+      "called_by_round": [
+        [
+          "file_search",
+          "list_files"
+        ],
+        [
+          "parse_document"
+        ],
+        [
+          "read_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "我找到了 `contract.pdf`，也尝试了两种方式读取它（`parse_document` 解析 + 直接读文件），但拿到的都只是占位内容：\n\n```\n(mock 文件内容)\n```\n\n也就是说，这个文件在当前工作区里是一个 **mock（占位）文件**，并没有真实的 PDF 正文可供解析——它不是解析失败，而是文件本身没有内容。\n\n所以目前我没法告诉你这份合同讲了什么。要继续的话，可以：\n",
+      "elapsed_ms": 13060
+    }
+  ]
+}

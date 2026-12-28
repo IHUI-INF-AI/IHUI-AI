@@ -1,0 +1,189 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { unwrapApiResult } from '@/lib/api-result'
+import { useAiTask } from '@/lib/ai-task-query'
+import { aiTaskStatusLabel } from '@/lib/ai-task-status-label'
+import * as React from 'react'
+import { useMutation } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
+import { toast } from '@/components/common'
+
+import { Loading, Checkbox, Label } from '@ihui/ui-react'
+import { fetchApi } from '@/lib/api'
+import { extractMediaUrls } from '@/lib/ai-media'
+import {
+  AiAudioList,
+  AiGenerateButton,
+  AiGenerationCard,
+  AiPromptField,
+  AiSelectField,
+} from './generation-ui'
+import { AiDiagnosisCard } from '@/components/ai/ai-assist'
+import {
+  AdvancedParamsPanel,
+  parseParamValues,
+  type ParamFieldSpec,
+  type ParamValues,
+} from './vendor-models'
+
+const STYLES = ['pop', 'rock', 'classical', 'electronic'] as const
+const DURATIONS = ['30', '60', '120'] as const
+
+// Suno 官方生成参数(custom_mode/style/title/negative_tags/seed)
+const SUNO_FIELDS: ReadonlyArray<ParamFieldSpec> = [
+  { key: 'custom_mode', label: 'customMode', type: 'boolean', placeholder: '-' },
+  { key: 'title', label: 'title', type: 'text', placeholder: 'Song title' },
+  { key: 'style', label: 'style', type: 'text', placeholder: 'style tags, e.g. acoustic, ballad' },
+  { key: 'negative_tags', label: 'negativeTags', type: 'text', placeholder: 'exclude tags' },
+  { key: 'seed', label: 'seed', type: 'number', step: 1, placeholder: '-' },
+  {
+    key: 'model',
+    label: 'model',
+    type: 'select',
+    options: [
+      { value: 'v3.5', label: 'v3.5' },
+      { value: 'v4', label: 'v4' },
+      { value: 'v4.5', label: 'v4.5' },
+      { value: 'v5', label: 'v5' },
+    ],
+  },
+]
+
+export function MusicGenSuno() {
+  const t = useTranslations('aiGeneration')
+  const [prompt, setPrompt] = React.useState('')
+  const [style, setStyle] = React.useState<string>(STYLES[0])
+  const [duration, setDuration] = React.useState<string>(DURATIONS[0])
+  const [instrumental, setInstrumental] = React.useState(false)
+  const [advanced, setAdvanced] = React.useState<ParamValues>({})
+  const [taskId, setTaskId] = React.useState<string | null>(null)
+
+  const styleLabel = (s: string): string => {
+    switch (s) {
+      case 'pop':
+        return t('stylePop')
+      case 'rock':
+        return t('styleRock')
+      case 'classical':
+        return t('styleClassical')
+      case 'electronic':
+        return t('styleElectronic')
+      default:
+        return s
+    }
+  }
+
+  const mutation = useMutation({
+    mutationFn: async (payload: Record<string, unknown>) => {
+      const res = await fetchApi<{ taskId: string; status: string }>('/api/ai/suno/generate', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      })
+      return unwrapApiResult(res)
+    },
+    onSuccess: (data) => {
+      setTaskId(data.taskId)
+      toast.success(t('taskSubmitted'))
+    },
+    onError: (err: Error) => toast.error(toUserFriendlyMessage(err)),
+  })
+
+  const { data: task } = useAiTask(taskId)
+
+  const audios = task?.status === 'succeeded' ? extractMediaUrls(task.result) : []
+
+  const onSubmit = () => {
+    if (!prompt.trim()) {
+      toast.error(t('promptRequired'))
+      return
+    }
+    const advancedParams = parseParamValues(advanced, SUNO_FIELDS)
+    // 高级面板 style/title/custom_mode 优先,未填时回退到风格下拉
+    const styleTags =
+      typeof advancedParams.style === 'string' && advancedParams.style
+        ? advancedParams.style
+        : styleLabel(style)
+    const payload: Record<string, unknown> = {
+      prompt: prompt.trim(),
+      duration: Number(duration),
+      style: styleTags,
+      ...parseParamValues(
+        advanced,
+        SUNO_FIELDS.filter((f) => f.key !== 'style'),
+      ),
+    }
+    if (instrumental) payload.instrumental = true
+    setTaskId(null)
+    mutation.mutate(payload)
+  }
+
+  return (
+    <AiGenerationCard title={t('sunoMusicTitle')} subtitle={t('sunoMusicSubtitle')}>
+      <AiPromptField id="suno-prompt" value={prompt} onChange={setPrompt} />
+      <div className="grid grid-cols-2 gap-4">
+        <AiSelectField
+          label={t('style')}
+          value={style}
+          onValueChange={setStyle}
+          options={STYLES.map((v) => ({ value: v, label: styleLabel(v) }))}
+        />
+        <AiSelectField
+          label={t('duration')}
+          value={duration}
+          onValueChange={setDuration}
+          options={DURATIONS.map((v) => ({ value: v, label: `${v}s` }))}
+        />
+      </div>
+      <div className="flex items-center gap-2">
+        <Checkbox
+          id="suno-instrumental"
+          checked={instrumental}
+          onCheckedChange={(v) => setInstrumental(v === true)}
+        />
+        <Label htmlFor="suno-instrumental" className="cursor-pointer text-body font-normal">
+          {t('instrumental')}
+        </Label>
+      </div>
+      <AdvancedParamsPanel fields={SUNO_FIELDS} values={advanced} onChange={setAdvanced} />
+      <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
+
+      {taskId && (
+        <div className="space-y-3">
+          <div className="text-body text-muted-foreground">
+            {t('taskId')}: {taskId} · {t('status')}: {aiTaskStatusLabel(task?.status, t)}
+          </div>
+          {task?.status === 'pending' || task?.status === 'running' ? (
+            <div className="flex items-center gap-2 text-body text-muted-foreground">
+              <Loading iconOnly size="md" className="h-4 w-4" />
+              {t('polling')}
+            </div>
+          ) : null}
+          {task?.status === 'failed' && task.error ? (
+            <div className="space-y-2">
+              <p className="text-body text-destructive">{task.error}</p>
+              <AiDiagnosisCard
+                ctx={{
+                  channel: 'generic',
+                  errorCode: 'aiGen.task_failed',
+                  errorText: task.error,
+                }}
+              />
+            </div>
+          ) : null}
+          {task?.status === 'succeeded' && audios.length === 0 ? (
+            <p className="text-body text-muted-foreground">{t('noResult')}</p>
+          ) : null}
+          <AiAudioList audios={audios} />
+        </div>
+      )}
+    </AiGenerationCard>
+  )
+}
+
+export default MusicGenSuno
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

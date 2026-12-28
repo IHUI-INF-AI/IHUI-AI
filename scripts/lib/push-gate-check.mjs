@@ -1,0 +1,819 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * push-gate-check — 主干推送前的快速静态门（语法 + 本地导入/导出解析）。
+ * 不依赖工作树、不写磁盘、不抢部署净面：所有内容都从推送对象库按需读取，
+ * 因而即使 --no-verify 跳过客户端钩子，也会在接收端的中继门被拦下。
+ */
+import { spawn, spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { checkMarketingRange, isInScope } from '../check-marketing-visual-language.mjs';
+import {
+  INTENTIONAL_FILE_DELETION_FILE,
+  judgeResurrection,
+  normalizeNoticePath,
+  parseFileDeletionNotices,
+} from './intentional-file-deletion.mjs';
+
+const REQUIRE = createRequire(import.meta.url);
+const TS = REQUIRE('typescript');
+
+const CODE_EXT = new Set(['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs']);
+const RESOLVE_EXT = ['.ts', '.tsx', '.mts', '.cts', '.d.ts', '.js', '.jsx', '.mjs', '.cjs', '.json'];
+const SKIP_DIRS = ['apps', 'packages'];
+
+function git(args, opts = {}) {
+  const res = spawnSync('git', args, {
+    cwd: opts.cwd || process.cwd(),
+    env: opts.env || process.env,
+    encoding: opts.encoding === 'buffer' ? undefined : 'utf8',
+    input: opts.input,
+    maxBuffer: 128 * 1024 * 1024,
+  });
+  if (res.status !== 0) {
+    const err = res.stderr ? String(res.stderr) : '';
+    throw new Error(`git ${args.join(' ')} 失败(exit=${res.status}): ${err.slice(0, 500)}`);
+  }
+  return opts.encoding === 'buffer' ? res.stdout : res.stdout || '';
+}
+
+function parseZeroList(buf) {
+  const parts = String(buf).split('\0');
+  if (parts[parts.length - 1] === '') parts.pop();
+  return parts;
+}
+
+/** 常驻 `git cat-file --batch`，按请求顺序返回对象内容；把上百次取 blob 从几十秒压到亚秒级。 */
+class CatFileBatch {
+  constructor(cwd, env) {
+    this.cwd = cwd;
+    this.env = env;
+    this.proc = null;
+    this.buf = Buffer.alloc(0);
+    this.queue = [];
+    this.closed = false;
+    this.failed = null;
+  }
+
+  ensure() {
+    if (this.proc) return;
+    this.proc = spawn('git', ['cat-file', '--batch'], {
+      cwd: this.cwd,
+      env: this.env,
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+    this.proc.stdout.on('data', (chunk) => {
+      this.buf = this.buf.length ? Buffer.concat([this.buf, chunk]) : chunk;
+      this.pump();
+    });
+    this.proc.stderr.on('data', () => {});
+    this.proc.on('error', (err) => this.fail(err));
+    this.proc.on('exit', (code) => {
+      if (this.queue.length) this.fail(new Error(`git cat-file 提前退出(exit=${code})`));
+    });
+  }
+
+  fail(err) {
+    this.failed = err;
+    while (this.queue.length) this.queue.shift().reject(err);
+  }
+
+  read(spec) {
+    this.ensure();
+    if (this.failed) return Promise.reject(this.failed);
+    return new Promise((resolve, reject) => {
+      this.queue.push({ resolve, reject });
+      try { this.proc.stdin.write(`${spec}\n`); } catch (e) { reject(e); }
+      this.pump();
+    });
+  }
+
+  pump() {
+    for (;;) {
+      if (!this.queue.length) return;
+      const nl = this.buf.indexOf(0x0a);
+      if (nl < 0) return;
+      const header = this.buf.subarray(0, nl).toString('utf8');
+      const item = this.queue[0];
+      if (header.endsWith(' missing')) {
+        this.buf = this.buf.subarray(nl + 1);
+        this.queue.shift();
+        item.resolve(null);
+        continue;
+      }
+      const parts = header.split(' ');
+      const size = Number(parts[2]);
+      if (!Number.isFinite(size) || parts.length < 3) {
+        // 非预期头：跳过这一行，避免死等
+        this.buf = this.buf.subarray(nl + 1);
+        this.queue.shift();
+        item.resolve(null);
+        continue;
+      }
+      const need = nl + 1 + size + 1;
+      if (this.buf.length < need) return;
+      const content = this.buf.subarray(nl + 1, nl + 1 + size).toString('utf8');
+      this.buf = this.buf.subarray(need);
+      this.queue.shift();
+      item.resolve(content);
+    }
+  }
+
+  close() {
+    if (this.closed) return Promise.resolve();
+    this.closed = true;
+    const proc = this.proc;
+    if (!proc || proc.exitCode !== null) return Promise.resolve();
+    return new Promise((resolve) => {
+      let done = false;
+      const finish = () => { if (!done) { done = true; resolve(); } };
+      proc.once('exit', finish);
+      try { proc.stdin.end(); } catch {}
+      setTimeout(() => { try { proc.kill(); } catch {} }, 300).unref?.();
+      setTimeout(finish, 1500).unref?.();
+    });
+  }
+}
+
+function scriptKindOf(p) {
+  const ext = path.posix.extname(p).toLowerCase();
+  if (ext === '.tsx') return TS.ScriptKind.TSX;
+  if (ext === '.jsx') return TS.ScriptKind.JSX;
+  if (ext === '.js' || ext === '.mjs' || ext === '.cjs') return TS.ScriptKind.JS;
+  if (ext === '.json') return TS.ScriptKind.JSON;
+  return TS.ScriptKind.TS;
+}
+
+function parseSource(p, content) {
+  const kind = scriptKindOf(p);
+  if (kind === TS.ScriptKind.JSON) {
+    try { JSON.parse(content); } catch (e) { return { sf: null, syntax: [String(e.message || e)] }; }
+    return { sf: null, syntax: [] };
+  }
+  const sf = TS.createSourceFile(p, content, TS.ScriptTarget.Latest, true, kind);
+  const syntax = [];
+  const diags = sf.parseDiagnostics || [];
+  for (const d of diags) {
+    const msg = TS.flattenDiagnosticMessageText(d.messageText, '\n');
+    let line = 1, col = 1;
+    if (d.start != null) {
+      const lc = sf.getLineAndCharacterOfPosition(d.start);
+      line = lc.line + 1; col = lc.character + 1;
+    }
+    syntax.push(`${p}:${line}:${col} ${msg}`);
+  }
+  return { sf, syntax };
+}
+
+function bindingNames(name, out) {
+  if (!name) return;
+  if (TS.isIdentifier(name)) { out.push(name.text); return; }
+  if (TS.isObjectBindingPattern(name) || TS.isArrayBindingPattern(name)) {
+    for (const el of name.elements) {
+      if (TS.isBindingElement(el)) bindingNames(el.name, out);
+    }
+  }
+}
+
+function collectLocalExports(sf) {
+  const names = new Set();
+  const stars = [];
+  const namedReexports = [];
+  if (!sf) return { names, stars, namedReexports, hasExportEquals: false };
+  let hasExportEquals = false;
+  // CommonJS 互操作:Node 能从 module.exports/exports.foo 静态识别具名导出;默认导入等价于整个 module.exports。
+  const addCjsProp = (prop) => {
+    if (!prop) return;
+    if (TS.isShorthandPropertyAssignment(prop)) names.add(prop.name.text);
+    else if (TS.isPropertyAssignment(prop)) {
+      const key = prop.name;
+      if (TS.isIdentifier(key) || TS.isStringLiteral(key)) names.add(key.text);
+      else if (TS.isComputedPropertyName(key) && TS.isStringLiteral(key.expression)) names.add(key.expression.text);
+    } else if (TS.isMethodDeclaration(prop) && (TS.isIdentifier(prop.name) || TS.isStringLiteral(prop.name))) {
+      names.add(prop.name.text);
+    }
+  };
+  for (const st of sf.statements) {
+    if (!TS.isExpressionStatement(st)) continue;
+    const ex = st.expression;
+    if (TS.isBinaryExpression(ex) && ex.operatorToken.kind === TS.SyntaxKind.EqualsToken) {
+      const left = ex.left;
+      if (TS.isPropertyAccessExpression(left) && TS.isIdentifier(left.expression) && left.expression.text === 'module' && left.name.text === 'exports') {
+        hasExportEquals = true;
+        if (TS.isObjectLiteralExpression(ex.right)) {
+          for (const prop of ex.right.properties) addCjsProp(prop);
+        }
+      } else if (TS.isPropertyAccessExpression(left) && TS.isIdentifier(left.expression) && left.expression.text === 'exports') {
+        names.add(left.name.text);
+      } else if (TS.isPropertyAccessExpression(left) && TS.isPropertyAccessExpression(left.expression) &&
+        TS.isIdentifier(left.expression.expression) && left.expression.expression.text === 'module' && left.expression.name.text === 'exports') {
+        names.add(left.name.text);
+      }
+    }
+  }
+  for (const st of sf.statements) {
+    const mods = TS.canHaveModifiers(st) ? TS.getModifiers(st) || [] : [];
+    const isExported = mods.some((m) => m.kind === TS.SyntaxKind.ExportKeyword);
+    const isDefault = mods.some((m) => m.kind === TS.SyntaxKind.DefaultKeyword);
+    if (TS.isExportAssignment(st)) {
+      if (st.isExportEquals) hasExportEquals = true;
+      names.add('default');
+      continue;
+    }
+    if (TS.isExportDeclaration(st)) {
+      const clause = st.exportClause;
+      if (clause && TS.isNamedExports(clause)) {
+        for (const el of clause.elements) {
+          if (st.moduleSpecifier && TS.isStringLiteral(st.moduleSpecifier)) {
+            namedReexports.push({
+              exported: el.name.text,
+              imported: (el.propertyName || el.name).text,
+              spec: st.moduleSpecifier.text,
+            });
+          } else {
+            names.add(el.name.text);
+          }
+        }
+      } else if (clause && TS.isNamespaceExport(clause)) {
+        names.add(clause.name.text);
+      } else if (!clause && st.moduleSpecifier && TS.isStringLiteral(st.moduleSpecifier)) {
+        stars.push(st.moduleSpecifier.text);
+      }
+      continue;
+    }
+    if (!isExported) continue;
+    if (isDefault) { names.add('default'); continue; }
+    if (TS.isClassDeclaration(st) || TS.isFunctionDeclaration(st) || TS.isInterfaceDeclaration(st) ||
+        TS.isTypeAliasDeclaration(st) || TS.isEnumDeclaration(st)) {
+      if (st.name) names.add(st.name.text);
+    } else if (TS.isVariableStatement(st)) {
+      for (const decl of st.declarationList.declarations) {
+        const out = [];
+        bindingNames(decl.name, out);
+        for (const n of out) names.add(n);
+      }
+    } else if (TS.isModuleDeclaration(st)) {
+      if (st.name && TS.isIdentifier(st.name)) names.add(st.name.text);
+    }
+  }
+  return { names, stars, namedReexports, hasExportEquals };
+}
+
+function stripQuery(spec) {
+  const q = spec.indexOf('?');
+  return q >= 0 ? spec.slice(0, q) : spec;
+}
+
+function isAssetLike(spec) {
+  const raw = spec.toLowerCase();
+  const clean = stripQuery(spec).toLowerCase();
+  const ext = path.posix.extname(clean);
+  if (ext && !CODE_EXT.has(ext) && ext !== '.json') return true;
+  return /\.(css|scss|sass|less|styl|svg|png|jpe?g|gif|webp|avif|ico|woff2?|ttf|otf|mp4|webm|mp3|wav|pdf)$/.test(clean)
+    || raw.includes('?raw') || raw.includes('?url');
+}
+
+function isProdCodeFile(file) {
+  const ext = path.posix.extname(file).toLowerCase();
+  if (!CODE_EXT.has(ext)) return false;
+  if (file.startsWith('node_modules/') || file.includes('/node_modules/')) return false;
+  if (file.startsWith('.next') || file.includes('/.next')) return false;
+  if (/(^|\/)(__tests__|tests?|e2e|stories|\.storybook)(\/|$)/.test(file)) return false;
+  if (/\.(test|spec|stories)\.[cm]?[jt]sx?$/.test(file)) return false;
+  return true;
+}
+
+class Snapshot {
+  constructor({ cwd, env, newrev, oldrev }) {
+    this.cwd = cwd;
+    this.env = env;
+    this.newrev = newrev;
+    this.oldrev = oldrev;
+    this.paths = new Set(parseZeroList(git(['ls-tree', '-r', '-z', '--name-only', newrev], { cwd, env })));
+    this.reader = new CatFileBatch(cwd, env);
+    this.blobCache = new Map();
+    this.parseCache = new Map();
+    this.exportNameCache = new Map();
+    this.pkgMap = null;
+  }
+
+  async close() { this.reader.close(); }
+
+  async fetchBlob(key, rev, p) {
+    if (this.blobCache.has(key)) return this.blobCache.get(key);
+    if (!rev) return null;
+    const content = await this.reader.read(`${rev}:${p}`);
+    this.blobCache.set(key, content);
+    return content;
+  }
+
+  async loadWorkspaceMap() {
+    if (this.pkgMap) return this.pkgMap;
+    const map = new Map();
+    const pkgFiles = [...this.paths].filter((p) => /^packages\/[^/]+\/package\.json$/.test(p));
+    const loaded = await Promise.all(pkgFiles.map(async (p) => [p, await this.fetchBlob(`new:${p}`, this.newrev, p)]));
+    for (const [p, content] of loaded) {
+      try {
+        const j = JSON.parse(content || '{}');
+        if (j && typeof j.name === 'string') map.set(j.name, { dir: path.posix.dirname(p), json: j });
+      } catch { /* 语法门另行报错 */ }
+    }
+    this.pkgMap = map;
+    return map;
+  }
+
+  async readNew(p) { return this.fetchBlob(`new:${p}`, this.newrev, p); }
+  async readOld(p) { return this.fetchBlob(`old:${p}`, this.oldrev, p); }
+
+  async parseNew(p) {
+    if (this.parseCache.has(`new:${p}`)) return this.parseCache.get(`new:${p}`);
+    const content = await this.readNew(p);
+    const parsed = content == null ? { sf: null, syntax: [], content } : { ...parseSource(p, content), content };
+    this.parseCache.set(`new:${p}`, parsed);
+    return parsed;
+  }
+
+  exists(p) { return this.paths.has(p); }
+
+  candidatePaths(base) {
+    base = base.replace(/\\/g, '/').replace(/^\.\//, '');
+    base = path.posix.normalize(base);
+    if (base.startsWith('../') || base.includes('/../')) return [];
+    const cands = [];
+    if (this.exists(base)) cands.push(base);
+    const ext = path.posix.extname(base).toLowerCase();
+    if (['.js', '.jsx', '.mjs', '.cjs'].includes(ext)) {
+      const stem = base.slice(0, -ext.length);
+      for (const e of ['.ts', '.tsx', '.mts', '.cts', '.d.ts']) cands.push(stem + e);
+    }
+    for (const e of RESOLVE_EXT) cands.push(base + e);
+    for (const e of RESOLVE_EXT) cands.push(base + '/index' + e);
+    return cands;
+  }
+
+  resolveFile(base) {
+    for (const c of this.candidatePaths(base)) if (this.exists(c)) return c;
+    return null;
+  }
+
+  async resolveImport(importer, specRaw) {
+    const spec = stripQuery(specRaw);
+    if (!spec) return { kind: 'skip' };
+    if (spec.startsWith('node:') || spec.startsWith('http:') || spec.startsWith('https:')) return { kind: 'skip' };
+    if (spec.startsWith('.')) {
+      const base = path.posix.join(path.posix.dirname(importer), spec);
+      const file = this.resolveFile(base);
+      return file ? { kind: 'file', path: file } : { kind: 'unresolved', spec, candidates: this.candidatePaths(base) };
+    }
+    if (spec.startsWith('@/')) {
+      const tail = spec.slice(2);
+      const own = importer.match(/^((?:apps|packages)\/[^/]+)\//);
+      const bases = [];
+      if (own) bases.push(`${own[1]}/src/${tail}`);
+      bases.push(`apps/web/src/${tail}`);
+      for (const base of bases) {
+        const file = this.resolveFile(base);
+        if (file) return { kind: 'file', path: file };
+      }
+      const preferred = bases[0];
+      return { kind: 'unresolved', spec, candidates: this.candidatePaths(preferred) };
+    }
+    if (spec.startsWith('@ihui/')) {
+      const segs = spec.split('/');
+      const name = segs.slice(0, 2).join('/');
+      const sub = segs.slice(2).join('/');
+      const pkgMap = await this.loadWorkspaceMap();
+      const pkg = pkgMap.get(name);
+      if (!pkg) return { kind: 'skip' };
+      let base = pkg.dir;
+      if (sub) {
+        const exp = pkg.json.exports && typeof pkg.json.exports === 'object' ? pkg.json.exports : null;
+        if (exp) {
+          const key = './' + sub;
+          const val = exp[key];
+          if (typeof val === 'string') base = path.posix.join(pkg.dir, val);
+          else if (val && typeof val === 'object') {
+            const t = val.types || val.import || val.default || Object.values(val)[0];
+            if (typeof t === 'string') base = path.posix.join(pkg.dir, t);
+            else return { kind: 'skip' };
+          } else return { kind: 'skip' };
+        } else {
+          base = path.posix.join(pkg.dir, 'src', sub);
+        }
+      } else {
+        const entry = pkg.json.types || pkg.json.module || pkg.json.main || 'src/index.ts';
+        base = path.posix.join(pkg.dir, entry);
+      }
+      const file = this.resolveFile(base) || this.resolveFile(path.posix.join(pkg.dir, 'src', sub || 'index'));
+      return file ? { kind: 'file', path: file } : { kind: 'unresolved', spec, candidates: [] };
+    }
+    return { kind: 'skip' };
+  }
+
+  /** 只验证“某个名字是否可导出”，不枚举整个 barrel 的全部依赖（true/false/null=判不出）。 */
+  async hasExport(p, name, stack = new Set()) {
+    const key = `${p}\0${name}`;
+    if (this.exportNameCache.has(key)) return this.exportNameCache.get(key);
+    if (stack.has(p)) return null;
+    stack.add(p);
+    const finish = (v) => { stack.delete(p); this.exportNameCache.set(key, v); return v; };
+    const ext = path.posix.extname(stripQuery(p)).toLowerCase();
+    if (ext === '.json') return finish(name === 'default');
+    if (!CODE_EXT.has(ext)) { stack.delete(p); return null; }
+    const parsed = await this.parseNew(p);
+    if (!parsed.sf) return finish(null);
+    const local = collectLocalExports(parsed.sf);
+    if (local.names.has(name) || (local.hasExportEquals && name === 'default')) return finish(true);
+    let unknown = false;
+    for (const re of local.namedReexports) {
+      if (re.exported !== name) continue;
+      const r = await this.resolveImport(p, re.spec);
+      if (r.kind === 'file') {
+        const v = await this.hasExport(r.path, re.imported, stack);
+        if (v === true) return finish(true);
+        if (v === null) unknown = true;
+      } else unknown = true;
+    }
+    if (name !== 'default') {
+      for (const spec of local.stars) {
+        const r = await this.resolveImport(p, spec);
+        if (r.kind === 'file') {
+          const v = await this.hasExport(r.path, name, stack);
+          if (v === true) return finish(true);
+          if (v === null) unknown = true;
+        } else unknown = true;
+      }
+    }
+    return finish(unknown ? null : false);
+  }
+}
+
+function lineOf(sf, node) {
+  try { return sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1; } catch { return 1; }
+}
+
+async function typeAwareHasExport(snap, target, name, typeOnly) {
+  const v = await snap.hasExport(target, name);
+  if (v !== false || !typeOnly || !/\.(js|jsx|mjs|cjs)$/i.test(target)) return v;
+  const dts = target.replace(/\.(js|jsx|mjs|cjs)$/i, '.d.ts');
+  return snap.exists(dts) ? snap.hasExport(dts, name) : v;
+}
+
+async function checkFileImports(snap, p, errors) {
+  const parsed = await snap.parseNew(p);
+  if (!parsed.sf) return;
+  const sf = parsed.sf;
+  const checks = [];
+  const visit = (node) => {
+    if (TS.isImportDeclaration(node) && node.moduleSpecifier && TS.isStringLiteral(node.moduleSpecifier)) {
+      checks.push({ kind: 'import', node, spec: node.moduleSpecifier.text });
+    } else if (TS.isExportDeclaration(node) && node.moduleSpecifier && TS.isStringLiteral(node.moduleSpecifier)) {
+      checks.push({ kind: 'reexport', node, spec: node.moduleSpecifier.text });
+    }
+    TS.forEachChild(node, visit);
+  };
+  visit(sf);
+  for (const { kind, node, spec } of checks) {
+    const res = await snap.resolveImport(p, spec);
+    if (res.kind === 'unresolved' && !isAssetLike(spec)) {
+      errors.push(`${p}:${lineOf(sf, node)} 找不到${kind === 'export' ? '' : kind === 'reexport' ? '再导出' : '本地'}模块 “${spec}”`);
+      continue;
+    }
+    if (res.kind !== 'file' || isAssetLike(spec)) continue;
+    if (kind === 'import') {
+      const clause = node.importClause;
+      if (!clause) continue;
+      if (clause.name && (await typeAwareHasExport(snap, res.path, 'default', clause.isTypeOnly === true)) === false) {
+        errors.push(`${p}:${lineOf(sf, node)} 默认导入不存在于 “${res.path}”`);
+      }
+      const nb = clause.namedBindings;
+      if (nb && TS.isNamedImports(nb)) {
+        for (const el of nb.elements) {
+          const imported = (el.propertyName || el.name).text;
+          if ((await typeAwareHasExport(snap, res.path, imported, clause.isTypeOnly === true || el.isTypeOnly === true)) === false) {
+            errors.push(`${p}:${lineOf(sf, el)} 导入的 “${imported}” 不存在于 “${res.path}”（模块导出的名字里没有它）`);
+          }
+        }
+      }
+    } else {
+      const clause = node.exportClause;
+      if (clause && TS.isNamedExports(clause)) {
+        for (const el of clause.elements) {
+          const imported = (el.propertyName || el.name).text;
+          if ((await typeAwareHasExport(snap, res.path, imported, node.isTypeOnly === true || clause.isTypeOnly === true || el.isTypeOnly === true)) === false) {
+            errors.push(`${p}:${lineOf(sf, el)} 再导出的 “${imported}” 不存在于 “${res.path}”`);
+          }
+        }
+      }
+    }
+  }
+}
+
+async function modulePointsTo(snap, fromPath, targetPath) {
+  if (fromPath === targetPath) return true;
+  let frontier = [fromPath];
+  const seen = new Set([fromPath]);
+  for (let depth = 0; depth < 6 && frontier.length; depth++) {
+    const next = [];
+    for (const p of frontier) {
+      const parsed = await snap.parseNew(p);
+      if (!parsed.sf) continue;
+      for (const st of parsed.sf.statements) {
+        if (!TS.isExportDeclaration(st) || !st.moduleSpecifier || !TS.isStringLiteral(st.moduleSpecifier)) continue;
+        if (!st.exportClause || (!TS.isNamedExports(st.exportClause) && !TS.isNamespaceExport(st.exportClause))) continue;
+        const r = await snap.resolveImport(p, st.moduleSpecifier.text);
+        if (r.kind !== 'file') continue;
+        if (r.path === targetPath) return true;
+        if (!seen.has(r.path)) { seen.add(r.path); next.push(r.path); }
+      }
+    }
+    frontier = next;
+  }
+  return false;
+}
+
+/**
+ * 批量复核「被移除的导出是否仍有人具名导入」。
+ * 旧实现逐枚导出跑一次全仓 git grep，清理数千条多余 export 时会退化成 O(导出数 × 全仓扫描)；
+ * 改成沿常驻 git cat-file --batch 单趟扫描 apps/packages 生产代码，按标识符反查候选名；
+ * 与旧语义唯一的收紧是：只把“出现在其它文件里”的命中当潜在导入方，跳过定义文件自身的声明行。
+ */
+async function checkRemovedExportImporters(snap, newrev, removedEntries, errors) {
+  if (!removedEntries.length) return;
+  const byName = new Map();
+  for (const { name, file } of removedEntries) {
+    if (!byName.has(name)) byName.set(name, new Set());
+    byName.get(name).add(file);
+  }
+  const candidates = new Map(); // file -> Set<removedName>
+  for (const file of snap.paths) {
+    if (!isProdCodeFile(file)) continue;
+    if (!SKIP_DIRS.some((dir) => file === dir || file.startsWith(`${dir}/`))) continue;
+    const text = await snap.reader.read(`${newrev}:${file}`);
+    if (!text) continue;
+    const re = /[A-Za-z_$][A-Za-z0-9_$]*/g;
+    let m;
+    while ((m = re.exec(text)) !== null) {
+      const owners = byName.get(m[0]);
+      if (!owners) continue;
+      let otherOwner = false;
+      for (const owner of owners) {
+        if (owner !== file) { otherOwner = true; break; }
+      }
+      if (!otherOwner) continue;
+      if (!candidates.has(file)) candidates.set(file, new Set());
+      candidates.get(file).add(m[0]);
+    }
+  }
+  const checked = new Set();
+  for (const [file, names] of candidates) {
+    if (!snap.exists(file)) continue;
+    const parsed = await snap.parseNew(file);
+    const sf = parsed.sf;
+    if (!sf) continue;
+    for (const st of sf.statements) {
+      if (!TS.isImportDeclaration(st) || !st.importClause || !TS.isStringLiteral(st.moduleSpecifier)) continue;
+      const res = await snap.resolveImport(file, st.moduleSpecifier.text);
+      const nb = st.importClause.namedBindings;
+      const importedNames = nb && TS.isNamedImports(nb)
+        ? new Set(nb.elements.map((el) => (el.propertyName || el.name).text))
+        : null;
+      for (const removedName of names) {
+        if (!importedNames || !importedNames.has(removedName)) continue;
+        for (const changedFilePath of byName.get(removedName) || []) {
+          if (file === changedFilePath) continue;
+          const pairKey = `${file}\0${changedFilePath}\0${removedName}`;
+          if (checked.has(pairKey)) continue;
+          let target = null;
+          if (res.kind === 'file') target = res.path;
+          else if (res.kind === 'unresolved' && res.candidates.includes(changedFilePath)) target = changedFilePath;
+          if (!target) continue;
+          if (target !== changedFilePath && !(await modulePointsTo(snap, target, changedFilePath))) continue;
+          const has = res.kind === 'unresolved' ? false : await snap.hasExport(target, removedName);
+          if (has !== false) continue;
+          checked.add(pairKey);
+          errors.push(`${file}:${lineOf(sf, st)} 仍在导入 “${removedName}”，但它已从 “${changedFilePath}” 移除（推送会破坏该引用的构建）`);
+        }
+      }
+    }
+  }
+}
+
+const MIGRATION_JOURNAL = 'packages/database/drizzle/meta/_journal.json';
+const MIGRATION_DIR = 'packages/database/drizzle/';
+
+/**
+ * 迁移记账门：journal 的 when 必须严格递增、tag 唯一且与 drizzle/*.sql 双向一致。
+ * drizzle 只按 `when > 账本最大 created_at` 判定是否应用；乱序追加会让新迁移永久漏跑，
+ * 生产曾因此出现"0 pending 但逐枚审计失败"，整个部署环被卡死数轮。
+ */
+async function checkMigrationJournal(snap, errors) {
+  const raw = await snap.readNew(MIGRATION_JOURNAL);
+  if (raw == null) return;
+  let entries;
+  try {
+    entries = JSON.parse(raw)?.entries;
+  } catch (e) {
+    errors.push(`${MIGRATION_JOURNAL} 不是合法 JSON: ${e.message}`);
+    return;
+  }
+  if (!Array.isArray(entries) || !entries.length) {
+    errors.push(`${MIGRATION_JOURNAL} 的 entries 缺失或为空（空枚举不能放行迁移门）`);
+    return;
+  }
+  const tags = new Set();
+  let prevWhen = -Infinity;
+  for (let i = 0; i < entries.length; i++) {
+    const e = entries[i] || {};
+    const tag = e.tag;
+    if (e.idx !== i) errors.push(`${MIGRATION_JOURNAL} idx 必须从 0 连续编号（第 ${i} 项实得 ${e.idx}）`);
+    if (typeof e.when !== 'number' || !Number.isFinite(e.when)) {
+      errors.push(`${MIGRATION_JOURNAL} 条目 ${tag || i} 的 when 非法:${e.when}`);
+    } else if (e.when <= prevWhen) {
+      errors.push(`${MIGRATION_JOURNAL} when 必须严格递增：${tag || i} 的 when=${e.when} 不大于上一条 ${prevWhen}（乱序会导致 drizzle 漏跑迁移，请把新迁移的 when/tag 排到最后）`);
+    } else {
+      prevWhen = e.when;
+    }
+    if (typeof tag !== 'string' || !tag) {
+      errors.push(`${MIGRATION_JOURNAL} 第 ${i} 项缺少 tag`);
+      continue;
+    }
+    if (tags.has(tag)) errors.push(`${MIGRATION_JOURNAL} tag 重复:${tag}`);
+    tags.add(tag);
+    if (!snap.exists(`${MIGRATION_DIR}${tag}.sql`)) {
+      errors.push(`${MIGRATION_JOURNAL} 登记的迁移文件不存在:${MIGRATION_DIR}${tag}.sql`);
+    }
+  }
+  for (const p of snap.paths) {
+    if (!p.startsWith(MIGRATION_DIR) || p.slice(MIGRATION_DIR.length).includes('/') || !p.endsWith('.sql')) continue;
+    const tag = p.slice(MIGRATION_DIR.length, -4);
+    if (!tags.has(tag)) errors.push(`迁移文件未登记到 ${MIGRATION_JOURNAL}:${p}`);
+  }
+}
+
+function checkDeletionResurrection({ changed, diffBase, newrev, cwd, env, errors, stats }) {
+  const readLedger = (rev) => {
+    try {
+      return git(['show', `${rev}:${INTENTIONAL_FILE_DELETION_FILE}`], { cwd, env });
+    } catch {
+      return null;
+    }
+  };
+  let ledgerText = readLedger(newrev);
+  if (ledgerText === null) {
+    // 台账此前存在、这次被删 ⇒ 不接受「删掉判据来绕过判据」。
+    if (diffBase && readLedger(diffBase) !== null) {
+      errors.push(`防复活台账 ${INTENTIONAL_FILE_DELETION_FILE} 被删除 ⇒ 拒绝推送(判据不得被删掉后绕行)`);
+    }
+    return;
+  }
+  const notices = parseFileDeletionNotices(ledgerText);
+  if (notices.broken) {
+    errors.push(`防复活台账坏档,无法判定回潮 ⇒ 拒绝推送:${notices.broken}`);
+    return;
+  }
+  const addedPaths = changed.filter(({ status }) => status === 'A').map(({ file }) => file);
+  const judged = judgeResurrection({ notices, addedPaths });
+  if (judged.verdict === 'resurrected') {
+    stats.resurrected = (stats.resurrected || 0) + judged.hits.length;
+    for (const hit of judged.hits) {
+      errors.push(
+        `回潮拦截:${hit.path} 已在防复活台账登记为有意删除(${hit.entry.reason}${hit.entry.until ? `,有效期至 ${hit.entry.until}` : ''});确需恢复请先执行 --revoke-deletion 撤回通知书`,
+      );
+    }
+  } else if (judged.verdict === 'undetermined') {
+    errors.push(`防复活台账判定未定 ⇒ 拒绝推送:${judged.why || '未知原因'}`);
+  }
+  // 删除必须记账:本次推送新增的删除(相对旧主线为 D)必须已在台账登记。
+  // 只判本次推送的删除面 —— 裸仓与开发仓的浅克隆历史长度不同,全历史扫描会把
+  // 浅仓历史外的旧删除算成缺账;逐次推送累加才能保证台账永不断档。
+  const ledgerPaths = new Set(notices.entries.map((e) => normalizeNoticePath(e.path)).filter(Boolean));
+  const deletedInPush = changed
+    .filter(({ status }) => status === 'D')
+    .map(({ file }) => normalizeNoticePath(file))
+    .filter(Boolean);
+  const missing = [...new Set(deletedInPush)].filter((p) => !ledgerPaths.has(p));
+  if (missing.length > 0) {
+    stats.ledgerMissing = missing.length;
+    const sample = missing.slice(0, 12).join('、');
+    errors.push(
+      `本次推送删除 ${missing.length} 个文件但未登记防复活台账(删除必须记账,否则下次整工作区快照会把它们带回来):${sample}${missing.length > 12 ? ' 等' : ''};请运行 node scripts/heal-worktree-tracked.mjs --declare-deletion <路径> --reason <原因≥10字> 补登记后重推`,
+    );
+  }
+}
+
+export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev, newrev, ref }) {
+  const errors = [];
+  const stats = { changed: 0, code: 0, removedExports: 0 };
+  if (!ref || !ref.startsWith('refs/heads/')) return { ok: true, errors, stats };
+  if (ref !== 'refs/heads/main') return { ok: true, errors, stats };
+  const zero = /^0+$/.test(oldrev || '');
+  if (/^0+$/.test(newrev || '')) return { ok: false, errors: ['禁止删除 main 分支'], stats };
+  if (!zero) {
+    try {
+      git(['merge-base', '--is-ancestor', oldrev, newrev], { cwd, env });
+    } catch {
+      return { ok: false, errors: [`拒绝非快进更新 main（${oldrev.slice(0, 10)} → ${newrev.slice(0, 10)}），禁止强推覆盖主干历史`], stats };
+    }
+  }
+  let diffBase = oldrev;
+  if (zero) {
+    const parents = git(['rev-list', '--parents', '-n', '1', newrev], { cwd, env }).trim().split(/\s+/);
+    diffBase = parents[1] || null;
+  }
+  const raw = diffBase
+    ? git(['diff-tree', '--no-commit-id', '-r', '-z', '--name-status', '--no-renames', diffBase, newrev], { cwd, env })
+    : git(['diff-tree', '--no-commit-id', '--root', '-r', '-z', '--name-status', '--no-renames', newrev], { cwd, env });
+  const toks = parseZeroList(raw);
+  const changed = [];
+  for (let i = 0; i + 1 < toks.length; i += 2) changed.push({ status: toks[i], file: toks[i + 1] });
+  stats.changed = changed.length;
+  if (!changed.length) return { ok: true, errors, stats };
+  // 2026-12-21 立(李总定规):官网营销页视觉语言红线在推送中继接收端再守一道。
+  // pre-commit / land-file / object-space-land 都是本地通道;客户端 --no-verify 或旁路工具
+  // 都可能绕开;pre-receive 在服务端按 oldrev..newrev 逐新增行复核,跳不过。
+  // 判据与 scripts/check-marketing-visual-language.mjs 单源复用(checkMarketingRange),
+  // 只判本次推送新增/改动的营销页行,存量历史彩色装饰不挡正常提交。
+  const marketingFiles = changed.filter(({ status, file }) => status !== 'D' && isInScope(file)).map(({ file }) => file);
+  if (marketingFiles.length) {
+    const marketing = checkMarketingRange({
+      root: cwd,
+      base: diffBase || '4b825dc642cb6eb9a060e54bf8d69288fbee4904',
+      target: newrev,
+      only: marketingFiles,
+      env,
+    });
+    stats.marketing = marketing.scanned || 0;
+    if (marketing.error) {
+      errors.push(`官网营销页视觉语言守门未判定:${marketing.error}`);
+    } else {
+      for (const v of marketing.violations) {
+        errors.push(`官网营销页视觉语言红线 ${v.file}:${v.line} [${v.rule}] ${v.label}`);
+      }
+    }
+  }
+  // 2026-12-26 立(回潮根治):推送接收端的防复活硬门 —— 客户端 --no-verify 跳不过。
+  // ① 新增路径命中防复活台账 ⇒ 拒;② 历史删除且当前不在树的路径必须全部在台账里,
+  // 缺少登记(删除未记账)同样拒 —— 失效方向是多要一次定向说明,不是放回潮。
+  checkDeletionResurrection({ changed, diffBase, newrev, cwd, env, errors, stats });
+  const snap = new Snapshot({ cwd, env, newrev, oldrev: diffBase || null });
+  const removedEntries = [];
+  try {
+    if (changed.some(({ file }) => file === MIGRATION_JOURNAL || (file.startsWith(MIGRATION_DIR) && file.endsWith('.sql')))) {
+      await checkMigrationJournal(snap, errors);
+    }
+    for (const { status, file } of changed) {
+      if (!isProdCodeFile(file)) continue;
+      stats.code++;
+      const newContent = status === 'D' ? null : await snap.readNew(file);
+      const newParsed = newContent == null ? { sf: null, syntax: [], content: newContent } : { ...parseSource(file, newContent), content: newContent };
+      if (newParsed.syntax.length) errors.push(...newParsed.syntax);
+      if (status !== 'D') await checkFileImports(snap, file, errors);
+      if (status === 'A') continue;
+      const oldContent = await snap.readOld(file);
+      if (oldContent == null) continue;
+      const oldParsed = parseSource(file, oldContent);
+      if (!oldParsed.sf) continue;
+      const oldSurf = collectLocalExports(oldParsed.sf);
+      const newSurf = collectLocalExports(newParsed.sf);
+      const removed = [...oldSurf.names].filter((n) => n !== 'default' && !newSurf.names.has(n));
+      if (!removed.length) continue;
+      stats.removedExports += removed.length;
+      for (const name of removed) removedEntries.push({ name, file });
+    }
+    await checkRemovedExportImporters(snap, newrev, removedEntries, errors);
+  } finally {
+    await snap.close();
+  }
+  const uniq = [...new Set(errors)];
+  return { ok: uniq.length === 0, errors: uniq, stats };
+}
+
+export async function runPreReceive({ cwd, env, input, onForward }) {
+  const lines = String(input || '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+  if (!lines.length) return { ok: true, errors: [], updates: [], stats: {} };
+  const updates = [];
+  for (const line of lines) {
+    const [oldrev, newrev, ref] = line.split(/\s+/);
+    if (oldrev && newrev && ref) updates.push({ oldrev, newrev, ref });
+  }
+  const allErrors = [];
+  const stats = { changed: 0, code: 0 };
+  for (const u of updates) {
+    const r = await checkPush({ cwd, env, ...u });
+    if (r.stats) { stats.changed += r.stats.changed || 0; stats.code += r.stats.code || 0; }
+    if (!r.ok) allErrors.push(...r.errors.map((e) => `[${u.ref}] ${e}`));
+  }
+  if (allErrors.length) return { ok: false, errors: allErrors, updates, stats };
+  if (typeof onForward === 'function') {
+    for (const u of updates) {
+      const res = await onForward(u);
+      if (res && res.ok === false) return { ok: false, errors: [res.error || '远端转发失败'], updates, stats };
+    }
+  }
+  return { ok: true, errors: [], updates, stats };
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

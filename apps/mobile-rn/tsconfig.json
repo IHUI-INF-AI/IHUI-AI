@@ -1,0 +1,26 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "noEmit": true,
+    "composite": false,
+    "tsBuildInfoFile": "../../node_modules/.cache/tsbuildinfo/apps-mobile-rn.tsbuildinfo",
+    "resolveJsonModule": true,
+    "allowImportingTsExtensions": false,
+    "skipLibCheck": true,
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*"],
+      "react-native": ["./node_modules/react-native"],
+      "react-native/*": ["./node_modules/react-native/*"]
+    }
+  },
+  "include": ["**/*.ts", "**/*.tsx", "nativewind-env.d.ts"],
+  // harmony/ 是 DevEco(hvigor) 鸿蒙工程骨架，构建脚本依赖 @ohos/hvigor-ohos-plugin，
+  // 不走 RN 这套 tsc；混进来会让 typecheck 恒 TS2307。ArkTS 侧由 DevEco 自己的编译链负责。
+  "exclude": ["node_modules", "**/node_modules.*", "harmony"]
+}

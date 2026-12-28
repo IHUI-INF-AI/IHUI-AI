@@ -1,0 +1,441 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+import { useTranslations } from 'next-intl'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
+import * as React from 'react'
+import { RefreshCw } from 'lucide-react'
+import { Loading, Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { fetchApi } from '@/lib/api'
+import { useToast } from '@/hooks/use-toast'
+import { useConfirm } from '@/hooks/use-confirm'
+import { formatIsoMinuteText } from '@ihui/shared/utils/date-utils'
+import {
+  fiatPaymentMethodLabel,
+  fiatRechargeStatusLabel,
+  fiatTxSourceLabel,
+  fiatTxTypeLabel,
+} from '@/lib/fiat-labels'
+import { FiatWithdrawalsTab } from '../orders/FiatWithdrawalsTab'
+
+type TabKey = 'overview' | 'accounts' | 'recharges' | 'transactions' | 'withdrawals' | 'adjust'
+
+const TABS: Array<{ key: TabKey; labelKey: string }> = [
+  { key: 'overview', labelKey: 'tabOverview' },
+  { key: 'withdrawals', labelKey: 'tabWithdrawals' },
+  { key: 'accounts', labelKey: 'tabAccounts' },
+  { key: 'recharges', labelKey: 'tabRecharges' },
+  { key: 'transactions', labelKey: 'tabTransactions' },
+  { key: 'adjust', labelKey: 'tabAdjust' },
+]
+
+const fmt = (cents: number | undefined) => `¥${((cents ?? 0) / 100).toFixed(2)}`
+const timeText = (v?: string | null) => formatIsoMinuteText(v)
+const BUCKET_LABEL_KEY: Record<string, string> = {
+  principal: 'bucketPrincipal',
+  profit: 'bucketProfit',
+  gift: 'bucketGift',
+}
+
+interface Overview {
+  accounts: {
+    count: number
+    availableCents: number
+    frozenCents: number
+    principalCents: number
+    profitCents: number
+    giftCents: number
+    totalRechargedCents: number
+    totalWithdrawnCents: number
+    totalExchangedCents: number
+  }
+  pendingWithdrawals: { count: number; amountCents: number }
+  rechargeTotal: { paidCount: number; paidTotalCents: number }
+  today: {
+    rechargeCount: number
+    rechargeCents: number
+    withdrawCount: number
+    withdrawCents: number
+  }
+  usdtPending: { count: number; amountCents: number }
+}
+
+interface AccountRow {
+  userId: string
+  userLabel: string
+  userEmail: string | null
+  availableCents: number
+  frozenCents: number
+  principalCents: number
+  profitCents: number
+  giftCents: number
+  updatedAt: string
+}
+
+interface RechargeRow {
+  orderNo: string
+  userLabel: string
+  userEmail: string | null
+  amountCents: number
+  status: string
+  paymentMethod: string | null
+  paidAt: string | null
+  createdAt: string
+}
+
+interface TxRow {
+  id: string
+  userLabel: string
+  type: string
+  source: string
+  amountCents: number
+  balanceAfterCents: number
+  description: string | null
+  createdAt: string
+}
+
+export default function AdminFiatAccountPage() {
+  const translate = useTranslations('admin.fiatAccount')
+  const bucketLabel = (b: string) => translate(BUCKET_LABEL_KEY[b] ?? 'bucketGift')
+  const toast = useToast()
+  const { confirm, ConfirmDialogRenderer } = useConfirm()
+  const [tab, setTab] = React.useState<TabKey>('overview')
+  const [overview, setOverview] = React.useState<Overview | null>(null)
+  const [accounts, setAccounts] = React.useState<AccountRow[]>([])
+  const [recharges, setRecharges] = React.useState<RechargeRow[]>([])
+  const [transactions, setTransactions] = React.useState<TxRow[]>([])
+  const [keyword, setKeyword] = React.useState('')
+  const [appliedKeyword, setAppliedKeyword] = React.useState('')
+  const [loading, setLoading] = React.useState(false)
+  const [refreshToken, setRefreshToken] = React.useState(0)
+  const [adjustUserId, setAdjustUserId] = React.useState('')
+  const [adjustBucket, setAdjustBucket] = React.useState<'principal' | 'profit' | 'gift'>('gift')
+  const [adjustYuan, setAdjustYuan] = React.useState('')
+  const [adjustReason, setAdjustReason] = React.useState('')
+  const [adjustBusy, setAdjustBusy] = React.useState(false)
+
+  React.useEffect(() => {
+    const timer = window.setTimeout(() => setAppliedKeyword(keyword), 300)
+    return () => window.clearTimeout(timer)
+  }, [keyword])
+
+  const loadOverview = React.useCallback(async () => {
+    const r = await fetchApi<Overview>('/api/admin/fiat-account/overview')
+    if (!r.success) throw new Error(r.error || translate('loadOverviewFailed'))
+    setOverview(r.data)
+  }, [translate])
+
+  React.useEffect(() => {
+    setLoading(true)
+    const run = async () => {
+      if (tab === 'overview') return loadOverview()
+      const qs = new URLSearchParams({ page: '1', pageSize: '50' })
+      if (appliedKeyword.trim()) qs.set('keyword', appliedKeyword.trim())
+      if (tab === 'accounts') {
+        const r = await fetchApi<{ items: AccountRow[] }>(`/api/admin/fiat-account/accounts?${qs}`)
+        if (!r.success) throw new Error(r.error || translate('loadAccountsFailed'))
+        setAccounts(r.data.items)
+      } else if (tab === 'recharges') {
+        const r = await fetchApi<{ items: RechargeRow[] }>(
+          `/api/admin/fiat-account/recharge-orders?${qs}`,
+        )
+        if (!r.success) throw new Error(r.error || translate('loadRechargesFailed'))
+        setRecharges(r.data.items)
+      } else if (tab === 'transactions') {
+        const r = await fetchApi<{ items: TxRow[] }>(`/api/admin/fiat-account/transactions?${qs}`)
+        if (!r.success) throw new Error(r.error || translate('loadTransactionsFailed'))
+        setTransactions(r.data.items)
+      }
+    }
+    run()
+      .catch((e) => toast.error(toFriendlyOr(e, translate('loadFailed'))))
+      .finally(() => setLoading(false))
+  }, [tab, appliedKeyword, refreshToken, loadOverview, toast, translate])
+
+  const onAdjust = async () => {
+    const yuan = Number(adjustYuan)
+    const amountCents = Number.isFinite(yuan) ? Math.round(yuan * 100) : 0
+    if (!adjustUserId.trim()) return toast.error(translate('fillUser'))
+    if (!Number.isInteger(amountCents) || amountCents === 0)
+      return toast.error(translate('nonzeroAmount'))
+    if (adjustReason.trim().length < 2) return toast.error(translate('minReason'))
+    const verb = amountCents > 0 ? translate('verbAdd') : translate('verbRemove')
+    const ok = await confirm({
+      title: translate('confirmAdjust', { user: adjustUserId.trim(), bucket: bucketLabel(adjustBucket), verb, amount: fmt(Math.abs(amountCents)) }),
+    })
+    if (!ok) return
+    setAdjustBusy(true)
+    try {
+      const r = await fetchApi('/api/admin/fiat-account/adjust', {
+        method: 'POST',
+        body: JSON.stringify({
+          userId: adjustUserId.trim(),
+          bucket: adjustBucket,
+          amountCents,
+          reason: adjustReason.trim(),
+        }),
+      })
+      if (!r.success) {
+        toast.error(r.error || translate('adjustFailed'))
+        return
+      }
+      toast.success(translate('adjustSuccess'))
+      setAdjustYuan('')
+      setAdjustReason('')
+      await loadOverview().catch(() => undefined)
+    } catch (e) {
+      toast.error(toFriendlyOr(e, translate('adjustFailed')))
+    } finally {
+      setAdjustBusy(false)
+    }
+  }
+
+  const cards: Array<[string, string]> = overview
+    ? [
+        [translate('cardAccounts'), String(overview.accounts.count)],
+        [translate('cardAvailable'), fmt(overview.accounts.availableCents)],
+        [translate('cardFrozen'), fmt(overview.accounts.frozenCents)],
+        [translate('cardPrincipal'), fmt(overview.accounts.principalCents)],
+        [translate('cardProfit'), fmt(overview.accounts.profitCents)],
+        [translate('cardGift'), fmt(overview.accounts.giftCents)],
+        [translate('cardTotalRecharged'), fmt(overview.accounts.totalRechargedCents)],
+        [translate('cardTotalWithdrawn'), fmt(overview.accounts.totalWithdrawnCents)],
+        [translate('cardTotalExchanged'), fmt(overview.accounts.totalExchangedCents)],
+        [
+          translate('cardPendingWithdrawals'),
+          translate('summaryValue', { count: overview.pendingWithdrawals.count, amount: fmt(overview.pendingWithdrawals.amountCents) }),
+        ],
+        [translate('cardTodayRecharge'), translate('summaryValue', { count: overview.today.rechargeCount, amount: fmt(overview.today.rechargeCents) })],
+        [
+          translate('cardUsdtPending'),
+          translate('summaryValue', { count: overview.usdtPending.count, amount: fmt(overview.usdtPending.amountCents) }),
+        ],
+      ]
+    : []
+
+  return (
+    <>
+      <AdminPageContainer>
+        <AdminPageTitle>{translate('title')}</AdminPageTitle>
+        <p className="text-label text-muted-foreground">
+          {translate('subtitle')}
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          {TABS.map((t) => (
+            <Button
+              key={t.key}
+              size="sm"
+              variant={tab === t.key ? 'default' : 'outline'}
+              onClick={() => setTab(t.key)}
+            >
+              {translate(t.labelKey)}
+            </Button>
+          ))}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="ml-auto"
+            onClick={() => setRefreshToken((v) => v + 1)}
+          >
+            <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
+            {translate('refreshCurrent')}
+          </Button>
+        </div>
+
+        {tab === 'withdrawals' ? (
+          <FiatWithdrawalsTab />
+        ) : (
+          <Card>
+            <CardContent className="space-y-3 p-4">
+              {tab !== 'overview' && tab !== 'adjust' ? (
+                <SearchInput
+                  value={keyword}
+                  onChange={(e) => setKeyword(e.target.value)}
+                  placeholder={translate('searchPlaceholder')}
+                  aria-label={translate('search')}
+                  wrapperClassName="w-full max-w-sm"
+                />
+              ) : null}
+
+              {loading ? (
+                <div className="flex items-center gap-2 py-6 text-label text-muted-foreground">
+                  <Loading iconOnly size="md" className="h-4 w-4" />
+                  {translate('loading')}
+                </div>
+              ) : null}
+
+              {tab === 'overview' && overview ? (
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
+                  {cards.map(([label, value]) => (
+                    <div key={label} className="rounded-md bg-muted/40 p-3">
+                      <div className="text-label text-muted-foreground">{label}</div>
+                      <div className="mt-1 text-title font-semibold tabular-nums">{value}</div>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+
+              {tab === 'accounts' ? (
+                accounts.length === 0 ? (
+                  <p className="py-4 text-label text-muted-foreground">{translate('noAccounts')}</p>
+                ) : (
+                  <div className="space-y-2">
+                    {accounts.map((a) => (
+                      <div
+                        key={a.userId}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line-divider px-3 py-2 text-label"
+                      >
+                        <div>
+                          <div className="font-medium">
+                            {a.userLabel} · {a.userEmail || a.userId}
+                          </div>
+                          <div className="text-muted-foreground font-mono">{a.userId}</div>
+                        </div>
+                        <div className="text-right tabular-nums">
+                          <div>
+                            {translate('availFrozen', { available: fmt(a.availableCents), frozen: fmt(a.frozenCents) })}
+                          </div>
+                          <div className="text-muted-foreground">
+                            {translate('inputBuckets', { principal: fmt(a.principalCents), profit: fmt(a.profitCents), gift: fmt(a.giftCents) })}
+                          </div>
+                        </div>
+                        <Button
+                          size="xs"
+                          variant="outline"
+                          onClick={() => {
+                            setAdjustUserId(a.userId)
+                            setTab('adjust')
+                          }}
+                        >
+                          {translate('adjust')}
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )
+              ) : null}
+
+              {tab === 'recharges' ? (
+                recharges.length === 0 ? (
+                  <p className="py-4 text-label text-muted-foreground">{translate('noRecharges')}</p>
+                ) : (
+                  <div className="space-y-2">
+                    {recharges.map((o) => (
+                      <div
+                        key={o.orderNo}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line-divider px-3 py-2 text-label"
+                      >
+                        <div>
+                          <div className="font-medium">
+                            {o.orderNo} · {fmt(o.amountCents)} · {fiatRechargeStatusLabel(o.status)}
+                          </div>
+                          <div className="text-muted-foreground">
+                            {o.userLabel} · {o.userEmail || '-'} · {timeText(o.createdAt)}
+                          </div>
+                        </div>
+                        <div className="text-muted-foreground">
+                          {fiatPaymentMethodLabel(o.paymentMethod)} · {translate('paidAt', { time: timeText(o.paidAt) })}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )
+              ) : null}
+
+              {tab === 'transactions' ? (
+                transactions.length === 0 ? (
+                  <p className="py-4 text-label text-muted-foreground">{translate('noTransactions')}</p>
+                ) : (
+                  <div className="space-y-2">
+                    {transactions.map((t) => (
+                      <div
+                        key={t.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line-divider px-3 py-2 text-label"
+                      >
+                        <div>
+                          <div className="font-medium">
+                            {t.userLabel} · {t.description || fiatTxTypeLabel(t.type)}
+                          </div>
+                          <div className="text-muted-foreground">
+                            {fiatTxTypeLabel(t.type)} / {fiatTxSourceLabel(t.source)} ·{' '}
+                            {timeText(t.createdAt)}
+                          </div>
+                        </div>
+                        <div
+                          className={
+                            t.amountCents >= 0 ? 'tabular-nums text-emerald-600' : 'tabular-nums'
+                          }
+                        >
+                          {t.amountCents >= 0 ? '+' : ''}
+                          {fmt(t.amountCents)}
+                          <span className="ml-2 text-muted-foreground">
+                            {translate('balance', { amount: fmt(t.balanceAfterCents) })}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )
+              ) : null}
+
+              {tab === 'adjust' ? (
+                <div className="grid max-w-2xl gap-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="fiat-adjust-user">{translate('userId')}</Label>
+                    <Input
+                      id="fiat-adjust-user"
+                      value={adjustUserId}
+                      onChange={(e) => setAdjustUserId(e.target.value)}
+                      placeholder={translate('userIdPlaceholder')}
+                    />
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {(['principal', 'profit', 'gift'] as const).map((b) => (
+                      <Button
+                        key={b}
+                        size="sm"
+                        variant={adjustBucket === b ? 'default' : 'outline'}
+                        onClick={() => setAdjustBucket(b)}
+                      >
+                        {bucketLabel(b)}
+                      </Button>
+                    ))}
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="fiat-adjust-amount">{translate('amountLabel')}</Label>
+                    <Input
+                      id="fiat-adjust-amount"
+                      inputMode="decimal"
+                      value={adjustYuan}
+                      onChange={(e) => setAdjustYuan(e.target.value)}
+                      placeholder={translate('amountPlaceholder')}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="fiat-adjust-reason">{translate('reasonLabel')}</Label>
+                    <Input
+                      id="fiat-adjust-reason"
+                      value={adjustReason}
+                      onChange={(e) => setAdjustReason(e.target.value)}
+                      placeholder={translate('reasonPlaceholder')}
+                    />
+                  </div>
+                  <Button disabled={adjustBusy} onClick={() => void onAdjust()} className="w-fit">
+                    {adjustBusy ? translate('adjusting') : translate('confirmAdjustBtn')}
+                  </Button>
+                </div>
+              ) : null}
+            </CardContent>
+          </Card>
+        )}
+      </AdminPageContainer>
+      <ConfirmDialogRenderer />
+    </>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

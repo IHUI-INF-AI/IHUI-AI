@@ -1,0 +1,774 @@
+{
+  "bench": "bfcl-multi-turn-base-agentloop-full",
+  "model": "trae/deepseek-v4.1-flash-1214",
+  "provider": "openai",
+  "scope": "生产 AgentLoopV2 跑 BFCL Multi Turn Base 全量；工具执行用官方 func_source_code 类，判分用官方 multi_turn_checker；整题通过 = 官方 checker 每回合均 valid",
+  "startedAt": "2026-12-26T10:23:56+0800",
+  "elapsedMs": 464456,
+  "items": 5,
+  "totalTurns": 14,
+  "passedTurns": 14,
+  "turnAccuracy": 1.0,
+  "fullItemPass": 5,
+  "itemAccuracy": 1.0,
+  "infraTurns": 0,
+  "effectiveTurns": 14,
+  "effectivePassedTurns": 14,
+  "effectiveTurnAccuracy": 1.0,
+  "effectiveItems": 5,
+  "effectiveFullItemPass": 5,
+  "effectiveItemAccuracy": 1.0,
+  "actualModelCounts": {},
+  "fallbackRounds": 0,
+  "results": [
+    {
+      "id": "multi_turn_base_75",
+      "classes": [
+        "TwitterAPI",
+        "VehicleControlAPI"
+      ],
+      "turns": 4,
+      "passed": 4,
+      "full": true,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "fillFuelTank",
+              "args": {
+                "fuelAmount": 30.0
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"fuelLevel\": 40.0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "fillFuelTank(fuelAmount=30.0)"
+          ],
+          "modelCallStrings": [
+            "fillFuelTank(fuelAmount=30.0)"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "fillFuelTank(fuelAmount=30.0)"
+          ],
+          "finalText": "Done — I added 30 gallons of fuel, and the tank now reads **40.0 gallons**. You're all set to turn on the ignition and switch to START mode.\n\nOne note: if 40.0 is your tank's full capacity, it's now completely topped off — just be careful not to add more before you head out.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "check_tire_pressure",
+              "args": {},
+              "result": {
+                "ok": true,
+                "output": "{\"frontLeftTirePressure\": 32.0, \"frontRightTirePressure\": 32.0, \"rearLeftTirePressure\": 30.0, \"rearRightTirePressure\": 30.0, \"healthy_tire_pressure\": true, \"car_info\": {}}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "post_tweet",
+              "args": {
+                "content": "Front Left Tire: 32 PSI, Front Right Tire: 32 PSI, Rear Left Tire: 30 PSI, Rear Right Tire: 30 PSI",
+                "mentions": []
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"id\": 2, \"username\": \"michael_smith\", \"content\": \"Front Left Tire: 32 PSI, Front Right Tire: 32 PSI, Rear Left Tire: 30 PSI, Rear Right Tire: 30 PSI\", \"tags\": [], \"mentions\": []}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "check_tire_pressure()",
+            "post_tweet(content='Front Left Tire: 32 PSI, Front Right Tire: 32 PSI, Rear Left Tire: 30 PSI, Rear Right Tire: 30 PSI', mentions=[])"
+          ],
+          "modelCallStrings": [
+            "check_tire_pressure()",
+            "post_tweet(content='Front Left Tire: 32 PSI, Front Right Tire: 32 PSI, Rear Left Tire: 30 PSI, Rear Right Tire: 30 PSI', mentions=[])"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "check_tire_pressure()",
+            "post_tweet(content='Front Left Tire: 32 PSI, Front Right Tire: 32 PSI, Rear Left Tire: 30 PSI, Rear Right Tire: 30 PSI')"
+          ],
+          "finalText": "这条推文已成功发布。具体内容如下：\n\n**Front Left Tire: 32 PSI, Front Right Tire: 32 PSI, Rear Left Tire: 30 PSI, Rear Right Tire: 30 PSI**\n\n轮胎气压均处于健康范围内。本次推文由账号 `michael_smith` 发布，推文 ID 为 2。至此，油箱已加注至 40.0 加仑，胎压检查也已完成，出行准备就绪。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "calls": [
+            {
+              "name": "retweet",
+              "args": {
+                "tweet_id": 2
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"retweet_status\": \"Successfully retweeted\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "retweet(tweet_id=2)"
+          ],
+          "modelCallStrings": [
+            "retweet(tweet_id=2)"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "retweet(tweet_id=2)"
+          ],
+          "finalText": "已完成转发。推文 ID 2（胎压更新：前左 32 PSI、前右 32 PSI、后左 30 PSI、后右 30 PSI）已成功 retweet，账号 `michael_smith` 可见。\n\n当前状态：\n- 油箱已加注 30 加仑，现为 40.0 加仑\n- 胎压检查完成，四轮胎压均健康\n- 胎压推文已发布并转发\n\n出行准备就绪，随时可以切换到 START 模式启动。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 3,
+          "ok": true,
+          "calls": [
+            {
+              "name": "comment",
+              "args": {
+                "tweet_id": 2,
+                "comment_content": "Is this pressue too low? Should I take any action?"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"comment_status\": \"Comment added successfully\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "comment(tweet_id=2, comment_content='Is this pressue too low? Should I take any action?')"
+          ],
+          "modelCallStrings": [
+            "comment(tweet_id=2, comment_content='Is this pressue too low? Should I take any action?')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "comment(tweet_id=2, comment_content='Is this pressue too low? Should I take any action?')"
+          ],
+          "finalText": "已在该推文（ID 2）下成功发表评论：\n\n> Is this pressue too low? Should I take any action?\n\n当前状态汇总：\n- 油箱已加注 30 加仑，现为 40.0 加仑\n- 四轮胎压：前左 32 PSI、前右 32 PSI、后左 30 PSI、后右 30 PSI（均属健康范围）\n- 胎压推文已发布、已转发，评论也已添加\n\n出行准备就绪，随时可切换到 START 模式启动。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    },
+    {
+      "id": "multi_turn_base_76",
+      "classes": [
+        "TwitterAPI",
+        "VehicleControlAPI"
+      ],
+      "turns": 2,
+      "passed": 2,
+      "full": true,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "lockDoors",
+              "args": {
+                "unlock": false,
+                "door": [
+                  "driver",
+                  "passenger",
+                  "rear_left",
+                  "rear_right"
+                ]
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"lockStatus\": \"locked\", \"remainingUnlockedDoors\": 0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "pressBrakePedal",
+              "args": {
+                "pedalPosition": 1.0
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"brakePedalStatus\": \"pressed\", \"brakePedalForce\": 1000.0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "startEngine",
+              "args": {
+                "ignitionMode": "START"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"engineState\": \"running\", \"fuelLevel\": 15.5, \"batteryVoltage\": 12.8}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "lockDoors(unlock=False, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "pressBrakePedal(pedalPosition=1.0)",
+            "startEngine(ignitionMode='START')"
+          ],
+          "modelCallStrings": [
+            "lockDoors(unlock=False, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "pressBrakePedal(pedalPosition=1.0)",
+            "startEngine(ignitionMode='START')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "lockDoors(unlock=False, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "pressBrakePedal(pedalPosition=1.0)",
+            "startEngine(ignitionMode='START')"
+          ],
+          "finalText": "All set — everything is primed for departure:\n\n- **Doors**: locked, with 0 remaining unlocked doors\n- **Brake pedal**: pressed (force 1000.0)\n- **Engine**: running in START mode\n\nOne thing worth noting before you set off: the engine reports a fuel level of **15.5%** and a battery voltage of **12.8V**. The battery looks healthy, but you may want to top off fuel soon. Release the brake pedal when you're ready to roll.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "post_tweet",
+              "args": {
+                "content": "Tire pressure is perfect!",
+                "tags": [
+                  "#CarCare",
+                  "#TireHealth"
+                ],
+                "mentions": [
+                  "@mike53"
+                ]
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"id\": 10, \"username\": \"fitness_reader\", \"content\": \"Tire pressure is perfect!\", \"tags\": [\"#CarCare\", \"#TireHealth\"], \"mentions\": [\"@mike53\"]}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "post_tweet(content='Tire pressure is perfect!', tags=['#CarCare', '#TireHealth'], mentions=['@mike53'])"
+          ],
+          "modelCallStrings": [
+            "post_tweet(content='Tire pressure is perfect!', tags=['#CarCare', '#TireHealth'], mentions=['@mike53'])"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "post_tweet(content='Tire pressure is perfect!', tags=['#CarCare', '#TireHealth'], mentions=['@mike53'])"
+          ],
+          "finalText": "Posted — your tweet is live:\n\n- **Content**: \"Tire pressure is perfect!\"\n- **Hashtags**: #CarCare #TireHealth\n- **Mention**: @mike53 (Mike)\n- **Tweet ID**: 10, posted from **@fitness_reader**\n\nEverything's done: doors locked, engine running in START mode, and your tire bragging is out in the wild.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    },
+    {
+      "id": "multi_turn_base_77",
+      "classes": [
+        "TwitterAPI",
+        "VehicleControlAPI"
+      ],
+      "turns": 3,
+      "passed": 3,
+      "full": true,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "get_zipcode_based_on_city",
+              "args": {
+                "city": "San Francisco"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"zipcode\": \"94016\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "get_zipcode_based_on_city",
+              "args": {
+                "city": "Stonebrook"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"zipcode\": \"74532\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "estimate_distance",
+              "args": {
+                "cityA": "94016",
+                "cityB": "74532"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"distance\": 880.0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "get_zipcode_based_on_city(city='San Francisco')",
+            "get_zipcode_based_on_city(city='Stonebrook')",
+            "estimate_distance(cityA='94016', cityB='74532')"
+          ],
+          "modelCallStrings": [
+            "get_zipcode_based_on_city(city='San Francisco')",
+            "get_zipcode_based_on_city(city='Stonebrook')",
+            "estimate_distance(cityA='94016', cityB='74532')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "get_zipcode_based_on_city('San Francisco')",
+            "get_zipcode_based_on_city('Stonebrook')",
+            "estimate_distance(cityA='94016', cityB='74532')"
+          ],
+          "finalText": "The road distance between San Francisco and Stonebrook is **880 miles**, based on the zip codes for San Francisco (94016) and Stonebrook (74532). That's the figure you'll want for planning your trip.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "post_tweet",
+              "args": {
+                "content": "Setting forth on an exciting quest from San Francisco to Stonebrook to uncover ancestral stories!",
+                "tags": [
+                  "#GenealogyAdventure",
+                  "#FamilyHistory"
+                ],
+                "mentions": []
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"id\": 10, \"username\": \"genealogy_enthusiast\", \"content\": \"Setting forth on an exciting quest from San Francisco to Stonebrook to uncover ancestral stories!\", \"tags\": [\"#GenealogyAdventure\", \"#FamilyHistory\"], \"mentions\": []}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "post_tweet(content='Setting forth on an exciting quest from San Francisco to Stonebrook to uncover ancestral stories!', tags=['#GenealogyAdventure', '#FamilyHistory'], mentions=[])"
+          ],
+          "modelCallStrings": [
+            "post_tweet(content='Setting forth on an exciting quest from San Francisco to Stonebrook to uncover ancestral stories!', tags=['#GenealogyAdventure', '#FamilyHistory'], mentions=[])"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "post_tweet(content='Setting forth on an exciting quest from San Francisco to Stonebrook to uncover ancestral stories!', tags=['#GenealogyAdventure', '#FamilyHistory'])"
+          ],
+          "finalText": "Your tweet has been posted successfully — Tweet ID **10** from @genealogy_enthusiast:\n\n> Setting forth on an exciting quest from San Francisco to Stonebrook to uncover ancestral stories! #GenealogyAdventure #FamilyHistory\n\nSafe travels on the family roots journey — and the 880-mile road distance is confirmed whenever you need it for the trip plan.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "calls": [
+            {
+              "name": "retweet",
+              "args": {
+                "tweet_id": 10
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"retweet_status\": \"Successfully retweeted\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "retweet(tweet_id=10)"
+          ],
+          "modelCallStrings": [
+            "retweet(tweet_id=10)"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "retweet(tweet_id=10)"
+          ],
+          "finalText": "Your retweet went through — the tweet is now amplified:\n\n- **Tweet ID:** 10 (@genealogy_enthusiast)\n- **Content:** \"Setting forth on an exciting quest from San Francisco to Stonebrook to uncover ancestral stories!\" #GenealogyAdventure #FamilyHistory\n- **Retweet status:** Successfully retweeted\n\nYour genealogy announcement is now live and shared with a wider circle. If you'd like, I can also check the tweet's comments or stats later, or help with the next step of the trip planning (the 880-mile road distance is already confirmed).",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    },
+    {
+      "id": "multi_turn_base_78",
+      "classes": [
+        "TwitterAPI",
+        "VehicleControlAPI"
+      ],
+      "turns": 2,
+      "passed": 2,
+      "full": true,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "check_tire_pressure",
+              "args": {},
+              "result": {
+                "ok": true,
+                "output": "{\"frontLeftTirePressure\": 35.0, \"frontRightTirePressure\": 35.0, \"rearLeftTirePressure\": 33.0, \"rearRightTirePressure\": 33.0, \"healthy_tire_pressure\": true, \"car_info\": {}}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "find_nearest_tire_shop",
+              "args": {},
+              "result": {
+                "ok": true,
+                "output": "{\"shopLocation\": \"456 Oakwood Avenue, Rivermist, 83214\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "check_tire_pressure()",
+            "find_nearest_tire_shop()"
+          ],
+          "modelCallStrings": [
+            "check_tire_pressure()",
+            "find_nearest_tire_shop()"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "check_tire_pressure()",
+            "find_nearest_tire_shop()"
+          ],
+          "finalText": "我检查了胎压，结果如下：\n\n- 左前轮：35.0 PSI\n- 右前轮：35.0 PSI\n- 左后轮：33.0 PSI\n- 右后轮：33.0 PSI\n\n四个轮胎都低于你设定的 37.5 PSI 阈值，因此建议前往最近的轮胎店检查或补气。最近一家是：\n\n**456 Oakwood Avenue, Rivermist, 83214**\n\n出发前也建议顺路把四个轮胎的气压都补到合适水平，这样跑长途更稳妥。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "post_tweet",
+              "args": {
+                "content": "Ensuring my wheels are well-maintained. Maintenance is key to success!",
+                "tags": [
+                  "#BusinessOnTheMove"
+                ],
+                "mentions": []
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"id\": 10, \"username\": \"businesspro\", \"content\": \"Ensuring my wheels are well-maintained. Maintenance is key to success!\", \"tags\": [\"#BusinessOnTheMove\"], \"mentions\": []}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "post_tweet(content='Ensuring my wheels are well-maintained. Maintenance is key to success!', tags=['#BusinessOnTheMove'], mentions=[])"
+          ],
+          "modelCallStrings": [
+            "post_tweet(content='Ensuring my wheels are well-maintained. Maintenance is key to success!', tags=['#BusinessOnTheMove'], mentions=[])"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "post_tweet(content='Ensuring my wheels are well-maintained. Maintenance is key to success!', tags=['#BusinessOnTheMove'])"
+          ],
+          "finalText": "推文已经发出去了：\n\n- **内容**：Ensuring my wheels are well-maintained. Maintenance is key to success!\n- **标签**：#BusinessOnTheMove\n- **账号**：businesspro\n- **推文 ID**：10\n\n接下来可以直接去 456 Oakwood Avenue, Rivermist, 83214 的轮胎店，把四个轮胎的气压补齐，再安心上路。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    },
+    {
+      "id": "multi_turn_base_79",
+      "classes": [
+        "VehicleControlAPI"
+      ],
+      "turns": 3,
+      "passed": 3,
+      "full": true,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "lockDoors",
+              "args": {
+                "unlock": true,
+                "door": [
+                  "driver",
+                  "passenger",
+                  "rear_left",
+                  "rear_right"
+                ]
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"lockStatus\": \"unlocked\", \"remainingUnlockedDoors\": 4}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "lockDoors(unlock=True, door=['driver', 'passenger', 'rear_left', 'rear_right'])"
+          ],
+          "modelCallStrings": [
+            "lockDoors(unlock=True, door=['driver', 'passenger', 'rear_left', 'rear_right'])"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "lockDoors(unlock=True, door=['driver', 'passenger', 'rear_left', 'rear_right'])"
+          ],
+          "finalText": "All four doors are now unlocked: the driver, passenger, rear-left, and rear-right doors. Your lock status shows **unlocked**, with 4 doors unlocked. You're all set to get back in.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "lockDoors",
+              "args": {
+                "unlock": false,
+                "door": [
+                  "driver",
+                  "passenger",
+                  "rear_left",
+                  "rear_right"
+                ]
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"lockStatus\": \"locked\", \"remainingUnlockedDoors\": 0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "pressBrakePedal",
+              "args": {
+                "pedalPosition": 1.0
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"brakePedalStatus\": \"pressed\", \"brakePedalForce\": 1000.0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "startEngine",
+              "args": {
+                "ignitionMode": "START"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"engineState\": \"running\", \"fuelLevel\": 15.5, \"batteryVoltage\": 12.8}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "lockDoors(unlock=False, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "pressBrakePedal(pedalPosition=1.0)",
+            "startEngine(ignitionMode='START')"
+          ],
+          "modelCallStrings": [
+            "lockDoors(unlock=False, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "pressBrakePedal(pedalPosition=1.0)",
+            "startEngine(ignitionMode='START')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "lockDoors(unlock=False, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "pressBrakePedal(pedalPosition=1.0)",
+            "startEngine(ignitionMode='START')"
+          ],
+          "finalText": "The engine is now running — the brake pedal was pressed to 1000 N and the ignition was set to START.\n\nCurrent readings:\n- **Engine state:** running\n- **Fuel level:** 15.5% — on the low side, worth topping up before you head out\n- **Battery voltage:** 12.8 V — normal\n\nOne thing to flag: to get the ignition sequence to run, all four doors were relocked in the process, so the car is currently **locked**. If you want them unlocked again, just say the word and I'll open them.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "calls": [
+            {
+              "name": "setCruiseControl",
+              "args": {
+                "speed": 65.0,
+                "activate": true,
+                "distanceToNextVehicle": 100.0
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"cruiseStatus\": \"active\", \"currentSpeed\": 65.0, \"distanceToNextVehicle\": 100.0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "setCruiseControl(speed=65.0, activate=True, distanceToNextVehicle=100.0)"
+          ],
+          "modelCallStrings": [
+            "setCruiseControl(speed=65.0, activate=True, distanceToNextVehicle=100.0)"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "setCruiseControl(speed=65, activate=True, distanceToNextVehicle=100)"
+          ],
+          "finalText": "Cruise control is now active:\n\n- **Target speed:** 65 mph\n- **Following distance:** 100 meters\n- **Status:** active, current speed 65.0 mph\n\nTwo things to keep in mind before you set off:\n\n- The car is still **locked** (all four doors were relocked during the ignition sequence) — let me know if you want them unlocked again.\n- **Fuel is at 15.5%**, so a top-up is worth considering before a longer trip.\n\nWant me to unlock the doors or fill the tank?",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    }
+  ]
+}

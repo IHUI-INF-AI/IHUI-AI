@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-embedded-browser-dock-page-context"
+description = "Enables the embedded_browser_dock_page_context command without any pre-configured scope."
+commands.allow = ["embedded_browser_dock_page_context"]
+
+[[permission]]
+identifier = "deny-embedded-browser-dock-page-context"
+description = "Denies the embedded_browser_dock_page_context command without any pre-configured scope."
+commands.deny = ["embedded_browser_dock_page_context"]

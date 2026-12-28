@@ -1,0 +1,3 @@
+IHUI tool-use fixture notes
+第二行：给 read_file 用的文本样本，含中文与数字 2026-12-08
+第三行：如果这行被读到，说明 read_file 真的工作正常

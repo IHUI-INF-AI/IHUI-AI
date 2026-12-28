@@ -1,0 +1,90 @@
+{
+  "bench": "agentloop-multiturn",
+  "model": "Doubao-Seed-2.1-Pro",
+  "modelPerDomain": {},
+  "cascade": {},
+  "baseUrl": "http://127.0.0.1:8809/v1",
+  "guard": "on",
+  "repeat": 1,
+  "cases": 1,
+  "turns": 2,
+  "fullPass": 1,
+  "fullPassRate": 1.0,
+  "passedTurns": 2,
+  "turnPassRate": 1.0,
+  "unsupported": [],
+  "runs": 1,
+  "perCase": {
+    "mt-doc-02": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 2,
+      "passedTurns": 2,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    }
+  },
+  "details": [
+    {
+      "id": "mt-doc-02",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_document",
+          "called": [
+            "create_document"
+          ],
+          "calls": [
+            {
+              "name": "create_document",
+              "args": {
+                "title": "值班规范",
+                "content": "值班人员需提前十分钟到岗。",
+                "folder": "制度"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "《值班规范》已在「制度」文件夹创建成功（文档编号：DOC-1），正文为「值班人员需提前十分钟到岗。」。工具返回明确提示文档已生效、不要重复创建，因此无需再次调用创建接口，任务已完成。",
+          "error": "",
+          "duration_ms": 71644
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "read_document",
+          "called": [
+            "read_document"
+          ],
+          "calls": [
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "文档已读取成功，内容如下：\n\n- **标题**：值班规范\n- **正文**：值班人员需提前十分钟到岗。\n- **版本**：1（文档编号：DOC-1）\n\n读取动作此前已成功执行并返回结果，无需重复调用。",
+          "error": "",
+          "duration_ms": 51833
+        }
+      ],
+      "turnsPassed": 2,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    }
+  ]
+}

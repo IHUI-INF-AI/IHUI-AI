@@ -1,0 +1,120 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+// @vitest-environment node
+import { beforeEach, describe, expect, it } from 'vitest'
+import { useTagsViewStore } from '../tags-view'
+
+beforeEach(() => {
+  useTagsViewStore.setState({
+    tags: [],
+    activePath: null,
+    dirtyPaths: new Set(),
+    pinnedPaths: new Set(),
+    recentClosed: [],
+  })
+})
+
+describe('标签最近关闭恢复', () => {
+  it('关闭标签时记录原标签（含查询参数），重新打开后恢复并激活', () => {
+    const store = useTagsViewStore.getState()
+    store.addTag({ path: '/assets', query: { tab: 'paper-trading' } })
+    store.addTag({ path: '/news' })
+    useTagsViewStore.getState().removeTag('/assets')
+    expect(useTagsViewStore.getState().tags.map((t) => t.path)).toEqual(['/news'])
+    expect(useTagsViewStore.getState().recentClosed).toEqual([
+      { path: '/assets', query: { tab: 'paper-trading' } },
+    ])
+    const reopened = useTagsViewStore.getState().reopenLastClosed()
+    expect(reopened?.path).toBe('/assets')
+    expect(useTagsViewStore.getState().tags.map((t) => t.path)).toEqual(['/news', '/assets'])
+    expect(useTagsViewStore.getState().activePath).toBe('/assets')
+    expect(useTagsViewStore.getState().recentClosed).toEqual([])
+  })
+
+  it('同一路径重复关闭只保留最新一条，最多保留十条', () => {
+    const store = useTagsViewStore.getState()
+    for (let i = 0; i < 12; i += 1) {
+      store.addTag({ path: `/p${i}` })
+      useTagsViewStore.getState().removeTag(`/p${i}`)
+    }
+    const recent = useTagsViewStore.getState().recentClosed.map((t) => t.path)
+    expect(recent).toEqual(['/p2', '/p3', '/p4', '/p5', '/p6', '/p7', '/p8', '/p9', '/p10', '/p11'])
+  })
+
+  it('关闭当前标签优先激活右侧邻居,右侧为空才回退左侧', () => {
+    const store = useTagsViewStore.getState()
+    for (const path of ['/a', '/b', '/c']) store.addTag({ path })
+    useTagsViewStore.getState().addTag({ path: '/b' })
+    expect(useTagsViewStore.getState().activePath).toBe('/b')
+    useTagsViewStore.getState().removeTag('/b')
+    expect(useTagsViewStore.getState().activePath).toBe('/c')
+    useTagsViewStore.getState().removeTag('/c')
+    expect(useTagsViewStore.getState().activePath).toBe('/a')
+  })
+
+  it('关闭非当前标签不改变当前激活页', () => {
+    const store = useTagsViewStore.getState()
+    for (const path of ['/a', '/b', '/c']) store.addTag({ path })
+    store.addTag({ path: '/b' })
+    useTagsViewStore.getState().removeTag('/a')
+    expect(useTagsViewStore.getState().activePath).toBe('/b')
+  })
+
+  it('同一路径仅 query 变化时刷新已有标签的 query，不再停留在旧地址', () => {
+    const store = useTagsViewStore.getState()
+    store.addTag({ path: '/assets', query: { tab: 'overview' } })
+    store.addTag({ path: '/assets', query: { tab: 'recharge' } })
+    const state = useTagsViewStore.getState()
+    expect(state.tags).toEqual([{ path: '/assets', query: { tab: 'recharge' } }])
+    expect(state.activePath).toBe('/assets')
+  })
+
+  it('拖拽排序禁止跨 pinned 分区，固定标签始终位于最左连续区', () => {
+    const store = useTagsViewStore.getState()
+    for (const path of ['/a', '/b', '/c', '/d']) store.addTag({ path })
+    useTagsViewStore.getState().togglePin('/a')
+    useTagsViewStore.getState().togglePin('/b')
+    const before = useTagsViewStore.getState().tags.map((t) => t.path)
+    expect(before).toEqual(['/a', '/b', '/c', '/d'])
+    // 普通标签不能拖进 pinned 区
+    useTagsViewStore.getState().reorderTags(2, 0)
+    expect(useTagsViewStore.getState().tags.map((t) => t.path)).toEqual(before)
+    // pinned 标签不能拖出 pinned 区
+    useTagsViewStore.getState().reorderTags(0, 2)
+    expect(useTagsViewStore.getState().tags.map((t) => t.path)).toEqual(before)
+    // 区内排序允许
+    useTagsViewStore.getState().reorderTags(0, 1)
+    expect(useTagsViewStore.getState().tags.map((t) => t.path)).toEqual(['/b', '/a', '/c', '/d'])
+    useTagsViewStore.getState().reorderTags(2, 3)
+    expect(useTagsViewStore.getState().tags.map((t) => t.path)).toEqual(['/b', '/a', '/d', '/c'])
+  })
+
+  it('取消固定后移到普通区开头，pinned 区仍保持连续', () => {
+    const store = useTagsViewStore.getState()
+    for (const path of ['/a', '/b', '/c']) store.addTag({ path })
+    useTagsViewStore.getState().togglePin('/a')
+    useTagsViewStore.getState().togglePin('/c')
+    expect(useTagsViewStore.getState().tags.map((t) => t.path)).toEqual(['/a', '/c', '/b'])
+    useTagsViewStore.getState().togglePin('/a')
+    const state = useTagsViewStore.getState()
+    expect(state.tags.map((t) => t.path)).toEqual(['/c', '/a', '/b'])
+    expect(state.pinnedPaths.has('/c')).toBe(true)
+    expect(state.pinnedPaths.has('/a')).toBe(false)
+  })
+
+  it('关闭全部保留固定标签并记录被关闭的标签，按顺序逐个恢复', () => {
+    const store = useTagsViewStore.getState()
+    store.addTag({ path: '/pinned' })
+    store.addTag({ path: '/a' })
+    store.addTag({ path: '/b' })
+    useTagsViewStore.getState().togglePin('/pinned')
+    useTagsViewStore.getState().closeAll()
+    expect(useTagsViewStore.getState().tags.map((t) => t.path)).toEqual(['/pinned'])
+    expect(useTagsViewStore.getState().recentClosed.map((t) => t.path)).toEqual(['/a', '/b'])
+    expect(useTagsViewStore.getState().reopenLastClosed()?.path).toBe('/b')
+    expect(useTagsViewStore.getState().reopenLastClosed()?.path).toBe('/a')
+    expect(useTagsViewStore.getState().reopenLastClosed()).toBeNull()
+  })
+})
