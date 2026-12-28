@@ -27,7 +27,7 @@ import {
 } from '../src/content/content-utils'
 import { sendMessage } from '../lib/message-router'
 import { isTrustedTopLevelExtensionSender, type RuntimeSenderLike } from '../lib/message-trust'
-import { ContentToolbar } from './content/content-toolbar'
+import { ContentToolbar, ensureContentStyles } from './content/content-toolbar'
 import { computePositionWithMemory, type RectLike } from '../src/content/position-memory'
 import { executeDomAction } from '../lib/agent-control'
 import {
@@ -377,6 +377,9 @@ interface CtxVocabResult {
 }
 
 function showContextResultPopup(payload: CtxVocabResult, rect: RectLike | null) {
+  // 右键查词弹层可能早于浮动工具栏首次出现,样式表必须在这里也保证注入;
+  // 弹层按钮与工具栏按钮共用 ensureContentStyles 里的同一组按钮规则。
+  ensureContentStyles(document)
   // 移除旧 popup
   const old = document.getElementById(CTX_POPUP_ID)
   if (old) old.remove()
