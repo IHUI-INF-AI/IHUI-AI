@@ -109,6 +109,19 @@ describe('接线面:停止键 + 单源动画', () => {
     expect(face).toMatch(/data-testid="stop-button"[\s\S]{0,400}<LaserHaloRing active \/>/)
   })
 
+  it('任务进行中整个输入框外沿复用同一个 LaserHaloRing(与停止键同组件同样式)', () => {
+    const face = readFace('components/chat/message-input.tsx')
+    expect(face).toContain("import { LaserHaloRing } from '@/components/chat/laser-halo-ring'")
+    expect((face.match(/<LaserHaloRing/g) ?? []).length).toBe(2)
+    expect(face).toContain('<LaserHaloRing active={isStreaming} />')
+    const shellAt = face.indexOf('ai-input-shell flex flex-col')
+    expect(shellAt).toBeGreaterThan(-1)
+    expect(face.slice(shellAt, shellAt + 240)).toContain('relative')
+    expect(face.indexOf('<LaserHaloRing active={isStreaming} />')).toBeLessThan(
+      face.indexOf('aiDisclaimer'),
+    )
+  })
+
   it('模型下拉 / Agent 下拉不得挂光带(用户 2026-11-21 校订,防回潮)', () => {
     expect(readFace('components/chat/model-selector.tsx')).not.toMatch(/LaserHaloRing/)
     expect(readFace('components/chat/agent-picker.tsx')).not.toMatch(/LaserHaloRing/)

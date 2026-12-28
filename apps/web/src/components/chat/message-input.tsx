@@ -660,7 +660,7 @@ function MessageInputImpl(props: MessageInputProps) {
             className={cn(
               // 聚焦反馈由 .ai-input-shell--idle:focus-within 给一圈墨档边框;
               // 这里不再挂 ring/shadow 工具类,避免和内层 textarea 叠成第二层。
-              'ai-input-shell flex flex-col rounded-xl border border-line-container bg-card transition-[border-color,box-shadow] duration-200',
+              'ai-input-shell flex flex-col relative rounded-xl border border-line-container bg-card transition-[border-color,box-shadow] duration-200',
               // 互斥的边框逻辑:拖拽(文件或会话) > 高风险 > 默认。
               // 拖拽分支的 ring-2 有专属视觉,聚焦不覆盖它;高风险分支只留脉冲,
               // 不叠琥珀 glow(2026-10-20 用户定档:全项目禁止橙色描边,
@@ -1101,6 +1101,9 @@ function MessageInputImpl(props: MessageInputProps) {
                 </div>
               </div>
             </div>
+            {/* 任务进行中：整个输入框外沿复用同一套 LaserHaloRing（与停止键/下翻键同组件同画法），
+                只在流式态挂载、结束自动卸载；canvas 透明中心 + pointer-events:none，不影响输入。 */}
+            <LaserHaloRing active={isStreaming} />
           </div>
         </div>
         {/* AI 免责提示行放输入卡片外(2026-09-30 用户指定:对齐 ChatGPT "can make mistakes" 在框外,
