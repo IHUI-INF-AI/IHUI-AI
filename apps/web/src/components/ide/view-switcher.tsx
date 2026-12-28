@@ -100,7 +100,7 @@ export function ViewSwitcher() {
         side="bottom"
         align="start"
         gap={4}
-        className="w-64 rounded-xl border border-line-container-strong bg-popover p-1 shadow-elevation-md"
+        className="w-64 max-w-[calc(100cqw-1rem)] rounded-xl border border-line-container-strong bg-popover p-1 shadow-elevation-md"
       >
         <div className="px-1 pb-1 pt-0.5">
           <SearchInput
