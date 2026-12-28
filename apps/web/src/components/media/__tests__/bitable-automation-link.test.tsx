@@ -79,6 +79,14 @@ const MESSAGES: Record<string, string> = {
   bitableNumberSummary: '{name} 合计 {sum}',
   bitableExportCsv: '导出 CSV',
   bitableImportCsv: '导入 CSV',
+  bitableCsvImportPartial: '已导入 {records} 条记录，跳过 {skipped} 条无效行',
+  bitableCsvImportAllSkipped: '未导入任何记录，共 {skipped} 条无效行需要修正',
+  bitableCsvImportIssueLine: '第 {row} 行「{column}」：{message}',
+  bitableCsvImportMoreIssues: '另有 {count} 条错误',
+  bitableCsvErrorInvalidNumber: '不是有效数字',
+  bitableCsvErrorInvalidDate: '日期格式无法识别',
+  bitableCsvDownloadErrors: '下载错误行 CSV',
+  bitableCsvErrorsDownloaded: '错误行 CSV 已下载',
   bitableDashboardWidgets: '仪表盘组件',
   bitableDashboardChart: '图表类型',
   bitableDashboardChartKpi: '指标卡',
@@ -918,5 +926,28 @@ describe('BitableGrid 自动化与关联字段', () => {
       target: { value: table.fields.find((field) => field.name === '状态')!.id },
     })
     expect(screen.getByTestId('bitable-calendar-day-2026-12-28').textContent).toContain('待开始')
+  })
+
+  it('CSV 导入跳过无效行并显示错误明细与下载按钮', async () => {
+    let doc = createBitableDoc('CSV 恢复验收')
+    const tableId = doc.tables[0]!.id
+    doc = addBitableField(doc, tableId, '工时', 'number')
+    const csv = '任务名称,截止日期,工时\r\n有效任务,2026-12-28,3.5\r\n错误任务,下周一,2'
+    const blob = new Blob([serializeBitable(doc)], { type: 'application/json' })
+    render(
+      <BitableEditPanel file={blob} name="CSV 恢复验收.ibase" onClose={vi.fn()} onSaved={vi.fn()} />,
+    )
+    expect(await screen.findByTestId('bitable-edit-panel')).toBeTruthy()
+    const file = new File([csv], 'import.csv', { type: 'text/csv' })
+    if (typeof file.text !== 'function') {
+      Object.defineProperty(file, 'text', { value: () => Promise.resolve(csv) })
+    }
+    const input = screen.getByTestId('bitable-import-csv-input')
+    fireEvent.change(input, { target: { files: [file] } })
+    const status = await screen.findByTestId('bitable-csv-status')
+    expect(status.textContent).toContain('已导入 1 条记录，跳过 1 条无效行')
+    expect(screen.getByTestId('bitable-csv-issue-0').textContent).toContain('第 3 行「截止日期」')
+    expect(screen.getByTestId('bitable-csv-issue-0').textContent).toContain('日期格式无法识别')
+    expect(screen.getByTestId('bitable-csv-errors-download')).toBeTruthy()
   })
 })

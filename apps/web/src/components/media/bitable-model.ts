@@ -307,10 +307,21 @@ export interface BitableRecordSummary {
   numbers: Array<{ fieldId: string; name: string; sum: number }>
 }
 
+export interface BitableCsvImportIssue {
+  /** CSV 数据行号（含表头计数）。 */
+  row: number
+  column: string
+  reason: 'invalid_number' | 'invalid_date'
+}
+
 export interface BitableCsvImportResult {
   doc: BitableDoc
   addedRecords: number
   addedFields: number
+  skippedRows: number
+  issues: BitableCsvImportIssue[]
+  /** 仅包含表头与跳过行的 CSV，可直接下载修正后重试导入。 */
+  errorCsv: string
 }
 
 export interface BitableRecord {
@@ -3724,17 +3735,46 @@ export function importBitableCsv(
     return field
   })
 
-  const dataRows = rows.slice(1).filter((row) => row.some((cell) => cell.trim() !== ''))
+  const dataRows = rows
+    .slice(1)
+    .map((row, index) => ({ row, line: index + 2 }))
+    .filter((item) => item.row.some((cell) => cell.trim() !== ''))
   if (table.records.length + dataRows.length > MAX_RECORDS) {
     throw new BitableFormatError('记录数量超过上限')
   }
 
-  const addedRecords: BitableRecord[] = dataRows.map((row) => {
+  const issues: BitableCsvImportIssue[] = []
+  const failedRows: string[][] = []
+  const validRows: Array<{ row: string[]; line: number }> = []
+  for (const item of dataRows) {
+    let issue: BitableCsvImportIssue | null = null
+    columnFields.forEach((field, columnIndex) => {
+      if (!field || isBitableComputedField(field) || issue) return
+      const raw = (item.row[columnIndex] ?? '').trim()
+      if (!raw) return
+      if (field.type === 'number') {
+        const normalized = raw.replace(/,/g, '')
+        if (!Number.isFinite(Number(normalized))) {
+          issue = { row: item.line, column: field.name, reason: 'invalid_number' }
+        }
+      } else if (field.type === 'date' && !Number.isFinite(Date.parse(raw))) {
+        issue = { row: item.line, column: field.name, reason: 'invalid_date' }
+      }
+    })
+    if (issue) {
+      issues.push(issue)
+      failedRows.push(item.row)
+    } else {
+      validRows.push(item)
+    }
+  }
+
+  const addedRecords: BitableRecord[] = validRows.map((item) => {
     const cells: Record<string, BitableCellValue> = {}
     for (const field of nextFields) cells[field.id] = emptyCellForField(field)
     columnFields.forEach((field, columnIndex) => {
       if (!field) return
-      const raw = (row[columnIndex] ?? '').trim()
+      const raw = (item.row[columnIndex] ?? '').trim()
       if (isBitableComputedField(field)) return
       if (field.type === 'checkbox') {
         cells[field.id] = csvCheckbox(raw)
@@ -3786,6 +3826,12 @@ export function importBitableCsv(
     records: [...table.records, ...appliedRecords],
     ...(automationLogs && automationLogs.length > 0 ? { automationLogs } : {}),
   }
+  const csvCell = (value: string): string =>
+    /[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value
+  const errorCsv =
+    failedRows.length > 0
+      ? [headers.map(csvCell).join(','), ...failedRows.map((row) => row.map((cell) => csvCell(cell ?? '')).join(','))].join('\r\n')
+      : ''
   return {
     doc: {
       ...doc,
@@ -3793,6 +3839,9 @@ export function importBitableCsv(
     },
     addedRecords: addedRecords.length,
     addedFields,
+    skippedRows: issues.length,
+    issues,
+    errorCsv,
   }
 }
 

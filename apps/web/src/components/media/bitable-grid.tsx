@@ -88,6 +88,7 @@ import {
   type BitableConditionalStyle,
   type BitableDashboardChart,
   type BitableDashboardWidget,
+  type BitableCsvImportIssue,
   type BitableDoc,
   type BitableField,
   type BitableFieldType,
@@ -198,6 +199,10 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
   const [csvStatus, setCsvStatus] = React.useState<{ kind: 'ok' | 'error'; text: string } | null>(
     null,
   )
+  const [csvIssues, setCsvIssues] = React.useState<{
+    issues: BitableCsvImportIssue[]
+    errorCsv: string
+  } | null>(null)
   const csvInputRef = React.useRef<HTMLInputElement>(null)
   const formId = React.useId()
   const onChangeRef = React.useRef(onChange)
@@ -684,19 +689,53 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
     URL.revokeObjectURL(url)
   }
 
+  const downloadCsvErrors = (): void => {
+    if (
+      !csvIssues?.errorCsv ||
+      typeof document === 'undefined' ||
+      typeof URL === 'undefined' ||
+      typeof URL.createObjectURL !== 'function'
+    ) {
+      return
+    }
+    const blob = new Blob([`\ufeff${csvIssues.errorCsv}`], { type: 'text/csv;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    const safeName = (table.name.trim() || '多维表格').replace(/[\\/:*?"<>|]/g, '_')
+    anchor.href = url
+    anchor.download = `${safeName}-错误行.csv`
+    document.body.appendChild(anchor)
+    anchor.click()
+    anchor.remove()
+    URL.revokeObjectURL(url)
+  }
+
   const importCsvFile = async (file: File): Promise<void> => {
     try {
       const text = await file.text()
       const result = importBitableCsv(doc, table.id, text)
       patch(() => result.doc)
-      setCsvStatus({
-        kind: 'ok',
-        text: t('bitableImportDone', {
-          records: result.addedRecords,
-          fields: result.addedFields,
-        }),
-      })
+      if (result.skippedRows > 0) {
+        setCsvStatus({
+          kind: 'ok',
+          text: t(
+            result.addedRecords > 0 ? 'bitableCsvImportPartial' : 'bitableCsvImportAllSkipped',
+            { records: result.addedRecords, skipped: result.skippedRows },
+          ),
+        })
+        setCsvIssues({ issues: result.issues, errorCsv: result.errorCsv })
+      } else {
+        setCsvIssues(null)
+        setCsvStatus({
+          kind: 'ok',
+          text: t('bitableImportDone', {
+            records: result.addedRecords,
+            fields: result.addedFields,
+          }),
+        })
+      }
     } catch (error) {
+      setCsvIssues(null)
       setCsvStatus({
         kind: 'error',
         text: error instanceof Error && error.message ? error.message : t('bitableImportFailed'),
@@ -4080,6 +4119,42 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
             )}
           >
             {csvStatus.text}
+          </span>
+        ) : null}
+        {csvIssues ? (
+          <span
+            data-testid="bitable-csv-issues"
+            className="inline-flex flex-wrap items-center gap-1 text-label text-destructive"
+          >
+            {csvIssues.issues.slice(0, 2).map((issue, index) => (
+              <span key={`${issue.row}-${issue.column}-${index}`} data-testid={`bitable-csv-issue-${index}`}>
+                {t('bitableCsvImportIssueLine', {
+                  row: issue.row,
+                  column: issue.column,
+                  message: t(
+                    issue.reason === 'invalid_number'
+                      ? 'bitableCsvErrorInvalidNumber'
+                      : 'bitableCsvErrorInvalidDate',
+                  ),
+                })}
+              </span>
+            ))}
+            {csvIssues.issues.length > 2 ? (
+              <span data-testid="bitable-csv-more-issues">
+                {t('bitableCsvImportMoreIssues', { count: csvIssues.issues.length - 2 })}
+              </span>
+            ) : null}
+            {csvIssues.errorCsv ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                data-testid="bitable-csv-errors-download"
+                onClick={downloadCsvErrors}
+              >
+                {t('bitableCsvDownloadErrors')}
+              </Button>
+            ) : null}
           </span>
         ) : null}
       </div>
