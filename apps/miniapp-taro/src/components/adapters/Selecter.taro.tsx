@@ -7,6 +7,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { useTt, t } from '@/i18n'
 import type { CSSProperties } from 'react'
 import { View, Text, ScrollView } from '@tarojs/components'
+import { Button } from '@ihui/ui-native'
 import {
   FONT_WEIGHTS,
   getRnTokens,
@@ -285,15 +286,19 @@ export function Selecter({
             const active = value === index
             const disabled = isDisabled()
             return (
-              <View
+              <Button
                 key={index}
+                variant="bare"
+                ariaRole="button"
+                ariaLabel={str}
+                disabled={disabled}
                 style={viewStyles.item(tk, active, disabled)}
-                onTap={() => !disabled && select(item, index)}
+                onClick={() => !disabled && select(item, index)}
                 hoverClass="opacity-60"
               >
                 <View style={viewStyles.ratioIcon(tk, active, iconSize.width, iconSize.height)} />
                 <Text style={textStyles.item(tk, active)}>{str}</Text>
-              </View>
+              </Button>
             )
           })}
         </View>
@@ -314,19 +319,22 @@ export function Selecter({
           {items.map((it) => {
             const active = value === it.val
             return (
-              <View
+              <Button
                 key={it.val}
+                variant="bare"
+                ariaRole="button"
+                ariaLabel={`${it.label} ${it.sub}`}
                 style={viewStyles.item(tk, active, false, {
                   height: toRpx(32),
                   paddingLeft: toRpx(10),
                   paddingRight: toRpx(10),
                 })}
-                onTap={() => selectVideo(it.val)}
+                onClick={() => selectVideo(it.val)}
                 hoverClass="opacity-60"
               >
                 <Text style={textStyles.videoItem(tk, active)}>{it.label}</Text>
                 <Text style={textStyles.videoSub(tk)}>{it.sub}</Text>
-              </View>
+              </Button>
             )
           })}
         </View>
@@ -343,14 +351,17 @@ export function Selecter({
             const name = isObject(item) ? item.name || '' : String(item)
             const active = value === index
             return (
-              <View
+              <Button
                 key={index}
+                variant="bare"
+                ariaRole="button"
+                ariaLabel={name}
                 style={viewStyles.item(tk, active, false)}
-                onTap={() => select(item, index)}
+                onClick={() => select(item, index)}
                 hoverClass="opacity-60"
               >
                 <Text style={textStyles.item(tk, active)}>{name}</Text>
-              </View>
+              </Button>
             )
           })}
         </View>
@@ -370,29 +381,35 @@ export function Selecter({
                 const label = firstKey(obj)
                 const active = selectedSizeIndex === index
                 return (
-                  <View
+                  <Button
                     key={index}
+                    variant="bare"
+                    ariaRole="button"
+                    ariaLabel={label}
                     style={viewStyles.item(tk, active, false)}
-                    onTap={() => selectSize(obj, index)}
+                    onClick={() => selectSize(obj, index)}
                     hoverClass="opacity-60"
                   >
                     <Text style={textStyles.item(tk, active)}>{label}</Text>
-                  </View>
+                  </Button>
                 )
               })}
             </View>
           ) : (
             <View style={viewStyles.inner()}>
               {/* back-label-exempt: 面板内"回到上一步"按钮,文字即标签,非页头返回键 until 2026-12-31 */}
-              <View
+              <Button
+                variant="bare"
+                ariaRole="button"
+                ariaLabel={tt('adaptersSelectertaro.back4', '← 返回')}
                 style={{ ...viewStyles.backBtn(), borderColor: tk.line.containerStrong }}
-                onTap={resetRatioSelection}
+                onClick={resetRatioSelection}
                 hoverClass="opacity-60"
               >
                 <Text style={textStyles.backText(tk)}>
                   {tt('adaptersSelectertaro.back4', '← 返回')}
                 </Text>
-              </View>
+              </Button>
               <View style={viewStyles.sizeLabel()}>
                 <Text style={{ ...textStyles.sizeLabel(), color: tk.brand.DEFAULT }}>
                   {firstKey(selectedSize)}
@@ -403,16 +420,19 @@ export function Selecter({
                 const resolution = (item as Record<string, string>)[ratioKey]
                 const active = value === index
                 return (
-                  <View
+                  <Button
                     key={index}
+                    variant="bare"
+                    ariaRole="button"
+                    ariaLabel={`${ratioKey} (${resolution})`}
                     style={viewStyles.item(tk, active, false)}
-                    onTap={() => selectRatio(item, index)}
+                    onClick={() => selectRatio(item, index)}
                     hoverClass="opacity-60"
                   >
                     <Text style={textStyles.item(tk, active)}>
                       {ratioKey} ({resolution})
                     </Text>
-                  </View>
+                  </Button>
                 )
               })}
             </View>
@@ -439,14 +459,17 @@ export function Selecter({
           const label = isObject(item) ? item.desc || '' : String(item)
           const active = value === index
           return (
-            <View
+            <Button
               key={index}
+              variant="bare"
+              ariaRole="button"
+              ariaLabel={label}
               style={viewStyles.item(tk, active, false)}
-              onTap={() => select(item, index)}
+              onClick={() => select(item, index)}
               hoverClass="opacity-60"
             >
               <Text style={textStyles.item(tk, active)}>{label}</Text>
-            </View>
+            </Button>
           )
         })}
       </View>
