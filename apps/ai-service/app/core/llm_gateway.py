@@ -2712,6 +2712,13 @@ _TEXT_TOOL_BLOCK_PATTERNS = (
         r"(?ims)^[ \t]*TOOL_CALL[ \t]*\r?\n(.*?)\r?\n[ \t]*TOOL_CALL[ \t]*(?=\r?\n|$)"
     ),
 )
+# 2026-12-28 实测(workbuddy/hy4flash): 模型会把文本调用写成单行空格式
+#   [[TOOL_CALL name agent_teams arguments {"action":"get","teamId":"x"} TOOL_CALL]]
+# 既不是 JSON payload 也不是「开标签+闭标签」块; 旧解析器认不出, 裸标记泄漏到最终答复。
+_WORKBUDDY_SPACE_TOOL_CALL_RE = re.compile(
+    r"\[\[\s*TOOL_CALL\s+name\s+([A-Za-z_][\w.\-]*)\s+arguments\s+(\{.*?\})\s+TOOL_CALL\s*\]\]",
+    re.DOTALL | re.IGNORECASE,
+)
 _TEXT_TOOL_FENCED_BLOCK_RE = re.compile(r"```[^\n]*\n(.*?)```", re.DOTALL)
 
 
@@ -3348,6 +3355,21 @@ def _parse_text_tool_calls(
                 glm_args[key] = raw
         spans.append(match.span())
         parsed.append((glm_name, _normalize_text_tool_args(glm_name, glm_args)))
+
+    for wb_match in _WORKBUDDY_SPACE_TOOL_CALL_RE.finditer(original):
+        if any(start <= wb_match.start() and wb_match.end() <= end for start, end in spans):
+            continue
+        wb_name = (wb_match.group(1) or "").strip()
+        if not wb_name or wb_name not in allowed_names:
+            continue
+        try:
+            wb_args = json.loads(wb_match.group(2) or "")
+        except (json.JSONDecodeError, ValueError):
+            wb_args = None
+        if not isinstance(wb_args, dict):
+            continue
+        spans.append(wb_match.span())
+        parsed.append((wb_name, _normalize_text_tool_args(wb_name, wb_args)))
 
     for pattern in _TEXT_TOOL_BLOCK_PATTERNS:
         for match in pattern.finditer(original):

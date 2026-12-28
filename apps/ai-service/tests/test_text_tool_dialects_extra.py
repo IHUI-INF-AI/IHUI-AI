@@ -127,4 +127,26 @@ def test_unrelated_js_literal_is_not_recovered_as_tool_call() -> None:
         '{"foo":"bar","count":1}', {"manageReactState"}
     )
     assert calls == []
+
+
+def test_space_separated_bracket_tool_call_is_parsed_and_cleaned() -> None:
+    """模型吐单行 [[TOOL_CALL name X arguments {...} TOOL_CALL]] 时须还原成工具调用。"""
+    text = (
+        "[[TOOL_CALL name agent_teams arguments "
+        '{"action": "get", "teamId": "team-not-exist-0001"} TOOL_CALL]]'
+    )
+    cleaned, calls = _parse_text_tool_calls(text, {"agent_teams"})
+    assert cleaned == ""
+    assert len(calls) == 1
+    assert calls[0]["function"]["name"] == "agent_teams"
+    assert json.loads(calls[0]["function"]["arguments"]) == {
+        "action": "get",
+        "teamId": "team-not-exist-0001",
+    }
+
+
+def test_space_separated_bracket_tool_call_unknown_tool_is_ignored() -> None:
+    text = '[[TOOL_CALL name nope arguments {"x": 1} TOOL_CALL]]'
+    _, calls = _parse_text_tool_calls(text, {"agent_teams"})
+    assert calls == []
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
