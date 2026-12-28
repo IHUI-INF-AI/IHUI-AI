@@ -236,7 +236,7 @@ const INTENT_MODEL_SYSTEM_PROMPT = [
 function parseIntentModelContent(raw: string): { tier: IntentTier; score: number; signals: string[] } {
   const trimmed = raw.trim()
   const fence = /^```(?:json)?\s*([\s\S]*?)\s*```$/i.exec(trimmed)
-  const cleaned = fence ? fence[1].trim() : trimmed
+  const cleaned = fence?.[1]?.trim() ?? trimmed
   let parsed: unknown
   try {
     parsed = JSON.parse(cleaned)

@@ -83,7 +83,7 @@ function localRid(salt: string, entryKey: string): string {
   return `ls_${createHash('sha256').update(`${salt}|${entryKey}`).digest('hex').slice(0, 24)}`
 }
 
-function liveTimeOrNow(value: unknown): string {
+export function liveTimeOrNow(value: unknown): string {
   return isoTime(value) ?? new Date().toISOString()
 }
 
@@ -945,6 +945,7 @@ export function collectLocalSessionUsage(
     pi: options.roots?.pi ?? defaults.pi,
     'oh-my-pi': options.roots?.['oh-my-pi'] ?? defaults['oh-my-pi'],
     'gemini-cli': options.roots?.['gemini-cli'] ?? defaults['gemini-cli'],
+    opencode: options.roots?.opencode ?? defaults.opencode,
   }
   const maxFiles = options.maxFilesPerStore ?? MAX_FILES_PER_STORE
   let budget = options.maxScanBytes ?? MAX_SCAN_BYTES
@@ -1024,7 +1025,7 @@ export function collectLocalSessionUsage(
       const result = parseLocalSessionText(adapter, content, absPath)
       parsed += result.entries.length
       skippedLines += result.skippedLines
-      consumeEntries(adapter, result.entries)
+      consumeEntries(adapter as LocalSessionAdapter, result.entries)
     }
   }
   // OpenCode：SQLite 只读打开（V1 message / V2 session_message，含 WAL）+ legacy JSON 存储。

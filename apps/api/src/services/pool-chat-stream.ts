@@ -672,7 +672,7 @@ export async function streamPoolChat(
           '[pool-chat] 号池模型转发异常,准备切换 default 兜底',
         )
       }
-      const paidBlocked = result?.errorCode === 'PAID_CHANNEL_NOT_AUTHORIZED'
+      const paidBlocked = (result as { errorCode?: string } | null | undefined)?.errorCode === 'PAID_CHANNEL_NOT_AUTHORIZED'
       if (mayFallbackDefault && !paidBlocked && (!result || !result.ok)) {
         try {
           const fallbackResult = await forwardOnce('default', 'ops')

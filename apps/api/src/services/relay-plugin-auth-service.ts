@@ -805,7 +805,7 @@ async function resolveCredentialForProvider(
     return { credential, refreshed: false }
   }
   const expires = credentialExpiresAt(credential)
-  const lead = hook.raw.refreshLead ?? DEFAULT_REFRESH_LEAD_MS
+  const lead = hook?.raw.refreshLead ?? DEFAULT_REFRESH_LEAD_MS
   const isOauth = credential['type'] === 'oauth' || expires !== undefined
   const due = options.force || (isOauth && expires !== undefined && Date.now() >= expires - lead)
   if (!due) return { credential, refreshed: false }

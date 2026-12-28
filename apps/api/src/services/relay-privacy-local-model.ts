@@ -93,7 +93,7 @@ function resolveWireEndpoint(rawUrl: string): { endpoint: string; format: WireFo
 function stripCodeFence(raw: string): string {
   const trimmed = raw.trim()
   const fence = /^```(?:json)?\s*([\s\S]*?)\s*```$/i.exec(trimmed)
-  return fence ? fence[1].trim() : trimmed
+  return fence?.[1]?.trim() ?? trimmed
 }
 
 function normalizeKind(raw: unknown): LocalPrivacyEntityKind {

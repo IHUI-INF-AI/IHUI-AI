@@ -166,7 +166,7 @@ function scoreBuiltinCandidate(
     add('lenGe12', len >= 12)
     add('stopword', hasStopword(new Set(['什么', '哪里', '多少', '怎么', '这里', '那里', '上面', '下面']), text))
   } else if (kind === 'person') {
-    const surname = text.length >= 2 ? text[0] : ''
+    const surname = text.length >= 2 ? (text[0] ?? '') : ''
     add('validSurname', COMMON_SURNAMES.includes(surname))
     add('len2or3', len === 2 || len === 3)
     add('cueBefore', Boolean(ctx.cueBefore))

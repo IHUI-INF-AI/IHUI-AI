@@ -614,7 +614,7 @@ export function officialListLookupKey(modelId: string): string {
   // Azure ML 注册表路径形如 .../models/gpt-4o/versions/2,最后一段是版本号,需取 models 与 versions 之间的型号名
   const azureModel = trimmed.match(/\/models\/([^/]+)\/versions\/[^/]+$/)
   const slash = trimmed.lastIndexOf('/')
-  let key = azureModel ? azureModel[1] : slash >= 0 ? trimmed.slice(slash + 1) : trimmed
+  let key = (azureModel?.[1] ?? (slash >= 0 ? trimmed.slice(slash + 1) : trimmed)) || trimmed
   key = key.replace(/:(free|beta|extended|thinking)$/i, '')
   return key
 }
@@ -685,7 +685,7 @@ const BATCH_DISCOUNT_EXACT: Readonly<Record<string, number>> = {
 
 function batchDiscountFor(baseKey: string): number | null {
   if (Object.prototype.hasOwnProperty.call(BATCH_DISCOUNT_EXACT, baseKey)) {
-    return BATCH_DISCOUNT_EXACT[baseKey]
+    return BATCH_DISCOUNT_EXACT[baseKey] ?? null
   }
   for (const rule of BATCH_DISCOUNT_RULES) {
     if (baseKey.startsWith(rule.prefix)) return rule.discount
