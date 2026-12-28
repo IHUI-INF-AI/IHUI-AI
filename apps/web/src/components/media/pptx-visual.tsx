@@ -225,7 +225,15 @@ function BasicShapeView({ shape }: { shape: PptxBasicShape }) {
         {shape.preset === 'ellipse' ? (
           <ellipse cx="50" cy="50" rx="49" ry="49" {...shapeProps} />
         ) : shape.preset === 'roundRect' ? (
-          <rect x="1" y="1" width="98" height="98" rx={rnRadius.lg} ry={rnRadius.lg} {...shapeProps} />
+          <rect
+            x="1"
+            y="1"
+            width="98"
+            height="98"
+            rx={rnRadius.lg}
+            ry={rnRadius.lg}
+            {...shapeProps}
+          />
         ) : shape.preset === 'rightArrow' ? (
           <polygon points="0,25 55,25 55,5 100,50 55,95 55,75 0,75" {...shapeProps} />
         ) : shape.preset === 'leftArrow' ? (
@@ -436,7 +444,12 @@ function ChartShapeView({ shape }: { shape: PptxChartShape }) {
         </text>
         {series.map((item, index) => (
           <g key={item.name + index} transform={`translate(${52 + index * 68}, 34)`}>
-            <rect width="9" height="9" rx={rnRadius.xs} fill={CHART_COLORS[index % CHART_COLORS.length]} />
+            <rect
+              width="9"
+              height="9"
+              rx={rnRadius.xs}
+              fill={CHART_COLORS[index % CHART_COLORS.length]}
+            />
             <text x="13" y="8.5" fontSize="8" fill="#374151">
               {item.name.slice(0, 9)}
             </text>
@@ -977,7 +990,8 @@ export function PptxPreview({
       ? -1
       : Math.min(Math.max(0, slideshowIndex), playableSlides.length - 1)
   const slideshowSlide = slideshowPosition >= 0 ? (playableSlides[slideshowPosition] ?? null) : null
-  const nextSlideshowSlide = slideshowPosition >= 0 ? (playableSlides[slideshowPosition + 1] ?? null) : null
+  const nextSlideshowSlide =
+    slideshowPosition >= 0 ? (playableSlides[slideshowPosition + 1] ?? null) : null
   const slideshowGroups = slideshowSlide?.animations ?? []
   const shownAnimationGroups = Math.min(animationGroupsShown, slideshowGroups.length)
   const hasPendingAnimation = shownAnimationGroups < slideshowGroups.length
@@ -1379,7 +1393,12 @@ export function PptxPreview({
               aria-modal="true"
               aria-label={t('pptxSlideshow')}
               data-testid="pptx-slideshow-overlay"
-              className="fixed inset-0 z-[10000] flex flex-col bg-black text-white"
+              className={cn(
+                'fixed inset-0 z-[10000] flex flex-col bg-black text-white',
+                // 工作区卡片内放映时改为模态层级(2000)，避免高于工作区弹窗(同卡内 z-modal)造成层级错乱；
+                // 卡片外仍保持 10000 覆盖全站顶栏。
+                workspaceContainer && 'z-modal',
+              )}
             >
               <style>{`.pptx-slideshow-stage figure{max-width:none}@keyframes pptx-slide-fade{from{opacity:0}to{opacity:1}}@keyframes pptx-slide-push{from{transform:translateX(10%);opacity:.4}to{transform:translateX(0);opacity:1}}@keyframes pptx-slide-wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}@keyframes pptx-anim-appear{from{opacity:0}to{opacity:1}}@keyframes pptx-anim-fade-in{from{opacity:0}to{opacity:1}}@keyframes pptx-anim-fly-in{from{opacity:0;transform:translateY(18%)}to{opacity:1;transform:translateY(0)}}@keyframes pptx-anim-zoom-in{from{opacity:0;transform:scale(.72)}to{opacity:1;transform:scale(1)}}@keyframes pptx-anim-wipe-in{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}@keyframes pptx-anim-disappear{from{opacity:1}to{opacity:0}}@keyframes pptx-anim-fade-out{from{opacity:1}to{opacity:0}}@keyframes pptx-anim-fly-out{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-18%)}}@keyframes pptx-anim-zoom-out{from{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(.72)}}@keyframes pptx-anim-wipe-out{from{clip-path:inset(0 0 0 0)}to{clip-path:inset(0 0 0 100%)}}@keyframes pptx-anim-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}`}</style>
               <div className="flex items-center justify-between gap-3 px-4 py-3">
@@ -1409,13 +1428,13 @@ export function PptxPreview({
                     size="sm"
                     type="button"
                     onClick={closeSlideshow}
-                  aria-label={t('pptxSlideshowExit')}
-                  data-testid="pptx-slideshow-exit"
-                  className="flex items-center gap-1 rounded-md border border-white/20 px-2.5 text-label text-white transition-colors hover:bg-white/10"
-                >
-                  <X className="h-4 w-4" />
-                  {t('pptxSlideshowExit')}
-                </Button>
+                    aria-label={t('pptxSlideshowExit')}
+                    data-testid="pptx-slideshow-exit"
+                    className="flex items-center gap-1 rounded-md border border-white/20 px-2.5 text-label text-white transition-colors hover:bg-white/10"
+                  >
+                    <X className="h-4 w-4" />
+                    {t('pptxSlideshowExit')}
+                  </Button>
                 </div>
               </div>
               {presenterView ? (
@@ -1436,11 +1455,7 @@ export function PptxPreview({
                       </p>
                       {nextSlideshowSlide ? (
                         <div className="pointer-events-none mx-auto w-full max-w-[360px]">
-                          <VisualSlideView
-                            slide={nextSlideshowSlide}
-                            cx={deck.cx}
-                            cy={deck.cy}
-                          />
+                          <VisualSlideView slide={nextSlideshowSlide} cx={deck.cx} cy={deck.cy} />
                         </div>
                       ) : (
                         <p
