@@ -192,10 +192,9 @@ describe('GET /api/chat/models', () => {
     expect(hy4.channel).toBe('pool')
     expect(hy4.account_count).toBe(1)
     expect(hy4.context_length).toBe(1_048_576)
-    expect(hy4.inputPricePerMillion).toBe(10)
-    expect(hy4.outputPricePerMillion).toBe(10)
-    // 2026-12-21:展示倍率=实际扣费倍率(1.0x 直接展示 1x),不再做 /30 展示换算;
-    // 真实单价按 1x=10 元/百万 token 派生。
+    expect(hy4.inputPricePerMillion).toBe(3.5)
+    expect(hy4.outputPricePerMillion).toBe(7)
+    // 号池行已带输入/输出分项真实单价时原样保留，不再被单一倍率覆盖成同价。
     expect(hy4.points_multiplier).toBe(1)
     expect(hy4.health_status).toBe('healthy')
   })
