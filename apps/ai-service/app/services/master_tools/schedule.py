@@ -110,6 +110,7 @@ INPUT_SCHEMA: dict[str, Any] = {
             "description": "update 时停用/启用：false 暂停（保留原配置，不再自动跑），true 恢复按原节奏接着跑",
         },
         "taskId": {"type": "string", "maxLength": 64, "description": "要修改/撤销/试跑的定时任务 id（update/cancel/run 必填）"},
+        "confirm": {"type": "boolean", "description": "撤销确认：cancel 第一次不传只回将撤销的任务摘要、不删除；用户明确同意后传 true 再调"},
         "limit": {"type": "integer", "minimum": 1, "maximum": 50, "default": 20},
     },
 }
@@ -130,7 +131,9 @@ DESCRIPTION = (
     "update 改一条（taskId 必填）：只给要改的字段——改时间给时间三选一、改文案给 text、"
     "改派活目标给 dispatchTo/mode，没给的沿用原值；暂停给 enabled=false（保留原配置，不再自动跑），"
     "恢复给 enabled=true（按原节奏接着跑）。"
-    "cancel 撤销（taskId 必填，只能撤自己的）。"
+    "cancel 撤销（taskId 必填，只能撤自己的；两段式：第一次不带 confirm 只回将撤销的任务摘要、不删除，"
+    "必须把摘要给用户看并得到明确同意后，才可带 confirm=true 再调一次；同一轮预检+确认会被服务端拒绝；"
+    "只想暂时停跑用 update enabled=false，cancel 后原配置不可恢复）。"
     "run 立刻试跑一次（taskId 必填）：不等下一个触发点，马上验证这条配置对不对。每人最多 20 条。"
     "回执里只说「什么时间、提醒什么/派给谁」，**不要把 taskId 念给用户**（那是内部标识，"
     "用户记不住也用不上）；用户要改要撤时说哪一条，你先 list 对上就行。"
@@ -724,11 +727,23 @@ class MasterScheduleTool:
                     }
                 )
 
-            # cancel
+            # cancel（两段式：第一次只回预检摘要，用户明确同意后再带 confirm=true 真撤销）
             check = await task_scheduler.get_task(payload["taskId"])
             task = check.get("task")
             if not check.get("ok") or not isinstance(task, dict):
                 raise MasterToolError("SCHEDULE_TASK_NOT_FOUND", f"没有这条提醒：{payload['taskId']}")
+            if str(task.get("owner_user_id") or "") != user_id:
+                raise MasterToolError("TASK_FORBIDDEN", "该提醒不属于当前账号，不能撤销")
+            summary = self._summarize(task)
+            if payload.get("confirm") is not True:
+                return envelope(
+                    data={
+                        "status": "preview",
+                        "needsConfirm": True,
+                        "canceled": summary,
+                        "hint": "这次没有撤销任何定时任务；请把将撤销的任务摘要给用户看，等用户下一条消息明确同意后再带 confirm=true 重调 cancel。",
+                    }
+                )
             result = await task_scheduler.remove_task(payload["taskId"], owner_user_id=user_id)
             if not result.get("ok"):
                 error_code = str(result.get("errorCode") or "SCHEDULE_CANCEL_FAILED")
@@ -737,7 +752,7 @@ class MasterScheduleTool:
                     error_code,
                     "该提醒不属于当前账号，不能撤销" if error_code == "TASK_FORBIDDEN" else message,
                 )
-            return envelope(data={"canceled": self._summarize(task)})
+            return envelope(data={"canceled": summary})
 
         except MasterToolError as error:
             return envelope(error=error)

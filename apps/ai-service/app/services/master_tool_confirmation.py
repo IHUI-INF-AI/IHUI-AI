@@ -12,6 +12,7 @@
   - subagent_roles.delete
   - master_memory.memory_forget（2026-12-28 收尾补入：记忆删除不可恢复）
   - master_memory.memory_update（2026-12-28 收尾补入：原地改写前先给用户看前后摘要）
+  - master_schedule.cancel（2026-12-28 第三轮深查补入：撤销定时任务后原配置不可恢复）
 
 规则（服务端判定，不依赖提示词）：
   1. 第一次必须不带 confirm 调用，拿预检摘要 -> 服务端记下当时会话里最后一条用户
@@ -42,6 +43,7 @@ CONFIRM_GATED_ACTIONS: dict[str, frozenset[str]] = {
     "agent_teams": frozenset({"dissolve"}),
     "subagent_roles": frozenset({"delete"}),
     "master_memory": frozenset({"memory_forget", "memory_update"}),
+    "master_schedule": frozenset({"cancel"}),
 }
 
 # 工具名 -> 单轮 explicit 确认动作集合（工具本身只有 confirm 开关、没有预检摘要）。
@@ -67,6 +69,7 @@ _TARGET_FIELDS: dict[tuple[str, str], str] = {
     ("subagent_roles", "delete"): "id",
     ("master_memory", "memory_forget"): "memoryId",
     ("master_memory", "memory_update"): "memoryId",
+    ("master_schedule", "cancel"): "taskId",
 }
 
 _SINGLE_TARGET_FIELDS: dict[str, tuple[str, ...]] = {
@@ -137,6 +140,20 @@ _SINGLE_ACTION_ASSISTANT_CUES: dict[str, tuple[str, ...]] = {
 _ASSISTANT_ASK_CUES = ("确认", "确定", "是否", "要不要", "需要我", "同意", "吗", "？", "?")
 
 
+def _mutation_fingerprint(arguments: dict[str, Any]) -> str:
+    """把一次改动的具体内容算成短摘要，防止预检给用户看 A、确认时偷换成 B。
+
+    仅排除动作名与确认开关；其余字段（正文、重要度、作用域、目标路径等）全部参与。
+    """
+    payload = {
+        key: value
+        for key, value in arguments.items()
+        if key not in {"action", "confirm"} and value is not None
+    }
+    raw = json.dumps(payload, ensure_ascii=False, sort_keys=True, default=str)
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
+
+
 def gated_action(tool_name: str, arguments: Any) -> tuple[str, str, bool] | None:
     """命中两段式破坏性动作时返回 (action, target, confirm)；否则 None。"""
     if not isinstance(arguments, dict):
@@ -149,6 +166,10 @@ def gated_action(tool_name: str, arguments: Any) -> tuple[str, str, bool] | None
         return None
     field = _TARGET_FIELDS.get((tool_name, action), "id")
     target = str(arguments.get(field) or "").strip().casefold()
+    if tool_name == "master_memory" and action == "memory_update" and target:
+        # 记忆改写必须把「确认的是哪份具体改动」绑进待确认键：用户同意摘要 A 后，
+        # 确认轮若把 content / importance / 作用域换成 B，哈希对不上就只能重新预检。
+        target = f"{target}#{_mutation_fingerprint(arguments)}"
     confirm = arguments.get("confirm") is True
     return action, target, confirm
 

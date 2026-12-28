@@ -374,12 +374,49 @@ async def test_cancel_someone_elses_task_is_reported_as_forbidden(fake_scheduler
     }
 
     tool = MasterScheduleTool()
-    envelope = await tool.handle({"action": "cancel", "taskId": "other"}, user_id="user-1")
+    forbidden = await tool.handle({"action": "cancel", "taskId": "other"}, user_id="user-1")
 
-    assert envelope["ok"] is False
-    assert envelope["error"]["code"] == "TASK_FORBIDDEN"
-    assert "不属于当前账号" in envelope["error"]["message"]
-    assert fake_scheduler.remove_calls[0]["owner_user_id"] == "user-1"
+    assert forbidden["ok"] is False
+    assert forbidden["error"]["code"] == "TASK_FORBIDDEN"
+    assert "不属于当前账号" in forbidden["error"]["message"]
+    # 归属校验在预检之前完成，越权任务连预检回执都不给、不触碰调度器删除
+    assert fake_scheduler.remove_calls == []
+    assert "other" in fake_scheduler.tasks
+
+
+@pytest.mark.asyncio
+async def test_cancel_preview_does_not_remove_then_confirm_removes(
+    fake_scheduler: FakeScheduler,
+) -> None:
+    fake_scheduler.tasks["mine"] = {
+        "task_id": "mine",
+        "trigger_type": "cron",
+        "trigger_config": {"hour": "9", "minute": "0"},
+        "callback": {"type": "master_notify", "userId": "user-1", "text": "每天九点喝水提醒"},
+        "owner_user_id": "user-1",
+        "enabled": True,
+        "created_at": "2026-12-11T04:00:00+00:00",
+        "next_run_at": "",
+    }
+
+    tool = MasterScheduleTool()
+    preview = await tool.handle({"action": "cancel", "taskId": "mine"}, user_id="user-1")
+
+    assert preview["ok"] is True
+    assert preview["data"]["status"] == "preview"
+    assert preview["data"]["needsConfirm"] is True
+    assert preview["data"]["canceled"]["taskId"] == "mine"
+    assert fake_scheduler.remove_calls == []
+    assert "mine" in fake_scheduler.tasks
+
+    confirmed = await tool.handle(
+        {"action": "cancel", "taskId": "mine", "confirm": True}, user_id="user-1"
+    )
+
+    assert confirmed["ok"] is True
+    assert confirmed["data"]["canceled"]["taskId"] == "mine"
+    assert len(fake_scheduler.remove_calls) == 1
+    assert "mine" not in fake_scheduler.tasks
 
 
 @pytest.mark.asyncio

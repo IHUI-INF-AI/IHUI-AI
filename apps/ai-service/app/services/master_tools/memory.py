@@ -127,7 +127,7 @@ INPUT_SCHEMA: dict[str, Any] = {
         "memoryId": {"type": "string", "description": "要更新/遗忘的记忆 id（memory_update/memory_forget 必填，先用 memory_search 查回）"},
         "confirm": {
             "type": "boolean",
-            "description": "记忆改写/遗忘确认：memory_forget 与 memory_update 第一次不传只回条目摘要或前后对比，用户明确同意后传 true 再调",
+            "description": "记忆改写/遗忘确认：memory_forget 与 memory_update 第一次不传只回条目摘要或前后对比，用户明确同意后传 true 再调；memory_update 的确认绑定预检时的具体修改内容，改了内容必须重新预检",
         },
         "reason": {"type": "string", "maxLength": 500, "description": "写入或遗忘原因/审计备注（可选）"},
     },
@@ -137,7 +137,8 @@ DESCRIPTION = (
     "检索、写入、改写、遗忘长期记忆，以及读取项目现场。user 作用域写用户语义记忆；"
     "memory_update 按 memoryId 原地改写已有记忆（可改 content/kind/importance，团队记忆还可改"
     "标题与标签；先 memory_search 查清目标，第一次必须不带 confirm 只回修改前后摘要、不会写入，"
-    "等用户下一条消息明确同意后再带 confirm=true 重试）；"
+    "等用户下一条消息明确同意后再带 confirm=true 重试；确认只对预检时展示的那份具体内容有效，"
+    "确认轮换了正文/重要度/作用域会要求重新预检）；"
     "memory_forget 第一次必须先不带 confirm 调一次，只返回将要遗忘的条目摘要、不会删除，"
     "等用户下一条消息明确同意后再带 confirm=true 重试；"
     "team 作用域写团队共享记忆，必须给 scopeId；project 作用域必须给 projectPath，"
@@ -612,10 +613,13 @@ def _update_preview(
     """返回「将要怎么改」的前后摘要，不执行写入。"""
     content = str(row.get("content") or "")
     before = {
-        "summary": str(row.get("summary") or "").strip() or content[:120],
+        "summary": str(row.get("summary") or row.get("title") or "").strip() or content[:120],
         "contentPreview": content[:240],
         "importance": row.get("importanceScore", row.get("importance")),
     }
+    for key in ("kind", "title", "tags"):
+        if key in row and row.get(key) not in (None, [], ""):
+            before[key] = row.get(key)
     after = {key: value for key, value in proposed.items() if value is not None and value != {}}
     payload: dict[str, Any] = {
         "memoryId": memory_id,

@@ -377,3 +377,22 @@
 - `test_every_schema_confirm_switch_has_a_hard_gate` 继续守住「所有布尔 confirm 入参工具 == 硬门登记工具」；当前为总管七件套（新增 `agent_ops`），任何新增未登记工具会直接判红。
 - 回归读数：`test_company_ops_tool.py` + `test_master_tool_confirmation.py` + `test_master_prompt_tool_face.py` **30 passed**；最终 `test_master_memory_tool.py` + `test_master_tool_confirmation.py` + `test_master_prompt_tool_face.py` **43 passed**；`test_master_ops_tool.py -k "chat_delete"` 含在确认/操作筛选回归 **19 passed**。
 - 复查范围结论：总管工具说明与 `master.md` 中明确写「必须用户确认/不可恢复」的动作已逐项对上服务端硬门或审批流（删除智能体走审批，不直接删）；`tool_pack`/外部桥接工具的通用业务确认沿用既有工具审批机制，本轮未改其边界。
+
+## 8. 2026-12-28 第三轮深查：撤销定时任务确认硬门 + 记忆改写确认绑定具体内容
+
+前两轮按「说明写了必须确认」核查后，本轮改按「不可恢复/无逆操作的动作」和「确认后能否被偷换内容」两条线复查，又发现两处服务端硬门缺口并补上：
+
+### 1. `master_schedule.cancel`（撤销定时任务）两段式确认
+- 原状：`master_undo` 与工具说明都写明取消定时任务后原配置不可恢复，但 `cancel` 没有 `confirm` 入参、也没登记硬门，模型可以直接删除任意一条自己的定时任务（含 7×24 自动派活常驻任务）。
+- 修复：`schedule.py` 增加 `confirm` 入参；`cancel` 先校验存在与归属，不带 `confirm` 只返回 `status=preview` 的待撤销任务摘要、`needsConfirm=true` 与提示，不调用调度器删除；用户下一条消息明确同意后再带 `confirm=true` 才真正撤销。`master_tool_confirmation.py` 将 `master_schedule.cancel` 登记进 `CONFIRM_GATED_ACTIONS`，目标字段 `taskId`；同一轮预检+确认、无会话上下文、否定/催办话术都会被服务端拒绝。
+- 配套：`master_undo` 撤回「新建定时任务」属于用户当句明确要求的内部逆操作，直接在调用 handler 时带 `confirm=true`，不经过 mcp 外层跨回合门；`master.md` 补充「只想暂停用 update enabled=false，cancel 后配置不可恢复」；描述同步更新。
+
+### 2. `master_memory.memory_update` 确认绑定预检时的具体修改内容
+- 原状：待确认键只含 `memoryId`，用户同意摘要 A 后，确认轮模型若把 `content` / `importance` / 作用域换成 B，硬门仍会放行（用户看到的与实际写入的不一致）。
+- 修复：`master_tool_confirmation.gated_action` 对 `memory_update` 把除 `action`/`confirm` 外的全部入参（正文、重要度、摘要、标签、作用域与目标路径等）做稳定 JSON 哈希并拼进待确认目标键；确认轮任一字段被替换则匹配不到预检记录，必须重新预检展示，不写入。四个作用域走同一入口，全部生效。
+- 配套：`memory.py` 描述、`confirm` schema 与 `master.md` 同步写明「确认绑定预检时的那份修改内容」；`_update_preview` 的修改前摘要补齐团队记忆的 `kind/title/tags`（存在时展示），让前后对比完整。
+
+### 3. 守卫与回归
+- `test_every_schema_confirm_switch_has_a_hard_gate` 仍守「所有布尔 confirm 入参工具 == 硬门登记工具」，当前为总管八件套（新增 `master_schedule`）。
+- 新增/更新用例：`test_master_schedule_tool.py`（预检不删除、确认后才删除、越权不触碰删除且不返回预检摘要）、`test_master_tool_confirmation.py`（定时任务两段式跨回合链路、记忆改写偷换正文被拒）、`test_master_undo.py`（内部撤回带 confirm）；`test_master_memory_tool.py` 原有四作用域两段式用例保持通过。
+- 回归读数：`test_master_tool_confirmation.py` + `test_master_schedule_tool.py` + `test_master_memory_tool.py` + `test_master_undo.py` + `test_master_prompt_tool_face.py` 合计 **99 passed**；`ruff check` 改动文件全部通过。

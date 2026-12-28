@@ -75,16 +75,32 @@ def test_gated_action_mapping() -> None:
     assert conf.gated_action(
         "master_memory", {"action": "memory_forget", "memoryId": "M1"}
     ) == ("memory_forget", "m1", False)
+    update_match = conf.gated_action(
+        "master_memory",
+        {"action": "memory_update", "memoryId": "M1", "content": "新正文", "confirm": True},
+    )
+    assert update_match is not None
+    assert update_match[0] == "memory_update"
+    assert update_match[1].startswith("m1#")
+    assert update_match[2] is True
+    # 同一个 memoryId 但确认的是另一份修改内容 -> 目标键不同，不能复用上一份预检
+    changed_match = conf.gated_action(
+        "master_memory",
+        {"action": "memory_update", "memoryId": "M1", "content": "被偷换的正文", "confirm": True},
+    )
+    assert changed_match is not None and changed_match[1] != update_match[1]
     assert conf.gated_action(
-        "master_memory", {"action": "memory_update", "memoryId": "M1", "confirm": True}
-    ) == ("memory_update", "m1", True)
-    assert conf.gated_action("master_memory", {"action": "memory_search", "query": "x"}) is None
+        "master_schedule", {"action": "cancel", "taskId": "task-1", "confirm": True}
+    ) == ("cancel", "task-1", True)
+    assert conf.gated_action(
+        "master_memory", {"action": "memory_search", "query": "x"}
+    ) is None
 
 
 def test_every_schema_confirm_switch_has_a_hard_gate() -> None:
     """任何工具 schema 只要暴露 confirm 布尔开关，就必须登记进服务端确认硬门。
 
-    2026-12-28 收尾审计：全量 197 件工具里带 `confirm` 布尔入参的恰好是总管七件套；
+    2026-12-28 收尾审计：全量 197 件工具里带 `confirm` 布尔入参的恰好是总管八件套；
     publish 的 `confirm` 是返回提示字段、browser 的 `confirm` 是独立页内一次性授权动作，
     都不是模型可自填的确认开关。本测试防止后续新增工具绕过硬门。
     """
@@ -350,6 +366,106 @@ async def test_next_turn_affirmative_confirmation_allows_delete(
 
     assert result["ok"] is True
     assert "deleted" in str(result.get("data"))
+    assert calls[-1]["confirm"] is True
+
+
+@pytest.mark.asyncio
+async def test_master_schedule_cancel_requires_preview_and_next_turn_confirm(
+    monkeypatch: pytest.MonkeyPatch, _fake_turn: dict[str, str]
+) -> None:
+    calls: list[dict[str, Any]] = []
+
+    async def _fake_handler(args: dict[str, Any]) -> dict[str, Any]:
+        calls.append(args)
+        if args.get("confirm"):
+            return {"ok": True, "action": "cancel", "data": {"canceled": {"text": "喝水提醒"}}}
+        return {
+            "ok": True,
+            "action": "cancel",
+            "data": {"status": "preview", "needsConfirm": True, "canceled": {"text": "喝水提醒"}},
+        }
+
+    monkeypatch.setitem(mcp_mod._TOOL_HANDLERS, "master_schedule", _fake_handler)
+
+    preview = await mcp_mod.mcp_server.call_tool(
+        "master_schedule",
+        {"action": "cancel", "taskId": "task-1"},
+        user_id="u1",
+        session_id="s1",
+    )
+    assert preview["ok"] is True
+
+    # 同一轮直接 confirm 被拒，不撤销
+    blocked = await mcp_mod.mcp_server.call_tool(
+        "master_schedule",
+        {"action": "cancel", "taskId": "task-1", "confirm": True},
+        user_id="u1",
+        session_id="s1",
+    )
+    assert blocked["ok"] is False
+    assert blocked["error"]["code"] == "CONFIRMATION_REQUIRED"
+    assert len(calls) == 1
+
+    # 用户下一条消息明确同意后才放行
+    _fake_turn["stamp"] = "t2"
+    _fake_turn["content"] = "确认撤销这条提醒"
+    allowed = await mcp_mod.mcp_server.call_tool(
+        "master_schedule",
+        {"action": "cancel", "taskId": "task-1", "confirm": True},
+        user_id="u1",
+        session_id="s1",
+    )
+    assert allowed["ok"] is True
+    assert calls[-1]["confirm"] is True
+
+
+@pytest.mark.asyncio
+async def test_memory_update_confirm_is_bound_to_previewed_payload(
+    monkeypatch: pytest.MonkeyPatch, _fake_turn: dict[str, str]
+) -> None:
+    calls: list[dict[str, Any]] = []
+
+    async def _fake_handler(args: dict[str, Any]) -> dict[str, Any]:
+        calls.append(args)
+        if args.get("confirm"):
+            return {"ok": True, "action": "memory_update", "data": {"memoryId": "mem-1"}}
+        return {
+            "ok": True,
+            "action": "memory_update",
+            "data": {"status": "preview", "needsConfirm": True, "after": {"content": "甲"}},
+        }
+
+    monkeypatch.setitem(mcp_mod._TOOL_HANDLERS, "master_memory", _fake_handler)
+
+    preview = await mcp_mod.mcp_server.call_tool(
+        "master_memory",
+        {"action": "memory_update", "memoryId": "mem-1", "content": "甲"},
+        user_id="u1",
+        session_id="s1",
+    )
+    assert preview["ok"] is True
+    _fake_turn["stamp"] = "t2"
+    _fake_turn["content"] = "确认按刚才的摘要修改"
+
+    # 用户确认的是内容「甲」，确认轮偷换成「乙」-> 硬门拒绝，不写入
+    swapped = await mcp_mod.mcp_server.call_tool(
+        "master_memory",
+        {"action": "memory_update", "memoryId": "mem-1", "content": "乙", "confirm": True},
+        user_id="u1",
+        session_id="s1",
+    )
+    assert swapped["ok"] is False
+    assert swapped["error"]["code"] == "CONFIRMATION_REQUIRED"
+    assert len(calls) == 1
+
+    # 确认内容与预检一致 -> 放行
+    allowed = await mcp_mod.mcp_server.call_tool(
+        "master_memory",
+        {"action": "memory_update", "memoryId": "mem-1", "content": "甲", "confirm": True},
+        user_id="u1",
+        session_id="s1",
+    )
+    assert allowed["ok"] is True
     assert calls[-1]["confirm"] is True
 
 

@@ -262,8 +262,13 @@ async def _run_inverse(user_id: str, undo: dict[str, Any]) -> dict[str, Any]:
     if tool == "master_schedule":
         from .master_tools.schedule import master_schedule_tool
 
+        payload = {"action": action, **args}
+        if action == "cancel":
+            # 撤回新建定时任务由用户当句明确要求触发，直接带 confirm 调 handler；
+            # mcp_server 的跨回合确认门只拦模型自行发起的 cancel。
+            payload["confirm"] = True
         return await master_schedule_tool.handle(
-            {"action": action, **args}, user_id=user_id, session_id=None
+            payload, user_id=user_id, session_id=None
         )
     return {
         "ok": False,

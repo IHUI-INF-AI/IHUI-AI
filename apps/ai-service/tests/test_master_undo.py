@@ -285,7 +285,7 @@ async def test_schedule_create_records_cancel_undo(monkeypatch: pytest.MonkeyPat
     monkeypatch.setattr(schedule_module.master_schedule_tool, "handle", _fake_handle)
     result = await master_undo.apply_undo("u1", sid)
     assert result["ok"] is True
-    assert calls == [{"action": "cancel", "taskId": "task-1"}]
+    assert calls == [{"action": "cancel", "taskId": "task-1", "confirm": True}]
 
 
 async def test_master_undo_tool_list_and_undo_envelopes(monkeypatch: pytest.MonkeyPatch) -> None:
