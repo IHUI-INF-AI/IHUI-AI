@@ -383,10 +383,9 @@ export default function DrawerComponent(props: DrawerComponentProps) {
                   fontSize: rpx(taroGeometry.textBody),
                   lineHeight: rpx(56),
                   color: 'var(--color-foreground)',
-                  // 本组件 5 处复合 padding:可落部分用 var(--spacing-*) 形态(门 128 认 var 档,
-                  // 2026-11-05 实测未登记 0);23rpx/28rpx/13rpx 无同值档保留字面量。
-                  // 不用 rpx(taroSpacing.*) 模板表达式——门解不出值、差异 12→13 判红(2026-11-03)。
-                  padding: 'var(--spacing-2xs) 28rpx',
+                  // 复合 padding 全部落 design-tokens 间距档(var(--spacing-*))；
+                  // 不再保留 23rpx/28rpx/13rpx 这类档外字面量。
+                  padding: 'var(--spacing-2xs) var(--spacing-md-loose)',
                 }}
                 onClick={() => {
                   if (item.key === 'newChat') {
@@ -412,7 +411,7 @@ export default function DrawerComponent(props: DrawerComponentProps) {
           </View>
 
           {/* 历史对话标题 */}
-          <View style={{ padding: 'var(--spacing-sm-loose) 23rpx var(--spacing-xs-loose)' }}>
+          <View style={{ padding: 'var(--spacing-sm-loose) var(--spacing-md) var(--spacing-xs-loose)' }}>
             <Text
               className="font-bold"
               style={{
@@ -437,7 +436,7 @@ export default function DrawerComponent(props: DrawerComponentProps) {
                   {/* 模型标题:有官方 modelLogo 用图,兜底改矢量 bot(与 RN 端 Bot 同字),不再拿位图冒充图标 */}
                   <View
                     className="inline-flex items-center"
-                    style={{ padding: `${rpx(10)} ${rpx(23)}` }}
+                    style={{ padding: 'var(--spacing-xs-loose) var(--spacing-md)' }}
                   >
                     {modelGroup.modelLogo ? (
                       <Image
@@ -456,8 +455,9 @@ export default function DrawerComponent(props: DrawerComponentProps) {
                       />
                     )}
                     <Text
-                      className="font-bold ml-[10rpx]"
+                      className="font-bold"
                       style={{
+                        marginLeft: 'var(--spacing-xs-loose)',
                         fontSize: rpx(taroGeometry.textLabel),
                         color: 'var(--color-muted-foreground)',
                       }}
@@ -468,7 +468,7 @@ export default function DrawerComponent(props: DrawerComponentProps) {
                   {/* 日期分组 */}
                   {modelGroup.dateGroups.map((dateGroup) => (
                     <View key={dateGroup.date}>
-                      <View style={{ padding: `${rpx(10)} ${rpx(23)}` }}>
+                      <View style={{ padding: 'var(--spacing-xs-loose) var(--spacing-md)' }}>
                         <Text
                           style={{
                             fontSize: rpx(taroGeometry.textCaption),
@@ -488,7 +488,7 @@ export default function DrawerComponent(props: DrawerComponentProps) {
                               'flex items-center justify-between',
                               isActive && 'ai-menu-item-active',
                             )}
-                            style={{ padding: 'var(--spacing-sm-loose) 23rpx' }}
+                            style={{ padding: 'var(--spacing-sm-loose) var(--spacing-md)' }}
                           >
                             <Button
                               variant="bare"
@@ -514,8 +514,11 @@ export default function DrawerComponent(props: DrawerComponentProps) {
                               <Button
                                 variant="bare"
                                 ariaLabel={tt(drawerActionKey('delete'), '删除')}
-                                className="flex-shrink-0 ml-[12rpx]"
-                                style={{ padding: '0 8rpx' }}
+                                className="flex-shrink-0"
+                                style={{
+                                  marginLeft: 'var(--spacing-xs-loose)',
+                                  padding: '0 var(--spacing-xs)',
+                                }}
                                 hoverClass="opacity-60"
                                 onClick={(e) => {
                                   e.stopPropagation()
@@ -543,7 +546,7 @@ export default function DrawerComponent(props: DrawerComponentProps) {
                 本端产生的会话不进这里 —— 它们已经在上面按模型/日期分组的历史列表里。 */}
             {crossEndChats.length > 0 ? (
               <View>
-                <View style={{ padding: 'var(--spacing-sm-loose) 23rpx 10rpx' }}>
+                <View style={{ padding: 'var(--spacing-sm-loose) var(--spacing-md) var(--spacing-xs)' }}>
                   <Text
                     className="font-bold"
                     style={{
@@ -559,7 +562,7 @@ export default function DrawerComponent(props: DrawerComponentProps) {
                     variant="bare"
                     key={chat.id}
                     className="flex items-center"
-                    style={{ padding: 'var(--spacing-sm-loose) 23rpx' }}
+                    style={{ padding: 'var(--spacing-sm-loose) var(--spacing-md)' }}
                     hoverClass="opacity-60"
                     onClick={() => openCrossEndChat(chat.id, chat.title)}
                   >
@@ -575,8 +578,9 @@ export default function DrawerComponent(props: DrawerComponentProps) {
                     {/* 来源端 = 文字标签(不是图标):异端徽章语义优先,三端同词表
                         (sourceWeb / sourceApp 已在四包 × 5 语言里登记) */}
                     <Text
-                      className="flex-shrink-0 ml-[10rpx]"
+                      className="flex-shrink-0"
                       style={{
+                        marginLeft: 'var(--spacing-xs-loose)',
                         fontSize: rpx(taroGeometry.textCaption),
                         color: 'var(--color-muted-foreground)',
                       }}
@@ -602,7 +606,7 @@ export default function DrawerComponent(props: DrawerComponentProps) {
             <View
               className="flex items-center justify-between"
               style={{
-                padding: 'var(--spacing-xs-loose) 13rpx',
+                padding: 'var(--spacing-xs-loose) var(--spacing-xs-loose)',
                 background: 'var(--color-card)',
               }}
             >
@@ -618,8 +622,8 @@ export default function DrawerComponent(props: DrawerComponentProps) {
                   mode="aspectFill"
                 />
                 <Text
-                  className="ml-[12rpx]"
                   style={{
+                    marginLeft: 'var(--spacing-xs-loose)',
                     fontSize: rpx(taroGeometry.textStrong),
                     color: 'var(--color-foreground)',
                   }}
@@ -627,7 +631,10 @@ export default function DrawerComponent(props: DrawerComponentProps) {
                   {userinfo.nickname || tt('profileEdit.notLoggedIn', '未登录')}
                 </Text>
               </View>
-              <View className="flex items-center gap-[16rpx]">
+              <View
+                className="flex items-center"
+                style={{ gap: 'var(--spacing-sm)' }}
+              >
                 <LineIcon
                   name="settings"
                   size={taroGeometry.glyphMd}
