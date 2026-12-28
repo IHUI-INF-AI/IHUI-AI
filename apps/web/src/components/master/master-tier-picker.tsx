@@ -102,8 +102,12 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
             iconUrl: opt.iconUrl,
           }))
         setChoices(next)
-        if (next.length === 0) setChoicesError(t('modelsLoadFailed'))
+        if (next.length === 0) {
+          choicesRequestedRef.current = false
+          setChoicesError(t('modelsLoadFailed'))
+        }
       } catch {
+        choicesRequestedRef.current = false
         setChoicesError(t('modelsLoadFailed'))
       } finally {
         setChoicesLoading(false)
