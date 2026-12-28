@@ -690,6 +690,7 @@ export function TagsView() {
                 <Link
                   key={tag.path}
                   href={buildHref(tag)}
+                  aria-current={active ? 'page' : undefined}
                   draggable={draggable}
                   onDragStart={(e) => onDragStart(e, index)}
                   onDragOver={(e) => onDragOver(e, index)}

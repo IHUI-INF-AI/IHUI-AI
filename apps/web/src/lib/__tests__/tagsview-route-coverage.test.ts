@@ -2,7 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​‌​‌​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍​‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍​‌​‌​​​​‍‍‌​​‌​‌‌‌​‌‍‍​‌​‌‌‌​‍‌​‍‍‌​​‌​‌‌‌​‌‍‍‌‌​‌​‌‌​‍‍‌‌​‌​‌‌‌​‌‍‍‌‌​‌‌‌​​‍⁠
 
-
 // @vitest-environment node
 /**
  * 顶部工作区标签栏全路由覆盖守门（2026-12-27 标签栏深度审计永久回归；同日升级版）。
@@ -32,7 +31,9 @@ const LOCALES = ['zh-CN', 'zh-TW', 'en', 'ja', 'ko'] as const
 type Locale = (typeof LOCALES)[number]
 
 const APP_DIR = fileURLToPath(new URL('../../../app', import.meta.url))
-const MESSAGES_DIR = fileURLToPath(new URL('../../../../../packages/i18n/messages', import.meta.url))
+const MESSAGES_DIR = fileURLToPath(
+  new URL('../../../../../packages/i18n/messages', import.meta.url),
+)
 
 function samplePathOf(template: string): string {
   if (template === '/') return '/'
@@ -117,9 +118,7 @@ const messagesByLocale = Object.fromEntries(
       ),
       {
         tagsview: {
-          titles: readMessageTree(
-            join(MESSAGES_DIR, 'web', 'tagsview-titles', `${locale}.json`),
-          ),
+          titles: readMessageTree(join(MESSAGES_DIR, 'web', 'tagsview-titles', `${locale}.json`)),
         },
       },
     ),
@@ -208,25 +207,27 @@ describe('顶栏标签栏全路由覆盖', () => {
     expect(missing).toEqual([])
   })
 
-  it('动态详情路由的中文标签不得与任何静态父页面同名（如 /docs/[slug] 不得再显示「文档」）', () => {
-    // 只比对中文定稿名：日/韩/英文里个别词条翻译天然同词（如 Tags / エージェント），
-    // 不代表路由漏配；五语言缺词已由上一用例单独锁死。
+  it('动态详情路由的标签在五种语言下都不得与任何静态父页面同名（如 /docs/[slug] 不得再显示「文档」）', () => {
+    // 2026-12-28 五语言深度审计：此前只锁中文，英/日/韩下 /tags/[slug] 与 /knowledge-rag/[id]
+    // 仍会退化成父级同名；现要求五种语言的动态标签全部可与父级区分。
     const sameAsParent: string[] = []
     for (const template of bodyTemplates) {
       if (!template.includes('[')) continue
       const parents = staticParentTemplatesOf(template)
       if (parents.length === 0) continue
-      const label = labelOf(template, 'zh-CN')
-      for (const parent of parents) {
-        if (label && label === labelOf(parent, 'zh-CN')) {
-          sameAsParent.push(`${template} == ${parent} «${label}»`)
+      for (const locale of LOCALES) {
+        const label = labelOf(template, locale)
+        for (const parent of parents) {
+          if (label && label === labelOf(parent, locale)) {
+            sameAsParent.push(`${template} == ${parent} [${locale}] «${label}»`)
+          }
         }
       }
     }
     expect(sameAsParent).toEqual([])
   })
 
-  it('非镜像/别名页面不得共用同一个中文标签（防止同名串页，2026-12-28 全量审计永久守门）', () => {
+  it('非镜像/别名页面在五种语言下都不得共用同一个标签（防止非中文界面同名串页，2026-12-28 全量审计永久守门）', () => {
     const LOCALE_PREFIX = /^\/(?:en|ja|ko|zh-TW|zh-CN)(?=\/|$)/
     // 允许同名的只有「同一页面的多语言镜像」与显式入口别名；其余一律视为串页。
     const ALIAS_TO_CANONICAL: Record<string, string> = {
@@ -237,17 +238,19 @@ describe('顶栏标签栏全路由覆盖', () => {
       const stripped = template.replace(LOCALE_PREFIX, '') || '/'
       return ALIAS_TO_CANONICAL[stripped] ?? stripped
     }
-    const groups = new Map<string, string[]>()
-    for (const template of bodyTemplates) {
-      const label = labelOf(template, 'zh-CN')
-      if (!label) continue
-      groups.set(label, [...(groups.get(label) ?? []), template])
-    }
     const collisions: string[] = []
-    for (const [label, routes] of groups) {
-      if (routes.length < 2) continue
-      if (new Set(routes.map(canonicalOf)).size > 1) {
-        collisions.push(`${label}: ${routes.join(', ')}`)
+    for (const locale of LOCALES) {
+      const groups = new Map<string, string[]>()
+      for (const template of bodyTemplates) {
+        const label = labelOf(template, locale)
+        if (!label) continue
+        groups.set(label, [...(groups.get(label) ?? []), template])
+      }
+      for (const [label, routes] of groups) {
+        if (routes.length < 2) continue
+        if (new Set(routes.map(canonicalOf)).size > 1) {
+          collisions.push(`[${locale}] ${label}: ${routes.join(', ')}`)
+        }
       }
     }
     expect(collisions).toEqual([])

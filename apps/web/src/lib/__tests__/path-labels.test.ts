@@ -169,8 +169,8 @@ describe('2026-12-27 标签栏全覆盖审计回归', () => {
       key: 'titles.appPage',
     })
     expect(resolvePathLabelSpec('/assets/recharge/fail')).toEqual({
-      ns: 'wallet',
-      key: 'rechargeFail',
+      ns: 'tagsview',
+      key: 'titles.rechargeFail',
     })
     expect(resolvePathLabelSpec('/business-card/edit')).toEqual({
       ns: 'businessCardEditPage',
@@ -184,7 +184,10 @@ describe('2026-12-27 标签栏全覆盖审计回归', () => {
       ns: 'tagsview',
       key: 'titles.circlePostDetail',
     })
-    expect(resolvePathLabelSpec('/memory/1')).toEqual({ ns: 'tagsview', key: 'titles.memoryDetail' })
+    expect(resolvePathLabelSpec('/memory/1')).toEqual({
+      ns: 'tagsview',
+      key: 'titles.memoryDetail',
+    })
     expect(resolvePathLabelSpec('/memory/scope/global')).toEqual({
       ns: 'tagsview',
       key: 'titles.memoryScope',
@@ -215,8 +218,8 @@ describe('后台标签栏错名回归(统一走五语言词条)', () => {
       key: 'eduClassMembers.title',
     })
     expect(resolvePathLabelSpec('/admin/schedule/logs')).toEqual({
-      ns: 'admin',
-      key: 'scheduleLogs.title',
+      ns: 'tagsview',
+      key: 'titles.scheduleLogs',
     })
   })
 
@@ -226,8 +229,8 @@ describe('后台标签栏错名回归(统一走五语言词条)', () => {
       key: 'adminNavI18nDashboardCompare',
     })
     expect(resolvePathLabelSpec('/admin/edu/certificate')).toEqual({
-      ns: 'nav',
-      key: 'adminNavEduCertificate',
+      ns: 'tagsview',
+      key: 'titles.certificateAdmin',
     })
   })
 })
@@ -258,7 +261,10 @@ describe('页面标签名语义回归(不再指向提示语/报错文案)', () =
       key: 'aiWorldCreate',
     })
     expect(resolvePathLabelSpec('/live/host')).toEqual({ ns: 'liveHost', key: 'title' })
-    expect(resolvePathLabelSpec('/exam/1/result')).toEqual({ ns: 'tagsview', key: 'titles.examResult' })
+    expect(resolvePathLabelSpec('/exam/1/result')).toEqual({
+      ns: 'tagsview',
+      key: 'titles.examResult',
+    })
     expect(resolvePathLabelSpec('/lecturers/1')).toEqual({
       ns: 'tagsview',
       key: 'titles.lecturerDetail',
@@ -381,7 +387,10 @@ describe('后台页签专属页与前台无标签页(2026-12-24 体检整改第 
       ns: 'skillMarket',
       key: 'earningsTitle',
     })
-    expect(resolvePathLabelSpec('/vip/enterprise')).toEqual({ ns: 'nav', key: 'vipEnterprise' })
+    expect(resolvePathLabelSpec('/vip/enterprise')).toEqual({
+      ns: 'tagsview',
+      key: 'titles.enterpriseEdition',
+    })
     expect(resolvePathLabelSpec('/vip/license')).toEqual({ ns: 'nav', key: 'vipLicense' })
   })
 
@@ -440,8 +449,8 @@ describe('后台页签专属页与前台无标签页(2026-12-24 体检整改第 
       key: 'pageTitle',
     })
     expect(resolvePathLabelSpec('/publish/workspace')).toEqual({
-      ns: 'publish',
-      key: 'tabs.workspace',
+      ns: 'tagsview',
+      key: 'titles.publishWorkspace',
     })
     expect(resolvePathLabelSpec('/channel-status')).toEqual({ ns: 'channelStatus', key: 'title' })
     expect(resolvePathLabelSpec('/free-ai')).toEqual({ ns: 'tagsview', key: 'titles.freeAi' })
@@ -449,8 +458,14 @@ describe('后台页签专属页与前台无标签页(2026-12-24 体检整改第 
     expect(resolvePathLabelSpec('/team-memory')).toEqual({ ns: 'nav', key: 'teamMemory' })
     expect(resolvePathLabelSpec('/edu')).toEqual({ ns: 'eduHub', key: 'title' })
     expect(resolvePathLabelSpec('/hr')).toEqual({ ns: 'nav', key: 'hrGroup' })
-    expect(resolvePathLabelSpec('/member')).toEqual({ ns: 'nav', key: 'member' })
-    expect(resolvePathLabelSpec('/en/member')).toEqual({ ns: 'nav', key: 'member' })
+    expect(resolvePathLabelSpec('/member')).toEqual({
+      ns: 'tagsview',
+      key: 'titles.memberCenter',
+    })
+    expect(resolvePathLabelSpec('/en/member')).toEqual({
+      ns: 'tagsview',
+      key: 'titles.memberCenter',
+    })
   })
 
   it('同名标签按页面真实功能区分,并复用侧栏/页面既有词条', () => {
@@ -464,8 +479,8 @@ describe('后台页签专属页与前台无标签页(2026-12-24 体检整改第 
       key: 'detail.title',
     })
     expect(resolvePathLabelSpec('/knowledge-rag/demo')).toEqual({
-      ns: 'knowledgeRag',
-      key: 'title',
+      ns: 'tagsview',
+      key: 'titles.knowledgeRagDetail',
     })
   })
 
