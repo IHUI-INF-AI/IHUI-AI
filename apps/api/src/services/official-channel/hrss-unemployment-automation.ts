@@ -157,7 +157,7 @@ export async function checkHrssPersonalSessionHealth(): Promise<{
  * 给出下一步唯一动作建议；需要提交时由前端弹出确认框，由用户确认后再走既有官方代办任务。
  */
 export async function runHrssUnemploymentAutomationStatus(): Promise<HrssUnemploymentAutomationStatus> {
-  const _checkedAt = new Date().toISOString()
+  const checkedAt = new Date().toISOString()
   const precheck = await precheckHrssUnemploymentBenefit().catch((err) => ({
     ok: false,
     eligible: null,
