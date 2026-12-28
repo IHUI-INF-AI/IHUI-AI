@@ -144,23 +144,13 @@
     },
     {
       "component": "ScreenStates",
-      "key": "geometry",
-      "platform": "miniapp",
-      "owner": "李春川",
-      "expires": "2027-03-31",
-      "count": 6,
-      "reason": "小程序端已恢复维护(2026-12-24 李总定案),ScreenStates 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界暂登记,到期前须逐档收敛;不得再按弃用端豁免",
-      "evidence": "2026-12-25 门 128 全量档实测：小程序单侧 [9,26]，RN 单侧 [1.75,4,24,40]，共 6 处（原额度 7）。小程序端已恢复维护(2026-12-24 李总定案),该差异仍待逐档收敛，增量来自 RN 端近轮对齐 Web 的统一收口，按平台边界登记至 2027-03-31，到期复核。"
-    },
-    {
-      "component": "ScreenStates",
       "key": "radius",
       "platform": "miniapp",
       "owner": "李春川",
       "expires": "2027-03-31",
-      "count": 2,
+      "count": 1,
       "reason": "小程序端已恢复维护(2026-12-24 李总定案),ScreenStates 的小程序历史实现与 RN 侧的圆角档分叉按平台边界暂登记,到期前须逐档收敛;不得再按弃用端豁免",
-      "evidence": "2026-12-15 门 128 --json 实测:小程序腿圆角 onlyMiniapp=[8,16](超 2xl 档)、RN 腿 onlyRn=[],即 2 处全在小程序侧;元素级半径小程序 ihui-press-card/ihui-state-btn/ihui-state-glyph-circle 对 RN gridThumb/stateBtn/stateGhostBtn 属历史类名差,不计几何差异"
+      "evidence": "2026-12-28 门 128 全量档实测:几何差异已归零,圆角仅剩小程序 PressableCard 单侧 8(RN 走 cardSurface(tk) 的 rnRadiusFor.card 同值,属对账门读不到该helper的测量边界),计 1 处。"
     },
     {
       "component": "VideoPlayer",
