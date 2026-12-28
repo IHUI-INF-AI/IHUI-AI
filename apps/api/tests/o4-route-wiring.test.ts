@@ -249,7 +249,7 @@ describe('O4b-A 接线不变量(源码层)', () => {
       const source = sourceOf(path)
       const importLine = scopedImportLine(source.code)
       expect(importLine, `${path} 未 import 受控出口`).toBeDefined()
-      expect(importLine ?? '', path).toMatch(/from '[^']*index\.js'$/)
+      expect(importLine ?? '', path).toMatch(/from '[^']*index\.js';?$/)
       expect(callSitesOf(source.code).length, `${path} 只有 import 没有调用点`).toBeGreaterThan(0)
     }
   })
