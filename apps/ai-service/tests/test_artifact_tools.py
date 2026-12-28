@@ -335,6 +335,49 @@ class TestDeliveryChecklist:
         right = await create_artifact(_args(kind="slides", title="新品发布会", content=deck))
         assert right["ok"] is True
 
+    async def test_explicit_required_terms_must_appear_in_doc(self, monkeypatch):
+        await self._with_user_message(
+            monkeypatch,
+            "请写一份常见问题解答，用 doc 交付物保存，标题「常见问题解答」。"
+            "正文必须出现「问题」和「解答」两个词。",
+        )
+        weak = await create_artifact(_args(kind="doc", title="常见问题解答", content="登录、上传、权限三段说明。"))
+        assert weak["ok"] is False
+        assert weak["errorCode"] == "DELIVERY_CHECKLIST_MISSING"
+        assert "问题" in weak["message"] and "解答" in weak["message"]
+        ok = await create_artifact(
+            _args(kind="doc", title="常见问题解答", content="问题一：如何登录？解答：用手机号登录。")
+        )
+        assert ok["ok"] is True
+
+    async def test_explicit_column_names_must_appear_in_sheet(self, monkeypatch):
+        await self._with_user_message(
+            monkeypatch,
+            "请用 sheet 交付物做一份 2026 年 12 月值班表，标题「十二月值班表」。"
+            "列名用「日期、姓名、班次」，至少排 4 行。",
+        )
+        weak = await create_artifact(
+            _args(
+                kind="sheet",
+                title="十二月值班表",
+                content=json.dumps({"columns": ["日期", "姓名"], "rows": [["12-01", "张三"]]}, ensure_ascii=False),
+            )
+        )
+        assert weak["ok"] is False
+        assert weak["errorCode"] == "DELIVERY_CHECKLIST_MISSING"
+        assert "班次" in weak["message"]
+        ok = await create_artifact(
+            _args(
+                kind="sheet",
+                title="十二月值班表",
+                content=json.dumps(
+                    {"columns": ["日期", "姓名", "班次"], "rows": [["12-01", "张三", "早班"]]},
+                    ensure_ascii=False,
+                ),
+            )
+        )
+        assert ok["ok"] is True
+
     async def test_memory_read_failure_does_not_block(self, monkeypatch):
         from app.services.memory import memory_store
 

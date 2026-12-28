@@ -101,6 +101,29 @@ _RELATIVE_DATE_RE = re.compile(
 )
 _QUOTED_TITLE_RE = re.compile(r"标题(?:叫|为|是|写成)?\s*[「“\"]([^」”\"]{1,60})[」”\"]")
 _PLACEHOLDER_RE = re.compile(r"\$(?:\d+|\{|\()")
+_REQUIRED_TERMS_SENTENCE_RE = re.compile(
+    r"(?:正文|内容|文中)[^。\n]{0,20}?(?:必须|需要|要)(?:出现|包含|包括|含)[^。\n]*"
+)
+_QUOTED_TERM_RE = re.compile(r"[「“\"]([^」”\"]{1,40})[」”\"]")
+_COLUMNS_SPEC_RE = re.compile(r"列名(?:用|为|是)?\s*[「“\"]([^」”\"]{1,80})[」”\"]")
+
+
+def _delivery_required_terms_missing(content: str, user_message: str) -> list[str]:
+    """用户原话里明确要求「正文必须出现「X」「Y」」或指定列名时，检查交付物是否落实。"""
+    prompt = str(user_message or "")
+    missing: list[str] = []
+    for sentence in _REQUIRED_TERMS_SENTENCE_RE.findall(prompt):
+        for term in _QUOTED_TERM_RE.findall(sentence):
+            term = term.strip()
+            if term and term not in content and term not in missing:
+                missing.append(term)
+    columns_match = _COLUMNS_SPEC_RE.search(prompt)
+    if columns_match:
+        for raw in re.split(r"[、,，/]", columns_match.group(1)):
+            term = raw.strip()
+            if term and term not in content and term not in missing:
+                missing.append(term)
+    return missing
 
 
 def _delivery_identity_error(title: str, content: str, user_message: str) -> str:
@@ -507,6 +530,14 @@ async def create_artifact(arguments: dict[str, Any]) -> dict[str, Any]:
                 tool_name,
                 "DELIVERY_IDENTITY_MISMATCH",
                 identity_error,
+            )
+        missing_required = _delivery_required_terms_missing(content, user_message)
+        if missing_required:
+            return _fail(
+                tool_name,
+                "DELIVERY_CHECKLIST_MISSING",
+                "交付物正文缺少用户明确要求必须出现的内容或列名："
+                f"{'、'.join(missing_required)}。请补齐后重新调用 create_artifact",
             )
 
         artifact_id = arguments.get("artifact_id")
