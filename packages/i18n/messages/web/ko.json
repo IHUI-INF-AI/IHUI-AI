@@ -24721,6 +24721,8 @@
       "shareExpiry7d": "7일",
       "shareExpiry30d": "30일",
       "shareExpiryUntil": "{time}까지 유효",
+      "bitableChangeIcon": "아이콘 변경",
+      "bitableClearIcon": "아이콘 지우기",
       "bitableViewForm": "폼 보기",
       "bitableFormDefaultTitle": "정보 수집",
       "bitableFormSubmit": "제출",

@@ -24721,6 +24721,8 @@
       "shareExpiry7d": "7 日",
       "shareExpiry30d": "30 日",
       "shareExpiryUntil": "{time} まで有効",
+      "bitableChangeIcon": "アイコンを変更",
+      "bitableClearIcon": "アイコンをクリア",
       "bitableViewForm": "フォームビュー",
       "bitableFormDefaultTitle": "情報収集",
       "bitableFormSubmit": "送信",

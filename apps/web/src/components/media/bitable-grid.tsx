@@ -83,6 +83,7 @@ import {
   runBitableScheduledAutomations,
   runBitableScheduledRule,
   sanitizeBitableFormConfig,
+  setBitableTableIcon,
   submitBitableForm,
   summarizeBitableRecords,
   updateBitableAutomation,
@@ -112,6 +113,9 @@ import {
   type BitableViewSort,
   type BitableViewType,
 } from './bitable-model'
+
+/** 数据表自定义图标可选集（与飞书 Bitable「更改图标」同一类能力，纯本地存储于 .ibase）。 */
+const BITABLE_TABLE_ICON_PRESETS = ['📋', '📊', '🗂️', '📁', '⭐', '✅', '🔥', '💡', '📌', '🏷️']
 
 interface BitableGridProps {
   readonly doc: BitableDoc
@@ -194,6 +198,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
   const t = useTranslations('docs.projectFiles')
   const [activeTableId, setActiveTableId] = React.useState(doc.tables[0]?.id ?? '')
   const [activeViewId, setActiveViewId] = React.useState('')
+  const [iconPickerOpen, setIconPickerOpen] = React.useState(false)
   const [selectedRecordIds, setSelectedRecordIds] = React.useState<string[]>([])
   const [batchEditOpen, setBatchEditOpen] = React.useState(false)
   const [fieldsOpen, setFieldsOpen] = React.useState(false)
@@ -1458,12 +1463,54 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
         >
           {doc.tables.map((item, index) => (
             <option key={item.id} value={item.id}>
+              {item.icon ? `${item.icon} ` : ''}
               {item.name.trim() || `${t('bitableTableName')} ${index + 1}`}
             </option>
           ))}
         </NativeSelect>
         {editable ? (
           <>
+            <div className="relative">
+              <Button
+                variant="outline"
+                size="sm"
+                aria-label={t('bitableChangeIcon')}
+                data-testid="bitable-table-icon"
+                onClick={() => setIconPickerOpen((open) => !open)}
+              >
+                <span aria-hidden>{table.icon ?? '▦'}</span>
+              </Button>
+              {iconPickerOpen ? (
+                <div
+                  className="absolute left-0 top-full z-30 mt-1 flex w-56 flex-wrap gap-1 rounded-md border border-line-container bg-popover p-2 shadow-md"
+                  data-testid="bitable-table-icon-picker"
+                >
+                  {BITABLE_TABLE_ICON_PRESETS.map((icon) => (
+                    <button
+                      key={icon}
+                      type="button"
+                      className="flex h-8 w-8 items-center justify-center rounded hover:bg-muted"
+                      onClick={() => {
+                        patch((current) => setBitableTableIcon(current, table.id, icon))
+                        setIconPickerOpen(false)
+                      }}
+                    >
+                      {icon}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    className="h-8 rounded px-2 text-label text-muted-foreground hover:bg-muted"
+                    onClick={() => {
+                      patch((current) => setBitableTableIcon(current, table.id, ''))
+                      setIconPickerOpen(false)
+                    }}
+                  >
+                    {t('bitableClearIcon')}
+                  </button>
+                </div>
+              ) : null}
+            </div>
             <Input
               aria-label={t('bitableTableName')}
               value={table.name}

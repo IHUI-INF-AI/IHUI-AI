@@ -24731,6 +24731,8 @@
       "shareExpiry7d": "7 天",
       "shareExpiry30d": "30 天",
       "shareExpiryUntil": "有效期至 {time}",
+      "bitableChangeIcon": "變更圖示",
+      "bitableClearIcon": "清除圖示",
       "bitableViewForm": "表單視圖",
       "bitableFormDefaultTitle": "資訊收集",
       "bitableFormSubmit": "提交",

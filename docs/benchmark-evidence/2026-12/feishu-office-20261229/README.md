@@ -55,6 +55,7 @@
 | 8 | 多维表格「机器人 / 插件」 | `Bitable_ChatBot`（4 键）、`MiniAppsInBase`（2 键） | 无 | P2 |
 | 9 | 思维笔记 / 画板 | `common.unnamed_mindnote`、`LarkCCM_Docx_Board`（画板） | 无 | P2 |
 | 10 | 移动端（RN）办公编辑覆盖 | —（IHUI 跨端红线，非飞书差距） | 仅 Web；RN 无 office 屏 | 独立议题 |
+| 11 | 多维表格「更改图标」 | `Bitable_ChangeIcon`（6 键） | **第七轮已补**：`BitableTable.icon` 字段 + 网格数据表栏图标选择器（10 个预设 + 清除），存进 `.ibase` | 已做 |
 
 ## 六、本轮落地（2026-12-29）
 
@@ -103,6 +104,14 @@
 - 五语 i18n 的 `docs.projectFiles` 新增 7 键：`sharePermission`、`shareExpiry`、`shareExpiryNever`、`shareExpiry1d`、`shareExpiry7d`、`shareExpiry30d`、`shareExpiryUntil`
 - `data-testid`：`file-share-permission`、`file-share-expiry`
 - 检查：prettier / eslint 0 error；web tsc 对本轮文件 0 错误
+
+### 第七轮落地（2026-12-29 续）：多维表格数据表「自定义图标」
+
+- `apps/web/src/components/media/bitable-model.ts`：`BitableTable` 新增可选 `icon?: string`（≤16 字）；`parseBitable` / `serializeBitable` 往返保留（旧文件缺省无 icon，不影响格式）；新增 `setBitableTableIcon(doc, tableId, icon)`（空串即清除）
+- `apps/web/src/components/media/bitable-grid.tsx`：数据表栏新增图标按钮（`data-testid="bitable-table-icon"`，未设时显示 `▦`）；点开选择器（`data-testid="bitable-table-icon-picker"`）10 个预设图标 + 「清除图标」；表格下拉选项名称前带图标
+- 五语 i18n 的 `docs.projectFiles` 新增 2 键：`bitableChangeIcon`、`bitableClearIcon`
+- 测试：新增 `apps/web/src/components/media/__tests__/bitable-table-icon.test.ts`（设置/清除图标 + 序列化往返），1/1 通过
+- 检查：prettier 通过；eslint 本轮新代码 0 error（`bitable-grid.tsx:654` 的 `!=` 为存量行，非本轮改动）
 
 ## 七、复现方式
 

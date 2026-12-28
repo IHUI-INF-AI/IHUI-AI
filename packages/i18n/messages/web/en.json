@@ -24716,6 +24716,8 @@
       "shareExpiry7d": "7 days",
       "shareExpiry30d": "30 days",
       "shareExpiryUntil": "Valid until {time}",
+      "bitableChangeIcon": "Change icon",
+      "bitableClearIcon": "Clear icon",
       "bitableViewForm": "Form view",
       "bitableFormDefaultTitle": "Information collection",
       "bitableFormSubmit": "Submit",
