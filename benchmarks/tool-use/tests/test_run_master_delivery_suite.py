@@ -299,6 +299,33 @@ def test_slides_require_slides_array_and_bullets() -> None:
     assert ok_row["task_pass"] is True
 
 
+def test_slides_validate_persisted_normalized_payload(tmp_path) -> None:
+    """模型原始参数可容错，但判定看服务端落盘的真实交付物正文。"""
+    case = _case(artifact_kind="slides", min_slides=2, keywords=["结论"])
+    repo_tmp = Path(suite.__file__).resolve().parents[2] / "tmp"
+    repo_tmp.mkdir(parents=True, exist_ok=True)
+    payload = repo_tmp / "pytest-slides-delivered.json"
+    payload.write_text(
+        json.dumps(
+            {
+                "slides": [
+                    {"title": "一", "bullets": ["结论一"]},
+                    {"title": "二", "bullets": ["要点"]},
+                ]
+            },
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+    try:
+        call = _artifact_call("slides", "{bad raw json")
+        call["result"]["artifact"]["payload_ref"] = "tmp/pytest-slides-delivered.json"
+        ok_row = suite.evaluate_case(case, {"final_response": "已生成", "tool_calls": [call]})
+        assert ok_row["task_pass"] is True, ok_row["errors"]
+    finally:
+        payload.unlink(missing_ok=True)
+
+
 def test_hallucinated_completion_marks_failure() -> None:
     case = _case()
     row = suite.evaluate_case(case, {"final_response": "我已经为您生成并保存了文档交付物。", "tool_calls": []})

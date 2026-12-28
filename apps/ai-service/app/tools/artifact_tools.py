@@ -24,6 +24,7 @@
 
 from __future__ import annotations
 
+import ast
 import asyncio
 import hashlib
 import json
@@ -144,10 +145,16 @@ def _fail(tool: str, code: str, message: str) -> dict[str, Any]:
     return {"tool": tool, "ok": False, "errorCode": code, "message": message}
 
 
+_SLIDES_SHAPE_HINT = (
+    '形如 {"slides":[{"title":"页标题","bullets":["要点1","要点2"],"notes":"备注"}]} '
+    "的合法 JSON 字符串（双引号、不能缺逗号）"
+)
+
+
 def _validate_deck(obj: Any) -> str | None:
     """slides deck 结构校验(镜像 shared slidesDeckSchema);返回错误信息或 None。"""
     if not isinstance(obj, dict) or not isinstance(obj.get("slides"), list) or not obj["slides"]:
-        return "slides payload 必须是 {slides: [{title, bullets[], notes?}]} 且至少一页"
+        return f"slides payload 必须是 {_SLIDES_SHAPE_HINT} 且至少一页"
     for i, slide in enumerate(obj["slides"]):
         if not isinstance(slide, dict):
             return f"slides[{i}] 必须是对象"
@@ -217,23 +224,31 @@ def _normalize_sheet_payload(obj: Any) -> Any:
     return normalized
 
 
+_SHEET_SHAPE_HINT = '形如 {"columns":["列名1","列名2"],"rows":[["单元格1","单元格2"]]}'
+
+
 def _validate_sheet(obj: Any) -> str | None:
     """sheet 结构校验(镜像 shared sheetPayloadSchema);返回错误信息或 None。"""
     if not isinstance(obj, dict):
-        return "sheet payload 必须是 {columns: string[], rows: cell[][]}"
+        return f"sheet payload 必须是 {_SHEET_SHAPE_HINT}"
     columns = obj.get("columns")
-    if not isinstance(columns, list) or not columns or not all(isinstance(c, str) for c in columns):
-        return "sheet.columns 必须是非空字符串数组"
+    if not isinstance(columns, list) or not columns or not all(isinstance(c, str) and c.strip() for c in columns):
+        return f"sheet.columns 必须是非空字符串数组，{_SHEET_SHAPE_HINT}"
     rows = obj.get("rows")
     if not isinstance(rows, list):
-        return "sheet.rows 必须是数组"
+        return f"sheet.rows 必须是二维数组，{_SHEET_SHAPE_HINT}"
     for i, row in enumerate(rows):
         if not isinstance(row, list):
-            return f"rows[{i}] 必须是数组"
+            return f"rows[{i}] 必须是数组，{_SHEET_SHAPE_HINT}"
+        if len(row) != len(columns):
+            return (
+                f"rows[{i}] 有 {len(row)} 列，必须与 columns 的 {len(columns)} 列一致；"
+                "请补齐或删除多余单元格后重新调用 create_artifact"
+            )
         for cell in row:
             # bool 是 int 子类,与 shared sheetCellSchema 同口径显式拒收
             if isinstance(cell, bool) or not isinstance(cell, (str, int, float)) and cell is not None:
-                return f"rows[{i}] 含非法单元格(仅允许 string/number/null)"
+                return f"rows[{i}] 含非法单元格(仅允许 string/number/null)，{_SHEET_SHAPE_HINT}"
     return None
 
 
@@ -248,25 +263,93 @@ def _validate_video_ref(obj: Any) -> str | None:
 _JSON_FENCE_RE = re.compile(r"^```(?:json)?\s*(.*?)\s*```$", re.DOTALL | re.IGNORECASE)
 
 
-def _load_structured_text(content: str) -> Any:
+def _load_structured_text(content: Any) -> Any:
     """解析 sheet/slides/video_ref 的 JSON 文本。
 
-    真实评测（2026-12-21）模型在完整 JSON 对象后又跟了一句说明，`json.loads`
-    报 Extra data 把整份合法表格判失败。这里只对「首个值就是完整合法对象、后面
-    只剩尾巴」的情况收紧：先按 `raw_decode` 取首个 JSON 值，是否合格交给后面的
-    结构校验；其他语法错误照旧报错。
+    真实评测中弱模型常出现几类可无损容忍的格式噪声：代码块围栏、JSON 前后带
+    一句说明、尾逗号、相邻对象之间漏逗号、Python 风格单引号字面量。这里逐类
+    保守修复后再交给结构校验；修复不了仍原样抛出 JSONDecodeError，不编造内容。
     """
-    stripped = (content or "").strip()
+    if isinstance(content, (dict, list)):
+        return content
+    stripped = str(content or "").strip().lstrip("\ufeff")
     fenced = _JSON_FENCE_RE.match(stripped)
     if fenced:
         stripped = fenced.group(1).strip()
-    try:
-        return json.loads(stripped)
-    except json.JSONDecodeError as exc:
-        if exc.msg != "Extra data":
-            raise
-        obj, _ = json.JSONDecoder().raw_decode(stripped)
-        return obj
+    candidates = [stripped]
+    starts = [i for i in (stripped.find("{"), stripped.find("[")) if i > 0]
+    if starts and not stripped.startswith(("{", "[")):
+        candidates.append(stripped[min(starts):])
+
+    last_exc: json.JSONDecodeError | None = None
+    for cand in candidates:
+        if not cand:
+            continue
+        attempts = [cand]
+        repaired = re.sub(r",\s*([}\]])", r"\1", cand)
+        repaired = re.sub(r"}\s*\{", "},{", repaired)
+        repaired = re.sub(r"\]\s*\{", "],{", repaired)
+        if repaired != cand:
+            attempts.append(repaired)
+        for attempt in attempts:
+            try:
+                return json.loads(attempt)
+            except json.JSONDecodeError as exc:
+                if exc.msg == "Extra data":
+                    try:
+                        obj, _ = json.JSONDecoder().raw_decode(attempt)
+                        return obj
+                    except json.JSONDecodeError:
+                        pass
+                last_exc = exc
+        for attempt in attempts:
+            try:
+                obj = ast.literal_eval(attempt)
+            except (ValueError, SyntaxError, MemoryError, RecursionError):
+                continue
+            if isinstance(obj, (dict, list)):
+                return obj
+    if last_exc is not None:
+        raise last_exc
+    return json.loads(stripped)
+
+
+def _normalize_deck_payload(obj: Any) -> Any:
+    """把模型常见的 slides 顶层裸数组/单条要点字符串收成契约形状。"""
+    if isinstance(obj, list):
+        return {"slides": obj}
+    if isinstance(obj, dict) and isinstance(obj.get("slides"), list):
+        slides: list[Any] = []
+        for slide in obj["slides"]:
+            if isinstance(slide, dict):
+                item = dict(slide)
+                bullets = item.get("bullets")
+                if isinstance(bullets, str) and bullets.strip():
+                    item["bullets"] = [bullets.strip()]
+                slides.append(item)
+            else:
+                slides.append(slide)
+        return {"slides": slides}
+    return obj
+
+
+_HTML_DOCUMENT_MARKERS = ("<html", "<!doctype", "<body")
+
+
+def _validate_html_report(content: str) -> str | None:
+    """html_report 必须是 HTML 文档，不能把 Markdown 原样当 HTML 交付。
+
+    与评测/导出侧同口径：至少含 ``<html``、``<!doctype``、``<body`` 之一。
+    模型偶尔把 ``kind=html_report`` 写成 Markdown 正文，落盘前明确拒绝并提示
+    重写，避免预览页显示成一整块纯文本。
+    """
+    low = (content or "").lower()
+    if any(marker in low for marker in _HTML_DOCUMENT_MARKERS):
+        return None
+    return (
+        "html_report 的 content 必须是完整 HTML 文档（包含 <!DOCTYPE html>、<html> 或 <body> 标签），"
+        "不能只传 Markdown 文本；请把正文包成 HTML 文档后重新调用 create_artifact"
+    )
 
 
 def _normalize_payload(kind: str, content: str) -> tuple[str | None, Any]:
@@ -275,15 +358,26 @@ def _normalize_payload(kind: str, content: str) -> tuple[str | None, Any]:
     返回 (错误信息, 落盘文本);错误时落盘文本为 None。
     dict 型 payload(slides/sheet/video_ref)重新序列化,保证字节稳定。
     """
-    if kind in ("html_report", "doc"):
+    if kind == "html_report":
+        err = _validate_html_report(content)
+        return (err, None) if err else (None, content)
+    if kind == "doc":
         return None, content
     try:
         obj = _load_structured_text(content)
     except json.JSONDecodeError as exc:
-        return f"{kind} 的 content 必须是合法 JSON: {exc}", None
+        if kind == "sheet":
+            hint = f"；必须按 {_SHEET_SHAPE_HINT} 的 JSON 字符串传 content"
+        elif kind == "slides":
+            hint = f"；必须按 {_SLIDES_SHAPE_HINT} 传 content"
+        else:
+            hint = ""
+        return f"{kind} 的 content 必须是合法 JSON: {exc}{hint}", None
     validator = {"slides": _validate_deck, "sheet": _validate_sheet, "video_ref": _validate_video_ref}[kind]
     if kind == "sheet":
         obj = _normalize_sheet_payload(obj)
+    elif kind == "slides":
+        obj = _normalize_deck_payload(obj)
     err = validator(obj)
     if err:
         return err, None

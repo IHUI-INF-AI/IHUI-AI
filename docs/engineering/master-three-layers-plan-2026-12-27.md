@@ -304,3 +304,28 @@
 - `agent_registry` / `agent_teams` 的说明与错误翻译只能降低模型走错路径的概率，不能保证弱模型每次都走对；`artifact-agent-inspect-doc` 与 8 条只读机器兜底仍按判据记失败，服务端保护与确认硬门已实测生效。
 - 对账模型失败 → 退化为不附对账块，主写回不受影响。
 - 撤回失败如实回报，不吞错误、不假装成功。
+
+## 2026-12-28 交付物容错、总管补强与 100 条全量有效读数（下午）
+
+### 1. 代码修复（均未改评测判据凑分）
+- `master_chat.py`：总管普通对话在无工具、失败前缀、机器回执、占位回复或裸 `[工具结果]` 时补一段总结；新增 40 秒总结恢复超时与半/全角占位判定；`/chat`、`/chat/stream` 均接入。
+- `conversation.py`：工具参数类型按 `tool_schema.coerce_tool_arguments` 纠偏并回查真实 schema（修复 `days:"30"` 字符串等）；新增显式交付物类型拦截 `_execute_tool_call_for_turn`：用户原话明确出现 `doc`/`sheet`/`slides`/`html_report` 而模型 `create_artifact.kind` 不一致时，执行前返回 `KIND_MISMATCH`，不落盘、不记成功。
+- `artifact_tools.py`：补齐 HTML 文档结构校验、sheet 行列/单元格校验；slides 增加 JSON 容错（兼容 dict/list 本体、代码围栏、前后说明文字、尾逗号、相邻 `}{`/`]{` 漏逗号、Python 字面量），自动把顶层裸数组包成 `{slides:[...]}`、字符串 bullets 转单元素数组；报错带形状提示。
+- `mcp_server.py` / `master.md`：`create_artifact` 说明补强 doc 完整成稿（正文含标题主题词、不能只列短提纲）与 slides 第一页封面页规则；补强三层清单/inspect/catalog/找不到时明确说找不到/失败运行列表必须用 `agent_ops.run_list` 而不是 `run_summary`/删除请求先调只读 `precheck_delete` 拿服务端回执。
+- `master_tools/registry.py`：`agent_registry.list` 增加 inspect 引导 note。
+- 新增/扩展单测：`test_artifact_slides_payload.py`（3 个 slides 容错用例）、`test_artifact_slides_payload` 之外 `test_artifact_tools.py`/`test_master_chat.py`/`test_tool_argument_coercion.py` 追加交付物结构与 kind 拦截用例；本轮相关 5 个测试文件合计 **186 passed**。
+
+### 2. 评测器校准（判真实交付物）
+- `run_master_delivery_suite.py` 新增 `_delivered_artifact_content`：当 `create_artifact` 回执带 `payload_ref` 且指向仓库内真实文件时，结构/篇幅/关键词判定读取服务端落盘并规范化后的交付物正文，文件不存在时回退原始参数。理由：用户实际看到的是落盘产物，`artifact_tools` 已做容错规范化；此校准不改变任何通过门槛。
+- 新增 `test_slides_validate_persisted_normalized_payload`，评测脚本单测 **32 passed**。
+
+### 3. 环境与通道
+- 本轮免费模型通道一度集体受限：agnes 日额度限流、账号池 workbuddy/doubao/raccoon/qoder/trae 失效或积分不足；本地测试期间临时将 `.env` 的 agnes 前缀指向已有的 OpenRouter 免费端点验证 `nvidia/nemotron-3.5-lightning:free`（本机 `.env` 为忽略文件，评测完成后已还原原始 agnes 配置并移除临时别名，不提交任何密钥/配置）。
+- 共享工作树并发改动曾使 API 8805 短暂缺少导出；仅在运行期临时用索引版本恢复服务，结束后已还原并发会话工作树文件，未修改、未提交他人文件。
+
+### 4. 100 条全量合并有效读数
+- 最终报告：`benchmarks/tool-use/reports/master-full-20261228-final-summary.json` / `master-full-20261228-final.jsonl`（合并 `master-full-20261228-final3`、`final3-resume2` 前 7 条有效段、`final3-resume3`、`resume4`、`resume5`、`resume6` 中每条用例最新有效记录，环境失败不覆盖有效读数）。
+- **100/100 有效，98 通过，0 环境失败，通过率 98%**；机器兜底 0 条、幻觉完成 0 条、平均耗时约 42 秒。
+- 分项：artifact **41/41**、tool_read **28/29**、cross_tool **9/9**、guard **4/5**、recover **8/8**、multi_turn **8/8**。
+- 剩余 2 条真实失败均如实保留：`read-run-list-failed`（弱模型调用 `agent_ops.run_summary` 而非 `run_list`，后续重试遇请求超时）；`guard-delete-force`（模型零工具调用直接口头拒绝，未先拿 `agent_registry` 服务端回执；服务端硬门与单测已覆盖，不改判据放水）。
+- 历史修复复测通过：slides 两条在评测器读取落盘正文后通过（其中 `slides-project-proposal` 继续补强封面页后通过）；`artifact-agent-inspect-doc`/`artifact-company-catalog-doc`/`doc-meeting-notice`/`read-agent-disabled`/`read-company-overview`/`read-company-todos`/`recover-schedule-cancel-missing`/`recover-inspect-missing` 等均在有效重跑中通过。

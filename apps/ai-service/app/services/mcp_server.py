@@ -20559,9 +20559,9 @@ _TOOLS: list[MCPTool] = [
         name="create_artifact",
         description=(
             "创建或更新一个交付物 Artifact(带版本与源转录锚点,可导出)。kind 五选一:"
-            "html_report(content=自包含 HTML 字符串)、doc(content=Markdown 正文)、"
-            "slides(content=JSON 字符串 {\"slides\":[{\"title\":\"..\",\"bullets\":[\"..\"],\"notes\":\"..\"}]})、"
-            "sheet(content=JSON 字符串 {\"columns\":[\"列名\"],\"rows\":[[单元格,..]]})、"
+            "html_report(content=完整自包含 HTML 文档,必须含 <!DOCTYPE html>/<html>/<body>,禁止传 Markdown)、doc(content=Markdown 完整成稿,第一行 # 标题且正文自然出现标题主题词,按用户信息点展开到合理篇幅,不要只写短提纲)、"
+            "slides(content=JSON 字符串 {\"slides\":[{\"title\":\"..\",\"bullets\":[\"..\"],\"notes\":\"..\"}]},第一页必须是封面页且 title 用交付物标题,后续页按用户要求展开)、"
+            "sheet(content=JSON 字符串 {\"columns\":[\"列名\"],\"rows\":[[单元格,..]]}，每行列数必须与 columns 一致，须传 JSON 字符串不要传 Markdown 表格)、"
             "video_ref(content=JSON 字符串 {\"url\":\"..\",\"provider\":\"..\"})。"
             "message_id 必填(锚定到产生本产物的 assistant 消息)。传 artifact_id 即更新:"
             "version+1 且旧版 payload 保留。产物落 tmp/artifacts 并登记为会话附件,"
@@ -20578,7 +20578,7 @@ _TOOLS: list[MCPTool] = [
                 "title": {"type": "string", "description": "产物标题(非空)"},
                 "content": {
                     "type": "string",
-                    "description": "payload 正文:html_report/doc 为文本原样,slides/sheet/video_ref 为对应 JSON 字符串",
+                    "description": "payload 正文:html_report 必须为完整 HTML 文档(含 <!DOCTYPE html>/<html>/<body>);doc 为 Markdown 完整成稿(第一行 # 标题,正文包含标题主题词并按用户信息点展开,不能只写短提纲);slides/sheet/video_ref 为对应 JSON 字符串（必须双引号、不能缺逗号，不要传对象/数组本体）(slides 为 {\"slides\":[{\"title\":\"页标题\",\"bullets\":[\"要点1\",\"要点2\"],\"notes\":\"备注\"}]}，第一页 cover 为封面页且 title 等于交付物标题，页数不少于用户要求；sheet 为 {\"columns\":[\"列名\"],\"rows\":[[单元格]]}，每行列数必须与 columns 一致)",
                 },
                 "message_id": {"type": "string", "description": "源转录锚点:所属消息 id(必填)"},
                 "anchor_index": {"type": "integer", "minimum": 0, "description": "锚点序号(可选,同消息多产物时区分)"},

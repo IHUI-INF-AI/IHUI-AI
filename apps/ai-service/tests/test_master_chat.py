@@ -102,6 +102,85 @@ async def test_master_chat_pins_persona_and_tools(monkeypatch: pytest.MonkeyPatc
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "first_text",
+    [
+        "已按实际工具回执为你整理结果：\n\n- 智能体清单共 27 个",
+        "(已调用工具)",
+        "（已调用工具）",
+    ],
+)
+@pytest.mark.asyncio
+async def test_master_chat_recovers_conclusion_from_receipt_fallback(
+    monkeypatch: pytest.MonkeyPatch,
+    first_text: str,
+) -> None:
+    """首轮只拿回工具回执兜底文本或占位假回复时，普通总管对话也补一次无工具总结。
+
+    实测失败（2026-12-28）：只读清单类用例工具都调成功了，模型末轮空回复，
+    接口直接把「已按实际工具回执为你整理结果」或「(已调用工具)」返回给用户；
+    这里钉住出口会按原始任务重写成正常答复，而不是把机器占位当最终答复。
+    """
+    from app.api.v1 import master_chat as module
+
+    summary_calls: list[dict[str, Any]] = []
+
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    async def fake_system_prompt(*_args: Any, **_kwargs: Any) -> str:
+        return "SYS"
+
+    async def fake_chat(**_kwargs: Any) -> object:
+        return object()
+
+    first_data = {
+        "final_response": first_text,
+        "tool_calls": [
+            {
+                "tool": "agent_registry",
+                "arguments": {"action": "list"},
+                "ok": True,
+                "result": {"ok": True, "data": {"total": 27, "items": [{"displayName": "数据助手"}]}},
+            }
+        ],
+    }
+    summary_data = {
+        "final_response": "你名下智能体共 27 个，其中可直接派活 20 个；例如数据助手等。",
+        "tool_calls": [],
+    }
+
+    async def fake_call_master_once(**kwargs: Any) -> dict[str, Any]:
+        summary_calls.append(dict(kwargs))
+        return summary_data
+
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+    monkeypatch.setattr(module, "_master_system_prompt", fake_system_prompt)
+    monkeypatch.setattr(module.conversation_service, "chat", fake_chat)
+    monkeypatch.setattr(module.conversation_service, "result_to_dict", lambda _r: dict(first_data))
+    monkeypatch.setattr(module, "_call_master_once", fake_call_master_once)
+    monkeypatch.setattr(module, "scan_output", lambda _text: None)
+    monkeypatch.setattr(module, "annotate_ai_generated", lambda data: data)
+    monkeypatch.setattr(module, "remember_master_turn", lambda **_kw: {"total": 0})
+
+    request = Request({"type": "http", "method": "POST", "path": "/api/v1/ai/master/chat"})
+    body = await master_chat(MasterChatRequest(message="盘点我名下全部智能体"), request)
+
+    assert len(summary_calls) == 1
+    assert summary_calls[0]["allowed_tools"] == []
+    assert summary_calls[0]["max_iterations"] == 1
+    assert summary_calls[0]["strict_tool_use"] is False
+    assert summary_calls[0]["model"] == "agnes/master-default"
+    prompt = summary_calls[0]["prompt"]
+    assert "盘点我名下全部智能体" in prompt
+    assert "实际工具回执摘要" in prompt
+    assert "agent_registry" in prompt
+    assert "故障判断" not in prompt
+    assert body["data"]["final_response"] == summary_data["final_response"]
+    assert "已按实际工具回执为你整理结果" not in body["data"]["final_response"]
+
+
+@pytest.mark.asyncio
 async def test_master_chat_exposes_schedule_tool(monkeypatch: pytest.MonkeyPatch) -> None:
     """定时工具必须在对话工具面里（2026-12-15 回归）。
 
@@ -3130,6 +3209,16 @@ async def test_master_system_prompt_includes_reports_section(
     prompt = await module._master_system_prompt("总管", "user-1")
     assert "## 最近值班汇报" in prompt
     assert "全队研讨 · 内容组" in prompt
+
+
+@pytest.mark.parametrize("text", ["(已调用工具)", "（已调用工具）", " (已调用工具) "])
+def test_usable_master_text_rejects_tool_call_placeholder(text: str) -> None:
+    """工具调用占位文本（含模型输出的全角括号变体）必须视为无结果，触发补总结。"""
+    from app.api.v1 import master_chat as module
+
+    assert module._usable_master_text({"final_response": text}) == ""
+    assert module._usable_master_text({"final_response": "[工具结果] <ihui-external-data>{}</ihui-external-data>"}) == ""
+    assert module._usable_master_text({"final_response": "正常完成的结果"}) == "正常完成的结果"
 
 
 @pytest.mark.parametrize(

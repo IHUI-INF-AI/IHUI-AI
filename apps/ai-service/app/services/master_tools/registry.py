@@ -519,6 +519,11 @@ def _shape_outcome(action: str, result: Any) -> tuple[Any, MasterToolError | Non
                 "masterCount": sum(1 for summary in summaries if summary.get("kindLabel") == "总管本人"),
                 "items": summaries,
                 "nextCursor": result.get("nextCursor"),
+                "note": (
+                    "这里是摘要清单；用户要某只智能体的详细配置、说明书或体检时，"
+                    "必须再用 action=inspect（name 填该项 inspectName）取完整定义配置，"
+                    "不能只凭 list 摘要生成产物或下结论。"
+                ),
             },
             None,
         )

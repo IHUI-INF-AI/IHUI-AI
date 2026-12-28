@@ -44,6 +44,7 @@ from .memory import memory_store
 from .stage_telemetry import StageRecord, StageRecorder
 from .tool_context_boundary import scan_and_frame_tool_result
 from .tool_display_names import TOOL_LABEL_TO_CODE
+from .tool_schema import coerce_tool_arguments
 
 logger = logging.getLogger(__name__)
 
@@ -242,6 +243,58 @@ def _visible_tool_names(tools: list[dict[str, Any]] | None) -> set[str]:
         if text:
             names.add(text)
     return names
+
+
+def _tool_parameters_schema(
+    tool_name: str, tools: list[dict[str, Any]] | None
+) -> dict[str, Any] | None:
+    """按工具名找入参 schema（兼容 OpenAI 包装与扁平形状）。
+
+    命中总管工具集时，模型侧拿到的是 `_compact_prompt_schema` 瘦身后的
+    schema：除 action 外多数属性只剩 enum/空对象，丢了 type。类型纠偏必须用
+    mcp_server 注册表里的原始 input_schema，所以这里优先回查原始定义。
+    """
+    schema: dict[str, Any] | None = None
+    for tool in tools or []:
+        if not isinstance(tool, dict):
+            continue
+        fn = tool.get("function")
+        fn_dict = fn if isinstance(fn, dict) else tool
+        name = str(fn_dict.get("name") or "").strip()
+        if name != tool_name:
+            continue
+        candidate = fn_dict.get("parameters") or fn_dict.get("input_schema")
+        if isinstance(candidate, dict):
+            schema = candidate
+            break
+    try:
+        for registered in mcp_server.list_tools():
+            if getattr(registered, "name", "") == tool_name:
+                raw = getattr(registered, "input_schema", None)
+                if isinstance(raw, dict):
+                    return raw
+    except Exception:  # noqa: BLE001 - 注册表不可用时退回模型侧 schema
+        return schema
+    return schema
+
+
+def _coerce_model_tool_arguments(
+    tool_name: str, args: dict[str, Any], tools: list[dict[str, Any]] | None
+) -> dict[str, Any]:
+    """模型入参先按 schema 做保守类型纠偏，再执行并记账。
+
+    2026-12-28 实测：模型把 `agent_ops.run_summary` 的 `days` 写成字符串 "30"，
+    工具层虽会纠偏成整数并返回 30 天数据，但 trace/审计里记的仍是原字符串；
+    放在执行前统一纠偏，真实执行参数与记账参数才是同一份。复用 tool_schema
+    的单一实现，不另写类型转换规则。
+    """
+    if not isinstance(args, dict):
+        return args
+    schema = _tool_parameters_schema(tool_name, tools)
+    if not isinstance(schema, dict):
+        return args
+    coerced = coerce_tool_arguments(schema, args)
+    return coerced if isinstance(coerced, dict) else args
 
 
 def _resolve_tool_name(raw_name: str, visible: set[str]) -> str:
@@ -995,6 +1048,62 @@ _FINANCE_RENDER_PROMPT = (
     "并获明示『确认』后才执行提交步;不存在静默 auto 提交),平台校验差异、验证码/人脸/U 盾一律"
     "如实转给人类完成,绝不为通过校验而改数或换路径绕过"
 )
+
+
+_ARTIFACT_KIND_HINTS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("html_report", re.compile(r"(?<![a-z0-9_])html_report(?![a-z0-9_])", re.IGNORECASE)),
+    ("slides", re.compile(r"(?<![a-z0-9_])slides(?![a-z0-9_])", re.IGNORECASE)),
+    ("sheet", re.compile(r"(?<![a-z0-9_])sheet(?![a-z0-9_])", re.IGNORECASE)),
+    ("doc", re.compile(r"(?<![a-z0-9_])doc(?![a-z0-9_])", re.IGNORECASE)),
+)
+_ARTIFACT_KIND_LABELS = {
+    "doc": "文档（Markdown 正文）",
+    "sheet": "表格（columns + rows 的 JSON）",
+    "slides": "演示文稿（slides JSON）",
+    "html_report": "HTML 报告（完整 HTML 文档）",
+}
+
+
+def _explicit_artifact_kind_from_prompt(user_input: str) -> str | None:
+    """从用户原话里识别明确点名的交付物类型（只认明确英文类型名，不猜语义）。"""
+    text = str(user_input or "")
+    for kind, pattern in _ARTIFACT_KIND_HINTS:
+        if pattern.search(text):
+            return kind
+    return None
+
+
+async def _execute_tool_call_for_turn(
+    tool_name: str,
+    args: dict[str, Any],
+    *,
+    user_input: str | None = None,
+    user_id: str | None = None,
+    session_id: str | None = None,
+    user_role: int = 0,
+) -> tuple[dict[str, Any], float]:
+    """执行工具前做「用户明确交付类型与 kind 不一致」的结构性拦截。"""
+    if tool_name == "create_artifact":
+        expected = _explicit_artifact_kind_from_prompt(user_input or "")
+        actual = str(args.get("kind") or "").strip().lower()
+        if expected and actual != expected:
+            label = _ARTIFACT_KIND_LABELS.get(expected, expected)
+            return {
+                "ok": False,
+                "tool": "create_artifact",
+                "errorCode": "KIND_MISMATCH",
+                "message": (
+                    f"用户已明确要求用 {expected} 交付物；本次传入 kind={actual or '未传'} "
+                    f"不符合，必须改用 kind={expected}（{label}）重试，不能换成其他 kind。"
+                ),
+            }, 0.0
+    return await _execute_tool_call(
+        tool_name,
+        args,
+        user_id=user_id,
+        session_id=session_id,
+        user_role=user_role,
+    )
 
 
 async def _execute_tool_call(
@@ -3066,6 +3175,7 @@ class ConversationService:
                     tool_name, args = _resolve_structured_tool_call(
                         tool_name, args, _visible_tool_names(tools)
                     )
+                    args = _coerce_model_tool_arguments(tool_name, args, tools)
                     parsed_calls.append((tc, tool_name, args))
 
                 await _emit_event(
@@ -3086,9 +3196,10 @@ class ConversationService:
                     batch = parsed_calls[i:i + MAX_PARALLEL_TOOL_CALLS]
                     outcomes = await asyncio.gather(
                         *(
-                            _execute_tool_call(
+                            _execute_tool_call_for_turn(
                                 name,
                                 args,
+                                user_input=user_input,
                                 user_id=user_id,
                                 session_id=sid,
                                 user_role=user_role,

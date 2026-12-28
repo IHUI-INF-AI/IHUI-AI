@@ -17,7 +17,6 @@ import asyncio
 import hashlib
 import json
 import logging
-import os
 import re
 import time
 import uuid
@@ -532,10 +531,24 @@ _TOOL_RECEIPT_FALLBACK_MARKERS = (
 )
 
 
+_TOOL_CALL_PLACEHOLDER = "(已调用工具)"
+
+
+def _is_tool_call_placeholder(text: str) -> bool:
+    """半角/全角括号都算工具占位文本（模型偶尔会输出全角括号版本）。"""
+    normalized = text.strip().replace("（", "(").replace("）", ")")
+    return normalized == _TOOL_CALL_PLACEHOLDER
+
+
 def _usable_master_text(data: dict[str, Any]) -> str:
-    """从会话结果里取可用正文；空回复或 `[LLM 调用失败]` 一律视为没有结果。"""
+    """从会话结果里取可用正文；空回复、失败前缀、占位或裸工具回执一律视为没有结果。"""
     text = str(data.get("final_response") or "").strip()
-    if not text or text.startswith(_MASTER_FAILURE_PREFIXES):
+    if (
+        not text
+        or _is_tool_call_placeholder(text)
+        or text.startswith("[工具结果]")
+        or text.startswith(_MASTER_FAILURE_PREFIXES)
+    ):
         return ""
     return text
 
@@ -589,23 +602,24 @@ def _tool_evidence_digest(data: dict[str, Any], *, limit: int = 12000) -> str:
     return "\n".join(lines)
 
 
-async def _recover_master_conclusion(
-    *,
-    user_id: str,
-    prompt: str,
-    system_prompt: str,
-    data: dict[str, Any],
-    user_role: int,
-    log_tag: str,
-) -> str:
-    """工具已跑过但首轮总结失败/为空时，换无工具总结轮补出最终判断。
+_MASTER_RECOVERY_TIMEOUT_S = 40.0
 
-    只把实际工具回执交给模型收口，不重新开放工具，避免再次执行产生重复副作用。
-    """
-    evidence = _tool_evidence_digest(data)
-    if not evidence:
-        return ""
-    summary_prompt = (
+
+def _recovery_summary_prompt(prompt: str, evidence: str, *, style: str) -> str:
+    """无工具总结轮的提示词：告警处置沿用固定汇报骨架，普通总管对话按原任务直答。"""
+    if style == "generic":
+        return (
+            "你刚完成一轮带工具的总管任务，但首轮模型没有返回最终答复，"
+            "系统只拿到了实际工具回执。请严格依据下面的原始任务和工具回执写出最终中文答复。\n\n"
+            f"原始任务与要求：\n{(prompt or '').strip()[:7000]}\n\n"
+            f"实际工具回执摘要：\n{evidence}\n\n"
+            "现在不要调用任何工具，直接输出最终答复：\n"
+            "1. 直接回应用户原始问题，按要求列出数字、名称、状态或结论；\n"
+            "2. 只陈述工具回执里有证据的事实，禁止编造；回执没给的就说没查到；\n"
+            "3. 不要提“工具回执”“上一轮”“机器兜底”等内部过程，不要输出裸 JSON；\n"
+            "4. 若用户要的是交付物且回执显示已生成，直接告知标题与已保存位置。"
+        )
+    return (
         "你刚完成一轮带工具的生产告警/任务排查，但首轮模型没有返回总结，"
         "系统只拿到了实际工具回执。请严格依据下面的原始任务和工具回执写最终结论。\n\n"
         f"原始任务与要求：\n{(prompt or '').strip()[:7000]}\n\n"
@@ -617,23 +631,47 @@ async def _recover_master_conclusion(
         "4. 是否仍需用户确认或后续动作。\n"
         "只陈述工具回执里有证据的事实，禁止编造；证据不足就明确写出缺口。"
     )
+
+
+async def _recover_master_conclusion(
+    *,
+    user_id: str,
+    prompt: str,
+    system_prompt: str,
+    data: dict[str, Any],
+    user_role: int,
+    log_tag: str,
+    style: str = "alert",
+    model: str | None = None,
+) -> str:
+    """工具已跑过但首轮总结失败/为空时，换无工具总结轮补出最终判断。
+
+    只把实际工具回执交给模型收口，不重新开放工具，避免再次执行产生重复副作用。
+    """
+    evidence = _tool_evidence_digest(data)
+    if not evidence:
+        return ""
+    summary_prompt = _recovery_summary_prompt(prompt, evidence, style=style)
     try:
-        fallback_model = await _master_model_for(user_id, "auto")
+        fallback_model = model or await _master_model_for(user_id, "auto")
         logger.info(
             "[%s] 首轮只拿到工具回执，补做无工具结论总结 model=%s",
             log_tag,
             fallback_model,
         )
-        summary_data = await _call_master_once(
-            user_id=user_id,
-            session_prefix="master-summary",
-            model=fallback_model,
-            prompt=summary_prompt,
-            system_prompt=system_prompt,
-            allowed_tools=[],
-            max_iterations=1,
-            user_role=user_role,
-            strict_tool_use=False,
+        summary_data = await asyncio.wait_for(
+            _call_master_once(
+                user_id=user_id,
+                session_prefix="master-summary",
+                model=fallback_model,
+                prompt=summary_prompt,
+                system_prompt=system_prompt,
+                allowed_tools=[],
+                max_iterations=1,
+                user_role=user_role,
+                strict_tool_use=False,
+            ),
+            timeout=_MASTER_RECOVERY_TIMEOUT_S,
         )
     except Exception as error:  # noqa: BLE001 -- 补总结失败时保留工具回执兜底
         logger.warning("[%s] 无工具结论总结失败: %s", log_tag, error)
@@ -642,6 +680,42 @@ async def _recover_master_conclusion(
     if summary and not _is_tool_receipt_fallback(summary):
         return summary
     return ""
+
+
+async def _recover_master_answer_if_needed(
+    data: dict[str, Any],
+    *,
+    user_id: str | None,
+    prompt: str,
+    system_prompt: str,
+    user_role: int,
+    log_tag: str,
+    model: str | None = None,
+) -> str:
+    """总管对话出口统一补总结：首轮只拿回工具回执时，换无工具轮按原任务重写答复。
+
+    非流式与流式共用同一入口，避免同一句话在两个端点出现「机器回执兜底」与
+    「模型总结」两种形态。补总结失败不抛错，保留原有回执兜底。
+    """
+    tool_calls = data.get("tool_calls")
+    if not isinstance(tool_calls, list) or not tool_calls:
+        return ""
+    first_text = str(data.get("final_response") or "")
+    if _usable_master_text(data) and not _is_tool_receipt_fallback(first_text):
+        return ""
+    recovered = await _recover_master_conclusion(
+        user_id=user_id,
+        prompt=prompt,
+        system_prompt=system_prompt,
+        data=data,
+        user_role=user_role,
+        log_tag=log_tag,
+        style="generic",
+        model=model,
+    )
+    if recovered:
+        data["final_response"] = recovered
+    return recovered
 
 
 def _tool_activity_summary(data: dict[str, Any]) -> str:
@@ -1726,6 +1800,10 @@ async def master_chat(req: MasterChatRequest, request: Request) -> dict[str, Any
             master_model, master_fallbacks = await _master_model_plan_for(
                 user_id, req.model
             )
+            master_prompt = await _master_system_prompt(
+                display_name, user_id, memory_query
+            )
+            master_user_role = resolve_request_role_id(request)
             # 外层硬超时(2026-12-21 立):总管完整提示词+工具面在免费池偶发单次上百秒,
             # 若客户端先超时断开而服务端任务继续跑,会与下一轮抢上游导致连环超时。
             # 240 秒内必定收口(取消挂起任务并明确报错),始终早于评测/前端 300 秒上限。
@@ -1739,10 +1817,8 @@ async def master_chat(req: MasterChatRequest, request: Request) -> dict[str, Any
                     allowed_tools=list(MASTER_TOOL_NAMES),
                     max_iterations=req.max_iterations,
                     user_id=user_id,
-                    user_role=resolve_request_role_id(request),
-                    system_prompt=await _master_system_prompt(
-                        display_name, user_id, memory_query
-                    ),
+                    user_role=master_user_role,
+                    system_prompt=master_prompt,
                     # 总管工具面固定为四件套,意图分类不影响任何分支 ⇒ 跳过那次独立 LLM 往返。
                     # 2026-12-03 实测:该步在上游限流时吃掉 15.9s,是"发一句话半天没反应"的主因。
                     skip_intent=True,
@@ -1750,15 +1826,25 @@ async def master_chat(req: MasterChatRequest, request: Request) -> dict[str, Any
                     ),
                     timeout=240.0,
                 )
-            except asyncio.TimeoutError as exc:
+            except TimeoutError as exc:
                 raise HTTPException(
                     status_code=504,
                     detail="总管本轮处理超过 240 秒，已自动中止，请稍后重试",
                 ) from exc
         finally:
             reset_current_tier(tier_token)
+        chat_data = conversation_service.result_to_dict(result)
+        await _recover_master_answer_if_needed(
+            chat_data,
+            user_id=user_id,
+            prompt=user_input,
+            system_prompt=master_prompt,
+            user_role=master_user_role,
+            log_tag="master-chat",
+            model=master_model,
+        )
         data = _finalize_master_data(
-            conversation_service.result_to_dict(result),
+            chat_data,
             display_name,
             req.max_iterations,
             model_tier=await _master_tier_for(user_id),
@@ -1814,6 +1900,10 @@ async def master_chat_stream(req: MasterChatRequest, request: Request) -> Stream
                     stream_master_model, stream_master_fallbacks = await _master_model_plan_for(
                         user_id, req.model
                     )
+                    stream_system_prompt = await _master_system_prompt(
+                        display_name, user_id, stream_memory_query
+                    )
+                    stream_user_role = resolve_request_role_id(request)
                     result = await conversation_service.chat(
                         user_input=stream_user_input,
                         session_id=stream_session_id,
@@ -1822,10 +1912,8 @@ async def master_chat_stream(req: MasterChatRequest, request: Request) -> Stream
                         allowed_tools=list(MASTER_TOOL_NAMES),
                         max_iterations=req.max_iterations,
                         user_id=user_id,
-                        user_role=resolve_request_role_id(request),
-                        system_prompt=await _master_system_prompt(
-                            display_name, user_id, stream_memory_query
-                        ),
+                        user_role=stream_user_role,
+                        system_prompt=stream_system_prompt,
                         skip_intent=True,
                         strict_tool_use=True,
                         on_event=on_event,
@@ -1833,8 +1921,20 @@ async def master_chat_stream(req: MasterChatRequest, request: Request) -> Stream
                     )
                 finally:
                     reset_current_tier(tier_token)
+                stream_data = conversation_service.result_to_dict(result)
+                stream_recovered = await _recover_master_answer_if_needed(
+                    stream_data,
+                    user_id=user_id,
+                    prompt=stream_user_input,
+                    system_prompt=stream_system_prompt,
+                    user_role=stream_user_role,
+                    log_tag="master-chat-stream",
+                    model=stream_master_model,
+                )
+                if stream_recovered:
+                    await on_token(stream_recovered)
                 data = _finalize_master_data(
-                    conversation_service.result_to_dict(result),
+                    stream_data,
                     display_name,
                     req.max_iterations,
                     model_tier=await _master_tier_for(user_id),

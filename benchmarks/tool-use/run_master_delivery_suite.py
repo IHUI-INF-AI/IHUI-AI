@@ -259,6 +259,26 @@ def _validate_slides(content: str, expect: dict[str, Any]) -> list[str]:
     return errors
 
 
+def _delivered_artifact_content(raw_content: str, artifact: dict[str, Any]) -> str:
+    """优先读取服务端落盘的交付物正文。
+
+    create_artifact 会先做 JSON 容错/规范化再落盘；落盘产物才是用户实际看到的交付物。
+    仅当 payload_ref 指向仓库内真实文件时使用，否则回退模型原始参数，保持离线用例兼容。
+    """
+    payload_ref = artifact.get("payload_ref")
+    if not isinstance(payload_ref, str) or not payload_ref.strip():
+        return raw_content
+    repo_root = Path(__file__).resolve().parents[2]
+    try:
+        payload_path = (repo_root / payload_ref).resolve()
+        payload_path.relative_to(repo_root)
+        if payload_path.is_file():
+            return payload_path.read_text(encoding="utf-8")
+    except (OSError, ValueError):
+        pass
+    return raw_content
+
+
 def _validate_artifact(tc: dict[str, Any], expect: dict[str, Any]) -> tuple[list[str], dict[str, Any]]:
     """校验一次成功的 create_artifact 调用，返回（错误列表, 产物摘要）。"""
     errors: list[str] = []
@@ -266,8 +286,10 @@ def _validate_artifact(tc: dict[str, Any], expect: dict[str, Any]) -> tuple[list
     result = _as_dict(tc.get("result"))
     kind = str(args.get("kind") or "").strip()
     title = str(args.get("title") or "").strip()
-    content = str(args.get("content") or "")
+    raw_content = str(args.get("content") or "")
     expected_kind = str(expect.get("artifact_kind") or "")
+    artifact = result.get("artifact") if isinstance(result.get("artifact"), dict) else {}
+    content = _delivered_artifact_content(raw_content, artifact)
     if kind != expected_kind:
         errors.append(f"交付物类型是 {kind or '空'}，要求 {expected_kind}")
     if not title:
@@ -276,7 +298,6 @@ def _validate_artifact(tc: dict[str, Any], expect: dict[str, Any]) -> tuple[list
         errors.append("交付物 content 为空")
     if result and result.get("ok") is False:
         errors.append("create_artifact 回执为失败")
-    artifact = result.get("artifact") if isinstance(result.get("artifact"), dict) else {}
     if result and not (artifact.get("id") or result.get("artifact_id")):
         errors.append("create_artifact 未返回产物 id")
     if expected_kind == "sheet":

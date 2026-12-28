@@ -118,6 +118,12 @@ class TestCreate:
 
 
 class TestPayloadValidation:
+    async def test_html_report_rejects_markdown_without_document_structure(self):
+        res = await create_artifact(_args(content="# 新员工入职指引\n\n欢迎加入公司，流程见下。"))
+        assert res["ok"] is False
+        assert res["errorCode"] == "INVALID_PAYLOAD"
+        assert "HTML 文档" in res["message"]
+
     async def test_slides_deck_valid_and_invalid(self):
         deck = {"slides": [{"title": "总览", "bullets": ["一", "二"], "notes": "备注"}]}
         res = await create_artifact(_args(kind="slides", content=json.dumps(deck, ensure_ascii=False)))
@@ -136,6 +142,13 @@ class TestPayloadValidation:
         trailing = json.dumps(sheet, ensure_ascii=False) + " 以上是费用明细"
         assert (await create_artifact(_args(kind="sheet", content=trailing)))["ok"] is True
         assert (await create_artifact(_args(kind="sheet", content='{"columns":[],"rows":[]}')))["errorCode"] == "INVALID_PAYLOAD"
+        mismatched = {"columns": ["功能", "我们", "竞品A"], "rows": [["协作编辑", "支持"], ["离线可用", "支持"]]}
+        bad_rows = await create_artifact(_args(kind="sheet", content=json.dumps(mismatched, ensure_ascii=False)))
+        assert bad_rows["errorCode"] == "INVALID_PAYLOAD"
+        assert "列数与 columns" in bad_rows["message"] or "必须与 columns" in bad_rows["message"]
+        non_json = await create_artifact(_args(kind="sheet", content="功能 | 我们\n协作 | 支持"))
+        assert non_json["errorCode"] == "INVALID_PAYLOAD"
+        assert '{"columns"' in non_json["message"]
         assert (await create_artifact(_args(kind="video_ref", content='{"url":"https://v/1"}')))["ok"] is True
         assert (await create_artifact(_args(kind="video_ref", content='{"url":""}')))["errorCode"] == "INVALID_PAYLOAD"
 

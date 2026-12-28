@@ -495,3 +495,107 @@ def test_legacy_schema_type_names_are_coerced() -> None:
         "meta": {"ratio": 0.5, "ok": True},
         "pair": [2.0, 4.0],
     }
+
+
+def test_conversation_normalizes_model_tool_arguments_before_execution_and_trace() -> None:
+    """2026-12-28：模型把 agent_ops.run_summary 的 days 传成字符串 "30"，执行前统一纠偏。"""
+    from app.services.conversation import _coerce_model_tool_arguments
+
+    tools = [
+        {
+            "type": "function",
+            "function": {
+                "name": "agent_ops",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "action": {"type": "string"},
+                        "days": {"type": "integer"},
+                        "currentSession": {"type": "boolean"},
+                    },
+                },
+            },
+        }
+    ]
+    out = _coerce_model_tool_arguments(
+        "agent_ops",
+        {"action": "run_summary", "days": "30", "currentSession": "true"},
+        tools,
+    )
+
+    assert out == {"action": "run_summary", "days": 30, "currentSession": True}
+
+
+def test_conversation_keeps_unknown_tool_arguments_as_is() -> None:
+    from app.services.conversation import _coerce_model_tool_arguments
+
+    args = {"days": "30"}
+    assert _coerce_model_tool_arguments("unknown_tool", args, []) is args
+
+
+def test_conversation_normalizes_against_original_schema_when_prompt_schema_is_compacted() -> None:
+    """总管工具面会瘦身掉 days 的 type；纠偏仍要按 mcp_server 原始 schema 还原成整数。"""
+    from app.services.conversation import _coerce_model_tool_arguments
+
+    compact_tools = [
+        {
+            "type": "function",
+            "function": {
+                "name": "agent_ops",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "action": {"type": "string", "enum": ["run_summary"]},
+                        "days": {},
+                    },
+                },
+            },
+        }
+    ]
+    out = _coerce_model_tool_arguments(
+        "agent_ops",
+        {"action": "run_summary", "days": "30"},
+        compact_tools,
+    )
+
+    assert out == {"action": "run_summary", "days": 30}
+
+import pytest
+
+
+def test_explicit_artifact_kind_only_matches_standalone_kind_tokens() -> None:
+    from app.services.conversation import _explicit_artifact_kind_from_prompt
+
+    assert (
+        _explicit_artifact_kind_from_prompt("先搜表格工具，再整理成一份 doc 文档")
+        == "doc"
+    )
+    assert (
+        _explicit_artifact_kind_from_prompt("请用 sheet 交付物做一份预算表") == "sheet"
+    )
+    assert (
+        _explicit_artifact_kind_from_prompt("请用 html_report 交付物写调研")
+        == "html_report"
+    )
+    assert _explicit_artifact_kind_from_prompt("帮我看看这个文档") is None
+    assert _explicit_artifact_kind_from_prompt("document_tables 是干嘛的") is None
+
+
+@pytest.mark.asyncio
+async def test_create_artifact_kind_mismatch_is_blocked_before_write() -> None:
+    from app.services.conversation import _execute_tool_call_for_turn
+
+    result, duration_ms = await _execute_tool_call_for_turn(
+        "create_artifact",
+        {
+            "kind": "sheet",
+            "title": "表格工具清单",
+            "content": '{"columns":["a"],"rows":[["b"]]}',
+        },
+        user_input="先搜表格工具，再整理成一份 doc 文档，标题「表格工具清单」",
+    )
+
+    assert result["ok"] is False
+    assert result["errorCode"] == "KIND_MISMATCH"
+    assert "kind=doc" in result["message"]
+    assert duration_ms == 0.0
