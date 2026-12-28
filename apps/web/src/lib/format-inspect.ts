@@ -1089,7 +1089,7 @@ type BencodeNode =
   | { readonly type: 'bytes'; readonly start: number; readonly end: number }
   | { readonly type: 'int'; readonly value: number }
   | { readonly type: 'list'; readonly items: readonly BencodeNode[] }
-  | { readonly type: 'dict'; readonly entries: ReadonlyMap<string, BencodeNode> }
+  | { readonly type: 'dict'; readonly entries: ReadonlyMap<string, BencodeNode>; readonly start: number; readonly end: number }
 
 function parseBencode(bytes: Uint8Array): BencodeNode {
   const cursor = { pos: 0 }
@@ -1131,7 +1131,7 @@ function parseBencode(bytes: Uint8Array): BencodeNode {
         entries.set(key, readNode(depth + 1))
       }
       cursor.pos += 1
-      return { type: 'dict', entries }
+      return { type: 'dict', entries, start, end: cursor.pos }
     }
     if (mark >= 0x30 && mark <= 0x39) {
       const colon = bytes.indexOf(0x3a, start)
