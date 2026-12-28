@@ -23,6 +23,8 @@ describe('Web 被控端协助码展示接线锁', () => {
     expect(card).toContain("fetchApi<ActivePairCode | null>('/remote/pair-code/active')")
     expect(card).toContain("tr('assistCodeExpires', { sec: remaining })")
     expect(card).toContain('navigator.clipboard.writeText(active.code)')
+    expect(card).toContain("import { QRCodeSVG } from 'qrcode.react'")
+    expect(card).toContain('value={active.code}')
   })
 
   it('五种语言均提供协助码文案键', () => {
