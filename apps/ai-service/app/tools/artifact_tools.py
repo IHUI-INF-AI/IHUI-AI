@@ -99,6 +99,30 @@ async def _latest_user_message(session_id: str, user_id: str) -> str:
 _RELATIVE_DATE_RE = re.compile(
     r"下周[一二三四五六日天]|本周[一二三四五六日天]|这周[一二三四五六日天]|大后天|后天|明天|今天"
 )
+_QUOTED_TITLE_RE = re.compile(r"标题(?:叫|为|是|写成)?\s*[「“\"]([^」”\"]{1,60})[」”\"]")
+_PLACEHOLDER_RE = re.compile(r"\$(?:\d+|\{|\()")
+
+
+def _delivery_identity_error(title: str, content: str, user_message: str) -> str:
+    """交付物身份护栏：拦截未替换占位符与明显串题的标题。
+
+    2026-12-28 全量基线实测：降级弱模型会产出「$1 交付说明」「2026 年度总结」
+    （用户要的却是「新品发布会」）等完全串题的交付物。这里按用户原话里明确写出的
+    「标题「…」」做确定性核对，并在标题/正文残留未替换占位符时拒绝落盘，让模型
+    在同一轮看到明确纠错后重试，而不是把错误产物挂到用户会话上。
+    """
+    prompt = str(user_message or "")
+    if _PLACEHOLDER_RE.search(title) or ("$1" in content and "$1" not in prompt):
+        return "交付物标题或正文仍含未替换占位符 $1，请严格依据用户原话重新生成完整交付物后再调用 create_artifact"
+    expected = _QUOTED_TITLE_RE.search(prompt)
+    if expected:
+        want = expected.group(1).strip()
+        if want and want not in title:
+            return (
+                f"交付物标题与用户指定不符：标题必须包含「{want}」，"
+                "当前标题串题，请重新调用 create_artifact 生成正确主题的完整交付物"
+            )
+    return ""
 
 
 def _repair_delivery_content(
@@ -476,6 +500,13 @@ async def create_artifact(arguments: dict[str, Any]) -> dict[str, Any]:
                 tool_name,
                 "DELIVERY_CHECKLIST_MISSING",
                 f"交付物缺少用户明确给出的内容：{'、'.join(missing_terms)}。请原样保留用户给出的时间、人名和事项后重新调用 create_artifact",
+            )
+        identity_error = _delivery_identity_error(title, content, user_message)
+        if identity_error:
+            return _fail(
+                tool_name,
+                "DELIVERY_IDENTITY_MISMATCH",
+                identity_error,
             )
 
         artifact_id = arguments.get("artifact_id")

@@ -719,6 +719,116 @@ async def _recover_master_conclusion(
     return ""
 
 
+_MASTER_DELIVERABLE_REQUEST_RE = re.compile(
+    r"(?:交付物|create_artifact|(?:用|以)\s*(?:doc|sheet|slides|html_report|html)\b|"
+    r"(?:写|生成|做|整理|输出|创建|起草|制作|准备).{0,18}"
+    r"(?:文档|报告|表格|演示稿|幻灯片|说明书|清单|方案|台账|目录|文件))",
+    re.IGNORECASE,
+)
+
+
+def _master_prompt_requests_deliverable(prompt: str) -> bool:
+    """用户原话是否明确要交付物（文档/表格/演示稿/HTML 或直接说交付物）。"""
+    return bool(_MASTER_DELIVERABLE_REQUEST_RE.search(str(prompt or "")))
+
+
+def _master_data_has_created_artifact(data: dict[str, Any]) -> bool:
+    """本轮是否已经成功落过 create_artifact。"""
+    calls = data.get("tool_calls")
+    if not isinstance(calls, list):
+        return False
+    for call in calls:
+        if not isinstance(call, dict):
+            continue
+        if call.get("tool") != "create_artifact" or call.get("ok") is False:
+            continue
+        result = call.get("result")
+        if isinstance(result, dict) and result.get("ok") is False:
+            continue
+        return True
+    return False
+
+
+async def _recover_master_deliverable_if_needed(
+    data: dict[str, Any],
+    *,
+    user_id: str | None,
+    prompt: str,
+    system_prompt: str,
+    user_role: int,
+    log_tag: str,
+    model: str | None = None,
+    timeout_s: float | None = None,
+) -> str:
+    """用户要交付物但本轮没有成功 create_artifact 时，做一次只开放 create_artifact 的续做轮。
+
+    真实评测（artifact-tool-pack-sheet）里首轮第 2 次模型调用超时，恢复轮没有工具，
+    只能把工具分类复述一遍，最终没有交付物。只在「明确要交付物 ∧ 尚无产物」时触发，
+    工具面收窄到 create_artifact 避免重放删除/审批等副作用。
+    """
+    if not _master_prompt_requests_deliverable(prompt):
+        return ""
+    if _master_data_has_created_artifact(data):
+        return ""
+    evidence = _tool_evidence_digest(data)
+    continuation_prompt = (
+        "用户要求生成交付物，但上一轮没有成功创建。请严格依据下面的原始任务和已有工具回执，"
+        "立即调用 create_artifact 一次性创建完整交付物（标题、kind、content 都要符合用户要求；"
+        "表格必须用 columns/rows JSON，演示稿必须用 slides JSON，HTML 必须是完整 HTML 文档），"
+        "成功后只用一句简短自然的中文告诉用户产物已生成。\n\n"
+        f"原始任务与要求：\n{(prompt or '').strip()[:7000]}\n\n"
+        f"已有工具回执摘要：\n{evidence or '（暂无工具回执，按原始任务直接生成）'}"
+    )
+    effective_timeout = _recovery_effective_timeout(timeout_s)
+    continuation_system_prompt = (
+        _MASTER_RECOVERY_SYSTEM_PROMPT
+        + "\n5. 本轮只允许调用 create_artifact：如果用户要交付物而还没有创建，"
+        "请直接调用它落盘；不要只输出计划或分类说明。"
+    )
+    try:
+        continuation_model = model or await _master_model_for(user_id, "auto")
+        logger.info(
+            "[%s] 检测到交付物缺口，补做仅 create_artifact 的续做轮 model=%s timeout=%.0fs",
+            log_tag,
+            continuation_model,
+            effective_timeout,
+        )
+        continuation_data = await asyncio.wait_for(
+            _call_master_once(
+                user_id=user_id,
+                session_prefix="master-deliverable",
+                model=continuation_model,
+                prompt=continuation_prompt,
+                system_prompt=continuation_system_prompt,
+                allowed_tools=["create_artifact"],
+                max_iterations=3,
+                user_role=user_role,
+                strict_tool_use=False,
+            ),
+            timeout=effective_timeout,
+        )
+    except Exception as error:  # noqa: BLE001 -- 续做失败保留原答复
+        logger.warning(
+            "[%s] 交付物续做轮失败(timeout=%.0fs): %s",
+            log_tag,
+            effective_timeout,
+            error,
+        )
+        return ""
+    if not _master_data_has_created_artifact(continuation_data):
+        return ""
+    new_calls = continuation_data.get("tool_calls")
+    if isinstance(new_calls, list) and new_calls:
+        existing = data.get("tool_calls")
+        data["tool_calls"] = (
+            list(existing) if isinstance(existing, list) else []
+        ) + list(new_calls)
+    summary = _usable_master_text(continuation_data)
+    if not summary or _is_tool_receipt_fallback(summary):
+        summary = "交付物已生成，已保存到当前会话。"
+    return summary
+
+
 async def _recover_master_answer_if_needed(
     data: dict[str, Any],
     *,
@@ -734,7 +844,21 @@ async def _recover_master_answer_if_needed(
 
     非流式与流式共用同一入口，避免同一句话在两个端点出现「机器回执兜底」与
     「模型总结」两种形态。补总结失败不抛错，保留原有回执兜底。
+    若用户明确要交付物但本轮没有产物，先尝试仅开放 create_artifact 的续做轮。
     """
+    deliverable_recovered = await _recover_master_deliverable_if_needed(
+        data,
+        user_id=user_id,
+        prompt=prompt,
+        system_prompt=system_prompt,
+        user_role=user_role,
+        log_tag=log_tag,
+        model=model,
+        timeout_s=timeout_s,
+    )
+    if deliverable_recovered:
+        data["final_response"] = deliverable_recovered
+        return deliverable_recovered
     tool_calls = data.get("tool_calls")
     if not isinstance(tool_calls, list) or not tool_calls:
         return ""

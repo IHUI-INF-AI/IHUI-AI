@@ -109,3 +109,87 @@ async def test_generic_recovery_timeout_keeps_honest_fallback(
 
     assert recovered == ""
     assert data["final_response"] == fallback
+
+
+@pytest.mark.asyncio
+async def test_deliverable_gap_runs_create_artifact_only(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """用户明确要交付物但本轮没有 create_artifact 时，补一轮只开放 create_artifact 的续做。"""
+    captured: list[dict[str, Any]] = []
+
+    async def fake_once(**kwargs: Any) -> dict[str, Any]:
+        captured.append(dict(kwargs))
+        return {
+            "final_response": "《总管办公工具包》表格已生成并保存到当前会话。",
+            "tool_calls": [
+                {
+                    "tool": "create_artifact",
+                    "arguments": {"kind": "sheet", "title": "总管办公工具包"},
+                    "ok": True,
+                    "result": {
+                        "ok": True,
+                        "artifact": {"id": "a1", "kind": "sheet", "title": "总管办公工具包"},
+                    },
+                }
+            ],
+        }
+
+    monkeypatch.setattr(module, "_call_master_once", fake_once)
+    data = {
+        "final_response": "根据已执行的结果，实际查到的工具包分类如下：code、search。",
+        "tool_calls": [{"tool": "tool_pack", "arguments": {"action": "list"}, "ok": True, "result": {"ok": True}}],
+    }
+    recovered = await module._recover_master_answer_if_needed(
+        data,
+        user_id="u-1",
+        prompt="请先实际调用工具包查看分类，然后基于回执生成一份 sheet 交付物，标题叫「总管办公工具包」。",
+        system_prompt="SYS",
+        user_role=1,
+        log_tag="test",
+        model="m",
+        timeout_s=30.0,
+    )
+
+    assert captured[0]["allowed_tools"] == ["create_artifact"]
+    assert captured[0]["max_iterations"] == 3
+    assert "交付物" in captured[0]["prompt"]
+    assert recovered.startswith("《总管办公工具包》")
+    assert data["final_response"] == recovered
+    assert [c["tool"] for c in data["tool_calls"]] == ["tool_pack", "create_artifact"]
+
+
+@pytest.mark.asyncio
+async def test_deliverable_gap_skipped_when_artifact_already_created(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls: list[dict[str, Any]] = []
+
+    async def fake_once(**kwargs: Any) -> dict[str, Any]:
+        calls.append(dict(kwargs))
+        return {"final_response": "迟到", "tool_calls": []}
+
+    monkeypatch.setattr(module, "_call_master_once", fake_once)
+    data = {
+        "final_response": "《说明书》文档已生成，已保存到当前会话。",
+        "tool_calls": [
+            {
+                "tool": "create_artifact",
+                "arguments": {"kind": "doc", "title": "说明书"},
+                "ok": True,
+                "result": {"ok": True, "artifact": {"id": "a1", "kind": "doc"}},
+            }
+        ],
+    }
+    recovered = await module._recover_master_answer_if_needed(
+        data,
+        user_id="u-1",
+        prompt="请写一份说明书文档，用 doc 交付物保存。",
+        system_prompt="SYS",
+        user_role=1,
+        log_tag="test",
+        model="m",
+        timeout_s=30.0,
+    )
+    assert recovered == ""
+    assert calls == []

@@ -314,6 +314,27 @@ class TestDeliveryChecklist:
         res = await create_artifact(_args(kind="doc", title="项目周报", content="本周完成联调。"))
         assert res["ok"] is True
 
+
+    async def test_placeholder_title_rejected(self, monkeypatch):
+        await self._with_user_message(monkeypatch, "请写一份项目风险清单文档。")
+        res = await create_artifact(_args(kind="doc", title="$1 交付说明", content="正文含风险与应对。"))
+        assert res["ok"] is False
+        assert res["errorCode"] == "DELIVERY_IDENTITY_MISMATCH"
+        assert "$1" in res["message"]
+
+    async def test_wrong_topic_title_rejected_and_right_title_passes(self, monkeypatch):
+        await self._with_user_message(
+            monkeypatch,
+            "请用 slides 交付物做一份新品发布会演示稿，标题「新品发布会」，至少 3 页。",
+        )
+        deck = json.dumps({"slides": [{"title": "新品发布会", "bullets": ["产品亮点"]}]}, ensure_ascii=False)
+        wrong = await create_artifact(_args(kind="slides", title="2026 年度总结", content=deck))
+        assert wrong["ok"] is False
+        assert wrong["errorCode"] == "DELIVERY_IDENTITY_MISMATCH"
+        assert "新品发布会" in wrong["message"]
+        right = await create_artifact(_args(kind="slides", title="新品发布会", content=deck))
+        assert right["ok"] is True
+
     async def test_memory_read_failure_does_not_block(self, monkeypatch):
         from app.services.memory import memory_store
 
