@@ -221,14 +221,19 @@ async function runSync(payloadText: string, dryRun: boolean): Promise<DoubaoSync
     rows: [],
   }
 
-  const candidateUids = (payload.accounts as unknown[])
-    .map((a) =>
-      resolveImportAccountUid(
-        'doubao',
-        (a && typeof a === 'object' ? a : {}) as ImportAccountInput,
-      ),
-    )
-    .filter((u): u is string => typeof u === 'string' && u !== '')
+  const candidateUidSet = new Set<string>()
+  for (const a of payload.accounts as unknown[]) {
+    const account = (a && typeof a === 'object' ? a : {}) as ImportAccountInput & {
+      targetUid?: unknown
+    }
+    const derived = resolveImportAccountUid('doubao', account)
+    if (typeof derived === 'string' && derived !== '') candidateUidSet.add(derived)
+    // 人工点名 --uid 的目标行 uid 可能和 cookie 推导 uid 不同;不把它纳入查询,
+    // 后面的 chooseSyncTargetRow(rowsByUid.get(namedUid)) 永远查不到 ⇒ 误报"池内无行"。
+    const named = typeof account.targetUid === 'string' ? account.targetUid.trim() : ''
+    if (named !== '') candidateUidSet.add(named)
+  }
+  const candidateUids = [...candidateUidSet]
   const candidateRows =
     candidateUids.length > 0
       ? await db
