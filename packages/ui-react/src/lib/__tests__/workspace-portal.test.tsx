@@ -70,6 +70,23 @@ describe('WorkspacePortalScope 工作区浮层宿主作用域', () => {
     card.remove()
   })
 
+  it('卡片晚于作用域挂载时仍会接上(不会因 effect 只跑一次而永久回落 body)', async () => {
+    const view = await render(
+      <WorkspacePortalScope>
+        <Probe />
+      </WorkspacePortalScope>,
+    )
+    expect(view.host.querySelector('[data-testid="probe"]')?.textContent).toBe('none')
+    const card = makeCard()
+    // MutationObserver 回调是异步的：让出一个宏任务再断言
+    await React.act(async () => {
+      await new Promise((r) => setTimeout(r, 0))
+    })
+    expect(view.host.querySelector('[data-testid="probe"]')?.textContent).toBe('card')
+    await view.unmount()
+    card.remove()
+  })
+
   it('作用域内的 Dialog 默认挂进工作区卡片,不再挂到 document.body 顶层', async () => {
     const card = makeCard()
     const view = await render(

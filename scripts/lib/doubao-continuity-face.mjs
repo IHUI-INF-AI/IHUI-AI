@@ -42,7 +42,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url))
 const extract = await import(pathToFileURL(path.join(HERE, 'doubao-auth-extract.mjs')).href)
 const profileResolver = await import(pathToFileURL(path.join(HERE, 'doubao-profile.mjs')).href)
 
-const DOUBAO_FACE_APP_KEY = 'doubao'
+export const DOUBAO_FACE_APP_KEY = 'doubao'
 const LABEL = '豆包(登录态 cookie 族面)'
 
 /** 短指纹(与 switch-continuity-check 的 fp 同形:sha1 前 12;纯格式化,不承载判据) */
@@ -58,7 +58,7 @@ function faceRowsOf(entries) {
 }
 
 /** 有效会话族 entries ⇒ 与 snapshotApp ok 形同构的快照对象(纯函数,供测试直调) */
-function buildDoubaoFace(valid, meta = {}) {
+export function buildDoubaoFace(valid, meta = {}) {
   const ids = [...new Set(valid.map((e) => `${e.host}/${e.key}`))].sort()
   const seed = faceRowsOf(valid).join('\n')
   const digest = crypto.createHash('sha1').update(seed).digest('hex').slice(0, 16)
@@ -88,7 +88,7 @@ function buildDoubaoFace(valid, meta = {}) {
  * 任一候选 0 命中/读失败都不冒 ok,统一落 undetermined 并逐条点名。
  * @param {{userDataDir?: string, profile?: string, env?: NodeJS.ProcessEnv}} [opts] 仅测试注入用
  */
-function snapshotDoubaoFace(opts = {}) {
+export function snapshotDoubaoFace(opts = {}) {
   const env = opts.env ?? process.env
   const dirs = opts.userDataDir ? [opts.userDataDir] : extract.candidateUserDataDirs(env)
   const existing = dirs.filter((d) => fs.existsSync(d))
@@ -162,3 +162,9 @@ if (isDirectRun) {
 }
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+export const __test__ = {
+  DOUBAO_FACE_APP_KEY,
+  buildDoubaoFace,
+  snapshotDoubaoFace,
+}
