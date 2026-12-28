@@ -2037,6 +2037,65 @@ class P2PSession:
         return True
 
 
+async def _connect_host_lane(url: str, timeout: float = 6.0):
+    """建立一条被控端 WS 连接；超时后由调用方硬掐底层 TCP。"""
+    import websockets
+
+    # 心跳放宽（2026-12-05 真机实测）：原来 10s/20s 在推流忙时会被误判死连接。
+    # open_timeout 收到 4 秒：直连入口不可达时尽快判失败并切到备用入口，
+    # 不再让默认 10 秒握手把一次故障转移拖到十几秒。
+    return await asyncio.wait_for(
+        websockets.connect(
+            url, max_size=None, ping_interval=20, ping_timeout=45, open_timeout=4
+        ),
+        timeout=timeout,
+    )
+
+
+def _hard_abort_ws(ws) -> None:
+    """立即销毁底层 TCP，不等关闭握手。
+
+    ws.close() 在服务端/中间层无响应时会一直等对端回 Close 帧；只用 wait_for
+    取消 close() 并不会关掉 transport（实测被控端遗留 ESTABLISHED 幽灵连接，
+    服务端 remoteSockets 累加、连接配额 12 被吃满后新连接全被踢）。
+    """
+    transport = getattr(ws, "transport", None)
+    if transport is not None:
+        try:
+            transport.abort()
+            return
+        except Exception:  # noqa: BLE001
+            pass
+    try:
+        abort = getattr(ws, "abort", None)
+        if callable(abort):
+            abort()
+    except Exception:  # noqa: BLE001
+        pass
+
+
+async def wait_host_ready(ws, timeout: float = 6.0) -> None:
+    """等主连接拿到服务端 host_ready 再开分流 lane。
+
+    服务端要先完成异步 wsAuth 并建房才会登记 deviceId；旧实现一拿到 TCP 101 就
+    立刻并发连 lane 1/2，早到的分流连接会撞「主连接尚未就绪」被拒，整轮连接又
+    因一条 lane 失败被全部拆掉重来——表现为设备反复掉线、控制端永远等不到画面。
+    """
+    deadline = time.monotonic() + timeout
+    while True:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise asyncio.TimeoutError("等待 host_ready 超时")
+        raw = await asyncio.wait_for(ws.recv(), timeout=remaining)
+        if isinstance(raw, str) and raw.startswith("{"):
+            try:
+                msg = json.loads(raw)
+            except Exception:
+                continue
+            if msg.get("type") == "host_ready":
+                return
+
+
 async def serve_forever(
     build_urls,
     tokens: TokenSource,
@@ -2118,8 +2177,6 @@ async def run(
     power_caps: dict | None = None,
     power_network=None,
 ) -> None:
-    import websockets
-
     pipeline: CapturePipeline | None = None
     last_input_at = 0.0
     # P2P 打洞会话：一条视频通道 + 一条控制通道；WS 永远是信令与兜底，
@@ -2130,26 +2187,40 @@ async def run(
     # 多连接（2026-12-06）：一条 WS 经 Cloudflare 实测只有约 600kbps（带宽时延积
     # 卡死单条 TCP），三路并发实测总吞吐 5.2 倍。这里按 --lanes 建 N 条独立连接，
     # 视频帧整帧轮转到「队列最短」的那条发，慢连接自然少分帧、不拖累其他 lane。
+    # 2026-12-29 加固：主连接先拿到 host_ready 建房；分流 lane 尽力而为，单条分流
+    # 握手失败绝不再拆掉已经可用的主连接（否则设备在线上会反复掉线、控制端连不上）。
     conns: list = []
     try:
-        for index, url in enumerate(conn_urls):
-            # 心跳放宽（2026-12-05 真机实测）：原来 10s/20s 在推流忙时会被误判死连接。
-            # open_timeout 收到 4 秒：直连入口不可达时尽快判失败并切到备用入口，
-            # 不再让默认 10 秒握手把一次故障转移拖到十几秒。
-            ws = await asyncio.wait_for(
-                websockets.connect(
-                    url, max_size=None, ping_interval=20, ping_timeout=45, open_timeout=4
-                ),
-                timeout=6.0,
+        main_ws = await _connect_host_lane(conn_urls[0])
+        conns.append(main_ws)
+        print(f"[host] lane 0/{len(conn_urls) - 1} 已连上", flush=True)
+        await wait_host_ready(main_ws)
+        if len(conn_urls) > 1:
+            async def _open_extra(index: int, url: str):
+                try:
+                    ws = await _connect_host_lane(url, timeout=4.5)
+                    return index, ws
+                except Exception as exc:  # noqa: BLE001
+                    print(
+                        f"[host] lane {index}/{len(conn_urls) - 1} 握手失败"
+                        f"（{type(exc).__name__}），忽略该分流连接，主连接继续",
+                        flush=True,
+                    )
+                    return index, None
+
+            extra_results = await asyncio.gather(
+                *(_open_extra(i, url) for i, url in enumerate(conn_urls) if i > 0)
             )
-            conns.append(ws)
-            print(f"[host] lane {index}/{len(conn_urls) - 1} 已连上", flush=True)
-    except Exception:  # noqa: BLE001 - 任何一条失败都整轮重来，避免半套连接
+            for index, ws in sorted(extra_results, key=lambda item: item[0]):
+                if ws is None:
+                    continue
+                conns.append(ws)
+                print(f"[host] lane {index}/{len(conn_urls) - 1} 已连上", flush=True)
+        if len(conns) < lanes:
+            print(f"[host] 当前以 {len(conns)}/{lanes} 路在线（其余分流稍后整体重连再补）", flush=True)
+    except Exception:  # noqa: BLE001 - 主连接建不起来才整轮重试
         for ws in conns:
-            try:
-                await asyncio.wait_for(ws.close(), timeout=1.0)
-            except Exception:  # noqa: BLE001
-                pass
+            _hard_abort_ws(ws)
         raise
 
     main_ws = conns[0]
@@ -2272,7 +2343,7 @@ async def run(
             df = sent["frames"] - last_frames
             db = sent["bytes"] - last_bytes
             last_frames, last_bytes = sent["frames"], sent["bytes"]
-            print(f"[host] 发送 {df / 10:.1f} fps {db * 8 / 10000:.0f} kbps lanes={lanes}", flush=True)
+            print(f"[host] 发送 {df / 10:.1f} fps {db * 8 / 10000:.0f} kbps lanes={len(conns)}", flush=True)
 
     stats_task = asyncio.create_task(stats_loop())
 
@@ -3038,9 +3109,12 @@ async def run(
             w.cancel()
         for ws in conns:
             try:
-                await ws.close()
+                await asyncio.wait_for(ws.close(), timeout=0.5)
             except Exception:  # noqa: BLE001
                 pass
+            # 关闭握手成功或超时都再硬掐一次底层 TCP：wait_for 取消 close()
+            # 不会释放 transport，幽灵连接会吃满服务端每用户 12 条连接配额。
+            _hard_abort_ws(ws)
         if pipeline:
             pipeline.stop()
         if auth_close in (4001, 4003, 4004):

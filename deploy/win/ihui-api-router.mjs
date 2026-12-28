@@ -192,7 +192,18 @@ function probeOnePort(port) {
       settled = true
       const prev = upstreamHealth.get(port)
       const failStreak = ok ? 0 : prev && !prev.ok ? (prev.failStreak || 1) + 1 : 1
-      upstreamHealth.set(port, { ok, checkedAt: Date.now(), detail, failStreak })
+      // probeOk/probeFailStreak 只由健康探针改写：业务请求的 503 不该把远控钉子
+      // 从健康实例踢走（/api/exchange-rates/live 等业务路由每 10 秒回 503）。
+      const probeFailStreak = ok ? 0 : (prev && prev.probeFailStreak ? prev.probeFailStreak : 0) + 1
+      upstreamHealth.set(port, {
+        ...prev,
+        ok,
+        checkedAt: Date.now(),
+        detail,
+        failStreak,
+        probeOk: ok,
+        probeFailStreak,
+      })
       if (prev && prev.ok !== ok) {
         log(ok ? 'info' : 'warn', 'upstream health changed', { port, ok, detail })
       }
@@ -240,7 +251,7 @@ function noteUpstreamFailure(port, detail) {
   if (!port) return
   const prev = upstreamHealth.get(port)
   const failStreak = Math.max(prev && !prev.ok ? (prev.failStreak || 1) + 1 : 1, 2)
-  upstreamHealth.set(port, { ok: false, checkedAt: Date.now(), detail, failStreak })
+  upstreamHealth.set(port, { ...prev, ok: false, checkedAt: Date.now(), detail, failStreak })
   if (!prev || prev.ok) log('warn', 'upstream marked unhealthy by request', { port, detail, failStreak })
 }
 
@@ -701,11 +712,31 @@ const remotePin = createRemoteWsPin({
 let remoteAltTarget = 0
 let remoteAltStreak = 0
 /**
+ * 远控钉选只看「健康探针连续失败」，不看普通业务请求的 503：
+ * 2026-12-29 实测 API 蓝绿都活着，但某条业务路由每 10 秒回 503 把活跃色标成
+ * 不健康，探活完成时 syncRemotePin() 就会成组踢掉 host/viewer 造成反复掉线。
+ */
+function remotePreferredPort() {
+  const activePort = state[state.active]
+  if (!activePort) return upstreams()[0]
+  const secondaryPort = state.blue === activePort ? state.green : state.blue
+  if (!secondaryPort) return activePort
+  const activeHealth = upstreamHealth.get(activePort)
+  const secondaryHealth = upstreamHealth.get(secondaryPort)
+  const activeProbeDead =
+    activeHealth &&
+    activeHealth.probeOk === false &&
+    (activeHealth.probeFailStreak || 0) >= 2
+  if (activeProbeDead && secondaryHealth && secondaryHealth.ok) return secondaryPort
+  return activePort
+}
+
+/**
  * @param {{force?: boolean}} [opts] force=状态文件切色时立即切；普通健康探测要连续 2 次
  *   偏向另一色才切，避免一次探活超时就把所有远控连接成组打断。
  */
 function syncRemotePin({ force = false } = {}) {
-  const preferred = upstreams()[0]
+  const preferred = remotePreferredPort()
   if (!preferred) return remotePin.port
   if (!remotePin.port) {
     remotePin.ensure(preferred)
@@ -1886,14 +1917,25 @@ server.on('upgrade', (req, socket, head) => {
       code: err.code,
       url: req.url,
     })
-    // 钉住的实例明确拒绝连接：立刻把钉子挪到另一色并成组重连，而不是让远控一直重试死端口。
-    if (isRemote && (err.code === 'ECONNREFUSED' || err.code === 'ECONNRESET')) {
-      upstreamHealth.set(port, { ok: false, checkedAt: Date.now(), detail: `ws:${err.code}` })
-      const next = upstreams()[0]
-      if (next && next !== port) {
+    // 只有明确拒绝连接（端口没进程监听）才把远控钉子挪到另一色。
+    // ECONNRESET 常见于被控端正常重连/新旧连接接管，单条连接重置不代表实例死了；
+    // 旧实现见到一次 ECONNRESET 就改钉到待命色并踢掉全部远控连接，切色后再被
+    // 探活拉回活跃色，来回成组断线（实测 2026-12-29 被控端反复掉线的主因之一）。
+    if (isRemote && err.code === 'ECONNREFUSED') {
+      const alt = [state.blue, state.green].find((p) => p && p !== port)
+      if (alt) {
+        upstreamHealth.set(port, {
+          ...upstreamHealth.get(port),
+          ok: false,
+          checkedAt: Date.now(),
+          detail: `ws:${err.code}`,
+          failStreak: 99,
+          probeOk: false,
+          probeFailStreak: 99,
+        })
         remoteAltTarget = 0
         remoteAltStreak = 0
-        remotePin.ensure(next)
+        remotePin.ensure(alt)
       }
     }
     socket.destroy()
