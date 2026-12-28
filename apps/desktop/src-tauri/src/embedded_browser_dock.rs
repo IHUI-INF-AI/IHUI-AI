@@ -20884,7 +20884,30 @@ fn create_tab(
     // 宿位先建在 about:blank，目标地址只在 add_child 成功后显式导航一次：
     // 直接给目标地址会被 Builder 先加载一次、末尾又显式 navigate 一次，下载链接
     // 等响应会触发两次 DownloadStarting（用户点一次重试出现两条下载记录）。
-    let initial_url = Url::parse("about:blank").unwrap_or_else(|_| url.clone());
+    // 2026-12-28(结构性冷启动):冷启动首条外链没有既有下载/页面状态可污染，直接把目标
+    // 地址作为 Builder 首址并在 add_child 返回后不再二次 navigate——省掉 about:blank
+    // 空文档整段加载 + 再导航一次的串行开销，页面在控制器创建期就开始取。
+    let cold_direct_nav = crate::cold_external_boot_active() && !background && !prewarm;
+    let initial_url = if cold_direct_nav {
+        url.clone()
+    } else {
+        Url::parse("about:blank").unwrap_or_else(|_| url.clone())
+    };
+    // 2026-12-28(结构性冷启动):首条外链只需要页面本身与登录/弹窗基础语义先到位；
+    // 240KB 级的 AI 页内核/观测/工具脚本不再作为首屏文档创建前的阻塞初始化脚本，
+    // 改为首屏文档就绪后异步 eval 注入，AI 能力仍在该页面可用（改动仅冷启动首条外链）。
+    let cold_deferred_agent_js: Option<String> = if cold_direct_nav {
+        Some(format!(
+            "{}\n;\n{}\n;\n{}\n;\n{}\n;\n{}",
+            crate::embedded_browser::bar_js_agent_only(&token),
+            pick_script(&token),
+            crate::embedded_browser_agent_tools::PAGE_API_JS,
+            crate::embedded_browser_agent_tools::OBSERVE_JS,
+            crate::embedded_browser_agent_tools::TOOLS_JS,
+        ))
+    } else {
+        None
+    };
     let mut builder = WebviewBuilder::new(label.clone(), WebviewUrl::External(initial_url))
         // 原生 UA，避免与 WebView2 的 UA-CH 不一致触发税局风控。
         .additional_browser_args(&browser_args_str)
@@ -20893,18 +20916,23 @@ fn create_tab(
         // 或要确认时,dock 用户屏幕上什么提示都没有。同一份 BAR_JS 以"只挂 agent UI"
         // 模式注入,不画页面工具条(标签栏/地址栏由主窗 React 负责)。
         .initialization_script(crate::embedded_browser_agent_tools::HELPER_HIDE_JS)
-        .initialization_script(crate::embedded_browser::bar_js_agent_only(&token))
-        .initialization_script(pick_script(&token))
-        // AI 自动操作共享层：@ihui/dom-actions 页内核 + 观测采集 + 定位/动作辅助。
-        .initialization_script(crate::embedded_browser_agent_tools::PAGE_API_JS)
-        .initialization_script(crate::embedded_browser_agent_tools::OBSERVE_JS)
-        .initialization_script(crate::embedded_browser_agent_tools::TOOLS_JS)
         .initialization_script(crate::embedded_browser_agent_tools::DIALOG_SHIM_JS)
         // 弹窗语义补丁：window.open 必须返回可用窗口对象，否则登录页会 fallback 成
         // 同标签跳转，SSO 授权码就没人接应（真机"登录成功仍显示未登录"的根因）。
         .initialization_script(PAGE_WINDOW_SHIM_JS)
         .initialization_script(PAGE_CONTEXT_MENU_JS)
-        .initialization_script(PAGE_HOST_BRIDGE_SHIM_JS)
+        .initialization_script(PAGE_HOST_BRIDGE_SHIM_JS);
+    if !cold_direct_nav {
+        builder = builder
+            .initialization_script(crate::embedded_browser::bar_js_agent_only(&token))
+            .initialization_script(pick_script(&token))
+            // AI 自动操作共享层：@ihui/dom-actions 页内核 + 观测采集 + 定位/动作辅助。
+            .initialization_script(crate::embedded_browser_agent_tools::PAGE_API_JS)
+            .initialization_script(crate::embedded_browser_agent_tools::OBSERVE_JS)
+            .initialization_script(crate::embedded_browser_agent_tools::TOOLS_JS);
+    }
+    let deferred_agent_js_for_load = cold_deferred_agent_js.clone();
+    let mut builder = builder
         .on_navigation(move |u| {
             // 2026-12-27(李总实报:网页登录授权跳回桌面端不好使、授权不过去):
             // 本机已是默认浏览器时,SSO 登录页会在停靠标签里打开;登录成功后页面执行
@@ -21089,6 +21117,17 @@ fn create_tab(
                 });
             }
             if matches!(payload.event(), PageLoadEvent::Finished) {
+                if let Some(js) = deferred_agent_js_for_load.as_deref() {
+                    crate::startup_trace("dock-cold-agent-js-defer-schedule");
+                    let app_js = app.clone();
+                    let js_owned = js.to_string();
+                    tauri::async_runtime::spawn(async move {
+                        tokio::time::sleep(Duration::from_millis(1)).await;
+                        if let Some(wv_js) = app_js.get_webview(&tab_label(id)) {
+                            let _ = wv_js.eval(js_owned);
+                        }
+                    });
+                }
                 // 导航到别的站点后按该站点记住的偏好校正浏览器标识；若刚刚切换了模式，
                 // 会在这里自动重载一次以拿到对应版本页面（已一致时不会重复刷新）。
                 {
@@ -21421,7 +21460,17 @@ fn create_tab(
     // 裸盖在主界面上且位置漂移。几何只认前端 [data-ihui-dock-host] 实测上报，未到达就保持隐藏。
 
     // add_child 不会自动加载 Builder 里的 URL，显式导航一次（与独立窗同一条实测结论）。
-    if deferred_container_calls.is_some() || deferred_fp_script.is_some() {
+    if cold_direct_nav {
+        crate::startup_trace("dock-cold-direct-nav");
+        #[cfg(target_os = "windows")]
+        {
+            // 首航已由 Builder 直接发起；ServiceWorker 自动附加改为后台补齐，不阻塞首屏。
+            let app_sw = app.clone();
+            tauri::async_runtime::spawn(async move {
+                let _ = ensure_service_worker_autoattach(app_sw, id).await;
+            });
+        }
+    } else if deferred_container_calls.is_some() || deferred_fp_script.is_some() {
         let calls = deferred_container_calls.unwrap_or_default();
         let fp_script = deferred_fp_script;
         let app_nav = app.clone();
