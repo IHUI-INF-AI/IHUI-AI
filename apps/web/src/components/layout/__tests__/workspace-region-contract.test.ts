@@ -617,6 +617,7 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     expect(web('search/global-search-palette.tsx')).toContain('data-workspace-modal="true"')
     const GLOBALS = readFileSync(join(REPO_ROOT, 'apps', 'web', 'app', 'globals.css'), 'utf8')
     expect(GLOBALS).toContain('[data-workspace-card]:has([data-workspace-modal])')
+    expect(GLOBALS).toContain('[data-workspace-card]:has(.fixed.z-modal)')
     expect(GLOBALS).toContain('z-index: 1001;')
   })
 
