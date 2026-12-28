@@ -54,6 +54,7 @@ import {
   summarizeBitableRecords,
   updateBitableAutomation,
   updateBitableCell,
+  updateBitableRecordsCell,
   updateBitableField,
   updateBitableView,
   type BitableFilterOperator,
@@ -2245,6 +2246,35 @@ describe('bitable-model 多维表格文件模型', () => {
     expect(paginateBitableRecords(records, 0, 20).page).toBe(1)
     expect(paginateBitableRecords(records, 2, 0)).toEqual({ items: [2], page: 2, pageCount: 55, pageSize: 1 })
     expect(paginateBitableRecords([], 1, 50)).toEqual({ items: [], page: 1, pageCount: 1, pageSize: 50 })
+  })
+
+  it('批量修改多条记录同一字段，忽略未知记录与不可写字段', () => {
+    let doc = createBitableDoc('批量修改')
+    const tableId = doc.tables[0]!.id
+    const nameField = doc.tables[0]!.fields.find((field) => field.name === '任务名称')!
+    for (const name of ['甲', '乙', '丙']) {
+      doc = addBitableRecord(doc, tableId)
+      const recordId = doc.tables[0]!.records.at(-1)!.id
+      doc = updateBitableCell(doc, tableId, recordId, nameField.id, name)
+    }
+    doc = addBitableField(doc, tableId, '双倍工时', 'formula', [], '1')
+    const formulaField = doc.tables[0]!.fields.find((field) => field.name === '双倍工时')!
+    const ids = doc.tables[0]!.records.map((record) => record.id)
+    const changed = updateBitableRecordsCell(
+      doc,
+      tableId,
+      [ids[0]!, ids[2]!, 'missing'],
+      nameField.id,
+      '已处理',
+    )
+    expect(changed.tables[0]!.records.map((record) => record.cells[nameField.id])).toEqual([
+      '已处理',
+      '乙',
+      '已处理',
+    ])
+    expect(updateBitableRecordsCell(doc, tableId, ids, formulaField.id, '3')).toBe(doc)
+    expect(updateBitableRecordsCell(doc, tableId, [], nameField.id, '无')).toBe(doc)
+    expect(updateBitableRecordsCell(doc, 'missing', ids, nameField.id, '无')).toBe(doc)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
