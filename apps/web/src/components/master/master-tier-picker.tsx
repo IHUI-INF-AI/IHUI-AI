@@ -16,9 +16,7 @@ import { cn } from '@/lib/utils'
 import { useLayerEscape } from '@/hooks/use-layer-escape'
 import { describeMasterError } from './master-error-text'
 import { fetchChatModelCatalog } from '@/lib/models-api'
-import { buildOptionsFromApi } from '@/components/chat/model-selector-options'
-import { isBlockingReason } from '@/components/chat/model-selector-parts'
-import { modelIconVendorOf } from '@/components/chat/model-tier-utils'
+import { buildMasterTierModelOptions } from '@ihui/shared/chat/model-picker'
 import { BrandIconDeferred } from '@/components/ai/brand-icon-deferred'
 import {
   MODEL_TIER_OPTIONS,
@@ -87,26 +85,11 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
       setChoicesError('')
       try {
         const catalog = await fetchChatModelCatalog(force)
-        const seenValues = new Set<string>()
-        const next = buildOptionsFromApi(catalog.models)
-          .filter(
-            (opt) =>
-              opt.value !== 'default' &&
-              !opt.locked &&
-              !(opt.healthReason && isBlockingReason(opt.healthReason)) &&
-              (!opt.category || opt.category === 'chat' || opt.category === 'vision'),
-          )
-          .filter((opt) => {
-            if (!opt.value || seenValues.has(opt.value)) return false
-            seenValues.add(opt.value)
-            return true
-          })
-          .map((opt) => ({
-            value: opt.value,
-            label: opt.label,
-            vendor: modelIconVendorOf(opt, false),
-            iconUrl: opt.iconUrl,
-          }))
+        const next = buildMasterTierModelOptions(catalog.models).map((opt) => ({
+          value: opt.value,
+          label: opt.label,
+          vendor: opt.provider,
+        }))
         setChoices(next)
         if (next.length === 0) {
           choicesRequestedRef.current = false

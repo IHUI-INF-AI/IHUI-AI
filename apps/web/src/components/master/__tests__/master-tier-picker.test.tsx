@@ -58,6 +58,26 @@ const MODEL_CATALOG = [
     model_tier: 'latest',
     points_multiplier: 0,
   },
+  {
+    id: 'person-deepseek-v4-1-flash-261017',
+    name: 'DeepSeek V4.1 Flash',
+    provider: 'doubao',
+    channel: 'pool',
+    pool_scope: 'ops',
+    category: 'chat',
+    model_tier: 'latest',
+    points_multiplier: 0,
+  },
+  {
+    id: 'grok-4.6',
+    name: 'Grok 4.6',
+    provider: 'cursor',
+    channel: 'pool',
+    pool_scope: 'personal',
+    category: 'chat',
+    model_tier: 'latest',
+    points_multiplier: 0,
+  },
 ]
 
 function envelope(payload: unknown): Response {
@@ -195,6 +215,26 @@ describe('MasterTierPicker', () => {
     await waitFor(() =>
       expect(screen.getByText('模型：强档专用模型')).toBeTruthy(),
     )
+  })
+
+  it('号池模型保存为带提供方前缀的句柄，个人号池模型不混进档位列表', async () => {
+    render(<MasterTierPicker />)
+    const trigger = await screen.findByTestId('master-tier-picker-trigger')
+    await waitFor(() => expect(trigger.getAttribute('aria-label')).toContain('快档'))
+
+    fireEvent.click(trigger)
+    fireEvent.click(screen.getByRole('button', { name: '选择强档模型' }))
+    expect(screen.queryByRole('option', { name: /Grok 4\.6/ })).toBeNull()
+    fireEvent.click(await screen.findByRole('option', { name: /DeepSeek V4\.1 Flash/ }))
+
+    await waitFor(() => {
+      const put = calls.find(
+        (call) => call.url.endsWith('/api/master/profile') && call.method === 'PUT',
+      )
+      expect(JSON.parse(String(put?.body ?? '{}'))).toMatchObject({
+        modelTierModels: { strong: 'doubao/person-deepseek-v4-1-flash-261017' },
+      })
+    })
   })
 
   it('已指定模型的档位打开面板就显示可读模型名，不先暴露原始模型 id', async () => {

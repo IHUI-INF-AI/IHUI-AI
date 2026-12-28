@@ -61,7 +61,7 @@ import { useMasterAttachments } from '../hooks/use-master-attachments'
 import { MasterInputSlot } from '../components/chat/MasterInputSlot'
 import { masterAttachmentText as mat } from '../components/chat/master-attachment-text'
 import { MasterTierPicker, type MasterTierModelChoice } from '../components/chat/MasterTierPicker'
-import { buildRnModelPickerItems } from '../lib/model-catalog-picker'
+import { buildMasterTierModelOptions } from '@ihui/shared/chat/model-picker'
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Master'>
 
@@ -112,19 +112,14 @@ export function MasterScreen() {
     tierModelsLoadingRef.current = true
     void fetchChatModels()
       .then((res) => {
-        const seen = new Set<string>()
-        const choices: MasterTierModelChoice[] = []
-        for (const item of buildRnModelPickerItems(res?.models ?? [], 'ops')) {
-          const healthReason = (item.healthReason ?? '').trim()
-          const blockingHealth =
-            healthReason === 'quota' || healthReason === 'auth' || healthReason === 'model_missing'
-          if (item.locked || blockingHealth) continue
-          if (item.category && item.category !== 'chat' && item.category !== 'vision') continue
-          if (!item.id || seen.has(item.id)) continue
-          seen.add(item.id)
-          choices.push({ value: item.id, label: item.name || item.id })
-        }
-        setTierModelChoices(choices)
+        // 与 Web 共用唯一口径：只留总管服务端真能调度的平台/运营号池模型，
+        // 号池值统一成 `<provider>/<id>` 句柄，个人号池模型不混进档位列表。
+        setTierModelChoices(
+          buildMasterTierModelOptions(res?.models ?? []).map((opt) => ({
+            value: opt.value,
+            label: opt.label,
+          })),
+        )
       })
       .catch(() => {})
       .finally(() => {

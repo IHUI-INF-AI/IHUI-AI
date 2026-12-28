@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import {
+  buildMasterTierModelOptions,
   buildModelPickerOptions,
   formatModelDisplayLabel,
   groupByCategory,
@@ -104,6 +105,52 @@ describe('model-picker shared core', () => {
       channel: 'platform',
       pointsMultiplier: 0,
     })
+  })
+
+  it('总管档位模型只留平台/运营号池通道，并把号池裸 id 转成提供方句柄', () => {
+    const catalog: ModelPickerCatalogModel[] = [
+      catalogModel({
+        id: 'gemini/gemini-2.5-flash',
+        name: 'Gemini 2.5 Flash',
+        provider: 'gemini',
+        channel: 'platform',
+        points_multiplier: 0,
+      }),
+      catalogModel({
+        id: 'person-deepseek-v4-1-flash-261017',
+        name: 'DeepSeek V4.1 Flash',
+        provider: 'doubao',
+        channel: 'pool',
+        pool_scope: 'ops',
+        points_multiplier: 0,
+      }),
+      catalogModel({
+        id: 'gfmodel',
+        name: 'Qoder Flash',
+        provider: 'qoder',
+        channel: 'pool',
+        pool_scope: 'ops',
+        points_multiplier: 0,
+      }),
+      catalogModel({
+        id: 'grok-4.6',
+        name: 'Grok 4.6',
+        provider: 'cursor',
+        channel: 'pool',
+        pool_scope: 'personal',
+        points_multiplier: 0,
+      }),
+    ]
+    const options = buildMasterTierModelOptions(catalog)
+    expect(options.map((item) => item.value)).toEqual(
+      expect.arrayContaining([
+        'gemini/gemini-2.5-flash',
+        'doubao/person-deepseek-v4-1-flash-261017',
+        'qoder/gfmodel',
+      ]),
+    )
+    expect(options.some((item) => item.label === 'Grok 4.6')).toBe(false)
+    expect(options.some((item) => item.label.includes('Grok 4.6'))).toBe(false)
   })
 
   it('preserves points multiplier and groups with a caller-provided i18n label', () => {
