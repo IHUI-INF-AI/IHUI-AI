@@ -22708,68 +22708,64 @@ pub(crate) fn schedule_idle_external_prewarm(app: AppHandle) {
     {
         return;
     }
+    // 2026-12-28:不能在本函数里直接 run_on_main_thread——setup 阶段已经位于主线程，
+    // Tauri 会就地执行回调，把整个 setup 阻塞到 WebView2 建完（实测 setup-end 由 +275ms
+    // 拖到 +1373ms，早到外链反而更晚进入 open_link）。改为后台任务投递主线程队列：
+    // setup 立即返回，事件循环第一拍再创建预暖标签，等待方仍按 CREATING→READY/NONE 判定。
     tauri::async_runtime::spawn(async move {
-        tokio::time::sleep(Duration::from_millis(50)).await;
-        if is_open(&app) || has_tabs(&app) {
-            PREWARM_STATE.store(PREWARM_NONE, Ordering::SeqCst);
-            return;
-        }
-        let container = active_container_id(&app);
-        if !container_exists(&app, &container)
-            || !container_profile_is_plain(container_spec_by_id(&app, &container).as_ref())
-        {
-            PREWARM_STATE.store(PREWARM_NONE, Ordering::SeqCst);
-            return;
-        }
-        let (tx, rx) = tokio::sync::oneshot::channel();
         let app_main = app.clone();
-        let container_main = container.clone();
-        let dispatched = app.run_on_main_thread(move || {
+        let queued = app.run_on_main_thread(move || {
+            let finish_none = || {
+                PREWARM_STATE.store(PREWARM_NONE, Ordering::SeqCst);
+            };
+            if is_open(&app_main) || has_tabs(&app_main) {
+                finish_none();
+                return;
+            }
+            let container = active_container_id(&app_main);
+            if !container_exists(&app_main, &container)
+                || !container_profile_is_plain(container_spec_by_id(&app_main, &container).as_ref())
+            {
+                finish_none();
+                return;
+            }
             let should_create = {
                 let s = state(&app_main);
                 !s.open
                     && !s.tabs.iter().any(|t| !t.background)
                     && s.prewarm_id.is_none()
             };
-            let res = if should_create && container_exists(&app_main, &container_main) {
-                let rect = rect_of(&app_main);
-                crate::startup_trace("dock-prewarm-create-start");
-                match create_tab(
-                    &app_main,
-                    Url::parse("about:blank").expect("about:blank 是合法 URL"),
-                    rect,
-                    &container_main,
-                    true,
-                    true,
-                ) {
-                    Ok(id) => {
-                        state(&app_main).prewarm_id = Some(id);
-                        log::info!(
-                            "[embedded-browser-dock] 隐藏常驻外链预暖完成 id={id} container={container_main}"
-                        );
-                        crate::startup_trace("dock-prewarm-create-done");
-                        Some(id)
-                    }
-                    Err(e) => {
-                        log::warn!("[embedded-browser-dock] 隐藏常驻外链预暖建标签失败: {e}");
-                        None
-                    }
-                }
-            } else {
-                None
-            };
-            let _ = tx.send(res);
-        });
-        if dispatched.is_err() {
-            PREWARM_STATE.store(PREWARM_NONE, Ordering::SeqCst);
-            return;
-        }
-        match rx.await {
-            Ok(Some(_)) => {
-                PREWARM_STATE.store(PREWARM_READY, Ordering::SeqCst);
-                crate::startup_trace("dock-prewarm-ready");
+            if !should_create || !container_exists(&app_main, &container) {
+                finish_none();
+                return;
             }
-            _ => PREWARM_STATE.store(PREWARM_NONE, Ordering::SeqCst),
+            let rect = rect_of(&app_main);
+            crate::startup_trace("dock-prewarm-create-start");
+            match create_tab(
+                &app_main,
+                Url::parse("about:blank").expect("about:blank 是合法 URL"),
+                rect,
+                &container,
+                true,
+                true,
+            ) {
+                Ok(id) => {
+                    state(&app_main).prewarm_id = Some(id);
+                    log::info!(
+                        "[embedded-browser-dock] 隐藏常驻外链预暖完成 id={id} container={container}"
+                    );
+                    crate::startup_trace("dock-prewarm-create-done");
+                    PREWARM_STATE.store(PREWARM_READY, Ordering::SeqCst);
+                    crate::startup_trace("dock-prewarm-ready");
+                }
+                Err(e) => {
+                    log::warn!("[embedded-browser-dock] 隐藏常驻外链预暖建标签失败: {e}");
+                    finish_none();
+                }
+            }
+        });
+        if queued.is_err() {
+            PREWARM_STATE.store(PREWARM_NONE, Ordering::SeqCst);
         }
     });
 }
@@ -22784,7 +22780,7 @@ pub(crate) async fn wait_for_idle_external_prewarm() {
     while PREWARM_STATE.load(Ordering::SeqCst) == PREWARM_CREATING
         && Instant::now() < deadline
     {
-        tokio::time::sleep(Duration::from_millis(15)).await;
+        tokio::time::sleep(Duration::from_millis(2)).await;
     }
 }
 

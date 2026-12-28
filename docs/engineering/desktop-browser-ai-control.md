@@ -991,4 +991,26 @@ P3 72 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p3.json` / `
 - `docs/benchmark-evidence/2026-12/desktop-external-url-prewarm-early-schedule-hot-2026-12-28.png`(tag=`shotHot-173932564`)
 - `docs/benchmark-evidence/2026-12/desktop-external-url-prewarm-early-schedule-early-2026-12-28.png`(tag=`shotEarly-174000787`)
 - 截图说明:并发会话期间同一安装版会收到外部 `file-open`(`.exr`)深链并抢占主工作区;上述两张均在无并发深链插入的窗口内当场捕获。
+
+## 外链唤起五压:隐藏常驻并行预热 WebView2 环境与修复主线程同步阻塞(2026-12-28 四续)
+
+**问题与实测发现**:
+- 上一版把 `schedule_idle_external_prewarm` 改成在 setup 内直接 `app.run_on_main_thread(...)`,但 setup 已位于主线程,Tauri 会就地执行回调,导致整个 setup 被 WebView2 预暖建标签阻塞:实测 `envEarlyClean3-181100636` 的 `setup-end` 从上一轮 +275ms 恶化到 **+1373ms**,`open_link` 进入从 +277ms 拖到 +1376ms,端到端退化到 5016ms。
+- `dock-env-prewarm` 插件 setup 的隐藏常驻判据直接读迁移前的 `prefs.launch_minimized`;主 setup 的首次 `--minimized` 迁移发生在插件之后,实测该路径漏启(prewarm 环境未启动,日志无 `dock-env-prewarm-spawn`)。
+
+**实现(仍复用统一停靠链路,未另起第二套)**:
+- `lib.rs` 插件 setup:隐藏常驻判据与主 setup 同口径,补入 `should_migrate_launch_minimized(desktop_prefs_path 不存在 && launch_minimized=false && argv 带 --minimized)` 的内存迁移结果,使隐藏启动与主窗创建并行预热停靠 WebView2 环境。
+- `embedded_browser_dock.rs`:`schedule_idle_external_prewarm` 保留 CREATING 同步置位;改为后台任务投递 `run_on_main_thread` 队列(去 50ms sleep,不再在 setup 主线程就地执行),主线程事件循环第一拍创建空白预暖标签,等待方按 CREATING→READY/NONE 判定;`wait_for_idle_external_prewarm` 轮询 2ms。
+
+**真实安装版端到端实测(安装版 `ihui-app.exe` SHA256 `3A0BE99D17DD04A36EC7522C750185253D9247F89F0BF11A9ECEF6888D53DA70`,28595712 字节;默认浏览器关联与 Launcher 未改;本机 CPU 负载约 63%,并行会话/QEMU 噪声如实标注)**:
+| 场景 | 端到端 | 关键分段(相对点击) |
+| --- | --- | --- |
+| 修复前同步阻塞试验 `envEarlyClean3-181100636` | 5016ms(perf=3425) | setup-end +1373ms、open-link-enter +1376ms、prewarm-ready +1371ms;已废弃不保留 |
+| 隐藏常驻启动 0.7s 早到点击 `envFixCleanLS-182510419` | **3911ms**(perf=3200) | run-start -688ms → `dock-env-prewarm-spawn` -570ms / ready -550ms → setup-windows-done -79ms → setup-end **+10ms** → open-link +92ms → prewarm-ready +687ms → 接管 +696ms → 导航提交 +709ms;主窗 ShowWindow 700ms + Attach 580ms = 1284ms,首脚本仍 3911ms |
+| 热态已可见预暖接管 `envPrewarmFix-182146499` | **120ms**(perf=28) | prewarm 已就绪且主窗已可见,直接接管导航 |
+| 热态探针 `envPrewarmShot-182713985`(并行会话同时开多个探针标签) | 603ms(perf=39) | 探针 inline-script 命中;真实截图见下 |
+
+**硬边界**:本轮修复的是上一轮引入的 setup 同步阻塞回归,并把停靠 WebView2 环境预暖扩展到隐藏常驻(实测环境预暖 ready 在启动前 550ms 内完成);早到点击仍主要受「主窗隐藏态 WebView2 首显 ShowWindow 700ms+Attach 580ms」与「导航提交到首脚本 3.2s(本机 CPU 63%)」拖累,不能宣称达到 Chrome 秒开。未改主页面启动加载策略、未改 `ihui://sso|oauth|auth` 拦截回跳与移动版/定制容器回退逻辑。
+
+**部署与回归**:安装版壳 `ihui-app.exe` SHA256 `3A0BE99D17DD04A36EC7522C750185253D9247F89F0BF11A9ECEF6888D53DA70`(28595712 字节;构建 `BUILD_EXIT=0`);上一交付版备份 `ihui-app.exe.bak-20261228-before-envprewarm`(SHA `2FEFFF35…`)。真实系统屏幕捕获(DPI 感知,3440×1440):`docs/benchmark-evidence/2026-12/desktop-external-url-envprewarm-2026-12-28.png`(活动标签地址 `http://127.0.0.1:18765/probe.html?tag=envPrewarmShot-182713985`,页面 tag 可见;截图中多个同标题探针标签为并行会话同时测试所留,非示意图)。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

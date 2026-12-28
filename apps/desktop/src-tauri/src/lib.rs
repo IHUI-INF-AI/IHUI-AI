@@ -8486,7 +8486,28 @@ pub fn run() {
                     #[cfg(target_os = "windows")]
                     {
                         let args: Vec<String> = std::env::args().collect();
-                        if crate::default_browser::url_from_args(&args).is_some() {
+                        // 2026-12-28:隐藏常驻启动随后会建空白预暖标签,同样先把停靠
+                        // WebView2 环境与主窗创建并行预热,缩短预暖标签 add_child 的等待。
+                        // 判据必须与主 setup 同口径(含首次带 --minimized 的内存迁移),
+                        // 否则插件先于主 setup 执行时读到迁移前 launch_minimized=false 会漏启。
+                        let argv_has_minimized = args.iter().any(|a| a == "--minimized");
+                        let hidden_resident = crate::default_browser::url_from_args(&args).is_none()
+                            && {
+                                let prefs = load_desktop_prefs(app);
+                                let prefs_absent = desktop_prefs_path(app)
+                                    .map(|p| !p.exists())
+                                    .unwrap_or(false);
+                                let migrated = should_migrate_launch_minimized(
+                                    prefs_absent,
+                                    prefs.launch_minimized,
+                                    argv_has_minimized,
+                                );
+                                should_start_hidden(
+                                    prefs.launch_minimized || migrated,
+                                    argv_has_minimized,
+                                ) && !prefs.home_wallpaper_mode
+                            };
+                        if crate::default_browser::url_from_args(&args).is_some() || hidden_resident {
                             crate::embedded_browser_dock::spawn_dock_environment_prewarm(app);
                         }
                     }
