@@ -4,6 +4,7 @@
 
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from 'vitest'
+import { canonicalTagPath } from '../../lib/path-labels'
 import {
   TAGS_VIEW_STORAGE_KEY,
   hydrateTagsViewStore,
@@ -349,6 +350,48 @@ describe('标签别名归并与会话持久化', () => {
         query: { id: '43' },
         routePath: '/subagents/detail',
         pinned: true,
+      },
+    ])
+  })
+
+  it('hydrate 把旧版 path 内嵌查询串的别名深链参数保留到 query，避免点标签丢会话/筛选状态', () => {
+    const backing = new Map<string, string>()
+    const storage = {
+      getItem: (key: string) => backing.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        backing.set(key, value)
+      },
+    }
+    backing.set(
+      TAGS_VIEW_STORAGE_KEY,
+      JSON.stringify({
+        v: 1,
+        tags: [{ path: '/chat?conversationId=abc&mode=deep' }],
+        pinnedPaths: [],
+        recentClosed: [{ path: '/chat?conversationId=def' }],
+      }),
+    )
+    useTagsViewStore.setState({
+      tags: [],
+      activePath: null,
+      dirtyPaths: new Set(),
+      pinnedPaths: new Set(),
+      recentClosed: [],
+    })
+    hydrateTagsViewStore(storage, canonicalTagPath)
+    const restored = useTagsViewStore.getState()
+    expect(restored.tags).toEqual([
+      {
+        path: '/',
+        routePath: '/chat',
+        query: { conversationId: 'abc', mode: 'deep' },
+      },
+    ])
+    expect(restored.recentClosed).toEqual([
+      {
+        path: '/',
+        routePath: '/chat',
+        query: { conversationId: 'def' },
       },
     ])
   })

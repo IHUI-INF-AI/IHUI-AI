@@ -213,6 +213,19 @@ let unsubscribeStorage: (() => void) | null = null
 
 export type TagPathNormalizer = (path: string, query?: Record<string, string>) => string
 
+/** 旧版快照可能把查询串直接拼在 path 里（如 `/chat?conversationId=abc`），归一前先拆出来，避免归并别名时连同参数一起丢掉。 */
+function embeddedQueryOfPath(path: string): Record<string, string> | undefined {
+  const queryIndex = path.indexOf('?')
+  if (queryIndex < 0) return undefined
+  const query: Record<string, string> = {}
+  new URLSearchParams(path.slice(queryIndex + 1)).forEach((value, key) => {
+    if (!key || key === '__proto__' || key === 'constructor' || key === 'prototype') return
+    if (Object.keys(query).length >= 64) return
+    query[key.slice(0, 512)] = value.slice(0, 2048)
+  })
+  return Object.keys(query).length > 0 ? query : undefined
+}
+
 /**
  * 把旧版本持久化的标签路径归一成当前版本的稳定 key（尾斜杠、入口别名、查询态独立页）。
  * 不归一的话，升级后旧会话里的 `/following` + `tab=followers` 会与新的
@@ -223,9 +236,12 @@ function normalizePersistedTag(
   normalizePath?: TagPathNormalizer,
 ): { tag: RecentClosedTag; legacyPath: string | null } {
   if (!normalizePath) return { tag, legacyPath: null }
-  const normalizedPath = normalizePath(tag.path, tag.query) || tag.path
+  const embeddedQuery = embeddedQueryOfPath(tag.path)
+  const effectiveQuery = tag.query ?? embeddedQuery
+  const normalizedPath = normalizePath(tag.path, effectiveQuery) || tag.path
   if (normalizedPath === tag.path) return { tag, legacyPath: null }
   const next: RecentClosedTag = { ...tag, path: normalizedPath }
+  if (!next.query && effectiveQuery) next.query = { ...effectiveQuery }
   if (!next.routePath) {
     const cleanBase = tag.path.split('?')[0]!.replace(/\/+$/, '') || '/'
     if (cleanBase !== normalizedPath) next.routePath = cleanBase
