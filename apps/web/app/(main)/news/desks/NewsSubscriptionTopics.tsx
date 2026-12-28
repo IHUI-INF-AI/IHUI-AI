@@ -131,7 +131,7 @@ export function NewsSubscriptionTopics({
                     {t('subscriptionTopics.count', { count: group.topics.length })}
                   </span>
                 </div>
-                <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-2">
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,250px),1fr))] gap-2">
                   {group.topics.map((topic) => (
                     <NewsFeedTopicCard
                       key={topic.slug}

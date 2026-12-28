@@ -60,7 +60,7 @@ export function NewsEngineCapabilities({
         <p className="text-caption text-muted-foreground">{t('newsEngine.capDesc')}</p>
       </div>
 
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-2.5">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,230px),1fr))] gap-2.5">
         {sourceTypes.map((type) => (
           <article key={type.id} className="rounded-xl bg-card p-3.5 shadow-elevation-sm">
             <div className="flex items-center justify-between gap-2">

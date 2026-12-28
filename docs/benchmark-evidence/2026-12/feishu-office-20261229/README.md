@@ -45,8 +45,8 @@
 
 | # | 能力 | 飞书证据 | IHUI 状态（2026-12-29） | 优先级 |
 |---|---|---|---|---|
-| 1 | 幻灯片「复制样式 / 粘贴样式」 | `LarkCCM_Slides_PaintFormat_*`（Copy style / Paste style） | **本轮已补**（文本块级） | 已做 |
-| 2 | 幻灯片「保持对象宽高比」 | `LarkCCM_Slides_KeepObjectAspectRatio_Text` | **本轮已补**（文本块级，锁定后改宽/高联动） | 已做 |
+| 1 | 幻灯片「复制样式 / 粘贴样式」 | `LarkCCM_Slides_PaintFormat_*`（Copy style / Paste style） | **已补**（第一轮文本块；第三轮扩到形状填充/渐变/边框/箭头/阴影/透明度） | 已做 |
+| 2 | 幻灯片「保持对象宽高比」 | `LarkCCM_Slides_KeepObjectAspectRatio_Text` | **已补**（第一轮文本块；第三轮扩到形状与图片） | 已做 |
 | 3 | 电子表格「迷你图 Sparkline」 | `LarkCCM_Sheets_Sparkline_*`（6 键；Insert > Sparkline） | **第二轮已补**（折线/柱形/盈亏三型 + 写回 x14 扩展） | 已做 |
 | 4 | 多维表格「高级权限」 | `Bitable_AdvancedPermission`（13 键） | 无（bitable 代码 0 命中 permission/权限） | P1 |
 | 5 | 文档/记录「分享」体系（对外分享、自定义密码） | `LarkCCM_CM_CustomPassword`（18）、`ExSharing`（11）、`SharePanel`、`ShareSingleRecord` | 统一办公链内未发现分享入口 | P1 |
@@ -71,6 +71,13 @@
 - `apps/web/src/components/media/xlsx-edit-panel.tsx`：工具栏「迷你图」按钮与面板（类型 折线/柱形/盈亏、目标格、颜色、生成/清除）；网格按规则在目标格用 SVG 渲染迷你图（`data-testid="xlsx-edit-sparkline"`）；特性编辑采集/计数/另存副本同步携带 sparklines
 - 五语 i18n 的 `xlsxEdit` 新增 14 个键（sparkline / sparklineTitle / sparklineTypeLabel / sparklineTypeLine / sparklineTypeColumn / sparklineTypeWinLoss / sparklineTargetLabel / sparklineColorLabel / sparklineApply / sparklineApplyTitle / sparklineClear / sparklineClearTitle / sparklineTargetInvalid / sparklineHint）
 - 测试：`apps/web/src/components/media/__tests__/xlsx-edit-panel.test.tsx` 新增 1 例（按选区插入迷你图 → 保存 → sheet1.xml 含 `x14:sparklineGroups` / `B2:B4` / `<xm:sqref>E2</xm:sqref>`），该文件 3/3 通过；xlsx-revision / xlsx-chart / xlsx-pivot / spreadsheet-workbook 回归 48/48 通过
+
+### 第三轮落地（2026-12-29 续）：对象级样式复制与比例锁定
+
+- `apps/web/src/components/media/pptx-edit-panel.tsx`：
+  - 新增 `ShapeStyleSnapshot`（fill / fillGradient / line / lineWidth / lineDash / lineHead / lineTail / shadow / opacity），形状面板加「复制样式 / 粘贴样式」（`pptx-edit-shape-copy-style-*` / `pptx-edit-shape-paste-style-*`），复用文本块同一组 i18n 文案
+  - 比例锁定从文本块扩到形状与图片（`pptx-edit-shape-aspect-lock-*`、`pptx-edit-image-aspect-lock-*`）；`setShapeBox` / `setImageBox` 锁定时改宽/高按原比例联动
+- 测试：`pptx-edit-panel.test.tsx` 新增 1 例（形状复制粘贴样式 + 形状/图片比例锁定），该文件 30/30 通过
 
 ## 七、复现方式
 

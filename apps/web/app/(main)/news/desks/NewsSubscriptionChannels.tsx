@@ -48,7 +48,7 @@ export function NewsSubscriptionChannels({
           {channels.length} 个频道 · {channels.length * 2} 条流
         </span>
       </div>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(270px,1fr))] gap-2.5">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,270px),1fr))] gap-2.5">
         {channels.map((channel) => {
           const primary = newsFeedLinkFor(channel, format)
           const full = newsFeedLinkFor(channel.full, format)

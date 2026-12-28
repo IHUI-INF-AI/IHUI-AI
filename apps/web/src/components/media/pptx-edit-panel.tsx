@@ -542,6 +542,19 @@ interface ShapeDraftState {
   readonly layer: PptxShapeLayerMove | null
 }
 
+type ShapeStyleSnapshot = Pick<
+  ShapeDraftState,
+  | 'fill'
+  | 'fillGradient'
+  | 'line'
+  | 'lineWidth'
+  | 'lineDash'
+  | 'lineHead'
+  | 'lineTail'
+  | 'shadow'
+  | 'opacity'
+>
+
 type UiChart = PptxEditableChart
 
 function cloneChartData(data: PptxChartData): PptxChartData {
@@ -863,7 +876,10 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
   )
   const [styleDrafts, setStyleDrafts] = React.useState<Record<string, PptxTextStyleState>>({})
   const [copiedTextStyle, setCopiedTextStyle] = React.useState<PptxTextStyleState | null>(null)
+  const [copiedShapeStyle, setCopiedShapeStyle] = React.useState<ShapeStyleSnapshot | null>(null)
   const [aspectLockedBlocks, setAspectLockedBlocks] = React.useState<Record<string, boolean>>({})
+  const [aspectLockedShapes, setAspectLockedShapes] = React.useState<Record<string, boolean>>({})
+  const [aspectLockedImages, setAspectLockedImages] = React.useState<Record<string, boolean>>({})
   const [boxDrafts, setBoxDrafts] = React.useState<Record<string, PptxTextBoxGeometry>>({})
   const [blockLinkDrafts, setBlockLinkDrafts] = React.useState<Record<string, string>>({})
   const [tableLinkDrafts, setTableLinkDrafts] = React.useState<Record<string, string>>({})
@@ -2308,9 +2324,20 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
     const min = field === 'w' || field === 'h' ? 1 : 0
     const percent = Math.min(100, Math.max(min, percentValue))
     const base = imageBoxDrafts[image.id] ?? image.box
+    const next: PptxTextBoxGeometry = { ...base, [field]: Math.round(percent) / 100 }
+    if (
+      aspectLockedImages[image.id] &&
+      (field === 'w' || field === 'h') &&
+      base.w > 0 &&
+      base.h > 0
+    ) {
+      const ratio = base.w / base.h
+      if (field === 'w') next.h = Math.min(1, Math.max(0.01, next.w / ratio))
+      else next.w = Math.min(1, Math.max(0.01, next.h * ratio))
+    }
     setImageBoxDrafts((prev) => ({
       ...prev,
-      [image.id]: { ...base, [field]: Math.round(percent) / 100 },
+      [image.id]: next,
     }))
   }
 
@@ -2406,9 +2433,18 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
     const min = field === 'w' || field === 'h' ? 1 : 0
     const percent = Math.min(100, Math.max(min, percentValue))
     const base = shapeStateOf(shape).box
-    patchShapeDraft(shape, {
-      box: { ...base, [field]: Math.round(percent) / 100 },
-    })
+    const next: PptxTextBoxGeometry = { ...base, [field]: Math.round(percent) / 100 }
+    if (
+      aspectLockedShapes[shape.id] &&
+      (field === 'w' || field === 'h') &&
+      base.w > 0 &&
+      base.h > 0
+    ) {
+      const ratio = base.w / base.h
+      if (field === 'w') next.h = Math.min(1, Math.max(0.01, next.w / ratio))
+      else next.w = Math.min(1, Math.max(0.01, next.h * ratio))
+    }
+    patchShapeDraft(shape, { box: next })
   }
 
   const resetShape = (shape: UiShape) => {
@@ -4956,6 +4992,67 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                       <span>%</span>
                                     </label>
                                   ))}
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    aria-pressed={aspectLockedShapes[shape.id] === true}
+                                    onClick={() =>
+                                      setAspectLockedShapes((prev) => ({
+                                        ...prev,
+                                        [shape.id]: !prev[shape.id],
+                                      }))
+                                    }
+                                    data-testid={`pptx-edit-shape-aspect-lock-${activeNumber}-${shape.sourceIndex}`}
+                                    className="gap-1"
+                                  >
+                                    <Lock className="h-3.5 w-3.5" />
+                                    {t('lockAspect')}
+                                  </Button>
+                                </div>
+                                <div className="mb-2 flex flex-wrap items-center gap-1">
+                                  <Tooltip content={t('copyStyleTitle')}>
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => {
+                                        setCopiedShapeStyle({
+                                          fill: state.fill,
+                                          fillGradient: state.fillGradient,
+                                          line: state.line,
+                                          lineWidth: state.lineWidth,
+                                          lineDash: state.lineDash,
+                                          lineHead: state.lineHead,
+                                          lineTail: state.lineTail,
+                                          shadow: state.shadow,
+                                          opacity: state.opacity,
+                                        })
+                                        toast.success(t('styleCopied'))
+                                      }}
+                                      data-testid={`pptx-edit-shape-copy-style-${activeNumber}-${shape.sourceIndex}`}
+                                      className="gap-1"
+                                    >
+                                      <Copy className="h-3.5 w-3.5" />
+                                      {t('copyStyle')}
+                                    </Button>
+                                  </Tooltip>
+                                  <Tooltip content={t('pasteStyleTitle')}>
+                                    <span className="inline-flex">
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        disabled={!copiedShapeStyle}
+                                        onClick={() => {
+                                          if (!copiedShapeStyle) return
+                                          patchShapeDraft(shape, { ...copiedShapeStyle })
+                                        }}
+                                        data-testid={`pptx-edit-shape-paste-style-${activeNumber}-${shape.sourceIndex}`}
+                                        className="gap-1"
+                                      >
+                                        <ClipboardPaste className="h-3.5 w-3.5" />
+                                        {t('pasteStyle')}
+                                      </Button>
+                                    </span>
+                                  </Tooltip>
                                 </div>
                                 <div className="mb-2 flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
                                   <label className="inline-flex min-w-0 flex-1 items-center gap-1">
@@ -5150,6 +5247,22 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                   <span>%</span>
                                 </label>
                               ))}
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                aria-pressed={aspectLockedImages[image.id] === true}
+                                onClick={() =>
+                                  setAspectLockedImages((prev) => ({
+                                    ...prev,
+                                    [image.id]: !prev[image.id],
+                                  }))
+                                }
+                                data-testid={`pptx-edit-image-aspect-lock-${activeNumber}-${image.sourceIndex}`}
+                                className="gap-1"
+                              >
+                                <Lock className="h-3.5 w-3.5" />
+                                {t('lockAspect')}
+                              </Button>
                             </div>
                             <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
                               <label className="inline-flex min-w-0 flex-1 items-center gap-1">

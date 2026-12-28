@@ -85,7 +85,7 @@ export function NewsResetDesk({ locale }: { locale?: string }) {
 
       <NewsResetSummary detail={detail} />
 
-      <div className="grid gap-3 @4xl:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
+      <div className="workspace-news-reset-grid grid gap-3">
         <div className="space-y-3">
           <NewsResetCalendar
             locale={locale}

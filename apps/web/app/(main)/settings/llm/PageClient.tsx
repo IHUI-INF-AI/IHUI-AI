@@ -668,7 +668,7 @@ export default function UserLlmConfigsPage() {
 
       {/* Two-column layout（容器查询：窄工作区自动上下堆叠，避免服务商卡片被挤到横向溢出） */}
       <div className="@container">
-        <div className="grid grid-cols-1 gap-4 @[860px]:grid-cols-[200px_1fr]">
+        <div className="workspace-settings-grid grid gap-4">
           <div className="rounded-lg border bg-card p-3">
             <GroupSidebar groups={groups} activeGroup={activeGroup} onChange={setActiveGroup} />
           </div>

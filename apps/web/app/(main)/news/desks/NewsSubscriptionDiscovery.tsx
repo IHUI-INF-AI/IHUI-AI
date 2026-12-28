@@ -72,7 +72,7 @@ export function NewsSubscriptionDiscovery({
         {t('subscriptionDiscovery.title')}
       </h2>
       <p className="mt-0.5 text-caption text-muted-foreground">{t('subscriptionDiscovery.desc')}</p>
-      <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2">
+      <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(min(100%,180px),1fr))] gap-2">
         {discoveryLinks(directory, t).map((item) => (
           <a
             key={item.label}
