@@ -1533,7 +1533,7 @@ iframe#webpack-dev-server-client-overlay {
   width: calc(var(--spacing-2xs) * 1);
   height: calc(var(--spacing-2xs) * 7.5);
   background: var(--color-brand);
-  border-radius: 2rpx;
+  border-radius: var(--radius-xs);
   transform-origin: center;
   transform: scaleY(0.3);
   transition: transform 0.2s ease;

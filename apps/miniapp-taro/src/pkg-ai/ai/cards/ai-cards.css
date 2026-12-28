@@ -95,7 +95,7 @@
 .ai-card-plan-dot {
   width: calc(var(--spacing-2xs) * 9);
   height: calc(var(--spacing-2xs) * 9);
-  border-radius: 18rpx;
+  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;

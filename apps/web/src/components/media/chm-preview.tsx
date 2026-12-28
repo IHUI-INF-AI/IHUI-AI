@@ -6,7 +6,7 @@
 import * as React from 'react'
 import { AlertCircle } from '@/components/icons/lucide-safe'
 import { FileSearch } from 'lucide-react'
-import { Button, Input, Loading } from '@ihui/ui-react'
+import { Button, Loading, SearchInput } from '@ihui/ui-react'
 import { decodeArchiveWithWasm } from '@/lib/archive-7z-wasm'
 import { buildChmDocument, type ChmDocument, type ChmTopic } from '@/lib/chm-reader'
 import { fetchPreviewBytes } from '@/lib/preview-source'
@@ -121,11 +121,13 @@ export function ChmPreview({ src, name, className }: ChmPreviewProps) {
       </div>
       <div className="grid gap-3 lg:grid-cols-[280px_minmax(0,1fr)]">
         <aside className="flex max-h-[560px] flex-col gap-2 rounded-md border border-line-container bg-background p-2.5">
-          <Input
+          <SearchInput
+            variant="bare"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="筛选主题标题或正文关键词"
             aria-label="筛选 CHM 帮助主题"
+            wrapperClassName="w-full"
           />
           <div className="flex flex-col gap-1 overflow-auto">
             {filtered.length === 0 ? (
