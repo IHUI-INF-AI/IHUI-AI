@@ -149,7 +149,7 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
     <WorkspacePortalScope>
       <div className="font-scope-marketing flex min-h-0 flex-1 flex-col pb-2 pl-[var(--topbar-content-left)] pr-2">
         <div
-          className="bg-shell-panel relative isolate flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl [transform:translateZ(0)]"
+          className="workspace-container bg-shell-panel relative isolate flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl [transform:translateZ(0)]"
           role="region"
           aria-label="工作区"
           data-workspace-card=""

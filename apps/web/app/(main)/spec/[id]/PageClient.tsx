@@ -125,7 +125,7 @@ export default function SpecDetailPage() {
 
       {diffError && <div className="form-error">{diffError}</div>}
 
-      <div className="grid grid-cols-1 gap-4 min-[1024px]:grid-cols-[200px_1fr_320px]">
+      <div className="workspace-grid-spec grid gap-4">
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-1.5 text-body">
