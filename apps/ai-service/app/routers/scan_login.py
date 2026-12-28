@@ -29,6 +29,7 @@ from ..services.publish.platform_cookie_domains import (
 )
 from ..services.scan_login import (
     PLATFORM_SCAN_CONFIG,
+    _account_platform_of,
     _cookie_hits,
     _existing_account_row,
     _parse_raw_cookies,
@@ -104,7 +105,7 @@ async def start_scan(body: StartScanRequest, request: Request) -> dict[str, Any]
             await conn.close()
         if not row:
             raise HTTPException(status_code=404, detail=f"账号不存在: {body.account_id}")
-        if row["platform"] != body.platform:
+        if row["platform"] != _account_platform_of(body.platform):
             raise HTTPException(status_code=400, detail="platform 与账号不匹配")
     try:
         task = start_scan_task(

@@ -72,7 +72,7 @@ vi.mock('../src/db/index.js', async () => {
   const selectChain = (): Record<string, unknown> => {
     let tableName: string | null = null
     const rowsFor = (): unknown[] => {
-      if (tableName === 'user_points') {
+      if (tableName === 'user_points' || tableName === 'zhihui_value_accounts') {
         return [
           {
             points: state.balance,
@@ -153,6 +153,8 @@ vi.mock('../src/utils/ai-service-fetch.js', () => ({
 
 vi.mock('../src/db/notification-queries.js', () => ({
   createNotification: vi.fn(async () => ({ id: 'n-1' })),
+  claimNotificationPush: vi.fn(async () => true),
+  recordNotificationPushFailure: vi.fn(async () => undefined),
 }))
 
 const dbMock = (await import('../src/db/index.js')) as unknown as DbMockHandles
