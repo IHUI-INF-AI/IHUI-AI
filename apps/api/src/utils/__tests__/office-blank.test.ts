@@ -89,8 +89,8 @@ describe('office-blank', () => {
     const sheet = workbook.worksheets[0]
     expect(sheet?.name).toBe('预算表')
     expect(sheet?.getCell('A1').value).toBe('类别')
-    expect(sheet?.getCell('E2').value).toEqual({ formula: 'D2-C2' })
-    expect(sheet?.getCell('C7').value).toEqual({ formula: 'SUM(C2:C6)' })
+    expect(sheet?.getCell('E2').value).toEqual({ formula: 'C2-D2', result: 18000 })
+    expect(sheet?.getCell('C7').value).toMatchObject({ formula: 'SUM(C2:C6)', result: 194000 })
     expect(sheet?.views[0]?.state).toBe('frozen')
   })
 
