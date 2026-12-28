@@ -387,6 +387,19 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     expect(SELECT).toContain('<SelectPrimitive.Portal>')
     expect(TOOLTIP).toContain('<TooltipPrimitive.Portal>')
     expect(DROPDOWN).toContain('<DropdownMenuPrimitive.Portal>')
+    // 统一浮层 PortalPanel(IDE/表单 Select 等)同样要在工作区作用域内按卡片矩形 clamp/翻转
+    const PORTAL_PANEL = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'feedback', 'portal-panel.tsx'),
+      'utf8',
+    )
+    const PANEL_POSITION = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'hooks', 'use-portal-panel-position.ts'),
+      'utf8',
+    )
+    expect(PORTAL_PANEL).toContain('useWorkspacePortalContainer()')
+    expect(PORTAL_PANEL).toContain('boundary: workspaceBoundary')
+    expect(PANEL_POSITION).toContain('boundary')
+    expect(PANEL_POSITION).toContain('getBoundingClientRect()')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

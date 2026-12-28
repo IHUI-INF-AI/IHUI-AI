@@ -60,6 +60,16 @@ export interface PortalPanelCoords {
   maxHeight: number
 }
 
+/** 可选的碰撞边界矩形(工作区卡片):传入后 clamp/翻转都以该矩形为准,不再用整个视口。 */
+export interface PortalPanelBoundary {
+  top: number
+  bottom: number
+  left: number
+  right: number
+  width: number
+  height: number
+}
+
 /**
  * 计算浮层面板的 fixed 定位坐标(带完整视口 clamp)。
  *
@@ -79,32 +89,45 @@ export function computePortalPanelCoords(
   },
   panelRect: { width: number; height: number } | null,
   anchor: PortalPanelAnchor,
+  boundary?: PortalPanelBoundary | null,
 ): PortalPanelCoords | null {
   const pad = PORTAL_PANEL_VIEWPORT_PAD
   const gap = anchor.gap ?? 8
   const align = anchor.align ?? DEFAULT_FLOATING_LAYER_ALIGN
   const VW = window.innerWidth
   const VH = window.innerHeight
-  const maxPanelH = VH - pad * 2
+  // 2026-12-28:工作区内浮层传入卡片矩形作碰撞边界,clamp/翻转都以卡片为准(不再用整窗,
+  // 否则靠卡片左缘的 Select 会被视图 clamp 到 x=8 盖住 AI 面板、右缘的菜单会越过卡片右界)。
+  const hasBoundary = Boolean(boundary && boundary.width > 0 && boundary.height > 0)
+  const boundLeft = hasBoundary ? boundary!.left : 0
+  const boundTop = hasBoundary ? boundary!.top : 0
+  const boundRight = hasBoundary ? boundary!.right : VW
+  const boundBottom = hasBoundary ? boundary!.bottom : VH
+  const minX = boundLeft + pad
+  const maxX = Math.max(minX, boundRight - pad)
+  const minY = boundTop + pad
+  const maxY = Math.max(minY, boundBottom - pad)
+  const maxPanelW = maxX - minX
+  const maxPanelH = maxY - minY
 
   // 面板尺寸未测得(首帧):坐标先用 null 占位,调用方藏到屏幕外,渲染后再重算
   if (!panelRect || panelRect.width <= 0 || panelRect.height <= 0) return null
 
-  const panelW = Math.min(panelRect.width, VW - pad * 2)
-  // 面板自身高度超过视口时压到视口内(maxHeight 收敛,内部滚动兜底)
+  const panelW = Math.min(panelRect.width, maxPanelW)
+  // 面板自身高度超过可用空间时压进去(maxHeight 收敛,内部滚动兜底)
   const panelH = Math.min(panelRect.height, maxPanelH)
 
-  // ── 水平:按 align 对齐 trigger,再 clamp 进视口 ──────────────────────────
+  // ── 水平:按 align 对齐 trigger,再 clamp 进边界 ──────────────────────────
   let left: number
   if (align === 'start') left = triggerRect.left
   else if (align === 'end') left = triggerRect.right - panelW
   else left = triggerRect.left + triggerRect.width / 2 - panelW / 2 // DEFAULT_FLOATING_LAYER_ALIGN
-  left = Math.max(pad, Math.min(left, VW - panelW - pad))
+  left = Math.max(minX, Math.min(left, maxX - panelW))
 
   // ── 垂直:首选侧 → 翻转 → 大侧收敛 ──────────────────────────────────────
-  const aboveSpace = triggerRect.top - gap - pad // 上方可用空间
+  const aboveSpace = triggerRect.top - gap - minY // 上方可用空间
   const belowTop = triggerRect.bottom + gap // 贴下方:面板顶 = trigger.bottom + gap
-  const belowSpace = VH - pad - belowTop // 下方可用空间
+  const belowSpace = maxY - belowTop // 下方可用空间
 
   const fitsAbove = aboveSpace >= panelH
   const fitsBelow = belowSpace >= panelH
@@ -122,8 +145,8 @@ export function computePortalPanelCoords(
   const visibleH = Math.min(panelH, maxHeight)
   let top = placeAbove ? triggerRect.top - gap - visibleH : belowTop
 
-  // 终极 clamp:面板整体必须落在 [pad, VH - pad] 内
-  top = Math.max(pad, Math.min(top, VH - pad - visibleH))
+  // 终极 clamp:面板整体必须落在边界内
+  top = Math.max(minY, Math.min(top, maxY - visibleH))
 
   return { top, left, maxHeight }
 }
