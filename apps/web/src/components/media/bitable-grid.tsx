@@ -61,6 +61,7 @@ import {
   isBitableComputedField,
   isSafeAttachmentUrl,
   moveBitableView,
+  paginateBitableRecords,
   parseBitableAttachments,
   queryBitableRecords,
   removeBitableAutomation,
@@ -172,6 +173,8 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
   const [activeTableId, setActiveTableId] = React.useState(doc.tables[0]?.id ?? '')
   const [activeViewId, setActiveViewId] = React.useState('')
   const [selectedRecordIds, setSelectedRecordIds] = React.useState<string[]>([])
+  const [page, setPage] = React.useState(1)
+  const [pageSize, setPageSize] = React.useState(50)
   const [formValues, setFormValues] = React.useState<Record<string, BitableCellValue>>({})
   const [formMissing, setFormMissing] = React.useState<string[]>([])
   const [formStatus, setFormStatus] = React.useState<{
@@ -230,7 +233,12 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
     setFormMissing([])
     setFormStatus(null)
     setCalendarMonth('')
+    setPage(1)
   }, [activeTableId, activeViewId])
+
+  React.useEffect(() => {
+    setPage(1)
+  }, [viewQuery, pageSize])
 
   // 编辑态打开后立即检查一次到期定时规则，并每分钟检查一次；无到期规则时保持原文档引用不变。
   React.useEffect(() => {
@@ -267,6 +275,10 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
     table.fields.some((field) => field.id === item.fieldId),
   )
   const visibleRecords = queryBitableRecords(table, activeView, viewQuery, doc)
+  const pageResult = paginateBitableRecords(visibleRecords, page, pageSize)
+  const gridPage = activeView.type === 'grid' ? pageResult.page : 1
+  const gridPageCount = activeView.type === 'grid' ? pageResult.pageCount : 1
+  const gridPageRecords = activeView.type === 'grid' ? pageResult.items : visibleRecords
   const summary = summarizeBitableRecords(table, visibleRecords, doc)
   const singleSelectFields = table.fields.filter((field) => field.type === 'single_select')
   const hasCheckbox = table.fields.some((field) => field.type === 'checkbox')
@@ -1496,14 +1508,58 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
             </Tooltip>
           </>
         ) : null}
-        <span
-          className="ml-auto text-label text-muted-foreground"
-          data-testid="bitable-visible-count"
-        >
-          {t('bitableVisibleCount', {
-            visible: visibleRecords.length,
-            total: table.records.length,
-          })}
+        <span className="ml-auto flex flex-wrap items-center gap-2">
+          {activeView.type === 'grid' ? (
+            <span className="flex items-center gap-1" data-testid="bitable-pagination">
+              <NativeSelect
+                aria-label={t('bitablePageSize')}
+                data-testid="bitable-page-size"
+                value={String(pageSize)}
+                onChange={(event) => setPageSize(Number(event.target.value))}
+                className="h-7 w-16 text-label"
+              >
+                {[20, 50, 100].map((size) => (
+                  <option key={size} value={size}>
+                    {t('bitablePageSizeOption', { count: size })}
+                  </option>
+                ))}
+              </NativeSelect>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                data-testid="bitable-page-prev"
+                aria-label={t('bitablePagePrev')}
+                disabled={gridPage <= 1}
+                onClick={() => setPage(Math.max(1, gridPage - 1))}
+              >
+                ‹
+              </Button>
+              <span
+                className="min-w-14 text-center text-label text-muted-foreground"
+                data-testid="bitable-page-info"
+              >
+                {t('bitablePageInfo', { page: gridPage, total: gridPageCount })}
+              </span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                data-testid="bitable-page-next"
+                aria-label={t('bitablePageNext')}
+                disabled={gridPage >= gridPageCount}
+                onClick={() => setPage(Math.min(gridPageCount, gridPage + 1))}
+              >
+                ›
+              </Button>
+            </span>
+          ) : null}
+          <span className="text-label text-muted-foreground" data-testid="bitable-visible-count">
+            {t('bitableVisibleCount', {
+              visible: visibleRecords.length,
+              total: table.records.length,
+            })}
+          </span>
         </span>
       </div>
 
@@ -3933,7 +3989,8 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                   </td>
                 </tr>
               ) : (
-                visibleRecords.map((record, recordIndex) => {
+                gridPageRecords.map((record, recordIndex) => {
+                  const globalIndex = (gridPage - 1) * pageSize + recordIndex
                   const conditionalStyles = bitableConditionalFormatStyles(
                     table,
                     record,
@@ -3958,7 +4015,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                         >
                           <input
                             type="checkbox"
-                            aria-label={t('bitableSelectRecord', { index: recordIndex + 1 })}
+                            aria-label={t('bitableSelectRecord', { index: globalIndex + 1 })}
                             checked={visibleSelectedSet.has(record.id)}
                             onChange={(event) =>
                               toggleRecordSelected(record.id, event.target.checked)
@@ -3972,7 +4029,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                           rowConditionalClass,
                         )}
                       >
-                        {recordIndex + 1}
+                        {globalIndex + 1}
                       </td>
                       {table.fields.map((field) => {
                         const cellStyle = conditionalStyles.cells[field.id]
@@ -4001,7 +4058,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                             <Button
                               variant="ghost"
                               size="icon-2xs"
-                              aria-label={`${t('bitableDeleteRecord')} ${recordIndex + 1}`}
+                              aria-label={`${t('bitableDeleteRecord')} ${globalIndex + 1}`}
                               onClick={() =>
                                 patch((current) =>
                                   removeBitableRecord(current, table.id, record.id),

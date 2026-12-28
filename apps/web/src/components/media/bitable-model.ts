@@ -3874,6 +3874,31 @@ export function groupBitableRecords(
   return ordered
 }
 
+export interface BitablePageResult<T> {
+  items: T[]
+  page: number
+  pageCount: number
+  pageSize: number
+}
+
+/** 通用分页切片：页码与每页条数越界时自动夹紧到合法范围。 */
+export function paginateBitableRecords<T>(
+  records: readonly T[],
+  page: number,
+  pageSize: number,
+): BitablePageResult<T> {
+  const safeSize = Math.max(1, Math.floor(pageSize) || 1)
+  const pageCount = Math.max(1, Math.ceil(records.length / safeSize))
+  const safePage = Math.min(pageCount, Math.max(1, Math.floor(page) || 1))
+  const start = (safePage - 1) * safeSize
+  return {
+    items: records.slice(start, start + safeSize),
+    page: safePage,
+    pageCount,
+    pageSize: safeSize,
+  }
+}
+
 export function bitableRecordTitle(
   table: BitableTable,
   record: BitableRecord,
