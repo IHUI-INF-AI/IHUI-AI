@@ -30,10 +30,10 @@ function asciiAt(bytes: Uint8Array, offset: number, length: number): string {
 
 describe('第九档:压缩音频解码转 WAV', () => {
   it('识别新增音频解码扩展名(含点号与大小写)', () => {
-    for (const ext of ['amr', '.WV', 'mpc', 'tta', 'qoa', 'dsf', 'dff', 'gsm']) {
+    for (const ext of ['amr', '.WV', 'mpc', 'tta', 'qoa', 'dsf', 'dff', 'gsm', 'wma', 'ape']) {
       expect(isDecodeAudioExt(ext)).toBe(true)
     }
-    for (const ext of ['wma', 'ape', 'mka', 'mp3', 'wav']) {
+    for (const ext of ['mka', 'mp3', 'wav']) {
       expect(isDecodeAudioExt(ext)).toBe(false)
     }
   })
@@ -96,14 +96,14 @@ describe('第九档:压缩音频解码转 WAV', () => {
       failure: 'corrupt',
     })
     await expect(
-      decodeAudioBytesToWav(base64Bytes(QOA_SAMPLE_BASE64), 'wma'),
+      decodeAudioBytesToWav(base64Bytes(QOA_SAMPLE_BASE64), 'mka'),
     ).rejects.toMatchObject({
       failure: 'unsupported',
     })
   })
 
   it('七种新增解码器的动态导入均可加载,损坏输入统一收敛为错误而不崩溃', async () => {
-    for (const ext of ['amr', 'wv', 'mpc', 'tta', 'qoa', 'dsf', 'dff', 'gsm']) {
+    for (const ext of ['amr', 'wv', 'mpc', 'tta', 'qoa', 'dsf', 'dff', 'gsm', 'wma', 'ape']) {
       const failure = await decodeAudioBytesToWav(new Uint8Array([1, 2, 3, 4]), ext).then(
         () => 'decoded',
         (error: unknown) => (error as { failure?: string }).failure,

@@ -53,6 +53,9 @@ DEFAULT_MASTER_CHAT_MODEL: Final = "doubao/person-deepseek-v4-1-flash-261017"
 # OpenRouter `:free` 共享每日额度（2026-12-24 实测剩余 0）会整族 429，已移出自动降级链。
 MASTER_FALLBACK_MODELS: Final[tuple[str, ...]] = (
     "workbuddy/hy4flash-free",
+    # 2026-12-29 实测：Loomy 三个启用账号长期闲置且未冷却，显式 provider 前缀可稳定命中，
+    # 排在 Raccoon（两个账号均 degraded/冷却）和 Trae（仅两个号、额度冷却 30 分钟）之前。
+    "loomy/spark-x2.6",
     "raccoon/sn-sensenova-6-9-flash",
     "doubao/person-kimi-k3-1-pro-261111",
     "doubao/person-glm-5-4",
@@ -66,7 +69,6 @@ MASTER_FALLBACK_MODELS: Final[tuple[str, ...]] = (
     "hy4flash",
     "glm-5.4",
     "step-5",
-    "spark-x2.6",
 )
 # 实测在总管真实交付任务上随机漏调工具/输出畸形标记的旧默认弱模型。
 # 即使生产 .env 还没改，auto 档也不再落到它（显式 model 仍尊重用户输入）。

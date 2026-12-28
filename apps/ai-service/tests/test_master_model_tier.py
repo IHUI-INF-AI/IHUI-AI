@@ -194,11 +194,12 @@ def test_legacy_weak_env_model_is_migrated_but_explicit_still_wins(
 def test_master_fallback_chain_is_ordered_and_deduped() -> None:
     chain = tier_mod.master_fallback_models("doubao/person-deepseek-v4-1-flash-261017")
     assert chain[0] == "workbuddy/hy4flash-free"
-    assert chain[1] == "raccoon/sn-sensenova-6-9-flash"
-    assert chain[2] == "doubao/person-kimi-k3-1-pro-261111"
-    assert chain[3] == "doubao/person-glm-5-4"
-    assert chain[4] == "doubao/person-qwen3-8-flash"
-    assert chain[5] == "doubao/person-qwen4-max"
+    assert chain[1] == "loomy/spark-x2.6"
+    assert chain[2] == "raccoon/sn-sensenova-6-9-flash"
+    assert chain[3] == "doubao/person-kimi-k3-1-pro-261111"
+    assert chain[4] == "doubao/person-glm-5-4"
+    assert chain[5] == "doubao/person-qwen3-8-flash"
+    assert chain[6] == "doubao/person-qwen4-max"
     assert all("openrouter/" not in m or not m.endswith(":free") for m in chain)
     assert "doubao/person-deepseek-v4-1-flash-261017" not in chain
     assert len(chain) == len(set(chain))
