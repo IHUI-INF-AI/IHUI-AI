@@ -46148,7 +46148,10 @@
     "uploadPause": "暂停",
     "uploadResume": "继续",
     "uploadCancel": "取消上传",
-    "downloadCancel": "取消下载"
+    "downloadCancel": "取消下载",
+    "downloadPaused": "已暂停下载，点继续接着下",
+    "downloadPause": "暂停下载",
+    "downloadResume": "继续下载"
   },
   "planProgress": {
     "title": "计划任务进度",

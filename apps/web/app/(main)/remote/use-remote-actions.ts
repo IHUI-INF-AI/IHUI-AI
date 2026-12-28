@@ -74,6 +74,7 @@ export function useRemoteActions(ctx: RemoteActionsContext) {
 
   const [uploading, setUploading] = React.useState(false)
   const [uploadPaused, setUploadPaused] = React.useState(false)
+  const [downloadPaused, setDownloadPaused] = React.useState(false)
   const uploadControlRef = React.useRef<{ id: string; paused: boolean; cancelled: boolean } | null>(
     null,
   )
@@ -268,6 +269,7 @@ export function useRemoteActions(ctx: RemoteActionsContext) {
     const control = { id, cancelled: false }
     downloadControlRef.current = control
     downloadSinkRef.current = null
+    setDownloadPaused(false)
     // 支持文件系统直写流时，在用户点击的同一手势内选好保存位置，随后边收边写盘，避免整文件堆内存。
     const picker = (
       window as unknown as {
@@ -294,11 +296,28 @@ export function useRemoteActions(ctx: RemoteActionsContext) {
     setDownloading(true)
   }, [downloadPath, sendJson, downloadSinkRef, setMessage, setTransfer, setDownloading, tr])
 
+  const pauseDownload = React.useCallback(() => {
+    const control = downloadControlRef.current
+    if (!control || control.cancelled) return
+    setDownloadPaused(true)
+    sendJson({ type: 'file_pause', id: control.id, paused: true })
+    setTransfer((prev) => (prev ? { ...prev, note: tr('downloadPaused') } : prev))
+  }, [sendJson, setTransfer, tr])
+
+  const resumeDownload = React.useCallback(() => {
+    const control = downloadControlRef.current
+    if (!control || control.cancelled) return
+    setDownloadPaused(false)
+    sendJson({ type: 'file_pause', id: control.id, paused: false })
+    setTransfer((prev) => (prev ? { ...prev, note: tr('retrieving') } : prev))
+  }, [sendJson, setTransfer, tr])
+
   const cancelDownload = React.useCallback(() => {
     const control = downloadControlRef.current
     if (!control) return
     control.cancelled = true
     downloadControlRef.current = null
+    setDownloadPaused(false)
     downloadRef.current = null
     if (downloadSinkRef.current) {
       void downloadSinkRef.current.writable.abort().catch(() => {})
@@ -325,6 +344,9 @@ export function useRemoteActions(ctx: RemoteActionsContext) {
     uploadFile,
     downloadFile,
     cancelDownload,
+    downloadPaused,
+    pauseDownload,
+    resumeDownload,
     uploading,
     uploadPaused,
     pauseUpload,

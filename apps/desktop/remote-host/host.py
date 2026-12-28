@@ -2465,6 +2465,7 @@ async def run(
     clipboard_state = {"watch": False, "last": ""}
     uploads: dict[str, dict] = {}
     download_cancels: dict[str, asyncio.Event] = {}
+    download_pauses: dict[str, asyncio.Event] = {}
     upload_idle_seconds = 120
 
     def drop_upload(file_id: str) -> None:
@@ -2509,7 +2510,9 @@ async def run(
     async def send_file(path: str, file_id: str) -> None:
         """把被控端文件分块回传给控制端；限制 200MB，块间让路给视频。"""
         cancel = asyncio.Event()
+        pause = asyncio.Event()
         download_cancels[file_id] = cancel
+        download_pauses[file_id] = pause
         try:
             full = os.path.abspath(os.path.expanduser(path))
             if not os.path.isfile(full):
@@ -2525,6 +2528,8 @@ async def run(
             hasher = hashlib.sha256()
             with open(full, "rb") as fh:
                 while True:
+                    while pause.is_set() and not cancel.is_set():
+                        await asyncio.sleep(0.1)
                     if cancel.is_set():
                         return
                     chunk = fh.read(256 * 1024)
@@ -2537,6 +2542,8 @@ async def run(
                     if cancel.is_set():
                         return
                     await asyncio.sleep(0.005)
+            while pause.is_set() and not cancel.is_set():
+                await asyncio.sleep(0.1)
             if cancel.is_set():
                 return
             await main_ws.send(json.dumps({"type": "file_end", "id": file_id, "sha256": hasher.hexdigest()}))
@@ -2547,6 +2554,7 @@ async def run(
                 pass
         finally:
             download_cancels.pop(file_id, None)
+            download_pauses.pop(file_id, None)
 
     audio_queue: queue.Queue = queue.Queue(maxsize=48)
     audio_state = {"on": False, "streamer": None}
@@ -2707,10 +2715,18 @@ async def run(
                             json.dumps({"type": "file_progress", "id": file_id, "bytes": item["bytes"]})
                         )
             elif kind == "file_pause":
-                item = uploads.get(str(event.get("id") or ""))
+                pause_id = str(event.get("id") or "")
+                paused_flag = bool(event.get("paused", True))
+                item = uploads.get(pause_id)
                 if item:
-                    item["paused"] = bool(event.get("paused", True))
+                    item["paused"] = paused_flag
                     item["updated"] = time.time()
+                pause_event = download_pauses.get(pause_id)
+                if pause_event:
+                    if paused_flag:
+                        pause_event.set()
+                    else:
+                        pause_event.clear()
             elif kind == "file_cancel":
                 cancel_id = str(event.get("id") or "")
                 drop_upload(cancel_id)

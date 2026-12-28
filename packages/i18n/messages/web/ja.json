@@ -46138,7 +46138,10 @@
     "uploadPause": "一時停止",
     "uploadResume": "再開",
     "uploadCancel": "アップロードをキャンセル",
-    "downloadCancel": "ダウンロードをキャンセル"
+    "downloadCancel": "ダウンロードをキャンセル",
+    "downloadPaused": "ダウンロードを一時停止中。「再開」を押すと続行します",
+    "downloadPause": "ダウンロードを一時停止",
+    "downloadResume": "ダウンロードを再開"
   },
   "planProgress": {
     "title": "タスクの進行状況を計画する",

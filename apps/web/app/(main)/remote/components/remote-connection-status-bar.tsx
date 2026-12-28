@@ -14,10 +14,13 @@ interface RemoteConnectionStatusBarProps {
   transfer: { name: string; pct: number; note: string } | null
   uploading?: boolean
   downloading?: boolean
+  downloadPaused?: boolean
   uploadPaused?: boolean
   onPauseUpload?: () => void
   onResumeUpload?: () => void
   onCancelUpload?: () => void
+  onPauseDownload?: () => void
+  onResumeDownload?: () => void
   onCancelDownload?: () => void
   tr: (key: string, values?: Record<string, string | number>) => string
 }
@@ -42,10 +45,13 @@ export function RemoteConnectionStatusBar({
   transfer,
   uploading,
   downloading,
+  downloadPaused,
   uploadPaused,
   onPauseUpload,
   onResumeUpload,
   onCancelUpload,
+  onPauseDownload,
+  onResumeDownload,
   onCancelDownload,
   tr,
 }: RemoteConnectionStatusBarProps) {
@@ -120,13 +126,32 @@ export function RemoteConnectionStatusBar({
             </span>
           ) : null}
           {downloading ? (
-            <button
-              type="button"
-              onClick={onCancelDownload}
-              className="rounded border border-line-container-strong px-2 py-0.5 text-[length:inherit] hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
-            >
-              {tr('downloadCancel')}
-            </button>
+            <span className="inline-flex items-center gap-1">
+              {downloadPaused ? (
+                <button
+                  type="button"
+                  onClick={onResumeDownload}
+                  className="rounded border border-line-container-strong px-2 py-0.5 text-[length:inherit] hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
+                >
+                  {tr('downloadResume')}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onPauseDownload}
+                  className="rounded border border-line-container-strong px-2 py-0.5 text-[length:inherit] hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
+                >
+                  {tr('downloadPause')}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onCancelDownload}
+                className="rounded border border-line-container-strong px-2 py-0.5 text-[length:inherit] hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
+              >
+                {tr('downloadCancel')}
+              </button>
+            </span>
           ) : null}
         </span>
       ) : null}

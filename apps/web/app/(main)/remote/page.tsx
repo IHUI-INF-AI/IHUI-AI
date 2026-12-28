@@ -810,6 +810,9 @@ export default function RemotePage() {
     uploadFile,
     downloadFile,
     cancelDownload,
+    downloadPaused,
+    pauseDownload,
+    resumeDownload,
     uploading,
     uploadPaused,
     pauseUpload,
@@ -1237,10 +1240,13 @@ export default function RemotePage() {
           transfer={transfer}
           uploading={uploading}
           downloading={downloading}
+          downloadPaused={downloadPaused}
           uploadPaused={uploadPaused}
           onPauseUpload={pauseUpload}
           onResumeUpload={resumeUpload}
           onCancelUpload={cancelUpload}
+          onPauseDownload={pauseDownload}
+          onResumeDownload={resumeDownload}
           onCancelDownload={cancelDownload}
           tr={tr}
         />

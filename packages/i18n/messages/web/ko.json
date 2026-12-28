@@ -46138,7 +46138,10 @@
     "uploadPause": "일시 중지",
     "uploadResume": "재개",
     "uploadCancel": "업로드 취소",
-    "downloadCancel": "다운로드 취소"
+    "downloadCancel": "다운로드 취소",
+    "downloadPaused": "다운로드 일시 중지됨. 계속하려면 재개를 누르세요",
+    "downloadPause": "다운로드 일시 중지",
+    "downloadResume": "다운로드 재개"
   },
   "planProgress": {
     "title": "계획 작업 진행",

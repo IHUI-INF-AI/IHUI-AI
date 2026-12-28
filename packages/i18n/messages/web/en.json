@@ -46133,7 +46133,10 @@
     "uploadPause": "Pause",
     "uploadResume": "Resume",
     "uploadCancel": "Cancel upload",
-    "downloadCancel": "Cancel download"
+    "downloadCancel": "Cancel download",
+    "downloadPaused": "Download paused. Click Resume to continue.",
+    "downloadPause": "Pause download",
+    "downloadResume": "Resume download"
   },
   "planProgress": {
     "title": "Plan task progress",
