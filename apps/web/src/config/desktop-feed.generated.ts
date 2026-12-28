@@ -17,9 +17,6 @@ export interface DesktopFeedAsset {
 export interface DesktopFeedUpdaterEntry {
   url: string
   signature: string
-  /** v2 客户端解析 `platforms` 时 size/sha256 必填；legacy 更新器忽略这两个字段。 */
-  size?: number
-  sha256?: string
 }
 
 export interface DesktopFeed {
@@ -38,17 +35,19 @@ export interface DesktopFeed {
 }
 
 export const DESKTOP_FEED: DesktopFeed = {
-  version: '1.40.8',
-  releaseDate: '2026-12-27',
+  version: '1.40.9',
+  releaseDate: '2026-12-28',
   githubReleasesUrl: 'https://github.com/IHUI-INF-AI/IHUI-AI/releases',
-  resolvedFromTag: 'desktop-v1.40.8',
-  resolvedAt: '2026-12-27T05:29:40.575Z',
+  resolvedFromTag: 'desktop-v1.40.9',
+  resolvedAt: '2026-12-28T08:12:05.879Z',
   assets: [
-    { href: 'https://www.aizhs.top/dl/update?file=ihui-1.40.8-windows-x86_64.zip', sizeBytes: 87700073, format: 'Windows ZIP', arch: 'x64', signature: 'dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEtVdmNhMURyMlY1NDB1MVJjZmhJOHFOUkprRGNhSDZpLy9NS1lYQW16MVk1Zm5TU3A0VUZHTE8vOWlkdEtCa0szREpyTklNd0RoQ2tJbmtqaW1wRkFjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MzQ5MzQ3CWZpbGU6aWh1aS0xLjQwLjgtd2luZG93cy14ODZfNjQuemlwCklPNmdESzZvRGZxampVaHNPZGxTaXMrV2tXRmhhRFprbWQyUkN4bGJETXdLWWhnVTlJa2tHZUpoQUJ3UzdXb1JZWDR2SEdpVGFrNzJhV25ENFl2TURBPT0K' },
-    { href: 'https://www.aizhs.top/downloads/desktop/ihui-1.40.8-macos-universal.dmg', sizeBytes: 104887977, format: 'macOS DMG', arch: 'universal', signature: '' },
+    { href: 'https://www.aizhs.top/dl/update?file=ihui-1.40.9-windows-x86_64.zip', sizeBytes: 84949798, format: 'Windows ZIP', arch: 'x64', signature: 'dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcElmTENCcTc1ank5Z3I2b2oraUo0Q1B2NC9tZzNMK0o1cm9EM2lKL3phL0wzNzhuSGRkdFZ4bHJTU29QMGlkT0RYR0hjN0JvUFZ4NVRMZkhSQUgwM3c0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NDQ1MTk0CWZpbGU6aWh1aS0xLjQwLjktd2luZG93cy14ODZfNjQuemlwCnUzME1vTmpaMWQ1OEtsSEx0azN5dDI1SkN6TXp6dDV2N1hZbnNKMmhYbGoydjRKbzR1anhqVXIvYk94WFZDbEtPU0U5UktXMFBLVW9pa3F1M1Y4NENBPT0K' },
+    { href: 'https://www.aizhs.top/downloads/desktop/ihui-1.40.9-macos-universal.dmg', sizeBytes: 104895012, format: 'macOS DMG', arch: 'universal', signature: '' },
   ],
   updaterPlatforms: {
-    'windows-x86_64': { url: 'https://www.aizhs.top/dl/update?file=ihui-1.40.8-windows-x86_64.zip', signature: 'dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEtVdmNhMURyMlY1NDB1MVJjZmhJOHFOUkprRGNhSDZpLy9NS1lYQW16MVk1Zm5TU3A0VUZHTE8vOWlkdEtCa0szREpyTklNd0RoQ2tJbmtqaW1wRkFjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MzQ5MzQ3CWZpbGU6aWh1aS0xLjQwLjgtd2luZG93cy14ODZfNjQuemlwCklPNmdESzZvRGZxampVaHNPZGxTaXMrV2tXRmhhRFprbWQyUkN4bGJETXdLWWhnVTlJa2tHZUpoQUJ3UzdXb1JZWDR2SEdpVGFrNzJhV25ENFl2TURBPT0K', size: 87700073, sha256: '91a05f4603373ad16910bdaa601d55d9f7b92fa63a8c7f6c7952dcfd46513cec' },
+    'windows-x86_64': { url: 'https://www.aizhs.top/dl/update?file=ihui-1.40.9-windows-x86_64.zip', signature: 'dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcElmTENCcTc1ank5Z3I2b2oraUo0Q1B2NC9tZzNMK0o1cm9EM2lKL3phL0wzNzhuSGRkdFZ4bHJTU29QMGlkT0RYR0hjN0JvUFZ4NVRMZkhSQUgwM3c0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NDQ1MTk0CWZpbGU6aWh1aS0xLjQwLjktd2luZG93cy14ODZfNjQuemlwCnUzME1vTmpaMWQ1OEtsSEx0azN5dDI1SkN6TXp6dDV2N1hZbnNKMmhYbGoydjRKbzR1anhqVXIvYk94WFZDbEtPU0U5UktXMFBLVW9pa3F1M1Y4NENBPT0K', size: 84949798, sha256: '892a9f2c8a99999fb7f4f2532462fffdae8d75a3ee674b3fd5c1bb0770bdde89' },
+    'darwin-x86_64': { url: 'https://www.aizhs.top/downloads/desktop/ihui-1.40.9-macos-universal.app.tar.gz', signature: 'dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcE9vY3NZUFE2b2VVcTcvaXlDZVpYVy81V2pWVGZYMlcya0hIMS9lMEc3RURmNHJuTVc5L3J2aWZnSU45WURHb3VqbDhhVkFFWHpDeFdhbGFRV0g4dUFnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NDQ0MzgxCWZpbGU6aWh1aS0xLjQwLjktbWFjb3MtdW5pdmVyc2FsLmFwcC50YXIuZ3oKVjFDbjhyNmphNGtrMXNmMVFPRUNPa2VmOUF3bnBHOXE3b2t6QmZDZW8rYnRLa0VFRjVDOE9GV3JXTU1xb09QdE5zdmhieFFQbnB1Zk1PT1dnZTdUQWc9PQo=', size: 105061344, sha256: '80762fcf6b60fb696ebf8b5674420fa5113471d6024291201e42857e3c0974eb' },
+    'darwin-aarch64': { url: 'https://www.aizhs.top/downloads/desktop/ihui-1.40.9-macos-universal.app.tar.gz', signature: 'dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcE9vY3NZUFE2b2VVcTcvaXlDZVpYVy81V2pWVGZYMlcya0hIMS9lMEc3RURmNHJuTVc5L3J2aWZnSU45WURHb3VqbDhhVkFFWHpDeFdhbGFRV0g4dUFnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NDQ0MzgxCWZpbGU6aWh1aS0xLjQwLjktbWFjb3MtdW5pdmVyc2FsLmFwcC50YXIuZ3oKVjFDbjhyNmphNGtrMXNmMVFPRUNPa2VmOUF3bnBHOXE3b2t6QmZDZW8rYnRLa0VFRjVDOE9GV3JXTU1xb09QdE5zdmhieFFQbnB1Zk1PT1dnZTdUQWc9PQo=', size: 105061344, sha256: '80762fcf6b60fb696ebf8b5674420fa5113471d6024291201e42857e3c0974eb' },
   },
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -427,6 +427,7 @@ const DESKTOP_MIRRORED_ASSETS = new Set([
   'AI_0.1.84_amd64.AppImage',
   'AI_0.1.84_amd64.deb',
   'ihui-1.40.8-macos-universal.dmg',
+  'ihui-1.40.9-macos-universal.dmg',
 ])
 
 /** Windows 自更新 zip 的统一出口:与 v2 更新 feed 同一个 `/dl/update` 路由(国内同域可达)。 */

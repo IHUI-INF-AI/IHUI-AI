@@ -52,12 +52,21 @@ describe('buildDesktopFeedPayload — 现状快照(四平台 updaterPlatforms)',
     expect(payload.pub_date).toBe(new Date(`${DESKTOP_FEED.releaseDate}T00:00:00Z`).toISOString())
   })
 
-  it('平台诚实收窄到 windows-x86_64(换新公钥后 mac/linux 旧签名全部验不过)', () => {
-    expect(Object.keys(payload.platforms)).toEqual(['windows-x86_64'])
+  it('Windows 与 macOS 更新包均有签名，拒绝 DMG 充当更新产物', () => {
+    expect(Object.keys(payload.platforms)).toEqual([
+      'windows-x86_64',
+      'darwin-x86_64',
+      'darwin-aarch64',
+    ])
     const entry = payload.platforms['windows-x86_64']
     expect(['www.aizhs.top', 'github.com', 'gitee.com']).toContain(new URL(entry.url).hostname)
     expect(entry.signature.length).toBeGreaterThan(0)
     expect(entry.url).not.toMatch(/\.(dmg|app\.tar\.gz)$/)
+    for (const key of ['darwin-x86_64', 'darwin-aarch64']) {
+      const mac = payload.platforms[key]
+      expect(mac.signature.length).toBeGreaterThan(0)
+      expect(mac.url).toMatch(/\.app\.tar\.gz$/)
+    }
   })
 })
 

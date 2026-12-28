@@ -1054,6 +1054,23 @@ async fn launch_verified_installer(
     if is_stale_update_check(check_id) {
         return Err(format!("更新 #{check_id} 下载完成时已被新检查取代"));
     }
+    // macOS 更新包是 `.app.tar.gz`（由 tauri-bundler 生成并签名），不是 Windows 的 setup.exe。
+    // tauri-plugin-updater 的 `Update::install` 已在 macOS 上实现「解包 → 备份旧 .app →
+    // 替换 /Applications/<app>.app → 清理」，直接交给插件，随后自行重启进入新版本。
+    #[cfg(target_os = "macos")]
+    {
+        // G-699:与插件 on_before_exit 同款退出准备 —— 替换可执行文件前先落窗口状态。
+        let _ = crate::save_window_state(Some("main".to_string()), app.clone());
+        let _ = crate::save_window_state(Some("admin".to_string()), app.clone());
+        update
+            .install(&bytes)
+            .map_err(|e| format!("安装 macOS 更新包失败: {e}"))?;
+        write_pending_update(app, &ver, "app-bundle");
+        log::info!("[auto-refresh] macOS 更新包已校验并替换应用 → 重启进入 {ver}");
+        app.restart();
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
     // G-699:与插件 on_before_exit 同款退出准备 —— 安装器覆盖可执行文件前先落窗口状态。
     let _ = crate::save_window_state(Some("main".to_string()), app.clone());
     let _ = crate::save_window_state(Some("admin".to_string()), app.clone());
@@ -1065,7 +1082,7 @@ async fn launch_verified_installer(
     // (spawn 成功后本进程立刻 exit(0))。真结果核对放在下次启动(见
     // `reconcile_pending_update`),否则"安装器静默失败"与"从没进入过安装"在日志上
     // 仍然无法区分 —— 这一型坑本轮已经返工过两次。
-    write_pending_update(app, &ver, &installer);
+    write_pending_update(app, &ver, &installer.display().to_string());
     // `/S` 静默 + `/R` 装完重启应用 + `/UPDATE` 覆盖升级(与人工实测可用的参数一致)。
     let mut cmd = std::process::Command::new(&installer);
     cmd.args(["/S", "/R", "/UPDATE"]);
@@ -1084,13 +1101,14 @@ async fn launch_verified_installer(
         installer.display()
     );
     std::process::exit(0);
+    }
 }
 
 /// 自更新"待生效版本"账本文件名(位于 `app_local_data_dir()` 下)。
 const PENDING_UPDATE_FILE: &str = "pending-update.json";
 
 /// 写回执(best-effort):写不进去只损失可解释性,绝不能因此阻断安装。
-fn write_pending_update(app: &tauri::AppHandle, target: &str, installer: &std::path::Path) {
+fn write_pending_update(app: &tauri::AppHandle, target: &str, installer: &str) {
     let Some(dir) = app.path().app_local_data_dir().ok() else {
         log::warn!("[auto-refresh] 取不到数据目录 → 跳过更新回执");
         return;
@@ -1105,7 +1123,7 @@ fn write_pending_update(app: &tauri::AppHandle, target: &str, installer: &std::p
         .unwrap_or(0);
     let payload = serde_json::json!({
         "target": target,
-        "installer": installer.display().to_string(),
+        "installer": installer,
         "launched_at": launched_at,
     });
     match serde_json::to_string_pretty(&payload) {
@@ -1284,6 +1302,13 @@ async fn refresh_baseline(
 /// (页面落 chrome-error 后 IPC 全拒,按钮全部静默失灵——见本文件探活成功分支的
 /// webview 落点自愈)。本函数让探活与 webview 同路:env 代理优先(reqwest 默认),
 /// env 缺席时叠读系统代理。
+/// 非 Windows(macOS/Linux)没有 WinINET 系统代理表,显式返回 None。
+/// (读系统代理仅 Windows 语义;缺这个桩会让全平台编译在调用点失败)
+#[cfg(not(windows))]
+pub(crate) fn system_proxy_url() -> Option<String> {
+    None
+}
+
 #[cfg(windows)]
 pub(crate) fn system_proxy_url() -> Option<String> {
     use winreg::enums::HKEY_CURRENT_USER;
