@@ -429,6 +429,45 @@ export async function invokeCanvasSiteCapability(
   }
 }
 
+/** 从结构化工具回执里提取一条人类可读的单行摘要；提取不到返回 null 交给外层兜底 */
+function capabilityPreviewOfRecord(
+  record: Record<string, unknown>,
+  maxChars: number,
+  depth = 0,
+): string | null {
+  const flatten = (text: string): string => {
+    const flat = text.replace(/\s+/g, ' ').trim()
+    return flat.length > maxChars ? `${flat.slice(0, maxChars)}…` : flat
+  }
+  for (const key of ['summary', 'message', 'text', 'content', 'answer'] as const) {
+    const value = record[key]
+    if (typeof value === 'string' && value.trim()) return flatten(value)
+  }
+  const valid = record.valid
+  const invalid = record.invalid
+  if (Array.isArray(valid) && Array.isArray(invalid)) {
+    return `有效 ${valid.length} · 掉线 ${invalid.length}`
+  }
+  if (typeof record.count === 'number') return `${record.count} 条`
+  for (const key of ['items', 'titles', 'cards', 'results', 'details'] as const) {
+    const value = record[key]
+    if (Array.isArray(value)) return `${value.length} 条`
+  }
+  if (Array.isArray(record.platforms)) return `${record.platforms.length} 个平台`
+  if (typeof record.checked === 'number') return `已检查 ${record.checked} 项`
+  if (typeof record.hint === 'string' && record.hint.trim()) return flatten(record.hint)
+  if (depth < 2) {
+    for (const key of ['data', 'result', 'output'] as const) {
+      const nested = record[key]
+      if (Array.isArray(nested)) return `${nested.length} 条`
+      if (!isPlainRecord(nested)) continue
+      const preview = capabilityPreviewOfRecord(nested, maxChars, depth + 1)
+      if (preview) return preview
+    }
+  }
+  return null
+}
+
 /** 工具返回结果的单行摘要(卡片摘要与 AI 回执共用,限制长度避免撑爆节点标题区) */
 export function canvasSiteCapabilityExecutionPreviewOf(
   execution: CanvasSiteCapabilityExecution,
@@ -441,15 +480,12 @@ export function canvasSiteCapabilityExecutionPreviewOf(
     return flat.length > maxChars ? `${flat.slice(0, maxChars)}…` : flat
   }
   if (isPlainRecord(data)) {
-    for (const key of ['summary', 'message', 'text', 'content', 'answer'] as const) {
-      const value = data[key]
-      if (typeof value === 'string' && value.trim()) return flatten(value)
-    }
-    if (typeof data.count === 'number') return `${data.count} 条`
-    if (Array.isArray(data.items)) return `${data.items.length} 条`
-    if (Array.isArray(data.platforms)) return `${data.platforms.length} 个平台`
+    const preview = capabilityPreviewOfRecord(data, maxChars)
+    if (preview) return preview
+    const payload =
+      isPlainRecord(data.data) && ('tool' in data || 'ok' in data) ? data.data : data
     try {
-      return flatten(JSON.stringify(data))
+      return flatten(JSON.stringify(payload))
     } catch {
       return '调用成功'
     }

@@ -203,6 +203,91 @@ describe('VoiceStreamSpeaker WebAudio 无缝排程', () => {
       first?.emitEnded()
       second?.emitEnded()
     })
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 120))
+    })
+    expect(FakeAudioContext.instances[0]?.closed).toBe(true)
+    unmount()
+  })
+
+  it('段间网络慢导致上一段先播完:不提前关上下文,下一段仍按时间轴无缝续排', async () => {
+    const createUrl = vi.spyOn(URL, 'createObjectURL')
+    const encoder = new TextEncoder()
+    const firstFrame = encoder.encode(
+      JSON.stringify({
+        type: 'segment',
+        index: 0,
+        total: 2,
+        text: '第一段内容。',
+        contentType: 'audio/wav',
+        audioBase64: 'YXVkaW8tYnl0ZXM=',
+      }) + '\n',
+    )
+    const secondFrame = encoder.encode(
+      [
+        JSON.stringify({
+          type: 'segment',
+          index: 1,
+          total: 2,
+          text: '第二段内容。',
+          contentType: 'audio/wav',
+          audioBase64: 'YXVkaW8tYnl0ZXM=',
+        }),
+        JSON.stringify({ type: 'done', segments: 2 }),
+      ].join('\n') + '\n',
+    )
+    let releaseSecond: () => void = () => {}
+    const secondGate = new Promise<void>((resolve) => {
+      releaseSecond = resolve
+    })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        let step = 0
+        return {
+          ok: true,
+          status: 200,
+          body: {
+            getReader: () => ({
+              read: async (): Promise<{ done: boolean; value?: Uint8Array }> => {
+                if (step === 0) {
+                  step = 1
+                  return { done: false, value: firstFrame }
+                }
+                if (step === 1) {
+                  await secondGate
+                  step = 2
+                  return { done: false, value: secondFrame }
+                }
+                return { done: true }
+              },
+            }),
+          },
+        }
+      }),
+    )
+    const { unmount } = triggerSpeak()
+    await flush()
+    expect(FakeSource.instances).toHaveLength(1)
+    act(() => {
+      FakeSource.instances[0]?.emitEnded()
+    })
+    // 旧实现在这里会因为已排程源清空而立刻 closeWebAudio,后面整轮只能退回串行 HTMLAudio。
+    expect(FakeAudioContext.instances[0]?.closed).toBe(false)
+    expect(createUrl).not.toHaveBeenCalled()
+    releaseSecond()
+    await flush()
+    expect(FakeAudioContext.instances).toHaveLength(1)
+    expect(FakeSource.instances).toHaveLength(2)
+    expect(FakeSource.instances[1]?.startedAt).toBeCloseTo(10.02 + 1.0, 5)
+    expect(FakeAudioContext.instances[0]?.closed).toBe(false)
+    expect(createUrl).not.toHaveBeenCalled()
+    act(() => {
+      FakeSource.instances[1]?.emitEnded()
+    })
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 120))
+    })
     expect(FakeAudioContext.instances[0]?.closed).toBe(true)
     unmount()
   })

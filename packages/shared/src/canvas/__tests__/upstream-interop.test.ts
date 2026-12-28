@@ -1279,7 +1279,7 @@ describe('全站能力节点(site:capability)接入画布', () => {
     })
   })
 
-  it('AI apply 可直接用 capability=site:<id> 落节点并运行;仅界面能力如实标注状态', () => {
+  it('AI apply 可直接用 capability=site:<id> 落节点并运行;缺参能力如实标注就绪度', () => {
     const document = createEmptyCanvasDocument('全站能力落节点')
     const added = applyCanvasAiOperations(document, [
       { op: 'add_node', capability: 'site:content.rewrite', x: 0, y: 0 },
@@ -1298,24 +1298,34 @@ describe('全站能力节点(site:capability)接入画布', () => {
       { op: 'run_node', nodeId: added.document.nodes[1]!.id },
     ])
     expect(rewriteRun.results[0]).toMatchObject({ ok: true })
-    expect(String(rewriteRun.results[0]!.summary)).toContain('仅界面可用')
+    expect(String(rewriteRun.results[0]!.summary)).toContain('缺少必填参数：source、platform')
     const storedRewrite = rewriteRun.document.nodes[0]!
     expect(storedRewrite.data.runOutput).toMatchObject({
       siteCapability: {
         id: 'content.rewrite',
-        status: 'ui-only',
-        statusLabel: '仅界面可用',
-        agentTool: null,
+        status: 'agent-ready',
+        statusLabel: 'Agent 可调用',
+        agentTool: 'rewrite_content',
+        invocation: {
+          callable: false,
+          state: 'missing-args',
+          missingRequiredFields: ['source', 'platform'],
+        },
       },
     })
     const storedExport = rewriteRun.document.nodes[1]!
     expect(storedExport.data.runOutput).toMatchObject({
       siteCapability: {
         id: 'knowledge.export',
-        status: 'planned',
-        statusLabel: '规划中',
-        agentTool: null,
-        uiHref: null,
+        status: 'agent-ready',
+        statusLabel: 'Agent 可调用',
+        agentTool: 'export_knowledge',
+        uiHref: '/knowledge-base',
+        invocation: {
+          callable: false,
+          state: 'missing-args',
+          missingRequiredFields: ['format'],
+        },
       },
     })
   })
@@ -1394,6 +1404,35 @@ describe('全站能力节点(site:capability)接入画布', () => {
       { ok: true, summary: '平台能力验收完成' },
     )
     expect(canvasSiteCapabilityExecutionPreviewOf(withSummary)).toBe('平台能力验收完成')
+    const wrappedHealth = canvasSiteCapabilityExecutionFromToolResult(
+      'check_account_health',
+      {},
+      {
+        tool: 'check_account_health',
+        ok: true,
+        data: {
+          tool: 'check_account_health',
+          ok: true,
+          checked: 2,
+          valid: [101],
+          invalid: [202],
+          hint: '发现掉线账号时，到账号池重新扫码',
+        },
+      },
+    )
+    expect(canvasSiteCapabilityExecutionPreviewOf(wrappedHealth)).toBe('有效 1 · 掉线 1')
+    const wrappedTitles = canvasSiteCapabilityExecutionFromToolResult(
+      'generate_titles',
+      {},
+      { tool: 'generate_titles', ok: true, data: ['标题一', '标题二'] },
+    )
+    expect(canvasSiteCapabilityExecutionPreviewOf(wrappedTitles)).toBe('2 条')
+    const wrappedRaw = canvasSiteCapabilityExecutionFromToolResult(
+      'get_publish_task',
+      {},
+      { tool: 'get_publish_task', ok: true, data: { custom: '字段' } },
+    )
+    expect(canvasSiteCapabilityExecutionPreviewOf(wrappedRaw)).toBe('{"custom":"字段"}')
 
     const failed = canvasSiteCapabilityExecutionFromToolResult(
       'get_publish_acceptance',
