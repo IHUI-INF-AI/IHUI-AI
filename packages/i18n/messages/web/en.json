@@ -20623,7 +20623,11 @@
   "attachments": {
     "placeholder": "Click or drag to upload attachments",
     "remove": "Remove",
-    "uploading": "Uploading..."
+    "uploading": "Uploading...",
+    "uploadPaused": "Paused. Click Resume to continue.",
+    "uploadPause": "Pause",
+    "uploadResume": "Resume",
+    "uploadCancel": "Cancel upload"
   },
   "auth": {
     "account": "Account",

@@ -2484,6 +2484,8 @@ async def run(
     def sweep_stale_uploads() -> None:
         now = time.time()
         for stale_id, item in list(uploads.items()):
+            if item.get("paused"):
+                continue
             if now - float(item.get("updated", now)) > upload_idle_seconds:
                 drop_upload(stale_id)
                 print(f"[host] 上传超时未完成，已清理临时文件 {os.path.basename(str(item.get('path') or ''))}", flush=True)
@@ -2648,6 +2650,7 @@ async def run(
                         "expected": size,
                         "hasher": hashlib.sha256(),
                         "updated": time.time(),
+                        "paused": False,
                     }
                     print(f"[host] 接收文件 {os.path.basename(target)}", flush=True)
                 except Exception as exc:  # noqa: BLE001
@@ -2658,6 +2661,7 @@ async def run(
                 item = uploads.get(file_id)
                 if item:
                     item["updated"] = time.time()
+                    item["paused"] = False
                     try:
                         data = base64.b64decode(str(event.get("data") or ""), validate=True)
                     except Exception:  # noqa: BLE001
@@ -2685,6 +2689,11 @@ async def run(
                     item["fh"].write(data)
                     item["hasher"].update(data)
                     item["bytes"] += len(data)
+            elif kind == "file_pause":
+                item = uploads.get(str(event.get("id") or ""))
+                if item:
+                    item["paused"] = bool(event.get("paused", True))
+                    item["updated"] = time.time()
             elif kind == "file_cancel":
                 drop_upload(str(event.get("id") or ""))
             elif kind == "file_end":

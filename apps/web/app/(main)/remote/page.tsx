@@ -795,8 +795,19 @@ export default function RemotePage() {
   // 手柄映射：左摇杆控光标，A/B/X 对应左/右/中键，LB/RB 滚轮，Start 退格，十字键方向键
   useRemoteGamepad({ padOn, sendInput, tr, setPadInfo })
 
-  const { toggleAudio, toggleClipboard, runTerm, pushClipboard, uploadFile, downloadFile } =
-    useRemoteActions({
+  const {
+    toggleAudio,
+    toggleClipboard,
+    runTerm,
+    pushClipboard,
+    uploadFile,
+    downloadFile,
+    uploading,
+    uploadPaused,
+    pauseUpload,
+    resumeUpload,
+    cancelUpload,
+  } = useRemoteActions({
       audioOn,
       clipboardOn,
       termInput,
@@ -1213,6 +1224,11 @@ export default function RemotePage() {
           latency={latency}
           quality={quality}
           transfer={transfer}
+          uploading={uploading}
+          uploadPaused={uploadPaused}
+          onPauseUpload={pauseUpload}
+          onResumeUpload={resumeUpload}
+          onCancelUpload={cancelUpload}
           tr={tr}
         />
       )}

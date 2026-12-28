@@ -20623,7 +20623,11 @@
   "attachments": {
     "placeholder": "點擊或拖拽上傳附件",
     "remove": "刪除",
-    "uploading": "上傳中..."
+    "uploading": "上傳中...",
+    "uploadPaused": "已暫停，點繼續接著傳",
+    "uploadPause": "暫停",
+    "uploadResume": "繼續",
+    "uploadCancel": "取消上傳"
   },
   "auth": {
     "account": "賬號",

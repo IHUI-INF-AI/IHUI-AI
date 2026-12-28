@@ -65,6 +65,12 @@ export function useRemoteActions(ctx: RemoteActionsContext) {
     tr,
   } = ctx
 
+  const [uploading, setUploading] = React.useState(false)
+  const [uploadPaused, setUploadPaused] = React.useState(false)
+  const uploadControlRef = React.useRef<{ id: string; paused: boolean; cancelled: boolean } | null>(
+    null,
+  )
+
   const toggleAudio = React.useCallback(() => {
     const next = !audioOn
     setAudioOn(next)
@@ -133,21 +139,29 @@ export function useRemoteActions(ctx: RemoteActionsContext) {
       }
       const safeName = sanitizeRemoteFileName(file.name)
       const id = window.crypto?.randomUUID?.() ?? String(Date.now())
+      const control = { id, paused: false, cancelled: false }
+      uploadControlRef.current = control
+      setUploading(true)
+      setUploadPaused(false)
       setTransfer({ name: safeName, pct: 0, note: tr('uploading') })
       sendJson({ type: 'file_begin', id, name: safeName, size: file.size })
       // 逐片从磁盘切片读取，不再把最高 200MB 的整文件一次性读进内存导致标签页卡顿/OOM。
       const chunk = REMOTE_FILE_CHUNK_BYTES
       const hasher = createSha256()
+      let pct = 0
       try {
         for (let off = 0; off < file.size; off += chunk) {
+          while (control.paused && !control.cancelled) {
+            await new Promise((resolve) => window.setTimeout(resolve, 100))
+          }
+          if (control.cancelled) throw new Error('cancelled')
           const part = new Uint8Array(await file.slice(off, off + chunk).arrayBuffer())
           hasher.update(part)
           sendJson({ type: 'file_chunk', id, data: bytesToBase64(part) })
-          setTransfer({
-            name: safeName,
-            pct: Math.min(99, Math.round(((off + part.length) / file.size) * 100)),
-            note: tr('uploading'),
-          })
+          pct = Math.min(99, Math.round(((off + part.length) / file.size) * 100))
+          if (!control.paused) {
+            setTransfer({ name: safeName, pct, note: tr('uploading') })
+          }
           // WebSocket 发送缓冲背压：弱网时等底层发出去再继续切下一片，避免标签页内存爆涨。
           const ws = wsRef.current
           const deadline = Date.now() + 30000
@@ -168,15 +182,49 @@ export function useRemoteActions(ctx: RemoteActionsContext) {
           // 让出主线程，否则连续 base64 会让画面卡住
           await new Promise((resolve) => window.setTimeout(resolve, 8))
         }
+        if (control.cancelled) throw new Error('cancelled')
         sendJson({ type: 'file_end', id, sha256: hasher.digestHex() })
-      } catch {
+      } catch (err) {
+        const cancelled = err instanceof Error && err.message === 'cancelled'
         sendJson({ type: 'file_cancel', id })
         setTransfer(null)
-        setMessage(tr('fileTransferFailed'))
+        if (!cancelled) setMessage(tr('fileTransferFailed'))
+      } finally {
+        if (uploadControlRef.current === control) uploadControlRef.current = null
+        setUploading(false)
+        setUploadPaused(false)
       }
     },
     [sendJson, wsRef, setTransfer, setMessage, tr],
   )
+
+  const pauseUpload = React.useCallback(() => {
+    const control = uploadControlRef.current
+    if (!control || control.cancelled) return
+    control.paused = true
+    setUploadPaused(true)
+    sendJson({ type: 'file_pause', id: control.id, paused: true })
+    setTransfer((prev) => (prev ? { ...prev, note: tr('uploadPaused') } : prev))
+  }, [sendJson, setTransfer, tr])
+
+  const resumeUpload = React.useCallback(() => {
+    const control = uploadControlRef.current
+    if (!control || control.cancelled) return
+    control.paused = false
+    setUploadPaused(false)
+    sendJson({ type: 'file_pause', id: control.id, paused: false })
+    setTransfer((prev) => (prev ? { ...prev, note: tr('uploading') } : prev))
+  }, [sendJson, setTransfer, tr])
+
+  const cancelUpload = React.useCallback(() => {
+    const control = uploadControlRef.current
+    if (!control) return
+    control.cancelled = true
+    control.paused = false
+    setUploadPaused(false)
+    sendJson({ type: 'file_cancel', id: control.id })
+    setTransfer(null)
+  }, [sendJson, setTransfer])
 
   const downloadFile = React.useCallback(async () => {
     const path = downloadPath.trim()
@@ -220,5 +268,17 @@ export function useRemoteActions(ctx: RemoteActionsContext) {
   //   长按 = 按住左键不放（拖拽文件/框选），抬手才松开
   //   三指轻点 = 唤起/收起软键盘
 
-  return { toggleAudio, toggleClipboard, runTerm, pushClipboard, uploadFile, downloadFile }
+  return {
+    toggleAudio,
+    toggleClipboard,
+    runTerm,
+    pushClipboard,
+    uploadFile,
+    downloadFile,
+    uploading,
+    uploadPaused,
+    pauseUpload,
+    resumeUpload,
+    cancelUpload,
+  }
 }

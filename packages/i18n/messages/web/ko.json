@@ -20623,7 +20623,11 @@
   "attachments": {
     "placeholder": "클릭 또는 드래그하여 첨부파일 업로드",
     "remove": "삭제",
-    "uploading": "업로드 중..."
+    "uploading": "업로드 중...",
+    "uploadPaused": "일시 중지됨. 계속하려면 재개를 누르세요",
+    "uploadPause": "일시 중지",
+    "uploadResume": "재개",
+    "uploadCancel": "업로드 취소"
   },
   "auth": {
     "account": "계정",
