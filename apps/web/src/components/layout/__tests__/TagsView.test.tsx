@@ -67,6 +67,7 @@ vi.mock('next/navigation', () => ({
 // Mock Dropdown:仅渲染 trigger,避免 Radix 依赖
 vi.mock('@/components/feedback', () => ({
   Dropdown: ({ trigger }: { trigger: React.ReactNode }) => <>{trigger}</>,
+  Tooltip: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }))
 
 // 2026-12-06 全量面修复:SearchBar 经 search-input-rn 拉入 RN 源码(Flow 语法),
@@ -232,6 +233,7 @@ vi.mock('@/lib/path-labels', () => ({
 
 import { TagsView, TagsViewChevronButton } from '../TagsView'
 import { useTagsViewStore } from '@/stores/tags-view'
+import { useWorkPanelStore } from '@/stores/work-panel'
 
 /**
  * TagsView 视觉守门单元测试。
@@ -258,6 +260,7 @@ describe('TagsView 视觉守门', () => {
       recentClosed: [],
     })
     window.sessionStorage.clear()
+    useWorkPanelStore.setState({ open: false, tabs: [], activeTabId: null })
     // 重置 mock locale 为 zh-CN(防止上一条用例切换到 en 后影响下一条)
     __setMockLocale('zh-CN')
     mockPush.mockClear()
@@ -1094,6 +1097,33 @@ describe('TagsView 视觉守门', () => {
     })
     expect(useTagsViewStore.getState().tags.map((t) => t.path)).toEqual(['/', '/a'])
     expect(useTagsViewStore.getState().activePath).toBe('/a')
+  })
+
+  it('浏览器页签激活时重新打开最近关闭页面，会收起停靠浏览器并把新页面显出来', () => {
+    act(() => {
+      useTagsViewStore.getState().addTag({ path: '/' })
+      useTagsViewStore.getState().addTag({ path: '/a' })
+      useTagsViewStore.getState().removeTag('/a')
+      useWorkPanelStore.getState().openDockedTab('https://example.com')
+    })
+    expect(useWorkPanelStore.getState().open, '前置：停靠浏览器面板已展开').toBe(true)
+    render(<TagsView />)
+    act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'ˇ',
+          code: 'KeyT',
+          altKey: true,
+          shiftKey: true,
+          bubbles: true,
+          cancelable: true,
+        }),
+      )
+    })
+    expect(useTagsViewStore.getState().tags.map((t) => t.path)).toEqual(['/', '/a'])
+    expect(useTagsViewStore.getState().activePath).toBe('/a')
+    expect(mockPush, '应导航回重新打开的页面').toHaveBeenCalledWith('/a')
+    expect(useWorkPanelStore.getState().open, '浏览器面板不能继续盖住重新打开的页面').toBe(false)
   })
 
   it('更多操作按钮在窄视口也显示（不再被 max-[639px]:hidden 隐藏）', () => {

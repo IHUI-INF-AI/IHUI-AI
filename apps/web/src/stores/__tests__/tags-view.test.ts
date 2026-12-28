@@ -268,6 +268,44 @@ describe('标签别名归并与会话持久化', () => {
     expect(written?.tags.map((t) => t.path)).toEqual(['/following?tab=followers', '/status'])
   })
 
+  it('hydrate 把旧会话里散落在普通区中的固定标签收回最左固定区，组内相对顺序保持不变', () => {
+    const backing = new Map<string, string>()
+    const storage = {
+      getItem: (key: string) => backing.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        backing.set(key, value)
+      },
+    }
+    backing.set(
+      TAGS_VIEW_STORAGE_KEY,
+      JSON.stringify({
+        v: 1,
+        tags: [
+          { path: '/a' },
+          { path: '/pin-1' },
+          { path: '/b' },
+          { path: '/pin-2' },
+          { path: '/c' },
+        ],
+        pinnedPaths: ['/pin-2', '/pin-1'],
+        recentClosed: [],
+      }),
+    )
+    useTagsViewStore.setState({
+      tags: [],
+      activePath: null,
+      dirtyPaths: new Set(),
+      pinnedPaths: new Set(),
+      recentClosed: [],
+    })
+    hydrateTagsViewStore(storage)
+    const restored = useTagsViewStore.getState()
+    expect(restored.tags.map((t) => t.path)).toEqual(['/pin-1', '/pin-2', '/a', '/b', '/c'])
+    expect(restored.pinnedPaths.has('/pin-1')).toBe(true)
+    expect(restored.pinnedPaths.has('/pin-2')).toBe(true)
+    expect(restored.pinnedPaths.has('/a')).toBe(false)
+  })
+
   it('hydrate 把旧版详情页标签（path 无查询、query 存 id）迁移成实例 key，并同步固定态与最近关闭', () => {
     const backing = new Map<string, string>()
     const storage = {

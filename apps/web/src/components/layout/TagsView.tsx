@@ -58,6 +58,8 @@ function deriveTitle(pathname: string): string {
 }
 
 const TAG_CLOSE_BUTTON_SIZE = ICON_BUTTON_SIZES['3xs']
+/** 顶栏「重新打开最近关闭的页面」事件：由 TagsView 统一执行，确保同时收起挡在前面的浏览器面板。 */
+const TAGS_REOPEN_EVENT = 'ihui:tags-request-reopen-closed'
 
 function buildQuery(search: URLSearchParams | null): Record<string, string> | undefined {
   if (!search) return undefined
@@ -231,6 +233,10 @@ export const TagsViewChevronButton = React.memo(function TagsViewChevronButton()
             icon: RotateCcw,
             trailing: <span className="text-label text-muted-foreground">Alt+Shift+T</span>,
             onSelect: () => {
+              if (typeof window !== 'undefined') {
+                window.dispatchEvent(new Event(TAGS_REOPEN_EVENT))
+                return
+              }
               const reopened = reopenLastClosed()
               if (reopened) navigate(buildHref(reopened))
             },
@@ -544,6 +550,19 @@ export function TagsView() {
     [addTag, navigate, pathname, searchParams],
   )
 
+  // 重新打开最近关闭的页面：恢复标签后必须回到该页面本身。
+  // 浏览器页签激活时停靠面板会盖住工作区，若不先收起面板并打「用户主动收起」标记，
+  // 页面虽已切换但用户看到的仍是浏览器，且 15 秒对账/自动展开可能再次弹回面板。
+  const reopenClosedTag = React.useCallback(() => {
+    const reopened = useTagsViewStore.getState().reopenLastClosed()
+    if (!reopened) return
+    if (panelOpen && hasBrowserTab) {
+      suppressAutoOpenRef.current = true
+      closePanel()
+    }
+    navigate(buildHref(reopened))
+  }, [panelOpen, hasBrowserTab, closePanel, navigate])
+
   // 标签一多横向溢出时,新打开/切换到的当前标签必须自动滚入可视区;
   // 旧实现只支持手动滚轮横滑,页签滚到右侧后新增标签被裁在视口外,看起来像“标签缺失”。
   const tagStripRef = React.useRef<HTMLDivElement | null>(null)
@@ -620,8 +639,7 @@ export function TagsView() {
       const isW = key === 'w' || e.code === 'KeyW'
       if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && isT) {
         e.preventDefault()
-        const reopened = useTagsViewStore.getState().reopenLastClosed()
-        if (reopened) navigate(buildHref(reopened))
+        reopenClosedTag()
         return
       }
       if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
@@ -646,7 +664,13 @@ export function TagsView() {
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [navigate, browserActive, goAfterClose])
+  }, [browserActive, goAfterClose, reopenClosedTag])
+
+  // 顶栏「更多操作 → 重新打开最近关闭的页面」与 Alt+Shift+T 共用同一套恢复+显景逻辑。
+  React.useEffect(() => {
+    window.addEventListener(TAGS_REOPEN_EVENT, reopenClosedTag)
+    return () => window.removeEventListener(TAGS_REOPEN_EVENT, reopenClosedTag)
+  }, [reopenClosedTag])
 
   // 关闭全部入口：有未保存的普通标签时先确认，确认后再统一关闭并跳到剩余标签。
   React.useEffect(() => {

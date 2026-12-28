@@ -314,9 +314,19 @@ export function hydrateTagsViewStore(
     recentByPath.delete(tag.path)
     recentByPath.set(tag.path, tag)
   }
+  // 固定区必须始终是最左侧连续分区；旧版本的会话快照可能把固定标签留在普通区中间，
+  // 恢复时在不打乱组内相对顺序的前提下重排，后续拖拽/取消固定/整行关闭才有一致边界。
+  const pinnedSet = new Set(pinnedPaths)
+  const orderedTags =
+    pinnedPaths.length > 0
+      ? [
+          ...tags.filter((tag) => pinnedSet.has(tag.path)),
+          ...tags.filter((tag) => !pinnedSet.has(tag.path)),
+        ]
+      : tags
   useTagsViewStore.setState({
-    tags,
-    pinnedPaths: new Set(pinnedPaths),
+    tags: orderedTags,
+    pinnedPaths: pinnedSet,
     recentClosed: Array.from(recentByPath.values()).slice(-MAX_PERSISTED_RECENT),
     activePath: null,
     dirtyPaths: new Set<string>(),
