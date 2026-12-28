@@ -67,6 +67,63 @@ describe('office-blank', () => {
     expect(file.buffer.length).toBeGreaterThan(10_000)
   })
 
+  it('生成周报模板 DOCX：包含标题与本周完成/下周计划/风险章节', async () => {
+    const file = await buildBlankOfficeFile('docx', 'weekly-report')
+    const entries = readStoredEntries(file.buffer)
+    const xml = entries.get('word/document.xml') ?? ''
+    expect(xml).toContain('工作周报')
+    expect(xml).toContain('本周完成')
+    expect(xml).toContain('下周计划')
+    expect(xml).toContain('风险与需要支持')
+  })
+
+  it('生成预算表模板 XLSX：带表头、差额公式与冻结首行', async () => {
+    const file = await buildBlankOfficeFile('xlsx', 'budget')
+    const workbook = new ExcelJS.Workbook()
+    await workbook.xlsx.load(
+      file.buffer.buffer.slice(
+        file.buffer.byteOffset,
+        file.buffer.byteOffset + file.buffer.byteLength,
+      ) as ArrayBuffer,
+    )
+    const sheet = workbook.worksheets[0]
+    expect(sheet?.name).toBe('预算表')
+    expect(sheet?.getCell('A1').value).toBe('类别')
+    expect(sheet?.getCell('E2').value).toEqual({ formula: 'D2-C2' })
+    expect(sheet?.getCell('C7').value).toEqual({ formula: 'SUM(C2:C6)' })
+    expect(sheet?.views[0]?.state).toBe('frozen')
+  })
+
+  it('生成项目进度表模板 XLSX：带状态下拉与进度百分比格式', async () => {
+    const file = await buildBlankOfficeFile('xlsx', 'project-tracker')
+    const workbook = new ExcelJS.Workbook()
+    await workbook.xlsx.load(
+      file.buffer.buffer.slice(
+        file.buffer.byteOffset,
+        file.buffer.byteOffset + file.buffer.byteLength,
+      ) as ArrayBuffer,
+    )
+    const sheet = workbook.worksheets[0]
+    expect(sheet?.name).toBe('项目进度表')
+    expect(sheet?.getCell('A1').value).toBe('任务')
+    expect(sheet?.getCell('E2').value).toBe('已完成')
+    expect(sheet?.getCell('F2').numFmt).toBe('0%')
+  })
+
+  it('生成项目路演模板 PPTX：至少四页且保留真实演示包结构', async () => {
+    const file = await buildBlankOfficeFile('pptx', 'pitch-deck')
+    const probe = file.buffer.toString('latin1')
+    expect(probe).toContain('ppt/slides/slide1.xml')
+    expect(probe).toContain('ppt/slides/slide4.xml')
+    expect(file.buffer.length).toBeGreaterThan(30_000)
+  })
+
+  it('模板与文档类型不匹配时拒绝生成', async () => {
+    await expect(buildBlankOfficeFile('docx', 'budget' as never)).rejects.toThrow(
+      /template kind mismatch/,
+    )
+  })
+
   it('规范化文件名：补扩展名、限制非法字符并避免重复扩展名', () => {
     expect(normalizeBlankFileName(undefined, 'docx')).toBe('未命名文档.docx')
     expect(normalizeBlankFileName('  销售计划  ', 'xlsx')).toBe('销售计划.xlsx')

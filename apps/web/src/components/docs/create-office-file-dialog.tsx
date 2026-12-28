@@ -18,6 +18,7 @@ import {
 import { fetchApi } from '@/lib/api'
 import { toast } from '@/components/common'
 import { createBitableDoc, serializeBitable } from '@/components/media/bitable-model'
+import { officeTemplatesForKind } from '@ihui/shared/constants/office-templates'
 
 export type CreateOfficeKind = 'docx' | 'xlsx' | 'pptx' | 'ibase'
 
@@ -65,6 +66,7 @@ export function CreateOfficeFileDialog({
 }: Props) {
   const t = useTranslations('officeCreate')
   const [kind, setKind] = React.useState<CreateOfficeKind>(defaultKind)
+  const [templateId, setTemplateId] = React.useState('blank')
   const [name, setName] = React.useState('')
   const [projectId, setProjectId] = React.useState('')
   const [creating, setCreating] = React.useState(false)
@@ -72,6 +74,7 @@ export function CreateOfficeFileDialog({
   React.useEffect(() => {
     if (!open) return
     setKind(defaultKind)
+    setTemplateId('blank')
     setName('')
     setProjectId(fixedProjectId ?? projects[0]?.id ?? '')
   }, [open, defaultKind, fixedProjectId, projects])
@@ -114,11 +117,24 @@ export function CreateOfficeFileDialog({
   ]
 
   const selected = options.find((option) => option.kind === kind) ?? options[0]!
+  const kindTemplates = kind === 'ibase' ? [] : officeTemplatesForKind(kind)
+  const activeTemplate = kindTemplates.find((item) => item.id === templateId)
   const targetProjectId = fixedProjectId ?? projectId
+
+  const selectTemplate = (nextId: string): void => {
+    const previous = kindTemplates.find((item) => item.id === templateId)
+    const next = kindTemplates.find((item) => item.id === nextId)
+    const previousName = previous ? t(previous.defaultNameKey) : ''
+    if (!name.trim() || name === previousName) {
+      setName(next ? t(next.defaultNameKey) : '')
+    }
+    setTemplateId(nextId)
+  }
 
   const submit = async (): Promise<void> => {
     if (creating || !targetProjectId) return
     const title = name.trim() || selected.placeholder
+    const template = activeTemplate?.id
     setCreating(true)
     try {
       let created: CreatedOfficeFile
@@ -142,7 +158,7 @@ export function CreateOfficeFileDialog({
           `/api/workspace/projects/${encodeURIComponent(targetProjectId)}/files/blank`,
           {
             method: 'POST',
-            body: JSON.stringify({ kind, name: title }),
+            body: JSON.stringify({ kind, name: title, ...(template ? { template } : {}) }),
           },
         )
         if (!res.success || !res.data?.file) throw new Error(res.error || 'CREATE_FAILED')
@@ -182,7 +198,10 @@ export function CreateOfficeFileDialog({
                   variant="bare"
                   aria-pressed={active}
                   data-testid={`create-office-kind-${option.kind}`}
-                  onClick={() => setKind(option.kind)}
+                  onClick={() => {
+                    setKind(option.kind)
+                    setTemplateId('blank')
+                  }}
                   className={`h-auto justify-start gap-2 whitespace-normal rounded-md border p-3 text-left font-normal transition-colors ${
                     active
                       ? 'border-primary bg-primary/5'
@@ -201,6 +220,53 @@ export function CreateOfficeFileDialog({
             })}
           </div>
 
+          {kindTemplates.length > 0 && (
+            <div className="grid gap-1.5" data-testid="create-office-template-picker">
+              <span className="text-label font-medium">{t('templateLabel')}</span>
+              <div className="grid grid-cols-2 gap-2">
+                <Button
+                  type="button"
+                  variant="bare"
+                  aria-pressed={templateId === 'blank'}
+                  data-testid="create-office-template-blank"
+                  onClick={() => selectTemplate('blank')}
+                  className={`h-auto justify-start whitespace-normal rounded-md border px-3 py-2 text-left font-normal transition-colors ${
+                    templateId === 'blank'
+                      ? 'border-primary bg-primary/5'
+                      : 'border-line-container hover:bg-muted/50'
+                  }`}
+                >
+                  <span className="block text-body font-medium">{t('templateBlank')}</span>
+                </Button>
+                {kindTemplates.map((item) => {
+                  const active = templateId === item.id
+                  return (
+                    <Button
+                      key={item.id}
+                      type="button"
+                      variant="bare"
+                      aria-pressed={active}
+                      data-testid={`create-office-template-${item.id}`}
+                      onClick={() => selectTemplate(item.id)}
+                      className={`h-auto justify-start whitespace-normal rounded-md border px-3 py-2 text-left font-normal transition-colors ${
+                        active
+                          ? 'border-primary bg-primary/5'
+                          : 'border-line-container hover:bg-muted/50'
+                      }`}
+                    >
+                      <span className="min-w-0">
+                        <span className="block text-body font-medium">{t(item.labelKey)}</span>
+                        <span className="block text-label text-muted-foreground">
+                          {t(item.descriptionKey)}
+                        </span>
+                      </span>
+                    </Button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
           <div className="grid gap-1.5">
             <label htmlFor="new-office-name" className="text-label font-medium">
               {t('nameLabel')}
@@ -210,7 +276,7 @@ export function CreateOfficeFileDialog({
               data-testid="new-bitable-name"
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder={selected.placeholder}
+              placeholder={activeTemplate ? t(activeTemplate.defaultNameKey) : selected.placeholder}
               maxLength={80}
               autoFocus
             />
