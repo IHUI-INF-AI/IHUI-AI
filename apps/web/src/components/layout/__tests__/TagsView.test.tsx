@@ -511,6 +511,12 @@ describe('TagsView 视觉守门', () => {
       '第二个文档标签应带 faq 标识',
     ).toBe(true)
     expect(texts[0], '两个同名标签的完整文本必须不同').not.toBe(texts[1])
+    expect(
+      docLinks.every((a) =>
+        (a.querySelector('span[title]')?.getAttribute('title') ?? '').includes('文档详情'),
+      ),
+      '标签标题应带完整 title 便于截断时悬停查看',
+    ).toBe(true)
   })
 
   it('同一动态路由只有一个实例时不追加路径短标识', () => {
