@@ -16,7 +16,10 @@ import { cn } from '@/lib/utils'
 import { useLayerEscape } from '@/hooks/use-layer-escape'
 import { describeMasterError } from './master-error-text'
 import { fetchChatModelCatalog } from '@/lib/models-api'
-import { buildMasterTierModelOptions } from '@ihui/shared/chat/model-picker'
+import {
+  buildMasterTierModelOptions,
+  type ModelPickerCatalogModel,
+} from '@ihui/shared/chat/model-picker'
 import { BrandIconDeferred } from '@/components/ai/brand-icon-deferred'
 import {
   MODEL_TIER_OPTIONS,
@@ -86,7 +89,9 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
       setChoicesError('')
       try {
         const catalog = await fetchChatModelCatalog(force)
-        const next = buildMasterTierModelOptions(catalog.models).map((opt) => ({
+        const next = buildMasterTierModelOptions(
+          catalog.models as unknown as ReadonlyArray<ModelPickerCatalogModel>,
+        ).map((opt) => ({
           value: opt.value,
           label: opt.label,
           vendor: opt.provider,
