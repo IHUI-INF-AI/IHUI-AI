@@ -110,6 +110,18 @@ describe('LoginPopUp 的访问令牌登录', () => {
     expect(html).toContain('用访问令牌登录')
     expect(html).not.toContain('粘贴访问令牌')
   })
+
+  it('访问令牌输入框显式取消默认长度上限,避免长令牌被静默截断', () => {
+    const src = readFileSync(
+      resolve(__dirname, '../src/components/LoginPopUp.tsx'),
+      'utf8',
+    ) as unknown as string
+    const tokenField = src.slice(
+      src.indexOf("'login.accessTokenPlaceholder'") - 200,
+      src.indexOf("'login.accessTokenPlaceholder'") + 400,
+    )
+    expect(tokenField).toContain('maxlength={-1}')
+  })
 })
 
 describe('登录字段样式全仓只住一份', () => {
