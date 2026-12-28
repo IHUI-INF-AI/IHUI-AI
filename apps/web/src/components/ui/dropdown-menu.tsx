@@ -7,7 +7,12 @@
 import * as React from 'react'
 import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu'
 import { Check, ChevronRight, Circle } from 'lucide-react'
-import { guardEscKeyDown, mergeEscStackRef, useEscStackId } from '@ihui/ui-react'
+import {
+  guardEscKeyDown,
+  mergeEscStackRef,
+  useEscStackId,
+  useWorkspacePortalContainer,
+} from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { MENU_ITEM_BASE_CLASS, MENU_ITEM_CLASS, MENU_ITEM_SECTION_CLASS } from '@/lib/menu-item'
 // 2026-11-16 立:浮层与视口边缘的统一安全间距(单一源)
@@ -58,10 +63,13 @@ const DropdownMenuSubContent = React.forwardRef<
     },
     [escStackId, ref],
   )
+  // 2026-12-28:工作区内的子菜单以工作区卡片为碰撞边界,靠边翻转/内收不探出卡片(仍挂 body 保持定位坐标)。
+  const workspaceContainer = useWorkspacePortalContainer()
   return (
     <DropdownMenuPrimitive.SubContent
       ref={escStackRef}
       onEscapeKeyDown={guardEscKeyDown(escStackId, onEscapeKeyDown)}
+      {...(workspaceContainer ? { collisionBoundary: workspaceContainer } : {})}
       className={cn(
         'z-popover min-w-[8rem] overflow-hidden rounded-md border border-line-container-strong bg-popover p-1 text-popover-foreground shadow-elevation-md data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 duration-(--duration-unified) ease-unified',
         className,
@@ -87,6 +95,8 @@ const DropdownMenuContent = React.forwardRef<
       },
       [escStackId, ref],
     )
+    // 2026-12-28:工作区内的菜单以工作区卡片为碰撞边界,靠边翻转/内收不探出卡片(仍挂 body 保持定位坐标)。
+    const workspaceContainer = useWorkspacePortalContainer()
     return (
       <DropdownMenuPrimitive.Portal>
         <DropdownMenuPrimitive.Content
@@ -94,6 +104,7 @@ const DropdownMenuContent = React.forwardRef<
           onEscapeKeyDown={guardEscKeyDown(escStackId, onEscapeKeyDown)}
           sideOffset={sideOffset}
           align={align}
+          {...(workspaceContainer ? { collisionBoundary: workspaceContainer } : {})}
           // 2026-11-16 立:与视口边缘留统一安全间距,避免菜单贴屏幕边缘
           collisionPadding={FLOATING_VIEWPORT_PADDING_PX}
           className={cn(

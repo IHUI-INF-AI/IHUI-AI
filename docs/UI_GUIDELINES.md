@@ -554,7 +554,8 @@ export function UserCard() {
   - 卡片里的长无空格字符串(路径/函数签名/探针证据等)必须能断行:文本容器加 `[overflow-wrap:anywhere]`(配合 `min-w-0`),否则 min-content 超过卡片宽会把 `<main id="main">` 撑出横向滚动(`/rea-capabilities` 的 `measured`/`probe` 曾把 806 卡片撑到 1036,已修,契约锁⑰);
   - 同一节点的 `className` 里 `fixed` 与 `relative` 互斥(构建 CSS 中 `.relative` 在 `.fixed` 之后输出,两个都写计算结果成了 `position: relative`):弹层要固定在卡片上就只写 `fixed`——`/feature-center/documents` 的 Markdown 预览弹层曾因尾部多写一个 `relative` 退回文档流(契约锁⑱);
   - **模态弹层默认入卡(2026-12-28 立)**:`MainShell` 与营销布局都包了 `WorkspacePortalScope`(`@ihui/ui-react` 的 `packages/ui-react/src/lib/workspace-portal.tsx`),`Dialog/Drawer/Sheet/SearchInput` 在作用域内默认把 Portal 挂进 `[data-workspace-card]`——按卡片居中、层级封在卡内,不再挂 `document.body` 按整窗定位盖住 AI 面板/标签栏;显式 `portalContainer` 优先(文件预览);登录/更新/通知等全局弹层在作用域外仍挂 `document.body`;`Select/DropdownMenu/Tooltip` 等 popper 仍挂 body(跟随触发点定位,不能塞进 transform 卡片)。新增模态弹层一律复用这四个共享组件,不要在页面里手写 `createPortal(..., document.body)` 的对话框;契约锁⑲;
-  - 契约锁 `workspace-region-contract.test.ts` 共 19 条(封闭画框、层级令牌、停靠与加载罩几何、坐标工具、CDP 坐标、远程旋转、模板弹窗、图片查看器、盈亏剧场无 `--work-area-left`、提示条锚定、设计页四栏、远程浮层入卡、能力目录长串断行、fixed/relative 互斥、工作区模态弹层入卡作用域),改动相关代码后必跑。
+  - **popper 浮层不搬出 body 但边界收敛到卡片(2026-12-28 立)**:`Select/DropdownMenu/Tooltip` 挂在 `body` 才能保持视口坐标(fixed 浮层塞进 `transform:translateZ(0)` 卡片会整体偏一个卡片原点);但它们现在通过 `useWorkspacePortalContainer()` 把 Radix 的 `collisionBoundary` 设为工作区卡片,靠近卡片右/下缘时自动翻转/内收,不会探出工作区盖住 AI 面板/标签栏。新增 popper 类浮层复用这三个共享组件即可继承该约束;契约锁⑳;
+  - 契约锁 `workspace-region-contract.test.ts` 共 20 条(封闭画框、层级令牌、停靠与加载罩几何、坐标工具、CDP 坐标、远程旋转、模板弹窗、图片查看器、盈亏剧场无 `--work-area-left`、提示条锚定、设计页四栏、远程浮层入卡、能力目录长串断行、fixed/relative 互斥、工作区模态弹层入卡作用域、popper 碰撞边界收敛卡片),改动相关代码后必跑。
 - **桌面壳四区位置速查(看图认区,防再认错)**:
 
   | 区域 | 位置 | 唯一锚点 |
