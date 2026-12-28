@@ -140,9 +140,9 @@ describe('全域能力目录:从现有单一真相源派生', () => {
     expect(searchCanvasCapabilities('/ai-generation').map((item) => item.id)).toContain(
       'site:content.generate',
     )
-    const onlyUi = searchCanvasCapabilities('仅界面可用', { kind: 'site' })
-    expect(onlyUi.length).toBeGreaterThan(0)
-    expect(onlyUi.every((item) => item.kind === 'site')).toBe(true)
+    const agentReady = searchCanvasCapabilities('Agent 可调用', { kind: 'site' })
+    expect(agentReady).toHaveLength(CAPABILITY_CATALOG.length)
+    expect(agentReady.every((item) => item.kind === 'site')).toBe(true)
     const generate = getCanvasCapability('site:content.generate')
     expect(generate?.nodeType).toBe(CANVAS_SITE_CAPABILITY_NODE_TYPE)
     expect(canvasCapabilityNodeSeed(generate!)).toEqual({
@@ -221,14 +221,17 @@ describe('全域能力目录:从现有单一真相源派生', () => {
 
     expect(canvasSiteCapabilityInvocationOf('content.rewrite', '{}')).toMatchObject({
       callable: false,
-      state: 'ui-only',
-      tool: null,
+      state: 'missing-args',
+      tool: 'rewrite_content',
+      uiHref: '/ai-generation',
+      missingRequiredFields: ['source', 'platform'],
     })
     expect(canvasSiteCapabilityInvocationOf('knowledge.export', '{}')).toMatchObject({
       callable: false,
-      state: 'planned',
-      tool: null,
-      uiHref: null,
+      state: 'missing-args',
+      tool: 'export_knowledge',
+      uiHref: '/knowledge-base',
+      missingRequiredFields: ['format'],
     })
     expect(canvasSiteCapabilityInvocationOf('not.exist', '{}')).toMatchObject({
       callable: false,
