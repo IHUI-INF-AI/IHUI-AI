@@ -12,7 +12,7 @@
  * 保存走"服务端回传就是最新值"：不拿本地 draft 当真，避免并发改了两端后显示错。
  */
 import { useCallback, useEffect, useState } from 'react'
-import { normalizeMasterTierModelMap } from '@ihui/shared'
+import { buildMasterPersonaPatch, normalizeMasterTierModelMap } from '@ihui/shared'
 import type { MasterRequest } from './master-chat-types'
 import type { MasterPersonaValue } from './master-screen-types'
 import { useMasterT } from './master-i18n'
@@ -91,14 +91,7 @@ export function useMasterPersona(request?: MasterRequest) {
         const res = await request<ProfileResponse>('/api/master/profile', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            // 空值发 null：后端把 null 当"恢复默认"，与留空语义一致。
-            style: next.style,
-            proactivity: next.proactivity,
-            preferredName: next.preferredName,
-            modelTier: next.modelTier,
-            modelTierModels: normalizeMasterTierModelMap(next.modelTierModels),
-          }),
+          body: JSON.stringify(buildMasterPersonaPatch(value, next)),
         })
         if (!res.success) {
           setError(res.message || t('master.personaHook.saveFailed'))
@@ -116,7 +109,7 @@ export function useMasterPersona(request?: MasterRequest) {
         setSaving(false)
       }
     },
-    [request, t],
+    [request, t, value],
   )
 
   /** 改总管名字：空串走 DELETE 恢复默认，与 Web 的 renameMaster/resetMaster 同两条端点。 */

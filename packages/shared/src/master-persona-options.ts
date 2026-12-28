@@ -53,6 +53,55 @@ export function normalizeMasterTierModelMap(value: unknown): MasterTierModelMap 
   }
 }
 
+export type MasterPersonaStyle = 'brief' | 'detailed'
+export type MasterPersonaProactivity = 'proactive' | 'passive'
+
+export interface MasterPersonaSnapshot {
+  style: MasterPersonaStyle | null
+  proactivity: MasterPersonaProactivity | null
+  preferredName: string | null
+  modelTier: MasterModelTier | null
+  modelTierModels?: MasterTierModelMap
+}
+
+export interface MasterPersonaPatch {
+  style?: MasterPersonaStyle | null
+  proactivity?: MasterPersonaProactivity | null
+  preferredName?: string | null
+  modelTier?: MasterModelTier | null
+  modelTierModels?: Partial<MasterTierModelMap>
+}
+
+/**
+ * 只提交真正发生变化的字段（2026-12-28）。
+ *
+ * 偏好接口是局部更新语义；如果偏好尚未成功拉回就整包提交本地默认值，
+ * 会把服务端原有的风格、称呼和档位模型一起冲掉。这里按字段差异生成补丁，
+ * 档位模型也按档位逐个比较，只提交变动的那一档。
+ */
+export function buildMasterPersonaPatch(
+  current: MasterPersonaSnapshot,
+  next: MasterPersonaSnapshot,
+): MasterPersonaPatch {
+  const patch: MasterPersonaPatch = {}
+  if (next.style !== current.style) patch.style = next.style
+  if (next.proactivity !== current.proactivity) patch.proactivity = next.proactivity
+  if ((next.preferredName ?? null) !== (current.preferredName ?? null)) {
+    patch.preferredName = next.preferredName ?? null
+  }
+  if (next.modelTier !== current.modelTier) patch.modelTier = next.modelTier
+  if (next.modelTierModels !== undefined) {
+    const before = normalizeMasterTierModelMap(current.modelTierModels)
+    const after = normalizeMasterTierModelMap(next.modelTierModels)
+    const changed: Partial<MasterTierModelMap> = {}
+    for (const tier of ['auto', 'fast', 'strong'] as const) {
+      if (after[tier] !== before[tier]) changed[tier] = after[tier]
+    }
+    if (Object.keys(changed).length > 0) patch.modelTierModels = changed
+  }
+  return patch
+}
+
 /** null / undefined 都归到「自动」。 */
 export function normalizeModelTier(value: MasterModelTier | null | undefined): MasterModelTier {
   return value === 'fast' || value === 'strong' ? value : 'auto'
