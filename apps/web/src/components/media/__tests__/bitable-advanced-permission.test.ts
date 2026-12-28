@@ -9,11 +9,13 @@ import {
   isBitableExportBlocked,
   isBitableFieldReadOnly,
   isBitableRecordCopyBlocked,
+  isBitableRecordDeleteBlocked,
   parseBitable,
   serializeBitable,
   setBitableAdvancedPermissionEnabled,
   setBitableBlockExport,
   setBitableBlockRecordCopy,
+  setBitableBlockRecordDelete,
   setBitableFieldReadOnly,
   updateBitableCell,
 } from '../bitable-model'
@@ -77,5 +79,21 @@ describe('多维表格高级权限（字段只读）', () => {
     const cleared = setBitableBlockRecordCopy(roundTrip, false)
     expect(cleared.permissions?.blockRecordCopy).toBeUndefined()
     expect(isBitableRecordCopyBlocked(cleared)).toBe(false)
+  })
+
+  it('禁止删除记录仅在启用高级权限后生效，并可序列化往返', () => {
+    let doc = createBitableDoc('禁止删除测试')
+    doc = setBitableBlockRecordDelete(doc, true)
+    expect(isBitableRecordDeleteBlocked(doc)).toBe(false)
+
+    doc = setBitableAdvancedPermissionEnabled(doc, true)
+    expect(isBitableRecordDeleteBlocked(doc)).toBe(true)
+
+    const roundTrip = parseBitable(serializeBitable(doc))
+    expect(roundTrip.permissions?.blockRecordDelete).toBe(true)
+
+    const cleared = setBitableBlockRecordDelete(roundTrip, false)
+    expect(cleared.permissions?.blockRecordDelete).toBeUndefined()
+    expect(isBitableRecordDeleteBlocked(cleared)).toBe(false)
   })
 })

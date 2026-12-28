@@ -24729,6 +24729,7 @@
       "bitableFieldReadOnly": "읽기 전용 필드",
       "bitablePermissionBlockExport": "CSV 내보내기 금지",
       "bitablePermissionBlockRecordCopy": "레코드 복사 금지",
+      "bitablePermissionBlockRecordDelete": "레코드 삭제 금지",
       "bitableViewForm": "폼 보기",
       "bitableFormDefaultTitle": "정보 수집",
       "bitableFormSubmit": "제출",

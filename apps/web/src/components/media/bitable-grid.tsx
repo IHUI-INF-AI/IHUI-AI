@@ -68,6 +68,7 @@ import {
   isBitableExportBlocked,
   isBitableFieldReadOnly,
   isBitableRecordCopyBlocked,
+  isBitableRecordDeleteBlocked,
   isSafeAttachmentUrl,
   moveBitableFieldOrder,
   moveBitableView,
@@ -89,6 +90,7 @@ import {
   setBitableAdvancedPermissionEnabled,
   setBitableBlockExport,
   setBitableBlockRecordCopy,
+  setBitableBlockRecordDelete,
   setBitableFieldReadOnly,
   setBitableTableIcon,
   submitBitableForm,
@@ -502,6 +504,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
 
   const deleteSelectedRecords = (): void => {
     if (visibleSelectedIds.length === 0) return
+    if (isBitableRecordDeleteBlocked(doc)) return
     patch((current) => removeBitableRecords(current, table.id, visibleSelectedIds))
     setSelectedRecordIds([])
   }
@@ -3425,6 +3428,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
             variant="outline"
             size="sm"
             data-testid="bitable-delete-selected"
+            disabled={isBitableRecordDeleteBlocked(doc)}
             onClick={deleteSelectedRecords}
           >
             <Trash2 className="mr-1 h-3.5 w-3.5" />
@@ -3540,6 +3544,18 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
               }
             />
             <span>{t('bitablePermissionBlockRecordCopy')}</span>
+          </label>
+          <label className="flex items-center gap-1.5">
+            <input
+              type="checkbox"
+              data-testid="bitable-permission-block-record-delete"
+              checked={doc.permissions?.blockRecordDelete === true}
+              disabled={doc.permissions?.enabled !== true}
+              onChange={(event) =>
+                patch((current) => setBitableBlockRecordDelete(current, event.target.checked))
+              }
+            />
+            <span>{t('bitablePermissionBlockRecordDelete')}</span>
           </label>
           <div
             className="flex flex-wrap items-center gap-2"
@@ -4664,12 +4680,15 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                             <Button
                               variant="ghost"
                               size="icon-2xs"
+                              data-testid={`bitable-delete-record-${globalIndex + 1}`}
                               aria-label={`${t('bitableDeleteRecord')} ${globalIndex + 1}`}
-                              onClick={() =>
+                              disabled={isBitableRecordDeleteBlocked(doc)}
+                              onClick={() => {
+                                if (isBitableRecordDeleteBlocked(doc)) return
                                 patch((current) =>
                                   removeBitableRecord(current, table.id, record.id),
                                 )
-                              }
+                              }}
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </Button>
