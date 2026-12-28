@@ -307,7 +307,7 @@ const usageAnalyticsRoutes: FastifyPluginAsync = async (server) => {
           r.costCents,
           r.latencyMs,
         ]
-          .map(escapeCsvCell)
+          .map((v) => escapeCsvCell(v))
           .join(','),
       )
       const csv = '﻿' + [head.join(','), ...lines].join('\n')

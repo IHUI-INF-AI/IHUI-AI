@@ -382,7 +382,7 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
           const byId = new Map(pageRows.map((row) => [row.id, row]))
           list = pageIds
             .map((id) => byId.get(id))
-            .filter((row): row is NonNullable<typeof row> => Boolean(row))
+            .filter((row): row is NonNullable<typeof row> => Boolean(row)) as unknown as typeof list
         }
       } else {
         const [pageRows, totalRows] = await Promise.all([

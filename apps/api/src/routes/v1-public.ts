@@ -979,7 +979,7 @@ async function fetchModels(
   return {
     body: {
       object: 'list',
-      data: fallbackData,
+      data: fallbackData as unknown as V1ModelsResponse['data'],
     },
     source: 'fallback',
   }

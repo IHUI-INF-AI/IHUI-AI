@@ -818,7 +818,7 @@ async function selectAccountCandidates(
   // 只有豆包整池不可用时才自然回落到 WorkBuddy;不再按平台交错把 WorkBuddy 插到前面。
   const providerPreference = poolProviderPreferenceForModel(rawModel)
   if (providerPreference) {
-    const providerRank = new Map(
+    const providerRank = new Map<string, number>(
       providerPreference.providerOrder.map((code, index) => [code, index]),
     )
     const tailRank = providerPreference.providerOrder.length

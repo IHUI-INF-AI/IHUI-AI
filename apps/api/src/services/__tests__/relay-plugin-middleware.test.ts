@@ -78,11 +78,11 @@ describe('loadMiddlewarePluginsFromDir', () => {
     const dir = makeTmpDir()
     writeFileSync(
       path.join(dir, '20-b.mjs'),
-      'export default { name: "b", onRequest(ctx) { ctx.body.injected = "b" } }\n',
+      'export default { name: "b", onRequest(ctx: any) { ctx.body.injected = "b" } }\n',
     )
     writeFileSync(
       path.join(dir, '10-a.mjs'),
-      'export default { onRequest(ctx) { ctx.body.injected = "a" } }\n',
+      'export default { onRequest(ctx: any) { ctx.body.injected = "a" } }\n',
     )
     writeFileSync(
       path.join(dir, '_disabled.mjs'),
@@ -121,7 +121,7 @@ describe('loadMiddlewarePluginsFromDir', () => {
     )
     writeFileSync(
       path.join(pkgDir, 'dist', 'plugin.mjs'),
-      'export default async () => ({ name: "pkg-factory", onRequest(ctx) { ctx.body.fromPkg = true } })\n',
+      'export default async () => ({ name: "pkg-factory", onRequest(ctx: any) { ctx.body.fromPkg = true } })\n',
     )
     // 2) node_modules 内声明 magpie 的包
     const nmPkg = path.join(dir, 'node_modules', 'magpie-plugin-demo')
@@ -136,7 +136,7 @@ describe('loadMiddlewarePluginsFromDir', () => {
     )
     writeFileSync(
       path.join(nmPkg, 'lib', 'index.js'),
-      'export default { onRequest(ctx) { ctx.body.fromNm = true } }\n',
+      'export default { onRequest(ctx: any) { ctx.body.fromNm = true } }\n',
     )
     // 3) node_modules 内未声明的普通依赖不应被加载
     const normalPkg = path.join(dir, 'node_modules', 'some-lib')
@@ -147,7 +147,7 @@ describe('loadMiddlewarePluginsFromDir', () => {
     )
     writeFileSync(
       path.join(normalPkg, 'index.js'),
-      'export default { name: "normal", onRequest(ctx) { ctx.body.bad = true } }\n',
+      'export default { name: "normal", onRequest(ctx: any) { ctx.body.bad = true } }\n',
     )
 
     const plugins = await loadMiddlewarePluginsFromDir(dir)
@@ -172,7 +172,7 @@ describe('runRequestMiddleware', () => {
     const plugins: RelayMiddlewarePlugin[] = [
       {
         name: 'system-prompt',
-        onRequest(ctx) {
+        onRequest(ctx: any) {
           const messages = ctx.body['messages'] as Array<Record<string, unknown>>
           messages.unshift({ role: 'system', content: '你是 IHUI 助手' })
         },
@@ -196,14 +196,14 @@ describe('runRequestMiddleware', () => {
     const plugins: RelayMiddlewarePlugin[] = [
       {
         name: 'broken',
-        onRequest(ctx) {
+        onRequest(ctx: any) {
           ctx.body['dirty'] = true
           throw new Error('boom')
         },
       },
       {
         name: 'ok',
-        onRequest(ctx) {
+        onRequest(ctx: any) {
           ctx.body['ok'] = true
         },
       },
@@ -224,7 +224,7 @@ describe('runRequestMiddleware', () => {
       },
       {
         name: 'bad-messages',
-        onRequest(ctx) {
+        onRequest(ctx: any) {
           ctx.body['messages'] = 'not-array'
         },
       },
@@ -242,7 +242,7 @@ describe('runRequestMiddleware', () => {
     const plugins: RelayMiddlewarePlugin[] = [
       {
         name: 'stream-flip',
-        onRequest(ctx) {
+        onRequest(ctx: any) {
           ctx.body['stream'] = !ctx.body['stream']
         },
       },
@@ -261,7 +261,7 @@ describe('runRequestMiddleware', () => {
     const plugins: RelayMiddlewarePlugin[] = [
       {
         name: 'mut',
-        onRequest(ctx) {
+        onRequest(ctx: any) {
           ctx.body['extra'] = 1
         },
       },
@@ -277,7 +277,7 @@ describe('runResponseMiddleware', () => {
     const plugins: RelayMiddlewarePlugin[] = [
       {
         name: 'footer',
-        onResponse(ctx) {
+        onResponse(ctx: any) {
           const json = ctx.json as Record<string, unknown>
           const choices = json['choices'] as Array<Record<string, unknown>>
           const first = choices[0]
@@ -382,7 +382,7 @@ describe('Magpie 兼容签名与 onProvider / onAccount 钩子', () => {
     const plugins: RelayMiddlewarePlugin[] = [
       {
         name: 'provider-tag',
-        onProvider(body, ctx) {
+        onProvider(body, ctx: any) {
           const provider = ctx['provider'] as Record<string, unknown>
           expect(provider['id']).toBe('openai')
           expect(provider['origin']).toBe('https://api.openai.test')
@@ -455,7 +455,7 @@ describe('Magpie 兼容签名与 onProvider / onAccount 钩子', () => {
         [
           {
             name: 'reject-provider',
-            onProvider(body, ctx) {
+            onProvider(_body, ctx: any) {
               const reject = ctx['reject'] as (status: number, message: string) => never
               reject(429, 'slow down')
             },
@@ -478,7 +478,7 @@ describe('plugins.json 启停与 options', () => {
       process.env['RELAY_PLUGIN_STATE_CONFIG'] = stateFile
       writeFileSync(
         path.join(dir, 'off.mjs'),
-        'export default { name: "off", onRequest(ctx) { ctx.body.off = true } }\n',
+        'export default { name: "off", onRequest(ctx: any) { ctx.body.off = true } }\n',
       )
       writeFileSync(
         path.join(dir, 'on.mjs'),
@@ -486,7 +486,7 @@ describe('plugins.json 启停与 options', () => {
           'export default {',
           '  name: "on",',
           '  onRequest(body, ctx) { if (ctx.options.tag) body.tag = ctx.options.tag },',
-          '  onProvider(body, ctx) { body.providerTag = ctx.options.tag },',
+          '  onProvider(_body, ctx: any) { body.providerTag = ctx.options.tag },',
           '  onEvent(ev, ctx) { ev.eventTag = ctx.options.tag; return ev },',
           '}',
         ].join('\n'),

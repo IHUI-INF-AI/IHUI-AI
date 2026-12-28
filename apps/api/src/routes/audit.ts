@@ -188,7 +188,7 @@ export const auditRoutes: FastifyPluginAsync = async (server) => {
           row.createdAt instanceof Date ? row.createdAt.toISOString() : String(row.createdAt ?? ''),
           row.details ? JSON.stringify(row.details) : '',
         ]
-          .map(escapeCsvCell)
+          .map((v) => escapeCsvCell(v))
           .join(','),
       )
       const csv = [headers.join(','), ...rows].join('\r\n')

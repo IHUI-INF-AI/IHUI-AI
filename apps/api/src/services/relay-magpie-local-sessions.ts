@@ -743,7 +743,7 @@ export function defaultOpenCodeLegacyDirs(env: NodeJS.ProcessEnv = process.env):
 export function parseLocalSessionText(
   adapter: LocalSessionAdapter,
   textContent: string,
-  sourceKey = adapter,
+  sourceKey: string = adapter,
 ): ParsedLocalSession {
   switch (adapter) {
     case 'claude-code':
@@ -1022,10 +1022,10 @@ export function collectLocalSessionUsage(
       fileStampCache.set(absPath, stamp)
       budget -= Buffer.byteLength(content, 'utf8')
       scannedFiles += 1
-      const result = parseLocalSessionText(adapter, content, absPath)
+      const result = parseLocalSessionText(adapter as unknown as LocalSessionAdapter, content, absPath)
       parsed += result.entries.length
       skippedLines += result.skippedLines
-      consumeEntries(adapter as LocalSessionAdapter, result.entries)
+      consumeEntries(adapter, result.entries)
     }
   }
   // OpenCode：SQLite 只读打开（V1 message / V2 session_message，含 WAL）+ legacy JSON 存储。

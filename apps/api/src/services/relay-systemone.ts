@@ -748,7 +748,7 @@ export function normalizeSystemOneUsage(raw: unknown): Record<string, number> | 
 function parseJsonLoose(text: string): unknown {
   const trimmed = text.trim()
   const fenced = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i)
-  const candidate = fenced ? fenced[1].trim() : trimmed
+  const candidate = fenced?.[1]?.trim() ?? trimmed
   if (!candidate.startsWith('{') && !candidate.startsWith('[')) return undefined
   try {
     return JSON.parse(candidate)

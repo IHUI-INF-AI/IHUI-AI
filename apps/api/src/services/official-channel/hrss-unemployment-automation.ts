@@ -28,7 +28,6 @@ import {
 } from './hrss-personal-case-history.js'
 import {
   fetchHrssUnemploymentCatalog,
-  type HrssUnemploymentCatalogResult,
 } from './hrss-unemployment-catalog.js'
 
 export type HrssUnemploymentNextAction =
@@ -77,7 +76,7 @@ export interface HrssUnemploymentAutomationStatus {
  * 检查人社号池里单位/法人会话是否仍有效（只读探活）。
  * 停保审核进度属于单位办件，必须由单位/法人登录态查询；个人登录态不能代替。
  */
-export async function checkHrssUnitSessionHealth(checkedAt = new Date().toISOString()): Promise<{
+export async function checkHrssUnitSessionHealth(_checkedAt = new Date().toISOString()): Promise<{
   ok: boolean
   code: string
   message: string
@@ -245,7 +244,7 @@ export async function runHrssUnemploymentAutomationStatus(): Promise<HrssUnemplo
       eligible: precheck.eligible,
       code: precheck.code,
       message: precheck.message,
-      subjectName: 'subjectName' in precheck ? precheck.subjectName : null,
+      subjectName: 'subjectName' in precheck ? (precheck.subjectName ?? undefined) : undefined,
     },
     records: recordsSummary,
     progress: progressSummary,

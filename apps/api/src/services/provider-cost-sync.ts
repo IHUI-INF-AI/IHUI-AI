@@ -381,11 +381,11 @@ export interface CodeArtsModelPrice {
 
 /** 从 CodeArts builtinModels.credit[] 提取上游返回的输入/输出价（元/百万 token）。 */
 export function buildCodeArtsPriceIndex(
-  models: ReadonlyArray<{ id: string; rawMetadata?: unknown }>,
+  models: ReadonlyArray<{ id?: string; name?: string; rawMetadata?: unknown }>,
 ): Map<string, CodeArtsModelPrice> {
   const index = new Map<string, CodeArtsModelPrice>()
   for (const model of models) {
-    const id = model.id.trim()
+    const id = (model.id ?? model.name ?? '').trim()
     if (!id) continue
     const raw = asRecord(model.rawMetadata)
     const credits = Array.isArray(raw?.credit) ? raw.credit : []
@@ -440,11 +440,11 @@ export interface OpenCodeModelPrice {
 
 /** 解析 OpenCode /zen/v1/models 的 cost.text.input/output.price（美元/百万 token）。 */
 export function buildOpenCodePriceIndex(
-  models: ReadonlyArray<{ id: string; rawMetadata?: unknown }>,
+  models: ReadonlyArray<{ id?: string; name?: string; rawMetadata?: unknown }>,
 ): Map<string, OpenCodeModelPrice> {
   const index = new Map<string, OpenCodeModelPrice>()
   for (const model of models) {
-    const id = model.id.trim()
+    const id = (model.id ?? model.name ?? '').trim()
     if (!id) continue
     const raw = asRecord(model.rawMetadata)
     const cost = asRecord(raw?.cost)
@@ -870,7 +870,7 @@ async function fetchCodeArtsPriceIndex(): Promise<Map<string, CodeArtsModelPrice
       const credentials = decryptAccountCredentials(row as never)
       const result = await codeartsAdapter.listModelsDetailed(
         { row, credentials },
-        { timeoutMs: SWIFT_PRICING_TIMEOUT_MS },
+        { signal: AbortSignal.timeout(SWIFT_PRICING_TIMEOUT_MS) },
       )
       if (!result.ok || !result.models) {
         lastError = result.error ?? '模型目录为空'
@@ -907,7 +907,7 @@ async function fetchOpenCodePriceIndex(): Promise<Map<string, OpenCodeModelPrice
       const credentials = decryptAccountCredentials(row as never)
       const result = await opencodeAdapter.listModelsDetailed(
         { row, credentials },
-        { timeoutMs: SWIFT_PRICING_TIMEOUT_MS },
+        { signal: AbortSignal.timeout(SWIFT_PRICING_TIMEOUT_MS) },
       )
       if (!result.ok || !result.models) {
         lastError = result.error ?? '模型目录为空'
@@ -945,7 +945,7 @@ async function fetchCursorFreePlanDecision(): Promise<CostVerificationDecision> 
       const credentials = decryptAccountCredentials(row as never)
       const result = await probeCursorPlanBilling(
         { row, credentials },
-        { timeoutMs: SWIFT_PRICING_TIMEOUT_MS },
+        { signal: AbortSignal.timeout(SWIFT_PRICING_TIMEOUT_MS) },
       )
       if (!result.ok || !result.billing) {
         throw new Error(result.error ?? 'Cursor 套餐状态未判定')
@@ -1103,7 +1103,9 @@ async function applyCostSyncWrites(
         `,
         )
         .catch((err: unknown) => {
-          logger.warn({ err }, '[provider-cost-sync] 成本来源审计写入失败')
+          logger.warn(
+            `[provider-cost-sync] 成本来源审计写入失败: ${err instanceof Error ? err.message : String(err)}`,
+          )
         })
     }
   }
@@ -1297,6 +1299,7 @@ export async function syncProviderCosts(options?: {
     const provider = row.providerCode as SyncProvider
     if (!(provider in providerStats)) continue
     const stats = providerStats[provider]
+    if (!stats) continue
     const verifiedSource =
       isVerifiedModelCostSource(row.costSource as ModelCostSource) &&
       isCostEvidenceFresh(row.costVerifiedAt)
@@ -1403,7 +1406,7 @@ export async function syncProviderCosts(options?: {
         stats.skipped++
         continue
       }
-      const price = codeArtsPriceIndex.get(row.modelId.trim().toLowerCase())
+      const price = (codeArtsPriceIndex as Map<string, CodeArtsModelPrice>).get(row.modelId.trim().toLowerCase())
       if (!price) {
         stats.skipped++
         continue

@@ -1,5 +1,7 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
@@ -141,10 +143,10 @@ describe('pi Provider 网关转发与模型目录', () => {
     expect(result!.ok).toBe(true)
     expect(captured!.url).toBe('https://pi-openai.test/v1/chat/completions')
     expect(captured!.body).toMatchObject({ model: 'gpt-demo', stream: false, temperature: 0.2 })
-    if (!result!.ok) return
-    expect(result.channel).toMatchObject({ keyPoolId: 'pi:openai-demo', providerCode: 'pi-openai-demo', groupId: 'pi-plugin' })
-    expect(result.response.headers.get('content-type')).toContain('text/event-stream')
-    const text = await result.response.text()
+    if (!result || !result.ok) return
+    expect(result!.channel).toMatchObject({ keyPoolId: 'pi:openai-demo', providerCode: 'pi-openai-demo', groupId: 'pi-plugin' })
+    expect(result!.response.headers.get('content-type')).toContain('text/event-stream')
+    const text = await result!.response.text()
     expect(text).toContain('data: ')
     expect(text).toContain('"content":"你好"')
     expect(text).toContain('data: [DONE]')
@@ -195,8 +197,8 @@ describe('pi Provider 网关转发与模型目录', () => {
       messages: [{ role: 'user', content: [{ type: 'text', text: '天气' }] }],
       tools: [{ name: 'get_weather', description: '查天气', input_schema: { type: 'object' } }],
     })
-    if (!result!.ok) return
-    const body = (await result.response.json()) as Record<string, unknown>
+    if (!result || !result.ok) return
+    const body = (await result!.response.json()) as Record<string, unknown>
     expect(body['choices']).toEqual([
       expect.objectContaining({
         finish_reason: 'tool_calls',
@@ -245,11 +247,12 @@ describe('pi Provider 网关转发与模型目录', () => {
       expect(result?.ok).toBe(true)
       expect(fetchMock).toHaveBeenCalledTimes(1)
       if (!result || !result.ok) return
-      const body = (await result.response.json()) as { choices: Array<{ message: { content: string } }> }
-      expect(body.choices[0].message.content).toBe('gateway-ok')
+      const body = (await result!.response.json()) as { choices: Array<{ message: { content: string } }> }
+      expect(body.choices[0]!.message.content).toBe('gateway-ok')
       expect(result.channel.providerCode).toBe('pi-openai-demo')
     } finally {
       vi.unstubAllGlobals()
     }
   })
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

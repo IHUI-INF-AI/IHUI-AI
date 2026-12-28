@@ -21,7 +21,7 @@ export function signInCycleDay(consecutiveDays: number): number {
 
 /** 签到奖励（仅当日有效）：7 天一轮 100/100/120/150/180/220/300，第 7 天最高 300。 */
 export function calcSignInReward(consecutiveDays: number): number {
-  return SIGN_IN_CYCLE_REWARDS[signInCycleDay(consecutiveDays) - 1]
+  return SIGN_IN_CYCLE_REWARDS[signInCycleDay(consecutiveDays) - 1]!
 }
 
 /**

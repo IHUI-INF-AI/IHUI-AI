@@ -895,7 +895,8 @@ function histogramDataPoint(
     min = Math.min(min, value)
     max = Math.max(max, value)
     const idx = bounds.findIndex((bound) => value <= bound)
-    bucketCounts[idx === -1 ? bounds.length : idx] += 1
+    const bucketIndex = idx === -1 ? bounds.length : idx
+    bucketCounts[bucketIndex] = (bucketCounts[bucketIndex] ?? 0) + 1
   }
   return {
     attributes,
@@ -989,7 +990,8 @@ export function buildOtlpMetricsPayload(
       min = Math.min(min, value)
       max = Math.max(max, value)
       const idx = LATENCY_BOUNDS.findIndex((bound) => value <= bound)
-      bucketCounts[idx === -1 ? LATENCY_BOUNDS.length : idx] += 1
+      const bucketIndex = idx === -1 ? LATENCY_BOUNDS.length : idx
+      bucketCounts[bucketIndex] = (bucketCounts[bucketIndex] ?? 0) + 1
     }
     latencyPoints.push({
       attributes,

@@ -19,7 +19,7 @@ import { z } from 'zod'
 import { aiMarkingRecord } from '@ihui/database'
 
 import { checkAuthOrInternalServiceWithScope } from '../plugins/auth.js'
-import { dbRead } from '../db/index.js'
+import { db, dbRead } from '../db/index.js'
 import { buildMarkingInsight, type MarkingRecordInput } from '../services/ai-marking-insight.js'
 import { AiMarkingUpstreamError, runAiMarkingGrade } from '../services/ai-marking-grade.js'
 import { aiServiceSystemFetch } from '../utils/ai-service-fetch.js'

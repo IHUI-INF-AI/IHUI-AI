@@ -416,9 +416,9 @@ function modelsFromResult(raw: unknown): AnyRecord[] {
       if (typeof item === 'string') return { id: item, name: item }
       if (!isRecord(item)) return null
       const id = stringValue(item['id']) || stringValue(item['name'])
-      return id ? { ...item, id: item['id'] ? item['id'] : id } : null
+      return id ? { ...item, id: stringValue(item['id']) || id } : null
     })
-    .filter((x): x is AnyRecord => x !== null)
+    .filter((x) => x !== null) as AnyRecord[]
 }
 
 function parseHeaders(raw: unknown): Record<string, string> {

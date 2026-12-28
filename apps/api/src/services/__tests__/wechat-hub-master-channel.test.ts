@@ -249,7 +249,7 @@ describe('handleWechatHubMasterInbound', () => {
     const key = wechatHubMasterBindingKey(USER_ID, ACCOUNT_ID, 'wxid_boss')
     expect(await redis.get(key)).toBe('1')
     expect(hoisted.enqueue).toHaveBeenCalledTimes(1)
-    const [r, uid, platform, inbound] = hoisted.enqueue.mock.calls[0]
+    const [r, uid, platform, inbound] = hoisted.enqueue.mock.calls[0]!
     expect(r).toBe(redis)
     expect(uid).toBe(USER_ID)
     expect(platform).toBe('wechat_hub')
@@ -279,7 +279,7 @@ describe('handleWechatHubMasterInbound', () => {
     })
     expect(handled).toBe(true)
     expect(await redis.get(wechatHubMasterBindingKey(USER_ID, ACCOUNT_ID, 'wxid_boss'))).toBe('1')
-    const written = hoisted.updateSet.mock.calls[0][0] as { metadata: Record<string, unknown> }
+    const written = hoisted.updateSet.mock.calls[0]![0] as { metadata: Record<string, unknown> }
     expect(written.metadata.master).toMatchObject({ enabled: true, notifyChatId: 'wxid_boss' })
     expect(hoisted.enqueue).not.toHaveBeenCalled()
   })
@@ -290,7 +290,7 @@ describe('handleWechatHubMasterInbound', () => {
     const handled = await handleWechatHubMasterInbound(ACCOUNT_ID, event(), { redis, send })
     expect(handled).toBe(true)
     expect(send).toHaveBeenCalledTimes(1)
-    const text = send.mock.calls[0][1].text ?? ''
+    const text = send.mock.calls[0]![1].text ?? ''
     expect(text).toContain('队列不可用')
   })
 
@@ -308,8 +308,8 @@ describe('handleWechatHubMasterInbound', () => {
     expect(handled).toBe(true)
     expect(await redis.get(wechatHubMasterBindingKey(USER_ID, ACCOUNT_ID, 'wxid_boss'))).toBeNull()
     expect(hoisted.enqueue).not.toHaveBeenCalled()
-    expect(send.mock.calls[0][1].text).toContain('已退出 AI 总管')
-    const written = hoisted.updateSet.mock.calls[0][0] as { metadata: Record<string, unknown> }
+    expect(send.mock.calls[0]![1].text).toContain('已退出 AI 总管')
+    const written = hoisted.updateSet.mock.calls[0]![0] as { metadata: Record<string, unknown> }
     expect(written.metadata.master).toMatchObject({ enabled: true, mutedChats: ['wxid_boss'] })
     expect('notifyChatId' in (written.metadata.master as Record<string, unknown>)).toBe(false)
   })
@@ -326,8 +326,8 @@ describe('handleWechatHubMasterInbound', () => {
     expect(handled).toBe(true)
     expect(await redis.get(wechatHubMasterBindingKey(USER_ID, ACCOUNT_ID, 'wxid_boss'))).toBe('1')
     expect(hoisted.enqueue).not.toHaveBeenCalled()
-    expect(send.mock.calls[0][1].text).toContain('已接入 AI 总管')
-    const written = hoisted.updateSet.mock.calls[0][0] as { metadata: Record<string, unknown> }
+    expect(send.mock.calls[0]![1].text).toContain('已接入 AI 总管')
+    const written = hoisted.updateSet.mock.calls[0]![0] as { metadata: Record<string, unknown> }
     expect(written.metadata.master).toMatchObject({
       enabled: true,
       notifyChatId: 'wxid_boss',
@@ -382,8 +382,8 @@ describe('handleWechatHubMasterInbound', () => {
     )
     expect(hoisted.broadcast).toHaveBeenCalledTimes(1)
     expect(hoisted.enqueue).not.toHaveBeenCalled()
-    expect(send.mock.calls[0][1].text).toContain('已批准')
-    expect(send.mock.calls[0][1].text).toContain('周报助手')
+    expect(send.mock.calls[0]![1].text).toContain('已批准')
+    expect(send.mock.calls[0]![1].text).toContain('周报助手')
   })
 
   it('接管中回复「拒绝 <编号>」：调用 rejectApproval 并回执', async () => {
@@ -415,7 +415,7 @@ describe('handleWechatHubMasterInbound', () => {
       APPROVAL_ID,
       '微信驳回',
     )
-    expect(send.mock.calls[0][1].text).toContain('已驳回')
+    expect(send.mock.calls[0]![1].text).toContain('已驳回')
     expect(hoisted.enqueue).not.toHaveBeenCalled()
   })
 
@@ -437,7 +437,7 @@ describe('handleWechatHubMasterInbound', () => {
       redis,
       send,
     })
-    expect(send.mock.calls[0][1].text).toContain('没找到')
+    expect(send.mock.calls[0]![1].text).toContain('没找到')
 
     hoisted.select.mockReturnValueOnce(chain([accountRow({ enabled: true, notifyChatId: 'wxid_boss' })])).mockReturnValueOnce(
       chain([
@@ -455,7 +455,7 @@ describe('handleWechatHubMasterInbound', () => {
       redis,
       send,
     })
-    expect(send.mock.calls[1][1].text).toContain('已过期')
+    expect(send.mock.calls[1]![1]!.text).toContain('已过期')
     expect(hoisted.approveApproval).not.toHaveBeenCalled()
     expect(hoisted.enqueue).not.toHaveBeenCalled()
   })
@@ -469,7 +469,7 @@ describe('handleWechatHubMasterInbound', () => {
     expect(handled).toBe(true)
     expect(hoisted.enqueue).not.toHaveBeenCalled()
     expect(hoisted.readPrefs).toHaveBeenCalledWith(USER_ID, { fresh: true })
-    const reply = send.mock.calls[0]?.[1]?.text ?? ''
+    const reply = send.mock.calls[0]!?.[1]?.text ?? ''
     expect(reply).toContain('【总管汇报设置】')
     expect(reply).toContain('每日 AI 资讯：开启')
     expect(reply).toContain('免打扰：关闭')
@@ -486,7 +486,7 @@ describe('handleWechatHubMasterInbound', () => {
     expect(hoisted.writePrefs).toHaveBeenCalledWith(USER_ID, {
       categories: { dailyNews: false },
     })
-    expect(send.mock.calls[0]?.[1]?.text).toContain('已关闭「每日 AI 资讯」')
+    expect(send.mock.calls[0]!?.[1]?.text).toContain('已关闭「每日 AI 资讯」')
     expect(hoisted.enqueue).not.toHaveBeenCalled()
   })
 
@@ -501,7 +501,7 @@ describe('handleWechatHubMasterInbound', () => {
     expect(hoisted.writePrefs).toHaveBeenCalledWith(USER_ID, {
       categories: { dailyNews: true },
     })
-    expect(send.mock.calls[0]?.[1]?.text).toContain('已开启「每日 AI 资讯」')
+    expect(send.mock.calls[0]!?.[1]?.text).toContain('已开启「每日 AI 资讯」')
   })
 
   it('「/汇报 免打扰 22:30-7:00」：补零并开启免打扰', async () => {
@@ -517,7 +517,7 @@ describe('handleWechatHubMasterInbound', () => {
       quietStart: '22:30',
       quietEnd: '07:00',
     })
-    expect(send.mock.calls[0]?.[1]?.text).toContain('22:30–07:00')
+    expect(send.mock.calls[0]!?.[1]?.text).toContain('22:30–07:00')
   })
 
   it('「/汇报 免打扰 关」：关闭免打扰', async () => {
@@ -529,7 +529,7 @@ describe('handleWechatHubMasterInbound', () => {
     )
     expect(handled).toBe(true)
     expect(hoisted.writePrefs).toHaveBeenCalledWith(USER_ID, { quietHoursEnabled: false })
-    expect(send.mock.calls[0]?.[1]?.text).toContain('免打扰已关闭')
+    expect(send.mock.calls[0]!?.[1]?.text).toContain('免打扰已关闭')
   })
 
   it('「/汇报 时间 23:15」：修改个人微信日报时间并回执', async () => {
@@ -542,7 +542,7 @@ describe('handleWechatHubMasterInbound', () => {
     )
     expect(handled).toBe(true)
     expect(hoisted.writePrefs).toHaveBeenCalledWith(USER_ID, { personalWechatTime: '23:15' })
-    expect(send.mock.calls[0]?.[1]?.text).toContain('23:15')
+    expect(send.mock.calls[0]!?.[1]?.text).toContain('23:15')
     expect(hoisted.enqueue).not.toHaveBeenCalled()
   })
 
@@ -554,7 +554,7 @@ describe('handleWechatHubMasterInbound', () => {
       { redis, send },
     )
     expect(handled).toBe(true)
-    const reply = send.mock.calls[0]?.[1]?.text ?? ''
+    const reply = send.mock.calls[0]!?.[1]?.text ?? ''
     expect(reply).toContain('确认 <编号>')
     expect(reply).toContain('/汇报 时间')
     expect(hoisted.enqueue).not.toHaveBeenCalled()
@@ -597,7 +597,7 @@ describe('handleWechatHubMasterInbound', () => {
       { redis, send },
     )
     expect(onHandled).toBe(true)
-    expect(send.mock.calls[0]?.[1]?.text).toContain('已绑定到另一个微信会话')
+    expect(send.mock.calls[0]!?.[1]?.text).toContain('已绑定到另一个微信会话')
     expect(await redis.get(wechatHubMasterBindingKey(USER_ID, ACCOUNT_ID, 'wxid_other'))).toBeNull()
     expect(hoisted.updateSet).not.toHaveBeenCalled()
 

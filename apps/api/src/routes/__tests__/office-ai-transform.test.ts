@@ -50,7 +50,7 @@ describe('POST /api/office/transform 选区 AI 改写', () => {
     await app.close()
   })
 
-  function transform(payload: unknown): ReturnType<FastifyInstance['inject']> {
+  function transform(payload: unknown) {
     return app.inject({
       method: 'POST',
       url: '/api/office/transform',

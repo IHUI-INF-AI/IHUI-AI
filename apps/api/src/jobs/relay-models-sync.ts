@@ -228,7 +228,7 @@ async function upsertRelayModel(
   const displayName = (detail?.name ?? '').trim().slice(0, 256) || modelId
   const rows = await db
     .insert(aiModelConfigModels)
-    .values({
+    .values(({
       configId,
       modelId,
       displayName,
@@ -260,7 +260,7 @@ async function upsertRelayModel(
       ...(typeof detail?.supportsVision === 'boolean'
         ? { supportsVision: detail.supportsVision }
         : {}),
-    })
+    }) as never)
     // 2026-12-20:表上除 (config_id, model_id) 外还有 (config_id, lower(model_id)) 唯一索引。
     // 旧写法只指定精确列冲突目标,遇到库里已有不同大小写同名的行(如库内 GLM-5.3-Flash、
     // 上游 glm-5.3-flash)时撞 lower 索引直接抛错,同步每次都把这几个模型计成 failed。

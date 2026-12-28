@@ -89,7 +89,7 @@ export async function fetchGithubTarballWithMirror(
   try {
     const res = await fetchImpl(official, { headers: ghHeaders() })
     if (res.ok) return { response: res, url: official, usedMirror: false }
-    const bodyText = await res.text().catch(() => '')
+    const bodyText = typeof res.text === 'function' ? await res.text().catch(() => '') : ''
     officialFailure = `HTTP ${res.status}`
     if (!mirror || !shouldFallbackToMirror(res.status, res.headers, bodyText)) {
       throw new Error(`GitHub 下载失败：HTTP ${res.status}`)

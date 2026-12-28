@@ -310,7 +310,7 @@ export function resolveDoubaoDeviceId(row: {
   if (!seed) return DOUBAO_FALLBACK_DEVICE_ID
   const digest = createHash('sha256').update(`doubao-client:${seed}`).digest()
   let digits = ''
-  for (let i = 0; i < 14; i++) digits += String(digest[i] % 10)
+  for (let i = 0; i < 14; i++) digits += String((digest[i] ?? 0) % 10)
   return `19${digits}`
 }
 

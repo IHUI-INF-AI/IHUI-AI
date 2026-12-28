@@ -107,7 +107,7 @@ describe('pi 包 registerProvider 运行时', () => {
         nativeStream: false,
       }),
     ])
-    expect(result.providers[0].models).toEqual([
+    expect(result.providers[0]!.models).toEqual([
       expect.objectContaining({ id: 'acme-chat', name: 'Acme Chat', contextWindow: 128000 }),
     ])
     expect(JSON.stringify(result)).not.toContain('sk-acme-secret')
@@ -185,13 +185,13 @@ export default function (pi) {
       fetchImpl,
     })
     expect(calls).toHaveLength(1)
-    expect(calls[0].url).toBe('https://native.test/v1/chat/completions')
-    expect(calls[0].headers['authorization']).toBe('Bearer acc-1234')
-    expect(calls[0].body['model']).toBe('nat-1')
+    expect(calls[0]!.url).toBe('https://native.test/v1/chat/completions')
+    expect(calls[0]!.headers['authorization']).toBe('Bearer acc-1234')
+    expect(calls[0]!.body['model']).toBe('nat-1')
     expect(forwarded).toMatchObject({ ok: true, status: 200, body: { choices: [{ message: { tool_calls: [{ id: 't1' }] } }] } })
 
     expect(await logoutPiProvider('native-demo')).toEqual({ removed: true })
-    expect((await listPiProviders()).providers[0].signedIn).toBe(false)
+    expect((await listPiProviders()).providers[0]!.signedIn).toBe(false)
   })
 
   it('Anthropic Messages 转发路径与请求头正确，并保留 thinking 回包', async () => {
@@ -265,8 +265,8 @@ export default function (pi) {
     const models = await refreshPiProviderModels('dynamic')
     expect(models.map((m) => m.id)).toEqual(['dyn-1', 'dyn-2'])
     const after = await listPiProviders()
-    expect(after.providers[0].modelCount).toBe(2)
-    expect(after.providers[0].models.map((m) => m.id)).toEqual(['dyn-1', 'dyn-2'])
+    expect(after.providers[0]!.modelCount).toBe(2)
+    expect(after.providers[0]!.models.map((m) => m.id)).toEqual(['dyn-1', 'dyn-2'])
   })
 
   it('多个 pi 包注册同一 provider id 时，后注册者自动改名为 <id>-plugin 不互相覆盖', async () => {

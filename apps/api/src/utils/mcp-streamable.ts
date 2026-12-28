@@ -34,7 +34,7 @@ interface StreamableMcpJsonRpcError {
   data?: unknown
 }
 
-interface StreamableMcpJsonRpcResponse {
+export interface StreamableMcpJsonRpcResponse {
   jsonrpc: '2.0'
   id: string | number | null
   result?: unknown

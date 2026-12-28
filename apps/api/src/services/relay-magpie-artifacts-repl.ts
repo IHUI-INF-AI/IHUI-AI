@@ -1,3 +1,7 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 /**
  * Magpie Artifacts REPL（2026-12-25 第 527 批，对标上游非始终加载的 MCP 工具 artifact_repl）。
  *
@@ -95,7 +99,7 @@ function now(): number {
   return Date.now()
 }
 
-function asRaw(v: unknown): RawNode {
+export function asRaw(v: unknown): RawNode {
   return (v ?? {}) as RawNode
 }
 
@@ -466,7 +470,7 @@ function elValueSet(s: ReplSession, raw: RawNode, value: string): void {
   }
 }
 
-function findElementsByTag(s: ReplSession, root: RawNode, tag: string): RawNode[] {
+function findElementsByTag(_s: ReplSession, root: RawNode, tag: string): RawNode[] {
   const t = tag.toLowerCase()
   const out: RawNode[] = []
   const walk = (n: RawNode): void => {
@@ -534,7 +538,7 @@ function removeListener(s: ReplSession, target: object, type: string, fn: unknow
 }
 
 function makeEvent(
-  s: ReplSession,
+  _s: ReplSession,
   type: string,
   init?: Record<string, unknown>,
 ): Record<string, unknown> {
@@ -759,7 +763,7 @@ function dispatchWindowEvent(
   return event
 }
 
-function makeClassList(s: ReplSession, raw: RawNode): unknown {
+function makeClassList(_s: ReplSession, raw: RawNode): unknown {
   const list = (): string[] =>
     String(rawAttribs(raw).class ?? '')
       .split(/\s+/)
@@ -787,8 +791,8 @@ function makeClassList(s: ReplSession, raw: RawNode): unknown {
       const n = String(name)
       const has = list().includes(n)
       const want = force === undefined ? !has : !!force
-      if (want && !has) api.add(n)
-      else if (!want && has) api.remove(n)
+      if (want && !has) (api.add as (name: string) => void)(n)
+      else if (!want && has) (api.remove as (name: string) => void)(n)
       return want
     },
     replace(oldName: unknown, newName: unknown) {
@@ -828,7 +832,7 @@ function makeClassList(s: ReplSession, raw: RawNode): unknown {
   })
 }
 
-function makeStyle(s: ReplSession, raw: RawNode): unknown {
+function makeStyle(_s: ReplSession, raw: RawNode): unknown {
   const parse = (): Map<string, string> => {
     const out = new Map<string, string>()
     for (const part of String(rawAttribs(raw).style ?? '').split(';')) {
@@ -2348,7 +2352,7 @@ function buildSandbox(s: ReplSession): Record<string, unknown> {
         removeListener() {},
       }
     },
-    alert: (...a: unknown[]) => fakeConsole.log('[alert]', ...a),
+    alert: (...a: unknown[]) => (fakeConsole.log as (...args: unknown[]) => void)('[alert]', ...a),
     confirm: () => false,
     prompt: () => null,
     scrollTo() {},
@@ -2472,7 +2476,7 @@ async function loadScripts(s: ReplSession): Promise<void> {
 
 async function buildSession(s: ReplSession): Promise<void> {
   const page = await readArtifact(s.artifactId, { version: s.version })
-  s.html = page.html
+  s.html = page.html ?? ''
   s.title = page.artifact.title || ''
   s.capabilities = page.version.capabilities ?? {}
   const $ = cheerio.load(s.html)
@@ -3024,3 +3028,4 @@ export async function runArtifactReplTool(
 ): Promise<Record<string, unknown>> {
   return runOp(args)
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

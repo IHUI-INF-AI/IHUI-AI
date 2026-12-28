@@ -58,7 +58,7 @@ interface LoginAnomalyInput {
   metadata?: Record<string, unknown>
 }
 
-interface AnomalyRecord {
+export interface AnomalyRecord {
   id: string
   action: string
   ip: string | null
@@ -89,7 +89,7 @@ const DEDUP_TTL_BY_EVENT: Record<AnomalyEventType, number> = {
   frequent_login_failure: DEDUP_TTL_SEC,
 }
 /** 查询最近异常天数 */
-const RECENT_ANOMALY_DAYS = 30
+export const RECENT_ANOMALY_DAYS = 30
 /** 站内信类型(写入 notifications.type) */
 const NOTIFICATION_TYPE = 'system'
 

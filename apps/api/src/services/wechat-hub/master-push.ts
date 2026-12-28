@@ -74,7 +74,7 @@ export function clipWechatMasterText(text: string): string {
 export function mergeWechatMasterNotifications(texts: readonly string[]): string {
   const items = texts.map((item) => item.trim()).filter((item) => item.length > 0)
   if (items.length === 0) return ''
-  if (items.length === 1) return clipWechatMasterText(items[0])
+  if (items.length === 1) return clipWechatMasterText(items[0]!)
   const merged = [
     `【合并通知】共 ${items.length} 条`,
     ...items.map((text, index) => `${index + 1}. ${text}`),
