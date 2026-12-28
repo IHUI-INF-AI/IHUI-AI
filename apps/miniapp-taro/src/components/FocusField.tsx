@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { Input, Textarea } from '@tarojs/components'
+import { Input as SharedInput, type InputProps as SharedInputProps } from '@ihui/ui-native'
 import type { InputProps, TextareaProps } from '@tarojs/components'
 import type { CSSProperties } from 'react'
 import { useFieldFocus } from '@/hooks/use-field-focus'
@@ -55,20 +55,81 @@ function mergeClassName(
   return className ? `${className} ${FOCUS_CLASS}` : FOCUS_CLASS
 }
 
+type TaroFieldEvent = { detail: { value: string } }
+type TaroFieldProps = (InputProps | TextareaProps) & {
+  onInput?: (e: TaroFieldEvent) => void
+  onConfirm?: (e: TaroFieldEvent) => void
+}
+
+function keyboardTypeOf(type: string | undefined): SharedInputProps['keyboardType'] {
+  if (type === 'number') return 'number'
+  if (type === 'digit') return 'decimal-pad'
+  return undefined
+}
+
+function returnKeyOf(confirmType: string | undefined): SharedInputProps['returnKeyType'] {
+  if (
+    confirmType === 'send' ||
+    confirmType === 'search' ||
+    confirmType === 'next' ||
+    confirmType === 'go' ||
+    confirmType === 'done'
+  ) {
+    return confirmType
+  }
+  return undefined
+}
+
+/**
+ * Taro 属性契约 → 共享 Input（RN 契约）单点适配。
+ * 视觉仍在 @ihui/ui-native 的 Input 内实现，本文件只负责把小程序原生事件与
+ * Taro 专属能力（placeholderClass / autoHeight / 键盘高度等）桥到共享组件。
+ */
+function toSharedInputProps(props: Record<string, unknown>, multiline: boolean): SharedInputProps {
+  const { onInput, onConfirm, type, password, maxlength, disabled, confirmType, ...rest } =
+    props as TaroFieldProps & Record<string, unknown>
+  const input = rest as unknown as SharedInputProps
+  return {
+    ...input,
+    plain: true,
+    multiline,
+    editable: disabled !== true,
+    secureTextEntry: password === true,
+    keyboardType: keyboardTypeOf(typeof type === 'string' ? type : undefined),
+    returnKeyType: returnKeyOf(typeof confirmType === 'string' ? confirmType : undefined),
+    ...(maxlength !== undefined ? { maxLength: maxlength as number } : {}),
+    ...(typeof type === 'string' && type !== 'text' ? { taroType: type } : {}),
+    ...(onInput ? { onChangeText: (value: string) => onInput({ detail: { value } }) } : {}),
+    ...(onConfirm
+      ? {
+          onSubmitEditing: (e: { nativeEvent?: { text?: string } }) =>
+            onConfirm({ detail: { value: e?.nativeEvent?.text ?? '' } }),
+        }
+      : {}),
+  } as SharedInputProps
+}
+
+function fieldValue(props: Record<string, unknown>): string {
+  return typeof props.value === 'string' || typeof props.value === 'number'
+    ? String(props.value)
+    : ''
+}
+
 export function FocusInput({ style, className, onFocus, onBlur, ...rest }: FocusProps<InputProps>) {
   const ff = useFieldFocus()
+  const value = fieldValue(rest as Record<string, unknown>)
   return (
-    <Input
-      {...rest}
+    <SharedInput
+      {...toSharedInputProps(rest as Record<string, unknown>, false)}
       className={mergeClassName(className, ff.focused, style)}
-      style={mergeStyle(style, ff.focusStyle)}
-      onFocus={(e) => {
+      style={mergeStyle(style, ff.focusStyle) as SharedInputProps['style']}
+      onFocus={() => {
         ff.onFocus()
-        onFocus?.(e)
+        onFocus?.({ detail: { value } } as never)
       }}
-      onBlur={(e) => {
+      onBlur={() => {
         ff.onBlur()
-        onBlur?.(e)
+        onBlur?.({ detail: { value } } as never)
       }}
     />
   )
@@ -82,18 +143,19 @@ export function FocusTextarea({
   ...rest
 }: FocusProps<TextareaProps>) {
   const ff = useFieldFocus()
+  const value = fieldValue(rest as Record<string, unknown>)
   return (
-    <Textarea
-      {...rest}
+    <SharedInput
+      {...toSharedInputProps(rest as Record<string, unknown>, true)}
       className={mergeClassName(className, ff.focused, style)}
-      style={mergeStyle(style, ff.focusStyle)}
-      onFocus={(e) => {
+      style={mergeStyle(style, ff.focusStyle) as SharedInputProps['style']}
+      onFocus={() => {
         ff.onFocus()
-        onFocus?.(e)
+        onFocus?.({ detail: { value } } as never)
       }}
-      onBlur={(e) => {
+      onBlur={() => {
         ff.onBlur()
-        onBlur?.(e)
+        onBlur?.({ detail: { value } } as never)
       }}
     />
   )

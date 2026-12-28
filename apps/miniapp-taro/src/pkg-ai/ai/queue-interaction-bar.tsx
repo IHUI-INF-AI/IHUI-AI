@@ -27,7 +27,8 @@
 
 import { useEffect, useState } from 'react'
 import { useQueueEdit } from '@ihui/shared/hooks/use-queue-edit'
-import { View, Text, Input } from '@tarojs/components'
+import { View, Text } from '@tarojs/components'
+import { FocusInput as Input } from '@/components/FocusField'
 import LineIcon from '@/components/LineIcon'
 import { useI18n } from '@/i18n'
 import {

@@ -8,7 +8,8 @@ import { useEffect, useState } from 'react'
 
 import { useUiField } from '@/lib/ui-field-registry'
 
-import { View, Text, Input, Textarea } from '@tarojs/components'
+import { View, Text } from '@tarojs/components'
+import { FocusInput as Input, FocusTextarea as Textarea } from '@/components/FocusField'
 
 import Taro from '@tarojs/taro'
 

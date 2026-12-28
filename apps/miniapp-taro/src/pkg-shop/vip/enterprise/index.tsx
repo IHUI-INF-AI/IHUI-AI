@@ -8,7 +8,8 @@
  */
 import { useState } from 'react'
 import Taro from '@tarojs/taro'
-import { Input, ScrollView, Text, Textarea, View } from '@tarojs/components'
+import { ScrollView, Text, View } from '@tarojs/components'
+import { FocusInput as Input, FocusTextarea as Textarea } from '@/components/FocusField'
 import { Button as SharedButton } from '@ihui/ui-native'
 
 import { fetchApi } from '@ihui/api-client'

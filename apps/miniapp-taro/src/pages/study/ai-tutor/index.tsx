@@ -5,7 +5,8 @@
 // 平台特有:依赖 @tarojs/components 输入组件与 Taro 导航,不适合共享层。
 import { t as tStatic } from '@/i18n'
 import { useI18n } from '@/i18n'
-import { View, Text, Input } from '@tarojs/components'
+import { View, Text } from '@tarojs/components'
+import { FocusInput as Input } from '@/components/FocusField'
 import { Button } from '@ihui/ui-native'
 import { useDidShow } from '@tarojs/taro'
 import { useState, useCallback } from 'react'

@@ -4,14 +4,13 @@
 
 import { useTt, useI18n } from '@/i18n'
 import { logger } from '@/utils/logger'
-import { View, Text, Image, Switch } from '@tarojs/components'
+import { View, Text, Image } from '@tarojs/components'
 import Taro, { useDidShow, useRouter } from '@tarojs/taro'
 import { useState, useCallback } from 'react'
 import { get, post } from '@/api'
 import ThemeRoot from '@/components/ThemeRoot'
 import EmptyState from '@/components/EmptyState'
-import { getRnTokens } from '@ihui/design-tokens'
-import { useAppTheme } from '@/lib/theme'
+import { Switch } from '@ihui/ui-native'
 import { onToast } from '@/host/on-toast'
 import { Button as SharedButton } from '@ihui/ui-native'
 
@@ -48,10 +47,6 @@ const toNum = (v: unknown) => Number(v) || 0
 export default function DeveloperSubscribePage() {
   const { t } = useI18n()
   const tt = useTt()
-  /* 微信 <switch color> 走 wxml 原生属性位、不解析 CSS 变量 ⇒ 必须 JS 派生 hex。
-     取墨档 brand.DEFAULT(亮 #000000 / 暗 #FFFFFF,随主题翻转),与 RN trackColor.true 同档。 */
-  const { resolved } = useAppTheme()
-  const switchInk = getRnTokens(resolved).brand.DEFAULT
   const router = useRouter()
   const devId = toStr(router.params.id || router.params.developerId, '')
 
@@ -293,21 +288,13 @@ export default function DeveloperSubscribePage() {
             <Text className="text-body text-foreground">
               {tt('developer.subscribe.notifyNew', '新模型发布提醒')}
             </Text>
-            <Switch
-              checked={notifyNew}
-              onChange={(e) => setNotifyNew(e.detail.value)}
-              color={switchInk}
-            />
+            <Switch checked={notifyNew} onCheckedChange={setNotifyNew} />
           </View>
           <View className="flex items-center justify-between p-[20rpx] bg-card rounded-lg mb-[16rpx]">
             <Text className="text-body text-foreground">
               {tt('developer.subscribe.notifyUpdate', '模型更新提醒')}
             </Text>
-            <Switch
-              checked={notifyUpdate}
-              onChange={(e) => setNotifyUpdate(e.detail.value)}
-              color={switchInk}
-            />
+            <Switch checked={notifyUpdate} onCheckedChange={setNotifyUpdate} />
           </View>
         </View>
 

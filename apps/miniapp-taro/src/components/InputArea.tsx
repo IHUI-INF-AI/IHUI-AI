@@ -4,7 +4,8 @@
 
 import { useI18n } from '@/i18n'
 
-import { View, Text, Textarea, ScrollView, Image, Video } from '@tarojs/components'
+import { View, Text, ScrollView, Image, Video } from '@tarojs/components'
+import { FocusTextarea as Textarea } from '@/components/FocusField'
 
 import Taro from '@tarojs/taro'
 

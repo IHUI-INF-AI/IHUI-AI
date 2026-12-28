@@ -25,7 +25,8 @@
  * 卡片只把用户应答经 onAction 交出去。
  */
 import { useState } from 'react'
-import { View, Text, Input, Textarea } from '@tarojs/components'
+import { View, Text } from '@tarojs/components'
+import { FocusInput as Input, FocusTextarea as Textarea } from '@/components/FocusField'
 import LineIcon from '@/components/LineIcon'
 import { useTt } from '@/i18n'
 import {

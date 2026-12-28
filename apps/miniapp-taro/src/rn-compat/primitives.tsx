@@ -203,6 +203,14 @@ interface RNTextInputProps extends RNCompatProps {
   underlineColorAndroid?: string
   clearButtonMode?: 'never' | 'while-editing' | 'unless-editing' | 'always'
   onSubmitEditing?: (e: NativeSyntheticEvent<TextInputSubmitEditingEventData>) => void
+  /** 小程序宿主专属透传位:共享 Input 只能收 RN 契约,Taro 输入/文本域能力由本层承接 */
+  taroType?: string
+  placeholderClass?: string
+  placeholderStyle?: string
+  autoHeight?: boolean
+  cursorSpacing?: number
+  adjustPosition?: boolean
+  onKeyboardHeightChange?: (e: { detail: { height: number } }) => void
 }
 
 /** RN:flex column + 子项不收缩;compat View 的基线,调用方样式覆盖 */
@@ -1320,9 +1328,10 @@ function TextInputInner(props: RNBaseProps, ref: ForwardedRef<TextInputHandle>) 
   const common = {
     value: (props.value as string) ?? '',
     placeholder: (props.placeholder as string) ?? '',
-    placeholderStyle: props.placeholderTextColor
-      ? `color: ${props.placeholderTextColor as string}`
-      : undefined,
+    placeholderStyle:
+      (props.placeholderStyle as string | undefined) ??
+      (props.placeholderTextColor ? `color: ${props.placeholderTextColor as string}` : undefined),
+    placeholderClass: props.placeholderClass as string | undefined,
     maxlength: (props.maxLength as number) ?? -1,
     disabled: props.editable === false,
     autoFocus: props.autoFocus === true,
@@ -1336,12 +1345,17 @@ function TextInputInner(props: RNBaseProps, ref: ForwardedRef<TextInputHandle>) 
       ? (e: { detail?: { value?: string } }) =>
           onSubmitEditing({ nativeEvent: { text: String(e.detail?.value ?? '') } })
       : undefined,
+    onKeyboardHeightChange: props.onKeyboardHeightChange as
+      ((e: { detail: { height: number } }) => void) | undefined,
     ...focusBridge,
   }
   if (multiline) {
     return (
       <Textarea
         {...common}
+        autoHeight={props.autoHeight === true}
+        cursorSpacing={props.cursorSpacing as number | undefined}
+        adjustPosition={props.adjustPosition as boolean | undefined}
         onInput={(e) =>
           (props.onChangeText as ((t: string) => void) | undefined)?.(String(e.detail?.value ?? ''))
         }
@@ -1351,8 +1365,12 @@ function TextInputInner(props: RNBaseProps, ref: ForwardedRef<TextInputHandle>) 
   return (
     <Input
       {...common}
-      type={typeMap[keyTypeOf(keyboardType)]}
+      type={
+        (props.taroType as NonNullable<TaroInputProps['type']>) ?? typeMap[keyTypeOf(keyboardType)]
+      }
       password={props.secureTextEntry === true}
+      cursorSpacing={props.cursorSpacing as number | undefined}
+      adjustPosition={props.adjustPosition as boolean | undefined}
       onInput={(e) =>
         (props.onChangeText as ((t: string) => void) | undefined)?.(String(e.detail?.value ?? ''))
       }

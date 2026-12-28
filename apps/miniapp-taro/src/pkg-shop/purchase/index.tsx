@@ -9,7 +9,8 @@
  */
 import { useRef, useState } from 'react'
 import Taro from '@tarojs/taro'
-import { Input, ScrollView, Text, View } from '@tarojs/components'
+import { ScrollView, Text, View } from '@tarojs/components'
+import { FocusInput as Input } from '@/components/FocusField'
 import { Button as SharedButton } from '@ihui/ui-native'
 
 import {

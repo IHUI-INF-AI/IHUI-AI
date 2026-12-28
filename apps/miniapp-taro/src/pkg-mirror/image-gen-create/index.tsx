@@ -7,7 +7,8 @@
  * 同一接口 POST /api/image-gen/generate；生成历史/模板页的「去生成」都落到本页。
  */
 import { useState } from 'react'
-import { Image, ScrollView, Text, Textarea, View } from '@tarojs/components'
+import { Image, ScrollView, Text, View } from '@tarojs/components'
+import { FocusTextarea as Textarea } from '@/components/FocusField'
 import { Button as SharedButton } from '@ihui/ui-native'
 
 import { generateImage } from '@ihui/api-client'
