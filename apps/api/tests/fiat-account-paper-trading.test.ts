@@ -199,7 +199,7 @@ describe('真钱账户与 AI 模拟盘 · 结构守护', () => {
     expect(view).toContain('返回资产总览')
     const assetsPage = read('apps/web/app/(main)/assets/page.tsx')
     expect(assetsPage).toContain("tab === 'paper-trading'")
-    expect(assetsPage).toContain('flex min-h-0 flex-1 flex-col p-1.5')
+    expect(assetsPage).toContain('<WorkspaceFrame className="p-1.5">')
     const familyNav = read('apps/web/src/components/layout/FamilyNavBar.tsx')
     expect(familyNav).toContain("pathname === '/assets'")
   })

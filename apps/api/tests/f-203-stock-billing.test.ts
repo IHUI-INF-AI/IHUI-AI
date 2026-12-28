@@ -35,6 +35,11 @@ vi.mock('../src/plugins/ai-cost.js', () => ({
   resolveAiCost: mocks.resolveAiCost,
   recordAiCost: mocks.recordAiCost,
 }))
+vi.mock('../src/services/ai-paid-channel-policy.js', () => ({
+  PaidChannelNotAuthorizedError: class PaidChannelNotAuthorizedError extends Error {},
+  assertPaidChannelRequestAllowed: vi.fn(async () => {}),
+  isPaidChannelRequestAllowed: vi.fn(async () => true),
+}))
 
 import { executeStockAnalysis } from '../src/services/stock-service'
 

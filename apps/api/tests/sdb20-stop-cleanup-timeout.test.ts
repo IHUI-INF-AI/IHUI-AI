@@ -105,7 +105,7 @@ describe('SDB-20 收尾 stop 超时兜底', () => {
     const collecting = collectChunks(result.stream!)
 
     await vi.waitFor(() => expect(stopInit).toBeDefined())
-    expect(timeoutSpy).toHaveBeenCalledWith(3000)
+    expect(timeoutSpy).toHaveBeenCalledWith(15000)
     expect(stopInit?.signal).toBe(stopSignalCtrl.signal)
     expect(stopSignalCtrl.signal.aborted).toBe(false)
 
