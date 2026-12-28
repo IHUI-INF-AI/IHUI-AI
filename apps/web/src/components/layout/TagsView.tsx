@@ -1300,12 +1300,20 @@ const TagLabel = React.memo(function TagLabel({
   }
   return (
     <span
-      className="min-w-0 flex-1 truncate text-body leading-none"
+      className="flex min-w-0 flex-1 items-center gap-1 text-body leading-none"
       title={suffix ? `${label} · ${suffix}` : label}
     >
-      {label}
+      <span className="min-w-0 flex-1 truncate" data-testid="tag-label-base">
+        {label}
+      </span>
       {suffix ? (
-        <span className="ml-1 text-muted-foreground/70" data-testid="tag-label-suffix">
+        // 消歧后缀必须是独立不收缩的 flex 子项：标签总宽上限 200px 时，
+        // 若把后缀跟在标题文本末尾一起截断，`demo-a`/`demo-b` 会一起变成 `dem…`，
+        // 两枚同名详情标签在视觉上仍无法区分。标题可让位省略，后缀优先完整显示。
+        <span
+          className="max-w-[60%] shrink-0 truncate text-muted-foreground/70"
+          data-testid="tag-label-suffix"
+        >
           · {suffix}
         </span>
       ) : null}

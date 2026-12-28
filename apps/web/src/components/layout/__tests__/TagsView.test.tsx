@@ -995,6 +995,14 @@ describe('TagsView 视觉守门', () => {
     expect(texts[0], '第一枚应带实例标识 42').toContain('42')
     expect(texts[1], '第二枚应带实例标识 43').toContain('43')
     expect(texts[0]).not.toBe(texts[1])
+    for (const link of links) {
+      const base = link.querySelector('[data-testid="tag-label-base"]')
+      const suffix = link.querySelector('[data-testid="tag-label-suffix"]')
+      expect(base, '标签标题与消歧后缀必须拆成独立节点').not.toBeNull()
+      expect(suffix, '同名标签必须渲染消歧后缀').not.toBeNull()
+      expect(base!.contains(suffix!), '消歧后缀不能放进会截断的标题节点内').toBe(false)
+      expect(suffix!.className, '消歧后缀应 shrink-0 优先完整显示').toContain('shrink-0')
+    }
   })
 
   it('macOS Option 组合键改写 e.key 时仍按物理键位识别 Alt+Shift+T / Alt+W', () => {

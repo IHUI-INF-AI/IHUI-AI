@@ -5,16 +5,17 @@ import type { CSSProperties } from 'react'
 import { View, Text } from '@tarojs/components'
 import {
   FONT_WEIGHTS,
-  GLYPH_BOX_SIZES,
   ICON_SIZES,
   rnRadius,
   rnRadiusFor,
   rnSpacing,
   rnSpacingFor,
   rnType,
+  taroSpacing,
   taroType,
 } from '@ihui/design-tokens'
 import {
+  EMPTY_ASK_GAP_PX,
   EMPTY_BARE_PADDING_Y_PX,
   EMPTY_DENSE_GAP_PX,
   EMPTY_DENSE_GLYPH_PX,
@@ -24,6 +25,7 @@ import {
   EMPTY_ICON_BOX_PX,
   EMPTY_ICON_PX,
   EMPTY_ICON_RADIUS_TIER,
+  EMPTY_ICON_STROKE_WIDTH_PX,
   EMPTY_PADDING_Y_PX,
   EMPTY_TITLE_TIER,
 } from '@ihui/shared/ui/empty-state-spec'
@@ -72,6 +74,18 @@ const stateBtnBoxStyle: CSSProperties = {
 const STATE_BTN_TEXT_STYLE: CSSProperties = {
   fontSize: taroType.body.fontSize,
   lineHeight: taroType.body.lineHeight,
+}
+/** 「问 AI」按钮与 RN stateAskBtn/stateAskText 同取间距/字号单一源,小程序用 taroSpacing/taroType 已折 rpx 档。 */
+const stateAskBtnStyle: CSSProperties = {
+  marginTop: taroSpacing['xs-loose'],
+  gap: toRpx(EMPTY_ASK_GAP_PX),
+  backgroundColor: 'var(--color-master-soft)',
+}
+const STATE_ASK_TEXT_STYLE: CSSProperties = {
+  fontSize: taroType.strong.fontSize,
+  lineHeight: taroType.strong.lineHeight,
+  fontWeight: FONT_WEIGHTS.semibold,
+  color: 'var(--color-master-ink)',
 }
 
 type Scheme = 'light' | 'dark'
@@ -224,6 +238,9 @@ interface EmptyStateProps {
   desc?: string
   actionLabel?: string
   onAction?: () => void
+  /** 「问 AI」按钮文案与回调(与 RN EmptyState 同名同义;不传则不渲染) */
+  askAiLabel?: string
+  onAskAi?: () => void
   colorScheme?: Scheme
   /** 紧凑档(列表格/面板内用):不 flex、内边距一档、圆底 44、标题走 bodySm。 */
   dense?: boolean
@@ -239,7 +256,7 @@ const stateWrapStyle = (dense: boolean): CSSProperties =>
     ? {
         padding: toRpx(EMPTY_DENSE_PADDING_PX),
         gap: toRpx(EMPTY_DENSE_GAP_PX),
-        minHeight: toRpx(rnSpacing.none),
+        minHeight: 0,
       }
     : {
         padding: toRpx(EMPTY_PADDING_Y_PX),
@@ -257,11 +274,13 @@ const stateGlyphBoxStyle = (dense: boolean): CSSProperties => {
 }
 
 export function EmptyState({
-  icon = 'circle',
+  icon = 'inbox',
   title,
   desc,
   actionLabel,
   onAction,
+  askAiLabel,
+  onAskAi,
   colorScheme = 'light',
   dense = false,
   bare = false,
@@ -278,8 +297,8 @@ export function EmptyState({
           textAlign: 'center',
           paddingTop: toRpx(pad),
           paddingBottom: toRpx(pad),
-          fontSize: toRpx(rnType[bareSize].size),
-          lineHeight: toRpx(rnType[bareSize].lineHeight),
+          fontSize: taroType[bareSize].fontSize,
+          lineHeight: taroType[bareSize].lineHeight,
           color:
             bareTone === 'secondary'
               ? 'var(--color-text-tertiary)'
@@ -300,16 +319,25 @@ export function EmptyState({
         <LineIcon
           name={icon}
           size={toRpx(dense ? ICON_SIZES.xl : EMPTY_ICON_PX)}
+          strokeWidth={EMPTY_ICON_STROKE_WIDTH_PX}
           color="var(--color-text-tertiary)"
         />
       </View>
       <Text
         className="ihui-state-title"
-        style={{
-          fontSize: toRpx(rnType[dense ? 'bodySm' : EMPTY_TITLE_TIER].size),
-          lineHeight: toRpx(rnType[dense ? 'bodySm' : EMPTY_TITLE_TIER].lineHeight),
-          fontWeight: FONT_WEIGHTS.medium,
-        }}
+        style={
+          dense
+            ? {
+                fontSize: taroType.bodySm.fontSize,
+                lineHeight: taroType.bodySm.lineHeight,
+                fontWeight: FONT_WEIGHTS.medium,
+              }
+            : {
+                fontSize: toRpx(rnType[EMPTY_TITLE_TIER].size),
+                lineHeight: toRpx(rnType[EMPTY_TITLE_TIER].lineHeight),
+                fontWeight: FONT_WEIGHTS.medium,
+              }
+        }
       >
         {title}
       </Text>
@@ -337,6 +365,17 @@ export function EmptyState({
           </Text>
         </Button>
       ) : null}
+      {askAiLabel && onAskAi ? (
+        <Button
+          variant="ghost"
+          className="ihui-state-btn"
+          hoverClass="opacity-60"
+          style={{ ...stateAskBtnStyle, height: 'auto' }}
+          onClick={onAskAi}
+        >
+          <Text style={STATE_ASK_TEXT_STYLE}>{askAiLabel}</Text>
+        </Button>
+      ) : null}
     </View>
   )
 }
@@ -347,6 +386,8 @@ interface ErrorStateProps {
   message: string
   onRetry?: () => void
   retryLabel?: string
+  askAiLabel?: string
+  onAskAi?: () => void
   colorScheme?: Scheme
   dense?: boolean
 }
@@ -355,6 +396,8 @@ export function ErrorState({
   message,
   onRetry,
   retryLabel = '重试',
+  askAiLabel,
+  onAskAi,
   colorScheme = 'light',
   dense = false,
 }: ErrorStateProps) {
@@ -364,20 +407,28 @@ export function ErrorState({
       style={stateWrapStyle(dense)}
     >
       <View className="ihui-state-glyph-circle" style={stateGlyphBoxStyle(dense)}>
-        <Text
-          className="ihui-state-glyph"
-          style={{ fontSize: toRpx(GLYPH_BOX_SIZES.sm), color: 'var(--color-text-tertiary)' }}
-        >
-          !
-        </Text>
+        <LineIcon
+          name="triangle-alert"
+          size={toRpx(dense ? ICON_SIZES.xl : EMPTY_ICON_PX)}
+          strokeWidth={EMPTY_ICON_STROKE_WIDTH_PX}
+          color="var(--color-text-tertiary)"
+        />
       </View>
       <Text
         className="ihui-state-title"
-        style={{
-          fontSize: toRpx(rnType[dense ? 'bodySm' : EMPTY_TITLE_TIER].size),
-          lineHeight: toRpx(rnType[dense ? 'bodySm' : EMPTY_TITLE_TIER].lineHeight),
-          fontWeight: FONT_WEIGHTS.medium,
-        }}
+        style={
+          dense
+            ? {
+                fontSize: taroType.bodySm.fontSize,
+                lineHeight: taroType.bodySm.lineHeight,
+                fontWeight: FONT_WEIGHTS.medium,
+              }
+            : {
+                fontSize: toRpx(rnType[EMPTY_TITLE_TIER].size),
+                lineHeight: toRpx(rnType[EMPTY_TITLE_TIER].lineHeight),
+                fontWeight: FONT_WEIGHTS.medium,
+              }
+        }
       >
         {message}
       </Text>
@@ -392,6 +443,17 @@ export function ErrorState({
           <Text className="ihui-state-btn-text" style={STATE_BTN_TEXT_STYLE}>
             {retryLabel}
           </Text>
+        </Button>
+      ) : null}
+      {askAiLabel && onAskAi ? (
+        <Button
+          variant="ghost"
+          className="ihui-state-btn"
+          hoverClass="opacity-60"
+          style={{ ...stateAskBtnStyle, height: 'auto' }}
+          onClick={onAskAi}
+        >
+          <Text style={STATE_ASK_TEXT_STYLE}>{askAiLabel}</Text>
         </Button>
       ) : null}
     </View>

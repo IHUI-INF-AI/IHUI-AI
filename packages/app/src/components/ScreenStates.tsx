@@ -22,12 +22,14 @@ import {
   SCREEN_STATES_STATE_MIN_HEIGHT_PX,
 } from '@ihui/shared/ui/screen-states-spec'
 import {
+  EMPTY_ASK_GAP_PX,
   EMPTY_DESC_TIER,
   EMPTY_GAP_PX,
   EMPTY_DENSE_GLYPH_PX,
   EMPTY_ICON_BOX_PX,
   EMPTY_ICON_PX,
   EMPTY_ICON_RADIUS_TIER,
+  EMPTY_ICON_STROKE_WIDTH_PX,
   EMPTY_TITLE_TIER,
 } from '@ihui/shared/ui/empty-state-spec'
 import {
@@ -301,7 +303,7 @@ export function EmptyState({
   const glyphTone = { backgroundColor: master.masterSoft, borderColor: master.masterGoldLine }
   // 「问 AI」入口统一成品牌浅纸底 + 金图标（2026-12-18 统一组件样式）：
   // 与空态图标砖同一套暖纸语言，不再是一枚各屏各色的描边按钮。
-  const askTone = { backgroundColor: master.masterSoft, gap: rnSpacing.xs }
+  const askTone = { backgroundColor: master.masterSoft, gap: EMPTY_ASK_GAP_PX }
   const askSlot = useAskAiSlot(askAiLabel, onAskAi, aiPrompt, title)
   // 进场淡入(2026-12-12 全链路动效):列表由加载切到空态是"整块替换",硬闪一下像卡了;
   // 240ms 渐显把这一跳抹平。bare 档(列表内的极简空文案)不参与 —— 它常随列表重排,淡入反而抖。
@@ -338,7 +340,7 @@ export function EmptyState({
           {resolveEmptyIcon(icon, {
             size: EMPTY_ICON_PX,
             color: tk.text.medium,
-            strokeWidth: 1.75,
+            strokeWidth: EMPTY_ICON_STROKE_WIDTH_PX,
           })}
           <Text style={[styles.stateBareText, styles.stateBareTextFlat, bareOverride]}>
             {title}
@@ -362,7 +364,7 @@ export function EmptyState({
           resolveEmptyIcon(icon, {
             size: dense ? ICON_SIZES.xl : EMPTY_ICON_PX,
             color: master.masterGold,
-            strokeWidth: 1.75,
+            strokeWidth: EMPTY_ICON_STROKE_WIDTH_PX,
           })
         ) : glyph ? (
           <Text style={[styles.stateGlyph, { color: master.masterGold }]}>{glyph}</Text>
@@ -370,7 +372,7 @@ export function EmptyState({
           <Inbox
             size={dense ? ICON_SIZES.xl : EMPTY_ICON_PX}
             color={master.masterGold}
-            strokeWidth={1.75}
+            strokeWidth={EMPTY_ICON_STROKE_WIDTH_PX}
           />
         )}
       </View>
@@ -436,7 +438,7 @@ export function ErrorState({
   const master = colorScheme === 'dark' ? rnCssDark : rnCssLight
   const glyphTone = { backgroundColor: master.masterSoft, borderColor: master.masterGoldLine }
   // 「问 AI」入口与空态同款品牌浅纸底 + 金图标（2026-12-18 统一组件样式）
-  const askTone = { backgroundColor: master.masterSoft, gap: rnSpacing.xs }
+  const askTone = { backgroundColor: master.masterSoft, gap: EMPTY_ASK_GAP_PX }
   const askSlot = useAskAiSlot(askAiLabel, onAskAi, aiPrompt, message)
   // 进场淡入(2026-12-12 全链路动效):请求失败整块替换成错误态时不再硬闪,与空态同一档 240ms。
   const enter = useRef(new Animated.Value(0)).current
@@ -463,7 +465,7 @@ export function ErrorState({
         <TriangleAlert
           size={dense ? ICON_SIZES.xl : EMPTY_ICON_PX}
           color={tk.danger.DEFAULT}
-          strokeWidth={1.75}
+          strokeWidth={EMPTY_ICON_STROKE_WIDTH_PX}
         />
       </View>
       <Text style={[styles.stateTitle, dense && styles.stateTitleDense]}>{message}</Text>
