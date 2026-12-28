@@ -22700,21 +22700,25 @@ fn container_profile_is_plain(spec: Option<&DockContainer>) -> bool {
 /// 空白停靠标签（background=true，不进标签条/不占标签位、WebView 保持可见只在隐藏宿位里），
 /// 首条外链到达时直接接管它的 WebView2 控制器导航，省掉点击路径上 300~700ms 的 add_child。
 pub(crate) fn schedule_idle_external_prewarm(app: AppHandle) {
+    // 2026-12-28:CREATING 在安排当下同步置位,早到的外链在 open_link 里等待并接管,
+    // 不再因为异步任务还没跑到 CAS 而误判 NONE 落回冷建 WebView2。
+    if PREWARM_STATE
+        .compare_exchange(PREWARM_NONE, PREWARM_CREATING, Ordering::SeqCst, Ordering::SeqCst)
+        .is_err()
+    {
+        return;
+    }
     tauri::async_runtime::spawn(async move {
-        tokio::time::sleep(Duration::from_millis(650)).await;
+        tokio::time::sleep(Duration::from_millis(50)).await;
         if is_open(&app) || has_tabs(&app) {
+            PREWARM_STATE.store(PREWARM_NONE, Ordering::SeqCst);
             return;
         }
         let container = active_container_id(&app);
         if !container_exists(&app, &container)
             || !container_profile_is_plain(container_spec_by_id(&app, &container).as_ref())
         {
-            return;
-        }
-        if PREWARM_STATE
-            .compare_exchange(PREWARM_NONE, PREWARM_CREATING, Ordering::SeqCst, Ordering::SeqCst)
-            .is_err()
-        {
+            PREWARM_STATE.store(PREWARM_NONE, Ordering::SeqCst);
             return;
         }
         let (tx, rx) = tokio::sync::oneshot::channel();
@@ -22872,6 +22876,9 @@ pub async fn open_link(app: AppHandle, url: String) -> Result<Value, String> {
     // 2026-12-28 二次实测:曾尝试隐藏主窗时先建标签再亮窗，结果停靠 WebView2 在父窗隐藏态
     // 不投递导航，页面加载被拖到亮窗后才开始(实测 +2.5s)；结论是必须先亮主窗再建标签。
     let target_text = parsed.to_string();
+    // 2026-12-28:预暖正在建标签时先等它落定,再判断能否接管/是否推迟亮窗；
+    // 否则早到的外链会按 NONE 走冷建路径,把已排队的预暖白费掉。
+    wait_for_idle_external_prewarm().await;
     let defer_reveal = can_adopt_prewarm(&app, &target_text, &active_container_id(&app));
     if !defer_reveal {
         crate::reveal_main_window(
@@ -22902,7 +22909,6 @@ pub async fn open_link(app: AppHandle, url: String) -> Result<Value, String> {
         );
     }
     crate::startup_trace("open-link-geometry-ready");
-    wait_for_idle_external_prewarm().await;
     let new_tab_result = new_tab_with_id(&app, Some(target_text.clone()));
     if defer_reveal {
         // 预暖接管路径已先排入导航、再亮窗：主线程先发起导航，ShowWindow 期间页面

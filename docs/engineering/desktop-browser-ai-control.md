@@ -966,4 +966,29 @@ P3 72 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p3.json` / `
 - `prewarmShot` 日志:`隐藏常驻外链预暖完成 id=1 container=default` → `标签 1 接管外链预暖控制器导航 url=...` → `window-show ... 原生前景分段 show=34ms total=34ms`;注册表关联仍为 `"D:\software\智汇AI\智汇AI.exe" --ihui-url "%1"`,看门狗 1 个存活。
 - `ihui://sso|oauth|auth` 拦截与 `dispatch_deep_links` 代码未动;移动版站点/定制容器回退 `create_tab` 逻辑未动。
 - 本轮真实系统屏幕捕获(DPI 感知,2560×1440):`docs/benchmark-evidence/2026-12/desktop-external-url-prewarm-adopt-2026-12-28.png`(停靠浏览器标签标题「URL 打开测速探针」、地址栏 `http://127.0.0.1:18765/probe.html?tag=prewarmShot-165406308`、页面 tag 可见,非示意图)。
+
+## 外链唤起四压:预暖提前排队与早到外链等待接管(2026-12-28 三续)
+
+**问题**:上一轮预暖在隐藏启动后延迟 650ms 才由异步任务 CAS `PREWARM_NONE→CREATING`;点击落在 setup 完成到预暖正式建标签之间(约启动后 0.5~1.1s)时,`wait_for_idle_external_prewarm` 看到 `NONE` 直接返回,`can_adopt_prewarm` 也不成立,于是落入新建 WebView2 的冷路径(旧测 2.7~3.0s)。同时 `defer_reveal` 在等待预暖之前就算出,即使点下去后等到预暖完成也不会推迟亮窗。
+
+**实现(统一停靠链路原地扩展,未另起第二套)**:
+- `lib.rs`:setup 末尾把 `schedule_idle_external_prewarm` 提前到 `mark_external_urls_ready_and_drain` 之前(仅隐藏常驻且无 URL 参数时),让启动期已排队的外链先看到预暖状态。
+- `embedded_browser_dock.rs`:`schedule_idle_external_prewarm` 立即 CAS 置 `CREATING` 再 spawn 异步任务,等待 50ms(原 650ms 且状态在 sleep 之后才置位)后主线程建空白预暖标签;跳过/失败分支一律复位 `NONE`。
+- `open_link`:把 `wait_for_idle_external_prewarm().await` 提前到 `defer_reveal` 计算之前;早到外链会等最多 1800ms 的 `CREATING`,落定后直接走 `can_adopt_prewarm` + 接管导航,不再冷建控制器。
+- **负结果如实记录**:本轮还实测过「启动时在 DWM cloak 下先 ShowWindow→立即 Hide 预热主窗首次显示」方案;cloak 有效(不闪、隐藏态保持),但启动被拉长 805~927ms,且主页面仍在加载的早到点击里 ShowWindow 仍为 671ms(未消除主页面/WebView2 合成竞争),综合是负优化,已回退不保留。
+
+**真实安装版端到端实测(系统 `Start-Process` 走默认浏览器关联 → 安装版 Launcher/壳 → 停靠标签探针 `inline-script`;本机有并行 QEMU/构建占用,噪声如实标注)**:
+| 场景 | 端到端 | 关键分段(相对点击) |
+| --- | --- | --- |
+| 隐藏常驻 9s 热态 `shotHot-173932564` | **161ms** | open-link→接管预暖→导航→首脚本 161ms(perf=97);主窗 `ShowWindow 22ms + AttachThreadInput 54ms = 76ms`,单次加载 |
+| 启动 0.7s 即点击 `shotEarly-174000787`(上一轮 650ms 预暖启动前必经冷建路径) | 3362ms(同机并行负载轮,perf=2839) | 日志「标签 1 接管外链预暖控制器导航」证明已走等待+接管预暖;但主窗此刻 ShowWindow 668ms + Attach 569ms + WebView2 首次启动争抢,首脚本被拉到 3362ms |
+| 启动 1.5s 点击 `earlyC1500` | 3110ms | run-start -1488ms → setup-end -989ms → 预暖就绪 -495ms → open-link-enter 105ms → 接管 109ms → 导航提交 115ms → 标签创建 126ms;主页面同时加载时首脚本仍 3110ms(perf=2995) |
+| 热态对照上轮 `prewarmShot` | 161ms | 上轮 56B619A2 基线同量级 |
+
+**硬边界**:暖机后的隐藏常驻热态稳定在 125~161ms;早到点击(启动 0.5~1.5s 内)点击→导航提交已压到约 10~20ms,但此时主页面 WebView2 正在冷启,主窗首次 `ShowWindow` 仍可能被拖到 660ms+Attach 550ms、页面首脚本仍 3s 左右,属 Windows/WebView2 冷启竞争与共享机器噪声;本轮未改主页面启动加载策略,不能宣称早到点击也达到 Chrome 秒开。`ihui://sso|oauth|auth` 拦截与回跳、移动版站点/定制容器回退逻辑未动。
+
+**部署与回归**:壳 `ihui-app.exe` SHA256 `2FEFFF35031F77F247107EFFCAA4BD3B449FCADE884A80E5FE1B0EB1293624AF`(28668416 字节;Launcher 未改、默认浏览器注册表关联未改、看门狗 1 个)。真实系统屏幕捕获(DPI 感知,2560×1440):
+- `docs/benchmark-evidence/2026-12/desktop-external-url-prewarm-early-schedule-hot-2026-12-28.png`(tag=`shotHot-173932564`)
+- `docs/benchmark-evidence/2026-12/desktop-external-url-prewarm-early-schedule-early-2026-12-28.png`(tag=`shotEarly-174000787`)
+- 截图说明:并发会话期间同一安装版会收到外部 `file-open`(`.exr`)深链并抢占主工作区;上述两张均在无并发深链插入的窗口内当场捕获。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
