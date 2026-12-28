@@ -506,11 +506,7 @@ pub fn start_inbox_watcher(app: tauri::AppHandle) {
                 if kind == "url" {
                     let url = payload.trim().to_string();
                     if !url.is_empty() {
-                        if let Err(e) =
-                            crate::embedded_browser_dock::open_link(app, url).await
-                        {
-                            log::warn!("[default-browser] 收件箱打开链接失败: {e}");
-                        }
+                        crate::open_external_url_when_ready(&app, url);
                     }
                 } else if kind == "file" {
                     let file = payload.trim_end_matches(['\r', '\n']).to_string();

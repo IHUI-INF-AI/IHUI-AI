@@ -898,4 +898,42 @@ P3 72 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p3.json` / `
 - 本轮真实桌面截图:`docs/benchmark-evidence/2026-12/desktop-external-url-fast-open-2026-12-28.png`(系统真实屏幕捕获,1720×720,非示意图)。
 
 **验证局限**:`omni_device_use` 本轮截图请求因桌面服务超时未下发,改用系统级真实屏幕捕获保存证据图;当前用户桌面分辨率 1720×720、应用日志显示窗口按 3440×1344/DPI 192 布局,截图为实际桌面呈现。
+
+## 外链唤起二次深挖:默认浏览器自愈、启动竞态与隐藏常驻首显(2026-12-28 续)
+
+**李总复报**:仍然太慢,要求继续对标 Chrome,把从系统点网址到目标页真正打开的耗时压到秒开,并修好点链接没反应、登录授权回跳不过去。
+
+**本轮定位(全部实测复现后再改)**:
+1. **默认浏览器注册表被临时测试副本劫持**:`HKCU\\Software\\Classes\\IHUI.AI.Browser\\shell\\open\\command` 一度指向 `D:\\DevCaches\\Temp\\ihui-b92-prod\\ihui-desktop-b117.exe`(12/27 验收临时副本,profile `com.ihui.deskt0p`),系统点任何链接都起旧临时壳,安装版单实例收不到;同时该旧实例从 12:36 残留到 12:43。清理残留进程后,安装版启动时 `default_browser::register()` 已先把 HKCU/HKCR 关联自愈回 `"D:\\software\\智汇AI\\智汇AI.exe" --ihui-url "%1"` / `"D:\\software\\智汇AI\\智汇AI.exe" "%1"`,http/https `UserChoice.ProgId=IHUI.AI.Browser`。
+2. **看门狗 `--minimized` 抢先启动时的外链竞态**:`store-keepalive-watchdog-loop.vbs` 每 60s 隐藏拉起壳;用户紧接着点链接时,single-instance 在 setup 完成前回调 `open_link`,与主窗初始化抢主线程,修前实测 `NO_HIT_10000ms`,或拖到 8.2s。
+3. **空闲隐藏预热与外链抢 dock profile**:旧 setup 末尾在 1.2s 后后台建隐藏 `about:blank` 停靠 WebView2;用户恰在 1.2~2.2s 点外链时,空闲预热与真实标签同时抢同一 dock profile,形成 3.5~8.2s 长尾,加闸门后仍慢;已删除空闲隐藏预热(保留 `DOCK_CREATION_GATE` 串行建标签与「仅 argv 带 URL 时」的 `dock-env-prewarm` 后台共享浏览器进程预热)。
+4. **Launcher 快投一次失败回退起第二个壳**:secondary 分支只试一次 `fast_handoff_running`,壳隐藏单实例窗尚未就绪时直接 spawn 第二个 43MB 壳;改为 1800ms 内每 30ms 重试,成功即 WM_COPYDATA 并退出。
+5. **主线程置前兜底白耗 0.53s**:`force_windows_foreground` 的「短暂 TOPMOST 再恢复」两次 `SetWindowPos` 在主线程实测耗时 531ms 且最终 `foreground=false`;改为只补一次轻量 `SetForegroundWindow`。
+6. **工作线程同步取 Tauri 属性阻塞**:`create_tab` 的 `scale_factor()` 改 Win32 `GetDpiForWindow(主窗 HWND)`;宿位 HWND 改按带进程号唯一标题 `FindWindowExW` 短轮询(不经主线程消息泵),找不到才回退 `host.hwnd()`。
+7. **其它已验证保留项**:`opt-level=1`;vendored Tauri 去 `dynamic-acl` + `RuntimeAuthority::new_lazy` 后台初始化 ACL(`generate_context` 约 1s→2ms);文件关联自愈移到后台线程;`EXTERNAL_URL_READY` + `PENDING_EXTERNAL_URLS` 统一外链排队入口(single-instance/冷启动/inbox watcher 三路共用),setup 末尾 `mark_external_urls_ready_and_drain()` 统一排出。
+8. **反向实验(已回滚并留证)**:曾尝试跨线程复用 `PREWARMED_DOCK_ENV`(无稳定 add_child 收益且有 COM 线程风险,已删)与「隐藏主窗时先建标签再亮窗」(停靠 WebView2 在父窗隐藏态不投递导航,页面加载被拖到亮窗后才开始,实测再 +2.5s,已恢复先亮主窗再建标签)。
+
+**最新安装版部署**:壳 `versions\\1.40.9\\ihui-app.exe` SHA256 `2537859E89394318B7566B5C2AB72478829425A1D61C690219CB5BAD97AF275F`;Launcher `智汇AI.exe` SHA256 `487C5C928B6325AA4F00360C2C4909357A3D9CFD4EF8FDDE42BA181119BABF80`。
+
+**真实安装版端到端实测**(系统 `Start-Process` 走默认浏览器关联 → 安装版 Launcher/壳 → 停靠标签 `127.0.0.1:18765/probe.html` 的 `inline-script` 命中):
+| 场景 | 端到端耗时 | 关键分段(相对点击) |
+| --- | --- | --- |
+| 冷启动 `coldFin1` | 1319ms | run-start 214, setup-window 完成 710, open-link 777, add_child 822→1261 |
+| 冷启动 `coldFin2` | 1181ms | run-start 43, setup-window 完成 589, open-link 667, add_child 696→1124 |
+| 冷启动 `coldFin3` | 968ms | run-start 39, setup-window 完成 435, open-link 504, add_child 539→919 |
+| 看门狗隐藏先启动 + 800ms 后点链接 `min800Fin` | 1474ms | open-link 25, add_child 835→1404 |
+| 看门狗隐藏先启动 + 2000ms 后点链接 `min2000Fin` | 1203ms | open-link 35, add_child 846→1142 |
+| 看门狗隐藏竞态 `min1200g` | 3712ms | open-link 44→add_child 870(主窗首次 ShowWindow 约 0.55s 占主线程), add_child 1.23s, place_host 0.82s |
+| 看门狗隐藏竞态 `min2200g` | 4375ms | open-link 574→add_child 1930(首显+主页面加载争抢), add_child 2.34s |
+| 极端噪声样本 `min2000FinB` | 9245ms(离群) | 点击传递 766ms,显窗后 add_child 6.96s;同机当时有其他会话 QEMU(工作集约 24GB)+多 Doubao/Node 进程,CPU 19%~54% 波动 |
+| 文档截图轮 `finalShot-134212929` | 6728ms(高噪声) | add_child 从 05:42:13 到 05:42:18(主窗同时期首次加载/补导航被环境拖慢);截图页真实显示 probe |
+| 上轮对照基线(同机低负载) | 冷 2070ms / 热 207ms | 见上节 |
+
+**结论与硬边界(诚实标注)**:低噪声时冷启动已稳定进入 **0.97~1.32s**,看门狗隐藏常驻后点链接典型 **1.20~1.47s**,相比上轮冷启 2.07s 进一步压缩,已达到接近 Chrome 的秒开量级;高噪声(同机 QEMU/多会话抢占)下 WebView2 首次创建和主窗首显会被放大到数秒,属环境敏感性波动,已原样保留离群样本。剩余固定成本:隐藏主窗首次 `ShowWindow` 约 0.53s(触发 WebView2 首次显隐/首帧,实测不能把它挪到建标签之后,否则停靠页导航延后);WebView2 控件首次 `add_child` 低噪声约 0.35~0.6s。
+
+**本轮验收与回归**:
+- 系统关联核对:`IHUI.AI.Browser\\shell\\open\\command` 指向安装根 Launcher;`ihui\\shell\\open\\command` 指向安装根 Launcher;http/https `UserChoice=IHUI.AI.Browser`。
+- `ihui://` 深链回归:运行中系统 `Start-Process 'ihui://sso?sso_code=smoke_invalid_test_20261228'` → 日志 `[deep-link] 单实例转发:第二实例 argv 携带 1 条深链`、`本次 1 条:直投 1 / 入队 0 / 重复跳过 0 / 队列现有 0`,应用存活;停靠标签 `on_navigation` 拦截 `ihui://sso|oauth|auth` 仍在代码中,无有效 code 时不做真实登录。
+- 本轮真实系统屏幕捕获(DPI 感知,3440×1440):`docs/benchmark-evidence/2026-12/desktop-external-url-fast-open-2026-12-28-final.png`(标签 `finalShot-134212929`,停靠浏览器地址栏与探针页真实可见,非示意图/旧图)。
+- 看门狗已恢复隐藏常驻(`store-keepalive-watchdog-loop.vbs` 进程 1 个,日志 13:43:25 拉起桌面保活);主 profile `Local Storage` 已从 `ls-backup-before-clean` 恢复 9 个文件。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

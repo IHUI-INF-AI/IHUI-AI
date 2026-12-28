@@ -85,10 +85,13 @@ default = [
     "wry",
     "compression",
     "common-controls-v6",
-    "dynamic-acl",
     "x11",
     "dbus",
 ]
+# 2026-12-28(外链秒开):上游 default 带 dynamic-acl。开着它时,即便 release 构建,
+# generate_context! 也会在启动期把整套 ACL 清单(约 1100 条权限)构造成 BTreeMap,
+# 实测白烧约 0.85~1.0s 纯 CPU(启动最大单项)。本项目不使用运行期动态改 ACL,
+# 从 default 中移除后 release 走静态 Resolved 路径;需要动态 ACL 时显式开 feature 即可。
 devtools = [
     "tauri-runtime/devtools",
     "tauri-runtime-wry?/devtools",

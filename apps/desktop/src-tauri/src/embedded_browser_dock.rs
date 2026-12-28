@@ -59,11 +59,19 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 
 const DOCK_TAB_PREFIX: &str = "ihui-dock-tab-";
-/// 停靠浏览器 WebView2 运行时预热窗：启动后空闲时先建一个隐藏 about:blank 控制器，
-/// 把 WebView2 浏览器进程/配置目录提前拉起；用户第一次点外链时不再为首个标签
-/// 额外付约 1.2s 的 WebView2 冷启动。真实标签建好后立即释放，不常驻占内存。
-const DOCK_PREWARM_HOST: &str = "ihui-dock-prewarm-host";
-const DOCK_PREWARM_LABEL: &str = "ihui-dock-prewarm";
+/// 2026-12-28(实测 8.2s 长尾根因):多个 WebView2 控制器同时用同一 dock profile 走
+/// `add_child` 会争抢主线程/浏览器进程（曾由空闲预热与外链新建标签并发触发）。
+/// 所有真实建标签统一走这一枚闸门，严格串行化。
+static DOCK_CREATION_GATE: Mutex<()> = Mutex::new(());
+fn lock_dock_creation() -> std::sync::MutexGuard<'static, ()> {
+    match DOCK_CREATION_GATE.lock() {
+        Ok(guard) => guard,
+        Err(poisoned) => {
+            log::warn!("[embedded-browser-dock] 建标签闸门锁中毒，取回继续");
+            poisoned.into_inner()
+        }
+    }
+}
 /// 首次导航最多等 ServiceWorker 自动附加这么久；CDP 注册已经投递到主线程，
 /// 超时后仍在后台完成，只不再把用户可见首屏卡在回执上（实测首开被拖 1.9s）。
 const SERVICE_WORKER_AUTOATTACH_FIRST_NAV_WAIT_MS: u64 = 120;
@@ -13127,6 +13135,30 @@ fn main_client_logical_metrics() -> Option<(f64, f64, bool)> {
     }
 }
 
+/// 停靠宿主缩放系数：Windows 直接读主窗 HWND 的 DPI，不在工作线程同步等主线程消息。
+fn dock_scale_for(app: &AppHandle) -> f64 {
+    #[cfg(target_os = "windows")]
+    if let Some(hwnd) = crate::main_window_hwnd() {
+        let dpi = unsafe { windows::Win32::UI::HiDpi::GetDpiForWindow(hwnd) };
+        if dpi > 0 {
+            return dpi as f64 / 96.0;
+        }
+    }
+    #[cfg(target_os = "windows")]
+    {
+        let _ = app;
+        return 1.0;
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        in_window(app)
+            .ok()
+            .and_then(|w| w.scale_factor().ok())
+            .filter(|s| *s > 0.0)
+            .unwrap_or(1.0)
+    }
+}
+
 fn dock_rect_for_size(w: f64, h: f64) -> DockRect {
     // 右侧工作区：远程前端已自带地址栏/标签行，原生页从 40% 起点铺到右边，
     // 顶部让出地址栏 + 浏览器标签行约 108 CSS px。
@@ -20621,76 +20653,113 @@ fn install_dock_accelerator(
     _has_css_rewrite: bool,
 ) {}
 
-/// 启动后在后台空闲时预热停靠浏览器 WebView2。没有真实标签/没有外链冷启动目标时才建，
-/// 避免和用户马上要打开的那个标签抢主线程；失败静默跳过，下一次建真实标签仍走原路径。
-pub(crate) fn schedule_dock_prewarm(app: AppHandle) {
-    // 从独立后台线程建隐藏宿位/子 WebView：与 create_tab 一样由非主线程调用
-    // WindowBuilder/ add_child，内部自己投递主线程，绝不能在 run_on_main_thread 回调里再调。
-    std::thread::spawn(move || {
-        std::thread::sleep(Duration::from_millis(1200));
-        if let Err(e) = prewarm_dock_webview(&app) {
-            log::debug!("[embedded-browser-dock] 停靠 WebView2 预热跳过: {e}");
-        }
-    });
-}
-
-fn prewarm_dock_webview(app: &AppHandle) -> Result<(), String> {
-    if app.get_webview(DOCK_PREWARM_LABEL).is_some() {
-        return Ok(());
-    }
-    if !state(app).tabs.is_empty() {
-        return Ok(());
-    }
+/// 外链冷启动：在主窗 WebView2 创建的同时，后台先把停靠浏览器当前容器的
+/// WebView2 浏览器进程预热起来。
+///
+/// 立因（2026-12-28，实测）：停靠子 WebView 的 `add_child` 要 500~620ms，大头是
+/// WebView2 浏览器进程冷启动；而主窗创建会同步占住主线程约 540ms，这两段原本是
+/// 串行的。这里在插件 setup 阶段（单实例判定之后、主窗创建之前）起一个后台 STA
+/// 线程，用与真实停靠标签**逐字相同**的 user data 目录、浏览器参数、扩展开关和
+/// 语言调用 `CreateCoreWebView2EnvironmentWithOptions`，让停靠浏览器进程与主窗
+/// WebView2 并行起跑；随后 wry 为真实标签创建同配置环境时命中同一套 WebView2
+/// 进程（微软进程模型：同配置环境共享浏览器进程），把冷启动时间重叠掉。
+///
+/// 参数必须与真实停靠 WebView 完全一致（同目录不同参数会 0x8007139F），因此这里
+/// 复用 `browser_data_dir` / `container_profile_name` / `container_browser_args`
+/// 单一真相源，不另写一份参数或路径。环境句柄最多保留 10 秒再释放，真实标签的
+/// 环境会让浏览器进程继续存活，不改变标签环境的生命周期。
+#[cfg(target_os = "windows")]
+pub(crate) fn spawn_dock_environment_prewarm(app: &AppHandle) {
     let container = active_container_id(app);
     let container_spec = container_spec_by_id(app, &container);
-    let host = tauri::WindowBuilder::new(app, DOCK_PREWARM_HOST)
-        .decorations(false)
-        .shadow(false)
-        .resizable(false)
-        .skip_taskbar(true)
-        .focused(false)
-        .visible(false)
-        .position(-32000.0, -32000.0)
-        .inner_size(2.0, 2.0)
-        .build()
-        .map_err(|e| format!("创建预热宿位失败: {e}"))?;
-    let initial_url = Url::parse("about:blank").map_err(|e| format!("about:blank 解析失败: {e}"))?;
-    let mut builder =
-        WebviewBuilder::new(DOCK_PREWARM_LABEL, WebviewUrl::External(initial_url))
-            .additional_browser_args(&container_browser_args(container_spec.as_ref()));
-    if let Some(base) = browser_data_dir(app) {
-        let dir = base.join(container_profile_name(&container));
-        let _ = std::fs::create_dir_all(&dir);
-        builder = builder.data_directory(dir);
-    }
-    #[cfg(target_os = "windows")]
-    {
-        builder = builder.browser_extensions_enabled(true);
-    }
-    match host.add_child(
-        builder,
-        PhysicalPosition::new(0, 0),
-        PhysicalSize::new(2, 2),
-    ) {
-        Ok(wv) => {
-            let _ = wv.hide();
-            let _ = host.hide();
-            log::info!(
-                "[embedded-browser-dock] 停靠 WebView2 预热就绪 container={container}"
-            );
-            Ok(())
-        }
-        Err(e) => {
-            let _ = host.close();
-            Err(format!("预热 add_child 失败: {e}"))
-        }
-    }
+    let Some(base) = browser_data_dir(app) else {
+        return;
+    };
+    let dir = base.join(container_profile_name(&container));
+    let _ = std::fs::create_dir_all(&dir);
+    let args = container_browser_args(container_spec.as_ref());
+    spawn_webview2_environment_prewarm("dock", dir, args, true);
 }
 
-fn release_dock_prewarm(app: &AppHandle) {
-    if let Some(host) = app.get_window(DOCK_PREWARM_HOST) {
-        let _ = host.close();
+/// 起后台 STA 线程创建 WebView2 环境并保持 10 秒，供主窗/停靠窗的 wry 环境复用同一
+/// 浏览器进程。`tag` 只用于启动分段诊断（`<tag>-env-prewarm-*`）。
+#[cfg(target_os = "windows")]
+fn spawn_webview2_environment_prewarm(
+    tag: &'static str,
+    dir: std::path::PathBuf,
+    args: String,
+    browser_extensions_enabled: bool,
+) {
+    use std::sync::mpsc;
+    use webview2_com::Microsoft::Web::WebView2::Win32::*;
+    use webview2_com::{
+        wait_with_pump, CreateCoreWebView2EnvironmentCompletedHandler,
+        CoreWebView2EnvironmentOptions,
+    };
+    use windows::core::{HSTRING, PCWSTR};
+    use windows::Win32::Foundation::{E_POINTER, E_UNEXPECTED};
+    use windows::Win32::Globalization::{
+        GetUserDefaultUILanguage, LCIDToLocaleName, LOCALE_ALLOW_NEUTRAL_NAMES, MAX_LOCALE_NAME,
+    };
+    use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED};
+
+    unsafe fn create_environment(
+        dir: &std::path::Path,
+        args: String,
+        browser_extensions_enabled: bool,
+    ) -> webview2_com::Result<ICoreWebView2Environment> {
+        let (tx, rx) = mpsc::channel();
+        let options = CoreWebView2EnvironmentOptions::default();
+        options.set_additional_browser_arguments(args);
+        options.set_are_browser_extensions_enabled(browser_extensions_enabled);
+        let lcid = GetUserDefaultUILanguage();
+        let mut lang = [0u16; MAX_LOCALE_NAME as usize];
+        let _ = LCIDToLocaleName(lcid as u32, Some(&mut lang), LOCALE_ALLOW_NEUTRAL_NAMES);
+        options.set_language(String::from_utf16_lossy(&lang));
+        options.set_scroll_bar_style(COREWEBVIEW2_SCROLLBAR_STYLE_DEFAULT);
+        let dir_h = HSTRING::from(dir.to_string_lossy().to_string());
+        CreateCoreWebView2EnvironmentWithOptions(
+            PCWSTR::null(),
+            &dir_h,
+            &ICoreWebView2EnvironmentOptions::from(options),
+            &CreateCoreWebView2EnvironmentCompletedHandler::create(Box::new(
+                move |error_code, environment| {
+                    let result = (|| {
+                        error_code?;
+                        environment.ok_or_else(|| windows::core::Error::from(E_POINTER).into())
+                    })();
+                    tx.send(result)
+                        .map_err(|_| windows::core::Error::from(E_UNEXPECTED))
+                },
+            )),
+        )?;
+        wait_with_pump(rx)?
     }
+
+    let spawn_stage = format!("{tag}-env-prewarm-spawn");
+    crate::startup_trace(&spawn_stage);
+    let _ = std::thread::Builder::new()
+        .name(format!("ihui-{tag}-env-prewarm"))
+        .spawn(move || {
+            let ready_stage = format!("{tag}-env-prewarm-ready");
+            let failed_stage = format!("{tag}-env-prewarm-failed");
+            let _ = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
+            let result = unsafe { create_environment(&dir, args, browser_extensions_enabled) };
+            match result {
+                Ok(env) => {
+                    crate::startup_trace(&ready_stage);
+                    // 保持环境句柄 10 秒：同配置环境会共享同一个 WebView2 浏览器进程，
+                    // 真实停靠标签接管后由 wry 持管，不改变环境生命周期。
+                    std::thread::sleep(std::time::Duration::from_secs(10));
+                    drop(env);
+                }
+                Err(e) => {
+                    log::warn!("[embedded-browser-dock] {tag} WebView2 环境预热失败: {e}");
+                    crate::startup_trace(&failed_stage);
+                }
+            }
+            unsafe { CoUninitialize() };
+        });
 }
 
 fn create_tab(
@@ -20713,6 +20782,7 @@ fn create_tab(
     let host_label = host_label(id);
     let container_spec = container_spec_by_id(app, &container);
     if let Some(old) = app.get_webview(&label) {
+    let _creation_guard = lock_dock_creation();
         let _ = old.close();
     }
     if let Some(old) = app.get_window(&host_label) {
@@ -20739,15 +20809,49 @@ fn create_tab(
         .visible(false)
         // 网页自身背景透明时不能把主界面透出来；宿主先铺不透明白底，页面只负责内容。
         .background_color(tauri::webview::Color(0xff, 0xff, 0xff, 0xff))
+    let host_title = format!("__ihui_dock_host_{}_{id}", std::process::id());
         .position(0.0, 0.0)
+        .title(host_title.clone())
         .inner_size(rect.width, rect.height)
         .build()
         .map_err(|e| format!("创建右侧浏览器宿位失败: {e}"))?;
     crate::startup_trace("dock-host-built");
     #[cfg(target_os = "windows")]
-    if let Ok(hwnd) = host.hwnd() {
-        if let Ok(mut g) = host_hwnd_cache().lock() {
-            g.insert(id, hwnd.0 as isize);
+    {
+        // 不用 host.hwnd():它会向主线程发同步取句柄消息，主窗首次 ShowWindow 或主页面
+        // 加载正忙时会把建标签阻塞 0.8s(2026-12-28 分段实测)。WindowBuilder::build 只是
+        // 把建窗请求排进主线程队列，这里按带进程号的唯一标题短轮询抓刚建好的 HWND，
+        // 不经过主线程消息泵；超时才回退 Tauri getter。
+        let mut wide: Vec<u16> = host_title.encode_utf16().chain(std::iter::once(0)).collect();
+        let mut found_hwnd: Option<isize> = None;
+        for _ in 0..400 {
+            let found = unsafe {
+                FindWindowExW(
+                    None,
+                    None,
+                    windows::core::PCWSTR::null(),
+                    windows::core::PCWSTR(wide.as_mut_ptr()),
+                )
+            };
+            if let Ok(hwnd) = found {
+                found_hwnd = Some(hwnd.0 as isize);
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        match found_hwnd {
+            Some(raw) => {
+                if let Ok(mut g) = host_hwnd_cache().lock() {
+                    g.insert(id, raw);
+                }
+            }
+            None => {
+                if let Ok(hwnd) = host.hwnd() {
+                    if let Ok(mut g) = host_hwnd_cache().lock() {
+                        g.insert(id, hwnd.0 as isize);
+                    }
+                }
+            }
         }
     }
     // 建窗成功就先记账：即使下面 add_child 失败、这个 id 进不了 tabs，
@@ -20757,12 +20861,14 @@ fn create_tab(
     let token = new_token();
     let app_nav = app.clone();
     let app_load = app.clone();
+    crate::startup_trace("dock-host-hwnd-before");
     let token_nav = token.clone();
     let browser_args_str = container_browser_args(container_spec.as_ref());
     // 宿位先建在 about:blank，目标地址只在 add_child 成功后显式导航一次：
     // 直接给目标地址会被 Builder 先加载一次、末尾又显式 navigate 一次，下载链接
     // 等响应会触发两次 DownloadStarting（用户点一次重试出现两条下载记录）。
     let initial_url = Url::parse("about:blank").unwrap_or_else(|_| url.clone());
+    crate::startup_trace("dock-host-hwnd-after");
     let mut builder = WebviewBuilder::new(label.clone(), WebviewUrl::External(initial_url))
         // 原生 UA，避免与 WebView2 的 UA-CH 不一致触发税局风控。
         .additional_browser_args(&browser_args_str)
@@ -21108,6 +21214,7 @@ fn create_tab(
             muted: false,
             pinned: false,
             discarded: false,
+    crate::startup_trace("dock-builder-ready");
             container: container.clone(),
             background,
         });
@@ -21126,11 +21233,9 @@ fn create_tab(
             touch_tab_used(&mut s, id);
         }
     }
-    let scale = in_window(app)
-        .ok()
-        .and_then(|w| w.scale_factor().ok())
-        .filter(|s| *s > 0.0)
-        .unwrap_or(1.0);
+    crate::startup_trace("dock-state-ready");
+    let scale = dock_scale_for(app);
+    crate::startup_trace("dock-scale-ready");
     log::info!(
         "[embedded-browser-dock] add_child id={id} rect=({:.0},{:.0},{:.0},{:.0}) scale={scale} url={url}",
         rect.x, rect.y, rect.width, rect.height
@@ -21192,10 +21297,6 @@ fn create_tab(
                 (rect.width * scale).round().max(1.0),
                 (((rect.height * scale) - NATIVE_TAB_H as f64).max(80.0)).round()
             );
-            // 真实标签已接管同一 dock profile，隐藏的预热窗完成使命，立即释放它的渲染器内存。
-            crate::startup_trace("dock-prewarm-release-start");
-            release_dock_prewarm(app);
-            crate::startup_trace("dock-prewarm-released");
             // 新标签在首次导航前先套用该站点的移动版/桌面版偏好与容器自定义 UA，
             // 否则网站已经按桌面 UA 返回页面，再去改 UA 就得白刷新一次。
             let desktop_ua = container_spec
@@ -22585,6 +22686,8 @@ pub async fn open_link(app: AppHandle, url: String) -> Result<Value, String> {
         {
             let mut s = state(&app);
             if s.rect.is_none() {
+    // 2026-12-28 二次实测:曾尝试隐藏主窗时先建标签再亮窗，结果停靠 WebView2 在父窗隐藏态
+    // 不投递导航，页面加载被拖到亮窗后才开始(实测 +2.5s)；结论是必须先亮主窗再建标签。
                 s.rect = Some(fallback_rect);
             }
         }

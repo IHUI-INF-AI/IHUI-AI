@@ -168,9 +168,19 @@ fn run() -> i32 {
         // 重新加载 43MB ihui-app.exe 快一个数量级，点链接/授权回跳不再等 1s+）。
         // 投递失败（壳还在启动相位/隐藏窗暂未出现/不应答）才落回原「起壳」路径。
         platform::allow_foreground_handoff();
-        if platform::fast_handoff_running(&root) {
-            log::line(&root, "secondary: fast-handoff via WM_COPYDATA");
-            return 0;
+        // 2026-12-28(外链秒开):壳可能刚被看门狗以 --minimized 拉起，single-instance
+        // 隐藏窗还没出现。旧实现只投一次失败就再 spawn 一个 43MB 壳，既慢又和启动相位打架。
+        // 这里在短窗口内重试，等隐藏消息窗就绪后立刻投递并退出。
+        let handoff_started = Instant::now();
+        loop {
+            if platform::fast_handoff_running(&root) {
+                log::line(&root, "secondary: fast-handoff via WM_COPYDATA");
+                return 0;
+            }
+            if handoff_started.elapsed() >= Duration::from_millis(1800) {
+                break;
+            }
+            thread::sleep(Duration::from_millis(30));
         }
         // 已有 Launcher 在跑：只起 current 让壳的单实例插件把窗口拉到前台，绝不切 pending。
         let state = match State::load(&root) {

@@ -4,7 +4,8 @@
 
 use std::collections::BTreeMap;
 use std::fmt::{Debug, Display};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use serde::de::DeserializeOwned;
 
@@ -24,14 +25,25 @@ use crate::{AppHandle, Manager, StateManager, Webview};
 
 use super::{CommandArg, CommandItem};
 
+/// 2026-12-28(外链秒开):`generate_context!` 的 Resolved ACL 字面量有约 8000 次
+/// `.parse()` + 2400 条命令,实测在启动主线程白烧约 0.9s 纯 CPU。这里把解析结果
+/// 放进可按需/后台初始化的槽位:release 静态 ACL 走 `new_lazy`,在后台线程构造,
+/// 与主窗 WebView2 创建重叠;首次 IPC 校验若尚未就绪才短暂等待。
+struct RuntimeAuthorityInner {
+  has_app_acl: bool,
+  allowed_commands: BTreeMap<String, Vec<ResolvedCommand>>,
+  denied_commands: BTreeMap<String, Vec<ResolvedCommand>>,
+  scope_manager: ScopeManager,
+}
+
+type LazyResolvedBuilder = Box<dyn FnOnce() -> Resolved + Send>;
+
 /// The runtime authority used to authorize IPC execution based on the Access Control List.
 pub struct RuntimeAuthority {
   #[cfg(any(feature = "dynamic-acl", debug_assertions))]
   acl: BTreeMap<String, Manifest>,
-  has_app_acl: bool,
-  allowed_commands: BTreeMap<String, Vec<ResolvedCommand>>,
-  denied_commands: BTreeMap<String, Vec<ResolvedCommand>>,
-  pub(crate) scope_manager: ScopeManager,
+  inner: Arc<Mutex<Option<RuntimeAuthorityInner>>>,
+  lazy_builder: Option<Arc<Mutex<Option<LazyResolvedBuilder>>>>,
 }
 
 /// The origin trying to access the IPC.
@@ -96,27 +108,18 @@ macro_rules! runtime_authority {
 #[macro_export]
 macro_rules! runtime_authority {
   ($_acl:expr, $resolved_acl:expr) => {
-    $crate::ipc::RuntimeAuthority::new($resolved_acl)
+    $crate::ipc::RuntimeAuthority::new_lazy(|| $resolved_acl)
   };
 }
 
 impl RuntimeAuthority {
-  /// Contruct a new [`RuntimeAuthority`] from the ACL
-  ///
-  /// **Please prefer using the [`runtime_authority`] macro instead of calling this directly**
-  #[doc(hidden)]
-  pub fn new(
-    #[cfg(any(feature = "dynamic-acl", debug_assertions))] acl: BTreeMap<String, Manifest>,
-    resolved_acl: Resolved,
-  ) -> Self {
+  fn inner_from_resolved(resolved_acl: Resolved) -> RuntimeAuthorityInner {
     let command_cache = resolved_acl
       .command_scope
       .keys()
       .map(|key| (*key, StateManager::new()))
       .collect();
-    Self {
-      #[cfg(any(feature = "dynamic-acl", debug_assertions))]
-      acl,
+    RuntimeAuthorityInner {
       has_app_acl: resolved_acl.has_app_acl,
       allowed_commands: resolved_acl.allowed_commands,
       denied_commands: resolved_acl.denied_commands,
@@ -129,20 +132,95 @@ impl RuntimeAuthority {
     }
   }
 
+  /// Contruct a new [`RuntimeAuthority`] from the ACL
+  ///
+  /// **Please prefer using the [`runtime_authority`] macro instead of calling this directly**
+  #[doc(hidden)]
+  pub fn new(
+    #[cfg(any(feature = "dynamic-acl", debug_assertions))] acl: BTreeMap<String, Manifest>,
+    resolved_acl: Resolved,
+  ) -> Self {
+    Self {
+      #[cfg(any(feature = "dynamic-acl", debug_assertions))]
+      acl,
+      inner: Arc::new(Mutex::new(Some(Self::inner_from_resolved(resolved_acl)))),
+      lazy_builder: None,
+    }
+  }
+
+  /// Release 静态 ACL 的后台初始化入口:立即返回,ACL 解析放到后台线程执行。
+  #[cfg(not(any(feature = "dynamic-acl", debug_assertions)))]
+  #[doc(hidden)]
+  pub fn new_lazy<F>(build: F) -> Self
+  where
+    F: FnOnce() -> Resolved + Send + 'static,
+  {
+    let inner = Arc::new(Mutex::new(None));
+    let lazy_builder: Arc<Mutex<Option<LazyResolvedBuilder>>> =
+      Arc::new(Mutex::new(Some(Box::new(build))));
+    let slot = Arc::clone(&inner);
+    let task = Arc::clone(&lazy_builder);
+    let spawned = std::thread::Builder::new()
+      .name("tauri-acl-init".into())
+      .spawn(move || {
+        let builder = task.lock().unwrap_or_else(|e| e.into_inner()).take();
+        if let Some(build) = builder {
+          let resolved = build();
+          *slot.lock().unwrap_or_else(|e| e.into_inner()) =
+            Some(Self::inner_from_resolved(resolved));
+        }
+      });
+    if spawned.is_err() {
+      // 线程创建失败(极端资源不足)时保留 builder,由首次访问在当前线程兜底构造。
+      log::warn!("[tauri-acl] 后台 ACL 初始化线程创建失败,将延迟到首次访问时构造");
+    }
+    Self {
+      inner,
+      lazy_builder: Some(lazy_builder),
+    }
+  }
+
+  fn with_data<R>(&self, f: impl FnOnce(&RuntimeAuthorityInner) -> R) -> R {
+    loop {
+      let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+      if let Some(data) = guard.as_ref() {
+        return f(data);
+      }
+      if let Some(lazy_builder) = &self.lazy_builder {
+        let task = lazy_builder.lock().unwrap_or_else(|e| e.into_inner()).take();
+        if let Some(build) = task {
+          let resolved = build();
+          *guard = Some(Self::inner_from_resolved(resolved));
+          return f(guard.as_ref().expect("runtime authority just initialized"));
+        }
+      }
+      drop(guard);
+      std::thread::sleep(Duration::from_millis(1));
+    }
+  }
+
+  fn with_data_mut<R>(&mut self, f: impl FnOnce(&mut RuntimeAuthorityInner) -> R) -> R {
+    self.with_data(|_| ());
+    let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+    f(guard.as_mut().expect("runtime authority initialized"))
+  }
+
   pub(crate) fn has_app_manifest(&self) -> bool {
-    self.has_app_acl
+    self.with_data(|data| data.has_app_acl)
   }
 
   #[doc(hidden)]
   pub fn __allow_command(&mut self, command: String, context: ExecutionContext) {
-    self.allowed_commands.insert(
-      command,
-      vec![ResolvedCommand {
-        context,
-        windows: vec!["*".parse().unwrap()],
-        ..Default::default()
-      }],
-    );
+    self.with_data_mut(|data| {
+      data.allowed_commands.insert(
+        command,
+        vec![ResolvedCommand {
+          context,
+          windows: vec!["*".parse().unwrap()],
+          ..Default::default()
+        }],
+      );
+    });
   }
 
   /// Adds the given capability to the runtime authority.
@@ -178,51 +256,52 @@ impl RuntimeAuthority {
     )
     .unwrap();
 
-    // fill global scope
-    for (plugin, global_scope) in resolved.global_scope {
-      let global_scope_entry = self.scope_manager.global_scope.entry(plugin).or_default();
+    self.with_data_mut(|data| {
+      // fill global scope
+      for (plugin, global_scope) in resolved.global_scope {
+        let global_scope_entry = data.scope_manager.global_scope.entry(plugin).or_default();
 
-      global_scope_entry.allow.extend(global_scope.allow);
-      global_scope_entry.deny.extend(global_scope.deny);
+        global_scope_entry.allow.extend(global_scope.allow);
+        global_scope_entry.deny.extend(global_scope.deny);
 
-      self.scope_manager.global_scope_cache = StateManager::new();
-    }
-
-    // denied commands
-    for (cmd_key, resolved_cmds) in resolved.denied_commands {
-      let entry = self.denied_commands.entry(cmd_key).or_default();
-      entry.extend(resolved_cmds);
-    }
-
-    // allowed commands
-    for (cmd_key, resolved_cmds) in resolved.allowed_commands {
-      // fill command scope
-      for resolved_cmd in &resolved_cmds {
-        if let Some(scope_id) = resolved_cmd.scope_id {
-          let command_scope = resolved.command_scope.get(&scope_id).unwrap();
-
-          let command_scope_entry = self
-            .scope_manager
-            .command_scope
-            .entry(scope_id)
-            .or_default();
-          command_scope_entry
-            .allow
-            .extend(command_scope.allow.clone());
-          command_scope_entry.deny.extend(command_scope.deny.clone());
-
-          self
-            .scope_manager
-            .command_cache
-            .insert(scope_id, StateManager::new());
-        }
+        data.scope_manager.global_scope_cache = StateManager::new();
       }
 
-      let entry = self.allowed_commands.entry(cmd_key).or_default();
-      entry.extend(resolved_cmds);
-    }
+      // denied commands
+      for (cmd_key, resolved_cmds) in resolved.denied_commands {
+        let entry = data.denied_commands.entry(cmd_key).or_default();
+        entry.extend(resolved_cmds);
+      }
 
-    Ok(())
+      // allowed commands
+      for (cmd_key, resolved_cmds) in resolved.allowed_commands {
+        // fill command scope
+        for resolved_cmd in &resolved_cmds {
+          if let Some(scope_id) = resolved_cmd.scope_id {
+            let command_scope = resolved.command_scope.get(&scope_id).unwrap();
+
+            let command_scope_entry = data
+              .scope_manager
+              .command_scope
+              .entry(scope_id)
+              .or_default();
+            command_scope_entry
+              .allow
+              .extend(command_scope.allow.clone());
+            command_scope_entry.deny.extend(command_scope.deny.clone());
+
+            data.scope_manager
+              .command_cache
+              .insert(scope_id, StateManager::new());
+          }
+        }
+
+        let entry = data.allowed_commands.entry(cmd_key).or_default();
+        entry.extend(resolved_cmds);
+      }
+
+      Ok(())
+    })
   }
 
   #[cfg(debug_assertions)]
@@ -319,6 +398,7 @@ impl RuntimeAuthority {
       false
     }
 
+    self.with_data(|data| {
     let command = if key == APP_ACL_KEY {
       command_name.to_string()
     } else {
@@ -331,15 +411,15 @@ impl RuntimeAuthority {
       format!("{key}.{command_name}")
     };
 
-    if let Some(resolved) = self.denied_commands.get(&command) {
+    if let Some(resolved) = data.denied_commands.get(&command) {
       format!(
         "{command_pretty_name} explicitly denied on origin {origin}\n\nreferenced by: {}",
         print_references(resolved)
       )
     } else {
-      let command_matches = self.allowed_commands.get(&command);
+      let command_matches = data.allowed_commands.get(&command);
 
-      if let Some(resolved) = self.allowed_commands.get(&command) {
+      if let Some(resolved) = data.allowed_commands.get(&command) {
         let resolved_matching_origin = resolved
           .iter()
           .filter(|cmd| origin.matches(&cmd.context))
@@ -433,6 +513,7 @@ impl RuntimeAuthority {
         }
       }
     }
+    })
   }
 
   /// Checks if the given IPC execution is allowed and returns the [`ResolvedCommand`] if it is.
@@ -443,31 +524,50 @@ impl RuntimeAuthority {
     webview: &str,
     origin: &Origin,
   ) -> Option<Vec<ResolvedCommand>> {
-    if self
-      .denied_commands
-      .get(command)
-      .map(|resolved| resolved.iter().any(|cmd| origin.matches(&cmd.context)))
-      .is_some()
-    {
-      None
-    } else {
-      self.allowed_commands.get(command).and_then(|resolved| {
-        let resolved_cmds = resolved
-          .iter()
-          .filter(|cmd| {
-            origin.matches(&cmd.context)
-              && (cmd.webviews.iter().any(|w| w.matches(webview))
-                || cmd.windows.iter().any(|w| w.matches(window)))
-          })
-          .cloned()
-          .collect::<Vec<_>>();
-        if resolved_cmds.is_empty() {
-          None
-        } else {
-          Some(resolved_cmds)
-        }
-      })
-    }
+    self.with_data(|data| {
+      if data
+        .denied_commands
+        .get(command)
+        .map(|resolved| resolved.iter().any(|cmd| origin.matches(&cmd.context)))
+        .is_some()
+      {
+        None
+      } else {
+        data.allowed_commands.get(command).and_then(|resolved| {
+          let resolved_cmds = resolved
+            .iter()
+            .filter(|cmd| {
+              origin.matches(&cmd.context)
+                && (cmd.webviews.iter().any(|w| w.matches(webview))
+                  || cmd.windows.iter().any(|w| w.matches(window)))
+            })
+            .cloned()
+            .collect::<Vec<_>>();
+          if resolved_cmds.is_empty() {
+            None
+          } else {
+            Some(resolved_cmds)
+          }
+        })
+      }
+    })
+  }
+
+  /// 插件全局 scope 的统一入口:先确保后台 ACL 已就绪,再委托给 ScopeManager。
+  pub(crate) fn get_global_scope_typed<R: Runtime, T: ScopeObject>(
+    &self,
+    app: &AppHandle<R>,
+    key: &str,
+  ) -> crate::Result<ScopeValue<T>> {
+    self.with_data(|data| data.scope_manager.get_global_scope_typed(app, key))
+  }
+
+  pub(crate) fn get_command_scope_typed<R: Runtime, T: ScopeObject>(
+    &self,
+    app: &AppHandle<R>,
+    key: &ScopeKey,
+  ) -> crate::Result<ScopeValue<T>> {
+    self.with_data(|data| data.scope_manager.get_command_scope_typed(app, key))
   }
 }
 
@@ -518,7 +618,6 @@ impl<T: ScopeObject> CommandScope<T> {
         .runtime_authority
         .lock()
         .unwrap()
-        .scope_manager
         .get_command_scope_typed::<R, T>(webview.app_handle(), &scope_id)?;
 
       for s in scope.allows() {
@@ -637,7 +736,6 @@ impl<T: ScopeObject> GlobalScope<T> {
       .runtime_authority
       .lock()
       .unwrap()
-      .scope_manager
       .get_global_scope_typed(webview.app_handle(), plugin)
       .map(Self)
   }

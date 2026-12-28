@@ -2335,6 +2335,7 @@ tauri::Builder::default()
     }
 
     #[cfg(any(windows, target_os = "linux"))]
+    boot_trace("pre-runtime");
     let mut runtime = if self.runtime_any_thread {
       R::new_any_thread(runtime_args)?
     } else {
@@ -2342,6 +2343,7 @@ tauri::Builder::default()
     };
     #[cfg(not(any(windows, target_os = "linux")))]
     let mut runtime = R::new(runtime_args)?;
+    boot_trace("post-runtime");
 
     #[cfg(desktop)]
     {
@@ -2396,6 +2398,7 @@ tauri::Builder::default()
     }
 
     app.register_core_plugins()?;
+    boot_trace("post-core-plugins");
 
     let env = Env::default();
     app.manage(env);
@@ -2437,7 +2440,9 @@ tauri::Builder::default()
       }
     }
 
+    boot_trace("post-tray");
     app.manager.initialize_plugins(handle)?;
+    boot_trace("post-init-plugins");
 
     Ok(app)
   }
@@ -2517,15 +2522,41 @@ impl<R: Runtime> HasDisplayHandle for App<R> {
   }
 }
 
+/// 临时启动耗时分段诊断:写 startup-timing.log,不改变运行时行为。
+fn boot_trace(stage: &str) {
+  if std::env::var_os("IHUI_STARTUP_TRACE").is_none() {
+    return;
+  }
+  let Some(base) = std::env::var_os("LOCALAPPDATA") else { return; };
+  let path = std::path::PathBuf::from(base)
+    .join("com.ihui.desktop")
+    .join("logs")
+    .join("startup-timing.log");
+  if let Some(dir) = path.parent() {
+    let _ = std::fs::create_dir_all(dir);
+  }
+  if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&path) {
+    use std::io::Write;
+    let ms = std::time::SystemTime::now()
+      .duration_since(std::time::UNIX_EPOCH)
+      .map(|d| d.as_millis())
+      .unwrap_or(0);
+    let _ = writeln!(f, "{ms} tauri-{stage}");
+  }
+}
+
 #[cfg_attr(feature = "tracing", tracing::instrument(name = "app::setup"))]
 fn setup<R: Runtime>(app: &mut App<R>) -> crate::Result<()> {
   app.ran_setup = true;
+  boot_trace("setup-windows-start");
 
   for window_config in app.config().app.windows.iter().filter(|w| w.create) {
     WebviewWindowBuilder::from_config(app.handle(), window_config)?.build()?;
   }
+  boot_trace("setup-windows-done");
 
   app.manager.assets.setup(app);
+  boot_trace("setup-assets-done");
 
   if let Some(setup) = app.setup.take() {
     (setup)(app).map_err(|e| crate::Error::Setup(e.into()))?;
