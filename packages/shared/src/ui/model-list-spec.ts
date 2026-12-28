@@ -214,11 +214,11 @@ export const MODEL_LIST_PRICE_BADGE_FONT_PX = rnType.caption.size
  */
 export const MODEL_LIST_SKELETON_ROW_COUNT = 3
 export const MODEL_LIST_SKELETON_ROW_HEIGHT_PX = 44
-export const MODEL_LIST_SKELETON_ROW_GAP_Y_PX = 2.5
+export const MODEL_LIST_SKELETON_ROW_GAP_Y_PX = rnSpacing['2xs']
 export const MODEL_LIST_POPUP_PAD_X_PX = 7.5
 export const MODEL_LIST_POPUP_PAD_TOP_PX = 5
 export const MODEL_LIST_SKELETON_LOGO_PX = 20
 export const MODEL_LIST_SKELETON_BAR_WIDTH_PX = 80
 export const MODEL_LIST_SKELETON_BAR_HEIGHT_PX = 8
-export const MODEL_LIST_SKELETON_BAR_GAP_PX = 5
+export const MODEL_LIST_SKELETON_BAR_GAP_PX = rnSpacing.xs
 export const MODEL_LIST_SKELETON_RADIUS_PX = 6

@@ -105,7 +105,7 @@ export const VP_PROGRESS_ROW_HEIGHT_PX = 6
 export const VP_ERROR_FONT_PX = 14
 
 /** 错误文案横向留白(逻辑 px,原端内 Tailwind `px-4` = 16);共享播放器核唯一取数点。 */
-export const VP_ERROR_TEXT_PADDING_PX = 16
+export const VP_ERROR_TEXT_PADDING_PX = rnSpacing.lg
 
 // 规则 2「命中块 ≥44」已由 hitSlop 出口承担(VP_CONTROL_BUTTON_HIT_SLOP_PX /
 // VP_PROGRESS_BAR_HIT_SLOP_PX;小程序侧由原生控件 chrome 自证)——2026-10-27 撤零消费出口 VP_CONTROL_HIT_PX。
