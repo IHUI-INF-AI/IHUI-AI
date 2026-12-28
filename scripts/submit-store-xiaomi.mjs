@@ -195,6 +195,12 @@ const XIAOMI_TEST_ACCOUNT = Object.freeze({
 })
 const DEFAULT_KEYWORDS = 'AI 智能体 对话 助手 写作 知识库'
 
+function wireRequestData(requestData) {
+  if (!requestData || typeof requestData !== 'object') return requestData
+  const appInfo = requestData.appInfo
+  return { ...requestData, appInfo: typeof appInfo === 'string' ? appInfo : JSON.stringify(appInfo) }
+}
+
 /** 申报单(纯函数):文件名/字节/md5 一次算全,upload 与 verify 共用同一份。 */
 function buildRequestData({ creds, plan, listing, versionName, versionCode, synchroType = DEFAULT_SYNCHRO_TYPE, onlineTime = null, updateDesc = null, testAccount = null, category = XIAOMI_CATEGORY_DEFAULT } = {}) {
   const vc = versionCode ?? listing?.versionCode ?? null
@@ -231,13 +237,14 @@ function classifyXiaomi(httpStatus, bodyText) {
     try {
       const j = JSON.parse(String(bodyText ?? ''))
       result = j?.result ?? j?.code ?? null
-      des = des ?? (j?.des ?? j?.msg ?? null)
+      des = des ?? (j?.des ?? j?.msg ?? j?.message ?? null)
     } catch {
       return { status: STATUS.UNJUDGED, verdict: 'non-structured-response', result, detail: `http=${httpStatus} 非 JSON/XML ⇒ 我形态错,不据此下结论` }
     }
   }
   if (result === 0) return { status: STATUS.FOUND, verdict: 'result-0', result, detail: `http=${httpStatus} result=0 ${String(des ?? '').slice(0, 80)}` }
   if (result === -7) return { status: STATUS.MISSING, verdict: 'package-owned-by-others', result, detail: `http=${httpStatus} result=-7 包名被他人占用 ⇒ 官方出路:开发者站认领应用后再传` }
+  if (result === -31) return { status: STATUS.MISSING, verdict: 'state-blocked', result, detail: `http=${httpStatus} result=-31 ${String(des ?? '当前状态不允许应用更新').slice(0, 160)}` }
   if (httpStatus >= 500) return { status: STATUS.UNJUDGED, verdict: 'server-error', result, detail: `http=${httpStatus} result=${result}` }
   return { status: STATUS.MISSING, verdict: `result-${result}`, result, detail: `http=${httpStatus} result=${result} des="${String(des ?? '').slice(0, 120)}"` }
 }
@@ -409,9 +416,10 @@ async function main() {
   const plan = { path: artifact.value.path, bytes: artifact.value.bytes, md5: artifact.value.md5 ?? null }
   const requestData = buildRequestData({ creds: creds.value, plan, listing, versionName: args.versionName, versionCode: args.versionCode, synchroType: args.synchroType, onlineTime: args.onlineTime, updateDesc: String(process.env.STORE_UPDATE_DESC ?? '').trim() || null })
   const files = collectUploadFiles({ artifact, repoRoot: REPO_ROOT })
-  const sig = signRequestData({ requestData: JSON.stringify(requestData), privateKey: creds.value.privateKey, publicKey: pub.value, files })
+  const wire = wireRequestData(requestData)
+  const sig = signRequestData({ requestData: JSON.stringify(wire), privateKey: creds.value.privateKey, publicKey: pub.value, files })
   const readback = args.phase === 'upload' ? null : await phaseStatus({ creds: creds.value, packageName: requestData.appInfo.packageName, publicKey: pub.value })
-  const pushed = ['upload', 'all', 'verify'].includes(args.phase) ? await phaseUpload({ creds: creds.value, requestData, sig, files }) : { phase: 'upload', status: STATUS.UNJUDGED, verdict: 'skipped', detail: '未跑 upload 段' }
+  const pushed = ['upload', 'all', 'verify'].includes(args.phase) ? await phaseUpload({ creds: creds.value, requestData: wire, sig, files }) : { phase: 'upload', status: STATUS.UNJUDGED, verdict: 'skipped', detail: '未跑 upload 段' }
   const v = args.phase === 'status' ? { phase: 'verify', status: STATUS.UNJUDGED, verdict: 'skipped', detail: '未跑 verify 段' } : mergeVerify({ requestData, pushed, readback })
   const steps = [readback, sig.phase ? sig : { phase: 'sign', ...sig }, pushed, v].filter(Boolean)
   console.log(args.json ? JSON.stringify({ steps }, null, 2) : steps.map((s) => `[${s.status}] ${s.phase}: ${s.verdict ?? '-'} — ${s.detail ?? ''}`).join('\n'))
@@ -419,7 +427,7 @@ async function main() {
 }
 
 function foldPhaseExit(steps) {
-  const st = steps.map((s) => s.status)
+  const st = steps.filter((s) => s.verdict !== 'skipped').map((s) => s.status)
   if (st.includes(STATUS.UNJUDGED)) return 2
   if (st.includes(STATUS.MISSING)) return 1
   return 0
@@ -441,10 +449,13 @@ function selfTest() {
     { name: 'X12 未知参数与非法 --phase/--synchro-type 都抛(不静默接受)', fn: () => { let a = 0, b = 0, c = 0; try { parseArgs(['--nope']) } catch { a = 1 } try { parseArgs(['--phase', 'submit']) } catch { b = 1 } try { parseArgs(['--synchro-type', '3']) } catch { c = 1 } return a === 1 && b === 1 && c === 1 } },
     { name: 'X13 mask 供出口脱敏:不回原文', fn: () => mask('PRIVATE-DO-NOT-LEAK') === 'PRIV***AK(len=19)' },
     { name: 'X14 默认 synchroType=1(更新包),Windows 路径取基名,onlineTime 只在给了才塞', fn: () => { const base = buildRequestData({ creds: { email: 'd@e.f' }, plan: { path: 'C:\\tmp\\a.apk', bytes: 1 }, listing: null }); const timed = buildRequestData({ creds: { email: 'd@e.f' }, plan: { path: 'a.apk', bytes: 1 }, listing: null, onlineTime: '2026-11-09 10:00:00' }); return base.synchroType === 1 && base.apkInfo.fileName === 'a.apk' && !('onlineTime' in base.appInfo) && timed.appInfo.onlineTime === '2026-11-09 10:00:00' && SYNCHRO_TYPES[1].label === '更新应用包' } },
+    { name: 'X15 上线报文 appInfo 为 JSON 字符串(官方 PHP 示例 json_encode appDetail),且签名/上传共用同一字符串', fn: () => { const rd = buildRequestData({ creds: { email: 'd@e.f' }, plan: { path: 'a.apk', bytes: 1, md5: 'm' }, listing: { appName: '智汇AI', packageName: 'zh.ai.sq', versionName: '1.43.0', full: 'f', privacyPolicyUrl: 'https://aizhs.top/privacy' } }); const w = wireRequestData(rd); return typeof w.appInfo === 'string' && JSON.parse(w.appInfo).versionName === '1.43.0' && w.appInfo === JSON.stringify(rd.appInfo) && JSON.parse(JSON.stringify(w)).appInfo === w.appInfo } },
+    { name: 'X16 JSON 回包读 message;result=-31 点明应用状态不允许更新,不吞成空 detail', fn: () => { const c = classifyXiaomi(200, '{"message":"当前状态不允许进行此操作,不满足应用更新条件","result":-31}'); return c.verdict === 'state-blocked' && c.result === -31 && c.detail.includes('不满足应用更新条件') } },
+    { name: 'X17 --phase status 跳过项不把退出码拖成未判定', fn: () => foldPhaseExit([{ status: STATUS.FOUND, verdict: 'result-0' }, { status: STATUS.UNJUDGED, verdict: 'skipped' }]) === 0 && foldPhaseExit([{ status: STATUS.MISSING, verdict: 'state-blocked' }]) === 1 },
   ])
 }
 
-export const __test__ = { FIELD_ALIASES, PUSH_URL, PACKAGE_NAME, SYNCHRO_TYPES, DEFAULT_SYNCHRO_TYPE, XIAOMI_TEST_ACCOUNT, parseCredentialText, resolveCredentials, resolvePublicKey, signRequestData, md5hex, collectUploadFiles, buildRequestData, classifyXiaomi, buildMultipart, queryCall, phaseStatus, phaseUpload, mergeVerify, parseArgs, STATUS }
+export const __test__ = { FIELD_ALIASES, PUSH_URL, PACKAGE_NAME, SYNCHRO_TYPES, DEFAULT_SYNCHRO_TYPE, XIAOMI_TEST_ACCOUNT, parseCredentialText, resolveCredentials, resolvePublicKey, signRequestData, md5hex, collectUploadFiles, buildRequestData, wireRequestData, classifyXiaomi, buildMultipart, queryCall, phaseStatus, phaseUpload, mergeVerify, parseArgs, STATUS }
 
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 if (isDirectRun) {

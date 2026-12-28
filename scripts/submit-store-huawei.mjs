@@ -197,6 +197,7 @@ export function resolveCredentials({ env = process.env, read = readFileSync, roo
   let parsed = null
   let sa = null
   let readErr = null
+  const connectCandidates = []
   for (const f of cred.value) {
     let text = null
     try {
@@ -214,14 +215,45 @@ export function resolveCredentials({ env = process.env, read = readFileSync, roo
     // 旧写法会把 later 的真凭据整条吞掉,表现为「字段形态认不出」的假 unjudged。
     // 判序:connect-api > hms-legacy > none;none 永不覆盖已有结论。
     const p = parseCredentialText(text)
+    if (p.kind === 'connect-api') {
+      let meta = {}
+      try {
+        const j = JSON.parse(text)
+        if (j && typeof j === 'object' && !Array.isArray(j)) meta = j
+      } catch {}
+      connectCandidates.push({ p, meta, file: f.path })
+    }
     if (!parsed || parsed.kind === 'none' || (parsed.kind === 'hms-legacy' && p.kind === 'connect-api')) parsed = p
   }
   // 选序:connect-api > service-account > hms-legacy。
-  // 官方文档把服务账号列为推荐,但本库那枚 2026-11-15 换 token 回 400 code=1101,
-  // 而 Connect API 客户端能换到 token ⇒ 先交能换 token 的那一类,服务账号只作兜底;
-  // 两类都不在时才落到 HMS 旧件(MISSING 并点名缺哪一枚)。
-  if (parsed?.kind === 'connect-api')
-    return { status: STATUS.FOUND, detail: `Connect API 客户端在位(client_id=${String(parsed.clientId).slice(0, 4)}***, secret sha8=${parsed.secretFp})`, value: parsed }
+  // 同目录可能同时存在历史项目级 client(usableForPublishing=false,查 Publishing API 恒 403)
+  // 与后来新建的开发者级 client(usableForPublishing=true,带 app_id,实测 200);
+  // 不能按目录枚举顺序取第一个,否则新凭据会被旧文件遮住。
+  if (connectCandidates.length) {
+    const rank = (c) => {
+      const obtained = Date.parse(c.meta.obtained_at ?? '') || Date.parse(c.meta.verified_at ?? '') || 0
+      return [
+        c.meta.usableForPublishing === true ? 1 : 0,
+        c.meta.credential_level === 'developer' ? 1 : 0,
+        c.meta.app_id || c.p.appId ? 1 : 0,
+        obtained,
+      ]
+    }
+    const pick = connectCandidates.reduce((best, cur) => {
+      const a = rank(cur)
+      const b = rank(best)
+      for (let i = 0; i < a.length; i++) {
+        if (a[i] !== b[i]) return a[i] > b[i] ? cur : best
+      }
+      return best
+    })
+    const selected = { ...pick.p, appId: pick.p.appId ?? pick.meta.app_id ?? null }
+    return {
+      status: STATUS.FOUND,
+      detail: `Connect API 客户端在位(client_id=${String(selected.clientId).slice(0, 4)}***, secret sha8=${selected.secretFp}${selected.appId ? `, appId=${selected.appId}` : ''}${pick.meta.usableForPublishing === true ? ', 可发布' : ''})`,
+      value: selected,
+    }
+  }
   if (sa) return { status: STATUS.FOUND, detail: `服务账号凭证在位(key_id=${sa.keyId.slice(0, 6)}***, sub_account=${sa.subAccount}, private_key sha8=${fp(sa.privateKey)};JWT PS256 本地签发)`, value: sa }
   if (!parsed) return { status: STATUS.UNJUDGED, detail: `凭据件读不到(${readErr?.code ?? readErr?.name})⇒ 不判"无凭据"`, value: null }
   if (parsed.kind === 'none') return { status: STATUS.UNJUDGED, detail: `凭据件字段形态认不出(字段=${parsed.fields.join('/')})`, value: null }
@@ -546,6 +578,7 @@ async function main() {
   if (args.help) { console.log(HELP); return 0 }
   if (args.selfTest) return selfTest()
   const creds = resolveCredentials()
+  if (!args.appId && creds.status === STATUS.FOUND && creds.value?.appId) args.appId = String(creds.value.appId)
   const plan = args.file ? planUpload({ filePath: args.file }).plan : null
   if (!args.execute) {
     const d = dryRunPlan({ args, creds, plan })

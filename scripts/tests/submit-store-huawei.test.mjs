@@ -294,4 +294,33 @@ test('H16 服务账号件与 Connect API 客户端同目录时,先交能换 toke
     rmScratch(dir)
   }
 })
+
+test('H19 同目录历史项目级客户端与新版开发者级客户端并存时，优先可发布且带 app_id 的那枚', () => {
+  const dir = mkScratch('hw-cred-publishable')
+  try {
+    writeFileSync(join(dir, '华为AGC-ConnectAPI-credential.json'), JSON.stringify({
+      project_id: '461323198430636223',
+      client_id: '1798030717595177408',
+      client_secret: `OLD-${SECRET}`,
+      usableForPublishing: false,
+      obtained_at: '11/14/2026 19:29:37',
+    }), 'utf8')
+    writeFileSync(join(dir, '华为AGC-ConnectAPI-credential_冲突文件_Administrator_20261226153505.json'), JSON.stringify({
+      client_id: '2112101054001713728',
+      client_secret: SECRET,
+      app_id: '115751745',
+      credential_level: 'developer',
+      usableForPublishing: true,
+      obtained_at: '2026-12-24',
+    }), 'utf8')
+    const r = H.resolveCredentials({ root: dir, env: {} })
+    assert.equal(r.status, 'found')
+    assert.equal(r.value.clientId, '2112101054001713728', '不得按目录枚举顺序选中旧的项目级客户端')
+    assert.equal(r.value.appId, '115751745', '应自动带出凭据里的 app_id')
+    assert.match(r.detail, /可发布/)
+    assert.ok(!r.detail.includes(SECRET), '脱敏:detail 只出 sha8')
+  } finally {
+    rmScratch(dir)
+  }
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
