@@ -93,7 +93,7 @@ export function RemoteMessageBanner(props: RemoteMessageBannerProps) {
       <div
         role="status"
         aria-live="polite"
-        className="pointer-events-none absolute left-1/2 top-3 z-[75] max-w-[78vw] -translate-x-1/2 truncate rounded-xl bg-[#171b24] px-3.5 py-1.5 text-center text-xs font-medium text-white shadow-elevation-xl ring-1 ring-line-inverse dark:ring-line-container-strong"
+        className="pointer-events-none absolute left-1/2 top-3 z-[75] max-w-[min(78vw,calc(100%-1rem))] -translate-x-1/2 truncate rounded-xl bg-[#171b24] px-3.5 py-1.5 text-center text-xs font-medium text-white shadow-elevation-xl ring-1 ring-line-inverse dark:ring-line-container-strong"
       >
         {message}
       </div>

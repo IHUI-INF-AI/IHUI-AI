@@ -657,5 +657,23 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     expect(DIALOG).toContain('<WorkspacePopperBoundaryScope container={workspaceBound}>')
     expect(DIALOG).toContain('</WorkspacePopperBoundaryScope>')
   })
+
+  it('㉛ 远程悬浮提示条宽度同时受面板/卡片宽度约束，不得只用 78vw 溢出被裁', () => {
+    const PANELS = readFileSync(
+      join(
+        REPO_ROOT,
+        'apps',
+        'web',
+        'app',
+        '(main)',
+        'remote',
+        'components',
+        'remote-host-panels.tsx',
+      ),
+      'utf8',
+    )
+    expect(PANELS).not.toContain('max-w-[78vw]')
+    expect(PANELS).toContain('max-w-[min(78vw,calc(100%-1rem))]')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
