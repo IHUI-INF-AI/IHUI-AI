@@ -2461,6 +2461,10 @@ async def run(
         if power_caps:
             queue_control(power_mod.dumps(power_caps))
 
+    # wait_host_ready 在开分流 lane 前已经消费掉主连接唯一一条 host_ready；事件循环里不会再收到它。
+    # 若只在事件循环收到 host_ready 时才上报能力，生产设备会永远停在 powerMode=off（UI 显示未开启远程电源）。
+    send_initial_caps()
+
     async def lane_writer(index: int) -> None:
         """每条 lane 一个独立发送协程：慢连接只积压自己的队列。"""
         ws = conns[index]
