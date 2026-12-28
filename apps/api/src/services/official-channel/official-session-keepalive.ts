@@ -33,7 +33,7 @@ import {
   applyHrssSetCookies,
   probeHrssServerSession,
   renewHrssSessionViaSso,
-  resolveHrssAccountLabelFromCookies,
+  saveOfficialSessionFromTargetSmart,
 } from './hrss-server-client.js'
 export { isHrssProbeSuccess } from './hrss-server-client.js'
 import { isOfficialChannelUrl, type OfficialChannel } from './official-domains.js'
@@ -697,27 +697,13 @@ async function saveAfterKeepalive(
   channel: OfficialChannel,
   session: CdpSession,
   info: PageInfo,
-  payload: OfficialSessionPayload | null,
+  _payload: OfficialSessionPayload | null,
 ): Promise<boolean> {
-  let accountLabel: string | undefined
-  if (channel === 'hrss') {
-    // 人社必须按浏览器当前账号的官方 userType 识别标签，不能把最新 payload 的标签强套到当前页面：
-    // 否则单位/法人页面会被错写成个人账号，或把个人页面 Cookie 写进单位文件。
-    const cookies = await session.getAllCookies().catch(() => [])
-    if (cookies.length > 0) {
-      const resolved = await resolveHrssAccountLabelFromCookies({ cookies: cookies as never }).catch(
-        () => null,
-      )
-      if (resolved) accountLabel = resolved
-    }
-  } else {
-    accountLabel = payload?.accountLabel
-  }
-  const meta = await saveOfficialSessionFromTarget(channel, session, {
+  // 保存统一走 smart 包装：人社按浏览器当前真实账号解析个人/单位标签，不把最新 payload 的标签强套到当前页面。
+  const meta = await saveOfficialSessionFromTargetSmart(channel, session, {
     url: info.url,
     title: info.title,
     text: info.text,
-    accountLabel,
   })
   return Boolean(meta)
 }

@@ -48,12 +48,18 @@ export type { ScriptState } from './official-script'
 const OFFICIAL = '/api/social-insurance/unit/official'
 const WORKBENCH = '/api/social-insurance/unit/workbench'
 
-/** 单位网厅入口：人社走平台首页（法人/经办人登录），医保走单位经办人登录页 */
-const UNIT_PORTALS: Record<'hrss' | 'medical', { key: 'hrss' | 'medical'; label: string; url: string }> = {
+/** 单位网厅入口：人社未登录单位态时直接打开统一认证登录页（避免跳到个人首页后被迫退出个人登录，官方会把个人票据当场注销）；医保走单位经办人登录页 */
+const HRSS_UNIT_LOGIN_URL =
+  'https://ggfw.jlsi.jl.gov.cn/sso/#/uniCertification?channelCode=jlrswt&backUrl=https%3A%2F%2Fggfw.jlsi.jl.gov.cn%2F#/auth'
+const UNIT_PORTALS: Record<
+  'hrss' | 'medical',
+  { key: 'hrss' | 'medical'; label: string; url: string; loginUrl?: string }
+> = {
   hrss: {
     key: 'hrss',
     label: 'unitPortalHrssLabel',
     url: 'https://ggfw.jlsi.jl.gov.cn/#/index',
+    loginUrl: HRSS_UNIT_LOGIN_URL,
   },
   medical: {
     key: 'medical',
@@ -483,12 +489,18 @@ export function UnitOfficialPanel({
         continue
       }
       const portal = UNIT_PORTALS[key]
-      void openEmbeddedBrowser(portal.url, t(portal.label)).catch(() => undefined)
+      void openEmbeddedBrowser(portal.loginUrl ?? portal.url, t(portal.label)).catch(() => undefined)
     }
   }, [session])
 
   const openPortal = async (portal: (typeof UNIT_PORTALS)['hrss']) => {
-    const err = await openEmbeddedBrowser(portal.url, t(portal.label))
+    // 人社：单位态未登录时直接进统一认证登录页，绝不先落到个人首页逼用户点“退出”，
+    // 否则官方会注销个人票据，导致个人失业待遇自动化和单位登录态一起失效。
+    const url =
+      portal.key === 'hrss' && session?.channels?.hrss?.unitLoggedIn !== true
+        ? (portal.loginUrl ?? portal.url)
+        : portal.url
+    const err = await openEmbeddedBrowser(url, t(portal.label))
     if (err) toast.error(t('openBrowserFail', { msg: err }))
   }
 
@@ -501,7 +513,11 @@ export function UnitOfficialPanel({
       let openFailed = false
       for (const key of needed) {
         try {
-          const err = await openEmbeddedBrowser(UNIT_PORTALS[key].url, t(UNIT_PORTALS[key].label))
+          const portal = UNIT_PORTALS[key]
+          const err = await openEmbeddedBrowser(
+            portal.loginUrl ?? portal.url,
+            t(portal.label),
+          )
           if (err) openFailed = true
         } catch {
           openFailed = true

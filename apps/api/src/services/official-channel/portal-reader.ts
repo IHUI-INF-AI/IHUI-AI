@@ -24,10 +24,8 @@ import {
   OFFICIAL_CHANNEL_LABELS,
   type OfficialChannel,
 } from './official-domains.js'
-import {
-  ensureOfficialChannelTarget,
-  saveOfficialSessionFromTarget,
-} from './official-session-vault.js'
+import { ensureOfficialChannelTarget } from './official-session-vault.js'
+import { saveOfficialSessionFromTargetSmart } from './hrss-server-client.js'
 import { classifyOfficialLogin } from './profile-hints.js'
 
 const HRSS_ORIGIN = 'https://ggfw.jlsi.jl.gov.cn'
@@ -1355,7 +1353,7 @@ export async function readOfficialQueryPages(
       const text = info.text || ''
       const tables = info.tables ?? []
       if (text.trim().length < 20 && tables.length === 0) return
-      await saveOfficialSessionFromTarget(channel, session, { url, title, text }).catch(
+      await saveOfficialSessionFromTargetSmart(channel, session, { url, title, text }).catch(
         () => undefined,
       )
       if (options.captureWhenText && !screenshot && options.captureWhenText(text, url)) {

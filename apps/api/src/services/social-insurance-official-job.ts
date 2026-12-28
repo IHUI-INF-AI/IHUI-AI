@@ -44,7 +44,6 @@ import {
   ensureOfficialChannelTarget,
   listOfficialSessions,
   restoreLatestOfficialSession,
-  saveOfficialSessionFromTarget,
   OFFICIAL_SESSION_ENTRY_URLS,
 } from './official-channel/official-session-vault.js'
 import {
@@ -55,7 +54,10 @@ import {
 } from './official-channel/portal-reader.js'
 import { triageOfficialFailure } from './official-channel/failure-triage.js'
 import { hasMedicalServerSession } from './official-channel/medical-server-api.js'
-import { hasHrssServerSession } from './official-channel/hrss-server-client.js'
+import {
+  hasHrssServerSession,
+  saveOfficialSessionFromTargetSmart,
+} from './official-channel/hrss-server-client.js'
 import { officialSessionKeepaliveSnapshot } from './official-channel/official-session-keepalive.js'
 import {
   prepareHrssPageInfo,
@@ -718,7 +720,7 @@ async function inspectOfficialChannelTarget(
       }
     }
     if (loggedIn === true && (channel === 'hrss' || channel === 'medical')) {
-      await saveOfficialSessionFromTarget(channel, session, { url, title, text }).catch(
+      await saveOfficialSessionFromTargetSmart(channel, session, { url, title, text }).catch(
         () => undefined,
       )
     }
@@ -936,7 +938,7 @@ export async function readOfficialProfileHints(): Promise<OfficialProfileSyncRes
         const text = info?.text || ''
         if (!isLoggedInOfficialPage({ url, title, text })) continue
         channelLoggedIn = true
-        await saveOfficialSessionFromTarget(channel, session, { url, title, text }).catch(
+        await saveOfficialSessionFromTargetSmart(channel, session, { url, title, text }).catch(
           () => undefined,
         )
         mergeHints(parseOfficialProfileHints(text))
