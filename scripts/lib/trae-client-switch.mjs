@@ -559,4 +559,36 @@ export const __test__ = {
   POOL_PICK_DECISIONS,
   POOL_NARROW_DECISIONS,
 }
+
+// 调用端(relay-trae-client-switch.ts / relay-trae-chat-switch.ts)按成员名动态取用；
+// 这些名字此前只在 __test__ 里导出，导致脚本运行时报 sw.parseArgs is not a function。
+export {
+  parseArgs,
+  parseOwnerSelector,
+  pickPoolCandidates,
+  narrowByCurrentAccount,
+  describePoolOwner,
+  describePoolCandidate,
+  summarizePoolCandidate,
+  ambiguousOwnerNotice,
+  iso,
+  buildClientUserInfo,
+  buildStoragePatch,
+  findStorageFile,
+  findStorageFileForProduct,
+  isProductRunning,
+  writeStorageAtomic,
+  isTraeRunning,
+  listTraeProcesses,
+  killTrae,
+  SwitchError,
+  AUTH_KEY,
+  DC_KEY_PREFIX,
+  TRAE_PROCESS,
+  OPS_OWNER_SELECTOR,
+  OWNER_PREFIX_MIN,
+  OWNER_SELECTOR_USAGE,
+  POOL_PICK_DECISIONS,
+  POOL_NARROW_DECISIONS,
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

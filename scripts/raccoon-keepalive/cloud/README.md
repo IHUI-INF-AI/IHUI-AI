@@ -6,8 +6,9 @@
 
 - `renew.js`：连接云主机**现有真实 Chrome** 的 CDP（`http://127.0.0.1:9222`），在隔离浏览器上下文里打开小浣熊桌面授权页，拖动滑块过验证，拿一次性 code 换新 30 天票，再通过生产内部端点写回号池（CAS 版本号）。**不启动任何新浏览器/Chromium**。
 - `run.sh`：单次入口；`flock` 防重入、`timeout 900s` 防挂死；写回前备份 `seed.json.bak`。
-- `run-loop.sh`：常驻循环，每 30 分钟检查一次；距到期 ≤ 8 天自动续期。
+- `run-loop.sh`：常驻循环，每 30 分钟检查一次；距到期 ≤ 8 天自动续期。`flock` 保证只有一个活动循环，重复拉起者作为热备等待。
 - `raccoon-keepalive.gem-supervisor.conf`：部署到云主机 `/opt/gem/supervisord/raccoon-keepalive.conf`，由云主机既有 supervisord 托管，开机自启、退出自动拉起。
+- `/home/user/.profile` 持久化自启钩子：在 `/home/user` 持久卷写入守卫块，VM 每次启动由登录 shell 先拉起 `run-loop.sh`；`/opt/gem` 在容器层重建也不会丢保活（supervisord 配置在时形成热备）。
 - `boot.sh` / `ensure-supervisor.sh` / `supervisord.conf`：旧版自起 Playwright+Chromium 方案的遗留文件，当前部署**不使用**（违反“禁止自起浏览器内核”）。
 
 ## 部署（云主机）
@@ -27,6 +28,18 @@ sudo cp raccoon-keepalive.gem-supervisor.conf /opt/gem/supervisord/raccoon-keepa
 sudo supervisorctl -c /opt/gem/supervisord.conf reread
 sudo supervisorctl -c /opt/gem/supervisord.conf update
 sudo supervisorctl -c /opt/gem/supervisord.conf status raccoon-keepalive
+
+# 持久化兜底：/opt/gem 在容器层，VM 重建可能丢配置；/home/user/.profile 在持久卷，追加以下块
+cat >> /home/user/.profile <<'PROFILE_EOF'
+
+# IHUI raccoon account-pool keepalive: persistent in /home/user, starts before
+# /opt/gem supervisord on VM boot; run-loop flock makes extra invocations hot standby.
+if [ -x "$HOME/raccoon-keepalive/run-loop.sh" ]; then
+    if ! pgrep -f "[r]accoon-keepalive/run-loop.sh" >/dev/null 2>&1; then
+        nohup setsid "$HOME/raccoon-keepalive/run-loop.sh" >>"$HOME/raccoon-keepalive/logs/loop.log" 2>&1 </dev/null &
+    fi
+fi
+PROFILE_EOF
 ```
 
 `seed.json` 结构（**只放云主机、绝不提交仓库**）：

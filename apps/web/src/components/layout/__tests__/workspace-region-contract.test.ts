@@ -578,6 +578,7 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
       'utf8',
     )
     expect(DIALOG).toContain('workspaceBound')
+    expect(DIALOG).toContain('<WorkspacePopperBoundaryScope container={workspaceBound}>')
     expect(DIALOG).toContain('workspaceBound.clientWidth - 24')
     expect(DIALOG).toContain('workspaceBound.clientHeight - 24')
     expect(DIALOG).toContain('el.offsetWidth')
@@ -641,6 +642,20 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     expect(TOOLTIP).toContain(
       'const cardRect = boundaryEl ? boundaryEl.getBoundingClientRect() : null',
     )
+    // 卡片很宽时自动提示也不得无限拉宽:仍保留原 24rem(384px) 上限
+    expect(TOOLTIP).toContain(
+      'Math.min(384, Math.floor((cardRect as DOMRect).width - padding * 2))',
+    )
+  })
+
+  it('㉚ 根部宿主经 portalContainer 入卡的弹窗内部也提供 popper 卡片边界', () => {
+    const DIALOG = readFileSync(
+      join(REPO_ROOT, 'packages', 'ui-react', 'src', 'components', 'dialog.tsx'),
+      'utf8',
+    )
+    expect(DIALOG).toContain('WorkspacePopperBoundaryScope')
+    expect(DIALOG).toContain('<WorkspacePopperBoundaryScope container={workspaceBound}>')
+    expect(DIALOG).toContain('</WorkspacePopperBoundaryScope>')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

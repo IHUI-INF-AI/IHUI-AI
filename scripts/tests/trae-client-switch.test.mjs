@@ -13,6 +13,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { __test__ as S } from '../lib/trae-client-switch.mjs'
+import * as SW from '../lib/trae-client-switch.mjs'
 import { decryptEnvelope, encryptEnvelope } from '../lib/trae-auth-extract.mjs'
 
 const UID = '256600094542297'
@@ -358,6 +359,30 @@ test('多持有者⑤:既有匹配档不变(uid 精确 > 名称精确 > 名称�
     'bad-owner-selector',
   ])
   assert.deepEqual(S.POOL_NARROW_DECISIONS, ['same-account', 'switch'])
+})
+
+test('具名导出:调用脚本按模块成员取用的解析/巡检/写回函数必须可直接导入', () => {
+  for (const name of [
+    'parseArgs',
+    'pickPoolCandidates',
+    'narrowByCurrentAccount',
+    'buildClientUserInfo',
+    'buildStoragePatch',
+    'findStorageFile',
+    'writeStorageAtomic',
+    'describePoolOwner',
+    'describePoolCandidate',
+    'summarizePoolCandidate',
+    'ambiguousOwnerNotice',
+    'isProductRunning',
+    'isTraeRunning',
+    'listTraeProcesses',
+    'killTrae',
+  ]) {
+    assert.equal(typeof SW[name], 'function', `缺少具名导出 ${name}`)
+  }
+  assert.equal(SW.AUTH_KEY, S.AUTH_KEY)
+  assert.equal(SW.parseArgs, S.parseArgs)
 })
 
 /** 造临时 APPDATA 形态目录树并把跨 profile 扫描关掉(测试确定性) */
