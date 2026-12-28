@@ -25037,6 +25037,8 @@
       "bitableRowHeightMedium": "适中",
       "bitableRowHeightTall": "宽松",
       "bitableFreezeFirstColumn": "冻结首列",
+      "bitableMoveFieldUp": "上移字段",
+      "bitableMoveFieldDown": "下移字段",
       "bitableDuplicateRecords": "复制所选记录",
       "bitableDeleteRecords": "删除所选记录",
       "bitableClearSelection": "取消选择",

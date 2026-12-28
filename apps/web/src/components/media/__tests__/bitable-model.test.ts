@@ -37,7 +37,9 @@ import {
   filterBitableRecords,
   groupBitableRecords,
   importBitableCsv,
+  moveBitableFieldOrder,
   moveBitableView,
+  orderedBitableFields,
   paginateBitableRecords,
   parseBitable,
   queryBitableRecords,
@@ -2324,6 +2326,37 @@ describe('bitable-model 多维表格文件模型', () => {
     expect(copiedView.id).not.toBe(viewId)
     const cleared = updateBitableView(doc, tableId, viewId, { freezeFirstColumn: null })
     expect(cleared.tables[0]!.views[0]!.freezeFirstColumn).toBeUndefined()
+  })
+
+  it('视图可持久化自定义字段顺序并随复制保留、清理非法顺序', () => {
+    let doc = createBitableDoc('字段顺序')
+    const tableId = doc.tables[0]!.id
+    const viewId = doc.tables[0]!.views[0]!.id
+    const fields = doc.tables[0]!.fields
+    const first = fields[0]!
+    const second = fields[1]!
+    const restIds = fields.slice(2).map((field) => field.id)
+    doc = updateBitableView(doc, tableId, viewId, {
+      fieldOrder: [second.id, first.id, 'missing', second.id],
+    })
+    const parsed = parseBitable(serializeBitable(doc))
+    const view = parsed.tables[0]!.views[0]!
+    expect(view.fieldOrder).toEqual([second.id, first.id, ...restIds])
+    expect(
+      orderedBitableFields(parsed.tables[0]!.fields, view.fieldOrder)
+        .slice(0, 2)
+        .map((field) => field.id),
+    ).toEqual([second.id, first.id])
+    const moved = moveBitableFieldOrder(parsed.tables[0]!.fields, view.fieldOrder, first.id, 'up')
+    expect(moved[0]).toBe(first.id)
+    const copied = duplicateBitableView(doc, tableId, viewId)
+    expect(copied.tables[0]!.views[1]!.fieldOrder).toEqual([second.id, first.id, ...restIds])
+    const cleared = updateBitableView(doc, tableId, viewId, { fieldOrder: null })
+    expect(cleared.tables[0]!.views[0]!.fieldOrder).toBeUndefined()
+    const defaultOrder = updateBitableView(doc, tableId, viewId, {
+      fieldOrder: fields.map((field) => field.id),
+    })
+    expect(defaultOrder.tables[0]!.views[0]!.fieldOrder).toBeUndefined()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

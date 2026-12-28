@@ -297,6 +297,8 @@ export interface BitableView {
   rowHeight?: BitableRowHeight
   /** 网格视图是否冻结首个数据列；缺省不冻结。 */
   freezeFirstColumn?: boolean
+  /** 网格视图自定义字段顺序；未列出的字段按数据表原顺序追加。 */
+  fieldOrder?: string[]
 }
 
 export interface BitableViewFilter {
@@ -1774,6 +1776,43 @@ export function createBitableConditionalFormat(
   return format
 }
 
+export function orderedBitableFields(
+  fields: readonly BitableField[],
+  fieldOrder?: readonly string[] | null,
+): BitableField[] {
+  if (!fieldOrder || fieldOrder.length === 0) return [...fields]
+  const fieldById = new Map(fields.map((field) => [field.id, field] as const))
+  const seen = new Set<string>()
+  const ordered: BitableField[] = []
+  for (const id of fieldOrder) {
+    const field = fieldById.get(id)
+    if (!field || seen.has(id)) continue
+    seen.add(id)
+    ordered.push(field)
+  }
+  for (const field of fields) {
+    if (!seen.has(field.id)) ordered.push(field)
+  }
+  return ordered
+}
+
+export function moveBitableFieldOrder(
+  fields: readonly BitableField[],
+  fieldOrder: readonly string[] | null | undefined,
+  fieldId: string,
+  direction: 'up' | 'down',
+): string[] {
+  const order = orderedBitableFields(fields, fieldOrder).map((field) => field.id)
+  const index = order.indexOf(fieldId)
+  if (index < 0) return order
+  const target = index + (direction === 'up' ? -1 : 1)
+  if (target < 0 || target >= order.length) return order
+  const current = order[index]!
+  order[index] = order[target]!
+  order[target] = current
+  return order
+}
+
 function normalizeViews(table: Pick<BitableTable, 'views' | 'fields'>): BitableView[] {
   const fields = table.fields
   const fieldIds = new Set(fields.map((field) => field.id))
@@ -1818,6 +1857,11 @@ function normalizeViews(table: Pick<BitableTable, 'views' | 'fields'>): BitableV
     }
     if (isBitableRowHeight(view.rowHeight)) next.rowHeight = view.rowHeight
     if (view.freezeFirstColumn === true) next.freezeFirstColumn = true
+    if (Array.isArray(view.fieldOrder)) {
+      const ordered = orderedBitableFields(fields, view.fieldOrder).map((field) => field.id)
+      const defaultOrder = fields.map((field) => field.id)
+      if (ordered.some((id, index) => id !== defaultOrder[index])) next.fieldOrder = ordered
+    }
     const sorts = sanitizeBitableSortList(view.sorts, fieldIds)
     if (sorts.length >= 2) {
       next.sorts = sorts
@@ -2820,6 +2864,7 @@ export function duplicateBitableView(doc: BitableDoc, tableId: string, viewId: s
       name,
       ...(source.sort ? { sort: { ...source.sort } } : {}),
       ...(source.hiddenFieldIds ? { hiddenFieldIds: [...source.hiddenFieldIds] } : {}),
+      ...(source.fieldOrder ? { fieldOrder: [...source.fieldOrder] } : {}),
       ...(source.dashboardWidgets
         ? { dashboardWidgets: source.dashboardWidgets.map((widget) => ({ ...widget })) }
         : {}),
@@ -2901,6 +2946,7 @@ export function updateBitableView(
     hiddenFieldIds?: string[] | null
     rowHeight?: BitableRowHeight | null
     freezeFirstColumn?: boolean | null
+    fieldOrder?: string[] | null
   },
 ): BitableDoc {
   return mapTable(doc, tableId, (table) => {
@@ -3023,6 +3069,21 @@ export function updateBitableView(
       if (patch.freezeFirstColumn !== undefined) {
         if (patch.freezeFirstColumn === true) next.freezeFirstColumn = true
         else delete next.freezeFirstColumn
+      }
+      if (patch.fieldOrder !== undefined) {
+        if (patch.fieldOrder === null) {
+          delete next.fieldOrder
+        } else {
+          const ordered = orderedBitableFields(table.fields, patch.fieldOrder).map(
+            (field) => field.id,
+          )
+          const defaultOrder = table.fields.map((field) => field.id)
+          if (ordered.some((id, index) => id !== defaultOrder[index])) {
+            next.fieldOrder = ordered
+          } else {
+            delete next.fieldOrder
+          }
+        }
       }
       if (next.type === 'gantt') {
         const range = defaultGanttFields(table.fields)
