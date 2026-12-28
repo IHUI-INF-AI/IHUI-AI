@@ -785,9 +785,75 @@ const TAG_PATH_ALIASES: Readonly<Record<string, string>> = {
 }
 
 /**
+ * 查询参数承载“文档实例身份”的详情/编辑/流程页。
+ *
+ * 这类页面的 pathname 固定，但 `?id=` 等参数决定打开的是哪一条记录：
+ * - 若仍只用 pathname 当标签 key，打开第二条记录会把第一条的 query 覆盖掉，
+ *   标签栏看起来永远只有一枚“子智能体详情/资源编辑”，无法多开并存；
+ * - 只登记“参数就是页面实例身份”的页面；`?tab=`、`?view=`、`?q=`、列表筛选等页内
+ *   视图状态不在此表，仍保持一个标签原地更新 query 的语义。
+ */
+const QUERY_IDENTITY_KEYS: Readonly<Record<string, readonly string[]>> = {
+  '/subagents/detail': ['id'],
+  '/resources/edit': ['id'],
+  '/news/articles/edit': ['id'],
+  '/business-card/edit': ['id'],
+  '/vip/details': ['levelId'],
+  '/learn/buyconfirm': ['courseId'],
+  '/learn/payment/confirm': ['orderNo'],
+  '/assets/recharge/success': ['orderNo'],
+  '/assets/recharge/fail': ['orderNo'],
+  '/admin/edu/teacher/detail': ['id'],
+  '/admin/edu/student/detail': ['id'],
+  '/admin/ticket-reply': ['ticketId'],
+  '/admin/gen-ui/preview': ['spec'],
+}
+
+function effectiveQueryOf(pathname: string, query?: PathLabelQuery): PathLabelQuery | undefined {
+  if (query) return query
+  const queryIndex = pathname.indexOf('?')
+  return queryIndex >= 0 ? new URLSearchParams(pathname.slice(queryIndex + 1)) : undefined
+}
+
+function queryIdentityParamsOf(pathOnly: string, query?: PathLabelQuery): string | null {
+  const normalized = normalizePathname(stripI18nPrefix(pathOnly))
+  const keys = QUERY_IDENTITY_KEYS[normalized]
+  if (!keys || !query) return null
+  const params = new URLSearchParams()
+  for (const key of keys) {
+    const value = readQueryParam(query, key)
+    if (value) params.set(key, value)
+  }
+  const qs = params.toString()
+  return qs || null
+}
+
+/**
+ * 查询参数实例的短标识（用于同名标签消歧）：
+ * `/subagents/detail?id=42` → `['42']`；无实例参数的普通页面返回空数组。
+ */
+export function queryIdentityValuesOf(pathname: string, query?: PathLabelQuery): string[] {
+  if (!pathname) return []
+  const queryIndex = pathname.indexOf('?')
+  const pathOnly = normalizePathname(queryIndex >= 0 ? pathname.slice(0, queryIndex) : pathname)
+  const normalized = normalizePathname(stripI18nPrefix(pathOnly))
+  const keys = QUERY_IDENTITY_KEYS[normalized]
+  if (!keys) return []
+  const effectiveQuery = effectiveQueryOf(pathname, query)
+  if (!effectiveQuery) return []
+  const values: string[] = []
+  for (const key of keys) {
+    const value = readQueryParam(effectiveQuery, key)
+    if (value) values.push(value)
+  }
+  return values
+}
+
+/**
  * 把入口别名归并成稳定标签 key；非别名路径原样返回（保留 /en/docs 等多语言页面区分）。
  * 带查询参数的独立导航入口（如 /following?tab=followers 粉丝页）也拥有独立 key，
  * 允许与 /following（关注页）同时存在，不再互相覆盖标题与地址。
+ * 详情/编辑页的实例参数（如 /subagents/detail?id=42）同样进入 key，支持多个实例并存。
  */
 export function canonicalTagPath(pathname: string, query?: PathLabelQuery): string {
   if (!pathname) return pathname
@@ -796,8 +862,10 @@ export function canonicalTagPath(pathname: string, query?: PathLabelQuery): stri
   const alias = TAG_PATH_ALIASES[pathOnly]
   if (alias) return alias
   const matched = findQueryPathLabelEntry(pathname, query)
-  if (!matched) return pathOnly
-  return `${pathOnly}?${new URLSearchParams(matched.query).toString()}`
+  if (matched) return `${pathOnly}?${new URLSearchParams(matched.query).toString()}`
+  const identity = queryIdentityParamsOf(pathOnly, effectiveQueryOf(pathname, query))
+  if (identity) return `${pathOnly}?${identity}`
+  return pathOnly
 }
 
 export type PathLabelQuery =

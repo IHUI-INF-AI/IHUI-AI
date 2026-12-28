@@ -267,4 +267,51 @@ describe('标签别名归并与会话持久化', () => {
     const written = parsePersistedTagsViewState(backing.get(TAGS_VIEW_STORAGE_KEY) ?? null)
     expect(written?.tags.map((t) => t.path)).toEqual(['/following?tab=followers', '/status'])
   })
+
+  it('hydrate 把旧版详情页标签（path 无查询、query 存 id）迁移成实例 key，并同步固定态与最近关闭', () => {
+    const backing = new Map<string, string>()
+    const storage = {
+      getItem: (key: string) => backing.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        backing.set(key, value)
+      },
+    }
+    backing.set(
+      TAGS_VIEW_STORAGE_KEY,
+      JSON.stringify({
+        v: 1,
+        tags: [{ path: '/subagents/detail', query: { id: '42' } }],
+        pinnedPaths: ['/subagents/detail'],
+        recentClosed: [{ path: '/subagents/detail', query: { id: '43' }, pinned: true }],
+      }),
+    )
+    useTagsViewStore.setState({
+      tags: [],
+      activePath: null,
+      dirtyPaths: new Set(),
+      pinnedPaths: new Set(),
+      recentClosed: [],
+    })
+    hydrateTagsViewStore(storage, (path, query) =>
+      path === '/subagents/detail' && query?.id ? `/subagents/detail?id=${query.id}` : path,
+    )
+    const restored = useTagsViewStore.getState()
+    expect(restored.tags).toEqual([
+      {
+        path: '/subagents/detail?id=42',
+        query: { id: '42' },
+        routePath: '/subagents/detail',
+      },
+    ])
+    expect(restored.pinnedPaths.has('/subagents/detail?id=42')).toBe(true)
+    expect(restored.pinnedPaths.has('/subagents/detail')).toBe(false)
+    expect(restored.recentClosed).toEqual([
+      {
+        path: '/subagents/detail?id=43',
+        query: { id: '43' },
+        routePath: '/subagents/detail',
+        pinned: true,
+      },
+    ])
+  })
 })

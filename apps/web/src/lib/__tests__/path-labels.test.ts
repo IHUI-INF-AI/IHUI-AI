@@ -16,7 +16,12 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, it, expect } from 'vitest'
-import { __ALL_PATH_LABEL_MAP, canonicalTagPath, resolvePathLabelSpec } from '../path-labels'
+import {
+  __ALL_PATH_LABEL_MAP,
+  canonicalTagPath,
+  queryIdentityValuesOf,
+  resolvePathLabelSpec,
+} from '../path-labels'
 
 describe('resolvePathLabelSpec i18n 路由前缀剥离', () => {
   it('根路径 / 命中 nav.home(回归)', () => {
@@ -580,5 +585,63 @@ describe('查询态标签与入口别名统一（2026-12-28 深挖修复）', ()
     expect(canonicalTagPath('/status/')).toBe('/status')
     expect(canonicalTagPath('/following/', { tab: 'followers' })).toBe('/following?tab=followers')
     expect(canonicalTagPath('/chat/')).toBe('/')
+  })
+
+  it('详情/编辑页的查询实例参数进入标签 key：不同 id 可并存，缺省 id 退回基础页', () => {
+    expect(canonicalTagPath('/subagents/detail', { id: '42' })).toBe('/subagents/detail?id=42')
+    expect(canonicalTagPath('/subagents/detail?id=42')).toBe('/subagents/detail?id=42')
+    expect(canonicalTagPath('/subagents/detail', { id: '42', from: 'list' })).toBe(
+      '/subagents/detail?id=42',
+    )
+    expect(canonicalTagPath('/subagents/detail')).toBe('/subagents/detail')
+    expect(canonicalTagPath('/subagents/detail', { id: '' })).toBe('/subagents/detail')
+    expect(canonicalTagPath('/subagents/detail/', { id: '42' })).toBe('/subagents/detail?id=42')
+    expect(canonicalTagPath('/admin/edu/teacher/detail', { id: 't 1' })).toBe(
+      '/admin/edu/teacher/detail?id=t+1',
+    )
+    expect(canonicalTagPath('/resources/edit', { id: 'abc' })).toBe('/resources/edit?id=abc')
+  })
+
+  it('已登记的详情/编辑实例页路径都有标签规格且实例 key 与基础页标签规格一致', () => {
+    const identityCases: [string, string, string][] = [
+      ['/subagents/detail', 'id', '42'],
+      ['/resources/edit', 'id', 'r-1'],
+      ['/news/articles/edit', 'id', 'a-1'],
+      ['/business-card/edit', 'id', 'c-1'],
+      ['/vip/details', 'levelId', 'lv-1'],
+      ['/learn/buyconfirm', 'courseId', 'course-1'],
+      ['/learn/payment/confirm', 'orderNo', 'order-1'],
+      ['/assets/recharge/success', 'orderNo', 'order-1'],
+      ['/assets/recharge/fail', 'orderNo', 'order-1'],
+      ['/admin/edu/teacher/detail', 'id', 't-1'],
+      ['/admin/edu/student/detail', 'id', 's-1'],
+      ['/admin/ticket-reply', 'ticketId', 'ticket-1'],
+      ['/admin/gen-ui/preview', 'spec', 'spec-1'],
+    ]
+    for (const [path, key, value] of identityCases) {
+      const canonical = canonicalTagPath(path, { [key]: value })
+      expect(canonical, `${path} 应把 ${key} 编入标签 key`).toBe(`${path}?${key}=${value}`)
+      expect(
+        resolvePathLabelSpec(canonical, { [key]: value }),
+        `${path} 应有标签规格`,
+      ).not.toBeNull()
+      expect(resolvePathLabelSpec(path), `${path} 基础页也要有标签规格`).not.toBeNull()
+      expect(queryIdentityValuesOf(canonical), `${path} 应提取实例标识`).toEqual([value])
+    }
+  })
+
+  it('页内 tab/view/筛选参数不拆成多枚标签，仍保持单标签原地更新', () => {
+    expect(canonicalTagPath('/assets', { tab: 'zhihui-value' })).toBe('/assets')
+    expect(canonicalTagPath('/purchase', { tab: 'topup' })).toBe('/purchase')
+    expect(canonicalTagPath('/favorites', { tab: 'chat' })).toBe('/favorites')
+    // 圈子发帖的 circleId 只是表单预选，页面内可改选，不应当成实例身份拆标签
+    expect(canonicalTagPath('/community/circles/post', { circleId: 'c-1' })).toBe(
+      '/community/circles/post',
+    )
+    expect(canonicalTagPath('/admin/edu/exam/questions', { paperId: 'p-1' })).toBe(
+      '/admin/edu/exam/questions',
+    )
+    expect(canonicalTagPath('/master', { view: 'tasks' })).toBe('/master')
+    expect(queryIdentityValuesOf('/assets?tab=zhihui-value')).toEqual([])
   })
 })

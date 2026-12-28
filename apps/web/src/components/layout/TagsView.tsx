@@ -29,7 +29,7 @@ import { safeDecodeURIComponent } from '@ihui/shared/utils/safe-decode-uri'
 import { Dropdown, type DropdownItem } from '@/components/feedback'
 // 2026-12-04 修(报告 P1-26):顶栏纯图标按钮补悬停文字,不再只能靠猜
 import { Tooltip } from '@/components/feedback'
-import { canonicalTagPath, resolvePathLabelSpec } from '@/lib/path-labels'
+import { canonicalTagPath, queryIdentityValuesOf, resolvePathLabelSpec } from '@/lib/path-labels'
 import { PAGE_TAB_STRIP_MARKER } from '@/lib/workspace-tag-bar'
 import { TOPBAR_BTN_BASE } from '@/lib/nav-styles'
 
@@ -73,6 +73,14 @@ function buildHref(tag: TagItem): string {
   const queryIndex = raw.indexOf('?')
   const path = queryIndex >= 0 ? raw.slice(0, queryIndex) : raw
   const sp = new URLSearchParams(queryIndex >= 0 ? raw.slice(queryIndex + 1) : '')
+  // 规范 key 自身可能带查询参数(如详情页 /subagents/detail?id=42)；
+  // 即使调用方只存了 path 没带 query，也要把身份参数保留下来，防止点标签回到无 id 的空壳页。
+  const canonicalQueryIndex = tag.path.indexOf('?')
+  if (canonicalQueryIndex >= 0) {
+    new URLSearchParams(tag.path.slice(canonicalQueryIndex + 1)).forEach((value, key) => {
+      if (!sp.has(key)) sp.set(key, value)
+    })
+  }
   if (tag.query) {
     for (const [key, value] of Object.entries(tag.query)) sp.set(key, value)
   }
@@ -104,12 +112,17 @@ function duplicateTagSuffixes(tags: readonly TagItem[]): Map<string, string> {
     if (group.length < 2) continue
     const items = group.map((tag) => ({
       tag,
-      segments: tag.path
-        .split('?')[0]!
-        .split('/')
-        .filter(Boolean)
-        .map(safeDecodeURIComponent)
-        .filter(Boolean),
+      // 详情/编辑页的查询参数就是实例身份（如 ?id=42）：把实例值作为最短消歧候选放在末尾，
+      // 两个「子智能体详情」会显示为 · 42 / · 43，而不是退化成同一段路径加序号。
+      segments: [
+        ...tag.path
+          .split('?')[0]!
+          .split('/')
+          .filter(Boolean)
+          .map(safeDecodeURIComponent)
+          .filter(Boolean),
+        ...queryIdentityValuesOf(tag.path),
+      ],
     }))
     const maxSegments = Math.max(0, ...items.map((item) => item.segments.length))
     // 从末段往前逐级加长，直到同组路径两两可区分：

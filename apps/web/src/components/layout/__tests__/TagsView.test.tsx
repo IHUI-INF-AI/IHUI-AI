@@ -103,6 +103,7 @@ const { mockLocale, MESSAGES, setMockLocale } = vi.hoisted(() => {
         userFans: '粉丝',
       },
       docs: { detail: '文档详情' },
+      subagents: { detail: '子智能体详情' },
     },
     en: {
       common: {
@@ -118,6 +119,7 @@ const { mockLocale, MESSAGES, setMockLocale } = vi.hoisted(() => {
         userFans: 'Followers',
       },
       docs: { detail: 'Document detail' },
+      subagents: { detail: 'Subagent detail' },
     },
   }
   const listeners = new Set<() => void>()
@@ -198,6 +200,9 @@ vi.mock('@/lib/path-labels', () => ({
     if (pathOnly!.startsWith('/docs/') || pathOnly!.startsWith('/en/docs/')) {
       return { ns: 'docs', key: 'detail' }
     }
+    if (pathOnly === '/subagents/detail') {
+      return { ns: 'subagents', key: 'detail' }
+    }
     return null
   },
   canonicalTagPath: (
@@ -209,6 +214,18 @@ vi.mock('@/lib/path-labels', () => ({
     const tab = query instanceof URLSearchParams ? query.get('tab') : query?.tab
     if (pathname === '/following' && tab === 'followers') return '/following?tab=followers'
     return pathname
+  },
+  queryIdentityValuesOf: (
+    pathname: string,
+    query?: Readonly<Record<string, string | undefined>> | URLSearchParams | null,
+  ) => {
+    if (!pathname.startsWith('/subagents/detail')) return []
+    const embedded = pathname.includes('?') ? pathname.slice(pathname.indexOf('?') + 1) : ''
+    const value =
+      query instanceof URLSearchParams
+        ? query.get('id')
+        : (query?.id ?? (embedded ? new URLSearchParams(embedded).get('id') : null))
+    return value ? [value] : []
   },
   resolvePathIcon: (_pathname: string) => null,
 }))
@@ -950,6 +967,34 @@ describe('TagsView 视觉守门', () => {
         .tags.map((t) => t.path)
         .filter((path) => path.startsWith('/following')),
     ).toEqual(['/following', '/following?tab=followers'])
+  })
+
+  it('查询参数标识实例的详情页可并存多枚标签，并显示实例短标识区分同名标题', () => {
+    act(() => {
+      useTagsViewStore.getState().addTag({ path: '/' })
+      useTagsViewStore.getState().addTag({
+        path: '/subagents/detail?id=42',
+        routePath: '/subagents/detail',
+        query: { id: '42' },
+      })
+      useTagsViewStore.getState().addTag({
+        path: '/subagents/detail?id=43',
+        routePath: '/subagents/detail',
+        query: { id: '43' },
+      })
+    })
+    const { container } = render(<TagsView />)
+    const links = Array.from(container.querySelectorAll('a[href^="/subagents/detail?id="]'))
+    expect(links.length, '两个不同 id 的子智能体详情应并存为两枚标签').toBe(2)
+    expect(links.map((a) => a.getAttribute('href'))).toEqual([
+      '/subagents/detail?id=42',
+      '/subagents/detail?id=43',
+    ])
+    const texts = links.map((a) => a.textContent ?? '')
+    expect(texts.every((text) => text.includes('子智能体详情'))).toBe(true)
+    expect(texts[0], '第一枚应带实例标识 42').toContain('42')
+    expect(texts[1], '第二枚应带实例标识 43').toContain('43')
+    expect(texts[0]).not.toBe(texts[1])
   })
 
   it('macOS Option 组合键改写 e.key 时仍按物理键位识别 Alt+Shift+T / Alt+W', () => {
