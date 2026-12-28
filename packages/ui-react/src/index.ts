@@ -21,6 +21,9 @@ export { WorkspacePortalScope, useWorkspacePortalContainer } from './lib/workspa
 // 不能用 `export * from 'lucide-react'`:lucide 也有 Table 图标,与下方 Table 组件同名,
 // Next 的 barrel 优化器会把 <Table> 解析成图标,渲染成非法 HTML 并触发 React #418。
 export { Button, buttonVariants } from './components/button'
+// 快捷动作按钮全站唯一实现(2026-12-27 定调):样式对齐「帮我批改这份作业」。
+export { QuickActionButton } from './components/quick-action-button'
+export type { QuickActionButtonProps } from './components/quick-action-button'
 export { ShareButton, ShareGlyph } from './components/share-button'
 export type { ShareButtonProps, ShareGlyphProps } from './components/share-button'
 export { Input, InputShell, InputShellProvider } from './components/input'
@@ -53,7 +56,9 @@ export {
   CardDescription,
   CardContent,
   CardFooter,
+  SettingsSectionCard,
 } from './components/card'
+export type { SettingsSectionCardProps } from './components/card'
 export { Section, SectionHeader } from './components/section'
 export type { SectionProps, SectionHeaderProps } from './components/section'
 export { StatCard, StatGrid } from './components/stat-card'
@@ -274,6 +279,17 @@ export type { CategoryBarItem, CategoryBarProps } from './components/category-ba
 
 export { Avatar } from './components/avatar'
 export type { AvatarProps } from './components/avatar'
+export { ProgressBar } from './components/progress-bar'
+export type {
+  ProgressBarProps,
+  ProgressBarRounded,
+  ProgressBarSize,
+  ProgressBarVariant,
+} from './components/progress-bar'
+export { Loading } from './components/loading'
+export type { LoadingProps, LoadingSize, LoadingVariant } from './components/loading'
+export { Skeleton } from './components/skeleton'
+export type { SkeletonProps, SkeletonVariant } from './components/skeleton'
 export { QrImage } from './components/qr-image'
 export type { QrImageProps, QrImageSize } from './components/qr-image'
 export { DocumentImage } from './components/document-image'
