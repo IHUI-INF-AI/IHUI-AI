@@ -4638,6 +4638,26 @@ html.high-contrast .ink-scenery {
   container-type: inline-size;
   container-name: workspace;
 }
+/* 内置浏览器工作面板的容器边界(2026-12-29 根治):
+   WebWorkPanel 挂在 data-work-area-content 下、与工作区卡片(MainShell)是兄弟节点,不在
+   .workspace-container 里——它写的 72cqw / 100cqw 没有容器可量,按规范回落到小视口(72cqw 实为 72vw),
+   full/float 的 position:fixed 也按整窗定位:悬浮态 920px 宽会伸出工作区盖住 AI 面板,
+   全屏态 fixed inset-0 会盖住顶栏/侧栏/AI 面板。本层把「工作区可用区」做成它的查询容器 +
+   fixed 包含块:cqw 量到工作区宽度,全屏/悬浮都被关在工作区可用区内(仍与卡片同坐标系)。
+   pointer-events:none 让悬浮态下方的卡片可点,面板自身在 web-work-panel.tsx 里补 pointer-events-auto。
+   z-index 取 z-overlay 令牌(1000):高于卡片(默认 auto)、低于卡片模态抬升(1001)与全局弹层。
+   实测(2026-12-29 Chrome):只写 container-type:inline-size 并不会让元素成为 fixed 的包含块
+   (fixed inset-0 仍按整窗铺满)、因此还要 transform:translateZ(0) 与卡片同款「封闭画框」——
+   两者叠放后 72cqw=72% 工作区可用宽、fixed inset-0=工作区可用区。 */
+.work-panel-scope {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-overlay);
+  pointer-events: none;
+  container-type: inline-size;
+  container-name: workarea;
+  transform: translateZ(0);
+}
 [data-workspace-card] .error-fallback-surface {
   min-height: 320px;
 }

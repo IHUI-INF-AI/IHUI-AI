@@ -24729,6 +24729,7 @@
       "bitablePermissionBlockRecordCopy": "Block record copy",
       "bitablePermissionBlockRecordDelete": "Block record deletion",
       "bitablePermissionBlockAddRecord": "Block new records",
+      "bitablePermissionBlockShare": "Block link sharing",
       "bitableCopyRecordText": "Copy record text",
       "bitableRecordCopied": "Record text copied",
       "bitableCopyRecordLink": "Copy record link",

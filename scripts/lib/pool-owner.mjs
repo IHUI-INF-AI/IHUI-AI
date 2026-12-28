@@ -65,7 +65,7 @@ function poolOwnerFilePath(home = os.homedir()) {
  * @param {{home?: string, fsImpl?: typeof fs}} [opts]
  * @returns {{value: string|null, reason: 'ok'|'missing'|'empty'|'unreadable', file: string, detail: string}}
  */
-function readPoolOwnerFile({ home = os.homedir(), fsImpl = fs } = {}) {
+export function readPoolOwnerFile({ home = os.homedir(), fsImpl = fs } = {}) {
   const file = poolOwnerFilePath(home)
   let raw
   try {

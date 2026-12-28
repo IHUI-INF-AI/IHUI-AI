@@ -88,6 +88,13 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+
+vi.mock('../src/services/ai-paid-channel-policy.js', () => ({
+  PaidChannelNotAuthorizedError: class PaidChannelNotAuthorizedError extends Error {},
+  isPaidChannelRequestAllowed: vi.fn(async () => true),
+  assertPaidChannelRequestAllowed: vi.fn(async () => {}),
+  paidChannelDeniedResponse: vi.fn(() => ({ code: 403, errorCode: 'PAID_CHANNEL_NOT_AUTHORIZED', message: '平台付费模型尚未获得管理员授权，已拦截' })),
+}))
 describe('F-514 langchain agent 必须过余额闸并计费', () => {
   it('agent 成功后按 usage 计费一次(含 userId/model/usage),返回结构不变', async () => {
     const upstream = {

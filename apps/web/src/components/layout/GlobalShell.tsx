@@ -606,7 +606,15 @@ export function GlobalShell({
                 */}
                 <NavLoadingOverlay />
                 {children}
-                {workPanelOpen ? <WebWorkPanel /> : null}
+                {/* 2026-12-29 工作面板边界容器:WebWorkPanel 与 children(MainShell 卡片)是兄弟节点,
+                    不在 .workspace-container 内——它的 cqw 会回落到整窗(72cqw 实为 72vw),full/float 的
+                    fixed 也按整窗定位,宽度超工作区、盖住 AI 面板/顶栏。外层 .work-panel-scope 以
+                    container-type 把「工作区可用区」变成它的查询容器与 fixed 包含块(见 globals.css)。 */}
+                {workPanelOpen ? (
+                  <div className="work-panel-scope">
+                    <WebWorkPanel />
+                  </div>
+                ) : null}
               </div>
             </div>
           </div>

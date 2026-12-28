@@ -83,7 +83,7 @@ function heartbeatOf(clientActive, nowIso) {
 }
 
 /** 提取结果 → 同步脚本的 stdin 载荷(纯函数,测试锁形状;绝不带凭据以外的东西) */
-function buildPayload(extracted, heartbeatAt = null) {
+export function buildPayload(extracted, heartbeatAt = null) {
   const accounts = (Array.isArray(extracted?.accounts) ? extracted.accounts : []).map((a) => ({
     uid: a.uid,
     token: a.token,

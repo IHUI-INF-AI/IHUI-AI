@@ -24734,6 +24734,7 @@
       "bitablePermissionBlockRecordCopy": "레코드 복사 금지",
       "bitablePermissionBlockRecordDelete": "레코드 삭제 금지",
       "bitablePermissionBlockAddRecord": "레코드 추가 금지",
+      "bitablePermissionBlockShare": "링크 공유 금지",
       "bitableCopyRecordText": "레코드 내용 복사",
       "bitableRecordCopied": "레코드 내용을 복사했습니다",
       "bitableCopyRecordLink": "레코드 링크 복사",

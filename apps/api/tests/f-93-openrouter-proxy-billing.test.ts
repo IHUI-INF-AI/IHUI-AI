@@ -50,6 +50,13 @@ function makeReply() {
 
 const PAYLOAD = { model: 'openai/gpt-4o', messages: [{ role: 'user', content: 'hi' }] }
 
+
+vi.mock('../src/services/ai-paid-channel-policy.js', () => ({
+  PaidChannelNotAuthorizedError: class PaidChannelNotAuthorizedError extends Error {},
+  isPaidChannelRequestAllowed: vi.fn(async () => true),
+  assertPaidChannelRequestAllowed: vi.fn(async () => {}),
+  paidChannelDeniedResponse: vi.fn(() => ({ code: 403, errorCode: 'PAID_CHANNEL_NOT_AUTHORIZED', message: '平台付费模型尚未获得管理员授权，已拦截' })),
+}))
 describe('F-93 OpenRouter 代理必须过余额闸与结算', () => {
   let handler: Handler
   beforeEach(async () => {

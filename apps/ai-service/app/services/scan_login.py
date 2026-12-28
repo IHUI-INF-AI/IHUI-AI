@@ -3513,9 +3513,18 @@ async def detect_login_from_profile(platform: str, user_id: str) -> dict[str, An
             "success_cookies": config["success_cookies"],
         }
     clean_domain = domain.lstrip(".")
+    # 2026-12-29:Google 账号登录 cookie(SID/SAPISID 等)种在 .google.com,而 YouTube 的
+    # login_url 域名是 accounts.google.com —— 只按登录页后缀筛会把已登录的内置浏览器
+    # 误判成"没登录"(实测内置浏览器已开 YouTube Studio,detect-from-profile 仍 False)。
+    allowed_domains = {clean_domain}
+    if platform == "youtube":
+        allowed_domains.update({"google.com", "youtube.com"})
     names = {
         name for name, dom in domains.items()
-        if str(dom).lstrip(".") == clean_domain or str(dom).lstrip(".").endswith("." + clean_domain)
+        if any(
+            str(dom).lstrip(".") == d or str(dom).lstrip(".").endswith("." + d)
+            for d in allowed_domains
+        )
     }
     if not names:
         # 读到了内置浏览器 Cookie,但该域名下没有 Cookie → 该平台确实还没登录
