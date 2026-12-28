@@ -684,7 +684,7 @@ async def _recover_master_conclusion(
         _MASTER_RECOVERY_SYSTEM_PROMPT if style == "generic" else system_prompt
     )
     try:
-        fallback_model = model or await _master_model_for(user_id, None)
+        fallback_model = model or await _master_model_for(user_id, "auto")
         logger.info(
             "[%s] 首轮只拿到工具回执，补做无工具结论总结 model=%s timeout=%.0fs",
             log_tag,
@@ -1020,7 +1020,6 @@ async def _run_master_bounded_tool_task(
             data=first_data,
             user_role=user_role,
             log_tag=log_tag,
-            model=primary_model,
         )
         if recovered:
             final_text = recovered
