@@ -11,12 +11,15 @@ import type { ArchiveEntry, ArchiveListing } from './archive-reader'
 
 const utf16 = new TextDecoder('utf-16le')
 
+const SEVEN_ZIP_AES_CODER_ID = '06f10701'
+
 interface SevenZipFolder {
   readonly coderIds: string[]
   readonly unpackSize: number
   readonly packStart: number
   readonly packSize: number
   readonly copy: boolean
+  readonly encrypted: boolean
 }
 
 interface SevenZipRecord extends ArchiveEntry {
@@ -140,7 +143,9 @@ function parsePackInfo(c: Cursor, info: StreamsInfo): void {
   Object.defineProperty(info, 'packPos', { value: packPos, configurable: true })
 }
 
-function parseFolder(c: Cursor): Omit<SevenZipFolder, 'unpackSize' | 'packStart' | 'packSize'> {
+function parseFolder(
+  c: Cursor,
+): Omit<SevenZipFolder, 'unpackSize' | 'packStart' | 'packSize' | 'encrypted'> {
   const numCoders = c.number()
   const coderIds: string[] = []
   let totalIn = 0
@@ -185,7 +190,7 @@ function parseUnpackInfo(c: Cursor, info: StreamsInfo): void {
   const numFolders = c.number()
   const external = c.byte()
   if (external !== 0) throw new Error('7z 不支持外部文件夹定义')
-  const folders: Omit<SevenZipFolder, 'unpackSize' | 'packStart' | 'packSize'>[] = []
+  const folders: Omit<SevenZipFolder, 'unpackSize' | 'packStart' | 'packSize' | 'encrypted'>[] = []
   for (let i = 0; i < numFolders; i++) folders.push(parseFolder(c))
   const next = c.byte()
   if (next !== 0x0c) throw new Error('7z 缺少解压尺寸表')
@@ -213,6 +218,7 @@ function parseUnpackInfo(c: Cursor, info: StreamsInfo): void {
       unpackSize: unpackSizes[index] ?? 0,
       packStart: packOffset,
       packSize,
+      encrypted: folder.coderIds.includes(SEVEN_ZIP_AES_CODER_ID),
     }
     packOffset += packSize
     return folderInfo
@@ -358,6 +364,29 @@ export function isSevenZip(bytes: Uint8Array): boolean {
   )
 }
 
+/** 判断 7z 的编码头(0x17 EncodedHeader)是否用 AES 加密——此时未输入密码看不到文件名。 */
+export function sevenZipHeaderEncrypted(bytes: Uint8Array): boolean {
+  if (!isSevenZip(bytes)) return false
+  try {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+    const nextOffset = Number(view.getBigUint64(12, true))
+    const nextSize = Number(view.getBigUint64(20, true))
+    if (nextOffset < 0 || nextSize <= 0 || 32 + nextOffset + nextSize > bytes.length) return false
+    const c = new Cursor(bytes, 32 + nextOffset)
+    if (c.byte() !== 0x17) return false
+    const info: StreamsInfo = {
+      folders: [],
+      streamSizes: [],
+      subStreamCounts: [],
+      subStreamSizes: [],
+    }
+    parseStreamsInfo(c, info)
+    return info.folders.some((folder) => folder.coderIds.includes(SEVEN_ZIP_AES_CODER_ID))
+  } catch {
+    return false
+  }
+}
+
 export function build7zListing(bytes: Uint8Array): ArchiveListing {
   if (!isSevenZip(bytes)) throw new Error('不是有效的 7z 压缩包')
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
@@ -431,21 +460,32 @@ export function build7zListing(bytes: Uint8Array): ArchiveListing {
       records.push({ path, size: 0, dir: !isFile, folderIndex: -1, offsetInFolder: 0 })
     } else {
       const stream = streamEntries[streamCursor++] ?? { folderIndex: 0, offset: 0, size: 0 }
+      const encrypted = info.folders[stream.folderIndex]?.encrypted === true
       records.push({
         path,
         size: stream.size,
         dir: false,
+        ...(encrypted ? { encrypted: true } : {}),
         folderIndex: stream.folderIndex,
         offsetInFolder: stream.offset,
       })
     }
   }
   const byPath = new Map(records.map((r) => [r.path, r]))
-  const entries: ArchiveEntry[] = records.map(({ path, size, dir }) => ({ path, size, dir }))
+  const entries: ArchiveEntry[] = records.map(({ path, size, dir, encrypted }) => ({
+    path,
+    size,
+    dir,
+    ...(encrypted ? { encrypted: true } : {}),
+  }))
+  const encryptedCount = entries.filter((entry) => entry.encrypted).length
   return {
     entries,
     totalBytes: entries.reduce((sum, e) => sum + (e.dir ? 0 : e.size), 0),
-    note: `7z · ${info.folders.length} 个压缩文件夹 · 支持解压到本地`,
+    hasEncryptedEntries: encryptedCount > 0,
+    note: `7z · ${info.folders.length} 个压缩文件夹${
+      encryptedCount > 0 ? ` · 含 ${encryptedCount} 个加密条目` : ''
+    } · 支持解压到本地`,
     async read(path: string) {
       const hit = byPath.get(normalizeEntryPath(path))
       if (!hit) throw new Error(`7z 内不存在条目:${path}`)

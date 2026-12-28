@@ -263,9 +263,10 @@ export function ArchivePreview({ src, name, ext, className }: ArchivePreviewProp
     [source, password],
   )
 
-  // 加密 ZIP：输入密码后在内存中解锁；已选中的条目立即重试，否则自动尝试第一个文件。
+  // 加密压缩包：输入密码后在内存中解锁；加密目录头(7z/RAR)先重新读取目录，
+  // 已选中的条目立即重试，否则自动尝试第一个文件。
   const unlockWithPassword = React.useCallback(async () => {
-    if (!listing) return
+    if (!listing || !source) return
     const candidate = passwordInput.trim()
     if (!candidate) {
       setNotice({ tone: 'error', text: '请输入压缩包密码后再解锁。' })
@@ -273,21 +274,35 @@ export function ArchivePreview({ src, name, ext, className }: ArchivePreviewProp
     }
     setUnlocking(true)
     setNotice(null)
-    setPassword(candidate)
     try {
+      let activeListing = listing
+      if (listing.needsPassword) {
+        activeListing = await openArchive(source.kind, source.bytes, source.name, candidate)
+        if (!aliveRef.current) return
+        setSource((prev) => (prev ? { ...prev, listing: activeListing } : prev))
+        setListing(activeListing)
+      }
+      setPassword(candidate)
       const selectedEntry =
         selected && !selected.loading
-          ? listing.entries.find((entry) => entry.path === selected.path && !entry.dir)
+          ? activeListing.entries.find((entry) => entry.path === selected.path && !entry.dir)
           : undefined
       const target =
         selectedEntry ??
-        listing.entries.find((entry) => !entry.dir && entry.encrypted) ??
-        listing.entries.find((entry) => !entry.dir)
+        activeListing.entries.find((entry) => !entry.dir && entry.encrypted) ??
+        activeListing.entries.find((entry) => !entry.dir)
       if (target) await selectEntry(target, candidate)
+    } catch (err) {
+      if (aliveRef.current) {
+        setNotice({
+          tone: 'error',
+          text: err instanceof Error ? err.message : '解锁失败，请检查密码后重试。',
+        })
+      }
     } finally {
       if (aliveRef.current) setUnlocking(false)
     }
-  }, [listing, passwordInput, selected, selectEntry])
+  }, [listing, source, passwordInput, selected, selectEntry])
 
   // 单文件压缩包(.gz 或只含一个文件的压缩包)自动打开该条目,少点一步。
   React.useEffect(() => {
@@ -537,7 +552,9 @@ export function ArchivePreview({ src, name, ext, className }: ArchivePreviewProp
         <Archive className="h-4 w-4 text-primary" aria-hidden="true" />
         <span className="font-medium text-foreground">{name}</span>
         <span>
-          · {fileCount} 个文件 · 解压后约 {formatPreviewBytes(listing.totalBytes)}
+          {listing.needsPassword
+            ? ' · 目录已加密，输入密码解锁后读取文件列表'
+            : ` · ${fileCount} 个文件 · 解压后约 ${formatPreviewBytes(listing.totalBytes)}`}
         </span>
         <span className="ml-auto rounded bg-background px-2 py-0.5 text-label text-muted-foreground">
           {ext.toUpperCase()} 归档
@@ -583,7 +600,8 @@ export function ArchivePreview({ src, name, ext, className }: ArchivePreviewProp
             {unlocking ? '解锁中…' : password ? '重新解锁' : '解锁'}
           </Button>
           <span className="text-label text-muted-foreground">
-            支持 ZipCrypto 与 WinZip AES-128/192/256；密码只在本次内存中使用，不保存、不上传。
+            支持 ZIP（ZipCrypto 与 WinZip AES-128/192/256）、7z、RAR
+            加密压缩包；密码只在本次内存中使用，不保存、不上传。
           </span>
         </form>
       ) : null}

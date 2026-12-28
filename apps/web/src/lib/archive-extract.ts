@@ -59,20 +59,29 @@ const KNOWN_ARCHIVE_EXT_RE =
 
 const WINDOWS_RESERVED_NAME_RE = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i
 
-const fallbackCache = new WeakMap<ArchiveListing, Promise<ReadonlyMap<string, Uint8Array>>>()
+const fallbackCache = new WeakMap<
+  ArchiveListing,
+  Map<string, Promise<ReadonlyMap<string, Uint8Array>>>
+>()
 
 function errorMessage(error: unknown, fallback: string): string {
   if (error instanceof Error && error.message.trim()) return error.message
   return fallback
 }
 
-function loadFallbackMap(source: ArchiveSource, fallback: ArchiveWasmDecoder) {
-  const cached = fallbackCache.get(source.listing)
+function loadFallbackMap(source: ArchiveSource, fallback: ArchiveWasmDecoder, password?: string) {
+  const cacheKey = password ?? ''
+  let byPassword = fallbackCache.get(source.listing)
+  if (!byPassword) {
+    byPassword = new Map()
+    fallbackCache.set(source.listing, byPassword)
+  }
+  const cached = byPassword.get(cacheKey)
   if (cached) return cached
-  const promise = fallback(source.bytes, source.name)
-  fallbackCache.set(source.listing, promise)
+  const promise = fallback(source.bytes, source.name, password)
+  byPassword.set(cacheKey, promise)
   promise.catch(() => {
-    if (fallbackCache.get(source.listing) === promise) fallbackCache.delete(source.listing)
+    if (byPassword?.get(cacheKey) === promise) byPassword.delete(cacheKey)
   })
   return promise
 }
@@ -94,8 +103,9 @@ async function readFromFallback(
   source: ArchiveSource,
   key: string,
   fallback: ArchiveWasmDecoder,
+  password?: string,
 ): Promise<Uint8Array> {
-  const entries = await loadFallbackMap(source, fallback)
+  const entries = await loadFallbackMap(source, fallback, password)
   const hit = findFallbackEntry(entries, key)
   if (!hit) throw new Error(`压缩包内未找到条目：${key}`)
   return hit
@@ -114,7 +124,7 @@ export async function readArchiveEntry(
   const key = normalizeArchivePath(path)
   if (source.kind === '7z' || source.kind === 'rar' || source.kind === 'cab') {
     try {
-      return await readFromFallback(source, key, fallback)
+      return await readFromFallback(source, key, fallback, password)
     } catch (fallbackError: unknown) {
       try {
         return await source.listing.read(path, password)
@@ -131,7 +141,7 @@ export async function readArchiveEntry(
     // 加密条目的密码缺失/错误 / 加密方式不支持是明确业务结果，不能被 WASM 兜底覆盖。
     if (nativeMessage.includes('密码') || nativeMessage.includes('加密')) throw nativeError
     try {
-      return await readFromFallback(source, key, fallback)
+      return await readFromFallback(source, key, fallback, password)
     } catch (fallbackError: unknown) {
       const message = errorMessage(fallbackError, nativeMessage || '条目读取失败')
       throw new Error(message)

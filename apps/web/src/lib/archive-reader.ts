@@ -10,9 +10,18 @@
  */
 
 import JSZip from 'jszip'
-import { build7zListing } from './sevenzip-reader'
+import { normalizeArchivePath } from './archive-path'
+import {
+  canUseWasmArchiveEngine,
+  decodeArchiveWithWasm,
+  listArchiveWithWasm,
+  type WasmArchiveListingData,
+} from './archive-7z-wasm'
+import { build7zListing, sevenZipHeaderEncrypted } from './sevenzip-reader'
 import { decompressBzip2Bytes, decompressXzBytes, decompressZstdBytes } from './stream-decompress'
 import { parseZipDirectory, readZipDirectoryEntry, type ZipDirectoryEntry } from './zip-crypto'
+
+export { normalizeArchivePath } from './archive-path'
 
 export type ArchiveKind =
   | 'zip'
@@ -45,8 +54,10 @@ export interface ArchiveListing {
   readonly totalBytes: number
   /** 可选的解析说明(7z 压缩方案/RPM 载荷等),展示在归档头部 */
   readonly note?: string
-  /** ZIP 是否包含加密条目：ArchivePreview 据此展示密码输入框 */
+  /** ZIP/7z/RAR 是否包含加密条目：ArchivePreview 据此展示密码输入框 */
   readonly hasEncryptedEntries?: boolean
+  /** 目录头自身已加密（如加密 7z/RAR 头）：需要先输入密码重新读取目录后才能看到条目 */
+  readonly needsPassword?: boolean
   read(path: string, password?: string): Promise<Uint8Array>
 }
 
@@ -67,13 +78,6 @@ export function looksLikeUtf8Text(bytes: Uint8Array): boolean {
   } catch {
     return false
   }
-}
-
-export function normalizeArchivePath(raw: string): string {
-  return raw
-    .replace(/\\/g, '/')
-    .replace(/^(\.\/)+/, '')
-    .replace(/^\/+/, '')
 }
 
 function readCString(bytes: Uint8Array, start: number, length: number): string {
@@ -487,14 +491,22 @@ function buildRarListing(bytes: Uint8Array): ArchiveListing {
   if (bytes.length < (rar5 ? 8 : 7)) throw new Error('RAR 文件头损坏')
   const records = rar5 ? parseRar5(bytes) : parseRar4(bytes)
   const byPath = new Map(records.map((r) => [r.path, r]))
-  const entries: ArchiveEntry[] = records.map(({ path, size, dir }) => ({
+  const entries: ArchiveEntry[] = records.map(({ path, size, dir, encrypted }) => ({
     path,
     size,
     dir,
+    ...(encrypted ? { encrypted: true } : {}),
   }))
+  const encryptedCount = entries.filter((entry) => entry.encrypted).length
   return {
     entries,
     totalBytes: entries.reduce((sum, e) => sum + (e.dir ? 0 : e.size), 0),
+    ...(encryptedCount > 0
+      ? {
+          hasEncryptedEntries: true,
+          note: `包含 ${encryptedCount} 个加密条目，输入密码后可在内存中解锁预览或解压全部。`,
+        }
+      : {}),
     async read(path: string) {
       const hit = byPath.get(normalizeArchivePath(path))
       if (!hit) throw new Error(`压缩包内不存在条目:${path}`)
@@ -982,26 +994,105 @@ async function buildRpmListing(bytes: Uint8Array): Promise<ArchiveListing> {
   }
 }
 
+function lockedArchiveListing(note: string): ArchiveListing {
+  return {
+    entries: [],
+    totalBytes: 0,
+    hasEncryptedEntries: true,
+    needsPassword: true,
+    note,
+    async read(path: string) {
+      throw new Error(`压缩包目录已加密，请先输入密码解锁后再读取：${path}`)
+    },
+  }
+}
+
+function listingFromWasm(
+  data: WasmArchiveListingData,
+  bytes: Uint8Array,
+  sourceName: string,
+  password?: string,
+): ArchiveListing {
+  return {
+    entries: data.entries,
+    totalBytes: data.totalBytes,
+    hasEncryptedEntries: data.hasEncryptedEntries,
+    note: data.note,
+    async read(path: string) {
+      const decoded = await decodeArchiveWithWasm(bytes, sourceName, password)
+      const key = normalizeArchivePath(path)
+      const exact = decoded.get(key)
+      if (exact) return exact
+      const folded = key.toLowerCase()
+      for (const [entryPath, content] of decoded) {
+        if (normalizeArchivePath(entryPath).toLowerCase() === folded) return content
+      }
+      throw new Error(`压缩包内不存在条目：${path}`)
+    },
+  }
+}
+
 /**
  * 打开归档为只读目录。
  * @param kind 归档类型(zip / tar / tgz / gz / rar / iso / cab / cpio / ar / 7z / xz / bz2 / zst / rpm)
  * @param bytes 原始文件字节
  * @param sourceName 源文件名(gz/xz/bz2/zst 用于还原内部文件名)
+ * @param password 加密压缩包密码（ZIP / 7z / RAR；只在本次调用内存中使用）
  */
 export async function openArchive(
   kind: ArchiveKind,
   bytes: Uint8Array,
   sourceName = 'archive',
+  password?: string,
 ): Promise<ArchiveListing> {
   if (kind === 'zip') return buildZipListing(bytes)
   if (kind === 'tar') return buildTarListing(bytes)
   if (kind === 'tgz') return buildTarListing(await gunzipBytes(bytes))
-  if (kind === 'rar') return buildRarListing(bytes)
+  if (kind === 'rar') {
+    try {
+      return buildRarListing(bytes)
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : ''
+      if (!/已加密/.test(message) || !canUseWasmArchiveEngine()) throw error
+      if (!password) {
+        return lockedArchiveListing(
+          'RAR 压缩包目录已加密，请输入密码后点击「解锁」读取文件列表，再预览或解压全部。',
+        )
+      }
+      const data = await listArchiveWithWasm(bytes, sourceName, password)
+      return listingFromWasm(data, bytes, sourceName, password)
+    }
+  }
   if (kind === 'iso') return buildIsoListing(bytes)
   if (kind === 'cab') return buildCabListing(bytes)
   if (kind === 'cpio') return buildCpioListing(bytes)
   if (kind === 'ar') return buildArListing(bytes)
-  if (kind === '7z') return build7zListing(bytes)
+  if (kind === '7z') {
+    if (!password && sevenZipHeaderEncrypted(bytes)) {
+      return lockedArchiveListing(
+        '7z 压缩包目录已加密（文件名列表已加密），请输入密码后点击「解锁」读取文件列表。',
+      )
+    }
+    if (password) {
+      if (!canUseWasmArchiveEngine()) throw new Error('当前环境不支持加载 7z 解压引擎')
+      const data = await listArchiveWithWasm(bytes, sourceName, password)
+      return listingFromWasm(data, bytes, sourceName, password)
+    }
+    try {
+      return build7zListing(bytes)
+    } catch (jsError: unknown) {
+      if (!canUseWasmArchiveEngine()) throw jsError
+      try {
+        // 压缩头(0x17 EncodedHeader)无法由轻量 JS 解析器展开，改由随站 7zz WASM 读取目录。
+        const data = await listArchiveWithWasm(bytes, sourceName)
+        return listingFromWasm(data, bytes, sourceName)
+      } catch (wasmError: unknown) {
+        const wasmMessage = wasmError instanceof Error ? wasmError.message : ''
+        if (/^解压引擎|^当前环境不支持加载解压引擎/.test(wasmMessage)) throw jsError
+        throw wasmError
+      }
+    }
+  }
   if (kind === 'rpm') return buildRpmListing(bytes)
   if (kind === 'xz') {
     const decompressed = await decompressXzBytes(bytes)
