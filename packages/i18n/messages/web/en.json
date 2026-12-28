@@ -24724,6 +24724,7 @@
       "bitableFieldReadOnly": "Read-only fields",
       "bitablePermissionBlockExport": "Block CSV export",
       "bitablePermissionBlockRecordCopy": "Block record copy",
+      "bitablePermissionBlockRecordDelete": "Block record deletion",
       "bitableViewForm": "Form view",
       "bitableFormDefaultTitle": "Information collection",
       "bitableFormSubmit": "Submit",

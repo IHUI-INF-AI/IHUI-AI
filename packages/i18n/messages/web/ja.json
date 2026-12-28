@@ -24729,6 +24729,7 @@
       "bitableFieldReadOnly": "読み取り専用フィールド",
       "bitablePermissionBlockExport": "CSV エクスポートを禁止",
       "bitablePermissionBlockRecordCopy": "レコードのコピーを禁止",
+      "bitablePermissionBlockRecordDelete": "レコードの削除を禁止",
       "bitableViewForm": "フォームビュー",
       "bitableFormDefaultTitle": "情報収集",
       "bitableFormSubmit": "送信",
