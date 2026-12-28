@@ -5341,7 +5341,13 @@
     "searchPlaceholder": "搜尋我的團友"
   },
   "player": {
-    "noUrl": "暫無播放位址"
+    "noUrl": "暫無播放位址",
+    "fullscreen": "全螢幕",
+    "exitFullscreen": "退出全螢幕",
+    "play": "播放",
+    "pause": "暫停",
+    "rate": "倍速",
+    "seek": "跳轉"
   },
   "vipBenefit": {
     "title": "會員權益"

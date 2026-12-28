@@ -5341,7 +5341,13 @@
     "searchPlaceholder": "メンバーを検索"
   },
   "player": {
-    "noUrl": "再生URLがありません"
+    "noUrl": "再生URLがありません",
+    "fullscreen": "フルスクリーン",
+    "exitFullscreen": "フルスクリーン終了",
+    "play": "再生",
+    "pause": "一時停止",
+    "rate": "再生速度",
+    "seek": "シーク"
   },
   "vipBenefit": {
     "title": "会員権益"

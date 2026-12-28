@@ -5341,7 +5341,13 @@
     "searchPlaceholder": "Search team members"
   },
   "player": {
-    "noUrl": "No video URL available"
+    "noUrl": "No video URL available",
+    "fullscreen": "Fullscreen",
+    "exitFullscreen": "Exit fullscreen",
+    "play": "Play",
+    "pause": "Pause",
+    "rate": "Speed",
+    "seek": "Seek"
   },
   "vipBenefit": {
     "title": "Membership Benefits"

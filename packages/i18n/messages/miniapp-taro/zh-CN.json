@@ -5341,7 +5341,13 @@
     "searchPlaceholder": "搜索我的团友"
   },
   "player": {
-    "noUrl": "暂无播放地址"
+    "noUrl": "暂无播放地址",
+    "fullscreen": "全屏",
+    "exitFullscreen": "退出全屏",
+    "play": "播放",
+    "pause": "暂停",
+    "rate": "倍速",
+    "seek": "跳转"
   },
   "vipBenefit": {
     "title": "会员权益"
