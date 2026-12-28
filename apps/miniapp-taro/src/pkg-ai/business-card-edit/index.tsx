@@ -11,8 +11,9 @@ import { BUSINESS_CARD_TEMPLATES } from '@ihui/types'
 import { asString as textOf } from '@ihui/shared/utils/trim-string'
 import { updateFieldValue } from '@ihui/shared/utils/form-field'
 import { useEffect, useState } from 'react'
-import { View, Text, Picker } from '@tarojs/components'
+import { View, Text } from '@tarojs/components'
 import { Button as SharedButton } from '@ihui/ui-native'
+import { FormPicker } from '@/components/FormPicker'
 import { FocusInput, FocusTextarea } from '@/components/FocusField'
 import Taro, { useRouter } from '@tarojs/taro'
 import * as api from '@/api'
@@ -263,7 +264,7 @@ export default function BusinessCardEditPage() {
               <Text className="text-label text-muted-foreground">
                 {t('businessCardEditor.fieldTemplate')}
               </Text>
-              <Picker
+              <FormPicker
                 mode="selector"
                 range={templateLabels}
                 value={templateIndex}
@@ -278,7 +279,7 @@ export default function BusinessCardEditPage() {
                 <View className="h-xl ui-control rounded-md border border-line-container px-md flex items-center text-body bg-card">
                   {templateLabels[templateIndex]}
                 </View>
-              </Picker>
+              </FormPicker>
             </View>
 
             <SharedButton

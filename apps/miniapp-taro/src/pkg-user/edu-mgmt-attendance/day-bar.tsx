@@ -12,8 +12,9 @@
 // 本条直接把可读原因摆在控件下方,并由页面禁用写按钮 —— 失效方向是"多要一次说明",
 // 不是"先打出去吃 400"。
 import type { ReactNode } from 'react'
-import { Picker, View, Text } from '@tarojs/components'
+import { View, Text } from '@tarojs/components'
 import { useI18n } from '@/i18n'
+import { FormPicker } from '@/components/FormPicker'
 import LineIcon from '@/components/LineIcon'
 import { backfillBlocked } from './contract'
 
@@ -34,13 +35,13 @@ export function DayBar(options: {
   const blocked = backfillBlocked(options.date, options.today, options.hm)
   return (
     <View className="flex flex-wrap items-center justify-end gap-sm">
-      <Picker mode="date" value={options.date} onChange={(e) => options.onDate(e.detail.value)}>
+      <FormPicker mode="date" value={options.date} onChange={(e) => options.onDate(e.detail.value)}>
         <View className={CHIP}>
           <Text className="text-label text-foreground">{options.date}</Text>
           <LineIcon name="chevron-down" size={24} />
         </View>
-      </Picker>
-      <Picker mode="time" value={options.hm} onChange={(e) => options.onHm(e.detail.value)}>
+      </FormPicker>
+      <FormPicker mode="time" value={options.hm} onChange={(e) => options.onHm(e.detail.value)}>
         <View className={CHIP}>
           <Text className="text-label text-muted-foreground">{t('eduAttendance.checkInAt')}</Text>
           <Text
@@ -52,7 +53,7 @@ export function DayBar(options: {
           </Text>
           <LineIcon name="chevron-down" size={24} />
         </View>
-      </Picker>
+      </FormPicker>
       {blocked ? (
         <Text className="w-full text-label text-amber-600">
           {t('eduAttendance.backfillNeedsTime')}

@@ -4,8 +4,9 @@
 
 // 独立业务页：小程序学习计划发布，与 RN 课程发布屏不是同一业务对象，不做共享屏镜像。
 import { useI18n } from '@/i18n'
-import { View, Text, Picker } from '@tarojs/components'
+import { View, Text } from '@tarojs/components'
 import { Button as SharedButton } from '@ihui/ui-native'
+import { FormPicker } from '@/components/FormPicker'
 import { FocusInput, FocusTextarea } from '@/components/FocusField'
 import { logger } from '@/utils/logger'
 import Taro from '@tarojs/taro'
@@ -115,7 +116,7 @@ export default function StudyPublish() {
 
         {/* 分类/可见范围/标签为业务字段(RN 端为赛道/阶段 chip),统一套用 RN input 字段视觉 */}
         <View className="flex flex-col gap-[16rpx]">
-          <Picker
+          <FormPicker
             mode="selector"
             range={categories}
             value={category}
@@ -130,8 +131,8 @@ export default function StudyPublish() {
               </Text>
               <LineIcon name="chevron-right" size={32} className="ml-[16rpx]" />
             </View>
-          </Picker>
-          <Picker
+          </FormPicker>
+          <FormPicker
             mode="selector"
             range={visibilityOptions}
             value={visibility}
@@ -146,7 +147,7 @@ export default function StudyPublish() {
               </Text>
               <LineIcon name="chevron-right" size={32} className="ml-[16rpx]" />
             </View>
-          </Picker>
+          </FormPicker>
           <FocusInput
             className="h-[100rpx] px-[24rpx] bg-muted border border-line-container rounded-md text-body text-foreground"
             placeholder={t('study.publish.tagsPlaceholder')}

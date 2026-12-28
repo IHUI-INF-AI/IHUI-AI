@@ -7,6 +7,10 @@ import { describe, expect, it } from 'vitest'
 
 const SRC = resolve(__dirname, '../src')
 const HOST_COMPAT = 'rn-compat/primitives.tsx'
+const HOST_CAPABILITY_SHELLS: Record<string, string> = {
+  Button: 'components/OpenTypeButton.tsx',
+  Picker: 'components/FormPicker.tsx',
+}
 
 function listSource(dir: string): string[] {
   const out: string[] = []
@@ -23,13 +27,14 @@ function listSource(dir: string): string[] {
 }
 
 describe('小程序表单控件单一实现回归锁(2026-12-28)', () => {
-  it('Input / Textarea / Switch 统一走 @ihui/ui-native，仅 rn-compat 宿主层可直取 Taro 原生输入', () => {
+  it('Button / Input / Textarea / Switch / Picker 统一走共享实现或宿主能力壳，仅宿主层可直取 Taro 原生控件', () => {
     const violations: string[] = []
     for (const file of listSource(SRC)) {
       const rel = relative(SRC, file).replace(/\\/g, '/')
       if (rel === HOST_COMPAT) continue
       const text = readFileSync(file, 'utf8')
-      for (const name of ['Input', 'Textarea', 'Switch']) {
+      for (const name of ['Button', 'Input', 'Textarea', 'Switch', 'Picker']) {
+        if (HOST_CAPABILITY_SHELLS[name] === rel) continue
         const importRe = new RegExp(
           `import\\s+\\{[^}]*\\b${name}\\b[^}]*\\}\\s+from\\s+['"]@tarojs/components['"]`,
         )
@@ -37,6 +42,23 @@ describe('小程序表单控件单一实现回归锁(2026-12-28)', () => {
       }
     }
     expect(violations).toEqual([])
+  })
+
+  it('FormPicker 作为小程序选择器唯一宿主壳，三个调用点统一经它渲染原生 Picker', () => {
+    const formPicker = readFileSync(resolve(SRC, 'components/FormPicker.tsx'), 'utf8')
+    expect(formPicker).toContain("import { Picker } from '@tarojs/components'")
+    expect(formPicker).toContain('<Picker {...props} />')
+    for (const rel of [
+      'pages/study/publish/index.tsx',
+      'pkg-ai/business-card-edit/index.tsx',
+      'pkg-user/edu-mgmt-attendance/day-bar.tsx',
+    ]) {
+      const page = readFileSync(resolve(SRC, rel), 'utf8')
+      expect(page).toContain("import { FormPicker } from '@/components/FormPicker'")
+      expect(page).not.toMatch(
+        /import\s+\{[^}]*\bPicker\b[^}]*\}\s+from\s+['"]@tarojs\/components['"]/,
+      )
+    }
   })
 
   it('FocusField 作为小程序表单唯一适配壳，内部渲染共享 Input 而不是第二套 Taro 输入', () => {
