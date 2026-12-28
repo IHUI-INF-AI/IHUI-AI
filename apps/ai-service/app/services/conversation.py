@@ -233,9 +233,12 @@ _PRECHECK_REASK_RE = re.compile(
     r"(?:是否|要不要|需要我|我可以|我可以先|想让我)[^。！？\n]{0,16}(?:预检|检查)"
     r"|我现在(?:就)?(?:为您|帮你|替你)?(?:进行|执行|运行)?预检"
 )
-# 用户要看智能体历史版本/改动摘要时，模型常只调 list 就停笔；服务端在清单回执后
-# 自动补一次 inspect(includeVersions=true)，把真实版本号与改动摘要放回上下文。
+# 用户要看智能体历史版本时需要 inspect(includeVersions=true)；要详细配置/说明书时
+# 需要 inspect 完整定义。模型常只调 list 就停笔，服务端在清单回执后自动补一次 inspect。
 _AGENT_VERSIONS_RE = re.compile(r"(?:历史版本|版本记录|版本历史|改动摘要|有哪些版本|版本号)")
+_AGENT_CONFIG_QUERY_RE = re.compile(
+    r"(?:详细配置|完整配置|配置详情|说明书|体检|用途[、，,和与\s]*状态[、，,和与\s]*可用工具)"
+)
 
 
 def _named_delete_target(user_input: str | None) -> str | None:
@@ -3204,13 +3207,18 @@ class ConversationService:
             )
             precheck_delete_steered = False
             precheck_delete_auto_done = False
-            agent_versions_intent = (
+            agent_inspect_intent = (
                 strict_tool_use
-                and not artifact_delivery
                 and "agent_registry" in visible_tool_names
-                and bool(_AGENT_VERSIONS_RE.search(user_input or ""))
+                and bool(
+                    _AGENT_VERSIONS_RE.search(user_input or "")
+                    or _AGENT_CONFIG_QUERY_RE.search(user_input or "")
+                )
             )
-            agent_versions_auto_done = False
+            agent_inspect_needs_versions = bool(
+                _AGENT_VERSIONS_RE.search(user_input or "")
+            )
+            agent_inspect_auto_done = False
             delete_agent_intent = (
                 strict_tool_use
                 and "agent_registry" in visible_tool_names
@@ -3241,7 +3249,7 @@ class ConversationService:
                     deadline_override: float | None = None
                     if artifact_completed_call is not None:
                         deadline_override = time.monotonic() + 20.0
-                    elif precheck_delete_auto_done or agent_versions_auto_done:
+                    elif precheck_delete_auto_done or agent_inspect_auto_done:
                         deadline_override = time.monotonic() + 30.0
                     elif (
                         strict_tool_use
@@ -3793,20 +3801,22 @@ class ConversationService:
 
                 if (
                     strict_tool_use
-                    and agent_versions_intent
-                    and not agent_versions_auto_done
-                    and not artifact_delivery
+                    and agent_inspect_intent
+                    and not agent_inspect_auto_done
                     and it < max_iterations - 1
                 ):
-                    inspect_versions_done = any(
+                    inspect_ready = any(
                         tc.tool == "agent_registry"
                         and tc.ok
                         and str((tc.arguments or {}).get("action") or "") == "inspect"
-                        and bool((tc.arguments or {}).get("includeVersions"))
+                        and (
+                            not agent_inspect_needs_versions
+                            or bool((tc.arguments or {}).get("includeVersions"))
+                        )
                         for tc in tool_calls
                     )
-                    if not inspect_versions_done:
-                        agent_versions_auto_done = True
+                    if not inspect_ready:
+                        agent_inspect_auto_done = True
                         candidate = _precheck_candidate_from_records(tool_calls)
                         if not candidate:
                             await _auto_run_agent_registry(
@@ -3817,43 +3827,69 @@ class ConversationService:
                                 user_id=user_id,
                                 session_id=sid,
                                 user_role=user_role,
-                                call_id=f"auto_versions_list_{it}_{len(tool_calls)}",
+                                call_id=f"auto_inspect_list_{it}_{len(tool_calls)}",
                                 stage_ms=_stage_ms,
                             )
                             candidate = _precheck_candidate_from_records(tool_calls)
                         if candidate:
+                            inspect_args: dict[str, Any] = {
+                                "action": "inspect",
+                                "name": candidate,
+                            }
+                            if agent_inspect_needs_versions:
+                                inspect_args["includeVersions"] = True
                             inspect_result = await _auto_run_agent_registry(
                                 messages,
                                 tool_calls,
                                 trace,
-                                {
-                                    "action": "inspect",
-                                    "name": candidate,
-                                    "includeVersions": True,
-                                },
+                                inspect_args,
                                 user_id=user_id,
                                 session_id=sid,
                                 user_role=user_role,
-                                call_id=f"auto_versions_inspect_{it}_{len(tool_calls)}",
+                                call_id=f"auto_inspect_{it}_{len(tool_calls)}",
                                 stage_ms=_stage_ms,
                             )
+                            target_label = (
+                                "完整定义与历史版本"
+                                if agent_inspect_needs_versions
+                                else "完整定义配置"
+                            )
                             if inspect_result.get("ok"):
-                                messages.append({
-                                    "role": "user",
-                                    "content": (
+                                if artifact_delivery:
+                                    success_msg = (
+                                        f"已自动补查该智能体的{target_label}（见上一条 "
+                                        "agent_registry inspect 工具消息）。请基于真实回执立即"
+                                        f"调用 create_artifact（kind=\"{artifact_kind_hint}\"）"
+                                        "生成交付物，标题按用户原话，正文覆盖用户要求的要点；"
+                                        "不要再调用只读查询工具或只回文字。"
+                                    )
+                                elif agent_inspect_needs_versions:
+                                    success_msg = (
                                         "已自动补查该智能体的完整定义与历史版本（见上一条 "
                                         "agent_registry inspect 工具消息）。请直接用中文告诉用户"
                                         "清单结果，以及版本号、改动摘要和时间；回执没有的不要编造，"
                                         "不要再调用任何工具。"
-                                    ),
-                                })
+                                    )
+                                else:
+                                    success_msg = (
+                                        "已自动补查该智能体的完整定义配置（见上一条 "
+                                        "agent_registry inspect 工具消息）。请直接用中文围绕"
+                                        "用途、状态、可用工具等回执内容告诉用户；回执没有的"
+                                        "不要编造，不要再调用任何工具。"
+                                    )
+                                messages.append({"role": "user", "content": success_msg})
                             else:
+                                version_hint = (
+                                    "并带上 includeVersions=true；"
+                                    if agent_inspect_needs_versions
+                                    else ""
+                                )
                                 messages.append({
                                     "role": "user",
                                     "content": (
-                                        "自动补查历史版本没有成功。请立刻调用 agent_registry，"
-                                        "action 设为 \"inspect\"，name 用清单里的 inspectName，"
-                                        "并带上 includeVersions=true；不要编造 UUID。"
+                                        f"自动补查{target_label}没有成功。请立刻调用 "
+                                        "agent_registry，action 设为 \"inspect\"，name 用清单里的 "
+                                        f"inspectName，{version_hint}不要编造 UUID。"
                                     ),
                                 })
                                 forced_tool_choice = "required"
@@ -3861,8 +3897,8 @@ class ConversationService:
                             messages.append({
                                 "role": "user",
                                 "content": (
-                                    "清单里没有可查看历史版本的自建智能体。请直接用中文如实告诉"
-                                    "用户当前没有自建智能体可供查看版本，不要编造版本号或摘要。"
+                                    "清单里没有可查看详细配置的自建智能体。请直接用中文如实告诉"
+                                    "用户当前没有自建智能体可供查看，不要编造配置、版本号或摘要。"
                                 ),
                             })
 

@@ -1353,6 +1353,121 @@ async def test_master_agent_versions_auto_runs_inspect_include_versions(
     }
 
 
+async def test_master_agent_config_auto_inspect_before_artifact(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """用户要查智能体详细配置再写说明书：模型只调 list，服务端自动补 inspect 再推产物。"""
+    from app.core.llm_gateway import llm_gateway
+    from app.services.mcp_server import mcp_server
+
+    calls: list[dict] = []
+    tool_calls_seen: list[tuple[str, dict]] = []
+
+    async def fake_call_tool(
+        name, arguments=None, *, user_role=0, user_id=None, session_id=None
+    ):
+        arguments = arguments or {}
+        tool_calls_seen.append((name, dict(arguments)))
+        action = arguments.get("action")
+        if action == "inspect":
+            return {
+                "ok": True,
+                "action": "inspect",
+                "data": {
+                    "id": "agent-1",
+                    "displayName": "测评自建智能体-临时",
+                    "statusLabel": "启用",
+                    "tools": ["doc", "sheet"],
+                },
+            }
+        if name == "create_artifact":
+            return {
+                "ok": True,
+                "action": "create_artifact",
+                "data": {
+                    "id": "artifact-1",
+                    "kind": "doc",
+                    "title": "智能体说明书",
+                },
+            }
+        return {
+            "ok": True,
+            "action": "list",
+            "data": {
+                "items": [
+                    {"displayName": "测评自建智能体-临时", "inspectName": "测评自建智能体-临时",
+                     "sourceLabel": "我创建的", "kindLabel": "下属智能体"},
+                ],
+            },
+        }
+
+    async def fake_complete(messages, model=None, **kwargs):
+        calls.append({"messages": [dict(m) for m in messages]})
+        if len(calls) == 1:
+            return {
+                "content": "",
+                "model": "stub",
+                "stub": True,
+                "tool_calls": [{
+                    "id": "call_1",
+                    "type": "function",
+                    "function": {
+                        "name": "agent_registry",
+                        "arguments": json.dumps({"action": "list"}),
+                    },
+                }],
+            }
+        if len(calls) == 2:
+            assert any(
+                m.get("role") == "user" and "已自动补查该智能体的完整定义配置" in str(m.get("content"))
+                for m in messages
+            )
+            return {
+                "content": "",
+                "model": "stub",
+                "stub": True,
+                "tool_calls": [{
+                    "id": "call_2",
+                    "type": "function",
+                    "function": {
+                        "name": "create_artifact",
+                        "arguments": json.dumps({
+                            "kind": "doc",
+                            "title": "智能体说明书",
+                            "content": "用途：... 状态：... 可用工具：...",
+                        }, ensure_ascii=False),
+                    },
+                }],
+            }
+        if len(calls) == 3:
+            return {"content": "已生成《智能体说明书》。", "model": "stub", "stub": True}
+        raise AssertionError("不应再发起额外模型轮次")
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call_tool)
+    monkeypatch.setattr(llm_gateway, "complete", fake_complete)
+    svc = ConversationService()
+    result = await svc.chat(
+        user_input=(
+            "先查看我名下自己创建的智能体里排在最前面的那个的详细配置，然后把它的用途、状态、"
+            "可用工具整理成一份 doc 文档，标题「智能体说明书」。直接生成交付物，不要先问我。"
+        ),
+        session_id="agent-config-artifact-session",
+        allowed_tools=["agent_registry", "create_artifact"],
+        skip_intent=True,
+        max_iterations=5,
+        strict_tool_use=True,
+    )
+    assert [tc.tool for tc in result.tool_calls] == [
+        "agent_registry",
+        "agent_registry",
+        "create_artifact",
+    ]
+    assert [tc.arguments.get("action") for tc in result.tool_calls[:2]] == ["list", "inspect"]
+    assert "includeVersions" not in result.tool_calls[1].arguments
+    assert tool_calls_seen[1][1] == {"action": "inspect", "name": "测评自建智能体-临时"}
+    assert all(tc.ok for tc in result.tool_calls)
+
+
 @pytest.mark.asyncio
 async def test_master_run_list_request_rewrites_misrouted_run_summary(
     monkeypatch: pytest.MonkeyPatch,
