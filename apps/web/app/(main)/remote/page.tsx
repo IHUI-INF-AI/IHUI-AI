@@ -1079,9 +1079,9 @@ export default function RemotePage() {
       }
       className={
         'mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 ' +
-        'max-md:fixed max-md:inset-0 max-md:z-[990] max-md:mx-0 max-md:max-w-none ' +
+        'max-md:fixed max-md:inset-0 max-md:z-sticky max-md:mx-0 max-md:max-w-none ' +
         (immersive
-          ? 'max-xl:fixed max-xl:inset-0 max-xl:z-[990] max-xl:mx-0 max-xl:max-w-none max-xl:gap-0 max-xl:overflow-hidden max-xl:bg-black max-xl:p-0 '
+          ? 'max-xl:fixed max-xl:inset-0 max-xl:z-sticky max-xl:mx-0 max-xl:max-w-none max-xl:gap-0 max-xl:overflow-hidden max-xl:bg-black max-xl:p-0 '
           : 'max-md:overflow-y-auto max-md:bg-background')
       }
     >

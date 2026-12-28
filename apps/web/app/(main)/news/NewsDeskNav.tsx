@@ -67,7 +67,7 @@ export function NewsDeskActions({ onRefresh, isRefreshing = false }: ActionsProp
           {t('newsDeskNav.channels')}
           <ChevronDown className="h-3 w-3 transition-transform group-open:rotate-180" aria-hidden />
         </summary>
-        <div className="absolute right-0 top-9 z-40 w-44 rounded-lg bg-card p-1.5 shadow-elevation-lg ring-1 ring-line-container">
+        <div className="absolute right-0 top-9 z-popover w-44 rounded-lg bg-card p-1.5 shadow-elevation-lg ring-1 ring-line-container">
           {EXTRA_CHANNELS.map((item) => (
             <Link
               key={item.href}

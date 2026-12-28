@@ -922,5 +922,37 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     expect(table).toContain('<div className="overflow-x-auto rounded-xl">')
     expect(table).toContain('min-w-[380px] table-fixed')
   })
+
+  it('㊽ 工作区外围层级令牌与剩余固定宽度收口(资讯菜单/文件工具栏/表格筛选/身份弹层/剧场页/产物页)', () => {
+    const read = (rel) => readFileSync(join(REPO_ROOT, 'apps', 'web', rel), 'utf8')
+    expect(read('app/(main)/news/NewsDeskNav.tsx')).toContain('top-9 z-popover w-44')
+    expect(read('src/components/media/PDFViewer.tsx')).toContain('right-2 top-2 z-popover flex')
+    expect(read('src/components/publish/CookieHealthIndicator.tsx')).toContain(
+      'bottom-full left-0 z-popover mb-1 w-48',
+    )
+    expect(read('src/components/media/xlsx-edit-panel.tsx')).toContain(
+      'left-0 top-full z-popover mt-0.5 w-44',
+    )
+    expect(read('src/components/layout/admin-workspace-tabs.tsx')).toContain(
+      'max-h-[min(60vh,24rem)] min-w-[10rem]',
+    )
+    expect(read('src/components/master/MasterIdentityHeader.tsx')).toContain(
+      'w-[min(300px,calc(100vw-5rem))]',
+    )
+    expect(read('src/gen-app/workspace-host.tsx')).toContain('top-0 z-sticky flex h-2')
+    const remote = read('app/(main)/remote/page.tsx')
+    expect(remote).toContain('max-md:z-sticky')
+    expect(remote).toContain('max-xl:z-sticky')
+    expect(remote).not.toContain('z-[990]')
+    const artifact = read('app/(main)/p/[artifactId]/page.tsx')
+    expect(artifact).toContain('fixed inset-0 z-overlay')
+    expect(artifact).not.toContain('z-[80]')
+    expect(read('app/(main)/news/[id]/NewsReaderBar.tsx')).toContain(
+      'fixed left-0 top-0 z-sticky h-0.5',
+    )
+    expect(read('app/(main)/admin/monitor/panels/model-pnl-view.tsx')).toContain(
+      'fixed inset-0 z-overlay overflow-auto',
+    )
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
