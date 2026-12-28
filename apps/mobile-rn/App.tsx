@@ -665,26 +665,15 @@ async function applyOAuthResult(result: OAuthRedirectResult): Promise<void> {
 function AppContent({
   onAppReady,
   privacyGateOpen,
-  privacyResolved,
-  privacyAccepted,
-  privacyVisible,
-  onPrivacyAgree,
 }: {
   onAppReady: () => void
   privacyGateOpen: boolean
-  privacyResolved: boolean
-  privacyAccepted: boolean
-  privacyVisible: boolean
-  onPrivacyAgree: () => void
 }) {
   const { resolvedTheme, skin } = useTheme()
 
   // 初始化微信 SDK + OAuth deep link 监听(ihui://oauth/callback?platform=xxx&code=xxx&state=xxx)
   // 2026-12-11 定案后网页授权 SSO 链路已整体摘除,这里只剩原生第三方 OAuth 回跳。
-  // 2026-12-28 隐私合规收口:必须等用户同意隐私政策后才注册微信 SDK / 监听 OAuth,
-  // 未同意前不初始化任何第三方 SDK、不发任何网络请求。
   useEffect(() => {
-    if (!privacyAccepted) return
     let unsubOAuth: (() => void) | null = null
     void registerWechat()
 
@@ -701,7 +690,7 @@ function AppContent({
     return () => {
       if (unsubOAuth) unsubOAuth()
     }
-  }, [privacyAccepted])
+  }, [])
 
   // 浮窗跳转:目标页(赚米→推广/客服/反馈)需登录,未登录先引导到登录页
   const goFloat = (name: 'Promote' | 'CustomerService' | 'Feedback'): void => {
@@ -711,6 +700,35 @@ function AppContent({
       navigateTo('Login')
     }
   }
+
+  // ===== 首启隐私政策弹窗(对齐历史 App.vue onLaunch) =====
+  // AsyncStorage 未记录已同意 → 强制展示(小米平台要求:不可绕过,同意后才能继续使用);
+  // 同意后持久化记录(对齐历史 onPrivacyAccepted setStorageSync('privacyPolicyShown', true))。
+  const [privacyVisible, setPrivacyVisible] = useState(false)
+  /**
+   * 隐私判定是否已出结果(2026-12-12):启动覆盖层要等这道门,见 AppInner 注释。
+   * 无论读到 true/false 还是存储异常,都必须翻 true —— 读失败按未同意弹窗,绝不能让
+   * 启动屏因为一次读盘异常永远下不去。
+   */
+  const [privacyResolved, setPrivacyResolved] = useState(false)
+  useEffect(() => {
+    void (async () => {
+      try {
+        const accepted = await AsyncStorage.getItem(PRIVACY_POLICY_STORAGE_KEY)
+        if (accepted !== 'true') setPrivacyVisible(true)
+      } catch {
+        // 存储读取异常时按未同意处理,保证合规弹窗必达
+        setPrivacyVisible(true)
+      } finally {
+        setPrivacyResolved(true)
+      }
+    })()
+  }, [])
+
+  const handlePrivacyAgree = useCallback(() => {
+    void AsyncStorage.setItem(PRIVACY_POLICY_STORAGE_KEY, 'true')
+    setPrivacyVisible(false)
+  }, [])
 
   // ===== O57(2026-09-24):根背景按聚焦路由取;L4006(2026-10-02):再叠一条「全屏播放器窗口在位」 =====
   // 全屏沉浸屏(VideoPlayer)的底色铺不进状态栏带 —— 那条带由本组件根 View 的
@@ -778,68 +796,62 @@ function AppContent({
         skin ? vars(rnSkinCssVars(resolvedTheme === 'dark' ? 'dark' : 'light', skin)) : null,
       ]}
     >
-      {privacyAccepted ? (
-        <ModalOverlayHostContext.Provider value={HostToastLayer}>
-          {/* 水墨山河装饰层(2026-12-01):垫在根底色之上、全部页面之下。
-            只在该皮肤生效时挂载,其它主题不渲染(零成本);pointerEvents="none",不吃点击。 */}
-          <InkBackdrop active={skin === 'ink'} dark={resolvedTheme === 'dark'} />
-          <SafeAreaProvider>
-            <AuthProvider>
-              <NetworkProvider>
-                <AppInner
-                  privacyResolved={privacyResolved}
-                  onAppReady={onAppReady}
-                  topInsetBackground={rootBackground}
-                />
-                {/* 每日签到自动弹窗（移动端）：登录用户每天首次进入且当天未签到时弹出一次；
-                    与首启隐私弹窗/启动屏互斥，避免原生 Modal 叠层抢焦点。 */}
-                <DailyCheckInPrompt hidden={!privacyGateOpen || privacyVisible} />
-              </NetworkProvider>
-            </AuthProvider>
-            {/* 全局确认弹层宿主:承载 appAlert(替代原生 Alert.alert)。RN Modal 恒渲染在最顶层,
-                树内位置不影响视觉层级;放在 Provider 子树内是硬要求 —— AppConfirmHost 调
-                useI18n 取默认确认按钮文案,挂在子树外会直接抛 useI18n 上下文错误。 */}
-            <AppConfirmHost />
-            {/* 运行时平台付费模型确认与模型选择弹窗(对齐 Web PaidConsentDialog):AI 请求命中付费硬闸时弹出。 */}
-            <PaidConsentModal />
-            {/* 全局浮窗:赚米/客服/反馈,覆盖在 RootNavigator 之上(右下角悬浮)。
-                对齐历史 Uniapp FloatBox.vue:靠右竖条 + 左滑展开,非箭头按钮显隐。
-                未登录时这三个功能页不在导航器里(token 条件分支),先引导到登录页。
-                2026-10-25 修启动即崩:i18n 扫尾批给它加了 useI18n(accessibilityLabel 取译文),
-                却仍挂在本 Provider 之外 ⇒ release 包一启动即抛 useI18n 上下文错误
-                (AppConfirmHost 同型问题的第二次发生,真机 boot 崩溃栈实证)。
-                2026-12-10 再收一处:会话页(Route 'Master')不挂 —— 收起态竖条正好压住
-                聊天输入行的发送键(横屏 1640 实测),判据单源 src/lib/float-box-visibility.ts。 */}
-            {immersiveWebview || shouldHideGlobalFloatBox(focusedRoute) ? null : (
-              <GlobalFloatBox
-                onPromote={() => goFloat('Promote')}
-                onConsult={() => goFloat('CustomerService')}
-                onFeedback={() => goFloat('Feedback')}
-              />
-            )}
-            <HostToastLayer />
-            <ShareHost />
-          </SafeAreaProvider>
-        </ModalOverlayHostContext.Provider>
-      ) : (
-        /* 2026-12-28 隐私合规收口:同意隐私政策前只渲染纯背景 + 隐私弹窗,
-           不挂 AuthProvider/NetworkProvider/RootNavigator,不发网络探针、不初始化微信 SDK、不注册推送。 */
+      <ModalOverlayHostContext.Provider value={HostToastLayer}>
+        {/* 水墨山河装饰层(2026-12-01):垫在根底色之上、全部页面之下。
+          只在该皮肤生效时挂载,其它主题不渲染(零成本);pointerEvents="none",不吃点击。 */}
         <InkBackdrop active={skin === 'ink'} dark={resolvedTheme === 'dark'} />
-      )}
-      {/* 首启隐私政策弹窗(RN Modal 恒在最顶层):未同意不可继续使用(对齐历史 App.vue privacy-modal);
-          同样吃 useI18n,必须留在 Provider 子树内(与 GlobalFloatBox 同批修)。
-          启动屏未到淡出时机时先不挂(2026-12-12 模拟器终验):RN Modal 是独立原生窗口,
-          会盖在品牌屏上面;若等覆盖层卸载再挂,淡出 280ms 会先露出下面的登录页再弹窗
-          (录屏 v_036 双曝光帧)。privacyGateOpen 在品牌屏开始淡出的同一刻翻 true,
-          弹窗先盖上来,底下只透出正在淡出的品牌屏。 */}
-      <PrivacyPolicyModal
-        visible={privacyVisible && privacyGateOpen}
-        onAgree={onPrivacyAgree}
-      />
-      {/* 状态栏图标明暗必须跟 App 已解析的主题走,不能用 auto:
-        auto 依赖 RN useColorScheme 的异步回填,浅色档首帧会先按深色给白图标,
-        在纸白启动屏上闪一下白字(模拟器 1.31.8 实测 c04 帧)。 */}
-      <StatusBar style={resolvedTheme === 'dark' ? 'light' : 'dark'} />
+        <SafeAreaProvider>
+          <AuthProvider>
+            <NetworkProvider>
+              <AppInner
+                privacyResolved={privacyResolved}
+                onAppReady={onAppReady}
+                topInsetBackground={rootBackground}
+              />
+              {/* 每日签到自动弹窗（移动端）：登录用户每天首次进入且当天未签到时弹出一次；
+                  与首启隐私弹窗/启动屏互斥，避免原生 Modal 叠层抢焦点。 */}
+              <DailyCheckInPrompt hidden={!privacyGateOpen || privacyVisible} />
+            </NetworkProvider>
+          </AuthProvider>
+          {/* 全局确认弹层宿主:承载 appAlert(替代原生 Alert.alert)。RN Modal 恒渲染在最顶层,
+              树内位置不影响视觉层级;放在 Provider 子树内是硬要求 —— AppConfirmHost 调
+              useI18n 取默认确认按钮文案,挂在子树外会直接抛 useI18n 上下文错误。 */}
+          <AppConfirmHost />
+          {/* 运行时平台付费模型确认与模型选择弹窗(对齐 Web PaidConsentDialog):AI 请求命中付费硬闸时弹出。 */}
+          <PaidConsentModal />
+          {/* 全局浮窗:赚米/客服/反馈,覆盖在 RootNavigator 之上(右下角悬浮)。
+              对齐历史 Uniapp FloatBox.vue:靠右竖条 + 左滑展开,非箭头按钮显隐。
+              未登录时这三个功能页不在导航器里(token 条件分支),先引导到登录页。
+              2026-10-25 修启动即崩:i18n 扫尾批给它加了 useI18n(accessibilityLabel 取译文),
+              却仍挂在本 Provider 之外 ⇒ release 包一启动即抛 useI18n 上下文错误
+              (AppConfirmHost 同型问题的第二次发生,真机 boot 崩溃栈实证)。
+              2026-12-10 再收一处:会话页(Route 'Master')不挂 —— 收起态竖条正好压住
+              聊天输入行的发送键(横屏 1640 实测),判据单源 src/lib/float-box-visibility.ts。 */}
+          {immersiveWebview || shouldHideGlobalFloatBox(focusedRoute) ? null : (
+            <GlobalFloatBox
+              onPromote={() => goFloat('Promote')}
+              onConsult={() => goFloat('CustomerService')}
+              onFeedback={() => goFloat('Feedback')}
+            />
+          )}
+          <HostToastLayer />
+          <ShareHost />
+          {/* 首启隐私政策弹窗(RN Modal 恒在最顶层):未同意不可继续使用(对齐历史 App.vue privacy-modal);
+              同样吃 useI18n,必须留在 Provider 子树内(与 GlobalFloatBox 同批修)。
+              启动屏未到淡出时机时先不挂(2026-12-12 模拟器终验):RN Modal 是独立原生窗口,
+              会盖在品牌屏上面;若等覆盖层卸载再挂,淡出 280ms 会先露出下面的登录页再弹窗
+              (录屏 v_036 双曝光帧)。privacyGateOpen 在品牌屏开始淡出的同一刻翻 true,
+              弹窗先盖上来,底下只透出正在淡出的品牌屏。 */}
+          <PrivacyPolicyModal
+            visible={privacyVisible && privacyGateOpen}
+            onAgree={handlePrivacyAgree}
+          />
+          {/* 状态栏图标明暗必须跟 App 已解析的主题走,不能用 auto:
+            auto 依赖 RN useColorScheme 的异步回填,浅色档首帧会先按深色给白图标,
+            在纸白启动屏上闪一下白字(模拟器 1.31.8 实测 c04 帧)。 */}
+          <StatusBar style={resolvedTheme === 'dark' ? 'light' : 'dark'} />
+        </SafeAreaProvider>
+      </ModalOverlayHostContext.Provider>
     </View>
   )
 }
@@ -911,32 +923,6 @@ export default function App() {
     // 失败必须喊出来(§0.3 不静默降级):release 包里这行是唯一的现场线索
     if (fontError) console.warn('[boot] 字体加载失败,以系统字体继续启动:', fontError)
   }, [fontError])
-  // ===== 首启隐私政策弹窗(对齐历史 App.vue onLaunch) =====
-  // AsyncStorage 未记录已同意 → 强制展示(小米平台要求:不可绕过,同意后才能继续使用);
-  // 同意后才挂载 AuthProvider/NetworkProvider/RootNavigator 并持久化记录。
-  // 2026-12-28 隐私合规收口:未同意前绝不发起网络探针、初始化第三方 SDK 或注册推送。
-  const [privacyResolved, setPrivacyResolved] = useState(false)
-  const [privacyAccepted, setPrivacyAccepted] = useState(false)
-  const [privacyVisible, setPrivacyVisible] = useState(false)
-  useEffect(() => {
-    void (async () => {
-      try {
-        const accepted = await AsyncStorage.getItem(PRIVACY_POLICY_STORAGE_KEY)
-        if (accepted === 'true') setPrivacyAccepted(true)
-        else setPrivacyVisible(true)
-      } catch {
-        // 存储读取异常时按未同意处理,保证合规弹窗必达
-        setPrivacyVisible(true)
-      } finally {
-        setPrivacyResolved(true)
-      }
-    })()
-  }, [])
-  const handlePrivacyAgree = useCallback(() => {
-    setPrivacyVisible(false)
-    setPrivacyAccepted(true)
-    void AsyncStorage.setItem(PRIVACY_POLICY_STORAGE_KEY, 'true')
-  }, [])
   /**
    * 字体门(2026-10-28 定,2026-12-11 启动屏重构,2026-12-12 单实例收口):
    * 字体没就绪时**不能只渲染空 View** —— 原生启动图撤下后 RN 根视图是空的,只剩
@@ -968,7 +954,7 @@ export default function App() {
   const [appReady, setAppReady] = useState(false)
   const [launchVisible, setLaunchVisible] = useState(Platform.OS !== 'web')
   const launchOpacity = useRef(new Animated.Value(1)).current
-  const launchGatePassed = !launchHold && fontReady && (privacyAccepted ? appReady : privacyResolved)
+  const launchGatePassed = !launchHold && fontReady && appReady
   useEffect(() => {
     if (!launchGatePassed || !launchVisible) return
     const anim = Animated.timing(launchOpacity, {
@@ -995,10 +981,6 @@ export default function App() {
                 <AppContent
                   onAppReady={() => setAppReady(true)}
                   privacyGateOpen={launchGatePassed || !launchVisible}
-                  privacyResolved={privacyResolved}
-                  privacyAccepted={privacyAccepted}
-                  privacyVisible={privacyVisible}
-                  onPrivacyAgree={handlePrivacyAgree}
                 />
               </LaunchRevealContext.Provider>
             ) : null}

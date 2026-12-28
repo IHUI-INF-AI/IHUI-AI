@@ -24,7 +24,7 @@ import path from 'node:path'
 import { afterEach, beforeEach, vi } from 'vitest'
 import { registerMasterT } from '../../../packages/app/src/features/master/master-i18n'
 import { cleanup, configure } from '@testing-library/react'
-import { resetAsyncStorageMock, seedAsyncStorage } from './__mocks__/async-storage'
+import { resetAsyncStorageMock } from './__mocks__/async-storage'
 
 const masterZh = JSON.parse(
   fs.readFileSync(path.resolve(__dirname, '../../../packages/i18n/messages/shared/zh-CN.json'), 'utf8'),
@@ -69,9 +69,6 @@ configure({ asyncUtilTimeout: 4000 })
 
 beforeEach(() => {
   resetAsyncStorageMock()
-  // App 只在已同意隐私政策后才挂载 Provider/导航;常规用例默认按已同意的冷启动状态执行,
-  // 需要验证首启隐私弹窗的用例自行清空该键。
-  seedAsyncStorage({ ihui_privacy_policy_accepted: 'true' })
   vi.clearAllMocks()
 })
 
