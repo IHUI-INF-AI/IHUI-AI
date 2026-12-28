@@ -1365,5 +1365,17 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     )
     expect(workPanel.match(/w-56 max-w-\[calc\(100cqw-1rem\)\]/g)?.length).toBe(2)
   })
+
+  it('70 工作区通用 min-h-screen 兜底与剩余固定宽小菜单收口', () => {
+    const css = readFileSync(join(REPO_ROOT, 'apps', 'web', 'app', 'globals.css'), 'utf8')
+    expect(css).toContain('[data-workspace-card] .min-h-screen')
+    for (const rel of [
+      'apps/web/src/components/master/agent-chat-manage-menu.tsx',
+      'apps/web/src/components/master/created-agents-row-menu.tsx',
+      'apps/web/app/(main)/remote/components/remote-game-panel.tsx',
+    ]) {
+      expect(readFileSync(join(REPO_ROOT, rel), 'utf8')).toContain('max-w-[calc(100cqw-1rem)]')
+    }
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

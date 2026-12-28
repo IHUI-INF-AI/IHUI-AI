@@ -27,7 +27,7 @@ export function RemoteGamePanel({
 }: RemoteGamePanelProps) {
   const t = useTranslations('remoteUi')
   return (
-    <div className="absolute bottom-3 left-3 z-40 w-64 rounded-xl border border-line-inverse dark:border-line-container bg-black p-3 text-label text-white/85 shadow-elevation-lg">
+    <div className="absolute bottom-3 left-3 z-40 w-64 max-w-[calc(100cqw-1rem)] rounded-xl border border-line-inverse dark:border-line-container bg-black p-3 text-label text-white/85 shadow-elevation-lg">
       <div className="mb-2 flex items-center justify-between">
         <span className="inline-flex items-center gap-1.5 font-medium text-white">
           <Gamepad2 className="h-4 w-4" />
