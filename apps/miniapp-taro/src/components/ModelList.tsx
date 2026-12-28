@@ -411,7 +411,7 @@ export default function ModelList({
                 {/* 排名第一(rankone.png)已换与 RN rankBadge 同形的 TOP1 文字徽章:
                     实底金/琥珀 + 近白字走 --color-warning 链(RN 同语义 = #F5B301 复刻档),
                     几何经 spec 档,圆角取 badgeBox.borderRadius —— 与 RN `styles.rankBadge` 同源 `badgeBox`。
-                    (此处原写"rnRadius.xs(与 RN rankBadge 同档)",那句注释是错的:xs=2px 而
+                    (此处原写“与 RN rankBadge 同档的 2px 极小档”,那句注释是错的:2px 而
                     RN rankBadge=md=6px,两端差两档而账面一路报绿;2026-09-27 随手改对,不留给
                     下一个人按它执行。) */}
                 {index === 0 ? (
