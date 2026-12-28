@@ -1139,11 +1139,28 @@ interface HrssPoolKeepaliveOutcome {
  */
 async function keepaliveAllHrssPoolPayloads(): Promise<HrssPoolKeepaliveOutcome> {
   const payloads = await listOfficialSessionPayloads('hrss')
+  // 按官方 userType 分账号后，旧版页面文字标签（如“李春川”“公司名”无后缀、“默认登录账号”）
+  // 已被规范标签“姓名（个人）”“单位名称（单位）”取代；这些旧文件保留不删，但不再逐个探活/续签，
+  // 也不再计入“登录态过期需重新登录”，避免误报让人反复扫码。
+  const canonicalLabels = payloads
+    .map((item) => String(item.accountLabel ?? ''))
+    .filter((label) => /（(?:个人|单位)）$/.test(label))
+  const canonicalBases = new Set(canonicalLabels.map((label) => label.replace(/（(?:个人|单位)）$/, '')))
+  const hasCanonicalPersonal = canonicalLabels.some((label) => label.includes('（个人）'))
+  const isCoveredLegacy = (candidate: OfficialSessionPayload): boolean => {
+    const label = String(candidate.accountLabel ?? '')
+    if (/（(?:个人|单位)）$/.test(label)) return false
+    if (canonicalBases.has(label)) return true
+    if (label === '默认登录账号' && canonicalLabels.length > 0) return true
+    if (label.endsWith('（个人）') === false && hasCanonicalPersonal && /个人/.test(label)) return true
+    return false
+  }
+  const activePayloads = payloads.filter((item) => !isCoveredLegacy(item))
   let refreshed = 0
   let expired = 0
   let lastProbed: Awaited<ReturnType<typeof probeHrssServerSession>> | null = null
   let lastRenewDetail = ''
-  for (const candidate of payloads) {
+  for (const candidate of activePayloads) {
     const outcome = await refreshHrssServerCandidate(candidate)
     if (outcome.probed) lastProbed = outcome.probed
     if (outcome.renewDetail) lastRenewDetail = outcome.renewDetail
@@ -1161,7 +1178,7 @@ async function keepaliveAllHrssPoolPayloads(): Promise<HrssPoolKeepaliveOutcome>
       }
     }
   }
-  return { total: payloads.length, refreshed, expired, lastProbed, lastRenewDetail }
+  return { total: activePayloads.length, refreshed, expired, lastProbed, lastRenewDetail }
 }
 
 async function runHrssKeepalive(): Promise<OfficialKeepaliveChannelResult> {
