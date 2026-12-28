@@ -8,8 +8,31 @@
  * 只复用智汇AI桌面端内置停靠浏览器的现有调试端口，绝不新开独立浏览器窗口。
  * 人社/税务官方登录仍需用户本人在内置页面完成官方认证，CLI 负责打开页面并轮询入池。
  */
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+
 import { listAllCdpTargets, openCdpTarget } from './cdp-client.js'
 import { isOfficialChannelUrl, type OfficialChannel } from './official-domains.js'
+
+/**
+ * 桌面端 URL 收件箱兜底：桌面端未开 CDP 调试口时，仍把官方登录页投进智汇AI
+ * 自己的内置停靠浏览器（default_browser.rs 的 url-inbox 轮询会消费它）。
+ * 绝不交给豆包内置浏览器或系统默认浏览器，避免登录态落入错误的 Cookie 罐。
+ */
+export function enqueueDesktopUrlInbox(url: string): boolean {
+  const localAppData = process.env.LOCALAPPDATA || process.env.HOME
+  if (!localAppData) return false
+  const dir = join(localAppData, 'com.ihui.desktop', 'url-inbox')
+  try {
+    mkdirSync(dir, { recursive: true })
+    const stamp = Date.now()
+    const name = `${stamp}-${process.pid}-url.ihui-url`
+    writeFileSync(join(dir, name), url, 'utf8')
+    return true
+  } catch {
+    return false
+  }
+}
 
 const OFFICIAL_LOGIN_URLS: Record<OfficialChannel, string> = {
   medical: 'https://wt.hs.ybj.jl.gov.cn:18443/hallEnter/#/personLogin',
@@ -42,6 +65,15 @@ export async function openOfficialLoginPage(
   }
   const created = await openCdpTarget(OFFICIAL_LOGIN_URLS[channel]).catch(() => null)
   if (!created) {
+    if (enqueueDesktopUrlInbox(OFFICIAL_LOGIN_URLS[channel])) {
+      return {
+        channel,
+        opened: true,
+        reused: false,
+        url: OFFICIAL_LOGIN_URLS[channel],
+        message: '已通过桌面端 URL 收件箱投递到智汇AI内置浏览器，请在该标签页完成官方登录',
+      }
+    }
     return {
       channel,
       opened: false,
