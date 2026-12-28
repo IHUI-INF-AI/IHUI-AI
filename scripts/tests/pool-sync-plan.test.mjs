@@ -103,6 +103,32 @@ test('⑥ 时间相同 → 保留本地(不来回翻烧饼)', () => {
   assert.equal(plan.toPush[0].reason, 'tie-keep-local')
 })
 
+test('⑥a 同一份凭证只差启停态:停用优先(本地停用→推生产,不受 updatedAt 新旧影响)', () => {
+  const local = acc({ enabled: false, updatedAt: new Date(NOW - 5 * DAY).toISOString() })
+  const prod = acc({ enabled: true, updatedAt: new Date(NOW - DAY).toISOString() })
+  const plan = planPoolSync({ local: [local], prod: [prod], nowMs: NOW })
+  assert.equal(plan.stats.toPush, 1)
+  assert.equal(plan.stats.toPull, 0)
+  assert.equal(plan.toPush[0].reason, 'disabled-wins-local')
+})
+
+test('⑥b 同一份凭证只差启停态:停用优先(生产停用→拉回本地,不受 updatedAt 新旧影响)', () => {
+  const local = acc({ enabled: true, updatedAt: new Date(NOW - DAY).toISOString() })
+  const prod = acc({ enabled: false, updatedAt: new Date(NOW - 5 * DAY).toISOString() })
+  const plan = planPoolSync({ local: [local], prod: [prod], nowMs: NOW })
+  assert.equal(plan.stats.toPush, 0)
+  assert.equal(plan.stats.toPull, 1)
+  assert.equal(plan.toPull[0].reason, 'disabled-wins-prod')
+})
+
+test('⑥c 凭证本身变了(新票)仍按更新时间竞争,不被旧的停用态压住', () => {
+  const local = acc({ token: 'tok-NEW', enabled: true, updatedAt: new Date(NOW - DAY).toISOString() })
+  const prod = acc({ token: 'tok-OLD', enabled: false, updatedAt: new Date(NOW - 5 * DAY).toISOString() })
+  const plan = planPoolSync({ local: [local], prod: [prod], nowMs: NOW })
+  assert.equal(plan.stats.toPush, 1)
+  assert.equal(plan.toPush[0].reason, 'newer-local')
+})
+
 test('⑦ 仅生产有但超拉回窗口 → 不复活,记 stale', () => {
   const plan = planPoolSync({
     local: [],
@@ -186,6 +212,30 @@ test('⑩a 分组:把 core.tokenExpiresAt 带入原生载荷,豆包等会话条�
   // 原生载荷自带 expiresAt 时不覆盖
   const nativeHas = groupForImport([{ account: { ...exportedRow, expiresAt: '2027-01-01T00:00:00.000Z' } }])
   assert.equal(nativeHas[0].accounts[0].expiresAt, '2027-01-01T00:00:00.000Z')
+})
+
+test('⑩b 分组:把 core.refreshExpiresAt 带入原生 refreshTokenExpiresAt,刷新令牌到期时间同步不丢', () => {
+  const exportedRow = {
+    token: 'tok-workbuddy',
+    refreshToken: 'rt-workbuddy',
+    __sync: {
+      uid: '14f939c3-889b-4ea2-88b7-ca4582f3b435',
+      providerCode: 'workbuddy',
+      ownerUserId: null,
+      enabled: true,
+      core: {
+        token: 'tok-workbuddy',
+        refreshToken: 'rt-workbuddy',
+        tokenExpiresAt: '2027-01-25T16:13:14.000Z',
+        refreshExpiresAt: '2027-01-27T16:13:13.584Z',
+      },
+    },
+  }
+  const batches = groupForImport([{ account: exportedRow }])
+  assert.equal(batches[0].accounts[0].refreshTokenExpiresAt, '2027-01-27T16:13:13.584Z')
+  const a = exported({ core: exportedRow.__sync.core })
+  const b = exported({ core: { ...exportedRow.__sync.core, refreshExpiresAt: '2027-01-28T00:00:00.000Z' } })
+  assert.notEqual(credentialFingerprint(a), credentialFingerprint(b), '刷新令牌到期时间变化必须进指纹')
 })
 
 test('⑪ 脏行(缺 uid/providerCode)被忽略,不阻断整批', () => {

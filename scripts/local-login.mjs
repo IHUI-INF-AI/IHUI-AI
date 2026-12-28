@@ -1541,15 +1541,23 @@ async function applyWorkbuddy(payload, opts = {}) {
   try {
     if (process.platform === 'win32') {
       const pids = listProductPids('WorkBuddy', env)
+      // 5.13+ 主进程改名为 WorkBuddy-app.exe,旧列表按 WorkBuddy.exe 查不到;
+      // 但上面取钥时已由 extract.listWorkbuddyMainProcesses 证实主进程在跑,不能再报"未运行"。
+      if (pid > 0) {
+        client.wasRunning = true
+        client.product = 'WorkBuddy'
+        client.exePath = resolveProductExe('WorkBuddy', env) || ''
+      }
       if (pids === null && procControl) {
         throw new WriteError('探测 WorkBuddy.exe 进程失败(未判定)⇒ 拒绝盲写', 'target-locked')
       }
-      if (Array.isArray(pids) && pids.length > 0) {
+      const allPids = [...new Set([...(Array.isArray(pids) ? pids : []), pid])].filter((n) => n > 0)
+      if (allPids.length > 0) {
         client.wasRunning = true
         client.product = 'WorkBuddy'
         client.exePath = resolveProductExe('WorkBuddy', env) || ''
         if (procControl) {
-          const r = closeProduct('WorkBuddy', { env, pids })
+          const r = closeProduct('WorkBuddy', { env, pids: allPids })
           client.closed = r.closed === true
           client.forced = r.forced === true
           if (!client.closed) {
@@ -2258,7 +2266,7 @@ function applyRaccoon(payload, opts = {}) {
 // CLI
 // =============================================================================
 
-const ADAPTERS = Object.freeze({
+export const ADAPTERS = Object.freeze({
   codex: applyCodex,
   opencode: applyOpencode,
   minimax: applyMinimax,

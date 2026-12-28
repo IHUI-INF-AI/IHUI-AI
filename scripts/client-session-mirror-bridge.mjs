@@ -72,7 +72,25 @@ const PULLS = {
   workbuddy: async () => {
     const extract = await import(pathToFileURL(path.join(HERE, 'lib', 'workbuddy-auth-extract.mjs')).href)
     const out = await extract.extractWorkbuddyAccount({ env: process.env })
-    return out
+    const meta = out?.meta ?? {}
+    const account = Array.isArray(out?.accounts) ? out.accounts[0] ?? {} : {}
+    let mtimeIso = null
+    try {
+      if (meta.authFile) mtimeIso = new Date(fs.statSync(meta.authFile).mtimeMs).toISOString()
+    } catch {
+      /* 文件刚被替换导致 stat 失败 ⇒ mtime 留空,镜像仲裁不采纳 */
+    }
+    // 提取器出口是 {accounts:[…],meta:{uid}};镜像消费面统一要 {sessions:[{uid,accessToken,…}]}
+    return {
+      sessions: [
+        {
+          uid: String(meta.uid ?? ''),
+          accessToken: typeof account.token === 'string' ? account.token : '',
+          refreshToken: typeof account.refreshToken === 'string' ? account.refreshToken : '',
+          mtimeIso,
+        },
+      ],
+    }
   },
 }
 

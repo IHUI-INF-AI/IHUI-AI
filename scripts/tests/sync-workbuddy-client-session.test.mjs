@@ -44,6 +44,7 @@ test('② 归一:落库面 applied 是布尔,worker 读的是计数 —— 写�
     edition: 'workbuddy',
     templateKeys: 4,
     sealedPaths: 8,
+    tokenAction: 'unchanged',
     error: null,
   })
 })

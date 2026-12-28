@@ -50,6 +50,7 @@ function normalizeSummary(raw) {
     edition: raw.edition ?? '',
     templateKeys: raw.templateKeys ?? 0,
     sealedPaths: raw.sealedPaths ?? 0,
+    tokenAction: raw.tokenAction ?? 'unchanged',
     error: raw.error ?? null,
   }
 }

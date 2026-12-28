@@ -116,13 +116,23 @@ test('③ sealFieldForTest → decryptSessionTree 往返还原(合成密钥离�
   )
 })
 
-test('④ workbuddyAuthFilePath:逐版本等于拼接结果;未知/原型键一律点名抛错', () => {
+test('④ workbuddyAuthFilePath/resolve:规范落点逐版本一致,旧版目录可兜底;未知/原型键一律点名抛错', () => {
   for (const edition of Object.keys(W.AUTH_FILE_BY_EDITION)) {
     assert.equal(
       W.workbuddyAuthFilePath(edition),
-      path.join(W.AUTH_DIR, W.AUTH_FILE_BY_EDITION[edition]),
+      path.join(W.AUTH_DIR_BY_EDITION[edition], W.AUTH_FILE_BY_EDITION[edition]),
     )
   }
+  // 新版国内落点 = ~/.workbuddy/auth,旧版 CodeBuddyExtension 仅作兜底来源(2026-12-28 5.13.2 迁移)
+  assert.equal(W.AUTH_DIR, path.join(W.AUTH_DIR_BY_EDITION.workbuddy))
+  assert.ok(W.LEGACY_AUTH_DIR.includes('CodeBuddyExtension'))
+  const resolved = W.resolveWorkbuddyAuthFilePath('workbuddy')
+  const canonical = W.workbuddyAuthFilePath('workbuddy')
+  assert.ok(
+    resolved === canonical ||
+      (fs.existsSync(resolved) && resolved.includes('CodeBuddyExtension')),
+    '解析结果只能是规范落点,或真实存在的旧版兜底文件',
+  )
   // 变异自证:把 lib 里那处改回自立第二份拼接 ⇒ 上面这条不红,红的是下面的形状锁
   for (const bad of ['nope', '', null, undefined, 'constructor', '__proto__', 'toString', 42]) {
     assert.throws(
@@ -143,7 +153,7 @@ test('④ workbuddyAuthFilePath:逐版本等于拼接结果;未知/原型键一�
     false,
     'extractWorkbuddyAccount 内不得再出现 path.join(AUTH_DIR, …) —— 必须走 workbuddyAuthFilePath 单源',
   )
-  assert.match(body, /workbuddyAuthFilePath\(edition\)/, '提取端必须调用 workbuddyAuthFilePath')
+  assert.match(body, /resolveWorkbuddyAuthFilePath\(edition\)/, '提取端必须走 resolveWorkbuddyAuthFilePath(新版/旧版统一解析)')
 })
 
 test('⑤ getPathByJsonPath:与 collectSealedPaths 互逆对账;取不到一律 undefined 不抛', () => {

@@ -481,6 +481,7 @@ async function buildExportAccounts(providerCode: RelayProviderCode): Promise<{
           token: creds.token ?? '',
           refreshToken: creds.refreshToken ?? '',
           tokenExpiresAt: row.tokenExpiresAt ? row.tokenExpiresAt.toISOString() : '',
+          refreshExpiresAt: row.refreshExpiresAt ? row.refreshExpiresAt.toISOString() : '',
         },
       },
     })

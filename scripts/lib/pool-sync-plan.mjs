@@ -129,7 +129,7 @@ function normalizeExpiryForFingerprint(value) {
   return Number.isFinite(ms) ? new Date(Math.floor(ms / 1000) * 1000).toISOString() : raw
 }
 
-export function credentialFingerprint(account) {
+function fingerprintOf(account, includeEnabled) {
   const raw =
     account && typeof account === 'object' && account.payload ? account.payload : account
   const src = raw && typeof raw === 'object' ? raw : {}
@@ -137,24 +137,31 @@ export function credentialFingerprint(account) {
   const enabledBit = (meta.enabled !== undefined ? meta.enabled : src.enabled) !== false ? 1 : 0
   const core = meta.core && typeof meta.core === 'object' ? meta.core : null
   if (core) {
-    return createHash('sha256')
-      .update(
-        stableStringify([
-          String(core.token ?? ''),
-          String(core.refreshToken ?? ''),
-          normalizeExpiryForFingerprint(core.tokenExpiresAt),
-          enabledBit,
-        ]),
-      )
-      .digest('hex')
-      .slice(0, 16)
+    const parts = [
+      String(core.token ?? ''),
+      String(core.refreshToken ?? ''),
+      normalizeExpiryForFingerprint(core.tokenExpiresAt),
+      normalizeExpiryForFingerprint(core.refreshExpiresAt),
+    ]
+    if (includeEnabled) parts.push(enabledBit)
+    return createHash('sha256').update(stableStringify(parts)).digest('hex').slice(0, 16)
   }
-  const { __sync: _ignored, ...rest } = src
+  const { __sync: _ignored, enabled: _ignoredEnabled, ...rest } = src
   void _ignored
+  void _ignoredEnabled
   return createHash('sha256')
-    .update(`${stableStringify(stripVolatile(rest))}|enabled:${enabledBit}`)
+    .update(`${stableStringify(stripVolatile(rest))}${includeEnabled ? `|enabled:${enabledBit}` : ''}`)
     .digest('hex')
     .slice(0, 16)
+}
+
+export function credentialFingerprint(account) {
+  return fingerprintOf(account, true)
+}
+
+/** 只比凭证本身(忽略启用态):用于识别「同一份凭证、两端启停不一致」而不误判成新票。 */
+export function credentialOnlyFingerprint(account) {
+  return fingerprintOf(account, false)
 }
 
 /**
@@ -305,6 +312,22 @@ export function planPoolSync({
       continue
     }
 
+    // 同一份凭证只差启停态时,停用优先,且不受 updatedAt 新旧影响。
+    // 立因(2026-12-28 实测):生产把已判死的豆包号停用后,本地旧行仍 enabled=true 且
+    // 被本地请求刷新了 updatedAt ⇒ 每轮把生产重新启用、下一轮再拉回,72/71 来回翻烧饼。
+    // 只有「凭证变化」(新票/新 refreshToken)才允许按 updatedAt 竞争复活。
+    if (
+      credentialOnlyFingerprint(l) === credentialOnlyFingerprint(p) &&
+      l.enabled !== p.enabled
+    ) {
+      if (!l.enabled) {
+        toPush.push({ account: l, key, reason: 'disabled-wins-local' })
+      } else {
+        toPull.push({ account: p, key, reason: 'disabled-wins-prod' })
+      }
+      continue
+    }
+
     const tl = parseTime(l.updatedAt)
     const tp = parseTime(p.updatedAt)
     if (tl > tp) {
@@ -411,6 +434,14 @@ export function groupForImport(items, targetMaps = null) {
     const coreExpiry = src?.__sync?.core?.tokenExpiresAt
     if (native.expiresAt === undefined && typeof coreExpiry === 'string' && coreExpiry) {
       native.expiresAt = coreExpiry
+    }
+    const coreRefreshExpiry = src?.__sync?.core?.refreshExpiresAt
+    if (
+      native.refreshTokenExpiresAt === undefined &&
+      typeof coreRefreshExpiry === 'string' &&
+      coreRefreshExpiry
+    ) {
+      native.refreshTokenExpiresAt = coreRefreshExpiry
     }
     // 停用态只存在于 __sync.enabled,原生载荷本身不带该字段;剥掉 __sync 后若不回填,
     // 导入器会按缺省 true 重新启用 —— 生产停用的死号每轮同步都被拉回本地并来回翻烧饼。

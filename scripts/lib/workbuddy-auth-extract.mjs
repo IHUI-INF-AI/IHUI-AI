@@ -5,8 +5,9 @@
 /**
  * 从本机正在运行的 WorkBuddy 桌面版提取当前登录账号,转成账号池标准导入 JSON。
  *
- * 落点(2026-10-23 实测):
- * - 登录会话:%LOCALAPPDATA%\CodeBuddyExtension\Data\Public\auth\workbuddy-desktop[-ai].info
+ * 落点(2026-10-23 实测,2026-12-28 5.13.2 迁移修正):
+ * - 新版登录会话:国内版 ~/.workbuddy/auth/workbuddy-desktop.info、国际版 ~/.workbuddy-ai/auth/workbuddy-desktop-ai.info
+ * - 旧版落点:%LOCALAPPDATA%\CodeBuddyExtension\Data\Public\auth\workbuddy-desktop[-ai].info(保留兜底读取)
  * - 令牌字段是 $wbEncrypted 信封,密钥只存在于 WorkBuddy 主进程(原生 workbuddyStorage)。
  *   因此必须:给运行中的主进程开 Node Inspector → 取 loggerGet() → 归一化密钥 → 字段解密。
  *
@@ -24,7 +25,8 @@ import { execFileSync } from 'node:child_process'
 
 const INSPECTOR_PORT = 9229
 const INSPECTOR_BASE = `http://127.0.0.1:${INSPECTOR_PORT}`
-export const AUTH_DIR = path.join(
+/** 旧版统一落点(5.12 及以前):仅作兜底读取,不再作为首选 */
+export const LEGACY_AUTH_DIR = path.join(
   os.homedir(),
   'AppData',
   'Local',
@@ -33,6 +35,13 @@ export const AUTH_DIR = path.join(
   'Public',
   'auth',
 )
+/** 5.13.2 起按版本分目录:国内 ~/.workbuddy/auth,国际 ~/.workbuddy-ai/auth */
+export const AUTH_DIR_BY_EDITION = Object.freeze({
+  workbuddy: path.join(os.homedir(), '.workbuddy', 'auth'),
+  'workbuddy-ai': path.join(os.homedir(), '.workbuddy-ai', 'auth'),
+})
+/** 兼容旧引用:国内版目录即默认 AUTH_DIR */
+export const AUTH_DIR = AUTH_DIR_BY_EDITION.workbuddy
 export const AUTH_FILE_BY_EDITION = {
   workbuddy: 'workbuddy-desktop.info',
   'workbuddy-ai': 'workbuddy-desktop-ai.info',
@@ -113,10 +122,12 @@ const WB_EDITION_OPTIONS = Object.keys(AUTH_FILE_BY_EDITION)
 // (子进程 --user-data-dir=~/.workbuddy-ai/app,crashpad 注解 uid=51872886-… 坐实)。
 // 此前 CIM 只认 'WorkBuddy.exe' ⇒ AI 版明明在跑也判「未发现主进程」,池挂不上它的票
 // —— 能力断裂:版本表/快照文件名早已登记,进程发现没跟上。探测面由本表派生(§0.6)。
-const WB_EXE_BY_EDITION = Object.freeze({
-  workbuddy: 'WorkBuddy.exe',
+export const WB_EXE_BY_EDITION = Object.freeze({
+  workbuddy: 'WorkBuddy-app.exe',
   'workbuddy-ai': 'WorkBuddyAI.exe',
 })
+/** 5.12 及以前国内版主进程名 WorkBuddy.exe:保留旧名以兼容旧安装 */
+export const WB_LEGACY_EXE_NAMES = Object.freeze(['WorkBuddy.exe'])
 
 export function listWorkbuddyMainProcesses(execFileImpl = execFileSync) {
   if (process.platform !== 'win32')
@@ -124,7 +135,7 @@ export function listWorkbuddyMainProcesses(execFileImpl = execFileSync) {
   // 进程名清单由 WB_EXE_BY_EDITION 派生(§0.6):新增版本档,探测面自动跟上
   // WQL 字符串用双引号(WQL 认单引号也认双引号,但双引号进 PowerShell 单引号串零转义,
   // 逐字符传到 CIM 层 —— 2026-11-11 实测:反斜杠转义双引号形态在 execFile argv 通道被吃掉)
-  const nameFilter = Object.values(WB_EXE_BY_EDITION)
+  const nameFilter = [...Object.values(WB_EXE_BY_EDITION), ...WB_LEGACY_EXE_NAMES]
     .map((n) => `Name="${n}"`)
     .join(' OR ')
   const script =
@@ -169,7 +180,7 @@ export function resolveEdition(userDataDir) {
  * 提取端与「一键切号」写回端必须同一条拼接:版本表若加档,两侧一起跟上,不许再抄第二份。
  * 未知版本 ⇒ 点名抛错,绝不把 undefined 拼进路径继续往下跑。
  */
-function workbuddyAuthFilePath(edition) {
+function editionAuthFileName(edition) {
   const fileName = Object.prototype.hasOwnProperty.call(AUTH_FILE_BY_EDITION, edition)
     ? AUTH_FILE_BY_EDITION[edition]
     : null
@@ -179,7 +190,22 @@ function workbuddyAuthFilePath(edition) {
       'edition-undetermined',
     )
   }
-  return path.join(AUTH_DIR, fileName)
+  return fileName
+}
+
+/** 新版规范落点(纯拼接,不探盘;单测以它为准) */
+export function workbuddyAuthFilePath(edition) {
+  return path.join(AUTH_DIR_BY_EDITION[edition], editionAuthFileName(edition))
+}
+
+/** 实读落点:新版存在用新版;不存在而旧版存在时兜底旧版;都不存在返回新版规范路径供报错 */
+export function resolveWorkbuddyAuthFilePath(edition) {
+  const fileName = editionAuthFileName(edition)
+  const candidates = [
+    path.join(AUTH_DIR_BY_EDITION[edition], fileName),
+    path.join(LEGACY_AUTH_DIR, fileName),
+  ]
+  return candidates.find((p) => fs.existsSync(p)) ?? candidates[0]
 }
 
 export function normalizeAtRestKey(atRestSecretKey) {
@@ -272,7 +298,7 @@ export const WB_CREDENTIAL_PATHS = Object.freeze(['auth.accessToken', 'auth.refr
  * 收集原始树里 $wbEncrypted===1 节点的路径(2026-10-28 立,本机实测密封面稳定)。
  * 路径格式:点分 + 数组下标方括号,如 `auth.accessToken`、`accounts[0].nickname`。
  */
-function collectSealedPaths(node, prefix = '', out = []) {
+export function collectSealedPaths(node, prefix = '', out = []) {
   if (!node || typeof node !== 'object') return out
   if (node.$wbEncrypted === 1) {
     if (prefix) out.push(prefix)
@@ -336,7 +362,7 @@ function parseSealedPath(jsonPath) {
 }
 
 /** 按段取值:任一层不存在或类型对不上 ⇒ undefined(读侧要能判"这格没有",不抛)。 */
-function getPathByJsonPath(node, jsonPath) {
+export function getPathByJsonPath(node, jsonPath) {
   const segments = parseSealedPath(jsonPath)
   let cursor = node
   for (const seg of segments) {
@@ -352,7 +378,7 @@ function getPathByJsonPath(node, jsonPath) {
  * 按段写值,返回根节点。中间层缺失时创建(数字段 ⇒ 数组,否则 ⇒ 对象);
  * 黑名单段在解析阶段就抛出 ⇒ 根节点一个键都不会被改动(越权用例断言的是副作用没发生)。
  */
-function setPathByJsonPath(node, jsonPath, value) {
+export function setPathByJsonPath(node, jsonPath, value) {
   const segments = parseSealedPath(jsonPath)
   if (node === null || typeof node !== 'object' || Array.isArray(node)) {
     throw new ExtractError(
@@ -640,7 +666,7 @@ export async function extractWorkbuddyAccount({
       'edition-mismatch',
     )
   }
-  const authFile = workbuddyAuthFilePath(edition)
+  const authFile = resolveWorkbuddyAuthFilePath(edition)
   if (!fs.existsSync(authFile)) {
     throw new ExtractError(`未找到登录会话文件: ${authFile}`, 'auth-file-missing')
   }
@@ -681,6 +707,8 @@ export async function extractWorkbuddyAccount({
 
   // 统一名与载荷名同源:同一出口算一次,载荷与 meta 不许各算一份(§0.6)
   const { phone, name } = workbuddyUnifiedName({ account, claims })
+  const epochMsToIso = (v) =>
+    typeof v === 'number' && Number.isFinite(v) && v > 0 ? new Date(v).toISOString() : null
   return {
     providerCode: 'workbuddy',
     accounts: [buildWorkbuddyImportAccount({ account, claims, auth, token, refreshToken, edition })],
@@ -692,6 +720,8 @@ export async function extractWorkbuddyAccount({
       phone: phone || null,
       authFile,
       tokenExpiresAt: expiresAt ? expiresAt.toISOString() : null,
+      refreshExpiresAt: epochMsToIso(auth.refreshExpiresAt),
+      lastRefreshAt: epochMsToIso(auth.lastRefreshTime),
       tokenFingerprint: fingerprintOf(token),
       accessTokenLength: token.length,
       refreshTokenLength: refreshToken.length,
@@ -715,6 +745,10 @@ export const __test__ = {
   normalizeAtRestKey,
   resolveEdition,
   workbuddyAuthFilePath,
+  resolveWorkbuddyAuthFilePath,
+  AUTH_DIR_BY_EDITION,
+  LEGACY_AUTH_DIR,
+  WB_LEGACY_EXE_NAMES,
   assertRealmMatchesEdition,
   decodeJwtClaims,
   fingerprintOf,

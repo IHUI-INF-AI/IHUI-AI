@@ -21,7 +21,7 @@ import { runProcess } from './relay-account-pool.mjs'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const LOG_FILE = path.join(ROOT, '.tmp', 'client-session-sync.log')
 
-/** 与 worker 的 7 条 session-sync 腿同序同源(工作台已退役的 workbuddy 不在其中)。 */
+/** 与 worker 的 session-sync 腿同源(7 条) + WorkBuddy 用户态回灌腿(8 条;服务身份读不到用户 auth,必须在登录用户态跑)。 */
 const LEGS = [
   { name: 'trae', script: 'sync-trae-client-session.mjs', args: [] },
   { name: 'qoder', script: 'sync-qoder-client-session.mjs', args: [] },
@@ -29,6 +29,8 @@ const LEGS = [
   { name: 'loomy', script: 'sync-loomy-client-session.mjs', args: [] },
   { name: 'zcode', script: 'sync-zcode-client-session.mjs', args: [] },
   { name: 'raccoon', script: 'sync-raccoon-client-session.mjs', args: [] },
+  // WorkBuddy 5.13.2 登录态迁到 ~/.workbuddy/auth,客户端与号池共用轮换 RT,必须随客户端刷新回灌
+  { name: 'workbuddy', script: 'sync-workbuddy-client-session.mjs', args: [] },
   // 豆包桌面按多 Profile 并存,Default 常为空壳;必须全 Profile 扫描才能取到活会话
   { name: 'doubao', script: 'sync-doubao-client-session.mjs', args: ['--all-profiles'] },
 ]
