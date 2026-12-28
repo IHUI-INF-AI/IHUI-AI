@@ -199,18 +199,18 @@ const styles = StyleSheet.create({
   topSpacer: { width: rnSpacing['4xl'] },
   cancelWhite: {
     ...rnType.strong,
-    color: tokens.surfaceLight,
+    color: tokens.surface.light,
     fontWeight: FONT_WEIGHTS.semibold,
   },
   titleWhite: {
     ...rnType.titleLg,
-    color: tokens.surfaceLight,
+    color: tokens.surface.light,
     fontWeight: FONT_WEIGHTS.bold,
     textAlign: 'center',
   },
   hintWhite: {
     ...rnType.bodySm,
-    color: tokens.surfaceLight,
+    color: tokens.surface.light,
     textAlign: 'center',
     paddingHorizontal: rnSpacing['2xl'],
     textShadowColor: rnCssLight.black75,
@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
     height: rnSpacing['2xs'] * 120,
     borderRadius: rnRadiusFor.hero,
     borderWidth: STROKE_WIDTH.emphasis,
-    borderColor: rnCssLight.white90,
+    borderColor: tokens.surface.light, // stroke-exempt: 相机取景框装饰白线(固定白线,非主题语义描边)
   },
   cta: { minWidth: rnSpacing['2xs'] * 95 },
 })
