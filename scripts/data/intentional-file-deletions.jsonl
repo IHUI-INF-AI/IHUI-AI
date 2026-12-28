@@ -18302,3 +18302,6 @@
 {"path":"apps/miniapp-taro/src/components/IntelligentAssistant.css","reason":"智汇值助手卡已收敛为共享唯一实现，旧小程序样式文件不再使用"}
 {"reason":"小程序分类选择已收口到共享 CategoryMenu，旧 CategoryBar 组件与样式已物理删除，不再恢复","path":"apps/miniapp-taro/src/components/CategoryBar.css"}
 {"reason":"小程序分类选择已收口到共享 CategoryMenu，旧 CategoryBar 组件与样式已物理删除，不再恢复","path":"apps/miniapp-taro/src/components/CategoryBar.tsx"}
+{"path":"apps/web/public/install-macos.sh","reason":"2026-12-29 李总否定终端命令主推，官网恢复双击 DMG 安装引导，终端安装脚本物理删除不再恢复"}
+{"path":"apps/web/src/components/download/InstallCommandBlock.tsx","reason":"2026-12-29 撤下终端命令安装卡片，安装引导恢复双击 DMG 图文，旧命令复制组件物理删除不再恢复"}
+{"path":"apps/web/src/tests/download-macos-install.test.ts","reason":"2026-12-29 终端一键安装方案已撤回，对应脚本回归测试物理删除，恢复双击 DMG 引导测试" }
