@@ -10,6 +10,8 @@ import {
   ArrowDown,
   ArrowUp,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Copy,
   Download,
   Minus,
@@ -1657,7 +1659,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                 disabled={gridPage <= 1}
                 onClick={() => setPage(Math.max(1, gridPage - 1))}
               >
-                ‹
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               </Button>
               <span
                 className="min-w-14 text-center text-label text-muted-foreground"
@@ -1674,7 +1676,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                 disabled={gridPage >= gridPageCount}
                 onClick={() => setPage(Math.min(gridPageCount, gridPage + 1))}
               >
-                ›
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </Button>
             </span>
           ) : null}
@@ -3541,7 +3543,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                     aria-label={t('bitableCalendarPrev')}
                     onClick={() => setCalendarMonth(shiftCalendarMonthKey(calendarMonthKey, -1))}
                   >
-                    ‹
+                    <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                   </Button>
                   <Button
                     type="button"
@@ -3560,7 +3562,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                     aria-label={t('bitableCalendarNext')}
                     onClick={() => setCalendarMonth(shiftCalendarMonthKey(calendarMonthKey, 1))}
                   >
-                    ›
+                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
                   </Button>
                   <span className="ml-1 text-body font-medium" data-testid="bitable-calendar-month">
                     {formatCalendarMonthLabel(calendarMonthKey)}
