@@ -275,7 +275,7 @@ function u64be(b: Uint8Array, o: number): number {
   return Number(new DataView(b.buffer, b.byteOffset + o, 8).getBigUint64(0, false))
 }
 
-function parseJxl(bytes: Uint8Array): InspectResult {
+async function parseJxl(bytes: Uint8Array): Promise<InspectResult> {
   if (
     !hasBytes(bytes, 0, [0x00, 0x00, 0x00, 0x0c, 0x4a, 0x58, 0x4c, 0x20, 0x0d, 0x0a, 0x87, 0x0a]) &&
     !hasBytes(bytes, 0, [0xff, 0x0a])
@@ -304,12 +304,33 @@ function parseJxl(bytes: Uint8Array): InspectResult {
       pos += len
     }
   }
+  let image: InspectImage | undefined
+  let pixelSummary = '仅元数据（当前环境不支持浏览器画布解码）'
+  try {
+    const { decodeJxlPreview } = await import('./jxl-preview')
+    const decoded = await decodeJxlPreview(bytes)
+    if (decoded) {
+      image = {
+        width: decoded.width,
+        height: decoded.height,
+        pixels: decoded.pixels,
+        note: decoded.note,
+      }
+      pixelSummary = '已解码（libjxl WASM 逐块解码，转 8 位显示）'
+    }
+  } catch (err) {
+    pixelSummary = err instanceof Error ? `解码失败：${err.message}` : '解码失败'
+  }
+  fields.push({ label: '像素预览', value: pixelSummary })
   return {
     kind: 'jxl',
     title: 'JPEG XL 图像',
-    subtitle: '已识别 JPEG XL 容器/码流；像素解码由支持 JPEG XL 的浏览器内核决定',
+    subtitle: image
+      ? '已识别 JPEG XL 容器/码流，并完成 libjxl WASM 像素解码显示'
+      : '已识别 JPEG XL 容器/码流；当前未生成像素预览时保留结构信息卡',
     fields,
     sections: [],
+    ...(image ? { image } : {}),
   }
 }
 

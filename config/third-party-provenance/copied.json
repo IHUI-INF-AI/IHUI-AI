@@ -260,6 +260,45 @@
       "modificationNote": "均为 pdfjs-dist wasm/ 目录的原样副本,无本仓编辑痕迹;构建前由 sync-pdfjs-worker.mjs 从当前安装版本整体同步。",
       "attributionBoundary": "本条目只覆盖 apps/web/public/pdfjs/wasm/ 目录内列出的 13 个跟踪文件;同目录上级的 pdf.worker.min.mjs 由 pdfjs-worker-6.x 条目承载。",
       "obligations": "随 wasm 目录同步的 LICENSE_OPENJPEG、LICENSE_JBIG2、LICENSE_QCMS 等上游许可文件必须与二进制一同保留并随站点分发;升级 pdfjs-dist 时由 sync-pdfjs-worker.mjs 同笔刷新并复核文件清单。"
+    },
+    {
+      "id": "jsquash-jxl-1.3.0",
+      "kind": "copied",
+      "name": "JPEG XL 解码器(@jsquash/jxl 解码侧 libjxl WASM 与胶水脚本)",
+      "purpose": "apps/web 的 JPEG XL(JXL)像素预览:jxl-preview.ts 动态加载 jxl-codec/decode.js,浏览器从 /jxl/jxl_dec.wasm 加载 WASM 把 JXL 裸码流或 ISOBMFF 容器解码为 RGBA 像素(引用方:apps/web/src/lib/jxl-preview.ts、apps/web/src/lib/format-inspect.ts)。",
+      "upstream": {
+        "project": "jsquash",
+        "repository": "https://github.com/jamsinclair/jSquash",
+        "acquisition": "取自 npm 包 @jsquash/jxl@1.3.0 的 decode.js、utils.js、codec/dec/jxl_dec.js、codec/dec/jxl_dec.wasm 与 LICENSE;wasm 与 LICENSE 另复制一份到 apps/web/public/jxl/ 供浏览器静态加载;decode.d.ts 为本仓补充的类型声明,不属上游。",
+        "version": "1.3.0",
+        "gitRevision": null,
+        "gitRevisionNote": "取自 npm 发布包 @jsquash/jxl@1.3.0,包内不携带上游 commit;本条以 npm 包版本为来源锚点。"
+      },
+      "license": {
+        "spdx": "Apache-2.0",
+        "texts": [
+          {
+            "form": "inRepo",
+            "inRepo": "apps/web/src/lib/jxl-codec/LICENSE",
+            "sha256": "8c3690b09c168f196446cf5904332023bbc15eb92b6a7cee470ac829e6a65d20",
+            "byteLength": 11343,
+            "note": "上游包随附 Apache-2.0 许可原文;apps/web/public/jxl/LICENSE 为同文副本。"
+          }
+        ]
+      },
+      "roots": [
+        "apps/web/src/lib/jxl-codec/decode.js",
+        "apps/web/src/lib/jxl-codec/utils.js",
+        "apps/web/src/lib/jxl-codec/codec/dec/jxl_dec.js",
+        "apps/web/src/lib/jxl-codec/codec/dec/jxl_dec.wasm",
+        "apps/web/src/lib/jxl-codec/LICENSE",
+        "apps/web/public/jxl/jxl_dec.wasm",
+        "apps/web/public/jxl/LICENSE"
+      ],
+      "modification": "unmodified-copy",
+      "modificationNote": "上游文件原样复制,未改代码;仅本仓补充 decode.d.ts 类型声明。",
+      "attributionBoundary": "本条只覆盖 roots 列出的 7 个上游文件;同目录的 decode.d.ts、jxl-preview.ts 为本仓自研,不属上游。",
+      "obligations": "Apache-2.0:随二进制与脚本保留 LICENSE 原文;升级 @jsquash/jxl 时同笔更新 version、roots 与许可 sha256+byteLength。"
     }
   ]
 }
