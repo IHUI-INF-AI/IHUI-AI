@@ -222,6 +222,14 @@ _ARTIFACT_RETRYABLE_ERROR_CODES = frozenset({
     "DELIVERY_CHECKLIST_MISSING",
     "DELIVERY_STRUCTURE_INVALID",
 })
+# 用户明确「直接生成交付物、不要先问我」且没有「先查询/先查看/先列」等取数要求时，
+# 所有素材已在原话里，首轮直接只给 create_artifact（并 required）——防止弱模型先去
+# 调 master_memory 等无关只读工具、吐出「$1」占位符或把交付物丢掉。
+_ARTIFACT_DIRECT_ONLY_RE = re.compile(r"(?:直接生成交付物|直接创建交付物|不要先问我|不要问我)")
+_ARTIFACT_NEEDS_SOURCE_QUERY_RE = re.compile(
+    r"先(?:实际)?(?:调用|查询|查|查看|看|列|列举|搜|搜索|获取|统计)"
+    r"|基于(?:真实)?(?:回执|结果)|根据[^。；\n]{0,12}(?:回执|结果)"
+)
 # 用户只要求删除前预检（precheck_delete）时，模型常在清单类只读工具里多轮打转，
 # 预算耗尽还没调到真正的预检动作；第一轮回执后直接把它收口到 precheck_delete。
 _PRECHECK_DELETE_RE = re.compile(
@@ -3233,6 +3241,28 @@ class ConversationService:
                 and "create_artifact" in visible_tool_names
                 and bool(_ARTIFACT_DELIVERY_RE.search(user_input or ""))
             )
+            if (
+                artifact_delivery
+                and _ARTIFACT_DIRECT_ONLY_RE.search(user_input or "")
+                and not _ARTIFACT_NEEDS_SOURCE_QUERY_RE.search(user_input or "")
+            ):
+                create_tool = next(
+                    (
+                        tool
+                        for tool in tools
+                        if str(
+                            (tool.get("function") or {}).get("name")
+                            or tool.get("name")
+                            or ""
+                        ).strip()
+                        == "create_artifact"
+                    ),
+                    None,
+                )
+                if create_tool is not None:
+                    tools = [create_tool]
+                    visible_tool_names = {"create_artifact"}
+                    forced_tool_choice = "required"
             artifact_kind_hint = _artifact_kind_hint(user_input or "")
             artifact_steered = False
             artifact_text_retry = 0

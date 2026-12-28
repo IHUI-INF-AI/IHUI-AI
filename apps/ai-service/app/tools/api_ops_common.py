@@ -49,11 +49,12 @@ async def api_request(
     params: dict[str, Any] | None = None,
     body: Any = None,
     timeout: float = 30.0,
+    scope: str = "api-tools",
 ) -> dict[str, Any]:
     """发请求并剥 `{code,message,data}` 壳。同 hr_tools._hr_request 的契约。"""
     import httpx
 
-    headers = internal_service_headers(str(user_id), "api-tools")
+    headers = internal_service_headers(str(user_id), scope)
     if not headers:
         return fail(tool, "INTERNAL_AUTH_UNAVAILABLE", "内部服务凭证不可用或用户身份缺失")
     url = f"{api_base_url()}{path}"

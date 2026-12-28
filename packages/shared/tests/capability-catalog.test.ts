@@ -44,7 +44,7 @@ describe('能力目录 v0', () => {
       }
     }
     expect(AGENT_READY_CAPABILITIES.length).toBeGreaterThan(0)
-    expect(AGENT_READY_CAPABILITIES.length).toBeLessThan(CAPABILITY_CATALOG.length)
+    expect(AGENT_READY_CAPABILITIES.length).toBe(CAPABILITY_CATALOG.length)
   })
 
   it('owner 路径都能在仓库里找到真实文件', () => {

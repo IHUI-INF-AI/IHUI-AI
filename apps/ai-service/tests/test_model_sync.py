@@ -1362,6 +1362,51 @@ class TestRateLimitIsNotProviderFault:
         assert not _is_expected_skip_error("HTTPStatusError: 500 Internal Server Error")
 
 
+class TestBadRequestIsNotProviderFault:
+    """400 请求被拒/地区限制不得把 provider 标成 unhealthy(G-84)。
+
+    2026-12-29:本机出口访问 Gemini 返回 400 FAILED_PRECONDITION
+    "User location is not supported for the API use.";旧逻辑按 UNKNOWN 累计 3 轮
+    后把 gemini 永久标成 unhealthy,导致 LlmProviderUnhealthy 持续告警。
+    400 属于地区/请求配置限制,不是网络/5xx 基础设施故障,应按预期态跳过。
+    """
+
+    def test_400_region_restriction_skipped_not_unhealthy(self) -> None:
+        from unittest.mock import patch
+
+        import httpx
+
+        service = ModelSyncService()
+        sem = asyncio.Semaphore(2)
+        request = httpx.Request("GET", "https://example.invalid/v1beta/openai/models")
+        response = httpx.Response(
+            400,
+            request=request,
+            json={"error": {"code": 400, "message": "User location is not supported for the API use.", "status": "FAILED_PRECONDITION"}},
+        )
+        bad_request = httpx.HTTPStatusError("400 Bad Request", request=request, response=response)
+
+        async def run() -> Any:
+            with patch.object(service, "_fetch_upstream_models", new=_AsyncRaise(bad_request)):
+                return await service._sync_single_provider(
+                    sem, "gemini", "https://example.invalid/v1beta/openai", "key-test"
+                )
+
+        result = asyncio.run(run())
+        assert result.skipped is True, "400 地区限制应走预期态跳过"
+        health = service.get_health()
+        assert health["failure_counters"].get("gemini", 0) == 0, "400 不得计入厂商失败"
+        assert "gemini" not in health["permanently_disabled"], "400 不得永久禁用"
+
+    def test_legacy_400_log_is_not_restored_as_failure(self) -> None:
+        from app.services.model_sync import _is_expected_skip_error
+
+        assert _is_expected_skip_error(
+            "HTTPStatusError: Client error '400 Bad Request' for url 'https://generativelanguage.googleapis.com/v1beta/openai/models'"
+        )
+        assert _is_expected_skip_error("User location is not supported for the API use.")
+
+
 class _AsyncRaise:
     """可调用对象:await 时抛出给定异常(替代 AsyncMock 的轻量桩)。"""
 

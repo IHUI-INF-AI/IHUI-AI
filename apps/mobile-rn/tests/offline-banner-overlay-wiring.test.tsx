@@ -14,7 +14,7 @@
 // 的已验证口径;唯一新增是 @ihui/rn-app 的最小替身 —— 本用例的被测对象是网络浮层,
 // 不是玻璃页头,不能让并行重构中的共享包把这条判据拖红(被测边界要写清楚)。
 import { describe, expect, it, vi } from 'vitest'
-import { render } from '@testing-library/react'
+import { render, waitFor } from '@testing-library/react'
 
 // App.tsx 模块求值期读 __DEV__(jsdom 无此全局,不定义即 ReferenceError),按先例置 true。
 ;(globalThis as Record<string, unknown>).__DEV__ = true
@@ -129,9 +129,10 @@ import App from '../App'
 import { FLOAT_BOX_TOP_OFFSET } from '../src/components/FloatBox'
 
 describe('网络提示浮层装车接线', () => {
-  it('slow 档真的上屏,载体是 absolute 覆盖层且顶距与 FloatBox 同档(不参与布局流)', () => {
+  it('slow 档真的上屏,载体是 absolute 覆盖层且顶距与 FloatBox 同档(不参与布局流)', async () => {
     const { container } = render(<App />)
-    expect(container.textContent).toContain('KEY:network.slow')
+    // 隐私门现在异步读 AsyncStorage;默认夹具已预置“已同意”,等 Providers 挂载后断言。
+    await waitFor(() => expect(container.textContent).toContain('KEY:network.slow'))
     const leaf = [...container.querySelectorAll<HTMLElement>('*')].find(
       (n) => n.children.length === 0 && n.textContent === 'KEY:network.slow',
     )

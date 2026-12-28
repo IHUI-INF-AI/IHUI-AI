@@ -8,11 +8,16 @@
  * 语音朗读(P3 #46 阶段2,2026-09-17 立;2026-10-24 接逐段流 + 可打断)。
  *
  * VoiceStreamSpeaker:挂 AI 面板根部,订阅 chat store;开关开启时,流式结束
- * (done 边沿)把最终 assistant 回复交给 /api/voice/tts/stream(edge-tts,零 key)
- * 逐段合成、逐段播放。首帧 policy 里带「段间静默内可打断」的判据,客户端据此
- * 用 100ms 能量帧 VAD 在段尾静默余量里判起音,命中即 abort 传输层并停播后续段
+ * (done 边沿)把最终 assistant 回复交给 /api/voice/tts/stream(本地 piper 优先,
+ * edge-tts 对冲兜底)逐段合成、逐段播放。首帧 policy 里带「段间静默内可打断」的判据,
+ * 客户端据此用 100ms 能量帧 VAD 在段尾静默余量里判起音,命中即 abort 传输层并停播后续段
  * (判据端口见文件下方 decideBargeIn;数字全部来自 policy,不在此另存一份)。
  * 开关关闭 / 无 policy 帧时保持旧行为:整段逐段播完,不做打断。
+ *
+ * 2026-12-29 朗读卡顿修复:此前每段都新建 <audio> 等上一段 ended 后才起下一段,
+ * 段间必然有加载/解码/play() 启动空档。现在优先用 WebAudio 时间轴把解码好的段
+ * 首尾相接地排到 AudioContext 时钟上(段间零空档),VAD 按时间轴定位当前段;
+ * 无 AudioContext/被自动播放策略挂起/首段解码失败时自动退回 HTMLAudio 串行路径。
  *
  * VoicePlaybackToggle:输入工具栏的开关按钮,写 localStorage
  * ihui_voice_playback(默认 off)并广播自定义事件,Speaker 监听同步。
@@ -280,6 +285,42 @@ function base64ToBytes(value: string): ArrayBuffer {
   return bytes.buffer as ArrayBuffer
 }
 
+/** decodeAudioData 兼容旧 WebKit 的回调签名与标准的 Promise 签名。 */
+function decodeAudioBuffer(ctx: AudioContext, data: ArrayBuffer): Promise<AudioBuffer> {
+  return new Promise((resolve, reject) => {
+    let settled = false
+    const ok = (buffer: AudioBuffer): void => {
+      if (settled) return
+      settled = true
+      resolve(buffer)
+    }
+    const fail = (err?: unknown): void => {
+      if (settled) return
+      settled = true
+      reject(err instanceof Error ? err : new Error('decodeAudioData failed'))
+    }
+    try {
+      const ret = (
+        ctx.decodeAudioData as unknown as (
+          audioData: ArrayBuffer,
+          successCallback: (buffer: AudioBuffer) => void,
+          errorCallback: (error: unknown) => void,
+        ) => Promise<AudioBuffer> | void
+      )(data, ok, fail)
+      if (ret && typeof ret.then === 'function') {
+        void ret.then(ok, fail)
+      }
+    } catch (err) {
+      fail(err)
+    }
+  })
+}
+
+interface ScheduledSegment {
+  startTime: number
+  endTime: number
+}
+
 /** 朗读开关按钮(输入工具栏) */
 
 /** 连续对话开关按钮(输入工具栏) */
@@ -304,6 +345,12 @@ export function VoiceStreamSpeaker() {
   })
   const wasStreamingRef = React.useRef(false)
   const audioRef = React.useRef<HTMLAudioElement | null>(null)
+  /** WebAudio 时间轴播报上下文(不可用/被策略挂起时为空,自动退回 HTMLAudio)。 */
+  const audioCtxRef = React.useRef<AudioContext | null>(null)
+  const audioSourcesRef = React.useRef<Set<AudioBufferSourceNode>>(new Set())
+  const scheduledSegmentsRef = React.useRef<ScheduledSegment[]>([])
+  /** 当前 HTMLAudio 的收尾函数;停播时主动 resolve ended,避免旧异步链悬空。 */
+  const stopCurrentAudioRef = React.useRef<(() => void) | null>(null)
   /**
    * 与 audioRef 同生命周期的 object URL 句柄。
    *
@@ -318,7 +365,7 @@ export function VoiceStreamSpeaker() {
   const abortRef = React.useRef<AbortController | null>(null)
   /** 当前会话的能量帧 VAD 停止函数(policy 到达才武装) */
   const stopVadRef = React.useRef<(() => void) | null>(null)
-  /** 当前正在播的段及其进度(判打断的唯一可观测事实) */
+  /** 当前正在播的段及其进度(判打断的唯一可观测事实,HTMLAudio 路径用) */
   const playbackRef = React.useRef<BargeInPlayback | null>(null)
 
   const releaseObjectUrl = React.useCallback((): void => {
@@ -328,6 +375,22 @@ export function VoiceStreamSpeaker() {
     }
   }, [])
 
+  const closeWebAudio = React.useCallback((): void => {
+    for (const src of audioSourcesRef.current) {
+      try {
+        src.onended = null
+        src.stop()
+      } catch {
+        /* 已自然结束的源再次 stop 会抛 InvalidStateError,忽略 */
+      }
+    }
+    audioSourcesRef.current.clear()
+    scheduledSegmentsRef.current = []
+    const ctx = audioCtxRef.current
+    audioCtxRef.current = null
+    if (ctx) void ctx.close().catch(() => {})
+  }, [])
+
   // 卸载/关闭开关/命中打断时停止播放
   const stopPlayback = React.useCallback((): void => {
     abortRef.current?.abort()
@@ -335,13 +398,16 @@ export function VoiceStreamSpeaker() {
     stopVadRef.current?.()
     stopVadRef.current = null
     playbackRef.current = null
+    stopCurrentAudioRef.current?.()
+    stopCurrentAudioRef.current = null
     if (audioRef.current) {
       audioRef.current.pause()
       audioRef.current = null
     }
     // 停播即释放:提前 return、关掉开关、组件卸载三条路都收敛到这里
+    closeWebAudio()
     releaseObjectUrl()
-  }, [releaseObjectUrl])
+  }, [closeWebAudio, releaseObjectUrl])
 
   React.useEffect(() => {
     if (!readEnabled()) {
@@ -371,64 +437,185 @@ export function VoiceStreamSpeaker() {
     abortRef.current = controller
     const isLive = (): boolean => !controller.signal.aborted
 
-    // 段内播放:串行队列保证"上一段播完才起下一段",段间静默就是可打断窗口。
+    // ---- HTMLAudio 串行兜底:无 AudioContext / 自动播放被挂起 / 首段解码失败时 ----
     // handedOff 标记"句柄已交给 <audio>,释放权归 ended / error / stopPlayback";
     // 未交接成功前(含 new Audio 抛错)由下面的 finally 就地释放。
-    const playSegment = async (evt: SegmentEvent): Promise<void> => {
-      if (!isLive()) return
-      const blob = new Blob([base64ToBytes(evt.audioBase64)], {
-        type: evt.contentType || 'audio/mpeg',
-      })
-      const objectUrl = URL.createObjectURL(blob)
-      let handedOff = false
-      try {
-        if (!isLive()) return
-        const audio = new Audio(objectUrl)
-        handedOff = true
-        objectUrlRef.current = objectUrl
-        audioRef.current = audio
-        let playback: BargeInPlayback | null = null
-        let resolveEnded: () => void = () => {}
-        const ended = new Promise<void>((resolve) => {
-          resolveEnded = resolve
+    let legacyChain: Promise<void> = Promise.resolve()
+    const enqueueLegacySegment = (evt: SegmentEvent): void => {
+      legacyChain = legacyChain
+        .then(async () => {
+          if (!isLive()) return
+          const blob = new Blob([base64ToBytes(evt.audioBase64)], {
+            type: evt.contentType || 'audio/mpeg',
+          })
+          const objectUrl = URL.createObjectURL(blob)
+          let handedOff = false
+          try {
+            if (!isLive()) return
+            const audio = new Audio(objectUrl)
+            handedOff = true
+            objectUrlRef.current = objectUrl
+            audioRef.current = audio
+            let playback: BargeInPlayback | null = null
+            let resolveEnded: () => void = () => {}
+            const ended = new Promise<void>((resolve) => {
+              resolveEnded = resolve
+            })
+            const onEnd = (): void => {
+              // 段一结束立刻撤掉判据观测点:下一段还没开始,不能在边界上误判打断
+              if (playback && playbackRef.current === playback) playbackRef.current = null
+              if (stopCurrentAudioRef.current === onEnd) stopCurrentAudioRef.current = null
+              if (objectUrlRef.current === objectUrl) releaseObjectUrl()
+              resolveEnded()
+            }
+            stopCurrentAudioRef.current = onEnd
+            audio.addEventListener('ended', onEnd)
+            audio.addEventListener('error', onEnd)
+            const played = await audio
+              .play()
+              .then(() => true)
+              .catch(() => false)
+            if (!played || !isLive()) {
+              // 自动播放被策略拦截 / 会话已中止:释放本段句柄,后续段由 isLive 拦住
+              onEnd()
+              return
+            }
+            playback = {
+              playing: true,
+              get nowMsIntoSegment() {
+                return Math.round(audio.currentTime * 1000)
+              },
+              get segmentDurationMs() {
+                return Number.isFinite(audio.duration) ? Math.round(audio.duration * 1000) : 0
+              },
+            }
+            playbackRef.current = playback
+            await ended
+            if (playback && playbackRef.current === playback) playbackRef.current = null
+          } finally {
+            if (!handedOff) URL.revokeObjectURL(objectUrl)
+          }
         })
-        const onEnd = (): void => {
-          // 段一结束立刻撤掉判据观测点:下一段还没开始,不能在边界上误判打断
-          if (playback && playbackRef.current === playback) playbackRef.current = null
-          if (objectUrlRef.current === objectUrl) releaseObjectUrl()
-          resolveEnded()
-        }
-        audio.addEventListener('ended', onEnd)
-        audio.addEventListener('error', onEnd)
-        const played = await audio
-          .play()
-          .then(() => true)
-          .catch(() => false)
-        if (!played || !isLive()) {
-          // 自动播放被策略拦截 / 会话已中止:释放本段句柄,后续段由 isLive 拦住
-          if (objectUrlRef.current === objectUrl) releaseObjectUrl()
-          return
-        }
-        playback = {
-          playing: true,
-          get nowMsIntoSegment() {
-            return Math.round(audio.currentTime * 1000)
-          },
-          get segmentDurationMs() {
-            return Number.isFinite(audio.duration) ? Math.round(audio.duration * 1000) : 0
-          },
-        }
-        playbackRef.current = playback
-        await ended
-        if (playback && playbackRef.current === playback) playbackRef.current = null
-      } finally {
-        if (!handedOff) URL.revokeObjectURL(objectUrl)
-      }
+        .catch(() => {})
     }
 
-    let playChain: Promise<void> = Promise.resolve()
+    // ---- WebAudio 时间轴无缝排程(主路径):解码好的段首尾相接排进同一时钟 ----
+    let mode: 'undecided' | 'webaudio' | 'legacy' = 'undecided'
+    let nextStartAt = 0
+    let decodeChain: Promise<void> = Promise.resolve()
+
+    const ensureAudioContext = async (): Promise<AudioContext | null> => {
+      if (audioCtxRef.current) return audioCtxRef.current
+      const Ctx = getAudioContextCtor()
+      if (!Ctx) return null
+      let ctx: AudioContext
+      try {
+        ctx = new Ctx()
+      } catch {
+        return null
+      }
+      try {
+        if (ctx.state === 'suspended') {
+          // 自动播放策略可能让 resume 一直挂起:最多等 180ms,仍不在 running 就
+          // 退回 HTMLAudio(桌面 WebView2 已有交互时通常立即 running)。
+          await Promise.race([
+            ctx.resume().catch(() => {}),
+            new Promise<void>((resolve) => setTimeout(resolve, 180)),
+          ])
+        }
+        if (ctx.state !== 'running') {
+          void ctx.close().catch(() => {})
+          return null
+        }
+      } catch {
+        void ctx.close().catch(() => {})
+        return null
+      }
+      if (!isLive()) {
+        void ctx.close().catch(() => {})
+        return null
+      }
+      audioCtxRef.current = ctx
+      scheduledSegmentsRef.current = []
+      return ctx
+    }
+
+    const scheduleWebAudioSegment = async (
+      ctx: AudioContext,
+      evt: SegmentEvent,
+    ): Promise<void> => {
+      const bytes = base64ToBytes(evt.audioBase64)
+      let buffer: AudioBuffer
+      try {
+        buffer = await decodeAudioBuffer(ctx, bytes)
+      } catch (err) {
+        console.error('[voice-stream-speaker] audio decode failed', err)
+        if (nextStartAt === 0) {
+          // 首段就解不出来:放弃 WebAudio 并退回 HTMLAudio,保证仍有机会出声
+          if (audioCtxRef.current === ctx) {
+            audioCtxRef.current = null
+            void ctx.close().catch(() => {})
+          }
+          scheduledSegmentsRef.current = []
+          mode = 'legacy'
+          enqueueLegacySegment(evt)
+        }
+        return
+      }
+      if (!isLive() || audioCtxRef.current !== ctx) return
+      // 20ms 起播余量;之后每段接在上一段结束时刻,早于 now 才回退到 now+20ms。
+      const startAt = Math.max(ctx.currentTime + 0.02, nextStartAt)
+      const src = ctx.createBufferSource()
+      src.buffer = buffer
+      const gain = ctx.createGain()
+      // 段头 6ms 淡入:piper WAV 首样本不在零点,硬接上一段尾巴会"哒"一声。
+      gain.gain.setValueAtTime(0, startAt)
+      gain.gain.linearRampToValueAtTime(1, startAt + 0.006)
+      src.connect(gain)
+      gain.connect(ctx.destination)
+      audioSourcesRef.current.add(src)
+      src.onended = () => {
+        audioSourcesRef.current.delete(src)
+        if (audioSourcesRef.current.size === 0) closeWebAudio()
+      }
+      src.start(startAt)
+      const endAt = startAt + buffer.duration
+      nextStartAt = endAt
+      scheduledSegmentsRef.current.push({ startTime: startAt, endTime: endAt })
+    }
+
+    const handleSegment = async (evt: SegmentEvent): Promise<void> => {
+      if (!isLive()) return
+      if (mode === 'legacy') {
+        enqueueLegacySegment(evt)
+        return
+      }
+      if (mode === 'undecided') {
+        const ctx = await ensureAudioContext()
+        if (!isLive()) return
+        if (ctx) {
+          mode = 'webaudio'
+        } else {
+          mode = 'legacy'
+          enqueueLegacySegment(evt)
+          return
+        }
+      }
+      const ctx = audioCtxRef.current
+      if (!ctx) {
+        mode = 'legacy'
+        enqueueLegacySegment(evt)
+        return
+      }
+      await scheduleWebAudioSegment(ctx, evt)
+    }
+
     const enqueueSegment = (evt: SegmentEvent): void => {
-      playChain = playChain.then(() => playSegment(evt)).catch(() => {})
+      decodeChain = decodeChain
+        .then(() => handleSegment(evt))
+        .catch((err) => {
+          if (isLive()) console.error('[voice-stream-speaker] playback failed', err)
+        })
     }
 
     const handleEvent = (line: string): void => {
@@ -446,7 +633,25 @@ export function VoiceStreamSpeaker() {
         stopVadRef.current?.()
         stopVadRef.current = startEnergyVad({
           policy,
-          getPlayback: () => playbackRef.current,
+          getPlayback: () => {
+            const ctx = audioCtxRef.current
+            const slots = scheduledSegmentsRef.current
+            if (ctx && slots.length > 0) {
+              const now = ctx.currentTime
+              for (let i = 0; i < slots.length; i += 1) {
+                const slot = slots[i]
+                if (slot && now >= slot.startTime && now < slot.endTime) {
+                  return {
+                    playing: true,
+                    nowMsIntoSegment: Math.round((now - slot.startTime) * 1000),
+                    segmentDurationMs: Math.round((slot.endTime - slot.startTime) * 1000),
+                  }
+                }
+              }
+              return null
+            }
+            return playbackRef.current
+          },
           onBargeIn: () => {
             controller.abort() // 传输层取消:服务端不再合成后续段
             stopPlayback() // 停当前声 + 停 VAD + 释放句柄
@@ -454,7 +659,19 @@ export function VoiceStreamSpeaker() {
         })
         return
       }
-      if (type === 'segment') enqueueSegment(evt as SegmentEvent)
+      if (type === 'segment') {
+        enqueueSegment(evt as SegmentEvent)
+        return
+      }
+      if (type === 'error') {
+        // 服务端段级合成失败:必须留下可见线索,不能当作"正常读完"安静吞掉
+        const failure = evt as { index?: unknown; status?: unknown; message?: unknown }
+        console.error(
+          `[voice-stream-speaker] TTS segment error: index=${String(failure.index ?? '?')} status=${String(
+            failure.status ?? '?',
+          )} ${String(failure.message ?? '')}`,
+        )
+      }
     }
 
     const speakStream = async (): Promise<void> => {
@@ -508,7 +725,13 @@ export function VoiceStreamSpeaker() {
           }
         }
         if (buffer.trim()) handleEvent(buffer)
-        await playChain
+        // decodeChain 涵盖 WebAudio 解码排程与 legacy 入队;legacyChain 等到最后一段播完;
+        // WebAudio 路径的源已经按时间轴排好,等最后一个源自然结束(或被打断)。
+        await decodeChain
+        await legacyChain
+        while (isLive() && audioSourcesRef.current.size > 0) {
+          await new Promise<void>((resolve) => setTimeout(resolve, 80))
+        }
       } catch (err) {
         // abort(用户打断/切走/卸载)= 预期内静默;其余(网络异常、读环抛错)**必须响** ——
         // 空 catch 把"整条 TTS 挂了"读成"这轮没有语音",是 §12f 那条"失效总是安静的"的现场。
@@ -520,19 +743,16 @@ export function VoiceStreamSpeaker() {
           stopVadRef.current?.()
           stopVadRef.current = null
           playbackRef.current = null
+          // 正常读完/已排程的音频都播完才关;网络中途出错时已缓冲的段继续播,
+          // 由最后一个 source.onended 收尾关闭(不把用户正在听的声音一刀切掉)。
+          if (audioSourcesRef.current.size === 0) closeWebAudio()
         }
       }
     }
     void speakStream()
 
     return () => {
-      if (abortRef.current === controller) {
-        abortRef.current = null
-        controller.abort()
-        stopVadRef.current?.()
-        stopVadRef.current = null
-        playbackRef.current = null
-      }
+      if (abortRef.current === controller) stopPlayback()
     }
     // content 在 done 边沿已是终值(流式期间恒为 '');仅以 isStreaming 变化驱动
     // eslint-disable-next-line react-hooks/exhaustive-deps

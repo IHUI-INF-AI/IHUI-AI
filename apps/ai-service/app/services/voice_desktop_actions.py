@@ -1625,11 +1625,27 @@ def normalize_background_action_goal(raw: Any) -> str:
 
 
 async def _background_plan_step(
-    goal: str, observation: str, history: list[dict[str, Any]]
+    goal: str,
+    observation: str,
+    history: list[dict[str, Any]],
+    *,
+    user_id: str = "",
 ) -> dict[str, Any]:
     from .desktop_fast_plan import plan_background_step
 
-    return await plan_background_step(goal, observation, history=history)
+    # 后台守候任务在独立异步上下文里运行，拿不到语音主回合临时设置的档位上下文；
+    # 这里按用户现读总管快档模型，保证用户给快档指定的模型在守候动作里同样生效。
+    model: str | None = None
+    if user_id:
+        try:
+            from .master_model_tier import resolve_master_model
+            from .master_persona_prefs import get_master_persona
+
+            persona = await get_master_persona(user_id)
+            model = resolve_master_model("fast", tier_models=persona.tier_models())
+        except Exception:  # noqa: BLE001 - 偏好读取失败时回落到默认快档模型
+            model = None
+    return await plan_background_step(goal, observation, history=history, model=model)
 
 
 async def _background_execute_action(
@@ -1674,7 +1690,7 @@ class BackgroundActionScheduler:
         self._notify = notify
         self._plan_step = plan_step or (
             lambda goal, observation, history: _background_plan_step(
-                goal, observation, history
+                goal, observation, history, user_id=self._user_id
             )
         )
         self._act = act or (

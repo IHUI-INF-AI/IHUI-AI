@@ -34,11 +34,20 @@
   逐人七项明细 + 互斥合规校验,合计直接喂 ai_tax_filing 工资表,财务部五腿扩展)。
 """
 
+from .account_connect_tools import start_account_connect
+from .account_health_tools import check_account_health, renew_account_session
 from .artifact_tools import create_artifact
 from .automation_tools import create_automation
 from .browser_selfcheck import capture_screenshot, selfcheck_report
 from .chart_tools import generate_chart
 from .content_compliance_tools import precheck_content
+from .content_suite_tools import (
+    generate_lesson_plan,
+    generate_script,
+    generate_titles,
+    rewrite_content,
+    translate_content,
+)
 from .content_tools import generate_content
 from .document_asset_tools import document_tables, extract_document_assets
 from .document_tools import parse_document
@@ -84,6 +93,10 @@ from .hr_tools import (
     hr_settle_ops,
 )
 from .init_agents_md import init_agents_md
+from .media_edit_tools import edit_image_basic
+from .learning_report_tools import generate_learning_report, get_parent_progress
+from .knowledge_export_tools import export_knowledge
+from .knowledge_card_tools import extract_knowledge_cards
 from .knowledge_tools import search_knowledge
 from .learning_tools import ai_tutor
 from .payroll_handoff_tools import ai_payroll_handoff
@@ -98,6 +111,7 @@ from .publish_tools import (
     publish_preflight,
     update_publish_draft,
 )
+from .publish_review_tools import review_publish_task
 from .reimbursement_tools import AI_REIMBURSEMENT_DESCRIPTION, ai_reimbursement
 from .report_tools import generate_report
 from .social_insurance_tools import SOCIAL_INSURANCE_DESCRIPTION, social_insurance_calc
@@ -110,6 +124,20 @@ __all__ = [
     "create_automation",
     "generate_content",
     "precheck_content",
+    "rewrite_content",
+    "generate_titles",
+    "generate_script",
+    "translate_content",
+    "generate_lesson_plan",
+    "check_account_health",
+    "renew_account_session",
+    "start_account_connect",
+    "review_publish_task",
+    "extract_knowledge_cards",
+    "export_knowledge",
+    "generate_learning_report",
+    "get_parent_progress",
+    "edit_image_basic",
     "prepare_publish_draft",
     "read_douyin_account",
     "list_publish_accounts",

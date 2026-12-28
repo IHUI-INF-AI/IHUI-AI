@@ -258,12 +258,12 @@ describe('CanvasWorkNodeBody · 全站能力节点就绪度与界面直达', () 
     return store
   }
 
-  it('仅界面可用能力显示就绪标签与功能页面直达链接,不渲染注定失败的调用按钮', () => {
+  it('Agent 能力缺必填参数时显示需补全参数并保留功能页面直达链接,不渲染调用按钮', () => {
     const node = capabilityNode('content.rewrite')
     const store = renderCapability(node)
     const readiness = screen.getByTestId(`canvas-site-readiness-${node.id}`)
-    expect(readiness.getAttribute('data-state')).toBe('ui-only')
-    expect(readiness.textContent).toBe('仅界面可用')
+    expect(readiness.getAttribute('data-state')).toBe('missing-args')
+    expect(readiness.textContent).toBe('需补全参数')
     expect(screen.queryByTestId(`canvas-node-context-run-${node.id}`)).toBeNull()
     const link = screen.getByTestId(`canvas-site-open-${node.id}`)
     expect(link.getAttribute('href')).toBe('/ai-generation')

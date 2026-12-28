@@ -461,10 +461,15 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
         const map = userDeviceMap(userId)
         const prev = map.get(deviceId)
         if (prev && prev.socket !== socket) {
-          try {
-            prev.socket.close(4000, '同一设备的新连接接管')
-          } catch {
-            // 旧连接已死
+          // 2026-12-29 加固：旧连接可能已僵死（中间层断链不回 Close 帧）。close() 要等
+          // 对端回 Close 帧，旧端不在时默认拖 30 秒，反复重连几轮就把每用户 12 条
+          // 连接配额吃满，新连接全被拒；接管时直接 terminate 立刻释放配额。
+          for (const oldWs of prev.lanes.values()) {
+            try {
+              oldWs.terminate()
+            } catch {
+              // 旧连接已死
+            }
           }
           if (prev.reorderTimer) {
             clearInterval(prev.reorderTimer)
@@ -572,7 +577,9 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
           limiter.release(userId)
           for (const [n, ws] of room.lanes) {
             try {
-              if (n !== 0 && ws.readyState === 1) ws.close(4000, '主连接已断开')
+              // 主连接都没了，分流连接已无意义；直接 terminate 释放连接配额，
+              // 不给僵死对端留 30 秒 Close 握手超时窗口。
+              if (n !== 0) ws.terminate()
             } catch {
               // 已死
             }

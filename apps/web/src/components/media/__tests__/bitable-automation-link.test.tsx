@@ -1170,4 +1170,31 @@ describe('BitableGrid 自动化与关联字段', () => {
     expect(view.groupBy).toBe(nameField.id)
     expect(view.collapsedGroupKeys).toEqual(['任务甲'])
   })
+
+  it('网格视图支持单条记录快捷复制并支持撤回与保存', async () => {
+    let doc = createBitableDoc('单条复制验收')
+    const tableId = doc.tables[0]!.id
+    const nameField = doc.tables[0]!.fields.find((field) => field.name === '任务名称')!
+    doc = addBitableRecord(doc, tableId)
+    const recordId = doc.tables[0]!.records.at(-1)!.id
+    doc = updateBitableCell(doc, tableId, recordId, nameField.id, '任务甲')
+    const blob = new Blob([serializeBitable(doc)], { type: 'application/json' })
+    const onSaved = vi.fn()
+    render(<BitableEditPanel file={blob} name="单条复制验收.ibase" onClose={vi.fn()} onSaved={onSaved} />)
+    expect(await screen.findByTestId('bitable-edit-panel')).toBeTruthy()
+    expect((screen.getByLabelText('任务名称 · 1') as HTMLInputElement).value).toBe('任务甲')
+    fireEvent.click(screen.getByTestId('bitable-duplicate-record-1'))
+    expect((screen.getByLabelText('任务名称 · 2') as HTMLInputElement).value).toBe('任务甲')
+    fireEvent.click(screen.getByTestId('bitable-undo'))
+    expect(screen.queryByLabelText('任务名称 · 2')).toBeNull()
+    fireEvent.click(screen.getByTestId('bitable-duplicate-record-1'))
+    fireEvent.click(screen.getByTestId('bitable-save'))
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
+    const saved = parseBitable(await (onSaved.mock.calls[0]![0] as Blob).text())
+    expect(saved.tables[0]!.records).toHaveLength(2)
+    expect(saved.tables[0]!.records.map((record) => record.cells[nameField.id])).toEqual([
+      '任务甲',
+      '任务甲',
+    ])
+  })
 })

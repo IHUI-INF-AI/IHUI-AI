@@ -25033,6 +25033,7 @@
       "bitableResizeColumnHint": "ドラッグで列幅を調整、ダブルクリックで既定値に戻す",
       "bitableGridGroupBy": "フィールドでグループ化",
       "bitableDuplicateRecords": "選択したレコードを複製",
+      "bitableDuplicateRecord": "このレコードを複製",
       "bitableDeleteRecords": "選択したレコードを削除",
       "bitableClearSelection": "選択を解除",
       "bitableFieldTypeMultiSelect": "複数選択",

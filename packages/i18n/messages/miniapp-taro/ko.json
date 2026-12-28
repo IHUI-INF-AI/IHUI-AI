@@ -5341,7 +5341,13 @@
     "searchPlaceholder": "멤버 검색"
   },
   "player": {
-    "noUrl": "재생 주소가 없습니다"
+    "noUrl": "재생 주소가 없습니다",
+    "fullscreen": "전체 화면",
+    "exitFullscreen": "전체 화면 종료",
+    "play": "재생",
+    "pause": "일시 중지",
+    "rate": "재생 속도",
+    "seek": "탐색"
   },
   "vipBenefit": {
     "title": "멤버십 혜택"

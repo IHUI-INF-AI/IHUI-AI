@@ -387,6 +387,31 @@ class TestDeliveryChecklist:
         )
         assert ok["ok"] is True
 
+    async def test_meeting_attendee_roles_must_appear_in_minutes(self, monkeypatch):
+        await self._with_user_message(
+            monkeypatch,
+            "请把会议记录整理成正式会议纪要，用 doc 交付物保存，标题叫「产品周会会议纪要」。"
+            "时间：2026年12月18日；参会人：李总、产品经理、研发负责人、设计负责人。",
+        )
+        weak = await create_artifact(
+            _args(
+                kind="doc",
+                title="产品周会会议纪要",
+                content="时间：2026年12月18日。参会：李总、产品经理、研发负责、设计负责。待办：跟进。",
+            )
+        )
+        assert weak["ok"] is False
+        assert weak["errorCode"] == "DELIVERY_CHECKLIST_MISSING"
+        assert "研发负责人" in weak["message"] and "设计负责人" in weak["message"]
+        ok = await create_artifact(
+            _args(
+                kind="doc",
+                title="产品周会会议纪要",
+                content="时间：2026年12月18日。参会人：李总、产品经理、研发负责人、设计负责人。待办：跟进。",
+            )
+        )
+        assert ok["ok"] is True
+
     async def test_slides_min_pages_and_required_sections_checked(self, monkeypatch):
         await self._with_user_message(
             monkeypatch,
