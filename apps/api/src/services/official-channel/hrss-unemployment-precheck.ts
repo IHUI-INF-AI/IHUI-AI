@@ -7,7 +7,7 @@ import {
   type HrssServerApiResult,
 } from './hrss-server-client.js'
 import {
-  loadLatestOfficialSessionPayload,
+  loadLatestPersonalHrssPayload,
   type OfficialSessionPayload,
 } from './official-session-vault.js'
 
@@ -78,7 +78,7 @@ export async function precheckHrssUnemploymentBenefit(): Promise<HrssUnemploymen
     serviceName: UNEMPLOYMENT_BENEFIT_SERVICE.title,
     checkedAt,
   }
-  const payload = await loadLatestOfficialSessionPayload('hrss').catch(() => null)
+  const payload = await loadLatestPersonalHrssPayload().catch(() => null)
   if (!payload) {
     return { ...base, ok: false, eligible: null, code: 'SESSION_MISSING', message: '号池没有人社会话，请先登录个人网厅' }
   }

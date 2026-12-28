@@ -696,6 +696,49 @@ export async function invokeHrssServerApi(
   }
 }
 
+function parseHrssUserInfoBody(res: HrssServerApiResult): any {
+  const rd: any = (res.body as any)?.resultData
+  let data = rd?.data
+  if (typeof data === 'string') {
+    try {
+      data = JSON.parse(data)
+    } catch {}
+  }
+  return data?.currentUser ?? data
+}
+
+/**
+ * 用一组人社 Cookie 真实调用官方用户信息接口，解析出区分“个人 / 单位”的账号标签。
+ * 吉林人社个人页和单位页顶部都可能写“经办人：李春川”，仅靠页面文字会把两个账号混入同一个号池文件，
+ * 必须按官方 userType（UT01 个人 / UT02 等单位法人）写不同标签，保证个人与单位会话互不覆盖。
+ */
+export async function resolveHrssAccountLabelFromCookies(
+  payload: Pick<OfficialSessionPayload, 'cookies'>,
+): Promise<string | null> {
+  try {
+    const res = await invokeHrssServerApi(payload, '/api/user/getUserInfo.do', {})
+    if (!res.ok) return null
+    const currentUser = parseHrssUserInfoBody(res)
+    if (!currentUser || typeof currentUser !== 'object') return null
+    const userType = String((currentUser as any).userType ?? '').trim()
+    const naturalName = String(
+      (currentUser as any).naturalBo?.name ?? (currentUser as any).naturalBo?.aac003 ?? '',
+    ).trim()
+    const legalName = String(
+      (currentUser as any).legalBo?.legalRepresentativeName ??
+        (currentUser as any).legalBo?.legalName ??
+        '',
+    ).trim()
+    const unitName = String((currentUser as any).insureUnitBo?.aab004 ?? '').trim()
+    if (userType === 'UT01' && naturalName) return `${naturalName}（个人）`
+    if (unitName) return `${unitName}（单位）`
+    if (legalName || naturalName) return `${legalName || naturalName}（单位）`
+    return null
+  } catch {
+    return null
+  }
+}
+
 function isHrssPoolCookieDomain(domain: string): boolean {
   const host = String(domain || '')
     .trim()

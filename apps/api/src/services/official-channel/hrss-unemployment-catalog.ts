@@ -7,7 +7,7 @@ import {
   type HrssServerApiResult,
 } from './hrss-server-client.js'
 import {
-  loadLatestOfficialSessionPayload,
+  loadLatestPersonalHrssPayload,
 } from './official-session-vault.js'
 import { UNEMPLOYMENT_SERVICE_TITLES } from './social-insurance-scripts.js'
 
@@ -63,7 +63,7 @@ export async function fetchHrssUnemploymentCatalog(): Promise<HrssUnemploymentCa
     items: baseItems,
     checkedAt,
   }
-  const payload = await loadLatestOfficialSessionPayload('hrss').catch(() => null)
+  const payload = await loadLatestPersonalHrssPayload().catch(() => null)
   if (!payload) {
     return { ...base, code: 'SESSION_MISSING', message: '号池没有人社会话，请先登录个人网厅' }
   }

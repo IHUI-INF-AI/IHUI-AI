@@ -542,6 +542,16 @@ export async function loadLatestOfficialSessionPayload(
   return payloads[0] ?? null
 }
 
+/**
+ * 取最新的个人实名（UT01）人社会话，不按“最新一条”盲选：
+ * 单位/法人会话重新登录后 capturedAt 会更新，若盲选最新会拿单位会话去调个人失业待遇接口导致失败。
+ * 账号标签由 resolveHrssAccountLabelFromCookies 按官方 userType 生成，个人固定以“（个人）”结尾。
+ */
+export async function loadLatestPersonalHrssPayload(): Promise<OfficialSessionPayload | null> {
+  const payloads = await loadSessionPayloads('hrss')
+  return payloads.find((payload) => String(payload.accountLabel ?? '').includes('（个人）')) ?? null
+}
+
 /** 列出某渠道全部未过期的已保存会话，供保活逐个探测与自动切换有效账号（内容不外传） */
 export async function listOfficialSessionPayloads(
   channel: OfficialChannel,

@@ -33,6 +33,7 @@ import {
   applyHrssSetCookies,
   probeHrssServerSession,
   renewHrssSessionViaSso,
+  resolveHrssAccountLabelFromCookies,
 } from './hrss-server-client.js'
 export { isHrssProbeSuccess } from './hrss-server-client.js'
 import { isOfficialChannelUrl, type OfficialChannel } from './official-domains.js'
@@ -698,11 +699,25 @@ async function saveAfterKeepalive(
   info: PageInfo,
   payload: OfficialSessionPayload | null,
 ): Promise<boolean> {
+  let accountLabel: string | undefined
+  if (channel === 'hrss') {
+    // 人社必须按浏览器当前账号的官方 userType 识别标签，不能把最新 payload 的标签强套到当前页面：
+    // 否则单位/法人页面会被错写成个人账号，或把个人页面 Cookie 写进单位文件。
+    const cookies = await session.getAllCookies().catch(() => [])
+    if (cookies.length > 0) {
+      const resolved = await resolveHrssAccountLabelFromCookies({ cookies: cookies as never }).catch(
+        () => null,
+      )
+      if (resolved) accountLabel = resolved
+    }
+  } else {
+    accountLabel = payload?.accountLabel
+  }
   const meta = await saveOfficialSessionFromTarget(channel, session, {
     url: info.url,
     title: info.title,
     text: info.text,
-    accountLabel: payload?.accountLabel,
+    accountLabel,
   })
   return Boolean(meta)
 }
