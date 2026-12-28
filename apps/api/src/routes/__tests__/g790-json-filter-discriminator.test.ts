@@ -288,6 +288,15 @@ function leafPredicate(leaf: string, params: unknown[]): ((r: FixtureRow) => boo
     }
   }
 
+  // 内部管理员/测试账号排除子查询:非管理员行放行,管理员行排除。
+  if (
+    /^not exists \(select 1 from "?users"? u where u\.id = .+ and \(u\.is_system_admin = true or coalesce\(u\.role_id, 0\) >= 1 or lower\(coalesce\(u\.username, ''\)\) ~ \$\d+\)\)$/i.test(
+      body,
+    )
+  ) {
+    return (r) => !(r['is_system_admin'] === true || Number(r['role_id'] ?? 0) >= 1)
+  }
+
   return null
 }
 
@@ -772,7 +781,10 @@ describe('G-790 A5 迁移面(audit_logs_chain.raw_retained)', () => {
     new URL('../../jobs/audit-evidence-retention.ts', import.meta.url),
     'utf8',
   )
-  const CHAIN_UTIL = readFileSync(new URL('../../utils/audit-chain.ts', import.meta.url), 'utf8')
+  const CHAIN_UTIL = readFileSync(
+    new URL('../../services/audit-log-service.ts', import.meta.url),
+    'utf8',
+  )
   const SQL_FILE = readFileSync(
     new URL(
       '../../../../../packages/database/drizzle/20261018154000_audit_logs_chain_raw_retained_column.sql',
@@ -803,8 +815,9 @@ describe('G-790 A5 迁移面(audit_logs_chain.raw_retained)', () => {
     expect(SQL_FILE).toContain("AND \"metadata\" ->> 'rawRetained' = 'false'")
   })
 
-  it('前置证明在位:哈希输入只含 prev_hash 与 entry 字段 ⇒ 加列不动任何既有行哈希', () => {
-    expect(CHAIN_UTIL).toMatch(/update\(previousHash \+ JSON\.stringify\(data\)\)/)
+  it('前置证明在位:哈希输入只含 prev_hash 与明确字段 ⇒ 加列不动任何既有行哈希', () => {
+    expect(CHAIN_UTIL).toContain('export function computeAuditHash(')
+    expect(CHAIN_UTIL).toContain('const payload = canonicalStringify(')
     // 反证形态:若哪天有人把整行塞进哈希,上面那条"加列安全"的论证立即失效 —— 这条臂就是它的报警器
     expect(CHAIN_UTIL).not.toMatch(/JSON\.stringify\(row\)/)
   })

@@ -52,7 +52,9 @@ vi.mock('@ihui/database', () => ({
     { get: (_t, prop) => ({ __col: typeof prop === 'string' ? prop : String(prop) }) },
   ),
 }))
-vi.mock('@ihui/types', () => ({
+vi.mock('@ihui/types', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  UI_LOCALES: ['zh-CN', 'zh-TW', 'en', 'ja', 'ko'],
   PROVIDER_HEALTH_STATUSES: ['healthy', 'degraded', 'down', 'unknown'],
   CHAT_SYNC_EVENT_NAMES: {
     MESSAGE_CREATED: 'message:created',

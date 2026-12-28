@@ -78,6 +78,11 @@ vi.mock('ioredis', () => {
       store.set(key, { value: String(next), expiresAt: store.get(key)?.expiresAt ?? 0 })
       return next
     }
+    async incrby(key: string, increment: number): Promise<number> {
+      const next = alive(key) ? Number(store.get(key)?.value ?? '0') + Number(increment) : Number(increment)
+      store.set(key, { value: String(next), expiresAt: store.get(key)?.expiresAt ?? 0 })
+      return next
+    }
     async expire(key: string, seconds: number): Promise<number> {
       const row = store.get(key)
       if (!row) return 0

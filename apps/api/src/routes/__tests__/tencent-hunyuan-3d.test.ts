@@ -25,9 +25,15 @@ vi.mock('../../plugins/auth.js', () => ({
   authenticate: mockAuthenticate,
 }))
 
-vi.mock('@ihui/database', () => ({
+vi.mock('@ihui/database', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   // 2026-11-19 补:上游导出里新增 users,手抄 mock 缺它 ⇒ 模块加载期整片崩。
   // 纯表身份桩(列对象按属性名缓存,保证 eq(users.id) 两次取值同引用)。
+  zhihuiValueAccounts: {
+    id: 'id',
+    userId: 'user_id',
+    balanceCents: 'balance_cents',
+  },
   users: new Proxy({} as Record<string, unknown>, {
     get: (cache, prop) =>
       (cache[prop as string] ??= { name: String(prop), toString: () => String(prop) }),
@@ -94,6 +100,18 @@ vi.mock('../../services/vendor-auth-strategies.js', () => ({
     })),
   },
   TencentTc3AuthStrategy: vi.fn(),
+}))
+
+vi.mock('../../services/ai-paid-channel-policy.js', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  assertPaidChannelRequestAllowed: vi.fn(async () => undefined),
+}))
+
+vi.mock('../../services/media-billing.js', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  ensureMediaPointsBalance: vi.fn(async () => true),
+  chargeMediaPoints: vi.fn(async () => undefined),
+  releaseMediaPointsHold: vi.fn(async () => undefined),
 }))
 
 import { tencentHunyuan3dRoutes } from '../tencent-hunyuan-3d.js'
