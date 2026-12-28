@@ -1199,3 +1199,11 @@ P3 72 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p3.json` / `
 - **结论**:取消双控制器后,3 个干净样本 run-start→探针首脚本 **588~885ms**(墙钟 821~1308ms),均无十几秒 `add_child` 长尾;3 个强杀恢复样本(残留 12 个 WebView2、锁文件存在、立即重启)**616~1669ms**(墙钟 804~2343ms),无旧 120s 锁等待、无旧 14.9/19.2s 长尾。单样本 588ms 已贴近/低于同机此前 Chrome 全新临时 profile 冷态单样本 634ms;墙钟含 PowerShell 启动开销,并发高负载时进程创建段仍可能到 1.4s 级,不宣称所有负载下绝对恒定 634ms。
 - **真实窗口证据(devx 独立实例,PrintWindow 真实抓拍)**:`docs/benchmark-evidence/2026-12/desktop-external-url-coldboot-rootfix19-probe-2026-12-29.png`(命中后早期:左侧纯原生深色工作区 + 右侧停靠探针页 `HIT tag: p19-shot-1798487653550`)、`docs/benchmark-evidence/2026-12/desktop-external-url-coldboot-rootfix19-settled-2026-12-29.png`(落定:顶栏「首页/浏览器」、停靠标签 `cb-probe`、地址栏 `http://127.0.0.1:18767/probe?tag=p19-shot-1798487653550`、探针页 HIT、无位置漂移)。
 - **边界**:本轮只在独立 devx 构建验证并归档证据,未修改/重启用户正在使用的生产客户端(遵守 AGENTS.md §0e);生产安装包部署与发版另行择机执行。
+
+
+## 外链唤起十九压正式版实机验收(2026-12-29)
+
+- **验收授权**:李总明确回复“允许启动正式版验收”后,通过正式入口 `D:\software\智汇AI\智汇AI.exe` 启动生产安装版 `D:\software\智汇AI\versions\1.40.9\ihui-app.exe`(新二进制 SHA256 `D0BC4457D0142574DDA01EFB63BC2A0190F0FF7006F37160F3F80528F895F592`,28,619,264 字节;旧版备份 `ihui-app.exe.bak-20261229-before-rootfix19`)。验收前确认无生产 `ihui-app.exe` / `智汇AI.exe` 在运行,验收后清理测试进程与本次生成的临时 profile;生产 `state.json` 保持 current=1.40.9 / previous=1.40.8 / pending=null。
+- **正式版冷启动外链实测**:正式 Launcher 携带 `http://127.0.0.1:18767/probe?tag=prod19-accept-1798490148666`;从 Start-Process 到探针首次命中 **1191ms**(含根 Launcher 拉起与进程启动开销),应用内部 `run-start → 探针首脚本` **788ms**。关键分段:preflight 23ms → 环境预热 ready 37ms → 纯原生主窗 shown **127ms** → `dock-add-child` 开始 183ms / 返回 798ms → 停靠标签建立 832ms → 首页导航 888ms。全程无旧十几秒 `add_child` 长尾、无等锁卡顿。
+- **正式版授权深链回投实测**:应用运行中经根 Launcher 传入 `ihui://sso?sso_code=***`(无效测试码,只验证路由投递,不触发真实登录);日志确认单实例转发收到第二实例 argv 的 1 条深链并走 `dispatch_deep_links`,渲染端已就绪直接投递:`本次 1 条:直投 1 / 入队 0 / 重复跳过 0 / 队列现有 0`。
+- **正式版真实窗口证据**:`docs/benchmark-evidence/2026-12/desktop-external-url-coldboot-rootfix19-prod-2026-12-29.png`(PrintWindow 真实抓拍:顶栏「首页/浏览器」、停靠标签 `cb-probe`、地址栏 `http://127.0.0.1:18767/probe?tag=prod19-accept-1798490148666`、绿色探针页 `HIT tag: prod19-accept-1798490148666`,停靠位置正常无漂移)。此前“仅 devx 验证、生产待部署”的边界由本条关闭。
