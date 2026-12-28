@@ -290,4 +290,51 @@ async def test_im_bridge_master_inherits_user_tier_and_model(
         "models": {"auto": None, "fast": None, "strong": "qoder/gfmodel"},
     }
     assert tier_mod.current_tier() == "auto"
+
+
+@pytest.mark.asyncio
+async def test_voice_fastest_uses_user_fast_tier_model(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """语音最快档也认用户为快档单独指定的模型，子智能体上下文同步带上。"""
+    from app.routers import voice_stream
+    from app.services import master_persona_prefs as persona_mod
+
+    persona = persona_mod.MasterPersona(
+        model_tier="fast", model_fast="qoder/gfmodel"
+    )
+
+    async def fake_persona(_user_id):
+        return persona
+
+    monkeypatch.setattr(persona_mod, "get_master_persona", fake_persona)
+    seen: list[tuple[str, dict[str, str | None]]] = []
+
+    async def fake_engine(thread_id, text, user_id, role_id, screen_context=""):
+        seen.append(
+            (tier_mod.current_tier(), dict(tier_mod.current_tier_models()))
+        )
+        return "ok"
+
+    monkeypatch.setattr(voice_stream, "_engine_prompt", fake_engine)
+    thread_id = "th_voice_fast_model"
+    voice_stream._VOICE_MODEL_SPEED[thread_id] = ("vsl", "fastest")
+    try:
+        assert (
+            await voice_stream._voice_model_override(thread_id, "u1")
+            == "qoder/gfmodel"
+        )
+        assert (
+            await voice_stream._voice_engine_prompt(thread_id, "你好", "u1", 1)
+            == "ok"
+        )
+    finally:
+        voice_stream._VOICE_MODEL_SPEED.pop(thread_id, None)
+    assert seen == [
+        (
+            "fast",
+            {"auto": None, "fast": "qoder/gfmodel", "strong": None},
+        )
+    ]
+    assert tier_mod.current_tier() == "auto"
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
