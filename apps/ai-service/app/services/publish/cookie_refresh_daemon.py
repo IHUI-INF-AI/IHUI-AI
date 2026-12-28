@@ -347,11 +347,12 @@ class CookieRefreshDaemon:
 
     @staticmethod
     def _visit_and_check(platform: str, login_url: str, credentials: dict[str, Any]) -> tuple[bool, dict[str, str]]:
-        """同步版保活：优先在项目自有浏览器（智汇AI内置浏览器）里开受控标签访问后台，
-        返回(登录态是否仍有效, 平台最终下发的 cookie 值)。
+        """同步版保活：默认用**无头 Chromium**（本机 Chrome --headless，独立进程无窗口）
+        访问平台后台，返回(登录态是否仍有效, 平台最终下发的 cookie 值)。
 
-        2026-12-29 李总放宽：内置浏览器不可用（桌面端没开 / CDP 连不上）时回退到
-        Playwright 无头 Chromium 兜底，24 小时保活不再依赖桌面端在线。
+        2026-12-29 铁律修正：不再优先连智汇AI内置浏览器 CDP 开页 —— CDP new_page 在桌面端
+        会冒出独立浏览器窗口（违反「禁止任何独立浏览器窗口」铁律）。仅当本机找不到无头内核
+        时才回退自有浏览器。
         """
         from playwright.sync_api import sync_playwright
 
@@ -367,19 +368,12 @@ class CookieRefreshDaemon:
         visit_url = CookieRefreshDaemon._visit_url(platform, login_url)
         with sync_playwright() as p:
             launched_headless: Any = None
-            try:
-                _own_browser, context = connect_sync(p, label=f"cookie_refresh:{platform}")
-            except OwnBrowserUnavailable as e:
-                # 2026-12-29 李总放宽：内置浏览器不可用时用无头 Chromium 兜底，
-                # 保活/续期 24 小时都能跑，不再因为桌面端关着就整夜空转。
-                logger.info(
-                    "[cookie_daemon] 自有浏览器不可用(%s)，回退无头 Chromium: platform=%s",
-                    e, platform,
-                )
-                from app.services.publish.anti_risk.browser_factory import (
-                    resolve_headless_browser_executable,
-                )
+            from app.services.publish.anti_risk.browser_factory import (
+                resolve_headless_browser_executable,
+            )
 
+            exe = resolve_headless_browser_executable()
+            if exe:
                 launch_kwargs: dict[str, Any] = {
                     "headless": True,
                     "args": [
@@ -389,10 +383,8 @@ class CookieRefreshDaemon:
                         "--disable-gpu",
                         "--disable-blink-features=AutomationControlled",
                     ],
+                    "executable_path": exe,
                 }
-                exe = resolve_headless_browser_executable()
-                if exe:
-                    launch_kwargs["executable_path"] = exe
                 launched_headless = p.chromium.launch(**launch_kwargs)
                 context = launched_headless.new_context(
                     viewport={"width": 1280, "height": 800},
@@ -403,6 +395,26 @@ class CookieRefreshDaemon:
                         "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
                     ),
                 )
+            else:
+                try:
+                    _own_browser, context = connect_sync(p, label=f"cookie_refresh:{platform}")
+                except OwnBrowserUnavailable:
+                    launch_kwargs = {
+                        "headless": True,
+                        "args": [
+                            "--no-sandbox",
+                            "--disable-setuid-sandbox",
+                            "--disable-dev-shm-usage",
+                            "--disable-gpu",
+                            "--disable-blink-features=AutomationControlled",
+                        ],
+                    }
+                    launched_headless = p.chromium.launch(**launch_kwargs)
+                    context = launched_headless.new_context(
+                        viewport={"width": 1280, "height": 800},
+                        locale="zh-CN",
+                        timezone_id="Asia/Shanghai",
+                    )
             try:
                 # 优先使用内置浏览器 profile 的现役登录态；现役没有该平台登录 Cookie
                 # 时再把账号快照补种进去，避免旧快照覆盖用户刚在里面登录的新会话。

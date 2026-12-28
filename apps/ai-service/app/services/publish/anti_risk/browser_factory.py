@@ -65,12 +65,16 @@ async def create_stealth_browser_context(
     use_persistent: bool = True,
     proxy_url: str | None = None,
 ) -> tuple[Any, Any]:
-    """获取反风控浏览器上下文：优先项目自有浏览器（智汇AI内置浏览器），不可用时回退无头 Chromium。
+    """获取反风控浏览器上下文：默认本机无头 Chromium（不弹窗、不碰桌面端内置浏览器）。
 
-    返回 (browser, context)：
-    - 自有浏览器模式：browser 固定为 None（共用桌面端 profile，代理走系统代理），
-      close_stealth_context 只关闭本任务新开的受控标签，不关用户的内置浏览器窗口；
-    - 无头兜底模式：browser 为本次启动的无头 Chromium 实例，close_stealth_context 连浏览器一起关。
+    2026-12-29 铁律修正：发布/体检/续期等所有自动化一律用无头 Chromium（本机 Chrome
+    --headless，独立进程无窗口），**禁止**再走智汇AI内置浏览器的 CDP new_page ——
+    内置浏览器是停靠层 WebView2，CDP 新建的 page target 会被桌面端呈现成独立浏览器
+    窗口（违反「禁止任何独立浏览器窗口」铁律 2026-12-20 立）。
+    仅当本机找不到可用的无头内核时，才回退项目自有浏览器（可能弹窗，尽力避免）。
+
+    返回 (browser, context)：无头模式 browser 为本次启动的 Chromium 实例（close 时一并关），
+    自有浏览器回退模式 browser 为 None。
     """
     account_id = str(account_id or "").strip()
     if platform and account_id.isdigit():
@@ -79,31 +83,31 @@ async def create_stealth_browser_context(
     # 仅保留账号画像用于指纹种子与设备图谱，不再创建/使用外部浏览器 user_data_dir。
     profile = get_account_profile(account_id, platform)
     fingerprint = profile.fingerprint
-    logger.info(
-        "[browser_factory] 连接项目自有浏览器: account=%s platform=%s seed=%d",
-        account_id, platform, fingerprint.fingerprint_seed,
-    )
+    exe = resolve_headless_browser_executable()
+    launch_kwargs: dict[str, Any] = {"headless": headless, "args": _HEADLESS_LAUNCH_ARGS}
+    if exe:
+        launch_kwargs["executable_path"] = exe
 
-    try:
-        browser, context = await connect_async(playwright_instance, label=f"{platform}:{account_id}")
-        mode = "自有浏览器"
-    except OwnBrowserUnavailable as e:
-        # 2026-12-29 李总放宽:桌面端内置浏览器没开时用无头 Chromium 兜底,保活/体检
-        # 不再依赖桌面端在线(此前 24 小时里桌面端关着就全是"未连接到项目自有浏览器")。
+    if exe:
         logger.info(
-            "[browser_factory] 项目自有浏览器不可用(%s)，回退无头 Chromium: account=%s",
-            e, account_id,
+            "[browser_factory] 使用本机无头 Chromium(不弹窗): account=%s platform=%s exe=%s seed=%d",
+            account_id, platform, exe, fingerprint.fingerprint_seed,
         )
-        launch_kwargs: dict[str, Any] = {
-            "headless": headless,
-            "args": _HEADLESS_LAUNCH_ARGS,
-        }
-        exe = resolve_headless_browser_executable()
-        if exe:
-            launch_kwargs["executable_path"] = exe
         browser = await playwright_instance.chromium.launch(**launch_kwargs)
         context = await browser.new_context(**fingerprint.to_context_options())
-        mode = "无头 Chromium 兜底"
+        mode = "无头 Chromium"
+    else:
+        logger.info(
+            "[browser_factory] 本机无无头内核，回退项目自有浏览器: account=%s platform=%s",
+            account_id, platform,
+        )
+        try:
+            browser, context = await connect_async(playwright_instance, label=f"{platform}:{account_id}")
+            mode = "自有浏览器"
+        except OwnBrowserUnavailable:
+            browser = await playwright_instance.chromium.launch(**launch_kwargs)
+            context = await browser.new_context(**fingerprint.to_context_options())
+            mode = "无头 Chromium 兜底"
 
     await apply_stealth(context, fingerprint.fingerprint_seed)
     await apply_advanced_stealth(context, account_id)

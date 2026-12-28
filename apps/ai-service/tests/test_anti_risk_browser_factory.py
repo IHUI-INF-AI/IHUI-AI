@@ -33,57 +33,19 @@ def _make_mock_profile(seed: int = 12345) -> MagicMock:
 
 
 class TestCreateStealthBrowserContext:
+    @patch("app.services.publish.anti_risk.browser_factory.resolve_headless_browser_executable", return_value="C:/Chrome/chrome.exe")
     @patch("app.services.publish.anti_risk.browser_factory.apply_advanced_stealth", new_callable=AsyncMock)
     @patch("app.services.publish.anti_risk.browser_factory.apply_stealth", new_callable=AsyncMock)
     @patch("app.services.publish.anti_risk.browser_factory.get_account_profile")
     @patch("app.services.publish.anti_risk.browser_factory.connect_async", new_callable=AsyncMock)
-    async def test_connects_own_browser_only(
-        self, mock_connect, mock_get_profile, mock_stealth, mock_adv
+    async def test_uses_headless_chromium_not_window(
+        self, mock_connect, mock_get_profile, mock_stealth, mock_adv, mock_exe
     ):
-        mock_get_profile.return_value = _make_mock_profile()
-        mock_context = MagicMock(name="own_context")
-        mock_connect.return_value = (None, mock_context)
-        pw = MagicMock()
-        pw.chromium.launch = AsyncMock()
-        pw.chromium.launch_persistent_context = AsyncMock()
-
-        browser, context = await create_stealth_browser_context(
-            account_id="csdn_test", platform="csdn", playwright_instance=pw
-        )
-
-        assert browser is None
-        assert context is mock_context
-        mock_connect.assert_awaited_once()
-        pw.chromium.launch.assert_not_awaited()
-        pw.chromium.launch_persistent_context.assert_not_awaited()
-        mock_stealth.assert_awaited_once_with(mock_context, 12345)
-        mock_adv.assert_awaited_once_with(mock_context, "csdn_test")
-
-    @patch("app.services.publish.anti_risk.browser_factory.apply_advanced_stealth", new_callable=AsyncMock)
-    @patch("app.services.publish.anti_risk.browser_factory.apply_stealth", new_callable=AsyncMock)
-    @patch("app.services.publish.anti_risk.browser_factory.get_account_profile")
-    @patch("app.services.publish.anti_risk.browser_factory.connect_async", new_callable=AsyncMock)
-    async def test_numeric_account_id_normalized(
-        self, mock_connect, mock_get_profile, mock_stealth, mock_adv
-    ):
-        mock_get_profile.return_value = _make_mock_profile()
-        mock_connect.return_value = (None, MagicMock())
-        await create_stealth_browser_context(account_id="22", platform="youtube", playwright_instance=MagicMock())
-        assert mock_get_profile.call_args.args[0] == "youtube_db22"
-
-    @patch("app.services.publish.anti_risk.browser_factory.apply_advanced_stealth", new_callable=AsyncMock)
-    @patch("app.services.publish.anti_risk.browser_factory.apply_stealth", new_callable=AsyncMock)
-    @patch("app.services.publish.anti_risk.browser_factory.get_account_profile")
-    @patch("app.services.publish.anti_risk.browser_factory.connect_async", new_callable=AsyncMock)
-    async def test_own_browser_unavailable_falls_back_to_headless(
-        self, mock_connect, mock_get_profile, mock_stealth, mock_adv
-    ):
-        """2026-12-29 李总放宽：内置浏览器不可用时回退无头 Chromium 兜底，
-        24 小时保活不再依赖智汇AI桌面端在线。"""
+        """2026-12-29 铁律：自动化默认走本机无头 Chromium（无窗口），
+        不得再连智汇AI内置浏览器 CDP（CDP new_page 会弹独立浏览器窗口）。"""
         profile = _make_mock_profile()
         profile.fingerprint.to_context_options.return_value = {"locale": "zh-CN"}
         mock_get_profile.return_value = profile
-        mock_connect.side_effect = OwnBrowserUnavailable("请先打开智汇AI桌面端")
         pw = MagicMock()
         headless_browser = MagicMock(name="headless_browser")
         headless_context = MagicMock(name="headless_ctx")
@@ -91,16 +53,61 @@ class TestCreateStealthBrowserContext:
         pw.chromium.launch = AsyncMock(return_value=headless_browser)
 
         browser, context = await create_stealth_browser_context(
-            account_id="a1", platform="csdn", playwright_instance=pw
+            account_id="csdn_test", platform="csdn", playwright_instance=pw
         )
 
         assert browser is headless_browser
         assert context is headless_context
+        mock_connect.assert_not_awaited()
         pw.chromium.launch.assert_awaited_once()
-        assert pw.chromium.launch.await_args.kwargs["headless"] is True
+        kw = pw.chromium.launch.await_args.kwargs
+        assert kw.get("headless") is True
+        assert kw.get("executable_path") == "C:/Chrome/chrome.exe"
         headless_browser.new_context.assert_awaited_once_with(locale="zh-CN")
         mock_stealth.assert_awaited_once_with(headless_context, 12345)
-        mock_adv.assert_awaited_once_with(headless_context, "a1")
+        mock_adv.assert_awaited_once_with(headless_context, "csdn_test")
+
+    @patch("app.services.publish.anti_risk.browser_factory.resolve_headless_browser_executable", return_value="C:/Chrome/chrome.exe")
+    @patch("app.services.publish.anti_risk.browser_factory.apply_advanced_stealth", new_callable=AsyncMock)
+    @patch("app.services.publish.anti_risk.browser_factory.apply_stealth", new_callable=AsyncMock)
+    @patch("app.services.publish.anti_risk.browser_factory.get_account_profile")
+    @patch("app.services.publish.anti_risk.browser_factory.connect_async", new_callable=AsyncMock)
+    async def test_numeric_account_id_normalized(
+        self, mock_connect, mock_get_profile, mock_stealth, mock_adv, mock_exe
+    ):
+        profile = _make_mock_profile()
+        profile.fingerprint.to_context_options.return_value = {}
+        mock_get_profile.return_value = profile
+        pw = MagicMock()
+        b = MagicMock()
+        b.new_context = AsyncMock(return_value=MagicMock())
+        pw.chromium.launch = AsyncMock(return_value=b)
+        await create_stealth_browser_context(account_id="22", platform="youtube", playwright_instance=pw)
+        assert mock_get_profile.call_args.args[0] == "youtube_db22"
+
+    @patch("app.services.publish.anti_risk.browser_factory.resolve_headless_browser_executable", return_value=None)
+    @patch("app.services.publish.anti_risk.browser_factory.apply_advanced_stealth", new_callable=AsyncMock)
+    @patch("app.services.publish.anti_risk.browser_factory.apply_stealth", new_callable=AsyncMock)
+    @patch("app.services.publish.anti_risk.browser_factory.get_account_profile")
+    @patch("app.services.publish.anti_risk.browser_factory.connect_async", new_callable=AsyncMock)
+    async def test_no_local_headless_exe_falls_back_to_own_browser(
+        self, mock_connect, mock_get_profile, mock_stealth, mock_adv, mock_exe
+    ):
+        """本机找不到无头内核时才回退项目自有浏览器(此前行为)。"""
+        mock_get_profile.return_value = _make_mock_profile()
+        mock_context = MagicMock(name="own_context")
+        mock_connect.return_value = (None, mock_context)
+        pw = MagicMock()
+        pw.chromium.launch = AsyncMock()
+
+        browser, context = await create_stealth_browser_context(
+            account_id="a1", platform="csdn", playwright_instance=pw
+        )
+
+        assert browser is None
+        assert context is mock_context
+        mock_connect.assert_awaited_once()
+        pw.chromium.launch.assert_not_awaited()
 
 
 class TestCloseStealthContext:
