@@ -783,17 +783,17 @@ async function applySwiftPublishedImageCosts(args: {
   mediaRows: readonly SwiftImageMediaRow[]
   priceIndex: SwiftPublishedImagePriceIndex
   now: Date
+  revalidateFresh?: boolean
 }): Promise<number> {
   let updated = 0
   for (const row of args.mediaRows) {
-    if (
+    const evidence = typeof row.costEvidenceRef === 'string' ? row.costEvidenceRef.trim() : ''
+    const freshVerified =
       isVerifiedModelCostSource(row.costSource as ModelCostSource) &&
       isCostEvidenceFresh(row.costVerifiedAt) &&
-      typeof row.costEvidenceRef === 'string' &&
-      row.costEvidenceRef.trim()
-    ) {
-      continue
-    }
+      evidence.length > 0
+    const fromPublishedPage = evidence.startsWith(SWIFT_PUBLISHED_PRICING_URL)
+    if (freshVerified && !(args.revalidateFresh === true && fromPublishedPage)) continue
     const price = args.priceIndex.get(row.modelId.trim().toLowerCase())
     if (!price) continue
     await db
@@ -1198,15 +1198,18 @@ export async function syncProviderCosts(options?: {
     ...new Set(swiftImageConfigRows.map((row) => row.modelId.trim()).filter(Boolean)),
   ]
   const swiftImageMediaRows = await loadLatestSwiftImageMediaRows(swiftImageModelIds)
-  const needsSwiftImageMedia = swiftImageMediaRows.some(
-    (row) =>
-      !(
-        isVerifiedModelCostSource(row.costSource as ModelCostSource) &&
-        isCostEvidenceFresh(row.costVerifiedAt) &&
-        typeof row.costEvidenceRef === 'string' &&
-        row.costEvidenceRef.trim()
-      ),
-  )
+  const needsSwiftImageMedia = swiftImageMediaRows.some((row) => {
+    const evidence = typeof row.costEvidenceRef === 'string' ? row.costEvidenceRef.trim() : ''
+    const freshVerified =
+      isVerifiedModelCostSource(row.costSource as ModelCostSource) &&
+      isCostEvidenceFresh(row.costVerifiedAt) &&
+      evidence.length > 0
+    if (!freshVerified) return true
+    return (
+      options?.revalidateFresh === true &&
+      evidence.startsWith(SWIFT_PUBLISHED_PRICING_URL)
+    )
+  })
   const needsSwiftPublished = needSwiftWelfare || needsSwiftImageMedia
 
   let swiftRatios: Record<string, number> | null = null
@@ -1281,6 +1284,7 @@ export async function syncProviderCosts(options?: {
         mediaRows: swiftImageMediaRows,
         priceIndex: swiftImagePriceIndex,
         now,
+        revalidateFresh: options?.revalidateFresh === true,
       })
     } catch (err) {
       errors.push(err instanceof Error ? err.message : String(err))
