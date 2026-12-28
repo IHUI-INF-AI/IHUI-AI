@@ -20623,11 +20623,7 @@
   "attachments": {
     "placeholder": "クリックまたはドラッグして添付ファイルをアップロード",
     "remove": "削除",
-    "uploading": "アップロード中...",
-    "uploadPaused": "一時停止中。「再開」を押すと続行します",
-    "uploadPause": "一時停止",
-    "uploadResume": "再開",
-    "uploadCancel": "アップロードをキャンセル"
+    "uploading": "アップロード中..."
   },
   "auth": {
     "account": "アカウント",
@@ -46128,7 +46124,12 @@
     "wakeNoMac": "このデバイスは起動可能なネットワークアダプター情報をまだ報告していません。",
     "wakeNoMacShort": "ネットワークアダプター未報告",
     "wakeNoRelay": "Wake on LAN には同じ LAN 上のオンライン中継ホストが必要です。",
-    "wakeUnavailable": "この LAN に利用可能な起動中継ホストがありません。"
+    "wakeUnavailable": "この LAN に利用可能な起動中継ホストがありません。",
+    "uploadPaused": "一時停止中。「再開」を押すと続行します",
+    "uploadPause": "一時停止",
+    "uploadResume": "再開",
+    "uploadCancel": "アップロードをキャンセル",
+    "downloadCancel": "ダウンロードをキャンセル"
   },
   "planProgress": {
     "title": "タスクの進行状況を計画する",

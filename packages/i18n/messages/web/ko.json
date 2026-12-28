@@ -20623,11 +20623,7 @@
   "attachments": {
     "placeholder": "클릭 또는 드래그하여 첨부파일 업로드",
     "remove": "삭제",
-    "uploading": "업로드 중...",
-    "uploadPaused": "일시 중지됨. 계속하려면 재개를 누르세요",
-    "uploadPause": "일시 중지",
-    "uploadResume": "재개",
-    "uploadCancel": "업로드 취소"
+    "uploading": "업로드 중..."
   },
   "auth": {
     "account": "계정",
@@ -46128,7 +46124,12 @@
     "wakeNoMac": "이 기기는 아직 깨우기 가능한 네트워크 어댑터 정보를 보고하지 않았습니다.",
     "wakeNoMacShort": "네트워크 어댑터 정보 없음",
     "wakeNoRelay": "Wake on LAN에는 같은 LAN의 온라인 중계 기기가 필요합니다.",
-    "wakeUnavailable": "이 LAN에 사용할 수 있는 온라인 Wake on LAN 중계 기기가 없습니다."
+    "wakeUnavailable": "이 LAN에 사용할 수 있는 온라인 Wake on LAN 중계 기기가 없습니다.",
+    "uploadPaused": "일시 중지됨. 계속하려면 재개를 누르세요",
+    "uploadPause": "일시 중지",
+    "uploadResume": "재개",
+    "uploadCancel": "업로드 취소",
+    "downloadCancel": "다운로드 취소"
   },
   "planProgress": {
     "title": "계획 작업 진행",

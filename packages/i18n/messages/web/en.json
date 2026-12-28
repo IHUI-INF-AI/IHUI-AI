@@ -20623,11 +20623,7 @@
   "attachments": {
     "placeholder": "Click or drag to upload attachments",
     "remove": "Remove",
-    "uploading": "Uploading...",
-    "uploadPaused": "Paused. Click Resume to continue.",
-    "uploadPause": "Pause",
-    "uploadResume": "Resume",
-    "uploadCancel": "Cancel upload"
+    "uploading": "Uploading..."
   },
   "auth": {
     "account": "Account",
@@ -46123,7 +46119,12 @@
     "wakeNoMac": "This device has not reported a wake-capable network adapter.",
     "wakeNoMacShort": "No adapter reported",
     "wakeNoRelay": "Wake on LAN needs an online host on the same LAN as a relay.",
-    "wakeUnavailable": "No online Wake on LAN relay is available in this LAN."
+    "wakeUnavailable": "No online Wake on LAN relay is available in this LAN.",
+    "uploadPaused": "Paused. Click Resume to continue.",
+    "uploadPause": "Pause",
+    "uploadResume": "Resume",
+    "uploadCancel": "Cancel upload",
+    "downloadCancel": "Cancel download"
   },
   "planProgress": {
     "title": "Plan task progress",

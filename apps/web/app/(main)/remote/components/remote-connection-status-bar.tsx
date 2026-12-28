@@ -3,6 +3,7 @@
 
 'use client'
 
+import * as React from 'react'
 import type { Phase, QualityKey } from '../remote-shared'
 
 interface RemoteConnectionStatusBarProps {
@@ -12,10 +13,12 @@ interface RemoteConnectionStatusBarProps {
   quality: QualityKey
   transfer: { name: string; pct: number; note: string } | null
   uploading?: boolean
+  downloading?: boolean
   uploadPaused?: boolean
   onPauseUpload?: () => void
   onResumeUpload?: () => void
   onCancelUpload?: () => void
+  onCancelDownload?: () => void
   tr: (key: string, values?: Record<string, string | number>) => string
 }
 
@@ -38,10 +41,12 @@ export function RemoteConnectionStatusBar({
   quality,
   transfer,
   uploading,
+  downloading,
   uploadPaused,
   onPauseUpload,
   onResumeUpload,
   onCancelUpload,
+  onCancelDownload,
   tr,
 }: RemoteConnectionStatusBarProps) {
   if (phase === 'idle') return null
@@ -113,6 +118,15 @@ export function RemoteConnectionStatusBar({
                 {tr('uploadCancel')}
               </button>
             </span>
+          ) : null}
+          {downloading ? (
+            <button
+              type="button"
+              onClick={onCancelDownload}
+              className="rounded border border-line-container-strong px-2 py-0.5 text-[length:inherit] hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
+            >
+              {tr('downloadCancel')}
+            </button>
           ) : null}
         </span>
       ) : null}

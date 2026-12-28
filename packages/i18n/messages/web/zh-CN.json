@@ -20623,11 +20623,7 @@
   "attachments": {
     "placeholder": "点击或拖拽上传附件",
     "remove": "删除",
-    "uploading": "上传中...",
-    "uploadPaused": "已暂停，点继续接着传",
-    "uploadPause": "暂停",
-    "uploadResume": "继续",
-    "uploadCancel": "取消上传"
+    "uploading": "上传中..."
   },
   "auth": {
     "account": "账号",
@@ -46138,7 +46134,12 @@
     "wakeNoMac": "这台设备还没有上报可唤醒网卡信息",
     "wakeNoMacShort": "未上报网卡",
     "wakeNoRelay": "远程开机需要一台同局域网（同一网段）的在线被控端作为中继",
-    "wakeUnavailable": "当前没有可用的同局域网中继"
+    "wakeUnavailable": "当前没有可用的同局域网中继",
+    "uploadPaused": "已暂停，点继续接着传",
+    "uploadPause": "暂停",
+    "uploadResume": "继续",
+    "uploadCancel": "取消上传",
+    "downloadCancel": "取消下载"
   },
   "planProgress": {
     "title": "计划任务进度",

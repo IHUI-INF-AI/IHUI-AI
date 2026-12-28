@@ -2464,6 +2464,7 @@ async def run(
 
     clipboard_state = {"watch": False, "last": ""}
     uploads: dict[str, dict] = {}
+    download_cancels: dict[str, asyncio.Event] = {}
     upload_idle_seconds = 120
 
     def drop_upload(file_id: str) -> None:
@@ -2507,6 +2508,8 @@ async def run(
 
     async def send_file(path: str, file_id: str) -> None:
         """把被控端文件分块回传给控制端；限制 200MB，块间让路给视频。"""
+        cancel = asyncio.Event()
+        download_cancels[file_id] = cancel
         try:
             full = os.path.abspath(os.path.expanduser(path))
             if not os.path.isfile(full):
@@ -2522,6 +2525,8 @@ async def run(
             hasher = hashlib.sha256()
             with open(full, "rb") as fh:
                 while True:
+                    if cancel.is_set():
+                        return
                     chunk = fh.read(256 * 1024)
                     if not chunk:
                         break
@@ -2529,13 +2534,19 @@ async def run(
                     await main_ws.send(
                         json.dumps({"type": "file_chunk", "id": file_id, "data": base64.b64encode(chunk).decode()})
                     )
+                    if cancel.is_set():
+                        return
                     await asyncio.sleep(0.005)
+            if cancel.is_set():
+                return
             await main_ws.send(json.dumps({"type": "file_end", "id": file_id, "sha256": hasher.hexdigest()}))
         except Exception as exc:  # noqa: BLE001 - 单文件失败不该断流
             try:
                 await main_ws.send(json.dumps({"type": "file_error", "id": file_id, "message": str(exc)}))
             except Exception:  # noqa: BLE001
                 pass
+        finally:
+            download_cancels.pop(file_id, None)
 
     audio_queue: queue.Queue = queue.Queue(maxsize=48)
     audio_state = {"on": False, "streamer": None}
@@ -2701,7 +2712,11 @@ async def run(
                     item["paused"] = bool(event.get("paused", True))
                     item["updated"] = time.time()
             elif kind == "file_cancel":
-                drop_upload(str(event.get("id") or ""))
+                cancel_id = str(event.get("id") or "")
+                drop_upload(cancel_id)
+                cancel_event = download_cancels.get(cancel_id)
+                if cancel_event:
+                    cancel_event.set()
             elif kind == "file_end":
                 file_id = str(event.get("id") or "")
                 item = uploads.pop(file_id, None)
