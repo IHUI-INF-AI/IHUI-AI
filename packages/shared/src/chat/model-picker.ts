@@ -587,6 +587,62 @@ export function buildModelPickerOptions(
   return splitByTier(Array.from(byLabel.values())).primary
 }
 
+export interface MasterTierModelChoiceOption {
+  /** 写给总管服务端的可执行模型句柄：号池模型必须带 `<provider>/<id>`。 */
+  value: string
+  label: string
+  provider: string
+}
+
+/**
+ * 号池行在普通聊天里带 channel='pool' 由 API 用当前用户凭证调度；总管档位只
+ * 存一个模型字符串，AI 服务按 `<provider>/<id>` / 官方族前缀改写进账号池，
+ * 裸 id（如 `person-deepseek-...`、`gfmodel`、`composer-2.5`）会查无配置。
+ */
+export function masterTierModelValue(option: {
+  id?: string
+  provider?: string
+  channel?: ModelChannel
+}): string {
+  const id = (option.id ?? '').trim()
+  if (!id || option.channel !== 'pool') return id
+  const provider = (option.provider ?? '').trim()
+  if (!provider) return id
+  if (id.toLowerCase().startsWith(`${provider.toLowerCase()}/`)) return id
+  return `${provider}/${id}`
+}
+
+/**
+ * 总管档位可选模型（Web/RN 唯一口径，2026-12-28 收口）。
+ *
+ * 只保留总管服务端真能调度的通道：
+ * - 平台腿：模型目录里的可用对话/视觉模型；
+ * - 运营/共享号池腿：AI 服务用内部服务票只能选运营号池，个人号池模型
+ *   （光标/个人 workbuddy 等）在总管里无论怎么点都调不通，必须剔除；
+ * - 值统一转成 `<provider>/<id>` 模型句柄，与部署默认 `doubao/person-...`
+ *   和 `workbuddy/hy4flash-free` 同一形态，AI 服务才能按账号池改写。
+ */
+export function buildMasterTierModelOptions(
+  models: ReadonlyArray<ModelPickerCatalogModel>,
+): MasterTierModelChoiceOption[] {
+  const out: MasterTierModelChoiceOption[] = []
+  const seen = new Set<string>()
+  for (const opt of buildModelPickerOptions(models, 'ops')) {
+    if (opt.locked || !isUsableRoute(opt)) continue
+    const category = normalizeCategory(opt.category)
+    if (category !== 'chat' && category !== 'vision') continue
+    const value = masterTierModelValue(opt)
+    if (!value || seen.has(value)) continue
+    seen.add(value)
+    out.push({ value, label: opt.label, provider: opt.provider })
+  }
+  // 与 Web/RN 现有模型目录顺序一致：先按用途(chat/vision)再按代次与名称。
+  return out.sort((a, b) => a.label.localeCompare(b.label, 'zh-Hans-CN', {
+    sensitivity: 'base',
+    numeric: true,
+  }))
+}
+
 /** 按用途分类组装(组名走各端 i18n:传入 category → label),组内已按代次+名称排序 */
 export function groupModelPickerOptions<T extends PickerModelLabelCandidate>(
   options: T[],
