@@ -197,7 +197,7 @@ export function DesignToolbar({
                 right: 0,
                 top: '100%',
                 marginTop: 4,
-                zIndex: 10,
+                zIndex: 2000,
                 minWidth: 140,
                 border: '1px solid var(--border)',
                 borderRadius: rnRadius.md,

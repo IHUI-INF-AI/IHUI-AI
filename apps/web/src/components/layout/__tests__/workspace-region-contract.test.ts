@@ -1055,5 +1055,19 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     expect(template).toContain('zIndex: 2000,')
     expect(template).not.toContain('zIndex: 50,')
   })
+
+  it('54 客服工作台侧栏按卡片宽度收缩，设计工具栏下拉层级对齐模态', () => {
+    const cs = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'app', '(main)', 'admin', 'customer-service', 'page.tsx'),
+      'utf8',
+    )
+    expect(cs).toContain('w-[min(18rem,42%)] min-w-0 shrink-0')
+    const toolbar = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'app', '(main)', 'design', 'DesignToolbar.tsx'),
+      'utf8',
+    )
+    expect(toolbar).toContain('zIndex: 2000,')
+    expect(toolbar).not.toContain('zIndex: 10,')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
