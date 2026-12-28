@@ -7,6 +7,7 @@ import * as React from 'react'
 import { AlertCircle } from '@/components/icons/lucide-safe'
 import { FileSearch } from 'lucide-react'
 import { Loading } from '@ihui/ui-react'
+import { rnRadius } from '@ihui/design-tokens'
 import {
   inspectAdvancedFormat,
   type InspectImage,
@@ -94,7 +95,7 @@ function MidiRoll({ midi }: { readonly midi: MidiInspectData }) {
                     y={y}
                     width={w}
                     height={h}
-                    rx={2}
+                    rx={rnRadius.xs}
                     fill="currentColor"
                     opacity={velocityOpacity}
                   />
