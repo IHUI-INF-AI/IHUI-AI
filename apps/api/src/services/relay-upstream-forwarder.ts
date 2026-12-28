@@ -1950,6 +1950,7 @@ export async function pipeChannelStream(
     streamError: null,
     envelopeError: null,
     writtenFrames: 0,
+    tierServed: null,
   };
   const startedAt = Date.now();
   // 可见正文增量时间线（相对请求起点毫秒 + 字节数），收尾算 flow_ms
@@ -2042,6 +2043,13 @@ export async function pipeChannelStream(
     // (`error` 字段 / `statusCodeValue` / 顶层 `code` 三种形态),这里不再重复判定。
     if (Array.isArray(json["choices"]) || json["usage"] !== undefined)
       sawAnyChunk = true;
+    const servedTier = json["service_tier"] ?? json["serviceTier"]
+    if (typeof servedTier === "string") {
+      const normalized = servedTier.trim().toLowerCase()
+      if (normalized && normalized !== "auto" && normalized !== "default") {
+        stats.tierServed = normalized
+      }
+    }
     if (stats.ttftMs === null) stats.ttftMs = Date.now() - startedAt;
     // 记住上游帧 id，供调用方造收尾帧时复用它（同一条流只应有一个 id）
     if (typeof json["id"] === "string" && json["id"])
