@@ -1315,7 +1315,7 @@ const styles = StyleSheet.create({
     gap: rnSpacing.xs,
     // 160 = Web 模型触发钮 max-w-40(160px)同值;语音笔记已移入 + 面板后
     // 工具条只余 加号/语音/模型/发送,360dp 宽仍放得下,常见模型名不必过早省略。
-    maxWidth: rnSpacing['2xs'] * 80,
+    maxWidth: 160,
     minWidth: rnSpacing['2xs'] * 42,
     // 余量不足时允许模型钮先缩,内部 Text 省略;固定操作键不参与压缩。
     flexShrink: 1,
