@@ -2230,6 +2230,34 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                                             await sink.binary(f_audio)
                                     else:
                                         deferred.append(nxt)
+                            elif (
+                                mid_filler_seconds[0] < _MID_FILLER_MAX_SECONDS
+                                and _filler_audio
+                                and playback_end_ts[0]
+                                - time.monotonic()
+                                - _MID_FILLER_LEAD_SECONDS
+                                <= 0
+                            ):
+                                # 正文已经开播,但后续某段 TTS 偶发慢合成(piper 异常回落
+                                # edge 可达数秒)时,worker 正卡在这段合成上,队列轮询也来
+                                # 不及补位;直接用预生成填充音接在上一段末尾,避免说到一半
+                                # 突然静音,真实段合成完仍按原顺序接着播。
+                                phrase = _FILLER_PHRASES[
+                                    mid_filler_order[0] % len(_FILLER_PHRASES)
+                                ]
+                                f_audio = _filler_audio.get(phrase)
+                                if f_audio:
+                                    mid_filler_order[0] += 1
+                                    turn_audio_started = True
+                                    if first_audio[0] is None:
+                                        first_audio[0] = round(
+                                            (time.perf_counter() - t0) * 1000, 1
+                                        )
+                                    await sink.binary(f_audio)
+                                    _note_audio_sent(f_audio, phrase)
+                                    mid_filler_seconds[0] += _audio_duration_for_timeline(
+                                        f_audio, phrase
+                                    )
                             await asyncio.wait({tts_task}, timeout=0.05)
                         audio = tts_task.result()
                     except asyncio.CancelledError:

@@ -1063,6 +1063,73 @@ def test_mid_turn_stall_backfills_filler_after_body_audio_started(client, monkey
         assert trailing_filler_frames == 0, "回复已经结束后不该再补填充音"
 
 
+def test_mid_turn_slow_tts_backfills_filler_between_segments(client, monkeypatch):
+    """正文已开播后下一段 TTS 偶发慢合成:等待期间也要用预生成填充接上,不能静音。
+
+    对应 piper 单段异常回落 edge 时合成要 1~4 秒、worker 被这段合成卡住,虽然模型
+    早已吐出下一句,但上一句播完后中间几秒没有声音;这里让第二段 TTS 延迟 0.8 秒验证。
+    """
+    monkeypatch.setattr(
+        voice_stream,
+        "_FILLER_PHRASES",
+        ("嗯，", "让我想想。"),
+    )
+    monkeypatch.setattr(
+        voice_stream,
+        "_filler_audio",
+        {"嗯，": _pcm_wav(80), "让我想想。": _pcm_wav(80)},
+    )
+    monkeypatch.setattr(voice_stream, "_FILLER_DELAY_SECONDS", 30)
+    monkeypatch.setattr(voice_stream, "_MID_FILLER_LEAD_SECONDS", 0.05)
+
+    async def _slow_second_tts(text: str, voice: str) -> bytes:
+        if "第二" in text:
+            await asyncio.sleep(0.8)
+        return _pcm_wav(120)
+
+    async def _two_sentences(thread_id: str, text: str, user_id: str, role_id: int):
+        yield "第一句话说完了。第二句话接着说。"
+
+    monkeypatch.setattr(voice_stream, "_tts", _slow_second_tts)
+    monkeypatch.setattr(voice_stream, "_direct_stream", _two_sentences)
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        ws.receive_json()  # ready
+        ws.send_json({"type": "start"})
+        ws.receive_json()  # started
+        ws.send_bytes(b"\xff\x7f" * 1600)
+        ws.send_json({"type": "commit"})
+        while True:
+            msg = ws.receive()
+            if msg.get("text") and json.loads(msg["text"]).get("type") == "stt":
+                break
+        first_segment_ended = False
+        second_segment_started = False
+        second_body_audio_seen = False
+        filler_frames = 0
+        trailing_filler_frames = 0
+        deadline = time.perf_counter() + 5
+        while time.perf_counter() < deadline:
+            msg = ws.receive()
+            if msg.get("bytes") is not None:
+                if first_segment_ended and not second_segment_started:
+                    filler_frames += 1
+                elif second_segment_started:
+                    if second_body_audio_seen:
+                        trailing_filler_frames += 1
+                    second_body_audio_seen = True
+            elif msg.get("text"):
+                ev = json.loads(msg["text"])
+                if ev.get("type") == "segment_end" and ev.get("index") == 0:
+                    first_segment_ended = True
+                elif ev.get("type") == "segment_start" and ev.get("index") == 1:
+                    second_segment_started = True
+                elif ev.get("type") == "turn_end":
+                    break
+        assert second_segment_started, "第二段正文没有开始"
+        assert filler_frames >= 1, "第二段 TTS 慢合成期间上一句播完后出现静音,没有填充音频接上"
+        assert trailing_filler_frames == 0, "最后一段正文播完后不该再补填充音"
+
+
 def test_filler_flows_while_slow_body_tts_is_synthesizing(client, monkeypatch):
     """正文 TTS 慢合成时,预生成填充音不能被单 worker 堵在队列里,否则会露出可听空档。"""
     monkeypatch.setattr(

@@ -503,6 +503,10 @@ export function VoiceStreamSpeaker() {
     let mode: 'undecided' | 'webaudio' | 'legacy' = 'undecided'
     let nextStartAt = 0
     let decodeChain: Promise<void> = Promise.resolve()
+    // 是否整轮流式朗读已经收尾。播放中的源自然结束不能立刻关上下文:若下一段
+    // 正好网络慢还没到,提前关掉会让后续所有段被迫退回串行 HTMLAudio 播控,
+    // 重新出现段间启动空档;只在整轮结束(或 stopPlayback)时关闭。
+    let streamFinished = false
 
     const ensureAudioContext = async (): Promise<AudioContext | null> => {
       if (audioCtxRef.current) return audioCtxRef.current
@@ -576,7 +580,7 @@ export function VoiceStreamSpeaker() {
       audioSourcesRef.current.add(src)
       src.onended = () => {
         audioSourcesRef.current.delete(src)
-        if (audioSourcesRef.current.size === 0) closeWebAudio()
+        if (audioSourcesRef.current.size === 0 && streamFinished) closeWebAudio()
       }
       src.start(startAt)
       const endAt = startAt + buffer.duration
@@ -738,6 +742,7 @@ export function VoiceStreamSpeaker() {
         if (controller.signal.aborted) return
         console.error('[voice-stream-speaker] TTS stream failed', err)
       } finally {
+        streamFinished = true
         if (abortRef.current === controller) {
           abortRef.current = null
           stopVadRef.current?.()
