@@ -385,6 +385,33 @@ async def test_cancel_someone_elses_task_is_reported_as_forbidden(fake_scheduler
 
 
 @pytest.mark.asyncio
+async def test_rest_cancel_endpoint_passes_confirm_for_direct_ui_action(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """管理界面的撤销按钮走 HTTP 端点，不能被跨回合预检门变成「只回摘要」."""
+    from app.api.v1 import master_schedule as api_mod
+
+    calls: list[tuple[dict[str, Any], str]] = []
+
+    class _FakeTool:
+        async def handle(self, payload: dict[str, Any], *, user_id: str) -> dict[str, Any]:
+            calls.append((payload, user_id))
+            return {"ok": True, "data": {"canceled": {"taskId": payload["taskId"]}}}
+
+    async def _fake_principal(_request: Any) -> str:
+        return "user-1"
+
+    monkeypatch.setattr(api_mod, "master_schedule_tool", _FakeTool())
+    monkeypatch.setattr(api_mod, "_principal_user_id", _fake_principal)
+
+    response = await api_mod.cancel_master_schedule("task-1", object())
+
+    assert calls == [({"action": "cancel", "taskId": "task-1", "confirm": True}, "user-1")]
+    assert response["code"] == 0
+    assert response["data"]["canceled"]["taskId"] == "task-1"
+
+
+@pytest.mark.asyncio
 async def test_cancel_preview_does_not_remove_then_confirm_removes(
     fake_scheduler: FakeScheduler,
 ) -> None:

@@ -123,10 +123,16 @@ async def list_master_schedule(request: Request) -> dict[str, Any]:
 
 @router.delete("/schedule/{task_id}")
 async def cancel_master_schedule(task_id: str, request: Request) -> dict[str, Any]:
-    """撤销一条定时任务（只能撤自己的，别人的一律 403）。"""
+    """撤销一条定时任务（只能撤自己的，别人的一律 403）。
+
+    HTTP 端点只接受登录用户从管理界面发起的确定性操作（网页端先点一次「确认撤销」、
+    移动端由用户主动点按），不是在替模型自批：直接带 confirm=true 调用工具层，
+    避免两段式确认预检把界面删除按钮变成「只回摘要不删除」。模型侧走 mcp_server
+    的调用不经过这里，仍由服务端跨回合确认硬门把关。
+    """
     user_id = await _principal_user_id(request)
     result = await master_schedule_tool.handle(
-        {"action": "cancel", "taskId": task_id},
+        {"action": "cancel", "taskId": task_id, "confirm": True},
         user_id=user_id,
     )
     if not result.get("ok"):

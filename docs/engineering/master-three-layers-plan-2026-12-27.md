@@ -396,3 +396,19 @@
 - `test_every_schema_confirm_switch_has_a_hard_gate` 仍守「所有布尔 confirm 入参工具 == 硬门登记工具」，当前为总管八件套（新增 `master_schedule`）。
 - 新增/更新用例：`test_master_schedule_tool.py`（预检不删除、确认后才删除、越权不触碰删除且不返回预检摘要）、`test_master_tool_confirmation.py`（定时任务两段式跨回合链路、记忆改写偷换正文被拒）、`test_master_undo.py`（内部撤回带 confirm）；`test_master_memory_tool.py` 原有四作用域两段式用例保持通过。
 - 回归读数：`test_master_tool_confirmation.py` + `test_master_schedule_tool.py` + `test_master_memory_tool.py` + `test_master_undo.py` + `test_master_prompt_tool_face.py` 合计 **99 passed**；`ruff check` 改动文件全部通过。
+
+## 9. 2026-12-28 第四轮深查：修复定时撤销确认硬门引入的界面删除回归
+
+第三轮给 `master_schedule.cancel` 加上两段式预检后，沿「工具 handler 的全部调用方」逐条复查，发现一个被漏掉的直接调用方：
+
+### 1. 问题：Web/RN 定时任务界面的「撤销」按钮会变成只回摘要、不删除
+- 原状：`app/api/v1/master_schedule.py` 的 `DELETE /master/schedule/{task_id}` 原先直接调用 `master_schedule_tool.handle({"action": "cancel", "taskId": task_id})`，没有带 `confirm`。第三轮改完 handler 后，这个接口会返回 `code=0` 与一份预检摘要，但任务实际上仍留在调度器里，界面却以为撤销成功。
+- 定性：这不是模型自批绕过，而是登录用户从管理界面发起的确定性操作（Web 端有二次点击「确认撤销」，移动端由用户主动点按），不应再走跨回合预检。
+
+### 2. 修复：HTTP 端点显式带 `confirm=True`
+- `master_schedule.py` 的 `cancel_master_schedule` 改为调用 `{"action": "cancel", "taskId": task_id, "confirm": True}`，保留原 principal 鉴权与工具层归属校验（撤别人的仍 403）；模型侧仍走 `mcp_server` 的跨回合确认硬门，两条路径互不影响。
+- 新增 `test_rest_cancel_endpoint_passes_confirm_for_direct_ui_action`，钉住 HTTP 端点必须带 `confirm=True` 调用工具层，防止以后再次被两段式预检拦截。
+
+### 3. 调用方复查与回归
+- 复查 `master_memory`、`workspace_agents`、`agent_teams`、`subagent_roles` 等带硬门工具的 `handle` 调用方：除 `mcp_server` 外只有 `master_undo` 与 `master_schedule` HTTP 端点；`master_undo` 已在第三轮注入 `confirm=True`，本轮补齐后无其他裸调用。
+- 回归读数：`test_master_schedule_tool.py` + `test_master_tool_confirmation.py` + `test_master_undo.py` + `test_master_prompt_tool_face.py` 合计 **80 passed**；`ruff check` 改动文件通过。
