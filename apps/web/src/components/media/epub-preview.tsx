@@ -231,7 +231,7 @@ export function EpubPreview({ src, name, ext, className }: EpubPreviewProps) {
   return (
     <div
       className={cn(
-        'flex h-[600px] max-h-[72vh] min-h-[380px] flex-col overflow-hidden rounded-md border border-line-container bg-background',
+        'flex h-[600px] max-h-[min(72vh,100%)] min-h-0 flex-col overflow-hidden rounded-md border border-line-container bg-background',
         className,
       )}
     >

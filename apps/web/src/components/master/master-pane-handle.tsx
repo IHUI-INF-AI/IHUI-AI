@@ -102,7 +102,7 @@ export function MasterPaneHandle({
         aria-hidden
         data-testid="master-pane-hint"
         className={cn(
-          'pointer-events-none absolute right-full top-1/2 z-30 mr-0.5 hidden -translate-y-1/2 translate-x-1 scale-95 whitespace-nowrap opacity-0 lg:block',
+          'pointer-events-none absolute right-full top-1/2 z-popover mr-0.5 hidden -translate-y-1/2 translate-x-1 scale-95 whitespace-nowrap opacity-0 lg:block',
           TOOLTIP_HOVER_MOTION_CLASS,
           TOOLTIP_SURFACE_CLASS,
           dragging

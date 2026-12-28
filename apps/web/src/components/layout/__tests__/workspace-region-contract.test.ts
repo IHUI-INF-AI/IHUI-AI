@@ -980,5 +980,39 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     expect(bigScreen).not.toContain('z-[999]')
     expect(bigScreen).not.toContain('z-[1000]')
   })
+
+  it('㊿ IDE/画布/EPUB 批量收口固定宽度与高度，并清掉残留 z-30/50', () => {
+    const read = (rel) => readFileSync(join(REPO_ROOT, 'apps', 'web', rel), 'utf8')
+    expect(read('src/components/canvas/canvas-inspector.tsx')).toContain(
+      'w-[min(252px,calc(100%-24px))]',
+    )
+    expect(read('src/components/canvas/canvas-sidebar.tsx')).toContain(
+      'w-[min(252px,calc(100%-24px))]',
+    )
+    expect(
+      read('src/components/ide/terminal-panel/TerminalHistorySearch.tsx'),
+    ).toContain('top-2 z-popover w-[min(24rem,calc(100%-1rem))]')
+    expect(read('src/components/ide/terminal-panel/AiDiagnoseOverlay.tsx')).toContain(
+      'w-[min(24rem,calc(100%-1rem))]',
+    )
+    expect(read('src/components/ide/terminal-panel/AiSuggestOverlay.tsx')).toContain(
+      'w-[min(20rem,calc(100%-1rem))]',
+    )
+    expect(read('src/components/master/web-master-composer-header.tsx')).toContain(
+      'bottom-full left-0 z-popover mb-1',
+    )
+    expect(read('src/components/master/MasterRegistryConsole.tsx')).toContain(
+      'bottom-5 left-1/2 z-popover flex',
+    )
+    expect(read('src/components/master/master-pane-handle.tsx')).toContain(
+      'right-full top-1/2 z-popover mr-0.5',
+    )
+    expect(
+      read('src/features/assets/views/paper-trading/index.tsx'),
+    ).toContain('absolute right-0 z-popover mt-1 w-36')
+    expect(read('src/components/media/epub-preview.tsx')).toContain(
+      'max-h-[min(72vh,100%)] min-h-0',
+    )
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
