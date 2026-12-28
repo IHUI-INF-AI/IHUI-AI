@@ -429,10 +429,15 @@ const DESKTOP_MIRRORED_ASSETS = new Set([
   'ihui-1.40.8-macos-universal.dmg',
 ])
 
-/** GitHub Release 资产 → 本地 `/downloads/desktop` 同文件名;未镜像的保持原链。 */
+/** Windows 自更新 zip 的统一出口:与 v2 更新 feed 同一个 `/dl/update` 路由(国内同域可达)。 */
+const DESKTOP_UPDATE_ZIP_RE = /^ihui-\d+\.\d+\.\d+-windows-(?:x86_64|x64|amd64)\.zip$/
+
+/** GitHub Release 资产 → 本地 `/downloads/desktop` 同文件名;Windows 自更新 zip 走 `/dl/update`;未镜像的保持原链。 */
 export function preferMirroredDesktopAsset(href: string): string {
   const name = desktopAssetFileName(href)
-  return DESKTOP_MIRRORED_ASSETS.has(name) ? `/downloads/desktop/${name}` : href
+  if (DESKTOP_MIRRORED_ASSETS.has(name)) return `/downloads/desktop/${name}`
+  if (DESKTOP_UPDATE_ZIP_RE.test(name)) return `/dl/update?file=${encodeURIComponent(name)}`
+  return href
 }
 
 /**

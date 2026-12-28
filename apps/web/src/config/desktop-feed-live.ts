@@ -159,6 +159,10 @@ function mapAsset(asset: UpstreamReleaseAsset, version: string): DesktopFeedAsse
     return { ...base, format: 'Windows NSIS exe', arch: 'x64' }
   }
   if (name.endsWith('.msi')) return { ...base, format: 'Windows MSI', arch: 'x64' }
+  // 1.40.8 起 Windows 正式包是 v2 自更新 zip(与 /dl/update 同一份字节),不再是 NSIS exe。
+  if (/^ihui-\d+\.\d+\.\d+-windows-(?:x86_64|x64|amd64)\.zip$/.test(name)) {
+    return { ...base, format: 'Windows ZIP', arch: 'x64' }
+  }
   if (name.endsWith('.dmg')) {
     const dmgArch = name.includes('universal')
       ? 'universal'
@@ -176,6 +180,7 @@ function mapAsset(asset: UpstreamReleaseAsset, version: string): DesktopFeedAsse
 const DOWNLOAD_PAGE_ORDER = [
   'Windows NSIS exe',
   'Windows MSI',
+  'Windows ZIP',
   'macOS DMG',
   'Linux AppImage',
   'Linux DEB',

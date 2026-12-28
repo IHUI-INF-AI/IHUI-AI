@@ -132,6 +132,10 @@ function mapAsset(asset, version) {
   if (name.endsWith('.msi')) {
     return { ...base, format: 'Windows MSI', arch: 'x64' }
   }
+  // Windows 自更新 zip(1.40.8 起正式包形态,与 /dl/update 同一份字节)
+  if (/^ihui-\d+\.\d+\.\d+-windows-(?:x86_64|x64|amd64)\.zip$/.test(name)) {
+    return { ...base, format: 'Windows ZIP', arch: 'x64' }
+  }
   // macOS:IHUI.AI_0.1.14_x64.dmg / aarch64.dmg / universal.dmg
   if (name.endsWith('.dmg')) {
     const arch = name.includes('universal')
@@ -509,7 +513,7 @@ async function resolveFromGithub() {
 
 /** 平台优先级排序:Windows(exe→msi)→ macOS(dmg x64→aarch64)→ Linux(AppImage→deb) */
 function sortAssets(assets) {
-  const order = ['Windows NSIS exe', 'Windows MSI', 'macOS DMG', 'Linux AppImage', 'Linux DEB']
+  const order = ['Windows NSIS exe', 'Windows MSI', 'Windows ZIP', 'macOS DMG', 'Linux AppImage', 'Linux DEB']
   return assets.sort((a, b) => {
     const ai = order.indexOf(a.format)
     const bi = order.indexOf(b.format)
@@ -578,7 +582,8 @@ function withUpdaterPlatforms(data) {
   // host 一律沿用**合并时按字节对账定下来的那一份**,这里不再做任何改写:
   // 下载页 assets 与 updaterPlatforms 同读同一对象,「两形态并读」断言(windows 键 url
   // 必须与 assets 里那条 Windows 资产同值)因此天然成立,不需要靠盲钉去凑。
-  rest.assets = data.assets || []
+  // 统一排序后再派生 updater 条目:Windows ZIP 必须排在 macOS DMG 前(页面顺序稳定)。
+  rest.assets = sortAssets(data.assets || [])
   const assetEntries = rest.assets.map((a) => ({
     name: nameFromHref(a.href),
     url: a.href,

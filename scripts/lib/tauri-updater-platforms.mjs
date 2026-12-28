@@ -28,7 +28,7 @@
 
 /** 同平台多产物时的择优优先级(数值大者优先)。darwin 为单产物平台,保留首个。 */
 const PLATFORM_PRIORITY = {
-  'windows-x86_64': { exe: 10, msi: 5 },
+  'windows-x86_64': { zip: 20, exe: 10, msi: 5 },
   'linux-x86_64': { AppImage: 10, deb: 7, rpm: 5 },
 }
 
@@ -62,8 +62,9 @@ const GITEE_ALLOWED_PLATFORMS = new Set([
  * @returns {{ platform: string, kind: string, alsoPlatforms?: string[] } | null}
  */
 export function inferPlatform(sigName) {
-  // Windows: exe.sig / msi.sig — 优先 NSIS exe(与 tauri-action updaterJsonPreferNsis
-  // 语义一致),MSI 仅作无 exe 时的 fallback(MSI 需管理员权限且混用有已知坑)。
+  // Windows: v2 自更新 zip(1.40.8 起正式包)/ exe.sig / msi.sig。
+  // zip 优先于旧 NSIS exe:它与 /dl/update 同一份字节,且是当前 Windows 客户端消费的格式。
+  if (sigName.endsWith('-windows-x86_64.zip.sig')) return { platform: 'windows-x86_64', kind: 'zip' }
   if (sigName.endsWith('.exe.sig')) return { platform: 'windows-x86_64', kind: 'exe' }
   if (sigName.endsWith('.msi.sig')) return { platform: 'windows-x86_64', kind: 'msi' }
   // macOS: app.tar.gz.sig —— Universal 二进制(CI 用 --target universal-apple-darwin
