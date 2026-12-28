@@ -35,7 +35,7 @@ const API_BASE = 'https://xiaohuanxiong.com'
 
 /** JWT 段解码(只解 payload 元数据,失败返回 null ⇒ 调用方如实标未判定) */
 /** auth.json 形状校验:两键都得是规范字符串,否则整条不成立 */
-function parseAuthJson(raw) {
+export function parseAuthJson(raw) {
   let obj
   try {
     obj = JSON.parse(raw)

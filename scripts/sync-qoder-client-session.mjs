@@ -74,7 +74,7 @@ function probeQoderClientActive(env = process.env) {
 }
 
 /** 捕获结果 → 同步脚本的 stdin 载荷(纯函数,测试锁形状;凭据与账号身份键只走管道面,不进输出)。 */
-function buildPayload(sessions, meta, heartbeatAt = null) {
+export function buildPayload(sessions, meta, heartbeatAt = null) {
   const accounts = (Array.isArray(sessions) ? sessions : [])
     .map((s) => {
       const uid = str(s?.uid)
