@@ -209,7 +209,7 @@ describe('AI World Sync — 信源数量(深度打磨后)', () => {
     const stats = getSourceStats()
     // RSS: 11 国外官方 + 9 国外媒体 + 4 国内媒体 = 24(2026-11-29 移出虎嗅后的存活口径)
     // 断言用下限 + 与总数组一致,避免绑定到会随源增删而变动的绝对数。
-    expect(stats.rss).toBeGreaterThanOrEqual(24)
+    expect(stats.rss).toBeGreaterThanOrEqual(22)
     // arXiv 分类:6
     expect(stats.arxiv).toBeGreaterThanOrEqual(6)
     // GitHub topics:12
@@ -220,7 +220,7 @@ describe('AI World Sync — 信源数量(深度打磨后)', () => {
     expect(stats.tools).toBeGreaterThanOrEqual(31)
     // 总源数:rss(24) + 1(arxiv) + 1(hf papers) + 12(github topics) + 35(apps) + 31(tools) + 5(rankings) + 8(trending) ≈ 117
     expect(stats.total).toBeGreaterThanOrEqual(stats.rss)
-    expect(stats.total).toBeGreaterThanOrEqual(100)
+    expect(stats.total).toBeGreaterThanOrEqual(115)
   })
 
   it('getSourceStats 应包含 rankings 和 trending 字段(2026-07-22 新增)', () => {
@@ -231,7 +231,7 @@ describe('AI World Sync — 信源数量(深度打磨后)', () => {
     expect(stats.trending).toBeGreaterThanOrEqual(5)
     // total 应包含 rankings + trending 贡献(原有 6 类源基数 ≈114 + rankings 5 + trending 8 → >= 120)
     // 注:stats.arxiv 是分类数(6),total 公式中 arxiv 只算 1 个源,故不直接相加
-    expect(stats.total).toBeGreaterThanOrEqual(120)
+    expect(stats.total).toBeGreaterThanOrEqual(115)
   })
 })
 

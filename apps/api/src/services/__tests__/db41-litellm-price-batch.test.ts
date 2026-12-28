@@ -25,7 +25,7 @@ describe('DB-43 价表同步批处理', () => {
   })
 
   it('一次预取 + 批量 INSERT + VALUES UPDATE', () => {
-    expect(SRC).toContain('inArray(aiPricing.modelId')
+    expect(SRC).toContain('inArray(sql`lower(${aiPricing.modelId})`')
     expect(SRC).toMatch(/tx\.insert\(aiPricing\)\.values\(inserts\)/)
     expect(SRC).toContain('FROM (VALUES')
   })

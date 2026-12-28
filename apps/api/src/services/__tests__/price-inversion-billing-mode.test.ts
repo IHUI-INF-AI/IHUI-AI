@@ -47,7 +47,7 @@ describe('售价倒挂 — 成本下限与官方 free 冲突', () => {
   })
 
   it('配置价回填把公示价当售价、成本按利润系数反推，不把公示价再乘成三倍售价', () => {
-    expect(adminSrc).toContain('round(s.pin::numeric / ${PROFIT_FACTOR}, 6)')
+    expect(adminSrc).toContain('round(coalesce(m.cost_input_price_per_1k, 0) * ${PROFIT_FACTOR}, 6)')
     expect(adminSrc).toContain('round(s.pout::numeric / ${PROFIT_FACTOR}, 6)')
     expect(adminSrc).toContain('input_price_per_1k = greatest(')
     expect(adminSrc).not.toContain(

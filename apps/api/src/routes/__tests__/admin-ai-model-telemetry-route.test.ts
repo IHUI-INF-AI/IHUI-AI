@@ -26,6 +26,7 @@ const { serviceCalls } = vi.hoisted(() => ({
 
 vi.mock('../../plugins/require-permission.js', () => ({
   requireAdmin: vi.fn(async () => undefined),
+  requireAdminWithoutTotp: vi.fn(async () => undefined),
 }))
 
 vi.mock('../../db/index.js', () => ({ db: {}, dbRead: {} }))
