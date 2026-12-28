@@ -134,17 +134,22 @@ async function buildBudgetXlsx(): Promise<Buffer> {
   sampleRows.forEach(([category, item, budget, actual], index) => {
     const rowNumber = index + 2
     const row = sheet.addRow([category, item, budget, actual, null])
-    row.getCell(5).value = { formula: `D${rowNumber}-C${rowNumber}` }
+    row.getCell(5).value = {
+      formula: `C${rowNumber}-D${rowNumber}`,
+      result: budget - actual,
+    }
     row.getCell(3).numFmt = '¥#,##0.00'
     row.getCell(4).numFmt = '¥#,##0.00'
     row.getCell(5).numFmt = '¥#,##0.00'
   })
+  const totalBudget = sampleRows.reduce((sum, row) => sum + row[2], 0)
+  const totalActual = sampleRows.reduce((sum, row) => sum + row[3], 0)
   const totalRow = sheet.addRow([
     '合计',
     '',
-    { formula: 'SUM(C2:C6)' },
-    { formula: 'SUM(D2:D6)' },
-    { formula: 'SUM(E2:E6)' },
+    { formula: 'SUM(C2:C6)', result: totalBudget },
+    { formula: 'SUM(D2:D6)', result: totalActual },
+    { formula: 'SUM(E2:E6)', result: totalBudget - totalActual },
   ])
   totalRow.font = { bold: true, name: 'Microsoft YaHei' }
   totalRow.getCell(3).numFmt = '¥#,##0.00'
