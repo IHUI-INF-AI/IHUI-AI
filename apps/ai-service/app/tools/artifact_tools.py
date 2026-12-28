@@ -137,6 +137,8 @@ def _delivery_sections_missing(content: str, user_message: str) -> list[str]:
     for pattern in (_SLIDES_SECTIONS_RE, _SECTIONS_SPEC_RE):
         for match in pattern.finditer(prompt):
             raw = re.sub(r"\s*(?:等|四部分|三部分|两部分|五部分|\d+部分)\s*$", "", match.group(1).strip())
+            raw = re.sub(r"\s*(?:四|三|两|五|\d+)?部分.*$", "", raw)
+            raw = re.split(r"[，,]\s*至少\s*\d+\s*(?:字|页|条|行|个)", raw, maxsplit=1)[0]
             for item in re.split(r"[、，,；;]|以及|与|和|及", raw):
                 term = re.sub(r"^第\s*\d+\s*页\s*", "", item.strip(" 「」“”\"'")).strip()
                 if term in {"标题页", "封面", "封面页", "目录", "目录页", "结束页", "结尾", "结尾页"}:

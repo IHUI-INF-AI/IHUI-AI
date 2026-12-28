@@ -454,7 +454,7 @@ class TestDeliveryChecklist:
         await self._with_user_message(
             monkeypatch,
             "请用 html_report 交付物写一份人工智能行业调研报告，标题「人工智能行业调研报告」，"
-            "正文包含行业现状、发展趋势、主要玩家、结论建议四部分。",
+            "正文包含行业现状、发展趋势、主要玩家、结论建议四部分，至少 300 字。",
         )
         missing = await create_artifact(
             _args(
@@ -466,6 +466,7 @@ class TestDeliveryChecklist:
         assert missing["ok"] is False
         assert missing["errorCode"] == "DELIVERY_CHECKLIST_MISSING"
         assert "主要玩家" in missing["message"] and "结论建议" in missing["message"]
+        assert "四部分" not in missing["message"] and "300" not in missing["message"]
         full = await create_artifact(
             _args(
                 kind="html_report",
