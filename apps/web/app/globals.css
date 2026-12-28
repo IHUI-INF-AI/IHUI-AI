@@ -5466,3 +5466,12 @@ main[data-workspace-has-frame] {
 [data-workspace-card]:has(.fixed.z-modal) {
   z-index: 1001;
 }
+
+/* 工作区页面自建固定模态内容面板按卡片可用高度收口(2026-12-28 补):
+   页面里有 47 处手写 fixed inset-0 z-modal 遮罩,内部面板常用 max-h-[8xvh] 按视口算,
+   窄/矮工作区卡片下会超出被裁;对遮罩唯一直接子面板(排除 h-full 的全高抽屉)统一限制为
+   包含块可用高度减 2rem 并可纵向滚动,卡片外/全高抽屉/共享 Dialog 均不受影响。 */
+[data-workspace-card] .fixed.inset-0.z-modal > :not(.h-full) {
+  max-height: calc(100% - 2rem);
+  overflow-y: auto;
+}
