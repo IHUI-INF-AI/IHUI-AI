@@ -428,10 +428,17 @@ export interface BitableTable {
   automationLogs?: BitableAutomationLogEntry[]
 }
 
+/** 多维表格「高级权限」：启用后 readOnlyFieldIds 内的字段禁止写入（模型层兜底 + 界面只读）。 */
+export interface BitablePermissions {
+  enabled: boolean
+  readOnlyFieldIds: string[]
+}
+
 export interface BitableDoc {
   version: 1
   name: string
   tables: BitableTable[]
+  permissions?: BitablePermissions
 }
 
 export class BitableFormatError extends Error {
@@ -959,10 +966,29 @@ export function createBitableDoc(name = '未命名多维表格'): BitableDoc {
   return { version: 1, name: title, tables: [createBitableTable()] }
 }
 
+function sanitizeBitablePermissions(raw: unknown): BitablePermissions | undefined {
+  if (!raw || typeof raw !== 'object') return undefined
+  const source = raw as Record<string, unknown>
+  const enabled = source.enabled === true
+  const rawIds = Array.isArray(source.readOnlyFieldIds) ? source.readOnlyFieldIds : []
+  const ids: string[] = []
+  const seen = new Set<string>()
+  for (const item of rawIds) {
+    if (typeof item !== 'string' || !item || seen.has(item)) continue
+    seen.add(item)
+    ids.push(item)
+    if (ids.length >= MAX_FIELDS * MAX_TABLES) break
+  }
+  if (!enabled && ids.length === 0) return undefined
+  return { enabled, readOnlyFieldIds: ids }
+}
+
 export function serializeBitable(doc: BitableDoc): string {
+  const permissions = sanitizeBitablePermissions(doc.permissions)
   const clean: BitableDoc = {
     version: 1,
     name: doc.name.trim() || '未命名多维表格',
+    ...(permissions ? { permissions } : {}),
     tables: doc.tables.map((table, index) => {
       const automations = sanitizeBitableAutomations(table.automations, table.fields)
       const automationLogs = sanitizeBitableAutomationLogs(table.automationLogs)
@@ -1060,7 +1086,8 @@ export function parseBitable(text: string): BitableDoc {
   const name =
     typeof root.name === 'string' && root.name.trim() ? root.name.trim() : '未命名多维表格'
   const tables = root.tables.map((item, tableIndex) => parseTable(item, tableIndex))
-  return { version: 1, name, tables }
+  const permissions = sanitizeBitablePermissions(root.permissions)
+  return { version: 1, name, tables, ...(permissions ? { permissions } : {}) }
 }
 
 function parseTable(raw: unknown, tableIndex: number): BitableTable {
@@ -2175,6 +2202,39 @@ export function setBitableTableIcon(doc: BitableDoc, tableId: string, icon: stri
   })
 }
 
+/** 切换多维表格「高级权限」总开关；关闭时保留只读字段配置，再次开启可恢复。 */
+export function setBitableAdvancedPermissionEnabled(doc: BitableDoc, enabled: boolean): BitableDoc {
+  const current = sanitizeBitablePermissions(doc.permissions) ?? {
+    enabled: false,
+    readOnlyFieldIds: [],
+  }
+  return { ...doc, permissions: { ...current, enabled } }
+}
+
+/** 设置某字段在「高级权限」下是否只读（需先启用总开关才生效）。 */
+export function setBitableFieldReadOnly(
+  doc: BitableDoc,
+  fieldId: string,
+  readOnly: boolean,
+): BitableDoc {
+  const current = sanitizeBitablePermissions(doc.permissions) ?? {
+    enabled: false,
+    readOnlyFieldIds: [],
+  }
+  const has = current.readOnlyFieldIds.includes(fieldId)
+  const nextIds = readOnly
+    ? has
+      ? current.readOnlyFieldIds
+      : [...current.readOnlyFieldIds, fieldId]
+    : current.readOnlyFieldIds.filter((id) => id !== fieldId)
+  return { ...doc, permissions: { ...current, readOnlyFieldIds: nextIds } }
+}
+
+/** 字段是否处于「高级权限」只读状态（未启用总开关时恒为 false）。 */
+export function isBitableFieldReadOnly(doc: BitableDoc, fieldId: string): boolean {
+  return doc.permissions?.enabled === true && doc.permissions.readOnlyFieldIds.includes(fieldId)
+}
+
 export function removeBitableTable(doc: BitableDoc, tableId: string): BitableDoc {
   if (doc.tables.length <= 1) return doc
   const tables = doc.tables
@@ -2671,6 +2731,7 @@ export function updateBitableCell(
   const fieldBefore = sourceTableBefore?.fields.find((field) => field.id === fieldId)
   const recordBefore = sourceTableBefore?.records.find((record) => record.id === recordId)
   if (fieldBefore && isBitableSystemField(fieldBefore)) return doc
+  if (fieldBefore && isBitableFieldReadOnly(doc, fieldId)) return doc
   const updated = mapTable(doc, tableId, (table, currentDoc) => {
     const targetField = table.fields.find((field) => field.id === fieldId)
     const normalized = targetField ? normalizeCellForField(targetField, value) : value

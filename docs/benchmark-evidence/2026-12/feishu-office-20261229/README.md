@@ -48,7 +48,7 @@
 | 1 | 幻灯片「复制样式 / 粘贴样式」 | `LarkCCM_Slides_PaintFormat_*`（Copy style / Paste style） | **已补**（第一轮文本块；第三轮扩到形状填充/渐变/边框/箭头/阴影/透明度） | 已做 |
 | 2 | 幻灯片「保持对象宽高比」 | `LarkCCM_Slides_KeepObjectAspectRatio_Text` | **已补**（第一轮文本块；第三轮扩到形状与图片） | 已做 |
 | 3 | 电子表格「迷你图 Sparkline」 | `LarkCCM_Sheets_Sparkline_*`（6 键；Insert > Sparkline） | **第二轮已补**（折线/柱形/盈亏三型 + 写回 x14 扩展） | 已做 |
-| 4 | 多维表格「高级权限」 | `Bitable_AdvancedPermission`（13 键） | 无（bitable 代码 0 命中 permission/权限） | P1 |
+| 4 | 多维表格「高级权限」 | `Bitable_AdvancedPermission`（13 键） | **第八轮第一刀**：`BitableDoc.permissions`（启用开关 + `readOnlyFieldIds`）→ 启用后只读字段：界面只读 + 批量编辑过滤 + 模型层 `updateBitableCell` 拒绝写入；角色/行级/分享范围等未做 | 部分已做 |
 | 5 | 文档/记录「分享」体系（对外分享、自定义密码） | `LarkCCM_CM_CustomPassword`（18）、`ExSharing`（11）、`SharePanel`、`ShareSingleRecord` | **第四轮已补第一刀**：文件查看器「分享」按钮 → 复用 `/api/files/:id/share` 生成只读链接 + 新增 `/api/files/shared/:token/download` 公开下载；**第五轮已补分享管理**：`GET /api/files/:id/shares` + 文件查看器右上「分享」打开管理面板（列表 / 新建 / 复制 / 撤销）；**第六轮已补分享设置**：新建时可选「仅查看 / 可编辑」与有效期（永久 / 1 天 / 7 天 / 30 天，沿用 `expiresAt`），列表显示有效期；自定义密码 / 对外分享页 / 单记录分享未做 | 部分已做 |
 | 6 | 知识库 Wiki（权限/存储/移动/回收站/主页模板） | `LarkCCM_Wiki_*`（116 键） | 有 knowledge-base 文章库，形态不同（不是文档树） | P1 |
 | 7 | 多维表格「订阅记录」 | `Bitable_SubscribeRecords`（3 键） | 无 | P2 |
@@ -112,6 +112,14 @@
 - 五语 i18n 的 `docs.projectFiles` 新增 2 键：`bitableChangeIcon`、`bitableClearIcon`
 - 测试：新增 `apps/web/src/components/media/__tests__/bitable-table-icon.test.ts`（设置/清除图标 + 序列化往返），1/1 通过
 - 检查：prettier 通过；eslint 本轮新代码 0 error（`bitable-grid.tsx:654` 的 `!=` 为存量行，非本轮改动）
+
+### 第八轮落地（2026-12-29 续）：多维表格「高级权限」第一刀（字段只读）
+
+- `apps/web/src/components/media/bitable-model.ts`：新增 `BitablePermissions { enabled, readOnlyFieldIds }`，`BitableDoc.permissions?` 可往返序列化（旧文件缺省无权限块）；新增 `setBitableAdvancedPermissionEnabled` / `setBitableFieldReadOnly` / `isBitableFieldReadOnly`；`updateBitableCell` 对只读字段直接拒绝写入（模型层兜底）
+- `apps/web/src/components/media/bitable-grid.tsx`：视图工具栏新增「高级权限」按钮（`data-testid="bitable-toggle-permissions"`）与面板（`bitable-permission-panel`：启用开关 `bitable-permission-enabled` + 字段只读勾选 `bitable-permission-readonly-{fieldId}`，未启用时勾选框置灰）；`cellInput` 的 `isEditable` 对只读字段强制只读；批量编辑可选字段 `batchWritableFields` 过滤只读字段
+- 五语 i18n 的 `docs.projectFiles` 新增 4 键：`bitableAdvancedPermission`、`bitableAdvancedPermissionEnable`、`bitableAdvancedPermissionHint`、`bitableFieldReadOnly`
+- 测试：新增 `__tests__/bitable-advanced-permission.test.ts`（未启用不生效 → 启用后拒绝写入 → 序列化往返 → 关闭后可写），1/1 通过
+- 检查：eslint 本轮新代码 0 error（`bitable-grid.tsx:659` 的 `!=` 为 HEAD 存量行）；未对两文件整篇 prettier
 
 ## 七、复现方式
 

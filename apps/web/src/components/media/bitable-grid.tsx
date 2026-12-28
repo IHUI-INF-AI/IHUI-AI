@@ -65,6 +65,7 @@ import {
   groupBitableRecords,
   importBitableCsv,
   isBitableComputedField,
+  isBitableFieldReadOnly,
   isSafeAttachmentUrl,
   moveBitableFieldOrder,
   moveBitableView,
@@ -83,6 +84,8 @@ import {
   runBitableScheduledAutomations,
   runBitableScheduledRule,
   sanitizeBitableFormConfig,
+  setBitableAdvancedPermissionEnabled,
+  setBitableFieldReadOnly,
   setBitableTableIcon,
   submitBitableForm,
   summarizeBitableRecords,
@@ -199,6 +202,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
   const [activeTableId, setActiveTableId] = React.useState(doc.tables[0]?.id ?? '')
   const [activeViewId, setActiveViewId] = React.useState('')
   const [iconPickerOpen, setIconPickerOpen] = React.useState(false)
+  const [permissionOpen, setPermissionOpen] = React.useState(false)
   const [selectedRecordIds, setSelectedRecordIds] = React.useState<string[]>([])
   const [batchEditOpen, setBatchEditOpen] = React.useState(false)
   const [fieldsOpen, setFieldsOpen] = React.useState(false)
@@ -459,7 +463,9 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
   const allVisibleSelected =
     visibleRecords.length > 0 && visibleSelectedIds.length === visibleRecords.length
   const someVisibleSelected = visibleSelectedIds.length > 0 && !allVisibleSelected
-  const batchWritableFields = table.fields.filter((field) => !isBitableComputedField(field))
+  const batchWritableFields = table.fields.filter(
+    (field) => !isBitableComputedField(field) && !isBitableFieldReadOnly(doc, field.id),
+  )
   const batchField = batchWritableFields.find((field) => field.id === batchFieldId)
 
   const toggleRecordSelected = (recordId: string, checked: boolean): void => {
@@ -1178,7 +1184,8 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
     },
   ): React.ReactNode => {
     const raw = record.cells[field.id]
-    const isEditable = editable || options?.forceEditable === true
+    const isEditable =
+      (editable && !isBitableFieldReadOnly(doc, field.id)) || options?.forceEditable === true
     const label = options?.label ?? `${field.name} · ${table.records.indexOf(record) + 1}`
     const inForm = options?.label !== undefined
     const setValue = (value: BitableCellValue): void => {
@@ -1744,6 +1751,18 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
               >
                 <Eye className="mr-1 h-3.5 w-3.5" />
                 {t('bitableFields')}
+              </Button>
+            ) : null}
+            {activeView.type === 'grid' ? (
+              <Button
+                variant="outline"
+                size="sm"
+                data-testid="bitable-toggle-permissions"
+                aria-expanded={permissionOpen}
+                onClick={() => setPermissionOpen((open) => !open)}
+              >
+                {t('bitableAdvancedPermission')}
+                {doc.permissions?.enabled ? ' ✓' : ''}
               </Button>
             ) : null}
             {activeView.type === 'grid' ? (
@@ -3470,6 +3489,52 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
         </div>
       ) : null}
 
+      {editable && activeView.type === 'grid' && permissionOpen ? (
+        <div
+          className="flex flex-wrap items-center gap-3 rounded-md border border-line-container bg-background/60 px-2 py-1.5 text-label"
+          data-testid="bitable-permission-panel"
+        >
+          <label className="flex items-center gap-1.5">
+            <input
+              type="checkbox"
+              data-testid="bitable-permission-enabled"
+              checked={doc.permissions?.enabled === true}
+              onChange={(event) =>
+                patch((current) =>
+                  setBitableAdvancedPermissionEnabled(current, event.target.checked),
+                )
+              }
+            />
+            <span className="font-medium text-foreground">
+              {t('bitableAdvancedPermissionEnable')}
+            </span>
+          </label>
+          <span className="text-muted-foreground">{t('bitableAdvancedPermissionHint')}</span>
+          <div
+            className="flex flex-wrap items-center gap-2"
+            data-testid="bitable-permission-fields"
+          >
+            <span className="text-muted-foreground">{t('bitableFieldReadOnly')}</span>
+            {orderedFields.map((field) => (
+              <label key={field.id} className="flex items-center gap-1">
+                <input
+                  type="checkbox"
+                  data-testid={`bitable-permission-readonly-${field.id}`}
+                  checked={doc.permissions?.readOnlyFieldIds.includes(field.id) === true}
+                  disabled={doc.permissions?.enabled !== true}
+                  onChange={(event) =>
+                    patch((current) =>
+                      setBitableFieldReadOnly(current, field.id, event.target.checked),
+                    )
+                  }
+                />
+                <span>{field.name}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
       {editable && activeView.type === 'grid' && fieldsOpen ? (
         <div
           className="flex flex-wrap items-center gap-3 rounded-md border border-line-container bg-background/60 px-2 py-1.5 text-label"
@@ -4030,7 +4095,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                         </div>
                         {widget.chart === 'kpi' ? (
                           <div
-                            className="mt-1 text-2xl font-semibold tabular-nums"
+                            className="mt-1 text-display font-semibold tabular-nums"
                             data-testid="bitable-dashboard-kpi-value"
                           >
                             {formatPivotNumber(value)}
