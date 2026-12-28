@@ -48,6 +48,7 @@ function unifyTooltipConfig<T extends Record<string, unknown>>(tooltip: T): T {
     borderColor: 'var(--color-line-container-strong)',
     borderWidth: STROKE_WIDTH.base,
     padding: [TOOLTIP_PADDING_Y_PX, TOOLTIP_PADDING_X_PX],
+    confine: true,
     shadowBlur: 0,
     shadowOffsetX: 0,
     shadowOffsetY: 0,
