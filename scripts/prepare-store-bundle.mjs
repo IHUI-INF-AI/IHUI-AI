@@ -60,6 +60,15 @@ const PERMISSION_EVIDENCE_KEYS = Object.freeze({
   // 远程协助前台服务(mediaProjection 类型):Android 14(API 34)起声明该前台服务类型必须同时持有此权限。
   // 用途键住在 app.config.js 的 withRemoteHost 插件配置里(与 withRemoteHost.cjs 的 PERMISSIONS 注入同源)。
   'android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION': ['mediaProjectionPermission'],
+  // 2026-12-29(小米隐私合规根治):Health Connect 8 项健康读权限,用途文案住在 app.config.js extra.healthDataPermission。
+  'android.permission.health.READ_STEPS': ['healthDataPermission'],
+  'android.permission.health.READ_HEART_RATE': ['healthDataPermission'],
+  'android.permission.health.READ_SLEEP': ['healthDataPermission'],
+  'android.permission.health.READ_WEIGHT': ['healthDataPermission'],
+  'android.permission.health.READ_BLOOD_PRESSURE': ['healthDataPermission'],
+  'android.permission.health.READ_BLOOD_GLUCOSE': ['healthDataPermission'],
+  'android.permission.health.READ_OXYGEN_SATURATION': ['healthDataPermission'],
+  'android.permission.health.READ_BODY_TEMPERATURE': ['healthDataPermission'],
 })
 
 /**
@@ -219,6 +228,57 @@ const SDK_WATCHLIST = Object.freeze([
   { name: '个推公共库SDK(Gtc)', declared: /个推/, truthFaces: ['manifest', 'appGradle'], inManifest: /getui|gupush|push\.sdk/i, inGradle: /getui|push-?sdk/i, inPkgJson: /getui|@getui/i },
   { name: 'DCloud开发通用工具库', declared: /DCloud|通用工具库/, truthFaces: ['manifest', 'appGradle'], inManifest: /dcloud|uniapp/i, inGradle: /dcloud|uniapp/i, inPkgJson: /dcloud|uniapp/i },
   { name: 'OkHttp框架', declared: /OkHttp/i, truthFaces: [], inManifest: /okhttp/i, inGradle: /okhttp/i, inPkgJson: /okhttp/i },
+  // 2026-12-29(小米隐私合规根治):补齐实际随包分发的 5 家 SDK + 系统健康服务,隐私政策已逐家披露。
+  {
+    name: '华为HMS Push/AGConnect SDK',
+    declared: /HMS Push|AGConnect/i,
+    truthFaces: ['manifest', 'appGradle', 'pkgJson'],
+    inManifest: /com\.huawei\.hms|com\.huawei\.agconnect|agconnect/i,
+    inGradle: /huawei|agconnect/i,
+    inPkgJson: /huawei|agconnect/i,
+  },
+  {
+    name: 'Firebase Cloud Messaging(FCM)',
+    declared: /Firebase|FCM/,
+    truthFaces: ['manifest', 'appGradle', 'pkgJson'],
+    inManifest: /firebase/i,
+    inGradle: /firebase/i,
+    // expo-notifications 在 Android 侧带 FCM 依赖;package 面用 expo-notifications 证明集成
+    inPkgJson: /expo-notifications|firebase/i,
+  },
+  {
+    name: 'Google ML Kit(条码识别)',
+    declared: /ML Kit/i,
+    truthFaces: ['manifest', 'appGradle', 'pkgJson'],
+    inManifest: /mlkit/i,
+    inGradle: /mlkit|ml-kit/i,
+    // expo-camera 在 Android 侧带 ML Kit 条码识别;package 面用 expo-camera 证明集成
+    inPkgJson: /expo-camera|mlkit/i,
+  },
+  {
+    name: '微信 OpenSDK',
+    declared: /微信\s*OpenSDK|微信开放平台/i,
+    truthFaces: ['manifest', 'appGradle', 'pkgJson'],
+    inManifest: /wechat|tencentmm|wxapi/i,
+    inGradle: /wechat|tencentmm/i,
+    inPkgJson: /react-native-wechat-lib|wechat/i,
+  },
+  {
+    name: 'Expo(Updates / Notifications)',
+    declared: /Expo[\s(（]*(Updates|Notifications)|Expo, Inc\./i,
+    truthFaces: ['manifest', 'appGradle', 'pkgJson'],
+    inManifest: /expo\.modules\.(updates|notifications)/i,
+    inGradle: /expo-updates|expo-notifications/i,
+    inPkgJson: /expo-updates|expo-notifications/i,
+  },
+  {
+    name: 'Android Health Connect',
+    declared: /Health Connect/i,
+    truthFaces: ['manifest'],
+    inManifest: /android\.permission\.health\./i,
+    inGradle: /health-connect/i,
+    inPkgJson: /health-connect|react-native-health-connect/i,
+  },
 ])
 
 function reconcileSdks({ privacyText, manifestText, gradleText, pkgJsonText }) {

@@ -34,6 +34,7 @@ const TEMPLATE_FILES = [
   'NotificationDiagnosticsModule.kt',
   'HuaweiPushModule.kt',
   'HuaweiPushService.kt',
+  'SdkConsentGateModule.kt',
 ]
 
 function renderTemplate(name, androidPackage) {

@@ -92,6 +92,7 @@ import { AppConfirmHost } from './src/components/BottomPops'
 import { PaidConsentModal } from './src/components/PaidConsentModal'
 import { waitForPaidConsentToken } from './src/stores/ai-paid-consent'
 import { PRIVACY_POLICY_STORAGE_KEY } from './src/constants/privacyPolicy'
+import { activateThirdPartySdksAfterConsent } from './src/platform/sdk-consent-gate'
 import './src/lib/web-shell'
 
 /**
@@ -918,6 +919,19 @@ export default function App() {
   const [privacyResolved, setPrivacyResolved] = useState(false)
   const [privacyAccepted, setPrivacyAccepted] = useState(false)
   const [privacyVisible, setPrivacyVisible] = useState(false)
+  // 2026-12-29 原生三方 SDK 同意门:Android 上同意隐私政策后才显式激活 Firebase/MLKit/HMS/AGConnect;
+  // 激活完成前不揭启动屏、不挂业务树,避免 SDK 初始化与首屏请求在同意前发生。
+  const [nativeSdkReady, setNativeSdkReady] = useState(Platform.OS !== 'android')
+  useEffect(() => {
+    if (!privacyAccepted || Platform.OS !== 'android' || nativeSdkReady) return
+    let cancelled = false
+    void activateThirdPartySdksAfterConsent().then(() => {
+      if (!cancelled) setNativeSdkReady(true)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [privacyAccepted, nativeSdkReady])
   useEffect(() => {
     void (async () => {
       try {
@@ -968,7 +982,8 @@ export default function App() {
   const [appReady, setAppReady] = useState(false)
   const [launchVisible, setLaunchVisible] = useState(Platform.OS !== 'web')
   const launchOpacity = useRef(new Animated.Value(1)).current
-  const launchGatePassed = !launchHold && fontReady && (privacyAccepted ? appReady : privacyResolved)
+  const launchGatePassed =
+    !launchHold && fontReady && (privacyAccepted ? appReady && nativeSdkReady : privacyResolved)
   useEffect(() => {
     if (!launchGatePassed || !launchVisible) return
     const anim = Animated.timing(launchOpacity, {
@@ -996,7 +1011,7 @@ export default function App() {
                   onAppReady={() => setAppReady(true)}
                   privacyGateOpen={launchGatePassed || !launchVisible}
                   privacyResolved={privacyResolved}
-                  privacyAccepted={privacyAccepted}
+                  privacyAccepted={privacyAccepted && nativeSdkReady}
                   privacyVisible={privacyVisible}
                   onPrivacyAgree={handlePrivacyAgree}
                 />

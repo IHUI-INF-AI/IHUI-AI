@@ -15,6 +15,7 @@ class PushClickPackage : ReactPackage {
       PushClickModule(reactContext),
       NotificationDiagnosticsModule(reactContext),
       HuaweiPushModule(reactContext),
+      SdkConsentGateModule(reactContext),
     )
 
   override fun createViewManagers(reactContext: ReactApplicationContext): List<ViewManager<*, *>> =

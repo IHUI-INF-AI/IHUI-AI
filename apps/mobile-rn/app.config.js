@@ -231,7 +231,14 @@ module.exports = ({ config }) => {
     // 读 extra.appVersion,于是「原生 versionName」与「界面显示号」在**任何构建形态**下都
     // 是同一串 —— 包括本地 gradlew 构建这种没有注入任何 env 的场景。此前本地包的界面号
     // 回落 package.json(0.0.12)、原生号却是另一个,同一个包两枚版本号。
-    extra: { ...(config.extra ?? {}), appVersion: displayVersion },
+    extra: {
+      ...(config.extra ?? {}),
+      appVersion: displayVersion,
+      // Android Health Connect 8 项健康读权限用途说明(商店材料对账按
+      // scripts/prepare-store-bundle.mjs 的 PERMISSION_EVIDENCE_KEYS 读这一键)。
+      healthDataPermission:
+        '健康数据:仅在您主动授权后通过系统 Health Connect 读取步数、心率、睡眠、体重、血压、血糖、血氧、体温,用于展示与您主动发起的健康分析',
+    },
     // OTA 桶与显示版本解耦(见 resolveRuntimeVersion 头注)——policy:"appVersion" 会把
     // 每次自动涨的 displayVersion 当成桶,导致 OTA 对已装用户永久不可达。
     runtimeVersion: resolveRuntimeVersion(),
@@ -249,7 +256,10 @@ module.exports = ({ config }) => {
       // 就把更新拉到本地,用户的读条卡还没挂载、下载已经结束;慢网时更会出现「原生在后台
       // 默默下、界面毫无反馈」。改由 lib/ota-update.ts 在首屏后 3 秒统一检查并下载,
       // 读条卡才能从 0% 一路画到 100%。
-      checkOnLaunch: 'NEVER',
+      // 2026-12-29 隐私合规根治:官方键名是 checkAutomatically(旧稿误写成 checkOnLaunch,
+      // Expo 不认这个键,生成的 EXPO_UPDATES_CHECK_ON_LAUNCH 仍是 ALWAYS ⇒ 原生在 JS 与
+      // 隐私弹窗之前就向 u.expo.dev 发更新检查,被商店判为同意前收集设备信息/发起网络行为)。
+      checkAutomatically: 'NEVER',
       enabled: true,
       requestHeaders: {
         ...((config.updates && config.updates.requestHeaders) ?? {}),
@@ -388,6 +398,9 @@ module.exports = ({ config }) => {
       // 唯一合法自动化手段是 AccessibilityService —— 由用户一次性在系统设置启用,之后代点确认。
       // 服务只认安装器包名 + 界面出现本应用名,装别的 App 一律不碰(见插件头注的安全边界)。
       './plugins/withAutoInstaller.cjs',
+      // 三方 SDK 隐私同意门(2026-12-29):同意前不自动初始化 Firebase/MLKit/HMS Push/AGConnect,
+      // 同意后由原生模块 SdkConsentGateModule 再激活;同时向 app/build.gradle 注入编译期直用依赖。
+      './plugins/withThirdPartySdkConsentGate.cjs',
       // 原生多路 Range APK 下载器(2026-12-23 立):数据不进 JS 桥,8~12 路独立连接把手机 Wi-Fi 吃满
       './plugins/withApkRangeDownloader.cjs',
       // 全局统一字体:对齐历史 Uniapp 项目 AlimamaFangYuanTi(2026-08-13 立,H19)
