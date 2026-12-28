@@ -540,6 +540,15 @@ export function UserCard() {
 - **易混点(都不是工作区)**:① 左侧「AI 面板」(黑色竖栏,`data-testid="ai-panel-root"`);② AI 面板顶部工作区绑定选择器显示的「空工作区」(`emptyWorkspace`/`addWorkspace`/`clearWorkspace`,指本机文件夹绑定,另一概念)。
 - **开发约定**:布局 / 预览 / 文件 / 漂移 / 层级类需求里说「工作区」一律指本容器;DOM 选择器统一用 `[data-workspace-card]`(已有消费方:`file-viewer-dialog.tsx`、`topbar-workarea-align.spec.ts` 等);新增页面内容必须挂在 `<main id="main">` 内,不得绕开卡片另起容器,或让浮层盖住 AI 面板/标签栏。
 - **防回退锁**:`apps/web/src/components/layout/__tests__/workspace-region-contract.test.ts` 钉死 `[data-workspace-card]` 唯一且带 `role="region"` + `aria-label="工作区"`,并钉住本节词条。
+- **卡内 `fixed` 浮层写法(2026-12-28 根治清单,开发必看)**:卡片封闭画框后,卡内 `position: fixed` 的包含块是卡片、层级只在卡内比较——
+  - 坐标/尺寸一律按卡片算:禁止把鼠标视口坐标 `clientX/clientY` 直接当局部坐标,禁止再叠 `left: var(--work-area-left)` 等视口偏移(盈亏剧场模式已因此回移被裁);
+  - 右键菜单类浮层统一用 `apps/web/src/lib/workspace-fixed-layer.ts` 的 `clampWorkspaceFixedPos(x, y, 宽, 高)`(IDE 文件/文件树/变更列表/编辑器标签/终端五处已接);
+  - 画布点击换算(内嵌 CDP 浏览器)统一用 `apps/web/src/lib/browser-canvas-coords.ts` 的 `clientToBrowserDeviceCoords`(先减画布左上角,再按画布内部分辨率与 `object-cover` 裁剪换算);
+  - 需要覆盖整窗的浮层一律 portal 到 `document.body`(Radix 弹窗/图表预览/Office 批注气泡/PortalPanel/PPT 放映/聊天侧右键菜单等);留在卡内的弹层用 `absolute inset-0` 或按卡片收敛(如模板弹窗 `min(720px, calc(100% - 32px))`、图片查看器 `max-w-[min(90vw,100%)] max-h-[min(90vh,100%)]`);
+  - 远程控制旋转兜底态:根节点尺寸按卡片高/宽互换(`rotateBox`),触控与本地光标反解按卡片原点、root 未旋转高=卡片宽换算;
+  - 层级:卡内普通浮层 ≤ `z-sticky`(990);工作区文件预览 = `z-overlay`(1000, `absolute inset-0` 且 portal 进卡片);站内弹窗 `z-modal`(2000)只在卡内;全局层(通知/强更/AI 光标)挂 body;
+  - 停靠浏览器/内容区加载罩几何与卡片同参:`ml-[var(--topbar-content-left)] mr-2 mb-2` + `rounded-xl`;
+  - 契约锁 `workspace-region-contract.test.ts` 共 13 条(封闭画框、层级令牌、停靠与加载罩几何、坐标工具、CDP 坐标、远程旋转、模板弹窗、图片查看器、盈亏剧场无 `--work-area-left`),改动相关代码后必跑。
 - **桌面壳四区位置速查(看图认区,防再认错)**:
 
   | 区域 | 位置 | 唯一锚点 |
