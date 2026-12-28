@@ -311,7 +311,7 @@ export default function PaperTradingView() {
                     </summary>
                   </Button>
                 </Tooltip>
-                <div className="absolute right-0 z-50 mt-1 w-36 rounded-lg border border-line-inverse bg-[#0b1727] p-1 shadow-elevation-xl">
+                <div className="absolute right-0 z-popover mt-1 w-36 rounded-lg border border-line-inverse bg-[#0b1727] p-1 shadow-elevation-xl">
                   <Button
                     variant="bare"
                     type="button"
