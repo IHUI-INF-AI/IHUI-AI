@@ -36,6 +36,7 @@ import {
   BITABLE_AUTOMATION_MAX_ACTIONS,
   BITABLE_AUTOMATION_MAX_CONDITIONS,
   BITABLE_AUTOMATION_MAX_LOGS,
+  BITABLE_COLUMN_WIDTH_DEFAULT,
   BITABLE_CONDITIONAL_FORMATS_MAX,
   BITABLE_CONDITIONAL_STYLES,
   BITABLE_FIELD_TYPES,
@@ -55,6 +56,7 @@ import {
   buildBitableDashboard,
   buildBitableGantt,
   buildBitablePivot,
+  clampBitableColumnWidth,
   createBitableDashboardWidget,
   createBitableConditionalFormat,
   defaultAutomationActionValue,
@@ -191,6 +193,10 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
   const [selectedRecordIds, setSelectedRecordIds] = React.useState<string[]>([])
   const [batchEditOpen, setBatchEditOpen] = React.useState(false)
   const [fieldsOpen, setFieldsOpen] = React.useState(false)
+  const [columnResizePreview, setColumnResizePreview] = React.useState<{
+    fieldId: string
+    width: number
+  } | null>(null)
   const [batchFieldId, setBatchFieldId] = React.useState('')
   const [batchValue, setBatchValue] = React.useState('')
   const [batchStatus, setBatchStatus] = React.useState<string | null>(null)
@@ -260,6 +266,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
     setBatchValue('')
     setBatchStatus(null)
     setFieldsOpen(false)
+    setColumnResizePreview(null)
   }, [activeTableId, activeViewId])
 
   React.useEffect(() => {
@@ -327,6 +334,19 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
       ? displayFields[0]?.id
       : undefined
   const frozenColumnLeft = editable ? '4.5rem' : '2.5rem'
+  const columnWidthFor = (fieldId: string): number =>
+    columnResizePreview?.fieldId === fieldId
+      ? columnResizePreview.width
+      : (activeView.columnWidths?.[fieldId] ?? BITABLE_COLUMN_WIDTH_DEFAULT)
+  const columnCellStyle = (fieldId: string): React.CSSProperties => {
+    const width = columnWidthFor(fieldId)
+    return {
+      width: `${width}px`,
+      minWidth: `${width}px`,
+      maxWidth: `${width}px`,
+      ...(fieldId === freezeFirstFieldId ? { left: frozenColumnLeft } : {}),
+    }
+  }
   const summary = summarizeBitableRecords(table, visibleRecords, doc)
   const singleSelectFields = table.fields.filter((field) => field.type === 'single_select')
   const hasCheckbox = table.fields.some((field) => field.type === 'checkbox')
@@ -571,6 +591,46 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
     patch((current) =>
       updateBitableView(current, table.id, activeView.id, { fieldOrder: nextOrder }),
     )
+  }
+
+  const resetColumnWidth = (fieldId: string): void => {
+    if (activeView.type !== 'grid') return
+    setColumnResizePreview(null)
+    patch((current) =>
+      updateBitableView(current, table.id, activeView.id, {
+        columnWidths: { [fieldId]: null },
+      }),
+    )
+  }
+
+  const startColumnResize = (fieldId: string, event: React.PointerEvent<HTMLElement>): void => {
+    if (activeView.type !== 'grid') return
+    if (event.button != null && event.button !== 0) return
+    event.preventDefault()
+    event.stopPropagation()
+    const startX = event.clientX
+    const startWidth = activeView.columnWidths?.[fieldId] ?? BITABLE_COLUMN_WIDTH_DEFAULT
+    let latest = startWidth
+    const onMove = (moveEvent: PointerEvent): void => {
+      latest = clampBitableColumnWidth(startWidth + moveEvent.clientX - startX)
+      setColumnResizePreview({ fieldId, width: latest })
+    }
+    const finish = (): void => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', finish)
+      window.removeEventListener('pointercancel', finish)
+      setColumnResizePreview(null)
+      if (latest === startWidth) return
+      const nextWidth = latest === BITABLE_COLUMN_WIDTH_DEFAULT ? null : latest
+      patch((current) =>
+        updateBitableView(current, table.id, activeView.id, {
+          columnWidths: { [fieldId]: nextWidth },
+        }),
+      )
+    }
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', finish)
+    window.addEventListener('pointercancel', finish)
   }
 
   const commitFormConfig = (update: Partial<BitableFormConfig>): void => {
@@ -4158,11 +4218,9 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                   <th
                     key={field.id}
                     data-frozen-column={field.id === freezeFirstFieldId ? 'true' : undefined}
-                    style={
-                      field.id === freezeFirstFieldId ? { left: frozenColumnLeft } : undefined
-                    }
+                    style={columnCellStyle(field.id)}
                     className={cn(
-                      'min-w-[10rem] border-b border-l border-line-container px-2 py-2 text-left align-top font-medium',
+                      'relative min-w-[10rem] border-b border-l border-line-container px-2 py-2 text-left align-top font-medium',
                       field.id === freezeFirstFieldId &&
                         'sticky z-20 border-r border-line-container bg-muted',
                     )}
@@ -4255,6 +4313,16 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                         </span>
                       </div>
                     )}
+                    <span
+                      role="separator"
+                      aria-orientation="vertical"
+                      aria-label={`${t('bitableResizeColumn')} ${field.name}`}
+                      title={t('bitableResizeColumnHint')}
+                      data-testid={`bitable-col-resize-${field.id}`}
+                      onPointerDown={(event) => startColumnResize(field.id, event)}
+                      onDoubleClick={() => resetColumnWidth(field.id)}
+                      className="absolute right-0 top-0 z-10 h-full w-2 cursor-col-resize touch-none select-none hover:bg-primary/30"
+                    />
                   </th>
                 ))}
                 {editable ? <th className="w-10 border-b border-l border-line-container" /> : null}
@@ -4330,11 +4398,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                             key={field.id}
                             data-frozen-column={field.id === freezeFirstFieldId ? 'true' : undefined}
                             data-conditional-format={cellStyle ?? undefined}
-                            style={
-                              field.id === freezeFirstFieldId
-                                ? { left: frozenColumnLeft }
-                                : undefined
-                            }
+                            style={columnCellStyle(field.id)}
                             className={cn(
                               'border-b border-l border-line-container px-2 py-1.5 align-middle',
                               field.id === freezeFirstFieldId &&

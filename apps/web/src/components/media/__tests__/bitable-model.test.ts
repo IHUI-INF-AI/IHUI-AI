@@ -2358,5 +2358,43 @@ describe('bitable-model 多维表格文件模型', () => {
     })
     expect(defaultOrder.tables[0]!.views[0]!.fieldOrder).toBeUndefined()
   })
+
+  it('视图可持久化列宽并限制范围、清理非法字段、默认宽度不落盘且随复制保留', () => {
+    let doc = createBitableDoc('列宽设置')
+    const tableId = doc.tables[0]!.id
+    const viewId = doc.tables[0]!.views[0]!.id
+    const first = doc.tables[0]!.fields[0]!
+    const second = doc.tables[0]!.fields[1]!
+    doc = updateBitableView(doc, tableId, viewId, {
+      columnWidths: { [first.id]: 260, [second.id]: 10, missing: 300 },
+    })
+    const parsed = parseBitable(serializeBitable(doc))
+    expect(parsed.tables[0]!.views[0]!.columnWidths).toEqual({
+      [first.id]: 260,
+      [second.id]: 80,
+    })
+    const widened = updateBitableView(doc, tableId, viewId, {
+      columnWidths: { [second.id]: 5000 },
+    })
+    expect(widened.tables[0]!.views[0]!.columnWidths).toEqual({
+      [first.id]: 260,
+      [second.id]: 640,
+    })
+    const copied = duplicateBitableView(widened, tableId, viewId)
+    expect(copied.tables[0]!.views[1]!.columnWidths).toEqual({
+      [first.id]: 260,
+      [second.id]: 640,
+    })
+    const defaulted = updateBitableView(widened, tableId, viewId, {
+      columnWidths: { [first.id]: 160 },
+    })
+    expect(defaulted.tables[0]!.views[0]!.columnWidths).toEqual({ [second.id]: 640 })
+    const clearedOne = updateBitableView(defaulted, tableId, viewId, {
+      columnWidths: { [second.id]: null },
+    })
+    expect(clearedOne.tables[0]!.views[0]!.columnWidths).toBeUndefined()
+    const clearedAll = updateBitableView(widened, tableId, viewId, { columnWidths: null })
+    expect(clearedAll.tables[0]!.views[0]!.columnWidths).toBeUndefined()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -257,6 +257,15 @@ function isBitableRowHeight(value: unknown): value is BitableRowHeight {
   return value === 'compact' || value === 'medium' || value === 'tall'
 }
 
+export const BITABLE_COLUMN_WIDTH_MIN = 80
+export const BITABLE_COLUMN_WIDTH_MAX = 640
+export const BITABLE_COLUMN_WIDTH_DEFAULT = 160
+
+export function clampBitableColumnWidth(value: number): number {
+  if (!Number.isFinite(value)) return BITABLE_COLUMN_WIDTH_DEFAULT
+  return Math.min(BITABLE_COLUMN_WIDTH_MAX, Math.max(BITABLE_COLUMN_WIDTH_MIN, Math.round(value)))
+}
+
 export interface BitableView {
   id: string
   name: string
@@ -299,6 +308,8 @@ export interface BitableView {
   freezeFirstColumn?: boolean
   /** 网格视图自定义字段顺序；未列出的字段按数据表原顺序追加。 */
   fieldOrder?: string[]
+  /** 网格视图自定义列宽（像素）；未列出的字段按默认宽度显示，默认宽度不落盘。 */
+  columnWidths?: Record<string, number>
 }
 
 export interface BitableViewFilter {
@@ -1813,6 +1824,23 @@ export function moveBitableFieldOrder(
   return order
 }
 
+function sanitizeBitableColumnWidths(
+  fields: readonly Pick<BitableField, 'id'>[],
+  raw: unknown,
+): Record<string, number> {
+  const result: Record<string, number> = {}
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return result
+  const widths = raw as Record<string, unknown>
+  for (const field of fields) {
+    if (!Object.prototype.hasOwnProperty.call(widths, field.id)) continue
+    const width = widths[field.id]
+    if (typeof width !== 'number' || !Number.isFinite(width)) continue
+    const clamped = clampBitableColumnWidth(width)
+    if (clamped !== BITABLE_COLUMN_WIDTH_DEFAULT) result[field.id] = clamped
+  }
+  return result
+}
+
 function normalizeViews(table: Pick<BitableTable, 'views' | 'fields'>): BitableView[] {
   const fields = table.fields
   const fieldIds = new Set(fields.map((field) => field.id))
@@ -1861,6 +1889,10 @@ function normalizeViews(table: Pick<BitableTable, 'views' | 'fields'>): BitableV
       const ordered = orderedBitableFields(fields, view.fieldOrder).map((field) => field.id)
       const defaultOrder = fields.map((field) => field.id)
       if (ordered.some((id, index) => id !== defaultOrder[index])) next.fieldOrder = ordered
+    }
+    if (view.columnWidths && typeof view.columnWidths === 'object') {
+      const widths = sanitizeBitableColumnWidths(fields, view.columnWidths)
+      if (Object.keys(widths).length > 0) next.columnWidths = widths
     }
     const sorts = sanitizeBitableSortList(view.sorts, fieldIds)
     if (sorts.length >= 2) {
@@ -2865,6 +2897,7 @@ export function duplicateBitableView(doc: BitableDoc, tableId: string, viewId: s
       ...(source.sort ? { sort: { ...source.sort } } : {}),
       ...(source.hiddenFieldIds ? { hiddenFieldIds: [...source.hiddenFieldIds] } : {}),
       ...(source.fieldOrder ? { fieldOrder: [...source.fieldOrder] } : {}),
+      ...(source.columnWidths ? { columnWidths: { ...source.columnWidths } } : {}),
       ...(source.dashboardWidgets
         ? { dashboardWidgets: source.dashboardWidgets.map((widget) => ({ ...widget })) }
         : {}),
@@ -2947,6 +2980,7 @@ export function updateBitableView(
     rowHeight?: BitableRowHeight | null
     freezeFirstColumn?: boolean | null
     fieldOrder?: string[] | null
+    columnWidths?: Record<string, number | null> | null
   },
 ): BitableDoc {
   return mapTable(doc, tableId, (table) => {
@@ -3083,6 +3117,29 @@ export function updateBitableView(
           } else {
             delete next.fieldOrder
           }
+        }
+      }
+      if (patch.columnWidths !== undefined) {
+        if (patch.columnWidths === null) {
+          delete next.columnWidths
+        } else {
+          const widths: Record<string, number> = { ...(next.columnWidths ?? {}) }
+          for (const [fieldId, rawWidth] of Object.entries(patch.columnWidths)) {
+            if (!fieldIds.has(fieldId)) continue
+            if (rawWidth === null || typeof rawWidth !== 'number' || !Number.isFinite(rawWidth)) {
+              delete widths[fieldId]
+              continue
+            }
+            const width = clampBitableColumnWidth(rawWidth)
+            if (width === BITABLE_COLUMN_WIDTH_DEFAULT) delete widths[fieldId]
+            else widths[fieldId] = width
+          }
+          const orderedWidths: Record<string, number> = {}
+          for (const field of table.fields) {
+            if (widths[field.id] !== undefined) orderedWidths[field.id] = widths[field.id]!
+          }
+          if (Object.keys(orderedWidths).length > 0) next.columnWidths = orderedWidths
+          else delete next.columnWidths
         }
       }
       if (next.type === 'gantt') {

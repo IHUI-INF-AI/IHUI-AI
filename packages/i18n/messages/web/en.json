@@ -25024,6 +25024,8 @@
       "bitableFreezeFirstColumn": "Freeze first column",
       "bitableMoveFieldUp": "Move field up",
       "bitableMoveFieldDown": "Move field down",
+      "bitableResizeColumn": "Resize column",
+      "bitableResizeColumnHint": "Drag to resize the column; double-click to reset",
       "bitableDuplicateRecords": "Duplicate selected records",
       "bitableDeleteRecords": "Delete selected records",
       "bitableClearSelection": "Clear selection",
