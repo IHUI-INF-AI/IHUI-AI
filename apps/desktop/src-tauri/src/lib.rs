@@ -7334,30 +7334,46 @@ fn ensure_file_associations_registered() {
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
 
     // 平面清单:顺序写、逐条幂等,写失败不 panic(下次启动重试)。
-    let mut writes: Vec<(String, &str, String)> = Vec::new();
+    let mut writes: Vec<(String, String, String)> = Vec::new();
     let app_key = "Software\\Classes\\Applications\\智汇AI.exe";
-    writes.push((app_key.to_string(), "", "智汇AI".to_string()));
-    writes.push((app_key.to_string(), "FriendlyAppName", "智汇AI".to_string()));
-    writes.push((format!("{app_key}\\DefaultIcon"), "", icon.clone()));
-    writes.push((format!("{app_key}\\shell\\open\\command"), "", command.clone()));
+    writes.push((app_key.to_string(), "".to_string(), "智汇AI".to_string()));
+    writes.push((app_key.to_string(), "FriendlyAppName".to_string(), "智汇AI".to_string()));
+    writes.push((format!("{app_key}\\DefaultIcon"), "".to_string(), icon.clone()));
+    writes.push((format!("{app_key}\\shell\\open\\command"), "".to_string(), command.clone()));
     for (prog, label) in [("IHUI.Document", "智汇AI 文档"), ("IHUI.Media", "智汇AI 媒体")] {
-        writes.push((format!("Software\\Classes\\{prog}"), "", label.to_string()));
-        writes.push((format!("Software\\Classes\\{prog}"), "FriendlyTypeName", label.to_string()));
-        writes.push((format!("Software\\Classes\\{prog}\\DefaultIcon"), "", icon.clone()));
-        writes.push((format!("Software\\Classes\\{prog}\\shell\\open"), "", "用智汇AI 打开".to_string()));
-        writes.push((format!("Software\\Classes\\{prog}\\shell\\open\\command"), "", command.clone()));
+        writes.push((format!("Software\\Classes\\{prog}"), "".to_string(), label.to_string()));
+        writes.push((format!("Software\\Classes\\{prog}"), "FriendlyTypeName".to_string(), label.to_string()));
+        writes.push((format!("Software\\Classes\\{prog}\\DefaultIcon"), "".to_string(), icon.clone()));
+        writes.push((format!("Software\\Classes\\{prog}\\shell\\open"), "".to_string(), "用智汇AI 打开".to_string()));
+        writes.push((format!("Software\\Classes\\{prog}\\shell\\open\\command"), "".to_string(), command.clone()));
     }
-    for (exts, prog) in [(DOCUMENT_EXTS, "IHUI.Document"), (MEDIA_EXTS, "IHUI.Media")] {
+    // 逐扩展名独立 ProgID + 右下角扩展名角标图标：Windows「打开方式」与默认应用列表按 ProgID 的
+    // DefaultIcon 显示格式图标；之前 700+ 扩展名共用两个 ProgID 和 exe 图标，选完默认应用后全是同一个图标。
+    let file_icons = root.join("file-icons");
+    for exts in [DOCUMENT_EXTS, MEDIA_EXTS] {
         for ext in exts.iter().copied() {
-            writes.push((format!("Software\\Classes\\{ext}\\OpenWithProgids"), prog, String::new()));
-            writes.push((format!("{app_key}\\SupportedTypes"), ext, String::new()));
-            writes.push(("Software\\IHUI\\Capabilities\\FileAssociations".to_string(), ext, prog.to_string()));
+            let prog = format!("IHUI.File{ext}");
+            let label = format!("智汇AI {ext} 文件");
+            let ext_icon = file_icons.join(format!("{ext}.ico"));
+            let format_icon = if ext_icon.is_file() {
+                format!("{},0", ext_icon.to_string_lossy())
+            } else {
+                icon.clone()
+            };
+            writes.push((format!("Software\\Classes\\{prog}"), "".to_string(), label.clone()));
+            writes.push((format!("Software\\Classes\\{prog}"), "FriendlyTypeName".to_string(), label));
+            writes.push((format!("Software\\Classes\\{prog}\\DefaultIcon"), "".to_string(), format_icon));
+            writes.push((format!("Software\\Classes\\{prog}\\shell\\open"), "".to_string(), "用智汇AI 打开".to_string()));
+            writes.push((format!("Software\\Classes\\{prog}\\shell\\open\\command"), "".to_string(), command.clone()));
+            writes.push((format!("Software\\Classes\\{ext}\\OpenWithProgids"), prog.clone(), String::new()));
+            writes.push((format!("{app_key}\\SupportedTypes"), ext.to_string(), String::new()));
+            writes.push(("Software\\IHUI\\Capabilities\\FileAssociations".to_string(), ext.to_string(), prog));
         }
     }
-    writes.push(("Software\\IHUI\\Capabilities".to_string(), "ApplicationName", "智汇AI".to_string()));
-    writes.push(("Software\\IHUI\\Capabilities".to_string(), "ApplicationDescription", "智汇AI — 统一办公文件查看".to_string()));
-    writes.push(("Software\\IHUI\\Capabilities".to_string(), "ApplicationIcon", icon));
-    writes.push(("Software\\RegisteredApplications".to_string(), "智汇AI", "Software\\IHUI\\Capabilities".to_string()));
+    writes.push(("Software\\IHUI\\Capabilities".to_string(), "ApplicationName".to_string(), "智汇AI".to_string()));
+    writes.push(("Software\\IHUI\\Capabilities".to_string(), "ApplicationDescription".to_string(), "智汇AI — 统一办公文件查看".to_string()));
+    writes.push(("Software\\IHUI\\Capabilities".to_string(), "ApplicationIcon".to_string(), icon));
+    writes.push(("Software\\RegisteredApplications".to_string(), "智汇AI".to_string(), "Software\\IHUI\\Capabilities".to_string()));
 
     let mut changed = 0usize;
     for (path, name, value) in &writes {
@@ -7365,13 +7381,13 @@ fn ensure_file_associations_registered() {
             continue;
         };
         let same = key
-            .get_value::<String, _>(*name)
+            .get_value::<String, _>(name.as_str())
             .map(|cur| cur == *value)
             .unwrap_or(false);
         if same {
             continue;
         }
-        if key.set_value(*name, value).is_ok() {
+        if key.set_value(name.as_str(), value).is_ok() {
             changed += 1;
         }
     }

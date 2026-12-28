@@ -293,8 +293,8 @@ test('HDR/PCX/PNM/QOI/WBMP、RAR/KMZ 与文本/日历/联系人格子进出打�
   }
   assert.equal(installMedia.length, 95)
   assert.equal(rustMedia.length, 95)
-  assert.equal(installDocs.length, 700)
-  assert.equal(rustDocs.length, 700)
+  assert.equal(installDocs.length, 707)
+  assert.equal(rustDocs.length, 707)
   assert.deepEqual(installMedia, uninstallMedia, '安装与卸载媒体清单必须同集')
   assert.deepEqual(installMedia, rustMedia, '运行时与安装器媒体清单必须同集')
   assert.deepEqual(installDocs, uninstallDocs, '安装与卸载文档清单必须同集')
@@ -360,8 +360,8 @@ test('FB2/MOBI/AZW、AIFF、ZIP 壳归档、VRM 与新增文本代码格三处�
   }
   assert.equal(installMedia.length, 95)
   assert.equal(rustMedia.length, 95)
-  assert.equal(installDocs.length, 700)
-  assert.equal(rustDocs.length, 700)
+  assert.equal(installDocs.length, 707)
+  assert.equal(rustDocs.length, 707)
   assert.deepEqual(installMedia, rustMedia)
   assert.deepEqual(installDocs, uninstallDocs)
   assert.deepEqual(installDocs, rustDocs)
@@ -445,8 +445,8 @@ test('DIB/SGI/SunRaster/FITS、ZIP 壳文档、MHT 与点文件进出打开方�
   }
   assert.equal(installMedia.length, 95)
   assert.equal(rustMedia.length, 95)
-  assert.equal(installDocs.length, 700)
-  assert.equal(rustDocs.length, 700)
+  assert.equal(installDocs.length, 707)
+  assert.equal(rustDocs.length, 707)
   assert.deepEqual(installMedia, uninstallMedia)
   assert.deepEqual(installMedia, rustMedia)
   assert.deepEqual(installDocs, uninstallDocs)
@@ -511,8 +511,8 @@ test('AU/CAF 音频与 ISO/CAB/CPIO/AR/DEB/Visio 容器进出打开方式候选�
   }
   assert.equal(installMedia.length, 95)
   assert.equal(rustMedia.length, 95)
-  assert.equal(installDocs.length, 700)
-  assert.equal(rustDocs.length, 700)
+  assert.equal(installDocs.length, 707)
+  assert.equal(rustDocs.length, 707)
   assert.deepEqual(installMedia, uninstallMedia)
   assert.deepEqual(installMedia, rustMedia)
   assert.deepEqual(installDocs, uninstallDocs)
@@ -552,8 +552,8 @@ test('第一批格式补齐:.xlsb/.xhtml/.xht/.shtml/.ical/.torrent/.ofd 三处�
     assert.ok(uninstallDocs.includes(ext), `文档卸载清单缺 ${ext}`)
     assert.ok(rustDocs.includes(ext), `运行时文档清单缺 ${ext}`)
   }
-  assert.equal(installDocs.length, 700)
-  assert.equal(rustDocs.length, 700)
+  assert.equal(installDocs.length, 707)
+  assert.equal(rustDocs.length, 707)
   assert.deepEqual(installDocs, uninstallDocs)
   assert.deepEqual(installDocs, rustDocs)
   assert.match(lib, /"xhtml" \| "xht" \| "shtml" => "application\/xhtml\+xml"/)
@@ -561,4 +561,26 @@ test('第一批格式补齐:.xlsb/.xhtml/.xht/.shtml/.ical/.torrent/.ofd 三处�
   assert.match(lib, /"torrent" => "application\/x-bittorrent"/)
   assert.match(lib, /"ofd" => "application\/ofd"/)
   assert.match(lib, /"xlsb" => "application\/vnd\.ms-excel\.sheet\.binary\.macroEnabled\.12"/)
+})
+
+test('逐扩展名独立 ProgID 与右下角格式角标图标(2026-12-29 李总实报图标全一样)', () => {
+  const hooks = readFileSync(HOOKS, 'utf8')
+  const lib = readFileSync(LIB_RS, 'utf8')
+  const postInstall = macroBody(hooks, 'NSIS_HOOK_POSTINSTALL')
+  const extMacro = macroBody(hooks, 'IHUI_ASSOC_EXT')
+  assert.match(extMacro, /IHUI\.File\$\{ext\}/)
+  assert.match(extMacro, /\$INSTDIR\\file-icons\$\{ext\}\.ico,0/)
+  assert.match(postInstall, /IHUI_ASSOC_EXT\s+"\.js"\s+"IHUI\.Document"/)
+  assert.match(lib, /format!\("IHUI\.File\{ext\}"\)/)
+  assert.match(lib, /root\.join\("file-icons"\)/)
+  const matchAll = (text, pattern) => [...text.matchAll(pattern)].map((m) => m[1])
+  const exts = [
+    ...matchAll(lib.match(/const DOCUMENT_EXTS: &\[&str\] = &\[([\s\S]*?)\];/)?.[1] ?? '', /"(\.[\w-]+)"/g),
+    ...matchAll(lib.match(/const MEDIA_EXTS: &\[&str\] = &\[([\s\S]*?)\];/)?.[1] ?? '', /"(\.[\w-]+)"/g),
+  ]
+  for (const ext of new Set(exts)) {
+    const ico = join(ROOT, 'apps/desktop/src-tauri/resources/file-icons', `${ext}.ico`)
+    assert.ok(readFileSync(ico).length > 200, `缺逐格式图标 ${ext}`)
+  }
+  assert.match(readFileSync(join(ROOT, 'apps/desktop/src-tauri/tauri.conf.json'), 'utf8'), /"resources\/file-icons": "file-icons"/)
 })

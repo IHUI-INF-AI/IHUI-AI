@@ -38,10 +38,16 @@
   WriteRegStr HKCU "Software\Classes\${progId}\shell\open\command" "" '"$INSTDIR\${PRODUCTNAME}.exe" "%1"'
 !macroend
 
+; 每个扩展名独立 ProgID 与右下角带格式角标的 .ico，避免「打开方式」里所有格式都显示同一个 exe 图标。
 !macro IHUI_ASSOC_EXT ext progId
-  WriteRegStr HKCU "Software\Classes\${ext}\OpenWithProgids" "${progId}" ""
+  WriteRegStr HKCU "Software\Classes\IHUI.File${ext}" "" "${PRODUCTNAME} ${ext} 文件"
+  WriteRegStr HKCU "Software\Classes\IHUI.File${ext}" "FriendlyTypeName" "${PRODUCTNAME} ${ext} 文件"
+  WriteRegStr HKCU "Software\Classes\IHUI.File${ext}\DefaultIcon" "" "$INSTDIR\file-icons${ext}.ico,0"
+  WriteRegStr HKCU "Software\Classes\IHUI.File${ext}\shell\open" "" "用${PRODUCTNAME} 打开"
+  WriteRegStr HKCU "Software\Classes\IHUI.File${ext}\shell\open\command" "" '"$INSTDIR\${PRODUCTNAME}.exe" "%1"'
+  WriteRegStr HKCU "Software\Classes\${ext}\OpenWithProgids" "IHUI.File${ext}" ""
   WriteRegStr HKCU "Software\Classes\Applications\${PRODUCTNAME}.exe\SupportedTypes" "${ext}" ""
-  WriteRegStr HKCU "Software\IHUI\Capabilities\FileAssociations" "${ext}" "${progId}"
+  WriteRegStr HKCU "Software\IHUI\Capabilities\FileAssociations" "${ext}" "IHUI.File${ext}"
 !macroend
 
 ; RegisteredApplications + Capabilities(2026-12-27 李总实报「打开方式也没有」):
@@ -68,7 +74,10 @@
 !macroend
 
 !macro IHUI_ASSOC_EXT_DEL ext progId
+  ; 回收旧版共用 ProgID 与逐格式 ProgID/图标键，保证卸载与退回旧版都不留脏候选。
   DeleteRegValue HKCU "Software\Classes\${ext}\OpenWithProgids" "${progId}"
+  DeleteRegValue HKCU "Software\Classes\${ext}\OpenWithProgids" "IHUI.File${ext}"
+  DeleteRegKey HKCU "Software\Classes\IHUI.File${ext}"
   DeleteRegValue HKCU "Software\Classes\Applications\${PRODUCTNAME}.exe\SupportedTypes" "${ext}"
   DeleteRegValue HKCU "Software\IHUI\Capabilities\FileAssociations" "${ext}"
 !macroend

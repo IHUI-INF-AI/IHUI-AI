@@ -32,6 +32,8 @@ const DECODE_AUDIO_EXTS: ReadonlySet<string> = new Set([
   'dsf',
   'dff',
   'gsm',
+  'wma',
+  'ape',
 ])
 
 /** 是否走本模块的压缩音频解码(AMR/WavPack/Musepack/TTA/QOA/DSD/GSM)。 */
@@ -58,6 +60,10 @@ async function loadDecoder(ext: string): Promise<AudioDecodeFn> {
       return (await import('@audio/decode-dsd')).default
     case 'gsm':
       return (await import('@audio/decode-gsm')).default
+    case 'wma':
+      return (await import('@audio/decode-wma')).default
+    case 'ape':
+      return (await import('@audio/decode-ape')).default
     default:
       throw new RasterPreviewError('unsupported')
   }

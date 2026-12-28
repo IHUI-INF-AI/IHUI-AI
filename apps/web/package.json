@@ -38,6 +38,8 @@
     "test:watch": "node scripts/clean-vite-temp.mjs && vitest"
   },
   "dependencies": {
+    "@audio/decode-ape": "1.0.0",
+    "@audio/decode-wma": "1.4.0",
     "@audio/decode-amr": "1.3.1",
     "@audio/decode-dsd": "1.0.0",
     "@audio/decode-gsm": "0.1.0",
