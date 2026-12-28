@@ -25021,6 +25021,7 @@
       "bitableRowHeightCompact": "Compact",
       "bitableRowHeightMedium": "Medium",
       "bitableRowHeightTall": "Relaxed",
+      "bitableFreezeFirstColumn": "Freeze first column",
       "bitableDuplicateRecords": "Duplicate selected records",
       "bitableDeleteRecords": "Delete selected records",
       "bitableClearSelection": "Clear selection",
