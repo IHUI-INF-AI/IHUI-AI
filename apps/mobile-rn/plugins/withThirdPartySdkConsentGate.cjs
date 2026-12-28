@@ -115,7 +115,11 @@ function verifyManifestText(manifestText, pkg = 'zh.ai.sq') {
     )
     if (!re.test(manifestText)) problems.push(`缺少 ${p.name} 的 tools:node="remove" 占位`)
   }
-  if (!new RegExp(`android:name="${UPDATES_CHECK_ENV}"[^>]*android:value="NEVER"`).test(manifestText)) {
+  // expo-updates 在清单里写的是带模块前缀的全名 expo.modules.updates.EXPO_UPDATES_CHECK_ON_LAUNCH
+  const updatesRe = new RegExp(
+    `android:name="(?:expo\\.modules\\.updates\\.)?${UPDATES_CHECK_ENV}"[^>]*android:value="NEVER"`,
+  )
+  if (!updatesRe.test(manifestText)) {
     problems.push(`${UPDATES_CHECK_ENV} 未钉成 NEVER`)
   }
   if (!new RegExp(`android:name="${PUSH_AUTO_INIT_KEY}"[^>]*android:value="false"`).test(manifestText)) {
@@ -138,7 +142,7 @@ function withConsentGateFinalized(config) {
       let text = fs.readFileSync(manifestPath, 'utf8')
       // 兜底:极少数合并顺序会保留旧默认值 ALWAYS,统一改写成 NEVER。
       text = text.replace(
-        new RegExp(`(<meta-data[^>]*android:name="${UPDATES_CHECK_ENV}"[^>]*android:value=")[^"]*(")`),
+        new RegExp(`(<meta-data[^>]*android:name="(?:expo\\.modules\\.updates\\.)?${UPDATES_CHECK_ENV}"[^>]*android:value=")[^"]*(")`),
         '$1NEVER$2',
       )
       fs.writeFileSync(manifestPath, text)
