@@ -20,6 +20,7 @@
 
 import * as React from 'react'
 import { ConfirmDialog } from './ConfirmDialog'
+import { workspaceHostFromLastInteraction } from '@/lib/workspace-fixed-layer'
 
 interface ConfirmServiceOptions {
   title?: string
@@ -27,6 +28,11 @@ interface ConfirmServiceOptions {
   confirmText?: string
   cancelText?: string
   variant?: 'default' | 'danger'
+  /**
+   * 显式指定弹层宿主(例如工作区卡片)。不传时自动按触发交互所在区域判断:
+   * 从工作区内触发 → 挂进 [data-workspace-card];从工作区外/AI 面板触发 → 挂 document.body。
+   */
+  container?: Element | null
   /**
    * 宿主接管超时(ms):入队后若 <ConfirmServiceHost /> 在这段时间内没把请求渲染出来,
    * 视为宿主缺失/渲染失败,以安全默认 false 结算,杜绝 Promise 永久悬挂。
@@ -39,6 +45,8 @@ interface ConfirmServiceOptions {
 
 interface ConfirmRequest {
   options: ConfirmServiceOptions
+  /** 入队时从触发交互捕获的工作区宿主;工作区外的全局确认保持 null(整窗居中)。 */
+  container: Element | null
   resolve: (v: boolean) => void
   /** 宿主是否已把该请求设为 current(真正渲染);渲染后撤销超时兜底。 */
   claimed: boolean
@@ -68,9 +76,12 @@ let notifyListeners: (() => void) | null = null
  * 绝不把"宿主缺失"误判成"用户确认",避免误删。
  */
 export function confirmDialog(options: ConfirmServiceOptions = {}): Promise<boolean> {
+  const container =
+    options.container !== undefined ? options.container : workspaceHostFromLastInteraction()
   return new Promise((resolve) => {
     const req: ConfirmRequest = {
       options,
+      container,
       resolve,
       claimed: false,
       settled: false,
@@ -159,6 +170,7 @@ export function ConfirmServiceHost() {
   return (
     <ConfirmDialog
       open
+      portalContainer={current.container}
       title={current.options.title}
       content={current.options.content}
       confirmText={current.options.confirmText}

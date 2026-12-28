@@ -21,16 +21,34 @@ import { act, render, cleanup } from '@testing-library/react'
 import * as React from 'react'
 
 // 捕获挂载时的 props,便于测试直接触发确认/取消,不依赖真实 Modal 的 intl context
-let dialogProps: { title?: string; onConfirm: () => void; onCancel: () => void } | null = null
+let dialogProps: {
+  title?: string
+  onConfirm: () => void
+  onCancel: () => void
+  portalContainer?: Element | null
+} | null = null
 vi.mock('../ConfirmDialog', () => ({
-  ConfirmDialog: (props: { title?: string; onConfirm: () => void; onCancel: () => void }) => {
+  ConfirmDialog: (props: {
+    title?: string
+    onConfirm: () => void
+    onCancel: () => void
+    portalContainer?: Element | null
+  }) => {
     dialogProps = props
     return React.createElement(
       'div',
       null,
       React.createElement('span', null, props.title ?? ''),
-      React.createElement('button', { 'data-testid': 'confirm-button', onClick: props.onConfirm }, 'ok'),
-      React.createElement('button', { 'data-testid': 'confirm-cancel-button', onClick: props.onCancel }, 'cancel'),
+      React.createElement(
+        'button',
+        { 'data-testid': 'confirm-button', onClick: props.onConfirm },
+        'ok',
+      ),
+      React.createElement(
+        'button',
+        { 'data-testid': 'confirm-cancel-button', onClick: props.onCancel },
+        'cancel',
+      ),
     )
   },
 }))
@@ -128,6 +146,49 @@ describe('confirmDialog 宿主接管超时兜底', () => {
     expect(await result).toBe(true)
   })
 
+  it('从工作区触发时捕获工作区卡片作为弹层宿主，从工作区外触发仍回落整窗', async () => {
+    const card = document.createElement('div')
+    card.setAttribute('data-workspace-card', '')
+    const insideButton = document.createElement('button')
+    card.appendChild(insideButton)
+    document.body.appendChild(card)
+    mountHost()
+    try {
+      insideButton.dispatchEvent(new Event('click', { bubbles: true }))
+      const inside = confirmDialog({ title: '工作区内确认' })
+      await act(async () => {})
+      expect(dialogProps?.portalContainer).toBe(card)
+      act(() => dialogProps?.onCancel())
+      expect(await inside).toBe(false)
+
+      const outsideButton = document.createElement('button')
+      document.body.appendChild(outsideButton)
+      outsideButton.dispatchEvent(new Event('click', { bubbles: true }))
+      const outside = confirmDialog({ title: '全局确认' })
+      await act(async () => {})
+      expect(dialogProps?.portalContainer).toBeNull()
+      act(() => dialogProps?.onConfirm())
+      expect(await outside).toBe(true)
+      outsideButton.remove()
+
+      // 挂 body 的共享菜单/浮层(仍属工作区 React 树)内的删除项,也必须回捕到工作区卡片
+      const menu = document.createElement('div')
+      menu.setAttribute('data-workspace-origin', '')
+      const menuItem = document.createElement('button')
+      menu.appendChild(menuItem)
+      document.body.appendChild(menu)
+      menuItem.dispatchEvent(new Event('click', { bubbles: true }))
+      const fromMenu = confirmDialog({ title: '菜单内删除' })
+      await act(async () => {})
+      expect(dialogProps?.portalContainer).toBe(card)
+      act(() => dialogProps?.onCancel())
+      expect(await fromMenu).toBe(false)
+      menu.remove()
+    } finally {
+      card.remove()
+    }
+  })
+
   it('timeoutMs=0 关闭兜底:无宿主时也不自动结算', async () => {
     const result = confirmDialog({ title: '无限等待', timeoutMs: 0 })
     let settled: boolean | 'pending' = 'pending'
@@ -142,10 +203,12 @@ describe('confirmDialog 宿主接管超时兜底', () => {
     const result = confirmDialog({ title: '短超时', timeoutMs: 500 })
     let settled: boolean | 'pending' = 'pending'
     void result.then((v) => (settled = v))
+
     await act(async () => {
       vi.advanceTimersByTime(499)
     })
     expect(settled).toBe('pending')
+
     await act(async () => {
       vi.advanceTimersByTime(1)
     })

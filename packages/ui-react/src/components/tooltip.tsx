@@ -166,6 +166,7 @@ const TooltipContent = React.forwardRef<
         // 该标记让 globals.css 精确定位"含提示气泡的 wrapper"并关掉其指针事件。
         data-ihui-tooltip=""
         sideOffset={sideOffset}
+        data-workspace-origin={workspaceContainer ? '' : undefined}
         {...(workspaceContainer ? { collisionBoundary: workspaceContainer } : {})}
         // 2026-11-16 立:与视口边缘留统一安全间距(单一源),否则贴左/贴右边缘时 left 直接为 0
         collisionPadding={FLOATING_VIEWPORT_PADDING_PX}
