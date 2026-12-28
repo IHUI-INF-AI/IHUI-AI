@@ -1,3 +1,7 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 // 回归锁：AI 对话输入框的外壳、工具栏、发送/停止按钮只能有唯一实现。
 // 2026-12-28 事故：总管输入框在 Web 原生迁移时另写了一套 WebMasterComposer，
 // 没接主对话的 .ai-input-shell、LaserHaloRing 与发送/停止按钮，样式与主对话漂移。
@@ -66,10 +70,22 @@ describe('AI 对话输入框组件样式唯一真相源', () => {
       expect(src).not.toContain('ai-input-shell flex flex-col')
       expect(src).not.toContain('ai-input-toolbar flex min-w-0')
       expect(src).not.toMatch(/<LaserHaloRing/)
-      expect(src).not.toMatch(/data-testid="(?:send-button|stop-button|master-composer-send|master-composer-stop)"/)
+      expect(src).not.toMatch(
+        /data-testid="(?:send-button|stop-button|master-composer-send|master-composer-stop)"/,
+      )
       expect(src).not.toMatch(/<Button[^>]*size="icon-3xs"[^>]*>\s*<(?:Send|Square)\b/)
       expect(src).not.toContain('<Textarea')
     }
+  })
+
+  it('驾驶舱「问总管」输入条复用共享外壳与发送键，不得再自写第二套发送按钮', () => {
+    const rel = 'src/components/master/MasterQuickAsk.tsx'
+    const src = files.find((f) => f.rel === rel)?.src ?? ''
+    expect(src).toContain("from '@/components/chat/composer-frame'")
+    expect(src).toContain('<ComposerShell')
+    expect(src).toContain('<ComposerSendStopActions')
+    expect(src).not.toContain('ihui-send-action')
+    expect(src).not.toContain('<MasterButton')
   })
 
   it('LaserHaloRing 除输入框共享组件外只允许下翻按钮挂载，禁止第三处自接光带', () => {
@@ -77,7 +93,9 @@ describe('AI 对话输入框组件样式唯一真相源', () => {
       .filter((f) => /<LaserHaloRing\b/.test(f.src))
       .map((f) => f.rel)
       .sort()
-    expect(owners.every((rel) => ALLOWED_LASER_HALO.has(rel) || rel === 'src/components/chat/__tests__')).toBe(true)
+    expect(
+      owners.every((rel) => ALLOWED_LASER_HALO.has(rel) || rel === 'src/components/chat/__tests__'),
+    ).toBe(true)
     expect(owners).toEqual([...ALLOWED_LASER_HALO].sort())
   })
 
@@ -88,7 +106,8 @@ describe('AI 对话输入框组件样式唯一真相源', () => {
     expect(frame).toMatch(/size="icon-3xs"[\s\S]{0,600}<LaserHaloRing active \/>/)
     expect(frame).toContain('size="icon-3xs"')
     expect(frame).toContain('ihui-send-action')
-    expect(frame).toContain('sendTestId = \'send-button\'')
-    expect(frame).toContain('stopTestId = \'stop-button\'')
+    expect(frame).toContain("sendTestId = 'send-button'")
+    expect(frame).toContain("stopTestId = 'stop-button'")
   })
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

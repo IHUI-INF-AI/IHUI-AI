@@ -161,6 +161,23 @@ describe('D36 按会话输入草稿(组件级接线)', () => {
     expect(ta.value).toBe('')
   })
 
+  it('清空后防抖未到期就卸载：旧草稿被清桶，重挂不得复活', async () => {
+    window.localStorage.setItem(KEY_A, 'stale-draft')
+    const first = render(<Harness initialKey={KEY_A} />)
+    const ta = screen.getByTestId('ta') as HTMLTextAreaElement
+    await settle()
+    expect(ta.value).toBe('stale-draft')
+    act(() => {
+      fireEvent.change(ta, { target: { value: '' } })
+      first.unmount()
+    })
+    await settle()
+    expect(await readBucket(KEY_A)).toBe('')
+    render(<Harness initialKey={KEY_A} />)
+    await settle()
+    expect((screen.getByTestId('ta') as HTMLTextAreaElement).value).toBe('')
+  })
+
   it('超长草稿落盘时按共享层上限截断', async () => {
     render(<Harness initialKey={KEY_A} />)
     const ta = screen.getByTestId('ta') as HTMLTextAreaElement

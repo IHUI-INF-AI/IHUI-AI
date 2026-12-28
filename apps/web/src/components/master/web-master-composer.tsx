@@ -168,7 +168,10 @@ export function WebMasterComposer({
     const text = value.trim()
     if (!text || !guardAttachments()) return
     const attachments = buildAttachments()
-    playSendPlaneFlight()
+    const localSendButton = rootRef.current?.querySelector<HTMLElement>(
+      '.ai-input-toolbar-send .ihui-send-action',
+    )
+    playSendPlaneFlight({ from: localSendButton })
     acceptSent(onSend(text, attachments.length > 0 ? attachments : undefined))
   }, [acceptSent, buildAttachments, guardAttachments, onSend, value])
 
@@ -180,6 +183,13 @@ export function WebMasterComposer({
     acceptSent(onQueueFollowUp(text, attachments.length > 0 ? attachments : undefined))
   }, [acceptSent, buildAttachments, guardAttachments, onQueueFollowUp, value])
 
+  const removeLastReference = React.useCallback(() => {
+    const last = refs.references[refs.references.length - 1]
+    if (!last) return false
+    refs.removeReference(last.id)
+    return true
+  }, [refs])
+
   // 流式态 Enter = 排队跟进(对齐共享 MasterComposer),空闲态 Enter = 发送。
   const submitOrQueue = React.useCallback(() => {
     if (isStreaming && value.trim().length > 0 && onQueueFollowUp) {
@@ -189,7 +199,6 @@ export function WebMasterComposer({
     submit()
   }, [handleQueueFollowUp, isStreaming, onQueueFollowUp, submit, value])
 
-  const hasMenu = Boolean(onNewSession) || refs.references.length > 0 || value.length > 0
   const showHeader = refs.references.length > 0 || menuOpen
   const canSubmit = value.trim().length > 0 && attachmentsReady
   const sendAriaLabel = t('send')
@@ -266,6 +275,7 @@ export function WebMasterComposer({
             onSend={submitOrQueue}
             onStop={() => onStop?.()}
             onClear={() => setValue('')}
+            onRemoveLastAttachment={removeLastReference}
             t={t}
           />
         </InputShellProvider>
@@ -278,7 +288,6 @@ export function WebMasterComposer({
             data-testid="master-composer-plus"
             aria-label={menuOpen ? tm('menuCollapseAria') : tm('menuExpandAria')}
             aria-expanded={menuOpen}
-            disabled={!hasMenu && !menuOpen}
             onClick={() => setMenuOpen((open) => !open)}
             className={`transition hover:bg-muted disabled:opacity-40 ${menuOpen ? 'bg-muted text-foreground' : 'text-muted-foreground'}`}
           >

@@ -39,9 +39,7 @@ function serverDraftKey(draftKey: string): { conversationId?: string; draftKey?:
   }
   if (draftKey.startsWith(`${PROMPT_DRAFT_PREFIX}:`)) {
     const suffix = draftKey.slice(PROMPT_DRAFT_PREFIX.length + 1)
-    return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-      suffix,
-    )
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(suffix)
       ? { conversationId: suffix }
       : { draftKey: suffix.slice(0, 100) }
   }
@@ -109,6 +107,15 @@ export function usePromptDrafts(params: UsePromptDraftsParams): void {
       void clearChatDraft(serverKey).catch(() => undefined)
     }
   }, [])
+
+  // 组件卸载（收起/切换 AI 面板、切换窗格）不会触发 pagehide/blur，但会清掉防抖计时器；
+  // 若在防抖窗口内清空/修改草稿后立刻切走，旧值会留在桶里、重挂后又冒出来。
+  // 本 effect 声明在防抖 effect 之前，卸载时会先于其 cleanup 执行，确保把最后的值落盘。
+  React.useEffect(() => {
+    return () => {
+      if (timerRef.current && hydratedRef.current) flushNow()
+    }
+  }, [flushNow])
 
   // 输入变化:防抖写入当前桶(本端)与跨端草稿接口。draftKey 入依赖——切换会话时旧计时器先被清理,
   // 旧内容不会误写进新桶;旧桶内容由下方切换 effect 显式同步回写。

@@ -106,4 +106,19 @@ describe('MasterQuickAsk', () => {
     expect(input.value).toBe('')
     expect(window.localStorage.getItem(MASTER_QUICK_ASK_DRAFT_KEY)).toBeNull()
   })
+
+  it('问总管输入条复用统一外壳与 24×24 发送键，点击发送键同样提交并清空', () => {
+    render(<MasterQuickAsk />)
+    const form = screen.getByTestId('master-quick-ask')
+    const send = screen.getByTestId('master-quick-ask-send')
+    expect(form.querySelector('.ai-input-shell')).toBeTruthy()
+    expect(send.className).toContain('h-6')
+    expect(send.className).toContain('w-6')
+    const input = screen.getByLabelText('想对总管说什么') as HTMLInputElement
+    fireEvent.change(input, { target: { value: '今天先推进什么' } })
+    fireEvent.click(send)
+    expect(useMasterFollowupStore.getState().pending).toBe('今天先推进什么')
+    expect(useAiPanelStore.getState().masterMode).toBe(true)
+    expect(input.value).toBe('')
+  })
 })

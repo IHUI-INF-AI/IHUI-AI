@@ -516,6 +516,10 @@ export function useMessageInputController(props: MessageInputProps) {
 
   const awaitingApproval = useToolApprovalPending()
 
+  // 主输入区容器：发送时只从当前输入框内定位发送键，避免页面存在多个输入卡时
+  // 纸飞机从别的输入框起飞（如 AI 总管面板/抽屉同时可见）。
+  const inputAreaRef = React.useRef<HTMLDivElement>(null)
+
   const {
     isDragOver,
     reportAttachmentRejections,
@@ -562,7 +566,10 @@ export function useMessageInputController(props: MessageInputProps) {
     const base = overrideValue ?? value
     const plan = planReviewSend(base, reviewSelection, reviewTargetReady)
     // 在 submit 之前同步拍下“已存在的用户气泡”快照并起飞：等新气泡挂载后飞向它
-    if (base.trim() && !/^\/(?:side|btw)\b/i.test(base.trim())) playSendPlaneFlight()
+    if (base.trim() && !/^\/(?:side|btw)\b/i.test(base.trim())) {
+      const localSendButton = inputAreaRef.current?.querySelector<HTMLElement>('.ihui-send-action')
+      playSendPlaneFlight({ from: localSendButton })
+    }
     const result = submit(plan.mode === 'plain' ? base : plan.text)
     result
       // 2026-11-26:此前这里是 `catch(() => {})` —— 发送链里任何异常都被静默吞掉,
@@ -609,8 +616,6 @@ export function useMessageInputController(props: MessageInputProps) {
   const unifiedSuggestions = useUnifiedSuggestions(unifiedOpen, unifiedFileItems)
 
   const fileInputRef = React.useRef<HTMLInputElement>(null)
-
-  const inputAreaRef = React.useRef<HTMLDivElement>(null)
 
   const [addMenuOpen, setAddMenuOpen] = React.useState(false)
 

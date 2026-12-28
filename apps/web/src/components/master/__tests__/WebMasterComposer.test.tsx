@@ -131,6 +131,14 @@ describe('WebMasterComposer（跨端共享 MasterComposer 的 Web 薄壳）', ()
     expect(onStop).toHaveBeenCalledTimes(1)
   })
 
+  it('没有新会话入口时加号仍可打开菜单添加附件', () => {
+    renderComposer()
+    const plus = screen.getByTestId('master-composer-plus') as HTMLButtonElement
+    expect(plus.disabled).toBe(false)
+    fireEvent.click(plus)
+    expect(screen.getByRole('menuitem', { name: '添加附件' })).toBeTruthy()
+  })
+
   it('面板首次展开时取走挂起的交接提示词并预填', () => {
     setPendingAiPrompt('总管，请统一协调我的协作团队')
     renderComposer()

@@ -22,7 +22,6 @@ function readRepo(rel: string): string {
 const WEB_SEND_SOURCES = [
   'src/components/chat/composer-frame.tsx',
   'src/components/master/master-dispatch-composer.tsx',
-  'src/components/master/MasterQuickAsk.tsx',
   'src/components/chat/realtime-voice-dialog.tsx',
   'src/components/media/ai-document-panel.tsx',
   'app/(main)/admin/agents/examine/ExamineChatDialog.tsx',
@@ -59,7 +58,6 @@ describe('AI 发送键纸飞机图标跨端统一锁', () => {
     expect(css).toContain('prefers-reduced-motion: reduce')
     for (const rel of [
       'src/components/chat/composer-frame.tsx',
-      'src/components/master/MasterQuickAsk.tsx',
       'src/components/master/master-dispatch-composer.tsx',
     ]) {
       expect(readWeb(rel)).toContain('ihui-send-action')
@@ -67,6 +65,7 @@ describe('AI 发送键纸飞机图标跨端统一锁', () => {
     for (const rel of [
       'src/components/chat/message-input.tsx',
       'src/components/master/web-master-composer.tsx',
+      'src/components/master/MasterQuickAsk.tsx',
     ]) {
       expect(readWeb(rel)).toContain("from '@/components/chat/composer-frame'")
     }
@@ -133,7 +132,7 @@ describe('AI 发送键纸飞机图标跨端统一锁', () => {
 
     const controller = readWeb('src/components/chat/use-message-input-controller.tsx')
     expect(controller).toContain("from '@/components/chat/send-plane-flight'")
-    expect(controller).toContain('playSendPlaneFlight()')
+    expect(controller).toContain('playSendPlaneFlight({')
 
     const messageItem = readWeb('src/components/chat/message-list/MessageItem.tsx')
     expect(messageItem).toContain('data-message-role={m.role}')
@@ -141,7 +140,7 @@ describe('AI 发送键纸飞机图标跨端统一锁', () => {
 
     const masterComposer = readWeb('src/components/master/web-master-composer.tsx')
     expect(masterComposer).toContain("from '@/components/chat/send-plane-flight'")
-    expect(masterComposer).toContain('playSendPlaneFlight()')
+    expect(masterComposer).toContain('playSendPlaneFlight({')
   })
 
   it('RN 发送键共用按压、发射与就绪动效并尊重减弱动态效果', () => {

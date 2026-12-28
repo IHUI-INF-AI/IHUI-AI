@@ -15,14 +15,13 @@
  */
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Send, Sparkles, X } from 'lucide-react'
+import { Sparkles, X } from 'lucide-react'
 
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useMasterFollowupStore } from '@/stores/master-followup'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { cn } from '@/lib/utils'
-import { MasterButton } from './master-button'
-import { MASTER_FOCUS_RING } from './master-form-fields'
+import { ComposerSendStopActions, ComposerShell } from '@/components/chat/composer-frame'
 import { Button } from '@ihui/ui-react'
 
 /** 未发送的草稿按浏览器记住：切去别的页面再回来，写了一半的问题还在。 */
@@ -80,9 +79,13 @@ export function MasterQuickAsk({
     writeDraft(value)
   }, [hydrated, value])
 
+  const submitQuestion = () => {
+    if (askMaster(value, { guest })) setValue('')
+  }
+
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (askMaster(value, { guest })) setValue('')
+    submitQuestion()
   }
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -94,63 +97,59 @@ export function MasterQuickAsk({
   }
 
   return (
-    // stroke-exempt: 驾驶舱常驻问总线交互输入框外框（含输入与发送按钮）
     <form
       aria-label={t('quickAskAria')}
       data-testid="master-quick-ask"
       onSubmit={submit}
-      className={cn(
-        'mx-3 mt-3 flex items-center gap-2 rounded-xl border border-line-container bg-master-surface px-2.5 py-2 shadow-elevation-sm',
-        className,
-      )}
+      className={cn('mx-3 mt-3', className)}
     >
-      <Sparkles className="h-4 w-4 shrink-0 text-master-ink-muted" aria-hidden />
-      <input
-        type="text"
-        value={value}
-        onChange={(event) => setValue(event.target.value)}
-        placeholder={t('quickAskPlaceholder')}
-        aria-label={t('quickAskInputAria')}
-        maxLength={4000}
-        autoComplete="off"
-        enterKeyHint="send"
-        onCompositionStart={() => {
-          composingRef.current = true
-        }}
-        onCompositionEnd={() => {
-          composingRef.current = false
-        }}
-        onKeyDown={onKeyDown}
-        className={cn(
-          'min-w-0 flex-1 border-0 bg-transparent py-1 text-size-label text-master-ink outline-none placeholder:text-master-ink-faint',
-          MASTER_FOCUS_RING,
-        )}
-      />
-      {value ? (
-        <Button
-          variant="bare"
-          size="icon-3xs"
-          type="button"
-          aria-label={t('quickAskClearAria')}
-          onClick={() => setValue('')}
-          className={cn(
-            'shrink-0 text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink',
-            MASTER_FOCUS_RING,
-          )}
-        >
-          <X aria-hidden />
-        </Button>
-      ) : null}
-      <MasterButton
-        tone="inkSolid"
-        size="compact"
-        type="submit"
-        aria-label={t('quickAskSendAria')}
-        className="ihui-send-action h-7 shrink-0 gap-1 px-2 text-size-caption"
+      {/* 与主对话 / 总管输入框同一外壳和发送键：不再单独写第二套边框、聚焦态和发送按钮。 */}
+      <ComposerShell
+        isStreaming={false}
+        stateClassName="ai-input-shell--idle"
+        className="flex-row items-center gap-2 px-2.5 py-2"
       >
-        <Send className="h-3.5 w-3.5" aria-hidden />
-        <span className="hidden @[520px]:inline">{t('quickAskSend')}</span>
-      </MasterButton>
+        <Sparkles className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+        <input
+          type="text"
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+          placeholder={t('quickAskPlaceholder')}
+          aria-label={t('quickAskInputAria')}
+          maxLength={4000}
+          autoComplete="off"
+          enterKeyHint="send"
+          onCompositionStart={() => {
+            composingRef.current = true
+          }}
+          onCompositionEnd={() => {
+            composingRef.current = false
+          }}
+          onKeyDown={onKeyDown}
+          className="min-w-0 flex-1 border-0 bg-transparent py-1 text-body leading-snug text-foreground outline-none placeholder:text-muted-foreground/70"
+        />
+        {value ? (
+          <Button
+            variant="bare"
+            size="icon-3xs"
+            type="button"
+            aria-label={t('quickAskClearAria')}
+            onClick={() => setValue('')}
+            className="shrink-0 text-muted-foreground transition hover:bg-accent hover:text-accent-foreground"
+          >
+            <X aria-hidden />
+          </Button>
+        ) : null}
+        <ComposerSendStopActions
+          isStreaming={false}
+          canSend
+          onSend={submitQuestion}
+          onStop={() => undefined}
+          sendLabel={t('quickAskSendAria')}
+          stopLabel={t('quickAskSendAria')}
+          sendTestId="master-quick-ask-send"
+        />
+      </ComposerShell>
     </form>
   )
 }
