@@ -111,14 +111,28 @@ def test_sitecustomize_is_a_noop_without_env() -> None:
 
 
 def test_build_env_agent_guardrails_opt_in(monkeypatch) -> None:
-    for key in ("IHUI_TAU2_AGENT_GUIDE", "IHUI_TAU2_AGENT_GUIDE_TELECOM"):
+    for key in (
+        "IHUI_TAU2_AGENT_GUIDE",
+        "IHUI_TAU2_AGENT_GUIDE_AIRLINE",
+        "IHUI_TAU2_AGENT_GUIDE_RETAIL",
+        "IHUI_TAU2_AGENT_GUIDE_TELECOM",
+    ):
         monkeypatch.delenv(key, raising=False)
     assert "IHUI_TAU2_AGENT_GUIDE" not in bench.build_env(_args())
+    assert "IHUI_TAU2_AGENT_GUIDE_AIRLINE" not in bench.build_env(_args())
+    assert "IHUI_TAU2_AGENT_GUIDE_RETAIL" not in bench.build_env(_args())
     assert "IHUI_TAU2_AGENT_GUIDE_TELECOM" not in bench.build_env(_args())
-    from agent_guardrails import AGENT_GUARDRAILS, TELECOM_GUARDRAILS
+    from agent_guardrails import (
+        AGENT_GUARDRAILS,
+        AIRLINE_GUARDRAILS,
+        RETAIL_GUARDRAILS,
+        TELECOM_GUARDRAILS,
+    )
 
     env = bench.build_env(_args(["--agent-guardrails"]))
     assert env["IHUI_TAU2_AGENT_GUIDE"] == AGENT_GUARDRAILS
+    assert env["IHUI_TAU2_AGENT_GUIDE_AIRLINE"] == AIRLINE_GUARDRAILS
+    assert env["IHUI_TAU2_AGENT_GUIDE_RETAIL"] == RETAIL_GUARDRAILS
     assert env["IHUI_TAU2_AGENT_GUIDE_TELECOM"] == TELECOM_GUARDRAILS
     for needle in (
         "checklist",
@@ -127,6 +141,10 @@ def test_build_env_agent_guardrails_opt_in(monkeypatch) -> None:
         "transfer_to_human_agents",
     ):
         assert needle in AGENT_GUARDRAILS
+    assert "cancel_reservation" in AIRLINE_GUARDRAILS
+    assert "created_at >= 2024-05-14T15:00:00" in AIRLINE_GUARDRAILS
+    assert "exchange_delivered_order_items" in RETAIL_GUARDRAILS
+    assert "explicit \"yes\"" in RETAIL_GUARDRAILS
     assert "enable_roaming" in TELECOM_GUARDRAILS
     assert "refuel_data" in TELECOM_GUARDRAILS
     assert "enable_roaming" not in AGENT_GUARDRAILS
@@ -155,6 +173,8 @@ def test_sitecustomize_appends_telecom_guardrails_only_for_telecom_tools(
     monkeypatch.setitem(sys.modules, "tau2.agent.llm_agent", mod_llm)
     monkeypatch.delenv("IHUI_TAU2_NL_JUDGE_MODEL", raising=False)
     monkeypatch.delenv("IHUI_TAU2_NL_JUDGE_ARGS", raising=False)
+    monkeypatch.delenv("IHUI_TAU2_AGENT_GUIDE_AIRLINE", raising=False)
+    monkeypatch.delenv("IHUI_TAU2_AGENT_GUIDE_RETAIL", raising=False)
     monkeypatch.setenv("IHUI_TAU2_AGENT_GUIDE", "RULE-X")
     monkeypatch.setenv("IHUI_TAU2_AGENT_GUIDE_TELECOM", "RULE-T")
     ns: dict = {}
@@ -175,6 +195,53 @@ def test_sitecustomize_appends_telecom_guardrails_only_for_telecom_tools(
     )
     monkeypatch.delenv("IHUI_TAU2_AGENT_GUIDE", raising=False)
     monkeypatch.delenv("IHUI_TAU2_AGENT_GUIDE_TELECOM", raising=False)
+
+
+def test_sitecustomize_appends_matching_domain_guardrails(monkeypatch) -> None:
+    import types
+
+    class DummyAgent:
+        def __init__(self, tools=()) -> None:
+            self.tools = tools
+
+        @property
+        def system_prompt(self) -> str:
+            return "BASE"
+
+    pkg_tau2 = types.ModuleType("tau2")
+    pkg_agent = types.ModuleType("tau2.agent")
+    mod_llm = types.ModuleType("tau2.agent.llm_agent")
+    mod_llm.LLMAgent = DummyAgent
+    monkeypatch.setitem(sys.modules, "tau2", pkg_tau2)
+    monkeypatch.setitem(sys.modules, "tau2.agent", pkg_agent)
+    monkeypatch.setitem(sys.modules, "tau2.agent.llm_agent", mod_llm)
+    for key in (
+        "IHUI_TAU2_NL_JUDGE_MODEL",
+        "IHUI_TAU2_NL_JUDGE_ARGS",
+        "IHUI_TAU2_AGENT_GUIDE_TELECOM",
+    ):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("IHUI_TAU2_AGENT_GUIDE", "RULE-X")
+    monkeypatch.setenv("IHUI_TAU2_AGENT_GUIDE_AIRLINE", "RULE-A")
+    monkeypatch.setenv("IHUI_TAU2_AGENT_GUIDE_RETAIL", "RULE-R")
+    ns: dict = {}
+    source = (HERE / "sitecustomize.py").read_text(encoding="utf-8")
+    exec(compile(source, "sitecustomize.py", "exec"), ns)
+    ns["_apply"]()
+    airline = (types.SimpleNamespace(name="book_reservation"),)
+    assert DummyAgent(airline).system_prompt == (
+        "BASE\n\n<execution_guardrails>\nRULE-X\n\nRULE-A\n</execution_guardrails>"
+    )
+    retail = (types.SimpleNamespace(name="exchange_delivered_order_items"),)
+    assert DummyAgent(retail).system_prompt == (
+        "BASE\n\n<execution_guardrails>\nRULE-X\n\nRULE-R\n</execution_guardrails>"
+    )
+    for key in (
+        "IHUI_TAU2_AGENT_GUIDE",
+        "IHUI_TAU2_AGENT_GUIDE_AIRLINE",
+        "IHUI_TAU2_AGENT_GUIDE_RETAIL",
+    ):
+        monkeypatch.delenv(key, raising=False)
 
 
 def test_sitecustomize_appends_agent_guardrails_once(monkeypatch) -> None:
@@ -271,6 +338,67 @@ def test_confirmation_ask_predicate(monkeypatch) -> None:
     ) is True
     assert ns["_is_confirmation_ask"](M(content="Shall I proceed?", tool_calls=[1])) is False
     assert ns["_is_confirmation_ask"](M(content="Your booking is confirmed. Have a nice day!", tool_calls=None)) is False
+
+
+def test_book_payment_limit_detector() -> None:
+    import types
+
+    ns: dict = {}
+    source = (HERE / "sitecustomize.py").read_text(encoding="utf-8")
+    exec(compile(source, "sitecustomize.py", "exec"), ns)
+
+    def msg(methods):
+        call = types.SimpleNamespace(
+            name="book_reservation",
+            arguments={"payment_methods": methods},
+        )
+        return types.SimpleNamespace(tool_calls=[call])
+
+    bad = msg(
+        [
+            {"payment_id": "certificate_1", "amount": 500},
+            {"payment_id": "certificate_2", "amount": 250},
+            {"payment_id": "credit_card_1", "amount": 100},
+        ]
+    )
+    assert "certificates=2" in ns["_book_payment_violation"](bad)
+    ok = msg(
+        [
+            {"payment_id": "certificate_1", "amount": 500},
+            {"payment_id": "gift_card_1", "amount": 50},
+            {"payment_id": "credit_card_1", "amount": 100},
+        ]
+    )
+    assert ns["_book_payment_violation"](ok) == ""
+
+
+def test_retail_confirmation_waits_for_explicit_yes(monkeypatch) -> None:
+    import types
+
+    monkeypatch.setenv("IHUI_TAU2_CONFIRM_RETRY", "1")
+    ns: dict = {}
+    source = (HERE / "sitecustomize.py").read_text(encoding="utf-8")
+    exec(compile(source, "sitecustomize.py", "exec"), ns)
+    M = types.SimpleNamespace
+    retail_agent = M(tools=(M(name="exchange_delivered_order_items"),))
+    airline_agent = M(tools=(M(name="book_reservation"),))
+    draft = (
+        "Before I submit, please confirm the complete list: exchange lamp "
+        "8384507844 to 7453605304 and bottle 8538875209 to 7661609223."
+    )
+    not_yet = M(messages=[M(role="user", content="Okay, the lamp and the bottle.")])
+    assert ns["_should_preserve_retail_confirmation"](
+        retail_agent, not_yet, draft
+    ) is True
+    said_yes = M(
+        messages=[M(role="user", content="Yes, go ahead with that exchange.")]
+    )
+    assert ns["_should_preserve_retail_confirmation"](
+        retail_agent, said_yes, draft
+    ) is False
+    assert ns["_should_preserve_retail_confirmation"](
+        airline_agent, not_yet, draft
+    ) is False
 
 
 def test_confirmation_planner_helpers(monkeypatch) -> None:
