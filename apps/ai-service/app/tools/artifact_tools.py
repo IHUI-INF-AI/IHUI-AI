@@ -106,22 +106,77 @@ _REQUIRED_TERMS_SENTENCE_RE = re.compile(
 )
 _QUOTED_TERM_RE = re.compile(r"[「“\"]([^」”\"]{1,40})[」”\"]")
 _COLUMNS_SPEC_RE = re.compile(r"列名(?:用|为|是)?\s*[「“\"]([^」”\"]{1,80})[」”\"]")
+_SLIDES_MIN_PAGES_RE = re.compile(r"至少\s*(\d+)\s*页")
+_SLIDES_SECTIONS_RE = re.compile(r"至少\s*\d+\s*页\s*[：:（(]\s*([^）)\n。]+)")
+_SECTIONS_SPEC_RE = re.compile(
+    r"(?:正文|内容|报告|文档|演示稿)[^。\n]{0,8}?(?:包含|包括|分为)\s*([^。\n]+?)"
+    r"(?:\s*(?:四|三|两|五|\d+)\s*部分)?\s*(?=[。\n]|$)"
+)
+
+
+def _delivery_search_text(content: str) -> str:
+    """交付物可检索文本：JSON 正文额外展开转义前的明文，避免 \\uXXXX 转义导致误判缺失。"""
+    text = str(content or "")
+    try:
+        loaded = json.loads(text)
+    except (TypeError, ValueError):
+        return text
+    if isinstance(loaded, (dict, list)):
+        try:
+            return text + "\n" + json.dumps(loaded, ensure_ascii=False)
+        except (TypeError, ValueError):
+            return text
+    return text
+
+
+def _delivery_sections_missing(content: str, user_message: str) -> list[str]:
+    """用户明确给出章节/页要点列表（如「包含行业现状、发展趋势…四部分」）时检查是否覆盖。"""
+    prompt = str(user_message or "")
+    search_text = _delivery_search_text(content)
+    sections: list[str] = []
+    for pattern in (_SLIDES_SECTIONS_RE, _SECTIONS_SPEC_RE):
+        for match in pattern.finditer(prompt):
+            raw = re.sub(r"\s*(?:等|四部分|三部分|两部分|五部分|\d+部分)\s*$", "", match.group(1).strip())
+            for item in re.split(r"[、，,；;]|以及|与|和|及", raw):
+                term = item.strip(" 「」“”\"'")
+                if term and len(term) <= 24 and term not in sections:
+                    sections.append(term)
+    return [term for term in sections if term not in search_text]
+
+
+def _delivery_slides_count_error(content: str, user_message: str) -> str:
+    """用户明确说「至少 N 页」时检查 slides 实际页数。"""
+    match = _SLIDES_MIN_PAGES_RE.search(str(user_message or ""))
+    if not match:
+        return ""
+    try:
+        loaded = json.loads(content)
+    except (json.JSONDecodeError, ValueError):
+        return ""
+    slides = loaded.get("slides") if isinstance(loaded, dict) else None
+    if not isinstance(slides, list):
+        return ""
+    want = int(match.group(1))
+    if len(slides) < want:
+        return f"演示稿至少需要 {want} 页，当前只有 {len(slides)} 页，请补齐后重新调用 create_artifact"
+    return ""
 
 
 def _delivery_required_terms_missing(content: str, user_message: str) -> list[str]:
     """用户原话里明确要求「正文必须出现「X」「Y」」或指定列名时，检查交付物是否落实。"""
     prompt = str(user_message or "")
+    search_text = _delivery_search_text(content)
     missing: list[str] = []
     for sentence in _REQUIRED_TERMS_SENTENCE_RE.findall(prompt):
         for term in _QUOTED_TERM_RE.findall(sentence):
             term = term.strip()
-            if term and term not in content and term not in missing:
+            if term and term not in search_text and term not in missing:
                 missing.append(term)
     columns_match = _COLUMNS_SPEC_RE.search(prompt)
     if columns_match:
         for raw in re.split(r"[、,，/]", columns_match.group(1)):
             term = raw.strip()
-            if term and term not in content and term not in missing:
+            if term and term not in search_text and term not in missing:
                 missing.append(term)
     return missing
 
@@ -538,6 +593,17 @@ async def create_artifact(arguments: dict[str, Any]) -> dict[str, Any]:
                 "DELIVERY_CHECKLIST_MISSING",
                 "交付物正文缺少用户明确要求必须出现的内容或列名："
                 f"{'、'.join(missing_required)}。请补齐后重新调用 create_artifact",
+            )
+        slides_count_error = _delivery_slides_count_error(content, user_message)
+        if slides_count_error:
+            return _fail(tool_name, "DELIVERY_STRUCTURE_INVALID", slides_count_error)
+        missing_sections = _delivery_sections_missing(content, user_message)
+        if missing_sections:
+            return _fail(
+                tool_name,
+                "DELIVERY_CHECKLIST_MISSING",
+                "交付物缺少用户明确要求的章节或页面要点："
+                f"{'、'.join(missing_sections)}。请补齐后重新调用 create_artifact",
             )
 
         artifact_id = arguments.get("artifact_id")

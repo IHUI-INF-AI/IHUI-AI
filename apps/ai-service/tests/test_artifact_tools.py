@@ -327,7 +327,16 @@ class TestDeliveryChecklist:
             monkeypatch,
             "请用 slides 交付物做一份新品发布会演示稿，标题「新品发布会」，至少 3 页。",
         )
-        deck = json.dumps({"slides": [{"title": "新品发布会", "bullets": ["产品亮点"]}]}, ensure_ascii=False)
+        deck = json.dumps(
+            {
+                "slides": [
+                    {"title": "新品发布会", "bullets": ["产品亮点"]},
+                    {"title": "上市时间", "bullets": ["12 月"]},
+                    {"title": "价格", "bullets": ["待公布"]},
+                ]
+            },
+            ensure_ascii=False,
+        )
         wrong = await create_artifact(_args(kind="slides", title="2026 年度总结", content=deck))
         assert wrong["ok"] is False
         assert wrong["errorCode"] == "DELIVERY_IDENTITY_MISMATCH"
@@ -377,6 +386,71 @@ class TestDeliveryChecklist:
             )
         )
         assert ok["ok"] is True
+
+    async def test_slides_min_pages_and_required_sections_checked(self, monkeypatch):
+        await self._with_user_message(
+            monkeypatch,
+            "请用 slides 交付物做一份新员工入职培训演示稿，标题「新员工入职培训」，"
+            "至少 4 页：公司介绍、规章制度、常用系统、团队协作。",
+        )
+        short = await create_artifact(
+            _args(
+                kind="slides",
+                title="新员工入职培训",
+                content=json.dumps(
+                    {"slides": [{"title": "新员工入职培训", "bullets": ["公司介绍", "规章制度"]}]},
+                    ensure_ascii=False,
+                ),
+            )
+        )
+        assert short["ok"] is False
+        assert short["errorCode"] == "DELIVERY_STRUCTURE_INVALID"
+        few_sections = await create_artifact(
+            _args(
+                kind="slides",
+                title="新员工入职培训",
+                content=json.dumps(
+                    {
+                        "slides": [
+                            {"title": "新员工入职培训", "bullets": ["公司介绍", "规章制度"]},
+                            {"title": "常用系统", "bullets": ["入口"]},
+                            {"title": "团队协作", "bullets": ["流程"]},
+                            {"title": "结尾", "bullets": ["总结"]},
+                        ]
+                    },
+                    ensure_ascii=False,
+                ),
+            )
+        )
+        assert few_sections["ok"] is True
+
+    async def test_html_report_required_sections_checked(self, monkeypatch):
+        await self._with_user_message(
+            monkeypatch,
+            "请用 html_report 交付物写一份人工智能行业调研报告，标题「人工智能行业调研报告」，"
+            "正文包含行业现状、发展趋势、主要玩家、结论建议四部分。",
+        )
+        missing = await create_artifact(
+            _args(
+                kind="html_report",
+                title="人工智能行业调研报告",
+                content="<!DOCTYPE html><html><body><h1>人工智能行业调研报告</h1><p>行业现状与发展趋势</p></body></html>",
+            )
+        )
+        assert missing["ok"] is False
+        assert missing["errorCode"] == "DELIVERY_CHECKLIST_MISSING"
+        assert "主要玩家" in missing["message"] and "结论建议" in missing["message"]
+        full = await create_artifact(
+            _args(
+                kind="html_report",
+                title="人工智能行业调研报告",
+                content=(
+                    "<!DOCTYPE html><html><body><h1>人工智能行业调研报告</h1>"
+                    "<h2>行业现状</h2><h2>发展趋势</h2><h2>主要玩家</h2><h2>结论建议</h2></body></html>"
+                ),
+            )
+        )
+        assert full["ok"] is True
 
     async def test_memory_read_failure_does_not_block(self, monkeypatch):
         from app.services.memory import memory_store
