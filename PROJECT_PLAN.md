@@ -55,29 +55,9 @@
 统一约束：共享契约/状态机/算法只落 @ihui/shared 单一真相源；Web 用 @ihui/ui-react + Web 原生组件，RN 复用共享屏/原生薄壳，小程序只做同步源码修改并按李总偏好不执行编译与产物验证；三端同批开发、同批验证、同批提交；零付费，不引入 TURN/商业 CDN/第二套远控通道；禁 Docker/worktree、禁删除现有功能、禁暴露内部参数名与英文堆栈；验收需真实页面/真机截图（Web 截图≤960 宽）与可复现测试命令；所有新能力默认向后兼容，保留旧协议回退与一键回滚。
 -->
 
-    - 现状与目标：票据模式断线仅固定 1500ms 重连、连接码模式无自动重试、心跳只发不判超时、P2P `disconnected` 无宽限期；目标是用统一状态机管理何时重连、何时降级中继、何时提示用户，弱网恢复后 5 秒内自动回到可用画面且不出现卡死假状态。
-    - 涉及文件与协议：新增共享 `packages/shared/src/constants/remote-connection.ts`（阶段枚举、退避策略、状态迁移纯函数、心跳阈值）；改 Web `use-remote-connection.ts`、`use-remote-p2p-signaling.ts`、`page.tsx`、`components/remote-host-panels.tsx`；RN `RemoteScreen.tsx`/`RemoteControlScreen.tsx` 复用同一策略；小程序仅同步源码；服务端 `apps/api/src/plugins/ws-remote.ts` 仅在确需心跳/恢复回执时扩展兼容字段，不破坏旧客户端。
-    - 实施步骤：① 定义 `idle→connecting→handshaking→streaming→degraded→reconnecting→failed` 状态与事件（连接成功、首帧、断线、心跳超时、P2P 失败、手动断开、前后台切换、网络上下线）；② 重连退避 1s→2s→4s→8s 封顶 10s 并加 ±20% 抖动，稳定 10 秒后重置；连接码在 5 分钟有效期内可自动重试并显示剩余时间，过期转失败；③ WS `ping/pong` 超过 6 秒无响应或连续无帧按阶段触发探测/重连，手动断开永不自动重连；④ P2P `disconnected` 给 2 秒宽限，失败/关闭立即回落中继；⑤ `online/offline`、`visibilitychange` 立即重评估并取消过期异步连接请求；⑥ 输入发送加 200 条有界队列，断线时缓存并在恢复后按序冲刷，超限丢最旧并提示；⑦ 抽取共享策略单测与弱网模拟脚本，保留现有 `reset`/断流自愈行为。
-    - 异常边界与回滚：页面卸载/切换设备/手动断开后迟到回调必须丢弃（连接序号校验）；不把票据写日志或 URL 之外位置；新增行为挂 `NEXT_PUBLIC_REMOTE_CONN_V2` 灰度开关（默认沿用旧逻辑，验证后默认开），出问题可关开关回退且不改服务端数据。
-    - 测试与验收：共享策略单测覆盖每条迁移、退避上下界、手动断开与 stale 回调；Web 组件/E2E 模拟 WS 断开、Pong 丢失、P2P 失败、前后台切换；弱网基线（1Mbps、150~300ms RTT、5% 丢包）连续 10 次断线重连 P95≤5 秒、无假在线/无无限重连风暴；真机/真实页面截图含“正在重连/已切中继”状态；RN 单测通过；小程序仅做源码同步检查，不跑编译。
 
-    - 现状与目标：当前四档固定参数（流畅 960x540/1.2Mbps、高清 1280/3Mbps、超清 1920/8Mbps、原画 30Mbps）只能手动切换，没有丢帧/RTT/解码耗时反馈；目标是默认自动在清晰度与流畅度间取舍，弱网先保画面连续，网络恢复后自动升档，手动选档可锁定不被自动覆盖，并展示当前有效分辨率/帧率/码率。
-    - 涉及文件与协议：新增共享 `packages/shared/src/constants/remote-quality-controller.ts`（采样窗口、升降档规则、滞回与冷却纯函数）；改 `remote-shared.ts`、`use-remote-connection.ts`、`use-remote-p2p-signaling.ts`、`use-remote-video-receiver.ts`、`components/remote-header-bar.tsx`/`remote-session-panel.tsx`；被控端 `apps/desktop/remote-host/host.py` 增加 `reconfigure` 或让重复 `start` 在参数变化时可平滑重建编码器（参数不变仍幂等忽略）；Rust 桌面被控端 `apps/desktop/src-tauri/src/remote/transport.rs`/`session.rs` 同步支持参数热更新或明确回退策略；RN 展示同一状态。
-    - 算法与数据：以 3 秒滑动窗统计 fps、实际接收码率、RTT、连续丢帧/解码排队时长；连续 2 个窗 fps<12 或 RTT>250ms 降一档，连续 3 个窗 fps≥24 且 RTT<150ms 升一档；每次变更后 8 秒冷却，禁止相邻窗反复横跳；最小 640x360/10fps，最大不超过被控端当前显示器物理分辨率；默认档“自动”，手动选档写入本地偏好锁定；被控端编码器参数变化时请求关键帧并清空旧队列，解码端收到新配置先清缓冲，避免花屏与延迟累积；P2P 视频通道增加发送缓冲水位上限与过期帧丢弃策略，MSE 队列设置上限防延迟滚雪球。
-    - 异常边界与安全：编码器不支持目标分辨率/参数时回退到最近可用档并提示原因；切显示器/改分辨率后重置采样窗；不引入付费编码服务、不默认上传屏幕内容到云端；HEVC 继续保持实验开关默认关，仅 H.264 主路径验收；参数校验限幅防止异常值拖垮被控端。
-    - 测试与验收：控制器纯函数测试升降档/滞回/冷却/锁档；被控端参数校验与热更新 Python 单测；Web 端解码与统计单测；弱网实测：1Mbps/150ms 下默认流畅档稳定 ≥15fps，限速 0.5Mbps 触发降档并在 8 秒内恢复连续画面，恢复 3Mbps 后 15 秒内升回且不振荡（8 秒内至多 1 次变更）；手动锁“高清”后弱网不自动降档且界面显示原因；截图含自动/手动档位与有效参数。
 
-    - 现状与目标：当前上传整文件 `arrayBuffer()` 读入内存后按 128KB base64 JSON 连续发送，无背压、校验、取消或续传；下载按路径分块 JSON 推送；目标是彻底去掉整文件入内存，新增窗口背压、流式切片、SHA-256 校验、取消/失败清理和断点续传，同时保留 200MB 单文件上限和旧协议兼容。
-    - 涉及文件与协议：新增共享 `packages/shared/src/constants/remote-file-transfer.ts`（消息类型、错误码、分块与窗口常量、文件名清洗纯函数）；改 `apps/web/app/(main)/remote/use-remote-actions.ts`、`use-remote-control-handler.ts`、`page.tsx` 与传输进度组件；改 `apps/desktop/remote-host/host.py` 上传/下载处理并新增 `apps/desktop/remote-host/test_file_transfer.py`；RN 复用共享进度/错误文案。
-    - 协议与实施：定义 v2 控制帧 `file_begin_v2{id,name,size,sha256}`→被控端创建 `.part` 临时文件并返回 `file_ready_v2{id,offset}`→控制端用 `File.slice()` 逐块读取（首期 64KB，不再整文件读入）发送 `file_chunk_v2`，每 8 块等待 `file_ack_v2{id,offset}` 窗口回执，无回执超过 10 秒暂停并降窗；`file_end_v2` 校验字节数与 SHA-256，通过后原子改名，失败删除 `.part` 并返回明确错误码；下载走 `file_get_v2{id,path}`→`file_begin_v2`→带窗口 ACK 的 `file_chunk_v2`→`file_end_v2`，控制端增量写入并计算校验；`file_cancel_v2{id}` 双向取消；续传用 `file_resume_v2{id,offset}` 从已确认偏移继续。文件名清洗去路径分隔符/控制字符/保留名，目标目录重名自动追加 `(1)` 不覆盖；单任务并发上限 1，进度显示已传字节/总字节、速率、预计剩余时间；旧 `file_begin/chunk/end/get` 保留兼容读路径，新客户端优先 v2。
-    - 异常边界与安全：拒绝 `..`、绝对路径逃逸与符号链接下载；`file_get` 只允许普通文件并校验 200MB 上限；取消/断线/超时清理内存缓冲与 `.part` 临时文件且幂等；SHA-256 不一致、分块偏移乱序、重复 chunk 一律拒绝并清理；base64 仍走现有 WS，无付费对象存储、不引入第二套文件服务器。
-    - 测试与验收：共享清洗/偏移计算单测；Python 模拟文件系统单测覆盖正常上传下载、重复名、200MB 边界、0 字节、非法路径、校验失败、取消清理、偏移续传；Web 传输状态机单测；E2E 1Mbps 弱网上传/下载 200MB 页面不冻结、内存增量可控（无明显整文件峰值）、取消后无残留 `.part`、断网 5 秒重连后按偏移续传成功；截图含进度/速率/取消按钮与错误提示。
 
-    - 现状与目标：当前只支持纯文本、开启后宿主轮询变化直接转发，无大小限制/去重回环说明/断开清理；目标是做成明确授权、有界、无回声、断开即停的文本剪贴板同步，并把权限与状态清楚告诉用户；图片/文件剪贴板本期不做，保持纯文本范围。
-    - 涉及文件与协议：新增共享 `packages/shared/src/constants/remote-clipboard.ts`（256KB 上限、hash 去重、规范化纯函数、错误码）；改 `use-remote-actions.ts`、`use-remote-control-handler.ts`、`components/remote-header-bar.tsx`/`remote-session-panel.tsx` 与文案；改 `apps/desktop/remote-host/host.py` 剪贴板轮询与 `clipboard_set/clipboard_set_ack`，增加 `clipboard_stop` 或复用 `clipboard_watch off`；RN 同步状态展示；小程序仅同步源码。
-    - 实施步骤：① 只有用户打开开关才启动宿主 400ms 轮询，关闭/断开/页面隐藏超过阈值自动停止；② 双端维护最近内容 hash，收到自己刚推送的内容不再次回写，防回声循环；③ 文本超过 256KB 拒绝并提示，空文本忽略，保留原始换行与 Unicode，不写日志不落盘；④ `clipboard_set` 必须带 ack，浏览器读取权限被拒、宿主写入失败、被控端锁定等分别给出中文原因；⑤ 连接恢复后不自动重推旧剪贴板，需重新开启；⑥ 界面显示开关状态、最近同步方向与停用按钮，敏感内容不展示预览。
-    - 异常边界与安全：剪贴板内容只在内存处理，禁止进入审计、埋点或错误消息；不自动读取系统剪贴板（必须用户手势开启）；多控制端同时开启时以后端单一 watcher 状态为准避免抢占；对异常超大字符串先截断判断再编码，防 JSON/base64 峰值。
-    - 测试与验收：共享规范化/hash/上限单测；Python mock 剪贴板单测覆盖变化去重、写回回声、超限、非文本/空内容、关闭停止；Web 状态单测；真实浏览器与桌面被控端实测中文/emoji/多行/100KB 文本往返一致、连续设置不发生循环广播、断开后宿主停止读取、拒绝浏览器权限时提示明确；截图含开关与状态文案。
 
 - [ ] RP-21 远程体验P5｜设备配对与新手引导闭环（2026-12-29 复核：配对码、Web 引导/协助码卡片、RN 原生扫码入口、小程序镜像源码与相关单测均在 HEAD；剩余外部项=真实设备扫码与远控闭环、小程序真机验证。）
     - 现状与目标：同账号设备列表有连接入口，但“连接码/协助连接”只在输入侧有入口，桌面端被控端 UI 不展示当前连接码；小白不知道在哪台电脑上怎么操作、失败后不知道下一步；目标是同账号和协助码两种方式都有清晰入口、被控端一键展示连接码与倒计时/二维码，并提供无设备、离线、过期、码错误的中文引导。
