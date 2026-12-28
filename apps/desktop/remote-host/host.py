@@ -1834,6 +1834,7 @@ class Fmp4Pipeline:
         self.height = 0
         self._fps_tick = 0
         self._fps_since = time.time()
+        self.last_frame_at = time.time()
         self.src_format = "rgb24"
         self._prof_from = 0.0
         self._prof_enc = 0.0
@@ -2111,6 +2112,7 @@ class Fmp4Pipeline:
                 self.frames.put_nowait(data)
             except queue.Full:
                 pass
+        self.last_frame_at = time.time()
 
     def _close(self, container, stream) -> None:
         try:
@@ -2522,6 +2524,9 @@ async def serve_forever(
     # 4 秒握手超时、把真正可用的备用入口的重连节奏拖长；冷却到期会重新探测。
     skip_until: dict[int, float] = {}
     while True:
+        # 2026-12-29 底层修复：断线重连/入口冷却等待期间也要续写心跳文件，
+        # 否则外层退避超过 25 秒会被守护误判“主循环卡死”而强杀，制造不必要的重连抖动。
+        touch_loop_heartbeat()
         now = time.monotonic()
         if len(endpoints) > 1 and skip_until.get(index, 0.0) > now:
             # 当前入口在冷却中：优先换一个没冷却的入口；全在冷却就换冷却最早到期的那一个。
@@ -2579,6 +2584,9 @@ async def run(
     power_network=None,
 ) -> None:
     pipeline: CapturePipeline | None = None
+    # 最近一次控制端 start 的参数：管线缺失/意外停止时看门狗据此自动重建，
+    # 不再出现「有人观看、pong 正常、但已经 0 帧」的永久冻屏状态。
+    last_start_spec: dict | None = None
     last_input_at = 0.0
     # P2P 打洞会话：一条视频通道 + 一条控制通道；WS 永远是信令与兜底，
     # 打洞通了帧和输入都切到 UDP，断了 send_unit 自然失败、回到 WS 老路。
@@ -2812,7 +2820,7 @@ async def run(
                 continue
             cur = pipeline
             producing = (
-                isinstance(cur, CapturePipeline)
+                isinstance(cur, (CapturePipeline, Fmp4Pipeline))
                 and cur.running
                 and time.time() - cur.last_frame_at < 2.0
             )
@@ -2835,7 +2843,9 @@ async def run(
 
     viewer_watching = False
     viewer_stop_task: asyncio.Task | None = None
-    restart_guard = asyncio.Lock()
+    # 所有“停旧管线/建新管线”的路径共用一把异步锁：彻底消除
+    # start 事件与延迟停流线程之间的竞态（start 刚被忽略、后台又把管线停掉导致永久 0 帧）。
+    pipeline_lock = asyncio.Lock()
     restart_state = {"last": 0.0, "count": 0}
 
     def force_exit_for_restart(reason: str) -> None:
@@ -2851,72 +2861,95 @@ async def run(
             pass
         os._exit(75)
 
-    async def stop_pipeline_after_grace(pipe: CapturePipeline) -> None:
-        """控制端断开后延迟 6 秒再停采集管线：短暂断线/自动重连期间保持推流不断，
-        避免每次 WS 抖动都拆管线、卡 GDI 线程；宽限后停线程放到工作线程，不卡主循环。"""
+    async def stop_pipeline_after_grace(pipe: CapturePipeline | Fmp4Pipeline) -> None:
+        """控制端断开后延迟 15 秒再停采集管线：覆盖 API 蓝绿切流/控制端自动重连所需时间，
+        避免短暂断线就拆管线；宽限后停线程与 start 事件共用 pipeline_lock，避免竞态。"""
         nonlocal pipeline, last_ready_payload
         try:
-            await asyncio.sleep(6.0)
+            await asyncio.sleep(15.0)
         except asyncio.CancelledError:
             return
-        if viewer_watching or pipeline is not pipe:
-            return
-        try:
-            exited = await asyncio.to_thread(pipe.stop)
-        except Exception as exc:  # noqa: BLE001
-            print(f"[host] 停止采集管线异常：{exc}", flush=True)
-            exited = False
-        if not exited:
-            # 停止期间控制端可能已经重新连回：绝不能在有人看的时候退出进程。
+        async with pipeline_lock:
             if viewer_watching or pipeline is not pipe:
-                print("[host] 控制端已重新连入，保留进程等待旧采集线程退出", flush=True)
                 return
-            print("[host] 控制端断开后采集线程超过 12 秒未退出，立即退出等待守护重启", flush=True)
+            # 同步先置停：保证随后到达的 start 事件一定把这条管线视作“已停”，会重建而不是被忽略
+            pipe.running = False
             try:
-                sys.stdout.flush()
-            except Exception:  # noqa: BLE001
-                pass
-            os._exit(75)
-        if viewer_watching or pipeline is not pipe:
-            return
-        pipeline = None
-        last_ready_payload = None
+                exited = await asyncio.to_thread(pipe.stop)
+            except Exception as exc:  # noqa: BLE001
+                print(f"[host] 停止采集管线异常：{exc}", flush=True)
+                exited = False
+            if not exited:
+                # 停止期间控制端可能已经重新连回：绝不能在有人看的时候退出进程。
+                if viewer_watching or pipeline is not pipe:
+                    print("[host] 控制端已重新连入，保留进程等待旧采集线程退出", flush=True)
+                    return
+                print("[host] 控制端断开后采集线程超过 12 秒未退出，立即退出等待守护重启", flush=True)
+                try:
+                    sys.stdout.flush()
+                except Exception:  # noqa: BLE001
+                    pass
+                os._exit(75)
+            if viewer_watching or pipeline is not pipe:
+                return
+            pipeline = None
+            last_ready_payload = None
         trim_working_set()
         print("[host] 控制端断开，暂停推流", flush=True)
 
-    async def restart_stalled_pipeline(old: CapturePipeline) -> None:
-        """采集/编码线程卡死或静默退出时自动重建管线，避免「在线但画面冻结」。
+    async def restart_stalled_pipeline(
+        old: CapturePipeline | Fmp4Pipeline | None, reason: str = "推流管线超过 12 秒没有产出新帧"
+    ) -> None:
+        """采集/编码线程卡死、静默退出或管线缺失时自动重建，避免「在线但画面冻结」。
 
         2026-12-29 实修：旧采集线程若卡在 DXGI 原生调用里未退出，绝不能再建新管线
         （多个 DuplicateOutput1 并发会把整个进程拖死），直接退出交给 daemon 重启；
         连续重建超过 3 次同样退出，避免无限重建刷屏。
         """
         nonlocal pipeline, last_ready_payload
-        async with restart_guard:
-            if pipeline is not old:
+        async with pipeline_lock:
+            if old is not None and pipeline is not old:
+                return
+            if old is None and pipeline is not None and getattr(pipeline, "running", False):
+                return
+            if not viewer_watching:
+                return
+            spec = last_start_spec
+            if not isinstance(spec, dict):
                 return
             restart_state["count"] = int(restart_state.get("count", 0)) + 1
             if restart_state["count"] > 3:
                 force_exit_for_restart(f"采集管线连续 {restart_state['count']} 次重建仍无画面")
                 return
-            print("[host] 推流管线超过 12 秒没有产出新帧，自动重建采集管线", flush=True)
-            exited = False
-            try:
-                exited = await asyncio.to_thread(old.stop)
-            except Exception as exc:  # noqa: BLE001
-                print(f"[host] 停止旧管线失败：{exc}", flush=True)
-            if not exited:
-                force_exit_for_restart("旧采集线程卡在原生抓屏调用未能退出")
-                return
-            if pipeline is not old:
-                return
+            print(f"[host] {reason}，自动重建采集管线", flush=True)
+            cur = pipeline
+            if cur is not None:
+                cur.running = False
+                exited = False
+                try:
+                    exited = await asyncio.to_thread(cur.stop)
+                except Exception as exc:  # noqa: BLE001
+                    print(f"[host] 停止旧管线失败：{exc}", flush=True)
+                if not exited:
+                    force_exit_for_restart("旧采集线程卡在原生抓屏调用未能退出")
+                    return
+                if pipeline is not cur:
+                    # 停旧管线期间 start 事件已建好新管线，不能把新管线覆盖掉
+                    return
+                pipeline = None
             last_ready_payload = None
+            if not viewer_watching:
+                return
             try:
-                newp = CapturePipeline(
-                    old.fps,
-                    old.bitrate_mbps,
-                    getattr(old, "encode_width", None),
-                    getattr(old, "monitor", 0),
+                req_fps = int(spec.get("fps") or fps)
+                req_bitrate = float(spec.get("bitrate") or bitrate_mbps)
+                req_width = spec.get("width")
+                req_width = int(req_width) if req_width is not None else None
+                req_monitor = max(0, int(spec.get("monitor") or 0))
+                newp = (
+                    Fmp4Pipeline(req_fps, req_bitrate, req_width, req_monitor)
+                    if bool(spec.get("want_fmp4"))
+                    else CapturePipeline(req_fps, req_bitrate, req_width, req_monitor)
                 )
                 pipeline = newp
                 newp.start()
@@ -2929,6 +2962,7 @@ async def run(
         nonlocal pipeline, frame_id, last_ready_payload
         last_idle_ping = time.monotonic()
         last_stall_check = time.monotonic()
+        viewer_missing_since = 0.0
         while True:
             try:
                 ready = None
@@ -3012,17 +3046,41 @@ async def run(
                 if now_mono - last_stall_check >= 1.0:
                     last_stall_check = now_mono
                     cur = pipeline
-                    if (
-                        viewer_watching
-                        and isinstance(cur, CapturePipeline)
-                        and cur.running
-                        # 首帧前允许 12 秒冷启动（模块导入/编码器初始化），出帧后 12 秒无新帧才判定卡死
-                        and time.time() - cur.last_frame_at
-                        > 12.0
-                        and now_mono - restart_state["last"] > 4.0
-                    ):
-                        restart_state["last"] = now_mono
-                        asyncio.create_task(restart_stalled_pipeline(cur))
+                    if viewer_watching:
+                        if (
+                            isinstance(cur, (CapturePipeline, Fmp4Pipeline))
+                            and cur.running
+                        ):
+                            viewer_missing_since = 0.0
+                            # 首帧前允许 12 秒冷启动（模块导入/编码器初始化），出帧后 12 秒无新帧才判定卡死
+                            if (
+                                time.time() - cur.last_frame_at > 12.0
+                                and now_mono - restart_state["last"] > 4.0
+                            ):
+                                restart_state["last"] = now_mono
+                                asyncio.create_task(
+                                    restart_stalled_pipeline(cur, "推流管线超过 12 秒没有产出新帧")
+                                )
+                        elif last_start_spec is not None:
+                            # 有控制端观看但管线是 None / 已停：同样要自愈（原逻辑只查 running=True，
+                            # 抓屏初始化失败或竞态停掉后会永远停在“在线 0 帧”）。
+                            if viewer_missing_since == 0.0:
+                                viewer_missing_since = now_mono
+                            elif (
+                                now_mono - viewer_missing_since > 4.0
+                                and now_mono - restart_state["last"] > 4.0
+                            ):
+                                viewer_missing_since = 0.0
+                                restart_state["last"] = now_mono
+                                asyncio.create_task(
+                                    restart_stalled_pipeline(
+                                        None, "有控制端观看但推流管线缺失/已停止超过 4 秒"
+                                    )
+                                )
+                        else:
+                            viewer_missing_since = 0.0
+                    else:
+                        viewer_missing_since = 0.0
                 # 有帧时立即继续取；队列空时等待采集线程唤醒（最长 50ms 兜底），
                 # 不再用固定 20ms 轮询把 60fps 拆成成簇突发。
                 if not frames:
@@ -3481,60 +3539,74 @@ async def run(
                 width_effective = (
                     req_width if req_width is not None else int(os.environ.get("IHUI_ENCODE_WIDTH", "1920"))
                 )
+                last_start_spec = {
+                    "fps": req_fps,
+                    "bitrate": req_bitrate,
+                    "width": req_width,
+                    "monitor": req_monitor,
+                    "want_fmp4": want_fmp4,
+                }
                 # 2026-12-29 生产实修：只要现有管线还在正常推流且屏幕尺寸没变，就沿用
                 # 现有管线，不因 fps/bitrate/width/transport 请求值有差异而重建——
                 # 控制端在 onopen / paired / viewer_joined 会发多次 start，重连也可能
                 # 带来不同默认宽度；旧逻辑一 stop 超时就整进程退出，导致守护冷启动
                 # 很久、控制端直接断线。参数差异留到无人观看停流后下次 start 再生效。
-                if (
-                    pipeline is not None
-                    and getattr(pipeline, "running", False)
-                    and pipeline_screen_ok(pipeline, req_monitor)
-                ):
-                    same_params = (
-                        pipeline.fps == req_fps
-                        and abs(pipeline.bitrate_mbps - req_bitrate) < 0.01
-                        and isinstance(pipeline, Fmp4Pipeline) == want_fmp4
-                        and getattr(pipeline, "monitor", 0) == req_monitor
-                        and getattr(pipeline, "encode_width", None) == width_effective
-                    )
-                    if same_params:
-                        print("[host] 已在推流，忽略重复 start", flush=True)
-                    else:
-                        print(
-                            f"[host] 已在推流，忽略参数变化 start（保持 {pipeline.fps}fps/"
-                            f"{pipeline.bitrate_mbps}Mbps，画面连续优先）",
-                            flush=True,
+                # 与延迟停流/看门狗重建共用 pipeline_lock，避免停流线程在 start 被忽略后把管线杀掉。
+                async with pipeline_lock:
+                    cur_pipe = pipeline
+                    if (
+                        cur_pipe is not None
+                        and getattr(cur_pipe, "running", False)
+                        and pipeline_screen_ok(cur_pipe, req_monitor)
+                    ):
+                        same_params = (
+                            cur_pipe.fps == req_fps
+                            and abs(cur_pipe.bitrate_mbps - req_bitrate) < 0.01
+                            and isinstance(cur_pipe, Fmp4Pipeline) == want_fmp4
+                            and getattr(cur_pipe, "monitor", 0) == req_monitor
+                            and getattr(cur_pipe, "encode_width", None) == width_effective
                         )
-                    if last_ready_payload is not None:
-                        queue_control(json.dumps(last_ready_payload))
-                        print("[host] 补发解码参数给新控制端", flush=True)
-                    continue
-                if pipeline:
-                    if not await asyncio.to_thread(pipeline.stop):
-                        # 有人正在看时不能退出整进程（冷启动期间控制端会失去连接）；
-                        # 保留进程和旧管线，等旧线程退出后的下一次 start 再重建。
-                        print("[host] 切换推流参数时旧采集线程 12 秒未退出，保留进程等待重试", flush=True)
+                        if same_params:
+                            print("[host] 已在推流，忽略重复 start", flush=True)
+                        else:
+                            print(
+                                f"[host] 已在推流，忽略参数变化 start（保持 {cur_pipe.fps}fps/"
+                                f"{cur_pipe.bitrate_mbps}Mbps，画面连续优先）",
+                                flush=True,
+                            )
+                        if last_ready_payload is not None:
+                            queue_control(json.dumps(last_ready_payload))
+                            print("[host] 补发解码参数给新控制端", flush=True)
                         continue
-                restart_state["count"] = 0
-                last_ready_payload = None
-                pipeline = (
-                    Fmp4Pipeline(req_fps, req_bitrate, req_width, req_monitor)
-                    if want_fmp4
-                    else CapturePipeline(req_fps, req_bitrate, req_width, req_monitor)
-                )
-                pipeline.start()
-                print(
-                    f"[host] 开始推流 {req_fps}fps {req_bitrate}Mbps {'fMP4' if want_fmp4 else 'AVCC'} lanes={lanes}",
-                    flush=True,
-                )
+                    if cur_pipe is not None:
+                        # 同步先置停，避免 await 停线程期间仍被当成“正在推流”
+                        cur_pipe.running = False
+                        if not await asyncio.to_thread(cur_pipe.stop):
+                            # 有人正在看时不能退出整进程（冷启动期间控制端会失去连接）；
+                            # 保留进程和旧管线，等旧线程退出后的下一次 start 再重建。
+                            print("[host] 切换推流参数时旧采集线程 12 秒未退出，保留进程等待重试", flush=True)
+                            continue
+                    restart_state["count"] = 0
+                    last_ready_payload = None
+                    pipeline = (
+                        Fmp4Pipeline(req_fps, req_bitrate, req_width, req_monitor)
+                        if want_fmp4
+                        else CapturePipeline(req_fps, req_bitrate, req_width, req_monitor)
+                    )
+                    pipeline.start()
+                    print(
+                        f"[host] 开始推流 {req_fps}fps {req_bitrate}Mbps {'fMP4' if want_fmp4 else 'AVCC'} lanes={lanes}",
+                        flush=True,
+                    )
             elif kind == "stop":
-                if pipeline:
-                    if not await asyncio.to_thread(pipeline.stop):
-                        force_exit_for_restart("停止推流时采集线程卡死未能退出")
-                        continue
-                    pipeline = None
-                last_ready_payload = None
+                async with pipeline_lock:
+                    if pipeline is not None:
+                        pipeline.running = False
+                        if not await asyncio.to_thread(pipeline.stop):
+                            force_exit_for_restart("停止推流时采集线程卡死未能退出")
+                            continue
+                        pipeline = None
+                    last_ready_payload = None
                 trim_working_set()
                 print("[host] 停止推流", flush=True)
             elif kind == "audio_start":
