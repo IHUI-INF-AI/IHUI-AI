@@ -12801,6 +12801,25 @@ from ..tools import (  # noqa: E402
     generate_content as _generate_content,
 )
 
+# 2026-12-29(第十二批):内容扩展工具(改写/标题话题词/口播稿/翻译/教案),同 llm_gateway auto 路线。
+from ..tools import (  # noqa: E402
+    generate_lesson_plan as _generate_lesson_plan,
+    generate_script as _generate_script,
+    generate_titles as _generate_titles,
+    rewrite_content as _rewrite_content,
+    translate_content as _translate_content,
+)
+from ..tools import (  # noqa: E402
+    check_account_health as _check_account_health,
+    renew_account_session as _renew_account_session,
+    review_publish_task as _review_publish_task,
+    export_knowledge as _export_knowledge,
+    start_account_connect as _start_account_connect,
+    generate_learning_report as _generate_learning_report,
+    get_parent_progress as _get_parent_progress,
+    edit_image_basic as _edit_image_basic,
+)
+
 # PROJECT_PLAN #81 最小一环:报表模板生成器(report_tools,同 chart 的零依赖路线)
 from ..tools import (  # noqa: E402
     generate_report as _generate_report,
@@ -12892,6 +12911,7 @@ from ..tools import (  # noqa: E402
     read_douyin_account as _read_douyin_account,
 )
 from ..tools import (  # noqa: E402
+    extract_knowledge_cards as _extract_knowledge_cards,
     search_knowledge as _search_knowledge,
 )
 
@@ -20080,6 +20100,246 @@ _TOOLS: list[MCPTool] = [
         },
     ),
     MCPTool(
+        # 2026-12-29(第十二批):跨平台改写。只改形态不改事实,不落库不发布。
+        name="rewrite_content",
+        description=(
+            "按平台形态改写原稿:把同一份稿改成口播、图文、长文等不同平台形态,"
+            "保留原稿事实与观点并按上限控制字数。只改写不发布;不编造数据。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "source": {"type": "string", "description": "原稿正文"},
+                "platform": {"type": "string", "description": "目标平台,如 douyin/xiaohongshu/wechat"},
+                "maxChars": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 20000,
+                    "description": "字数上限,0=不限制",
+                },
+                "tone": {"type": "string", "description": "语气,如口语/专业/温和,可空"},
+            },
+            "required": ["source", "platform"],
+            "additionalProperties": False,
+        },
+    ),
+    MCPTool(
+        # 2026-12-29(第十二批):标题与话题词组合。
+        name="generate_titles",
+        description=(
+            "按选题或正文生成候选标题与话题词:返回多个可直接使用的标题和带 # 的话题词,"
+            "含大流量词与精准词。只给候选,不发布、不编造数据。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "brief": {"type": "string", "description": "选题或正文摘要"},
+                "platform": {"type": "string", "description": "目标平台,可空"},
+                "count": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10,
+                    "description": "标题条数,默认 5",
+                },
+            },
+            "required": ["brief"],
+            "additionalProperties": False,
+        },
+    ),
+    MCPTool(
+        # 2026-12-29(第十二批):口播稿,按痛点-方案-价值-互动结构。
+        name="generate_script",
+        description=(
+            "生成口语化短视频口播稿:按“痛点-方案-价值-互动”结构写,返回开头钩子与可直念正文,"
+            "可按时长或字数区间控制篇幅。只写稿,不发布。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "brief": {"type": "string", "description": "主题与目标人群"},
+                "durationSec": {
+                    "type": "integer",
+                    "minimum": 5,
+                    "maximum": 600,
+                    "description": "目标口播时长(秒),可空",
+                },
+                "minChars": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 20000,
+                    "description": "最少字符数,可空",
+                },
+                "maxChars": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 20000,
+                    "description": "最多字符数,可空",
+                },
+            },
+            "required": ["brief"],
+            "additionalProperties": False,
+        },
+    ),
+    MCPTool(
+        # 2026-12-29(第十二批):多语翻译。
+        name="translate_content",
+        description=(
+            "多语种翻译:把原文翻译成指定目标语种,保留段落结构与专有名词,只输出译文。"
+            "中英日韩等常见语种均可。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "text": {"type": "string", "description": "原文"},
+                "targetLang": {"type": "string", "description": "目标语种,如英文/日文/韩文"},
+            },
+            "required": ["text", "targetLang"],
+            "additionalProperties": False,
+        },
+    ),
+    MCPTool(
+        # 2026-12-29(第十二批):课程与教案生成。
+        name="generate_lesson_plan",
+        description=(
+            "按学段与主题生成课程教案:返回教学目标、含时间分配与师生活动的教案正文、"
+            "课件页大纲和课后作业。只产出教学设计文本,不落库。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "topic": {"type": "string", "description": "课程主题"},
+                "grade": {"type": "string", "description": "学段/年级,如 初中二年级"},
+                "durationMin": {
+                    "type": "integer",
+                    "minimum": 10,
+                    "maximum": 240,
+                    "description": "课时长度(分钟),默认 45",
+                },
+            },
+            "required": ["topic", "grade"],
+            "additionalProperties": False,
+        },
+    ),
+    MCPTool(
+        # 2026-12-29(第十二批):本地零成本基础图片编辑。
+        name="edit_image_basic",
+        description=(
+            "本地基础图片编辑（零成本，不调用外部生成式服务）：支持旋转、水平/垂直翻转、裁剪、缩放、灰度、"
+            "亮度/对比度、模糊与加边。输入 imageUrl（data URI 或公网 http(s) 图，≤25MiB），"
+            "用 operations 数组精确指定操作，或用 instruction 自然语言描述；返回 data URI 结果图。"
+            "注意：生成式改字/换元素/扩图供应商已下线，不在本工具能力内。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "imageUrl": {"type": "string", "description": "待编辑图片：data URI 或公网 http(s) 地址"},
+                "instruction": {"type": "string", "description": "自然语言编辑指令，如“旋转90度 灰度 亮度1.2”"},
+                "operations": {
+                    "type": "array",
+                    "items": {"type": "object"},
+                    "description": "结构化操作列表，如 [{\"op\":\"rotate\",\"degrees\":90},{\"op\":\"resize\",\"width\":800}]",
+                },
+                "outputFormat": {"type": "string", "enum": ["png", "jpeg"], "description": "输出格式，默认 png"},
+            },
+            "required": ["imageUrl"],
+            "additionalProperties": False,
+        },
+    ),
+    MCPTool(
+        # 2026-12-29(第十二批):按最近 N 天批改记录生成学情报告。
+        name="generate_learning_report",
+        description=(
+            "按最近 N 天（默认 30，1-3650）的 AI 批改记录生成学情报告正文与薄弱点列表，"
+            "只读当前用户自己的数据，不改任何状态。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {"days": {"type": "integer", "minimum": 1, "maximum": 3650, "description": "统计最近多少天，默认 30"}},
+            "additionalProperties": False,
+        },
+    ),
+    MCPTool(
+        # 2026-12-29(第十二批):家长端学习进度摘要。
+        name="get_parent_progress",
+        description=(
+            "返回当前账号最近 N 天（默认 7）的学习进度：完成度 0-1（按平均得分率折算）、"
+            "已批改次数与下一步建议。只读，不改任何状态。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {"days": {"type": "integer", "minimum": 1, "maximum": 3650, "description": "统计最近多少天，默认 7"}},
+            "additionalProperties": False,
+        },
+    ),
+    MCPTool(
+        # 2026-12-29(第十二批):启动平台扫码登录任务,人工扫码确认,不收凭据。
+        name="start_account_connect",
+        description=(
+            "启动一个平台账号的扫码登录任务,返回 taskId、状态与二维码站内地址。"
+            "不接收账号密码、验证码或 Cookie;最终登录必须由用户在「账号池」页扫码确认。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "platform": {"type": "string", "description": "平台标识,如 douyin / xiaohongshu / bilibili / zhihu"},
+                "reuseSession": {"type": "boolean", "description": "已有有效登录态时是否直接复用,默认 true"},
+            },
+            "required": ["platform"],
+            "additionalProperties": False,
+        },
+    ),
+    MCPTool(
+        # 2026-12-29(第十二批):知识库导出为 Markdown/JSON 正文,供外部复用。
+        name="export_knowledge",
+        description=(
+            "把当前用户的知识库导出为 Markdown 或 JSON 正文,返回导出篇数、是否截断与正文内容。"
+            "只读,不改任何数据;scope 可按标题关键词筛选,最多导出 20 篇。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "format": {"type": "string", "enum": ["markdown", "json"], "description": "导出格式,默认 markdown"},
+                "scope": {"type": "string", "description": "可选标题关键词筛选,为空导出全部"},
+            },
+            "additionalProperties": False,
+        },
+    ),
+    MCPTool(
+        # 2026-12-29(第十二批):单账号会话续期,经既有 refresh-cookie 接口触发保活。
+        name="renew_account_session",
+        description=(
+            "触发单个发布账号的 Cookie 保活/续期,返回是否续期成功、平台与说明。"
+            "会修改该账号的会话状态并可能访问平台,属于写入动作;仅在体检发现掉线或需要保活时调用。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "accountId": {"type": "integer", "minimum": 1, "description": "发布账号 id"},
+            },
+            "required": ["accountId"],
+            "additionalProperties": False,
+        },
+    ),
+    MCPTool(
+        # 2026-12-29(第十二批):发布账号登录态体检,只读快照。
+        name="check_account_health",
+        description=(
+            "批量检查当前用户发布账号的登录态快照:返回有效账号、掉线/不可用账号及原因、"
+            "每账号的平台与最后核验信息。只读,不读凭据、不触发平台实时探测、不改账号状态。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "accountIds": {
+                    "type": "array",
+                    "items": {"anyOf": [{"type": "string"}, {"type": "integer"}]},
+                    "description": "只看这些账号 id,可空;不传检查全部账号",
+                },
+            },
+            "additionalProperties": False,
+        },
+    ),
+    MCPTool(
         # 2026-11-27(发布链路只读段):账号清单。只回传状态,不回传凭据。
         name="list_publish_accounts",
         description=(
@@ -20133,6 +20393,30 @@ _TOOLS: list[MCPTool] = [
                 "itemId": {"type": "string", "description": "transcript 必填,作品 ID"},
             },
             "required": ["action"],
+            "additionalProperties": False,
+        },
+    ),
+    MCPTool(
+        # 2026-12-29(第十二批):从文本/上游节点内容抽知识卡,查重后写入当前用户知识卡库。
+        name="extract_knowledge_cards",
+        description=(
+            "知识卡提取:从给定原文中提炼最多 count 张结构化知识卡（经验/事实/最佳实践/踩坑）,"
+            "按标题查重后写入当前用户知识卡库,返回每张卡的保存/重复/失败状态。"
+            "只依据原文,不编造；原文没有可复用知识时返回空清单。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "source": {"type": "string", "description": "待提炼的正文文本(对话/文档摘要/上游节点上下文)"},
+                "count": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10,
+                    "description": "最多提炼条数,默认 3",
+                },
+                "repoName": {"type": "string", "description": "知识卡归属仓库/项目名,默认 general"},
+            },
+            "required": ["source"],
             "additionalProperties": False,
         },
     ),
@@ -20474,6 +20758,23 @@ _TOOLS: list[MCPTool] = [
                     "description": "只看一个平台,如 douyin;不传返回全部",
                 },
             },
+            "additionalProperties": False,
+        },
+    ),
+    MCPTool(
+        # 2026-12-29(第十二批):按篇发布复盘,只读任务快照后生成复盘建议。
+        name="review_publish_task",
+        description=(
+            "按发布任务 id 生成复盘:读取该任务的发布结果、失败原因与各平台指标快照,"
+            "总结哪里掉量或失败并给出下一篇改法。只读任务数据并调用模型分析,"
+            "不编造快照里没有的指标,不修改任务、不触发发布。没有执行记录时会明确返回无数据。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "taskId": {"type": "string", "description": "发布任务 id(也兼容结构化字段 messageId)"},
+            },
+            "required": ["taskId"],
             "additionalProperties": False,
         },
     ),
@@ -23180,11 +23481,24 @@ _TOOL_HANDLERS: dict[str, Any] = {
     "generate_chart": _generate_chart,
     # 2026-11-27(超级 App 第一条真链路):内容出稿(标题+正文,auto 模型路由)
     "generate_content": _generate_content,
+    "rewrite_content": _rewrite_content,
+    "generate_titles": _generate_titles,
+    "generate_script": _generate_script,
+    "translate_content": _translate_content,
+    "generate_lesson_plan": _generate_lesson_plan,
     "precheck_content": _precheck_content,
     "list_publish_accounts": _list_publish_accounts,
+    "check_account_health": _check_account_health,
+    "renew_account_session": _renew_account_session,
+    "export_knowledge": _export_knowledge,
+    "start_account_connect": _start_account_connect,
+    "generate_learning_report": _generate_learning_report,
+    "get_parent_progress": _get_parent_progress,
+    "edit_image_basic": _edit_image_basic,
     # 2026-12-05(抖音作品库):官方 CLI 只读本人账号数据。
     "read_douyin_account": _read_douyin_account,
     "search_knowledge": _search_knowledge,
+    "extract_knowledge_cards": _extract_knowledge_cards,
     "aihot_search": _tool_aihot_search,
     "ai_tutor": _ai_tutor,
     "list_publish_tasks": _list_publish_tasks,
@@ -23192,6 +23506,7 @@ _TOOL_HANDLERS: dict[str, Any] = {
     "create_publish_draft": _create_publish_draft,
     "prepare_publish_draft": _prepare_publish_draft,
     "get_publish_stats": _get_publish_stats,
+    "review_publish_task": _review_publish_task,
     "get_publish_task": _get_publish_task,
     "get_publish_acceptance": _get_publish_acceptance,
     "update_publish_draft": _update_publish_draft,

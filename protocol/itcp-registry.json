@@ -2,20 +2,92 @@
   "schema": "itcp-registry/v0.1",
   "source": {
     "generatedBy": "scripts/itcp-export.mjs",
-    "toolFiles": 151,
-    "registeredTools": 184,
-    "declaredTools": 184,
+    "toolFiles": 149,
+    "registeredTools": 198,
+    "declaredTools": 198,
     "skippedNonLiteral": 5,
-    "pythonToolFiles": 30,
-    "pythonTools": 55,
-    "pythonDeclaredTools": 55,
+    "pythonToolFiles": 38,
+    "pythonTools": 69,
+    "pythonDeclaredTools": 69,
     "pythonOrphanContracts": []
   },
   "tools": [
     {
+      "name": "start_account_connect",
+      "file": "apps/ai-service/app/tools/account_connect_tools.py",
+      "line": 22,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "write",
+      "permission": {
+        "permissionKey": "publish.account.connect",
+        "riskLevel": "write",
+        "effectScope": "system",
+        "requiresApproval": true,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "check_account_health",
+      "file": "apps/ai-service/app/tools/account_health_tools.py",
+      "line": 61,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "read",
+      "permission": {
+        "permissionKey": "publish.account.read",
+        "riskLevel": "read",
+        "effectScope": "network",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "renew_account_session",
+      "file": "apps/ai-service/app/tools/account_health_tools.py",
+      "line": 127,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "write",
+      "permission": {
+        "permissionKey": "publish.account.renew",
+        "riskLevel": "write",
+        "effectScope": "system",
+        "requiresApproval": true,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
       "name": "create_artifact",
       "file": "apps/ai-service/app/tools/artifact_tools.py",
-      "line": 182,
+      "line": 538,
       "declared": true,
       "contractForm": "python-declared",
       "dangerLevel": "write",
@@ -109,6 +181,126 @@
       }
     },
     {
+      "name": "rewrite_content",
+      "file": "apps/ai-service/app/tools/content_suite_tools.py",
+      "line": 155,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "write",
+      "permission": {
+        "permissionKey": "content.rewrite.write",
+        "riskLevel": "write",
+        "effectScope": "network",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "generate_titles",
+      "file": "apps/ai-service/app/tools/content_suite_tools.py",
+      "line": 222,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "write",
+      "permission": {
+        "permissionKey": "content.titles.write",
+        "riskLevel": "write",
+        "effectScope": "network",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "generate_script",
+      "file": "apps/ai-service/app/tools/content_suite_tools.py",
+      "line": 281,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "write",
+      "permission": {
+        "permissionKey": "content.script.write",
+        "riskLevel": "write",
+        "effectScope": "network",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "translate_content",
+      "file": "apps/ai-service/app/tools/content_suite_tools.py",
+      "line": 363,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "write",
+      "permission": {
+        "permissionKey": "content.translate.write",
+        "riskLevel": "write",
+        "effectScope": "network",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "generate_lesson_plan",
+      "file": "apps/ai-service/app/tools/content_suite_tools.py",
+      "line": 402,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "write",
+      "permission": {
+        "permissionKey": "education.lesson.write",
+        "riskLevel": "write",
+        "effectScope": "network",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
       "name": "generate_content",
       "file": "apps/ai-service/app/tools/content_tools.py",
       "line": 97,
@@ -183,7 +375,7 @@
     {
       "name": "document_tables",
       "file": "apps/ai-service/app/tools/document_asset_tools.py",
-      "line": 296,
+      "line": 306,
       "declared": true,
       "contractForm": "python-declared",
       "dangerLevel": "read",
@@ -255,7 +447,7 @@
     {
       "name": "finance_ledger_ops",
       "file": "apps/ai-service/app/tools/finance_ops_tools.py",
-      "line": 144,
+      "line": 318,
       "declared": true,
       "contractForm": "python-declared",
       "dangerLevel": "write",
@@ -279,7 +471,7 @@
     {
       "name": "finance_tax_ops",
       "file": "apps/ai-service/app/tools/finance_ops_tools.py",
-      "line": 149,
+      "line": 323,
       "declared": true,
       "contractForm": "python-declared",
       "dangerLevel": "write",
@@ -805,6 +997,54 @@
       }
     },
     {
+      "name": "extract_knowledge_cards",
+      "file": "apps/ai-service/app/tools/knowledge_card_tools.py",
+      "line": 71,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "write",
+      "permission": {
+        "permissionKey": "knowledge.cards.write",
+        "riskLevel": "write",
+        "effectScope": "system",
+        "requiresApproval": true,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "export_knowledge",
+      "file": "apps/ai-service/app/tools/knowledge_export_tools.py",
+      "line": 38,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "read",
+      "permission": {
+        "permissionKey": "knowledge.read",
+        "riskLevel": "read",
+        "effectScope": "network",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
       "name": "search_knowledge",
       "file": "apps/ai-service/app/tools/knowledge_tools.py",
       "line": 26,
@@ -813,6 +1053,54 @@
       "dangerLevel": "read",
       "permission": {
         "permissionKey": "knowledge.search.read",
+        "riskLevel": "read",
+        "effectScope": "network",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "generate_learning_report",
+      "file": "apps/ai-service/app/tools/learning_report_tools.py",
+      "line": 52,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "read",
+      "permission": {
+        "permissionKey": "education.report.read",
+        "riskLevel": "read",
+        "effectScope": "network",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "get_parent_progress",
+      "file": "apps/ai-service/app/tools/learning_report_tools.py",
+      "line": 107,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "read",
+      "permission": {
+        "permissionKey": "education.progress.read",
         "riskLevel": "read",
         "effectScope": "network",
         "requiresApproval": false,
@@ -839,6 +1127,30 @@
         "permissionKey": "learning.tutor.read",
         "riskLevel": "write",
         "effectScope": "system",
+        "requiresApproval": true,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
+      "name": "edit_image_basic",
+      "file": "apps/ai-service/app/tools/media_edit_tools.py",
+      "line": 222,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "read",
+      "permission": {
+        "permissionKey": "media.image.edit",
+        "riskLevel": "read",
+        "effectScope": "network",
         "requiresApproval": false,
         "alwaysAsk": null
       },
@@ -901,9 +1213,33 @@
       }
     },
     {
+      "name": "review_publish_task",
+      "file": "apps/ai-service/app/tools/publish_review_tools.py",
+      "line": 50,
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "read",
+      "permission": {
+        "permissionKey": "publish.review.read",
+        "riskLevel": "read",
+        "effectScope": "network",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
+    },
+    {
       "name": "list_publish_accounts",
       "file": "apps/ai-service/app/tools/publish_tools.py",
-      "line": 184,
+      "line": 204,
       "declared": true,
       "contractForm": "python-declared",
       "dangerLevel": "read",
@@ -927,7 +1263,7 @@
     {
       "name": "publish_preflight",
       "file": "apps/ai-service/app/tools/publish_tools.py",
-      "line": 299,
+      "line": 319,
       "declared": true,
       "contractForm": "python-declared",
       "dangerLevel": "read",
@@ -951,7 +1287,7 @@
     {
       "name": "create_publish_draft",
       "file": "apps/ai-service/app/tools/publish_tools.py",
-      "line": 414,
+      "line": 434,
       "declared": true,
       "contractForm": "python-declared",
       "dangerLevel": "write",
@@ -975,7 +1311,7 @@
     {
       "name": "update_publish_draft",
       "file": "apps/ai-service/app/tools/publish_tools.py",
-      "line": 544,
+      "line": 564,
       "declared": true,
       "contractForm": "python-declared",
       "dangerLevel": "write",
@@ -999,7 +1335,7 @@
     {
       "name": "list_publish_tasks",
       "file": "apps/ai-service/app/tools/publish_tools.py",
-      "line": 775,
+      "line": 795,
       "declared": true,
       "contractForm": "python-declared",
       "dangerLevel": "read",
@@ -1023,7 +1359,7 @@
     {
       "name": "get_publish_task",
       "file": "apps/ai-service/app/tools/publish_tools.py",
-      "line": 869,
+      "line": 889,
       "declared": true,
       "contractForm": "python-declared",
       "dangerLevel": "read",
@@ -1047,7 +1383,7 @@
     {
       "name": "get_publish_acceptance",
       "file": "apps/ai-service/app/tools/publish_tools.py",
-      "line": 1139,
+      "line": 1159,
       "declared": true,
       "contractForm": "python-declared",
       "dangerLevel": "read",
@@ -1071,7 +1407,7 @@
     {
       "name": "get_publish_stats",
       "file": "apps/ai-service/app/tools/publish_tools.py",
-      "line": 1185,
+      "line": 1205,
       "declared": true,
       "contractForm": "python-declared",
       "dangerLevel": "read",
@@ -1335,7 +1671,7 @@
     {
       "name": "ai_list_endpoints",
       "file": "apps/cli/src/tools/ai-bridge.ts",
-      "line": 145,
+      "line": 151,
       "declared": true,
       "contractForm": "contractFor",
       "dangerLevel": "read",
@@ -1359,7 +1695,7 @@
     {
       "name": "ai_describe_endpoint",
       "file": "apps/cli/src/tools/ai-bridge.ts",
-      "line": 205,
+      "line": 211,
       "declared": true,
       "contractForm": "contractFor",
       "dangerLevel": "read",
@@ -1383,7 +1719,7 @@
     {
       "name": "ai_read",
       "file": "apps/cli/src/tools/ai-bridge.ts",
-      "line": 244,
+      "line": 250,
       "declared": true,
       "contractForm": "contractFor",
       "dangerLevel": "read",
@@ -1407,7 +1743,7 @@
     {
       "name": "ai_write",
       "file": "apps/cli/src/tools/ai-bridge.ts",
-      "line": 259,
+      "line": 265,
       "declared": true,
       "contractForm": "contractFor",
       "dangerLevel": "write",
@@ -1431,7 +1767,7 @@
     {
       "name": "ai_delete",
       "file": "apps/cli/src/tools/ai-bridge.ts",
-      "line": 288,
+      "line": 294,
       "declared": true,
       "contractForm": "contractFor",
       "dangerLevel": "dangerous",
@@ -1455,7 +1791,7 @@
     {
       "name": "ai_task_template_create",
       "file": "apps/cli/src/tools/ai-task-template-tools.ts",
-      "line": 60,
+      "line": 61,
       "declared": true,
       "contractForm": "constant-ref",
       "dangerLevel": "write",
@@ -1479,7 +1815,7 @@
     {
       "name": "ai_task_run",
       "file": "apps/cli/src/tools/ai-task-template-tools.ts",
-      "line": 105,
+      "line": 106,
       "declared": true,
       "contractForm": "constant-ref",
       "dangerLevel": "write",
@@ -1503,7 +1839,7 @@
     {
       "name": "api_list_endpoints",
       "file": "apps/cli/src/tools/api-bridge.ts",
-      "line": 169,
+      "line": 143,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -1527,7 +1863,7 @@
     {
       "name": "api_describe_endpoint",
       "file": "apps/cli/src/tools/api-bridge.ts",
-      "line": 232,
+      "line": 206,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -1551,7 +1887,7 @@
     {
       "name": "api_read",
       "file": "apps/cli/src/tools/api-bridge.ts",
-      "line": 293,
+      "line": 267,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -1575,7 +1911,7 @@
     {
       "name": "api_write",
       "file": "apps/cli/src/tools/api-bridge.ts",
-      "line": 325,
+      "line": 299,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -1599,7 +1935,7 @@
     {
       "name": "api_delete",
       "file": "apps/cli/src/tools/api-bridge.ts",
-      "line": 376,
+      "line": 350,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "dangerous",
@@ -1623,7 +1959,7 @@
     {
       "name": "ask_user_question",
       "file": "apps/cli/src/tools/ask-user.ts",
-      "line": 102,
+      "line": 103,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -1647,7 +1983,7 @@
     {
       "name": "browser_page_snapshot",
       "file": "apps/cli/src/tools/browser-page.ts",
-      "line": 240,
+      "line": 228,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -1671,7 +2007,7 @@
     {
       "name": "browser_page_click",
       "file": "apps/cli/src/tools/browser-page.ts",
-      "line": 289,
+      "line": 277,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -1695,7 +2031,7 @@
     {
       "name": "browser_page_type",
       "file": "apps/cli/src/tools/browser-page.ts",
-      "line": 331,
+      "line": 319,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -1719,7 +2055,7 @@
     {
       "name": "browser_page_select",
       "file": "apps/cli/src/tools/browser-page.ts",
-      "line": 393,
+      "line": 381,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -1743,7 +2079,7 @@
     {
       "name": "browser_page_hover",
       "file": "apps/cli/src/tools/browser-page.ts",
-      "line": 447,
+      "line": 435,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -1767,7 +2103,7 @@
     {
       "name": "browser_page_press_key",
       "file": "apps/cli/src/tools/browser-page.ts",
-      "line": 489,
+      "line": 477,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -1791,7 +2127,7 @@
     {
       "name": "browser_page_pick_at_point",
       "file": "apps/cli/src/tools/browser-page.ts",
-      "line": 542,
+      "line": 530,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -1815,7 +2151,7 @@
     {
       "name": "browser_page_scroll",
       "file": "apps/cli/src/tools/browser-page.ts",
-      "line": 604,
+      "line": 592,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -1839,7 +2175,7 @@
     {
       "name": "browser_page_wait_for",
       "file": "apps/cli/src/tools/browser-page.ts",
-      "line": 667,
+      "line": 655,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -1863,7 +2199,7 @@
     {
       "name": "browser_page_drag",
       "file": "apps/cli/src/tools/browser-page.ts",
-      "line": 731,
+      "line": 719,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -1887,7 +2223,7 @@
     {
       "name": "browser_navigate",
       "file": "apps/cli/src/tools/browser.ts",
-      "line": 765,
+      "line": 766,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -1911,7 +2247,7 @@
     {
       "name": "browser_snapshot",
       "file": "apps/cli/src/tools/browser.ts",
-      "line": 834,
+      "line": 835,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -1935,7 +2271,7 @@
     {
       "name": "browser_screenshot",
       "file": "apps/cli/src/tools/browser.ts",
-      "line": 872,
+      "line": 873,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -1959,7 +2295,7 @@
     {
       "name": "browser_click",
       "file": "apps/cli/src/tools/browser.ts",
-      "line": 974,
+      "line": 975,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -1983,7 +2319,7 @@
     {
       "name": "browser_type",
       "file": "apps/cli/src/tools/browser.ts",
-      "line": 1085,
+      "line": 1086,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -2007,7 +2343,7 @@
     {
       "name": "browser_press_key",
       "file": "apps/cli/src/tools/browser.ts",
-      "line": 1210,
+      "line": 1211,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -2031,7 +2367,7 @@
     {
       "name": "browser_evaluate",
       "file": "apps/cli/src/tools/browser.ts",
-      "line": 1282,
+      "line": 1283,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -2055,7 +2391,7 @@
     {
       "name": "browser_get_bounding_box",
       "file": "apps/cli/src/tools/browser.ts",
-      "line": 1354,
+      "line": 1355,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -2079,7 +2415,7 @@
     {
       "name": "browser_get_state",
       "file": "apps/cli/src/tools/browser.ts",
-      "line": 1422,
+      "line": 1423,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -2103,7 +2439,7 @@
     {
       "name": "browser_get_attribute",
       "file": "apps/cli/src/tools/browser.ts",
-      "line": 1502,
+      "line": 1503,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -2127,7 +2463,7 @@
     {
       "name": "browser_close",
       "file": "apps/cli/src/tools/browser.ts",
-      "line": 1566,
+      "line": 1567,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -2151,7 +2487,7 @@
     {
       "name": "read_file",
       "file": "apps/cli/src/tools/builtins.ts",
-      "line": 680,
+      "line": 496,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -2175,7 +2511,7 @@
     {
       "name": "list_dir",
       "file": "apps/cli/src/tools/builtins.ts",
-      "line": 995,
+      "line": 811,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -2199,7 +2535,7 @@
     {
       "name": "grep",
       "file": "apps/cli/src/tools/builtins.ts",
-      "line": 1140,
+      "line": 956,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -2223,7 +2559,7 @@
     {
       "name": "glob",
       "file": "apps/cli/src/tools/builtins.ts",
-      "line": 1251,
+      "line": 1067,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -2247,7 +2583,7 @@
     {
       "name": "run_command",
       "file": "apps/cli/src/tools/builtins.ts",
-      "line": 1523,
+      "line": 1339,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "dangerous",
@@ -2271,7 +2607,7 @@
     {
       "name": "list_background_tasks",
       "file": "apps/cli/src/tools/builtins.ts",
-      "line": 1799,
+      "line": 1615,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -2295,7 +2631,7 @@
     {
       "name": "get_command_output",
       "file": "apps/cli/src/tools/builtins.ts",
-      "line": 1836,
+      "line": 1652,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -2319,7 +2655,7 @@
     {
       "name": "wait_command",
       "file": "apps/cli/src/tools/builtins.ts",
-      "line": 1894,
+      "line": 1710,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -2343,7 +2679,7 @@
     {
       "name": "kill_command",
       "file": "apps/cli/src/tools/builtins.ts",
-      "line": 1977,
+      "line": 1793,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "dangerous",
@@ -2487,7 +2823,7 @@
     {
       "name": "codegraph",
       "file": "apps/cli/src/tools/codegraph.ts",
-      "line": 390,
+      "line": 334,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -2511,7 +2847,7 @@
     {
       "name": "goto_definition",
       "file": "apps/cli/src/tools/codegraph.ts",
-      "line": 520,
+      "line": 464,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -2535,7 +2871,7 @@
     {
       "name": "find_references",
       "file": "apps/cli/src/tools/codegraph.ts",
-      "line": 609,
+      "line": 553,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -2559,7 +2895,7 @@
     {
       "name": "debug_launch",
       "file": "apps/cli/src/tools/debug.ts",
-      "line": 423,
+      "line": 424,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "dangerous",
@@ -2583,7 +2919,7 @@
     {
       "name": "debug_attach",
       "file": "apps/cli/src/tools/debug.ts",
-      "line": 519,
+      "line": 520,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "dangerous",
@@ -2607,7 +2943,7 @@
     {
       "name": "debug_set_breakpoints",
       "file": "apps/cli/src/tools/debug.ts",
-      "line": 601,
+      "line": 602,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -2631,7 +2967,7 @@
     {
       "name": "debug_continue",
       "file": "apps/cli/src/tools/debug.ts",
-      "line": 672,
+      "line": 673,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -2655,7 +2991,7 @@
     {
       "name": "debug_step",
       "file": "apps/cli/src/tools/debug.ts",
-      "line": 728,
+      "line": 729,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -2679,7 +3015,7 @@
     {
       "name": "debug_get_stack_trace",
       "file": "apps/cli/src/tools/debug.ts",
-      "line": 790,
+      "line": 791,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -2703,7 +3039,7 @@
     {
       "name": "debug_get_variables",
       "file": "apps/cli/src/tools/debug.ts",
-      "line": 859,
+      "line": 860,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -2727,7 +3063,7 @@
     {
       "name": "debug_eval",
       "file": "apps/cli/src/tools/debug.ts",
-      "line": 950,
+      "line": 951,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -2751,7 +3087,7 @@
     {
       "name": "debug_disconnect",
       "file": "apps/cli/src/tools/debug.ts",
-      "line": 1008,
+      "line": 1009,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -2775,7 +3111,7 @@
     {
       "name": "debug_list_sessions",
       "file": "apps/cli/src/tools/debug.ts",
-      "line": 1057,
+      "line": 1058,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -2823,7 +3159,7 @@
     {
       "name": "fetch_url",
       "file": "apps/cli/src/tools/fetch-url.ts",
-      "line": 132,
+      "line": 125,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -2847,7 +3183,7 @@
     {
       "name": "batch_edit",
       "file": "apps/cli/src/tools/file-batch-edit.ts",
-      "line": 511,
+      "line": 517,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -2871,7 +3207,7 @@
     {
       "name": "batch_undo",
       "file": "apps/cli/src/tools/file-batch-edit.ts",
-      "line": 875,
+      "line": 881,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "dangerous",
@@ -2895,7 +3231,7 @@
     {
       "name": "batch_preview",
       "file": "apps/cli/src/tools/file-batch-edit.ts",
-      "line": 1008,
+      "line": 1014,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -2919,7 +3255,7 @@
     {
       "name": "write_file",
       "file": "apps/cli/src/tools/file-edit.ts",
-      "line": 273,
+      "line": 274,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -2943,7 +3279,7 @@
     {
       "name": "edit_file",
       "file": "apps/cli/src/tools/file-edit.ts",
-      "line": 895,
+      "line": 896,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -2967,7 +3303,7 @@
     {
       "name": "delete_file",
       "file": "apps/cli/src/tools/file-edit.ts",
-      "line": 1218,
+      "line": 1219,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "dangerous",
@@ -3471,7 +3807,7 @@
     {
       "name": "gh_pr_create",
       "file": "apps/cli/src/tools/github-pr.ts",
-      "line": 155,
+      "line": 156,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -3495,7 +3831,7 @@
     {
       "name": "gh_pr_list",
       "file": "apps/cli/src/tools/github-pr.ts",
-      "line": 212,
+      "line": 213,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -3519,7 +3855,7 @@
     {
       "name": "gh_pr_view",
       "file": "apps/cli/src/tools/github-pr.ts",
-      "line": 253,
+      "line": 254,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -3543,7 +3879,7 @@
     {
       "name": "gh_pr_review",
       "file": "apps/cli/src/tools/github-pr.ts",
-      "line": 292,
+      "line": 293,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -3567,7 +3903,7 @@
     {
       "name": "gh_pr_merge",
       "file": "apps/cli/src/tools/github-pr.ts",
-      "line": 340,
+      "line": 341,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "dangerous",
@@ -3591,7 +3927,7 @@
     {
       "name": "gh_pr_comment",
       "file": "apps/cli/src/tools/github-pr.ts",
-      "line": 390,
+      "line": 391,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -3615,7 +3951,7 @@
     {
       "name": "gh_pr_close",
       "file": "apps/cli/src/tools/github-pr.ts",
-      "line": 434,
+      "line": 435,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -3639,7 +3975,7 @@
     {
       "name": "gh_pr_reopen",
       "file": "apps/cli/src/tools/github-pr.ts",
-      "line": 481,
+      "line": 482,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -3663,7 +3999,7 @@
     {
       "name": "gh_pr_checkout",
       "file": "apps/cli/src/tools/github-pr.ts",
-      "line": 522,
+      "line": 523,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -3687,7 +4023,7 @@
     {
       "name": "gh_issue_create",
       "file": "apps/cli/src/tools/github-pr.ts",
-      "line": 567,
+      "line": 568,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -3711,7 +4047,7 @@
     {
       "name": "gh_issue_list",
       "file": "apps/cli/src/tools/github-pr.ts",
-      "line": 622,
+      "line": 623,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -3735,7 +4071,7 @@
     {
       "name": "gh_release_create",
       "file": "apps/cli/src/tools/github-pr.ts",
-      "line": 671,
+      "line": 672,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "dangerous",
@@ -3759,7 +4095,7 @@
     {
       "name": "image_generate",
       "file": "apps/cli/src/tools/image-tools.ts",
-      "line": 203,
+      "line": 204,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -3783,7 +4119,7 @@
     {
       "name": "lsp_workspace_symbol",
       "file": "apps/cli/src/tools/lsp-workspace.ts",
-      "line": 164,
+      "line": 165,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -3807,7 +4143,7 @@
     {
       "name": "lsp_rename_symbol",
       "file": "apps/cli/src/tools/lsp-workspace.ts",
-      "line": 249,
+      "line": 250,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -3831,7 +4167,7 @@
     {
       "name": "lsp_code_actions",
       "file": "apps/cli/src/tools/lsp-workspace.ts",
-      "line": 358,
+      "line": 359,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -3855,7 +4191,7 @@
     {
       "name": "lsp_goto_definition",
       "file": "apps/cli/src/tools/lsp.ts",
-      "line": 786,
+      "line": 779,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -3879,7 +4215,7 @@
     {
       "name": "lsp_find_references",
       "file": "apps/cli/src/tools/lsp.ts",
-      "line": 857,
+      "line": 850,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -3903,7 +4239,7 @@
     {
       "name": "lsp_diagnostics",
       "file": "apps/cli/src/tools/lsp.ts",
-      "line": 930,
+      "line": 923,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -3927,7 +4263,7 @@
     {
       "name": "lsp_hover",
       "file": "apps/cli/src/tools/lsp.ts",
-      "line": 999,
+      "line": 992,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -3951,7 +4287,7 @@
     {
       "name": "lsp_server_status",
       "file": "apps/cli/src/tools/lsp.ts",
-      "line": 1077,
+      "line": 1070,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -3975,7 +4311,7 @@
     {
       "name": "memory_recall",
       "file": "apps/cli/src/tools/memory.ts",
-      "line": 215,
+      "line": 216,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -3999,7 +4335,7 @@
     {
       "name": "memory_save",
       "file": "apps/cli/src/tools/memory.ts",
-      "line": 285,
+      "line": 286,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -4023,7 +4359,7 @@
     {
       "name": "memory_dream",
       "file": "apps/cli/src/tools/memory.ts",
-      "line": 368,
+      "line": 369,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -4047,7 +4383,7 @@
     {
       "name": "memory_forget",
       "file": "apps/cli/src/tools/memory.ts",
-      "line": 418,
+      "line": 419,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -4071,7 +4407,7 @@
     {
       "name": "run_tests",
       "file": "apps/cli/src/tools/run-tests.ts",
-      "line": 147,
+      "line": 148,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "dangerous",
@@ -4095,7 +4431,7 @@
     {
       "name": "dispatch_subagent",
       "file": "apps/cli/src/tools/subagent.ts",
-      "line": 312,
+      "line": 460,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -4119,7 +4455,7 @@
     {
       "name": "subagent_message",
       "file": "apps/cli/src/tools/subagent.ts",
-      "line": 958,
+      "line": 1138,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -4143,7 +4479,7 @@
     {
       "name": "spawn_parallel",
       "file": "apps/cli/src/tools/subagent.ts",
-      "line": 1019,
+      "line": 1201,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "dangerous",
@@ -4167,7 +4503,7 @@
     {
       "name": "terminal_open",
       "file": "apps/cli/src/tools/terminal.ts",
-      "line": 279,
+      "line": 268,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "dangerous",
@@ -4191,7 +4527,7 @@
     {
       "name": "terminal_send",
       "file": "apps/cli/src/tools/terminal.ts",
-      "line": 426,
+      "line": 415,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -4215,7 +4551,7 @@
     {
       "name": "terminal_read",
       "file": "apps/cli/src/tools/terminal.ts",
-      "line": 507,
+      "line": 496,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -4239,7 +4575,7 @@
     {
       "name": "terminal_resize",
       "file": "apps/cli/src/tools/terminal.ts",
-      "line": 584,
+      "line": 573,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -4263,7 +4599,7 @@
     {
       "name": "terminal_close",
       "file": "apps/cli/src/tools/terminal.ts",
-      "line": 639,
+      "line": 628,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -4287,7 +4623,7 @@
     {
       "name": "terminal_exec_sandboxed",
       "file": "apps/cli/src/tools/terminal.ts",
-      "line": 684,
+      "line": 673,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "dangerous",
@@ -4359,7 +4695,7 @@
     {
       "name": "web_search",
       "file": "apps/cli/src/tools/web-search.ts",
-      "line": 159,
+      "line": 150,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -4383,7 +4719,7 @@
     {
       "name": "exit_worktree",
       "file": "apps/cli/src/tools/worktree-tools-exit.ts",
-      "line": 31,
+      "line": 32,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "dangerous",
@@ -4407,7 +4743,7 @@
     {
       "name": "enter_worktree",
       "file": "apps/cli/src/tools/worktree-tools.ts",
-      "line": 24,
+      "line": 25,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",

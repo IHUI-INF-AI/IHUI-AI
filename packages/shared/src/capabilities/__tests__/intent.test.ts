@@ -140,11 +140,12 @@ describe('落点与默认票', () => {
   })
 
   it('没有页面落点的能力返回 null，让 UI 回落对话', () => {
-    const planned = getCapability('knowledge.export')
-    expect(planned).toBeDefined()
-    if (!planned) return
+    const base = getCapability('knowledge.export')
+    expect(base).toBeDefined()
+    if (!base) return
+    const withoutHref = { ...base, uiHref: null }
     const href = buildCapabilityLaunchHref(
-      { capability: planned, score: 1, matched: [] },
+      { capability: withoutHref, score: 1, matched: [] },
       '导出资料',
     )
     expect(href).toBeNull()
