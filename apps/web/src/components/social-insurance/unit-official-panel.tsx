@@ -312,6 +312,7 @@ export function UnitOfficialPanel({
     nextActionLabel: string
     canApply: boolean
     sessionOk: boolean
+    unitSession: { ok: boolean; code: string; message: string }
     precheck: { message: string }
     records: { totalPayments: number; totalAmount: number; receiving: boolean }
     progress: {
@@ -808,6 +809,7 @@ export function UnitOfficialPanel({
         nextActionLabel: string
         canApply: boolean
         sessionOk: boolean
+        unitSession: { ok: boolean; code: string; message: string }
         precheck: { message: string }
         records: { totalPayments: number; totalAmount: number; receiving: boolean }
         progress: {
@@ -1288,6 +1290,9 @@ export function UnitOfficialPanel({
               个人登录态：{automationStatus.sessionOk ? '有效' : '需重新登录'}；官方可办事项：
               {automationStatus.catalog.availableCount} 项；历史到账：{automationStatus.records.totalPayments} 笔共{' '}
               {automationStatus.records.totalAmount.toFixed(2)} 元；个人办件：{automationStatus.progress.total} 条
+            </div>
+            <div className={`mt-1 ${automationStatus.unitSession.ok ? 'text-muted-foreground' : 'text-warning'}`}>
+              单位/法人登录态：{automationStatus.unitSession.ok ? '有效' : automationStatus.unitSession.message}
             </div>
             {automationStatus.canApply ? (
               <div className="mt-2">

@@ -10,6 +10,12 @@ import {
   type HrssUnemploymentBenefitPrecheck,
 } from './hrss-unemployment-precheck.js'
 import {
+  probeHrssServerSession,
+} from './hrss-server-client.js'
+import {
+  listOfficialSessionPayloads,
+} from './official-session-vault.js'
+import {
   fetchHrssUnemploymentRecords,
   type HrssUnemploymentRecordsResult,
 } from './hrss-unemployment-records.js'
@@ -37,6 +43,12 @@ export interface HrssUnemploymentAutomationStatus {
   nextActionLabel: string
   canApply: boolean
   sessionOk: boolean
+  unitSession: {
+    ok: boolean
+    code: string
+    message: string
+    accountLabel?: string
+  }
   precheck: Pick<HrssUnemploymentBenefitPrecheck, 'ok' | 'eligible' | 'code' | 'message' | 'subjectName'>
   records: {
     ok: boolean
@@ -59,6 +71,47 @@ export interface HrssUnemploymentAutomationStatus {
 }
 
 /**
+ * 检查人社号池里单位/法人会话是否仍有效（只读探活）。
+ * 停保审核进度属于单位办件，必须由单位/法人登录态查询；个人登录态不能代替。
+ */
+export async function checkHrssUnitSessionHealth(checkedAt = new Date().toISOString()): Promise<{
+  ok: boolean
+  code: string
+  message: string
+  accountLabel?: string
+}> {
+  const payloads = await listOfficialSessionPayloads('hrss').catch(() => [])
+  const unitPayloads = payloads.filter((item) => {
+    const label = String(item.accountLabel ?? item.accountKey ?? '')
+    return label.length > 0 && !label.includes('个人')
+  })
+  if (unitPayloads.length === 0) {
+    return {
+      ok: false,
+      code: 'MISSING',
+      message: '号池没有单位/法人人社登录态，无法自动回查单位停保审核状态',
+    }
+  }
+  for (const payload of unitPayloads.slice(0, 3)) {
+    const probe = await probeHrssServerSession(payload).catch(() => null)
+    if (probe?.ok) {
+      const label = String(payload.accountLabel ?? payload.accountKey ?? '')
+      return {
+        ok: true,
+        code: 'VALID',
+        message: `单位/法人人社登录态有效${label ? `（${label}）` : ''}`,
+        accountLabel: label || undefined,
+      }
+    }
+  }
+  return {
+    ok: false,
+    code: 'EXPIRED',
+    message: '单位/法人人社登录态已过期，无法自动回查单位停保审核状态；重新登录单位网厅后可恢复',
+  }
+}
+
+/**
  * 失业待遇“一键巡检”总控（只读，绝不提交任何业务）。
  * 复用已校准的四个官方查询能力，汇总当前登录态、失业金资格、历史待遇到账、个人办件进度和官方可办事项，
  * 给出下一步唯一动作建议；需要提交时由前端弹出确认框，由用户确认后再走既有官方代办任务。
@@ -76,6 +129,7 @@ export async function runHrssUnemploymentAutomationStatus(): Promise<HrssUnemplo
   const records = await fetchHrssUnemploymentRecords().catch(() => null)
   const progress = await fetchHrssPersonalCaseHistory('失业').catch(() => null)
   const catalog = await fetchHrssUnemploymentCatalog().catch(() => null)
+  const unitSession = await checkHrssUnitSessionHealth(checkedAt)
 
   const sessionOk = Boolean(precheck.ok || records?.ok || progress?.ok || catalog?.ok)
   const sessionMessage = !sessionOk
@@ -144,6 +198,7 @@ export async function runHrssUnemploymentAutomationStatus(): Promise<HrssUnemplo
     nextActionLabel,
     canApply,
     sessionOk,
+    unitSession,
     precheck: {
       ok: precheck.ok,
       eligible: precheck.eligible,
