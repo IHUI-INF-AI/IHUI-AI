@@ -117,6 +117,47 @@ def test_load_fernets_different_file_key_enters_ring(monkeypatch, tmp_path):
     assert checkin_store._fernet_same(ring[0], primary) is False
 
 
+def test_load_fernets_recovers_from_db_backup_when_file_and_env_missing(monkeypatch, tmp_path):
+    """换机/丢密钥文件+env 缺失：从云端密钥托管恢复同一把主密钥并写回本地，历史密文仍可解。"""
+    from cryptography.fernet import Fernet
+
+    key_text = Fernet.generate_key().decode()
+    key_file = tmp_path / "checkin_fernet_key"
+    monkeypatch.delenv("CHECKIN_FERNET_KEY", raising=False)
+    monkeypatch.delenv("CHECKIN_FERNET_KEY_LEGACY", raising=False)
+    monkeypatch.setattr(checkin_store, "_KEY_FILE", str(key_file))
+    monkeypatch.setattr(checkin_store, "_LEGACY_KEY_FILES", ())
+    monkeypatch.setattr(checkin_store, "_load_db_key_backups", lambda: [key_text])
+    stored: list[str] = []
+    monkeypatch.setattr(checkin_store, "_store_db_key_backup", lambda t: stored.append(t))
+
+    primary, ring, source = checkin_store._load_fernets()
+    assert source == "db-backup"
+    assert ring == []
+    assert key_file.read_text().strip() == key_text
+    assert primary.decrypt(Fernet(key_text).encrypt(b"ok")) == b"ok"
+    assert stored == [key_text]
+
+
+def test_load_fernets_db_backup_other_keys_enter_ring(monkeypatch, tmp_path):
+    """本地 env 主钥与云端托管的历史钥不同：历史钥进解密环，旧密文仍可读。"""
+    from cryptography.fernet import Fernet
+
+    env_key = Fernet.generate_key().decode()
+    old_key = Fernet.generate_key().decode()
+    monkeypatch.setenv("CHECKIN_FERNET_KEY", env_key)
+    monkeypatch.delenv("CHECKIN_FERNET_KEY_LEGACY", raising=False)
+    monkeypatch.setattr(checkin_store, "_KEY_FILE", str(tmp_path / "no_file"))
+    monkeypatch.setattr(checkin_store, "_LEGACY_KEY_FILES", ())
+    monkeypatch.setattr(checkin_store, "_load_db_key_backups", lambda: [old_key])
+    monkeypatch.setattr(checkin_store, "_store_db_key_backup", lambda _t: None)
+
+    primary, ring, source = checkin_store._load_fernets()
+    assert source == "env CHECKIN_FERNET_KEY"
+    assert len(ring) == 1
+    assert ring[0].decrypt(Fernet(old_key).encrypt(b"legacy")) == b"legacy"
+
+
 async def test_reencrypt_legacy_jwts_rewrites_only_legacy(monkeypatch):
     """旧密钥解开的行必须用主密钥重写;主密钥行不动,坏密文只计数。"""
     from cryptography.fernet import Fernet
