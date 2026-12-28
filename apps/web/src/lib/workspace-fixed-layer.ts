@@ -62,8 +62,13 @@ function workspaceHostOf(node: unknown): HTMLElement | null {
   const own = candidate.closest('[data-workspace-card]')
   if (own) return own as HTMLElement
   // 菜单/弹层仍挂 body 保持视口坐标,但 React 树属于工作区:
-  // 共享下拉/选择/提示/统一浮层内容会标 data-workspace-origin,点击其中删除项时仍归工作区。
-  if (candidate.closest('[data-workspace-origin]') && typeof document !== 'undefined') {
+  // 共享下拉/选择/提示/统一浮层内容会标 data-workspace-origin(card|panel),
+  // 点击其中删除项/确认项时按来源回收到工作区卡片或内置浏览器面板。
+  const origin = candidate.closest('[data-workspace-origin]')
+  if (origin && typeof document !== 'undefined') {
+    if (origin.getAttribute('data-workspace-origin') === 'panel') {
+      return document.querySelector<HTMLElement>('[data-testid="web-work-panel"]')
+    }
     return document.querySelector<HTMLElement>('[data-workspace-card]')
   }
   return null

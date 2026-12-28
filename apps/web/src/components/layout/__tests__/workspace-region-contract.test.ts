@@ -748,5 +748,17 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     expect(TOOLTIP).toContain("tip.anchor.closest('[data-workspace-origin]')")
     expect(TOOLTIP).toContain('originBoundaryEl')
   })
+
+  it('㊲ 命令式弹层来源为内置浏览器面板时回收到面板，不得一律落到工作区卡片', () => {
+    const FIXED_LAYER = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'lib', 'workspace-fixed-layer.ts'),
+      'utf8',
+    )
+    expect(FIXED_LAYER).toContain("origin.getAttribute('data-workspace-origin') === 'panel'")
+    expect(FIXED_LAYER).toContain(
+      'document.querySelector<HTMLElement>(\'[data-testid="web-work-panel"]\')',
+    )
+    expect(FIXED_LAYER).toContain("document.querySelector<HTMLElement>('[data-workspace-card]')")
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
