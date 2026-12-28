@@ -1,0 +1,54 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+import { useEffect, useState } from 'react'
+import { ChevronRight, ShieldAlert } from 'lucide-react'
+
+import { MacFirstRunGuide } from './MacFirstRunGuide'
+import { WindowsFirstRunGuide } from './WindowsFirstRunGuide'
+
+/** 是否 macOS 访客：客户端挂载后判定，SSR 首帧保持 Windows 默认以兼容既有测试与页面结构。 */
+function useIsMac(): boolean {
+  const [isMac, setIsMac] = useState(false)
+  useEffect(() => {
+    const platform = typeof navigator === 'undefined' ? '' : navigator.platform || ''
+    const ua = typeof navigator === 'undefined' ? '' : navigator.userAgent || ''
+    setIsMac(/Mac/i.test(platform) || /Mac OS X/i.test(ua))
+  }, [])
+  return isMac
+}
+
+/** 下载资源列表上方的首次运行预告条：按访问者系统显示对应端文案与锚点。 */
+export function DesktopFirstRunNotice({ t }: { t: (key: string) => string }) {
+  const isMac = useIsMac()
+  return (
+    <a
+      href={isMac ? '#macos-first-run' : '#windows-first-run'}
+      className="mb-3 flex items-start gap-2 rounded-lg bg-sky-500/5 px-3 py-2.5 transition-colors hover:bg-sky-500/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
+    >
+      <ShieldAlert
+        className="mt-0.5 h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400"
+        aria-hidden="true"
+      />
+      <span className="min-w-0 flex-1 text-label leading-relaxed text-muted-foreground">
+        <span className="font-medium text-foreground">
+          {t(isMac ? 'downloadMacNoticeLead' : 'downloadWinNoticeLead')}
+        </span>
+        {t(isMac ? 'downloadMacNotice' : 'downloadWinNotice')}
+      </span>
+      <span className="hidden shrink-0 items-center gap-0.5 text-label font-medium text-sky-700 tablet:inline-flex dark:text-sky-300">
+        {t(isMac ? 'downloadMacNoticeCta' : 'downloadWinNoticeCta')}
+        <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+      </span>
+    </a>
+  )
+}
+
+/** 桌面端首次运行引导：按访问者系统只展示对应端的一份说明。 */
+export function DesktopFirstRunGuides({ t }: { t: (key: string) => string }) {
+  const isMac = useIsMac()
+  return isMac ? <MacFirstRunGuide t={t} /> : <WindowsFirstRunGuide t={t} />
+}

@@ -8,7 +8,7 @@ import { ExternalLink } from '@/components/icons/lucide-safe'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, ChevronRight, Globe, Package, ShieldAlert } from 'lucide-react'
+import { ArrowLeft, Globe, Package } from 'lucide-react'
 
 import { Button, Card } from '@ihui/ui-react'
 import {
@@ -24,7 +24,7 @@ import { PlatformNotLaunched } from './PlatformNotLaunched'
 import { DownloadDetailHeader } from '@/components/download/DownloadDetailHeader'
 import { DownloadAssetCard } from '@/components/download/DownloadAssetCard'
 import { InstallGuideContent } from '@/components/download/InstallGuideContent'
-import { WindowsFirstRunGuide } from '@/components/download/WindowsFirstRunGuide'
+import { DesktopFirstRunGuides, DesktopFirstRunNotice } from '@/components/download/DesktopFirstRun'
 
 /**
  * 详情页主内容(client component,使用 useTranslations + useParams)
@@ -104,26 +104,8 @@ export function DownloadDetailContent({
           <h2 className="mb-3 section-title-sm uppercase tracking-wider text-muted-foreground/70">
             {t('downloadAssets')}
           </h2>
-          {/* 下载前的预告:Windows 用户点开安装包前就知道会看到 SmartScreen,不被"未知发布者"吓退 */}
-          {platform === 'desktop' && (
-            <a
-              href="#windows-first-run"
-              className="mb-3 flex items-start gap-2 rounded-lg bg-sky-500/5 px-3 py-2.5 transition-colors hover:bg-sky-500/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
-            >
-              <ShieldAlert
-                className="mt-0.5 h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400"
-                aria-hidden="true"
-              />
-              <span className="min-w-0 flex-1 text-label leading-relaxed text-muted-foreground">
-                <span className="font-medium text-foreground">{t('downloadWinNoticeLead')}</span>
-                {t('downloadWinNotice')}
-              </span>
-              <span className="hidden shrink-0 items-center gap-0.5 text-label font-medium text-sky-700 tablet:inline-flex dark:text-sky-300">
-                {t('downloadWinNoticeCta')}
-                <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </span>
-            </a>
-          )}
+          {/* 下载前的预告:按访问者系统提示对应的首次运行拦截(Windows SmartScreen / macOS Gatekeeper) */}
+          {platform === 'desktop' && <DesktopFirstRunNotice t={t} />}
           <div className="grid gap-3">
             {meta.assets.map((asset, idx) => (
               <DownloadAssetCard
@@ -175,9 +157,8 @@ export function DownloadDetailContent({
         </section>
       )}
 
-      {/* Windows 首次运行引导:安装包未签 Authenticode,SmartScreen 必弹;程序层无法隐藏,
-          只能在下载页提前讲清"更多信息 → 仍要运行"。仅桌面端需要,CLI 走 npm 不涉及 exe。 */}
-      {platform === 'desktop' && <WindowsFirstRunGuide t={t} />}
+      {/* 首次运行引导:Windows 走 SmartScreen 图文步骤,macOS 走 Gatekeeper 单次放行三步;仅桌面端需要 */}
+      {platform === 'desktop' && <DesktopFirstRunGuides t={t} />}
 
       {/* 安装指南(CLI 显示 npm 命令 / Mobile 显示构建说明 / 其他显示通用步骤) */}
       {meta.installGuideKey && (
