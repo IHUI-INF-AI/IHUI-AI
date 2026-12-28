@@ -24738,6 +24738,7 @@
       "bitableAdvancedPermissionHint": "启用后，被勾选的只读字段不能被编辑",
       "bitableFieldReadOnly": "只读字段",
       "bitablePermissionBlockExport": "禁止导出 CSV",
+      "bitablePermissionBlockRecordCopy": "禁止复制记录",
       "bitableViewForm": "表单视图",
       "bitableFormDefaultTitle": "信息收集",
       "bitableFormSubmit": "提交",

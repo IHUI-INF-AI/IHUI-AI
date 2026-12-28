@@ -48,7 +48,7 @@
 | 1 | 幻灯片「复制样式 / 粘贴样式」 | `LarkCCM_Slides_PaintFormat_*`（Copy style / Paste style） | **已补**（第一轮文本块；第三轮扩到形状填充/渐变/边框/箭头/阴影/透明度） | 已做 |
 | 2 | 幻灯片「保持对象宽高比」 | `LarkCCM_Slides_KeepObjectAspectRatio_Text` | **已补**（第一轮文本块；第三轮扩到形状与图片） | 已做 |
 | 3 | 电子表格「迷你图 Sparkline」 | `LarkCCM_Sheets_Sparkline_*`（6 键；Insert > Sparkline） | **第二轮已补**（折线/柱形/盈亏三型 + 写回 x14 扩展） | 已做 |
-| 4 | 多维表格「高级权限」 | `Bitable_AdvancedPermission`（13 键） | **第八轮第一刀**：`BitableDoc.permissions`（启用开关 + `readOnlyFieldIds`）→ 启用后只读字段：界面只读 + 批量编辑过滤 + 模型层 `updateBitableCell` 拒绝写入；**第九轮第二刀**：`blockExport` 禁止导出 CSV（导出按钮禁用 + `exportCsv` 兜底）；角色/行级/分享范围等未做 | 部分已做 |
+| 4 | 多维表格「高级权限」 | `Bitable_AdvancedPermission`（13 键） | **第八轮第一刀**：`BitableDoc.permissions`（启用开关 + `readOnlyFieldIds`）→ 启用后只读字段：界面只读 + 批量编辑过滤 + 模型层 `updateBitableCell` 拒绝写入；**第九轮第二刀**：`blockExport` 禁止导出 CSV（导出按钮禁用 + `exportCsv` 兜底）；**第十轮第三刀**：`blockRecordCopy` 禁止复制记录（单条/批量复制入口禁用 + 处理器兜底）；角色/行级/分享范围等未做 | 部分已做 |
 | 5 | 文档/记录「分享」体系（对外分享、自定义密码） | `LarkCCM_CM_CustomPassword`（18）、`ExSharing`（11）、`SharePanel`、`ShareSingleRecord` | **第四轮已补第一刀**：文件查看器「分享」按钮 → 复用 `/api/files/:id/share` 生成只读链接 + 新增 `/api/files/shared/:token/download` 公开下载；**第五轮已补分享管理**：`GET /api/files/:id/shares` + 文件查看器右上「分享」打开管理面板（列表 / 新建 / 复制 / 撤销）；**第六轮已补分享设置**：新建时可选「仅查看 / 可编辑」与有效期（永久 / 1 天 / 7 天 / 30 天，沿用 `expiresAt`），列表显示有效期；自定义密码 / 对外分享页 / 单记录分享未做 | 部分已做 |
 | 6 | 知识库 Wiki（权限/存储/移动/回收站/主页模板） | `LarkCCM_Wiki_*`（116 键） | 有 knowledge-base 文章库，形态不同（不是文档树） | P1 |
 | 7 | 多维表格「订阅记录」 | `Bitable_SubscribeRecords`（3 键） | 无 | P2 |
@@ -128,6 +128,14 @@
 - 五语 i18n 的 `docs.projectFiles` 新增 1 键：`bitablePermissionBlockExport`
 - 测试：`__tests__/bitable-advanced-permission.test.ts` 新增第 2 例（禁止导出未启用不生效 → 启用后生效 → 序列化往返 → 清除），2/2 通过
 - 检查：eslint 本轮新代码 0 error（`bitable-grid.tsx:661` 的 `!=` 是 HEAD 存量行）
+
+### 第十轮落地（2026-12-29 续）：高级权限第三刀（禁止复制记录）
+
+- `apps/web/src/components/media/bitable-model.ts`：`BitablePermissions.blockRecordCopy?: boolean`（往返序列化保留）；新增 `setBitableBlockRecordCopy(doc, blocked)`、`isBitableRecordCopyBlocked(doc)`（未启用总开关时恒为 false）
+- `apps/web/src/components/media/bitable-grid.tsx`：高级权限面板新增「禁止复制记录」勾选（`data-testid="bitable-permission-block-record-copy"`，未启用时置灰）；行内复制记录按钮 `bitable-duplicate-record-{n}` 与批量「复制记录」按钮 `bitable-duplicate-selected` 禁止时禁用，`duplicateSelectedRecords` / 行内 onClick 再兜底一次
+- 五语 i18n 的 `docs.projectFiles` 新增 1 键：`bitablePermissionBlockRecordCopy`
+- 测试：`__tests__/bitable-advanced-permission.test.ts` 新增第 3 例（未启用不生效 → 启用生效 → 序列化往返 → 清除），3/3 通过
+- 检查：eslint 本轮新代码 0 error（`bitable-grid.tsx:664` 的 `!=` 是 HEAD 存量行）
 
 ## 七、复现方式
 

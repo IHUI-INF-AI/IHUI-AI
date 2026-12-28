@@ -434,6 +434,8 @@ export interface BitablePermissions {
   readOnlyFieldIds: string[]
   /** 禁止导出（CSV） */
   blockExport?: boolean
+  /** 禁止复制记录 */
+  blockRecordCopy?: boolean
 }
 
 export interface BitableDoc {
@@ -981,9 +983,15 @@ function sanitizeBitablePermissions(raw: unknown): BitablePermissions | undefine
     ids.push(item)
     if (ids.length >= MAX_FIELDS * MAX_TABLES) break
   }
-  if (!enabled && ids.length === 0 && source.blockExport !== true) return undefined
   const blockExport = source.blockExport === true
-  return { enabled, readOnlyFieldIds: ids, ...(blockExport ? { blockExport: true } : {}) }
+  const blockRecordCopy = source.blockRecordCopy === true
+  if (!enabled && ids.length === 0 && !blockExport && !blockRecordCopy) return undefined
+  return {
+    enabled,
+    readOnlyFieldIds: ids,
+    ...(blockExport ? { blockExport: true } : {}),
+    ...(blockRecordCopy ? { blockRecordCopy: true } : {}),
+  }
 }
 
 export function serializeBitable(doc: BitableDoc): string {
@@ -2253,6 +2261,23 @@ export function setBitableBlockExport(doc: BitableDoc, blocked: boolean): Bitabl
 /** 是否禁止导出（未启用总开关时恒为 false）。 */
 export function isBitableExportBlocked(doc: BitableDoc): boolean {
   return doc.permissions?.enabled === true && doc.permissions.blockExport === true
+}
+
+/** 设置「高级权限」下是否禁止复制记录。 */
+export function setBitableBlockRecordCopy(doc: BitableDoc, blocked: boolean): BitableDoc {
+  const current = sanitizeBitablePermissions(doc.permissions) ?? {
+    enabled: false,
+    readOnlyFieldIds: [],
+  }
+  const nextPermissions: BitablePermissions = { ...current }
+  if (blocked) nextPermissions.blockRecordCopy = true
+  else delete nextPermissions.blockRecordCopy
+  return { ...doc, permissions: nextPermissions }
+}
+
+/** 是否禁止复制记录（未启用总开关时恒为 false）。 */
+export function isBitableRecordCopyBlocked(doc: BitableDoc): boolean {
+  return doc.permissions?.enabled === true && doc.permissions.blockRecordCopy === true
 }
 
 export function removeBitableTable(doc: BitableDoc, tableId: string): BitableDoc {
