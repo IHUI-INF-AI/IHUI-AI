@@ -1746,8 +1746,7 @@ image {
 }
 
 .login-input {
-  /* 88rpx = CONTROL_HEIGHT.touch(44px) × 2；与共享 Button/输入框触摸档同值 */
-  height: 88rpx;
+  /* 高度由共享档 LOGIN_POPUP_ROW_HEIGHT_PX 内联注入，不在 CSS 再写第二份 */
   border: 2rpx solid var(--color-line-container);
   border-radius: var(--radius-md);
   padding: 0 24rpx;

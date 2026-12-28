@@ -568,7 +568,7 @@ export default function LoginPopUp({
                   <View className="login-field">
                     <Text className="login-label" style={{ fontSize: toUnit(LOGIN_POPUP_BODY_FONT_PX) }}>{tt('login.account', '账号')}</Text>
                     <FocusInput
-                      className="login-input" style={{ fontSize: toUnit(LOGIN_POPUP_BODY_FONT_PX) }}
+                      className="login-input" style={{ height: toUnit(LOGIN_POPUP_ROW_HEIGHT_PX), fontSize: toUnit(LOGIN_POPUP_BODY_FONT_PX) }}
                       type="text"
                       placeholder={tt('login.accountPlaceholder', '手机号 / 邮箱 / 账号')}
                       placeholderStyle={`color: var(--color-muted-foreground);font-weight: ${FONT_WEIGHTS.regular};`}
@@ -589,7 +589,7 @@ export default function LoginPopUp({
                       </SharedButton>
                     </View>
                     <FocusInput
-                      className="login-input" style={{ fontSize: toUnit(LOGIN_POPUP_BODY_FONT_PX) }}
+                      className="login-input" style={{ height: toUnit(LOGIN_POPUP_ROW_HEIGHT_PX), fontSize: toUnit(LOGIN_POPUP_BODY_FONT_PX) }}
                       password
                       type="text"
                       placeholder={tt('login.passwordPlaceholder', '请输入密码')}
@@ -663,7 +663,7 @@ export default function LoginPopUp({
                   <View className="login-field">
                     <Text className="login-label" style={{ fontSize: toUnit(LOGIN_POPUP_BODY_FONT_PX) }}>{tt('login.accessToken', '访问令牌')}</Text>
                     <FocusInput
-                      className="login-input" style={{ fontSize: toUnit(LOGIN_POPUP_BODY_FONT_PX) }}
+                      className="login-input" style={{ height: toUnit(LOGIN_POPUP_ROW_HEIGHT_PX), fontSize: toUnit(LOGIN_POPUP_BODY_FONT_PX) }}
                       type="text"
                       maxlength={-1}
                       placeholder={tt('login.accessTokenPlaceholder', '粘贴访问令牌（eyJ 开头的一长串）')}
