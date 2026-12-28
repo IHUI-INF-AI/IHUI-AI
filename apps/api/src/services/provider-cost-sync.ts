@@ -1122,7 +1122,13 @@ export function isLivePriceApiEvidenceRow(row: {
   if (!ref) return false
   if (row.providerCode === 'openrouter') return /openrouter\.ai\/api\/v1\/models/i.test(ref)
   if (row.providerCode === 'xai') return /api\.x\.ai\/v1\/models/i.test(ref)
-  if (row.providerCode === 'swiftapi' || row.providerCode === 'swiftapi_foreign') {
+  if (row.providerCode === 'codearts') return /CodeArts 上游模型目录/.test(ref)
+  if (
+    row.providerCode === 'swiftapi' ||
+    row.providerCode === 'swiftapi_foreign' ||
+    row.providerCode === 'swiftapi_claude' ||
+    row.providerCode === 'swiftapi_gpt'
+  ) {
     return /(?:new\.x5m5x\.com\/api\/pricing|api\.x6m6x\.com\/pricing)/i.test(ref)
   }
   return false
