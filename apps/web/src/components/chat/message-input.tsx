@@ -62,7 +62,6 @@ import { CHAT_ATTACHMENT_ACCEPT } from '@/hooks/use-message-references'
 // V3 第 61 票:`@` 与 `#` 的「有哪些维度」与「触发符怎么解」都归到引擎那一份表,
 // 本组件不再自写触发正则、不再自持九类目表、也不再自持一份 # 侧 chip 局部 state。
 
-import { Tooltip } from '@/components/feedback'
 import { toast } from '@/components/common'
 // 票60 步序二(2026-10-18):消费面按窗格寻址 —— 无 ChatPaneProvider 时恒回落单例
 // useChatStore,行为零变化;窗格挂载(发送链路窗格化后)即读独立实例

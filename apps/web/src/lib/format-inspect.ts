@@ -1085,11 +1085,13 @@ function parseMidiInspection(rawBytes: Uint8Array): InspectResult {
   }
 }
 
+type BencodeSpan = { readonly start: number; readonly end: number }
+
 type BencodeNode =
-  | { readonly type: 'bytes'; readonly start: number; readonly end: number }
-  | { readonly type: 'int'; readonly value: number }
-  | { readonly type: 'list'; readonly items: readonly BencodeNode[] }
-  | { readonly type: 'dict'; readonly entries: ReadonlyMap<string, BencodeNode> }
+  | ({ readonly type: 'bytes' } & BencodeSpan)
+  | ({ readonly type: 'int'; readonly value: number } & BencodeSpan)
+  | ({ readonly type: 'list'; readonly items: readonly BencodeNode[] } & BencodeSpan)
+  | ({ readonly type: 'dict'; readonly entries: ReadonlyMap<string, BencodeNode> } & BencodeSpan)
 
 function parseBencode(bytes: Uint8Array): BencodeNode {
   const cursor = { pos: 0 }
@@ -1106,7 +1108,7 @@ function parseBencode(bytes: Uint8Array): BencodeNode {
       const value = Number(raw)
       if (!Number.isSafeInteger(value)) throw new Error('种子文件整数超出安全范围')
       cursor.pos = end + 1
-      return { type: 'int', value }
+      return { type: 'int', value, start, end: end + 1 }
     }
     if (mark === 0x6c) {
       cursor.pos = start + 1
@@ -1117,7 +1119,7 @@ function parseBencode(bytes: Uint8Array): BencodeNode {
         items.push(readNode(depth + 1))
       }
       cursor.pos += 1
-      return { type: 'list', items }
+      return { type: 'list', items, start, end: cursor.pos }
     }
     if (mark === 0x64) {
       cursor.pos = start + 1
@@ -1131,7 +1133,7 @@ function parseBencode(bytes: Uint8Array): BencodeNode {
         entries.set(key, readNode(depth + 1))
       }
       cursor.pos += 1
-      return { type: 'dict', entries }
+      return { type: 'dict', entries, start, end: cursor.pos }
     }
     if (mark >= 0x30 && mark <= 0x39) {
       const colon = bytes.indexOf(0x3a, start)
