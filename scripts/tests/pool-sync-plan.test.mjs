@@ -399,6 +399,13 @@ test('㉔ groupForImport fail-closed:email 翻译不出 ⇒ 点名跳过,绝不�
   assert.equal(anon.skipped.length, 1)
 })
 
+test('㉕ groupForImport 保留停用态:__sync.enabled=false 必须回填原生 enabled=false', () => {
+  const disabled = groupForImport([{ account: exported({ enabled: false }) }])
+  assert.equal(disabled[0].accounts[0].enabled, false, '剥掉 __sync 后不得把停用态丢成默认启用')
+  const enabled = groupForImport([{ account: normalizeSyncAccount(exported({ enabled: true })) }])
+  assert.equal(enabled[0].accounts[0].enabled, true)
+})
+
 test('⑬ 防漂移:ESM 镜像的 provider 清单必须与 TS 唯一真相源逐项一致', () => {
   const src = readFileSync(
     path.join(ROOT, 'apps', 'api', 'src', 'services', 'relay-account-format.ts'),

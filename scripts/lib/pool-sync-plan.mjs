@@ -412,6 +412,9 @@ export function groupForImport(items, targetMaps = null) {
     if (native.expiresAt === undefined && typeof coreExpiry === 'string' && coreExpiry) {
       native.expiresAt = coreExpiry
     }
+    // 停用态只存在于 __sync.enabled,原生载荷本身不带该字段;剥掉 __sync 后若不回填,
+    // 导入器会按缺省 true 重新启用 —— 生产停用的死号每轮同步都被拉回本地并来回翻烧饼。
+    native.enabled = a.enabled
     buckets.get(bucketKey).accounts.push(native)
   }
   const out = [...buckets.values()]
