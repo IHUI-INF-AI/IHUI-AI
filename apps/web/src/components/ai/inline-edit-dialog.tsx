@@ -88,7 +88,7 @@ export function InlineEditDialog() {
   return (
     <div
       aria-label={t('dialogAriaLabel')}
-      className="absolute left-1/2 top-2 z-30 flex max-w-[640px] -translate-x-1/2 flex-col gap-2 rounded-xl border border-line-container bg-card p-2 shadow-elevation-md"
+      className="absolute left-1/2 top-2 z-30 flex max-w-[min(640px,calc(100%-1rem))] -translate-x-1/2 flex-col gap-2 rounded-xl border border-line-container bg-card p-2 shadow-elevation-md"
     >
       {/* 顶部输入栏 */}
       <div className="flex items-center gap-1.5">
