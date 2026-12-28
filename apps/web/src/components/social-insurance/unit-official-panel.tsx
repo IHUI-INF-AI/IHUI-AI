@@ -294,6 +294,9 @@ export function UnitOfficialPanel({
     }>
   } | null>(null)
   const [caseHistoryLoading, setCaseHistoryLoading] = React.useState(false)
+  const [benefitCatalog, setBenefitCatalog] = React.useState<
+    Record<string, { available: boolean; officialTitle: string | null }>
+  >({})
   const [materials, setMaterials] = React.useState<File[]>([])
   const [fileInputKey, setFileInputKey] = React.useState(0)
   const requestId = React.useRef(0)
@@ -304,7 +307,7 @@ export function UnitOfficialPanel({
     setLoading(true)
     setError(null)
     try {
-      const [jobRes, sessionRes, employeeRes, metaRes] = await Promise.all([
+      const [jobRes, sessionRes, employeeRes, metaRes, catalogRes] = await Promise.all([
         api<{ period: string; jobs: JobRow[] }>(
           `${OFFICIAL}/jobs?period=${encodeURIComponent(period)}&scope=unit`,
         ),
@@ -313,12 +316,31 @@ export function UnitOfficialPanel({
         api<{ items: StopMetaLite[] }>(`${OFFICIAL}/stop-options`).catch(() => ({
           items: [] as StopMetaLite[],
         })),
+        api<{
+          ok: boolean
+          items: Array<{
+            jobType: string
+            title: string
+            available: boolean
+            officialTitle: string | null
+          }>
+        }>(`${OFFICIAL}/unemployment/catalog`).catch(() => null),
       ])
       if (id !== requestId.current) return
       setJobs(jobRes.jobs)
       setSession(sessionRes)
       setEmployees(employeeRes)
       setMeta(metaRes.items)
+      if (catalogRes?.ok && Array.isArray(catalogRes.items)) {
+        setBenefitCatalog(
+          Object.fromEntries(
+            catalogRes.items.map((item) => [
+              item.jobType,
+              { available: item.available, officialTitle: item.officialTitle },
+            ]),
+          ),
+        )
+      }
     } catch (err) {
       if (id !== requestId.current) return
       setError(toFriendlyOr(err, t('readFail')))
@@ -467,6 +489,7 @@ export function UnitOfficialPanel({
   const maxMaterials = meta.length > 0 ? Math.max(...meta.map((item) => item.maxMaterials)) : 3
   const selectedBenefit =
     UNEMPLOYMENT_ITEMS.find((entry) => entry.jobType === benefitJobType) ?? UNEMPLOYMENT_ITEMS[0]!
+  const selectedBenefitUnavailable = benefitCatalog[benefitJobType]?.available === false
 
   // 停保原因选项以 /stop-options 返回的官方口径为唯一来源；接口没给出时用中文兜底
   const reasonOptions = React.useMemo(() => {
@@ -1064,11 +1087,15 @@ export function UnitOfficialPanel({
               value={benefitJobType}
               onChange={(e) => setBenefitJobType(e.target.value)}
             >
-              {UNEMPLOYMENT_ITEMS.map((entry) => (
-                <option key={entry.jobType} value={entry.jobType}>
-                  {entry.title}
-                </option>
-              ))}
+              {UNEMPLOYMENT_ITEMS.map((entry) => {
+                const unavailable = benefitCatalog[entry.jobType]?.available === false
+                return (
+                  <option key={entry.jobType} value={entry.jobType} disabled={unavailable}>
+                    {entry.title}
+                    {unavailable ? '（官方当前未开放）' : ''}
+                  </option>
+                )
+              })}
             </NativeSelect>
           </label>
           {benefitJobType === 'unemployment_benefit' ? (
@@ -1100,7 +1127,7 @@ export function UnitOfficialPanel({
           <Button
             size="sm"
             variant="outline"
-            disabled={busyKey !== null || !period}
+            disabled={busyKey !== null || !period || selectedBenefitUnavailable}
             onClick={() => setBenefitConfirmOpen(true)}
           >
             {busyKey === benefitJobType ? '办理中…' : '办理失业待遇事项'}
@@ -1109,7 +1136,10 @@ export function UnitOfficialPanel({
             提交前会核对确认；需使用个人登录态（吉事办扫码登录）。
           </span>
         </div>
-        <p className="mt-2 text-label text-muted-foreground">{selectedBenefit.hint}</p>
+        <p className="mt-2 text-label text-muted-foreground">
+          {selectedBenefit.hint}
+          {selectedBenefitUnavailable ? '（官方个人网厅当前未开放此事项，暂不能在线办理）' : ''}
+        </p>
         {benefitPrecheck ? (
           <p
             className={`mt-1 text-label ${
