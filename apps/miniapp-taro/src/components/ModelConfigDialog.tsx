@@ -1050,16 +1050,15 @@ export default function ModelConfigDialog({
                   <Text className="text-body text-foreground">{item.desc}</Text>
                   <Button
                     variant="bare"
-                    className="rounded-md flex items-center justify-start"
-                    style={{
-                      ...modelConfigSwitchTrackStyle(toUnit),
-                      backgroundColor: checked ? 'var(--color-primary)' : 'var(--color-muted)',
-                    }}
-                    onClick={() => setConfigValue(item.name, !checked)}
+                    className={`mcd-switch${checked ? ' is-on' : ''} justify-start`}
+                    style={modelConfigSwitchTrackStyle(toUnit)}
                     hoverClass="opacity-60"
+                    ariaRole="switch"
+                    ariaLabel={item.desc}
+                    onClick={() => setConfigValue(item.name, !checked)}
                   >
                     <View
-                      className="rounded-2xl bg-[var(--color-white-98)] transition-transform"
+                      className="mcd-switch-thumb"
                       style={{
                         ...modelConfigSquareStyle(MODEL_CONFIG_SWITCH_THUMB_PX, toUnit),
                         // 位移由"轨道宽 − 拇指 − 左右内衬"在 spec 里派生,与原文案 translateX(44rpx) 同值

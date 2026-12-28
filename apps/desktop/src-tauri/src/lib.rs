@@ -8440,10 +8440,15 @@ pub(crate) fn startup_trace(stage: &str) {
         return;
     }
     use std::io::Write;
-    let Some(local) = std::env::var_os("LOCALAPPDATA") else {
-        return;
+    let dir = match std::env::var_os("IHUI_TRACE_DIR") {
+        Some(custom) if !custom.is_empty() => std::path::PathBuf::from(custom),
+        _ => {
+            let Some(local) = std::env::var_os("LOCALAPPDATA") else {
+                return;
+            };
+            std::path::PathBuf::from(local).join("com.ihui.desktop").join("logs")
+        }
     };
-    let dir = std::path::PathBuf::from(local).join("com.ihui.desktop").join("logs");
     let _ = std::fs::create_dir_all(&dir);
     if let Ok(mut file) = std::fs::OpenOptions::new()
         .create(true)
@@ -8542,6 +8547,21 @@ pub fn run() {
         }
     }
     let app_identifier = context.config().identifier.clone();
+    // 2026-12-29(超早起 WebView2 预热):外链冷启动在拿到 identifier 后立刻起
+    // dock-profile 预热线程(隐藏控制器+持续抽消息保活),把浏览器进程冷启动与
+    // preflight / orphan guard / 纯原生主窗创建全部重叠;插件 setup 入口有同一
+    // 原子门去重，普通启动/其它场景仍按下原路径预热。
+    #[cfg(target_os = "windows")]
+    if crate::cold_external_boot_active() {
+        let early_args: Vec<String> = std::env::args().collect();
+        if crate::default_browser::url_from_args(&early_args).is_some()
+            && !early_args.iter().any(|a| a == "--minimized")
+        {
+            let _ = crate::embedded_browser_dock::spawn_dock_environment_prewarm_early(
+                &app_identifier,
+            );
+        }
+    }
     // 2026-12-13(F-052):主窗由 `tauri.conf.json` 创建、不带 additionalBrowserArgs,
     // 只能靠进程环境把系统代理交给 WebView2。这里在 Builder 之前写入**本进程环境**
     // (不写用户级注册表,避免影响本机其他 WebView2 应用);内置浏览器子 webview 由

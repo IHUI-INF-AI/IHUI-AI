@@ -1146,3 +1146,32 @@ P3 72 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p3.json` / `
 - **证据截图(真实窗口抓拍,非示意图)**:`docs/benchmark-evidence/2026-12/desktop-external-url-coldboot-cs4-early-2026-12-28.png`(t0+1.49s 探针页已可见)、`docs/benchmark-evidence/2026-12/desktop-external-url-coldboot-cs4-final-2026-12-28.png`(t0+23.6s 完整落定含 chrome 栏)。
 - **正常启动干净态(无外链参数)**:停 app/Launcher 后清 profile 不带 URL 启动最终安装版,12s 后真实窗口抓拍 docs/benchmark-evidence/2026-12/desktop-external-url-coldboot-cs4-clean-home-2026-12-28.png 显示左侧空工作区 + 右侧线上官网首页,无探针标签、无停靠页占位、无位置漂移;日志仅 1 个 ackground=true 预暖宿位。
 - **结论与硬边界**:冷启动外链 click→探针首脚本从 cb28 的 **1955ms** 压到 **949ms**,与同机 Chrome 全新 profile 冷启动约 **634ms** 差距收窄到约 **1.5 倍**;窗口在 t0+258ms 已显示(深色底),外链页 t0+1.5s 可见,主页首次加载完成从 19~26s 降到 5.6s,全程无位置漂移、无重复导航、无重复挂载。仍存在体验缺口:挂 main 子 webview 的约 0.4s 窗口期会短暂覆盖停靠宿位(Z 序守卫在测试中把「探针页可见」提前到 t0+1.5s,但 t0+0.85s 抓拍仍为深色底,未做到逐帧不闪);前端完整 chrome 栏/工作区布局要等线上首页 JS 水合,约 t0+20s 才完全落定;不宣称全面追平 Chrome。
+
+## 外链唤起十八压(超早起隐藏控制器预热 + 初始化脚本合并):冷启动浏览器进程提前到 run 入口(2026-12-29)
+
+**问题**:十七压两段式纯原生窗已把冷启动外链从 1955ms 压到 949ms,但停靠 WebView2 的浏览器进程仍要等 `open_link`/`add_child`(约 200ms 后)才真正拉起;另外首条冷启动外链仍逐条注册 5 条初始化脚本,每条 `AddScriptToExecuteOnDocumentCreated` 同步等待一次 IPC。
+
+**结构性改动(只作用于 Windows 停靠浏览器预热;普通启动/热态行为不变,复用同一套目录、容器、参数与停靠链路)**:
+- `embedded_browser_dock.rs`:`spawn_dock_environment_prewarm_early(identifier)` 在 `lib.rs::run()` 拿到 `identifier` 后、`preflight`/Tauri Builder/主窗创建之前立即起跑,条件与冷启动外链判定同源(`cold_external_boot_active()` + `url_from_args` 存在 + 非 `--minimized`);路径/活动容器/参数逐字复用 `browser_data_dir` / `container_profile_name` / `container_browser_args`,并以 `DOCK_ENV_PREWARM_STARTED` 原子门与插件 setup 入口去重(`dock-env-prewarm-spawn` 由约 +200ms 提前到 run-start +5~7ms)。
+- 背景 STA 线程先 `CreateCoreWebView2EnvironmentWithOptions`,再在 64×64 隐藏 `STATIC` 窗口上 `CreateCoreWebView2Controller` 建一个隐藏控制器——实测只建环境不会拉起 `msedgewebview2` 浏览器进程,真正冷启动最贵的浏览器/渲染进程发生在控制器创建期;隐藏控制器成功即把停靠 profile 浏览器进程提前到主窗创建期间并行起跑。保活期间持续 `PeekMessageW/TranslateMessage/DispatchMessageW` 抽消息(不能 `sleep`:不抽消息会卡共享 dock-profile 浏览器进程 UI 线程,真实停靠标签导航会被拖到 5~16s);隐藏控制器最多保留 10 秒,新增 `DOCK_ENV_PREWARM_RELEASE` 在首条真实停靠标签 `add_child` 成功时立即通知收尾(Close + 200ms 抽消息 + DestroyWindow),失败分支不再 sleep 10s。诊断开关 `IHUI_PREWARM_HIDDEN_CTRL=0` 可只建环境做同机 A/B。
+- 普通启动(无外链参数)走 `warm_controller=false`,只建轻量环境句柄、不建隐藏控制器,避免给普通首屏额外挂一份隐藏 about:blank 渲染器。
+- 冷启动首条外链:新增 `join_initialization_scripts` 把 5 条基础初始化脚本(`HELPER_HIDE_JS`、`DIALOG_SHIM_JS`、`PAGE_WINDOW_SHIM_JS`、`PAGE_CONTEXT_MENU_JS`、`PAGE_HOST_BRIDGE_SHIM_JS`)按原顺序以 `\n;\n` 合并为一次 `.initialization_script()`,把 5 次串行同步注册压成 1 次;非冷启动仍逐条注册。AI 页内核/观测/工具脚本仍按原逻辑首屏就绪后异步注入。
+- `lib.rs::startup_trace` 增加 `IHUI_TRACE_DIR` 测试隔离覆盖(默认仍写 `%LOCALAPPDATA%\com.ihui.desktop\logs`,仅 `IHUI_STARTUP_TRACE=1` 才落盘)。
+
+**隔离实测(独立标识 `com.ihui.desktop.devx`,不复用 `.dev` 并行会话;探针 `http://127.0.0.1:18767/probe?tag=...`;每轮前停 dev-root 进程并原子重命名 dock-profile 得到全新 profile;并行会话/高 CPU 负载样本如实单列,不混入结论)**:
+
+| 样本 | 条件 | run-start→探针首脚本 | 关键分段 |
+| --- | --- | --- | --- |
+| `devx2` | 只建环境、不建隐藏控制器(`IHUI_PREWARM_HIDDEN_CTRL=0`),全新 dock-profile | 644ms(墙钟 730ms) | spawn 6 → env ready 28 → skipped 30 → 纯原生窗 shown 146 → open-link 175 → add_child 调用 194/返回 576 → tab created 603 → home navigate 640 → hit 644 |
+| `devx3` | 隐藏控制器预热开启,全新 dock-profile | **622ms**(墙钟 728ms) | spawn 7 → env ready 34 → window create 74 → shown 162 → open-link 193 → add_child 调用 208 → 隐藏控制器 ready 387 → add_child 返回 466 → tab created 508 → attach 510 → home navigate 603 → hit 622 |
+| `devxloop(on)` | 同机 A/B 第一对(负载较干净) | **613ms**(墙钟 787ms) | 控制器 ready 447 → add_child 返回 519 → tab 553 → hit 613 |
+| `devxloop(off)` | 同机 A/B 第一对 | 644ms(墙钟 722ms) | add_child 调用 207/返回 566 → tab 598 → hit 644 |
+| `devx1` | 该标识首次启动 | 9711ms | 隐藏控制器 ready 745 后 add_child 等待 9.1s 返回;后续确认与强杀残留 `msedgewebview2` 占住 EBWebView 锁、`startup_guard::preflight` 等锁及高负载争抢有关,不作性能样本 |
+| 高负载轮次 | 并行 qemu/其他会话 CPU 负载 57~88% | 1882ms、3405ms、8029ms、11676ms 等 | 分段显示窗口展示/控制器启动本身被系统抢占;全部如实记录,不据此下结论 |
+
+**真实生产安装版部署与功能验收**:
+- 生产 release 构建(`build-cargo-dev.cmd` 不设 `TAURI_CONFIG`)成功;部署到 `D:\software\智汇AI\versions\1.40.9\ihui-app.exe`(SHA256 `33BF46A0D24656E7B4160E7D8C8E025C28BB84CF09DE36B34C8A8DA352945A5D`,28,687,360 字节),旧文件备份 `ihui-app.exe.bak-20261229-before-prewarm18`;测试前把用户原 `dock-profile` 原子改名保留、测后原样恢复。
+- 生产安装版以 `D:\software\智汇AI\智汇AI.exe http://127.0.0.1:18767/probe?tag=prod18-1798482526614` 拉起,真实窗口抓拍 `docs/benchmark-evidence/2026-12/desktop-external-url-coldboot-prewarm18-prod-2026-12-29.png` 显示:顶栏「首页/浏览器」、停靠标签 `cb-probe`、地址栏 `http://127.0.0.1:18767/probe?tag=prod18-1798482526614`、右侧探针页 `HIT tag: prod18-1798482526614`,左侧图标栏在位,无位置漂移;证明安装版外链停靠链路可用。
+- **生产安装版性能读数如实说明**:首轮全新 dock-profile 的 trace 为 run-start→hit 14901ms(隐藏控制器 ready 1537,add_child 14.5s);第二轮强杀后因残留 WebView2 进程占 EBWebView 锁,`preflight` 等待超过 30s 未起窗;清掉测试残留并换干净 profile 的第三轮控制器 ready 437ms,但 add_child 仍等待 19.2s(当时系统 CPU 负载 57~80%、qemu 占约 24GB 内存、并行 cargo 构建争抢)。这些生产读数不能当成正常速度结论,本轮不宣称生产安装版在所有状态下稳定达到 634ms。
+
+**结论与硬边界**:在干净隔离环境,冷启动外链 run-start→探针首脚本从十七压安装版 949ms 进一步压到 **613~622ms**(单次墙钟 728~787ms,含 PowerShell `Start-Process` 开销),同机此前 Chrome 全新临时 profile 冷态基准为 634ms,单次干净读数已进入同一量级;隐藏控制器预热相对只建环境 A/B 节省约 22~31ms。仍未解决/未宣称:① 隐藏控制器与真实停靠标签仍是两套 WebView2 控制器(约 72ms 控制器创建 + 60ms 导航),真正追平 Chrome 需要复用同一控制器或独立预加载进程,本轮未改 wry 依赖;② 首次启动/强制结束后的孤儿 WebView2/EBWebView 锁等待、并行重负载会把冷启动拖到数秒至十几秒,属启动守卫/环境问题非本预热段单点可解;③ 本轮未做连续多轮统计显著性采样(机器当时被 qemu/并行构建高负载干扰),613/622ms 只能作为干净单样本,不宣称全场景全面追平 Chrome。

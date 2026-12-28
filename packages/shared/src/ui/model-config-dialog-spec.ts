@@ -81,10 +81,11 @@ import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
  * ⇒ 真收敛 **0 处**(没有"两端同值却各写一份"那一型):共用档两端都在引本表,其余档另一端没有该
  *   元素或属未决结构分叉。counts 维持 6 / 0 / 0,**不为消差异给单端补数字或补引用**。
  *
- * 端内残迹(只登记,本票不代裁):`ModelConfigDialog.css` 的 `.mcd-upload-btn` 与 `.mcd-delete-btn`
- *   在 HEAD 面**零消费方**(TSX 只用了 `.mcd-audio-menu`),其中 `.mcd-delete-btn` 的
- *   `width/height: 32rpx`(=16)与 MODEL_CONFIG_DELETE_BADGE_PX(20)同槽不同值 —— 这是**同一端**的
- *   第二份真相,不是跨端分叉;删除属单独动作(§7 三问已能答:零功能负载、内联 spec 为等价实现)。
+ * 端内残迹(2026-12-29 已清):`ModelConfigDialog.css` 的 `.mcd-upload-btn` 与 `.mcd-delete-btn`
+ *   在 HEAD 面**零消费方**,其中 `.mcd-delete-btn` 的 `width/height: 32rpx`(=16)与
+ *   MODEL_CONFIG_DELETE_BADGE_PX(20)同槽不同值 —— 这是**同一端**的第二份真相,不是跨端分叉;
+ *   已随本轮删除。小程序动态布尔开关也改用与知识库开关同一套 `.mcd-switch` / `.mcd-switch-thumb`
+ *   类(删掉 `rounded-md` / `rounded-2xl` 与内联背景第二份写法),补 `ariaRole="switch"`。
  *   另 `.mcd-audio-menu` 的 `--radius-md`(6)↔ RN 同槽 `rounded-xl`(12)在 RE 维**看不见**
  *   (两侧不同名),属门 128 覆盖面缺口,另票。
  *

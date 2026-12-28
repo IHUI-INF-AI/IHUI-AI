@@ -4,7 +4,7 @@
 
 import { useState, useMemo, useEffect, useRef, type CSSProperties } from 'react'
 import Taro from '@tarojs/taro'
-import { useI18n, useTt, type TtFn } from '@/i18n'
+import { useI18n, useTt } from '@/i18n'
 import EmptyState from '@/components/EmptyState'
 import { View, Text, Image } from '@tarojs/components'
 import {
@@ -132,15 +132,6 @@ interface ModelListProps {
 }
 
 let MODEL_LIST_MEASURE_SEQ = 0
-
-const TYPE_LABELS = (tt: TtFn): Record<string, string> => ({
-  talk: tt('ModelList.d1', '对话'),
-  image: tt('modelPlaza.tabImage', '图像'),
-  video: tt('aigc.list.catVideo', '视频'),
-  audio: tt('aigc.list.catAudio', '音频'),
-  videoa: tt('ai.chatMessageItem.digitalHuman', '数字人'),
-  other: tt('ModelList.d2', '全能'),
-})
 
 export default function ModelList({
   models = [],
@@ -335,7 +326,7 @@ export default function ModelList({
                   paddingRight: toUnit(MODEL_LIST_PRICE_BADGE_PADDING_X_PX),
                   paddingTop: toUnit(MODEL_LIST_PRICE_BADGE_PADDING_Y_PX),
                   paddingBottom: toUnit(MODEL_LIST_PRICE_BADGE_PADDING_Y_PX),
-                  borderRadius: badgeBox.borderRadius,
+                  borderRadius: badgeBox.borderRadius as CSSProperties['borderRadius'],
                   background: 'var(--color-success-lighter)',
                 }}
               >
@@ -432,7 +423,7 @@ export default function ModelList({
                       paddingRight: toUnit(MODEL_LIST_BADGE_PADDING_X_PX),
                       paddingTop: toUnit(MODEL_LIST_BADGE_PADDING_Y_PX),
                       paddingBottom: toUnit(MODEL_LIST_BADGE_PADDING_Y_PX),
-                      borderRadius: badgeBox.borderRadius,
+                      borderRadius: badgeBox.borderRadius as CSSProperties['borderRadius'],
                       background: 'var(--color-warning)',
                     }}
                   >
@@ -469,7 +460,7 @@ export default function ModelList({
                       paddingRight: toUnit(MODEL_LIST_PRICE_BADGE_PADDING_X_PX),
                       paddingTop: toUnit(MODEL_LIST_PRICE_BADGE_PADDING_Y_PX),
                       paddingBottom: toUnit(MODEL_LIST_PRICE_BADGE_PADDING_Y_PX),
-                      borderRadius: badgeBox.borderRadius,
+                      borderRadius: badgeBox.borderRadius as CSSProperties['borderRadius'],
                       background: 'var(--color-success-lighter)',
                     }}
                   >
@@ -491,7 +482,7 @@ export default function ModelList({
                       paddingRight: toUnit(MODEL_LIST_PRICE_BADGE_PADDING_X_PX),
                       paddingTop: toUnit(MODEL_LIST_PRICE_BADGE_PADDING_Y_PX),
                       paddingBottom: toUnit(MODEL_LIST_PRICE_BADGE_PADDING_Y_PX),
-                      borderRadius: badgeBox.borderRadius,
+                      borderRadius: badgeBox.borderRadius as CSSProperties['borderRadius'],
                       background: 'var(--color-warning-amber-light)',
                     }}
                   >
