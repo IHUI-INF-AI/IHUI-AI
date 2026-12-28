@@ -11,6 +11,7 @@ import {
 } from './hrss-unemployment-precheck.js'
 import {
   probeHrssServerSession,
+  resolveHrssAccountLabelFromCookies,
 } from './hrss-server-client.js'
 import {
   listOfficialSessionPayloads,
@@ -96,7 +97,11 @@ export async function checkHrssUnitSessionHealth(checkedAt = new Date().toISOStr
   for (const payload of unitPayloads.slice(0, 3)) {
     const probe = await probeHrssServerSession(payload).catch(() => null)
     if (probe?.ok) {
-      const label = String(payload.accountLabel ?? payload.accountKey ?? '')
+      // 必须按官方 userType 复核当前票据真实身份：旧号池文件可能被页面文字误存成“李春川”，
+      // 若其实拿的是个人票据，不能冒充单位/法人登录态。
+      const resolved = await resolveHrssAccountLabelFromCookies(payload).catch(() => null)
+      if (resolved?.includes('（个人）')) continue
+      const label = String(resolved || payload.accountLabel || payload.accountKey || '')
       return {
         ok: true,
         code: 'VALID',
