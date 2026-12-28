@@ -13,6 +13,15 @@ import {
   normalizeRemotePairCode,
 } from '@ihui/shared/constants/remote-pairing'
 import { Button, Tappable, openAppSettings } from '@ihui/ui-native'
+import {
+  FONT_WEIGHTS,
+  STROKE_WIDTH,
+  rnCssLight,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+} from '@ihui/design-tokens'
+import { tokens } from '../theme/active-tokens'
 import { appAlert } from '../components/BottomPops'
 import { WEB_BASE_URL } from '../lib/config'
 import { lockRemoteLandscape } from '../lib/remote-orientation'
@@ -166,35 +175,54 @@ export function RemoteAssistScanScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#000' },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28, gap: 14 },
-  overlay: { flex: 1, alignItems: 'center', justifyContent: 'space-between', paddingVertical: 16 },
+  root: { flex: 1, backgroundColor: tokens.gray.black },
+  center: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: rnSpacing['2xl'],
+    gap: rnSpacing['md-loose'],
+  },
+  overlay: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: rnSpacing.lg,
+  },
   topBar: {
     width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 18,
+    paddingHorizontal: rnSpacing.lg,
   },
-  topSpacer: { width: 40 },
-  cancelWhite: { color: '#fff', fontSize: 15, fontWeight: '600' },
-  titleWhite: { color: '#fff', fontSize: 17, fontWeight: '700', textAlign: 'center' },
-  hintWhite: {
-    color: '#fff',
-    fontSize: 13,
-    lineHeight: 20,
+  topSpacer: { width: rnSpacing['4xl'] },
+  cancelWhite: {
+    ...rnType.strong,
+    color: tokens.surfaceLight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
+  titleWhite: {
+    ...rnType.titleLg,
+    color: tokens.surfaceLight,
+    fontWeight: FONT_WEIGHTS.bold,
     textAlign: 'center',
-    paddingHorizontal: 26,
-    textShadowColor: 'rgba(0,0,0,0.75)',
-    textShadowOffset: { width: 0, height: 1 },
+  },
+  hintWhite: {
+    ...rnType.bodySm,
+    color: tokens.surfaceLight,
+    textAlign: 'center',
+    paddingHorizontal: rnSpacing['2xl'],
+    textShadowColor: rnCssLight.black75,
+    textShadowOffset: { width: rnSpacing.none, height: rnSpacing['2xs'] / 2 },
     textShadowRadius: 3,
   },
   frame: {
-    width: 240,
-    height: 240,
-    borderRadius: 18,
-    borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.92)',
+    width: rnSpacing['2xs'] * 120,
+    height: rnSpacing['2xs'] * 120,
+    borderRadius: rnRadiusFor.hero,
+    borderWidth: STROKE_WIDTH.emphasis,
+    borderColor: rnCssLight.white90,
   },
-  cta: { minWidth: 190 },
+  cta: { minWidth: rnSpacing['2xs'] * 95 },
 })
