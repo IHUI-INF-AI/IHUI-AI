@@ -48,8 +48,8 @@ export function FloatingBanner({
   return (
     <div
       className={cn(
-        'pointer-events-none fixed right-0 top-1.5 z-[9999] flex justify-center px-4',
-        anchor === 'workspace' && 'left-0',
+        'pointer-events-none fixed right-0 top-1.5 flex justify-center px-4',
+        anchor === 'workspace' ? 'left-0 z-sticky' : 'z-notification',
       )}
       style={anchor === 'workspace' ? undefined : FLOATING_BANNER_ANCHOR_STYLE}
     >

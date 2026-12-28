@@ -27,7 +27,7 @@ const sizeMap = {
   md: 'max-w-md',
   lg: 'max-w-lg',
   xl: 'max-w-2xl',
-  full: 'max-w-[90vw]',
+  full: 'max-w-[90%]',
 }
 
 /**
