@@ -57,7 +57,7 @@ describe('F-180 缓存键覆盖全部影响输出的参数', () => {
     )
     const callSite = src.slice(src.indexOf('cacheKey = computeCacheKey({') )
     const block = callSite.slice(0, callSite.indexOf('})') + 2)
-    expect(block).toContain('messages: upstreamMessages as CacheableMessage[]')
+    expect(block).toContain('messages: outboundMessages as CacheableMessage[]')
     expect(block).toContain('seed: upstreamSeed')
     expect(block).toContain('response_format: upstreamResponseFormat')
     expect(block).toContain('top_p,')
