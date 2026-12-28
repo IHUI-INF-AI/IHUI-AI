@@ -106,6 +106,7 @@ _REQUIRED_TERMS_SENTENCE_RE = re.compile(
 )
 _QUOTED_TERM_RE = re.compile(r"[「“\"]([^」”\"]{1,40})[」”\"]")
 _COLUMNS_SPEC_RE = re.compile(r"列名(?:用|为|是)?\s*[「“\"]([^」”\"]{1,80})[」”\"]")
+_ATTENDEES_SPEC_RE = re.compile(r"(?:参会人|参与人|与会人|参会人员|与会人员)\s*[:：]\s*([^。；\n]+)")
 _SLIDES_MIN_PAGES_RE = re.compile(r"至少\s*(\d+)\s*页")
 _SLIDES_SECTIONS_RE = re.compile(r"至少\s*\d+\s*页\s*[：:（(]\s*([^）)\n。]+)")
 _SECTIONS_SPEC_RE = re.compile(
@@ -181,6 +182,12 @@ def _delivery_required_terms_missing(content: str, user_message: str) -> list[st
         for raw in re.split(r"[、,，/]", columns_match.group(1)):
             term = raw.strip()
             if term and term not in search_text and term not in missing:
+                missing.append(term)
+    attendees_match = _ATTENDEES_SPEC_RE.search(prompt)
+    if attendees_match:
+        for raw in re.split(r"[、,，/]", attendees_match.group(1)):
+            term = raw.strip(" 　「」“”\"'")
+            if 2 <= len(term) <= 20 and term not in search_text and term not in missing:
                 missing.append(term)
     return missing
 
