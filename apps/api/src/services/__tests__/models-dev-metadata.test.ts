@@ -107,7 +107,7 @@ describe('buildModelsDevIndex', () => {
       cost_input: 1.25,
       cost_output: 10,
     })
-    expect('output_limit' in (wire as Record<string, unknown>)).toBe(false)
+    expect('output_limit' in (wire as unknown as Record<string, unknown>)).toBe(false)
     expect(modelsDevMetaToWire(null)).toBeNull()
   })
 })

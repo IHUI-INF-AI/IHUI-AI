@@ -743,7 +743,7 @@ export function defaultOpenCodeLegacyDirs(env: NodeJS.ProcessEnv = process.env):
 export function parseLocalSessionText(
   adapter: LocalSessionAdapter,
   textContent: string,
-  sourceKey = adapter,
+  sourceKey: string = adapter,
 ): ParsedLocalSession {
   switch (adapter) {
     case 'claude-code':

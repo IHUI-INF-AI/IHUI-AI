@@ -76,7 +76,7 @@ export interface HrssUnemploymentAutomationStatus {
  * 检查人社号池里单位/法人会话是否仍有效（只读探活）。
  * 停保审核进度属于单位办件，必须由单位/法人登录态查询；个人登录态不能代替。
  */
-export async function checkHrssUnitSessionHealth(checkedAt = new Date().toISOString()): Promise<{
+export async function checkHrssUnitSessionHealth(_checkedAt = new Date().toISOString()): Promise<{
   ok: boolean
   code: string
   message: string
@@ -157,7 +157,7 @@ export async function checkHrssPersonalSessionHealth(): Promise<{
  * 给出下一步唯一动作建议；需要提交时由前端弹出确认框，由用户确认后再走既有官方代办任务。
  */
 export async function runHrssUnemploymentAutomationStatus(): Promise<HrssUnemploymentAutomationStatus> {
-  const checkedAt = new Date().toISOString()
+  const _checkedAt = new Date().toISOString()
   const precheck = await precheckHrssUnemploymentBenefit().catch((err) => ({
     ok: false,
     eligible: null,
