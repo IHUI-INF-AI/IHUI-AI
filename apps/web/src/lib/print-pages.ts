@@ -5,7 +5,7 @@
 'use client'
 
 import { fetchRaw } from './api'
-import { loadPdfjs } from './pdfjs'
+import { loadPdfjs, pdfjsDocumentOptions } from './pdfjs'
 
 export type PrintPaper = 'A4' | 'A3' | 'Letter'
 export type PrintOrientation = 'portrait' | 'landscape'
@@ -379,7 +379,8 @@ async function pdfBytesOf(source: Blob | ArrayBuffer): Promise<Uint8Array> {
 /** 只读首页判断 PDF 方向，用于打开打印设置时自动选对纵向/横向。 */
 export async function detectPdfOrientation(source: Blob | ArrayBuffer): Promise<PrintOrientation> {
   const pdfjs = await loadPdfjs()
-  const doc = await pdfjs.getDocument({ data: await pdfBytesOf(source) }).promise
+  const doc = await pdfjs.getDocument(pdfjsDocumentOptions({ data: await pdfBytesOf(source) }))
+    .promise
   try {
     const page = await doc.getPage(1)
     const viewport = page.getViewport({ scale: 1 })
@@ -397,7 +398,8 @@ export async function renderPdfToPageImages(
   if (typeof document === 'undefined') throw new Error('当前环境无法生成打印页面')
   const maxPages = options?.maxPages ?? MAX_PRINT_PAGES
   const pdfjs = await loadPdfjs()
-  const doc = await pdfjs.getDocument({ data: await pdfBytesOf(source) }).promise
+  const doc = await pdfjs.getDocument(pdfjsDocumentOptions({ data: await pdfBytesOf(source) }))
+    .promise
   try {
     const total: number = doc.numPages
     if (total > maxPages) throw new Error(`文档超过 ${maxPages} 页，请先拆分文件再打印`)

@@ -9,9 +9,17 @@ import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { ChevronLeft, ChevronRight, ZoomIn, ZoomOut, Type, MessageSquare, Sparkles } from 'lucide-react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  ZoomIn,
+  ZoomOut,
+  Type,
+  MessageSquare,
+  Sparkles,
+} from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { loadPdfjs } from '@/lib/pdfjs'
+import { loadPdfjs, pdfjsDocumentOptions } from '@/lib/pdfjs'
 import { Tooltip } from '@/components/feedback'
 import { toast } from '@/components/common'
 import type { PreviewAnnotationPin } from '@/lib/document-annotations'
@@ -216,7 +224,7 @@ export function PDFViewer({
       .then((pdfjs) => {
         if (cancelled) return
         setPdfjsState(pdfjs)
-        return pdfjs.getDocument({ url }).promise
+        return pdfjs.getDocument(pdfjsDocumentOptions({ url })).promise
       })
       .then((doc: AnyPdfDoc) => {
         if (cancelled) return

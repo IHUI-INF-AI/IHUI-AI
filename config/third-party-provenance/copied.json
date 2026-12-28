@@ -215,6 +215,51 @@
       "modificationNote": "两处 Windows 兼容补丁(2026-11-24,提交 a0855704):① bin/visual-check.mjs 补 spawnSync 导入、windowsProfileHolderPids / releaseWindowsProfileHolders 两函数、finishClose 的 win32 分支(taskkill /T /F → releasePipes → waitExit(2000))与按路径二次清扫;② renderers/shared/owned-temp-directory.mjs 的 cleanup() 恢复 {retries, delayMs} 参数化。除这 2 份外,其余跟踪文件与制品逐字节相同。补丁动因:上游 3.3.0 相对 3.2.0 删掉了四处 Windows 适配,导致 browser-check 在 win32 上必红(viewer/temp-cleanup-incomplete);补丁后同机同 candidate 连跑两次四门全绿。",
       "attributionBoundary": ".ihui/skills/archify/ 目录内全部跟踪文件归属上游 tt-a1i/archify;其中 modules/code-analysis/{import,overlay,}/vendor 与 story/vendor 四目录是该技能自身再 vendored 的第三方件(CodeQL/OASIS SARIF schema、three.js、pele、parse5 等),其许可原文随目录入库,并由技能自带的 THIRD_PARTY_NOTICES.md 与本条目录下 explainer/vendor/pele 的既有条目(pele-1.3.0-vendored-esm-subset)分别承载。本仓只主张上述 2 份补丁文件的改动,不主张对其余内容的著作权。",
       "obligations": "① 升级到 3.4.0+ 时同笔更新本条 version / gitRevision / acquisition 里的 artifact.sha256,并重跑 archify doctor 与 finalize 四门;② 不得对本目录批量 inject 水印 —— 那会把上游作品声明成本仓所有(P8 归属反噬判红);本条 roots 同时是水印层与 D1 悬空导入判据的排除面;③ D1 排除的语义边界:排除的是「本仓自研代码的导入规范」,不是「上游代码的正确性」—— 上游内部自洽性由上游与 P8 负责。"
+    },
+    {
+      "id": "pdfjs-wasm-6.x",
+      "kind": "copied",
+      "name": "PDF.js WASM 解码器(wasm/openjpeg/jbig2/qcms/quickjs)",
+      "purpose": "apps/web 的 PDF 预览(JPXDecode/JBIG2 图像)与 JP2/J2K 小波像素预览共用 PDF.js 自带的 WASM 解码器,静态挂在 /pdfjs/wasm/ 下,由 pdfjs.ts 的 PDFJS_WASM_URL 与 jp2-preview.ts 指向;由 apps/web/scripts/sync-pdfjs-worker.mjs 构建前与 worker 同版本同步。",
+      "upstream": {
+        "project": "pdfjs",
+        "repository": "https://github.com/mozilla/pdf.js",
+        "acquisition": "由本仓 npm 依赖 pdfjs-dist(apps/web/package.json 记 ^6.2.108)的 wasm/ 目录复制而来(含内嵌 OpenJPEG/JBIG2/QCMS 等第三方解码器二进制与随附许可文件)",
+        "version": null,
+        "gitRevision": null,
+        "gitRevisionNote": "wasm 二进制与 worker 同次安装复制,当前锚点是 apps/web/package.json 的 ^6.2.108 范围;二进制内无可解析版本常量,不主张与某次安装产物逐字节相等。"
+      },
+      "license": {
+        "spdx": "Apache-2.0",
+        "texts": [
+          {
+            "form": "inRepo",
+            "inRepo": "config/third-party-provenance/licenses/Apache-2.0.txt",
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+            "byteLength": 11358,
+            "note": "PDF.js 主体 Apache-2.0 全文;wasm/ 目录随附 LICENSE_OPENJPEG、LICENSE_JBIG2、LICENSE_QCMS、LICENSE_PDFJS_* 原文件一并入库。"
+          }
+        ]
+      },
+      "roots": [
+        "apps/web/public/pdfjs/wasm/jbig2.wasm",
+        "apps/web/public/pdfjs/wasm/jbig2_nowasm_fallback.js",
+        "apps/web/public/pdfjs/wasm/openjpeg.wasm",
+        "apps/web/public/pdfjs/wasm/openjpeg_nowasm_fallback.js",
+        "apps/web/public/pdfjs/wasm/qcms_bg.wasm",
+        "apps/web/public/pdfjs/wasm/quickjs-eval.js",
+        "apps/web/public/pdfjs/wasm/quickjs-eval.wasm",
+        "apps/web/public/pdfjs/wasm/LICENSE_JBIG2",
+        "apps/web/public/pdfjs/wasm/LICENSE_OPENJPEG",
+        "apps/web/public/pdfjs/wasm/LICENSE_PDFJS_JBIG2",
+        "apps/web/public/pdfjs/wasm/LICENSE_PDFJS_OPENJPEG",
+        "apps/web/public/pdfjs/wasm/LICENSE_PDFJS_QCMS",
+        "apps/web/public/pdfjs/wasm/LICENSE_QCMS"
+      ],
+      "modification": "unmodified-copy",
+      "modificationNote": "均为 pdfjs-dist wasm/ 目录的原样副本,无本仓编辑痕迹;构建前由 sync-pdfjs-worker.mjs 从当前安装版本整体同步。",
+      "attributionBoundary": "本条目只覆盖 apps/web/public/pdfjs/wasm/ 目录内列出的 13 个跟踪文件;同目录上级的 pdf.worker.min.mjs 由 pdfjs-worker-6.x 条目承载。",
+      "obligations": "随 wasm 目录同步的 LICENSE_OPENJPEG、LICENSE_JBIG2、LICENSE_QCMS 等上游许可文件必须与二进制一同保留并随站点分发;升级 pdfjs-dist 时由 sync-pdfjs-worker.mjs 同笔刷新并复核文件清单。"
     }
   ]
 }

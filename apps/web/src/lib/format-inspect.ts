@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * 高级格式只读解析(2026-12-27 第十批，2026-12-28 第五档补 EXR 像素解码)。
@@ -178,7 +179,7 @@ async function parseExr(bytes: Uint8Array): Promise<InspectResult> {
   }
 }
 
-function parseJp2(bytes: Uint8Array): InspectResult {
+async function parseJp2(bytes: Uint8Array): Promise<InspectResult> {
   const fields: InspectField[] = [{ label: '文件大小', value: fmtBytes(bytes.length) }]
   let width = 0
   let height = 0
@@ -238,12 +239,36 @@ function parseJp2(bytes: Uint8Array): InspectResult {
   } else {
     throw new Error('不是有效的 JPEG 2000 文件(缺少 JP2 签名盒或 FF4F 码流标记)')
   }
+  let image: InspectImage | undefined
+  let pixelSummary = '缺少图像尺寸，保留元数据信息卡'
+  if (width > 0 && height > 0) {
+    pixelSummary = '仅元数据（当前环境不支持浏览器画布解码）'
+    try {
+      const { decodeJp2Preview } = await import('./jp2-preview')
+      const decoded = await decodeJp2Preview(bytes, { width, height, components, bitDepth })
+      if (decoded) {
+        image = {
+          width: decoded.width,
+          height: decoded.height,
+          pixels: decoded.pixels,
+          note: decoded.note,
+        }
+        pixelSummary = `已解码（OpenJPEG WASM 小波解码，${bitDepth} 位分量转 8 位显示）`
+      }
+    } catch (err) {
+      pixelSummary = err instanceof Error ? `解码失败：${err.message}` : '解码失败'
+    }
+  }
+  fields.push({ label: '像素预览', value: pixelSummary })
   return {
     kind: 'jp2',
     title: 'JPEG 2000 图像',
-    subtitle: '已解析文件头/尺寸/分量元数据；小波像素解码由浏览器图像引擎决定',
+    subtitle: image
+      ? '已解析文件头/尺寸/分量，并完成 JPEG 2000 小波像素解码显示'
+      : '已解析文件头/尺寸/分量元数据；当前未生成像素预览时保留结构信息卡',
     fields,
     sections: [],
+    ...(image ? { image } : {}),
   }
 }
 function u64be(b: Uint8Array, o: number): number {
@@ -1315,3 +1340,4 @@ export async function inspectAdvancedFormat(
       throw new Error(`未注册的高级格式:${ext}`)
   }
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

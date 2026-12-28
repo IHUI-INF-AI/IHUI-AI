@@ -5,6 +5,14 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- PDF.js API 类型定义不完整,用 any 简化集成 */
 export type AnyPdfLib = any
 
+/** PDF.js 的 WASM 解码器静态目录(OpenJPEG/JBIG2/QCMS),由 sync-pdfjs-worker 与 worker 同版本同步。 */
+export const PDFJS_WASM_URL = '/pdfjs/wasm/'
+
+/** 所有 getDocument 调用统一带上 WASM 目录,PDF 内 JPX/JBIG2 图像与 JP2 预览共用同一处配置。 */
+export function pdfjsDocumentOptions(extra: Record<string, unknown> = {}): Record<string, unknown> {
+  return { wasmUrl: PDFJS_WASM_URL, ...extra }
+}
+
 let pdfjsPromise: Promise<AnyPdfLib> | null = null
 
 /** PDF.js 唯一加载入口：预览与打印共用同一份 worker 配置，避免版本错位。 */
