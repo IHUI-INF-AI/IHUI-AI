@@ -1,9 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// button-exempt-file: 本文件属「远程控制台沉浸黑底视觉域」的手势浮层（横屏远控右侧常驻工具栏 +
-//   控制中心面板）。按钮全部浮在实时画面上，使用半透明深色玻璃底、白色高亮选中态、继承字重与
-//   浮层绝对定位；迁入常规 Button 会丢失沉浸域外观与触摸反馈，故按该视觉域统一豁免。
-//   复核期限 @2027-06-30。
+// 沉浸黑底视觉域按钮统一经 @ihui/ui-react 的 Button variant="immersive"，不再保留手写原生按钮。
 
 'use client'
 
@@ -177,14 +174,16 @@ export function RemoteFloatingPanel(props: RemoteFloatingPanelProps) {
             {TAB_ITEMS.map(({ id, labelKey, icon }) => {
               const active = tab === id
               return (
-                <button
+                <Button
                   key={id}
+                  variant="immersive"
+                  size="lg"
                   type="button"
                   aria-pressed={active}
                   data-remote-tab={id}
                   onClick={() => setTab(id)}
                   className={
-                    'flex h-10 items-center justify-center gap-1 rounded-md text-size-caption font-medium transition-[background-color,color] duration-150 ' +
+                    'flex items-center justify-center gap-1 rounded-md border-0 px-0 text-size-caption font-medium transition-[background-color,color] duration-150 ' +
                     (active
                       ? 'bg-white text-black shadow-elevation-sm'
                       : 'text-white/65 hover:bg-white/[0.06] hover:text-white')
@@ -192,7 +191,7 @@ export function RemoteFloatingPanel(props: RemoteFloatingPanelProps) {
                 >
                   <span className="[&>svg]:h-3.5 [&>svg]:w-3.5">{icon}</span>
                   <span>{t(labelKey)}</span>
-                </button>
+                </Button>
               )
             })}
           </div>

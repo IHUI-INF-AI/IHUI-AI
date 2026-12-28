@@ -1,14 +1,7 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-// button-exempt-file: 本文件属「远程控制台沉浸黑底视觉域」的组成部分——按钮统一为
-//   font-[weight:inherit] 继承字重、border-line-inverse dark:border-line-container-strong 半透明白描边、hover:bg-white/10 半透明悬停、
-//   max-md: 响应式变体(hidden↔inline-flex 切换,Button 基座 inline-flex 会盖掉 hidden)、
-//   画布浮层绝对定位;且多为 `'…' + (cond ? 'a' : 'b')` 的运行时拼接,静态判据读不到完整外观。
-//   迁入 @ihui/ui-react 的 Button 会同时丢字重继承、响应式切换与浮层定位。
-//   与 apps/web/app/(main)/remote/page.tsx、apps/web/src/components/remote/RemoteConsole.tsx
-//   同一视觉域、同一出路:该域若要统一,须先定义「沉浸域按钮档」=半透明白描边 + 字重继承 + 浮层定位三件套。
-//   复核期限 @2027-06-30。
+// 沉浸黑底视觉域按钮统一经 @ihui/ui-react 的 Button variant="immersive"，不再保留手写原生按钮。
 
 'use client'
 
@@ -49,7 +42,7 @@ export interface RemoteSessionPanelProps {
 
 /**
  * 会话面板：画质档位 / 文件传输 / 更多设置，挂在顶栏下方。
- * 视觉属远程控制台沉浸黑底域：半透明白描边 + 字重继承，不迁 @ihui/ui-react 常规按钮档。
+ * 视觉属远程控制台沉浸黑底域：统一走 @ihui/ui-react Button variant="immersive"（半透明白描边 + 字重继承）。
  */
 export function RemoteSessionPanel({
   menu,
@@ -78,21 +71,21 @@ export function RemoteSessionPanel({
     <div className="absolute right-3 top-full z-30 mt-2 w-[min(92vw,440px)] rounded-xl border border-line-inverse dark:border-line-container bg-black p-3 text-white shadow-elevation-lg">
       {menu === 'quality' && (
         <div className="flex flex-col gap-2">
-          <span className="text-label text-white/70">
-            {t('qualityTitle')}
-          </span>
+          <span className="text-label text-white/70">{t('qualityTitle')}</span>
           <div className="grid grid-cols-2 gap-2">
             {(Object.keys(QUALITY_PRESETS) as Exclude<QualityKey, 'custom'>[]).map((key) => {
               const preset = QUALITY_PRESETS[key]
               const active = quality === key
               return (
-                <button
+                <Button
                   key={key}
+                  variant="immersive"
+                  size="auto"
                   type="button"
                   onClick={() => onApplyQuality(key)}
                   aria-pressed={active}
                   className={
-                    'flex flex-col items-start gap-0.5 rounded-md border border-line-container px-2.5 py-2 text-left text-body hover:bg-white/10 ' +
+                    'flex flex-col items-start justify-start gap-0.5 rounded-md border border-line-container px-2.5 py-2 text-left text-body hover:bg-white/10 ' +
                     (active
                       ? 'border-line-inverse dark:border-line-container bg-white/20'
                       : 'border-line-inverse dark:border-line-container')
@@ -103,12 +96,16 @@ export function RemoteSessionPanel({
                     {t('fpsBitrate', { fps: preset.fps, bitrate: preset.bitrateMbps })}
                   </span>
                   <span className="text-label text-white/50">{t(preset.hintKey)}</span>
-                </button>
+                </Button>
               )
             })}
           </div>
           <span className="text-label text-white/55">
-            {t('currentQuality', { quality: QUALITY_PRESETS[quality as Exclude<QualityKey, 'custom'>] ? t(QUALITY_PRESETS[quality as Exclude<QualityKey, 'custom'>].labelKey) : t('qualityCustom') })}
+            {t('currentQuality', {
+              quality: QUALITY_PRESETS[quality as Exclude<QualityKey, 'custom'>]
+                ? t(QUALITY_PRESETS[quality as Exclude<QualityKey, 'custom'>].labelKey)
+                : t('qualityCustom'),
+            })}
             {latency !== null ? ` · ${t('latencyValue', { latency })}` : ''}
           </span>
         </div>
@@ -117,17 +114,16 @@ export function RemoteSessionPanel({
       {menu === 'files' && (
         <div className="flex flex-col gap-2">
           <span className="text-label text-white/70">{t('phonePcFiles')}</span>
-          <button
+          <Button
+            variant="bare"
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-white px-3 text-body font-medium text-black hover:bg-white/90"
+            className="inline-flex items-center justify-center gap-2 rounded-md bg-white px-3 text-body font-medium text-black hover:bg-white/90"
           >
             <FolderUp className="h-4 w-4" />
             {t('chooseFileToPc')}
-          </button>
-          <span className="text-label text-white/50">
-            {t('uploadHint')}
-          </span>
+          </Button>
+          <span className="text-label text-white/50">{t('uploadHint')}</span>
           <div className="flex flex-col gap-1.5">
             <span className="text-label text-white/70">{t('retrieveFromPc')}</span>
             <div className="flex gap-2">
@@ -168,13 +164,14 @@ export function RemoteSessionPanel({
       {menu === 'more' && (
         <div className="flex flex-col gap-2">
           <span className="text-label text-white/70">{t('sessionSettings')}</span>
-          <button
+          <Button
+            variant="immersive"
             type="button"
             onClick={onTogglePrivacy}
             disabled={!can('privacy')}
             aria-pressed={privacyOn}
             className={
-              'inline-flex h-9 items-center justify-between gap-2 rounded-md border border-line-container px-2.5 text-body hover:bg-white/10 disabled:opacity-40 ' +
+              'inline-flex items-center justify-between gap-2 rounded-md border border-line-container px-2.5 text-body hover:bg-white/10 disabled:opacity-40 ' +
               (privacyOn
                 ? 'border-line-inverse dark:border-line-container bg-white/20'
                 : 'border-line-inverse dark:border-line-container')
@@ -187,21 +184,25 @@ export function RemoteSessionPanel({
             <span className="text-label text-white/60">
               {!can('privacy') ? t('phoneUnsupported') : privacyOn ? t('enabled') : t('disabled')}
             </span>
-          </button>
+          </Button>
           <div className="flex flex-col gap-1.5">
-            <span className="text-label text-white/70">{t('monitorsTitle', { count: monitors.length || 1 })}</span>
+            <span className="text-label text-white/70">
+              {t('monitorsTitle', { count: monitors.length || 1 })}
+            </span>
             <div className="flex flex-wrap gap-1.5">
               {!can('monitors') ? (
                 <span className="text-label text-white/50">{t('monitorSwitchUnsupported')}</span>
               ) : monitors.length > 0 ? (
                 monitors.map((m) => (
-                  <button
+                  <Button
                     key={m.index}
+                    variant="immersive"
+                    size="sm"
                     type="button"
                     onClick={() => onApplyMonitor(m.index)}
                     aria-pressed={monitor === m.index}
                     className={
-                      'inline-flex h-8 items-center gap-1.5 rounded-md border border-line-container px-2 text-label hover:bg-white/10 ' +
+                      'inline-flex items-center gap-1.5 rounded-md border border-line-container px-2 text-label hover:bg-white/10 [&_svg]:size-3.5 ' +
                       (monitor === m.index
                         ? 'border-line-inverse dark:border-line-container bg-white/20'
                         : 'border-line-inverse dark:border-line-container')
@@ -209,24 +210,23 @@ export function RemoteSessionPanel({
                   >
                     <MonitorSmartphone className="h-3.5 w-3.5" />
                     {t('monitorNumber', { index: m.index + 1, width: m.width, height: m.height })}
-                  </button>
+                  </Button>
                 ))
               ) : (
-                <span className="text-label text-white/50">
-                  {t('monitorListUnavailable')}
-                </span>
+                <span className="text-label text-white/50">{t('monitorListUnavailable')}</span>
               )}
             </div>
           </div>
-          <button
+          <Button
+            variant="immersive"
             type="button"
             onClick={onPushClipboard}
             disabled={!can('clipboard')}
-            className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-line-inverse dark:border-line-container text-body hover:bg-white/10 disabled:opacity-40"
+            className="inline-flex items-center justify-center gap-2 rounded-md border border-line-inverse px-0 text-body hover:bg-white/10 disabled:opacity-40 dark:border-line-container"
           >
             <Clipboard className="h-4 w-4" />
             {can('clipboard') ? t('pushClipboardShort') : t('clipboardUnsupported')}
-          </button>
+          </Button>
         </div>
       )}
     </div>

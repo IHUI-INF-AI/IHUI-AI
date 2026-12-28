@@ -19,6 +19,7 @@ import { FontPreview } from './font-preview'
 import { SqlitePreview } from './sqlite-preview'
 import { DatasetPreview } from './dataset-preview'
 import { FormatInspectPreview } from './format-inspect-preview'
+import { ChmPreview } from './chm-preview'
 import { PreviewErrorCard, fileNameOf } from '@/components/file-preview/preview-error-card'
 import {
   OFFICE_CONVERT_EXTS,
@@ -216,6 +217,9 @@ export function UniversalFilePreview({
     case 'dataset':
       return <DatasetPreview src={src} name={displayName} ext={resolvedExt} className={className} />
     case 'inspect':
+      if (resolvedExt === 'chm') {
+        return <ChmPreview src={src} name={displayName} className={className} />
+      }
       return (
         <FormatInspectPreview
           src={src}

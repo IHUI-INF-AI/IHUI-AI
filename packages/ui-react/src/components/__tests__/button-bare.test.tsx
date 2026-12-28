@@ -68,5 +68,30 @@ describe('Button bare 档:基座默认必须可被调用方压掉', () => {
     expect(inherited).not.toMatch(/(^|\s)text-xs(\s|$)/)
     expect(inherited).toMatch(/text-\[length:inherit\]/)
   })
+
+  it('2026-12-28:沉浸域档 = 半透明白描边 + 字重继承 + 允许换行，auto 档不带高度/内边距且可被调用方压掉', () => {
+    const immersive = cn(buttonVariants({ variant: 'immersive', size: 'auto' }))
+    expect(immersive).toMatch(/\bborder-line-inverse\b/)
+    expect(immersive).toMatch(/\bbg-transparent\b/)
+    expect(immersive).toMatch(/\btext-white\b/)
+    expect(immersive).toContain('font-[weight:inherit]')
+    expect(immersive).toMatch(/\bwhitespace-normal\b/)
+    expect(immersive).not.toMatch(/(^|\s)h-9(\s|$)/)
+    expect(immersive).not.toMatch(/(^|\s)px-4(\s|$)/)
+    expect(immersive).not.toMatch(/(^|\s)font-medium(\s|$)/)
+
+    // 选中态/白色主按钮可在调用方压掉沉浸基座(className 后写胜出)，且圆角仍只来自基座一份
+    const overridden = cn(
+      buttonVariants({ variant: 'immersive', size: 'auto' }),
+      'border-0 bg-white px-2 text-black hover:bg-white/90',
+    )
+    expect(overridden).not.toMatch(/\bbg-transparent\b/)
+    expect(overridden).not.toMatch(/\btext-white\b/)
+    expect(overridden).not.toMatch(/hover:bg-white\/10\b/)
+    expect(overridden).toMatch(/\bbg-white\b/)
+    expect(overridden).toMatch(/\btext-black\b/)
+    expect(overridden).toMatch(/\bpx-2\b/)
+    expect(overridden).toMatch(/\bborder-0\b/)
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
