@@ -664,6 +664,21 @@ async def probe_account(account_id: int, *, force: bool = False) -> ProbeResult:
                                False, kind, msg, STATUS_REAUTH_REQUIRED if kind == _KIND_EXPIRED else STATUS_DEGRADED,
                                duration)
 
+        # 3.5) 过期判定前最后一次自救（2026-12-29）：有些平台只是某次跳了一下登录页或
+        #      刚轮换会话，带 cookie 访问一次后台可能把会话续上。这里复用 cookie_daemon
+        #      的刷新访问（会带回新 cookie），成功就按有效处理，避免一次抖动就判死掉号。
+        if not ok and _classify(message) == _KIND_EXPIRED and getattr(adapter, "needs_browser", False):
+            rescued, rescue_msg, rescue_ms = await _refresh_session(
+                account_id, row["platform"], adapter, timeout=timeout + 30
+            )
+            duration += rescue_ms
+            if rescued:
+                logger.info(
+                    "[session-keeper] account=%s 体检判过期后刷新自救成功: %s",
+                    account_id, rescue_msg,
+                )
+                ok, message = True, f"刷新后恢复有效({rescue_msg})"
+
         if ok:
             # 3.1) OAuth 适配器可能在 verify 内刷新 access_token;把新凭证回写,
             #      否则下一轮仍用旧 token,刷新等于白做。

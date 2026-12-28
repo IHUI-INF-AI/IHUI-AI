@@ -1327,5 +1327,20 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     )
     expect(frame).toContain('sticky top-0 z-sticky backdrop-blur')
   })
+
+  it('68 页面级吸顶工具条统一使用 z-sticky 语义层级', () => {
+    const checks = [
+      ['apps/web/app/(main)/admin/edu/answer/online/page.tsx', 'sticky top-2 z-sticky'],
+      ['apps/web/app/(main)/admin/monitor/panels/model-pnl-view.tsx', 'sticky top-0 z-sticky'],
+      ['apps/web/app/(main)/admin/monitor/wallboard/wallboard-layout.tsx', 'sticky top-0 z-sticky'],
+      ['apps/web/app/(main)/exam/[id]/ExamAnswering.tsx', 'sticky top-0 z-sticky'],
+      ['apps/web/app/(main)/news/ai-news/components/ModelCompareBar.tsx', 'sticky bottom-0 z-sticky'],
+      ['apps/web/app/(main)/news/[id]/NewsReaderBar.tsx', 'sticky top-0 z-sticky'],
+      ['apps/web/app/(main)/notifications/page.tsx', 'sticky bottom-3 z-sticky'],
+    ]
+    for (const [rel, text] of checks) {
+      expect(readFileSync(join(REPO_ROOT, rel), 'utf8')).toContain(text)
+    }
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
