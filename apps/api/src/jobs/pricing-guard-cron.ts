@@ -32,6 +32,7 @@ import { stopScheduledTaskWithLog } from './scheduled-task-control'
 
 let task: ScheduledTask | null = null
 let holdSweepTask: ScheduledTask | null = null
+let costRevalidateTask: ScheduledTask | null = null
 
 export function startPricingGuardScheduler(): void {
   if (task) return
@@ -162,12 +163,34 @@ export function startPricingGuardScheduler(): void {
     },
     { timezone: 'Asia/Shanghai' },
   )
+  // 有实时公开价格接口凭证的模型每小时重拉一次，及时感知上游改价；人工合同/账单凭证绝不覆盖。
+  costRevalidateTask = cron.schedule(
+    '15 * * * *',
+    async () => {
+      try {
+        const costSync = await syncProviderCosts({ revalidateFresh: true })
+        logger.info('[pricing-guard] 实时价格接口周期重验', {
+          verified: costSync.verified,
+          alreadyVerified: costSync.alreadyVerified,
+          skipped: costSync.skipped,
+          errors: costSync.errors.slice(0, 5),
+        })
+      } catch (e) {
+        logger.warn('[pricing-guard] 实时价格接口周期重验异常', { err: errorMessage(e) })
+      }
+    },
+    { timezone: 'Asia/Shanghai' },
+  )
   logger.info('[pricing-guard] cron started ("0 9 * * *" Asia/Shanghai)')
+  logger.info('[pricing-guard] live-price revalidate cron started ("15 * * * *" Asia/Shanghai)')
   logger.info('[point-holds] sweep cron started ("*/10 * * * *" Asia/Shanghai)')
 }
 
 export function stopPricingGuardScheduler(): void {
   task = stopScheduledTaskWithLog(task, () => logger.info('[pricing-guard] cron scheduler stopped'))
+  costRevalidateTask = stopScheduledTaskWithLog(costRevalidateTask, () =>
+    logger.info('[pricing-guard] live-price revalidate cron stopped'),
+  )
   holdSweepTask = stopScheduledTaskWithLog(holdSweepTask, () =>
     logger.info('[point-holds] sweep cron stopped'),
   )
