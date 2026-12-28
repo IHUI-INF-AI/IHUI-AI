@@ -408,7 +408,7 @@ export default function RemotePage() {
       bytesRef.current = 0
       // 断流/冻屏自愈（2026-12-10 李总实报「连上后画面不刷新、帧率 0」）：状态还挂着
       // 「传输中」但连续收不到新帧 —— 先让被控端重发 start 重建推流，8 秒仍无帧就整条
-      // 重连（票据模式可自动，连接码模式只能提示重新输码）。
+      // 重连（票据与连接码两种模式都自动按当前模式重连）。
       if (phaseRef.current === 'streaming') {
         const now = Date.now()
         const silent = now - lastFrameAtRef.current
@@ -416,13 +416,11 @@ export default function RemotePage() {
         // 静屏时没有新帧但 pong 正常，属于健康连接，不能误报停住或触发重连。
         if (linkRef.current === 'relay' && silent > 4000 && pongSilent > 4000) sendStartRef.current(true)
         if (silent > 8000 && pongSilent > 8000) {
-          if (connectModeRef.current === 'pair') {
-            setMessage(tr('frozenPair'))
-          } else if (!reconnectTimerRef.current) {
+          if (!reconnectTimerRef.current) {
             setMessage(tr('frozenReconnect'))
             reconnectTimerRef.current = window.setTimeout(() => {
               reconnectTimerRef.current = 0
-              void connectRef.current()
+              void connectRef.current(targetDeviceIdRef.current || undefined)
             }, 120)
           }
         }
@@ -475,7 +473,7 @@ export default function RemotePage() {
   React.useEffect(() => {
     const wake = () => {
       if (document.visibilityState === 'hidden') return
-      if (manualCloseRef.current || connectModeRef.current !== 'ticket') return
+      if (manualCloseRef.current) return
       if (phaseRef.current === 'idle' || phaseRef.current === 'connecting') return
       const cur = wsRef.current
       const wsDead =
@@ -509,6 +507,10 @@ export default function RemotePage() {
   const teardown = React.useCallback(() => {
     // 主动拆连接：置位后 onclose 不再触发自动重连（connect/openViewer 内部会重置回 false）
     manualCloseRef.current = true
+    if (reconnectTimerRef.current) {
+      window.clearTimeout(reconnectTimerRef.current)
+      reconnectTimerRef.current = 0
+    }
     if (pingTimerRef.current) {
       window.clearInterval(pingTimerRef.current)
       pingTimerRef.current = 0

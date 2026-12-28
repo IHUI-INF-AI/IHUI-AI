@@ -56,6 +56,7 @@ _MEDIA_LOADED = False
 # 与采集线程一起永久卡死（表现为设备在线但永远「等待被控端/等待画面」）。所有重库
 # 首次导入统一串行，p2p 的首次导入改到工作线程，主循环绝不再同步撞导入锁。
 _HEAVY_IMPORT_LOCK = threading.Lock()
+_MEDIA_PREHEAT_STARTED = False
 
 
 def load_media_modules() -> bool:
@@ -70,6 +71,12 @@ def load_media_modules() -> bool:
         import dxcam as _dxcam
         import numpy as _np
 
+        # 2026-12-29：cv2 原来在采集线程首帧时才 import，满负载下导入可卡 20 秒+
+        # 并拖住首次出帧；这里一并预热（失败不影响，采集线程仍会按需再试）。
+        try:
+            import cv2 as _cv2  # noqa: F401
+        except Exception:  # noqa: BLE001
+            pass
         av, dxcam, np = _av, _dxcam, _np
         _MEDIA_LOADED = True
     return True
@@ -577,12 +584,22 @@ def list_monitors() -> list[dict]:
 
 _LOOP_HEARTBEAT = {"armed": False, "last": 0.0}
 _LOOP_WATCHDOG_STARTED = False
+_HEARTBEAT_FILE = os.path.join(os.path.expanduser("~"), ".ihui", "remote-host.heartbeat")
+
+
+def touch_loop_heartbeat() -> None:
+    """主事件循环每秒写一次心跳文件（daemon 独立看护：文件停更就硬杀重启）。"""
+    try:
+        os.makedirs(os.path.dirname(_HEARTBEAT_FILE), exist_ok=True)
+        with open(_HEARTBEAT_FILE, "w", encoding="utf-8") as fh:
+            fh.write(str(time.time()))
+    except OSError:
+        pass
 
 
 def start_loop_watchdog() -> None:
     """2026-12-29 实修：进程内第二道保险。主事件循环被任何同步阻塞卡住超过 15 秒时，
-    独立守护线程把全部线程堆栈写进 stderr 日志后退出进程，交给 daemon 3 秒内重启，
-    绝不出现「设备在线但永远等待被控端」的僵尸进程。"""
+    立即退出等待 daemon 拉起；同时用单调时钟避免系统时间跳变误判。"""
     global _LOOP_WATCHDOG_STARTED
     if _LOOP_WATCHDOG_STARTED:
         return
@@ -593,17 +610,17 @@ def start_loop_watchdog() -> None:
             time.sleep(1.0)
             if not _LOOP_HEARTBEAT["armed"]:
                 continue
-            if time.time() - float(_LOOP_HEARTBEAT["last"]) <= 15.0:
+            if time.monotonic() - float(_LOOP_HEARTBEAT["last"]) <= 15.0:
                 continue
             try:
-                print("[host] 主循环超过 15 秒无心跳，判定事件循环卡死：转储堆栈并退出等待守护重启", flush=True)
+                print("[host] 主循环超过 15 秒无心跳，判定事件循环卡死：立即退出等待守护重启", flush=True)
+                sys.stdout.flush()
             except Exception:  # noqa: BLE001
                 pass
-            try:
-                faulthandler.dump_traceback(file=sys.stderr, all_threads=True)
-            except Exception:  # noqa: BLE001
-                pass
-            os._exit(3)
+            # 2026-12-29 根因修复：卡死路径绝不调 faulthandler.dump_traceback，也不做
+            # traceback.format_stack 遍历（实测两者都会和卡在 C 扩展里的采集线程互锁，
+            # 把 GIL 攥住十几秒到上百秒，os._exit 都被拖住）。直接退出，越干净越可靠。
+            os._exit(75)
 
     threading.Thread(target=_watch, name="ihui-loop-watchdog", daemon=True).start()
 
@@ -723,6 +740,23 @@ def _record_pair_code(code: str) -> None:
         os.replace(tmp, path)
     except Exception:  # noqa: BLE001
         pass
+
+
+def _load_last_pair_code(max_age_sec: int = 86400) -> str | None:
+    """重启后沿用上一枚协助码，控制端旧页面断线重连无需重新输码。
+
+    2026-12-29 实修：长时间观看时刷新登记不会再写文件，mtime 会超过 24 小时；
+    若重启按 mtime 丢弃旧码，正在重连的控制端会报 4003。这里只要文件里是
+    合法协助码就一直沿用，真正轮换由空闲时的 pair_code_loop 负责。"""
+    try:
+        path = os.path.join(os.path.expanduser("~"), ".ihui", "remote-host-pair-code.txt")
+        if not os.path.isfile(path):
+            return None
+        with open(path, encoding="utf-8") as fh:
+            code = (fh.readline() or "").strip().upper()
+        return code if re.fullmatch(r"[A-Z0-9]{6,10}", code) else None
+    except Exception:  # noqa: BLE001
+        return None
 
 
 # ────────────────────────── 远程开机（WOL） ──────────────────────────
@@ -1126,8 +1160,172 @@ def draw_cursor(frame: np.ndarray, scale: float = 1.0, inplace: bool = False) ->
         return frame
 
 
+_CAPTURE_CAM_LOCK = threading.Lock()
+_CAPTURE_CAMS: dict[int, object] = {}
+
+
+def _get_dxcam_camera(monitor: int):
+    """进程内只创建一次 DXCam 相机并复用；禁止并发/反复 create 抢 DXGI 复制会话。
+
+    2026-12-29 生产实修：旧逻辑每次 start/抓屏异常都新建管线并再调 dxcam.create，
+    多线程同时卡进 IDXGIOutput5.DuplicateOutput1（原生 COM 调用持 GIL），事件循环
+    连同看门狗一起冻死；且旧线程永不退出。现在全进程按显示器缓存唯一相机。
+    """
+    with _CAPTURE_CAM_LOCK:
+        cam = _CAPTURE_CAMS.get(monitor)
+        if cam is not None and not getattr(cam, "is_released", False):
+            return cam
+        try:
+            cam = dxcam.create(output_color="RGB", output_idx=monitor)
+        except Exception:  # noqa: BLE001 - 显示器序号越界时退回主屏
+            cam = dxcam.create(output_color="RGB")
+        if cam is not None:
+            _CAPTURE_CAMS[monitor] = cam
+        return cam
+
+
+class _BITMAPINFOHEADER(ctypes.Structure):
+    _fields_ = [
+        ("biSize", wintypes.DWORD),
+        ("biWidth", wintypes.LONG),
+        ("biHeight", wintypes.LONG),
+        ("biPlanes", wintypes.WORD),
+        ("biBitCount", wintypes.WORD),
+        ("biCompression", wintypes.DWORD),
+        ("biSizeImage", wintypes.DWORD),
+        ("biXPelsPerMeter", wintypes.LONG),
+        ("biYPelsPerMeter", wintypes.LONG),
+        ("biClrUsed", wintypes.DWORD),
+        ("biClrImportant", wintypes.DWORD),
+    ]
+
+
+class _BITMAPINFO(ctypes.Structure):
+    _fields_ = [("bmiHeader", _BITMAPINFOHEADER), ("bmiColors", wintypes.DWORD * 3)]
+
+
+class GdiCapturer:
+    """纯 Win32 GDI BitBlt 抓屏兜底：不依赖 DXGI 复制会话与第三方库，必能拿到画面。"""
+
+    def __init__(self, monitor: int = 0):
+        self._user32 = ctypes.windll.user32
+        self._gdi32 = ctypes.windll.gdi32
+        mons = list_monitors()
+        if mons:
+            chosen = mons[monitor] if monitor < len(mons) else mons[0]
+            self.left = int(chosen.get("left") or 0)
+            self.top = int(chosen.get("top") or 0)
+            self.width = int(chosen.get("width") or 0)
+            self.height = int(chosen.get("height") or 0)
+        else:
+            self.left = 0
+            self.top = 0
+            self.width = int(self._user32.GetSystemMetrics(0))
+            self.height = int(self._user32.GetSystemMetrics(1))
+        if self.width <= 0 or self.height <= 0:
+            raise RuntimeError("GDI 抓屏尺寸无效")
+        self._user32.GetDC.restype = wintypes.HDC
+        self._user32.GetDC.argtypes = [wintypes.HWND]
+        self._user32.ReleaseDC.restype = ctypes.c_int
+        self._user32.ReleaseDC.argtypes = [wintypes.HWND, wintypes.HDC]
+        self._gdi32.CreateCompatibleDC.restype = wintypes.HDC
+        self._gdi32.CreateCompatibleDC.argtypes = [wintypes.HDC]
+        self._gdi32.CreateDIBSection.restype = wintypes.HANDLE
+        self._gdi32.CreateDIBSection.argtypes = [
+            wintypes.HDC,
+            ctypes.c_void_p,
+            wintypes.UINT,
+            ctypes.POINTER(ctypes.c_void_p),
+            wintypes.HANDLE,
+            wintypes.DWORD,
+        ]
+        self._gdi32.SelectObject.restype = wintypes.HGDIOBJ
+        self._gdi32.SelectObject.argtypes = [wintypes.HDC, wintypes.HGDIOBJ]
+        self._gdi32.BitBlt.restype = wintypes.BOOL
+        self._gdi32.BitBlt.argtypes = [
+            wintypes.HDC,
+            ctypes.c_int,
+            ctypes.c_int,
+            ctypes.c_int,
+            ctypes.c_int,
+            wintypes.HDC,
+            ctypes.c_int,
+            ctypes.c_int,
+            wintypes.DWORD,
+        ]
+        self._gdi32.DeleteObject.argtypes = [wintypes.HGDIOBJ]
+        self._gdi32.DeleteDC.argtypes = [wintypes.HDC]
+        self._screen_dc = self._user32.GetDC(None)
+        self._mem_dc = self._gdi32.CreateCompatibleDC(self._screen_dc)
+        self._bmi = _BITMAPINFO()
+        self._bmi.bmiHeader.biSize = ctypes.sizeof(_BITMAPINFOHEADER)
+        self._bmi.bmiHeader.biWidth = self.width
+        self._bmi.bmiHeader.biHeight = -self.height
+        self._bmi.bmiHeader.biPlanes = 1
+        self._bmi.bmiHeader.biBitCount = 32
+        self._bmi.bmiHeader.biCompression = 0
+        bits = ctypes.c_void_p()
+        self._bitmap = self._gdi32.CreateDIBSection(
+            self._screen_dc, ctypes.byref(self._bmi), 0, ctypes.byref(bits), None, 0
+        )
+        if not self._screen_dc or not self._mem_dc or not self._bitmap or not bits.value:
+            self.close()
+            raise RuntimeError("GDI 抓屏资源初始化失败")
+        self._bits = int(bits.value)
+        self._old = self._gdi32.SelectObject(self._mem_dc, self._bitmap)
+
+    def grab(self):
+        if not self.running_ok():
+            return None
+        if not self._gdi32.BitBlt(
+            self._mem_dc,
+            0,
+            0,
+            self.width,
+            self.height,
+            self._screen_dc,
+            self.left,
+            self.top,
+            0x00CC0020,
+        ):
+            return None
+        arr = np.ctypeslib.as_array(
+            (ctypes.c_ubyte * (self.width * self.height * 4)).from_address(self._bits)
+        ).reshape((self.height, self.width, 4))
+        return arr[:, :, 2::-1].copy()
+
+    def running_ok(self) -> bool:
+        return bool(self._mem_dc and self._screen_dc and self._bits)
+
+    def close(self) -> None:
+        try:
+            if getattr(self, "_mem_dc", None) and getattr(self, "_old", None):
+                self._gdi32.SelectObject(self._mem_dc, self._old)
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            if getattr(self, "_bitmap", None):
+                self._gdi32.DeleteObject(self._bitmap)
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            if getattr(self, "_mem_dc", None):
+                self._gdi32.DeleteDC(self._mem_dc)
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            if getattr(self, "_screen_dc", None):
+                self._user32.ReleaseDC(None, self._screen_dc)
+        except Exception:  # noqa: BLE001
+            pass
+        self._mem_dc = None
+        self._screen_dc = None
+        self._bitmap = None
+        self._bits = 0
+
+
 class CapturePipeline:
-    """采集线程：DXGI 抓屏 → NVENC 编码 → 帧进队列，由 asyncio 主循环发出。"""
+    """采集线程：DXGI 抓屏（失败自动切 GDI）→ 编码 → 帧进队列，由 asyncio 主循环发出。"""
 
     def __init__(self, fps: int, bitrate_mbps: float, encode_width: int | None = None, monitor: int = 0):
         self.fps = max(1, int(fps))
@@ -1194,11 +1392,19 @@ class CapturePipeline:
         except asyncio.TimeoutError:
             pass
 
-    def stop(self) -> None:
+    def stop(self) -> bool:
+        """停止采集线程；返回线程是否已真正退出（False=卡在原生调用里，禁止并行新建）。"""
         self.running = False
-        if self.thread:
-            self.thread.join(timeout=2)
-        self.thread = None
+        thread = self.thread
+        if thread is not None:
+            # 满负载下 GDI 抓帧/单次 libx264 编码都可能尖峰超过数秒，4 秒仍会把
+            # 正常线程误判成“卡死”进而触发整进程退出重启；给足 12 秒，且调用方
+            # 用 asyncio.to_thread 放到工作线程，主循环心跳不停。
+            thread.join(timeout=12.0)
+            if thread.is_alive():
+                return False
+            self.thread = None
+        return True
 
     def _run(self) -> None:
         # 2026-12-29：采集线程任何异常都不能静默死亡还留着 running=True
@@ -1213,23 +1419,76 @@ class CapturePipeline:
 
     def _run_inner(self) -> None:
         load_media_modules()
+        cam = None
+        gdi = None
+        grab = None
+        using = "gdi"
+        first = None
+        # 2026-12-29 实修（最终方案）：默认直接用 Win32 GDI BitBlt 抓屏。
+        # dxcam 的 DXGI DuplicateOutput1 / AcquireNextFrame 是原生 COM 调用，
+        # 在多控制端切换、锁屏、切桌面时会无预警卡死并拖住整个 Python 进程；
+        # GDI BitBlt 每次调用毫秒级返回、不存在复制会话重建问题。只有 GDI 不可用时才退回 DXGI。
         try:
-            cam = dxcam.create(output_color="RGB", output_idx=self.monitor)
-        except Exception:  # noqa: BLE001 - 显示器序号越界时退回主屏
-            cam = dxcam.create(output_color="RGB")
-        if cam is None:
-            print("[host] 无法初始化 DXGI 采集（可能没有可用输出）", flush=True)
+            print("[host] GDI 抓屏初始化中", flush=True)
+            gdi = GdiCapturer(self.monitor)
+            grab = gdi.grab
+            print(f"[host] GDI 抓屏已初始化 {gdi.width}x{gdi.height}，抓取第一帧", flush=True)
+            deadline = time.monotonic() + 2.0
+            while first is None and time.monotonic() < deadline:
+                first = grab()
+                if first is None:
+                    time.sleep(0.05)
+            if first is None:
+                print("[host] GDI 两秒内没有拿到画面，尝试 DXGI 兜底", flush=True)
+            else:
+                print(f"[host] GDI 第一帧已拿到 {first.shape[1]}x{first.shape[0]}", flush=True)
+        except Exception as exc:  # noqa: BLE001
+            print(f"[host] GDI 抓屏初始化失败，尝试 DXGI 兜底：{type(exc).__name__}: {exc}", flush=True)
+            first = None
+        if first is None:
+            if gdi is not None:
+                try:
+                    gdi.close()
+                except Exception:  # noqa: BLE001
+                    pass
+                gdi = None
+            using = "dxgi"
+            grab = None
+            try:
+                cam = _get_dxcam_camera(self.monitor)
+                if cam is not None:
+                    grab = lambda: cam.grab(new_frame_only=False)
+            except Exception as exc:  # noqa: BLE001
+                print(f"[host] DXGI 初始化失败：{type(exc).__name__}: {exc}", flush=True)
+            deadline = time.monotonic() + 2.0
+            while grab is not None and first is None and time.monotonic() < deadline:
+                try:
+                    first = grab()
+                except Exception as exc:  # noqa: BLE001
+                    print(f"[host] DXGI 抓屏异常：{type(exc).__name__}: {exc}", flush=True)
+                    break
+                if first is None:
+                    time.sleep(0.05)
+        if first is None:
+            print("[host] GDI 与 DXGI 都无法拿到画面，等待下次连接重建", flush=True)
+            if gdi is not None:
+                gdi.close()
             self.running = False
             return
-        first = cam.grab(new_frame_only=False)
-        deadline = time.time() + 2
-        while first is None and time.time() < deadline:
-            time.sleep(0.05)
-            first = cam.grab(new_frame_only=False)
-        if first is None:
-            print("[host] DXGI 两秒内没有拿到画面，退回 mss", flush=True)
-            self._run_fallback()
-            return
+
+        def switch_to_gdi(reason: str) -> bool:
+            nonlocal gdi, grab, using
+            if using == "gdi":
+                return False
+            print(f"[host] {reason}，切换 Win32 GDI 抓屏（不再重建 DXGI 相机）", flush=True)
+            try:
+                gdi = GdiCapturer(self.monitor)
+                grab = gdi.grab
+                using = "gdi"
+                return True
+            except Exception as exc:  # noqa: BLE001
+                print(f"[host] GDI 抓屏初始化失败：{type(exc).__name__}: {exc}", flush=True)
+                return False
 
         h, w = first.shape[:2]
         self.width, self.height = w, h
@@ -1240,6 +1499,7 @@ class CapturePipeline:
         need_scale = (out_w, out_h) != (w, h)
         if need_scale:
             print(f"[host] 编码缩放 {w}x{h} → {out_w}x{out_h}", flush=True)
+        print(f"[host] 抓屏后端：{'DXGI' if using == 'dxgi' else 'GDI'} {w}x{h}", flush=True)
         ctx, _name = make_encoder(out_w, out_h, self.fps, self.bitrate_mbps)
         interval = 1.0 / self.fps
         pts = 0
@@ -1320,55 +1580,52 @@ class CapturePipeline:
                         pass
                 last_sent = time.time()
                 self._notify_frame()
-
         encode(first)
 
         # 绝对时钟排程：Windows 上 time.sleep 每次会多睡约 0.8ms，
         # 若按「每轮重新算 interval」会把多睡累计进去（实测 57fps），
         # 用固定 deadline 推进可把平均周期拉回 16.67ms 真 60fps。
         next_tick = time.perf_counter()
-        while self.running:
-            # DXGI 只在桌面有变化时返回新帧；静屏时必须继续用上一帧按 60fps 节拍补发，
-            # 否则控制端会饿帧，帧率掉到 17–40 且角标来回跳（2026-12-22 真机实测）。
-            try:
-                frame = cam.grab(new_frame_only=False)
-            except Exception as exc:  # noqa: BLE001 - 锁屏/切桌面会触发 DXGI access loss
-                print(f"[host] 抓屏异常（重建 DXGI 采集）：{type(exc).__name__}: {exc}", flush=True)
-                try:
-                    cam.stop()
-                except Exception:  # noqa: BLE001
-                    pass
-                time.sleep(0.2)
-                try:
-                    cam = dxcam.create(output_color="RGB", output_idx=self.monitor)
-                except Exception:  # noqa: BLE001
-                    try:
-                        cam = dxcam.create(output_color="RGB")
-                    except Exception:  # noqa: BLE001
-                        cam = None
-                if cam is None:
-                    time.sleep(0.5)
-                continue
-            if frame is not None:
-                last_frame = frame
-            if last_frame is not None:
-                try:
-                    encode(last_frame)
-                except Exception as exc:  # noqa: BLE001 - 单帧失败不该整条流崩掉
-                    print(f"[host] 编码异常：{exc}", flush=True)
-            next_tick += interval
-            now = time.perf_counter()
-            rest = next_tick - now
-            if rest > 0:
-                time.sleep(rest)
-            elif now - next_tick > interval * 2:
-                # 严重落后（例如系统卡顿超过两帧）时重新对齐，避免连追造成雪崩
-                next_tick = now
-
+        empty_grabs = 0
         try:
-            ctx.close()
-        except Exception:  # noqa: BLE001
-            pass
+            while self.running:
+                # DXGI 只在桌面有变化时返回新帧；静屏时必须继续用上一帧按 60fps 节拍补发，
+                # 否则控制端会饿帧，帧率掉到 17–40 且角标来回跳（2026-12-22 真机实测）。
+                frame = None
+                try:
+                    frame = grab()
+                except Exception as exc:  # noqa: BLE001 - 锁屏/切桌面会触发 DXGI access loss
+                    if not switch_to_gdi(f"抓屏异常（{type(exc).__name__}: {exc}）"):
+                        time.sleep(0.2)
+                    continue
+                if frame is None:
+                    empty_grabs += 1
+                    if using == "dxgi" and empty_grabs >= max(30, self.fps * 2):
+                        empty_grabs = 0
+                        switch_to_gdi("DXGI 连续 2 秒没有新画面")
+                else:
+                    empty_grabs = 0
+                    last_frame = frame
+                if last_frame is not None:
+                    try:
+                        encode(last_frame)
+                    except Exception as exc:  # noqa: BLE001 - 单帧失败不该整条流崩掉
+                        print(f"[host] 编码异常：{exc}", flush=True)
+                next_tick += interval
+                now = time.perf_counter()
+                rest = next_tick - now
+                if rest > 0:
+                    time.sleep(rest)
+                elif now - next_tick > interval * 2:
+                    # 严重落后（例如系统卡顿超过两帧）时重新对齐，避免连追造成雪崩
+                    next_tick = now
+        finally:
+            try:
+                ctx.close()
+            except Exception:  # noqa: BLE001
+                pass
+            if gdi is not None:
+                gdi.close()
 
     def _run_fallback(self) -> None:
         try:
@@ -1600,11 +1857,16 @@ class Fmp4Pipeline:
         self.thread = threading.Thread(target=self._run, name="ihui-capture-fmp4", daemon=True)
         self.thread.start()
 
-    def stop(self) -> None:
+    def stop(self) -> bool:
         self.running = False
-        if self.thread:
-            self.thread.join(timeout=2)
-        self.thread = None
+        thread = self.thread
+        if thread is not None:
+            # 同 CapturePipeline.stop：满负载尖峰下给足 12 秒，避免误杀正常采集线程。
+            thread.join(timeout=12.0)
+            if thread.is_alive():
+                return False
+            self.thread = None
+        return True
 
     def _make_writer(self, w: int, h: int):
         out_w, out_h = w, h
@@ -1672,28 +1934,22 @@ class Fmp4Pipeline:
         """DXGI 采集主路径：new_frame_only=False 静态复用缓存帧，3ms/帧。"""
         cam = None
         try:
-            import dxcam
-
-            try:
-                cam = dxcam.create(output_color="RGB", output_idx=self.monitor)
-            except Exception:  # noqa: BLE001 - 显示器序号越界时退回主屏
-                cam = dxcam.create(output_color="RGB")
+            cam = _get_dxcam_camera(self.monitor)
         except Exception as exc:  # noqa: BLE001
-            print(f"[host] fMP4 DXGI 初始化失败：{exc}，直接用 mss", flush=True)
+            print(f"[host] fMP4 DXGI 初始化失败：{exc}，改用 GDI", flush=True)
         first = None
         if cam is not None:
-            deadline = time.time() + 2
-            first = cam.grab(new_frame_only=False)
-            while first is None and time.time() < deadline and self.running:
-                time.sleep(0.05)
+            deadline = time.monotonic() + 2
+            try:
                 first = cam.grab(new_frame_only=False)
+                while first is None and time.monotonic() < deadline and self.running:
+                    time.sleep(0.05)
+                    first = cam.grab(new_frame_only=False)
+            except Exception as exc:  # noqa: BLE001
+                print(f"[host] fMP4 DXGI 抓屏异常：{exc}，改用 GDI", flush=True)
+                first = None
         if first is None:
-            if cam is not None:
-                print("[host] fMP4：DXGI 两秒内没有拿到画面，退回 mss", flush=True)
-                try:
-                    cam.release()
-                except Exception:  # noqa: BLE001
-                    pass
+            print("[host] fMP4：DXGI 没拿到画面，改用 GDI 抓屏", flush=True)
             self._run_mss()
             return
         h, w = first.shape[:2]
@@ -2373,35 +2629,76 @@ async def run(
     # 串行后帧序稳定，也避免控制消息被某次大帧写入打断。
     send_locks = [asyncio.Lock() for _ in conns]
 
-    # 免密协助（2026-12-08）：生成一次性连接码登记到服务端，未登录的控制端输码即可连本机。
-    # 服务端 5 分钟有效且一次性消费；这里每 4 分钟刷新一枚，屏幕上随时读到的都是新码。
-    pair_code_holder = {"code": _new_pair_code()}
+    # 免密协助（2026-12-08）：生成连接码登记到服务端，未登录的控制端输码即可连本机。
+    # 2026-12-29 稳定性修复：服务端兑换协助码时会删除登记（一次性）；原来被控端只每 4
+    # 分钟换新码、从不重新登记当前码，导致控制端 WS 一断，重连必报 4003。现在：
+    #  - 有控制端连着或刚离开 30 分钟宽限期：每 15 秒用**同一枚码**重新登记续期，
+    #    控制端断线自动重连仍用原码，不再报失效；
+    #  - 空闲无人观看：沿用 4 分钟轮换防止长期静态码；
+    #  - 重启后沿用 24 小时内的上一枚码，页面刷新/守护重启也能直接连回。
+    saved_pair_code = _load_last_pair_code()
+    pair_code_holder = {"code": saved_pair_code or _new_pair_code()}
+    pair_state = {
+        "last_viewer_at": 0.0,
+        "last_rotate": time.monotonic(),
+        "started_with_saved": bool(saved_pair_code),
+    }
     # 专用保活码：不出示给任何人，只用来让服务端每 15 秒回一条 pair_code_ack，
-    # 保证空闲待命时「服务端→被控端」方向也有真实文本帧；不能复用协助码本身，
-    # 否则协助码被用掉后还会被重新登记成可用。
+    # 保证空闲待命时「服务端→被控端」方向也有真实文本帧。
     keepalive_pair_code = _new_pair_code()
     keepalive_ack_logged = False
 
-    async def announce_pair_code() -> None:
+    async def send_pair_code(rotate: bool = False, announce: bool = False) -> bool:
+        if rotate:
+            pair_code_holder["code"] = _new_pair_code()
+            pair_state["last_rotate"] = time.monotonic()
+            pair_state["last_viewer_at"] = 0.0
+            _record_pair_code(pair_code_holder["code"])
         try:
             async with send_locks[0]:
                 await main_ws.send(json.dumps({"type": "pair_code", "code": pair_code_holder["code"]}))
-            _record_pair_code(pair_code_holder["code"])
-            print(f"[host] 协助连接码：{pair_code_holder['code']}（5 分钟内有效）", flush=True)
+            if announce or rotate:
+                _record_pair_code(pair_code_holder["code"])
+                if announce:
+                    print(f"[host] 协助连接码：{pair_code_holder['code']}（控制端断线会自动重连）", flush=True)
+                else:
+                    print(f"[host] 协助连接码已刷新：{pair_code_holder['code']}", flush=True)
+            return True
         except Exception:  # noqa: BLE001
+            return False
+
+    async def announce_pair_code() -> None:
+        if not await send_pair_code(False, announce=True):
             return
 
     async def pair_code_loop() -> None:
+        PAIR_REFRESH_SEC = 15.0
+        PAIR_IDLE_ROTATE_SEC = 240.0
+        PAIR_BOOT_SAVED_GRACE_SEC = 1800.0
+        PAIR_RECENT_KEEP_SEC = 1800.0
         while True:
-            await asyncio.sleep(240)
-            pair_code_holder["code"] = _new_pair_code()
-            try:
-                async with send_locks[0]:
-                    await main_ws.send(json.dumps({"type": "pair_code", "code": pair_code_holder["code"]}))
-                _record_pair_code(pair_code_holder["code"])
-                print(f"[host] 协助连接码已刷新：{pair_code_holder['code']}", flush=True)
-            except Exception:  # noqa: BLE001
+            await asyncio.sleep(PAIR_REFRESH_SEC)
+            now = time.monotonic()
+            if viewer_watching:
+                pair_state["last_viewer_at"] = now
+                if not await send_pair_code(False):
+                    return
+                continue
+            if pair_state["last_viewer_at"] > 0 and now - pair_state["last_viewer_at"] < PAIR_RECENT_KEEP_SEC:
+                # 控制端刚断开：保留同一枚码继续登记，等它自动重连回来
+                if not await send_pair_code(False):
+                    return
+                continue
+            # 2026-12-29：刚重启沿用旧协助码时，给 30 分钟重连窗口再进入 4 分钟空闲轮换；
+            # 否则机器无人值守重启后，用户还没看到新码旧链接就失效，远程端无法自连。
+            idle_grace = (
+                PAIR_BOOT_SAVED_GRACE_SEC if pair_state.get("started_with_saved") else PAIR_IDLE_ROTATE_SEC
+            )
+            if pair_state["last_viewer_at"] == 0 and now - pair_state["last_rotate"] < idle_grace:
+                continue
+            if not await send_pair_code(True):
                 return
+            pair_state["started_with_saved"] = False
 
     await announce_pair_code()
     asyncio.create_task(pair_code_loop())
@@ -2537,20 +2834,80 @@ async def run(
     send_watchdog_task = asyncio.create_task(send_watchdog())
 
     viewer_watching = False
+    viewer_stop_task: asyncio.Task | None = None
     restart_guard = asyncio.Lock()
-    restart_state = {"last": 0.0}
+    restart_state = {"last": 0.0, "count": 0}
+
+    def force_exit_for_restart(reason: str) -> None:
+        # 2026-12-29 根因修复：此处原来同步调用 faulthandler.dump_traceback 会把事件循环
+        # 永久卡死（实测主线程停在 dump_traceback、采集线程停在 ctx.encode、看门狗线程
+        # 停在 Thread.start，进程僵死 100 多秒只能等守护硬杀）。直接 os._exit 干净退出，
+        # 由守护 1 秒内拉起；协助码沿用，控制端可自动重连。
+        print(f"[host] {reason}，立即退出进程等待守护重启", flush=True)
+        try:
+            sys.stdout.flush()
+            sys.stderr.flush()
+        except Exception:  # noqa: BLE001
+            pass
+        os._exit(75)
+
+    async def stop_pipeline_after_grace(pipe: CapturePipeline) -> None:
+        """控制端断开后延迟 6 秒再停采集管线：短暂断线/自动重连期间保持推流不断，
+        避免每次 WS 抖动都拆管线、卡 GDI 线程；宽限后停线程放到工作线程，不卡主循环。"""
+        nonlocal pipeline, last_ready_payload
+        try:
+            await asyncio.sleep(6.0)
+        except asyncio.CancelledError:
+            return
+        if viewer_watching or pipeline is not pipe:
+            return
+        try:
+            exited = await asyncio.to_thread(pipe.stop)
+        except Exception as exc:  # noqa: BLE001
+            print(f"[host] 停止采集管线异常：{exc}", flush=True)
+            exited = False
+        if not exited:
+            # 停止期间控制端可能已经重新连回：绝不能在有人看的时候退出进程。
+            if viewer_watching or pipeline is not pipe:
+                print("[host] 控制端已重新连入，保留进程等待旧采集线程退出", flush=True)
+                return
+            print("[host] 控制端断开后采集线程超过 12 秒未退出，立即退出等待守护重启", flush=True)
+            try:
+                sys.stdout.flush()
+            except Exception:  # noqa: BLE001
+                pass
+            os._exit(75)
+        if viewer_watching or pipeline is not pipe:
+            return
+        pipeline = None
+        last_ready_payload = None
+        trim_working_set()
+        print("[host] 控制端断开，暂停推流", flush=True)
 
     async def restart_stalled_pipeline(old: CapturePipeline) -> None:
-        """采集/编码线程卡死或静默退出时自动重建管线，避免「在线但画面冻结」。"""
+        """采集/编码线程卡死或静默退出时自动重建管线，避免「在线但画面冻结」。
+
+        2026-12-29 实修：旧采集线程若卡在 DXGI 原生调用里未退出，绝不能再建新管线
+        （多个 DuplicateOutput1 并发会把整个进程拖死），直接退出交给 daemon 重启；
+        连续重建超过 3 次同样退出，避免无限重建刷屏。
+        """
         nonlocal pipeline, last_ready_payload
         async with restart_guard:
             if pipeline is not old:
                 return
-            print("[host] 推流管线超过 3 秒没有产出新帧，自动重建采集管线", flush=True)
+            restart_state["count"] = int(restart_state.get("count", 0)) + 1
+            if restart_state["count"] > 3:
+                force_exit_for_restart(f"采集管线连续 {restart_state['count']} 次重建仍无画面")
+                return
+            print("[host] 推流管线超过 12 秒没有产出新帧，自动重建采集管线", flush=True)
+            exited = False
             try:
-                await asyncio.to_thread(old.stop)
+                exited = await asyncio.to_thread(old.stop)
             except Exception as exc:  # noqa: BLE001
                 print(f"[host] 停止旧管线失败：{exc}", flush=True)
+            if not exited:
+                force_exit_for_restart("旧采集线程卡在原生抓屏调用未能退出")
+                return
             if pipeline is not old:
                 return
             last_ready_payload = None
@@ -2637,6 +2994,9 @@ async def run(
                         q.put_nowait(packet)
                     except Exception:  # noqa: BLE001
                         pass
+                if frames:
+                    # 确实有帧产出，清零“连续重建无画面”计数
+                    restart_state["count"] = 0
                 # 无论有没有控制端在观看都必须每 15 秒发一条文本心跳：实测反代/边缘节点按
                 # 「客户端→服务端」方向判空闲，推流时被控端只收帧和回协议 pong，约 80–100 秒必断。
                 # 空闲与推流共用同一节拍，保证文字帧在两个方向都不间断。
@@ -2656,9 +3016,9 @@ async def run(
                         viewer_watching
                         and isinstance(cur, CapturePipeline)
                         and cur.running
-                        # 2026-12-29 实修：last_frame_at 是 time.time() 时间戳，这里曾拿
-                        # time.monotonic() 去减（较小 → 差值为负），自愈判定永远不会触发。
-                        and time.time() - cur.last_frame_at > 3.0
+                        # 首帧前允许 12 秒冷启动（模块导入/编码器初始化），出帧后 12 秒无新帧才判定卡死
+                        and time.time() - cur.last_frame_at
+                        > 12.0
                         and now_mono - restart_state["last"] > 4.0
                     ):
                         restart_state["last"] = now_mono
@@ -2818,11 +3178,29 @@ async def run(
 
     async def loop_heartbeat() -> None:
         while True:
-            _LOOP_HEARTBEAT["last"] = time.time()
+            _LOOP_HEARTBEAT["last"] = time.monotonic()
             _LOOP_HEARTBEAT["armed"] = True
+            touch_loop_heartbeat()
             await asyncio.sleep(1.0)
 
     heartbeat_task = asyncio.create_task(loop_heartbeat())
+    # 2026-12-29 生产实修：媒体库预热改到主连接已上线、心跳已开始之后的后台线程。
+    # 原先在 main() 里同步预热，在满负载生产机上实测 av/dxcam/numpy/cv2 导入耗时
+    # 82 秒，期间被控端根本没连上 WS 也没有心跳，守护 120 秒宽限一到就会误杀重启，
+    # 控制端页面只能看到连接异常。现在先秒级上线并写心跳，预热慢只影响首帧等待。
+    global _MEDIA_PREHEAT_STARTED
+    if not _MEDIA_PREHEAT_STARTED and os.environ.get("IHUI_REMOTE_NO_PREHEAT", "0").strip() != "1":
+        _MEDIA_PREHEAT_STARTED = True
+
+        def _preheat_worker() -> None:
+            try:
+                t0 = time.time()
+                load_media_modules()
+                print(f"[host] 媒体模块预热完成 {time.time() - t0:.2f}s", flush=True)
+            except Exception as exc:  # noqa: BLE001
+                print(f"[host] 媒体模块预热失败（后续按需重试）：{type(exc).__name__}: {exc}", flush=True)
+
+        threading.Thread(target=_preheat_worker, name="ihui-media-preheat", daemon=True).start()
 
     try:
         async for message in main_ws:
@@ -2840,7 +3218,10 @@ async def run(
             # 保活探测的回执每 15 秒一条，不刷日志（真协助码注册仍由下方正常回执）。
             if not (
                 kind == "pair_code_ack"
-                and event.get("code") in ("PING", keepalive_pair_code)
+                and (
+                    event.get("code") in ("PING", keepalive_pair_code)
+                    or event.get("code") == pair_code_holder["code"]
+                )
             ):
                 print(f"[host] ← {kind}", flush=True)
             if kind == "host_ready":
@@ -2848,7 +3229,14 @@ async def run(
                 send_initial_caps()
             elif kind == "viewer_joined":
                 viewer_watching = True
+                pair_state["last_viewer_at"] = time.monotonic()
                 apply_anti_sleep(True)
+                if viewer_stop_task is not None and not viewer_stop_task.done():
+                    viewer_stop_task.cancel()
+                viewer_stop_task = None
+                # 服务端兑换协助码后会删除登记；立刻重新登记当前码，保证控制端哪怕
+                # 下一秒就断线重连，原码仍然有效，不会 4003。
+                queue_control(json.dumps({"type": "pair_code", "code": pair_code_holder["code"]}))
             elif kind == "ping":
                 # 控制端每 2 秒一次，原样回 t 让它算往返延迟
                 await main_ws.send(json.dumps({"type": "pong", "t": event.get("t")}))
@@ -3079,6 +3467,10 @@ async def run(
                 asyncio.ensure_future(send_file(str(event.get("path") or ""), file_id))
             elif kind == "start":
                 viewer_watching = True
+                pair_state["last_viewer_at"] = time.monotonic()
+                if viewer_stop_task is not None and not viewer_stop_task.done():
+                    viewer_stop_task.cancel()
+                viewer_stop_task = None
                 apply_anti_sleep(True)
                 req_fps = int(event.get("fps") or fps)
                 req_bitrate = float(event.get("bitrateMbps") or bitrate_mbps)
@@ -3089,27 +3481,42 @@ async def run(
                 width_effective = (
                     req_width if req_width is not None else int(os.environ.get("IHUI_ENCODE_WIDTH", "1920"))
                 )
-                # 控制端会在 onopen / paired / viewer_joined 各发一次 start。
-                # 已经在按同样参数推流时直接忽略，否则每发一次就重建管线，
-                # 画面闪、DXGI 抢画面、ready 重复下发，控制端还会丢掉初始化段。
+                # 2026-12-29 生产实修：只要现有管线还在正常推流且屏幕尺寸没变，就沿用
+                # 现有管线，不因 fps/bitrate/width/transport 请求值有差异而重建——
+                # 控制端在 onopen / paired / viewer_joined 会发多次 start，重连也可能
+                # 带来不同默认宽度；旧逻辑一 stop 超时就整进程退出，导致守护冷启动
+                # 很久、控制端直接断线。参数差异留到无人观看停流后下次 start 再生效。
                 if (
                     pipeline is not None
                     and getattr(pipeline, "running", False)
-                    and pipeline.fps == req_fps
-                    and abs(pipeline.bitrate_mbps - req_bitrate) < 0.01
-                    and isinstance(pipeline, Fmp4Pipeline) == want_fmp4
-                    and getattr(pipeline, "monitor", 0) == req_monitor
-                    and getattr(pipeline, "encode_width", None) == width_effective
-                    # 屏幕尺寸变了（RDP 断开/缩放切换）就重建，别拿旧尺寸硬编出黑屏
                     and pipeline_screen_ok(pipeline, req_monitor)
                 ):
-                    print("[host] 已在推流，忽略重复 start", flush=True)
+                    same_params = (
+                        pipeline.fps == req_fps
+                        and abs(pipeline.bitrate_mbps - req_bitrate) < 0.01
+                        and isinstance(pipeline, Fmp4Pipeline) == want_fmp4
+                        and getattr(pipeline, "monitor", 0) == req_monitor
+                        and getattr(pipeline, "encode_width", None) == width_effective
+                    )
+                    if same_params:
+                        print("[host] 已在推流，忽略重复 start", flush=True)
+                    else:
+                        print(
+                            f"[host] 已在推流，忽略参数变化 start（保持 {pipeline.fps}fps/"
+                            f"{pipeline.bitrate_mbps}Mbps，画面连续优先）",
+                            flush=True,
+                        )
                     if last_ready_payload is not None:
                         queue_control(json.dumps(last_ready_payload))
                         print("[host] 补发解码参数给新控制端", flush=True)
                     continue
                 if pipeline:
-                    pipeline.stop()
+                    if not await asyncio.to_thread(pipeline.stop):
+                        # 有人正在看时不能退出整进程（冷启动期间控制端会失去连接）；
+                        # 保留进程和旧管线，等旧线程退出后的下一次 start 再重建。
+                        print("[host] 切换推流参数时旧采集线程 12 秒未退出，保留进程等待重试", flush=True)
+                        continue
+                restart_state["count"] = 0
                 last_ready_payload = None
                 pipeline = (
                     Fmp4Pipeline(req_fps, req_bitrate, req_width, req_monitor)
@@ -3123,7 +3530,9 @@ async def run(
                 )
             elif kind == "stop":
                 if pipeline:
-                    pipeline.stop()
+                    if not await asyncio.to_thread(pipeline.stop):
+                        force_exit_for_restart("停止推流时采集线程卡死未能退出")
+                        continue
                     pipeline = None
                 last_ready_payload = None
                 trim_working_set()
@@ -3212,13 +3621,17 @@ async def run(
             elif kind == "viewer_left":
                 viewer_watching = False
                 apply_anti_sleep(False)
-                if pipeline:
-                    pipeline.stop()
-                    pipeline = None
-                last_ready_payload = None
-                trim_working_set()
-                print("[host] 控制端断开，暂停推流", flush=True)
+                if viewer_stop_task is not None and not viewer_stop_task.done():
+                    viewer_stop_task.cancel()
+                if pipeline is not None:
+                    viewer_stop_task = asyncio.create_task(stop_pipeline_after_grace(pipeline))
+                else:
+                    viewer_stop_task = None
+                    last_ready_payload = None
             elif kind == "p2p_offer":
+                if os.environ.get("IHUI_REMOTE_P2P", "0").strip() != "1":
+                    print("[host] 收到 P2P offer：稳定优先，P2P 已禁用，继续走中继通道", flush=True)
+                    continue
                 # 打洞协商在后台跑（等 ICE 收集最多 4 秒），不阻塞主循环收 start/input。
                 # 2026-12-29 实修：aiortc 首次导入和采集线程的 av 导入都 import av，
                 # 两条线程并发导入会互等模块锁把整个事件循环卡死；这里放工作线程，
@@ -3289,7 +3702,10 @@ async def run(
             # 不会释放 transport，幽灵连接会吃满服务端每用户 12 条连接配额。
             _hard_abort_ws(ws)
         if pipeline:
-            pipeline.stop()
+            try:
+                await asyncio.to_thread(pipeline.stop)
+            except Exception:  # noqa: BLE001
+                pass
         if auth_close in (4001, 4003, 4004):
             raise HostTokenInvalid(f"close={auth_close}")
 
@@ -3366,6 +3782,15 @@ def main() -> int:
     args = parser.parse_args()
     ensure_p2p_firewall()
     start_loop_watchdog()
+    # 2026-12-29：媒体库预热已移到 run() 中主连接上线之后的后台线程执行，
+    # 避免启动阶段同步阻塞 82 秒导致被控端迟迟不上线/被守护误杀。
+    # P2P 默认已禁用（走三路中继更稳），不再后台预热 aiortc；
+    # 满负载下后台导入重型 aiortc 会抢 CPU/GIL，连主循环心跳都会被拖慢触发看门狗。
+    if os.environ.get("IHUI_REMOTE_P2P", "0").strip() == "1":
+        try:
+            threading.Thread(target=load_aiortc, name="ihui-preload-aiortc", daemon=True).start()
+        except Exception:  # noqa: BLE001
+            pass
 
     account = os.environ.get("IHUI_REMOTE_ACCOUNT", "")
     password = os.environ.get("IHUI_REMOTE_PASSWORD", "")

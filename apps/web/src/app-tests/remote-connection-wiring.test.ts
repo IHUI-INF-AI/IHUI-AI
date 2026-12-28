@@ -28,4 +28,16 @@ describe('Web 远程连接稳定性接线锁', () => {
     const hook = read('use-remote-connection.ts')
     expect(hook).toContain('drainRemoteInput(inputQueueRef.current)')
   })
+
+  it('连接码模式建立成功后断线也自动重连，页面巡检统一走按模式分发的 connectRef', () => {
+    const hook = read('use-remote-connection.ts')
+    const page = read('page.tsx')
+    expect(hook).toContain("parsed.type === 'paired'")
+    expect(hook).toContain('pairEstablishedRef.current = true')
+    expect(hook).toContain('connectWithCodeRef.current(lastPairCodeRef.current)')
+    expect(hook).not.toContain("connectModeRef.current === 'ticket' && !reconnectTimerRef.current")
+    expect(hook).not.toContain("connectModeRef.current !== 'ticket'")
+    expect(page).not.toContain("setMessage(tr('frozenPair'))")
+    expect(page).toContain('void connectRef.current(targetDeviceIdRef.current || undefined)')
+  })
 })

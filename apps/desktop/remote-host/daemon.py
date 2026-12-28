@@ -245,12 +245,18 @@ def run_daemon() -> int:
     kill_orphan_hosts()
     cred = ensure_token_fresh(cred)
     backoff = 3
+    heartbeat_file = STATE_DIR / "remote-host.heartbeat"
     while True:
         started_at = time.time()
+        proc = None
         try:
             rotate_log_if_needed()
             cmd, env = build_host_command(cred)
             LOG_DIR.mkdir(parents=True, exist_ok=True)
+            try:
+                heartbeat_file.unlink()
+            except OSError:
+                pass
             with open(LOG_FILE, "a", encoding="utf-8", errors="ignore") as out_fh, open(
                 ERR_FILE, "a", encoding="utf-8", errors="ignore"
             ) as err_fh:
@@ -264,7 +270,41 @@ def run_daemon() -> int:
                     creationflags=CREATE_NO_WINDOW,
                 )
                 keep_log(f"启动被控端 pid={proc.pid} deviceId={(os.environ.get('COMPUTERNAME', 'windows').lower())}-desktop")
-                code = proc.wait()
+                # 2026-12-29 实修：不再无限期阻塞在 proc.wait()。旧实现遇到被控端
+                # 卡死在 DXGI 原生调用/僵尸进程时，四分钟都感知不到退出，控制端只能干等。
+                # 现在每秒检查独立心跳文件（主事件循环每秒续写），25 秒没更新直接硬杀重启。
+                last_check = 0.0
+                code = None
+                while True:
+                    rc = proc.poll()
+                    if rc is not None:
+                        code = rc
+                        break
+                    now_mono = time.monotonic()
+                    if now_mono - last_check >= 1.0:
+                        last_check = now_mono
+                        try:
+                            hb_mtime = heartbeat_file.stat().st_mtime
+                        except OSError:
+                            hb_mtime = 0.0
+                        hb_age = (time.time() - hb_mtime) if hb_mtime > 0 else (time.time() - started_at)
+                        # 启动宽限 120 秒：主连接冷启动/隧道抖动时可能 20-40 秒才拿到 host_ready，
+                        # 主循环心跳任务在握手完成后才开始写；这段窗口内不能按“卡死”误杀新进程。
+                        if time.time() - started_at > 120.0 and hb_age > 25.0:
+                            keep_log(
+                                f"被控端 pid={proc.pid} 心跳文件已 {int(hb_age)} 秒未更新（主循环卡死），强制结束并重启"
+                            )
+                            try:
+                                proc.kill()
+                            except Exception as exc:  # noqa: BLE001
+                                keep_log(f"硬杀被控端 pid={proc.pid} 失败：{exc}")
+                            try:
+                                proc.wait(timeout=5)
+                            except Exception:  # noqa: BLE001
+                                pass
+                            code = -9
+                            break
+                    time.sleep(0.5)
             keep_log(f"被控端退出 code={code}，准备重启")
             if cred and cred.get("hostTokenMode") and code in (1, 2, 3):
                 prev_token = cred.get("hostToken")
@@ -272,12 +312,20 @@ def run_daemon() -> int:
                 cred = fresh or cred
                 if not fresh or fresh.get("hostToken") == prev_token:
                     time.sleep(30)
-            if time.time() - started_at > 300:
+            if code in (75, -9):
+                # 内部看门狗/心跳看护触发的主动重启：立即拉起，不等待长退避
+                backoff = 1
+            elif time.time() - started_at > 300:
                 backoff = 3
         except Exception as exc:  # noqa: BLE001
             keep_log(f"启动/看护失败：{exc}")
+            if proc is not None and proc.poll() is None:
+                try:
+                    proc.kill()
+                except Exception:  # noqa: BLE001
+                    pass
         time.sleep(backoff)
-        backoff = min(backoff * 2, 60)
+        backoff = min(backoff * 2, 8)
 
 
 def main() -> int:

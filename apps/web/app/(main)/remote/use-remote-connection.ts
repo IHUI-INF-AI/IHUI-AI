@@ -71,11 +71,20 @@ export function useRemoteConnection(ctx: RemoteConnectionContext) {
     setPhase,
   } = ctx
 
+  // 连接码模式断线自愈（2026-12-29）：首次连上以服务端下发 paired 为准确认真的换码成功；
+  // 已建立过的连接掉线后，沿同一枚协助码按共享退避自动重连，不再只停在「连接已关闭」。
+  const pairEstablishedRef = React.useRef(false)
+  const lastPairCodeRef = React.useRef('')
+  const connectWithCodeRef = React.useRef<(raw: string) => void>(() => {})
+
   const onMessage = React.useCallback(
     (ev: MessageEvent) => {
       if (typeof ev.data === 'string') {
         try {
           const parsed = JSON.parse(ev.data) as Record<string, unknown>
+          if (parsed.type === 'paired' && connectModeRef.current === 'pair') {
+            pairEstablishedRef.current = true
+          }
           if (parsed.type === 'pong') lastPongAtRef.current = Date.now()
           handleControl(parsed)
         } catch {
@@ -142,10 +151,29 @@ export function useRemoteConnection(ctx: RemoteConnectionContext) {
         // 剩延迟统计。别把正常画面报成「连接已关闭」（2026-12-09 真机实报：
         // 画面在播、UI 却挂着连接异常）。
         if (linkRef.current === 'p2p') return
-        // 手动断开（点「断开」）不重连；票据模式断线自动重连 —— Cloudflare 会偶发
-        // 502/断流，让用户对着「连接异常」手动点重连本身就不合理。
+        // 手动断开（点「断开」）不重连；票据/连接码两种模式断线都按共享退避自动重连，
+        // 不能把用户停在一个不会再动的「连接异常」上（2026-12-29 连接码模式补齐）。
         if (manualCloseRef.current) return
-        if (connectModeRef.current === 'ticket' && !reconnectTimerRef.current) {
+        const mode = connectModeRef.current
+        if (mode === 'pair') {
+          if (!pairEstablishedRef.current) {
+            // 从未成功换过码：首次就失败通常是连接码错误/过期，不再无意义重试
+            setPhase('error')
+            setMessage((prev) =>
+              prev ||
+              (e.code === 4003 ? tr('pairInvalidExpired') : tr('connectionClosed', { code: e.code })),
+            )
+            return
+          }
+          // 已连上过的连接掉线：服务端兑换即删，重连可能短暂 4003，等被控端每 15 秒
+          // 重新登记同码后即可恢复；给少量重试窗口，仍失败才判连接码已过期。
+          if (e.code === 4003 && retryCountRef.current >= 6) {
+            setPhase('error')
+            setMessage(tr('pairInvalidExpired'))
+            return
+          }
+        }
+        if (!reconnectTimerRef.current) {
           const attempt = retryCountRef.current
           retryCountRef.current = attempt + 1
           const delay = remoteReconnectDelay(attempt)
@@ -171,6 +199,8 @@ export function useRemoteConnection(ctx: RemoteConnectionContext) {
   const connect = React.useCallback(
     async (targetDeviceId?: string) => {
       connectModeRef.current = 'ticket'
+      pairEstablishedRef.current = false
+      lastPairCodeRef.current = ''
       if (targetDeviceId) targetDeviceIdRef.current = targetDeviceId
       connectSeqRef.current += 1
       const seq = connectSeqRef.current
@@ -207,10 +237,6 @@ export function useRemoteConnection(ctx: RemoteConnectionContext) {
     [openViewer, teardown],
   )
 
-  React.useEffect(() => {
-    connectRef.current = connect
-  }, [connect])
-
   // 免密协助：不登录也能连 —— 用对方屏幕上那组 8 位连接码换通道
   const connectWithCode = React.useCallback(
     (raw: string) => {
@@ -222,6 +248,9 @@ export function useRemoteConnection(ctx: RemoteConnectionContext) {
         setMessage(tr('pairFormatInvalid'))
         return
       }
+      // 同一枚码的自动重连沿用已建立标记；换成新码时重新判定首次换码是否成功
+      if (lastPairCodeRef.current !== code) pairEstablishedRef.current = false
+      lastPairCodeRef.current = code
       teardown()
       setPhase('connecting')
       setMessage('')
@@ -233,15 +262,37 @@ export function useRemoteConnection(ctx: RemoteConnectionContext) {
     [openViewer, teardown],
   )
 
+  React.useEffect(() => {
+    connectWithCodeRef.current = connectWithCode
+  }, [connectWithCode])
+
+  // 统一重连入口：页面上的冻屏/回前台/网络恢复巡检只调 connectRef.current()，
+  // 由这里按当前模式分发到票据连接或同一枚协助码连接，避免连接码模式被误切回票据。
+  React.useEffect(() => {
+    connectRef.current = async (targetDeviceId?: string) => {
+      if (connectModeRef.current === 'pair' && lastPairCodeRef.current) {
+        connectWithCodeRef.current(lastPairCodeRef.current)
+        return
+      }
+      await connect(targetDeviceId)
+    }
+  }, [connect])
+
   const disconnect = React.useCallback(() => {
     connectSeqRef.current += 1
     const ws = wsRef.current
     if (ws && ws.readyState === WebSocket.OPEN) {
       ws.send(JSON.stringify({ type: 'stop' }))
     }
+    if (reconnectTimerRef.current) {
+      window.clearTimeout(reconnectTimerRef.current)
+      reconnectTimerRef.current = 0
+    }
     targetDeviceIdRef.current = ''
     retryCountRef.current = 0
     inputQueueRef.current.length = 0
+    pairEstablishedRef.current = false
+    lastPairCodeRef.current = ''
     teardown()
     setPhase('idle')
     setMessage('')
@@ -252,7 +303,7 @@ export function useRemoteConnection(ctx: RemoteConnectionContext) {
   // 让 onclose 统一走退避重连；P2P 已接管时仅信令卡住不影响直连画面，不误杀。
   React.useEffect(() => {
     const timer = window.setInterval(() => {
-      if (manualCloseRef.current || connectModeRef.current !== 'ticket') return
+      if (manualCloseRef.current) return
       if (linkRef.current === 'p2p') return
       if (phaseRef.current === 'idle' || phaseRef.current === 'connecting') return
       const ws = wsRef.current
