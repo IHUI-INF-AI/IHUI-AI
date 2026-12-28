@@ -210,6 +210,25 @@ export interface BitableFilterCondition {
   value?: string
 }
 
+export type BitableConditionalStyle = 'danger' | 'warning' | 'success' | 'info'
+export const BITABLE_CONDITIONAL_STYLES: readonly BitableConditionalStyle[] = [
+  'danger',
+  'warning',
+  'success',
+  'info',
+]
+export const BITABLE_CONDITIONAL_FORMATS_MAX = 10
+
+/** 条件格式规则：满足条件时给当前单元格或整行着色；scope 缺省为 cell。 */
+export interface BitableConditionalFormat {
+  id: string
+  fieldId: string
+  operator: BitableFilterOperator
+  value?: string
+  style: BitableConditionalStyle
+  scope?: 'row' | 'cell'
+}
+
 export interface BitableView {
   id: string
   name: string
@@ -227,6 +246,8 @@ export interface BitableView {
   /** 多条件筛选；有值时优先于上面的单条件字段。 */
   filters?: BitableFilterCondition[]
   filterLogic?: BitableFilterLogic
+  /** 条件格式：按规则给单元格或整行着色，最多 10 条。 */
+  conditionalFormats?: BitableConditionalFormat[]
   /** 甘特视图：开始/结束日期字段。 */
   startFieldId?: string
   endFieldId?: string
@@ -1628,6 +1649,68 @@ function defaultGanttFields(fields: BitableField[]): {
   }
 }
 
+function isConditionalStyle(value: unknown): value is BitableConditionalStyle {
+  return typeof value === 'string' && (BITABLE_CONDITIONAL_STYLES as readonly string[]).includes(value)
+}
+
+export function sanitizeBitableConditionalFormats(
+  raw: unknown,
+  fields: readonly BitableField[],
+): BitableConditionalFormat[] {
+  if (!Array.isArray(raw)) return []
+  const fieldIds = new Set(fields.map((field) => field.id))
+  const formats: BitableConditionalFormat[] = []
+  const seenIds = new Set<string>()
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue
+    const entry = item as Record<string, unknown>
+    if (typeof entry.fieldId !== 'string' || !fieldIds.has(entry.fieldId)) continue
+    const operator = isBitableFilterOperator(entry.operator) ? entry.operator : 'contains'
+    const style = isConditionalStyle(entry.style) ? entry.style : 'danger'
+    const rawId =
+      typeof entry.id === 'string' && entry.id.trim() && !seenIds.has(entry.id.trim())
+        ? entry.id.trim()
+        : makeId('cfm')
+    seenIds.add(rawId)
+    const format: BitableConditionalFormat = {
+      id: rawId,
+      fieldId: entry.fieldId,
+      operator,
+      style,
+    }
+    if (operator !== 'is_empty' && operator !== 'is_not_empty') {
+      format.value = typeof entry.value === 'string' ? entry.value.trim().slice(0, 500) : ''
+    }
+    if (entry.scope === 'row') format.scope = 'row'
+    formats.push(format)
+    if (formats.length >= BITABLE_CONDITIONAL_FORMATS_MAX) break
+  }
+  return formats
+}
+
+export function createBitableConditionalFormat(
+  fields: readonly BitableField[],
+  draft: Partial<Omit<BitableConditionalFormat, 'id'>> = {},
+): BitableConditionalFormat | null {
+  const field =
+    fields.find((item) => item.id === draft.fieldId) ??
+    fields.find((item) => item.type === 'single_select') ??
+    fields.find((item) => item.type === 'checkbox') ??
+    fields[0]
+  if (!field) return null
+  const operator = isBitableFilterOperator(draft.operator) ? draft.operator : 'contains'
+  const style = isConditionalStyle(draft.style) ? draft.style : 'danger'
+  const format: BitableConditionalFormat = {
+    id: makeId('cfm'),
+    fieldId: field.id,
+    operator,
+    style,
+  }
+  if (operator !== 'is_empty' && operator !== 'is_not_empty') format.value = draft.value ?? ''
+  if (draft.scope === 'row') format.scope = 'row'
+  return format
+}
+
 function normalizeViews(table: Pick<BitableTable, 'views' | 'fields'>): BitableView[] {
   const fields = table.fields
   const fieldIds = new Set(fields.map((field) => field.id))
@@ -1694,6 +1777,10 @@ function normalizeViews(table: Pick<BitableTable, 'views' | 'fields'>): BitableV
         next.filterOp = view.filterOp
       }
       if (typeof view.filterValue === 'string') next.filterValue = view.filterValue
+    }
+    if (Array.isArray(view.conditionalFormats)) {
+      const formats = sanitizeBitableConditionalFormats(view.conditionalFormats, fields)
+      if (formats.length > 0) next.conditionalFormats = formats
     }
     if (type === 'gantt') {
       const startFieldId =
@@ -2628,6 +2715,14 @@ export function duplicateBitableView(doc: BitableDoc, tableId: string, viewId: s
             },
           }
         : {}),
+      ...(source.conditionalFormats
+        ? {
+            conditionalFormats: source.conditionalFormats.map((format) => ({
+              ...format,
+              id: makeId('cfm'),
+            })),
+          }
+        : {}),
     }
     return {
       ...table,
@@ -2671,6 +2766,7 @@ export function updateBitableView(
     filterValue?: string | null
     filters?: BitableFilterCondition[] | null
     filterLogic?: BitableFilterLogic | null
+    conditionalFormats?: BitableConditionalFormat[] | null
     startFieldId?: string | null
     endFieldId?: string | null
     pivotRowFieldId?: string | null
@@ -2880,6 +2976,13 @@ export function updateBitableView(
         const filterValue = patch.filterValue?.trim() ?? ''
         if (filterValue) next.filterValue = filterValue
         else delete next.filterValue
+      }
+      if (patch.conditionalFormats !== undefined) {
+        const formats = Array.isArray(patch.conditionalFormats)
+          ? sanitizeBitableConditionalFormats(patch.conditionalFormats, table.fields)
+          : []
+        if (formats.length > 0) next.conditionalFormats = formats
+        else delete next.conditionalFormats
       }
       return next
     })
@@ -3328,6 +3431,51 @@ function matchesBitableCondition(
   if (operator === 'equals') return cell === value
   if (operator === 'not_equals') return cell !== value
   return cell.includes(value)
+}
+
+/** 判断一条条件格式规则是否命中当前记录；需要比较值的运算符在值为空时不命中。 */
+export function matchesBitableConditionalFormat(
+  table: BitableTable,
+  record: BitableRecord,
+  format: BitableConditionalFormat,
+  doc?: BitableDoc,
+): boolean {
+  if (!table.fields.some((field) => field.id === format.fieldId)) return false
+  if (
+    format.operator !== 'is_empty' &&
+    format.operator !== 'is_not_empty' &&
+    !format.value?.trim()
+  ) {
+    return false
+  }
+  return matchesBitableCondition(
+    table,
+    record,
+    { fieldId: format.fieldId, operator: format.operator, value: format.value },
+    doc,
+  )
+}
+
+/** 计算记录命中的条件格式：整行样式与逐字段单元格样式分别返回。 */
+export function bitableConditionalFormatStyles(
+  table: BitableTable,
+  record: BitableRecord,
+  formats: readonly BitableConditionalFormat[] | undefined,
+  doc?: BitableDoc,
+): { row?: BitableConditionalStyle; cells: Record<string, BitableConditionalStyle> } {
+  if (!formats || formats.length === 0) return { cells: {} }
+  const matched = formats.filter((format) =>
+    matchesBitableConditionalFormat(table, record, format, doc),
+  )
+  const rowFormat = matched.find((format) => format.scope === 'row')
+  const cells: Record<string, BitableConditionalStyle> = {}
+  for (const field of table.fields) {
+    const cellFormat = matched.find(
+      (format) => (format.scope ?? 'cell') === 'cell' && format.fieldId === field.id,
+    )
+    if (cellFormat) cells[field.id] = cellFormat.style
+  }
+  return rowFormat ? { row: rowFormat.style, cells } : { cells }
 }
 
 /** 按全局关键词与字段筛选条件过滤记录；支持单条件与多条件（且/或），所有字段都参与关键词匹配。 */

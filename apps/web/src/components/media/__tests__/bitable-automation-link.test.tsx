@@ -101,6 +101,19 @@ const MESSAGES: Record<string, string> = {
   bitableRedo: '重做',
   bitableFilterAnd: '全部满足',
   bitableFilterOr: '任一满足',
+  bitableConditionalFormats: '条件格式',
+  bitableConditionalFormatsHint: '满足条件时自动给单元格或整行着色',
+  bitableConditionalFormatAdd: '添加规则',
+  bitableConditionalFormatEmpty: '暂无规则',
+  bitableConditionalStyle: '样式',
+  bitableConditionalStyleDanger: '红色提醒',
+  bitableConditionalStyleWarning: '黄色提醒',
+  bitableConditionalStyleSuccess: '绿色完成',
+  bitableConditionalStyleInfo: '蓝色提示',
+  bitableConditionalScope: '范围',
+  bitableConditionalScopeCell: '当前单元格',
+  bitableConditionalScopeRow: '整行',
+  bitableConditionalFormatRemove: '删除规则',
   bitableFieldTypeLink: '关联记录',
   bitableFieldLinkTable: '关联数据表',
   bitableFieldLinkNoTable: '暂无可关联的数据表',
@@ -612,6 +625,93 @@ describe('BitableGrid 自动化与关联字段', () => {
     const autoField = savedTable.fields.find((field) => field.name === '编号')!
     expect(autoField.type).toBe('auto_number')
     expect(savedTable.records.map((record) => record.cells[autoField.id])).toEqual(['1', '2', '3'])
+  })
+
+  it('支持配置条件格式并为单元格和整行着色后随视图保存', async () => {
+    let doc = createBitableDoc('条件格式界面')
+    const tableId = doc.tables[0]!.id
+    const fields = doc.tables[0]!.fields
+    const titleField = fields.find((field) => field.name === '任务名称')!
+    const statusField = fields.find((field) => field.name === '状态')!
+    doc = addBitableRecord(doc, tableId)
+    doc = addBitableRecord(doc, tableId)
+    const firstId = doc.tables[0]!.records[0]!.id
+    const secondId = doc.tables[0]!.records[1]!.id
+    doc = updateBitableCell(doc, tableId, firstId, titleField.id, '订单A')
+    doc = updateBitableCell(doc, tableId, firstId, statusField.id, '进行中')
+    doc = updateBitableCell(doc, tableId, secondId, titleField.id, '订单B')
+    doc = updateBitableCell(doc, tableId, secondId, statusField.id, '已完成')
+
+    const blob = new Blob([serializeBitable(doc)], { type: 'application/json' })
+    const onSaved = vi.fn()
+    render(
+      <BitableEditPanel
+        file={blob}
+        name="条件格式界面.ibase"
+        onClose={vi.fn()}
+        onSaved={onSaved}
+      />,
+    )
+    expect(await screen.findByTestId('bitable-edit-panel')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('bitable-toggle-conditional-formats'))
+    expect(screen.getByTestId('bitable-conditional-format-empty')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('bitable-conditional-format-add'))
+    expect(screen.getByTestId('bitable-conditional-format-0')).toBeTruthy()
+    fireEvent.change(screen.getByTestId('bitable-conditional-format-op-0'), {
+      target: { value: 'equals' },
+    })
+    fireEvent.change(screen.getByTestId('bitable-conditional-format-value-0'), {
+      target: { value: '进行中' },
+    })
+    await waitFor(() =>
+      expect(document.querySelectorAll('td[data-conditional-format="danger"]')).toHaveLength(1),
+    )
+    expect(document.querySelector('td[data-conditional-format="danger"]')?.textContent).toContain(
+      '进行中',
+    )
+
+    fireEvent.click(screen.getByTestId('bitable-conditional-format-add'))
+    fireEvent.change(screen.getByTestId('bitable-conditional-format-field-1'), {
+      target: { value: titleField.id },
+    })
+    fireEvent.change(screen.getByTestId('bitable-conditional-format-value-1'), {
+      target: { value: '订单B' },
+    })
+    fireEvent.change(screen.getByTestId('bitable-conditional-format-style-1'), {
+      target: { value: 'info' },
+    })
+    fireEvent.change(screen.getByTestId('bitable-conditional-format-scope-1'), {
+      target: { value: 'row' },
+    })
+    await waitFor(() =>
+      expect(document.querySelectorAll('tr[data-conditional-row="info"]')).toHaveLength(1),
+    )
+    expect(
+      (
+        document.querySelector(
+          'tr[data-conditional-row="info"] input[aria-label="任务名称 · 2"]',
+        ) as HTMLInputElement | null
+      )?.value,
+    ).toBe('订单B')
+
+    fireEvent.click(screen.getByTestId('bitable-save'))
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
+    const saved = parseBitable(await (onSaved.mock.calls[0]![0] as Blob).text())
+    const savedView = saved.tables[0]!.views[0]!
+    expect(savedView.conditionalFormats).toHaveLength(2)
+    expect(savedView.conditionalFormats![0]).toMatchObject({
+      fieldId: statusField.id,
+      operator: 'equals',
+      value: '进行中',
+      style: 'danger',
+    })
+    expect(savedView.conditionalFormats![1]).toMatchObject({
+      fieldId: titleField.id,
+      operator: 'contains',
+      value: '订单B',
+      style: 'info',
+      scope: 'row',
+    })
   })
 
   it('支持创建查找引用与汇总统计字段并展示计算结果', async () => {

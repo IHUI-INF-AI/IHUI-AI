@@ -32,12 +32,15 @@ import {
   BITABLE_AUTOMATION_MAX_ACTIONS,
   BITABLE_AUTOMATION_MAX_CONDITIONS,
   BITABLE_AUTOMATION_MAX_LOGS,
+  BITABLE_CONDITIONAL_FORMATS_MAX,
+  BITABLE_CONDITIONAL_STYLES,
   BITABLE_FIELD_TYPES,
   BITABLE_FILTER_OPERATORS,
   BITABLE_PIVOT_AGGREGATIONS,
   bitableAutomationActions,
   bitableAutomationScheduleInterval,
   bitableAutomationTriggerConditions,
+  bitableConditionalFormatStyles,
   bitableLinkLabel,
   bitableLinkIds,
   bitableRecordTitle,
@@ -48,6 +51,7 @@ import {
   buildBitableGantt,
   buildBitablePivot,
   createBitableDashboardWidget,
+  createBitableConditionalFormat,
   defaultAutomationActionValue,
   duplicateBitableView,
   duplicateBitableRecords,
@@ -79,6 +83,8 @@ import {
   type BitableAutomationScheduleInterval,
   type BitableAutomationRule,
   type BitableCellValue,
+  type BitableConditionalFormat,
+  type BitableConditionalStyle,
   type BitableDashboardChart,
   type BitableDashboardWidget,
   type BitableDoc,
@@ -131,6 +137,13 @@ function formatPivotNumber(value: number): string {
   return value.toFixed(2).replace(/\.?0+$/, '')
 }
 
+const CONDITIONAL_STYLE_CLASSES: Record<BitableConditionalStyle, string> = {
+  danger: 'bg-red-100/80 dark:bg-red-950/40',
+  warning: 'bg-amber-100/80 dark:bg-amber-950/40',
+  success: 'bg-emerald-100/80 dark:bg-emerald-950/40',
+  info: 'bg-sky-100/80 dark:bg-sky-950/40',
+}
+
 /**
  * 多维表格网格（预览与编辑共用同一渲染）。
  * 预览态只读展示；编辑态提供数据表/字段/记录增删改，保存由外层编辑面板负责。
@@ -161,6 +174,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
   const [newFieldRollupFunction, setNewFieldRollupFunction] =
     React.useState<BitablePivotAggregation>('count')
   const [automationOpen, setAutomationOpen] = React.useState(false)
+  const [conditionalFormatOpen, setConditionalFormatOpen] = React.useState(false)
   const [fieldError, setFieldError] = React.useState('')
   const [csvStatus, setCsvStatus] = React.useState<{ kind: 'ok' | 'error'; text: string } | null>(
     null,
@@ -374,6 +388,19 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
         return t('bitableFilterOpIsEmpty')
       case 'is_not_empty':
         return t('bitableFilterOpIsNotEmpty')
+    }
+  }
+
+  const conditionalStyleLabel = (style: BitableConditionalStyle): string => {
+    switch (style) {
+      case 'danger':
+        return t('bitableConditionalStyleDanger')
+      case 'warning':
+        return t('bitableConditionalStyleWarning')
+      case 'success':
+        return t('bitableConditionalStyleSuccess')
+      case 'info':
+        return t('bitableConditionalStyleInfo')
     }
   }
 
@@ -722,6 +749,40 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
 
   const removeRule = (ruleId: string): void => {
     patch((current) => removeBitableAutomation(current, table.id, ruleId))
+  }
+
+  const conditionalFormats = activeView.conditionalFormats ?? []
+
+  const addConditionalFormat = (): void => {
+    if (conditionalFormats.length >= BITABLE_CONDITIONAL_FORMATS_MAX) return
+    const draft = createBitableConditionalFormat(table.fields)
+    if (!draft) return
+    patch((current) =>
+      updateBitableView(current, table.id, activeView.id, {
+        conditionalFormats: [...conditionalFormats, draft],
+      }),
+    )
+  }
+
+  const updateConditionalFormat = (
+    index: number,
+    change: Partial<Omit<BitableConditionalFormat, 'id'>>,
+  ): void => {
+    patch((current) =>
+      updateBitableView(current, table.id, activeView.id, {
+        conditionalFormats: conditionalFormats.map((format, position) =>
+          position === index ? { ...format, ...change } : format,
+        ),
+      }),
+    )
+  }
+
+  const removeConditionalFormat = (index: number): void => {
+    patch((current) =>
+      updateBitableView(current, table.id, activeView.id, {
+        conditionalFormats: conditionalFormats.filter((_, position) => position !== index),
+      }),
+    )
   }
 
   const ruleValueNeedsInput = (operator: BitableFilterOperator): boolean =>
@@ -1314,6 +1375,18 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
               {t('bitableAutomations')}
               {automationRules.length > 0 ? ` (${automationRules.length})` : ''}
             </Button>
+            {activeView.type === 'grid' ? (
+              <Button
+                variant="outline"
+                size="sm"
+                data-testid="bitable-toggle-conditional-formats"
+                aria-expanded={conditionalFormatOpen}
+                onClick={() => setConditionalFormatOpen((open) => !open)}
+              >
+                {t('bitableConditionalFormats')}
+                {conditionalFormats.length > 0 ? ` (${conditionalFormats.length})` : ''}
+              </Button>
+            ) : null}
             <Tooltip content={t('bitableDeleteView')}>
               <span className="inline-flex">
                 <Button
@@ -1566,6 +1639,156 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
             },
           )}
         </div>
+        {editable && conditionalFormatOpen && activeView.type === 'grid' ? (
+          <div
+            className="flex w-full flex-col gap-1.5 rounded-md border border-line-container bg-background/60 p-2"
+            data-testid="bitable-conditional-format-panel"
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-label font-medium text-foreground">
+                {t('bitableConditionalFormats')}
+              </span>
+              <span className="text-label text-muted-foreground">
+                {t('bitableConditionalFormatsHint')}
+              </span>
+              <Button
+                variant="outline"
+                size="xs"
+                data-testid="bitable-conditional-format-add"
+                onClick={addConditionalFormat}
+                disabled={conditionalFormats.length >= BITABLE_CONDITIONAL_FORMATS_MAX}
+                className="ml-auto"
+              >
+                <Plus className="mr-1 h-3 w-3" />
+                {t('bitableConditionalFormatAdd')}
+              </Button>
+            </div>
+            {conditionalFormats.length === 0 ? (
+              <p
+                className="text-label text-muted-foreground"
+                data-testid="bitable-conditional-format-empty"
+              >
+                {t('bitableConditionalFormatEmpty')}
+              </p>
+            ) : (
+              <div className="grid gap-2">
+                {conditionalFormats.map((format, index) => (
+                  <div
+                    key={format.id}
+                    className="flex flex-wrap items-end gap-2"
+                    data-testid={`bitable-conditional-format-${index}`}
+                  >
+                    <label className="flex flex-col gap-0.5 text-label text-muted-foreground">
+                      {t('bitableFilterField')}
+                      <NativeSelect
+                        aria-label={t('bitableFilterField')}
+                        data-testid={`bitable-conditional-format-field-${index}`}
+                        value={format.fieldId}
+                        onChange={(event) =>
+                          updateConditionalFormat(index, {
+                            fieldId: event.target.value,
+                            value: '',
+                          })
+                        }
+                        className="h-8 w-28 text-body"
+                      >
+                        {table.fields.map((field) => (
+                          <option key={field.id} value={field.id}>
+                            {field.name}
+                          </option>
+                        ))}
+                      </NativeSelect>
+                    </label>
+                    <label className="flex flex-col gap-0.5 text-label text-muted-foreground">
+                      {t('bitableFilterOp')}
+                      <NativeSelect
+                        aria-label={t('bitableFilterOp')}
+                        data-testid={`bitable-conditional-format-op-${index}`}
+                        value={format.operator}
+                        onChange={(event) =>
+                          updateConditionalFormat(index, {
+                            operator: event.target.value as BitableFilterOperator,
+                          })
+                        }
+                        className="h-8 w-28 text-body"
+                      >
+                        {BITABLE_FILTER_OPERATORS.map((operator) => (
+                          <option key={operator} value={operator}>
+                            {filterOperatorLabel(operator)}
+                          </option>
+                        ))}
+                      </NativeSelect>
+                    </label>
+                    {ruleValueNeedsInput(format.operator) ? (
+                      <label className="flex min-w-[8rem] flex-1 flex-col gap-0.5 text-label text-muted-foreground">
+                        {t('bitableFilterValue')}
+                        <Input
+                          aria-label={t('bitableFilterValue')}
+                          data-testid={`bitable-conditional-format-value-${index}`}
+                          value={format.value ?? ''}
+                          onChange={(event) =>
+                            updateConditionalFormat(index, { value: event.target.value })
+                          }
+                          className="h-8 w-full text-body"
+                        />
+                      </label>
+                    ) : null}
+                    <label className="flex flex-col gap-0.5 text-label text-muted-foreground">
+                      {t('bitableConditionalStyle')}
+                      <NativeSelect
+                        aria-label={t('bitableConditionalStyle')}
+                        data-testid={`bitable-conditional-format-style-${index}`}
+                        value={format.style}
+                        onChange={(event) =>
+                          updateConditionalFormat(index, {
+                            style: event.target.value as BitableConditionalStyle,
+                          })
+                        }
+                        className="h-8 w-24 text-body"
+                      >
+                        {BITABLE_CONDITIONAL_STYLES.map((style) => (
+                          <option key={style} value={style}>
+                            {conditionalStyleLabel(style)}
+                          </option>
+                        ))}
+                      </NativeSelect>
+                    </label>
+                    <label className="flex flex-col gap-0.5 text-label text-muted-foreground">
+                      {t('bitableConditionalScope')}
+                      <NativeSelect
+                        aria-label={t('bitableConditionalScope')}
+                        data-testid={`bitable-conditional-format-scope-${index}`}
+                        value={format.scope ?? 'cell'}
+                        onChange={(event) =>
+                          updateConditionalFormat(index, {
+                            scope: event.target.value === 'row' ? 'row' : 'cell',
+                          })
+                        }
+                        className="h-8 w-24 text-body"
+                      >
+                        <option value="cell">{t('bitableConditionalScopeCell')}</option>
+                        <option value="row">{t('bitableConditionalScopeRow')}</option>
+                      </NativeSelect>
+                    </label>
+                    <Tooltip content={t('bitableConditionalFormatRemove')}>
+                      <span className="inline-flex">
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          data-testid={`bitable-conditional-format-remove-${index}`}
+                          aria-label={t('bitableConditionalFormatRemove')}
+                          onClick={() => removeConditionalFormat(index)}
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </Button>
+                      </span>
+                    </Tooltip>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : null}
         {activeView.type === 'kanban' ? (
           <label className="flex flex-col gap-0.5 text-label text-muted-foreground">
             {t('bitableGroupBy')}
@@ -3462,49 +3685,89 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                   </td>
                 </tr>
               ) : (
-                visibleRecords.map((record, recordIndex) => (
-                  <tr key={record.id} className="hover:bg-muted/20">
-                    {editable ? (
-                      <td className="border-b border-line-container px-2 py-1.5 text-center">
-                        <input
-                          type="checkbox"
-                          aria-label={t('bitableSelectRecord', { index: recordIndex + 1 })}
-                          checked={visibleSelectedSet.has(record.id)}
-                          onChange={(event) =>
-                            toggleRecordSelected(record.id, event.target.checked)
-                          }
-                        />
-                      </td>
-                    ) : null}
-                    <td className="border-b border-line-container px-2 py-1.5 text-label text-muted-foreground">
-                      {recordIndex + 1}
-                    </td>
-                    {table.fields.map((field) => (
-                      <td
-                        key={field.id}
-                        className="border-b border-l border-line-container px-2 py-1.5 align-middle"
-                      >
-                        {cellInput(field, record)}
-                      </td>
-                    ))}
-                    {editable ? (
-                      <td className="border-b border-l border-line-container px-1 py-1.5 text-center">
-                        <Tooltip content={t('bitableDeleteRecord')}>
-                          <Button
-                            variant="ghost"
-                            size="icon-2xs"
-                            aria-label={`${t('bitableDeleteRecord')} ${recordIndex + 1}`}
-                            onClick={() =>
-                              patch((current) => removeBitableRecord(current, table.id, record.id))
+                visibleRecords.map((record, recordIndex) => {
+                  const conditionalStyles = bitableConditionalFormatStyles(
+                    table,
+                    record,
+                    activeView.conditionalFormats,
+                    doc,
+                  )
+                  const rowConditionalClass = conditionalStyles.row
+                    ? CONDITIONAL_STYLE_CLASSES[conditionalStyles.row]
+                    : ''
+                  return (
+                    <tr
+                      key={record.id}
+                      data-conditional-row={conditionalStyles.row}
+                      className="hover:bg-muted/20"
+                    >
+                      {editable ? (
+                        <td
+                          className={cn(
+                            'border-b border-line-container px-2 py-1.5 text-center',
+                            rowConditionalClass,
+                          )}
+                        >
+                          <input
+                            type="checkbox"
+                            aria-label={t('bitableSelectRecord', { index: recordIndex + 1 })}
+                            checked={visibleSelectedSet.has(record.id)}
+                            onChange={(event) =>
+                              toggleRecordSelected(record.id, event.target.checked)
                             }
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
-                        </Tooltip>
+                          />
+                        </td>
+                      ) : null}
+                      <td
+                        className={cn(
+                          'border-b border-line-container px-2 py-1.5 text-label text-muted-foreground',
+                          rowConditionalClass,
+                        )}
+                      >
+                        {recordIndex + 1}
                       </td>
-                    ) : null}
-                  </tr>
-                ))
+                      {table.fields.map((field) => {
+                        const cellStyle = conditionalStyles.cells[field.id]
+                        return (
+                          <td
+                            key={field.id}
+                            data-conditional-format={cellStyle ?? undefined}
+                            className={cn(
+                              'border-b border-l border-line-container px-2 py-1.5 align-middle',
+                              rowConditionalClass,
+                              cellStyle && CONDITIONAL_STYLE_CLASSES[cellStyle],
+                            )}
+                          >
+                            {cellInput(field, record)}
+                          </td>
+                        )
+                      })}
+                      {editable ? (
+                        <td
+                          className={cn(
+                            'border-b border-l border-line-container px-1 py-1.5 text-center',
+                            rowConditionalClass,
+                          )}
+                        >
+                          <Tooltip content={t('bitableDeleteRecord')}>
+                            <Button
+                              variant="ghost"
+                              size="icon-2xs"
+                              aria-label={`${t('bitableDeleteRecord')} ${recordIndex + 1}`}
+                              onClick={() =>
+                                patch((current) =>
+                                  removeBitableRecord(current, table.id, record.id),
+                                )
+                              }
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </Tooltip>
+                        </td>
+                      ) : null}
+                    </tr>
+                  )
+                })
               )}
             </tbody>
           </table>

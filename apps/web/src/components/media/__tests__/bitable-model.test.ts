@@ -6,11 +6,13 @@ import { describe, expect, it } from 'vitest'
 import {
   addBitableAutomation,
   BITABLE_AUTOMATION_MAX_LOGS,
+  BITABLE_CONDITIONAL_FORMATS_MAX,
   addBitableField,
   addBitableRecord,
   addBitableTable,
   addBitableView,
   bitableAutomationScheduleInterval,
+  bitableConditionalFormatStyles,
   bitableLinkLabel,
   bitableTableToCsv,
   bitableViewSorts,
@@ -21,12 +23,14 @@ import {
   createBitableDashboardWidget,
   defaultBitableFormConfig,
   removeBitableAutomation,
+  sanitizeBitableConditionalFormats,
   sanitizeBitableFormConfig,
   submitBitableForm,
   BitableFormatError,
   bitableRecordTitle,
   bitableToPlainText,
   createBitableDoc,
+  createBitableConditionalFormat,
   duplicateBitableRecords,
   duplicateBitableView,
   filterBitableRecords,
@@ -1735,6 +1739,141 @@ describe('bitable-model 多维表格文件模型', () => {
       '5',
       '6',
     ])
+  })
+
+  it('条件格式：单元格与整行着色、空值不命中、持久化、复制视图与非法规则清理', () => {
+    let doc = createBitableDoc('条件格式')
+    const tableId = doc.tables[0]!.id
+    const field = (name: string) => doc.tables[0]!.fields.find((item) => item.name === name)!
+    const titleField = field('任务名称')
+    const statusField = field('状态')
+    doc = addBitableRecord(doc, tableId)
+    doc = addBitableRecord(doc, tableId)
+    const firstId = doc.tables[0]!.records[0]!.id
+    const secondId = doc.tables[0]!.records[1]!.id
+    doc = updateBitableCell(doc, tableId, firstId, titleField.id, '紧急订单')
+    doc = updateBitableCell(doc, tableId, firstId, statusField.id, '进行中')
+    doc = updateBitableCell(doc, tableId, secondId, titleField.id, '普通订单')
+    doc = updateBitableCell(doc, tableId, secondId, statusField.id, '已完成')
+    const viewId = doc.tables[0]!.views[0]!.id
+    const danger = {
+      id: 'cfm_danger',
+      fieldId: statusField.id,
+      operator: 'equals' as const,
+      value: '进行中',
+      style: 'danger' as const,
+    }
+    const rowWarning = {
+      id: 'cfm_row',
+      fieldId: titleField.id,
+      operator: 'contains' as const,
+      value: '紧急',
+      style: 'warning' as const,
+      scope: 'row' as const,
+    }
+    const blankValue = {
+      id: 'cfm_blank',
+      fieldId: statusField.id,
+      operator: 'equals' as const,
+      value: '   ',
+      style: 'success' as const,
+    }
+    doc = updateBitableView(doc, tableId, viewId, {
+      conditionalFormats: [danger, rowWarning, blankValue],
+    })
+    const view = doc.tables[0]!.views[0]!
+    expect(view.conditionalFormats).toHaveLength(3)
+    expect(view.conditionalFormats![0]).toMatchObject({ fieldId: statusField.id, style: 'danger' })
+    expect(view.conditionalFormats![1]).toMatchObject({ scope: 'row', style: 'warning' })
+
+    // 第一条记录整行 warning，状态单元格命中 danger；空值规则不命中。
+    let styles = bitableConditionalFormatStyles(
+      doc.tables[0]!,
+      doc.tables[0]!.records[0]!,
+      view.conditionalFormats,
+      doc,
+    )
+    expect(styles.row).toBe('warning')
+    expect(styles.cells[statusField.id]).toBe('danger')
+    expect(styles.cells[titleField.id]).toBeUndefined()
+    // 第二条记录没有命中任何规则。
+    styles = bitableConditionalFormatStyles(
+      doc.tables[0]!,
+      doc.tables[0]!.records[1]!,
+      view.conditionalFormats,
+      doc,
+    )
+    expect(styles.row).toBeUndefined()
+    expect(styles.cells).toEqual({})
+    // 状态改为进行中后单元格命中 danger，且多条单元格规则先匹配先生效。
+    let active = updateBitableCell(doc, tableId, secondId, statusField.id, '进行中')
+    active = updateBitableView(active, tableId, viewId, {
+      conditionalFormats: [
+        ...view.conditionalFormats!,
+        {
+          id: 'cfm_after',
+          fieldId: statusField.id,
+          operator: 'equals',
+          value: '进行中',
+          style: 'info',
+        },
+      ],
+    })
+    styles = bitableConditionalFormatStyles(
+      active.tables[0]!,
+      active.tables[0]!.records[1]!,
+      active.tables[0]!.views[0]!.conditionalFormats,
+      active,
+    )
+    expect(styles.cells[statusField.id]).toBe('danger')
+
+    // 条件格式随文件持久化，复制视图时生成新的规则 ID。
+    const persisted = parseBitable(serializeBitable(active))
+    expect(persisted.tables[0]!.views[0]!.conditionalFormats).toEqual(
+      active.tables[0]!.views[0]!.conditionalFormats,
+    )
+    const duplicated = duplicateBitableView(persisted, tableId, viewId)
+    const copyView = duplicated.tables[0]!.views.at(-1)!
+    expect(copyView.conditionalFormats).toHaveLength(4)
+    expect(copyView.conditionalFormats!.map((format) => format.id)).not.toContain('cfm_danger')
+    expect(copyView.conditionalFormats![0]).toMatchObject({
+      fieldId: statusField.id,
+      operator: 'equals',
+      value: '进行中',
+      style: 'danger',
+    })
+
+    // 非法字段丢弃，非法样式/运算符回退默认值；规则数量上限 10 条。
+    const cleaned = sanitizeBitableConditionalFormats(
+      [
+        { fieldId: 'missing' },
+        { fieldId: statusField.id, operator: 'bad', style: 'bad', value: ' 进行中 ' },
+        { fieldId: titleField.id, value: '订单' },
+      ],
+      doc.tables[0]!.fields,
+    )
+    expect(cleaned).toHaveLength(2)
+    expect(cleaned[0]).toMatchObject({
+      fieldId: statusField.id,
+      operator: 'contains',
+      style: 'danger',
+      value: '进行中',
+    })
+    expect(cleaned[0]!.scope).toBeUndefined()
+    const many = sanitizeBitableConditionalFormats(
+      Array.from({ length: 15 }, () => ({ fieldId: statusField.id, operator: 'contains', value: 'x' })),
+      doc.tables[0]!.fields,
+    )
+    expect(many).toHaveLength(BITABLE_CONDITIONAL_FORMATS_MAX)
+    expect(createBitableConditionalFormat(doc.tables[0]!.fields)).toMatchObject({
+      fieldId: statusField.id,
+      operator: 'contains',
+      style: 'danger',
+    })
+    expect(createBitableConditionalFormat([])).toBeNull()
+    // 传入 null 清空该视图的条件格式。
+    const cleared = updateBitableView(active, tableId, viewId, { conditionalFormats: null })
+    expect(cleared.tables[0]!.views[0]!.conditionalFormats).toBeUndefined()
   })
 
   it('查找引用与汇总统计字段：跟随关联记录计算、支持聚合、查询导出与持久化清理', () => {
