@@ -841,11 +841,13 @@ P3 72 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p3.json` / `
 2. 旧版系统关联命令直指 ersions\<版本>\ihui-app.exe(43MB 壳),每次点链接都要重新加载整个壳约 1s+ 才进单实例转交。
 
 **修复(复用现有单实例回调、dispatch_deep_links 深链闸门与 Launcher)**:
-- default_browser.rs:新增 launch_exe_path(),安装态把默认浏览器命令与 ihui:// 协议命令统一指向根目录稳定 Launcher(约 500KB),升级换版本目录无需重写注册表;新增 should_register_system_links(),自检/开发副本临时路径(\temp\、\devcaches\、	arget\debug|release、.ihui-agent)启动时跳过自动写系统关联,防止并发自检把默认浏览器劫持到临时副本;前端显式「设为默认」入口仍走 egister_explicit() 写盘。
+- default_browser.rs:新增 launch_exe_path(),安装态把默认浏览器命令与 ihui:// 协议命令统一指向根目录稳定 Launcher(约 500KB),升级换版本目录无需重写注册表;新增 should_register_system_links(),自检/开发副本临时路径(\temp\、\devcaches\、	arget\debug|release、.ihui-agent)启动时跳过自动写系统关联,防止并发自检把默认浏览器劫持到临时副本;前端显式「设为默认」入口仍走 
+egister_explicit() 写盘。
 - Launcher(platform.rs/main.rs):新增 ast_handoff_running(),枚举并核验已有壳的隐藏单实例窗({id}-sic/{id}-siw 成对且映像为 ihui-app.exe),用 WM_COPYDATA(dwData=1542,负载 cwd|argv...\0)把本次参数直投已有壳并立即退出;失败回退原起壳路径。
 - startup_guard.rs:壳的预检健康路径同样先 send_fast_handoff,成功即退出,免完整 Tauri 初始化;外部唤起时保留「快速移交」日志。
 - mbedded_browser_dock.rs / mbedded_browser.rs:在 .on_navigation 顶部拦截 ihui 协议,记录 [deep-link] 停靠浏览器标签 {id} 捕获自定义协议回跳,异步复用 dispatch_deep_links 投递并取消真实导航;sso/oauth/uth 回跳 600ms 后收起登录标签,非 sso 的 ihui:// 不误关。
-- lib.rs:deep_link_log_form/dispatch_deep_links 供内置浏览器复用;单实例深链过滤与外部激活判断改为大小写不敏感;egister_all() 前过 should_register_system_links() 闸门。
+- lib.rs:deep_link_log_form/dispatch_deep_links 供内置浏览器复用;单实例深链过滤与外部激活判断改为大小写不敏感;
+egister_all() 前过 should_register_system_links() 闸门。
 
 **真实环境验证(本机安装版 ersions\1.40.9\ihui-app.exe + 根 智汇AI.exe Launcher)**:
 - 真实 ShellExecute 打开外链(xample.com):single_instance_url 113ms → dd_child id=1 114ms → dd_child ok 396ms(另一轮 115ms/116ms/178ms),页面在停靠标签正常显示,地址栏与标签标题正确;证据截图 `docs/benchmark-evidence/2026-12/desktop-external-url-fast-open-2026-12-27.png`。
@@ -1207,3 +1209,30 @@ P3 72 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p3.json` / `
 - **正式版冷启动外链实测**:正式 Launcher 携带 `http://127.0.0.1:18767/probe?tag=prod19-accept-1798490148666`;从 Start-Process 到探针首次命中 **1191ms**(含根 Launcher 拉起与进程启动开销),应用内部 `run-start → 探针首脚本` **788ms**。关键分段:preflight 23ms → 环境预热 ready 37ms → 纯原生主窗 shown **127ms** → `dock-add-child` 开始 183ms / 返回 798ms → 停靠标签建立 832ms → 首页导航 888ms。全程无旧十几秒 `add_child` 长尾、无等锁卡顿。
 - **正式版授权深链回投实测**:应用运行中经根 Launcher 传入 `ihui://sso?sso_code=***`(无效测试码,只验证路由投递,不触发真实登录);日志确认单实例转发收到第二实例 argv 的 1 条深链并走 `dispatch_deep_links`,渲染端已就绪直接投递:`本次 1 条:直投 1 / 入队 0 / 重复跳过 0 / 队列现有 0`。
 - **正式版真实窗口证据**:`docs/benchmark-evidence/2026-12/desktop-external-url-coldboot-rootfix19-prod-2026-12-29.png`(PrintWindow 真实抓拍:顶栏「首页/浏览器」、停靠标签 `cb-probe`、地址栏 `http://127.0.0.1:18767/probe?tag=prod19-accept-1798490148666`、绿色探针页 `HIT tag: prod19-accept-1798490148666`,停靠位置正常无漂移)。此前“仅 devx 验证、生产待部署”的边界由本条关闭。
+
+## 外链唤起二十压(循环预暖位:首条之外后续外链直接接管常驻空白控制器)(2026-12-29)
+
+**问题**:十九压把冷启动首条外链压到应用内部 788ms(生产)/588~885ms(devx),但李总指出常驻热态下后续外链仍要 231~307ms——根因是 `schedule_idle_external_prewarm` 只在“无面板/无标签”时预建一个空白停靠标签,且 `try_adopt_prewarmed_tab` 用一次就清空 `prewarm_id`/`PREWARM_STATE=NONE`;第一条之后每条新外链都只能现场冷建 WebView2 控制器(约 70ms 建控制器 + 导航)。用户吐槽“人家都几毫秒响应”,要求继续压到毫秒级。
+
+**改动(仅 \`apps/desktop/src-tauri/src/embedded_browser_dock.rs\`)**:
+- `schedule_idle_external_prewarm` 去掉“已开面板/已有标签就放弃预暖”的早退,允许在已有标签时后台再补一个空白预暖位;唯一性改为 `state.prewarm_id.is_none()` 且不存在 `background && url == about:blank` 的预暖标签,仍走同一套 `PREWARM_NONE → CREATING → READY` 状态机与同一 `create_tab`/add_child 路径,不新增第二套预暖机制。
+- 新增 `schedule_idle_external_prewarm_later(app, delay_ms)`:普通后台任务延迟 900ms 后调用同一个 `schedule_idle_external_prewarm`,不占外链显窗/导航关键路径。
+- `new_tab_with_id_container` 在 `if adopted { ... }`(即预暖位被任意新标签接管)后调用 `schedule_idle_external_prewarm_later(app.clone(), 900)`,逐次形成“接管一个 → 后台补一个”的循环预暖位。
+
+**devx 独立标识实测(`com.ihui.desktop.devx`,4 条连续外链,探针 `127.0.0.1:18767`)**:
+- 首次预暖完成后再发 4 条外链,墙钟(含 PowerShell `Start-Process` 开销)到探针首脚本命中 **101 / 112 / 70 / 108ms**,全部走“标签 N 接管外链预暖控制器导航”,日志同时出现 `隐藏常驻外链预暖完成 id=2..5` 的循环补位记录;对比改前同口径 231~307ms 明显下降。
+- 真实窗口截图:\`docs/benchmark-evidence/2026-12/desktop-external-url-hot-reusable-prewarm20-devx-2026-12-29.png\`(顶栏「首页/浏览器」+ 4 个 `cb-probe` 标签 + 右侧探针绿色 `HIT`)。
+
+**正式版构建与部署(延续李总“允许启动正式版验收”授权)**:
+- 正式标识 `com.ihui.desktop`、版本 `1.40.9` 构建成功;部署前备份旧二进制 \`D:\software\智汇AI\versions\1.40.9\ihui-app.exe.bak-20261229-before-prewarm20\`(上一版 SHA256 \`D0BC4457D0142574DDA01EFB63BC2A0190F0FF7006F37160F3F80528F895F592\`,28,619,264 字节)。新正式二进制覆盖 \`D:\software\智汇AI\versions\1.40.9\ihui-app.exe\`,SHA256 \`AE2FF58F9380E9FE5396FCAB97651D92A7A8C69F71117386900A307969751B00\`,28,815,360 字节,VersionInfo 1.40.9/智汇AI,ASCII 含 \`com.ihui.desktop\` 且不含 \`com.ihui.desktop.devx\`;生产 \`state.json\` 未改(current=1.40.9 / previous=1.40.8 / pending=null)。
+
+**正式版实机热态读数(用根入口 \`D:\software\智汇AI\智汇AI.exe\` 启动,测试后已关闭并清理本次生成的测试 profile)**:
+- 首条启动后热态 4 条:\`prod20-2..4\` 墙钟 **46 / 49 / 19ms**(另 \`prod20-1\` 紧贴全新 profile 首次启动窗口初始化阶段,主窗首次 show 800ms+，该条异常为 2548ms,见边界)。
+- 再连续 4 条:\`prod20b-1..4\` 墙钟 **59 / 33 / 47 / 118ms**;生产日志逐条记录“标签 2..8 接管外链预暖控制器导航”,无现场冷建控制器,后续稳定落在几十毫秒级。
+- 真实窗口截图:\`docs/benchmark-evidence/2026-12/desktop-external-url-hot-reusable-prewarm20-prod-2026-12-29.png\`(顶栏「首页/浏览器」、4 个 `cb-probe` 标签、当前地址 \`http://127.0.0.1:18767/probe?tag=prod20-4-1798492024014\`、绿色探针 HIT、停靠位置无漂移)。
+
+**边界与未宣称项**:
+- 冷启动首条外链仍受主窗首次创建/显示与 WebView2 控制器创建成本约束,不宣称毫秒级(十九压实测内部 788ms;更早同机 Chrome 全新临时 profile 单样本 634ms)。
+- 全新 profile 启动后立即(主窗尚未显示、初始化未落定)点第一条外链仍可能等主窗初始化,本次观察到 2548ms(其中主窗首次 show 800ms+);待主窗落定/常驻热态后,后续外链已稳定 19~118ms。改善这一段需进一步改主窗首次显示关键路径。
+- 墙钟样本含 \`Start-Process\` 拉起根 Launcher 的进程创建开销,并非应用内部精确计时;本轮不宣称所有负载/所有状态下恒定毫秒级。
+- 验收完毕已停止测试用正式版进程与根 Launcher、停止探针、删除测试生成的 \`%LOCALAPPDATA%\com.ihui.desktop\builtin-browser-profile\`;未污染生产数据。

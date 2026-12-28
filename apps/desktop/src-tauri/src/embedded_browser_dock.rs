@@ -22852,10 +22852,6 @@ pub(crate) fn schedule_idle_external_prewarm(app: AppHandle) {
             let finish_none = || {
                 PREWARM_STATE.store(PREWARM_NONE, Ordering::SeqCst);
             };
-            if is_open(&app_main) || has_tabs(&app_main) {
-                finish_none();
-                return;
-            }
             let container = active_container_id(&app_main);
             if !container_exists(&app_main, &container)
                 || !container_profile_is_plain(container_spec_by_id(&app_main, &container).as_ref())
@@ -22865,11 +22861,17 @@ pub(crate) fn schedule_idle_external_prewarm(app: AppHandle) {
             }
             let should_create = {
                 let s = state(&app_main);
-                !s.open
-                    && !s.tabs.iter().any(|t| !t.background)
-                    && s.prewarm_id.is_none()
+                // 2026-12-29(外链秒开循环预暖):不再要求"无标签/面板未打开"——首条外链
+                // 消耗掉预暖位后由 schedule_idle_external_prewarm_later 补位，后续外链同样
+                // 直接接管空白控制器；只保证全局最多一个预暖位（prewarm_id 与 about:blank
+                // 后台标签双判，防止旧进程残留状态导致叠加）。
+                s.prewarm_id.is_none()
+                    && !s
+                        .tabs
+                        .iter()
+                        .any(|t| t.background && t.url == "about:blank")
             };
-            if !should_create || !container_exists(&app_main, &container) {
+            if !should_create {
                 finish_none();
                 return;
             }
@@ -22901,6 +22903,18 @@ pub(crate) fn schedule_idle_external_prewarm(app: AppHandle) {
         if queued.is_err() {
             PREWARM_STATE.store(PREWARM_NONE, Ordering::SeqCst);
         }
+    });
+}
+
+/// 2026-12-29(外链秒开循环预暖):预暖空白标签被任何新标签接管后，延迟在后台补建
+/// 下一个空白预暖位。延迟放在普通后台线程里，不占本次外链的导航/显窗关键路径；
+/// 状态机仍是 PREWARM_NONE→CREATING→READY 一套，连续多次外链各自只消耗一个预暖位。
+pub(crate) fn schedule_idle_external_prewarm_later(app: AppHandle, delay_ms: u64) {
+    tauri::async_runtime::spawn(async move {
+        if delay_ms > 0 {
+            tokio::time::sleep(Duration::from_millis(delay_ms)).await;
+        }
+        schedule_idle_external_prewarm(app);
     });
 }
 
@@ -23235,6 +23249,11 @@ fn new_tab_with_id_container(
                 Err(e) => log::warn!("[embedded-browser-dock] 标签 {id} 预暖接管导航失败: {e}"),
             }
         });
+    }
+    if adopted {
+        // 预暖位已被本次新标签消费：稍后补建下一个空白预暖位，后续外链/新标签继续走
+        // 控制器接管快路，而不是每次现场冷建 WebView2。延迟避免与本次页面加载抢主线程。
+        schedule_idle_external_prewarm_later(app.clone(), 900);
     }
     crate::startup_trace("newtab-after-show-only");
     emit_tabs(app);
