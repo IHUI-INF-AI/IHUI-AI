@@ -132,9 +132,13 @@ function mapAsset(asset, version) {
   if (name.endsWith('.msi')) {
     return { ...base, format: 'Windows MSI', arch: 'x64' }
   }
-  // macOS:IHUI.AI_0.1.14_x64.dmg / IHUI.AI_0.1.14_aarch64.dmg
+  // macOS:IHUI.AI_0.1.14_x64.dmg / aarch64.dmg / universal.dmg
   if (name.endsWith('.dmg')) {
-    const arch = name.includes('aarch64') || name.includes('arm64') ? 'aarch64' : 'x64'
+    const arch = name.includes('universal')
+      ? 'universal'
+      : name.includes('aarch64') || name.includes('arm64')
+        ? 'aarch64'
+        : 'x64'
     return { ...base, format: 'macOS DMG', arch }
   }
   // Linux:AppImage(优先)/ deb
@@ -511,7 +515,9 @@ function sortAssets(assets) {
     const bi = order.indexOf(b.format)
     if (ai !== bi) return ai - bi
     if (a.arch === b.arch) return 0
-    // 同格式多架构:x64(通用架构)优先,aarch64 在后
+    // 同格式多架构:universal(双芯片通用)优先,其次 x64,aarch64 在后
+    if (a.arch === 'universal') return -1
+    if (b.arch === 'universal') return 1
     if (a.arch === 'x64') return -1
     if (b.arch === 'x64') return 1
     return (a.arch || '') < (b.arch || '') ? -1 : 1

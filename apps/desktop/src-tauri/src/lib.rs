@@ -48,7 +48,11 @@ mod browser_store;
 // 2026-12-01 立:正式发布壳的“桌面工作台”页面不挂 useAgentControl,能力上报/WS 消费
 // 改由主进程原生完成;执行仍落 embedded_browser_agent 的同一套 WebView2 动作。
 mod desktop_agent_bridge;
-// 2026-12-23 立:原生桌面电脑控制内核(10 个 computer 动作 + 安全门/接管/急停/WGC 截图)。
+// 2026-12-28:电脑控制内核依赖 Win32/WGC/D3D11,只在 Windows 编译;macOS 用同接口的能力桩(明确报不支持)。
+#[cfg(windows)]
+mod desktop_computer;
+#[cfg(not(windows))]
+#[path = "desktop_computer_stub.rs"]
 mod desktop_computer;
 // 2026-12-23 立:桌面协作条 HUD(顶部置顶不抢焦点胶囊,展示语音/操作/接管/急停态)。
 mod desktop_hud_window;
@@ -58,12 +62,15 @@ mod desktop_annotation_overlay;
 // 2026-12-23 立:本地快捷命令解析器(零模型调用的确定层,危险指令回退模型)。
 mod desktop_quick_commands;
 // 2026-12-23 立:Windows UI Automation 控件定位(给「点标签/点第 N 个控件」读真实控件树)。
+#[cfg(windows)]
 mod desktop_uia;
 // 2026-12-23 立:截屏隐私屏蔽(密码管理器/指定应用/密码输入框)。
+#[cfg(windows)]
 mod desktop_privacy;
 // 2026-12-24 立:Skydive 类桌面设置(操作速度三档,落 skydive-settings.json)。
 mod desktop_skydive_settings;
-// 2026-12-26 立:官方 Skydive 对齐第七十六批,原生后台看屏引擎(关主窗后仍在 Rust 线程采最新变化帧)。
+// 2026-12-28:后台看屏引擎复用 Win32 采集流(remote::capture + desktop_computer),仅 Windows 编译。
+#[cfg(windows)]
 mod desktop_background_watch;
 // 2026-12-26 立:「网络加速 · 8K」本机托管（免费 WARP 身份 + 免费节点 + 本地加速器，
 // 随桌面端分发，用户点一次开关即可；关/退出自动还原系统代理）。
@@ -125,6 +132,11 @@ mod operator;
 // 2026-12-04 立:远程控制被控端——WGC 采集 + NVENC 硬编码的会话编排。
 // 与 operator 的分工:operator 管"单帧截图 + 单次动作",这里管"连续画面流";
 // 两者共用同一套键鼠注入与审批纪律,后续由 session/host 仲裁人类与 AI 的输入权。
+// 2026-12-28:被控端采集/编码依赖 WGC + NVENC + D3D11,仅 Windows 编译;macOS 用同签名能力桩。
+#[cfg(windows)]
+pub mod remote;
+#[cfg(not(windows))]
+#[path = "remote_stub.rs"]
 pub mod remote;
 // plugin-store 路径越权修复:远程面只保留 store_read_entry/store_write_entry,
 // 路径经 resolve_store_path 拒绝对路径/`..` 并 canonicalize 断言落在 app_data_dir(见模块文档)。
@@ -991,7 +1003,7 @@ fn startup_health_gate(app: tauri::AppHandle) {
         return;
     }
     log::error!(
-        "[desktop] 启动健康门:{}ms 内主文档从未加载完成(webview 未建成 / 事件循环未消费建窗消息);\
+        "[desktop] 启动健康门:{}s 内主文档从未加载完成(webview 未建成 / 事件循环未消费建窗消息);\
          本进程既不显示也没有可投递的对象,按僵尸实例收口:通知 + 停常驻循环 + 退出。\
          同型判据的历史见 MAIN_PAGE_READY 头注与 startup_guard.rs 模块头注第 1/6 条",
         STARTUP_HEALTH_GATE_TIMEOUT_MS / 1000
@@ -3518,30 +3530,10 @@ fn force_windows_foreground(hwnd: windows::Win32::Foundation::HWND, site: &str) 
             t_attach = t.elapsed().as_millis();
         }
         if GetForegroundWindow() != hwnd {
-            // Windows 前台锁兜底:短暂 TOPMOST 再恢复(尊重用户已有置顶偏好)。
+            // 2026-12-28 实测:曾用「短暂 TOPMOST 再恢复」兜底，主线程里两次 SetWindowPos
+            // 合计 531ms 且最终仍未抢到前台(foreground=false)，把后面的建宿位/建标签
+            // 全排在主线程消息队列后。改为只补一次轻量 SetForegroundWindow，不再阻塞。
             let t = std::time::Instant::now();
-            let ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE) as u32;
-            let was_topmost = (ex & WS_EX_TOPMOST.0) != 0;
-            let _ = SetWindowPos(
-                hwnd,
-                Some(HWND_TOPMOST),
-                0,
-                0,
-                0,
-                0,
-                SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW,
-            );
-            if !was_topmost {
-                let _ = SetWindowPos(
-                    hwnd,
-                    Some(HWND_NOTOPMOST),
-                    0,
-                    0,
-                    0,
-                    0,
-                    SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW,
-                );
-            }
             let _ = SetForegroundWindow(hwnd);
             t_fallback = t.elapsed().as_millis();
         }
@@ -6623,6 +6615,46 @@ const APP_LOG_FILE_STEM: &str = "ihui-desktop";
 static DEEP_LINK_GATE: LazyLock<Mutex<DeepLinkGateState>> =
     LazyLock::new(|| Mutex::new(DeepLinkGateState::default()));
 
+/// 2026-12-28(李总实报:点链接没反应/授权回跳慢):
+/// 看门狗先以 `--minimized` 拉起壳时，用户紧接着点的外链会由 Launcher 快投给
+/// single-instance 隐藏窗，此时 setup 尚未结束（主窗/停靠宿位还没建好）；旧实现
+/// 立刻 spawn `open_link`，与主窗初始化抢主线程，实测卡死 10s+ 或 8.2s。
+/// 这里在 setup 末尾之前先把 URL 入队，setup 完成后按到达顺序排出，彻底避开启动相位。
+static EXTERNAL_URL_READY: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+static PENDING_EXTERNAL_URLS: LazyLock<Mutex<Vec<String>>> =
+    LazyLock::new(|| Mutex::new(Vec::new()));
+
+/// 统一外链投递入口：启动就绪前只入队，就绪后再真正打开标签。
+pub(crate) fn open_external_url_when_ready(app: &tauri::AppHandle, url: String) {
+    if !EXTERNAL_URL_READY.load(std::sync::atomic::Ordering::SeqCst) {
+        match PENDING_EXTERNAL_URLS.lock() {
+            Ok(mut queue) => queue.push(url),
+            Err(poisoned) => poisoned.into_inner().push(url),
+        }
+        log::info!("[default-browser] 启动尚未完成，外链先入队等待 setup 完成");
+        return;
+    }
+    let handle = app.clone();
+    tauri::async_runtime::spawn(async move {
+        if let Err(e) = crate::embedded_browser_dock::open_link(handle, url).await {
+            log::warn!("[default-browser] 打开链接失败: {e}");
+        }
+    });
+}
+
+/// setup 收尾：放开外链入口并排出启动期间收到的 URL。
+fn mark_external_urls_ready_and_drain(app: &tauri::AppHandle) {
+    EXTERNAL_URL_READY.store(true, std::sync::atomic::Ordering::SeqCst);
+    let pending = match PENDING_EXTERNAL_URLS.lock() {
+        Ok(mut queue) => std::mem::take(&mut *queue),
+        Err(poisoned) => std::mem::take(&mut *poisoned.into_inner()),
+    };
+    for url in pending {
+        open_external_url_when_ready(app, url);
+    }
+}
+
 /// 取闸门。投递路径上不得因锁中毒而 panic —— 那会把"这一次抵达"变成真的丢掉,
 /// 正是本机制要修的那一型;中毒后继续用同一份内容,并把中毒本身喊出来。
 fn deep_link_gate() -> std::sync::MutexGuard<'static, DeepLinkGateState> {
@@ -6761,6 +6793,7 @@ async fn read_opened_local_file(path: String) -> Result<ReadBinaryResult, IpcErr
 /// - 1.38.6 及之前误注册的 AVI/MKV:浏览器内核无法解码这两种容器。
 /// 每次启动幂等清一次:值不在就立刻返回,零开销;装新包时 Explorer 若仍缓存旧候选,
 /// 一次重启进程即自愈。
+#[cfg(windows)]
 fn purge_legacy_file_associations() {
     use winreg::enums::{HKEY_CURRENT_USER, KEY_READ, KEY_SET_VALUE};
     use winreg::RegKey;
@@ -6805,6 +6838,7 @@ fn purge_legacy_file_associations() {
 ///  - 只写 HKCU、只指向根目录 Launcher(versions\<ver>\ihui-app.exe 随升级消失)、
 ///    只进候选不改默认值(不写 .<ext> 的 (default),不碰 UserChoice)。
 /// 拿不到安装根(开发态 target\debug 等)时直接跳过,不写坏注册表。
+#[cfg(windows)]
 fn ensure_file_associations_registered() {
     use winreg::enums::HKEY_CURRENT_USER;
     use winreg::RegKey;
@@ -8421,13 +8455,8 @@ pub fn run() {
             if let Some(url) = crate::default_browser::url_from_args(&argv) {
                 // 2026-12-28: 唤起主窗统一交给 open_link 开头做一次即可，单实例回调里
                 // 不再重复 reveal（真机实测重复 show/focus 各阻塞一段，合计约 1s）。
-                let handle = app.clone();
-                tauri::async_runtime::spawn(async move {
-                    // 默认浏览器拉起走右侧工作区浏览器标签，不弹独立窗口、不覆盖当前页。
-                    if let Err(e) = crate::embedded_browser_dock::open_link(handle, url).await {
-                        log::warn!("[default-browser] 打开链接失败: {e}");
-                    }
-                });
+                // 启动未完成时先入队，setup 收尾后再建标签，避免和主窗初始化抢主线程。
+                open_external_url_when_ready(app, url);
                 return;
             }
             let deep_links: Vec<String> = argv
@@ -8449,6 +8478,22 @@ pub fn run() {
                 "第二个实例被拉起 ⇒ 插件把已有主窗口唤起(可由双击图标/文件关联/自启重复触发)",
             );
         }))
+        // 外链冷启动预热：单实例判定之后、主窗创建之前先起后台 WebView2 环境预热，
+        // 让停靠浏览器进程与主窗 WebView2 并行初始化（只对带 http/https URL 的唤起生效）。
+        .plugin(
+            tauri::plugin::Builder::<tauri::Wry>::new("dock-env-prewarm")
+                .setup(|app, _api| {
+                    #[cfg(target_os = "windows")]
+                    {
+                        let args: Vec<String> = std::env::args().collect();
+                        if crate::default_browser::url_from_args(&args).is_some() {
+                            crate::embedded_browser_dock::spawn_dock_environment_prewarm(app);
+                        }
+                    }
+                    Ok(())
+                })
+                .build(),
+        )
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
@@ -9043,6 +9088,10 @@ pub fn run() {
             // 2026-12-01 立:主窗已确认存在后再启动原生 agent-control 桥。
             // 放在窗口判定之后而不是之前:没有界面的进程不应注册 desktop 端点,
             // 否则 api 会把指令推给一个永远不会执行 WebView2 动作的幽灵实例。
+            // 2026-12-28 macOS:必须在主线程先留持久 Cookie 仓库指针;桥在后台线程
+            // 直接异步读它,绕开 Tauri/wry `win.cookies()` 在主线程自锁的启动卡死。
+            #[cfg(target_os = "macos")]
+            desktop_agent_bridge::init_macos_cookie_store();
             desktop_agent_bridge::spawn(app.handle().clone());
             desktop_skydive_settings::init(app.handle());
             net_accel::init(app.handle());
@@ -9495,30 +9544,28 @@ pub fn run() {
             let launch_args: Vec<String> = std::env::args().collect();
             if let Some(url) = crate::default_browser::url_from_args(&launch_args) {
                 startup_trace("setup-cold-open-link-schedule");
-                let handle = app.handle().clone();
-                tauri::async_runtime::spawn(async move {
-                    // 冷启动同样在右侧工作区浏览器标签打开；不弹独立浏览器窗口。
-                    if let Err(e) = crate::embedded_browser_dock::open_link(handle, url).await {
-                        log::warn!("[default-browser] 冷启动打开链接失败: {e}");
-                    }
-                });
+                open_external_url_when_ready(app.handle(), url);
             }
             // 2026-12-15:冷启动由文件关联拉起(双击 .md 等) —— 路径经 Launcher 透传到这里。
             // 深链闸门在窗口未就绪时转队列,页面起来后会取回,不会静默吞掉。
             if let Some(file) = file_open_arg(&launch_args) {
                 dispatch_file_open(app.handle(), &file);
             }
-            // 普通启动（无外链/无文件冷启动目标）后空闲预热停靠浏览器 WebView2：
-            // 对标 Chrome 常驻浏览器进程，让用户第一次点外链不再额外等 WebView2 冷启动。
-            if crate::default_browser::url_from_args(&launch_args).is_none()
-                && file_open_arg(&launch_args).is_none()
+            // 2026-12-28(实测长尾根因):普通/--minimized 启动后的隐藏 WebView2 空闲预热
+            // 会与用户此刻点外链新建标签抢同一 dock profile，把一次外链拖到 3.5~8.2s。
+            // 已移除该空闲预热；外链冷启动仍由 dock-env-prewarm 插件预热浏览器进程。
+            #[cfg(windows)]
             {
-                crate::embedded_browser_dock::schedule_dock_prewarm(app.handle().clone());
+                // 老版本误注册的压缩包/AVI/MKV 关联自愈(见函数注释);幂等,值不在即返回。
+                // 2026-12-28(外链秒开):两千多条 HKCU 文件关联读写不能占主线程 —— 实测它
+                // 在 setup 末尾同步跑会卡住 add_child 的主线程派发 1~2s,让停靠标签白等;
+                // 改到后台线程静默自愈,不阻塞窗口首帧与 WebView2 创建。
+                std::thread::spawn(|| {
+                    purge_legacy_file_associations();
+                    // 2026-12-27:打开方式候选运行时自愈(含 .js/.css 等代码文本档与 Capabilities 注册)。
+                    ensure_file_associations_registered();
+                });
             }
-            // 老版本误注册的压缩包/AVI/MKV 关联自愈(见函数注释);幂等,值不在即返回。
-            purge_legacy_file_associations();
-            // 2026-12-27:打开方式候选运行时自愈(含 .js/.css 等代码文本档与 Capabilities 注册)。
-            ensure_file_associations_registered();
             // 2026-12-15(李总实报):冷启动主窗偶发落站点 global-error(CDP 实证:首帧
             // 远程页 IPC fetch 被站点 CSP 拦 → hydration 抛错 → 错误边界)。页面内自愈
             // eval 依赖 on_page_load 时序,兜底再加一层**原生侧**判据:窗口标题(原生
@@ -9555,6 +9602,7 @@ pub fn run() {
             }
             let _ = app;
             startup_trace("setup-end");
+            mark_external_urls_ready_and_drain(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

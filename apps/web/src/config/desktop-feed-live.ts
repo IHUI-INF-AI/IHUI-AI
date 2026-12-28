@@ -160,7 +160,11 @@ function mapAsset(asset: UpstreamReleaseAsset, version: string): DesktopFeedAsse
   }
   if (name.endsWith('.msi')) return { ...base, format: 'Windows MSI', arch: 'x64' }
   if (name.endsWith('.dmg')) {
-    const dmgArch = name.includes('aarch64') || name.includes('arm64') ? 'aarch64' : 'x64'
+    const dmgArch = name.includes('universal')
+      ? 'universal'
+      : name.includes('aarch64') || name.includes('arm64')
+        ? 'aarch64'
+        : 'x64'
     return { ...base, format: 'macOS DMG', arch: dmgArch }
   }
   if (name.endsWith('.AppImage')) return { ...base, format: 'Linux AppImage', arch: 'amd64' }

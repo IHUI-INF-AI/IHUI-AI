@@ -426,6 +426,7 @@ const DESKTOP_MIRRORED_ASSETS = new Set([
   'AI_0.1.84_universal.dmg',
   'AI_0.1.84_amd64.AppImage',
   'AI_0.1.84_amd64.deb',
+  'ihui-1.40.8-macos-universal.dmg',
 ])
 
 /** GitHub Release 资产 → 本地 `/downloads/desktop` 同文件名;未镜像的保持原链。 */

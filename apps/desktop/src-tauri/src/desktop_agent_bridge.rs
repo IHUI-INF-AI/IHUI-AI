@@ -126,6 +126,80 @@ fn api_origin_for(url: &tauri::Url) -> Option<String> {
     Some(url.origin().ascii_serialization())
 }
 
+/// macOS 专用:直接读 WKWebsiteDataStore 的持久 Cookie 仓库。
+///
+/// 为什么不用 `win.cookies()`:2026-12-28 实测采样钉死 macOS 启动 60s 卡死。
+/// Tauri 把 `WebviewWindow::cookies()` 派发到主线程;wry 0.55.1 在里面用嵌套
+/// NSRunLoop(`acceptInputForMode:beforeDate:`)等 `getAllCookies` 回调,而此期间
+/// 窗口重绘回调又去抢 tao 事件循环互斥锁 ⇒ 主线程自锁,主文档永远加载不完,
+/// 启动健康门 60s 后按僵尸实例退出(日志只有 `启动健康门:60ms...` 且无任何桥日志)。
+/// 这里改成:主线程建窗时只留 `defaultDataStore` 指针;后台线程把
+/// `getAllCookies` 非阻塞派发回主队列等回调,绝不在主线程里嵌套泵事件循环。
+#[cfg(target_os = "macos")]
+mod macos_cookie_store {
+    use std::ptr::NonNull;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::mpsc;
+    use std::time::Duration;
+
+    use block2::RcBlock;
+    use dispatch2::DispatchQueue;
+    use objc2::rc::Retained;
+    use objc2_foundation::{MainThreadMarker, NSArray, NSHTTPCookie};
+    use objc2_web_kit::{WKHTTPCookieStore, WKWebsiteDataStore};
+
+    static STORE_PTR: AtomicUsize = AtomicUsize::new(0);
+
+    /// 必须在 Tauri setup 的主线程里调用一次(此时持有 MainThreadMarker)。
+    pub(crate) fn init() {
+        if STORE_PTR.load(Ordering::Acquire) != 0 {
+            return;
+        }
+        let Some(mtm) = MainThreadMarker::new() else {
+            log::warn!("[desktop-agent-native] macOS Cookie 仓库初始化不在主线程,跳过");
+            return;
+        };
+        let store = unsafe { WKWebsiteDataStore::defaultDataStore(mtm) };
+        let ptr = (&*store as *const WKWebsiteDataStore) as usize;
+        if STORE_PTR
+            .compare_exchange(0, ptr, Ordering::AcqRel, Ordering::Acquire)
+            .is_ok()
+        {
+            // 进程生命周期常驻;避免 Retained 在静态里需要 Send/Sync。
+            std::mem::forget(store);
+        }
+    }
+
+    /// 从主窗的持久 Cookie 仓库读 `auth_token`;超时 2s 返回 None(不阻塞主线程)。
+    pub(crate) fn auth_token() -> Option<String> {
+        let ptr = STORE_PTR.load(Ordering::Acquire);
+        if ptr == 0 {
+            return None;
+        }
+        let (tx, rx) = mpsc::channel::<Option<String>>();
+        DispatchQueue::main().exec_async(move || unsafe {
+            let store = &*(ptr as *const WKWebsiteDataStore);
+            let cookie_store: Retained<WKHTTPCookieStore> = store.httpCookieStore();
+            let block = RcBlock::new(move |cookies: NonNull<NSArray<NSHTTPCookie>>| {
+                let arr = cookies.as_ref();
+                let mut found = None;
+                for cookie in arr.to_vec() {
+                    if cookie.name().to_string() == "auth_token" {
+                        let value = cookie.value().to_string();
+                        if !value.trim().is_empty() {
+                            found = Some(value);
+                            break;
+                        }
+                    }
+                }
+                let _ = tx.send(found);
+            });
+            cookie_store.getAllCookies(&block);
+        });
+        rx.recv_timeout(Duration::from_secs(2)).ok().flatten()
+    }
+}
+
 /// 主窗 `auth_token` cookie 在 main webview 旁边再挂子 webview(dock)后，`win.cookies()`
 /// 会间歇性返回空；桥不能因此把自己判成“未登录”。首次取到的 token 缓存住，
 /// 后续 cookie 读不到时继续用缓存（登出/换号时 cookie 仍会覆盖缓存）。
@@ -155,6 +229,14 @@ pub(crate) fn agent_token(app: &AppHandle) -> Option<String> {
             return Some(v);
         }
     }
+    #[cfg(target_os = "macos")]
+    {
+        if let Some(v) = macos_cookie_store::auth_token() {
+            remember_token(&v);
+            return Some(v);
+        }
+    }
+    #[cfg(not(target_os = "macos"))]
     if let Some(win) = app.get_webview_window("main") {
         if let Ok(cookies) = win.cookies() {
             if let Some(c) = cookies.iter().find(|c| c.name() == "auth_token") {
@@ -167,6 +249,12 @@ pub(crate) fn agent_token(app: &AppHandle) -> Option<String> {
         }
     }
     cached_token()
+}
+
+/// macOS 主线程 setup 期初始化持久 Cookie 仓库指针(见 `macos_cookie_store` 头注)。
+#[cfg(target_os = "macos")]
+pub(crate) fn init_macos_cookie_store() {
+    macos_cookie_store::init();
 }
 
 fn http_client() -> Result<reqwest::Client, String> {

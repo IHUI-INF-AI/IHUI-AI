@@ -132,6 +132,26 @@ describe('buildLiveSource + liveToDesktopFeed', () => {
     expect(src.assets.map((a) => a.href)).toEqual(['https://h/a.exe'])
     expect(src.assets[0]?.format).toBe('Windows NSIS exe')
   })
+
+  it('universal DMG 识别为 universal 架构,不被误判成 x64', () => {
+    const pick = mustPick([
+      rel('desktop-v1.40.8', {
+        assets: [
+          {
+            name: 'ihui-1.40.8-macos-universal.dmg',
+            size: 123,
+            browser_download_url: 'https://h/u.dmg',
+          },
+        ],
+      }),
+    ])
+    const src = buildLiveSource(pick, null, 'o/r')
+    expect(src.assets[0]).toMatchObject({
+      format: 'macOS DMG',
+      arch: 'universal',
+      sizeBytes: 123,
+    })
+  })
 })
 
 describe('extractSemver', () => {

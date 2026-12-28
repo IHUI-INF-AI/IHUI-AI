@@ -672,6 +672,13 @@ describe('preferMirroredDesktopAsset —— 已镜像桌面包改走 /downloads/
       ).toBe(`/downloads/desktop/${name}`)
     }
   })
+  it('1.40.8 macOS 通用 DMG 已镜像到 /downloads/desktop', () => {
+    expect(
+      preferMirroredDesktopAsset(
+        'https://www.aizhs.top/downloads/desktop/ihui-1.40.8-macos-universal.dmg',
+      ),
+    ).toBe('/downloads/desktop/ihui-1.40.8-macos-universal.dmg')
+  })
   it('未镜像的版本/资产保持 GitHub 原链,不把未落地文件改写成 404', () => {
     const other = 'https://github.com/x/y/releases/download/desktop-v0.1.85/AI_0.1.85_x64-setup.exe'
     expect(preferMirroredDesktopAsset(other)).toBe(other)

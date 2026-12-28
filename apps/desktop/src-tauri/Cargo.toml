@@ -34,7 +34,7 @@ indexmap = { version = "1.9.3", features = ["std"] }
 # `Window::add_child`(多 webview 单窗),该 API 在 Tauri 2 里挂在 `unstable` feature
 # 下(docs.rs:"Available on crate feature unstable only")。用户 2026-10-16 拍板启用,
 # 以换取真·多标签(切换不重载)。desktop-only,不影响移动端。
-tauri = { version = "2.11", features = ["tray-icon", "unstable"] }
+tauri = { version = "2.11", features = ["tray-icon", "unstable", "macos-private-api"] }
 tauri-plugin-deep-link = "2.4"
 tauri-plugin-dialog = "2.7"
 tauri-plugin-fs = "2.5"
@@ -109,6 +109,17 @@ r8-selftest = []
 # 内置浏览器 AI 执行面真机自检(2026-11-30):只在显式 --features desktop-browser-selftest 时编译。
 desktop-browser-selftest = []
 
+[target.'cfg(target_os = "macos")'.dependencies]
+# 2026-12-28 macOS 启动卡死修复:直接读 WKWebsiteDataStore 的持久 Cookie 仓库。
+# 不再走 `WebviewWindow::cookies()`(Tauri 会派发回主线程,wry 又用嵌套 NSRunLoop
+# 等回调,碰到窗口重绘会复入 tao 事件循环互斥锁 ⇒ 启动 60s 判僵尸退出)。
+# 版本与 wry 0.55.1 已锁定的依赖一致,不引第二副本。
+block2 = "0.6"
+dispatch2 = "0.3"
+objc2 = "0.6.4"
+objc2-foundation = { version = "0.3", features = ["std", "NSArray", "NSHTTPCookie", "NSString"] }
+objc2-web-kit = { version = "0.3", features = ["std", "WKHTTPCookieStore", "WKWebsiteDataStore", "block2"] }
+
 [target.'cfg(windows)'.dependencies]
 # 2026-10-16 省内存:WebView2 的内存目标档位。wry 的 WebViewExtWindows 暴露了
 # set_memory_usage_level,但 Tauri 没转出来;而 PlatformWebview::controller() 直接
@@ -154,9 +165,12 @@ opt-level = "s"
 strip = true
 # 本机 16GB 空闲提交内存下，256 CGU 的 release 代码化会 LLVM OOM；
 # 仅对本包降并发单元，依赖保持已编译产物，不改全局 profile。
+# 2026-12-28 外链秒开复测：分段采样发现 generate_context!() 的 ACL/配置字面量构造在本包
+# opt-level=0 下白烧约 0.85s 纯 CPU（线性吃满一核），是冷启动最大单项耗时。
+# 打开基础优化（O1）压掉解释器级循环与构造成本；并发单元维持 4，控制大文件 LLVM 峰值内存。
 [profile.release.package.ihui-desktop]
 codegen-units = 4
-opt-level = 0
+opt-level = 1
 
 # 2026-09-02:托盘图标显隐记忆根治补丁。
 # 根因:tray-icon 0.24.2 注册通知图标时只设置 (hWnd, 自增计数器 uID),不设置
