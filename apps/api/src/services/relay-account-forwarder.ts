@@ -1285,8 +1285,10 @@ async function doRefreshRowInPlaceLocked(
   adapter: RelayUpstreamAdapter,
   startedAt: Date,
 ): Promise<AiRelayAccountPool | null> {
+  let currentAccessToken = ''
   try {
     const credentials = decryptAccountCredentials(row)
+    currentAccessToken = credentials.token ?? ''
     const result = await adapter.refreshToken!({ row, credentials }, { proxyUrl: row.proxyUrl })
     if (!result) return null
     const tokenEnc = encryptField(result.token)
@@ -1377,7 +1379,7 @@ async function doRefreshRowInPlaceLocked(
           ? {
               tokenExpiresAt: failedAt,
               // 访问票已收到上游 401 且换票也失败:钉住「已拒收」,防止巡检再按 JWT exp 把死票当活票复活
-              extraMetadata: accessTokenRejectedPatch(row, failedAt),
+              extraMetadata: accessTokenRejectedPatch(row, failedAt, currentAccessToken),
             }
           : {}),
         updatedAt: startedAt,

@@ -20,6 +20,7 @@
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { asTrimmedString as cstr } from '@ihui/shared/utils/trim-string'
 import { createHash } from 'node:crypto'
+import { TERMINAL_VERDICT_KEY } from './relay-credential-revival.js'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -1087,6 +1088,7 @@ export async function importAccounts(
           hasRefreshToken: sql<boolean>`${aiRelayAccountPool.refreshTokenEnc} is not null`,
           secretsEnc: aiRelayAccountPool.secretsEnc,
           refreshExpiresAt: aiRelayAccountPool.refreshExpiresAt,
+          extraMetadata: aiRelayAccountPool.extraMetadata,
         })
         .from(aiRelayAccountPool)
         .where(
@@ -1325,10 +1327,19 @@ export async function importAccounts(
                 ? { refreshExpiresAt: existing[0].refreshExpiresAt ?? null }
                 : {}),
             }
+        // 跨环境同步/重导只该覆盖凭据与导入期元数据,绝不能把巡检/转发写入的运行时台账
+        // (keepalive 拒收标记/RT 判死台账、terminalVerdict 判死留痕)整对象抹掉 ——
+        // 2026-12-28 实测:一次同步导入把 3 个已判 down 的 WorkBuddy 拒收标记清掉,
+        // 下一轮巡检按 JWT exp 把它们复活成 degraded 并把到期列写回 2027。
+        const mergedExtraMetadata = sql`(${JSON.stringify(extra)}::jsonb) || jsonb_strip_nulls(jsonb_build_object(
+          'keepalive', ${aiRelayAccountPool.extraMetadata}->'keepalive',
+          ${sql.raw(`'${TERMINAL_VERDICT_KEY}'`)}, ${aiRelayAccountPool.extraMetadata}->${sql.raw(`'${TERMINAL_VERDICT_KEY}'`)}
+        ))`
         const [written] = await db
           .update(aiRelayAccountPool)
           .set({
             ...overwriteValues,
+            extraMetadata: mergedExtraMetadata,
             credVersion: sql`${aiRelayAccountPool.credVersion} + 1`,
           })
           .where(eq(aiRelayAccountPool.id, existing[0].id))

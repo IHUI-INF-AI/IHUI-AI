@@ -16,6 +16,7 @@
  * ③ 正常刷新 ⇒ 新票 + 递增版本一起回写,WHERE 带刷新前读到的版本。
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { PgDialect } from 'drizzle-orm/pg-core'
@@ -344,6 +345,30 @@ describe('SDB-32 换票回写:只写真实返回字段 + cred_version CAS + 已�
     expect(accessTokenRejectedAtCurrentCredential({ credVersion: 2, extraMetadata: meta })).toBe(true)
     expect(accessTokenRejectedAtCurrentCredential({ credVersion: 3, extraMetadata: meta })).toBe(false)
     expect(accessTokenRejectedAtCurrentCredential({ credVersion: 2, extraMetadata: null })).toBe(false)
+  })
+
+  it('⑦ 拒收标记带访问票哈希:同票被同步导入 bump 版本仍判拒收,新票自动失效', () => {
+    const oldToken = 'access-token-old'
+    const oldHash = createHash('sha256').update(oldToken).digest('hex').slice(0, 16)
+    const meta = {
+      keepalive: {
+        accessTokenRejectedAt: '2026-12-29T03:50:00.000Z',
+        accessTokenRejectedCredVersion: 2,
+        accessTokenRejectedTokenHash: oldHash,
+      },
+    }
+    expect(
+      accessTokenRejectedAtCurrentCredential(
+        { credVersion: 9, extraMetadata: meta },
+        oldToken,
+      ),
+    ).toBe(true)
+    expect(
+      accessTokenRejectedAtCurrentCredential(
+        { credVersion: 9, extraMetadata: meta },
+        'access-token-new',
+      ),
+    ).toBe(false)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

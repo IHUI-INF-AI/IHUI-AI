@@ -82,6 +82,7 @@ import {
   shouldAdoptClientRt,
   shouldPushAfterRefresh,
 } from './relay-client-session-mirror.js'
+import { createHash } from 'node:crypto'
 import {
   TERMINAL_VERDICT_KEY,
   terminalVerdictOf,
@@ -326,10 +327,16 @@ function keepaliveRtDeadClearPatch() {
   return sql`jsonb_build_object('keepalive', coalesce(${aiRelayAccountPool.extraMetadata}->'keepalive', '{}'::jsonb) - 'rtDeadAt' - 'rtError' - 'rtFailureCount' - 'accessTokenAliveUntil' - 'accessTokenRejectedAt' - 'accessTokenRejectedCredVersion' - ${RT_DEAD_CRED_VERSION_KEY_SQL})`
 }
 
+function accessTokenMarkerHash(token: string | null | undefined): string | null {
+  const t = String(token ?? '').trim()
+  if (!t) return null
+  return createHash('sha256').update(t).digest('hex').slice(0, 16)
+}
+
 function accessTokenRejectedCredVersionOf(row: {
   extraMetadata?: unknown
   credVersion?: number | null
-}): { at: string; credVersion: number | null } | null {
+}): { at: string; credVersion: number | null; tokenHash: string | null } | null {
   const meta = row.extraMetadata
   if (!meta || typeof meta !== 'object') return null
   const keepalive = (meta as Record<string, unknown>).keepalive
@@ -338,30 +345,46 @@ function accessTokenRejectedCredVersionOf(row: {
   const at = typeof k.accessTokenRejectedAt === 'string' ? k.accessTokenRejectedAt : null
   if (!at) return null
   const raw = k.accessTokenRejectedCredVersion
+  const hash = typeof k.accessTokenRejectedTokenHash === 'string' ? k.accessTokenRejectedTokenHash : null
   return {
     at,
     credVersion: typeof raw === 'number' && Number.isFinite(raw) ? raw : null,
+    tokenHash: hash,
   }
 }
 
-/** 访问票已被上游明确拒收(且换票也失败)的当前凭据判据:有版本则只认同版本,避免误伤新票 */
-export function accessTokenRejectedAtCurrentCredential(row: {
-  extraMetadata?: unknown
-  credVersion?: number | null
-}): boolean {
+/**
+ * 访问票已被上游明确拒收(且换票也失败)的当前凭据判据:
+ * 优先按「被拒收访问票的哈希」比对(同票跨环境同步导入会 bump credVersion 但不换票,
+ * 按版本号会把有效拒收标记误判过期,导致死票又被 JWT exp 复活);无哈希时保留版本号兜底。
+ */
+export function accessTokenRejectedAtCurrentCredential(
+  row: {
+    extraMetadata?: unknown
+    credVersion?: number | null
+  },
+  currentAccessToken?: string | null,
+): boolean {
   const mark = accessTokenRejectedCredVersionOf(row)
   if (!mark) return false
+  const curHash = accessTokenMarkerHash(currentAccessToken)
+  if (mark.tokenHash && curHash) return mark.tokenHash === curHash
   const cur =
     typeof row.credVersion === 'number' && Number.isFinite(row.credVersion) ? row.credVersion : null
   if (mark.credVersion !== null && cur !== null && cur > mark.credVersion) return false
   return true
 }
 
-/** 转发链路 401 自愈失败落账:把「这张访问票已被上游拒收」钉在当前 credVersion 上 */
-export function accessTokenRejectedPatch(row: { credVersion?: number | null }, at: Date) {
+/** 转发链路 401 自愈失败落账:把「这张访问票已被上游拒收」钉在当前 credVersion 与票哈希上 */
+export function accessTokenRejectedPatch(
+  row: { credVersion?: number | null },
+  at: Date,
+  currentAccessToken?: string | null,
+) {
   const credVersion =
     typeof row.credVersion === 'number' && Number.isFinite(row.credVersion) ? row.credVersion : null
-  return sql`coalesce(${aiRelayAccountPool.extraMetadata}, '{}'::jsonb) || jsonb_build_object('keepalive', coalesce(${aiRelayAccountPool.extraMetadata}->'keepalive', '{}'::jsonb) || jsonb_build_object('accessTokenRejectedAt', ${at.toISOString()}::text, 'accessTokenRejectedCredVersion', ${credVersion}::int))`
+  const tokenHash = accessTokenMarkerHash(currentAccessToken)
+  return sql`coalesce(${aiRelayAccountPool.extraMetadata}, '{}'::jsonb) || jsonb_build_object('keepalive', coalesce(${aiRelayAccountPool.extraMetadata}->'keepalive', '{}'::jsonb) || jsonb_build_object('accessTokenRejectedAt', ${at.toISOString()}::text, 'accessTokenRejectedCredVersion', ${credVersion}::int, 'accessTokenRejectedTokenHash', ${tokenHash}::text))`
 }
 
 /** 换票成功统一 extraMetadata 补丁:摘掉旧判死留痕 + 清掉 RT 判死台账(两处成功写库共用) */
@@ -1865,7 +1888,7 @@ async function refreshOneLocked(
     // 非 JWT 才回落到列值。只有「还剩超过宽限期」才算活,避免拿一张 10 分钟后到期的
     // 票把号从摘除态放回调度池后又马上 401。
     const accessAliveUntil =
-      authRejected && !accessTokenRejectedAtCurrentCredential(row)
+      authRejected && !accessTokenRejectedAtCurrentCredential(row, credentials.token)
         ? (accessTokenExpiryOf(credentials.token) ??
           (row.tokenExpiresAt instanceof Date && row.tokenExpiresAt.getTime() > failedAt.getTime()
             ? row.tokenExpiresAt
