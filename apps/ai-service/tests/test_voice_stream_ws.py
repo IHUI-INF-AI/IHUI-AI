@@ -862,6 +862,108 @@ def test_filler_stops_once_reply_arrives(client, monkeypatch):
                 break
 
 
+def test_filler_keeps_covering_after_first_text_until_body_audio_starts(client, monkeypatch):
+    """流式模型先吐一两个字就停顿:填充音必须按正文音频判停,不能按首字文本提前掐掉。"""
+    monkeypatch.setattr(
+        voice_stream,
+        "_FILLER_PHRASES",
+        ("嗯，", "让我想想。", "再想想。"),
+    )
+    monkeypatch.setattr(
+        voice_stream,
+        "_filler_audio",
+        {t: _pcm_wav(500) for t in ("嗯，", "让我想想。", "再想想。")},
+    )
+    monkeypatch.setattr(voice_stream, "_FILLER_DELAY_SECONDS", 0.02)
+    monkeypatch.setattr(voice_stream, "_FILLER_ENQUEUE_EARLY_SECONDS", 0.02)
+
+    async def _stall_after_first_piece(thread_id: str, text: str, user_id: str, role_id: int):
+        yield "好"
+        await asyncio.sleep(0.75)
+        yield "的，我在这里。"
+
+    monkeypatch.setattr(voice_stream, "_direct_stream", _stall_after_first_piece)
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        ws.receive_json()  # ready
+        ws.send_json({"type": "start"})
+        ws.receive_json()  # started
+        ws.send_bytes(b"\xff\x7f" * 1600)
+        ws.send_json({"type": "commit"})
+        while True:
+            msg = ws.receive()
+            if msg.get("text") and json.loads(msg["text"]).get("type") == "stt":
+                break
+        filler_frames = 0
+        body_started = False
+        deadline = time.perf_counter() + 4
+        while time.perf_counter() < deadline:
+            msg = ws.receive()
+            if msg.get("bytes") is not None:
+                if not body_started:
+                    filler_frames += 1
+            elif msg.get("text"):
+                ev = json.loads(msg["text"])
+                if ev.get("type") == "segment_start":
+                    body_started = True
+                elif ev.get("type") == "turn_end":
+                    break
+        assert filler_frames >= 2, f"首字后停顿期间填充音提前停排,只发了 {filler_frames} 句"
+
+
+def test_filler_flows_while_slow_body_tts_is_synthesizing(client, monkeypatch):
+    """正文 TTS 慢合成时,预生成填充音不能被单 worker 堵在队列里,否则会露出可听空档。"""
+    monkeypatch.setattr(
+        voice_stream,
+        "_FILLER_PHRASES",
+        ("嗯，", "让我想想。", "再想想。"),
+    )
+    monkeypatch.setattr(
+        voice_stream,
+        "_filler_audio",
+        {t: _pcm_wav(300) for t in ("嗯，", "让我想想。", "再想想。")},
+    )
+    monkeypatch.setattr(voice_stream, "_FILLER_DELAY_SECONDS", 0.02)
+    monkeypatch.setattr(voice_stream, "_FILLER_ENQUEUE_EARLY_SECONDS", 0.02)
+
+    async def _slow_body_tts(text: str, voice: str) -> bytes:
+        if "真实" in text:
+            await asyncio.sleep(0.75)
+        return _pcm_wav(300)
+
+    async def _quick_direct(thread_id: str, text: str, user_id: str, role_id: int):
+        await asyncio.sleep(0.06)
+        yield "真实回答来了。"
+
+    monkeypatch.setattr(voice_stream, "_tts", _slow_body_tts)
+    monkeypatch.setattr(voice_stream, "_direct_stream", _quick_direct)
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        ws.receive_json()  # ready
+        ws.send_json({"type": "start"})
+        ws.receive_json()  # started
+        ws.send_bytes(b"\xff\x7f" * 1600)
+        ws.send_json({"type": "commit"})
+        while True:
+            msg = ws.receive()
+            if msg.get("text") and json.loads(msg["text"]).get("type") == "stt":
+                break
+        filler_frames = 0
+        body_started = False
+        deadline = time.perf_counter() + 4
+        while time.perf_counter() < deadline:
+            msg = ws.receive()
+            if msg.get("bytes") is not None:
+                if not body_started:
+                    filler_frames += 1
+            elif msg.get("text"):
+                ev = json.loads(msg["text"])
+                if ev.get("type") == "segment_start":
+                    body_started = True
+                elif ev.get("type") == "turn_end":
+                    break
+        assert body_started, "正文段没有开始"
+        assert filler_frames >= 2, f"正文 TTS 慢合成期间填充音被堵住,只发了 {filler_frames} 句"
+
+
 def test_interrupt_cancels_turn(client, monkeypatch):
     """turn 在飞时 interrupt:连接不回错误、回 interrupted,turn 被取消。"""
 
