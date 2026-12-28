@@ -326,8 +326,14 @@ function wav2Decode(
   const w14 = maxValue < 1 << 14
   const dec = (l: number, h: number): readonly [number, number] =>
     w14 ? wdec14(l, h) : wdec16(l, h)
+  // 与 OpenEXR ImfWav.cpp 同序：编码从细到粗，解码必须从最粗一级逐层回落；
+  // 固定从 p=1、p2=2 起步只会还原最细一级，画面会退化成规则点阵。
+  const n = Math.min(nx, ny)
   let p = 1
-  let p2 = 2
+  while (p <= n) p <<= 1
+  p >>= 1
+  let p2 = p
+  p >>= 1
   while (p >= 1) {
     const oy1 = oy * p
     const oy2 = oy * p2
