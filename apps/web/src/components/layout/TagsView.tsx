@@ -1300,7 +1300,7 @@ const TagLabel = React.memo(function TagLabel({
   }
   return (
     <span
-      className="flex min-w-0 flex-1 items-center gap-1 text-body leading-none"
+      className="flex min-w-0 flex-1 items-center gap-0.5 text-body leading-none"
       title={suffix ? `${label} · ${suffix}` : label}
     >
       <span className="min-w-0 flex-1 truncate" data-testid="tag-label-base">
