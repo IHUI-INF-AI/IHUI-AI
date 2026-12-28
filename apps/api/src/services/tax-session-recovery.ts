@@ -24,7 +24,7 @@ import { randomBytes } from 'node:crypto';
 
 import { cookieHeaderFor } from './fin-accounting/etax-pull.js';
 
-import { CdpSession, listCdpTargets } from './official-channel/cdp-client.js';
+import { CdpSession, listAllCdpTargets, listCdpTargets } from './official-channel/cdp-client.js';
 
 import { mergeSetCookieHeaders } from './tax-session-renewal.js';
 
@@ -71,6 +71,7 @@ const ETAX_OAUTH_CLIENTS: readonly EtaxOAuthClient[] = [
 ]
 
 /** 兼容旧导出：默认指向门户实际使用的 mhzx 客户端。 */
+export const ETAX_OAUTH_CALLBACK = ETAX_OAUTH_CLIENT_MHZX.callback
 
 const TPASS_OAUTH_LOGIN_PATH = '/api/v1.0/auth/oauth2/login'
 
@@ -264,10 +265,15 @@ export async function completeCallbackViaDesktopWebView(
   creds: TaxCredentials,
 ): Promise<{ setCookies: string[] } | null> {
   if (!isEtaxCdpTarget(callbackUrl)) return null
-  const port = Number(process.env.TAX_DESKTOP_CDP_PORT || 9333)
-  if (!Number.isFinite(port) || port <= 0) return null
+  // 显式配置 TAX_DESKTOP_CDP_PORT 时只认该端口；日常运行走统一发现：
+  // 读 webview-debug-port.txt + 扫描 9333-9340，不能写死 9333，
+  // 否则桌面端实际使用 9335 等端口时自动重授权始终找不到页面。
+  const explicitPort = Number(process.env.TAX_DESKTOP_CDP_PORT || 0)
   try {
-    const targets = await listCdpTargets(port)
+    const targets =
+      Number.isFinite(explicitPort) && explicitPort > 0 && explicitPort < 65536
+        ? await listCdpTargets(explicitPort)
+        : await listAllCdpTargets().catch(() => [])
     const target = targets.find((item) => item.type === 'page' && isEtaxCdpTarget(item.url))
     if (!target) return null
     const cdp = await CdpSession.open(target)
