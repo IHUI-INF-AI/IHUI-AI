@@ -203,7 +203,9 @@ async def stream_reply_local(
         "max_tokens": max_tokens,
         "temperature": temperature,
     }
-    async with _conn() as client:
+    # 本机 llama 必须绕过系统代理:生产曾因 localhost 被代理拖住,8807 没起时
+    # 单次失败也要白等 ~2 秒,把本已吃紧的首响预算又削掉一截。
+    async with _loopback_conn() as client:
         async with client.stream(
             "POST", f"{_LOCAL_FALLBACK_BASE}/chat/completions", json=payload
         ) as resp:
