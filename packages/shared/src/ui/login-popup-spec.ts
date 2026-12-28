@@ -106,11 +106,11 @@ export const LOGIN_POPUP_PILL_PADDING_X_PX = rnSpacing['sm-loose']
 export const LOGIN_POPUP_PILL_FONT_PX = rnType.label.size
 
 /**
- * 整宽动作按钮高度 48(规则3+4):RN 主/次按钮现档 48,保存/登出 footer 46 非档 —— 就近档在 44/48 之间
- * 等距,**取 48**:44 已是输入行档,按钮与输入行同档会把层级压平,且主/次按钮现值不用动;
- * 小程序登录/关闭按钮无显式高(`py-2` 隐式)→ 补同档 48。
+ * 整宽动作按钮不再单列高度档:2026-12-28 收口为两端共用 `Button` 的默认 `touch` 档
+ * (`CONTROL_HEIGHT.touch = 44`,见 `@ihui/design-tokens` control-height.ts)。
+ * 小程序 OpenTypeButton 同取 `taroControlHeight.touch`,原 48 档已删——它与共享按钮分叉且
+ * 只剩小程序消费,属「造好没装车」的幻影档。
  */
-export const LOGIN_POPUP_BUTTON_HEIGHT_PX = 48
 
 /**
  * 整宽按钮标签字号 14(规则4+2):RN 主/次按钮 15 非档 → 就近吸附 14(16 属标题档,不给按钮用);

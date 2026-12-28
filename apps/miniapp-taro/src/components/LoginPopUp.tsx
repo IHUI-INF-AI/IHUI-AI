@@ -19,9 +19,9 @@ import { FocusInput } from '@/components/FocusField'
 import LineIcon from '@/components/LineIcon'
 import { Button as SharedButton } from '@ihui/ui-native'
 
-import { FONT_WEIGHTS, taroType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, taroControlHeight } from '@ihui/design-tokens'
 
-import { toUnit } from '@/utils/rpx'
+import { rpx, toUnit } from '@/utils/rpx'
 
 import {
   LOGIN_POPUP_AVATAR_BOX_PX,
@@ -35,7 +35,6 @@ import {
   LOGIN_POPUP_PILL_HEIGHT_PX,
   LOGIN_POPUP_PILL_PADDING_X_PX,
   LOGIN_POPUP_PILL_FONT_PX,
-  LOGIN_POPUP_BUTTON_HEIGHT_PX,
   LOGIN_POPUP_BUTTON_FONT_PX,
   LOGIN_POPUP_CARD_PADDING_X_PX,
   LOGIN_POPUP_CARD_PADDING_BOTTOM_PX,
@@ -330,7 +329,7 @@ export default function LoginPopUp({
               variant="ghost"
               className="w-full bg-primary rounded-md flex items-center justify-center"
               style={{
-                height: toUnit(LOGIN_POPUP_BUTTON_HEIGHT_PX),
+                height: rpx(taroControlHeight.touch),
                 marginBottom: toUnit(LOGIN_POPUP_SECTION_GAP_PX),
               }}
               onClick={onPrimary}
@@ -349,7 +348,7 @@ export default function LoginPopUp({
               variant="ghost"
               className="w-full rounded-md border border-line-container flex items-center justify-center"
               style={{
-                height: toUnit(LOGIN_POPUP_BUTTON_HEIGHT_PX),
+                height: rpx(taroControlHeight.touch),
                 marginBottom: toUnit(LOGIN_POPUP_SECONDARY_BUTTON_MARGIN_BOTTOM_PX),
               }}
               onClick={onSecondary}
@@ -526,7 +525,7 @@ export default function LoginPopUp({
               style={{
                 paddingTop: 0,
                 paddingBottom: 0,
-                height: toUnit(LOGIN_POPUP_BUTTON_HEIGHT_PX),
+                height: rpx(taroControlHeight.touch),
                 background: 'var(--color-primary)',
                 marginBottom: toUnit(LOGIN_POPUP_SECTION_GAP_PX),
               }}
@@ -572,7 +571,7 @@ export default function LoginPopUp({
                       className="login-input" style={{ fontSize: toUnit(LOGIN_POPUP_BODY_FONT_PX) }}
                       type="text"
                       placeholder={tt('login.accountPlaceholder', '手机号 / 邮箱 / 账号')}
-                      placeholderStyle={`color: var(--color-muted-foreground);font-size: ${taroType.body.fontSize};font-weight: ${FONT_WEIGHTS.regular};`}
+                      placeholderStyle={`color: var(--color-muted-foreground);font-weight: ${FONT_WEIGHTS.regular};`}
                       value={pwdAccount}
                       onInput={(e) => setPwdAccount(e.detail.value)}
                     />
@@ -594,7 +593,7 @@ export default function LoginPopUp({
                       password
                       type="text"
                       placeholder={tt('login.passwordPlaceholder', '请输入密码')}
-                      placeholderStyle={`color: var(--color-muted-foreground);font-size: ${taroType.body.fontSize};font-weight: ${FONT_WEIGHTS.regular};`}
+                      placeholderStyle={`color: var(--color-muted-foreground);font-weight: ${FONT_WEIGHTS.regular};`}
                       value={pwdValue}
                       onInput={(e) => setPwdValue(e.detail.value)}
                     />
@@ -605,7 +604,7 @@ export default function LoginPopUp({
                     style={{
                       paddingTop: 0,
                       paddingBottom: 0,
-                      height: toUnit(LOGIN_POPUP_BUTTON_HEIGHT_PX),
+                      height: rpx(taroControlHeight.touch),
                       background: 'var(--color-primary)',
                     }}
                     hoverClass="opacity-60"
@@ -667,7 +666,7 @@ export default function LoginPopUp({
                       className="login-input" style={{ fontSize: toUnit(LOGIN_POPUP_BODY_FONT_PX) }}
                       type="text"
                       placeholder={tt('login.accessTokenPlaceholder', '粘贴访问令牌（eyJ 开头的一长串）')}
-                      placeholderStyle={`color: var(--color-muted-foreground);font-size: ${taroType.body.fontSize};font-weight: ${FONT_WEIGHTS.regular};`}
+                      placeholderStyle={`color: var(--color-muted-foreground);font-weight: ${FONT_WEIGHTS.regular};`}
                       value={tokenValue}
                       onInput={(e) => setTokenValue(e.detail.value)}
                     />
@@ -678,7 +677,7 @@ export default function LoginPopUp({
                     style={{
                       paddingTop: 0,
                       paddingBottom: 0,
-                      height: toUnit(LOGIN_POPUP_BUTTON_HEIGHT_PX),
+                      height: rpx(taroControlHeight.touch),
                       background: 'var(--color-primary)',
                     }}
                     hoverClass="opacity-60"
@@ -790,7 +789,7 @@ export default function LoginPopUp({
                 <SharedButton
                   variant="ghost"
                   className="flex-1 bg-primary rounded-md flex items-center justify-center"
-                  style={{ height: toUnit(LOGIN_POPUP_BUTTON_HEIGHT_PX) }}
+                  style={{ height: rpx(taroControlHeight.touch) }}
                   onClick={() => onSave?.({ avatar, nickname })}
                   hoverClass="opacity-60"
                 >
@@ -806,7 +805,7 @@ export default function LoginPopUp({
                 <SharedButton
                   variant="ghost"
                   className="flex-1 rounded-md border border-line-container flex items-center justify-center"
-                  style={{ height: toUnit(LOGIN_POPUP_BUTTON_HEIGHT_PX) }}
+                  style={{ height: rpx(taroControlHeight.touch) }}
                   onClick={onBindPhone}
                   hoverClass="opacity-60"
                 >
@@ -822,7 +821,7 @@ export default function LoginPopUp({
                 <SharedButton
                   variant="ghost"
                   className="flex-1 rounded-md border border-line-container flex items-center justify-center"
-                  style={{ height: toUnit(LOGIN_POPUP_BUTTON_HEIGHT_PX) }}
+                  style={{ height: rpx(taroControlHeight.touch) }}
                   onClick={onLogout}
                   hoverClass="opacity-60"
                 >

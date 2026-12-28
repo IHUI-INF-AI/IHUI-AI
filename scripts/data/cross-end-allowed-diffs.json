@@ -221,6 +221,16 @@
       "count": 5,
       "reason": "小程序端已弃用(用户定案不再维护),VideoPlayer 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界登记,不再逐档收敛;小程序整体下架时本组条目一并删除",
       "evidence": "2026-12-12 门 128 全量档 AD 清单实测:apps/miniapp-taro/src/components/VideoPlayer.tsx 与同名 Web/RN 腿比对 5 处差异"
+    },
+    {
+      "component": "LoginPopUp",
+      "key": "radius",
+      "platform": "miniapp",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 1,
+      "reason": "测量边界而非真实分叉:小程序顶部抽屉圆角 12 来自 rounded-t-xl(radius.js 的 panel 角色档);RN 同一圆角由共享 @ihui/ui-native Sheet 内部按 rnRadiusFor.panel=12 提供,不在 LoginPopUp.tsx 源文本里,门 128 只读组件源所以读不到 RN 侧的 12。两端实际渲染同值 12,不改视觉、不硬写第二份圆角。",
+      "evidence": "2026-12-28 门 128 现读:LoginPopUp 几何差异经收敛后归零;radius onlyMiniapp=[12] 为组件源读取边界,RN Sheet 基座提供同值 panel 圆角。"
     }
   ]
 }

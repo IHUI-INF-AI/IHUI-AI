@@ -28,9 +28,9 @@
  *     解析只认非负字面量(`\d+(\.\d+)?`),负号档不进 tiers ⇒ 不进 SL;本表按 spec 导出面
  *     补登它,不照抄门的漏读。**
  *  ⑥ **导出面全覆盖**:每枚 spec 导出档必须有真消费方(腿取数点);"造好没装车"不算收敛。
- *  ⑦ **端内未具名档**:门 128 的本族几何读数里有一枚 40 不是 spec 档 —— 它是小程序
- *     `app.css` 的 `.login-input { height: 80rpx }`(=40,密码登录退路表单),RN 没有
- *     账号密码表单 ⇒ A 类。本表钉住"它不得入 spec(单端档入表会让门 SL 新增单侧判红)",
+ *  ⑦ **端内未具名档**:门 128 的本族几何读数里有一枚 44 不是 spec 档 —— 它是小程序
+ *     `app.css` 的 `.login-input { height: 88rpx }`(=44,CONTROL_HEIGHT.touch,密码登录退路表单),
+ *     RN 没有账号密码表单 ⇒ A 类。本表钉住"它不得入 spec(单端档入表会让门 SL 新增单侧判红)",
  *     同时钉住它的出处与单端归属。
  *
  * 判据一律是**源码级** readFileSync + 剥注释:两端组件文件不在本包的被检程序里,
@@ -90,7 +90,6 @@ const CROSS_END_TIERS = [
   'LOGIN_POPUP_AVATAR_HINT_GAP_PX',
   'LOGIN_POPUP_BODY_FONT_PX',
   'LOGIN_POPUP_BUTTON_FONT_PX',
-  'LOGIN_POPUP_BUTTON_HEIGHT_PX',
   'LOGIN_POPUP_CARD_PADDING_BOTTOM_PX',
   'LOGIN_POPUP_CARD_PADDING_X_PX',
   'LOGIN_POPUP_CHANGE_HINT_FONT_PX',
@@ -167,12 +166,11 @@ const SINGLE_END_TIERS: ReadonlyArray<{
 const MECHANISM_TIER_PAIRS: ReadonlyArray<{ a: string; b: string; why: string }> = []
 
 /**
- * 端内未具名档 —— 门 128 读得出、却**不该进 spec** 的那一型(2026-10-28 现读)。
+ * 端内未具名档 —— 门 128 读得出、却**不该进 spec** 的那一型。
  *
- * `40` 来自小程序 `app.css` 的 `.login-input { height: 80rpx }`(密码登录退路表单的输入行)。
- * 它不是 spec 档,也**不能**收进 spec:它只在小程序端出现,入表会让门 128 的 SL 维新增一条
- * 单侧判红(与 input-area 的 `catChip.maxWidth: 96` 同一条边界)。故登记为 A 类端内档,
- * 用"出处仍在 + 只在 owner 端 + 未入 spec"三条件钉住。
+ * 2026-12-28 归零:旧 `40`(小程序 `.login-input { height: 80rpx }`,密码登录退路表单输入行)
+ * 已收敛到共享 `CONTROL_HEIGHT.touch = 44px`(88rpx),与 RN 输入控件触摸档同值,不再是端内
+ * 自持的未具名档。表保持为空并由 ⑬ 钉住 CSS 现状,防止旧 40 档或新的单端裸档回潮。
  */
 const UNNAMED_END_TIERS: ReadonlyArray<{
   px: number
@@ -182,17 +180,7 @@ const UNNAMED_END_TIERS: ReadonlyArray<{
   cssBlock: string
   cssHeightPattern: string
   why: string
-}> = [
-  {
-    px: 40,
-    owner: 'miniapp-taro',
-    anchor: 'login-field',
-    cssFile: 'apps/miniapp-taro/src/app.css',
-    cssBlock: '.login-input',
-    cssHeightPattern: 'height:\\s*(\\d+(?:\\.\\d+)?)rpx',
-    why: 'A 密码登录输入行高 80rpx(=40);RN 没有账号密码表单,该元素整块不存在',
-  },
-]
+}> = []
 
 /**
  * 几何槽位白名单 —— 只有这些属性名上的裸字面量算"尺寸真相"。
@@ -1058,30 +1046,31 @@ describe('LoginPopUp 跨端档位一致性(O02 票④)', () => {
     ).toEqual([])
   })
 
-  it('⑬ 端内未具名档:40px 只在小程序(不得入 spec、出处仍在)', () => {
-    expect(UNNAMED_END_TIERS.length, '未具名档表空了 ⇒ 这条尺子没在测任何东西').toBeGreaterThan(0)
+  it('⑬ 端内未具名档已清零:login-input 88rpx 对齐 CONTROL_HEIGHT.touch 44px', () => {
+    expect(UNNAMED_END_TIERS.length, '本族应已无端内未具名档').toBe(0)
     expect(
       unnamedEndTierProblems({ legSrcs: RAW_LEG_SRC, values: TIER_VALUES }),
-      '端内未具名档归属被破坏(入表 / 另一端补元素 / 出处消失)',
+      '端内未具名档归属被破坏',
     ).toEqual([])
+    const css = stripComments(readFileSync(join(ROOT, 'apps/miniapp-taro/src/app.css'), 'utf8'))
+    const idx = css.indexOf('.login-input')
+    expect(idx, 'app.css 缺少 .login-input').toBeGreaterThan(-1)
+    const body = css.slice(idx, css.indexOf('}', idx) + 1)
+    const hit = body.match(/height:\s*(\d+(?:\.\d+)?)rpx/)
+    expect(hit, '.login-input 缺少 rpx 高度').not.toBeNull()
+    expect(Number(hit![1]) / RPX_PER_PX).toBe(44)
   })
 
-  it('⑭ 本锁有牙:未具名档入 spec 或往 RN 补锚点 ⇒ ⑬ 必须红', () => {
-    const inflated = new Map(TIER_VALUES)
-    inflated.set('LOGIN_POPUP___PROBE_LOGIN_FIELD_HEIGHT_PX', 40)
+  it('⑭ 本锁有牙:旧 40 档不得回到 spec 或 app.css', () => {
+    const exports = [...TIER_VALUES.keys()]
     expect(
-      unnamedEndTierProblems({ legSrcs: LEG_SRC, values: inflated }).length,
-      '把 40 收进 spec 后判据仍绿 ⇒ 锁拦不住"单端档入表"(门 128 SL 会新增判红)',
-    ).toBeGreaterThan(0)
-
-    const padded: Record<LegName, string> = {
-      ...RAW_LEG_SRC,
-      'mobile-rn': `${RAW_LEG_SRC['mobile-rn']}\nconst __probe = 'login-field'\n`,
-    }
+      exports.includes('LOGIN_POPUP_LOGIN_FIELD_HEIGHT_PX'),
+      '登录输入行高不得重新收进 spec(单端档入表会让门 128 SL 新增判红)',
+    ).toBe(false)
     expect(
-      unnamedEndTierProblems({ legSrcs: padded, values: TIER_VALUES }).length,
-      '往 RN 补 login-field 锚点后判据仍绿 ⇒ 锁拦不住"给单端补元素凑平"',
-    ).toBeGreaterThan(0)
+      [...TIER_VALUES.values()].includes(40),
+      '旧 80rpx(=40)档已从本族退出,不得在 spec 重新出现',
+    ).toBe(false)
   })
 
   it('⑮ spec 导出面 = 共用档 ∪ 单端档(不多不少,防漏登/多登)', () => {

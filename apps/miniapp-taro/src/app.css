@@ -1723,7 +1723,7 @@ image {
 .login-field {
   display: flex;
   flex-direction: column;
-  margin-bottom: 28rpx;
+  margin-bottom: var(--spacing-md);
   position: relative;
 }
 
@@ -1736,7 +1736,6 @@ image {
 }
 
 .login-label {
-  font-size: var(--text-body);
   font-weight: var(--font-weight-medium);
   color: var(--color-foreground);
   margin-bottom: 8rpx;
@@ -1747,11 +1746,12 @@ image {
 }
 
 .login-input {
-  height: var(--glyph-xl);
+  /* 88rpx = CONTROL_HEIGHT.touch(44px) × 2；与共享 Button/输入框触摸档同值 */
+  height: 88rpx;
   border: 2rpx solid var(--color-line-container);
   border-radius: var(--radius-md);
   padding: 0 24rpx;
-  font-size: var(--text-body);
+  /* 字号由共享档 LOGIN_POPUP_BODY_FONT_PX 内联注入，不在 CSS 再写第二份 */
   color: var(--color-foreground);
   background-color: transparent;
   box-sizing: border-box;
