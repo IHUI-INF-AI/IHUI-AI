@@ -117,6 +117,10 @@ const LIMITS = {
   deployFailLookbackBytes: 260000,
   /** 备份每日 03:00;留 2 小时抖动余量。 */
   pgDumpMaxAgeHours: 26,
+  /** P7d:PITR 基础备份每 6 天一份(见 deploy\prod-bundle\pg-backup.ps1);6 天 + 2 天余量 = 8 天。 */
+  pitrBaseMaxAgeHours: 8 * 24,
+  /** P7d:WAL 归档正常每 5 分钟切一段(16MB);2 小时 = 24 倍余量,只抓"云端断更"不抓忙闲。 */
+  walReplicaMaxAgeHours: 2,
   /**
    * P7 覆盖对账的"保留期内"窗口 —— 与备份脚本的 7 天保留策略同值(源目录现读 29 份 .dump
    * ≈ 7 天 × 每日多库的产出速率)。它**不是**新鲜度阈值:新鲜度恒沿用上面的 pgDumpMaxAgeHours,
@@ -2849,6 +2853,71 @@ async function checkConfigBackupReplicaPresence({
 }
 
 /**
+ * P7d（2026-12-28 立）—— PITR（回到误删前某一刻）的原料：`prod-base` 基础备份 + `prod-wal` WAL 归档的网盘副本新鲜度。
+ *
+ * 立因：P7 只量日常 `.dump`、P7c 只量配置小包；要"回到几点几分"靠的是 `prod-base`（每 6 天一份）
+ * 与 `prod-wal`（WAL 段）。这两处云同步若悄悄停了，换机时只能回到 03:00 的日常备份。
+ * 只判"最新一份距今"与在位 —— 不做同哈希对拍（WAL 体量大，且归档守护另有自证）。
+ */
+function checkPitrReplicaPresence({
+  now = Date.now(),
+  replicaRoot = defaultOffsiteReplicaDir() ? dirname(defaultOffsiteReplicaDir()) : null,
+  baseMaxAgeHours = LIMITS.pitrBaseMaxAgeHours,
+  walMaxAgeHours = LIMITS.walReplicaMaxAgeHours,
+} = {}) {
+  const rows = []
+  if (!replicaRoot) {
+    rows.push({ id: 'P7d·PITR基础备份副本', state: 'undetermined', detail: '网盘根解析不到 ⇒ 未判定' })
+    rows.push({ id: 'P7d·WAL归档副本', state: 'undetermined', detail: '网盘根解析不到 ⇒ 未判定' })
+    return rows
+  }
+  const ageRow = (id, dir, pick, label, maxHours) => {
+    let entries
+    try {
+      entries = readdirSync(dir, { withFileTypes: true })
+    } catch {
+      return { id, state: 'undetermined', detail: `副本目录取不到:${dir} ⇒ 未判定` }
+    }
+    let newest = null
+    for (const e of entries) {
+      if (!pick(e)) continue
+      try {
+        const st = statSync(join(dir, e.name))
+        if (!newest || st.mtimeMs > newest.mtimeMs) newest = { name: e.name, mtimeMs: st.mtimeMs }
+      } catch { /* 单条取不到不算整目录失败 */ }
+    }
+    if (!newest) {
+      return { id, state: 'finding', detail: `副本 ${dir} 里没有可用的${label} ⇒ 云端断更` }
+    }
+    const ageMin = Math.round((now - newest.mtimeMs) / 60000)
+    return {
+      id,
+      state: ageVerdict(now - newest.mtimeMs, maxHours * 60),
+      detail: `副本最新 ${newest.name} 距今 ${ageMin} 分钟 | 阈 ${maxHours}h`,
+    }
+  }
+  rows.push(
+    ageRow(
+      'P7d·PITR基础备份副本',
+      join(replicaRoot, 'prod-base'),
+      (e) => e.isDirectory() && /^ihui_base_\d{8}_\d{6}$/.test(e.name),
+      '基础备份目录(ihui_base_*)',
+      baseMaxAgeHours,
+    ),
+  )
+  rows.push(
+    ageRow(
+      'P7d·WAL归档副本',
+      join(replicaRoot, 'prod-wal'),
+      (e) => e.isFile() && /\.enc$/i.test(e.name),
+      'WAL 段(.enc)',
+      walMaxAgeHours,
+    ),
+  )
+  return rows
+}
+
+/**
  * P12:G-181「HEAD 面能否类型检查」的**主动出口** —— 已有的是构建失败时归因(巡检 P5b)，
  * 没有的是"没人构建也想知道"。本条不自建判据：整条结论(landed / 疑似在飞 / 未判定 三态、
  * 脏树"候选"告示、耗时与预算)一律取自 scripts/check-head-typecheck.mjs 自己的末行读数，
@@ -3111,6 +3180,8 @@ export async function patrol({ now = Date.now(), apply = false, strict = false, 
   // P7c:配置小包(含各 .env/secrets/checkin_fernet_key 等密钥)与网盘备份加密钥匙
   // 同样要走云同步腿 —— 整机掉了/换机时缺了它们,库里的密文全部解不开。
   ;(await checkConfigBackupReplicaPresence({ now, devEnv: devEnvArtifactRoot('backups/config') })).forEach(add)
+  // P7d:PITR 原料(prod-base 基础备份 + prod-wal WAL 归档)的网盘副本新鲜度 —— P7/P7c 都没量到这两样。
+  checkPitrReplicaPresence({ now }).forEach(add)
   // P8:投递失败标记。放在 P7 之后是刻意的 —— P7 量"副本在不在",P8 量"上一轮故障有没有人知道",
   // 两问不同,不得合并成一条(合并后任一侧变绿都会替另一侧作证)。
   add(checkUndeliveredAlertMarkers())
@@ -4467,6 +4538,34 @@ async function selfTest() {
     const r5 = await runP7c(mkP7c({ repBody: 'B' }))
     t('P7c 源/副本同哈希不等 ⇒ finding(副本不是源的重拷)', r5.find((r) => r.id === 'P7c·配置包同哈希')?.state === 'finding')
   }
+  // ── P7d PITR 原料(基础备份+WAL)云端副本新鲜度(2026-12-28 立)──
+  {
+    const mkP7d = ({ baseAgeH = 1, walAgeH = 0.1, noBase = false, noWal = false } = {}) => {
+      const b = mkdtempSync(join(scratchRoot(), 'ops-p7d-'))
+      if (!noBase) {
+        const d = join(b, 'prod-base', 'ihui_base_20261228_000000')
+        mkdirSync(d, { recursive: true })
+        const t = (Date.now() - baseAgeH * 3600000) / 1000
+        utimesSync(d, t, t)
+      }
+      if (!noWal) {
+        const f = join(b, 'prod-wal', '0000000100000023000000E0.enc')
+        mkdirSync(dirname(f), { recursive: true })
+        writeFileSync(f, 'x')
+        const t = (Date.now() - walAgeH * 3600000) / 1000
+        utimesSync(f, t, t)
+      }
+      return b
+    }
+    const r1 = checkPitrReplicaPresence({ replicaRoot: mkP7d(), now: Date.now() })
+    t('P7d 基础备份 1h / WAL 6 分钟 ⇒ 两行 ok', r1.length === 2 && r1.every((r) => r.state === 'ok'))
+    const r2 = checkPitrReplicaPresence({ replicaRoot: mkP7d({ baseAgeH: 9 * 24, walAgeH: 5 }), now: Date.now() })
+    t('P7d 基础备份超 8 天 / WAL 超 2h ⇒ 两行 finding', r2.every((r) => r.state === 'finding'))
+    const r3 = checkPitrReplicaPresence({ replicaRoot: join(mkP7d({ noBase: true, noWal: true }), 'nope'), now: Date.now() })
+    t('P7d 副本目录取不到 ⇒ 两行 undetermined(不冒绿也不判红)', r3.every((r) => r.state === 'undetermined'))
+    const r4 = checkPitrReplicaPresence({ replicaRoot: null, now: Date.now() })
+    t('P7d 网盘根解析不到 ⇒ 两行 undetermined', r4.every((r) => r.state === 'undetermined'))
+  }
   let pass = 0
   for (const c of cases) {
     console.log(`${c.pass ? '✅' : '❌'} ${c.name}`)
@@ -4570,6 +4669,7 @@ export const __test__ = {
   // P7 的构造面入口:镜像测试(import __test__)必须复用同一把尺子,不得在测试里重写判定(§22c)。
   checkBackupReplicaPresence,
   checkConfigBackupReplicaPresence,
+  checkPitrReplicaPresence,
   listDumpFiles,
   sha256File,
   P7_BOUNDARY_NOTE,
