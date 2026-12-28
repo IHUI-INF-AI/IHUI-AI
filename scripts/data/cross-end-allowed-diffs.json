@@ -3,16 +3,6 @@
   "note": "RN↔小程序允许差异登记表(2026-11-02 立)。每条形如 component × key × platform × owner × 到期日:check-cross-end-ui-parity 只对未登记 / 已到期 / 超量 / 条目坏的差异报红;已登记且在期内的差异只记账不报红。到期项会在下一次检查时重新报红,防止白名单腐化。key=geometry|radius|elementRadius 时 count 是该族实测差异处数,不得写成无限额度;key=platform:<capability> 时登记宿主能力差异,不带 count。",
   "entries": [
     {
-      "component": "BottomFadeMask",
-      "key": "geometry",
-      "platform": "miniapp",
-      "owner": "李春川",
-      "expires": "2027-03-31",
-      "count": 1,
-      "reason": "小程序端已恢复维护(2026-12-24 李总定案),BottomFadeMask 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界暂登记,到期前须逐档收敛;不得再按弃用端豁免",
-      "evidence": "2026-12-25 门 128 全量档实测：BottomFadeMask 未登记差异 1 处（几何仅小程序 90）。小程序端已恢复维护(2026-12-24 李总定案)，该差异仍待逐档收敛，按平台边界暂登记至 2027-03-31，到期复核。"
-    },
-    {
       "component": "DrawerComponent",
       "key": "geometry",
       "platform": "miniapp",

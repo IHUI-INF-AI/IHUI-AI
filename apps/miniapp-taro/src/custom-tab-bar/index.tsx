@@ -20,7 +20,7 @@
 import { View, Text } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import { useState } from 'react'
-import { FONT_WEIGHTS, rnRadius, withAlpha } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnRadiusFor, withAlpha } from '@ihui/design-tokens'
 import { dockSurface } from '@/constants/bar-surface'
 import { useAppTheme } from '@/lib/theme'
 import LineIcon, { type IconName } from '@/components/LineIcon'
@@ -112,8 +112,12 @@ export default function CustomTabBar() {
 
   return (
     <>
-      {/* 底部平滑淡出遮罩:贴在胶囊正上方,内容滚到胶囊前先溶解(见 BottomFadeMask 头注) */}
-      <BottomFadeMask bottomOffsetCss={TAB_BAR_OCCUPIED_CSS} />
+      {/* 底部胶囊周边遮罩:与 RN BarHaloMask 同几何,见 BottomFadeMask 头注 */}
+      <BottomFadeMask
+        bottomOffsetCss={TAB_BAR_OCCUPIED_CSS}
+        capsuleInsetPx={TAB_BAR_MARGIN_H}
+        capsuleRadiusPx={rnRadiusFor.panel}
+      />
       <View
         style={{
           position: 'fixed',

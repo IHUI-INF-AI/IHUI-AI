@@ -5,12 +5,7 @@
 import { View } from '@tarojs/components'
 import { useAppTheme } from '@/lib/theme'
 import { COLORS } from '@/constants/style'
-import {
-  EDGE_FADE_HEIGHT_PX,
-  CAPSULE_FADE_HEIGHT_PX,
-  CAPSULE_FADE_CLEAR_UNTIL,
-  CAPSULE_FADE_MID_AT,
-} from '@ihui/shared/ui/bottom-fade-spec'
+import { EDGE_FADE_HEIGHT_PX } from '@ihui/shared/ui/bottom-fade-spec'
 
 /** 多端一致规格的淡出条高度(px):Web/RN/小程序三端同值,单一源在 bottom-fade-spec */
 export { EDGE_FADE_HEIGHT_PX }
@@ -18,18 +13,14 @@ export { EDGE_FADE_HEIGHT_PX }
 /**
  * 滚动边缘淡出遮罩(小程序端),两种形态:
  *
- * ① 旧「底部实底平台」形态(custom-tab-bar 悬浮胶囊上方,默认路径):
- *    贴在胶囊正上方,从透明(顶,含 22% 平台段)渐变到页面背景实色(底)并一路铺到屏幕底,
- *    让滚动内容在接近底部胶囊前平滑「溶解」,任何位置都不出现硬边。
- *    层级:在内容之上、胶囊之下(`pointerEvents: 'none'`,不挡滚动与点击);
- *    `zIndex: 40` < 胶囊 `50`,故本体虽自渐变段顶一路铺到屏幕底,仍不覆盖胶囊。
- *    真实模糊由胶囊玻璃承接(内容滚到胶囊底下被真实模糊);本层只负责「无硬边过渡」。
- *    既有调用点(custom-tab-bar)不传新参时,渲染结果与本文件升级前逐字节一致。
+ * ① 胶囊周边遮罩(custom-tab-bar 悬浮胶囊上方,默认路径,与 RN BarHaloMask 同几何):
+ *    胶囊顶沿往上 24px 从透明渐浓到页面背景实色,底下接 capsuleRadiusPx 高同色实底,
+ *    包住胶囊顶角圆角外缺口;左右裁到胶囊同宽;pointerEvents 穿透,不挡滚动与点击。
+ *    层级 zIndex 40 < 胶囊 50,本体不覆盖胶囊。
  *
- * ② 多端一致「纯渐变边缘条」形态(`pureGradient: true`,2026-11-10 与 Web 端
- *    ScrollEdgeFades 同规格定档):滚动视口上/下边缘各贴一条纯线性渐变
- *    (边缘实底色 → 内侧完全透明,**无实底平台**),默认高 24px,
- *    仅当该方向确有溢出内容时由宿主挂载,pointer-events 穿透,颜色用所在区域背景令牌。
+ * ② 多端一致「纯渐变边缘条」形态(`pureGradient: true`,与 Web ScrollEdgeFades 同规格):
+ *    滚动视口上/下边缘各贴一条纯线性渐变(边缘实底色 → 内侧完全透明,无实底平台),
+ *    默认高 24px,仅当该方向确有溢出内容时由宿主挂载,pointer-events 穿透。
  *
  * 色值纪律:自定义 tabBar 在页面树之外,内联 style 里的 `var(--color-*)` 与
  * 新版 `hsl(H S% L% / A)` 斜杠 alpha 语法实测均不解析 ⇒ 用 COLORS.bgPrimary(同源
@@ -37,8 +28,6 @@ export { EDGE_FADE_HEIGHT_PX }
  * 关键字在渐变里产生「透明黑」插值灰带(硬边同源病)。页面树内消费同理(见 Web 端
  * color-mix 注释:透明端必须是同色 alpha 0)。
  */
-/** 旧形态渐变段默认高度:单一源在 bottom-fade-spec(CAPSULE_FADE_HEIGHT_PX,2026-12-01 收口) */
-
 /** `hsl(H S% L%)` → `rgba(r,g,b,a)`。微信内联 style 不解析 var(--color-*) 与斜杠 alpha,
  *  这里把 tokens 的 hsl 值手动转 rgba,以便渐变停点带正确透明度(同 hue/sat/light 保证无灰带)。 */
 function hslToRgba(hsl: string, alpha: number): string {
@@ -115,11 +104,11 @@ export function buildPureEdgeGradient(
 interface BottomFadeMaskProps {
   /** 渐变段底边距屏幕底(或 absolute 模式下属容器底)的距离(CSS 值):一般 = 胶囊顶沿(与 RN 的 capsuleTopOffset 等价);纯渐变 edge='bottom' 时 = 淡出条底边偏移 */
   bottomOffsetCss?: string
-  /** 渐变段高度(px),默认 90(旧形态) */
+  /** 渐变段高度(px),默认 EDGE_FADE_HEIGHT_PX(24,与 RN BarHaloMask 同规格) */
   height?: number
   /** 淡出条贴哪条边缘:'bottom'(默认,旧行为)| 'top'(纯渐变新形态用) */
   edge?: 'top' | 'bottom'
-  /** 新规格高度(px);默认沿用旧值 90 以兼容,与 height 同传时 heightPx 优先 */
+  /** 边缘渐变高度(px);传了 heightPx 优先于 height */
   heightPx?: number
   /** 纯渐变模式开关:true ⇒ 边缘实底色 → 内侧完全透明,无实底平台、不向屏幕边缘延伸 */
   pureGradient?: boolean
@@ -131,7 +120,11 @@ interface BottomFadeMaskProps {
   leftOffsetCss?: string
   /** 淡出条宽度(CSS 值),默认 '100%';窄容器传实测矩形宽度 */
   widthCss?: string
-  /** 层级,默认 40(旧胶囊档:< 胶囊 50) */
+  /** 胶囊模式:胶囊左右留边(px),与 RN BarHaloMask sideInset 同义 */
+  capsuleInsetPx?: number
+  /** 胶囊模式:胶囊圆角(px),>0 时在渐隐带下接一段同色实底包住顶角圆角缺口 */
+  capsuleRadiusPx?: number
+  /** 层级,默认 40(胶囊档:< 胶囊 50) */
   zIndex?: number
   /** 实底色源(hsl 字符串,如 tokens 的 --color-card 同值);默认 COLORS.bgPrimary(页面背景) */
   bgColorHsl?: string
@@ -139,7 +132,7 @@ interface BottomFadeMaskProps {
 
 export default function BottomFadeMask({
   bottomOffsetCss = '0px',
-  height = CAPSULE_FADE_HEIGHT_PX,
+  height = EDGE_FADE_HEIGHT_PX,
   edge = 'bottom',
   heightPx,
   pureGradient = false,
@@ -147,6 +140,8 @@ export default function BottomFadeMask({
   topOffsetCss = '0px',
   leftOffsetCss = '0px',
   widthCss = '100%',
+  capsuleInsetPx = 0,
+  capsuleRadiusPx = 0,
   zIndex = 40,
   bgColorHsl,
 }: BottomFadeMaskProps) {
@@ -174,24 +169,28 @@ export default function BottomFadeMask({
     )
   }
 
-  // ===== 旧形态(custom-tab-bar 胶囊上方,行为与升级前逐字一致)=====
-  const c0 = hslToRgba(bg, 0)
-  const c70 = hslToRgba(bg, 0.7)
-  const c100 = hslToRgba(bg, 1)
-  // 渐变段仍只占 `h`(停点用绝对 px,形态与延伸前逐字一致),但本体铺到屏幕底:
-  // 胶囊下方的悬浮间距此前没有任何覆盖层,滚动内容经过时会在胶囊底边形成硬切。
+  // ===== 胶囊周边遮罩(与 RN BarHaloMask anchor='bottom' 同几何)=====
+  // 胶囊顶沿往上 h(24px)由透明渐浓到页底色,底下接 capsuleRadiusPx 高的同色实底
+  // 包住胶囊顶角圆角外的缺口;左右裁到与胶囊同宽,不再通栏铺页底色挡住屏幕底部。
+  const radius = Math.max(0, capsuleRadiusPx)
+  const inset = Math.max(0, capsuleInsetPx)
+  const fade = buildPureEdgeGradient(bg, 'bottom', h)
   return (
     <View
       style={{
         position: 'fixed',
-        left: 0,
-        right: 0,
-        bottom: 0,
-        height: `calc(${bottomOffsetCss} + ${h}px)`,
+        left: inset,
+        right: inset,
+        bottom: `calc(${bottomOffsetCss} - ${radius}px)`,
+        height: h + radius,
         pointerEvents: 'none',
         zIndex,
-        backgroundImage: `linear-gradient(to bottom, ${c0} 0px, ${c0} ${h * CAPSULE_FADE_CLEAR_UNTIL}px, ${c70} ${h * CAPSULE_FADE_MID_AT}px, ${c100} ${h}px, ${c100} 100%)`,
+        display: 'flex',
+        flexDirection: 'column',
       }}
-    />
+    >
+      <View style={{ height: h, backgroundImage: fade }} />
+      {radius > 0 ? <View style={{ height: radius, backgroundColor: hslToRgba(bg, 1) }} /> : null}
+    </View>
   )
 }
