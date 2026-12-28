@@ -11,6 +11,13 @@ vi.mock('@/hooks/use-home-schema', () => ({
   useIsPreviewDraft: () => previewState.active,
 }))
 
+// 组件用 next-intl 的 useTranslations(无 Provider 的单测环境直接给 zh-CN 同源词条,
+// 与 packages/i18n/messages/web/zh-CN.json 的 marketing.previewBanner 一致)。
+vi.mock('next-intl', () => ({
+  useTranslations: () => (key: string) =>
+    key === 'previewBanner' ? '草稿预览模式 — 此为后台草稿预览，生产环境未变化' : key,
+}))
+
 import { PreviewBanner } from '../PreviewBanner'
 import { FLOATING_BANNER_ANCHOR_STYLE } from '@/components/layout/FloatingBanner'
 
