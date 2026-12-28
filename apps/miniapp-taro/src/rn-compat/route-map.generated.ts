@@ -216,7 +216,7 @@ export const RN_ROUTE_MAP: Record<string, string> = {
   History: '/pkg-mirror/history/index',
   Home: '/pkg-mirror2/home/index',
   HomeMain: '/pages/community/index',
-  Hospital: '/pkg-mirror3/hospital/index',
+  Hospital: '/pkg-mirror/hospital/index',
   HrAttendance: '/pkg-hr/hr-attendance/index',
   HrSelfService: '/pkg-mirror3/hr-self-service/index',
   IcpRecord: '/pkg-about/about/icp-record/index',

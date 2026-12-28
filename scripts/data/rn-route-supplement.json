@@ -1018,7 +1018,7 @@
     {
       "route": "Hospital",
       "rn": "apps/mobile-rn/src/screens/HospitalScreen.tsx",
-      "miniapp": "pkg-mirror3/hospital/index",
+      "miniapp": "pkg-mirror/hospital/index",
       "why": "2026-12-24 RN 路由镜像补齐：Hospital 此前小程序无落点；新增壳承载页直接渲染 HospitalScreen 本体（复现 RN 屏交互与端点，不另写一套）。"
     },
     {

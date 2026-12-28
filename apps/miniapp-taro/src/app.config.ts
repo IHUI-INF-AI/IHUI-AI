@@ -434,6 +434,9 @@ export default defineAppConfig({
         'master-org/index',
         'master-schedule/index',
         'master-agent-chat/index',
+        // 2026-12-28:pkg-mirror3 单包 2200KB 超 2048KB 上限,把 249KB 的医院镜像页
+        // 迁到仍有 ~1.3MB 余量的 pkg-mirror(同一 RN 壳承载,功能零变化)。
+        'hospital/index',
       ],
     },
     {
@@ -580,7 +583,6 @@ export default defineAppConfig({
         'plaza-new/index',
         'ai-world-create/index',
         'distribution-company/index',
-        'hospital/index',
         'knowledge-rag/index',
         'mcp-store/index',
         'repo-wiki/index',
