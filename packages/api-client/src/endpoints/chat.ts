@@ -1286,6 +1286,8 @@ export async function saveChatDraft(
 export async function clearChatDraft(input: ChatDraftKey) {
   return fetchApi<{ draft: ChatDraft }>(`/api/chat/drafts${chatDraftQuery(input)}`, {
     method: 'DELETE',
+    // 清空草稿后常紧跟刷新/切页：keepalive 让请求在页面卸载后仍能完成，避免旧草稿回魂。
+    keepalive: true,
   })
 }
 
