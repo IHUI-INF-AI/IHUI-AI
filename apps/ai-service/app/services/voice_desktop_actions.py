@@ -789,6 +789,16 @@ class ScreenWatcher:
         self._task = asyncio.create_task(self._loop())
         return first
 
+    def enable_standalone(self) -> None:
+        """独立看屏侧车模式:不启动前台窗口轮询任务,只置收帧开关。
+
+        独立侧车(主程序退出后仍在用户态运行的看屏进程)没有主进程桌面桥可读前台窗口,
+        由 watch_start 的 standalone 标记进入本模式;隐私屏蔽仍由侧车采集侧实时判断。
+        """
+        if self._enabled:
+            return
+        self._enabled = True
+
     def wake(self) -> None:
         """桌面动作后缓存被清空时通知轮询任务立刻重读,不等下一拍。"""
         if self._enabled and self._task is not None and not self._task.done():

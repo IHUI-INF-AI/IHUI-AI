@@ -708,6 +708,15 @@
 - **验证**：`cargo test --lib desktop_watch_daemon` **6 passed**（语音流地址拼装与令牌编码、`watch_start` 不带主动动作、`screen_frame` 载荷/MIME 拼接、`screen_watch` 解析、动作解析、退避封顶）；`desktop_skydive_settings` **9 passed**（含新偏好字段持久化）。模块整体随 `cargo test` 编译通过。
 - **诚实边界**：①仍跑在桌面主进程内，主进程被彻底退出即停 —— 独立系统服务/独立进程守护仍未实现；②服务端 `watch_start` 首次校验仍依赖主进程既有桌面原生桥（读取前台窗口），桥未上线时服务端会回 `unavailable`；③未接 Web 设置页开关与真实桌面端到端验收；④与页面同时驱动看屏时共用同一引擎会话与帧槽，可能互相取走帧。
 
+### 第一百零六批：独立看屏侧车进程（主程序退出后仍继续看屏，受访问令牌有效期约束）
+
+- **起因**：第一百零五批守护跑在桌面主进程内，主程序彻底退出即停；本批把同一套原生视频流看屏搬到独立的用户态侧车进程。
+- **独立侧车（Rust）**：`desktop_watch_daemon.rs` 把看屏会话核心（`pump_session`/`send_changed_frames`）收敛为 `WatchObserver` 单一实现，主进程内守护与侧车共用；新增 `maybe_run_sidecar()`，`lib.rs::run()` 最前分流 `--watch-daemon-sidecar`（早于 Tauri 单实例/窗口构建，同一可执行文件、无控制台窗口）。主程序 `watch-daemon:start` 优先以脱离方式拉起侧车子进程（`CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP`，写 pid/状态/令牌文件到应用配置目录），拉起失败回落主进程内守护；`watch-daemon:stop` 写停止标志、撤令牌文件、等待自退、超时按 pid 结束侧车；`watch-daemon:status` 合并侧车状态文件实时读数（含 `mode`/`pid`/`framesSent`）。侧车复用 `watch-engine:video-start` + `watch-engine:next` 取帧、33ms 节拍、JPEG `screen_frame`、10s 心跳、5s 重试、1s→30s 退避；`watch_start` 视频/侧车载荷新增 `"standalone": true`。
+- **鉴权边界（不抢刷新令牌）**：主程序存活期间由 `spawn_token_bridge` 每 10 秒把最新 `auth_token` 写入应用配置目录的令牌文件（不写日志/不入库）供侧车重连取用；刷新令牌绝不外借给侧车。访问令牌默认 15 分钟有效，主程序退出后侧车凭最近一次令牌继续看屏，令牌过期后按退避等待，主程序重启写入新令牌即恢复；不共用刷新令牌，避免轮换后旧令牌重放触发令牌族整族撤销。
+- **AI 服务端**：`ScreenWatcher.enable_standalone()` 允许 `watch_start{standalone:true}` 不依赖主进程桌面桥（读取前台窗口）直接进入收帧态，并回 `screen_watch enabled:true reason:"standalone"`；隐私屏蔽仍由侧车采集侧 `active_shield_reason` 实时判断。新增单测 `test_screen_watcher_standalone_enables_frames_without_reader`（隔离 pytest **1 passed**）。
+- **验证**：`cargo test --lib desktop_watch_daemon` 读数见提交记录（含新增令牌文件解析/侧车载荷单测）；未做真实桌面端到端验收（主程序退出后侧车实测仍待桌面会话）。
+- **诚实边界**：①侧车是当前登录用户会话里的用户态进程，不是 Windows 系统服务（服务在 Session 0 拿不到桌面画面），系统注销/重启后需主程序重新拉起；②主程序退出后受访问令牌有效期约束，令牌过期后等待主程序重新写入，不碰刷新令牌；③未接 Web 设置页开关与真实桌面端到端验收；④与页面同时看屏时仍共用同一引擎会话与帧槽。
+
 ## 3. 仍未补齐的差距(不藏着)
 
 按对"像官方一样顺手"的影响排序:
@@ -716,13 +725,13 @@
 3. **模型速度档**:操作速度三档与鼠标速度三档已独立可调;第二十六批新增零付费默认/最快两档;第三十三批在隔离最新语音服务真实 WS 连接下 4 轮对 4 轮实测,默认档 `kimi-k3.1-pro` 模型首字中位 **6121.5ms**,最快档 `mimo-v2.6-flash` **1341.2ms**(约 **4.56×**),并纠正 `.env.example`/本地 `.env` 快档模型(原 `Doubao-Seed-2.1-Turbo`/`deepseek-v4-pro` 在当前中继 404);本地 piper 偶发 onnxruntime 报错会回落 edge-tts 拉长整轮时长,不影响模型首字;最快档只覆盖实时语音回答,不改网页文字对话总管档位;生产部署需配置 `MASTER_FAST_MODEL=mimo-v2.6-flash` 才启用该快档,官方 Pro 500 订阅付费档不照搬。
 4. **多屏连续理解与语音双屏实测覆盖**:第十八批起默认跟随前台窗口所在屏;第二十四批 `desktop_observe` 支持 `displayIndices`/`allDisplays` 最多 4 块屏;第二十五批语音“看看所有屏幕/同时看两块屏”按需逐屏概括;第二十九批多屏优先拼成带编号单图只调一次视觉模型;第三十一批真实双显示器 Tauri 取帧 E2E 通过(两块屏分别 960×540 与 960×402);第三十四批真实语音 WS 看屏链路在当次唯一一块活动显示器上实测通过(真实截屏+真实视觉摘要,回复“现在看到 1 块屏：……”);第三十五批本机恢复两块活动显示器后,把多屏截图缩到 1280 宽并加固拼图提示词,真实音频 PCM 输入(离线合成语音→真实 SenseVoice 转写,非文字帧、非真实麦克风设备)双屏语音看屏全链路通过:两块活动屏(2560×1440/3440×1440)均真实截屏到并拼成编号图,真实视觉摘要逐块对齐,`ok:true`,`engineMs` 19829.2ms、`totalMs` 20735.2ms(缩图前同链路 86.7 秒且主屏超时没看清);多屏路径单测 **60 passed**。第三十六批进一步把会话内持续看屏从跟随前台单屏扩为按桌面壳回执 `displays` 数量轮询最多前 4 块屏,服务端 `LiveScreenFrameContext` 按屏保存最新帧与摘要并合并为 `第1块屏：...；第2块屏：...` 进入下一轮(隔离单测 Python **61 passed**、Web **22 passed**);第四十一批把该轮询改为每 2.5 秒一拍内在同一拍依次取完最多前 4 块屏、副屏变化不再跨拍等待(上一拍未结束时跳过下一拍;隔离 Web 切片两文件 **23 passed**,同拍多屏仅单测覆盖,第六十二批已在两块活动显示器同时在线时真实复跑单会话同拍双屏持续看屏 E2E(两块屏均当下实时截屏、真实按屏摘要进入下一轮,ok:true));第四十二批让每帧带上当前显示器总数,副屏拔掉后服务端裁掉旧屏摘要与晚到旧帧并清空对应待分析索引(隔离 Python **71 passed**、api-client **5 passed**、Web **23 passed**;未做真实拔插显示器 E2E);第四十四批给服务端每屏摘要加帧序号并在看图期间来新帧时丢弃旧结果、最新帧分析失败时清掉旧摘要(隔离 Python **75 passed**);第四十六批修复空摘要未清旧的遗漏并让静态屏视觉瞬时失败按 3 秒/10 秒退避自动重试最多两次(Python **78 passed**);第四十七批在持续看屏中前台读不到窗口(含隐私屏蔽)时立刻清空旧画面摘要并作废在途看图结果(Python **80 passed**);第三十七批修复真实桌面桥 `active_window` 嵌套载荷导致摘要为空的缺陷,并用真实 Tauri 截屏 + 真实语音 WS + 真实视觉模型验证 `screen_frame` 按 `displayIndex` 分别摘要(隔离单测 Python **62 passed**;验收后段本机仅 1 块活动屏,display0 为当下实时截屏、display1 复用同一真实双屏会话 06:39:29Z 的真实截屏,全程 `screenshot_screen` 成功次数 1→1);第三十八批修复多屏回看问句被误判为一次性多屏查看而重新截屏的问题,回看问句不再调用 `run_desktop_screen_view`,直接复用连续看屏按屏摘要进入下一轮(隔离单测 Python **63 passed**);第五十五批让不同显示器并行调用视觉模型、同一屏仍串行合并最新帧(隔离单测 Python **86 passed**),第五十六批进一步让同一屏最多两帧有界并发看图并保持摘要单调(隔离单测 Python **87 passed**);但这仍不是逐帧持续多屏视频流;第六十二批已在单次会话中两块屏同时在线真实复跑持续看屏多屏轮询(两块屏均为当下实时截屏),`allDisplays`/轮询都依赖端侧 `displays` 布局元数据且最多取前 4 块。
 
-### 3.1 剩余项收尾清单(第一百零五批现读,不把未做写成已完成)
+### 3.1 剩余项收尾清单(第一百零六批现读,不把未做写成已完成)
 
 已收尾、不再是待办:
 - 真实物理拔插显示器 E2E: 第一百批已由李总在线物理拔掉一根显示器线再插回，原生持久 WGC 帧流引擎自动检测 2→1→2 屏布局变化并重建（streamRebuilds 1→2→3、单屏 activeCaptures 1→1、双屏恢复 activeCaptures 2、无 lastError），单屏与双屏均取到真实新帧（证据 `workspace/sessions/38461659213522690/agents/m_0cwrqpllKMW/batch105/hotplug-e2e-result.json`、`hotplug-frame-r2-d0.png`、`hotplug-frame-r3-d0.png`、`hotplug-frame-r3-d1.png`）；不是软件改分辨率/禁用显示器模拟。
 - 30fps 连续视频流: 第一百零四批已落地（原生引擎 `watch-engine:video-start` 33ms 采样/发布 + JPEG 960 宽质量 60 + `mime` 字段，Web 33ms 取帧，服务端 JPEG 帧回归；Rust 8 passed + 51 passed、Web 53 passed、pytest 1 passed）；画面变化时最高 30 帧/秒，静止画面不重复上送；第九十九批“不采用”封板已被李总否决作废。
 - 原生常驻看屏守护（不依赖 Web 页面）: 第一百零五批已落地 `desktop_watch_daemon`（`watch-daemon:start/stop/status` 走既有 `desktop_hud_action` 窄桥、`watch_daemon_enabled` 默认关闭并持久化、启动自动恢复；Rust 6 passed + 设置 9 passed）；主窗关闭/隐藏期间托盘常驻可继续看屏。
-- 应用进程退出后独立运行的系统级常驻看屏守护: 尚未实现（第一百零五批只做到主进程内原生守护线程）；现状仍是主进程退出即停止采集，本项保留为下一步待办，不再写成“不采用”。
+- 应用进程退出后独立运行的系统级常驻看屏守护: 第一百零六批已落地独立用户态侧车进程（同一可执行文件 `--watch-daemon-sidecar` 隐藏子模式、主程序退出后继续看屏、`watch_start{standalone:true}` 服务端收帧、`ScreenWatcher.enable_standalone`）；保留边界: 不是系统服务（Session 0 不能拿桌面画面）、主程序退出期间受访问令牌 15 分钟有效期约束（不抢刷新令牌）、系统注销/重启后需主程序重新拉起、未做真实桌面端到端验收。
 - 生产语音服务单进程契约: `run-ai.ps1` 头注与 `conn_guard.py` / `checkin_outbound.py` 均明令禁 `--workers`/`--reload`,单进程内存暂存即全量视角,多 worker 非受支持形态;进程重启丢失未完成暂存回合属已知边界。
 - 改口接管等待上限: 默认保持 12 秒,部署可用 `VOICE_TAKEOVER_DRAIN_TIMEOUT_S` 在 1–60 秒间调整,非法值回落默认;超时或再次打断仍急停 + 本机确认恢复。
 - 真实凭据管理器窗口隐私屏蔽: 第六十六批已用真实桌面端隔离副本 + 真实 Windows 凭据管理器窗口实测,截屏、控件读取、鼠标输入均被 `PRIVACY_SHIELDED` 拦截(证据 `D:/DevCaches/Temp/ihui-b65-privacy/privacy-e2e-result.json`);不依赖模拟窗口。

@@ -4650,3 +4650,32 @@ def test_background_action_ignores_action_result_when_goal_changes_during_execut
         await scheduler.close()
 
     asyncio.run(run())
+
+
+def test_screen_watcher_standalone_enables_frames_without_reader() -> None:
+    async def run() -> None:
+        reads: list[str] = []
+
+        async def fake_reader(user_id: str) -> str:
+            reads.append(user_id)
+            return "不该被调用"
+
+        cache = voice_desktop_actions.ScreenContextCache(ttl_s=30.0)
+        watcher = voice_desktop_actions.ScreenWatcher(
+            cache, user_id=_USER, reader=fake_reader
+        )
+        watcher.enable_standalone()
+        assert watcher.enabled is True
+        assert watcher.focus_window == ""
+        assert watcher._task is None  # noqa: SLF001 - 独立模式不拉起前台窗口轮询
+        await asyncio.sleep(0.05)
+        assert reads == []
+        await watcher.stop()
+        assert watcher.enabled is False
+
+        live = voice_desktop_actions.LiveScreenFrameContext(_USER)
+        ok = await live.submit("data:image/jpeg;base64,QUJD", 0, 1)
+        assert ok is True
+        await live.close()
+
+    asyncio.run(run())

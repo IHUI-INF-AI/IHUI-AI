@@ -8468,6 +8468,10 @@ pub(crate) fn startup_trace(stage: &str) {
 pub(crate) fn startup_trace(_stage: &str) {}
 
 pub fn run() {
+    // 第106批:独立看屏侧车走同一可执行文件的隐藏子模式(必须在 Tauri 单实例/窗口构建之前分流)。
+    if desktop_watch_daemon::maybe_run_sidecar() {
+        return;
+    }
     #[cfg(target_os = "windows")]
     startup_trace("run-start");
     // 2026-11-30 立:显式声明 Per-Monitor V2 DPI 感知,且必须早于任何窗口/WebView 创建。

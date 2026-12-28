@@ -2686,24 +2686,42 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                         }
                     )
                     continue
+                standalone = payload_obj.get("standalone") is True
                 if not screen_watcher.enabled:
-                    await voice_desktop_actions.run_desktop_watch(
-                        "start", watcher=screen_watcher
-                    )
+                    if standalone:
+                        # 第106批:独立看屏侧车不依赖主进程桌面桥,直接进入只收帧态。
+                        screen_watcher.enable_standalone()
+                    else:
+                        await voice_desktop_actions.run_desktop_watch(
+                            "start", watcher=screen_watcher
+                        )
                 if screen_watcher.enabled:
                     if watch_continuity_id:
                         # 同一续接令牌的短时摘要一次性交给新连接;不同令牌/无令牌不共享。
                         voice_desktop_actions.restore_live_screen_continuity(
                             user_id, watch_continuity_id, live_screen, owner_id=session_id
                         )
-                    action_enabled = payload_obj.get("backgroundActionEnabled") is True
-                    action_goal = voice_desktop_actions.normalize_background_action_goal(
-                        payload_obj.get("backgroundActionGoal")
-                    )
-                    if action_enabled and action_goal:
-                        await background_action.configure(True, action_goal)
-                    else:
+                    if standalone:
                         await background_action.stop()
+                        await conn.text(
+                            {
+                                "type": "screen_watch",
+                                "enabled": True,
+                                "focusWindow": screen_watcher.focus_window,
+                                "reason": "standalone",
+                            }
+                        )
+                    else:
+                        action_enabled = payload_obj.get("backgroundActionEnabled") is True
+                        action_goal = (
+                            voice_desktop_actions.normalize_background_action_goal(
+                                payload_obj.get("backgroundActionGoal")
+                            )
+                        )
+                        if action_enabled and action_goal:
+                            await background_action.configure(True, action_goal)
+                        else:
+                            await background_action.stop()
                 else:
                     await background_action.stop()
                     voice_desktop_actions.forget_live_screen_continuity(
