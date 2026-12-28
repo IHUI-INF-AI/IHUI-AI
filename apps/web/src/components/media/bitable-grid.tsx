@@ -4500,6 +4500,21 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                             rowConditionalClass,
                           )}
                         >
+                          <Tooltip content={t('bitableDuplicateRecord')}>
+                            <Button
+                              variant="ghost"
+                              size="icon-2xs"
+                              data-testid={`bitable-duplicate-record-${globalIndex + 1}`}
+                              aria-label={`${t('bitableDuplicateRecord')} ${globalIndex + 1}`}
+                              onClick={() =>
+                                patch((current) =>
+                                  duplicateBitableRecords(current, table.id, [record.id]),
+                                )
+                              }
+                            >
+                              <Copy className="h-3.5 w-3.5" />
+                            </Button>
+                          </Tooltip>
                           <Tooltip content={t('bitableDeleteRecord')}>
                             <Button
                               variant="ghost"

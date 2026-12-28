@@ -25028,6 +25028,7 @@
       "bitableResizeColumnHint": "Drag to resize the column; double-click to reset",
       "bitableGridGroupBy": "Group by field",
       "bitableDuplicateRecords": "Duplicate selected records",
+      "bitableDuplicateRecord": "Duplicate record",
       "bitableDeleteRecords": "Delete selected records",
       "bitableClearSelection": "Clear selection",
       "bitableFieldTypeMultiSelect": "Multi-select",

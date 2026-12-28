@@ -25043,6 +25043,7 @@
       "bitableResizeColumnHint": "拖曳調整欄寬，雙擊恢復預設",
       "bitableGridGroupBy": "依欄位分組",
       "bitableDuplicateRecords": "複製所選記錄",
+      "bitableDuplicateRecord": "複製此記錄",
       "bitableDeleteRecords": "刪除所選記錄",
       "bitableClearSelection": "取消選取",
       "bitableFieldTypeMultiSelect": "多選",
