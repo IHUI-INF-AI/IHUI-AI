@@ -41,6 +41,8 @@ export interface ExtractPlan {
 export interface ExtractOptions {
   readonly plan?: ExtractPlan
   readonly fallback?: ArchiveWasmDecoder
+  /** 加密 ZIP 的密码（只在本次调用内存中使用，不落盘） */
+  readonly password?: string
   readonly onProgress?: (done: number, total: number) => void
   readonly writeFile: (targetRelPath: string, data: Uint8Array) => Promise<void>
 }
@@ -107,6 +109,7 @@ export async function readArchiveEntry(
   source: ArchiveSource,
   path: string,
   fallback: ArchiveWasmDecoder = decodeArchiveWithWasm,
+  password?: string,
 ): Promise<Uint8Array> {
   const key = normalizeArchivePath(path)
   if (source.kind === '7z' || source.kind === 'rar' || source.kind === 'cab') {
@@ -114,17 +117,19 @@ export async function readArchiveEntry(
       return await readFromFallback(source, key, fallback)
     } catch (fallbackError: unknown) {
       try {
-        return await source.listing.read(path)
+        return await source.listing.read(path, password)
       } catch {
         throw fallbackError instanceof Error ? fallbackError : new Error('条目读取失败')
       }
     }
   }
   try {
-    return await source.listing.read(path)
+    return await source.listing.read(path, password)
   } catch (nativeError: unknown) {
     const nativeMessage = errorMessage(nativeError, '')
     if (nativeMessage.includes('不存在条目')) throw nativeError
+    // 加密条目的密码缺失/错误 / 加密方式不支持是明确业务结果，不能被 WASM 兜底覆盖。
+    if (nativeMessage.includes('密码') || nativeMessage.includes('加密')) throw nativeError
     try {
       return await readFromFallback(source, key, fallback)
     } catch (fallbackError: unknown) {
@@ -236,7 +241,7 @@ export async function extractArchive(
   for (const item of plan.items) {
     let data: Uint8Array
     try {
-      data = await readArchiveEntry(source, item.archivePath, options.fallback)
+      data = await readArchiveEntry(source, item.archivePath, options.fallback, options.password)
     } catch (error: unknown) {
       throw new Error(`解压 ${item.archivePath} 失败：${errorMessage(error, '条目读取失败')}`)
     }

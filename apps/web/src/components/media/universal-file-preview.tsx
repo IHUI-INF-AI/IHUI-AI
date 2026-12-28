@@ -11,6 +11,8 @@ import { OfficeConvertPreview } from './office-convert-preview'
 import { DelimitedFilePreview } from '@/components/file-preview/delimited-file-preview'
 import { BitablePreview } from './bitable-preview'
 import { ArchivePreview } from './archive-preview'
+import { IworkPreview } from './iwork-preview'
+import { XpsPreview } from './xps-preview'
 import { EmailPreview } from './email-preview'
 import { EpubPreview } from './epub-preview'
 import { FontPreview } from './font-preview'
@@ -21,6 +23,7 @@ import { PreviewErrorCard, fileNameOf } from '@/components/file-preview/preview-
 import {
   OFFICE_CONVERT_EXTS,
   OFFICE_RENDER_EXTS,
+  containerDocumentKindOf,
   previewExtOf,
   previewKindOf,
 } from '@/lib/file-preview-kind'
@@ -194,8 +197,16 @@ export function UniversalFilePreview({
       return <FilePreview url={src} type="text" name={displayName} className={className} />
     case 'font':
       return <FontPreview src={src} name={displayName} ext={resolvedExt} className={className} />
-    case 'archive':
+    case 'archive': {
+      const containerKind = containerDocumentKindOf(resolvedExt)
+      if (containerKind === 'xps') {
+        return <XpsPreview src={src} name={displayName} ext={resolvedExt} className={className} />
+      }
+      if (containerKind === 'iwork') {
+        return <IworkPreview src={src} name={displayName} ext={resolvedExt} className={className} />
+      }
       return <ArchivePreview src={src} name={displayName} ext={resolvedExt} className={className} />
+    }
     case 'epub':
       return <EpubPreview src={src} name={displayName} className={className} />
     case 'email':

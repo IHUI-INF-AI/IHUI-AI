@@ -12,6 +12,7 @@
 import JSZip from 'jszip'
 import { build7zListing } from './sevenzip-reader'
 import { decompressBzip2Bytes, decompressXzBytes, decompressZstdBytes } from './stream-decompress'
+import { parseZipDirectory, readZipDirectoryEntry, type ZipDirectoryEntry } from './zip-crypto'
 
 export type ArchiveKind =
   | 'zip'
@@ -35,6 +36,8 @@ export interface ArchiveEntry {
   /** 解压后大小(字节) */
   readonly size: number
   readonly dir: boolean
+  /** ZIP 条目是否带密码（ZipCrypto / WinZip AES） */
+  readonly encrypted?: boolean
 }
 
 export interface ArchiveListing {
@@ -42,7 +45,9 @@ export interface ArchiveListing {
   readonly totalBytes: number
   /** 可选的解析说明(7z 压缩方案/RPM 载荷等),展示在归档头部 */
   readonly note?: string
-  read(path: string): Promise<Uint8Array>
+  /** ZIP 是否包含加密条目：ArchivePreview 据此展示密码输入框 */
+  readonly hasEncryptedEntries?: boolean
+  read(path: string, password?: string): Promise<Uint8Array>
 }
 
 const textDecoder = new TextDecoder('utf-8')
@@ -195,28 +200,79 @@ function buildTarListing(bytes: Uint8Array): ArchiveListing {
   }
 }
 
-async function buildZipListing(bytes: Uint8Array): Promise<ArchiveListing> {
-  const zip = await JSZip.loadAsync(bytes)
-  const files = Object.values(zip.files)
+function buildEncryptedZipListing(
+  bytes: Uint8Array,
+  directory: readonly ZipDirectoryEntry[],
+): ArchiveListing {
   const entries: ArchiveEntry[] = []
+  const byPath = new Map<string, ZipDirectoryEntry>()
   let totalBytes = 0
-  for (const file of files) {
-    const path = normalizeArchivePath(file.name)
+  let encryptedCount = 0
+  for (const raw of directory) {
+    const path = normalizeArchivePath(raw.name)
     if (!path) continue
-    const dir = file.dir
-    const meta = (file as unknown as { _data?: { uncompressedSize?: number } })._data
-    const size = dir ? 0 : Math.max(0, meta?.uncompressedSize ?? 0)
-    if (!dir) totalBytes += size
-    entries.push({ path, size, dir })
+    const size = raw.dir ? 0 : Math.max(0, raw.uncompressedSize)
+    if (!raw.dir) totalBytes += size
+    if (raw.encrypted) encryptedCount += 1
+    byPath.set(path, raw)
+    entries.push({ path, size, dir: raw.dir, ...(raw.encrypted ? { encrypted: true } : {}) })
   }
   return {
     entries,
     totalBytes,
-    async read(path: string) {
-      const hit = zip.file(normalizeArchivePath(path)) ?? zip.file(path)
+    hasEncryptedEntries: encryptedCount > 0,
+    note:
+      encryptedCount > 0
+        ? `包含 ${encryptedCount} 个加密条目，输入密码后可在内存中解密预览或解压全部（支持 ZipCrypto 与 WinZip AES-128/192/256）。`
+        : undefined,
+    async read(path: string, password?: string) {
+      const key = normalizeArchivePath(path)
+      const hit = byPath.get(key) ?? byPath.get(path)
       if (!hit) throw new Error(`压缩包内不存在条目:${path}`)
-      return hit.async('uint8array')
+      return readZipDirectoryEntry(bytes, hit, password)
     },
+  }
+}
+
+async function buildZipListing(bytes: Uint8Array): Promise<ArchiveListing> {
+  let directory: ZipDirectoryEntry[] | null = null
+  try {
+    directory = parseZipDirectory(bytes)
+  } catch {
+    directory = null
+  }
+  if (directory?.some((entry) => entry.encrypted)) {
+    return buildEncryptedZipListing(bytes, directory)
+  }
+  try {
+    const zip = await JSZip.loadAsync(bytes)
+    const files = Object.values(zip.files)
+    const entries: ArchiveEntry[] = []
+    let totalBytes = 0
+    for (const file of files) {
+      const path = normalizeArchivePath(file.name)
+      if (!path) continue
+      const dir = file.dir
+      const meta = (file as unknown as { _data?: { uncompressedSize?: number } })._data
+      const size = dir ? 0 : Math.max(0, meta?.uncompressedSize ?? 0)
+      if (!dir) totalBytes += size
+      entries.push({ path, size, dir })
+    }
+    return {
+      entries,
+      totalBytes,
+      async read(path: string) {
+        const hit = zip.file(normalizeArchivePath(path)) ?? zip.file(path)
+        if (!hit) throw new Error(`压缩包内不存在条目:${path}`)
+        return hit.async('uint8array')
+      },
+    }
+  } catch (error) {
+    // JSZip 对加密 ZIP 会直接报错；已解析出中央目录时统一走自研加密读取链路。
+    if (directory && /encrypt|password|密码|加密/i.test(String(error))) {
+      return buildEncryptedZipListing(bytes, directory)
+    }
+    throw error
   }
 }
 

@@ -6,7 +6,7 @@
 import * as React from 'react'
 import { Archive, File as FileIcon, Folder } from 'lucide-react'
 import { AlertCircle } from '@/components/icons/lucide-safe'
-import { Loading, Button } from '@ihui/ui-react'
+import { Loading, Button, Input } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { UniversalFilePreview } from './universal-file-preview'
 import {
@@ -146,6 +146,9 @@ export function ArchivePreview({ src, name, ext, className }: ArchivePreviewProp
     total: number
   } | null>(null)
   const [notice, setNotice] = React.useState<ExtractNotice | null>(null)
+  const [password, setPassword] = React.useState('')
+  const [passwordInput, setPasswordInput] = React.useState('')
+  const [unlocking, setUnlocking] = React.useState(false)
   const [savingPath, setSavingPath] = React.useState<string | null>(null)
   const [copiedPath, setCopiedPath] = React.useState<string | null>(null)
   const urlRef = React.useRef<string | null>(null)
@@ -167,6 +170,9 @@ export function ArchivePreview({ src, name, ext, className }: ArchivePreviewProp
     setSelected(null)
     setError(null)
     setNotice(null)
+    setPassword('')
+    setPasswordInput('')
+    setUnlocking(false)
     setExtractProgress(null)
     setCopiedPath(null)
     setExtracting(false)
@@ -196,8 +202,9 @@ export function ArchivePreview({ src, name, ext, className }: ArchivePreviewProp
   }, [src, ext, name])
 
   const selectEntry = React.useCallback(
-    async (entry: ArchiveEntry) => {
+    async (entry: ArchiveEntry, passwordOverride?: string) => {
       if (!source || entry.dir) return
+      const activePassword = passwordOverride ?? password
       const requestId = ++requestRef.current
       if (urlRef.current) {
         URL.revokeObjectURL(urlRef.current)
@@ -216,7 +223,12 @@ export function ArchivePreview({ src, name, ext, className }: ArchivePreviewProp
         error: null,
       })
       try {
-        const bytes = await readArchiveEntry(source, entry.path)
+        const bytes = await readArchiveEntry(
+          source,
+          entry.path,
+          undefined,
+          activePassword || undefined,
+        )
         if (requestRef.current !== requestId) return
         // 归档内无后缀条目(如 text.gz 解出的 text)无法按扩展名判型,保守按 UTF-8 文本兜底预览。
         const textFallback = !entryExt && kind === 'download' && looksLikeUtf8Text(bytes)
@@ -248,8 +260,34 @@ export function ArchivePreview({ src, name, ext, className }: ArchivePreviewProp
         })
       }
     },
-    [source],
+    [source, password],
   )
+
+  // 加密 ZIP：输入密码后在内存中解锁；已选中的条目立即重试，否则自动尝试第一个文件。
+  const unlockWithPassword = React.useCallback(async () => {
+    if (!listing) return
+    const candidate = passwordInput.trim()
+    if (!candidate) {
+      setNotice({ tone: 'error', text: '请输入压缩包密码后再解锁。' })
+      return
+    }
+    setUnlocking(true)
+    setNotice(null)
+    setPassword(candidate)
+    try {
+      const selectedEntry =
+        selected && !selected.loading
+          ? listing.entries.find((entry) => entry.path === selected.path && !entry.dir)
+          : undefined
+      const target =
+        selectedEntry ??
+        listing.entries.find((entry) => !entry.dir && entry.encrypted) ??
+        listing.entries.find((entry) => !entry.dir)
+      if (target) await selectEntry(target, candidate)
+    } finally {
+      if (aliveRef.current) setUnlocking(false)
+    }
+  }, [listing, passwordInput, selected, selectEntry])
 
   // 单文件压缩包(.gz 或只含一个文件的压缩包)自动打开该条目,少点一步。
   React.useEffect(() => {
@@ -313,6 +351,13 @@ export function ArchivePreview({ src, name, ext, className }: ArchivePreviewProp
 
   const extractAll = React.useCallback(async () => {
     if (!source || !listing || extracting) return
+    if (listing.hasEncryptedEntries && !password) {
+      setNotice({
+        tone: 'error',
+        text: '该压缩包已加密，请先在上方输入密码并点击「解锁」，再解压。',
+      })
+      return
+    }
     let plan: ReturnType<typeof buildExtractPlan>
     try {
       plan = buildExtractPlan(listing, name)
@@ -349,6 +394,7 @@ export function ArchivePreview({ src, name, ext, className }: ArchivePreviewProp
             : joinLocalPath(directory, plan.items[0]?.targetRelPath ?? '')
         const result = await extractArchive(source, {
           plan,
+          password: password || undefined,
           onProgress: (done, total) => {
             if (aliveRef.current) setExtractProgress({ done, total })
           },
@@ -385,6 +431,7 @@ export function ArchivePreview({ src, name, ext, className }: ArchivePreviewProp
         const root = directoryHandle
         const result = await extractArchive(source, {
           plan,
+          password: password || undefined,
           onProgress: (done, total) => {
             if (aliveRef.current) setExtractProgress({ done, total })
           },
@@ -407,6 +454,7 @@ export function ArchivePreview({ src, name, ext, className }: ArchivePreviewProp
       }
       const result = await extractArchive(source, {
         plan,
+        password: password || undefined,
         onProgress: (done, total) => {
           if (aliveRef.current) setExtractProgress({ done, total })
         },
@@ -436,7 +484,7 @@ export function ArchivePreview({ src, name, ext, className }: ArchivePreviewProp
         setExtractProgress(null)
       }
     }
-  }, [source, listing, name, extracting])
+  }, [source, listing, name, extracting, password])
 
   if (loading) {
     return (
@@ -511,6 +559,34 @@ export function ArchivePreview({ src, name, ext, className }: ArchivePreviewProp
           {listing.note}
         </p>
       ) : null}
+      {listing.hasEncryptedEntries ? (
+        <form
+          className="flex flex-wrap items-center gap-2 rounded-md border border-line-container bg-background px-2.5 py-1.5"
+          onSubmit={(event) => {
+            event.preventDefault()
+            void unlockWithPassword()
+          }}
+        >
+          <span className="rounded bg-muted px-2 py-0.5 text-label font-medium text-foreground">
+            加密压缩包
+          </span>
+          <Input
+            type="password"
+            value={passwordInput}
+            onChange={(event) => setPasswordInput(event.target.value)}
+            placeholder="输入密码后解锁预览与解压"
+            aria-label="压缩包密码"
+            autoComplete="off"
+            className="h-8 w-56 text-label"
+          />
+          <Button type="submit" size="sm" disabled={unlocking || !passwordInput.trim()}>
+            {unlocking ? '解锁中…' : password ? '重新解锁' : '解锁'}
+          </Button>
+          <span className="text-label text-muted-foreground">
+            支持 ZipCrypto 与 WinZip AES-128/192/256；密码只在本次内存中使用，不保存、不上传。
+          </span>
+        </form>
+      ) : null}
       {notice ? (
         <div
           role={notice.tone === 'error' ? 'alert' : 'status'}
@@ -570,7 +646,12 @@ export function ArchivePreview({ src, name, ext, className }: ArchivePreviewProp
                       />
                       <span className="truncate">{entry.path}</span>
                     </span>
-                    <span className="shrink-0 text-label text-muted-foreground">
+                    <span className="flex shrink-0 items-center gap-1.5 text-label text-muted-foreground">
+                      {entry.encrypted ? (
+                        <span className="rounded bg-muted px-1 text-label text-foreground">
+                          加密
+                        </span>
+                      ) : null}
                       {formatPreviewBytes(entry.size)}
                     </span>
                   </Button>

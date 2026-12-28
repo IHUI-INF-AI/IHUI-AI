@@ -930,6 +930,19 @@ export function previewExtOf(src: string): string {
   return fileExtOf(src)
 }
 
+/** XPS/OXPS 分页文档容器：在 archive 大类内单独走分页渲染，并可切到归档目录。 */
+export const XPS_CONTAINER_EXTS: ReadonlySet<string> = new Set(['xps', 'oxps'])
+/** Apple iWork 文档容器：优先读取内嵌 QuickLook 预览，并可切到归档目录。 */
+export const IWORK_CONTAINER_EXTS: ReadonlySet<string> = new Set(['pages', 'numbers', 'key'])
+
+/** 容器文档分型：xps/oxps 走固定页渲染，pages/numbers/key 走 iWork QuickLook 预览。 */
+export function containerDocumentKindOf(ext: string): 'xps' | 'iwork' | null {
+  const normalized = ext.replace(/^\./, '').toLowerCase()
+  if (XPS_CONTAINER_EXTS.has(normalized)) return 'xps'
+  if (IWORK_CONTAINER_EXTS.has(normalized)) return 'iwork'
+  return null
+}
+
 /** 判型(封闭集;未知档一律落 download,由渲染器给"不支持预览 + 下载"出口)。 */
 export function previewKindOf(ext: string): PreviewKind {
   const normalized = ext.replace(/^\./, '').toLowerCase()
