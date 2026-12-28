@@ -269,6 +269,8 @@ export interface InputAreaProps {
 // 唯一源在 @ihui/shared/ui/input-area-spec 与 @ihui/shared/ui/master-composer-spec。
 const MIN_INPUT_HEIGHT = INPUT_AREA_INPUT_MIN_HEIGHT_PX
 const MAX_INPUT_HEIGHT = INPUT_AREA_INPUT_MAX_HEIGHT_PX
+/** 模型名截断上限 160：与 Web 触发钮 max-w-40(160px)同值（仅 RN 有该元素）。 */
+const CAT_CHIP_MAX_WIDTH_PX = 160
 // AI 大输入卡默认高对齐 web textarea `height: 3lh`(2026-12-18 实测生产页面):
 // 外层 px-1 pt-2(4/8)→ 内层左右 12(合计 16 与工具条图标同线)、上下 0,3 行 14px/leading-snug 正文;
 // 底部工具条 px-2 pt-1 pb-2(8/4/8)+ 32 高控件,整壳静态高与 web 同一套数。
@@ -1315,7 +1317,7 @@ const styles = StyleSheet.create({
     gap: rnSpacing.xs,
     // 160 = Web 模型触发钮 max-w-40(160px)同值;语音笔记已移入 + 面板后
     // 工具条只余 加号/语音/模型/发送,360dp 宽仍放得下,常见模型名不必过早省略。
-    maxWidth: 160,
+    maxWidth: CAT_CHIP_MAX_WIDTH_PX,
     minWidth: rnSpacing['2xs'] * 42,
     // 余量不足时允许模型钮先缩,内部 Text 省略;固定操作键不参与压缩。
     flexShrink: 1,
