@@ -2733,6 +2733,7 @@ class ConversationService:
         fallback_models: list[str] | None = None,
         allow_auto_fallback: bool = True,
         persist_user_message: bool = True,
+        kind_guard_prompt: str | None = None,
     ) -> ConversationResult:
         """完整对话流程:intent → tool select → LLM → tool exec → response。
 
@@ -2766,6 +2767,9 @@ class ConversationService:
             persist_user_message: 是否把本轮用户消息写入会话记忆。默认 True；
                 ImBridge 外层按候选链重试同一句话时仅首个候选写一次（2026-12-23 修），
                 避免失败重试把同一条用户消息重复写进历史。
+            kind_guard_prompt: 交付物类型护栏使用的用户原话。默认 None ⇒ 用 user_input；
+                总管交付物补产轮的 user_input 是带工具说明的合成提示词（可能同时出现
+                多个类型词），必须显式传回原始用户任务，否则会误判用户要求的交付类型。
 
         Returns:
             ConversationResult 包含完整 trace + 最终回复。
@@ -3829,7 +3833,11 @@ class ConversationService:
                             _execute_tool_call_for_turn(
                                 name,
                                 args,
-                                user_input=user_input,
+                                user_input=(
+                                    kind_guard_prompt
+                                    if kind_guard_prompt is not None
+                                    else user_input
+                                ),
                                 user_id=user_id,
                                 session_id=sid,
                                 user_role=user_role,

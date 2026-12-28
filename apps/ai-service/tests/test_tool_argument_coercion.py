@@ -599,3 +599,68 @@ async def test_create_artifact_kind_mismatch_is_blocked_before_write() -> None:
     assert result["errorCode"] == "KIND_MISMATCH"
     assert "kind=doc" in result["message"]
     assert duration_ms == 0.0
+
+
+def test_master_data_has_created_artifact_requires_artifact_id() -> None:
+    from app.api.v1 import master_chat
+
+    assert not master_chat._master_data_has_created_artifact(
+        {
+            "tool_calls": [
+                {"tool": "create_artifact", "ok": True, "result": {"ok": True}}
+            ]
+        }
+    )
+    assert master_chat._master_data_has_created_artifact(
+        {
+            "tool_calls": [
+                {
+                    "tool": "create_artifact",
+                    "ok": True,
+                    "result": {"ok": True, "artifact": {"id": "artifact-1"}},
+                }
+            ]
+        }
+    )
+
+
+@pytest.mark.asyncio
+async def test_master_deliverable_recovery_passes_original_prompt_as_kind_guard(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.api.v1 import master_chat
+
+    captured: dict[str, object] = {}
+
+    async def fake_call_master_once(**kwargs: object) -> dict[str, object]:
+        captured.update(kwargs)
+        return {
+            "tool_calls": [
+                {
+                    "tool": "create_artifact",
+                    "ok": True,
+                    "result": {"ok": True, "artifact": {"id": "artifact-1"}},
+                }
+            ],
+            "final_response": "已生成办公用品采购清单。",
+        }
+
+    monkeypatch.setattr(master_chat, "_call_master_once", fake_call_master_once)
+    prompt = "请用 sheet 交付物做一份办公用品采购清单，标题「办公用品采购清单」。"
+    data: dict[str, object] = {"tool_calls": []}
+
+    summary = await master_chat._recover_master_deliverable_if_needed(
+        data,
+        user_id="u1",
+        prompt=prompt,
+        system_prompt="",
+        user_role=0,
+        log_tag="test",
+        model="m",
+        timeout_s=10,
+    )
+
+    assert summary == "已生成办公用品采购清单。"
+    assert captured["kind_guard_prompt"] == prompt
+    assert captured["allowed_tools"] == ["create_artifact"]
+    assert len(data["tool_calls"]) == 1

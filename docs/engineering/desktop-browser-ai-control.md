@@ -1175,3 +1175,27 @@ P3 72 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p3.json` / `
 - **生产安装版性能读数如实说明**:首轮全新 dock-profile 的 trace 为 run-start→hit 14901ms(隐藏控制器 ready 1537,add_child 14.5s);第二轮强杀后因残留 WebView2 进程占 EBWebView 锁,`preflight` 等待超过 30s 未起窗;清掉测试残留并换干净 profile 的第三轮控制器 ready 437ms,但 add_child 仍等待 19.2s(当时系统 CPU 负载 57~80%、qemu 占约 24GB 内存、并行 cargo 构建争抢)。这些生产读数不能当成正常速度结论,本轮不宣称生产安装版在所有状态下稳定达到 634ms。
 
 **结论与硬边界**:在干净隔离环境,冷启动外链 run-start→探针首脚本从十七压安装版 949ms 进一步压到 **613~622ms**(单次墙钟 728~787ms,含 PowerShell `Start-Process` 开销),同机此前 Chrome 全新临时 profile 冷态基准为 634ms,单次干净读数已进入同一量级;隐藏控制器预热相对只建环境 A/B 节省约 22~31ms。仍未解决/未宣称:① 隐藏控制器与真实停靠标签仍是两套 WebView2 控制器(约 72ms 控制器创建 + 60ms 导航),真正追平 Chrome 需要复用同一控制器或独立预加载进程,本轮未改 wry 依赖;② 首次启动/强制结束后的孤儿 WebView2/EBWebView 锁等待、并行重负载会把冷启动拖到数秒至十几秒,属启动守卫/环境问题非本预热段单点可解;③ 本轮未做连续多轮统计显著性采样(机器当时被 qemu/并行构建高负载干扰),613/622ms 只能作为干净单样本,不宣称全场景全面追平 Chrome。
+
+## 外链唤起十九压(结构性根治:取消同 profile 双控制器 + Restart Manager 精确清理残留锁 + 等锁上限 15s)(2026-12-29)
+
+**问题**:十八压隐藏控制器在干净低负载下做到 613~622ms,但生产/并行重负载与强杀恢复场景出现 14.9s、19.2s 长尾:devx 干净交替 A/B 实测 `on` 轮 wall=15474ms、run-start→探针首脚本=15341ms,分段为 `dock-env-prewarm-controller-ready` 1506ms → `dock-add-child-call` 322ms → `dock-add-child-returned` **15213ms**(停靠真实标签 `add_child` 卡 14.9s,恰好贴着隐藏控制器 10s 保活上限),同轮 `cold-boot-home-navigate` 12298ms 还早于 `add_child` 返回;`off` 只建环境时没有这类十几秒长尾(但旧轮受残留 WebView2/EBWebView 锁影响,preflight 会干等)。根因是同一 dock-profile 下后台 STA 隐藏控制器与主线程 wry 真实停靠标签**两套 ICoreWebView2Controller 并发创建**互相争用。另一条长尾根因:强杀宿主后残留 `msedgewebview2.exe` 的 `ParentProcessId` 常不是 app PID(挂在共享 WebView2 运行时进程下),旧 `reap_orphan_webview2_processes` 按父链判不到,`EBWebView\Lockfile` 被占时 `startup_guard::preflight` 旧上限 120s 整段干等。
+
+**结构性改动**:
+- **先验证“控制器收养”不可行并完整回退**:曾 vendor `wry-0.55.1`、`tauri-runtime-2.11.3`、`tauri-runtime-wry-2.11.4` 并加 `precreated_controller` 透传,尝试把后台 STA 预热好的控制器用 `ICoreWebView2Controller::SetParentWindow` 重挂到主线程 wry 真实标签容器;真机构建运行后 WebView2 直接报 `HRESULT(0x802A000C) 只能从创建对象的线程调用该方法` —— 控制器是线程亲和的,不能跨 STA“收养”。已把 `Cargo.toml`/`Cargo.lock`/`vendor/tauri-2.11.5` 全部恢复 HEAD,删除三个临时 vendor 副本,最终不新增任何 wry/tauri patch,只保留结构性“单控制器”方案。
+- **`embedded_browser_dock.rs` 彻底取消隐藏控制器预热**:删除后台 STA `create_hidden_controller`、隐藏 `STATIC` 窗口、10 秒保活/收尾泵消息、`DOCK_ENV_PREWARM_RELEASE` 与 `IHUI_PREWARM_HIDDEN_CTRL` 诊断分支;`spawn_dock_environment_prewarm_early` 与普通启动入口都只调用 `spawn_webview2_environment_prewarm("dock", dir, args, true)` 建一个轻量 WebView2 环境句柄即释放(不拉浏览器/渲染进程、不建任何隐藏控制器)。冷启动首条外链仍由两段式纯原生主窗 + `dock-cold-direct-nav` Builder 首址直航,停靠标签的**唯一一份**控制器只能由主线程 wry 按上游路径创建,从结构上消灭“同 profile 两套控制器并发创建”。
+- **`startup_guard.rs` 精确清理残留锁持有者**:新增 `#[link(name = "rstrtmgr")]` 的 Windows Restart Manager FFI `reap_webview_lock_holders(lockfile)`(`RmStartSession` → `RmRegisterResources(Lockfile)` → `RmGetList`,含 `ERROR_MORE_DATA` 二次取列表 → 对每个非自身 PID 调 `kill_tree_for_reap` → `RmEndSession`)。只在已确认本标识**没有其它存活实例**时执行(`sole_instance = !mutex_exists`,或 `KillStaleThenContinue`,或 `ContinueLaunch && !sample.found`),避免误杀另一实例;清理成功留痕 `preflight-lock-holders-reaped`。`WEBVIEW_LOCK_WAIT_MAX_MS` 从 `120_000` 降为 `15_000`,异常兜底不再把用户挡在“双击没反应”里。
+
+**隔离实测(独立标识 `com.ihui.desktop.devx`,不触碰生产客户端;每轮前停 release devx 进程与关联 `msedgewebview2`,原子重命名 `dock-profile` 得全新 profile;探针 `http://127.0.0.1:18767/probe?tag=...`;trace 在 `C:\IHUI-AI\.ihui-agent\tmp\trace19`)**:
+
+| 样本 | 条件 | 墙钟(含 PowerShell 启动开销) | run-start→探针首脚本 | 关键分段 |
+| --- | --- | --- | --- | --- |
+| `p19c clean1` | 全新 dock-profile,单控制器 | 1308ms | 885ms | preflight 59ms(无等锁) → 环境 ready 44ms → 原生窗 shown 193ms → add_child 253→896ms(643ms) → tab 930ms → 命中 885ms |
+| `p19c clean2` | 全新 dock-profile,单控制器 | 996ms | 801ms | preflight 49ms → 原生窗 190ms → add_child 241→810ms(569ms) → tab 848ms → 命中 801ms |
+| `p19c clean3` | 全新 dock-profile,单控制器 | 821ms | **588ms** | preflight 52ms → 原生窗 154ms → add_child 203→600ms(397ms) → tab 636ms → 命中 588ms |
+| `p19k kill1` | 首屏命中后 1.2s 只强杀宿主,保留 12 个残留 `msedgewebview2`、锁文件存在,立即重启 | 804ms | 616ms | 新 app run-start 后 add_child 51→310ms(259ms,复用仍热的浏览器进程) → 命中 616ms |
+| `p19k kill2` | 同上 | 2343ms(其中 1453ms 为 `Start-Process` 起到 run-start 前的进程创建/调度延迟,并发高负载) | 1669ms | 新 app 内部 add_child 1493→1618ms(125ms) → tab 1660ms → 命中 1669ms |
+| `p19k kill3` | 同上 | 960ms | 737ms | 新 app 内部 add_child 37→273ms(236ms) → 命中 737ms |
+
+- **结论**:取消双控制器后,3 个干净样本 run-start→探针首脚本 **588~885ms**(墙钟 821~1308ms),均无十几秒 `add_child` 长尾;3 个强杀恢复样本(残留 12 个 WebView2、锁文件存在、立即重启)**616~1669ms**(墙钟 804~2343ms),无旧 120s 锁等待、无旧 14.9/19.2s 长尾。单样本 588ms 已贴近/低于同机此前 Chrome 全新临时 profile 冷态单样本 634ms;墙钟含 PowerShell 启动开销,并发高负载时进程创建段仍可能到 1.4s 级,不宣称所有负载下绝对恒定 634ms。
+- **真实窗口证据(devx 独立实例,PrintWindow 真实抓拍)**:`docs/benchmark-evidence/2026-12/desktop-external-url-coldboot-rootfix19-probe-2026-12-29.png`(命中后早期:左侧纯原生深色工作区 + 右侧停靠探针页 `HIT tag: p19-shot-1798487653550`)、`docs/benchmark-evidence/2026-12/desktop-external-url-coldboot-rootfix19-settled-2026-12-29.png`(落定:顶栏「首页/浏览器」、停靠标签 `cb-probe`、地址栏 `http://127.0.0.1:18767/probe?tag=p19-shot-1798487653550`、探针页 HIT、无位置漂移)。
+- **边界**:本轮只在独立 devx 构建验证并归档证据,未修改/重启用户正在使用的生产客户端(遵守 AGENTS.md §0e);生产安装包部署与发版另行择机执行。

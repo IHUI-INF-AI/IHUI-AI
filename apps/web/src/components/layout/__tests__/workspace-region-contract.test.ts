@@ -1019,7 +1019,7 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
       join(REPO_ROOT, 'packages', 'ui-react', 'src', 'components', 'dialog.tsx'),
       'utf8',
     )
-    expect(dialogSrc).toContain("const nextOverflowY = needH ? ('auto' as const) : undefined")
+    expect(dialogSrc).toContain("const nextOverflowY = needH || contentOverflowsY ? ('auto' as const) : undefined")
     expect(dialogSrc).not.toContain("overflowY === 'visible'")
   })
 
@@ -1283,6 +1283,16 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     const css = readFileSync(join(REPO_ROOT, 'apps', 'web', 'app', 'globals.css'), 'utf8')
     expect(css).toContain('[data-workspace-card] .error-fallback-surface')
     expect(css).toContain('min-height: 320px;')
+  })
+
+  it('64 共享 DialogContent 对调用方 max-h/overflow-hidden 内容溢出自动启用纵向滚动', () => {
+    const dialog = readFileSync(
+      join(REPO_ROOT, 'packages', 'ui-react', 'src', 'components', 'dialog.tsx'),
+      'utf8',
+    )
+    expect(dialog).toContain('contentOverflowsY = el.scrollHeight > el.clientHeight + 0.5')
+    expect(dialog).toContain('needH || contentOverflowsY')
+    expect(dialog).toContain('nextMaxW === undefined && nextMaxH === undefined && nextOverflowY === undefined')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
