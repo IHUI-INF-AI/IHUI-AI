@@ -412,4 +412,123 @@ describe('既有闸门回归牙(本改动不得覆盖)', () => {
     expect(r.items[0]?.reason).toContain('唯一索引')
   })
 })
+
+// =============================================================================
+// 跨环境同步:新票清旧运行台账 / 旧票回灌保留台账
+// =============================================================================
+describe('importCredentialIsNewer 判据纯函数', () => {
+  const older = new Date('2027-01-20T00:00:00.000Z')
+  const newer = new Date('2027-01-25T00:00:00.000Z')
+  const fn = __test__.importCredentialIsNewer
+
+  it.each([
+    [
+      '不同票且到期明显更晚 ⇒ 新票',
+      {
+        incomingToken: 'new',
+        existingToken: 'old',
+        incomingExpiresAt: newer,
+        existingExpiresAt: older,
+      },
+      true,
+    ],
+    [
+      '同票重导 ⇒ 不算新票',
+      {
+        incomingToken: 'same',
+        existingToken: 'same',
+        incomingExpiresAt: newer,
+        existingExpiresAt: older,
+      },
+      false,
+    ],
+    [
+      '旧票回灌(到期更早) ⇒ 不算新票',
+      {
+        incomingToken: 'old',
+        existingToken: 'new',
+        incomingExpiresAt: older,
+        existingExpiresAt: newer,
+      },
+      false,
+    ],
+    [
+      '到期相同 ⇒ 不算新票',
+      {
+        incomingToken: 'new',
+        existingToken: 'old',
+        incomingExpiresAt: newer,
+        existingExpiresAt: newer,
+      },
+      false,
+    ],
+    [
+      '到期缺失/无效 ⇒ 保守不算新票',
+      {
+        incomingToken: 'new',
+        existingToken: 'old',
+        incomingExpiresAt: null,
+        existingExpiresAt: older,
+      },
+      false,
+    ],
+  ])('%s', (_label, shape, expected) => {
+    expect(fn(shape as Parameters<typeof fn>[0])).toBe(expected)
+  })
+})
+
+describe('跨环境同步导入:新票清掉旧拒收/判死台账', () => {
+  const oldExp = Math.floor(Date.UTC(2027, 0, 20) / 1000)
+  const newExp = Math.floor(Date.UTC(2027, 0, 25) / 1000)
+  const oldToken = jwt({ sub: 'u-fresh', exp: oldExp })
+  const newToken = jwt({ sub: 'u-fresh', exp: newExp })
+
+  it('客户端重登换到更晚到期的新票 ⇒ extraMetadata 不再带旧 keepalive/terminalVerdict', async () => {
+    queueExisting({
+      id: 'row-existing',
+      hasRefreshToken: true,
+      secretsEnc: null,
+      tokenEnc: `enc:${oldToken}`,
+      tokenExpiresAt: new Date(oldExp * 1000),
+      extraMetadata: {
+        keepalive: {
+          rtDeadAt: '2026-12-28T00:00:00.000Z',
+          accessTokenRejectedTokenHash: 'oldhash',
+        },
+        terminalVerdict: { credVersion: 2 },
+      },
+    })
+    const r = await importAccounts('workbuddy', [
+      { name: 'wb-fresh', token: newToken, refreshToken: 'drt-new' },
+    ])
+
+    expect(r.updated).toBe(1)
+    expect(r.failed).toBe(0)
+    const extra = hoisted.updateSets[0]?.['extraMetadata'] as Record<string, unknown>
+    expect(extra['keepalive']).toBeUndefined()
+    expect(extra['terminalVerdict']).toBeUndefined()
+    expect(extra['keepAliveForever']).toBe(true)
+  })
+
+  it('旧票回灌(到期更早) ⇒ 继续走 SQL 原子合并保留旧台账,绝不清标记', async () => {
+    queueExisting({
+      id: 'row-existing',
+      hasRefreshToken: true,
+      secretsEnc: null,
+      tokenEnc: `enc:${newToken}`,
+      tokenExpiresAt: new Date(newExp * 1000),
+      extraMetadata: {
+        keepalive: { rtDeadAt: '2026-12-28T00:00:00.000Z' },
+        terminalVerdict: { credVersion: 3 },
+      },
+    })
+    const r = await importAccounts('workbuddy', [
+      { name: 'wb-fresh', token: oldToken, refreshToken: 'drt-old' },
+    ])
+
+    expect(r.updated).toBe(1)
+    const extra = hoisted.updateSets[0]?.['extraMetadata'] as { queryChunks?: unknown[] }
+    expect(Array.isArray(extra.queryChunks)).toBe(true)
+  })
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

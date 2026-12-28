@@ -896,10 +896,32 @@ function isNonRenewableResidualTicket(shape: ImportCredentialRenewalShape): bool
   return !shape.hasRefreshToken && !shape.hasCookies && !shape.hasSecrets
 }
 
+/**
+ * 跨环境同步导入时，判断本次带进来的凭据是否确实比库内更新。
+ * 只有「换了另一张票，且到期时间明确更晚」才允许清掉库内巡检/拒收运行台账；
+ * 同票重导、旧票回灌（到期更早/相等或无法比较）一律保留，避免死票被同步复活。
+ */
+export function importCredentialIsNewer(shape: {
+  incomingToken: string | null | undefined
+  existingToken: string | null | undefined
+  incomingExpiresAt: Date | null | undefined
+  existingExpiresAt: Date | null | undefined
+}): boolean {
+  const incoming = String(shape.incomingToken ?? '').trim()
+  const existing = String(shape.existingToken ?? '').trim()
+  if (!incoming || !existing || incoming === existing) return false
+  const incomingAt = shape.incomingExpiresAt
+  const existingAt = shape.existingExpiresAt
+  if (!(incomingAt instanceof Date) || Number.isNaN(incomingAt.getTime())) return false
+  if (!(existingAt instanceof Date) || Number.isNaN(existingAt.getTime())) return false
+  return incomingAt.getTime() > existingAt.getTime()
+}
+
 export const __test__ = {
   computeDeviceCollisions,
   mapQoderImport,
   isNonRenewableResidualTicket,
+  importCredentialIsNewer,
 }
 
 // =============================================================================
@@ -1089,6 +1111,8 @@ export async function importAccounts(
           secretsEnc: aiRelayAccountPool.secretsEnc,
           refreshExpiresAt: aiRelayAccountPool.refreshExpiresAt,
           extraMetadata: aiRelayAccountPool.extraMetadata,
+          tokenEnc: aiRelayAccountPool.tokenEnc,
+          tokenExpiresAt: aiRelayAccountPool.tokenExpiresAt,
         })
         .from(aiRelayAccountPool)
         .where(
@@ -1331,7 +1355,36 @@ export async function importAccounts(
         // (keepalive 拒收标记/RT 判死台账、terminalVerdict 判死留痕)整对象抹掉 ——
         // 2026-12-28 实测:一次同步导入把 3 个已判 down 的 WorkBuddy 拒收标记清掉,
         // 下一轮巡检按 JWT exp 把它们复活成 degraded 并把到期列写回 2027。
-        const mergedExtraMetadata = sql`(${JSON.stringify(extra)}::jsonb) || jsonb_strip_nulls(jsonb_build_object(
+        // 但新登录换到更晚到期的新票时，旧票的拒收/判死台账必须随新凭据一起清掉，
+        // 否则新票在另一端仍被旧标记压成死号（2026-12-29 7993 重登实证）。
+        let existingTokenPlain: string | null = null
+        if (existing[0]?.tokenEnc) {
+          try {
+            existingTokenPlain = decryptField(existing[0].tokenEnc)
+          } catch {
+            /* 旧密文解不开 ⇒ 无法确认是新票，保守保留运行台账 */
+          }
+        }
+        const freshCredential = importCredentialIsNewer({
+          incomingToken: token,
+          existingToken: existingTokenPlain,
+          incomingExpiresAt: tokenExpiresAt,
+          existingExpiresAt: existing[0]?.tokenExpiresAt ?? null,
+        })
+        const existingExtra =
+          existing[0]?.extraMetadata &&
+          typeof existing[0].extraMetadata === 'object' &&
+          !Array.isArray(existing[0].extraMetadata)
+            ? (existing[0].extraMetadata as Record<string, unknown>)
+            : {}
+        const hasRuntimeLedger =
+          (existingExtra['keepalive'] !== undefined && existingExtra['keepalive'] !== null) ||
+          (existingExtra[TERMINAL_VERDICT_KEY] !== undefined &&
+            existingExtra[TERMINAL_VERDICT_KEY] !== null)
+        const mergedExtraMetadata =
+          freshCredential || !hasRuntimeLedger
+            ? extra
+            : sql`(${JSON.stringify(extra)}::jsonb) || jsonb_strip_nulls(jsonb_build_object(
           'keepalive', ${aiRelayAccountPool.extraMetadata}->'keepalive',
           ${sql.raw(`'${TERMINAL_VERDICT_KEY}'`)}, ${aiRelayAccountPool.extraMetadata}->${sql.raw(`'${TERMINAL_VERDICT_KEY}'`)}
         ))`
