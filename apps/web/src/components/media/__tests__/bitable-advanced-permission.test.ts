@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import {
   addBitableRecord,
   createBitableDoc,
+  isBitableAddRecordBlocked,
   isBitableExportBlocked,
   isBitableFieldReadOnly,
   isBitableRecordCopyBlocked,
@@ -13,6 +14,7 @@ import {
   parseBitable,
   serializeBitable,
   setBitableAdvancedPermissionEnabled,
+  setBitableBlockAddRecord,
   setBitableBlockExport,
   setBitableBlockRecordCopy,
   setBitableBlockRecordDelete,
@@ -95,5 +97,21 @@ describe('多维表格高级权限（字段只读）', () => {
     const cleared = setBitableBlockRecordDelete(roundTrip, false)
     expect(cleared.permissions?.blockRecordDelete).toBeUndefined()
     expect(isBitableRecordDeleteBlocked(cleared)).toBe(false)
+  })
+
+  it('禁止新增记录仅在启用高级权限后生效，并可序列化往返', () => {
+    let doc = createBitableDoc('禁止新增测试')
+    doc = setBitableBlockAddRecord(doc, true)
+    expect(isBitableAddRecordBlocked(doc)).toBe(false)
+
+    doc = setBitableAdvancedPermissionEnabled(doc, true)
+    expect(isBitableAddRecordBlocked(doc)).toBe(true)
+
+    const roundTrip = parseBitable(serializeBitable(doc))
+    expect(roundTrip.permissions?.blockAddRecord).toBe(true)
+
+    const cleared = setBitableBlockAddRecord(roundTrip, false)
+    expect(cleared.permissions?.blockAddRecord).toBeUndefined()
+    expect(isBitableAddRecordBlocked(cleared)).toBe(false)
   })
 })

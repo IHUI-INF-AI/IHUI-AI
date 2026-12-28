@@ -24725,6 +24725,7 @@
       "bitablePermissionBlockExport": "Block CSV export",
       "bitablePermissionBlockRecordCopy": "Block record copy",
       "bitablePermissionBlockRecordDelete": "Block record deletion",
+      "bitablePermissionBlockAddRecord": "Block new records",
       "bitableViewForm": "Form view",
       "bitableFormDefaultTitle": "Information collection",
       "bitableFormSubmit": "Submit",
