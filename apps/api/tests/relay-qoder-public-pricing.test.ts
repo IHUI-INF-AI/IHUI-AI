@@ -154,11 +154,11 @@ describe('RP-38 qoder 公开档位计费', () => {
     const r = await calculateCost('qoder/qmodel_38max', 1000, 1000)
     expect(r.totalCostCents).toBe(0.9)
     expect(r.providerCostCents).toBe(1.1)
-    expect(r.providerCostBasis).toBe('actual')
+    expect(r.providerCostBasis).toBe('reference')
     expect(r.totalCostCents - (r.providerCostCents ?? 0)).toBeCloseTo(-0.2, 6)
   })
 
-  it('在线采购成本:模型配置无成本列时保持未知(不生成 providerCostCents)', async () => {
+  it('在线采购成本:Qoder 自有订阅覆盖按零成本入账', async () => {
     mockDbReadSelect
       .mockReturnValueOnce(
         chain([
@@ -167,7 +167,7 @@ describe('RP-38 qoder 公开档位计费', () => {
       )
       .mockReturnValueOnce(chain([{ inputTokenPrice: 0.375, outputTokenPrice: 0.375 }]))
     const r = await calculateCost('qoder/qmodel_38max', 1000, 1000)
-    expect(r.providerCostCents).toBeUndefined()
+    expect(r.providerCostCents).toBe(0)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
