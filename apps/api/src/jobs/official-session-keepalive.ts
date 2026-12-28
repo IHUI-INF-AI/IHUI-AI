@@ -29,19 +29,28 @@ const WATCHDOG_INTERVAL_MS = 60_000
 const WATCHDOG_STALE_MS = 15 * 60_000
 const WATCHDOG_STARTUP_GRACE_MS = 5 * 60_000
 
-export function shouldRetryMedicalKeepalive(item: {
+export function shouldRetryOfficialKeepalive(item: {
   channel: string
   action: string
   ok: boolean
   saved?: boolean
 }): boolean {
-  if (item.channel !== 'medical') return false
-  if (item.action === 'refreshed' && item.saved === false) return true
-  return (
-    !item.ok &&
-    (item.action === 'refresh-failed' || item.action === 'error' || item.action === 'idle')
-  )
+  if (item.channel === 'medical') {
+    if (item.action === 'refreshed' && item.saved === false) return true
+    return (
+      !item.ok &&
+      (item.action === 'refresh-failed' || item.action === 'error' || item.action === 'idle')
+    )
+  }
+  // 人社号池同样快速重试：短暂网络抖动或票据刚好过期时，45s/120s 后立即补探活并尝试静默续签，
+  // 不等下一轮 5 分钟，降低窗口期内会话被官方判过期的概率。
+  if (item.channel === 'hrss') {
+    return !item.ok && item.action !== 'idle' && item.action !== 'skipped'
+  }
+  return false
 }
+
+export const shouldRetryMedicalKeepalive = shouldRetryOfficialKeepalive
 
 export function shouldTriggerKeepaliveWatchdog(input: {
   nowMs: number
@@ -100,7 +109,7 @@ async function runOfficialSessionKeepaliveJob(isRetry = false): Promise<void> {
   try {
     const result = await runOfficialSessionKeepaliveOnce()
     if (result.skippedByLock) return
-    let medicalNeedsRetry = false
+    let retryNeeded = false
     for (const item of result.results) {
       if (item.ok) {
         if (item.channel === 'medical' && item.saved === false) {
@@ -125,11 +134,11 @@ async function runOfficialSessionKeepaliveJob(isRetry = false): Promise<void> {
           message: item.message,
         })
       }
-      if (shouldRetryMedicalKeepalive(item)) {
-        medicalNeedsRetry = true
+      if (shouldRetryOfficialKeepalive(item)) {
+        retryNeeded = true
       }
     }
-    if (!medicalNeedsRetry) {
+    if (!retryNeeded) {
       retryCount = 0
       clearRetryTimer()
       return
@@ -137,7 +146,7 @@ async function runOfficialSessionKeepaliveJob(isRetry = false): Promise<void> {
     if (retryCount < RETRY_DELAYS_MS.length && !retryTimer) {
       const delayMs = RETRY_DELAYS_MS[retryCount]
       retryCount += 1
-      logger.info('[official-keepalive] 医保续期未成功，安排快速重试', {
+      logger.info('[official-keepalive] 官方会话续期未成功，安排快速重试', {
         attempt: retryCount,
         delayMs,
       })
