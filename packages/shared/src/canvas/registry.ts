@@ -3,10 +3,12 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { CanvasConfigFieldSpec, CanvasNodeCategory, CanvasPortSpec } from './types'
+import { CAPABILITY_CATALOG } from '../capabilities/catalog'
 import { CANVAS_NODE_ACTIONS } from './actions'
 import {
   CANVAS_ACTION_NODE_TYPE,
   CANVAS_FILE_NODE_TYPE,
+  CANVAS_SITE_CAPABILITY_NODE_TYPE,
   CANVAS_STYLE_NODE_TYPE,
   CANVAS_SURFACE_NODE_TYPE,
 } from './constants'
@@ -1181,6 +1183,38 @@ export const CAPABILITY_NODE_SPECS: readonly CanvasNodeSpec[] = [
         label: '调用参数',
         kind: 'textarea',
         placeholder: 'JSON 参数,例如 {"query":"课表"};可用 {{upstream.output.xxx}} 引用上游输出',
+      },
+    ],
+  }),
+  workNode({
+    type: CANVAS_SITE_CAPABILITY_NODE_TYPE,
+    category: 'tool',
+    label: '全站能力',
+    description: '把全站能力目录里的功能作为节点放进画布,输出能力上下文交给智能体或下游节点',
+    group: '界面与能力',
+    defaultWidth: 340,
+    defaultHeight: 250,
+    minWidth: 240,
+    minHeight: 150,
+    inputs: [PORT_ANY_IN],
+    outputs: [{ id: 'out', label: '能力上下文', dataType: 'artifact', required: true }],
+    configFields: [
+      {
+        key: 'capability',
+        label: '全站能力',
+        kind: 'select',
+        options: CAPABILITY_CATALOG.map((capability) => ({
+          value: capability.id,
+          label: capability.title,
+        })),
+        defaultValue: CAPABILITY_CATALOG[0]?.id ?? '',
+      },
+      {
+        key: 'args',
+        label: '调用参数',
+        kind: 'textarea',
+        placeholder:
+          'JSON 参数,例如 {"brief":"写一篇开学通知"};可用 {{upstream.output.xxx}} 引用上游输出',
       },
     ],
   }),

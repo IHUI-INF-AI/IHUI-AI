@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import {
   CANVAS_ACTION_NODE_TYPE,
   CANVAS_FILE_NODE_TYPE,
+  CANVAS_SITE_CAPABILITY_NODE_TYPE,
   CANVAS_STYLE_NODE_TYPE,
   CANVAS_SURFACE_NODE_TYPE,
   CanvasUpstreamTemplateError,
@@ -1167,5 +1168,134 @@ describe('通用工作节点与 AI 面板节点输出上下文', () => {
       summary: '面板上下文：任务（tasks）',
     })
     expect(applied.document.nodes[0]!.data.runStatus).toBe('success')
+  })
+})
+
+describe('全站能力节点(site:capability)接入画布', () => {
+  it('文本 → 全站能力节点:参数模板解析并输出目录元信息,下游可消费 agentTool/uiHref', () => {
+    const text = createCanvasNode(
+      'text',
+      { x: 0, y: 0 },
+      { id: 'node-text', title: '需求', data: { text: '开学通知' } },
+    )
+    const siteNode = createCanvasNode(
+      CANVAS_SITE_CAPABILITY_NODE_TYPE,
+      { x: 320, y: 0 },
+      {
+        id: 'node-site',
+        title: 'AI 出稿能力',
+        data: {
+          capability: 'content.generate',
+          args: '{"brief":"{{upstream.output.text}}","platform":"小红书"}',
+        },
+      },
+    )
+    const consumer = createCanvasNode(
+      'document:doc',
+      { x: 680, y: 0 },
+      {
+        id: 'node-consumer',
+        title: '下游消费',
+        data: {
+          content:
+            '工具={{upstream.output.siteCapability.agentTool}} 页面={{upstream.output.siteCapability.uiHref}} 状态={{upstream.output.siteCapability.statusLabel}}',
+        },
+      },
+    )
+    let document = createEmptyCanvasDocument('全站能力链路')
+    for (const node of [text, siteNode, consumer]) document = addCanvasNode(document, node)
+    document = addCanvasEdge(document, text.id, siteNode.id, {
+      sourcePort: 'out',
+      targetPort: 'in',
+    }).document
+    document = addCanvasEdge(document, siteNode.id, consumer.id, {
+      sourcePort: 'out',
+      targetPort: 'in',
+    }).document
+
+    const outcome = runCanvasNodeChain(document, [consumer.id])
+    expect(outcome.ok).toBe(true)
+    const storedSite = outcome.document.nodes.find((node) => node.id === siteNode.id)!
+    expect(storedSite.data.runStatus).toBe('success')
+    expect(storedSite.data.runSummary).toBe(
+      '能力上下文：AI 出稿（Agent 可调用 · generate_content）',
+    )
+    expect(storedSite.data.runOutput).toMatchObject({
+      kind: 'node',
+      nodeType: CANVAS_SITE_CAPABILITY_NODE_TYPE,
+      fields: {
+        capability: 'content.generate',
+        args: '{"brief":"开学通知","platform":"小红书"}',
+      },
+      siteCapability: {
+        id: 'content.generate',
+        title: 'AI 出稿',
+        domain: 'content',
+        domainLabel: '内容',
+        status: 'agent-ready',
+        statusLabel: 'Agent 可调用',
+        agentTool: 'generate_content',
+        uiHref: '/ai-generation',
+        inputFields: [
+          'brief',
+          'platform',
+          'tone',
+          'min_chars',
+          'max_chars',
+          'title_chars',
+          'hashtag_count',
+        ],
+        requiredFields: ['brief'],
+        args: { brief: '开学通知', platform: '小红书' },
+      },
+    })
+    const storedConsumer = outcome.document.nodes.find((node) => node.id === consumer.id)!
+    expect(storedConsumer.data.runOutput).toMatchObject({
+      kind: 'node',
+      fields: {
+        content: '工具=generate_content 页面=/ai-generation 状态=Agent 可调用',
+      },
+    })
+  })
+
+  it('AI apply 可直接用 capability=site:<id> 落节点并运行;仅界面能力如实标注状态', () => {
+    const document = createEmptyCanvasDocument('全站能力落节点')
+    const added = applyCanvasAiOperations(document, [
+      { op: 'add_node', capability: 'site:content.rewrite', x: 0, y: 0 },
+      { op: 'add_node', capability: 'site:knowledge.export', x: 360, y: 0 },
+    ])
+    expect(added.document.nodes.map((node) => node.type)).toEqual([
+      CANVAS_SITE_CAPABILITY_NODE_TYPE,
+      CANVAS_SITE_CAPABILITY_NODE_TYPE,
+    ])
+    expect(added.document.nodes[0]!.data).toMatchObject({
+      capability: 'content.rewrite',
+      args: '{}',
+    })
+    const rewriteRun = applyCanvasAiOperations(added.document, [
+      { op: 'run_node', nodeId: added.document.nodes[0]!.id },
+      { op: 'run_node', nodeId: added.document.nodes[1]!.id },
+    ])
+    expect(rewriteRun.results[0]).toMatchObject({ ok: true })
+    expect(String(rewriteRun.results[0]!.summary)).toContain('仅界面可用')
+    const storedRewrite = rewriteRun.document.nodes[0]!
+    expect(storedRewrite.data.runOutput).toMatchObject({
+      siteCapability: {
+        id: 'content.rewrite',
+        status: 'ui-only',
+        statusLabel: '仅界面可用',
+        agentTool: null,
+      },
+    })
+    const storedExport = rewriteRun.document.nodes[1]!
+    expect(storedExport.data.runOutput).toMatchObject({
+      siteCapability: {
+        id: 'knowledge.export',
+        status: 'planned',
+        statusLabel: '规划中',
+        agentTool: null,
+        uiHref: null,
+      },
+    })
   })
 })

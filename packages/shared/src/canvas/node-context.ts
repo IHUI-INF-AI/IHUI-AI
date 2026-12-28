@@ -10,10 +10,16 @@
 
 import {
   CANVAS_ACTION_NODE_TYPE,
+  CANVAS_SITE_CAPABILITY_NODE_TYPE,
   CANVAS_STYLE_NODE_TYPE,
   CANVAS_SURFACE_NODE_TYPE,
 } from './constants'
 import { isCanvasContentNodeType } from './content-node'
+import {
+  canvasSiteCapabilityInfoOf,
+  parseCanvasSiteCapabilityArgs,
+  type CanvasSiteCapabilityContext,
+} from './site-capability'
 import {
   AI_PANEL_TOOL_TABS,
   aiPanelTabOfNodeType,
@@ -54,6 +60,8 @@ export interface CanvasWorkNodeContext {
   /** 合并汇聚节点按 strategy 计算出的合并结果;其它工作节点没有该字段 */
   readonly value?: unknown
   readonly strategy?: string
+  /** 全站能力节点(site:capability)输出:目录元信息 + 已解析调用参数;其它节点没有该字段 */
+  readonly siteCapability?: CanvasSiteCapabilityContext
 }
 
 export type CanvasNodeContext = CanvasPanelContext | CanvasWorkNodeContext
@@ -228,6 +236,10 @@ export function canvasWorkNodeContextOf(
   const meaningful = hasMeaningfulFields(node.type, fields, explicitKeys) || inputCount > 0
   if (!meaningful) return null
   const strategy = typeof fields.strategy === 'string' ? fields.strategy.trim() : ''
+  const siteCapabilityInfo =
+    node.type === CANVAS_SITE_CAPABILITY_NODE_TYPE
+      ? canvasSiteCapabilityInfoOf(fields.capability)
+      : null
   const base: CanvasWorkNodeContext = {
     kind: 'node',
     nodeType: node.type,
@@ -240,6 +252,14 @@ export function canvasWorkNodeContextOf(
     inputCount,
     ...(node.type === 'control:merge'
       ? { value: mergeValueOf(node.type, inputs, strategy || 'all'), strategy: strategy || 'all' }
+      : {}),
+    ...(siteCapabilityInfo
+      ? {
+          siteCapability: {
+            ...siteCapabilityInfo,
+            args: parseCanvasSiteCapabilityArgs(fields.args),
+          },
+        }
       : {}),
   }
   return base
@@ -276,6 +296,10 @@ function oneLinePreview(text: string, maxChars: number): string {
 export function canvasNodeContextRunSummaryOf(context: CanvasNodeContext): string {
   if (context.kind === 'panel') {
     return `面板上下文：${context.label}（${context.tab}）`
+  }
+  if (context.siteCapability) {
+    const tool = context.siteCapability.agentTool ? ` · ${context.siteCapability.agentTool}` : ''
+    return `能力上下文：${context.siteCapability.title}（${context.siteCapability.statusLabel}${tool}）`
   }
   const strategyLabels: Record<string, string> = {
     all: '全部汇总',

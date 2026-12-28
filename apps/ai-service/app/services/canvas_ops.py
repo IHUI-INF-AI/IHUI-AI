@@ -23,9 +23,12 @@ logger = logging.getLogger(__name__)
 CANVAS_OPS_DESCRIPTION = (
     "全权限操作当前用户的 IHUI 无限画布(与网页画布一致的项目/节点/连线/排版/素材生成能力)。"
     "action 可选: catalog(查看全部节点类型、端口、配置字段与能力目录概览); "
-    "capabilities(按 query 关键词与 kind=screen|panel|style|action|node 检索项目内全部可放进画布的"
+    "capabilities(按 query 关键词与 kind=screen|site|panel|style|action|node 检索项目内全部可放进画布的"
     "界面(功能目录界面 screen:<route>,以及全站页面 screen:web:<站内路径>,含管理后台/设置/开发者/资讯等"
-    "管理导航有中文名的直接搜中文名),以及 AI 面板、画布样式与功能动作,返回 capability id;"
+    "管理导航有中文名的直接搜中文名)、全站能力(site:<能力ID>,来自 CAPABILITY_CATALOG,可搜标题/说明/工具名/页面路径/状态,"
+    "放进画布落成 site:capability 全站能力节点,data.capability=能力ID、data.args=JSON 参数,"
+    "输出节点上下文并附带 siteCapability:{id,title,domain,domainLabel,status,statusLabel,agentTool,uiHref,inputFields,requiredFields,args}),"
+    "以及 AI 面板、画布样式与功能动作,返回 capability id;"
     "action 类只列画布内可执行的动作,"
     "画布列表/历史类操作直接用本工具的 list/create/rename/duplicate/delete/set_active/undo); "
     "list(列出画布); "
@@ -36,7 +39,7 @@ CANVAS_OPS_DESCRIPTION = (
     "read_file(读取画布文件节点 nodeId 或已上传文件 url 的正文文本,支持 PDF/Word/Excel/PPT/ODT/RTF/EPUB/CSV/TSV/HTML/TXT/Markdown/JSON 等文档,以及任意 UTF-8/UTF-16 纯文本与代码/配置/日志档;返回 text、truncated 与 nextCharOffset,大文件可传 charOffset 续读); "
     "generate_media(用 Agnes 免费模型生成图片/视频并直接写入新建或已有 nodeId 节点)。"
     "apply 支持 op: add_node(type,title?,x?,y?,width?,height?,data?,accent?,locked?,capability?;"
-    "capability 可直接传 action=capabilities 返回的能力 ID,如 screen:EduSchedule、screen:web:/admin/announcements、style:compact、action:apply,"
+    "capability 可直接传 action=capabilities 返回的能力 ID,如 screen:EduSchedule、screen:web:/admin/announcements、site:content.generate、style:compact、action:apply,"
     "系统自动选节点类型并预填 route/path/preset/action(全站页面 screen:web:<path> 只带 path+label,画布里由 Web 端内嵌打开,"
     "放进画布后可用 update_node 改 data.path、用 data.params 传查询参数,路径里的 :param 动态段须自行补成真实值);"
     "通用文件节点用 type='file:asset',data 可传 url(站内 /uploads/... 或 https 链接)、filename、mimeType、size,"
@@ -52,7 +55,7 @@ CANVAS_OPS_DESCRIPTION = (
     "功能界面节点 surface:screen(输出界面上下文 {kind,label,route,path,params,mobileOnly,webOnly}),"
     "画布样式节点 style:theme(输出样式上下文 {kind,preset,label,nodeRadius,gridGap,hideMiniMap}),"
     "内容不为空的文本/脚本/图片/视频/音频/文件节点(输出内容上下文 {kind,title,text,chars}/{kind,title,url,prompt}/{kind,title,url,filename,mimeType,size},空内容节点返回失败),"
-    "通用工作节点 control/context/knowledge/document/data/tool/environment/app/agent(输出节点上下文 {kind:'node',nodeType,title,label,group,description,fields,inputs,inputCount,value?,strategy?},fields 为解析上游模板后的配置字段,control:merge 按 strategy=all|first|last|merge 算出 value),"
+    "通用工作节点 control/context/knowledge/document/data/tool/environment/app/agent(输出节点上下文 {kind:'node',nodeType,title,label,group,description,fields,inputs,inputCount,value?,strategy?,siteCapability?},fields 为解析上游模板后的配置字段,control:merge 按 strategy=all|first|last|merge 算出 value,site:capability 附带全站能力目录元信息与解析后的 args),"
     "或 AI 面板节点 ai-panel:*(输出面板上下文 {kind:'panel',nodeType,tab,title,label,group,description}),"
     "结果写回节点 runStatus/runSummary/runOutput 并推给下游节点;先用 connect 把上游 out 连到下游目标端口(默认 in,合并汇聚为 a/b,智能体为 in/context),"
     "下游功能调用节点 args、功能界面节点 data.path/data.params 或工作节点配置字段可用 {{upstream.output.xxx}} 引用最近一路上游输出,"
@@ -62,7 +65,7 @@ CANVAS_OPS_DESCRIPTION = (
     "合并汇聚配置里引用 {{inputs.a.output.fields.content}};功能界面节点 data.path 与 data.params 均支持上游模板,"
     "data.params 支持 JSON 对象或 id=123&tab=2 查询串,会拼进打开地址;"
     "run_nodes(nodeIds? 或 all:true:一键运行节点链路,按节点间连线拓扑排序先跑上游再跑下游,"
-    "自动补全所选节点的可运行上游(功能调用/功能界面/画布样式、内容不为空的文本/脚本/图片/视频/音频/文件节点、工作节点与 AI 面板节点),每个节点跑完立刻用最新文档继续,返回 ran/succeeded/failed/results,"
+    "自动补全所选节点的可运行上游(功能调用/功能界面/画布样式/全站能力节点、内容不为空的文本/脚本/图片/视频/音频/文件节点、工作节点与 AI 面板节点),每个节点跑完立刻用最新文档继续,返回 ran/succeeded/failed/results,"
     "不传 nodeIds 时需传 all:true 运行整张画布全部可运行节点)。"
     "默认操作当前网页打开的活跃画布;只有用户明确指定其他画布才传 projectId 或 projectTitle。"
     "用户提到某个功能界面、页面、样式或功能想放进画布时,先用 action=capabilities 搜到能力 ID 再落节点;"
@@ -122,8 +125,8 @@ CANVAS_OPS_INPUT_SCHEMA: dict[str, Any] = {
         },
         "kind": {
             "type": "string",
-            "enum": ["all", "screen", "panel", "style", "action", "node"],
-            "description": "capabilities 的类别过滤:功能界面/AI 面板/画布样式/功能动作/节点物料",
+            "enum": ["all", "screen", "site", "panel", "style", "action", "node"],
+            "description": "capabilities 的类别过滤:功能界面/全站能力/AI 面板/画布样式/功能动作/节点物料",
         },
         "title": {
             "type": "string",
@@ -164,7 +167,7 @@ CANVAS_OPS_INPUT_SCHEMA: dict[str, Any] = {
                     },
                     "capability": {
                         "type": "string",
-                        "description": "add_node 可直接传 action=capabilities 返回的能力 ID(如 screen:EduSchedule、style:compact、action:apply),自动决定节点类型并预填数据;与 type 二选一",
+                        "description": "add_node 可直接传 action=capabilities 返回的能力 ID(如 screen:EduSchedule、site:content.generate、style:compact、action:apply),自动决定节点类型并预填数据;与 type 二选一",
                     },
                     "title": {"type": "string"},
                     "x": {"type": "number"},

@@ -8,6 +8,7 @@ import {
   FUNCTION_CATALOG_RN_ONLY_ROUTES,
   FUNCTION_CATALOG_WEB_PATHS,
 } from '../../data/function-catalog/web-paths.generated'
+import { CAPABILITY_CATALOG } from '../../capabilities/catalog'
 import { CANVAS_WEB_SCREEN_ROUTES } from '../../data/function-catalog/web-screens.generated'
 import {
   AI_PANEL_TOOL_TABS,
@@ -18,6 +19,7 @@ import {
   CANVAS_FUNCTION_ACTIONS,
   CANVAS_NODE_ACTION_IDS,
   CANVAS_NODE_SPECS,
+  CANVAS_SITE_CAPABILITY_NODE_TYPE,
   CANVAS_STYLE_PRESETS,
   CANVAS_STYLE_NODE_TYPE,
   CANVAS_SURFACE_NODE_TYPE,
@@ -38,19 +40,20 @@ import {
 } from '../index'
 
 describe('全域能力目录:从现有单一真相源派生', () => {
-  it('覆盖全部功能界面、全站页面、AI 面板、样式预设、功能动作与节点物料', () => {
+  it('覆盖全部功能界面、全站页面、全站能力、AI 面板、样式预设、功能动作与节点物料', () => {
     const counts = canvasCapabilityCounts()
     const coveredWebPaths = new Set<string>(Object.values(FUNCTION_CATALOG_WEB_PATHS))
     const siteScreens = CANVAS_WEB_SCREEN_ROUTES.filter((route) => !coveredWebPaths.has(route.path))
     expect(siteScreens.length).toBeGreaterThan(0)
     expect(counts.screen).toBe(FUNCTION_CATALOG.length + siteScreens.length)
+    expect(counts.site).toBe(CAPABILITY_CATALOG.length)
     expect(counts.panel).toBe(AI_PANEL_TOOL_TABS.length + 1)
     expect(counts.style).toBe(CANVAS_STYLE_PRESETS.length)
     expect(counts.action).toBe(CANVAS_NODE_ACTION_IDS.length)
     expect(counts.node).toBeGreaterThanOrEqual(30)
-    expect(counts.screen + counts.panel + counts.style + counts.action + counts.node).toBe(
-      CANVAS_CAPABILITIES.length,
-    )
+    expect(
+      counts.screen + counts.site + counts.panel + counts.style + counts.action + counts.node,
+    ).toBe(CANVAS_CAPABILITIES.length)
     const ids = CANVAS_CAPABILITIES.map((capability) => capability.id)
     expect(new Set(ids).size).toBe(ids.length)
     // 功能动作与 API action 枚举同源(服务端异步动作 read_file 只走 API / AI 对话,不进前端功能调用节点)
@@ -99,9 +102,62 @@ describe('全域能力目录:从现有单一真相源派生', () => {
       expect(capability.description).toContain('Web 端')
       expect(coveredWebPaths.has(capability.ref)).toBe(false)
     }
+    // 全站能力目录能力:逐条对应 CAPABILITY_CATALOG,落成 site:capability 节点并预填能力 ID + 空参数
+    const siteCapabilities = CANVAS_CAPABILITIES.filter((item) => item.kind === 'site')
+    expect(siteCapabilities).toHaveLength(CAPABILITY_CATALOG.length)
+    expect(siteCapabilities.map((item) => item.ref)).toEqual(
+      CAPABILITY_CATALOG.map((capability) => capability.id),
+    )
+    for (const capability of siteCapabilities) {
+      const catalogEntry = CAPABILITY_CATALOG.find((entry) => entry.id === capability.ref)
+      expect(catalogEntry).toBeTruthy()
+      expect(capability.id).toBe(`site:${capability.ref}`)
+      expect(capability.label).toBe(catalogEntry!.title)
+      expect(capability.nodeType).toBe(CANVAS_SITE_CAPABILITY_NODE_TYPE)
+      expect(capability.prefill).toEqual({ capability: capability.ref, args: '{}' })
+      expect(capability.group).toContain('全站能力 · ')
+      expect(capability.description).toContain('状态：')
+      if (catalogEntry!.agentTool) expect(capability.keywords).toContain(catalogEntry!.agentTool)
+      if (catalogEntry!.uiHref) expect(capability.keywords).toContain(catalogEntry!.uiHref)
+    }
     const fileCap = searchCanvasCapabilities('file:asset')[0]
     expect(fileCap?.id).toBe('node:file:asset')
     expect(fileCap?.prefill).toEqual({})
+  })
+
+  it('全站能力可按标题/工具名/页面路径/状态检索并一键落 site:capability 节点', () => {
+    expect(searchCanvasCapabilities('AI 出稿')[0]?.id).toBe('site:content.generate')
+    expect(searchCanvasCapabilities('generate_content').map((item) => item.id)).toContain(
+      'site:content.generate',
+    )
+    expect(searchCanvasCapabilities('合规自检').map((item) => item.id)).toContain(
+      'site:content.compliance',
+    )
+    expect(searchCanvasCapabilities('/ai-generation').map((item) => item.id)).toContain(
+      'site:content.generate',
+    )
+    const onlyUi = searchCanvasCapabilities('仅界面可用', { kind: 'site' })
+    expect(onlyUi.length).toBeGreaterThan(0)
+    expect(onlyUi.every((item) => item.kind === 'site')).toBe(true)
+    const generate = getCanvasCapability('site:content.generate')
+    expect(generate?.nodeType).toBe(CANVAS_SITE_CAPABILITY_NODE_TYPE)
+    expect(canvasCapabilityNodeSeed(generate!)).toEqual({
+      type: CANVAS_SITE_CAPABILITY_NODE_TYPE,
+      title: 'AI 出稿',
+      data: { capability: 'content.generate', args: '{}' },
+    })
+    const spec = getCanvasNodeSpec(CANVAS_SITE_CAPABILITY_NODE_TYPE)
+    expect(spec.label).toBe('全站能力')
+    expect(spec.group).toBe('界面与能力')
+    expect(canvasInputPortsOf(CANVAS_SITE_CAPABILITY_NODE_TYPE).map((port) => port.id)).toEqual([
+      'in',
+    ])
+    expect(canvasOutputPortsOf(CANVAS_SITE_CAPABILITY_NODE_TYPE).map((port) => port.id)).toEqual([
+      'out',
+    ])
+    expect(spec.configFields?.[0]?.options?.map((option) => option.value)).toEqual(
+      CAPABILITY_CATALOG.map((capability) => capability.id),
+    )
   })
 
   it('三类全域节点已注册规格:功能界面可连线、画布样式输出样式上下文、功能调用产出结果', () => {
@@ -126,6 +182,17 @@ describe('全域能力目录:从现有单一真相源派生', () => {
     expect(action.label).toBe('功能调用')
     expect(canvasOutputPortsOf(CANVAS_ACTION_NODE_TYPE)[0]?.dataType).toBe('artifact')
     expect(CANVAS_NODE_SPECS.some((spec) => spec.type === CANVAS_SURFACE_NODE_TYPE)).toBe(true)
+
+    const siteCapability = getCanvasNodeSpec(CANVAS_SITE_CAPABILITY_NODE_TYPE)
+    expect(siteCapability.label).toBe('全站能力')
+    expect(siteCapability.group).toBe('界面与能力')
+    expect(siteCapability.producesOutput).toBe(true)
+    expect(canvasInputPortsOf(CANVAS_SITE_CAPABILITY_NODE_TYPE).map((port) => port.id)).toEqual([
+      'in',
+    ])
+    expect(canvasOutputPortsOf(CANVAS_SITE_CAPABILITY_NODE_TYPE)).toEqual([
+      { id: 'out', label: '能力上下文', dataType: 'artifact', required: true },
+    ])
   })
 })
 

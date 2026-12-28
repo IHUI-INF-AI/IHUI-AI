@@ -57,8 +57,8 @@ export const CANVAS_FUNCTION_ACTIONS: readonly CanvasFunctionAction[] = [
   {
     id: 'capabilities',
     label: '能力检索',
-    description: '按关键词检索项目内全部界面(含全站页面)、样式与功能能力',
-    keywords: '能力 搜索 检索 capability 界面 样式 功能 screen style 全站页面 管理后台',
+    description: '按关键词检索项目内全部界面(含全站页面)、全站能力、样式与功能能力',
+    keywords: '能力 搜索 检索 capability 界面 样式 功能 screen style 全站页面 管理后台 全站能力',
   },
   {
     id: 'catalog',

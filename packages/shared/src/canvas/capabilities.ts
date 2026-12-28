@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { FUNCTION_CATALOG, type FunctionCatalogGroupId } from '../data/function-catalog'
+import { CAPABILITY_CATALOG } from '../capabilities/catalog'
 import {
   FUNCTION_CATALOG_RN_ONLY_ROUTES,
   FUNCTION_CATALOG_WEB_PATHS,
@@ -15,9 +16,11 @@ import { CANVAS_NODE_ACTIONS } from './actions'
 import { resolveCanvasNodeTemplates } from './upstream'
 import {
   CANVAS_ACTION_NODE_TYPE,
+  CANVAS_SITE_CAPABILITY_NODE_TYPE,
   CANVAS_STYLE_NODE_TYPE,
   CANVAS_SURFACE_NODE_TYPE,
 } from './constants'
+import { CANVAS_SITE_DOMAIN_LABELS, CANVAS_SITE_STATUS_LABELS } from './site-capability'
 import {
   AI_PANEL_CHAT_TYPE,
   AI_PANEL_TOOL_TABS,
@@ -32,16 +35,17 @@ import type { CanvasNode } from './types'
  *
  * 把本项目全部可放进画布的东西聚合到一个可检索目录,让 AI 与用户都能:
  *  - 搜到任意功能界面(FUNCTION_CATALOG)与功能目录之外的全站页面(CANVAS_WEB_SCREEN_ROUTES,
- *    由 UI_ROUTES 派生,含管理后台/设置/开发者/资讯等)、AI 面板组件(AI_PANEL_TOOL_TABS)、
+ *    由 UI_ROUTES 派生,含管理后台/设置/开发者/资讯等)、全站能力(CAPABILITY_CATALOG,
+ *    含 Agent 可调用工具与仅界面能力)、AI 面板组件(AI_PANEL_TOOL_TABS)、
  *    画布样式(CANVAS_STYLE_PRESETS)、功能动作(CANVAS_NODE_ACTIONS,只含画布内可执行项)与节点物料(CANVAS_NODE_SPECS);
- *  - 一键变成画布上的节点(功能界面节点 / 画布样式节点 / 功能调用节点 / 对应物料节点)。
+ *  - 一键变成画布上的节点(功能界面节点 / 全站能力节点 / 画布样式节点 / 功能调用节点 / 对应物料节点)。
  * 这里不另造第二套清单,所有条目都从现有单一真相源派生。
  */
 
-export type CanvasCapabilityKind = 'screen' | 'panel' | 'style' | 'action' | 'node'
+export type CanvasCapabilityKind = 'screen' | 'site' | 'panel' | 'style' | 'action' | 'node'
 
 export interface CanvasCapability {
-  /** 全局唯一 ID:screen:<route> / panel:<tab> / style:<preset> / action:<id> / node:<type> */
+  /** 全局唯一 ID:screen:<route> / site:<capabilityId> / panel:<tab> / style:<preset> / action:<id> / node:<type> */
   id: string
   kind: CanvasCapabilityKind
   label: string
@@ -53,12 +57,13 @@ export interface CanvasCapability {
   nodeType: string
   /** 放进画布时预填到节点 data 的字段 */
   prefill: Record<string, unknown>
-  /** 对应的功能路由/面板 tab/样式预设/动作 ID/节点类型 */
+  /** 对应的功能路由/全站能力 ID/面板 tab/样式预设/动作 ID/节点类型 */
   ref: string
 }
 
 export const CANVAS_CAPABILITY_KIND_LABELS: Record<CanvasCapabilityKind, string> = {
   screen: '功能界面',
+  site: '全站能力',
   panel: 'AI 面板',
   style: '样式',
   action: '功能动作',
@@ -136,6 +141,46 @@ function siteScreenCapabilities(): CanvasCapability[] {
       nodeType: CANVAS_SURFACE_NODE_TYPE,
       prefill: { path: route.path, label: route.label },
       ref: route.path,
+    }
+  })
+}
+
+/**
+ * 全站能力目录能力:把 `packages/shared/src/capabilities/catalog.ts` 的 CAPABILITY_CATALOG
+ * 原样接进画布能力目录,每条落成一个「全站能力」节点(site:capability),预填能力 ID 与空参数。
+ * 状态与工具名只做展示和检索,不伪造可调用性:仅界面可用/规划中的能力同样可放进画布作为占位与入口。
+ */
+function siteCapabilities(): CanvasCapability[] {
+  return CAPABILITY_CATALOG.map((capability) => {
+    const domainLabel = CANVAS_SITE_DOMAIN_LABELS[capability.domain] ?? capability.domain
+    const statusLabel = CANVAS_SITE_STATUS_LABELS[capability.status] ?? capability.status
+    const toolHint = capability.agentTool ? `工具：${capability.agentTool}` : ''
+    const pageHint = capability.uiHref ? `页面：${capability.uiHref}` : ''
+    const hints = [`状态：${statusLabel}`, toolHint, pageHint].filter(Boolean).join(' · ')
+    return {
+      id: `site:${capability.id}`,
+      kind: 'site',
+      label: capability.title,
+      group: `全站能力 · ${domainLabel}`,
+      description: `${capability.description}（${hints}）`,
+      keywords: [
+        capability.id,
+        capability.verb,
+        capability.title,
+        capability.description,
+        capability.domain,
+        domainLabel,
+        capability.status,
+        statusLabel,
+        capability.agentTool ?? '',
+        capability.uiHref ?? '',
+        '全站能力 capability',
+      ]
+        .join(' ')
+        .toLowerCase(),
+      nodeType: CANVAS_SITE_CAPABILITY_NODE_TYPE,
+      prefill: { capability: capability.id, args: '{}' },
+      ref: capability.id,
     }
   })
 }
@@ -221,10 +266,11 @@ function nodeCapabilities(): CanvasCapability[] {
   }))
 }
 
-/** 全域能力目录:功能界面 → 全站页面 → AI 面板 → 样式 → 功能动作 → 其余节点物料 */
+/** 全域能力目录:功能界面 → 全站页面 → 全站能力 → AI 面板 → 样式 → 功能动作 → 其余节点物料 */
 export const CANVAS_CAPABILITIES: readonly CanvasCapability[] = [
   ...screenCapabilities(),
   ...siteScreenCapabilities(),
+  ...siteCapabilities(),
   ...panelCapabilities(),
   ...styleCapabilities(),
   ...actionCapabilities(),
@@ -233,10 +279,11 @@ export const CANVAS_CAPABILITIES: readonly CanvasCapability[] = [
 
 const CAPABILITY_KIND_ORDER: Record<CanvasCapabilityKind, number> = {
   screen: 0,
-  panel: 1,
-  style: 2,
-  action: 3,
-  node: 4,
+  site: 1,
+  panel: 2,
+  style: 3,
+  action: 4,
+  node: 5,
 }
 
 export interface CanvasCapabilitySearchOptions {
@@ -523,6 +570,7 @@ export function canvasCapabilityNodeSeed(capability: CanvasCapability): CanvasCa
 export function canvasCapabilityCounts(): Record<CanvasCapabilityKind, number> {
   const counts: Record<CanvasCapabilityKind, number> = {
     screen: 0,
+    site: 0,
     panel: 0,
     style: 0,
     action: 0,

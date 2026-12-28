@@ -4,10 +4,11 @@
 
 export const CANVAS_SCHEMA_VERSION = 1 as const
 
-/** 全域能力节点类型:功能界面 / 画布样式 / 功能调用(AI 与人工共用,放进同一张无限画布) */
+/** 全域能力节点类型:功能界面 / 画布样式 / 功能调用 / 全站能力(AI 与人工共用,放进同一张无限画布) */
 export const CANVAS_SURFACE_NODE_TYPE = 'surface:screen'
 export const CANVAS_STYLE_NODE_TYPE = 'style:theme'
 export const CANVAS_ACTION_NODE_TYPE = 'action:invoke'
+export const CANVAS_SITE_CAPABILITY_NODE_TYPE = 'site:capability'
 export const CANVAS_FILE_NODE_TYPE = 'file:asset'
 
 export const CANVAS_MIN_ZOOM = 0.15

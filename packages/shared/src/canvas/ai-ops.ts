@@ -33,6 +33,7 @@ import {
 import {
   CANVAS_ACTION_NODE_TYPE,
   CANVAS_MAX_NODES,
+  CANVAS_SITE_CAPABILITY_NODE_TYPE,
   CANVAS_STYLE_NODE_TYPE,
   CANVAS_SURFACE_NODE_TYPE,
 } from './constants'
@@ -450,10 +451,12 @@ function parseCanvasActionNodeArgs(node: CanvasNode): Record<string, unknown> {
 function capabilityKindOfArg(value: unknown): CanvasCapabilityKind | undefined {
   const kind = trimmed(value)
   if (!kind || kind === 'all') return undefined
-  if (['screen', 'panel', 'style', 'action', 'node'].includes(kind)) {
+  if (['screen', 'site', 'panel', 'style', 'action', 'node'].includes(kind)) {
     return kind as CanvasCapabilityKind
   }
-  throw new CanvasAiOperationError(`不支持的能力类别: ${kind}(可用 screen/panel/style/action/node)`)
+  throw new CanvasAiOperationError(
+    `不支持的能力类别: ${kind}(可用 screen/site/panel/style/action/node)`,
+  )
 }
 
 function safePropagationOutput(value: unknown): unknown {
@@ -997,6 +1000,7 @@ export function canvasNodeRunLabelOf(
   if (node.type === CANVAS_ACTION_NODE_TYPE) return '运行功能调用'
   if (node.type === CANVAS_SURFACE_NODE_TYPE) return '输出界面上下文'
   if (node.type === CANVAS_STYLE_NODE_TYPE) return '输出样式上下文'
+  if (node.type === CANVAS_SITE_CAPABILITY_NODE_TYPE) return '输出能力上下文'
   if (isCanvasContentNodeType(node.type)) return `输出${canvasContentKindLabelOf(node.type)}上下文`
   if (isAiPanelNodeType(node.type)) return '输出面板上下文'
   if (isCanvasNodeContextType(node.type)) return '输出节点上下文'
