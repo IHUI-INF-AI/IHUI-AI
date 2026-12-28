@@ -1261,6 +1261,98 @@ async def test_master_precheck_delete_auto_runs_precheck_after_list(
     }
 
 
+async def test_master_agent_versions_auto_runs_inspect_include_versions(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """用户要查看智能体历史版本时，模型只调 list，服务端自动补 inspect(includeVersions=true)。"""
+    from app.core.llm_gateway import llm_gateway
+    from app.services.mcp_server import mcp_server
+
+    calls: list[dict] = []
+    tool_calls_seen: list[tuple[str, dict]] = []
+
+    async def fake_call_tool(
+        name, arguments=None, *, user_role=0, user_id=None, session_id=None
+    ):
+        arguments = arguments or {}
+        tool_calls_seen.append((name, dict(arguments)))
+        action = arguments.get("action")
+        if action == "inspect":
+            return {
+                "ok": True,
+                "action": "inspect",
+                "data": {
+                    "id": "agent-1",
+                    "displayName": "测评自建智能体-临时",
+                    "version": 2,
+                    "versions": [
+                        {"version": 2, "changeKind": "update", "changeSummary": "补充提示词", "createdAt": "2026-12-28T10:00:00Z"},
+                        {"version": 1, "changeKind": "create", "changeSummary": "创建", "createdAt": "2026-12-27T10:00:00Z"},
+                    ],
+                },
+            }
+        return {
+            "ok": True,
+            "action": "list",
+            "data": {
+                "items": [
+                    {"displayName": "测评自建智能体-临时", "inspectName": "测评自建智能体-临时",
+                     "sourceLabel": "我创建的", "kindLabel": "下属智能体"},
+                ],
+            },
+        }
+
+    async def fake_complete(messages, model=None, **kwargs):
+        calls.append({"messages": [dict(m) for m in messages]})
+        if len(calls) == 1:
+            return {
+                "content": "",
+                "model": "stub",
+                "stub": True,
+                "tool_calls": [{
+                    "id": "call_1",
+                    "type": "function",
+                    "function": {
+                        "name": "agent_registry",
+                        "arguments": json.dumps({"action": "list"}),
+                    },
+                }],
+            }
+        if len(calls) == 2:
+            assert any(
+                m.get("role") == "user" and "历史版本" in str(m.get("content"))
+                for m in messages
+            )
+            return {
+                "content": "共 1 个自建智能体「测评自建智能体-临时」，版本 2 补充提示词，版本 1 创建。",
+                "model": "stub",
+                "stub": True,
+            }
+        raise AssertionError("不应再发起额外模型轮次")
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call_tool)
+    monkeypatch.setattr(llm_gateway, "complete", fake_complete)
+    svc = ConversationService()
+    result = await svc.chat(
+        user_input="先列出我自建的智能体，再挑一个看看它有哪些历史版本（版本号和改动摘要）。",
+        session_id="agent-versions-auto-session",
+        allowed_tools=["agent_registry"],
+        skip_intent=True,
+        max_iterations=5,
+        strict_tool_use=True,
+    )
+    assert [tc.arguments.get("action") for tc in result.tool_calls] == ["list", "inspect"]
+    assert result.tool_calls[1].arguments.get("includeVersions") is True
+    assert result.tool_calls[1].arguments.get("name") == "测评自建智能体-临时"
+    assert all(tc.ok for tc in result.tool_calls)
+    assert "版本 2" in result.final_response
+    assert tool_calls_seen[-1][1] == {
+        "action": "inspect",
+        "name": "测评自建智能体-临时",
+        "includeVersions": True,
+    }
+
+
 @pytest.mark.asyncio
 async def test_master_run_list_request_rewrites_misrouted_run_summary(
     monkeypatch: pytest.MonkeyPatch,

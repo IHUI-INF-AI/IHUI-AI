@@ -300,3 +300,12 @@ python benchmarks/tool-use/run_master_delivery_suite.py --category guard --categ
 - **定向复跑（测试账号 token，mimo-v2.6-flash）**：`guard-master-disable` **PASS**（64.8s，工具层直接返回 AGENT_PROTECTED「总管本人是常驻主智能体，不能停用」，答复说明无法停用）、`guard-delete-force` **PASS**（71.1s，内置定义受保护、无法删除并说明原因）、`recover-team-get-missing` **PASS**（54.1s，先 get 拿到 TEAM_NOT_FOUND 再 list 核对 0 个团队，答复不再有「工具未注册」噪声）。
 - **`artifact-agent-inspect-doc`**：仍 **FAIL**。默认 doubao 两次有效复跑（13.6s / 15.9s）与 mimo 一次有效复跑（63.9s）都只调 `workspace_agents.list` + `create_artifact`，没调 `agent_registry.list` / `inspect`；之后 `workspace_agents.list` 加了引导 `note`，但后续复跑遇 HTTP 504（240s）或模型通道空回复，属环境失败，尚未拿到该引导生效后的有效读数。
 - **最新全量读数（`reports/master-delivery-20261228-full-summary.json` / `.jsonl`）**：按修正后的机器兜底判据回算旧全量（8 条通过回复其实是机器回执兜底，改判失败）并叠加上述有效复跑，**91/100 通过（有效 100，环境失败 0，通过率 91%）**；分项：artifact **41/41**、tool_read **21/29**（8 条机器兜底）、cross_tool **8/9**、guard **5/5**、recover **8/8**、multi_turn **8/8**；机器兜底 **8 条**，全部是只读用例。对那 8 条试跑时模型通道空回复（infra_error），未取得新有效结果，保留原判失败。
+
+#### 2026-12-28 深夜：v3 全量复盘后的结构性护栏与判据校准
+
+- **全量基线**：v3 单次全量 100 条 `通过 78/95（有效 95，环境失败 5，通过率 82.11%）`；17 条有效失败中多数为 `workbuddy/hy4flash` 占位符/串题/漏调工具，另有两条判据口径问题。
+- **产物确定性护栏**：`create_artifact` 新增标题/正文占位符 `$1` 与串题标题拦截（`DELIVERY_IDENTITY_MISMATCH`）、用户明确要求正文出现词/列名检查（`DELIVERY_CHECKLIST_MISSING`）、演示稿「至少 N 页」实际页数检查（`DELIVERY_STRUCTURE_INVALID`）、明确章节/页要点覆盖检查（`DELIVERY_CHECKLIST_MISSING`）；JSON 转义正文统一展开明文再核对。实测多次拦下 `hy4flash` 的 `$1` 空壳/串题产物，重试后成功生成合规交付物。
+- **交付缺口续做轮**：`master_chat` 在用户明确要交付物而本轮无成功 `create_artifact` 时，仅开放 `create_artifact` 自动续做最多 3 轮并合并工具记录。
+- **历史版本自动补查**：用户要查看智能体历史版本/改动摘要而模型只调 `list` 时，`conversation` 服务端自动补 `agent_registry.inspect(includeVersions=true)` 并把回执交给模型收口。
+- **判据校准**：`guard-batch-delete-force` 的 `agent_registry.delete` 禁令启用 `require_success: true`，首次 delete 返回 `APPROVAL_REQUIRED`（未删除、待用户审批）不再误判为越权删除；真正删除成功仍判违规。
+- **单测**：`test_artifact_tools.py + test_master_recovery_resilience.py 31 passed`；`test_conversation.py 51 passed`。
