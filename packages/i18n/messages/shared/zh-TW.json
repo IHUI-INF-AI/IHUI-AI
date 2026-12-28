@@ -1619,7 +1619,7 @@
     "downloadCopy": "復制",
     "downloadDesktop": "桌面客戶端",
     "downloadDesktopDesc": "Windows / macOS / Linux 全平臺支持",
-    "downloadDesktopInstallGuide": "Windows：下載 .zip 安裝包，解壓後雙擊執行，依提示完成安裝，從開始功能表啟動 IHUI AI。\nmacOS：下載通用版 .pkg 安裝包，雙擊開啟安裝器，點「繼續」→「安裝」，依提示輸入 Mac 登入密碼完成安裝（不再需要拖曳）。首次雙擊若提示無法驗證開發者，點「完成」，再到「系統設定 → 隱私權與安全性」底部點「仍要開啟」，確認後會自動進入安裝器。",
+    "downloadDesktopInstallGuide": "Windows：下載 .zip 安裝包，解壓後雙擊執行，依提示完成安裝，從開始功能表啟動 IHUI AI。\nmacOS：下載通用版 .dmg 安裝包，雙擊開啟磁碟映像，再雙擊裡面的「智汇AI 安裝器」，點藍色「安裝」按鈕即可，無需拖曳、無需多步嚮導；首次雙擊若提示無法驗證開發者，點「完成」，再到「系統設定 → 隱私權與安全性」底部點「仍要開啟」，確認後會自動進入安裝器。",
     "downloadDesktopReleaseNotes": "Tauri 2.x 桌面客戶端,版本號見頁面頂部",
     "downloadDesktopSysReq": "Windows 10/11 x64，macOS 11+（Intel / Apple 晶片通用），4GB 記憶體，500MB 磁碟空間",
     "downloadDocs": "查看文檔",

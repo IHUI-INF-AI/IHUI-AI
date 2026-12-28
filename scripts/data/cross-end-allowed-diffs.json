@@ -103,16 +103,6 @@
       "evidence": "2026-12-12 门 128 全量档 AD 清单实测:apps/miniapp-taro/src/components/ModelList.tsx 与同名 Web/RN 腿比对 1 处差异"
     },
     {
-      "component": "ScreenStates",
-      "key": "radius",
-      "platform": "miniapp",
-      "owner": "李春川",
-      "expires": "2027-03-31",
-      "count": 1,
-      "reason": "小程序端已恢复维护(2026-12-24 李总定案),ScreenStates 的小程序历史实现与 RN 侧的圆角档分叉按平台边界暂登记,到期前须逐档收敛;不得再按弃用端豁免",
-      "evidence": "2026-12-28 门 128 全量档实测:几何差异已归零,圆角仅剩小程序 PressableCard 单侧 8(RN 走 cardSurface(tk) 的 rnRadiusFor.card 同值,属对账门读不到该helper的测量边界),计 1 处。"
-    },
-    {
       "component": "VideoPlayer",
       "key": "geometry",
       "platform": "miniapp",
