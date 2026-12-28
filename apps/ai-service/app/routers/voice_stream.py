@@ -1107,6 +1107,12 @@ _FILLER_MAX_SECONDS = 21.0
 _FILLER_DELAY_SECONDS = 0.32
 # 下一句比上一句播放结束早 80ms 入队,给网络/解码留出排程余量。
 _FILLER_ENQUEUE_EARLY_SECONDS = 0.08
+# 正文已经开始播之后,若模型流式中途停顿/后续候选续写慢,仍会露出断档。
+# 中段填充用负数序号与首段前填充区分(worker 只在还没发正文音频时丢弃首段前填充,
+# 不会误丢中段补位);提前 0.30 秒合成入队,单轮最多补 8 秒,生成结束立刻停排。
+_MID_FILLER_INDEX_BASE = -100000
+_MID_FILLER_LEAD_SECONDS = 0.30
+_MID_FILLER_MAX_SECONDS = 8.0
 # 预热阶段填好;键是文本,值是完整 WAV 字节。空字典表示预生成失败,回落现场合成。
 _filler_audio: dict[str, bytes] = {}
 
@@ -2105,23 +2111,68 @@ async def voice_stream_ws(ws: WebSocket) -> None:
         first_body_audio: list[float | None] = [None]
         first_reply: list[float | None] = [None]
         emitted: list[int] = [0]
+        # 本轮正文是否已经全部生成完(含尾部段入队前)。中段填充见到它就停排,
+        # 避免回复已经结束还在补"嗯",或在真话后面多播一句填充。
+        generation_done = [False]
+        # 服务端按实际发出音频的时长估算的"客户端播放结束时刻":每发一段就往后顺延,
+        # 队列空且还有正文在生成时,在上一段结束前 0.30 秒补一句短填充音接上。
+        playback_end_ts = [0.0]
+        mid_filler_seconds = [0.0]
+        mid_filler_order = [0]
+        deferred: list[tuple[int, str] | None] = []
+
+        def _audio_duration_for_timeline(audio: bytes, text: str) -> float:
+            """WAV 读真实时长;非 WAV(edge 兜底 MP3)按中文字速粗估。"""
+            duration = _wav_duration_seconds(audio)
+            if duration <= 0:
+                duration = max(0.35, 0.17 * len(text) + 0.18)
+            return duration
+
+        def _note_audio_sent(audio: bytes, text: str) -> None:
+            now = time.monotonic()
+            playback_end_ts[0] = max(now, playback_end_ts[0]) + _audio_duration_for_timeline(
+                audio, text
+            )
+
+        async def _next_speak_item() -> tuple[int, str] | None:
+            """取下一段待合成项;正文已开播且队列暂时见底时,按剩余播放时间补中段填充。
+
+            旧实现队列一空就 `await queue.get()` 死等模型下一段;如果模型流式中途停顿
+            (idle_timeout=2.5s 后换候选续写常再等 1~4.8s),上一句早已播完,用户听到的
+            就是突然卡住没声。这里只在「真的没新段且上一段快播完」时才补短句,真实段
+            一到会立刻被 queue.get() 唤醒并优先处理,不会平白往后拖话。
+            生成结束(generation_done)后不再补,已发合成任务的填充音也会在发送前丢弃。
+            """
+            while True:
+                if deferred:
+                    return deferred.pop(0)
+                if first_body_audio[0] is None or generation_done[0]:
+                    return await queue.get()
+                if mid_filler_seconds[0] >= _MID_FILLER_MAX_SECONDS:
+                    return await queue.get()
+                remaining = playback_end_ts[0] - time.monotonic() - _MID_FILLER_LEAD_SECONDS
+                if remaining <= 0:
+                    mid_filler_order[0] += 1
+                    order = mid_filler_order[0]
+                    phrase = _FILLER_PHRASES[(order - 1) % len(_FILLER_PHRASES)]
+                    return (_MID_FILLER_INDEX_BASE - order, phrase)
+                try:
+                    return await asyncio.wait_for(queue.get(), timeout=remaining)
+                except asyncio.TimeoutError:
+                    continue
 
         async def _speak_worker() -> None:
             nonlocal turn_audio_started
-            deferred: list[tuple[int, str] | None] = []
             while True:
-                if deferred:
-                    item = deferred.pop(0)
-                else:
-                    item = await queue.get()
+                item = await _next_speak_item()
                 if item is None:
                     return
                 index, segment = item
+                is_mid_filler = index <= _MID_FILLER_INDEX_BASE
                 is_filler = index < 0  # 填充音:不发字幕,只出声
-                # 正文第一帧音频已经发出就别再补新的填充音,免得把真正想听的话再往后拖;
-                # 但正文文本刚到、音频还没合成/发送出去之前,已排队的填充音必须照发,
-                # 否则首段 TTS 或模型首字后的停顿会直接变成可听的空档。
-                if is_filler and first_body_audio[0] is not None:
+                # 正文第一帧音频已经发出就别再补首段前填充音,免得把真正想听的话再往后拖;
+                # 中段填充不算在内:它只在队列真空、上一段快播完时才补。
+                if is_filler and not is_mid_filler and first_body_audio[0] is not None:
                     continue
                 if not is_filler:
                     # 兜底:流式块边界可能把 `”` 单独切到下一段,绝不把纯符号送进 TTS。
@@ -2136,14 +2187,18 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                     except asyncio.CancelledError:
                         raise
                     except Exception as e:  # noqa: BLE001 - 某段合成失败:跳过该段,继续后面的
-                        await sink.text(
-                            {
-                                "type": "error",
-                                "stage": "tts",
-                                "index": index,
-                                "message": f"{type(e).__name__}: {e}",
-                            }
-                        )
+                        if not is_mid_filler:
+                            await sink.text(
+                                {
+                                    "type": "error",
+                                    "stage": "tts",
+                                    "index": index,
+                                    "message": f"{type(e).__name__}: {e}",
+                                }
+                            )
+                        continue
+                    if is_mid_filler and generation_done[0]:
+                        # 合成期间回复已经结束:不把多出来的填充播到最后一句后面。
                         continue
                 else:
                     # 正文合成在 piper 热态约 0.1~0.3 秒,但偶发排队/慢合成能到 0.7 秒以上。
@@ -2203,6 +2258,9 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                     if not is_filler and first_body_audio[0] is None:
                         first_body_audio[0] = round((time.perf_counter() - t0) * 1000, 1)
                     await sink.binary(audio)
+                    _note_audio_sent(audio, segment)
+                    if is_mid_filler:
+                        mid_filler_seconds[0] += _audio_duration_for_timeline(audio, segment)
                 if not is_filler:
                     await sink.text({"type": "segment_end", "index": index})
                     emitted[0] += 1
@@ -2279,6 +2337,8 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 "message": f"{type(e).__name__}: {e}",
             }
 
+        # 正文生成已结束:立刻停掉中段补位,防止最后一句后面还多播填充。
+        generation_done[0] = True
         # 正常收尾:生成结束 ≠ 声音已经出来 —— 首段正文此时可能还在 TTS 合成/排队,
         # 提前掐填充会正好在"最后一句填充播完 → 首段正文音频到达"之间露出空档
         # (生产探针实测 336ms)。尾巴照旧补上,填充音留到 worker 把首段正文音频

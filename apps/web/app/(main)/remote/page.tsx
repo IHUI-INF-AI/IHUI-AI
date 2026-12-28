@@ -325,6 +325,9 @@ export default function RemotePage() {
   // 4 秒无帧先让被控端重发 start（重启推流）；8 秒还没帧就整条重连。
   // Last time a frame was actually decoded.
   const lastFrameAtRef = React.useRef(0)
+  // 最近一次收到 pong 的时刻：静屏时被控端只在画面变化才出帧，帧率会自然降到 0，
+  // 但每 2 秒一次的 ping/pong 仍在；判「连接假死」必须同时看通道心跳，不能只数帧。
+  const lastPongAtRef = React.useRef(0)
   // Set on manual disconnect to block auto-reconnect.
   const manualCloseRef = React.useRef(false)
   const connectModeRef = React.useRef<'ticket' | 'pair'>('ticket')
@@ -407,9 +410,12 @@ export default function RemotePage() {
       // 「传输中」但连续收不到新帧 —— 先让被控端重发 start 重建推流，8 秒仍无帧就整条
       // 重连（票据模式可自动，连接码模式只能提示重新输码）。
       if (phaseRef.current === 'streaming') {
-        const silent = Date.now() - lastFrameAtRef.current
-        if (linkRef.current === 'relay' && silent > 4000) sendStartRef.current(true)
-        if (silent > 8000) {
+        const now = Date.now()
+        const silent = now - lastFrameAtRef.current
+        const pongSilent = now - lastPongAtRef.current
+        // 静屏时没有新帧但 pong 正常，属于健康连接，不能误报停住或触发重连。
+        if (linkRef.current === 'relay' && silent > 4000 && pongSilent > 4000) sendStartRef.current(true)
+        if (silent > 8000 && pongSilent > 8000) {
           if (connectModeRef.current === 'pair') {
             setMessage(tr('frozenPair'))
           } else if (!reconnectTimerRef.current) {
@@ -474,10 +480,12 @@ export default function RemotePage() {
       const cur = wsRef.current
       const wsDead =
         !cur || cur.readyState === WebSocket.CLOSED || cur.readyState === WebSocket.CLOSING
+      const wakeNow = Date.now()
       const silentlyFrozen =
         phaseRef.current === 'streaming' &&
         linkRef.current !== 'p2p' &&
-        Date.now() - lastFrameAtRef.current > 2500
+        wakeNow - lastFrameAtRef.current > 8000 &&
+        wakeNow - lastPongAtRef.current > 8000
       if (!wsDead && !silentlyFrozen) return
       if (reconnectTimerRef.current) {
         window.clearTimeout(reconnectTimerRef.current)
@@ -666,6 +674,7 @@ export default function RemotePage() {
     inputQueueRef,
     connectRef,
     lastFrameAtRef,
+    lastPongAtRef,
     linkRef,
     manualCloseRef,
     phaseRef,
@@ -1070,9 +1079,9 @@ export default function RemotePage() {
       }
       className={
         'mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 ' +
-        'max-md:fixed max-md:inset-0 max-md:z-[990] max-md:mx-0 max-md:max-w-none ' +
+        'max-md:fixed max-md:inset-0 max-md:z-sticky max-md:mx-0 max-md:max-w-none ' +
         (immersive
-          ? 'max-xl:fixed max-xl:inset-0 max-xl:z-[990] max-xl:mx-0 max-xl:max-w-none max-xl:gap-0 max-xl:overflow-hidden max-xl:bg-black max-xl:p-0 '
+          ? 'max-xl:fixed max-xl:inset-0 max-xl:z-sticky max-xl:mx-0 max-xl:max-w-none max-xl:gap-0 max-xl:overflow-hidden max-xl:bg-black max-xl:p-0 '
           : 'max-md:overflow-y-auto max-md:bg-background')
       }
     >

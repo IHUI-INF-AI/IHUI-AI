@@ -583,7 +583,6 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     expect(DIALOG).toContain('workspaceBound.clientHeight - 24')
     expect(DIALOG).toContain('el.offsetWidth')
     expect(DIALOG).toContain('el.offsetHeight')
-    expect(DIALOG).toContain("overflowY === 'visible'")
     expect(DIALOG).toContain('portalHost !== document.body')
     expect(DIALOG).toContain('portalHost !== document.documentElement')
     expect(DIALOG).toContain('new ResizeObserver(measure)')
@@ -857,6 +856,204 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
       'utf8',
     )
     expect(settings).toContain('max-h-[min(76vh,100%)]')
+  })
+
+  it('㊸ 窄卡片内固定像素抽屉与弹层按容器限宽，不得被裁出卡片边缘', () => {
+    const docs = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'app', '(main)', 'feature-center', 'documents', 'page.tsx'),
+      'utf8',
+    )
+    expect(docs).toContain('w-[min(16rem,85%)] max-w-full')
+    const inbox = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'master', 'MasterReportInbox.tsx'),
+      'utf8',
+    )
+    expect(inbox).toContain('w-[min(352px,calc(100vw-5rem))]')
+    const identity = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'master', 'MasterIdentityHeader.tsx'),
+      'utf8',
+    )
+    expect(identity).toContain('max-sm:left-0 max-sm:translate-x-0')
+  })
+
+  it('㊹ 图表提示气泡统一开启容器内收敛，工作区卡片边缘不再裁掉气泡', () => {
+    const chart = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'charts', 'EChart.tsx'),
+      'utf8',
+    )
+    expect(chart).toContain('confine: true,')
+  })
+
+  it('㊺ Recharts 图表提示气泡宽度按工作区卡片收敛，不再只按整窗 vw 限宽', () => {
+    const chartTip = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'charts', 'ChartTip.tsx'),
+      'utf8',
+    )
+    expect(chartTip).toContain("import { useWorkspacePopperBoundary } from '@ihui/ui-react'")
+    expect(chartTip).toContain('const boundary = useWorkspacePopperBoundary()')
+    expect(chartTip).toContain('Math.min(384, Math.max(160, Math.floor(boundaryWidth - 16)))')
+    expect(chartTip).toContain('style={maxWidth ? { maxWidth } : undefined}')
+  })
+
+  it('㊻ 主智能体其余固定宽度下拉按窄屏收敛，报告收件箱高度按屏幕高度封顶', () => {
+    const inbox = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'master', 'MasterReportInbox.tsx'),
+      'utf8',
+    )
+    expect(inbox).toContain('max-h-[min(28rem,60dvh)]')
+    const session = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'master', 'master-session-bar.tsx'),
+      'utf8',
+    )
+    expect(session).toContain('w-[min(18rem,calc(100vw-5rem))]')
+    const tier = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'master', 'master-tier-picker.tsx'),
+      'utf8',
+    )
+    expect(tier).toContain('w-[min(280px,calc(100vw-5rem))]')
+  })
+
+  it('㊼ 签到账号表在窄工作区卡片内可横向滚动，不得被卡片裁掉列', () => {
+    const table = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'app', '(main)', 'checkin', 'components', 'account-table.tsx'),
+      'utf8',
+    )
+    expect(table).toContain('<div className="overflow-x-auto rounded-xl">')
+    expect(table).toContain('min-w-[380px] table-fixed')
+  })
+
+  it('㊽ 工作区外围层级令牌与剩余固定宽度收口(资讯菜单/文件工具栏/表格筛选/身份弹层/剧场页/产物页)', () => {
+    const read = (rel) => readFileSync(join(REPO_ROOT, 'apps', 'web', rel), 'utf8')
+    expect(read('app/(main)/news/NewsDeskNav.tsx')).toContain('top-9 z-popover w-44')
+    expect(read('src/components/media/PDFViewer.tsx')).toContain('right-2 top-2 z-popover flex')
+    expect(read('src/components/publish/CookieHealthIndicator.tsx')).toContain(
+      'bottom-full left-0 z-popover mb-1 w-48',
+    )
+    expect(read('src/components/media/xlsx-edit-panel.tsx')).toContain(
+      'left-0 top-full z-popover mt-0.5 w-44',
+    )
+    expect(read('src/components/layout/admin-workspace-tabs.tsx')).toContain(
+      'max-h-[min(60vh,24rem)] min-w-[10rem]',
+    )
+    expect(read('src/components/master/MasterIdentityHeader.tsx')).toContain(
+      'w-[min(300px,calc(100vw-5rem))]',
+    )
+    expect(read('src/gen-app/workspace-host.tsx')).toContain('top-0 z-sticky flex h-2')
+    const remote = read('app/(main)/remote/page.tsx')
+    expect(remote).toContain('max-md:z-sticky')
+    expect(remote).toContain('max-xl:z-sticky')
+    expect(remote).not.toContain('z-[990]')
+    const artifact = read('app/(main)/p/[artifactId]/page.tsx')
+    expect(artifact).toContain('fixed inset-0 z-overlay')
+    expect(artifact).not.toContain('z-[80]')
+    expect(read('app/(main)/news/[id]/NewsReaderBar.tsx')).toContain(
+      'fixed left-0 top-0 z-sticky h-0.5',
+    )
+    expect(read('app/(main)/admin/monitor/panels/model-pnl-view.tsx')).toContain(
+      'fixed inset-0 z-overlay overflow-auto',
+    )
+  })
+
+  it('㊾ 付费管理宽表可横向滚动，交易大屏层级改走令牌', () => {
+    const monetization = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'app', '(main)', 'admin', 'monetization', 'page.tsx'),
+      'utf8',
+    )
+    expect(monetization).toContain('<CardContent className="overflow-x-auto">')
+    const bigScreen = readFileSync(
+      join(
+        REPO_ROOT,
+        'apps',
+        'web',
+        'src',
+        'features',
+        'assets',
+        'views',
+        'paper-trading',
+        'big-screen.tsx',
+      ),
+      'utf8',
+    )
+    expect(bigScreen).toContain('fixed inset-0 z-overlay')
+    expect(bigScreen).toContain('fixed right-4 top-4 z-popover')
+    expect(bigScreen).not.toContain('z-[999]')
+    expect(bigScreen).not.toContain('z-[1000]')
+  })
+
+  it('㊿ IDE/画布/EPUB 批量收口固定宽度与高度，并清掉残留 z-30/50', () => {
+    const read = (rel) => readFileSync(join(REPO_ROOT, 'apps', 'web', rel), 'utf8')
+    expect(read('src/components/canvas/canvas-inspector.tsx')).toContain(
+      'w-[min(252px,calc(100%-24px))]',
+    )
+    expect(read('src/components/canvas/canvas-sidebar.tsx')).toContain(
+      'w-[min(252px,calc(100%-24px))]',
+    )
+    expect(
+      read('src/components/ide/terminal-panel/TerminalHistorySearch.tsx'),
+    ).toContain('top-2 z-popover w-[min(24rem,calc(100%-1rem))]')
+    expect(read('src/components/ide/terminal-panel/AiDiagnoseOverlay.tsx')).toContain(
+      'w-[min(24rem,calc(100%-1rem))]',
+    )
+    expect(read('src/components/ide/terminal-panel/AiSuggestOverlay.tsx')).toContain(
+      'w-[min(20rem,calc(100%-1rem))]',
+    )
+    expect(read('src/components/master/web-master-composer-header.tsx')).toContain(
+      'bottom-full left-0 z-popover mb-1',
+    )
+    expect(read('src/components/master/MasterRegistryConsole.tsx')).toContain(
+      'bottom-5 left-1/2 z-popover flex',
+    )
+    expect(read('src/components/master/master-pane-handle.tsx')).toContain(
+      'right-full top-1/2 z-popover mr-0.5',
+    )
+    expect(
+      read('src/features/assets/views/paper-trading/index.tsx'),
+    ).toContain('absolute right-0 z-popover mt-1 w-36')
+    expect(read('src/components/media/epub-preview.tsx')).toContain(
+      'max-h-[min(72vh,100%)] min-h-0',
+    )
+  })
+
+  it('51 共享弹窗在工作区宿主内高度超出时一律开启纵向滚动，不被 overflow-hidden 裁内容', () => {
+    const dialogSrc = readFileSync(
+      join(REPO_ROOT, 'packages', 'ui-react', 'src', 'components', 'dialog.tsx'),
+      'utf8',
+    )
+    expect(dialogSrc).toContain("const nextOverflowY = needH ? ('auto' as const) : undefined")
+    expect(dialogSrc).not.toContain("overflowY === 'visible'")
+  })
+
+  it('52 工作区快捷检索顶端留白与页面占位高度按容器收口，不再撑出整窗滚动', () => {
+    const read = (rel) => readFileSync(join(REPO_ROOT, 'apps', 'web', rel), 'utf8')
+    expect(read('src/components/search/global-search-palette.tsx')).toContain(
+      'bg-foreground/25 p-4 pt-[min(12vh,12%)]',
+    )
+    expect(read('app/(main)/chat/page.tsx')).not.toContain('h-[calc(100vh-58px)]')
+    expect(read('app/(main)/chat/page.tsx')).toContain('h-[min(calc(100vh-58px),100%)]')
+    expect(read('app/(main)/chat/workbench/page.tsx')).not.toContain('h-[calc(100vh-58px)]')
+    for (const rel of [
+      'app/(main)/admin/unauthorized/page.tsx',
+      'app/(main)/community/plaza/[id]/PageClient.tsx',
+      'app/(main)/oauth/authorize/PageClient.tsx',
+      'app/(main)/news/NewsDeskViews.tsx',
+    ]) {
+      expect(read(rel)).not.toContain('min-h-[60vh]')
+      expect(read(rel)).toContain('min-h-[min(60vh,100%)]')
+    }
+  })
+
+  it('53 错题表可横向滚动，设计页模板弹窗走模态层级', () => {
+    const exam = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'app', '(main)', 'exam', 'wrong-questions', 'page.tsx'),
+      'utf8',
+    )
+    expect(exam).toContain('<div className="overflow-x-auto rounded-lg border">')
+    const template = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'app', '(main)', 'design', 'TemplateDialog.tsx'),
+      'utf8',
+    )
+    expect(template).toContain('zIndex: 2000,')
+    expect(template).not.toContain('zIndex: 50,')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

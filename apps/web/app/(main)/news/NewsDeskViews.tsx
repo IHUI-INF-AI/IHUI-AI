@@ -7,7 +7,7 @@ import dynamic from 'next/dynamic'
 
 /** 子频道异步包加载占位:服务端渲染由 next/dynamic 预解析,仅客户端切换瞬间可能短暂出现。 */
 function DeskLoading() {
-  return <div className="min-h-[60vh]" aria-hidden="true" />
+  return <div className="min-h-[min(60vh,100%)]" aria-hidden="true" />
 }
 
 /**

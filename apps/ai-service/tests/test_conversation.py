@@ -1467,6 +1467,63 @@ async def test_master_agent_versions_auto_runs_inspect_include_versions(
     }
 
 
+@pytest.mark.asyncio
+async def test_master_agent_inventory_auto_runs_registry_list(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """用户要盘点名下智能体时，服务端直接代跑 agent_registry.list，不让弱模型卡在其它清单。"""
+    from app.core.llm_gateway import llm_gateway
+    from app.services.mcp_server import mcp_server
+
+    tool_calls_seen: list[tuple[str, dict]] = []
+    llm_calls: list[dict] = []
+
+    async def fake_call_tool(
+        name, arguments=None, *, user_role=0, user_id=None, session_id=None
+    ):
+        tool_calls_seen.append((name, dict(arguments or {})))
+        return {
+            "ok": True,
+            "action": "list",
+            "data": {
+                "items": [
+                    {"displayName": "数据助手", "description": "读取销售数据并生成周报", "status": "enabled", "sourceLabel": "我创建的"},
+                    {"displayName": "客服助手", "description": "回答客户常见问题", "status": "enabled", "sourceLabel": "我创建的"},
+                    {"displayName": "测试助手", "description": "内部测试辅助", "status": "disabled", "sourceLabel": "我创建的"},
+                ],
+            },
+        }
+
+    async def fake_complete(messages, model=None, **kwargs):
+        llm_calls.append({"messages": [dict(m) for m in messages], "kwargs": dict(kwargs)})
+        assert kwargs.get("tools") is None
+        assert any(
+            m.get("role") == "tool" and "数据助手" in str(m.get("content"))
+            for m in messages
+        )
+        return {
+            "content": "共 3 个名下智能体，启用 2 个、停用 1 个：数据助手、客服助手、测试助手。",
+            "model": "stub",
+            "stub": True,
+        }
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call_tool)
+    monkeypatch.setattr(llm_gateway, "complete", fake_complete)
+    svc = ConversationService()
+    result = await svc.chat(
+        user_input="请先实际调用工具查看我名下所有智能体（包括启用和停用状态），然后告诉我一共有多少个、启用多少、停用多少，并列出至少 3 个名称和用途。",
+        session_id="agent-inventory-auto-session",
+        allowed_tools=["agent_registry", "tool_pack"],
+        skip_intent=True,
+        max_iterations=4,
+        strict_tool_use=True,
+    )
+    assert tool_calls_seen == [("agent_registry", {"action": "list"})]
+    assert [tc.tool for tc in result.tool_calls] == ["agent_registry"]
+    assert len(llm_calls) == 1
+    assert "共 3 个" in result.final_response
+
+
 async def test_master_agent_config_auto_inspect_before_artifact(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

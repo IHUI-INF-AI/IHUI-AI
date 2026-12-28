@@ -6,6 +6,7 @@
 import * as React from 'react'
 import { Tooltip as RechartsTooltip } from 'recharts'
 import { cn } from '@/lib/utils'
+import { useWorkspacePopperBoundary } from '@ihui/ui-react'
 import { TOOLTIP_MOTION_CLASS, TOOLTIP_SURFACE_CLASS } from '@ihui/ui-react/tooltip'
 import { TOOLTIP_MOTION_DURATION_MS } from '@ihui/shared/ui/tooltip-spec'
 
@@ -33,6 +34,10 @@ function ChartTipContent({
   formatter,
   itemSorter,
 }: RechartsTooltipProps) {
+  const boundary = useWorkspacePopperBoundary()
+  const boundaryWidth = boundary ? boundary.getBoundingClientRect().width : 0
+  const maxWidth =
+    boundaryWidth > 0 ? Math.min(384, Math.max(160, Math.floor(boundaryWidth - 16))) : undefined
   if (!active || !payload || payload.length === 0) return null
 
   const items = itemSorter
@@ -102,6 +107,7 @@ function ChartTipContent({
   return (
     <div
       role="tooltip"
+      style={maxWidth ? { maxWidth } : undefined}
       className={cn(
         'pointer-events-none w-max max-w-[min(24rem,calc(100vw-2rem))] break-words',
         TOOLTIP_SURFACE_CLASS,

@@ -1080,6 +1080,7 @@ export async function importAccounts(
           id: aiRelayAccountPool.id,
           hasRefreshToken: sql<boolean>`${aiRelayAccountPool.refreshTokenEnc} is not null`,
           secretsEnc: aiRelayAccountPool.secretsEnc,
+          refreshExpiresAt: aiRelayAccountPool.refreshExpiresAt,
         })
         .from(aiRelayAccountPool)
         .where(
@@ -1310,7 +1311,14 @@ export async function importAccounts(
               ...(incomingExpiryColumn === null ? {} : { refreshExpiresAt: incomingExpiryColumn }),
               ...(nameIsAuthoritative && displayName !== uid ? { name: incomingNameColumn } : {}),
             }
-          : values
+          : {
+              ...values,
+              // 本批未带刷新到期时间 = 没带来这条信息,绝不把库里已有的值抹成 NULL
+              // (2026-12-28 实测:本地/生产互拉时一端缺该字段,覆盖一次就把 2027-01-27 抹没)。
+              ...(incomingExpiryColumn === null
+                ? { refreshExpiresAt: existing[0].refreshExpiresAt ?? null }
+                : {}),
+            }
         const [written] = await db
           .update(aiRelayAccountPool)
           .set({

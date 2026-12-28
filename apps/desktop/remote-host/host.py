@@ -23,6 +23,7 @@ import argparse
 import asyncio
 import base64
 import ctypes
+import faulthandler
 import hashlib
 import io
 import json
@@ -35,6 +36,7 @@ import subprocess
 import sys
 import threading
 import time
+import traceback
 import urllib.error
 import urllib.request
 import uuid
@@ -49,6 +51,11 @@ np = None
 av = None
 dxcam = None
 _MEDIA_LOADED = False
+# 2026-12-29 生产实修：采集线程导入 av/dxcam 的同时，主事件循环线程在 p2p_offer 里
+# 同步导入 aiortc（aiortc 也会导入 av），两条线程互相等 Python 模块导入锁，事件循环
+# 与采集线程一起永久卡死（表现为设备在线但永远「等待被控端/等待画面」）。所有重库
+# 首次导入统一串行，p2p 的首次导入改到工作线程，主循环绝不再同步撞导入锁。
+_HEAVY_IMPORT_LOCK = threading.Lock()
 
 
 def load_media_modules() -> bool:
@@ -56,12 +63,15 @@ def load_media_modules() -> bool:
     global np, av, dxcam, _MEDIA_LOADED
     if _MEDIA_LOADED:
         return True
-    import av as _av
-    import dxcam as _dxcam
-    import numpy as _np
+    with _HEAVY_IMPORT_LOCK:
+        if _MEDIA_LOADED:
+            return True
+        import av as _av
+        import dxcam as _dxcam
+        import numpy as _np
 
-    av, dxcam, np = _av, _dxcam, _np
-    _MEDIA_LOADED = True
+        av, dxcam, np = _av, _dxcam, _np
+        _MEDIA_LOADED = True
     return True
 
 
@@ -446,6 +456,66 @@ def write_clipboard_text(text: str) -> bool:
         user32.CloseClipboard()
 
 
+def _enum_monitors_win32() -> list[dict]:
+    """用 Win32 API 枚举物理显示器，不依赖 mss（生产 venv 未装 mss 也能切屏）。"""
+    class RECT(ctypes.Structure):
+        _fields_ = [
+            ("left", wintypes.LONG),
+            ("top", wintypes.LONG),
+            ("right", wintypes.LONG),
+            ("bottom", wintypes.LONG),
+        ]
+
+    class MONITORINFO(ctypes.Structure):
+        _fields_ = [
+            ("cbSize", wintypes.DWORD),
+            ("rcMonitor", RECT),
+            ("rcWork", RECT),
+            ("dwFlags", wintypes.DWORD),
+        ]
+
+    user32 = ctypes.windll.user32
+    found: list[dict] = []
+    enum_proc = ctypes.WINFUNCTYPE(
+        wintypes.BOOL, wintypes.HANDLE, wintypes.HDC, ctypes.POINTER(RECT), wintypes.LPARAM
+    )
+
+    def _collect(hmon, _hdc, _rect, _lparam):
+        info = MONITORINFO()
+        info.cbSize = ctypes.sizeof(MONITORINFO)
+        if user32.GetMonitorInfoW(hmon, ctypes.byref(info)):
+            r = info.rcMonitor
+            found.append(
+                {
+                    "width": int(r.right - r.left),
+                    "height": int(r.bottom - r.top),
+                    "left": int(r.left),
+                    "top": int(r.top),
+                    "primary": bool(info.dwFlags & 1),
+                }
+            )
+        return True
+
+    callback = enum_proc(_collect)
+    user32.GetMonitorInfoW.argtypes = [wintypes.HANDLE, ctypes.c_void_p]
+    user32.GetMonitorInfoW.restype = wintypes.BOOL
+    user32.EnumDisplayMonitors.argtypes = [wintypes.HDC, ctypes.c_void_p, enum_proc, wintypes.LPARAM]
+    user32.EnumDisplayMonitors.restype = wintypes.BOOL
+    if not user32.EnumDisplayMonitors(0, 0, callback, 0):
+        return []
+    found.sort(key=lambda m: (not m["primary"], m["left"], m["top"]))
+    return [
+        {
+            "index": index,
+            "width": m["width"],
+            "height": m["height"],
+            "left": m["left"],
+            "top": m["top"],
+        }
+        for index, m in enumerate(found)
+    ]
+
+
 def current_monitor_size(index: int = 0) -> tuple[int, int]:
     """显示器当前的实际像素尺寸。
 
@@ -454,15 +524,14 @@ def current_monitor_size(index: int = 0) -> tuple[int, int]:
     建好的编码器硬编新尺寸的帧，编出来就是一整片黑。开始推流时按现值校验一次，
     尺寸对不上就重建管线，别让用户对着黑屏。
     """
-    try:
-        import mss
-
-        with mss.mss() as sct:
-            idx = max(0, int(index)) + 1
-            mon = sct.monitors[idx] if idx < len(sct.monitors) else sct.monitors[0]
-            return int(mon["width"]), int(mon["height"])
-    except Exception:  # noqa: BLE001 - 取不到就返回未知，交给采集线程自己判断
+    monitors = list_monitors()
+    if not monitors:
         return (0, 0)
+    idx = max(0, int(index))
+    if idx >= len(monitors):
+        idx = 0
+    mon = monitors[idx]
+    return int(mon["width"]), int(mon["height"])
 
 
 def pipeline_screen_ok(pipe: object, monitor: int) -> bool:
@@ -478,7 +547,14 @@ def pipeline_screen_ok(pipe: object, monitor: int) -> bool:
 
 
 def list_monitors() -> list[dict]:
-    """枚举物理显示器：mss 的 index 0 是全屏并集，从 1 开始才是单块屏。"""
+    """枚举显示器：Win32 API 优先（零依赖），失败时回退 mss。"""
+    if sys.platform == "win32":
+        try:
+            monitors = _enum_monitors_win32()
+            if monitors:
+                return monitors
+        except Exception as exc:  # noqa: BLE001 - 继续尝试 mss 回退
+            print(f"[host] Win32 枚举显示器失败：{exc}", flush=True)
     try:
         import mss
 
@@ -495,9 +571,41 @@ def list_monitors() -> list[dict]:
                     }
                 )
             return out
-    except Exception as exc:  # noqa: BLE001 - 枚举失败不该断会话
-        print(f"[host] 枚举显示器失败：{exc}", flush=True)
+    except Exception:  # noqa: BLE001 - 枚举失败不该断会话
         return []
+
+
+_LOOP_HEARTBEAT = {"armed": False, "last": 0.0}
+_LOOP_WATCHDOG_STARTED = False
+
+
+def start_loop_watchdog() -> None:
+    """2026-12-29 实修：进程内第二道保险。主事件循环被任何同步阻塞卡住超过 15 秒时，
+    独立守护线程把全部线程堆栈写进 stderr 日志后退出进程，交给 daemon 3 秒内重启，
+    绝不出现「设备在线但永远等待被控端」的僵尸进程。"""
+    global _LOOP_WATCHDOG_STARTED
+    if _LOOP_WATCHDOG_STARTED:
+        return
+    _LOOP_WATCHDOG_STARTED = True
+
+    def _watch() -> None:
+        while True:
+            time.sleep(1.0)
+            if not _LOOP_HEARTBEAT["armed"]:
+                continue
+            if time.time() - float(_LOOP_HEARTBEAT["last"]) <= 15.0:
+                continue
+            try:
+                print("[host] 主循环超过 15 秒无心跳，判定事件循环卡死：转储堆栈并退出等待守护重启", flush=True)
+            except Exception:  # noqa: BLE001
+                pass
+            try:
+                faulthandler.dump_traceback(file=sys.stderr, all_threads=True)
+            except Exception:  # noqa: BLE001
+                pass
+            os._exit(3)
+
+    threading.Thread(target=_watch, name="ihui-loop-watchdog", daemon=True).start()
 
 
 def split_annexb(data: bytes):
@@ -1093,6 +1201,17 @@ class CapturePipeline:
         self.thread = None
 
     def _run(self) -> None:
+        # 2026-12-29：采集线程任何异常都不能静默死亡还留着 running=True
+        #（那会让主循环永远等不到 ready，且自愈判定误以为管线仍在跑）。统一兜底并打日志。
+        try:
+            self._run_inner()
+        except Exception as exc:  # noqa: BLE001
+            print(f"[host] 采集线程异常退出：{type(exc).__name__}: {exc}", flush=True)
+            traceback.print_exc(file=sys.stderr)
+        finally:
+            self.running = False
+
+    def _run_inner(self) -> None:
         load_media_modules()
         try:
             cam = dxcam.create(output_color="RGB", output_idx=self.monitor)
@@ -1211,7 +1330,25 @@ class CapturePipeline:
         while self.running:
             # DXGI 只在桌面有变化时返回新帧；静屏时必须继续用上一帧按 60fps 节拍补发，
             # 否则控制端会饿帧，帧率掉到 17–40 且角标来回跳（2026-12-22 真机实测）。
-            frame = cam.grab(new_frame_only=False)
+            try:
+                frame = cam.grab(new_frame_only=False)
+            except Exception as exc:  # noqa: BLE001 - 锁屏/切桌面会触发 DXGI access loss
+                print(f"[host] 抓屏异常（重建 DXGI 采集）：{type(exc).__name__}: {exc}", flush=True)
+                try:
+                    cam.stop()
+                except Exception:  # noqa: BLE001
+                    pass
+                time.sleep(0.2)
+                try:
+                    cam = dxcam.create(output_color="RGB", output_idx=self.monitor)
+                except Exception:  # noqa: BLE001
+                    try:
+                        cam = dxcam.create(output_color="RGB")
+                    except Exception:  # noqa: BLE001
+                        cam = None
+                if cam is None:
+                    time.sleep(0.5)
+                continue
             if frame is not None:
                 last_frame = frame
             if last_frame is not None:
@@ -1234,7 +1371,12 @@ class CapturePipeline:
             pass
 
     def _run_fallback(self) -> None:
-        import mss
+        try:
+            import mss
+        except Exception as exc:  # noqa: BLE001 - 缺回退库也要把原因打出来并交回主循环重建
+            print(f"[host] 回退抓屏不可用：{type(exc).__name__}: {exc}", flush=True)
+            self.running = False
+            return
 
         with mss.mss() as sct:
             idx = self.monitor + 1
@@ -1885,17 +2027,20 @@ def load_aiortc():
     global _AIORTC
     if _AIORTC is not None:
         return _AIORTC or None
-    try:
-        from aiortc import (
-            RTCConfiguration,
-            RTCIceServer,
-            RTCPeerConnection,
-            RTCSessionDescription,
-        )
+    with _HEAVY_IMPORT_LOCK:
+        if _AIORTC is not None:
+            return _AIORTC or None
+        try:
+            from aiortc import (
+                RTCConfiguration,
+                RTCIceServer,
+                RTCPeerConnection,
+                RTCSessionDescription,
+            )
 
-        _AIORTC = (RTCConfiguration, RTCIceServer, RTCPeerConnection, RTCSessionDescription)
-    except Exception:  # noqa: BLE001 - 缺依赖只关 P2P，不拖垮被控端
-        _AIORTC = False
+            _AIORTC = (RTCConfiguration, RTCIceServer, RTCPeerConnection, RTCSessionDescription)
+        except Exception:  # noqa: BLE001 - 缺依赖只关 P2P，不拖垮被控端
+            _AIORTC = False
     return _AIORTC or None
 
 # 单段负载 32KB：SCTP 单条消息上限 64KB 量级，留足余量；大帧切成多段并发发。
@@ -2507,7 +2652,9 @@ async def run(
                         viewer_watching
                         and isinstance(cur, CapturePipeline)
                         and cur.running
-                        and now_mono - cur.last_frame_at > 3.0
+                        # 2026-12-29 实修：last_frame_at 是 time.time() 时间戳，这里曾拿
+                        # time.monotonic() 去减（较小 → 差值为负），自愈判定永远不会触发。
+                        and time.time() - cur.last_frame_at > 3.0
                         and now_mono - restart_state["last"] > 4.0
                     ):
                         restart_state["last"] = now_mono
@@ -2664,6 +2811,14 @@ async def run(
     audio_task = asyncio.create_task(audio_loop())
 
     clipboard_task = asyncio.create_task(clipboard_loop())
+
+    async def loop_heartbeat() -> None:
+        while True:
+            _LOOP_HEARTBEAT["last"] = time.time()
+            _LOOP_HEARTBEAT["armed"] = True
+            await asyncio.sleep(1.0)
+
+    heartbeat_task = asyncio.create_task(loop_heartbeat())
 
     try:
         async for message in main_ws:
@@ -3060,12 +3215,24 @@ async def run(
                 trim_working_set()
                 print("[host] 控制端断开，暂停推流", flush=True)
             elif kind == "p2p_offer":
-                # 打洞协商在后台跑（等 ICE 收集最多 4 秒），不阻塞主循环收 start/input
-                if load_aiortc():
-                    async def _reply(payload, _ws=main_ws):
-                        await _ws.send(json.dumps(payload))
+                # 打洞协商在后台跑（等 ICE 收集最多 4 秒），不阻塞主循环收 start/input。
+                # 2026-12-29 实修：aiortc 首次导入和采集线程的 av 导入都 import av，
+                # 两条线程并发导入会互等模块锁把整个事件循环卡死；这里放工作线程，
+                # 由 load_aiortc 内部的重库导入锁与采集线程严格串行。
+                offer_event = dict(event)
+                reply_ws = main_ws
 
-                    asyncio.ensure_future(p2p.handle_offer(event, _reply))
+                async def _start_p2p(ev=offer_event, ws=reply_ws):
+                    mods = await asyncio.to_thread(load_aiortc)
+                    if not mods:
+                        return
+
+                    async def _reply(payload):
+                        await ws.send(json.dumps(payload))
+
+                    await p2p.handle_offer(ev, _reply)
+
+                asyncio.ensure_future(_start_p2p())
             elif kind == "input":
                 payload = event.get("event") or {}
                 now = time.time()
@@ -3075,7 +3242,9 @@ async def run(
                 except Exception as exc:  # noqa: BLE001 - 单个事件失败不该断流
                     print(f"[host] 输入注入失败：{exc}", flush=True)
     finally:
+        _LOOP_HEARTBEAT["armed"] = False
         auth_close = getattr(main_ws, "close_code", None)
+        heartbeat_task.cancel()
         pump.cancel()
         control_task.cancel()
         send_watchdog_task.cancel()
@@ -3137,11 +3306,10 @@ def ensure_p2p_firewall() -> None:
         out = subprocess.run(
             [netsh, "advfirewall", "firewall", "show", "rule", f"name={FIREWALL_RULE}"],
             capture_output=True,
-            text=True,
             timeout=10,
             creationflags=0x08000000,  # CREATE_NO_WINDOW：后台静默，不弹控制台
         )
-        if FIREWALL_RULE in (out.stdout or ""):
+        if FIREWALL_RULE in _decode_console(out.stdout or b""):
             return
     except (OSError, subprocess.SubprocessError):
         return
@@ -3193,6 +3361,7 @@ def main() -> int:
     parser.add_argument("--device-id", default="windows-desktop")
     args = parser.parse_args()
     ensure_p2p_firewall()
+    start_loop_watchdog()
 
     account = os.environ.get("IHUI_REMOTE_ACCOUNT", "")
     password = os.environ.get("IHUI_REMOTE_PASSWORD", "")

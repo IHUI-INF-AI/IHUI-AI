@@ -74,7 +74,7 @@ export default function ArtifactProjectPage() {
     return (
       <PageContainer
         padded={false}
-        className="fixed inset-0 z-[80] flex items-center justify-center bg-background p-6"
+        className="fixed inset-0 z-overlay flex items-center justify-center bg-background p-6"
       >
         <p className="text-body text-muted-foreground">页面地址不完整</p>
       </PageContainer>
@@ -85,7 +85,7 @@ export default function ArtifactProjectPage() {
     return (
       <PageContainer
         padded={false}
-        className="fixed inset-0 z-[80] flex items-center justify-center gap-2 bg-background"
+        className="fixed inset-0 z-overlay flex items-center justify-center gap-2 bg-background"
       >
         <Loading iconOnly size="md" className="h-4 w-4 text-muted-foreground" />
         <span className="text-body text-muted-foreground">页面加载中…</span>
@@ -97,7 +97,7 @@ export default function ArtifactProjectPage() {
     return (
       <PageContainer
         padded={false}
-        className="fixed inset-0 z-[80] overflow-auto bg-background p-6"
+        className="fixed inset-0 z-overlay overflow-auto bg-background p-6"
       >
         <AuthGatePrompt />
       </PageContainer>
@@ -105,7 +105,7 @@ export default function ArtifactProjectPage() {
   }
 
   return (
-    <PageContainer padded={false} className="fixed inset-0 z-[80] flex flex-col bg-background">
+    <PageContainer padded={false} className="fixed inset-0 z-overlay flex flex-col bg-background">
       <header className="flex h-12 shrink-0 items-center gap-2 bg-card px-2 sm:px-3">
         <Button
           type="button"

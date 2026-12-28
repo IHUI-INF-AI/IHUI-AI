@@ -23,6 +23,7 @@ interface RemoteConnectionContext {
   inputQueueRef: { current: unknown[] }
   connectRef: { current: (targetDeviceId?: string) => Promise<void> }
   lastFrameAtRef: { current: number }
+  lastPongAtRef: { current: number }
   linkRef: { current: 'relay' | 'trying' | 'p2p' }
   manualCloseRef: { current: boolean }
   phaseRef: { current: Phase }
@@ -49,6 +50,7 @@ export function useRemoteConnection(ctx: RemoteConnectionContext) {
     inputQueueRef,
     connectRef,
     lastFrameAtRef,
+    lastPongAtRef,
     linkRef,
     manualCloseRef,
     phaseRef,
@@ -68,8 +70,6 @@ export function useRemoteConnection(ctx: RemoteConnectionContext) {
     setMessage,
     setPhase,
   } = ctx
-
-  const lastPongAtRef = React.useRef(0)
 
   const onMessage = React.useCallback(
     (ev: MessageEvent) => {

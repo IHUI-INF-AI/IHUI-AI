@@ -213,7 +213,7 @@ export function MasterRegistryConsole({
       />
 
       {(ctx.error || ctx.notice) && (
-        <div className="pointer-events-none absolute bottom-5 left-1/2 z-30 flex w-full max-w-xl -translate-x-1/2 flex-col gap-1 px-4">
+        <div className="pointer-events-none absolute bottom-5 left-1/2 z-popover flex w-full max-w-xl -translate-x-1/2 flex-col gap-1 px-4">
           {ctx.error && (
             <MasterInlineNotice
               tone="error"

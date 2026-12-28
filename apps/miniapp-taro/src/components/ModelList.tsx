@@ -10,7 +10,7 @@ import { View, Text, Image } from '@tarojs/components'
 import {
   FONT_WEIGHTS,
   cn,
-  rnRadius,
+  rnRadiusFor,
   TARO_RPX_PER_PX,
   taroSpacing,
   taroType,
@@ -26,6 +26,7 @@ import {
   MODEL_LIST_CONTENT_BOTTOM_PADDING_PX,
   MODEL_LIST_EMPTY_PADDING_Y_PX,
   MODEL_LIST_NAME_FONT_PX,
+  MODEL_LIST_POPUP_PAD_TOP_PX,
   MODEL_LIST_PRICE_BADGE_FONT_PX,
   MODEL_LIST_PRICE_BADGE_PADDING_X_PX,
   MODEL_LIST_PRICE_BADGE_PADDING_Y_PX,
@@ -61,7 +62,8 @@ import {
   historyLabel,
   splitModelCatalog,
 } from '@/utils/model-catalog'
-import { Button } from '@ihui/ui-native'
+import { badgeBox, Button } from '@ihui/ui-native'
+import { ModelListSkeleton } from '@ihui/rn-app/features/model-list/ModelListSkeleton'
 
 export type ModelItem = LlmModel
 
@@ -242,38 +244,10 @@ export default function ModelList({
     // ===== popup 模式:对齐原项目 ModelList.vue(分类弹出列表 + slideUp 动画)=====
     if (loading) {
       return (
-        <View id={measureId} style={{ padding: `${toUnit(5)} 0 0`, ...(style ?? {}) }}>
-          {Array.from({ length: 3 }).map((_, i) => (
-            <View
-              key={i}
-              className="flex items-center"
-              style={{
-                height: '44px', // 与 RN 图标块 44 同档:骨架行高不再用 80rpx(=40px)另立一档
-                margin: `${toUnit(2.5)} 0`,
-                padding: '0 15rpx',
-                background: 'var(--color-muted)',
-                borderRadius: rnRadius.lg,
-              }}
-            >
-              <View
-                style={{
-                  width: rpx(40),
-                  height: rpx(40),
-                  borderRadius: rnRadius.lg,
-                  background: 'var(--color-line-container)',
-                }}
-              />
-              <View
-                className="ml-[10rpx]"
-                style={{
-                  width: rpx(160),
-                  height: rpx(16),
-                  background: 'var(--color-line-container)',
-                  borderRadius: rnRadius.lg,
-                }}
-              />
-            </View>
-          ))}
+        <View id={measureId} style={style}>
+          <ModelListSkeleton
+            colors={{ row: 'var(--color-muted)', block: 'var(--color-line-container)' }}
+          />
         </View>
       )
     }
@@ -304,29 +278,15 @@ export default function ModelList({
         className="flex flex-col"
         style={{
           background: 'transparent',
-          borderRadius: rnRadius.lg,
-          // 顶部 10rpx 是端内既有档(与上方骨架屏容器同值,不属本票收口的跨端档),按原样保留;
+          borderRadius: rnRadiusFor.card,
+          // 顶部留白与 RN popupBody 同取共享 spec 档(与上方骨架屏容器同值);
           // 底部留白取共享源 —— RN `listBody.paddingBottom` 此前是端内独有一档,
           // 规则 3「一端有档另一端无 ⇒ 取较大者并让缺失端补同档」→ 本端补 24。
-          paddingTop: `${rpx(10)}`,
+          paddingTop: toUnit(MODEL_LIST_POPUP_PAD_TOP_PX),
           paddingBottom: toUnit(MODEL_LIST_CONTENT_BOTTOM_PADDING_PX),
           ...(style ?? {}),
         }}
       >
-        {/* 分类标题(对齐原项目 .title,display:none 在原项目但保留为视觉锚点)*/}
-        {currentType && TYPE_LABELS(tt)[currentType] ? (
-          <View style={{ padding: '0 15rpx', height: rpx(40), display: 'none' }}>
-            <Text
-              style={{
-                fontSize: toUnit(MODEL_LIST_SECTION_HEADER_FONT_PX),
-                fontWeight: FONT_WEIGHTS.semibold,
-              }}
-            >
-              {TYPE_LABELS(tt)[currentType]}
-            </Text>
-          </View>
-        ) : null}
-
         {/* Agent 模式选项(对齐原项目 chu-row pitch === -1)*/}
         {agentVisible ? (
           <Button
@@ -375,7 +335,7 @@ export default function ModelList({
                   paddingRight: toUnit(MODEL_LIST_PRICE_BADGE_PADDING_X_PX),
                   paddingTop: toUnit(MODEL_LIST_PRICE_BADGE_PADDING_Y_PX),
                   paddingBottom: toUnit(MODEL_LIST_PRICE_BADGE_PADDING_Y_PX),
-                  borderRadius: rnRadius.md,
+                  borderRadius: badgeBox.borderRadius,
                   background: 'var(--color-success-lighter)',
                 }}
               >
@@ -436,7 +396,7 @@ export default function ModelList({
                   style={{
                     width: rpx(40),
                     height: rpx(40),
-                    borderRadius: rnRadius.lg,
+                    borderRadius: rnRadiusFor.card,
                     background: 'var(--color-muted)',
                   }}
                 >
@@ -459,7 +419,7 @@ export default function ModelList({
                 </Text>
                 {/* 排名第一(rankone.png)已换与 RN rankBadge 同形的 TOP1 文字徽章:
                     实底金/琥珀 + 近白字走 --color-warning 链(RN 同语义 = #F5B301 复刻档),
-                    几何经 spec 档,圆角取 rnRadius.md —— RN `styles.rankBadge` 本就是 md(6px)。
+                    几何经 spec 档,圆角取 badgeBox.borderRadius —— 与 RN `styles.rankBadge` 同源 `badgeBox`。
                     (此处原写"rnRadius.xs(与 RN rankBadge 同档)",那句注释是错的:xs=2px 而
                     RN rankBadge=md=6px,两端差两档而账面一路报绿;2026-09-27 随手改对,不留给
                     下一个人按它执行。) */}
@@ -472,7 +432,7 @@ export default function ModelList({
                       paddingRight: toUnit(MODEL_LIST_BADGE_PADDING_X_PX),
                       paddingTop: toUnit(MODEL_LIST_BADGE_PADDING_Y_PX),
                       paddingBottom: toUnit(MODEL_LIST_BADGE_PADDING_Y_PX),
-                      borderRadius: rnRadius.md,
+                      borderRadius: badgeBox.borderRadius,
                       background: 'var(--color-warning)',
                     }}
                   >
@@ -492,7 +452,7 @@ export default function ModelList({
                     付费模型在本端也被渲染成"免费",这是假陈述而不是"少一个徽章"。
                     现判据走唯一源 modelIsFree(价格字段在场以价格为准,两档皆缺才回落自由网关
                     id 前缀);分支形状与 RN `ModelList.tsx` 的 freeBadge/paidBadge 同形,
-                    几何经 spec 的 MODEL_LIST_PRICE_BADGE_* 档,圆角取 rnRadius.md(RN 同元素同档)。
+                    几何经 spec 的 MODEL_LIST_PRICE_BADGE_* 档,圆角取 badgeBox.borderRadius(RN 同元素同档)。
                     配色走 tokens 派生链、不自拼十六进制:RN warning.amberLight/amberText 的
                     同源 CSS 档 = --color-warning-amber-light / --color-warning-amber-text
                     (packages/design-tokens/src/styles/tokens.css 亮 243-244、暗 617-618)。
@@ -509,7 +469,7 @@ export default function ModelList({
                       paddingRight: toUnit(MODEL_LIST_PRICE_BADGE_PADDING_X_PX),
                       paddingTop: toUnit(MODEL_LIST_PRICE_BADGE_PADDING_Y_PX),
                       paddingBottom: toUnit(MODEL_LIST_PRICE_BADGE_PADDING_Y_PX),
-                      borderRadius: rnRadius.md,
+                      borderRadius: badgeBox.borderRadius,
                       background: 'var(--color-success-lighter)',
                     }}
                   >
@@ -531,7 +491,7 @@ export default function ModelList({
                       paddingRight: toUnit(MODEL_LIST_PRICE_BADGE_PADDING_X_PX),
                       paddingTop: toUnit(MODEL_LIST_PRICE_BADGE_PADDING_Y_PX),
                       paddingBottom: toUnit(MODEL_LIST_PRICE_BADGE_PADDING_Y_PX),
-                      borderRadius: rnRadius.md,
+                      borderRadius: badgeBox.borderRadius,
                       background: 'var(--color-warning-amber-light)',
                     }}
                   >
@@ -563,7 +523,7 @@ export default function ModelList({
                     style={{
                       width: rpx(32),
                       height: rpx(32),
-                      borderRadius: rnRadius.lg,
+                      borderRadius: rnRadiusFor.card,
                       // 票⑤续:§4 品牌实底成对档,与 RN styles.check 同形(见 Agent 行同注释)
                       background: 'var(--color-cta)',
                     }}
@@ -646,7 +606,7 @@ export default function ModelList({
                           style={{
                             width: rpx(40),
                             height: rpx(40),
-                            borderRadius: rnRadius.lg,
+                            borderRadius: rnRadiusFor.card,
                             background: 'var(--color-muted)',
                           }}
                         >
@@ -686,7 +646,7 @@ export default function ModelList({
                             style={{
                               width: rpx(32),
                               height: rpx(32),
-                              borderRadius: rnRadius.lg,
+                              borderRadius: rnRadiusFor.card,
                               // 票⑤续:§4 品牌实底成对档,与 RN styles.check 同形(见 Agent 行同注释)
                               background: 'var(--color-cta)',
                             }}
@@ -712,16 +672,10 @@ export default function ModelList({
   // ===== 默认 'list' 模式:兼容 ChatDrawers 等旧调用 =====
   if (loading) {
     return (
-      <View id={measureId} className="px-md py-sm" style={style}>
-        {Array.from({ length: 3 }).map((_, i) => (
-          <View key={i} className="flex items-center py-md animate-pulse">
-            <View className="w-4xl h-4xl mr-md rounded-lg bg-muted" />
-            <View className="flex-1 space-y-sm">
-              <View className="h-md w-1/3 rounded bg-muted" />
-              <View className="h-[20rpx] w-2/3 rounded bg-muted" />
-            </View>
-          </View>
-        ))}
+      <View id={measureId} style={style}>
+        <ModelListSkeleton
+          colors={{ row: 'var(--color-muted)', block: 'var(--color-line-container)' }}
+        />
       </View>
     )
   }
@@ -760,7 +714,7 @@ export default function ModelList({
           <Button
             variant="bare"
             key={model.id}
-            className={`flex items-center py-[20rpx] px-md mb-sm rounded-md transition-colors ${
+            className={`flex items-center py-[20rpx] px-md mb-sm rounded-lg transition-colors ${
               selected ? 'bg-muted' : 'bg-card'
             }`}
             onClick={() => handleSelect(model)}
@@ -800,7 +754,7 @@ export default function ModelList({
       {split.archivedCount > 0 ? (
         <Button
           variant="bare"
-          className="flex items-center justify-between px-md py-[20rpx] mb-sm rounded-md bg-muted"
+          className="flex items-center justify-between px-md py-[20rpx] mb-sm rounded-lg bg-muted"
           onClick={() => setHistoryExpanded((v) => !v)}
           hoverClass="opacity-60"
         >
@@ -833,7 +787,7 @@ export default function ModelList({
                   <Button
                     variant="bare"
                     key={model.id}
-                    className={`flex items-center py-[20rpx] px-md mb-sm rounded-md transition-colors ${
+                    className={`flex items-center py-[20rpx] px-md mb-sm rounded-lg transition-colors ${
                       selected ? 'bg-muted' : 'bg-card'
                     }`}
                     onClick={() => handleSelect(model)}

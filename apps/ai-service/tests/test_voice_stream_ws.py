@@ -998,6 +998,71 @@ def test_filler_keeps_covering_after_first_text_until_body_audio_starts(client, 
         assert filler_frames >= 2, f"首字后停顿期间填充音提前停排,只发了 {filler_frames} 句"
 
 
+def test_mid_turn_stall_backfills_filler_after_body_audio_started(client, monkeypatch):
+    """正文已经开播后模型中途停顿:队列见底时按上一段真实时长补中段填充,不再突然卡住。
+
+    2026-12-29 现场:首段正文音频发出后 ``_late_filler`` 立刻停排,模型流式中途停顿
+    (idle_timeout 2.5s 后换候选续写还要等首字)时上一句早已播完,用户听到的就是
+    说着说着突然没声。这里模拟首句完整出完音频后停顿 1.1 秒,断言期间仍有音频接上。
+    """
+    monkeypatch.setattr(
+        voice_stream,
+        "_FILLER_PHRASES",
+        ("嗯，", "让我想想。"),
+    )
+    monkeypatch.setattr(
+        voice_stream,
+        "_filler_audio",
+        {"嗯，": _pcm_wav(80), "让我想想。": _pcm_wav(80)},
+    )
+    monkeypatch.setattr(voice_stream, "_FILLER_DELAY_SECONDS", 30)
+    monkeypatch.setattr(voice_stream, "_MID_FILLER_LEAD_SECONDS", 0.05)
+
+    async def _short_tts(text: str, voice: str) -> bytes:
+        return _pcm_wav(120)
+
+    async def _mid_stall_direct(thread_id: str, text: str, user_id: str, role_id: int):
+        yield "今天天气真不错，我们出去走走吧。"
+        await asyncio.sleep(1.1)
+        yield "接着再说一句。"
+
+    monkeypatch.setattr(voice_stream, "_tts", _short_tts)
+    monkeypatch.setattr(voice_stream, "_direct_stream", _mid_stall_direct)
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        ws.receive_json()  # ready
+        ws.send_json({"type": "start"})
+        ws.receive_json()  # started
+        ws.send_bytes(b"\xff\x7f" * 1600)
+        ws.send_json({"type": "commit"})
+        while True:
+            msg = ws.receive()
+            if msg.get("text") and json.loads(msg["text"]).get("type") == "stt":
+                break
+        body_segments = 0
+        current_seg_binaries = 0
+        mid_filler_frames = 0
+        trailing_filler_frames = 0
+        deadline = time.perf_counter() + 5
+        while time.perf_counter() < deadline:
+            msg = ws.receive()
+            if msg.get("bytes") is not None:
+                if body_segments == 2 and current_seg_binaries >= 1:
+                    mid_filler_frames += 1
+                elif body_segments >= 3 and current_seg_binaries >= 1:
+                    trailing_filler_frames += 1
+                current_seg_binaries += 1
+            elif msg.get("text"):
+                ev = json.loads(msg["text"])
+                if ev.get("type") == "segment_start":
+                    body_segments += 1
+                    current_seg_binaries = 0
+                elif ev.get("type") == "turn_end":
+                    break
+        assert body_segments >= 3, f"正文段没有按预期出完: {body_segments}"
+        assert mid_filler_frames >= 1, "正文开播后模型停顿期间没有任何填充音频接上,会出现突然卡住"
+        assert trailing_filler_frames == 0, "回复已经结束后不该再补填充音"
+
+
 def test_filler_flows_while_slow_body_tts_is_synthesizing(client, monkeypatch):
     """正文 TTS 慢合成时,预生成填充音不能被单 worker 堵在队列里,否则会露出可听空档。"""
     monkeypatch.setattr(

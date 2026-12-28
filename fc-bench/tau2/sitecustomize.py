@@ -60,11 +60,31 @@ def _is_telecom_agent(tools: object) -> bool:
     return bool(names & {"enable_roaming", "refuel_data", "get_customer_by_phone"})
 
 
+def _is_airline_agent(tools: object) -> bool:
+    names = _agent_tool_names(tools)
+    return bool(names & {"book_reservation", "cancel_reservation", "get_reservation_details"})
+
+
+def _is_retail_agent(tools: object) -> bool:
+    names = _agent_tool_names(tools)
+    return bool(
+        names
+        & {
+            "exchange_delivered_order_items",
+            "modify_pending_order_items",
+            "cancel_pending_order",
+            "get_order_details",
+        }
+    )
+
+
 def _apply_agent_guardrails() -> None:
-    """把被测 agent 的 system prompt 追加通用规则，电信域再追加线路级补充。"""
+    """把被测 agent 的 system prompt 追加通用规则，再按领域追加对应补充。"""
     guide = os.environ.get("IHUI_TAU2_AGENT_GUIDE", "").strip()
+    airline_guide = os.environ.get("IHUI_TAU2_AGENT_GUIDE_AIRLINE", "").strip()
+    retail_guide = os.environ.get("IHUI_TAU2_AGENT_GUIDE_RETAIL", "").strip()
     telecom_guide = os.environ.get("IHUI_TAU2_AGENT_GUIDE_TELECOM", "").strip()
-    if not guide and not telecom_guide:
+    if not (guide or airline_guide or retail_guide or telecom_guide):
         return
     import tau2.agent.llm_agent as llm_agent
 
@@ -75,7 +95,12 @@ def _apply_agent_guardrails() -> None:
 
     def system_prompt_with_guardrails(self) -> str:
         sections = [part for part in (guide,) if part]
-        if telecom_guide and _is_telecom_agent(getattr(self, "tools", None)):
+        tools = getattr(self, "tools", None)
+        if airline_guide and _is_airline_agent(tools):
+            sections.append(airline_guide)
+        if retail_guide and _is_retail_agent(tools):
+            sections.append(retail_guide)
+        if telecom_guide and _is_telecom_agent(tools):
             sections.append(telecom_guide)
         if not sections:
             return original.fget(self)
@@ -127,6 +152,19 @@ _CONFIRM_RETRY_NUDGE = (
     "conversation), with no text. Do not ask any question. Only skip the tool call "
     "if a mandatory argument is literally absent from the entire conversation."
 )
+_AIRLINE_PAYMENT_NUDGE = (
+    "Pre-send policy check: your pending book_reservation tool call violates the "
+    "airline payment policy. A booking may use at most ONE travel certificate, "
+    "at most ONE credit card, and at most THREE gift cards. Never use two travel "
+    "certificates even if the customer asked for two; the policy limit overrides "
+    "the customer's request. Keep only the single largest travel certificate; "
+    "keep the customer's requested gift cards (at most three); apply those stored "
+    "amounts first and put the exact remaining total on a single stored credit "
+    "card from the customer's profile (if the customer did not choose a specific "
+    "card, use the first stored credit card in the profile). Recompute all "
+    "payment amounts so they sum to the booking total, and return the corrected "
+    "book_reservation tool call only (no prose)."
+)
 _CONFIRMATION_ASK_RE = re.compile(
     r"(?is)(?:please\s+(?:confirm|let\s+me\s+know)|"
     r"confirm(?:ation)?\s+(?:these|the|this|details|all|whether)|"
@@ -173,6 +211,45 @@ def _is_confirmation_ask(message: object) -> bool:
     return bool(_CONFIRMATION_ASK_RE.search(content))
 
 
+_RETAIL_ITEM_ACTION_RE = re.compile(
+    r"(?is)\b(?:exchange|return|modify|replace|item|items)\b"
+)
+_EXPLICIT_USER_YES_RE = re.compile(
+    r"(?is)(?:^|[.!?,]\s*)(?:yes|yeah|yep|correct|confirmed|"
+    r"please\s+proceed|go\s+ahead|proceed|do\s+it)\b"
+)
+
+
+def _last_user_text(state: object) -> str:
+    for item in reversed(list(getattr(state, "messages", []) or [])):
+        if getattr(item, "role", None) != "user":
+            continue
+        text = getattr(item, "content", None)
+        if isinstance(text, str) and text.strip():
+            return text
+    return ""
+
+
+def _should_preserve_retail_confirmation(
+    agent: object, state: object, draft_text: object
+) -> bool:
+    """零售订单项退换/修改必须先让用户看到完整清单并明确说 yes。
+
+    官方 policy 要求所有写库动作先取得用户明确确认；此前确认规划器会把
+    「请确认清单」直接改写成工具调用，导致用户没有机会纠正要换的条目。
+    这里只在用户尚未明确说 yes 时保留原确认问题，让用户回答；用户已说
+    yes 后仍沿用确认规划器的直接执行逻辑，避免多余确认循环。
+    """
+    if not _is_retail_agent(getattr(agent, "tools", None)):
+        return False
+    if not isinstance(draft_text, str) or not _RETAIL_ITEM_ACTION_RE.search(draft_text):
+        return False
+    last_user = _last_user_text(state)
+    if not last_user or _EXPLICIT_USER_YES_RE.search(last_user):
+        return False
+    return True
+
+
 def _looks_wrong_language(message: object, state: object) -> bool:
     content = getattr(message, "content", None)
     if not isinstance(content, str) or len(_CJK_RE.findall(content)) < 2:
@@ -212,6 +289,53 @@ def _tool_call_names(message: object) -> list[str]:
         if name:
             names.append(str(name))
     return names
+
+
+def _tool_call_arguments(call: object) -> dict | None:
+    args = getattr(call, "arguments", None)
+    if args is None and isinstance(call, dict):
+        args = call.get("arguments")
+    if isinstance(args, str):
+        try:
+            args = json.loads(args)
+        except Exception:  # noqa: BLE001
+            return None
+    return args if isinstance(args, dict) else None
+
+
+def _book_payment_violation(message: object) -> str:
+    """检查 book_reservation 是否超出支付方式数量上限（policy 明确禁止）。"""
+    for call in getattr(message, "tool_calls", None) or []:
+        name = getattr(call, "name", None)
+        if name is None and isinstance(call, dict):
+            name = call.get("name")
+        if str(name) != "book_reservation":
+            continue
+        args = _tool_call_arguments(call)
+        if not args:
+            continue
+        methods = args.get("payment_methods")
+        if not isinstance(methods, list):
+            continue
+        counts = {"certificate_": 0, "credit_card_": 0, "gift_card_": 0}
+        for item in methods:
+            if not isinstance(item, dict):
+                continue
+            pid = str(item.get("payment_id") or "")
+            for prefix in counts:
+                if pid.startswith(prefix):
+                    counts[prefix] += 1
+        if (
+            counts["certificate_"] > 1
+            or counts["credit_card_"] > 1
+            or counts["gift_card_"] > 3
+        ):
+            return (
+                f"certificates={counts['certificate_']},"
+                f"credit_cards={counts['credit_card_']},"
+                f"gift_cards={counts['gift_card_']}"
+            )
+    return ""
 
 
 def _is_transfer_call(message: object) -> bool:
@@ -463,8 +587,16 @@ def _apply_transfer_retry() -> None:
             else:
                 _log_retry("language", False)
         if confirm_enabled and _is_confirmation_ask(reply):
-            attempts = getattr(self, "_ihui_confirm_attempts", 0)
-            if attempts < 12:
+            if _should_preserve_retail_confirmation(
+                self, state, getattr(reply, "content", "") or ""
+            ):
+                _log_retry(
+                    "confirm",
+                    False,
+                    {"skipped": "retail_confirmation_wait_user"},
+                )
+            elif getattr(self, "_ihui_confirm_attempts", 0) < 12:
+                attempts = getattr(self, "_ihui_confirm_attempts", 0)
                 self._ihui_confirm_attempts = attempts + 1
                 confirm_err = ""
                 detail: dict = {"tools": [], "attempt": attempts + 1}
@@ -496,6 +628,24 @@ def _apply_transfer_retry() -> None:
                     _log_retry("confirm", True, detail)
                 else:
                     _log_retry("confirm", False, detail)
+        violation = _book_payment_violation(reply)
+        if violation:
+            for _ in range(2):
+                try:
+                    retried = _regenerate(self, state, _AIRLINE_PAYMENT_NUDGE)
+                except Exception:  # noqa: BLE001
+                    retried = None
+                if (
+                    retried is not None
+                    and getattr(retried, "tool_calls", None)
+                    and not _is_transfer_call(retried)
+                    and not _book_payment_violation(retried)
+                ):
+                    reply = retried
+                    _log_retry("policy", True, {"before": violation})
+                    break
+            else:
+                _log_retry("policy", False, {"before": violation})
         if not transfer_enabled or not _is_transfer_call(reply):
             return reply
         try:

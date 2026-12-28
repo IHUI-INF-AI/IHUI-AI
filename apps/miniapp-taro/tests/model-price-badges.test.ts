@@ -203,10 +203,10 @@ describe('L2 徽章是二分支(假陈述的根治)', () => {
 })
 
 describe('L3 徽章族圆角与配色同档', () => {
-  it('真仓读数:每个徽章容器都取 rnRadius.md(RN rankBadge / freeBadge / paidBadge 都是 md)', () => {
+  it('真仓读数:每个徽章容器都取 badgeBox.borderRadius(RN rankBadge / freeBadge / paidBadge 同源 badgeBox)', () => {
     const list = badgeRadius(codeFace(componentSrc))
     expect(list.length).toBeGreaterThanOrEqual(3)
-    const off = list.filter((b) => b.radius !== 'rnRadius.md')
+    const off = list.filter((b) => b.radius !== 'badgeBox.borderRadius')
     expect(off).toEqual([])
     // 反向锁:说明圆角档差的那条旧注释不得留在文件里骗下一个人
     expect(componentSrc).not.toContain('圆角同取 rnRadius.xs(与 RN rankBadge 同档)')

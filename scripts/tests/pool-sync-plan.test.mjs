@@ -129,6 +129,65 @@ test('⑥c 凭证本身变了(新票)仍按更新时间竞争,不被旧的停用
   assert.equal(plan.toPush[0].reason, 'newer-local')
 })
 
+test('⑥d 同一枚票只差刷新到期时间:本地缺失、生产有 → 拉回补全,不因本地 updatedAt 更新而丢', () => {
+  const base = { token: 'tok-W', refreshToken: 'ref-W', tokenExpiresAt: '2027-01-25T16:13:14.000Z' }
+  const local = exported({
+    uid: 'uid-wb',
+    providerCode: 'workbuddy',
+    updatedAt: new Date(NOW).toISOString(),
+    core: { ...base, refreshExpiresAt: '' },
+  })
+  const prod = exported({
+    uid: 'uid-wb',
+    providerCode: 'workbuddy',
+    updatedAt: new Date(NOW - 5 * DAY).toISOString(),
+    core: { ...base, refreshExpiresAt: '2027-01-27T16:13:13.584Z' },
+  })
+  const plan = planPoolSync({ local: [local], prod: [prod], nowMs: NOW })
+  assert.equal(plan.stats.toPull, 1)
+  assert.equal(plan.toPull[0].reason, 'refresh-expiry-from-prod')
+  assert.equal(plan.stats.toPush, 0)
+})
+
+test('⑥e 同一枚票只差刷新到期时间:本地有、生产缺失 → 推本地补全,不因生产 updatedAt 更新而丢', () => {
+  const base = { token: 'tok-W', refreshToken: 'ref-W', tokenExpiresAt: '2027-01-25T16:13:14.000Z' }
+  const local = exported({
+    uid: 'uid-wb',
+    providerCode: 'workbuddy',
+    updatedAt: new Date(NOW - 5 * DAY).toISOString(),
+    core: { ...base, refreshExpiresAt: '2027-01-27T16:13:13.584Z' },
+  })
+  const prod = exported({
+    uid: 'uid-wb',
+    providerCode: 'workbuddy',
+    updatedAt: new Date(NOW).toISOString(),
+    core: { ...base, refreshExpiresAt: '' },
+  })
+  const plan = planPoolSync({ local: [local], prod: [prod], nowMs: NOW })
+  assert.equal(plan.stats.toPush, 1)
+  assert.equal(plan.toPush[0].reason, 'refresh-expiry-from-local')
+  assert.equal(plan.stats.toPull, 0)
+})
+
+test('⑥f 同一枚票、刷新到期两端都有且不同 → 仍按 updatedAt 新者胜', () => {
+  const base = { token: 'tok-W', refreshToken: 'ref-W', tokenExpiresAt: '2027-01-25T16:13:14.000Z' }
+  const local = exported({
+    uid: 'uid-wb',
+    providerCode: 'workbuddy',
+    updatedAt: new Date(NOW - 5 * DAY).toISOString(),
+    core: { ...base, refreshExpiresAt: '2027-01-26T00:00:00.000Z' },
+  })
+  const prod = exported({
+    uid: 'uid-wb',
+    providerCode: 'workbuddy',
+    updatedAt: new Date(NOW).toISOString(),
+    core: { ...base, refreshExpiresAt: '2027-01-27T16:13:13.584Z' },
+  })
+  const plan = planPoolSync({ local: [local], prod: [prod], nowMs: NOW })
+  assert.equal(plan.stats.toPull, 1)
+  assert.equal(plan.toPull[0].reason, 'newer-prod')
+})
+
 test('⑦ 仅生产有但超拉回窗口 → 不复活,记 stale', () => {
   const plan = planPoolSync({
     local: [],

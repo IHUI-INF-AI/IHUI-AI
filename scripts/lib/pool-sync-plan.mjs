@@ -129,7 +129,7 @@ function normalizeExpiryForFingerprint(value) {
   return Number.isFinite(ms) ? new Date(Math.floor(ms / 1000) * 1000).toISOString() : raw
 }
 
-function fingerprintOf(account, includeEnabled) {
+function fingerprintOf(account, includeEnabled, includeRefreshExpiry = true) {
   const raw =
     account && typeof account === 'object' && account.payload ? account.payload : account
   const src = raw && typeof raw === 'object' ? raw : {}
@@ -141,8 +141,8 @@ function fingerprintOf(account, includeEnabled) {
       String(core.token ?? ''),
       String(core.refreshToken ?? ''),
       normalizeExpiryForFingerprint(core.tokenExpiresAt),
-      normalizeExpiryForFingerprint(core.refreshExpiresAt),
     ]
+    if (includeRefreshExpiry) parts.push(normalizeExpiryForFingerprint(core.refreshExpiresAt))
     if (includeEnabled) parts.push(enabledBit)
     return createHash('sha256').update(stableStringify(parts)).digest('hex').slice(0, 16)
   }
@@ -162,6 +162,23 @@ export function credentialFingerprint(account) {
 /** 只比凭证本身(忽略启用态):用于识别「同一份凭证、两端启停不一致」而不误判成新票。 */
 export function credentialOnlyFingerprint(account) {
   return fingerprintOf(account, false)
+}
+
+/**
+ * 只比「票本身」(token / refreshToken / token 到期),忽略启停态与 refreshToken 到期时间:
+ * 用于识别「两端同一枚票,只差启停或刷新令牌到期时间的补全」,避免后补的字段互相覆盖。
+ */
+export function credentialCoreFingerprint(account) {
+  return fingerprintOf(account, false, false)
+}
+
+/** 取 core.refreshExpiresAt 的归一化值(老形状没有 core 时返回空串,保持既有行为)。 */
+function coreRefreshExpiryOf(account) {
+  const raw = account && typeof account === 'object' && account.payload ? account.payload : account
+  const src = raw && typeof raw === 'object' ? raw : {}
+  const meta = src.__sync && typeof src.__sync === 'object' ? src.__sync : {}
+  const core = meta.core && typeof meta.core === 'object' ? meta.core : null
+  return core ? normalizeExpiryForFingerprint(core.refreshExpiresAt) : ''
 }
 
 /**
@@ -312,20 +329,36 @@ export function planPoolSync({
       continue
     }
 
-    // 同一份凭证只差启停态时,停用优先,且不受 updatedAt 新旧影响。
-    // 立因(2026-12-28 实测):生产把已判死的豆包号停用后,本地旧行仍 enabled=true 且
-    // 被本地请求刷新了 updatedAt ⇒ 每轮把生产重新启用、下一轮再拉回,72/71 来回翻烧饼。
-    // 只有「凭证变化」(新票/新 refreshToken)才允许按 updatedAt 竞争复活。
-    if (
-      credentialOnlyFingerprint(l) === credentialOnlyFingerprint(p) &&
-      l.enabled !== p.enabled
-    ) {
-      if (!l.enabled) {
-        toPush.push({ account: l, key, reason: 'disabled-wins-local' })
-      } else {
-        toPull.push({ account: p, key, reason: 'disabled-wins-prod' })
+    // 同一枚票(同 token / refreshToken / token 到期)只差启停态或刷新令牌到期时间时:
+    //   ① 启停不一致 → 停用优先,不受 updatedAt 新旧影响。立因(2026-12-28 实测):生产把已判死
+    //      的豆包号停用后,本地旧行仍 enabled=true 且被本地请求刷新了 updatedAt ⇒ 每轮把生产
+    //      重新启用、下一轮再拉回,72/71 来回翻烧饼。
+    //   ② 启停一致但一端 refreshExpiresAt 缺失 → 用有的那一端补全,绝不让缺失值靠 updatedAt
+    //      覆盖已有值(2026-12-28 实测:本地 API 处理请求只 bump updatedAt 不带该列,若按时间
+    //      判胜会把生产的 refresh_expires_at 冲成 NULL;反向也会让本地永远学不到刷新到期时间)。
+    // 只有「票变化」(新 token / 新 refreshToken / 新 token 到期)才允许按 updatedAt 竞争复活。
+    if (credentialCoreFingerprint(l) === credentialCoreFingerprint(p)) {
+      if (l.enabled !== p.enabled) {
+        if (!l.enabled) {
+          toPush.push({ account: l, key, reason: 'disabled-wins-local' })
+        } else {
+          toPull.push({ account: p, key, reason: 'disabled-wins-prod' })
+        }
+        continue
       }
-      continue
+      const lr = coreRefreshExpiryOf(l)
+      const pr = coreRefreshExpiryOf(p)
+      if (lr !== pr) {
+        if (lr && !pr) {
+          toPush.push({ account: l, key, reason: 'refresh-expiry-from-local' })
+          continue
+        }
+        if (!lr && pr) {
+          toPull.push({ account: p, key, reason: 'refresh-expiry-from-prod' })
+          continue
+        }
+        // 两端都有且不同 → 落到下面按 updatedAt 新者胜(新刷新通常伴随新票或更新时间)
+      }
     }
 
     const tl = parseTime(l.updatedAt)

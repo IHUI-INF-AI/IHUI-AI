@@ -109,13 +109,22 @@ def build_env(args: argparse.Namespace) -> dict[str, str]:
     env["IHUI_TAU2_NL_JUDGE_MODEL"] = f"openai/{args.model}"
     env["IHUI_TAU2_NL_JUDGE_ARGS"] = LLM_ARGS
     if getattr(args, "agent_guardrails", False):
-        from agent_guardrails import AGENT_GUARDRAILS, TELECOM_GUARDRAILS
+        from agent_guardrails import (
+            AGENT_GUARDRAILS,
+            AIRLINE_GUARDRAILS,
+            RETAIL_GUARDRAILS,
+            TELECOM_GUARDRAILS,
+        )
 
         env["IHUI_TAU2_AGENT_GUIDE"] = AGENT_GUARDRAILS
+        env["IHUI_TAU2_AGENT_GUIDE_AIRLINE"] = AIRLINE_GUARDRAILS
+        env["IHUI_TAU2_AGENT_GUIDE_RETAIL"] = RETAIL_GUARDRAILS
         env["IHUI_TAU2_AGENT_GUIDE_TELECOM"] = TELECOM_GUARDRAILS
     else:
         for key in (
             "IHUI_TAU2_AGENT_GUIDE",
+            "IHUI_TAU2_AGENT_GUIDE_AIRLINE",
+            "IHUI_TAU2_AGENT_GUIDE_RETAIL",
             "IHUI_TAU2_AGENT_GUIDE_TELECOM",
         ):
             env.pop(key, None)

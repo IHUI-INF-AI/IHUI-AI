@@ -205,7 +205,7 @@ export function CookieHealthIndicator({
         <div
           className={cn(
             // 富信息悬停详情卡(多行键值,需固定宽度),表面与动效直接复用全站 Tooltip 单源。
-            'font-[weight:inherit] pointer-events-none absolute bottom-full left-0 z-50 mb-1 w-48',
+            'font-[weight:inherit] pointer-events-none absolute bottom-full left-0 z-popover mb-1 w-48',
             TOOLTIP_MOTION_CLASS,
             TOOLTIP_SURFACE_CLASS,
             'slide-in-from-bottom-1',

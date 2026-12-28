@@ -28,7 +28,7 @@ export function TemplateDialog({ open, onClose, onApplyTemplate }: TemplateDialo
       style={{
         position: 'fixed',
         inset: 0,
-        zIndex: 50,
+        zIndex: 2000,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',

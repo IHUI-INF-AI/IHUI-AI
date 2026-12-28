@@ -261,6 +261,15 @@ async function runSync(dryRun: boolean): Promise<WorkbuddySyncSummary> {
   const poolNewer =
     differs && !clientNewer && hasPoolExp && Boolean(poolToken) && (!hasClientExp || poolExpMs > clientExpMs)
   const templateChanged = JSON.stringify(base) !== JSON.stringify(secrets)
+  // 同一枚票只缺刷新令牌到期时间时也要补:客户端刷新过/回灌过,但池内该列可能因旧导入或
+  // 对端缺字段被写成 NULL;不补的话 7 天提前续期窗口看不到真实 RT 到期时刻,跨端还会反复缺字段。
+  const clientRefMsRaw = tpl.refreshExpiresAt ? Date.parse(tpl.refreshExpiresAt) : NaN
+  const poolRefMsRaw = row.refreshExpiresAt ? row.refreshExpiresAt.getTime() : NaN
+  const clientRefExp = Number.isFinite(clientRefMsRaw) && clientRefMsRaw > 0 ? new Date(clientRefMsRaw) : null
+  const needsRefreshExpBackfill =
+    !differs &&
+    clientRefExp !== null &&
+    (!Number.isFinite(poolRefMsRaw) || Math.floor(clientRefMsRaw / 1000) > Math.floor(poolRefMsRaw / 1000))
 
   if (clientNewer) {
     summary.tokenAction = 'adopted-client'
@@ -316,18 +325,19 @@ async function runSync(dryRun: boolean): Promise<WorkbuddySyncSummary> {
     if (!pushed.ok && pushed.message) summary.error = `写回客户端失败:${pushed.message}`
   }
 
-  if (!templateChanged && !poolNewer) {
+  if (!templateChanged && !poolNewer && !needsRefreshExpBackfill) {
     return summary
   }
   if (dryRun) {
     summary.error = 'dry-run 未写'
     return summary
   }
-  if (templateChanged) {
+  if (templateChanged || needsRefreshExpBackfill) {
     await db
       .update(aiRelayAccountPool)
       .set({
-        secretsEnc: encryptField(JSON.stringify(secrets)),
+        ...(templateChanged ? { secretsEnc: encryptField(JSON.stringify(secrets)) } : {}),
+        ...(needsRefreshExpBackfill && clientRefExp ? { refreshExpiresAt: clientRefExp } : {}),
         updatedAt: new Date(),
       })
       .where(eq(aiRelayAccountPool.id, row.id))
