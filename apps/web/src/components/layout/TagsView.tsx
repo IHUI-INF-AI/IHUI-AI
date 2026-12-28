@@ -667,24 +667,95 @@ export function TagsView() {
 
   // Feature 3: 右键上下文菜单(自己渲染一个轻量菜单,不引新依赖;若位置溢出则贴 viewport 边缘)
   const [ctxMenu, setCtxMenu] = React.useState<CtxMenuState | null>(null)
+  const ctxMenuRef = React.useRef<HTMLDivElement>(null)
+  const ctxReturnFocusRef = React.useRef<HTMLElement | null>(null)
   React.useEffect(() => {
     if (!ctxMenu) return
+    const menu = ctxMenuRef.current
+    const items = () => Array.from(menu?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])
+    items()[0]?.focus()
     const close = () => setCtxMenu(null)
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        setCtxMenu(null)
+        ctxReturnFocusRef.current?.focus()
+        return
+      }
+      if (!menu || !menu.contains(document.activeElement)) return
+      const list = items()
+      if (list.length === 0) return
+      const index = list.indexOf(document.activeElement as HTMLElement)
+      let nextIndex = index
+      if (e.key === 'ArrowDown') nextIndex = (index + 1) % list.length
+      else if (e.key === 'ArrowUp') nextIndex = (index - 1 + list.length) % list.length
+      else if (e.key === 'Home') nextIndex = 0
+      else if (e.key === 'End') nextIndex = list.length - 1
+      else return
+      e.preventDefault()
+      list[nextIndex]?.focus()
+    }
     // 用 capture 阶段确保任何 click 都能关掉菜单
     document.addEventListener('click', close, true)
     document.addEventListener('contextmenu', close, true)
     document.addEventListener('scroll', close, true)
+    document.addEventListener('keydown', onKeyDown, true)
     return () => {
       document.removeEventListener('click', close, true)
       document.removeEventListener('contextmenu', close, true)
       document.removeEventListener('scroll', close, true)
+      document.removeEventListener('keydown', onKeyDown, true)
     }
   }, [ctxMenu])
   const handleContextMenu = (e: React.MouseEvent, path: string) => {
     e.preventDefault()
     e.stopPropagation()
+    ctxReturnFocusRef.current = e.currentTarget as HTMLElement
     setCtxMenu({ x: e.clientX, y: e.clientY, path })
   }
+
+  const confirmDialogRef = React.useRef<HTMLDivElement>(null)
+  const confirmReturnFocusRef = React.useRef<HTMLElement | null>(null)
+  React.useEffect(() => {
+    if (!confirmClose) return
+    confirmReturnFocusRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const dialog = confirmDialogRef.current
+    dialog?.querySelector<HTMLElement>('[data-testid="tagsview-close-confirm-cancel"]')?.focus()
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        setConfirmClose(null)
+        return
+      }
+      if (e.key !== 'Tab' || !dialog) return
+      const focusables = Array.from(
+        dialog.querySelectorAll<HTMLElement>(
+          'button:not([disabled]),[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])',
+        ),
+      )
+      if (focusables.length === 0) {
+        e.preventDefault()
+        return
+      }
+      const first = focusables[0]!
+      const last = focusables[focusables.length - 1]!
+      const active = document.activeElement as HTMLElement | null
+      if (e.shiftKey && (active === first || !dialog.contains(active))) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && (active === last || !dialog.contains(active))) {
+        e.preventDefault()
+        first.focus()
+      }
+    }
+    document.addEventListener('keydown', onKeyDown, true)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown, true)
+      const target = confirmReturnFocusRef.current
+      if (target?.isConnected) target.focus()
+    }
+  }, [confirmClose])
 
   // Feature 4: HTML5 拖拽排序(active 标签不可拖,避免误移走当前页)
   const [dragIndex, setDragIndex] = React.useState<number | null>(null)
@@ -974,6 +1045,7 @@ export function TagsView() {
       {/* Feature 3: 右键菜单本体(独立 fixed 定位,避免父容器 transform 影响) */}
       {ctxMenu && (
         <div
+          ref={ctxMenuRef}
           role="menu"
           data-testid="tagsview-context-menu"
           className="fixed z-popover min-w-[10rem] overflow-hidden rounded-md border border-line-container-strong bg-popover p-1 text-popover-foreground shadow-elevation-md"
@@ -1033,6 +1105,7 @@ export function TagsView() {
           onClick={() => setConfirmClose(null)}
         >
           <div
+            ref={confirmDialogRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="tagsview-close-confirm-title"

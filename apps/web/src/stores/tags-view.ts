@@ -22,6 +22,11 @@ export interface TagItem {
   query?: Record<string, string>
 }
 
+/** 最近关闭项附带关闭前的固定状态，重开时才能回到 pinned 区而不是变成普通标签 */
+export interface RecentClosedTag extends TagItem {
+  pinned?: boolean
+}
+
 interface TagsViewState {
   tags: TagItem[]
   activePath: string | null
@@ -43,7 +48,7 @@ interface TagsViewState {
    * 最近关闭的标签（Chrome 风格，用于「重新打开最近关闭的页面」）。
    * 最多保留 10 条，按关闭先后排序；同一路径重复关闭只保留最新一条。
    */
-  recentClosed: TagItem[]
+  recentClosed: RecentClosedTag[]
   addTag: (tag: TagItem) => void
   removeTag: (path: string) => void
   closeAll: () => void
@@ -112,7 +117,11 @@ export const useTagsViewStore = create<TagsViewState>((set, get) => ({
         next.delete(path)
         pinnedPaths = next
       }
-      const recentClosed = [...s.recentClosed.filter((t) => t.path !== path), closing].slice(-10)
+      const wasPinned = s.pinnedPaths.has(path)
+      const closedEntry: RecentClosedTag = wasPinned ? { ...closing, pinned: true } : closing
+      const recentClosed = [...s.recentClosed.filter((t) => t.path !== path), closedEntry].slice(
+        -10,
+      )
       return { tags, activePath, dirtyPaths, pinnedPaths, recentClosed }
     }),
   closeAll: () =>
@@ -144,13 +153,29 @@ export const useTagsViewStore = create<TagsViewState>((set, get) => ({
     const s = get()
     const last = s.recentClosed[s.recentClosed.length - 1]
     if (!last) return null
-    const tags = s.tags.some((t) => t.path === last.path) ? s.tags : [...s.tags, last]
+    const { pinned, ...tag } = last
+    const exists = s.tags.some((t) => t.path === last.path)
+    let tags = s.tags
+    let pinnedPaths = s.pinnedPaths
+    if (!exists) {
+      if (pinned) {
+        const pinnedTags = s.tags.filter((t) => s.pinnedPaths.has(t.path))
+        const nonPinnedTags = s.tags.filter((t) => !s.pinnedPaths.has(t.path))
+        tags = [...pinnedTags, tag, ...nonPinnedTags]
+        const nextPinned = new Set(s.pinnedPaths)
+        nextPinned.add(tag.path)
+        pinnedPaths = nextPinned
+      } else {
+        tags = [...s.tags, tag]
+      }
+    }
     set({
       tags,
-      activePath: last.path,
+      activePath: tag.path,
+      pinnedPaths,
       recentClosed: s.recentClosed.slice(0, -1),
     })
-    return last
+    return tag
   },
   reorderTags: (fromIndex, toIndex) =>
     set((s) => {
