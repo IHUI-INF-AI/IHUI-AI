@@ -24,7 +24,8 @@ import {
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { resolveContentCoverUrl } from '../lib/api-asset-url'
 
-import { convertFileToMarkdown, fetchApi } from '@ihui/api-client'
+import { convertFileToMarkdown, fetchApi, fetchChatModels } from '@ihui/api-client'
+import { normalizeMasterTierModelMap } from '@ihui/shared'
 import { countTodaySchedules, MASTER_STARTER_PROMPTS, type TodayScheduleLite } from '@ihui/shared'
 import { readMasterAttachmentContext } from '@ihui/shared/master/attachments'
 import {
@@ -59,7 +60,8 @@ import { copyText } from '../lib/clipboard-copy'
 import { useMasterAttachments } from '../hooks/use-master-attachments'
 import { MasterInputSlot } from '../components/chat/MasterInputSlot'
 import { masterAttachmentText as mat } from '../components/chat/master-attachment-text'
-import { MasterTierPicker } from '../components/chat/MasterTierPicker'
+import { MasterTierPicker, type MasterTierModelChoice } from '../components/chat/MasterTierPicker'
+import { buildRnModelPickerItems } from '../lib/model-catalog-picker'
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Master'>
 
@@ -103,6 +105,23 @@ export function MasterScreen() {
   // 2026-12-22 与 Web 总管同一份请求体：进入总管前的来源页作为 page_context 上送，
   // Web 侧是常驻侧栏采集当前页，RN 侧是全屏页从某页跳进来 —— 都是"总管现在看的是哪一页"。
   const persona = useMasterPersona(request)
+  const [tierModelChoices, setTierModelChoices] = useState<MasterTierModelChoice[]>([])
+  const loadTierModelChoices = useCallback(() => {
+    void fetchChatModels()
+      .then((res) => {
+        const seen = new Set<string>()
+        const choices: MasterTierModelChoice[] = []
+        for (const item of buildRnModelPickerItems(res?.models ?? [], 'ops')) {
+          if (item.locked || item.healthReason) continue
+          if (item.category && item.category !== 'chat' && item.category !== 'vision') continue
+          if (!item.id || seen.has(item.id)) continue
+          seen.add(item.id)
+          choices.push({ value: item.id, label: item.name || item.id })
+        }
+        setTierModelChoices(choices)
+      })
+      .catch(() => {})
+  }, [])
   const masterName = persona.displayName?.trim() || t('masterOrg.masterName')
   const chatPageContext = useMemo(
     () =>
@@ -355,7 +374,27 @@ export function MasterScreen() {
               value={persona.value.modelTier}
               saving={persona.saving}
               disabled={state.sending}
-              onSelect={(next) => persona.save({ ...persona.value, modelTier: next })}
+              onSelect={(next) =>
+                persona.save({
+                  ...persona.value,
+                  modelTier: next,
+                  modelTierModels: normalizeMasterTierModelMap(persona.value.modelTierModels),
+                })
+              }
+              tierModels={persona.value.modelTierModels}
+              modelChoices={tierModelChoices}
+              onRequestModels={() => {
+                if (tierModelChoices.length === 0) loadTierModelChoices()
+              }}
+              onSelectTierModel={(tier, model) =>
+                persona.save({
+                  ...persona.value,
+                  modelTierModels: {
+                    ...normalizeMasterTierModelMap(persona.value.modelTierModels),
+                    [tier]: model,
+                  },
+                })
+              }
             />
           }
         />

@@ -92,7 +92,7 @@ export function RemoteAssistCodeCard({ show, tr }: RemoteAssistCodeCardProps) {
       </div>
       <div className="flex flex-wrap items-start gap-4">
         <div
-          className="inline-flex shrink-0 rounded-lg border border-line-container bg-white p-2"
+          className="inline-flex shrink-0 rounded-lg bg-white p-2"
           aria-label={tr('assistCodeTitle')}
           role="img"
         >

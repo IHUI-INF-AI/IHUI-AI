@@ -30,7 +30,8 @@ from __future__ import annotations
 import os
 import time
 from contextvars import ContextVar, Token
-from typing import Final
+from dataclasses import dataclass
+from typing import Final, Mapping
 
 from ..core.default_model import default_chat_model, default_chat_model_for, is_retired_model
 
@@ -231,11 +232,26 @@ def _fast_model() -> str | None:
         return None
 
 
+def _chosen_tier_model(
+    tier: str | None, tier_models: Mapping[str, str | None] | None
+) -> str | None:
+    """用户为当前档位单独指定的模型；空/退役模型都视为未指定，继续走原默认链。"""
+    if not tier_models:
+        return None
+    code = normalize_tier(tier)
+    raw = tier_models.get(code)
+    candidate = (raw or "").strip()
+    if candidate and not is_retired_model(candidate):
+        return candidate
+    return None
+
+
 def resolve_master_model(
     tier: str | None,
     *,
     explicit: str | None = None,
     env_model: str | None = None,
+    tier_models: Mapping[str, str | None] | None = None,
 ) -> str:
     """解出本次总管对话该用的模型 id（带 provider 前缀）。
 
@@ -243,9 +259,14 @@ def resolve_master_model(
         tier: 用户档位（auto / fast / strong），未知值按 auto。
         explicit: 本次请求体里的 model，非空即用。
         env_model: 部署档 `MASTER_CHAT_MODEL`，只在 auto 档生效。
+        tier_models: 用户为各档位单独指定的模型（auto/fast/strong → 模型 id）。
     """
     if explicit and explicit.strip():
         return explicit.strip()
+
+    chosen = _chosen_tier_model(tier, tier_models)
+    if chosen:
+        return chosen
 
     tier_code = normalize_tier(tier)
     if tier_code == MODEL_TIER_STRONG:
@@ -275,16 +296,33 @@ def resolve_master_model(
 # 跟着这一次对话的 async 上下文走，并发对话互不串味。
 
 _current_tier: ContextVar[str | None] = ContextVar("master_model_tier", default=None)
+_current_tier_models: ContextVar[Mapping[str, str | None]] = ContextVar(
+    "master_model_tier_models", default={}
+)
 
 
-def set_current_tier(tier: str | None) -> Token[str | None]:
-    """进入一次总管对话时打上档位；返回 token，出口必须 reset。"""
-    return _current_tier.set(normalize_tier(tier))
+@dataclass(frozen=True)
+class TierContextToken:
+    """set_current_tier 的一次性复位凭证（档位与各档位自定义模型一起复位）。"""
+
+    tier: Token[str | None]
+    models: Token[Mapping[str, str | None]]
 
 
-def reset_current_tier(token: Token[str | None]) -> None:
+def set_current_tier(
+    tier: str | None, tier_models: Mapping[str, str | None] | None = None
+) -> TierContextToken:
+    """进入一次总管对话时打上档位与各档位模型；返回 token，出口必须 reset。"""
+    return TierContextToken(
+        tier=_current_tier.set(normalize_tier(tier)),
+        models=_current_tier_models.set(dict(tier_models or {})),
+    )
+
+
+def reset_current_tier(token: TierContextToken) -> None:
     """恢复进入前的档位；子智能体运行结束后调用，防止串到下一条请求。"""
-    _current_tier.reset(token)
+    _current_tier_models.reset(token.models)
+    _current_tier.reset(token.tier)
 
 
 def current_tier() -> str:
@@ -292,12 +330,20 @@ def current_tier() -> str:
     return normalize_tier(_current_tier.get())
 
 
+def current_tier_models() -> Mapping[str, str | None]:
+    """当前 async 上下文里各档位自定义模型（供子智能体继承）。"""
+    return _current_tier_models.get()
+
+
 def agent_model_for_tier(tier: str | None, key: str | None) -> str:
     """子智能体按总管档位选模型。
 
-    口径：fast / strong 用对应的腿；auto（或任何不认识的值）回原会话稳定池，
-    与这一层出现前逐字节一致 —— 档位只在用户显式选择时改变子智能体的行为。
+    口径：用户给当前档位单独指定了模型（且未退役）就用它；否则 fast / strong 用
+    对应默认腿；auto（或任何不认识的值）回原会话稳定池，与这一层出现前逐字节一致。
     """
+    chosen = _chosen_tier_model(tier, _current_tier_models.get())
+    if chosen:
+        return chosen
     tier_code = normalize_tier(tier)
     if tier_code == MODEL_TIER_FAST:
         candidate = _fast_model()

@@ -13,6 +13,7 @@ export interface MasterProfileView {
   preferredName?: string | null
   preferredNameMax?: number
   modelTier?: MasterPersonaValue['modelTier']
+  modelTierModels?: MasterPersonaValue['modelTierModels']
 }
 
 interface ApiBody<T> {

@@ -23,7 +23,7 @@ import { fileURLToPath } from 'node:url'
 import type { AbstractIntlMessages } from 'next-intl'
 import { describe, expect, it } from 'vitest'
 import { sliceRouteMessages } from '../../i18n/route-messages'
-import { hasPathLabelTemplate, resolvePathLabelSpec } from '../path-labels'
+import { canonicalTagPath, hasPathLabelTemplate, resolvePathLabelSpec } from '../path-labels'
 
 // 与 GlobalShell AI_ENTRY_EXEMPT_PATHS 同口径:纯 iframe/画中画/悬浮窗,不渲染顶栏标签。
 const SHELL_EXEMPT_ROUTES = new Set(['/login', '/browser-pip', '/company-float', '/master-float'])
@@ -229,14 +229,10 @@ describe('顶栏标签栏全路由覆盖', () => {
 
   it('非镜像/别名页面在五种语言下都不得共用同一个标签（防止非中文界面同名串页，2026-12-28 全量审计永久守门）', () => {
     const LOCALE_PREFIX = /^\/(?:en|ja|ko|zh-TW|zh-CN)(?=\/|$)/
-    // 允许同名的只有「同一页面的多语言镜像」与显式入口别名；其余一律视为串页。
-    const ALIAS_TO_CANONICAL: Record<string, string> = {
-      '/chat': '/',
-      '/m/master': '/master',
-    }
+    // 允许同名的只有「同一页面的多语言镜像」与显式入口别名；别名单一真相源 = canonicalTagPath。
     const canonicalOf = (template: string) => {
       const stripped = template.replace(LOCALE_PREFIX, '') || '/'
-      return ALIAS_TO_CANONICAL[stripped] ?? stripped
+      return canonicalTagPath(stripped)
     }
     const collisions: string[] = []
     for (const locale of LOCALES) {

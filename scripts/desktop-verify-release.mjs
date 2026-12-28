@@ -111,7 +111,7 @@ function formatBytes(bytes) {
 
 const CLASSES = {
   win: /\.(exe|msi)$/i,
-  mac: /\.(dmg|app\.tar\.gz)$/i,
+  mac: /\.(dmg|pkg|app\.tar\.gz)$/i,
   linux: /\.(AppImage|deb|rpm)$/i,
   sig: /\.sig$/i,
 }

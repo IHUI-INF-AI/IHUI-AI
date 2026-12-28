@@ -221,5 +221,56 @@ describe('master profile routes', () => {
     })
     expect(cleared.json()).toMatchObject({ data: { modelTier: null } })
   })
+
+  it('各档位可单独指定模型：按档落库、GET 原样读回，传 null 只清该档', async () => {
+    const put = await server.inject({
+      method: 'PUT',
+      url: '/api/master/profile',
+      payload: {
+        modelTierModels: {
+          auto: 'vendor/auto-model',
+          fast: 'vendor/fast-model',
+          strong: 'vendor/strong-model',
+        },
+      },
+    })
+    expect(put.statusCode).toBe(200)
+    expect(state.upsertCalls).toEqual([
+      ['u-master', 'master_profile', 'model_tier_auto', 'vendor/auto-model'],
+      ['u-master', 'master_profile', 'model_tier_fast', 'vendor/fast-model'],
+      ['u-master', 'master_profile', 'model_tier_strong', 'vendor/strong-model'],
+    ])
+    expect(put.json()).toMatchObject({
+      data: {
+        modelTierModels: {
+          auto: 'vendor/auto-model',
+          fast: 'vendor/fast-model',
+          strong: 'vendor/strong-model',
+        },
+      },
+    })
+
+    const cleared = await server.inject({
+      method: 'PUT',
+      url: '/api/master/profile',
+      payload: { modelTierModels: { fast: null } },
+    })
+    expect(cleared.json()).toMatchObject({
+      data: {
+        modelTierModels: {
+          auto: 'vendor/auto-model',
+          fast: null,
+          strong: 'vendor/strong-model',
+        },
+      },
+    })
+
+    const bad = await server.inject({
+      method: 'PUT',
+      url: '/api/master/profile',
+      payload: { modelTierModels: { strong: 'vendor/bad\nmodel' } },
+    })
+    expect(bad.statusCode).toBe(400)
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

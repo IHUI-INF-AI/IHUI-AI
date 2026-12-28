@@ -121,6 +121,15 @@ class Settings(BaseSettings):
     anthropic_compat_default_model: str = ""
     # 默认链同族兜底:首选不可用时(auto-route 降级/候选池为空)退到该实测腿。
     litellm_fallback_model: str = "workbuddy/deepseek-v4.1-flash"
+    # 语音直连链路(2026-12-28):实时语音首响不能等全局默认模型超时后再逐级兜底。
+    # voice_direct_model 为空时沿用旧的默认模型调用(兼容旧部署);配置后主模型即它,
+    # 后面的候选按顺序快速切换,每个候选只等 first 秒首字,总等待不超过 deadline 秒。
+    voice_direct_model: str = ""
+    voice_direct_fallback_models: str = ""
+    voice_direct_first_timeout_seconds: float = 5.5
+    voice_direct_idle_timeout_seconds: float = 10.0
+    voice_direct_deadline_seconds: float = 12.0
+    voice_engine_fallback_timeout_seconds: float = 8.0
     # 总管默认档专用腿（2026-12-21 补齐声明）：此前 .env 虽写了 MASTER_CHAT_MODEL，
     # 但 Settings 未声明该字段会被忽略，master_chat 又只读 os.getenv ⇒ 部署档改不动。
     # 环境变量 MASTER_CHAT_MODEL；为空时由 master_model_tier 回落默认模型。

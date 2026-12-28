@@ -95,7 +95,26 @@ async def test_free_and_local_providers_bypass_paid_gate(monkeypatch):
     assert await policy_mod.is_paid_model_allowed("ollama", "ollama/qwen3") is True
     assert await policy_mod.is_paid_model_allowed("anything", "llm7/model") is True
     assert await policy_mod.is_paid_model_allowed("ihui_relay", "ihui_relay/DeepSeek-V4.1-Flash") is True
-    assert await policy_mod.is_paid_model_allowed("workbuddy", "workbuddy/deepseek-v4-flash") is True
+    # 账号池全部平台都是零平台采购成本：doubao 曾被漏掉，导致语音直连豆包被误判付费拦截。
+    for relay_provider in (
+        "trae",
+        "workbuddy",
+        "codearts",
+        "qoder",
+        "codex",
+        "opencode",
+        "minimax",
+        "zcode",
+        "loomy",
+        "doubao",
+        "lingma",
+        "grokbot",
+        "raccoon",
+        "cursor",
+    ):
+        assert await policy_mod.is_paid_model_allowed(
+            relay_provider, f"{relay_provider}/test-model"
+        ) is True
     # 平台采购成本为 0 的智谱免费模型放行；智谱同厂商付费模型仍必须被拦截。
     assert await policy_mod.is_paid_model_allowed("zhipu", "glm-4.5-flash") is True
     assert await policy_mod.is_paid_model_allowed("zhipu", "glm-4-flash-250414") is True

@@ -12,6 +12,7 @@
  * 保存走"服务端回传就是最新值"：不拿本地 draft 当真，避免并发改了两端后显示错。
  */
 import { useCallback, useEffect, useState } from 'react'
+import { normalizeMasterTierModelMap } from '@ihui/shared'
 import type { MasterRequest } from './master-chat-types'
 import type { MasterPersonaValue } from './master-screen-types'
 import { useMasterT } from './master-i18n'
@@ -21,6 +22,7 @@ export const EMPTY_PERSONA: MasterPersonaValue = {
   proactivity: null,
   preferredName: null,
   modelTier: null,
+  modelTierModels: normalizeMasterTierModelMap(null),
 }
 
 export type ProfileResponse = {
@@ -29,6 +31,7 @@ export type ProfileResponse = {
   proactivity?: 'proactive' | 'passive' | null
   preferredName?: string | null
   modelTier?: 'auto' | 'fast' | 'strong' | null
+  modelTierModels?: unknown
 }
 
 /** 只认服务端枚举里的值：多一个脏值就归 null（回默认），不让它渗进提示词。 */
@@ -42,6 +45,7 @@ export function pickPersona(raw: ProfileResponse | undefined): MasterPersonaValu
       raw?.modelTier === 'auto' || raw?.modelTier === 'fast' || raw?.modelTier === 'strong'
         ? raw.modelTier
         : null,
+    modelTierModels: normalizeMasterTierModelMap(raw?.modelTierModels),
   }
 }
 
@@ -87,6 +91,7 @@ export function useMasterPersona(request?: MasterRequest) {
             proactivity: next.proactivity,
             preferredName: next.preferredName,
             modelTier: next.modelTier,
+            modelTierModels: normalizeMasterTierModelMap(next.modelTierModels),
           }),
         })
         if (!res.success) {

@@ -25,7 +25,6 @@ import {
   Pencil,
   Plus,
   RefreshCw,
-  Share2,
   Trash2,
   X,
 } from 'lucide-react-native'
@@ -60,7 +59,7 @@ import { PageHeaderTitle } from '../../components/PageHeader'
 import { EmptyState } from '../../components/ScreenStates'
 import { ListPager } from '../../components/ListPager'
 import { PageShell } from '../../components/PageShell'
-import { Button, Input, badgeBox, cardSurface, badgeTextStyle } from '@ihui/ui-native'
+import { Button, Input, ShareGlyph, badgeBox, cardSurface, badgeTextStyle } from '@ihui/ui-native'
 import { SearchInput } from '../../components/SearchInput'
 
 export type ArtifactItemKind = 'html_report' | 'slides' | 'sheet' | 'doc' | 'video_ref' | 'web'
@@ -233,7 +232,7 @@ function createArtifactsStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
     },
     searchRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
-    searchInput: { flex: 1, minWidth: rnSpacing.none},
+    searchInput: { flex: 1, minWidth: rnSpacing.none },
     chipScroll: { flexGrow: 0 },
     chipRow: {
       flexDirection: 'row',
@@ -509,7 +508,7 @@ export function ArtifactsScreen({
         return <Upload size={ICON_SIZES.sm} color={color} />
       case 'share':
       default:
-        return <Share2 size={ICON_SIZES.sm} color={color} />
+        return <ShareGlyph size={ICON_SIZES.sm} color={color} />
     }
   }
 

@@ -112,6 +112,22 @@ def test_preferred_name_limits() -> None:
     assert _clean_preferred_name('李"总') is None
 
 
+def test_parse_reads_per_tier_model_overrides_and_drops_bad_values() -> None:
+    persona = _parse(
+        [
+            {"key": "model_tier", "value": "strong"},
+            {"key": "model_tier_auto", "value": " vendor/auto "},
+            {"key": "model_tier_fast", "value": "vendor/fast\n注入"},
+            {"key": "model_tier_strong", "value": "vendor/strong"},
+        ]
+    )
+    assert persona.tier_models() == {
+        "auto": "vendor/auto",
+        "fast": None,
+        "strong": "vendor/strong",
+    }
+
+
 def test_clear_persona_cache_scoped_to_target_user() -> None:
     """一个人改偏好不该把别人的缓存一起清掉；大小写/空白归一到同一主体。"""
     from app.services import master_persona_prefs as prefs

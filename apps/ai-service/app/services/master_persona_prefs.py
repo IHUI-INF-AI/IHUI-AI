@@ -32,7 +32,19 @@ PROACTIVITY_KEY: Final = "proactivity"
 PREFERRED_NAME_KEY: Final = "preferred_name"
 # 2026-12-14:档位只决定「用哪个模型」,不进提示词 —— 它改的是调用参数,不是说话方式。
 MODEL_TIER_KEY: Final = "model_tier"
-PREF_KEYS: Final = (STYLE_KEY, PROACTIVITY_KEY, PREFERRED_NAME_KEY, MODEL_TIER_KEY)
+# 2026-12-28:每个档位可单独指定模型；空/缺省时沿用原部署默认链。
+MODEL_TIER_AUTO_KEY: Final = "model_tier_auto"
+MODEL_TIER_FAST_KEY: Final = "model_tier_fast"
+MODEL_TIER_STRONG_KEY: Final = "model_tier_strong"
+PREF_KEYS: Final = (
+    STYLE_KEY,
+    PROACTIVITY_KEY,
+    PREFERRED_NAME_KEY,
+    MODEL_TIER_KEY,
+    MODEL_TIER_AUTO_KEY,
+    MODEL_TIER_FAST_KEY,
+    MODEL_TIER_STRONG_KEY,
+)
 
 STYLE_VALUES: Final = ("brief", "detailed")
 PROACTIVITY_VALUES: Final = ("proactive", "passive")
@@ -54,6 +66,17 @@ class MasterPersona:
     preferred_name: str | None = None
     # 模型档位；不参与提示词渲染，只被 master_chat 拿去选模型（见 master_model_tier）。
     model_tier: str | None = None
+    # 每个档位单独指定的模型 id；None = 跟随部署默认。
+    model_auto: str | None = None
+    model_fast: str | None = None
+    model_strong: str | None = None
+
+    def tier_models(self) -> dict[str, str | None]:
+        return {
+            "auto": self.model_auto,
+            "fast": self.model_fast,
+            "strong": self.model_strong,
+        }
 
 
 EMPTY_PERSONA: Final = MasterPersona()
@@ -80,6 +103,16 @@ def _clean_preferred_name(value: str | None) -> str | None:
     if any(ch in name for ch in "\n\r\t\"'`"):
         return None
     return name
+
+
+def _clean_tier_model(value: str | None) -> str | None:
+    """档位模型只存单个模型 id；空、过长或带控制字符一律当没设。"""
+    text = (value or "").strip()
+    if not text or len(text) > 200:
+        return None
+    if any(ch in text for ch in "\r\n\t") or any(ord(ch) < 32 for ch in text):
+        return None
+    return text
 
 
 async def _fetch_rows(user_id: str) -> list[Any]:
@@ -122,6 +155,9 @@ def _parse(rows: list[Any]) -> MasterPersona:
             if values.get(MODEL_TIER_KEY) in MODEL_TIER_VALUES
             else None
         ),
+        model_auto=_clean_tier_model(values.get(MODEL_TIER_AUTO_KEY)),
+        model_fast=_clean_tier_model(values.get(MODEL_TIER_FAST_KEY)),
+        model_strong=_clean_tier_model(values.get(MODEL_TIER_STRONG_KEY)),
     )
 
 

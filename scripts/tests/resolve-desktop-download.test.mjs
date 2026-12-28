@@ -383,6 +383,43 @@ test('S4 本测试不得复制一份判据实现(§22c 红线:镜像常量漂移
   )
 })
 
+test('M1 mapAsset 识别 macOS PKG(universal)并按同版本收录,旧 DMG 仍可识别', () => {
+  const pkg = rdd.mapAsset(
+    {
+      name: 'ihui-1.40.9-macos-universal.pkg',
+      size: 105048044,
+      browser_download_url: 'https://github.com/x/y/releases/download/desktop-v1.40.9/ihui-1.40.9-macos-universal.pkg',
+    },
+    '1.40.9',
+  )
+  assert.deepEqual(pkg, {
+    href: 'https://github.com/x/y/releases/download/desktop-v1.40.9/ihui-1.40.9-macos-universal.pkg',
+    sizeBytes: 105048044,
+    format: 'macOS PKG',
+    arch: 'universal',
+  })
+  const dmg = rdd.mapAsset(
+    {
+      name: 'ihui-1.40.9-macos-universal.dmg',
+      size: 104895012,
+      browser_download_url: 'https://github.com/x/y/releases/download/desktop-v1.40.9/ihui-1.40.9-macos-universal.dmg',
+    },
+    '1.40.9',
+  )
+  assert.equal(dmg?.format, 'macOS DMG')
+  assert.equal(
+    rdd.mapAsset(
+      {
+        name: 'ihui-1.40.9-macos-universal.pkg.sig',
+        size: 1,
+        browser_download_url: 'https://github.com/x/y/releases/download/desktop-v1.40.9/ihui-1.40.9-macos-universal.pkg.sig',
+      },
+      '1.40.9',
+    ),
+    null,
+  )
+})
+
 test('S5 人工放行与快照注入两个 env 名必须与源同值(名字漂了测试就只是在绿自己)', () => {
   assert.equal(rdd.ALLOW_NARROWER_ENV, 'ALLOW_NARROWER_FEED')
   assert.equal(rdd.IHUI_FEED_SNAPSHOT_ENV, 'IHUI_FEED_SNAPSHOT')

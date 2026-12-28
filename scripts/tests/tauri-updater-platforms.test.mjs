@@ -66,29 +66,25 @@ test('① 入库快照的 windows-x86_64 键必须与"快照自己的版本号"�
   assert.ok(feed.updaterPlatforms, '快照必须已含 updaterPlatforms(CI/本地刷新后)')
   const win = feed.updaterPlatforms['windows-x86_64']
   assert.ok(win, '快照必须含 windows-x86_64 键(它是 feed 的第一优先平台)')
-  // 判据从"与 0.1.44 那枚字面量逐字节相等"改成"随快照版本号自洽"。
-  // 原因:前者是一枚**状态锁** —— 每发一版必然变红,而"修红"的正确动作是发布,
-  // 于是按记忆里的同一课(建门当时的状态锁会在第一次合规时变成禁止合规),它只能被换掉。
-  // 换后的判据更强:它同时钉住 host 归属、tag 与版本一致、文件名与版本一致、签名可解码且
-  // 解码内容确实指向同一个 exe —— 任何一环漂移都红,而正常发版不再红。
-  // 2026-10-18:host 不再钉死 gitee —— 快照里的 Windows 直链现在由**字节对账**决定
-  // (量过且与 GH 等长才用 Gitee,否则保持 GitHub)。把 host 钉成单值正是上一版盲钉把
-  // 0.1.54 快照钉到 Gitee 未镜像的 tag(实测 404)的成因,所以这里两 host 都合法,
-  // 而"tag/文件名/签名互相对应"这几维一条都没放松。
+  // 判据自洽:无论走本站 /dl/update zip(1.40.8 起)还是旧的 release exe,
+  // 都必须与快照版本号同号、签名可解码且确实指向同一产物。
   assert.match(feed.version, /^\d+\.\d+\.\d+$/, `快照 version 形态异常: ${feed.version}`)
-  const m =
-    /^https:\/\/(?:gitee|github)\.com\/[^/]+\/[^/]+\/releases\/download\/desktop-v([\d.]+)\/(.+_x64-setup\.exe)$/.exec(
-      win.url,
+  const siteZipUrl = `https://www.aizhs.top/dl/update?file=ihui-${feed.version}-windows-x86_64.zip`
+  let declaredFile = ''
+  if (win.url === siteZipUrl) {
+    declaredFile = `ihui-${feed.version}-windows-x86_64.zip`
+  } else {
+    const m =
+      /^https:\/\/(?:gitee|github)\.com\/[^/]+\/[^/]+\/releases\/download\/desktop-v([\d.]+)\/(.+_x64-setup\.exe)$/.exec(
+        win.url,
+      )
+    assert.ok(
+      m,
+      `windows url 必须是本站 /dl/update zip 或 desktop-v<version>/<...>_x64-setup.exe 形态,实得 ${win.url}`,
     )
-  assert.ok(
-    m,
-    `windows url 必须是 desktop-v<version>/<...>_x64-setup.exe 形态(gitee 或 github),实得 ${win.url}`,
-  )
-  assert.equal(m[1], feed.version, 'url 里的 release tag 必须等于快照 version')
-  assert.ok(
-    m[2].startsWith('AI_') || /.+_x64-setup\.exe$/.test(m[2]),
-    `exe 文件名异常: ${m[2]}`,
-  )
+    assert.equal(m[1], feed.version, 'url 里的 release tag 必须等于快照 version')
+    declaredFile = m[2]
+  }
   assert.ok(win.signature && win.signature.trim().length > 32, '签名不得为空/占位')
   const decoded = Buffer.from(win.signature, 'base64').toString('utf8')
   assert.ok(
@@ -99,18 +95,9 @@ test('① 入库快照的 windows-x86_64 键必须与"快照自己的版本号"�
     decoded.includes('trusted comment: timestamp:'),
     '签名缺少 timestamp 段(该 .sig 不是本次构建产物)',
   )
-  const fileDecl = /file:(.+_x64-setup\.exe)/.exec(decoded)
-  assert.ok(fileDecl, '签名里没有 file:<...>_x64-setup.exe 声明 ⇒ 不是这个包的签名')
-  // 不逐字比文件名:CI 把 tauri 构建名 `智汇AI_<ver>_x64-setup.exe` 改名上传成
-  // `AI_<ver>_x64-setup.exe`,而 minisign 签的是**内容**不是名字 —— 按字面相等会造出
-  // 每版必红的恒红门(§12e)。该比的是**版本段**:签名来自别次构建时这里就红。
-  const sigVer = /_(\d+\.\d+\.\d+)_x64-setup\.exe$/.exec(fileDecl[1].trim())
-  assert.ok(sigVer, `签名 file 段里没有 x.y.z 版本段: ${fileDecl[1]}`)
-  assert.equal(
-    sigVer[1],
-    feed.version,
-    `签名来自 ${sigVer[1]} 的构建,而快照 version 是 ${feed.version} ⇒ 签名与资产不配对`,
-  )
+  const fileDecl = /file:(.+?)(?:\r?\n|$)/.exec(decoded)
+  assert.ok(fileDecl, `签名里没有 file:<...> 声明 ⇒ 不是这个包的签名: ${decoded.slice(0, 200)}`)
+  assert.equal(fileDecl[1].trim(), declaredFile, '签名声明的文件名必须与快照 URL 指向同一份产物')
   // 与旧 route 的消费对象(assets 里第一条 Windows)同源同值 —— 两形态并读不相悖
   const legacyWin = feed.assets.find((a) => /Windows/i.test(a.format))
   assert.equal(feed.updaterPlatforms['windows-x86_64'].url, legacyWin.href)
@@ -131,10 +118,27 @@ test('② dmg 永不判为可更新平台(即使旁边躺着假的 dmg.sig 内�
   assert.deepEqual(platforms, {}, '仅有 dmg 时不得产出任何 darwin 键')
 })
 
-test('② 入库快照中 dmg 未混入 updaterPlatforms(正例对照:darwin 必须是 app.tar.gz)', () => {
+test('② pkg 永不判为可更新平台(双击安装包只走下载页,不混入自动更新)', () => {
+  assert.equal(inferPlatformForPackage('ihui-1.40.9-macos-universal.pkg'), null)
+  assert.equal(inferPlatformForPackage('ihui-1.40.9-macos-universal.pkg.sig'), null)
+  const platforms = buildUpdaterPlatforms(
+    [
+      {
+        name: 'ihui-1.40.9-macos-universal.pkg',
+        url: `${GH}/ihui-1.40.9-macos-universal.pkg`,
+        signature: 'sig',
+      },
+    ],
+    { version: '1.40.9' },
+  )
+  assert.deepEqual(platforms, {}, '仅有 pkg 时不得产出任何 darwin 键')
+})
+
+test('② 入库快照中 dmg / pkg 未混入 updaterPlatforms(正例对照:darwin 必须是 app.tar.gz)', () => {
   const feed = loadSnapshotFeed()
   const json = JSON.stringify(feed.updaterPlatforms)
   assert.ok(!json.includes('.dmg'), 'feed 不得引用 dmg 资产')
+  assert.ok(!json.includes('.pkg'), 'feed 不得引用 pkg 安装包资产')
   for (const key of ['darwin-x86_64', 'darwin-aarch64']) {
     if (feed.updaterPlatforms[key]) {
       assert.match(feed.updaterPlatforms[key].url, /\.app\.tar\.gz$/, `${key} 必须是 .app.tar.gz`)
@@ -197,11 +201,11 @@ test('④ 相对路径/占位符/未知 host/非 https 一律拒;gitee 四平台
   assert.equal(platforms['linux-x86_64'].url, `${GITEE}/AI_0.1.45_amd64.deb`)
 })
 
-test('④ 入库快照每个键的 host 都在白名单内(github.com / gitee.com)', () => {
+test('④ 入库快照每个键的 host 都在白名单内(github.com / gitee.com / www.aizhs.top)', () => {
   const feed = loadSnapshotFeed()
   for (const [key, entry] of Object.entries(feed.updaterPlatforms || {})) {
     const host = new URL(entry.url).hostname
-    assert.ok(['github.com', 'gitee.com'].includes(host), `host 越白名单: ${host}`)
+    assert.ok(['github.com', 'gitee.com', 'www.aizhs.top'].includes(host), `host 越白名单: ${host}`)
     assert.ok(entry.signature.length > 0, `${key} 出现空签名`)
   }
 })
@@ -336,7 +340,12 @@ test('装车:入库快照形状完整(四键、签名非空、与 lib 重算结�
     { version: feed.version },
   )
   for (const key of ['windows-x86_64', 'linux-x86_64']) {
-    if (recomputed[key]) assert.deepEqual(up[key], recomputed[key], `${key} 与 assets 重算不一致`)
+    if (recomputed[key]) {
+      const { url, signature, size, sha256 } = up[key]
+      assert.deepEqual({ url, signature }, recomputed[key], `${key} 与 assets 重算不一致`)
+      if (size !== undefined) assert.ok(Number.isInteger(size) && size > 0, `${key} size 非法`)
+      if (sha256 !== undefined) assert.match(sha256, /^[a-f0-9]{64}$/, `${key} sha256 非法`)
+    }
   }
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

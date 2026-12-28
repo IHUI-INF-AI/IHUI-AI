@@ -187,6 +187,111 @@ def test_fastest_model_speed_uses_fast_model_for_direct_stream(monkeypatch):
         voice_stream._VOICE_HISTORY.pop(thread_id, None)
 
 
+def test_direct_stream_switches_to_fallback_when_primary_raises(monkeypatch):
+    """主模型失败且尚未吐字时,立刻切到下一候选,不回落长链路引擎。"""
+    from app.core import llm_direct
+
+    seen_models: list[str] = []
+    monkeypatch.setattr(
+        voice_stream,
+        "_voice_direct_chain",
+        lambda _turn: ("primary/model", ["fallback/model"]),
+    )
+    monkeypatch.setattr(llm_direct, "available", lambda *args: True)
+
+    async def _fake_stream(messages, **kwargs):
+        model = kwargs.get("model")
+        seen_models.append(str(model))
+        if model == "primary/model":
+            raise RuntimeError("上游 504")
+        yield "备选可用"
+
+    monkeypatch.setattr(llm_direct, "stream_reply", _fake_stream)
+    thread_id = "th_fallback"
+    voice_stream._VOICE_HISTORY.pop(thread_id, None)
+    try:
+        async def _collect() -> str:
+            parts = []
+            async for piece in voice_stream._direct_stream(thread_id, "你好", "u1", 1):
+                parts.append(piece)
+            return "".join(parts)
+
+        assert asyncio.run(_collect()) == "备选可用"
+        assert seen_models == ["primary/model", "fallback/model"]
+    finally:
+        voice_stream._VOICE_HISTORY.pop(thread_id, None)
+
+
+def test_direct_stream_first_token_timeout_switches_to_fast_fallback(monkeypatch):
+    """主模型首字迟迟不来时按首字超时切备选,不让用户等完整 read 超时。"""
+    from app.core import llm_direct
+
+    monkeypatch.setattr(
+        voice_stream,
+        "_voice_direct_chain",
+        lambda _turn: ("slow/model", ["fast/model"]),
+    )
+    monkeypatch.setattr(voice_stream, "_voice_direct_timing", lambda: (0.05, 0.1, 0.4))
+    monkeypatch.setattr(llm_direct, "available", lambda *args: True)
+
+    async def _fake_stream(messages, **kwargs):
+        if kwargs.get("model") == "slow/model":
+            await asyncio.sleep(1.0)
+            yield "慢回答"
+            return
+        yield "快回答"
+
+    monkeypatch.setattr(llm_direct, "stream_reply", _fake_stream)
+    thread_id = "th_first_timeout"
+    voice_stream._VOICE_HISTORY.pop(thread_id, None)
+    try:
+        async def _collect() -> str:
+            parts = []
+            async for piece in voice_stream._direct_stream(thread_id, "你好", "u1", 1):
+                parts.append(piece)
+            return "".join(parts)
+
+        started = time.monotonic()
+        reply = asyncio.run(_collect())
+        elapsed = time.monotonic() - started
+        assert reply == "快回答"
+        assert elapsed < 0.9
+    finally:
+        voice_stream._VOICE_HISTORY.pop(thread_id, None)
+
+
+def test_direct_stream_engine_fallback_times_out_with_audible_apology(monkeypatch):
+    """所有直连候选都不可用时,引擎整段回落超时后返回可朗读的说明,不无限静默。"""
+    from app.core import llm_direct
+    from app.core.config import settings
+
+    monkeypatch.setattr(voice_stream, "_voice_direct_chain", lambda _turn: ("bad/model", []))
+    monkeypatch.setattr(llm_direct, "available", lambda *args: False)
+    monkeypatch.setattr(settings, "voice_engine_fallback_timeout_seconds", 0.5)
+
+    async def _slow_engine(thread_id, text, user_id, role_id, screen_context=""):
+        await asyncio.sleep(2.0)
+        return "永远不该等到"
+
+    monkeypatch.setattr(voice_stream, "_voice_engine_prompt", _slow_engine)
+    thread_id = "th_engine_timeout"
+    voice_stream._VOICE_HISTORY.pop(thread_id, None)
+    try:
+        async def _collect() -> str:
+            parts = []
+            async for piece in voice_stream._direct_stream(thread_id, "你好", "u1", 1):
+                parts.append(piece)
+            return "".join(parts)
+
+        started = time.monotonic()
+        reply = asyncio.run(_collect())
+        elapsed = time.monotonic() - started
+        assert "抱歉" in reply and "慢" in reply
+        assert elapsed < 1.2
+    finally:
+        voice_stream._VOICE_HISTORY.pop(thread_id, None)
+
+
 def test_fastest_model_speed_sets_engine_tier(monkeypatch):
     """最快档回落引擎时共享上下文切到 fast,结束后恢复 auto;默认档不动。"""
     from app.services.master_model_tier import current_tier

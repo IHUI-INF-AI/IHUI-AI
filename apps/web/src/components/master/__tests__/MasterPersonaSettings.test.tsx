@@ -28,7 +28,13 @@ import { MasterPersonaSettings } from '../MasterPersonaSettings'
 
 afterEach(cleanup)
 
-const EMPTY = { style: null, proactivity: null, preferredName: null, modelTier: null }
+const EMPTY = {
+  style: null,
+  proactivity: null,
+  preferredName: null,
+  modelTier: null,
+  modelTierModels: { auto: null, fast: null, strong: null },
+}
 
 describe('MasterPersonaSettings', () => {
   it('收起时一行摘要说清当前偏好', () => {
@@ -66,6 +72,7 @@ describe('MasterPersonaSettings', () => {
         proactivity: null,
         preferredName: '李总',
         modelTier: null,
+        modelTierModels: { auto: null, fast: null, strong: null },
       }),
     )
   })

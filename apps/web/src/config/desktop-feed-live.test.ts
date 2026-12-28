@@ -152,6 +152,32 @@ describe('buildLiveSource + liveToDesktopFeed', () => {
       sizeBytes: 123,
     })
   })
+
+  it('1.40.9 universal PKG 识别为 macOS PKG 且排在旧 DMG 前', () => {
+    const pick = mustPick([
+      rel('desktop-v1.40.9', {
+        assets: [
+          {
+            name: 'ihui-1.40.9-macos-universal.dmg',
+            size: 104895012,
+            browser_download_url: 'https://h/u.dmg',
+          },
+          {
+            name: 'ihui-1.40.9-macos-universal.pkg',
+            size: 105048044,
+            browser_download_url: 'https://h/u.pkg',
+          },
+        ],
+      }),
+    ])
+    const src = buildLiveSource(pick, null, 'o/r')
+    expect(src.assets).toHaveLength(1)
+    expect(src.assets[0]).toMatchObject({
+      format: 'macOS PKG',
+      arch: 'universal',
+      sizeBytes: 105048044,
+    })
+  })
 })
 
 describe('extractSemver', () => {

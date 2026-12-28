@@ -14,6 +14,7 @@
 import { useCallback, useEffect, useState } from 'react'
 
 import type { MasterPersonaValue } from '@/components/master/MasterPersonaSettings'
+import { normalizeMasterTierModelMap } from '@/components/master/master-persona-options'
 import { masterApi } from '@/components/master/master-api'
 import { isPollingLoggedIn, onPollingAuthChange } from '@/lib/auth-poll-guard'
 
@@ -22,6 +23,7 @@ const EMPTY: MasterPersonaValue = {
   proactivity: null,
   preferredName: null,
   modelTier: null,
+  modelTierModels: normalizeMasterTierModelMap(null),
 }
 
 /** 偏好保存后广播：驾驶舱的设置弹层与对话工具条里的档位选择器各持一份 hook 实例，靠它同步。 */
@@ -32,6 +34,7 @@ interface PersonaProfileView {
   proactivity?: MasterPersonaValue['proactivity']
   preferredName?: string | null
   modelTier?: MasterPersonaValue['modelTier']
+  modelTierModels?: unknown
 }
 
 function toValue(view: PersonaProfileView): MasterPersonaValue {
@@ -40,6 +43,7 @@ function toValue(view: PersonaProfileView): MasterPersonaValue {
     proactivity: view.proactivity ?? null,
     preferredName: view.preferredName ?? null,
     modelTier: view.modelTier ?? null,
+    modelTierModels: normalizeMasterTierModelMap(view.modelTierModels),
   }
 }
 
@@ -105,6 +109,9 @@ export function useMasterPersona() {
         proactivity: next.proactivity,
         preferredName: next.preferredName,
         modelTier: next.modelTier,
+        ...(next.modelTierModels !== undefined
+          ? { modelTierModels: normalizeMasterTierModelMap(next.modelTierModels) }
+          : {}),
       }),
     })
     const saved = toValue(view ?? {})

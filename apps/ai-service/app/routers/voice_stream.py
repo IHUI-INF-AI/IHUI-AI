@@ -288,6 +288,145 @@ async def _voice_engine_prompt(
                 pass
 
 
+# 语音直连快速候选链(2026-12-28):只在默认模型失败/超时后按序切换;全部是
+# 零成本账号池模型,不碰任何付费通道。生产 .env 可用 VOICE_DIRECT_MODEL 指定主模型,
+# 用 VOICE_DIRECT_FALLBACK_MODELS(逗号分隔)覆盖备选链。
+_VOICE_DIRECT_FALLBACK_MODELS = (
+    "loomy/GLM-5.3-Flash",
+    "workbuddy/glm-5.3-flash",
+    "workbuddy/minimax-m3.1-flash",
+    "workbuddy/deepseek-v4.1-flash",
+    "doubao/person-deepseek-v4-1-flash-261017",
+)
+
+
+def _voice_direct_chain(turn_model: str | None) -> tuple[str | None, list[str]]:
+    """返回 (主模型或 None=沿用旧无参默认, 去重后的备选模型链)。"""
+    from ..core.config import settings
+
+    configured = str(getattr(settings, "voice_direct_model", "") or "").strip()
+    primary = turn_model or configured or None
+    raw_fallbacks = str(getattr(settings, "voice_direct_fallback_models", "") or "").strip()
+    fallbacks = (
+        [m.strip() for m in raw_fallbacks.split(",") if m.strip()]
+        if raw_fallbacks
+        else list(_VOICE_DIRECT_FALLBACK_MODELS)
+    )
+    seen: set[str] = {primary} if primary else set()
+    ordered: list[str] = []
+    for model in fallbacks:
+        if model not in seen:
+            seen.add(model)
+            ordered.append(model)
+    return primary, ordered
+
+
+def _voice_direct_timing() -> tuple[float, float, float]:
+    """返回 (单候选首字超时秒, 流式段间空闲超时秒, 直连总等待预算秒)。"""
+    from ..core.config import settings
+
+    def _positive(name: str, default: float) -> float:
+        try:
+            value = float(getattr(settings, name, default) or default)
+        except (TypeError, ValueError):
+            return default
+        return value if value > 0 else default
+
+    return (
+        _positive("voice_direct_first_timeout_seconds", 5.5),
+        _positive("voice_direct_idle_timeout_seconds", 10.0),
+        _positive("voice_direct_deadline_seconds", 12.0),
+    )
+
+
+async def _stream_direct_model(
+    messages: list[dict[str, str]],
+    model: str | None,
+    *,
+    first_timeout: float,
+    idle_timeout: float,
+    deadline: float,
+):
+    """消费单个模型的流式正文:首字超时向上抛(换下一候选),段间停顿则收尾。"""
+    from app.core import llm_direct
+
+    if deadline - time.monotonic() <= 0.05:
+        raise asyncio.TimeoutError()
+    raw_iter = (
+        llm_direct.stream_reply(messages)
+        if model is None
+        else llm_direct.stream_reply(messages, model=model)
+    )
+    iterator = raw_iter.__aiter__()
+    first = True
+    try:
+        while True:
+            try:
+                if first:
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0.05:
+                        raise asyncio.TimeoutError()
+                    piece = await asyncio.wait_for(
+                        iterator.__anext__(), timeout=min(first_timeout, remaining)
+                    )
+                else:
+                    piece = await asyncio.wait_for(
+                        iterator.__anext__(), timeout=idle_timeout
+                    )
+            except StopAsyncIteration:
+                return
+            except asyncio.TimeoutError:
+                if first:
+                    raise
+                logger.warning(
+                    "[voice-stream] 直连模型 %s 流式停顿超过 %.1f 秒,按已吐内容收尾",
+                    model or "默认模型",
+                    idle_timeout,
+                )
+                return
+            if not piece:
+                continue
+            first = False
+            yield piece
+    finally:
+        aclose = getattr(iterator, "aclose", None)
+        if aclose is not None:
+            try:
+                await aclose()
+            except Exception:  # noqa: BLE001 - 关闭上游流失败不影响已收内容
+                pass
+
+
+async def _voice_engine_prompt_or_fallback(
+    thread_id: str, text: str, user_id: str, role_id: int, screen_context: str = ""
+) -> str:
+    """引擎整段回落要有上限:超时/异常就发一句可听的说明,不把用户晾在静默里。"""
+    from ..core.config import settings
+
+    try:
+        timeout = max(
+            0.5,
+            float(getattr(settings, "voice_engine_fallback_timeout_seconds", 8.0) or 8.0),
+        )
+    except (TypeError, ValueError):
+        timeout = 8.0
+    try:
+        return await asyncio.wait_for(
+            _voice_engine_prompt(thread_id, text, user_id, role_id, screen_context),
+            timeout=timeout,
+        )
+    except asyncio.CancelledError:
+        raise
+    except asyncio.TimeoutError:
+        logger.warning(
+            "[voice-stream] 引擎整段回落超时(%.1f 秒),改发简短说明避免长时间静默", timeout
+        )
+        return "抱歉，这会儿语音服务有点慢，请再说一遍。"
+    except Exception as e:  # noqa: BLE001
+        logger.warning("[voice-stream] 引擎整段回落失败: %s", e)
+        return "抱歉，这会儿语音服务有点慢，请再说一遍。"
+
+
 async def _direct_stream(
     thread_id: str, text: str, user_id: str, role_id: int, screen_context: str = ""
 ):
@@ -305,14 +444,31 @@ async def _direct_stream(
     from app.services.agent_engine import _VOICE_LIGHT_SYSTEM_PROMPT
 
     turn_model = _voice_model_override(thread_id)
+    primary_model, fallback_models = _voice_direct_chain(turn_model)
     direct_available = (
-        llm_direct.available() if turn_model is None else llm_direct.available(turn_model)
+        llm_direct.available()
+        if primary_model is None
+        else llm_direct.available(primary_model)
     )
+    if not direct_available:
+        available_fallbacks: list[str] = []
+        for model in fallback_models:
+            try:
+                if llm_direct.available(model):
+                    available_fallbacks.append(model)
+            except Exception:  # noqa: BLE001 - 单个候选可用性探测失败不影响其它候选
+                continue
+        if available_fallbacks:
+            primary_model = available_fallbacks.pop(0)
+            fallback_models = available_fallbacks
+            direct_available = True
     if not direct_available:
         # 静默回落会导致 metrics 出现 engineMs 与 firstAudioMs 只差一个固定量的怪象
         # （实测 engineMs ≈ firstAudioMs + 0.16 秒），排查时看不到任何线索。留一行。
         logger.warning("[voice-stream] 直连不可用，回落引擎整段（首响会明显变慢）")
-        yield await _voice_engine_prompt(thread_id, text, user_id, role_id, screen_context)
+        yield await _voice_engine_prompt_or_fallback(
+            thread_id, text, user_id, role_id, screen_context
+        )
         return
 
     history = _VOICE_HISTORY.setdefault(thread_id, [])
@@ -328,54 +484,93 @@ async def _direct_stream(
         {"role": "user", "content": _compose_voice_user_prompt(text, screen_context)},
     ]
     parts: list[str] = []
-    try:
-        if turn_model is None:
-            stream_iter = llm_direct.stream_reply(messages)
-        else:
-            stream_iter = llm_direct.stream_reply(messages, model=turn_model)
-        async for piece in stream_iter:
-            if not piece:
+    errors: list[str] = []
+    first_timeout, idle_timeout, deadline_seconds = _voice_direct_timing()
+    deadline = time.monotonic() + deadline_seconds
+    chain: list[str | None] = [primary_model, *fallback_models]
+    for idx, model in enumerate(chain):
+        if idx > 0 and model is not None:
+            try:
+                if not llm_direct.available(model):
+                    continue
+            except Exception:  # noqa: BLE001 - 候选探测失败直接跳过
                 continue
-            parts.append(piece)
-            yield piece
-    except asyncio.CancelledError:
-        raise
-    except Exception as e:  # noqa: BLE001 - 直连失败即回落,不让用户白等
-        logger.warning("[voice-stream] 直连失败(已吐 %d 段): %s", len(parts), e)
+        if deadline - time.monotonic() <= 0.1:
+            errors.append("直连总等待预算已用尽")
+            break
+        label = model or "默认模型"
+        try:
+            async for piece in _stream_direct_model(
+                messages,
+                model,
+                first_timeout=first_timeout,
+                idle_timeout=idle_timeout,
+                deadline=deadline,
+            ):
+                if not piece:
+                    continue
+                parts.append(piece)
+                yield piece
+            if parts:
+                break
+            errors.append(f"{label}: 空正文")
+            logger.warning("[voice-stream] 直连模型 %s 返回空正文，尝试下一候选", label)
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:  # noqa: BLE001 - 单候选失败即换下一候选,不让用户白等
+            if parts:
+                logger.warning(
+                    "[voice-stream] 直连模型 %s 已吐 %d 段后失败，按已吐内容收尾: %s",
+                    label,
+                    len(parts),
+                    e,
+                )
+                break
+            errors.append(f"{label}: {e}")
+            logger.warning("[voice-stream] 直连模型 %s 失败(已吐 0 段): %s", label, e)
+
+    if not parts:
+        logger.warning(
+            "[voice-stream] 直连模型均失败，回落引擎整段: %s", "; ".join(errors)[-400:]
+        )
         # 记一笔冷却:主通道确认不可用的这段时间里,后续请求直接走本机,不再白等。
         llm_direct.note_primary_failure()
-        # 已经吐过正文就不重来(用户已经听到开头了,重来会听两遍),继续往下收尾。
-        if not parts:
-            # 主通道挂了以后先试本机 llama(2026-12-03):引擎用的是同一份
-            # LLM_PROVIDERS,主通道欠费/限流时它必然再挂一次,用户听到的是沉默。
-            # 本机这条路不依赖外网与余额,只在"主通道本来就不是本机"时才有意义。
-            fallback_worth = (
-                llm_direct.local_fallback_worth_trying()
-                if turn_model is None
-                else llm_direct.local_fallback_worth_trying(turn_model)
-            )
-            if fallback_worth:
-                try:
-                    async for piece in llm_direct.stream_reply_local(messages):
-                        if not piece:
-                            continue
-                        parts.append(piece)
-                        yield piece
-                    logger.info("[voice-stream] 主通道不可用,已用本机 llama 保底")
-                except asyncio.CancelledError:
-                    raise
-                except Exception as e2:  # noqa: BLE001
-                    logger.warning("[voice-stream] 本机保底也失败,回落引擎整段: %s", e2)
-                    yield await _voice_engine_prompt(thread_id, text, user_id, role_id, screen_context)
-                    return
-            else:
-                yield await _voice_engine_prompt(thread_id, text, user_id, role_id, screen_context)
+        # 主通道挂了以后先试本机 llama(2026-12-03):引擎用的是同一份
+        # LLM_PROVIDERS,主通道欠费/限流时它必然再挂一次,用户听到的是沉默。
+        # 本机这条路不依赖外网与余额,只在"主通道本来就不是本机"时才有意义。
+        fallback_worth = (
+            llm_direct.local_fallback_worth_trying()
+            if turn_model is None
+            else llm_direct.local_fallback_worth_trying(turn_model)
+        )
+        if fallback_worth:
+            try:
+                async for piece in llm_direct.stream_reply_local(messages):
+                    if not piece:
+                        continue
+                    parts.append(piece)
+                    yield piece
+                logger.info("[voice-stream] 主通道不可用,已用本机 llama 保底")
+            except asyncio.CancelledError:
+                raise
+            except Exception as e2:  # noqa: BLE001
+                logger.warning("[voice-stream] 本机保底也失败,回落引擎整段: %s", e2)
+                yield await _voice_engine_prompt_or_fallback(
+                    thread_id, text, user_id, role_id, screen_context
+                )
                 return
+        else:
+            yield await _voice_engine_prompt_or_fallback(
+                thread_id, text, user_id, role_id, screen_context
+            )
+            return
 
     reply = "".join(parts).strip()
     if not reply:
         logger.warning("[voice-stream] 直连返回空正文,回落引擎")
-        yield await _voice_engine_prompt(thread_id, text, user_id, role_id, screen_context)
+        yield await _voice_engine_prompt_or_fallback(
+            thread_id, text, user_id, role_id, screen_context
+        )
         return
 
     history.append({"role": "user", "content": text})
