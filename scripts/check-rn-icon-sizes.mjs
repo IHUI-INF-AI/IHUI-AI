@@ -99,6 +99,10 @@ const ALLOWED_NUMERIC_CONSTANTS = new Map([
   ],
   ['packages/shared/src/ui/empty-state-spec.ts:EMPTY_ICON_BOX_PX', '空态图标圆形底板盒(64)'],
   [
+    'packages/shared/src/ui/empty-state-spec.ts:EMPTY_ICON_STROKE_WIDTH_PX',
+    '空态图标描边线宽(1.75,不是图标实绘尺寸)',
+  ],
+  [
     'packages/shared/src/ui/empty-state-spec.ts:EMPTY_DENSE_GLYPH_PX',
     '空态 dense 图标圆形底板盒(44)',
   ],

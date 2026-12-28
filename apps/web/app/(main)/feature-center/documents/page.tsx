@@ -10,7 +10,6 @@ import { useQuery } from '@tanstack/react-query'
 import {
   Loader2,
   FileText,
-  Eye,
   FileType2,
   Clock,
   List,
@@ -19,6 +18,7 @@ import {
   ChevronRight,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { Eye } from '@/components/icons/lucide-safe'
 
 import { fetchApi } from '@/lib/api'
 import { Tooltip } from '@/components/feedback'

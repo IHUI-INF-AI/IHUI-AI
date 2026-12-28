@@ -12,7 +12,6 @@ import {
   Check,
   Copy,
   Download,
-  Eye,
   Minus,
   Pencil,
   Plus,
@@ -23,6 +22,7 @@ import {
 } from 'lucide-react'
 import { Button, Input, NativeSelect, SearchInput, Textarea } from '@ihui/ui-react'
 import { CHART_PALETTE } from '@ihui/design-tokens'
+import { Eye } from '@/components/icons/lucide-safe'
 import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import {

@@ -59,7 +59,7 @@ export function MacFirstRunGuide({ t }: { t: (key: string) => string }) {
                 <div className="hidden w-20 shrink-0 flex-col gap-2 border-r border-line-divider bg-muted/30 p-2.5 sm:flex">
                   <div className="h-1.5 w-10 rounded-xs bg-muted-foreground/25" />
                   <div className="h-1.5 w-14 rounded-xs bg-muted-foreground/15" />
-                  <div className="rounded-sm bg-muted px-1.5 py-1">
+                  <div className="rounded-xs bg-muted px-1.5 py-1">
                     <div className="h-1.5 w-11 rounded-xs bg-foreground/35" />
                   </div>
                   <div className="h-1.5 w-12 rounded-xs bg-muted-foreground/15" />
