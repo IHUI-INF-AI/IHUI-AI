@@ -18,7 +18,7 @@
  * 本判据只锁「原语交给 Taro 的属性/结构」以及与 RN 语义的换算结果,不假装测了布局。
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { createElement, act, type ReactElement } from 'react'
+import { Children, createElement, act, type ReactElement, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 
 const captured = vi.hoisted(() => ({
@@ -470,9 +470,35 @@ describe('rn-compat Modal Portal', () => {
       createElement(Modal as never, { visible: true, transparent: true }),
     )
     expect(captured.portal).not.toBeNull()
-    const overlay = (captured.portal?.children as ReactElement<{ style?: Record<string, unknown> }>)
-      .props.style
+    const overlayEl = captured.portal?.children as ReactElement<{
+      style?: Record<string, unknown>
+      children?: ReactNode
+    }>
+    const overlay = overlayEl.props.style
     expect(overlay).toMatchObject({ position: 'fixed', zIndex: 9999 })
+    // 透明 Modal 的子节点容器必须显式撑满视口:外层是 flex 居中,不撑满会被内容反向压成 0 宽,
+    // 依赖 absolute left:0/right:0 的 Sheet 面板因此塌成一条竖线(2026-12-28 真机实测)。
+    const childWrappers = Children.toArray(overlayEl.props.children).filter(
+      (child): child is ReactElement<{ style?: Record<string, unknown> }> =>
+        child !== null && typeof child === 'object' && 'props' in child,
+    )
+    const bodyWrapper = childWrappers.find((child) => child.props.style?.width === '100%')
+    expect(bodyWrapper?.props.style).toMatchObject({ width: '100%', height: '100%' })
+    await act(async () => root.unmount())
+  })
+
+  it('非透明 Modal 子节点容器同样给满宽 + flex:1(默认右/左滑入子页不被内容收缩)', async () => {
+    const { Modal } = await import('../src/rn-compat/primitives')
+    const root = await renderNode(createElement(Modal as never, { visible: true }))
+    const overlayEl = captured.portal?.children as ReactElement<{ children?: ReactNode }>
+    const bodyWrapper = Children.toArray(overlayEl.props.children).find(
+      (child): child is ReactElement<{ style?: Record<string, unknown> }> =>
+        child !== null &&
+        typeof child === 'object' &&
+        'props' in child &&
+        (child as ReactElement<{ style?: Record<string, unknown> }>).props.style?.width === '100%',
+    )
+    expect(bodyWrapper?.props.style).toMatchObject({ flex: 1, width: '100%' })
     await act(async () => root.unmount())
   })
 
@@ -1001,9 +1027,7 @@ describe('rn-compat Image 网络 WebP、缓存代际与 onError 桥', () => {
     expect(withSiteImageCacheBust('https://www.aizhs.top/a.webp?v=1')).toBe(
       'https://www.aizhs.top/a.webp?v=1',
     )
-    expect(withSiteImageCacheBust('https://example.com/a.webp')).toBe(
-      'https://example.com/a.webp',
-    )
+    expect(withSiteImageCacheBust('https://example.com/a.webp')).toBe('https://example.com/a.webp')
     expect(withSiteImageCacheBust('data:image/png;base64,AAAA')).toBe('data:image/png;base64,AAAA')
   })
 

@@ -257,6 +257,11 @@ export function AgentCanvasScreen({ onClose }: { onClose?: () => void } = {}) {
     [selectedNode],
   )
   const selectedSurfaceTarget = useMemo(() => canvasSurfaceTargetOf(selectedNode), [selectedNode])
+  // 节点运行回执(与 Web 端 canvas-work-node-body 的 runSummary/run-status 同源):
+  // 全站能力真实调用、界面/样式/内容上下文输出后,在选中操作条里把结果直接展示给用户。
+  const selectedRunSummary =
+    typeof selectedNode?.data.runSummary === 'string' ? selectedNode.data.runSummary.trim() : ''
+  const selectedRunFailed = selectedNode?.data.runStatus === 'error'
 
   const selectedNodeSet = useMemo(() => new Set(selectedNodeIds), [selectedNodeIds])
   const nodeById = useMemo(() => new Map(doc.nodes.map((node) => [node.id, node])), [doc.nodes])
@@ -1052,6 +1057,17 @@ export function AgentCanvasScreen({ onClose }: { onClose?: () => void } = {}) {
                   取消
                 </Button>
               </ScrollView>
+              {selectedRunSummary ? (
+                <Text
+                  style={[
+                    styles.selectionRunSummary,
+                    selectedRunFailed ? { color: tk.danger.deepText } : null,
+                  ]}
+                  numberOfLines={3}
+                >
+                  {selectedRunSummary}
+                </Text>
+              ) : null}
             </View>
           ) : null}
         </View>
@@ -1291,6 +1307,10 @@ function makeStyles(tk: AppTokens) {
       alignItems: 'center',
       gap: rnSpacing.sm,
       paddingRight: rnSpacing.sm,
+    },
+    selectionRunSummary: {
+      ...rnType.caption,
+      color: tk.text.secondary,
     },
     dagLead: {
       ...rnType.bodySm,

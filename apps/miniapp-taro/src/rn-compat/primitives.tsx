@@ -1478,7 +1478,11 @@ export function Modal(props: RNBaseProps) {
           onClick={onBack}
         />
       ) : null}
-      <View style={transparent ? undefined : { flex: 1 }}>{props.children}</View>
+      {/* RN Modal 子节点占满整屏;小程序里外层是 flex 居中会被内容反向缩成 0 宽,
+          导致依赖 absolute left/right 的底部 Sheet 塌成竖条,这里显式撑满视口。 */}
+      <View style={transparent ? { width: '100%', height: '100%' } : { flex: 1, width: '100%' }}>
+        {props.children}
+      </View>
     </View>
   )
   /**

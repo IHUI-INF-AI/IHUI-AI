@@ -22,6 +22,7 @@ import { fetchApi } from '@ihui/api-client'
 import { AgentMarketScreen as SharedAgentMarketScreen } from '@ihui/rn-app/features/agent-market/AgentMarketScreen'
 import { apiFailureToText } from '@ihui/shared/utils'
 
+import { View, Text } from '@tarojs/components'
 import ThemeRoot from '@/components/ThemeRoot'
 import { useTt } from '@/i18n'
 import { useTheme } from '@/rn-compat/theme'
@@ -102,6 +103,29 @@ export default function AgentMarketPage() {
         colorScheme={resolvedTheme}
         showBack={false}
       />
+      <View
+        className="canvas-quick-entry"
+        onClick={() => void Taro.navigateTo({ url: '/pkg-mirror3/agent-canvas/index' })}
+        style={{
+          position: 'fixed',
+          right: '20px',
+          bottom: '186px',
+          zIndex: 50,
+          display: 'flex',
+          alignItems: 'center',
+          padding: '12px 18px',
+          borderRadius: '999px',
+          background: 'var(--color-primary)',
+          color: 'var(--color-primary-foreground)',
+          boxShadow: '0 6px 18px rgba(0,0,0,0.22)',
+        }}
+      >
+        <Text
+          style={{ color: 'var(--color-primary-foreground)', fontSize: '15px', fontWeight: 600 }}
+        >
+          无限画布
+        </Text>
+      </View>
     </ThemeRoot>
   )
 }
