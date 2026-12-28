@@ -142,7 +142,7 @@ export function MasterQuickAsk({
         ) : null}
         <ComposerSendStopActions
           isStreaming={false}
-          canSend
+          canSend={value.trim().length > 0}
           onSend={submitQuestion}
           onStop={() => undefined}
           sendLabel={t('quickAskSendAria')}

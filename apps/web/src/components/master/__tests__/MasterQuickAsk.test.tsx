@@ -110,12 +110,14 @@ describe('MasterQuickAsk', () => {
   it('问总管输入条复用统一外壳与 24×24 发送键，点击发送键同样提交并清空', () => {
     render(<MasterQuickAsk />)
     const form = screen.getByTestId('master-quick-ask')
-    const send = screen.getByTestId('master-quick-ask-send')
+    const send = screen.getByTestId('master-quick-ask-send') as HTMLButtonElement
     expect(form.querySelector('.ai-input-shell')).toBeTruthy()
     expect(send.className).toContain('h-6')
     expect(send.className).toContain('w-6')
+    expect(send.disabled).toBe(true)
     const input = screen.getByLabelText('想对总管说什么') as HTMLInputElement
     fireEvent.change(input, { target: { value: '今天先推进什么' } })
+    expect(send.disabled).toBe(false)
     fireEvent.click(send)
     expect(useMasterFollowupStore.getState().pending).toBe('今天先推进什么')
     expect(useAiPanelStore.getState().masterMode).toBe(true)
