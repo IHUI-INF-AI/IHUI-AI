@@ -479,6 +479,10 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     expect(readWeb('src/components/ai/paid-consent-dialog.tsx')).toContain(
       'portalContainer={request?.container ?? undefined}',
     )
+    // (main) 布局里的全局快捷检索挂在 MainShell 之外，必须 portal 进工作区卡片，否则整窗遮罩
+    const GLOBAL_SEARCH = readWeb('src/components/search/global-search-palette.tsx')
+    expect(GLOBAL_SEARCH).toContain('workspacePortalHost()')
+    expect(GLOBAL_SEARCH).toContain('createPortal(overlay, host)')
     // 挂 body 的共享浮层内容仍属工作区 React 树,必须带 origin 标记,供命令式确认回捕工作区宿主
     const DROPDOWN = readWeb('src/components/ui/dropdown-menu.tsx')
     expect(DROPDOWN.match(/data-workspace-origin/g)?.length ?? 0).toBeGreaterThanOrEqual(2)

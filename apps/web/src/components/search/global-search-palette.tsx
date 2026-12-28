@@ -22,6 +22,7 @@
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 
@@ -32,6 +33,7 @@ import { Highlighted } from './highlighted'
 import { TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { useFocusOnArrival } from '@/hooks/use-focus-on-arrival'
+import { workspacePortalHost } from '@/lib/workspace-fixed-layer'
 /** 层栈 id(见 @/lib/overlay-stack):本弹层的 Esc 只在栈顶时消费 */
 const GLOBAL_SEARCH_OVERLAY_ID = 'global-search-palette'
 
@@ -166,11 +168,11 @@ export function GlobalSearchPalette({ initialOpen = false }: { initialOpen?: boo
     }
   }
 
-  if (!open) return null
+  if (!open || typeof document === 'undefined') return null
 
   const emptyHint = error ? error : busy ? t('loading') : total === 0 ? t('globalSearchEmpty') : ''
 
-  return (
+  const overlay = (
     <div
       className={OVERLAY_CLASS}
       role="presentation"
@@ -272,5 +274,10 @@ export function GlobalSearchPalette({ initialOpen = false }: { initialOpen?: boo
       </div>
     </div>
   )
+
+  // 快捷检索挂载在 (main) 布局、工作区卡片之外；portal 进卡片后 fixed inset-0 以卡片为包含块，
+  // 遮罩与面板不再盖住 AI 面板/标签栏。找不到卡片(非工作区/独立渲染)时维持原整窗渲染。
+  const host = workspacePortalHost()
+  return host && host !== document.body ? createPortal(overlay, host) : overlay
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
