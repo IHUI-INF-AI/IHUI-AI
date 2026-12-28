@@ -44,6 +44,7 @@ import { db } from '../db/index.js'
 import { logger } from '../utils/logger.js'
 import { safeFetch } from '../utils/ssrf-guard.js'
 import { getUsdToCnyRate } from './litellm-price-sync.js'
+import { salePricePer1k } from './model-price-resolver.js'
 import {
   isVerifiedModelCostSource,
   type ModelCostSource,
@@ -1071,6 +1072,9 @@ async function applyCostSyncWrites(
           ? {
               costInputPricePer1k: first.costUpdate.input,
               costOutputPricePer1k: first.costUpdate.output,
+              // 成本核验更新后同步守住售价下限：售价必须 ≥ 成本 × 3，避免成本上调后售价倒挂。
+              inputPricePer1k: sql`greatest(coalesce(${aiModelConfigModels.inputPricePer1k}, 0), ${salePricePer1k(first.costUpdate.input)})`,
+              outputPricePer1k: sql`greatest(coalesce(${aiModelConfigModels.outputPricePer1k}, 0), ${salePricePer1k(first.costUpdate.output)})`,
             }
           : {}),
         updatedAt: now,
