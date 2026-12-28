@@ -2918,6 +2918,78 @@ function checkPitrReplicaPresence({
 }
 
 /**
+ * P7e（2026-12-28 立）—— 密钥云端托管行在位对账（checkin / publish 两把 Fernet 钥）。
+ *
+ * 立因：托管表是「换机时没 env、没文件也能解」的最后一条路；它若被清行、换 KEK 或表丢了，
+ * 平时毫无感觉（env/文件在，业务照跑）⇒ 等到真换机那天才断。这里用本地现用钥的 sha256 前 32 位
+ * 去对库里的 fingerprint，对不上就喊。只读一条 SELECT；取不到 psql/库/本地钥一律未判定（不判红）。
+ */
+function checkKeyEscrowPresence({ devEnv = devEnvArtifactRoot('backups/config'), query = null } = {}) {
+  const targets = [
+    {
+      id: 'P7e·签到密钥托管行',
+      table: 'checkin_fernet_key_backups',
+      keyFile: devEnv ? join(devEnv, 'ihui-prod', 'apps', 'ai-service', 'data', 'checkin_fernet_key') : '',
+      text: true,
+    },
+    {
+      id: 'P7e·发布密钥托管行',
+      table: 'publish_credentials_key_backups',
+      keyFile: devEnv ? join(devEnv, 'ihui-prod', 'apps', 'ai-service', 'data', 'credentials_key') : '',
+      text: false,
+    },
+  ]
+  const rows = []
+  if (!devEnv) {
+    for (const t of targets) rows.push({ id: t.id, state: 'undetermined', detail: 'DevEnv 根解析不到 ⇒ 未判定' })
+    return rows
+  }
+  const runSql = (sql) => {
+    if (typeof query === 'function') return query(sql)
+    const psql = join(devEnv, 'runtimes', 'pgsql', 'bin', 'psql.exe')
+    if (!existsSync(psql)) throw new Error(`psql 不在:${psql}`)
+    const pwFile = join(devEnv, 'secrets', 'pg_password.txt')
+    if (!existsSync(pwFile)) throw new Error(`口令文件不在:${pwFile}`)
+    const pw = readFileSync(pwFile, 'utf8').trim()
+    return execFileSync(psql, ['-w', '-h', '127.0.0.1', '-p', '8810', '-U', 'ihui', '-d', 'ihui', '-Atc', sql], {
+      env: { ...process.env, PGPASSWORD: pw },
+      encoding: 'utf8',
+      timeout: 8000,
+      windowsHide: true,
+    }).trim()
+  }
+  for (const t of targets) {
+    let want = ''
+    try {
+      if (t.text) {
+        want = createHash('sha256').update(readFileSync(t.keyFile, 'utf8').trim()).digest('hex').slice(0, 32)
+      } else {
+        let buf = readFileSync(t.keyFile)
+        while (buf.length && buf[0] <= 0x20) buf = buf.subarray(1)
+        while (buf.length && buf[buf.length - 1] <= 0x20) buf = buf.subarray(0, buf.length - 1)
+        want = createHash('sha256').update(buf).digest('hex').slice(0, 32)
+      }
+    } catch (e) {
+      rows.push({ id: t.id, state: 'undetermined', detail: `本地现用钥读不到(${String(e?.message || e).slice(0, 120)}) ⇒ 未判定` })
+      continue
+    }
+    try {
+      const got = runSql(`select fingerprint from ${t.table}`).split(/\s+/).filter(Boolean)
+      if (!got.length) {
+        rows.push({ id: t.id, state: 'finding', detail: `库表 ${t.table} 没有任何托管行 ⇒ 换机缺 env/文件时这把钥没法从库恢复` })
+      } else if (got.includes(want)) {
+        rows.push({ id: t.id, state: 'ok', detail: `托管行在位且指纹与本地现用钥一致(${want.slice(0, 10)}…)` })
+      } else {
+        rows.push({ id: t.id, state: 'finding', detail: `库表 ${t.table} 有 ${got.length} 行但没有当前钥指纹 ${want.slice(0, 10)}… ⇒ 托管与现用钥不一致` })
+      }
+    } catch (e) {
+      rows.push({ id: t.id, state: 'undetermined', detail: `托管表量不到(${String(e?.message || e).slice(0, 120)}) ⇒ 未判定` })
+    }
+  }
+  return rows
+}
+
+/**
  * P12:G-181「HEAD 面能否类型检查」的**主动出口** —— 已有的是构建失败时归因(巡检 P5b)，
  * 没有的是"没人构建也想知道"。本条不自建判据：整条结论(landed / 疑似在飞 / 未判定 三态、
  * 脏树"候选"告示、耗时与预算)一律取自 scripts/check-head-typecheck.mjs 自己的末行读数，
@@ -3182,6 +3254,8 @@ export async function patrol({ now = Date.now(), apply = false, strict = false, 
   ;(await checkConfigBackupReplicaPresence({ now, devEnv: devEnvArtifactRoot('backups/config') })).forEach(add)
   // P7d:PITR 原料(prod-base 基础备份 + prod-wal WAL 归档)的网盘副本新鲜度 —— P7/P7c 都没量到这两样。
   checkPitrReplicaPresence({ now }).forEach(add)
+  // P7e:两把 Fernet 钥的库表托管行在位对账 —— 换机没 env/文件时的最后一条路。
+  checkKeyEscrowPresence({}).forEach(add)
   // P8:投递失败标记。放在 P7 之后是刻意的 —— P7 量"副本在不在",P8 量"上一轮故障有没有人知道",
   // 两问不同,不得合并成一条(合并后任一侧变绿都会替另一侧作证)。
   add(checkUndeliveredAlertMarkers())
@@ -4566,9 +4640,33 @@ async function selfTest() {
     const r4 = checkPitrReplicaPresence({ replicaRoot: null, now: Date.now() })
     t('P7d 网盘根解析不到 ⇒ 两行 undetermined', r4.every((r) => r.state === 'undetermined'))
   }
-  t('装车锁:P7 / P7c / P7d 副本巡检必须真住在 patrol 装配里', (() => {
+  // ── P7e 密钥托管行对账(2026-12-28 立)──
+  {
+    const b = mkdtempSync(join(scratchRoot(), 'ops-p7e-'))
+    const devEnv = join(b, 'dev')
+    const dataDir = join(devEnv, 'ihui-prod', 'apps', 'ai-service', 'data')
+    mkdirSync(dataDir, { recursive: true })
+    const ck = 'k'.repeat(44)
+    writeFileSync(join(dataDir, 'checkin_fernet_key'), ck)
+    const pk = Buffer.from('p'.repeat(32), 'ascii')
+    writeFileSync(join(dataDir, 'credentials_key'), pk)
+    const ckFp = createHash('sha256').update(ck).digest('hex').slice(0, 32)
+    const pkFp = createHash('sha256').update(pk).digest('hex').slice(0, 32)
+    const qOk = (sql) => (sql.includes('checkin') ? ckFp : pkFp)
+    const e1 = checkKeyEscrowPresence({ devEnv, query: qOk })
+    t('P7e 托管行指纹与本地现用钥一致 ⇒ 两行 ok', e1.length === 2 && e1.every((r) => r.state === 'ok'))
+    const e2 = checkKeyEscrowPresence({ devEnv, query: () => '' })
+    t('P7e 托管表没有行 ⇒ 两行 finding', e2.every((r) => r.state === 'finding'))
+    const e3 = checkKeyEscrowPresence({ devEnv, query: () => 'deadbeef'.repeat(4) })
+    t('P7e 托管行指纹对不上现用钥 ⇒ 两行 finding', e3.every((r) => r.state === 'finding'))
+    const e4 = checkKeyEscrowPresence({ devEnv, query: () => { throw new Error('db down') } })
+    t('P7e 库查不到 ⇒ 两行 undetermined(不误红也不冒绿)', e4.every((r) => r.state === 'undetermined'))
+    const e5 = checkKeyEscrowPresence({ devEnv: join(b, 'no-dev-env'), query: qOk })
+    t('P7e 本地现用钥读不到 ⇒ 两行 undetermined', e5.every((r) => r.state === 'undetermined'))
+  }
+  t('装车锁:P7 / P7c / P7d / P7e 副本与托管巡检必须真住在 patrol 装配里', (() => {
     const src = readFileSync(join(SELF_DIR, 'check-ops-patrol.mjs'), 'utf8')
-    return patrolWiringGaps(patrolAssemblyText(src), ['P7', 'P7c', 'P7d']).length === 0
+    return patrolWiringGaps(patrolAssemblyText(src), ['P7', 'P7c', 'P7d', 'P7e']).length === 0
   })())
   let pass = 0
   for (const c of cases) {
@@ -4597,6 +4695,7 @@ const PATROL_WIRING = [
   { id: 'P7', needle: 'checkBackupReplicaPresence(', why: 'P7 日常 .dump 副本巡检没接线 ⇒ 云副本断了没人知道' },
   { id: 'P7c', needle: 'checkConfigBackupReplicaPresence(', why: 'P7c 配置小包/备份钥匙云端副本巡检没接线 ⇒ 换机缺密钥没人知道' },
   { id: 'P7d', needle: 'checkPitrReplicaPresence(', why: 'P7d PITR 原料(基础备份+WAL)云端副本新鲜度没接线 ⇒ 换机只能回 03:00 日常备份' },
+  { id: 'P7e', needle: 'checkKeyEscrowPresence(', why: 'P7e 密钥托管行对账没接线 ⇒ 托管行被清/换钥没人喊，换机才断' },
   { id: 'P11', needle: 'checkPromtoolRules(', why: 'P11 写了没接线 = 没有这台尺子' },
   { id: 'P8', needle: 'checkUndeliveredAlertMarkers()', why: 'P8 未送达标记没进巡检 ⇒ 投递失败没人知道' },
   { id: 'P9', needle: 'await checkMailChannelLiveness(', why: 'P9 写了没接线 = 没有这台尺子' },
@@ -4677,6 +4776,7 @@ export const __test__ = {
   checkBackupReplicaPresence,
   checkConfigBackupReplicaPresence,
   checkPitrReplicaPresence,
+  checkKeyEscrowPresence,
   listDumpFiles,
   sha256File,
   P7_BOUNDARY_NOTE,
