@@ -34,6 +34,8 @@ import {
 } from '../services/fin-accounting/etax-sync-service.js'
 import { autoCloseFilingTasksFromHistory } from '../services/fin-accounting/filing-history-reconcile-service.js'
 import { checkFilingCoverage } from '../services/fin-accounting/filing-coverage-service.js'
+import { automationWindow } from '../services/fin-accounting/filing-automation-service.js'
+import { ensureFilingCalendar } from '../services/fin-accounting/tax-service.js'
 import {
   listTaxSessions,
   markTaxSessionState,
@@ -125,6 +127,20 @@ async function runFinEtaxSyncOnce(log: FastifyBaseLogger): Promise<EtaxSyncRunSu
         continue
       }
       const counts = await syncEtaxTaxProfiles(target.clientId, profiles)
+      // 新自动建档的公司刚同步到官方税种核定后，立即补齐当前及未来两个月的申报任务，
+      // 不用再等下一轮报税自动化守护扫描；只生成 pending 任务，不生成申报表、不提交。
+      try {
+        const range = automationWindow(new Date())
+        await ensureFilingCalendar(target.clientId, {
+          fromMonth: range.fromMonth,
+          toMonth: range.toMonth,
+        })
+      } catch (error) {
+        log.warn(
+          { clientId: target.clientId, err: (error as Error).message },
+          'fin etax sync: 税种核定已同步但申报日历补齐失败，留给报税自动化守护重试',
+        )
+      }
       summary.pulled += 1
       summary.created += counts.created
       summary.updated += counts.updated
