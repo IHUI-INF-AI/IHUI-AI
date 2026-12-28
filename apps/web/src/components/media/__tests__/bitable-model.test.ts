@@ -2191,5 +2191,43 @@ describe('bitable-model 多维表格文件模型', () => {
     expect(custom.items.find((item) => item.recordId === noDateId)).toBeUndefined()
   })
 
+
+  it('CSV 导入跳过无效数字与日期行，返回错误明细和可重试的错误行 CSV', () => {
+    let doc = createBitableDoc('导入恢复')
+    const tableId = doc.tables[0]!.id
+    doc = addBitableField(doc, tableId, '工时', 'number')
+    let table = doc.tables[0]!
+    const hoursId = table.fields.find((field) => field.name === '工时')!.id
+    const dateId = table.fields.find((field) => field.name === '截止日期')!.id
+    const csv = [
+      '任务名称,截止日期,工时',
+      '有效任务,2026-12-28,3.5',
+      '数字错误,2026-12-29,三小时',
+      '日期错误,下周一,2',
+    ].join('\r\n')
+    const result = importBitableCsv(doc, tableId, csv)
+    expect(result.addedRecords).toBe(1)
+    expect(result.skippedRows).toBe(2)
+    expect(result.issues).toEqual([
+      { row: 3, column: '工时', reason: 'invalid_number' },
+      { row: 4, column: '截止日期', reason: 'invalid_date' },
+    ])
+    expect(result.errorCsv.split('\r\n')).toEqual([
+      '任务名称,截止日期,工时',
+      '数字错误,2026-12-29,三小时',
+      '日期错误,下周一,2',
+    ])
+    const next = result.doc.tables[0]!
+    expect(next.records).toHaveLength(1)
+    expect(next.records[0]!.cells[hoursId]).toBe('3.5')
+    expect(next.records[0]!.cells[dateId]).toBe('2026-12-28')
+
+    const allInvalid = importBitableCsv(doc, tableId, '任务名称,截止日期\r\n无效日期,不是日期')
+    expect(allInvalid.addedRecords).toBe(0)
+    expect(allInvalid.skippedRows).toBe(1)
+    expect(allInvalid.doc.tables[0]!.records).toHaveLength(0)
+    expect(allInvalid.errorCsv).toContain('无效日期,不是日期')
+    expect(table.name).toBe('任务清单')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

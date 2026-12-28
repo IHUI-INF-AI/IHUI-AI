@@ -99,6 +99,11 @@ describe('MasterTierPicker', () => {
       expect(trigger.className).toContain('hover:bg-accent')
       expect(trigger.className).not.toContain('border-line-divider')
       expect(screen.getByRole('listbox').className).toContain('left-0')
+      // 选项必须竖排：标题一行、说明另起一行，避免窄菜单里标题和说明挤在同一行
+      const strongOption = screen.getByRole('option', { name: /强档/ })
+      expect(strongOption.className).toContain('flex-col')
+      expect(strongOption.className).toContain('items-start')
+      expect(strongOption.className).toContain('w-full')
 
       fireEvent.click(screen.getByRole('option', { name: /强档/ }))
 

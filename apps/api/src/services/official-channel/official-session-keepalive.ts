@@ -1043,6 +1043,17 @@ interface HrssServerCandidateOutcome {
  * 用服务端直连探测号池里的人社会话，失效时尝试统一认证静默换票。
  * 返回已写回续期票据和 lastRefreshedAt 的可用载荷，避免页面探活误判后继续用失效 Cookie。
  */
+async function probeHrssCandidateWithRetry(
+  payload: OfficialSessionPayload,
+): Promise<Awaited<ReturnType<typeof probeHrssServerSession>>> {
+  const first = await probeHrssServerSession(payload)
+  // 网络抖动/官方短暂超时返回 error 时立刻再试一次；只有官方明确返回 expired 才进入过期流程，
+  // 避免一次瞬时网络失败把有效账号误判为失效并触发无谓重新登录。
+  if (first.status !== 'error') return first
+  await new Promise((resolve) => setTimeout(resolve, 1200))
+  return probeHrssServerSession(payload)
+}
+
 async function refreshHrssServerCandidate(
   candidate: OfficialSessionPayload,
 ): Promise<HrssServerCandidateOutcome> {
@@ -1054,7 +1065,7 @@ async function refreshHrssServerCandidate(
     : Number.NaN
   const ssoCooldownActive =
     Number.isFinite(lastSsoAttempt) && Date.now() - lastSsoAttempt < proactiveIntervalMs
-  const probed = await probeHrssServerSession(candidate)
+  const probed = await probeHrssCandidateWithRetry(candidate)
   let activeProbed = probed
   let usable: OfficialSessionPayload | null = probed.ok ? candidate : null
   if (probed.ok) {
