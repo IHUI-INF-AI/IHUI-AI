@@ -884,5 +884,16 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     )
     expect(chart).toContain('confine: true,')
   })
+
+  it('㊺ Recharts 图表提示气泡宽度按工作区卡片收敛，不再只按整窗 vw 限宽', () => {
+    const chartTip = readFileSync(
+      join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'charts', 'ChartTip.tsx'),
+      'utf8',
+    )
+    expect(chartTip).toContain("import { useWorkspacePopperBoundary } from '@ihui/ui-react'")
+    expect(chartTip).toContain('const boundary = useWorkspacePopperBoundary()')
+    expect(chartTip).toContain('Math.min(384, Math.max(160, Math.floor(boundaryWidth - 16)))')
+    expect(chartTip).toContain('style={maxWidth ? { maxWidth } : undefined}')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
