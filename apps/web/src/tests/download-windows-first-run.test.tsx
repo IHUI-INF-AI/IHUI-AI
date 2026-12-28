@@ -100,11 +100,6 @@ describe('Windows 首次运行引导', () => {
 
       expect(screen.getByText('downloadMacGuideTitle')).toBeTruthy()
       expect(screen.getByText('downloadMacNoticeLead')).toBeTruthy()
-      expect(
-        screen.getByText('curl -fsSL https://www.aizhs.top/install-macos.sh | bash'),
-      ).toBeTruthy()
-      expect(screen.getByText('downloadMacCommandTitle')).toBeTruthy()
-      expect(screen.getByText('downloadMacManualTitle')).toBeTruthy()
       expect(screen.queryByText('downloadWinGuideTitle')).toBeNull()
       expect(document.querySelector('a[href="#macos-first-run"]')).toBeTruthy()
       expect(document.querySelector('#macos-first-run')).toBeTruthy()

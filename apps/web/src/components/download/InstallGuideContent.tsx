@@ -4,11 +4,15 @@
 
 'use client'
 
+import * as React from 'react'
+import { useTranslations } from 'next-intl'
+
 import { Monitor } from 'lucide-react'
 
+import { Button } from '@ihui/ui-react'
 import type { DownloadPlatform } from '@/config/downloads.config'
+import { useCopyFeedback } from '@/hooks/use-copy-feedback'
 import { AppleIcon } from '@/lib/downloads'
-import { InstallCommandBlock } from './InstallCommandBlock'
 
 /**
  * CLI 的 npm 安装命令。
@@ -34,22 +38,39 @@ export function InstallGuideContent({
   guideKey: string
 }) {
   const guideText = t(guideKey)
+  const tFooter = useTranslations('footer')
+  // 2026-08-06 修复:copied state 从 cli 分支内提升到组件顶层——原实现
+  // `if (platform === 'cli')` 块内调用 useState,违反 Rules of Hooks(条件 Hook),
+  // 平台切换时 Hook 顺序变化会导致 React 运行时崩溃。
+  const { copied, copy } = useCopyFeedback()
+  const [copyFailed, setCopyFailed] = React.useState(false)
 
   // CLI:渲染 npm 命令块(可复制)
   if (platform === 'cli') {
+    const handleCopy = async () => {
+      setCopyFailed(false)
+      const ok = await copy(CLI_INSTALL_COMMAND)
+      if (!ok) setCopyFailed(true)
+    }
     return (
       <div className="space-y-3">
         <p className="whitespace-pre-line text-body text-muted-foreground">{guideText}</p>
-        <InstallCommandBlock
-          command={CLI_INSTALL_COMMAND}
-          copyLabel={t('downloadCopy')}
-          copiedLabel={t('downloadCopied')}
-          hint={
-            <>
-              {t('downloadCliUsageHint')} <code className="font-mono">ihui --help</code>
-            </>
-          }
-        />
+        <div className="flex items-center gap-2">
+          <code className="flex-1 rounded-md bg-muted px-3 py-2 font-mono text-body text-foreground">
+            {CLI_INSTALL_COMMAND}
+          </code>
+          <Button variant="outline" size="sm" onClick={() => void handleCopy()}>
+            {copied ? t('downloadCopied') : t('downloadCopy')}
+          </Button>
+        </div>
+        {copyFailed && (
+          <p role="status" className="text-label text-amber-600 dark:text-amber-400">
+            {tFooter('copyFailed')}
+          </p>
+        )}
+        <p className="text-label text-muted-foreground">
+          {t('downloadCliUsageHint')} <code className="font-mono">ihui --help</code>
+        </p>
       </div>
     )
   }

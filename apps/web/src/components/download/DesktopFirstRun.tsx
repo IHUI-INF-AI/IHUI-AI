@@ -5,7 +5,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { ChevronRight, ShieldAlert, Terminal } from 'lucide-react'
+import { ChevronRight, ShieldAlert } from 'lucide-react'
 
 import { MacFirstRunGuide } from './MacFirstRunGuide'
 import { WindowsFirstRunGuide } from './WindowsFirstRunGuide'
@@ -24,14 +24,13 @@ function useIsMac(): boolean {
 /** 下载资源列表上方的首次运行预告条：按访问者系统显示对应端文案与锚点。 */
 export function DesktopFirstRunNotice({ t }: { t: (key: string) => string }) {
   const isMac = useIsMac()
-  const NoticeIcon = isMac ? Terminal : ShieldAlert
   return (
     <a
       href={isMac ? '#macos-first-run' : '#windows-first-run'}
       className="mb-3 flex items-center gap-3 rounded-lg border border-line-container bg-card px-3.5 py-3 transition-colors hover:bg-muted/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
     >
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
-        <NoticeIcon className="h-4 w-4" aria-hidden="true" />
+        <ShieldAlert className="h-4 w-4" aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1 text-label leading-relaxed text-muted-foreground">
         <span className="font-medium text-foreground">
