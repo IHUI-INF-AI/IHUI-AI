@@ -187,7 +187,7 @@ export function MasterSessionBar({
             <span>{t('historyTitle')}</span>
           </Button>
           {open ? (
-            <div className="absolute left-0 top-full z-popover mt-1 max-h-80 w-[min(18rem,calc(100vw-5rem))] overflow-y-auto rounded-lg border border-line-container bg-master-surface p-1 shadow-elevation-lg">
+            <div className="absolute left-0 top-full z-popover mt-1 max-h-80 w-[min(18rem,calc(100cqw-5rem))] overflow-y-auto rounded-lg border border-line-container bg-master-surface p-1 shadow-elevation-lg">
               <MasterSessionHistoryDropdown
                 isPending={sessionsQuery.isPending}
                 isError={sessionsQuery.isError}

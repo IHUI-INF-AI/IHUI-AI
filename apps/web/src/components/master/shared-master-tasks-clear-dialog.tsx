@@ -41,7 +41,7 @@ export function ClearConfirmDialog({
     >
       <div
         ref={panelRef}
-        className="max-h-[calc(100vh-4rem)] w-full max-w-[520px] overflow-y-auto rounded-2xl bg-master-surface p-5 shadow-elevation-xl"
+        className="max-h-full w-full max-w-[520px] overflow-y-auto rounded-2xl bg-master-surface p-5 shadow-elevation-xl"
       >
         <h2 id="shared-clear-title" className="text-size-subtitle font-semibold text-master-ink">
           {t('clearTitle')}
