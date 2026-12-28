@@ -254,6 +254,14 @@ _AGENT_VERSIONS_RE = re.compile(r"(?:历史版本|版本记录|版本历史|改�
 _AGENT_CONFIG_QUERY_RE = re.compile(
     r"(?:详细配置|完整配置|配置详情|说明书|体检|用途[、，,和与\s]*状态[、，,和与\s]*可用工具)"
 )
+# 用户要盘点「我名下/我的智能体」有多少、启用停用各多少时，弱模型会卡在 tool_pack
+# 清单里反复打转。这是确定性只读查询，服务端直接代跑 agent_registry.list 并让模型收口。
+_AGENT_INVENTORY_QUERY_RE = re.compile(
+    r"(?:我(?:的|名下)|自己|自建|我创建)[^。；\n]{0,12}(?:智能体|专家|助手|代理)"
+    r"[^。；\n]{0,30}(?:多少|几|清单|列表|列出|盘点|查看|统计|状态|启用|停用)"
+    r"|(?:查看|列出|盘点|统计|查询)[^。；\n]{0,12}"
+    r"(?:我(?:的|名下)|自己|自建|我创建)[^。；\n]{0,12}(?:智能体|专家|助手|代理)"
+)
 
 
 def _named_delete_target(user_input: str | None) -> str | None:
@@ -3291,12 +3299,21 @@ class ConversationService:
                 strict_tool_use
                 and "agent_registry" in visible_tool_names
                 and not precheck_delete_intent
+                and not _AGENT_INVENTORY_QUERY_RE.search(user_input or "")
                 and bool(_DELETE_AGENT_REQUEST_RE.search(user_input or ""))
             )
             delete_agent_target = (
                 _named_delete_target(user_input) if delete_agent_intent else None
             )
             delete_agent_auto_checked = False
+            agent_inventory_intent = (
+                strict_tool_use
+                and "agent_registry" in visible_tool_names
+                and not artifact_delivery
+                and not delete_agent_intent
+                and bool(_AGENT_INVENTORY_QUERY_RE.search(user_input or ""))
+            )
+            agent_inventory_auto_done = False
             prior_tool_signatures: set[tuple[str, str]] = set()
             # 同参只读调用去重缓存：只在本次 chat() 请求内有效（跨请求不复用，避免脏读）
             readonly_result_cache: dict[
@@ -3306,6 +3323,31 @@ class ConversationService:
             suppress_tools_for_conclusion = False
             for it in range(max_iterations):
                 iterations = it + 1
+                if agent_inventory_intent and not agent_inventory_auto_done:
+                    agent_inventory_auto_done = True
+                    inventory_result = await _auto_run_agent_registry(
+                        messages,
+                        tool_calls,
+                        trace,
+                        {"action": "list"},
+                        user_id=user_id,
+                        session_id=sid,
+                        user_role=user_role,
+                        call_id=f"auto_inventory_{it}_{len(tool_calls)}",
+                        stage_ms=_stage_ms,
+                    )
+                    if inventory_result.get("ok"):
+                        messages.append({
+                            "role": "user",
+                            "content": (
+                                "已自动调用 agent_registry.list 取得你名下智能体的真实清单"
+                                "（见上一条工具消息）。请直接用中文回答用户：总数、启用数、"
+                                "停用数，并列出至少 3 个智能体的名称和用途；只统计回执中归属"
+                                "用户名下的智能体，不要把系统内置智能体算进来；不要编造，"
+                                "不要再调用任何工具。"
+                            ),
+                        })
+                        suppress_tools_for_conclusion = True
                 llm_clock = stages.clock()
                 call_kwargs: dict[str, Any] = {}
                 if tools and not suppress_tools_for_conclusion:
@@ -3317,7 +3359,11 @@ class ConversationService:
                     deadline_override: float | None = None
                     if artifact_completed_call is not None:
                         deadline_override = time.monotonic() + 20.0
-                    elif precheck_delete_auto_done or agent_inspect_auto_done:
+                    elif (
+                        precheck_delete_auto_done
+                        or agent_inspect_auto_done
+                        or agent_inventory_auto_done
+                    ):
                         deadline_override = time.monotonic() + 30.0
                     elif (
                         strict_tool_use
