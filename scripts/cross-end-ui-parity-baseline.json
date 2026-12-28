@@ -1,6 +1,5 @@
 {
   "counts": {
-    "CategoryBar": 4,
     "DrawerComponent": 16,
     "InputArea": 19,
     "ModelConfigDialog": 6,
@@ -8,7 +7,6 @@
     "VideoPlayer": 5
   },
   "radiusCounts": {
-    "CategoryBar": 1,
     "DrawerComponent": 2,
     "InputArea": 3,
     "ModelConfigDialog": 3,
@@ -16,7 +14,6 @@
     "VideoPlayer": 0
   },
   "elementRadiusCounts": {
-    "CategoryBar": 0,
     "DrawerComponent": 0,
     "InputArea": 0,
     "ModelConfigDialog": 0,
@@ -26,7 +23,6 @@
   "webCounts": {
     "BusinessFormCard": 1,
     "Button": 7,
-    "CategoryBar": 2,
     "EmptyState": 5,
     "ScrollEdgeFades": 0,
     "SearchBar": 4,
@@ -35,7 +31,6 @@
   "webRadiusCounts": {
     "BusinessFormCard": 0,
     "Button": 0,
-    "CategoryBar": 0,
     "EmptyState": 1,
     "ScrollEdgeFades": 0,
     "SearchBar": 1,
@@ -44,7 +39,6 @@
   "webElementRadiusCounts": {
     "BusinessFormCard": 0,
     "Button": 0,
-    "CategoryBar": 0,
     "EmptyState": 0,
     "ScrollEdgeFades": 0,
     "SearchBar": 0,
@@ -488,12 +482,6 @@
     }
   },
   "aliases": {
-    "CategoryBar": {
-      "miniapp": "apps/miniapp-taro/src/components/CategoryBar.tsx",
-      "rn": "packages/app/src/components/category/CategoryMenu.tsx",
-      "reason": "同一「统一分类」家族:RN 已收口为唯一组件 CategoryMenu(收起触发按钮+锚定换行面板,2026-12-09 唯一呈现定案),小程序/web 仍为 CategoryBar 横条形;两端文件名不同且呈现刻意分治(RN 收起面板),按名字配对看不见它,故登记别名对豁免视觉同形",
-      "until": "2027-03-27"
-    },
     "DrawerComponent": {
       "miniapp": "apps/miniapp-taro/src/components/DrawerComponent.tsx",
       "rn": "apps/mobile-rn/src/components/Drawer.tsx",

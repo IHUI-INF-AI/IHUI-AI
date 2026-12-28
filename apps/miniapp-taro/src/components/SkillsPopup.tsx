@@ -10,7 +10,7 @@ import type { Agent } from '@ihui/api-client'
 import { useState, useMemo, useCallback } from 'react'
 import DrawerComponent from './DrawerComponent'
 import EmptyState from './EmptyState'
-import CategoryBar from './CategoryBar'
+import { CategoryMenu } from '@ihui/rn-app/components/category/CategoryMenu'
 import { Button } from '@ihui/ui-native'
 
 type SkillCategory = 'all' | 'text' | 'image' | 'video' | 'audio'
@@ -89,12 +89,13 @@ export default function SkillsPopup({
         />
       </View>
 
-      <CategoryBar
-        className="mb-sm px-md py-sm"
-        value={category}
-        onChange={(id) => setCategory(id as SkillCategory)}
-        items={CATEGORIES.map((c) => ({ id: c.key, label: t(c.labelKey) }))}
-      />
+      <View className="mb-sm px-md py-sm">
+        <CategoryMenu
+          items={CATEGORIES.map((c) => ({ id: c.key, label: t(c.labelKey) }))}
+          selectedId={category}
+          onSelect={(id) => setCategory(id as SkillCategory)}
+        />
+      </View>
 
       <ScrollView scrollY className="flex-1" style={{ maxHeight: '50vh' }}>
         {loading ? (

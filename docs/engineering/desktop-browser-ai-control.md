@@ -1122,3 +1122,26 @@ P3 72 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p3.json` / `
 - **AI 能力延后注入实测**:启动探针页 `http://127.0.0.1:18768/`,页面在首屏 2.5s 后检查并显示 `{"tools":true,"page":true,"obs":true,"dialog":true,"bar":true}`,真实窗口截图 `desktop-external-url-coldboot-cb28-ai-2026-12-28.png`;证明首屏异步注入后 AI 动作脚本、页内核、观测、弹窗垫片与交收权条全部就位。
 - **干净态**:停 app/Launcher 与关联 `msedgewebview2`,清 profile 后正常启动安装版(不带 URL),真实窗口截图 `desktop-external-url-coldboot-cb28-clean-home-2026-12-28.png` 显示左侧干净工作区 + 右侧线上官网首页,无探针标签、无停靠页占位、无位置漂移。
 - **结论与硬边界**:冷启动外链点击→首脚本从 cb10 的 **2392ms** 压到干净样本 **1955ms**(最好内部 1814ms),较 cb10 再省约 **0.44s**;但本机仍存在 Tauri 主窗 WebView2(451ms)与停靠 WebView2(1207ms)两套控制器串行冷建,加上启动约 141ms,与 Chrome 全新临时 profile 单控制器冷态 634ms 仍有约 3 倍差距,不宣称全面追平。若继续向 Chrome 量级逼近,必须改成冷启动只建一套 WebView2 控制器(专用轻量外链首窗后再接管为停靠页,或独立预加载进程),本轮未偷改「外链在右侧停靠面板打开」的产品交互,留作后续结构性专项。
+
+## 外链唤起十七压(两段式纯原生主窗):先亮原生窗+独立挂停靠页,再挂主窗子 WebView2 加载首页(2026-12-28 九续)
+
+**问题**:cb28 冷启动已到 1955ms,但主窗必须先建完主 WebView2 控制器才能亮,随后再建停靠 WebView2,两套控制器串行;且首条外链在主窗里靠前后端水合后才显示停靠面板。目标:窗口秒亮、外链页先可见、主页面后挂载且不重复导航/不盖住宿位。
+
+**结构性改动(只作用于冷启动外链;热态预暖与普通启动逻辑不变;复用统一停靠创建/落位链路,未另建第二套浏览器)**:
+- `lib.rs` 冷启动配置块:外链冷启动时置 `COLD_SHELL_PLAIN_MAIN`,主窗先以纯原生 `Window`(深色底,无子 WebView2)创建并立即显示(`cold-shell-plain-window-shown`),不再等主 WebView2 控制器;`embedded_browser_dock::prepare_cold_shell_boot` 复用 `main_client_logical_metrics` 与 `apply_dock_geometry` 算好左 26%(最小 280px)工作区 + 右侧停靠宿位。
+- `lib.rs` 冷启动分支:先同步 `open_link` 建停靠宿位与停靠 WebView2(初始 URL 直连目标地址,`dock-cold-direct-nav`),随后立即调用 `attach_cold_shell_main_webview` 把 `label=main` 的子 WebView2 挂到纯原生主窗并直接加载线上首页;不再走旧「引导页→on_page_load 触发切回首页」链路(旧桥保留仅非纯原生路径使用)。
+- 并发与重入根治:`COLD_SHELL_ATTACH_OWNED`(setup 正在挂主 webview)与 `COLD_SHELL_MAIN_ATTACHED`(已挂成功)两个原子标志;`finish_cold_external_boot` 在 OWNED 或 ATTACHED 为真时只记 `cold-boot-finish-skip-main-attach` 不抢挂;`attach_cold_shell_main_webview` 入口幂等,`add_child` 成功后才置 ATTACHED;setup 1.5s 后 about:blank 复核线程在纯原生两段式主窗下直接跳过,避免子 webview 刚挂/仍 about:blank 时二次 `navigate` 把首页加载拖到 19s+;2.6s `strip_resize_frame` 跳过(纯原生窗已在 `init_cold_shell_main_window` 用原生 HWND 完成去缩放边框与边缘拖拽子类,重复对 WebviewWindow 包装执行会误报 `subclass ok=false`)。
+- 停靠页被新挂 main 子 webview 遮盖根治:`embedded_browser_dock.rs` 新增 `raise_hosts_after_main_attach`(复用唯一落位函数 `place_host` 按已信任 `state.rect` 把非 background 标签宿位重新 `HWND_TOP` 抬升,show 条件仍为 `open && active==id`)与 `start_host_zorder_guard`/`stop_host_zorder_guard`(attach 期间后台线程每 12ms 对缓存宿位 HWND 做 `HWND_TOP` 保序,最长 3s,只碰缓存 HWND 不调 Tauri getter);`add_child` 成功后可看到停靠页立刻在首页子 webview 之上。
+- `borderless_main.rs` 拆出 `strip_resize_frame_raw`/`strip_resize_frame_window` 供纯原生 HWND 路径复用,不新增第二套去边框逻辑。
+
+**真实安装版实测(安装版 `D:\software\智汇AI\versions\1.40.9\ihui-app.exe` SHA256 `5378F47DD4FDA267757BDCA7FCD810CA226F73D3692AEBB430315FC1ADC638CF`,28,711,424 字节;同机探针 `http://127.0.0.1:18767/probe?tag=...`,停 app/Launcher 等 20s 后清 profile 冷启动;并行会话噪声如实列出)**:
+
+| 样本 | 条件 | click→探针首脚本 | 关键分段与可见性 |
+| --- | --- | --- | --- |
+| `cs1` | 两段式首版中间构建 | 1193ms(不可交付) | 探针命中快但 2.3s 截图全黑、7s 只见首页且停靠页被盖住;日志有 `already exists`、重复 `finish_cold_external_boot`、1.5s 重复导航、2.6s 重复 strip —— 据此补并发标志、跳过旧复核、抬升宿位 |
+| `cs2` | 修复并发/导航/抬升后中间构建 | 1651ms | +1.3s 起截图可见右侧探针页;22s 抓拍被并行会话打开 YouTube 污染,不作最终验收 |
+| `cs3` | 同一中间构建干净复测 | 1431ms | t0+421ms 纯原生窗已显示;停靠 add_child 723ms、挂 main 669ms;t0+1.7s 抓拍整窗仍暗(挂 main 期间被子 webview 短暂盖住),t0+2.47s 起探针页可见,t0+24.3s 完整落定(左图标栏 + 右 chrome 标签/地址栏 + 探针页);据此补 Z 序守卫 |
+| `cs4` | 最终构建(Z 序守卫)部署后热盘清 profile 干净复测(最终验收) | **949ms** | t0 `1798472981315`:run-start +160ms → 纯原生窗 shown +258ms → 停靠 add_child 646ms → 停靠页就位 → 挂 main 子 webview 440ms → caption 完成 → 探针命中 **t0+949ms**;t0+1494ms 真实窗口抓拍已见右侧白底探针页 `HIT tag: cs4-1798472981315`、左侧深色;t0+5.57s 主页 `page-load-finished`(修复前 19~26s);t0+10.1s 左空工作区水合完成 + 右侧探针页;t0+23.6s 完整落定:顶栏「首页/浏览器」标签、右侧前端 chrome 栏(cb-probe 标签、地址栏 `http://127.0.0.1:18767/probe?tag=cs4-1798472981315`、工具按钮)+ 探针页;日志无 `already exists`、无 `主窗首跳未发出`、无 `subclass ok=false`、仅 1 个宿位 |
+
+- **证据截图(真实窗口抓拍,非示意图)**:`docs/benchmark-evidence/2026-12/desktop-external-url-coldboot-cs4-early-2026-12-28.png`(t0+1.49s 探针页已可见)、`docs/benchmark-evidence/2026-12/desktop-external-url-coldboot-cs4-final-2026-12-28.png`(t0+23.6s 完整落定含 chrome 栏)。
+- **结论与硬边界**:冷启动外链 click→探针首脚本从 cb28 的 **1955ms** 压到 **949ms**,与同机 Chrome 全新 profile 冷启动约 **634ms** 差距收窄到约 **1.5 倍**;窗口在 t0+258ms 已显示(深色底),外链页 t0+1.5s 可见,主页首次加载完成从 19~26s 降到 5.6s,全程无位置漂移、无重复导航、无重复挂载。仍存在体验缺口:挂 main 子 webview 的约 0.4s 窗口期会短暂覆盖停靠宿位(Z 序守卫在测试中把「探针页可见」提前到 t0+1.5s,但 t0+0.85s 抓拍仍为深色底,未做到逐帧不闪);前端完整 chrome 栏/工作区布局要等线上首页 JS 水合,约 t0+20s 才完全落定;不宣称全面追平 Chrome。

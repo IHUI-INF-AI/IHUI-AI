@@ -16,6 +16,7 @@ import type { ViewStyle } from 'react-native'
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Gauge } from 'lucide-react-native'
 import { rnCssDark, rnCssLight, getRnTokens, rnSpacing } from '@ihui/design-tokens'
 import { AppModal, Tappable } from '@ihui/ui-native'
+import { EmptyState } from './ScreenStates'
 import {
   EMPTY_MASTER_TIER_MODEL_MAP,
   MODEL_TIER_OPTIONS,
@@ -298,9 +299,12 @@ export function MasterTierPicker({
                     )
                   })}
                   {modelChoices.length === 0 ? (
-                    <Text style={[styles.optionHint, { color: palette.masterInkSubtle }]}>
-                      暂无可用模型，请稍后再试
-                    </Text>
+                    <EmptyState
+                      dense
+                      colorScheme={colorScheme}
+                      title="暂无可用模型，请稍后再试"
+                      aiPrompt="当前没有可用模型，请帮我检查模型目录或推荐可用模型"
+                    />
                   ) : null}
                 </ScrollView>
               </View>
@@ -441,7 +445,7 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing['2xs'],
   },
   modelList: {
-    maxHeight: SPEC.modelList.maxHeight,
+    maxHeight: 280,
   },
   optionTitleRow: {
     flexDirection: 'row',

@@ -98,6 +98,9 @@ vi.mock('@ihui/ui-native', () => ({
   // 整包 mock 后必须在这里补一个能挂载 children 的替身,否则弹层一开就崩
   AppModal: (props: { visible?: boolean; children?: unknown }) =>
     props.visible === false ? null : props.children,
+  // 共享 Sheet 底座(BottomPops 2026-12-23 起委托 ui-native Sheet):整包 mock 后需给符号并透传内容
+  Sheet: (props: { open?: boolean; children?: unknown }) =>
+    props.open === false ? null : props.children,
   // 新出口替身(R8 Refreshable / R9 AppImage / R10 KeyboardAware / R11 log):
   // 真实组件依赖原生模块,测试里只需符号存在且 children 能透传
   Refreshable: () => null,

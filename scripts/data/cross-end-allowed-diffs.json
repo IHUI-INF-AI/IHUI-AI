@@ -13,26 +13,6 @@
       "evidence": "2026-12-25 门 128 全量档实测：BottomFadeMask 未登记差异 1 处（几何仅小程序 90）。小程序端已恢复维护(2026-12-24 李总定案)，该差异仍待逐档收敛，按平台边界暂登记至 2027-03-31，到期复核。"
     },
     {
-      "component": "CategoryBar",
-      "key": "geometry",
-      "platform": "miniapp",
-      "owner": "李春川",
-      "expires": "2027-03-31",
-      "count": 5,
-      "reason": "小程序端已恢复维护(2026-12-24 李总定案),CategoryBar 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界暂登记,到期前须逐档收敛;不得再按弃用端豁免",
-      "evidence": "2026-12-17 门 128 全量档 AD 清单实测:RN 侧 7d0b9d767 将分类下拉面板改为按内容贴合、统一内边距并对齐页头触发器(packages/app/src/components/category/CategoryMenu.tsx),小程序腿已恢复维护但尚未同步该改造;现读差异 5 处(旧额度 4)"
-    },
-    {
-      "component": "CategoryBar",
-      "key": "radius",
-      "platform": "miniapp",
-      "owner": "李春川",
-      "expires": "2027-03-31",
-      "count": 1,
-      "reason": "小程序端已恢复维护(2026-12-24 李总定案),CategoryBar 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界暂登记,到期前须逐档收敛;不得再按弃用端豁免",
-      "evidence": "2026-12-12 门 128 全量档 AD 清单实测:apps/miniapp-taro/src/components/CategoryBar.tsx 与同名 Web/RN 腿比对 1 处差异"
-    },
-    {
       "component": "DrawerComponent",
       "key": "geometry",
       "platform": "miniapp",

@@ -138,7 +138,9 @@ def _delivery_sections_missing(content: str, user_message: str) -> list[str]:
         for match in pattern.finditer(prompt):
             raw = re.sub(r"\s*(?:等|四部分|三部分|两部分|五部分|\d+部分)\s*$", "", match.group(1).strip())
             for item in re.split(r"[、，,；;]|以及|与|和|及", raw):
-                term = item.strip(" 「」“”\"'")
+                term = re.sub(r"^第\s*\d+\s*页\s*", "", item.strip(" 「」“”\"'")).strip()
+                if term in {"标题页", "封面", "封面页", "目录", "目录页", "结束页", "结尾", "结尾页"}:
+                    continue
                 if term and len(term) <= 24 and term not in sections:
                     sections.append(term)
     return [term for term in sections if term not in search_text]

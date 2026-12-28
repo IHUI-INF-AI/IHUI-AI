@@ -13,7 +13,7 @@ import { getAgentList } from '@/api'
 import { REMOTE_ICONS } from '@/constants/remote-icons'
 import ThemeRoot from '@/components/ThemeRoot'
 import EmptyState from '@/components/EmptyState'
-import CategoryBar from '@/components/CategoryBar'
+import { CategoryMenu } from '@ihui/rn-app/components/category/CategoryMenu'
 import { onToast } from '@/host/on-toast'
 
 /**
@@ -287,13 +287,18 @@ export default function SpecialModelsPage() {
         </View>
       ) : null}
 
-      {/* 分类 Tab:统一分类条(与 web / RN 同形同档) */}
-      <CategoryBar
-        className="mb-[16rpx] px-[24rpx]"
-        value={activeCategory}
-        onChange={(id) => setActiveCategory(id as CategoryKey | 'all')}
-        items={categories.map((c) => ({ id: c.key, label: c.label, icon: c.icon }))}
-      />
+      {/* 分类选择:统一走共享 CategoryMenu(与 RN 同一组件、同一呈现) */}
+      <View className="mb-[16rpx] px-[24rpx]">
+        <CategoryMenu
+          items={categories.map((c) => ({
+            id: c.key,
+            label: c.label,
+            image: { uri: c.icon },
+          }))}
+          selectedId={activeCategory}
+          onSelect={(id) => setActiveCategory(id as CategoryKey | 'all')}
+        />
+      </View>
 
       {/* 应用列表 */}
       {filtered.length > 0 ? (

@@ -32,7 +32,21 @@ pub fn strip_resize_frame(window: &tauri::WebviewWindow) {
         log::warn!("[borderless] 取主窗句柄失败,跳过去边框");
         return;
     };
-    let hwnd = HWND(h.0);
+    strip_resize_frame_raw(HWND(h.0));
+}
+
+/// 冷启动外链「两段式主窗」第一段:主窗先作为纯原生 Tauri Window 出现(尚无 WebView2),
+/// 与 WebviewWindow 完全同配置、同 HWND 样式归一,之后再把 label 同为 main 的子 webview
+/// 挂进来;两层共用这一份去边框/边缘拖拽子类实现,禁止另写第二套。
+pub fn strip_resize_frame_window(window: &tauri::Window) {
+    let Ok(h) = window.hwnd() else {
+        log::warn!("[borderless] 取主窗句柄失败,跳过去边框");
+        return;
+    };
+    strip_resize_frame_raw(HWND(h.0));
+}
+
+fn strip_resize_frame_raw(hwnd: HWND) {
     unsafe {
         let style = GetWindowLongPtrW(hwnd, GWL_STYLE);
         // 无条件重设:窗口 show / window-state 恢复 / 越界夹取都会把 WS_THICKFRAME
