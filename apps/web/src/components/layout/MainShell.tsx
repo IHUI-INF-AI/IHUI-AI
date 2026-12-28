@@ -148,7 +148,10 @@ export function MainShell({ children }: { children: React.ReactNode }) {
             // 实际被内容撑高、改由 main 整页滚动(监控大屏左侧导航与工具栏就是这样被滚走的)。
             // 改成 flex 列后,页面根用 `flex-1 min-h-0` 即可拿到确定高度;其余页面作为
             // flex item 仍按内容高度伸展,不受影响。
-            className="no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto data-[workspace-has-frame]:overflow-y-hidden"
+            // 2026-12-28 补:overflow-x-hidden 强制封住横向漂移(overflow-y-auto 单独存在时 CSS 会把
+            // overflow-x 计算为 auto,任意超宽元素都能让整个工作区左右滑动/被裁);宽表格/代码块各页面
+            // 必须自己包 overflow-x-auto 内层滚动,不得把整张工作区页面撑宽。
+            className="no-scrollbar flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto data-[workspace-has-frame]:overflow-y-hidden"
           >
             {/* 2026-08-01 全局错误通知条:从顶部滑下,常驻直到用户关闭
               (用户需求:internet server error 这种错误提示应该从页面上面滑下来,常驻直到错误解决) */}
