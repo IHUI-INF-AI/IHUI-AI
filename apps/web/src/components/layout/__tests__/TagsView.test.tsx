@@ -668,6 +668,34 @@ describe('TagsView 视觉守门', () => {
     expect(document.activeElement, '关闭弹窗后焦点回到关闭按钮').toBe(closeBtn)
   })
 
+  it('右键菜单点击固定项真实生效并关闭菜单', () => {
+    act(() => {
+      useTagsViewStore.getState().addTag({ path: '/', title: '首页' })
+      useTagsViewStore.getState().addTag({ path: '/a', title: 'A' })
+    })
+    const { container } = render(<TagsView />)
+    const link = container.querySelector('a[href="/a"]') as HTMLElement
+    act(() => {
+      link.dispatchEvent(
+        new MouseEvent('contextmenu', {
+          bubbles: true,
+          cancelable: true,
+          clientX: 100,
+          clientY: 50,
+        }),
+      )
+    })
+    const items = container.querySelectorAll(
+      '[data-testid="tagsview-context-menu"] [role="menuitem"]',
+    )
+    expect(items.length).toBe(3)
+    fireEvent.click(items[1]!)
+    expect(useTagsViewStore.getState().pinnedPaths.has('/a'), '点固定菜单项应真正固定标签').toBe(
+      true,
+    )
+    expect(container.querySelector('[data-testid="tagsview-context-menu"]')).toBeNull()
+  })
+
   // ─── Feature 4: HTML5 拖拽排序 ───
   it('reorderTags 移动非 active 标签到目标位置,active 标签保持不动', () => {
     act(() => {
