@@ -29,8 +29,14 @@ import { useTranslations } from 'next-intl'
 import { createPortal } from 'react-dom'
 import { useCopyFeedback } from '@/hooks/use-copy-feedback'
 import { clientToBrowserDeviceCoords } from '@/lib/browser-canvas-coords'
-import { clampWorkspaceFixedPos } from '@/lib/workspace-fixed-layer'
-import { ArrowLeft, ArrowRight, RotateCw, Copy, MousePointerClick, PictureInPicture2 } from 'lucide-react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  RotateCw,
+  Copy,
+  MousePointerClick,
+  PictureInPicture2,
+} from 'lucide-react'
 
 import { AnnotationStylePanel, type PickedVisualElement } from './annotation-style-panel'
 
@@ -772,16 +778,25 @@ export function CdpBrowserView({
     })
   }, [currentUrl, pipInPanel, pipLabels, sessionId])
 
-  // 右键菜单:停靠在工作区卡片内时 portal 进卡片,坐标转成卡内坐标并 clamp 到卡片
-  // (卡内 fixed 包含块=卡片);全屏/悬浮面板在卡片外,回退 body + 视口 clamp。
-  const ctxMenuCard =
+  // 右键菜单:工作面板三态(停靠/悬浮/全屏)均在卡片外或跨卡片,统一按画布容器自身矩形 clamp;
+  // 菜单仍 portal 到 body 保持视口坐标,坐标从鼠标视口点换算为容器内可用范围,避免探出面板/工作区。
+  const ctxMenuRect =
     ctxMenu && typeof document !== 'undefined'
-      ? (containerRef.current?.closest('[data-workspace-card]') as HTMLElement | null)
+      ? (containerRef.current?.getBoundingClientRect() ?? null)
       : null
   const ctxMenuHeight = menuItems.length * 30 + 16
   const ctxMenuStyle = ctxMenu
-    ? ctxMenuCard
-      ? clampWorkspaceFixedPos(ctxMenu.x, ctxMenu.y, 188, ctxMenuHeight)
+    ? ctxMenuRect && ctxMenuRect.width > 0 && ctxMenuRect.height > 0
+      ? {
+          left: Math.min(
+            Math.max(ctxMenu.x, ctxMenuRect.left + 4),
+            Math.max(ctxMenuRect.left + 4, ctxMenuRect.right - 188 - 4),
+          ),
+          top: Math.min(
+            Math.max(ctxMenu.y, ctxMenuRect.top + 4),
+            Math.max(ctxMenuRect.top + 4, ctxMenuRect.bottom - ctxMenuHeight - 4),
+          ),
+        }
       : {
           left: Math.min(ctxMenu.x, window.innerWidth - 188),
           top: Math.min(ctxMenu.y, window.innerHeight - ctxMenuHeight),
@@ -966,7 +981,7 @@ export function CdpBrowserView({
               )
             })}
           </div>,
-          ctxMenuCard ?? document.body,
+          document.body,
         )}
     </div>
   )

@@ -11,7 +11,7 @@ import {
   guardEscKeyDown,
   mergeEscStackRef,
   useEscStackId,
-  useWorkspacePortalContainer,
+  useWorkspacePopperBoundary,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { MENU_ITEM_BASE_CLASS, MENU_ITEM_CLASS, MENU_ITEM_SECTION_CLASS } from '@/lib/menu-item'
@@ -64,7 +64,7 @@ const DropdownMenuSubContent = React.forwardRef<
     [escStackId, ref],
   )
   // 2026-12-28:工作区内的子菜单以工作区卡片为碰撞边界,靠边翻转/内收不探出卡片(仍挂 body 保持定位坐标)。
-  const workspaceContainer = useWorkspacePortalContainer()
+  const workspaceContainer = useWorkspacePopperBoundary()
   const workspaceMaxWidth = workspaceContainer
     ? Math.max(160, Math.min(1680, workspaceContainer.clientWidth - 16))
     : undefined
@@ -108,7 +108,7 @@ const DropdownMenuContent = React.forwardRef<
       [escStackId, ref],
     )
     // 2026-12-28:工作区内的菜单以工作区卡片为碰撞边界,靠边翻转/内收不探出卡片(仍挂 body 保持定位坐标)。
-    const workspaceContainer = useWorkspacePortalContainer()
+    const workspaceContainer = useWorkspacePopperBoundary()
     const workspaceMaxWidth = workspaceContainer
       ? Math.max(160, Math.min(1680, workspaceContainer.clientWidth - 16))
       : undefined

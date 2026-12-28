@@ -17,6 +17,27 @@ import * as React from 'react'
  * 挂进 transform 卡片反而会因包含块变化而偏移)。
  */
 const WorkspacePortalContext = React.createContext<HTMLElement | null>(null)
+const WorkspacePopperBoundaryContext = React.createContext<HTMLElement | null>(null)
+
+/**
+ * popper 类浮层的局部边界作用域(2026-12-28 补)。
+ * 内置浏览器停靠/悬浮/全屏面板挂在主工作区卡片之外;把面板根节点作为它的 popper 边界,
+ * 面板内的 Tooltip/DropdownMenu/Select/PortalPanel 都按面板自身矩形翻转、内收、限宽,
+ * 不再按整窗定位漂到 AI 面板或工作区之外。只影响 popper,不改变模态弹窗的 portal 宿主。
+ */
+export function WorkspacePopperBoundaryScope({
+  container,
+  children,
+}: {
+  container: HTMLElement | null
+  children: React.ReactNode
+}) {
+  return (
+    <WorkspacePopperBoundaryContext.Provider value={container}>
+      {children}
+    </WorkspacePopperBoundaryContext.Provider>
+  )
+}
 
 export function WorkspacePortalScope({ children }: { children: React.ReactNode }) {
   const [container, setContainer] = React.useState<HTMLElement | null>(null)
@@ -31,4 +52,11 @@ export function WorkspacePortalScope({ children }: { children: React.ReactNode }
 /** 当前是否处于工作区作用域内;返回工作区卡片元素,作用域外/SSR 返回 null。 */
 export function useWorkspacePortalContainer(): HTMLElement | null {
   return React.useContext(WorkspacePortalContext)
+}
+
+/** popper 浮层边界:局部作用域(如内置浏览器面板)优先,其次工作区卡片。 */
+export function useWorkspacePopperBoundary(): HTMLElement | null {
+  const scoped = React.useContext(WorkspacePopperBoundaryContext)
+  const workspace = React.useContext(WorkspacePortalContext)
+  return scoped ?? workspace
 }

@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest'
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { Dialog, DialogContent, DialogTitle } from '../../components/dialog'
-import { WorkspacePortalScope, useWorkspacePortalContainer } from '../workspace-portal'
+import {
+  WorkspacePopperBoundaryScope,
+  WorkspacePortalScope,
+  useWorkspacePopperBoundary,
+  useWorkspacePortalContainer,
+} from '../workspace-portal'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -18,6 +23,17 @@ function Probe() {
   return (
     <span data-testid="probe">
       {container?.hasAttribute('data-workspace-card') ? 'card' : 'none'}
+    </span>
+  )
+}
+
+function BoundaryProbe() {
+  const popper = useWorkspacePopperBoundary()
+  const modal = useWorkspacePortalContainer()
+  const popperKind = popper ? (popper.getAttribute('data-scope') ?? 'card') : 'none'
+  return (
+    <span data-testid="boundary-probe">
+      {popperKind}|{modal?.hasAttribute('data-workspace-card') ? 'card' : 'none'}
     </span>
   )
 }
@@ -72,6 +88,40 @@ describe('WorkspacePortalScope 工作区浮层宿主作用域', () => {
       '弹层不应再挂 body 顶层',
     ).toBeNull()
     await view.unmount()
+    card.remove()
+  })
+
+  it('popper 局部边界作用域优先于工作区卡片,且不影响模态弹层的卡片宿主', async () => {
+    const card = makeCard()
+    const panel = document.createElement('div')
+    panel.setAttribute('data-scope', 'panel')
+    document.body.appendChild(panel)
+    const scoped = await render(
+      <WorkspacePortalScope>
+        <WorkspacePopperBoundaryScope container={panel}>
+          <BoundaryProbe />
+        </WorkspacePopperBoundaryScope>
+      </WorkspacePortalScope>,
+    )
+    expect(scoped.host.querySelector('[data-testid="boundary-probe"]')?.textContent).toBe(
+      'panel|card',
+    )
+    const fallback = await render(
+      <WorkspacePortalScope>
+        <BoundaryProbe />
+      </WorkspacePortalScope>,
+    )
+    expect(fallback.host.querySelector('[data-testid="boundary-probe"]')?.textContent).toBe(
+      'card|card',
+    )
+    const outside = await render(<BoundaryProbe />)
+    expect(outside.host.querySelector('[data-testid="boundary-probe"]')?.textContent).toBe(
+      'none|none',
+    )
+    await scoped.unmount()
+    await fallback.unmount()
+    await outside.unmount()
+    panel.remove()
     card.remove()
   })
 

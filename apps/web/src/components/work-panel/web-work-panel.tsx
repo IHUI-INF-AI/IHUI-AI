@@ -7,12 +7,68 @@
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { WorkPanel, WebViewFrame, TapTarget, Button, Input, InputShell } from '@ihui/ui-react'
+import {
+  WorkPanel,
+  WebViewFrame,
+  TapTarget,
+  Button,
+  Input,
+  InputShell,
+  WorkspacePopperBoundaryScope,
+} from '@ihui/ui-react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import type { WorkPanelLabels, WorkPanelTabItem } from '@ihui/ui-react'
 import { useLocale, useTranslations } from 'next-intl'
-import { PictureInPicture2, Plus, X, Download, Printer, ShieldCheck, FolderOpen, FileText, Pause, Play, Activity, Settings, BookOpen, Camera, FileImage, ImagePlus, MessageSquareText, Save, KeyRound, Upload, Volume2, VolumeX, Pin, PinOff, Copy, RotateCcw, RotateCw, Code2, Globe, Languages, Smartphone, Monitor, Search, QrCode, RefreshCw, Link2, ImageIcon, TextSelect, Layers, History, Puzzle } from 'lucide-react'
-import { Maximize2, Minimize2, ExternalLink, ChevronUp, ChevronDown } from '@/components/icons/lucide-safe'
+import {
+  PictureInPicture2,
+  Plus,
+  X,
+  Download,
+  Printer,
+  ShieldCheck,
+  FolderOpen,
+  FileText,
+  Pause,
+  Play,
+  Activity,
+  Settings,
+  BookOpen,
+  Camera,
+  FileImage,
+  ImagePlus,
+  MessageSquareText,
+  Save,
+  KeyRound,
+  Upload,
+  Volume2,
+  VolumeX,
+  Pin,
+  PinOff,
+  Copy,
+  RotateCcw,
+  RotateCw,
+  Code2,
+  Globe,
+  Languages,
+  Smartphone,
+  Monitor,
+  Search,
+  QrCode,
+  RefreshCw,
+  Link2,
+  ImageIcon,
+  TextSelect,
+  Layers,
+  History,
+  Puzzle,
+} from 'lucide-react'
+import {
+  Maximize2,
+  Minimize2,
+  ExternalLink,
+  ChevronUp,
+  ChevronDown,
+} from '@/components/icons/lucide-safe'
 import { toast } from '@/components/common/Toaster'
 import {
   collectDockOccluders,
@@ -280,6 +336,12 @@ export function WebWorkPanel() {
     [],
   )
   const panelRef = React.useRef<HTMLDivElement>(null)
+  // popper 边界跟随工作面板根节点:停靠/悬浮/全屏三态各自的矩形都成为内部提示/菜单的约束边界。
+  const [popperBoundary, setPopperBoundary] = React.useState<HTMLElement | null>(null)
+  const setPanelNode = React.useCallback((node: HTMLDivElement | null) => {
+    panelRef.current = node
+    setPopperBoundary(node)
+  }, [])
   // 通知原生侧：停靠几何由本组件单源接管（宿主可视矩形 + 遮挡区），页内兜底实测环让位。
   // 标记挂在 WebWorkPanel 生命周期上而不是同步 effect 上，切布局档/切 Tab 重跑 effect 时
   // 不会短暂让位给兜底环造成两套矩形互相拉。
@@ -3596,1165 +3658,1169 @@ export function WebWorkPanel() {
     // - bottom-2(8px):底部留间距对齐 AISidePanel 底部(AISidePanel 上下各 8px 间距,
     //   WebWorkPanel 外层 absolute 默认 bottom:0 贴 viewport 边缘,比 AISidePanel 低 8px)
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 容器级快捷键捕获层(Alt+←/→ 前进后退、mod+r/F5 刷新、mod+l 聚焦地址栏);快捷键需焦点在面板内任意原生控件时生效,容器本身刻意不可聚焦,键盘用户经 Tab 到按钮 Enter/Space 等价可达
-    <div
-      ref={panelRef}
-      onKeyDown={handlePanelKeyDown}
-      className={panelLayoutClass}
-      data-testid="web-work-panel"
-      data-ihui-dock-browser={isDockedMode ? '' : undefined}
-    >
-      {findOpen ? (
-        // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 查找条容器承接内部输入框/按钮冒泡的 Escape 关闭；输入框本身可聚焦、按钮键盘可达
-        <div
-          data-testid="dock-find-bar"
-          className="absolute right-3 top-1 z-[1100] flex items-center gap-1 rounded-xl border border-line-container bg-shell-panel px-2 py-1.5 shadow-elevation-lg"
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') {
-              e.preventDefault()
-              e.stopPropagation()
-              closeFind()
-            }
-          }}
-        >
-          <InputShell className="h-7 w-44 shrink-0 rounded-md bg-background px-0">
-            <Input
-              ref={findInputRef}
-              type="text"
-              value={findText}
-              onChange={(e) => {
-                setFindText(e.target.value)
-                setFindResult({ count: 0, index: 0 })
-              }}
-              placeholder={tw('findPlaceholder')}
-              aria-label={tw('findAria')}
-              className="h-full px-3 py-0 text-label"
-            />
-          </InputShell>
-          <Tooltip content={tw('findMatchCase')}>
-            <Button
-              type="button"
-              size="2xs"
-              variant={findMatchCase ? 'secondary' : 'ghost'}
-              aria-label={tw('findMatchCase')}
-              aria-pressed={findMatchCase}
-              onClick={toggleFindMatchCase}
-              className="px-1.5 text-size-badge font-semibold"
-            >
-              Aa
-            </Button>
-          </Tooltip>
-          <span
-            role="status"
-            className="min-w-10 shrink-0 text-center text-size-badge tabular-nums text-muted-foreground"
-          >
-            {findText.trim() ? `${findResult.index}/${findResult.count}` : ''}
-          </span>
-          <Tooltip content={tw('findPrevious')}>
-            <Button
-              type="button"
-              size="icon-2xs"
-              variant="icon-muted"
-              aria-label={tw('findPrevious')}
-              onClick={() => runFind(true)}
-            >
-              <ChevronUp />
-            </Button>
-          </Tooltip>
-          <Tooltip content={tw('findNext')}>
-            <Button
-              type="button"
-              size="icon-2xs"
-              variant="icon-muted"
-              aria-label={tw('findNext')}
-              onClick={() => runFind(false)}
-            >
-              <ChevronDown />
-            </Button>
-          </Tooltip>
-          <Tooltip content={tw('findClose')}>
-            <Button
-              type="button"
-              size="icon-2xs"
-              variant="icon-muted"
-              aria-label={tw('findClose')}
-              onClick={closeFind}
-            >
-              <X />
-            </Button>
-          </Tooltip>
-        </div>
-      ) : null}
-      {downloadsOpen ? (
-        // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 遮罩点击关闭的鼠标辅助层；面板内已有键盘可达的关闭按钮
-        <div
-          className="absolute inset-0 z-[1200] flex items-start justify-center bg-black/25 p-4 pt-10"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setDownloadsOpen(false)
-          }}
-        >
+    <WorkspacePopperBoundaryScope container={popperBoundary}>
+      <div
+        ref={setPanelNode}
+        onKeyDown={handlePanelKeyDown}
+        className={panelLayoutClass}
+        data-testid="web-work-panel"
+        data-ihui-dock-browser={isDockedMode ? '' : undefined}
+      >
+        {findOpen ? (
+          // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 查找条容器承接内部输入框/按钮冒泡的 Escape 关闭；输入框本身可聚焦、按钮键盘可达
           <div
-            ref={downloadsPanelRef}
-            tabIndex={-1}
-            role="dialog"
-            aria-modal="true"
-            aria-label={tw('downloadsTitle')}
-            data-testid="dock-downloads-modal"
-            className="flex max-h-[68vh] w-[min(720px,94%)] flex-col overflow-hidden rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg"
+            data-testid="dock-find-bar"
+            className="absolute right-3 top-1 z-[1100] flex items-center gap-1 rounded-xl border border-line-container bg-shell-panel px-2 py-1.5 shadow-elevation-lg"
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                e.preventDefault()
+                e.stopPropagation()
+                closeFind()
+              }
+            }}
           >
-            <div className="flex items-center justify-between gap-2 px-4 py-3">
-              <div className="flex min-w-0 items-center gap-2 text-label font-medium text-foreground">
-                <Download aria-hidden="true" className="h-4 w-4 shrink-0" />
-                <span className="truncate">{tw('downloadsTitle')}</span>
-                {downloadingCount ? (
-                  <span className="shrink-0 rounded-md bg-brand/10 px-1.5 py-0.5 text-size-badge text-brand">
-                    {downloadCountLabel}
-                  </span>
-                ) : null}
-              </div>
-              <div className="flex shrink-0 items-center gap-1">
-                {hasFinishedDownloads ? (
-                  <Tooltip content={tw('clearDownloads')}>
-                    <RowDeleteButton
+            <InputShell className="h-7 w-44 shrink-0 rounded-md bg-background px-0">
+              <Input
+                ref={findInputRef}
+                type="text"
+                value={findText}
+                onChange={(e) => {
+                  setFindText(e.target.value)
+                  setFindResult({ count: 0, index: 0 })
+                }}
+                placeholder={tw('findPlaceholder')}
+                aria-label={tw('findAria')}
+                className="h-full px-3 py-0 text-label"
+              />
+            </InputShell>
+            <Tooltip content={tw('findMatchCase')}>
+              <Button
+                type="button"
+                size="2xs"
+                variant={findMatchCase ? 'secondary' : 'ghost'}
+                aria-label={tw('findMatchCase')}
+                aria-pressed={findMatchCase}
+                onClick={toggleFindMatchCase}
+                className="px-1.5 text-size-badge font-semibold"
+              >
+                Aa
+              </Button>
+            </Tooltip>
+            <span
+              role="status"
+              className="min-w-10 shrink-0 text-center text-size-badge tabular-nums text-muted-foreground"
+            >
+              {findText.trim() ? `${findResult.index}/${findResult.count}` : ''}
+            </span>
+            <Tooltip content={tw('findPrevious')}>
+              <Button
+                type="button"
+                size="icon-2xs"
+                variant="icon-muted"
+                aria-label={tw('findPrevious')}
+                onClick={() => runFind(true)}
+              >
+                <ChevronUp />
+              </Button>
+            </Tooltip>
+            <Tooltip content={tw('findNext')}>
+              <Button
+                type="button"
+                size="icon-2xs"
+                variant="icon-muted"
+                aria-label={tw('findNext')}
+                onClick={() => runFind(false)}
+              >
+                <ChevronDown />
+              </Button>
+            </Tooltip>
+            <Tooltip content={tw('findClose')}>
+              <Button
+                type="button"
+                size="icon-2xs"
+                variant="icon-muted"
+                aria-label={tw('findClose')}
+                onClick={closeFind}
+              >
+                <X />
+              </Button>
+            </Tooltip>
+          </div>
+        ) : null}
+        {downloadsOpen ? (
+          // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 遮罩点击关闭的鼠标辅助层；面板内已有键盘可达的关闭按钮
+          <div
+            className="absolute inset-0 z-[1200] flex items-start justify-center bg-black/25 p-4 pt-10"
+            onMouseDown={(e) => {
+              if (e.target === e.currentTarget) setDownloadsOpen(false)
+            }}
+          >
+            <div
+              ref={downloadsPanelRef}
+              tabIndex={-1}
+              role="dialog"
+              aria-modal="true"
+              aria-label={tw('downloadsTitle')}
+              data-testid="dock-downloads-modal"
+              className="flex max-h-[68vh] w-[min(720px,94%)] flex-col overflow-hidden rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg"
+            >
+              <div className="flex items-center justify-between gap-2 px-4 py-3">
+                <div className="flex min-w-0 items-center gap-2 text-label font-medium text-foreground">
+                  <Download aria-hidden="true" className="h-4 w-4 shrink-0" />
+                  <span className="truncate">{tw('downloadsTitle')}</span>
+                  {downloadingCount ? (
+                    <span className="shrink-0 rounded-md bg-brand/10 px-1.5 py-0.5 text-size-badge text-brand">
+                      {downloadCountLabel}
+                    </span>
+                  ) : null}
+                </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  {hasFinishedDownloads ? (
+                    <Tooltip content={tw('clearDownloads')}>
+                      <RowDeleteButton
+                        type="button"
+                        size="2xs"
+                        variant="ghost"
+                        tone="default"
+                        iconClassName="h-3.5 w-3.5"
+                        iconProps={{ 'aria-hidden': true }}
+                        aria-label={tw('clearDownloads')}
+                        onClick={() => void handleClearDownloads()}
+                        className="gap-1"
+                      >
+                        {tw('clearDownloads')}
+                      </RowDeleteButton>
+                    </Tooltip>
+                  ) : null}
+                  <Tooltip content={tw('downloadsClose')}>
+                    <Button
                       type="button"
-                      size="2xs"
-                      variant="ghost"
-                      tone="default"
-                      iconClassName="h-3.5 w-3.5"
-                      iconProps={{ 'aria-hidden': true }}
-                      aria-label={tw('clearDownloads')}
-                      onClick={() => void handleClearDownloads()}
-                      className="gap-1"
+                      size="icon-2xs"
+                      variant="icon-muted"
+                      aria-label={tw('downloadsClose')}
+                      data-dock-autofocus=""
+                      onClick={() => setDownloadsOpen(false)}
                     >
-                      {tw('clearDownloads')}
-                    </RowDeleteButton>
+                      <X aria-hidden="true" />
+                    </Button>
                   </Tooltip>
-                ) : null}
-                <Tooltip content={tw('downloadsClose')}>
+                </div>
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto p-2">
+                {downloads.length === 0 ? (
+                  <Empty
+                    variant="dense"
+                    icon={Download}
+                    title={tw('downloadsEmpty')}
+                    className="px-4 py-6"
+                  />
+                ) : (
+                  downloads.map((d) => {
+                    const percent =
+                      d.total > 0
+                        ? Math.min(100, Math.round((d.received / d.total) * 100))
+                        : d.state === 'completed'
+                          ? 100
+                          : 0
+                    const size =
+                      d.total > 0
+                        ? `${formatBytes(d.received)} / ${formatBytes(d.total)}`
+                        : d.received > 0
+                          ? formatBytes(d.received)
+                          : ''
+                    const rate = downloadRates[d.id]
+                    return (
+                      <div
+                        key={d.id}
+                        className="mb-1 flex items-start gap-3 rounded-lg px-3 py-2.5 hover:bg-muted/50"
+                      >
+                        <FileText
+                          aria-hidden="true"
+                          className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <Tooltip content={d.fileName}>
+                            <div className="truncate text-label text-foreground">{d.fileName}</div>
+                          </Tooltip>
+                          <Tooltip content={d.path}>
+                            <div className="mt-0.5 truncate text-size-badge text-muted-foreground">
+                              {d.path}
+                            </div>
+                          </Tooltip>
+                          {d.state === 'progress' ? (
+                            <div className="mt-1.5 space-y-1">
+                              <div className="flex items-center gap-2">
+                                <div
+                                  role="progressbar"
+                                  aria-label={d.fileName}
+                                  aria-valuemin={0}
+                                  aria-valuemax={100}
+                                  aria-valuenow={percent}
+                                  className="h-1 flex-1 overflow-hidden rounded-xs bg-muted"
+                                >
+                                  <div
+                                    aria-hidden
+                                    className="h-full rounded-xs bg-brand transition-all"
+                                    style={{ width: `${percent}%` }}
+                                  />
+                                </div>
+                                <span className="shrink-0 text-size-badge tabular-nums text-muted-foreground">
+                                  {percent}%
+                                </span>
+                                {size ? (
+                                  <span className="shrink-0 text-size-badge tabular-nums text-muted-foreground">
+                                    {size}
+                                  </span>
+                                ) : null}
+                              </div>
+                              {!d.paused && rate && rate.speed > 0 ? (
+                                <div className="flex items-center gap-2 text-size-badge tabular-nums text-muted-foreground">
+                                  <span>
+                                    {tw('downloadSpeed', { speed: formatBytes(rate.speed) })}
+                                  </span>
+                                  {rate.eta !== null ? (
+                                    <span>
+                                      {tw('downloadEta', { eta: formatDuration(rate.eta) })}
+                                    </span>
+                                  ) : null}
+                                  {d.total > 0 ? (
+                                    <span>
+                                      {tw('downloadRemaining', {
+                                        size: formatBytes(Math.max(0, d.total - d.received)),
+                                      })}
+                                    </span>
+                                  ) : null}
+                                </div>
+                              ) : null}
+                              {d.paused ? (
+                                <div className="text-size-badge text-amber-600">
+                                  {tw('downloadPaused')}
+                                </div>
+                              ) : null}
+                            </div>
+                          ) : (
+                            <div
+                              className={
+                                d.state === 'completed'
+                                  ? 'mt-1 text-size-badge text-emerald-600'
+                                  : 'mt-1 text-size-badge text-red-500'
+                              }
+                            >
+                              {d.state === 'completed'
+                                ? tw('downloadCompleted')
+                                : tw('downloadInterrupted')}
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex shrink-0 items-center gap-0.5">
+                          {d.state === 'progress' ? (
+                            <>
+                              {d.paused ? (
+                                <Tooltip content={tw('downloadResume')}>
+                                  <Button
+                                    type="button"
+                                    size="icon-2xs"
+                                    variant="icon-muted"
+                                    aria-label={tw('downloadResume')}
+                                    onClick={() => void controlDownload(d.id, 'resume')}
+                                  >
+                                    <Play aria-hidden="true" className="h-3.5 w-3.5" />
+                                  </Button>
+                                </Tooltip>
+                              ) : (
+                                <Tooltip content={tw('downloadPause')}>
+                                  <Button
+                                    type="button"
+                                    size="icon-2xs"
+                                    variant="icon-muted"
+                                    aria-label={tw('downloadPause')}
+                                    onClick={() => void controlDownload(d.id, 'pause')}
+                                  >
+                                    <Pause aria-hidden="true" className="h-3.5 w-3.5" />
+                                  </Button>
+                                </Tooltip>
+                              )}
+                              <Tooltip content={tw('downloadCancel')}>
+                                <Button
+                                  type="button"
+                                  size="icon-2xs"
+                                  variant="icon-muted"
+                                  aria-label={tw('downloadCancel')}
+                                  onClick={() => void controlDownload(d.id, 'cancel')}
+                                >
+                                  <X aria-hidden="true" className="h-3.5 w-3.5" />
+                                </Button>
+                              </Tooltip>
+                            </>
+                          ) : d.state === 'completed' ? (
+                            <>
+                              <Tooltip content={tw('openFile')}>
+                                <Button
+                                  type="button"
+                                  size="icon-2xs"
+                                  variant="icon-muted"
+                                  aria-label={tw('openDownloadedFileAria')}
+                                  onClick={() =>
+                                    void openDockedBrowserDownload(d.path).then(
+                                      (err) => err && toast.error(err),
+                                    )
+                                  }
+                                >
+                                  <FileText aria-hidden="true" className="h-3.5 w-3.5" />
+                                </Button>
+                              </Tooltip>
+                              <Tooltip content={tw('openFolder')}>
+                                <Button
+                                  type="button"
+                                  size="icon-2xs"
+                                  variant="icon-muted"
+                                  aria-label={tw('openDownloadedFolderAria')}
+                                  onClick={() =>
+                                    void revealDockedBrowserDownload(d.path).then(
+                                      (err) => err && toast.error(err),
+                                    )
+                                  }
+                                >
+                                  <FolderOpen aria-hidden="true" className="h-3.5 w-3.5" />
+                                </Button>
+                              </Tooltip>
+                              <Tooltip content={tw('downloadSaveAs')}>
+                                <Button
+                                  type="button"
+                                  size="icon-2xs"
+                                  variant="icon-muted"
+                                  aria-label={tw('downloadSaveAs')}
+                                  onClick={() => void handleSaveAsDownload(d)}
+                                >
+                                  <Save aria-hidden="true" className="h-3.5 w-3.5" />
+                                </Button>
+                              </Tooltip>
+                            </>
+                          ) : (
+                            <Tooltip content={tw('downloadRetry')}>
+                              <Button
+                                type="button"
+                                size="icon-2xs"
+                                variant="icon-muted"
+                                aria-label={tw('downloadRetry')}
+                                onClick={() => void handleRetryDownload(d)}
+                              >
+                                <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
+                              </Button>
+                            </Tooltip>
+                          )}
+                        </div>
+                      </div>
+                    )
+                  })
+                )}
+              </div>
+            </div>
+          </div>
+        ) : null}
+        {permissionsOpen ? (
+          // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 遮罩点击关闭的鼠标辅助层；面板内已有键盘可达的关闭按钮
+          <div
+            className="absolute inset-0 z-[1200] flex items-start justify-center bg-black/25 p-4 pt-10"
+            onMouseDown={(e) => {
+              if (e.target === e.currentTarget) setPermissionsOpen(false)
+            }}
+          >
+            <div
+              ref={permissionsPanelRef}
+              tabIndex={-1}
+              role="dialog"
+              aria-modal="true"
+              aria-label={tw('sitePermissions')}
+              data-testid="dock-permissions-modal"
+              className="flex max-h-[68vh] w-[min(620px,94%)] flex-col overflow-hidden rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg"
+            >
+              <div className="flex items-center justify-between gap-2 px-4 py-3">
+                <div className="flex items-center gap-2 text-label font-medium text-foreground">
+                  <ShieldCheck className="h-4 w-4" />
+                  {tw('sitePermissions')}
+                </div>
+                <Tooltip content={tw('permissionsClose')}>
                   <Button
                     type="button"
                     size="icon-2xs"
                     variant="icon-muted"
-                    aria-label={tw('downloadsClose')}
-                    data-dock-autofocus=""
-                    onClick={() => setDownloadsOpen(false)}
+                    aria-label={tw('permissionsClose')}
+                    onClick={() => setPermissionsOpen(false)}
                   >
-                    <X aria-hidden="true" />
+                    <X />
                   </Button>
                 </Tooltip>
               </div>
-            </div>
-            <div className="min-h-0 flex-1 overflow-y-auto p-2">
-              {downloads.length === 0 ? (
-                <Empty
-                  variant="dense"
-                  icon={Download}
-                  title={tw('downloadsEmpty')}
-                  className="px-4 py-6"
-                />
-              ) : (
-                downloads.map((d) => {
-                  const percent =
-                    d.total > 0
-                      ? Math.min(100, Math.round((d.received / d.total) * 100))
-                      : d.state === 'completed'
-                        ? 100
-                        : 0
-                  const size =
-                    d.total > 0
-                      ? `${formatBytes(d.received)} / ${formatBytes(d.total)}`
-                      : d.received > 0
-                        ? formatBytes(d.received)
-                        : ''
-                  const rate = downloadRates[d.id]
-                  return (
-                    <div
-                      key={d.id}
-                      className="mb-1 flex items-start gap-3 rounded-lg px-3 py-2.5 hover:bg-muted/50"
-                    >
-                      <FileText
-                        aria-hidden="true"
-                        className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <Tooltip content={d.fileName}>
-                          <div className="truncate text-label text-foreground">{d.fileName}</div>
-                        </Tooltip>
-                        <Tooltip content={d.path}>
-                          <div className="mt-0.5 truncate text-size-badge text-muted-foreground">
-                            {d.path}
-                          </div>
-                        </Tooltip>
-                        {d.state === 'progress' ? (
-                          <div className="mt-1.5 space-y-1">
-                            <div className="flex items-center gap-2">
-                              <div
-                                role="progressbar"
-                                aria-label={d.fileName}
-                                aria-valuemin={0}
-                                aria-valuemax={100}
-                                aria-valuenow={percent}
-                                className="h-1 flex-1 overflow-hidden rounded-xs bg-muted"
-                              >
-                                <div
-                                  aria-hidden
-                                  className="h-full rounded-xs bg-brand transition-all"
-                                  style={{ width: `${percent}%` }}
-                                />
-                              </div>
-                              <span className="shrink-0 text-size-badge tabular-nums text-muted-foreground">
-                                {percent}%
-                              </span>
-                              {size ? (
-                                <span className="shrink-0 text-size-badge tabular-nums text-muted-foreground">
-                                  {size}
-                                </span>
-                              ) : null}
-                            </div>
-                            {!d.paused && rate && rate.speed > 0 ? (
-                              <div className="flex items-center gap-2 text-size-badge tabular-nums text-muted-foreground">
-                                <span>
-                                  {tw('downloadSpeed', { speed: formatBytes(rate.speed) })}
-                                </span>
-                                {rate.eta !== null ? (
-                                  <span>
-                                    {tw('downloadEta', { eta: formatDuration(rate.eta) })}
-                                  </span>
-                                ) : null}
-                                {d.total > 0 ? (
-                                  <span>
-                                    {tw('downloadRemaining', {
-                                      size: formatBytes(Math.max(0, d.total - d.received)),
-                                    })}
-                                  </span>
-                                ) : null}
-                              </div>
-                            ) : null}
-                            {d.paused ? (
-                              <div className="text-size-badge text-amber-600">
-                                {tw('downloadPaused')}
-                              </div>
-                            ) : null}
-                          </div>
-                        ) : (
-                          <div
-                            className={
-                              d.state === 'completed'
-                                ? 'mt-1 text-size-badge text-emerald-600'
-                                : 'mt-1 text-size-badge text-red-500'
-                            }
-                          >
-                            {d.state === 'completed'
-                              ? tw('downloadCompleted')
-                              : tw('downloadInterrupted')}
-                          </div>
-                        )}
-                      </div>
-                      <div className="flex shrink-0 items-center gap-0.5">
-                        {d.state === 'progress' ? (
-                          <>
-                            {d.paused ? (
-                              <Tooltip content={tw('downloadResume')}>
-                                <Button
-                                  type="button"
-                                  size="icon-2xs"
-                                  variant="icon-muted"
-                                  aria-label={tw('downloadResume')}
-                                  onClick={() => void controlDownload(d.id, 'resume')}
-                                >
-                                  <Play aria-hidden="true" className="h-3.5 w-3.5" />
-                                </Button>
-                              </Tooltip>
-                            ) : (
-                              <Tooltip content={tw('downloadPause')}>
-                                <Button
-                                  type="button"
-                                  size="icon-2xs"
-                                  variant="icon-muted"
-                                  aria-label={tw('downloadPause')}
-                                  onClick={() => void controlDownload(d.id, 'pause')}
-                                >
-                                  <Pause aria-hidden="true" className="h-3.5 w-3.5" />
-                                </Button>
-                              </Tooltip>
-                            )}
-                            <Tooltip content={tw('downloadCancel')}>
-                              <Button
-                                type="button"
-                                size="icon-2xs"
-                                variant="icon-muted"
-                                aria-label={tw('downloadCancel')}
-                                onClick={() => void controlDownload(d.id, 'cancel')}
-                              >
-                                <X aria-hidden="true" className="h-3.5 w-3.5" />
-                              </Button>
-                            </Tooltip>
-                          </>
-                        ) : d.state === 'completed' ? (
-                          <>
-                            <Tooltip content={tw('openFile')}>
-                              <Button
-                                type="button"
-                                size="icon-2xs"
-                                variant="icon-muted"
-                                aria-label={tw('openDownloadedFileAria')}
-                                onClick={() =>
-                                  void openDockedBrowserDownload(d.path).then(
-                                    (err) => err && toast.error(err),
-                                  )
-                                }
-                              >
-                                <FileText aria-hidden="true" className="h-3.5 w-3.5" />
-                              </Button>
-                            </Tooltip>
-                            <Tooltip content={tw('openFolder')}>
-                              <Button
-                                type="button"
-                                size="icon-2xs"
-                                variant="icon-muted"
-                                aria-label={tw('openDownloadedFolderAria')}
-                                onClick={() =>
-                                  void revealDockedBrowserDownload(d.path).then(
-                                    (err) => err && toast.error(err),
-                                  )
-                                }
-                              >
-                                <FolderOpen aria-hidden="true" className="h-3.5 w-3.5" />
-                              </Button>
-                            </Tooltip>
-                            <Tooltip content={tw('downloadSaveAs')}>
-                              <Button
-                                type="button"
-                                size="icon-2xs"
-                                variant="icon-muted"
-                                aria-label={tw('downloadSaveAs')}
-                                onClick={() => void handleSaveAsDownload(d)}
-                              >
-                                <Save aria-hidden="true" className="h-3.5 w-3.5" />
-                              </Button>
-                            </Tooltip>
-                          </>
-                        ) : (
-                          <Tooltip content={tw('downloadRetry')}>
-                            <Button
-                              type="button"
-                              size="icon-2xs"
-                              variant="icon-muted"
-                              aria-label={tw('downloadRetry')}
-                              onClick={() => void handleRetryDownload(d)}
-                            >
-                              <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
-                            </Button>
-                          </Tooltip>
-                        )}
-                      </div>
-                    </div>
-                  )
-                })
-              )}
-            </div>
-          </div>
-        </div>
-      ) : null}
-      {permissionsOpen ? (
-        // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 遮罩点击关闭的鼠标辅助层；面板内已有键盘可达的关闭按钮
-        <div
-          className="absolute inset-0 z-[1200] flex items-start justify-center bg-black/25 p-4 pt-10"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setPermissionsOpen(false)
-          }}
-        >
-          <div
-            ref={permissionsPanelRef}
-            tabIndex={-1}
-            role="dialog"
-            aria-modal="true"
-            aria-label={tw('sitePermissions')}
-            data-testid="dock-permissions-modal"
-            className="flex max-h-[68vh] w-[min(620px,94%)] flex-col overflow-hidden rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg"
-          >
-            <div className="flex items-center justify-between gap-2 px-4 py-3">
-              <div className="flex items-center gap-2 text-label font-medium text-foreground">
-                <ShieldCheck className="h-4 w-4" />
-                {tw('sitePermissions')}
-              </div>
-              <Tooltip content={tw('permissionsClose')}>
-                <Button
-                  type="button"
-                  size="icon-2xs"
-                  variant="icon-muted"
-                  aria-label={tw('permissionsClose')}
-                  onClick={() => setPermissionsOpen(false)}
-                >
-                  <X />
-                </Button>
-              </Tooltip>
-            </div>
-            <div className="min-h-0 flex-1 overflow-y-auto p-4">
-              {permissionData ? (
-                <>
-                  <div className="mb-2 flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="text-size-badge text-muted-foreground">
-                        {tw('currentPage')}
-                      </div>
-                      <Tooltip content={permissionData.origin}>
-                        <div className="truncate text-label text-foreground">
-                          {permissionData.origin || tw('currentPage')}
-                        </div>
-                      </Tooltip>
-                    </div>
-                    <Button
-                      type="button"
-                      size="2xs"
-                      variant="tertiary"
-                      disabled={!permissionData.origin}
-                      onClick={() => void handleClearPermissions(permissionData.origin)}
-                    >
-                      {tw('clearSitePermissions')}
-                    </Button>
-                  </div>
-                  {permissionData.origin ? (
-                    renderPermissionRows(permissionData.origin, permissionData.permissions)
-                  ) : (
-                    <div className="py-4 text-center text-label text-muted-foreground">
-                      {tw('permissionsNoSites')}
-                    </div>
-                  )}
-                  <div className="mt-5 pt-3">
+              <div className="min-h-0 flex-1 overflow-y-auto p-4">
+                {permissionData ? (
+                  <>
                     <div className="mb-2 flex items-center justify-between gap-2">
-                      <span className="text-label font-medium text-foreground">
-                        {tw('rememberedSites')}
-                      </span>
+                      <div className="min-w-0">
+                        <div className="text-size-badge text-muted-foreground">
+                          {tw('currentPage')}
+                        </div>
+                        <Tooltip content={permissionData.origin}>
+                          <div className="truncate text-label text-foreground">
+                            {permissionData.origin || tw('currentPage')}
+                          </div>
+                        </Tooltip>
+                      </div>
                       <Button
                         type="button"
                         size="2xs"
-                        variant="ghost"
-                        disabled={!permissionData.sites?.length}
-                        onClick={() => void handleClearPermissions()}
+                        variant="tertiary"
+                        disabled={!permissionData.origin}
+                        onClick={() => void handleClearPermissions(permissionData.origin)}
                       >
-                        {tw('clearAllPermissions')}
+                        {tw('clearSitePermissions')}
                       </Button>
                     </div>
-                    {permissionData.sites?.length ? (
-                      <div className="space-y-1">
-                        {permissionData.sites.map((site) => {
-                          const allowedCount = PERMISSION_KINDS.filter(
-                            (kind) => site.permissions[kind],
-                          ).length
-                          return (
-                            <details
-                              key={site.origin}
-                              className="rounded-lg bg-muted/30 px-2 py-1.5"
-                            >
-                              <summary className="flex cursor-pointer items-center justify-between gap-2 text-label text-foreground">
-                                <Tooltip content={site.origin}>
-                                  <span className="min-w-0 truncate">{site.origin}</span>
-                                </Tooltip>
-                                <span className="shrink-0 text-size-badge tabular-nums text-muted-foreground">
-                                  {allowedCount}/{PERMISSION_KINDS.length}
-                                </span>
-                              </summary>
-                              <div className="mt-2">
-                                {renderPermissionRows(site.origin, site.permissions)}
-                                <div className="mt-2 flex justify-end">
-                                  <Button
-                                    type="button"
-                                    size="2xs"
-                                    variant="tertiary"
-                                    onClick={() => void handleClearPermissions(site.origin)}
-                                  >
-                                    {tw('clearSitePermissions')}
-                                  </Button>
-                                </div>
-                              </div>
-                            </details>
-                          )
-                        })}
-                      </div>
+                    {permissionData.origin ? (
+                      renderPermissionRows(permissionData.origin, permissionData.permissions)
                     ) : (
                       <div className="py-4 text-center text-label text-muted-foreground">
                         {tw('permissionsNoSites')}
                       </div>
                     )}
+                    <div className="mt-5 pt-3">
+                      <div className="mb-2 flex items-center justify-between gap-2">
+                        <span className="text-label font-medium text-foreground">
+                          {tw('rememberedSites')}
+                        </span>
+                        <Button
+                          type="button"
+                          size="2xs"
+                          variant="ghost"
+                          disabled={!permissionData.sites?.length}
+                          onClick={() => void handleClearPermissions()}
+                        >
+                          {tw('clearAllPermissions')}
+                        </Button>
+                      </div>
+                      {permissionData.sites?.length ? (
+                        <div className="space-y-1">
+                          {permissionData.sites.map((site) => {
+                            const allowedCount = PERMISSION_KINDS.filter(
+                              (kind) => site.permissions[kind],
+                            ).length
+                            return (
+                              <details
+                                key={site.origin}
+                                className="rounded-lg bg-muted/30 px-2 py-1.5"
+                              >
+                                <summary className="flex cursor-pointer items-center justify-between gap-2 text-label text-foreground">
+                                  <Tooltip content={site.origin}>
+                                    <span className="min-w-0 truncate">{site.origin}</span>
+                                  </Tooltip>
+                                  <span className="shrink-0 text-size-badge tabular-nums text-muted-foreground">
+                                    {allowedCount}/{PERMISSION_KINDS.length}
+                                  </span>
+                                </summary>
+                                <div className="mt-2">
+                                  {renderPermissionRows(site.origin, site.permissions)}
+                                  <div className="mt-2 flex justify-end">
+                                    <Button
+                                      type="button"
+                                      size="2xs"
+                                      variant="tertiary"
+                                      onClick={() => void handleClearPermissions(site.origin)}
+                                    >
+                                      {tw('clearSitePermissions')}
+                                    </Button>
+                                  </div>
+                                </div>
+                              </details>
+                            )
+                          })}
+                        </div>
+                      ) : (
+                        <div className="py-4 text-center text-label text-muted-foreground">
+                          {tw('permissionsNoSites')}
+                        </div>
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  <div className="py-8 text-center text-label text-muted-foreground">
+                    {tw('permissionsLoading')}
                   </div>
-                </>
-              ) : (
-                <div className="py-8 text-center text-label text-muted-foreground">
-                  {tw('permissionsLoading')}
-                </div>
-              )}
-              <p className="mt-3 text-size-badge leading-relaxed text-muted-foreground">
-                {tw('permissionsTip')}
-              </p>
+                )}
+                <p className="mt-3 text-size-badge leading-relaxed text-muted-foreground">
+                  {tw('permissionsTip')}
+                </p>
+              </div>
             </div>
           </div>
-        </div>
-      ) : null}
-      {isDockedMode && pendingPermission ? (
-        <DockPermissionPrompt
-          key={pendingPermission.id}
-          request={pendingPermission}
-          permissionLabel={permissionLabel(pendingPermission.kind)}
-          t={tr}
-          busy={permissionPromptBusy}
-          onDecide={(decision) => void handlePermissionDecide(decision)}
-        />
-      ) : null}
-      {pageContextMenu && isDockedMode ? (
-        <>
-          {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 透明点击遮罩用于关闭网页右键菜单 */}
-          <div
-            className="absolute inset-0 z-[1390]"
-            onMouseDown={() => setPageContextMenu(null)}
-            onContextMenu={(e) => {
-              e.preventDefault()
-              setPageContextMenu(null)
-            }}
-          />
-          <div
-            ref={pageContextMenuRef}
-            role="menu"
-            aria-label={tr('contextMenuAria')}
-            data-testid="dock-page-context-menu"
-            className="absolute z-[1400] w-56 rounded-md border border-line-container-strong bg-popover p-1 shadow-elevation-lg"
-            style={{ left: pageContextMenu.x, top: pageContextMenu.y }}
-          >
-            {pageContextMenu.selection ? (
-              <>
-                <DockMenuItem
-                  icon={<Copy aria-hidden="true" className="h-3.5 w-3.5" />}
-                  label={tr('contextCopySelection')}
-                  onClick={() =>
-                    handleContextCopy(pageContextMenu.selection, tr('contextSelectionCopied'))
-                  }
-                />
-                <DockMenuItem
-                  icon={<Search aria-hidden="true" className="h-3.5 w-3.5" />}
-                  label={tr('contextSearchSelection', {
-                    engine:
-                      SEARCH_ENGINE_OPTIONS.find((opt) => opt.id === browserSettings.searchEngine)
-                        ?.label ?? 'Bing',
-                  })}
-                  onClick={() => void handleContextSearchSelection()}
-                />
-                <DockMenuItem
-                  icon={<MessageSquareText aria-hidden="true" className="h-3.5 w-3.5" />}
-                  label={tr('contextSendSelection')}
-                  onClick={() => void handleContextSendSelection()}
-                />
-                <div className="my-1" />
-              </>
-            ) : null}
-            {pageContextMenu.link ? (
-              <>
-                <DockMenuItem
-                  icon={<ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />}
-                  label={tr('contextOpenLinkNewTab')}
-                  onClick={() => void handleContextOpenInNewTab(pageContextMenu.link)}
-                />
-                <DockMenuItem
-                  icon={<Link2 aria-hidden="true" className="h-3.5 w-3.5" />}
-                  label={tr('copyLink')}
-                  onClick={() => handleContextCopy(pageContextMenu.link, tr('contextLinkCopied'))}
-                />
-                <div className="my-1" />
-              </>
-            ) : null}
-            {pageContextMenu.image ? (
-              <>
-                <DockMenuItem
-                  icon={<ImageIcon aria-hidden="true" className="h-3.5 w-3.5" />}
-                  label={tr('contextOpenImageNewTab')}
-                  onClick={() => void handleContextOpenInNewTab(pageContextMenu.image)}
-                />
-                <DockMenuItem
-                  icon={<Link2 aria-hidden="true" className="h-3.5 w-3.5" />}
-                  label={tr('contextCopyImage')}
-                  onClick={() => handleContextCopy(pageContextMenu.image, tr('contextImageCopied'))}
-                />
-                <div className="my-1" />
-              </>
-            ) : null}
-            <DockMenuItem
-              icon={<TextSelect aria-hidden="true" className="h-3.5 w-3.5" />}
-              label={tr('contextSelectAll')}
-              onClick={() => void handleContextSelectAll()}
-            />
-            <DockMenuItem
-              icon={<Copy aria-hidden="true" className="h-3.5 w-3.5" />}
-              label={tr('ctxCopyUrl')}
-              disabled={!url}
-              onClick={() => handleContextCopy(url, tr('ctxCopied'))}
-            />
-            <DockMenuItem
-              icon={<RefreshCw aria-hidden="true" className="h-3.5 w-3.5" />}
-              label={tr('ctxReload')}
-              onClick={handleContextRefresh}
-            />
-          </div>
-        </>
-      ) : null}
-      {pageToolsMenu && isDockedMode ? (
-        <>
-          {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 透明点击遮罩用于关闭页面工具菜单 */}
-          <div className="absolute inset-0 z-[1390]" onMouseDown={() => setPageToolsMenu(null)} />
-          <div
-            ref={pageToolsMenuRef}
-            role="menu"
-            aria-label={tr('pageTools')}
-            data-testid="dock-page-tools-menu"
-            className="absolute z-[1400] w-56 rounded-md border border-line-container-strong bg-popover p-1 shadow-elevation-lg"
-            style={{ left: pageToolsMenu.x, top: pageToolsMenu.y }}
-          >
-            <DockMenuItem
-              icon={<Search aria-hidden="true" className="h-3.5 w-3.5" />}
-              label={tr('pageToolsFindInPage')}
-              onClick={() => {
-                setPageToolsMenu(null)
-                openFind()
-              }}
-            />
-            <DockMenuItem
-              icon={<Camera className="h-3.5 w-3.5" />}
-              label={tr('pageToolsScreenshot')}
-              onClick={() => {
-                setPageToolsMenu(null)
-                void handleScreenshot()
-              }}
-            />
-            <DockMenuItem
-              icon={<FileImage aria-hidden="true" className="h-3.5 w-3.5" />}
-              label={tr('pageToolsFullScreenshot')}
-              onClick={() => void handleFullPageScreenshot()}
-            />
-            <DockMenuItem
-              icon={<ImagePlus className="h-3.5 w-3.5" />}
-              label={tr('pageToolsSendScreenshot')}
-              onClick={() => void handleSendScreenshotToChat()}
-            />
-            <DockMenuItem
-              icon={<MessageSquareText className="h-3.5 w-3.5" />}
-              label={tr('pageToolsSendPage')}
-              onClick={() => void handleSendPageToChat()}
-            />
-            <DockMenuItem
-              icon={<Save aria-hidden="true" className="h-3.5 w-3.5" />}
-              label={tr('pageToolsSavePage')}
-              onClick={() => {
-                setPageToolsMenu(null)
-                void handleSavePage()
-              }}
-            />
-            <DockMenuItem
-              icon={<FileText aria-hidden="true" className="h-3.5 w-3.5" />}
-              label={tr('pageToolsExportMarkdown')}
-              onClick={() => void handleExportMarkdown()}
-            />
-            <DockMenuItem
-              icon={<KeyRound aria-hidden="true" className="h-3.5 w-3.5" />}
-              label={tr('pageToolsExportSession')}
-              onClick={() => void handleExportSession()}
-            />
-            <DockMenuItem
-              icon={<Upload aria-hidden="true" className="h-3.5 w-3.5" />}
-              label={tr('pageToolsImportSession')}
-              onClick={() => void handleImportSession()}
-            />
-            <DockMenuItem
-              icon={<Code2 className="h-3.5 w-3.5" />}
-              label={tr('pageToolsViewSource')}
-              onClick={() => void handleViewSource()}
-            />
-            <DockMenuItem
-              icon={<BookOpen className="h-3.5 w-3.5" />}
-              label={tr('pageToolsReader')}
-              onClick={() => void handleReaderToggle()}
-            />
-            <DockMenuItem
-              icon={<Languages className="h-3.5 w-3.5" />}
-              label={tr('pageToolsTranslate')}
-              disabled={translatingPage}
-              onClick={() => void handleTranslateToggle()}
-            />
-            <DockMenuItem
-              icon={
-                siteModeMobile ? (
-                  <Monitor aria-hidden="true" className="h-3.5 w-3.5" />
-                ) : (
-                  <Smartphone aria-hidden="true" className="h-3.5 w-3.5" />
-                )
-              }
-              label={siteModeMobile ? tr('pageToolsDesktopSite') : tr('pageToolsMobileSite')}
-              disabled={switchingSiteMode}
-              onClick={() => void handleSiteModeToggle()}
-            />
-            <DockMenuItem
-              icon={<QrCode aria-hidden="true" className="h-3.5 w-3.5" />}
-              label={tr('pageToolsShareQr')}
-              disabled={!activeDockTab || !/^https?:\/\//i.test(activeDockTab.url)}
-              onClick={() => {
-                setPageToolsMenu(null)
-                setQrOpen(true)
-              }}
-            />
-            <DockMenuItem
-              icon={<Printer className="h-3.5 w-3.5" />}
-              label={tr('pageToolsPrint')}
-              onClick={() => {
-                setPageToolsMenu(null)
-                void dockedBrowserPrint().then((err) => err && toast.error(err))
-              }}
-            />
-            <DockMenuItem
-              icon={<RefreshCw aria-hidden="true" className="h-3.5 w-3.5" />}
-              label={tr('pageToolsHardReload')}
-              onClick={() => {
-                setPageToolsMenu(null)
-                handleHardReload()
-              }}
-            />
-            <div className="my-1" />
-            <DockMenuItem
-              icon={
-                activeDockTab?.muted ? (
-                  <Volume2 className="h-3.5 w-3.5" />
-                ) : (
-                  <VolumeX className="h-3.5 w-3.5" />
-                )
-              }
-              label={activeDockTab?.muted ? tr('pageToolsUnmute') : tr('pageToolsMute')}
-              disabled={!activeDockTab}
-              onClick={() => {
-                setPageToolsMenu(null)
-                if (activeDockTab) void toggleDockTabMute(activeDockTab.id)
-              }}
-            />
-          </div>
-        </>
-      ) : null}
-      {containerMenu && isDockedMode ? (
-        <>
-          {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 透明点击遮罩用于关闭身份容器菜单 */}
-          <div className="absolute inset-0 z-[1390]" onMouseDown={() => setContainerMenu(null)} />
-          <DockContainersMenu
+        ) : null}
+        {isDockedMode && pendingPermission ? (
+          <DockPermissionPrompt
+            key={pendingPermission.id}
+            request={pendingPermission}
+            permissionLabel={permissionLabel(pendingPermission.kind)}
             t={tr}
-            x={containerMenu.x}
-            y={containerMenu.y}
-            menuRef={containerMenuRef}
-            containers={dockContainers}
-            active={dockActiveContainer}
-            onClose={() => setContainerMenu(null)}
-            onChanged={handleContainersChanged}
-            onOpenTabIn={handleOpenTabInContainer}
+            busy={permissionPromptBusy}
+            onDecide={(decision) => void handlePermissionDecide(decision)}
           />
-        </>
-      ) : null}
-      {tabSearchMenu && isDockedMode ? (
-        <>
-          {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 透明点击遮罩用于关闭标签搜索菜单 */}
-          <div className="absolute inset-0 z-[1390]" onMouseDown={() => setTabSearchMenu(null)} />
-          <DockTabSearchMenu
-            t={tr}
-            x={tabSearchMenu.x}
-            y={tabSearchMenu.y}
-            menuRef={tabSearchMenuRef}
-            tabs={dockTabs}
-            containers={dockContainers}
-            onClose={() => setTabSearchMenu(null)}
-            onSelectTab={handleDockTabSelect}
-            onDuplicateTab={handleDuplicateDockTab}
-            onReopenClosedTab={handleReopenClosedDockTab}
-          />
-        </>
-      ) : null}
-      {tabMenu && contextDockTab ? (
-        <>
-          {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 透明点击遮罩用于关闭标签右键菜单 */}
-          <div
-            className="absolute inset-0 z-[1390]"
-            onMouseDown={() => setTabMenu(null)}
-            onContextMenu={(e) => {
-              e.preventDefault()
-              setTabMenu(null)
-            }}
-          />
-          <div
-            ref={tabMenuRef}
-            role="menu"
-            aria-label={tr('browserTab')}
-            data-testid="dock-tab-context-menu"
-            className="absolute z-[1400] w-52 rounded-md border border-line-container-strong bg-popover p-1 shadow-elevation-lg"
-            style={{ left: tabMenu.x, top: tabMenu.y }}
-          >
-            <DockMenuItem
-              icon={<RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />}
-              label={tr('ctxReopenClosed')}
-              disabled={closedDockUrlsRef.current.length === 0}
-              onClick={() => {
-                setTabMenu(null)
-                handleReopenTabShortcut()
+        ) : null}
+        {pageContextMenu && isDockedMode ? (
+          <>
+            {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 透明点击遮罩用于关闭网页右键菜单 */}
+            <div
+              className="absolute inset-0 z-[1390]"
+              onMouseDown={() => setPageContextMenu(null)}
+              onContextMenu={(e) => {
+                e.preventDefault()
+                setPageContextMenu(null)
               }}
             />
-            <DockMenuItem
-              icon={<Copy className="h-3.5 w-3.5" />}
-              label={tr('ctxDuplicate')}
-              onClick={() => {
-                setTabMenu(null)
-                void runDockAction(() => dockedBrowserNewTab(contextDockTab.url))
-              }}
-            />
-            <DockMenuItem
-              icon={<RotateCw className="h-3.5 w-3.5" />}
-              label={tr('ctxReload')}
-              onClick={() => {
-                setTabMenu(null)
-                if (contextDockTab.active) {
-                  handleReload()
-                } else {
-                  void (async () => {
-                    await dockedBrowserSwitchTab(contextDockTab.id)
-                    await dockedBrowserReload()
-                  })()
+            <div
+              ref={pageContextMenuRef}
+              role="menu"
+              aria-label={tr('contextMenuAria')}
+              data-testid="dock-page-context-menu"
+              className="absolute z-[1400] w-56 rounded-md border border-line-container-strong bg-popover p-1 shadow-elevation-lg"
+              style={{ left: pageContextMenu.x, top: pageContextMenu.y }}
+            >
+              {pageContextMenu.selection ? (
+                <>
+                  <DockMenuItem
+                    icon={<Copy aria-hidden="true" className="h-3.5 w-3.5" />}
+                    label={tr('contextCopySelection')}
+                    onClick={() =>
+                      handleContextCopy(pageContextMenu.selection, tr('contextSelectionCopied'))
+                    }
+                  />
+                  <DockMenuItem
+                    icon={<Search aria-hidden="true" className="h-3.5 w-3.5" />}
+                    label={tr('contextSearchSelection', {
+                      engine:
+                        SEARCH_ENGINE_OPTIONS.find((opt) => opt.id === browserSettings.searchEngine)
+                          ?.label ?? 'Bing',
+                    })}
+                    onClick={() => void handleContextSearchSelection()}
+                  />
+                  <DockMenuItem
+                    icon={<MessageSquareText aria-hidden="true" className="h-3.5 w-3.5" />}
+                    label={tr('contextSendSelection')}
+                    onClick={() => void handleContextSendSelection()}
+                  />
+                  <div className="my-1" />
+                </>
+              ) : null}
+              {pageContextMenu.link ? (
+                <>
+                  <DockMenuItem
+                    icon={<ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />}
+                    label={tr('contextOpenLinkNewTab')}
+                    onClick={() => void handleContextOpenInNewTab(pageContextMenu.link)}
+                  />
+                  <DockMenuItem
+                    icon={<Link2 aria-hidden="true" className="h-3.5 w-3.5" />}
+                    label={tr('copyLink')}
+                    onClick={() => handleContextCopy(pageContextMenu.link, tr('contextLinkCopied'))}
+                  />
+                  <div className="my-1" />
+                </>
+              ) : null}
+              {pageContextMenu.image ? (
+                <>
+                  <DockMenuItem
+                    icon={<ImageIcon aria-hidden="true" className="h-3.5 w-3.5" />}
+                    label={tr('contextOpenImageNewTab')}
+                    onClick={() => void handleContextOpenInNewTab(pageContextMenu.image)}
+                  />
+                  <DockMenuItem
+                    icon={<Link2 aria-hidden="true" className="h-3.5 w-3.5" />}
+                    label={tr('contextCopyImage')}
+                    onClick={() =>
+                      handleContextCopy(pageContextMenu.image, tr('contextImageCopied'))
+                    }
+                  />
+                  <div className="my-1" />
+                </>
+              ) : null}
+              <DockMenuItem
+                icon={<TextSelect aria-hidden="true" className="h-3.5 w-3.5" />}
+                label={tr('contextSelectAll')}
+                onClick={() => void handleContextSelectAll()}
+              />
+              <DockMenuItem
+                icon={<Copy aria-hidden="true" className="h-3.5 w-3.5" />}
+                label={tr('ctxCopyUrl')}
+                disabled={!url}
+                onClick={() => handleContextCopy(url, tr('ctxCopied'))}
+              />
+              <DockMenuItem
+                icon={<RefreshCw aria-hidden="true" className="h-3.5 w-3.5" />}
+                label={tr('ctxReload')}
+                onClick={handleContextRefresh}
+              />
+            </div>
+          </>
+        ) : null}
+        {pageToolsMenu && isDockedMode ? (
+          <>
+            {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 透明点击遮罩用于关闭页面工具菜单 */}
+            <div className="absolute inset-0 z-[1390]" onMouseDown={() => setPageToolsMenu(null)} />
+            <div
+              ref={pageToolsMenuRef}
+              role="menu"
+              aria-label={tr('pageTools')}
+              data-testid="dock-page-tools-menu"
+              className="absolute z-[1400] w-56 rounded-md border border-line-container-strong bg-popover p-1 shadow-elevation-lg"
+              style={{ left: pageToolsMenu.x, top: pageToolsMenu.y }}
+            >
+              <DockMenuItem
+                icon={<Search aria-hidden="true" className="h-3.5 w-3.5" />}
+                label={tr('pageToolsFindInPage')}
+                onClick={() => {
+                  setPageToolsMenu(null)
+                  openFind()
+                }}
+              />
+              <DockMenuItem
+                icon={<Camera className="h-3.5 w-3.5" />}
+                label={tr('pageToolsScreenshot')}
+                onClick={() => {
+                  setPageToolsMenu(null)
+                  void handleScreenshot()
+                }}
+              />
+              <DockMenuItem
+                icon={<FileImage aria-hidden="true" className="h-3.5 w-3.5" />}
+                label={tr('pageToolsFullScreenshot')}
+                onClick={() => void handleFullPageScreenshot()}
+              />
+              <DockMenuItem
+                icon={<ImagePlus className="h-3.5 w-3.5" />}
+                label={tr('pageToolsSendScreenshot')}
+                onClick={() => void handleSendScreenshotToChat()}
+              />
+              <DockMenuItem
+                icon={<MessageSquareText className="h-3.5 w-3.5" />}
+                label={tr('pageToolsSendPage')}
+                onClick={() => void handleSendPageToChat()}
+              />
+              <DockMenuItem
+                icon={<Save aria-hidden="true" className="h-3.5 w-3.5" />}
+                label={tr('pageToolsSavePage')}
+                onClick={() => {
+                  setPageToolsMenu(null)
+                  void handleSavePage()
+                }}
+              />
+              <DockMenuItem
+                icon={<FileText aria-hidden="true" className="h-3.5 w-3.5" />}
+                label={tr('pageToolsExportMarkdown')}
+                onClick={() => void handleExportMarkdown()}
+              />
+              <DockMenuItem
+                icon={<KeyRound aria-hidden="true" className="h-3.5 w-3.5" />}
+                label={tr('pageToolsExportSession')}
+                onClick={() => void handleExportSession()}
+              />
+              <DockMenuItem
+                icon={<Upload aria-hidden="true" className="h-3.5 w-3.5" />}
+                label={tr('pageToolsImportSession')}
+                onClick={() => void handleImportSession()}
+              />
+              <DockMenuItem
+                icon={<Code2 className="h-3.5 w-3.5" />}
+                label={tr('pageToolsViewSource')}
+                onClick={() => void handleViewSource()}
+              />
+              <DockMenuItem
+                icon={<BookOpen className="h-3.5 w-3.5" />}
+                label={tr('pageToolsReader')}
+                onClick={() => void handleReaderToggle()}
+              />
+              <DockMenuItem
+                icon={<Languages className="h-3.5 w-3.5" />}
+                label={tr('pageToolsTranslate')}
+                disabled={translatingPage}
+                onClick={() => void handleTranslateToggle()}
+              />
+              <DockMenuItem
+                icon={
+                  siteModeMobile ? (
+                    <Monitor aria-hidden="true" className="h-3.5 w-3.5" />
+                  ) : (
+                    <Smartphone aria-hidden="true" className="h-3.5 w-3.5" />
+                  )
                 }
+                label={siteModeMobile ? tr('pageToolsDesktopSite') : tr('pageToolsMobileSite')}
+                disabled={switchingSiteMode}
+                onClick={() => void handleSiteModeToggle()}
+              />
+              <DockMenuItem
+                icon={<QrCode aria-hidden="true" className="h-3.5 w-3.5" />}
+                label={tr('pageToolsShareQr')}
+                disabled={!activeDockTab || !/^https?:\/\//i.test(activeDockTab.url)}
+                onClick={() => {
+                  setPageToolsMenu(null)
+                  setQrOpen(true)
+                }}
+              />
+              <DockMenuItem
+                icon={<Printer className="h-3.5 w-3.5" />}
+                label={tr('pageToolsPrint')}
+                onClick={() => {
+                  setPageToolsMenu(null)
+                  void dockedBrowserPrint().then((err) => err && toast.error(err))
+                }}
+              />
+              <DockMenuItem
+                icon={<RefreshCw aria-hidden="true" className="h-3.5 w-3.5" />}
+                label={tr('pageToolsHardReload')}
+                onClick={() => {
+                  setPageToolsMenu(null)
+                  handleHardReload()
+                }}
+              />
+              <div className="my-1" />
+              <DockMenuItem
+                icon={
+                  activeDockTab?.muted ? (
+                    <Volume2 className="h-3.5 w-3.5" />
+                  ) : (
+                    <VolumeX className="h-3.5 w-3.5" />
+                  )
+                }
+                label={activeDockTab?.muted ? tr('pageToolsUnmute') : tr('pageToolsMute')}
+                disabled={!activeDockTab}
+                onClick={() => {
+                  setPageToolsMenu(null)
+                  if (activeDockTab) void toggleDockTabMute(activeDockTab.id)
+                }}
+              />
+            </div>
+          </>
+        ) : null}
+        {containerMenu && isDockedMode ? (
+          <>
+            {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 透明点击遮罩用于关闭身份容器菜单 */}
+            <div className="absolute inset-0 z-[1390]" onMouseDown={() => setContainerMenu(null)} />
+            <DockContainersMenu
+              t={tr}
+              x={containerMenu.x}
+              y={containerMenu.y}
+              menuRef={containerMenuRef}
+              containers={dockContainers}
+              active={dockActiveContainer}
+              onClose={() => setContainerMenu(null)}
+              onChanged={handleContainersChanged}
+              onOpenTabIn={handleOpenTabInContainer}
+            />
+          </>
+        ) : null}
+        {tabSearchMenu && isDockedMode ? (
+          <>
+            {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 透明点击遮罩用于关闭标签搜索菜单 */}
+            <div className="absolute inset-0 z-[1390]" onMouseDown={() => setTabSearchMenu(null)} />
+            <DockTabSearchMenu
+              t={tr}
+              x={tabSearchMenu.x}
+              y={tabSearchMenu.y}
+              menuRef={tabSearchMenuRef}
+              tabs={dockTabs}
+              containers={dockContainers}
+              onClose={() => setTabSearchMenu(null)}
+              onSelectTab={handleDockTabSelect}
+              onDuplicateTab={handleDuplicateDockTab}
+              onReopenClosedTab={handleReopenClosedDockTab}
+            />
+          </>
+        ) : null}
+        {tabMenu && contextDockTab ? (
+          <>
+            {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 透明点击遮罩用于关闭标签右键菜单 */}
+            <div
+              className="absolute inset-0 z-[1390]"
+              onMouseDown={() => setTabMenu(null)}
+              onContextMenu={(e) => {
+                e.preventDefault()
+                setTabMenu(null)
               }}
             />
-            <DockMenuItem
-              icon={
-                contextDockTab.muted ? (
-                  <Volume2 className="h-3.5 w-3.5" />
-                ) : (
-                  <VolumeX className="h-3.5 w-3.5" />
+            <div
+              ref={tabMenuRef}
+              role="menu"
+              aria-label={tr('browserTab')}
+              data-testid="dock-tab-context-menu"
+              className="absolute z-[1400] w-52 rounded-md border border-line-container-strong bg-popover p-1 shadow-elevation-lg"
+              style={{ left: tabMenu.x, top: tabMenu.y }}
+            >
+              <DockMenuItem
+                icon={<RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />}
+                label={tr('ctxReopenClosed')}
+                disabled={closedDockUrlsRef.current.length === 0}
+                onClick={() => {
+                  setTabMenu(null)
+                  handleReopenTabShortcut()
+                }}
+              />
+              <DockMenuItem
+                icon={<Copy className="h-3.5 w-3.5" />}
+                label={tr('ctxDuplicate')}
+                onClick={() => {
+                  setTabMenu(null)
+                  void runDockAction(() => dockedBrowserNewTab(contextDockTab.url))
+                }}
+              />
+              <DockMenuItem
+                icon={<RotateCw className="h-3.5 w-3.5" />}
+                label={tr('ctxReload')}
+                onClick={() => {
+                  setTabMenu(null)
+                  if (contextDockTab.active) {
+                    handleReload()
+                  } else {
+                    void (async () => {
+                      await dockedBrowserSwitchTab(contextDockTab.id)
+                      await dockedBrowserReload()
+                    })()
+                  }
+                }}
+              />
+              <DockMenuItem
+                icon={
+                  contextDockTab.muted ? (
+                    <Volume2 className="h-3.5 w-3.5" />
+                  ) : (
+                    <VolumeX className="h-3.5 w-3.5" />
+                  )
+                }
+                label={contextDockTab.muted ? tr('ctxUnmute') : tr('ctxMute')}
+                onClick={() => {
+                  setTabMenu(null)
+                  void toggleDockTabMute(contextDockTab.id)
+                }}
+              />
+              <DockMenuItem
+                icon={
+                  contextDockTab.pinned ? (
+                    <PinOff className="h-3.5 w-3.5" />
+                  ) : (
+                    <Pin className="h-3.5 w-3.5" />
+                  )
+                }
+                label={contextDockTab.pinned ? tr('ctxUnpin') : tr('ctxPin')}
+                onClick={() => {
+                  setTabMenu(null)
+                  void toggleDockTabPin(contextDockTab.id)
+                }}
+              />
+              <DockMenuItem
+                icon={<Copy className="h-3.5 w-3.5" />}
+                label={tr('ctxCopyUrl')}
+                onClick={() => {
+                  setTabMenu(null)
+                  void handleCopyText(contextDockTab.url, tr('ctxCopied'))
+                }}
+              />
+              <DockMenuItem
+                icon={<Copy className="h-3.5 w-3.5" />}
+                label={tr('dockDuplicateTab')}
+                onClick={() => {
+                  setTabMenu(null)
+                  handleDuplicateDockTab(contextDockTab.id)
+                }}
+              />
+              <DockMenuItem
+                icon={<History aria-hidden="true" className="h-3.5 w-3.5" />}
+                label={tr('dockReopenClosedTab')}
+                onClick={() => {
+                  setTabMenu(null)
+                  handleReopenClosedDockTab()
+                }}
+              />
+              <div className="my-1" />
+              <DockMenuItem
+                icon={<X aria-hidden="true" className="h-3.5 w-3.5" />}
+                label={tr('ctxCloseTab')}
+                onClick={() => {
+                  setTabMenu(null)
+                  handleDockTabClose(contextDockTab.id)
+                }}
+              />
+              <DockMenuItem
+                icon={<X aria-hidden="true" className="h-3.5 w-3.5" />}
+                label={tr('ctxCloseOthers')}
+                disabled={dockTabs.length <= 1}
+                onClick={() => {
+                  setTabMenu(null)
+                  void closeDockTabsByIds(
+                    dockTabs.filter((t) => t.id !== contextDockTab.id).map((t) => t.id),
+                  )
+                }}
+              />
+              {(() => {
+                const idx = dockTabs.findIndex((t) => t.id === contextDockTab.id)
+                const rightIds = idx >= 0 ? dockTabs.slice(idx + 1).map((t) => t.id) : []
+                return (
+                  <DockMenuItem
+                    icon={<X aria-hidden="true" className="h-3.5 w-3.5" />}
+                    label={tr('ctxCloseRight')}
+                    disabled={rightIds.length === 0}
+                    onClick={() => {
+                      setTabMenu(null)
+                      void closeDockTabsByIds(rightIds)
+                    }}
+                  />
                 )
-              }
-              label={contextDockTab.muted ? tr('ctxUnmute') : tr('ctxMute')}
-              onClick={() => {
-                setTabMenu(null)
-                void toggleDockTabMute(contextDockTab.id)
-              }}
-            />
-            <DockMenuItem
-              icon={
-                contextDockTab.pinned ? (
-                  <PinOff className="h-3.5 w-3.5" />
-                ) : (
-                  <Pin className="h-3.5 w-3.5" />
-                )
-              }
-              label={contextDockTab.pinned ? tr('ctxUnpin') : tr('ctxPin')}
-              onClick={() => {
-                setTabMenu(null)
-                void toggleDockTabPin(contextDockTab.id)
-              }}
-            />
-            <DockMenuItem
-              icon={<Copy className="h-3.5 w-3.5" />}
-              label={tr('ctxCopyUrl')}
-              onClick={() => {
-                setTabMenu(null)
-                void handleCopyText(contextDockTab.url, tr('ctxCopied'))
-              }}
-            />
-            <DockMenuItem
-              icon={<Copy className="h-3.5 w-3.5" />}
-              label={tr('dockDuplicateTab')}
-              onClick={() => {
-                setTabMenu(null)
-                handleDuplicateDockTab(contextDockTab.id)
-              }}
-            />
-            <DockMenuItem
-              icon={<History aria-hidden="true" className="h-3.5 w-3.5" />}
-              label={tr('dockReopenClosedTab')}
-              onClick={() => {
-                setTabMenu(null)
-                handleReopenClosedDockTab()
-              }}
-            />
-            <div className="my-1" />
-            <DockMenuItem
-              icon={<X aria-hidden="true" className="h-3.5 w-3.5" />}
-              label={tr('ctxCloseTab')}
-              onClick={() => {
-                setTabMenu(null)
-                handleDockTabClose(contextDockTab.id)
-              }}
-            />
-            <DockMenuItem
-              icon={<X aria-hidden="true" className="h-3.5 w-3.5" />}
-              label={tr('ctxCloseOthers')}
-              disabled={dockTabs.length <= 1}
-              onClick={() => {
-                setTabMenu(null)
-                void closeDockTabsByIds(
-                  dockTabs.filter((t) => t.id !== contextDockTab.id).map((t) => t.id),
-                )
-              }}
-            />
-            {(() => {
-              const idx = dockTabs.findIndex((t) => t.id === contextDockTab.id)
-              const rightIds = idx >= 0 ? dockTabs.slice(idx + 1).map((t) => t.id) : []
-              return (
-                <DockMenuItem
-                  icon={<X aria-hidden="true" className="h-3.5 w-3.5" />}
-                  label={tr('ctxCloseRight')}
-                  disabled={rightIds.length === 0}
-                  onClick={() => {
-                    setTabMenu(null)
-                    void closeDockTabsByIds(rightIds)
-                  }}
-                />
-              )
-            })()}
-          </div>
-        </>
-      ) : null}
-      {aiTimelineOpen ? (
-        <DockAiTimelineModal t={tr} onClose={() => setAiTimelineOpen(false)} />
-      ) : null}
-      {settingsOpen ? (
-        <DockSettingsModal
-          settings={browserSettings}
-          t={tr}
-          onSave={handleSaveSettings}
-          onPickDownloadDir={handlePickDownloadDir}
-          onRepair={() => {
-            setSettingsOpen(false)
-            handleRepair()
-          }}
-          onClearSiteData={() => void handleClearSiteData()}
-          onClearAutofill={handleClearAutofill}
-          onClearHistory={() => void handleClearHistory()}
-          onClearSitePermissions={() => void handleClearPermissions()}
-          onClose={() => setSettingsOpen(false)}
-          syncSlot={<DockSyncPanel t={tr} controller={dockSync} />}
-        />
-      ) : null}
-      {libraryOpen ? (
-        <DockLibraryModal
-          key={libraryInitialTab}
-          initialTab={libraryInitialTab}
-          data={dockLibrary}
-          currentUrl={url}
-          currentTitle={title ?? ''}
-          t={tr}
-          onClose={() => setLibraryOpen(false)}
-          onOpen={handleOpenLibraryUrl}
-          onAddBookmark={handleAddBookmark}
-          onUpdateBookmark={handleUpdateBookmark}
-          onDeleteBookmark={(id) => void handleDeleteBookmark(id)}
-          onDeleteHistory={(target) => void handleDeleteHistory(target)}
-          onClearHistory={() => void handleClearHistory()}
-          onImport={handleImportBookmarks}
-          onImportHtml={handleImportBookmarksHtml}
-          onExportHtml={handleExportBookmarksHtml}
-        />
-      ) : null}
-      {sourceOpen ? (
-        <DockSourceModal
-          source={sourceText}
-          url={url}
-          t={tr}
-          onCopy={() => handleCopyText(sourceText, tr('pageSourceCopied'))}
-          onClose={() => setSourceOpen(false)}
-        />
-      ) : null}
-      {qrOpen ? (
-        <DockQrDialog
-          url={activeDockTab?.url || url}
-          title={activeDockTab?.title || title || ''}
-          t={tr}
-          onCopy={() => handleCopyText(activeDockTab?.url || url, tr('qrDialogCopySuccess'))}
-          onSaveImage={handleSaveQrImage}
-          onClose={() => setQrOpen(false)}
-        />
-      ) : null}
-      <WorkPanel
-        open={effectiveOpen}
-        onClose={closePanel}
-        contentClassName={isDockedMode ? 'p-0' : undefined}
-        addressSlot={
-          <WorkPanelAddressField
-            isReadOnlyPip={isReadOnlyPip}
-            isDockedMode={isDockedMode}
-            isSecure={/^https:/i.test(url) ? true : /^http:/i.test(url) ? false : null}
-            currentUrl={url}
-            isLoading={isLoading}
-            placeholder={workPanelLabels.addressPlaceholder}
-            bookmarks={dockLibrary.bookmarks}
-            history={dockLibrary.history}
-            searchEngine={browserSettings.searchEngine}
-            onCycleSearchEngine={() => void handleCycleSearchEngine()}
-            onSuggestOpenChange={setAddressSuggestOpen}
-            onSiteInfoOpenChange={setSiteInfoOpen}
-            onOpenSitePermissions={openPermissions}
-            runDockAction={runDockAction}
+              })()}
+            </div>
+          </>
+        ) : null}
+        {aiTimelineOpen ? (
+          <DockAiTimelineModal t={tr} onClose={() => setAiTimelineOpen(false)} />
+        ) : null}
+        {settingsOpen ? (
+          <DockSettingsModal
+            settings={browserSettings}
+            t={tr}
+            onSave={handleSaveSettings}
+            onPickDownloadDir={handlePickDownloadDir}
+            onRepair={() => {
+              setSettingsOpen(false)
+              handleRepair()
+            }}
+            onClearSiteData={() => void handleClearSiteData()}
+            onClearAutofill={handleClearAutofill}
+            onClearHistory={() => void handleClearHistory()}
+            onClearSitePermissions={() => void handleClearPermissions()}
+            onClose={() => setSettingsOpen(false)}
+            syncSlot={<DockSyncPanel t={tr} controller={dockSync} />}
           />
-        }
-        onBack={handleBack}
-        onForward={handleForward}
-        onReload={handleReload}
-        onStop={isDockedMode ? () => void runDockAction(dockedBrowserStop) : stop}
-        onOpenExternal={handleOpenExternal}
-        onHome={isDockedMode ? handleHome : undefined}
-        onRepair={isDockedMode ? handleRepair : undefined}
-        onPickToggle={isDockedMode ? handlePickToggle : undefined}
-        onFind={isDockedMode ? openFind : undefined}
-        isPicking={picking}
-        // 停靠档:开发者工具/停止按钮对齐独立窗口工具条(Web 端保持原样)
-        onDevtools={isDockedMode ? () => void runDockAction(dockedBrowserDevtools) : undefined}
-        showStop={isDockedMode}
-        isFavorite={isFavorite}
-        onToggleFavorite={handleToggleFavorite}
-        favorites={effectiveFavorites}
-        recentUrls={effectiveRecentUrls}
-        onSelectFromList={(target) => {
-          if (isDockedMode) void runDockAction(() => dockedBrowserNavigate(target))
-          else navigate(target, 'user')
-        }}
-        onRemoveFavorite={handleRemoveFavorite}
-        onRemoveHistory={(target) => void handleDeleteHistory(target)}
-        onManageLibrary={() => openLibrary('bookmarks')}
-        onClearHistory={handleClearHistory}
-        favoritesDropdownOpen={favoritesDropdownOpen}
-        onFavoritesDropdownOpenChange={setFavoritesDropdownOpen}
-        // 停靠档的历史栈在前端是空的(导航发生在原生 webview 里),按钮不能按栈禁用
-        canBack={isDockedMode ? true : canBack}
-        canForward={isDockedMode ? true : canForward}
-        isLoading={isLoading}
-        isSecure={url.startsWith('https://')}
-        topSlot={dockTabStrip}
-        tabs={isDockedMode ? [] : uiTabs}
-        activeTabId={activeTabId}
-        onTabChange={setActiveTab}
-        onTabClose={closeTab}
-        onTabReorder={reorderTabs}
-        onNewTab={() => newTab()}
-        labels={workPanelLabels}
-        className="border-l-0"
-      >
-        {isProxyMode && proxyUrl ? (
-          <WebViewFrame
-            ref={proxyFrameHostRef}
-            url={proxyUrl}
-            mode="iframe"
-            status={status}
-            title={title}
-            error={error}
-            /* 无 allow-same-origin:代理页外部 JS 为 opaque origin,无法触碰本站 DOM/存储。
+        ) : null}
+        {libraryOpen ? (
+          <DockLibraryModal
+            key={libraryInitialTab}
+            initialTab={libraryInitialTab}
+            data={dockLibrary}
+            currentUrl={url}
+            currentTitle={title ?? ''}
+            t={tr}
+            onClose={() => setLibraryOpen(false)}
+            onOpen={handleOpenLibraryUrl}
+            onAddBookmark={handleAddBookmark}
+            onUpdateBookmark={handleUpdateBookmark}
+            onDeleteBookmark={(id) => void handleDeleteBookmark(id)}
+            onDeleteHistory={(target) => void handleDeleteHistory(target)}
+            onClearHistory={() => void handleClearHistory()}
+            onImport={handleImportBookmarks}
+            onImportHtml={handleImportBookmarksHtml}
+            onExportHtml={handleExportBookmarksHtml}
+          />
+        ) : null}
+        {sourceOpen ? (
+          <DockSourceModal
+            source={sourceText}
+            url={url}
+            t={tr}
+            onCopy={() => handleCopyText(sourceText, tr('pageSourceCopied'))}
+            onClose={() => setSourceOpen(false)}
+          />
+        ) : null}
+        {qrOpen ? (
+          <DockQrDialog
+            url={activeDockTab?.url || url}
+            title={activeDockTab?.title || title || ''}
+            t={tr}
+            onCopy={() => handleCopyText(activeDockTab?.url || url, tr('qrDialogCopySuccess'))}
+            onSaveImage={handleSaveQrImage}
+            onClose={() => setQrOpen(false)}
+          />
+        ) : null}
+        <WorkPanel
+          open={effectiveOpen}
+          onClose={closePanel}
+          contentClassName={isDockedMode ? 'p-0' : undefined}
+          addressSlot={
+            <WorkPanelAddressField
+              isReadOnlyPip={isReadOnlyPip}
+              isDockedMode={isDockedMode}
+              isSecure={/^https:/i.test(url) ? true : /^http:/i.test(url) ? false : null}
+              currentUrl={url}
+              isLoading={isLoading}
+              placeholder={workPanelLabels.addressPlaceholder}
+              bookmarks={dockLibrary.bookmarks}
+              history={dockLibrary.history}
+              searchEngine={browserSettings.searchEngine}
+              onCycleSearchEngine={() => void handleCycleSearchEngine()}
+              onSuggestOpenChange={setAddressSuggestOpen}
+              onSiteInfoOpenChange={setSiteInfoOpen}
+              onOpenSitePermissions={openPermissions}
+              runDockAction={runDockAction}
+            />
+          }
+          onBack={handleBack}
+          onForward={handleForward}
+          onReload={handleReload}
+          onStop={isDockedMode ? () => void runDockAction(dockedBrowserStop) : stop}
+          onOpenExternal={handleOpenExternal}
+          onHome={isDockedMode ? handleHome : undefined}
+          onRepair={isDockedMode ? handleRepair : undefined}
+          onPickToggle={isDockedMode ? handlePickToggle : undefined}
+          onFind={isDockedMode ? openFind : undefined}
+          isPicking={picking}
+          // 停靠档:开发者工具/停止按钮对齐独立窗口工具条(Web 端保持原样)
+          onDevtools={isDockedMode ? () => void runDockAction(dockedBrowserDevtools) : undefined}
+          showStop={isDockedMode}
+          isFavorite={isFavorite}
+          onToggleFavorite={handleToggleFavorite}
+          favorites={effectiveFavorites}
+          recentUrls={effectiveRecentUrls}
+          onSelectFromList={(target) => {
+            if (isDockedMode) void runDockAction(() => dockedBrowserNavigate(target))
+            else navigate(target, 'user')
+          }}
+          onRemoveFavorite={handleRemoveFavorite}
+          onRemoveHistory={(target) => void handleDeleteHistory(target)}
+          onManageLibrary={() => openLibrary('bookmarks')}
+          onClearHistory={handleClearHistory}
+          favoritesDropdownOpen={favoritesDropdownOpen}
+          onFavoritesDropdownOpenChange={setFavoritesDropdownOpen}
+          // 停靠档的历史栈在前端是空的(导航发生在原生 webview 里),按钮不能按栈禁用
+          canBack={isDockedMode ? true : canBack}
+          canForward={isDockedMode ? true : canForward}
+          isLoading={isLoading}
+          isSecure={url.startsWith('https://')}
+          topSlot={dockTabStrip}
+          tabs={isDockedMode ? [] : uiTabs}
+          activeTabId={activeTabId}
+          onTabChange={setActiveTab}
+          onTabClose={closeTab}
+          onTabReorder={reorderTabs}
+          onNewTab={() => newTab()}
+          labels={workPanelLabels}
+          className="border-l-0"
+        >
+          {isProxyMode && proxyUrl ? (
+            <WebViewFrame
+              ref={proxyFrameHostRef}
+              url={proxyUrl}
+              mode="iframe"
+              status={status}
+              title={title}
+              error={error}
+              /* 无 allow-same-origin:代理页外部 JS 为 opaque origin,无法触碰本站 DOM/存储。
                放宽必须带理由(2026-09-27 沙箱严档缺省票):这一档此前是裸字符串,新 API 下
                裸串不生效 ⇒ 必须显式声明,否则内嵌浏览器会退回"脚本全禁"而整页不渲染。 */
-            sandbox={{
-              tokens: ['allow-scripts', 'allow-forms', 'allow-popups'],
-              reason:
-                '代理模式 iframe 加载的是任意第三方站点(后端同源代理 + 剥 XFO/CSP),' +
-                '不给 allow-scripts 站点脚本不执行、整页空白,该功能即失效;' +
-                'allow-forms 供登录/搜索表单,allow-popups 供站点开窗下载。' +
-                '刻意不含 allow-same-origin ⇒ 帧内是 opaque origin,读不到本站 Cookie/存储。',
-            }}
-            onLoad={onLoaded}
-            onError={onFailed}
-            onOpenExternal={handleOpenExternal}
-            onRetry={reload}
-            labels={webViewFrameLabels}
-          />
-        ) : isDockedMode ? (
-          /* 停靠浏览器:真正的页面由桌面端把原生 webview 按 `[data-ihui-dock-host]`
+              sandbox={{
+                tokens: ['allow-scripts', 'allow-forms', 'allow-popups'],
+                reason:
+                  '代理模式 iframe 加载的是任意第三方站点(后端同源代理 + 剥 XFO/CSP),' +
+                  '不给 allow-scripts 站点脚本不执行、整页空白,该功能即失效;' +
+                  'allow-forms 供登录/搜索表单,allow-popups 供站点开窗下载。' +
+                  '刻意不含 allow-same-origin ⇒ 帧内是 opaque origin,读不到本站 Cookie/存储。',
+              }}
+              onLoad={onLoaded}
+              onError={onFailed}
+              onOpenExternal={handleOpenExternal}
+              onRetry={reload}
+              labels={webViewFrameLabels}
+            />
+          ) : isDockedMode ? (
+            /* 停靠浏览器:真正的页面由桌面端把原生 webview 按 `[data-ihui-dock-host]`
              的屏幕矩形铺在上面,这里只留宿位。标签条已上移到 topSlot(全面板只有一排)。 */
-          <div data-ihui-dock-host className="relative h-full w-full overflow-hidden">
-            {dockOverlaySnapshot ? (
-              <div
-                role="presentation"
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-cover bg-center bg-no-repeat"
-                style={{ backgroundImage: `url(${dockOverlaySnapshot})` }}
-              />
-            ) : null}
-          </div>
-        ) : isPipWallMode && activeTab?.state.pipSessions ? (
-          <PipWall
-            sessions={activeTab.state.pipSessions}
-            onHandover={(target) => {
-              const latest = useWorkPanelStore.getState()
-              const wallTab = latest.tabs.find(
-                (tab) => tab.id === activeTab.id && tab.state.mode === 'pip-wall',
-              )
-              // 接管某一格=结束整张墙的只读监看,把该会话切成可操作 CDP tab。
-              if (wallTab) latest.closeTab(wallTab.id)
-              const cdpTab = latest.tabs.find(
-                (tab) => tab.state.mode === 'cdp' && tab.state.sessionId === target.sessionId,
-              )
-              if (cdpTab) latest.setActiveTab(cdpTab.id)
-              else
-                latest.openCdpSession(
-                  target.url || 'about:blank',
-                  target.sessionId,
-                  target.title || target.url || '',
-                )
-              latest.openPanel()
-            }}
-          />
-        ) : isPipMode && sessionId ? (
-          <div className="h-full w-full overflow-hidden">
-            <AiPipMonitor
-              sessionId={sessionId}
-              embedded
-              onHandover={() => {
+            <div data-ihui-dock-host className="relative h-full w-full overflow-hidden">
+              {dockOverlaySnapshot ? (
+                <div
+                  role="presentation"
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-cover bg-center bg-no-repeat"
+                  style={{ backgroundImage: `url(${dockOverlaySnapshot})` }}
+                />
+              ) : null}
+            </div>
+          ) : isPipWallMode && activeTab?.state.pipSessions ? (
+            <PipWall
+              sessions={activeTab.state.pipSessions}
+              onHandover={(target) => {
                 const latest = useWorkPanelStore.getState()
-                const pipTab = latest.tabs.find(
-                  (tab) => tab.state.mode === 'pip' && tab.state.sessionId === sessionId,
+                const wallTab = latest.tabs.find(
+                  (tab) => tab.id === activeTab.id && tab.state.mode === 'pip-wall',
                 )
+                // 接管某一格=结束整张墙的只读监看,把该会话切成可操作 CDP tab。
+                if (wallTab) latest.closeTab(wallTab.id)
                 const cdpTab = latest.tabs.find(
-                  (tab) => tab.state.mode === 'cdp' && tab.state.sessionId === sessionId,
+                  (tab) => tab.state.mode === 'cdp' && tab.state.sessionId === target.sessionId,
                 )
-                // 接管=结束只读监看,释放 MJPEG/state 轮询;与独立窗接管关闭浮窗同语义。
-                if (pipTab) latest.closeTab(pipTab.id)
                 if (cdpTab) latest.setActiveTab(cdpTab.id)
-                else latest.openCdpSession(url || 'about:blank', sessionId, title || url || '')
+                else
+                  latest.openCdpSession(
+                    target.url || 'about:blank',
+                    target.sessionId,
+                    target.title || target.url || '',
+                  )
                 latest.openPanel()
               }}
             />
-          </div>
-        ) : isCdpMode && sessionId ? (
-          <CdpBrowserView
-            sessionId={sessionId}
-            onNavigation={onCdpNavigation}
-            onLoaded={onLoaded}
-            onFailed={onFailed}
-            onBack={canBack ? back : undefined}
-            onForward={canForward ? forward : undefined}
-            onReload={reload}
-            onOpenExternal={handleOpenExternal}
-            currentUrl={url}
-          />
-        ) : (
-          <WebViewFrame
-            url={url}
-            mode={mode}
-            status={status}
-            screenshot={screenshot}
-            title={title}
-            error={error}
-            /* 这一处此前**没有**传 sandbox,吃的是组件缺省档 —— 而旧缺省是全仓最宽的
+          ) : isPipMode && sessionId ? (
+            <div className="h-full w-full overflow-hidden">
+              <AiPipMonitor
+                sessionId={sessionId}
+                embedded
+                onHandover={() => {
+                  const latest = useWorkPanelStore.getState()
+                  const pipTab = latest.tabs.find(
+                    (tab) => tab.state.mode === 'pip' && tab.state.sessionId === sessionId,
+                  )
+                  const cdpTab = latest.tabs.find(
+                    (tab) => tab.state.mode === 'cdp' && tab.state.sessionId === sessionId,
+                  )
+                  // 接管=结束只读监看,释放 MJPEG/state 轮询;与独立窗接管关闭浮窗同语义。
+                  if (pipTab) latest.closeTab(pipTab.id)
+                  if (cdpTab) latest.setActiveTab(cdpTab.id)
+                  else latest.openCdpSession(url || 'about:blank', sessionId, title || url || '')
+                  latest.openPanel()
+                }}
+              />
+            </div>
+          ) : isCdpMode && sessionId ? (
+            <CdpBrowserView
+              sessionId={sessionId}
+              onNavigation={onCdpNavigation}
+              onLoaded={onLoaded}
+              onFailed={onFailed}
+              onBack={canBack ? back : undefined}
+              onForward={canForward ? forward : undefined}
+              onReload={reload}
+              onOpenExternal={handleOpenExternal}
+              currentUrl={url}
+            />
+          ) : (
+            <WebViewFrame
+              url={url}
+              mode={mode}
+              status={status}
+              screenshot={screenshot}
+              title={title}
+              error={error}
+              /* 这一处此前**没有**传 sandbox,吃的是组件缺省档 —— 而旧缺省是全仓最宽的
                `allow-same-origin allow-scripts allow-forms allow-popups`。缺省已改严档,
                这里显式声明三档继续能浏览,并**去掉 allow-same-origin**(与上面代理分支同档):
                第三方站点在帧内失去自己的 Cookie/存储 ⇒ 面板内"已登录"状态不再保持,
                这属用户可感知变化,已登记在交付报告。 */
-            sandbox={{
-              tokens: ['allow-scripts', 'allow-forms', 'allow-popups'],
-              reason:
-                '直接 iframe 嵌入模式加载用户指定的任意第三方 URL,不给 allow-scripts 则站点脚本不执行、' +
-                '整页不可交互,内嵌浏览器功能即失效;allow-forms/allow-popups 为浏览必需(表单提交、站点开窗)。' +
-                '刻意不含 allow-same-origin ⇒ 帧内为 opaque origin,与本站 DOM/存储隔离。',
-            }}
-            onLoad={onLoaded}
-            onError={onFailed}
-            onOpenExternal={handleOpenExternal}
-            onRetry={reload}
-            labels={webViewFrameLabels}
-          />
-        )}
-      </WorkPanel>
-    </div>
+              sandbox={{
+                tokens: ['allow-scripts', 'allow-forms', 'allow-popups'],
+                reason:
+                  '直接 iframe 嵌入模式加载用户指定的任意第三方 URL,不给 allow-scripts 则站点脚本不执行、' +
+                  '整页不可交互,内嵌浏览器功能即失效;allow-forms/allow-popups 为浏览必需(表单提交、站点开窗)。' +
+                  '刻意不含 allow-same-origin ⇒ 帧内为 opaque origin,与本站 DOM/存储隔离。',
+              }}
+              onLoad={onLoaded}
+              onError={onFailed}
+              onOpenExternal={handleOpenExternal}
+              onRetry={reload}
+              labels={webViewFrameLabels}
+            />
+          )}
+        </WorkPanel>
+      </div>
+    </WorkspacePopperBoundaryScope>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
