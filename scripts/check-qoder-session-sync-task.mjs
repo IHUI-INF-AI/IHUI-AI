@@ -3,30 +3,25 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * Qoder 会话回灌计划任务的存续哨兵(2026-10-31 立)。
+ * 客户端会话回灌腿的存续哨兵(2026-10-31 立;2026-12-29 改读自有守护进程)。
  *
- * 判机器状态(计划任务注册值 + 日志区段)⇒ **刻意不进提交链**(§12e:提交者结构上满足不了,
- * 挂成提交门即恒红)。唯一调度器 = `scripts/git-guardian.mjs` 的 `auditQoderSessionSyncTask()`。
+ * 判机器状态 ⇒ **刻意不进提交链**(§12e:提交者结构上满足不了,挂成提交门即恒红)。
+ * 唯一调度器 = `scripts/git-guardian.mjs` 的 `auditQoderSessionSyncTask()` /
+ * `auditWorkbuddySessionSyncTask()`。
  *
- * 立因:回灌任务以交互用户身份跑(DPAPI 只能由登录用户解),而"任务被删 / 被禁用 /
- * 被改成 S4U / pwsh 或 Qoder 目录漂移 / 任务停摆"这些失效形态全部表现为**安静** ——
- * 池里那枚号照旧显示 healthy(票还有 30 天),直到票过期才发现没人续。本尺子只判
- * "这条保活腿现在还在不在跑",不判账号业务健康。
+ * 2026-12-29 起本机不再依赖 Windows 计划任务:两条回灌腿统一由登录用户态自有守护
+ * `scripts/pool-local-agent.mjs` 每 10 分钟调度(状态落 `.ihui-agent/state/pool-local-agent.json`)。
+ * 本尺子改读该守护的锁/心跳/最近一轮 session-sync 明细,仍按三态 ok / breach / unjudged
+ * 输出(应用未运行/无登录态属未判定,不冒红)。旧计划任务 XML 纯函数仅保留给历史镜像测试。
  *
- * 三态(§0.3):ok / breach / unjudged。取不到输入记 unjudged(不记绿也不冒红);
- * 日志刚被新一轮写了一半 ⇒ 本轮 unjudged,不按缺陷派单。
- *
- * 用法:`node scripts/check-qoder-session-sync-task.mjs [--json]`
+ * 用法:`node scripts/check-qoder-session-sync-task.mjs [--json] [--task <legacy-name>]`
  * 退出码:0 ok / 1 breach / 2 unjudged。
  */
-import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, statSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
+import { readLocalAgentSnapshot } from './pool-local-agent.mjs'
 
-/** 计划任务名(env 可覆盖,便于镜像测试与换名演练) */
+/** 旧任务名(仅用于从 --task 识别 qoder / workbuddy;不再查询 Windows 计划任务) */
 const DEFAULT_TASK_NAME = 'IHUI-Qoder-Session-Sync'
-/** 回灌日志落点(与 setup-qoder-session-sync-task.ps1 的默认 LogDir 一致) */
-const DEFAULT_LOG_PATH = 'D:\\DevEnv\\logs\\qoder-session-sync.log'
 /** 每轮写入的 ASCII 分隔标记(定位"最后一轮"区段;无时间成分,避免区域格式) */
 const RUN_MARKER = '=== RUN ==='
 /** 日志新鲜度容差:默认按 3 个周期;周期解析不到时用 30 分钟 */
@@ -239,43 +234,84 @@ function judgeOverall(dims) {
   return 'ok'
 }
 
-function queryTaskXml(taskName) {
-  try {
-    const buf = execFileSync('schtasks.exe', ['/Query', '/TN', taskName, '/XML'], {
-      windowsHide: true,
-      timeout: 20_000,
-      stdio: ['ignore', 'pipe', 'pipe'],
-      encoding: 'buffer',
-    })
-    // latin1 = 每字节一字符:本尺子只匹配 ASCII 标签,中文描述乱码无影响
-    return { ok: true, xml: Buffer.from(buf).toString('latin1') }
-  } catch (e) {
-    const status = typeof e?.status === 'number' ? e.status : null
-    return {
-      ok: false,
-      error: status === 1 || status === 2 ? 'not-found' : `spawn:${e?.code ?? e?.message ?? 'unknown'}`,
+/**
+ * 自有守护进程口径(2026-12-29 起,替代 Windows 计划任务):
+ * 检查本地 pool-local-agent 是否存活、心跳是否新鲜、最近一轮会话回灌是否跑过、
+ * 以及 qoder / workbuddy 这条腿的最近结果。未判定(应用未运行/没有登录态)不冒红。
+ */
+function judgeDaemonDims({ snapshot, kind = 'qoder', now = Date.now() } = {}) {
+  const dims = {}
+  const hbAge = snapshot?.heartbeatAgeMs
+  if (!snapshot?.alive) {
+    dims.daemon_running = {
+      verdict: 'breach',
+      reason: '自有守护进程 pool-local-agent 未运行(登录自启应已拉起)',
+    }
+  } else if (!Number.isFinite(hbAge)) {
+    dims.daemon_running = { verdict: 'unjudged', reason: '守护心跳时间不可解析' }
+  } else if (hbAge > 3 * 60 * 1000) {
+    dims.daemon_running = {
+      verdict: 'breach',
+      reason: '自有守护心跳超过 3 分钟未刷新',
+      reading: `age=${Math.round(hbAge / 1000)}s`,
+    }
+  } else {
+    dims.daemon_running = {
+      verdict: 'ok',
+      reading: `pid=${snapshot.pid};heartbeatAge=${Math.round(hbAge / 1000)}s`,
     }
   }
-}
 
-function readLog(logPath) {
-  try {
-    const st = statSync(logPath)
-    return { exists: true, mtimeMs: st.mtimeMs, size: st.size }
-  } catch {
-    return { exists: false, mtimeMs: null, size: 0 }
+  const session = snapshot?.state?.legs?.['session-sync']
+  if (!session?.at) {
+    dims.session_fresh = { verdict: 'unjudged', reason: '尚未产出会话回灌记录' }
+  } else {
+    const age = now - Date.parse(session.at)
+    if (!Number.isFinite(age)) {
+      dims.session_fresh = { verdict: 'unjudged', reason: '会话回灌时间不可解析' }
+    } else if (age > 30 * 60 * 1000) {
+      dims.session_fresh = {
+        verdict: 'breach',
+        reason: '会话回灌超过 3 个周期(30 分钟)未运行',
+        reading: `age=${Math.round(age / 60000)}m`,
+      }
+    } else if (session.status === 'failed' || session.status === 'timeout') {
+      dims.session_fresh = {
+        verdict: 'breach',
+        reason: `最近一轮会话回灌 ${session.status}`,
+        reading: `exit=${session.exitCode ?? '-'}`,
+      }
+    } else {
+      dims.session_fresh = {
+        verdict: 'ok',
+        reading: `at=${session.at};status=${session.status}`,
+      }
+    }
   }
-}
 
-function readLogSegment(logPath, size) {
-  if (!size) return ''
-  try {
-    const fd = readFileSync(logPath)
-    const tail = fd.subarray(Math.max(0, fd.length - 256 * 1024)).toString('utf8')
-    return tail
-  } catch {
-    return ''
+  const results = Array.isArray(session?.legs)
+    ? session.legs
+    : Array.isArray(session?.summary?.results)
+      ? session.summary.results
+      : []
+  const item = results.find((r) => r?.leg === kind)
+  if (!item) {
+    dims.leg_state = { verdict: 'unjudged', reason: `最近一轮会话回灌没有 ${kind} 腿明细` }
+  } else if (item.status === 'ok') {
+    dims.leg_state = { verdict: 'ok', reading: String(item.detail ?? '').slice(0, 140) }
+  } else if (item.status === 'unjudged') {
+    dims.leg_state = {
+      verdict: 'unjudged',
+      reason: String(item.detail ?? '未判定').slice(0, 180),
+    }
+  } else {
+    dims.leg_state = {
+      verdict: 'breach',
+      reason: `${kind} 会话回灌腿状态=${item.status}`,
+      reading: String(item.detail ?? '').slice(0, 180),
+    }
   }
+  return dims
 }
 
 /** 取 `--flag value`(命令行优先;取不到返回 null,由上层回落到 env/默认)。 */
@@ -291,48 +327,27 @@ async function main(argv) {
   // 命令行 > env > 默认:同一把尺子被 qoder / workbuddy 两条腿共用,判据零分叉
   const taskName =
     argValue(argv, '--task') || process.env.IHUI_QODER_SYNC_TASK || DEFAULT_TASK_NAME
-  const logPath = argValue(argv, '--log') || process.env.IHUI_QODER_SYNC_LOG || DEFAULT_LOG_PATH
+  const kind = /workbuddy/i.test(taskName) ? 'workbuddy' : 'qoder'
   const now = Date.now()
-
-  const taskQuery = queryTaskXml(taskName)
-  const xml = taskQuery.ok ? taskQuery.xml : ''
-  const task = parseTaskXml(xml)
-  const wrapperExists = Boolean(task.wrapperPath) && existsSync(task.wrapperPath)
-  const logStat = readLog(logPath)
-  const raw = readLogSegment(logPath, logStat.size)
-  const split = splitLastRun(raw)
-  // 取倒数第二段,供 log_verdict 区分"单轮瞬时失败"与"连续失败"(§报警前先自愈)
-  const runSegs = raw.split(RUN_MARKER)
-  const prevSegment = runSegs.length >= 2 ? runSegs[runSegs.length - 2] : ''
-  const dims = judgeDims({
-    taskQuery,
-    xml,
-    wrapperExists,
-    logStat,
-    segment: split.segment,
-    hasMarker: split.hasMarker,
-    prevSegment,
-    now,
-  })
+  const snapshot = readLocalAgentSnapshot({ nowMs: now })
+  const dims = judgeDaemonDims({ snapshot, kind, now })
   const overall = judgeOverall(dims)
   const out = {
     ok: overall === 'ok',
     overall,
     task: {
       name: taskName,
-      enabled: task.enabled,
-      intervalMinutes: task.intervalMinutes,
-      logonType: task.logonType,
-      wrapperPath: task.wrapperPath,
+      retired: true,
+      scheduler: 'pool-local-agent',
+      kind,
     },
-    log: { path: logPath, exists: logStat.exists, ageMinutes: logStat.exists ? Math.round((now - logStat.mtimeMs) / 60000) : null },
     dims,
     checkedAt: new Date(now).toISOString(),
   }
   if (json) {
     process.stdout.write(`${JSON.stringify(out)}\n`)
   } else {
-    process.stdout.write(`Qoder 回灌任务存续:${overall}\n`)
+    process.stdout.write(`${kind} 会话回灌腿存续(自有守护):${overall}\n`)
     for (const [k, d] of Object.entries(dims)) {
       const extra = [d.reason, d.reading].filter(Boolean).join(' | ')
       process.stdout.write(`  ${k}: ${d.verdict}${extra ? ` (${extra})` : ''}\n`)
@@ -360,5 +375,6 @@ export const __test__ = {
   hasFailureMark,
   judgeDims,
   judgeOverall,
+  judgeDaemonDims,
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

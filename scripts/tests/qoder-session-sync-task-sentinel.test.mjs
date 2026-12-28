@@ -216,6 +216,42 @@ test('D2 ok / unjudged / 结论不可解析 ⇒ 都不喊人', () => {
   assert.equal(runDispatch('not-json').calls.length, 0)
 })
 
+test('S6 自有守护口径:心跳/会话新鲜/qoder ok,workbuddy 未判定不冒红', () => {
+  const now = Date.parse('2026-12-29T03:00:00Z')
+  const sessionAt = new Date(now - 60_000).toISOString()
+  const state = {
+    lastTickAt: new Date(now - 10_000).toISOString(),
+    legs: {
+      'session-sync': {
+        at: sessionAt,
+        status: 'ok',
+        legs: [
+          { leg: 'qoder', status: 'ok', detail: 'same-token' },
+          { leg: 'workbuddy', status: 'unjudged', detail: '未发现运行中的 WorkBuddy 主进程' },
+        ],
+      },
+    },
+  }
+  const snapshot = { alive: true, pid: 123, heartbeatAgeMs: 10_000, state }
+  assert.equal(S.judgeOverall(S.judgeDaemonDims({ snapshot, kind: 'qoder', now })), 'ok')
+  assert.equal(S.judgeOverall(S.judgeDaemonDims({ snapshot, kind: 'workbuddy', now })), 'unjudged')
+
+  const dead = { alive: false, pid: null, heartbeatAgeMs: null, state }
+  assert.equal(S.judgeOverall(S.judgeDaemonDims({ snapshot: dead, kind: 'qoder', now })), 'breach')
+
+  const staleState = {
+    ...state,
+    legs: {
+      'session-sync': {
+        ...state.legs['session-sync'],
+        at: new Date(now - 31 * 60_000).toISOString(),
+      },
+    },
+  }
+  const stale = { alive: true, pid: 123, heartbeatAgeMs: 10_000, state: staleState }
+  assert.equal(S.judgeOverall(S.judgeDaemonDims({ snapshot: stale, kind: 'qoder', now })), 'breach')
+})
+
 test('W1 装车锁:两条腿都在 !CHECK_ONLY 真调用 + __test__ 可 import + 节流可配', () => {
   const src = readFileSync(join(ROOT, 'scripts', 'git-guardian.mjs'), 'utf8')
   assert.match(src, /if \(!CHECK_ONLY\) auditQoderSessionSyncTask\(\)/)

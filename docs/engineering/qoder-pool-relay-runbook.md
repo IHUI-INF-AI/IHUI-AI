@@ -75,7 +75,7 @@
 5. **模型自介串台（回答"我是 Agnes-3.0-flash"）**
    - 根因：旧方案把工具轮整体切 agnes。已废弃；工具轮决策者必须是千问4 本身（文本协议）。
 
-6. **号池同步（IHUI-Pool-Sync，每 2 分钟）连续失败**
+6. **号池同步（自有守护 `pool-local-agent`，每 2 分钟；原 IHUI-Pool-Sync 计划任务已退役）连续失败**
    - 踩过两次：
      - `pool-sync-hidden.vbs` 指向 `D:\caches\node-portable`（已被清理）→ 2026-12-04 改为系统 `C:\Program Files\nodejs\node.exe`；
      - `ssh.aizhs.top` 主机密钥变更（2026-11-29 之后）→ `known_hosts` 旧记录挡住，sync 全部"生产快照导出失败(退出码 255)"。

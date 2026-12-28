@@ -367,6 +367,27 @@ function readState() {
   )
 }
 
+/** 单一读数出口:锁、心跳、最近各腿结果,供状态展示与守护哨兵复用。 */
+export function readLocalAgentSnapshot(opts = {}) {
+  const lockFile = opts.lockFile ?? LOCK_FILE
+  const stateFile = opts.stateFile ?? STATE_FILE
+  const lock = readJson(lockFile)
+  const state = readJson(stateFile) ?? { version: 1, startedAt: null, lastTickAt: null, legs: {} }
+  const alive = Boolean(lock && pidAlive(lock.pid))
+  const heartbeatMs = state?.lastTickAt ? Date.parse(state.lastTickAt) : NaN
+  const nowMs = Number.isFinite(opts.nowMs) ? opts.nowMs : Date.now()
+  return {
+    alive,
+    pid: lock?.pid ?? state?.pid ?? null,
+    lock,
+    state,
+    heartbeatAt: state?.lastTickAt ?? null,
+    heartbeatAgeMs: Number.isFinite(heartbeatMs) ? nowMs - heartbeatMs : null,
+    stateFile,
+    lockFile,
+  }
+}
+
 let currentState = null
 function persistLegResult(leg, result, extra = {}) {
   currentState = currentState ?? readState()

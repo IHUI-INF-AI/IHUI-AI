@@ -176,16 +176,6 @@
       "interactiveByDesign": true,
       "note": "2026-12-13 登记:WorkBuddy 增长扫描:VBS 启动器,要读用户桌面会话与本地配置目录;改 SYSTEM/S4U 会读不到用户数据,按设计交互。"
     },
-    "IHUI-Qoder-Session-Sync": {
-      "interactiveByDesign": true,
-      "benignResults": [2],
-      "note": "2026-12-13 登记:Qoder 会话同步:同上,必须用户交互令牌才能摸到应用会话;按设计交互。2026-12-26 补:脚本自身约定 exit 2 = 未判定(应用未运行/无数据目录),实测确认,不是任务失效,列为良性返回码。"
-    },
-    "IHUI-WorkBuddy-Session-Sync": {
-      "interactiveByDesign": true,
-      "benignResults": [2],
-      "note": "2026-12-13 登记:WorkBuddy 会话同步:同上;按设计交互。2026-12-26 补:脚本自身约定 exit 2 = 未判定(主进程未运行),实测确认,不是任务失效,列为良性返回码。"
-    },
     "IHUI-Build-DebugPort2": {
       "disabledIntent": true,
       "note": "2026-12-16 补登记:2026-12-11 生成的一次性桌面构建调试任务(载荷脚本 C:/Users/Administrator/ihui-tmp/run-desktop-build.cmd 现已不存在),构建轮次完成即停用,不属周期腿;显式登记避免调度哨兵把 Disabled 误判成忘跑。"
