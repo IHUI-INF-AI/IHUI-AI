@@ -497,7 +497,9 @@ export function TagsView() {
       // 直接 navigate(path) 会把该标签的查询串丢掉并触发 addTag 把标签 query 覆盖成空。
       // 这里复用标签自身 href 构建逻辑,关闭当前页后完整回到相邻标签的原地址。
       const nextTag = useTagsViewStore.getState().tags.find((t) => t.path === target)
-      navigate(nextTag ? buildHref(nextTag) : target)
+      // 关闭当前标签只是切换工作区页签，不是用户主动打开新页：用 replace 避免把已关闭页面压进历史，
+      // 否则浏览器后退会回到关闭前的地址并被 addTag 重新把已关闭标签加回来。
+      navigate(nextTag ? buildHref(nextTag) : target, { replace: true })
     },
     [addTag, navigate, pathname, searchParams],
   )

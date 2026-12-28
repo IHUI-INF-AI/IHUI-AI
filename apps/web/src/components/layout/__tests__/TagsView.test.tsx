@@ -48,11 +48,14 @@ vi.mock('next/link', () => ({
 }))
 
 // Mock next/navigation:返回固定 pathname,触发 addTag
-const { mockPush } = vi.hoisted(() => ({ mockPush: vi.fn() }))
+const { mockPush, mockReplace } = vi.hoisted(() => ({
+  mockPush: vi.fn(),
+  mockReplace: vi.fn(),
+}))
 vi.mock('next/navigation', () => ({
   usePathname: () => '/',
   useSearchParams: () => null,
-  useRouter: () => ({ push: mockPush }),
+  useRouter: () => ({ push: mockPush, replace: mockReplace }),
 }))
 
 // Mock Dropdown:仅渲染 trigger,避免 Radix 依赖
@@ -203,6 +206,7 @@ describe('TagsView 视觉守门', () => {
     // 重置 mock locale 为 zh-CN(防止上一条用例切换到 en 后影响下一条)
     __setMockLocale('zh-CN')
     mockPush.mockClear()
+    mockReplace.mockClear()
   })
 
   afterEach(() => {
@@ -479,9 +483,11 @@ describe('TagsView 视觉守门', () => {
     act(() => {
       fireEvent.click(closeBtn)
     })
-    expect(mockPush, '应导航到相邻标签且保留其 query').toHaveBeenCalledWith(
-      '/assets?tab=paper-trading',
-    )
+    expect(
+      mockReplace,
+      '应替换到相邻标签且保留其 query,不能用 push 留下已关闭标签历史',
+    ).toHaveBeenCalledWith('/assets?tab=paper-trading')
+    expect(mockPush, '关闭当前标签不得 push 历史').not.toHaveBeenCalled()
     const state = useTagsViewStore.getState()
     expect(state.activePath, '激活页应切到左侧相邻标签').toBe('/assets')
     expect(
