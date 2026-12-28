@@ -812,6 +812,60 @@ describe('TagsView 视觉守门', () => {
     expect(activeLink.getAttribute('draggable'), 'active 标签也可拖拽').toBe('true')
   })
 
+  it('拖拽事件链能把当前页标签拖到目标位置并重排', () => {
+    act(() => {
+      useTagsViewStore.getState().addTag({ path: '/', title: '首页' })
+      useTagsViewStore.getState().addTag({ path: '/a', title: 'A' })
+      useTagsViewStore.getState().addTag({ path: '/b', title: 'B' })
+      useTagsViewStore.setState({ activePath: '/b' })
+    })
+    const { container } = render(<TagsView />)
+    act(() => {
+      useTagsViewStore.setState({ activePath: '/b' })
+    })
+    const source = container.querySelector('a[href="/b"]') as HTMLElement
+    const target = container.querySelector('a[href="/a"]') as HTMLElement
+    const dataTransfer = { effectAllowed: '', dropEffect: '', setData: vi.fn() }
+    act(() => {
+      fireEvent.dragStart(source, { dataTransfer })
+      fireEvent.dragOver(target, { dataTransfer })
+      fireEvent.drop(target, { dataTransfer })
+      fireEvent.dragEnd(source, { dataTransfer })
+    })
+    expect(
+      useTagsViewStore.getState().tags.map((t) => t.path),
+      '当前页 /b 应被拖到 /a 前面',
+    ).toEqual(['/', '/b', '/a'])
+    expect(useTagsViewStore.getState().activePath, '拖动当前页不能改变当前激活页面').toBe('/b')
+  })
+
+  it('固定区与普通区不能交叉拖放', () => {
+    act(() => {
+      useTagsViewStore.getState().addTag({ path: '/', title: '首页' })
+      useTagsViewStore.getState().addTag({ path: '/a', title: 'A' })
+      useTagsViewStore.getState().addTag({ path: '/b', title: 'B' })
+      useTagsViewStore.getState().togglePin('/')
+    })
+    const { container } = render(<TagsView />)
+    const pinned = container.querySelector('a[href="/"]') as HTMLElement
+    const normal = container.querySelector('a[href="/b"]') as HTMLElement
+    const dataTransfer = { effectAllowed: '', dropEffect: '', setData: vi.fn() }
+    act(() => {
+      fireEvent.dragStart(normal, { dataTransfer })
+      fireEvent.dragOver(pinned, { dataTransfer })
+      fireEvent.drop(pinned, { dataTransfer })
+      fireEvent.dragEnd(normal, { dataTransfer })
+      fireEvent.dragStart(pinned, { dataTransfer })
+      fireEvent.dragOver(normal, { dataTransfer })
+      fireEvent.drop(normal, { dataTransfer })
+      fireEvent.dragEnd(pinned, { dataTransfer })
+    })
+    expect(
+      useTagsViewStore.getState().tags.map((t) => t.path),
+      '跨固定区拖放应被拒绝，顺序保持 [/, /a, /b]',
+    ).toEqual(['/', '/a', '/b'])
+  })
+
   // ─── Feature 6: Alt+W 快捷键关闭当前 active 标签 ───
   it('Alt+W 关闭当前 active 标签(Ctrl+W/Cmd+W/Shift+W 不触发,避免与浏览器冲突)', () => {
     act(() => {

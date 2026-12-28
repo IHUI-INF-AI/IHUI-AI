@@ -821,6 +821,9 @@ export function TagsView() {
   // Feature 4: HTML5 拖拽排序（所有路由标签都可拖动：含当前页与固定页；
   // 固定标签只能在固定区内排序，普通标签不能拖进固定区，避免当前页/固定区出现“拖不动”的假功能）
   const [dragIndex, setDragIndex] = React.useState<number | null>(null)
+  // 同步记录拖拽源：dragover/drop 可能早于本次 state 渲染提交到达，
+  // 只读 state 会把合法拖放误判成“拖拽尚未开始”而拒绝。
+  const dragIndexRef = React.useRef<number | null>(null)
   const [overIndex, setOverIndex] = React.useState<number | null>(null)
   const onDragStart = (e: React.DragEvent, index: number) => {
     const tag = tags[index]
@@ -828,14 +831,16 @@ export function TagsView() {
       e.preventDefault()
       return
     }
+    dragIndexRef.current = index
     setDragIndex(index)
     e.dataTransfer.effectAllowed = 'move'
     // 必须 setData 才能在 Firefox 触发 drag
     e.dataTransfer.setData('text/plain', String(index))
   }
   const onDragOver = (e: React.DragEvent, index: number) => {
-    if (dragIndex === null) return
-    const dragged = tags[dragIndex]
+    const from = dragIndexRef.current
+    if (from === null) return
+    const dragged = tags[from]
     const target = tags[index]
     // pinned 区与普通区不能交叉拖放,否则固定标签会散落在普通标签中间。
     if (!dragged || !target || pinnedPaths.has(dragged.path) !== pinnedPaths.has(target.path)) {
@@ -848,20 +853,27 @@ export function TagsView() {
   }
   const onDrop = (e: React.DragEvent, index: number) => {
     e.preventDefault()
-    const dragged = dragIndex !== null ? tags[dragIndex] : undefined
+    const from = dragIndexRef.current
+    const dragged = from !== null ? tags[from] : undefined
     const target = tags[index]
     const compatible =
       dragged && target && pinnedPaths.has(dragged.path) === pinnedPaths.has(target.path)
-    if (dragIndex === null || dragIndex === index || !compatible) {
+    if (from === null || from === index || !compatible) {
+      dragIndexRef.current = null
       setDragIndex(null)
       setOverIndex(null)
       return
     }
-    reorderTags(dragIndex, index)
+    reorderTags(from, index)
+    dragIndexRef.current = null
     setDragIndex(null)
     setOverIndex(null)
   }
-  const onDragEnd = makeDragEndHandler(setDragIndex, setOverIndex)
+  const resetDragOnEnd = makeDragEndHandler(setDragIndex, setOverIndex)
+  const onDragEnd = () => {
+    dragIndexRef.current = null
+    resetDragOnEnd()
+  }
 
   // 2026-07-25 用户反馈:即使无 tag 也不返回 null,显示一行 placeholder 占位
   // 填满"右侧工作展示区最上面那块空白区域",不让裸背景露出来。
