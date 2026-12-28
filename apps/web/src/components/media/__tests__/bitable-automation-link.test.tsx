@@ -126,6 +126,11 @@ const MESSAGES: Record<string, string> = {
   bitableBatchValue: '批量修改值',
   bitableBatchApply: '应用到所选记录',
   bitableBatchApplied: '已修改 {count} 条记录',
+  bitableFields: '显示字段',
+  bitableRowHeight: '行高',
+  bitableRowHeightCompact: '紧凑',
+  bitableRowHeightMedium: '适中',
+  bitableRowHeightTall: '宽松',
   bitableUndo: '撤销',
   bitableRedo: '重做',
   bitableFilterAnd: '全部满足',
@@ -1016,5 +1021,32 @@ describe('BitableGrid 自动化与关联字段', () => {
     expect((screen.getByLabelText('任务名称 · 1') as HTMLInputElement).value).toBe('任务甲')
     expect((screen.getByLabelText('任务名称 · 2') as HTMLInputElement).value).toBe('任务乙')
     expect((screen.getByLabelText('任务名称 · 3') as HTMLInputElement).value).toBe('任务丙')
+  })
+
+  it('网格视图支持隐藏字段与切换行高并随文件保存', async () => {
+    let doc = createBitableDoc('显示设置验收')
+    const tableId = doc.tables[0]!.id
+    const statusField = doc.tables[0]!.fields.find((field) => field.name === '状态')!
+    doc = addBitableField(doc, tableId, '备注', 'text')
+    doc = addBitableRecord(doc, tableId)
+    const blob = new Blob([serializeBitable(doc)], { type: 'application/json' })
+    const onSaved = vi.fn()
+    render(
+      <BitableEditPanel file={blob} name="显示设置验收.ibase" onClose={vi.fn()} onSaved={onSaved} />,
+    )
+    expect(await screen.findByTestId('bitable-edit-panel')).toBeTruthy()
+    expect(screen.getByTestId('bitable-grid-table').getAttribute('data-row-height')).toBe('medium')
+    fireEvent.click(screen.getByTestId('bitable-toggle-fields'))
+    expect(screen.getByTestId('bitable-fields-panel')).toBeTruthy()
+    fireEvent.click(screen.getByTestId(`bitable-field-visible-${statusField.id}`))
+    expect(screen.queryByLabelText('状态 · 1')).toBeNull()
+    fireEvent.change(screen.getByTestId('bitable-row-height'), { target: { value: 'tall' } })
+    expect(screen.getByTestId('bitable-grid-table').getAttribute('data-row-height')).toBe('tall')
+    fireEvent.click(screen.getByTestId('bitable-save'))
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
+    const saved = parseBitable(await (onSaved.mock.calls[0]![0] as Blob).text())
+    const view = saved.tables[0]!.views[0]!
+    expect(view.hiddenFieldIds).toEqual([statusField.id])
+    expect(view.rowHeight).toBe('tall')
   })
 })

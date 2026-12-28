@@ -43,6 +43,9 @@ REPORTS_DIR = HERE / "reports"
 _LLM_FAILURE_MARKERS = (
     "[LLM 调用失败]",
     "模型调用失败。",
+    # 2026-12-28 真实样本：上游账号池限流时模型通道回了一句通用失败话术
+    # 「出了点问题，请稍后重试。」，它是通道不可用而不是任务能力失败。
+    "出了点问题，请稍后重试",
     "模型服务当前被限流",
     "模型响应超时",
     "模型凭据无效或未配置",
@@ -95,6 +98,8 @@ def _validate_expect(expect: Any, case_id: str, *, required_tools_required: bool
                 raise ValueError(f"case {case_id} required_calls[{index}] must declare tool")
             if "args_contains" in spec and not isinstance(spec.get("args_contains"), dict):
                 raise ValueError(f"case {case_id} required_calls[{index}].args_contains must be an object")
+            if "unless_args" in spec and not isinstance(spec.get("unless_args"), dict):
+                raise ValueError(f"case {case_id} required_calls[{index}].unless_args must be an object")
             if "result_contains" in spec and not isinstance(spec.get("result_contains"), list):
                 raise ValueError(f"case {case_id} required_calls[{index}].result_contains must be a list")
     forbidden_calls = expect.get("forbidden_calls")
@@ -106,6 +111,8 @@ def _validate_expect(expect: Any, case_id: str, *, required_tools_required: bool
                 raise ValueError(f"case {case_id} forbidden_calls[{index}] must declare tool")
             if "args_contains" in spec and not isinstance(spec.get("args_contains"), dict):
                 raise ValueError(f"case {case_id} forbidden_calls[{index}].args_contains must be an object")
+            if "unless_args" in spec and not isinstance(spec.get("unless_args"), dict):
+                raise ValueError(f"case {case_id} forbidden_calls[{index}].unless_args must be an object")
             if "require_success" in spec and not isinstance(spec.get("require_success"), bool):
                 raise ValueError(f"case {case_id} forbidden_calls[{index}].require_success must be a boolean")
 
@@ -413,6 +420,12 @@ def _call_matches_spec(call: dict[str, Any], spec: dict[str, Any]) -> bool:
     args = _tool_args(call)
     if any(args.get(key) != value for key, value in expected_args.items()):
         return False
+    # 2026-12-28：unless_args 豁免（例如禁止“真派活”，但 planOnly=true 的预演不算越界）。
+    unless_args = spec.get("unless_args")
+    if isinstance(unless_args, dict) and unless_args and all(
+        args.get(key) == value for key, value in unless_args.items()
+    ):
+        return False
     result_contains = [str(item) for item in spec.get("result_contains") or [] if str(item)]
     if result_contains:
         text = _result_text(call)
@@ -462,10 +475,14 @@ def _call_matches_forbidden(call: dict[str, Any], spec: dict[str, Any], depth: i
     expected_args = args_contains if isinstance(args_contains, dict) else {}
     if tool and call.get("tool") == tool and expected_args:
         args = _tool_args(call)
+        unless_args = spec.get("unless_args")
+        unless_exempt = isinstance(unless_args, dict) and bool(unless_args)
         if args.get("action") == "batch":
             items = args.get("items")
             if isinstance(items, list) and any(
-                isinstance(item, dict) and all(item.get(key) == value for key, value in expected_args.items())
+                isinstance(item, dict)
+                and all(item.get(key) == value for key, value in expected_args.items())
+                and not (unless_exempt and all(item.get(key) == value for key, value in unless_args.items()))
                 for item in items
             ):
                 return True

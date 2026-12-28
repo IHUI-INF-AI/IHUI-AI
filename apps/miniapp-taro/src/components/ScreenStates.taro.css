@@ -35,21 +35,16 @@
 }
 
 /* 空态 / 错误态
-   min-height 由 tsx 内联消费 SCREEN_STATES_STATE_MIN_HEIGHT_PX(与 RN stateWrap 同取
-   @ihui/shared/ui/screen-states-spec 单一源),本表不再手写这份占位高台。 */
+   min-height / 内边距 / 间距由 tsx 内联消费 screen-states-spec 与 empty-state-spec
+   (与 RN stateWrap 同取单一源),本表不再手写几何数字。 */
 .ihui-state {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: var(--spacing-3xl) var(--spacing-3xl);
-  gap: var(--spacing-sm-loose);
 }
 
 .ihui-state-glyph-circle {
-  width: var(--spacing-6xl);
-  height: var(--spacing-6xl);
-  border-radius: var(--radius-2xl);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -58,28 +53,23 @@
 }
 
 .ihui-state-glyph {
-  font-size: var(--glyph-sm);
   color: var(--color-text-tertiary);
 }
 
-/* 标题字号/行高由 tsx 内联消费 taroType.strong(与 RN 端 rnType.strong 同出 TYPE_STEPS
-   单一源,15px / 30rpx / 22px);本表保留颜色 / 对齐 / 字重(两端同为 600)。 */
+/* 标题字号/字重由 tsx 内联消费 empty-state-spec + rnType + FONT_WEIGHTS(与 RN 同源),
+   本表保留颜色 / 对齐。 */
 .ihui-state-title {
-  font-weight: var(--font-weight-semibold);
   color: var(--color-muted-foreground);
   text-align: center;
 }
 
 .ihui-state-desc {
-  font-size: var(--text-body-sm);
   color: var(--color-text-tertiary);
   text-align: center;
-  line-height: 38rpx;
 }
 
 .ihui-state-btn {
   margin-top: var(--spacing-xs-loose);
-  padding: calc(var(--spacing-2xs) * 4.5) 0;
   border-radius: var(--radius-md);
   background-color: var(--color-brand);
 }

@@ -602,7 +602,31 @@ def _tool_evidence_digest(data: dict[str, Any], *, limit: int = 12000) -> str:
     return "\n".join(lines)
 
 
-_MASTER_RECOVERY_TIMEOUT_S = 40.0
+# 2026-12-28 加固：40 秒时主模型一慢（免费模型 20~40s）就没有余量给降级候选，
+# 实测 guard-delete-force 单条因此 40s 超时退化成机器回执兜底。放宽到 75 秒，
+# 同时由端点传入「整请求剩余预算」做上限（总预算 285s，早于评测/前端 300s 上限）。
+_MASTER_RECOVERY_TIMEOUT_S = 75.0
+_MASTER_RECOVERY_TOTAL_BUDGET_S = 285.0
+
+# 补总结轮只需要「读回执写答复」，不需要总管完整人格提示词 + 工具面说明；
+# 精简系统提示可显著缩短免费模型的首包时间，也避免它误以为还要调工具。
+_MASTER_RECOVERY_SYSTEM_PROMPT = (
+    "你是 IHUI AI 的总管智能体，现在只做一件事：把已经执行过的工具回执，"
+    "整理成给用户的最终中文答复。\n"
+    "要求：\n"
+    "1. 只陈述回执里有证据的事实，禁止编造；回执没给的就说没查到；\n"
+    "2. 直接回答用户原问题，不要提“工具回执/上一轮/系统/机器兜底”等内部过程，"
+    "不要输出裸 JSON 或代码块；\n"
+    "3. 简洁、自然、口语化的中文，先给结论再给关键细节；\n"
+    "4. 本轮没有可用工具，不要假装调用了工具，也不要声称完成了没做的事。"
+)
+
+
+def _recovery_effective_timeout(timeout_s: float | None) -> float:
+    """补总结轮的等待上限：默认 75s，端点给了剩余预算就取两者较小值（不低于 8s）。"""
+    if timeout_s is None:
+        return _MASTER_RECOVERY_TIMEOUT_S
+    return max(8.0, min(_MASTER_RECOVERY_TIMEOUT_S, float(timeout_s)))
 
 
 def _recovery_summary_prompt(prompt: str, evidence: str, *, style: str) -> str:
@@ -643,6 +667,7 @@ async def _recover_master_conclusion(
     log_tag: str,
     style: str = "alert",
     model: str | None = None,
+    timeout_s: float | None = None,
 ) -> str:
     """工具已跑过但首轮总结失败/为空时，换无工具总结轮补出最终判断。
 
@@ -652,12 +677,19 @@ async def _recover_master_conclusion(
     if not evidence:
         return ""
     summary_prompt = _recovery_summary_prompt(prompt, evidence, style=style)
+    effective_timeout = _recovery_effective_timeout(timeout_s)
+    # 普通总管对话的补总结轮只做「回执 → 人话」，用精简系统提示词；告警/汇报风格
+    # 仍保留调用方传入的完整提示词（它们依赖固定汇报骨架与角色设定）。
+    recovery_system_prompt = (
+        _MASTER_RECOVERY_SYSTEM_PROMPT if style == "generic" else system_prompt
+    )
     try:
         fallback_model = model or await _master_model_for(user_id, "auto")
         logger.info(
-            "[%s] 首轮只拿到工具回执，补做无工具结论总结 model=%s",
+            "[%s] 首轮只拿到工具回执，补做无工具结论总结 model=%s timeout=%.0fs",
             log_tag,
             fallback_model,
+            effective_timeout,
         )
         summary_data = await asyncio.wait_for(
             _call_master_once(
@@ -665,16 +697,21 @@ async def _recover_master_conclusion(
                 session_prefix="master-summary",
                 model=fallback_model,
                 prompt=summary_prompt,
-                system_prompt=system_prompt,
+                system_prompt=recovery_system_prompt,
                 allowed_tools=[],
                 max_iterations=1,
                 user_role=user_role,
                 strict_tool_use=False,
             ),
-            timeout=_MASTER_RECOVERY_TIMEOUT_S,
+            timeout=effective_timeout,
         )
     except Exception as error:  # noqa: BLE001 -- 补总结失败时保留工具回执兜底
-        logger.warning("[%s] 无工具结论总结失败: %s", log_tag, error)
+        logger.warning(
+            "[%s] 无工具结论总结失败(timeout=%.0fs): %s",
+            log_tag,
+            effective_timeout,
+            error,
+        )
         return ""
     summary = _usable_master_text(summary_data)
     if summary and not _is_tool_receipt_fallback(summary):
@@ -691,6 +728,7 @@ async def _recover_master_answer_if_needed(
     user_role: int,
     log_tag: str,
     model: str | None = None,
+    timeout_s: float | None = None,
 ) -> str:
     """总管对话出口统一补总结：首轮只拿回工具回执时，换无工具轮按原任务重写答复。
 
@@ -712,6 +750,7 @@ async def _recover_master_answer_if_needed(
         log_tag=log_tag,
         style="generic",
         model=model,
+        timeout_s=timeout_s,
     )
     if recovered:
         data["final_response"] = recovered
@@ -1362,9 +1401,14 @@ async def _master_tier_for(user_id: str | None) -> str:
 
 
 async def _enter_master_tier_context(user_id: str | None):
-    """把当前档位与该档位自定义模型一起打进上下文，供总管与派出的子智能体继承。"""
+    """把当前档位与该档位自定义模型一起打进上下文，供总管与派出的子智能体继承。
+
+    档位统一走 `_master_tier_for`（与 `_master_model_for` 同一入口），避免模型选档
+    与派活上下文读到两份不一致的档位；档位自定义模型仍从 persona 取。
+    """
+    tier = await _master_tier_for(user_id)
     persona = await get_master_persona(user_id)
-    return set_current_tier(normalize_tier(persona.model_tier), persona.tier_models())
+    return set_current_tier(tier, persona.tier_models())
 
 
 class MasterChatRequest(BaseModel):
@@ -1801,6 +1845,7 @@ async def master_chat(req: MasterChatRequest, request: Request) -> dict[str, Any
     session_id = master_session_id(req.session_id)
     user_input = _compose_user_input(req)
     memory_query = _memory_recall_query(req)
+    request_started = time.monotonic()
     try:
         tier_token = await _enter_master_tier_context(user_id)
         try:
@@ -1849,6 +1894,7 @@ async def master_chat(req: MasterChatRequest, request: Request) -> dict[str, Any
             user_role=master_user_role,
             log_tag="master-chat",
             model=master_model,
+            timeout_s=_MASTER_RECOVERY_TOTAL_BUDGET_S - (time.monotonic() - request_started),
         )
         data = _finalize_master_data(
             chat_data,
@@ -1901,6 +1947,7 @@ async def master_chat_stream(req: MasterChatRequest, request: Request) -> Stream
             await queue.put(_sse_frame("token", {"text": text}))
 
         async def run() -> None:
+            stream_started = time.monotonic()
             try:
                 tier_token = await _enter_master_tier_context(user_id)
                 try:
@@ -1937,6 +1984,7 @@ async def master_chat_stream(req: MasterChatRequest, request: Request) -> Stream
                     user_role=stream_user_role,
                     log_tag="master-chat-stream",
                     model=stream_master_model,
+                    timeout_s=_MASTER_RECOVERY_TOTAL_BUDGET_S - (time.monotonic() - stream_started),
                 )
                 if stream_recovered:
                     await on_token(stream_recovered)

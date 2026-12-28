@@ -665,6 +665,7 @@ export default function LoginPopUp({
                     <FocusInput
                       className="login-input" style={{ fontSize: toUnit(LOGIN_POPUP_BODY_FONT_PX) }}
                       type="text"
+                      maxlength={-1}
                       placeholder={tt('login.accessTokenPlaceholder', '粘贴访问令牌（eyJ 开头的一长串）')}
                       placeholderStyle={`color: var(--color-muted-foreground);font-weight: ${FONT_WEIGHTS.regular};`}
                       value={tokenValue}

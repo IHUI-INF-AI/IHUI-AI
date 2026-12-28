@@ -3,46 +3,6 @@
   "note": "RN↔小程序允许差异登记表(2026-11-02 立)。每条形如 component × key × platform × owner × 到期日:check-cross-end-ui-parity 只对未登记 / 已到期 / 超量 / 条目坏的差异报红;已登记且在期内的差异只记账不报红。到期项会在下一次检查时重新报红,防止白名单腐化。key=geometry|radius|elementRadius 时 count 是该族实测差异处数,不得写成无限额度;key=platform:<capability> 时登记宿主能力差异,不带 count。",
   "entries": [
     {
-      "component": "CapabilityAppViewScreen.track",
-      "key": "styleTier:radius:borderRadius:3",
-      "platform": "rn",
-      "owner": "cross-end-ui",
-      "expires": "2027-03-31",
-      "count": 1,
-      "reason": "3px 圆角用于能力页小轨道装饰形,属 RN 单侧渲染的圆角形状;web 无同值数值载体,登记为允许差异。",
-      "evidence": "node scripts/measure-cross-end-fork-elements.mjs --json(2026-12-16,HEAD): apps/mobile-rn/src/screens/CapabilityAppViewScreen.tsx track borderRadius:3 共 1 处(rn-only-shape)。"
-    },
-    {
-      "component": "RN:spacing:marginTop",
-      "key": "styleTier:spacing:marginTop:1",
-      "platform": "rn",
-      "owner": "cross-end-ui",
-      "expires": "2027-03-31",
-      "count": 4,
-      "reason": "1px 是 RN 逻辑像素对齐的细线/贴边值,web 无同值间距档;登记为 RN 单侧视觉对齐,零观感改动。",
-      "evidence": "node scripts/measure-cross-end-fork-elements.mjs --json(2026-12-16,HEAD): rn-only-hairline 4 处,AddPanel.tsx:heroSubtitle 1、AgentList.tsx:subtitle 1、compare-dialog.tsx 2;allowanceCoverage.missing 归并为 RN:spacing:marginTop|styleTier:spacing:marginTop:1。"
-    },
-    {
-      "component": "RN:spacing:marginVertical",
-      "key": "styleTier:spacing:marginVertical:2.5",
-      "platform": "rn",
-      "owner": "cross-end-ui",
-      "expires": "2027-03-31",
-      "count": 1,
-      "reason": "2.5px 半像素级纵向间距是 RN 逻辑像素对齐值,web 无同值也无对应档;登记为 RN 单侧像素对齐,零观感改动。",
-      "evidence": "node scripts/measure-cross-end-fork-elements.mjs --json(2026-12-16,HEAD): apps/mobile-rn/src/components/AgentList.tsx row marginVertical:2.5 共 1 处(rn-only-hairline)。"
-    },
-    {
-      "component": "RN:spacing:paddingVertical",
-      "key": "styleTier:spacing:paddingVertical:1",
-      "platform": "rn",
-      "owner": "cross-end-ui",
-      "expires": "2027-03-31",
-      "count": 8,
-      "reason": "1px 是 RN 逻辑像素对齐的细线/贴边值,web 无同值间距档;登记为 RN 单侧视觉对齐,零观感改动。",
-      "evidence": "node scripts/measure-cross-end-fork-elements.mjs --json(2026-12-16,HEAD): rn-only-hairline 8 处,AddressesScreen.badge、PendingDecisionsScreen.typeChip、ApiKeysScreen.chip、ContextUsagePanel.detailRow、EduTeacherStudyPlanScreen.metaChip、compare-dialog.tsx(none)、PromoteScreen.recordStatus、SkillMarketListScreen.tagPill 各 1 处。"
-    },
-    {
       "component": "BottomFadeMask",
       "key": "geometry",
       "platform": "miniapp",
@@ -102,7 +62,6 @@
       "reason": "小程序端已恢复维护(2026-12-24 李总定案),InputArea 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界暂登记,到期前须逐档收敛;不得再按弃用端豁免",
       "evidence": "2026-12-28 门 128 全量档现读：小程序单侧 [1,3,5,14,18,20,24,25,30,36,56,60,90,106.5,146,192,250]，RN 单侧 [8,12,13,72,84,160]，共 21 处；额度由 23 收紧到 21，仍待逐档收敛，到期复核。"
     },
-
     {
       "component": "IntelligentAssistant",
       "key": "geometry",
