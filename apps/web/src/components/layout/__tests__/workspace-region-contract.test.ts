@@ -760,5 +760,16 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     )
     expect(FIXED_LAYER).toContain("document.querySelector<HTMLElement>('[data-workspace-card]')")
   })
+
+  it('㊳ 共享搜索弹层按宿主容器百分比定位，顶部不得用整窗 vh 导致矮卡片被裁', () => {
+    const SEARCH = readFileSync(
+      join(REPO_ROOT, 'packages', 'ui-react', 'src', 'components', 'search-input.tsx'),
+      'utf8',
+    )
+    expect(SEARCH).toContain('top-[8%]')
+    expect(SEARCH).toContain('max-h-[calc(92%-2rem)]')
+    expect(SEARCH).not.toContain('top-[8vh]')
+    expect(SEARCH).not.toContain('max-h-[calc(100%-2rem)]')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
