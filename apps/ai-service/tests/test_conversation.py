@@ -1565,6 +1565,29 @@ async def test_master_artifact_source_prequery_auto_runs_when_model_skips(
     assert all(tc.ok for tc in result.tool_calls)
 
 
+def test_artifact_source_prequery_rules_cover_master_readonly_tools() -> None:
+    """交付物前置只读查数规则覆盖工具包/能力目录/运行汇总/协作团队，且非查数句不触发。"""
+    from app.services.conversation import _artifact_source_prequery
+
+    visible = {"tool_pack", "company_ops", "agent_ops", "agent_teams"}
+    assert _artifact_source_prequery("请先实际调用工具包查看分类，再生成交付物", visible) == (
+        "tool_pack", {"action": "list"}
+    )
+    assert _artifact_source_prequery("先查一下能力目录，再整理成文档", visible) == (
+        "company_ops", {"action": "catalog"}
+    )
+    assert _artifact_source_prequery("先看最近 7 天的运行汇总，再整理成表格", visible) == (
+        "agent_ops", {"action": "run_summary"}
+    )
+    assert _artifact_source_prequery("先看看现有协作团队，再做一份演示稿", visible) == (
+        "agent_teams", {"action": "list"}
+    )
+    assert _artifact_source_prequery("直接帮我生成一份工具包表格", visible) is None
+    assert _artifact_source_prequery("先查工具包再生成", {"tool_pack"}) == (
+        "tool_pack", {"action": "list"}
+    )
+
+
 @pytest.mark.asyncio
 async def test_master_run_list_request_rewrites_misrouted_run_summary(
     monkeypatch: pytest.MonkeyPatch,

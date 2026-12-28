@@ -282,6 +282,8 @@ def _artifact_source_prequery(
         return "company_ops", {"action": "catalog"}
     if "运行汇总" in text and "agent_ops" in visible_tool_names:
         return "agent_ops", {"action": "run_summary"}
+    if "协作团队" in text and "agent_teams" in visible_tool_names:
+        return "agent_teams", {"action": "list"}
     return None
 
 def _visible_tool_names(tools: list[dict[str, Any]] | None) -> set[str]:
