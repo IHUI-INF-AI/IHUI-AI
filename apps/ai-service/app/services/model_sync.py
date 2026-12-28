@@ -169,6 +169,11 @@ _EXPECTED_SKIP_ERROR_HINTS = (
     # 旧逻辑连续 3 轮就把 provider 记成永久禁用,重启后仍不回来;按预期态跳过,
     # 保留健康样本,网络恢复后下一轮自动重试。5xx/404 仍按真实故障处理。
     "connecterror", "all connection attempts failed", "networkerror",
+    # 2026-12-29 G-84:Google Gemini 在本机出口返回 400 FAILED_PRECONDITION
+    # "User location is not supported for the API use."。这是部署地区/请求配置限制,
+    # 不是厂商健康故障;旧逻辑按 UNKNOWN 累计 3 轮后永久标 unhealthy,告警常亮。
+    # 400 属客户端请求问题(参数/地区),与 404 端点不存在、5xx 服务故障区分开。
+    "400 bad request", "user location is not supported", "failed_precondition",
     # Postgres 类型错误 = 本地 SQL/表结构问题,不是厂商健康故障。例如
     # 'column "max_output_tokens" is of type integer but expression is of type
     # character varying' 就是 UPDATE 占位符错位写错列导致的,必须修代码,
@@ -940,6 +945,17 @@ class ModelSyncService:
                                 provider_code,
                             )
                             break
+                        elif status_code == 400:
+                            # 400:请求被拒(常见为地区限制 FAILED_PRECONDITION,如 Gemini 在本机
+                            # 出口返回 "User location is not supported")。属于部署地区/请求配置
+                            # 限制,不是厂商健康故障;按预期态静默跳过,不计失败、不告警。
+                            expected_key_skip = True
+                            logger.info(
+                                "[ModelSyncService] %s 返回 400(请求被拒/地区限制),跳过同步"
+                                "(预期状态,不触发 LlmProviderUnhealthy)",
+                                provider_code,
+                            )
+                            break
                         elif last_error_type == SyncErrorType.RATE_LIMIT.value:
                             # 429:速率限制,长退避(60s)后重试 1 次
                             if attempt < len(_RETRY_BASE_DELAYS):
@@ -1335,6 +1351,9 @@ class ModelSyncService:
         previous_failures = self._provider_failure_counter.pop(provider_code, 0)
         was_disabled = provider_code in self._permanently_disabled_providers
         self._permanently_disabled_providers.discard(provider_code)
+        # 2026-12-29 G-84:管理员 reset 后若只清内存计数而不复位健康指标,
+        # Prometheus 的 LlmProviderUnhealthy 会继续按旧 0 值告警到下一轮成功同步(最长 6h)。
+        PROVIDER_HEALTH.labels(provider_code).set(1)
         # 清除 ETag/Last-Modified 缓存(强制下次全量同步,不走 304)
         self._provider_etag.pop(provider_code, None)
         self._provider_last_modified.pop(provider_code, None)
@@ -2046,11 +2065,14 @@ class ModelSyncService:
                 # 管理员显式钉住的模型(metadata.model_sync_pin=true):上游 /models
                 # 清单不返回它(常见于仍可直调、但不再列目录的免费档)时不得被下架清理
                 # 物理删除;更新元数据时也保留该标记。
-                existing_pinned: set[str] = {
-                    r["model_id"]
-                    for r in existing_rows
-                    if self._is_model_sync_pinned(r["metadata"])
-                }
+                existing_pinned: set[str] = set()
+                for r in existing_rows:
+                    try:
+                        row_metadata = r["metadata"]
+                    except (KeyError, IndexError, TypeError):
+                        row_metadata = None
+                    if self._is_model_sync_pinned(row_metadata):
+                        existing_pinned.add(r["model_id"])
                 # 定价/倍率元数据(priceSource 利润系数、倍率锁定)由定价管线与管理员维护,
                 # 上游目录同步只应更新清单事实,不得整份 metadata 覆盖把它们抹掉,否则
                 # backfillCostPrices 会失去反推依据、已锁定倍率也会被上游 credits 改写。
