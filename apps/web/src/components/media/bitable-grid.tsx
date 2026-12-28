@@ -65,6 +65,7 @@ import {
   groupBitableRecords,
   importBitableCsv,
   isBitableComputedField,
+  isBitableExportBlocked,
   isBitableFieldReadOnly,
   isSafeAttachmentUrl,
   moveBitableFieldOrder,
@@ -85,6 +86,7 @@ import {
   runBitableScheduledRule,
   sanitizeBitableFormConfig,
   setBitableAdvancedPermissionEnabled,
+  setBitableBlockExport,
   setBitableFieldReadOnly,
   setBitableTableIcon,
   submitBitableForm,
@@ -890,6 +892,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
   }
 
   const exportCsv = (): void => {
+    if (isBitableExportBlocked(doc)) return
     if (
       typeof document === 'undefined' ||
       typeof URL === 'undefined' ||
@@ -3510,6 +3513,18 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
             </span>
           </label>
           <span className="text-muted-foreground">{t('bitableAdvancedPermissionHint')}</span>
+          <label className="flex items-center gap-1.5">
+            <input
+              type="checkbox"
+              data-testid="bitable-permission-block-export"
+              checked={doc.permissions?.blockExport === true}
+              disabled={doc.permissions?.enabled !== true}
+              onChange={(event) =>
+                patch((current) => setBitableBlockExport(current, event.target.checked))
+              }
+            />
+            <span>{t('bitablePermissionBlockExport')}</span>
+          </label>
           <div
             className="flex flex-wrap items-center gap-2"
             data-testid="bitable-permission-fields"
@@ -4711,7 +4726,13 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
             </Button>
           </>
         ) : null}
-        <Button variant="ghost" size="sm" data-testid="bitable-export-csv" onClick={exportCsv}>
+        <Button
+          variant="ghost"
+          size="sm"
+          data-testid="bitable-export-csv"
+          disabled={isBitableExportBlocked(doc)}
+          onClick={exportCsv}
+        >
           <Download className="mr-1 h-3.5 w-3.5" />
           {t('bitableExportCsv')}
         </Button>

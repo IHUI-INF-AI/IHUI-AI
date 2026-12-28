@@ -24722,6 +24722,7 @@
       "bitableAdvancedPermissionEnable": "Enable advanced permissions",
       "bitableAdvancedPermissionHint": "When enabled, checked read-only fields cannot be edited",
       "bitableFieldReadOnly": "Read-only fields",
+      "bitablePermissionBlockExport": "Block CSV export",
       "bitableViewForm": "Form view",
       "bitableFormDefaultTitle": "Information collection",
       "bitableFormSubmit": "Submit",

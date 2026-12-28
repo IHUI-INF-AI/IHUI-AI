@@ -24737,6 +24737,7 @@
       "bitableAdvancedPermissionEnable": "啟用高級權限",
       "bitableAdvancedPermissionHint": "啟用後，被勾選的唯讀欄位不能被編輯",
       "bitableFieldReadOnly": "唯讀欄位",
+      "bitablePermissionBlockExport": "禁止匯出 CSV",
       "bitableViewForm": "表單視圖",
       "bitableFormDefaultTitle": "資訊收集",
       "bitableFormSubmit": "提交",
