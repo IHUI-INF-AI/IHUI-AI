@@ -36,6 +36,17 @@ const MESSAGES: Record<string, string> = {
   bitableViewGrid: '表格视图',
   bitableViewKanban: '看板视图',
   bitableViewGantt: '甘特视图',
+  bitableViewCalendar: '日历视图',
+  bitableCalendarDate: '日期字段',
+  bitableCalendarTitle: '标题字段',
+  bitableCalendarDefaultTitle: '默认记录标题',
+  bitableCalendarToday: '今天',
+  bitableCalendarPrev: '上个月',
+  bitableCalendarNext: '下个月',
+  bitableCalendarWeekdays: '日 一 二 三 四 五 六',
+  bitableCalendarNoDateField: '需要先添加日期字段才能使用日历视图',
+  bitableCalendarEmpty: '暂无带日期的记录',
+  bitableCalendarEventCount: '共 {count} 条',
   bitableViewPivot: '透视视图',
   bitableViewDashboard: '仪表盘视图',
   bitableViewForm: '表单视图',
@@ -874,5 +885,38 @@ describe('BitableGrid 自动化与关联字段', () => {
     expect(
       saved.tables[1]!.records.find((record) => record.id === customer2)!.cells[reverseField.id],
     ).toEqual([orderId])
+  })
+
+  it('日历视图可按日期展示记录并支持切换月份与标题字段', async () => {
+    let doc = createBitableDoc('日历验收')
+    const tableId = doc.tables[0]!.id
+    doc = addBitableField(doc, tableId, '截止日期', 'date')
+    const table = doc.tables[0]!
+    const nameField = table.fields.find((field) => field.name === '任务名称')!
+    const dateField = table.fields.find((field) => field.name === '截止日期')!
+    doc = addBitableRecord(doc, tableId)
+    const recordId = doc.tables[0]!.records[0]!.id
+    doc = updateBitableCell(doc, tableId, recordId, nameField.id, '客户回访')
+    doc = updateBitableCell(doc, tableId, recordId, dateField.id, '2026-12-28')
+    const statusField = table.fields.find((field) => field.name === '状态')!
+    doc = updateBitableCell(doc, tableId, recordId, statusField.id, '待开始')
+    const blob = new Blob([serializeBitable(doc)], { type: 'application/json' })
+    render(
+      <BitableEditPanel file={blob} name="日历验收.ibase" onClose={vi.fn()} onSaved={vi.fn()} />,
+    )
+    expect(await screen.findByTestId('bitable-edit-panel')).toBeTruthy()
+    fireEvent.change(screen.getByTestId('bitable-view-type'), { target: { value: 'calendar' } })
+    expect(await screen.findByTestId('bitable-calendar')).toBeTruthy()
+    expect(screen.getByTestId('bitable-calendar-month').textContent).toContain('2026年12月')
+    expect(screen.getByTestId('bitable-calendar-day-2026-12-28').textContent).toContain('客户回访')
+    expect(screen.getByTestId('bitable-calendar-count').textContent).toContain('1')
+    fireEvent.click(screen.getByTestId('bitable-calendar-next'))
+    expect(screen.getByTestId('bitable-calendar-month').textContent).toContain('2027年1月')
+    fireEvent.click(screen.getByTestId('bitable-calendar-prev'))
+    expect(screen.getByTestId('bitable-calendar-month').textContent).toContain('2026年12月')
+    fireEvent.change(screen.getByTestId('bitable-calendar-title'), {
+      target: { value: table.fields.find((field) => field.name === '状态')!.id },
+    })
+    expect(screen.getByTestId('bitable-calendar-day-2026-12-28').textContent).toContain('待开始')
   })
 })

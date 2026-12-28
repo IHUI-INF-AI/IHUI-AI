@@ -63,9 +63,12 @@ export function useNavigateWithProgress() {
   const pathname = usePathname()
   const start = useNavigationStore((s) => s.start)
   return React.useCallback(
-    (href: string) => {
+    (href: string, options?: { replace?: boolean }) => {
       if (href !== pathname) start()
-      router.push(href)
+      // 关闭标签切到相邻标签等「替换当前页面」场景必须用 replace：
+      // push 会把已关闭页面留在历史里，用户点浏览器后退时已关闭标签又被 addTag 复活。
+      if (options?.replace) router.replace(href)
+      else router.push(href)
     },
     [router, pathname, start],
   )

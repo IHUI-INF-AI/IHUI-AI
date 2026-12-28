@@ -17,6 +17,7 @@ import {
   bitableTableToCsv,
   bitableViewSorts,
   bitableResolvedText,
+  buildBitableCalendar,
   buildBitableDashboard,
   buildBitableGantt,
   buildBitablePivot,
@@ -2140,5 +2141,55 @@ describe('bitable-model 多维表格文件模型', () => {
     expect(orphanLookup.lookupLinkFieldId).toBeUndefined()
     expect(orphanLookup.lookupTargetFieldId).toBeUndefined()
   })
+  it('日历视图：按日期字段挂载记录，日期/标题字段配置可往返持久化', () => {
+    let doc = createBitableDoc('日程管理')
+    const tableId = doc.tables[0]!.id
+    doc = addBitableField(doc, tableId, '截止日期', 'date')
+    doc = addBitableField(doc, tableId, '负责人', 'single_select', ['小明', '小红'])
+    let table = doc.tables[0]!
+    const field = (name: string) => table.fields.find((item) => item.name === name)!
+    doc = addBitableRecord(doc, tableId)
+    const firstId = doc.tables[0]!.records.at(-1)!.id
+    doc = updateBitableCell(doc, tableId, firstId, field('任务名称').id, '提交方案')
+    doc = updateBitableCell(doc, tableId, firstId, field('截止日期').id, '2026-12-30')
+    doc = addBitableRecord(doc, tableId)
+    const secondId = doc.tables[0]!.records.at(-1)!.id
+    doc = updateBitableCell(doc, tableId, secondId, field('任务名称').id, '客户回访')
+    doc = updateBitableCell(doc, tableId, secondId, field('截止日期').id, '2026-12-28')
+    doc = addBitableRecord(doc, tableId)
+    const noDateId = doc.tables[0]!.records.at(-1)!.id
+    doc = updateBitableCell(doc, tableId, noDateId, field('任务名称').id, '待排期')
+
+    doc = addBitableView(doc, tableId, 'calendar')
+    table = doc.tables[0]!
+    const calendarView = table.views.find((view) => view.type === 'calendar')!
+    expect(calendarView.name).toBe('日历视图')
+    expect(calendarView.calendarDateFieldId).toBe(field('截止日期').id)
+    expect(calendarView.calendarTitleFieldId).toBe(field('任务名称').id)
+    const calendar = buildBitableCalendar(table, table.records, calendarView)
+    expect(calendar.items.map((item) => [item.title, item.date])).toEqual([
+      ['客户回访', '2026-12-28'],
+      ['提交方案', '2026-12-30'],
+    ])
+
+    doc = updateBitableView(doc, tableId, calendarView.id, {
+      calendarTitleFieldId: field('负责人').id,
+    })
+    table = doc.tables[0]!
+    doc = updateBitableCell(doc, tableId, firstId, field('负责人').id, '小明')
+    table = doc.tables[0]!
+    const parsed = parseBitable(serializeBitable(doc)).tables[0]!
+    const parsedCalendar = parsed.views.find((view) => view.type === 'calendar')!
+    expect(parsedCalendar.calendarDateFieldId).toBe(field('截止日期').id)
+    expect(parsedCalendar.calendarTitleFieldId).toBe(field('负责人').id)
+    const custom = buildBitableCalendar(
+      table,
+      table.records,
+      table.views.find((view) => view.id === calendarView.id)!,
+    )
+    expect(custom.items.find((item) => item.recordId === firstId)?.title).toBe('小明')
+    expect(custom.items.find((item) => item.recordId === noDateId)).toBeUndefined()
+  })
+
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

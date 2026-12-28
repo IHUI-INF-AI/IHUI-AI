@@ -134,7 +134,7 @@ export function CapabilityDirectory<T extends CapabilityDirectoryItem>({
                   </div>
 
                   {/* 摘要 */}
-                  <p className="font-[weight:inherit] text-body text-muted-foreground [overflow-wrap:anywhere]">
+                  <p className="font-[weight:inherit] text-body text-muted-foreground">
                     {c.summary}
                   </p>
 
@@ -143,7 +143,7 @@ export function CapabilityDirectory<T extends CapabilityDirectoryItem>({
                     {renderMetaBeforeTarget?.(c)}
                     <div className="flex flex-wrap items-center gap-1.5">
                       <Code className="h-3 w-3 shrink-0" />
-                      <code className="font-[weight:inherit] min-w-0 max-w-full rounded-md bg-muted px-1.5 py-0.5 font-mono text-label [overflow-wrap:anywhere]">
+                      <code className="font-[weight:inherit] rounded-md bg-muted px-1.5 py-0.5 font-mono text-label">
                         {c.target}
                       </code>
                       <Button

@@ -5,7 +5,7 @@
 
 import * as React from 'react'
 import { AlertCircle } from '@/components/icons/lucide-safe'
-import { Button, Loading } from '@ihui/ui-react'
+import { Button, Loading, NativeSelect } from '@ihui/ui-react'
 import { ArchivePreview } from './archive-preview'
 import { fetchPreviewBytes } from '@/lib/preview-source'
 import { openXps, type XpsDocument } from '@/lib/xps-reader'
@@ -138,7 +138,7 @@ export function XpsPreview({ src, name, ext, className }: XpsPreviewProps) {
             </Button>
             <label className="flex items-center gap-1.5">
               <span>跳到</span>
-              <select
+              <NativeSelect
                 aria-label="选择 XPS 页码"
                 className="h-7 rounded border border-line-container bg-background px-1.5 text-label text-foreground"
                 value={page.index}
@@ -149,7 +149,7 @@ export function XpsPreview({ src, name, ext, className }: XpsPreviewProps) {
                     第 {item.index + 1} 页
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </label>
             <span className="ml-auto">
               页面尺寸 {Math.round(page.width)} × {Math.round(page.height)}（96 DPI 固定页坐标）

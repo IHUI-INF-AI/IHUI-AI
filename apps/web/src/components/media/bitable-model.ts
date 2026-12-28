@@ -82,12 +82,20 @@ export interface BitableLinkOptions {
 
 export type BitableCellValue = string | boolean | string[]
 
-export type BitableViewType = 'grid' | 'kanban' | 'gantt' | 'pivot' | 'dashboard' | 'form'
+export type BitableViewType =
+  | 'grid'
+  | 'kanban'
+  | 'gantt'
+  | 'calendar'
+  | 'pivot'
+  | 'dashboard'
+  | 'form'
 
 export const BITABLE_VIEW_TYPES: readonly BitableViewType[] = [
   'grid',
   'kanban',
   'gantt',
+  'calendar',
   'pivot',
   'dashboard',
   'form',
@@ -176,6 +184,19 @@ export interface BitableGanttResult {
   maxMs: number
 }
 
+export interface BitableCalendarItem {
+  recordId: string
+  title: string
+  date: string
+  ms: number
+}
+
+export interface BitableCalendarResult {
+  dateFieldId?: string
+  titleFieldId?: string
+  items: BitableCalendarItem[]
+}
+
 export interface BitableViewSort {
   fieldId: string
   direction: 'asc' | 'desc'
@@ -251,6 +272,9 @@ export interface BitableView {
   /** 甘特视图：开始/结束日期字段。 */
   startFieldId?: string
   endFieldId?: string
+  /** 日历视图：挂到日历上的日期字段与卡片标题字段。 */
+  calendarDateFieldId?: string
+  calendarTitleFieldId?: string
   /** 透视视图：行字段、可选列字段、可选数值字段与汇总方式。 */
   pivotRowFieldId?: string
   pivotColumnFieldId?: string
@@ -420,6 +444,7 @@ function isPivotAggregation(value: unknown): value is BitablePivotAggregation {
 function defaultViewName(type: BitableViewType): string {
   if (type === 'kanban') return '看板视图'
   if (type === 'gantt') return '甘特视图'
+  if (type === 'calendar') return '日历视图'
   if (type === 'pivot') return '透视视图'
   if (type === 'dashboard') return '仪表盘视图'
   if (type === 'form') return '表单视图'
@@ -1630,6 +1655,20 @@ export function bitableViewSorts(
   return view.sort ? [{ fieldId: view.sort.fieldId, direction: view.sort.direction }] : []
 }
 
+function defaultCalendarFields(fields: BitableField[]): {
+  dateFieldId?: string
+  titleFieldId?: string
+} {
+  const dateField =
+    fields.find((field) => field.type === 'date' && /截止|日期|due|date/i.test(field.name)) ??
+    fields.find((field) => field.type === 'date')
+  const titleField =
+    fields.find((field) => field.type === 'text') ??
+    fields.find((field) => !isBitableComputedField(field)) ??
+    fields[0]
+  return { dateFieldId: dateField?.id, titleFieldId: titleField?.id }
+}
+
 function defaultGanttFields(fields: BitableField[]): {
   startFieldId?: string
   endFieldId?: string
@@ -1729,6 +1768,7 @@ function normalizeViews(table: Pick<BitableTable, 'views' | 'fields'>): BitableV
     (field) => field.type === 'number' || field.type === 'rollup',
   )?.id
   const ganttDefaults = defaultGanttFields(fields)
+  const calendarDefaults = defaultCalendarFields(fields)
   const source = Array.isArray(table.views) && table.views.length > 0 ? table.views : []
   const views: BitableView[] = []
   for (const raw of source) {
@@ -1793,6 +1833,18 @@ function normalizeViews(table: Pick<BitableTable, 'views' | 'fields'>): BitableV
           : (ganttDefaults.endFieldId ?? startFieldId)
       if (startFieldId) next.startFieldId = startFieldId
       if (endFieldId) next.endFieldId = endFieldId
+    }
+    if (type === 'calendar') {
+      const dateFieldId =
+        typeof view.calendarDateFieldId === 'string' && dateIds.has(view.calendarDateFieldId)
+          ? view.calendarDateFieldId
+          : calendarDefaults.dateFieldId
+      const titleFieldId =
+        typeof view.calendarTitleFieldId === 'string' && fieldIds.has(view.calendarTitleFieldId)
+          ? view.calendarTitleFieldId
+          : calendarDefaults.titleFieldId
+      if (dateFieldId) next.calendarDateFieldId = dateFieldId
+      if (titleFieldId) next.calendarTitleFieldId = titleFieldId
     }
     if (type === 'pivot') {
       const rowFieldId =
@@ -2675,6 +2727,11 @@ export function addBitableView(
         view.pivotAggregation = 'count'
       }
     }
+    if (type === 'calendar') {
+      const fields = defaultCalendarFields(table.fields)
+      if (fields.dateFieldId) view.calendarDateFieldId = fields.dateFieldId
+      if (fields.titleFieldId) view.calendarTitleFieldId = fields.titleFieldId
+    }
     if (type === 'dashboard') view.dashboardWidgets = defaultDashboardWidgets(table.fields)
     if (type === 'form') view.formConfig = defaultBitableFormConfig(table.fields)
     return { ...table, views: [...views, view] }
@@ -2769,6 +2826,8 @@ export function updateBitableView(
     conditionalFormats?: BitableConditionalFormat[] | null
     startFieldId?: string | null
     endFieldId?: string | null
+    calendarDateFieldId?: string | null
+    calendarTitleFieldId?: string | null
     pivotRowFieldId?: string | null
     pivotColumnFieldId?: string | null
     pivotValueFieldId?: string | null
@@ -2819,6 +2878,20 @@ export function updateBitableView(
       if (patch.endFieldId !== undefined) {
         if (patch.endFieldId && dateIds.has(patch.endFieldId)) next.endFieldId = patch.endFieldId
         else delete next.endFieldId
+      }
+      if (patch.calendarDateFieldId !== undefined) {
+        if (patch.calendarDateFieldId && dateIds.has(patch.calendarDateFieldId)) {
+          next.calendarDateFieldId = patch.calendarDateFieldId
+        } else {
+          delete next.calendarDateFieldId
+        }
+      }
+      if (patch.calendarTitleFieldId !== undefined) {
+        if (patch.calendarTitleFieldId && fieldIds.has(patch.calendarTitleFieldId)) {
+          next.calendarTitleFieldId = patch.calendarTitleFieldId
+        } else {
+          delete next.calendarTitleFieldId
+        }
       }
       if (patch.pivotRowFieldId !== undefined) {
         if (patch.pivotRowFieldId && fieldIds.has(patch.pivotRowFieldId)) {
@@ -2872,6 +2945,17 @@ export function updateBitableView(
           const fallbackEnd = range.endFieldId ?? range.startFieldId
           if (fallbackEnd) next.endFieldId = fallbackEnd
           else delete next.endFieldId
+        }
+      }
+      if (next.type === 'calendar') {
+        const range = defaultCalendarFields(table.fields)
+        if (!next.calendarDateFieldId || !dateIds.has(next.calendarDateFieldId)) {
+          if (range.dateFieldId) next.calendarDateFieldId = range.dateFieldId
+          else delete next.calendarDateFieldId
+        }
+        if (!next.calendarTitleFieldId || !fieldIds.has(next.calendarTitleFieldId)) {
+          if (range.titleFieldId) next.calendarTitleFieldId = range.titleFieldId
+          else delete next.calendarTitleFieldId
         }
       }
       if (next.type === 'pivot') {
@@ -4018,6 +4102,57 @@ function parseDateMs(value: string): number | undefined {
   if (!text) return undefined
   const parsed = Date.parse(text)
   return Number.isFinite(parsed) ? parsed : undefined
+}
+
+function formatBitableCalendarDateKey(ms: number): string {
+  const date = new Date(ms)
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+/** 日历视图：按日期字段把记录挂到对应日期，标题字段可单独配置。 */
+export function buildBitableCalendar(
+  table: BitableTable,
+  records: BitableRecord[],
+  view?: Pick<BitableView, 'calendarDateFieldId' | 'calendarTitleFieldId'> | null,
+  doc?: BitableDoc,
+): BitableCalendarResult {
+  const defaults = defaultCalendarFields(table.fields)
+  const dateField =
+    table.fields.find(
+      (field) => field.type === 'date' && field.id === view?.calendarDateFieldId,
+    ) ??
+    table.fields.find((field) => field.type === 'date' && field.id === defaults.dateFieldId) ??
+    table.fields.find((field) => field.type === 'date')
+  const titleField =
+    table.fields.find((field) => field.id === view?.calendarTitleFieldId) ??
+    table.fields.find((field) => field.id === defaults.titleFieldId)
+  if (!dateField) {
+    return { ...(titleField ? { titleFieldId: titleField.id } : {}), items: [] }
+  }
+  const items: BitableCalendarItem[] = []
+  for (const record of records) {
+    const rawDate = bitableResolvedText(table, dateField, record, doc).trim()
+    const ms = parseDateMs(rawDate)
+    if (ms === undefined) continue
+    const rawTitle = titleField
+      ? bitableResolvedText(table, titleField, record, doc).trim().slice(0, 80)
+      : ''
+    items.push({
+      recordId: record.id,
+      title: rawTitle || bitableRecordTitle(table, record, doc),
+      date: formatBitableCalendarDateKey(ms),
+      ms,
+    })
+  }
+  items.sort((a, b) => a.ms - b.ms || a.recordId.localeCompare(b.recordId))
+  return {
+    dateFieldId: dateField.id,
+    ...(titleField ? { titleFieldId: titleField.id } : {}),
+    items,
+  }
 }
 
 /** 甘特视图：按开始/结束日期字段生成时间轴条目与统一时间范围。 */
