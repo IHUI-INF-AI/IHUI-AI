@@ -24727,6 +24727,7 @@
       "bitableAdvancedPermissionEnable": "고급 권한 사용",
       "bitableAdvancedPermissionHint": "사용하면 체크한 읽기 전용 필드를 편집할 수 없습니다",
       "bitableFieldReadOnly": "읽기 전용 필드",
+      "bitablePermissionBlockExport": "CSV 내보내기 금지",
       "bitableViewForm": "폼 보기",
       "bitableFormDefaultTitle": "정보 수집",
       "bitableFormSubmit": "제출",

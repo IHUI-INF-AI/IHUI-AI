@@ -6,10 +6,12 @@ import { describe, expect, it } from 'vitest'
 import {
   addBitableRecord,
   createBitableDoc,
+  isBitableExportBlocked,
   isBitableFieldReadOnly,
   parseBitable,
   serializeBitable,
   setBitableAdvancedPermissionEnabled,
+  setBitableBlockExport,
   setBitableFieldReadOnly,
   updateBitableCell,
 } from '../bitable-model'
@@ -41,5 +43,21 @@ describe('多维表格高级权限（字段只读）', () => {
     const editableDoc = setBitableAdvancedPermissionEnabled(doc, false)
     const allowed = updateBitableCell(editableDoc, table.id, recordId, fieldId, '允许写入')
     expect(allowed.tables[0]!.records[0]!.cells[fieldId]).toBe('允许写入')
+  })
+
+  it('禁止导出仅在启用高级权限后生效，并可序列化往返', () => {
+    let doc = createBitableDoc('禁止导出测试')
+    doc = setBitableBlockExport(doc, true)
+    expect(isBitableExportBlocked(doc)).toBe(false)
+
+    doc = setBitableAdvancedPermissionEnabled(doc, true)
+    expect(isBitableExportBlocked(doc)).toBe(true)
+
+    const roundTrip = parseBitable(serializeBitable(doc))
+    expect(roundTrip.permissions?.blockExport).toBe(true)
+
+    const cleared = setBitableBlockExport(roundTrip, false)
+    expect(cleared.permissions?.blockExport).toBeUndefined()
+    expect(isBitableExportBlocked(cleared)).toBe(false)
   })
 })
