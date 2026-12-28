@@ -37,9 +37,11 @@ type IworkRenderedLike = {
 function disposeRendered(instance: IworkRenderedLike | null): void {
   if (!instance) return
   try {
-    if (typeof instance.unmount === 'function') void instance.unmount()
-    else if (typeof instance.$destroy === 'function') void instance.$destroy()
-    else if (typeof instance.destroy === 'function') void instance.destroy()
+    let pending: void | Promise<void> | undefined
+    if (typeof instance.unmount === 'function') pending = instance.unmount()
+    else if (typeof instance.$destroy === 'function') pending = instance.$destroy()
+    else if (typeof instance.destroy === 'function') pending = instance.destroy()
+    if (pending && typeof pending.then === 'function') void pending.catch(() => undefined)
   } catch {
     // 卸载清理失败不影响用户继续查看文档
   }
@@ -109,7 +111,8 @@ export function IworkPreview({ src, name, ext, className }: IworkPreviewProps) {
     if (!host) return
     const controller = new AbortController()
     let cancelled = false
-    const type = ext === 'pages' ? 'pages' : ext === 'numbers' ? 'numbers' : ext === 'key' ? 'keynote' : null
+    const type =
+      ext === 'pages' ? 'pages' : ext === 'numbers' ? 'numbers' : ext === 'key' ? 'keynote' : null
     if (!type) {
       setRenderError(`不支持的 iWork 文档类型：${ext}`)
       setRenderState('error')
@@ -259,9 +262,7 @@ export function IworkPreview({ src, name, ext, className }: IworkPreviewProps) {
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-label text-muted-foreground">
-                {renderState === 'ready'
-                  ? '已直接解析文档内部 IWA 结构并渲染。'
-                  : result.note}
+                {renderState === 'ready' ? '已直接解析文档内部 IWA 结构并渲染。' : result.note}
               </p>
               <div className="flex items-center gap-2">
                 <Button type="button" size="sm" variant="bare" onClick={() => setMode('archive')}>

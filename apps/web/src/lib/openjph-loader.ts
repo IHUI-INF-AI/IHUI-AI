@@ -44,17 +44,24 @@ function loadScript(): Promise<void> {
   if (window.Module) return Promise.resolve()
   if (scriptPromise) return scriptPromise
   scriptPromise = new Promise<void>((resolve, reject) => {
-    const existing = document.querySelector<HTMLScriptElement>(
-      'script[data-ihui-openjph="1"]',
-    )
+    const fail = (message: string) => {
+      scriptPromise = null
+      reject(new Error(message))
+    }
+    const existing = document.querySelector<HTMLScriptElement>('script[data-ihui-openjph="1"]')
     if (existing) {
       if (existing.dataset.loaded === '1') {
         resolve()
       } else {
         existing.addEventListener('load', () => resolve(), { once: true })
-        existing.addEventListener('error', () => reject(new Error('OpenJPH 脚本加载失败')), {
-          once: true,
-        })
+        existing.addEventListener(
+          'error',
+          () => {
+            existing.remove()
+            fail('OpenJPH 脚本加载失败')
+          },
+          { once: true },
+        )
       }
       return
     }
@@ -70,9 +77,14 @@ function loadScript(): Promise<void> {
       },
       { once: true },
     )
-    script.addEventListener('error', () => reject(new Error('OpenJPH 脚本加载失败')), {
-      once: true,
-    })
+    script.addEventListener(
+      'error',
+      () => {
+        script.remove()
+        fail('OpenJPH 脚本加载失败')
+      },
+      { once: true },
+    )
     document.head.appendChild(script)
   })
   return scriptPromise
