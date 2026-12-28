@@ -1349,7 +1349,7 @@ export async function findMessagesForShare(id: string): Promise<ChatMessage[]> {
     .orderBy(asc(chatMessages.createdAt))
 }
 
-interface CreateMessageInput {
+export interface CreateMessageInput {
   conversationId: string
   /**
    * 客户端指定的消息 id(2026-11-27:号池腿收尾补写用)。
