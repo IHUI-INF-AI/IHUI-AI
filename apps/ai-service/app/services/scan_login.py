@@ -1963,22 +1963,29 @@ _CTX_KWARGS: dict[str, Any] = {
 
 
 def _open_browser_and_lease(p: Any, platform: str, chromium_path: str | None = None) -> _BrowserLease:
-    """开一个受控标签用于扫码/表单登录。
+    """开一个**无头**受控浏览器用于扫码/表单登录（不弹任何窗口）。
 
-    2026-12-24 李总定规:扫码登录一律在项目桌面端「智汇AI」内置浏览器里进行，
-    不再拉起系统 Chrome/Edge 或 Playwright 自带 Chromium，也不再用每平台独立的
-    Playwright user_data_dir。登录态直接留在内置浏览器的真实 profile 里；
-    云端/本地 Cookie 快照由 _restore_session_cookies / _save_session_cookies 读写。
-    chromium_path/proxy 参数保留仅为兼容旧调用点。
-
-    2026-12-26: 共享默认上下文里装着用户整个内置浏览器的 cookie/标签页，
-    这里把 cookie 读写收窄到当前平台的域白名单，避免串站与误伤其它站点登录态。
+    2026-12-29 铁律修正（彻底修掉“扫码登录弹出独立浏览器窗口”）：
+    12-24 之后这里改走智汇AI内置浏览器的 CDP new_page，但内置浏览器是停靠层 WebView2，
+    CDP 直接新建的 page target 停靠层不认，桌面上就冒出独立浏览器窗口 —— 违反
+    「禁止任何独立浏览器窗口」铁律（2026-12-20 立）。现在改为拉起一个无头 Chromium
+    （优先本机 Chrome --headless，无窗口、不进任务栏），二维码由后端截图给前端对话框
+    展示，用户扫码即可；登录态仍由 _restore_session_cookies / _save_session_cookies
+    读写，全程不碰桌面端内置浏览器的窗口与标签。
+    chromium_path 参数保留仅为兼容旧调用点。
     """
-    from app.services.own_browser import OwnBrowserSyncBrowser
+    from app.services.publish.anti_risk.browser_factory import resolve_headless_browser_executable
 
-    browser = OwnBrowserSyncBrowser(p)
-    context = browser.new_context(**_CTX_KWARGS, cookie_domains=_platform_cookie_domains(platform))
-    logger.info(f"[scan_login] 使用项目自有浏览器(智汇AI内置浏览器): platform={platform}")
+    exe = (chromium_path or "").strip() or resolve_headless_browser_executable()
+    launch_kwargs: dict[str, Any] = {"headless": True, "args": _LAUNCH_ARGS}
+    if exe:
+        launch_kwargs["executable_path"] = exe
+    browser = p.chromium.launch(**launch_kwargs)
+    context = browser.new_context(**_CTX_KWARGS)
+    logger.info(
+        "[scan_login] 使用无头 Chromium 出码(不弹窗): platform=%s exe=%s",
+        platform, exe or "playwright-default",
+    )
     return _BrowserLease(context, browser)
 
 
