@@ -84,6 +84,10 @@ describe('WorkspacePortalScope 工作区浮层宿主作用域', () => {
     )
     expect(card.querySelector('[role="dialog"]'), '弹层应挂在工作区卡片内').not.toBeNull()
     expect(
+      card.querySelector('[data-workspace-modal="true"][role="dialog"]'),
+      '工作区模态应带抬升标记，供卡片层叠上下文抬到内置浏览器停靠面板之上',
+    ).not.toBeNull()
+    expect(
       document.body.querySelector(':scope > [role="dialog"]'),
       '弹层不应再挂 body 顶层',
     ).toBeNull()
@@ -192,6 +196,7 @@ describe('WorkspacePortalScope 工作区浮层宿主作用域', () => {
     )
     expect(document.body.querySelector(':scope > [role="dialog"]')).not.toBeNull()
     expect(card.querySelector('[role="dialog"]')).toBeNull()
+    expect(document.body.querySelector(':scope > [role="dialog"][data-workspace-modal]')).toBeNull()
     await view.unmount()
     card.remove()
   })

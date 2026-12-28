@@ -87,6 +87,7 @@ const SheetContent = React.forwardRef<
       <DialogPrimitive.Overlay className="fixed inset-0 z-modal bg-white/80 dark:bg-black/80 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 duration-(--duration-unified) ease-unified" />
       <DialogPrimitive.Content
         ref={escStackRef}
+        data-workspace-modal={workspaceContainer ? 'true' : undefined}
         onEscapeKeyDown={guardEscKeyDown(escStackId, onEscapeKeyDown)}
         className={cn(sheetSideVariants({ side }), RADIUS_CLASS[SHEET_RADIUS_TIER], className)}
         {...props}

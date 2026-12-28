@@ -472,6 +472,7 @@ const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
             <DialogPrimitive.Overlay className="fixed inset-0 z-modal bg-black/25 dark:bg-black/50" />
             <DialogPrimitive.Content
               ref={escStackRef}
+              data-workspace-modal={workspaceContainer ? 'true' : undefined}
               onEscapeKeyDown={guardEscKeyDown(escStackId)}
               onOpenAutoFocus={handleOpenAutoFocus}
               onCloseAutoFocus={handleCloseAutoFocus}
