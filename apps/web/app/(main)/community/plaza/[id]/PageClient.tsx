@@ -43,7 +43,7 @@ export default function PlazaDetailPageClient() {
 
   if (query.isLoading) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center">
+      <div className="flex min-h-[min(60vh,100%)] items-center justify-center">
         <Loading iconOnly size="md" className="h-5 w-5 text-muted-foreground" />
       </div>
     )
