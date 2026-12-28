@@ -46,6 +46,8 @@ vi.mock('../src/plugins/require-permission.js', () => ({
   },
   isSystemAdmin: (request: { jwtPayload?: { roleId?: number } }) =>
     (request.jwtPayload?.roleId ?? 0) >= 1,
+  isJwtSystemAdmin: (request: { jwtPayload?: { roleId?: number } }) =>
+    (request.jwtPayload?.roleId ?? 0) >= 1,
 }))
 vi.mock('../src/services/agent-service.js', () => ({
   getAgentDetail: vi.fn(),

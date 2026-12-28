@@ -51,6 +51,8 @@ vi.mock('../src/plugins/require-permission.js', () => ({
   // 测试侧只需要"roleId>=1 视为管理员"这一档输入。
   isSystemAdmin: (request: { jwtPayload?: { roleId?: number } }) =>
     (request.jwtPayload?.roleId ?? 0) >= 1,
+  isJwtSystemAdmin: (request: { jwtPayload?: { roleId?: number } }) =>
+    (request.jwtPayload?.roleId ?? 0) >= 1,
 }))
 vi.mock('../src/db/index.js', () => ({
   registerPoolTrackerCleanup: vi.fn(),
