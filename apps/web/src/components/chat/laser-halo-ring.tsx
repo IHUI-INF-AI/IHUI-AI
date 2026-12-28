@@ -88,8 +88,8 @@ function hslColor(h: number, s: number, l: number): [number, number, number] {
 /**
  * 从 AI 输入框光晕令牌 `--color-ai-input-glow` 派生一条紫罗兰流光：
  * 远处淡紫罗兰(低亮) → 紫 → 亮紫 → 亮紫白亮头；所有色相由同一个令牌按角度偏移得到，
- * 不新增散落色值；2026-12-28 二次校色(用户反馈太蓝)把原先 青蓝/蓝 段整体向紫偏移，
- * 去掉青色蓝感，保留紫罗兰—紫的层次。拖尾从 0.09 一直铺到 1(约占整圈 91%)，
+ * 不新增散落色值；2026-12-28 二次校色(用户反馈太蓝)与三校(反馈还是深)整体提亮减饱和，
+ * 改为 浅紫罗兰→淡紫→粉紫白亮头 的浅色流光，外发光用中等紫承接层次。拖尾从 0.09 一直铺到 1(约占整圈 91%)，
  * 暗缝只在亮头前方留 9%。
  */
 function laserSpectrum(base: [number, number, number]): {
@@ -98,27 +98,27 @@ function laserSpectrum(base: [number, number, number]): {
   flare: [number, number, number]
 } {
   const [h, s, l] = rgbToHsl(base)
-  const light = Math.min(0.66, Math.max(l, 0.58))
-  const orchid = hslColor(h + 22 / 360, 0.66, Math.min(0.7, light + 0.06))
-  const iris = hslColor(h + 10 / 360, 0.74, light)
-  const violet = hslColor(h + 2 / 360, Math.max(s, 0.78), Math.min(0.68, light + 0.02))
-  const purple = hslColor(h + 14 / 360, 0.76, Math.min(0.72, light + 0.05))
-  const head = hslColor(h + 8 / 360, 0.8, 0.8)
+  const light = Math.min(0.8, Math.max(l, 0.7))
+  const orchid = hslColor(h + 20 / 360, 0.6, Math.min(0.84, light + 0.05))
+  const iris = hslColor(h + 8 / 360, 0.66, Math.min(0.78, light + 0.01))
+  const violet = hslColor(h + 2 / 360, 0.7, 0.72)
+  const lilac = hslColor(h + 12 / 360, 0.64, 0.78)
+  const head = hslColor(h + 6 / 360, 0.5, 0.94)
   return {
     stops: [
       { offset: 0, color: head, alpha: 1 },
-      { offset: 0.012, color: head, alpha: 0.86 },
+      { offset: 0.012, color: head, alpha: 0.9 },
       { offset: 0.04, color: head, alpha: 0 },
       { offset: 0.09, color: orchid, alpha: 0 },
-      { offset: 0.24, color: orchid, alpha: 0.12 },
-      { offset: 0.42, color: iris, alpha: 0.28 },
-      { offset: 0.58, color: violet, alpha: 0.46 },
-      { offset: 0.72, color: purple, alpha: 0.66 },
-      { offset: 0.84, color: purple, alpha: 0.86 },
-      { offset: 0.94, color: head, alpha: 0.96 },
+      { offset: 0.24, color: orchid, alpha: 0.16 },
+      { offset: 0.42, color: iris, alpha: 0.34 },
+      { offset: 0.58, color: violet, alpha: 0.55 },
+      { offset: 0.72, color: lilac, alpha: 0.75 },
+      { offset: 0.84, color: lilac, alpha: 0.9 },
+      { offset: 0.94, color: head, alpha: 0.98 },
       { offset: 1, color: head, alpha: 1 },
     ],
-    glow: violet,
+    glow: hslColor(h + 2 / 360, 0.68, 0.66),
     flare: head,
   }
 }
@@ -133,7 +133,7 @@ function laserSpectrum(base: [number, number, number]): {
  *
  * 2026-12-28 第三版(用户反馈亮蓝难看、拖尾仍短):
  * 仍是 <canvas> 上的连续 conic-gradient 圆角环，升级为紫罗兰流光长拖尾：
- * ① 取 `--color-ai-input-glow` 令牌派生 淡紫罗兰→紫→亮紫→亮紫白 的连续渐变(无分段拼缝)；
+ * ① 取 `--color-ai-input-glow` 令牌派生 浅紫罗兰→淡紫→粉紫白 的连续渐变(无分段拼缝)；
  * ② 拖尾铺到约整圈 91%，暗缝只在亮头前方留 9%；
  * ③ 外层 canvas 柔光 + 沿环旋行的亮头光斑(轻微呼吸)，绘制只限按钮外侧，不糊图标。
  */
