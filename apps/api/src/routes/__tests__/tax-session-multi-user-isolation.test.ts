@@ -58,6 +58,7 @@ vi.mock('../../services/tax-session-vault.js', () => ({
     }
     return { row: null, creds: null }
   }),
+  resolveTaxSnapshotAccountKey: vi.fn(() => 'admin'),
   toView: (row: { accountKey: string }) => ({ accountKey: row.accountKey }),
   putTaxSession: vi.fn(async (creds: unknown, opts: { accountKey?: string }) => ({
     row: fakeRow(opts.accountKey ?? 'admin'),
