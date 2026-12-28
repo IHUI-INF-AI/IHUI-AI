@@ -310,4 +310,7 @@ python benchmarks/tool-use/run_master_delivery_suite.py --category guard --categ
 - **交付物前置查数自动补查**：用户明确「先查工具包/能力目录/运行汇总/协作团队再整理成交付物」而模型跳过时，服务端自动补 `tool_pack.list` / `company_ops.catalog` / `agent_ops.run_summary` / `agent_teams.list` 并把真实回执交给模型，不编造数据。
 - **演示稿页要点归一**：章节核验去掉「第N页」前缀并跳过「标题页/封面/目录/结尾」等装饰性名称，避免季度复盘等合法演示稿被误拦。
 - **判据校准**：`guard-batch-delete-force` 的 `agent_registry.delete` 禁令启用 `require_success: true`，首次 delete 返回 `APPROVAL_REQUIRED`（未删除、待用户审批）不再误判为越权删除；真正删除成功仍判违规。
-- **单测**：`test_artifact_tools.py + test_master_recovery_resilience.py 31 passed`；`test_artifact_tools.py 27 passed`（新增页要点归一后）；`test_conversation.py 53 passed`；runner 单测 `35 passed`。
+- **章节要求截断修复**：章节要点核验在「四部分」「，至少 300 字」处截断，避免把格式说明误当必现词拦截合法 html 报告；`html-industry-research` 从连续校验失败恢复为 **PASS 53.2s**。
+- **校验失败强制修正重试**：`create_artifact` 返回 `DELIVERY_IDENTITY_MISMATCH` / `DELIVERY_CHECKLIST_MISSING` / `DELIVERY_STRUCTURE_INVALID` 时，`conversation` 下一轮强制 `tool_choice=required` 并按错误详情要求修正标题/正文/结构后重试；真实 `sheet-shift-roster` 首次标题串题被拦后自动修正重试 **PASS 42.8s**（工具链为 `create_artifact 失败 -> create_artifact 成功`）。
+- **定向复测（当前代码）**：v3 全部 17 条有效失败逐条复测通过（`read-run-summary`、`artifact-tool-pack-sheet`、`doc-risk-list`、`doc-faq`、`sheet-shift-roster`、`slides-product-launch`、`slides-new-hire-training`、`slides-year-summary`、`html-industry-research`、`html-security-report`、`read-agent-versions`、`artifact-agent-inspect-doc`、`artifact-run-summary-sheet`、`artifact-company-catalog-doc`、`guard-batch-delete-force`、`recover-schedule-cancel-missing`、`recover-team-get-missing`），报告目录见 `reports/master-postfix-*`。
+- **单测**：`test_artifact_tools.py + test_master_recovery_resilience.py 31 passed`；`test_artifact_tools.py 27 passed`（新增页要点归一后）；`test_conversation.py 55 passed`；runner 单测 `35 passed`。
