@@ -73,10 +73,27 @@ def available() -> bool:
 def _load_voice() -> Any:
     global _voice
     if _voice is None:
-        from piper import PiperVoice
+        import json
 
-        _voice = PiperVoice.load(str(model_path()))
-        logger.info("[tts-piper] 模型已加载: %s", model_path().name)
+        import onnxruntime as ort
+        from piper import PiperConfig, PiperVoice
+
+        path = model_path()
+        config_path = Path(f"{path}.json")
+        with open(config_path, "r", encoding="utf-8") as config_file:
+            config = PiperConfig.from_dict(json.load(config_file))
+        # 2026-12-28 生产定位:onnxruntime 1.18.1 默认开启内存复用图(enable_mem_pattern),
+        # Piper 是动态形状模型,同一会话第一次合成正常、后续反复报 Reshape/GatherElements/
+        # ScatterND 越界并返回空音频,导致回落到无超时的 edge-tts 拖出十几秒静默。
+        # 关闭内存复用图后同一会话连续合成稳定;不升级 onnxruntime,因为 1.20/1.32 会让
+        # 本机 RapidOCR 处理 736×1056 图片时静默退出进程(见 pyproject.toml 的版本锁说明)。
+        options = ort.SessionOptions()
+        options.enable_mem_pattern = False
+        session = ort.InferenceSession(
+            str(path), sess_options=options, providers=["CPUExecutionProvider"]
+        )
+        _voice = PiperVoice(config=config, session=session)
+        logger.info("[tts-piper] 模型已加载: %s", path.name)
     return _voice
 
 

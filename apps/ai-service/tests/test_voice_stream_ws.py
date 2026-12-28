@@ -260,6 +260,57 @@ def test_direct_stream_first_token_timeout_switches_to_fast_fallback(monkeypatch
         voice_stream._VOICE_HISTORY.pop(thread_id, None)
 
 
+def test_direct_stream_stalled_mid_reply_continues_with_next_model(monkeypatch):
+    """首字后流式停顿不再干等,用后续候选接着已说内容续写并去掉重叠前缀。"""
+    from app.core import llm_direct
+
+    monkeypatch.setattr(
+        voice_stream,
+        "_voice_direct_chain",
+        lambda _turn: ("stall/model", ["continue/model"]),
+    )
+    monkeypatch.setattr(voice_stream, "_voice_direct_timing", lambda: (0.5, 0.05, 1.5))
+    monkeypatch.setattr(llm_direct, "available", lambda *args: True)
+
+    seen: list[tuple[str, list[dict[str, str]]]] = []
+
+    async def _fake_stream(messages, **kwargs):
+        model = kwargs.get("model")
+        seen.append((str(model), list(messages)))
+        if model == "stall/model":
+            yield "春天来了，花开了。"
+            await asyncio.sleep(0.25)
+            return
+        yield "花开了。"
+        yield "小草绿了。"
+
+    monkeypatch.setattr(llm_direct, "stream_reply", _fake_stream)
+    thread_id = "th_stall_continue"
+    voice_stream._VOICE_HISTORY.pop(thread_id, None)
+    try:
+        async def _collect() -> tuple[str, float]:
+            started = time.monotonic()
+            parts = []
+            async for piece in voice_stream._direct_stream(thread_id, "你好", "u1", 1):
+                parts.append(piece)
+            return "".join(parts), time.monotonic() - started
+
+        reply, elapsed = asyncio.run(_collect())
+        assert reply == "春天来了，花开了。小草绿了。"
+        assert [m for m, _ in seen] == ["stall/model", "continue/model"]
+        continuation_messages = seen[1][1]
+        assert continuation_messages[-2] == {
+            "role": "assistant",
+            "content": "春天来了，花开了。",
+        }
+        assert "继续说完" in continuation_messages[-1]["content"]
+        assert elapsed < 0.5
+        history = voice_stream._VOICE_HISTORY[thread_id]
+        assert history[-1]["content"] == "春天来了，花开了。小草绿了。"
+    finally:
+        voice_stream._VOICE_HISTORY.pop(thread_id, None)
+
+
 def test_direct_stream_engine_fallback_times_out_with_audible_apology(monkeypatch):
     """所有直连候选都不可用时,引擎整段回落超时后返回可朗读的说明,不无限静默。"""
     from app.core import llm_direct
