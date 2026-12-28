@@ -193,13 +193,14 @@ def test_legacy_weak_env_model_is_migrated_but_explicit_still_wins(
 
 def test_master_fallback_chain_is_ordered_and_deduped() -> None:
     chain = tier_mod.master_fallback_models("doubao/person-deepseek-v4-1-flash-261017")
-    assert chain[0] == "workbuddy/hy4flash-free"
-    assert chain[1] == "loomy/spark-x2.6"
-    assert chain[2] == "raccoon/sn-sensenova-6-9-flash"
-    assert chain[3] == "doubao/person-kimi-k3-1-pro-261111"
-    assert chain[4] == "doubao/person-glm-5-4"
-    assert chain[5] == "doubao/person-qwen3-8-flash"
-    assert chain[6] == "doubao/person-qwen4-max"
+    assert chain[0] == "loomy/deepseek-v4.1-flash-1214"
+    assert chain[1] == "workbuddy/hy4flash-free"
+    assert chain[2] == "loomy/spark-x2.6"
+    assert chain[3] == "raccoon/sn-sensenova-6-9-flash"
+    assert chain[4] == "doubao/person-kimi-k3-1-pro-261111"
+    assert chain[5] == "doubao/person-glm-5-4"
+    assert chain[6] == "doubao/person-qwen3-8-flash"
+    assert chain[7] == "doubao/person-qwen4-max"
     assert all("openrouter/" not in m or not m.endswith(":free") for m in chain)
     assert "doubao/person-deepseek-v4-1-flash-261017" not in chain
     assert len(chain) == len(set(chain))
@@ -237,9 +238,9 @@ def test_master_model_plan_demotes_cooling_primary_and_recovers() -> None:
         primary, rest = tier_mod.master_model_plan(
             "doubao/person-deepseek-v4-1-flash-261017"
         )
-        assert primary == "workbuddy/hy4flash-free"
+        assert primary == "loomy/deepseek-v4.1-flash-1214"
         assert rest[-1] == "doubao/person-deepseek-v4-1-flash-261017"
-        assert "workbuddy/hy4flash-free" not in rest
+        assert "loomy/deepseek-v4.1-flash-1214" not in rest
         tier_mod.mark_master_model_healthy(
             "doubao/person-deepseek-v4-1-flash-261017"
         )

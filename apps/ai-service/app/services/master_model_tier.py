@@ -52,9 +52,13 @@ DEFAULT_MASTER_CHAT_MODEL: Final = "doubao/person-deepseek-v4-1-flash-261017"
 # 再小浣熊 SenseNova 6.9 Flash 限免，再豆包免费池其它强工具模型。
 # OpenRouter `:free` 共享每日额度（2026-12-24 实测剩余 0）会整族 429，已移出自动降级链。
 MASTER_FALLBACK_MODELS: Final[tuple[str, ...]] = (
+    # 2026-12-29 实测：Loomy 三个启用账号长期闲置且未冷却，DeepSeek V4.1 Flash
+    # 在 6 条代表性交付/多轮/守卫用例上 6/6 PASS、单条 2.8–8.8 秒，远快于
+    # WorkBuddy 免费档（曾达 85–150 秒/条），故排在主降级链第一位。
+    "loomy/deepseek-v4.1-flash-1214",
     "workbuddy/hy4flash-free",
-    # 2026-12-29 实测：Loomy 三个启用账号长期闲置且未冷却，显式 provider 前缀可稳定命中，
-    # 排在 Raccoon（两个账号均 degraded/冷却）和 Trae（仅两个号、额度冷却 30 分钟）之前。
+    # Loomy 同池的 Spark 作为同厂商备用，再排 Raccoon（两个账号 degraded/冷却）
+    # 与 Trae（仅两个号、额度冷却 30 分钟）。
     "loomy/spark-x2.6",
     "raccoon/sn-sensenova-6-9-flash",
     "doubao/person-kimi-k3-1-pro-261111",
