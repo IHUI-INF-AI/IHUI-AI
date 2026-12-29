@@ -7389,6 +7389,14 @@
     "aiDisclaimer": "Health suggestions are for reference only and cannot replace a doctor diagnosis."
   },
   "master": {
+    "ledgerText": {
+      "ledgerPrompt": "Read my business ledger: use run_summary and each agent's performance numbers to explain how many jobs were dispatched in the last 7 days, the success rate, how many points and tokens were spent, who produced the most and who is falling behind; then give at most three next steps I can take right now (who to add, who to pause, what to schedule). If the data cannot be read, say so plainly — do not make it up.",
+      "wakeIdleHead": "In my business ledger, {count} employees on the registry have had no jobs dispatched in the last 7 days: {names}{more}.",
+      "wakeIdleMore": " and {count} more",
+      "wakeIdleAsk": "First use agent_registry.list to verify these employees can still be assigned work (skip disabled or draft ones), then pick 1 to 3 who are best suited to start now and assign each one a short trial job in their area of strength: state the deliverable and acceptance criteria clearly, and run in parallel where possible. When done, tell me who you assigned, what they are doing, and where to see the results. Do not disable, delete, or change the configuration of any employee for me.",
+      "wakeIdleJoin": ", ",
+      "nameQuote": "\"{name}\""
+    },
     "monetizeDraft": {
       "priceFrom": "From ¥{price}",
       "priceTo": "Up to ¥{price}",

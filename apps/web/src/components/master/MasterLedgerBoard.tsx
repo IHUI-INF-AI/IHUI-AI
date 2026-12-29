@@ -28,11 +28,11 @@ import { useMasterLedger } from '@/hooks/use-master-ledger'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { formatNumber } from '@/lib/format'
 import {
+  buildLedgerPrompt,
   buildWakeIdlePrompt,
   costText,
   EMPLOYEE_LIMIT,
   idleLedgerEmployees,
-  LEDGER_PROMPT,
   percentText,
   tokenText,
 } from '@ihui/shared/master'
@@ -66,6 +66,7 @@ export function MasterLedgerBoard({
   className?: string
 }) {
   const t = useTranslations('masterLedger')
+  const rootT = useTranslations()
   const ledger = useMasterLedger()
   const guest = ledger.guest === true
   const loading = !ledger.settled
@@ -75,7 +76,7 @@ export function MasterLedgerBoard({
   const activeEmployees = activeRows.slice(0, EMPLOYEE_LIMIT)
   const idleEmployees = idleLedgerEmployees(ledger.employees)
   const idleCount = idleEmployees.length
-  const wakePrompt = buildWakeIdlePrompt(ledger.employees)
+  const wakePrompt = buildWakeIdlePrompt(ledger.employees, rootT)
   const hiddenActive = activeRows.length - activeEmployees.length
 
   const askMaster = React.useCallback(
@@ -225,7 +226,7 @@ export function MasterLedgerBoard({
           idleCount={idleCount}
           askMaster={askMaster}
           expandPrompt={EXPAND_PROMPT}
-          ledgerPrompt={LEDGER_PROMPT}
+          ledgerPrompt={buildLedgerPrompt(rootT)}
           t={t}
         />
       )}

@@ -7389,6 +7389,14 @@
     "aiDisclaimer": "健康建議僅供參考，不能替代醫師診斷。"
   },
   "master": {
+    "ledgerText": {
+      "ledgerPrompt": "把經營帳本讀一遍：用 run_summary 和每隻智慧體的戰績數字，說清近 7 天派了多少活、成功率多少、花了多少智匯值和 Token，誰產出最高、誰在拖後腿；再給最多三條能當場執行的下一步（該加誰、該停誰、該把什麼排成定時任務）。取不到就直說取不到，不要編。",
+      "wakeIdleHead": "經營帳本裡，註冊表上有 {count} 個員工近 7 天一次活都沒派過：{names}{more}。",
+      "wakeIdleMore": "等 {count} 個",
+      "wakeIdleAsk": "請先用 agent_registry.list 核對這些員工還能不能派單（停用或草稿的跳過），再從裡面挑 1 到 3 個最適合現在開工的，按他們各自擅長的方向各派一單短活當試工：任務寫清交付物和驗收標準，能並行就並行；派完告訴我派了誰、幹什麼、去哪裡看結果。不要替我停用、刪除或改配置。",
+      "wakeIdleJoin": "、",
+      "nameQuote": "《{name}》"
+    },
     "monetizeDraft": {
       "priceFrom": "¥{price} 起",
       "priceTo": "¥{price} 以內",
