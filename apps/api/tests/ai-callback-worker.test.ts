@@ -261,7 +261,7 @@ describe('AI callback worker billing (F-203 口径 B)', () => {
     mockedUpdate.mockResolvedValue(messageRow())
     mockedCreate.mockResolvedValue(messageRow({ id: 'msg-new' }))
     mockedFind.mockResolvedValue(undefined)
-    mockedResolveCost.mockResolvedValue({ cost: 48, currency: 'CNY', pricing: null })
+    mockedResolveCost.mockResolvedValue({ cost: 48, currency: 'CNY', pricing: null, pricingKnown: true })
     mockedSettle.mockResolvedValue({
       deducted: 48,
       remaining: 952,
@@ -271,8 +271,12 @@ describe('AI callback worker billing (F-203 口径 B)', () => {
         promptTokens: 3000,
         completionTokens: 2000,
         totalTokens: 5000,
+        inputPointsPer1k: 1,
+        outputPointsPer1k: 1,
         multiplier: 10,
         points: 48,
+        pricingModelId: null,
+        pricingSource: 'unknown_default',
       },
     })
   })
@@ -337,8 +341,12 @@ describe('AI callback worker billing (F-203 口径 B)', () => {
         promptTokens: 3000,
         completionTokens: 2000,
         totalTokens: 5000,
+        inputPointsPer1k: 1,
+        outputPointsPer1k: 1,
         multiplier: 10,
         points: 48,
+        pricingModelId: null,
+        pricingSource: 'unknown_default',
       },
     })
     const server = startWorker()

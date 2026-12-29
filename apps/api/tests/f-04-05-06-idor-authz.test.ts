@@ -152,7 +152,7 @@ describe('F-04 legacy-ask 成员接口必须校验属主', () => {
 
   async function setup() {
     const { server, handlers } = makeServer()
-    await legacyAskRoutes(server as never)
+    await legacyAskRoutes(server as never, {})
     return handlers
   }
 
@@ -201,7 +201,7 @@ describe('F-05 分销统计按 beneficiaryId 越权读必须过管理员闸', ()
 
   async function setup() {
     const { server, handlers } = makeServer()
-    await financeExtendedRoutes(server as never)
+    await financeExtendedRoutes(server as never, {})
     return handlers
   }
 
@@ -241,7 +241,7 @@ describe('F-05 分销统计按 beneficiaryId 越权读必须过管理员闸', ()
 describe('F-06 agent/creation/my 归属恒取认证身份', () => {
   async function setup() {
     const { server, handlers } = makeServer()
-    await agentCreationPlugin(server as never)
+    await agentCreationPlugin(server as never, {})
     return handlers
   }
 
