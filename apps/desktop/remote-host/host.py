@@ -3069,6 +3069,44 @@ async def wait_host_ready(ws, timeout: float = 6.0) -> None:
                 return
 
 
+async def run_host_lane_reader(index: int, ws, send_lock, on_failed) -> None:
+    """持续消费分流 lane 的入站消息，避免 websockets 读队列被保活消息塞满。
+
+    2026-12-29 根因实修：服务端每条分流 lane 每 15 秒下发一条 ``keepalive`` 文本，
+    旧代码只读主连接（``async for message in main_ws``），lane 1/2 从不 recv。
+    websockets 17 默认 ``max_queue=16``，约 4 分钟后入站队列塞满、底层停止读 socket，
+    客户端协议 ping 再也收不到 pong，约 315 秒（5 分 15 秒）以 1011
+    ``keepalive ping timeout`` 关闭 lane 并触发整链重连——表现为画面每 5 分钟固定卡死。
+    这里把每条分流 lane 的文本消息消费掉（ping 回 pong，keepalive 直接忽略），
+    读循环退出即视为该 lane 失效，通知外层整链重建。
+    """
+    try:
+        async for raw in ws:
+            if not isinstance(raw, str) or not raw.startswith("{"):
+                continue
+            try:
+                msg = json.loads(raw)
+            except Exception:  # noqa: BLE001 - 非法 JSON 忽略，保持消费节奏
+                continue
+            if not isinstance(msg, dict):
+                continue
+            if msg.get("type") == "ping":
+                try:
+                    async with send_lock:
+                        await asyncio.wait_for(
+                            ws.send(json.dumps({"type": "pong", "t": msg.get("t")})), timeout=3.0
+                        )
+                except Exception:  # noqa: BLE001 - 回执失败不阻塞读循环，交由外层重连
+                    pass
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:  # noqa: BLE001 - 连接坏了交给外层整体重连
+        print(f"[host] lane {index} 接收中断，触发整体重连：{type(exc).__name__}: {exc}", flush=True)
+    else:
+        print(f"[host] lane {index} 已被服务端关闭，触发整体重连", flush=True)
+    on_failed()
+
+
 async def serve_forever(
     build_urls,
     tokens: TokenSource,
@@ -3444,6 +3482,12 @@ async def run(
 
     lane_watch_task = asyncio.create_task(lane_failure_watch())
     writers = [asyncio.create_task(lane_writer(i)) for i in range(len(conns))]
+    # 分流 lane 必须有独立读循环：只发不收会把 websockets 入站队列塞满，~315 秒后
+    # 协议 ping 超时断链（见 run_host_lane_reader 注释）。
+    lane_readers = [
+        asyncio.create_task(run_host_lane_reader(i, conns[i], send_locks[i], lane_failed.set))
+        for i in range(1, len(conns))
+    ]
 
     async def stats_loop() -> None:
         last_frames = 0
@@ -4555,6 +4599,8 @@ async def run(
         apply_anti_sleep(False)
         for w in writers:
             w.cancel()
+        for reader in lane_readers:
+            reader.cancel()
         for ws in conns:
             try:
                 await asyncio.wait_for(ws.close(), timeout=0.5)
