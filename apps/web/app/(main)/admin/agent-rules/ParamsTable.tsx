@@ -8,9 +8,10 @@ import { useTranslations } from 'next-intl'
 import { Shield } from 'lucide-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
-import { badgeCls, dotCls } from './helpers'
+import { badgeToneCls, dotCls } from './helpers'
 import type { RuleParam } from './types'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
+import { StatusPill } from '@ihui/ui-react'
 
 interface Props {
   rows: RuleParam[]
@@ -60,10 +61,10 @@ export function ParamsTable({ rows, isLoading, error, onDelete, deletePending }:
         const enabled = param.status === 1
         return (
           <>
-            <span className={badgeCls(enabled)}>
+            <StatusPill className={badgeToneCls(enabled)}>
               <span className={dotCls(enabled)} />
               {enabled ? t('enable') : t('disable')}
-            </span>
+            </StatusPill>
           </>
         )
       },

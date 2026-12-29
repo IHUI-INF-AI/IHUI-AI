@@ -6,10 +6,10 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useTranslations } from 'next-intl'
 import { Edit, Shield } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
-import { badgeCls, dotCls } from './helpers'
+import { badgeToneCls, dotCls } from './helpers'
 import type { AgentRule } from './types'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 
@@ -62,10 +62,10 @@ export function RulesTable({ rows, isLoading, error, onEdit, onDelete, deletePen
         const enabled = rule.status === 1
         return (
           <>
-            <span className={badgeCls(enabled)}>
+            <StatusPill className={badgeToneCls(enabled)}>
               <span className={dotCls(enabled)} />
               {enabled ? t('enable') : t('disable')}
-            </span>
+            </StatusPill>
           </>
         )
       },

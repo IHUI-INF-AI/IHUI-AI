@@ -30,14 +30,10 @@ export const EMPTY_FORM: RuleForm = {
   description: '',
 }
 
-export function badgeCls(enabled: boolean) {
-  return cn(
-    'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium',
-    enabled
-      ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-      : 'bg-muted text-muted-foreground',
-  )
-}
+export const badgeToneCls = (ok: boolean) =>
+  ok
+    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+    : 'bg-muted text-muted-foreground'
 
 export function dotCls(enabled: boolean) {
   return cn('h-1.5 w-1.5 rounded-md', enabled ? 'bg-emerald-500' : 'bg-muted-foreground')

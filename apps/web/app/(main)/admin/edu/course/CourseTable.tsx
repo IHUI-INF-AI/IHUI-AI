@@ -8,13 +8,13 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { Edit, BookOpen, Video, CreditCard } from 'lucide-react'
 import { HasPermi } from '@/components/auth/HasPermi'
-import { Button, Checkbox } from '@ihui/ui-react'
+import { Button, Checkbox, StatusPill } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { ErrorState } from '@/components/common/ErrorState'
 import { Tooltip } from '@/components/feedback'
 import { TruncatedText } from '@/components/common'
 import { useTranslations } from 'next-intl'
-import { PERM, badgeCls, STAGE_KEY, AUDIT_KEY } from './helpers'
+import { PERM, badgeToneCls, STAGE_KEY, AUDIT_KEY } from './helpers'
 import type { Course } from './types'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 
@@ -135,9 +135,9 @@ export function CourseTable({
       title: t('colStage'),
       render: (r) => (
         <>
-          <span className={badgeCls(Number(r.stage) === 2)}>
+          <StatusPill className={badgeToneCls(Number(r.stage) === 2)}>
             {t(STAGE_KEY[Number(r.stage ?? 0)] ?? 'stage.unknown')}
-          </span>
+          </StatusPill>
         </>
       ),
     },
@@ -151,9 +151,9 @@ export function CourseTable({
       title: t('colAudit'),
       render: (r) => (
         <>
-          <span className={badgeCls(r.auditStatus === 4)}>
+          <StatusPill className={badgeToneCls(r.auditStatus === 4)}>
             {t(AUDIT_KEY[r.auditStatus ?? 0] ?? 'audit.unknown')}
-          </span>
+          </StatusPill>
         </>
       ),
     },
