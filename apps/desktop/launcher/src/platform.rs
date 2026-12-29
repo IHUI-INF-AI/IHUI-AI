@@ -237,19 +237,45 @@ pub fn fast_handoff_running(root: &Path, args: &[String]) -> bool {
     };
     crate::log::trace_mark(root, "url-handoff:find-window-begin");
     if let Some(identifier) = EXPECTED_APP_IDENTIFIER.filter(|s| !s.is_empty()) {
-        let class: Vec<u16> = format!("{identifier}-sic")
-            .encode_utf16()
-            .chain(std::iter::once(0))
-            .collect();
-        let title: Vec<u16> = format!("{identifier}-siw")
-            .encode_utf16()
-            .chain(std::iter::once(0))
-            .collect();
-        let direct = unsafe { FindWindowW(class.as_ptr(), title.as_ptr()) };
-        if direct != 0 && belongs_to_app(direct, &versions_prefix) {
-            crate::log::trace_mark(root, "url-handoff:direct-window");
-            if unsafe { send_handoff_payload(direct, ctx.payload) } {
-                ctx.delivered = true;
+        // 2026-12-29(外链秒开三十三压): 壳已常驻独立外链接收窗/线程，HTTP URL 优先直投
+        // 该窗——它不挂主线程消息泵，SendMessage 不再被主窗渲染/回调阻塞。找不到或
+        // 不是 http/https(深链/文件/普通启动)仍走原单实例窗，行为不变。
+        let has_http_url = args.iter().any(|arg| {
+            let t = arg.trim_start();
+            t.starts_with("http://") || t.starts_with("https://")
+        });
+        if has_http_url {
+            let intake_class: Vec<u16> = "IHUI.AI.ExternalLinkIntake"
+                .encode_utf16()
+                .chain(std::iter::once(0))
+                .collect();
+            let intake_title: Vec<u16> = format!("{identifier}-ext-intake")
+                .encode_utf16()
+                .chain(std::iter::once(0))
+                .collect();
+            let intake = unsafe { FindWindowW(intake_class.as_ptr(), intake_title.as_ptr()) };
+            if intake != 0 && belongs_to_app(intake, &versions_prefix) {
+                crate::log::trace_mark(root, "url-handoff:direct-intake-window");
+                if unsafe { send_handoff_payload(intake, ctx.payload) } {
+                    ctx.delivered = true;
+                }
+            }
+        }
+        if !ctx.delivered {
+            let class: Vec<u16> = format!("{identifier}-sic")
+                .encode_utf16()
+                .chain(std::iter::once(0))
+                .collect();
+            let title: Vec<u16> = format!("{identifier}-siw")
+                .encode_utf16()
+                .chain(std::iter::once(0))
+                .collect();
+            let direct = unsafe { FindWindowW(class.as_ptr(), title.as_ptr()) };
+            if direct != 0 && belongs_to_app(direct, &versions_prefix) {
+                crate::log::trace_mark(root, "url-handoff:direct-window");
+                if unsafe { send_handoff_payload(direct, ctx.payload) } {
+                    ctx.delivered = true;
+                }
             }
         }
     }
@@ -267,6 +293,21 @@ pub fn fast_handoff_running(root: &Path, args: &[String]) -> bool {
         },
     );
     ctx.delivered
+}
+
+#[cfg(windows)]
+pub fn exit_immediately(code: u32) -> ! {
+    // 外链快移交成功后直接结束当前一次性 Launcher 进程，不执行 Rust main 返回后的
+    // CRT/stdio 收尾；进程没有输出缓冲或待销毁句柄需要保留。
+    unsafe {
+        windows_sys::Win32::System::Threading::ExitProcess(code);
+    }
+    std::process::abort()
+}
+
+#[cfg(not(windows))]
+pub fn exit_immediately(code: u32) -> ! {
+    std::process::exit(code as i32)
 }
 
 #[cfg(not(windows))]

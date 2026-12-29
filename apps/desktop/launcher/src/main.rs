@@ -93,7 +93,9 @@ fn run() -> i32 {
         platform::allow_foreground_handoff();
         if platform::fast_handoff_running(&root, &all_args) {
             log::trace_line(&root, "external-url: fast-handoff via WM_COPYDATA");
-            return 0;
+            // 三十三压：移交成功即一步 ExitProcess，省掉 Rust main 返回后的标准库/CRT
+            // 收尾清理(实测外链进程从投递成功到退出仍占 1~2ms，点击热链上没有需要保留的清理)。
+            platform::exit_immediately(0);
         }
     }
 

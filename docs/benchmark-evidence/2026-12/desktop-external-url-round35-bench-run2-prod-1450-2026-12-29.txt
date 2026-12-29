@@ -1,0 +1,9 @@
+POOL_WAIT_TIMEOUT initial
+warmup hit=161.6 popen=112.1
+h1 hit=38.0 popen=22.9 exit=38.1
+h2 hit=FAIL popen=4015.7 exit=15009.5
+h3 hit=20.4 popen=301.7 exit=None
+h4 hit=85.5 popen=74.1 exit=85.5
+SUMMARY n=3 median=38.0 min=20.4 p90=85.5 max=85.5 mean=47.9
+POPEN_MEDIAN=187.9 MIN=22.9
+PREFIX=p33-24245

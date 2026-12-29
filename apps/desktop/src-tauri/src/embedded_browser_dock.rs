@@ -28,7 +28,7 @@ use tauri::{
 };
 
 #[cfg(target_os = "windows")]
-use windows::core::w;
+use windows::core::{w, PCWSTR};
 #[cfg(target_os = "windows")]
 use windows::Win32::Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, POINT, WPARAM};
 #[cfg(target_os = "windows")]
@@ -50,12 +50,14 @@ use windows::Win32::UI::Controls::{
 use windows::Win32::UI::Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass};
 #[cfg(target_os = "windows")]
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DestroyWindow, FindWindowExW, GetClientRect, GetParent, GetWindowLongPtrW,
-    GetWindowRect, IsIconic, SendMessageW, SetParent, SetWindowLongPtrW, SetWindowPos, GWL_STYLE,
-    HWND_TOP, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
-    SWP_NOZORDER, SWP_SHOWWINDOW, WINDOW_EX_STYLE, WINDOW_STYLE, WM_NCDESTROY, WM_NOTIFY,
-    WS_CAPTION, WS_CHILD, WS_CLIPCHILDREN, WS_CLIPSIBLINGS, WS_MAXIMIZEBOX, WS_MINIMIZEBOX,
-    WS_POPUP, WS_SYSMENU, WS_THICKFRAME, WS_VISIBLE, WM_NCCALCSIZE,
+    CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, FindWindowExW, GetClientRect,
+    GetMessageW, GetParent, GetWindowLongPtrW, GetWindowRect, IsIconic, RegisterClassExW,
+    SendMessageW, SetParent, SetWindowLongPtrW, SetWindowPos, ShowWindowAsync, TranslateMessage,
+    GWL_STYLE, HWND_TOP, MSG, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+    SWP_NOZORDER, SWP_SHOWWINDOW, SW_HIDE, SW_SHOWNOACTIVATE, WINDOW_EX_STYLE, WINDOW_STYLE,
+    WNDCLASSEXW, WM_COPYDATA, WM_NCDESTROY, WM_NOTIFY, WS_CAPTION, WS_CHILD, WS_CLIPCHILDREN,
+    WS_CLIPSIBLINGS, WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_POPUP, WS_SYSMENU, WS_THICKFRAME,
+    WS_VISIBLE, WM_NCCALCSIZE,
 };
 
 const DOCK_TAB_PREFIX: &str = "ihui-dock-tab-";
@@ -406,24 +408,18 @@ fn save_container_store(app: &AppHandle, store: &ContainerStore) {
 }
 
 fn container_exists(app: &AppHandle, id: &str) -> bool {
-    let mut guard = container_lock(app);
-    let Some(store) = guard.as_mut() else {
-        return id == DEFAULT_CONTAINER_ID;
-    };
-    *guard = Some(normalize_container_store(store.clone()));
+    // 容器库加载时与所有写入口都已 normalize，读路径直接借用判定：
+    // 旧实现每次 clone 整库再 normalize，一次外链热链被调用多次。
+    let guard = container_lock(app);
     guard
         .as_ref()
         .map(|s| s.containers.iter().any(|c| c.id == id))
-        .unwrap_or(false)
+        .unwrap_or(id == DEFAULT_CONTAINER_ID)
 }
 
 /// 新标签默认落入当前选中的身份容器。
 pub fn active_container_id(app: &AppHandle) -> String {
-    let mut guard = container_lock(app);
-    let Some(store) = guard.as_mut() else {
-        return DEFAULT_CONTAINER_ID.to_string();
-    };
-    *guard = Some(normalize_container_store(store.clone()));
+    let guard = container_lock(app);
     guard
         .as_ref()
         .map(|s| s.active.clone())
@@ -528,9 +524,7 @@ fn clean_container_locale(raw: &str) -> Result<Option<String>, String> {
 
 /// 按容器 id 读取环境配置快照（不存在时返回 None）。
 pub(crate) fn container_spec_by_id(app: &AppHandle, id: &str) -> Option<DockContainer> {
-    let mut guard = container_lock(app);
-    let store = guard.as_mut()?;
-    *guard = Some(normalize_container_store(store.clone()));
+    let guard = container_lock(app);
     guard
         .as_ref()?
         .containers
@@ -13726,16 +13720,30 @@ fn place_host_impl(
                 })
                 .unwrap_or(false);
         if hit {
-            unsafe {
-                let flags = if show {
-                    SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_NOMOVE | SWP_NOSIZE
+            // 2026-12-29(外链秒开三十三压): 宿位缓存命中时几何、父窗、圆角区域全已就绪，
+            // 唯一要做的只是显形。旧实现从工作线程同步 SetWindowPos 到主线程宿主窗，
+            // 主线程正忙时这里会被阻塞并抖动(实测约 2ms)，而且排在导航入队前面。
+            // ShowWindowAsync 只投递显形命令、不等主线程处理，失败再回落同步 SetWindowPos；
+            // 旧活动标签稍后由收尾在主线程隐藏，新宿位自然露出。
+            let async_ok = unsafe {
+                if show {
+                    ShowWindowAsync(host_hwnd, SW_SHOWNOACTIVATE).as_bool()
                 } else {
-                    SWP_NOACTIVATE
-                        | windows::Win32::UI::WindowsAndMessaging::SET_WINDOW_POS_FLAGS(0x0080)
-                        | SWP_NOMOVE
-                        | SWP_NOSIZE
-                };
-                let _ = SetWindowPos(host_hwnd, Some(HWND_TOP), 0, 0, 0, 0, flags);
+                    ShowWindowAsync(host_hwnd, SW_HIDE).as_bool()
+                }
+            };
+            if !async_ok {
+                unsafe {
+                    let flags = if show {
+                        SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_NOMOVE | SWP_NOSIZE
+                    } else {
+                        SWP_NOACTIVATE
+                            | windows::Win32::UI::WindowsAndMessaging::SET_WINDOW_POS_FLAGS(0x0080)
+                            | SWP_NOMOVE
+                            | SWP_NOSIZE
+                    };
+                    let _ = SetWindowPos(host_hwnd, Some(HWND_TOP), 0, 0, 0, 0, flags);
+                }
             }
             return;
         }
@@ -23045,12 +23053,64 @@ fn container_profile_is_plain(spec: Option<&DockContainer>) -> bool {
     let Some(spec) = spec else {
         return true;
     };
-    match serde_json::to_value(spec) {
-        Ok(Value::Object(map)) => map
-            .keys()
-            .all(|k| matches!(k.as_str(), "id" | "name" | "createdAt")),
-        _ => false,
-    }
+    // 旧实现每次外链把整份 DockContainer 序列化成 serde_json::Value 再数键。
+    // 该结构除 id/name/createdAt 外全部是 skip_serializing_if=None 的 Option 字段，
+    // 直接逐字段判空与“JSON 只有三键”完全等价，且零分配、零序列化。
+    !(spec.user_agent.is_some()
+        || spec.timezone.is_some()
+        || spec.locale.is_some()
+        || spec.cpu_cores.is_some()
+        || spec.device_memory.is_some()
+        || spec.storage_quota_mb.is_some()
+        || spec.webgl_vendor.is_some()
+        || spec.webgl_renderer.is_some()
+        || spec.screen_width.is_some()
+        || spec.screen_height.is_some()
+        || spec.device_pixel_ratio.is_some()
+        || spec.screen_color_depth.is_some()
+        || spec.canvas_noise.is_some()
+        || spec.text_metrics_noise.is_some()
+        || spec.audio_noise.is_some()
+        || spec.audio_sample_rate.is_some()
+        || spec.media_codec_profile.is_some()
+        || spec.webgl_noise.is_some()
+        || spec.client_rects_noise.is_some()
+        || spec.platform.is_some()
+        || spec.disable_web_rtc.is_some()
+        || spec.max_touch_points.is_some()
+        || spec.do_not_track.is_some()
+        || spec.plugins_mode.is_some()
+        || spec.camera_count.is_some()
+        || spec.microphone_count.is_some()
+        || spec.speaker_count.is_some()
+        || spec.geo_latitude.is_some()
+        || spec.geo_longitude.is_some()
+        || spec.geo_accuracy.is_some()
+        || spec.battery_level.is_some()
+        || spec.battery_charging.is_some()
+        || spec.disable_sensors.is_some()
+        || spec.connection_type.is_some()
+        || spec.disable_gpu.is_some()
+        || spec.lan_ip.is_some()
+        || spec.webrtc_public_ip.is_some()
+        || spec.font_profile.is_some()
+        || spec.speech_voices.is_some()
+        || spec.webgpu_profile.is_some()
+        || spec.keyboard_layout.is_some()
+        || spec.color_scheme.is_some()
+        || spec.reduced_motion.is_some()
+        || spec.contrast.is_some()
+        || spec.reduced_transparency.is_some()
+        || spec.forced_colors.is_some()
+        || spec.inverted_colors.is_some()
+        || spec.color_gamut.is_some()
+        || spec.dynamic_range.is_some()
+        || spec.prefers_reduced_data.is_some()
+        || spec.notification_permission.is_some()
+        || spec.camera_permission.is_some()
+        || spec.microphone_permission.is_some()
+        || spec.clipboard_permission.is_some()
+        || spec.proxy.is_some())
 }
 
 /// 看门狗 `--minimized` 常驻后台时由 setup 末尾调用：主页面加载完成后预建一个隐藏
@@ -23367,6 +23427,133 @@ impl OpenLinkMode {
 static EXTERNAL_URL_INTAKE: OnceLock<std::sync::Mutex<Option<std::sync::mpsc::Sender<String>>>> =
     OnceLock::new();
 
+/// 外链专用接收窗口（三十三压）：独立线程 + 隐藏顶层窗，Launcher 的 WM_COPYDATA
+/// 直接投到这里，不再先落到主线程单实例窗口再等主线程消息泵空闲。窗口类名固定、
+/// 标题按当前 identifier 区分（`{id}-ext-intake`），Launcher 按归属进程校验后直投。
+#[cfg(target_os = "windows")]
+const EXTERNAL_LINK_INTAKE_WINDOW_CLASS: &str = "IHUI.AI.ExternalLinkIntake";
+#[cfg(target_os = "windows")]
+static EXTERNAL_LINK_INTAKE_WINDOW_STARTED: AtomicBool = AtomicBool::new(false);
+#[cfg(target_os = "windows")]
+#[repr(C)]
+struct ExternalLinkCopyData {
+    dw_data: usize,
+    cb_data: u32,
+    lp_data: *const u8,
+}
+
+fn enqueue_external_url(url: String) -> bool {
+    let Some(slot) = EXTERNAL_URL_INTAKE.get() else {
+        return false;
+    };
+    let guard = match slot.lock() {
+        Ok(g) => g,
+        Err(p) => p.into_inner(),
+    };
+    match guard.as_ref() {
+        Some(tx) => tx.send(url).is_ok(),
+        None => false,
+    }
+}
+
+#[cfg(target_os = "windows")]
+unsafe extern "system" fn external_link_intake_window_proc(
+    hwnd: HWND,
+    msg: u32,
+    wparam: WPARAM,
+    lparam: LPARAM,
+) -> LRESULT {
+    if msg == WM_COPYDATA {
+        if lparam.0 != 0 {
+            let cds = &*(lparam.0 as *const ExternalLinkCopyData);
+            if cds.dw_data == 1542 && !cds.lp_data.is_null() && cds.cb_data > 0 {
+                let bytes = std::slice::from_raw_parts(cds.lp_data, cds.cb_data as usize);
+                if let Ok(raw) = std::str::from_utf8(bytes) {
+                    // 与 tauri-plugin-single-instance 同形：cwd|argv0|argv1|...\0。
+                    // 只接 http/https URL；深链/文件/普通启动仍由原单实例窗口接住。
+                    let args: Vec<String> = raw
+                        .trim_end_matches('\0')
+                        .split('|')
+                        .skip(1)
+                        .map(str::to_string)
+                        .collect();
+                    if let Some(url) = crate::default_browser::url_from_args(&args) {
+                        crate::startup_trace("ext-intake-window-copydata");
+                        if enqueue_external_url(url) {
+                            return LRESULT(1);
+                        }
+                    }
+                }
+            }
+        }
+        return LRESULT(1);
+    }
+    DefWindowProcW(hwnd, msg, wparam, lparam)
+}
+
+#[cfg(target_os = "windows")]
+fn spawn_external_link_intake_window(app: &AppHandle) {
+    if EXTERNAL_LINK_INTAKE_WINDOW_STARTED.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let identifier = app.config().identifier.clone();
+    let spawn = std::thread::Builder::new()
+        .name("ihui-ext-intake-win".to_string())
+        .spawn(move || unsafe {
+            let module = match GetModuleHandleW(None) {
+                Ok(m) => m,
+                Err(e) => {
+                    log::warn!("[embedded-browser-dock] 外链接收窗口取模块句柄失败: {e}");
+                    return;
+                }
+            };
+            let class_wide: Vec<u16> = EXTERNAL_LINK_INTAKE_WINDOW_CLASS
+                .encode_utf16()
+                .chain(std::iter::once(0))
+                .collect();
+            let title = format!("{identifier}-ext-intake");
+            let title_wide: Vec<u16> = title.encode_utf16().chain(std::iter::once(0)).collect();
+            let wc = WNDCLASSEXW {
+                cbSize: std::mem::size_of::<WNDCLASSEXW>() as u32,
+                lpfnWndProc: Some(external_link_intake_window_proc),
+                hInstance: HINSTANCE(module.0),
+                lpszClassName: PCWSTR(class_wide.as_ptr()),
+                ..Default::default()
+            };
+            let _ = RegisterClassExW(&wc);
+            if let Err(e) = CreateWindowExW(
+                WINDOW_EX_STYLE(0),
+                PCWSTR(class_wide.as_ptr()),
+                PCWSTR(title_wide.as_ptr()),
+                WINDOW_STYLE(0),
+                0,
+                0,
+                0,
+                0,
+                None,
+                None,
+                Some(HINSTANCE(module.0)),
+                None,
+            ) {
+                log::warn!("[embedded-browser-dock] 创建外链接收窗口失败: {e}");
+                return;
+            }
+            crate::startup_trace("ext-intake-window-ready");
+            let mut msg = MSG::default();
+            while GetMessageW(&mut msg, None, 0, 0).as_bool() {
+                let _ = TranslateMessage(&msg);
+                DispatchMessageW(&msg);
+            }
+        });
+    if let Err(e) = spawn {
+        EXTERNAL_LINK_INTAKE_WINDOW_STARTED.store(false, Ordering::SeqCst);
+        log::warn!("[embedded-browser-dock] 外链接收窗口线程启动失败: {e}");
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn spawn_external_link_intake_window(_app: &AppHandle) {}
+
 fn external_url_intake_slot(
     app: &AppHandle,
 ) -> &'static std::sync::Mutex<Option<std::sync::mpsc::Sender<String>>> {
@@ -23392,19 +23579,13 @@ fn external_url_intake_slot(
 /// 启动就绪时提前把常驻接收线程拉起来待命，把线程创建成本移出第一次点击的 WndProc。
 pub(crate) fn warm_external_url_intake(app: &AppHandle) {
     let _ = external_url_intake_slot(app);
+    spawn_external_link_intake_window(app);
 }
 
 /// 把运行中收到外链交给常驻接收线程；返回 false 表示队列不可用，调用方走旧快路径兜底。
 pub(crate) fn submit_external_url_to_intake(app: &AppHandle, url: String) -> bool {
-    let slot = external_url_intake_slot(app);
-    let guard = match slot.lock() {
-        Ok(g) => g,
-        Err(p) => p.into_inner(),
-    };
-    match guard.as_ref() {
-        Some(tx) => tx.send(url).is_ok(),
-        None => false,
-    }
+    let _ = external_url_intake_slot(app);
+    enqueue_external_url(url)
 }
 
 fn process_external_url_on_intake(app: &AppHandle, url: String) {
@@ -23940,6 +24121,12 @@ fn finish_fast_adopted_tab(
         on_nav_queued();
     }
     let _ = finish_external_open_tail(app, activation);
+    // 三十三压：未超标签上限时不再为每次外链白起一枚回收线程（干净热链里的常态），
+    // 只有真的超额才在导航/收尾之后后台回收，避免无谓线程创建抢点击后的调度。
+    let max_tabs_now = crate::browser_settings::current().max_dock_tabs as usize;
+    if real_tab_count(&state(app)) <= max_tabs_now {
+        return;
+    }
     // 三十压：首屏展示之后再在后台回收超额旧标签，绝不挡在新页面导航与亮窗之前。
     // 连续外链超过默认 10 个标签上限时，回收旧标签的 close_tab 可能耗时数秒，放这里
     // 只影响后台清理，不影响当前点击的响应；用一个独立闸门保证并发点击不会多回收。
