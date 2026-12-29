@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { ChevronRight, Plus, Save, Trash2, X } from 'lucide-react'
 import { ChevronDown } from '@/components/icons/lucide-safe'
-import { Button, Input, StatusPill } from '@ihui/ui-react'
+import { Button, Input, Loading, StatusPill } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import {
   addMindNoteChild,
@@ -129,7 +129,7 @@ export function MindNoteEditPanel({ file, name, onClose, onSaved }: MindNoteEdit
       <div
         role="alert"
         data-testid="mindnote-edit-error"
-        className="p-6 text-body text-muted-foreground"
+        className="m-4 rounded-md border border-destructive/20 bg-destructive/5 px-3 py-3 text-body text-destructive"
       >
         思维笔记文件格式无效，无法编辑。
       </div>
@@ -141,8 +141,9 @@ export function MindNoteEditPanel({ file, name, onClose, onSaved }: MindNoteEdit
         role="status"
         aria-live="polite"
         data-testid="mindnote-edit-loading"
-        className="p-6 text-body text-muted-foreground"
+        className="empty-state-center"
       >
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         加载中…
       </div>
     )

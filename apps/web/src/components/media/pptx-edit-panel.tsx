@@ -903,6 +903,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
   const [findQuery, setFindQuery] = React.useState('')
   const [replaceQuery, setReplaceQuery] = React.useState('')
   const [findMatchCase, setFindMatchCase] = React.useState(false)
+  const findInputRef = React.useRef<HTMLInputElement>(null)
   const [activeSlideKey, setActiveSlideKey] = React.useState<string>('')
   const [aiPanelOpen, setAiPanelOpen] = React.useState(false)
   const [rewriteOpen, setRewriteOpen] = React.useState(false)
@@ -3788,7 +3789,15 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
   })
 
   const handleRootKeyDownWithSave = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
+    const mod = event.metaKey || event.ctrlKey
+    const key = event.key.toLowerCase()
+    if (mod && key === 'f') {
+      event.preventDefault()
+      event.stopPropagation()
+      findInputRef.current?.focus()
+      return
+    }
+    if (mod && key === 's') {
       event.preventDefault()
       event.stopPropagation()
       void save()
@@ -4253,8 +4262,15 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                   >
                     <span className="font-medium">{t('findReplaceTitle')}</span>
                     <Input
+                      ref={findInputRef}
                       value={findQuery}
                       onChange={(event) => setFindQuery(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Escape') {
+                          event.preventDefault()
+                          event.currentTarget.blur()
+                        }
+                      }}
                       placeholder={t('findPlaceholder')}
                       aria-label={t('findPlaceholder')}
                       data-testid="pptx-edit-find-input"
@@ -4263,6 +4279,12 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                     <Input
                       value={replaceQuery}
                       onChange={(event) => setReplaceQuery(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Escape') {
+                          event.preventDefault()
+                          event.currentTarget.blur()
+                        }
+                      }}
                       placeholder={t('replacePlaceholder')}
                       aria-label={t('replacePlaceholder')}
                       data-testid="pptx-edit-replace-input"

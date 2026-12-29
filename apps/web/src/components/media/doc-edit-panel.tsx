@@ -800,6 +800,11 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
         event.preventDefault()
         event.stopPropagation()
         redo()
+      } else if (key === 'f') {
+        event.preventDefault()
+        event.stopPropagation()
+        setFindOpen(true)
+        findInputRef.current?.focus()
       }
     },
     [redo, undo],
