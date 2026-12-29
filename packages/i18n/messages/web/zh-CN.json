@@ -24732,6 +24732,8 @@
       "bitableFormDescriptionPlaceholder": "填写说明（可选）",
       "bitableFormSubmitLabel": "提交按钮文案",
       "bitableFormSuccessLabel": "提交成功提示",
+      "bitableFormCoverLabel": "表单封面图片地址",
+      "bitableFormCoverPlaceholder": "粘贴图片链接（https://…）",
       "bitableFormFields": "展示字段",
       "bitableViewDashboard": "仪表盘视图",
       "bitableDashboardRecords": "记录数",

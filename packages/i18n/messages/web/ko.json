@@ -24722,6 +24722,8 @@
       "bitableFormDescriptionPlaceholder": "입력 안내(선택)",
       "bitableFormSubmitLabel": "제출 버튼 문구",
       "bitableFormSuccessLabel": "제출 성공 메시지",
+      "bitableFormCoverLabel": "폼 표지 이미지 주소",
+      "bitableFormCoverPlaceholder": "이미지 링크를 붙여넣으세요(https://…)",
       "bitableFormFields": "표시 필드",
       "bitableViewDashboard": "대시보드 뷰",
       "bitableDashboardRecords": "레코드 수",

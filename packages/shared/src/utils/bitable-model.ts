@@ -145,6 +145,8 @@ export interface BitableFormConfig {
   requiredFieldIds?: string[]
   submitLabel?: string
   successMessage?: string
+  /** 表单封面图片地址（http(s) 或站内相对路径，最多 500 字）。 */
+  cover?: string
 }
 
 export interface BitableFormSubmitResult {
@@ -918,6 +920,8 @@ export function sanitizeBitableFormConfig(
     typeof source.successMessage === 'string' && source.successMessage.trim()
       ? source.successMessage.trim().slice(0, MAX_FORM_SUCCESS)
       : undefined
+  const coverRaw = typeof source.cover === 'string' ? source.cover.trim() : ''
+  const cover = /^(https?:\/\/|\/)/i.test(coverRaw) ? coverRaw.slice(0, 500) : undefined
   return {
     fieldIds,
     ...(requiredFieldIds.length > 0 ? { requiredFieldIds } : {}),
@@ -925,6 +929,7 @@ export function sanitizeBitableFormConfig(
     ...(description ? { description } : {}),
     ...(submitLabel ? { submitLabel } : {}),
     ...(successMessage ? { successMessage } : {}),
+    ...(cover ? { cover } : {}),
   }
 }
 

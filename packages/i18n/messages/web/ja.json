@@ -24722,6 +24722,8 @@
       "bitableFormDescriptionPlaceholder": "入力説明（任意）",
       "bitableFormSubmitLabel": "送信ボタンの文言",
       "bitableFormSuccessLabel": "送信完了メッセージ",
+      "bitableFormCoverLabel": "フォームカバー画像の URL",
+      "bitableFormCoverPlaceholder": "画像リンクを貼り付けてください（https://…）",
       "bitableFormFields": "表示フィールド",
       "bitableViewDashboard": "ダッシュボードビュー",
       "bitableDashboardRecords": "レコード数",

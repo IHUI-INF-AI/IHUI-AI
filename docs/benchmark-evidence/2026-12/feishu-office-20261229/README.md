@@ -9,7 +9,7 @@
 目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
 边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
 
-## 零、落地总览（2026-12-29 共 87 轮，全部已入 origin/main）
+## 零、落地总览（2026-12-29 共 88 轮，全部已入 origin/main）
 
 | 轮次 | 主题 | 提交 |
 |---|---|---|
@@ -121,6 +121,7 @@
 | 11 | 多维表格「更改图标」 | `Bitable_ChangeIcon`（6 键） | **第七轮已补**：`BitableTable.icon` 字段 + 网格数据表栏图标选择器（10 个预设 + 清除），存进 `.ibase` | 已做 |
 | 12 | 多维表格「编辑历史」 | `Bitable_EditHistory_Onboard`（4 键）、`Bitable_History_FunctionUpdates` | **第八十六轮已补**：`BitableDoc.editHistory`（最新在前，最多 200 条），`updateBitableCell` 值变更时自动留痕（字段名/旧值/新值/时间）+ `listBitableEditHistory` / `clearBitableEditHistory`；网格工具栏「编辑历史」面板可查看与清空 | 已做 |
 | 13 | 多维表格仪表盘「文本块」 | `Bitable_Dashboard_AddTextBlock`（2 键） | **第八十七轮已补**：`BitableDashboardChart` 新增 `text`，`BitableDashboardWidget.text`（最多 2000 字）；`createBitableDashboardWidget(fields, 'text')` 不再因缺分组字段降级；`buildBitableDashboard` 原样返回文本块；仪表盘工具栏可选「文本块」新增，卡片内展示文本、可编辑文本内容 | 已做 |
+| 14 | 多维表格表单「封面」 | `Bitable_Form_Cover`（2 键） | **第八十八轮已补**：`BitableFormConfig.cover`（仅接受 http(s) 或站内相对路径，最多 500 字），表单视图顶部显示封面图（`bitable-form-cover`），表单设计区新增封面地址输入（`bitable-form-cover-input`） | 已做 |
 
 ## 六、本轮落地（2026-12-29）
 
@@ -707,6 +708,14 @@
 - 五语 i18n `docs.projectFiles` 新增 5 键：`bitableDashboardChartText`、`bitableDashboardTextBlock`、`bitableDashboardTextContent`、`bitableDashboardTextPlaceholder`、`bitableDashboardTextEmpty`
 - 测试：新增 `__tests__/bitable-dashboard-text.test.ts` 2 例（新建/改动/往返/仪表盘结果 + 2000 字截断与不降级），与模型回归合计 38/38 通过
 - 检查：ESLint 本轮新代码 0 error（`bitable-grid.tsx:732` 的 `!=` 是 HEAD 存量行）；改动文件 Prettier 通过
+
+### 第八十八轮落地（2026-12-29 追加）：多维表格表单「封面」
+
+- 对齐飞书 `Bitable_Form_Cover`：`packages/shared/src/utils/bitable-model.ts` 的 `BitableFormConfig` 新增 `cover?: string`；`sanitizeBitableFormConfig` 仅保留 `http(s)://` 或 `/` 开头的地址（拒绝 `javascript:` 等危险链接），最长 500 字；序列化/解析往返保留
+- `apps/web/src/components/media/bitable-grid.tsx`：表单视图卡片顶部按配置渲染封面图（`data-testid="bitable-form-cover"`，高 36 宽满铺）；表单设计区新增「表单封面图片地址」输入（`data-testid="bitable-form-cover-input"`），留空即不显示
+- 五语 i18n `docs.projectFiles` 新增 2 键：`bitableFormCoverLabel`、`bitableFormCoverPlaceholder`
+- 测试：新增 `__tests__/bitable-form-cover.test.ts` 2 例（设置/往返 + 拒绝危险链接/支持相对路径），与模型回归合计 38/38 通过
+- 检查：ESLint 本轮新代码 0 error（`bitable-grid.tsx:733` 的 `!=` 是 HEAD 存量行；`<img>` 仅为 next/no-img-element warning）；改动文件 Prettier 通过
 
 ## 七、复现方式
 

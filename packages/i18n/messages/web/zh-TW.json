@@ -24732,6 +24732,8 @@
       "bitableFormDescriptionPlaceholder": "填寫說明（可選）",
       "bitableFormSubmitLabel": "提交按鈕文案",
       "bitableFormSuccessLabel": "提交成功提示",
+      "bitableFormCoverLabel": "表單封面圖片網址",
+      "bitableFormCoverPlaceholder": "貼上圖片連結（https://…）",
       "bitableFormFields": "展示欄位",
       "bitableViewDashboard": "儀表板檢視",
       "bitableDashboardRecords": "記錄數",

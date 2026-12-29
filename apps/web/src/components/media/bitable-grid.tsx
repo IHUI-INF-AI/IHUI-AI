@@ -499,6 +499,7 @@ export function BitableGrid({
   const formRequiredSet = new Set(formConfig?.requiredFieldIds ?? [])
   const formTitle = formConfig?.title?.trim() || table.name.trim() || t('bitableFormDefaultTitle')
   const formDescription = formConfig?.description?.trim() ?? ''
+  const formCover = formConfig?.cover?.trim() ?? ''
   const formSubmitLabel = formConfig?.submitLabel?.trim() || t('bitableFormSubmit')
   const formSuccessMessage = formConfig?.successMessage?.trim() || t('bitableFormSuccess')
   const selectedSet = new Set(selectedRecordIds)
@@ -3948,6 +3949,11 @@ export function BitableGrid({
             data-testid="bitable-form"
           >
             <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 rounded-lg border border-line-container bg-background p-4 shadow-elevation-sm">
+              {formCover ? (
+                <div className="overflow-hidden rounded-md" data-testid="bitable-form-cover">
+                  <img src={formCover} alt="" className="h-36 w-full object-cover" />
+                </div>
+              ) : null}
               <div className="grid gap-1">
                 <h3 className="text-h3 font-semibold" data-testid="bitable-form-heading">
                   {formTitle}
@@ -4086,6 +4092,16 @@ export function BitableGrid({
                     value={formConfig.successMessage ?? ''}
                     onChange={(event) => commitFormConfig({ successMessage: event.target.value })}
                     placeholder={t('bitableFormSuccess')}
+                    className="h-8 w-full text-body"
+                  />
+                </label>
+                <label className="grid gap-0.5 text-label text-muted-foreground sm:col-span-2">
+                  {t('bitableFormCoverLabel')}
+                  <Input
+                    data-testid="bitable-form-cover-input"
+                    value={formConfig.cover ?? ''}
+                    onChange={(event) => commitFormConfig({ cover: event.target.value })}
+                    placeholder={t('bitableFormCoverPlaceholder')}
                     className="h-8 w-full text-body"
                   />
                 </label>

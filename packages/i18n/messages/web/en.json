@@ -24717,6 +24717,8 @@
       "bitableFormDescriptionPlaceholder": "Instructions (optional)",
       "bitableFormSubmitLabel": "Submit button label",
       "bitableFormSuccessLabel": "Success message",
+      "bitableFormCoverLabel": "Form cover image URL",
+      "bitableFormCoverPlaceholder": "Paste an image link (https://…)",
       "bitableFormFields": "Visible fields",
       "bitableViewDashboard": "Dashboard view",
       "bitableDashboardRecords": "Record count",
