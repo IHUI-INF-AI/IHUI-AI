@@ -9,7 +9,7 @@
 目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
 边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
 
-## 零、落地总览（2026-12-29 共 49 轮，全部已入 origin/main）
+## 零、落地总览（2026-12-29 共 50 轮，全部已入 origin/main）
 
 | 轮次 | 主题 | 提交 |
 |---|---|---|
@@ -59,6 +59,7 @@
 | 47 | 文档中心文件筛选接入思维笔记（.imind）与画板（.iboard）分类 | 见下方第四十七轮 |
 | 48 | 新类型接入上传校验白名单 / MIME 映射 / 文档能力表 | 见下方第四十八轮 |
 | 49 | RN 办公查看器立项第一步：思维笔记 / 画板模型迁入 @ihui/shared 单一真相源 | 见下方第四十九轮 |
+| 50 | RN 办公查看器第二步：OfficeFilePreviewScreen 只读预览屏 + 路由登记 | 见下方第五十轮 |
 
 ### 剩余未做（需单独立项，属新模块级工程）
 
@@ -486,6 +487,13 @@
 - `packages/shared/src/utils/mindnote-model.ts`、`board-model.ts`：思维笔记与画板模型迁入共享层作为唯一实现；`apps/web/src/components/media/{mindnote-model,board-model}.ts` 改为薄 re-export（保留原导入路径，不写第二份）
 - 检查：web 对话框测试 5/5 通过（经 re-export 解析两模型）；相关文件 ESLint 0 error
 - 下一步：RN `OfficeFilePreviewScreen`（拉取文件字节 → 判型 → 只读渲染 `.imind`/`.iboard`）+ 路由登记 + 工作区文件列表入口
+
+### 第五十轮落地（2026-12-29 续）：RN 文件查看器第二步（OfficeFilePreviewScreen）
+
+- 新增 `apps/mobile-rn/src/screens/OfficeFilePreviewScreen.tsx`：路由参数 `{ fileId, name }`，用 `getBaseUrl()` + `getToken()` 拉 `GET /api/workspace/files/:id` → 按扩展名判型 → 复用 `@ihui/shared/utils/{mindnote-model,board-model}` 只读渲染 `.imind` 大纲与 `.iboard` 画板（元素绝对定位、连线旋转绘制），含加载/错误重试态
+- `RootNavigator.tsx`：import、RootStackParamList 新增 `OfficeFilePreview: { fileId: string; name: string }`（同时补回丢失的 `Wiki: undefined` 参数声明）、注册 Screen；`gen-ui-routes --write --only=rn` 重生成白名单（含 OfficeFilePreview）
+- 检查：ESLint 0 error
+- 下一步：工作区项目屏文件列表为 `.imind`/`.iboard` 文件加「预览」入口跳转该屏
 
 ## 七、复现方式
 

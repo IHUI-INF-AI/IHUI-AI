@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: b8141b6940c5853a534ec7fc330c587a7988dd17
-// inputsSha256: 9936f7a26b601d65ee2f003c61b29001cc23bdb75fea845fc524043ed148bbca
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 9fea1d69c5d12a2235759bcbf254ea556b02acf574210b87717b3a91960a1fc7
+// sourceCommit: 96bdb7a2b2751d025f1ada4511b8f5c240a97a37
+// inputsSha256: 5a6e3eed6114f277fae848ff47fdf74a3ae36961371ba46ddba409fd382c6cfe
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx ed49a43e4a72c2c4d88d6374b1d61985c27c8465270455cc5df5f8fb87cdbc4c
 // input: apps/mobile-rn/src/navigation/linking.ts 67e91276c22547e7789dda507ba017b847e7d96e06c4b780b44c36c3d8efdc0d
 // skipped: unauthedBranchScreens=7(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-29T03:35:42.255Z
+// generatedAt: 2026-12-29T09:42:11.547Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 440 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 441 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -446,6 +446,12 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'TeamKnowledge', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'TeamMemory', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Wiki', tab: false, requiresParams: false, requiredParams: [] },
+  {
+    name: 'OfficeFilePreview',
+    tab: false,
+    requiresParams: true,
+    requiredParams: ['fileId', 'name'],
+  },
   { name: 'AgentRuntime', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'DeepResearch', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Resources', tab: false, requiresParams: false, requiredParams: [] },

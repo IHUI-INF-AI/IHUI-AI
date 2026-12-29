@@ -487,6 +487,7 @@ import { RepoWikiScreen } from '../screens/RepoWikiScreen'
 import { TeamKnowledgeScreen } from '../screens/TeamKnowledgeScreen'
 import { TeamMemoryScreen } from '../screens/TeamMemoryScreen'
 import { WikiScreen } from '../screens/WikiScreen'
+import { OfficeFilePreviewScreen } from '../screens/OfficeFilePreviewScreen'
 import { AgentRuntimeScreen } from '../screens/AgentRuntimeScreen'
 import { DeepResearchScreen } from '../screens/DeepResearchScreen'
 import { ResourcesScreen } from '../screens/ResourcesScreen'
@@ -1088,6 +1089,8 @@ export type RootStackParamList = {
   RepoWiki: undefined
   TeamKnowledge: undefined
   TeamMemory: undefined
+  Wiki: undefined
+  OfficeFilePreview: { fileId: string; name: string }
   AgentRuntime: undefined
   DeepResearch: undefined
   Resources: undefined
@@ -1894,6 +1897,10 @@ function RootNavigatorInner() {
             <RootStack.Screen name="TeamKnowledge" component={TeamKnowledgeScreen} />
             <RootStack.Screen name="TeamMemory" component={TeamMemoryScreen} />
         <RootStack.Screen name="Wiki" component={WikiScreen} />
+            <RootStack.Screen
+              name="OfficeFilePreview"
+              component={OfficeFilePreviewScreen}
+            />
             <RootStack.Screen name="AgentRuntime" component={AgentRuntimeScreen} />
             <RootStack.Screen name="DeepResearch" component={DeepResearchScreen} />
             <RootStack.Screen name="Resources" component={ResourcesScreen} />
