@@ -377,10 +377,25 @@ namespace IHUIWallpaper
         private const string LocalStorageScript =
             "try{localStorage.setItem('ihui-auth',JSON.stringify({\"state\":{\"isAuthenticated\":true,\"user\":{\"id\":\"30763d9f-a4c4-4f0c-84c3-16d6b8a67c35\",\"username\":\"admin\",\"nickname\":\"系统管理员\",\"phone\":\"18643389808\",\"avatar\":\"https://www.aizhs.top/uploads/e27376d8-33eb-4f9c-8a45-7c2059d4f88f.jpeg\",\"roleId\":1,\"status\":1}},\"version\":0}));}catch(e){}";
 
-        // 壁纸模式布局（仅 admin 大屏）：新文档创建即把左侧导航设为折叠态，键名/取值与页面
+        // 壁纸布局偏好（仅 admin 大屏）：新文档创建即把左侧导航设为折叠态，键名/取值与页面
         // sidebar-preference 的单一存储键一致(localStorage + 同名 cookie,由页面自身持久化)。
         private const string WallpaperLayoutScript =
             "try{localStorage.setItem('sidebar-collapsed','true');}catch(e){}";
+
+        // 壁纸沉浸样式（仅 admin 大屏）：只在监控大屏实际渲染时隐藏页面外壳（工作区标签条、
+        // 监控版块导航、大屏页头里的「监控面板/数据大屏/成本利润」切换器），让大屏从屏幕顶端铺满；
+        // 用 :has(.wb-root) 限定，切到其它页面时外壳照常可见。
+        private const string WallpaperCss =
+            "html:has(.wb-root) [data-global-topbar]{display:none!important}" +
+            "html:has(.wb-root) nav.admin-workspace-nav{display:none!important}" +
+            "html:has(.wb-root) .wb-header [role=tablist]{display:none!important}";
+
+        private const string WallpaperCssScript =
+            "(function(){var css='" + WallpaperCss + "';function add(){if(!document.documentElement)return false;" +
+            "var s=document.getElementById('ihui-wallpaper-css');if(!s){s=document.createElement('style');" +
+            "s.id='ihui-wallpaper-css';s.textContent=css;document.documentElement.appendChild(s);}return true;}" +
+            "if(!add()){var o=new MutationObserver(function(){if(add())o.disconnect();});" +
+            "o.observe(document,{childList:true});}})();";
 
         // 导航完成后：轮询等页面水合后强制「侧边栏折叠 + AI 面板最小化」——
         // 每拍补写折叠偏好并广播页面自有的收回信号（Sidebar 监听），一旦 AI 面板关闭键
@@ -463,6 +478,8 @@ namespace IHUIWallpaper
                     await core.AddScriptToExecuteOnDocumentCreatedAsync(LocalStorageScript);
                     // 3) 壁纸布局：侧边栏默认折叠（每次文档创建时先于页面脚本写入）
                     await core.AddScriptToExecuteOnDocumentCreatedAsync(WallpaperLayoutScript);
+                    // 4) 壁纸沉浸样式：隐藏大屏模式的页面外壳（文档创建即注入，避免加载后闪一下标签条）
+                    await core.AddScriptToExecuteOnDocumentCreatedAsync(WallpaperCssScript);
                 }
                 else
                 {
@@ -476,6 +493,16 @@ namespace IHUIWallpaper
                     {
                         try { core.ExecuteScriptAsync(WallpaperCollapseScript); }
                         catch (Exception ex) { Program.Log("layout script error: " + ex.Message); }
+                    }
+                };
+                // 长挂机容错：WebView2 渲染进程异常退出/无响应时自动重载页面，避免壁纸变空白
+                core.ProcessFailed += delegate(object s3, CoreWebView2ProcessFailedEventArgs e3)
+                {
+                    Program.Log("webview process failed: " + e3.ProcessFailedKind);
+                    if (e3.ProcessFailedKind != CoreWebView2ProcessFailedKind.BrowserProcessExited)
+                    {
+                        try { core.Reload(); }
+                        catch (Exception ex) { Program.Log("reload after fail error: " + ex.Message); }
                     }
                 };
                 core.Navigate(Cfg.Url);
