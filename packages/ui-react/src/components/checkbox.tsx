@@ -7,7 +7,18 @@
 import * as React from 'react'
 import * as CheckboxPrimitive from '@radix-ui/react-checkbox'
 import { Check } from 'lucide-react'
+import {
+  CHECKBOX_BORDER_WIDTH_PX,
+  CHECKBOX_BOX_PX,
+  CHECKBOX_MARK_PX,
+  CHECKBOX_RADIUS_TIER,
+} from '@ihui/shared/ui/checkbox-spec'
 import { cn } from '../lib/utils'
+
+const BOX_SIZE_CLASS: Record<number, string> = { 16: 'h-4 w-4' }
+const MARK_SIZE_CLASS: Record<number, string> = { 12: 'h-3 w-3' }
+const RADIUS_CLASS: Record<typeof CHECKBOX_RADIUS_TIER, string> = { md: 'rounded-md' }
+const BORDER_CLASS: Record<number, string> = { 1: 'border' }
 
 const Checkbox = React.forwardRef<
   React.ElementRef<typeof CheckboxPrimitive.Root>,
@@ -25,13 +36,16 @@ const Checkbox = React.forwardRef<
       // 根因:Radix Checkbox 渲染为 <button>,即使 border-line-selected 与 bg-primary 同色,
       // <button> 原生 border 仍会产生 1px 描边感。改为 transparent 后,
       // 完全靠 bg-primary 填充提供视觉边界,勾选态无残留描边。
-      'peer h-4 w-4 shrink-0 rounded-md border border-line-container bg-background text-current transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-transparent data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground hover:border-line-container-strong',
+      'peer shrink-0 border-line-container bg-background text-current transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-transparent data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground hover:border-line-container-strong',
+      BOX_SIZE_CLASS[CHECKBOX_BOX_PX],
+      RADIUS_CLASS[CHECKBOX_RADIUS_TIER],
+      BORDER_CLASS[CHECKBOX_BORDER_WIDTH_PX],
       className,
     )}
     {...props}
   >
     <CheckboxPrimitive.Indicator className="flex items-center justify-center text-current">
-      <Check className="h-3 w-3" strokeWidth={3} />
+      <Check className={MARK_SIZE_CLASS[CHECKBOX_MARK_PX]} strokeWidth={3} />
     </CheckboxPrimitive.Indicator>
   </CheckboxPrimitive.Root>
 ))
