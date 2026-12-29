@@ -106,8 +106,8 @@ describe('人社会话服务端直连保活', () => {
     )
     expect(body.path).not.toBe('personalServices')
     expect(body.sign).not.toContain('personalServices')
-    expect(Buffer.from(body.ivKey, 'base64')[0]).toBe(4)
-    expect(Buffer.from(body.ivKey, 'base64').length).toBe(113)
+    expect(Buffer.from(String(body.ivKey), 'base64')[0]).toBe(4)
+    expect(Buffer.from(String(body.ivKey), 'base64').length).toBe(113)
   })
 
   it('SM2 密文使用官方要求的未压缩点前缀和固定长度', () => {

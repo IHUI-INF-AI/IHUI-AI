@@ -35,9 +35,9 @@ function makeCert(cn: string): PeerCertificate {
 
 /** 假 TLSSocket:authorized 与 peer certificate 均由用例指定(不建真实 TLS 连接)。 */
 function makeSocket(cert: PeerCertificate, authorized: boolean): TLSSocket {
-  const socket = new TLSSocket()
+  const socket = new (TLSSocket as unknown as new () => TLSSocket)()
   socket.authorized = authorized
-  socket.getPeerCertificate = () => cert
+  ;(socket as unknown as { getPeerCertificate: () => PeerCertificate }).getPeerCertificate = () => cert
   Object.defineProperty(socket, 'remoteAddress', { value: '127.0.0.1', configurable: true })
   return socket
 }

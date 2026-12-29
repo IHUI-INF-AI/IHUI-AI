@@ -22,8 +22,8 @@ const RECORD_ID = '00000000-0000-4000-8000-0000000000dd'
 const state = vi.hoisted(() => ({
   recordOwner: '00000000-0000-4000-8000-0000000000bb',
   certOwner: '00000000-0000-4000-8000-0000000000bb',
-  startAnswering: vi.fn(async () => ({ id: 'rec-1', status: 'in_progress' })),
-  submitExam: vi.fn(async () => ({ id: 'rec-1', status: 'submitted' })),
+  startAnswering: vi.fn(async (..._args: any[]) => ({ id: 'rec-1', status: 'in_progress' })),
+  submitExam: vi.fn(async (..._args: any[]) => ({ id: 'rec-1', status: 'submitted' })),
   whereArgs: [] as unknown[],
   limitArgs: [] as unknown[],
 }))

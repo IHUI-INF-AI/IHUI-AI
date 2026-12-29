@@ -443,7 +443,7 @@ async function buildChatHarness(): Promise<{
   await (wsChat as unknown as (s: unknown, o: unknown) => Promise<void>)(server, {})
   if (!broadcastRoom || !routeHandler) throw new Error('ws-chat 未装饰 broadcastRoom/未注册路由')
 
-  const chatRoute = routeHandler
+  const chatRoute = routeHandler as unknown as RouteHandler
   return {
     broadcastRoom: (roomId, payload) => broadcastRoom!(roomId, payload),
     connect: async (roomId, opts) => {
@@ -494,7 +494,7 @@ async function buildCsHarness(): Promise<{
   await (wsCustomerService as unknown as (s: unknown, o: unknown) => Promise<void>)(server, {})
   if (!routeHandler) throw new Error('ws-customer-service 未注册路由')
 
-  const csRoute = routeHandler
+  const csRoute = routeHandler as unknown as RouteHandler
   return {
     connect: async (opts) => {
       const socket = makeSocket(opts)

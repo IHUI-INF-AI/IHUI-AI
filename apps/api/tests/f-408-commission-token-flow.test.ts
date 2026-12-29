@@ -51,8 +51,6 @@ const { db, state } = vi.hoisted(() => {
     total_recharged_cents: 'totalRechargedCents',
     total_withdrawn_cents: 'totalWithdrawnCents',
     total_exchanged_cents: 'totalExchangedCents',
-    amount_cents: 'amountCents',
-    balance_after_cents: 'balanceAfterCents',
     gift_delta_cents: 'giftDeltaCents',
     profit_delta_cents: 'profitDeltaCents',
     principal_delta_cents: 'principalDeltaCents',
