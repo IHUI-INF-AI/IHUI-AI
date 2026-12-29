@@ -81,7 +81,7 @@ function inject(
   method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
   url: string,
   userId: string,
-  payload?: unknown,
+  payload?: Record<string, unknown>,
 ) {
   return app.inject({
     method,

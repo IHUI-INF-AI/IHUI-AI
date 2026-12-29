@@ -427,7 +427,7 @@ describe('永久保活腿的心跳取数(2026-11-05 扩容 trae+qoder;取数键�
           error: null | string
         }
         parseClientActive: (raw: string) => { provider: string; at: string } | null
-        heartbeatRowIdsOf: (rows: never[], provider: string) => string[]
+        heartbeatRowIdsOf: (rows: never[], provider: string, nowIso: string, foreverHours: number) => string[]
       }
     }
 
@@ -519,6 +519,7 @@ describe('按账号让位 + 让位硬上限 + 死号不恢复(2026-12-23 根治)
   const traeRow = (uid: string, extra: Record<string, unknown> = {}) => ({
     providerCode: 'trae',
     uid,
+    tokenExpiresAt: null,
     lastRefreshAt: new Date(NOW.getTime() - 10 * HOUR),
     extraMetadata: {
       [S.KEEPALIVE_FOREVER_KEY]: true,

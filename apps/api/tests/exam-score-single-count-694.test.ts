@@ -41,6 +41,18 @@ const RECORD_ID = '33333333-3333-4333-9333-333333333333'
 const USER_ID = '00000000-0000-4000-8000-000000000fee'
 const Q1_ID = '44444444-4444-4444-8444-444444444444'
 
+type MockDb = {
+  select: ReturnType<typeof vi.fn>
+  insert: ReturnType<typeof vi.fn>
+  update: ReturnType<typeof vi.fn>
+  delete: ReturnType<typeof vi.fn>
+  execute: ReturnType<typeof vi.fn>
+}
+
+async function mockDb(): Promise<MockDb> {
+  return (await import('../src/db/index.js')).db as unknown as MockDb
+}
+
 function chain(result: unknown[] = []) {
   const c: Record<string, unknown> = {
     then: (resolve: (value: unknown) => unknown) => Promise.resolve(result).then(resolve),
@@ -99,7 +111,7 @@ beforeEach(() => {
 
 describe('F-694 阅卷分数按终态只计一次', () => {
   it('gradeSubjectiveAnswers:已有 30,阅卷后 50 ⇒ 只累计 20(改前整笔累计 50)', async () => {
-    const { db } = await import('../src/db/index.js')
+    const db = await mockDb()
     db.select.mockReturnValueOnce(
       chain([
         makeRecord({
@@ -120,7 +132,7 @@ describe('F-694 阅卷分数按终态只计一次', () => {
   })
 
   it('重复阅卷:30 → 50 → 40 ⇒ 增量 20/-10,提交侧 30 + 净额 = 40 终分(改前 50+40=90)', async () => {
-    const { db } = await import('../src/db/index.js')
+    const db = await mockDb()
     // 第一次阅卷:上一终态 30,重新汇总 50
     db.select.mockReturnValueOnce(
       chain([
@@ -157,7 +169,7 @@ describe('F-694 阅卷分数按终态只计一次', () => {
   })
 
   it('gradeExam:已有 30,管理阅卷改成 50 ⇒ 只累计 20', async () => {
-    const { db } = await import('../src/db/index.js')
+    const db = await mockDb()
     const prev = makeRecord({ score: '30', status: 'submitted' })
     db.select.mockReturnValueOnce(chain([prev]))
     // checkAndUpdateStatus: submitted→graded

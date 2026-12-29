@@ -19,12 +19,12 @@ import { fileURLToPath } from 'node:url'
 import Fastify from 'fastify'
 
 const mediaMocks = vi.hoisted(() => ({
-  ensureMediaPointsBalance: vi.fn(async () => true),
-  chargeMediaPoints: vi.fn(async () => 20),
+  ensureMediaPointsBalance: vi.fn(async (..._args: any[]): Promise<boolean> => true),
+  chargeMediaPoints: vi.fn(async (..._args: any[]): Promise<number> => 20),
 }))
 
 const guardMocks = vi.hoisted(() => ({
-  ensurePointsAvailable: vi.fn(async () => true),
+  ensurePointsAvailable: vi.fn(async (..._args: any[]): Promise<boolean> => true),
 }))
 
 const vendorMocks = vi.hoisted(() => ({
@@ -126,7 +126,7 @@ beforeEach(() => {
 
 describe('F-87 平台 Key 媒体端点余额闸', () => {
   it('images 媒体闸拒绝 → 402 且不打上游、不扣费', async () => {
-    mediaMocks.ensureMediaPointsBalance.mockImplementation(async (_req: any, reply: any) => {
+    mediaMocks.ensureMediaPointsBalance.mockImplementation(async (_req?: any, reply?: any) => {
       ;(reply as ReplyMock).status(402).send({ code: 402 })
       return false
     })
@@ -143,7 +143,7 @@ describe('F-87 平台 Key 媒体端点余额闸', () => {
   })
 
   it('speech 媒体闸拒绝 → 402 且不打上游', async () => {
-    mediaMocks.ensureMediaPointsBalance.mockImplementation(async (_req: any, reply: any) => {
+    mediaMocks.ensureMediaPointsBalance.mockImplementation(async (_req?: any, reply?: any) => {
       ;(reply as ReplyMock).status(402).send({ code: 402 })
       return false
     })
@@ -160,7 +160,7 @@ describe('F-87 平台 Key 媒体端点余额闸', () => {
   })
 
   it('GET /openai/responses/:id 零余额 → 402 且不打上游', async () => {
-    guardMocks.ensurePointsAvailable.mockImplementation(async (_req: any, reply: any) => {
+    guardMocks.ensurePointsAvailable.mockImplementation(async (_req?: any, reply?: any) => {
       ;(reply as ReplyMock).status(402).send({ code: 402 })
       return false
     })
@@ -268,7 +268,7 @@ describe('F-87 transcriptions(直接 handler:multipart)', () => {
   })
 
   it('媒体闸拒绝 → 402 且不打上游', async () => {
-    mediaMocks.ensureMediaPointsBalance.mockImplementation(async (_req: any, reply: any) => {
+    mediaMocks.ensureMediaPointsBalance.mockImplementation(async (_req?: any, reply?: any) => {
       ;(reply as ReplyMock).status(402).send({ code: 402 })
       return false
     })

@@ -184,7 +184,7 @@ describe('listUserPoolModels 连通过滤', () => {
       { providerCode: 'trae', modelId: 'Doubao-A', displayName: '豆包A' },
       { providerCode: 'trae', modelId: 'GLM-Dead', displayName: '已下架' },
     ]
-    detailedResult = { ok: true, models: [{ id: 'Doubao-A' }] }
+    detailedResult = { ok: true, models: [{ id: 'Doubao-A', name: 'Doubao-A' }] }
     const items = await listUserPoolModels('u-intersect')
     expect(items.map((m) => m.id)).toEqual(['Doubao-A'])
   })
@@ -192,7 +192,7 @@ describe('listUserPoolModels 连通过滤', () => {
   it('裸名与 `<平台>/` 前缀双形态归一比对:不误杀、不重复', async () => {
     // 登记行用带前缀形态(qoder 式),上游清单报裸名:归一后同值,预置照出且不追加第二条
     presetRows = [{ providerCode: 'trae', modelId: 'trae/GLM-4', displayName: 'GLM4' }]
-    detailedResult = { ok: true, models: [{ id: 'glm-4' }] }
+    detailedResult = { ok: true, models: [{ id: 'glm-4', name: 'glm-4' }] }
     const items = await listUserPoolModels('u-dual-shape')
     expect(items.map((m) => m.id)).toEqual(['trae/GLM-4'])
     expect(items[0]!.source).toBe('preset')
@@ -200,7 +200,7 @@ describe('listUserPoolModels 连通过滤', () => {
 
   it('健康 down:预置与上游条目都隐藏', async () => {
     presetRows = [{ providerCode: 'trae', modelId: 'Doubao-A', displayName: '豆包A' }]
-    detailedResult = { ok: true, models: [{ id: 'Doubao-A' }, { id: 'NewOne' }] }
+    detailedResult = { ok: true, models: [{ id: 'Doubao-A', name: 'Doubao-A' }, { id: 'NewOne', name: 'NewOne' }] }
     recordModelNotFound('trae', 'trae/Doubao-A')
     recordModelNotFound('trae', 'doubao-a')
     const items = await listUserPoolModels('u-down')
@@ -209,7 +209,7 @@ describe('listUserPoolModels 连通过滤', () => {
   })
 
   it('上游独有模型照旧追加(source=upstream)', async () => {
-    detailedResult = { ok: true, models: [{ id: 'NewOne' }] }
+    detailedResult = { ok: true, models: [{ id: 'NewOne', name: 'NewOne' }] }
     const items = await listUserPoolModels('u-upstream-only')
     expect(items).toHaveLength(1)
     expect(items[0]!.id).toBe('trae/NewOne')
@@ -230,7 +230,7 @@ describe('listUserPoolModels 连通过滤', () => {
     ]
     detailedResult = {
       ok: true,
-      models: [{ id: 'glm-5.3' }, { id: 'ollama/llama3' }, { id: 'hunyuan-2.0-thinking' }],
+      models: [{ id: 'glm-5.3', name: 'glm-5.3' }, { id: 'ollama/llama3', name: 'ollama/llama3' }, { id: 'hunyuan-2.0-thinking', name: 'hunyuan-2.0-thinking' }],
     }
     const items = await listUserPoolModels('u-points')
     const byId = new Map(items.map((m) => [m.id, m]))
@@ -251,7 +251,7 @@ describe('listUserPoolModels 连通过滤', () => {
     ]
     detailedResult = {
       ok: true,
-      models: [{ id: 'hy4flash' }, { id: 'hy4flash-free' }],
+      models: [{ id: 'hy4flash', name: 'hy4flash' }, { id: 'hy4flash-free', name: 'hy4flash-free' }],
     }
     const items = await listUserPoolModels('u-merge-free-alias', { refresh: true })
     expect(items.map((m) => m.id)).toEqual(['hy4flash'])
@@ -263,7 +263,7 @@ describe('listUserPoolModels 连通过滤', () => {
       { providerCode: 'trae', modelId: 'Doubao-A', displayName: '豆包A' },
       { providerCode: 'trae', modelId: 'GLM-Dead', displayName: '已下架' },
     ]
-    detailedResult = { ok: true, models: [{ id: 'Doubao-A' }] }
+    detailedResult = { ok: true, models: [{ id: 'Doubao-A', name: 'Doubao-A' }] }
     const first = await listUserPoolModels('u-cache')
     expect(first.map((m) => m.id)).toEqual(['Doubao-A'])
     expect(detailedCalls).toBe(1)
@@ -294,7 +294,7 @@ describe('候选号逐个探测(2026-11-25:坏号被好号顶上)', () => {
     presetRows = [{ providerCode: 'trae', modelId: 'Good-Model', displayName: '好模型' }]
     accountRows = [accountEx('bad', { credV: 99 }), accountEx('good', { credV: 1 })]
     detailedById.set('bad', { ok: false, error: 'bad cookie' })
-    detailedById.set('good', { ok: true, models: [{ id: 'Good-Model' }] })
+    detailedById.set('good', { ok: true, models: [{ id: 'Good-Model', name: 'Good-Model' }] })
     const items = await listUserPoolModels('u-fallback', { refresh: true })
     expect(items.map((m) => m.id)).toEqual(['Good-Model'])
     // 坏号先被试(credV 高),失败后好号顶上
@@ -315,7 +315,7 @@ describe('候选号逐个探测(2026-11-25:坏号被好号顶上)', () => {
     presetRows = [{ providerCode: 'trae', modelId: 'X', displayName: 'X' }]
     accountRows = [accountEx('empty', { credV: 99 }), accountEx('other', { credV: 1 })]
     detailedById.set('empty', { ok: true, models: [] })
-    detailedById.set('other', { ok: true, models: [{ id: 'X' }] })
+    detailedById.set('other', { ok: true, models: [{ id: 'X', name: 'X' }] })
     const items = await listUserPoolModels('u-empty-stop', { refresh: true })
     expect(items).toEqual([])
     expect(probedIds).toEqual(['empty'])
@@ -326,7 +326,7 @@ describe('候选号逐个探测(2026-11-25:坏号被好号顶上)', () => {
       accountEx('down', { health: 'down', credV: 99, exp: FUTURE }),
       accountEx('healthy', { health: 'healthy', credV: 1, exp: FUTURE }),
     ]
-    detailedResult = { ok: true, models: [{ id: 'Any' }] }
+    detailedResult = { ok: true, models: [{ id: 'Any', name: 'Any' }] }
     await listUserPoolModels('u-health-sort', { refresh: true })
     expect(probedIds[0]).toBe('healthy')
   })

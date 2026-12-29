@@ -4916,7 +4916,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       url: '/mcp/magpie/sessions',
       payload: body,
       ...options,
-    })
+    } as never)
   }
 
   it('解析 Claude Code、Codex、Gemini 会话正文与工具调用', () => {
