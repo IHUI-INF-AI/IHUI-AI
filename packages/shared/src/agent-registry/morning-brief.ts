@@ -8,7 +8,14 @@
  * 只读运行账本原始条目，不做估算；昨天一件没跑或输入读不到 → 返回 null，不拿 0 冒充「很平静」。
  */
 export const MORNING_BRIEF_STORAGE_KEY = 'master:morning-brief-at'
-export const MORNING_BRIEF_TITLE = '早，昨天的账我看过了'
+export const MORNING_BRIEF_TITLE_KEY = 'master.body.morningBriefTitle'
+export const MORNING_BRIEF_FAILED_KEY = 'master.body.morningBriefFailed'
+export const MORNING_BRIEF_ALL_OK_KEY = 'master.body.morningBriefAllOk'
+
+export type MorningBriefTranslate = (
+  key: string,
+  values?: Record<string, string | number>,
+) => string
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -51,9 +58,12 @@ export function computeMorningBriefStats(
   }
 }
 
-/** 晨报正文（与 Web 原话术逐字一致）。 */
-export function morningBriefDetail(stats: MorningBriefStats): string {
+/**
+ * 晨报正文（2026-12-29 起按当前语言取词）。
+ * 话术键在共享词库 `master.body.morningBrief*`，Web/RN/小程序三端同一份。
+ */
+export function morningBriefDetail(stats: MorningBriefStats, t: MorningBriefTranslate): string {
   return stats.failed > 0
-    ? `昨儿跑了 ${stats.total} 件，${stats.failed} 件没成。要细账就说「复盘一下最近七天的运行」。`
-    : `昨儿跑了 ${stats.total} 件，全成了。想看得更远就说「复盘一下最近七天的运行」。`
+    ? t(MORNING_BRIEF_FAILED_KEY, { total: stats.total, failed: stats.failed })
+    : t(MORNING_BRIEF_ALL_OK_KEY, { total: stats.total })
 }

@@ -10,14 +10,12 @@ import { ArrowLeft, ArrowRight, LayoutGrid, Sparkles } from 'lucide-react'
 
 import { CategoryTabBar } from '@/components/layout/CategoryTabBar'
 import {
-  CHIP,
   HERO_GLOW,
   HERO_ICON_GLYPH,
   HERO_ICON_TILE,
   HERO_SURFACE,
   PAGE_DESCRIPTION,
   PAGE_TITLE,
-  SECTION_COUNT,
   SECTION_DOT,
   SECTION_TITLE,
 } from '@/components/layout/workspace-tokens'
@@ -27,6 +25,7 @@ import { companyDeptRouteCount } from '@/data/company/route-catalog'
 import { CapabilityCard } from './capability-card'
 import { CompanyAiButton } from './company-ai-button'
 import { useCompanyAccess } from './company-access'
+import { StatusPill } from '@ihui/ui-react'
 
 interface DepartmentDetailProps {
   deptId: string
@@ -80,7 +79,7 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className={PAGE_TITLE}>{dept.name}</h1>
-                <span className={CHIP}>{dept.codename}</span>
+                <StatusPill toneClassName="border border-line-container bg-background text-muted-foreground" className="px-2.5 font-normal">{dept.codename}</StatusPill>
               </div>
               <p className={`${PAGE_DESCRIPTION} max-w-2xl`}>{dept.summary}</p>
               <p className="mt-2 text-label text-muted-foreground">
@@ -131,7 +130,7 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
                 <div className="flex items-center gap-2">
                   <span className={SECTION_DOT} aria-hidden />
                   <h2 className={SECTION_TITLE}>{section.title}</h2>
-                  <span className={SECTION_COUNT}>{section.capabilities.length}</span>
+                  <StatusPill className="font-normal tabular-nums">{section.capabilities.length}</StatusPill>
                 </div>
                 <p className="mt-1 text-label text-muted-foreground">{section.summary}</p>
               </div>

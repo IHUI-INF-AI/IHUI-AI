@@ -8,12 +8,12 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import Image from 'next/image'
 import { Edit, FileStack } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Button, Checkbox } from '@ihui/ui-react'
+import { Button, Checkbox, StatusPill } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { Tooltip } from '@/components/feedback'
 import { ErrorState } from '@/components/common/ErrorState'
-import { PERM, badgeCls, LEVEL_KEY, AUDIT_KEY } from './helpers'
+import { PERM, badgeToneCls, LEVEL_KEY, AUDIT_KEY } from './helpers'
 import type { Video } from './types'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 
@@ -111,9 +111,9 @@ export function RecordedTable({
       title: t('colPay'),
       render: (r) => (
         <>
-          <span className={badgeCls(r.isPay === 1)}>
+          <StatusPill className={badgeToneCls(r.isPay === 1)}>
             {r.isPay === 1 ? t('payPaid') : t('payFree')}
-          </span>
+          </StatusPill>
         </>
       ),
     },
@@ -132,9 +132,9 @@ export function RecordedTable({
       title: t('colLevel'),
       render: (r) => (
         <>
-          <span className={badgeCls(r.status === 2)}>
+          <StatusPill className={badgeToneCls(r.status === 2)}>
             {t(LEVEL_KEY[r.status ?? 0] ?? 'level.unknown')}
-          </span>
+          </StatusPill>
         </>
       ),
     },
@@ -143,9 +143,9 @@ export function RecordedTable({
       title: t('colAudit'),
       render: (r) => (
         <>
-          <span className={badgeCls(r.auditStatus === 4)}>
+          <StatusPill className={badgeToneCls(r.auditStatus === 4)}>
             {t(AUDIT_KEY[r.auditStatus ?? 0] ?? 'audit.unknown')}
-          </span>
+          </StatusPill>
         </>
       ),
     },

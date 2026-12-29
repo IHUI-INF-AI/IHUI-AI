@@ -2,7 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { cn } from '@/lib/utils'
 import type { CForm, Video } from './types'
 
 export const PAGE_SIZE = 10
@@ -64,14 +63,10 @@ export const TEXT_FIELDS: { key: keyof CForm; label: string; maxLength?: number 
   { key: 'creator', label: 'fieldCreator', maxLength: 100 },
 ]
 
-export function badgeCls(ok: boolean) {
-  return cn(
-    'inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium',
-    ok
-      ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-      : 'bg-muted text-muted-foreground',
-  )
-}
+export const badgeToneCls = (ok: boolean) =>
+  ok
+    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+    : 'bg-muted text-muted-foreground'
 
 const formText = (v: unknown) => (v === null || v === undefined ? '' : String(v))
 
