@@ -70,6 +70,15 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
     }
     const input = pc.createDataChannel('input', { ordered: true })
     p2pRef.current = { pc, video, input, nonce, segs: new Map() }
+    // 直连通道真正打开后，再让被控端按当前档位重建高码率管线（原画 30Mbps）；
+    // 协商/连接阶段先沿用中继安全档，避免失败回退时把 30Mbps 倒灌服务器。
+    let directQualityAsked = false
+    video.onopen = () => {
+      if (p2pRef.current?.pc !== pc || directQualityAsked) return
+      directQualityAsked = true
+      setLinkState('p2p')
+      sendStartRef.current(true, true)
+    }
     let rttTimer = 0
     const stopRttProbe = () => {
       if (rttTimer) {
@@ -114,6 +123,11 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
         pc.close()
       } catch {
         // 已经关了
+      }
+      // 曾经启用过高码率直连管线：回落中继必须立刻请求按安全档重建，防止继续硬推。
+      if (directQualityAsked) {
+        directQualityAsked = false
+        sendStartRef.current(true, true)
       }
     }
     pc.onconnectionstatechange = () => {
@@ -189,6 +203,8 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
         transport: transportRef.current,
         // 触屏端自己叠大光标；让被控端别再叠系统光标，避免画面出现两个鼠标
         clientCursor: isCoarsePointerDevice(),
+        // 只有当前确实处于 P2P 直连时，被控端才放开高码率档；中继端/回退态始终按安全档。
+        direct: linkRef.current === 'p2p',
         ...(rebuild ? { rebuild: true } : {}),
       }),
     )

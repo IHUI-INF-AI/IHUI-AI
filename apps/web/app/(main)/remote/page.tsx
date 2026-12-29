@@ -383,6 +383,9 @@ export default function RemotePage() {
       const p2p = p2pRef.current
       p2pRef.current = null
       setLinkState('relay')
+      // 直连假死回落中继后，立即请求按中继安全档重建；否则被控端高码率管线不敢往
+      // WS 回灌（防 30Mbps 打满服务器上行），页面会一帧也收不到。
+      sendStartRef.current(true, true)
       try {
         p2p?.video.close()
         p2p?.input.close()
