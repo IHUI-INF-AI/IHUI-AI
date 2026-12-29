@@ -21,31 +21,15 @@
  *   outline   透明底 + 中性描边
  *   danger    危险操作(填充红)
  *
- * 四档尺寸 = 控件高度唯一真相源 rnControlHeight 的 compact/regular/medium/touch,
- * 圆角 = rnRadiusFor.control(控件档),禁止端内再写 px 数。
+ * 四档尺寸 = 按钮高度唯一真相源 BUTTON_HEIGHT 的 xs/sm/default/lg(28/32/36/40),
+ * 圆角 = rnRadiusFor.control(控件档),禁止端内再写 px 数;旧尺寸名 mini/compact/regular/medium/touch/md 已删除。
  */
 import type { ViewStyle } from 'react-native'
-import { STROKE_WIDTH, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import { STROKE_WIDTH, BUTTON_HEIGHT, rnRadiusFor, type ButtonHeightStep } from '@ihui/design-tokens'
 
 export type ButtonVariant = 'primary' | 'secondary' | 'tertiary' | 'ghost' | 'outline' | 'danger'
-export type ButtonSize = 'mini' | 'compact' | 'regular' | 'medium' | 'touch' | 'md'
-
-/**
- * `md` 是 `regular` 的兼容别名（2026-12-14）。
- *
- * 立因：共享屏按 web 习惯写 `size="md"`（实测 11 个文件），而 RN 基座档位是
- * mini/compact/regular/medium/touch —— 直接报「Type '"md"' is not assignable to
- * type 'ButtonSize'」。折叠成 regular 而不是新增第六档：高度真相源仍是
- * rnControlHeight 的五个值，别名只为让两套命名说同一件事。新代码一律写 regular。
- */
-const SIZE_KEY: Record<ButtonSize, 'mini' | 'compact' | 'regular' | 'medium' | 'touch'> = {
-  mini: 'mini',
-  compact: 'compact',
-  regular: 'regular',
-  medium: 'medium',
-  touch: 'touch',
-  md: 'regular',
-}
+/** 按钮四档规范名,与 Button/ButtonHeightStep 完全同源。 */
+export type ButtonSize = ButtonHeightStep
 
 /** 只取本档真正用到的色槽:结构性最小集,避免把整个 AppThemeTokens 形状复制一遍 */
 export interface ButtonAppearanceTokens {
@@ -58,16 +42,16 @@ export interface ButtonAppearanceTokens {
 
 /**
  * 按钮容器外观。返回值直接展开进 StyleSheet:
- *   submitBtn: { ...buttonAppearance(tk, 'primary', 'touch'), marginTop: rnSpacing.md },
+ *   submitBtn: { ...buttonAppearance(tk, 'primary', 'lg'), marginTop: rnSpacing.md },
  * 调用方只许再补布局(间距/宽高约束/定位),不得覆盖底色/描边/圆角/高度。
  */
 export function buttonAppearance(
   tk: ButtonAppearanceTokens,
   variant: ButtonVariant,
-  size: ButtonSize = 'touch',
+  size: ButtonSize = 'default',
 ): ViewStyle {
   const base: ViewStyle = {
-    minHeight: rnControlHeight[SIZE_KEY[size]],
+    minHeight: BUTTON_HEIGHT[size],
     borderRadius: rnRadiusFor.control,
     flexDirection: 'row',
     alignItems: 'center',
