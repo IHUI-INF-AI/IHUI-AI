@@ -47,9 +47,11 @@ import {
   queryBitableRecords,
   removeBitableField,
   removeBitableRecord,
+  removeBitableView,
   serializeBitable,
   updateBitableCell,
   updateBitableField,
+  updateBitableView,
   type BitableDoc,
 } from '@ihui/shared/utils/bitable-model'
 
@@ -744,6 +746,43 @@ export function OfficeFilePreviewScreen() {
               >
                 ＋ 新建视图
               </Text>
+            </View>
+          ) : null}
+          {activeTable && activeView ? (
+            <View className="mb-2 flex-row items-center gap-2">
+              <TextInput
+                className="flex-1 rounded border border-border px-1 py-0.5 text-xs text-foreground"
+                value={activeView.name}
+                placeholder="视图名称"
+                onChangeText={(text) => {
+                  setDirty(true)
+                  setSaveHint('')
+                  setSaveError('')
+                  setBitable((current) =>
+                    current
+                      ? updateBitableView(current, activeTable.id, activeView.id, { name: text })
+                      : current,
+                  )
+                }}
+              />
+              {activeTable.views.length > 1 ? (
+                <Text
+                  className="text-xs text-red-500"
+                  onPress={() => {
+                    setDirty(true)
+                    setSaveHint('')
+                    setSaveError('')
+                    setBitable((current) =>
+                      current
+                        ? removeBitableView(current, activeTable.id, activeView.id)
+                        : current,
+                    )
+                    setViewIndex(0)
+                  }}
+                >
+                  删除视图
+                </Text>
+              ) : null}
             </View>
           ) : null}
           <ScrollView horizontal>
