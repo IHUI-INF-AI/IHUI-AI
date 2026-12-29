@@ -118,8 +118,8 @@ function makeTx(ledger: Ledger) {
             returning: async () => {
               const threshold = numParams(cond)[0] ?? 0
               if (ledger.tokenQuantity < threshold) return []
-              ledger.tokenQuantity -= numParams(ledger.lastSet.tokenQuantity)[0] ?? 0
-              ledger.frozenQuantity += numParams(ledger.lastSet.frozenQuantity)[0] ?? 0
+              ledger.tokenQuantity -= numParams(ledger.lastSet.balanceCents)[0] ?? 0
+              ledger.frozenQuantity += numParams(ledger.lastSet.frozenCents)[0] ?? 0
               return [{ userId: USER_ID, tokenQuantity: ledger.tokenQuantity }]
             },
           }
@@ -187,8 +187,8 @@ describe('F-406 提现手续费必须从余额扣减', () => {
     expect(ledger.tokenQuantity).toBe(900)
     expect(ledger.frozenQuantity).toBe(98)
     // 判据落在 update 表达式参数上:扣减 100(毛额),而不是 98(净额)
-    expect(numParams(ledger.lastSet.tokenQuantity)).toEqual([100])
-    expect(numParams(ledger.lastSet.frozenQuantity)).toEqual([98])
+    expect(numParams(ledger.lastSet.balanceCents)).toEqual([100])
+    expect(numParams(ledger.lastSet.frozenCents)).toEqual([98])
     expect(numParams(ledger.lastWhere)).toEqual([100])
     expect(ledger.executeCount).toBe(1) // 先锁 margin 行
   })
@@ -247,6 +247,7 @@ describe('F-406 提现手续费必须从余额扣减', () => {
     const sets: Array<Record<string, unknown>> = []
     let updateCalls = 0
     const tx = {
+      insert: vi.fn(() => ({ values: vi.fn(async () => []) })),
       update: vi.fn(() => {
         const chain = {
           set: (values: Record<string, unknown>) => {
@@ -270,7 +271,7 @@ describe('F-406 提现手续费必须从余额扣减', () => {
     expect(flow?.status).toBe(3)
     // 第二次 update 是退余额:token += 100(毛额),frozen -= 98(净额)
     expect(sets).toHaveLength(2)
-    expect(numParams(sets[1]!.tokenQuantity)).toEqual([100])
-    expect(numParams(sets[1]!.frozenQuantity)).toEqual([98])
+    expect(numParams(sets[1]!.balanceCents)).toEqual([100])
+    expect(numParams(sets[1]!.frozenCents)).toEqual([98])
   })
 })
