@@ -9,7 +9,7 @@ import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { KeyRound, Plus, Router, Trash2 } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
-import { Loading, Button, Input, Label, Switch } from '@ihui/ui-react'
+import { Loading, Button, Input, Label, NativeSelect, Switch } from '@ihui/ui-react'
 import {
   LIBRARY_QUERY_KEY,
   libraryRequest,
@@ -166,15 +166,15 @@ export function AgentLibraryKeys({ status }: { status: LibraryStatus }) {
           </div>
           <div className="space-y-1">
             <Label htmlFor="lib-key-scope">{t('scope')}</Label>
-            <select
+            <NativeSelect
               id="lib-key-scope"
               value={scope}
               onChange={(e) => setScope(e.target.value === 'any' ? 'any' : 'local')}
-              className="h-9 rounded-lg border border-line-container bg-background px-2 text-label"
+              className="w-auto"
             >
               <option value="local">{t('scopeLocal')}</option>
               <option value="any">{t('scopeAny')}</option>
-            </select>
+            </NativeSelect>
           </div>
           <Button size="sm" onClick={() => createMut.mutate()} disabled={createMut.isPending}>
             {createMut.isPending ? (
