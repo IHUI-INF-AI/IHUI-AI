@@ -340,6 +340,7 @@ namespace IHUIWallpaper
         [DllImport("user32.dll")] internal static extern bool SetForegroundWindow(IntPtr hWnd);
         [DllImport("user32.dll")] internal static extern bool GetWindowRect(IntPtr hWnd, out Program.RECT lpRect);
         [DllImport("user32.dll")] internal static extern bool RegisterHotKey(IntPtr hWnd, int id, int fsModifiers, int vk);
+        [DllImport("user32.dll")] internal static extern uint GetDpiForWindow(IntPtr hwnd);
         [DllImport("user32.dll")] internal static extern sbyte GetMessage(out MSG lpMsg, IntPtr hWnd, uint wMsgFilterMin, uint wMsgFilterMax);
 
         [StructLayout(LayoutKind.Sequential)]
@@ -765,9 +766,23 @@ namespace IHUIWallpaper
                 if (Native.IsWindow(lv)) Native.ShowWindow(lv, Native.SW_SHOW);
             }
             Program.RECT wa = Program.WorkArea();
-            int w = Math.Min(1200, wa.Right - wa.Left - 80);
-            int h = Math.Min(760, wa.Bottom - wa.Top - 80);
-            Native.MoveWindow(Handle, 60, 50, w, h, true);
+            int waW = wa.Right - wa.Left;
+            int waH = wa.Bottom - wa.Top;
+            // 交互窗口按系统 DPI 缩放取逻辑尺寸 1100x720（150% 缩放下物理约 1650x1080），并居中到工作区、避让任务栏
+            double scale = 1.0;
+            try
+            {
+                uint dpi = Native.GetDpiForWindow(Handle);
+                if (dpi > 0) scale = dpi / 96.0;
+            }
+            catch (Exception) { }
+            int w = (int)Math.Round(1100 * scale);
+            int h = (int)Math.Round(720 * scale);
+            if (w > waW - 80) w = waW - 80;
+            if (h > waH - 80) h = waH - 80;
+            int x = wa.Left + Math.Max(0, (waW - w) / 2);
+            int y = wa.Top + Math.Max(0, (waH - h) / 2);
+            Native.MoveWindow(Handle, x, y, w, h, true);
             Native.ShowWindow(Handle, Native.SW_SHOWNORMAL);
             Native.SetForegroundWindow(Handle);
             _mounted = false;
