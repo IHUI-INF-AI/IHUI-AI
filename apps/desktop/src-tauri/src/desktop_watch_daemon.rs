@@ -1,3 +1,7 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 //! 原生常驻看屏守护(第105批 2026-12-29;第106批补独立侧车进程)。
 //!
 //! 立因:此前显式后台看屏(30fps 视频流)完全由 Web 页面的 `use-realtime-voice` 轮询驱动 ——
@@ -9,8 +13,9 @@
 //! - **独立侧车进程**(第106批):主程序以本可执行文件加 `--watch-daemon-sidecar` 参数
 //!   脱离拉起一只无窗口子进程(早于 Tauri 单实例/窗口构建直接进入本模块),主程序彻底退出后
 //!   它仍留在用户会话里继续看屏;主程序存活期间每隔 10 秒把最新访问令牌写入应用配置目录的
-//!   令牌文件供侧车重连时取用(不写日志/不入库)。访问令牌只有 15 分钟有效期,主程序退出后
-//!   侧车不抢用刷新令牌(刷新令牌一轮换旧的重放会撤销整个登录族),令牌失效后按退避等待,
+//!   令牌文件供侧车重连时取用(不写日志/不入库)。当前默认访问令牌有效期 30 天(2026-12-08
+//!   李总定案;旧版签发的令牌仍按当时 15 分钟过期),主程序退出后侧车凭最近一次令牌续看,
+//!   不抢用刷新令牌(刷新令牌一轮换旧的重放会撤销整个登录族),令牌失效后按退避等待,
 //!   主程序下次启动写入新令牌即恢复。
 //!
 //! 入口全部挂在既有 `desktop_hud_action` 窄桥(不新增 Tauri 命令/IPC 白名单):
@@ -597,6 +602,15 @@ pub(crate) fn parse_watch_token_text(text: &str) -> Option<String> {
     }
 }
 
+/// 令牌文件是否已经保存了给定令牌:文件被清理/写坏时主程序桥会立即补写自愈。
+fn token_file_matches(path: &Path, token: &str) -> bool {
+    std::fs::read_to_string(path)
+        .ok()
+        .and_then(|text| parse_watch_token_text(&text))
+        .map(|saved| saved == token.trim())
+        .unwrap_or(false)
+}
+
 /// 由主程序以脱离方式拉起独立侧车(同可执行文件 + 隐藏子模式参数,无控制台窗口)。
 fn spawn_sidecar(app: &AppHandle, session: &str, continuity: &str) -> Result<(), String> {
     let paths = sidecar_paths(app).ok_or_else(|| "取应用配置目录失败".to_string())?;
@@ -698,7 +712,9 @@ fn spawn_token_bridge(app: AppHandle, generation: u64, stop: Arc<AtomicBool>) {
             }
             if let Some(token) = crate::desktop_agent_bridge::agent_token(&app) {
                 let token = token.trim().to_string();
-                if !token.is_empty() && token != last_token {
+                if !token.is_empty()
+                    && (token != last_token || !token_file_matches(&paths.token_file, &token))
+                {
                     if write_watch_token_file(&paths.token_file, &token).is_ok() {
                         last_token = token;
                     }
@@ -1160,21 +1176,28 @@ extern "system" {
 
 /// 同步逐屏取走当前已产出的最新帧并序列化成 `screen_frame` 文本;不触碰 WebSocket。
 fn collect_changed_frame_texts(session: &str) -> Vec<String> {
+    collect_changed_frame_texts_with(session, |action| {
+        crate::desktop_background_watch::handle_action(action)
+    })
+}
+
+fn collect_changed_frame_texts_with<F>(session: &str, mut handle: F) -> Vec<String>
+where
+    F: FnMut(&str) -> Option<Result<Value, String>>,
+{
     let mut texts = Vec::new();
     for index in 0..MAX_DAEMON_DISPLAYS {
         // 多屏时必须逐屏显式取帧:无编号的 `watch-engine:next` 只挑"最新入队的那一帧",
         // 两屏 30fps 交替入队会让另一屏长期抢不到出队机会、队列被新帧覆盖,总帧率卡在
         // 40–50fps。这里 0 号屏也走 `next:0`,保证每拍按屏各自取走最新帧。
         let action = format!("watch-engine:next:{index}");
-        let value = match crate::desktop_background_watch::handle_action(&action) {
+        let value = match handle(&action) {
             Some(Ok(value)) => value,
             _ => break,
         };
         if value.get("engineActive").and_then(Value::as_bool) == Some(false) {
             // 引擎可能已因租约超时休眠:按同一会话重新开启视频模式,下一拍再取。
-            let _ = crate::desktop_background_watch::handle_action(&format!(
-                "watch-engine:video-start:{session}"
-            ));
+            let _ = handle(&format!("watch-engine:video-start:{session}"));
             break;
         }
         let count = value
@@ -1377,6 +1400,94 @@ mod tests {
     }
 
     #[test]
+    fn 四块屏逐屏取帧并按序号与显示块数上送() {
+        use std::cell::RefCell;
+
+        let calls = RefCell::new(Vec::new());
+        let texts = collect_changed_frame_texts_with("four-screen-session", |action| {
+            calls.borrow_mut().push(action.to_string());
+            let index = action
+                .strip_prefix("watch-engine:next:")
+                .and_then(|value| value.parse::<usize>().ok())?;
+            if index >= 4 {
+                return None;
+            }
+            Some(Ok(json!({
+                "changed": true,
+                "screenshot": format!("QUJD{index}"),
+                "mime": "image/jpeg",
+                "displayIndex": index,
+                "displayCount": 4,
+            })))
+        });
+
+        assert_eq!(
+            calls.into_inner(),
+            vec![
+                "watch-engine:next:0",
+                "watch-engine:next:1",
+                "watch-engine:next:2",
+                "watch-engine:next:3",
+            ]
+        );
+        let images: Vec<String> = texts
+            .iter()
+            .map(|text| {
+                serde_json::from_str::<Value>(text).expect("frame json")["image"]
+                    .as_str()
+                    .expect("image data url")
+                    .to_string()
+            })
+            .collect();
+        assert_eq!(
+            images,
+            vec![
+                "data:image/jpeg;base64,QUJD0",
+                "data:image/jpeg;base64,QUJD1",
+                "data:image/jpeg;base64,QUJD2",
+                "data:image/jpeg;base64,QUJD3",
+            ]
+        );
+
+        // displayCount=2 时只取前两块屏,不再请求后续屏。
+        let two_calls = RefCell::new(Vec::new());
+        let two_texts = collect_changed_frame_texts_with("two-screen-session", |action| {
+            two_calls.borrow_mut().push(action.to_string());
+            let index = action
+                .strip_prefix("watch-engine:next:")
+                .and_then(|value| value.parse::<usize>().ok())?;
+            Some(Ok(json!({
+                "changed": true,
+                "screenshot": "QUJD",
+                "displayIndex": index,
+                "displayCount": 2,
+            })))
+        });
+        assert_eq!(two_texts.len(), 2);
+        assert_eq!(
+            two_calls.into_inner(),
+            vec!["watch-engine:next:0", "watch-engine:next:1"]
+        );
+    }
+
+    #[test]
+    fn 令牌文件缺失或损坏时主程序桥可检测并补写() {
+        let path = std::env::temp_dir().join(format!(
+            "ihui-watch-token-test-{}-{}.json",
+            std::process::id(),
+            now_ms()
+        ));
+        let _ = std::fs::remove_file(&path);
+        assert!(!token_file_matches(&path, "eyJ.a.b"));
+        write_watch_token_file(&path, "eyJ.a.b").expect("write token file");
+        assert!(token_file_matches(&path, "eyJ.a.b"));
+        assert!(!token_file_matches(&path, "eyJ.other"));
+        std::fs::write(&path, "not-json").expect("corrupt token file");
+        assert!(!token_file_matches(&path, "eyJ.a.b"));
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
     fn 解析服务端看屏状态消息() {
         let enabled = parse_screen_watch(
             r#"{"type":"screen_watch","enabled":true,"focusWindow":"记事本 - 未命名"}"#,
@@ -1430,3 +1541,4 @@ mod tests {
         assert_eq!(next_backoff_ms(30_000), 30_000);
     }
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

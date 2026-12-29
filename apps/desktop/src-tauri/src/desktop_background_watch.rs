@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 //! 官方 Skydive 对齐第七十七批:原生持续帧流引擎(平台独占:Windows 桌面端)。
 //!
@@ -1317,6 +1318,46 @@ mod tests {
     }
 
     #[test]
+    fn layout_and_queue_cover_four_displays_and_cap_at_four() {
+        let monitors: Vec<crate::remote::capture::MonitorDescriptor> = (0..5)
+            .map(|index| crate::remote::capture::MonitorDescriptor {
+                index,
+                name: format!("DISPLAY{index}"),
+                x: index as i32 * 1920,
+                y: 0,
+                width: 1920,
+                height: 1080,
+                work_x: 0,
+                work_y: 0,
+                work_width: 1920,
+                work_height: 1040,
+                dpi_x: 96,
+                dpi_y: 96,
+                scale_percent: 100,
+                primary: index == 0,
+            })
+            .collect();
+        let signature = layout_signature(&monitors);
+        assert_eq!(signature.len(), MAX_ENGINE_DISPLAYS);
+        assert_eq!(signature[3].0, 3);
+
+        let mut state = EngineState::default();
+        state.start("wc_four");
+        for index in 0..MAX_ENGINE_DISPLAYS {
+            state.enqueue(index, changed_frame(&format!("display-{index}"), index));
+        }
+        assert_eq!(state.queued.len(), MAX_ENGINE_DISPLAYS);
+        state.set_display_count(MAX_ENGINE_DISPLAYS);
+        for index in 0..MAX_ENGINE_DISPLAYS {
+            let frame = state.take(Some(index), MAX_ENGINE_DISPLAYS);
+            assert_eq!(frame["screenshot"], json!(format!("display-{index}")));
+            assert_eq!(frame["displayIndex"], json!(index));
+            assert_eq!(frame["displayCount"], json!(MAX_ENGINE_DISPLAYS));
+        }
+        assert!(state.queued.is_empty());
+    }
+
+    #[test]
     fn consumer_lease_renews_on_take_and_expires_when_consumer_disappears() {
         let mut state = EngineState::default();
         state.start("wc_lease");
@@ -1520,3 +1561,4 @@ mod tests {
         assert_eq!(after["changed"], Value::Bool(false));
     }
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
