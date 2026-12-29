@@ -137,7 +137,7 @@ if ($needCreate) {
 # 2) 壁纸没在用户会话运行 → 触发计划任务（节流 60 秒）
 $inSession = $false
 try {
-    $inSession = [bool](Get-Process WallWebViewer -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -ne 0 } | Select-Object -First 1)
+    $inSession = [bool](Get-Process WallWebViewer -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -ne 0 -and $_.Responding } | Select-Object -First 1)
 } catch { }
 $lastRunStr = ''
 if (Test-Path -LiteralPath $StateFile) {
