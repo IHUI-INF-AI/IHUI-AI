@@ -4,6 +4,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
+import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
+import { formatFileSize } from '@ihui/shared/utils/format'
+import { Button } from '@ihui/ui-native'
 
 type VersionRow = {
   id: string
@@ -11,24 +14,6 @@ type VersionRow = {
   size?: number | null
   changeLog?: string | null
   createdAt?: string | null
-}
-
-function formatVersionSize(size: number | null | undefined): string {
-  if (typeof size !== 'number' || !Number.isFinite(size)) return ''
-  if (size < 1024) return `${size} B`
-  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`
-  return `${(size / 1024 / 1024).toFixed(1)} MB`
-}
-
-function formatVersionTime(value: string | null | undefined): string {
-  if (!value) return ''
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
-    date.getDate(),
-  ).padStart(2, '0')} ${String(date.getHours()).padStart(2, '0')}:${String(
-    date.getMinutes(),
-  ).padStart(2, '0')}`
 }
 
 /**
@@ -102,18 +87,26 @@ export function OfficeFileVersionsPanel({
           <View key={version.id} className="flex-row items-center gap-2">
             <Text className="text-xs font-medium text-foreground">v{version.version ?? '?'}</Text>
             <Text className="flex-1 text-xs text-muted-foreground" numberOfLines={1}>
-              {[formatVersionTime(version.createdAt), formatVersionSize(version.size), version.changeLog]
+              {[
+                formatDateByTemplate(version.createdAt, 'YYYY-MM-DD HH:mm'),
+                typeof version.size === 'number' && Number.isFinite(version.size)
+                  ? formatFileSize(version.size)
+                  : '',
+                version.changeLog,
+              ]
                 .filter(Boolean)
                 .join(' · ') || '无说明'}
             </Text>
-            <Text
-              className={busy ? 'text-xs text-muted-foreground' : 'text-xs text-primary'}
-              onPress={() => {
-                if (!busy) void rollback(version.id)
-              }}
+            <Button
+              variant="bare"
+              size="auto"
+              disabled={busy}
+              onPress={() => void rollback(version.id)}
             >
-              回滚
-            </Text>
+              <Text className={busy ? 'text-xs text-muted-foreground' : 'text-xs text-primary'}>
+                回滚
+              </Text>
+            </Button>
           </View>
         ))
       )}
