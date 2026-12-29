@@ -14,9 +14,10 @@
  *   placeholder 灰度各写各的。这跟 RN 端「33 处手搓搜索框」是同一型病,只是规模大 7 倍。
  *   出口族补全之后设闸,迁一批不会同时长出两批。
  *
- * 判据(两条,都是「同一件事应当只有一个出口」):
+ * 判据(三条,都是「同一件事应当只有一个出口」):
  *   F1 裸 <textarea>  → 走 apps/web/src/components/form/Textarea.tsx
  *   F2 裸 <select>    → 走 apps/web/src/components/form/Select.tsx
+ *   F3 裸 <input>     → 走 @ihui/ui-react 的 Input(与 RN 同源 input-spec)
  *
  * 棘轮口径(§12e):
  *   - 基线 = HEAD 面逐文件计数,落 scripts/data/web-form-controls-baseline.json
@@ -59,6 +60,11 @@ const RULES = [
     label: 'Web 端裸 <select>(应走 Select 家族)',
     fix: '原生 option/onChange 字段零改写迁移用 @ihui/ui-react 的 NativeSelect(与 Input/Textarea 同源);需要 label/error/搜索/多选/options 数据驱动用 @/components/form 的 Select;要自定义弹层且与同页 Radix 表单一致时用 @ihui/ui-react 的 Select/SelectTrigger/SelectContent 家族(onValueChange 协议不同,勿机械替换)',
   },
+  {
+    id: 'F3',
+    label: 'Web 端裸 <input>(应走共享 Input 出口)',
+    fix: '输入基座统一用 @ihui/ui-react 的 Input(与 RN 同源 input-spec),保留 type/value/onChange 等原生属性;需要 label/error 复合时用 @/components/form 的 Input',
+  },
 ]
 
 /** 出口定义文件不算手搓(它们内部当然有原生标签)。 */
@@ -83,13 +89,14 @@ const EXEMPT_RE = /form-exempt:\s*\S+/
  * (基线读的是「几个文件在犯」,清存量时按文件推进,不看单文件犯了几次)。
  */
 function countWebForm(text, file = '') {
-  const out = { F1: 0, F2: 0 }
+  const out = { F1: 0, F2: 0, F3: 0 }
   if (SELF_FILES.has(file)) return out
   /* 豁免判原文:form-exempt 本身就写在注释里,hideComments 之后会被一并抹掉。 */
   if (EXEMPT_RE.test(text)) return out
   const body = hideComments(text)
   if (/<textarea\b/.test(body)) out.F1 = 1
   if (/<select\b/.test(body)) out.F2 = 1
+  if (/<input\b/.test(body)) out.F3 = 1
   return out
 }
 
@@ -142,6 +149,10 @@ function selfTest() {
     { text: '<select />', id: 'F2', want: 0, file: 'apps/web/src/components/form/Select.tsx' },
     // F2 反例:注释里的 select 不算(hideComments 抹掉)
     { text: '{/* 旧实现 <select> 已删 */}', id: 'F2', want: 0 },
+    // F3 正例:裸 input
+    { text: '<input type="text" onChange={() => {}} />', id: 'F3', want: 1 },
+    // F3 反例:共享 Input 不算
+    { text: '<Input type="text" />', id: 'F3', want: 0 },
     // 多规则同文件各记 1
     { text: '<textarea /><select />', id: 'F1', want: 1 },
   ]
