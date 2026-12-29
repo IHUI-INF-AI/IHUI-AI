@@ -18,7 +18,6 @@ import {
   Minus,
   Pencil,
   Plus,
-  ChevronDown,
   Table2,
   Trash2,
   Upload,
@@ -27,7 +26,7 @@ import {
 } from 'lucide-react'
 import { Button, Input, NativeSelect, SearchInput, ShareGlyph, Textarea } from '@ihui/ui-react'
 import { CHART_PALETTE } from '@ihui/design-tokens'
-import { Eye } from '@/components/icons/lucide-safe'
+import { ChevronDown, Eye } from '@/components/icons/lucide-safe'
 import { Tooltip } from '@/components/feedback'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
