@@ -65,7 +65,7 @@ describe('F-183:熔断计数器读改写必须原子化', () => {
 vi.mock('ioredis', () => {
   const store: Record<string, Record<string, string>> = {}
   const mk = () => {
-    let handler: ((...a: unknown[]) => Promise<unknown>) | null = null
+    let handler: ((...a: any[]) => Promise<unknown>) | null = null
     const r: Record<string, unknown> = {
       defineCommand: vi.fn((name: string, opts: { lua: string }) => {
         // 极简 Lua 解释:仅覆盖本脚本的 HGET/HSET/EXPIRE/HGETALL + fc 累加,足够验证阈值转 open

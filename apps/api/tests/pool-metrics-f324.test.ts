@@ -43,7 +43,7 @@ function saturatedPoolLike() {
   }
 }
 
-async function scrapeMetrics(setup: (server: Fastify) => void): Promise<string> {
+async function scrapeMetrics(setup: (server: any) => void): Promise<string> {
   const server = Fastify({ logger: false })
   await server.register(metricsPlugin)
   setup(server)

@@ -245,7 +245,7 @@ describe('F-643 registry 同步判定必须读主库', () => {
         newVersion: 'v1',
       },
     ])
-    const written = insertChain.values.mock.calls[0]![0] as Array<{ sourceId: string }>
+    const written = insertChain.values!.mock.calls[0]![0] as Array<{ sourceId: string }>
     expect(written.map((v) => v.sourceId)).toEqual(['b'])
   })
 

@@ -149,7 +149,7 @@ describe('key 池失败后的账号池回落', () => {
       reason: 'upstream 400 (client error)',
       lastHttpStatus: 400,
     })
-    expect(res?.lastHttpStatus).toBe(400)
+    expect((res as { lastHttpStatus?: number } | undefined)?.lastHttpStatus).toBe(400)
     expect(mockForwardToAccountPool).not.toHaveBeenCalled()
   })
 

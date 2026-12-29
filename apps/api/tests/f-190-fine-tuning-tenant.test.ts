@@ -104,7 +104,7 @@ describe('F-190 fine_tuning 任务按调用者隔离', () => {
   const server = Fastify({ logger: false })
 
   beforeAll(async () => {
-    server.decorate('redis', redis)
+    server.decorate('redis', redis as never)
     await server.register(v1Routes, { prefix: '/v1' })
     await server.ready()
   })

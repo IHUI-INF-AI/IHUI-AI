@@ -192,7 +192,7 @@ beforeAll(async () => {
   app = Fastify({ logger: false })
   app.decorate('riskEngine', {
     evaluateRisk: () => ({ action: 'ALLOW', hits: [], totalScore: 0, undetermined: [], undeterminedCount: 0 }),
-  })
+  } as never)
   app.setErrorHandler((err, _req, reply) => {
     const e = err as { statusCode?: number }
     reply.status(e.statusCode ?? 500).send({ code: 500, message: '服务器错误' })
