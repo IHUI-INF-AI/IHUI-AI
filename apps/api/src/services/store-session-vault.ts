@@ -21,6 +21,7 @@
 import { and, asc, eq, inArray, isNotNull, isNull, lt, or } from 'drizzle-orm'
 
 import { aiRelayAccountPool } from '@ihui/database'
+import { pushAlert } from './alert-notification-service.js'
 import {
   STORE_PLATFORMS,
   storePlatformOf,
@@ -955,6 +956,16 @@ export async function runStoreSessionKeepaliveOnce(
       timeoutMs: opts.timeoutMs,
       nowSec: Math.floor(now.getTime() / 1000),
     })
+    // 会话刚掉的那一刻就告警，别等下次要用时才发现。只在 healthy/unknown → expired 的跳变发一次。
+    if (result.state === 'expired' && row.healthStatus !== 'down') {
+      await pushAlert({
+        title: `商店会话掉线：${platform.label}`,
+        message: `${platform.label} 登录态已失效（${result.message}），需要重新登录后由云端接管续期。`,
+        severity: 'critical',
+        source: 'store-session',
+        metadata: { providerCode: platform.providerCode, checkedAt: now.toISOString() },
+      }).catch(() => undefined)
+    }
     // 刷新来的新 Cookie 也要落库，否则下一轮又拿旧令牌去换。
     const persistResult = renewed.changed ? { ...result, cookiesChanged: true } : result
     checked += 1
@@ -1011,4 +1022,5 @@ export async function probeStoreSessionNow(
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 
