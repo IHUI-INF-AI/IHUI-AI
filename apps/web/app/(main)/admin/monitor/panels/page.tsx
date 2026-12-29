@@ -154,6 +154,8 @@ function WallpaperModeBridge({ active }: { active: boolean }) {
     return () => {
       cancelled = true
       window.clearTimeout(fallback)
+      // 加载中途切走/卸载也要摘掉首屏防闪 class，否则 html.ihui-wallpaper-boot 残留会继续隐藏顶栏
+      clearWallpaperBoot()
     }
   }, [active])
   return null
