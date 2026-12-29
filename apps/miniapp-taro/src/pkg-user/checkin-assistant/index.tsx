@@ -16,7 +16,7 @@ import { CHECKIN_PLATFORMS } from '@ihui/types'
 // 组件自身只在存在 platform==='workbuddy' 账号时渲染,页面只负责挂载。
 import WorkbuddyTaskSection from './WorkbuddyTaskSection'
 import { onToast } from '@/host/on-toast'
-import { Button } from '@ihui/ui-native'
+import { Button, StatusPill } from '@ihui/ui-native'
 import { rpx } from '@/utils/rpx'
 
 const PLATFORMS = CHECKIN_PLATFORMS
@@ -182,16 +182,12 @@ export default function CheckinAssistant() {
                 <View className="flex flex-wrap items-center justify-between gap-[12rpx]">
                   <Text className="text-strong font-semibold text-foreground">{acc.name}</Text>
                   <View className="flex flex-wrap items-center gap-[8rpx]">
-                    <Text className="rounded-md bg-muted px-[10rpx] py-[4rpx] text-caption text-muted-foreground">
-                      {acc.platform}
-                    </Text>
-                    <Text className="rounded-md bg-muted px-[10rpx] py-[4rpx] text-caption text-muted-foreground">
+                    <StatusPill>{acc.platform}</StatusPill>
+                    <StatusPill>
                       {acc.enabled ? t('checkinAssistant.enabled') : t('checkinAssistant.disabled')}
-                    </Text>
+                    </StatusPill>
                     {acc.device_map?.pool_account_id ? (
-                      <Text className="rounded-md bg-[var(--color-muted)] px-[10rpx] py-[4rpx] text-caption text-foreground">
-                        {t('checkinAssistant.poolSynced')}
-                      </Text>
+                      <StatusPill>{t('checkinAssistant.poolSynced')}</StatusPill>
                     ) : null}
                   </View>
                 </View>

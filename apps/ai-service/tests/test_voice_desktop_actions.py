@@ -2751,6 +2751,80 @@ def test_live_screen_frame_context_decodes_h264_packets_and_resets_on_keyframe(
     assert stats[0] == 3
 
 
+def test_live_screen_frame_context_decodes_four_independent_h264_screens(
+    monkeypatch,
+) -> None:
+    av = pytest.importorskip("av")
+    from PIL import Image
+    from app.services import mcp_server
+
+    def keyframe(color: tuple[int, int, int]) -> bytes:
+        ctx = av.CodecContext.create("libx264", "w")
+        ctx.width = 32
+        ctx.height = 24
+        ctx.pix_fmt = "yuv420p"
+        ctx.time_base = Fraction(1, 30)
+        ctx.framerate = Fraction(30, 1)
+        ctx.options = {"preset": "ultrafast", "tune": "zerolatency", "g": "30", "bf": "0"}
+        ctx.open()
+        frame = av.VideoFrame.from_image(Image.new("RGB", (32, 24), color))
+        frame = frame.reformat(format="yuv420p")
+        frame.pts = 0
+        packets = [bytes(packet) for packet in ctx.encode(frame)]
+        packets.extend(bytes(packet) for packet in ctx.encode())
+        return packets[0]
+
+    async def fake_vision(arguments: dict) -> dict:
+        url = str(arguments.get("image_url", ""))
+        _, _, payload = url.partition(";base64,")
+        image = Image.open(io.BytesIO(base64.b64decode(payload))).convert("RGB")
+        pixel = image.getpixel((16, 12))
+        if min(pixel) > 200:
+            color = "白"
+        else:
+            color = max(
+                (("红", pixel[0]), ("绿", pixel[1]), ("蓝", pixel[2])),
+                key=lambda item: item[1],
+            )[0]
+        await asyncio.sleep(0.01)
+        return {"ok": True, "analysis": f"{color}屏"}
+
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    async def run() -> tuple[list[bool], str, int, bool]:
+        ctx = voice_desktop_actions.LiveScreenFrameContext(_USER)
+        results = []
+        for index, color in enumerate(
+            [(255, 0, 0), (0, 255, 0), (0, 0, 255), (255, 255, 255)]
+        ):
+            raw = keyframe(color)
+            results.append(
+                await ctx.submit(
+                    "data:video/h264;base64," + base64.b64encode(raw).decode(),
+                    index,
+                    4,
+                    True,
+                )
+            )
+        contexts = [decoder._ctx for decoder in ctx._h264_decoders.values()]
+        summary = ""
+        for _ in range(200):
+            summary = ctx.summary()
+            if summary == "第1块屏：红屏；第2块屏：绿屏；第3块屏：蓝屏；第4块屏：白屏":
+                break
+            await asyncio.sleep(0.01)
+        count = len(ctx._h264_decoders)
+        independent = len(contexts) == 4 and len({id(item) for item in contexts}) == 4
+        await ctx.close()
+        return results, summary, count, independent
+
+    results, summary, count, independent = asyncio.run(run())
+    assert results == [True, True, True, True]
+    assert summary == "第1块屏：红屏；第2块屏：绿屏；第3块屏：蓝屏；第4块屏：白屏"
+    assert count == 4
+    assert independent is True
+
+
 def test_live_screen_frame_context_analyzes_displays_concurrently(monkeypatch) -> None:
     from app.services import mcp_server
 

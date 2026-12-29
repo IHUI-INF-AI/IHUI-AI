@@ -3391,7 +3391,7 @@ async def run(
                 sent["bytes"] += len(payload)
                 sent_by_lane[index] += 1
             except Exception as exc:  # noqa: BLE001 - 连接坏了交给外层整体重连
-                print(f"[host] lane {index} 发送失败，触发整体重连：{exc}", flush=True)
+                print(f"[host] lane {index} 发送失败，触发整体重连：{exc!r}", flush=True)
                 # 清空该 lane 残留排队帧并归还 pending，避免死 lane 长期显示高 pending
                 while not q.empty():
                     try:
@@ -3748,19 +3748,17 @@ async def run(
                                 getattr(cur, "sent_ready", False)
                                 or getattr(cur, "ready_sent", False)
                             )
-                            backend = getattr(cur, "backend", "") or ""
                             cur_phase = getattr(cur, "phase", "") or ""
                             # 严禁 GDI/mss 30 帧兜底（李总定规：任何时刻都 60 帧起步）。
                             # DXGI 推流中 8 秒无新帧才判定卡死，给构建/负载突发留恢复余量；
                             # 超过阈值不再切 GDI，直接退出进程由守护重启全新 DXGI 60 帧。
-                            if cold and cur_phase == "capture":
-                                stall_limit = 8.0
-                            elif cold and cur_phase == "import":
+                            # 2026-12-29 实修：首帧前（cold）DXGI 初始化/首次抓屏在满负载下
+                            # 可能超过 8 秒；8 秒是已出帧后的运行期卡死阈值，不能拿来误杀
+                            # 刚启动的管线（18:50 生产实测 start 后 8 秒被 watchdog 退出重启）。
+                            if cold and cur_phase == "import":
                                 stall_limit = _MEDIA_IMPORT_TIMEOUT_SEC
                             elif cold:
                                 stall_limit = 35.0
-                            elif backend == "dxgi" or isinstance(cur, Fmp4Pipeline):
-                                stall_limit = 8.0
                             else:
                                 stall_limit = 8.0
                             if (

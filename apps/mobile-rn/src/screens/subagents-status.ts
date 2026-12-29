@@ -6,8 +6,8 @@
  * 派单状态在 RN 端的展示层(2026-12-07 立)。
  *
  * 语义(文案/色调/终态判据)一律取 `@ihui/shared/subagents` 的 dispatch-status 单源;
- * 本文件只做「tone → RN 类名」与「i18n 词条」两件端内翻译,供 SubagentsScreen 与
- * SubagentDispatchDetailScreen 共用,不再各写第二张状态表。
+ * 本文件只做「tone → StatusPill 共享色调」与「i18n 词条」两件端内翻译,供
+ * SubagentsScreen 与 SubagentDispatchDetailScreen 共用,不再各写第二张状态表或几何类。
  *
  * 八态走 element-pack 的共享词包(多语言);五个扩展态(paused/queued/interrupted/
  * preempted/quota_exceeded)走 subagents.* 端内词条,缺失时回退中文单源文案。
@@ -18,23 +18,23 @@ import {
   isBackgroundTaskState,
 } from '@ihui/shared/chat/element-pack'
 import { dispatchStatusLabel, dispatchStatusTone } from '@ihui/shared/subagents'
+import type { StatusPillTone } from '@ihui/shared/ui/status-pill-spec'
 
-/** 状态徽章样式:tone → RN 类(暗色由调用方用 dark: 变体处理) */
-export function statusBadgeClass(status: string): string {
-  const neutral = 'bg-muted text-muted-foreground'
+/** 状态徽章色调:tone → StatusPill 共享色调(视觉几何与配色由 StatusPill 唯一承载) */
+export function statusPillTone(status: string): StatusPillTone {
   switch (dispatchStatusTone(status)) {
     case 'info':
-      return 'bg-info/10 text-info-text'
+      return 'info'
     case 'warning':
-      return 'bg-warning/10 text-warning-text'
+      return 'warning'
     case 'success':
-      return 'bg-success/10 text-success-text'
+      return 'success'
     case 'danger':
-      return 'bg-danger/10 text-danger-text'
+      return 'danger'
     case 'neutral':
-      return neutral
+      return 'muted'
   }
-  return neutral
+  return 'muted'
 }
 
 /**
