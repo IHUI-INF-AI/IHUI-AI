@@ -42,7 +42,7 @@ function trackedStream(
     },
   })
   const original = raw.getReader.bind(raw) as () => ReadableStreamDefaultReader<Uint8Array>
-  const body = raw as unknown as ReadableStream<Uint8Array> & {
+  const body = raw as unknown as Omit<ReadableStream<Uint8Array>, 'getReader'> & {
     getReader: () => ReadableStreamDefaultReader<Uint8Array>
   }
   body.getReader = () => {

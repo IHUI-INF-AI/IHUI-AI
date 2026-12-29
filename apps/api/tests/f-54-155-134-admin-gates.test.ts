@@ -95,8 +95,8 @@ import { orchestrationRoutes } from '../src/routes/orchestration.js'
 
 function makeServer() {
   const server = Fastify({ logger: false })
-  server.decorateRequest('userId', null)
-  server.decorateRequest('jwtPayload', null)
+  server.decorateRequest('userId', null as never)
+  server.decorateRequest('jwtPayload', null as never)
   server.addHook('onRequest', async (request) => {
     const role = Number(request.headers['x-test-role'] ?? 0)
     request.userId = String(request.headers['x-test-user'] ?? 'user-1')

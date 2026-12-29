@@ -175,13 +175,14 @@ function post(url: string, payload: unknown) {
       'x-test-tenant-id': TENANT_ID,
     },
     payload: payload as Record<string, unknown>,
+    egressRegion: null,
   })
 }
 
 /** 捕获的真实出站请求头 */
 function outboundHeaders(): Headers {
   const init = mockFetch.mock.calls[0]?.[1] as RequestInit | undefined
-  return new Headers((init?.headers ?? {}) as HeadersInit)
+  return new Headers((init?.headers ?? {}) as never)
 }
 
 async function fixtureRun(): Promise<{ assistantId: string; threadId: string }> {
