@@ -372,6 +372,36 @@ namespace IHUIWallpaper
         private bool _mounted;
         private bool _interactive;
         private bool _inited;
+        private DateTime _lastAuthRecover = DateTime.MinValue;
+
+        // admin 模式注入登录态与侧边栏折叠 cookie（初始化与「落到统一登录页」自愈共用这一处）
+        private void InjectAuthState(CoreWebView2 core)
+        {
+            string token = "";
+            try { token = File.ReadAllText(Program.TokenPath).Trim(); }
+            catch (Exception ex) { Program.Log("token read error: " + ex.Message); }
+            if (token.Length <= 20) return;
+            var cm = core.CookieManager;
+            var c = cm.CreateCookie("auth_token", token, ".aizhs.top", "/");
+            c.IsHttpOnly = true;
+            c.IsSecure = true;
+            c.SameSite = CoreWebView2CookieSameSiteKind.Lax;
+            c.Expires = DateTime.Now.AddYears(10);
+            cm.AddOrUpdateCookie(c);
+            Program.Log("cookie injected len=" + token.Length);
+
+            // 壁纸显示监控大屏：首屏即折叠左侧导航（与页面 sidebar-preference 同键同名 cookie）
+            try
+            {
+                var sc = cm.CreateCookie("sidebar-collapsed", "true", ".aizhs.top", "/");
+                sc.IsHttpOnly = false;
+                sc.IsSecure = true;
+                sc.SameSite = CoreWebView2CookieSameSiteKind.Lax;
+                sc.Expires = DateTime.Now.AddYears(1);
+                cm.AddOrUpdateCookie(sc);
+            }
+            catch (Exception ex) { Program.Log("sidebar cookie error: " + ex.Message); }
+        }
 
         // 登录快照（仅 admin 模式注入；与 cdp-inject.js 保持一致；JSON 内联，避免转义）
         private const string LocalStorageScript =
@@ -456,32 +486,7 @@ namespace IHUIWallpaper
                     // 0) 大屏壁纸按 90% 页面缩放显示：1920x1080@150% 下可多露出一截面板，字号仍清晰
                     _webView.ZoomFactor = 0.9;
                     // 1) 注入长效 cookie（仅 admin 模式）
-                    string token = "";
-                    try { token = File.ReadAllText(Program.TokenPath).Trim(); }
-                    catch (Exception ex) { Program.Log("token read error: " + ex.Message); }
-                    if (token.Length > 20)
-                    {
-                        var cm = core.CookieManager;
-                        var c = cm.CreateCookie("auth_token", token, ".aizhs.top", "/");
-                        c.IsHttpOnly = true;
-                        c.IsSecure = true;
-                        c.SameSite = CoreWebView2CookieSameSiteKind.Lax;
-                        c.Expires = DateTime.Now.AddYears(10);
-                        cm.AddOrUpdateCookie(c);
-                        Program.Log("cookie injected len=" + token.Length);
-
-                        // 壁纸显示监控大屏：首屏即折叠左侧导航（与页面 sidebar-preference 同键同名 cookie）
-                        try
-                        {
-                            var sc = cm.CreateCookie("sidebar-collapsed", "true", ".aizhs.top", "/");
-                            sc.IsHttpOnly = false;
-                            sc.IsSecure = true;
-                            sc.SameSite = CoreWebView2CookieSameSiteKind.Lax;
-                            sc.Expires = DateTime.Now.AddYears(1);
-                            cm.AddOrUpdateCookie(sc);
-                        }
-                        catch (Exception ex) { Program.Log("sidebar cookie error: " + ex.Message); }
-                    }
+                    InjectAuthState(core);
 
                     // 2) 登录快照（每次文档创建时写入 localStorage）
                     await core.AddScriptToExecuteOnDocumentCreatedAsync(LocalStorageScript);
@@ -500,7 +505,23 @@ namespace IHUIWallpaper
                     Program.Log("nav done ok=" + e2.IsSuccess + " err=" + e2.WebErrorStatus);
                     if (Cfg.InjectToken && e2.IsSuccess)
                     {
-                        try { core.ExecuteScriptAsync(WallpaperCollapseScript); }
+                        try
+                        {
+                            // 登录态被清/失效时会 307 到 /sso/login：补种 cookie 并回大屏（5 分钟最多一次，防死循环）
+                            string src = core.Source ?? "";
+                            if (src.IndexOf("/sso/login", StringComparison.OrdinalIgnoreCase) >= 0)
+                            {
+                                if ((DateTime.Now - _lastAuthRecover).TotalSeconds >= 300)
+                                {
+                                    _lastAuthRecover = DateTime.Now;
+                                    Program.Log("landed on sso login -> re-inject auth state and retry wallboard");
+                                    InjectAuthState(core);
+                                    core.Navigate(Cfg.Url);
+                                }
+                                return;
+                            }
+                            core.ExecuteScriptAsync(WallpaperCollapseScript);
+                        }
                         catch (Exception ex) { Program.Log("layout script error: " + ex.Message); }
                     }
                 };
