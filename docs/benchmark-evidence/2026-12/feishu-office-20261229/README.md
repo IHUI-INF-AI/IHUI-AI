@@ -9,7 +9,7 @@
 目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
 边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
 
-## 零、落地总览（2026-12-29 共 53 轮，全部已入 origin/main）
+## 零、落地总览（2026-12-29 共 54 轮，全部已入 origin/main）
 
 | 轮次 | 主题 | 提交 |
 |---|---|---|
@@ -515,6 +515,12 @@
 
 - `apps/mobile-rn/src/screens/OfficeFilePreviewScreen.tsx`：`.imind` 分支从只读改可编辑——`TextInput` 改节点文本，折叠切换、`＋` 加子节点、`删` 移除节点；顶部「保存」→ `serializeMindNote` → 写临时文件 → multipart POST `/api/workspace/files/:id/versions`（`changeLog` 在 `file` 之前）→ 成功后清理临时文件并提示「已保存为新版本」
 - 复用共享模型 `@ihui/shared/utils/mindnote-model` 全部不可变编辑函数，无第二套实现
+- 检查：RN ESLint 0 error
+
+### 第五十四轮落地（2026-12-29 续）：RN 端 `.iboard` 画板编辑写回
+
+- `apps/mobile-rn/src/screens/OfficeFilePreviewScreen.tsx`：`.iboard` 分支从只读升级为可编辑——顶部「保存」；每个元素可改文本（`TextInput`）、换色（5 色循环）、复制、置顶、置底、删除；「＋ 添加便签」新增元素
+- 保存统一收敛为 `saveSerialized(serialized, ext)`，`.imind` 与 `.iboard` 共用临时文件 + multipart `POST /api/workspace/files/:id/versions` 写回链路（复用 shared 不可变编辑函数，无第二套实现）
 - 检查：RN ESLint 0 error
 
 ## 七、复现方式

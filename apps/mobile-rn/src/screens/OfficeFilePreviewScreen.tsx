@@ -18,10 +18,20 @@ import {
   type MindNoteDoc,
 } from '@ihui/shared/utils/mindnote-model'
 import {
+  addBoardElement,
   boardConnectorEndpoints,
+  bringBoardElementToFront,
+  createBoardElement,
+  duplicateBoardElement,
   parseBoard,
+  removeBoardElement,
+  sendBoardElementToBack,
+  serializeBoard,
+  updateBoardElement,
   type BoardDoc,
 } from '@ihui/shared/utils/board-model'
+
+const BOARD_COLORS = ['#fde68a', '#bfdbfe', '#bbf7d0', '#fecaca', '#ddd6fe']
 import { parseBitable, type BitableDoc } from '@ihui/shared/utils/bitable-model'
 
 function formatBitableCell(value: unknown): string {
@@ -42,7 +52,7 @@ type OfficeFilePreviewParams = {
 }
 
 /**
- * 办公文件预览/编辑屏（RN 文件查看器基础设施，2026-12-29 新增；.imind 支持编辑写回新版本）。
+ * 办公文件预览/编辑屏（RN 文件查看器基础设施，2026-12-29 新增；.imind 与 .iboard 支持编辑写回新版本）。
  *
  * 取数：GET /api/workspace/files/:id（Bearer 令牌）→ 按扩展名判型 → 复用
  * @ihui/shared 的解析器只读渲染 `.imind`（大纲）与 `.iboard`（画板）。
@@ -97,47 +107,58 @@ export function OfficeFilePreviewScreen() {
     }
   }, [fileId, name])
 
-  const saveMindnote = useCallback(async () => {
-    if (!mindnote || saving) return
-    setSaving(true)
-    setSaveError('')
-    const dir = FileSystem.cacheDirectory
-    const uri = dir ? `${dir}office-${Date.now()}.imind` : ''
-    try {
-      if (!uri) throw new Error('无法访问临时目录')
-      await FileSystem.writeAsStringAsync(uri, serializeMindNote(mindnote), {
-        encoding: FileSystem.EncodingType.UTF8,
-      })
-      const form = new FormData()
-      form.append('changeLog', 'RN 编辑保存')
-      const uploadName = name.toLowerCase().endsWith('.imind') ? name : `${name}.imind`
-      form.append('file', { uri, name: uploadName, type: 'application/json' } as unknown as Blob)
-      const token = getToken()
-      const response = await fetch(
-        `${getBaseUrl()}/api/workspace/files/${encodeURIComponent(fileId)}/versions`,
-        {
-          method: 'POST',
-          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-          credentials: 'include',
-          body: form,
-        },
-      )
-      if (!response.ok) throw new Error(`保存失败（${response.status}）`)
-      setDirty(false)
-      setSaveHint('已保存为新版本')
-    } catch (e) {
-      setSaveError(e instanceof Error ? e.message : '保存失败')
-    } finally {
-      if (uri) {
-        try {
-          await FileSystem.deleteAsync(uri, { idempotent: true })
-        } catch {
-          // 临时文件清理失败不影响保存结果
+  const saveSerialized = useCallback(
+    async (serialized: string, ext: string) => {
+      if (saving) return
+      setSaving(true)
+      setSaveError('')
+      const dir = FileSystem.cacheDirectory
+      const uri = dir ? `${dir}office-${Date.now()}${ext}` : ''
+      try {
+        if (!uri) throw new Error('无法访问临时目录')
+        await FileSystem.writeAsStringAsync(uri, serialized, {
+          encoding: FileSystem.EncodingType.UTF8,
+        })
+        const form = new FormData()
+        form.append('changeLog', 'RN 编辑保存')
+        const uploadName = name.toLowerCase().endsWith(ext) ? name : `${name}${ext}`
+        form.append('file', { uri, name: uploadName, type: 'application/json' } as unknown as Blob)
+        const token = getToken()
+        const response = await fetch(
+          `${getBaseUrl()}/api/workspace/files/${encodeURIComponent(fileId)}/versions`,
+          {
+            method: 'POST',
+            headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+            credentials: 'include',
+            body: form,
+          },
+        )
+        if (!response.ok) throw new Error(`保存失败（${response.status}）`)
+        setDirty(false)
+        setSaveHint('已保存为新版本')
+      } catch (e) {
+        setSaveError(e instanceof Error ? e.message : '保存失败')
+      } finally {
+        if (uri) {
+          try {
+            await FileSystem.deleteAsync(uri, { idempotent: true })
+          } catch {
+            // 临时文件清理失败不影响保存结果
+          }
         }
+        setSaving(false)
       }
-      setSaving(false)
-    }
-  }, [mindnote, saving, fileId, name])
+    },
+    [saving, fileId, name],
+  )
+
+  const saveMindnote = useCallback(() => {
+    if (mindnote) void saveSerialized(serializeMindNote(mindnote), '.imind')
+  }, [mindnote, saveSerialized])
+
+  const saveBoard = useCallback(() => {
+    if (board) void saveSerialized(serializeBoard(board), '.iboard')
+  }, [board, saveSerialized])
 
   useEffect(() => {
     void load()
@@ -235,6 +256,19 @@ export function OfficeFilePreviewScreen() {
         </ScrollView>
       ) : board ? (
         <ScrollView className="flex-1" contentContainerStyle={{ padding: 16 }}>
+          <View className="mb-2 flex-row items-center justify-between">
+            <Text className="flex-1 text-xs text-muted-foreground">
+              {saveError || saveHint || (dirty ? '有未保存修改' : '画板')}
+            </Text>
+            <Text
+              className={dirty && !saving ? 'text-sm font-medium text-primary' : 'text-sm text-muted-foreground'}
+              onPress={() => {
+                if (dirty && !saving) saveBoard()
+              }}
+            >
+              {saving ? '保存中…' : '保存'}
+            </Text>
+          </View>
           <ScrollView horizontal>
             <View
               style={{
@@ -284,6 +318,118 @@ export function OfficeFilePreviewScreen() {
               ))}
             </View>
           </ScrollView>
+          <View className="mt-4 gap-2">
+            <Text className="text-xs font-medium text-muted-foreground">编辑元素</Text>
+            {board.elements.map((el) => (
+              <View key={el.id} className="gap-1 rounded border border-border p-2">
+                {el.type === 'rect' ? (
+                  <Text className="text-xs text-muted-foreground">
+                    矩形（{el.w}×{el.h}）
+                  </Text>
+                ) : (
+                  <TextInput
+                    className="rounded border border-border px-1 py-0.5 text-sm text-foreground"
+                    value={el.text}
+                    placeholder={el.type === 'note' ? '便签内容' : '文本内容'}
+                    onChangeText={(text) => {
+                      setDirty(true)
+                      setSaveHint('')
+                      setSaveError('')
+                      setBoard((current) =>
+                        current ? updateBoardElement(current, el.id, { text }) : current,
+                      )
+                    }}
+                  />
+                )}
+                <View className="flex-row flex-wrap gap-3">
+                  <Text
+                    className="text-xs text-primary"
+                    onPress={() => {
+                      setDirty(true)
+                      setSaveHint('')
+                      setBoard((current) => {
+                        if (!current) return current
+                        const index = BOARD_COLORS.indexOf(el.color ?? '')
+                        const color = BOARD_COLORS[(index + 1) % BOARD_COLORS.length]
+                        return updateBoardElement(current, el.id, { color })
+                      })
+                    }}
+                  >
+                    换色
+                  </Text>
+                  <Text
+                    className="text-xs text-primary"
+                    onPress={() => {
+                      setDirty(true)
+                      setSaveHint('')
+                      setBoard((current) =>
+                        current ? duplicateBoardElement(current, el.id) : current,
+                      )
+                    }}
+                  >
+                    复制
+                  </Text>
+                  <Text
+                    className="text-xs text-primary"
+                    onPress={() => {
+                      setDirty(true)
+                      setSaveHint('')
+                      setBoard((current) =>
+                        current ? bringBoardElementToFront(current, el.id) : current,
+                      )
+                    }}
+                  >
+                    置顶
+                  </Text>
+                  <Text
+                    className="text-xs text-primary"
+                    onPress={() => {
+                      setDirty(true)
+                      setSaveHint('')
+                      setBoard((current) =>
+                        current ? sendBoardElementToBack(current, el.id) : current,
+                      )
+                    }}
+                  >
+                    置底
+                  </Text>
+                  <Text
+                    className="text-xs text-red-500"
+                    onPress={() => {
+                      setDirty(true)
+                      setSaveHint('')
+                      setBoard((current) =>
+                        current ? removeBoardElement(current, el.id) : current,
+                      )
+                    }}
+                  >
+                    删除
+                  </Text>
+                </View>
+              </View>
+            ))}
+            <Text
+              className="text-sm text-primary"
+              onPress={() => {
+                setDirty(true)
+                setSaveHint('')
+                setBoard((current) =>
+                  current
+                    ? addBoardElement(
+                        current,
+                        createBoardElement('note', {
+                          x: 40 + current.elements.length * 24,
+                          y: 40 + current.elements.length * 24,
+                          text: '新便签',
+                        }),
+                      )
+                    : current,
+                )
+              }}
+            >
+              ＋ 添加便签
+            </Text>
+          </View>
         </ScrollView>
       ) : bitable ? (
         <ScrollView className="flex-1" contentContainerStyle={{ padding: 12 }}>
