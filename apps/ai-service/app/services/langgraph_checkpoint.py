@@ -19,9 +19,11 @@
 
 from __future__ import annotations
 
+import asyncio
 import importlib
 import json
 import logging
+import sys
 import uuid
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
@@ -77,6 +79,131 @@ class LangGraphCheckpointManager:
         self.db_url = db_url
         self._pool: Any | None = None  # AsyncConnectionPool
         self._saver: Any | None = None  # AsyncPostgresSaver
+        self._pg_thread_mode: bool | None = None
+
+    def _need_pg_thread(self) -> bool:
+        """Windows ProactorEventLoop 下 psycopg async 不可用,改走线程 + 同步连接。
+
+        与 agent_checkpoint.AgentCheckpointManager._need_pg_thread 同口径:
+        psycopg 的异步连接要求 SelectorEventLoop,而 ai-service 在 Windows 为
+        Playwright subprocess 强制 ProactorEventLoop。全局换 loop 会打断
+        create_subprocess_exec,所以只在 checkpoint 持久层内部降级。
+        """
+        if self._pg_thread_mode is None:
+            try:
+                loop = asyncio.get_running_loop()
+                self._pg_thread_mode = (
+                    sys.platform == "win32"
+                    and type(loop).__name__ == "ProactorEventLoop"
+                )
+            except RuntimeError:
+                self._pg_thread_mode = False
+        return bool(self._pg_thread_mode)
+
+    def _pg_sync_connect(self) -> Any:
+        """同步 psycopg 连接(Windows Proactor 线程腿专用,行工厂 dict_row)。"""
+        import psycopg
+
+        return psycopg.connect(
+            self.db_url,
+            autocommit=True,
+            row_factory=dict_row,
+        )
+
+    def _save_checkpoint_pg_sync(
+        self,
+        thread_id: str,
+        checkpoint_id: str,
+        parent_id: str | None,
+        node_id: str,
+        state: dict[str, Any],
+    ) -> None:
+        sql = (
+            "INSERT INTO langgraph_checkpoints "
+            "(thread_id, checkpoint_id, parent_id, node_id, state, created_at) "
+            "VALUES (%s, %s, %s, %s, %s, %s) "
+            "ON CONFLICT (thread_id, checkpoint_id) DO UPDATE SET "
+            "parent_id = EXCLUDED.parent_id, node_id = EXCLUDED.node_id, "
+            "state = EXCLUDED.state, created_at = EXCLUDED.created_at"
+        )
+        with self._pg_sync_connect() as conn:
+            conn.execute(
+                sql,
+                (
+                    thread_id,
+                    checkpoint_id,
+                    parent_id,
+                    node_id,
+                    _json_dumps(state),
+                    _utcnow_iso(),
+                ),
+            )
+
+    def _get_checkpoint_pg_sync(
+        self, thread_id: str, checkpoint_id: str
+    ) -> dict[str, Any] | None:
+        sql = (
+            "SELECT thread_id, checkpoint_id, parent_id, node_id, state, created_at "
+            "FROM langgraph_checkpoints "
+            "WHERE thread_id = %s AND checkpoint_id = %s"
+        )
+        with self._pg_sync_connect() as conn:
+            row = conn.execute(sql, (thread_id, checkpoint_id)).fetchone()
+        return _row_to_checkpoint(row) if row is not None else None
+
+    def _get_state_history_pg_sync(
+        self, thread_id: str, limit: int
+    ) -> list[dict[str, Any]]:
+        sql = (
+            "SELECT thread_id, checkpoint_id, parent_id, node_id, state, created_at "
+            "FROM langgraph_checkpoints "
+            "WHERE thread_id = %s "
+            "ORDER BY created_at ASC "
+            "LIMIT %s"
+        )
+        with self._pg_sync_connect() as conn:
+            rows = conn.execute(sql, (thread_id, limit)).fetchall()
+        return [_row_to_checkpoint(r) for r in rows]
+
+    def _get_latest_checkpoint_pg_sync(
+        self, thread_id: str
+    ) -> dict[str, Any] | None:
+        sql = (
+            "SELECT thread_id, checkpoint_id, parent_id, node_id, state, created_at "
+            "FROM langgraph_checkpoints "
+            "WHERE thread_id = %s "
+            "ORDER BY created_at DESC "
+            "LIMIT 1"
+        )
+        with self._pg_sync_connect() as conn:
+            row = conn.execute(sql, (thread_id,)).fetchone()
+        return _row_to_checkpoint(row) if row else None
+
+    def _save_write_pg_sync(
+        self,
+        thread_id: str,
+        checkpoint_id: str,
+        task_id: str,
+        channel: str,
+        value: Any,
+    ) -> None:
+        sql = (
+            "INSERT INTO langgraph_writes "
+            "(thread_id, checkpoint_id, task_id, channel, value, created_at) "
+            "VALUES (%s, %s, %s, %s, %s, %s)"
+        )
+        with self._pg_sync_connect() as conn:
+            conn.execute(
+                sql,
+                (
+                    thread_id,
+                    checkpoint_id,
+                    task_id,
+                    channel,
+                    _json_dumps(value),
+                    _utcnow_iso(),
+                ),
+            )
 
     # ------------------------------------------------------------------
     # 连接池 + AsyncPostgresSaver 生命周期
@@ -113,6 +240,11 @@ class LangGraphCheckpointManager:
             raise RuntimeError(
                 "langgraph-checkpoint-postgres 未安装,请安装 langgraph-checkpoint-postgres>=2.0.0"
             )
+        if self._need_pg_thread():
+            raise RuntimeError(
+                "Windows ProactorEventLoop 下 psycopg 异步连接池不可用,"
+                "AsyncPostgresSaver 降级关闭(自定义表读写走同步线程通道)"
+            )
         if self._saver is None:
             pool = await self._get_pool()
             self._saver = AsyncPostgresSaver(pool)
@@ -148,6 +280,22 @@ class LangGraphCheckpointManager:
         parent_id: str | None = None,
     ) -> None:
         """保存节点 checkpoint(UPSERT,按 thread_id + checkpoint_id 唯一)。"""
+        if self._need_pg_thread():
+            await asyncio.to_thread(
+                self._save_checkpoint_pg_sync,
+                thread_id,
+                checkpoint_id,
+                parent_id,
+                node_id,
+                state,
+            )
+            logger.debug(
+                "save_checkpoint(thread) thread=%s node=%s checkpoint=%s",
+                thread_id,
+                node_id,
+                checkpoint_id,
+            )
+            return
         pool = await self._get_pool()
         sql = (
             "INSERT INTO langgraph_checkpoints "
@@ -178,6 +326,10 @@ class LangGraphCheckpointManager:
         self, thread_id: str, checkpoint_id: str
     ) -> dict[str, Any] | None:
         """获取指定 checkpoint,返回字段对齐 LangGraphCheckpoint TS 类型。"""
+        if self._need_pg_thread():
+            return await asyncio.to_thread(
+                self._get_checkpoint_pg_sync, thread_id, checkpoint_id
+            )
         pool = await self._get_pool()
         sql = (
             "SELECT thread_id, checkpoint_id, parent_id, node_id, state, created_at "
@@ -195,6 +347,10 @@ class LangGraphCheckpointManager:
         self, thread_id: str, limit: int = 100
     ) -> list[dict[str, Any]]:
         """获取线程历史(Time Travel 用),按 created_at 升序。"""
+        if self._need_pg_thread():
+            return await asyncio.to_thread(
+                self._get_state_history_pg_sync, thread_id, limit
+            )
         pool = await self._get_pool()
         sql = (
             "SELECT thread_id, checkpoint_id, parent_id, node_id, state, created_at "
@@ -210,6 +366,10 @@ class LangGraphCheckpointManager:
 
     async def get_latest_checkpoint(self, thread_id: str) -> dict[str, Any] | None:
         """获取线程最新 checkpoint(恢复执行用)。"""
+        if self._need_pg_thread():
+            return await asyncio.to_thread(
+                self._get_latest_checkpoint_pg_sync, thread_id
+            )
         pool = await self._get_pool()
         sql = (
             "SELECT thread_id, checkpoint_id, parent_id, node_id, state, created_at "
@@ -236,6 +396,16 @@ class LangGraphCheckpointManager:
         value: Any,
     ) -> None:
         """保存 channel 写入记录(节点输出 channel 快照)。"""
+        if self._need_pg_thread():
+            await asyncio.to_thread(
+                self._save_write_pg_sync,
+                thread_id,
+                checkpoint_id,
+                task_id,
+                channel,
+                value,
+            )
+            return
         pool = await self._get_pool()
         sql = (
             "INSERT INTO langgraph_writes "

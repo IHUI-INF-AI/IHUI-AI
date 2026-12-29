@@ -123,6 +123,9 @@ def _enable_psycopg(
     pool = _MockPool(conn=conn)
     monkeypatch.setattr(mod, "AsyncConnectionPool", MagicMock(return_value=pool))
     manager = LangGraphCheckpointManager(db_url="postgresql://test")
+    # 单测走假 pool 的异步腿:Windows 上当前 loop 可能是 ProactorEventLoop,
+    # 不关掉线程降级会绕开假 pool 走真 psycopg 同步连接。
+    manager._pg_thread_mode = False
     return manager, pool
 
 
@@ -351,7 +354,8 @@ class TestGetPool:
         from app.core.db_pool import checkpoint_pool_max_size
 
         assert call_kwargs["max_size"] == checkpoint_pool_max_size()
-        assert call_kwargs["max_size"] == 8
+        # 2026-12-18 起默认回到 12（见 app/core/db_pool.py checkpoint_pool_max_size 注释）。
+        assert call_kwargs["max_size"] == 12
         assert call_kwargs["open"] is False
         assert call_kwargs["kwargs"]["autocommit"] is True
         assert call_kwargs["kwargs"]["prepare_threshold"] == 0
@@ -1148,3 +1152,68 @@ class TestThreadIdIsolation:
         assert "WHERE thread_id = %s" in sql
         assert pool._conn.execute.call_args.args[1] == "isolated-thread"
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+# =============================================================================
+# 23. Windows Proactor 线程降级腿(2026-12-30 补:修复 GET state/history 挂死 504)
+# =============================================================================
+
+
+class TestProactorThreadMode:
+    """Windows ProactorEventLoop 下 psycopg async 不可用 → 同步线程腿。"""
+
+    @pytest.mark.asyncio
+    async def test_need_pg_thread_false_on_non_windows(self, monkeypatch):
+        m = LangGraphCheckpointManager(db_url="postgresql://test")
+        monkeypatch.setattr(mod.sys, "platform", "linux")
+        assert m._need_pg_thread() is False
+
+    @pytest.mark.asyncio
+    async def test_save_checkpoint_uses_thread_leg(self, monkeypatch):
+        m = LangGraphCheckpointManager(db_url="postgresql://test")
+        monkeypatch.setattr(m, "_need_pg_thread", lambda: True)
+        called = {}
+
+        def _fake(thread_id, checkpoint_id, parent_id, node_id, state):
+            called["args"] = (thread_id, checkpoint_id, parent_id, node_id, state)
+
+        monkeypatch.setattr(m, "_save_checkpoint_pg_sync", _fake)
+        await m.save_checkpoint("t1", "c1", "n1", {"a": 1}, parent_id="p1")
+        assert called["args"] == ("t1", "c1", "p1", "n1", {"a": 1})
+
+    @pytest.mark.asyncio
+    async def test_get_state_history_uses_thread_leg(self, monkeypatch):
+        m = LangGraphCheckpointManager(db_url="postgresql://test")
+        monkeypatch.setattr(m, "_need_pg_thread", lambda: True)
+        monkeypatch.setattr(
+            m, "_get_state_history_pg_sync", lambda t, l: [{"checkpointId": "c1"}]
+        )
+        out = await m.get_state_history("t1", limit=5)
+        assert out == [{"checkpointId": "c1"}]
+
+    @pytest.mark.asyncio
+    async def test_get_latest_checkpoint_uses_thread_leg(self, monkeypatch):
+        m = LangGraphCheckpointManager(db_url="postgresql://test")
+        monkeypatch.setattr(m, "_need_pg_thread", lambda: True)
+        monkeypatch.setattr(m, "_get_latest_checkpoint_pg_sync", lambda t: None)
+        assert await m.get_latest_checkpoint("t1") is None
+
+    @pytest.mark.asyncio
+    async def test_save_write_uses_thread_leg(self, monkeypatch):
+        m = LangGraphCheckpointManager(db_url="postgresql://test")
+        monkeypatch.setattr(m, "_need_pg_thread", lambda: True)
+        called = {}
+
+        def _fake(thread_id, checkpoint_id, task_id, channel, value):
+            called["args"] = (thread_id, checkpoint_id, task_id, channel, value)
+
+        monkeypatch.setattr(m, "_save_write_pg_sync", _fake)
+        await m.save_write("t1", "c1", "task1", "ch", {"v": 1})
+        assert called["args"] == ("t1", "c1", "task1", "ch", {"v": 1})
+
+    @pytest.mark.asyncio
+    async def test_get_saver_fails_fast_on_proactor(self, monkeypatch):
+        m = LangGraphCheckpointManager(db_url="postgresql://test")
+        monkeypatch.setattr(mod, "_LANGGRAPH_AVAILABLE", True)
+        monkeypatch.setattr(m, "_need_pg_thread", lambda: True)
+        with pytest.raises(RuntimeError, match="ProactorEventLoop"):
+            await m.get_saver()
