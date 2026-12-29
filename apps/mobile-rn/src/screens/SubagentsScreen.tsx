@@ -18,7 +18,7 @@ import { rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { EmptyState, SegmentedTabs } from '@ihui/rn-app'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { Button, cardSurface, Refreshable } from '@ihui/ui-native'
+import { Button, cardSurface, Refreshable, StatusPill } from '@ihui/ui-native'
 import { appAlert } from '../components/BottomPops'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -41,7 +41,7 @@ import { tokens } from '../theme/active-tokens'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { NavChrome } from '../components/NavChrome'
 import { toFriendlyOr } from '@ihui/shared/utils'
-import { statusBadgeClass, statusLabel } from './subagents-status'
+import { statusLabel, statusPillTone } from './subagents-status'
 import Loading from '../components/common/Loading'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -314,9 +314,9 @@ export function SubagentsScreen() {
                       >
                         {d.goal}
                       </Text>
-                      <View className={`ml-2 rounded px-2 py-0.5 ${statusBadgeClass(d.status)}`}>
-                        <Text className="text-xs">{statusLabel(d.status, t)}</Text>
-                      </View>
+                      <StatusPill tone={statusPillTone(d.status)} className="ml-2">
+                        {statusLabel(d.status, t)}
+                      </StatusPill>
                     </View>
                     <Text className={`mt-1 text-xs ${textTertiary}`}>
                       {d.agentRole ?? t('subagents.defaultAgent')}
@@ -371,11 +371,9 @@ export function SubagentsScreen() {
                         <Text className={`flex-1 text-sm ${textPrimary}`} numberOfLines={1}>
                           {topologyNodeName(node)}
                         </Text>
-                        <View
-                          className={`ml-2 rounded px-2 py-0.5 ${statusBadgeClass(node.status)}`}
-                        >
-                          <Text className="text-xs">{statusLabel(node.status, t)}</Text>
-                        </View>
+                        <StatusPill tone={statusPillTone(node.status)} className="ml-2">
+                          {statusLabel(node.status, t)}
+                        </StatusPill>
                       </View>
                       <Text className={`mt-1 text-xs ${textTertiary}`} numberOfLines={1}>
                         {node.task ?? node.id}

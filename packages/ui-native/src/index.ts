@@ -93,6 +93,8 @@ export {
 } from './dialog'
 export { Avatar, type AvatarProps } from './avatar'
 export { Badge, badgeVariants, type BadgeProps } from './badge'
+/** 紧凑状态胶囊唯一组件（与 Web StatusPill、小程序共用 status-pill-spec 几何与色调）。 */
+export { StatusPill, type StatusPillProps } from './status-pill'
 /** 未读数字角标唯一组件：与 Web `UnreadCountBadge` 同读 `UNREAD_BADGE_STYLE`（999+ 封顶）。 */
 export { UnreadCountBadge, type UnreadCountBadgeProps } from './unread-badge'
 // 只读徽标的几何唯一档(2026-12-15):三根面 `badge`/`statusBadge`/`typeBadge` 同一张脸,

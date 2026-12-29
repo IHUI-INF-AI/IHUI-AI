@@ -20,7 +20,7 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { Button, cardSurface, Refreshable } from '@ihui/ui-native'
+import { Button, cardSurface, Refreshable, StatusPill } from '@ihui/ui-native'
 import {
   cancelSubagentDispatch,
   getAllSubagentDispatches,
@@ -36,7 +36,7 @@ import { NavChrome } from '../components/NavChrome'
 import { useI18n } from '../i18n'
 import { tokens } from '../theme/active-tokens'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { statusBadgeClass, statusLabel } from './subagents-status'
+import { statusLabel, statusPillTone } from './subagents-status'
 import Loading from '../components/common/Loading'
 import { rnSpacingFor } from '@ihui/design-tokens'
 
@@ -187,9 +187,9 @@ export function SubagentDispatchDetailScreen() {
             style={[cardSurface(tokens), { marginBottom: rnSpacingFor.cardGap }]}
           >
             <View className="mb-2 flex-row items-center">
-              <View className={`mr-2 rounded-md px-2 py-0.5 ${statusBadgeClass(status)}`}>
-                <Text className="text-caption font-medium">{statusLabel(status, t)}</Text>
-              </View>
+              <StatusPill tone={statusPillTone(status)} className="mr-2">
+                {statusLabel(status, t)}
+              </StatusPill>
               <Text className={`text-xs ${textTertiary}`}>
                 {dispatch.agentRole ?? 'subagent'} · {formatTime(dispatch.createdAt)}
               </Text>
