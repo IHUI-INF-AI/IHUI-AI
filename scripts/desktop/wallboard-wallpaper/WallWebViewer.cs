@@ -396,6 +396,8 @@ namespace IHUIWallpaper
     {
         private readonly WebView2 _webView = new WebView2();
         private readonly System.Windows.Forms.Timer _timer = new System.Windows.Forms.Timer();
+        private readonly System.Windows.Forms.Timer _navRetryTimer = new System.Windows.Forms.Timer();
+        private int _navRetryCount;
         private IntPtr _defView = IntPtr.Zero;
         private IntPtr _iconList = IntPtr.Zero;
         private int _origStyle = int.MinValue;
@@ -525,6 +527,29 @@ namespace IHUIWallpaper
             };
             _timer.Interval = 3000;
             _timer.Tick += OnTick;
+            // 导航失败重试（如刚登录时网络/Wi-Fi 还没就绪）：每 5 秒重试，最多 24 次（约 2 分钟）
+            _navRetryTimer.Interval = 5000;
+            _navRetryTimer.Tick += OnNavRetryTick;
+        }
+
+        private void OnNavRetryTick(object sender, EventArgs e)
+        {
+            try
+            {
+                if (_interactive) { _navRetryTimer.Stop(); return; }
+                if (_navRetryCount >= 24)
+                {
+                    _navRetryTimer.Stop();
+                    Program.Log("nav retry give up after " + _navRetryCount);
+                    return;
+                }
+                var core = _webView.CoreWebView2;
+                if (core == null) return;
+                _navRetryCount++;
+                Program.Log("nav retry #" + _navRetryCount);
+                core.Navigate(Cfg.Url);
+            }
+            catch (Exception ex) { Program.Log("nav retry error: " + ex.Message); }
         }
 
         private void OnFormLoad(object sender, EventArgs e)
@@ -574,7 +599,15 @@ namespace IHUIWallpaper
                 core.NavigationCompleted += delegate(object s2, CoreWebView2NavigationCompletedEventArgs e2)
                 {
                     Program.Log("nav done ok=" + e2.IsSuccess + " err=" + e2.WebErrorStatus);
-                    if (Cfg.InjectToken && e2.IsSuccess)
+                    if (!e2.IsSuccess)
+                    {
+                        // 导航失败（开机网络未就绪、站点临时不可达等）：启动 5 秒重试定时器，成功后自动停
+                        if (!_navRetryTimer.Enabled) _navRetryTimer.Start();
+                        return;
+                    }
+                    _navRetryTimer.Stop();
+                    _navRetryCount = 0;
+                    if (Cfg.InjectToken)
                     {
                         _lastContentCheck = DateTime.Now;
                         _contentMisses = 0;
