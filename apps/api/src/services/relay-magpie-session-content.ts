@@ -1,3 +1,7 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 /**
  * 本机 Coding Agent 会话正文读取与检索（2026-12-22 第 264-267 批）。
  *
@@ -31,6 +35,7 @@ import {
   defaultOpenCodeLegacyDirs,
   type LocalSessionAdapter,
 } from './relay-magpie-local-sessions.js'
+import { resolveTruncation } from './agent-runtime/session-store.js'
 
 const SUPPORTED_SESSION_AGENTS = [
   'claude-code',
@@ -2269,14 +2274,15 @@ function loadOpenMausBotTranscripts(
           SUM(CASE WHEN role = 'user' AND kind = 'text' THEN 1 ELSE 0 END) AS prompts
         FROM messages GROUP BY thread_id ORDER BY last DESC`,
       )
-      if (groups.length > limit) truncated = true
+      const groupsPage = resolveTruncation(groups, limit, 'probed')
+      if (groupsPage.truncated) truncated = true
       let dbMtimeMs = Date.now()
       try {
         dbMtimeMs = statSync(dbPath).mtimeMs
       } catch {
         // 使用当前时间兜底
       }
-      for (const group of groups.slice(0, limit)) {
+      for (const group of groupsPage.items) {
         const sid = asText(group.thread_id, 300)
         if (!sid) continue
         const useRows = usage[sid] ?? []
@@ -2911,9 +2917,10 @@ function loadHermesTranscripts(
       for (const candidate of bySession.values()) candidates.push(candidate)
     }
     candidates.sort((a, b) => b.activityMs - a.activityMs)
-    if (candidates.length > limit) truncated = true
+    const candidatesPage = resolveTruncation(candidates, limit, 'probed')
+    if (candidatesPage.truncated) truncated = true
     const transcripts: LocalTranscript[] = []
-    for (const candidate of candidates.slice(0, limit)) {
+    for (const candidate of candidatesPage.items) {
       const state = dbState.get(candidate.dbPath)
       if (!state) continue
       try {
@@ -3266,9 +3273,10 @@ function loadAgyTranscripts(
     }
   }
   const ordered = [...candidates.values()].sort((a, b) => b.mtimeMs - a.mtimeMs)
-  const truncated = ordered.length > limit
+  const orderedPage = resolveTruncation(ordered, limit, 'probed')
+  const truncated = orderedPage.truncated
   const transcripts: LocalTranscript[] = []
-  for (const candidate of ordered.slice(0, limit)) {
+  for (const candidate of orderedPage.items) {
     const parsed = parseAgyTranscriptFile(candidate.transcriptPath)
     if (parsed.turns.length === 0) continue
     const summary = candidate.summary
@@ -3363,9 +3371,10 @@ function loadAntigravityTranscripts(
     }
   }
   const ordered = [...candidates.values()].sort((a, b) => b.mtimeMs - a.mtimeMs)
-  const truncated = ordered.length > limit
+  const orderedPage = resolveTruncation(ordered, limit, 'probed')
+  const truncated = orderedPage.truncated
   const transcripts: LocalTranscript[] = []
-  for (const candidate of ordered.slice(0, limit)) {
+  for (const candidate of orderedPage.items) {
     const parsed = parseAgyTranscriptFile(candidate.transcriptPath)
     if (parsed.turns.length === 0) continue
     const summary = candidate.summary
@@ -3665,14 +3674,15 @@ function loadDimTranscripts(
          ORDER BY MAX(COALESCE(k.updated_at_ms, 0), COALESCE(s.created_at_ms, 0)) DESC, s.session_id
          LIMIT ${limit + 1}`,
       )
-      if (rows.length > limit) truncated = true
+      const rowsPage = resolveTruncation(rows, limit, 'probed')
+      if (rowsPage.truncated) truncated = true
       let dbMtimeMs = Date.now()
       try {
         dbMtimeMs = statSync(dbPath).mtimeMs
       } catch {
         // 使用当前时间兜底
       }
-      for (const row of rows.slice(0, limit)) {
+      for (const row of rowsPage.items) {
         const sid = asText(row.sid, 300)
         if (!sid) continue
         const turns = dimTranscriptTurns(db, sid)
@@ -4575,7 +4585,8 @@ function loadCatPawTranscripts(
         WHERE g.prompts > 0 AND COALESCE(c.parent_conversation_id, '') = ''
         ORDER BY g.last DESC LIMIT ${limit + 1}`,
       )
-      if (convRows.length > limit) truncated = true
+      const convRowsPage = resolveTruncation(convRows, limit, 'probed')
+      if (convRowsPage.truncated) truncated = true
       let dbMtimeMs = Date.now()
       try {
         dbMtimeMs = statSync(dbPath).mtimeMs
@@ -4585,7 +4596,7 @@ function loadCatPawTranscripts(
       const msgOrder = msgCols.has('id')
         ? 'COALESCE(create_time, 0), id, rowid'
         : 'COALESCE(create_time, 0), rowid'
-      for (const row of convRows.slice(0, limit)) {
+      for (const row of convRowsPage.items) {
         const sid = asText(row.root, 300)
         if (!sid) continue
         const turns: SessionTurn[] = []
@@ -7967,3 +7978,4 @@ export const __test__ = {
   decompressZstdFrames,
   parseDshSession,
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
