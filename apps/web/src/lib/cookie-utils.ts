@@ -75,4 +75,24 @@ export function getSessionHintCookie(): boolean {
   if (typeof document === 'undefined') return false
   return new RegExp(`(?:^|;\\s*)${SESSION_HINT_COOKIE_NAME}=1(?:;|$)`).test(document.cookie)
 }
+
+/**
+ * 清除「会话提示」标记（非 httpOnly，前端可清）。
+ * 登出或会话被服务端明确否定时同步调用，避免下一次冷启动还带着死提示去试一次 refresh。
+ */
+export function clearSessionHintCookie(): void {
+  if (typeof document === 'undefined') return
+  const expire = (domain?: string): void => {
+    document.cookie = `${SESSION_HINT_COOKIE_NAME}=; path=/; max-age=0; SameSite=Lax${domain ? `; domain=${domain}` : ''}`
+  }
+  expire()
+  try {
+    const parts = window.location.hostname.split('.')
+    if (parts.length >= 2) {
+      expire(`.${parts.slice(-2).join('.')}`)
+    }
+  } catch {
+    /* ignore */
+  }
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

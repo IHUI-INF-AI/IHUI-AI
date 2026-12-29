@@ -18,6 +18,7 @@ import { signChallengeToken, CHALLENGE_TOKEN_TTL_SECONDS } from '../services/tot
 import { findUserByPhone, createUser } from '../db/queries.js'
 import { success, error } from '../utils/response.js'
 import { setAuthCookies } from '../utils/auth-cookies.js'
+import { resolveLoginRemember } from '../services/login-remember.js'
 import { publicUser, resolveUserPermissions } from './auth.js'
 import { gateLoginIpWhitelist } from './user/ip-whitelist-guard.js'
 import {
@@ -134,7 +135,7 @@ export const authCarrierRoutes: FastifyPluginAsync = async (server) => {
         roleId: user.roleId ?? 0,
       })
       const permissions = await resolveUserPermissions(user.id, user.roleId)
-      setAuthCookies(reply, tokens, true)
+      setAuthCookies(reply, tokens, await resolveLoginRemember(String(user.id)))
       return reply.send(
         success({
           ...tokens,

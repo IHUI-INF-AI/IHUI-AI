@@ -41,11 +41,13 @@ import {
   AUTO_LOGIN_STORAGE_KEY,
   LOGIN_HISTORY_STORAGE_KEY,
   REMEMBERED_ACCOUNT_STORAGE_KEY,
+  REMEMBER_PASSWORD_PREF_STORAGE_KEY,
 } from '@ihui/shared/constants/storage-keys'
 import { clearRememberedPassword as clearVaultPassword } from './remembered-password-vault'
 import {
   getRememberedPasswordForAccount as readVaultPassword,
   hasRememberedPasswordForAccount as vaultHasPassword,
+  migrateLegacyPlaintextPassword,
   saveRememberedPasswordForAccount as writeVaultPassword,
 } from './remembered-password-vault'
 
@@ -191,6 +193,38 @@ export function saveAutoLogin(enabled: boolean): void {
 
 export function loadAutoLogin(): boolean {
   return readItem(AUTO_LOGIN_STORAGE_KEY) === '1'
+}
+
+/**
+ * 三态读取自动登录标志：'1'=开 / '0'=显式关 / null=从未选择。
+ * 合并本地偏好时用它区分「用户明确关掉」与「没有记录」，避免 `a || b` 把关闭吞掉。
+ */
+export function loadAutoLoginPreference(): boolean | null {
+  const raw = readItem(AUTO_LOGIN_STORAGE_KEY)
+  if (raw === '1') return true
+  if (raw === '0') return false
+  return null
+}
+
+/** 显式「记住密码，自动填充」偏好：true=开启 / false=手动关闭 / null=未选择过。 */
+export function loadRememberPasswordPreference(): boolean | null {
+  const raw = readItem(REMEMBER_PASSWORD_PREF_STORAGE_KEY)
+  if (raw === '1') return true
+  if (raw === '0') return false
+  return null
+}
+
+export function saveRememberPasswordPreference(enabled: boolean): void {
+  try {
+    localStorage.setItem(REMEMBER_PASSWORD_PREF_STORAGE_KEY, enabled ? '1' : '0')
+  } catch {
+    // 静默失败
+  }
+}
+
+/** 旧版明文口令统一迁移：有可用加密环境时迁进保险箱并清掉明文，不等用户逐字输入。 */
+export function migrateLegacyPasswordRecord(): Promise<void> {
+  return migrateLegacyPlaintextPassword()
 }
 
 export function clearAutoLogin(): void {

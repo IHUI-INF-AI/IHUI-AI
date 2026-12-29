@@ -165,7 +165,7 @@ function useWebLoginApiClient(
   )
 
   return React.useMemo<LoginApiClient>(() => {
-    const buildLoginBody = (base: Record<string, string>, tk: string | null): string => {
+    const buildLoginBody = (base: Record<string, unknown>, tk: string | null): string => {
       if (tk) base.turnstileToken = tk
       return JSON.stringify(base)
     }
@@ -194,9 +194,10 @@ function useWebLoginApiClient(
     }
 
     return {
-      loginByAccount: async (account, password, captcha) => {
-        const body: Record<string, string> = { account, password }
+      loginByAccount: async (account, password, captcha, autoLogin) => {
+        const body: Record<string, unknown> = { account, password }
         if (captcha) body.captcha = captcha
+        if (typeof autoLogin === 'boolean') body.autoLogin = autoLogin
         try {
           const tk = await acquireTurnstileToken()
           return await with2fa(
@@ -475,7 +476,12 @@ export function LoginFormContent({ onSuccess, tabs }: LoginFormContentProps) {
       // 导致服务端仍是旧开关、下次设置页读取又把本地自动登录覆盖回关闭。这里等它写完
       // 再收尾；网络失败不阻塞登录（本地 ihui-auto-login 已落盘，仍保留本次选择）。
       try {
-        await saveLoginPreferences({ autoLogin })
+        // 给偏好同步设上限：网络慢/接口挂起时不得把登录成功后的关闭与跳转一起拖住；
+        // 本地 ihui-auto-login 已同步落盘，超时后请求仍在后台继续跑完。
+        await Promise.race([
+          saveLoginPreferences({ autoLogin }).catch(() => null),
+          new Promise((resolve) => setTimeout(resolve, 2000)),
+        ])
       } catch {
         /* 本地偏好已持久化，服务端同步失败不阻塞登录 */
       }

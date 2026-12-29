@@ -10,7 +10,7 @@ import { useAuthStore, type AuthUser } from '@/stores/auth'
 import { startAutoRefresh, stopAutoRefresh } from '@/lib/tokenUtils'
 import { refreshAccessTokenOnce } from '@ihui/api-client'
 import { loadLocalLoginPrefs, saveLocalLoginPrefs } from '@/lib/login-preferences'
-import { loadAutoLogin } from '@ihui/ui-react'
+import { loadAutoLoginPreference } from '@ihui/ui-react'
 
 interface UseAuthReturn {
   user: AuthUser | null
@@ -36,10 +36,11 @@ export function useAuth(): UseAuthReturn {
       // 读取本地 autoLogin/autoRenew 偏好(登录页勾选状态)
       const prefs = loadLocalLoginPrefs()
       // 同步登录表单保存的 autoLogin(ihui-auto-login)到 ihui-login-prefs
-      const formAutoLogin = loadAutoLogin()
-      const effectiveAutoLogin = prefs.autoLogin || formAutoLogin
-      if (formAutoLogin && !prefs.autoLogin) {
-        saveLocalLoginPrefs({ autoLogin: true })
+      // 三态合并：登录表单显式勾/取消优先于旧本地偏好，不能被 `a || b` 吞掉取消。
+      const formAutoLogin = loadAutoLoginPreference()
+      const effectiveAutoLogin = formAutoLogin ?? prefs.autoLogin
+      if (formAutoLogin !== null && formAutoLogin !== prefs.autoLogin) {
+        saveLocalLoginPrefs({ autoLogin: formAutoLogin })
       }
       if (newRefreshToken) {
         // 用偏好写入 cookie(autoLogin=true → 30天;false → session)

@@ -272,23 +272,79 @@ export async function saveRememberedPasswordForAccount(
 ): Promise<boolean> {
   const normalized = account.trim()
   if (!normalized || !password || !canUseVault()) return false
-  try {
-    const key = await getOrCreateKey()
-    const iv = crypto.getRandomValues(new Uint8Array(12))
-    const cipher = await crypto.subtle.encrypt(
-      { name: 'AES-GCM', iv, additionalData: new TextEncoder().encode(normalized) },
-      key,
-      new TextEncoder().encode(password),
-    )
-    const store: CipherStore = readCipherStore() ?? { v: 3, records: {} }
-    store.records[normalized] = {
-      iv: bytesToBase64(iv),
-      data: bytesToBase64(new Uint8Array(cipher)),
+  const writeOnce = async (): Promise<boolean> => {
+    try {
+      const key = await getOrCreateKey()
+      const iv = crypto.getRandomValues(new Uint8Array(12))
+      const cipher = await crypto.subtle.encrypt(
+        { name: 'AES-GCM', iv, additionalData: new TextEncoder().encode(normalized) },
+        key,
+        new TextEncoder().encode(password),
+      )
+      const store: CipherStore = readCipherStore() ?? { v: 3, records: {} }
+      store.records[normalized] = {
+        iv: bytesToBase64(iv),
+        data: bytesToBase64(new Uint8Array(cipher)),
+      }
+      writeCipherStore(store)
+      return true
+    } catch {
+      return false
     }
-    writeCipherStore(store)
-    return true
+  }
+  // 同一浏览器多个标签页并发保存不同账号时，用 Web Locks 串行化读改写，
+  // 避免两边各读到旧快照、后写覆盖前写。不支持 Web Locks 的环境降级直接写。
+  const lockManager =
+    typeof navigator !== 'undefined'
+      ? (
+          navigator as Navigator & {
+            locks?: {
+              request: <T>(name: string, callback: () => Promise<T>) => Promise<T>
+            }
+          }
+        ).locks
+      : undefined
+  if (lockManager?.request) {
+    try {
+      return await lockManager.request('ihui-remembered-password-vault', writeOnce)
+    } catch {
+      return writeOnce()
+    }
+  }
+  return writeOnce()
+}
+
+/**
+ * 旧版明文口令记录统一迁移：只要当前环境能加密，就把明文迁进保险箱并删除旧 key，
+ * 不再等用户逐字输入到完全一致的账号。无加密环境时保持原样（旧读取路径仍会删除）。
+ */
+export async function migrateLegacyPlaintextPassword(): Promise<void> {
+  if (!canUseVault()) return
+  let raw: string | null = null
+  try {
+    raw = localStorage.getItem(LEGACY_PLAINTEXT_KEY)
   } catch {
-    return false
+    return
+  }
+  if (!raw) return
+  let legacy: LegacyRecord | null = null
+  try {
+    legacy = JSON.parse(raw) as LegacyRecord
+  } catch {
+    legacy = null
+  }
+  const account = typeof legacy?.account === 'string' ? legacy.account.trim() : ''
+  const password = typeof legacy?.password === 'string' ? legacy.password : ''
+  if (account && password) {
+    await saveRememberedPasswordForAccount(account, password)
+  }
+  try {
+    // 无论迁移成功与否都不回退明文：迁移失败时宁可丢掉旧口令，也不把明文留在盘上。
+    if (localStorage.getItem(LEGACY_PLAINTEXT_KEY) === raw) {
+      localStorage.removeItem(LEGACY_PLAINTEXT_KEY)
+    }
+  } catch {
+    /* ignore */
   }
 }
 

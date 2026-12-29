@@ -11,6 +11,7 @@ import {
   setRefreshTokenCookie,
   getRefreshTokenCookie,
   clearRefreshTokenCookie,
+  clearSessionHintCookie,
   REMEMBER_MAX_AGE,
 } from '@/lib/cookie-utils'
 // 2026-12-11 边界补强:留痕只允许发生在已登录、已进入会话的界面，
@@ -242,6 +243,7 @@ function buildAuthStore() {
           })()
           setAuthCookie(null)
           clearRefreshTokenCookie()
+          clearSessionHintCookie()
           set({
             token: null,
             refreshToken: null,
@@ -261,6 +263,7 @@ function buildAuthStore() {
           // 服务端明确否定凭据 ⇒ 也别再让下次冷启动为一份死 cookie 空转一次 refresh。
           clearSessionEstablished()
           clearRefreshTokenCookie()
+          clearSessionHintCookie()
           // 被动失效同样是"会话结束":换人登录前必须清掉上一用户的私有持久化
           // (与 logout 同一个清收口,同步先跑,理由见 logout 分支注释)。
           resetPrivateSessionState()

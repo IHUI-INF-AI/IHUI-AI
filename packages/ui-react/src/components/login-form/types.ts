@@ -114,6 +114,8 @@ export interface LoginApiClient {
     account: string,
     password: string,
     captcha?: string,
+    /** 登录页「自动登录」勾选状态；服务端据此决定登录凭证是 30 天还是仅本次会话。 */
+    autoLogin?: boolean,
   ) => Promise<ApiResult<LoginResult>>
   /** 邮箱验证码登录 */
   loginByEmailCode: (email: string, code: string) => Promise<ApiResult<LoginResult>>

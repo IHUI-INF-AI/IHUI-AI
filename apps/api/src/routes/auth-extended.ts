@@ -32,6 +32,7 @@ import { CHALLENGE_TOKEN_TTL_SECONDS, signChallengeToken } from '../services/tot
 import { success, error } from '../utils/response.js';
 
 import { setAuthCookies } from '../utils/auth-cookies.js';
+import { resolveLoginRemember } from '../services/login-remember.js';
 
 import { encryptJSON, decryptJSON } from '../utils/crypto.js';
 
@@ -209,7 +210,11 @@ export async function buildTokenPair(
   // ihui_auth_jwt_issued_total:全部 token 对签发(登录/刷新/SSO/OIDC/M2M)集中收口于此
   recordAuthJwtIssued()
   // P2-18:签发成功后设置 httpOnly auth cookie(浏览器场景;OAuth 客户端/非浏览器调用不传 reply)
-  if (reply) setAuthCookies(reply, { accessToken, refreshToken }, true)
+  // 凭证有效期按用户「自动登录」偏好决定：30 天或仅本次浏览器会话。
+  if (reply) {
+    const remember = await resolveLoginRemember(String(user.id))
+    setAuthCookies(reply, { accessToken, refreshToken }, remember)
+  }
   return {
     accessToken,
     refreshToken,
@@ -4905,7 +4910,7 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
       setAuthCookies(
         reply,
         { accessToken: result.accessToken, refreshToken: result.refreshToken },
-        true,
+        await resolveLoginRemember(String(result.userId)),
       )
       // sso=oidc 标记:前端 /sso/login 检测到后,已登录态自动跳转 redirect(关闭登录弹窗),
       // 避免 OIDC 回跳后停留在授权卡片需要手动点击(2026-09-19 SSO 闭环体验修复)

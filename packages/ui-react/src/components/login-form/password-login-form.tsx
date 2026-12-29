@@ -23,7 +23,10 @@ import {
   saveRememberedCredentialsWithPassword,
   loadRememberedCredentials,
   loadAutoLogin,
+  loadRememberPasswordPreference,
   saveAutoLogin,
+  saveRememberPasswordPreference,
+  migrateLegacyPasswordRecord,
   saveLoginHistory,
   hasRememberedPasswordForAccount,
   getRememberedPasswordForAccount,
@@ -140,13 +143,20 @@ export function PasswordLoginForm({
   //   下次只回填账号、不回填密码」。
   const [savePassword, setSavePassword] = React.useState(() => {
     if (!enableCredentialPersistence) return false
+    const explicit = loadRememberPasswordPreference()
+    if (explicit === false) return false
     const savedAccount = remembered?.account ?? ''
-    return (!!savedAccount && hasRememberedPasswordForAccount(savedAccount)) || loadAutoLogin()
+    if (savedAccount && hasRememberedPasswordForAccount(savedAccount)) return true
+    if (explicit === true) return true
+    return loadAutoLogin()
   })
   /** 勾「自动登录」时默认一并保存密码（用户仍可手动取消下面的自动填充勾选） */
   const setRememberPasswordChecked = React.useCallback((v: boolean) => {
     setRememberPassword(v)
-    if (v) setSavePassword(true)
+    if (v) {
+      setSavePassword(true)
+      saveRememberPasswordPreference(true)
+    }
   }, [])
   const [captcha, setCaptcha] = React.useState('')
   const [captchaToken, setCaptchaToken] = React.useState<string | null>(null)
@@ -154,7 +164,11 @@ export function PasswordLoginForm({
   const [captchaOk, setCaptchaOk] = React.useState(false)
   const [submitting, setSubmitting] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
+  const [passwordLookupPending, setPasswordLookupPending] = React.useState(false)
+  const [legacyMigrationDone, setLegacyMigrationDone] = React.useState(false)
   const formRef = React.useRef<HTMLFormElement>(null)
+  const tRef = React.useRef(t)
+  tRef.current = t
   /** 上一次 effect 看到的账号,用来区分"换号"与"只是重渲染" */
   const previousAccountRef = React.useRef(remembered?.account?.trim() ?? '')
   /** 口令来源:stored=保险箱回填,user=用户手输;用户手输后不再被自动覆盖 */
@@ -162,12 +176,25 @@ export function PasswordLoginForm({
   /** 异步解密请求序号:账号快速切换时,旧结果不得覆盖新账号 */
   const passwordRequestRef = React.useRef(0)
 
+  // 旧版明文记录在打开登录页时就统一迁进加密保险箱并清掉明文，
+  // 不再依赖用户恰好输入到完全一致的账号才删除。
+  React.useEffect(() => {
+    if (!enableCredentialPersistence) return
+    let cancelled = false
+    void migrateLegacyPasswordRecord().finally(() => {
+      if (!cancelled) setLegacyMigrationDone(true)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [enableCredentialPersistence])
+
   // 口令自动填充：只要账号存在（包括用户在本页重新输入/切换账号，而不再只限于
   // 挂载时已经记住的账号），就去保险箱按账号取一次加密口令并回填。
   // 此前 effect 以 savePassword 状态为前置闸：挂载时没有记住账号 ⇒ savePassword=false
   // ⇒ 用户手动输入账号后永远不查保险箱，表现就是「账号输完了密码没跟着打出来」。
   React.useEffect(() => {
-    if (!enableCredentialPersistence) return
+    if (!enableCredentialPersistence || !legacyMigrationDone) return
     const normalized = account.trim()
     if (previousAccountRef.current !== normalized) {
       previousAccountRef.current = normalized
@@ -175,23 +202,48 @@ export function PasswordLoginForm({
       passwordSourceRef.current = ''
       setPassword('')
     }
-    if (!normalized) return
+    if (!normalized) {
+      setPasswordLookupPending(false)
+      return
+    }
+    // 用户手动取消过「记住密码，自动填充」：即使保险箱里还留有旧记录，也不得再自动回填
+    // 或把勾选框重新勾上（否则保留下来的自动登录会把用户的取消吞掉）。
+    if (loadRememberPasswordPreference() === false) {
+      setPasswordLookupPending(false)
+      return
+    }
     // 同一个账号下用户已手输过口令：不得用异步解密结果覆盖。
-    if (passwordSourceRef.current === 'user') return
+    if (passwordSourceRef.current === 'user') {
+      setPasswordLookupPending(false)
+      return
+    }
     const requestId = ++passwordRequestRef.current
+    const hadSavedRecord = hasRememberedPasswordForAccount(normalized)
+    setPasswordLookupPending(hadSavedRecord)
     let cancelled = false
-    void getRememberedPasswordForAccount(normalized).then((stored) => {
-      if (cancelled || requestId !== passwordRequestRef.current) return
-      if (passwordSourceRef.current === 'user') return
-      if (!stored) return
-      passwordSourceRef.current = 'stored'
-      setSavePassword(true)
-      setPassword(stored)
-    })
+    void getRememberedPasswordForAccount(normalized)
+      .then((stored) => {
+        if (cancelled || requestId !== passwordRequestRef.current) return
+        if (passwordSourceRef.current === 'user') return
+        if (!stored) {
+          if (hadSavedRecord) {
+            setError(tRef.current('auth.savedPasswordExpired'))
+          }
+          return
+        }
+        passwordSourceRef.current = 'stored'
+        setSavePassword(true)
+        setPassword(stored)
+        setError(null)
+      })
+      .finally(() => {
+        if (cancelled || requestId !== passwordRequestRef.current) return
+        setPasswordLookupPending(false)
+      })
     return () => {
       cancelled = true
     }
-  }, [account, enableCredentialPersistence])
+  }, [account, enableCredentialPersistence, legacyMigrationDone])
 
   // 加载图形验证码
   const refreshCaptcha = React.useCallback(async () => {
@@ -229,6 +281,7 @@ export function PasswordLoginForm({
       return
     }
     if (!password) {
+      if (passwordLookupPending) return
       setError(t('auth.invalidPassword'))
       return
     }
@@ -243,6 +296,7 @@ export function PasswordLoginForm({
         account,
         password,
         captchaEnabled ? captcha : undefined,
+        enableCredentialPersistence ? rememberPassword : undefined,
       )
       if (!result.success || !result.data?.accessToken) {
         setError(result.error || t('auth.loginFailed'))
@@ -260,9 +314,11 @@ export function PasswordLoginForm({
         saveAutoLogin(!!rememberPassword)
         if (savePassword) {
           const saved = await saveRememberedCredentialsWithPassword(account, password)
-          if (!saved) setSavePassword(false)
+          setSavePassword(saved)
+          saveRememberPasswordPreference(saved)
         } else {
           saveRememberedCredentials(account, '')
+          saveRememberPasswordPreference(false)
         }
       }
       await onSuccess?.(result.data)
@@ -281,6 +337,7 @@ export function PasswordLoginForm({
     captchaEnabled,
     captchaOk,
     captcha,
+    passwordLookupPending,
     enableCredentialPersistence,
     rememberPassword,
     savePassword,
@@ -401,6 +458,7 @@ export function PasswordLoginForm({
           value={password}
           onChange={(e) => {
             passwordSourceRef.current = 'user'
+            setPasswordLookupPending(false)
             setPassword(e.target.value)
           }}
           disabled={submitting}
@@ -489,7 +547,11 @@ export function PasswordLoginForm({
             >
               <Checkbox
                 checked={savePassword}
-                onCheckedChange={(value) => setSavePassword(value === true)}
+                onCheckedChange={(value) => {
+                  const next = value === true
+                  setSavePassword(next)
+                  saveRememberPasswordPreference(next)
+                }}
                 aria-label={t('auth.rememberPasswordAutoFill')}
                 data-testid="save-password-checkbox-box"
                 submitFormOnEnter
@@ -508,6 +570,7 @@ export function PasswordLoginForm({
                   await purgeRememberedPasswordVault()
                   passwordSourceRef.current = ''
                   setSavePassword(false)
+                  saveRememberPasswordPreference(false)
                   setPassword('')
                 }}
               >
@@ -535,7 +598,7 @@ export function PasswordLoginForm({
         size="lg"
         type="submit"
         className={cn('w-full px-4', buttonClassName)}
-        disabled={submitting}
+        disabled={submitting || (passwordLookupPending && !password)}
         data-testid="login-submit"
       >
         {submitting && <Loading iconOnly size="md" className="mr-2 h-4 w-4" />}

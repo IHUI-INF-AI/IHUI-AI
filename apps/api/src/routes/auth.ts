@@ -56,12 +56,17 @@ import { loginRateLimit } from '../services/account-lockout.js';
 import { success, error } from '../utils/response.js';
 
 import { setAuthCookies, clearAuthCookies } from '../utils/auth-cookies.js';
+import {
+  readLoginPreferences,
+  resolveLoginRemember,
+  saveAutoLoginPreference,
+} from '../services/login-remember.js';
 
 import { wechatAppCode2session, isWechatAppConfigured } from '../services/oauth-providers.js';
 
 import { findThirdPartyAccount, createThirdPartyBinding } from '../db/oauth-queries.js';
 
-import { findUserPreferences, upsertUserPreference } from '../db/user-preferences-queries.js';
+import { upsertUserPreference } from '../db/user-preferences-queries.js';
 
 import { toUserFriendlyMessage } from '@ihui/shared';
 
@@ -146,6 +151,7 @@ import { buildResponseSchema } from '../utils/api-schemas.js';
 const loginSchema = z.object({
   account: z.string().min(1, '账号不能为空'),
   password: z.string().min(1, '密码不能为空'),
+  autoLogin: z.boolean().optional(),
 })
 
 // P2-18:refreshToken 改为可选 —— httpOnly cookie 化后,前端 JS 读不到 refresh_token,
@@ -323,19 +329,6 @@ export function publicUser(
   }
 }
 
-/**
- * 解析用户登录偏好。autoLogin 默认 false,autoRenew 无记录默认 true(自动续期默认开启)。
- */
-function parseLoginPreferences(list: { key: string; value: string | null }[]): {
-  autoLogin: boolean
-  autoRenew: boolean
-} {
-  const map = new Map(list.map((r) => [r.key, r.value]))
-  const autoLogin = map.get('autoLogin') === '1'
-  const autoRenewRaw = map.get('autoRenew')
-  const autoRenew = autoRenewRaw === undefined ? true : autoRenewRaw === '1'
-  return { autoLogin, autoRenew }
-}
 
 // =============================================================================
 // QR 扫码登录
@@ -982,7 +975,7 @@ export const authRoutes: FastifyPluginAsync = async (server) => {
       })
 
       const permissions = await resolveUserPermissions(user.id, user.roleId)
-      setAuthCookies(reply, tokens, true)
+      setAuthCookies(reply, tokens, await resolveLoginRemember(String(user.id)))
       return reply.send(
         success({
           ...tokens,
@@ -1006,6 +999,7 @@ export const authRoutes: FastifyPluginAsync = async (server) => {
           properties: {
             account: { type: 'string', description: '账号(手机号或邮箱)' },
             password: { type: 'string', description: '密码' },
+            autoLogin: { type: 'boolean', description: '是否自动登录（30 天凭证）' },
           },
         },
         response: {
@@ -1051,7 +1045,7 @@ export const authRoutes: FastifyPluginAsync = async (server) => {
       if (!parsed.success) {
         return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
       }
-      const { account, password } = parsed.data
+      const { account, password, autoLogin } = parsed.data
       const ip = request.ip
 
       // F-556:先按标识解析用户 —— 用户名/手机号/邮箱指向同一用户时,失败计数与
@@ -1174,9 +1168,9 @@ export const authRoutes: FastifyPluginAsync = async (server) => {
 
       const permissions = await resolveUserPermissions(user.id, user.roleId)
 
-      // P2-18:登录成功 → 设置 httpOnly auth cookie(access+refresh 均 httpOnly,
-      // 前端 JS 读不到;请求自动携带,SSR/middleware/cookie 鉴权不受影响)
-      setAuthCookies(reply, tokens, true)
+      // 账号密码登录页明确传 autoLogin 时以本次勾选为准（并落偏好）；
+      // 未传（旧客户端/其它登录方式）按用户已保存的偏好决定凭证寿命。
+      setAuthCookies(reply, tokens, await resolveLoginRemember(String(user.id), autoLogin))
 
       // 登录成功 → upsert 设备指纹到 user_devices 表(从 x-device-fingerprint header 取)
       // 指纹经 normalizeDeviceFingerprint 归一:空白/超长不落库(G-642);失败仅 log,不影响登录流程
@@ -1349,7 +1343,7 @@ export const authRoutes: FastifyPluginAsync = async (server) => {
       })
 
       const permissions = await resolveUserPermissions(user.id, user.roleId)
-      setAuthCookies(reply, tokens, true)
+      setAuthCookies(reply, tokens, await resolveLoginRemember(String(user.id)))
       recordAuthLoginSuccess()
       return reply.send(
         success({
@@ -1439,7 +1433,7 @@ export const authRoutes: FastifyPluginAsync = async (server) => {
       })
 
       const permissions = await resolveUserPermissions(user.id, user.roleId)
-      setAuthCookies(reply, tokens, true)
+      setAuthCookies(reply, tokens, await resolveLoginRemember(String(user.id)))
       recordAuthLoginSuccess()
       return reply.send(
         success({
@@ -1548,7 +1542,7 @@ export const authRoutes: FastifyPluginAsync = async (server) => {
         familyId,
       })
       const permissions = await resolveUserPermissions(user.id, user.roleId)
-      setAuthCookies(reply, tokens, true)
+      setAuthCookies(reply, tokens, await resolveLoginRemember(String(user.id)))
       return reply.send(
         success({
           ...tokens,
@@ -1788,6 +1782,8 @@ export const authRoutes: FastifyPluginAsync = async (server) => {
       // 3. 确认用户仍然存在且启用
       const user = await findUserById(payload.userId)
       if (!user || user.status !== 1) {
+        // 账号被禁用/删除也要把浏览器里的死 Cookie 摘掉，否则每次冷启动都会重放旧令牌。
+        if (tokenFromCookie) clearAuthCookies(reply)
         return reply.status(401).send(error(401, '用户不存在或已被禁用'))
       }
 
@@ -1813,7 +1809,7 @@ export const authRoutes: FastifyPluginAsync = async (server) => {
       )
 
       // P2-18:刷新成功 → 更新 httpOnly auth cookie(新 refresh token 轮转进 cookie)
-      setAuthCookies(reply, tokens, true)
+      setAuthCookies(reply, tokens, await resolveLoginRemember(String(user.id)))
       return reply.send(success(tokens))
     },
   )
@@ -2188,8 +2184,8 @@ export const authRoutes: FastifyPluginAsync = async (server) => {
     },
     async (request, reply) => {
       const userId = request.userId!
-      const { list } = await findUserPreferences(userId, 'security')
-      return reply.send(success(parseLoginPreferences(list)))
+      const prefs = await readLoginPreferences(userId)
+      return reply.send(success(prefs))
     },
   )
 
@@ -2243,13 +2239,24 @@ export const authRoutes: FastifyPluginAsync = async (server) => {
       }
       const userId = request.userId!
       if (autoLogin !== undefined) {
-        await upsertUserPreference(userId, 'security', 'autoLogin', autoLogin ? '1' : '0')
+        await saveAutoLoginPreference(userId, autoLogin)
       }
       if (autoRenew !== undefined) {
         await upsertUserPreference(userId, 'security', 'autoRenew', autoRenew ? '1' : '0')
       }
-      const { list } = await findUserPreferences(userId, 'security')
-      return reply.send(success(parseLoginPreferences(list)))
+      const prefs = await readLoginPreferences(userId)
+      // 切换「自动登录」时把当前会话的 httpOnly 凭证一起改寿命：
+      // 关闭 → 改写成浏览器会话 Cookie；开启 → 续成 30 天。
+      if (autoLogin !== undefined) {
+        const cookies = (request as unknown as { cookies?: Record<string, string | undefined> })
+          .cookies
+        const accessToken = cookies?.auth_token
+        const refreshToken = cookies?.refresh_token
+        if (accessToken && refreshToken) {
+          setAuthCookies(reply, { accessToken, refreshToken }, prefs.autoLogin)
+        }
+      }
+      return reply.send(success(prefs))
     },
   )
 
@@ -2358,6 +2365,12 @@ export const authRoutes: FastifyPluginAsync = async (server) => {
       }
       // 跳过响应脱敏,否则 token 字段会被 response-sanitizer 遮蔽为 '***'
       request.skipResponseSanitization = true
+      // 扫码登录交付 token 时同时写入 httpOnly 凭证 Cookie（按用户自动登录偏好定寿命）。
+      setAuthCookies(
+        reply,
+        { accessToken: state.tokens.accessToken, refreshToken: state.tokens.refreshToken },
+        await resolveLoginRemember(String(state.userId)),
+      )
       return reply.send(
         success({ status: 'confirmed' as const, ...state.tokens, userId: state.userId }),
       )

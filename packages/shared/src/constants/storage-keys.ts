@@ -35,6 +35,8 @@ export const USER_INFO_STORAGE_KEY = 'ihui-user-info' as const
  */
 export const REMEMBERED_ACCOUNT_STORAGE_KEY = 'ihui-remember-credentials' as const
 export const AUTO_LOGIN_STORAGE_KEY = 'ihui-auto-login' as const
+/** 「记住密码，自动填充」的用户显式选择：'1'=开启 / '0'=手动关闭；缺省=按旧逻辑推断。 */
+export const REMEMBER_PASSWORD_PREF_STORAGE_KEY = 'ihui-remember-password-enabled' as const
 export const LOGIN_HISTORY_STORAGE_KEY = 'ihui-login-history' as const
 /** 账号历史上限(超出丢最旧)。 */
 export const LOGIN_HISTORY_MAX = 5 as const

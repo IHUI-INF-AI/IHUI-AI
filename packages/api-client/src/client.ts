@@ -115,6 +115,11 @@ export interface TokenProvider {
    * 各端注入自己的刷新实现(web 调 POST /auth/refresh,httpOnly cookie 自动附带)。
    */
   refreshAccessToken?: () => Promise<string | null>
+  /**
+   * 端内「自动续期」开关（仅 401 驱动的续期会问它）：返回 false 时 401 不再静默续期；
+   * 未注入/返回 true 保持原有行为。冷启动恢复与手动刷新不走此闸。
+   */
+  isUnauthorizedRefreshAllowed?: () => boolean
 }
 
 /**
@@ -514,8 +519,17 @@ export function wasLastRefreshTransient(): boolean {
  * 任一漂移即丢弃响应(返回 null,不算失败、不进冷却)—— 防止刷新请求在飞期间凭据被
  * 另一路径更新(换 provider / 再登录 / 另一轮续期)后,过期的刷新结果覆盖新凭据。
  */
-export async function refreshAccessTokenOnce(): Promise<string | null> {
+export async function refreshAccessTokenOnce(options?: {
+  /** 401 驱动的静默续期需过端内「自动续期」开关；冷启动恢复/手动刷新不传。 */
+  forUnauthorized?: boolean
+}): Promise<string | null> {
   if (!authRuntime.tokenProvider.refreshAccessToken) return null
+  if (
+    options?.forUnauthorized &&
+    authRuntime.tokenProvider.isUnauthorizedRefreshAllowed?.() === false
+  ) {
+    return null
+  }
   // 失败冷却期内:直接返回共享的失败 promise,不重复发起 refresh
   if (authRuntime.refreshFailCooldown) return authRuntime.refreshFailCooldown
   if (authRuntime.refreshInFlight) return authRuntime.refreshInFlight
@@ -1576,7 +1590,7 @@ export async function fetchApi<T>(
               // 而它恰恰是最不可恢复的那一种 401(真机实测:能力上报每 60s 重复,永远不进登录页)。
               notifyUnauthorized(normalizedUrl, restOptions.method)
             } else {
-              const newToken = await refreshAccessTokenOnce()
+              const newToken = await refreshAccessTokenOnce({ forUnauthorized: true })
               if (newToken) {
                 // 同一条判据:外链目标即使续期成功也不挂凭据
                 if (shouldAttachCredential(normalizedUrl, allowedOrigins))
@@ -1648,7 +1662,7 @@ export async function fetchApi<T>(
       if ('status' in result && result.status === 401 && !isAuthEndpoint(normalizedUrl)) {
         // 与无熔断分支同一条分型:策略类 401 不耗 refresh token(2026-11-23)
         if (!isRefreshableUnauthorized(result)) return result as ApiResult<T>
-        const newToken = await refreshAccessTokenOnce()
+        const newToken = await refreshAccessTokenOnce({ forUnauthorized: true })
         if (newToken) {
           // 同一条判据:外链目标即使续期成功也不挂凭据
           if (shouldAttachCredential(normalizedUrl, allowedOrigins))
@@ -1731,7 +1745,7 @@ export async function fetchText(url: string, options: RequestInit = {}): Promise
     // access 只有 15 分钟:这条腿只认 Bearer,不续期就表现为"功能突然不可用"。
     // 401 ⇒ 静默续期后重放一次;续期失败原样抛出,语义仍由调用方按 401 处理。
     if ((err as { status?: number }).status !== 401) throw err
-    const refreshed = await refreshAccessTokenOnce()
+    const refreshed = await refreshAccessTokenOnce({ forUnauthorized: true })
     if (!refreshed) throw err
     return fetchTextOnce(url, options, refreshed)
   }
@@ -1805,7 +1819,7 @@ export async function fetchAiServiceJson<T>(
   // 此前这条腿遇 401 只返回失败 ⇒ 签到/知识库/MCP 等全部表现为"用着用着突然不可用"。
   // 401 ⇒ 静默续期后重放一次(与 fetchApi 的拦截器同语义);续期失败原样返回 401。
   if (first.success || first.status !== 401) return first
-  const refreshed = await refreshAccessTokenOnce()
+  const refreshed = await refreshAccessTokenOnce({ forUnauthorized: true })
   if (!refreshed) return first
   return fetchAiServiceJsonOnce<T>(url, options, refreshed)
 }
@@ -1925,7 +1939,7 @@ export async function fetchRaw(url: string, options: RequestInit = {}): Promise<
   } catch (err) {
     // 同 fetchText:access 过期是常态,401 ⇒ 续期后重放一次,续期失败原样抛出。
     if ((err as { status?: number }).status !== 401) throw err
-    const refreshed = await refreshAccessTokenOnce()
+    const refreshed = await refreshAccessTokenOnce({ forUnauthorized: true })
     if (!refreshed) throw err
     return fetchRawOnce(url, options, refreshed)
   }
@@ -2118,7 +2132,7 @@ export async function fetchWithAuthRefresh(
   if (first.status !== 401) return first
   if (!isReplayableBody(init.body)) return first
   if (ownsAuth) return first
-  const refreshed = await refreshAccessTokenOnce()
+  const refreshed = await refreshAccessTokenOnce({ forUnauthorized: true })
   if (!refreshed) return first
   // 只重放这一次:第二次仍 401 也照样交回(循环重放=凭据死循环,fetchApi 同此红线)
   return fetch(url, {
@@ -4840,7 +4854,7 @@ export async function streamChat(opts: StreamChatOptions): Promise<void> {
       // runner 在原地重试,不需要调用方重开会话。
       // 「只续一次」由 runner 的 authRefreshed 闸保证(见上方声明),本回调不再自持闸。
       refreshAuth: async () => {
-        const fresh = await refreshAccessTokenOnce()
+        const fresh = await refreshAccessTokenOnce({ forUnauthorized: true })
         if (!fresh) return false
         headers['Authorization'] = `Bearer ${fresh}`
         return true
