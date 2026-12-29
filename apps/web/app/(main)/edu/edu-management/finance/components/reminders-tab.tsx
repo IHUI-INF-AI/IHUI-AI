@@ -417,12 +417,13 @@ export function RemindersTab({
                     </tr>
                   </thead>
                   <tbody>
-                    {records.map((m) => (
+                    {records.map((m) => {
+                      const channelKey = REMINDER_CHANNEL_KEYS[m.channel]
+                      const statusKey = REMINDER_STATUS_KEYS[m.status]
+                      return (
                       <tr key={m.id} className="hover:bg-muted/30">
                         <td className="px-4 py-3 text-label">
-                          {REMINDER_CHANNEL_KEYS[m.channel]
-                            ? t(REMINDER_CHANNEL_KEYS[m.channel])
-                            : m.channel}
+                          {channelKey ? t(channelKey) : m.channel}
                         </td>
                         <td className="px-4 py-3 text-label font-medium">
                           {m.dueAmount.toLocaleString()}
@@ -438,16 +439,15 @@ export function RemindersTab({
                               REMINDER_STATUS_COLOR_MAP.get(m.status) ?? 'bg-gray-500',
                             )}
                           >
-                            {REMINDER_STATUS_KEYS[m.status]
-                              ? t(REMINDER_STATUS_KEYS[m.status])
-                              : m.status}
+                            {statusKey ? t(statusKey) : m.status}
                           </Badge>
                         </td>
                         <td className="px-4 py-3 text-label text-muted-foreground">
                           {formatDate(new Date(m.createdAt))}
                         </td>
                       </tr>
-                    ))}
+                      )
+                    })}
                   </tbody>
                 </table>
               </div>

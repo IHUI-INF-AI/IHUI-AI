@@ -91,8 +91,10 @@ export function SidebarQuickActions({
             >
               <Bot className="h-5 w-5" />
               {masterPending !== null && masterPending > 0 && (
-                <MasterPendingBadge
+                <CountBadge
                   count={masterPending}
+                  toneClassName="bg-master-red-soft text-master-red"
+                  aria-label={t('pendingCountAria', { count: masterPending })}
                   className="absolute -right-0.5 -top-0.5"
                 />
               )}
