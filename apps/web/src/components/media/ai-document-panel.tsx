@@ -13,7 +13,7 @@ import { streamOfficeAnalyze } from '@ihui/api-client'
 import { AI_ANALYZE_EXTS, previewExtOf } from '@/lib/file-preview-kind'
 import { bitableToPlainText, parseBitable } from './bitable-model'
 import { MarkdownBody } from '@/components/docs/markdown-body'
-import { Loading, Button } from '@ihui/ui-react'
+import { Input, Loading, Button } from '@ihui/ui-react'
 import { useCopyFeedback } from '@/hooks/use-copy-feedback'
 
 type AiAnalyzeMode = 'summary' | 'keypoints' | 'qa'
@@ -475,11 +475,11 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
         }}
       >
         <div className="flex items-center gap-1.5 rounded-lg bg-background p-1.5">
-          <input
+          <Input
             value={question}
             onChange={(event) => setQuestion(event.target.value)}
             placeholder={t('aiQuestionPlaceholder')}
-            className="font-[weight:inherit] min-w-0 flex-1 bg-transparent px-1 text-label outline-none placeholder:text-muted-foreground"
+            className="font-[weight:inherit] h-auto w-auto min-w-0 flex-1 border-0 bg-transparent px-1 py-0 text-label shadow-none outline-none placeholder:text-muted-foreground"
             maxLength={800}
           />
           <Button

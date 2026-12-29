@@ -8,7 +8,7 @@ import { AlertCircle } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Check, X, Sparkles } from 'lucide-react'
-import { Loading, Button, CloseButton } from '@ihui/ui-react'
+import { Input, Loading, Button, CloseButton } from '@ihui/ui-react'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { useInlineEditStore } from '@/stores/inline-edit'
 import { useInlineEdit } from '@/hooks/use-inline-edit'
@@ -98,14 +98,14 @@ export function InlineEditDialog() {
             {t('turnBadge', { n: turns.length + 1 })}
           </span>
         )}
-        <input
+        <Input
           ref={inputRef}
           value={instruction}
           onChange={(e) => setInstruction(e.target.value)}
           onKeyDown={handleKeyDown}
           placeholder={turns.length > 0 ? t('followUpPlaceholder') : t('editDescPlaceholder')}
           disabled={isStreaming}
-          className="min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-muted-foreground/60 disabled:opacity-60"
+          className="h-auto w-auto min-w-0 flex-1 border-0 bg-transparent px-0 py-0 text-body shadow-none outline-none placeholder:text-muted-foreground/60 disabled:opacity-60"
         />
         {isStreaming ? (
           <Button

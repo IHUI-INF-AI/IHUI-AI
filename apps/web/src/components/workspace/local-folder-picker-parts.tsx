@@ -8,6 +8,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { CornerDownLeft, Folder, HardDrive, Keyboard, RefreshCw, X } from 'lucide-react'
 import {
+  Input,
   Button,
   Tooltip,
   TooltipContent,
@@ -260,7 +261,7 @@ export function PathNav({
     return (
       <div className="flex items-center gap-1.5 ui-card rounded-lg border border-line-container bg-card px-2 py-1.5 ring-1 ring-line-focus">
         <Folder className="h-3.5 w-3.5 shrink-0 text-amber-500" />
-        <input
+        <Input
           ref={inputRef}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
@@ -277,7 +278,7 @@ export function PathNav({
           placeholder={t('manualPathPlaceholder')}
           spellCheck={false}
           autoComplete="off"
-          className="font-[weight:inherit] h-6 min-w-0 flex-1 bg-transparent font-mono text-label text-foreground outline-none placeholder:text-muted-foreground/60"
+          className="font-[weight:inherit] h-6 w-auto min-w-0 flex-1 border-0 bg-transparent px-0 py-0 font-mono text-label text-foreground shadow-none outline-none placeholder:text-muted-foreground/60"
         />
         <TooltipProvider delayDuration={200}>
           <Tooltip>
