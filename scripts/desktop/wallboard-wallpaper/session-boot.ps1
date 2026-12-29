@@ -99,16 +99,26 @@ try {
     if ($running) {
         BLog ('already running pid=' + ($running | Select-Object -First 1).Id)
     } else {
+        $hostLog = Join-Path $LogDir 'host.log'
+        $logMark = 0
+        if (Test-Path -LiteralPath $hostLog) { try { $logMark = (Get-Item -LiteralPath $hostLog).Length } catch { } }
         Start-Process -FilePath $Exe -WorkingDirectory $Dir | Out-Null
         BLog 'wallpaper started'
-        # 健康检查：10 秒内 WebView2 未见初始化（受限令牌等环境差异会卡住），杀掉重试一次
+        # 健康检查：10 秒内 WebView2 未见初始化（受限令牌等环境差异会卡住），杀掉重试一次。
+        # 只认本次启动之后新追加的日志：旧实现 Tail 8 会把上一次会话的 cookie injected/nav done 误判成本次健康。
         Start-Sleep -Seconds 10
-        $hostLog = Join-Path $LogDir 'host.log'
         $healthy = $false
         if (Test-Path -LiteralPath $hostLog) {
             try {
-                $tail = Get-Content -LiteralPath $hostLog -Tail 8 -ErrorAction SilentlyContinue
-                if (($tail -join "`n") -match 'cookie injected|nav done') { $healthy = $true }
+                $fs = [IO.File]::Open($hostLog, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite)
+                try {
+                    if ($fs.Length -gt $logMark) {
+                        $fs.Seek($logMark, [IO.SeekOrigin]::Begin) | Out-Null
+                        $sr = New-Object IO.StreamReader($fs)
+                        $appended = $sr.ReadToEnd()
+                        if ($appended -match 'cookie injected|nav done') { $healthy = $true }
+                    }
+                } finally { $fs.Close() }
             } catch { }
         }
         if (-not $healthy) {
