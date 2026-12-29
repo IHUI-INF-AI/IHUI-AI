@@ -233,6 +233,7 @@ export type {
   BusinessCardScreenProps,
   CourseEnrollItem,
   CourseEnrollScreenProps,
+  NotificationDeliveryConfig,
   NotificationSettingsScreenProps,
   PostCreateScreenProps,
   QrCodeItem,

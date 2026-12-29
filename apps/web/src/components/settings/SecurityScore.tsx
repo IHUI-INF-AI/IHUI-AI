@@ -21,6 +21,14 @@ interface ScoreItem {
   status: 'good' | 'warning' | 'bad'
 }
 
+const ITEM_LABEL_KEYS: Record<string, string> = {
+  password: 'score.items.password',
+  two_factor: 'score.items.two_factor',
+  email: 'score.items.email',
+  phone: 'score.items.phone',
+  third_party: 'score.items.third_party',
+}
+
 /**
  * 后端 GET /api/user/security-score 契约:{ score, level } (maxScore 固定 100,无明细)。
  * items 为可选扩展位:后端将来补充明细时前端零改动渲染。
@@ -149,7 +157,9 @@ export function SecurityScore() {
               {items.map((item) => (
                 <div key={item.id} className="space-y-1">
                   <div className="font-[weight:inherit] flex items-center justify-between text-label">
-                    <span className="text-muted-foreground">{item.name}</span>
+                    <span className="text-muted-foreground">
+                      {ITEM_LABEL_KEYS[item.id] ? t(ITEM_LABEL_KEYS[item.id]) : item.name}
+                    </span>
                     <span className="font-mono">
                       {item.score}/{item.maxScore}
                     </span>

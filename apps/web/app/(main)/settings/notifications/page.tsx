@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt, PageShell, toast } from '@/components/common'
-import { Mail, MessageSquare, Bell, Volume2, Check, Play } from 'lucide-react'
+import { Mail, MessageSquare, Bell, Volume2, Check, Play, Moon } from 'lucide-react'
 
 import { iconButtonClasses } from '@ihui/design-tokens'
 import {
@@ -19,12 +19,15 @@ import {
   CardContent,
   Switch,
   TapTarget,
+  Button,
 } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { fetchApi } from '@/lib/api'
 import { useNotification } from '@/hooks/use-notification'
 import { useRingtonePreference } from '@/hooks/use-ringtone-preference'
 import { RINGTONES, type RingtoneId } from '@ihui/shared/notifications/ringtone'
+import { maskEmail, maskPhone } from '@ihui/shared/utils/format-mobile'
+import { useAuthStore } from '@/stores/auth'
 import {
   querySystemNotificationPermission,
   type SystemNotificationPermissionReport,
@@ -50,7 +53,28 @@ interface NotificationPrefs {
   systemNotif: boolean
   marketingEmail: boolean
   smsEnabled: boolean
-  pushEnabled: boolean
+  inAppEnabled: boolean
+  mobilePushEnabled: boolean
+}
+
+const NOTIFICATION_TYPE_KEYS = ['system', 'order', 'project', 'comment', 'mention'] as const
+
+interface DeliveryPrefs {
+  quietHoursEnabled: boolean
+  quietHoursStart: string
+  quietHoursEnd: string
+  maxPerHour: string
+  maxPerDay: string
+  types: string[]
+}
+
+const DEFAULT_DELIVERY_PREFS: DeliveryPrefs = {
+  quietHoursEnabled: false,
+  quietHoursStart: '22:00',
+  quietHoursEnd: '07:00',
+  maxPerHour: '20',
+  maxPerDay: '100',
+  types: [...NOTIFICATION_TYPE_KEYS],
 }
 
 // G-402:每键缺省值的单一真相源。读侧从存储值还原时一律回落这张表(从未设置 / 被清空 → 该键默认),
@@ -60,7 +84,8 @@ const NOTIFICATION_DEFAULTS: NotificationPrefs = {
   systemNotif: true,
   marketingEmail: false,
   smsEnabled: false,
-  pushEnabled: true,
+  inAppEnabled: true,
+  mobilePushEnabled: true,
 }
 
 // 显式 'true'/'false' 优先;缺省(undefined / null / 被清空)回落该键默认 —— 逐值等价于旧散写逻辑,只是集中一处。
@@ -73,9 +98,12 @@ export default function NotificationsPage() {
   // 2026-10-15 登录态门(与 /chat/favorites、签到助手同型):未就绪/未登录不发注定 401 的请求,改显登录引导
   const tGate = useTranslations('chatHistory')
   const { ready, allow } = useAuthGate()
+  const user = useAuthStore((s) => s.user)
   const { soundEnabled, setSoundEnabled } = useNotification()
   const { ringtoneId, selectRingtone, preview, refreshFromServer } = useRingtonePreference()
   const [prefs, setPrefs] = React.useState<NotificationPrefs>(NOTIFICATION_DEFAULTS)
+  const [delivery, setDelivery] = React.useState<DeliveryPrefs>(DEFAULT_DELIVERY_PREFS)
+  const [savingDelivery, setSavingDelivery] = React.useState(false)
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState('')
   // 系统级通知权限三态:默认 unjudged,绝不在查询前预设 allowed。
@@ -112,7 +140,31 @@ export default function NotificationsPage() {
             systemNotif: resolvePref(s.systemNotif, 'systemNotif'),
             marketingEmail: resolvePref(s.marketingEmail, 'marketingEmail'),
             smsEnabled: resolvePref(s.smsEnabled, 'smsEnabled'),
-            pushEnabled: resolvePref(s.pushEnabled, 'pushEnabled'),
+            inAppEnabled: resolvePref(s.inAppEnabled, 'inAppEnabled'),
+            mobilePushEnabled: resolvePref(
+              s.mobilePushEnabled ?? s.pushEnabled,
+              'mobilePushEnabled',
+            ),
+          })
+          let parsedTypes: string[] = [...NOTIFICATION_TYPE_KEYS]
+          if (s.types) {
+            try {
+              const arr: unknown = JSON.parse(s.types)
+              if (Array.isArray(arr)) {
+                const strings = arr.filter((item): item is string => typeof item === 'string')
+                if (strings.length > 0) parsedTypes = strings
+              }
+            } catch {
+              // 坏 JSON 回落全类型，不阻塞页面其余偏好展示
+            }
+          }
+          setDelivery({
+            quietHoursEnabled: s.quietHoursEnabled === 'true',
+            quietHoursStart: s.quietHoursStart || DEFAULT_DELIVERY_PREFS.quietHoursStart,
+            quietHoursEnd: s.quietHoursEnd || DEFAULT_DELIVERY_PREFS.quietHoursEnd,
+            maxPerHour: s.maxPerHour ?? DEFAULT_DELIVERY_PREFS.maxPerHour,
+            maxPerDay: s.maxPerDay ?? DEFAULT_DELIVERY_PREFS.maxPerDay,
+            types: parsedTypes,
           })
           // 声音开关随设备跟随:以服务端为准校正本地与 state;后端无值时本地默认开。
           const serverSound = s.soundEnabled
@@ -186,6 +238,71 @@ export default function NotificationsPage() {
     else toast.error(t('notificationsSaveFailed'))
   }
 
+  const toggleType = (type: string) => {
+    setDelivery((prev) => ({
+      ...prev,
+      types: prev.types.includes(type)
+        ? prev.types.filter((item) => item !== type)
+        : [...prev.types, type],
+    }))
+  }
+
+  const saveDelivery = async () => {
+    const timeRe = /^([01]\d|2[0-3]):[0-5]\d$/
+    if (
+      delivery.quietHoursEnabled &&
+      (!timeRe.test(delivery.quietHoursStart) ||
+        !timeRe.test(delivery.quietHoursEnd) ||
+        delivery.quietHoursStart === delivery.quietHoursEnd)
+    ) {
+      toast.error(t('notifPref.invalidQuietHours'))
+      return
+    }
+    const maxPerHour = Number(delivery.maxPerHour)
+    const maxPerDay = Number(delivery.maxPerDay)
+    if (
+      !Number.isInteger(maxPerHour) ||
+      maxPerHour < 0 ||
+      maxPerHour > 1000 ||
+      !Number.isInteger(maxPerDay) ||
+      maxPerDay < 0 ||
+      maxPerDay > 10000
+    ) {
+      toast.error(t('notifPref.invalidLimit'))
+      return
+    }
+    setSavingDelivery(true)
+    try {
+      const res = await fetchApi('/settings/notifications', {
+        method: 'PUT',
+        body: JSON.stringify({
+          quietHoursEnabled: String(delivery.quietHoursEnabled),
+          quietHoursStart: delivery.quietHoursStart,
+          quietHoursEnd: delivery.quietHoursEnd,
+          maxPerHour: String(maxPerHour),
+          maxPerDay: String(maxPerDay),
+          types: JSON.stringify(delivery.types),
+        }),
+      })
+      if (res.success) toast.success(t('notificationsSaveSuccess'))
+      else toast.error(t('notificationsSaveFailed'))
+    } catch {
+      toast.error(t('notificationsSaveFailed'))
+    } finally {
+      setSavingDelivery(false)
+    }
+  }
+
+  const boundEmail = user?.email?.trim() || ''
+  const boundPhoneRaw = user?.phone?.trim() || ''
+  const boundPhone = boundPhoneRaw ? boundPhoneRaw.replace(/^\+?86\s*/, '') : ''
+  const emailTarget = boundEmail
+    ? t('notifPref.emailBound', { email: maskEmail(boundEmail) })
+    : t('notifPref.emailUnbound')
+  const phoneTarget = boundPhone
+    ? t('notifPref.smsBound', { phone: `+86 ${maskPhone(boundPhone)}` })
+    : t('notifPref.smsUnbound')
+
   return (
     <PageShell className="max-w-full mx-auto w-full px-4 py-4 flex h-full flex-col">
       <div className="shrink-0">
@@ -221,11 +338,25 @@ export default function NotificationsPage() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="min-w-0 flex-1 text-body text-muted-foreground">
-                    {t('emailNotifDesc')}
-                  </span>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <span className="block text-body text-muted-foreground">
+                      {t('emailNotifDesc')}
+                    </span>
+                    <p
+                      className="text-label text-muted-foreground"
+                      data-testid="email-notif-target"
+                    >
+                      {emailTarget}
+                      {!boundEmail && (
+                        <a href="/user/profile" className="ml-1 text-primary hover:underline">
+                          {t('notifPref.bindNow')}
+                        </a>
+                      )}
+                    </p>
+                  </div>
                   <Switch
                     checked={prefs.emailEnabled}
+                    disabled={!boundEmail}
                     onCheckedChange={(v) => update('emailEnabled', v)}
                     className="shrink-0"
                   />
@@ -268,10 +399,24 @@ export default function NotificationsPage() {
                     <span className="block text-body text-muted-foreground">
                       {t('smsNotifDesc')}
                     </span>
-                    <p className="font-mono text-label text-muted-foreground">+86 138****8888</p>
+                    <p
+                      className="font-mono text-label text-muted-foreground"
+                      data-testid="sms-notif-target"
+                    >
+                      {phoneTarget}
+                      {!boundPhone && (
+                        <a
+                          href="/user/profile"
+                          className="ml-1 font-sans text-primary hover:underline"
+                        >
+                          {t('notifPref.bindNow')}
+                        </a>
+                      )}
+                    </p>
                   </div>
                   <Switch
                     checked={prefs.smsEnabled}
+                    disabled={!boundPhone}
                     onCheckedChange={(v) => update('smsEnabled', v)}
                     className="shrink-0"
                   />
@@ -292,10 +437,155 @@ export default function NotificationsPage() {
                     {t('pushNotifDesc')}
                   </span>
                   <Switch
-                    checked={prefs.pushEnabled}
-                    onCheckedChange={(v) => update('pushEnabled', v)}
+                    checked={prefs.inAppEnabled}
+                    onCheckedChange={(v) => update('inAppEnabled', v)}
                     className="shrink-0"
                   />
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <Bell className="h-4 w-4" />
+                  {t('notifPref.mobilePush')}
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="min-w-0 flex-1 text-body text-muted-foreground">
+                    {t('notifPref.mobilePushDesc')}
+                  </span>
+                  <Switch
+                    checked={prefs.mobilePushEnabled}
+                    onCheckedChange={(v) => update('mobilePushEnabled', v)}
+                    className="shrink-0"
+                  />
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <Moon className="h-4 w-4" />
+                  {t('notifPref.deliveryTitle')}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-body">{t('notifPref.quietHours')}</p>
+                    <p className="text-label text-muted-foreground">
+                      {t('notifPref.quietHoursDesc')}
+                    </p>
+                  </div>
+                  <Switch
+                    checked={delivery.quietHoursEnabled}
+                    onCheckedChange={(v) =>
+                      setDelivery((prev) => ({ ...prev, quietHoursEnabled: v }))
+                    }
+                    className="shrink-0"
+                  />
+                </div>
+                {delivery.quietHoursEnabled && (
+                  <div className="grid grid-cols-2 gap-3 rounded-md bg-muted/40 p-3">
+                    <label className="space-y-1 text-label text-muted-foreground">
+                      <span>{t('notifPref.quietHoursStart')}</span>
+                      <input
+                        type="time"
+                        aria-label={t('notifPref.quietHoursStart')}
+                        value={delivery.quietHoursStart}
+                        onChange={(e) =>
+                          setDelivery((prev) => ({ ...prev, quietHoursStart: e.target.value }))
+                        }
+                        className="block h-8 w-full rounded-md border border-line-container bg-background px-2 text-body text-foreground"
+                      />
+                    </label>
+                    <label className="space-y-1 text-label text-muted-foreground">
+                      <span>{t('notifPref.quietHoursEnd')}</span>
+                      <input
+                        type="time"
+                        aria-label={t('notifPref.quietHoursEnd')}
+                        value={delivery.quietHoursEnd}
+                        onChange={(e) =>
+                          setDelivery((prev) => ({ ...prev, quietHoursEnd: e.target.value }))
+                        }
+                        className="block h-8 w-full rounded-md border border-line-container bg-background px-2 text-body text-foreground"
+                      />
+                    </label>
+                  </div>
+                )}
+
+                <div className="space-y-2">
+                  <div>
+                    <p className="text-body">{t('notifPref.rateLimit')}</p>
+                    <p className="text-label text-muted-foreground">
+                      {t('notifPref.rateLimitDesc')}
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="space-y-1 text-label text-muted-foreground">
+                      <span>{t('notifPref.maxPerHour')}</span>
+                      <input
+                        type="number"
+                        min={0}
+                        max={1000}
+                        value={delivery.maxPerHour}
+                        onChange={(e) =>
+                          setDelivery((prev) => ({ ...prev, maxPerHour: e.target.value }))
+                        }
+                        className="block h-8 w-full rounded-md border border-line-container bg-background px-2 text-body text-foreground"
+                      />
+                    </label>
+                    <label className="space-y-1 text-label text-muted-foreground">
+                      <span>{t('notifPref.maxPerDay')}</span>
+                      <input
+                        type="number"
+                        min={0}
+                        max={10000}
+                        value={delivery.maxPerDay}
+                        onChange={(e) =>
+                          setDelivery((prev) => ({ ...prev, maxPerDay: e.target.value }))
+                        }
+                        className="block h-8 w-full rounded-md border border-line-container bg-background px-2 text-body text-foreground"
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <div>
+                    <p className="text-body">{t('notifPref.typesTitle')}</p>
+                    <p className="text-label text-muted-foreground">{t('notifPref.typesDesc')}</p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {NOTIFICATION_TYPE_KEYS.map((type) => {
+                      const selected = delivery.types.includes(type)
+                      return (
+                        <button
+                          key={type}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => toggleType(type)}
+                          className={`rounded-full border px-3 py-1 text-label transition-colors ${
+                            selected
+                              ? 'border-primary bg-primary text-primary-foreground'
+                              : 'border-line-container text-muted-foreground hover:bg-muted'
+                          }`}
+                        >
+                          {t(`notifPref.types.${type}`)}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                <div className="flex justify-end">
+                  <Button size="sm" onClick={saveDelivery} disabled={savingDelivery}>
+                    {savingDelivery ? t('notifPref.saving') : t('notifPref.saveDelivery')}
+                  </Button>
                 </div>
               </CardContent>
             </Card>

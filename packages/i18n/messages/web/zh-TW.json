@@ -8493,7 +8493,8 @@
         "l54a223bc52d7665a": "消息 QPS 趨勢",
         "l5869c74267b61e62": "消息延遲 (ms)",
         "l90165d1db03e9a8b": "房間數(按實例)"
-      },
+      }
+,
       "returnWallboard": "返回監控大屏"
     },
     "biDashboard": {
@@ -33609,6 +33610,37 @@
     }
   },
   "settings": {
+    "notifPref": {
+      "bindNow": "去綁定",
+      "deliveryTitle": "免打擾與頻率",
+      "emailBound": "接收郵箱：{email}",
+      "emailUnbound": "尚未綁定郵箱，綁定後才能接收郵件通知",
+      "invalidLimit": "頻率上限請填寫 0 到 1000 / 0 到 10000 之間的整數",
+      "invalidQuietHours": "免打擾時段需填寫有效的開始與結束時間，且兩者不能相同",
+      "maxPerDay": "每天最多",
+      "maxPerHour": "每小時最多",
+      "mobilePush": "手機推送",
+      "mobilePushDesc": "向已登入的手機 App 發送推送通知",
+      "quietHours": "免打擾時段",
+      "quietHoursDesc": "開啟後，該時段內不發送非緊急的推送與提醒",
+      "quietHoursEnd": "結束時間",
+      "quietHoursStart": "開始時間",
+      "rateLimit": "通知頻率上限",
+      "rateLimitDesc": "限制推送頻率，避免訊息打擾；填 0 表示不限制",
+      "saveDelivery": "儲存免打擾與頻率設定",
+      "saving": "儲存中...",
+      "smsBound": "接收手機號：{phone}",
+      "smsUnbound": "尚未綁定手機號，綁定後才能接收簡訊通知",
+      "types": {
+        "comment": "評論回覆",
+        "mention": "@ 提醒",
+        "order": "訂單與交易",
+        "project": "專案協作",
+        "system": "系統通知"
+      },
+      "typesDesc": "只接收勾選類型的訊息通知",
+      "typesTitle": "通知類型"
+    },
     "accountDeletionCancel": "取消刪除",
     "accountDeletionCodeLabel": "驗證碼",
     "accountDeletionCodePlaceholder": "輸入驗證碼",
@@ -34060,6 +34092,13 @@
       "advancedBadge": "{count} 項已調整"
     },
     "score": {
+      "items": {
+        "password": "登入密碼",
+        "two_factor": "雙因素認證",
+        "email": "綁定郵箱",
+        "phone": "綁定手機號",
+        "third_party": "第三方帳號"
+      },
       "empty": "暫無評分數據",
       "excellent": "極好",
       "high": "良好",
@@ -45137,9 +45176,7 @@
     "ledgerAria": "經營帳本：產出與成本",
     "ledger": "帳本",
     "expandAria": "擴編：一鍵補齊班組缺的崗位",
-    "expand": "擴編",
     "monetizeAria": "變現路徑：盤點產出與出方案",
-    "monetize": "變現",
     "active": "在跑",
     "pending": "待確認",
     "failed": "失敗",

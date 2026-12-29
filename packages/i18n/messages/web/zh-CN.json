@@ -8493,7 +8493,8 @@
         "l54a223bc52d7665a": "消息 QPS 趋势",
         "l5869c74267b61e62": "消息延迟 (ms)",
         "l90165d1db03e9a8b": "房间数(按实例)"
-      },
+      }
+,
       "returnWallboard": "返回监控大屏"
     },
     "biDashboard": {
@@ -33609,6 +33610,37 @@
     }
   },
   "settings": {
+    "notifPref": {
+      "bindNow": "去绑定",
+      "deliveryTitle": "免打扰与频率",
+      "emailBound": "接收邮箱：{email}",
+      "emailUnbound": "尚未绑定邮箱，绑定后才能接收邮件通知",
+      "invalidLimit": "频率上限请填写 0 到 1000 / 0 到 10000 之间的整数",
+      "invalidQuietHours": "免打扰时段需填写有效的开始与结束时间，且两者不能相同",
+      "maxPerDay": "每天最多",
+      "maxPerHour": "每小时最多",
+      "mobilePush": "手机推送",
+      "mobilePushDesc": "向已登录的手机 App 发送推送通知",
+      "quietHours": "免打扰时段",
+      "quietHoursDesc": "开启后，该时段内不发送非紧急的推送与提醒",
+      "quietHoursEnd": "结束时间",
+      "quietHoursStart": "开始时间",
+      "rateLimit": "通知频率上限",
+      "rateLimitDesc": "限制推送频率，避免消息打扰；填 0 表示不限制",
+      "saveDelivery": "保存免打扰与频率设置",
+      "saving": "保存中...",
+      "smsBound": "接收手机号：{phone}",
+      "smsUnbound": "尚未绑定手机号，绑定后才能接收短信通知",
+      "types": {
+        "comment": "评论回复",
+        "mention": "@ 提醒",
+        "order": "订单与交易",
+        "project": "项目协作",
+        "system": "系统通知"
+      },
+      "typesDesc": "只接收勾选类型的消息通知",
+      "typesTitle": "通知类型"
+    },
     "accountDeletionCancel": "取消删除",
     "accountDeletionCodeLabel": "验证码",
     "accountDeletionCodePlaceholder": "输入验证码",
@@ -34060,6 +34092,13 @@
       "advancedBadge": "{count} 项已调整"
     },
     "score": {
+      "items": {
+        "password": "登录密码",
+        "two_factor": "双因素认证",
+        "email": "绑定邮箱",
+        "phone": "绑定手机号",
+        "third_party": "第三方账号"
+      },
       "empty": "暂无评分数据",
       "excellent": "极好",
       "high": "良好",
@@ -45137,9 +45176,7 @@
     "ledgerAria": "经营账本：产出与成本",
     "ledger": "账本",
     "expandAria": "扩编：一键补齐班组缺的岗位",
-    "expand": "扩编",
     "monetizeAria": "变现路径：盘点产出与出方案",
-    "monetize": "变现",
     "active": "在跑",
     "pending": "待确认",
     "failed": "失败",
