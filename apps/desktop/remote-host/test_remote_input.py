@@ -1,0 +1,65 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+"""远程被控端输入坐标/P2P 默认值单测。
+
+运行：python -m unittest apps/desktop/remote-host/test_remote_input.py -v
+"""
+from __future__ import annotations
+
+import os
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+
+import host  # noqa: E402
+
+
+MONITORS = [
+    {"index": 0, "left": 0, "top": 0, "width": 3440, "height": 1440},
+    {"index": 1, "left": 3440, "top": 0, "width": 2560, "height": 1440},
+]
+
+
+class MonitorPointTests(unittest.TestCase):
+    def setUp(self) -> None:
+        host._MONITOR_RECT_CACHE["at"] = 0.0
+        host._MONITOR_RECT_CACHE["list"] = []
+
+    def test_primary_monitor_normalized_center_uses_monitor_not_virtual_desktop(self) -> None:
+        with mock.patch.object(host, "list_monitors", return_value=MONITORS):
+            self.assertEqual(host.monitor_point(0.5, 0.5, 0), (1720, 720))
+            self.assertEqual(host.monitor_point(1.0, 1.0, 0), (3439, 1439))
+
+    def test_secondary_monitor_offsets_by_left_origin(self) -> None:
+        with mock.patch.object(host, "list_monitors", return_value=MONITORS):
+            self.assertEqual(host.monitor_point(0.5, 0.5, 1), (4720, 720))
+            self.assertEqual(host.monitor_point(0.0, 0.0, 1), (3440, 0))
+
+    def test_input_event_injects_absolute_point_on_active_monitor(self) -> None:
+        with mock.patch.object(host, "list_monitors", return_value=MONITORS), mock.patch.object(
+            host.user32, "SetCursorPos", return_value=True
+        ) as set_pos:
+            host.apply_input({"type": "mouse_move", "x": 0.5, "y": 0.5}, monitor=1)
+        set_pos.assert_called_once_with(4720, 720)
+
+
+class P2PDefaultTests(unittest.TestCase):
+    def test_p2p_enabled_by_default_and_can_be_disabled_explicitly(self) -> None:
+        old = os.environ.pop("IHUI_REMOTE_P2P", None)
+        try:
+            self.assertTrue(host.remote_p2p_enabled())
+            os.environ["IHUI_REMOTE_P2P"] = "0"
+            self.assertFalse(host.remote_p2p_enabled())
+        finally:
+            os.environ.pop("IHUI_REMOTE_P2P", None)
+            if old is not None:
+                os.environ["IHUI_REMOTE_P2P"] = old
+
+
+if __name__ == "__main__":
+    unittest.main()

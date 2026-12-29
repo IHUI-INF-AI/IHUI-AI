@@ -1,6 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
 
@@ -8,6 +8,7 @@ import * as React from 'react'
 import { createSecureClientId } from '@ihui/shared/utils/client-id'
 import { REMOTE_P2P_DISCONNECT_GRACE_MS } from '@ihui/shared/constants/remote-connection'
 import type { RemoteP2PState } from './use-remote-control-handler'
+import { isCoarsePointerDevice } from './use-is-coarse-pointer'
 
 export interface RemoteQualityPreset {
   fps: number
@@ -21,7 +22,7 @@ interface RemoteP2PSignalingContext {
   monitorRef: { current: number }
   p2pRef: { current: RemoteP2PState | null }
   qualityRef: { current: RemoteQualityPreset }
-  sendStartRef: { current: (force?: boolean) => void }
+  sendStartRef: { current: (force?: boolean, rebuild?: boolean) => void }
   startSentAt: { current: number }
   transportRef: { current: 'avcc' | 'fmp4' }
   wsRef: { current: WebSocket | null }
@@ -164,10 +165,11 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
 
   /**
    * 发 start。force=false 时 1.5 秒内只发一次（paired 与 host_online 相邻到达会重复）；
-   * force=true 用于"确认被控端已在房间里"的时机，必须真正发出去——
-   * 因为刚连上时那一发 start 可能落在被控端还没进房间的空档，被服务端丢掉了。
+   * force=true 用于"确认被控端已在房间里"的时机，必须真正发出去。
+   * rebuild=true 表示用户明确切画质/帧率/屏幕或连接首帧需要纠正旧管线参数：
+   * 被控端只在 rebuild=true 且参数确实变化时停旧管线重建，避免切 60 帧被旧 30 帧管线挡住。
    */
-  const sendStart = React.useCallback((force = false) => {
+  const sendStart = React.useCallback((force = false, rebuild = false) => {
     const ws = wsRef.current
     if (!ws || ws.readyState !== WebSocket.OPEN) return
     const now = Date.now()
@@ -185,6 +187,9 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
         monitor: monitorRef.current,
         // 被控端据此选封装：avcc 出裸 NAL+9 字节头，fmp4 出 moof+mdat 分片
         transport: transportRef.current,
+        // 触屏端自己叠大光标；让被控端别再叠系统光标，避免画面出现两个鼠标
+        clientCursor: isCoarsePointerDevice(),
+        ...(rebuild ? { rebuild: true } : {}),
       }),
     )
   }, [])
@@ -197,3 +202,4 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
 
   return { startP2P, sendStart }
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
