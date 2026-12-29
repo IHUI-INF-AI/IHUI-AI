@@ -267,7 +267,7 @@ function hangingStore(): GithubAppStore & { hasDelivery: ReturnType<typeof vi.fn
     recordDelivery: vi.fn(never),
     applyInstallationEvent: vi.fn(never),
     listInstallations: vi.fn(never),
-  }
+  } as never
 }
 
 async function buildAppLeg(

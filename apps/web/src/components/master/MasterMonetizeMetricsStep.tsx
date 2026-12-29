@@ -26,6 +26,7 @@ export function MasterMonetizeMetricsStep({
   onAskMaster: (text: string) => void
 }) {
   const t = useTranslations('masterMonetize')
+  const rootT = useTranslations()
   const metrics = m.metrics
   const metricsReady = metrics.status === 'ok'
   const metricFields = [
@@ -39,9 +40,7 @@ export function MasterMonetizeMetricsStep({
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 className="text-size-label font-medium text-master-ink">{t('stepTitle')}</h3>
-          <p className="mt-0.5 text-size-badge leading-4 text-master-ink-subtle">
-            {t('stepHint')}
-          </p>
+          <p className="mt-0.5 text-size-badge leading-4 text-master-ink-subtle">{t('stepHint')}</p>
         </div>
       </div>
       <div className="mt-2 grid grid-cols-2 gap-1.5">
@@ -112,7 +111,7 @@ export function MasterMonetizeMetricsStep({
       {metricsReady ? (
         <div className="mt-2 rounded-md bg-master-soft px-2 py-1.5">
           <p className="text-size-badge leading-4 text-master-ink-subtle">
-            {metricsSummaryText(metrics.data)}
+            {metricsSummaryText(metrics.data, rootT)}
           </p>
           {m.metricItems.length > 0 ? (
             <ul className="mt-1 space-y-1" aria-label={t('recordedListAria')}>
@@ -122,7 +121,9 @@ export function MasterMonetizeMetricsStep({
                   className="flex items-start justify-between gap-2 text-size-badge leading-4"
                 >
                   <span className="min-w-0 text-master-ink">
-                    <span className="block truncate font-medium">{t('itemTitle', { name: item.name })}</span>
+                    <span className="block truncate font-medium">
+                      {t('itemTitle', { name: item.name })}
+                    </span>
                     <span className="block tabular-nums text-master-ink-subtle">
                       {`${t('itemStats', { exposure: item.exposure, inquiries: item.inquiries, orders: item.orders, revenue: item.revenueYuan })}${item.recordedAt ? ` · ${item.recordedAt.slice(0, 10)}` : ''}`}
                     </span>
@@ -146,7 +147,7 @@ export function MasterMonetizeMetricsStep({
             size="2xs"
             type="button"
             disabled={m.metricItems.length === 0}
-            onClick={() => onAskMaster(buildMetricsPrompt(metrics.data, focusName))}
+            onClick={() => onAskMaster(buildMetricsPrompt(metrics.data, focusName, rootT))}
             aria-label={t('askMasterAria')}
             className="mt-1 gap-1 px-1.5 text-size-caption text-master-ink-muted hover:bg-master-surface hover:text-master-ink"
           >

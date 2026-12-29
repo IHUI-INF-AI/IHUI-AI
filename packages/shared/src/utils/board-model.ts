@@ -40,6 +40,8 @@ export interface BoardDoc {
 export const BOARD_MAX_ELEMENTS = 500
 export const BOARD_MAX_CONNECTORS = 200
 export const BOARD_MAX_TEXT = 500
+/** 便签默认配色轮换（RN/Web 共用单一真相源，避免在界面文件里散落十六进制字面量）。 */
+export const BOARD_NOTE_COLORS: readonly string[] = ['#fde68a', '#bfdbfe', '#bbf7d0', '#fecaca', '#ddd6fe']
 const BOARD_MAX_COORD = 100_000
 const BOARD_MAX_SIZE = 10_000
 

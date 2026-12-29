@@ -2,27 +2,32 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import type { CanvasTone } from '@ihui/shared/canvas'
+'use client'
 
-/** 节点顶部色条:让总览缩放下的模块分组一眼可辨(亮/暗各取合适明度) */
-export const CANVAS_TONE_BAR_CLASS: Record<CanvasTone, string> = {
-  neutral: 'bg-muted-foreground/45',
-  sky: 'bg-sky-500 dark:bg-sky-400',
-  violet: 'bg-violet-500 dark:bg-violet-400',
-  emerald: 'bg-emerald-500 dark:bg-emerald-400',
-  amber: 'bg-amber-500 dark:bg-amber-400',
-  rose: 'bg-rose-500 dark:bg-rose-400',
+/**
+ * Agent 工具链 · 指令库子页(2026-12-29 信息架构拆分)。
+ * 从运营洞察页拆出:Agent Library(指令 / MCP / 技能 / 子代理)。
+ */
+import { useTranslations } from 'next-intl'
+import { Bot } from 'lucide-react'
+
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
+import { AgentLibraryPanel } from '../insights/components/agent-library-panel'
+
+export default function RelayAgentLibraryPage() {
+  const t = useTranslations('adminWorkspace')
+  return (
+    <AdminPageContainer>
+      <AdminPageHeading
+        icon={Bot}
+        iconClassName="h-5 w-5"
+        iconAriaHidden
+        titleClassName="flex items-center gap-2"
+        title={t('relayAgentLibrary')}
+        subtitle={t('relayAgentLibraryDesc')}
+      />
+      <AgentLibraryPanel />
+    </AdminPageContainer>
+  )
 }
-
-/** 图标底板与图标色(浅底 + 同色系前景,不用描边) */
-export const CANVAS_TONE_ICON_CLASS: Record<CanvasTone, string> = {
-  neutral: 'bg-muted text-muted-foreground',
-  sky: 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
-  violet: 'bg-violet-500/10 text-violet-600 dark:text-violet-400',
-  emerald: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  amber: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  rose: 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
-}
-
-/** 分类小标签(浅底 + 同色系文字) */
-

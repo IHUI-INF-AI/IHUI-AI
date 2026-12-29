@@ -194,8 +194,9 @@ const RELAY_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/relay/error-rules', labelKey: 'relayErrorRules' },
   { href: '/admin/relay/capacity', labelKey: 'relayCapacity' },
   { href: '/admin/relay/insights', labelKey: 'relayInsights' },
+  { href: '/admin/relay/routing-groups', labelKey: 'relayRoutingGroups' },
+  { href: '/admin/relay/privacy', labelKey: 'relayPrivacy' },
   { href: '/admin/relay/enterprise', labelKey: 'relayEnterprise' },
-  { href: '/admin/relay/plugins', labelKey: 'relayPlugins' },
   { href: '/admin/relay/peak-pricing', labelKey: 'relayPeakPricing' },
   { href: '/admin/relay/prompt-audit', labelKey: 'relayPromptAudit' },
   { href: '/admin/relay/user-attributes', labelKey: 'relayUserAttributes' },
@@ -204,13 +205,37 @@ const RELAY_TABS: AdminWorkspaceTab[] = [
 ]
 
 /**
+ * 插件:插件市场(含已安装插件的提示词预设配置)、声明式插件、插件搜索、插件登录态、插件运行时统一入口。
+ * 2026-12-29 从运营洞察页拆出——原先插件五块堆在 2 万像素的洞察页底部,选提示词要翻 20 屏。
+ */
+const PLUGIN_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/relay/plugins/market', labelKey: 'relayPluginsMarket' },
+  { href: '/admin/relay/plugins', labelKey: 'relayPlugins' },
+  { href: '/admin/relay/plugins/search', labelKey: 'relayPluginsSearch' },
+  { href: '/admin/relay/plugins/auth', labelKey: 'relayPluginsAuth' },
+  { href: '/admin/relay/plugins/runtime', labelKey: 'relayPluginsRuntime' },
+]
+
+/**
+ * Agent 工具链:指令库、制品管理、Coding Agent CLI 统一入口。
+ * 2026-12-29 从运营洞察页拆出——构建 Agent 用的三块配置此前和网关诊断混在一页。
+ */
+const AGENT_TOOL_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/relay/agent-library', labelKey: 'relayAgentLibrary' },
+  { href: '/admin/relay/artifacts', labelKey: 'relayArtifacts' },
+  { href: '/admin/relay/agent-cli', labelKey: 'relayAgentCli' },
+]
+
+/**
  * 网关枢纽页 `/admin/relay` 的「全部分区」入口。
- * 单一来源 = 上方 RELAY_TABS：此前枢纽页手工维护 19 项（漏了运行总览与参数运维，
+ * 单一来源 = 上方 RELAY_TABS + PLUGIN_TABS + AGENT_TOOL_TABS：此前枢纽页手工维护 19 项（漏了运行总览与参数运维，
  * 文案还另抄一份中文），现在直接排除自身后派生，新增子页不会再从枢纽页漏掉。
  */
-export const ADMIN_RELAY_SUB_TABS: AdminWorkspaceTab[] = RELAY_TABS.filter(
-  (tab) => tab.href !== '/admin/relay',
-)
+export const ADMIN_RELAY_SUB_TABS: AdminWorkspaceTab[] = [
+  ...RELAY_TABS,
+  ...PLUGIN_TABS,
+  ...AGENT_TOOL_TABS,
+].filter((tab) => tab.href !== '/admin/relay')
 
 /** 内容审核:评论、日志与应用举报统一入口。 */
 const MODERATION_TABS: AdminWorkspaceTab[] = [
@@ -374,6 +399,8 @@ export const ADMIN_WORKSPACE_GROUPS: AdminWorkspaceTab[][] = [
   TAX_TABS,
   ORDER_TABS,
   RELAY_TABS,
+  PLUGIN_TABS,
+  AGENT_TOOL_TABS,
   DISTRIBUTION_TABS,
   LEARN_CONTENT_TABS,
   GEN_UI_TABS,

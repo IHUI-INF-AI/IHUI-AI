@@ -87,7 +87,7 @@ describe('超工慢路径 api 适配器', () => {
     const fetcher = vi.fn(async () => jsonResponse(envelope({ e1: assessment() })))
     const call = createSlowJudgeCall(fetcher as never)
     const out = await call(inputs)
-    const [path, init] = fetcher.mock.calls[0] as [string, RequestInit]
+    const [path, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit]
     expect(path).toBe('/api/super-agent/slow-path/judge')
     const body = JSON.parse(String(init.body)) as { items: Record<string, unknown>[] }
     expect(body.items[0]).toEqual({

@@ -20,6 +20,9 @@ test('视觉规范文档已写入画布预览 token 红线与守门入口', () =
   assert.match(doc, /## 14\.1 无限画布 \/ AI 面板总览预览视觉语言/)
   assert.match(doc, /check-canvas-visual-language\.mjs/)
   assert.match(doc, /foreground.*primary.*只允许用于正文、主图标、主按钮、选中\/聚焦态/)
+  const agents = read('AGENTS.md')
+  assert.match(agents, /6\.9 \*\*无限画布(?:预览)?视觉语言红线/)
+  assert.match(agents, /Tailwind 彩色名调色板|check-canvas-visual-language\.mjs/)
 })
 
 test('画布预览占位不再使用纯黑前景色填充或全浓度 muted-foreground', () => {
@@ -33,4 +36,38 @@ test('RN 画布预览 toneHex 只传中性 tertiary,不得传 primary/secondary'
   const card = read('apps/mobile-rn/src/components/canvas/CanvasNodeCard.tsx')
   assert.match(card, /toneHex=\{tk\.text\.tertiary\}/)
   assert.doesNotMatch(card, /toneHex=\{\s*tk\.text\.(?:primary|secondary)\b/)
+})
+
+test('画布全部生产组件不使用 Tailwind 彩色名调色板,守门覆盖全画布目录', () => {
+  const gate = read('scripts/check-canvas-visual-language.mjs')
+  assert.match(gate, /export function isWebCanvasUiFile/)
+  assert.match(gate, /collectWebCanvasFiles/)
+
+  const palette =
+    /(?:^|[^a-zA-Z0-9-])(?:[a-z0-9-]+:)*(?:bg|text|border(?:-[trblxyse])?|from|via|to|ring(?:-offset)?|fill|stroke|shadow|outline)-(?:violet|indigo|fuchsia|purple|pink|rose|lime|emerald|teal|cyan|sky|blue|amber|orange|yellow|red|green|slate|gray|zinc|neutral|stone)(?:-(?:50|[1-9]00|950))?(?:\/\d+)?\b/
+  const root = path.join(ROOT, 'apps/web/src/components/canvas')
+  const files = []
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name)
+      if (entry.isDirectory()) {
+        if (entry.name === '__tests__') continue
+        walk(full)
+      } else if (
+        entry.isFile() &&
+        /\.(ts|tsx)$/.test(entry.name) &&
+        !/\.test\./.test(entry.name) &&
+        entry.name !== 'canvas-ai-cursor.tsx'
+      ) {
+        files.push(full)
+      }
+    }
+  }
+  walk(root)
+  assert.ok(files.length > 0)
+  for (const file of files) {
+    const text = fs.readFileSync(file, 'utf8')
+    const hit = text.split(/\r?\n/).find((line) => palette.test(line))
+    assert.equal(hit, undefined, `${path.relative(ROOT, file)} 仍使用 Tailwind 彩色名调色板: ${hit}`)
+  }
 })

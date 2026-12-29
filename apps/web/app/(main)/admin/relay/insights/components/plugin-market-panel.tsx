@@ -174,7 +174,36 @@ export function PluginMarketPanel() {
           </p>
         ) : null}
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="space-y-2">
+          <div className="text-label font-medium text-muted-foreground">
+            {t('installedTitle', {
+              count: installed.isLoading ? t('loading') : installedList.length,
+            })}
+          </div>
+          {installed.error ? (
+            <p className="text-label text-destructive">{toUserFriendlyMessage(installed.error)}</p>
+          ) : null}
+          {installedList.map((item) => (
+            <PluginInstalledRow
+              key={item.path}
+              item={item}
+              busy={busy}
+              onToggle={toggle}
+              onSaveOptions={saveOptions}
+              onUpdate={async (name) => {
+                if (!(await post(`update:${name}`, 'update', { name }))) return
+                setNotice(t('updatedNotice', { name }))
+                await installed.refetch()
+              }}
+              onUninstall={uninstall}
+            />
+          ))}
+          {!installed.isLoading && installedList.length === 0 ? (
+            <p className="text-label text-muted-foreground">{t('emptyInstalled')}</p>
+          ) : null}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 border-t border-line-container pt-3">
           <SearchInput
             placeholder={t('searchPlaceholder')}
             aria-label={t('searchPlaceholder')}
@@ -254,35 +283,6 @@ export function PluginMarketPanel() {
             <p className="text-label text-muted-foreground">
               {submitted ? t('noMatch') : t('noPlugins')}
             </p>
-          ) : null}
-        </div>
-
-        <div className="space-y-2 pt-3">
-          <div className="text-label font-medium text-muted-foreground">
-            {t('installedTitle', {
-              count: installed.isLoading ? t('loading') : installedList.length,
-            })}
-          </div>
-          {installed.error ? (
-            <p className="text-label text-destructive">{toUserFriendlyMessage(installed.error)}</p>
-          ) : null}
-          {installedList.map((item) => (
-            <PluginInstalledRow
-              key={item.path}
-              item={item}
-              busy={busy}
-              onToggle={toggle}
-              onSaveOptions={saveOptions}
-              onUpdate={async (name) => {
-                if (!(await post(`update:${name}`, 'update', { name }))) return
-                setNotice(t('updatedNotice', { name }))
-                await installed.refetch()
-              }}
-              onUninstall={uninstall}
-            />
-          ))}
-          {!installed.isLoading && installedList.length === 0 ? (
-            <p className="text-label text-muted-foreground">{t('emptyInstalled')}</p>
           ) : null}
         </div>
       </CardContent>

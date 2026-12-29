@@ -49,7 +49,7 @@ async function publishApiArtifact(): Promise<string> {
 }
 
 function textOf(res: Awaited<ReturnType<typeof callArtifactsMcpTool>>): string {
-  return res.content?.[0]?.text ?? ''
+  return String(res.content?.[0]?.text ?? '')
 }
 
 describe('artifact endpoints secret env (batch 377)', () => {

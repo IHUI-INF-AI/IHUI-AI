@@ -60,7 +60,7 @@ beforeAll(async () => {
   app.addHook('onRequest', async (request) => {
     request.userId = USER_ID
   })
-  app.decorate('riskEngine', { evaluateRisk: h.evaluateRisk })
+  app.decorate('riskEngine', { evaluateRisk: h.evaluateRisk } as never)
   await app.register(fundRoutes, { prefix: '/api' })
   await app.ready()
 })

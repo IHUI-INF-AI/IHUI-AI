@@ -1419,7 +1419,7 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
         html: '<!doctype html><html><head><title>Search</title></head><body><p>search</p></body></html>',
         capabilities: {},
         caller,
-      })
+      } as never)
       const id = pub.meta.id
       const shared = await callArtifactsMcpTool('share_artifact', { id }, caller)
       const shareId = (shared.structuredContent as { shareId: string }).shareId

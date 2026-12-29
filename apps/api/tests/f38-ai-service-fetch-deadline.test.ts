@@ -96,7 +96,7 @@ describe('aiServiceFetch 默认 deadline — F-38', () => {
     let seenSignal: AbortSignal | undefined
     mockFetch.mockImplementation((_input, init) => {
       const signal = (init as RequestInit | undefined)?.signal
-      seenSignal = signal
+      seenSignal = signal ?? undefined
       return new Promise<Response>((_resolve, reject) => {
         signal?.addEventListener('abort', () => reject(signal.reason))
       })

@@ -33,7 +33,7 @@ async function newArtifact(db: unknown = {}): Promise<string> {
 
 async function dataTool(id: string, args: Record<string, unknown>) {
   const res = await callArtifactsMcpTool('artifact_data', { id, ...args }, { dir: work })
-  const text = res.content?.[0]?.text ?? ''
+  const text = String(res.content?.[0]?.text ?? '')
   let json: unknown = null
   try {
     json = JSON.parse(text)

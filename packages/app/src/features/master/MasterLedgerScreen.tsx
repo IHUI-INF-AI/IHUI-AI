@@ -15,12 +15,12 @@ import { RefreshCw } from 'lucide-react-native'
 
 import { Button, Refreshable } from '@ihui/ui-native'
 import {
+  buildLedgerPrompt,
   buildWakeIdlePrompt,
   costText,
   employeeText,
   EMPLOYEE_LIMIT,
   idleLedgerEmployees,
-  LEDGER_PROMPT,
   modeLabel,
   percentText,
   tokenText,
@@ -74,7 +74,7 @@ export function MasterLedgerScreen({
   const hiddenActive = active.length - shown.length
   const idleCount = staff.length - active.length
   const idleEmployees = idleLedgerEmployees(employees)
-  const wakePrompt = buildWakeIdlePrompt(employees)
+  const wakePrompt = buildWakeIdlePrompt(employees, t)
 
   return (
     <PageShell
@@ -226,7 +226,11 @@ export function MasterLedgerScreen({
                 </Button>
               ) : null}
               {onAskMaster ? (
-                <Button variant="secondary" size="sm" onPress={() => onAskMaster(LEDGER_PROMPT)}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onPress={() => onAskMaster(buildLedgerPrompt(t))}
+                >
                   {t('master.ledger.askNext')}
                 </Button>
               ) : null}

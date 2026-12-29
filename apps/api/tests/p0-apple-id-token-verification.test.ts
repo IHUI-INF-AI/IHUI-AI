@@ -168,7 +168,7 @@ describe('Apple id_token 验签(P0)', () => {
       get: vi.fn(async () => JSON.stringify({ platform: 'apple', agreementAccepted: true })),
       del: vi.fn(async () => 1),
       set: vi.fn(async () => 'OK'),
-    })
+    } as never)
     await server.register(authExtendedRoutes, { prefix: '/api' })
     await server.ready()
   })

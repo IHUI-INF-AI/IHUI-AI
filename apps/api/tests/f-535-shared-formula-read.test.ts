@@ -50,7 +50,7 @@ async function openSharedWorkbook(): Promise<string> {
   ws.getCell('A1').value = 1
   ws.getCell('A2').value = 2
   ws.getCell('A3').value = 3
-  ws.getCell('B1').value = { formula: 'A1*2', shareType: 'shared', ref: 'B1:B3', result: 2 }
+  ws.getCell('B1').value = { formula: 'A1*2', shareType: 'shared', ref: 'B1:B3', result: 2 } as never
   ws.getCell('B2').value = { sharedFormula: 'B1', result: 4 }
   ws.getCell('B3').value = { sharedFormula: 'B1', result: 6 }
   store.set(FILE_ID, Buffer.from(await wb.xlsx.writeBuffer()))

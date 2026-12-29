@@ -111,7 +111,7 @@ describe('F-44 taskStore / tencentActiveJobs 终态即删 + 兜底 TTL', () => {
     const cancelled = createTask('user-1', 'luyala', 'video')
 
     done.status = 'succeeded'
-    cancelled.status = 'cancelled'
+    cancelled.status = 'cancelled' as never
 
     const listed = [...taskStore.values()].map((t) => t.taskId)
     expect(listed).toEqual([active.taskId])

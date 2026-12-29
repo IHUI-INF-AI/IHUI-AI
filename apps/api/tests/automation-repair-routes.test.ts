@@ -35,6 +35,7 @@ function fakeTask(over: Partial<RepairTaskRecord> = {}): RepairTaskRecord {
 function fakeService(task: RepairTaskRecord | null = fakeTask()): AutomationRepairService {
   return {
     repo: 'o/r',
+    async hydrate() {},
     async ingestPending() {
       return 0
     },

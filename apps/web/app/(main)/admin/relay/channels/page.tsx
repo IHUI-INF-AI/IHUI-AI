@@ -42,6 +42,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
+import { RelayImportPanel } from '../insights/components/relay-import-panel'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip, confirmDialog } from '@/components/feedback'
 import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
@@ -897,6 +898,7 @@ export default function AdminRelayChannelsPage() {
           )}
         </DialogContent>
       </Dialog>
+      <RelayImportPanel />
     </AdminPageContainer>
   )
 }

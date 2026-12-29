@@ -96,7 +96,7 @@ describe('relay-welfare-claim', () => {
 
   it('缺 id 的活动 ⇒ skip 且说明无法对账', () => {
     const plan = planWelfareClaim({
-      campaigns: [{ state: 'claimable' }],
+      campaigns: [{ state: 'claimable' }] as never,
       providerVerified: true,
     })
     expect(plan.actions[0]!.action).toBe('skip')

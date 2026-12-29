@@ -7,12 +7,16 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 
 vi.mock('next-intl', async () => {
   const { default: zh } = await import('@ihui/i18n/messages/web/zh-CN.json')
+  const { default: sharedZh } = await import('@ihui/i18n/messages/shared/zh-CN.json')
   const lookup = (ns: string, key: string) => {
-    let node: unknown = zh
-    for (const part of `${ns}.${key}`.split('.')) {
-      node = (node as Record<string, unknown> | undefined)?.[part]
+    for (const dict of [zh, sharedZh]) {
+      let node: unknown = dict
+      for (const part of (ns ? `${ns}.${key}` : key).split('.')) {
+        node = (node as Record<string, unknown> | undefined)?.[part]
+      }
+      if (typeof node === 'string') return node
     }
-    return typeof node === 'string' ? node : key
+    return key
   }
   const nsCache = new Map<string, (key: string, values?: Record<string, unknown>) => string>()
   const withNs = (ns: string) => {

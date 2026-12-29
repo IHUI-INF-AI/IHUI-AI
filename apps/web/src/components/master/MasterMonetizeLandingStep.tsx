@@ -17,6 +17,7 @@ import {
   marketCaption,
   type LoadState,
   type MarketSummary,
+  type MonetizeDraftTranslate,
 } from '@ihui/shared/master'
 import { Button } from '@ihui/ui-react'
 
@@ -29,8 +30,11 @@ interface LandingLink {
   icon: typeof Coins
 }
 
-function landingLinks(market: LoadState<MarketSummary>): LandingLink[] {
-  const caption = marketCaption(market)
+function landingLinks(
+  market: LoadState<MarketSummary>,
+  translate: MonetizeDraftTranslate,
+): LandingLink[] {
+  const caption = marketCaption(market, translate)
   return [
     { href: '/agents/my', labelKey: 'landingMarket', caption, icon: Store },
     {
@@ -39,7 +43,12 @@ function landingLinks(market: LoadState<MarketSummary>): LandingLink[] {
       captionKey: 'landingPublishCaption',
       icon: FileText,
     },
-    { href: '/earnings', labelKey: 'landingEarnings', captionKey: 'landingEarningsCaption', icon: Coins },
+    {
+      href: '/earnings',
+      labelKey: 'landingEarnings',
+      captionKey: 'landingEarningsCaption',
+      icon: Coins,
+    },
     {
       href: '/distribution',
       labelKey: 'landingDistribution',
@@ -59,7 +68,8 @@ export function MasterMonetizeLandingStep({
   onAskMaster: (text: string) => void
 }) {
   const t = useTranslations('masterMonetize')
-  const links = landingLinks(market)
+  const rootT = useTranslations()
+  const links = landingLinks(market, rootT)
   return (
     <li className="rounded-lg border border-line-divider bg-master-surface px-3 py-2.5">
       <h3 className="text-size-label font-medium text-master-ink">{t('landingTitle')}</h3>
@@ -88,9 +98,7 @@ export function MasterMonetizeLandingStep({
         })}
       </ul>
       <div className="mt-2 rounded-md bg-master-soft px-2 py-1.5">
-        <p className="text-size-badge font-medium text-master-ink-subtle">
-          {t('followupTitle')}
-        </p>
+        <p className="text-size-badge font-medium text-master-ink-subtle">{t('followupTitle')}</p>
         <p className="mt-0.5 text-size-badge leading-4 text-master-ink-faint">
           {t('followupDesc')}
         </p>
@@ -98,7 +106,7 @@ export function MasterMonetizeLandingStep({
           variant="ghost"
           size="2xs"
           type="button"
-          onClick={() => onAskMaster(buildFollowupPrompt(followupTitle))}
+          onClick={() => onAskMaster(buildFollowupPrompt(followupTitle, rootT))}
           aria-label={t('followupAria')}
           className="mt-1 gap-1 px-1.5 text-size-caption text-master-ink-muted hover:bg-master-surface hover:text-master-ink"
         >

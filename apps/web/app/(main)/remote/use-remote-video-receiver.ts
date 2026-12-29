@@ -72,13 +72,13 @@ export function useRemoteVideoReceiver(ctx: RemoteVideoReceiverContext) {
       const view = new DataView(buffer)
       const flags = view.getUint8(0)
       const isKey = (flags & 1) !== 0
-      // 60fps 基线下旧上限 8 帧只有 133ms：一次网络突发/主线程短暂让路就会误触
-      // 「丢到下一个关键帧」，实测把页内解码帧率压到 22~51fps。解码器本身能快于
-      // 实时把突发帧追回来，所以把硬上限抬到 30 帧（500ms）吸收短暂抖动；
-      // 只有持续积压超过硬上限才进入跳过态，等下一个关键帧且队列回落到安全线再
-      // 恢复，避免一边丢帧一边让参考链断裂。
-      const DECODE_QUEUE_MAX = 30
-      const DECODE_QUEUE_RESUME = 8
+      // 60fps 基线：公网隧道抖动时帧会先停 1~2 秒再成批到达，解码器本身能快于
+      // 实时把积压追回来（实测可到 100fps+）。旧上限 30 帧（0.5 秒）在这种突发下
+      // 会误触「丢到下一个关键帧」，之后每个 GOP 都只解到零星几帧，页面长期掉到
+      // 17~50fps。把硬上限抬到 240 帧（4 秒），让突发整批进入解码器追帧；只有
+      // 真正持续积压超过 4 秒才进入跳过态，等关键帧且队列回落安全线后恢复。
+      const DECODE_QUEUE_MAX = 240
+      const DECODE_QUEUE_RESUME = 60
       if (dropUntilKeyRef.current) {
         if (!isKey || decoder.decodeQueueSize > DECODE_QUEUE_RESUME) return
         dropUntilKeyRef.current = false

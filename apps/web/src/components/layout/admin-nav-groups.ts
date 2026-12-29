@@ -445,10 +445,12 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       { href: '/admin/relay/alert-rules', labelKey: 'adminRelayAlertRules', icon: BellRing },
       { href: '/admin/relay/capacity', labelKey: 'adminRelayCapacity', icon: TrendingUp },
       { href: '/admin/relay/insights', labelKey: 'adminRelayInsights', icon: BrainCircuit },
+      // Agent 工具链(2026-12-29 信息架构拆分):指令库 / 制品管理 / Coding Agent CLI,工作区页签互达
+      { href: '/admin/relay/agent-library', labelKey: 'adminNavAgentTools', icon: Bot },
       // 企业合规(2026-09-17,补强 61,差异化:认证/发票/合同/对公结算)
       { href: '/admin/relay/enterprise', labelKey: 'adminRelayEnterprise', icon: Building2 },
-      // 插件系统(2026-09-17,补强 59,声明式插件零代码执行)
-      { href: '/admin/relay/plugins', labelKey: 'adminRelayPlugins', icon: Blocks },
+      // 插件(2026-09-17,补强 59,声明式插件零代码执行;2026-12-29 起侧栏落插件市场,其余子页由工作区页签互达)
+      { href: '/admin/relay/plugins/market', labelKey: 'adminRelayPlugins', icon: Blocks },
       // 分时高峰倍率(2026-09-17,4-1 条目 7 管理端补齐)
       { href: '/admin/relay/peak-pricing', labelKey: 'adminRelayPeakPricing', icon: Clock },
       // 号池调度精细控制(2026-09-17,4-2 条目 51 管理端补齐)

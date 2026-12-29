@@ -172,7 +172,7 @@ describe('built-in artifact types and templates', () => {
 
 describe('MCP publish type and guide type', () => {
   it('seeds starters through publish_artifact type, merges capabilities and exposes type guide', async () => {
-    const tools = ARTIFACTS_MCP_TOOLS as Array<{
+    const tools = ARTIFACTS_MCP_TOOLS as unknown as Array<{
       name: string
       inputSchema?: { properties?: Record<string, unknown> }
     }>

@@ -71,7 +71,7 @@ function syncChip(
     return {
       icon: <AlertTriangle className="h-3.5 w-3.5" />,
       text: translate('remoteNewer'),
-      tone: 'text-amber-600 dark:text-amber-400',
+      tone: 'text-warning-text',
     }
   }
   if (sync.status === 'error') {

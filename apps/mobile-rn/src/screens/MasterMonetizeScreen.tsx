@@ -31,15 +31,16 @@ import {
 
 import { masterChatRequest as request } from '../utils/master-chat-bridge'
 import { useTheme } from '../context/ThemeContext'
+import { useI18n } from '../i18n'
 import { copyText } from '../lib/clipboard-copy'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 export function MasterMonetizeScreen() {
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
+  const { t } = useI18n()
   const { ledger, refresh: refreshLedger } = useMasterLedgerRemote(request)
   const [artifacts, setArtifacts] = useState<LoadState<ArtifactSummary>>({ status: 'loading' })
   const [market, setMarket] = useState<LoadState<MarketSummary>>({ status: 'loading' })
@@ -126,12 +127,12 @@ export function MasterMonetizeScreen() {
     (draft: ListingDraft) => {
       // 手机端上架页表单只有名称与简介两栏：整份草案先复制进剪贴板，名称与简介直接带入；
       // 定价依据、发布文案与交付清单不会丢，粘贴到描述或备注里即可。
-      copyText(draftToText(draft))
+      copyText(draftToText(draft, t))
       navigation.navigate('AgentCreate', {
-        prefill: { name: draft.title, description: draft.summary, remark: draftToText(draft) },
+        prefill: { name: draft.title, description: draft.summary, remark: draftToText(draft, t) },
       })
     },
-    [navigation],
+    [navigation, t],
   )
 
   return (

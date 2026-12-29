@@ -12,10 +12,7 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Check, ChevronRight, Copy, Info } from 'lucide-react'
 
-import {
-  draftPriceRangeText as priceRangeText,
-  type ListingDraft,
-} from '@ihui/shared/master'
+import { draftPriceRangeText as priceRangeText, type ListingDraft } from '@ihui/shared/master'
 import { checkListingDraft, saveListingDraftPrefill } from '@/lib/listing-draft-prefill'
 import { Button } from '@ihui/ui-react'
 
@@ -27,12 +24,11 @@ export function MasterMonetizeDraftCard({
   onCopy: (draft: ListingDraft) => void
 }) {
   const t = useTranslations('masterMonetize')
+  const rootT = useTranslations()
   return (
     <div aria-label={t('draftAria')} className="mt-2 rounded-lg bg-master-soft px-2.5 py-2">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-size-badge text-master-ink-subtle">
-          {t('draftHeading')}
-        </span>
+        <span className="text-size-badge text-master-ink-subtle">{t('draftHeading')}</span>
         <div className="flex shrink-0 items-center gap-1">
           <Button
             variant="ghost"
@@ -46,7 +42,7 @@ export function MasterMonetizeDraftCard({
           </Button>
           <Link
             href="/agents/create"
-            onClick={() => saveListingDraftPrefill(draft)}
+            onClick={() => saveListingDraftPrefill(draft, rootT)}
             aria-label={t('goListingAria')}
             className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-size-caption text-master-ink-muted transition hover:bg-master-surface hover:text-master-ink"
           >
@@ -68,17 +64,17 @@ export function MasterMonetizeDraftCard({
             {draft.summary}
           </p>
         ) : null}
-        {priceRangeText(draft) || draft.priceBasis ? (
+        {priceRangeText(draft, rootT) || draft.priceBasis ? (
           <p className="text-master-ink">
-            {priceRangeText(draft) ? (
+            {priceRangeText(draft, rootT) ? (
               <>
                 <span className="text-master-ink-faint">{t('fieldPrice')}</span>
-                <span className="tabular-nums">{priceRangeText(draft)}</span>
+                <span className="tabular-nums">{priceRangeText(draft, rootT)}</span>
               </>
             ) : null}
             {draft.priceBasis ? (
               <>
-                {priceRangeText(draft) ? ' · ' : null}
+                {priceRangeText(draft, rootT) ? ' · ' : null}
                 <span className="text-master-ink-subtle">{draft.priceBasis}</span>
               </>
             ) : null}
@@ -114,10 +110,13 @@ export function MasterMonetizeDraftCard({
           </div>
         ) : null}
       </div>
-      <div aria-label={t('checklistAria')} className="mt-2 rounded-md bg-master-surface px-2 py-1.5">
+      <div
+        aria-label={t('checklistAria')}
+        className="mt-2 rounded-md bg-master-surface px-2 py-1.5"
+      >
         <p className="text-size-badge font-medium text-master-ink-subtle">{t('checklistTitle')}</p>
         <ul className="mt-1 space-y-0.5">
-          {checkListingDraft(draft).map((item) => (
+          {checkListingDraft(draft, rootT).map((item) => (
             <li key={item.key} className="flex items-start gap-1 text-size-badge leading-4">
               {item.ok ? (
                 <Check className="mt-0.5 h-3 w-3 shrink-0 text-master-green" aria-hidden />
@@ -129,7 +128,9 @@ export function MasterMonetizeDraftCard({
                   {item.label}
                 </span>
                 {item.hint ? (
-                  <span className="block text-master-ink-faint">{t('checklistAdvice', { hint: item.hint })}</span>
+                  <span className="block text-master-ink-faint">
+                    {t('checklistAdvice', { hint: item.hint })}
+                  </span>
                 ) : null}
               </span>
             </li>

@@ -434,6 +434,7 @@ describe('CLI 退出路径(失败必须显式 exit,只设 exitCode 会被 pg 句
     writeBack: null,
     resumeCarry: null,
     doubaoCarry: null,
+    ticketVerification: null,
     notes: [],
   })
 

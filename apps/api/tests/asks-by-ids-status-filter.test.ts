@@ -180,7 +180,7 @@ vi.mock('../src/db/index.js', () => {
     const tableName = (sink.table as Record<symbol, string> | undefined)?.[
       Symbol.for('drizzle:Name')
     ]
-    const rows = (TABLE_ROWS as Record<string, Array<Record<string, unknown>>>)[tableName] ?? []
+    const rows = (TABLE_ROWS as Record<string, Array<Record<string, unknown>>>)[tableName ?? ''] ?? []
     const { columns, params } = describeCondition(sink.cond)
     const idParams = params.filter((v): v is string => typeof v === 'string')
     return rows

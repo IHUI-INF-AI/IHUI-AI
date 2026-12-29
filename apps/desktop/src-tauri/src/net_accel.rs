@@ -13,6 +13,8 @@
 //!   3. 用随包分发的 `mihomo.exe`（本地配置 `mihomo.yaml`）与 `accel.cjs`（本地 8K
 //!      加速器）起两个隐藏子进程，并在启动时清掉上次遗留的同名进程；
 //!   4. 把 Windows 系统代理（HKCU Internet Settings）指向 `127.0.0.1:17890`，并备份原值；
+//!      当前进程有管理员权限时同时开全机 TUN 接管（wintun.dll，老 WarpMihomo 同款分流规则），
+//!      不认系统代理的进程（命令行、Git、游戏等）也走同一套分流；没有管理员权限则退回系统代理模式；
 //! 关闭时反向执行：停子进程 + 还原系统代理原值（证书保留，下次复用）。
 //! 应用退出（`RunEvent::Exit`）同样还原系统代理，避免把用户网络留在死端口上；
 //! 但保留「上次是开启态」的标记，下次启动自动恢复。
@@ -590,6 +592,16 @@ mod win {
         Ok(())
     }
 
+    #[link(name = "shell32")]
+    extern "system" {
+        fn IsUserAnAdmin() -> i32;
+    }
+
+    /// 当前进程是否以管理员身份运行：TUN 虚拟网卡（wintun）必须管理员权限。
+    pub fn is_elevated() -> bool {
+        unsafe { IsUserAnAdmin() != 0 }
+    }
+
     #[link(name = "kernel32")]
     extern "system" {
         fn OpenProcess(access: u32, inherit: i32, pid: u32) -> *mut c_void;
@@ -626,8 +638,9 @@ fn setup_result_line(text: &str) -> Option<serde_json::Value> {
         .and_then(|j| serde_json::from_str::<serde_json::Value>(j).ok())
 }
 
-/// 调 setup.cjs（幂等）：证书 / 免费 WARP 身份 / mihomo.yaml / ports.txt
-fn run_setup(app: &AppHandle, data: &Path, res: &Path) -> Result<serde_json::Value, String> {
+/// 调 setup.cjs（幂等）：证书 / 免费 WARP 身份 / mihomo.yaml / ports.txt / 分流规则集
+/// `tun`：是否开全机 TUN 接管（只在有管理员权限时为 true，否则生成纯系统代理配置）
+fn run_setup(app: &AppHandle, data: &Path, res: &Path, tun: bool) -> Result<serde_json::Value, String> {
     let node = find_node(Some(app)).ok_or_else(|| "没找到内置 Node 运行时，无法准备加速组件".to_string())?;
     let setup_js = res.join("setup.cjs");
     if !setup_js.is_file() {
@@ -661,6 +674,8 @@ fn run_setup(app: &AppHandle, data: &Path, res: &Path) -> Result<serde_json::Val
         .arg(MIXED_PORT.to_string())
         .arg("--fallback-port")
         .arg(FALLBACK_PORT.to_string())
+        .arg("--tun")
+        .arg(if tun { "true" } else { "false" })
         .stdin(Stdio::null())
         .stdout(Stdio::from(out))
         .stderr(Stdio::from(err));
@@ -708,12 +723,35 @@ fn run_setup(app: &AppHandle, data: &Path, res: &Path) -> Result<serde_json::Val
 }
 
 /// 把随包的数据库文件拷进数据目录（mihomo 启动要读；缺了会自己联网下载，离线机器就起不来）
+/// 同时同步 wintun.dll（TUN 虚拟网卡驱动，mihomo 从数据目录/-d 加载）与分流规则集 ruleset/*.list。
 fn ensure_data_assets(res: &Path, data: &Path) {
-    for name in ["geoip.metadb", "geosite.dat", "country.mmdb"] {
+    for name in ["geoip.metadb", "geosite.dat", "country.mmdb", "wintun.dll"] {
         let src = res.join(name);
         let dst = data.join(name);
         if src.is_file() && !dst.is_file() {
             let _ = std::fs::copy(&src, &dst);
+        }
+    }
+    let rs_src = res.join("ruleset");
+    if rs_src.is_dir() {
+        let rs_dst = data.join("ruleset");
+        let _ = std::fs::create_dir_all(&rs_dst);
+        if let Ok(rd) = std::fs::read_dir(&rs_src) {
+            for ent in rd.flatten() {
+                let src = ent.path();
+                if !src.is_file() {
+                    continue;
+                }
+                let Some(name) = src.file_name() else { continue };
+                let dst = rs_dst.join(name);
+                let same = match (std::fs::read(&src), std::fs::read(&dst)) {
+                    (Ok(a), Ok(b)) => a == b,
+                    _ => false,
+                };
+                if !same {
+                    let _ = std::fs::copy(&src, &dst);
+                }
+            }
         }
     }
 }
@@ -806,9 +844,11 @@ fn do_enable_inner(app: &AppHandle) -> Result<(), String> {
     }
 
     // 2) 准备：证书 / 免费 WARP 身份 / 配置
+    // TUN 全机接管要管理员权限（创建 wintun 虚拟网卡）；没有就只开系统代理模式，浏览器照样走加速。
+    let tun_ok = win::is_elevated();
     set_phase("preparing", "正在准备本机证书与免费 WARP 身份（首次约半分钟）…");
     ensure_data_assets(&res, &data);
-    let result = run_setup(app, &data, &res)?;
+    let result = run_setup(app, &data, &res, tun_ok)?;
     if EXITING.load(Ordering::SeqCst) {
         return Err("应用正在退出，已取消开启".into());
     }
@@ -892,7 +932,15 @@ fn do_enable_inner(app: &AppHandle) -> Result<(), String> {
         s.enabled = true;
         s.running = true;
     });
-    set_phase("running", format!("已启用（本机证书 {thumb}，出口 127.0.0.1:{MIXED_PORT}）"));
+    let mode = if tun_ok {
+        "全机加速（TUN + 系统代理）"
+    } else {
+        "系统代理模式"
+    };
+    set_phase(
+        "running",
+        format!("已启用：{mode}，本机证书 {thumb}，出口 127.0.0.1:{MIXED_PORT}"),
+    );
     let _ = (mihomo_pid, accel_pid);
     Ok(())
 }

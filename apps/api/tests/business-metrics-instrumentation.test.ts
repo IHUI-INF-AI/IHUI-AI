@@ -268,6 +268,8 @@ const SAMPLE_UUID = '00000000-0000-4000-8000-000000000001'
 const mockUser: User = {
   id: SAMPLE_UUID,
   phone: '13800000001',
+  phoneLookup: null,
+  emailLookup: null,
   email: null,
   username: null,
   passwordHash: '$2a$10$mockedhashvalue',

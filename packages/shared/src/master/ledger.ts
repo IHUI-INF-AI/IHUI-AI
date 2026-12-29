@@ -12,7 +12,7 @@
  */
 import { isMasterAgent, unifiedRowLabel } from './naming'
 
-import { resolveMasterText, type MasterTextFn } from './i18n'
+import { masterText, resolveMasterText, type MasterTextFn } from './i18n'
 
 /** 与 packages/shared/src/agent-registry/run-summary.ts 的 RunSummary 对齐。 */
 export interface LedgerModeBucket {
@@ -243,6 +243,13 @@ export function buildMasterLedger(input: {
 export const LEDGER_PROMPT =
   '把经营账本读一遍：用 run_summary 和每只智能体的战绩数字，说清近 7 天派了多少活、成功率多少、花了多少智汇值和 Token，谁产出最高、谁在拖后腿；再给最多三条能当场执行的下一步（该加谁、该停谁、该把什么排成定时任务）。取不到就直说取不到，不要编。'
 
+const LEDGER_TEXT_PREFIX = 'master.ledgerText.'
+
+/** 账本递话（带翻译器）：缺词条/没传翻译器回落到旧中文，不把词条键展示给用户。 */
+export function buildLedgerPrompt(t?: MasterTextFn | null): string {
+  return masterText(t, LEDGER_TEXT_PREFIX, 'ledgerPrompt', LEDGER_PROMPT)
+}
+
 /** 唤醒话术里一次最多点出 12 个空闲员工，再多就把总管的话顶满、也不方便人核对。 */
 const IDLE_WAKE_LIMIT = 12
 
@@ -261,15 +268,42 @@ export function idleLedgerEmployees(employees: readonly LedgerEmployee[]): Ledge
  * 把账本里真实的空闲名单递给总管，让它先核对能不能派单，再挑 1–3 人各派一单短活试工。
  * 没有空闲员工返回 null（界面不显示按钮）；不许编名单、不许替老板停用/删除/改配置。
  */
-export function buildWakeIdlePrompt(employees: readonly LedgerEmployee[]): string | null {
+export function buildWakeIdlePrompt(
+  employees: readonly LedgerEmployee[],
+  t?: MasterTextFn | null,
+): string | null {
   const idle = idleLedgerEmployees(employees)
   if (idle.length === 0) return null
   const shown = idle.slice(0, IDLE_WAKE_LIMIT)
-  const names = shown.map((emp) => `《${emp.title.trim()}》`).join('、')
-  const more = idle.length - shown.length
+  const names = shown
+    .map((emp) =>
+      masterText(t, LEDGER_TEXT_PREFIX, 'nameQuote', `《${emp.title.trim()}》`, {
+        name: emp.title.trim(),
+      }),
+    )
+    .join(masterText(t, LEDGER_TEXT_PREFIX, 'wakeIdleJoin', '、'))
+  const moreCount = idle.length - shown.length
+  const more =
+    moreCount > 0
+      ? masterText(t, LEDGER_TEXT_PREFIX, 'wakeIdleMore', `等 ${idle.length} 个`, {
+          count: idle.length,
+        })
+      : ''
+  const head = masterText(
+    t,
+    LEDGER_TEXT_PREFIX,
+    'wakeIdleHead',
+    `经营账本里，注册表上有 ${idle.length} 个员工近 7 天一次活都没派过：${names}${more}。`,
+    { count: idle.length, names, more },
+  )
   return [
-    `经营账本里，注册表上有 ${idle.length} 个员工近 7 天一次活都没派过：${names}${more > 0 ? `等 ${idle.length} 个` : ''}。`,
-    '请先用 agent_registry.list 核对这些员工还能不能派单（停用或草稿的跳过），再从里面挑 1 到 3 个最适合现在开工的，按他们各自擅长的方向各派一单短活当试工：任务写清交付物和验收标准，能并行就并行；派完告诉我派了谁、干什么、去哪里看结果。不要替我停用、删除或改配置。',
+    head,
+    masterText(
+      t,
+      LEDGER_TEXT_PREFIX,
+      'wakeIdleAsk',
+      '请先用 agent_registry.list 核对这些员工还能不能派单（停用或草稿的跳过），再从里面挑 1 到 3 个最适合现在开工的，按他们各自擅长的方向各派一单短活当试工：任务写清交付物和验收标准，能并行就并行；派完告诉我派了谁、干什么、去哪里看结果。不要替我停用、删除或改配置。',
+    ),
   ].join('')
 }
 

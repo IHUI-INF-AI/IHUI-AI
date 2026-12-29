@@ -32,6 +32,7 @@ import { SearchInput } from '@ihui/ui-react/search-input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
+import { ObservabilityPanel } from '../insights/components/observability-panel'
 import { ErrorState } from '@/components/common/ErrorState'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
@@ -488,6 +489,7 @@ export default function AdminRelayLogsPage() {
       </section>
 
       <LogDetailDialog logId={detailId} onOpenChange={(open) => !open && setDetailId(null)} />
+  <ObservabilityPanel />
     </AdminPageContainer>
   )
 }

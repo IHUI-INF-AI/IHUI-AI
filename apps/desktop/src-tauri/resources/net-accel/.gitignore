@@ -5,5 +5,7 @@ mihomo.exe
 geoip.metadb
 geosite.dat
 country.mmdb
+# TUN 虚拟网卡驱动（老 WarpMihomo 同款），打包前由 desktop-net-accel-bundle.mjs 备好
+wintun.dll
 # 运行期日志（万一有人把数据目录指到这里）
 *.log

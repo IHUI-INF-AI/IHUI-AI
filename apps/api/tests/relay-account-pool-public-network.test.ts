@@ -79,7 +79,7 @@ function installAdminNetworkInjection(app: FastifyInstance) {
  * 返回分段拒绝文案(true=被分段封)。Fastify 5 无 lookupRoute,config 只能经请求面取证。
  */
 async function segmentBlocked(app: FastifyInstance, method: string, url: string): Promise<boolean> {
-  const res = await app.inject({ method, url, headers: { 'x-forwarded-for': '8.8.8.8' } })
+  const res = await app.inject({ method: method as never, url, headers: { 'x-forwarded-for': '8.8.8.8' } })
   return String(res.body ?? '').includes('External network access not allowed')
 }
 

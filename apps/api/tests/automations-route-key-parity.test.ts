@@ -41,6 +41,7 @@ function fakeService(): AutomationRepairService {
   }
   return {
     repo: 'o/r',
+    async hydrate() {},
     async ingestPending() {
       return 0
     },

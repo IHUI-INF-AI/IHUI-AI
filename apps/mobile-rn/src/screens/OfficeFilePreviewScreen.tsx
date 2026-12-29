@@ -3,10 +3,11 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useEffect, useState } from 'react'
-import { ActivityIndicator, ScrollView, Share, Text, TextInput, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import * as FileSystem from 'expo-file-system/legacy'
 import { useRoute, type RouteProp } from '@react-navigation/native'
 import { getBaseUrl, getToken } from '@ihui/api-client'
+import { Button, Input, Loading, shareContent } from '@ihui/ui-native'
 import {
   addMindNoteChild,
   flattenMindNoteOutline,
@@ -35,10 +36,9 @@ import {
   serializeBoard,
   updateBoardConnectorLabel,
   updateBoardElement,
+  BOARD_NOTE_COLORS,
   type BoardDoc,
 } from '@ihui/shared/utils/board-model'
-
-const BOARD_COLORS = ['#fde68a', '#bfdbfe', '#bbf7d0', '#fecaca', '#ddd6fe']
 import {
   addBitableField,
   addBitableRecord,
@@ -235,7 +235,8 @@ export function OfficeFilePreviewScreen() {
     try {
       const exportRows = queryBitableRecords(activeTable, activeView, '', bitable ?? undefined)
       const csv = bitableTableToCsv(activeTable, exportRows, bitable ?? undefined)
-      await Share.share({ title: `${activeTable.name}.csv`, message: csv })
+      const outcome = await shareContent({ title: `${activeTable.name}.csv`, message: csv })
+      if (outcome === 'failed') setSaveError('导出失败')
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : '导出失败')
     }
@@ -248,12 +249,12 @@ export function OfficeFilePreviewScreen() {
       </NavChrome>
 
       <View className="flex-row justify-end gap-4 px-4 pt-2">
-        <Text className="text-xs text-primary" onPress={() => setShowVersions((v) => !v)}>
-          {showVersions ? '收起版本历史' : '版本历史'}
-        </Text>
-        <Text className="text-xs text-primary" onPress={() => setShowMembers((v) => !v)}>
-          {showMembers ? '收起协作成员' : '协作成员'}
-        </Text>
+        <Button variant="bare" size="auto" onPress={() => setShowVersions((v) => !v)}>
+          <Text className="text-xs text-primary">{showVersions ? '收起版本历史' : '版本历史'}</Text>
+        </Button>
+        <Button variant="bare" size="auto" onPress={() => setShowMembers((v) => !v)}>
+          <Text className="text-xs text-primary">{showMembers ? '收起协作成员' : '协作成员'}</Text>
+        </Button>
       </View>
       {showMembers ? <OfficeFileMembersPanel fileId={fileId} /> : null}
       {showVersions ? (
@@ -267,7 +268,7 @@ export function OfficeFilePreviewScreen() {
 
       {status === 'loading' ? (
         <View className="flex-1 items-center justify-center" testID="office-file-loading">
-          <ActivityIndicator />
+          <Loading size={20} />
         </View>
       ) : status === 'error' ? (
         <View className="flex-1 items-center justify-center gap-2 p-6">
@@ -291,7 +292,7 @@ export function OfficeFilePreviewScreen() {
               {saving ? '保存中…' : '保存'}
             </Text>
           </View>
-          <TextInput
+          <Input plain
             className="rounded border border-border px-2 py-1 text-sm text-foreground"
             value={mindnote.title}
             placeholder="思维笔记标题"
@@ -318,7 +319,7 @@ export function OfficeFilePreviewScreen() {
               >
                 {depth === 0 ? '◆' : hasChildren ? (node.collapsed ? '▸' : '▾') : '•'}
               </Text>
-              <TextInput
+              <Input plain
                 className="flex-1 rounded border border-border px-1 py-0.5 text-sm text-foreground"
                 value={node.text}
                 placeholder="输入节点内容"
@@ -401,7 +402,7 @@ export function OfficeFilePreviewScreen() {
               {saving ? '保存中…' : '保存'}
             </Text>
           </View>
-          <TextInput
+          <Input plain
             className="mb-2 rounded border border-border px-2 py-1 text-sm text-foreground"
             value={board.name}
             placeholder="画板名称"
@@ -429,13 +430,13 @@ export function OfficeFilePreviewScreen() {
                 return (
                   <View
                     key={connector.id}
+                    className="bg-muted-foreground"
                     style={{
                       position: 'absolute',
                       left: (points.x1 + points.x2) / 2 - length / 2,
                       top: (points.y1 + points.y2) / 2,
                       width: length,
                       height: 2,
-                      backgroundColor: '#94a3b8',
                       transform: [{ rotate: `${angle}deg` }],
                     }}
                   />
@@ -470,7 +471,7 @@ export function OfficeFilePreviewScreen() {
                     矩形（{el.w}×{el.h}）
                   </Text>
                 ) : (
-                  <TextInput
+                  <Input plain
                     className="rounded border border-border px-1 py-0.5 text-sm text-foreground"
                     value={el.text}
                     placeholder={el.type === 'note' ? '便签内容' : '文本内容'}
@@ -598,8 +599,8 @@ export function OfficeFilePreviewScreen() {
                       setSaveHint('')
                       setBoard((current) => {
                         if (!current) return current
-                        const index = BOARD_COLORS.indexOf(el.color ?? '')
-                        const color = BOARD_COLORS[(index + 1) % BOARD_COLORS.length]
+                        const index = BOARD_NOTE_COLORS.indexOf(el.color ?? '')
+                        const color = BOARD_NOTE_COLORS[(index + 1) % BOARD_NOTE_COLORS.length]
                         return updateBoardElement(current, el.id, { color })
                       })
                     }}
@@ -684,7 +685,7 @@ export function OfficeFilePreviewScreen() {
                         ' → ' +
                         (board.elements.find((el) => el.id === connector.to)?.text || '元素')}
                     </Text>
-                    <TextInput
+                    <Input plain
                       className="flex-1 rounded border border-border px-1 py-0.5 text-xs text-foreground"
                       value={connector.label ?? ''}
                       placeholder="连线标签"
@@ -801,7 +802,7 @@ export function OfficeFilePreviewScreen() {
               </Text>
             </View>
           </View>
-          <TextInput
+          <Input plain
             className="mb-2 rounded border border-border px-2 py-1 text-sm text-foreground"
             value={bitable.name}
             placeholder="多维表格名称"
@@ -850,7 +851,7 @@ export function OfficeFilePreviewScreen() {
           </View>
           {bitable && activeTable ? (
             <View className="mb-2 flex-row items-center gap-2">
-              <TextInput
+              <Input plain
                 className="flex-1 rounded border border-border px-1 py-0.5 text-xs text-foreground"
                 value={activeTable.name}
                 placeholder="数据表名称"
@@ -917,7 +918,7 @@ export function OfficeFilePreviewScreen() {
           ) : null}
           {activeTable && activeView ? (
             <View className="mb-2 flex-row items-center gap-2">
-              <TextInput
+              <Input plain
                 className="flex-1 rounded border border-border px-1 py-0.5 text-xs text-foreground"
                 value={activeView.name}
                 placeholder="视图名称"
@@ -977,7 +978,7 @@ export function OfficeFilePreviewScreen() {
                           </Text>
                         ) : (
                           <>
-                            <TextInput
+                            <Input plain
                               className="flex-1 rounded border border-border px-1 text-xs font-semibold text-foreground"
                               value={field.name}
                               onChangeText={(text) => {
@@ -1102,7 +1103,7 @@ export function OfficeFilePreviewScreen() {
                           )
                         }
                         return (
-                          <TextInput
+                          <Input plain
                             key={field.id}
                             className="w-28 rounded border border-border px-1 text-xs text-foreground"
                             value={

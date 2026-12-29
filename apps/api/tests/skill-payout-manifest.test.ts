@@ -52,7 +52,7 @@ function accounts(items: SkillSellerAccountRow[]): SkillSellerAccountsResponse {
       platformBorneCents: items.reduce((sum, item) => sum + item.platformBorneCents, 0),
       walletBalanceCents: items.reduce((sum, item) => sum + item.walletBalanceCents, 0),
       withdrawableCents: items.reduce((sum, item) => sum + item.withdrawableCents, 0),
-      monthWithdrawnCents: items.reduce((sum, item) => sum + item.monthWithdrawnCents, 0),
+      ...({ monthWithdrawnCents: items.reduce((sum, item) => sum + item.monthWithdrawnCents, 0) } as Record<string, number>),
       mismatchCount: items.filter((item) => item.commissionGapCents !== 0).length,
     },
     currency: 'CNY',

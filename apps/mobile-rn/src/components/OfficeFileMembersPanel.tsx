@@ -2,8 +2,9 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 
 import { useCallback, useEffect, useState } from 'react'
-import { Text, TextInput, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
+import { Button, Input } from '@ihui/ui-native'
 
 type MemberRole = 'viewer' | 'editor' | 'manager'
 
@@ -136,53 +137,56 @@ export function OfficeFileMembersPanel({ fileId }: { fileId: string }) {
             <Text className="text-xs text-muted-foreground">
               {ROLE_LABELS[member.role ?? 'viewer'] ?? member.role}
             </Text>
-            <Text
-              className="text-xs text-primary"
-              onPress={() => {
-                if (!busy) void changeRole(member)
-              }}
+            <Button
+              variant="bare"
+              size="auto"
+              disabled={busy}
+              onPress={() => void changeRole(member)}
             >
-              改角色
-            </Text>
-            <Text
-              className="text-xs text-red-500"
-              onPress={() => {
-                if (!busy) void removeMember(member.id)
-              }}
+              <Text className="text-xs text-primary">改角色</Text>
+            </Button>
+            <Button
+              variant="bare"
+              size="auto"
+              disabled={busy}
+              onPress={() => void removeMember(member.id)}
             >
-              移除
-            </Text>
+              <Text className="text-xs text-red-500">移除</Text>
+            </Button>
           </View>
         ))
       )}
       <View className="mt-2 flex-row flex-wrap items-center gap-2">
-        <TextInput
+        <Input
+          plain
           className="min-w-32 flex-1 rounded border border-border px-2 py-1 text-xs text-foreground"
           value={username}
           placeholder="输入用户名添加成员"
           onChangeText={setUsername}
         />
         {ROLE_ORDER.map((item) => (
-          <Text
+          <Button
             key={item}
-            className={
-              item === role
-                ? 'rounded bg-primary px-2 py-1 text-xs text-primary-foreground'
-                : 'rounded border border-border px-2 py-1 text-xs text-muted-foreground'
-            }
+            variant="bare"
+            size="auto"
             onPress={() => setRole(item)}
           >
-            {ROLE_LABELS[item]}
-          </Text>
+            <Text
+              className={
+                item === role
+                  ? 'rounded bg-primary px-2 py-1 text-xs text-primary-foreground'
+                  : 'rounded border border-border px-2 py-1 text-xs text-muted-foreground'
+              }
+            >
+              {ROLE_LABELS[item]}
+            </Text>
+          </Button>
         ))}
-        <Text
-          className={username.trim() && !busy ? 'text-xs text-primary' : 'text-xs text-muted-foreground'}
-          onPress={() => {
-            void addMember()
-          }}
-        >
-          {busy ? '处理中…' : '添加'}
-        </Text>
+        <Button variant="bare" size="auto" disabled={!username.trim() || busy} onPress={() => void addMember()}>
+          <Text className={username.trim() && !busy ? 'text-xs text-primary' : 'text-xs text-muted-foreground'}>
+            {busy ? '处理中…' : '添加'}
+          </Text>
+        </Button>
       </View>
     </View>
   )
