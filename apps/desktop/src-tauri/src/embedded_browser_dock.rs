@@ -21555,6 +21555,8 @@ fn create_tab(
     // 在此时接管并 Navigate 真实 URL 时,两条跨线程导航的真实执行顺序可能颠倒,about:blank
     // 后落地把真实页面顶回空白(22压实测 p22b-4 命中丢失)。预暖位不需要空白导航,跳过即可
     // 根除竞态,接管时只投递唯一一条真实导航。
+    // 2026-12-29 晚:试过把 about:blank 加载完成作为 READY 来预热渲染进程,全新 profile 实测
+    // 首条反而从 1041ms 增到 2639ms、热链也变慢(空白页加载/就绪回调与接管路径互相拖累),已回退。
     if prewarm {
         crate::startup_trace("dock-prewarm-skip-blank-nav");
         crate::startup_trace("dock-create-tab-return");
@@ -21704,6 +21706,20 @@ pub(crate) fn raise_active_for_capture(app: &AppHandle) {
     }
 }
 
+/// 2026-12-29(外链秒开·多标签线性开销):判断该标签是否已被停放成「隐藏+低内存」。
+/// `LOW_MEMORY_TABS` 本身就是隐藏停放的唯一状态源：停用隐藏时写入、重新激活时清除，
+/// 因此 show_only 无需再对每个后台标签重复跨线程调 host.hide/wv.hide。
+fn tab_is_memory_low(id: u64) -> bool {
+    LOW_MEMORY_TABS
+        .get()
+        .map(|set| {
+            set.lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .contains(&id)
+        })
+        .unwrap_or(false)
+}
+
 fn show_only(app: &AppHandle, id: u64) {
     // 先收孤儿：失败建窗的 id 不在 tabs 里，只遍历 tabs 永远隐藏不到它。
     sweep_orphan_hosts(app, Some(id));
@@ -21715,41 +21731,43 @@ fn show_only(app: &AppHandle, id: u64) {
         && DOCK_GEOMETRY_TRUSTED.load(Ordering::SeqCst);
     // 弹层隐藏只针对宿主窗显隐；wv 自身仍按“有这个活动标签”保持可见，避免后台节流。
     let can_show_host = can_show && !DOCK_PAGE_HIDDEN.load(Ordering::SeqCst);
-    let single_tab = ids.len() == 1;
     for tab_id in ids {
         let active = tab_id == id && can_show_host;
         let wv_active = tab_id == id && can_show;
+        let was_low = tab_is_memory_low(tab_id);
         // 这里直接改宿位显隐（绕过 set_bounds_impl），落位去重记录随之作废。
         forget_applied_bounds(tab_id);
-        // 2026-12-28(外链秒开):唯一活动标签的宿位已由 place_host(SWP_SHOWWINDOW)直接显示,
-        // WebView 子窗建好后从未 hide,无需再跨线程调 Tauri host.show()/wv.show()/set_memory_low。
-        #[cfg(target_os = "windows")]
-        if active && single_tab {
-            let cached = host_hwnd_cache()
-                .lock()
-                .ok()
-                .and_then(|g| g.get(&tab_id).copied());
-            if let Some(raw) = cached {
-                let hwnd =
-                    windows::Win32::Foundation::HWND(raw as *mut core::ffi::c_void);
-                if unsafe {
-                    windows::Win32::UI::WindowsAndMessaging::IsWindowVisible(hwnd).as_bool()
-                } {
-                    continue;
-                }
+        if !wv_active {
+            // 已经停放过的后台标签：宿位已藏、WebView 已隐、低内存档已落，不再重复三次跨线程调用。
+            // 这是多标签下 show_only 原本随标签数线性变慢的主因。
+            if was_low {
+                continue;
             }
             if let Some(host) = app.get_window(&host_label(tab_id)) {
-                if let Ok(hwnd) = host.hwnd() {
-                    if unsafe {
-                        windows::Win32::UI::WindowsAndMessaging::IsWindowVisible(hwnd).as_bool()
-                    } {
-                        continue;
-                    }
-                }
+                let _ = host.hide();
             }
+            if let Some(wv) = app.get_webview(&tab_label(tab_id)) {
+                let _ = wv.hide();
+            }
+            set_tab_memory_low(app, tab_id, true);
+            continue;
         }
-        if let Some(host) = app.get_window(&host_label(tab_id)) {
-            if active {
+        // 2026-12-28(外链秒开):活动标签的宿位已由 place_host(SWP_SHOWWINDOW)直接显示，
+        // 或本来就在位；原生快读可见就不必再跨线程调 Tauri host.show()/SetWindowPos。
+        #[cfg(target_os = "windows")]
+        let host_already_visible = host_hwnd_cache()
+            .lock()
+            .ok()
+            .and_then(|g| g.get(&tab_id).copied())
+            .map(|raw| {
+                let hwnd = windows::Win32::Foundation::HWND(raw as *mut core::ffi::c_void);
+                unsafe { windows::Win32::UI::WindowsAndMessaging::IsWindowVisible(hwnd).as_bool() }
+            })
+            .unwrap_or(false);
+        #[cfg(not(target_os = "windows"))]
+        let host_already_visible = false;
+        if active && !host_already_visible {
+            if let Some(host) = app.get_window(&host_label(tab_id)) {
                 let _ = host.show();
                 #[cfg(target_os = "windows")]
                 if let Ok(hwnd) = host.hwnd() {
@@ -21765,15 +21783,12 @@ fn show_only(app: &AppHandle, id: u64) {
                         );
                     }
                 }
-            } else {
-                let _ = host.hide();
             }
         }
-        if let Some(wv) = app.get_webview(&tab_label(tab_id)) {
-            if wv_active {
+        // 从未停放过的 WebView（预暖标签/新标签）一直可见，无需再跨线程 show；只有从低内存档恢复才需要。
+        if active && was_low {
+            if let Some(wv) = app.get_webview(&tab_label(tab_id)) {
                 let _ = wv.show();
-            } else {
-                let _ = wv.hide();
             }
         }
         set_tab_memory_low(app, tab_id, !wv_active);
@@ -23039,32 +23054,62 @@ pub async fn open_link(app: AppHandle, url: String) -> Result<Value, String> {
     // 2026-12-28 二次实测:曾尝试隐藏主窗时先建标签再亮窗，结果停靠 WebView2 在父窗隐藏态
     // 不投递导航，页面加载被拖到亮窗后才开始(实测 +2.5s)；结论是必须先亮主窗再建标签。
     let target_text = parsed.to_string();
+    // 2026-12-29(外链秒开·不等预暖才亮窗):预暖还处于建立中时，旧逻辑先死等最多 1.8 秒
+    // 才亮主窗，用户点击后整段没反应。这里只要进入时预暖尚未就绪，就先亮主窗；就绪路径
+    // (最常见的热态)仍保持“先排导航、再亮窗”，让页面加载与亮窗重叠。
+    let prewarm_ready_at_entry = PREWARM_STATE.load(Ordering::SeqCst) == PREWARM_READY;
+    let mut revealed = false;
+    if !prewarm_ready_at_entry {
+        crate::reveal_main_window(
+            &app,
+            "default_browser_open_link",
+            "默认浏览器/外部程序打开链接(预暖建立中提前亮窗)",
+        );
+        crate::startup_trace("open-link-reveal-early");
+        revealed = true;
+    }
     // 2026-12-28:预暖正在建标签时先等它落定,再判断能否接管/是否推迟亮窗；
     // 否则早到的外链会按 NONE 走冷建路径,把已排队的预暖白费掉。
     wait_for_idle_external_prewarm().await;
     let defer_reveal = can_adopt_prewarm(&app, &target_text, &active_container_id(&app));
-    if !defer_reveal {
+    if !defer_reveal && !revealed {
         crate::reveal_main_window(
             &app,
             "default_browser_open_link",
             "默认浏览器/外部程序打开链接",
         );
         crate::startup_trace("open-link-reveal-scheduled");
+        revealed = true;
     }
     // 绝不拿默认矩形兜底揭幕：冷启动/首页态前端还没量过宿位时，默认矩形会把原生页
     // 胡乱盖在首页上并随前端首帧测量来回跳(李总实报"探针页位置随便漂移、盖在首页")。
     // 这里只确保几何未就绪时保持隐藏，等前端 WebWorkPanel 实测到真实宿位后再显形。
     crate::startup_trace("open-link-geometry-ready");
     let new_tab_result = new_tab_with_id(&app, Some(target_text.clone()));
-    if defer_reveal {
-        // 预暖接管路径已先排入导航、再亮窗：主线程先发起导航，ShowWindow 期间页面
-        // 已在渲染进程加载，不再让 600~700ms 的首次显示挡住导航派发。
-        crate::reveal_main_window(
-            &app,
-            "default_browser_open_link",
-            "默认浏览器/外部程序打开链接",
-        );
-        crate::startup_trace("open-link-reveal-scheduled");
+    if defer_reveal && !revealed {
+        // 预暖接管路径已先排入导航、再亮窗：导航闭包先投进主线程队列，这里再把亮窗动作
+        // 也排到主线程队列（FIFO 保证导航先提交），避免 ShowWindow 立刻占住主线程消息泵
+        // 反把导航派发挤后几十毫秒（23压实测首窗+52ms）。导航已发起的页面加载与亮窗重叠。
+        let reveal_app = app.clone();
+        let reveal_fallback = app.clone();
+        if app
+            .run_on_main_thread(move || {
+                crate::reveal_main_window(
+                    &reveal_app,
+                    "default_browser_open_link",
+                    "默认浏览器/外部程序打开链接",
+                );
+                crate::startup_trace("open-link-reveal-scheduled");
+            })
+            .is_err()
+        {
+            crate::reveal_main_window(
+                &reveal_fallback,
+                "default_browser_open_link",
+                "默认浏览器/外部程序打开链接",
+            );
+            crate::startup_trace("open-link-reveal-scheduled");
+        }
     }
     let (state_value, id) = new_tab_result?;
     crate::startup_trace("open-link-tab-created");
