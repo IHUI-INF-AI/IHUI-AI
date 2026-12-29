@@ -6,7 +6,6 @@
 
 import * as React from 'react'
 import { MiniMap, Panel } from '@xyflow/react'
-import { Minimize2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
@@ -107,23 +106,6 @@ export function CanvasMinimap() {
     [pinned, scheduleClose],
   )
 
-  // 展开入口与最小化按钮（2026-12-30 画布视觉红线 canvas-minimap-collapse-control 要求两者都必须保留）：
-  // 收起态点圆点=展开并钉住；展开态点它=最小化收起（同时清掉 hover/focus 态，避免被移出热区又弹开）。
-  const expand = React.useCallback(() => {
-    cancelClose()
-    setHovered(true)
-    setPinned(true)
-  }, [cancelClose])
-
-  const collapse = React.useCallback(() => {
-    setPinned(false)
-    setHovered(false)
-    setFocused(false)
-    const active = document.activeElement
-    if (active instanceof HTMLElement && rootRef.current?.contains(active)) active.blur()
-  }, [])
-
-  // 触发点点击=钉住/取消钉住（原交互保留）；展开/最小化按钮走上面的 expand/collapse。
   const togglePinned = React.useCallback(() => {
     cancelClose()
     const next = !pinned
@@ -198,17 +180,6 @@ export function CanvasMinimap() {
             className="!bg-transparent [&_.react-flow__minimap-mask]:!fill-transparent [&_.react-flow__minimap-mask]:stroke-muted-foreground/40 [&_.react-flow__minimap-mask]:[stroke-width:1px] [&_svg]:block"
             maskColor="transparent"
           />
-          <Button
-            type="button"
-            variant="icon-muted"
-            size="icon-xs"
-            data-testid="canvas-minimap-collapse"
-            aria-label={t('minimizeMinimap')}
-            onClick={collapse}
-            className="absolute right-0.5 top-0.5 z-30 rounded-full text-muted-foreground"
-          >
-            <Minimize2 className="h-3 w-3" aria-hidden />
-          </Button>
         </div>
 
         <Tooltip content={triggerLabel}>
@@ -232,19 +203,6 @@ export function CanvasMinimap() {
             />
           </Button>
         </Tooltip>
-        {!open ? (
-          <Button
-            type="button"
-            variant="icon-muted"
-            size="icon-xs"
-            data-testid="canvas-minimap-expand"
-            aria-label={t('expandMinimap')}
-            onClick={expand}
-            className="sr-only"
-          >
-            {t('expandMinimap')}
-          </Button>
-        ) : null}
       </div>
     </Panel>
   )
