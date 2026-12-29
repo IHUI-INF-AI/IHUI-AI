@@ -13,7 +13,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
 import { useTranslations } from 'next-intl'
 import { eduApi, buildQs, type PageData } from '@/lib/edu'
-import { BookOpen, Button, ChevronLeft, RotateCcw } from '@ihui/ui-react'
+import { BookOpen, Button, ChevronLeft, RotateCcw, StatusPill } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { formatDateOnly } from '@/lib/date-utils'
 import { AdminPageContainer } from '@/components/common'
@@ -22,7 +22,7 @@ import { ErrorState } from '@/components/common/ErrorState'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
-import { STAGE_KEY, AUDIT_KEY, badgeCls } from '../helpers'
+import { STAGE_KEY, AUDIT_KEY, badgeToneCls } from '../helpers'
 
 interface Course {
   id: number
@@ -97,18 +97,18 @@ export default function EduCourseTrashPage() {
       key: 'stage',
       title: tc('colStage'),
       render: (c) => (
-        <span className={badgeCls(Number(c.stage) === 2)}>
+        <StatusPill className={badgeToneCls(Number(c.stage) === 2)}>
           {tc(STAGE_KEY[Number(c.stage ?? 0)] ?? 'stage.0')}
-        </span>
+        </StatusPill>
       ),
     },
     {
       key: 'auditStatus',
       title: tc('colAudit'),
       render: (c) => (
-        <span className={badgeCls(c.auditStatus === 4)}>
+        <StatusPill className={badgeToneCls(c.auditStatus === 4)}>
           {tc(AUDIT_KEY[c.auditStatus] ?? 'audit.unknown')}
-        </span>
+        </StatusPill>
       ),
     },
     { key: 'creator', title: tc('colCreator'), render: (c) => c.creator || '-' },

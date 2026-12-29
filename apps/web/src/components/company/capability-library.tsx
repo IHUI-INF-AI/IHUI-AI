@@ -11,12 +11,10 @@ import { ArrowLeft, ArrowRight, Search, Sparkles } from 'lucide-react'
 
 import { PageIndexSwitcher } from '@/components/common/page-index-switcher'
 import {
-  CHIP,
   HERO_GLOW,
   HERO_SURFACE,
   PAGE_DESCRIPTION,
   PAGE_TITLE,
-  SECTION_COUNT,
   SECTION_DOT,
   SECTION_TITLE,
 } from '@/components/layout/workspace-tokens'
@@ -32,7 +30,7 @@ import { CapabilityCard } from './capability-card'
 import { CompanyAiButton } from './company-ai-button'
 import { CompanyPageCatalog } from './company-page-catalog'
 import { useCompanyAccess } from './company-access'
-import { SelectableChip, TapTarget, Button } from '@ihui/ui-react'
+import { SelectableChip, TapTarget, Button, StatusPill } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 interface Entry {
   dept: (typeof COMPANY_DEPARTMENTS)[number]
@@ -149,10 +147,10 @@ export function CapabilityLibrary() {
         <div className={HERO_GLOW} aria-hidden />
         <div className="relative flex flex-col gap-5 min-[768px]:flex-row min-[768px]:items-end min-[768px]:justify-between">
           <div>
-            <span className={CHIP}>
+            <StatusPill toneClassName="border border-line-container bg-background text-muted-foreground" className="px-2.5 font-normal">
               <Sparkles className="h-3.5 w-3.5 text-primary" aria-hidden />
               <span>{t('capabilityLibrary')}</span>
-            </span>
+            </StatusPill>
             <h1 className={`${PAGE_TITLE} mt-3`}>{t('allCompanyCapabilities')}</h1>
             <p className={`${PAGE_DESCRIPTION} max-w-2xl`}>
               {t('libraryHeroDesc', { count: COMPANY_TOTAL_CAPABILITIES })}
@@ -246,7 +244,7 @@ export function CapabilityLibrary() {
               <div className="flex items-center gap-2">
                 <span className={SECTION_DOT} aria-hidden />
                 <h2 className={SECTION_TITLE}>{group.dept.name}</h2>
-                <span className={SECTION_COUNT}>{group.items.length}</span>
+                <StatusPill className="font-normal tabular-nums">{group.items.length}</StatusPill>
               </div>
               <Link
                 href={`/company/departments/${group.dept.id}`}

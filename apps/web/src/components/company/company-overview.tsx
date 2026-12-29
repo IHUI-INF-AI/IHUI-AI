@@ -12,14 +12,12 @@ import { ArrowRight, Building2, Sparkles } from 'lucide-react'
 import { Button, StatusPill } from '@ihui/ui-react'
 
 import {
-  CHIP,
   HERO_GLOW,
   HERO_SURFACE,
   ICON_BRICK,
   ICON_GLYPH,
   PAGE_DESCRIPTION,
   PAGE_TITLE,
-  SECTION_COUNT,
   SECTION_DOT,
   SECTION_TITLE,
 } from '@/components/layout/workspace-tokens'
@@ -51,10 +49,10 @@ export function CompanyOverview() {
       <section className={`${HERO_SURFACE} p-6 min-[768px]:p-8`}>
         <div className={HERO_GLOW} aria-hidden />
         <div className="relative">
-          <span className={CHIP}>
+          <StatusPill toneClassName="border border-line-container bg-background text-muted-foreground" className="px-2.5 font-normal">
             <Sparkles className="h-3.5 w-3.5 text-primary" aria-hidden />
             <span>{tp('brand')}</span>
-          </span>
+          </StatusPill>
           <h1 className={`${PAGE_TITLE} mt-3`}>{tp('myCompany')}</h1>
           <p className={`${PAGE_DESCRIPTION} max-w-2xl`}>
             {tp('heroDesc', { count: COMPANY_DEPARTMENTS.length })}
@@ -132,7 +130,7 @@ export function CompanyOverview() {
             <div className="flex items-center gap-2">
               <span className={SECTION_DOT} aria-hidden />
               <h2 className={SECTION_TITLE}>{tp('deptHall')}</h2>
-              <span className={SECTION_COUNT}>{COMPANY_DEPARTMENTS.length}</span>
+              <StatusPill className="font-normal tabular-nums">{COMPANY_DEPARTMENTS.length}</StatusPill>
             </div>
             <p className="mt-1 text-label text-muted-foreground">{tp('deptHallDesc')}</p>
           </div>
@@ -191,7 +189,7 @@ export function CompanyOverview() {
         <div className="flex items-center gap-2">
           <span className={SECTION_DOT} aria-hidden />
           <h2 className={SECTION_TITLE}>{tp('publicAssets')}</h2>
-          <span className={SECTION_COUNT}>{COMPANY_PUBLIC_ASSETS.length}</span>
+          <StatusPill className="font-normal tabular-nums">{COMPANY_PUBLIC_ASSETS.length}</StatusPill>
         </div>
         <div className="flex flex-wrap gap-2">
           {COMPANY_PUBLIC_ASSETS.map((item) => (

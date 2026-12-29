@@ -10,7 +10,7 @@ import { Button, StatusPill } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { ArrowRight, ClipboardCheck, RefreshCw, UserRound, Wallet } from 'lucide-react'
 
-import { SECTION_COUNT, SECTION_DOT, SECTION_TITLE } from '@/components/layout/workspace-tokens'
+import { SECTION_DOT, SECTION_TITLE } from '@/components/layout/workspace-tokens'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
 import { CompanyAiButton } from './company-ai-button'
@@ -65,7 +65,7 @@ export function CompanyAiWorkflows({ takeoverPrompt }: CompanyAiWorkflowsProps) 
           <div className="flex items-center gap-2">
             <span className={SECTION_DOT} aria-hidden />
             <h2 className={SECTION_TITLE}>{t('aiFlowTitle')}</h2>
-            <span className={SECTION_COUNT}>3</span>
+            <StatusPill className="font-normal tabular-nums">3</StatusPill>
           </div>
           <p className="mt-1 text-label leading-relaxed text-muted-foreground">{t('aiFlowDesc')}</p>
         </div>

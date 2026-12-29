@@ -3,7 +3,6 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { ExportColumn } from '@/lib/export-utils'
-import { cn } from '@/lib/utils'
 import type { CForm } from './types'
 
 export const EMPTY: CForm = {
@@ -38,13 +37,10 @@ export const AUDIT_KEY: Record<number, string> = {
   4: 'audit.4',
 }
 
-export const badgeCls = (ok: boolean) =>
-  cn(
-    'inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium',
-    ok
-      ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-      : 'bg-muted text-muted-foreground',
-  )
+export const badgeToneCls = (ok: boolean) =>
+  ok
+    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+    : 'bg-muted text-muted-foreground'
 
 export const EXPORT_COLS: ExportColumn[] = [
   { key: 'id', title: 'colId' },
