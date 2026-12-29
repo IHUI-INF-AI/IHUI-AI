@@ -9,7 +9,7 @@
 目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
 边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
 
-## 零、落地总览（2026-12-29 共 38 轮，全部已入 origin/main）
+## 零、落地总览（2026-12-29 共 39 轮，全部已入 origin/main）
 
 | 轮次 | 主题 | 提交 |
 |---|---|---|
@@ -48,6 +48,7 @@
 | 36 | 成员角色第二刀：分享面板协作成员区 + 成员访问放行 | 见下方第三十六轮 |
 | 37 | 成员角色第三刀：可编辑角色放行保存链路（只读成员写操作 403） | 见下方第三十七轮 |
 | 38 | 画板第一刀：`.iboard` 画板模型（便签/文本/矩形元素 + 单测） | 见下方第三十八轮 |
+| 39 | 画板第二刀：`.iboard` 文件类型注册 + 新建入口 + 只读画板预览 | 见下方第三十九轮 |
 
 ### 剩余未做（需单独立项，属新模块级工程）
 
@@ -403,6 +404,15 @@
 - 新增 `apps/web/src/components/media/board-model.ts`：`BoardDoc` / `BoardElement`（note/text/rect）画板模型（JSON version=1），上限 500 元素/文案 500 字；`createBoardDoc`、`createBoardElement`、`serializeBoard`、`parseBoard`、`findBoardElement`、`addBoardElement`、`updateBoardElement`、`removeBoardElement`、`bringBoardElementToFront`
 - 测试：新增 `board-model.test.ts`（创建/添加/更新/置顶/删除/序列化往返），1/1 通过；ESLint 0 error
 - 未做：`.iboard` 类型注册与画板编辑器 UI（下一刀）
+
+### 第三十九轮落地（2026-12-29 续）：画板第二刀（`.iboard` 类型注册与只读预览）
+
+- `file-preview-kind.ts`：PreviewKind 新增 `board`，新增 `BOARD_EXTS = {iboard}`，`previewKindOf` 识别 `.iboard`
+- 新增 `board-preview.tsx`：拉取 `.iboard` → `parseBoard`，按元素坐标/尺寸绝对定位渲染 note/text/rect（含加载/错误态、空画板提示）
+- `universal-file-preview.tsx`：新增 `board` 分支接 `BoardPreview`
+- `create-office-file-dialog.tsx`：新建类型新增「画板」选项，创建时用 `createBoardDoc` + `serializeBoard` 生成 `.iboard` 上传
+- 检查：改动文件 ESLint 0 error（对话框 autoFocus 为存量报错）；对话框 5 例 + 画板模型 1 例共 6/6 通过
+- 未做：画板编辑器 UI（下一刀）
 
 ## 七、复现方式
 
