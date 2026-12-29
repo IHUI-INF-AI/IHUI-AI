@@ -779,6 +779,25 @@ async function main() {
   }
   log(`STEP 免费 WARP 身份就绪 ${ids.length} 个`)
 
+  // 2.5) 同步 GeoIP/GeoSite 数据库与 TUN 驱动（资源目录 → 数据目录；缺了 mihomo 会去 GitHub 下载，直连网络下必然失败）
+  let geoCopied = 0
+  for (const name of ['geoip.metadb', 'geosite.dat', 'country.mmdb', 'wintun.dll']) {
+    const s = path.join(RES, name)
+    const d = path.join(DATA, name)
+    if (!fs.existsSync(s)) continue
+    let same = false
+    try {
+      same = fs.existsSync(d) && fs.statSync(d).size === fs.statSync(s).size
+    } catch {
+      same = false
+    }
+    if (!same) {
+      fs.copyFileSync(s, d)
+      geoCopied++
+    }
+  }
+  log(`STEP GeoIP/TUN 资源就绪（更新 ${geoCopied} 个）`)
+
   // 3) 同步分流规则集（资源目录 ruleset/*.list → 数据目录；只读本地文件，不联网）
   const rsSrc = path.join(RES, 'ruleset')
   const rsDst = path.join(DATA, 'ruleset')

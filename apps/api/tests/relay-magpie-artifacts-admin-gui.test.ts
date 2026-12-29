@@ -7,10 +7,31 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 
-import type {
-  AdminArtifact,
-  ArtifactFilterChip,
-} from '../../web/app/(main)/admin/relay/insights/components/artifacts-admin-model.js'
+type ArtifactFilterChip = 'all' | 'pinned' | 'shared' | 'archived'
+
+interface AdminArtifact {
+  id: string
+  title: string
+  description?: string
+  icon?: string
+  pinned: boolean
+  folder: string
+  archived: boolean
+  ownerUserId: string | null
+  created: string
+  updated: string
+  shared?: string
+  sharedVersion?: number
+  versionCount: number
+  latestVersion: number
+  url: string
+  versionsBytes: number
+  dbDocs: number
+  dbBytes: number
+  assetFiles: number
+  assetBytes: number
+  totalBytes: number
+}
 
 interface ArtifactsAdminModel {
   folderNamesOf: (list: AdminArtifact[]) => string[]

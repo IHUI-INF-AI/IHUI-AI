@@ -18955,15 +18955,15 @@ _TOOLS: list[MCPTool] = [
     ),
     MCPTool(
         name="overlay_annotate",
-        description="在真实屏幕上画框/箭头/高亮/文字/自由画笔标注,告诉用户 AI 指的是哪里。何时用:指导用户点击或强调目标;不要用:只截屏(用 desktop_observe)",
+        description="在真实屏幕上画框/椭圆/箭头/高亮/文字/自由画笔标注,告诉用户 AI 指的是哪里。何时用:指导用户点击或强调目标;不要用:只截屏(用 desktop_observe)",
         input_schema={
             "type": "object",
             "properties": {
-                "kind": {"type": "string", "description": "标注类型:box 画框、spotlight 高亮、arrow 箭头、label 文字、freehand 自由画笔(按 points 轨迹画线)", "enum": ["box", "spotlight", "arrow", "label", "freehand"], "default": "box"},
+                "kind": {"type": "string", "description": "标注类型:box 画框、ellipse 椭圆(按 x/y/width/height 外接矩形)、spotlight 高亮、arrow 箭头、label 文字、freehand 自由画笔(按 points 轨迹画线)", "enum": ["box", "ellipse", "spotlight", "arrow", "label", "freehand"], "default": "box"},
                 "x": {"type": "number", "description": "起点横坐标(屏幕物理像素);freehand 可填 points 首点"},
                 "y": {"type": "number", "description": "起点纵坐标(屏幕物理像素);freehand 可填 points 首点"},
-                "width": {"type": "number", "description": "画框/高亮宽度"},
-                "height": {"type": "number", "description": "画框/高亮高度"},
+                "width": {"type": "number", "description": "画框/椭圆/高亮宽度"},
+                "height": {"type": "number", "description": "画框/椭圆/高亮高度"},
                 "toX": {"type": "number", "description": "箭头终点横坐标"},
                 "toY": {"type": "number", "description": "箭头终点纵坐标"},
                 "points": {"type": "array", "minItems": 2, "maxItems": 400, "description": "自由画笔轨迹点(kind=freehand 时必填,屏幕物理像素),支持 [x,y] 或 {x,y},2-400 个点", "items": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}},
