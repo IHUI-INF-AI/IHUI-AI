@@ -16,15 +16,16 @@ import { RefreshCw } from 'lucide-react-native'
 import { Button, Refreshable } from '@ihui/ui-native'
 import {
   ALWAYS_ON_INTERVAL_MINUTES,
-  EXPAND_PROMPT,
-  MASTER_EXPAND_KITS,
   TEAM_MAX_AGENTS,
   buildAlwaysOnSchedule,
+  buildExpandPrompt,
   buildKitRoleDefinition,
   buildTeamRoleDefinition,
   firstOrderPrompt,
+  isExpandRoleOnDuty,
   kitExistingNames,
   kitMissingRoles,
+  localizeExpandKits,
   teamProposalsOf,
   type AlwaysOnMember,
   type AlwaysOnSchedulePayload,
@@ -77,6 +78,7 @@ export function MasterExpandScreen({
   const { staff, settled, staffAvailable } = ledger
   const staffBlocked = settled && staffAvailable === false
   const existing = useMemo(() => kitExistingNames(staff), [staff])
+  const kits = useMemo(() => localizeExpandKits(t), [t])
 
   const [busyKit, setBusyKit] = useState<string | null>(null)
   const [results, setResults] = useState<Record<string, ExpandHireResult>>({})
@@ -119,7 +121,10 @@ export function MasterExpandScreen({
           createdMembers.push({ name: item.displayName, duty: item.summary })
         } else {
           if (!firstError && res.error) firstError = res.error
-          failed.push({ name: item.displayName, reason: res.error || t('master.expand.failedReason') })
+          failed.push({
+            name: item.displayName,
+            reason: res.error || t('master.expand.failedReason'),
+          })
         }
       } catch {
         failed.push({ name: item.displayName, reason: t('master.expand.failedReason') })
@@ -163,12 +168,15 @@ export function MasterExpandScreen({
     const failed: Array<{ name: string; reason: string }> = []
     for (const item of teamMissing) {
       try {
-        const res = await onHireRole(buildTeamRoleDefinition(item))
+        const res = await onHireRole(buildTeamRoleDefinition(item, t))
         if (res.ok) {
           created.push(item.displayName)
           createdMembers.push({ name: item.displayName, duty: item.goal || item.displayName })
         } else {
-          failed.push({ name: item.displayName, reason: res.error || t('master.expand.failedReason') })
+          failed.push({
+            name: item.displayName,
+            reason: res.error || t('master.expand.failedReason'),
+          })
         }
       } catch {
         failed.push({ name: item.displayName, reason: t('master.expand.failedReason') })
@@ -266,8 +274,10 @@ export function MasterExpandScreen({
           }
         >
           <Text style={styles.note}>
-            {t('master.expand.noteBase', { count: MASTER_EXPAND_KITS.length })}
-            {settled && !staffBlocked ? t('master.expand.noteCurrent', { count: staff.length }) : ''}
+            {t('master.expand.noteBase', { count: kits.length })}
+            {settled && !staffBlocked
+              ? t('master.expand.noteCurrent', { count: staff.length })
+              : ''}
           </Text>
 
           {!settled ? (
@@ -369,7 +379,7 @@ export function MasterExpandScreen({
             ) : null}
           </View>
 
-          {MASTER_EXPAND_KITS.map((kit) => {
+          {kits.map((kit) => {
             const missing = kitMissingRoles(kit, existing)
             const result = results[kit.id]
             const busy = busyKit === kit.id
@@ -378,12 +388,9 @@ export function MasterExpandScreen({
                 <Text style={styles.sectionTitle}>{kit.name}</Text>
                 <Text style={styles.sectionText}>{kit.tagline}</Text>
                 {kit.roles.map((item, index) => {
-                  const onDuty = existing.has(item.displayName)
+                  const onDuty = isExpandRoleOnDuty(item, existing)
                   return (
-                    <View
-                      key={item.displayName}
-                      style={[styles.row, index > 0 && styles.rowDivider]}
-                    >
+                    <View key={item.key} style={[styles.row, index > 0 && styles.rowDivider]}>
                       <View style={styles.rowMain}>
                         <Text style={styles.rowTitle}>{item.displayName}</Text>
                         <Text style={styles.rowText}>{item.summary}</Text>
@@ -432,7 +439,7 @@ export function MasterExpandScreen({
                 <Button
                   variant="default"
                   size="sm"
-                  onPress={() => onAskMaster(firstOrderPrompt(createdAll))}
+                  onPress={() => onAskMaster(firstOrderPrompt(createdAll, t))}
                 >
                   {t('master.expand.firstOrder', { count: createdAll.length })}
                 </Button>
@@ -452,7 +459,11 @@ export function MasterExpandScreen({
                 </Button>
               ) : null}
               {onAskMaster ? (
-                <Button variant="tertiary" size="sm" onPress={() => onAskMaster(EXPAND_PROMPT)}>
+                <Button
+                  variant="tertiary"
+                  size="sm"
+                  onPress={() => onAskMaster(buildExpandPrompt(t))}
+                >
                   {t('master.expand.customTeam')}
                 </Button>
               ) : null}

@@ -37,7 +37,7 @@ import { useExpandBoard } from './expand-board-state'
 import { ExpandBoardGoalTeam } from './expand-board-goal-team'
 import { ExpandBoardKitCard } from './expand-board-kit-card'
 import { ExpandBoardFooter } from './expand-board-footer'
-import { MASTER_EXPAND_KITS } from './master-expand-kits'
+import { localizeExpandKits } from './master-expand-kits'
 
 export function MasterExpandBoard({
   onClose,
@@ -47,6 +47,8 @@ export function MasterExpandBoard({
   className?: string
 }) {
   const t = useTranslations('masterExpand')
+  const rootT = useTranslations()
+  const kits = React.useMemo(() => localizeExpandKits(rootT), [rootT])
   const {
     ledger,
     guest,
@@ -73,7 +75,7 @@ export function MasterExpandBoard({
     startAlwaysOn,
     teamBusy,
   } = useExpandBoard()
-  const enabledKits = MASTER_EXPAND_KITS.length
+  const enabledKits = kits.length
 
   const askMaster = React.useCallback(
     (text: string) => {
@@ -187,7 +189,7 @@ export function MasterExpandBoard({
             ) : null}
 
             <div className="space-y-2">
-              {MASTER_EXPAND_KITS.map((kit) => (
+              {kits.map((kit) => (
                 <ExpandBoardKitCard
                   key={kit.id}
                   kit={kit}

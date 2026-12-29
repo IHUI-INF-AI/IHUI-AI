@@ -35,6 +35,7 @@ export type ExpandBatch = { teamName: string; goal: string; members: AlwaysOnMem
 
 export function useExpandBoard() {
   const t = useTranslations('masterExpand')
+  const rootT = useTranslations()
   const ledger = useMasterLedger()
   const guest = ledger.guest === true
   const loading = !guest && !ledger.settled
@@ -157,7 +158,7 @@ export function useExpandBoard() {
       try {
         await masterApi('/api/agent-registry/definitions', {
           method: 'POST',
-          body: JSON.stringify(buildTeamRoleDefinition(item)),
+          body: JSON.stringify(buildTeamRoleDefinition(item, rootT)),
         })
         made.push(item.displayName)
         madeMembers.push({ name: item.displayName, duty: item.goal || item.displayName })
@@ -189,7 +190,7 @@ export function useExpandBoard() {
       })
     }
     setHiringTeam(false)
-  }, [hiringTeam, teamMissing, ledger, t])
+  }, [hiringTeam, teamMissing, ledger, rootT, t])
 
   // 给刚建好的一批岗位一键开启 7×24 常驻运转：不排钟点，约每 5 分钟接一轮并立刻先跑第一轮。
   const startAlwaysOn = React.useCallback(async () => {

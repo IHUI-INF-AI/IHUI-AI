@@ -15,7 +15,7 @@ import { useTranslations } from 'next-intl'
 
 import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
-import { EXPAND_PROMPT, firstOrderPrompt } from './master-expand-kits'
+import { buildExpandPrompt, firstOrderPrompt } from './master-expand-kits'
 import type { ExpandAlwaysOnState, ExpandBatch } from './expand-board-state'
 
 export function ExpandBoardFooter({
@@ -32,13 +32,14 @@ export function ExpandBoardFooter({
   onStartAlwaysOn: () => void
 }) {
   const t = useTranslations('masterExpand')
+  const rootT = useTranslations()
   return (
     <div className="shrink-0 bg-master-soft px-2 py-2">
       {createdAll.length > 0 ? (
         <Button
           variant="ghost"
           size="xs"
-          onClick={() => onAskMaster(firstOrderPrompt(createdAll))}
+          onClick={() => onAskMaster(firstOrderPrompt(createdAll, rootT))}
           className="w-full justify-between gap-1 px-2 py-1.5 text-size-caption text-master-green hover:bg-master-soft hover:text-master-ink"
           aria-label={t('firstOrderAria')}
         >
@@ -91,7 +92,9 @@ export function ExpandBoardFooter({
                 alwaysOnState.status === 'error' ? 'text-master-gold' : 'text-master-ink-subtle',
               )}
             >
-              {alwaysOnState.status === 'error' ? toUserFriendlyMessage(alwaysOnState.message) : alwaysOnState.message}
+              {alwaysOnState.status === 'error'
+                ? toUserFriendlyMessage(alwaysOnState.message)
+                : alwaysOnState.message}
             </p>
           ) : null}
         </div>
@@ -99,7 +102,7 @@ export function ExpandBoardFooter({
       <Button
         variant="ghost"
         size="xs"
-        onClick={() => onAskMaster(EXPAND_PROMPT)}
+        onClick={() => onAskMaster(buildExpandPrompt(rootT))}
         className="w-full justify-between gap-1 px-2 py-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
         aria-label={t('customAria')}
       >

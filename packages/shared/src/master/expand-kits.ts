@@ -15,10 +15,18 @@
  */
 import { isAgentRole, type AgentRole } from '../agent-registry/contracts'
 import { masterAgentSlug } from '../agent-registry/naming'
+import { EXPAND_KIT_ROLE_ALIASES } from './expand-kit-aliases'
+import { hasMasterText, masterText, type MasterTextFn } from './i18n'
 
 export type AgentRegistryRole = AgentRole
 
+const EXPAND_PREFIX = 'master.expandKit.common.'
+const EXPAND_KITS_PREFIX = 'master.expandKit.kits.'
+
 export interface ExpandKitRole {
+  /** 稳定角色键（`kitId:roleKey`）：跨语言识别同一岗位、切换语言不重复建岗。 */
+  key: string
+  /** 简中规范名：同时是旧数据的在位标识与缺词条时的回落名。 */
   displayName: string
   role: AgentRegistryRole
   /** 一句话职责，同时作为定义的 description。 */
@@ -59,17 +67,63 @@ export const EXPAND_PROMPT =
 const SAFETY_BOUNDARY =
   '涉及对外发送、付款、上架、改账号或权限的动作，只写清方案与步骤，交老板在页面上确认，不直接执行。'
 
+/** 规范（简中）岗位提示词外壳；翻译器缺词条时也用它拼回落。 */
+const ROLE_PROMPT_TEMPLATE =
+  '你是「{name}」，岗位职责：{duties}。产出要直接可用：给结论、给具体内容、给下一步；缺资料先说明假设。'
+
+/** 递话让总管扩编（按当前语言输出；无翻译器/缺词条回落旧中文）。 */
+export function buildExpandPrompt(t?: MasterTextFn | null): string {
+  return masterText(t, EXPAND_PREFIX, 'expandPrompt', EXPAND_PROMPT)
+}
+
 /**
  * 给任意岗位提示词补上统一安全边界（2026-12-17 立，按目标自动拆班子同用）。
  *
  * 现成套件的提示词和模型拆出来的岗位提示词走同一道口：已经写了边界或相近约束的不重复加，
  * 没写的在句尾补一句，保证所有在编数字员工对对外动作的口径一致。
  */
-export function withSafetyBoundary(prompt: string): string {
+export function withSafetyBoundary(prompt: string, t?: MasterTextFn | null): string {
   const text = prompt.trim()
-  if (!text) return SAFETY_BOUNDARY
-  if (text.includes(SAFETY_BOUNDARY) || text.includes('交老板在页面上确认')) return text
-  return `${text}${text.endsWith('。') ? '' : '。'}${SAFETY_BOUNDARY}`
+  const boundary = masterText(t, EXPAND_PREFIX, 'safetyBoundary', SAFETY_BOUNDARY)
+  const endPunct = masterText(t, EXPAND_PREFIX, 'sentenceEnd', '。')
+  if (!text) return boundary
+  if (
+    text.includes(SAFETY_BOUNDARY) ||
+    text.includes('交老板在页面上确认') ||
+    (boundary !== SAFETY_BOUNDARY && text.includes(boundary))
+  ) {
+    return text
+  }
+  return `${text}${/[。.!！?？]$/.test(text) ? '' : endPunct}${boundary}`
+}
+
+/** 简中岗位名 → 稳定键（老数据/测试按简中名建岗也能对上角色）。 */
+const CANONICAL_ROLE_KEYS: Record<string, string> = {
+  选题策划: 'content-studio:topic-planner',
+  文案撰稿: 'content-studio:copywriter',
+  短视频脚本: 'content-studio:short-video-scripter',
+  审稿编辑: 'content-studio:review-editor',
+  账号运营: 'content-studio:account-operator',
+  选品调研: 'ecommerce-squad:product-researcher',
+  卖点提炼: 'ecommerce-squad:selling-point-strategist',
+  带货短视频脚本: 'ecommerce-squad:sales-video-scripter',
+  直播口播稿: 'ecommerce-squad:live-stream-scriptwriter',
+  客服话术: 'ecommerce-squad:customer-service-scripter',
+  行业研究员: 'research-desk:industry-researcher',
+  竞品分析师: 'research-desk:competitor-analyst',
+  数据整理员: 'research-desk:data-organizer',
+  报告撰稿: 'research-desk:report-writer',
+  结论审校: 'research-desk:conclusion-reviewer',
+  需求拆解: 'software-squad:requirement-analyst',
+  前端开发: 'software-squad:frontend-developer',
+  后端开发: 'software-squad:backend-developer',
+  测试验收: 'software-squad:qa-tester',
+  代码评审: 'software-squad:code-reviewer',
+  日程助理: 'boss-office:schedule-assistant',
+  资料整理员: 'boss-office:file-organizer',
+  记账助理: 'boss-office:bookkeeping-assistant',
+  日报撰写员: 'boss-office:daily-report-writer',
+  对外沟通助理: 'boss-office:external-comms-assistant',
 }
 
 function role(
@@ -79,6 +133,7 @@ function role(
   duties: string,
 ): ExpandKitRole {
   return {
+    key: CANONICAL_ROLE_KEYS[displayName] ?? displayName,
     displayName,
     role: agentRole,
     summary,
@@ -281,9 +336,57 @@ export function kitExistingNames(staff: readonly { title: string }[]): Set<strin
   return new Set(staff.map((s) => s.title.trim()).filter(Boolean))
 }
 
+/** 一个岗位在五种语言下的全部显示名（加上当前展示名），供跨语言在位判据使用。 */
+export function expandRoleAliases(role: ExpandKitRole): readonly string[] {
+  const aliases = EXPAND_KIT_ROLE_ALIASES[role.key]
+  if (!aliases) return [role.displayName]
+  return aliases.includes(role.displayName) ? aliases : [...aliases, role.displayName]
+}
+
+/** 某个岗位是否已在编（任一种语言下建过都算在位，切换语言不重复建岗）。 */
+export function isExpandRoleOnDuty(role: ExpandKitRole, existing: ReadonlySet<string>): boolean {
+  return expandRoleAliases(role).some((name) => existing.has(name))
+}
+
 /** 一套班组里还缺的岗位（在位判据只有这一处）。 */
 export function kitMissingRoles(kit: ExpandKit, existing: ReadonlySet<string>): ExpandKitRole[] {
-  return kit.roles.filter((r) => !existing.has(r.displayName))
+  return kit.roles.filter((r) => !isExpandRoleOnDuty(r, existing))
+}
+
+/**
+ * 按当前语言生成一套班组的展示/建岗视图（角色 key、role 枚举不变，简中规范名作缺词条回落）。
+ * 系统提示词按当前语言的角色外壳、职责与安全边界重新拼装；缺词条时保留简中原提示词。
+ */
+export function localizeExpandKit(kit: ExpandKit, t?: MasterTextFn | null): ExpandKit {
+  const kitPrefix = `${EXPAND_KITS_PREFIX}${kit.id}.`
+  return {
+    id: kit.id,
+    name: masterText(t, kitPrefix, 'name', kit.name),
+    tagline: masterText(t, kitPrefix, 'tagline', kit.tagline),
+    roles: kit.roles.map((item) => {
+      const roleKey = item.key.startsWith(`${kit.id}:`)
+        ? item.key.slice(kit.id.length + 1)
+        : item.key
+      const rolePrefix = `${kitPrefix}roles.${roleKey}.`
+      const displayName = masterText(t, rolePrefix, 'name', item.displayName)
+      const summary = masterText(t, rolePrefix, 'summary', item.summary)
+      let systemPrompt = item.systemPrompt
+      if (hasMasterText(t, `${rolePrefix}duties`)) {
+        const duties = masterText(t, rolePrefix, 'duties', '')
+        const prompt = masterText(t, EXPAND_PREFIX, 'rolePrompt', ROLE_PROMPT_TEMPLATE, {
+          name: displayName,
+          duties,
+        })
+        systemPrompt = withSafetyBoundary(prompt, t)
+      }
+      return { ...item, displayName, summary, systemPrompt }
+    }),
+  }
+}
+
+/** 五套扩编班组按当前语言整体生成（顺序与 id 不变）。 */
+export function localizeExpandKits(t?: MasterTextFn | null): ExpandKit[] {
+  return MASTER_EXPAND_KITS.map((kit) => localizeExpandKit(kit, t))
 }
 
 /**
@@ -314,8 +417,15 @@ export function teamProposalsOf(raw: unknown): TeamProposal[] {
 }
 
 /** 建完岗位后递给总管的派活话术：先试单，再问排班。 */
-export function firstOrderPrompt(created: readonly string[]): string {
-  return `我刚扩编了这些新岗位：${created.join('、')}。请先给每个新岗位派第一单试跑（用异步派活），跑完汇报结果；再告诉我各自适合的长期职责，并问我要不要给它们排定时任务。`
+export function firstOrderPrompt(created: readonly string[], t?: MasterTextFn | null): string {
+  const names = created.join(masterText(t, EXPAND_PREFIX, 'listJoin', '、'))
+  return masterText(
+    t,
+    EXPAND_PREFIX,
+    'firstOrderPrompt',
+    `我刚扩编了这些新岗位：${names}。请先给每个新岗位派第一单试跑（用异步派活），跑完汇报结果；再告诉我各自适合的长期职责，并问我要不要给它们排定时任务。`,
+    { names },
+  )
 }
 
 /** 建岗位时 POST `/api/agent-registry/definitions` 的请求体（个人作用域注册表定义）。 */
@@ -345,14 +455,27 @@ export function buildKitRoleDefinition(item: ExpandKitRole): RoleDefinitionBody 
 }
 
 /** 按目标自动拆出的某一岗的建岗请求体（提示词统一补安全边界）。 */
-export function buildTeamRoleDefinition(item: TeamProposal): RoleDefinitionBody {
+export function buildTeamRoleDefinition(
+  item: TeamProposal,
+  t?: MasterTextFn | null,
+): RoleDefinitionBody {
   return {
     scope: 'personal',
     name: masterAgentSlug(item.displayName),
     displayName: item.displayName,
-    description: item.goal || `按经营目标自动拆出的岗位：${item.displayName}`,
+    description:
+      item.goal ||
+      masterText(
+        t,
+        EXPAND_PREFIX,
+        'teamRoleDesc',
+        `按经营目标自动拆出的岗位：${item.displayName}`,
+        {
+          name: item.displayName,
+        },
+      ),
     role: item.role,
-    systemPrompt: withSafetyBoundary(item.systemPrompt),
+    systemPrompt: withSafetyBoundary(item.systemPrompt, t),
     tools: [],
     skills: [],
   }

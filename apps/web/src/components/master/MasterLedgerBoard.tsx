@@ -40,7 +40,7 @@ import { useAiPanelStore } from '@/stores/ai-panel'
 import { useMasterFollowupStore } from '@/stores/master-followup'
 import { cn } from '@/lib/utils'
 import { Button } from '@ihui/ui-react'
-import { EXPAND_PROMPT } from './master-expand-kits'
+import { buildExpandPrompt } from './master-expand-kits'
 import { formatMonthDayTime } from '@/lib/format'
 import {
   LedgerEmployeeSection,
@@ -225,7 +225,7 @@ export function MasterLedgerBoard({
           wakePrompt={wakePrompt}
           idleCount={idleCount}
           askMaster={askMaster}
-          expandPrompt={EXPAND_PROMPT}
+          expandPrompt={buildExpandPrompt(rootT)}
           ledgerPrompt={buildLedgerPrompt(rootT)}
           t={t}
         />

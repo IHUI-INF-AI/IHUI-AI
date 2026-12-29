@@ -15,6 +15,7 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import {
+  isExpandRoleOnDuty,
   kitMissingRoles,
   type ExpandHireResult,
   type ExpandKit,
@@ -45,9 +46,9 @@ export function ExpandBoardKitCard({
 
       <ul className="mt-2 space-y-1">
         {kit.roles.map((item) => {
-          const onDuty = existing.has(item.displayName)
+          const onDuty = isExpandRoleOnDuty(item, existing)
           return (
-            <li key={item.displayName} className="flex items-start gap-2">
+            <li key={item.key} className="flex items-start gap-2">
               <span
                 className={cn(
                   'mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full',
