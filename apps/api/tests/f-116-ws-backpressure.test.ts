@@ -35,6 +35,13 @@ const h = vi.hoisted(() => ({
 vi.mock('../src/plugins/ws-helpers.js', () => ({
   wsAuth: vi.fn(async () => 'aaaaaaaa-1111-4111-8111-111111111111'),
   wsUpgradeRequiresCredential: () => async (): Promise<void> => undefined,
+  isSocketClosedOrClosing: (socket: { readyState?: number }) =>
+    typeof socket.readyState === 'number' && socket.readyState >= 2,
+  sendWsJson: (socket: { send: (s: string) => void }, payload: unknown): boolean => {
+    socket.send(JSON.stringify(payload))
+    return true
+  },
+  touchActivity: (): void => {},
   WS_CLOSE: {
     MISSING_TOKEN: 4001,
     RATE_LIMITED: 4002,
