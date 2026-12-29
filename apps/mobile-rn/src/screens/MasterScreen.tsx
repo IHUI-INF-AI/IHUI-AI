@@ -296,6 +296,7 @@ export function MasterScreen() {
             }
             return map[key] ?? mat(locale, 'readFailed')
           },
+          t,
         )
       } catch {
         block = {
