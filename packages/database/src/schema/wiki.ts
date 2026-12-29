@@ -54,3 +54,28 @@ export const wikiPages = pgTable(
 );
 
 export type WikiPage = typeof wikiPages.$inferSelect;
+
+/**
+ * 知识库页面历史版本：标题/正文变更前落一份快照，供版本列表、查看与回滚。
+ */
+export const wikiPageVersions = pgTable(
+  'wiki_page_versions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    pageId: uuid('page_id')
+      .references(() => wikiPages.id, { onDelete: 'cascade' })
+      .notNull(),
+    spaceId: uuid('space_id')
+      .references(() => wikiSpaces.id, { onDelete: 'cascade' })
+      .notNull(),
+    title: varchar('title', { length: 255 }).notNull(),
+    content: text('content').default('').notNull(),
+    editedBy: uuid('edited_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({
+    pageIdx: index('wiki_page_versions_page_idx').on(t.pageId),
+  }),
+);
+
+export type WikiPageVersion = typeof wikiPageVersions.$inferSelect

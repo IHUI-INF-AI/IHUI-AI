@@ -22,7 +22,7 @@ import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
 import { and, asc, desc, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm'
 import { z } from 'zod'
 import { db } from '../db/index.js'
-import { WIKI_VISIBILITIES, wikiPages, wikiSpaces } from '@ihui/database'
+import { WIKI_VISIBILITIES, wikiPageVersions, wikiPages, wikiSpaces } from '@ihui/database'
 import { authenticate } from '../plugins/auth.js'
 import { parseOrThrow, success, error } from '../utils/response.js'
 import { buildWikiTree, collectWikiDescendantIds, isWikiDescendant } from '../services/wiki-service.js'
@@ -39,6 +39,10 @@ async function requireLogin(request: FastifyRequest, reply: FastifyReply): Promi
 
 const spaceIdParamSchema = z.object({ spaceId: z.uuid({ error: '无效的知识库 ID' }) })
 const pageIdParamSchema = z.object({ pageId: z.uuid({ error: '无效的页面 ID' }) })
+const versionIdParamSchema = z.object({
+  pageId: z.uuid({ error: '无效的页面 ID' }),
+  versionId: z.uuid({ error: '无效的版本 ID' }),
+})
 
 const createSpaceSchema = z.object({
   name: z.string().trim().min(1, '知识库名称不能为空').max(128),
@@ -259,6 +263,17 @@ export const wikiRoutes: FastifyPluginAsync = async (app) => {
       return reply.status(403).send(error(403, '只有创建者可以编辑页面'))
     }
     const body = parseOrThrow(updatePageSchema, request.body)
+    const titleChanged = body.title !== undefined && body.title !== page.title
+    const contentChanged = body.content !== undefined && body.content !== page.content
+    if (titleChanged || contentChanged) {
+      await db.insert(wikiPageVersions).values({
+        pageId: page.id,
+        spaceId: page.spaceId,
+        title: page.title,
+        content: page.content,
+        editedBy: userId,
+      })
+    }
     const patch: Record<string, unknown> = { updatedBy: userId, updatedAt: new Date() }
     if (body.title !== undefined) patch.title = body.title
     if (body.content !== undefined) patch.content = body.content
@@ -458,4 +473,97 @@ export const wikiRoutes: FastifyPluginAsync = async (app) => {
       .returning()
     return reply.send(success({ page: restored[0] }))
   })
+
+  // GET /pages/:pageId/versions — 页面历史版本列表（最近 50 条，不含正文）
+  app.get('/pages/:pageId/versions', { preHandler: requireLogin }, async (request, reply) => {
+    const userId = request.userId
+    if (!userId) return reply.status(401).send(error(401, '请先登录'))
+    const { pageId } = parseOrThrow(pageIdParamSchema, request.params)
+    const page = await findActivePage(pageId)
+    if (!page) return reply.status(404).send(error(404, '页面不存在'))
+    const space = await findVisibleSpace(page.spaceId, userId)
+    if (!space) return reply.status(404).send(error(404, '页面不存在'))
+    const rows = await db
+      .select({
+        id: wikiPageVersions.id,
+        pageId: wikiPageVersions.pageId,
+        title: wikiPageVersions.title,
+        editedBy: wikiPageVersions.editedBy,
+        createdAt: wikiPageVersions.createdAt,
+      })
+      .from(wikiPageVersions)
+      .where(eq(wikiPageVersions.pageId, pageId))
+      .orderBy(desc(wikiPageVersions.createdAt))
+      .limit(50)
+    return reply.send(success({ versions: rows }))
+  })
+
+  // GET /pages/:pageId/versions/:versionId — 单个历史版本详情（含正文）
+  app.get(
+    '/pages/:pageId/versions/:versionId',
+    { preHandler: requireLogin },
+    async (request, reply) => {
+      const userId = request.userId
+      if (!userId) return reply.status(401).send(error(401, '请先登录'))
+      const { pageId, versionId } = parseOrThrow(versionIdParamSchema, request.params)
+      const page = await findActivePage(pageId)
+      if (!page) return reply.status(404).send(error(404, '页面不存在'))
+      const space = await findVisibleSpace(page.spaceId, userId)
+      if (!space) return reply.status(404).send(error(404, '页面不存在'))
+      const rows = await db
+        .select()
+        .from(wikiPageVersions)
+        .where(and(eq(wikiPageVersions.id, versionId), eq(wikiPageVersions.pageId, pageId)))
+        .limit(1)
+      if (!rows[0]) return reply.status(404).send(error(404, '历史版本不存在'))
+      return reply.send(success({ version: rows[0] }))
+    },
+  )
+
+  // POST /pages/:pageId/versions/:versionId/restore — 回滚到历史版本（仅创建者，回滚前快照当前内容）
+  app.post(
+    '/pages/:pageId/versions/:versionId/restore',
+    { preHandler: requireLogin },
+    async (request, reply) => {
+      const userId = request.userId
+      if (!userId) return reply.status(401).send(error(401, '请先登录'))
+      const { pageId, versionId } = parseOrThrow(versionIdParamSchema, request.params)
+      const page = await findActivePage(pageId)
+      if (!page) return reply.status(404).send(error(404, '页面不存在'))
+      const spaceRows = await db
+        .select()
+        .from(wikiSpaces)
+        .where(and(eq(wikiSpaces.id, page.spaceId), isNull(wikiSpaces.deletedAt)))
+        .limit(1)
+      const space = spaceRows[0]
+      if (!space || space.ownerId !== userId) {
+        return reply.status(403).send(error(403, '只有创建者可以回滚历史版本'))
+      }
+      const versionRows = await db
+        .select()
+        .from(wikiPageVersions)
+        .where(and(eq(wikiPageVersions.id, versionId), eq(wikiPageVersions.pageId, pageId)))
+        .limit(1)
+      const version = versionRows[0]
+      if (!version) return reply.status(404).send(error(404, '历史版本不存在'))
+      await db.insert(wikiPageVersions).values({
+        pageId: page.id,
+        spaceId: page.spaceId,
+        title: page.title,
+        content: page.content,
+        editedBy: userId,
+      })
+      const restored = await db
+        .update(wikiPages)
+        .set({
+          title: version.title,
+          content: version.content,
+          updatedBy: userId,
+          updatedAt: new Date(),
+        })
+        .where(eq(wikiPages.id, pageId))
+        .returning()
+      return reply.send(success({ page: restored[0] }))
+    },
+  )
 }

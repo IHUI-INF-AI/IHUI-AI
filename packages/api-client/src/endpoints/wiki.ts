@@ -197,3 +197,49 @@ export async function restoreWikiPage(pageId: string): Promise<WikiPageDTO> {
   if (!res.success) throw new Error(res.error || '恢复页面失败')
   return res.data.page
 }
+
+export interface WikiPageVersionSummaryDTO {
+  id: string
+  pageId: string
+  title: string
+  editedBy: string | null
+  createdAt: string
+}
+
+export interface WikiPageVersionDTO extends WikiPageVersionSummaryDTO {
+  spaceId: string
+  content: string
+}
+
+export async function listWikiPageVersions(
+  pageId: string,
+): Promise<WikiPageVersionSummaryDTO[]> {
+  const res = await fetchApi<{ versions: WikiPageVersionSummaryDTO[] }>(
+    `/api/wiki/pages/${encodeURIComponent(pageId)}/versions`,
+  )
+  if (!res.success) throw new Error(res.error || '加载历史版本失败')
+  return res.data?.versions ?? []
+}
+
+export async function getWikiPageVersion(
+  pageId: string,
+  versionId: string,
+): Promise<WikiPageVersionDTO> {
+  const res = await fetchApi<{ version: WikiPageVersionDTO }>(
+    `/api/wiki/pages/${encodeURIComponent(pageId)}/versions/${encodeURIComponent(versionId)}`,
+  )
+  if (!res.success) throw new Error(res.error || '加载历史版本失败')
+  return res.data.version
+}
+
+export async function restoreWikiPageVersion(
+  pageId: string,
+  versionId: string,
+): Promise<WikiPageDTO> {
+  const res = await fetchApi<{ page: WikiPageDTO }>(
+    `/api/wiki/pages/${encodeURIComponent(pageId)}/versions/${encodeURIComponent(versionId)}/restore`,
+    { method: 'POST', body: JSON.stringify({}) },
+  )
+  if (!res.success) throw new Error(res.error || '回滚历史版本失败')
+  return res.data.page
+}

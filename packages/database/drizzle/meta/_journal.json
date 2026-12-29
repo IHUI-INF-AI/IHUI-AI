@@ -4106,6 +4106,13 @@
       "when": 1798509600000,
       "tag": "20261229100000_wiki_tables",
       "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 589,
+      "when": 1798516800000,
+      "tag": "20261229120000_wiki_page_versions",
+      "breakpoints": true
     }
   ]
 }

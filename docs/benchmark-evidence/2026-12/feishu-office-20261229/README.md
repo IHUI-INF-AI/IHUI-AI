@@ -9,7 +9,7 @@
 目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
 边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
 
-## 零、落地总览（2026-12-29 共 22 轮，全部已入 origin/main）
+## 零、落地总览（2026-12-29 共 23 轮，全部已入 origin/main）
 
 | 轮次 | 主题 | 提交 |
 |---|---|---|
@@ -33,6 +33,7 @@
 | 20 | Wiki 第二刀：空间更新 + 页面移动排序 + 回收站恢复 | 见下方第二十轮 |
 | 21 | Wiki 第三刀：Web + RN 知识库页面（同批交付 + 路由台账登记） | 见下方第二十一轮 |
 | 22 | Wiki 第四刀：页面移动/同级排序 UI（Web + RN） | 见下方第二十二轮 |
+| 23 | Wiki 第五刀：页面历史版本（快照表 + 列表/详情/回滚 API + 客户端） | 见下方第二十三轮 |
 
 ### 剩余未做（需单独立项，属新模块级工程）
 
@@ -272,6 +273,14 @@
 - RN `apps/mobile-rn/src/screens/WikiScreen.tsx`：页头新增「上移 / 下移」与「移到根目录」操作，同样复用 `moveWikiPage`
 - 检查：两端 eslint 0 error
 - 未做：主页模板、历史版本、页面级权限细化
+
+### 第二十三轮落地（2026-12-29 续）：知识库 Wiki 第五刀（页面历史版本）
+
+- 数据层：`packages/database/src/schema/wiki.ts` 新增 `wiki_page_versions`（pageId/spaceId/title/content/editedBy/createdAt）；迁移 `20261229120000_wiki_page_versions.sql` + journal idx 589
+- 后端 `apps/api/src/routes/wiki.ts`：`PUT /pages/:id` 标题或正文变更前自动落快照；新增 `GET /pages/:id/versions`（最近 50 条）、`GET /pages/:id/versions/:versionId`（含正文）、`POST /pages/:id/versions/:versionId/restore`（仅创建者，回滚前先快照当前内容）
+- 客户端 `packages/api-client/src/endpoints/wiki.ts`：新增 `listWikiPageVersions` / `getWikiPageVersion` / `restoreWikiPageVersion`
+- 检查：Wiki 单测 3/3 通过；eslint 0 error；api-client tsc 无错；database 仅存量无关报错
+- 未做：Web/RN 版本历史 UI（下一步）
 
 ## 七、复现方式
 
