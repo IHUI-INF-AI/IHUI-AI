@@ -1,0 +1,56 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+
+// 桌面壁纸模式壳层布局契约锁（2026-12-29 立）：
+// 壁纸模式下隐藏顶栏/监控版块导航等壳层元素的样式统一住在 web 端 globals.css（单一真相源），
+// 宿主只写 html[data-wallpaper='1'] 标记、不再注入布局 CSS；隐藏顶栏造成的顶部 8px 缓冲缺失，
+// 由壳层稳定锚点 [data-workspace-frame] 的 padding-top 补回，避免再次出现"卡片顶部贴屏幕边"。
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import { describe, expect, it } from 'vitest'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const webRoot = join(here, '../..')
+const repoRoot = join(webRoot, '../..')
+
+function readWeb(rel: string): string {
+  return readFileSync(join(webRoot, rel), 'utf8')
+}
+
+describe('桌面壁纸模式壳层布局契约', () => {
+  const css = readWeb('app/globals.css')
+
+  it('globals.css 承载壁纸壳层适配（隐藏顶栏/导航/滚动条，且只在真正大屏渲染时生效）', () => {
+    expect(css).toContain("html[data-wallpaper='1']:has(.wb-root, .quant-live-header-aura) [data-global-topbar]")
+    expect(css).toContain(
+      "html[data-wallpaper='1']:has(.wb-root, .quant-live-header-aura) nav.admin-workspace-nav",
+    )
+    expect(css).toContain(
+      "html[data-wallpaper='1']:has(.wb-root, .quant-live-header-aura) .wb-scroll-host",
+    )
+    expect(css).toContain("html.ihui-wallpaper-boot[data-wallpaper='1']")
+  })
+
+  it('隐藏顶栏时由 [data-workspace-frame] 补回顶部 8px 缓冲', () => {
+    expect(css).toMatch(
+      /html\[data-wallpaper='1'\]:has\(\.wb-root, \.quant-live-header-aura\)\s+\[data-workspace-frame\]\s*\{\s*padding-top:\s*0\.5rem/,
+    )
+  })
+
+  it('MainShell 工作区外层挂稳定锚点 data-workspace-frame', () => {
+    expect(readWeb('src/components/layout/MainShell.tsx')).toContain('data-workspace-frame')
+  })
+
+  it('壁纸宿主不再注入布局 CSS，只写 data-wallpaper 标记并携带 wallpaper=1', () => {
+    const host = readFileSync(
+      join(repoRoot, 'scripts/desktop/wallboard-wallpaper/WallWebViewer.cs'),
+      'utf8',
+    )
+    expect(host).toContain('view=wallboard&wallpaper=1')
+    expect(host).toContain("setAttribute('data-wallpaper','1')")
+    expect(host).not.toContain('private const string WallpaperCss')
+    expect(host).not.toContain("createElement('style')")
+  })
+})

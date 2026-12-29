@@ -41,7 +41,7 @@ namespace IHUIWallpaper
     internal static class Cfg
     {
         internal static bool UserMode;
-        internal static string Url = "https://www.aizhs.top/admin/monitor/panels?view=wallboard";
+        internal static string Url = "https://www.aizhs.top/admin/monitor/panels?view=wallboard&wallpaper=1";
         internal static string LogPrefix = "[wv2]";
         internal static string DataDirName = "wv2";
         internal static int CdpPort = 9224;
@@ -469,32 +469,13 @@ namespace IHUIWallpaper
         private const string LocalStorageScript =
             "try{localStorage.setItem('ihui-auth',JSON.stringify({\"state\":{\"isAuthenticated\":true,\"user\":{\"id\":\"30763d9f-a4c4-4f0c-84c3-16d6b8a67c35\",\"username\":\"admin\",\"nickname\":\"系统管理员\",\"phone\":\"18643389808\",\"avatar\":\"https://www.aizhs.top/uploads/e27376d8-33eb-4f9c-8a45-7c2059d4f88f.jpeg\",\"roleId\":1,\"status\":1}},\"version\":0}));}catch(e){}";
 
-        // 壁纸布局偏好（仅 admin 大屏）：新文档创建即把左侧导航设为折叠态，键名/取值与页面
-        // sidebar-preference 的单一存储键一致(localStorage + 同名 cookie,由页面自身持久化)。
+        // 壁纸模式标记与布局偏好（仅 admin 大屏）：新文档创建即给 html 写 data-wallpaper='1'（壳层适配样式
+        // 统一住在 web 端 globals.css，宿主不再注入任何布局 CSS）；再加首屏防闪 class；同时把左侧导航设为折叠态。
         private const string WallpaperLayoutScript =
+            "try{if(location.pathname==='/admin/monitor/panels'&&/[?&]wallpaper=1(&|$)/.test(location.search)){" +
+            "document.documentElement.setAttribute('data-wallpaper','1');" +
+            "document.documentElement.classList.add('ihui-wallpaper-boot');}}catch(e){}" +
             "try{localStorage.setItem('sidebar-collapsed','true');}catch(e){}";
-
-        // 壁纸沉浸样式（仅 admin 大屏，覆盖「生产监控大屏 .wb-root」与「模型成本利润大屏 .quant-live-header-aura」两个视图）：
-        // 只在两种大屏实际渲染时隐藏页面外壳（工作区标签条、监控版块导航、外层滚动条），让大屏从屏幕顶端铺满；
-        // 同时把页面自带的视图切换器保留在页头并隐藏非大屏的「监控面板」选项，只留「数据大屏」「成本利润」两个切换按钮。
-        private const string WallpaperCss =
-            "html:has(.wb-root,.quant-live-header-aura) [data-global-topbar]{display:none!important}" +
-            "html:has(.wb-root,.quant-live-header-aura) nav.admin-workspace-nav{display:none!important}" +
-            // 隐藏顶栏后补回与正常工作区一致的上方小间距（0.5rem，与右/下 8px 缓冲一致），工作区卡片顶部不再贴屏幕边
-            "html:has(.wb-root,.quant-live-header-aura) div:has(> [data-workspace-card]){padding-top:.5rem!important}" +
-            "html:has(.wb-root,.quant-live-header-aura) .wb-scroll-host{scrollbar-width:none}" +
-            "html:has(.wb-root,.quant-live-header-aura) .wb-scroll-host::-webkit-scrollbar{display:none!important}" +
-            "html:has(.wb-root) .wb-header [role=tablist]>button:first-child{display:none!important}" +
-            "html:has(.quant-live-header-aura) [role=tablist]>button:first-child{display:none!important}" +
-            "html.ihui-wallpaper-boot:has(.wb-root,.quant-live-header-aura) [data-testid=ai-panel-root]{display:none!important}";
-
-        private const string WallpaperCssScript =
-            "(function(){var css='" + WallpaperCss + "';function add(){if(!document.documentElement)return false;" +
-            "try{if(location.pathname==='/admin/monitor/panels')document.documentElement.classList.add('ihui-wallpaper-boot');}catch(e){}" +
-            "var s=document.getElementById('ihui-wallpaper-css');if(!s){s=document.createElement('style');" +
-            "s.id='ihui-wallpaper-css';s.textContent=css;document.documentElement.appendChild(s);}return true;}" +
-            "if(!add()){var o=new MutationObserver(function(){if(add())o.disconnect();});" +
-            "o.observe(document,{childList:true});}})();";
 
         // 记住上次选的大屏视图（数据大屏 wallboard / 模型成本利润大屏 pnl）：页面脚本执行前，
         // 若已有上次选择就经 history.replaceState 把地址栏 view 改回它，宿主重启/重载后不用重新点切换。
@@ -515,7 +496,7 @@ namespace IHUIWallpaper
         // 之后交互模式里手动重开面板不会被再藏住。只点一次。
         private const string WallpaperCollapseScript =
             "(function(){" +
-            "try{if(location.pathname!=='/admin/monitor/panels')return;}catch(e){}" +
+            "try{if(location.pathname!=='/admin/monitor/panels'||!/[?&]wallpaper=1(&|$)/.test(location.search))return;}catch(e){}" +
             "try{if(!window.__ihuiWpViewHook){window.__ihuiWpViewHook=true;" +
             "var remember=function(ev){var t=ev.target;while(t&&t!==document){" +
             "if(t.tagName==='BUTTON'&&t.getAttribute&&t.getAttribute('role')==='tab'){" +
@@ -622,11 +603,9 @@ namespace IHUIWallpaper
 
                     // 2) 登录快照（每次文档创建时写入 localStorage）
                     await core.AddScriptToExecuteOnDocumentCreatedAsync(LocalStorageScript);
-                    // 3) 壁纸布局：侧边栏默认折叠（每次文档创建时先于页面脚本写入）
+                    // 3) 壁纸模式标记 + 侧边栏默认折叠（每次文档创建时先于页面脚本写入；壳层样式归 web 端 globals.css）
                     await core.AddScriptToExecuteOnDocumentCreatedAsync(WallpaperLayoutScript);
-                    // 4) 壁纸沉浸样式：隐藏大屏模式的页面外壳（文档创建即注入，避免加载后闪一下标签条）
-                    await core.AddScriptToExecuteOnDocumentCreatedAsync(WallpaperCssScript);
-                    // 5) 记住上次选择的大屏视图（数据大屏 / 模型成本利润大屏）
+                    // 4) 记住上次选择的大屏视图（数据大屏 / 模型成本利润大屏）
                     await core.AddScriptToExecuteOnDocumentCreatedAsync(WallpaperViewMemoryScript);
                 }
                 else

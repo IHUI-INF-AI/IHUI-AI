@@ -106,7 +106,10 @@ export function MainShell({ children }: { children: React.ReactNode }) {
     // 禁止再按断点另写 pl-2 / min-[640px]:pl-*(等于再造第二份口径,必然错位);对齐契约见
     // e2e/topbar-workarea-align.spec.ts(宽档 + 窄档各一条)。
     <WorkspacePortalScope>
-      <div className="flex min-h-0 flex-1 flex-col pb-2 pr-2 pl-[var(--topbar-content-left)] cursor-default">
+      <div
+        data-workspace-frame=""
+        className="flex min-h-0 flex-1 flex-col pb-2 pr-2 pl-[var(--topbar-content-left)] cursor-default"
+      >
         {/* 工作区卡片:仅包含 main 内容
           - bg-shell-panel rounded-xl 保持卡片视觉
           - flex-1 + min-h-0 填充剩余高度
