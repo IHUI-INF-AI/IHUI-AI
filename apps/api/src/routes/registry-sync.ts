@@ -40,6 +40,7 @@ import { z } from 'zod'
 import { db, dbRead } from '../db/index.js'
 import { registryItems } from '@ihui/database'
 import { success, error } from '../utils/response.js'
+import { invalidInputSyntaxMessage } from '../utils/error-cause-chain.js'
 import { requireAuth, requireAdmin } from '../plugins/require-permission.js'
 import { checkAuth } from '../plugins/auth.js'
 import {
@@ -309,6 +310,8 @@ export const registrySyncRoutes: FastifyPluginAsync = async (server) => {
         if (!detail) return reply.status(404).send(error(404, '资源不存在'))
         return reply.send(success(detail))
       } catch (e) {
+        const badInput = invalidInputSyntaxMessage(e)
+        if (badInput) return reply.status(400).send(error(400, badInput))
         request.log.error(e)
         return reply.status(500).send(error(500, '查询资源详情失败'))
       }

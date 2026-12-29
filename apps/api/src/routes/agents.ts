@@ -12,6 +12,7 @@ import { authenticate, checkAuth } from '../plugins/auth.js'
 import { config } from '../config/index.js'
 import { requireAdmin, isJwtSystemAdmin } from '../plugins/require-permission.js'
 import { success, error } from '../utils/response.js'
+import { invalidInputSyntaxMessage } from '../utils/error-cause-chain.js'
 import { withPublicEdgeCache } from '../utils/public-edge-cache.js'
 import { escapeCsvCell } from '../utils/csv-utils.js'
 import { batchWriteOutcome } from '../utils/batch-outcome.js'
@@ -2323,6 +2324,8 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
         }),
       )
     } catch (e) {
+      const badInput = invalidInputSyntaxMessage(e)
+      if (badInput) return reply.status(400).send(error(400, badInput))
       return reply.status(500).send(error(500, `查询智能体详情失败: ${toUserFriendlyMessage(e)}`))
     }
   })

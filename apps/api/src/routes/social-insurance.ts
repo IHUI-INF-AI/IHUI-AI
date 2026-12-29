@@ -41,6 +41,7 @@ import { db } from '../db/index.js'
 import { MEDIA_FILE_UPLOAD_BODY_LIMIT } from '../config/body-limits.js'
 import { requirePermission } from '../plugins/require-permission.js'
 import { success, error } from '../utils/response.js'
+import { invalidInputSyntaxMessage } from '../utils/error-cause-chain.js'
 import { buildSchema } from '../utils/swagger.js'
 import { collectInsuranceAdvisories, validateInsuranceConfig } from '../services/hr-payroll.js'
 import { loadUnitPackage } from '../services/social-insurance-unit-package.js'
@@ -202,6 +203,10 @@ function sendErr(
 ): unknown {
   if (err instanceof OfficialDataApiError) {
     return reply.status(err.statusCode).send(error(err.statusCode, err.message, err.code))
+  }
+  const badInput = invalidInputSyntaxMessage(err)
+  if (badInput) {
+    return reply.status(400).send(error(400, badInput, 'VALIDATION_FAILED'))
   }
   if (err instanceof Error) {
     return reply.status(500).send(error(500, err.message, 'SOCIAL_INSURANCE_FAILED'))
