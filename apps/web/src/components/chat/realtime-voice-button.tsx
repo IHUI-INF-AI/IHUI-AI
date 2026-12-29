@@ -50,19 +50,21 @@ export function RealtimeVoiceButton({ disabled, className, paneId }: RealtimeVoi
   return (
     <>
       <Tooltip content={t('voiceRealtime')} side="top">
-        <Button
-          ref={entryRef}
-          variant="icon-muted"
-          size="icon-sm"
-          type="button"
-          onClick={() => setOpen(true)}
-          disabled={disabled}
-          aria-label={t('voiceRealtime')}
-          data-testid="realtime-voice-entry"
-          className={cn('disabled:cursor-not-allowed disabled:opacity-50', className)}
-        >
-          <AudioLines className="h-4 w-4" />
-        </Button>
+        <span className="inline-flex">
+          <Button
+            ref={entryRef}
+            variant="icon-muted"
+            size="icon-sm"
+            type="button"
+            onClick={() => setOpen(true)}
+            disabled={disabled}
+            aria-label={t('voiceRealtime')}
+            data-testid="realtime-voice-entry"
+            className={cn('disabled:cursor-not-allowed disabled:opacity-50', className)}
+          >
+            <AudioLines className="h-4 w-4" />
+          </Button>
+        </span>
       </Tooltip>
       {open && (
         <RealtimeVoiceDialog

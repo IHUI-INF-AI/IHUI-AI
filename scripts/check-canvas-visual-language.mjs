@@ -284,10 +284,159 @@ function readFileFromIndex(root, file) {
   })
 }
 
+const EMPTY_TREE_SHA = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
+
+function runGit(args, root, env) {
+  return execFileSync('git', args, {
+    cwd: root,
+    env,
+    encoding: 'utf8',
+    maxBuffer: 128 * 1024 * 1024,
+    windowsHide: true,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+}
+
+function parseAddedLines(diff) {
+  const out = []
+  let line = 0
+  for (const raw of String(diff).split(/\r?\n/)) {
+    const header = raw.match(/^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/)
+    if (header) {
+      line = Number(header[1])
+      continue
+    }
+    if (raw.startsWith('+++') || raw.startsWith('---')) continue
+    if (raw.startsWith('+')) {
+      out.push({ line, content: raw.slice(1) })
+      line += 1
+    } else if (raw.startsWith(' ')) {
+      line += 1
+    }
+  }
+  return out
+}
+
+/**
+ * 区间审计(供推送中继 pre-receive 与旁路入库器直接 import):
+ * 审 base..target 之间画布范围内新增/改动行是否违反视觉语言。
+ * 返回 {ok, violations, scanned, error}; git 取不到时 error 非空 ⇒ 调用方按未判定拦截。
+ */
+export function checkCanvasRange({
+  root = DEFAULT_ROOT,
+  base,
+  target,
+  only = null,
+  env = process.env,
+} = {}) {
+  const violations = []
+  if (!base || !target) {
+    return { ok: false, violations, scanned: 0, error: '缺少 base/target 修订' }
+  }
+  const onlySet = Array.isArray(only)
+    ? new Set(only.map((p) => String(p).replace(/\\/g, '/')))
+    : typeof only === 'string' && only.trim()
+      ? new Set(
+          only
+            .split(';')
+            .map((p) => p.trim().replace(/\\/g, '/'))
+            .filter(Boolean),
+        )
+      : null
+  try {
+    let changed = []
+    if (base === EMPTY_TREE_SHA) {
+      const raw = runGit(['ls-tree', '-r', '--name-only', target], root, env)
+      changed = raw
+        .split(/\r?\n/)
+        .map((s) => s.trim())
+        .filter((f) => f && isScopedFile(f) && (!onlySet || onlySet.has(f)))
+      if (!changed.length) return { ok: true, violations, scanned: 0, error: null }
+      for (const file of changed) {
+        const text = runGit(['show', `${target}:${file}`], root, env)
+        for (const hit of checkContent(text, file)) {
+          violations.push({
+            file,
+            line: hit.line,
+            rule: hit.id,
+            label: hit.label,
+            code: hit.text,
+          })
+        }
+      }
+      return { ok: violations.length === 0, violations, scanned: changed.length, error: null }
+    }
+    const raw = runGit(
+      ['diff', '--name-only', '--diff-filter=ACMR', '--no-renames', base, target, '--'],
+      root,
+      env,
+    )
+    changed = raw
+      .split(/\r?\n/)
+      .map((s) => s.trim())
+      .filter((f) => f && isScopedFile(f) && (!onlySet || onlySet.has(f)))
+    if (!changed.length) return { ok: true, violations, scanned: 0, error: null }
+    for (const file of changed) {
+      const diff = runGit(
+        ['diff', '--unified=0', '--no-color', '--no-renames', base, target, '--', file],
+        root,
+        env,
+      )
+      for (const { line, content } of parseAddedLines(diff)) {
+        for (const v of findViolationsInLine(content, file)) {
+          violations.push({
+            file,
+            line,
+            rule: v.id,
+            label: v.label,
+            code: content.trim().slice(0, 180),
+          })
+        }
+      }
+    }
+    return { ok: violations.length === 0, violations, scanned: changed.length, error: null }
+  } catch (e) {
+    const detail = String(e?.stderr || e?.message || e).trim().slice(0, 500)
+    return { ok: false, violations, scanned: 0, error: detail || 'git 区间审计失败' }
+  }
+}
+
 function main(argv) {
   if (argv.includes('--self-test')) return runSelfTest()
+  const argValue = (name) => {
+    const eq = argv.find((arg) => arg.startsWith(`${name}=`))
+    if (eq) return eq.slice(name.length + 1)
+    const idx = argv.indexOf(name)
+    return idx >= 0 ? argv[idx + 1] ?? null : null
+  }
   const rootArg = argv.find((arg) => arg.startsWith('--root='))
-  const root = resolve(rootArg ? rootArg.slice('--root='.length) : process.cwd() || DEFAULT_ROOT)
+  const root = resolve(
+    argValue('--root') || (rootArg ? rootArg.slice('--root='.length) : null) || process.cwd() || DEFAULT_ROOT,
+  )
+
+  // 旁路入库器 (object-space-land.mjs) 的造树预检：按 tree/base 区间审新增行。
+  const rev = argValue('--rev')
+  if (rev) {
+    const base = argValue('--base') || EMPTY_TREE_SHA
+    const only = argValue('--only')
+    const result = checkCanvasRange({ root, base, target: rev, only })
+    if (result.error) {
+      console.error(`canvas-visual-language 未判定: ${result.error}`)
+      return 2
+    }
+    if (result.violations.length) {
+      console.error(`❌ 无限画布视觉语言违规 ${result.violations.length} 处:`)
+      for (const hit of result.violations) {
+        console.error(`  ${hit.file}:${hit.line} [${hit.rule}] ${hit.label}`)
+        console.error(`     ${hit.code}`)
+      }
+      console.error(
+        '规范: docs/UI_GUIDELINES.md §14.1; foreground/primary 只用于正文/图标/交互态,所有画布组件一律使用全局语义 token 或全局 CSS 变量。',
+      )
+      return 1
+    }
+    return 0
+  }
 
   const staged = argv.includes('--staged') || !argv.includes('--all')
   let files = []
