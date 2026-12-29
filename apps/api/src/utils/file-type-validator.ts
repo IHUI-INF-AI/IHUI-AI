@@ -299,6 +299,8 @@ export function checkMagicNumber(ext: string, buf: Buffer): boolean {
     case 'tsv':
     case 'json':
     case 'ibase':
+    case 'imind':
+    case 'iboard':
     case 'jsonl':
     case 'log':
     case 'yaml':

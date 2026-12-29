@@ -58,6 +58,8 @@ export const AI_ANALYZE_EXTS: ReadonlySet<string> = new Set([
   'markdown',
   'json',
   'ibase',
+  'imind',
+  'iboard',
   'html',
   'htm',
   // 2026-12-27 画布文件互通：随安全上传面接入的统一查看器纯文本/结构化数据/邮件档
