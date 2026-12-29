@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { SCOPE_OPTIONS, TAB_OPTIONS } from './constants'
 import type { SpecPanelApi } from './useSpecPanel'
-import { Loading, Button, TapTarget, NativeSelect, Input } from '@ihui/ui-react'
+import { Loading, Button, TapTarget, NativeSelect, Input, StatusPill } from '@ihui/ui-react'
 
 export function SpecScopeSelector({ p }: { p: SpecPanelApi }) {
   const { t } = p
@@ -253,7 +253,7 @@ export function SpecWatchControl({ p }: { p: SpecPanelApi }) {
               key={w.watchId}
               content={t('watchTooltip', { path: w.watchPath, started: w.startedAt })}
             >
-              <span className="flex items-center gap-1 rounded-md bg-muted/60 px-2 py-0.5 text-size-badge text-muted-foreground">
+              <StatusPill toneClassName="flex bg-muted/60 text-size-badge text-muted-foreground font-normal whitespace-normal">
                 <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
                 <span>{w.watchId.slice(0, 8)}</span>
                 <Tooltip content={t('stopListening')}>
@@ -268,7 +268,7 @@ export function SpecWatchControl({ p }: { p: SpecPanelApi }) {
                     <X className="h-3 w-3" aria-hidden="true" />
                   </Button>
                 </Tooltip>
-              </span>
+              </StatusPill>
             </Tooltip>
           ))}
         </div>

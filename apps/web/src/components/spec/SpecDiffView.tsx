@@ -6,6 +6,7 @@
 
 import type { SpecDiff, SpecDiffSection } from '@ihui/shared/spec/index'
 import { useTranslations } from 'next-intl'
+import { StatusPill } from '@ihui/ui-react'
 
 interface SpecDiffViewProps {
   diff: SpecDiff | null
@@ -58,18 +59,18 @@ export function SpecDiffView({ diff, loading }: SpecDiffViewProps) {
   return (
     <div className="space-y-3">
       <div className="font-[weight:inherit] flex flex-wrap gap-2 text-label">
-        <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-emerald-700">
+        <StatusPill toneClassName="bg-emerald-100 text-emerald-700 font-normal whitespace-normal">
           {t('summaryAdded', { count: summary.added })}
-        </span>
-        <span className="rounded-md bg-rose-100 px-2 py-0.5 text-rose-700">
+        </StatusPill>
+        <StatusPill toneClassName="bg-rose-100 text-rose-700 font-normal whitespace-normal">
           {t('summaryRemoved', { count: summary.removed })}
-        </span>
-        <span className="rounded-md bg-amber-100 px-2 py-0.5 text-amber-700">
+        </StatusPill>
+        <StatusPill toneClassName="bg-amber-100 text-amber-700 font-normal whitespace-normal">
           {t('summaryModified', { count: summary.modified })}
-        </span>
-        <span className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-500">
+        </StatusPill>
+        <StatusPill toneClassName="bg-slate-100 text-slate-500 font-normal whitespace-normal">
           {t('summaryUnchanged', { count: summary.unchanged })}
-        </span>
+        </StatusPill>
       </div>
 
       {diff.sections.map((section, i) => {

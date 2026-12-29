@@ -32,7 +32,7 @@ import { ArrowUpRight, ChevronDown } from '@/components/icons/lucide-safe'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { AdminTable } from '@/components/common/AdminTable'
 import { cn } from '@/lib/utils'
-import { Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 
 type TFn = (key: string, values?: Record<string, string | number>) => string
 
@@ -1650,12 +1650,12 @@ function RealtimeThroughputChart({ series }: { series: LiveConnectivityReport['r
               />
             </svg>
           </span>
-          <span className="relative inline-flex items-center gap-1.5 rounded-md border border-line-container bg-shell-panel/85 px-2 py-0.5 text-size-badge text-muted-foreground">
+          <StatusPill toneClassName="relative gap-1.5 border border-line-container bg-shell-panel/85 text-size-badge text-muted-foreground font-normal whitespace-normal">
             <LivePulse />
             <span className="font-medium text-foreground">{t('listening')}</span>
             <span className="text-muted-foreground/70">·</span>
             <span>{t('refreshEvery5s')}</span>
-          </span>
+          </StatusPill>
           <span className="relative text-size-badge text-muted-foreground">{t('rtEmpty')}</span>
         </div>
       ) : (

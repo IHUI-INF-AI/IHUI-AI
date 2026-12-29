@@ -4994,32 +4994,32 @@ export function BitableGrid({
         data-testid="bitable-summary"
       >
         {recordCopyHint ? (
-          <span
-            className="rounded-md bg-secondary px-2 py-0.5"
+          <StatusPill
+            toneClassName="bg-secondary font-normal whitespace-normal"
             data-testid="bitable-record-copy-hint"
           >
             {recordCopyHint}
-          </span>
+          </StatusPill>
         ) : null}
         {hasCheckbox ? (
-          <span
-            className="rounded-md bg-secondary px-2 py-0.5"
+          <StatusPill
+            toneClassName="bg-secondary font-normal whitespace-normal"
             data-testid="bitable-checked-summary"
           >
             {t('bitableCheckedCount', { count: summary.checked })}
-          </span>
+          </StatusPill>
         ) : null}
         {summary.numbers.slice(0, 4).map((item) => (
-          <span
+          <StatusPill
             key={item.fieldId}
-            className="rounded-md bg-secondary px-2 py-0.5"
+            toneClassName="bg-secondary font-normal whitespace-normal"
             data-testid={`bitable-summary-${item.fieldId}`}
           >
             {t('bitableNumberSummary', {
               name: item.name,
               sum: Number.isInteger(item.sum) ? item.sum : item.sum.toFixed(2),
             })}
-          </span>
+          </StatusPill>
         ))}
       </div>
 

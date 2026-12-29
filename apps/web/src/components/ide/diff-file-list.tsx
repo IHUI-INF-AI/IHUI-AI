@@ -17,7 +17,7 @@ import { useClipboard } from '@/hooks/use-clipboard'
 import { useToast } from '@/hooks/use-toast'
 import { clampWorkspaceFixedPos } from '@/lib/workspace-fixed-layer'
 import { Plus, RotateCcw, Copy, Columns2, Rows2, FileText, ListChecks, AlertTriangle } from 'lucide-react'
-import { TapTarget, Button } from '@ihui/ui-react'
+import { TapTarget, Button, StatusPill } from '@ihui/ui-react'
 
 const STATUS_LABEL: Record<DiffFileStatus, string> = {
   added: 'A',
@@ -227,9 +227,9 @@ export function DiffFileList({
           <div key={key} className="flex flex-col gap-0.5">
             <div className="flex items-center gap-1 px-2 py-0.5 text-muted-foreground">
               <span className="font-medium">{t(labelKey)}</span>
-              <span className="rounded-md bg-muted px-2 py-0.5 text-size-badge">
+              <StatusPill toneClassName="bg-muted text-size-badge font-normal whitespace-normal">
                 {files.length}
-              </span>
+              </StatusPill>
             </div>
             {files.map((file) => (
               <FileRow

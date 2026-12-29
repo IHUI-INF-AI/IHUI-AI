@@ -44,7 +44,7 @@ import {
   type PaperSchedulerRuntime,
   type PaperUsdCnyRate,
 } from './types'
-import { Button, useWorkspacePortalContainer } from '@ihui/ui-react'
+import { Button, useWorkspacePortalContainer, StatusPill } from '@ihui/ui-react'
 
 interface QuantBigScreenProps {
   account: PaperAccount
@@ -471,13 +471,13 @@ export function QuantBigScreen({
                           </td>
                           <td className="rounded-r-md px-3 py-2.5">
                             {item.isPrimary ? (
-                              <span className="rounded-md bg-emerald-400/15 px-2 py-0.5 text-emerald-300">
+                              <StatusPill toneClassName="bg-emerald-400/15 text-emerald-300 font-normal whitespace-normal">
                                 当前主策略
-                              </span>
+                              </StatusPill>
                             ) : item.key === bestReturnKey ? (
-                              <span className="rounded-md bg-cyan-400/10 px-2 py-0.5 text-cyan-300">
+                              <StatusPill toneClassName="bg-cyan-400/10 text-cyan-300 font-normal whitespace-normal">
                                 基准最优
-                              </span>
+                              </StatusPill>
                             ) : (
                               <span className="text-slate-500">对比参照</span>
                             )}

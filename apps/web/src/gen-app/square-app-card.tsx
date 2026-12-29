@@ -62,9 +62,9 @@ export function SquareAppCard({
             </div>
           )}
           {item.category && (
-            <span className="absolute left-3 top-3 rounded-md bg-white/90 px-2 py-0.5 text-caption font-medium text-slate-700">
+            <StatusPill toneClassName="absolute left-3 top-3 bg-white/90 text-caption text-slate-700 whitespace-normal">
               {item.category}
-            </span>
+            </StatusPill>
           )}
         </div>
       </Link>

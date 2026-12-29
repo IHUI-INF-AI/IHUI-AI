@@ -4,7 +4,7 @@
 
 'use client'
 
-import { Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 import Link from 'next/link'
 import { Radio, Users } from 'lucide-react'
 import { ArrowUpRight, Flame } from '@/components/icons/lucide-safe'
@@ -23,9 +23,9 @@ export function StoryTracePanel({ story }: { story: NewsStoryContext }) {
           事件脉络
         </h2>
         {story.hot && (
-          <span className="rounded-md bg-orange-500/10 px-2 py-0.5 text-caption font-medium text-orange-700 dark:text-orange-300">
+          <StatusPill toneClassName="bg-orange-500/10 text-caption text-orange-700 dark:text-orange-300 whitespace-normal">
             热度榜第 {story.hot.rank} 名
-          </span>
+          </StatusPill>
         )}
         {story.hot && (
           <div className="ml-auto flex flex-wrap items-center gap-3 text-caption text-muted-foreground">
@@ -44,12 +44,12 @@ export function StoryTracePanel({ story }: { story: NewsStoryContext }) {
       {story.hot && story.hot.sourceNames.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-1.5">
           {story.hot.sourceNames.slice(0, 10).map((name) => (
-            <span
+            <StatusPill
               key={name}
-              className="rounded-md bg-muted px-2 py-0.5 text-caption text-muted-foreground"
+              toneClassName="bg-muted text-caption text-muted-foreground font-normal whitespace-normal"
             >
               {name}
-            </span>
+            </StatusPill>
           ))}
         </div>
       )}

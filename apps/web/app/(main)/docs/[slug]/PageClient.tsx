@@ -10,7 +10,7 @@ import { useParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { BookOpen, ChevronLeft, ChevronRight } from 'lucide-react'
-import { Loading } from '@ihui/ui-react'
+import { Loading, StatusPill } from '@ihui/ui-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { type DocDetail } from '@/lib/content'
@@ -54,9 +54,9 @@ export default function DocsDetailPageClient({ initialDetail }: PageClientProps)
         <h1 className="page-title">{headingText}</h1>
         {doc && (
           <div className="flex items-center gap-2 text-label text-muted-foreground">
-            <span className="inline-flex rounded-md bg-muted px-2 py-0.5 font-medium">
+            <StatusPill toneClassName="bg-muted whitespace-normal">
               {doc.category}
-            </span>
+            </StatusPill>
             {doc.updatedAt && <span>{formatShortDateWithYear(doc.updatedAt, locale)}</span>}
           </div>
         )}

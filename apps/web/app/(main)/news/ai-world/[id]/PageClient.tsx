@@ -284,10 +284,10 @@ export default function AiWorldDetailPage() {
 
           <div className="flex flex-wrap items-center gap-3 text-label text-muted-foreground">
             {data.categoryName ? (
-              <span className="inline-flex items-center gap-1 rounded-md bg-muted/60 px-2 py-0.5">
+              <StatusPill toneClassName="bg-muted/60 font-normal whitespace-normal">
                 <Tag className="h-3 w-3" aria-hidden="true" />
                 {data.categoryName}
-              </span>
+              </StatusPill>
             ) : null}
             <span className="inline-flex items-center gap-1">
               <Eye className="h-3.5 w-3.5" aria-hidden="true" />

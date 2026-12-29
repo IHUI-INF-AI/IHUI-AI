@@ -20,7 +20,7 @@ import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BookOpen, CheckCircle2, RefreshCw, Table2, Upload } from 'lucide-react'
-import { Loading, Button, TapTarget, Textarea } from '@ihui/ui-react'
+import { Loading, Button, TapTarget, Textarea, StatusPill } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/hooks/use-auth'
 import { useConfirm } from '@/hooks/use-confirm'
@@ -500,14 +500,14 @@ export default function GenUiConsolePage() {
                   {pageSpecKey(selected)}
                 </span>
                 {draftRow && (
-                  <span className="rounded-md px-2 py-0.5 text-size-badge text-primary">
+                  <StatusPill toneClassName="text-size-badge text-primary font-normal whitespace-normal">
                     有草稿
-                  </span>
+                  </StatusPill>
                 )}
                 {!publishedRow && (
-                  <span className="rounded-md border border-line-container px-2 py-0.5 text-size-badge text-muted-foreground">
+                  <StatusPill toneClassName="border border-line-container text-size-badge text-muted-foreground font-normal whitespace-normal">
                     尚未发布
-                  </span>
+                  </StatusPill>
                 )}
               </div>
 

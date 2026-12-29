@@ -6,7 +6,7 @@
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { Minus, Sparkles, TrendingDown, TrendingUp } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 import { ArrowUpRight, Flame } from '@/components/icons/lucide-safe'
 import type { NewsHotTopic, NewsIntelligencePayload } from '@ihui/shared/news'
 import {
@@ -196,13 +196,13 @@ export function NewsHero({ intelligence, isLoading, onOpenHot }: Props) {
             <Sparkles className="h-3.5 w-3.5 text-amber-500" aria-hidden />
             {ui('heroToday')}
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500/10 px-2 py-0.5 font-medium text-emerald-700 dark:text-emerald-300">
+          <StatusPill toneClassName="gap-1.5 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 whitespace-normal">
             <span className="relative flex h-1.5 w-1.5">
               <span className="absolute inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500 opacity-60 motion-safe:animate-ping" />
               <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
             </span>
             {t('eyebrow')}
-          </span>
+          </StatusPill>
           <span suppressHydrationWarning>{formatMastheadDate(locale)}</span>
           {syncedClock && (
             <span className="text-muted-foreground/80" suppressHydrationWarning>

@@ -8,6 +8,7 @@ import { Minus, Sparkles, TrendingDown, TrendingUp, Zap } from 'lucide-react'
 import type { LeaderboardEntry } from '@/lib/ai-news-api'
 import { CapabilityRadar } from '../ai-news/components/CapabilityRadar'
 import { NewsModelCopyButton } from './NewsModelCopyButton'
+import { StatusPill } from '@ihui/ui-react'
 
 const CORNER_COLOR = '1px solid rgba(103,232,249,0.38)'
 const TILE_STYLE = {
@@ -124,23 +125,23 @@ export function NewsModelHero({
 
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="inline-flex items-center gap-1.5 rounded-md bg-cyan-400/10 px-2 py-0.5 text-size-badge font-semibold tracking-wide text-cyan-200">
+                <StatusPill toneClassName="gap-1.5 bg-cyan-400/10 text-size-badge font-semibold tracking-wide text-cyan-200 whitespace-normal">
                   <span className="relative flex h-1.5 w-1.5" aria-hidden>
                     <span className="absolute h-1.5 w-1.5 rounded-full bg-cyan-300/60 motion-safe:animate-ping" />
                     <span className="relative h-1.5 w-1.5 rounded-full bg-cyan-200" />
                   </span>
                   {t('eyebrow')}
-                </span>
-                <span className="rounded-md bg-white/[0.08] px-2 py-0.5 text-size-badge font-medium text-slate-200">
+                </StatusPill>
+                <StatusPill toneClassName="bg-white/[0.08] text-size-badge text-slate-200 whitespace-normal">
                   {entry.vendor}
-                </span>
-                <span className="rounded-md bg-white/[0.05] px-2 py-0.5 text-size-badge text-slate-300">
+                </StatusPill>
+                <StatusPill toneClassName="bg-white/[0.05] text-size-badge text-slate-300 font-normal whitespace-normal">
                   {categoryLabel}
-                </span>
+                </StatusPill>
                 {subcategoryLabel ? (
-                  <span className="rounded-md bg-white/[0.05] px-2 py-0.5 text-size-badge text-slate-300">
+                  <StatusPill toneClassName="bg-white/[0.05] text-size-badge text-slate-300 font-normal whitespace-normal">
                     {subcategoryLabel}
-                  </span>
+                  </StatusPill>
                 ) : null}
               </div>
 

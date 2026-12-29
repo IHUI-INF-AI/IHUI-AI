@@ -23,6 +23,7 @@ import {
 } from '@ihui/shared/news'
 import { cn } from '@/lib/utils'
 import { formatNewsDateTime as formatDateTime } from './helpers'
+import { StatusPill } from '@ihui/ui-react'
 
 function reasonText(value: number | null, unit: string): string {
   return value === null ? '暂无' : `${value} ${unit}`
@@ -48,10 +49,10 @@ export function StoryHeatPanel({ story }: { story: NewsStoryDetail }) {
         </div>
         {topic && (
           <div className="flex flex-wrap items-center gap-2 text-caption">
-            <span className="inline-flex items-center gap-1 rounded-md bg-orange-500/12 px-2 py-0.5 font-semibold text-orange-600 dark:text-orange-400">
+            <StatusPill toneClassName="bg-orange-500/12 font-semibold text-orange-600 dark:text-orange-400 whitespace-normal">
               <Flame className="h-3.5 w-3.5" aria-hidden />
               {topic.heat != null ? `热度 ${formatNewsHeat(topic.heat)}` : '热度暂无数据'}
-            </span>
+            </StatusPill>
             {trend && (
               <span
                 className={cn(
@@ -72,9 +73,9 @@ export function StoryHeatPanel({ story }: { story: NewsStoryDetail }) {
                 {trend.pctText ? ` ${trend.pctText}` : ''}
               </span>
             )}
-            <span className="rounded-md bg-muted px-2 py-0.5 text-muted-foreground">
+            <StatusPill toneClassName="bg-muted text-muted-foreground font-normal whitespace-normal">
               48h 榜第 {topic.rank} 位
-            </span>
+            </StatusPill>
           </div>
         )}
       </div>

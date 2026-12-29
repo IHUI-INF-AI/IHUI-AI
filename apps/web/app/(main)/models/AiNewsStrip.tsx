@@ -10,7 +10,7 @@ import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { Calendar, ChevronRight, Newspaper, Sparkles, TrendingUp } from 'lucide-react'
 
-import { Button, Card } from '@ihui/ui-react'
+import { Button, Card, StatusPill } from '@ihui/ui-react'
 import { getAiNewsFeed, type AiNewsItem } from '@/lib/models-api'
 import { LIVE_2026_MODELS } from './helpers'
 import { resolveVendorDisplayName } from '@/components/chat/fallback-models'
@@ -72,10 +72,10 @@ export function AiNewsStrip({ initialNews }: { initialNews: AiNewsItem[] }) {
               {t('aiNews.fallbackHint')}
             </span>
           </div>
-          <span className="ml-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md bg-muted px-2 py-0.5 text-size-badge font-medium text-muted-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]">
+          <StatusPill toneClassName="ml-auto shrink-0 bg-muted text-size-badge text-muted-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]">
             <Calendar className="h-3 w-3" />
             <span>2026-07</span>
-          </span>
+          </StatusPill>
         </div>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,150px),1fr))] gap-2">
           {fallbackItems.map((item) => (
@@ -111,10 +111,10 @@ export function AiNewsStrip({ initialNews }: { initialNews: AiNewsItem[] }) {
           </span>
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-1.5">
-          <span className="hidden shrink-0 items-center gap-1 whitespace-nowrap rounded-md bg-emerald-100 px-2 py-0.5 text-size-badge font-medium text-emerald-700 md:inline-flex dark:bg-emerald-950 dark:text-emerald-400 [&>span]:translate-y-[var(--text-vcenter-offset)]">
+          <StatusPill toneClassName="hidden shrink-0 bg-emerald-100 text-size-badge text-emerald-700 md:inline-flex dark:bg-emerald-950 dark:text-emerald-400 [&>span]:translate-y-[var(--text-vcenter-offset)]">
             <TrendingUp className="h-3 w-3" />
             <span>{t('aiNews.liveTag')}</span>
-          </span>
+          </StatusPill>
           <Button variant="ghost" size="default" className="gap-1 px-3 text-label" asChild>
             <Link href="/news" className="whitespace-nowrap">
               <span>{t('aiNews.viewAll')}</span>

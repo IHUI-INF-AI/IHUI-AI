@@ -8,6 +8,7 @@ import Link from 'next/link'
 import { Sparkles } from 'lucide-react'
 import { ArrowUpRight, Flame } from '@/components/icons/lucide-safe'
 import { newsTopicLabel, type NewsArticleDetail } from '@ihui/shared/news'
+import { StatusPill } from '@ihui/ui-react'
 
 export function ArticleInsightPanel({ article }: { article: NewsArticleDetail }) {
   const hasIntel =
@@ -22,16 +23,16 @@ export function ArticleInsightPanel({ article }: { article: NewsArticleDetail })
     <section className="mb-4 rounded-xl bg-muted/40 p-3.5">
       <div className="flex flex-wrap items-center gap-2 text-caption">
         {article.aiScore !== null && (
-          <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
+          <StatusPill toneClassName="bg-emerald-500/10 font-semibold tabular-nums text-emerald-700 dark:text-emerald-300 whitespace-normal">
             AI 评分 {article.aiScore}
             <span className="font-normal opacity-70">/ 100</span>
-          </span>
+          </StatusPill>
         )}
         {article.isSelected && (
-          <span className="inline-flex items-center gap-1 rounded-md bg-indigo-500/10 px-2 py-0.5 font-medium text-indigo-700 dark:text-indigo-300">
+          <StatusPill toneClassName="bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 whitespace-normal">
             <Sparkles className="h-3 w-3" />
             精选
-          </span>
+          </StatusPill>
         )}
         {article.topicTags.map((slug) => (
           <span key={slug} className="rounded-lg bg-card px-2 py-0.5 text-muted-foreground">
