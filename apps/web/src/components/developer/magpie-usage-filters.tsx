@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl'
 import { Search } from 'lucide-react'
 import { Button, Label, NativeSelect } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
+import { Checkbox } from '@/components/form'
 
 const PERIODS = [
   { value: 'today', labelKey: 'periodToday' },
@@ -77,22 +78,18 @@ export function MagpieUsageFilters(props: Props) {
           {t('search')}
         </Button>
       </form>
-      <label className="flex h-9 items-center gap-1.5 text-label">
-        <input
-          type="checkbox"
-          checked={props.failedOnly}
-          onChange={(e) => props.onFailedOnlyChange(e.target.checked)}
-        />
-        {t('failedOnly')}
-      </label>
-      <label className="flex h-9 items-center gap-1.5 text-label">
-        <input
-          type="checkbox"
-          checked={props.retriedOnly}
-          onChange={(e) => props.onRetriedOnlyChange(e.target.checked)}
-        />
-        {t('retriedOnly')}
-      </label>
+      <Checkbox
+        className="h-9"
+        checked={props.failedOnly}
+        onChange={props.onFailedOnlyChange}
+        label={t('failedOnly')}
+      />
+      <Checkbox
+        className="h-9"
+        checked={props.retriedOnly}
+        onChange={props.onRetriedOnlyChange}
+        label={t('retriedOnly')}
+      />
     </div>
   )
 }

@@ -21,6 +21,7 @@ import {
   SelectItem,
   SelectValue,
 } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { selectClass, DRIVERS } from './helpers'
 import type { Driver, OssDriver, OssForm } from './types'
 import { FormDialogFooter } from '@/components/common/form-dialog-footer'
@@ -130,24 +131,16 @@ export function OssConfigDialog({
             />
           </div>
           <div className="flex gap-6">
-            <label className="flex cursor-pointer items-center gap-2 text-body">
-              <input
-                type="checkbox"
-                checked={form.isEnabled}
-                onChange={(e) => setForm({ ...form, isEnabled: e.target.checked })}
-                className="h-4 w-4 accent-primary"
-              />
-              {t('fieldEnabled')}
-            </label>
-            <label className="flex cursor-pointer items-center gap-2 text-body">
-              <input
-                type="checkbox"
-                checked={form.isDefault}
-                onChange={(e) => setForm({ ...form, isDefault: e.target.checked })}
-                className="h-4 w-4 accent-primary"
-              />
-              {t('fieldDefault')}
-            </label>
+            <Checkbox
+              checked={form.isEnabled}
+              onChange={(checked) => setForm({ ...form, isEnabled: checked })}
+              label={t('fieldEnabled')}
+            />
+            <Checkbox
+              checked={form.isDefault}
+              onChange={(checked) => setForm({ ...form, isDefault: checked })}
+              label={t('fieldDefault')}
+            />
           </div>
           <FormDialogFooter
             pending={savePending}

@@ -34,6 +34,7 @@ import {
   DialogFooter,
   Textarea,
 } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
@@ -426,28 +427,20 @@ export default function AdminRelayParamOpsPage() {
               </div>
               <div className="space-y-1">
                 <Label className="text-label">{t('globalLabel')}</Label>
-                <label className="flex h-8 items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={form.global}
-                    onChange={(e) => setForm((f) => ({ ...f, global: e.target.checked }))}
-                    className="h-4 w-4"
-                  />
-                  <span className="text-label text-muted-foreground">{t('globalHint')}</span>
-                </label>
+                <Checkbox
+                  checked={form.global}
+                  onChange={(checked) => setForm((f) => ({ ...f, global: checked }))}
+                  label={t('globalHint')}
+                />
               </div>
             </div>
             <div className="space-y-1">
               <Label className="text-label">{t('enabledLabel')}</Label>
-              <label className="flex h-8 items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={form.enabled}
-                  onChange={(e) => setForm((f) => ({ ...f, enabled: e.target.checked }))}
-                  className="h-4 w-4"
-                />
-                <span className="text-label text-muted-foreground">{t('enabledHint')}</span>
-              </label>
+              <Checkbox
+                checked={form.enabled}
+                onChange={(checked) => setForm((f) => ({ ...f, enabled: checked }))}
+                label={t('enabledHint')}
+              />
             </div>
             <div className="space-y-1">
               <Label className="text-label">{t.raw('opsLabel')}</Label>

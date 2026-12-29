@@ -13,6 +13,7 @@ import { ExternalLink } from '@/components/icons/lucide-safe'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { Loading, Button, Textarea, Input } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import {
   Camera,
   Check,
@@ -239,14 +240,7 @@ export default function ComputerUsePage() {
             >
               <Camera className="h-3.5 w-3.5" /> {t('screenshot')}
             </Button>
-            <label className="flex items-center gap-1 text-label text-muted-foreground">
-              <input
-                type="checkbox"
-                checked={fullPage}
-                onChange={(e) => setFullPage(e.target.checked)}
-              />
-              {t('fullPage')}
-            </label>
+            <Checkbox checked={fullPage} onChange={setFullPage} label={t('fullPage')} />
             <Button
               variant="outline"
               onClick={extractText}
@@ -328,14 +322,7 @@ export default function ComputerUsePage() {
             className="w-full resize-y rounded-md border border-line-container bg-background p-3 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
           />
           <div className="mt-3 flex flex-wrap items-center gap-3">
-            <label className="flex items-center gap-1.5 text-label text-muted-foreground">
-              <input
-                type="checkbox"
-                checked={typeClear}
-                onChange={(e) => setTypeClear(e.target.checked)}
-              />
-              {t('clearBeforeType')}
-            </label>
+            <Checkbox checked={typeClear} onChange={setTypeClear} label={t('clearBeforeType')} />
             <Button
               onClick={typeIntoSelected}
               disabled={busy || !openInfo || !typeText.trim()}

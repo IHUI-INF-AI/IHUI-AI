@@ -40,6 +40,7 @@ import { cn } from '@/lib/utils';
 import { clearFullAccessSuppression, evaluateFullAccessSuppression, grantFullAccessSuppression, recordFullAccessAcknowledgement } from '@/lib/full-access-suppression';
 
 import { Button } from '@ihui/ui-react';
+import { Checkbox } from '@/components/form';
 
 /** 本弹窗对应的守卫对象(封闭集见 FULL_ACCESS_GUARD_SUBJECTS)。 */
 const GUARD_SUBJECT = 'bypass-permissions' as const
@@ -163,26 +164,18 @@ export function FullAccessConfirmDialog({
 
         {/* 复选框区:必须勾选"我了解"才能继续 */}
         <div className="space-y-1.5 rounded-md bg-amber-500/5 p-2.5">
-          <label className="flex cursor-pointer items-start gap-2 text-body">
-            <input
-              type="checkbox"
-              checked={acknowledged}
-              onChange={(e) => setAcknowledged(e.target.checked)}
-              className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-amber-500"
-              data-testid="full-access-acknowledge-checkbox"
-            />
-            <span className="leading-snug">{t('firstTimeConfirmAcknowledge')}</span>
-          </label>
-          <label className="flex cursor-pointer items-start gap-2 text-label text-muted-foreground">
-            <input
-              type="checkbox"
-              checked={neverShow}
-              onChange={(e) => setNeverShow(e.target.checked)}
-              className="mt-0.5 h-3.5 w-3.5 shrink-0 cursor-pointer accent-amber-500"
-              data-testid="full-access-never-show-checkbox"
-            />
-            <span className="leading-snug">{t('firstTimeConfirmNeverShow')}</span>
-          </label>
+          <Checkbox
+            checked={acknowledged}
+            onChange={setAcknowledged}
+            data-testid="full-access-acknowledge-checkbox"
+            label={<span className="leading-snug">{t('firstTimeConfirmAcknowledge')}</span>}
+          />
+          <Checkbox
+            checked={neverShow}
+            onChange={setNeverShow}
+            data-testid="full-access-never-show-checkbox"
+            label={<span className="leading-snug">{t('firstTimeConfirmNeverShow')}</span>}
+          />
         </div>
       </div>
     </Modal>
