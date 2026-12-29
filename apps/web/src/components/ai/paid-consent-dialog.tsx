@@ -20,6 +20,7 @@ import {
   DialogTitle,
   Button,
 } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { apiOrThrow } from '@/lib/api'
 import {
@@ -507,8 +508,7 @@ export function PaidConsentDialog() {
                               key={`${channel.id}-${model.modelId}`}
                               className={`flex items-center gap-1.5 text-label text-foreground ${reachedLimit ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}
                             >
-                              <input
-                                type="checkbox"
+                              <Checkbox
                                 className="h-3.5 w-3.5"
                                 checked={checked}
                                 disabled={reachedLimit}

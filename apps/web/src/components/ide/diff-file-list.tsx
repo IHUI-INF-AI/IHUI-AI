@@ -18,6 +18,7 @@ import { useToast } from '@/hooks/use-toast'
 import { clampWorkspaceFixedPos } from '@/lib/workspace-fixed-layer'
 import { Plus, RotateCcw, Copy, Columns2, Rows2, FileText, ListChecks, AlertTriangle } from 'lucide-react'
 import { TapTarget, Button, StatusPill } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 
 const STATUS_LABEL: Record<DiffFileStatus, string> = {
   added: 'A',
@@ -384,12 +385,12 @@ function FileRow({
       )}
     >
       {selectable && (
-        <input
-          type="checkbox"
+        <Checkbox
+          aria-label={file.filename}
           checked={isSelected}
           onChange={() => onSelect(file.id)}
           onClick={(e) => e.stopPropagation()}
-          className="h-3 w-3 shrink-0 accent-foreground"
+          className="h-3 w-3 shrink-0"
         />
       )}
       {showReview && onToggleReviewed && (

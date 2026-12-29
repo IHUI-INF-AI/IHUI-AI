@@ -19,6 +19,7 @@ import { cn } from '@/lib/utils'
 import { workspacePortalHost } from '@/lib/workspace-fixed-layer'
 import type { QuickCommand } from './remote-commands'
 import { Button, Textarea, Input } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { IconDeleteButton } from '@/components/common/row-delete-button'
 
 interface Props {
@@ -121,10 +122,9 @@ export function RemoteCommandsPanel({ open, commands, onClose, onRemove, onSave 
           className="font-[weight:inherit] w-full resize-none rounded-md border border-line-container bg-background px-2 py-1.5 text-label outline-none focus:border-line-focus"
         />
         <label className="flex items-center gap-2 text-size-caption text-muted-foreground">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={danger}
-            onChange={(e) => setDanger(e.target.checked)}
+            onChange={setDanger}
             className="h-3.5 w-3.5"
           />
           {t('dangerConfirmLabel')}

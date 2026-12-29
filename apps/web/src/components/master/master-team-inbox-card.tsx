@@ -8,6 +8,7 @@ import { AlertCircle } from '@/components/icons/lucide-safe'
 import { isOwnUnread } from '@ihui/shared/agent-teams'
 import { CheckCheck, Inbox, RefreshCw, Send, Users } from 'lucide-react'
 import { Button, NativeSelect } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { memberName, teamInboxAccess } from './master-teams-model'
 import { MasterTeamInboxList } from './master-team-inbox-list'
 import type { MasterTeamsController } from './use-master-teams'
@@ -139,12 +140,10 @@ export function MasterTeamInboxCard({ team }: { team: MasterTeamsController }) {
 
             <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
               <label className="inline-flex cursor-pointer items-center gap-1.5 text-size-body-sm text-master-ink-muted">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={msgDispatch}
-                  onChange={(event) => setMsgDispatch(event.target.checked)}
-                  className="h-3.5 w-3.5 rounded-md border border-line-container focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
-                  style={{ accentColor: 'var(--color-master-gold)' }}
+                  onChange={setMsgDispatch}
+                  className="h-3.5 w-3.5"
                 />
                 {t('teamsLetExecute')}
               </label>

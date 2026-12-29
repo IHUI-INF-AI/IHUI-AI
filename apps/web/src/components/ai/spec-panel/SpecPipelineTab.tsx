@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils'
 import type { SpecPanelApi } from './useSpecPanel'
 import { STAGE_STATUS_BADGE } from './constants'
 import { Loading, Button, Input } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 
 export function SpecPipelineTab({ p }: { p: SpecPanelApi }) {
   const { t } = p
@@ -37,10 +38,9 @@ export function SpecPipelineTab({ p }: { p: SpecPanelApi }) {
           <span>{p.pipelineLoading ? t('pipelineRunning') : t('startPipeline')}</span>
         </Button>
         <label className="flex items-center gap-1 text-label text-muted-foreground">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={p.autoCommit}
-            onChange={(e) => p.setAutoCommit(e.target.checked)}
+            onChange={p.setAutoCommit}
             className="h-3 w-3"
           />
           <span>{t('autoCommit')}</span>

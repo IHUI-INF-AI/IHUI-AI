@@ -51,6 +51,7 @@ import {
   Input,
   StatusPill,
 } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 
 /**
  * 能力应用渲染器(2026-11-13 立)
@@ -784,12 +785,11 @@ function FieldControl({
   }
   if (field.kind === 'toggle') {
     return (
-      <input
+      <Checkbox
         id={field.name}
-        type="checkbox"
-        className="h-4 w-4 accent-primary"
+        className="h-4 w-4"
         checked={value === 'true'}
-        onChange={(event) => onChange(String(event.target.checked))}
+        onChange={(checked) => onChange(String(checked))}
       />
     )
   }

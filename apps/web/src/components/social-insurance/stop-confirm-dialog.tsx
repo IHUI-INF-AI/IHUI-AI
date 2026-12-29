@@ -14,6 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 
 export interface StopConfirmRow {
   label: string
@@ -75,11 +76,10 @@ export function StopConfirmDialog({
             {warning}
           </div>
           <label className="flex items-start gap-2 pt-1 text-label">
-            <input
-              type="checkbox"
+            <Checkbox
               className="mt-0.5"
               checked={acknowledged}
-              onChange={(e) => setAcknowledged(e.target.checked)}
+              onChange={setAcknowledged}
             />
             <span>
               {acknowledgement}

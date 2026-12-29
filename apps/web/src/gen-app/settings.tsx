@@ -60,6 +60,7 @@ import {
 import { cn } from '@/lib/utils'
 import { formatDateTimeWithSeconds } from '@/lib/format'
 import { Button, Loading, TapTarget, Textarea, NativeSelect, Input, StatusPill } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { Tooltip } from '@/components/feedback'
 import { IconDeleteButton } from '@/components/common/row-delete-button'
 
@@ -468,10 +469,9 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                 />
               </Field>
               <label className="font-[weight:inherit] flex items-center gap-2 text-body text-slate-700">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={listed}
-                  onChange={(event) => setListed(event.target.checked)}
+                  onChange={setListed}
                 />
                 发布后自动上架到生成应用广场
               </label>

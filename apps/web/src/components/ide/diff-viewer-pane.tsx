@@ -34,6 +34,7 @@ import {
 import { cn } from '@/lib/utils'
 import { ChevronRight, Plus, Minus, Copy, TriangleAlert, RotateCcw, GitMerge } from 'lucide-react'
 import { Loading, Button, SelectableChip } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 /**
@@ -466,11 +467,10 @@ export function DiffViewerPane({ pullRequestUrl, pullRequestNumber }: DiffViewer
           wrapperClassName="w-40"
         />
         <label className="flex shrink-0 cursor-pointer items-center gap-1 text-muted-foreground">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={hideGenerated}
-            onChange={(e) => setHideGenerated(e.target.checked)}
-            className="h-3 w-3 shrink-0 accent-foreground"
+            onChange={setHideGenerated}
+            className="h-3 w-3 shrink-0"
             data-testid="diff-hide-generated"
           />
           <span>{t('diffReview.hideGenerated')}</span>

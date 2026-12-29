@@ -31,6 +31,7 @@ import {
 import type { GenAppBlock, GenAppField } from '@ihui/shared/gen-app'
 
 import { toast } from '@/components/common/Toaster'
+import { Checkbox } from '@/components/form'
 
 import { usePrompt } from '@/hooks/use-confirm'
 
@@ -938,11 +939,10 @@ function FieldInput({
   if (field.type === 'boolean' || field.type === 'checkbox') {
     return (
       <label className="font-[weight:inherit] inline-flex cursor-pointer items-center gap-2 text-body text-slate-700">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={Boolean(value)}
-          onChange={(event) => onChange(event.target.checked)}
-          className="h-4 w-4 rounded border-line-container-strong text-[var(--gen-primary)] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+          onChange={(checked) => onChange(checked)}
+          className="h-4 w-4 rounded"
         />
         是
       </label>

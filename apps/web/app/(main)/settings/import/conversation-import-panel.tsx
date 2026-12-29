@@ -45,6 +45,7 @@ import {
 } from 'lucide-react'
 
 import { Loading, Button, Card, CardContent, SelectableCard } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import {
   addConversationToKnowledge,
   commitConversationImport,
@@ -625,9 +626,8 @@ export function ConversationImportPanel() {
                             : 'border-line-container hover:bg-accent'
                         }`}
                       >
-                        <input
+                        <Checkbox
                           id={`import-conv-${i}`}
-                          type="checkbox"
                           checked={checked}
                           onChange={() => toggleSelected(i)}
                           className="mt-0.5 h-3.5 w-3.5"

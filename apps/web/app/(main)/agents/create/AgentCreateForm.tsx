@@ -21,6 +21,7 @@ import {
   Switch,
   Textarea,
 } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { listAiSkills } from '@ihui/api-client/endpoints/ai-skills'
 import { selectClass, STATUS_OPTIONS, STATUS_KEY } from './helpers'
 import type { AgentForm, Category } from './types'
@@ -243,13 +244,12 @@ function SkillCheckboxList({ selected, onChange }: SkillCheckboxListProps) {
         return (
           <label
             key={skill.id}
-            className="flex cursor-pointer items-start gap-2 ui-control rounded-md border bg-card px-3 py-2 text-body transition-colors hover:bg-accent/50 has-[:checked]:border-line-selected has-[:checked]:bg-primary/5"
+            className={`flex cursor-pointer items-start gap-2 ui-control rounded-md border bg-card px-3 py-2 text-body transition-colors hover:bg-accent/50 ${checked ? 'border-line-selected bg-primary/5' : ''}`}
           >
-            <input
-              type="checkbox"
+            <Checkbox
               checked={checked}
               onChange={() => toggle(skill.id)}
-              className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-primary"
+              className="mt-0.5 h-3.5 w-3.5 shrink-0"
             />
             <div className="min-w-0 flex-1 space-y-0.5">
               <div className="flex items-center gap-1.5">

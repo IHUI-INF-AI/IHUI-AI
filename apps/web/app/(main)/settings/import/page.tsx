@@ -23,6 +23,7 @@ import {
   TabsList,
   TabsTrigger,
 } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { Alert } from '@/components/feedback'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import {
@@ -309,8 +310,8 @@ function CliImportSection() {
                         : 'border-line-container hover:bg-accent'
                     }`}
                   >
-                    <input
-                      type="checkbox"
+                    <Checkbox
+                      aria-label={p.name}
                       checked={checked}
                       onChange={() => setSelected((prev) => toggleSetValue(prev, p.sourceId))}
                       className="mt-0.5 h-3.5 w-3.5"
