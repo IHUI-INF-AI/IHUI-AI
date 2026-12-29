@@ -104,6 +104,22 @@ fn local_snapshot_saved_at(app: &AppHandle) -> i64 {
         .and_then(|v| v.get("savedAt").and_then(|x| x.as_i64()))
         .unwrap_or(0)
 }
+/// 每个 webview 最近一次税局登录态探测结论：只在状态翻转时记成功/失效日志，避免每次探测刷屏。
+static AUTH_OK_STATE: Mutex<Option<HashMap<String, bool>>> = Mutex::new(None);
+
+/// 记录并输出税局登录态变化（true=有效已登录，false=未登录/失效/超时）。
+fn note_tax_auth_state(label: &str, ok: bool) {
+    let mut g = AUTH_OK_STATE.lock().unwrap_or_else(|e| e.into_inner());
+    let m = g.get_or_insert_with(HashMap::new);
+    let prev = m.insert(label.to_string(), ok).unwrap_or(false);
+    drop(g);
+    if ok && !prev {
+        log::info!("[tax-session] 检测到税局有效登录态(已登录) label={label}");
+    } else if !ok && prev {
+        log::info!("[tax-session] 税局登录态已失效 label={label}");
+    }
+}
+
 /// 每个 webview 的快照回写串行化（key = webview label），避免同一页面并发探测/写盘。
 static SNAPSHOT_BUSY: Mutex<Option<HashMap<String, bool>>> = Mutex::new(None);
 /// 同一 webview 的页面加载处理去重：一次页面加载可能触发多条 Finished 事件（子框架/重复回执），
@@ -219,6 +235,7 @@ const TAX_AUTH_PROBE_SCRIPT: &str = r#"
 
 /// 探测指定 webview 当前是否真实已登录税局。
 pub(crate) async fn probe_tax_auth(wv: &tauri::webview::Webview) -> bool {
+    let label = wv.label().to_string();
     let _ = wv.eval(TAX_AUTH_PROBE_SCRIPT);
     for i in 0..20 {
         // 无令牌时脚本同步写入结果，150ms 即可返回；有令牌时等 getUserInfo 回包（最长 10s）。
@@ -233,6 +250,7 @@ pub(crate) async fn probe_tax_auth(wv: &tauri::webview::Webview) -> bool {
                 let pending = v.get("pending").and_then(|x| x.as_bool()).unwrap_or(false);
                 if !pending {
                     let ok = v.get("authOk").and_then(|x| x.as_bool()).unwrap_or(false);
+                    note_tax_auth_state(&label, ok);
                     if !ok {
                         let status = v.get("status").and_then(|x| x.as_u64()).unwrap_or(0);
                         let code = v.get("code").and_then(|x| x.as_i64()).unwrap_or(0);
@@ -248,6 +266,7 @@ pub(crate) async fn probe_tax_auth(wv: &tauri::webview::Webview) -> bool {
         }
     }
     log::warn!("[tax-session] 登录态探测超时，按未登录处理");
+    note_tax_auth_state(&label, false);
     false
 }
 
