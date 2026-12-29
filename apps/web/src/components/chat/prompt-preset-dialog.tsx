@@ -1,0 +1,279 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+'use client'
+
+import * as React from 'react'
+import { useTranslations } from 'next-intl'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { ChevronRight, FileText } from 'lucide-react'
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Loading,
+  NativeSelect,
+} from '@ihui/ui-react'
+import { fetchApi } from '@/lib/api'
+import { apiFailureToError } from '@ihui/shared/utils'
+import { toast } from '@/components/common'
+import { useAuthStore } from '@/stores/auth'
+import {
+  COMPOSER_MENU_ROW_CHEVRON_CLASS,
+  COMPOSER_MENU_ROW_CLASS,
+  COMPOSER_MENU_ROW_ICON_CLASS,
+  COMPOSER_MENU_ROW_VALUE_CLASS,
+} from '@/lib/composer-menu-row'
+import {
+  activePromptPresetId,
+  buildPromptOverrideOptions,
+  PROMPT_OVERRIDE_PLUGIN,
+} from './prompt-preset-options'
+
+const BASE = '/api/admin/relay/plugin-market'
+const INSTALLED_KEY = ['admin', 'relay', 'plugin-market-installed'] as const
+const PRESETS_KEY = ['admin', 'relay', 'plugin-market-presets', PROMPT_OVERRIDE_PLUGIN] as const
+const DISABLED_VALUE = '__off__'
+const CUSTOM_VALUE = '__custom__'
+
+interface InstalledPlugin {
+  name: string
+  path: string
+  enabled: boolean
+  options: Record<string, unknown>
+}
+
+interface PresetSummary {
+  id: string
+  name: string
+  group: string
+  chars: number
+}
+
+interface PresetDetail extends PresetSummary {
+  text: string
+}
+
+function usePromptOverridePlugin(isAdmin: boolean) {
+  return useQuery({
+    queryKey: INSTALLED_KEY,
+    enabled: isAdmin,
+    queryFn: async () => {
+      const r = await fetchApi<{ items: InstalledPlugin[] }>(`${BASE}/installed`)
+      if (!r.success) throw apiFailureToError(r)
+      return r.data.items
+    },
+  })
+}
+
+function usePromptPresets(isAdmin: boolean) {
+  return useQuery({
+    queryKey: PRESETS_KEY,
+    enabled: isAdmin,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const r = await fetchApi<{ items: PresetSummary[] }>(
+        `${BASE}/presets?name=${encodeURIComponent(PROMPT_OVERRIDE_PLUGIN)}`,
+      )
+      if (!r.success) throw apiFailureToError(r)
+      return r.data.items
+    },
+  })
+}
+
+/** 模型选择器内的入口行:显示当前提示词,点开切换面板 */
+export function PromptPresetEntry({ onOpen }: { onOpen: () => void }) {
+  const t = useTranslations('chat.promptPreset')
+  const isAdmin = useAuthStore((s) => (s.user?.roleId ?? 0) >= 1)
+  const pluginQuery = usePromptOverridePlugin(isAdmin)
+  const presetsQuery = usePromptPresets(isAdmin)
+  if (!isAdmin) return null
+  const plugin = (pluginQuery.data ?? []).find((item) => item.name === PROMPT_OVERRIDE_PLUGIN)
+  const presetId = activePromptPresetId(plugin?.options, plugin?.enabled === true)
+  const presetName =
+    (presetsQuery.data ?? []).find((preset) => preset.id === presetId)?.name ??
+    (presetId ? presetId : plugin?.enabled ? t('custom') : '')
+  return (
+    <button
+      type="button"
+      data-testid="prompt-preset-entry"
+      onClick={onOpen}
+      className={COMPOSER_MENU_ROW_CLASS}
+    >
+      <FileText className={COMPOSER_MENU_ROW_ICON_CLASS} aria-hidden="true" />
+      <span>{t('entry')}</span>
+      <span className={COMPOSER_MENU_ROW_VALUE_CLASS}>
+        {pluginQuery.isLoading || presetsQuery.isLoading
+          ? t('loadingShort')
+          : presetName || t('disabledOption')}
+      </span>
+      <ChevronRight className={COMPOSER_MENU_ROW_CHEVRON_CLASS} aria-hidden="true" />
+    </button>
+  )
+}
+
+/** 提示词切换对话框:选择预设后立即保存,号池模型与 WorkBuddy 同时生效 */
+export function PromptPresetDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  const t = useTranslations('chat.promptPreset')
+  const queryClient = useQueryClient()
+  const isAdmin = useAuthStore((s) => (s.user?.roleId ?? 0) >= 1)
+  const pluginQuery = usePromptOverridePlugin(isAdmin && open)
+  const presetsQuery = usePromptPresets(isAdmin && open)
+  const [savingId, setSavingId] = React.useState('')
+  const [error, setError] = React.useState('')
+
+  const plugin = (pluginQuery.data ?? []).find((item) => item.name === PROMPT_OVERRIDE_PLUGIN)
+  const presets = React.useMemo(() => presetsQuery.data ?? [], [presetsQuery.data])
+  const presetGroups = React.useMemo(() => {
+    const map = new Map<string, PresetSummary[]>()
+    for (const preset of presets) {
+      const list = map.get(preset.group) ?? []
+      list.push(preset)
+      map.set(preset.group, list)
+    }
+    return Array.from(map.entries())
+  }, [presets])
+
+  const currentPresetId = activePromptPresetId(plugin?.options, plugin?.enabled === true)
+  const currentValue = !plugin
+    ? ''
+    : !plugin.enabled
+      ? DISABLED_VALUE
+      : currentPresetId || CUSTOM_VALUE
+  const hasCustom = plugin?.enabled === true && (!currentPresetId || !presets.some((p) => p.id === currentPresetId))
+
+  const choosePreset = async (value: string) => {
+    if (!isAdmin || !plugin || savingId) return
+    setError('')
+    if (value === DISABLED_VALUE) {
+      setSavingId(DISABLED_VALUE)
+      try {
+        const options = buildPromptOverrideOptions(plugin.options, null)
+        const r = await fetchApi<unknown>(`${BASE}/options?light=1`, {
+          method: 'POST',
+          body: JSON.stringify({ name: PROMPT_OVERRIDE_PLUGIN, options }),
+        })
+        if (!r.success) throw apiFailureToError(r)
+        queryClient.setQueryData<InstalledPlugin[]>(INSTALLED_KEY, (old) =>
+          (old ?? []).map((item) =>
+            item.name === PROMPT_OVERRIDE_PLUGIN ? { ...item, enabled: false, options } : item,
+          ),
+        )
+        toast.success(t('turnOff'))
+      } catch (e) {
+        const message = e instanceof Error ? e.message : t('error')
+        setError(message)
+        toast.error(message)
+      } finally {
+        setSavingId('')
+      }
+      return
+    }
+    if (value === CUSTOM_VALUE) return
+    setSavingId(value)
+    try {
+      const r = await fetchApi<{ preset: PresetDetail }>(
+        `${BASE}/presets?name=${encodeURIComponent(PROMPT_OVERRIDE_PLUGIN)}&id=${encodeURIComponent(value)}`,
+      )
+      if (!r.success) throw apiFailureToError(r)
+      const detail = r.data.preset
+      const options = buildPromptOverrideOptions(plugin.options, { id: detail.id, text: detail.text })
+      const saved = await fetchApi<unknown>(`${BASE}/options?light=1`, {
+        method: 'POST',
+        body: JSON.stringify({ name: PROMPT_OVERRIDE_PLUGIN, options }),
+      })
+      if (!saved.success) throw apiFailureToError(saved)
+      queryClient.setQueryData<InstalledPlugin[]>(INSTALLED_KEY, (old) =>
+        (old ?? []).map((item) =>
+          item.name === PROMPT_OVERRIDE_PLUGIN ? { ...item, enabled: true, options } : item,
+        ),
+      )
+      toast.success(t('applied', { name: detail.name }))
+    } catch (e) {
+      const message = e instanceof Error ? e.message : t('error')
+      setError(message)
+      toast.error(message)
+    } finally {
+      setSavingId('')
+    }
+  }
+
+  const busy = Boolean(savingId)
+  const loading = pluginQuery.isLoading || presetsQuery.isLoading
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-md" data-testid="prompt-preset-dialog">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <FileText className="h-4 w-4" aria-hidden="true" />
+            {t('title')}
+          </DialogTitle>
+          <DialogDescription>{t('desc')}</DialogDescription>
+        </DialogHeader>
+        {!isAdmin ? null : loading ? (
+          <div className="flex items-center justify-center gap-2 py-6 text-label text-muted-foreground">
+            <Loading />
+            <span>{t('loading')}</span>
+          </div>
+        ) : !plugin ? (
+          <p className="rounded-md bg-muted px-2.5 py-2 text-label text-muted-foreground">
+            {t('unavailable')}
+          </p>
+        ) : (
+          <div className="space-y-2">
+            <div className="text-caption text-muted-foreground">{t('current')}</div>
+            <NativeSelect
+              aria-label={t('title')}
+              data-testid="prompt-preset-select"
+              value={currentValue}
+              disabled={busy}
+              onChange={(e) => void choosePreset(e.target.value)}
+            >
+              {hasCustom ? (
+                <option value={CUSTOM_VALUE} disabled>
+                  {t('custom')}
+                </option>
+              ) : null}
+              <option value={DISABLED_VALUE}>{t('disabledOption')}</option>
+              {presetGroups.map(([group, list]) => (
+                <optgroup key={group} label={group}>
+                  {list.map((preset) => (
+                    <option key={preset.id} value={preset.id}>
+                      {preset.name}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </NativeSelect>
+            {presets.length === 0 && !presetsQuery.isLoading ? (
+              <p className="text-caption text-muted-foreground">{t('empty')}</p>
+            ) : null}
+            {busy ? (
+              <p className="flex items-center gap-1.5 text-caption text-muted-foreground">
+                <Loading />
+                <span>{t('saving')}</span>
+              </p>
+            ) : null}
+            {error ? <p className="text-caption text-destructive">{error}</p> : null}
+          </div>
+        )}
+        <DialogFooter>
+          <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
+            {t('done')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+

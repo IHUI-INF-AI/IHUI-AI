@@ -74,6 +74,7 @@ import {
   isConfiguredVendor,
 } from './model-selector-options'
 import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
+import { PromptPresetDialog, PromptPresetEntry } from './prompt-preset-dialog'
 
 export { ModelCapsBadges } from './model-selector-parts'
 export { buildOptionsFromApi } from './model-selector-options'
@@ -544,6 +545,7 @@ export function ModelSelector({
   // Radix DropdownMenu 受控 open,trigger 常驻 DOM ⇒ 程序化置 true 时
   // content 仍以 trigger 为锚定位,无需额外坐标。
   const [internalMenuOpen, setInternalMenuOpen] = React.useState(false)
+  const [promptPresetOpen, setPromptPresetOpen] = React.useState(false)
   const menuOpen = controlledMenuOpen ?? internalMenuOpen
   const setMenuOpen = React.useCallback(
     (next: boolean) => {
@@ -777,6 +779,17 @@ export function ModelSelector({
             {poolScope === 'personal' ? t('modelScopePersonalHint') : t('modelScopeOpsHint')}
           </p>
         </div>
+        {/* 提示词切换:管理员在模型弹层直接打开,选完立即对本应用号池模型生效。 */}
+        {isAdmin ? (
+          <div className="px-1 pb-1">
+            <PromptPresetEntry
+              onOpen={() => {
+                setMenuOpen(false)
+                setPromptPresetOpen(true)
+              }}
+            />
+          </div>
+        ) : null}
         {/* 顶部扩展段(2026-11-20 用户定档):推理强度卡片不再压在最下面,置于来源档之后。 */}
         {header ? (
           <div className="pb-1.5 pt-0.5">
@@ -1001,6 +1014,9 @@ export function ModelSelector({
               内部交互(档位切换/抽屉唤起)与弹层共存。 */}
         {footer ? <div className="mt-1 pb-1 pt-1.5">{footer}</div> : null}
       </DropdownMenuContent>
+      {promptPresetOpen ? (
+        <PromptPresetDialog open={promptPresetOpen} onOpenChange={setPromptPresetOpen} />
+      ) : null}
     </DropdownMenu>
   )
 }

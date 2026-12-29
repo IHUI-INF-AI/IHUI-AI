@@ -638,6 +638,7 @@ export async function streamPoolChat(
           maxTokens: input.maxTokens,
           topP: input.topP,
           reasoningEffort: input.reasoningEffort,
+          caller: { agent: 'ihui-app' },
           tools: tools.length ? tools : undefined,
           toolChoice: tools.length ? input.toolChoice : undefined,
           signal: controller.signal,

@@ -22494,6 +22494,38 @@
     "realtimeVoiceTypePlaceholder": "輸入文字，按 Enter 傳送",
     "realtimeVoiceSendText": "傳送文字",
     "realtimeVoiceNoDraft": "輸入框裡還沒有草稿"
+,
+    "promptPreset": {
+      "entry": "提示詞"
+,
+      "title": "切換提示詞"
+,
+      "desc": "選一套提示詞，號池模型和 WorkBuddy 立即生效；本應用保留原有系統提示詞並追加這套提示詞。"
+,
+      "current": "目前提示詞"
+,
+      "loading": "正在讀取提示詞清單…"
+,
+      "loadingShort": "讀取中…"
+,
+      "empty": "還沒有可用的提示詞預設"
+,
+      "disabledOption": "關閉提示詞"
+,
+      "custom": "自訂提示詞"
+,
+      "applied": "提示詞已切換為「{name}」"
+,
+      "turnOff": "提示詞已關閉"
+,
+      "saving": "正在儲存…"
+,
+      "done": "完成"
+,
+      "error": "切換失敗，請稍後重試"
+,
+      "unavailable": "還沒安裝提示詞切換外掛，先在插件市場安裝後再用。"
+    }
   },
   "chatHistory": {
     "moveToGroup": "移動到分組",

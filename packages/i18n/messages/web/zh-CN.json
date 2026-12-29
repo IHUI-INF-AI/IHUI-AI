@@ -22494,6 +22494,38 @@
     "realtimeVoiceTypePlaceholder": "输入文字，按回车发送",
     "realtimeVoiceSendText": "发送文字",
     "realtimeVoiceNoDraft": "输入框里还没有草稿"
+,
+    "promptPreset": {
+      "entry": "提示词"
+,
+      "title": "切换提示词"
+,
+      "desc": "选一套提示词，号池模型和 WorkBuddy 立即生效；本应用保留原有系统提示词并追加这套提示词。"
+,
+      "current": "当前提示词"
+,
+      "loading": "正在读取提示词列表…"
+,
+      "loadingShort": "读取中…"
+,
+      "empty": "还没有可用的提示词预设"
+,
+      "disabledOption": "关闭提示词"
+,
+      "custom": "自定义提示词"
+,
+      "applied": "提示词已切换为「{name}」"
+,
+      "turnOff": "提示词已关闭"
+,
+      "saving": "正在保存…"
+,
+      "done": "完成"
+,
+      "error": "切换失败，请稍后重试"
+,
+      "unavailable": "还没安装提示词切换插件，先在插件市场安装后再用。"
+    }
   },
   "chatHistory": {
     "moveToGroup": "移动到分组",
