@@ -19,8 +19,10 @@
  *   - 所有 Web 画布组件禁止 Tailwind 彩色名调色板, 改用全局语义 token 或全局 CSS 变量;
  *   - 无限画布工作台外框与画布视口底色必须与工作区底卡同源, 唯一使用 bg-shell-panel,
  *     禁止 bg-card / bg-background / bg-master-canvas / bg-muted-soft 或内联背景色覆盖;
- *   - 右下角画布概览图由 canvas-minimap.tsx 唯一承载并复用 React Flow MiniMap, 必须保留
- *     最小化/展开控件; 缩略节点只用中性灰弱对比令牌, 禁止 foreground/primary 变量填充;
+ *   - 右下角画布概览图由 canvas-minimap.tsx 唯一承载并复用 React Flow MiniMap, 默认隐藏为
+ *     右下角淡色小圆点, 鼠标靠近/键盘聚焦淡入无标题栏磨砂小窗、移开延迟收起, 点击可固定;
+ *     必须保留触发点/悬浮小窗/悬停与延迟收起控制; 缩略节点只用中性灰弱对比令牌,
+ *     禁止 foreground/primary 变量填充; 工作台禁止回退裸 MiniMap;
  *   - RN 画布预览的 toneHex 必须传中性文字令牌 tk.text.tertiary, 不得传 tk.text.primary;
  *   - 预览占位文件禁止 Tailwind 彩色名调色板、任意色值类、硬编码 #hex / rgb()/hsl()。
  *
@@ -320,8 +322,8 @@ export function findCanvasBackgroundViolations(content, file = WORKBENCH_FILE) {
 }
 
 /**
- * 右下角画布概览图契约: 工作台只渲染 CanvasMinimap, 概览图组件必须复用 MiniMap 且保留最小化/展开两个控件。
- * 防止后续开发把概览图改回裸 MiniMap(无最小化) 或删掉收起入口。
+ * 右下角画布概览图契约: 工作台只渲染 CanvasMinimap; 概览图必须复用 MiniMap,
+ * 默认隐藏并保留淡色触发点、悬浮小窗、悬停热区与延迟收起, 防止回退成常驻灰色卡片或裸 MiniMap。
  * @param {string} content 源码全文
  * @param {string} file 仓库相对路径
  * @returns {{line:number,id:string,label:string,text:string}[]}
@@ -348,7 +350,7 @@ export function findCanvasMinimapContractViolations(content, file = WEB_MINIMAP)
     markerHit(
       '<CanvasMinimap',
       'canvas-minimap-single-owner',
-      '无限画布工作台必须渲染 CanvasMinimap(保留可最小化的概览图入口)',
+      '无限画布工作台必须渲染 CanvasMinimap(保留右下角悬浮概览图入口)',
     )
     return hits
   }
@@ -364,14 +366,42 @@ export function findCanvasMinimapContractViolations(content, file = WEB_MINIMAP)
     '概览图缺少根容器 data-testid="canvas-minimap"',
   )
   if (
-    !source.includes('data-testid="canvas-minimap-collapse"') ||
-    !source.includes('data-testid="canvas-minimap-expand"')
+    !source.includes('data-testid="canvas-minimap-trigger"') ||
+    !source.includes('data-testid="canvas-minimap-panel"')
   ) {
     hits.push({
       line: 1,
-      id: 'canvas-minimap-collapse-control',
-      label: '概览图必须同时保留最小化按钮(canvas-minimap-collapse)与展开入口(canvas-minimap-expand)',
-      text: 'canvas-minimap-collapse / canvas-minimap-expand',
+      id: 'canvas-minimap-trigger-panel',
+      label:
+        '概览图必须同时保留右下角淡色触发点(canvas-minimap-trigger)与悬浮小窗(canvas-minimap-panel)',
+      text: 'canvas-minimap-trigger / canvas-minimap-panel',
+    })
+  }
+  if (!source.includes('data-minimap-state') || !source.includes('aria-expanded=')) {
+    hits.push({
+      line: 1,
+      id: 'canvas-minimap-state',
+      label: '概览图必须暴露 data-minimap-state 与 aria-expanded 供默认隐藏/淡入状态验收',
+      text: 'data-minimap-state / aria-expanded',
+    })
+  }
+  if (
+    !/(?:onPointerEnter|onMouseEnter)/.test(source) ||
+    !/(?:onPointerLeave|onMouseLeave|pointermove)/.test(source)
+  ) {
+    hits.push({
+      line: 1,
+      id: 'canvas-minimap-hover-control',
+      label: '概览图必须支持鼠标靠近淡入/移开收起的悬停控制,不得回退成常驻展开卡片',
+      text: 'onPointerEnter / onPointerLeave / pointermove',
+    })
+  }
+  if (!/setTimeout\s*\(/.test(source)) {
+    hits.push({
+      line: 1,
+      id: 'canvas-minimap-close-delay',
+      label: '概览图移开后必须带短暂延迟再收起,避免鼠标掠过边缘时闪烁',
+      text: 'setTimeout(',
     })
   }
   return hits
@@ -549,17 +579,34 @@ function runSelfTest() {
     )
     return 1
   }
-  const minimapSnippet = `<Panel data-testid="canvas-minimap">
-    <Button data-testid="canvas-minimap-collapse" />
-    <Button data-testid="canvas-minimap-expand" />
-    <MiniMap />
+  const minimapSnippet = `<Panel data-testid="canvas-minimap-wrapper">
+    <div data-testid="canvas-minimap" data-minimap-state="hidden" onPointerEnter={enter} onPointerLeave={leave}>
+      <div data-testid="canvas-minimap-panel"><MiniMap /></div>
+      <button data-testid="canvas-minimap-trigger" aria-expanded={open} />
+      {const timer = setTimeout(() => close(), 150)}
+    </div>
   </Panel>`
   const minimapCases = [
     [WEB_MINIMAP, minimapSnippet, []],
     [
       WEB_MINIMAP,
-      minimapSnippet.replace('data-testid="canvas-minimap-collapse"', ''),
-      ['canvas-minimap-collapse-control'],
+      minimapSnippet.replace('data-testid="canvas-minimap-trigger"', ''),
+      ['canvas-minimap-trigger-panel'],
+    ],
+    [
+      WEB_MINIMAP,
+      minimapSnippet.replace('data-minimap-state="hidden"', ''),
+      ['canvas-minimap-state'],
+    ],
+    [
+      WEB_MINIMAP,
+      minimapSnippet.replace('onPointerEnter={enter} onPointerLeave={leave}', ''),
+      ['canvas-minimap-hover-control'],
+    ],
+    [
+      WEB_MINIMAP,
+      minimapSnippet.replace('setTimeout(() => close(), 150)', 'close()'),
+      ['canvas-minimap-close-delay'],
     ],
     [
       WEB_MINIMAP,

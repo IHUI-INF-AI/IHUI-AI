@@ -11,16 +11,17 @@ import { CANVAS_TONE_HEX, canvasEdgeArrowPath } from '@ihui/shared/canvas'
 interface CanvasEdgeData extends Record<string, unknown> {
   fromToneHex?: string
   toToneHex?: string
-  /** AI 刚刚新增此连线:短时高亮,让用户实时看到连线动作 */
+  /** AI 刚刚新增此连线:短时保留语义高亮,让用户实时看到连线动作 */
   aiActive?: boolean
 }
 
 export type CanvasFlowEdge = Edge<CanvasEdgeData, 'canvasEdge'>
 
 /**
- * 无限画布自定义连线:
- * - 源节点色调 → 目标节点色调的水平渐变,和节点顶部色条同源;
- * - 外层柔光 + 内层实线 + 末端箭头,选中/悬停加宽并显示流动虚点;
+ * 无限画布自定义连线(极简专业工具风):
+ * - 平时是中性灰细线、无发光、小箭头,不抢节点注意力;
+ * - 悬停/选中变为更深的中性灰并略微加粗;
+ * - 只有 AI 正在新增/修改这条连线时才显示源→目标语义渐变与流动虚点;
  * - 透明交互热区 18px,细线也容易点选。
  */
 export const CanvasEdge = React.memo(function CanvasEdge({
@@ -47,14 +48,23 @@ export const CanvasEdge = React.memo(function CanvasEdge({
   })
   const tones = data as CanvasEdgeData | undefined
   const aiActive = Boolean(tones?.aiActive)
-  const active = Boolean(selected) || hovered || aiActive
+  const highlighted = Boolean(selected) || hovered
+  const active = highlighted || aiActive
   const from = tones?.fromToneHex ?? CANVAS_TONE_HEX.neutral
   const to = tones?.toToneHex ?? CANVAS_TONE_HEX.neutral
   const arrow =
     targetPosition === Position.Top || targetPosition === Position.Bottom
       ? null
-      : canvasEdgeArrowPath(targetX, targetY, targetPosition === Position.Right ? 'right' : 'left')
-  const stroke = `url(#${gradientId})`
+      : canvasEdgeArrowPath(
+          targetX,
+          targetY,
+          targetPosition === Position.Right ? 'right' : 'left',
+          aiActive ? 0.85 : 0.7,
+        )
+  const neutralStroke = highlighted
+    ? 'var(--color-muted-foreground)'
+    : 'var(--color-line-container-strong)'
+  const stroke = aiActive ? `url(#${gradientId})` : neutralStroke
 
   return (
     <g
@@ -64,47 +74,48 @@ export const CanvasEdge = React.memo(function CanvasEdge({
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
-      <defs>
-        <linearGradient
-          id={gradientId}
-          gradientUnits="userSpaceOnUse"
-          x1={sourceX}
-          y1={sourceY}
-          x2={targetX}
-          y2={targetY}
-        >
-          <stop offset="0%" stopColor={from} />
-          <stop offset="100%" stopColor={to} />
-        </linearGradient>
-      </defs>
+      {aiActive ? (
+        <defs>
+          <linearGradient
+            id={gradientId}
+            gradientUnits="userSpaceOnUse"
+            x1={sourceX}
+            y1={sourceY}
+            x2={targetX}
+            y2={targetY}
+          >
+            <stop offset="0%" stopColor={from} />
+            <stop offset="100%" stopColor={to} />
+          </linearGradient>
+        </defs>
+      ) : null}
 
-      {/* 外层柔光:选中/悬停更宽更亮,平时只留一层很淡的氛围 */}
+      {aiActive ? (
+        <path
+          d={edgePath}
+          fill="none"
+          stroke={stroke}
+          strokeWidth={8}
+          strokeOpacity={0.12}
+          strokeLinecap="round"
+          pointerEvents="none"
+        />
+      ) : null}
       <path
         d={edgePath}
         fill="none"
         stroke={stroke}
-        strokeWidth={active ? 12 : 8}
-        strokeOpacity={active ? 0.2 : 0.08}
+        strokeWidth={aiActive ? 2 : highlighted ? 1.75 : 1.25}
+        strokeOpacity={highlighted || aiActive ? 1 : 0.9}
         strokeLinecap="round"
         pointerEvents="none"
       />
-      {/* 主连线 */}
-      <path
-        d={edgePath}
-        fill="none"
-        stroke={stroke}
-        strokeWidth={active ? 2.4 : 1.6}
-        strokeOpacity={active ? 1 : 0.86}
-        strokeLinecap="round"
-        pointerEvents="none"
-      />
-      {/* 选中/悬停:流动虚点,让方向一眼可见 */}
-      {active ? (
+      {aiActive ? (
         <path
           d={edgePath}
           fill="none"
           stroke="var(--color-card)"
-          strokeWidth={2.2}
+          strokeWidth={1.8}
           strokeOpacity={0.9}
           strokeLinecap="round"
           strokeDasharray="1 11"
@@ -117,7 +128,7 @@ export const CanvasEdge = React.memo(function CanvasEdge({
           d={arrow}
           fill="none"
           stroke={stroke}
-          strokeWidth={active ? 2.4 : 1.8}
+          strokeWidth={aiActive ? 1.9 : highlighted ? 1.75 : 1.25}
           strokeLinecap="round"
           strokeLinejoin="round"
           pointerEvents="none"

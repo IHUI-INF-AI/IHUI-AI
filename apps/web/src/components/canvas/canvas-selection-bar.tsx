@@ -69,7 +69,7 @@ export function CanvasSelectionBar({ offsetLeft = 0 }: { offsetLeft?: number }) 
         width: 'max-content',
         maxWidth: `calc(100% - ${offsetLeft + 24}px)`,
       }}
-      className="absolute top-3 z-20 flex -translate-x-1/2 flex-wrap items-center justify-center gap-0.5 rounded-xl border border-line-container bg-card/95 px-2 py-1 shadow-elevation-lg backdrop-blur-sm"
+      className="absolute top-3 z-20 flex -translate-x-1/2 flex-wrap items-center justify-center gap-0.5 rounded-lg border border-line-container/80 bg-card/95 px-1.5 py-1 shadow-elevation-sm backdrop-blur-sm"
     >
       <StatusPill className="mr-1.5 bg-muted-soft text-size-caption tabular-nums text-foreground">
         {t('selectedCount', { count: selected.length })}

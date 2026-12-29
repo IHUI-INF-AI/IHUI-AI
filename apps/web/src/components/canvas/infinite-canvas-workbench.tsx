@@ -65,6 +65,7 @@ import { CanvasNodeCard, type CanvasFlowNode } from './canvas-node-card'
 import { CanvasSidebar } from './canvas-sidebar'
 import { CanvasInspector } from './canvas-inspector'
 import { CanvasMinimap } from './canvas-minimap'
+import { CanvasViewDock } from './canvas-view-dock'
 import { CanvasSelectionBar } from './canvas-selection-bar'
 import { CanvasToolbar } from './canvas-toolbar'
 import { createWebCanvasSyncAdapter } from './web-canvas-adapter'
@@ -74,6 +75,21 @@ import { createDateFormatter } from '@/lib/date-format'
 const nodeTypes: NodeTypes = { ihuiCanvasNode: CanvasNodeCard }
 const edgeTypes: EdgeTypes = { canvasEdge: CanvasEdge }
 const INFINITE_CANVAS_OVERLAY_ID = 'infinite-canvas-workbench'
+const VIEWPORT_ANIMATION_MS = 160
+
+interface CanvasViewportTarget {
+  x: number
+  y: number
+  zoom: number
+}
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  )
+}
 
 interface RfNodeCacheEntry {
   node: CanvasNode
@@ -179,6 +195,7 @@ export function InfiniteCanvasWorkbench() {
   const aiIdleTimerRef = React.useRef<number | null>(null)
   const aiFlashTimerRef = React.useRef<number | null>(null)
   const aiLogClearTimerRef = React.useRef<number | null>(null)
+  const viewportAnimRef = React.useRef<number | null>(null)
   const generatingSummary = React.useMemo(
     () => summarizeCanvasGeneratingNodes(doc.nodes),
     [doc.nodes],
@@ -254,6 +271,39 @@ export function InfiniteCanvasWorkbench() {
 
   const beginEdit = React.useCallback(() => store.beginTransaction(), [store])
   const endEdit = React.useCallback(() => store.endTransaction(), [store])
+  const animateViewportTo = React.useCallback(
+    (target: CanvasViewportTarget) => {
+      if (viewportAnimRef.current !== null) {
+        window.cancelAnimationFrame(viewportAnimRef.current)
+        viewportAnimRef.current = null
+      }
+      if (prefersReducedMotion()) {
+        store.setViewport(target, { dirty: false })
+        return
+      }
+      const start = store.getState().doc.viewport
+      const startedAt = performance.now()
+      const tick = (now: number) => {
+        const progress = Math.min(1, (now - startedAt) / VIEWPORT_ANIMATION_MS)
+        const eased = 1 - Math.pow(1 - progress, 3)
+        store.setViewport(
+          {
+            x: start.x + (target.x - start.x) * eased,
+            y: start.y + (target.y - start.y) * eased,
+            zoom: start.zoom + (target.zoom - start.zoom) * eased,
+          },
+          { dirty: false },
+        )
+        if (progress < 1) {
+          viewportAnimRef.current = window.requestAnimationFrame(tick)
+        } else {
+          viewportAnimRef.current = null
+        }
+      }
+      viewportAnimRef.current = window.requestAnimationFrame(tick)
+    },
+    [store],
+  )
   const autoLayoutGrid = React.useCallback(() => {
     const state = store.getState()
     const targets = autoLayoutGridTargets(state.doc, state.selectedNodeIds)
@@ -265,12 +315,11 @@ export function InfiniteCanvasWorkbench() {
     })
     store.autoLayoutNodes('grid', { columns, gap: CANVAS_GRID_GAP })
     if (el && el.clientWidth > 0 && el.clientHeight > 0) {
-      store.setViewport(
+      animateViewportTo(
         computeFitViewport(store.getState().doc.nodes, el.clientWidth, el.clientHeight, 72),
-        { dirty: false },
       )
     }
-  }, [store])
+  }, [animateViewportTo, store])
   const ctx = React.useMemo<CanvasWorkbenchContextValue>(
     () => ({ store, beginEdit, endEdit, autoLayoutGrid }),
     [store, beginEdit, endEdit, autoLayoutGrid],
@@ -388,21 +437,20 @@ export function InfiniteCanvasWorkbench() {
   const handleFitView = React.useCallback(() => {
     const el = containerRef.current
     const nodes = store.getState().doc.nodes
-    store.setViewport(
+    animateViewportTo(
       computeFitViewport(nodes, el?.clientWidth ?? 1200, el?.clientHeight ?? 700, 72),
-      { dirty: false },
     )
-  }, [store])
+  }, [animateViewportTo, store])
 
   const handleZoomBy = React.useCallback(
     (factor: number) => {
       const el = containerRef.current
       const center = { x: (el?.clientWidth ?? 1000) / 2, y: (el?.clientHeight ?? 640) / 2 }
-      store.setViewport(viewportForPinch(store.getState().doc.viewport, center, center, factor), {
-        dirty: false,
-      })
+      animateViewportTo(
+        viewportForPinch(store.getState().doc.viewport, center, center, factor),
+      )
     },
-    [store],
+    [animateViewportTo, store],
   )
 
   const handleSave = React.useCallback(async () => {
@@ -926,6 +974,7 @@ export function InfiniteCanvasWorkbench() {
     () => () => {
       if (aiFlashTimerRef.current !== null) window.clearTimeout(aiFlashTimerRef.current)
       if (aiLogClearTimerRef.current !== null) window.clearTimeout(aiLogClearTimerRef.current)
+      if (viewportAnimRef.current !== null) window.cancelAnimationFrame(viewportAnimRef.current)
     },
     [],
   )
@@ -981,12 +1030,14 @@ export function InfiniteCanvasWorkbench() {
   // 画布样式由文档里的「画布样式」节点决定;节点改动后容器圆角与点阵立即跟着变。
   const stylePreset = canvasStylePresetOfDocument(doc)
   const activityLeft = paletteOpen && !dockPanels ? 260 : 12
+  // 点阵比默认稍疏、颜色更淡,只做空间参照,不形成脏背景。
+  const dotGap = Math.round(stylePreset.gridGap * 1.25)
 
   return (
     <CanvasWorkbenchContext.Provider value={ctx}>
       <div
         ref={workbenchRef}
-        className="flex h-full min-h-0 flex-col gap-2 bg-shell-panel p-2"
+        className="flex h-full min-h-0 flex-col gap-1.5 bg-shell-panel p-2"
         data-testid="ai-panel-infinite-canvas"
       >
         <CanvasToolbar
@@ -996,14 +1047,6 @@ export function InfiniteCanvasWorkbench() {
           onTitleEditEnd={endEdit}
           paletteOpen={paletteOpen}
           onTogglePalette={() => setPaletteOpen((open) => !open)}
-          canUndo={canUndo}
-          canRedo={canRedo}
-          onUndo={() => store.undo()}
-          onRedo={() => store.redo()}
-          zoomPercent={Math.round(doc.viewport.zoom * 100)}
-          onZoomOut={() => handleZoomBy(1 / 1.2)}
-          onZoomIn={() => handleZoomBy(1.2)}
-          onFitView={handleFitView}
           onAutoLayout={autoLayoutGrid}
           onImportAiPanels={handleImportAiPanels}
           onSave={() => void handleSave()}
@@ -1043,7 +1086,7 @@ export function InfiniteCanvasWorkbench() {
               Math.round(doc.viewport.x),
               Math.round(doc.viewport.y),
             ].join(':')}
-            className="relative min-h-0 flex-1 overflow-hidden rounded-lg border border-line-container bg-shell-panel shadow-elevation-sm"
+            className="relative min-h-0 flex-1 overflow-hidden rounded-xl border border-line-container/80 bg-shell-panel"
           >
             <ReactFlow
               nodes={rfNodes}
@@ -1089,14 +1132,24 @@ export function InfiniteCanvasWorkbench() {
             >
               <Background
                 variant={BackgroundVariant.Dots}
-                gap={stylePreset.gridGap}
+                gap={dotGap}
                 size={stylePreset.gridSize}
-                color="var(--color-line-container-strong)"
+                color="var(--color-line-divider)"
               />
               {!stylePreset.hideMiniMap && <CanvasMinimap />}
             </ReactFlow>
 
             <CanvasAiCursor point={aiCursorPoint} state={aiCursor?.state ?? 'acting'} />
+            <CanvasViewDock
+              canUndo={canUndo}
+              canRedo={canRedo}
+              onUndo={() => store.undo()}
+              onRedo={() => store.redo()}
+              zoomPercent={Math.round(doc.viewport.zoom * 100)}
+              onZoomOut={() => handleZoomBy(1 / 1.2)}
+              onZoomIn={() => handleZoomBy(1.2)}
+              onFitView={handleFitView}
+            />
 
             {(activeLabel || aiLog.length > 0 || generatingSummary) && (
               <div
@@ -1118,7 +1171,7 @@ export function InfiniteCanvasWorkbench() {
                   top: 12,
                   width: `min(300px, calc(100% - ${activityLeft + 12}px))`,
                 }}
-                className="pointer-events-none absolute z-20 rounded-lg border border-line-container bg-card px-3 py-2.5 shadow-elevation-md"
+                className="pointer-events-none absolute z-20 rounded-lg border border-line-divider/70 bg-shell-panel/85 px-2.5 py-2 backdrop-blur-sm"
               >
                 <div className="flex items-start gap-2 text-label font-medium text-foreground">
                   {activeLabel ? (
@@ -1126,10 +1179,10 @@ export function InfiniteCanvasWorkbench() {
                       iconOnly
                       size="md"
                       motionSafe
-                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary"
+                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground"
                     />
                   ) : (
-                    <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                    <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                   )}
                   <span className="min-w-0 flex-1 break-words leading-snug">
                     {activeLabel ?? t('aiRecent')}
@@ -1157,7 +1210,7 @@ export function InfiniteCanvasWorkbench() {
                         key={entry.id}
                         className="flex items-start gap-1.5 text-size-caption text-muted-foreground"
                       >
-                        <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-primary" />
+                        <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-muted-foreground/50" />
                         <span className="min-w-0 flex-1 break-words">{entry.text}</span>
                         <span className="shrink-0 tabular-nums opacity-70">
                           {AI_LOG_TIME_FORMAT.format(entry.time)}
@@ -1168,10 +1221,10 @@ export function InfiniteCanvasWorkbench() {
                 )}
                 {activeLabel && (
                   <div
-                    className="mt-2 h-0.5 overflow-hidden rounded-xs bg-primary/15"
+                    className="mt-2 h-0.5 overflow-hidden rounded-xs bg-muted-foreground/20"
                     aria-hidden="true"
                   >
-                    <div className="h-full w-1/2 rounded-xs bg-primary motion-safe:animate-pulse" />
+                    <div className="h-full w-1/2 rounded-xs bg-muted-foreground/60 motion-safe:animate-pulse" />
                   </div>
                 )}
               </div>
@@ -1207,15 +1260,15 @@ export function InfiniteCanvasWorkbench() {
 
             {doc.nodes.length === 0 && (
               <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                <p className="rounded-xl border border-dashed border-line-container-strong bg-card/90 px-5 py-3 text-center text-label text-muted-foreground shadow-elevation-sm">
+                <p className="max-w-sm px-4 text-center text-size-caption text-muted-foreground/70">
                   {t('emptyCanvasHint')}
                 </p>
               </div>
             )}
 
             {sync.status === 'conflict' && (
-              <div className="absolute bottom-4 left-1/2 z-20 flex max-w-[92%] -translate-x-1/2 flex-wrap items-center gap-2 rounded-lg border border-line-container-strong bg-card px-3 py-2 shadow-elevation-md">
-                <span className="text-label text-foreground">{sync.error ?? t('cloudNewer')}</span>
+              <div className="absolute left-1/2 top-3 z-20 flex max-w-[92%] -translate-x-1/2 flex-wrap items-center gap-2 rounded-lg border border-line-container/80 bg-card/95 px-2.5 py-1.5 shadow-elevation-sm backdrop-blur-sm">
+                <span className="text-size-caption text-foreground">{sync.error ?? t('cloudNewer')}</span>
                 <Button type="button" size="sm" onClick={() => void controller.overwriteRemote()}>
                   {t('keepLocalOverwrite')}
                 </Button>
@@ -1231,8 +1284,8 @@ export function InfiniteCanvasWorkbench() {
             )}
 
             {sync.status === 'error' && (
-              <div className="absolute bottom-4 left-1/2 z-20 flex max-w-[92%] -translate-x-1/2 items-center gap-2 rounded-lg border border-line-container-strong bg-card px-3 py-2 shadow-elevation-md">
-                <span className="truncate text-label text-destructive">
+              <div className="absolute left-1/2 top-3 z-20 flex max-w-[92%] -translate-x-1/2 items-center gap-2 rounded-lg border border-line-container/80 bg-card/95 px-2.5 py-1.5 shadow-elevation-sm backdrop-blur-sm">
+                <span className="truncate text-size-caption text-destructive">
                   {sync.error ?? t('saveFailed')}
                 </span>
                 <Button

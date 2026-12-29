@@ -92,6 +92,10 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
   const outputPorts = canvasOutputPortsOf(node.type)
   const accent = node.accent && node.accent !== 'neutral' ? node.accent : null
   const tone = canvasToneOfNode(node)
+  const portClassName = cn(
+    '!h-2 !w-2 !min-h-0 !min-w-0 !rounded-full !border !border-line-container-strong !bg-card motion-safe:transition-transform hover:!scale-125 hover:!border-line-focus',
+    overview && '!pointer-events-none !opacity-0',
+  )
 
   return (
     <>
@@ -106,7 +110,7 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
           }
           onResizeEnd={() => endEdit()}
           lineClassName="!border-line-focus"
-          handleClassName="!h-2 !w-2 !rounded-xs !border !border-line-focus !bg-card"
+          handleClassName="!h-1.5 !w-1.5 !rounded-full !border !border-line-focus !bg-card"
         />
       )}
       {inputPorts.map((port, index) => (
@@ -117,7 +121,7 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
           position={Position.Left}
           style={{ top: handleTop(index, inputPorts.length) }}
           aria-label={t('portInput', { label: port.label, type: port.dataType })}
-          className="!h-2.5 !w-2.5 !min-h-0 !min-w-0 !rounded-full !border-2 !border-line-container-strong !bg-card transition-transform hover:!scale-125 hover:!border-line-focus"
+          className={portClassName}
         />
       ))}
       <div
@@ -127,48 +131,44 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
         data-accent={node.accent ?? 'neutral'}
         data-tone={tone}
         data-ai-active={aiActive ? 'true' : 'false'}
+        data-canvas-overview={overview ? 'true' : 'false'}
         style={{ borderRadius: 'var(--canvas-node-radius, var(--radius-lg))' }}
         className={cn(
-          'group relative flex h-full w-full flex-col overflow-hidden rounded-lg border bg-card text-foreground transition-[border-color,box-shadow] duration-150',
+          'group relative flex h-full w-full flex-col overflow-hidden rounded-lg border text-foreground motion-safe:transition-[border-color,box-shadow] motion-safe:duration-150',
+          overview ? 'border-line-container/60 bg-muted-soft/40' : 'bg-card',
           selected
-            ? 'border-line-focus shadow-elevation-lg ring-2 ring-line-focus/80'
+            ? 'border-line-focus shadow-elevation-sm ring-1 ring-line-focus/40'
             : aiActive
-              ? 'border-line-selected shadow-elevation-lg ring-2 ring-line-selected'
-              : 'border-line-container shadow-elevation-sm hover:border-line-container-strong',
+              ? 'border-line-selected shadow-elevation-sm ring-1 ring-line-selected/40'
+              : !overview && 'border-line-container/80 hover:border-line-container-strong',
         )}
       >
         {overview ? (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-card p-2 text-center">
+          <div className="flex h-full w-full items-center justify-center bg-muted-soft/30 p-1.5">
             <span
               aria-hidden="true"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted-soft text-muted-foreground"
+              className="inline-flex h-5 w-5 items-center justify-center rounded-sm text-muted-foreground/45"
             >
-              <CanvasNodeTypeIcon type={node.type} className="h-5 w-5 shrink-0" />
+              <CanvasNodeTypeIcon type={node.type} className="h-3.5 w-3.5 shrink-0" />
             </span>
-            <div className="line-clamp-2 text-size-caption font-medium leading-tight text-foreground">
-              {node.title}
-            </div>
-            <div className="truncate text-size-badge leading-tight text-muted-foreground">
-              {spec.group}
-            </div>
           </div>
         ) : (
           <>
-            <div className="canvas-node-drag-handle flex h-10 shrink-0 cursor-grab items-center gap-2 border-b border-line-divider/70 bg-card px-2.5 transition-colors group-hover:bg-muted-soft active:cursor-grabbing">
+            <div className="canvas-node-drag-handle flex h-9 shrink-0 cursor-grab items-center gap-1.5 border-b border-line-divider/60 bg-card px-2.5 transition-colors group-hover:bg-muted-soft/40 active:cursor-grabbing">
               <span
                 className={cn(
-                  'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border',
-                  isAiPanel
-                    ? 'border-line-container bg-secondary text-foreground'
-                    : 'border-line-divider bg-muted-soft text-muted-foreground',
+                  'inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm',
+                  isAiPanel ? 'bg-muted-soft text-foreground' : 'text-muted-foreground',
                 )}
               >
                 <CanvasNodeTypeIcon type={node.type} className="h-3.5 w-3.5 shrink-0" />
               </span>
               <div className="min-w-0 flex-1">
-                <div className="truncate text-label font-semibold leading-tight">{node.title}</div>
-                {!isAiPanel && (
-                  <div className="mt-0.5 truncate text-size-badge leading-tight text-muted-foreground">
+                <div className="truncate text-size-caption font-medium leading-tight text-foreground">
+                  {node.title}
+                </div>
+                {!isAiPanel && liveZoom && (
+                  <div className="mt-0.5 truncate text-size-badge leading-tight text-muted-foreground/80">
                     {spec.group}
                   </div>
                 )}
@@ -177,7 +177,7 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
                 <Tooltip content={t('accentLabel', { color: accent })}>
                   <span
                     className={cn(
-                      'h-2 w-2 shrink-0 rounded-full ring-2 ring-card',
+                      'h-1.5 w-1.5 shrink-0 rounded-full',
                       ACCENT_DOT_CLASS[accent],
                     )}
                   />
@@ -187,9 +187,9 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
                 <Tooltip content={t('nodeLocked')}>
                   <span
                     aria-label={t('nodeLocked')}
-                    className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-xs bg-muted text-muted-foreground"
+                    className="inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center text-muted-foreground"
                   >
-                    <Lock className="h-2.5 w-2.5" />
+                    <Lock className="h-3 w-3" />
                   </span>
                 </Tooltip>
               )}
@@ -198,13 +198,13 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
                   data-testid="canvas-node-ai-badge"
                   data-ai-badge={aiBadgeText}
                   aria-label={aiBadgeAria}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-size-caption font-medium text-foreground"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-muted px-1 py-0.5 text-size-badge font-medium text-foreground"
                 >
                   <span
                     aria-hidden="true"
                     className={cn(
-                      'h-1.5 w-1.5 shrink-0 rounded-full bg-foreground',
-                      aiBadgeBusy && 'animate-pulse',
+                      'h-1 w-1 shrink-0 rounded-full bg-foreground',
+                      aiBadgeBusy && 'motion-safe:animate-pulse',
                     )}
                   />
                   {aiBadgeText}
@@ -212,7 +212,7 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
               )}
               <GripVertical
                 aria-hidden="true"
-                className="h-3 w-3 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100"
+                className="h-3 w-3 shrink-0 text-muted-foreground/60 opacity-0 transition-opacity group-hover:opacity-100"
               />
             </div>
             <div className="min-h-0 flex-1 overflow-hidden">
@@ -241,7 +241,7 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
           position={Position.Right}
           style={{ top: handleTop(index, outputPorts.length) }}
           aria-label={t('portOutput', { label: port.label, type: port.dataType })}
-          className="!h-2.5 !w-2.5 !min-h-0 !min-w-0 !rounded-full !border-2 !border-line-container-strong !bg-card transition-transform hover:!scale-125 hover:!border-line-focus"
+          className={portClassName}
         />
       ))}
     </>

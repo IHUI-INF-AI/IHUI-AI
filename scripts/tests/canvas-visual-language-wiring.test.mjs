@@ -52,7 +52,7 @@ test('无限画布工作台外框与视口底色和 MainShell 工作区底卡同
   assert.match(workbench, /data-testid="infinite-canvas"/)
 })
 
-test('右下角概览图复用 MiniMap 且可最小化/展开,不再用前景色填充', () => {
+test('右下角概览图默认隐藏为淡色触发点、靠近淡入悬浮小窗,仍复用 MiniMap 且不用前景色填充', () => {
   const workbench = read('apps/web/src/components/canvas/infinite-canvas-workbench.tsx')
   assert.deepEqual(
     findCanvasMinimapContractViolations(
@@ -66,11 +66,17 @@ test('右下角概览图复用 MiniMap 且可最小化/展开,不再用前景色
 
   const minimap = read('apps/web/src/components/canvas/canvas-minimap.tsx')
   assert.deepEqual(findCanvasMinimapContractViolations(minimap), [])
-  assert.match(minimap, /data-testid="canvas-minimap-collapse"/)
-  assert.match(minimap, /data-testid="canvas-minimap-expand"/)
-  assert.match(minimap, /localStorage/)
+  assert.match(minimap, /data-testid="canvas-minimap-trigger"/)
+  assert.match(minimap, /data-testid="canvas-minimap-panel"/)
+  assert.match(minimap, /data-minimap-state=/)
+  assert.match(minimap, /aria-expanded=\{open\}/)
+  assert.match(minimap, /onPointerEnter=/)
+  assert.match(minimap, /MINIMAP_CLOSE_DELAY_MS/)
   assert.match(minimap, /var\(--color-line-container-strong\)/)
   assert.doesNotMatch(minimap, /var\(--color-(?:foreground|primary)\)/)
+  // 旧版常驻「概览」卡片标题/最小化按钮已移除,不再回潮成右下角大卡片
+  assert.doesNotMatch(minimap, /canvas-minimap-collapse|canvas-minimap-expand/)
+  assert.doesNotMatch(minimap, /minimizeMinimap.*<\/span>|>\{t\('minimap'\)\}<\/span>/)
 
   for (const lang of ['zh-CN', 'zh-TW', 'en', 'ja', 'ko']) {
     const messages = JSON.parse(read(`packages/i18n/messages/web/${lang}.json`))
@@ -81,6 +87,11 @@ test('右下角概览图复用 MiniMap 且可最小化/展开,不再用前景色
         `${lang}.json 缺少 canvasUi.${key}`,
       )
     }
+    assert.equal(
+      typeof messages.canvasWorkbench.viewDockAria,
+      'string',
+      `${lang}.json 缺少 canvasWorkbench.viewDockAria`,
+    )
   }
 })
 
@@ -120,6 +131,44 @@ test('推送中继安装脚本覆盖当前 origin(ssh GitHub) 与 gitee 远端,�
   assert.match(setup, /\['origin', 'gitee', 'github'\]/)
   assert.match(setup, /ssh:\/\//)
   assert.match(setup, /path\.join\(GATE_ROOT, `\$\{remoteName\}\.git`\)/)
+})
+
+test('极简专业工具风画布:工具栏收口、左下视图胶囊与低倍率灰块/中性连线单源不回退', () => {
+  const workbench = read('apps/web/src/components/canvas/infinite-canvas-workbench.tsx')
+  assert.match(workbench, /<CanvasToolbar/)
+  assert.match(workbench, /<CanvasViewDock/)
+  assert.match(workbench, /<Background[\s\S]{0,220}gap=\{dotGap\}[\s\S]{0,220}color="var\(--color-line-divider\)"/)
+  assert.doesNotMatch(workbench, /rounded-xl border border-line-container bg-card shadow-elevation-sm|<MiniMap\b/)
+
+  const toolbar = read('apps/web/src/components/canvas/canvas-toolbar.tsx')
+  assert.match(toolbar, /data-testid="canvas-toolbar-more"/)
+  assert.match(toolbar, /data-testid="canvas-toolbar-auto-layout"/)
+  assert.match(toolbar, /data-testid="canvas-toolbar-import"/)
+  assert.match(toolbar, /data-testid="canvas-save"/)
+  assert.doesNotMatch(toolbar, /data-testid="canvas-(?:undo|redo|zoom-(?:in|out)|fit-view)"/)
+  assert.doesNotMatch(toolbar, /bg-card[^"]*shadow-elevation|shadow-elevation-sm/)
+
+  const dock = read('apps/web/src/components/canvas/canvas-view-dock.tsx')
+  for (const id of ['canvas-view-dock', 'canvas-undo', 'canvas-redo', 'canvas-zoom-out', 'canvas-zoom-percent', 'canvas-zoom-in', 'canvas-fit-view']) {
+    assert.match(dock, new RegExp(`data-testid="${id}"`), `左下视图胶囊缺少 ${id}`)
+  }
+
+  const nodeCard = read('apps/web/src/components/canvas/canvas-node-card.tsx')
+  assert.match(nodeCard, /const overview = overviewZoom && !selected/)
+  assert.match(nodeCard, /data-canvas-overview=/)
+  assert.match(nodeCard, /!isAiPanel && liveZoom/)
+  assert.match(nodeCard, /overview \? \(|overview \? 'border-line-container\/60 bg-muted-soft\/40'/)
+
+  const edge = read('apps/web/src/components/canvas/canvas-edge.tsx')
+  assert.match(edge, /var\(--color-line-container-strong\)/)
+  assert.match(edge, /var\(--color-muted-foreground\)/)
+  assert.match(edge, /aiActive \? \(\s*<defs>/)
+  assert.doesNotMatch(edge, /strokeOpacity=\{active \? 0\.2/)
+
+  for (const file of ['apps/web/src/components/canvas/canvas-minimap.tsx', 'apps/web/src/components/canvas/canvas-node-card.tsx']) {
+    assert.match(read(file), /motion-safe:transition|motion-reduce:transition-none/, `${file} 必须适配 reduced motion`)
+  }
+  assert.match(workbench, /prefers-reduced-motion/)
 })
 
 test('画布全部生产组件不使用 Tailwind 彩色名调色板,守门覆盖全画布目录', () => {

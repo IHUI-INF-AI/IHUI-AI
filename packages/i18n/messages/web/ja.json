@@ -22494,38 +22494,6 @@
     "realtimeVoiceTypePlaceholder": "メッセージを入力して Enter で送信",
     "realtimeVoiceSendText": "テキストを送信",
     "realtimeVoiceNoDraft": "入力欄にまだ下書きがありません"
-,
-    "promptPreset": {
-      "entry": "プロンプト"
-,
-      "title": "プロンプトを切り替え"
-,
-      "desc": "プリセットを選ぶと、プールモデルと WorkBuddy にすぐ反映されます。このアプリでは元のシステムプロンプトを残したまま追加します。"
-,
-      "current": "現在のプロンプト"
-,
-      "loading": "プロンプト一覧を読み込み中…"
-,
-      "loadingShort": "読み込み中…"
-,
-      "empty": "利用できるプロンプトプリセットがありません"
-,
-      "disabledOption": "プロンプトをオフ"
-,
-      "custom": "カスタムプロンプト"
-,
-      "applied": "プロンプトを「{name}」に切り替えました"
-,
-      "turnOff": "プロンプトをオフにしました"
-,
-      "saving": "保存中…"
-,
-      "done": "完了"
-,
-      "error": "切り替えに失敗しました。後でもう一度お試しください。"
-,
-      "unavailable": "プロンプト切り替えプラグインが未インストールです。先にプラグインマーケットからインストールしてください。"
-    }
   },
   "chatHistory": {
     "moveToGroup": "グループへ移動",
@@ -34007,12 +33975,7 @@
     "loginSecurityTitle": "ログイン管理",
     "marketingEmail": "マーケティングメール",
     "miniappQr": "ミニアプリQRコード",
-    "miniappQrDesc": "クリックまたはスキャンで開く",
-    "miniappTitle": "ミニアプリ",
-    "miniappPlatformWechat": "WeChat",
-    "miniappPlatformAlipay": "Alipay",
-    "miniappPlatformDouyin": "Douyin",
-    "miniappOpen": "開く",
+    "miniappQrDesc": "スキャンしてミニアプリを体験",
     "modelRecordAlgorithmType": "アルゴリズムタイプ",
     "modelRecordAlgorithmTypeValue": "生成・合成タイプ",
     "modelRecordApplicant": "備案申請者",
@@ -45726,6 +45689,7 @@
     "collapseSidebar": "サイドバーを閉じる",
     "expandSidebar": "サイドバーを開く",
     "titleAria": "キャンバスのタイトル",
+    "viewDockAria": "キャンバス表示コントロール",
     "undo": "元に戻す",
     "redo": "やり直す",
     "zoomOut": "縮小",
