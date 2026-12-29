@@ -747,6 +747,14 @@ const nextConfig: NextConfig = {
           source: '/api/master/chat/:path*',
           destination: `${IHUI_AI_PROXY_TARGET}/api/v1/ai/master/chat/:path*`,
         },
+        // 2026-12-30 立(总管评测效能卡):把 /api/master/eval/* 直转 ai-service 8803 的
+        // /api/v1/ai/master/eval/*(GET summary 等)。8802 api 层没有该路由,落 /api/:path*
+        // 兜底会回 404 "Route GET:/api/master/eval/summary not found";Web 评测效能卡与
+        // RN/小程序共享层都打 /api/master/eval/summary,同一条改写覆盖两端。
+        {
+          source: '/api/master/eval/:path*',
+          destination: `${IHUI_AI_PROXY_TARGET}/api/v1/ai/master/eval/:path*`,
+        },
         // 2026-09-09 新增(0-4 LSP 四核心前端接线):/api/lsp/* 转发到 ai-service 8803 的 /api/v1/lsp/*。
         // 原因:lsp router 注册在 ai-service prefix="/api/v1" 之下的 /lsp(APIRouter prefix="/lsp"),
         // Web IDE Monaco provider 调用 api-client 的 getLspDefinition 等(路径 /lsp/*,

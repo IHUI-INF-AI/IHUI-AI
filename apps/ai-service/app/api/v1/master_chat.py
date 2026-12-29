@@ -3379,7 +3379,7 @@ async def master_chat_undo_apply(req: MasterUndoRequest, request: Request) -> di
 
 
 _MASTER_EVAL_REPORTS_DIR = (
-    Path(__file__).resolve().parents[4] / "benchmarks" / "tool-use" / "reports"
+    Path(__file__).resolve().parents[5] / "benchmarks" / "tool-use" / "reports"
 )
 
 
