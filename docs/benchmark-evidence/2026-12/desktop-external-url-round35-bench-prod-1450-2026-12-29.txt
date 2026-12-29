@@ -1,0 +1,9 @@
+warmup hit=74.5 popen=52.2
+h1 hit=26.1 popen=18.4 exit=26.2
+h2 hit=35.3 popen=16.1 exit=35.7
+h3 hit=26.3 popen=15.4 exit=26.7
+h4 hit=1041.2 popen=15.0 exit=1041.5
+h5 hit=26.1 popen=16.4 exit=26.3
+h6 hit=33.2 popen=17.1 exit=33.4
+SUMMARY n=6 median=29.7 min=26.1 p90=1041.2 max=1041.2 mean=198.0
+POPEN_MEDIAN=16.3 MIN=15.0

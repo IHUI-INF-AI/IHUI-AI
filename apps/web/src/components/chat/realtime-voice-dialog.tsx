@@ -85,6 +85,8 @@ export interface RealtimeVoiceDialogProps {
   anchorRef?: React.RefObject<HTMLElement | null>
   /** 当前输入区窗格:读取主输入框草稿时按它门控,多窗格不串稿 */
   paneId?: string | null
+  /** 由「唤醒语音」入口打开时直接开始收音,免去用户再点一次麦克风。 */
+  autoStart?: boolean
 }
 
 export function RealtimeVoiceDialog({
@@ -92,6 +94,7 @@ export function RealtimeVoiceDialog({
   onClose,
   anchorRef,
   paneId,
+  autoStart,
 }: RealtimeVoiceDialogProps) {
   const t = useTranslations('chat')
   const ta = useTranslations('a11y')
@@ -113,6 +116,19 @@ export function RealtimeVoiceDialog({
     if (!open && voice.state !== 'idle') voice.stop()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, voice.state])
+
+  const autoStartedRef = React.useRef(false)
+  const autoStartVoiceState = voice.state
+  const autoStartVoiceStart = voice.start
+  React.useEffect(() => {
+    if (!open) {
+      autoStartedRef.current = false
+      return
+    }
+    if (!autoStart || autoStartedRef.current) return
+    autoStartedRef.current = true
+    if (autoStartVoiceState === 'idle') void autoStartVoiceStart()
+  }, [open, autoStart, autoStartVoiceState, autoStartVoiceStart])
 
   React.useEffect(() => {
     if (open) return

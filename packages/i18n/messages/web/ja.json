@@ -182,7 +182,7 @@
       "ctrl5": "質問モードへ切替",
       "ctrlAltV": "音声:録音開始/停止",
       "ctrlAltB": "音声:自動再生オン/オフ",
-      "ctrlAltH": "音声：連続チャットのオン/オフ"
+      "ctrlAltH": "音声：デスクトップ音声アシスタントの起動／収納"
     }
   },
   "teamMemory": {
@@ -8493,8 +8493,7 @@
         "l54a223bc52d7665a": "メッセージQPSトレンド",
         "l5869c74267b61e62": "メッセージ遅延（ms）",
         "l90165d1db03e9a8b": "ルーム数（インスタンス別）"
-      }
-,
+      },
       "returnWallboard": "モニターボードに戻る"
     },
     "biDashboard": {
@@ -30954,6 +30953,7 @@
     "inviteFriends": "友達を招待",
     "moreAppearanceSettings": "外観設定をもっと見る",
     "desktopSkydiveShow": "協作バーを表示",
+    "desktopSkydiveWake": "音声を起動",
     "desktopSkydiveSettings": "デスクトップ操作設定",
     "desktopSkydiveStop": "デスクトップ操作を停止",
     "desktopSkydiveResume": "デスクトップ操作を再開",
@@ -33600,6 +33600,37 @@
     }
   },
   "settings": {
+    "notifPref": {
+      "bindNow": "今すぐ連携",
+      "deliveryTitle": "サイレント時間と頻度",
+      "emailBound": "受信メール：{email}",
+      "emailUnbound": "メール未連携です。連携するとメール通知を受け取れます。",
+      "invalidLimit": "頻度上限は 0〜1000 / 0〜10000 の整数で入力してください",
+      "invalidQuietHours": "サイレント時間は有効な開始・終了時刻を入力し、同じ時刻にはできません",
+      "maxPerDay": "1日あたり上限",
+      "maxPerHour": "1時間あたり上限",
+      "mobilePush": "モバイルプッシュ",
+      "mobilePushDesc": "ログイン済みのモバイルアプリへプッシュ通知を送信します",
+      "quietHours": "サイレント時間",
+      "quietHoursDesc": "この時間帯は緊急でないプッシュ通知やリマインダーを送信しません",
+      "quietHoursEnd": "終了時刻",
+      "quietHoursStart": "開始時刻",
+      "rateLimit": "通知頻度の上限",
+      "rateLimitDesc": "プッシュ頻度を制限して通知の負担を減らします。0 は無制限です",
+      "saveDelivery": "サイレント時間と頻度を保存",
+      "saving": "保存中...",
+      "smsBound": "受信電話番号：{phone}",
+      "smsUnbound": "電話番号未連携です。連携すると SMS 通知を受け取れます。",
+      "types": {
+        "comment": "コメント返信",
+        "mention": "@ メンション",
+        "order": "注文と取引",
+        "project": "プロジェクト連携",
+        "system": "システム通知"
+      },
+      "typesDesc": "選択した種類の通知のみ受け取ります",
+      "typesTitle": "通知の種類"
+    },
     "accountDeletionCancel": "削除を取り消す",
     "accountDeletionCodeLabel": "コード",
     "accountDeletionCodePlaceholder": "認証コードを入力してください",
@@ -34051,6 +34082,13 @@
       "advancedBadge": "{count} 項目を変更"
     },
     "score": {
+      "items": {
+        "password": "ログインパスワード",
+        "two_factor": "2要素認証",
+        "email": "メール連携",
+        "phone": "電話番号連携",
+        "third_party": "外部アカウント"
+      },
       "empty": "コンテンツはまだありません。お楽しみに",
       "excellent": "非常に良好",
       "high": "良好",
@@ -45128,7 +45166,9 @@
     "ledgerAria": "経営帳簿：成果とコスト",
     "ledger": "帳簿",
     "expandAria": "拡張：不足している職種をワンクリックで補充",
+    "expand": "拡張",
     "monetizeAria": "収益化の道筋：成果を棚卸しして案を出す",
+    "monetize": "収益化",
     "active": "実行中",
     "pending": "確認待ち",
     "failed": "失敗",

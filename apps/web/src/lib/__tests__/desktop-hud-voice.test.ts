@@ -16,14 +16,17 @@ vi.mock('@/lib/api-base-url', () => ({ isTauriRuntime: isTauriMock }))
 
 import {
   captureDesktopWatchFrame,
+  DESKTOP_VOICE_WAKE_EVENT,
   nextDesktopWatchDisplayIndex,
   onDesktopHudVoiceQuickMatch,
   onDesktopHudVoiceText,
+  onDesktopHudVoiceWake,
   startDesktopBackgroundWatch,
   stopDesktopBackgroundWatch,
   syncDesktopHudVoice,
   takeDesktopBackgroundWatchFrame,
   touchDesktopBackgroundWatch,
+  wakeDesktopVoice,
 } from '@/lib/desktop-hud-voice'
 
 describe('HUD 本地口令命中事件桥', () => {
@@ -80,6 +83,34 @@ describe('HUD 本地口令命中事件桥', () => {
     listenMock.mockRejectedValueOnce(new Error('no event bridge'))
     const off2 = await onDesktopHudVoiceQuickMatch(() => undefined)
     expect(typeof off2).toBe('function')
+  })
+
+  it('订阅 HUD 唤醒事件并在触发时回调', async () => {
+    const unlisten = vi.fn()
+    let captured: (() => void) | null = null
+    listenMock.mockImplementation(async (_event: string, handler: () => void) => {
+      captured = handler
+      return unlisten
+    })
+    const onWake = vi.fn()
+    const off = await onDesktopHudVoiceWake(onWake)
+    expect(listenMock).toHaveBeenCalledWith('desktop-hud-voice-wake', expect.any(Function))
+    captured?.()
+    expect(onWake).toHaveBeenCalledTimes(1)
+    off()
+    expect(unlisten).toHaveBeenCalledTimes(1)
+  })
+
+  it('wakeDesktopVoice 同时广播本地唤醒事件并调用桌面 wake 动作', async () => {
+    const onWake = vi.fn()
+    window.addEventListener(DESKTOP_VOICE_WAKE_EVENT, onWake)
+    try {
+      await expect(wakeDesktopVoice()).resolves.toBe(true)
+      expect(onWake).toHaveBeenCalledTimes(1)
+      expect(invokeMock).toHaveBeenCalledWith('desktop_hud_action', { action: 'wake' })
+    } finally {
+      window.removeEventListener(DESKTOP_VOICE_WAKE_EVENT, onWake)
+    }
   })
 
   it('syncDesktopHudVoice 把持续看屏状态与当前前台窗口一并传给桌面壳', async () => {
@@ -290,9 +321,9 @@ describe('HUD 本地口令命中事件桥', () => {
       captures: 30,
       changedFrames: 12,
     })
-    await expect(
-      startDesktopBackgroundWatch('wc_video-1', { video: true }),
-    ).resolves.toMatchObject({ active: true, streamMode: true, videoMode: true, sampleFps: 29.9 })
+    await expect(startDesktopBackgroundWatch('wc_video-1', { video: true })).resolves.toMatchObject(
+      { active: true, streamMode: true, videoMode: true, sampleFps: 29.9 },
+    )
     expect(invokeMock).toHaveBeenLastCalledWith('desktop_hud_action', {
       action: 'watch-engine:video-start:wc_video-1',
     })

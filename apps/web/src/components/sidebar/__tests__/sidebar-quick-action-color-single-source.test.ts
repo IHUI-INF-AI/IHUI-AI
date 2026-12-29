@@ -32,7 +32,7 @@ const QUICK_ACTIONS_SRC = readFileSync(join(HERE, '..', 'SidebarQuickActions.tsx
 /** 从源码里取某个导出常量的右值文本(常量之间以空行分隔,模板字面量也吃得下) */
 function readConstSource(name: string): string {
   const match = NAV_STYLES_SRC.match(
-    new RegExp(`export const ${name} =\\s*([\\s\\S]*?)\\r?\\n\\r?\\n`),
+    new RegExp(`(?:export )?const ${name} =\\s*([\\s\\S]*?)\\r?\\n\\r?\\n`),
   )
   const body = match?.[1]
   if (body === undefined) throw new Error(`nav-styles.ts 里找不到常量 ${name}`)
@@ -83,5 +83,14 @@ describe('侧边栏快捷区:文字色单一真相源', () => {
     expect(QUICK_ACTIONS_SRC).not.toContain(
       'text-muted-foreground hover:bg-sidebar-item-hover-bg hover:text-foreground',
     )
+  })
+
+  it('⑤ 几何必须左对齐:不被共享 Button 基座的 justify-center 带偏(2026-12-29 线上复发)', () => {
+    // 病象:裸 button 被收编成 <Button variant="bare" size="auto"> 后,基座自带 justify-center,
+    // 而几何常量没写 justify-start ⇒ 图标+文字被当成一组居中,「新建任务」整行右移缩进。
+    for (const name of ['BTN_NEW_CONVERSATION_CLASS', 'NAV_ITEM_BASE_CLASS']) {
+      const classTokens = tokens(readConstSource(name))
+      expect(classTokens, name).toContain('justify-start')
+    }
   })
 })

@@ -2,7 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 /**
  * 实时语音 → 桌面协作条 HUD 的窄桥(仅桌面壳生效,普通浏览器 no-op)。
  *
@@ -147,7 +146,7 @@ export async function getDesktopSkydiveSettings(): Promise<DesktopSkydiveSetting
 
 /**
  * 主窗向桌面壳发协作条动作(侧栏菜单/设置页共用同一个 `desktop_hud_action` 入口):
- * show/hide/stop/resume/settings/timeline/stats/speed:.../pointer:.../shortcut:... 等。
+ * show/hide/wake/stop/resume/settings/timeline/stats/speed:.../pointer:.../shortcut:... 等。
  * 非桌面环境或旧壳失败返回 false,调用方按需提示,不抛异常。
  */
 export async function runDesktopHudAction(action: string): Promise<boolean> {
@@ -159,6 +158,35 @@ export async function runDesktopHudAction(action: string): Promise<boolean> {
   } catch {
     return false
   }
+}
+
+/** 主窗口内唤醒实时语音胶囊的自定义事件(侧栏按钮与桌面 HUD 唤醒共用同一落点)。 */
+export const DESKTOP_VOICE_WAKE_EVENT = 'ihui:desktop-voice-wake'
+
+/**
+ * 订阅 HUD/全局快捷键发来的唤醒事件(仅桌面壳有事件;普通浏览器静默返回空清理函数)。
+ * 主窗口收到后打开既有实时语音胶囊并自动开始,不重复实现语音协议。
+ */
+export async function onDesktopHudVoiceWake(handler: () => void): Promise<() => void> {
+  if (!isTauriRuntime()) return () => undefined
+  try {
+    const { listen } = await import('@tauri-apps/api/event')
+    return await listen('desktop-hud-voice-wake', () => handler())
+  } catch {
+    return () => undefined
+  }
+}
+
+/**
+ * 一键唤醒桌面语音:先在主窗口广播唤醒事件(打开并自动开始实时语音胶囊),
+ * 再经既有 `desktop_hud_action` 窄桥显示/唤醒桌面协作条。
+ * 即使旧桌面壳不支持 `wake`,本地事件仍能让语音胶囊直接打开。
+ */
+export async function wakeDesktopVoice(): Promise<boolean> {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(DESKTOP_VOICE_WAKE_EVENT))
+  }
+  return runDesktopHudAction('wake')
 }
 
 /** 连续看屏单帧直读结果(只含变化帧,画面未变不传大图)。 */
@@ -240,8 +268,7 @@ function parseDesktopWatchFrame(raw: unknown): DesktopWatchFrame | null {
       : 0
   const countValue = numericCount || displaysCount
   const displayCount = countValue > 0 ? countValue : undefined
-  const engineActive =
-    typeof record.engineActive === 'boolean' ? record.engineActive : undefined
+  const engineActive = typeof record.engineActive === 'boolean' ? record.engineActive : undefined
   const meta: Pick<DesktopWatchFrame, 'displayIndex' | 'displayCount' | 'engineActive'> = {}
   if (rawIndex !== undefined) meta.displayIndex = rawIndex
   if (displayCount !== undefined) meta.displayCount = displayCount
@@ -257,8 +284,7 @@ function parseDesktopWatchFrame(raw: unknown): DesktopWatchFrame | null {
       : record.mime === 'image/jpeg'
         ? 'image/jpeg'
         : 'image/png'
-  const codec =
-    mime === 'video/h264' && record.codec === 'h264' ? ('h264' as const) : undefined
+  const codec = mime === 'video/h264' && record.codec === 'h264' ? ('h264' as const) : undefined
   const keyframe = typeof record.keyframe === 'boolean' ? record.keyframe : undefined
   return {
     changed: true,

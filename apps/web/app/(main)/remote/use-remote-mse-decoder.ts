@@ -152,7 +152,9 @@ export function useRemoteMseDecoder(ctx: RemoteMseDecoderContext) {
     const sw = frame.displayWidth
     const sh = frame.displayHeight
     if (canvas && sw > 0 && sh > 0) {
-      const MAX_AVCC_CANVAS_WIDTH = 1600
+      // 超清档源画面是 1920×1080，画布不要再封顶 1600 把 1080p 二次缩糊；
+      // 1:1 绘制到 1920 宽画布，再由 CSS 按视口等比显示。
+      const MAX_AVCC_CANVAS_WIDTH = 1920
       const dw = Math.min(sw, MAX_AVCC_CANVAS_WIDTH)
       const dh = Math.max(1, Math.round((sh * dw) / sw))
       if (canvas.width !== dw || canvas.height !== dh) {

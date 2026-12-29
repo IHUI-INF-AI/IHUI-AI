@@ -38,6 +38,7 @@ import { encryptJSON, decryptJSON } from '../utils/crypto.js';
 import { db } from '../db/index.js';
 
 import { recordSecurityEvent } from '../db/security-logs-queries.js';
+import { recordLoginDevice } from '../utils/login-device.js';
 
 import { config } from '../config/index.js';
 
@@ -1109,6 +1110,13 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
       const gate = await gateLoginIpWhitelist(request, reply, user.id)
       if (!gate.allowed) return gate.reply
       const { accessToken, refreshToken } = await buildTokenPair(user, reply)
+      await recordLoginDevice(request, user.id)
+      await recordSecurityEvent(
+        request,
+        'login_success',
+        { method: 'email' },
+        { principalUserId: user.id },
+      )
       recordAuthLoginSuccess()
       return reply.send(
         success({ userId: user.id, accessToken, refreshToken, tokenType: 'Bearer' }),
@@ -1207,6 +1215,13 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
       const gate = await gateLoginIpWhitelist(request, reply, user.id)
       if (!gate.allowed) return gate.reply
       const { accessToken, refreshToken } = await buildTokenPair(user, reply)
+      await recordLoginDevice(request, user.id)
+      await recordSecurityEvent(
+        request,
+        'login_success',
+        { method: 'username' },
+        { principalUserId: user.id },
+      )
       recordAuthLoginSuccess()
       return reply.send(
         success({ userId: user.id, accessToken, refreshToken, tokenType: 'Bearer' }),
@@ -4504,6 +4519,13 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
       )
       const permissions = await resolveUserPermissions(user.id, user.roleId)
       recordAuthLoginSuccess()
+      await recordLoginDevice(request, user.id)
+      await recordSecurityEvent(
+        request,
+        'login_success',
+        { method: '2fa' },
+        { principalUserId: user.id },
+      )
 
       return reply.send(
         success({

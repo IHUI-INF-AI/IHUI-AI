@@ -1013,7 +1013,23 @@ pub fn toggle_hud_input_mode_from_shortcut(app: &AppHandle) {
     set_hud_typing_mode(app, next);
 }
 
-/// 全局快捷键切换协作条:可见就收起,不可见就弹出(不抢焦点)。
+/// 弹出协作条并通知主窗口唤醒实时语音(不抢焦点)。
+/// HUD 是独立窗口,不直接连语音服务;主窗口收到 `desktop-hud-voice-wake` 后打开
+/// 既有实时语音胶囊并自动开始,语音协议与状态机仍只有主窗口那一份。
+fn show_hud_and_wake_voice(app: &AppHandle) -> Result<(), String> {
+    if let Ok(mut st) = HUD_STATE.lock() {
+        st.dismissed = false;
+        st.auto_hide_when_idle = false;
+    }
+    ensure_hud_window(app);
+    let Some(main) = app.get_webview_window("main") else {
+        return Err("主窗口不可用".to_string());
+    };
+    main.emit("desktop-hud-voice-wake", json!({}))
+        .map_err(|err| format!("没送到主窗口: {err}"))
+}
+
+/// 全局快捷键切换协作条:可见就收起,不可见就弹出并唤醒语音(不抢焦点)。
 /// 收起走 dismissed 语义,避免后台巡检在语音仍活跃时把窗口立刻弹回来。
 pub fn toggle_hud_from_shortcut(app: &AppHandle) {
     if let Some(win) = app.get_webview_window(HUD_WINDOW_LABEL) {
@@ -1024,11 +1040,9 @@ pub fn toggle_hud_from_shortcut(app: &AppHandle) {
             return;
         }
     }
-    if let Ok(mut st) = HUD_STATE.lock() {
-        st.dismissed = false;
-        st.auto_hide_when_idle = false;
+    if let Err(error) = show_hud_and_wake_voice(app) {
+        log::warn!("[desktop-hud] wake voice from shortcut failed: {error}");
     }
-    ensure_hud_window(app);
 }
 
 fn ensure_not_reserved_mode_shortcut(normalized: &str) -> Result<(), String> {
@@ -1381,6 +1395,7 @@ pub fn desktop_hud_status() -> Value {
 }
 
 /// HUD/设置/标注窗口动作:stop(急停)/ resume(恢复)/ hide(收起不退出语音)/ show(重新显示)/
+/// wake(显示协作条并让主窗口打开实时语音且自动开始)/
 /// timeline(打开已有 AI 操作记录)/ stats(打开桌面操作统计)/ settings(打开桌面操控设置)/
 /// speed(:值) / pointer(:值) / model-speed(:值) / corner(:值) / shortcut(:值) / instructions(:文本) / mode(:值) /
 /// typing:on|off(语音会话内切换打字/语音模式,Windows 等价 Cmd+D)/
@@ -1464,6 +1479,9 @@ pub async fn desktop_hud_action(app: AppHandle, action: String) -> Result<Value,
                 st.auto_hide_when_idle = false;
             }
             ensure_hud_window(&app);
+        }
+        "wake" => {
+            show_hud_and_wake_voice(&app)?;
         }
         "timeline" => {
             let Some(main) = app.get_webview_window("main") else {

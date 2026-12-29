@@ -141,6 +141,8 @@ def test_build_env_agent_guardrails_opt_in(monkeypatch) -> None:
         "transfer_to_human_agents",
     ):
         assert needle in AGENT_GUARDRAILS
+    assert "`done` tool" not in AGENT_GUARDRAILS
+    assert "Request only ONE user-side device tool call per assistant message" in TELECOM_GUARDRAILS
     assert "cancel_reservation" in AIRLINE_GUARDRAILS
     assert "created_at >= 2024-05-14T15:00:00" in AIRLINE_GUARDRAILS
     assert "exchange_delivered_order_items" in RETAIL_GUARDRAILS
@@ -363,6 +365,12 @@ def test_confirmation_ask_predicate(monkeypatch) -> None:
     assert ns["_is_confirmation_ask"](
         M(content="Before I can cancel it, please tell me the cancellation reason for this reservation so I can check the policy.", tool_calls=None)
     ) is True
+    assert ns["_is_confirmation_ask"](
+        M(content="The proposed new itinerary is ready. Please confirm if you want to proceed with this change.", tool_calls=None)
+    ) is True
+    assert ns["_is_confirmation_ask"](
+        M(content="Would you like to check cancellation eligibility for reservation Z7GOZK?", tool_calls=None)
+    ) is True
     assert ns["_is_confirmation_ask"](M(content="Shall I proceed?", tool_calls=[1])) is False
     assert ns["_is_confirmation_ask"](M(content="Your booking is confirmed. Have a nice day!", tool_calls=None)) is False
 
@@ -442,6 +450,29 @@ def test_confirmation_planner_helpers(monkeypatch) -> None:
         'Result: {"name":"","arguments":{},"reason":"missing payment"}'
     ) == {"name": "", "arguments": {}, "reason": "missing payment"}
     assert ns["_parse_planner_json"]("not json at all") is None
+    multi = ns["_parse_planner_json"](
+        '{"calls":[{"name":"cancel_reservation","arguments":{"reservation_id":"X1"}},'
+        '{"name":"book_reservation","arguments":{"origin":"JFK"}}]}'
+    )
+    accepted, invalid = ns["_planner_planned_calls"](
+        multi, {"cancel_reservation", "book_reservation"}
+    )
+    assert invalid == ""
+    assert accepted == [
+        ("cancel_reservation", {"reservation_id": "X1"}),
+        ("book_reservation", {"origin": "JFK"}),
+    ]
+    legacy, legacy_invalid = ns["_planner_planned_calls"](
+        {"name": "cancel_reservation", "arguments": {"reservation_id": "X1"}},
+        {"cancel_reservation"},
+    )
+    assert legacy_invalid == ""
+    assert legacy == [("cancel_reservation", {"reservation_id": "X1"})]
+    blocked, blocked_name = ns["_planner_planned_calls"](
+        {"calls": [{"name": "transfer_to_human_agents", "arguments": {}}]},
+        {"transfer_to_human_agents"},
+    )
+    assert blocked == [] and blocked_name == "transfer_to_human_agents"
     tools = [
         types.SimpleNamespace(
             openai_schema={

@@ -1522,3 +1522,29 @@ egister_all() 前过 should_register_system_links() 闸门。
 
 **边界与结论**:
 - 热链理想关键路径已压到约 **30ms**:Windows 创建 Launcher 进程约 12~14ms + 直查单实例窗并交接近 1~2ms + 常驻接收线程接管/落位/导航入队约 1~2ms + WebView2 导航到本机探针首包约 13~14ms。进程创建与系统调度抖动是本机当前主要尾延迟来源(纯 `智汇AI.exe --print-state` 进程创建基线也存在 56~158ms 离群值),不宣称把含 Windows 进程创建的全链路做成个位数毫秒;冷启动第一条仍需初始化 WebView2 环境,沿用此前约 0.9s 量级。持续刷新的双预暖池与常驻接收线程保证池不被耗尽时稳定走 30~60ms 快路径。
+
+## 外链唤起三十三压(独立外链接收窗口 + 热路径零分配读 + 急移交直接退出 + 未超额不起回收线程)(2026-12-29)
+
+**问题与结构性改动**:
+- 上一轮热链仍有四类可压缩开销:容器库读路径每次 `normalize_container_store(clone())`;`container_profile_is_plain` 每次 `serde_json::to_value(DockContainer)`;宿位缓存命中仍从工作线程同步 `SetWindowPos`;Launcher 把 `WM_COPYDATA` 投到主线程单实例窗口,主线程一忙就要排在消息泵后面;每次外链收尾都白起一枚回收线程。
+- `apps/desktop/src-tauri/src/embedded_browser_dock.rs`:
+  - 容器热路径读函数 `container_exists` / `active_container_id` / `container_spec_by_id` 直接借用容器库判定,不再整库 clone + normalize(容器库加载和所有写入口已 normalize)。
+  - `container_profile_is_plain` 由整份 JSON 序列化改 55 个 Option 字段逐项判空,零分配、零序列化。
+  - `place_host_impl` 宿位缓存命中分支改 `ShowWindowAsync(SW_SHOWNOACTIVATE / SW_HIDE)` 投递显形/隐藏,失败再回落同步 `SetWindowPos`,不再让工作线程等主线程消息泵。
+  - 新增外链专用接收窗:独立线程 `ihui-ext-intake-win` 创建隐藏顶层窗,类名 `IHUI.AI.ExternalLinkIntake`、标题 `{identifier}-ext-intake`;`WndProc` 只解析 `WM_COPYDATA` 的 http/https URL 并投递 `EXTERNAL_URL_INTAKE` channel。`warm_external_url_intake` 启动时提前拉起该窗与常驻接收线程;旧单实例窗口继续承接 `ihui://` 深链、文件、普通启动及兜底。
+  - `finish_fast_adopted_tab` 在 `finish_external_open_tail` 后先判 `real_tab_count <= max_tabs_now`,未超额直接返回,不再为每次外链白起 `ihui-open-link-reclaim` 线程。
+- `apps/desktop/launcher/src/platform.rs`、`apps/desktop/launcher/src/main.rs`:
+  - `fast_handoff_running` 对 http/https 优先 `FindWindowW("IHUI.AI.ExternalLinkIntake", "{identifier}-ext-intake")`,仍校验进程路径属于当前安装根 `versions\<ver>\ihui-app.exe` 后直投 `WM_COPYDATA`;找不到/非 HTTP 仍走原 `{id}-sic` 单实例窗与 `EnumWindows` 兜底。
+  - 快移交成功后由 `platform::exit_immediately(0)` 直接 `ExitProcess(0)`,跳过 Rust main/CRT 收尾,进一步缩短 Launcher 退出时间。
+
+**构建与部署**:
+- 版本 **`1.45.0`**(`app-version.json`、`tauri.conf.json` 同步);`versions\1.45.0\ihui-app.exe` 29,211,136 字节,SHA256 `DC1B4BF37F48A1DC5D4BCF46EEA380A0AA192774B965FF4DFF57BC0DF8E81035`;Launcher `智汇AI.exe` 371,712 字节,SHA256 `2E4A85E9F6B43C7F76526B36A9E8511178616B8C0423F001FCC055D7DFC9369A`;备份 `state.json.bak-20261229-before-1450`、`智汇AI.exe.bak-20261229-before-round33-1450` 后更新 `current=1.45.0 / previous=1.44.9 / pending=null / fail_count=0 / bad=null`。正式版实测专用接收窗在位(`IHUI.AI.ExternalLinkIntake`,PID 与当前实例一致),Launcher 追踪命中 `url-handoff:direct-intake-window` → `url-handoff:delivered` 约 1~2ms;分段 trace 归档 `docs/benchmark-evidence/2026-12/desktop-external-url-round35-trace-2026-12-29.txt`。
+
+**正式版 1.45.0 实测**:
+- 干净 localStorage、无 trace、双预暖池 2/2 后 6 连热链(`bench33.py`,间隔 2.5s;原始输出归档 `docs/benchmark-evidence/2026-12/desktop-external-url-round35-bench-prod-1450-2026-12-29.txt`):`warmup hit=74.5ms`;6 条热链 `26.1 / 35.3 / 26.3 / 1041.2 / 26.1 / 33.2ms` → 中位 **29.7ms**,最小 **26.1ms**,p90 **1041.2ms**,最大 1041.2ms,平均 198.0ms;Launcher 退出中位 **16.3ms**,最小 **15.0ms**。h4 的 1041ms 离群点经壳日志时间戳定位:后台补位建预暖位 `add_child id=7` 在 15:16:33→15:16:37 耗时约 4s,期间占住主线程消息泵,下一击的导航入队被拖住;其余 5 条均在 26~35ms。
+- 第二轮带等池补位的 4 连点(宿主同时有并发构建,系统负载波动;原始输出归档 `docs/benchmark-evidence/2026-12/desktop-external-url-round35-bench-run2-prod-1450-2026-12-29.txt`):`warmup hit=161.6ms`;h1 `38.0ms`,h2 15s 超时(Launcher 退出 4015.7ms,受后台补位建控制器与系统调度阻塞),h3 `20.4ms`(本次最快全链路样本),h4 `85.5ms`;有效 3 条中位 **38.0ms**,最小 **20.4ms**。该轮印证:后台预暖位 `add_child` 偶发慢建是当前尾延迟/超时的主要来源,且会与用户点击争主线程;双预暖池只能吸收一次慢补位,不能消除慢补位本身。
+- 真实窗口截图:`docs/benchmark-evidence/2026-12/desktop-external-url-round35-prod-1450-2026-12-29.png`(1.45.0 正式版 3440×1356 真实屏幕抓取:5 个 cb-probe 标签 + fast.aizhs.top,当前地址 `http://127.0.0.1:18767/probe?tag=p33-24245-h4`,页面绿色 `HIT tag: p33-24245-h4`,停靠布局正常)。
+
+**边界与结论**:
+- **没有达到全链路个位数毫秒,也不宣称达到**:本机实测 Windows 创建进程本身中位约 9.1ms(`noop.exe` 9.13ms、Launcher `--print-state` 9.27ms),WebView2 本机探针导航约 13.8ms;仅这两段不可消除的物理步骤已经约 23ms,加上 Shell 唤起、WM_COPYDATA、壳内接管与调度,全链路理论下界就在 20ms 以上。本轮最快样本 **20.4ms**、干净 6 连中位 **29.7ms** / 最小 **26.1ms**(对比 1.44.9 的 32 条中位 51.0ms / 最小 30.0ms),已贴近当前"OS Shell 拉 Launcher 进程 → 进程内转交常驻窗 → WebView2 导航"架构的物理下界。
+- 要再往个位数压只剩"不创建新进程"这条路:让 Windows 默认浏览器协议处理直接进入常驻服务(例如改 `http/https` 注册表的 DelegateExecute/COM 或旧式 DDE 关联)。前者需要替换用户当前默认浏览器关联且 Windows 11 对 http 协议未验证;后者是已淘汰机制、行为不确定;两者都超出安全可验证范围,本轮不做。后续若仍要消除尾延迟,应优先治理后台预暖位 `add_child` 慢建(避免慢建期间阻塞主线程),而不是继续抠热路径的 1~2ms。

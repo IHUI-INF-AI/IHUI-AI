@@ -13,7 +13,16 @@ import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
 
-import { cardSurface, Button, buttonForeground, Radio, Switch, Tappable } from '@ihui/ui-native'
+import {
+  Input,
+  OptionChip,
+  cardSurface,
+  Button,
+  buttonForeground,
+  Radio,
+  Switch,
+  Tappable,
+} from '@ihui/ui-native'
 /** 通知设置共享屏 — props 注入式跨端组件 */
 
 export function NotificationSettingsScreen({
@@ -32,6 +41,7 @@ export function NotificationSettingsScreen({
   extraLinksTitle,
   colorScheme = 'light',
   ringtone,
+  delivery,
 }: NotificationSettingsScreenProps & { onRetry?: () => void }) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
@@ -91,6 +101,84 @@ export function NotificationSettingsScreen({
             </View>
           ))}
         </View>
+        {delivery ? (
+          <View style={styles.card}>
+            <Text style={styles.sectionTitle}>{delivery.labels.deliveryTitle}</Text>
+            <View style={styles.row}>
+              <View style={styles.deliveryText}>
+                <Text style={styles.label}>{delivery.labels.quietHours}</Text>
+                <Text style={styles.sectionDesc}>{delivery.labels.quietHoursDesc}</Text>
+              </View>
+              <Switch
+                checked={delivery.quietHoursEnabled}
+                onCheckedChange={delivery.onToggleQuietHours}
+              />
+            </View>
+            {delivery.quietHoursEnabled ? (
+              <View style={styles.deliveryGrid}>
+                <View style={styles.deliveryField}>
+                  <Text style={styles.fieldLabel}>{delivery.labels.quietHoursStart}</Text>
+                  <Input
+                    value={delivery.quietHoursStart}
+                    onChangeText={delivery.onChangeQuietHoursStart}
+                    placeholder="22:00"
+                  />
+                </View>
+                <View style={styles.deliveryField}>
+                  <Text style={styles.fieldLabel}>{delivery.labels.quietHoursEnd}</Text>
+                  <Input
+                    value={delivery.quietHoursEnd}
+                    onChangeText={delivery.onChangeQuietHoursEnd}
+                    placeholder="07:00"
+                  />
+                </View>
+              </View>
+            ) : null}
+
+            <View style={styles.deliverySection}>
+              <Text style={styles.label}>{delivery.labels.rateLimit}</Text>
+              <Text style={styles.sectionDesc}>{delivery.labels.rateLimitDesc}</Text>
+              <View style={styles.deliveryGrid}>
+                <View style={styles.deliveryField}>
+                  <Text style={styles.fieldLabel}>{delivery.labels.maxPerHour}</Text>
+                  <Input
+                    value={delivery.maxPerHour}
+                    onChangeText={delivery.onChangeMaxPerHour}
+                    keyboardType="number-pad"
+                  />
+                </View>
+                <View style={styles.deliveryField}>
+                  <Text style={styles.fieldLabel}>{delivery.labels.maxPerDay}</Text>
+                  <Input
+                    value={delivery.maxPerDay}
+                    onChangeText={delivery.onChangeMaxPerDay}
+                    keyboardType="number-pad"
+                  />
+                </View>
+              </View>
+            </View>
+
+            <View style={styles.deliverySection}>
+              <Text style={styles.label}>{delivery.labels.typesTitle}</Text>
+              <Text style={styles.sectionDesc}>{delivery.labels.typesDesc}</Text>
+              <View style={styles.typeChips}>
+                {delivery.typeKeys.map((key) => {
+                  const active = delivery.types.includes(key)
+                  return (
+                    <OptionChip
+                      key={key}
+                      role="checkbox"
+                      selected={active}
+                      inactiveSurface="muted"
+                      label={delivery.typeLabels[key] ?? key}
+                      onPress={() => delivery.onToggleType(key)}
+                    />
+                  )
+                })}
+              </View>
+            </View>
+          </View>
+        ) : null}
         {ringtone ? (
           <>
             <View style={styles.card}>
@@ -196,6 +284,17 @@ function createStyles(tk: AppThemeTokens) {
     },
     linkText: { flex: 1, marginRight: rnSpacing.md },
     linkDesc: { ...rnType.caption, color: tk.text.secondary, marginTop: rnSpacing.xs },
+    deliveryText: { flex: 1, marginRight: rnSpacing.md },
+    deliverySection: { marginTop: rnSpacing.md },
+    deliveryGrid: { flexDirection: 'row', gap: rnSpacing.md, marginTop: rnSpacing.sm },
+    deliveryField: { flex: 1 },
+    fieldLabel: { ...rnType.caption, color: tk.text.secondary, marginBottom: rnSpacing.xs },
+    typeChips: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: rnSpacing.sm,
+      marginTop: rnSpacing.xs,
+    },
     successText: { ...rnType.body, color: tk.success.deepText, marginBottom: rnSpacing.sm },
     saveBtn: {
       marginTop: rnSpacing.sm,
@@ -239,7 +338,12 @@ function RingtoneRow({
         onPress={onPreview}
 
         accessibilityLabel={previewLabel}
-        hitSlop={{ top: rnSpacing.sm, bottom: rnSpacing.sm, left: rnSpacing.sm, right: rnSpacing.sm}}
+        hitSlop={{
+          top: rnSpacing.sm,
+          bottom: rnSpacing.sm,
+          left: rnSpacing.sm,
+          right: rnSpacing.sm,
+        }}
       >
         <Play size={ICON_SIZES.md} color={tk.text.medium} />
       </Button>

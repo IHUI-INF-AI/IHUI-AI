@@ -182,7 +182,7 @@
       "ctrl5": "Switch to ask mode",
       "ctrlAltV": "Voice: start/stop recording",
       "ctrlAltB": "Voice: auto-playback toggle",
-      "ctrlAltH": "Voice: hands-free chat toggle"
+      "ctrlAltH": "Voice: wake / hide desktop voice assistant"
     }
   },
   "teamMemory": {
@@ -8493,8 +8493,7 @@
         "l54a223bc52d7665a": "Message QPS Trend",
         "l5869c74267b61e62": "Message Delay (ms)",
         "l90165d1db03e9a8b": "Number of Rooms (by Instance)"
-      }
-,
+      },
       "returnWallboard": "Back to Monitor Wallboard"
     },
     "biDashboard": {
@@ -30949,6 +30948,7 @@
     "inviteFriends": "Invite friends",
     "moreAppearanceSettings": "More appearance settings",
     "desktopSkydiveShow": "Open desktop HUD",
+    "desktopSkydiveWake": "Wake voice",
     "desktopSkydiveSettings": "Desktop control settings",
     "desktopSkydiveStop": "Stop desktop control",
     "desktopSkydiveResume": "Resume desktop control",
@@ -33595,6 +33595,37 @@
     }
   },
   "settings": {
+    "notifPref": {
+      "bindNow": "Bind now",
+      "deliveryTitle": "Quiet hours & frequency",
+      "emailBound": "Receiving email: {email}",
+      "emailUnbound": "No email bound yet. Bind one to receive email notifications.",
+      "invalidLimit": "Frequency limits must be integers between 0–1000 / 0–10000",
+      "invalidQuietHours": "Quiet hours need valid start and end times that are not identical",
+      "maxPerDay": "Max per day",
+      "maxPerHour": "Max per hour",
+      "mobilePush": "Mobile push",
+      "mobilePushDesc": "Send push notifications to the signed-in mobile app",
+      "quietHours": "Quiet hours",
+      "quietHoursDesc": "Do not send non-urgent push notifications or reminders during this period",
+      "quietHoursEnd": "End time",
+      "quietHoursStart": "Start time",
+      "rateLimit": "Notification rate limit",
+      "rateLimitDesc": "Limit push frequency to avoid interruptions; 0 means unlimited",
+      "saveDelivery": "Save quiet hours & frequency",
+      "saving": "Saving...",
+      "smsBound": "Receiving phone: {phone}",
+      "smsUnbound": "No phone bound yet. Bind one to receive SMS notifications.",
+      "types": {
+        "comment": "Replies",
+        "mention": "@ mentions",
+        "order": "Orders & payments",
+        "project": "Project collaboration",
+        "system": "System notices"
+      },
+      "typesDesc": "Only receive notifications for the selected types",
+      "typesTitle": "Notification types"
+    },
     "accountDeletionCancel": "Cancel Deletion",
     "accountDeletionCodeLabel": "Verification Code",
     "accountDeletionCodePlaceholder": "Enter verification code",
@@ -34046,6 +34077,13 @@
       "advancedBadge": "{count} adjusted"
     },
     "score": {
+      "items": {
+        "password": "Login password",
+        "two_factor": "Two-factor auth",
+        "email": "Email binding",
+        "phone": "Phone binding",
+        "third_party": "Third-party accounts"
+      },
       "empty": "No score data",
       "excellent": "Excellent",
       "high": "Good",
@@ -45123,7 +45161,9 @@
     "ledgerAria": "Operations ledger: output and cost",
     "ledger": "Ledger",
     "expandAria": "Expand: fill missing team roles in one click",
+    "expand": "Expand",
     "monetizeAria": "Monetization path: review output and draft a plan",
+    "monetize": "Monetize",
     "active": "Running",
     "pending": "To confirm",
     "failed": "Failed",

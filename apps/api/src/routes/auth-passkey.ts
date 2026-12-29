@@ -22,6 +22,8 @@
  */
 
 import { randomHex as generateChallengeId } from '../utils/crypto-random.js'
+import { recordLoginDevice } from '../utils/login-device.js'
+import { recordSecurityEvent } from '../db/security-logs-queries.js'
 import type { FastifyPluginAsync, FastifyReply } from 'fastify'
 import { z } from 'zod'
 import { and, desc, eq } from 'drizzle-orm'
@@ -477,6 +479,13 @@ const authPasskeyRoutes: FastifyPluginAsync = async (server) => {
           familyId: user.familyId,
         },
         reply,
+      )
+      await recordLoginDevice(request, user.id)
+      await recordSecurityEvent(
+        request,
+        'login_success',
+        { method: 'passkey' },
+        { principalUserId: user.id },
       )
 
       return reply.send(

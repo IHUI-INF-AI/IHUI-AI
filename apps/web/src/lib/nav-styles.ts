@@ -46,7 +46,7 @@
  *  - transition-colors 仅过渡颜色(不会让 translateY 抖动)
  */
 export const NAV_ITEM_BASE_CLASS =
-  'flex h-9 min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium leading-none whitespace-nowrap transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]'
+  'flex h-9 min-w-0 items-center justify-start gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium leading-none whitespace-nowrap transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]'
 
 /** 展开态宽度类:占满父容器宽度 */
 export const NAV_ITEM_EXPANDED_CLASS = 'w-full'
@@ -66,9 +66,12 @@ export const NAV_CHILD_CLASS =
  *  - 本身不带底色:避免常驻灰底被误读成「选中」;侧栏内统一用 hover:bg-sidebar-item-hover-bg
  *  - gap-2.5 + px-2.5 + py-2 与 NAV_ITEM_BASE_CLASS 完全对齐(2026-08-02 修:原 gap-2/px-3 导致文字位置与导航项不一致)
  *  - [&>span]:translate-y-[var(--text-vcenter-offset)] 对齐(默认 0.3px)
+ *  - justify-start 必写(2026-12-29 根治):共享 Button 基座带 justify-center,横排
+ *    图标+文字的组合类若漏写这一档,tailwind-merge 不会删掉基座的 justify-center,
+ *    内容会被当成一组居中(线上「新建任务」整行右移缩进即由此而来)。
  */
 const BTN_NEW_CONVERSATION_CLASS =
-  'flex h-9 min-w-0 w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium leading-none whitespace-nowrap transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]'
+  'flex h-9 min-w-0 w-full items-center justify-start gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium leading-none whitespace-nowrap transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]'
 
 /**
  * 侧边栏快捷区(展开态)单一真相源 —— 新建任务 / AI总管 / 插件市场 / 自动化 / 产物。

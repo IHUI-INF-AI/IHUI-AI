@@ -492,7 +492,7 @@ describe('MasterPulseRail 运营入口（2026-12-18）', () => {
     expect(onOpenMonetize).toHaveBeenCalledTimes(1)
   })
 
-  it('动栏文字显隐看栏宽（容器查询 @container），不看整个窗口宽度', () => {
+  it('动态栏运营入口在窄栏也显示短标签，不用靠图标猜', () => {
     vi.mocked(useMasterRunPulse).mockReturnValue({
       active: 0,
       failed: 0,
@@ -502,7 +502,17 @@ describe('MasterPulseRail 运营入口（2026-12-18）', () => {
     render(<MasterPulseRail />)
     const rail = screen.getByLabelText('总管动态')
     expect(rail.className).toContain('@container')
-    expect(rail.querySelector('.\\@\\[400px\\]\\:inline')).toBeTruthy()
+    expect(rail.querySelector('.\\@\\[400px\\]\\:inline')).toBeNull()
+    const labels: Array<[RegExp, string]> = [
+      [/复盘最近七天/, '复盘'],
+      [/全员体检/, '体检'],
+      [/经营账本/, '账本'],
+      [/扩编：一键补齐/, '扩编'],
+      [/变现路径/, '变现'],
+    ]
+    for (const [name, label] of labels) {
+      expect(screen.getByRole('button', { name }).textContent).toContain(label)
+    }
   })
 })
 

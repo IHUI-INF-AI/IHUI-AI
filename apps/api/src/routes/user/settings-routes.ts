@@ -10,7 +10,8 @@ import { z } from 'zod'
 import { eq, and } from 'drizzle-orm'
 import { success, error } from '../../utils/response.js'
 import { db } from '../../db/index.js'
-import { users, exportTasks } from '@ihui/database'
+import { users, exportTasks, notificationPreferences } from '@ihui/database'
+import { DEFAULT_NOTIFICATION_PREFERENCE_TYPES } from '@ihui/types'
 import { isSystemAdminUser, findUserById } from '../../db/queries.js'
 import { purgeUserPii } from '../../services/purge-user-pii.js'
 import { sendNoticeSmsToPhone } from '../../services/sms-notify.js'
@@ -76,13 +77,84 @@ function buildStudyRecordsCsv(
   return `\uFEFF${lines.join('\r\n')}`
 }
 
+/**
+ * 通知渠道开关的真正生效表是 notification_preferences（站内信/邮件/短信/移动推送派发时读它），
+ * 旧 /settings/notifications 只写 user_preferences 通用键值表，导致界面开关与真实派发脱节。
+ * 这里让两个读端写端共用同一份表值：GET 以表为准合并展示，PUT 同步落表；ringtone/soundEnabled
+ * 等客户端偏好仍留在通用键值表。
+ */
+function parseBooleanLike(value: unknown): boolean | undefined {
+  if (typeof value === 'boolean') return value
+  if (typeof value === 'string') {
+    const v = value.trim().toLowerCase()
+    if (v === 'true' || v === '1') return true
+    if (v === 'false' || v === '0') return false
+  }
+  return undefined
+}
+
+function parseNotificationTypes(value: unknown): string[] | undefined {
+  if (Array.isArray(value)) {
+    const strings = value.filter((item): item is string => typeof item === 'string')
+    return strings.length > 0 ? strings : undefined
+  }
+  if (typeof value === 'string' && value.trim()) {
+    try {
+      const parsed: unknown = JSON.parse(value)
+      if (Array.isArray(parsed)) {
+        const strings = parsed.filter((item): item is string => typeof item === 'string')
+        return strings.length > 0 ? strings : undefined
+      }
+    } catch {
+      return undefined
+    }
+  }
+  return undefined
+}
+
+const QUIET_HOURS_RE = /^([01]\d|2[0-3]):[0-5]\d$/
+
 const settingsRoutes: FastifyPluginAsync = async (server) => {
   server.get('/settings/notifications', async (request, reply) => {
-    const { list } = await findUserPreferences(
-      request.userId!,
-      USER_PREFERENCE_GROUPS.notifications,
+    const [kv, prefRows] = await Promise.all([
+      findUserPreferences(request.userId!, USER_PREFERENCE_GROUPS.notifications),
+      db
+        .select()
+        .from(notificationPreferences)
+        .where(eq(notificationPreferences.userId, request.userId!))
+        .limit(1),
+    ])
+    const settings: Record<string, string | null> = Object.fromEntries(
+      kv.list.map((r) => [r.key, r.value]),
     )
-    const settings = Object.fromEntries(list.map((r) => [r.key, r.value]))
+    const pref = prefRows[0]
+    if (pref) {
+      settings.emailEnabled = String(pref.emailEnabled)
+      settings.smsEnabled = String(pref.smsEnabled)
+      settings.inAppEnabled = String(pref.inAppEnabled)
+      // 旧端把移动推送叫 pushEnabled，新端叫 mobilePushEnabled，两个名字都回填
+      settings.pushEnabled = String(pref.pushEnabled)
+      settings.mobilePushEnabled = String(pref.pushEnabled)
+      settings.types = JSON.stringify(pref.types ?? [])
+      settings.quietHoursEnabled = String(pref.quietHoursEnabled)
+      settings.quietHoursStart = pref.quietHoursStart ?? ''
+      settings.quietHoursEnd = pref.quietHoursEnd ?? ''
+      settings.maxPerHour = String(pref.maxPerHour)
+      settings.maxPerDay = String(pref.maxPerDay)
+    } else {
+      // 表里还没有行（新用户或从未改过）：用表默认值补齐展示，但保留旧键值表里已保存过的开关。
+      settings.emailEnabled = settings.emailEnabled ?? 'true'
+      settings.smsEnabled = settings.smsEnabled ?? 'false'
+      settings.inAppEnabled = settings.inAppEnabled ?? 'true'
+      settings.mobilePushEnabled = settings.mobilePushEnabled ?? settings.pushEnabled ?? 'true'
+      settings.pushEnabled = settings.mobilePushEnabled
+      settings.types = settings.types ?? JSON.stringify(DEFAULT_NOTIFICATION_PREFERENCE_TYPES)
+      settings.quietHoursEnabled = settings.quietHoursEnabled ?? 'false'
+      settings.quietHoursStart = settings.quietHoursStart ?? ''
+      settings.quietHoursEnd = settings.quietHoursEnd ?? ''
+      settings.maxPerHour = settings.maxPerHour ?? '20'
+      settings.maxPerDay = settings.maxPerDay ?? '100'
+    }
     return reply.send(success({ settings }))
   })
 
@@ -136,8 +208,83 @@ const settingsRoutes: FastifyPluginAsync = async (server) => {
     if (!parsed.success) return reply.status(400).send(error(400, '参数错误'))
     const body = parsed.data
     const userId = request.userId!
-    await Promise.all(
-      Object.entries(body).map(([key, value]) =>
+    const has = (key: string) => Object.prototype.hasOwnProperty.call(body, key)
+
+    // 先把真正决定派发的字段解析出来，非法值在写任何表之前就拒绝。
+    const patch: Partial<typeof notificationPreferences.$inferInsert> = {}
+    const boolValue = (key: string) => {
+      const parsedValue = parseBooleanLike(body[key])
+      return parsedValue
+    }
+    if (has('emailEnabled')) {
+      const value = boolValue('emailEnabled')
+      if (value === undefined) return reply.status(400).send(error(400, 'emailEnabled 参数错误'))
+      patch.emailEnabled = value
+    }
+    if (has('smsEnabled')) {
+      const value = boolValue('smsEnabled')
+      if (value === undefined) return reply.status(400).send(error(400, 'smsEnabled 参数错误'))
+      patch.smsEnabled = value
+    }
+    if (has('inAppEnabled')) {
+      const value = boolValue('inAppEnabled')
+      if (value === undefined) return reply.status(400).send(error(400, '站内通知参数错误'))
+      patch.inAppEnabled = value
+    }
+    if (has('quietHoursEnabled')) {
+      const value = boolValue('quietHoursEnabled')
+      if (value === undefined) return reply.status(400).send(error(400, '免打扰开关参数错误'))
+      patch.quietHoursEnabled = value
+    }
+    // 移动推送：新端叫 mobilePushEnabled，旧端（RN/小程序）叫 pushEnabled，同落 push_enabled 列
+    if (has('mobilePushEnabled') || has('pushEnabled')) {
+      const raw = has('mobilePushEnabled') ? body.mobilePushEnabled : body.pushEnabled
+      const value = parseBooleanLike(raw)
+      if (value === undefined) return reply.status(400).send(error(400, '移动推送参数错误'))
+      patch.pushEnabled = value
+    }
+    if (has('types')) {
+      if (body.types === null || body.types === '') {
+        patch.types = [...DEFAULT_NOTIFICATION_PREFERENCE_TYPES]
+      } else {
+        const types = parseNotificationTypes(body.types)
+        if (!types) return reply.status(400).send(error(400, '通知类型参数错误'))
+        patch.types = types
+      }
+    }
+    const parseQuietTime = (key: 'quietHoursStart' | 'quietHoursEnd') => {
+      const raw = body[key] === null || body[key] === undefined ? '' : String(body[key]).trim()
+      if (raw === '') return ''
+      return QUIET_HOURS_RE.test(raw) ? raw : null
+    }
+    if (has('quietHoursStart')) {
+      const value = parseQuietTime('quietHoursStart')
+      if (value === null) return reply.status(400).send(error(400, '静默时段格式应为 HH:mm'))
+      patch.quietHoursStart = value === '' ? null : value
+    }
+    if (has('quietHoursEnd')) {
+      const value = parseQuietTime('quietHoursEnd')
+      if (value === null) return reply.status(400).send(error(400, '静默时段格式应为 HH:mm'))
+      patch.quietHoursEnd = value === '' ? null : value
+    }
+    const parseLimit = (key: 'maxPerHour' | 'maxPerDay', max: number): number | null => {
+      const value = Number(body[key])
+      if (!Number.isFinite(value) || value < 0 || value > max) return null
+      return Math.floor(value)
+    }
+    if (has('maxPerHour')) {
+      const value = parseLimit('maxPerHour', 1000)
+      if (value === null) return reply.status(400).send(error(400, 'maxPerHour 参数错误'))
+      patch.maxPerHour = value
+    }
+    if (has('maxPerDay')) {
+      const value = parseLimit('maxPerDay', 10000)
+      if (value === null) return reply.status(400).send(error(400, 'maxPerDay 参数错误'))
+      patch.maxPerDay = value
+    }
+
+    await Promise.all([
+      ...Object.entries(body).map(([key, value]) =>
         upsertUserPreference(
           userId,
           USER_PREFERENCE_GROUPS.notifications,
@@ -145,7 +292,18 @@ const settingsRoutes: FastifyPluginAsync = async (server) => {
           value === null || value === undefined ? null : String(value),
         ),
       ),
-    )
+      ...(Object.keys(patch).length > 0
+        ? [
+            db
+              .insert(notificationPreferences)
+              .values({ userId, ...patch })
+              .onConflictDoUpdate({
+                target: notificationPreferences.userId,
+                set: { ...patch, updatedAt: new Date() },
+              }),
+          ]
+        : []),
+    ])
     return reply.send(success({ success: true }))
   })
 
@@ -257,13 +415,21 @@ const settingsRoutes: FastifyPluginAsync = async (server) => {
   })
   const browserSyncBookmarkSchema = z.object({
     id: z.string().min(1).max(200),
-    url: z.string().min(1).max(4096).refine((v) => /^https?:\/\//i.test(v), 'invalid url'),
+    url: z
+      .string()
+      .min(1)
+      .max(4096)
+      .refine((v) => /^https?:\/\//i.test(v), 'invalid url'),
     title: z.string().max(2000),
     createdAt: z.number().finite(),
     updatedAt: z.number().finite(),
   })
   const browserSyncHistorySchema = z.object({
-    url: z.string().min(1).max(4096).refine((v) => /^https?:\/\//i.test(v), 'invalid url'),
+    url: z
+      .string()
+      .min(1)
+      .max(4096)
+      .refine((v) => /^https?:\/\//i.test(v), 'invalid url'),
     title: z.string().max(2000),
     visitedAt: z.number().finite(),
   })
@@ -308,23 +474,16 @@ const settingsRoutes: FastifyPluginAsync = async (server) => {
     try {
       stateObject = JSON.parse(parsed.data.state)
     } catch {
-      return reply
-        .status(400)
-        .send(error(400, '同步数据格式错误', 'BROWSER_SYNC_INVALID_STATE'))
+      return reply.status(400).send(error(400, '同步数据格式错误', 'BROWSER_SYNC_INVALID_STATE'))
     }
     if (!browserSyncStateSchema.safeParse(stateObject).success) {
-      return reply
-        .status(400)
-        .send(error(400, '同步数据格式错误', 'BROWSER_SYNC_INVALID_STATE'))
+      return reply.status(400).send(error(400, '同步数据格式错误', 'BROWSER_SYNC_INVALID_STATE'))
     }
     const userId = request.userId!
     const { list } = await findUserPreferences(userId, BROWSER_SYNC_GROUP)
     const current = list.find((item) => item.key === BROWSER_SYNC_KEY)
     const currentUpdatedAt = current?.updatedAt ? new Date(current.updatedAt).getTime() : null
-    if (
-      parsed.data.baseUpdatedAt !== undefined &&
-      parsed.data.baseUpdatedAt !== currentUpdatedAt
-    ) {
+    if (parsed.data.baseUpdatedAt !== undefined && parsed.data.baseUpdatedAt !== currentUpdatedAt) {
       return reply
         .status(409)
         .send(error(409, '云端浏览器数据已更新，请重新同步', 'BROWSER_SYNC_CONFLICT'))

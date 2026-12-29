@@ -182,7 +182,7 @@
       "ctrl5": "질문 모드로 전환",
       "ctrlAltV": "음성: 녹음 시작/ 중지",
       "ctrlAltB": "음성: 자동 재생 토글",
-      "ctrlAltH": "음성: 연속 대화 켜기/끄기"
+      "ctrlAltH": "음성: 데스크톱 음성 도우미 깨우기/숨기기"
     }
   },
   "teamMemory": {
@@ -8493,8 +8493,7 @@
         "l54a223bc52d7665a": "메시지 QPS 추이",
         "l5869c74267b61e62": "메시지 지연(ms)",
         "l90165d1db03e9a8b": "채팅방 수(인스턴스별)"
-      }
-,
+      },
       "returnWallboard": "모니터링 대시보드로 돌아가기"
     },
     "biDashboard": {
@@ -30954,6 +30953,7 @@
     "inviteFriends": "친구 초대",
     "moreAppearanceSettings": "모양 설정 더 보기",
     "desktopSkydiveShow": "협업 바 열기",
+    "desktopSkydiveWake": "음성 깨우기",
     "desktopSkydiveSettings": "데스크톱 조작 설정",
     "desktopSkydiveStop": "데스크톱 조작 중지",
     "desktopSkydiveResume": "데스크톱 조작 재개",
@@ -33600,6 +33600,37 @@
     }
   },
   "settings": {
+    "notifPref": {
+      "bindNow": "지금 연동",
+      "deliveryTitle": "방해 금지 시간 및 빈도",
+      "emailBound": "수신 이메일: {email}",
+      "emailUnbound": "연동된 이메일이 없습니다. 연동하면 이메일 알림을 받을 수 있습니다.",
+      "invalidLimit": "빈도 상한은 0~1000 / 0~10000 사이의 정수로 입력하세요",
+      "invalidQuietHours": "방해 금지 시간은 유효한 시작·종료 시간이어야 하며 서로 같을 수 없습니다",
+      "maxPerDay": "하루 최대",
+      "maxPerHour": "시간당 최대",
+      "mobilePush": "모바일 푸시",
+      "mobilePushDesc": "로그인된 모바일 앱으로 푸시 알림을 보냅니다",
+      "quietHours": "방해 금지 시간",
+      "quietHoursDesc": "이 시간대에는 긴급하지 않은 푸시 알림과 리마인더를 보내지 않습니다",
+      "quietHoursEnd": "종료 시간",
+      "quietHoursStart": "시작 시간",
+      "rateLimit": "알림 빈도 상한",
+      "rateLimitDesc": "푸시 빈도를 제한해 방해를 줄입니다. 0은 무제한입니다",
+      "saveDelivery": "방해 금지 시간 및 빈도 저장",
+      "saving": "저장 중...",
+      "smsBound": "수신 전화번호: {phone}",
+      "smsUnbound": "연동된 전화번호가 없습니다. 연동하면 SMS 알림을 받을 수 있습니다.",
+      "types": {
+        "comment": "댓글 답글",
+        "mention": "@ 멘션",
+        "order": "주문 및 거래",
+        "project": "프로젝트 협업",
+        "system": "시스템 알림"
+      },
+      "typesDesc": "선택한 유형의 알림만 받습니다",
+      "typesTitle": "알림 유형"
+    },
     "accountDeletionCancel": "삭제 취소",
     "accountDeletionCodeLabel": "인증번호",
     "accountDeletionCodePlaceholder": "인증 코드를 입력해 주십시오",
@@ -34051,6 +34082,13 @@
       "advancedBadge": "{count}개 조정됨"
     },
     "score": {
+      "items": {
+        "password": "로그인 비밀번호",
+        "two_factor": "2단계 인증",
+        "email": "이메일 연동",
+        "phone": "전화번호 연동",
+        "third_party": "외부 계정"
+      },
       "empty": "콘텐츠가 없습니다",
       "excellent": "우수",
       "high": "양호",
@@ -45128,7 +45166,9 @@
     "ledgerAria": "경영 장부: 산출과 비용",
     "ledger": "장부",
     "expandAria": "확장: 팀 부족 직무 한 번에 채우기",
+    "expand": "확장",
     "monetizeAria": "수익화 경로: 산출 점검과 계획 작성",
+    "monetize": "수익화",
     "active": "실행 중",
     "pending": "확인 대기",
     "failed": "실패",

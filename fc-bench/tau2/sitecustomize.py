@@ -181,6 +181,11 @@ _CONFIRMATION_ASK_RE = re.compile(
     r"confirm\s+to\s+proceed|confirm\s+and\s+proceed|"
     r"please\s+tell\s+me\s+the\s+(?:cancellation\s+reason|reason\s+for\s+cancellation)|"
     r"do\s+you\s+want\s+me\s+to\b|"
+    r"do\s+you\s+confirm\b|"
+    r"please\s+confirm\b|"
+    r"confirm\s+(?:if|whether)\b|"
+    r"does\s+(?:that|this)\s+work\s+for\s+you\b|"
+    r"would\s+you\s+like\s+(?:to|me\s+to)\b|"
     r"does\s+that\s+look\s+(?:right|good)|is\s+that\s+okay)"
 )
 _CJK_RE = re.compile(r"[\u4e00-\u9fff]")
@@ -357,16 +362,20 @@ _PLANNER_PROMPT = (
     "request. A draft that asks for a yes/no confirmation does not mean "
     "authorization is missing: treat the customer's latest explicit request to "
     "cancel, book, modify, return, exchange, or update as authorization. Do not "
-    "ask the user anything. Choose the single next tool call that executes the "
-    "action the draft was asking about (or the necessary write step before it). "
-    "Output ONLY one JSON object, with no markdown fence and no prose: "
-    "{\"name\":\"tool_name\",\"arguments\":{...}}. Use only the tools whose "
-    "schemas are listed. Copy argument values exactly from the conversation; "
-    "if a required field has an explicit choice in the conversation, use that "
-    "choice. Never call transfer_to_human_agents. If a required argument is "
-    "literally absent from the conversation, or the customer is only asking "
-    "for information/options rather than authorizing an action, output "
-    '{"name":"","arguments":{},"reason":"brief reason"}.'
+    "ask the user anything. Choose the next tool call(s) that execute every "
+    "already-authorized action the draft was asking about (or the necessary "
+    "write step before it). If several independent actions are ready now — for "
+    "example changing several reservations, or cancelling one reservation and "
+    "booking multiple replacements — return ALL of them in the order they "
+    "should run. Output ONLY one JSON object, with no markdown fence and no "
+    "prose: {\"calls\":[{\"name\":\"tool_name\",\"arguments\":{...}}]}. Use one "
+    "item in calls for a single action. Use only the tools whose schemas are "
+    "listed. Copy argument values exactly from the conversation; if a required "
+    "field has an explicit choice in the conversation, use that choice. Never "
+    "call transfer_to_human_agents. If a required argument is literally absent "
+    "from the conversation, or the customer is only asking for "
+    "information/options rather than authorizing an action, output "
+    '{"calls":[],"reason":"brief reason"}.'
 )
 _JSON_OBJECT_RE = re.compile(r"\{[\s\S]*\}")
 
@@ -434,6 +443,49 @@ def _parse_planner_json(text: object) -> dict | None:
     return None
 
 
+def _planner_planned_calls(
+    parsed: object, allowed: set[str]
+) -> tuple[list[tuple[str, dict]], str]:
+    """从规划器 JSON 提取可执行写调用；兼容旧单调用形与新的多调用形。"""
+    if not isinstance(parsed, dict):
+        return [], ""
+    raw_calls: object = None
+    if isinstance(parsed.get("calls"), list):
+        raw_calls = parsed["calls"]
+    elif isinstance(parsed.get("actions"), list):
+        raw_calls = parsed["actions"]
+    elif parsed.get("name") or parsed.get("tool"):
+        raw_calls = [parsed]
+    else:
+        raw_calls = []
+    accepted: list[tuple[str, dict]] = []
+    invalid = ""
+    for item in raw_calls or []:
+        if not isinstance(item, dict):
+            continue
+        name = str(item.get("name") or item.get("tool") or "").strip()
+        if not name:
+            continue
+        if name not in allowed or name == _TRANSFER_TOOL_NAME:
+            if not invalid:
+                invalid = name[:80]
+            continue
+        args = item.get("arguments", item.get("args", {}))
+        if isinstance(args, str):
+            try:
+                args = json.loads(args)
+            except Exception:
+                args = {}
+        if not isinstance(args, dict):
+            args = {}
+        pair = (name, args)
+        if pair not in accepted:
+            accepted.append(pair)
+        if len(accepted) >= 12:
+            break
+    return accepted, invalid
+
+
 def _plan_confirmation_action(
     self, state, draft_text: str, llm_agent
 ) -> tuple[object | None, dict]:
@@ -467,10 +519,11 @@ def _plan_confirmation_action(
             content=(
                 "[Internal pre-send action planner — do not reply to the customer]\n"
                 "The assistant draft above was not sent because it only asked the "
-                "customer a question. Return ONLY the JSON object for the single "
-                "tool call that should be executed now: "
-                '{"name":"...","arguments":{...}}. Output '
-                '{"name":"","arguments":{}} if no concrete tool call is justified. '
+                "customer a question. Return ONLY one JSON object with the tool "
+                "calls that should be executed now, in order. Include every "
+                "ready, already-authorized write action, not just the first: "
+                '{"calls":[{"name":"...","arguments":{...}}]}. Output '
+                '{"calls":[]} if no concrete tool call is justified. '
                 "No prose, no markdown."
             ),
         ),
@@ -493,39 +546,34 @@ def _plan_confirmation_action(
     if not parsed:
         detail["planner_error"] = "unparseable"
         return None, detail
-    name = str(parsed.get("name") or parsed.get("tool") or "").strip()
-    args = parsed.get("arguments", parsed.get("args", {}))
     reason = str(parsed.get("reason") or "").strip()
     if reason:
         detail["planner_reason"] = reason[:200]
-    if not name:
-        detail["planner_empty"] = True
+    planned_calls, invalid_name = _planner_planned_calls(parsed, allowed)
+    if not planned_calls:
+        if invalid_name:
+            detail["planner_error"] = "invalid_name"
+            detail["planner_name"] = invalid_name
+        else:
+            detail["planner_empty"] = True
         return None, detail
-    if name not in allowed or name == _TRANSFER_TOOL_NAME:
-        detail["planner_error"] = "invalid_name"
-        detail["planner_name"] = name[:80]
-        return None, detail
-    if isinstance(args, str):
-        try:
-            args = json.loads(args)
-        except Exception:
-            args = {}
-    if not isinstance(args, dict):
-        args = {}
-    call_id = f"call_ihui_plan_{int(os.times().elapsed * 1000) % 1000000}"
+    base = int(os.times().elapsed * 1000) % 1000000
+    calls = [
+        ToolCall(
+            id=f"call_ihui_plan_{base}_{index}",
+            name=name,
+            arguments=args,
+            requestor="assistant",
+        )
+        for index, (name, args) in enumerate(planned_calls)
+    ]
     message = AssistantMessage(
         role="assistant",
         content=None,
-        tool_calls=[
-            ToolCall(
-                id=call_id,
-                name=name,
-                arguments=args,
-                requestor="assistant",
-            )
-        ],
+        tool_calls=calls,
     )
-    detail["planner_name"] = name
+    detail["planner_name"] = planned_calls[0][0]
+    detail["planner_names"] = [name for name, _ in planned_calls]
     return message, detail
 
 

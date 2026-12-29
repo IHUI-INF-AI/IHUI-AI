@@ -1642,7 +1642,11 @@ class CapturePipeline:
         try:
             cam = _get_dxcam_camera(self.monitor)
             if cam is not None:
-                grab = lambda: cam.grab(new_frame_only=False)
+                # 2026-12-29 真机实测：dxcam 默认 copy=True 会在静态桌面下每帧 memcpy
+                # 3440x1440（约 10.5ms），叠加缩放转色 4ms 后 60 帧只剩 2ms 余量，主机有
+                # 并发负载就掉到 54 帧；copy=False 复用内部缓存帧视图（静态时约 0.08ms），
+                # cv2 缩放/转色都会生成独立数组，不持有也不改写该视图。
+                grab = lambda: cam.grab(new_frame_only=False, copy=False)
         except Exception as exc:  # noqa: BLE001
             print(f"[host] DXGI 初始化失败（无 GDI 回退）：{type(exc).__name__}: {exc}", flush=True)
             grab = None
@@ -1671,8 +1675,9 @@ class CapturePipeline:
         out_w, out_h = w, h
         # 2026-12-29 真机实测：2560x1440 原画在宿主有构建负载时 cv2 色转 + NVENC 只能跑到
         # 44fps 且排队丢帧；手机屏宽普遍 ≤1080p，30Mbps 还会打满家宽上行导致延迟飙升。
-        # 因此 AVCC 编码宽度默认封顶 1920（可用 IHUI_AVCC_MAX_WIDTH 调整，0=不封顶），
-        # 且缩放后的码率默认封顶 16Mbps，把余量留给 60fps 和低延迟。
+        # 因此 AVCC 编码宽度默认封顶 1920（与控制端超清档 1920×1080 对齐；1600 封顶会把
+        # 用户主动选定的 1080p60 偷偷降成 900p，清晰度肉眼变糊），可用 IHUI_AVCC_MAX_WIDTH 调整，0=不封顶；
+        # 且缩放后的码率默认封顶 8Mbps（与 CLI 默认一致，实测真机连续 60.0fps 且上行不拥塞）。
         max_width = int(os.environ.get("IHUI_AVCC_MAX_WIDTH", "1920") or "0")
         target_width = self.encode_width if self.encode_width > 0 else max_width
         if max_width > 0 and target_width > max_width:
@@ -1682,7 +1687,7 @@ class CapturePipeline:
             out_h = max(2, int(round(h * (out_w / w))) & ~1)
         need_scale = (out_w, out_h) != (w, h)
         bitrate_mbps = self.bitrate_mbps
-        max_bitrate = float(os.environ.get("IHUI_AVCC_MAX_BITRATE_MBPS", "16") or "0")
+        max_bitrate = float(os.environ.get("IHUI_AVCC_MAX_BITRATE_MBPS", "8") or "0")
         if max_bitrate > 0 and bitrate_mbps > max_bitrate:
             bitrate_mbps = max_bitrate
         if need_scale:
@@ -1711,6 +1716,9 @@ class CapturePipeline:
 
         enc_q: queue.Queue = queue.Queue(maxsize=3)
         avcc_state = {"tick": 0, "since": time.time(), "dropped": 0}
+        # 触屏控制端不在被控端画面里画系统光标，桌面未变化时可直接复用上一份 I420，
+        # 省掉每帧 cv2 缩放+转色（约 4ms），把 60 帧余量留给编码与系统负载波动。
+        avcc_yuv_cache: dict = {"frame": None, "yuv": None}
         worker_thread: threading.Thread | None = None
 
         def avcc_worker() -> None:
@@ -1770,16 +1778,26 @@ class CapturePipeline:
         def encode(frame):
             nonlocal pts
             if _has_cv2:
-                if need_scale:
-                    small = cv2.resize(frame, (out_w, out_h), interpolation=cv2.INTER_LINEAR)
-                    if not self.client_cursor:
-                        small = draw_cursor(small, scale=scale, inplace=True, monitor=self.monitor)
-                elif not self.client_cursor:
-                    small = np.array(frame, copy=True)
-                    small = draw_cursor(small, inplace=True, monitor=self.monitor)
+                if (
+                    self.client_cursor
+                    and frame is avcc_yuv_cache["frame"]
+                    and avcc_yuv_cache["yuv"] is not None
+                ):
+                    yuv = avcc_yuv_cache["yuv"]
                 else:
-                    small = frame
-                yuv = cv2.cvtColor(small, cv2.COLOR_RGB2YUV_I420)
+                    if need_scale:
+                        small = cv2.resize(frame, (out_w, out_h), interpolation=cv2.INTER_LINEAR)
+                        if not self.client_cursor:
+                            small = draw_cursor(small, scale=scale, inplace=True, monitor=self.monitor)
+                    elif not self.client_cursor:
+                        small = np.array(frame, copy=True)
+                        small = draw_cursor(small, inplace=True, monitor=self.monitor)
+                    else:
+                        small = frame
+                    yuv = cv2.cvtColor(small, cv2.COLOR_RGB2YUV_I420)
+                    if self.client_cursor:
+                        avcc_yuv_cache["frame"] = frame
+                        avcc_yuv_cache["yuv"] = yuv
                 item = (pts, yuv)
                 pts += 1
                 if enc_q.full():
@@ -3344,6 +3362,12 @@ async def run(
         raise
 
     main_ws = conns[0]
+    # 直连 fast 入口启用单通道严格保序：多 lane 走不同 TCP，任何一条抖动几十毫秒都会让
+    # 服务端按 frameId 重排整段等待，出现「一顿一突」的卡顿；fast 直连带宽充足，
+    # 单 lane 顺序发送彻底消除乱序等待（Cloudflare 备用入口仍用多 lane 绕开单流限速）。
+    fast_single_lane = bool(conn_urls) and "fast.aizhs.top" in str(conn_urls[0])
+    if fast_single_lane and len(conn_urls) > 1:
+        print("[host] fast 直连入口启用单通道严格保序发送（消除多路乱序等待）", flush=True)
     # 每条 lane 的发送串行锁：视频帧、控制消息、音频可能并发写同一条 ws，
     # 串行后帧序稳定，也避免控制消息被某次大帧写入打断。
     send_locks = [asyncio.Lock() for _ in conns]
@@ -3852,7 +3876,10 @@ async def run(
                         + frame_id.to_bytes(4, "little")
                         + bytes(item[9:])
                     )
-                    lane = pick_avcc_lane(send_pending, lane_cursor)
+                    if fast_single_lane:
+                        lane = 0
+                    else:
+                        lane = pick_avcc_lane(send_pending, lane_cursor)
                     lane_cursor = (lane + 1) % len(send_queues)
                     q = send_queues[lane]
                     if q.full():
@@ -4181,8 +4208,8 @@ async def run(
                 # 下一秒就断线重连，原码仍然有效，不会 4003。
                 queue_control(json.dumps({"type": "pair_code", "code": pair_code_holder["code"]}))
             elif kind == "ping":
-                # 控制端每 2 秒一次，原样回 t 让它算往返延迟
-                await main_ws.send(json.dumps({"type": "pong", "t": event.get("t")}))
+                # 控制端每 2 秒一次；回执放独立控制队列，绝不阻塞主读循环（输入事件也在这条循环里）
+                queue_control(json.dumps({"type": "pong", "t": event.get("t")}))
             elif kind == "monitors_get":
                 await main_ws.send(json.dumps({"type": "monitors", "list": list_monitors()}))
             elif kind == "clipboard_watch":
