@@ -6322,6 +6322,17 @@
     "speak": "읽어 주기",
     "stopSpeak": "읽기 중지"
   },
+  "masterEval": {
+    "title": "마스터 평가 성능",
+    "loading": "평가 결과를 불러오는 중",
+    "unavailable": "평가 결과를 가져오지 못했습니다. 잠시 후 다시 확인해 주세요",
+    "empty": "아직 평가 기록이 없습니다",
+    "score": "통과 {passed} / {total}",
+    "passRate": "통과율 {rate}",
+    "avgDuration": "평균 소요 {seconds}초",
+    "endedAt": "{time} 완료",
+    "infraErrors": "환경 오류 {count}건"
+  },
   "masterHealth": {
     "title": "전체 에이전트 건강 점검",
     "refresh": "새로고침",

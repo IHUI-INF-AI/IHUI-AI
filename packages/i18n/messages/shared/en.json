@@ -6322,6 +6322,17 @@
     "speak": "Read aloud",
     "stopSpeak": "Stop reading"
   },
+  "masterEval": {
+    "title": "Master evaluation performance",
+    "loading": "Loading evaluation results",
+    "unavailable": "Evaluation results are unavailable right now",
+    "empty": "No evaluation runs yet",
+    "score": "Passed {passed} / {total}",
+    "passRate": "Pass rate {rate}",
+    "avgDuration": "Avg {seconds}s",
+    "endedAt": "Finished {time}",
+    "infraErrors": "{count} infra issue(s)"
+  },
   "masterHealth": {
     "title": "All-agent health check",
     "refresh": "Refresh",

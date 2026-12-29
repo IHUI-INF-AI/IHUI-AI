@@ -27,6 +27,7 @@ import {
   type MasterHealthVerdict,
 } from './master-health-meta'
 import { FieldError } from '../../components/FieldError'
+import { MasterEvalSummaryCard } from './master-eval-summary-card'
 
 interface MasterHealthScreenProps {
   t: (key: string, values?: Record<string, unknown>) => string
@@ -127,6 +128,8 @@ export function MasterHealthScreen({
               onRefresh ? <Refreshable refreshing={loading} onRefresh={onRefresh} /> : undefined
             }
           >
+            <MasterEvalSummaryCard tk={tk} />
+
             <Text style={styles.summary}>
               {t('masterHealth.summary', {
                 days: data.windowDays,
@@ -166,7 +169,9 @@ export function MasterHealthScreen({
                   </View>
                   <Text style={styles.reason}>{row.reason}</Text>
                   <Text style={styles.meta}>{stats}</Text>
-                  {row.lastErrorMessage ? <FieldError colorScheme={colorScheme} message={row.lastErrorMessage} /> : null}
+                  {row.lastErrorMessage ? (
+                    <FieldError colorScheme={colorScheme} message={row.lastErrorMessage} />
+                  ) : null}
                 </View>
               )
             })}
