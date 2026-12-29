@@ -1,27 +1,21 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
 
-import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Package, Clock, PackageOpen, Bot } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import {
-  SIDEBAR_QUICK_ICON_ACTIVE_CLASS,
-  SIDEBAR_QUICK_ICON_CLASS,
-  SIDEBAR_QUICK_ITEM_ACTIVE_CLASS,
-  SIDEBAR_QUICK_ITEM_CLASS,
-} from '@/lib/nav-styles'
 import { Tooltip } from '@/components/feedback'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useChatStore } from '@/stores/chat'
 import { useMasterPendingCount } from '@/hooks/use-master-pending-count'
-import { Button, CountBadge } from '@ihui/ui-react'
+import { CountBadge } from '@ihui/ui-react'
 import { formatUnreadBadgeText } from '@ihui/shared/ui/unread-badge-spec'
 import { useFullPrefetch } from './use-nav-prefetch'
+import { SidebarMenuItem } from './SidebarMenuItem'
 
 /**
  * 新建任务加号图标。
@@ -51,8 +45,9 @@ function NewTaskPlusIcon({ className }: { className?: string }) {
 }
 
 /**
- * 侧边栏顶部快捷操作区:新建任务 / 插件市场 / 自动化任务 / 产物中心 四个按钮(展开态显示文字,折叠态只显图标)。
- * 从原 Sidebar.navContent 抽出,主组件直接渲染 <SidebarQuickActions />。
+ * 侧边栏顶部快捷操作区:AI总管 / 新建任务 / 插件市场 / 自动化 / 产物。
+ * 五枚入口(展开态与折叠态)统一经过 SidebarMenuItem —— 与下方所有导航菜单行共用同一个
+ * 共享 Button 基座与同一组样式常量,不再出现「两枚走 Button、三枚裸 Link」的分裂。
  */
 export function SidebarQuickActions({
   collapsed,
@@ -77,6 +72,7 @@ export function SidebarQuickActions({
   const isStreaming = useChatStore((s) => s.isStreaming)
   // 有删除申请卡着时，入口自己长红点 —— 不必先点进去才知道有事。
   const masterPending = useMasterPendingCount()
+  const masterActive = masterMode && aiPanelOpen
 
   // 新建任务 = 打开 AI 面板(若未开) + 新建会话。
   // 只派发 global-shortcut:new-chat 事件:streaming 门控 + 自动开面板 + 会话重置
@@ -85,7 +81,7 @@ export function SidebarQuickActions({
     window.dispatchEvent(new CustomEvent('global-shortcut:new-chat'))
   }
 
-  // 2026-12-20 首屏减负:快捷入口默认 <Link> 视口预取同样会在首屏水合后并发发 RSC 请求,
+  // 2026-12-20 首屏减负:快捷入口默认 Link 视口预取同样会在首屏水合后并发发 RSC 请求,
   // 改为悬停/聚焦显式 full 预取(与 NavLink 同口径,单一实现 useFullPrefetch):
   // 折叠态与展开态都要 prefetch={false} + onPointerEnter/onFocus,点击仍命中缓存,首屏不再抢带宽。
   const prefetch = useFullPrefetch()
@@ -93,14 +89,12 @@ export function SidebarQuickActions({
   return (
     <>
       {/* AI总管入口(2026-11-28 用户定档):
-          不新开页面,点击把现有 AI 面板切成总管形态,并落到 `/master` 工作台;
-          工作台不再单独占侧栏入口,日常队列和八卡都收进总管工作展示区。 */}
+          不新开页面,点击把现有 AI 面板切成总管形态,并落到 `/master` 工作台。 */}
       <div className={cn('mb-1', collapsed && 'flex justify-center')}>
         {collapsed ? (
           <Tooltip content={`${tchat('masterTitle')} · Ctrl+U`} side="right">
-            <Button
-              variant="bare"
-              size="icon-lg"
+            <SidebarMenuItem
+              collapsed
               type="button"
               onClick={() => {
                 openMaster()
@@ -108,13 +102,10 @@ export function SidebarQuickActions({
                 onCloseMobile()
               }}
               aria-label={tchat('masterTitle')}
-              aria-pressed={masterMode && aiPanelOpen}
+              aria-pressed={masterActive}
               data-testid="quick-master"
-              className={cn(
-                SIDEBAR_QUICK_ICON_CLASS,
-                'relative',
-                masterMode && aiPanelOpen && SIDEBAR_QUICK_ICON_ACTIVE_CLASS,
-              )}
+              active={masterActive}
+              className="relative"
             >
               <Bot className="h-5 w-5" />
               {masterPending !== null && masterPending > 0 && (
@@ -125,24 +116,19 @@ export function SidebarQuickActions({
                   className="absolute -right-0.5 -top-0.5"
                 />
               )}
-            </Button>
+            </SidebarMenuItem>
           </Tooltip>
         ) : (
-          <Button
-            variant="bare"
-            size="auto"
+          <SidebarMenuItem
             type="button"
             onClick={() => {
               openMaster()
               router.push('/master')
               onCloseMobile()
             }}
-            aria-pressed={masterMode && aiPanelOpen}
+            aria-pressed={masterActive}
             data-testid="quick-master"
-            className={cn(
-              SIDEBAR_QUICK_ITEM_CLASS,
-              masterMode && aiPanelOpen && SIDEBAR_QUICK_ITEM_ACTIVE_CLASS,
-            )}
+            active={masterActive}
           >
             <Bot className="h-5 w-5 shrink-0" />
             <span className="min-w-0 whitespace-nowrap text-left">{tchat('masterTitle')}</span>
@@ -163,212 +149,145 @@ export function SidebarQuickActions({
                 {formatUnreadBadgeText(masterPending)}
               </CountBadge>
             )}
-          </Button>
+          </SidebarMenuItem>
         )}
       </div>
 
-      {/* 新建任务按钮(对齐旧架构 .nav-new-chat,黑白对调主题)
-            2026-07-19 用户反馈:整体偏灰,不再用极端黑/白对比;
-            2026-11-11 用户反馈:该按钮与导航项不同,不需要「选中」语义,却常驻灰底,
-            看起来像一直处于激活态 —— 与首页误高亮同型观感问题。
-            现改为与下方导航项/快捷钮完全一致的默认透明 + hover 弱底(sidebar-item-hover-bg),
-            不再有常驻底色;文字仍用 text-foreground 保持可读性。
-            2026-08-29 迁移整合:AI 面板 header"新建任务"按钮已移除,入口统一到此按钮。
-            能力 = 打开 AI 面板 + 新建会话(handleNewTask);流式中禁用(原 header 按钮能力)。 */}
+      {/* 新建任务按钮：流式中禁用；折叠态保留 <span> 包裹以便禁用时 Tooltip 仍可触发。 */}
       <div className={cn('mb-1', collapsed && 'flex justify-center')}>
         {collapsed ? (
           <Tooltip content={tchat('newConversation')} side="right">
             <span className="inline-flex">
-              <Button
-                variant="bare"
-                size="icon-lg"
+              <SidebarMenuItem
+                collapsed
                 type="button"
                 onClick={handleNewTask}
                 disabled={isStreaming}
                 aria-label={tchat('newConversation')}
                 aria-pressed={aiPanelOpen}
                 data-testid="quick-new-task"
-                // 2026-11-26 起 4px 档删除,control 与 chip 同为 md=6px:
-                // 三枚快捷钮与导航项统一取 rounded-md,不再有 sm/md 两档并存。
-                className={cn(
-                  SIDEBAR_QUICK_ICON_CLASS,
-                  'disabled:cursor-not-allowed disabled:opacity-40',
-                )}
+                className="disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <NewTaskPlusIcon className="h-5 w-5" />
-              </Button>
+              </SidebarMenuItem>
             </span>
           </Tooltip>
         ) : (
-          <Button
-            variant="bare"
-            size="auto"
+          <SidebarMenuItem
             type="button"
             onClick={handleNewTask}
             disabled={isStreaming}
             aria-pressed={aiPanelOpen}
             data-testid="quick-new-task"
-            className={cn(
-              SIDEBAR_QUICK_ITEM_CLASS,
-              'disabled:cursor-not-allowed disabled:opacity-40',
-            )}
+            className="disabled:cursor-not-allowed disabled:opacity-40"
           >
             <NewTaskPlusIcon className="h-5 w-5 shrink-0" />
             <span className="min-w-0 whitespace-nowrap text-left">{tchat('newConversation')}</span>
-          </Button>
+          </SidebarMenuItem>
         )}
       </div>
 
-      {/* 插件市场按钮(2026-07-22 新增,位于"新建任务"按钮正下方)
-            - 2026-12-30 统一渲染壳:与上方两枚动作按钮一样走共享 Button(asChild 保留真实 <Link> DOM),
-              五个入口无论点击动作还是路由跳转都过同一份 buttonVariants 基座与 SIDEBAR_QUICK_ITEM_CLASS,
-              不再出现「两枚走 Button、三枚裸 Link」导致基座改动只影响一半的分裂
-            - 2026-12-11 起颜色/悬停/active 全部走 nav-styles 的 SIDEBAR_QUICK_* 四件套,调用点不再写色
-            - 2026-07-22 用户反馈:默认不应与新建任务一样有灰底,改为透明 */}
+      {/* 插件市场按钮 */}
       <div className={cn('mb-1', collapsed && 'flex justify-center')}>
         {collapsed ? (
           <Tooltip content={t('pluginMarket')} side="right">
-            <Button
-              asChild
-              variant="bare"
-              size="icon-lg"
-              aria-label={t('pluginMarket')}
-              className={cn(
-                SIDEBAR_QUICK_ICON_CLASS,
-                pathname.startsWith('/plugins') && SIDEBAR_QUICK_ICON_ACTIVE_CLASS,
-              )}
-            >
-              <Link
-                href="/plugins"
-                prefetch={false}
-                onPointerEnter={() => prefetch('/plugins')}
-                onFocus={() => prefetch('/plugins')}
-                onClick={onCloseMobile}
-                aria-current={pathname.startsWith('/plugins') ? 'page' : undefined}
-              >
-                <Package className="h-5 w-5" />
-              </Link>
-            </Button>
-          </Tooltip>
-        ) : (
-          <Button asChild variant="bare" size="auto">
-            <Link
+            <SidebarMenuItem
               href="/plugins"
+              collapsed
+              active={pathname.startsWith('/plugins')}
               prefetch={false}
               onPointerEnter={() => prefetch('/plugins')}
               onFocus={() => prefetch('/plugins')}
               onClick={onCloseMobile}
+              aria-label={t('pluginMarket')}
               aria-current={pathname.startsWith('/plugins') ? 'page' : undefined}
-              className={cn(
-                SIDEBAR_QUICK_ITEM_CLASS,
-                pathname.startsWith('/plugins') && SIDEBAR_QUICK_ITEM_ACTIVE_CLASS,
-              )}
             >
-              <Package className="h-5 w-5 shrink-0" />
-              <span className="min-w-0 whitespace-nowrap text-left">{t('pluginMarket')}</span>
-            </Link>
-          </Button>
+              <Package className="h-5 w-5" />
+            </SidebarMenuItem>
+          </Tooltip>
+        ) : (
+          <SidebarMenuItem
+            href="/plugins"
+            active={pathname.startsWith('/plugins')}
+            prefetch={false}
+            onPointerEnter={() => prefetch('/plugins')}
+            onFocus={() => prefetch('/plugins')}
+            onClick={onCloseMobile}
+            aria-current={pathname.startsWith('/plugins') ? 'page' : undefined}
+          >
+            <Package className="h-5 w-5 shrink-0" />
+            <span className="min-w-0 whitespace-nowrap text-left">{t('pluginMarket')}</span>
+          </SidebarMenuItem>
         )}
       </div>
 
-      {/* 自动化按钮(2026-12-18 页面治理):指向统一的定时自动化中心 /automations；
-          原自媒体自动化旧页已真删，其内置定时任务管理并入 /automations 第二个标签页。 */}
+      {/* 自动化按钮(2026-12-18 页面治理):指向统一的定时自动化中心 /automations */}
       <div className={cn('mb-1', collapsed && 'flex justify-center')}>
         {collapsed ? (
           <Tooltip content={t('automationsNav')} side="right">
-            <Button
-              asChild
-              variant="bare"
-              size="icon-lg"
-              aria-label={t('automationsNav')}
-              className={cn(
-                SIDEBAR_QUICK_ICON_CLASS,
-                pathname.startsWith('/automations') && SIDEBAR_QUICK_ICON_ACTIVE_CLASS,
-              )}
-            >
-              <Link
-                href="/automations"
-                prefetch={false}
-                onPointerEnter={() => prefetch('/automations')}
-                onFocus={() => prefetch('/automations')}
-                onClick={onCloseMobile}
-                aria-current={pathname.startsWith('/automations') ? 'page' : undefined}
-              >
-                <Clock className="h-5 w-5" />
-              </Link>
-            </Button>
-          </Tooltip>
-        ) : (
-          <Button asChild variant="bare" size="auto">
-            <Link
+            <SidebarMenuItem
               href="/automations"
+              collapsed
+              active={pathname.startsWith('/automations')}
               prefetch={false}
               onPointerEnter={() => prefetch('/automations')}
               onFocus={() => prefetch('/automations')}
               onClick={onCloseMobile}
+              aria-label={t('automationsNav')}
               aria-current={pathname.startsWith('/automations') ? 'page' : undefined}
-              className={cn(
-                SIDEBAR_QUICK_ITEM_CLASS,
-                pathname.startsWith('/automations') && SIDEBAR_QUICK_ITEM_ACTIVE_CLASS,
-              )}
             >
-              <Clock className="h-5 w-5 shrink-0" />
-              <span className="min-w-0 whitespace-nowrap text-left">{t('automationsNav')}</span>
-            </Link>
-          </Button>
+              <Clock className="h-5 w-5" />
+            </SidebarMenuItem>
+          </Tooltip>
+        ) : (
+          <SidebarMenuItem
+            href="/automations"
+            active={pathname.startsWith('/automations')}
+            prefetch={false}
+            onPointerEnter={() => prefetch('/automations')}
+            onFocus={() => prefetch('/automations')}
+            onClick={onCloseMobile}
+            aria-current={pathname.startsWith('/automations') ? 'page' : undefined}
+          >
+            <Clock className="h-5 w-5 shrink-0" />
+            <span className="min-w-0 whitespace-nowrap text-left">{t('automationsNav')}</span>
+          </SidebarMenuItem>
         )}
       </div>
 
-      {/* 产物中心按钮(2026-10-30 G3 新增,快捷区第4个)
-            - 样式与插件市场/自动化同款:默认透明仅 hover 出 sidebar-item-hover-bg 弱底,
-              active 态(/artifacts 路由命中)用反色锁定(亮色黑底白字 / 暗色白底黑字);折叠态 36×36 图标按钮
-            - 文案取 artifacts.navEntry(与产物中心页面词同源) */}
+      {/* 产物中心按钮(2026-10-30 G3 新增,文案取 artifacts.navEntry) */}
       <div className={cn('mb-1', collapsed && 'flex justify-center')}>
         {collapsed ? (
           <Tooltip content={tart('navEntry')} side="right">
-            <Button
-              asChild
-              variant="bare"
-              size="icon-lg"
-              aria-label={tart('navEntry')}
-              className={cn(
-                SIDEBAR_QUICK_ICON_CLASS,
-                pathname.startsWith('/artifacts') && SIDEBAR_QUICK_ICON_ACTIVE_CLASS,
-              )}
-            >
-              <Link
-                href="/artifacts"
-                prefetch={false}
-                onPointerEnter={() => prefetch('/artifacts')}
-                onFocus={() => prefetch('/artifacts')}
-                onClick={onCloseMobile}
-                aria-current={pathname.startsWith('/artifacts') ? 'page' : undefined}
-              >
-                <PackageOpen className="h-5 w-5" />
-              </Link>
-            </Button>
-          </Tooltip>
-        ) : (
-          <Button asChild variant="bare" size="auto">
-            <Link
+            <SidebarMenuItem
               href="/artifacts"
+              collapsed
+              active={pathname.startsWith('/artifacts')}
               prefetch={false}
               onPointerEnter={() => prefetch('/artifacts')}
               onFocus={() => prefetch('/artifacts')}
               onClick={onCloseMobile}
+              aria-label={tart('navEntry')}
               aria-current={pathname.startsWith('/artifacts') ? 'page' : undefined}
-              className={cn(
-                SIDEBAR_QUICK_ITEM_CLASS,
-                pathname.startsWith('/artifacts') && SIDEBAR_QUICK_ITEM_ACTIVE_CLASS,
-              )}
             >
-              <PackageOpen className="h-5 w-5 shrink-0" />
-              <span className="min-w-0 whitespace-nowrap text-left">{tart('navEntry')}</span>
-            </Link>
-          </Button>
+              <PackageOpen className="h-5 w-5" />
+            </SidebarMenuItem>
+          </Tooltip>
+        ) : (
+          <SidebarMenuItem
+            href="/artifacts"
+            active={pathname.startsWith('/artifacts')}
+            prefetch={false}
+            onPointerEnter={() => prefetch('/artifacts')}
+            onFocus={() => prefetch('/artifacts')}
+            onClick={onCloseMobile}
+            aria-current={pathname.startsWith('/artifacts') ? 'page' : undefined}
+          >
+            <PackageOpen className="h-5 w-5 shrink-0" />
+            <span className="min-w-0 whitespace-nowrap text-left">{tart('navEntry')}</span>
+          </SidebarMenuItem>
         )}
       </div>
     </>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

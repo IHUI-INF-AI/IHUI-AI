@@ -20,6 +20,7 @@ import {
 import { CSS } from '@dnd-kit/utilities'
 import { Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
+import { SIDEBAR_ICON_ACTION_CLASS } from '@/lib/nav-styles'
 import { cn } from '@/lib/utils'
 import { NavLink } from './NavLink'
 import type { NavItem, RegisterRef } from './types'
@@ -89,7 +90,10 @@ function SortableCustomItem({
             {...listeners}
             aria-label={dragLabel}
             data-testid={`nav-custom-drag-${item.href}`}
-            className="flex cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground/60 transition-colors hover:bg-foreground/10 hover:text-foreground active:cursor-grabbing"
+            className={cn(
+              'flex cursor-grab touch-none items-center justify-center rounded-md active:cursor-grabbing',
+              SIDEBAR_ICON_ACTION_CLASS,
+            )}
           >
             <GripVertical className="h-3.5 w-3.5" />
           </Button>
@@ -105,7 +109,7 @@ function SortableCustomItem({
             }}
             aria-label={removeLabel}
             data-testid={`nav-custom-remove-${item.href}`}
-            className="flex items-center justify-center rounded-md text-muted-foreground/60 transition-colors hover:bg-foreground/10 hover:text-foreground"
+            className={cn('flex items-center justify-center rounded-md', SIDEBAR_ICON_ACTION_CLASS)}
           >
             <X className="h-3.5 w-3.5" />
           </Button>

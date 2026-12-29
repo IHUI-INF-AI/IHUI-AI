@@ -12,8 +12,10 @@ import { useTranslations } from 'next-intl'
 import { Plus } from 'lucide-react'
 import { Button, TapTarget } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
+import { SIDEBAR_QUICK_ICON_CLASS } from '@/lib/nav-styles'
 import { cn } from '@/lib/utils'
 import { NavLink } from './NavLink'
+import { SidebarMenuItem } from './SidebarMenuItem'
 import { useCustomNav } from './use-custom-nav'
 import { flattenNavItems, isHrefActive } from './nav-data'
 import type { CustomNavSortableRow } from './CustomNavSortableList'
@@ -164,16 +166,15 @@ const CustomNavSection = React.memo(function CustomNavSection({
     return (
       <div className="pt-2">
         <Tooltip content={t('customAddTitle')} side="right">
-          <Button
-            variant="bare"
-            size="icon-lg"
+          <SidebarMenuItem
+            collapsed
+            type="button"
             onClick={openDialog}
             aria-label={t('customAddTitle')}
             data-testid="nav-custom-add"
-            className="mx-auto flex text-muted-foreground transition-colors hover:bg-sidebar-item-hover-bg hover:text-foreground"
           >
             <Plus className="h-5 w-5 shrink-0" />
-          </Button>
+          </SidebarMenuItem>
         </Tooltip>
         <div className="flex flex-col gap-0.5">
           {customItems.map((item) => (
@@ -247,7 +248,10 @@ const CustomNavSection = React.memo(function CustomNavSection({
             onClick={openDialog}
             aria-label={t('customAddTitle')}
             data-testid="nav-custom-add"
-            className="flex shrink-0 items-center justify-center rounded-md text-muted-foreground/60 transition-colors hover:bg-sidebar-item-hover-bg hover:text-accent-foreground"
+            className={cn(
+              'flex shrink-0 items-center justify-center rounded-md',
+              SIDEBAR_QUICK_ICON_CLASS,
+            )}
           >
             <Plus className="h-4 w-4" />
           </Button>
@@ -256,17 +260,10 @@ const CustomNavSection = React.memo(function CustomNavSection({
 
       {open &&
         (customItems.length === 0 ? (
-          <TapTarget
-            onClick={openDialog}
-            data-sidebar-expanded-only
-            className={cn(
-              'flex h-9 w-full min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-body font-medium leading-none whitespace-nowrap transition-colors',
-              'text-muted-foreground/60 hover:bg-sidebar-item-hover-bg hover:text-foreground',
-            )}
-          >
+          <SidebarMenuItem type="button" onClick={openDialog}>
             <Plus className="h-5 w-5 shrink-0" />
             <span className="min-w-0 whitespace-nowrap text-left">{t('customEmptyHint')}</span>
-          </TapTarget>
+          </SidebarMenuItem>
         ) : (
           <React.Suspense fallback={plainRows}>
             <CustomNavSortableList

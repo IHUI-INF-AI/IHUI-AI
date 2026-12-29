@@ -5,15 +5,14 @@
 'use client'
 
 import * as React from 'react'
-import Link from 'next/link'
 import { cn } from '@/lib/utils'
-import { NAV_ITEM_BASE_CLASS, NAV_ITEM_EXPANDED_CLASS, NAV_CHILD_CLASS } from '@/lib/nav-styles'
 import { Dropdown } from '@/components/feedback'
-import { Button, UnreadCountBadge } from '@ihui/ui-react'
+import { UnreadCountBadge } from '@ihui/ui-react'
 import { useNavigateWithProgress, useOptimisticNavStore } from '@/stores/navigation'
 import { useNotificationStore } from '@/stores/notification'
 import { isPlainNavClick } from './nav-click'
 import { useFullPrefetch } from './use-nav-prefetch'
+import { SidebarMenuItem } from './SidebarMenuItem'
 import type { NavItem, RegisterRef } from './types'
 
 interface ExpandableNavItemProps {
@@ -124,39 +123,18 @@ const ExpandableNavItem = React.memo(function ExpandableNavItem({
   // label 优先级:dynamicLabel(admin 动态加载的路由名)> t(labelKey)(i18n 翻译)
   const label = item.dynamicLabel ?? t(item.labelKey)
 
-  // 二态优先级:父项自身激活(子级路由命中)用反色；仅"展开"仍用浅绿主色区分展开态；
-  // 其余为未选中 muted + hover 回升前景色。
-  const toneClassName = parentActive
-    ? 'bg-cta text-cta-foreground font-semibold'
-    : open
-      ? 'bg-primary/10 text-primary font-semibold'
-      : 'text-muted-foreground hover:bg-sidebar-item-hover-bg hover:text-foreground'
-  const parentClassName = cn(
+  // 二态优先级:父项自身激活(子级路由命中)走 SidebarMenuItem active 反色锁定；
+  // 仅"展开"仍用浅主色底 + 主色文字区分展开态（hover 同态锁定，不回落默认 hover）；
+  // 其余走 SidebarMenuItem 统一的默认灰 + hover 提亮。
+  const parentExtraClassName = cn(
     // group/exp:精简高级的二级菜单指示样式(GitHub/Linear/Notion 风格)
-    //   - 闭合态:与普通 NavLink 一致,前景色 70% + hover 反馈
-    //   - 展开 / 父级激活(子路由命中):统一为微弱主色背景(bg-primary/10)+ 主色文本(text-primary)+ 文本加粗
-    //     **根因(2026-07-19 二次修复)**:旧逻辑 parentActive → bg-primary + 子级 active → bg-primary
-    //     两者同色,父级深绿底白字 + 子级深绿底白字 = 视觉上"两个绿色容器"垂直堆叠。
-    //     根治:parentActive 状态不再用满色,改用 bg-primary/10(浅薄荷绿)+ text-primary 主色文字;
-    //     满色 bg-primary 仅保留给叶子级(active 子级),保证视觉上只有一个绿色块。
-    //   - focus-visible ring 保留键盘可访问性指示
     // 指示符是 lucide ChevronDown 图标(absolute 定位在按钮底部居中),不是 border/hr/divide-*
-    // 不违反项目"禁止分割线"硬约束(规则禁止的是 <hr>、divide-*、单边 border 分隔,不禁止图标指示符)
+    // focus-visible ring 由 Button 基座统一提供，这里只补父项指示符所需的 group 标记。
     'group/exp relative',
-    NAV_ITEM_BASE_CLASS,
-    ' focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
-    toneClassName,
-    NAV_ITEM_EXPANDED_CLASS,
+    !parentActive && open
+      ? 'bg-primary/10 text-primary font-semibold hover:bg-primary/10 hover:text-primary'
+      : undefined,
   )
-
-  const childClassName = (active: boolean) =>
-    cn(
-      NAV_CHILD_CLASS,
-      // 2026-11-11 用户最终定稿:选中态改反色(亮色黑底白字 / 暗色白底黑字),与 NavLink 同档
-      active
-        ? 'bg-cta text-cta-foreground font-semibold'
-        : 'text-muted-foreground hover:bg-sidebar-item-hover-bg hover:text-foreground',
-    )
 
   const childList = (
     <div id={listId} role="group" aria-label={label} className="flex flex-col gap-0.5">
@@ -167,11 +145,13 @@ const ExpandableNavItem = React.memo(function ExpandableNavItem({
         const badgeCount = getBadgeCount(child.badge)
         const refCb = (el: HTMLElement | null) => registerRef(child.href, el)
         return (
-          <Link
+          <SidebarMenuItem
             key={child.href}
             data-testid={`nav-${child.labelKey}`}
             href={child.href}
-            ref={refCb}
+            variant="child"
+            active={active}
+            linkRef={refCb}
             prefetch={false}
             onPointerEnter={() => prefetch(child.href)}
             onFocus={() => prefetch(child.href)}
@@ -182,12 +162,11 @@ const ExpandableNavItem = React.memo(function ExpandableNavItem({
               onCloseMobile()
             }}
             aria-current={active ? 'page' : undefined}
-            className={childClassName(active)}
           >
-            <ChildIcon className="h-4 w-4 shrink-0" />
+            <ChildIcon className="h-5 w-5 shrink-0" />
             <span className="min-w-0 truncate text-left">{childLabel}</span>
             {badgeCount > 0 && <UnreadCountBadge count={badgeCount} className="ml-auto shrink-0" />}
-          </Link>
+          </SidebarMenuItem>
         )
       })}
     </div>
@@ -209,16 +188,17 @@ const ExpandableNavItem = React.memo(function ExpandableNavItem({
           },
         }))}
         trigger={
-          <Button
-            variant="bare"
-            size="icon-lg"
+          <SidebarMenuItem
+            collapsed
+            type="button"
             data-testid={`nav-${item.labelKey}`}
             aria-label={label}
             aria-controls={listId}
-            className={cn('mx-auto', toneClassName)}
+            active={parentActive}
+            className={parentExtraClassName}
           >
             <Icon className="shrink-0" />
-          </Button>
+          </SidebarMenuItem>
         }
       />
     )
@@ -226,16 +206,15 @@ const ExpandableNavItem = React.memo(function ExpandableNavItem({
 
   return (
     <div>
-      <Button
-        variant="bare"
-        size="auto"
+      <SidebarMenuItem
         type="button"
         data-testid={`nav-${item.labelKey}`}
         onClick={handleToggleOpen}
         aria-expanded={open}
         aria-haspopup="menu"
         aria-controls={listId}
-        className={parentClassName}
+        active={parentActive}
+        className={parentExtraClassName}
       >
         <Icon className="h-5 w-5 shrink-0" />
         {/*
@@ -255,7 +234,7 @@ const ExpandableNavItem = React.memo(function ExpandableNavItem({
                  (纯 CSS,无 JS 测量,首帧无闪烁,自动跟随文字宽度变化)
             垂直:span 底 = 按钮 content-box 底(距按钮底边 8px = py-2)。
                   还原旧版 bottom-1(距按钮底边 4px)→ bottom = 4 - 8 = -4px = -bottom-1。
-                  ⚠️ 若 NAV_ITEM_BASE_CLASS 的 py-2 改动,此处需同步:bottom = 4px - padding-bottom。
+                  ⚠️ 若 SIDEBAR_MENU_ITEM_BASE_CLASS 的 py-2 改动,此处需同步:bottom = 4px - padding-bottom。
           */}
           <span
             aria-hidden="true"
@@ -268,7 +247,7 @@ const ExpandableNavItem = React.memo(function ExpandableNavItem({
             )}
           />
         </span>
-      </Button>
+      </SidebarMenuItem>
       {open && <div className="mt-0.5">{childList}</div>}
     </div>
   )

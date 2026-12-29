@@ -5,14 +5,11 @@
 'use client'
 
 import * as React from 'react'
-import Link from 'next/link'
-import { cn } from '@/lib/utils'
-import { NAV_ITEM_BASE_CLASS, NAV_ITEM_EXPANDED_CLASS } from '@/lib/nav-styles'
-import { Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { useOptimisticNavStore } from '@/stores/navigation'
 import { isPlainNavClick } from './nav-click'
 import { useFullPrefetch } from './use-nav-prefetch'
+import { SidebarMenuItem } from './SidebarMenuItem'
 import type { NavItem, RegisterRef } from './types'
 
 interface NavLinkProps {
@@ -43,17 +40,12 @@ const NavLink = React.memo(function NavLink({
   // 其余 95 个 NavLink 选择器输出不变 → zustand 不通知 → 零重渲染。
   // 绝不可写成 `useOptimisticNavStore((s) => s.href)`:那会让全部订阅者每次都变化。
   const isActive = useOptimisticNavStore((s) => (s.href === null ? active : s.href === item.href))
-  // 2026-11-11 用户最终定稿:选中态改反色 —— 亮色黑底白字 / 暗色白底黑字(bg-cta + text-cta-foreground,
-  // 该 token 对本身就是反色对:亮色 0%/100%,暗色 100%/0%)。弱底方案(86%→91% L)不再用于选中态。
-  const toneClassName = isActive
-    ? 'bg-cta text-cta-foreground font-semibold'
-    : 'text-muted-foreground hover:bg-sidebar-item-hover-bg hover:text-foreground'
-  const className = cn(
-    NAV_ITEM_BASE_CLASS,
-    toneClassName,
-    collapsed ? undefined : NAV_ITEM_EXPANDED_CLASS,
+  // 选中态反色锁定、默认灰/hover 提亮、图标 20px、几何与快捷入口完全同源：
+  // 全部由 SidebarMenuItem + nav-styles 输出，本组件不再拼第二套 class。
+  const refCb = React.useCallback(
+    (el: HTMLElement | null) => registerRef(item.href, el),
+    [registerRef, item.href],
   )
-  const refCb = (el: HTMLElement | null) => registerRef(item.href, el)
   // 预取口径统一走 useFullPrefetch（单一实现）：首屏不自动预取，悬停/聚焦显式 full 预取。
   const prefetch = useFullPrefetch()
   const prefetchTarget = React.useCallback(() => prefetch(item.href), [prefetch, item.href])
@@ -71,57 +63,43 @@ const NavLink = React.memo(function NavLink({
   if (collapsed) {
     return (
       <Tooltip key={item.href} content={label} side="right">
-        <Button asChild variant="bare" size="icon-lg" className={cn('mx-auto', toneClassName)}>
-          <Link
-            href={item.href}
-            ref={refCb}
-            prefetch={false}
-            onClick={handleClick}
-            onPointerEnter={prefetchTarget}
-            onFocus={prefetchTarget}
-            aria-label={label}
-            aria-current={isActive ? 'page' : undefined}
-            data-testid={`nav-${item.labelKey}`}
-          >
-            <Icon className="shrink-0" />
-          </Link>
-        </Button>
+        <SidebarMenuItem
+          href={item.href}
+          collapsed
+          active={isActive}
+          linkRef={refCb}
+          prefetch={false}
+          onClick={handleClick}
+          onPointerEnter={prefetchTarget}
+          onFocus={prefetchTarget}
+          aria-label={label}
+          aria-current={isActive ? 'page' : undefined}
+          data-testid={`nav-${item.labelKey}`}
+        >
+          <Icon className="shrink-0" />
+        </SidebarMenuItem>
       </Tooltip>
     )
   }
 
-  // 2026-12-20 首屏减负:关闭 <Link> 的「视口可见即自动预取」,只保留悬停/聚焦时显式 full 预取。
-  // 侧栏常驻十几枚导航链接,生产环境默认预取会在首屏水合后同时发出十几条 RSC 请求
-  // (每条都带整页词库/页面树),与首屏主资源抢带宽并拖慢边缘/源站;悬停预取仍保证
-  // 鼠标移入到点击之间命中完整缓存,键盘 Tab 聚焦同样触发。
+  // 2026-12-20 首屏减负:关闭 Link 的「视口可见即自动预取」,只保留悬停/聚焦时显式 full 预取。
+  // 展开态同样渲染为真实 <a>(SidebarMenuItem 内部 Button asChild + Link),语义/键盘/预取不变。
   return (
-    <Link
+    <SidebarMenuItem
       key={item.href}
       href={item.href}
-      ref={refCb}
+      active={isActive}
+      linkRef={refCb}
       prefetch={false}
       onClick={handleClick}
       onPointerEnter={prefetchTarget}
       onFocus={prefetchTarget}
       aria-current={isActive ? 'page' : undefined}
       data-testid={`nav-${item.labelKey}`}
-      className={className}
     >
       <Icon className="h-5 w-5 shrink-0" />
-      {/*
-        文字 span 与 ExpandableNavItem 完全一致写法(min-w-0 whitespace-nowrap text-left):
-        - 不用 flex-1:避免 span 被 blockify 后宽度 100%,被父级 text-align 继承居中
-        - text-left:防御性显式声明,即使 NAV_ITEM_BASE_CLASS 已有 text-left,
-          span 自身也声明一次,跨 a/button 元素类型永久一致
-        - whitespace-nowrap:与 ExpandableNavItem 一致,防换行
-        - min-w-0:防溢出
-        根因(2026-07-19 三次修复):NavLink 是 <a>(默认 text-align:left),
-        ExpandableNavItem 是 <button>(默认 text-align:center),两者 user agent 默认不同,
-        即使 NAV_ITEM_BASE_CLASS 加了 text-left 仍可能因 HMR 缓存/特异性问题反复出现偏差。
-        统一 span 写法是根治,跨元素类型永久一致。
-      */}
       <span className="min-w-0 whitespace-nowrap text-left">{label}</span>
-    </Link>
+    </SidebarMenuItem>
   )
 })
 

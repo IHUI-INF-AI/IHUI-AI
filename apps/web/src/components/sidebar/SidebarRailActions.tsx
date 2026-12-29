@@ -5,9 +5,8 @@
 'use client'
 
 import * as React from 'react'
-import { Button } from '@ihui/ui-react'
-import { cn } from '@/lib/utils'
 import { Dropdown, Tooltip, type DropdownItem } from '@/components/feedback'
+import { SidebarMenuItem } from './SidebarMenuItem'
 
 /**
  * 折叠条(Sidebar 60px 收回态)底部的动作组。
@@ -35,13 +34,6 @@ export interface SidebarRailAction {
   badge?: React.ReactNode
 }
 
-const RAIL_BTN_CLASS = cn(
-  'relative flex h-9 w-9 items-center justify-center rounded-md',
-  'text-muted-foreground transition-colors',
-  'hover:bg-sidebar-item-hover-bg hover:text-foreground',
-  'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
-)
-
 export function SidebarRailActions({ actions }: { actions: SidebarRailAction[] }) {
   if (actions.length === 0) return null
 
@@ -50,13 +42,12 @@ export function SidebarRailActions({ actions }: { actions: SidebarRailAction[] }
       {actions.map((action) => {
         const Icon = action.icon
         const button = (
-          <Button
-            variant="bare"
-            size="auto"
+          <SidebarMenuItem
             key={action.key}
+            collapsed
             type="button"
             aria-label={action.label}
-            className={RAIL_BTN_CLASS}
+            className="relative"
             onClick={action.onSelect}
           >
             <Icon className="h-5 w-5" />
@@ -65,7 +56,7 @@ export function SidebarRailActions({ actions }: { actions: SidebarRailAction[] }
                 {action.badge}
               </span>
             ) : null}
-          </Button>
+          </SidebarMenuItem>
         )
 
         // 有二级菜单的(语言/下载/站内消息)交给 Dropdown:菜单位于折叠条右侧,避免被 60px 夹住。
