@@ -15,6 +15,8 @@ import {
   Button,
   LoginForm,
   isValidPhone,
+  loadAutoLogin,
+  saveAutoLogin,
   loadLoginHistory,
   planLoginRegion,
   sortByPlatformPriority,
@@ -30,6 +32,11 @@ import { OAUTH_BRAND_COLORS } from '@ihui/design-tokens'
 import { useAuthStore, type AuthUser } from '@/stores/auth'
 import { useLoginDialogStore } from '@/stores/login-dialog'
 import { fetchApi } from '@/lib/api'
+import {
+  loadLocalLoginPrefs,
+  saveLocalLoginPrefs,
+  saveLoginPreferences,
+} from '@/lib/login-preferences'
 import type { ThirdPartyPlatform, ApiResult } from '@ihui/types'
 import { useThirdPartyConfig } from '@/hooks/use-third-party-config'
 import { useServerLoginRegion } from '@/hooks/use-third-party-auth'
@@ -355,6 +362,7 @@ export function LoginFormContent({ onSuccess, tabs }: LoginFormContentProps) {
   const t = useTranslations()
   const qc = useQueryClient()
   const setToken = useAuthStore((s) => s.setToken)
+  const setTokenWithPrefs = useAuthStore((s) => s.setTokenWithPrefs)
   const setUser = useAuthStore((s) => s.setUser)
   const setMode = useLoginDialogStore((s) => s.setMode)
   const thirdParty = useThirdPartyConfig()
@@ -442,15 +450,33 @@ export function LoginFormContent({ onSuccess, tabs }: LoginFormContentProps) {
 
   const apiClient = useWebLoginApiClient(request2faCode)
 
+  // 设置页「自动登录」开关打开时，本地登录表单也默认勾上自动登录，
+  // 避免两处 (ihui-login-prefs / ihui-auto-login) 状态各说各话。
+  // 放在惰性初始化里而不是 effect：必须赶在子表单首次渲染读取 ihui-auto-login 之前同步，
+  // 否则首帧仍会按旧值渲染成未勾选。服务端渲染 window 不存在时跳过，幂等。
+  React.useState(() => {
+    if (typeof window !== 'undefined' && loadLocalLoginPrefs().autoLogin) saveAutoLogin(true)
+    return null
+  })
+
   const handleSuccess = React.useCallback(
     async (data: LoginResult) => {
-      setToken(data.accessToken, data.refreshToken)
+      const autoLogin = loadAutoLogin()
+      if (data.refreshToken) {
+        setTokenWithPrefs(data.accessToken, data.refreshToken, autoLogin)
+      } else {
+        setToken(data.accessToken, data.refreshToken)
+      }
       if (data.user) setUser(data.user as unknown as AuthUser)
+      // 登录表单的「自动登录」勾选同步到登录偏好（本地缓存 + 服务端），
+      // 让设置页开关和登录表单显示同一个值，不会刷新后变回关闭。
+      saveLocalLoginPrefs({ autoLogin })
+      void saveLoginPreferences({ autoLogin }).catch(() => {})
       qc.invalidateQueries({ queryKey: ['header'] })
       qc.invalidateQueries({ queryKey: ['announcements'] })
       onSuccess?.()
     },
-    [setToken, setUser, qc, onSuccess],
+    [setToken, setTokenWithPrefs, setUser, qc, onSuccess],
   )
 
   return (

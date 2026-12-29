@@ -16,6 +16,7 @@
  */
 
 import { fetchApi } from './api'
+import { saveAutoLogin } from '@ihui/ui-react'
 
 export interface LoginPreferences {
   /** 自动登录:勾选后 refreshToken 持久化 30 天,下次访问免密登录 */
@@ -49,6 +50,9 @@ export function saveLocalLoginPrefs(p: Partial<LoginPreferences>): void {
   try {
     const merged = { ...loadLocalLoginPrefs(), ...p }
     localStorage.setItem(CACHE_KEY, JSON.stringify(merged))
+    // 登录表单读取的是 ui-react 的 ihui-auto-login；设置页开关 / 服务端偏好落本地时
+    // 必须同步写过去，否则两处状态各说各话（设置页显示开着，登录页仍是未勾选）。
+    if (typeof p.autoLogin === 'boolean') saveAutoLogin(p.autoLogin)
   } catch {
     // 静默失败
   }

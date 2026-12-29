@@ -146,5 +146,13 @@ describe('AES-GCM 保险箱', () => {
     // consumeLegacyRecord 已把明文迁移进保险箱;再次读取走密文路径
     await expect(getRememberedPasswordForAccount('a')).resolves.toBe(SECRET)
   })
+
+  it('账号不匹配(用户还在逐字输入)时不得提前删除历史明文', async () => {
+    localStorage.setItem(LEGACY_KEY, JSON.stringify({ account: 'alice', password: SECRET }))
+    await expect(getRememberedPasswordForAccount('al')).resolves.toBe('')
+    expect(localStorage.getItem(LEGACY_KEY), '输入到一半不得把真正账号的明文删掉').not.toBeNull()
+    await expect(getRememberedPasswordForAccount('alice')).resolves.toBe(SECRET)
+    expect(localStorage.getItem(LEGACY_KEY)).toBeNull()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

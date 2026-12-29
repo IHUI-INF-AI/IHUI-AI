@@ -196,11 +196,6 @@ async function consumeLegacyRecord(account: string): Promise<string> {
   } catch {
     legacy = null
   }
-  try {
-    localStorage.removeItem(LEGACY_PLAINTEXT_KEY)
-  } catch {
-    /* ignore */
-  }
   if (
     !legacy ||
     typeof legacy.account !== 'string' ||
@@ -208,7 +203,14 @@ async function consumeLegacyRecord(account: string): Promise<string> {
     legacy.account !== account ||
     !legacy.password
   ) {
+    // 账号不匹配（例如用户还在逐字输入）时不得删除历史明文记录，
+    // 否则第一次按键就会把真正的旧口令抹掉，等输入完账号反而没得回填。
     return ''
+  }
+  try {
+    localStorage.removeItem(LEGACY_PLAINTEXT_KEY)
+  } catch {
+    /* ignore */
   }
   // 迁移失败也不回退明文持久化;本次返回口令保证用户当前仍能自动回填。
   await saveRememberedPasswordForAccount(account, legacy.password)

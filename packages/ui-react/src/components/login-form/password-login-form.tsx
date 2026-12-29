@@ -127,14 +127,26 @@ export function PasswordLoginForm({
   )
   const [account, setAccount] = React.useState(remembered?.account ?? '')
   const [password, setPassword] = React.useState('')
-  // 「保持登录」默认态 = 上次勾选过的持久标志。
+  // 「自动登录」默认态 = 上次勾选过的持久标志。
+  // 不再要求本机必须已有记住的账号：设置页打开开关或旧版本只存了开关时，
+  // 登录页也要默认勾上，否则下一次登录成功会把开关回写成关。
   const [rememberPassword, setRememberPassword] = React.useState(
-    remembered?.account ? loadAutoLogin() : false,
+    enableCredentialPersistence ? loadAutoLogin() : false,
   )
-  // 「记住密码，自动填充」默认态 = 该账号是否有一份可解回的口令记录。
-  const [savePassword, setSavePassword] = React.useState(
-    remembered?.account ? hasRememberedPasswordForAccount(remembered.account) : false,
-  )
+  // 「记住密码，自动填充」默认态：
+  // - 该账号已有可解回的口令记录 ⇒ 勾选；
+  // - 上一次开了自动登录 ⇒ 默认也勾选，避免「勾了自动登录却没记住密码，
+  //   下次只回填账号、不回填密码」。
+  const [savePassword, setSavePassword] = React.useState(() => {
+    if (!enableCredentialPersistence) return false
+    const savedAccount = remembered?.account ?? ''
+    return (!!savedAccount && hasRememberedPasswordForAccount(savedAccount)) || loadAutoLogin()
+  })
+  /** 勾「自动登录」时默认一并保存密码（用户仍可手动取消下面的自动填充勾选） */
+  const setRememberPasswordChecked = React.useCallback((v: boolean) => {
+    setRememberPassword(v)
+    if (v) setSavePassword(true)
+  }, [])
   const [captcha, setCaptcha] = React.useState('')
   const [captchaToken, setCaptchaToken] = React.useState<string | null>(null)
   const [captchaSvg, setCaptchaSvg] = React.useState<string | null>(null)
@@ -149,30 +161,36 @@ export function PasswordLoginForm({
   /** 异步解密请求序号:账号快速切换时,旧结果不得覆盖新账号 */
   const passwordRequestRef = React.useRef(0)
 
+  // 口令自动填充：只要账号存在（包括用户在本页重新输入/切换账号，而不再只限于
+  // 挂载时已经记住的账号），就去保险箱按账号取一次加密口令并回填。
+  // 此前 effect 以 savePassword 状态为前置闸：挂载时没有记住账号 ⇒ savePassword=false
+  // ⇒ 用户手动输入账号后永远不查保险箱，表现就是「账号输完了密码没跟着打出来」。
   React.useEffect(() => {
-    if (!enableCredentialPersistence || !savePassword) return
+    if (!enableCredentialPersistence) return
     const normalized = account.trim()
-    if (!normalized) return
     if (previousAccountRef.current !== normalized) {
       previousAccountRef.current = normalized
-      if (passwordSourceRef.current === 'stored') {
-        passwordSourceRef.current = ''
-        setPassword('')
-      }
+      // 换号后旧口令立即作废（无论来自回填还是手输），再为新账号尝试回填。
+      passwordSourceRef.current = ''
+      setPassword('')
     }
+    if (!normalized) return
+    // 同一个账号下用户已手输过口令：不得用异步解密结果覆盖。
     if (passwordSourceRef.current === 'user') return
     const requestId = ++passwordRequestRef.current
     let cancelled = false
     void getRememberedPasswordForAccount(normalized).then((stored) => {
       if (cancelled || requestId !== passwordRequestRef.current) return
+      if (passwordSourceRef.current === 'user') return
       if (!stored) return
       passwordSourceRef.current = 'stored'
+      setSavePassword(true)
       setPassword(stored)
     })
     return () => {
       cancelled = true
     }
-  }, [account, enableCredentialPersistence, savePassword])
+  }, [account, enableCredentialPersistence])
 
   // 加载图形验证码
   const refreshCaptcha = React.useCallback(async () => {
@@ -452,19 +470,19 @@ export function PasswordLoginForm({
           <span
             role="checkbox"
             aria-checked={rememberPassword}
-            aria-label={t('auth.rememberPassword')}
+            aria-label={t('auth.autoLogin')}
             tabIndex={0}
             data-testid="remember-password-checkbox-box"
             onClick={(e) => {
               // preventDefault 掐掉 label 的默认转发(避免 sr-only input 被再点一次 → 双切换),
               // 同时避免焦点被交给隐藏 input(与 AgreementCheckbox 同款处理)。
               e.preventDefault()
-              setRememberPassword((v) => !v)
+              setRememberPasswordChecked(!rememberPassword)
             }}
             onKeyDown={(e) => {
               if (e.key === ' ') {
                 e.preventDefault()
-                setRememberPassword((v) => !v)
+                setRememberPasswordChecked(!rememberPassword)
               } else if (e.key === 'Enter') {
                 // Enter:提交所在表单(与 AgreementCheckbox 行为一致)
                 e.preventDefault()
@@ -487,11 +505,9 @@ export function PasswordLoginForm({
             className="sr-only"
             tabIndex={-1}
             checked={rememberPassword}
-            onChange={(e) => setRememberPassword(e.target.checked)}
+            onChange={(e) => setRememberPasswordChecked(e.target.checked)}
           />
-          <span className="text-xs leading-5 text-muted-foreground">
-            {t('auth.rememberPassword')}
-          </span>
+          <span className="text-xs leading-5 text-muted-foreground">{t('auth.autoLogin')}</span>
         </label>
       )}
 
