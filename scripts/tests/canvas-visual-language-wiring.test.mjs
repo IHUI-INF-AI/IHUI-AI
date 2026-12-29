@@ -56,6 +56,13 @@ test('画布视觉红线已接入推送中继和全部旁路入库通道,绕开 
   }
 })
 
+test('推送中继安装脚本覆盖当前 origin(ssh GitHub) 与 gitee 远端,中继能真正装到两台远端', () => {
+  const setup = read('scripts/setup-push-gate.mjs')
+  assert.match(setup, /\['origin', 'gitee', 'github'\]/)
+  assert.match(setup, /ssh:\/\//)
+  assert.match(setup, /path\.join\(GATE_ROOT, `\$\{remoteName\}\.git`\)/)
+})
+
 test('画布全部生产组件不使用 Tailwind 彩色名调色板,守门覆盖全画布目录', () => {
   const gate = read('scripts/check-canvas-visual-language.mjs')
   assert.match(gate, /export function isWebCanvasUiFile/)
