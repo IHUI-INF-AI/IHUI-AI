@@ -594,6 +594,24 @@ fn reap_webview_lock_holders(lockfile: &Path) -> usize {
 }
 
 #[cfg(target_os = "windows")]
+fn webview_lock_is_held(lockfile: &Path) -> bool {
+    use std::os::windows::fs::OpenOptionsExt;
+    const ERROR_SHARING_VIOLATION: i32 = 32;
+    if !lockfile.exists() {
+        return false;
+    }
+    match std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .share_mode(0)
+        .open(lockfile)
+    {
+        Ok(_exclusive) => false,
+        Err(e) => e.raw_os_error() == Some(ERROR_SHARING_VIOLATION),
+    }
+}
+
+#[cfg(target_os = "windows")]
 pub fn wait_for_webview_lock_release(lockfile: &Path, max_wait_ms: u64) -> u64 {
     use std::os::windows::fs::OpenOptionsExt;
     const ERROR_SHARING_VIOLATION: i32 = 32;
@@ -667,6 +685,9 @@ pub fn preflight(app_id: &str, log_stem: &str) {
     /// Lockfile 持有者，正常情况下 1~2 轮（≤2s）即释放；这里保留 15s 兜底，避免旧版
     /// 120s 干等把用户挡在“双击没反应”里，同时仍给系统一点收尾时间。
     const WEBVIEW_LOCK_WAIT_MAX_MS: u64 = 15_000;
+    /// 停靠 profile 锁的等待上限(毫秒)：Restart Manager 杀掉持有者后正常 1s 内释放；
+    /// 留 3s 兜底，绝不让冷启动目标页在 add_child 里无限干等。
+    const DOCK_WEBVIEW_LOCK_WAIT_MAX_MS: u64 = 3_000;
     /// 「启动相位只等不杀」的等待上限(毫秒)与轮询步长(模块头注第 6 条)。
     ///
     /// ⚠️ 如实登记射程:对方实例从建 `{id}-sim` 到插件 setup 建出 `{id}-siw`,中间可能
@@ -926,45 +947,81 @@ pub fn preflight(app_id: &str, log_stem: &str) {
                 PreflightAction::WaitForOtherStartupPhase => {}
             }
         }
-        // 走到这里 = 本进程将以唯一实例身份继续启动(要移交的已在上面 return / exit 离开)。
-        // 2026-12-13 补(F-052,登录态丢失/首屏裸 HTML 的根因):强杀主进程时
-        // `msedgewebview2.exe` 可能逃过 kill-on-close 作业(父进程被外部终止、
-        // 作业句柄来不及关闭),继续占用 `EBWebView\Lockfile`。下一个实例等锁
-        // 超时后仍继续启动,WebView2 拿不到原配置目录 → 以空配置启动:
-        // 表现为「未登录 + 整页无 CSS」。这里在等锁之前先按父进程链清掉
-        // **已无存活父进程**的 WebView2 孤儿;只清孤儿,不碰其他应用正在用的
-        // WebView2(它们的父进程仍活着)。清理失败不阻断启动。
-        let reaped = reap_orphan_webview2_processes();
-        if reaped > 0 {
-            log::warn!(
-                "[startup_guard] 清理了 {} 个孤儿 WebView2 进程树(父进程已退出)",
-                reaped
-            );
-        }
         // 等孤儿 WebView2 释放 EBWebView 目录锁(判据与上限见 wait_for_webview_lock_release):
         // 不等的话 wry 会在主线程同步等环境创建,窗口不显示、日志一行不写,
         // 与"双击没反应"完全同形——这正是"强制退出兜底"之后下一次双击打不开的最终一环。
         if let Some(local_app_data) = std::env::var_os("LOCALAPPDATA") {
-            let lockfile = std::path::Path::new(&local_app_data)
-                .join(app_id)
+            let app_root = std::path::Path::new(&local_app_data).join(app_id);
+            let lockfile = app_root.join("EBWebView").join("Lockfile");
+            // 冷启动外链首个页面在 dock-profile 下建 WebView2 控制器；强杀宿主后该 profile
+            // 的 msedgewebview2 可能比主 profile 残留更久，add_child 会同步干等锁释放
+            // （实测 9~19s），窗口早已亮起却迟迟不出目标页。这里同一道预检把 dock-profile
+            // 的 Lockfile 持有者也清掉并等锁释放（只清本实例身份、确认无其它存活实例时做）。
+            let dock_lockfile = app_root
+                .join("builtin-browser-profile")
+                .join("dock-profile")
                 .join("EBWebView")
-                .join("Lockfile");
-            if sole_instance && lockfile.exists() {
-                // 旧孤儿判据按父进程链识别不到“挂在共享 WebView2 运行时下”的残留，
-                // 这里直接按 Lockfile 的持有者清理（只在确认本标识无其它存活实例时做）。
-                let lock_holders = reap_webview_lock_holders(&lockfile);
-                if lock_holders > 0 {
+                .join("lockfile");
+            let main_held = webview_lock_is_held(&lockfile);
+            let dock_held = webview_lock_is_held(&dock_lockfile);
+            // 三十五压（冷启动耗时针）：两本目录锁都没被占用时，本应用根本没有残留
+            // WebView2 需要清理，不再每次冷启动都枚举全部进程并同步 spawn taskkill 杀孤儿
+            // （高负载下实测这一跳白吃 0.5~3s，纯启动前干等）。只有发现自己的锁真被占着，
+            // 才走「按父进程链清孤儿 → 按 Lockfile 反查持有者 → 等锁释放」这条兜底链。
+            if main_held || dock_held {
+                let waited_orphan_reap = std::time::Instant::now();
+                let reaped = reap_orphan_webview2_processes();
+                if reaped > 0 {
                     log::warn!(
-                        "[startup_guard] 强制结束残留：按 EBWebView Lockfile 清理了 {} 个 WebView2 进程树",
-                        lock_holders
+                        "[startup_guard] 清理了 {} 个孤儿 WebView2 进程树(父进程已退出)",
+                        reaped
                     );
-                    crate::startup_trace("preflight-lock-holders-reaped");
+                }
+                crate::startup_trace(&format!(
+                    "preflight-orphan-reap-done reaped={} elapsed={}ms",
+                    reaped,
+                    waited_orphan_reap.elapsed().as_millis()
+                ));
+                let main_held_now = webview_lock_is_held(&lockfile);
+                let dock_held_now = webview_lock_is_held(&dock_lockfile);
+                if sole_instance && main_held_now {
+                    let lock_holders = reap_webview_lock_holders(&lockfile);
+                    if lock_holders > 0 {
+                        log::warn!(
+                            "[startup_guard] 强制结束残留：按 EBWebView Lockfile 清理了 {} 个 WebView2 进程树",
+                            lock_holders
+                        );
+                        crate::startup_trace("preflight-lock-holders-reaped");
+                    }
+                }
+                if sole_instance && dock_held_now {
+                    let dock_holders = reap_webview_lock_holders(&dock_lockfile);
+                    if dock_holders > 0 {
+                        log::warn!(
+                            "[startup_guard] 强制结束残留：按 dock-profile Lockfile 清理了 {} 个 WebView2 进程树",
+                            dock_holders
+                        );
+                        crate::startup_trace("preflight-dock-lock-holders-reaped");
+                    }
                 }
             }
+            crate::startup_trace(&format!(
+                "preflight-lock-probe main_held={} dock_held={}",
+                main_held, dock_held
+            ));
             let waited = wait_for_webview_lock_release(&lockfile, WEBVIEW_LOCK_WAIT_MAX_MS);
             if waited > 0 {
                 reading.waited_lock_ms = waited;
             }
+            let dock_waited =
+                wait_for_webview_lock_release(&dock_lockfile, DOCK_WEBVIEW_LOCK_WAIT_MAX_MS);
+            if dock_waited > 0 {
+                reading.waited_lock_ms = reading.waited_lock_ms.saturating_add(dock_waited);
+            }
+            crate::startup_trace(&format!(
+                "preflight-lock-wait-done waited={}ms dock_waited={}ms",
+                waited, dock_waited
+            ));
         }
         // 每一条走到这里的路径都必须填账(setup 逐条报名用),也必须关掉探针句柄
         // (见模块头注第 4 条)。

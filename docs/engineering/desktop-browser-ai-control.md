@@ -1548,3 +1548,43 @@ egister_all() 前过 should_register_system_links() 闸门。
 **边界与结论**:
 - **没有达到全链路个位数毫秒,也不宣称达到**:本机实测 Windows 创建进程本身中位约 9.1ms(`noop.exe` 9.13ms、Launcher `--print-state` 9.27ms),WebView2 本机探针导航约 13.8ms;仅这两段不可消除的物理步骤已经约 23ms,加上 Shell 唤起、WM_COPYDATA、壳内接管与调度,全链路理论下界就在 20ms 以上。本轮最快样本 **20.4ms**、干净 6 连中位 **29.7ms** / 最小 **26.1ms**(对比 1.44.9 的 32 条中位 51.0ms / 最小 30.0ms),已贴近当前"OS Shell 拉 Launcher 进程 → 进程内转交常驻窗 → WebView2 导航"架构的物理下界。
 - 要再往个位数压只剩"不创建新进程"这条路:让 Windows 默认浏览器协议处理直接进入常驻服务(例如改 `http/https` 注册表的 DelegateExecute/COM 或旧式 DDE 关联)。前者需要替换用户当前默认浏览器关联且 Windows 11 对 http 协议未验证;后者是已淘汰机制、行为不确定;两者都超出安全可验证范围,本轮不做。后续若仍要消除尾延迟,应优先治理后台预暖位 `add_child` 慢建(避免慢建期间阻塞主线程),而不是继续抠热路径的 1~2ms。
+
+## 外链唤起三十四/三十五压(冷启动整链:先独占探锁跳孤儿清理 + 主窗子 webview 按页就绪延后挂 + 预暖环境保活 + 会话恢复全部转后台不抢锚点页)(2026-12-29/30)
+
+**问题(本轮聚焦“客户端完全未打开 → 点链接 → 自动拉起且目标页真正可见”的冷启动整链)**:
+- `startup_guard::preflight` 每次冷启动都无条件枚举全部 `msedgewebview2.exe` 并用 `taskkill /T /F` 同步清理父进程已死的孤儿 WebView2 进程树;高负载下这一跳实测吃掉 **3.1s**(trace `before-preflight 15ms → after-preflight 3100ms`,期间进程 CPU 仅增 1.4s,纯同步等待)。两本 profile 锁其实空闲时根本不需要清理。
+- 冷启动主窗是两段式(先纯原生窗承接停靠外链页,再挂 `label=main` 子 webview 加载线上首页);旧版固定 `setup 结束 + 350ms` 挂主窗子 webview,慢启动时会抢在目标页请求/首帧前占主线程 300~500ms。
+- 早期后台 `drop(env)` 预热与主线程唯一真实 `add_child` 争同一个 `dock-profile`,drop 后浏览器进程退出/重启窗口期会让主线程建控制器同步等数秒;彻底关闭预热又失去浏览器进程已热的优势。
+- 真实窗口截图复核发现:冷启动外链目标页虽然约 0.6~0.7s 已在后台画出(探针首包/首绘),但前端挂载后开始“补回上次会话标签”,旧逻辑每个 `dockedBrowserNewTab` 都会激活新标签再切回锚点,实测启动后约 4.5s 起目标页会被尚未加载的旧标签反复盖住 1~2 秒(地址栏/标签条跳回旧会话),用户感知“自动拉起这个页面还是慢/闪”。
+- 早先正式版冷测脚本 `coldpaint38` 在 Launcher 的 10 秒健康窗口内就强杀子进程,导致 Launcher 判 `crash-before-healthy` 并回滚到 1.45.0(`state.json` 一度变成 current=1.45.0 / bad=1.45.1),随后测到的 2.2~3.9s 是旧 1.45.0 而非新版本;这是测试污染,不是新构建崩溃。已改为每轮等 `healthy` 落账后再清理。
+
+**结构性改动**:
+- `apps/desktop/src-tauri/src/startup_guard.rs`:
+  - 新增 `webview_lock_is_held(path)`(独占打开 `EBWebView\lockfile`/dock-profile 锁文件,共享冲突即视为占用);`preflight` 先探测 main/dock 两本锁,`main_held || dock_held` 都为空时直接跳过 `reap_orphan_webview2_processes` 与 Restart Manager 清理,只有锁确实被占用才走“清孤儿 → 按锁文件反查持有者 → 等锁释放”。新增分段 trace `preflight-lock-probe`、`preflight-lock-wait-done`、`preflight-orphan-reap-done`。
+- `apps/desktop/src-tauri/src/lib.rs`:
+  - `schedule_cold_shell_main_attach_deferred` 改为原子截止时刻 `COLD_SHELL_ATTACH_DUE_MS`(多次预约 CAS 取最小值)+ ≤20ms 后台观察线程;停靠页 `PageLoadEvent::Finished` 且 URL 非 about:blank 时预约 80ms 后挂主窗子 webview,`setup` 冷分支改由 350ms 固定值改为 2000ms 兜底,让目标页首帧先画完。
+  - 冷启动外链入口恢复 early prewarm(`spawn_dock_environment_prewarm_early`),插件 setup 在原 `cold_external_boot_active()` 时跳过普通预热避免重复;`startup_trace` 增加 `GetProcessTimes` 的 `[cpu=user+kernel ms]` 便于区分挂钟等待与应用自身 CPU。
+- `apps/desktop/src-tauri/src/embedded_browser_dock.rs`:
+  - 新增环境保活预热 `spawn_webview2_environment_prewarm(..., keep_alive: bool)`:冷启动 early 路径传 true,建好环境后持续 `PeekMessageW/TranslateMessage/DispatchMessageW` 抽消息并 20ms 休眠保持环境与浏览器进程存活(不再 drop),主线程真实 `add_child` 直接复用热浏览器进程;普通插件路径仍传 false 保持原 `drop(env)` 行为。
+  - 冷首标签预暖补位延迟由 1200ms 调到 2400ms,避免首屏前后台再建两枚预暖标签抢主线程;`page_load Finished` 触发主窗延后挂载。
+  - **会话恢复全部转后台(三十六压改)**:`create_tab_locked` 新增 `activate` 参数(普通标签可后台建、不设 `active`、宿位/WebView 保持隐藏并进低内存档);冷启动外链在 `open_link_core` 记录锚点标签 `COLD_EXTERNAL_ANCHOR_ID/AT_MS`;前端随后的带 URL `embedded_browser_dock_new_tab` 命令走 `new_tab_from_frontend_command`,在冷启动后 15 秒窗口内且锚点标签存活时改为 `new_tab_in_background_for_restore`(只建标签、后台加载、发 `emit_tabs`,绝不抢前台);`switch_tab` 对“目标已是当前活动标签”直接返回,避免恢复循环每枚标签都白跑 `apply_rect_to_all/show_only/emit`。原“+ 新建标签”按钮不传 URL,仍走原激活路径;正常启动(无外链锚点)会话恢复也保持原行为。
+- 版本清单 `app-version.json`、`apps/desktop/src-tauri/tauri.conf.json` 同步升到 **1.45.1**。
+
+**构建与部署**:
+- 正式构建 `build34-1451.cmd`(`CARGO_TARGET_DIR=D:\DevCaches\cargo-target`,`--release --bin ihui-desktop --features tauri/custom-protocol`,identifier `com.ihui.desktop`,version 1.45.1)增量构建成功(`APP_BUILD_EXIT=0`)。
+- 最终 `D:\DevCaches\cargo-target\release\ihui-desktop.exe` = `D:\software\智汇AI\versions\1.45.1\ihui-app.exe`:**29,191,168 字节**,SHA256 **`00E72AC914A67F5B53F6461F2353FC8DA42E8273F5DFB717B43650A719F82771`**。中间构建 `E2AC4F...`(29,195,776 字节)备份 `C:\IHUI-AI\.ihui-agent\tmp\ihui-app-1.45.1-prev-E2AC4F.exe`;旧 1.45.1(`47AE3B...`)备份 `ihui-app-1.45.1-old-47ae3b.exe`;旧 1.45.0(`DC1B4B...`)保留在 `versions\1.45.0\ihui-app.exe`。
+- `state.json` 修复为 `current=1.45.1 / previous=1.45.0 / pending=null / fail_count=0 / bad=null`(备份 `state.json.bak-20261230-before-1451test` 与回滚现场 `state-rolledback-1451test.json`);默认浏览器/协议注册表仍指向 `D:\software\智汇AI\智汇AI.exe`。
+
+**正式版 1.45.1 实测(全部经生产 Launcher 冷启动,每轮等过 `healthy` 后清理,两本 profile 锁干净)**:
+- 中间构建(E2AC4F)经 Launcher 3 轮带 trace:`hit=859.2 / 394.3 / 399.3ms`,`paint=957.1 / 539.4 / 524.3ms`;无 trace 5 轮:`hit=657.0 / 429.6 / 2969.3 / 922.1 / 2336.9ms`(中位 922.1,最大 2969.3),`paint=793.0 / 544.8 / 3087.0 / 1069.4 / 2425.6ms`(中位 1069.4)。
+- 最终构建(00E72A)无 trace 5 轮(原始输出 `docs/benchmark-evidence/2026-12/desktop-external-url-round36-bench-prod-1451-2026-12-29.txt`):`hit=773.4 / 441.6 / 2347.2 / 427.8 / 453.7ms` → **中位 453.7ms,最小 427.8ms,最大 2347.2ms**;`paint=885.5 / 570.8 / 2429.6 / 542.0 / 578.4ms` → **中位 578.4ms,最小 542.0ms,最大 2429.6ms**。另 1 轮保留窗口样本 `hit=434.8ms / paint=546.5ms`(`...round36-keep-prod-1451-2026-12-29.txt`)。
+- 像素级“用户真正看到目标页”探测(`visprobe.py`:每 40ms 抓窗口裁剪判断探针绿色背景占比 >25%,3 轮冷启经 Launcher):`hit=1443.6 / 503.7 / 501.9ms`,`paint=1527.6 / 622.0 / 630.8ms`,`first_green=1672 / 769 / 884ms` → **可见首帧中位 884ms,最大 1672ms**,且新构建下恢复会话期间目标页保持在前台(1 轮连续 6s 未中断,1 轮仅抓图采样瞬时抖动)。
+- 真实窗口截图(正式版 1.45.1,3440×1356 屏幕抓取,最终构建):
+  - 较早时刻 `docs/benchmark-evidence/2026-12/desktop-external-url-round36-prod-1451-early-2026-12-29.png`:冷启动后第一时间目标页已在前台,标签条仅后台恢复占位,地址 `http://127.0.0.1:18767/probe?tag=cp38-67163-1`,绿色 `HIT tag: cp38-67163-1`。
+  - 会话恢复完成后再抓 `docs/benchmark-evidence/2026-12/desktop-external-url-round36-prod-1451-2026-12-29.png`:目标标签仍为活动标签、地址与绿色 HIT 不变,旧会话标签已全部补回标签条后台,未再抢前台;进程 `Responding=True`,`state.json` 健康(count=0)。
+
+**边界与结论**:
+- 冷启动整链(Windows Shell 唤起 Launcher → Launcher 拉起 `ihui-app` → 停靠 WebView2 控制器创建 → 导航/首绘)在干净锁+正常桌面负载下:中位 **0.45s 命中 / 0.58s 首绘 / 0.88s 可见**;偶发 2.3~2.4s 长尾对应 `dock-add-child-call→returned` 受整机并发负载/WebView2 浏览器进程冷启动拖慢(应用自身 CPU 增加有限,不是死等锁或孤儿清理;preflight 已降至约 10~15ms)。已从早期 5~12s 压缩到 **最慢观测 2.43s、典型 0.4~0.9s**,远低于个位数秒目标。
+- 会话恢复不再抢前台后,冷启动外链页从“约 0.7s 后台首绘、4.5s 起被旧标签闪盖”变为“前台连续可见且恢复完成后仍保持目标页”;旧会话标签不丢失,只是静默补回标签条,下次正常启动仍按原逻辑恢复。
+- 测试期日志中的 `WebView2 error HRESULT 0x8007139F` 与 `save tray settings failed(无 IPC 出口)` 出现在 `coldpaint`/`visprobe` 用 `taskkill /T /F` 强杀宿主后的收尾阶段,属于测试强杀副作用;正式保留窗口轮进程 `Responding=True`、页面正常,未出现启动期崩溃或回滚。
+- 未改动前端线上代码/Launcher/注册表架构;无新增付费与外部依赖。`coldpaint38.py`、`visprobe.py` 等测试脚本仅留在 `.ihui-agent\tmp` 未入库。

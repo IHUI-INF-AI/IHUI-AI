@@ -20894,7 +20894,7 @@ pub(crate) fn spawn_dock_environment_prewarm_early(identifier: &str) -> bool {
     // 0x802A000C 只能从创建对象的线程调用该方法），无法安全“收养”到主线程 wry 真实标签；
     // 因此结构上只允许主线程创建唯一一个真实停靠控制器，后台线程最多只轻量预热环境句柄，
     // 从根上消除“同 profile 两套控制器并发创建”这一长尾来源。
-    spawn_webview2_environment_prewarm("dock", dir, args, true);
+    spawn_webview2_environment_prewarm("dock", dir, args, true, true);
     true
 }
 
@@ -20913,7 +20913,7 @@ pub(crate) fn spawn_dock_environment_prewarm(app: &AppHandle) {
     let _ = std::fs::create_dir_all(&dir);
     let args = container_browser_args(container_spec.as_ref());
     // 只建轻量环境句柄，绝不建隐藏控制器（见 spawn_dock_environment_prewarm_early 的根治说明）。
-    spawn_webview2_environment_prewarm("dock", dir, args, true);
+    spawn_webview2_environment_prewarm("dock", dir, args, true, false);
 }
 
 /// 起后台 STA 线程创建 WebView2 环境句柄。只做轻量环境创建，绝不创建隐藏控制器：
@@ -20926,6 +20926,7 @@ fn spawn_webview2_environment_prewarm(
     dir: std::path::PathBuf,
     args: String,
     browser_extensions_enabled: bool,
+    keep_alive: bool,
 ) {
     use std::sync::mpsc;
     use webview2_com::Microsoft::Web::WebView2::Win32::*;
@@ -20985,6 +20986,34 @@ fn spawn_webview2_environment_prewarm(
             match result {
                 Ok(env) => {
                     crate::startup_trace(&ready_stage);
+                    if keep_alive {
+                        // 三十五压：冷启动外链专用。环境句柄保持存活并持续抽本线程消息，
+                        // 让 WebView2 浏览器进程一直热着；主线程随后真实 add_child 创建同
+                        // profile/同参数环境时可复用这份热进程，实测省掉冷启浏览器进程的
+                        // 0.4~3s。注意绝不能 drop(env)（drop 会触发浏览器退出，与主线程
+                        // add_child 撞上退租/重启窗口，反而拖成数秒）。
+                        crate::startup_trace("dock-env-prewarm-keepalive");
+                        loop {
+                            unsafe {
+                                let mut msg: windows::Win32::UI::WindowsAndMessaging::MSG =
+                                    std::mem::zeroed();
+                                while windows::Win32::UI::WindowsAndMessaging::PeekMessageW(
+                                    &mut msg,
+                                    None,
+                                    0,
+                                    0,
+                                    windows::Win32::UI::WindowsAndMessaging::PM_REMOVE,
+                                )
+                                .as_bool()
+                                {
+                                    let _ = windows::Win32::UI::WindowsAndMessaging::TranslateMessage(&msg);
+                                    let _ = windows::Win32::UI::WindowsAndMessaging::DispatchMessageW(&msg);
+                                }
+                            }
+                            std::hint::black_box(&env);
+                            std::thread::sleep(std::time::Duration::from_millis(20));
+                        }
+                    }
                     // 只建环境句柄供确认 WebView2 运行时/配置可用；真实控制器唯一一份
                     // 由主线程 wry 创建，详见 spawn_dock_environment_prewarm_early。
                     drop(env);
@@ -21026,7 +21055,7 @@ fn create_tab(
     prewarm: bool,
 ) -> Result<u64, String> {
     let _creation_guard = lock_dock_creation();
-    create_tab_locked(app, url, rect, container, background, prewarm)
+    create_tab_locked(app, url, rect, container, background, prewarm, true)
 }
 
 /// 调用方必须已持有 [`lock_dock_creation`]；同一临界区里先判预暖接管再决定是否冷建，
@@ -21038,6 +21067,7 @@ fn create_tab_locked(
     container: &str,
     background: bool,
     prewarm: bool,
+    activate: bool,
 ) -> Result<u64, String> {
     if !container_exists(app, container) {
         return Err(format!("身份容器不存在: {container}"));
@@ -21261,6 +21291,16 @@ fn create_tab_locked(
             crate::embedded_browser_agent_tools::install_frame_hooks(&wv);
             let url = payload.url().to_string();
             let app = app_load.clone();
+            // 三十五压（冷启动首屏优先）：外链首屏一画完（Finished）就把主窗子 webview 的
+            // 挂载排到 80ms 后；此前主窗只保留纯原生窗，不再用固定 350ms 定时器抢在目标页
+            // 请求/首帧之前建第二套控制器。是否真挂由 lib.rs 的截止时间原子门统一裁决。
+            if matches!(payload.event(), PageLoadEvent::Finished)
+                && !url.starts_with("about:blank")
+                && crate::cold_shell_plain_main_active()
+                && !crate::cold_shell_main_webview_attached()
+            {
+                let _ = crate::schedule_cold_shell_main_attach_deferred(&app, 80);
+            }
             if url.contains("chinatax.gov.cn") {
                 log::info!(
                     "[embedded-browser-dock] 税局页面加载事件 {:?}: {}",
@@ -21554,7 +21594,7 @@ fn create_tab_locked(
             container: container.clone(),
             background,
         });
-        if background {
+        if background || !activate {
             touch_tab_used(&mut s, id);
         } else {
             let prev_active = s.active;
@@ -21615,7 +21655,8 @@ fn create_tab_locked(
             // 的 SWP_SHOWWINDOW 显示(纯 Win32);随后 show_only 对"唯一活动标签且宿位已可见"
             // 走快速通道,不再在工作线程同步调 Tauri host.show()/wv.show()/set_tab_memory_low
             // (冷启动主线程正忙页面加载时实测卡 0.5~1.8s)。WebView 子窗从未 hide,宿主可见即显示。
-            let initial_show = !background
+            let initial_show = activate
+                && !background
                 && DOCK_GEOMETRY_TRUSTED.load(Ordering::SeqCst)
                 && !DOCK_HIDDEN.load(Ordering::SeqCst)
                 && !DOCK_PAGE_HIDDEN.load(Ordering::SeqCst);
@@ -21718,7 +21759,7 @@ fn create_tab_locked(
     // 后台保活标签（店铺账号静默窗）建完就藏：可见状态下首屏 GIF/CSS 动画/轮播按满帧渲染，
     // 20 个商店标签一起加载曾把 GPU 进程顶到 1GB+、吃满两个核（2026-12-26 实测）；藏起来后
     // Chromium 立刻进入隐藏态（停 rAF/合成/动画），保活 eval 仍然能唤醒页面，档位同步调低。
-    if background && !prewarm {
+    if (background || !activate) && !prewarm {
         if let Some(wv) = app.get_webview(&tab_label(id)) {
             let _ = wv.hide();
         }
@@ -22942,6 +22983,54 @@ pub fn new_tab_in_container(
     Ok(value)
 }
 
+/// 前端“新建标签”命令入口（三十六压）：冷启动外链刚打开后的短时间内，前端会自动补回
+/// 上次会话标签；这些带 URL 的自动新建一律静默进后台标签条（不激活/不显形），让用户
+/// 第一眼始终停在冷启动外链锚点页。正常“+ 新建标签”按钮不传 URL，油猴/搜索等显式动作
+/// 若在极短窗口内触发也会落回原激活逻辑之外的后台标签，窗口仅限冷启动后 15 秒。
+pub fn new_tab_from_frontend_command(
+    app: &AppHandle,
+    url: Option<String>,
+    container: Option<String>,
+) -> Result<Value, String> {
+    if let Some(target) = url.as_deref() {
+        if target != "about:blank" && cold_anchor_restore_should_be_background(app) {
+            return new_tab_in_background_for_restore(app, target, container);
+        }
+    }
+    new_tab_in_container(app, url, container)
+}
+
+/// 会话恢复专用后台标签：建普通标签（进标签条、进视图）但完全不激活/不显示，
+/// 页面照常后台加载（标题就绪后 emit_tabs 会刷新标签条），不抢锚点页的前台。
+fn new_tab_in_background_for_restore(
+    app: &AppHandle,
+    url: &str,
+    container: Option<String>,
+) -> Result<Value, String> {
+    if !crate::embedded_browser::is_browsable_url(url) {
+        return Err("内置浏览器只支持 http/https 地址".to_string());
+    }
+    let parsed: Url = url
+        .trim()
+        .parse()
+        .map_err(|e| format!("地址解析失败: {e}"))?;
+    let container = container
+        .filter(|c| !c.trim().is_empty())
+        .unwrap_or_else(|| active_container_id(app));
+    if !container_exists(app, &container) {
+        return Err(format!("身份容器不存在: {container}"));
+    }
+    let rect = clamp_rect(rect_of(app), app);
+    let _guard = opening(app);
+    let _id = {
+        let _creation_guard = lock_dock_creation();
+        create_tab_locked(app, parsed, rect, &container, false, false, false)?
+    };
+    crate::startup_trace("newtab-restored-background-created");
+    emit_tabs(app);
+    Ok(state_json(app))
+}
+
 /// 供 legacy embedded_browser::open_tab_for_url 转发：新建停靠标签，
 /// 返回标签 id 与 webview label（保持旧调用方的返回契约）。
 pub(crate) fn new_tab_labelled(
@@ -23184,6 +23273,7 @@ pub(crate) fn schedule_idle_external_prewarm(app: AppHandle) {
                             &container,
                             true,
                             true,
+                            false,
                         ) {
                             Ok(id) => {
                                 state(&app).prewarm_ids.push(id);
@@ -23423,6 +23513,39 @@ impl OpenLinkMode {
 
 /// 常驻外链接收队列：单实例 WndProc 回调只做一次 channel send 后立即返回，把
 /// “解析→接管预暖→落位→导航→亮窗→收尾”整段移出主线程窗口过程，页面导航入队
+/// 冷启动外链“锚点标签”（三十六压·会话恢复不抢前台）：冷启动带外链时记录首个目标标签 id
+/// 与创建时刻；前端随后补回上次会话标签时，新建的每个标签都应静默进入后台标签条，
+/// 绝不能激活/显形去抢用户当下要看的锚点页（旧行为每建一枚都切走再切回，实测首屏
+/// 在 4.5s 左右被尚未加载的旧标签盖住 1~2 秒）。15 秒窗口外的正常新建标签行为不变。
+static COLD_EXTERNAL_ANCHOR_ID: AtomicU64 = AtomicU64::new(0);
+static COLD_EXTERNAL_ANCHOR_AT_MS: AtomicU64 = AtomicU64::new(0);
+const COLD_EXTERNAL_ANCHOR_RESTORE_WINDOW_MS: u64 = 15_000;
+
+fn dock_now_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+fn cold_anchor_restore_should_be_background(app: &AppHandle) -> bool {
+    let anchor = COLD_EXTERNAL_ANCHOR_ID.load(Ordering::SeqCst);
+    if anchor == 0 {
+        return false;
+    }
+    let created_at = COLD_EXTERNAL_ANCHOR_AT_MS.load(Ordering::SeqCst);
+    if dock_now_ms().saturating_sub(created_at) > COLD_EXTERNAL_ANCHOR_RESTORE_WINDOW_MS {
+        return false;
+    }
+    let s = state(app);
+    if s.tabs.iter().any(|t| t.id == anchor && !t.discarded) {
+        true
+    } else {
+        COLD_EXTERNAL_ANCHOR_ID.store(0, Ordering::SeqCst);
+        false
+    }
+}
+
 /// 不再排在回调里的状态锁/解析/串行日志后面。
 static EXTERNAL_URL_INTAKE: OnceLock<std::sync::Mutex<Option<std::sync::mpsc::Sender<String>>>> =
     OnceLock::new();
@@ -23645,6 +23768,7 @@ fn open_link_core(
 ) -> Result<Value, String> {
     let inline_on_main = mode.inline_on_main();
     crate::startup_trace("open-link-enter");
+    let cold_external_boot_at_entry = crate::cold_external_boot_active();
     if !crate::embedded_browser::is_browsable_url(&url) {
         return Err("内置浏览器只支持 http/https 地址".to_string());
     }
@@ -23718,6 +23842,11 @@ fn open_link_core(
         after_nav,
         mode,
     )?;
+    if cold_external_boot_at_entry {
+        COLD_EXTERNAL_ANCHOR_AT_MS.store(dock_now_ms(), Ordering::SeqCst);
+        COLD_EXTERNAL_ANCHOR_ID.store(activation.id, Ordering::SeqCst);
+        crate::startup_trace("cold-external-anchor-set");
+    }
     if activation.worker_handoff {
         // 三十压：落位/导航/亮窗/收尾已整体交给专用工作线程或常驻接收线程，主线程回调立刻归还消息泵。
         crate::startup_trace("open-link-tab-created");
@@ -23913,7 +24042,7 @@ fn activate_new_tab_with_id_container_after_nav(
         match try_adopt_prewarmed_tab(app, &target, &container, true) {
             Some(id) => (id, true),
             None => (
-                create_tab_locked(app, parsed, rect, &container, false, false)?,
+                create_tab_locked(app, parsed, rect, &container, false, false, true)?,
                 false,
             ),
         }
@@ -24191,10 +24320,16 @@ fn complete_new_tab_activation(app: &AppHandle, activation: &ActivatedTab) -> Va
             log::warn!("[embedded-browser-dock] 投递旧标签隐藏失败: {e}");
         }
     }
+    // 三十四压：冷启动首个外链的预暖补位不能在页面首帧前抢跑——冷启动路径上主窗子 webview
+    // 还要稍后挂载，后台再同时建两枚空标签控制器会与首屏争主线程/WebView2。等主窗子 webview
+    // 已挂载（或首屏早已稳定）后再补位；普通热链仍保持 60ms。
+    let cold_first_tab_pending_attach = crate::cold_shell_plain_main_active()
+        && !crate::cold_shell_main_webview_attached();
+    let rearm_delay_ms = if cold_first_tab_pending_attach { 2400 } else { 60 };
     if *adopted {
         // 2026-12-29(外链秒开二十五压):预暖建标签已改到后台工作线程（不卡主线程），
         // 补位窗口收到 60ms，页面还在首帧加载时下一个预暖位就已建好，连续点击也直接接管。
-        schedule_idle_external_prewarm_later(app.clone(), 60);
+        schedule_idle_external_prewarm_later(app.clone(), rearm_delay_ms);
     } else if target.as_str() != "about:blank" {
         // 2026-12-29(二十四压·冷路径自愈补位):预暖位缺席也会发生——带外链/深链参数
         // 启动时启动期跳过预暖、自定义容器/移动站点不可接管、或预暖位被关闭/失效。
@@ -24202,7 +24337,7 @@ fn complete_new_tab_activation(app: &AppHandle, activation: &ActivatedTab) -> Va
         // add_child 冷建 WebView2(正式版实测 115~145ms 且标签满时反复腾位)。任何真实
         // 新标签建完后都排一次补位，下一次外链即可回到接管快路；延迟 900ms 避开本次加载。
         crate::startup_trace("dock-prewarm-rearm-cold-path");
-        schedule_idle_external_prewarm_later(app.clone(), 60);
+        schedule_idle_external_prewarm_later(app.clone(), rearm_delay_ms);
     }
     crate::startup_trace("newtab-after-show-only");
     emit_tabs(app);
@@ -24305,6 +24440,15 @@ pub fn switch_tab(app: &AppHandle, id: u64) -> Result<(), String> {
     } else {
         id
     };
+    // 三十六压：目标已是当前活动标签时直接返回。会话恢复循环每建一枚后台标签后都会
+    // 调一次 switch_tab(锚点)，旧实现白跑 apply_rect_to_all/show_only(全标签遍历)/emit，
+    // 还把恢复出来的后台页反复藏显一遍；这里零开销放行。
+    {
+        let s = state(app);
+        if s.open && s.active == Some(target) {
+            return Ok(());
+        }
+    }
     {
         let mut s = state(app);
         if !s.tabs.iter().any(|t| t.id == target) {
@@ -26305,7 +26449,7 @@ pub async fn embedded_browser_dock_new_tab(
     url: Option<String>,
     container: Option<String>,
 ) -> Result<Value, String> {
-    tauri::async_runtime::spawn_blocking(move || new_tab_in_container(&app, url, container))
+    tauri::async_runtime::spawn_blocking(move || new_tab_from_frontend_command(&app, url, container))
         .await
         .map_err(|e| format!("新建标签失败: {e}"))?
 }

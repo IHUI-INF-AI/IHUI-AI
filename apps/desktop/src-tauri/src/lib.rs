@@ -6807,6 +6807,86 @@ static COLD_SHELL_PLAIN_MAIN: std::sync::atomic::AtomicBool =
 static COLD_SHELL_ATTACH_OWNED: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
+/// 冷启动外链首屏优先（三十五压·按页就绪再挂）：停靠页首屏 Finished 后立即把主窗
+/// label=main 子 webview 的挂载排到 80ms 后，先让外链首帧真正画完；主窗子 webview 建
+/// 控制器会同步占用主线程约 300~500ms，旧版固定「setup 收尾 + 350ms」在慢机上会抢在
+/// 页面请求/首帧之前开建，反过来拖慢目标页。多次预约只保留最早的截止时间（原子 CAS 取
+/// 较小值）；挂载仍由主进程主线程执行，完成或失败都释放 `COLD_SHELL_ATTACH_OWNED`。
+#[cfg(target_os = "windows")]
+static COLD_SHELL_ATTACH_DUE_MS: std::sync::atomic::AtomicU64 =
+    std::sync::atomic::AtomicU64::new(0);
+
+#[cfg(target_os = "windows")]
+fn cold_shell_now_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+#[cfg(target_os = "windows")]
+pub(crate) fn schedule_cold_shell_main_attach_deferred(
+    app: &tauri::AppHandle,
+    delay_ms: u64,
+) -> Result<(), String> {
+    use std::sync::atomic::Ordering;
+    let target = cold_shell_now_ms().saturating_add(delay_ms);
+    let mut cur = COLD_SHELL_ATTACH_DUE_MS.load(Ordering::SeqCst);
+    loop {
+        if cur != 0 && cur <= target {
+            return Ok(());
+        }
+        match COLD_SHELL_ATTACH_DUE_MS.compare_exchange(cur, target, Ordering::SeqCst, Ordering::SeqCst)
+        {
+            Ok(_) => break,
+            Err(v) => cur = v,
+        }
+    }
+    let handle = app.clone();
+    std::thread::Builder::new()
+        .name("ihui-cold-main-attach".into())
+        .spawn(move || loop {
+            let due = COLD_SHELL_ATTACH_DUE_MS.load(Ordering::SeqCst);
+            if due == 0 {
+                break;
+            }
+            let now = cold_shell_now_ms();
+            if now >= due {
+                if COLD_SHELL_ATTACH_DUE_MS
+                    .compare_exchange(due, 0, Ordering::SeqCst, Ordering::SeqCst)
+                    .is_err()
+                {
+                    continue;
+                }
+                let handle_main = handle.clone();
+                let _ = handle.run_on_main_thread(move || {
+                    if COLD_SHELL_MAIN_ATTACHED.load(Ordering::SeqCst) {
+                        COLD_SHELL_ATTACH_OWNED.store(false, Ordering::SeqCst);
+                        return;
+                    }
+                    startup_trace("cold-shell-main-webview-attach-deferred-start");
+                    match attach_cold_shell_main_webview(&handle_main) {
+                        Ok(()) => {
+                            log::info!(
+                                "[cold-boot] 两段式主窗第二段延后挂载完成(等外链页就绪后)"
+                            );
+                            complete_cold_shell_boot("open-link-ready-deferred");
+                        }
+                        Err(e) => {
+                            log::warn!("[cold-boot] 两段式主窗延后挂载失败: {e}");
+                        }
+                    }
+                    COLD_SHELL_ATTACH_OWNED.store(false, Ordering::SeqCst);
+                });
+                break;
+            }
+            let wait = (due - now).min(20).max(1) as u64;
+            std::thread::sleep(std::time::Duration::from_millis(wait));
+        })
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
 /// 两段式主窗的 label=main 子 webview 已挂载（幂等门，防任何路径重复 add_child）。
 static COLD_SHELL_MAIN_ATTACHED: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
@@ -6817,6 +6897,11 @@ static COLD_BOOT_HOME_URL: std::sync::OnceLock<String> = std::sync::OnceLock::ne
 /// 当前是否处于「两段式主窗」冷启动外链路径。
 pub(crate) fn cold_shell_plain_main_active() -> bool {
     COLD_SHELL_PLAIN_MAIN.load(std::sync::atomic::Ordering::SeqCst)
+}
+
+/// 冷启动两段式主窗的子 webview 是否已挂载（停靠首个外链据此决定预暖补位要等首屏稳定）。
+pub(crate) fn cold_shell_main_webview_attached() -> bool {
+    COLD_SHELL_MAIN_ATTACHED.load(std::sync::atomic::Ordering::SeqCst)
 }
 
 /// 冷启动本地引导页是否仍在场（停靠页 page_load 回调据此决定何时让主窗转入线上首页）。
@@ -6936,6 +7021,10 @@ fn attach_cold_shell_main_webview(
         return Err("冷启动首页地址缺失".into());
     };
     let home_url = tauri::Url::parse(&home).map_err(|e| format!("首页地址解析失败: {e}"))?;
+    // 冷启动延后挂载路径同样要在首页开始加载前复位深链/托盘闸门（与 finish 路径一致），
+    // 否则引导阶段的「渲染端未就绪」窗口期会把真实 deep-link/托盘动作误当无人接收。
+    reset_deep_link_gate_for_navigation("main");
+    reset_tray_gate_for_navigation("main");
     let mut cfg = app
         .config()
         .app
@@ -8660,7 +8749,37 @@ pub(crate) fn startup_trace(stage: &str) {
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_millis())
             .unwrap_or(0);
-        let _ = writeln!(file, "{ms} {stage}");
+        // 内核态 + 用户态 CPU 毫秒数：负载高的机器上墙钟会被调度放大，CPU 读数才能分清
+        // 是「我们自己算得久」还是「被别的进程挤占」。
+        let (cpu_user_ms, cpu_kernel_ms) = unsafe {
+            use windows::Win32::Foundation::FILETIME;
+            use windows::Win32::System::Threading::{GetCurrentProcess, GetProcessTimes};
+            let mut creation = FILETIME::default();
+            let mut exit = FILETIME::default();
+            let mut kernel = FILETIME::default();
+            let mut user = FILETIME::default();
+            if GetProcessTimes(
+                GetCurrentProcess(),
+                &mut creation,
+                &mut exit,
+                &mut kernel,
+                &mut user,
+            )
+            .is_ok()
+            {
+                let to_ms = |t: FILETIME| {
+                    (((t.dwHighDateTime as u64) << 32) | t.dwLowDateTime as u64) / 10_000
+                };
+                (to_ms(user), to_ms(kernel))
+            } else {
+                (0, 0)
+            }
+        };
+        let _ = writeln!(
+            file,
+            "{ms} {stage} [cpu={}ms]",
+            cpu_user_ms + cpu_kernel_ms
+        );
     }
 }
 
@@ -8752,10 +8871,9 @@ pub fn run() {
         }
     }
     let app_identifier = context.config().identifier.clone();
-    // 2026-12-29(超早起 WebView2 预热):外链冷启动在拿到 identifier 后立刻起
-    // dock-profile 预热线程(隐藏控制器+持续抽消息保活),把浏览器进程冷启动与
-    // preflight / orphan guard / 纯原生主窗创建全部重叠;插件 setup 入口有同一
-    // 原子门去重，普通启动/其它场景仍按下原路径预热。
+    // 三十五压（冷启动外链环境保活预热）：拿到 identifier 后立刻起后台 STA 线程创建
+    // dock-profile 环境并**保持存活+持续抽消息**（不 drop），把 WebView2 浏览器进程与
+    // preflight/纯原生主窗创建重叠；主线程随后 add_child 复用热进程，避免底层浏览器冷启。
     #[cfg(target_os = "windows")]
     if crate::cold_external_boot_active() {
         let early_args: Vec<String> = std::env::args().collect();
@@ -8767,6 +8885,12 @@ pub fn run() {
             );
         }
     }
+    // 2026-12-30(三十五压·定位到冷启动最长尾)：外链冷启动**不再**在后台线程做“只建环境
+    // 句柄再 drop”的预热。实测这条预热与主线程真实的 add_child 建控制器使用同一 dock-profile，
+    // 后台线程 drop 环境后 WebView2 浏览器进程进入退出/重启窗口，主线程恰好在这时创建真实
+    // 控制器会同步干等 5~11s（trace 实测 dock-add-child-call→returned 10.7s，而预检快速
+    // 结束时高发；预检白等 3s 时反而“碰巧”快）。冷启动外链改为只让主线程保留唯一一份真实
+    // 控制器（0.4s 级，见 coldpaint 实测），把后台环境预热留给普通启动路径。
     // 2026-12-13(F-052):主窗由 `tauri.conf.json` 创建、不带 additionalBrowserArgs,
     // 只能靠进程环境把系统代理交给 WebView2。这里在 Builder 之前写入**本进程环境**
     // (不写用户级注册表,避免影响本机其他 WebView2 应用);内置浏览器子 webview 由
@@ -9155,7 +9279,11 @@ pub fn run() {
                         // 浏览器进程+profile),预热后同机 add_child 稳定约 70~90ms。环境预热
                         // 线程与主窗创建并行,不挡 setup;随后主文档 Started 时再建空白预暖标签
                         // 常驻保活环境,用户点外链时可直接接管(与隐藏常驻走同一套机制)。
-                        crate::embedded_browser_dock::spawn_dock_environment_prewarm(app);
+                        // 外链冷启动不预热：后台环境句柄 drop 后与主线程唯一真实控制器争用同一
+                        // dock-profile，会把 add_child 从 0.4s 拖到 5~11s（详见上方注释）。
+                        if !crate::cold_external_boot_active() {
+                            crate::embedded_browser_dock::spawn_dock_environment_prewarm(app);
+                        }
                     }
                     Ok(())
                 })
@@ -10291,16 +10419,34 @@ pub fn run() {
                     let mut cold_shell_attached = false;
                     #[cfg(target_os = "windows")]
                     if cold_shell_plain_main_active() {
-                        match attach_cold_shell_main_webview(app.handle()) {
-                            Ok(()) => {
-                                cold_shell_attached = true;
-                                complete_cold_shell_boot("open-link-ready-two-phase");
+                        if result.is_ok() {
+                            match schedule_cold_shell_main_attach_deferred(app.handle(), 2000) {
+                                Ok(()) => {
+                                    cold_shell_attached = true;
+                                }
+                                Err(e) => {
+                                    log::warn!(
+                                        "[cold-boot] 两段式主窗延后挂载排程失败,立即挂载: {e}"
+                                    );
+                                    match attach_cold_shell_main_webview(app.handle()) {
+                                        Ok(()) => {
+                                            cold_shell_attached = true;
+                                            complete_cold_shell_boot("open-link-ready-two-phase");
+                                        }
+                                        Err(e) => {
+                                            log::warn!(
+                                                "[cold-boot] 两段式主窗第二段挂载失败(等兜底重试): {e}"
+                                            );
+                                        }
+                                    }
+                                    COLD_SHELL_ATTACH_OWNED
+                                        .store(false, std::sync::atomic::Ordering::SeqCst);
+                                }
                             }
-                            Err(e) => {
-                                log::warn!("[cold-boot] 两段式主窗第二段挂载失败(等兜底重试): {e}");
-                            }
+                        } else {
+                            COLD_SHELL_ATTACH_OWNED
+                                .store(false, std::sync::atomic::Ordering::SeqCst);
                         }
-                        COLD_SHELL_ATTACH_OWNED.store(false, std::sync::atomic::Ordering::SeqCst);
                     }
                     #[cfg(not(target_os = "windows"))]
                     let cold_shell_attached = false;

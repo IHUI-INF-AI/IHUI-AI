@@ -1,0 +1,12 @@
+[prod-clean] cold1 hit=773.4072265625 paint=885.51318359375 pid=16396 tag=cp38-67055-1
+  healthy_wait: OK
+[prod-clean] cold2 hit=441.557373046875 paint=570.775634765625 pid=26852 tag=cp38-67073-2
+  healthy_wait: OK
+[prod-clean] cold3 hit=2347.2060546875 paint=2429.568115234375 pid=37852 tag=cp38-67093-3
+  healthy_wait: OK
+[prod-clean] cold4 hit=427.820556640625 paint=541.98974609375 pid=36012 tag=cp38-67110-4
+  healthy_wait: OK
+[prod-clean] cold5 hit=453.7275390625 paint=578.393310546875 pid=24916 tag=cp38-67129-5
+  healthy_wait: OK
+HIT  median=453.7 min=427.8 max=2347.2 n=5
+PAINT median=578.4 min=542.0 max=2429.6 n=5
