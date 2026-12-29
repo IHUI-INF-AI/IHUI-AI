@@ -9,7 +9,7 @@
 目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
 边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
 
-## 零、落地总览（2026-12-29 共 31 轮，全部已入 origin/main）
+## 零、落地总览（2026-12-29 共 32 轮，全部已入 origin/main）
 
 | 轮次 | 主题 | 提交 |
 |---|---|---|
@@ -41,6 +41,7 @@
 | 28 | 多维表格「订阅记录」第一刀：关注记录变更提醒 | 见下方第二十八轮 |
 | 30 | 多维表格「机器人 / 插件」第一刀：自动化机器人通知动作（模型层） | 见下方第三十轮 |
 | 31 | 机器人 / 插件第二刀：自动化面板「机器人通知」动作 UI | 见下方第三十一轮 |
+| 32 | 思维笔记第一刀：`.imind` 思维笔记模型（树形大纲 + 单测） | 见下方第三十二轮 |
 
 ### 剩余未做（需单独立项，属新模块级工程）
 
@@ -100,7 +101,7 @@
 | 6 | 知识库 Wiki（权限/存储/移动/回收站/主页模板） | `LarkCCM_Wiki_*`（116 键） | **第十九轮第一刀**：`wiki_spaces` / `wiki_pages` 两表 + 迁移 + `/api/wiki` 8 条路由（空间列表/新建/软删、页面列表+树、新建/详情/更新/级联软删），按 owner + public/private 鉴权；**第二十轮第二刀**：`PATCH /spaces/:id` 更新空间、`POST /pages/:id/move` 移动+同级重排（防挂到子孙下）、`GET /spaces/:id/trash` 回收站、`POST /pages/:id/restore` 恢复（父缺失挂根）；Web/RN 页面未做 | 部分已做（后端） |
 | 7 | 多维表格「订阅记录」 | `Bitable_SubscribeRecords`（3 键） | 无 | P2 |
 | 8 | 多维表格「机器人 / 插件」 | `Bitable_ChatBot`（4 键）、`MiniAppsInBase`（2 键） | **第三十轮第一刀**：自动化新增 `kind: "bot"` 机器人通知动作（模型层：清洗/执行/执行记录 `botMessage`），面板 UI 下一刀 | 部分已做（模型层） |
-| 9 | 思维笔记 / 画板 | `common.unnamed_mindnote`、`LarkCCM_Docx_Board`（画板） | 无 | P2 |
+| 9 | 思维笔记 / 画板 | `common.unnamed_mindnote`、`LarkCCM_Docx_Board`（画板） | **第三十二轮第一刀**：`mindnote-model.ts`（`.imind` 树形大纲模型：增删改/缩进反缩进/折叠/序列化解析 + 单测）；文件类型注册与 Web/RN 编辑器下一刀 | 部分已做（模型层） |
 | 10 | 移动端（RN）办公编辑覆盖 | —（IHUI 跨端红线，非飞书差距） | 仅 Web；RN 无 office 屏 | 独立议题 |
 | 11 | 多维表格「更改图标」 | `Bitable_ChangeIcon`（6 键） | **第七轮已补**：`BitableTable.icon` 字段 + 网格数据表栏图标选择器（10 个预设 + 清除），存进 `.ibase` | 已做 |
 
@@ -347,6 +348,12 @@
 - 网格 `bitable-grid.tsx` 自动化面板：每条规则新增「添加机器人通知」按钮（追加 `kind: "bot"` 动作），动作行渲染为「机器人通知 + 文案输入框」并可移除；`updateAction` 类型放宽支持 `kind`/`message`
 - 检查：grid eslint 仅存量 `event.button != null` 报错；自动化回归 + 机器人动作测试 20/20 通过
 - 未做：机器人插件市场 / MiniApp 类插件体系（属独立模块）
+
+### 第三十二轮落地（2026-12-29 续）：思维笔记第一刀（`.imind` 模型层）
+
+- 新增 `apps/web/src/components/media/mindnote-model.ts`：`MindNoteDoc` / `MindNoteNode` 树形大纲模型（JSON version=1），上限 2000 节点/深度 32/文案 500 字；`createMindNoteDoc`、`serializeMindNote`、`parseMindNote`、`addMindNoteChild`、`updateMindNoteText`、`removeMindNoteNode`、`toggleMindNoteCollapsed`、`indentMindNoteNode`、`outdentMindNoteNode`、`flattenMindNoteOutline`
+- 测试：新增 `mindnote-model.test.ts`（创建/编辑/缩进反缩进/折叠/删除/序列化往返），1/1 通过；ESLint 0 error
+- 未做：`.imind` 文件类型注册（新建对话框/预览分发/图标）与 Web/RN 大纲编辑器 UI（下一刀）
 
 ## 七、复现方式
 
