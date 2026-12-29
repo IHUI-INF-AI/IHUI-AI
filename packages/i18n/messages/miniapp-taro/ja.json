@@ -7158,7 +7158,7 @@
     "tipOne": "ページ全体を明るく均一に、反射なく撮影してください",
     "tipTwo": "複数ページは順番に撮影すると、同じ設問番号を自動で統合します",
     "uploadFailed": "画像のアップロードに失敗しました",
-    "chatQuickPrompt": "この宿題を採点して",
+    "chatQuickPrompt": "採点",
     "chatQuickPromptHint": "宿題の写真をアップロードしてタップするだけで送信、入力不要"
   },
   "functionCatalog": {
