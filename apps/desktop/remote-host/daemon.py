@@ -266,7 +266,7 @@ def build_host_command(cred: dict | None) -> tuple[list[str], dict[str, str]]:
         "--ws",
         "wss://fast.aizhs.top:8443,wss://api.aizhs.top",
         "--fps",
-        "30",
+        "60",
         "--bitrate",
         "8",
         "--lanes",

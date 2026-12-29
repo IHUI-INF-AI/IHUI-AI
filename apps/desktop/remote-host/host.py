@@ -1408,7 +1408,8 @@ def requested_fps(value, fallback: int = 60) -> int:
 _CAPTURE_CAM_LOCK = threading.Lock()
 _CAPTURE_CAMS: dict[int, object] = {}
 _GDI_FALLBACK_MARKER = os.path.join(os.path.expanduser("~"), ".ihui", "remote-host-prefer-gdi")
-_CAPTURE_STALL_FALLBACK = {"prefer_gdi": False}
+_CAPTURE_STALL_FALLBACK = {"prefer_gdi": False, "at": 0.0}
+_GDI_FALLBACK_TTL_SEC = 90.0
 
 
 def _boot_epoch_seconds() -> int:
@@ -1424,27 +1425,50 @@ def _boot_epoch_seconds() -> int:
 
 
 def _mark_gdi_fallback(reason: str) -> None:
-    """记录本机本次开机周期内 DXGI 已卡顿：后续启动/重建直接走 GDI，避免反复冻屏。"""
+    """记录 DXGI 本次卡顿：短暂走 GDI 保连接，超时后自动重试 DXGI 60 帧。"""
     _CAPTURE_STALL_FALLBACK["prefer_gdi"] = True
+    _CAPTURE_STALL_FALLBACK["at"] = time.monotonic()
     try:
         os.makedirs(os.path.dirname(_GDI_FALLBACK_MARKER), exist_ok=True)
         with open(_GDI_FALLBACK_MARKER, "w", encoding="utf-8") as fh:
             fh.write(str(_boot_epoch_seconds()))
-        print(f"[host] 已记录 GDI 兜底抓屏（{reason}），本开机周期内不再使用 DXGI", flush=True)
+        print(
+            f"[host] 已记录 GDI 兜底抓屏（{reason}），"
+            f"{int(_GDI_FALLBACK_TTL_SEC)} 秒后自动重试 DXGI 60 帧",
+            flush=True,
+        )
     except Exception as exc:  # noqa: BLE001
         print(f"[host] 记录 GDI 兜底标记失败：{exc}", flush=True)
 
 
 def _prefer_gdi_capture() -> bool:
     if _CAPTURE_STALL_FALLBACK["prefer_gdi"]:
-        return True
+        age = time.monotonic() - float(_CAPTURE_STALL_FALLBACK.get("at") or 0.0)
+        if age < _GDI_FALLBACK_TTL_SEC:
+            return True
+        _CAPTURE_STALL_FALLBACK["prefer_gdi"] = False
+        _CAPTURE_STALL_FALLBACK["at"] = 0.0
     try:
         with open(_GDI_FALLBACK_MARKER, "r", encoding="utf-8") as fh:
             saved = int((fh.read() or "0").strip())
         current = _boot_epoch_seconds()
-        if saved > 0 and current > 0 and abs(current - saved) <= 300:
+        try:
+            age = max(0.0, time.time() - os.path.getmtime(_GDI_FALLBACK_MARKER))
+        except OSError:
+            age = _GDI_FALLBACK_TTL_SEC + 1.0
+        if (
+            saved > 0
+            and current > 0
+            and abs(current - saved) <= 300
+            and age <= _GDI_FALLBACK_TTL_SEC
+        ):
             _CAPTURE_STALL_FALLBACK["prefer_gdi"] = True
+            _CAPTURE_STALL_FALLBACK["at"] = time.monotonic() - age
             return True
+        try:
+            os.remove(_GDI_FALLBACK_MARKER)
+        except OSError:
+            pass
     except Exception:  # noqa: BLE001
         pass
     return False
@@ -1628,7 +1652,7 @@ class CapturePipeline:
         monitor: int = 0,
         client_cursor: bool = False,
     ):
-        self.fps = max(1, int(fps))
+        self.fps = requested_fps(fps)
         self.bitrate_mbps = float(bitrate_mbps)
         self.monitor = max(0, int(monitor))
         # 触控端自己在画面上叠一枚大光标；被控端再叠一层系统光标就会出现两个鼠标。
@@ -2236,7 +2260,7 @@ class Fmp4Pipeline:
         monitor: int = 0,
         client_cursor: bool = False,
     ) -> None:
-        self.fps = max(1, int(fps))
+        self.fps = requested_fps(fps)
         self.bitrate_mbps = float(bitrate_mbps)
         self.monitor = max(0, int(monitor))
         self.client_cursor = bool(client_cursor)
@@ -4561,11 +4585,32 @@ def ensure_p2p_firewall() -> None:
     )
 
 
+def raise_process_priority() -> None:
+    """2026-12-29 生产实修：计划任务默认以低于正常的优先级拉起守护进程，被控端继承
+    BelowNormal 后，整机构建/杀毒等正常优先级负载一突发，采集与 x264 编码线程就会被
+    饿住 1~5 秒，画面掉到 0.5~8fps。被控端自身只占几个百分点 CPU，启动即提升为 High，
+    确保无论由谁拉起、继承了什么优先级，都能及时调度编码线程。"""
+    try:
+        kernel32 = ctypes.windll.kernel32
+        # 必须显式声明 64 位伪句柄类型：不声明时 GetCurrentProcess 的 -1 会被截成
+        # 32 位 0xFFFFFFFF，SetPriorityClass 报参数/句柄无效、优先级提不上去。
+        kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+        kernel32.SetPriorityClass.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+        kernel32.SetPriorityClass.restype = wintypes.BOOL
+        if kernel32.SetPriorityClass(kernel32.GetCurrentProcess(), 0x00000080):
+            print("[host] 进程优先级已提升为 High", flush=True)
+        else:
+            print(f"[host] 提升进程优先级失败 code={ctypes.get_last_error() or kernel32.GetLastError()}", flush=True)
+    except Exception as exc:  # noqa: BLE001
+        print(f"[host] 提升进程优先级异常：{exc}", flush=True)
+
+
 def main() -> int:
     # 2026-12-29 生产实修：先把 stdout/stderr 换成有界异步队列，任何线程的
     # print 都不再同步写磁盘。部署构建把磁盘打满时，旧同步写日志会把主事件
     # 循环卡在文件写入里几十秒甚至数分钟，心跳/WS 全停，看门狗退出也卡住。
     install_nonblocking_stdio()
+    raise_process_priority()
     # 启动即更新共享内存心跳，便于守护区分“启动很慢但还活着”和“从未启动”；
     # 真正的事件循环心跳由 serve_forever 的常驻协程按 0.5 秒续写。
     touch_loop_heartbeat()
@@ -4703,7 +4748,7 @@ def main() -> int:
             serve_forever(
                 build_urls,
                 tokens,
-                args.fps,
+                requested_fps(args.fps),
                 args.bitrate,
                 lanes,
                 endpoints,
