@@ -150,6 +150,13 @@ vi.mock('../../src/plugins/ws-helpers.js', () => ({
   },
   wsAuth: async (_socket: unknown, token?: string): Promise<string | null> =>
     token === 'valid' ? 'u-1' : null,
+  isSocketClosedOrClosing: (socket: { readyState?: number }) =>
+    typeof socket.readyState === 'number' && socket.readyState >= 2,
+  sendWsJson: (socket: { send: (s: string) => void }, payload: unknown): boolean => {
+    socket.send(JSON.stringify(payload))
+    return true
+  },
+  touchActivity: (): void => {},
 }))
 
 const dedupKeyFor = (scopedId: string): string =>
