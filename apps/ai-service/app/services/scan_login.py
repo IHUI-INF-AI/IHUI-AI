@@ -3647,6 +3647,14 @@ async def detect_login_from_profile(platform: str, user_id: str) -> dict[str, An
             save_cookies_sync(str(user_id), platform, int(account_id), snapshot)
     except Exception as snap_err:  # noqa: BLE001
         logger.info(f"[scan_login] 用户浏览器登录态云端归档跳过: {snap_err}")
+    # 2026-12-29:与扫码登录成功路径一致——检测保存成功后把账号池会话状态翻回 healthy，
+    # 否则 credentials 虽已更新、publish_session_state 仍停在 reauth_required 不会回池。
+    try:
+        from .publish import session_keeper
+
+        await session_keeper.on_reauth_success(int(account_id))
+    except Exception as hook_err:  # noqa: BLE001 —— 回池失败不能让检测结果丢掉
+        logger.warning(f"[scan_login] 用户浏览器检测后回写会话状态失败(账号已保存): {hook_err}")
     return {
         "detected": True, "cookies_count": len(all_relevant), "account_id": account_id,
         "error": None, "profile_available": True, "matched": hit,
