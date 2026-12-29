@@ -4917,6 +4917,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                   <option value="bar">{t('chartTypeBar')}</option>
                   <option value="line">{t('chartTypeLine')}</option>
                   <option value="pie">{t('chartTypePie')}</option>
+                  <option value="doughnut">{t('chartTypeDoughnut')}</option>
                   <option value="area">{t('chartTypeArea')}</option>
                 </NativeSelect>
                 <Input
@@ -4992,6 +4993,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                             <option value="bar">{t('chartTypeBar')}</option>
                             <option value="line">{t('chartTypeLine')}</option>
                             <option value="pie">{t('chartTypePie')}</option>
+                            <option value="doughnut">{t('chartTypeDoughnut')}</option>
                             <option value="area">{t('chartTypeArea')}</option>
                           </NativeSelect>
                           <Input

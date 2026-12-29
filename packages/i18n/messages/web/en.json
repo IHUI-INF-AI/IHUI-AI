@@ -50379,6 +50379,7 @@
     "chartTypeLine": "Line chart",
     "chartTypePie": "Pie chart",
     "chartTypeArea": "Area chart",
+    "chartTypeDoughnut": "Doughnut chart",
     "chartTitleLabel": "Chart title",
     "chartTitlePlaceholder": "Enter chart title",
     "chartRangeLabel": "Data range",

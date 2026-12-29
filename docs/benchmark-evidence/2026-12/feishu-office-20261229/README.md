@@ -9,7 +9,7 @@
 目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
 边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
 
-## 零、落地总览（2026-12-29 共 92 轮，全部已入 origin/main）
+## 零、落地总览（2026-12-29 共 93 轮，全部已入 origin/main）
 
 | 轮次 | 主题 | 提交 |
 |---|---|---|
@@ -126,6 +126,7 @@
 | 16 | 多维表格「仪表盘分享」 | `Bitable_dashboard_share`（3 键） | **第九十轮已补**：`buildShareDashboard` 复用 `buildBitableDashboard` 输出指标卡/条形/饼图/文本块摘要；分享落地页 `?view=<仪表盘视图 ID>` 渲染仪表盘卡片（`.dash`/`.dash-card`，含分组切片与文本块）；「复制视图链接」按钮在仪表盘视图同样可用 | 已做 |
 | 17 | 知识库「数据概览」 | `LarkCCM_Wiki_DataOverview`（4 键） | **第九十一轮已补**：`summarizeWikiSpace` 统计页面总数/根页面数/最大层级（成环保护）/正文总字数；`GET /api/wiki/spaces/:spaceId/overview`；`getWikiSpaceOverview` 共用客户端；Web 知识库侧栏与 RN 知识库屏同批新增「数据概览」开关与统计块 | 已做 |
 | 18 | 思维笔记「导出 Markdown」 | 思维笔记导出能力（飞书大纲笔记支持导出为文档/Markdown 等文本格式） | **第九十二轮已补**：`mindNoteToMarkdown` 纯函数（根节点一级标题 + 层级无序列表，折叠不影响导出，落在共享模型单一真相源）；Web 编辑面板「导出 Markdown」按钮（`mindnote-export-md`）直接下载 `.md`；RN 预览屏「导出 MD」经系统分享导出文本 | 已做 |
+| 19 | 电子表格「环形图」图表类型 | `LarkCCM_Sheets_BubbleWaterfallChart_Onboarding_*`（4 键，佐证飞书表格具备环形图/气泡图/瀑布图等扩展图表类型） | **第九十三轮已补**：`XlsxChartType` 新增 `doughnut`，`buildChartXml` 生成 OOXML 原生 `<c:doughnutChart>`（单系列、`holeSize=50`、不带坐标轴），`chartTypeOfXml` 读回 `doughnut`；插入与图表列表下拉框新增「环形图」；`XlsxChartPreview` 用内外双弧渲染环形切片；五语 `chartTypeDoughnut` 文案 | 已做 |
 
 ## 六、本轮落地（2026-12-29）
 
@@ -756,6 +757,14 @@
 - RN `apps/mobile-rn/src/screens/OfficeFilePreviewScreen.tsx`：思维笔记头部新增「导出 MD」按钮，经统一 `share({ title, text })` 系统分享导出 Markdown 文本
 - 测试：`mindnote-model.test.ts` 新增第 2 例（标题 + 两层列表 + 折叠不截断），2/2 通过
 - 检查：shared/Web 改动文件 ESLint 0 error、Prettier 通过；RN 文件仅有 HEAD 存量 jsx-key 报错
+
+### 第九十三轮落地（2026-12-29 追加）：电子表格「环形图」图表类型
+
+- `apps/web/src/lib/xlsx-chart.ts`：`XlsxChartType` 新增 `doughnut`；`buildChartXml` 生成 `<c:doughnutChart><c:varyColors val="1"/>…<c:holeSize val="50"/></c:doughnutChart>`（只取单系列，与饼图一致不输出坐标轴）；`chartTypeOfXml` 优先识别 `doughnutChart` 读回 `doughnut`；`xlsxChartPreviewData` 对环形图按单系列取数
+- `apps/web/src/components/media/xlsx-edit-panel.tsx`：插入图表与已有图表列表的类型下拉框新增「环形图」选项（`chartTypeDoughnut`）
+- `apps/web/src/components/media/xlsx-chart-view.tsx`：实时预览按内外双弧绘制环形切片（内径 0.58）
+- 五语 `packages/i18n/messages/web/*.json` 的 `xlsxEdit.chartTypeDoughnut`：环形图 / 環形圖 / Doughnut chart / ドーナツグラフ / 도넛형 차트
+- 测试：`xlsx-chart.test.ts` 新增 1 例（7/7，含环形图生成/读回/改回柱状图）；`xlsx-edit-panel.test.tsx` 新增 1 例（4/4，选环形图插入并保存写回 doughnutChart）；ESLint 0 error、Prettier 通过
 
 ## 七、复现方式
 
