@@ -96,9 +96,10 @@ interface GenericCrudPageProps {
 }
 
 function SpecFallback({ result }: { result: ValidateResult }) {
+  const t = useTranslations('genCrudPage')
   return (
     <div className="rounded-lg bg-destructive/10 p-4">
-      <p className="text-body font-medium text-destructive">页面规格校验未通过，已阻止渲染</p>
+      <p className="text-body font-medium text-destructive">{t('invalidSpecBlocked')}</p>
       <ul className="font-[weight:inherit] mt-2 space-y-1 text-label text-destructive">
         {result.errors.slice(0, 12).map((error) => (
           <li key={error}>· {error}</li>
@@ -115,7 +116,11 @@ function SpecFallback({ result }: { result: ValidateResult }) {
   )
 }
 
-function renderCell(column: CompiledColumn, row: Record<string, unknown>) {
+function renderCell(
+  column: CompiledColumn,
+  row: Record<string, unknown>,
+  tf: (key: string) => string,
+) {
   const raw = row[column.key]
   if (raw === undefined || raw === null || raw === '') {
     return <span className="text-muted-foreground">—</span>
@@ -150,7 +155,9 @@ function renderCell(column: CompiledColumn, row: Record<string, unknown>) {
 
     case 'boolean': {
       const truthy = raw === true || raw === 'true'
-      const text = column.valueLabels?.[String(truthy)] ?? (truthy ? '是' : '否')
+      const text =
+        column.valueLabels?.[String(truthy)] ??
+        (truthy ? tf('genCrudPage.yes') : tf('genCrudPage.no'))
       return (
         <span
           className={cn(
@@ -352,9 +359,13 @@ export function GenericCrudPage({
 
   const saveMutation = useMutation({
     mutationFn: async () => {
-      if (!compiled) throw new Error('spec 无效')
+      if (!compiled) throw new Error(t('genCrudPage.invalidSpecError'))
       const action = compiled.actions.find((item) => item.id === (editingRow ? 'update' : 'create'))
-      if (!action) throw new Error(`spec 未声明 ${editingRow ? 'update' : 'create'} 动作`)
+      if (!action) {
+        throw new Error(
+          t('genCrudPage.specMissingAction', { action: editingRow ? 'update' : 'create' }),
+        )
+      }
       const payload = formValuesToPayload(compiled.form.fields, values)
       const params = editingRow ? { id: editingRow[compiled.primaryKey], ...payload } : payload
       const request = resolveCapabilityRequest(action.capability, params)
@@ -371,9 +382,9 @@ export function GenericCrudPage({
 
   const deleteMutation = useMutation({
     mutationFn: async () => {
-      if (!compiled || !deletingRow) throw new Error('spec 无效')
+      if (!compiled || !deletingRow) throw new Error(t('genCrudPage.invalidSpecError'))
       const action = compiled.actions.find((item) => item.id === 'delete')
-      if (!action) throw new Error('spec 未声明 delete 动作')
+      if (!action) throw new Error(t('genCrudPage.specMissingAction', { action: 'delete' }))
       const request = resolveCapabilityRequest(action.capability, {
         id: deletingRow[compiled.primaryKey],
       })
@@ -395,7 +406,9 @@ export function GenericCrudPage({
       return value === '' || value === null || value === undefined
     })
     if (missing.length > 0) {
-      setFormError(`必填：${missing.map((field) => field.label).join('、')}`)
+      setFormError(
+        t('genCrudPage.requiredFields', { fields: missing.map((field) => field.label).join('、') }),
+      )
       return
     }
     setFormError(null)
@@ -411,7 +424,7 @@ export function GenericCrudPage({
   if (denied) {
     return (
       <div className="font-[weight:inherit] rounded-lg bg-muted/30 p-6 text-body text-muted-foreground">
-        当前账号没有访问此页的权限（{compiled.permission}）。
+        {t('genCrudPage.noPermission', { permission: compiled.permission ?? '' })}
       </div>
     )
   }
@@ -462,7 +475,7 @@ export function GenericCrudPage({
                         : 'text-muted-foreground hover:text-foreground',
                     )}
                   >
-                    {filter.allLabel ?? '全部'}
+                    {filter.allLabel ?? t('genCrudPage.all')}
                   </TapTarget>
                   {filter.options.map((option) => (
                     <TapTarget
@@ -499,10 +512,12 @@ export function GenericCrudPage({
                   }
                 >
                   <SelectTrigger className="h-9 w-44">
-                    <SelectValue placeholder={filter.label ?? '全部'} />
+                    <SelectValue placeholder={filter.label ?? t('genCrudPage.all')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value={allValue}>{filter.allLabel ?? '全部'}</SelectItem>
+                    <SelectItem value={allValue}>
+                      {filter.allLabel ?? t('genCrudPage.all')}
+                    </SelectItem>
                     {filter.options.map((option) => (
                       <SelectItem key={option.value} value={option.value}>
                         {option.label}
@@ -518,7 +533,7 @@ export function GenericCrudPage({
                 key={filter.key}
                 wrapperClassName="w-56"
                 value={filterState[filter.key] ?? ''}
-                placeholder={filter.placeholder ?? filter.label ?? '搜索'}
+                placeholder={filter.placeholder ?? filter.label ?? t('genCrudPage.search')}
                 onChange={(event) =>
                   setFilterState((prev) => ({ ...prev, [filter.key]: event.target.value }))
                 }
@@ -543,9 +558,7 @@ export function GenericCrudPage({
                   )}
                 >
                   {column.sortable ? (
-                    <Button
-                      variant="bare"
-                      size="auto"
+                    <button
                       type="button"
                       onClick={() => toggleSort(column.key)}
                       className="inline-flex items-center gap-1 uppercase hover:text-foreground"
@@ -554,7 +567,7 @@ export function GenericCrudPage({
                       <span className="text-size-badge">
                         {sort?.key === column.key ? (sort.dir === 'asc' ? '↑' : '↓') : '↕'}
                       </span>
-                    </Button>
+                    </button>
                   ) : (
                     column.header
                   )}
@@ -562,7 +575,7 @@ export function GenericCrudPage({
               ))}
               {hasActions && (
                 <TableHead className="px-4 py-2.5 text-right text-label uppercase text-muted-foreground">
-                  {compiled.texts.actions ?? '操作'}
+                  {compiled.texts.actions ?? t('genCrudPage.actions')}
                 </TableHead>
               )}
             </TableRow>
@@ -599,7 +612,7 @@ export function GenericCrudPage({
                         column.align === 'center' && 'text-center',
                       )}
                     >
-                      {renderCell(column, row)}
+                      {renderCell(column, row, (key) => t(key))}
                     </TableCell>
                   ))}
                   {hasActions && (
@@ -647,7 +660,7 @@ export function GenericCrudPage({
             disabled={page === 0}
             onClick={() => setPage((p) => p - 1)}
           >
-            上一页
+            {t('genCrudPage.prevPage')}
           </Button>
           <Button
             size="xs"
@@ -655,7 +668,7 @@ export function GenericCrudPage({
             disabled={page + 1 >= totalPages}
             onClick={() => setPage((p) => p + 1)}
           >
-            下一页
+            {t('genCrudPage.nextPage')}
           </Button>
         </div>
       )}
@@ -712,7 +725,9 @@ export function GenericCrudPage({
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{deleteAction?.confirm ?? deleteAction?.label ?? '删除'}</DialogTitle>
+            <DialogTitle>
+              {deleteAction?.confirm ?? deleteAction?.label ?? t('genCrudPage.delete')}
+            </DialogTitle>
           </DialogHeader>
           {formError && <div className="font-[weight:inherit] form-error">{formError}</div>}
           <DialogFooter>
@@ -725,7 +740,7 @@ export function GenericCrudPage({
               onClick={() => deleteMutation.mutate()}
             >
               {deleteMutation.isPending && <Loading iconOnly size="md" className="mr-1 h-4 w-4" />}
-              {deleteAction?.label ?? '删除'}
+              {deleteAction?.label ?? t('genCrudPage.delete')}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -36206,6 +36206,17 @@
     "daysAgo": "{n} 天前"
   },
   "plan": {
+    "stepNewTitle": "新步驟",
+    "deleteConfirm": "確認刪除計畫「{title}」?此操作不可撤銷。",
+    "notFoundTitle": "計畫不存在",
+    "notFoundDesc": "該計畫可能已被刪除,或連結有誤",
+    "editTitle": "編輯計畫",
+    "saveChanges": "儲存變更",
+    "copyLink": "複製連結",
+    "planStatusAria": "計畫狀態",
+    "createdUpdated": "建立於 {created} · 更新於 {updated}",
+    "fieldGoal": "目標",
+    "fieldTags": "標籤",
     "summaryErrorCount": "{count} 處錯誤",
     "statusInProgress": "執行中",
     "summaryAllDone": "全部完成",
@@ -50912,5 +50923,20 @@
     "submit": "建立",
     "success": "已新增「{name}」",
     "failed": "新增失敗，請稍後重試"
+  },
+  "genCrudPage": {
+    "invalidSpecBlocked": "頁面規格校驗未通過，已阻止渲染",
+    "yes": "是",
+    "no": "否",
+    "invalidSpecError": "spec 無效",
+    "specMissingAction": "spec 未宣告 {action} 動作",
+    "requiredFields": "必填：{fields}",
+    "noPermission": "目前帳號沒有存取此頁的權限（{permission}）。",
+    "all": "全部",
+    "search": "搜尋",
+    "actions": "操作",
+    "prevPage": "上一頁",
+    "nextPage": "下一頁",
+    "delete": "刪除"
   }
 }

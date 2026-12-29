@@ -36196,6 +36196,17 @@
     "daysAgo": "{n} 日前"
   },
   "plan": {
+    "stepNewTitle": "新しいステップ",
+    "deleteConfirm": "計画「{title}」を削除しますか?この操作は取り消せません。",
+    "notFoundTitle": "計画が見つかりません",
+    "notFoundDesc": "この計画は削除されたか、リンクが正しくない可能性があります",
+    "editTitle": "計画を編集",
+    "saveChanges": "変更を保存",
+    "copyLink": "リンクをコピー",
+    "planStatusAria": "計画の状態",
+    "createdUpdated": "作成 {created} · 更新 {updated}",
+    "fieldGoal": "目標",
+    "fieldTags": "タグ",
     "summaryErrorCount": "{count} 件のエラー",
     "statusInProgress": "実行中",
     "summaryAllDone": "すべて完了",
@@ -50902,5 +50913,20 @@
     "submit": "作成",
     "success": "「{name}」を作成しました",
     "failed": "作成に失敗しました。しばらくしてから再試行してください。"
+  },
+  "genCrudPage": {
+    "invalidSpecBlocked": "ページ仕様の検証に失敗したため、描画を停止しました",
+    "yes": "はい",
+    "no": "いいえ",
+    "invalidSpecError": "spec が無効です",
+    "specMissingAction": "spec に {action} アクションが宣言されていません",
+    "requiredFields": "必須：{fields}",
+    "noPermission": "現在のアカウントにはこのページへのアクセス権限がありません（{permission}）。",
+    "all": "すべて",
+    "search": "検索",
+    "actions": "操作",
+    "prevPage": "前へ",
+    "nextPage": "次へ",
+    "delete": "削除"
   }
 }

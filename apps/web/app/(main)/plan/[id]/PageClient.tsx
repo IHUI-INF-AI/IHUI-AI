@@ -8,6 +8,7 @@ import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { confirmDialog } from '@/components/feedback'
 import { useParams, useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { ArrowLeft, Pencil, Plus } from 'lucide-react'
 import { Button, NativeSelect } from '@ihui/ui-react'
@@ -37,16 +38,18 @@ const PLAN_STATUS_COLOR: Record<PlanDocument['status'], string> = {
   archived: 'bg-amber-100 text-amber-700',
 }
 
-const PLAN_STATUS_OPTIONS: Array<{ value: PlanDocument['status']; label: string }> = [
-  { value: 'draft', label: '草稿' },
-  { value: 'active', label: '进行中' },
-  { value: 'completed', label: '已完成' },
-  { value: 'archived', label: '已归档' },
+const PLAN_STATUS_OPTIONS: Array<{ value: PlanDocument['status']; labelKey: string }> = [
+  { value: 'draft', labelKey: 'statusDraft' },
+  { value: 'active', labelKey: 'statusInProgress' },
+  { value: 'completed', labelKey: 'statusCompleted' },
+  { value: 'archived', labelKey: 'statusArchived' },
 ]
 
 export default function PlanDetailPage() {
   const params = useParams<{ id: string }>()
   const router = useRouter()
+  const t = useTranslations('plan')
+  const tc = useTranslations('common')
   const planId = params.id
 
   const [mounted, setMounted] = React.useState(false)
@@ -143,11 +146,16 @@ export default function PlanDetailPage() {
     reorderSteps(planId, next)
   }
   const handleAddStep = () => {
-    addStep(planId, { title: '新步骤', description: '', status: 'pending', priority: 'medium' })
+    addStep(planId, {
+      title: t('stepNewTitle'),
+      description: '',
+      status: 'pending',
+      priority: 'medium',
+    })
   }
   const handleDelete = () => {
     if (!plan) return
-    void confirmDialog({ title: `确认删除计划「${plan.title}」?此操作不可撤销。` }).then((ok) => {
+    void confirmDialog({ title: t('deleteConfirm', { title: plan.title }) }).then((ok) => {
       if (ok) {
         remove(planId)
         router.push('/plan')
@@ -193,11 +201,11 @@ export default function PlanDetailPage() {
     return (
       <div className="mx-auto w-full max-w-4xl">
         <Empty
-          title="计划不存在"
-          description="该计划可能已被删除,或链接有误"
+          title={t('notFoundTitle')}
+          description={t('notFoundDesc')}
           action={
             <Button asChild>
-              <Link href="/plan">返回计划列表</Link>
+              <Link href="/plan">{t('newPage.backAria')}</Link>
             </Button>
           }
         />
@@ -209,10 +217,15 @@ export default function PlanDetailPage() {
     return (
       <div className="mx-auto w-full max-w-3xl space-y-4">
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="icon" onClick={() => setEditing(false)} aria-label="返回">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setEditing(false)}
+            aria-label={tc('back')}
+          >
             <ArrowLeft className="h-4 w-4" />
           </Button>
-          <h1 className="page-title">编辑计划</h1>
+          <h1 className="page-title">{t('editTitle')}</h1>
         </div>
         <div className="rounded-lg bg-card p-3">
           <PlanForm
@@ -230,7 +243,7 @@ export default function PlanDetailPage() {
                 estimatedMinutes: s.estimatedMinutes,
               })),
             }}
-            submitLabel="保存修改"
+            submitLabel={t('saveChanges')}
             onSubmit={handleEditSubmit}
             onCancel={() => setEditing(false)}
           />
@@ -243,8 +256,8 @@ export default function PlanDetailPage() {
     <div className="px-4 py-4 mx-auto w-full max-w-4xl space-y-4">
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
-          <Button aria-label="复制链接" asChild variant="ghost" size="icon">
-            <Link href="/plan" aria-label="返回计划列表">
+          <Button aria-label={t('copyLink')} asChild variant="ghost" size="icon">
+            <Link href="/plan" aria-label={t('newPage.backAria')}>
               <ArrowLeft className="h-4 w-4" />
             </Link>
           </Button>
@@ -253,7 +266,7 @@ export default function PlanDetailPage() {
         <div className="flex shrink-0 items-center gap-1">
           <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
             <Pencil className="h-3.5 w-3.5" />
-            编辑
+            {tc('edit')}
           </Button>
           <RowDeleteButton
             variant="outline"
@@ -263,7 +276,7 @@ export default function PlanDetailPage() {
             tone="default"
             iconClassName="h-3.5 w-3.5"
           >
-            删除
+            {tc('delete')}
           </RowDeleteButton>
         </div>
       </div>
@@ -277,26 +290,31 @@ export default function PlanDetailPage() {
               'h-7 cursor-pointer rounded-md border-0 px-2.5 text-label font-medium outline-none',
               PLAN_STATUS_COLOR[plan.status],
             )}
-            aria-label="计划状态"
+            aria-label={t('planStatusAria')}
           >
             {PLAN_STATUS_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>
-                {o.label}
+                {t(o.labelKey)}
               </option>
             ))}
           </NativeSelect>
           <span className="text-label text-muted-foreground">
-            创建于 {formatDate(plan.createdAt)} · 更新于 {formatDate(plan.updatedAt)}
+            {t('createdUpdated', {
+              created: formatDate(plan.createdAt),
+              updated: formatDate(plan.updatedAt),
+            })}
           </span>
         </div>
 
         <div className="space-y-3">
-          <Field label="目标" content={plan.goal} />
-          {plan.scope && <Field label="修改范围" content={plan.scope} />}
-          {plan.constraints && <Field label="约束边界" content={plan.constraints} />}
+          <Field label={t('fieldGoal')} content={plan.goal} />
+          {plan.scope && <Field label={t('form.scopeLabel')} content={plan.scope} />}
+          {plan.constraints && (
+            <Field label={t('form.constraintsLabel')} content={plan.constraints} />
+          )}
           {plan.tags && plan.tags.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-label font-medium text-muted-foreground">标签</span>
+              <span className="text-label font-medium text-muted-foreground">{t('fieldTags')}</span>
               {plan.tags.map((tag) => (
                 <span
                   key={tag}

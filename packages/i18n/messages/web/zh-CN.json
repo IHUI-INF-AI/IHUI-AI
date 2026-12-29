@@ -36206,6 +36206,17 @@
     "daysAgo": "{n} 天前"
   },
   "plan": {
+    "stepNewTitle": "新步骤",
+    "deleteConfirm": "确认删除计划「{title}」?此操作不可撤销。",
+    "notFoundTitle": "计划不存在",
+    "notFoundDesc": "该计划可能已被删除,或链接有误",
+    "editTitle": "编辑计划",
+    "saveChanges": "保存修改",
+    "copyLink": "复制链接",
+    "planStatusAria": "计划状态",
+    "createdUpdated": "创建于 {created} · 更新于 {updated}",
+    "fieldGoal": "目标",
+    "fieldTags": "标签",
     "summaryErrorCount": "{count} 处错误",
     "statusInProgress": "进行中",
     "summaryAllDone": "全部完成",
@@ -50912,5 +50923,20 @@
     "submit": "创建",
     "success": "已新建「{name}」",
     "failed": "新建失败，请稍后重试"
+  },
+  "genCrudPage": {
+    "invalidSpecBlocked": "页面规格校验未通过，已阻止渲染",
+    "yes": "是",
+    "no": "否",
+    "invalidSpecError": "spec 无效",
+    "specMissingAction": "spec 未声明 {action} 动作",
+    "requiredFields": "必填：{fields}",
+    "noPermission": "当前账号没有访问此页的权限（{permission}）。",
+    "all": "全部",
+    "search": "搜索",
+    "actions": "操作",
+    "prevPage": "上一页",
+    "nextPage": "下一页",
+    "delete": "删除"
   }
 }

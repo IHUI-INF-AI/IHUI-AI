@@ -10,6 +10,7 @@
  */
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { NativeSelect, Button } from '@ihui/ui-react'
 import { RefreshCw, ClipboardList } from 'lucide-react'
 
@@ -39,11 +40,11 @@ interface PrepBoardData {
   items: PrepItem[]
 }
 
-const URGENCY_TEXT: Record<PrepItem['urgency'], string> = {
-  overdue: '已逾期',
-  urgent: '紧急',
-  soon: '该备料了',
-  normal: '待准备',
+const URGENCY_KEY: Record<PrepItem['urgency'], string> = {
+  overdue: 'prepUrgencyOverdue',
+  urgent: 'prepUrgencyUrgent',
+  soon: 'prepUrgencySoon',
+  normal: 'prepUrgencyNormal',
 }
 
 const URGENCY_CLASS: Record<PrepItem['urgency'], string> = {
@@ -61,6 +62,7 @@ export function FilingPrepBoard({
   clients: FinClient[]
   initialClientId?: string
 }) {
+  const t = useTranslations('finAccounting')
   const [clientId, setClientId] = React.useState(initialClientId ?? '')
 
   const qs = new URLSearchParams({ horizonDays: '30' })
@@ -76,17 +78,17 @@ export function FilingPrepBoard({
 
   return (
     <Card
-      title="申报准备看板（什么时候报 · 提前准备什么材料）"
+      title={t('prepBoardTitle')}
       actions={
         <div className="flex items-center gap-2">
           {data ? (
             <span className="text-size-caption text-muted-foreground tabular-nums">
-              今天 {data.today} · 未来 30 天内 {items.length} 项
+              {t('prepTodayLine', { today: data.today, count: items.length })}
             </span>
           ) : null}
           <Button size="sm" variant="outline" onClick={() => q.refetch()}>
             <RefreshCw className="h-3.5 w-3.5" />
-            刷新
+            {t('prepRefresh')}
           </Button>
         </div>
       }
@@ -98,23 +100,20 @@ export function FilingPrepBoard({
             value={clientId}
             onChange={(e) => setClientId(e.target.value)}
           >
-            <option value="">全部客户</option>
+            <option value="">{t('prepAllClients')}</option>
             {clients.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
               </option>
             ))}
           </NativeSelect>
-          <span className="text-size-caption text-muted-foreground">
-            提醒规则：进入准备期（月报提前 5 天 / 季报 10 天 / 年报 20 天，企业所得税年度汇算 30
-            天）发一次备料提醒并列出清单；截止前 3 天及逾期每天提醒。
-          </span>
+          <span className="text-size-caption text-muted-foreground">{t('prepRuleHint')}</span>
         </div>
 
         {q.isLoading ? (
-          <Empty text="加载中…" />
+          <Empty text={t('prepLoading')} />
         ) : items.length === 0 ? (
-          <Empty text="未来 30 天内没有待完成的申报任务（没有税种核定的客户不会生成申报日历）" />
+          <Empty text={t('prepEmpty')} />
         ) : (
           <div className="space-y-3">
             {items.map((it) => (
@@ -123,22 +122,27 @@ export function FilingPrepBoard({
                   <ClipboardList className="h-3.5 w-3.5 text-muted-foreground" />
                   <span className="font-medium">{it.clientName}</span>
                   <span className="font-medium">{it.taxName}</span>
-                  <span className="text-muted-foreground tabular-nums">所属期 {it.period}</span>
-                  <span className="tabular-nums">截止 {it.dueDate}</span>
+                  <span className="text-muted-foreground tabular-nums">
+                    {t('prepPeriod', { period: it.period })}
+                  </span>
+                  <span className="tabular-nums">{t('prepDue', { date: it.dueDate })}</span>
                   <span className={`font-semibold tabular-nums ${URGENCY_CLASS[it.urgency]}`}>
                     {it.daysLeft < 0
-                      ? `已逾期 ${Math.abs(it.daysLeft)} 天`
+                      ? t('prepDaysOverdue', { days: Math.abs(it.daysLeft) })
                       : it.daysLeft === 0
-                        ? '今天截止'
-                        : `剩 ${it.daysLeft} 天`}
+                        ? t('prepDueToday')
+                        : t('prepDaysLeft', { days: it.daysLeft })}
                     {' · '}
-                    {URGENCY_TEXT[it.urgency]}
+                    {t(URGENCY_KEY[it.urgency])}
                   </span>
                 </div>
                 <div className="mt-1 text-size-caption text-muted-foreground">
                   {it.inPrepareWindow
-                    ? `建议 ${it.prepareStartDate} 开始准备——现在已进入准备期（提前 ${it.prepareLeadDays} 天）`
-                    : `建议 ${it.prepareStartDate} 开始准备（提前 ${it.prepareLeadDays} 天）`}
+                    ? t('prepStartNow', {
+                        date: it.prepareStartDate,
+                        lead: it.prepareLeadDays,
+                      })
+                    : t('prepStart', { date: it.prepareStartDate, lead: it.prepareLeadDays })}
                 </div>
                 <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-size-caption">
                   {it.materials.map((m) => (

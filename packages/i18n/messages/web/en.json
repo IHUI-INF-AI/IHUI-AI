@@ -36191,6 +36191,17 @@
     "daysAgo": "{n}d ago"
   },
   "plan": {
+    "stepNewTitle": "New step",
+    "deleteConfirm": "Delete plan \"{title}\"? This cannot be undone.",
+    "notFoundTitle": "Plan not found",
+    "notFoundDesc": "This plan may have been deleted or the link is invalid",
+    "editTitle": "Edit plan",
+    "saveChanges": "Save changes",
+    "copyLink": "Copy link",
+    "planStatusAria": "Plan status",
+    "createdUpdated": "Created {created} · Updated {updated}",
+    "fieldGoal": "Goal",
+    "fieldTags": "Tags",
     "summaryErrorCount": "{count} errors",
     "statusInProgress": "In progress",
     "summaryAllDone": "All done",
@@ -50897,5 +50908,20 @@
     "submit": "Create",
     "success": "Created \"{name}\"",
     "failed": "Failed to create. Please try again."
+  },
+  "genCrudPage": {
+    "invalidSpecBlocked": "Page spec validation failed; rendering blocked",
+    "yes": "Yes",
+    "no": "No",
+    "invalidSpecError": "Invalid spec",
+    "specMissingAction": "Spec does not declare a {action} action",
+    "requiredFields": "Required: {fields}",
+    "noPermission": "This account does not have permission to view this page ({permission}).",
+    "all": "All",
+    "search": "Search",
+    "actions": "Actions",
+    "prevPage": "Previous",
+    "nextPage": "Next",
+    "delete": "Delete"
   }
 }

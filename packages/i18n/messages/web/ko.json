@@ -36196,6 +36196,17 @@
     "daysAgo": "{n}일 전"
   },
   "plan": {
+    "stepNewTitle": "새 단계",
+    "deleteConfirm": "계획 \"{title}\"을(를) 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.",
+    "notFoundTitle": "계획을 찾을 수 없습니다",
+    "notFoundDesc": "이 계획은 삭제되었거나 링크가 잘못되었을 수 있습니다",
+    "editTitle": "계획 편집",
+    "saveChanges": "변경 사항 저장",
+    "copyLink": "링크 복사",
+    "planStatusAria": "계획 상태",
+    "createdUpdated": "생성 {created} · 수정 {updated}",
+    "fieldGoal": "목표",
+    "fieldTags": "태그",
     "summaryErrorCount": "{count}개 오류",
     "statusInProgress": "진행 중",
     "summaryAllDone": "모두 완료",
@@ -50902,5 +50913,20 @@
     "submit": "만들기",
     "success": "\"{name}\"을(를) 만들었습니다",
     "failed": "만들지 못했습니다. 잠시 후 다시 시도하세요."
+  },
+  "genCrudPage": {
+    "invalidSpecBlocked": "페이지 사양 검증에 실패하여 렌더링을 차단했습니다",
+    "yes": "예",
+    "no": "아니요",
+    "invalidSpecError": "spec이 유효하지 않습니다",
+    "specMissingAction": "spec에 {action} 액션이 선언되지 않았습니다",
+    "requiredFields": "필수: {fields}",
+    "noPermission": "현재 계정에는 이 페이지에 액세스할 권한이 없습니다({permission}).",
+    "all": "전체",
+    "search": "검색",
+    "actions": "작업",
+    "prevPage": "이전",
+    "nextPage": "다음",
+    "delete": "삭제"
   }
 }
