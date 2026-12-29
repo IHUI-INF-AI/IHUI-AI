@@ -1584,6 +1584,47 @@ def _model_declares_tools(model_id: str, meta: dict[str, Any] | None) -> bool:
     return _supports_tool_calling(model_id)
 
 
+def _model_declares_vision(model_id: str, meta: dict[str, Any] | None) -> bool:
+    """auto 路由图片请求的视觉能力判据(与 model_router._to_capability 同源口径)。
+
+    优先用上游派生的 `capabilities.vision`,其次 `caps.supports_vision`,最后
+    `category == "vision"`;缺元数据返回 False。不再按模型名猜:图片请求选中纯文本
+    模型时,上游会丢掉图片并回一句"请发图片",表面成功但看屏摘要为空。
+    """
+    if not isinstance(meta, dict):
+        return False
+    capabilities = meta.get("capabilities")
+    if isinstance(capabilities, dict):
+        derived = capabilities.get("vision")
+        if isinstance(derived, bool):
+            return derived
+    caps = meta.get("caps")
+    if isinstance(caps, dict):
+        declared = caps.get("supports_vision")
+        if isinstance(declared, bool):
+            return declared
+    return str(meta.get("category") or "") == "vision"
+
+
+def _messages_have_images(messages: list[dict[str, Any]] | None) -> bool:
+    """判断消息里是否含 OpenAI/Anthropic 风格的图片块。"""
+    for message in messages or []:
+        if not isinstance(message, dict):
+            continue
+        content = message.get("content")
+        if not isinstance(content, list):
+            continue
+        for part in content:
+            if not isinstance(part, dict):
+                continue
+            part_type = str(part.get("type") or "").lower()
+            if part_type in ("image", "image_url", "input_image"):
+                return True
+            if part.get("image_url"):
+                return True
+    return False
+
+
 
 # ============================================================================
 # D16:成本感知智能路由接线(2026-09-25 立)
@@ -1809,6 +1850,7 @@ async def _resolve_auto_model(
             logger.debug("[auto-route] 复杂度评估失败,维持原路由(降级): %s", e)
 
         # tool calling 场景:筛掉不支持 function calling 的模型
+        has_vision = _messages_have_images(messages)
         if has_tools and candidates:
             len(candidates)
             tool_candidates: list[str] = []
@@ -1833,6 +1875,32 @@ async def _resolve_auto_model(
                 candidates = plan.relaxed
                 if not candidates:
                     return fallback
+
+        # 图片请求:只允许视觉模型(2026-12-29 修)。此前把图片发给纯文本模型时,
+        # 上游会静默丢掉图片并回"请发图片",看屏摘要为空却被当作回答成功;
+        # 若复杂度/高级模型升级或候选池收口已把视觉模型挤掉,从可用池按视觉能力补回。
+        if has_vision:
+            vision_candidates = [
+                c
+                for c in candidates
+                if _model_declares_vision(c, models_by_id.get(c))
+            ]
+            if not vision_candidates:
+                vision_candidates = [
+                    str(m["id"])
+                    for m in available
+                    if _model_declares_vision(str(m["id"]), m)
+                ]
+            if vision_candidates:
+                candidates = vision_candidates
+                logger.info(
+                    "[auto-route] 图片请求筛选视觉模型: %s",
+                    candidates[:5],
+                )
+            else:
+                logger.warning(
+                    "[auto-route] 图片请求无可用视觉模型,维持原候选(可能丢失图片)"
+                )
 
         # D16(2026-09-25):成本感知智能路由 —— 对上一步收口出的候选池做重排
         # (model_router.route_live()/route(budget_usd=))。只重排不扩池,

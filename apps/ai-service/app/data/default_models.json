@@ -31,7 +31,7 @@
       "caps": {
         "supports_stream_usage": false,
         "supports_tools": true,
-        "supports_vision": false,
+        "supports_vision": true,
         "max_context": 128000,
         "protocol": "openai_chat"
       },
