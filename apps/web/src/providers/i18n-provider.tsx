@@ -37,7 +37,12 @@ import deferredShellNamespaces from '@/i18n/shell-deferred-ns.json'
 import { useLanguageStore } from '@/stores/language'
 import { writeLocaleCookie } from '@/lib/locale-cookie'
 import { isTauri, setWindowTitle } from '@/lib/tauri-bridge'
-import { makeMessageFallback, missingNamespaceOf, reportI18nError, setRuntimeMessages } from '@/i18n/fallback'
+import {
+  makeMessageFallback,
+  missingNamespaceOf,
+  reportI18nError,
+  setRuntimeMessages,
+} from '@/i18n/fallback'
 
 // 缺键 / 缺参的运行期兜底(2026-11-23):next-intl 这两种情况都会把整条键路径
 // (`nav.hrGroup` / `appearanceSettings.autoContrastHint`)原样画到界面上。静态门在提交链上拦,
@@ -55,10 +60,9 @@ function mergeSharedWebAndTagsviewTitles(
   web: Messages,
   titles: Messages,
 ): AbstractIntlMessages {
-  return mergeMessages(
-    mergeMessages(shared, web),
-    { tagsview: { titles } } as unknown as Messages,
-  ) as unknown as AbstractIntlMessages
+  return mergeMessages(mergeMessages(shared, web), {
+    tagsview: { titles },
+  } as unknown as Messages) as unknown as AbstractIntlMessages
 }
 
 const LOADERS: Record<string, () => Promise<AbstractIntlMessages>> = {

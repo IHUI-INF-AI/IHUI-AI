@@ -9,7 +9,8 @@
 // 分组标题按共享屏口径拍平为菜单行(RN 同款);手机号尾值并入行文案,不新增 prop。
 import Taro, { useDidShow } from '@tarojs/taro'
 import { useCallback, useMemo, useState } from 'react'
-import { useI18n, useTt, type Locale } from '@/i18n'
+import { getCurrentLocale, useI18n, useTt } from '@/i18n'
+import type { LocalePreference } from '@ihui/types'
 import {
   changePassword,
   getNotificationPreferences,
@@ -66,7 +67,7 @@ export function maskPhone(phone: string | undefined, fallback = '未绑定'): st
 }
 
 export default function Settings() {
-  const { t, locale, setLocale } = useI18n()
+  const { t, localePreference, setLocale } = useI18n()
   const tt = useTt()
   const gate = useAuthReadyGate()
   const { themeMode, resolvedTheme, setThemeMode } = useTheme()
@@ -118,14 +119,14 @@ export default function Settings() {
 
   const onSelectLocale = useCallback(
     (value: string) => {
-      if (value === locale) return
-      setLocale(value as Locale)
-      setLanguage(value).catch((e) => {
+      if (value === localePreference) return
+      setLocale(value as LocalePreference)
+      setLanguage(value === 'system' ? getCurrentLocale() : value).catch((e) => {
         logger.error('user/settings', '设置语言', e)
         onToast(tt('setting.operationFailed', '操作失败'), { kind: 'error' })
       })
     },
-    [locale, setLocale, tt],
+    [localePreference, setLocale, tt],
   )
 
   const onSelectTheme = useCallback(
@@ -226,7 +227,7 @@ export default function Settings() {
               }
             : null
         }
-        locale={locale}
+        locale={localePreference}
         localeOptions={localeOptions}
         onSelectLocale={onSelectLocale}
         theme={themeMode}

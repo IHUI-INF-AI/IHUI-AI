@@ -225,7 +225,10 @@ export function SettingsScreen({
         {aiLanguage !== undefined && onSelectAiLanguage ? (
           <SettingsLanguageSection
             title={t('settings.aiAnswerLanguage')}
-            items={[{ value: 'auto', label: t('settings.aiAnswerLanguageAuto') }, ...localeOptions]}
+            items={[
+              { value: 'auto', label: t('settings.aiAnswerLanguageAuto') },
+              ...localeOptions.filter((opt) => opt.value !== 'system'),
+            ]}
             selected={aiLanguage}
             onSelect={onSelectAiLanguage}
             colorScheme={colorScheme}

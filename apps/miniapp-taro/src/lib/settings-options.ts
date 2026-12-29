@@ -25,10 +25,13 @@ type Translate = (key: string, fallback: string) => string
 
 /** 小程序设置页语言选项(单点构建,设置首页与用户设置页共用) */
 export function buildLocaleOptions(tt: Translate): SharedLocaleOption[] {
-  return SETTINGS_LOCALE_ORDER.map((value) => {
-    const meta = LOCALE_LABEL_META[value]
-    return { value, label: tt(meta.key, meta.fallback) }
-  })
+  return [
+    { value: 'system', label: tt('settings.themeSystem', '跟随系统') },
+    ...SETTINGS_LOCALE_ORDER.map((value) => {
+      const meta = LOCALE_LABEL_META[value]
+      return { value, label: tt(meta.key, meta.fallback) }
+    }),
+  ]
 }
 
 /** 小程序设置页主题选项(单点构建,设置首页与用户设置页共用) */

@@ -24,6 +24,18 @@ describe('i18n / I18nProvider', () => {
   it('默认 locale 为 zh-CN', () => {
     const { result } = renderI18n()
     expect(result.current.locale).toBe('zh-CN')
+    expect(result.current.localePreference).toBe('system')
+  })
+
+  it('setLocale("system") 持久化 system 偏好并按设备语言生效', async () => {
+    const { result } = renderI18n()
+    await act(async () => {
+      await result.current.setLocale('system')
+    })
+    expect(await AsyncStorage.getItem('ihui-locale')).toBe('system')
+    expect(result.current.localePreference).toBe('system')
+    // 测试桩 I18nManager.localeIdentifier = en-US
+    expect(result.current.locale).toBe('en')
   })
 
   it('t() 通过点分路径返回对应文案', () => {

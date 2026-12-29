@@ -12,6 +12,9 @@
 // 以及 '@ihui/types/permission-mode' 直指真源码):**转传真源,不抄第二份实现** ——
 // 抄一份就等于给"两处算同一件事必漂移"那一型开门。下面两条是纯转发,桩里自己写的那些
 // 名字仍按原样保留(消费面对它们有桩语义依赖)。
+// 2026-12-30:「跟随系统语言」的标签解析/偏好校验按值从 @ihui/types 取;
+// 同条纪律转传真源,漏转发会让 RN i18n 在模块求值期拿到 undefined。
+export * from '../../../../packages/types/src/locale.js'
 export * from '../../../../packages/types/src/traceparent.js'
 export * from '../../../../packages/types/src/agent-runtime.js'
 // G-815963(2026-10-01):enum-coerce(coerceKnownOr/narrowKnown)同上转传真源。共享

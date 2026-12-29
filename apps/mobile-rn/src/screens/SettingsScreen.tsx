@@ -36,7 +36,8 @@ import {
   openAutoInstallSettingsSmart,
 } from '../lib/auto-install'
 import { getCachedAiLanguage, saveAiLanguage, warmAiStyleConfig } from '../lib/ai-style'
-import { useI18n, type Locale } from '../i18n'
+import { useI18n } from '../i18n'
+import type { LocalePreference } from '@ihui/types'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'Settings'>
@@ -46,7 +47,7 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'Settings'>
  * 渲染共享 SettingsScreen(内置密码修改 Modal UI + 校验逻辑)。
  */
 export default function SettingsScreen() {
-  const { t, locale, setLocale } = useI18n()
+  const { t, localePreference, setLocale } = useI18n()
   const { user, logout } = useAuth()
   const navigation = useNavigation<NavigationProp>()
   const { themeMode, resolvedTheme, skin, setThemeWithSkin } = useTheme()
@@ -141,6 +142,7 @@ export default function SettingsScreen() {
   }
 
   const localeOptions: SharedLocaleOption[] = [
+    { value: 'system', label: t('settings.theme_system') },
     { value: 'zh-CN', label: t('settings.lang_zhCN') },
     { value: 'en', label: t('settings.lang_en') },
     { value: 'ja', label: t('settings.lang_ja') },
@@ -284,8 +286,8 @@ export default function SettingsScreen() {
   })).filter((section) => section.items.length > 0)
 
   const onSelectLocale = (v: string) => {
-    if (v === locale) return
-    void setLocale(v as Locale)
+    if (v === localePreference) return
+    void setLocale(v as LocalePreference)
     appAlert(t('settings.languageChanged'))
   }
 
@@ -482,7 +484,7 @@ export default function SettingsScreen() {
               }
             : null
         }
-        locale={locale}
+        locale={localePreference}
         localeOptions={localeOptions}
         onSelectLocale={onSelectLocale}
         theme={skin === 'ink' ? 'ink' : themeMode}
