@@ -23,7 +23,7 @@
 //! 页面内运行态挂在 `window.__ihuiTaxKeepalive`（beats/ok/fail/lastStatus/authOk）。
 
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -56,6 +56,8 @@ static STARTED: AtomicBool = AtomicBool::new(false);
 /// 是否启用桌面端隐藏税局保活页：默认关闭（税局会话由服务端独立保活进程托管，
 /// 桌面端只在用户主动打开税局标签时续期/写回），仅显式开启本地兜底开关时置真。
 static KEEPER_ENABLED: AtomicBool = AtomicBool::new(false);
+/// 会话失效回滚防循环：同一份快照只尝试种回一次。
+static INVALID_SESSION_ROLLBACK_SAVED_AT: AtomicI64 = AtomicI64::new(0);
 /// 当前税局保活后台标签的 WebView 标签名/标签 id（由停靠浏览器分配，每次重建都会变）。
 static KEEPER_WEBVIEW: Mutex<Option<String>> = Mutex::new(None);
 static KEEPER_TAB_ID: Mutex<Option<u64>> = Mutex::new(None);
@@ -396,6 +398,29 @@ pub(crate) async fn handle_tax_page_loaded(app: &AppHandle, wv: &Webview, url: &
     }
     if crate::embedded_browser_dock::is_sso_callback_url(url) {
         log::info!("[tax-session] SSO 回调页跳过补种/刷新，等待跳转门户");
+        return;
+    }
+    // 身份切换失败/会话失效兜底：税局可能把当前公司会话一并注销。
+    // 只在同一份本地快照上尝试回滚一次，避免失效票反复重载死循环。
+    if url.contains("sessionInvalid") || url.contains("/mhzx/api/mh/tpass/logout") {
+        let saved_at = local_snapshot_saved_at(app);
+        if saved_at > 0
+            && INVALID_SESSION_ROLLBACK_SAVED_AT
+                .compare_exchange(0, saved_at, Ordering::SeqCst, Ordering::SeqCst)
+                .is_ok()
+        {
+            log::warn!(
+                "[tax-session] 检测到会话失效页，尝试用最近有效快照回滚（savedAt={saved_at}）"
+            );
+            if crate::embedded_browser_dock::seed_tax_session(app, wv, url).await {
+                let _ = wv.eval("setTimeout(function(){try{location.href='https://etax.jilin.chinatax.gov.cn:8443/'}catch(e){}},400)");
+                log::info!("[tax-session] 会话失效回滚已补种最近快照，跳回电子税务局首页");
+            } else {
+                log::info!("[tax-session] 会话失效回滚未补种成功，保持登录页");
+            }
+        } else {
+            log::info!("[tax-session] 会话失效页跳过重复回滚（savedAt={saved_at}）");
+        }
         return;
     }
     // 税局后端桥接地址（如身份切换入口 /mhzx/api/mh/tpass/changeIdentity）不是门户页面：
