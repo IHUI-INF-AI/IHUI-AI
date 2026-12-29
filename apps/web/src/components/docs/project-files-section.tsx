@@ -118,6 +118,8 @@ const KIND_LABEL_KEYS: Record<ProjectFileKind, string> = {
   spreadsheet: 'filterKindSpreadsheet',
   presentation: 'filterKindPresentation',
   bitable: 'filterKindBitable',
+  mindnote: 'filterKindMindnote',
+  board: 'filterKindBoard',
   pdf: 'filterKindPdf',
   image: 'filterKindImage',
   media: 'filterKindMedia',

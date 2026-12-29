@@ -6,6 +6,8 @@ export type ProjectFileKind =
   | 'spreadsheet'
   | 'presentation'
   | 'bitable'
+  | 'mindnote'
+  | 'board'
   | 'pdf'
   | 'image'
   | 'media'
@@ -18,6 +20,8 @@ export const PROJECT_FILE_KINDS: readonly ProjectFileKind[] = [
   'spreadsheet',
   'presentation',
   'bitable',
+  'mindnote',
+  'board',
   'pdf',
   'image',
   'media',
@@ -47,6 +51,8 @@ const KIND_EXTENSIONS: Record<Exclude<ProjectFileKind, 'all' | 'other'>, readonl
   spreadsheet: ['xls', 'xlsx', 'ods', 'csv', 'tsv'],
   presentation: ['ppt', 'pptx', 'odp'],
   bitable: ['ibase'],
+  mindnote: ['imind'],
+  board: ['iboard'],
   pdf: ['pdf'],
   image: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'svg', 'heic', 'avif'],
   media: ['mp3', 'wav', 'm4a', 'ogg', 'flac', 'mp4', 'mov', 'webm', 'mkv', 'avi', 'flv'],
