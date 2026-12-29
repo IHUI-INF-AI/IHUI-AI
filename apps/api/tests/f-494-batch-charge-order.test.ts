@@ -134,7 +134,7 @@ function capture() {
   state.processor = null
   startBatchWorker(server as unknown as Parameters<typeof startBatchWorker>[0])
   if (!state.processor) throw new Error('未捕获到 batch-worker 处理器')
-  return { process: state.processor!, server }
+  return { process: state.processor as unknown as (job: FakeJob) => Promise<unknown>, server }
 }
 
 /** 等待条件成立(仅用于观察「扣费进行中」这一瞬时状态) */

@@ -104,6 +104,7 @@ function makeChain(finalValue: unknown) {
     chain[method] = vi.fn().mockReturnValue(chain)
   }
   return chain as Record<string, ReturnType<typeof vi.fn>> & {
+    values: ReturnType<typeof vi.fn>
     then: (resolve: (v: unknown) => unknown) => Promise<unknown>
   }
 }

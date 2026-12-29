@@ -234,13 +234,13 @@ afterEach(() => {
 
 async function setupWorkspace() {
   const { server, handlers } = makeServer()
-  await workspaceAiRoutes(server as never)
+  await workspaceAiRoutes(server as never, {})
   return handlers
 }
 
 async function setupAgentControl() {
   const { server, handlers } = makeServer()
-  await agentControlRoutes(server as never)
+  await agentControlRoutes(server as never, {})
   return handlers
 }
 
@@ -396,7 +396,7 @@ describe('F-07 同族 agent-control/execute 投递目标不得取 body.userId', 
 
   async function setupExecute() {
     const { server, handlers, pushNotification } = makeServer()
-    await agentControlRoutes(server as never)
+    await agentControlRoutes(server as never, {})
     return { handlers, pushNotification }
   }
 

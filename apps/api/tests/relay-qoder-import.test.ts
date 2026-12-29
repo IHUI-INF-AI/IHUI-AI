@@ -541,7 +541,7 @@ describe('relay-import-qoder 归属裁决(显式旗标 > 本机默认 > 运营�
       file: '',
     })
     expect(explicitOps).toMatch(/运营池/)
-    expect(explicitOps).toMatch(/--ops-pool/, '显式要运营池不该被说成"默认取不到"')
+    expect(explicitOps).toMatch(/--ops-pool/)
     const defaultMiss = describeImportOwner({
       ownerUserId: null,
       source: 'none',
@@ -549,7 +549,7 @@ describe('relay-import-qoder 归属裁决(显式旗标 > 本机默认 > 运营�
       file: 'f',
     })
     expect(defaultMiss).toMatch(/运营池/)
-    expect(defaultMiss).toMatch(/missing/, '默认取不到而落运营池必须把原因带出来(§0.3 不静默)')
+    expect(defaultMiss).toMatch(/missing/)
   })
 
   it('H 输出面无凭据:归属串只含 users.id 前 8 位,不含全号也不含 token 形态', () => {
@@ -566,13 +566,11 @@ describe('relay-import-qoder 归属裁决(显式旗标 > 本机默认 > 运营�
   it('I 形状锁:落库必须交第三参归属;装载失败 exit 2;dry-run 在落库之前且不写', () => {
     expect(IMPORT_QODER_SRC).toMatch(
       /importAccounts\(args\.provider,\s*accounts,\s*owner\.ownerUserId\)/,
-      '归属没传给落库出口 ⇒ 同 uid 双行的根因会复发',
     )
     expect(IMPORT_QODER_SRC).not.toMatch(/importAccounts\(args\.provider,\s*accounts\)/)
-    expect(IMPORT_QODER_SRC).toMatch(/resolveImportOwner\(args\)/, '脚本没接归属裁决出口')
+    expect(IMPORT_QODER_SRC).toMatch(/resolveImportOwner\(args\)/)
     expect(IMPORT_QODER_SRC).toMatch(
       /归属判据装载失败\(未判定\)[\s\S]{0,400}?process\.exit\(2\)/,
-      '装载失败必须顶格未判定退出,不能继续往下写库',
     )
     const dryIdx = IMPORT_QODER_SRC.indexOf('if (args.dryRun)')
     const writeIdx = IMPORT_QODER_SRC.indexOf('await importAccounts(')

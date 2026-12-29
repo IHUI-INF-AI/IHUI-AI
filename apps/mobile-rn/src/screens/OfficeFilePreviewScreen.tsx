@@ -20,15 +20,18 @@ import {
   type MindNoteDoc,
 } from '@ihui/shared/utils/mindnote-model'
 import {
+  addBoardConnector,
   addBoardElement,
   boardConnectorEndpoints,
   bringBoardElementToFront,
   createBoardElement,
   duplicateBoardElement,
   parseBoard,
+  removeBoardConnector,
   removeBoardElement,
   sendBoardElementToBack,
   serializeBoard,
+  updateBoardConnectorLabel,
   updateBoardElement,
   type BoardDoc,
 } from '@ihui/shared/utils/board-model'
@@ -40,9 +43,12 @@ import {
   isBitableComputedField,
   isBitableSystemField,
   parseBitable,
+  queryBitableRecords,
+  removeBitableField,
   removeBitableRecord,
   serializeBitable,
   updateBitableCell,
+  updateBitableField,
   type BitableDoc,
 } from '@ihui/shared/utils/bitable-model'
 
@@ -78,6 +84,8 @@ export function OfficeFilePreviewScreen() {
   const [board, setBoard] = useState<BoardDoc | null>(null)
   const [bitable, setBitable] = useState<BitableDoc | null>(null)
   const [tableIndex, setTableIndex] = useState(0)
+  const [linkFromId, setLinkFromId] = useState<string | null>(null)
+  const [viewIndex, setViewIndex] = useState(0)
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saveHint, setSaveHint] = useState('')
@@ -90,6 +98,8 @@ export function OfficeFilePreviewScreen() {
     setBoard(null)
     setBitable(null)
     setTableIndex(0)
+    setLinkFromId(null)
+    setViewIndex(0)
     setDirty(false)
     setSaveHint('')
     setSaveError('')
@@ -183,6 +193,10 @@ export function OfficeFilePreviewScreen() {
   }, [load])
 
   const activeTable = bitable ? (bitable.tables[tableIndex] ?? bitable.tables[0]) : undefined
+  const activeView = activeTable ? (activeTable.views[viewIndex] ?? activeTable.views[0] ?? null) : null
+  const visibleBitableRecords = activeTable
+    ? queryBitableRecords(activeTable, activeView, '', bitable ?? undefined).slice(0, 100)
+    : []
 
   return (
     <View className="flex-1 bg-background">
@@ -393,6 +407,112 @@ export function OfficeFilePreviewScreen() {
                     onPress={() => {
                       setDirty(true)
                       setSaveHint('')
+                      setSaveError('')
+                      setBoard((current) =>
+                        current ? updateBoardElement(current, el.id, { x: el.x - 20 }) : current,
+                      )
+                    }}
+                  >
+                    ←
+                  </Text>
+                  <Text
+                    className="text-xs text-primary"
+                    onPress={() => {
+                      setDirty(true)
+                      setSaveHint('')
+                      setSaveError('')
+                      setBoard((current) =>
+                        current ? updateBoardElement(current, el.id, { x: el.x + 20 }) : current,
+                      )
+                    }}
+                  >
+                    →
+                  </Text>
+                  <Text
+                    className="text-xs text-primary"
+                    onPress={() => {
+                      setDirty(true)
+                      setSaveHint('')
+                      setSaveError('')
+                      setBoard((current) =>
+                        current ? updateBoardElement(current, el.id, { y: el.y - 20 }) : current,
+                      )
+                    }}
+                  >
+                    ↑
+                  </Text>
+                  <Text
+                    className="text-xs text-primary"
+                    onPress={() => {
+                      setDirty(true)
+                      setSaveHint('')
+                      setSaveError('')
+                      setBoard((current) =>
+                        current ? updateBoardElement(current, el.id, { y: el.y + 20 }) : current,
+                      )
+                    }}
+                  >
+                    ↓
+                  </Text>
+                  <Text
+                    className="text-xs text-primary"
+                    onPress={() => {
+                      setDirty(true)
+                      setSaveHint('')
+                      setSaveError('')
+                      setBoard((current) =>
+                        current ? updateBoardElement(current, el.id, { w: Math.max(8, el.w - 20) }) : current,
+                      )
+                    }}
+                  >
+                    宽−
+                  </Text>
+                  <Text
+                    className="text-xs text-primary"
+                    onPress={() => {
+                      setDirty(true)
+                      setSaveHint('')
+                      setSaveError('')
+                      setBoard((current) =>
+                        current ? updateBoardElement(current, el.id, { w: el.w + 20 }) : current,
+                      )
+                    }}
+                  >
+                    宽＋
+                  </Text>
+                  <Text
+                    className="text-xs text-primary"
+                    onPress={() => {
+                      setDirty(true)
+                      setSaveHint('')
+                      setSaveError('')
+                      setBoard((current) =>
+                        current ? updateBoardElement(current, el.id, { h: Math.max(8, el.h - 20) }) : current,
+                      )
+                    }}
+                  >
+                    高−
+                  </Text>
+                  <Text
+                    className="text-xs text-primary"
+                    onPress={() => {
+                      setDirty(true)
+                      setSaveHint('')
+                      setSaveError('')
+                      setBoard((current) =>
+                        current ? updateBoardElement(current, el.id, { h: el.h + 20 }) : current,
+                      )
+                    }}
+                  >
+                    高＋
+                  </Text>
+                </View>
+                <View className="flex-row flex-wrap gap-3">
+                  <Text
+                    className="text-xs text-primary"
+                    onPress={() => {
+                      setDirty(true)
+                      setSaveHint('')
                       setBoard((current) => {
                         if (!current) return current
                         const index = BOARD_COLORS.indexOf(el.color ?? '')
@@ -402,6 +522,23 @@ export function OfficeFilePreviewScreen() {
                     }}
                   >
                     换色
+                  </Text>
+                  <Text
+                    className="text-xs text-primary"
+                    onPress={() => {
+                      if (linkFromId && linkFromId !== el.id) {
+                        setDirty(true)
+                        setSaveHint('')
+                        setBoard((current) =>
+                          current ? addBoardConnector(current, linkFromId, el.id) : current,
+                        )
+                        setLinkFromId(null)
+                      } else {
+                        setLinkFromId(linkFromId === el.id ? null : el.id)
+                      }
+                    }}
+                  >
+                    {linkFromId === el.id ? '取消连线' : linkFromId ? '连到此处' : '连线'}
                   </Text>
                   <Text
                     className="text-xs text-primary"
@@ -454,6 +591,47 @@ export function OfficeFilePreviewScreen() {
                 </View>
               </View>
             ))}
+            {(board.connectors ?? []).length > 0 ? (
+              <View className="mt-2 gap-2">
+                <Text className="text-xs font-medium text-muted-foreground">连线</Text>
+                {(board.connectors ?? []).map((connector) => (
+                  <View key={connector.id} className="flex-row items-center gap-2">
+                    <Text className="text-xs text-muted-foreground" numberOfLines={1}>
+                      {(board.elements.find((el) => el.id === connector.from)?.text || '元素') +
+                        ' → ' +
+                        (board.elements.find((el) => el.id === connector.to)?.text || '元素')}
+                    </Text>
+                    <TextInput
+                      className="flex-1 rounded border border-border px-1 py-0.5 text-xs text-foreground"
+                      value={connector.label ?? ''}
+                      placeholder="连线标签"
+                      onChangeText={(label) => {
+                        setDirty(true)
+                        setSaveHint('')
+                        setSaveError('')
+                        setBoard((current) =>
+                          current
+                            ? updateBoardConnectorLabel(current, connector.id, label)
+                            : current,
+                        )
+                      }}
+                    />
+                    <Text
+                      className="text-xs text-red-500"
+                      onPress={() => {
+                        setDirty(true)
+                        setSaveHint('')
+                        setBoard((current) =>
+                          current ? removeBoardConnector(current, connector.id) : current,
+                        )
+                      }}
+                    >
+                      删
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
             <Text
               className="text-sm text-primary"
               onPress={() => {
@@ -502,9 +680,29 @@ export function OfficeFilePreviewScreen() {
                       ? 'rounded bg-primary px-2 py-1 text-xs text-primary-foreground'
                       : 'rounded border border-border px-2 py-1 text-xs text-muted-foreground'
                   }
-                  onPress={() => setTableIndex(index)}
+                  onPress={() => {
+                    setTableIndex(index)
+                    setViewIndex(0)
+                  }}
                 >
                   {table.name}
+                </Text>
+              ))}
+            </View>
+          ) : null}
+          {activeTable && activeTable.views.length > 0 ? (
+            <View className="mb-2 flex-row flex-wrap gap-2">
+              {activeTable.views.map((view, index) => (
+                <Text
+                  key={view.id}
+                  className={
+                    index === viewIndex
+                      ? 'rounded bg-secondary px-2 py-1 text-xs text-foreground'
+                      : 'rounded border border-border px-2 py-1 text-xs text-muted-foreground'
+                  }
+                  onPress={() => setViewIndex(index)}
+                >
+                  {view.name}
                 </Text>
               ))}
             </View>
@@ -515,16 +713,53 @@ export function OfficeFilePreviewScreen() {
                 <>
                   <View className="flex-row border-b border-border pb-1">
                     {activeTable.fields.map((field) => (
-                      <Text
-                        key={field.id}
-                        className="w-28 text-xs font-semibold text-foreground"
-                        numberOfLines={1}
-                      >
-                        {field.name}
-                      </Text>
+                      <View key={field.id} className="w-28 flex-row items-center">
+                        {isBitableSystemField(field) || isBitableComputedField(field) ? (
+                          <Text
+                            className="text-xs font-semibold text-foreground"
+                            numberOfLines={1}
+                          >
+                            {field.name}
+                          </Text>
+                        ) : (
+                          <>
+                            <TextInput
+                              className="flex-1 rounded border border-border px-1 text-xs font-semibold text-foreground"
+                              value={field.name}
+                              onChangeText={(text) => {
+                                setDirty(true)
+                                setSaveHint('')
+                                setSaveError('')
+                                setBitable((current) =>
+                                  current
+                                    ? updateBitableField(current, activeTable.id, field.id, {
+                                        name: text,
+                                      })
+                                    : current,
+                                )
+                              }}
+                            />
+                            <Text
+                              className="ml-1 text-xs text-red-500"
+                              onPress={() => {
+                                setDirty(true)
+                                setSaveHint('')
+                                setSaveError('')
+                                setBitable((current) =>
+                                  current
+                                    ? removeBitableField(current, activeTable.id, field.id)
+                                    : current,
+                                )
+                              }}
+                            >
+                              ×
+                            </Text>
+                          </>
+                        )}
+                      </View>
                     ))}
                   </View>
-                  {activeTable.records.slice(0, 100).map((record) => (
+                  {visibleBitableRecords.map((record) => (
                     <View key={record.id} className="flex-row border-b border-border py-1">
                       {activeTable.fields.map((field) => {
                         const value = record.cells[field.id]
@@ -563,6 +798,36 @@ export function OfficeFilePreviewScreen() {
                             >
                               {value === true ? '✓' : '☐'}
                             </Text>
+                          )
+                        }
+                        if (field.type === 'multi_select') {
+                          return (
+                            <TextInput
+                              key={field.id}
+                              className="w-28 rounded border border-border px-1 text-xs text-foreground"
+                              value={formatBitableCell(value)}
+                              placeholder="多选，用、分隔"
+                              onChangeText={(text) => {
+                                const next = text
+                                  .split(/[、,，]/)
+                                  .map((item) => item.trim())
+                                  .filter(Boolean)
+                                setDirty(true)
+                                setSaveHint('')
+                                setSaveError('')
+                                setBitable((current) =>
+                                  current
+                                    ? updateBitableCell(
+                                        current,
+                                        activeTable.id,
+                                        record.id,
+                                        field.id,
+                                        next,
+                                      )
+                                    : current,
+                                )
+                              }}
+                            />
                           )
                         }
                         if (Array.isArray(value)) {

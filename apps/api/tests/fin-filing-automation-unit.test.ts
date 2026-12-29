@@ -50,10 +50,10 @@ describe('报税自动化到期窗口', () => {
 
 describe('报税自动化任务排序', () => {
   it('办税依赖顺序为 VAT→IIT→CIT→STAMP→SURTAX,未知税种排最后', () => {
-    expect(TAX_PRIORITY.VAT).toBeLessThan(TAX_PRIORITY.IIT)
-    expect(TAX_PRIORITY.IIT).toBeLessThan(TAX_PRIORITY.CIT)
-    expect(TAX_PRIORITY.CIT).toBeLessThan(TAX_PRIORITY.STAMP)
-    expect(TAX_PRIORITY.STAMP).toBeLessThan(TAX_PRIORITY.SURTAX)
+    expect(TAX_PRIORITY.VAT!).toBeLessThan(TAX_PRIORITY.IIT!)
+    expect(TAX_PRIORITY.IIT!).toBeLessThan(TAX_PRIORITY.CIT!)
+    expect(TAX_PRIORITY.CIT!).toBeLessThan(TAX_PRIORITY.STAMP!)
+    expect(TAX_PRIORITY.STAMP!).toBeLessThan(TAX_PRIORITY.SURTAX!)
 
     const input = [
       { id: 'surtax', taxType: 'SURTAX' },
