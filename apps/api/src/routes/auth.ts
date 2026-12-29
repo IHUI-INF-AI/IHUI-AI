@@ -1691,7 +1691,27 @@ export const authRoutes: FastifyPluginAsync = async (server) => {
       const bodyToken = parsedBody.success ? parsedBody.data.refreshToken : undefined
       const cookieToken = (request as unknown as { cookies?: Record<string, string> }).cookies
         ?.refresh_token
-      const { token, fromCookie: tokenFromCookie } = pickRefreshTokenSource(cookieToken, bodyToken)
+      // 2026-12-29 晚:Cookie 与 body 同时在场且不同时,先确认 Cookie 仍是活令牌(签名有效
+      // 且库内未吊销);若 Cookie 已是死副本(清数据半途/旧 Cookie 残留),回退 body 的恢复
+      // 凭据,避免死 Cookie 把有效凭据挡在门外。
+      let cookieUsable = true
+      if (cookieToken && bodyToken && cookieToken !== bodyToken) {
+        try {
+          await verifyRefreshToken(cookieToken)
+          const cookieRecord = await findRefreshToken(cookieToken)
+          cookieUsable = Boolean(cookieRecord && !cookieRecord.revokedAt)
+        } catch {
+          cookieUsable = false
+        }
+        if (!cookieUsable) {
+          request.log.info({ fallback: 'body' }, '[auth] refresh cookie is dead, fallback to body token')
+        }
+      }
+      const { token, fromCookie: tokenFromCookie } = pickRefreshTokenSource(
+        cookieToken,
+        bodyToken,
+        cookieUsable,
+      )
       // 2026-12-29:凭据来自 httpOnly Cookie 且被否时把 Cookie 一并摘掉 ——
       // 否则浏览器库里那枚陈旧 refresh_token 会一直被带着重放(线上实测同一枚
       // 旧令牌一天重放 44 次/11 次),每次都可能触发整族吊销并持续刷安全告警。

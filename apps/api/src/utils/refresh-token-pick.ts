@@ -20,8 +20,12 @@
 export function pickRefreshTokenSource(
   cookieToken?: string | null,
   bodyToken?: string | null,
+  cookieUsable = true,
 ): { token: string | undefined; fromCookie: boolean } {
-  if (cookieToken) return { token: cookieToken, fromCookie: true }
+  // 2026-12-29 晚:两者都在但不同时,先由调用方探明 Cookie 令牌是否仍是有效会话;
+  // Cookie 已吊销/过期(死 Cookie)而 body 是有效恢复凭据时回退 body —— 不能被死 Cookie
+  // 挡住跨重装恢复。没有 body 可回退时仍走 Cookie 正常校验/清死 Cookie 路径。
+  if (cookieToken && (cookieUsable || !bodyToken)) return { token: cookieToken, fromCookie: true }
   if (bodyToken) return { token: bodyToken, fromCookie: false }
   return { token: undefined, fromCookie: false }
 }

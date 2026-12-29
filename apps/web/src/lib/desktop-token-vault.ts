@@ -61,12 +61,24 @@ async function readRecoveryToken(): Promise<string | null> {
   return typeof value === 'string' && value.length > 0 ? value : null
 }
 
-async function writeRecoveryToken(token: string | null): Promise<void> {
-  if (token === null) {
-    await invokeRecovery('auth_recovery_clear')
-    return
-  }
-  await invokeRecovery('auth_recovery_write', { token })
+/** 恢复凭据写入串行队列:登录/刷新成功会连发两次同步(store + 显式 await),
+ * 并发写同一临时文件会互相踩踏;串行化保证最后一次写入就是最新令牌。 */
+let recoveryWriteChain: Promise<void> = Promise.resolve()
+
+function enqueueRecoveryWrite(run: () => Promise<void>): Promise<void> {
+  const next = recoveryWriteChain.then(run, run)
+  recoveryWriteChain = next.catch(() => undefined)
+  return next
+}
+
+function writeRecoveryToken(token: string | null): Promise<void> {
+  return enqueueRecoveryWrite(async () => {
+    if (token === null) {
+      await invokeRecovery('auth_recovery_clear')
+      return
+    }
+    await invokeRecovery('auth_recovery_write', { token })
+  })
 }
 
 /** 仅生产桌面薄壳(同源远端窗口)启用跨重装恢复凭据。 */

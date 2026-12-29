@@ -40,5 +40,19 @@ describe('pickRefreshTokenSource(Cookie 优先,陈旧 body 忽略)', () => {
     })
     expect(pickRefreshTokenSource('', '')).toEqual({ token: undefined, fromCookie: false })
   })
+
+  it('Cookie 已死(cookieUsable=false)且 body 有效 ⇒ 回退 body 恢复凭据', () => {
+    expect(pickRefreshTokenSource('cookie-dead', 'recovery-live', false)).toEqual({
+      token: 'recovery-live',
+      fromCookie: false,
+    })
+  })
+
+  it('Cookie 已死但没有 body 可回退 ⇒ 仍交 Cookie 走正常校验/清死 Cookie 路径', () => {
+    expect(pickRefreshTokenSource('cookie-dead', undefined, false)).toEqual({
+      token: 'cookie-dead',
+      fromCookie: true,
+    })
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

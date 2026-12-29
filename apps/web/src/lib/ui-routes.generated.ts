@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: 4e5ac499f3c7551a45033644fae94779042a9608
-// inputsSha256: 7f8537f06be08c0af530b57316aeafe2d5c14bd37e00fc09fd41b257bf6aaa96
+// sourceCommit: 97be909ab9ce5577e69a03f650d1075c625208c7
+// inputsSha256: 5748d887fb26fd157065355927548456ba5299000f720a6d5328125de1a67b0d
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -147,7 +147,7 @@
 // input: apps/web/app/(main)/admin/monetization/page.tsx 1ce2040ca4a960cedff7b37064fd3e2ec46bf7ca631893c58d715919b489edc1
 // input: apps/web/app/(main)/admin/monitor/alerts/page.tsx c18efffe1116be93c377b9d7a3b69c0633291f6387f17363fc3a32d05c163abd
 // input: apps/web/app/(main)/admin/monitor/funnel/page.tsx 293df7da9209651f477517b8759bf47ffd4b4774ac43a5b717bce35939f552d8
-// input: apps/web/app/(main)/admin/monitor/panels/page.tsx 0e858eef3966e98b5f0bd54a0eb36103a7829d837933d7be8b4385bd3939c576
+// input: apps/web/app/(main)/admin/monitor/panels/page.tsx 18e79b923c012f0e394ec1aef203a0d76631eb32f0ca70967a5c0cd71590cf8e
 // input: apps/web/app/(main)/admin/news/categories/page.tsx 1d75475391850a660290ffd021ad2a140f4c84a6418ef73a9a9039d5c698e26a
 // input: apps/web/app/(main)/admin/news/page.tsx a6c1938ac7b1d02d66122329c63325ce446585f5475f3851e76ac9f3de6dfce3
 // input: apps/web/app/(main)/admin/oauth/apps/page.tsx afdb7605256e8e30821bbacf855da9ef2f5bdf9437b7187dcaa0a89c309b5992
@@ -221,7 +221,7 @@
 // input: apps/web/app/(main)/admin/shop/withdrawals/page.tsx de283ee0bb2316445094e2a88467242c09206510701c30bd4e1caf43f57abb5c
 // input: apps/web/app/(main)/admin/signin-rule/page.tsx 19cffa264bdf079531677f1a21b61e216526606b45777b9a052556c7bd7ee3a7
 // input: apps/web/app/(main)/admin/site-map/page.tsx ff8c7c4408e4d3ec089e9b6586416a69de926728a4d8291ae103421dffb96a98
-// input: apps/web/app/(main)/admin/sms-receive/page.tsx 2af7bdc9d52b119ce38f1e219ca8bcef027d149589f6f4fe2bd607521fe97558
+// input: apps/web/app/(main)/admin/sms-receive/page.tsx ce5d9f7de232818f6894122b7e27013e2d2b46d32c7d5bd2397ac855d3bc306e
 // input: apps/web/app/(main)/admin/sms/operations/page.tsx 38c64fa09d1342200e96d23e4fa758fcbe6adf376853c6b351de7c8f2392e845
 // input: apps/web/app/(main)/admin/sms/page.tsx 2af0d1b37ff239eddf512c151de95c2e3dafe9880bada7c43401d6d83c67e76a
 // input: apps/web/app/(main)/admin/social-insurance/page.tsx e401e9dfff76dedf4052a50de021db82511d8361a49315a939409edc6571b9bd
@@ -256,7 +256,7 @@
 // input: apps/web/app/(main)/admin/wechat-hub/page.tsx c2a3f089bf5b31c3a501572eb7a5615bd0c9276171c8926e73f69e8198990348
 // input: apps/web/app/(main)/admin/workflows/page.tsx 08fc72f0ccf6c2ec6c1b85e1f0b0906156bbbe6b37624a8acf130a6f45c6d898
 // input: apps/web/app/(main)/agent-plan/page.tsx b9bfb43736fa7955ec0aef8ff68c5bf1122fd3eedbe520f3e5adac1361974473
-// input: apps/web/app/(main)/agent-plan/progress/page.tsx 9beb2e8cb15097bcd8d44e0ec9ba2a1a8b980610bfa7c07513ad84e3cddd8ec7
+// input: apps/web/app/(main)/agent-plan/progress/page.tsx b880777f60ab57c85e41ae192a0d046c8b763f23bdd7d48b2b809aa0a9e8a6ec
 // input: apps/web/app/(main)/agent-runtime/page.tsx c2a3f089bf5b31c3a501572eb7a5615bd0c9276171c8926e73f69e8198990348
 // input: apps/web/app/(main)/agent-timeline/page.tsx 5592efcbfbc2883ceafa9303ffe0e70db975d6bb5dae4fe22382a225facd73c1
 // input: apps/web/app/(main)/agent-workbench/page.tsx a809f178d4720ea04212f51cfdb47d8a1a872dec829d4a6b03d9ef84c2997912
@@ -448,7 +448,7 @@
 // input: apps/web/app/(main)/edu/edu-management/scheduling/page.tsx c2a3f089bf5b31c3a501572eb7a5615bd0c9276171c8926e73f69e8198990348
 // input: apps/web/app/(main)/edu/edu-management/study-plan/page.tsx a694a3bcf917afe21dab9bf015fcc45374464695a31d9812080d144a00503899
 // input: apps/web/app/(main)/edu/page.tsx 1fe2a46a5f72d47f9489cf509a365affe7dcab120388a11dea37935829b0d699
-// input: apps/web/app/(main)/edu/parent/bind/page.tsx 6f5d9759ab9d36e9f33df3bcd8ffb18624af8097f0625d392a51caebbcd0c1ac
+// input: apps/web/app/(main)/edu/parent/bind/page.tsx 79d27fb87dea359f0502ad793f14a71c15d179eb0fd2ad56c586c1d3a9b433d3
 // input: apps/web/app/(main)/edu/parent/page.tsx e52098f040957f4d564dec8df3f6adc4a1a448f220ab43555b4e33e009be0c9d
 // input: apps/web/app/(main)/edu/progress/page.tsx d4bb870fe18e4010fa26acb0cb5bd551ae598be2ee2de1365476910750c99ff0
 // input: apps/web/app/(main)/edu/qa/page.tsx 300e8cc27b3734a6dfcbb29c7b94bdb4d6457bf25014d8c6f26ee29d93114ddd
@@ -630,7 +630,7 @@
 // input: apps/web/app/(main)/refund/page.tsx 2b906c1aa7749621ec8d46babb5326badfedc3be202cfbd85a846d24bb791ba6
 // input: apps/web/app/(main)/registry/page.tsx 8ecd42b3acd8c86dd92891ec0079110d69fb2ce612a1b6b59b5f873fa59b7104
 // input: apps/web/app/(main)/remote-terminal/page.tsx ee8094697ac3ce3cad15d3eb5341396b30ad5ac71bd7b1018d016894307666c3
-// input: apps/web/app/(main)/remote/page.tsx 6fbbc3de16906ad90ecac6f3349c442a2c75e3286e8837b25146ed6babcb0a52
+// input: apps/web/app/(main)/remote/page.tsx 810048a2625d558c7d0fcdb35f717e8fa8e5e76290a1f98237a0a254e7fb3db9
 // input: apps/web/app/(main)/repo-wiki/page.tsx 4d52e5f17ad1fd82a23e485c3a4af2a6a93d5810e5116e3b6cfa04126d711ae3
 // input: apps/web/app/(main)/resources/[id]/page.tsx b330c9935005088804694b94d2710b7e8a9dddd834ac899f9223cae78dcc82a1
 // input: apps/web/app/(main)/resources/affiliates/page.tsx 328a1d143d0a5cfb197748ca15940ceac786a31ad6d511f0bac8caf1ba7cfd3e
@@ -756,7 +756,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx add16fe7de067a0f771e2f638c6e22a12600f80e0bc061f42f46c96b6604c71b
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2026-12-29T12:46:47.333Z
+// generatedAt: 2026-12-29T13:53:06.991Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
