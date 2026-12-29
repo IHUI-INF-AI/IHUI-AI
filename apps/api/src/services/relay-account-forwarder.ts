@@ -1014,6 +1014,11 @@ function recordSuccess(
   recordModelSuccess(row.providerCode, rawModel)
   // shared-state 写入的内存穿透部分是同步的(void 仅指 Redis 往返不阻塞响应路径)
   void clearAccountCooldown(row.id)
+  // Trae 上游会话收尾有短暂延迟:成功后给同号留出退避窗口,避免立刻复用撞 409
+  // operation_in_progress,把原本可成功的一路拖成整号冷却。
+  if (row.providerCode === 'trae') {
+    void setAccountCooldown(row.id, Date.now() + 15_000)
+  }
   // 免费档成功不能证明付费额度恢复:只清通用冷却,不替付费额度"洗白"。
   if (!isFreeModelRequest(rawModel)) void clearAccountCreditCooldown(row.id)
   const aKey = affinityKeyOf(req, rawModel)
@@ -1093,6 +1098,10 @@ function recordFailure(
       // 2026-12-08:409 不罚健康态,但立即冷却 5 分钟 ——
       // 旧逻辑要攒满熔断阈值(3 次)才冷却,同一枚冲突号会在期间被连续选中、反复打回。
       void setAccountCooldown(row.id, now + CONFLICT_COOLDOWN_MS)
+    else if (row.providerCode === 'trae' && reason.includes('operation_in_progress'))
+      // Trae 的 409 是账号回合锁,适配器已做 ~29s 退避仍失败时只需短退避,不能按
+      // 通用客户端错误累计熔断冷却;留出瞬间让上游会话收尾,下一轮即可恢复。
+      void setAccountCooldown(row.id, now + 10_000)
     else if (failures >= BREAKER_FAILURES)
       void setAccountCooldown(row.id, now + BREAKER_COOLDOWN_MS)
   }

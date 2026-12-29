@@ -669,6 +669,44 @@ def _apply_transfer_retry() -> None:
     cls._ihui_transfer_retry_patched = True
 
 
+def _apply_llm_call_retry() -> None:
+    """账号池短时冷却时原地等待单次模型调用，保留已完成的对话轨迹。"""
+    raw = os.environ.get("IHUI_TAU2_LLM_RETRY_POLICY", "").strip()
+    if not raw:
+        return
+    raw_attempts, raw_delay = raw.split(":", 1)
+    max_attempts = max(1, int(raw_attempts))
+    delay = max(0.0, float(raw_delay))
+    import time
+
+    import tau2.utils.llm_utils as llm_utils
+
+    if getattr(llm_utils, "_ihui_call_retry_patched", False):
+        return
+    original = llm_utils.completion
+
+    def completion_with_pool_wait(*args, **kwargs):
+        last_error: Exception | None = None
+        for attempt in range(max_attempts):
+            try:
+                return original(*args, **kwargs)
+            except Exception as exc:  # noqa: BLE001 - 网关限流/建连错误统一等待重试
+                last_error = exc
+                text = str(exc)
+                _log_retry(
+                    "llm_wait",
+                    False,
+                    {"attempt": attempt + 1, "err": text[:180]},
+                )
+                if attempt + 1 < max_attempts:
+                    time.sleep(delay)
+        assert last_error is not None
+        raise last_error
+
+    llm_utils.completion = completion_with_pool_wait
+    llm_utils._ihui_call_retry_patched = True
+
+
 def _apply_retry_policy() -> None:
     """账号池短时限流时延长任务级基础设施重试等待；不改 RunConfig 指纹。
 
@@ -682,6 +720,8 @@ def _apply_retry_policy() -> None:
     retries_s, delay_s = raw.split(":", 1)
     extra_retries = max(0, int(retries_s))
     extra_delay = max(0.0, float(delay_s))
+    import sys
+
     import tau2.runner.progress as progress
 
     original = progress.run_with_retry
@@ -693,6 +733,13 @@ def _apply_retry_policy() -> None:
         kwargs["retry_delay"] = max(float(kwargs.get("retry_delay", 0.0)), extra_delay)
         return original(run_fn, task, trial, seed, *args, **kwargs)
 
+    # 导入 tau2.runner.progress 时会先执行 tau2.runner 包初始化，batch 模块
+    # 已可能通过 from ... import run_with_retry 绑定了原函数；只改 progress
+    # 模块属性不会影响 batch 里早已绑定的局部名。这里同步替换已加载的引用。
+    for mod_name in ("tau2.runner.batch",):
+        mod = sys.modules.get(mod_name)
+        if mod is not None and getattr(mod, "run_with_retry", None) is original:
+            mod.run_with_retry = run_with_retry_extended
     progress.run_with_retry = run_with_retry_extended
     progress._ihui_retry_policy_patched = True
 
@@ -701,6 +748,7 @@ def _apply() -> None:
     _apply_nl_judge()
     _apply_agent_guardrails()
     _apply_transfer_retry()
+    _apply_llm_call_retry()
     _apply_retry_policy()
 
 

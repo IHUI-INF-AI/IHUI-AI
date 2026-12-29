@@ -144,9 +144,36 @@ def test_build_env_agent_guardrails_opt_in(monkeypatch) -> None:
     assert "cancel_reservation" in AIRLINE_GUARDRAILS
     assert "created_at >= 2024-05-14T15:00:00" in AIRLINE_GUARDRAILS
     assert "exchange_delivered_order_items" in RETAIL_GUARDRAILS
-    assert "explicit \"yes\"" in RETAIL_GUARDRAILS
+    assert "invoke the write tool immediately in that SAME turn" in RETAIL_GUARDRAILS
+    assert "such as BOS→DEN on May 22" in AIRLINE_GUARDRAILS
+    assert "original total including every reservation just cancelled" in AIRLINE_GUARDRAILS
+    assert "search_direct_flight" in AIRLINE_GUARDRAILS
+    assert "never search only the combined reservation origin-to-destination" in AIRLINE_GUARDRAILS
+    assert "never ask the customer to confirm an upgrade before you have computed" in AIRLINE_GUARDRAILS
+    assert "call get_reservation_details for EVERY reservation ID" in AIRLINE_GUARDRAILS
+    assert "never assume regular membership" in AIRLINE_GUARDRAILS
+    assert "never substitute a credit card for an original gift card" in AIRLINE_GUARDRAILS
+    assert "call BOTH search_direct_flight and search_onestop_flight" in AIRLINE_GUARDRAILS
+    assert "execute the write tool call(s) in the SAME turn" in AIRLINE_GUARDRAILS
+    assert "never pass a city code such as NYC" in AIRLINE_GUARDRAILS
+    assert "book each passenger as a separate reservation directly" in AIRLINE_GUARDRAILS
+    assert (
+        "Before I make this one-time item change, do you have any other changes for this order, "
+        "such as a shipping address or payment method change?"
+    ) in RETAIL_GUARDRAILS
+    assert "inspect every row returned by get_product_details" in RETAIL_GUARDRAILS
+    assert "never substitute a cheaper catalog variant that is not in that order" in RETAIL_GUARDRAILS
     assert "enable_roaming" in TELECOM_GUARDRAILS
+    assert "call get_data_usage for the customer's exact line early" in TELECOM_GUARDRAILS
     assert "refuel_data" in TELECOM_GUARDRAILS
+    assert "toggle_data_saver_mode" in TELECOM_GUARDRAILS
+    assert "toggle_data_saver_mode" not in AGENT_GUARDRAILS
+    assert "Never mention transferring to a human" in TELECOM_GUARDRAILS
+    assert "wait for a result confirming Data Roaming is now ON" in TELECOM_GUARDRAILS
+    assert "never call enable_roaming, resume_line, refuel_data, or other line tools on another line" in TELECOM_GUARDRAILS
+    assert "For every MMS issue, call get_data_usage" in TELECOM_GUARDRAILS
+    assert "check_apn_settings" in TELECOM_GUARDRAILS
+    assert "reset_apn_settings" in TELECOM_GUARDRAILS
     assert "enable_roaming" not in AGENT_GUARDRAILS
     assert "refuel_data" not in AGENT_GUARDRAILS
 
@@ -464,9 +491,12 @@ def test_sitecustomize_retry_policy_extends_retries_without_changing_config(
     pkg_runner = types.ModuleType("tau2.runner")
     mod_progress = types.ModuleType("tau2.runner.progress")
     mod_progress.run_with_retry = original
+    mod_batch = types.ModuleType("tau2.runner.batch")
+    mod_batch.run_with_retry = original
     monkeypatch.setitem(sys.modules, "tau2", pkg_tau2)
     monkeypatch.setitem(sys.modules, "tau2.runner", pkg_runner)
     monkeypatch.setitem(sys.modules, "tau2.runner.progress", mod_progress)
+    monkeypatch.setitem(sys.modules, "tau2.runner.batch", mod_batch)
     for key in (
         "IHUI_TAU2_NL_JUDGE_MODEL",
         "IHUI_TAU2_AGENT_GUIDE",
@@ -482,7 +512,11 @@ def test_sitecustomize_retry_policy_extends_retries_without_changing_config(
     ns["_apply"]()
     ns["_apply"]()  # 二次调用不能重复包装
     assert mod_progress.run_with_retry(None, "t", 0, 0, max_retries=3, retry_delay=1.0) == "ok"
-    assert calls == [{"max_retries": 24, "retry_delay": 15.0}]
+    assert mod_batch.run_with_retry(None, "t", 0, 0, max_retries=3, retry_delay=1.0) == "ok"
+    assert calls == [
+        {"max_retries": 24, "retry_delay": 15.0},
+        {"max_retries": 24, "retry_delay": 15.0},
+    ]
     monkeypatch.delenv("IHUI_TAU2_RETRY_POLICY", raising=False)
 
 
@@ -500,4 +534,44 @@ def test_transfer_retry_predicate(monkeypatch) -> None:
     assert ns["_is_transfer_call"](M(tool_calls=[{"name": "transfer_to_human_agents"}])) is True
     assert ns["_is_transfer_call"](M(tool_calls=[other])) is False
     assert ns["_is_transfer_call"](M(tool_calls=None)) is False
+
+
+def test_sitecustomize_retries_each_llm_call_without_restarting_task(
+    monkeypatch,
+) -> None:
+    import types
+
+    calls: list[int] = []
+
+    def fake_completion(*args, **kwargs):
+        calls.append(1)
+        if len(calls) < 3:
+            raise RuntimeError("号池 7 个可用账号都在冷却/额度用尽中")
+        return "ok"
+
+    pkg_tau2 = types.ModuleType("tau2")
+    pkg_utils = types.ModuleType("tau2.utils")
+    mod_llm_utils = types.ModuleType("tau2.utils.llm_utils")
+    mod_llm_utils.completion = fake_completion
+    monkeypatch.setitem(sys.modules, "tau2", pkg_tau2)
+    monkeypatch.setitem(sys.modules, "tau2.utils", pkg_utils)
+    monkeypatch.setitem(sys.modules, "tau2.utils.llm_utils", mod_llm_utils)
+    for key in (
+        "IHUI_TAU2_NL_JUDGE_MODEL",
+        "IHUI_TAU2_AGENT_GUIDE",
+        "IHUI_TAU2_TRANSFER_RETRY",
+        "IHUI_TAU2_RESPONSE_RECOVERY",
+        "IHUI_TAU2_CONFIRM_RETRY",
+        "IHUI_TAU2_RETRY_POLICY",
+    ):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("IHUI_TAU2_LLM_RETRY_POLICY", "4:0")
+    ns: dict = {}
+    source = (HERE / "sitecustomize.py").read_text(encoding="utf-8")
+    exec(compile(source, "sitecustomize.py", "exec"), ns)
+    ns["_apply"]()
+    ns["_apply"]()
+    assert mod_llm_utils.completion("m") == "ok"
+    assert len(calls) == 3
+    assert mod_llm_utils._ihui_call_retry_patched is True
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
