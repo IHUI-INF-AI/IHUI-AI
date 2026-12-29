@@ -9,7 +9,7 @@
 目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
 边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
 
-## 零、落地总览（2026-12-29 共 54 轮，全部已入 origin/main）
+## 零、落地总览（2026-12-29 共 55 轮，全部已入 origin/main）
 
 | 轮次 | 主题 | 提交 |
 |---|---|---|
@@ -522,6 +522,13 @@
 - `apps/mobile-rn/src/screens/OfficeFilePreviewScreen.tsx`：`.iboard` 分支从只读升级为可编辑——顶部「保存」；每个元素可改文本（`TextInput`）、换色（5 色循环）、复制、置顶、置底、删除；「＋ 添加便签」新增元素
 - 保存统一收敛为 `saveSerialized(serialized, ext)`，`.imind` 与 `.iboard` 共用临时文件 + multipart `POST /api/workspace/files/:id/versions` 写回链路（复用 shared 不可变编辑函数，无第二套实现）
 - 检查：RN ESLint 0 error
+
+### 第五十五轮落地（2026-12-29 续）：RN `.ibase` 预览入口与多表切换
+
+- `packages/app/src/features/ai-workspace/AiWorkspaceProjectScreen.tsx`：预览按钮条件由 `.imind/.iboard` 扩为 `.imind/.iboard/.ibase`，RN 工作区列表可直接点进 `.ibase` 预览
+- `packages/types/src/ai-workspace.ts`：`onPreviewOfficeFile` 注释同步含 `.ibase`
+- `apps/mobile-rn/src/screens/OfficeFilePreviewScreen.tsx`：`.ibase` 多表时顶部表名标签切换（`tableIndex` + `activeTable`），移除「仅预览第一张表」限制
+- 检查：两文件 ESLint 0 error
 
 ## 七、复现方式
 

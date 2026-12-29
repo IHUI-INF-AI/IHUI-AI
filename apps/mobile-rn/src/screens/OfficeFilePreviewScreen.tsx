@@ -65,6 +65,7 @@ export function OfficeFilePreviewScreen() {
   const [mindnote, setMindnote] = useState<MindNoteDoc | null>(null)
   const [board, setBoard] = useState<BoardDoc | null>(null)
   const [bitable, setBitable] = useState<BitableDoc | null>(null)
+  const [tableIndex, setTableIndex] = useState(0)
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saveHint, setSaveHint] = useState('')
@@ -76,6 +77,7 @@ export function OfficeFilePreviewScreen() {
     setMindnote(null)
     setBoard(null)
     setBitable(null)
+    setTableIndex(0)
     setDirty(false)
     setSaveHint('')
     setSaveError('')
@@ -163,6 +165,8 @@ export function OfficeFilePreviewScreen() {
   useEffect(() => {
     void load()
   }, [load])
+
+  const activeTable = bitable ? (bitable.tables[tableIndex] ?? bitable.tables[0]) : undefined
 
   return (
     <View className="flex-1 bg-background">
@@ -433,12 +437,29 @@ export function OfficeFilePreviewScreen() {
         </ScrollView>
       ) : bitable ? (
         <ScrollView className="flex-1" contentContainerStyle={{ padding: 12 }}>
+          {bitable.tables.length > 1 ? (
+            <View className="mb-2 flex-row flex-wrap gap-2">
+              {bitable.tables.map((table, index) => (
+                <Text
+                  key={table.id}
+                  className={
+                    index === tableIndex
+                      ? 'rounded bg-primary px-2 py-1 text-xs text-primary-foreground'
+                      : 'rounded border border-border px-2 py-1 text-xs text-muted-foreground'
+                  }
+                  onPress={() => setTableIndex(index)}
+                >
+                  {table.name}
+                </Text>
+              ))}
+            </View>
+          ) : null}
           <ScrollView horizontal>
             <View>
-              {bitable.tables[0] ? (
+              {activeTable ? (
                 <>
                   <View className="flex-row border-b border-border pb-1">
-                    {bitable.tables[0].fields.map((field) => (
+                    {activeTable.fields.map((field) => (
                       <Text
                         key={field.id}
                         className="w-28 text-xs font-semibold text-foreground"
@@ -448,9 +469,9 @@ export function OfficeFilePreviewScreen() {
                       </Text>
                     ))}
                   </View>
-                  {bitable.tables[0].records.slice(0, 100).map((record) => (
+                  {activeTable.records.slice(0, 100).map((record) => (
                     <View key={record.id} className="flex-row border-b border-border py-1">
-                      {bitable.tables[0]!.fields.map((field) => (
+                      {activeTable.fields.map((field) => (
                         <Text
                           key={field.id}
                           className="w-28 text-xs text-foreground"
@@ -467,11 +488,6 @@ export function OfficeFilePreviewScreen() {
               )}
             </View>
           </ScrollView>
-          {bitable.tables.length > 1 ? (
-            <Text className="mt-2 text-xs text-muted-foreground">
-              仅预览第一张表（共 {bitable.tables.length} 张表）
-            </Text>
-          ) : null}
         </ScrollView>
       ) : (
         <View className="flex-1 items-center justify-center p-6">

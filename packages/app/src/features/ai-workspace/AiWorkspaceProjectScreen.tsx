@@ -298,7 +298,7 @@ export function AiWorkspaceProjectScreen({
                     {formatSize(file.size)} · {formatDateYmd(file.createdAt)}
                   </Text>
                   <View style={styles.fileActions}>
-                    {onPreviewOfficeFile && /\.(imind|iboard)$/i.test(file.name) ? (
+                    {onPreviewOfficeFile && /\.(imind|iboard|ibase)$/i.test(file.name) ? (
                       <Button
                         variant="outline"
                         size="sm"
