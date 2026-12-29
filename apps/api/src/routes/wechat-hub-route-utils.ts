@@ -6,11 +6,17 @@
 
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { AppError, isAppError } from '../errors/AppError.js'
+import { invalidUuidParamMessage } from '../utils/error-cause-chain.js'
 import { error } from '../utils/response.js'
 
 export function answerError(reply: FastifyReply, e: unknown): FastifyReply {
   if (isAppError(e)) {
     return reply.status(e.statusCode).send(error(e.statusCode, e.message, e.errorCode))
+  }
+  // 非 UUID 的账号 id 直接送进 uuid 列 → PG 22P02：请求方参数问题，应 400 而非 500。
+  const invalidUuidMsg = invalidUuidParamMessage(e)
+  if (invalidUuidMsg) {
+    return reply.status(400).send(error(400, invalidUuidMsg, 'VALIDATION_FAILED'))
   }
   const message = e instanceof Error ? e.message : '微信智联服务异常'
   return reply.status(500).send(error(500, message, 'WECHAT_HUB_INTERNAL_ERROR'))
