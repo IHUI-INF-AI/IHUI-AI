@@ -119,7 +119,7 @@ export function AiCaptureTab({ onGoLedger }: { onGoLedger: (id: string) => void 
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <input
+          <Input
             ref={fileInputRef}
             type="file"
             accept="image/*"

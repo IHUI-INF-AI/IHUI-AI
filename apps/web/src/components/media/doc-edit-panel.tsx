@@ -4237,7 +4237,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                   {t('insertImage')}
                 </Button>
               </div>
-              <input
+              <Input
                 ref={imageInputRef}
                 type="file"
                 accept="image/png,image/jpeg,image/gif"

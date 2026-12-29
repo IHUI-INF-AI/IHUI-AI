@@ -11,7 +11,7 @@ import { confirmDialog } from '@/components/feedback'
 import Image from 'next/image'
 import { Upload, Image as ImageIcon } from 'lucide-react'
 
-import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
+import { Input, Loading, Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
@@ -120,7 +120,7 @@ export default function AssetsPage() {
                       />
                     )}
                   </div>
-                  <input
+                  <Input
                     ref={(el) => {
                       refs.current[type] = el
                     }}
@@ -148,7 +148,7 @@ export default function AssetsPage() {
               <Upload className="h-3.5 w-3.5" />
               {t('uploadImage')}
             </Button>
-            <input
+            <Input
               ref={imageRef}
               type="file"
               accept="image/*"

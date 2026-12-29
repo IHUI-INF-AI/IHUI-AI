@@ -11,6 +11,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
 
 import {
+  Input,
   Button,
   Dialog,
   DialogContent,
@@ -84,7 +85,12 @@ export function ImportAccountDialog({
       setResult(d)
       setFileName('')
       toast.success(
-        t('importDone', { imported: d.imported, updated: d.updated, skipped: d.skipped, failed: d.failed }),
+        t('importDone', {
+          imported: d.imported,
+          updated: d.updated,
+          skipped: d.skipped,
+          failed: d.failed,
+        }),
       )
       onImported?.(d)
       void qc.invalidateQueries({ queryKey: ['admin', 'relay', 'account-pool'] })
@@ -240,7 +246,7 @@ export function ImportAccountDialog({
             <div className="flex items-center justify-between gap-2">
               <Label htmlFor="a-import-json">{t('jsonLabel')}</Label>
               <div className="flex items-center gap-1">
-                <input
+                <Input
                   ref={fileRef}
                   type="file"
                   accept=".json,.txt,application/json,text/plain"
@@ -282,9 +288,7 @@ export function ImportAccountDialog({
               }
             />
             <p className="text-label text-muted-foreground">
-              {fileName
-                ? t('loadedFile', { name: fileName })
-                : t('fieldsHint')}
+              {fileName ? t('loadedFile', { name: fileName }) : t('fieldsHint')}
             </p>
             <pre className="max-h-40 overflow-auto rounded-md bg-muted/50 p-2 text-label text-muted-foreground">
               {EXAMPLE_JSON}
@@ -293,19 +297,13 @@ export function ImportAccountDialog({
           {result && (
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2 text-label">
-                <span className="text-muted-foreground">{t('resultSummary', { count: result.total })}</span>
-                <StatusPill tone="success">
-                  {t('added', { count: result.imported })}
-                </StatusPill>
-                <StatusPill tone="info">
-                  {t('updated', { count: result.updated })}
-                </StatusPill>
-                <StatusPill tone="muted">
-                  {t('skipped', { count: result.skipped })}
-                </StatusPill>
-                <StatusPill tone="danger">
-                  {t('failed', { count: result.failed })}
-                </StatusPill>
+                <span className="text-muted-foreground">
+                  {t('resultSummary', { count: result.total })}
+                </span>
+                <StatusPill tone="success">{t('added', { count: result.imported })}</StatusPill>
+                <StatusPill tone="info">{t('updated', { count: result.updated })}</StatusPill>
+                <StatusPill tone="muted">{t('skipped', { count: result.skipped })}</StatusPill>
+                <StatusPill tone="danger">{t('failed', { count: result.failed })}</StatusPill>
               </div>
               <DataTable<ImportItem>
                 columns={resultColumns}

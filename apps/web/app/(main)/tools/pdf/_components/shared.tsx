@@ -9,7 +9,7 @@ import Link from 'next/link'
 import { ArrowLeft, Upload, Download } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Alert } from '@/components/feedback'
-import { ProgressBar as SharedProgressBar } from '@ihui/ui-react'
+import { Input, ProgressBar as SharedProgressBar } from '@ihui/ui-react'
 import { pdfServiceResultUrl, uploadFileBase64 } from '@ihui/api-client'
 import {
   PROGRESS_TICKER_CEILING,
@@ -81,7 +81,7 @@ export function UploadArea({
     >
       <Upload className="h-8 w-8" />
       <span>{label}</span>
-      <input
+      <Input
         ref={inputRef}
         type="file"
         accept={accept}
@@ -189,7 +189,12 @@ export function usePdfProcess(filename: string) {
   const [error, setError] = React.useState<string | null>(null)
   const stopTimerRef = React.useRef<(() => void) | null>(null)
 
-  React.useEffect(() => () => { stopProgressTicker(stopTimerRef) }, [])
+  React.useEffect(
+    () => () => {
+      stopProgressTicker(stopTimerRef)
+    },
+    [],
+  )
 
   const run = React.useCallback(
     async (task: () => Promise<PdfTaskResponse>) => {

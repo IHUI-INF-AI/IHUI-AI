@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { Camera } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Loading, Button } from '@ihui/ui-react'
+import { Input, Loading, Button } from '@ihui/ui-react'
 import { Avatar } from '@/components/data/Avatar'
 import { Tooltip } from '@/components/feedback'
 import { AvatarCropper } from './AvatarCropper'
@@ -57,7 +57,7 @@ export function ProfileAvatar({ avatar, nickname, uploading, fileInputRef, onCro
     <div className="flex items-center gap-4">
       <div className="relative h-20 w-20 shrink-0">
         <Avatar src={avatar} name={nickname || 'U'} size="xl" className="h-20 w-20 text-display" />
-        <input
+        <Input
           ref={fileInputRef}
           type="file"
           accept="image/jpeg,image/png,image/webp,image/gif"

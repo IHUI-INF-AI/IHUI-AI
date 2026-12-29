@@ -11,6 +11,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
 import { UploadCloud, FileText, CheckCircle2, XCircle } from 'lucide-react'
 import {
+  Input,
   Loading,
   Dialog,
   DialogContent,
@@ -162,7 +163,7 @@ export function MemberImportDialog({
                 <UploadCloud className="h-4 w-4" />
                 {t('selectFile')}
               </Button>
-              <input
+              <Input
                 id="m-import-file"
                 ref={inputRef}
                 type="file"

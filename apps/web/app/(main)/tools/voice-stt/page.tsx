@@ -8,7 +8,16 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Mic, Upload, FileAudio, Play, X } from 'lucide-react'
-import { Loading, Button, Card, CardContent, Label, Textarea, NativeSelect } from '@ihui/ui-react'
+import {
+  Input,
+  Loading,
+  Button,
+  Card,
+  CardContent,
+  Label,
+  Textarea,
+  NativeSelect,
+} from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { fetchAiServiceJson } from '@/lib/api'
 import { AiAlert } from '@/components/ai/ai-assist'
@@ -134,7 +143,7 @@ export default function VoiceSttPage() {
 
       <Card>
         <CardContent className="min-[640px]:p-3 space-y-4 p-3">
-          <input
+          <Input
             ref={fileInputRef}
             type="file"
             accept="audio/*"

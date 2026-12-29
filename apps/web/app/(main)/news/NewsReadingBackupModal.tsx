@@ -22,6 +22,7 @@ import {
   type NewsReadingBackupSummary,
 } from '@ihui/shared/news'
 import {
+  Input,
   Button,
   Dialog,
   DialogContent,
@@ -191,7 +192,7 @@ export function NewsReadingBackupModal({
             <Upload className="h-3.5 w-3.5" aria-hidden />
             选择备份文件导入
           </Button>
-          <input
+          <Input
             ref={fileRef}
             type="file"
             accept="application/json,.json"

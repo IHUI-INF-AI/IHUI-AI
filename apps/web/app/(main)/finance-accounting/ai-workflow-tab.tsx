@@ -2193,7 +2193,7 @@ export function AiWorkflowTab({
           </span>
         }
       >
-        <input
+        <Input
           ref={fileInputRef}
           type="file"
           accept="image/*"

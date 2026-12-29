@@ -13,6 +13,7 @@ import { toast } from '@/components/common/Toaster'
 import { CheckCircle2, FileUp, History, PackagePlus, Upload, AlertTriangle } from 'lucide-react'
 
 import {
+  Input,
   Loading,
   Button,
   Card,
@@ -242,7 +243,7 @@ function CliImportSection() {
             <label className="flex cursor-pointer flex-col items-center gap-2 rounded-md border border-dashed border-line-container p-3 text-center transition-colors hover:bg-accent">
               <FileUp className="h-6 w-6 text-muted-foreground" />
               <span className="text-label text-muted-foreground">{t('dragDrop')}</span>
-              <input
+              <Input
                 type="file"
                 className="hidden"
                 onChange={(e) => handleFileChange(e.target.files?.[0] ?? null)}

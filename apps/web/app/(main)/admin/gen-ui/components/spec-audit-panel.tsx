@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { Button } from '@ihui/ui-react'
+import { Input, Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import type { SpecEventAudit } from '@/gen-ui/spec/events'
@@ -112,7 +112,7 @@ export function SpecAuditPanel({
             {t('exportAll')}
           </Button>
           <label className="cursor-pointer rounded border border-line-container px-2 py-1 text-size-caption text-muted-foreground hover:bg-muted">
-            <input
+            <Input
               data-testid="gen-ui-audit-verify-import"
               type="file"
               accept="application/json,.json"

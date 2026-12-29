@@ -239,7 +239,7 @@ export function CanvasFileNodeBody({ node }: { node: CanvasNode }) {
       data-testid={`canvas-file-node-${node.id}`}
       data-node-type={CANVAS_FILE_NODE_TYPE}
     >
-      <input
+      <Input
         ref={inputRef}
         type="file"
         className="hidden"

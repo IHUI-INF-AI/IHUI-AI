@@ -96,7 +96,7 @@ export function WithdrawalFailDialog(props: Props) {
                         : t('withdrawals.detail.fail.aiUpload')}
                     </span>
                   </Button>
-                  <input
+                  <Input
                     ref={fileInputRef}
                     type="file"
                     accept="image/png,image/jpeg,image/webp"

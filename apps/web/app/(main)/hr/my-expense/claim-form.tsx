@@ -199,7 +199,7 @@ export function ClaimForm({ roster, onSubmitted }: { roster?: Roster; onSubmitte
           <label className="font-[weight:inherit] cursor-pointer text-label text-brand">
             <Upload className="mr-1 inline h-3 w-3" />
             {uploading ? t('uploading') : t('expVoucherPick')}
-            <input
+            <Input
               className="hidden"
               type="file"
               multiple

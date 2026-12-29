@@ -502,7 +502,7 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
       )}
 
       <div className="flex items-center gap-1.5">
-        <input
+        <Input
           ref={fileInputRef}
           type="file"
           accept={MEDIA_ACCEPT[mediaType]}

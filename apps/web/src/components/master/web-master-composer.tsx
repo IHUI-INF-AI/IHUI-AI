@@ -35,7 +35,7 @@ import {
 } from '@/hooks/use-message-references'
 import { WebMasterComposerHeader } from './web-master-composer-header'
 import { describeRejections } from './web-master-composer-utils'
-import { Button, InputShellProvider } from '@ihui/ui-react'
+import { Input, Button, InputShellProvider } from '@ihui/ui-react'
 
 const RealtimeVoiceDialog = dynamic(
   () => import('@/components/chat/realtime-voice-dialog').then((m) => m.RealtimeVoiceDialog),
@@ -248,7 +248,7 @@ export function WebMasterComposer({
         addFiles(files)
       }}
     >
-      <input
+      <Input
         ref={fileInputRef}
         type="file"
         multiple

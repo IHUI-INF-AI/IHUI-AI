@@ -146,7 +146,7 @@ export function ContentEditorCard({
                 <span>
                   {fileMeta ? `${fileMeta.filename} · ${fileMeta.format}` : t('new.uploadFileHint')}
                 </span>
-                <input
+                <Input
                   ref={fileInputRef}
                   type="file"
                   className="hidden"
@@ -177,7 +177,7 @@ export function ContentEditorCard({
           <label className="flex cursor-pointer items-center gap-2 rounded-md border border-line-container border-dashed bg-muted/30 px-3 py-2 text-label text-muted-foreground transition-colors hover:bg-accent">
             <Upload className="h-4 w-4" />
             <span>{coverMeta ? coverMeta.filename : t('new.coverImage')}</span>
-            <input
+            <Input
               ref={coverInputRef}
               type="file"
               accept="image/*"

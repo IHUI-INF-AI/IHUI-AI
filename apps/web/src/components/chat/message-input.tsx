@@ -10,7 +10,7 @@ import { useTranslations } from 'next-intl'
 import { ListFilter, ListTodo, Monitor, PenLine } from 'lucide-react'
 import { ICON_BUTTON_ACTION_DISABLED_CLASS } from '@ihui/design-tokens'
 import { AI_MARKING_QUICK_PROMPT } from '@ihui/shared/constants/edu-marking-quick-prompt'
-import { InputShellProvider, Button, QuickActionButton } from '@ihui/ui-react'
+import { Input, InputShellProvider, Button, QuickActionButton } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 
@@ -988,7 +988,7 @@ function MessageInputImpl(props: MessageInputProps) {
                   />
                 </SlashCommandPalette>
               ) : null}
-              <input
+              <Input
                 ref={fileInputRef}
                 type="file"
                 // G-833:accept 不再写死串 —— 由 use-message-references 的 UPLOADABLE_EXTENSIONS

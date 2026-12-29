@@ -8,6 +8,7 @@ import * as React from 'react'
 import { RemoteHeaderBar, type RemoteHeaderBarProps } from './remote-header-bar'
 import { RemoteSessionPanel, type RemoteSessionPanelProps } from './remote-session-panel'
 import { RemoteTerminalPanel, type RemoteTerminalPanelProps } from './remote-terminal-panel'
+import { Input } from '@ihui/ui-react'
 
 interface RemoteHeaderSectionProps {
   bar: RemoteHeaderBarProps
@@ -29,7 +30,7 @@ export function RemoteHeaderSection({
     <RemoteHeaderBar {...bar}>
       {terminal && <RemoteTerminalPanel {...terminal} />}
       {session && <RemoteSessionPanel {...session} />}
-      <input
+      <Input
         ref={fileInputRef}
         type="file"
         className="hidden"

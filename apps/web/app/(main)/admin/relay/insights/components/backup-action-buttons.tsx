@@ -8,7 +8,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { CloudUpload, Download, Upload } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Input, Button } from '@ihui/ui-react'
 
 export function BackupActionButtons({
   busy,
@@ -37,7 +37,7 @@ export function BackupActionButtons({
         <Upload className="h-4 w-4" aria-hidden />
         {t('importFile')}
       </Button>
-      <input
+      <Input
         ref={fileRef}
         type="file"
         accept=".json,application/json"

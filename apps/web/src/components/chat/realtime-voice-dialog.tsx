@@ -391,7 +391,7 @@ export function RealtimeVoiceDialog({
               >
                 <FileAudio className="h-4 w-4" aria-hidden />
               </Button>
-              <input
+              <Input
                 ref={fileRef}
                 type="file"
                 accept="audio/*"

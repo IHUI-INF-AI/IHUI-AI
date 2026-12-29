@@ -6,7 +6,7 @@
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useRef, useState, type ChangeEvent } from 'react'
-import { Button } from '@ihui/ui-react'
+import { Input, Button } from '@ihui/ui-react'
 
 import { fetchApi } from '@/lib/api'
 
@@ -120,7 +120,7 @@ export function VerifyClient() {
             原样上传，不要手改。
           </p>
 
-          <input
+          <Input
             ref={inputRef}
             type="file"
             accept="application/json,.json"

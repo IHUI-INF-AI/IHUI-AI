@@ -20,6 +20,7 @@ import { toast } from '@/components/common/Toaster'
 import { Download, FileJson, FileText, Upload } from 'lucide-react'
 
 import {
+  Input,
   Loading,
   Button,
   Dialog,
@@ -348,7 +349,7 @@ export function BulkImportExportDialog({ open, onClose }: Props) {
                   <Upload className="mr-1 h-3 w-3" />
                   {t('importFile')}
                 </Button>
-                <input
+                <Input
                   ref={fileInputRef}
                   type="file"
                   accept="application/json,.json"
@@ -411,7 +412,9 @@ export function BulkImportExportDialog({ open, onClose }: Props) {
                 disabled={isPending || !parsed}
                 className="shrink-0"
               >
-                {isPending ? <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5 shrink-0" /> : null}
+                {isPending ? (
+                  <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5 shrink-0" />
+                ) : null}
                 <span className="whitespace-nowrap">{t('importSubmit')}</span>
               </Button>
             </>

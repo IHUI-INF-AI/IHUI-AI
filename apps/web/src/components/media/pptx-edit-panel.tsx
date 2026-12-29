@@ -3794,7 +3794,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
       className="flex min-h-0 flex-1 flex-col bg-shell-panel"
       onKeyDown={handleRootKeyDown}
     >
-      <input
+      <Input
         ref={imageInputRef}
         type="file"
         accept="image/png,image/jpeg,image/gif"

@@ -29,6 +29,7 @@ import {
   serializeAgentPack,
   type AgentPackAgent,
 } from './agent-pack'
+import { Input } from '@ihui/ui-react'
 
 export function CreatedAgentsTransfer({ ctx }: { ctx: CreatedAgentsCtx }) {
   const t = useTranslations('createdAgentsTransfer')
@@ -126,7 +127,7 @@ export function CreatedAgentsTransfer({ ctx }: { ctx: CreatedAgentsCtx }) {
 
   return (
     <>
-      <input
+      <Input
         ref={fileRef}
         type="file"
         accept="application/json,.json"
