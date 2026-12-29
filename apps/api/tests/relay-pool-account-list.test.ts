@@ -303,7 +303,7 @@ describe('实时额度视图(--with-quota)', () => {
       'u-a': { ok: true, remaining: 900, used: 2100, total: 3000, ratio: 0.7, unit: 'trae 积分' },
       'u-b': { ok: false, unsupported: true },
     }
-    const quotaOf = async (r: unknown) => views[(r as { uid: string }).uid]
+    const quotaOf = async (r: unknown) => views[(r as { uid: string }).uid]!
     const c = capture()
     expect(
       await listMain(['--provider', 'qoder', '--json', '--with-quota'], {
@@ -406,7 +406,7 @@ describe('额度端点能力判据(单一真相源)', () => {
     ])
     const keys = ['doubaoAdapter', 'lingmaAdapter', 'codexAdapter', 'opencodeAdapter']
     for (const [i, m] of mods.entries()) {
-      const a = (m as unknown as Record<string, { quotaSupported?: boolean }>)[keys[i]!]
+      const a = (m as unknown as Record<string, { quotaSupported?: boolean }>)[keys[i]!]!
       expect(a, `${keys[i]} 应导出适配器对象`).toBeTruthy()
       expect(a.quotaSupported, `${keys[i]} 必须声明 quotaSupported:false`).toBe(false)
       expect(hasVerifiedQuotaEndpoint(a as never)).toBe(false)
