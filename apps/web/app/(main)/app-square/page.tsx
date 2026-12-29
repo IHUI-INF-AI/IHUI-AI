@@ -25,14 +25,15 @@ import { toast } from '@/components/common/Toaster'
 const PAGE_SIZE = 48
 
 const SORTS = [
-  { key: 'recommend', label: '推荐', icon: Sparkles },
-  { key: 'rank', label: '排行', icon: TrendingUp },
-  { key: 'new', label: '最新', icon: Flame },
+  { key: 'recommend', labelKey: 'sortRecommend', icon: Sparkles },
+  { key: 'rank', labelKey: 'sortRank', icon: TrendingUp },
+  { key: 'new', labelKey: 'sortNew', icon: Flame },
 ] as const
 
 export default function AppSquarePage() {
   // 2026-12-24 全站页面体检:与应用广场互通的「我的应用」入口文案复用 nav 词条。
   const tn = useTranslations('nav')
+  const t = useTranslations('appSquare')
   const [items, setItems] = React.useState<GenAppSquareItem[]>([])
   const [total, setTotal] = React.useState(0)
   const [categories, setCategories] = React.useState<string[]>([])
@@ -77,8 +78,8 @@ export default function AppSquarePage() {
         })
       } catch (err) {
         if (seq !== requestSeq.current) return
-        if (targetPage <= 1) setError(toFriendlyOr(err, '广场加载失败'))
-        else toast.error(toFriendlyOr(err, '加载更多失败'))
+        if (targetPage <= 1) setError(toFriendlyOr(err, t('loadFailed')))
+        else toast.error(toFriendlyOr(err, t('loadMoreFailed')))
       } finally {
         if (seq === requestSeq.current) {
           setLoading(false)
@@ -86,7 +87,7 @@ export default function AppSquarePage() {
         }
       }
     },
-    [category, query, sort],
+    [category, query, sort, t],
   )
 
   React.useEffect(() => {
@@ -105,23 +106,23 @@ export default function AppSquarePage() {
         ),
       )
     } catch (err) {
-      toast.error(toFriendlyOr(err, '收藏失败'))
+      toast.error(toFriendlyOr(err, t('favoriteFailed')))
     }
   }
 
   const report = async (item: GenAppSquareItem) => {
     const reason = await prompt({
-      title: `举报「${item.name}」`,
-      description: '请填写举报原因（至少 2 个字），平台会尽快复核，应用创建者也会收到通知。',
-      placeholder: '例如：内容违规、涉嫌欺诈',
-      confirmText: '提交举报',
+      title: t('reportTitle', { name: item.name }),
+      description: t('reportDesc'),
+      placeholder: t('reportPlaceholder'),
+      confirmText: t('reportConfirm'),
     })
     if (!reason?.trim()) return
     try {
       await reportSquareApp(item.id, reason.trim())
-      toast.success('已提交举报，平台会尽快复核；应用创建者也会收到通知。')
+      toast.success(t('reportSuccess'))
     } catch (err) {
-      toast.error(toFriendlyOr(err, '举报失败'))
+      toast.error(toFriendlyOr(err, t('reportFailed')))
     }
   }
 
@@ -134,7 +135,7 @@ export default function AppSquarePage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-label font-medium text-emerald-200">
             <Compass className="h-4 w-4" />
-            IHUI 生成应用广场
+            {t('badgeTitle')}
           </div>
           <Link
             href="/apps"
@@ -143,17 +144,15 @@ export default function AppSquarePage() {
             {tn('myApps')}
           </Link>
         </div>
-        <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
-          用一句话，发现别人做出来的应用
-        </h1>
+        <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">{t('heroTitle')}</h1>
         <p className="font-[weight:inherit] mt-2 max-w-2xl text-body leading-6 text-white/70">
-          所有应用都由 AI 在对话里生成，带页面、数据和审核流。打开即用，不需要安装。
+          {t('heroDesc')}
         </p>
         <div className="mt-6 flex max-w-2xl items-center gap-2">
           <SearchInput
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="搜索应用名、简介、标签"
+            placeholder={t('searchPlaceholder')}
             onSubmit={() => void load(1)}
             wrapperClassName="min-w-0 flex-1"
           />
@@ -161,7 +160,7 @@ export default function AppSquarePage() {
             onClick={() => void load(1)}
             className="bg-slate-900 px-4 py-2 text-body font-medium text-white shadow-none hover:bg-slate-900/90 hover:text-white"
           >
-            搜索
+            {t('search')}
           </Button>
         </div>
       </header>
@@ -185,7 +184,7 @@ export default function AppSquarePage() {
                 )}
               >
                 <Icon className="h-3.5 w-3.5" />
-                {item.label}
+                {t(item.labelKey)}
               </Button>
             )
           })}
@@ -196,7 +195,7 @@ export default function AppSquarePage() {
           onClick={() => setCategory('')}
           className="rounded-md text-label"
         >
-          全部
+          {t('all')}
         </SelectableChip>
         {categories.map((item) => (
           <SelectableChip
@@ -210,25 +209,25 @@ export default function AppSquarePage() {
           </SelectableChip>
         ))}
         <span className="font-[weight:inherit] ml-auto text-label text-slate-400">
-          {total} 个应用
+          {t('appCount', { total })}
         </span>
       </div>
 
       {loading ? (
         <div className="font-[weight:inherit] flex items-center justify-center gap-2 py-[calc(var(--spacing-6xl)_+_var(--spacing-lg))] text-body text-slate-500">
           <Loading iconOnly size="md" className="h-5 w-5" />
-          正在加载广场…
+          {t('loadingSquare')}
         </div>
       ) : error ? (
         <div className="font-[weight:inherit] rounded-2xl border border-line-danger bg-rose-50 p-6 text-body text-rose-700">
           <p>{error}</p>
           <Button variant="outline" className="mt-3" onClick={() => void load(1)}>
-            重新加载
+            {t('reload')}
           </Button>
         </div>
       ) : items.length === 0 ? (
         <div className="font-[weight:inherit] rounded-2xl bg-white py-[calc(var(--spacing-6xl)_+_var(--spacing-lg))] text-center text-body text-slate-500">
-          <p>还没有应用。回对话里说一句“给我做一个应用”就能开始。</p>
+          <p>{t('empty')}</p>
           <div className="mt-3 flex justify-center">
             <AiAssistButton ctx={{ channel: 'list', errorCode: 'app_square.empty' }} />
           </div>
@@ -249,7 +248,7 @@ export default function AppSquarePage() {
                 className="inline-flex items-center gap-2"
               >
                 {loadingMore && <Loading iconOnly size="md" className="h-4 w-4" />}
-                {loadingMore ? '正在加载…' : '加载更多'}
+                {loadingMore ? t('loadingMore') : t('loadMore')}
               </Button>
             </div>
           )}
