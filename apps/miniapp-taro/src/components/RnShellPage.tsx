@@ -13,18 +13,29 @@
  * 否则会多垫一层。
  */
 import type { PropsWithChildren } from 'react'
+import { View } from '@tarojs/components'
 import ThemeRoot from '@/components/ThemeRoot'
 import { getTopBarMetrics } from '@/utils/system-info'
 
-export default function RnShellPage({ children }: PropsWithChildren) {
+interface RnShellPageProps extends PropsWithChildren {
+  /**
+   * 是否需要首屏整页视口外壳（`rn-home-viewport`）。
+   * 首页/社区/我的这类承载 RN 壳的 tab 页依赖它给 flex:1 子屏确定父高度，
+   * 统一由本组件提供，避免每个镜像页各自手写一层 `<View className="rn-home-viewport">`。
+   */
+  viewport?: boolean
+}
+
+export default function RnShellPage({ children, viewport = false }: RnShellPageProps) {
   const { statusBarHeight } = getTopBarMetrics()
   // RN 屏 root 普遍是 `flex:1` 的 shell。ThemeRoot 默认高度 auto 时,flex:1 子项在
   // 小程序里会折叠成 0 高(Agent/Share 这类整屏脚手架会白屏);给一个确定高度
   // 再把状态栏 padding 计入盒内,子屏才能像 RN 一样填满视口。
-  return (
+  const content = (
     <ThemeRoot style={{ height: '100vh', boxSizing: 'border-box', paddingTop: statusBarHeight }}>
       {children}
     </ThemeRoot>
   )
+  return viewport ? <View className="rn-home-viewport">{content}</View> : content
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

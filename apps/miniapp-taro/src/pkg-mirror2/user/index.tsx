@@ -11,7 +11,6 @@
  * 登录成功走 useUserStore.setAuth 写回端内唯一登录态真相源。
  */
 import { useEffect, useState } from 'react'
-import { View } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import RnShellPage from '@/components/RnShellPage'
 import LoginPopUp, { DEFAULT_AVATAR } from '@/components/LoginPopUp'
@@ -49,12 +48,10 @@ export default function UserMirrorPage() {
     : undefined
 
   return (
-    <View className="rn-home-viewport">
-      <RnShellPage>
-        <NotificationProvider>
-          <ProfileScreenShell />
-        </NotificationProvider>
-      </RnShellPage>
+    <RnShellPage viewport>
+      <NotificationProvider>
+        <ProfileScreenShell />
+      </NotificationProvider>
       <LoginPopUp
         visible={showLoginPopup}
         defaultAvatar={DEFAULT_AVATAR}
@@ -118,6 +115,6 @@ export default function UserMirrorPage() {
           onToast('登录成功', { kind: 'success' })
         }}
       />
-    </View>
+    </RnShellPage>
   )
 }

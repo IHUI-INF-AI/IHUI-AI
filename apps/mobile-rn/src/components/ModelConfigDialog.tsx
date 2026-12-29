@@ -545,7 +545,7 @@ function ModelParamsBody(props: ModelParamsBodyProps) {
           </Button>
           {timbreOpen ? (
             <View
-              className="mt-1.5"
+              className="mt-1.5 rounded-md overflow-hidden"
               style={{ borderColor: tokens.line.container, backgroundColor: tokens.surface.card }}
             >
               {voiceList.map((tb) => (
