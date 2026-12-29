@@ -9,8 +9,10 @@
 export const REMOTE_QUALITY_LADDER = ['smooth', 'hd', 'uhd', 'origin'] as const
 export type RemoteQualityTier = (typeof REMOTE_QUALITY_LADDER)[number]
 
-export const REMOTE_QUALITY_LOW_FPS = 12
-export const REMOTE_QUALITY_HIGH_FPS = 24
+// 2026-12-29 60 帧基线：所有画质档统一 60fps，控制器不能再把 24fps 当“健康”并升档。
+// 低于 52fps 连续两个窗口即降档；达到 58fps 且 RTT 健康连续三个窗口才升档。
+export const REMOTE_QUALITY_LOW_FPS = 52
+export const REMOTE_QUALITY_HIGH_FPS = 58
 export const REMOTE_QUALITY_HIGH_RTT_MS = 250
 export const REMOTE_QUALITY_LOW_RTT_MS = 150
 export const REMOTE_QUALITY_DOWNGRADE_STREAK = 2
@@ -99,7 +101,10 @@ export function evaluateRemoteQuality(
     if (lowStreak >= REMOTE_QUALITY_DOWNGRADE_STREAK && idx > 0 && !cooling) {
       const key = REMOTE_QUALITY_LADDER[idx - 1] ?? state.current
       return {
-        state: { ...state, current: key, lowStreak: 0, highStreak: 0, lastSwitchAtMs: nowMs },
+        // 降档后把自动上限钉在降下来的这一档：60 帧优先，避免 8 秒冷却一过又升回
+        // 撑不住 60 帧的高档位，形成“升档掉到 40 帧 → 降档 → 再升档”的周期掉帧。
+        // 用户手动选档仍走 lockRemoteQuality，可随时主动切回高清及以上。
+        state: { ...state, current: key, ceiling: key, lowStreak: 0, highStreak: 0, lastSwitchAtMs: nowMs },
         action: 'down',
         key,
       }

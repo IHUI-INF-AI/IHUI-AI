@@ -25,15 +25,15 @@ describe('remote-quality-controller 自适应画质策略', () => {
 
   it('高 RTT 也判定为低质量，两个窗口后降档', () => {
     let state = createRemoteQualityState('uhd', 'uhd')
-    state = evaluateRemoteQuality(state, { fps: 30, rttMs: 300 }, 1000).state
-    const out = evaluateRemoteQuality(state, { fps: 30, rttMs: 280 }, 2000)
+    state = evaluateRemoteQuality(state, { fps: 60, rttMs: 300 }, 1000).state
+    const out = evaluateRemoteQuality(state, { fps: 60, rttMs: 280 }, 2000)
     expect(out.action).toBe('down')
     expect(out.key).toBe('hd')
   })
 
   it('连续三个健康窗口才升档，默认上限为 hd，冷却期内不升', () => {
     let state = createRemoteQualityState('smooth', 'hd')
-    const good = { fps: 30, rttMs: 60 }
+    const good = { fps: 60, rttMs: 60 }
     state = evaluateRemoteQuality(state, good, 1000).state
     state = evaluateRemoteQuality(state, good, 2000).state
     const out = evaluateRemoteQuality(state, good, 3000)
@@ -52,7 +52,7 @@ describe('remote-quality-controller 自适应画质策略', () => {
   it('冷却期内不立即反向切换，手动锁定后所有自动评估失效', () => {
     let state = createRemoteQualityState('smooth', 'hd')
     for (const t of [1000, 2000, 3000])
-      state = evaluateRemoteQuality(state, { fps: 30, rttMs: 50 }, t).state
+      state = evaluateRemoteQuality(state, { fps: 60, rttMs: 50 }, t).state
     expect(state.current).toBe('hd')
     expect(state.lastSwitchAtMs).toBe(3000)
     // 刚升档后马上连续低帧：两个窗口内降档条件成立，但冷却未过 => 先不切
@@ -79,8 +79,38 @@ describe('remote-quality-controller 自适应画质策略', () => {
     expect(evaluateRemoteQuality(state, { fps: Number.NaN }, 1000).action).toBe('none')
     let next = evaluateRemoteQuality(state, { fps: 8, rttMs: 50 }, 1000).state
     expect(next.lowStreak).toBe(1)
-    next = evaluateRemoteQuality(next, { fps: 18, rttMs: 180 }, 2000).state
+    next = evaluateRemoteQuality(next, { fps: 57, rttMs: 180 }, 2000).state
     expect(next.lowStreak).toBe(0)
     expect(next.highStreak).toBe(0)
+  })
+
+  it('60 帧基线：30fps 不再算健康，连续 40fps 会降档且锁定上限不反弹', () => {
+    let state = createRemoteQualityState('smooth', 'hd')
+    for (const t of [1000, 2000, 3000]) {
+      const r = evaluateRemoteQuality(state, { fps: 30, rttMs: 50 }, t)
+      expect(r.action).toBe('none')
+      state = r.state
+    }
+    expect(state.current).toBe('smooth')
+
+    let hd = createRemoteQualityState('hd', 'hd')
+    let out = evaluateRemoteQuality(hd, { fps: 40, rttMs: 50 }, 1000)
+    expect(out.action).toBe('none')
+    hd = out.state
+    out = evaluateRemoteQuality(hd, { fps: 40, rttMs: 50 }, 2000)
+    expect(out.action).toBe('down')
+    expect(out.key).toBe('smooth')
+    expect(out.state.ceiling).toBe('smooth')
+
+    // 冷却结束后即使持续 60 帧也不自动反弹回撑不住的高档位
+    let lowered = out.state
+    for (const t of [12000, 13000, 14000]) {
+      const r = evaluateRemoteQuality(lowered, { fps: 60, rttMs: 50 }, t)
+      expect(r.action).toBe('none')
+      lowered = r.state
+    }
+    expect(lowered.current).toBe('smooth')
+    // 手动选档仍可切回高清
+    expect(lockRemoteQuality(lowered, 'hd').current).toBe('hd')
   })
 })

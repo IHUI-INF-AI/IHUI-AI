@@ -167,6 +167,9 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
           codec,
           ...(description.length ? { description } : {}),
           optimizeForLatency: true,
+          // 60fps 链路优先交给 GPU 硬件解码，避免软件解码在满负载机器上拖慢队列。
+          // 这是偏好项：浏览器没有可用硬解时会自动回退软解，不会配置失败。
+          hardwareAcceleration: 'prefer-hardware',
         })
         decoderRef.current = decoder
         setPhase('streaming')

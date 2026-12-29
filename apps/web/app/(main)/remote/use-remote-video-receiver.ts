@@ -72,12 +72,17 @@ export function useRemoteVideoReceiver(ctx: RemoteVideoReceiverContext) {
       const view = new DataView(buffer)
       const flags = view.getUint8(0)
       const isKey = (flags & 1) !== 0
-      // 手机硬解 3440×1440 跟不上 60 帧时 decodeQueueSize 会无限涨，表现为画面
-      // 延迟数秒。队列深了先丢到下一个关键帧再恢复（主机 GOP=1 秒），把延迟钉在百毫秒级。
+      // 60fps 基线下旧上限 8 帧只有 133ms：一次网络突发/主线程短暂让路就会误触
+      // 「丢到下一个关键帧」，实测把页内解码帧率压到 22~51fps。解码器本身能快于
+      // 实时把突发帧追回来，所以把硬上限抬到 30 帧（500ms）吸收短暂抖动；
+      // 只有持续积压超过硬上限才进入跳过态，等下一个关键帧且队列回落到安全线再
+      // 恢复，避免一边丢帧一边让参考链断裂。
+      const DECODE_QUEUE_MAX = 30
+      const DECODE_QUEUE_RESUME = 8
       if (dropUntilKeyRef.current) {
-        if (!isKey || decoder.decodeQueueSize > 4) return
+        if (!isKey || decoder.decodeQueueSize > DECODE_QUEUE_RESUME) return
         dropUntilKeyRef.current = false
-      } else if (decoder.decodeQueueSize > 8) {
+      } else if (decoder.decodeQueueSize > DECODE_QUEUE_MAX) {
         dropUntilKeyRef.current = true
         return
       }

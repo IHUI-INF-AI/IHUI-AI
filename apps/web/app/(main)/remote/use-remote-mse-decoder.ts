@@ -159,7 +159,7 @@ export function useRemoteMseDecoder(ctx: RemoteMseDecoderContext) {
         canvas.width = dw
         canvas.height = dh
       }
-      const ctx = canvas.getContext('2d', { alpha: false })
+      const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true })
       ctx?.drawImage(frame, 0, 0, dw, dh)
     }
     if (sw !== frameDimsRef.current.sw || sh !== frameDimsRef.current.sh) {
