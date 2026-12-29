@@ -563,7 +563,7 @@ test('第一批格式补齐:.xlsb/.xhtml/.xht/.shtml/.ical/.torrent/.ofd 三处�
   assert.match(lib, /"xlsb" => "application\/vnd\.ms-excel\.sheet\.binary\.macroEnabled\.12"/)
 })
 
-test('逐扩展名独立 ProgID 与右下角格式角标图标(2026-12-29 李总实报图标全一样)', () => {
+test('逐扩展名独立 ProgID 与透视键帽逐格式图标(2026-12-29 李总选定 Z 方案)', () => {
   const hooks = readFileSync(HOOKS, 'utf8')
   const lib = readFileSync(LIB_RS, 'utf8')
   const postInstall = macroBody(hooks, 'NSIS_HOOK_POSTINSTALL')
