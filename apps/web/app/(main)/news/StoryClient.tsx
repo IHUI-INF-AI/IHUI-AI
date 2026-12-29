@@ -211,15 +211,15 @@ export function StoryClient({ storyId }: { storyId?: string } = {}) {
               {story.sourceNames.length > 0 && (
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {story.sourceNames.slice(0, 6).map((name) => (
-                    <span
+                    <StatusPill
                       key={name}
                       className={cn(
-                        'rounded-md px-2 py-0.5 text-caption font-medium',
+                        '   text-caption ',
                         sourceTone(name),
                       )}
                     >
                       {name}
-                    </span>
+                    </StatusPill>
                   ))}
                   {story.sourceNames.length > 6 && (
                     <StatusPill toneClassName="bg-muted text-caption text-muted-foreground font-normal whitespace-normal">

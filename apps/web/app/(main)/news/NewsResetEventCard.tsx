@@ -10,6 +10,7 @@ import { Quote } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { NewsResetEvent, NewsResetPost } from '@ihui/shared/news'
 import { formatNewsDateTime } from './helpers'
+import { StatusPill } from '@ihui/ui-react'
 
 function formatDay(day: string | null, locale: string, fallback: string): string {
   if (!day) return fallback
@@ -101,19 +102,19 @@ export function NewsResetEventCard({ event }: { event: NewsResetEvent }) {
   return (
     <article className="rounded-lg bg-card px-4 py-3">
       <header className="flex flex-wrap items-center gap-2">
-        <span
+        <StatusPill
           className={cn(
-            'rounded-md px-2 py-0.5 text-caption font-medium',
+            '   text-caption ',
             event.kind === 'credit'
               ? 'bg-amber-500/12 text-amber-700 dark:text-amber-300'
               : 'bg-sky-500/12 text-sky-700 dark:text-sky-300',
           )}
         >
           {kindLabel}
-        </span>
-        <span className={cn('rounded-md px-2 py-0.5 text-caption font-medium', statusTone)}>
+        </StatusPill>
+        <StatusPill className={cn('   text-caption ', statusTone)}>
           {statusLabel}
-        </span>
+        </StatusPill>
         <span className="text-caption tabular-nums text-muted-foreground">
           {formatDay(event.day, locale, t('resetMonitor.timeTbd'))}
         </span>
