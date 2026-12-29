@@ -697,7 +697,50 @@ export function OfficeFilePreviewScreen() {
             >
               ＋ 添加便签
             </Text>
-          </View>
+              <Text
+                className="text-sm text-primary"
+                onPress={() => {
+                  setDirty(true)
+                  setSaveHint('')
+                  setSaveError('')
+                  setBoard((current) =>
+                    current
+                      ? addBoardElement(
+                          current,
+                          createBoardElement('text', {
+                            x: 40 + current.elements.length * 24,
+                            y: 40 + current.elements.length * 24,
+                            text: '新文本',
+                          }),
+                        )
+                      : current,
+                  )
+                }}
+              >
+                ＋ 添加文本
+              </Text>
+              <Text
+                className="text-sm text-primary"
+                onPress={() => {
+                  setDirty(true)
+                  setSaveHint('')
+                  setSaveError('')
+                  setBoard((current) =>
+                    current
+                      ? addBoardElement(
+                          current,
+                          createBoardElement('rect', {
+                            x: 40 + current.elements.length * 24,
+                            y: 40 + current.elements.length * 24,
+                            text: '',
+                          }),
+                        )
+                      : current,
+                  )
+                }}
+              >
+                ＋ 添加矩形
+              </Text>          </View>
         </ScrollView>
       ) : bitable ? (
         <ScrollView className="flex-1" contentContainerStyle={{ padding: 12 }}>
