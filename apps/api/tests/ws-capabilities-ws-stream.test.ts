@@ -37,6 +37,13 @@ vi.mock('../src/plugins/ws-helpers.js', () => ({
       reset: vi.fn(),
     }
   }),
+  isSocketClosedOrClosing: (socket: { readyState?: number }) =>
+    typeof socket.readyState === 'number' && socket.readyState >= 2,
+  sendWsJson: (socket: { send: (s: string) => void }, payload: unknown): boolean => {
+    socket.send(JSON.stringify(payload))
+    return true
+  },
+  touchActivity: (): void => {},
 }))
 
 vi.mock('../src/config/index.js', () => ({
