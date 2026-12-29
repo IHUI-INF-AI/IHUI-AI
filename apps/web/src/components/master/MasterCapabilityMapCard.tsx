@@ -1,0 +1,71 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+/**
+ * 总管「能力地图」说明卡（2026-12-30 立）。
+ *
+ * 冷启动时只看到几句短示例，用户不知道总管还能干什么。这里在空态欢迎卡里加一个
+ * 默认收起的说明卡：展开后按 6 大能力（交付产物 / 派活组团 / 运营盘账 / 定时任务 /
+ * 记忆偏好 / 追溯记录）各给一句说明 + 一条示例，点示例即预填到输入框（不自动发送）。
+ * 键与顺序复用 `@ihui/shared/master` 的 MASTER_CAPABILITY_KEYS，与 RN 共享屏同一份。
+ */
+
+import * as React from 'react'
+import { useTranslations } from 'next-intl'
+import { ChevronDown, ChevronUp, Compass } from 'lucide-react'
+
+import { MASTER_CAPABILITY_KEYS } from '@ihui/shared/master/capability-map'
+
+export function MasterCapabilityMapCard({ onPrompt }: { onPrompt: (prompt: string) => void }) {
+  const t = useTranslations('masterCapability')
+  const [expanded, setExpanded] = React.useState(false)
+
+  return (
+    <div className="mt-3 border-t border-line-divider pt-2.5" data-testid="master-capability-map">
+      <button
+        type="button"
+        onClick={() => setExpanded((value) => !value)}
+        aria-expanded={expanded}
+        data-testid="master-capability-map-toggle"
+        className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-size-label font-medium text-master-ink hover:bg-master-soft"
+      >
+        <Compass className="h-3.5 w-3.5 text-master-ink-muted" aria-hidden />
+        {expanded ? t('collapse') : t('expand')}
+        {expanded ? (
+          <ChevronUp className="h-3.5 w-3.5 text-master-ink-muted" aria-hidden />
+        ) : (
+          <ChevronDown className="h-3.5 w-3.5 text-master-ink-muted" aria-hidden />
+        )}
+      </button>
+
+      {expanded ? (
+        <div className="mt-2 space-y-1.5" data-testid="master-capability-map-list">
+          <p className="text-size-caption text-master-ink-subtle">{t('hint')}</p>
+          {MASTER_CAPABILITY_KEYS.map((key) => {
+            const name = t(`${key}.name`)
+            const desc = t(`${key}.desc`)
+            const example = t(`${key}.example`)
+            return (
+              <div key={key} className="rounded-lg bg-master-soft px-2.5 py-2">
+                <p className="text-size-caption font-medium text-master-ink">{name}</p>
+                <p className="text-size-caption text-master-ink-subtle">{desc}</p>
+                <button
+                  type="button"
+                  data-testid={`master-capability-example-${key}`}
+                  aria-label={example}
+                  onClick={() => onPrompt(example)}
+                  className="mt-1 block w-full text-left text-size-caption text-master-ink-muted underline decoration-dotted underline-offset-2 hover:text-master-ink"
+                >
+                  {`→ ${example}`}
+                </button>
+              </div>
+            )
+          })}
+        </div>
+      ) : null}
+    </div>
+  )
+}

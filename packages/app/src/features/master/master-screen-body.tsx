@@ -31,6 +31,7 @@ import {
   type MasterStarterPromptItem,
 } from '@ihui/shared'
 import { MasterTodayBoard } from './master-today-board'
+import { MasterCapabilityMap } from './master-capability-map'
 
 import { CloseButton, Button, FadeSlideIn, QuickActionButton, Tappable } from '@ihui/ui-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
@@ -119,6 +120,11 @@ export function MasterEmptyState({
                 />
               ))}
             </View>
+          </FadeSlideIn>
+        ) : null}
+        {!restoring ? (
+          <FadeSlideIn delay={80 + welcomeLines.length * 70 + 70}>
+            <MasterCapabilityMap tk={tk} onPickPrompt={onPickStarter} />
           </FadeSlideIn>
         ) : null}
       </View>

@@ -44164,6 +44164,42 @@
     "statusDeleted": "Deleted",
     "statusUnknown": "Unknown status"
   },
+  "masterCapability": {
+    "title": "See what I can do",
+    "expand": "Show capability map",
+    "collapse": "Hide capability map",
+    "hint": "Six things I can do — tap an example to start right away",
+    "deliver": {
+      "name": "Deliverables",
+      "desc": "Turn work into documents, spreadsheets, slides and reports you can open",
+      "example": "Turn today's meeting notes into a Word document"
+    },
+    "delegate": {
+      "name": "Delegate & team up",
+      "desc": "Dispatch work to agents, form teams, watch orchestration and runs",
+      "example": "Create an agent that writes weekly reports and draft a first version"
+    },
+    "operate": {
+      "name": "Run the business",
+      "desc": "Check every agent's health, review the ledger, fill team gaps, find ways to earn",
+      "example": "Run a full check on all agents and tell me who to fix first"
+    },
+    "schedule": {
+      "name": "Scheduled tasks",
+      "desc": "Get work done on time automatically and see today's plan at a glance",
+      "example": "Every workday at 8 AM, put together my to-do list"
+    },
+    "memory": {
+      "name": "Memory & preferences",
+      "desc": "Remember your habits and preferences so you don't repeat yourself",
+      "example": "Remember: keep everything I write in concise Chinese"
+    },
+    "trace": {
+      "name": "Trace & records",
+      "desc": "Look back at chats, operation logs, org chart and tasks",
+      "example": "Show me what the master did yesterday"
+    }
+  },
   "masterEval": {
     "title": "Master evaluation performance",
     "loading": "Loading evaluation results",
