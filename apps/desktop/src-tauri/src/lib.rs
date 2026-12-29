@@ -7340,6 +7340,14 @@ fn ensure_file_associations_registered() {
     if !launcher.is_file() {
         return;
     }
+    // 临时目录/开发壳可能只有 智汇AI.exe 而没有逐格式图标资源；此时绝不能把全量
+    // IHUI.File.<ext> 的 DefaultIcon 覆盖成通用 exe 图标、也不该把用户「打开方式」
+    // 指向临时目录。正式安装包会在安装根放好 file-icons（hooks.nsi POSTINSTALL 复制）。
+    let file_icons = root.join("file-icons");
+    if !file_icons.join(".docx.ico").is_file() {
+        log::info!("[assoc] 安装根缺少逐格式图标资源，跳过打开方式登记: {}", root.display());
+        return;
+    }
     let launcher_s = launcher.to_string_lossy().to_string();
     let command = format!("\"{launcher_s}\" \"%1\"");
     let icon = format!("{launcher_s},0");
@@ -7355,7 +7363,6 @@ fn ensure_file_associations_registered() {
     writes.push((format!("{app_key}\\shell\\open\\command"), "".to_string(), command.clone()));
     // 逐扩展名独立 ProgID + 右下角扩展名角标图标：Windows「打开方式」与默认应用列表按 ProgID 的
     // DefaultIcon 显示格式图标；之前 700+ 扩展名共用两个 ProgID 和 exe 图标，选完默认应用后全是同一个图标。
-    let file_icons = root.join("file-icons");
     for exts in [DOCUMENT_EXTS, MEDIA_EXTS] {
         for ext in exts.iter().copied() {
             let prog = format!("IHUI.File{ext}");

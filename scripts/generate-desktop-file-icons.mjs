@@ -1,4 +1,4 @@
-// 生成桌面端「打开方式」逐格式图标：主图标 + 右下角扩展名角标。
+// 生成桌面端「打开方式」逐格式图标：品牌黑卡 + 原 Logo 重排 + 右下角标。
 // 单一真相源：扩展名清单直接读取 apps/desktop/src-tauri/src/lib.rs 的 DOCUMENT_EXTS / MEDIA_EXTS。
 // 用法：node scripts/generate-desktop-file-icons.mjs
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
@@ -39,35 +39,65 @@ function icoFromPngs(entries) {
   return Buffer.concat([header, dir, ...entries.map((e) => e.png)])
 }
 
-function badgeSvg(size, label) {
-  const w = Math.round(size * 0.62)
-  const h = Math.round(size * 0.42)
-  const x = size - w - Math.max(1, Math.round(size * 0.02))
-  const y = size - h - Math.max(1, Math.round(size * 0.02))
-  const radius = Math.max(2, Math.round(size * 0.09))
-  const fontSize = Math.max(5, Math.round(h * (label.length > 3 ? 0.52 : 0.66)))
-  const stroke = Math.max(1, Math.round(size * 0.025))
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}">
-    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${radius}" fill="#0f172a" stroke="#ffffff" stroke-width="${stroke}"/>
-    <text x="${x + w / 2}" y="${y + h / 2 + fontSize * 0.36}" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="${fontSize}" fill="#ffffff">${label}</text>
-  </svg>`
+// 256 大图按 256 坐标系设计；48/32/16 单独排版，避免等比缩小后角标文字不可读。
+const SMALL = {
+  48: { margin: 1, radius: 11, logo: 38, lx: 3, ly: 0, bx: 16.5, by: 30.5, bw: 29.5, bh: 14.5, br: 4, fs: 8.5, ls: -0.35 },
+  32: { margin: 1, radius: 7.5, logo: 27, lx: 1.5, ly: 0, bx: 10.5, by: 20.5, bw: 20.5, bh: 10.5, br: 2.8, fs: 5.9, ls: -0.25 },
+  16: { margin: 0.5, radius: 4, logo: 13, lx: 1.5, ly: 0, bx: 7.5, by: 10.5, bw: 8, bh: 5, br: 1.4, fs: 0, ls: 0 },
+}
+
+async function renderIcon(size, label) {
+  const p = SMALL[size] || {
+    margin: 6,
+    radius: 58,
+    logo: 200,
+    lx: 28,
+    ly: 4,
+    bx: 116,
+    by: 172,
+    bw: 120,
+    bh: 54,
+    br: 14,
+    fs: label.length >= 4 ? 27 : 30,
+    ls: -0.5,
+    view: 256,
+  }
+  const vb = p.view || size
+  const card = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${vb}" height="${vb}" viewBox="0 0 ${vb} ${vb}">
+    <rect x="${p.margin}" y="${p.margin}" width="${vb - p.margin * 2}" height="${vb - p.margin * 2}" rx="${p.radius}" fill="#000000"/>
+    <rect x="${p.margin + 1.4}" y="${p.margin + 1.4}" width="${vb - p.margin * 2 - 2.8}" height="${vb - p.margin * 2 - 2.8}" rx="${Math.max(0, p.radius - 1.4)}" fill="none" stroke="#2B2F3A" stroke-width="${Math.max(0.6, vb * 0.0058)}"/>
+  </svg>`)
+  const logoSize = Math.max(1, Math.round(p.logo * size / vb))
+  const logoLeft = Math.round(p.lx * size / vb)
+  const logoTop = Math.round(p.ly * size / vb)
+  const logo = await sharp(BASE_ICON).resize(logoSize, logoSize).png().toBuffer()
+  const textY = p.by + p.bh / 2 + p.fs * 0.35
+  const text = p.fs > 0
+    ? `<text x="${p.bx + p.bw / 2}" y="${textY.toFixed(2)}" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="${p.fs}" letter-spacing="${p.ls}" fill="#08090C">${label}</text>`
+    : ''
+  const badge = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${vb}" height="${vb}" viewBox="0 0 ${vb} ${vb}">
+    <rect x="${p.bx}" y="${p.by}" width="${p.bw}" height="${p.bh}" rx="${p.br}" fill="#FFFFFF"/>
+    ${text}
+  </svg>`)
+  const badgeLayer = await sharp(badge).resize(size, size).png().toBuffer()
+  return sharp(card)
+    .composite([
+      { input: logo, left: logoLeft, top: logoTop },
+      { input: badgeLayer, left: 0, top: 0 },
+    ])
+    .png({ compressionLevel: 9, palette: true })
+    .toBuffer()
 }
 
 const libSource = readFileSync(LIB_RS, 'utf8')
 const exts = [...new Set([...extsOf(libSource, 'DOCUMENT_EXTS'), ...extsOf(libSource, 'MEDIA_EXTS')])]
 mkdirSync(OUT_DIR, { recursive: true })
-const base = sharp(BASE_ICON).png()
 const sizes = [16, 32, 48, 256]
 for (const ext of exts) {
   const label = ext.slice(1).toUpperCase().slice(0, 4)
   const entries = []
   for (const size of sizes) {
-    const resized = await base.clone().resize(size, size).toBuffer()
-    const png = await sharp(resized)
-      .composite([{ input: Buffer.from(badgeSvg(size, label)) }])
-      .png({ compressionLevel: 9, palette: true })
-      .toBuffer()
-    entries.push({ size, png })
+    entries.push({ size, png: await renderIcon(size, label) })
   }
   writeFileSync(join(OUT_DIR, `${ext}.ico`), icoFromPngs(entries))
 }

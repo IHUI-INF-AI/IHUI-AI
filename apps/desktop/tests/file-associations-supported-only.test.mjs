@@ -577,6 +577,7 @@ test('逐扩展名独立 ProgID 与右下角格式角标图标(2026-12-29 李总
   assert.doesNotMatch(lib, /for \(prog, label\) in \[\("IHUI\.Document"/)
   assert.match(lib, /let legacy_progids = \["IHUI\.Document", "IHUI\.Media"\];/)
   assert.match(lib, /delete_value\(legacy\)/)
+  assert.match(lib, /file_icons\.join\("\.docx\.ico"\)\.is_file\(\)/)
   const matchAll = (text, pattern) => [...text.matchAll(pattern)].map((m) => m[1])
   const exts = [
     ...matchAll(lib.match(/const DOCUMENT_EXTS: &\[&str\] = &\[([\s\S]*?)\];/)?.[1] ?? '', /"(\.[\w-]+)"/g),
