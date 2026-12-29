@@ -314,10 +314,12 @@ export default function RemotePage() {
   const mseQueueRef = React.useRef<ArrayBuffer[]>([])
   const framesRef = React.useRef(0)
   const bytesRef = React.useRef(0)
-  // 帧率/码率按最近 3 秒滑动平均显示：单秒帧计数受采集、编码、网络抖动影响，
-  // 会在 30↔60 之间来回窜；平均后读数贴着真实稳定水平，不再秒级跳变。
+  // 帧率/码率按最近 3 个采样窗口滑动平均显示。每个窗口按真实墙钟耗时归一化：
+  // 页面被系统短暂挂起/卡顿后定时器会晚触发，若仍把「本窗口累计帧数」当成 1 秒，
+  // 会误报出 130 帧或 11Mbps 的假读数，并触发自适应画质误降档。
   const fpsWindowRef = React.useRef<number[]>([])
   const bytesWindowRef = React.useRef<number[]>([])
+  const lastStatsTickAtRef = React.useRef(0)
   const phaseRef = React.useRef<Phase>('idle')
   // 同一条连接 1.5 秒内只发一次 start：paired 与 host_online 会相邻到达，
   // 重复发会让被控端重建一次会话，画面上看就是闪一下。
@@ -398,13 +400,16 @@ export default function RemotePage() {
     const timer = window.setInterval(() => {
       const fpsWin = fpsWindowRef.current
       const bpsWin = bytesWindowRef.current
-      fpsWin.push(framesRef.current)
-      bpsWin.push(bytesRef.current)
+      const nowTick = performance.now()
+      const prevTick = lastStatsTickAtRef.current
+      lastStatsTickAtRef.current = nowTick
+      const elapsedSec = prevTick > 0 ? Math.max(0.2, (nowTick - prevTick) / 1000) : 1
+      fpsWin.push(framesRef.current / elapsedSec)
+      bpsWin.push((bytesRef.current * 8) / 1000 / elapsedSec)
       if (fpsWin.length > 3) fpsWin.shift()
       if (bpsWin.length > 3) bpsWin.shift()
-      const secs = fpsWin.length
-      const avgFps = fpsWin.reduce((a, b) => a + b, 0) / secs
-      const avgKbps = (bpsWin.reduce((a, b) => a + b, 0) * 8) / 1000 / secs
+      const avgFps = fpsWin.reduce((a, b) => a + b, 0) / fpsWin.length
+      const avgKbps = bpsWin.reduce((a, b) => a + b, 0) / bpsWin.length
       setStats((prev) => ({
         ...prev,
         fps: Math.round(avgFps),
@@ -539,6 +544,7 @@ export default function RemotePage() {
     setDownloading(false)
     fpsWindowRef.current = []
     bytesWindowRef.current = []
+    lastStatsTickAtRef.current = 0
     framesRef.current = 0
     bytesRef.current = 0
     const audio = audioCtxRef.current

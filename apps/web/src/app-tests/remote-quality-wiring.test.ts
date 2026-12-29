@@ -22,6 +22,14 @@ describe('Web 远程自适应画质接线锁', () => {
     expect(src).not.toContain('bitrateMbps: 3,')
   })
 
+  it('帧率/码率按真实墙钟耗时归一化，避免定时器延迟误报并误触发降档', () => {
+    const src = read('page.tsx')
+    expect(src).toContain('lastStatsTickAtRef')
+    expect(src).toContain('(nowTick - prevTick) / 1000')
+    expect(src).toContain('framesRef.current / elapsedSec')
+    expect(src).toContain('/ 1000 / elapsedSec')
+  })
+
   it('60 帧基线：解码队列容忍公网突发，优先硬解并降低画布合成延迟', () => {
     const receiver = read('use-remote-video-receiver.ts')
     expect(receiver).toContain('DECODE_QUEUE_MAX = 240')
