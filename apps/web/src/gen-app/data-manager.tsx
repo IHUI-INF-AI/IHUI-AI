@@ -8,6 +8,7 @@
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import {
   ArrowLeft,
   CheckCircle2,
@@ -75,6 +76,7 @@ export function AppDataManager({
   collectionKey: string
   onBack: () => void
 }) {
+  const t = useTranslations('genAppData')
   const collection = app.spec.collections.find((item) => item.key === collectionKey)
   const PAGE_SIZE = 100
   const [records, setRecords] = React.useState<GenAppApiRecord[]>([])
@@ -116,11 +118,11 @@ export function AppDataManager({
       if (requestId !== requestIdRef.current) return
       setRecords([])
       setTotal(0)
-      setError(toFriendlyOr(err, '加载失败'))
+      setError(toFriendlyOr(err, t('loadFailed')))
     } finally {
       if (requestId === requestIdRef.current) setLoading(false)
     }
-  }, [app.id, collection, debouncedQuery, page, status])
+  }, [app.id, collection, debouncedQuery, page, status, t])
 
   React.useEffect(() => {
     void load()
@@ -129,18 +131,16 @@ export function AppDataManager({
   if (!collection) {
     return (
       <div className="font-[weight:inherit] p-8 text-body text-slate-500">
-        数据集合不存在。
+        {t('collectionNotFound')}
         {/* back-label-exempt: 已配 ChevronLeft 矢量箭头,「返回」是按钮标签不是箭头替代 */}
-        <Button
-          variant="bare"
-          size="auto"
+        <button
           type="button"
           onClick={onBack}
           className="ml-2 text-[var(--gen-primary,#0f766e)] underline"
         >
           <ChevronLeft aria-hidden="true" className="inline size-4 align-[-3px]" />
-          <span>返回</span>
-        </Button>
+          <span>{t('back')}</span>
+        </button>
       </div>
     )
   }
@@ -149,10 +149,10 @@ export function AppDataManager({
     let reason: string | undefined
     if (next === 'rejected') {
       const input = await prompt({
-        title: '驳回记录',
-        description: '请输入驳回原因，访客可见。',
-        placeholder: '例如：信息不完整，请补充联系方式',
-        confirmText: '确认驳回',
+        title: t('rejectTitle'),
+        description: t('rejectDesc'),
+        placeholder: t('rejectPlaceholder'),
+        confirmText: t('rejectConfirm'),
       })
       if (input === null) return
       reason = input
@@ -163,9 +163,9 @@ export function AppDataManager({
     try {
       const updated = await reviewRecord(app.id, record.id, { status: next, reason })
       setRecords((current) => current.map((item) => (item.id === updated.id ? updated : item)))
-      setNotice(next === 'approved' ? '已通过' : '已驳回')
+      setNotice(next === 'approved' ? t('approved') : t('rejected'))
     } catch (err) {
-      setError(toFriendlyOr(err, '审核失败'))
+      setError(toFriendlyOr(err, t('reviewFailed')))
     } finally {
       setBusy(null)
     }
@@ -178,7 +178,7 @@ export function AppDataManager({
     try {
       const text = await file.text()
       const { headers, rows } = parseCsv(text)
-      if (!headers.length) throw new Error('CSV 没有表头')
+      if (!headers.length) throw new Error(t('csvNoHeader'))
       const allowed = new Set(collection.fields.map((field) => field.key))
       const keyedRows = rows.map((row) => {
         const next: Record<string, unknown> = {}
@@ -187,16 +187,16 @@ export function AppDataManager({
         }
         return next
       })
-      if (keyedRows.length === 0) throw new Error('CSV 没有数据行')
+      if (keyedRows.length === 0) throw new Error(t('csvNoRows'))
       const result = await importRecords(app.id, {
         collection: collection.key,
         rows: keyedRows,
         idempotencyKey: `${Date.now()}-${file.name}`,
       })
-      setNotice(`导入完成：成功 ${result.imported} 条，跳过 ${result.skipped} 条`)
+      setNotice(t('importDone', { imported: result.imported, skipped: result.skipped }))
       await load()
     } catch (err) {
-      setError(toFriendlyOr(err, '导入失败'))
+      setError(toFriendlyOr(err, t('importFailed')))
     } finally {
       setImporting(false)
     }
@@ -210,23 +210,21 @@ export function AppDataManager({
       <PromptDialogRenderer />
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <Button
-            variant="bare"
-            size="auto"
+          <button
             type="button"
             onClick={onBack}
             className="inline-flex items-center gap-1 text-label font-medium text-slate-500 hover:text-slate-900"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            返回应用
-          </Button>
+            {t('backToApp')}
+          </button>
           <div className="mt-2 flex items-center gap-2 text-label font-medium text-[var(--gen-primary,#0f766e)]">
             <Database className="h-4 w-4" />
-            数据管理
+            {t('dataManager')}
           </div>
           <h1 className="mt-1 page-title text-slate-900">{collection.name}</h1>
           <p className="font-[weight:inherit] mt-1 text-body text-slate-500">
-            共 {total} 条记录 · 访客提交后进入审核流，通过后锁定，只能驳回重提。
+            {t('summary', { total })}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -236,7 +234,7 @@ export function AppDataManager({
             ) : (
               <FileUp className="h-4 w-4" />
             )}
-            导入 CSV
+            {t('importCsv')}
             <input
               type="file"
               accept=".csv,text/csv"
@@ -256,7 +254,7 @@ export function AppDataManager({
             className="h-auto inline-flex items-center gap-2 rounded-xl border border-line-container bg-white px-4 py-2 text-body font-medium text-slate-700 hover:bg-slate-50"
           >
             <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
-            刷新
+            {t('refresh')}
           </Button>
         </div>
       </header>
@@ -279,7 +277,7 @@ export function AppDataManager({
         <SearchInput
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="搜索记录内容"
+          placeholder={t('searchPlaceholder')}
           wrapperClassName="min-w-[220px] flex-1"
         />
         <NativeSelect
@@ -287,15 +285,15 @@ export function AppDataManager({
           onChange={(event) => setStatus(event.target.value)}
           className="font-[weight:inherit] rounded-md border border-line-container px-3 py-2 text-body"
         >
-          <option value="">全部状态</option>
-          <option value="pending">待审核</option>
-          <option value="approved">已通过</option>
-          <option value="rejected">已驳回</option>
-          <option value="cancelled">已取消</option>
+          <option value="">{t('allStatuses')}</option>
+          <option value="pending">{t('statusPending')}</option>
+          <option value="approved">{t('statusApproved')}</option>
+          <option value="rejected">{t('statusRejected')}</option>
+          <option value="cancelled">{t('statusCancelled')}</option>
         </NativeSelect>
         <span className="font-[weight:inherit] inline-flex items-center gap-1 text-label text-slate-400">
           <ShieldCheck className="h-3.5 w-3.5" />
-          普通用户不可导出
+          {t('noExport')}
         </span>
       </div>
 
@@ -303,11 +301,11 @@ export function AppDataManager({
         {loading ? (
           <div className="font-[weight:inherit] flex items-center justify-center gap-2 py-16 text-body text-slate-500">
             <Loading iconOnly size="md" className="h-4 w-4" />
-            加载中…
+            {t('loading')}
           </div>
         ) : error && records.length === 0 ? (
           <div className="font-[weight:inherit] flex flex-col items-center gap-3 py-16 text-body text-slate-500">
-            <span>记录加载失败，请重试</span>
+            <span>{t('recordsLoadFailed')}</span>
             <Button
               variant="bare"
               type="button"
@@ -315,25 +313,25 @@ export function AppDataManager({
               className="h-auto inline-flex items-center gap-2 rounded-xl border border-line-container bg-white px-4 py-2 text-body font-medium text-slate-700 hover:bg-slate-50"
             >
               <RefreshCw className="h-4 w-4" />
-              重新加载
+              {t('reload')}
             </Button>
           </div>
         ) : records.length === 0 ? (
           <div className="font-[weight:inherit] py-16 text-center text-body text-slate-500">
-            暂无记录
+            {t('empty')}
           </div>
         ) : (
           <table className="font-[weight:inherit] w-full min-w-[1000px] border-collapse text-body">
             <thead className="font-[weight:inherit] bg-slate-50 text-left text-label uppercase tracking-wide text-slate-500">
               <tr>
-                <th className="px-4 py-3 font-medium">状态</th>
+                <th className="px-4 py-3 font-medium">{t('colStatus')}</th>
                 {visibleFields.map((field) => (
                   <th key={field.key} className="whitespace-nowrap px-4 py-3 font-medium">
                     {fieldLabel(field)}
                   </th>
                 ))}
-                <th className="px-4 py-3 font-medium">提交时间</th>
-                <th className="px-4 py-3 font-medium">审核</th>
+                <th className="px-4 py-3 font-medium">{t('colSubmittedAt')}</th>
+                <th className="px-4 py-3 font-medium">{t('colReview')}</th>
               </tr>
             </thead>
             <tbody>
@@ -375,7 +373,7 @@ export function AppDataManager({
                           className="h-auto font-[weight:inherit] inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-label text-emerald-700 disabled:opacity-50"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
-                          通过
+                          {t('approve')}
                         </Button>
                         <Button
                           variant="bare"
@@ -385,12 +383,12 @@ export function AppDataManager({
                           className="h-auto font-[weight:inherit] inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1.5 text-label text-rose-700 disabled:opacity-50"
                         >
                           <XCircle className="h-3.5 w-3.5" />
-                          驳回
+                          {t('reject')}
                         </Button>
                       </div>
                     ) : (
                       <span className="font-[weight:inherit] text-label text-slate-400">
-                        已处理
+                        {t('handled')}
                       </span>
                     )}
                   </td>
@@ -403,9 +401,7 @@ export function AppDataManager({
 
       {total > PAGE_SIZE && (
         <div className="font-[weight:inherit] flex items-center justify-between gap-3 text-body text-slate-500">
-          <span>
-            第 {page} / {totalPages} 页，共 {total} 条
-          </span>
+          <span>{t('pageInfo', { page, totalPages, total })}</span>
           <div className="flex gap-2">
             <Button
               variant="bare"
@@ -414,7 +410,7 @@ export function AppDataManager({
               onClick={() => setPage((current) => Math.max(1, current - 1))}
               className="h-auto rounded-md border border-line-container bg-white px-4 py-2 font-medium text-slate-700 disabled:opacity-50"
             >
-              上一页
+              {t('prevPage')}
             </Button>
             <Button
               variant="bare"
@@ -423,7 +419,7 @@ export function AppDataManager({
               onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
               className="h-auto rounded-md border border-line-container bg-white px-4 py-2 font-medium text-slate-700 disabled:opacity-50"
             >
-              下一页
+              {t('nextPage')}
             </Button>
           </div>
         </div>

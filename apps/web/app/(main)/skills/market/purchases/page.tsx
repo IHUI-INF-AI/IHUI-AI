@@ -9,16 +9,9 @@
 import * as React from 'react'
 import { Loading, Button, Textarea } from '@ihui/ui-react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  ArrowLeft,
-  CheckCircle2,
-  Clock,
-  Receipt,
-  ShoppingBag,
-  Undo2,
-  XCircle,
-} from 'lucide-react'
+import { ArrowLeft, CheckCircle2, Clock, Receipt, ShoppingBag, Undo2, XCircle } from 'lucide-react'
 
 import type { SkillMyPurchaseItem } from '@ihui/shared/skills/market'
 import { AuthGatePrompt, PageShell } from '@/components/common'
@@ -28,14 +21,20 @@ import { useAuthGate } from '@/hooks/use-auth-gate'
 import { formatPrice, toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 import { createDateFormatter } from '@/lib/date-format'
 
-const REQUEST_STATUS_LABEL: Record<string, string> = {
-  pending: '审核中',
-  approved: '已通过',
-  rejected: '已拒绝',
-  cancelled: '已撤回',
+const REQUEST_STATUS_KEYS: Record<string, string> = {
+  pending: 'purchaseStatusPending',
+  approved: 'purchaseStatusApproved',
+  rejected: 'purchaseStatusRejected',
+  cancelled: 'purchaseStatusCancelled',
 }
 
 export default function MySkillPurchasesPage() {
+  const t = useTranslations('skillMarket')
+  const tc = useTranslations('common')
+  const requestStatusText = (s: string) => {
+    const key = REQUEST_STATUS_KEYS[s]
+    return key ? t(key) : s
+  }
   const { allow } = useAuthGate()
   const qc = useQueryClient()
   const [target, setTarget] = React.useState<SkillMyPurchaseItem | null>(null)
@@ -56,11 +55,7 @@ export default function MySkillPurchasesPage() {
       setTarget(null)
       setReason('')
       setError(null)
-      setBanner(
-        result.alreadyRequested
-          ? '该笔购买已有待审退款申请，未重复提交。'
-          : '退款申请已提交，等待运营审核；审核通过后原路退回钱包。',
-      )
+      setBanner(result.alreadyRequested ? t('purchasesAlreadyRequested') : t('purchasesSubmitted'))
       void qc.invalidateQueries({ queryKey: ['skills-market', 'my-purchases'] })
     },
     onError: (e: Error) => setError(toUserFriendlyMessage(e)),
@@ -82,11 +77,9 @@ export default function MySkillPurchasesPage() {
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <Receipt className="h-6 w-6 text-primary" />
-            <h1 className="page-title">我的购买</h1>
+            <h1 className="page-title">{t('purchasesTitle')}</h1>
           </div>
-          <p className="text-label text-muted-foreground">
-            查看已购 Skill 与退款进度；提交申请后由运营审核，通过后原路退回钱包。
-          </p>
+          <p className="text-label text-muted-foreground">{t('purchasesSubtitle')}</p>
         </div>
         <div className="flex flex-wrap items-center gap-3 text-label">
           <Link
@@ -94,13 +87,13 @@ export default function MySkillPurchasesPage() {
             className="inline-flex items-center gap-1 text-primary hover:underline"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            返回 Skill 市场
+            {t('backToMarket')}
           </Link>
           <Link
             href="/skills/market/earnings"
             className="inline-flex items-center gap-1 text-primary hover:underline"
           >
-            我的收益
+            {t('earnings')}
           </Link>
         </div>
       </header>
@@ -116,24 +109,22 @@ export default function MySkillPurchasesPage() {
       ) : query.isLoading ? (
         <div className="flex items-center justify-center gap-2 rounded-lg py-12 text-body text-muted-foreground">
           <Loading iconOnly size="md" className="h-4 w-4" />
-          加载中…
+          {tc('loading')}
         </div>
       ) : query.error ? (
         <div className="rounded-lg bg-destructive/10 p-4 text-body text-destructive">
-          {toFriendlyOr(query.error, '加载失败，请稍后重试')}
+          {toFriendlyOr(query.error, t('loadFailed'))}
         </div>
       ) : items.length === 0 ? (
         <div className="rounded-lg p-10 text-center">
           <ShoppingBag className="mx-auto mb-2 h-10 w-10 opacity-30" />
-          <p className="text-body font-medium">还没有购买记录</p>
-          <p className="mt-1 text-label text-muted-foreground">
-            在 Skill 市场购买付费技能后，这里会显示订单与退款入口。
-          </p>
+          <p className="text-body font-medium">{t('purchasesEmptyTitle')}</p>
+          <p className="mt-1 text-label text-muted-foreground">{t('purchasesEmptyDesc')}</p>
           <Link
             href="/skills/market"
             className="mt-4 inline-flex items-center gap-1 text-label text-primary hover:underline"
           >
-            去 Skill 市场看看
+            {t('purchasesGoMarket')}
           </Link>
           <div className="mt-3 flex justify-center">
             <AiAssistButton ctx={{ channel: 'list', errorCode: 'skills.purchases_empty' }} />
@@ -144,11 +135,11 @@ export default function MySkillPurchasesPage() {
           <table className="w-full text-body">
             <thead className="bg-muted/50 text-left text-label text-muted-foreground">
               <tr>
-                <th className="px-4 py-2.5 font-medium">技能</th>
-                <th className="px-4 py-2.5 font-medium">成交价</th>
-                <th className="px-4 py-2.5 font-medium">购买时间</th>
-                <th className="px-4 py-2.5 font-medium">状态</th>
-                <th className="px-4 py-2.5 text-right font-medium">操作</th>
+                <th className="px-4 py-2.5 font-medium">{t('earningsTableSkill')}</th>
+                <th className="px-4 py-2.5 font-medium">{t('earningsTablePrice')}</th>
+                <th className="px-4 py-2.5 font-medium">{t('purchasesColTime')}</th>
+                <th className="px-4 py-2.5 font-medium">{t('earningsTableStatus')}</th>
+                <th className="px-4 py-2.5 text-right font-medium">{tc('actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -163,7 +154,7 @@ export default function MySkillPurchasesPage() {
                       <div className="font-medium">{item.skillName}</div>
                       {request && (
                         <div className="mt-1 text-label text-muted-foreground">
-                          {REQUEST_STATUS_LABEL[request.status] ?? request.status}
+                          {requestStatusText(request.status)}
                           {request.reason ? ` · ${request.reason}` : ''}
                         </div>
                       )}
@@ -179,7 +170,9 @@ export default function MySkillPurchasesPage() {
                         <div>
                           <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-label text-slate-700">
                             <CheckCircle2 className="h-3 w-3" />
-                            已退款 {formatPrice(item.refundAmountCents)}
+                            {t('purchaseRefundedAmount', {
+                              amount: formatPrice(item.refundAmountCents),
+                            })}
                           </span>
                           {item.refundedAt && (
                             <div className="mt-1 text-label text-muted-foreground">
@@ -190,23 +183,23 @@ export default function MySkillPurchasesPage() {
                       ) : request?.status === 'pending' ? (
                         <span className="inline-flex items-center gap-1 rounded bg-amber-50 px-2 py-0.5 text-label text-amber-700">
                           <Clock className="h-3 w-3" />
-                          退款审核中
+                          {t('purchaseRefunding')}
                         </span>
                       ) : request?.status === 'rejected' ? (
                         <div>
                           <span className="inline-flex items-center gap-1 rounded bg-red-50 px-2 py-0.5 text-label text-red-700">
                             <XCircle className="h-3 w-3" />
-                            申请被拒绝
+                            {t('purchaseRejected')}
                           </span>
                           {request.reviewNote && (
                             <div className="mt-1 text-label text-muted-foreground">
-                              审核说明：{request.reviewNote}
+                              {t('purchaseReviewNote', { note: request.reviewNote })}
                             </div>
                           )}
                         </div>
                       ) : (
                         <span className="rounded bg-emerald-50 px-2 py-0.5 text-label text-emerald-700">
-                          在购
+                          {t('purchaseActive')}
                         </span>
                       )}
                     </td>
@@ -219,14 +212,16 @@ export default function MySkillPurchasesPage() {
                           className="h-auto inline-flex items-center gap-1 rounded-md border border-line-container px-3 py-1.5 text-label font-medium hover:bg-muted/40"
                         >
                           <Undo2 className="h-3.5 w-3.5" />
-                          {request?.status === 'rejected' ? '重新申请' : '申请退款'}
+                          {request?.status === 'rejected'
+                            ? t('purchaseReapply')
+                            : t('purchaseApplyRefund')}
                         </Button>
                       ) : (
                         <span className="text-label text-muted-foreground">
                           {request?.status === 'pending'
-                            ? '等待审核'
+                            ? t('purchaseWaitingReview')
                             : item.status === 'refunded'
-                              ? '已退款'
+                              ? t('purchaseRefunded')
                               : '—'}
                         </span>
                       )}
@@ -246,7 +241,7 @@ export default function MySkillPurchasesPage() {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="申请退款"
+          aria-label={t('purchaseApplyRefund')}
           className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 p-4"
           onClick={() => {
             setTarget(null)
@@ -258,14 +253,16 @@ export default function MySkillPurchasesPage() {
             className="w-full max-w-md rounded-lg border border-line-container bg-background p-5 shadow-elevation-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 className="text-title font-semibold">申请退款</h2>
+            <h2 className="text-title font-semibold">{t('purchaseApplyRefund')}</h2>
             <p className="mt-2 text-body text-muted-foreground">
-              技能「{target.skillName}」成交价 {formatPrice(target.priceCents)}
-              。提交后进入运营审核，审核通过才退款，不是立即到账。
+              {t('purchasesRefundDesc', {
+                name: target.skillName,
+                price: formatPrice(target.priceCents),
+              })}
             </p>
             <Textarea
               className="mt-3 min-h-24 w-full rounded-md border border-line-container bg-background px-3 py-2 text-body focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
-              placeholder="请说明退款原因（至少 5 个字，最多 500 字）"
+              placeholder={t('purchasesReasonPlaceholder')}
               maxLength={500}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
@@ -281,7 +278,7 @@ export default function MySkillPurchasesPage() {
                   setError(null)
                 }}
               >
-                取消
+                {tc('cancel')}
               </Button>
               <Button
                 type="button"
@@ -291,8 +288,10 @@ export default function MySkillPurchasesPage() {
                   requestMutation.mutate({ purchaseId: target.id, reason: reason.trim() })
                 }
               >
-                {requestMutation.isPending && <Loading iconOnly size="md" className="h-3.5 w-3.5" />}
-                提交申请
+                {requestMutation.isPending && (
+                  <Loading iconOnly size="md" className="h-3.5 w-3.5" />
+                )}
+                {t('purchasesSubmit')}
               </Button>
             </div>
           </div>
