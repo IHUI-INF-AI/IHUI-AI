@@ -670,8 +670,10 @@ function DeferredChrome({ userId }: { userId?: string }) {
   if (!ready) return null
   return (
     <>
-      {/* 更新/安装提示:统一顶部居中挂住(与 RN 端更新卡对齐)。 */}
+      {/* 更新/安装提示:统一顶部居中挂住(与 RN 端更新卡对齐)。
+          壁纸模式(大屏沉浸)下由 globals.css 按 data-global-overlay 锚点整体隐藏，覆盖此容器内所有当前与未来的更新/安装提示。 */}
       <div
+        data-global-overlay="update-banners"
         className="pointer-events-none fixed right-0 top-1.5 z-modal flex flex-col items-center gap-2 px-4"
         style={FLOATING_BANNER_ANCHOR_STYLE}
       >
@@ -684,7 +686,10 @@ function DeferredChrome({ userId }: { userId?: string }) {
       </div>
 
       {/* PWA 安装提示:右下角,小尺寸并 30 秒自动关闭 */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-4 z-modal flex justify-end px-4">
+      <div
+        data-global-overlay="pwa-install"
+        className="pointer-events-none fixed inset-x-0 bottom-4 z-modal flex justify-end px-4"
+      >
         <div className="pointer-events-auto w-full max-w-[320px]">
           <PWAInstallPrompt />
         </div>

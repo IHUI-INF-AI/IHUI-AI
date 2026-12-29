@@ -2192,6 +2192,11 @@ html[data-wallpaper='1']:has(.wb-root, .quant-live-header-aura)
   > button[data-monitor-tab='panels'] {
   display: none !important;
 }
+/* 壁纸大屏不显示版本更新/PWA 安装等全局提示浮层(整体隐藏容器，当前与未来的提示一并覆盖) */
+html[data-wallpaper='1']:has(.wb-root, .quant-live-header-aura) [data-global-overlay='update-banners'],
+html[data-wallpaper='1']:has(.wb-root, .quant-live-header-aura) [data-global-overlay='pwa-install'] {
+  display: none !important;
+}
 html.ihui-wallpaper-boot[data-wallpaper='1']:has(.wb-root, .quant-live-header-aura)
   [data-testid='ai-panel-root'] {
   display: none !important;
