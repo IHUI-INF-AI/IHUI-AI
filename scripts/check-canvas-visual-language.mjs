@@ -404,6 +404,15 @@ export function findCanvasMinimapContractViolations(content, file = WEB_MINIMAP)
       text: 'setTimeout(',
     })
   }
+  const legacyControl = source.match(/data-testid="canvas-minimap-(?:collapse|expand)"/)
+  if (legacyControl) {
+    hits.push({
+      line: lineOfIndex(source, legacyControl.index ?? 0),
+      id: 'canvas-minimap-legacy-controls',
+      label: '旧版常驻最小化/展开控件(canvas-minimap-collapse/expand)不得回潮,收起与固定只走淡色触发点',
+      text: legacyControl[0],
+    })
+  }
   return hits
 }
 
@@ -607,6 +616,22 @@ function runSelfTest() {
       WEB_MINIMAP,
       minimapSnippet.replace('setTimeout(() => close(), 150)', 'close()'),
       ['canvas-minimap-close-delay'],
+    ],
+    [
+      WEB_MINIMAP,
+      minimapSnippet.replace(
+        '<div data-testid="canvas-minimap-panel"><MiniMap /></div>',
+        '<div data-testid="canvas-minimap-panel"><MiniMap /><button data-testid="canvas-minimap-collapse" /></div>',
+      ),
+      ['canvas-minimap-legacy-controls'],
+    ],
+    [
+      WEB_MINIMAP,
+      minimapSnippet.replace(
+        '<div data-testid="canvas-minimap-panel"><MiniMap /></div>',
+        '<div data-testid="canvas-minimap-panel"><MiniMap /><button data-testid="canvas-minimap-expand" /></div>',
+      ),
+      ['canvas-minimap-legacy-controls'],
     ],
     [
       WEB_MINIMAP,
