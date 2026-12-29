@@ -1311,7 +1311,7 @@
     },
     "scripts/check-web-form-controls-single-source.mjs": {
       "face": "auto",
-      "reason": "按运行模式:--staged ⇒ 索引 blob,默认 HEAD ⇒ HEAD blob,--worktree(配 IHUI_GATE_BODY_SOURCE=worktree)仅供人工;逐文件对基线 web-form-controls-baseline.json 棘轮只拦新增;2026-12-15 建门,textarea/select 清零当日补登记"
+      "reason": "按运行模式:--staged ⇒ 索引 blob,默认 HEAD ⇒ HEAD blob,--worktree(配 IHUI_GATE_BODY_SOURCE=worktree)仅供人工;零基线硬锁,基线必须全 0、禁止抬高,零豁免;pre-commit/guardian/推送接收端三通道执行;2026-12-30 补 F3 裸 input 根治"
     },
     "scripts/check-search-input-single-source.mjs": {
       "face": "auto",

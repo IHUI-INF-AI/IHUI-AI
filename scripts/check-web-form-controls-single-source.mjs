@@ -19,13 +19,12 @@
  *   F2 裸 <select>    → 走 apps/web/src/components/form/Select.tsx
  *   F3 裸 <input>     → 走 @ihui/ui-react 的 Input(与 RN 同源 input-spec)
  *
- * 棘轮口径(§12e):
+ * 零基线硬锁(2026-12-30 李总定案「彻底根治」):
  *   - 基线 = HEAD 面逐文件计数,落 scripts/data/web-form-controls-baseline.json
- *   - 当前某文件计数 > 基线 ⇒ 红;只拦新增,存量一律只报数
- *   - 存量下降不自动改基线,只在提示里点名可下移
- *
- * 豁免:文件内出现 `form-exempt: <原因>` 即整文件免(与 RN 门 344 R31 同口径)。
- *   出口族自身(SELF_FILES)天然免 —— 它们就是被收编的目标。
+ *   - F1/F2/F3 基线必须全 0;任何非 0 基线直接判未通过
+ *   - --update-baseline 遇到任何违规文件拒绝写入,禁止靠抬高基线合法化
+ *   - 零豁免:不再识别 form-exempt;Web 生产 .tsx 内不得出现原生 input/textarea/select
+ *   - 同一判据由 pre-commit、guardian 全量档、推送中继接收端三通道执行;推送接收端按 oldrev..newrev 复核
  *
  * 取材纪律(§0 规则 4):全量判 HEAD blob、--staged 判索引 blob、--worktree 仅人工;
  * 取不到一律 exit 2 显式未判定,不冒绿。
@@ -40,8 +39,8 @@
  */
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { Undetermined, hideComments } from './lib/face-reader.mjs'
 import { judge, loadFaceTexts, readBaseline, repoRoot } from './lib/web-single-source-face.mjs'
@@ -49,7 +48,7 @@ import { judge, loadFaceTexts, readBaseline, repoRoot } from './lib/web-single-s
 const HERE = dirname(fileURLToPath(import.meta.url))
 const BASELINE_PATH = 'scripts/data/web-form-controls-baseline.json'
 
-const RULES = [
+export const RULES = [
   {
     id: 'F1',
     label: 'Web 端裸 <textarea>(应走 Textarea 出口)',
@@ -67,32 +66,22 @@ const RULES = [
   },
 ]
 
-/** 出口定义文件不算手搓(它们内部当然有原生标签)。 */
-const SELF_FILES = new Set([
-  // 业务复合层(带 label/error/计数)
-  'apps/web/src/components/form/Textarea.tsx',
-  'apps/web/src/components/form/Select.tsx',
-  'apps/web/src/components/form/Input.tsx',
-  'apps/web/src/components/form/Checkbox.tsx',
-  'apps/web/src/components/form/Radio.tsx',
-  'apps/web/src/components/form/DatePicker.tsx',
-  'apps/web/src/components/form/FormField.tsx',
-  // 基座原语(在 packages 下,本门扫描根是 apps/web,登记仅为语义完整)
-  'packages/ui-react/src/components/textarea.tsx',
-  'packages/ui-react/src/components/native-select.tsx',
-])
-
-const EXEMPT_RE = /form-exempt:\s*\S+/
+/** 与 web-single-source-face 的扫描面完全一致:仅 apps/web/app 与 apps/web/src 下的生产 .tsx。 */
+export function isWebFormScanFile(file) {
+  const f = String(file).replace(/\\/g, '/')
+  if (!/\.tsx$/.test(f)) return false
+  if (!(f.startsWith('apps/web/app/') || f.startsWith('apps/web/src/'))) return false
+  if (f.includes('/__tests__/') || f.includes('/tests/')) return false
+  if (/\.(test|spec)\.tsx$/.test(f)) return false
+  return true
+}
 
 /**
- * 逐文件计数:同一规则在一个文件里命中多处只记 1 次
- * (基线读的是「几个文件在犯」,清存量时按文件推进,不看单文件犯了几次)。
+ * 逐文件计数:同一规则在一个文件里命中多处只记 1 次。
+ * 零豁免:不再识别 form-exempt,Web 生产代码一律不得手搓原生控件。
  */
-function countWebForm(text, file = '') {
+export function countWebForm(text) {
   const out = { F1: 0, F2: 0, F3: 0 }
-  if (SELF_FILES.has(file)) return out
-  /* 豁免判原文:form-exempt 本身就写在注释里,hideComments 之后会被一并抹掉。 */
-  if (EXEMPT_RE.test(text)) return out
   const body = hideComments(text)
   if (/<textarea\b/.test(body)) out.F1 = 1
   if (/<select\b/.test(body)) out.F2 = 1
@@ -105,7 +94,8 @@ function tally(texts) {
   const files = Object.fromEntries(RULES.map((r) => [r.id, {}]))
   let hitFiles = 0
   for (const [file, text] of Object.entries(texts)) {
-    const c = countWebForm(text, file)
+    if (!isWebFormScanFile(file)) continue
+    const c = countWebForm(text)
     let any = false
     for (const r of RULES) {
       if (c[r.id] > 0) {
@@ -137,16 +127,16 @@ function selfTest() {
   const cases = [
     // F1 正例:裸 textarea
     { text: '<textarea className="w-full" />', id: 'F1', want: 1 },
-    // F1 出口本尊:form/Textarea.tsx 内部不算
-    { text: '<textarea />', id: 'F1', want: 0, file: 'apps/web/src/components/form/Textarea.tsx' },
-    // F1 豁免:整文件带 form-exempt
-    { text: '/* form-exempt: 聊天输入框需自定义几何 */\n<textarea />', id: 'F1', want: 0 },
+    // F1 包装层里也不允许手搓原生标签(原语在 packages/ui-react)
+    { text: '<textarea />', id: 'F1', want: 1, file: 'apps/web/src/components/form/Textarea.tsx' },
+    // form-exempt 不再豁免
+    { text: '/* form-exempt: 聊天输入框需自定义几何 */\n<textarea />', id: 'F1', want: 1 },
     // F1 反例:只有 import 没有标签
     { text: "import { Textarea } from '@/components/form'\n<Textarea />", id: 'F1', want: 0 },
     // F2 正例:裸 select
     { text: '<select name="x"><option>a</option></select>', id: 'F2', want: 1 },
-    // F2 出口本尊
-    { text: '<select />', id: 'F2', want: 0, file: 'apps/web/src/components/form/Select.tsx' },
+    // F2 包装层里也不允许手搓原生标签
+    { text: '<select />', id: 'F2', want: 1, file: 'apps/web/src/components/form/Select.tsx' },
     // F2 反例:注释里的 select 不算(hideComments 抹掉)
     { text: '{/* 旧实现 <select> 已删 */}', id: 'F2', want: 0 },
     // F3 正例:裸 input
@@ -178,6 +168,15 @@ function main() {
 
   if (updateBaseline) {
     const b = buildBaselineFromHead(root)
+    const dirty = RULES.filter((r) => (b.totals[r.id] ?? 0) > 0)
+    if (dirty.length > 0) {
+      console.error(
+        '❌ 拒绝抬高基线:Web 端仍有手搓表单控件(' +
+          dirty.map((r) => r.id + ' ' + b.totals[r.id]).join(' / ') +
+          '),基线必须全 0;请先迁移为共享 Input / Textarea / Select。',
+      )
+      process.exit(1)
+    }
     writeFileSync(join(root, BASELINE_PATH), JSON.stringify(b, null, 2) + '\n')
     console.log(
       `✅ 基线已从 HEAD 重算并写入 ${BASELINE_PATH}:` +
@@ -209,6 +208,15 @@ function main() {
   if (!baseline) {
     console.error(`[UNDETERMINED] 未判定:基线 ${BASELINE_PATH} 不存在`)
     process.exit(2)
+  }
+  const raised = RULES.filter((r) => (baseline.totals?.[r.id] ?? 0) > 0)
+  if (raised.length > 0) {
+    console.error(
+      '❌ 基线被抬高:' +
+        raised.map((r) => `${r.id} 基线 ${baseline.totals[r.id]}`).join(' / ') +
+        ';Web 表单控件基线必须全 0,禁止通过改基线放行。',
+    )
+    process.exit(1)
   }
 
   const summary = RULES.map((r) => {
@@ -249,5 +257,5 @@ function main() {
   process.exit(1)
 }
 
-main()
+if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) main()
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
