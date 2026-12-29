@@ -122,11 +122,11 @@ _CANCEL_STOP_TIMEOUT_S = 2.0
 _TAKEOVER_DRAIN_TIMEOUT_S = 12.0
 _TAKEOVER_DRAIN_TIMEOUT_ENV = "VOICE_TAKEOVER_DRAIN_TIMEOUT_S"
 _TAKEOVER_DRAIN_TIMEOUT_MIN_S = 1.0
-_TAKEOVER_DRAIN_TIMEOUT_MAX_S = 60.0
+_TAKEOVER_DRAIN_TIMEOUT_MAX_S = 300.0
 
 
 def _takeover_drain_timeout_s() -> float:
-    """读取改口接管等待上限;环境变量可调,非法值回落默认,有效值限制在 1-60 秒。"""
+    """读取改口接管等待上限;环境变量可调,非法值回落默认,有效值限制在 1-300 秒。"""
     raw = os.environ.get(_TAKEOVER_DRAIN_TIMEOUT_ENV)
     if raw is None or not raw.strip():
         return _TAKEOVER_DRAIN_TIMEOUT_S

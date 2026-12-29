@@ -56,6 +56,19 @@ describe('总管请求体跨端同源', () => {
     })
   })
 
+  it('自定义长期指令非空才写入请求体，空白不落 key', () => {
+    const withInstructions = buildMasterChatPayload({
+      message: '帮我安排一下',
+      customInstructions: '先给结论\n再列步骤',
+    })
+    expect(withInstructions).toEqual({
+      message: '帮我安排一下',
+      custom_instructions: '先给结论\n再列步骤',
+    })
+    const blank = buildMasterChatPayload({ message: '普通对话', customInstructions: '   ' })
+    expect(blank).not.toHaveProperty('custom_instructions')
+  })
+
   it('页面坐标省略空标题与空提示行', () => {
     expect(
       buildMasterPageContextLine({ pageName: '首页', pathname: '/', heading: '', alert: null }),

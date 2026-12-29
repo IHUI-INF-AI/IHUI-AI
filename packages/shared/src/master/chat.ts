@@ -41,6 +41,7 @@ export interface MasterChatPayloadInput {
   attachmentContext?: string
   pageContext?: MasterPageContext | null
   model?: string | null
+  customInstructions?: string | null
 }
 
 /**
@@ -57,6 +58,9 @@ export function buildMasterChatPayload(input: MasterChatPayloadInput): Record<st
   if (input.attachmentContext) next.attachment_context = input.attachmentContext
   if (input.pageContext) next.page_context = buildMasterPageContextLine(input.pageContext)
   if (input.model && input.model !== 'auto') next.model = input.model
+  if (input.customInstructions && input.customInstructions.trim()) {
+    next.custom_instructions = input.customInstructions
+  }
   return next
 }
 
