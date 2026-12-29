@@ -1440,53 +1440,58 @@ class CapturePipeline:
         grab = None
         using = "gdi"
         first = None
-        # 2026-12-29 实修（最终方案）：默认直接用 Win32 GDI BitBlt 抓屏。
-        # dxcam 的 DXGI DuplicateOutput1 / AcquireNextFrame 是原生 COM 调用，
-        # 在多控制端切换、锁屏、切桌面时会无预警卡死并拖住整个 Python 进程；
-        # GDI BitBlt 每次调用毫秒级返回、不存在复制会话重建问题。只有 GDI 不可用时才退回 DXGI。
-        try:
-            print("[host] GDI 抓屏初始化中", flush=True)
-            gdi = GdiCapturer(self.monitor)
-            grab = gdi.grab
-            print(f"[host] GDI 抓屏已初始化 {gdi.width}x{gdi.height}，抓取第一帧", flush=True)
-            deadline = time.monotonic() + 2.0
-            while first is None and time.monotonic() < deadline:
-                first = grab()
-                if first is None:
-                    time.sleep(0.05)
-            if first is None:
-                print("[host] GDI 两秒内没有拿到画面，尝试 DXGI 兜底", flush=True)
-            else:
-                print(f"[host] GDI 第一帧已拿到 {first.shape[1]}x{first.shape[0]}", flush=True)
-        except Exception as exc:  # noqa: BLE001
-            print(f"[host] GDI 抓屏初始化失败，尝试 DXGI 兜底：{type(exc).__name__}: {exc}", flush=True)
-            first = None
-        if first is None:
-            if gdi is not None:
-                try:
-                    gdi.close()
-                except Exception:  # noqa: BLE001
-                    pass
-                gdi = None
-            using = "dxgi"
-            grab = None
+        # 2026-12-29 延迟根治：CapturePipeline 恢复 DXGI(dxcam) 主抓屏、GDI 兜底。
+        # 实测本机 3440x1440 GDI BitBlt 单次 60–120ms（发送只剩 3–10fps，手机手感
+        # 几百毫秒不可控）；dxcam 单次仅 2–5ms，配合 cv2 缩放 + NVENC 整帧约 10ms，
+        # 30fps 有充足余量。相机走进程内单例缓存（_get_dxcam_camera），不再每次
+        # start/切换重建 DuplicateOutput；初始化失败或抓屏异常/连续空帧时只切 GDI，
+        # 不会把主事件循环或采集线程拖死。IHUI_CAPTURE=gdi 可人工强制回退 GDI。
+        force_gdi = os.environ.get("IHUI_CAPTURE", "").strip().lower() in ("gdi", "mss")
+        if not force_gdi:
             try:
                 cam = _get_dxcam_camera(self.monitor)
                 if cam is not None:
                     grab = lambda: cam.grab(new_frame_only=False)
             except Exception as exc:  # noqa: BLE001
-                print(f"[host] DXGI 初始化失败：{type(exc).__name__}: {exc}", flush=True)
-            deadline = time.monotonic() + 2.0
-            while grab is not None and first is None and time.monotonic() < deadline:
-                try:
-                    first = grab()
-                except Exception as exc:  # noqa: BLE001
-                    print(f"[host] DXGI 抓屏异常：{type(exc).__name__}: {exc}", flush=True)
-                    break
-                if first is None:
-                    time.sleep(0.05)
+                print(f"[host] DXGI 初始化失败，改用 GDI：{type(exc).__name__}: {exc}", flush=True)
+                grab = None
+            if grab is not None:
+                deadline = time.monotonic() + 2.0
+                while first is None and time.monotonic() < deadline:
+                    try:
+                        first = grab()
+                    except Exception as exc:  # noqa: BLE001
+                        print(f"[host] DXGI 抓屏异常，改用 GDI：{type(exc).__name__}: {exc}", flush=True)
+                        break
+                    if first is None:
+                        time.sleep(0.05)
+                if first is not None:
+                    using = "dxgi"
+                    print(f"[host] DXGI 第一帧已拿到 {first.shape[1]}x{first.shape[0]}", flush=True)
+                else:
+                    print("[host] DXGI 两秒内没有拿到画面，改用 GDI", flush=True)
+                    grab = None
         if first is None:
-            print("[host] GDI 与 DXGI 都无法拿到画面，等待下次连接重建", flush=True)
+            try:
+                print("[host] GDI 抓屏初始化中", flush=True)
+                gdi = GdiCapturer(self.monitor)
+                grab = gdi.grab
+                using = "gdi"
+                print(f"[host] GDI 抓屏已初始化 {gdi.width}x{gdi.height}，抓取第一帧", flush=True)
+                deadline = time.monotonic() + 2.0
+                while first is None and time.monotonic() < deadline:
+                    first = grab()
+                    if first is None:
+                        time.sleep(0.05)
+                if first is None:
+                    print("[host] GDI 两秒内没有拿到画面", flush=True)
+                else:
+                    print(f"[host] GDI 第一帧已拿到 {first.shape[1]}x{first.shape[0]}", flush=True)
+            except Exception as exc:  # noqa: BLE001
+                print(f"[host] GDI 抓屏初始化失败：{type(exc).__name__}: {exc}", flush=True)
+                first = None
+        if first is None:
+            print("[host] DXGI 与 GDI 都无法拿到画面，等待下次连接重建", flush=True)
             if gdi is not None:
                 gdi.close()
             self.running = False
@@ -2300,6 +2305,12 @@ class TokenSource:
 _AIORTC = None
 
 
+def remote_p2p_enabled() -> bool:
+    """P2P 默认开启：同网段/可打洞时视频与输入走 UDP 直连（几十毫秒），
+    打洞失败或通道断开由控制端自动回落中继；显式设 IHUI_REMOTE_P2P=0 可关闭。"""
+    return os.environ.get("IHUI_REMOTE_P2P", "1").strip() != "0"
+
+
 def load_aiortc():
     global _AIORTC
     if _AIORTC is not None:
@@ -2369,6 +2380,14 @@ class P2PSession:
                     event = json.loads(message)
                 except Exception:  # noqa: BLE001
                     return
+                # P2P 延迟探针：控制端直连状态条显示真实 UDP 往返时延，不再拿中继
+                # WS ping/pong 的几百毫秒误导用户；探针不注入任何键鼠事件。
+                if isinstance(event, dict) and event.get("type") == "__rtt_ping":
+                    try:
+                        ch.send(json.dumps({"type": "__rtt_pong", "t": event.get("t")}))
+                    except Exception:  # noqa: BLE001
+                        pass
+                    return
                 try:
                     self.on_input(event)
                 except Exception as exc:  # noqa: BLE001
@@ -2412,8 +2431,9 @@ class P2PSession:
             await pc.setRemoteDescription(RTCSessionDescription(sdp=sdp, type="offer"))
             answer = await pc.createAnswer()
             await pc.setLocalDescription(answer)
-            # 非 trickle：等候选收集完（最多 4 秒）再一次性回，少一半信令状态
-            for _ in range(40):
+            # 非 trickle：等候选收集完再一次性回；STUN 在部分网络会被丢弃，最多等 2 秒
+            #（实测 4 秒会把 P2P 接管拖到 6 秒以后；同网段仅靠 host 候选就足够连通）。
+            for _ in range(20):
                 if pc.iceGatheringState == "complete":
                     break
                 await asyncio.sleep(0.1)
@@ -3775,8 +3795,8 @@ async def run(
                     viewer_stop_task = None
                     last_ready_payload = None
             elif kind == "p2p_offer":
-                if os.environ.get("IHUI_REMOTE_P2P", "0").strip() != "1":
-                    print("[host] 收到 P2P offer：稳定优先，P2P 已禁用，继续走中继通道", flush=True)
+                if not remote_p2p_enabled():
+                    print("[host] 收到 P2P offer：已通过 IHUI_REMOTE_P2P=0 关闭，继续走中继通道", flush=True)
                     continue
                 # 打洞协商在后台跑（等 ICE 收集最多 4 秒），不阻塞主循环收 start/input。
                 # 2026-12-29 实修：aiortc 首次导入和采集线程的 av 导入都 import av，
@@ -3926,13 +3946,24 @@ def main() -> int:
     parser.add_argument("--name", default="Windows 桌面")
     parser.add_argument("--device-id", default="windows-desktop")
     args = parser.parse_args()
-    ensure_p2p_firewall()
+    p2p_enabled = remote_p2p_enabled()
+    # 防火墙检测会起 netsh 子进程，放到后台线程，绝不阻塞启动/心跳；P2P 默认开启，
+    # 同网段直连是大延迟场景（经云端中转几百毫秒）下唯一能做到几十毫秒手感的链路。
+    if p2p_enabled:
+        try:
+            threading.Thread(
+                target=ensure_p2p_firewall,
+                name="ihui-p2p-firewall-check",
+                daemon=True,
+            ).start()
+        except Exception:  # noqa: BLE001
+            pass
     start_loop_watchdog()
     # 2026-12-29：媒体库预热已移到 run() 中主连接上线之后的后台线程执行，
     # 避免启动阶段同步阻塞 82 秒导致被控端迟迟不上线/被守护误杀。
-    # P2P 默认已禁用（走三路中继更稳），不再后台预热 aiortc；
-    # 满负载下后台导入重型 aiortc 会抢 CPU/GIL，连主循环心跳都会被拖慢触发看门狗。
-    if os.environ.get("IHUI_REMOTE_P2P", "0").strip() == "1":
+    # P2P 需要 aiortc；后台预加载与采集线程的重库导入共用 _HEAVY_IMPORT_LOCK 串行，
+    # 避免首次收到 offer 时才临时导入卡住事件循环。
+    if p2p_enabled:
         try:
             threading.Thread(target=load_aiortc, name="ihui-preload-aiortc", daemon=True).start()
         except Exception:  # noqa: BLE001

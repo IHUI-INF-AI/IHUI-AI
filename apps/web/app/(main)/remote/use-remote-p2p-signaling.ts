@@ -26,6 +26,7 @@ interface RemoteP2PSignalingContext {
   transportRef: { current: 'avcc' | 'fmp4' }
   wsRef: { current: WebSocket | null }
   onDcUnit: (buffer: ArrayBuffer) => void
+  setLatency: (value: number | null) => void
   setLinkState: (next: 'relay' | 'trying' | 'p2p') => void
 }
 
@@ -41,6 +42,7 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
     transportRef,
     wsRef,
     onDcUnit,
+    setLatency,
     setLinkState,
   } = ctx
 
@@ -67,6 +69,32 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
     }
     const input = pc.createDataChannel('input', { ordered: true })
     p2pRef.current = { pc, video, input, nonce, segs: new Map() }
+    let rttTimer = 0
+    const stopRttProbe = () => {
+      if (rttTimer) {
+        window.clearInterval(rttTimer)
+        rttTimer = 0
+      }
+    }
+    const probeRtt = () => {
+      if (input.readyState !== 'open') return
+      try {
+        input.send(JSON.stringify({ type: '__rtt_ping', t: performance.now() }))
+      } catch {
+        // 通道刚断时发送失败，下一次状态回调会清理探针
+      }
+    }
+    input.onmessage = (ev: MessageEvent) => {
+      if (typeof ev.data !== 'string') return
+      try {
+        const msg = JSON.parse(ev.data) as { type?: string; t?: number }
+        if (msg.type === '__rtt_pong' && typeof msg.t === 'number') {
+          setLatency(Math.max(0, Math.round(performance.now() - msg.t)))
+        }
+      } catch {
+        // 非协议消息忽略
+      }
+    }
     let disconnectTimer = 0
     const clearDisconnectTimer = () => {
       if (disconnectTimer) {
@@ -76,8 +104,10 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
     }
     const fallback = () => {
       clearDisconnectTimer()
+      stopRttProbe()
       if (p2pRef.current?.pc !== pc) return
       p2pRef.current = null
+      setLatency(null)
       setLinkState('relay')
       try {
         pc.close()
@@ -89,18 +119,27 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
       const st = pc.connectionState
       if (st === 'connected') {
         clearDisconnectTimer()
+        stopRttProbe()
         // 从连上这一刻重新计时：第一帧还在等关键帧，别让看门狗一上来就判死
         lastDcAtRef.current = Date.now()
         setLinkState('p2p')
-      } else if (st === 'failed' || st === 'closed') {
-        fallback()
-      } else if (st === 'disconnected') {
-        // 弱网抖动给 2 秒自愈宽限；期间恢复 connected 不回落中继，超时仍断开再回退
-        if (!disconnectTimer) {
-          disconnectTimer = window.setTimeout(() => {
-            disconnectTimer = 0
-            if (p2pRef.current?.pc === pc && pc.connectionState !== 'connected') fallback()
-          }, REMOTE_P2P_DISCONNECT_GRACE_MS)
+        // 直连成功后用 DataChannel 探针显示真实 UDP 往返延迟，避免继续拿
+        // 中继 WS ping 的几百毫秒数字误导用户；新采样前先清掉旧的中继读数。
+        setLatency(null)
+        probeRtt()
+        rttTimer = window.setInterval(probeRtt, 2000)
+      } else {
+        stopRttProbe()
+        if (st === 'failed' || st === 'closed') {
+          fallback()
+        } else if (st === 'disconnected') {
+          // 弱网抖动给 2 秒自愈宽限；期间恢复 connected 不回落中继，超时仍断开再回退
+          if (!disconnectTimer) {
+            disconnectTimer = window.setTimeout(() => {
+              disconnectTimer = 0
+              if (p2pRef.current?.pc === pc && pc.connectionState !== 'connected') fallback()
+            }, REMOTE_P2P_DISCONNECT_GRACE_MS)
+          }
         }
       }
     }
@@ -121,7 +160,7 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
         fallback()
       }
     })()
-  }, [onDcUnit, setLinkState])
+  }, [onDcUnit, setLatency, setLinkState])
 
   /**
    * 发 start。force=false 时 1.5 秒内只发一次（paired 与 host_online 相邻到达会重复）；

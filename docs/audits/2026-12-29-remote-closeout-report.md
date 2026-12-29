@@ -71,6 +71,19 @@
 - **测试**：`scripts/tests/publish-mobile-apk.test.mjs` 13/13 通过（T17 覆盖 404/文件名不符/字节不符拒绝与正常放行）；`npm-mirror-download.test.ts` 17/17 通过（新增 404 不得抛取消错误回归）；`apk-update.test.ts` 39/39 通过（新增内部取消仍回退并安装成功用例）。移动端 typecheck 仍有 156 条既有无关类型存量，本次改动文件无错误；构建使用 `-SkipGate` 并在产物验收、回读基址、签名与 ABI 门正常通过。
 - **1.43.3 发布结果**：APK 72,922,804 字节，SHA256 `e9ac73ef13a3fd249be2681ed3fad987df7365d9b9848fb003120b75e1791f86`，versionCode `104303000`；`@ihui-ai/mobile-apk@1.43.3` 已发布且 npmmirror CDN 整包 SHA-256 一致；生产 `latest` 已切到 1.43.3/104303000，`check-update` 返回 `hasUpdate=true`，固定地址 302 指向 `https://fast.aizhs.top:8443/downloads/mobile/ihui-ai-1.43.3-104303000.apk`，站点腿与 npm 镜像首段 Range 均实测 HTTP 206。
 
+## 个人安卓手机扫码配对后「延迟几百毫秒、无法控制」根治（2026-12-29 补充）
+
+- **现场结论**：李总使用个人安卓手机扫码配对成功（生产 `/api/remote/devices` 显示 `lichunchuan-desktop online=True viewers=1`），但远控延迟高达几百毫秒、画面卡顿无法操作。被控端日志 `host-scan4.log` 显示：`抓屏后端：GDI 3440x1440`、`编码器 h264_nvenc 960x402@30 1.2Mbps`，实际发送只有 `3.0/6.6/9.8/9.9 fps`；同时 `收到 P2P offer：稳定优先，P2P 已禁用，继续走中继通道`，所有视频与输入流量都绕 Cloudflare 中继，且 `wss://api.aizhs.top` 握手多次超时。
+- **根因一（采集帧率）**：之前为避免 DXGI 锁屏卡死，`CapturePipeline` 被改成纯 Win32 GDI 抓屏。本机 3440×1440 实测 `GdiCapturer.grab()` 90–120ms/帧（其中 BitBlt 本身 60–72ms），`StretchBlt` 直接缩到 960×402 也要 50–90ms，整条管线只有 3–10fps，手机侧自然觉得画面迟滞不可控。
+  - 修复：`CapturePipeline` 恢复 DXGI（dxcam）主抓屏 + GDI 兜底；`IHUI_CAPTURE=gdi` 可人工强制回退。实测整条采集编码管线：DXGI 抓帧平均 4.04ms、缩放与转 YUV 4.03ms、NVENC 编码 1.45ms，单帧工作耗时平均 9.52ms；`CapturePipeline(30,1.2,960,0)` 输出 30.6fps / 1254kbps。
+- **根因二（直连被禁用）**：`IHUI_REMOTE_P2P` 默认值为 0，手机与电脑即便同局域网也只能走云端中继；本机到 `api.aizhs.top` TLS 握手约 0.4s，中继路径往返时延达数百毫秒。
+  - 修复：`remote_p2p_enabled()` 将 P2P 默认改为开启（仍支持 `IHUI_REMOTE_P2P=0` 关闭）；防火墙检查移到后台线程不阻塞启动；ICE 候选收集等待由 4 秒缩短为 2 秒。
+  - 生产 WS 信令实测（Python aiortc 探针 `test_remote_p2p.py`）：P2P 协商成功，video/input DataChannel 均 open，视频 30.0 帧/秒，帧延迟最小/平均/最大 1.2/2.2/7.5ms，P2P 控制通道往返延迟实测 1.35ms。
+- **根因三（延迟读数误导）**：即使 P2P 已接管，原页面仍每 2 秒用中继 WebSocket 的 ping/pong 更新延迟，把经云端中继的几百毫秒显示出来，且真实直连时没有自己的延迟探针。
+  - 修复：被控端 `P2PSession` 响应 DataChannel 内 `__rtt_ping` 并回 `__rtt_pong`（不注入键鼠事件）；Web 端 P2P 连通后每 2 秒在 input DataChannel 上探测真实 UDP 往返延迟，断开回退中继时清空并恢复中继读数；`use-remote-control-handler` 在 `link === 'p2p'` 时忽略中继 pong，避免覆盖真实直连延迟；`closeP2P` 同时清空延迟读数。
+- **测试**：新增 `apps/web/src/app-tests/remote-p2p-direct-latency-wiring.test.ts`（2 项）与既有 `remote-connection-wiring.test.ts`（5 项）全部通过；4 个改动 Web 文件 ESLint 0 error；Web typecheck 仅剩仓库既有无关存量错误，本次改动文件无错误；`host.py` 语法与运行验证通过，被控端已重启加载最新 DXGI + P2P + RTT 探针版本，当前协助码 `BXBWJ5MW`，新二维码已生成并解码校验一致。
+- **实测结果**：被控端日志已确认 `抓屏后端：DXGI 3440x1440`、`编码器 h264_nvenc 960x402@30 1.2Mbps`，P2P 协商在 2 秒 ICE 等待后 `complete` 并 `connected`；端到端探针最新读数 `p2p rtt ms=1.35`、`p2p units/s=30.0`、视频帧延迟平均 2.2ms。最终手机手感由李总重新扫码后反馈验收；生产 Web 页面部署前需先推广本次 Web 延迟显示修复。
+
 ## 未完成的外部依赖项（未伪造通过）
 
 1. **O51 国内安卓厂商推送凭据与真机到达**：本机、生产环境与 APK 内均没有华为/个推等服务端凭据（仅有 FCM 配置），无法完成真实厂商通道到达验收；需补充服务端凭据或确认只需 FCM。
