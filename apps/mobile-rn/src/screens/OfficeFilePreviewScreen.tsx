@@ -8,6 +8,7 @@ import * as FileSystem from 'expo-file-system/legacy'
 import { useRoute, type RouteProp } from '@react-navigation/native'
 import { getBaseUrl, getToken } from '@ihui/api-client'
 import { Button, Input, Loading } from '@ihui/ui-native'
+import { ICON_SIZES, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { useShare } from '../share/share-service'
 import { SearchInput } from '@ihui/rn-app'
 import { useTheme } from '../context/ThemeContext'
@@ -360,7 +361,7 @@ export function OfficeFilePreviewScreen() {
         <NavBar title={name} />
       </NavChrome>
 
-      <View className="flex-row justify-end gap-4 px-4 pt-2">
+      <View className="flex-row justify-end gap-4 px-2 pt-2">
         <Button variant="bare" size="auto" onPress={() => setShowVersions((v) => !v)}>
           <Text className="text-xs text-primary">{showVersions ? '收起版本历史' : '版本历史'}</Text>
         </Button>
@@ -380,17 +381,25 @@ export function OfficeFilePreviewScreen() {
 
       {status === 'loading' ? (
         <View className="flex-1 items-center justify-center" testID="office-file-loading">
-          <Loading size={20} />
+          <Loading size={ICON_SIZES.xl} />
         </View>
       ) : status === 'error' ? (
         <View className="flex-1 items-center justify-center gap-2 p-6">
-          <Text className="text-center text-sm text-red-500">{error}</Text>
+          <Text className="text-center text-sm text-destructive">{error}</Text>
           <Button variant="bare" size="auto" onPress={() => void load()}>
             <Text className="text-center text-sm text-primary">点击重试</Text>
           </Button>
         </View>
       ) : mindnote ? (
-        <ScrollView className="flex-1" contentContainerStyle={{ padding: 16, gap: 8 }}>
+        <ScrollView
+          className="flex-1"
+          contentContainerStyle={{
+            paddingTop: rnSpacingFor.pagePadTop,
+            paddingHorizontal: rnSpacingFor.pagePadX,
+            paddingBottom: rnSpacingFor.pageBottom,
+            gap: rnSpacing.sm,
+          }}
+        >
           <View className="flex-row items-center justify-between">
             <Text className="flex-1 text-xs text-muted-foreground">
               {saveError || saveHint || (dirty ? '有未保存修改' : '思维笔记')}
@@ -511,14 +520,21 @@ export function OfficeFilePreviewScreen() {
                     )
                   }}
                 >
-                  <Text className="text-xs text-red-500">删</Text>
+                  <Text className="text-xs text-destructive">删</Text>
                 </Button>
               ) : null}
             </View>
           ))}
         </ScrollView>
       ) : board ? (
-        <ScrollView className="flex-1" contentContainerStyle={{ padding: 16 }}>
+        <ScrollView
+          className="flex-1"
+          contentContainerStyle={{
+            paddingTop: rnSpacingFor.pagePadTop,
+            paddingHorizontal: rnSpacingFor.pagePadX,
+            paddingBottom: rnSpacingFor.pageBottom,
+          }}
+        >
           <View className="mb-2 flex-row items-center justify-between">
             <Text className="flex-1 text-xs text-muted-foreground">
               {saveError || saveHint || (dirty ? '有未保存修改' : '画板')}
@@ -833,7 +849,7 @@ export function OfficeFilePreviewScreen() {
                       )
                     }}
                   >
-                    <Text className="text-xs text-red-500">删除</Text>
+                    <Text className="text-xs text-destructive">删除</Text>
                   </Button>
                 </View>
               </View>
@@ -875,7 +891,7 @@ export function OfficeFilePreviewScreen() {
                         )
                       }}
                     >
-                      <Text className="text-xs text-red-500">删</Text>
+                      <Text className="text-xs text-destructive">删</Text>
                     </Button>
                   </View>
                 ))}
@@ -952,7 +968,14 @@ export function OfficeFilePreviewScreen() {
           </View>
         </ScrollView>
       ) : bitable ? (
-        <ScrollView className="flex-1" contentContainerStyle={{ padding: 12 }}>
+        <ScrollView
+          className="flex-1"
+          contentContainerStyle={{
+            paddingTop: rnSpacingFor.pagePadTop,
+            paddingHorizontal: rnSpacingFor.pagePadX,
+            paddingBottom: rnSpacingFor.pageBottom,
+          }}
+        >
           <View className="mb-2 flex-row items-center justify-between">
             <Text className="flex-1 text-xs text-muted-foreground">
               {saveError || saveHint || (dirty ? '有未保存修改' : '多维表格')}
@@ -1065,7 +1088,7 @@ export function OfficeFilePreviewScreen() {
                     setViewIndex(0)
                   }}
                 >
-                  <Text className="text-xs text-red-500">删除数据表</Text>
+                  <Text className="text-xs text-destructive">删除数据表</Text>
                 </Button>
               ) : null}
             </View>
@@ -1155,7 +1178,7 @@ export function OfficeFilePreviewScreen() {
                     setViewIndex(0)
                   }}
                 >
-                  <Text className="text-xs text-red-500">删除视图</Text>
+                  <Text className="text-xs text-destructive">删除视图</Text>
                 </Button>
               ) : null}
             </View>
@@ -1281,7 +1304,7 @@ export function OfficeFilePreviewScreen() {
                                 )
                               }}
                             >
-                              <Text className="ml-1 text-xs text-red-500">×</Text>
+                              <Text className="ml-1 text-xs text-destructive">×</Text>
                             </Button>
                           </>
                         )}
@@ -1456,7 +1479,7 @@ export function OfficeFilePreviewScreen() {
                           )
                         }}
                       >
-                        <Text className="w-10 text-xs text-red-500">删</Text>
+                        <Text className="w-10 text-xs text-destructive">删</Text>
                       </Button>
                     </View>
                   ))}
@@ -1605,7 +1628,7 @@ export function OfficeFilePreviewScreen() {
                     setSelectedRecordIds([])
                   }}
                 >
-                  <Text className="text-sm text-red-500">
+                  <Text className="text-sm text-destructive">
                     删除所选（{selectedRecordIds.length}）
                   </Text>
                 </Button>

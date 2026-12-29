@@ -119,10 +119,9 @@ type AlphaUsage = Record<string, Record<string, string[]>>
  */
 export const ALPHA_USAGE = {
   destructive: { bg: ['5', '10'] },
-  danger: { bg: ['10'] },
-  info: { bg: ['10'] },
-  success: { bg: ['10'] },
   warning: { bg: ['10'] },
+  muted: { bg: ['30', '40'] },
+  primary: { bg: ['10'] },
 } satisfies AlphaUsage
 
 /** 登记表里的档位集合(单一真相 = ALPHA_USAGE 的键,不留第二份清单)。 */

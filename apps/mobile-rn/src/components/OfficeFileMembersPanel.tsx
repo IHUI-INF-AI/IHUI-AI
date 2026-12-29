@@ -123,10 +123,10 @@ export function OfficeFileMembersPanel({ fileId }: { fileId: string }) {
 
   return (
     <View
-      className="mx-4 mb-2 gap-2 rounded-xl border border-border p-2"
+      className="mx-2 mb-2 gap-2 rounded-xl border border-border p-2"
       testID="office-members-panel"
     >
-      {error ? <Text className="text-xs text-red-500">{error}</Text> : null}
+      {error ? <Text className="text-xs text-destructive">{error}</Text> : null}
       {members === null ? (
         <Text className="text-xs text-muted-foreground">加载协作成员…</Text>
       ) : members.length === 0 ? (
@@ -154,7 +154,7 @@ export function OfficeFileMembersPanel({ fileId }: { fileId: string }) {
               disabled={busy}
               onPress={() => void removeMember(member.id)}
             >
-              <Text className="text-xs text-red-500">移除</Text>
+              <Text className="text-xs text-destructive">移除</Text>
             </Button>
           </View>
         ))
