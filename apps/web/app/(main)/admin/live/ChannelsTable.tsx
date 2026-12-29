@@ -80,8 +80,8 @@ export function ChannelsTable({
               {live ? (
                 <StatusPill
                   className={cn(
-                    'h-auto border-transparent hover:bg-transparent',
-                    'inline-flex w-fit items-center gap-1 rounded-md bg-rose-500/10 px-2 py-0.5 text-label font-medium text-rose-600 dark:text-rose-500',
+                    '',
+                    'w-fit bg-rose-500/10 text-rose-600 dark:text-rose-500',
                   )}
                 >
                   <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
@@ -90,9 +90,9 @@ export function ChannelsTable({
               ) : null}
               <StatusPill
                 className={cn(
-                  'h-auto border-transparent hover:bg-transparent',
+                  '',
                   cn(
-                    'inline-flex w-fit items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+                    'w-fit',
                     published
                       ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
                       : 'bg-muted text-muted-foreground',

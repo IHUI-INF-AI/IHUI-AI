@@ -83,9 +83,9 @@ export function OrdersList({ orders, isLoading, error, view, onRetry }: Props) {
         return (
           <StatusPill
             className={cn(
-              'h-auto border-transparent hover:bg-transparent',
+              '',
               cn(
-                'inline-flex shrink-0 flex-nowrap items-center gap-1 whitespace-nowrap ui-chip rounded-md px-2 py-0.5 text-label font-medium',
+                'shrink-0 flex-nowrap ui-chip',
                 sc.cls,
               ),
             )}

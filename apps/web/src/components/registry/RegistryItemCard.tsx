@@ -106,8 +106,8 @@ export function RegistryItemCard({
           </div>
           <StatusPill
             className={cn(
-              'h-auto border-transparent hover:bg-transparent',
-              cn('shrink-0 rounded-md px-2 py-0.5 text-label font-medium', st.cls),
+              '',
+              cn('shrink-0', st.cls),
             )}
           >
             {t(st.labelKey)}

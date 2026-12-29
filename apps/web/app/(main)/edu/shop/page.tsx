@@ -330,7 +330,7 @@ export default function EduShopPage() {
                         </span>
                         <StatusPill
                           className={cn(
-                            'rounded-md px-2 py-0.5 text-label',
+                            '',
                             STATUS_STYLE[order.status] ?? 'bg-muted text-muted-foreground',
                           )}
                         >

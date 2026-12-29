@@ -1046,19 +1046,19 @@ export function AiWorkflowTab({
                     {workflow.profileBadges.map((badge) => (
                       <StatusPill
                         key={badge}
-                        className="rounded-md bg-background px-2 py-0.5 text-size-caption text-muted-foreground"
+                        className="bg-background text-size-caption text-muted-foreground"
                       >
                         {badge}
                       </StatusPill>
                     ))}
                     {overdueCount > 0 && (
-                      <StatusPill className="rounded-md bg-destructive/10 px-2 py-0.5 text-size-caption font-medium text-destructive">
+                      <StatusPill className="bg-destructive/10 text-size-caption text-destructive">
                         有 {overdueCount} 项申报已逾期
                       </StatusPill>
                     )}
                     {dueInfo && (
                       <StatusPill
-                        className={`rounded-md px-2 py-0.5 text-size-caption font-medium ${
+                        className={`   text-size-caption  ${
                           dueInfo.overdue
                             ? 'bg-destructive/10 text-destructive'
                             : 'bg-primary/10 text-primary'

@@ -119,9 +119,9 @@ export function AsksTable({
           return (
             <StatusPill
               className={cn(
-                'h-auto border-transparent hover:bg-transparent',
+                '',
                 cn(
-                  'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+                  '',
                   meta.cls,
                 ),
               )}
@@ -224,7 +224,7 @@ export function AsksTable({
                 {row.original.tags.map((tag) => (
                   <StatusPill
                     key={tag}
-                    className="rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground"
+                    className="bg-muted text-muted-foreground"
                   >
                     {tag}
                   </StatusPill>

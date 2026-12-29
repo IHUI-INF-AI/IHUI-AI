@@ -82,7 +82,7 @@ export function TagTable({ tags, isLoading, error, onEdit, onDelete }: Props) {
       key: 'usageCount',
       title: t('usageCount'),
       render: (tag) => (
-        <StatusPill className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2 py-0.5 text-label font-medium">
+        <StatusPill className="gap-1.5 bg-muted">
           {tag.usageCount}
         </StatusPill>
       ),

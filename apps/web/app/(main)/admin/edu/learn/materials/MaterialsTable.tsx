@@ -74,9 +74,9 @@ export function MaterialsTable({
         <>
           <StatusPill
             className={cn(
-              'h-auto border-transparent hover:bg-transparent',
+              '',
               cn(
-                'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium bg-sky-500/10 text-sky-600 dark:text-sky-400',
+                'bg-sky-500/10 text-sky-600 dark:text-sky-400',
               ),
             )}
           >

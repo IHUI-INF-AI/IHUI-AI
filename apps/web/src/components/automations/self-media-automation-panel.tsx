@@ -393,7 +393,7 @@ export default function SelfMediaAutomationPanel() {
                   </div>
                   <div className="flex items-center gap-1.5">
                     {task.running && (
-                      <StatusPill className="inline-flex items-center gap-1 rounded-md bg-blue-50 px-2 py-0.5 text-label font-medium text-blue-700 dark:bg-blue-950/40 dark:text-blue-300">
+                      <StatusPill className="bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300">
                         <Loading iconOnly size="md" className="h-3 w-3" />
                         {t('running')}
                       </StatusPill>

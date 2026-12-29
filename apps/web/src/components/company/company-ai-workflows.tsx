@@ -83,7 +83,7 @@ export function CompanyAiWorkflows({ takeoverPrompt }: CompanyAiWorkflowsProps) 
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/40 px-4 py-2.5">
         <div className="flex min-w-0 items-center gap-2">
-          <StatusPill className="shrink-0 rounded-md border border-line-divider bg-background px-2 py-0.5 text-label font-medium text-foreground">
+          <StatusPill className="shrink-0 border border-line-divider bg-background text-foreground">
             {t('priorityBadge')}
           </StatusPill>
           <p className="min-w-0 text-label font-medium leading-relaxed text-foreground">

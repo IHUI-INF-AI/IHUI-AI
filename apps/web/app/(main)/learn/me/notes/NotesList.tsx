@@ -67,9 +67,9 @@ export function NotesList({
               <h3 className="font-medium">{note.title || t('titleField')}</h3>
               <StatusPill
                 className={cn(
-                  'h-auto border-transparent hover:bg-transparent',
+                  '',
                   cn(
-                    'inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+                    'shrink-0',
                     note.isPublic
                       ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
                       : 'bg-muted text-muted-foreground',

@@ -73,7 +73,7 @@ export function NewsEngineStats({ data }: { data: NewsEngineOverview }) {
       <div className="space-y-4">
         <div className="min-w-0 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <StatusPill className="inline-flex items-center gap-1 rounded-md bg-emerald-500/12 px-2 py-0.5 text-badge font-semibold text-emerald-700 dark:text-emerald-300">
+            <StatusPill className="bg-emerald-500/12 text-badge font-semibold text-emerald-700 dark:text-emerald-300">
               <ShieldCheck className="h-3 w-3" aria-hidden />
               {t('newsEngine.statsOwnBadge')}
             </StatusPill>
@@ -91,7 +91,7 @@ export function NewsEngineStats({ data }: { data: NewsEngineOverview }) {
             {CAPABILITY_KEYS.map((item) => (
               <StatusPill
                 key={item}
-                className="inline-flex items-center gap-1 rounded-md bg-muted/70 px-2 py-0.5 text-badge font-medium text-muted-foreground"
+                className="bg-muted/70 text-badge text-muted-foreground"
               >
                 <Activity className="h-2.5 w-2.5" aria-hidden />
                 {item === 'statsCap1'

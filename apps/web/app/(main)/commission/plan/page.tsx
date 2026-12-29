@@ -157,7 +157,7 @@ export default function CommissionPlanPage() {
                   {t('inviteTitle')}
                 </h2>
                 {inviteCode && (
-                  <StatusPill className="rounded-md bg-cta/10 px-2.5 py-0.5 text-label font-medium text-primary">
+                  <StatusPill className="bg-cta/10 px-2.5 text-primary">
                     {t('inviteCode')}: {inviteCode}
                   </StatusPill>
                 )}

@@ -111,7 +111,7 @@ export default function AvailableChannelsClient() {
                       {resolveVendorDisplayName(c.providerCode, tChat)}
                     </p>
                   </div>
-                  <StatusPill className="rounded-md bg-muted px-2 py-0.5 text-label tabular-nums">
+                  <StatusPill className="bg-muted tabular-nums">
                     {t('models')} {c.modelCount}
                   </StatusPill>
                 </div>

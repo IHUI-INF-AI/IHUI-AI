@@ -247,7 +247,7 @@ export default function TaxSessionPage() {
                 {primary.companyName ?? primary.displayName ?? translate('defaultBureau')}
               </div>
               <StatusPill
-                className={`font-[weight:inherit] inline-flex items-center rounded-md border border-line-container px-2 py-0.5 text-label ${
+                className={`font-[weight:inherit]    border border-line-container    ${
                   STATE_CLASS[primary.sessionState] ?? STATE_CLASS.unknown
                 }`}
               >

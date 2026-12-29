@@ -194,7 +194,7 @@ export default function ExamResultPage() {
                   <div className="flex items-center gap-2">
                     <StatusPill
                       className={cn(
-                        'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label',
+                        '',
                         d.isCorrect
                           ? 'bg-emerald-500/10 text-emerald-600'
                           : 'bg-destructive/10 text-destructive',

@@ -65,7 +65,7 @@ export function PostTable({
       render: (p) => (
         <StatusPill
           className={cn(
-            'inline-flex rounded-md px-2 py-0.5 text-label',
+            '',
             p.status === 0
               ? 'bg-emerald-500/10 text-emerald-600'
               : 'bg-muted text-muted-foreground',

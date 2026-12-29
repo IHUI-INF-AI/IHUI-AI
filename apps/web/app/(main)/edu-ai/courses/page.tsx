@@ -183,15 +183,15 @@ export default function EduAICoursesPage() {
             <div className="flex flex-wrap items-center gap-2">
               <StatusPill
                 className={cn(
-                  'h-auto border-transparent hover:bg-transparent',
-                  cn('rounded-md px-2 py-0.5 text-label font-medium', stageClass(k.stage)),
+                  '',
+                  cn('', stageClass(k.stage)),
                 )}
               >
                 {stageLabel(k.stage)}
               </StatusPill>
               <h3 className="flex-1 text-body font-medium">{k.courseName}</h3>
               {k.courseType && (
-                <StatusPill className="rounded-md bg-primary/10 px-2 py-0.5 text-label text-primary">
+                <StatusPill className="bg-primary/10 text-primary">
                   {k.courseType}
                 </StatusPill>
               )}
@@ -221,9 +221,9 @@ export default function EduAICoursesPage() {
             <h3 className="flex-1 text-body font-medium">{u.courseName}</h3>
             <StatusPill
               className={cn(
-                'h-auto border-transparent hover:bg-transparent',
+                '',
                 cn(
-                  'rounded-md px-2 py-0.5 text-label font-medium',
+                  '',
                   required
                     ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
                     : 'bg-amber-500/10 text-amber-600 dark:text-amber-500',

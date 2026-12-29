@@ -253,7 +253,7 @@ export default function AdminRelayLogsPage() {
       title: t('colStatus'),
       render: (l) => (
         <StatusPill
-          className={`rounded-md px-2 py-0.5 text-label ${
+          className={`    ${
             l.status === 'success'
               ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
               : 'bg-red-500/10 text-red-600 dark:text-red-400'

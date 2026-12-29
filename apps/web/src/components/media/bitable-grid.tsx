@@ -1309,7 +1309,7 @@ export function BitableGrid({
         )
       }
       return value ? (
-        <StatusPill className="inline-flex rounded-md bg-secondary px-2 py-0.5 text-label">
+        <StatusPill className="bg-secondary">
           {value}
         </StatusPill>
       ) : (
@@ -1377,7 +1377,7 @@ export function BitableGrid({
           {selected.map((item) => (
             <StatusPill
               key={item}
-              className="inline-flex rounded-md bg-secondary px-2 py-0.5 text-label"
+              className="bg-secondary"
             >
               {item}
             </StatusPill>
@@ -1479,7 +1479,7 @@ export function BitableGrid({
         }
         const labelText = bitableLinkLabel(doc, field, ids)
         return labelText ? (
-          <StatusPill className="inline-flex rounded-md bg-secondary px-2 py-0.5 text-label">
+          <StatusPill className="bg-secondary">
             {labelText}
           </StatusPill>
         ) : (
@@ -1509,7 +1509,7 @@ export function BitableGrid({
       }
       const labelText = bitableLinkLabel(doc, field, value)
       return labelText ? (
-        <StatusPill className="inline-flex rounded-md bg-secondary px-2 py-0.5 text-label">
+        <StatusPill className="bg-secondary">
           {labelText}
         </StatusPill>
       ) : (

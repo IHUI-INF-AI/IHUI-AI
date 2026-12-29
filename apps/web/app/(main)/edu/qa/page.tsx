@@ -199,7 +199,7 @@ export default function EduQAPage() {
                   </p>
                   <StatusPill
                     className={cn(
-                      'shrink-0 rounded-md px-2 py-0.5 text-label',
+                      'shrink-0',
                       item.status === 'answered'
                         ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
                         : 'bg-amber-500/10 text-amber-600 dark:text-amber-500',

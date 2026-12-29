@@ -106,8 +106,8 @@ export function MembersTable({
         member.companyId ? (
           <StatusPill
             className={cn(
-              'h-auto border-transparent hover:bg-transparent',
-              'inline-flex items-center rounded-md bg-sky-500/10 px-2 py-0.5 text-label font-medium text-sky-600 dark:text-sky-400',
+              '',
+              'bg-sky-500/10 text-sky-600 dark:text-sky-400',
             )}
           >
             {t('bound')}
@@ -123,8 +123,8 @@ export function MembersTable({
         member.levelId && levelMap.has(member.levelId) ? (
           <StatusPill
             className={cn(
-              'h-auto border-transparent hover:bg-transparent',
-              'inline-flex items-center rounded-md bg-violet-500/10 px-2 py-0.5 text-label font-medium text-violet-600 dark:text-violet-400',
+              '',
+              'bg-violet-500/10 text-violet-600 dark:text-violet-400',
             )}
           >
             {levelMap.get(member.levelId)}
@@ -139,9 +139,9 @@ export function MembersTable({
       render: (member) => (
         <StatusPill
           className={cn(
-            'h-auto border-transparent hover:bg-transparent',
+            '',
             cn(
-              'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+              '',
               statusBadgeClass(member.status),
             ),
           )}

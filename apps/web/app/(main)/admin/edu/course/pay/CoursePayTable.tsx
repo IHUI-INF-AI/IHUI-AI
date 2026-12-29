@@ -71,9 +71,9 @@ export function CoursePayTable({
         <>
           <StatusPill
             className={cn(
-              'h-auto border-transparent hover:bg-transparent',
+              '',
               cn(
-                'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+                '',
                 r.status === 1
                   ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
                   : r.status === 2

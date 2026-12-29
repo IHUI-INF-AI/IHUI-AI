@@ -159,9 +159,9 @@ export function MyAgentsPanel({ embedded = false }: { embedded?: boolean }) {
                       <h3 className="line-clamp-2 text-body font-medium">{agent.name}</h3>
                       <StatusPill
                         className={cn(
-                          'h-auto border-transparent hover:bg-transparent',
+                          '',
                           cn(
-                            'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+                            '',
                             STATUS_CLASS[agent.status] ?? STATUS_CLASS.offline,
                           ),
                         )}

@@ -155,8 +155,8 @@ export default function MyResourcesPage() {
                     </div>
                     <StatusPill
                       className={cn(
-                        'h-auto border-transparent hover:bg-transparent',
-                        `inline-flex rounded-md px-2 py-0.5 text-label font-medium ${
+                        '',
+                        `      ${
                           STATUS_STYLE[resource.status] ?? STATUS_STYLE[0]
                         }`,
                       )}

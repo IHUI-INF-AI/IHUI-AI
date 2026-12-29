@@ -39,8 +39,8 @@ export function ChannelTable({ list, isLoading, error, deletePending, onEdit, on
           {channel.code ? (
             <StatusPill
               className={cn(
-                'h-auto border-transparent hover:bg-transparent',
-                'inline-flex items-center rounded-md bg-sky-500/10 px-2 py-0.5 text-label font-medium text-sky-600 dark:text-sky-400',
+                '',
+                'bg-sky-500/10 text-sky-600 dark:text-sky-400',
               )}
             >
               {channel.code}
@@ -70,9 +70,9 @@ export function ChannelTable({ list, isLoading, error, deletePending, onEdit, on
           <>
             <StatusPill
               className={cn(
-                'h-auto border-transparent hover:bg-transparent',
+                '',
                 cn(
-                  'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+                  '',
                   enabled
                     ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
                     : 'bg-muted text-muted-foreground',

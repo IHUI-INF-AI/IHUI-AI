@@ -17,9 +17,9 @@ export function SpecReviewTab({ p }: { p: SpecPanelApi }) {
         <span className="text-label text-muted-foreground">{t('currentStatusLabel')}</span>
         <StatusPill
           className={cn(
-            'h-auto border-transparent hover:bg-transparent',
+            '',
             cn(
-              'rounded-md px-2 py-0.5 text-label font-medium',
+              '',
               STATUS_BADGE[p.currentStatus] || STATUS_BADGE.draft,
             ),
           )}

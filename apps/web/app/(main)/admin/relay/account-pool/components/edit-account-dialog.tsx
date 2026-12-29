@@ -182,8 +182,8 @@ export function EditAccountDialog({
               <StatusPill
                 className={
                   account?.hasProxy
-                    ? 'shrink-0 rounded-md bg-emerald-500/10 px-2 py-0.5 text-size-caption text-emerald-600 dark:text-emerald-400'
-                    : 'shrink-0 rounded-md border border-line-container px-2 py-0.5 text-size-caption text-muted-foreground'
+                    ? 'shrink-0 bg-emerald-500/10 text-size-caption text-emerald-600 dark:text-emerald-400'
+                    : 'shrink-0 border border-line-container text-size-caption text-muted-foreground'
                 }
               >
                 {account?.hasProxy ? t('configured') : t('direct')}

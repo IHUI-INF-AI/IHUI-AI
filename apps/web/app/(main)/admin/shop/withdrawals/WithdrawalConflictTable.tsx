@@ -94,7 +94,7 @@ export function WithdrawalConflictTable(props: Props) {
         <>
           <StatusPill
             className={cn(
-              'inline-flex items-center rounded-md px-2 py-0.5 text-label',
+              '',
               c.status === 'open'
                 ? 'bg-amber-500/10 text-amber-600'
                 : 'bg-emerald-500/10 text-emerald-600',

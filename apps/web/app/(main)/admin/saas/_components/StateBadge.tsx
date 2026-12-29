@@ -53,7 +53,7 @@ export function StateBadge({ state, className }: StateBadgeProps) {
   return (
     <StatusPill
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-md border border-line-container px-2 py-0.5 text-label font-medium',
+        'gap-1.5 border border-line-container',
         cfg.className,
         className,
       )}

@@ -587,7 +587,7 @@ export function LiveTradingFloor({
                 <span className="text-label font-semibold text-slate-100">AI 多智能体决策中枢</span>
               </div>
               <StatusPill
-                className={`rounded-md px-2 py-0.5 text-label ${
+                className={`    ${
                   autoOn ? 'bg-emerald-400/10 text-emerald-300' : 'bg-amber-400/10 text-amber-300'
                 }`}
               >

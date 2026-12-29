@@ -196,9 +196,9 @@ export default function DistributionCompanyPage() {
                   <div className="section-title">{user?.nickname ?? '-'}</div>
                   <StatusPill
                     className={cn(
-                      'h-auto border-transparent hover:bg-transparent',
+                      '',
                       cn(
-                        'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+                        '',
                         'bg-primary/10 text-primary',
                       ),
                     )}

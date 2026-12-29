@@ -123,7 +123,7 @@ export default function FeaturedAgentsPage() {
                         <Sparkles className="h-8 w-8 text-muted-foreground/40" />
                       </div>
                     )}
-                    <StatusPill className="absolute right-2 top-2 z-10 inline-flex items-center gap-1 rounded-md bg-amber-500/90 px-2 py-0.5 text-label font-medium text-white">
+                    <StatusPill className="absolute right-2 top-2 z-10 bg-amber-500/90 text-white">
                       <Star className="h-3 w-3" />
                       精选
                     </StatusPill>

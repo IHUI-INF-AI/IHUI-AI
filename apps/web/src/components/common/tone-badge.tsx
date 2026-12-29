@@ -19,7 +19,7 @@ export function ToneBadge({
   return (
     <StatusPill
       className={cn(
-        'h-auto rounded-md border-transparent px-2 py-0.5 text-label font-medium hover:bg-transparent',
+        '',
         tone[status] ?? 'bg-muted text-muted-foreground',
       )}
     >

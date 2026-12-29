@@ -82,7 +82,7 @@ export function ApproverChain({
           {value.map((id, i) => (
             <StatusPill
               key={`${id}-${i}`}
-              className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-label"
+              className="bg-muted"
             >
               {i + 1}. {nameOf(id)}
               <Button

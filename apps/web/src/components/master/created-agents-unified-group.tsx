@@ -60,7 +60,7 @@ export function UnifiedAgentGroup({
             ? t(UNIFIED_SOURCE_TITLE_KEYS[source as keyof typeof UNIFIED_SOURCE_TITLE_KEYS])
             : group[0]?.sourceLabel}
         </h3>
-        <StatusPill className="rounded-md bg-master-soft-3 px-2 py-0.5 text-size-caption text-master-ink-subtle">
+        <StatusPill className="bg-master-soft-3 text-size-caption text-master-ink-subtle">
           {/* 2026-12-14 实测口径冲突：这一组标题写着「能直接派活的 11」，
               而上面「能派活」档给的是 10 —— 差的正是总管本人（不能派给自己）。
               两处数字并排却各算一套，用户不知道信哪个；这里与档位同一个判据。 */}

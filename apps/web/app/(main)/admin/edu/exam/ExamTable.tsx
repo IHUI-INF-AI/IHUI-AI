@@ -77,9 +77,9 @@ export function ExamTable({
         <>
           <StatusPill
             className={cn(
-              'h-auto border-transparent hover:bg-transparent',
+              '',
               cn(
-                'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+                '',
                 p.isPublished
                   ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
                   : 'bg-muted text-muted-foreground',

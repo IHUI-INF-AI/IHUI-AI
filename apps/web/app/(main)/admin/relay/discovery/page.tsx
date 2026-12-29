@@ -167,7 +167,7 @@ export default function AdminRelayDiscoveryPage() {
       key: 'status',
       title: t('colStatus'),
       render: (d) => (
-        <StatusPill className={`rounded-md px-2 py-0.5 text-label ${STATUS_CLASS[d.status]}`}>
+        <StatusPill className={`    ${STATUS_CLASS[d.status]}`}>
           {t(STATUS_KEY[d.status])}
         </StatusPill>
       ),

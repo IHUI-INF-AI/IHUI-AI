@@ -80,7 +80,7 @@ export function AlertTable({
           <>
             <StatusPill
               className={cn(
-                'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label',
+                '',
                 st.bg,
                 st.text,
               )}

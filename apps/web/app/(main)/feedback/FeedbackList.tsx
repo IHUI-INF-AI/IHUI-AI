@@ -72,9 +72,9 @@ export function FeedbackList({ list, isLoading, error, onRetry }: Props) {
             </div>
             <StatusPill
               className={cn(
-                'h-auto border-transparent hover:bg-transparent',
+                '',
                 cn(
-                  'inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+                  'shrink-0',
                   TYPE_BADGE[fb.type],
                 ),
               )}
@@ -83,9 +83,9 @@ export function FeedbackList({ list, isLoading, error, onRetry }: Props) {
             </StatusPill>
             <StatusPill
               className={cn(
-                'h-auto border-transparent hover:bg-transparent',
+                '',
                 cn(
-                  'inline-flex shrink-0 items-center rounded-md px-2 py-0.5 text-label font-medium',
+                  'shrink-0',
                   STATUS_BADGE[fb.status],
                 ),
               )}

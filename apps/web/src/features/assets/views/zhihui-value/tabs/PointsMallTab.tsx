@@ -197,7 +197,7 @@ export function PointsMallTab({ active }: { active: boolean }) {
                       </p>
                     ) : null}
                   </div>
-                  <StatusPill className="shrink-0 rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">
+                  <StatusPill className="shrink-0 bg-muted text-muted-foreground">
                     {ORDER_STATUS_LABEL[order.status] ?? '待处理'}
                   </StatusPill>
                 </div>

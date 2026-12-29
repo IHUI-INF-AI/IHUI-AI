@@ -329,7 +329,7 @@ export function PricingContent(): React.JSX.Element {
                 <CardContent className="min-[640px]:p-3 flex flex-1 flex-col p-3">
                   <div className="flex items-center justify-between">
                     <h2 className="section-title">{vipLevelLabel(level, isZh, t)}</h2>
-                    <StatusPill className="rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">
+                    <StatusPill className="bg-muted text-muted-foreground">
                       {tierLabel(level)}
                     </StatusPill>
                   </div>

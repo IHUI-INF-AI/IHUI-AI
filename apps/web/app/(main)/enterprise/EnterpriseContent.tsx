@@ -120,7 +120,7 @@ export function EnterpriseContent() {
                 <span className="page-title text-primary">
                   <AnimatedNumber value={6000} prefix="¥" duration={2000} />
                 </span>
-                <StatusPill className="rounded-md bg-destructive/10 px-2 py-0.5 text-label font-medium text-destructive">
+                <StatusPill className="bg-destructive/10 text-destructive">
                   -67%
                 </StatusPill>
               </div>
@@ -189,7 +189,7 @@ export function EnterpriseContent() {
                   }`}
                 >
                   {MODULE_FEATURED[i] && (
-                    <StatusPill className="absolute right-3 top-3 rounded-md bg-cta px-2 py-0.5 text-label font-medium text-cta-foreground">
+                    <StatusPill className="absolute right-3 top-3 bg-cta text-cta-foreground">
                       {t('modules.coreServiceBadge')}
                     </StatusPill>
                   )}
@@ -204,7 +204,7 @@ export function EnterpriseContent() {
                     <p className="text-body text-muted-foreground">{m.description}</p>
                     <div className="flex flex-wrap gap-1.5 pt-1">
                       {m.features.map((f) => (
-                        <StatusPill key={f} className="rounded-md bg-muted px-2 py-0.5 text-label">
+                        <StatusPill key={f} className="bg-muted">
                           {f}
                         </StatusPill>
                       ))}

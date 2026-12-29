@@ -249,9 +249,9 @@ export function McpManager() {
                     </div>
                     <StatusPill
                       className={cn(
-                        'h-auto border-transparent hover:bg-transparent',
+                        '',
                         cn(
-                          'shrink-0 rounded-md px-2 py-0.5 text-label font-medium',
+                          'shrink-0',
                           connected
                             ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
                             : 'bg-muted text-muted-foreground',

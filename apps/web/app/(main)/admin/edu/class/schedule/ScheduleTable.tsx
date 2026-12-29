@@ -78,7 +78,7 @@ export function ScheduleTable({
       render: (s) => (
         <StatusPill
           className={cn(
-            'inline-flex h-auto items-center rounded-md border-transparent px-2 py-0.5 text-label font-medium hover:bg-transparent',
+            '',
             STATUS_TONE[s.status] ?? 'bg-muted text-muted-foreground',
           )}
         >

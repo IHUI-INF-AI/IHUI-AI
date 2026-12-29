@@ -87,8 +87,8 @@ export function RiskBadge({
     <Tooltip content={t('riskScoreTooltip', { score: riskScore })}>
       <StatusPill
         className={cn(
-          'inline-flex items-center gap-1 rounded-md font-medium',
-          isSm ? 'px-1.5 py-0.5 text-size-badge' : 'px-2 py-0.5 text-label',
+          '',
+          isSm ? 'px-1.5 text-size-badge' : '',
           style.className,
           inCooldown && 'ring-1 ring-line-selected',
         )}

@@ -39,9 +39,9 @@ export function ExamineTable({ list, isLoading, onEdit, onDelete, onChat }: Exam
         <>
           <StatusPill
             className={cn(
-              'h-auto border-transparent hover:bg-transparent',
+              '',
               cn(
-                'inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-label font-medium',
+                '',
                 STATUS_STYLE[item.status] ?? 'bg-muted text-muted-foreground',
               ),
             )}

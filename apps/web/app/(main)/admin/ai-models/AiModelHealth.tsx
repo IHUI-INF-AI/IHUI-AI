@@ -52,7 +52,7 @@ export function AiModelHealth({ governance }: { governance: AiModelGovernance })
           </CardTitle>
           <StatusPill
             className={cn(
-              'inline-flex items-center gap-1 rounded-md border border-line-container px-2 py-0.5 text-size-caption',
+              'border border-line-container text-size-caption',
               actionable.length > 0
                 ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
                 : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',

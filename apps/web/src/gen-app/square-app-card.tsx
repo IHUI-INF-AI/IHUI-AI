@@ -116,7 +116,7 @@ export function SquareAppCard({
             {tags.slice(0, 3).map((tag) => (
               <StatusPill
                 key={tag}
-                className="rounded-md bg-slate-100 px-2 py-0.5 text-badge text-slate-500"
+                className="bg-slate-100 text-badge text-slate-500"
               >
                 {tag}
               </StatusPill>

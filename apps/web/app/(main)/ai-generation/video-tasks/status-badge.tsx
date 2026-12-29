@@ -35,8 +35,8 @@ export function VideoTaskStatusBadge({ status }: { status: string }) {
   return (
     <StatusPill
       className={cn(
-        'h-auto border-transparent hover:bg-transparent',
-        `inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium ${STATUS_STYLE[status] ?? STATUS_STYLE.accepted}`,
+        '',
+        `       ${STATUS_STYLE[status] ?? STATUS_STYLE.accepted}`,
       )}
     >
       {labelKey ? t(labelKey) : status}

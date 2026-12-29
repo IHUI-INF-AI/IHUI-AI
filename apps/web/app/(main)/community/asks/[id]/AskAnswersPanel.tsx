@@ -80,7 +80,7 @@ export function AskAnswersPanel({
                   <CardContent className="p-3 min-[640px]:p-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       {a.isAccepted ? (
-                        <StatusPill className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-label font-medium text-emerald-600">
+                        <StatusPill className="bg-emerald-500/10 text-emerald-600">
                           <CheckCircle2 className="h-3 w-3" />
                           {t('accepted')}
                         </StatusPill>

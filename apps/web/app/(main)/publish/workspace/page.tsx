@@ -113,7 +113,7 @@ export default function WorkspacePage() {
             )}
             {t('exportCsv')}
           </Button>
-          <StatusPill className="rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">
+          <StatusPill className="bg-muted text-muted-foreground">
             {t('readOnly')}
           </StatusPill>
         </div>

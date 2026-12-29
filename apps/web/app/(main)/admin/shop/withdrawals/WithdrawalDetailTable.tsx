@@ -110,7 +110,7 @@ export function WithdrawalDetailTable(props: Props) {
         <>
           <StatusPill
             className={cn(
-              'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label',
+              '',
               STATUS_STYLE[w.status],
             )}
           >

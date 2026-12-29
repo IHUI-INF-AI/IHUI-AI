@@ -52,8 +52,8 @@ export function ConfigTable({ list, isLoading, isError, delPending, onEdit, onDe
       render: (c) => (
         <StatusPill
           className={cn(
-            'h-auto border-transparent hover:bg-transparent',
-            'inline-flex rounded-md bg-muted px-2 py-0.5 text-label font-medium',
+            '',
+            'bg-muted',
           )}
         >
           {c.type}
@@ -75,9 +75,9 @@ export function ConfigTable({ list, isLoading, isError, delPending, onEdit, onDe
       render: (c) => (
         <StatusPill
           className={cn(
-            'h-auto border-transparent hover:bg-transparent',
+            '',
             cn(
-              'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+              '',
               c.isPublic
                 ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
                 : 'bg-muted text-muted-foreground',

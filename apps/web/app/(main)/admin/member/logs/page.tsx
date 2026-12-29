@@ -81,7 +81,7 @@ export default function AdminMemberLogsPage() {
       render: (l) => (
         <StatusPill
           className={cn(
-            'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label',
+            '',
             l.status === 'success'
               ? 'bg-emerald-500/10 text-emerald-600'
               : 'bg-red-500/10 text-red-600',

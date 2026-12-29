@@ -513,14 +513,14 @@ export default function DocumentsPage() {
                   {/* 顶部:format 标签 + 分类徽章 */}
                   <div className="flex items-center justify-between gap-2">
                     <StatusPill
-                      className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium ${
+                      className={`        ${
                         FORMAT_BADGE_CLASS[item.format] ?? 'bg-muted text-muted-foreground'
                       }`}
                     >
                       <FileType2 className="h-3 w-3" />
                       {formatLabel}
                     </StatusPill>
-                    <StatusPill className="shrink-0 rounded-md bg-cta/10 px-2 py-0.5 text-label font-medium text-primary">
+                    <StatusPill className="shrink-0 bg-cta/10 text-primary">
                       {categoryLabel}
                     </StatusPill>
                   </div>

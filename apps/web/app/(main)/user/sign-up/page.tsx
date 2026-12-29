@@ -88,7 +88,7 @@ export default function UserSignUpPage() {
                     {s.status ? (
                       <StatusPill
                         className={cn(
-                          'shrink-0 rounded-md px-2 py-0.5 text-label',
+                          'shrink-0',
                           STATUS_STYLE[s.status] ?? STATUS_STYLE.draft,
                         )}
                       >

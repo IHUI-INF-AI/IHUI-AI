@@ -106,7 +106,7 @@ export function MemberTable({
       render: (m) => (
         <StatusPill
           className={cn(
-            'inline-flex h-auto items-center rounded-md border-transparent px-2 py-0.5 text-label font-medium hover:bg-transparent',
+            '',
             roleTone(m.role),
           )}
         >
@@ -125,7 +125,7 @@ export function MemberTable({
       render: (m) => (
         <StatusPill
           className={cn(
-            'inline-flex h-auto items-center rounded-md border-transparent px-2 py-0.5 text-label font-medium hover:bg-transparent',
+            '',
             m.status === 'active'
               ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
               : 'bg-muted text-muted-foreground',

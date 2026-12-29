@@ -128,7 +128,7 @@ export default function SchedulePage() {
                 <div className="flex items-start justify-between gap-2">
                   <CardTitle className="text-base">{task.name}</CardTitle>
                   <StatusPill
-                    className={`inline-flex shrink-0 items-center rounded-md px-2 py-0.5 text-label ${
+                    className={` shrink-0      ${
                       task.enabled
                         ? 'bg-emerald-100 text-emerald-700'
                         : 'bg-muted text-muted-foreground'

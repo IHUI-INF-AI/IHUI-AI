@@ -68,9 +68,9 @@ export default function AnnouncementsPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <StatusPill
                       className={cn(
-                        'h-auto border-transparent hover:bg-transparent',
+                        '',
                         cn(
-                          'rounded-md px-2 py-0.5 text-label font-medium',
+                          '',
                           ANN_TYPE_BADGE[a.type] ?? ANN_TYPE_BADGE.info,
                         ),
                       )}

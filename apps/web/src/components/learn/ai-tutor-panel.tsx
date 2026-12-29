@@ -238,7 +238,7 @@ export function AiTutorPanel({ chapterTitle, knowledgePoints }: AiTutorPanelProp
                   <div className="text-label text-muted-foreground">{t('knowledgePoints')}</div>
                   <div className="flex flex-wrap gap-1.5">
                     {explain.knowledge_points.map((k, i) => (
-                      <StatusPill key={i} className="rounded-md bg-muted px-2 py-0.5 text-label">
+                      <StatusPill key={i} className="bg-muted">
                         {k}
                       </StatusPill>
                     ))}

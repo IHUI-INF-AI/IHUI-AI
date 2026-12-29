@@ -269,8 +269,8 @@ export function OrdersTab({
       render: (o) => (
         <StatusPill
           className={cn(
-            'h-auto border-transparent hover:bg-transparent',
-            'inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-label font-medium',
+            '',
+            'bg-muted',
           )}
         >
           {t(ORDER_TYPE_KEY[o.orderType === 'course' ? 'course' : 'card'] ?? o.orderType)}
@@ -300,9 +300,9 @@ export function OrdersTab({
         return (
           <StatusPill
             className={cn(
-              'h-auto border-transparent hover:bg-transparent',
+              '',
               cn(
-                'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+                '',
                 sc.cls,
               ),
             )}

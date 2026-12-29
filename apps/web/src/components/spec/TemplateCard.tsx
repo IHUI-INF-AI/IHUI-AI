@@ -39,7 +39,7 @@ export function TemplateCard({ template, onUse, used }: TemplateCardProps) {
           {template.sections.map((s) => (
             <StatusPill
               key={s}
-              className="font-[weight:inherit] rounded-md bg-muted px-2 py-0.5 text-label text-foreground"
+              className="font-[weight:inherit] bg-muted text-foreground"
             >
               {s}
             </StatusPill>

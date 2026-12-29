@@ -85,9 +85,9 @@ export function TopicsTable({
         <>
           <StatusPill
             className={cn(
-              'h-auto border-transparent hover:bg-transparent',
+              '',
               cn(
-                'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+                '',
                 tp.isShowIndex
                   ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
                   : 'bg-muted text-muted-foreground',
@@ -123,9 +123,9 @@ export function TopicsTable({
           <>
             <StatusPill
               className={cn(
-                'h-auto border-transparent hover:bg-transparent',
+                '',
                 cn(
-                  'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+                  '',
                   st.cls,
                 ),
               )}

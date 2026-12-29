@@ -74,9 +74,9 @@ function ToolChip({ tool, onRemove }: { tool: SelectedToolItem; onRemove?: (id: 
     >
       <StatusPill
         className={cn(
-          'h-auto border-transparent hover:bg-transparent',
+          '',
           cn(
-            'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium [&>span]:translate-y-[var(--text-vcenter-offset-caption)]',
+            '[&>span]:translate-y-[var(--text-vcenter-offset-caption)]',
             isReal
               ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
               : isModel

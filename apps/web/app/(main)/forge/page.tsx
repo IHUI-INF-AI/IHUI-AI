@@ -498,7 +498,7 @@ export default function ForgePage() {
                       <span className="truncate text-body font-medium">{run.title}</span>
                       <StatusPill
                         className={cn(
-                          'font-[weight:inherit] shrink-0 rounded-md px-2 py-0.5 text-label',
+                          'font-[weight:inherit] shrink-0',
                           STATUS_TONE[run.status] ?? STATUS_TONE.pending,
                         )}
                       >
@@ -530,7 +530,7 @@ export default function ForgePage() {
                   <div className="flex items-center gap-2">
                     <StatusPill
                       className={cn(
-                        'font-[weight:inherit] rounded-md px-2 py-0.5 text-label',
+                        'font-[weight:inherit]',
                         STATUS_TONE[detail.status] ?? STATUS_TONE.pending,
                       )}
                     >

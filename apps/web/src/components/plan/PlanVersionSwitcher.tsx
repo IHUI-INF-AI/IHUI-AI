@@ -77,7 +77,7 @@ export function PlanVersionSwitcher({
           </NativeSelect>
           {viewingHistory && (
             <>
-              <StatusPill className="rounded-md bg-amber-100 px-2 py-0.5 text-label text-amber-700">
+              <StatusPill className="bg-amber-100 text-amber-700">
                 Viewing round {selectedVersion} (read-only)
               </StatusPill>
               <Button

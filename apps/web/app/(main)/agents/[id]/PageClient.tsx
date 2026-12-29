@@ -349,9 +349,9 @@ export default function AgentDetailPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <StatusPill
                       className={cn(
-                        'h-auto border-transparent hover:bg-transparent',
+                        '',
                         cn(
-                          'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+                          '',
                           statusClass,
                         ),
                       )}
@@ -360,7 +360,7 @@ export default function AgentDetailPage() {
                     </StatusPill>
                     {agent.isVipExclusive && <VipBadge size="md" />}
                     {agent.categoryId && (
-                      <StatusPill className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">
+                      <StatusPill className="bg-muted text-muted-foreground">
                         <Tag className="h-3 w-3" />
                         {t('category')}
                       </StatusPill>

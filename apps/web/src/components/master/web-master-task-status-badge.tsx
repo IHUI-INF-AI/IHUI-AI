@@ -12,7 +12,7 @@ import { StatusPill } from '@ihui/ui-react'
 export function WebMasterTaskStatusBadge({ status }: { status: string }) {
   const tone = masterStatusTone(status)
   return (
-    <StatusPill className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2 py-0.5 text-label">
+    <StatusPill className="gap-1.5 bg-muted">
       <span className={`h-1.5 w-1.5 rounded-full bg-current ${TONE_TEXT[tone]}`} />
       <span className={TONE_TEXT[tone]}>{masterStatusLabel(status)}</span>
     </StatusPill>

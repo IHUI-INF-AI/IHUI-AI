@@ -46,7 +46,7 @@ export function ArtifactCard({
           </TooltipProvider>
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             <StatusPill
-              className={`rounded-md px-2 py-0.5 text-size-caption ${KIND_CLASSES[item.kind] ?? 'bg-master-soft-3 text-master-ink-muted'}`}
+              className={`   text-size-caption ${KIND_CLASSES[item.kind] ?? 'bg-master-soft-3 text-master-ink-muted'}`}
             >
               {KIND_LABEL_KEYS[item.kind] ? t(KIND_LABEL_KEYS[item.kind]) : item.kind}
             </StatusPill>

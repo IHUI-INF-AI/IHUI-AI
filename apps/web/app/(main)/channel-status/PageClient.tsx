@@ -109,8 +109,8 @@ export default function ChannelStatusClient() {
                     <p className="truncate text-body font-medium">{c.displayName}</p>
                     <StatusPill
                       className={cn(
-                        'h-auto border-transparent hover:bg-transparent',
-                        cn('rounded-md px-2 py-0.5 text-label font-medium', STATUS_STYLE[c.status]),
+                        '',
+                        cn('', STATUS_STYLE[c.status]),
                       )}
                     >
                       {t(c.status)}

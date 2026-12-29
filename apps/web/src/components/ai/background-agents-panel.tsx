@@ -194,7 +194,7 @@ export function BackgroundAgentsPanel({
           <Cpu className="h-4 w-4 text-muted-foreground" />
           <span className="text-body font-medium">{t('title')}</span>
           {stats.running > 0 && (
-            <StatusPill className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-2 py-0.5 text-label text-amber-600">
+            <StatusPill className="bg-amber-500/10 text-amber-600">
               {/* 2026-11-21 定档:运行中圆点只动 scale,颜色恒定(不用 opacity 呼吸) */}
               <span className="h-1.5 w-1.5 animate-status-breathe rounded-full bg-amber-500" />
               {t('runningCount', { count: stats.running })}

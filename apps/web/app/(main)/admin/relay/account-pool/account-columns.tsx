@@ -189,7 +189,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
             </span>
           </div>
         ) : (
-          <StatusPill className="whitespace-nowrap rounded-md bg-emerald-500/10 px-2 py-0.5 text-label text-emerald-600 dark:text-emerald-400">
+          <StatusPill className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
             {tf('opsPoolGlobal')}
           </StatusPill>
         ),
@@ -244,7 +244,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
       title: tf('colHealth'),
       render: (k) => (
         <StatusPill
-          className={`whitespace-nowrap rounded-md px-2 py-0.5 text-label ${
+          className={`     ${
             HEALTH_CLASS[k.healthStatus] ?? HEALTH_CLASS.unknown
           }`}
         >
@@ -273,7 +273,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
           >
             <span className="inline-flex items-center gap-1">
               <StatusPill
-                className={`whitespace-nowrap rounded-md px-2 py-0.5 text-label ${
+                className={`     ${
                   VERDICT_CLASS[k.verdict] ?? VERDICT_CLASS.indeterminate
                 }`}
               >
@@ -297,7 +297,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
         k.circuitBreakReason ? (
           <Tooltip content={k.circuitBreakReason}>
             <span className="inline-flex">
-              <StatusPill className="flex items-center gap-1 rounded-md bg-red-500/10 px-2 py-0.5 text-label text-red-600 dark:text-red-400">
+              <StatusPill className="flex bg-red-500/10 text-red-600 dark:text-red-400">
                 <ShieldAlert className="h-3 w-3" />
                 {tf('circuitBroken')}
               </StatusPill>
@@ -325,7 +325,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
               })}
             >
               <span className="inline-flex">
-                <StatusPill className="flex items-center gap-1 rounded-md bg-amber-500/10 px-2 py-0.5 text-label text-amber-600 dark:text-amber-400">
+                <StatusPill className="flex bg-amber-500/10 text-amber-600 dark:text-amber-400">
                   <RefreshCw className="h-3 w-3" />
                   {tf('retryPending')}
                 </StatusPill>
@@ -451,7 +451,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
           <Tooltip
             content={tf('proxyTooltip', { url: k.proxyUrlMasked ?? tf('proxyMaskedConfigured') })}
           >
-            <StatusPill className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-label text-emerald-600 dark:text-emerald-400">
+            <StatusPill className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
               <ShieldCheck className="h-3 w-3" />
               {tf('proxyPrivate')}
             </StatusPill>
@@ -483,7 +483,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
             })}
           >
             <span className="inline-flex">
-              <StatusPill className="max-w-[10rem] truncate rounded-md bg-blue-500/10 px-2 py-0.5 text-label text-blue-600 dark:text-blue-400">
+              <StatusPill className="max-w-[10rem] truncate bg-blue-500/10 text-blue-600 dark:text-blue-400">
                 {tf('claimedBadge', {
                   by: k.claimedBy ? tf('claimedBySuffix', { by: k.claimedBy }) : '',
                 })}
@@ -512,7 +512,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
       title: tf('colRemoved'),
       render: (k) =>
         k.tempUnschedulable ? (
-          <StatusPill className="rounded-md bg-amber-500/10 px-2 py-0.5 text-label text-amber-600 dark:text-amber-400">
+          <StatusPill className="bg-amber-500/10 text-amber-600 dark:text-amber-400">
             {tf('removedBadge')}
           </StatusPill>
         ) : (

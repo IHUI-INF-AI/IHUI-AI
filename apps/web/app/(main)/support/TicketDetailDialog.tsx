@@ -110,9 +110,9 @@ export function TicketDetailDialog({
             {t('statusPrefix')}
             <StatusPill
               className={cn(
-                'h-auto border-transparent hover:bg-transparent',
+                '',
                 cn(
-                  'ml-1 inline-flex rounded-md px-2 py-0.5 text-label font-medium',
+                  'ml-1',
                   STATUS_BADGE[ticket.status],
                 ),
               )}

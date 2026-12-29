@@ -68,9 +68,9 @@ export function OfflineRecordList({
               <div className="flex items-center gap-2">
                 <StatusPill
                   className={cn(
-                    'h-auto border-transparent hover:bg-transparent',
+                    '',
                     cn(
-                      'inline-flex rounded-md px-2 py-0.5 text-label font-medium',
+                      '',
                       TYPE_COLORS[idx % TYPE_COLORS.length],
                     ),
                   )}
