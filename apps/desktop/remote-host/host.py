@@ -2794,30 +2794,117 @@ def _is_public_unicast_ipv4(ip: str) -> bool:
     )
 
 
+def _is_cloudflare_warp_v4(ip: str) -> bool:
+    """Cloudflare/WARP 出口地址不能当源站公网 IP（国内用户不可达）。"""
+    try:
+        a, b, _c, _d = [int(x) for x in str(ip).split(".")]
+    except Exception:  # noqa: BLE001
+        return False
+    return (
+        a == 104 and 16 <= b <= 31
+        or a == 172 and 64 <= b <= 127
+        or a == 162 and 158 <= b <= 159
+    )
+
+
+_FAST_REAL_IP_CACHE_FILE = os.path.join(os.path.expanduser("~"), ".ihui", "fast-real-ip.json")
+
+
+def _load_persisted_fast_real_ip() -> str:
+    try:
+        with open(_FAST_REAL_IP_CACHE_FILE, "r", encoding="utf-8") as fh:
+            ip = str((json.load(fh) or {}).get("ip") or "")
+        return ip if _is_public_unicast_ipv4(ip) and not _is_cloudflare_warp_v4(ip) else ""
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def _save_persisted_fast_real_ip(ip: str) -> None:
+    try:
+        os.makedirs(os.path.dirname(_FAST_REAL_IP_CACHE_FILE), exist_ok=True)
+        tmp = _FAST_REAL_IP_CACHE_FILE + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump({"ip": ip, "at": int(time.time())}, fh)
+        os.replace(tmp, _FAST_REAL_IP_CACHE_FILE)
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _doh_query_fast_ipv4(doh_host: str, doh_ip: str, path: str, timeout: float = 3.0) -> str:
+    """绑定物理网卡直连 DoH 公网 IP 查询 A 记录。
+
+    不依赖系统 DNS/代理 TUN：本机 TUN 的 fake-ip 与 DNS 偶发超时会让
+    urllib 按域名访问 DoH 直接失败，进而整条 fast 直连失效退回被劫持路径。
+    """
+    import ssl
+
+    local_ip = _pick_physical_local_ipv4()
+    raw = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    raw.settimeout(timeout)
+    try:
+        if local_ip:
+            raw.bind((local_ip, 0))
+        raw.connect((doh_ip, 443))
+        ctx = ssl.create_default_context()
+        with ctx.wrap_socket(raw, server_hostname=doh_host) as tls:
+            req = (
+                f"GET {path} HTTP/1.1\r\n"
+                f"Host: {doh_host}\r\n"
+                "Accept: application/dns-json\r\n"
+                "User-Agent: IHUI-RemoteHost/1.0\r\n"
+                "Connection: close\r\n\r\n"
+            )
+            tls.sendall(req.encode("ascii"))
+            chunks: list[bytes] = []
+            total = 0
+            while total < 65536:
+                part = tls.recv(8192)
+                if not part:
+                    break
+                chunks.append(part)
+                total += len(part)
+        body = b"".join(chunks).split(b"\r\n\r\n", 1)[-1]
+        payload = json.loads(body.decode("utf-8", "ignore"))
+        for item in payload.get("Answer") or []:
+            ip = str(item.get("data") or "")
+            if item.get("type") == 1 and _is_public_unicast_ipv4(ip) and not _is_cloudflare_warp_v4(ip):
+                return ip
+    except Exception:  # noqa: BLE001
+        pass
+    finally:
+        try:
+            raw.close()
+        except Exception:  # noqa: BLE001
+            pass
+    return ""
+
+
 def _resolve_fast_real_ipv4() -> str:
     """查 fast.aizhs.top 的真实公网 IPv4（绕开本机代理 fake-ip）。"""
     now = time.time()
     if _FAST_REAL_IP_CACHE["ip"] and now < _FAST_REAL_IP_CACHE["expires_at"]:
         return _FAST_REAL_IP_CACHE["ip"]
-    try:
-        # 用境内公共 DoH 拿权威 A 记录；不依赖本机被代理接管的 UDP/53。
-        req = urllib.request.Request(
-            "https://dns.alidns.com/resolve?name=fast.aizhs.top&type=A",
-            headers={"User-Agent": "IHUI-RemoteHost/1.0"},
-        )
-        with urllib.request.urlopen(req, timeout=3.5) as resp:
-            payload = json.loads(resp.read().decode("utf-8", "ignore"))
-        answers = payload.get("Answer") or []
-        for item in answers:
-            if item.get("type") == 1 and _is_public_unicast_ipv4(item.get("data", "")):
-                ip = str(item["data"])
-                _FAST_REAL_IP_CACHE["ip"] = ip
-                _FAST_REAL_IP_CACHE["expires_at"] = now + 50.0
-                return ip
-    except Exception:  # noqa: BLE001
-        pass
+    if not _FAST_REAL_IP_CACHE["ip"]:
+        persisted = _load_persisted_fast_real_ip()
+        if persisted:
+            _FAST_REAL_IP_CACHE["ip"] = persisted
+            _FAST_REAL_IP_CACHE["expires_at"] = now + 50.0
+            return persisted
+    endpoints = (
+        ("dns.alidns.com", "223.5.5.5", "/resolve?name=fast.aizhs.top&type=A"),
+        ("dns.alidns.com", "223.6.6.6", "/resolve?name=fast.aizhs.top&type=A"),
+        ("doh.pub", "1.12.12.12", "/dns-query?name=fast.aizhs.top&type=A"),
+    )
+    for doh_host, doh_ip, path in endpoints:
+        ip = _doh_query_fast_ipv4(doh_host, doh_ip, path)
+        if ip:
+            _FAST_REAL_IP_CACHE["ip"] = ip
+            _FAST_REAL_IP_CACHE["expires_at"] = now + 50.0
+            _save_persisted_fast_real_ip(ip)
+            return ip
     # 查询失败时继续用上一次成功的真实 IP（WAN 不常变；连不上会自动回退系统路径并清缓存）
-    return str(_FAST_REAL_IP_CACHE.get("ip") or "")
+    stale = str(_FAST_REAL_IP_CACHE.get("ip") or "") or _load_persisted_fast_real_ip()
+    return stale
 
 
 def _pick_physical_local_ipv4() -> str:
