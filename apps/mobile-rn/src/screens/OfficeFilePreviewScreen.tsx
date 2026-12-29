@@ -43,6 +43,7 @@ import {
   isBitableComputedField,
   isBitableSystemField,
   parseBitable,
+  queryBitableRecords,
   removeBitableField,
   removeBitableRecord,
   serializeBitable,
@@ -84,6 +85,7 @@ export function OfficeFilePreviewScreen() {
   const [bitable, setBitable] = useState<BitableDoc | null>(null)
   const [tableIndex, setTableIndex] = useState(0)
   const [linkFromId, setLinkFromId] = useState<string | null>(null)
+  const [viewIndex, setViewIndex] = useState(0)
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saveHint, setSaveHint] = useState('')
@@ -97,6 +99,7 @@ export function OfficeFilePreviewScreen() {
     setBitable(null)
     setTableIndex(0)
     setLinkFromId(null)
+    setViewIndex(0)
     setDirty(false)
     setSaveHint('')
     setSaveError('')
@@ -190,6 +193,10 @@ export function OfficeFilePreviewScreen() {
   }, [load])
 
   const activeTable = bitable ? (bitable.tables[tableIndex] ?? bitable.tables[0]) : undefined
+  const activeView = activeTable ? (activeTable.views[viewIndex] ?? activeTable.views[0] ?? null) : null
+  const visibleBitableRecords = activeTable
+    ? queryBitableRecords(activeTable, activeView, '', bitable ?? undefined).slice(0, 100)
+    : []
 
   return (
     <View className="flex-1 bg-background">
@@ -673,9 +680,29 @@ export function OfficeFilePreviewScreen() {
                       ? 'rounded bg-primary px-2 py-1 text-xs text-primary-foreground'
                       : 'rounded border border-border px-2 py-1 text-xs text-muted-foreground'
                   }
-                  onPress={() => setTableIndex(index)}
+                  onPress={() => {
+                    setTableIndex(index)
+                    setViewIndex(0)
+                  }}
                 >
                   {table.name}
+                </Text>
+              ))}
+            </View>
+          ) : null}
+          {activeTable && activeTable.views.length > 0 ? (
+            <View className="mb-2 flex-row flex-wrap gap-2">
+              {activeTable.views.map((view, index) => (
+                <Text
+                  key={view.id}
+                  className={
+                    index === viewIndex
+                      ? 'rounded bg-secondary px-2 py-1 text-xs text-foreground'
+                      : 'rounded border border-border px-2 py-1 text-xs text-muted-foreground'
+                  }
+                  onPress={() => setViewIndex(index)}
+                >
+                  {view.name}
                 </Text>
               ))}
             </View>
@@ -732,7 +759,7 @@ export function OfficeFilePreviewScreen() {
                       </View>
                     ))}
                   </View>
-                  {activeTable.records.slice(0, 100).map((record) => (
+                  {visibleBitableRecords.map((record) => (
                     <View key={record.id} className="flex-row border-b border-border py-1">
                       {activeTable.fields.map((field) => {
                         const value = record.cells[field.id]
