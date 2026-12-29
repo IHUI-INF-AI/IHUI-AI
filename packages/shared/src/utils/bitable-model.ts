@@ -3362,6 +3362,7 @@ export function duplicateBitableField(
     const records = table.records.map((record) => {
       if (!(fieldId in record.cells)) return record
       const value = record.cells[fieldId]
+      if (value === undefined) return record
       return {
         ...record,
         cells: { ...record.cells, [copy.id]: Array.isArray(value) ? [...value] : value },
