@@ -57,7 +57,7 @@ async function buildApp(): Promise<FastifyInstance> {
 }
 
 function post(app: FastifyInstance, body: unknown) {
-  return app.inject({ method: 'POST', url: '/api/v1/codebase/search', body })
+  return app.inject({ method: 'POST', url: '/api/v1/codebase/search', body: body as never })
 }
 
 beforeEach(() => {

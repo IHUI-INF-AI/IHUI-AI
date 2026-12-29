@@ -129,7 +129,7 @@ async function build(): Promise<FastifyInstance> {
 }
 
 const post = (url: string, headers: Record<string, string>, payload: unknown) =>
-  app.inject({ method: 'POST', url, headers, payload })
+  app.inject({ method: 'POST', url, headers, payload: payload as never })
 
 beforeEach(async () => {
   SECRET.AI_CALLBACK_SECRET = 's'.repeat(48)

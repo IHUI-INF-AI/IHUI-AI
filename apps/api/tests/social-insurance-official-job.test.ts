@@ -38,8 +38,12 @@ import {
 } from '../src/services/official-channel/step-runner.js'
 import { isUnitMedicalHallLoggedIn } from '../src/services/official-channel/portal-reader.js'
 
+type FakeCdpSession = Parameters<typeof runSteps>[0] & {
+  calls: Array<{ method: string; params?: unknown }>
+}
+
 /** 假的 CDP 会话:只回放预先编排的取值,验证执行器本身而不是真浏览器 */
-function fakeSession(answers: unknown[]) {
+function fakeSession(answers: unknown[]): FakeCdpSession {
   const calls: Array<{ method: string; params?: unknown }> = []
   let cursor = 0
   return {
@@ -61,7 +65,7 @@ function fakeSession(answers: unknown[]) {
     async captureScreenshot(): Promise<Buffer> {
       return Buffer.from([137, 80, 78, 71])
     },
-  }
+  } as unknown as FakeCdpSession
 }
 
 describe('官方税务域名白名单', () => {
@@ -196,7 +200,7 @@ describe('步骤脚本结构与执行', () => {
         return 'OK' as T
       },
     }
-    await runSteps(session, [{ type: 'clickText', text: '${subjectName}' }], {
+    await runSteps(session as unknown as FakeCdpSession, [{ type: 'clickText', text: '${subjectName}' }], {
       subjectName: '李春川',
     })
     expect(seen).toContain('const needles = ["李春川"]')

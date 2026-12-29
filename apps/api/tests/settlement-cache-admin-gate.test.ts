@@ -181,7 +181,7 @@ describe('F-365 普通登录用户不得刷新结算缓存/读全平台财务汇
     ['GET', '/api/settlement/stats/income-overview'],
   ])('%s %s(roleId 0)→ 403,零汇总查询', async (method, url) => {
     const app = await buildApp()
-    const res = await app.inject({ method, url, headers: authHeaders(0) })
+    const res = await app.inject({ method: method as 'GET' | 'POST', url, headers: authHeaders(0) })
     expect(res.statusCode).toBe(403)
     expect(h.summaryCalls).toBe(0)
     expect(res.body).not.toContain('totalAmount')
@@ -193,7 +193,7 @@ describe('F-365 普通登录用户不得刷新结算缓存/读全平台财务汇
     ['POST', '/api/settlement/cache/force-check'],
   ])('%s %s(roleId 0)→ 403,零缓存读', async (method, url) => {
     const app = await buildApp()
-    const res = await app.inject({ method, url, headers: authHeaders(0) })
+    const res = await app.inject({ method: method as 'GET' | 'POST', url, headers: authHeaders(0) })
     expect(res.statusCode).toBe(403)
     expect(h.cacheExistsCalls).toBe(0)
     expect(h.cacheTtlCalls).toBe(0)
@@ -234,7 +234,7 @@ describe('F-365 管理员一侧能力不被收口误伤', () => {
     ['GET', '/api/settlement/stats/income-overview'],
   ])('%s %s(roleId 1)→ 200 且返回全平台汇总', async (method, url) => {
     const app = await buildApp()
-    const res = await app.inject({ method, url, headers: authHeaders(1) })
+    const res = await app.inject({ method: method as 'GET' | 'POST', url, headers: authHeaders(1) })
     expect(res.statusCode).toBe(200)
     expect(h.summaryCalls).toBe(1)
     expect(JSON.parse(res.body).data).toMatchObject(SUMMARY)
@@ -246,7 +246,7 @@ describe('F-365 管理员一侧能力不被收口误伤', () => {
     ['POST', '/api/settlement/cache/force-check', { cached: false, checked: true }],
   ])('%s %s(roleId 1)→ 200 且仍可读缓存状态', async (method, url, expected) => {
     const app = await buildApp()
-    const res = await app.inject({ method, url, headers: authHeaders(1) })
+    const res = await app.inject({ method: method as 'GET' | 'POST', url, headers: authHeaders(1) })
     expect(res.statusCode).toBe(200)
     expect(h.cacheExistsCalls).toBe(1)
     expect(JSON.parse(res.body).data).toMatchObject(expected)
