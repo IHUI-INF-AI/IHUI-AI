@@ -4911,68 +4911,76 @@ export function BitableGrid({
                           )}
                         >
                           <Tooltip content={t('bitableCopyRecordText')}>
-                            <Button
-                              variant="ghost"
-                              size="icon-2xs"
-                              data-testid={`bitable-share-record-${globalIndex + 1}`}
-                              aria-label={`${t('bitableCopyRecordText')} ${globalIndex + 1}`}
-                              disabled={isBitableRecordCopyBlocked(doc)}
-                              onClick={() => copyRecordText(record)}
-                            >
-                              <ShareGlyph className="h-3.5 w-3.5" />
-                            </Button>
-                          </Tooltip>
-                          {fileId ? (
-                            <Tooltip content={t('bitableCopyRecordLink')}>
+                            <span className="inline-flex">
                               <Button
                                 variant="ghost"
                                 size="icon-2xs"
-                                data-testid={`bitable-record-link-${globalIndex + 1}`}
-                                aria-label={`${t('bitableCopyRecordLink')} ${globalIndex + 1}`}
-                                disabled={isBitableShareBlocked(doc)}
-                                onClick={() => void copyRecordLink(record)}
+                                data-testid={`bitable-share-record-${globalIndex + 1}`}
+                                aria-label={`${t('bitableCopyRecordText')} ${globalIndex + 1}`}
+                                disabled={isBitableRecordCopyBlocked(doc)}
+                                onClick={() => copyRecordText(record)}
                               >
-                                <Link2 className="h-3.5 w-3.5" />
+                                <ShareGlyph className="h-3.5 w-3.5" />
                               </Button>
+                            </span>
+                          </Tooltip>
+                          {fileId ? (
+                            <Tooltip content={t('bitableCopyRecordLink')}>
+                              <span className="inline-flex">
+                                <Button
+                                  variant="ghost"
+                                  size="icon-2xs"
+                                  data-testid={`bitable-record-link-${globalIndex + 1}`}
+                                  aria-label={`${t('bitableCopyRecordLink')} ${globalIndex + 1}`}
+                                  disabled={isBitableShareBlocked(doc)}
+                                  onClick={() => void copyRecordLink(record)}
+                                >
+                                  <Link2 className="h-3.5 w-3.5" />
+                                </Button>
+                              </span>
                             </Tooltip>
                           ) : null}
                           <Tooltip content={t('bitableDuplicateRecord')}>
-                            <Button
-                              variant="ghost"
-                              size="icon-2xs"
-                              data-testid={`bitable-duplicate-record-${globalIndex + 1}`}
-                              aria-label={`${t('bitableDuplicateRecord')} ${globalIndex + 1}`}
-                              disabled={isBitableRecordCopyBlocked(doc)}
-                              onClick={() => {
-                                if (isBitableRecordCopyBlocked(doc)) return
-                                patch((current) =>
-                                  duplicateBitableRecords(current, table.id, [record.id]),
-                                )
-                              }}
-                            >
-                              <Copy className="h-3.5 w-3.5" />
-                            </Button>
+                            <span className="inline-flex">
+                              <Button
+                                variant="ghost"
+                                size="icon-2xs"
+                                data-testid={`bitable-duplicate-record-${globalIndex + 1}`}
+                                aria-label={`${t('bitableDuplicateRecord')} ${globalIndex + 1}`}
+                                disabled={isBitableRecordCopyBlocked(doc)}
+                                onClick={() => {
+                                  if (isBitableRecordCopyBlocked(doc)) return
+                                  patch((current) =>
+                                    duplicateBitableRecords(current, table.id, [record.id]),
+                                  )
+                                }}
+                              >
+                                <Copy className="h-3.5 w-3.5" />
+                              </Button>
+                            </span>
                           </Tooltip>
                           <Tooltip content={t('bitableDeleteRecord')}>
-                            <Button
-                              variant="ghost"
-                              size="icon-2xs"
-                              data-testid={`bitable-delete-record-${globalIndex + 1}`}
-                              aria-label={`${t('bitableDeleteRecord')} ${globalIndex + 1}`}
-                              disabled={
-                                isBitableRecordDeleteBlocked(doc) ||
-                                isBitableRecordLocked(doc, record.id)
-                              }
-                              onClick={() => {
-                                if (isBitableRecordDeleteBlocked(doc)) return
-                                if (isBitableRecordLocked(doc, record.id)) return
-                                patch((current) =>
-                                  removeBitableRecord(current, table.id, record.id),
-                                )
-                              }}
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
+                            <span className="inline-flex">
+                              <Button
+                                variant="ghost"
+                                size="icon-2xs"
+                                data-testid={`bitable-delete-record-${globalIndex + 1}`}
+                                aria-label={`${t('bitableDeleteRecord')} ${globalIndex + 1}`}
+                                disabled={
+                                  isBitableRecordDeleteBlocked(doc) ||
+                                  isBitableRecordLocked(doc, record.id)
+                                }
+                                onClick={() => {
+                                  if (isBitableRecordDeleteBlocked(doc)) return
+                                  if (isBitableRecordLocked(doc, record.id)) return
+                                  patch((current) =>
+                                    removeBitableRecord(current, table.id, record.id),
+                                  )
+                                }}
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            </span>
                           </Tooltip>
                         </td>
                       ) : null}

@@ -290,34 +290,38 @@ export function FileExplorer() {
             wrapperClassName="flex-1 min-w-0"
           />
           <Tooltip content={t('fileExplorer.newFile')}>
-            <Button
-              variant="bare"
-              size="icon-3xs"
-              onClick={() => {
-                setCreating('file')
-                setCreateName('')
-              }}
-              disabled={!workspacePath}
-              aria-label={t('fileExplorer.newFile')}
-              className="text-muted-foreground hover:bg-muted/50 disabled:opacity-40"
-            >
-              <FilePlus className="h-3.5 w-3.5" />
-            </Button>
+            <span className="inline-flex">
+              <Button
+                variant="bare"
+                size="icon-3xs"
+                onClick={() => {
+                  setCreating('file')
+                  setCreateName('')
+                }}
+                disabled={!workspacePath}
+                aria-label={t('fileExplorer.newFile')}
+                className="text-muted-foreground hover:bg-muted/50 disabled:opacity-40"
+              >
+                <FilePlus className="h-3.5 w-3.5" />
+              </Button>
+            </span>
           </Tooltip>
           <Tooltip content={t('fileExplorer.newFolder')}>
-            <Button
-              variant="bare"
-              size="icon-3xs"
-              onClick={() => {
-                setCreating('folder')
-                setCreateName('')
-              }}
-              disabled={!workspacePath}
-              aria-label={t('fileExplorer.newFolder')}
-              className="text-muted-foreground hover:bg-muted/50 disabled:opacity-40"
-            >
-              <FolderPlus className="h-3.5 w-3.5" />
-            </Button>
+            <span className="inline-flex">
+              <Button
+                variant="bare"
+                size="icon-3xs"
+                onClick={() => {
+                  setCreating('folder')
+                  setCreateName('')
+                }}
+                disabled={!workspacePath}
+                aria-label={t('fileExplorer.newFolder')}
+                className="text-muted-foreground hover:bg-muted/50 disabled:opacity-40"
+              >
+                <FolderPlus className="h-3.5 w-3.5" />
+              </Button>
+            </span>
           </Tooltip>
           <Tooltip content={t('fileExplorer.refresh')}>
             <Button

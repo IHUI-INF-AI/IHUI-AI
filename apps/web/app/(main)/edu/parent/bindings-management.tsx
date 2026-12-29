@@ -209,30 +209,34 @@ export function BindingsManagement() {
                     {b.status === 'pending' && (
                       <>
                         <Tooltip content={t('actionConfirm')}>
-                          <Button
-                            variant="bare"
-                            size="icon-sm"
-                            type="button"
-                            aria-label={t('actionConfirm')}
-                            disabled={actionPending}
-                            onClick={() => confirmMutation.mutate(b.id)}
-                            className="text-emerald-600 transition-colors hover:bg-emerald-50 disabled:opacity-50"
-                          >
-                            <CheckCircle2 className="h-4 w-4" />
-                          </Button>
+                          <span className="inline-flex">
+                            <Button
+                              variant="bare"
+                              size="icon-sm"
+                              type="button"
+                              aria-label={t('actionConfirm')}
+                              disabled={actionPending}
+                              onClick={() => confirmMutation.mutate(b.id)}
+                              className="text-emerald-600 transition-colors hover:bg-emerald-50 disabled:opacity-50"
+                            >
+                              <CheckCircle2 className="h-4 w-4" />
+                            </Button>
+                          </span>
                         </Tooltip>
                         <Tooltip content={t('actionReject')}>
-                          <Button
-                            variant="bare"
-                            size="icon-sm"
-                            type="button"
-                            aria-label={t('actionReject')}
-                            disabled={actionPending}
-                            onClick={() => rejectMutation.mutate(b.id)}
-                            className="text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50"
-                          >
-                            <XCircle className="h-4 w-4" />
-                          </Button>
+                          <span className="inline-flex">
+                            <Button
+                              variant="bare"
+                              size="icon-sm"
+                              type="button"
+                              aria-label={t('actionReject')}
+                              disabled={actionPending}
+                              onClick={() => rejectMutation.mutate(b.id)}
+                              className="text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50"
+                            >
+                              <XCircle className="h-4 w-4" />
+                            </Button>
+                          </span>
                         </Tooltip>
                       </>
                     )}

@@ -438,57 +438,59 @@ export function PermissionModePopover({
         </Button>
       ) : (
         <Tooltip content={currentTitle}>
-          <Button
-            ref={triggerRef}
-            variant="bare"
-            size="icon-sm"
-            type="button"
-            disabled={disabled}
-            aria-label={`${t('buttonLabel')} · ${t('buttonHintShortcut')}`}
-            aria-haspopup="dialog"
-            aria-expanded={isOpen}
-            // 与 Radix trigger 行为对齐(2026-09-02):本组件自写 popover 而非 Radix,
-            // 需手动加 data-state 才能命中 globals.css:1090 的
-            // `button[data-state='closed']:focus-visible { box-shadow: none }` 抑制规则,
-            // 否则 Esc 关闭后 triggerRef.current?.focus() 触发 focus-visible ring(本组件
-            // 无显式 focus-visible:ring,但 globals.css 规则对未来扩展可主动失效 ring)。
-            data-state={isOpen ? 'open' : 'closed'}
-            className={cn(
-              // icon-only(2026-09-30 底栏单行化):原"图标+档名"文字按钮改为纯图标方块,
-              // 档名由 Tooltip 承载;档位色彩语义(琥珀=高危/翡翠=替我审批)保留在底色上
-              'relative shrink-0 duration-150 ease-out',
-              currentMode === 'bypass-permissions'
-                ? cn(
-                    'bg-amber-500/10 text-amber-700 dark:text-amber-400',
-                    !disabled && 'hover:bg-amber-500/15',
-                  )
-                : currentMode === 'accept-edits'
-                  ? cn(
-                      'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
-                      !disabled && 'hover:bg-emerald-500/15',
-                    )
-                  : cn(
-                      'bg-muted text-muted-foreground',
-                      !disabled && 'hover:bg-accent hover:text-accent-foreground',
-                    ),
-            )}
-            onClick={() => setIsOpen((prev) => !prev)}
-          >
-            <CurrentIcon
+          <span className="inline-flex">
+            <Button
+              ref={triggerRef}
+              variant="bare"
+              size="icon-sm"
+              type="button"
+              disabled={disabled}
+              aria-label={`${t('buttonLabel')} · ${t('buttonHintShortcut')}`}
+              aria-haspopup="dialog"
+              aria-expanded={isOpen}
+              // 与 Radix trigger 行为对齐(2026-09-02):本组件自写 popover 而非 Radix,
+              // 需手动加 data-state 才能命中 globals.css:1090 的
+              // `button[data-state='closed']:focus-visible { box-shadow: none }` 抑制规则,
+              // 否则 Esc 关闭后 triggerRef.current?.focus() 触发 focus-visible ring(本组件
+              // 无显式 focus-visible:ring,但 globals.css 规则对未来扩展可主动失效 ring)。
+              data-state={isOpen ? 'open' : 'closed'}
               className={cn(
-                'h-4 w-4 shrink-0 transition-colors duration-200',
-                currentMode === 'bypass-permissions' && 'text-amber-500',
-                currentMode === 'accept-edits' && 'text-emerald-500',
-                currentMode === 'default' && 'text-muted-foreground',
+                // icon-only(2026-09-30 底栏单行化):原"图标+档名"文字按钮改为纯图标方块,
+                // 档名由 Tooltip 承载;档位色彩语义(琥珀=高危/翡翠=替我审批)保留在底色上
+                'relative shrink-0 duration-150 ease-out',
+                currentMode === 'bypass-permissions'
+                  ? cn(
+                      'bg-amber-500/10 text-amber-700 dark:text-amber-400',
+                      !disabled && 'hover:bg-amber-500/15',
+                    )
+                  : currentMode === 'accept-edits'
+                    ? cn(
+                        'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+                        !disabled && 'hover:bg-emerald-500/15',
+                      )
+                    : cn(
+                        'bg-muted text-muted-foreground',
+                        !disabled && 'hover:bg-accent hover:text-accent-foreground',
+                      ),
               )}
-            />
-            {currentMode === 'bypass-permissions' && (
-              <TriangleAlert
-                className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 text-amber-500"
-                aria-hidden="true"
+              onClick={() => setIsOpen((prev) => !prev)}
+            >
+              <CurrentIcon
+                className={cn(
+                  'h-4 w-4 shrink-0 transition-colors duration-200',
+                  currentMode === 'bypass-permissions' && 'text-amber-500',
+                  currentMode === 'accept-edits' && 'text-emerald-500',
+                  currentMode === 'default' && 'text-muted-foreground',
+                )}
               />
-            )}
-          </Button>
+              {currentMode === 'bypass-permissions' && (
+                <TriangleAlert
+                  className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 text-amber-500"
+                  aria-hidden="true"
+                />
+              )}
+            </Button>
+          </span>
         </Tooltip>
       )}
       {/* 首次启用高风险模式确认弹窗(2026-07-25 深化,深度对齐统一规范)

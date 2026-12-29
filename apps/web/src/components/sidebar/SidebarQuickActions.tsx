@@ -151,24 +151,26 @@ export function SidebarQuickActions({
       <div className={cn('mb-1', collapsed && 'flex justify-center')}>
         {collapsed ? (
           <Tooltip content={tchat('newConversation')} side="right">
-            <Button
-              variant="bare"
-              size="icon-lg"
-              type="button"
-              onClick={handleNewTask}
-              disabled={isStreaming}
-              aria-label={tchat('newConversation')}
-              aria-pressed={aiPanelOpen}
-              data-testid="quick-new-task"
-              // 2026-11-26 起 4px 档删除,control 与 chip 同为 md=6px:
-              // 三枚快捷钮与导航项统一取 rounded-md,不再有 sm/md 两档并存。
-              className={cn(
-                SIDEBAR_QUICK_ICON_CLASS,
-                'disabled:cursor-not-allowed disabled:opacity-40',
-              )}
-            >
-              <Plus className="h-5 w-5" />
-            </Button>
+            <span className="inline-flex">
+              <Button
+                variant="bare"
+                size="icon-lg"
+                type="button"
+                onClick={handleNewTask}
+                disabled={isStreaming}
+                aria-label={tchat('newConversation')}
+                aria-pressed={aiPanelOpen}
+                data-testid="quick-new-task"
+                // 2026-11-26 起 4px 档删除,control 与 chip 同为 md=6px:
+                // 三枚快捷钮与导航项统一取 rounded-md,不再有 sm/md 两档并存。
+                className={cn(
+                  SIDEBAR_QUICK_ICON_CLASS,
+                  'disabled:cursor-not-allowed disabled:opacity-40',
+                )}
+              >
+                <Plus className="h-5 w-5" />
+              </Button>
+            </span>
           </Tooltip>
         ) : (
           <Button

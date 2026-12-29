@@ -348,31 +348,35 @@ export function PDFViewer({
       <div className="flex items-center justify-between bg-background px-3 py-1.5">
         <div className="flex items-center gap-2">
           <Tooltip content={t('prevPage')}>
-            <Button
-              variant="bare"
-              size="icon-3xs"
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={page <= 1}
-              aria-label={t('previous')}
-              className="text-muted-foreground transition-colors hover:bg-accent disabled:opacity-30"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
+            <span className="inline-flex">
+              <Button
+                variant="bare"
+                size="icon-3xs"
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={page <= 1}
+                aria-label={t('previous')}
+                className="text-muted-foreground transition-colors hover:bg-accent disabled:opacity-30"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+            </span>
           </Tooltip>
           <span className="text-label">
             {page} / {numPages}
           </span>
           <Tooltip content={t('nextPage')}>
-            <Button
-              variant="bare"
-              size="icon-3xs"
-              onClick={() => setPage((p) => Math.min(numPages, p + 1))}
-              disabled={page >= numPages}
-              aria-label={t('next')}
-              className="text-muted-foreground transition-colors hover:bg-accent disabled:opacity-30"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </Button>
+            <span className="inline-flex">
+              <Button
+                variant="bare"
+                size="icon-3xs"
+                onClick={() => setPage((p) => Math.min(numPages, p + 1))}
+                disabled={page >= numPages}
+                aria-label={t('next')}
+                className="text-muted-foreground transition-colors hover:bg-accent disabled:opacity-30"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </span>
           </Tooltip>
         </div>
         <div className="flex items-center gap-1">
