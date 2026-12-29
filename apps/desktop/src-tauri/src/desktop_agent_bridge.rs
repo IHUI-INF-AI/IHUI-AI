@@ -919,7 +919,8 @@ mod tests {
         );
         // 过期(含提前 30s 临界档)
         assert!(token_expired(&jwt, 1000));
-        assert!(token_expired(&jwt, 969));
+        // 提前 30s 档的精确边界: now=970 ⇒ 970+30=1000 ⇒ 到期;now=969 仍剩 31s,不放行前不该判过期
+        assert!(token_expired(&jwt, 970));
         assert!(token_expired(&jwt, 2000));
         // 未过期
         assert!(!token_expired(&jwt, 900));
