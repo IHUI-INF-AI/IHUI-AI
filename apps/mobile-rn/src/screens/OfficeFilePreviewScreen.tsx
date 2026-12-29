@@ -29,6 +29,7 @@ import {
   parseBoard,
   removeBoardConnector,
   removeBoardElement,
+  renameBoardDoc,
   sendBoardElementToBack,
   serializeBoard,
   updateBoardConnectorLabel,
@@ -384,6 +385,17 @@ export function OfficeFilePreviewScreen() {
               {saving ? '保存中…' : '保存'}
             </Text>
           </View>
+          <TextInput
+            className="mb-2 rounded border border-border px-2 py-1 text-sm text-foreground"
+            value={board.name}
+            placeholder="画板名称"
+            onChangeText={(text) => {
+              setDirty(true)
+              setSaveHint('')
+              setSaveError('')
+              setBoard((current) => (current ? renameBoardDoc(current, text) : current))
+            }}
+          />
           <ScrollView horizontal>
             <View
               style={{

@@ -135,6 +135,13 @@ function sanitizeBoardConnectors(
   return list
 }
 
+/** 重命名画板（trim + 最长 128 字，空名回落「未命名画板」）。 */
+export function renameBoardDoc(doc: BoardDoc, name: string): BoardDoc {
+  const safe = name.trim().slice(0, 128) || '未命名画板'
+  if (safe === doc.name) return doc
+  return { ...doc, name: safe }
+}
+
 export function serializeBoard(doc: BoardDoc): string {
   const elements: BoardElement[] = []
   const seen = new Set<string>()
