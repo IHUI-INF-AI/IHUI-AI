@@ -25,6 +25,7 @@ import {
   TableHeader,
   TableRow,
   NativeSelect,
+  StatusPill,
 } from '@ihui/ui-react'
 import type { CheckinAccount } from '@ihui/api-client'
 import { formatIsoDateTimeText } from '@ihui/shared/utils/date-utils'
@@ -119,17 +120,17 @@ export function AccountTable({
     const remainingMs = expMs - Date.now()
     if (remainingMs <= 0) {
       return (
-        <span className="inline-flex items-center rounded-md bg-destructive/10 px-2 py-0.5 text-size-badge font-medium text-destructive">
+        <StatusPill tone="danger" className="text-size-badge">
           {t('jwtExpired')}
-        </span>
+        </StatusPill>
       )
     }
     const days = Math.ceil(remainingMs / DAY_MS)
     if (days <= 7) {
       return (
-        <span className="inline-flex items-center rounded-md bg-amber-500/10 px-2 py-0.5 text-size-badge font-medium text-amber-600">
+        <StatusPill tone="warning" className="text-size-badge">
           {t('jwtExpiresSoon', { days })}
-        </span>
+        </StatusPill>
       )
     }
     return <span className="text-size-badge text-muted-foreground">{jwtExp.slice(0, 10)}</span>
@@ -141,9 +142,9 @@ export function AccountTable({
     const untilMs = Date.parse(cooldownUntil)
     if (Number.isNaN(untilMs) || untilMs <= Date.now()) return null
     return (
-      <span className="inline-flex items-center rounded-md bg-amber-500/10 px-2 py-0.5 text-size-badge font-medium text-amber-600">
+      <StatusPill tone="warning" className="text-size-badge">
         {t('cooldownUntil', { time: formatShortTime(cooldownUntil) })}
-      </span>
+      </StatusPill>
     )
   }
 
@@ -151,8 +152,8 @@ export function AccountTable({
 
   // 平台徽章(品牌名不进 i18n):qoder 紫 / trae 橙 / workbuddy 绿 / minimax 青
   const renderPlatformBadge = (platform: string | undefined) => (
-    <span
-      className={`inline-flex items-center rounded-md border border-line-container px-2 py-0.5 text-size-badge font-medium ${
+    <StatusPill
+      className="text-size-badge" toneClassName={`border border-line-container ${
         platform === 'qoder'
           ? 'bg-purple-500/10 text-purple-600'
           : platform === 'workbuddy'
@@ -173,14 +174,14 @@ export function AccountTable({
             : platform === 'doubao'
               ? 'Doubao'
               : 'TRAE'}
-    </span>
+    </StatusPill>
   )
 
   const renderGroupBadge = (group: string) =>
     group ? (
-      <span className="inline-flex items-center rounded-md bg-blue-500/10 px-2 py-0.5 text-size-badge font-medium text-blue-600">
+      <StatusPill tone="info" className="text-size-badge">
         {group}
-      </span>
+      </StatusPill>
     ) : null
 
   const distinctGroups = React.useMemo(
@@ -326,9 +327,9 @@ export function AccountTable({
                     {renderJwtBadge(account.jwt_exp)}
                     {renderCooldownBadge(account.cooldown_until)}
                     {isCheckedInToday(account) && (
-                      <span className="inline-flex items-center rounded-md bg-emerald-500/10 px-2 py-0.5 text-size-badge font-medium text-emerald-600">
+                      <StatusPill tone="success" className="text-size-badge">
                         {t('checkedInToday')}
-                      </span>
+                      </StatusPill>
                     )}
                   </div>
                   {/* Fallback slot for the last-checkin column: strictly complementary to that

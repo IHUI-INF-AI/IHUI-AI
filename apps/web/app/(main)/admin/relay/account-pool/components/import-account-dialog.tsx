@@ -26,6 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
   Textarea,
+  StatusPill,
 } from '@ihui/ui-react'
 
 import {
@@ -293,18 +294,18 @@ export function ImportAccountDialog({
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2 text-label">
                 <span className="text-muted-foreground">{t('resultSummary', { count: result.total })}</span>
-                <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-emerald-600 dark:text-emerald-400">
+                <StatusPill tone="success">
                   {t('added', { count: result.imported })}
-                </span>
-                <span className="rounded-md bg-blue-500/10 px-2 py-0.5 text-blue-600 dark:text-blue-400">
+                </StatusPill>
+                <StatusPill tone="info">
                   {t('updated', { count: result.updated })}
-                </span>
-                <span className="rounded-md bg-muted px-2 py-0.5 text-muted-foreground">
+                </StatusPill>
+                <StatusPill tone="muted">
                   {t('skipped', { count: result.skipped })}
-                </span>
-                <span className="rounded-md bg-red-500/10 px-2 py-0.5 text-red-600 dark:text-red-400">
+                </StatusPill>
+                <StatusPill tone="danger">
                   {t('failed', { count: result.failed })}
-                </span>
+                </StatusPill>
               </div>
               <DataTable<ImportItem>
                 columns={resultColumns}
