@@ -108,10 +108,10 @@ describe('请求面(端点/头/字段)', () => {
     await minimaxAdapter.refreshToken!(refreshCtx({ region: 'global' }), {
       fetchImpl: mockFetch as never,
     })
-    expect(mockFetch.mock.calls[0][0]).toBe('https://account.minimax.io/oauth2/token')
+    expect(mockFetch.mock.calls[0]![0]).toBe('https://account.minimax.io/oauth2/token')
     vi.stubEnv('MCODE_OAUTH_TOKEN_ENDPOINT', 'https://override.example/token')
     await minimaxAdapter.refreshToken!(refreshCtx(), { fetchImpl: mockFetch as never })
-    expect(mockFetch.mock.calls[1][0]).toBe('https://override.example/token')
+    expect(mockFetch.mock.calls[1]![0]).toBe('https://override.example/token')
     vi.unstubAllEnvs()
   })
 })

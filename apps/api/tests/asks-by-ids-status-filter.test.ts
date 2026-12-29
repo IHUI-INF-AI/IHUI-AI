@@ -184,9 +184,9 @@ vi.mock('../src/db/index.js', () => {
     const { columns, params } = describeCondition(sink.cond)
     const idParams = params.filter((v): v is string => typeof v === 'string')
     return rows
-      .filter((r) => idParams.includes(r.id as string))
-      .filter((r) => (columns.includes('status') ? r.status === 1 : true))
-      .sort((x, y) => (y.createdAt as Date).getTime() - (x.createdAt as Date).getTime())
+      .filter((r: any) => idParams.includes(r.id as string))
+      .filter((r: any) => (columns.includes('status') ? r.status === 1 : true))
+      .sort((x: any, y: any) => (y.createdAt as Date).getTime() - (x.createdAt as Date).getTime())
   }
 
   const make = (sink: Record<string, unknown>): Record<string, unknown> => {

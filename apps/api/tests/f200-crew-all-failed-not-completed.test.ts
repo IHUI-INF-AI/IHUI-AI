@@ -81,11 +81,11 @@ describe('F-200 Crew 全步骤失败不得谎报成功', () => {
 
     expect(out.success).toBe(false)
     // 终态必须如实记 failed,不能 completed
-    const sessionCalls = sessionSpy.mock.calls.map((c) => c[1])
+    const sessionCalls = sessionSpy.mock.calls.map((c: any) => c[1])
     expect(sessionCalls.at(-1)).toBe('failed')
     expect(sessionCalls).not.toContain('completed')
     // 任务级也如实记 failed,不再被 truthy 失败文本洗成 completed
-    const taskCalls = taskSpy.mock.calls.map((c) => c[1])
+    const taskCalls = taskSpy.mock.calls.map((c: any) => c[1])
     expect(taskCalls).toContain('failed')
     // 任何任务都不允许终态 completed;起始态 running 允许
     for (const s of taskCalls) {

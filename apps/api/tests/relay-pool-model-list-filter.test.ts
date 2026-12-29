@@ -112,10 +112,10 @@ registerRelayAdapter({
     throw new Error('本文件只测清单过滤,不发 chat')
   },
   translateStreamChunk: () => null,
-  translateNonStream: (_c, b) => b as Record<string, unknown>,
+  translateNonStream: (_c: any, b: any) => b as Record<string, unknown>,
   checkHealth: async () => ({ ok: true }),
   isAuthFailure: () => false,
-  listModelsDetailed: async (ctx) => {
+  listModelsDetailed: async (ctx: any) => {
     detailedCalls += 1
     const id = (ctx as { row?: { id?: string } })?.row?.id ?? ''
     probedIds.push(id)

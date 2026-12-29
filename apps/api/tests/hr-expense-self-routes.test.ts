@@ -110,7 +110,7 @@ describe('hr-expense 自助面路由', () => {
       payload: { category: 'office', title: '打印纸', amount: '12.50', vouchers },
     })
     expect(res.statusCode).toBe(200)
-    const arg = submitMock.mock.calls[0][0] as { approverChain?: string[] }
+    const arg = submitMock.mock.calls[0]![0] as { approverChain?: string[] }
     expect(arg.approverChain).toBeUndefined()
   })
 

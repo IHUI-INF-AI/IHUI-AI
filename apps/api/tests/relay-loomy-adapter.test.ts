@@ -105,7 +105,7 @@ describe('loomy listModelsDetailed(2026-11-24 真票实弹 /api/v1/models)', () 
       { name: 'DS 1017', id: 'deepseek-v4-flash-1017' },
     ])
     // 裸 token 头(不是 Authorization: Bearer),且票走 loomySessionToken
-    const init = mockFetch.mock.calls[0][1] as { headers: Record<string, string> }
+    const init = mockFetch.mock.calls[0]![1] as { headers: Record<string, string> }
     expect(init.headers.token).toBe('loomy-session-token-test')
     expect(init.headers.Authorization).toBeUndefined()
   })
@@ -120,7 +120,7 @@ describe('loomy listModelsDetailed(2026-11-24 真票实弹 /api/v1/models)', () 
     ctx.credentials.token = JSON.stringify({ phone: '1', session: 'abc123', userid: 'u' })
     const r = await loomyAdapter.listModelsDetailed!(ctx, { fetchImpl: mockFetch })
     expect(r.ok).toBe(true)
-    const init = mockFetch.mock.calls[0][1] as { headers: Record<string, string> }
+    const init = mockFetch.mock.calls[0]![1] as { headers: Record<string, string> }
     expect(init.headers.token).toBe('abc123')
   })
 

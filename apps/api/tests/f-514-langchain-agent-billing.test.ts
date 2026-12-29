@@ -163,7 +163,7 @@ describe('F-514 langchain agent 必须过余额闸并计费', () => {
   })
 
   it('零积分 → 402 且不打上游、不计费', async () => {
-    mocks.ensurePointsBalance.mockImplementation(async (_req, reply) => {
+    mocks.ensurePointsBalance.mockImplementation(async (_req: any, reply: any) => {
       ;(reply as ReplyMock).status(402).send({ code: 402, message: '积分不足' })
       return false
     })

@@ -45,7 +45,7 @@ function memoryStore(existing: { id: number; name: string } | null = null) {
       return {
         configId: 42,
         keyPoolId: '00000000-0000-4000-8000-000000000042',
-        modelIds: input.modelIds.map((_, i) => 100 + i),
+        modelIds: input.modelIds.map((_: any, i: any) => 100 + i),
       }
     }),
   }

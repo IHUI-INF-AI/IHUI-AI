@@ -39,14 +39,14 @@ describe('qoder-local-probe', () => {
   it('P2 命中:offset 指向原始字节位置', () => {
     const buf = Buffer.from('AAAA device_authorization BBBB', 'latin1')
     const hits = extractCandidates(buf)
-    const h = hits.find((x) => x.keyword === 'device_authorization')
+    const h = hits.find((x: any) => x.keyword === 'device_authorization')
     expect(h).toBeTruthy()
     expect(buf.slice(h.offset, h.offset + h.keyword.length).toString('latin1')).toBe('device_authorization')
   })
 
   it('P3 多命中:同关键字出现两次要列出两条', () => {
     const buf = Buffer.from('client_id=1 ... client_id=2', 'latin1')
-    const hits = extractCandidates(buf).filter((x) => x.keyword === 'client_id')
+    const hits = extractCandidates(buf).filter((x: any) => x.keyword === 'client_id')
     expect(hits.length).toBe(2)
     expect(hits[1].offset).toBeGreaterThan(hits[0].offset)
   })
@@ -62,7 +62,7 @@ describe('qoder-local-probe', () => {
 
   it('双区域名能被命中(gateway / apiN)', () => {
     const buf = Buffer.from('x gateway.qoder.com.cn y api1.qoder.sh z', 'latin1')
-    const kws = extractCandidates(buf).map((x) => x.keyword)
+    const kws = extractCandidates(buf).map((x: any) => x.keyword)
     expect(kws).toContain('gateway.qoder.com.cn')
     expect(kws).toContain('api1.qoder.sh')
   })
