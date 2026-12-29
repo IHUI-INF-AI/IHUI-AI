@@ -75,5 +75,13 @@ class ClientCursorSkipTests(unittest.TestCase):
             self.assertNotIn("\n                    arr = draw_cursor(arr)\n", source, method.__qualname__)
 
 
+class FpsFloorTests(unittest.TestCase):
+    def test_remote_fps_never_below_60(self) -> None:
+        self.assertEqual(host.requested_fps(30), 60)
+        self.assertEqual(host.requested_fps("30"), 60)
+        self.assertEqual(host.requested_fps(None), 60)
+        self.assertEqual(host.requested_fps(90), 90)
+
+
 if __name__ == "__main__":
     unittest.main()
