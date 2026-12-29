@@ -33,6 +33,7 @@ import {
 import { BrandIcon } from '@/components/ai/brand-icon'
 import { formatCny, formatUsd } from '@/lib/display-currency'
 import { OFFICIAL_PRICE_STATUS_I18N } from '@/lib/official-price-status'
+import { Tooltip } from '@/components/feedback'
 import {
   OFFICIAL_SPECIALIZED_UNIT_KEYS,
   formatOfficialSpecializedMultiplier,
@@ -301,17 +302,16 @@ export function ModelDetailDialog({
                   </div>
                 </div>
                 {specializedPriceText && (
-                  <div
-                    className="mt-2 flex items-start justify-between gap-2 text-size-caption"
-                    title={t('relay.officialSpecializedRangeHint')}
-                  >
-                    <span className="text-muted-foreground">
-                      {t('relay.officialSpecializedPrice')}
-                    </span>
-                    <span className="text-right tabular-nums text-muted-foreground">
-                      {specializedPriceText}
-                    </span>
-                  </div>
+                  <Tooltip content={t('relay.officialSpecializedRangeHint')}>
+                    <div className="mt-2 flex items-start justify-between gap-2 text-size-caption">
+                      <span className="text-muted-foreground">
+                        {t('relay.officialSpecializedPrice')}
+                      </span>
+                      <span className="text-right tabular-nums text-muted-foreground">
+                        {specializedPriceText}
+                      </span>
+                    </div>
+                  </Tooltip>
                 )}
                 {!model.relayOfficialPriceVerified &&
                   model.relayOfficialPriceStatus &&

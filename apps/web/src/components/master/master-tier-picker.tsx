@@ -11,6 +11,7 @@ import { ChevronDown } from '@/components/icons/lucide-safe'
 import { Button, SearchInput } from '@ihui/ui-react'
 
 import { toast } from '@/components/common/Toaster'
+import { Tooltip } from '@/components/feedback'
 import { useMasterPersona } from '@/hooks/use-master-persona'
 import { cn } from '@/lib/utils'
 import { useLayerEscape } from '@/hooks/use-layer-escape'
@@ -172,8 +173,7 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
     const q = query.trim().toLowerCase()
     if (!q) return choices
     return choices.filter(
-      (choice) =>
-        choice.label.toLowerCase().includes(q) || choice.value.toLowerCase().includes(q),
+      (choice) => choice.label.toLowerCase().includes(q) || choice.value.toLowerCase().includes(q),
     )
   }, [choices, query])
 
@@ -270,12 +270,11 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
                         onClick={() => openModelChooser(option.value)}
                         className="flex h-auto w-full items-center justify-between gap-2 rounded-md px-2.5 pb-2 pt-1 text-left text-label text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
                       >
-                        <span
-                          className="min-w-0 truncate"
-                          title={tierModels[option.value] ?? undefined}
-                        >
-                          {t('modelValue', { model: modelLabelOf(option.value) })}
-                        </span>
+                        <Tooltip content={tierModels[option.value] ?? ''}>
+                          <span className="min-w-0 truncate">
+                            {t('modelValue', { model: modelLabelOf(option.value) })}
+                          </span>
+                        </Tooltip>
                         <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       </Button>
                     </div>
@@ -338,9 +337,7 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
                   ) : null}
                 </Button>
                 {choicesLoading ? (
-                  <p className="px-2 py-2 text-label text-muted-foreground">
-                    {t('modelsLoading')}
-                  </p>
+                  <p className="px-2 py-2 text-label text-muted-foreground">{t('modelsLoading')}</p>
                 ) : choicesError ? (
                   <div className="flex items-center justify-between gap-2 px-2 py-2 text-label text-muted-foreground">
                     <span>{choicesError}</span>
@@ -379,9 +376,9 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
                             size={18}
                             className="shrink-0 text-muted-foreground"
                           />
-                          <span className="min-w-0 flex-1 truncate" title={choice.label}>
-                            {choice.label}
-                          </span>
+                          <Tooltip content={choice.label}>
+                            <span className="min-w-0 flex-1 truncate">{choice.label}</span>
+                          </Tooltip>
                           {active ? (
                             <Check
                               className="h-3.5 w-3.5 shrink-0 text-primary"

@@ -8,6 +8,7 @@ import type { ReactNode } from 'react'
 import { Play } from 'lucide-react'
 import { ExternalLink } from '@/components/icons/lucide-safe'
 import { Button, Input, NativeSelect, Textarea } from '@ihui/ui-react'
+import { Tooltip } from '@/components/feedback'
 import { callCanvasSiteCapabilityTool } from '@ihui/api-client'
 import {
   CANVAS_SITE_CAPABILITY_NODE_TYPE,
@@ -67,17 +68,18 @@ export function CanvasWorkNodeBody({
   // 不制造注定失败的工具调用,而是显示就绪标签,并在有真实功能页面时给直达入口。
   const canInvokeSiteCapability = !isSiteCapabilityNode || Boolean(siteInvocation?.callable)
   const siteReadiness = siteInvocation ? (
-    <span
-      data-testid={`canvas-site-readiness-${node.id}`}
-      data-state={siteInvocation.state}
-      title={siteInvocation.reason}
-      className={cn(
-        'w-fit rounded-xs bg-muted px-1.5 py-0.5 text-size-badge',
-        siteInvocation.callable ? 'text-foreground' : 'text-muted-foreground',
-      )}
-    >
-      {canvasSiteCapabilityInvocationLabelOf(siteInvocation.state)}
-    </span>
+    <Tooltip content={siteInvocation.reason}>
+      <span
+        data-testid={`canvas-site-readiness-${node.id}`}
+        data-state={siteInvocation.state}
+        className={cn(
+          'w-fit rounded-xs bg-muted px-1.5 py-0.5 text-size-badge',
+          siteInvocation.callable ? 'text-foreground' : 'text-muted-foreground',
+        )}
+      >
+        {canvasSiteCapabilityInvocationLabelOf(siteInvocation.state)}
+      </span>
+    </Tooltip>
   ) : null
   const siteOpenLink = siteOpenTarget ? (
     <a

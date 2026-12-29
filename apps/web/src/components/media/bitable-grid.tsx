@@ -1309,9 +1309,7 @@ export function BitableGrid({
         )
       }
       return value ? (
-        <StatusPill className="bg-secondary">
-          {value}
-        </StatusPill>
+        <StatusPill className="bg-secondary">{value}</StatusPill>
       ) : (
         <span className="text-muted-foreground">—</span>
       )
@@ -1375,10 +1373,7 @@ export function BitableGrid({
       return selected.length > 0 ? (
         <div className="flex flex-wrap gap-1">
           {selected.map((item) => (
-            <StatusPill
-              key={item}
-              className="bg-secondary"
-            >
+            <StatusPill key={item} className="bg-secondary">
               {item}
             </StatusPill>
           ))}
@@ -1479,9 +1474,7 @@ export function BitableGrid({
         }
         const labelText = bitableLinkLabel(doc, field, ids)
         return labelText ? (
-          <StatusPill className="bg-secondary">
-            {labelText}
-          </StatusPill>
+          <StatusPill className="bg-secondary">{labelText}</StatusPill>
         ) : (
           <span className="text-muted-foreground">—</span>
         )
@@ -1509,9 +1502,7 @@ export function BitableGrid({
       }
       const labelText = bitableLinkLabel(doc, field, value)
       return labelText ? (
-        <StatusPill className="bg-secondary">
-          {labelText}
-        </StatusPill>
+        <StatusPill className="bg-secondary">{labelText}</StatusPill>
       ) : (
         <span className="text-muted-foreground">—</span>
       )
@@ -4161,14 +4152,17 @@ export function BitableGrid({
                       </div>
                       <div className="mt-1 grid gap-0.5">
                         {(calendarEvents.get(dateKey) ?? []).map((item) => (
-                          <div
+                          <Tooltip
                             key={item.recordId}
-                            data-testid={`bitable-calendar-event-${item.recordId}`}
-                            className="truncate rounded bg-primary/10 px-1 py-0.5 text-label text-foreground"
-                            title={item.title || t('bitableUntitledRecord')}
+                            content={item.title || t('bitableUntitledRecord')}
                           >
-                            {item.title || t('bitableUntitledRecord')}
-                          </div>
+                            <div
+                              data-testid={`bitable-calendar-event-${item.recordId}`}
+                              className="truncate rounded bg-primary/10 px-1 py-0.5 text-label text-foreground"
+                            >
+                              {item.title || t('bitableUntitledRecord')}
+                            </div>
+                          </Tooltip>
                         ))}
                       </div>
                     </div>
@@ -4378,13 +4372,14 @@ export function BitableGrid({
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <div
-                          className="truncate text-body font-medium"
-                          data-testid="bitable-dashboard-widget-title"
-                          title={dashboardWidgetTitle(widget)}
-                        >
-                          {dashboardWidgetTitle(widget)}
-                        </div>
+                        <Tooltip content={dashboardWidgetTitle(widget)}>
+                          <div
+                            className="truncate text-body font-medium"
+                            data-testid="bitable-dashboard-widget-title"
+                          >
+                            {dashboardWidgetTitle(widget)}
+                          </div>
+                        </Tooltip>
                         {widget.chart === 'kpi' ? (
                           <div
                             className="mt-1 text-display font-semibold tabular-nums"
@@ -4452,12 +4447,14 @@ export function BitableGrid({
                               className="flex items-center gap-2 text-label"
                               data-testid="bitable-dashboard-bar-row"
                             >
-                              <span
-                                className="w-20 shrink-0 truncate"
-                                title={dashboardSliceLabel(widget, slice.key)}
+                              <Tooltip
+                                key={slice.key}
+                                content={dashboardSliceLabel(widget, slice.key)}
                               >
-                                {dashboardSliceLabel(widget, slice.key)}
-                              </span>
+                                <span className="w-20 shrink-0 truncate">
+                                  {dashboardSliceLabel(widget, slice.key)}
+                                </span>
+                              </Tooltip>
                               <div className="h-4 min-w-0 flex-1 overflow-hidden rounded bg-secondary">
                                 <div
                                   className="h-full rounded"
@@ -4767,7 +4764,6 @@ export function BitableGrid({
                       role="separator"
                       aria-orientation="vertical"
                       aria-label={`${t('bitableResizeColumn')} ${field.name}`}
-                      title={t('bitableResizeColumnHint')}
                       data-testid={`bitable-col-resize-${field.id}`}
                       onPointerDown={(event) => startColumnResize(field.id, event)}
                       onDoubleClick={() => resetColumnWidth(field.id)}

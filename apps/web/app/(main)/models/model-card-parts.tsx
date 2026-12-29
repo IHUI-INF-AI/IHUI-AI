@@ -796,17 +796,19 @@ function RelayPriceCompare({ model }: { model: Model }) {
         </div>
       )}
       {specializedPriceText && (
-        <div
-          className="flex items-start justify-between gap-2 text-size-caption"
-          title={t('relay.officialSpecializedRangeHint')}
-        >
-          <span className="shrink-0 text-muted-foreground">
-            {t('relay.officialSpecializedPrice')}
-          </span>
-          <span className="text-right tabular-nums text-muted-foreground" suppressHydrationWarning>
-            {specializedPriceText}
-          </span>
-        </div>
+        <Tooltip content={t('relay.officialSpecializedRangeHint')}>
+          <div className="flex items-start justify-between gap-2 text-size-caption">
+            <span className="shrink-0 text-muted-foreground">
+              {t('relay.officialSpecializedPrice')}
+            </span>
+            <span
+              className="text-right tabular-nums text-muted-foreground"
+              suppressHydrationWarning
+            >
+              {specializedPriceText}
+            </span>
+          </div>
+        </Tooltip>
       )}
       <div className="flex items-center justify-between">
         <span className="text-muted-foreground">{t('relay.paidPrice')}</span>
@@ -873,12 +875,11 @@ function RelayPriceCompare({ model }: { model: Model }) {
           </div>
         )}
       {officialIn > 0 || specializedPriceText ? (
-        <div
-          className="text-size-caption leading-relaxed text-muted-foreground"
-          title={t('relay.officialPriceDisclaimer')}
-        >
-          {t('relay.officialPriceDisclaimer')}
-        </div>
+        <Tooltip content={t('relay.officialPriceDisclaimer')}>
+          <div className="text-size-caption leading-relaxed text-muted-foreground">
+            {t('relay.officialPriceDisclaimer')}
+          </div>
+        </Tooltip>
       ) : null}
       {(cacheRead > 0 || cacheWrite > 0) && (
         <div className="flex items-center justify-between text-size-caption text-muted-foreground">

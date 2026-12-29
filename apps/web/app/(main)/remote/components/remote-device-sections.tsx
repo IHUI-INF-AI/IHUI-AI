@@ -86,7 +86,10 @@ function formatLastSeen(value: number | null, tr: RemoteDeviceSectionsProps['tr'
   }
 }
 
-function wakeBlockedReason(device: RemotePowerDeviceView, tr: RemoteDeviceSectionsProps['tr']): string {
+function wakeBlockedReason(
+  device: RemotePowerDeviceView,
+  tr: RemoteDeviceSectionsProps['tr'],
+): string {
   const caps = device.powerCapabilities
   if (!caps || caps.powerMode === 'off' || !caps.wol.supported) return tr('wakeUnsupported')
   if (!device.supportsWake || !device.mac) return tr('wakeNoMac')
@@ -119,7 +122,10 @@ export function RemoteDeviceSections(props: RemoteDeviceSectionsProps) {
     tr,
   } = props
 
-  const [confirm, setConfirm] = React.useState<{ deviceId: string; action: RemotePowerAction } | null>(null)
+  const [confirm, setConfirm] = React.useState<{
+    deviceId: string
+    action: RemotePowerAction
+  } | null>(null)
   const [phraseInput, setPhraseInput] = React.useState('')
   const [delayText, setDelayText] = React.useState('15')
   const [nowMs, setNowMs] = React.useState(() => Date.now())
@@ -157,9 +163,12 @@ export function RemoteDeviceSections(props: RemoteDeviceSectionsProps) {
           <span className="text-body font-medium">{tr('sameAccountDevices')}</span>
           <div className="flex flex-wrap gap-2">
             {devices.map((d) => {
-              const actions = d.powerCapabilities?.actions?.filter((a) => POWER_ACTIONS.includes(a)) ?? []
+              const actions =
+                d.powerCapabilities?.actions?.filter((a) => POWER_ACTIONS.includes(a)) ?? []
               const active = d.activePowerRequest
-              const remaining = active ? Math.max(0, Math.ceil((active.expiresAt - nowMs) / 1000)) : 0
+              const remaining = active
+                ? Math.max(0, Math.ceil((active.expiresAt - nowMs) / 1000))
+                : 0
               const powerOff = !d.powerCapabilities || d.powerCapabilities.powerMode === 'off'
               const busy = powerBusyId === d.deviceId
               return (
@@ -241,7 +250,9 @@ export function RemoteDeviceSections(props: RemoteDeviceSectionsProps) {
                         className="inline-flex items-center gap-1 rounded-md border border-line-container-strong px-2 py-0.5 text-label text-[length:inherit] hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/5"
                       >
                         <X className="h-3.5 w-3.5" />
-                        {cancellingId === active.requestId ? tr('powerCancelling') : tr('powerCancel')}
+                        {cancellingId === active.requestId
+                          ? tr('powerCancelling')
+                          : tr('powerCancel')}
                       </Button>
                     </div>
                   )}
@@ -278,7 +289,9 @@ export function RemoteDeviceSections(props: RemoteDeviceSectionsProps) {
                 </label>
               )}
               <label className="flex flex-col gap-1 text-label">
-                <span className="font-[weight:inherit]">{tr('powerPhraseHint', { phrase: confirmPhrase })}</span>
+                <span className="font-[weight:inherit]">
+                  {tr('powerPhraseHint', { phrase: confirmPhrase })}
+                </span>
                 <Input
                   value={phraseInput}
                   onChange={(e) => setPhraseInput(e.target.value)}
@@ -297,7 +310,9 @@ export function RemoteDeviceSections(props: RemoteDeviceSectionsProps) {
                   className="inline-flex items-center gap-1.5 rounded-md border border-line-container-strong px-3 py-1 text-label text-[length:inherit] hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/5"
                 >
                   <Zap className="h-3.5 w-3.5" />
-                  {powerBusyId ? tr('powerBusy') : tr('powerConfirmButton', { action: tr(POWER_ACTION_KEYS[confirm.action]) })}
+                  {powerBusyId
+                    ? tr('powerBusy')
+                    : tr('powerConfirmButton', { action: tr(POWER_ACTION_KEYS[confirm.action]) })}
                 </Button>
                 <Button
                   size="sm"
@@ -314,13 +329,15 @@ export function RemoteDeviceSections(props: RemoteDeviceSectionsProps) {
           )}
 
           {powerMsg && (
-            <span className="font-[weight:inherit] text-label text-black/65 dark:text-white/65" role="status">
+            <span
+              className="font-[weight:inherit] text-label text-black/65 dark:text-white/65"
+              role="status"
+            >
               {powerMsg}
             </span>
           )}
         </div>
       )}
-
       {/* 远程开机：服务端已知离线设备，由同局域网在线被控端代发魔术包。 */}
       {offlineKnown.length > 0 && (phase === 'idle' || phase === 'error') && (
         <div className="flex flex-col gap-2 rounded-lg p-3">
@@ -338,7 +355,8 @@ export function RemoteDeviceSections(props: RemoteDeviceSectionsProps) {
                     <span className="flex min-w-0 flex-col gap-0.5">
                       <span className="truncate font-medium">{k.name}</span>
                       <span className="font-[weight:inherit] truncate text-label text-black/60 dark:text-white/60">
-                        {k.mac ? `MAC ${k.mac}` : tr('wakeNoMacShort')} · {formatLastSeen(k.lastSeenAt, tr)}
+                        {k.mac ? `MAC ${k.mac}` : tr('wakeNoMacShort')} ·{' '}
+                        {formatLastSeen(k.lastSeenAt, tr)}
                       </span>
                     </span>
                     <Button
@@ -347,10 +365,13 @@ export function RemoteDeviceSections(props: RemoteDeviceSectionsProps) {
                       type="button"
                       onClick={() => void wakeDevice(k)}
                       disabled={Boolean(blocked) || wakings}
-                      title={blocked || undefined}
                       className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-md border border-line-container-strong px-3 text-[length:inherit] hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/5"
                     >
-                      {wakings ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Power className="h-4 w-4" />}
+                      {wakings ? (
+                        <RefreshCw className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Power className="h-4 w-4" />
+                      )}
                       {wakings ? tr('waking') : tr('powerOn')}
                     </Button>
                   </div>
@@ -373,7 +394,6 @@ export function RemoteDeviceSections(props: RemoteDeviceSectionsProps) {
           </span>
         </div>
       )}
-
       {!showDevicePicker && devicesKnown && (phase === 'idle' || phase === 'error') && (
         <div className="font-[weight:inherit] rounded-lg px-3 py-2 text-body text-black/60 dark:text-white/60">
           <div className="flex flex-wrap items-center justify-between gap-2">

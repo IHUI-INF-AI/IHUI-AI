@@ -2,6 +2,7 @@
 
 import { Play } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
+import { Tooltip } from '@/components/feedback'
 import { canvasContentKindLabelOf, type CanvasNode } from '@ihui/shared/canvas'
 import { useCanvasWorkbench } from './canvas-context'
 
@@ -30,16 +31,17 @@ export function CanvasContentRunRow({ node }: { node: CanvasNode }) {
         <span>{label}</span>
       </Button>
       {summary ? (
-        <span
-          data-testid={`canvas-content-run-summary-${node.id}`}
-          data-run-status={status || 'idle'}
-          title={summary}
-          className={`min-w-0 flex-1 truncate text-size-badge ${
-            status === 'error' ? 'text-destructive' : 'text-muted-foreground'
-          }`}
-        >
-          {summary}
-        </span>
+        <Tooltip content={summary}>
+          <span
+            data-testid={`canvas-content-run-summary-${node.id}`}
+            data-run-status={status || 'idle'}
+            className={`min-w-0 flex-1 truncate text-size-badge ${
+              status === 'error' ? 'text-destructive' : 'text-muted-foreground'
+            }`}
+          >
+            {summary}
+          </span>
+        </Tooltip>
       ) : null}
     </div>
   )
