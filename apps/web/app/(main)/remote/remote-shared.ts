@@ -178,6 +178,132 @@ export function deviceIdentity() {
   }
 }
 
+export type RemoteFmp4FragmentKind = 'init' | 'key' | 'delta'
+
+interface RemoteBoxHeader {
+  type: string
+  size: number
+  headerSize: number
+}
+
+function readRemoteBoxHeader(view: DataView, offset: number): RemoteBoxHeader | null {
+  if (offset + 8 > view.byteLength) return null
+  let size = view.getUint32(offset)
+  let headerSize = 8
+  if (size === 1) {
+    if (offset + 16 > view.byteLength) return null
+    const high = view.getUint32(offset + 8)
+    const low = view.getUint32(offset + 12)
+    if (high > 0x1fffff) return null
+    size = high * 0x100000000 + low
+    headerSize = 16
+  } else if (size === 0) {
+    size = view.byteLength - offset
+  }
+  if (size < headerSize || offset + size > view.byteLength) return null
+  const type = String.fromCharCode(
+    view.getUint8(offset + 4),
+    view.getUint8(offset + 5),
+    view.getUint8(offset + 6),
+    view.getUint8(offset + 7),
+  )
+  return { type, size, headerSize }
+}
+
+/** 解析 trun 首个样本的同步标志；没有显式标志时退回 tfhd 的 default_sample_flags。 */
+function trunFirstSampleIsSync(
+  view: DataView,
+  start: number,
+  end: number,
+  defaultFlags: number,
+): boolean | null {
+  if (start + 12 > end) return null
+  const flags = view.getUint32(start) & 0xffffff
+  let p = start + 4
+  const sampleCount = view.getUint32(p)
+  p += 4
+  if (sampleCount <= 0) return null
+  if (flags & 0x1) p += 4
+  let firstFlags = defaultFlags
+  if (flags & 0x4) {
+    if (p + 4 > end) return null
+    firstFlags = view.getUint32(p)
+  } else if (flags & 0x400) {
+    let sampleFlagsOffset = p
+    if (flags & 0x100) sampleFlagsOffset += 4
+    if (flags & 0x200) sampleFlagsOffset += 4
+    if (sampleFlagsOffset + 4 > end) return null
+    firstFlags = view.getUint32(sampleFlagsOffset)
+  }
+  return (firstFlags & 0x00010000) === 0
+}
+
+function tfhdDefaultFlags(view: DataView, start: number, end: number): number {
+  if (start + 12 > end) return 0
+  const flags = view.getUint32(start) & 0xffffff
+  let p = start + 8
+  if (flags & 0x1) p += 8
+  if (flags & 0x2) p += 4
+  if (flags & 0x8) p += 4
+  if (flags & 0x10) p += 4
+  if (flags & 0x20 && p + 4 <= end) return view.getUint32(p)
+  return 0
+}
+
+function inspectRemoteTraf(view: DataView, start: number, end: number): boolean | null {
+  let defaultFlags = 0
+  const truns: Array<{ start: number; end: number }> = []
+  let p = start
+  while (p + 8 <= end) {
+    const box = readRemoteBoxHeader(view, p)
+    if (!box || p + box.size > end) break
+    if (box.type === 'tfhd') {
+      defaultFlags = tfhdDefaultFlags(view, p + box.headerSize, p + box.size)
+    } else if (box.type === 'trun') {
+      truns.push({ start: p + box.headerSize, end: p + box.size })
+    }
+    p += box.size
+  }
+  for (const trun of truns) {
+    const sync = trunFirstSampleIsSync(view, trun.start, trun.end, defaultFlags)
+    if (sync !== null) return sync
+  }
+  return null
+}
+
+function inspectRemoteMoof(view: DataView, start: number, end: number): RemoteFmp4FragmentKind {
+  let p = start
+  while (p + 8 <= end) {
+    const box = readRemoteBoxHeader(view, p)
+    if (!box || p + box.size > end) break
+    if (box.type === 'traf') {
+      const sync = inspectRemoteTraf(view, p + box.headerSize, p + box.size)
+      if (sync !== null) return sync ? 'key' : 'delta'
+    }
+    p += box.size
+  }
+  return 'delta'
+}
+
+/**
+ * 识别被控端 fMP4 分片类型：初始化段（ftyp/moov）、随机访问关键帧分片、普通 P 帧分片。
+ * 手机 MSE 队列只能整段丢到下一个关键帧，不能把半截 GOP 的 P 帧硬塞给解码器。
+ */
+export function fmp4FragmentKind(buffer: ArrayBuffer): RemoteFmp4FragmentKind {
+  const view = new DataView(buffer)
+  let offset = 0
+  while (offset + 8 <= view.byteLength) {
+    const box = readRemoteBoxHeader(view, offset)
+    if (!box) return 'delta'
+    if (box.type === 'ftyp' || box.type === 'moov') return 'init'
+    if (box.type === 'moof') {
+      return inspectRemoteMoof(view, offset + box.headerSize, offset + box.size)
+    }
+    offset += box.size
+  }
+  return 'delta'
+}
+
 export function wsBaseUrl(): string {
   const { protocol, hostname, port, host } = window.location
   const scheme = protocol === 'https:' ? 'wss' : 'ws'

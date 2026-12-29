@@ -5,8 +5,14 @@
 'use client'
 
 import * as React from 'react'
+import { fmp4FragmentKind } from './remote-shared'
 import type { RemoteP2PState } from './use-remote-control-handler'
 import { useRemoteP2PSignaling, type RemoteQualityPreset } from './use-remote-p2p-signaling'
+
+// fMP4 分片约 60 片/秒：120 片（约 2 秒）与 8MB 双上限，吸收手机主线程/GC 卡顿，
+// 同时把排队字节控制在一部手机 MSE 配额的安全范围内。
+const MSE_QUEUE_MAX_FRAGMENTS = 120
+const MSE_QUEUE_MAX_BYTES = 8 * 1024 * 1024
 
 interface RemoteVideoReceiverContext {
   bytesRef: { current: number }
@@ -50,17 +56,49 @@ export function useRemoteVideoReceiver(ctx: RemoteVideoReceiverContext) {
   } = ctx
 
   const dropUntilKeyRef = React.useRef(false)
+  const mseDropUntilKeyRef = React.useRef(false)
 
   const handleVideoBinary = React.useCallback(
     (buffer: ArrayBuffer) => {
       if (transportRef.current === 'fmp4') {
         // fMP4 分片：整块 append 给 SourceBuffer，由 MSE 解码播放
         bytesRef.current += buffer.byteLength
-        mseQueueRef.current.push(buffer)
-        // 最多压 24 片（约 0.4 秒），再多丢最旧的，防止内存被拖爆与延迟累积
-        if (mseQueueRef.current.length > 24)
-          mseQueueRef.current.splice(0, mseQueueRef.current.length - 24)
-        flushMse()
+        const queue = mseQueueRef.current
+        const kind = fmp4FragmentKind(buffer)
+        if (kind === 'init') {
+          // 初始化段永远排在队首；新一轮 init 到来时重置等关键帧状态
+          mseDropUntilKeyRef.current = false
+          queue.length = 0
+          queue.push(buffer)
+          flushMse()
+        } else if (mseDropUntilKeyRef.current) {
+          // 进入等关键帧态后继续跳过普通 P 帧，直到下一个关键帧重建参考链
+          if (kind === 'key') {
+            mseDropUntilKeyRef.current = false
+            queue.push(buffer)
+            flushMse()
+          }
+        } else {
+          queue.push(buffer)
+          let queuedBytes = 0
+          for (const frag of queue) queuedBytes += frag.byteLength
+          if (queue.length > MSE_QUEUE_MAX_FRAGMENTS || queuedBytes > MSE_QUEUE_MAX_BYTES) {
+            // 旧逻辑超过 24 片（0.4 秒）就直接丢弃最旧分片：一旦丢的是关键帧或参考帧，
+            // 后续整段 GOP 都缺参考，手机卡到下一秒关键帧。这里改为整段清空（保留尚未
+            // append 的初始化段），从下一个关键帧重新建立参考链，绝不把半截 GOP 硬塞给 MSE。
+            const pendingInit = queue.find((frag) => fmp4FragmentKind(frag) === 'init')
+            queue.length = 0
+            if (pendingInit) queue.push(pendingInit)
+            if (kind === 'key') {
+              queue.push(buffer)
+            } else {
+              mseDropUntilKeyRef.current = true
+            }
+            flushMse()
+          } else {
+            flushMse()
+          }
+        }
         framesRef.current += 1
         lastFrameAtRef.current = Date.now()
         return
