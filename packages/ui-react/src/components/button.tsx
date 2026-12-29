@@ -104,7 +104,7 @@ const buttonVariants = cva(
         // 2026-12-28 立档:内容自适应档 —— 不预设高度/内边距/字号，几何完全由调用方 className 决定。
         // 用于沉浸域/列表行内等高度由内容或行高决定的按钮，避免用 className 覆盖 h-* 绕过尺寸档表。
         auto: '',
-        sm: `${SHARED_BUTTON_SIZE_CLASSES.sm} rounded-md text-xs`,
+        sm: `${SHARED_BUTTON_SIZE_CLASSES.sm} gap-1.5 rounded-md text-xs`,
         lg: `${SHARED_BUTTON_SIZE_CLASSES.lg} rounded-md`,
         // 2026-12-27 立档:44 / 48 / 56px 大触控档(移动端远程控制等「可点区域至少 44px」场景)。
         // 这三档只给高度与圆角,不加水平内边距 —— 消费方多是整宽/宫格控件,内边距由 className 决定。
@@ -115,7 +115,7 @@ const buttonVariants = cva(
         // font-normal 必写:基座带 font-medium(500),而 text-label 令牌是 400 ——
         // 补上才与"小标签"语义一致,否则谁用这档都会比原先粗一号(视觉保真要求)。
         // 高度由 h-6 定,故不写 py(与 xs 档形态对齐,避免同族两套写法)。
-        xs: 'h-7 rounded-md px-3 text-xs',
+        xs: 'h-7 gap-1.5 rounded-md px-2.5 text-xs',
         default: 'h-9 px-4 py-2',
         // 2026-09-21 立档:28px 紧凑图标档(表格行内操作钮 / 密集工具条)。
         // 背景:此前 28px 需求只能靠 className="h-7 w-7" 覆盖既有档位满足 —— 这既违反

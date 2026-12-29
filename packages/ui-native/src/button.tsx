@@ -407,10 +407,12 @@ function renderButtonLabel(
   children: ReactNode,
   variant: string,
   labelStyle?: TextStyle,
+  size?: string | null,
 ): ReactNode {
   const bare = variant === 'bare'
   const tone = BUTTON_LABEL_TONE[variant] ?? BUTTON_LABEL_TONE.outline
-  const labelClass = bare ? '' : cn('text-sm font-medium leading-none', tone)
+  const compact = size === 'xs' || size === 'sm'
+  const labelClass = bare ? '' : cn(compact ? 'text-xs' : 'text-sm', 'font-medium leading-none', tone)
   const resolvedLabelStyle = bare ? undefined : (labelStyle ?? BUTTON_VARIANT_LABEL_STYLE[variant])
   if (labelIsRawText(children)) {
     return (
@@ -554,7 +556,7 @@ export function Button({
       {loading ? (
         <Loading size={ICON_SIZES.xl} />
       ) : (
-        renderButtonLabel(children, variantKey, labelStyle)
+        renderButtonLabel(children, variantKey, labelStyle, size)
       )}
     </Pressable>
   )
