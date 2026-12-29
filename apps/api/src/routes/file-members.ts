@@ -34,15 +34,37 @@ const memberDeleteParamSchema = z.object({
 })
 const addMemberSchema = z.object({
   username: z.string().trim().min(1, '请填写用户名').max(64),
-  role: z.enum(['viewer', 'editor']).default('viewer'),
+  role: z.enum(['viewer', 'editor', 'manager']).default('viewer'),
 })
 
-const roleOfPermission = (permissions: string): 'viewer' | 'editor' =>
-  permissions === 'edit' ? 'editor' : 'viewer'
+const roleOfPermission = (permissions: string): 'viewer' | 'editor' | 'manager' =>
+  permissions === 'edit' ? 'editor' : permissions === 'manage' ? 'manager' : 'viewer'
 
 export const fileMemberRoutes: FastifyPluginAsync = async (server) => {
   const isAdmin = (request: FastifyRequest): boolean =>
     (request.jwtPayload?.roleId ?? 0) >= ADMIN_ROLE_ID
+
+  // 成员管理权限：管理员 / 文件上传者 / 角色为 manager（可管理成员）的协作成员
+  const canManageMembers = async (
+    request: FastifyRequest,
+    userId: string,
+    file: { id: string; uploadedBy?: string | null },
+  ): Promise<boolean> => {
+    if (isAdmin(request)) return true
+    if (file.uploadedBy === userId) return true
+    const rows = await db
+      .select({ id: fileShares.id })
+      .from(fileShares)
+      .where(
+        and(
+          eq(fileShares.fileId, file.id),
+          eq(fileShares.sharedWith, userId),
+          eq(fileShares.permissions, 'manage'),
+        ),
+      )
+      .limit(1)
+    return rows.length > 0
+  }
 
   // GET /files/:id/members — 成员列表
   server.get('/files/:id/members', async (request, reply) => {
@@ -102,7 +124,7 @@ export const fileMemberRoutes: FastifyPluginAsync = async (server) => {
     }
     const file = await findFileById(parsed.data.id)
     if (!file) return reply.status(404).send(error(404, '文件不存在'))
-    if (!isAdmin(request) && !(await canAccessFile(userId, file))) {
+    if (!(await canManageMembers(request, userId, file))) {
       return reply.status(403).send(error(403, '无权管理该文件成员'))
     }
     const targetRows = await db
@@ -115,7 +137,12 @@ export const fileMemberRoutes: FastifyPluginAsync = async (server) => {
     if (target.id === userId) {
       return reply.status(400).send(error(400, '不能把自己添加为协作成员'))
     }
-    const permission = bodyParsed.data.role === 'editor' ? 'edit' : 'view'
+    const permission =
+      bodyParsed.data.role === 'manager'
+        ? 'manage'
+        : bodyParsed.data.role === 'editor'
+          ? 'edit'
+          : 'view'
     const existingRows = await db
       .select()
       .from(fileShares)
@@ -175,14 +202,29 @@ export const fileMemberRoutes: FastifyPluginAsync = async (server) => {
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
+    const targetRows = await db
+      .select({ id: fileShares.id, sharedWith: fileShares.sharedWith })
+      .from(fileShares)
+      .where(
+        and(eq(fileShares.id, parsed.data.memberId), eq(fileShares.fileId, parsed.data.id)),
+      )
+      .limit(1)
+    const targetShare = targetRows[0]
+    if (!targetShare || !targetShare.sharedWith) {
+      return reply.status(404).send(error(404, '成员不存在或无权移除'))
+    }
+    const file = await findFileById(parsed.data.id)
+    if (!file) return reply.status(404).send(error(404, '文件不存在'))
+    if (!(await canManageMembers(request, userId, file))) {
+      return reply.status(403).send(error(403, '无权管理该文件成员'))
+    }
+    if (targetShare.sharedWith === userId) {
+      return reply.status(400).send(error(400, '不能移除自己'))
+    }
     const rows = await db
       .delete(fileShares)
       .where(
-        and(
-          eq(fileShares.id, parsed.data.memberId),
-          eq(fileShares.fileId, parsed.data.id),
-          eq(fileShares.sharedBy, userId),
-        ),
+        and(eq(fileShares.id, parsed.data.memberId), eq(fileShares.fileId, parsed.data.id)),
       )
       .returning({ id: fileShares.id })
     if (rows.length === 0) {

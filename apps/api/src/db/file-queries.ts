@@ -67,7 +67,7 @@ export async function canEditFile(userId: string, file: File): Promise<boolean> 
       and(
         eq(fileShares.fileId, file.id),
         eq(fileShares.sharedWith, userId),
-        eq(fileShares.permissions, 'edit'),
+        inArray(fileShares.permissions, ['edit', 'manage']),
       ),
     )
     .limit(1)
