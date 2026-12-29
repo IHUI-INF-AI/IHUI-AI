@@ -48,13 +48,13 @@ describe('Magpie found 路由组发现与匹配', () => {
       strategy: 'smart',
       source: 'found',
     })
-    expect(chat.members).toEqual([
+    expect(chat!.members).toEqual([
       { model: 'acme/chat-a', weight: 1, priority: 0, enabled: true },
       { model: 'beta/chat-a', weight: 1, priority: 1, enabled: true },
     ])
-    expect(isValidRoutingGroupSlug(chat.slug)).toBe(true)
-    expect(chat.slug.length).toBeLessThanOrEqual(64)
-    expect(groups[1].members.map((m) => m.model)).toEqual(['delta/embed', 'gamma/embed'])
+    expect(isValidRoutingGroupSlug(chat!.slug)).toBe(true)
+    expect(chat!.slug.length).toBeLessThanOrEqual(64)
+    expect(groups[1]!.members.map((m) => m.model)).toEqual(['delta/embed', 'gamma/embed'])
   })
 
   it('slug 稳定、合法、≤64 且不同模型不碰撞', () => {
@@ -76,8 +76,8 @@ describe('Magpie found 路由组发现与匹配', () => {
     const chat = groups[0]
     expect(findFoundRoutingGroup(groups, 'found/auto/chat-a')?.key).toBe('auto/chat-a')
     expect(findFoundRoutingGroup(groups, 'auto/chat-a')?.key).toBe('auto/chat-a')
-    expect(findFoundRoutingGroup(groups, `group/${chat.slug}`)?.key).toBe('auto/chat-a')
-    expect(findFoundRoutingGroup(groups, chat.slug)?.key).toBe('auto/chat-a')
+    expect(findFoundRoutingGroup(groups, `group/${chat!.slug}`)?.key).toBe('auto/chat-a')
+    expect(findFoundRoutingGroup(groups, chat!.slug)?.key).toBe('auto/chat-a')
     expect(findFoundRoutingGroup(groups, 'found/auto/embed')?.key).toBe('auto/embed')
     expect(findFoundRoutingGroup(groups, 'auto/none')).toBeUndefined()
     expect(findFoundRoutingGroup(groups, '')).toBeUndefined()

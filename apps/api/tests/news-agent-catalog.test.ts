@@ -72,15 +72,15 @@ describe('news-agent-catalog 归档与主题目录', () => {
     expect(data.kind).toBe('all')
     expect(data.total).toBe(4)
     expect(data.counts).toEqual({ daily: 2, weekly: 1, monthly: 1 })
-    expect(data.archives.daily[0]).toMatchObject({
+    expect(data.archives.daily![0]).toMatchObject({
       period: '2026-12-20',
       title: '今日 AI 日报',
       generatedAt: '2026-12-20T08:00:00.000Z',
       answerUrl: '/api/news/agent/daily/2026-12-20',
     })
-    expect(data.archives.daily[1]?.title).toBeNull()
-    expect(data.archives.weekly[0]?.answerUrl).toBe('/api/news/agent/weekly/2026-W50')
-    expect(data.archives.monthly[0]?.answerUrl).toBe('/api/news/agent/monthly/2026-11')
+    expect(data.archives.daily![1]?.title).toBeNull()
+    expect(data.archives.weekly![0]?.answerUrl).toBe('/api/news/agent/weekly/2026-W50')
+    expect(data.archives.monthly![0]?.answerUrl).toBe('/api/news/agent/monthly/2026-11')
     expect(answer.markdown).toContain('# IHUI AI 资讯报告归档')
     expect(answer.markdown).toContain('## 日报（2）')
     expect(answer.markdown).toContain('## 周报（1）')

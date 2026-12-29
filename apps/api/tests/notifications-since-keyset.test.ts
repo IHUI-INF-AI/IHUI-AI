@@ -93,14 +93,14 @@ describe('通知断点续读:复合 keyset 水位', () => {
 
   it('方向不可漂:since 双列升序,普通模式仍 createdAt 降序', async () => {
     await findNotificationsByUser('u-1', { page: 1, pageSize: 100, since: SINCE })
-    const sinceOrder = state.orderBys[0].map((c) => sqlOf(c).toLowerCase()).join(' | ')
+    const sinceOrder = state.orderBys[0]!.map((c) => sqlOf(c).toLowerCase()).join(' | ')
     expect(sinceOrder).toContain('asc')
     expect(sinceOrder).toContain('"created_at"')
     expect(sinceOrder).toContain('"id"')
 
     state.orderBys.length = 0
     await findNotificationsByUser('u-1', { page: 1, pageSize: 100 })
-    const plainOrder = state.orderBys[0].map((c) => sqlOf(c).toLowerCase()).join(' | ')
+    const plainOrder = state.orderBys[0]!.map((c) => sqlOf(c).toLowerCase()).join(' | ')
     expect(plainOrder).toContain('desc')
     expect(plainOrder).not.toContain('asc')
   })

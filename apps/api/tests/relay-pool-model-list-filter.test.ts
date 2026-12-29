@@ -195,7 +195,7 @@ describe('listUserPoolModels 连通过滤', () => {
     detailedResult = { ok: true, models: [{ id: 'glm-4' }] }
     const items = await listUserPoolModels('u-dual-shape')
     expect(items.map((m) => m.id)).toEqual(['trae/GLM-4'])
-    expect(items[0].source).toBe('preset')
+    expect(items[0]!.source).toBe('preset')
   })
 
   it('健康 down:预置与上游条目都隐藏', async () => {
@@ -212,13 +212,13 @@ describe('listUserPoolModels 连通过滤', () => {
     detailedResult = { ok: true, models: [{ id: 'NewOne' }] }
     const items = await listUserPoolModels('u-upstream-only')
     expect(items).toHaveLength(1)
-    expect(items[0].id).toBe('trae/NewOne')
-    expect(items[0].name).toBe('NewOne')
-    expect(items[0].source).toBe('upstream')
-    expect(items[0].provider).toBe('trae')
+    expect(items[0]!.id).toBe('trae/NewOne')
+    expect(items[0]!.name).toBe('NewOne')
+    expect(items[0]!.source).toBe('upstream')
+    expect(items[0]!.provider).toBe('trae')
     // 2026-11-18:能出列表的行都带本轮核对结论(前端据此不再标「未验证」)
-    expect(items[0].verified).toBe(true)
-    expect(typeof items[0].verifiedAt).toBe('number')
+    expect(items[0]!.verified).toBe(true)
+    expect(typeof items[0]!.verifiedAt).toBe('number')
   })
 
   it('预置与上游条目都下发积分档位:付费模型不再默认免费', async () => {

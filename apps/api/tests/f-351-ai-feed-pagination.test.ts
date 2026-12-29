@@ -65,7 +65,7 @@ vi.mock('../src/db/index.js', async () => {
       let m: RegExpExecArray | null
       const sqlText = renderSql(expr)
       while ((m = re.exec(sqlText))) {
-        terms.push({ col: camel(m[1]), dir: m[2].toLowerCase() as 'asc' | 'desc' })
+        terms.push({ col: camel(m[1]), dir: m[2]!.toLowerCase() as 'asc' | 'desc' })
       }
     }
     const norm = (v: unknown): unknown => (v instanceof Date ? v.getTime() : v)

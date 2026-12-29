@@ -1,3 +1,7 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 import { describe, expect, it } from 'vitest'
 import { runInNewContext } from 'node:vm'
 import { ARTIFACT_RUNTIME_JS } from '../src/services/relay-magpie-artifacts-runtime.js'
@@ -127,12 +131,12 @@ describe('artifact runtime db extensions', () => {
       where: [{ field: 'done', op: '==', value: true }],
     })
     const fv = db.FieldValue as Record<string, (...args: unknown[]) => unknown>
-    expect(fv.increment(2)).toEqual({ __magpie_op__: 'increment', by: 2 })
-    expect(fv.arrayUnion('a', 1)).toEqual({ __magpie_op__: 'arrayUnion', elements: ['a', 1] })
-    expect(fv.arrayRemove('a')).toEqual({ __magpie_op__: 'arrayRemove', elements: ['a'] })
-    expect(fv.serverTimestamp()).toEqual({ __magpie_op__: 'serverTimestamp' })
-    expect(fv.deleteField()).toEqual({ __magpie_op__: 'delete' })
-    expect(() => fv.increment('x')).toThrow(/finite number/)
+    expect(fv.increment!(2)).toEqual({ __magpie_op__: 'increment', by: 2 })
+    expect(fv.arrayUnion!('a', 1)).toEqual({ __magpie_op__: 'arrayUnion', elements: ['a', 1] })
+    expect(fv.arrayRemove!('a')).toEqual({ __magpie_op__: 'arrayRemove', elements: ['a'] })
+    expect(fv.serverTimestamp!()).toEqual({ __magpie_op__: 'serverTimestamp' })
+    expect(fv.deleteField!()).toEqual({ __magpie_op__: 'delete' })
+    expect(() => fv.increment!('x')).toThrow(/finite number/)
   })
 
   it('commits write batches atomically and rejects reuse', async () => {
@@ -141,9 +145,9 @@ describe('artifact runtime db extensions', () => {
     const wb = (db.writeBatch as () => Record<string, (...args: unknown[]) => unknown>)()
     const refA = (db.doc as (p: string) => unknown)('tasks/a')
     const refB = (db.doc as (p: string) => unknown)('tasks/b')
-    expect(wb.set(refA, { n: 1 })).toBe(wb)
-    wb.update(refB, { n: (db.FieldValue as Record<string, (n: number) => unknown>).increment(1) })
-    wb.delete(refA)
+    expect(wb.set!(refA, { n: 1 })).toBe(wb)
+    wb.update!(refB, { n: (db.FieldValue as Record<string, (n: number) => unknown>).increment!(1) })
+    wb.delete!(refA)
     await (wb.commit as () => Promise<void>)()
     const batchCall = calls.find((c) => c.body.op === 'batch')!
     expect(batchCall.body.ops).toEqual([
@@ -154,7 +158,7 @@ describe('artifact runtime db extensions', () => {
     await expect((wb.commit as () => Promise<void>)()).rejects.toMatchObject({
       code: 'invalid_argument',
     })
-    expect(() => wb.set(refA, { n: 2 })).toThrow()
+    expect(() => wb.set!(refA, { n: 2 })).toThrow()
     const empty = (db.writeBatch as () => Record<string, (...args: unknown[]) => unknown>)()
     await (empty.commit as () => Promise<void>)()
     expect(calls.filter((c) => c.body.op === 'batch')).toHaveLength(1)
@@ -175,7 +179,7 @@ describe('artifact runtime db extensions', () => {
         data: () => { n: number }
       }
       const n = s.data().n
-      tx.update(doc, { n: (db.FieldValue as Record<string, (n: number) => unknown>).increment(1) })
+      tx.update!(doc, { n: (db.FieldValue as Record<string, (n: number) => unknown>).increment!(1) })
       return n
     })
     expect(out).toBe(1)
@@ -205,3 +209,4 @@ describe('artifact runtime db extensions', () => {
     expect(calls.filter((c) => c.body.op === 'commit_tx')).toHaveLength(4)
   })
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -1,3 +1,7 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -89,7 +93,7 @@ describe('relay-magpie-quota-history', () => {
     await record(16, 40) // 连续同值：继续移动最后点
 
     const data = await queryMagpieQuotaHistory({ sinceMs: T0 - 60_000 })
-    const points = data[0].lines[0].points
+    const points = data[0]!.lines[0]!.points
     expect(points.map((p) => [p.at, p.left])).toEqual([
       ['2026-12-22T00:00:15Z', 75],
       ['2026-12-22T00:04:00Z', 65],
@@ -108,8 +112,8 @@ describe('relay-magpie-quota-history', () => {
       T0 + 2 * 60_000,
     )
     const data = await queryMagpieQuotaHistory({ sinceMs: T0 - 60_000 })
-    expect(data[0].lines[0].points.map((p) => p.left)).toEqual([80, 90])
-    expect(data[0].lines[0].points[1].start).toBe('2026-12-21T21:00:00Z')
+    expect(data[0]!.lines[0]!.points.map((p) => p.left)).toEqual([80, 90])
+    expect(data[0]!.lines[0]!.points[1]!.start).toBe('2026-12-21T21:00:00Z')
   })
 
   it('查询按 provider/user 过滤，并带上范围起点前一个点；全部早于起点时保留最后一点', async () => {
@@ -128,9 +132,9 @@ describe('relay-magpie-quota-history', () => {
       user: 'A@X.COM',
     })
     expect(data).toHaveLength(1)
-    expect(data[0].lines[0].points.map((p) => p.left)).toEqual([90, 70, 50])
+    expect(data[0]!.lines[0]!.points.map((p) => p.left)).toEqual([90, 70, 50])
     const narrow = await queryMagpieQuotaHistory({ sinceMs: T0 - 30 * 60 * 1000 })
-    expect(narrow[0].lines[0].points.map((p) => p.left)).toEqual([70, 50])
+    expect(narrow[0]!.lines[0]!.points.map((p) => p.left)).toEqual([70, 50])
     expect(await queryMagpieQuotaHistory({ sinceMs: T0 - 1_000, provider: 'other' })).toEqual([])
 
     await recordMagpieQuotaHistory(
@@ -140,7 +144,7 @@ describe('relay-magpie-quota-history', () => {
     const oldOnly = await queryMagpieQuotaHistory({
       sinceMs: T0 + 50 * 24 * 60 * 60 * 1000 - 1_000,
     })
-    expect(oldOnly[0].lines[0].points.map((p) => p.left)).toEqual([50])
+    expect(oldOnly[0]!.lines[0]!.points.map((p) => p.left)).toEqual([50])
   })
 
   it('超过 45 天的点自动清理；days 参数越界或非法回落 45 天', async () => {
@@ -150,7 +154,7 @@ describe('relay-magpie-quota-history', () => {
       T0 + 46 * 24 * 60 * 60 * 1000,
     )
     const data = await queryMagpieQuotaHistory({ sinceMs: T0 - QUOTA_HISTORY_KEPT_MS })
-    expect(data[0].lines[0].points.map((p) => p.left)).toEqual([40])
+    expect(data[0]!.lines[0]!.points.map((p) => p.left)).toEqual([40])
     expect(quotaHistorySince('2', T0)).toBe(T0 - 2 * 24 * 60 * 60 * 1000)
     expect(quotaHistorySince('0', T0)).toBe(T0 - QUOTA_HISTORY_KEPT_MS)
     expect(quotaHistorySince('999', T0)).toBe(T0 - QUOTA_HISTORY_KEPT_MS)
@@ -163,6 +167,7 @@ describe('relay-magpie-quota-history', () => {
     const files = readdirSync(dir)
     expect(files.some((name) => name.startsWith('quota-history.json.corrupt-'))).toBe(true)
     const data = await queryMagpieQuotaHistory({ sinceMs: T0 - 60_000 })
-    expect(data[0].lines[0].points[0].left).toBe(80)
+    expect(data[0]!.lines[0]!.points[0]!.left).toBe(80)
   })
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

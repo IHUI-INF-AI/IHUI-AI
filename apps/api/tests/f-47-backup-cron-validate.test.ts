@@ -166,9 +166,9 @@ describe('F-47 调度器 validate 兜底与重载顺序', () => {
     await restartBackupCron()
 
     expect(h.tasks).toHaveLength(1) // 未新建
-    expect(h.tasks[0].stop).not.toHaveBeenCalled() // 旧任务仍在跑
+    expect(h.tasks[0]!.stop).not.toHaveBeenCalled() // 旧任务仍在跑
     stopBackupCronScheduler()
-    expect(h.tasks[0].stop).toHaveBeenCalledTimes(1)
+    expect(h.tasks[0]!.stop).toHaveBeenCalledTimes(1)
   })
 
   it('重载到合法表达式 ⇒ 先建新任务成功,再停旧任务', async () => {
@@ -193,7 +193,7 @@ describe('F-47 调度器 validate 兜底与重载顺序', () => {
     h.state.settings = { enabled: false, cronExpr: '0 3 * * *' }
     await restartBackupCron()
 
-    expect(h.tasks[0].stop).toHaveBeenCalledTimes(1)
+    expect(h.tasks[0]!.stop).toHaveBeenCalledTimes(1)
     expect(h.schedule).toHaveBeenCalledTimes(1)
   })
 
@@ -203,7 +203,7 @@ describe('F-47 调度器 validate 兜底与重载顺序', () => {
 
     h.state.settings = null
     await expect(restartBackupCron()).resolves.toBeUndefined()
-    expect(h.tasks[0].stop).not.toHaveBeenCalled()
+    expect(h.tasks[0]!.stop).not.toHaveBeenCalled()
   })
 
   it('cron.schedule 抛错 ⇒ 不覆盖既有任务', async () => {
@@ -217,7 +217,7 @@ describe('F-47 调度器 validate 兜底与重载顺序', () => {
     await restartBackupCron()
 
     expect(h.tasks).toHaveLength(1)
-    expect(h.tasks[0].stop).not.toHaveBeenCalled()
+    expect(h.tasks[0]!.stop).not.toHaveBeenCalled()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

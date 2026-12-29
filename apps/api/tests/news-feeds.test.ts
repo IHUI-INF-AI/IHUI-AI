@@ -267,8 +267,8 @@ describe('news-feeds JSON Feed 1.1 渲染', () => {
       tags: ['模型发布', 'OpenAI', 'GPT'],
       _ihui: { articleId: '11111111-1111-1111-1111-111111111111', aiScore: 92 },
     })
-    expect(items[0].content_text).toContain('全文第一段')
-    expect(items[0].summary).toBe('一句话<摘要> & 重点')
+    expect(items[0]!.content_text).toContain('全文第一段')
+    expect(items[0]!.summary).toBe('一句话<摘要> & 重点')
   })
 
   it('空摘要与空正文不输出空字段', () => {

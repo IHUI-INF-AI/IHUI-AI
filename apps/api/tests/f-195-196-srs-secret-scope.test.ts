@@ -200,7 +200,7 @@ describe('F-196 流列表/详情必须按属主收敛', () => {
     await handler({ userId: 'u1', jwtPayload: { roleId: 0 }, query: {} }, reply)
     const list = body(reply).data.list as Record<string, unknown>[]
     expect(list).toHaveLength(1)
-    expect(list[0].userId).toBe('u1')
+    expect(list[0]!.userId).toBe('u1')
     expect(list.some((s) => s.streamKey === 'other-key')).toBe(false)
   })
 

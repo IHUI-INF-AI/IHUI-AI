@@ -75,10 +75,10 @@ describe('SDB-54 导入判据复用调度器解析能力', () => {
 
     expect(plan.automations).toHaveLength(1)
     const row = plan.automations[0]
-    expect(row.scheduleType).toBe('recurring')
-    expect(row.rrule).toBe(trigger)
+    expect(row!.scheduleType).toBe('recurring')
+    expect(row!.rrule).toBe(trigger)
     // 导入一律 paused,到期时间由启用时 PATCH 重算(既有字段映射不变)
-    expect(row.scheduledAt).toBeNull()
+    expect(row!.scheduledAt).toBeNull()
     expect(plan.skipped.filter((s) => s.reason === 'schedule_unmapped')).toHaveLength(0)
 
     // 判据 = 调度器自己的 parseNextRun:INTERVAL 被忽略,BYHOUR 是墙钟 09:00

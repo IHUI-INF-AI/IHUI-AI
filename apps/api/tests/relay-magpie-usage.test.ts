@@ -226,7 +226,7 @@ describe('Magpie 用量账本纯函数', () => {
       original_ids: { request_id: 'a', session_id: 'conv-1' },
     })
     expect(rows[1]).toMatchObject({ failed: true, retried: true, callerKey: 'none' })
-    expect(rows[2].callerKey).toBe('key-a')
+    expect(rows[2]!.callerKey).toBe('key-a')
 
     expect(filterUsageRows(rows, { agent: 'codex' }).map((r) => r.id)).toEqual(['u_b', 'u_c'])
     expect(filterUsageRows(rows, { failed: '1' }).map((r) => r.id)).toEqual(['u_b'])
@@ -241,8 +241,8 @@ describe('Magpie 用量账本纯函数', () => {
     expect(summary.total).toMatchObject({ requests: 3, failed: 1, tokens: 60, in: 40, out: 20 })
     expect(summary.by.agent['claude-code']).toEqual({ requests: 1, tokens: 15 })
     expect(summary.by.agent.codex).toEqual({ requests: 2, tokens: 45 })
-    expect(summary.by.callerKey['key-a'].requests).toBe(2)
-    expect(summary.by.callerKey.none.requests).toBe(1)
+    expect(summary.by.callerKey['key-a']!.requests).toBe(2)
+    expect(summary.by.callerKey.none!.requests).toBe(1)
     expect(summary.sessions.map((s) => s.id)).toEqual(['conv-1', 'conv-2'])
     expect(summary.sessionCount).toBe(2)
 
@@ -447,7 +447,7 @@ describe('Magpie 在途并发快照', () => {
       { key: 2 },
     )
     expect(snap.active.map((r) => r.id)).toEqual(['a', 'b'])
-    expect(snap.active[0].ms).toBe(2000)
+    expect(snap.active[0]!.ms).toBe(2000)
     expect(snap).toMatchObject({ requests: 2, waiting: 2, tools: 1, data: { key: 2 } })
   })
 })

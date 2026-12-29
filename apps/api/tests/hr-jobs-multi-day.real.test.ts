@@ -43,7 +43,7 @@ beforeAll(async () => {
     .insert(hrDepartment)
     .values({ name: DEPT_NAME })
     .returning({ id: hrDepartment.id })
-  deptId = dept.id
+  deptId = dept!.id
 
   // 探针员工(active,无 hire_date ⇒ floor 取极早,不被过滤)
   // eslint 静默:该 id 仅证 returning 链路,本用例不读它,故前缀 _ 标记有意未用

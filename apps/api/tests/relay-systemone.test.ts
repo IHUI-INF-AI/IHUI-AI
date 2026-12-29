@@ -219,7 +219,7 @@ describe('System One 服务', () => {
     })
     const empty = convertSystemOneToDecisions({}, [{ name: 'ok', type: 'predicate' }], 'm')
     expect(empty.usage).toEqual({ input_tokens: 0, output_tokens: 0 })
-    expect((empty.decisions as Array<Record<string, unknown>>)[0].probability).toBe(0)
+    expect((empty.decisions as Array<Record<string, unknown>>)[0]!.probability).toBe(0)
   })
 
   it('System One→Decisions 请求转换与 Decisions→System One 回答转换：criteria 数值转 score、非数值转 choice、音频拒绝', () => {

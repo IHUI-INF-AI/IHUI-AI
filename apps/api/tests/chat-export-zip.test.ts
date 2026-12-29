@@ -145,15 +145,15 @@ describe('buildZipStore', () => {
       expect(entry.flags & 0x0800).toBe(0x0800)
       expect(crc32(entry.data)).toBe(entry.crc)
     }
-    expect(parsed.entries[0].data.toString('utf8')).toBe('# 标题\n\n正文')
+    expect(parsed.entries[0]!.data.toString('utf8')).toBe('# 标题\n\n正文')
     // 第一条本地头在偏移 0,后续条目偏移单调递增
-    expect(parsed.entries[0].localOffset).toBe(0)
-    expect(parsed.entries[1].localOffset).toBeGreaterThan(parsed.entries[0].localOffset)
+    expect(parsed.entries[0]!.localOffset).toBe(0)
+    expect(parsed.entries[1]!.localOffset).toBeGreaterThan(parsed.entries[0]!.localOffset)
   })
 
   it('中文 / emoji 条目名往返一致', () => {
     const zip = buildZipStore([{ name: '会话-🙂.md', data: 'x' }], { mtime: FIXED_MTIME })
-    expect(readZip(zip).entries[0].name).toBe('会话-🙂.md')
+    expect(readZip(zip).entries[0]!.name).toBe('会话-🙂.md')
   })
 
   it('同一内容 + 同一 mtime 生成完全相同的字节(可复现)', () => {
@@ -167,9 +167,9 @@ describe('buildZipStore', () => {
     const big = '长'.repeat(700_000)
     const zip = buildZipStore([{ name: 'big.md', data: big }], { mtime: FIXED_MTIME })
     const entry = readZip(zip).entries[0]
-    expect(entry.size).toBe(Buffer.byteLength(big, 'utf8'))
-    expect(crc32(entry.data)).toBe(entry.crc)
-    expect(entry.data.equals(Buffer.from(big, 'utf8'))).toBe(true)
+    expect(entry!.size).toBe(Buffer.byteLength(big, 'utf8'))
+    expect(crc32(entry!.data)).toBe(entry!.crc)
+    expect(entry!.data.equals(Buffer.from(big, 'utf8'))).toBe(true)
   })
 
   it('空会话仍产出三件套', () => {
@@ -183,8 +183,8 @@ describe('buildZipStore', () => {
     )
     const parsed = readZip(zip)
     expect(parsed.count).toBe(3)
-    expect(parsed.entries[0].size).toBe(0)
-    expect(parsed.entries[0].crc).toBe(0)
+    expect(parsed.entries[0]!.size).toBe(0)
+    expect(parsed.entries[0]!.crc).toBe(0)
   })
 })
 

@@ -132,13 +132,13 @@ describe('F-150 — 企业学习报表上海业务日口径', () => {
     await findCompanyStudyReport({ startDate: '2026-10-01', endDate: '2026-10-31' })
     expect(h.queries.length).toBeGreaterThanOrEqual(1)
     const q = h.queries[0]
-    expect(q.whereSql).toMatch(/>=/)
-    expect(q.whereSql).toMatch(shanghaiBoundarySql)
+    expect(q!.whereSql).toMatch(/>=/)
+    expect(q!.whereSql).toMatch(shanghaiBoundarySql)
     // 上界必须是 `<`(开区间到次日 00:00),绝不残留 `<= endDate::timestamptz`
-    expect(q.whereSql).toMatch(/</)
-    expect(q.whereSql).not.toMatch(/<= \$\d+::timestamptz/)
-    expect(q.whereParams).toContain('2026-10-01')
-    expect(q.whereParams).toContain('2026-10-31')
+    expect(q!.whereSql).toMatch(/</)
+    expect(q!.whereSql).not.toMatch(/<= \$\d+::timestamptz/)
+    expect(q!.whereParams).toContain('2026-10-01')
+    expect(q!.whereParams).toContain('2026-10-31')
   })
 
   it('趋势聚合键按上海日切(不再会话时区 ::date)', async () => {
@@ -152,8 +152,8 @@ describe('F-150 — 企业学习报表上海业务日口径', () => {
   it('不传日期 ⇒ 两条查询 WHERE 都不含时间谓词(阳性对照,口径不变)', async () => {
     await findCompanyStudyReport({})
     expect(h.queries.length).toBe(1) // 无日期不跑趋势
-    expect(h.queries[0].whereSql).not.toMatch(/AT TIME ZONE/)
-    expect(h.queries[0].whereSql).not.toMatch(/created_at >= \$\d+::/i)
+    expect(h.queries[0]!.whereSql).not.toMatch(/AT TIME ZONE/)
+    expect(h.queries[0]!.whereSql).not.toMatch(/created_at >= \$\d+::/i)
   })
 
   it('趋势与汇总共享同一时间口径(F-149 唯一口径不回归)', async () => {

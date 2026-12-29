@@ -226,7 +226,7 @@ describe('票 → 入池载荷', () => {
     const acc = mapTokenPairToImport(flowCap as never, 'at-very-long-token', null, {})
     expect(acc.uid).toBe(credentialFingerprint('at-very-long-token'))
     expect(acc.authUidSource).toBe('fingerprint')
-    expect(acc.name).toContain(acc.uid.slice(-8))
+    expect(acc.name).toContain(acc.uid!.slice(-8))
     expect(acc.name).not.toContain('at-very-long-token')
     expect(acc.refreshToken).toBeUndefined()
   })

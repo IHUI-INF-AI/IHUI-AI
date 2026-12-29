@@ -190,10 +190,10 @@ describe('F-164 C — recordRelayCommission 记账封顶:每笔之和 ≤ 成本
     expect(h.commissionRows).toHaveLength(2)
     const total = h.commissionRows.reduce((s, r) => s + Number(r.commissionCents), 0)
     expect(total).toBe(100)
-    expect(Number(h.commissionRows[0].commissionCents)).toBe(60)
-    expect(Number(h.commissionRows[1].commissionCents)).toBe(40)
-    expect(h.commissionRows[0].beneficiaryLevel).toBe(1)
-    expect(h.commissionRows[1].beneficiaryLevel).toBe(2)
+    expect(Number(h.commissionRows[0]!.commissionCents)).toBe(60)
+    expect(Number(h.commissionRows[1]!.commissionCents)).toBe(40)
+    expect(h.commissionRows[0]!.beneficiaryLevel).toBe(1)
+    expect(h.commissionRows[1]!.beneficiaryLevel).toBe(2)
   })
 
   it('合法组合(0.6+0.3)sourceCost=1000 ⇒ 600+300,不被误截', async () => {
@@ -216,7 +216,7 @@ describe('F-164 C — recordRelayCommission 记账封顶:每笔之和 ≤ 成本
       sourceCostCents: 1000,
     })
     expect(h.commissionRows).toHaveLength(1)
-    expect(Number(h.commissionRows[0].commissionCents)).toBe(50)
+    expect(Number(h.commissionRows[0]!.commissionCents)).toBe(50)
   })
 
   it('sourceCost ≤ 0 ⇒ 完全跳过,不查链不写行', async () => {

@@ -110,7 +110,7 @@ describe('protobuf / Connect 帧', () => {
     const endFrame = Buffer.concat([Buffer.from([2]), Buffer.alloc(4), Buffer.from('{}')])
     endFrame.writeUInt32BE(2, 1)
     const parsed = new ConnectFrameParser().push(endFrame)
-    expect(parsed[0]?.flags & 2).toBe(2)
+    expect(parsed[0]?.flags! & 2).toBe(2)
     expect(parsed[0]?.payload.toString('utf8')).toBe('{}')
   })
 })

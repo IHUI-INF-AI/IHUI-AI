@@ -290,9 +290,9 @@ describe('F-293 /v1/responses 非流式形状转换', () => {
     // 出站 body:tools 必须是 Chat Completions 的 {type:'function', function:{...}}
     const outboundTools = lastUpstreamBody?.tools as Array<Record<string, unknown>>
     expect(outboundTools).toHaveLength(1)
-    expect(outboundTools[0].type).toBe('function')
-    expect((outboundTools[0].function as Record<string, unknown>).name).toBe('get_weather')
-    expect(outboundTools[0].name).toBeUndefined()
+    expect(outboundTools[0]!.type).toBe('function')
+    expect((outboundTools[0]!.function as Record<string, unknown>).name).toBe('get_weather')
+    expect(outboundTools[0]!.name).toBeUndefined()
 
     // 入站 body:function_call 是 output 里的独立项,不是 message.content 的块
     const body = res.json() as { output: Array<Record<string, unknown>> }

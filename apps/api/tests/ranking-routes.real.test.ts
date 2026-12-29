@@ -167,7 +167,7 @@ describe('ranking-routes — 路由层真实 DB 集成测试', () => {
       level: 5,
       experience: 2500,
     })
-    expect(typeof row.avatar === 'string' || row.avatar === null).toBe(true)
+    expect(typeof row!.avatar === 'string' || row!.avatar === null).toBe(true)
   })
 
   it('GET /api/ranking/users — range 别名与 period 等价(前端历史上传 range=weekly)', async () => {

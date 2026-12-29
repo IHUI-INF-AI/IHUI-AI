@@ -190,10 +190,10 @@ describe('notification:state 广播生产面', () => {
     expect(res.statusCode).toBe(200)
     const frames = parsedStateFrames()
     expect(frames).toHaveLength(1)
-    expect(frames[0].data.op).toBe('read')
-    expect(frames[0].data.ids).toEqual([N1])
-    expect(frames[0].data.changedBy).toBe(USER_A)
-    expect(emitted[0].userId).toBe(USER_A)
+    expect(frames[0]!.data.op).toBe('read')
+    expect(frames[0]!.data.ids).toEqual([N1])
+    expect(frames[0]!.data.changedBy).toBe(USER_A)
+    expect(emitted[0]!.userId).toBe(USER_A)
   })
 
   it('A 全部已读:op=read-all,ids 是命中的 id', async () => {
@@ -205,8 +205,8 @@ describe('notification:state 广播生产面', () => {
     expect(res.statusCode).toBe(200)
     const frames = parsedStateFrames()
     expect(frames).toHaveLength(1)
-    expect(frames[0].data.op).toBe('read-all')
-    expect(frames[0].data.ids).toEqual([N1])
+    expect(frames[0]!.data.op).toBe('read-all')
+    expect(frames[0]!.data.ids).toEqual([N1])
   })
 
   it('A 归档/恢复:各发 archive/restore 一帧', async () => {
@@ -359,9 +359,9 @@ describe('DELETE 删除翻转广播 + db 快照 deletedIds', () => {
     expect(res.statusCode).toBe(200)
     const frames = parsedStateFrames()
     expect(frames).toHaveLength(1)
-    expect(frames[0].data.op).toBe('delete')
-    expect(frames[0].data.ids).toEqual([N1])
-    expect(frames[0].data.changedBy).toBe(USER_A)
+    expect(frames[0]!.data.op).toBe('delete')
+    expect(frames[0]!.data.ids).toEqual([N1])
+    expect(frames[0]!.data.changedBy).toBe(USER_A)
   })
 
   it('单条删除 404 不发帧(写库没成功却广播=伪造删除)', async () => {
@@ -385,8 +385,8 @@ describe('DELETE 删除翻转广播 + db 快照 deletedIds', () => {
     expect(res.json().data.deletedCount).toBe(1)
     const frames = parsedStateFrames()
     expect(frames).toHaveLength(1)
-    expect(frames[0].data.op).toBe('delete-all')
-    expect(frames[0].data.ids).toEqual([N1])
+    expect(frames[0]!.data.op).toBe('delete-all')
+    expect(frames[0]!.data.ids).toEqual([N1])
   })
 
   it('清空 0 条不发帧(构造出口拒空)', async () => {

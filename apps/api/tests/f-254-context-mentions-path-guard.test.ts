@@ -231,7 +231,7 @@ describe('F-254 扫描上限', () => {
     expect(twoHundred.length).toBeLessThanOrEqual(200)
     expect(twoHundred.length).toBeLessThan(BIG_COUNT)
     // 每个条目都是 big 的直接子目录(detail 不含层级分隔符)
-    expect(twoHundred.every((m) => !m.detail.includes('/'))).toBe(true)
+    expect(twoHundred.every((m) => !m.detail!.includes('/'))).toBe(true)
     // 边扫边截断:不该把 300 条全收集完再切
     expect(elapsed).toBeLessThan(5000)
   })
@@ -242,8 +242,8 @@ describe('F-254 扫描上限', () => {
     expect(mentions.some((m) => m.detail === 'l1')).toBe(true)
     expect(mentions.some((m) => m.detail === 'l1/l2/l3')).toBe(true)
     // 第 4 层及以下不得返回
-    expect(mentions.every((m) => m.detail.split('/').length <= 3)).toBe(true)
-    expect(mentions.some((m) => m.detail.startsWith('l1/l2/l3/l4'))).toBe(false)
+    expect(mentions.every((m) => m.detail!.split('/').length <= 3)).toBe(true)
+    expect(mentions.some((m) => m.detail!.startsWith('l1/l2/l3/l4'))).toBe(false)
   })
 })
 

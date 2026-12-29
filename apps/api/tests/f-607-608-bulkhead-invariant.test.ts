@@ -108,7 +108,7 @@ describe('Bulkhead F-607/F-608 不变量', () => {
     expect(bh.stats.queued).toBe(2)
 
     // active-0 结束并唤醒 waiting-0,但 waiting-0 尚未恢复
-    gates[0].resolve()
+    gates[0]!.resolve()
     await Promise.resolve()
     // 在自己的名额被移交出去前插入一个新请求:修复前它会抢走刚释放的名额
     const intruder = Promise.resolve().then(() =>
@@ -123,7 +123,7 @@ describe('Bulkhead F-607/F-608 不变量', () => {
     expect(bh.stats.active).toBeLessThanOrEqual(2)
     expect(peak).toBeLessThanOrEqual(2)
 
-    gates[1].resolve()
+    gates[1]!.resolve()
     hold.resolve()
     await Promise.all([...active, ...waiters, intruder])
     expect(peak).toBe(2)
@@ -154,15 +154,15 @@ describe('Bulkhead F-607/F-608 不变量', () => {
     expect(bh.stats.active).toBe(2)
     expect(bh.stats.queued).toBe(1)
 
-    gates[0].resolve()
+    gates[0]!.resolve()
     await flush()
     expect(started).toEqual([0, 1, 2])
     expect(bh.stats.active).toBe(2)
     expect(bh.stats.queued).toBe(0)
     expect(peak).toBe(2)
 
-    gates[1].resolve()
-    gates[2].resolve()
+    gates[1]!.resolve()
+    gates[2]!.resolve()
     await expect(Promise.all(tasks)).resolves.toEqual([0, 1, 2])
     expect(bh.stats.active).toBe(0)
   })

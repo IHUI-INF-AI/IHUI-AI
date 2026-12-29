@@ -258,9 +258,9 @@ describe('T-E/T-D/T-F PAT 直贴入池', () => {
 
     // 交付一致性：账号确实经唯一入池通道进去（一次），票与停用档位都在
     expect(importCalls).toHaveLength(1)
-    expect(importCalls[0].provider).toBe('qoder')
-    expect(importCalls[0].accounts[0].token).toBe('PAT-SUPER-SECRET-1')
-    expect(importCalls[0].accounts[0].enabled).toBe(false)
+    expect(importCalls[0]!.provider).toBe('qoder')
+    expect(importCalls[0]!.accounts[0]!.token).toBe('PAT-SUPER-SECRET-1')
+    expect(importCalls[0]!.accounts[0]!.enabled).toBe(false)
   })
 
   it('入池通道抛异常 ⇒ 停 authorized + import_exception，绝不写 imported', async () => {
@@ -272,9 +272,9 @@ describe('T-E/T-D/T-F PAT 直贴入池', () => {
       expect(r.code).toBe('import_exception')
       expect(r.message).not.toContain('PAT-2')
     }
-    expect(store.rows[0].status).toBe('authorized')
-    expect(store.rows[0].failureCode).toBe('import_exception')
-    expect(store.rows[0].bearerSecretEnc).toBeTruthy() // 票留着，等判据修好后重试同一会话
+    expect(store.rows[0]!.status).toBe('authorized')
+    expect(store.rows[0]!.failureCode).toBe('import_exception')
+    expect(store.rows[0]!.bearerSecretEnc).toBeTruthy() // 票留着，等判据修好后重试同一会话
   })
 
   it('入池结果行 failed ⇒ import_rejected + 停 authorized（422 给人看原因）', async () => {
@@ -286,7 +286,7 @@ describe('T-E/T-D/T-F PAT 直贴入池', () => {
       expect(r.code).toBe('import_rejected')
       expect(r.message).toContain('凭据形状不符')
     }
-    expect(store.rows[0].status).toBe('authorized')
+    expect(store.rows[0]!.status).toBe('authorized')
   })
 
   it('入池不产出结果行 ⇒ import_no_item（没判就不写成判过）', async () => {
@@ -325,7 +325,7 @@ describe('T-B/T-E/T-H/T-F device_flow', () => {
     expect(JSON.stringify(r.data)).not.toContain('DC-SECRET')
     // 发起阶段只该有一次上游请求，且带 client_id
     expect(posts).toHaveLength(1)
-    expect(posts[0].client_id).toBe('cid-1')
+    expect(posts[0]!.client_id).toBe('cid-1')
   })
 
   it('退避闸门：未到 nextPollAt ⇒ 一次上游都不打', async () => {
@@ -352,11 +352,11 @@ describe('T-B/T-E/T-H/T-F device_flow', () => {
     }))
     const a = await pollAuthSession(id0())
     expect(a.ok).toBe(true)
-    expect(Number(store.rows[0].pollAttempts)).toBe(1)
+    expect(Number(store.rows[0]!.pollAttempts)).toBe(1)
 
     // 第二次轮询前先放开退避闸（第一次 waiting 已把 nextPollAt 推到未来；
     // 若不放开，命中的正是 T-B 那道闸 —— 这里要判的是 slow_down 的 +5s）
-    store.rows[0].nextPollAt = new Date(Date.now() - 1000)
+    store.rows[0]!.nextPollAt = new Date(Date.now() - 1000)
     setUpstreamPosterForTests(async () => ({
       status: 400,
       jsonParsed: true,
@@ -364,8 +364,8 @@ describe('T-B/T-E/T-H/T-F device_flow', () => {
     }))
     const b = await pollAuthSession(id0())
     expect(b.ok).toBe(true)
-    expect(Number(store.rows[0].intervalSeconds)).toBe(5 + 5)
-    expect(new Date(store.rows[0].nextPollAt as string).getTime()).toBeGreaterThan(Date.now())
+    expect(Number(store.rows[0]!.intervalSeconds)).toBe(5 + 5)
+    expect(new Date(store.rows[0]!.nextPollAt as string).getTime()).toBeGreaterThan(Date.now())
   })
 
   it('上游已发票 ⇒ 入池 imported、票交唯一通道、把手销毁，且视图与错误面都不含票', async () => {
@@ -387,8 +387,8 @@ describe('T-B/T-E/T-H/T-F device_flow', () => {
     expect(JSON.stringify(r.data)).not.toContain('AT-SECRET')
     expect(JSON.stringify(r.data)).not.toContain('RT-SECRET')
     expect(importCalls).toHaveLength(1)
-    expect(importCalls[0].accounts[0].token).toBe('AT-SECRET')
-    expect(importCalls[0].accounts[0].uid).toBe('U-7')
+    expect(importCalls[0]!.accounts[0]!.token).toBe('AT-SECRET')
+    expect(importCalls[0]!.accounts[0]!.uid).toBe('U-7')
   })
 
   it('T-H 已持票的会话绝不重打 token 端点（换到票后重试只收尾）', async () => {
@@ -403,7 +403,7 @@ describe('T-B/T-E/T-H/T-F device_flow', () => {
     const first = await pollAuthSession(id0())
     expect(first.ok).toBe(false)
     if (!first.ok) expect(first.code).toBe('import_exception')
-    expect(store.rows[0].status).toBe('authorized')
+    expect(store.rows[0]!.status).toBe('authorized')
 
     // 第二次轮询：入池通道修好，上游一次都不该再打（哨兵桩：打了就抛）
     setUpstreamPosterForTests(async () => {
@@ -426,9 +426,9 @@ describe('T-B/T-E/T-H/T-F device_flow', () => {
     const r = await pollAuthSession(id0())
     expect(r.ok).toBe(false)
     if (!r.ok) expect(r.code).toBe('access_denied')
-    expect(store.rows[0].status).toBe('failed')
-    expect(store.rows[0].credentialScrubbed).toBe(true)
-    expect(store.rows[0].bearerSecretEnc).toBeNull()
+    expect(store.rows[0]!.status).toBe('failed')
+    expect(store.rows[0]!.credentialScrubbed).toBe(true)
+    expect(store.rows[0]!.bearerSecretEnc).toBeNull()
 
     store.rows = []
     await seedPendingDeviceFlow()
@@ -438,8 +438,8 @@ describe('T-B/T-E/T-H/T-F device_flow', () => {
       body: { error: 'invalid_grant' },
     }))
     await pollAuthSession(id0())
-    expect(store.rows[0].credentialScrubbed).toBe(false)
-    expect(store.rows[0].bearerSecretEnc).toBeTruthy()
+    expect(store.rows[0]!.credentialScrubbed).toBe(false)
+    expect(store.rows[0]!.bearerSecretEnc).toBeTruthy()
   })
 
   it('过期：上游判 expired_token ⇒ 410；本地寿命到 ⇒ session_expired', async () => {
@@ -453,7 +453,7 @@ describe('T-B/T-E/T-H/T-F device_flow', () => {
     const r = await pollAuthSession(id0())
     expect(r.ok).toBe(false)
     if (!r.ok) expect(r.status).toBe(410)
-    expect(store.rows[0].status).toBe('expired')
+    expect(store.rows[0]!.status).toBe('expired')
 
     store.rows = []
     useDeviceEnvCap()
@@ -464,7 +464,7 @@ describe('T-B/T-E/T-H/T-F device_flow', () => {
       upstreamCalled += 1
       return { status: 400, jsonParsed: true, body: { error: 'authorization_pending' } }
     })
-    store.rows[0].expiresAt = new Date(Date.now() - 1000)
+    store.rows[0]!.expiresAt = new Date(Date.now() - 1000)
     const r2 = await pollAuthSession(id0())
     expect(r2.ok).toBe(false)
     if (!r2.ok) expect(r2.code).toBe('session_expired')
@@ -474,7 +474,7 @@ describe('T-B/T-E/T-H/T-F device_flow', () => {
   it('把手解不开 ⇒ credential_gone/handle_invalid，且不当成 waiting 无限重试', async () => {
     useDeviceEnvCap()
     await seedPendingDeviceFlow()
-    store.rows[0].bearerSecretEnc = 'garbage-without-tag'
+    store.rows[0]!.bearerSecretEnc = 'garbage-without-tag'
     let called = 0
     setUpstreamPosterForTests(async () => {
       called += 1
@@ -514,7 +514,7 @@ describe('撤销与列表', () => {
     const r = await cancelAuthSession(id0(), 'admin-1')
     expect(r.ok).toBe(true)
     if (r.ok) expect(r.data.status).toBe('cancelled')
-    expect(store.rows[0].credentialScrubbed).toBe(true)
+    expect(store.rows[0]!.credentialScrubbed).toBe(true)
 
     const again = await cancelAuthSession(id0(), 'admin-1')
     expect(again.ok).toBe(false)
@@ -532,7 +532,7 @@ describe('撤销与列表', () => {
     const items = await listAuthSessions({ limit: 10 })
     // 假 db 不精算 where ⇒ 这里只验视图装配与「不含把手」两件事
     expect(items.every((i) => !('bearerSecretEnc' in i))).toBe(true)
-    expect(items[0].qrPayload === null || typeof items[0].qrPayload === 'string').toBe(true)
+    expect(items[0]!.qrPayload === null || typeof items[0]!.qrPayload === 'string').toBe(true)
   })
 })
 
@@ -540,12 +540,12 @@ describe('撤销与列表', () => {
 describe('调度腿：sweep / poll sweep', () => {
   it('过期清扫把到寿命的非终局行判 expired 并销毁把手', async () => {
     await seedPendingDeviceFlow()
-    store.rows[0].expiresAt = new Date(Date.now() - 1000)
+    store.rows[0]!.expiresAt = new Date(Date.now() - 1000)
     const r = await sweepExpiredAuthSessions(new Date())
     expect(r.expired).toBe(1)
-    expect(store.rows[0].status).toBe('expired')
-    expect(store.rows[0].bearerSecretEnc).toBeNull()
-    expect(store.rows[0].credentialScrubbed).toBe(true)
+    expect(store.rows[0]!.status).toBe('expired')
+    expect(store.rows[0]!.bearerSecretEnc).toBeNull()
+    expect(store.rows[0]!.credentialScrubbed).toBe(true)
   })
 
   it('到期轮询逐条跑、如实分类计数；未到点的行原样回显为 stillWaiting（不打上游由单会话 T-B 用例钉住）', async () => {
@@ -584,7 +584,7 @@ async function seedPendingDeviceFlow(nextPollAtMs?: number): Promise<void> {
   }))
   const r = await createAuthSession({ providerCode: 'qoder', kind: 'device_flow' })
   expect(r.ok).toBe(true)
-  store.rows[0].nextPollAt = new Date(nextPollAtMs ?? Date.now() - 1000)
-  store.rows[0].expiresAt = new Date(Date.now() + 600_000)
+  store.rows[0]!.nextPollAt = new Date(nextPollAtMs ?? Date.now() - 1000)
+  store.rows[0]!.expiresAt = new Date(Date.now() + 600_000)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

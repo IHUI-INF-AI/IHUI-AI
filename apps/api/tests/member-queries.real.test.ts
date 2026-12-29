@@ -261,8 +261,8 @@ describe('member-queries — 真实 DB 集成测试', () => {
       const r2 = await findMemberCompanies({ page: 1, pageSize: 10, name: 'CorpA' })
       expect(r2.total).toBe(1)
       expect(r2.list).toHaveLength(1)
-      expect(r2.list[0].companyId).toBe(c1.id)
-      expect(r2.list[0].memberCount).toBe(2)
+      expect(r2.list[0]!.companyId).toBe(c1.id)
+      expect(r2.list[0]!.memberCount).toBe(2)
       // F-78:name 过滤企业名,不再匹配会员昵称 ⇒ 拿昵称搜不到任何企业
       const r3 = await findMemberCompanies({ page: 1, pageSize: 10, name: 'Alice' })
       expect(r3.total).toBe(0)
@@ -273,7 +273,7 @@ describe('member-queries — 真实 DB 集成测试', () => {
       expect(p1.list).toHaveLength(1)
       expect(p2.list).toHaveLength(1)
       expect(p1.total).toBe(2)
-      expect(p1.list[0].companyId).not.toBe(p2.list[0].companyId)
+      expect(p1.list[0]!.companyId).not.toBe(p2.list[0]!.companyId)
     })
   })
 

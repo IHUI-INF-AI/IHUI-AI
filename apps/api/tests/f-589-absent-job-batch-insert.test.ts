@@ -217,7 +217,7 @@ describe('F-589 ②:某批写失败被计数,后续规则继续', () => {
       expect.objectContaining({ classId: CLASS_A }),
     )
     // 后续规则确实继续写了(批次落在 B 班)
-    expect(H.insertBatches[2].every((r) => r.classId === CLASS_B)).toBe(true)
+    expect(H.insertBatches[2]!.every((r) => r.classId === CLASS_B)).toBe(true)
   })
 })
 

@@ -338,8 +338,8 @@ describe('F-538 relay 会话历史写入口', () => {
 
   it('⑤ 纯标记/零宽/空白标题被 4xx 拒绝且不落库', async () => {
     await recordRelayConversationTurn(turn)
-    const convId = fake.state.conversations[0].conversationId
-    const before = fake.state.conversations[0].title
+    const convId = fake.state.conversations[0]!.conversationId
+    const before = fake.state.conversations[0]!.title
 
     for (const raw of ['**', '1.', '\u200b\u200c', '   ']) {
       const res = await app.inject({

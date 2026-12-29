@@ -76,7 +76,7 @@ describe('DB-35 encryptCredential / decryptCredential', () => {
     const stored = encryptCredential('sk-tamper')
     const parts = stored.split(':')
     const ct = parts[4]
-    const flipped = (ct[0] === 'A' ? 'B' : 'A') + ct.slice(1)
+    const flipped = (ct![0] === 'A' ? 'B' : 'A') + ct!.slice(1)
     const tampered = [...parts.slice(0, 4), flipped].join(':')
     expect(tampered).not.toBe(stored)
     expect(() => decryptCredential(tampered)).toThrow()
@@ -86,7 +86,7 @@ describe('DB-35 encryptCredential / decryptCredential', () => {
     const stored = encryptCredential('sk-tag')
     const parts = stored.split(':')
     const tag = parts[3]
-    const flipped = (tag[0] === 'A' ? 'B' : 'A') + tag.slice(1)
+    const flipped = (tag![0] === 'A' ? 'B' : 'A') + tag!.slice(1)
     const tampered = [...parts.slice(0, 3), flipped, parts[4]].join(':')
     expect(() => decryptCredential(tampered)).toThrow()
   })

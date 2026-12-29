@@ -130,13 +130,13 @@ describe('F-171 — findAllCommunityPosts 的 lessonId 下推 WHERE', () => {
     })
     expect(h.queries).toHaveLength(2)
     const [rows, count] = h.queries
-    expect(rows.label).toBe('rows')
-    expect(count.label).toBe('count')
+    expect(rows!.label).toBe('rows')
+    expect(count!.label).toBe('count')
     for (const q of [rows, count]) {
-      expect(q.whereSql).toMatch(/lesson_id/)
-      expect(q.whereSql).toMatch(/status/)
-      expect(q.whereParams).toContain('bbbbbbbb-1111-4111-8111-111111111111')
-      expect(q.whereParams).toContain('published')
+      expect(q!.whereSql).toMatch(/lesson_id/)
+      expect(q!.whereSql).toMatch(/status/)
+      expect(q!.whereParams).toContain('bbbbbbbb-1111-4111-8111-111111111111')
+      expect(q!.whereParams).toContain('published')
     }
   })
 

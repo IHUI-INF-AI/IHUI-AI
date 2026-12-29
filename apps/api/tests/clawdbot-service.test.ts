@@ -330,7 +330,7 @@ describe('clawdbot ClawdbotService 主服务', () => {
       const conv = svc.getConversation('u1')
       expect(conv).toHaveLength(2)
       expect(conv.map((m) => m.role)).toEqual(['user', 'assistant'])
-      expect(conv[0].content).toBe('hi')
+      expect(conv[0]!.content).toBe('hi')
     })
 
     it('触发 chat:response 事件', async () => {

@@ -202,12 +202,12 @@ describe('F-513 relay-health-check 全局互斥', () => {
     expect(result?.total).toBe(0)
     // SET key token PX ttl NX
     expect(setCalls).toHaveLength(1)
-    expect(setCalls[0][0]).toBe(HEALTH_CHECK_LOCK_NAME)
-    expect(setCalls[0].slice(2)).toEqual(['PX', 120_000, 'NX'])
+    expect(setCalls[0]![0]).toBe(HEALTH_CHECK_LOCK_NAME)
+    expect(setCalls[0]!.slice(2)).toEqual(['PX', 120_000, 'NX'])
     // 释放必须用同一 token 比对，防误删他人锁
     expect(evalCalls).toHaveLength(1)
-    expect(evalCalls[0][2]).toBe(HEALTH_CHECK_LOCK_NAME)
-    expect(evalCalls[0][3]).toBe(setCalls[0][1])
+    expect(evalCalls[0]![2]).toBe(HEALTH_CHECK_LOCK_NAME)
+    expect(evalCalls[0]![3]).toBe(setCalls[0]![1])
     expect(log.info).toHaveBeenCalledWith(expect.anything(), 'relay-health-check done')
   })
 

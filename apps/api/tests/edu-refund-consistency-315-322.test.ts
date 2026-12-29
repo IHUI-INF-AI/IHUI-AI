@@ -324,7 +324,7 @@ describe('F-322 退费归属与额度校验', () => {
     const rejected = results.find((r) => r.status === 'rejected') as PromiseRejectedResult
     expect(rejected.reason).toMatchObject({ errorCode: 'EDU_REFUND_OVER_LIMIT' })
     expect(state.refunds).toHaveLength(1)
-    expect(state.refunds[0].amount).toBe(600)
+    expect(state.refunds[0]!.amount).toBe(600)
   })
 })
 
@@ -345,8 +345,8 @@ describe('F-315 退满把流水推离 paid', () => {
 
     await settleRefund({ refundId: 'r1', status: 'approved' })
 
-    expect(state.refunds[0].status).toBe('approved')
-    expect(state.payments[0].status).toBe('refunded')
+    expect(state.refunds[0]!.status).toBe('approved')
+    expect(state.payments[0]!.status).toBe('refunded')
   })
 
   it('部分退费审批通过 ⇒ 流水仍为 paid(未退部分继续计收)', async () => {
@@ -365,8 +365,8 @@ describe('F-315 退满把流水推离 paid', () => {
 
     await settleRefund({ refundId: 'r1', status: 'approved' })
 
-    expect(state.refunds[0].status).toBe('approved')
-    expect(state.payments[0].status).toBe('paid')
+    expect(state.refunds[0]!.status).toBe('approved')
+    expect(state.payments[0]!.status).toBe('paid')
   })
 })
 

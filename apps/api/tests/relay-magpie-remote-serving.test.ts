@@ -64,7 +64,7 @@ describe('Magpie 远端只读服务纯构造', () => {
       user: 'u@example.com',
       on: true,
     })
-    expect(rows[0].models).toEqual(['chat-a', 'chat-b'])
+    expect(rows[0]!.models).toEqual(['chat-a', 'chat-b'])
     expect(rows[1]).toMatchObject({ kind: 'key', on: true, models: ['chat-a', 'chat-b'] })
     expect(rows[2]).toMatchObject({ kind: 'key', on: false })
     expect(JSON.stringify(rows)).not.toContain('secret')
@@ -72,7 +72,7 @@ describe('Magpie 远端只读服务纯构造', () => {
       includeModels: true,
       allowedModels: ['acme/chat-a'],
     })
-    expect(limited[0].models).toEqual(['chat-a'])
+    expect(limited[0]!.models).toEqual(['chat-a'])
     expect(modelAllowed('chat-a', ['acme/*'], 'acme')).toBe(true)
     expect(modelAllowed('chat-a', ['acme/chat-b'], 'acme')).toBe(false)
     const filtered = buildAccountRows([provider], { provider: 'nope' })
@@ -164,7 +164,7 @@ describe('Magpie 远端只读服务纯构造', () => {
       pin: 'acme/a1',
       on: true,
     })
-    expect(entries[0].windows).toEqual([
+    expect(entries[0]!.windows).toEqual([
       { name: '5 hours', used: 38, remaining: 62, resetsAt: '2026-12-22T00:00:00Z' },
       { name: 'Weekly', used: 59, remaining: 41 },
     ])
@@ -229,7 +229,7 @@ describe('Magpie 远端只读服务纯构造', () => {
       'acme',
     ])
     expect(
-      filterProvidersForQuotaScope(providers, ['acme/chat-a'])[0].accounts?.map((a) => a.id),
+      filterProvidersForQuotaScope(providers, ['acme/chat-a'])[0]!.accounts?.map((a) => a.id),
     ).toEqual(['a1'])
     expect(
       filterProvidersForQuotaScope(

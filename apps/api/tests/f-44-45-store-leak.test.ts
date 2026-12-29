@@ -144,7 +144,7 @@ describe('F-45 requestQueryCounts 对 hijack 长连接的回收', () => {
     const state = await bootN1Detector()
     const request = fakeRequest('req-sse')
 
-    await state.hooks.onRequest[0]!(request)
+    await state.hooks.onRequest![0]!(request)
     n1Api(state).recordQuery('req-sse')
     n1Api(state).recordQuery('req-sse')
     expect(n1Api(state).getQueryCount('req-sse')).toBe(2)
@@ -159,11 +159,11 @@ describe('F-45 requestQueryCounts 对 hijack 长连接的回收', () => {
     const state = await bootN1Detector()
     const request = fakeRequest('req-normal')
 
-    await state.hooks.onRequest[0]!(request)
+    await state.hooks.onRequest![0]!(request)
     n1Api(state).recordQuery('req-normal')
     expect(n1Api(state).getQueryCount('req-normal')).toBe(1)
 
-    await state.hooks.onResponse[0]!(request)
+    await state.hooks.onResponse![0]!(request)
     expect(n1Api(state).getQueryCount('req-normal')).toBe(0)
 
     request.raw.emit('close')

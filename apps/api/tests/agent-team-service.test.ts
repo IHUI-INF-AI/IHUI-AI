@@ -453,7 +453,7 @@ describe('持久收件箱', () => {
     expect(entry.payload).toMatchObject({ text: '请接手构建' })
     const list = await service.listInbox(owner, team.id, agentA)
     expect(list.map((e) => e.id)).toEqual([entry.id])
-    expect(list[0].toMemberId).toBe('agent-a')
+    expect(list[0]!.toMemberId).toBe('agent-a')
   })
 
   it('反向例②:同一幂等键发两次,内存库计数仍为 1', async () => {

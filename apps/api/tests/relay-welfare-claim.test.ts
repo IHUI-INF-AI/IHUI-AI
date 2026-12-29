@@ -47,9 +47,9 @@ describe('relay-welfare-claim', () => {
     expect(plan.refused).toBe(false)
     expect(plan.actions).toHaveLength(1)
     const a = plan.actions[0]
-    expect(a.action).toBe('claim')
-    if (a.action !== 'claim') return
-    expect(a.step).toBe('claim')
+    expect(a!.action).toBe('claim')
+    if (a!.action !== 'claim') return
+    expect(a!.step).toBe('claim')
   })
 
   it('W3b pro_upgrade 可领 ⇒ 两步 eligibility_then_claim', () => {
@@ -58,10 +58,10 @@ describe('relay-welfare-claim', () => {
       providerVerified: true,
     })
     const a = plan.actions[0]
-    expect(a.action).toBe('claim')
-    if (a.action !== 'claim') return
-    expect(a.step).toBe('eligibility_then_claim')
-    expect(a.why).toContain('资格')
+    expect(a!.action).toBe('claim')
+    if (a!.action !== 'claim') return
+    expect(a!.step).toBe('eligibility_then_claim')
+    expect(a!.why).toContain('资格')
   })
 
   it('W2 认不出的状态 ⇒ skip 且原因点名原值(不猜成可领)', () => {
@@ -70,8 +70,8 @@ describe('relay-welfare-claim', () => {
       providerVerified: true,
     })
     const a = plan.actions[0]
-    expect(a.action).toBe('skip')
-    expect(a.why).toContain('PENDING_REVIEW_LEGACY')
+    expect(a!.action).toBe('skip')
+    expect(a!.why).toContain('PENDING_REVIEW_LEGACY')
   })
 
   it('W2b 已领/已结束/不符合 ⇒ 各自 skip,不发起', () => {
@@ -80,7 +80,7 @@ describe('relay-welfare-claim', () => {
         campaigns: [{ id: `x-${state}`, state }],
         providerVerified: true,
       })
-      expect(plan.actions[0].action).toBe('skip')
+      expect(plan.actions[0]!.action).toBe('skip')
     }
   })
 
@@ -90,8 +90,8 @@ describe('relay-welfare-claim', () => {
       providerVerified: true,
       alreadyClaimedIds: ['c4'],
     })
-    expect(plan.actions[0].action).toBe('skip')
-    expect(plan.actions[0].why).toContain('本地台账')
+    expect(plan.actions[0]!.action).toBe('skip')
+    expect(plan.actions[0]!.why).toContain('本地台账')
   })
 
   it('缺 id 的活动 ⇒ skip 且说明无法对账', () => {
@@ -99,8 +99,8 @@ describe('relay-welfare-claim', () => {
       campaigns: [{ state: 'claimable' }],
       providerVerified: true,
     })
-    expect(plan.actions[0].action).toBe('skip')
-    expect(plan.actions[0].why).toContain('缺 id')
+    expect(plan.actions[0]!.action).toBe('skip')
+    expect(plan.actions[0]!.why).toContain('缺 id')
   })
 
   it('W4 幂等:replayed 归一成 replayed(不是 failed)', () => {

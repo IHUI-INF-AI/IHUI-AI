@@ -31,11 +31,11 @@ describe('qoder buildBridgeBody:工具回执转 user', () => {
     )
     const msgs = body.messages as Array<{ role: string; content: unknown }>
     expect(msgs).toHaveLength(3)
-    expect(msgs[2].role).toBe('user')
-    expect(String(msgs[2].content)).toContain('【工具结果 call_1】')
-    expect(String(msgs[2].content)).toContain('README.md src/')
+    expect(msgs[2]!.role).toBe('user')
+    expect(String(msgs[2]!.content)).toContain('【工具结果 call_1】')
+    expect(String(msgs[2]!.content)).toContain('README.md src/')
     // 末条必须是 user —— 桥的硬约束
-    expect(msgs[msgs.length - 1].role).toBe('user')
+    expect(msgs[msgs.length - 1]!.role).toBe('user')
   })
 
   it('不带 tool_call_id 的 tool 回执同样转 user(用无 id 标注)', () => {
@@ -46,8 +46,8 @@ describe('qoder buildBridgeBody:工具回执转 user', () => {
       ]),
     )
     const msgs = body.messages as Array<{ role: string; content: unknown }>
-    expect(msgs[1].role).toBe('user')
-    expect(String(msgs[1].content)).toContain('【工具结果】')
+    expect(msgs[1]!.role).toBe('user')
+    expect(String(msgs[1]!.content)).toContain('【工具结果】')
   })
 
   it('末条是 assistant 时补一条 user 续跑提示', () => {
@@ -59,8 +59,8 @@ describe('qoder buildBridgeBody:工具回执转 user', () => {
     )
     const msgs = body.messages as Array<{ role: string; content: unknown }>
     expect(msgs).toHaveLength(3)
-    expect(msgs[2].role).toBe('user')
-    expect(msgs[msgs.length - 1].role).toBe('user')
+    expect(msgs[2]!.role).toBe('user')
+    expect(msgs[msgs.length - 1]!.role).toBe('user')
   })
 
   it('末条已是 user 时不补提示(不加噪声)', () => {
@@ -80,7 +80,7 @@ describe('qoder buildBridgeBody:工具回执转 user', () => {
       ),
     )
     const msgs = body.messages as Array<{ role: string; content: unknown }>
-    expect(msgs[0].role).toBe('system')
+    expect(msgs[0]!.role).toBe('system')
     expect(msgs[1]).toEqual({ role: 'user', content: '第一句' })
     expect(msgs[2]).toEqual({ role: 'assistant', content: '答一句' })
   })
@@ -93,8 +93,8 @@ describe('qoder buildBridgeBody:工具回执转 user', () => {
       ]),
     )
     const msgs = body.messages as Array<{ role: string; content: unknown }>
-    expect(typeof msgs[1].content).toBe('string')
-    expect(String(msgs[1].content)).toContain('ok')
+    expect(typeof msgs[1]!.content).toBe('string')
+    expect(String(msgs[1]!.content)).toContain('ok')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

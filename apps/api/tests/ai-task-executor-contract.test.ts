@@ -266,10 +266,10 @@ describe('createAiTaskTemplate 落模板契约', () => {
     const [created] = await createAiTaskTemplate({ name: '巡检', goal: '每天巡检一遍', steps })
       .then((r) => [r])
       .then(([x]) => [x])
-    expect(created.name).toBe('巡检')
-    expect(created.goal).toBe('每天巡检一遍')
-    expect(created.triggerType).toBe('manual')
-    expect(created.steps).toEqual(steps)
+    expect(created!.name).toBe('巡检')
+    expect(created!.goal).toBe('每天巡检一遍')
+    expect(created!.triggerType).toBe('manual')
+    expect(created!.steps).toEqual(steps)
   })
 
   it('steps 空数组 ⇒ 抛错、不落库', async () => {
@@ -312,12 +312,12 @@ describe('runAiTask 执行契约', () => {
     expect(outcome.ok).toBe(true)
     expect(outcome.skipped).toBe(false)
     expect(calls).toHaveLength(1)
-    expect(calls[0].path).toBe('/api/health')
+    expect(calls[0]!.path).toBe('/api/health')
     expect(outcome.run?.status).toBe('success')
     const results = outcome.run?.stepResults as Array<{ ok: boolean; path: string }>
     expect(results).toHaveLength(1)
-    expect(results[0].ok).toBe(true)
-    expect(results[0].path).toBe('/api/health')
+    expect(results[0]!.ok).toBe(true)
+    expect(results[0]!.path).toBe('/api/health')
   })
 
   it('用例2:多步依赖注入 —— 上一步输出进下一步 params[injectFromPrev.into]', async () => {
@@ -336,10 +336,10 @@ describe('runAiTask 执行契约', () => {
     expect(outcome.ok).toBe(true)
     expect(calls).toHaveLength(3)
     // 第二步 params.prev = 第一步输出(整包)
-    expect(calls[1].params.prev).toEqual({ step: '/api/first', paramsEcho: {} })
-    expect(calls[1].params.extra).toBe(1)
+    expect(calls[1]!.params.prev).toEqual({ step: '/api/first', paramsEcho: {} })
+    expect(calls[1]!.params.extra).toBe(1)
     // 第三步 params.prev = 第二步输出(链式传递)
-    expect(calls[2].params.prev).toEqual({
+    expect(calls[2]!.params.prev).toEqual({
       step: '/api/second',
       paramsEcho: { extra: 1, prev: { step: '/api/first', paramsEcho: {} } },
     })
@@ -361,9 +361,9 @@ describe('runAiTask 执行契约', () => {
     expect(calls).toHaveLength(2) // 第 3 步不执行
     const results = outcome.run?.stepResults as Array<{ ok: boolean; error?: string }>
     expect(results).toHaveLength(2)
-    expect(results[0].ok).toBe(true)
-    expect(results[1].ok).toBe(false)
-    expect(results[1].error).toContain('step 1 failed')
+    expect(results[0]!.ok).toBe(true)
+    expect(results[1]!.ok).toBe(false)
+    expect(results[1]!.error).toContain('step 1 failed')
   })
 
   it('用例4:失败重放从 failedStepIndex 续跑 ⇒ 已成功步不重复调端点', async () => {

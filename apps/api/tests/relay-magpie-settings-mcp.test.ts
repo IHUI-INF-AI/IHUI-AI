@@ -285,8 +285,8 @@ describe('Magpie 设置 MCP /mcp/magpie/settings', () => {
       key_count: 1,
       account_count: 1,
     })
-    expect(providers[0].keyList).toBeUndefined()
-    expect(providers[0].accounts).toBeUndefined()
+    expect(providers[0]!.keyList).toBeUndefined()
+    expect(providers[0]!.accounts).toBeUndefined()
     expect(JSON.stringify(data)).not.toContain('sk-secret-should-not-leak')
     const groups = data.routing_groups as Array<Record<string, unknown>>
     expect(groups[0]).toMatchObject({ slug: 'coding', displayName: 'Coding', enabled: true })

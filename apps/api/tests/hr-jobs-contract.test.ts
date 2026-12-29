@@ -260,7 +260,7 @@ describe('runHrJob · 手动补跑', () => {
     const res = await runHrJob(HR_JOB_NAMES.dailyAbsent, at, { manual: true })
     expect(res.skipped).toBe(false)
     // 幂等键取业务日键(上海 11-01)
-    expect(H.jobRunInserts[0].idempotencyKey).toContain('2026-11-01')
+    expect(H.jobRunInserts[0]!.idempotencyKey).toContain('2026-11-01')
   })
 })
 

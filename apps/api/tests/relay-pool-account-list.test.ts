@@ -250,8 +250,8 @@ describe('号池名单只读出口', () => {
       fetch: async () => outcome,
     })
     const j = JSON.parse(c2.so.join('')) as ListOutcome
-    expect(j.accounts[0].name).not.toBe('15699571035')
-    expect(j.accounts[0].uid).toBe('u-keep')
+    expect(j.accounts[0]!.name).not.toBe('15699571035')
+    expect(j.accounts[0]!.uid).toBe('u-keep')
     expect(j.asOf).toBe('2026-11-05T12:00:00.000Z')
   })
 

@@ -116,7 +116,7 @@ const h = vi.hoisted(() => {
     if (params.length === 0) {
       throw new Error('F-10 夹具:无法从 set 表达式解析增量参数')
     }
-    state.balance += params[params.length - 1]
+    state.balance += params[params.length - 1]!
     return [{ balanceCents: state.balance }]
   }
 
@@ -282,8 +282,8 @@ describe('F-10 USDT 入账 zhihui_value_accounts 必须原子增量', () => {
     await confirmUsdtPayment(ORDER_A, '0xf10a', AMOUNT_A)
 
     expect(h.state.flows).toHaveLength(1)
-    expect(h.state.flows[0].balanceAfterCents).toBe(OLD_BALANCE + 1000)
-    expect(h.state.flows[0].balanceAfterCents).not.toBe(OLD_BALANCE)
+    expect(h.state.flows[0]!.balanceAfterCents).toBe(OLD_BALANCE + 1000)
+    expect(h.state.flows[0]!.balanceAfterCents).not.toBe(OLD_BALANCE)
   })
 
   it('④ zhihui_value_accounts 无行时保留创建兜底,首笔从 0 起算', async () => {
@@ -296,7 +296,7 @@ describe('F-10 USDT 入账 zhihui_value_accounts 必须原子增量', () => {
 
     expect(r).toEqual({ orderId: ORDER_A, status: 'confirmed', tokensCredited: 1000 })
     expect(h.state.balance).toBe(1000)
-    expect(h.state.flows[0].balanceAfterCents).toBe(1000)
+    expect(h.state.flows[0]!.balanceAfterCents).toBe(1000)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

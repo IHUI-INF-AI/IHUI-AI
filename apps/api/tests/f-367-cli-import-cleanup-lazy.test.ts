@@ -48,36 +48,36 @@ afterEach(() => {
 describe('F-367 cli-import fallback 清理定时器惰性启动', () => {
   it('① import 模块本身不创建任何定时器', async () => {
     mod = await import(MODULE_PATH)
-    expect(typeof mod.startFallbackCleanup).toBe('function')
-    expect(typeof mod.stopFallbackCleanup).toBe('function')
+    expect(typeof mod!.startFallbackCleanup).toBe('function')
+    expect(typeof mod!.stopFallbackCleanup).toBe('function')
     expect(setIntervalSpy).toHaveBeenCalledTimes(0)
   })
 
   it('② start 后恰有 1 个 5 分钟定时器,重复调用不叠加', async () => {
     mod = await import(MODULE_PATH)
-    mod.startFallbackCleanup()
+    mod!.startFallbackCleanup()
     expect(setIntervalSpy).toHaveBeenCalledTimes(1)
     expect(setIntervalSpy.mock.calls[0]?.[1]).toBe(CLEANUP_INTERVAL_MS)
     expect(setIntervalSpy.mock.calls[0]?.[0]).toBeTypeOf('function')
 
-    mod.startFallbackCleanup()
+    mod!.startFallbackCleanup()
     expect(setIntervalSpy).toHaveBeenCalledTimes(1)
   })
 
   it('③ stop 后清掉定时器(幂等),之后可再次启动', async () => {
     mod = await import(MODULE_PATH)
-    mod.startFallbackCleanup()
+    mod!.startFallbackCleanup()
     const timer = setIntervalSpy.mock.results[0]?.value
 
-    mod.stopFallbackCleanup()
+    mod!.stopFallbackCleanup()
     expect(clearIntervalSpy).toHaveBeenCalledTimes(1)
     expect(clearIntervalSpy.mock.calls[0]?.[0]).toBe(timer)
 
     // 重复 stop 不再产生 clearInterval 调用
-    mod.stopFallbackCleanup()
+    mod!.stopFallbackCleanup()
     expect(clearIntervalSpy).toHaveBeenCalledTimes(1)
 
-    mod.startFallbackCleanup()
+    mod!.startFallbackCleanup()
     expect(setIntervalSpy).toHaveBeenCalledTimes(2)
   })
 

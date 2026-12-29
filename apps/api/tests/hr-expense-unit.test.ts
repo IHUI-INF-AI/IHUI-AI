@@ -52,7 +52,7 @@ describe('buildExpenseVoucherLines 入账分录', () => {
 
   it('现金付款贷 1001', () => {
     const lines = buildExpenseVoucherLines({ amount: '80.00', paymentMethod: 'cash' }, '5502')
-    expect(lines[1].accountCode).toBe('1001')
+    expect(lines[1]!.accountCode).toBe('1001')
   })
 
   it('金额为 0 拒入账,不造空凭证', () => {

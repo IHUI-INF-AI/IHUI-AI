@@ -143,7 +143,7 @@ describe('F-635 入口归一到分,本地订单/网关/风控同源', () => {
         })
       }
       expect(seen[1]).toEqual(seen[0])
-      expect(seen[0].gateway).toBe((seen[0].cents / 100).toFixed(2))
+      expect(seen[0]!.gateway).toBe((seen[0]!.cents / 100).toFixed(2))
     }
   })
 
