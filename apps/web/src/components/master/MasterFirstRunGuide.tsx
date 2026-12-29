@@ -101,7 +101,14 @@ export function MasterFirstRunGuide({ guest = false }: { guest?: boolean }) {
             ))}
           </ol>
           <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-            <Button size="2xs" type="button" onClick={startTour} className="gap-1">
+            <Button
+              size="2xs"
+              type="button"
+              onClick={startTour}
+              data-tooltip={t('guidePrompt')}
+              aria-label={t('guidePrompt')}
+              className="gap-1"
+            >
               <Sparkles className="h-3 w-3" aria-hidden />
               {t('guideStart')}
             </Button>

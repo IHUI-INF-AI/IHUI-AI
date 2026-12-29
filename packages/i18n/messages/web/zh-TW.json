@@ -182,7 +182,7 @@
       "ctrl5": "切換到問答模式",
       "ctrlAltV": "語音:開始/停止錄音",
       "ctrlAltB": "語音:自動朗讀開關",
-      "ctrlAltH": "Skydive：開啟 / 收起桌面操控"
+      "ctrlAltH": "語音：喚醒 / 收起桌面語音助手"
     }
   },
   "teamMemory": {
@@ -30963,9 +30963,7 @@
     "inviteFriends": "邀請好友",
     "moreAppearanceSettings": "更多外觀設定",
     "desktopSkydiveShow": "打開協作條",
-    "desktopSkydiveOpen": "開啟 Skydive",
-    "desktopSkydiveHide": "隱藏 Skydive",
-    "desktopSkydiveLauncherStop": "停止 Skydive",
+    "desktopSkydiveWake": "喚醒語音",
     "desktopSkydiveSettings": "桌面操控設定",
     "desktopSkydiveStop": "停止桌面操控",
     "desktopSkydiveResume": "恢復桌面操控",
@@ -44017,7 +44015,7 @@
     "guideStep2Desc": "總管拆步驟、挑智能體、安排先後順序。",
     "guideStep3Title": "在動態和任務裡看結果",
     "guideStep3Desc": "每一步跑到哪、交付物在哪，都留在這裡。",
-    "guideStart": "讓總管帶我跑一遍",
+    "guideStart": "跑流程",
     "guideDismiss": "不再提示",
     "guideCloseAria": "關閉新手引導",
     "guidePrompt": "請帶我跑一遍總管流程：把我最近最值得推進的一件事拆成 3 步，告訴我你準備派給哪些智能體、每一步怎麼驗收，然後按計畫開始執行。",
@@ -44294,14 +44292,14 @@
     "menuCollapseAria": "收起面板",
     "menuExpandAria": "展開面板",
     "interruptAndSend": "打斷並發送",
-    "welcomeTryLabel": "先派件小事試試",
-    "welcomeAgentsLabel": "看看我的智慧體",
-    "welcomeWriterLabel": "建一個寫手",
-    "welcomeTodayLabel": "今天跑了哪些",
-    "welcomeReviewLabel": "復盤最近七天",
-    "welcomeHealthLabel": "全員體檢",
-    "welcomeExpandLabel": "擴編一套班子",
-    "welcomeMonetizeLabel": "看看變現路徑",
+    "welcomeTryLabel": "派一單",
+    "welcomeAgentsLabel": "智慧體",
+    "welcomeWriterLabel": "建寫手",
+    "welcomeTodayLabel": "看動態",
+    "welcomeReviewLabel": "週復盤",
+    "welcomeHealthLabel": "體檢",
+    "welcomeExpandLabel": "擴編",
+    "welcomeMonetizeLabel": "變現",
     "welcomeTryPrompt": "先派一件小事試試：把我今天手頭最緊的事拆成三步，並直接派給合適的人去做",
     "welcomeAgentsPrompt": "看看我現在有哪些智慧體，按在崗狀態列給我，並說說誰最適合接什麼",
     "welcomeWriterPrompt": "建一個專寫小紅書文案的智慧體",
@@ -44309,7 +44307,8 @@
     "welcomeReviewPrompt": "幫我復盤最近七天的運行，指出最值得改的一處並給出今天就能做的動作",
     "welcomeHealthPrompt": "給全員做一次體檢，告訴我誰在正常跑、誰需要處置、誰還沒派過活",
     "welcomeExpandPrompt": "按我現在的業務給我擴編一套班子，先列崗位和職責，等我確認再建",
-    "welcomeMonetizePrompt": "看看我的變現路徑：盤點現有產物和上架記錄，按真實數據給我下一步建議"
+    "welcomeMonetizePrompt": "看看我的變現路徑：盤點現有產物和上架記錄，按真實數據給我下一步建議",
+    "welcomeOnboardingLabel": "跑樣板"
   },
   "masterSchedule": {
     "kindAlways": "7×24 常駐",

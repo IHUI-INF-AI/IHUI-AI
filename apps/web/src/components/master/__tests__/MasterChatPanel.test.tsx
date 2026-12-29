@@ -410,8 +410,11 @@ describe('MasterChatPanel', () => {
 
     renderPanel()
     // 开屏例句不再只是"照着打字"的文案:点一下就走同一条发送链路。
-    // 2026-12-15 起按钮上是短标签（右栏放得下），发出去的仍是完整那句话。
-    fireEvent.click(screen.getByRole('button', { name: '建一个写手' }))
+    // 2026-12-30 起按钮只露 2-3 字短标签，无障碍名/悬停提示仍是完整提示词，发出去的也是完整那句话。
+    const writerButton = screen.getByRole('button', { name: '建一个专写小红书文案的智能体' })
+    expect(writerButton.textContent).toBe('建写手')
+    expect(writerButton.getAttribute('data-tooltip')).toBe('建一个专写小红书文案的智能体')
+    fireEvent.click(writerButton)
 
     await screen.findByText('好的')
     const body = calls.filter((call) => call.url.includes('/api/master/chat'))[0]?.body

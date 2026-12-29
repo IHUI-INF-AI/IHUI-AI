@@ -547,7 +547,10 @@ describe('MasterCockpit', () => {
     expect(guide.textContent).toContain('说出目标')
     expect(guide.textContent).toContain('总管拆解派活')
 
-    fireEvent.click(screen.getByRole('button', { name: /让总管带我跑一遍/ }))
+    const startButton = screen.getByRole('button', { name: MASTER_FIRST_RUN_GUIDE_PROMPT })
+    expect(startButton.textContent).toBe('跑流程')
+    expect(startButton.getAttribute('data-tooltip')).toBe(MASTER_FIRST_RUN_GUIDE_PROMPT)
+    fireEvent.click(startButton)
     expect(takePendingAiPrompt()).toBe(MASTER_FIRST_RUN_GUIDE_PROMPT)
     expect(useAiPanelStore.getState().masterMode).toBe(true)
     expect(screen.queryByTestId('master-first-run-guide')).toBeNull()
