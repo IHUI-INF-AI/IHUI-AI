@@ -89,6 +89,7 @@ export const linking: LinkingOptions<RootStackParamList> = {
       AgentRuntime: 'agent-runtime',
       KnowledgeRag: 'knowledge-rag',
       RepoWiki: 'repo-wiki',
+  Wiki: 'wiki',
       Resources: 'resources',
       TeamKnowledge: 'team-knowledge',
       TeamMemory: 'team-memory',

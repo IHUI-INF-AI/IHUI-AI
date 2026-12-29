@@ -9,7 +9,7 @@
 目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
 边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
 
-## 零、落地总览（2026-12-29 共 20 轮，全部已入 origin/main）
+## 零、落地总览（2026-12-29 共 21 轮，全部已入 origin/main）
 
 | 轮次 | 主题 | 提交 |
 |---|---|---|
@@ -31,10 +31,11 @@
 | 18 | 高级权限第六刀：禁止分享链接 | 见下方第十八轮 |
 | 19 | 知识库 Wiki 第一刀（数据表 + `/api/wiki` 空间与树形页面 CRUD） | 见下方第十九轮 |
 | 20 | Wiki 第二刀：空间更新 + 页面移动排序 + 回收站恢复 | 见下方第二十轮 |
+| 21 | Wiki 第三刀：Web + RN 知识库页面（同批交付 + 路由台账登记） | 见下方第二十一轮 |
 
 ### 剩余未做（需单独立项，属新模块级工程）
 
-1. **P1 知识库 Wiki**：文档树/权限/回收站，需新页面 + RN 原生屏 + 路由登记。
+1. **P1 知识库 Wiki 剩余**：主页模板、页面权限细化、历史版本。
 2. **P2 订阅记录**：需通知/推送通道与后端存储。
 3. **P2 机器人插件**：需机器人能力与插件市场。
 4. **P2 思维笔记 / 画板**：需新文件类型与编辑器。
@@ -241,7 +242,7 @@
 - `apps/api/src/routes/wiki.ts`（新增，注册为 `/api/wiki`）：`GET/POST/DELETE /spaces`、`GET/POST /spaces/:spaceId/pages`、`GET/PUT/DELETE /pages/:pageId` 共 8 条，全部登录态；读=创建者或 public 空间，写=仅创建者；删除页面级联软删子孙
 - 测试：`apps/api/src/services/__tests__/wiki-service.test.ts` 2 例（组树含孤儿与成环、后代收集）通过
 - 检查：eslint 0 error；API tsc 无 wiki 相关错误
-- 未做（下一步）：Web/RN 知识库页面（受「Web 页面 = RN 原生屏」红线需同批）、页面移动/排序 UI、回收站恢复、主页模板
+- 未做（下一步）：Web/RN 页面（已于第二十一轮补齐）、页面移动/排序 UI、主页模板
 
 ### 第二十轮落地（2026-12-29 续）：知识库 Wiki 第二刀（空间更新 + 移动排序 + 回收站）
 
@@ -254,6 +255,15 @@
 - 测试：`wiki-service.test.ts` 新增第 3 例（isWikiDescendant 子树与防环），3/3 通过
 - 检查：eslint 0 error
 - 未做：Web/RN 页面、主页模板
+
+### 第二十一轮落地（2026-12-29 续）：知识库 Wiki 第三刀（Web + RN 同批页面）
+
+- `packages/api-client/src/endpoints/wiki.ts`（新增，根入口 re-export）：12 个 wiki 端点客户端函数（空间列表/新建/更新/删除、页面列表+树/新建/详情/更新/删除、移动、回收站、恢复），Web 与 RN 共用
+- Web：`apps/web/app/(main)/wiki/page.tsx`（新增）——知识库列表 + 页面树 + 标题/正文编辑保存 + 删除 + 回收站恢复，取数走 `@ihui/api-client`
+- RN：`apps/mobile-rn/src/screens/WikiScreen.tsx`（新增原生屏）——同上能力；`RootNavigator.tsx` 注册 `Wiki`；`drawer-nav.ts` 挂「知识库」入口（`wiki.title`）；`linking.ts` 映射 `wiki`；`ui-routes.generated.ts` 重生成（440 条已登录屏，含 Wiki）；5 语种文案补 `wiki.title`
+- 台账：`scripts/data/web-rn-screen-map.jsonl` 新增 `wiki` → `WikiScreen.tsx` aligned 行
+- 检查：`check-web-rn-sync-contract --worktree` wiki 页无违约（仅存量并发页 admin/remote-power-audit 未登记）；web/mobile-rn eslint 0 error；api-client tsc 无错
+- 未做：页面移动/排序 UI、主页模板、历史版本
 
 ## 七、复现方式
 

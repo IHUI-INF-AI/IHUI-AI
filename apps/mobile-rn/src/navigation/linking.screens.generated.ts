@@ -581,6 +581,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   RefundDetail: 'refund/:id',
   RefundHistory: 'refund',
   RepoWiki: 'repo-wiki',
+  Wiki: 'wiki',
   ResourceEdit: 'resources/edit',
   Resources: { path: 'resources', alias: ['resources/:id'] },
   Sag2: 'sag2',

@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: db8af544c4f4b309067341cba4a495a80a4115ee
-// inputsSha256: 8ad5ad9e324574e1b9eaa9bb71b054f7c01dcf98a03874daf84f3772ee0abdf0
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 13f9e92dab9c42908ad0910f0b1a115049758be001bdeacd4826c246d0f23e34
-// input: apps/mobile-rn/src/navigation/linking.ts 4a85975801cbea81b5bb962b3885dc064c79384e29f3e42047256306e6af9fa0
+// sourceCommit: b8141b6940c5853a534ec7fc330c587a7988dd17
+// inputsSha256: 9936f7a26b601d65ee2f003c61b29001cc23bdb75fea845fc524043ed148bbca
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 9fea1d69c5d12a2235759bcbf254ea556b02acf574210b87717b3a91960a1fc7
+// input: apps/mobile-rn/src/navigation/linking.ts 67e91276c22547e7789dda507ba017b847e7d96e06c4b780b44c36c3d8efdc0d
 // skipped: unauthedBranchScreens=7(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-28T07:48:20.911Z
+// generatedAt: 2026-12-29T03:35:42.255Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 439 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 440 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -445,6 +445,7 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'RepoWiki', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'TeamKnowledge', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'TeamMemory', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'Wiki', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'AgentRuntime', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'DeepResearch', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Resources', tab: false, requiresParams: false, requiredParams: [] },

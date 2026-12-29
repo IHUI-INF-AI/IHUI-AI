@@ -190,6 +190,7 @@ type DrawerNavRouteName =
   | 'Distribution'
   | 'Team'
   | 'RepoWiki'
+  | 'Wiki'
   | 'Purchase'
   | 'VipBenefit'
   | 'Addresses'
@@ -555,6 +556,13 @@ export const DRAWER_NAV_GROUPS: readonly DrawerNavGroup[] = [
             Icon: Files,
             route: 'RepoWiki',
             target: { type: 'route', name: 'RepoWiki' },
+          },
+          // 知识库 Wiki（2026-12-29 新增，对齐 web /wiki）
+          {
+            labelKey: 'wiki.title',
+            Icon: Files,
+            route: 'Wiki',
+            target: { type: 'route', name: 'Wiki' },
           },
           // 2026-10-21 第五批:web KNOWLEDGE_CHILDREN 另两项
           // /team-knowledge(团队知识引擎,web 归 experimental 档)

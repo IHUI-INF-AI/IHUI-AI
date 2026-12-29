@@ -9996,5 +9996,8 @@
   "banner": {
     "carouselLabel": "轮播图",
     "carouselItemLabel": "轮播图 {index}"
+  },
+  "wiki": {
+    "title": "知识库"
   }
 }

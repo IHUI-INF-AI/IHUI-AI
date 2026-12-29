@@ -9996,5 +9996,8 @@
   "banner": {
     "carouselLabel": "Carousel",
     "carouselItemLabel": "Carousel slide {index}"
+  },
+  "wiki": {
+    "title": "Knowledge Base"
   }
 }

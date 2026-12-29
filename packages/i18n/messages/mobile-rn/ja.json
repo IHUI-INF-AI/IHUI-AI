@@ -9996,5 +9996,8 @@
   "banner": {
     "carouselLabel": "カルーセル",
     "carouselItemLabel": "カルーセル {index}"
+  },
+  "wiki": {
+    "title": "ナレッジベース"
   }
 }

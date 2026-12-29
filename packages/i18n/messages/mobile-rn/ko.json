@@ -9996,5 +9996,8 @@
   "banner": {
     "carouselLabel": "캐러셀",
     "carouselItemLabel": "캐러셀 {index}"
+  },
+  "wiki": {
+    "title": "지식 베이스"
   }
 }
