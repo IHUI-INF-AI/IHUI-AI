@@ -603,6 +603,21 @@ let lastUsagePurgeAt = 0
 /** 巡检分布式锁:锁名 + 租约 TTL(10 分钟 ≥ 单轮最坏耗时;进程崩溃锁自愈,不阻塞下轮) */
 export const SWEEP_LOCK_NAME = 'relay-account-pool-sweep'
 const SWEEP_LOCK_TTL_MS = 10 * 60 * 1000
+
+/**
+ * 号池换票主控开关(2026-12-29 收紧为显式开启,单一真相源)。
+ *
+ * WorkBuddy 等平台 refreshToken 是一次性轮换票:开发机镜像库、生产蓝绿实例、手工脚本
+ * 只要任一非生产进程执行巡检/401 自愈/后台预热,就会与生产主控同时换票,后换的吃 401
+ * 并被上游吊销整族。因此任何换票入口必须先过本开关:仅显式 1/on/true/yes/enabled 允许;
+ * 未设/0/false/off/no/disabled 一律从机只读(失效方向=少刷,绝不误刷);单测进程放行。
+ */
+export function accountPoolRefreshEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  const raw = (env.RELAY_ACCOUNT_POOL_SWEEP_ENABLED ?? '').trim().toLowerCase()
+  if (['1', 'true', 'on', 'yes', 'enabled'].includes(raw)) return true
+  if (['0', 'false', 'off', 'no', 'disabled'].includes(raw)) return false
+  return env.VITEST === 'true' || env.NODE_ENV === 'test'
+}
 /**
  * unknown 复检退避:上游持续不可用时不必每 5 分钟重打一遍。
  * 新导入账号 healthCheckedAt 为空 → 立即受检;判成「未判定」后隔 30 分钟再试。
@@ -1571,6 +1586,13 @@ export async function refreshOne(
   row: AiRelayAccountPool,
   tally?: EgressProxyTally,
 ): Promise<boolean> {
+  if (!accountPoolRefreshEnabled()) {
+    logger.info('[relay-account-pool] 从机不执行换票(refresh 开关未显式开启)', {
+      accountId: row.id,
+      providerCode: row.providerCode,
+    })
+    return false
+  }
   if (!getRelayAdapter(row.providerCode)?.refreshToken) return false
   const lock = await tryAcquireSharedLock(
     accountRefreshLockName(row.id),
@@ -2112,6 +2134,22 @@ export async function sweepAccountPool(
   clientRunningProbe?: ClientRunningProbe,
   options?: { ids?: string[] },
 ): Promise<AccountPoolSweepResult> {
+  if (!accountPoolRefreshEnabled()) {
+    logger.info('[relay-account-pool] 从机跳过整轮巡检(RELAY_ACCOUNT_POOL_SWEEP_ENABLED 未显式开启)')
+    return {
+      refreshed: 0,
+      refreshFailed: 0,
+      refreshSkipped: 0,
+      keepalive: 0,
+      healthChecked: 0,
+      healthFailed: 0,
+      healthRecovered: 0,
+      skipped: true,
+      refreshExpiresAt: null,
+      refreshExpiryWarn: null,
+      foreverDeferred: 0,
+    }
+  }
   // 换票恢复腿放在锁外(2026-12-08):补写是 CAS 保护下的幂等动作,不需要「谁是巡检主控」;
   // 若放在锁内,主控锁被别的实例/僵尸租约占着时,已换出的新票就一直补不回去,
   // 下一轮换票会拿作废旧票重放 —— 那正是把号刷死的路径。

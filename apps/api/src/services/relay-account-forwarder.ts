@@ -77,12 +77,14 @@ import { isLoopbackSelfService } from '../utils/loopback-self-service-allowlist.
 import { decryptAccountCredentials, markPoolSyncDirty } from './relay-account-pool-service.js'
 import {
   ACCOUNT_REFRESH_LOCK_TTL_MS,
+  accountPoolRefreshEnabled,
   accountRefreshLockName,
   accountSchedulableCondition,
   accessTokenRejectedPatch,
   isManuallyUnschedulable,
   readAccountForRefresh,
   refreshExpiresAtOf,
+  refreshSnapshotSuperseded,
   refreshSuccessExtraMetadataPatch,
 } from './relay-account-pool-scheduler.js'
 import { isRelayProviderCode, type RelayProviderCode } from './relay-account-format.js'
@@ -425,7 +427,9 @@ export function poolModelMatchKeys(rawModel: string): string[] {
  *
  * - 仅按「模型身份」生效,不按用户选择时点到哪一行生效:豆包行的
  *   `person-deepseek-v4-1-flash-261017` 与 WorkBuddy 行的 `deepseek-v4.1-flash`
- *   在目录里是两行,但发出去都要先走豆包,豆包无可用号时才回退 WorkBuddy。
+ *   在目录里是两行,但发出去都要先走豆包,豆包无可用号时才回退 WorkBuddy;
+ *   豆包与 WorkBuddy 都无可用号时再回退 Loomy 的同一模型 `deepseek-v4.1-flash-1214`,
+ *   最后回退 Raccoon 的同一模型 `sn-deepseek-v4-1-flash-1214`。
  * - `siblingModels` 用于补齐另一平台自己的真实上游模型名,避免拿 WorkBuddy 的
  *   模型名去喂豆包上游。
  */
@@ -436,10 +440,13 @@ const PREFERRED_POOL_PROVIDER_RULES: ReadonlyArray<{
 }> = [
   {
     modelIdPattern: /^deepseek-v4[.-]?1[.-]?flash(?:-[a-z0-9]+)*$/i,
-    providerOrder: ['doubao', 'workbuddy'],
+    providerOrder: ['doubao', 'workbuddy', 'trae', 'loomy', 'raccoon'],
     siblingModels: [
       { providerCode: 'doubao', upstreamModel: 'person-deepseek-v4-1-flash-261017' },
       { providerCode: 'workbuddy', upstreamModel: 'deepseek-v4.1-flash' },
+      { providerCode: 'trae', upstreamModel: 'DeepSeek-V4.1-Flash' },
+      { providerCode: 'loomy', upstreamModel: 'deepseek-v4.1-flash-1214' },
+      { providerCode: 'raccoon', upstreamModel: 'sn-deepseek-v4-1-flash-1214' },
     ],
   },
 ]
@@ -1245,6 +1252,13 @@ async function refreshRowInPlace(
   adapter: RelayUpstreamAdapter,
 ): Promise<AiRelayAccountPool | null> {
   if (!adapter.refreshToken) return null
+  if (!accountPoolRefreshEnabled()) {
+    logger.info('[relay-account-forwarder] 从机不执行 401 自愈换票(refresh 开关未显式开启)', {
+      accountId: row.id,
+      providerCode: row.providerCode,
+    })
+    return null
+  }
   const existing = refreshInFlight.get(row.id)
   if (existing) return existing
   const task = doRefreshRowInPlace(row, adapter).finally(() => {
@@ -1285,6 +1299,25 @@ async function doRefreshRowInPlaceLocked(
   adapter: RelayUpstreamAdapter,
   startedAt: Date,
 ): Promise<AiRelayAccountPool | null> {
+  // 持锁后先回读最新行:若等锁前巡检/管理端/其它请求已换过票,本次直接使用新票返回,
+  // 绝不拿快照里的旧 refreshToken 再打一次上游(一次性轮换票重放 = 整族吊销)。
+  try {
+    const fresh = await readAccountForRefresh(row.id)
+    if (fresh) {
+      if (refreshSnapshotSuperseded(row, fresh)) {
+        logger.info('[relay-account-forwarder] 换票锁内发现凭据已被更新,直接采用最新行', {
+          accountId: row.id,
+          providerCode: row.providerCode,
+          snapshotCredVersion: row.credVersion,
+          currentCredVersion: fresh.credVersion,
+        })
+        return fresh
+      }
+      row = fresh
+    }
+  } catch {
+    /* 回读失败沿用原快照(失效方向:由 CAS 兜底,不重复使用已轮换旧票的路径见下) */
+  }
   let currentAccessToken = ''
   try {
     const credentials = decryptAccountCredentials(row)

@@ -528,6 +528,49 @@ test('㉕ groupForImport 保留停用态:__sync.enabled=false 必须回填原生
   assert.equal(enabled[0].accounts[0].enabled, true)
 })
 
+test('㉖ 生产权威平台:WorkBuddy 本地更新也只拉生产,绝不把本地旧票/坏票推回生产', () => {
+  const base = { token: 'tok-W', refreshToken: 'ref-W', tokenExpiresAt: '2027-01-25T16:13:14.000Z' }
+  const local = exported({
+    uid: 'uid-wb',
+    providerCode: 'workbuddy',
+    updatedAt: new Date(NOW + DAY).toISOString(),
+    core: { ...base, token: 'tok-LOCAL-BAD', refreshToken: 'ref-LOCAL-BAD' },
+  })
+  const prod = exported({
+    uid: 'uid-wb',
+    providerCode: 'workbuddy',
+    updatedAt: new Date(NOW).toISOString(),
+    core: base,
+  })
+  const plan = planPoolSync({
+    local: [local],
+    prod: [prod],
+    prodAuthoritativeProviders: ['workbuddy'],
+    nowMs: NOW,
+  })
+  assert.equal(plan.stats.toPush, 0)
+  assert.equal(plan.stats.toPull, 1)
+  assert.equal(plan.toPull[0].reason, 'prod-authoritative')
+  assert.equal(plan.toPull[0].account.payload.__sync.core.token, 'tok-W')
+})
+
+test('㉗ 生产权威平台:本地独有的 WorkBuddy 行不允许推生产,记 blockedPush', () => {
+  const localOnly = exported({
+    uid: 'uid-local-only',
+    providerCode: 'workbuddy',
+    updatedAt: new Date(NOW).toISOString(),
+  })
+  const plan = planPoolSync({
+    local: [localOnly],
+    prod: [],
+    prodAuthoritativeProviders: ['workbuddy'],
+    nowMs: NOW,
+  })
+  assert.equal(plan.stats.toPush, 0)
+  assert.equal(plan.blockedPush.length, 1)
+  assert.equal(plan.blockedPush[0].reason, 'prod-authoritative-missing-in-prod')
+})
+
 test('⑬ 防漂移:ESM 镜像的 provider 清单必须与 TS 唯一真相源逐项一致', () => {
   const src = readFileSync(
     path.join(ROOT, 'apps', 'api', 'src', 'services', 'relay-account-format.ts'),

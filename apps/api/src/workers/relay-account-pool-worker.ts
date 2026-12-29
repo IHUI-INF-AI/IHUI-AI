@@ -30,6 +30,7 @@ import { Queue, Worker } from 'bullmq'
 import { dirname, resolve as resolvePath } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import {
+  accountPoolRefreshEnabled,
   listKeepAliveRtDeadAccounts,
   sweepAccountPool,
 } from '../services/relay-account-pool-scheduler.js'
@@ -56,8 +57,7 @@ const RELAY_POOL_SWEEP_SCHEDULER_ID = 'relay-account-pool-cron'
  * 未设/其它值 ⇒ 默认主控(向后兼容旧部署)。
  */
 export function sweepSchedulerEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
-  const raw = (env.RELAY_ACCOUNT_POOL_SWEEP_ENABLED ?? '').trim().toLowerCase()
-  return !['0', 'false', 'off', 'no', 'disabled'].includes(raw)
+  return accountPoolRefreshEnabled(env)
 }
 
 /**

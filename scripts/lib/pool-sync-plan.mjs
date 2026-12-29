@@ -257,8 +257,12 @@ export function planPoolSync({
   pullWindowDays = DEFAULT_PULL_WINDOW_DAYS,
   nowMs = Date.now(),
   ownerMaps = null,
+  prodAuthoritativeProviders = [],
 } = {}) {
   const allow = Array.isArray(providers) && providers.length > 0 ? new Set(providers) : null
+  const prodAuthoritative = new Set(
+    Array.isArray(prodAuthoritativeProviders) ? prodAuthoritativeProviders : [],
+  )
   const localSideMap = ownerMaps && ownerMaps.local ? ownerMaps.local : null
   const prodSideMap = ownerMaps && ownerMaps.prod ? ownerMaps.prod : null
   const mapLocal = new Map()
@@ -279,6 +283,7 @@ export function planPoolSync({
 
   const toPush = []
   const toPull = []
+  const blockedPush = []
   const unchanged = []
   const conflicts = []
   const ownershipDrift = []
@@ -293,7 +298,11 @@ export function planPoolSync({
     const uid = (l ?? p).uid
 
     if (l && !p) {
-      toPush.push({ account: l, key, reason: 'missing-in-prod' })
+      if (prodAuthoritative.has(providerCode)) {
+        blockedPush.push({ account: l, key, reason: 'prod-authoritative-missing-in-prod' })
+      } else {
+        toPush.push({ account: l, key, reason: 'missing-in-prod' })
+      }
       continue
     }
     if (!l && p) {
@@ -321,6 +330,16 @@ export function planPoolSync({
         localUpdatedAt: l.updatedAt,
         prodUpdatedAt: p.updatedAt,
       })
+      continue
+    }
+
+    // 生产权威平台:两侧有差异一律以生产为准,禁止本地旧票/坏票推回生产。
+    if (prodAuthoritative.has(providerCode)) {
+      if (credentialFingerprint(l) === credentialFingerprint(p) && l.enabled === p.enabled) {
+        unchanged.push({ key, providerCode, uid })
+      } else {
+        toPull.push({ account: p, key, reason: 'prod-authoritative' })
+      }
       continue
     }
 
@@ -380,6 +399,7 @@ export function planPoolSync({
   return {
     toPush,
     toPull,
+    blockedPush,
     unchanged,
     conflicts,
     ownershipDrift,
@@ -393,6 +413,7 @@ export function planPoolSync({
       conflicts: conflicts.length,
       ownershipDrift: ownershipDrift.length,
       staleMissingLocal: staleMissingLocal.length,
+      blockedPush: blockedPush.length,
     },
   }
 }

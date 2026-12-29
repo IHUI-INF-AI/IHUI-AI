@@ -987,7 +987,16 @@ async function main(argv) {
     providers: options.providers,
     pullWindowDays: options.pullWindowDays,
     ownerMaps,
+    // WorkBuddy 的 refreshToken 是一次性轮换票,生产是唯一权威写者;本地只允许拉取镜像,
+    // 严禁把本机旧票/坏票/停用态推回生产(2026-12-29 根治多端互刷 401)。
+    prodAuthoritativeProviders: ['workbuddy'],
   })
+
+  for (const b of plan.blockedPush ?? []) {
+    process.stderr.write(
+      `⚠️ 已阻止本地推送生产 ${b.providerCode}/${b.uid}: ${b.reason}(生产权威平台只允许生产端写入)\n`,
+    )
+  }
 
   // 方向开关:只推 / 只拉
   if (options.pushOnly) plan = { ...plan, toPull: [] }
