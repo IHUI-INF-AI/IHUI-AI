@@ -318,16 +318,28 @@ export function GlobalTopBar() {
   // 2. ResizeObserver:内层 flex 容器尺寸变化触发(如 TagsView 标签数量变化)
   // 3. matchMedia(640px):跨断点布局档位切换时主动重测兜底(ResizeObserver 不保证覆盖所有断点布局变化)
   // 4. window resize 由 ResizeObserver 覆盖
+  // 5. 顶栏被隐藏(如壁纸沉浸模式 display:none ⇒ innerRect.width=0):主动 removeProperty 清掉
+  //    测量写入的 --topbar-content-left / --topbar-tags-right 内联覆盖，回落到 :root 默认 0px，
+  //    不让旧的测量值残留在 documentElement 上造成工作区左侧漂移；
+  //    --work-area-left 改从稳定的 #work-area-portal-root 实测，不再依赖顶栏自身是否可见。
   React.useEffect(() => {
     const inner = topbarInnerRef.current
     if (!inner) return
     const measure = () => {
       const innerRect = inner.getBoundingClientRect()
+      const rootStyle = document.documentElement.style
       // 2026-12-21:工作区真实左边界(已扣除 Sidebar 与 AISidePanel),供 FloatingBanner
-      // 等覆盖层在工作区居中,避免按整视口居中时压到顶栏首页标签;随 ResizeObserver 实时更新。
-      // 放在搜索按钮判空之前:搜索按钮懒挂载期间也要先有正确的悬浮条锚点。
-      const workAreaLeft = Math.round(innerRect.left)
-      document.documentElement.style.setProperty('--work-area-left', `${workAreaLeft}px`)
+      // 等覆盖层在工作区居中。2026-12-29 改量稳定容器 #work-area-portal-root:
+      // 顶栏隐藏时 innerRect 归零,但工作区列容器仍在,测量值依旧代表真实工作区左界。
+      const workAreaRoot = document.getElementById('work-area-portal-root')
+      const workAreaLeft = Math.round((workAreaRoot ?? inner).getBoundingClientRect().left)
+      rootStyle.setProperty('--work-area-left', `${workAreaLeft}px`)
+      // 顶栏不可见(被隐藏/尚未布局):清除测量覆盖，回落到 :root 的 0px 默认口径。
+      if (innerRect.width <= 0) {
+        rootStyle.removeProperty('--topbar-content-left')
+        rootStyle.removeProperty('--topbar-tags-right')
+        return
+      }
       // 2026-12-21 补:顶栏已打开标签的右边缘(含 8px 间距)。悬浮提示条在窄视口/多标签时
       // 若仍按工作区居中,会压在「首页」等标签上;FloatingBanner 以 max(本值, 工作区左界)
       // 作为横向锚点,只在标签右侧的顶栏空白区居中,任何宽度都不遮住可点击标签。
@@ -349,14 +361,14 @@ export function GlobalTopBar() {
         })
         bannerLeft = Math.max(workAreaLeft, Math.round(tagRight) + 8)
       }
-      document.documentElement.style.setProperty('--topbar-tags-right', `${bannerLeft}px`)
+      rootStyle.setProperty('--topbar-tags-right', `${bannerLeft}px`)
       // 2026-12-27 根治:量「顶栏内首个可见的首控件」(data-topbar-lead),全断点同一口径。
       // 原实现只量 [data-topbar-search-btn] 且 <640px 恒写 0,与 MainShell 的 <640 pl-2 各写一份,
       // 导致窄视口下卡片比顶栏首个按钮右偏 8px。现在统一量真实首控件,不再有视口分支。
       for (const node of inner.querySelectorAll<HTMLElement>('[data-topbar-lead]')) {
         const rect = node.getBoundingClientRect()
         if (rect.width <= 0) continue // 隐藏/未挂载项跳过
-        document.documentElement.style.setProperty(
+        rootStyle.setProperty(
           '--topbar-content-left',
           `${Math.round(rect.left - innerRect.left)}px`,
         )
