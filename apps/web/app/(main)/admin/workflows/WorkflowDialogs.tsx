@@ -11,7 +11,6 @@ import { useTranslations, useLocale } from 'next-intl'
 import { cn } from '@/lib/utils'
 import {
   Loading,
-  Badge,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -19,6 +18,7 @@ import {
   DialogDescription,
   DialogFooter,
   Button,
+  StatusPill,
 } from '@ihui/ui-react'
 import { STATUS_BADGE, STATUS_KEY, TRIGGER_KEY, stepName } from './helpers'
 import type { WorkflowItem } from './types'
@@ -50,8 +50,7 @@ export function WorkflowViewDialog({ item, onClose }: WorkflowViewDialogProps) {
                 <Workflow className="h-4 w-4" />
               </div>
               <span className="font-medium">{item.name}</span>
-              <Badge
-                variant="outline"
+              <StatusPill
                 className={cn(
                   'h-auto border-transparent hover:bg-transparent',
                   cn(
@@ -61,7 +60,7 @@ export function WorkflowViewDialog({ item, onClose }: WorkflowViewDialogProps) {
                 )}
               >
                 {t(STATUS_KEY[item.isActive ? 'active' : 'draft'] ?? 'status_unknown')}
-              </Badge>
+              </StatusPill>
             </div>
             {item.description ? <p className="text-muted-foreground">{item.description}</p> : null}
             <div className="flex items-center gap-2 text-label text-muted-foreground">

@@ -11,7 +11,7 @@ import { useTranslations, useLocale } from 'next-intl'
 
 import { cn } from '@/lib/utils'
 import { Avatar } from '@/components/data/Avatar'
-import { Badge, Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 import { resolveAgentAvatarPath } from '@ihui/shared/constants'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
@@ -81,8 +81,7 @@ export function AgentsTable({
       title: t('colStatus'),
       render: (a) => (
         <>
-          <Badge
-            variant="outline"
+          <StatusPill
             className={cn(
               'h-auto border-transparent hover:bg-transparent',
               cn(
@@ -92,7 +91,7 @@ export function AgentsTable({
             )}
           >
             {t(STATUS_KEY[a.status] ?? 'statusUnknown')}
-          </Badge>
+          </StatusPill>
         </>
       ),
     },

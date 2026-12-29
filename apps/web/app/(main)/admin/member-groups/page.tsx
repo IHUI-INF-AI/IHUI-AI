@@ -13,7 +13,6 @@ import { toast } from '@/components/common/Toaster'
 import { Plus, Users, Pencil } from 'lucide-react'
 import {
   Loading,
-  Badge,
   Button,
   Dialog,
   DialogContent,
@@ -21,6 +20,7 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
+  StatusPill,
 } from '@ihui/ui-react'
 import { PAGE_SIZE, EMPTY_FORM, api, fetchGroups, formatTime, groupToForm } from './helpers'
 import { MemberGroupDialog } from './MemberGroupDialog'
@@ -129,8 +129,7 @@ export default function AdminMemberGroupsPage() {
       key: 'status',
       title: t('colStatus'),
       render: (item) => (
-        <Badge
-          variant="outline"
+        <StatusPill
           className={cn(
             'h-auto border-transparent hover:bg-transparent',
             cn(
@@ -142,7 +141,7 @@ export default function AdminMemberGroupsPage() {
           )}
         >
           {item.status === 'active' ? t('active') : t('disabled')}
-        </Badge>
+        </StatusPill>
       ),
     },
     {

@@ -31,7 +31,6 @@ import {
 import { DataTable, type Column } from '@/components/data'
 import {
   Loading,
-  Badge,
   Button,
   Input,
   Label,
@@ -46,6 +45,7 @@ import {
   DialogTitle,
   DialogFooter,
   TapTarget,
+  StatusPill,
 } from '@ihui/ui-react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 
@@ -267,15 +267,14 @@ export function OrdersTab({
       key: 'orderType',
       title: t('orderType'),
       render: (o) => (
-        <Badge
-          variant="outline"
+        <StatusPill
           className={cn(
             'h-auto border-transparent hover:bg-transparent',
             'inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-label font-medium',
           )}
         >
           {t(ORDER_TYPE_KEY[o.orderType === 'course' ? 'course' : 'card'] ?? o.orderType)}
-        </Badge>
+        </StatusPill>
       ),
     },
     {
@@ -299,8 +298,7 @@ export function OrdersTab({
       render: (o) => {
         const sc = ORDER_STATUS_CFG[o.status]
         return (
-          <Badge
-            variant="outline"
+          <StatusPill
             className={cn(
               'h-auto border-transparent hover:bg-transparent',
               cn(
@@ -311,7 +309,7 @@ export function OrdersTab({
           >
             <span className={cn('h-1.5 w-1.5 rounded-full', sc.dot)} />
             {t(ORDER_STATUS_KEY[o.status] ?? 'status_unknown')}
-          </Badge>
+          </StatusPill>
         )
       },
     },

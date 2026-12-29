@@ -6,7 +6,7 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import Link from 'next/link'
 import { Edit, FileText, ListChecks } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { Badge, Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { useTranslations } from 'next-intl'
 import { Tooltip } from '@/components/feedback'
@@ -75,8 +75,7 @@ export function ExamTable({
       title: t('colStatus'),
       render: (p) => (
         <>
-          <Badge
-            variant="outline"
+          <StatusPill
             className={cn(
               'h-auto border-transparent hover:bg-transparent',
               cn(
@@ -94,7 +93,7 @@ export function ExamTable({
               )}
             />
             {t(STATUS_KEY[p.isPublished ? 'published' : 'unpublished'] ?? 'status.unknown')}
-          </Badge>
+          </StatusPill>
         </>
       ),
     },

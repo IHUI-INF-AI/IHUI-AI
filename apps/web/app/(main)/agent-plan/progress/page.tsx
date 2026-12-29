@@ -17,7 +17,7 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Loading, Button, TapTarget, Input } from '@ihui/ui-react'
+import { Loading, Button, TapTarget, Input, StatusPill } from '@ihui/ui-react'
 import {
   CheckCircle2,
   ChevronLeft,
@@ -227,7 +227,7 @@ export default function AgentPlanProgressPage() {
         <div className="rounded-xl p-3">
           <div className="mb-2 flex items-center justify-between gap-3">
             <span className="section-title-sm">{detail.goal}</span>
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-muted px-2.5 py-0.5 text-label font-medium">
+            <StatusPill className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-muted px-2.5 py-0.5 text-label font-medium">
               <span
                 className={`h-2 w-2 rounded-full ${
                   detail.status === 'failed' || detail.status === 'rejected'
@@ -240,7 +240,7 @@ export default function AgentPlanProgressPage() {
                 }`}
               />
               {statusText(detail.status)}
-            </span>
+            </StatusPill>
           </div>
           <dl className="space-y-2 text-body">
             <div className="flex gap-3">

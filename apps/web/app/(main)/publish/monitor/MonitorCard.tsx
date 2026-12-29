@@ -19,7 +19,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import type { LucideIcon } from 'lucide-react'
 import { CheckCircle2, XCircle, AlertTriangle, Search, RotateCcw, BarChart3 } from 'lucide-react'
-import { Loading, Badge, Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, StatusPill } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { CenteredText } from '@/components/common/CenteredText'
 import { fetchApi } from '@/lib/api'
@@ -179,15 +179,14 @@ export function MonitorCard({ item, onChanged }: { item: MonitorItem; onChanged:
             </span>
             <span className="truncate text-body font-medium">{item.title}</span>
           </div>
-          <Badge
-            variant="outline"
+          <StatusPill
             className={cn(
               'h-auto border-transparent hover:bg-transparent',
               cn('shrink-0 rounded-md px-2 py-0.5 text-label font-medium', STATUS_STYLE[statusKey]),
             )}
           >
             {statusLabel[item.status] ?? item.status}
-          </Badge>
+          </StatusPill>
         </div>
 
         {item.status === 'failed' && item.last_error && (

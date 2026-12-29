@@ -8,7 +8,7 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Edit, Bell } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
-import { Badge, Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { ErrorState } from '@/components/common/ErrorState'
 import { Tooltip } from '@/components/feedback'
@@ -69,15 +69,14 @@ export function LearnRemindTable({
       key: 'c3',
       title: t('colType'),
       render: (r) => (
-        <Badge
-          variant="outline"
+        <StatusPill
           className={cn(
             'h-auto border-transparent bg-sky-500/10 text-sky-600 hover:bg-transparent dark:text-sky-400',
             'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
           )}
         >
           {t(TYPE_MAP[r.type] ?? 'type.unknown')}
-        </Badge>
+        </StatusPill>
       ),
     },
     {

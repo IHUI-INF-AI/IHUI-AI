@@ -14,7 +14,7 @@ import { Eye } from '@/components/icons/lucide-safe'
 
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { Loading, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Card, CardContent, StatusPill } from '@ihui/ui-react'
 import { LiveStreamPlayer } from '@/components/media'
 import { createDateFormatter, formatWithDateFormatter } from '@/lib/date-format'
 
@@ -99,24 +99,24 @@ export default function LiveDetailPage() {
     const endMs = channel.endTime ? new Date(channel.endTime).getTime() : NaN
     if (channel.isLive) {
       return (
-        <span className="flex items-center gap-1 ui-chip rounded-md bg-red-500 px-2.5 py-0.5 text-label font-medium text-white">
+        <StatusPill className="flex items-center gap-1 ui-chip rounded-md bg-red-500 px-2.5 py-0.5 text-label font-medium text-white">
           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
           {t('liveNow')}
-        </span>
+        </StatusPill>
       )
     }
     if (!Number.isNaN(endMs) && now > endMs) {
       return (
-        <span className="ui-chip rounded-md bg-muted px-2.5 py-0.5 text-label font-medium text-muted-foreground">
+        <StatusPill className="ui-chip rounded-md bg-muted px-2.5 py-0.5 text-label font-medium text-muted-foreground">
           {t('ended')}
-        </span>
+        </StatusPill>
       )
     }
     if (!Number.isNaN(startMs) && now < startMs) {
       return (
-        <span className="ui-chip rounded-md bg-primary/10 px-2.5 py-0.5 text-label font-medium text-primary">
+        <StatusPill className="ui-chip rounded-md bg-primary/10 px-2.5 py-0.5 text-label font-medium text-primary">
           {t('upcoming')}
-        </span>
+        </StatusPill>
       )
     }
     return null

@@ -12,7 +12,6 @@ import { useTranslations } from 'next-intl'
 
 import {
   Loading,
-  Badge,
   Button,
   Label,
   Dialog,
@@ -21,6 +20,7 @@ import {
   DialogTitle,
   DialogDescription,
   Textarea,
+  StatusPill,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { api, STATUS_BADGE, textareaClass } from './helpers'
@@ -108,8 +108,7 @@ export function TicketDetailDialog({
           </DialogTitle>
           <DialogDescription>
             {t('statusPrefix')}
-            <Badge
-              variant="outline"
+            <StatusPill
               className={cn(
                 'h-auto border-transparent hover:bg-transparent',
                 cn(
@@ -119,7 +118,7 @@ export function TicketDetailDialog({
               )}
             >
               {t(TICKET_STATUS_KEYS[ticket.status]!)}
-            </Badge>
+            </StatusPill>
             <span className="ml-2">
               {t('priorityPrefix')}
               {t(TICKET_PRIORITY_KEYS[ticket.priority]!)}

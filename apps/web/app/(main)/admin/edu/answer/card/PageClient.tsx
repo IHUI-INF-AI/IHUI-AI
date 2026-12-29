@@ -11,7 +11,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { CheckCircle2, ChevronLeft, Circle, ClipboardList } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { Loading, Badge, Button } from '@ihui/ui-react'
+import { Loading, Button, StatusPill } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import type { PageData } from '@ihui/api-client'
@@ -124,8 +124,7 @@ function CardContent2() {
         const submitted = r.status !== 'pending'
         return (
           <>
-            <Badge
-              variant="outline"
+            <StatusPill
               className={cn(
                 'h-auto border-transparent hover:bg-transparent',
                 cn(
@@ -136,7 +135,7 @@ function CardContent2() {
             >
               {submitted ? <CheckCircle2 className="h-3 w-3" /> : <Circle className="h-3 w-3" />}
               {st.label ? t(STATUS_KEY[st.label] ?? 'status.unknown') : r.status}
-            </Badge>
+            </StatusPill>
           </>
         )
       },

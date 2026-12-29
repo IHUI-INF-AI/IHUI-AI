@@ -8,7 +8,7 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import Link from 'next/link'
 import { Edit, UserCog, Star } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { Badge, Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useTranslations } from 'next-intl'
@@ -79,8 +79,7 @@ export function TeacherTable({
       title: t('colStatus'),
       render: (tc) => (
         <>
-          <Badge
-            variant="outline"
+          <StatusPill
             className={cn(
               'h-auto border-transparent hover:bg-transparent',
               cn(
@@ -92,7 +91,7 @@ export function TeacherTable({
             )}
           >
             {tc.status === 1 ? t('statusActive') : t('statusInactive')}
-          </Badge>
+          </StatusPill>
         </>
       ),
     },

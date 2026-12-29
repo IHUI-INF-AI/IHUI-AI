@@ -7,7 +7,7 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { CalendarClock, Edit, Clock } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Loading, Badge, Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, StatusPill } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { TYPE_COLORS } from './helpers'
 import type { OfflineRecord } from './types'
@@ -66,8 +66,7 @@ export function OfflineRecordList({
           <CardContent className="min-[640px]:p-3 space-y-3 p-3">
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Badge
-                  variant="outline"
+                <StatusPill
                   className={cn(
                     'h-auto border-transparent hover:bg-transparent',
                     cn(
@@ -77,7 +76,7 @@ export function OfflineRecordList({
                   )}
                 >
                   {record.type}
-                </Badge>
+                </StatusPill>
                 {record.hours !== null && record.hours !== undefined && (
                   <span className="inline-flex items-center gap-1 text-label text-muted-foreground">
                     <Clock className="h-3 w-3" />

@@ -14,7 +14,6 @@ import { toast } from '@/components/common'
 
 import {
   Loading,
-  Badge,
   Button,
   Card,
   CardContent,
@@ -30,6 +29,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  StatusPill,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { fetchApi } from '@/lib/api'
@@ -247,8 +247,7 @@ export function McpManager() {
                         {server.url}
                       </div>
                     </div>
-                    <Badge
-                      variant="outline"
+                    <StatusPill
                       className={cn(
                         'h-auto border-transparent hover:bg-transparent',
                         cn(
@@ -260,7 +259,7 @@ export function McpManager() {
                       )}
                     >
                       {connected ? t('connected') : t('disconnected')}
-                    </Badge>
+                    </StatusPill>
                   </div>
                   <div className="mb-3 text-label text-muted-foreground">
                     {t('transport')}:{' '}

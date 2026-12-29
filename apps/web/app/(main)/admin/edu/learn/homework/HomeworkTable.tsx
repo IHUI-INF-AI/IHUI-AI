@@ -7,7 +7,7 @@ import { Edit, ClipboardList } from 'lucide-react'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { Badge, Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { useTranslations } from 'next-intl'
 import { Tooltip } from '@/components/feedback'
@@ -68,8 +68,7 @@ export function HomeworkTable({
         }
         return (
           <>
-            <Badge
-              variant="outline"
+            <StatusPill
               className={cn(
                 'h-auto border-transparent hover:bg-transparent',
                 cn(
@@ -79,7 +78,7 @@ export function HomeworkTable({
               )}
             >
               {st.labelKey ? t(st.labelKey) : h.status}
-            </Badge>
+            </StatusPill>
           </>
         )
       },

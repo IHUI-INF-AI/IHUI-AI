@@ -9,6 +9,7 @@ import { Activity, Layers, Newspaper, RadioTower, ShieldCheck, Sparkles } from '
 import type { NewsEngineOverview } from '@ihui/shared/news'
 
 import { useEngineTime } from './NewsEngineBadges'
+import { StatusPill } from '@ihui/ui-react'
 
 const CAPABILITY_KEYS = ['statsCap1', 'statsCap2', 'statsCap3', 'statsCap4', 'statsCap5'] as const
 
@@ -72,10 +73,10 @@ export function NewsEngineStats({ data }: { data: NewsEngineOverview }) {
       <div className="space-y-4">
         <div className="min-w-0 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/12 px-2 py-0.5 text-badge font-semibold text-emerald-700 dark:text-emerald-300">
+            <StatusPill className="inline-flex items-center gap-1 rounded-md bg-emerald-500/12 px-2 py-0.5 text-badge font-semibold text-emerald-700 dark:text-emerald-300">
               <ShieldCheck className="h-3 w-3" aria-hidden />
               {t('newsEngine.statsOwnBadge')}
-            </span>
+            </StatusPill>
             <span className="text-caption text-muted-foreground">
               {t('newsEngine.statsLastFetched', { time: time.time(stats.lastFetchedAt) })}
             </span>
@@ -88,7 +89,7 @@ export function NewsEngineStats({ data }: { data: NewsEngineOverview }) {
           </p>
           <div className="flex flex-wrap gap-1.5">
             {CAPABILITY_KEYS.map((item) => (
-              <span
+              <StatusPill
                 key={item}
                 className="inline-flex items-center gap-1 rounded-md bg-muted/70 px-2 py-0.5 text-badge font-medium text-muted-foreground"
               >
@@ -102,7 +103,7 @@ export function NewsEngineStats({ data }: { data: NewsEngineOverview }) {
                       : item === 'statsCap4'
                         ? t('newsEngine.statsCap4')
                         : t('newsEngine.statsCap5')}
-              </span>
+              </StatusPill>
             ))}
           </div>
         </div>

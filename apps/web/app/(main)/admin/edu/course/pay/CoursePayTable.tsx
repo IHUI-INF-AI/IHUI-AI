@@ -7,7 +7,7 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Edit, CreditCard } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Badge, Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { ErrorState } from '@/components/common/ErrorState'
 import { cn } from '@/lib/utils'
@@ -69,8 +69,7 @@ export function CoursePayTable({
       title: t('statusLabel'),
       render: (r) => (
         <>
-          <Badge
-            variant="outline"
+          <StatusPill
             className={cn(
               'h-auto border-transparent hover:bg-transparent',
               cn(
@@ -84,7 +83,7 @@ export function CoursePayTable({
             )}
           >
             {t(STATUS_KEY[r.status] ?? 'statusText.unknown')}
-          </Badge>
+          </StatusPill>
         </>
       ),
     },

@@ -13,7 +13,7 @@ import { Award, FileText, CheckCircle, XCircle } from 'lucide-react'
 
 import { getMyRecords, getResult, type ExamResult, type ExamResultDetail } from '@ihui/api-client'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { Loading, Badge, Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
+import { Loading, Button, Dialog, DialogContent, DialogHeader, DialogTitle, StatusPill } from '@ihui/ui-react'
 import { AuthGatePrompt, ListPager, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 
@@ -137,8 +137,7 @@ export default function MemberExamRecordPage() {
                       </span>
                     </td>
                     <td className="px-3 py-2">
-                      <Badge
-                        variant="outline"
+                      <StatusPill
                         className={cn(
                           'h-auto border-transparent hover:bg-transparent',
                           cn(
@@ -155,7 +154,7 @@ export default function MemberExamRecordPage() {
                           <XCircle className="h-3 w-3" />
                         )}
                         {passed ? t('passed') : t('failed')}
-                      </Badge>
+                      </StatusPill>
                     </td>
                     <td className="px-3 py-2 text-right">
                       <Button variant="ghost" size="sm" onClick={() => setDetailId(r.id)}>
@@ -245,8 +244,7 @@ export default function MemberExamRecordPage() {
                         <td className="px-3 py-2">{d.title}</td>
                         <td className="px-3 py-2">{d.score}</td>
                         <td className="px-3 py-2">
-                          <Badge
-                            variant="outline"
+                          <StatusPill
                             className={cn(
                               'h-auto border-transparent hover:bg-transparent',
                               cn(
@@ -258,7 +256,7 @@ export default function MemberExamRecordPage() {
                             )}
                           >
                             {d.isCorrect ? t('detail.correctLabel') : t('detail.wrongLabel')}
-                          </Badge>
+                          </StatusPill>
                         </td>
                       </tr>
                     ))}

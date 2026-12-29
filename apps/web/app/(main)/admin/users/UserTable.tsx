@@ -25,7 +25,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { Badge, Button, DataTable, type DataTableColumn } from '@ihui/ui-react'
+import { Button, DataTable, type DataTableColumn, StatusPill } from '@ihui/ui-react'
 import { Avatar } from '@/components/data/Avatar'
 import { cn } from '@/lib/utils'
 
@@ -144,8 +144,7 @@ function SortableUserRow({
         </span>
       </td>
       <td className="px-4 py-2.5">
-        <Badge
-          variant="outline"
+        <StatusPill
           className={cn(
             'h-auto border-transparent hover:bg-transparent',
             cn(
@@ -165,7 +164,7 @@ function SortableUserRow({
             )}
           />
           {isBanned ? t('statusCancelled') : isActive ? t('statusActive') : t('statusDisabled')}
-        </Badge>
+        </StatusPill>
       </td>
       <td className="whitespace-nowrap px-4 py-2.5 text-label text-muted-foreground">
         {user.createdAt ? dateFmt.format(new Date(user.createdAt)) : '-'}

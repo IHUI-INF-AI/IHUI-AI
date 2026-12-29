@@ -14,7 +14,6 @@ import { eduApi, buildQs, fetchAllAdminExamPapers, selectClass } from '@/lib/edu
 import { cn } from '@/lib/utils'
 import { formatDateTime } from '@/lib/format'
 import {
-  Badge,
   Button,
   CheckCircle2,
   ChevronLeft,
@@ -26,6 +25,7 @@ import {
   SelectItem,
   SelectValue,
   XCircle,
+  StatusPill,
 } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -143,8 +143,7 @@ function RecordsContent() {
       title: t('colPassed'),
       render: (r) => (
         <>
-          <Badge
-            variant="outline"
+          <StatusPill
             className={cn(
               'h-auto border-transparent hover:bg-transparent',
               cn(
@@ -157,7 +156,7 @@ function RecordsContent() {
           >
             {r.isPassed ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />}
             {r.isPassed ? t('passed') : t('notPassed')}
-          </Badge>
+          </StatusPill>
         </>
       ),
     },
@@ -168,15 +167,14 @@ function RecordsContent() {
         const cls = STATUS_CLS[r.status] ?? 'bg-muted text-muted-foreground'
         return (
           <>
-            <Badge
-              variant="outline"
+            <StatusPill
               className={cn(
                 'h-auto border-transparent hover:bg-transparent',
                 cn('inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium', cls),
               )}
             >
               {t(STATUS_KEY[r.status] ?? 'status.unknown')}
-            </Badge>
+            </StatusPill>
           </>
         )
       },

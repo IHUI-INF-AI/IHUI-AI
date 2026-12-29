@@ -14,6 +14,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { formatLatency, formatPercent } from './telemetry-format'
 import type { RuntimeGrade, RuntimeGradeTier } from './types'
+import { StatusPill } from '@ihui/ui-react'
 
 const TIER_KEY = {
   excellent: 'telemetry.grade.tier.excellent',
@@ -55,7 +56,7 @@ export function GradeBadge({
   if (!ready) return <span className="text-label text-muted-foreground">—</span>
 
   return (
-    <span
+    <StatusPill
       className={cn(
         'inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-line-container font-medium tabular-nums',
         size === 'sm' ? 'px-1.5 py-0.5 text-size-badge leading-4' : 'px-2 py-0.5 text-label',
@@ -67,7 +68,7 @@ export function GradeBadge({
       {showScore && grade.score !== null && (
         <span className="opacity-75">{t('telemetry.grade.score', { score: grade.score })}</span>
       )}
-    </span>
+    </StatusPill>
   )
 }
 

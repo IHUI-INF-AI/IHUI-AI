@@ -19,7 +19,6 @@ import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import {
   Loading,
-  Badge,
   Button,
   Tabs,
   TabsList,
@@ -348,8 +347,7 @@ export default function AgentDetailPage() {
                     {agent.name}
                   </h1>
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge
-                      variant="outline"
+                    <StatusPill
                       className={cn(
                         'h-auto border-transparent hover:bg-transparent',
                         cn(
@@ -359,7 +357,7 @@ export default function AgentDetailPage() {
                       )}
                     >
                       {t(statusKey)}
-                    </Badge>
+                    </StatusPill>
                     {agent.isVipExclusive && <VipBadge size="md" />}
                     {agent.categoryId && (
                       <StatusPill className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">

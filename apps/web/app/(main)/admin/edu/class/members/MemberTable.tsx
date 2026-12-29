@@ -12,7 +12,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Tooltip } from '@/components/feedback'
 import type { Member } from './types'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
-import { Loading, Badge } from '@ihui/ui-react'
+import { Loading, StatusPill } from '@ihui/ui-react'
 import { formatLocalDateTime } from '@/lib/date-utils'
 
 interface Props {
@@ -104,15 +104,14 @@ export function MemberTable({
       key: 'c2',
       title: t('colRole'),
       render: (m) => (
-        <Badge
-          variant="outline"
+        <StatusPill
           className={cn(
             'inline-flex h-auto items-center rounded-md border-transparent px-2 py-0.5 text-label font-medium hover:bg-transparent',
             roleTone(m.role),
           )}
         >
           {roleLabel(m.role, t)}
-        </Badge>
+        </StatusPill>
       ),
     },
     {
@@ -124,8 +123,7 @@ export function MemberTable({
       key: 'c4',
       title: t('colStatus'),
       render: (m) => (
-        <Badge
-          variant="outline"
+        <StatusPill
           className={cn(
             'inline-flex h-auto items-center rounded-md border-transparent px-2 py-0.5 text-label font-medium hover:bg-transparent',
             m.status === 'active'
@@ -134,7 +132,7 @@ export function MemberTable({
           )}
         >
           {m.status === 'active' ? t('statusActive') : t('statusLeft')}
-        </Badge>
+        </StatusPill>
       ),
     },
     {

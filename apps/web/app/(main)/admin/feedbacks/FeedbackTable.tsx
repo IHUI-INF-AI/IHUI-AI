@@ -12,7 +12,7 @@ import { MessageSquare, Edit } from 'lucide-react'
 import { useTranslations, useLocale } from 'next-intl'
 
 import { cn } from '@/lib/utils'
-import { Badge, Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { DataTable, type Column } from '@/components/data'
 import {
@@ -65,8 +65,7 @@ export function FeedbackTable({
       render: (fb) => {
         const TypeIcon = TYPE_ICON[fb.type]
         return (
-          <Badge
-            variant="outline"
+          <StatusPill
             className={cn(
               'h-auto border-transparent hover:bg-transparent',
               cn(
@@ -77,7 +76,7 @@ export function FeedbackTable({
           >
             <TypeIcon className="h-3 w-3" />
             {tf(`type_${fb.type}`)}
-          </Badge>
+          </StatusPill>
         )
       },
     },
@@ -100,8 +99,7 @@ export function FeedbackTable({
       key: 'status',
       title: t('status'),
       render: (fb) => (
-        <Badge
-          variant="outline"
+        <StatusPill
           className={cn(
             'h-auto border-transparent hover:bg-transparent',
             cn(
@@ -111,15 +109,14 @@ export function FeedbackTable({
           )}
         >
           {tf(STATUS_KEY[fb.status] ?? 'statusUnknown')}
-        </Badge>
+        </StatusPill>
       ),
     },
     {
       key: 'priority',
       title: t('priority'),
       render: (fb) => (
-        <Badge
-          variant="outline"
+        <StatusPill
           className={cn(
             'h-auto border-transparent hover:bg-transparent',
             cn(
@@ -129,7 +126,7 @@ export function FeedbackTable({
           )}
         >
           {tf(PRIORITY_KEY[fb.priority] ?? 'priorityUnknown')}
-        </Badge>
+        </StatusPill>
       ),
     },
     {

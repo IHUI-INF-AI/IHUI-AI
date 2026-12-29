@@ -11,7 +11,7 @@ import { Award } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { Loading, Badge, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Card, CardContent, StatusPill } from '@ihui/ui-react'
 import { formatDateOnly } from '@/lib/date-utils'
 import { AuthGatePrompt, ListPager, PageShell, Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -96,8 +96,7 @@ export default function MyCertificatesPage() {
                     <div className="flex h-10 w-10 items-center justify-center rounded-md bg-primary/10">
                       <Award className="h-5 w-5 text-primary" />
                     </div>
-                    <Badge
-                      variant="outline"
+                    <StatusPill
                       className={cn(
                         'h-auto border-transparent hover:bg-transparent',
                         cn(
@@ -107,7 +106,7 @@ export default function MyCertificatesPage() {
                       )}
                     >
                       {t(statusKey)}
-                    </Badge>
+                    </StatusPill>
                   </div>
                   <div className="space-y-1.5 text-body">
                     <div className="flex items-center justify-between">

@@ -14,7 +14,7 @@ import { ArrowLeft, Calendar, Users, Check, X, Sparkles } from 'lucide-react'
 import Image from 'next/image'
 
 import { apiOrThrow } from '@/lib/api'
-import { Loading, Button } from '@ihui/ui-react'
+import { Loading, Button, StatusPill } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -165,14 +165,14 @@ export default function ActivityDetailPage() {
               )}
             </div>
           </div>
-          <span
+          <StatusPill
             className={cn(
               'shrink-0 rounded-md px-2.5 py-0.5 text-label font-medium',
               STATUS_STYLE[computedStatus],
             )}
           >
             {t(STATUS_KEY[computedStatus] ?? 'status.unknown')}
-          </span>
+          </StatusPill>
         </div>
 
         {a.description && (

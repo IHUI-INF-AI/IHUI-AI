@@ -13,7 +13,7 @@ import { Calendar, Gift, Clock, ArrowRight, UserPlus } from 'lucide-react'
 import Image from 'next/image'
 
 import { apiOrThrow } from '@/lib/api'
-import { Loading, Badge, Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, StatusPill } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Empty, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -123,8 +123,7 @@ export default function ActivitiesPage() {
                 <CardContent className="min-[640px]:p-3 flex flex-1 flex-col gap-3 p-3">
                   <div className="flex items-start justify-between gap-2">
                     <h2 className="text-base font-semibold">{a.title}</h2>
-                    <Badge
-                      variant="outline"
+                    <StatusPill
                       className={cn(
                         'h-auto border-transparent hover:bg-transparent',
                         cn(
@@ -134,7 +133,7 @@ export default function ActivitiesPage() {
                       )}
                     >
                       {t(STATUS_KEY[displayStatus] ?? 'status.unknown')}
-                    </Badge>
+                    </StatusPill>
                   </div>
                   <p className="flex-1 text-body text-muted-foreground">{a.description ?? ''}</p>
                   <div className="flex items-center gap-1 text-label text-muted-foreground">

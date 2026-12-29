@@ -14,7 +14,7 @@ import { BookOpen } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { Loading, Badge, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Card, CardContent, StatusPill } from '@ihui/ui-react'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import { AuthGatePrompt, Empty, ListPager, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -122,8 +122,7 @@ export default function MyLessonsPage() {
                           />
                         </div>
                       </div>
-                      <Badge
-                        variant="outline"
+                      <StatusPill
                         className={cn(
                           'h-auto border-transparent hover:bg-transparent',
                           cn(
@@ -133,7 +132,7 @@ export default function MyLessonsPage() {
                         )}
                       >
                         {t(statusKey)}
-                      </Badge>
+                      </StatusPill>
                     </CardContent>
                   </Card>
                 </Link>

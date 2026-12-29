@@ -12,13 +12,13 @@ import { toast } from '@/components/common/Toaster'
 import { MessageSquare, X } from 'lucide-react'
 import {
   Loading,
-  Badge,
   Button,
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogDescription,
+  StatusPill,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Tooltip, confirmDialog } from '@/components/feedback'
@@ -98,8 +98,7 @@ export function CommentsTable({
       key: 'status',
       title: t('colStatus'),
       render: (item) => (
-        <Badge
-          variant="outline"
+        <StatusPill
           className={cn(
             'h-auto border-transparent hover:bg-transparent',
             cn(
@@ -111,7 +110,7 @@ export function CommentsTable({
           )}
         >
           {item.isDeleted ? t('statusDeleted') : t('statusNormal')}
-        </Badge>
+        </StatusPill>
       ),
     },
     {

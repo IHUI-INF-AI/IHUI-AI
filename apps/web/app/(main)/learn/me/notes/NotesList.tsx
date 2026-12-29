@@ -7,7 +7,7 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { StickyNote, Globe, Lock, Edit } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Loading, Badge, Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, StatusPill } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { Note } from './types'
 import { formatDateOnly } from '@/lib/date-utils'
@@ -65,8 +65,7 @@ export function NotesList({
           <CardContent className="min-[640px]:p-3 space-y-3 p-3">
             <div className="flex items-start justify-between gap-2">
               <h3 className="font-medium">{note.title || t('titleField')}</h3>
-              <Badge
-                variant="outline"
+              <StatusPill
                 className={cn(
                   'h-auto border-transparent hover:bg-transparent',
                   cn(
@@ -79,7 +78,7 @@ export function NotesList({
               >
                 {note.isPublic ? <Globe className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
                 {t('isPublic')}
-              </Badge>
+              </StatusPill>
             </div>
             <p className="text-body text-muted-foreground">{note.content}</p>
             <div className="flex items-center justify-between text-label text-muted-foreground">

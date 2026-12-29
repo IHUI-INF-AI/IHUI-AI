@@ -7,7 +7,7 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { FileText, Upload } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Loading, Badge, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Card, CardContent, StatusPill } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 
 import { STATUS_STYLE, statusKey } from './helpers'
@@ -60,8 +60,7 @@ export function PapersList({ list, isLoading, error, delPending, onDelete, onRet
               <div className="flex h-10 w-10 items-center justify-center rounded-md bg-primary/10">
                 <FileText className="h-5 w-5 text-primary" />
               </div>
-              <Badge
-                variant="outline"
+              <StatusPill
                 className={cn(
                   'h-auto border-transparent hover:bg-transparent',
                   cn(
@@ -71,7 +70,7 @@ export function PapersList({ list, isLoading, error, delPending, onDelete, onRet
                 )}
               >
                 {t(statusKey(paper.status))}
-              </Badge>
+              </StatusPill>
             </div>
             <h3 className="font-medium">{paper.paperTitle}</h3>
             <div className="space-y-1.5 text-label text-muted-foreground">

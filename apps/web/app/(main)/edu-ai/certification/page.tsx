@@ -7,7 +7,7 @@
 import { useTranslations } from 'next-intl'
 import { BadgeCheck, Building2, CalendarDays, Clock, Users } from 'lucide-react'
 
-import { Badge, Card, CardContent } from '@ihui/ui-react'
+import { Card, CardContent, StatusPill } from '@ihui/ui-react'
 import { EduAiDirectoryPage } from '../_components/EduAiDirectoryPage'
 import { cn } from '@/lib/utils'
 
@@ -96,8 +96,7 @@ export default function EduAiCertificationPage() {
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary/10">
                 <BadgeCheck className="h-5 w-5 text-primary" />
               </div>
-              <Badge
-                variant="outline"
+              <StatusPill
                 className={cn(
                   'h-auto border-transparent hover:bg-transparent',
                   cn(
@@ -107,7 +106,7 @@ export default function EduAiCertificationPage() {
                 )}
               >
                 {levelLabel(item.level)}
-              </Badge>
+              </StatusPill>
             </div>
             <div className="space-y-1">
               <p className="line-clamp-1 font-medium">{item.certName}</p>

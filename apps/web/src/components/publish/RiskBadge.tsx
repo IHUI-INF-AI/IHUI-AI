@@ -19,6 +19,7 @@ import { Shield, ShieldAlert, ShieldX, ShieldCheck, ShieldMinus } from 'lucide-r
 import { useTranslations } from 'next-intl'
 import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
+import { StatusPill } from '@ihui/ui-react'
 
 export type RiskLevel = 'safe' | 'low' | 'medium' | 'high' | 'critical'
 
@@ -84,7 +85,7 @@ export function RiskBadge({
 
   return (
     <Tooltip content={t('riskScoreTooltip', { score: riskScore })}>
-      <span
+      <StatusPill
         className={cn(
           'inline-flex items-center gap-1 rounded-md font-medium',
           isSm ? 'px-1.5 py-0.5 text-size-badge' : 'px-2 py-0.5 text-label',
@@ -99,7 +100,7 @@ export function RiskBadge({
             {t('cooldownRemaining')} {fmtCooldown(cooldownRemaining)}
           </span>
         )}
-      </span>
+      </StatusPill>
     </Tooltip>
   )
 }

@@ -11,7 +11,7 @@ import { confirmDeleteAction } from '@/components/feedback'
 import { toast } from '@/components/common/Toaster'
 import { useTranslations } from 'next-intl'
 import { Edit, FileText, Upload } from 'lucide-react'
-import { Badge, Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { DataTable, type Column } from '@/components/data'
@@ -104,8 +104,7 @@ export function ResourcesTable({
       render: (res) => {
         const published = res.isPublished
         return (
-          <Badge
-            variant="outline"
+          <StatusPill
             className={cn(
               'h-auto border-transparent hover:bg-transparent',
               cn(
@@ -123,7 +122,7 @@ export function ResourcesTable({
               )}
             />
             {published ? t('published') : t('unpublished')}
-          </Badge>
+          </StatusPill>
         )
       },
     },

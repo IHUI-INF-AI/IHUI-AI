@@ -18,7 +18,7 @@ import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { BrainCircuit, RefreshCw } from 'lucide-react'
 
-import { Loading, Badge, Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, StatusPill } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { ADMIN_INSIGHTS_QUERY_KEY, useAdminInsightsStream } from '@/hooks/use-admin-insights-stream'
@@ -155,8 +155,7 @@ export default function InsightsPage() {
             >
               <CardContent className="min-[640px]:p-3 space-y-1.5 p-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge
-                    variant="outline"
+                  <StatusPill
                     className={cn(
                       'h-auto border-transparent hover:bg-transparent',
                       cn(
@@ -166,7 +165,7 @@ export default function InsightsPage() {
                     )}
                   >
                     {t(SEV_STYLE[i.severity].labelKey)}
-                  </Badge>
+                  </StatusPill>
                   <p className="text-body font-medium">{i.title}</p>
                 </div>
                 <p className="text-label text-muted-foreground">{i.detail}</p>

@@ -10,7 +10,7 @@ import { RotateCcw, Check, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
-import { Badge, Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 import { REFUND_STATUS_CFG, REFUND_TYPE_KEY, STATUS_KEY } from './helpers'
 import type { EduRefund } from './types'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -72,8 +72,7 @@ export function RefundTable({
       render: (r) => {
         const sc = REFUND_STATUS_CFG[r.status]
         return (
-          <Badge
-            variant="outline"
+          <StatusPill
             className={cn(
               'h-auto border-transparent hover:bg-transparent',
               cn(
@@ -84,7 +83,7 @@ export function RefundTable({
           >
             <span className={cn('h-1.5 w-1.5 rounded-full', sc.dot)} />
             {t(STATUS_KEY[r.status] ?? 'status_unknown')}
-          </Badge>
+          </StatusPill>
         )
       },
     },

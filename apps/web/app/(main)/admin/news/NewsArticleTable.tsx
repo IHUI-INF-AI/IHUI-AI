@@ -13,13 +13,13 @@ import { Tooltip } from '@/components/feedback'
 import { TruncatedText } from '@/components/common'
 import { DataTable, type Column } from '@/components/data'
 import {
-  Badge,
   Button,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
+  StatusPill,
 } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
@@ -116,8 +116,7 @@ export function NewsArticleTable(props: Props) {
       render: (article) => {
         const published = article.isPublished
         return (
-          <Badge
-            variant="outline"
+          <StatusPill
             className={cn(
               'h-auto border-transparent hover:bg-transparent',
               cn(
@@ -135,7 +134,7 @@ export function NewsArticleTable(props: Props) {
               )}
             />
             {published ? t('published') : t('unpublished')}
-          </Badge>
+          </StatusPill>
         )
       },
     },

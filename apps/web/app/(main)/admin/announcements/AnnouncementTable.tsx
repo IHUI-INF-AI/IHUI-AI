@@ -7,7 +7,7 @@
 import { useTranslations, useLocale } from 'next-intl'
 import { formatShortDateWithYear } from '@/lib/date-utils'
 import { Pin, Edit } from 'lucide-react'
-import { Badge, Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { TYPE_BADGE } from './helpers'
@@ -51,15 +51,14 @@ export function AnnouncementTable({
       key: 'type',
       title: t('colType'),
       render: (a) => (
-        <Badge
-          variant="outline"
+        <StatusPill
           className={cn(
             'h-auto border-transparent hover:bg-transparent',
             cn('inline-flex rounded-md px-2 py-0.5 text-label font-medium', TYPE_BADGE[a.type]),
           )}
         >
           {t(ANN_TYPE_KEY[a.type] ?? 'types.unknown')}
-        </Badge>
+        </StatusPill>
       ),
     },
     {
@@ -73,8 +72,7 @@ export function AnnouncementTable({
       key: 'published',
       title: t('colPublished'),
       render: (a) => (
-        <Badge
-          variant="outline"
+        <StatusPill
           className={cn(
             'h-auto border-transparent hover:bg-transparent',
             cn(
@@ -92,7 +90,7 @@ export function AnnouncementTable({
             )}
           />
           {a.isPublished ? t('published') : t('draft')}
-        </Badge>
+        </StatusPill>
       ),
     },
     {

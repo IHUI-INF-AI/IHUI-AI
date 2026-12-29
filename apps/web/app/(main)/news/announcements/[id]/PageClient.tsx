@@ -12,7 +12,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
 import { ArrowLeft, ArrowRight, Megaphone, CheckCheck, Pin } from 'lucide-react'
 
-import { Loading, Badge, Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, StatusPill } from '@ihui/ui-react'
 import { PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { cn } from '@/lib/utils'
@@ -150,8 +150,7 @@ export default function AnnouncementDetailPage() {
         <CardContent className="space-y-4 p-4 min-[640px]:p-6">
           <header className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge
-                variant="outline"
+              <StatusPill
                 className={cn(
                   'h-auto border-transparent hover:bg-transparent',
                   cn(
@@ -161,7 +160,7 @@ export default function AnnouncementDetailPage() {
                 )}
               >
                 {tAnn(ANN_TYPE_KEY[a.type] ?? 'types.unknown')}
-              </Badge>
+              </StatusPill>
               <Megaphone className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               {a.isPinned ? (
                 <span className="inline-flex items-center gap-1 text-label text-primary">

@@ -9,7 +9,7 @@ import { HelpCircle, MessageSquare, CheckCircle2 } from 'lucide-react'
 import { Eye } from '@/components/icons/lucide-safe'
 import { useTranslations } from 'next-intl'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
-import { Loading, Badge, Card, CardHeader, CardTitle, CardContent } from '@ihui/ui-react'
+import { Loading, Card, CardHeader, CardTitle, CardContent, StatusPill } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { AskItem } from './types'
 import { Empty } from '@/components/common'
@@ -61,8 +61,7 @@ export function AsksList({ list, isLoading, error, onRetry }: Props) {
               <CardHeader className="p-3 pb-2">
                 <div className="flex items-start justify-between gap-3">
                   <CardTitle className="text-base">{a.title}</CardTitle>
-                  <Badge
-                    variant="outline"
+                  <StatusPill
                     className={cn(
                       'h-auto border-transparent hover:bg-transparent',
                       cn(
@@ -75,7 +74,7 @@ export function AsksList({ list, isLoading, error, onRetry }: Props) {
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     {a.isResolved ? t('resolved') : t('unresolved')}
-                  </Badge>
+                  </StatusPill>
                 </div>
                 {excerpt ? (
                   <p className="line-clamp-2 text-label text-muted-foreground">{excerpt}</p>

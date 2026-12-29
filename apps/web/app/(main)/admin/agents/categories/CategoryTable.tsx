@@ -11,7 +11,7 @@ import { confirmDeleteAction } from '@/components/feedback'
 import { useTranslations, useLocale } from 'next-intl'
 
 import { cn } from '@/lib/utils'
-import { Badge, Button, Switch } from '@ihui/ui-react'
+import { Button, Switch, StatusPill } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 import type { Category } from './types'
@@ -72,8 +72,7 @@ export function CategoryTable({
         const enabled = c.status === '1'
         return (
           <>
-            <Badge
-              variant="outline"
+            <StatusPill
               className={cn(
                 'h-auto border-transparent hover:bg-transparent',
                 cn(
@@ -91,7 +90,7 @@ export function CategoryTable({
                 )}
               />
               {enabled ? t('enabled') : t('disabled')}
-            </Badge>
+            </StatusPill>
           </>
         )
       },

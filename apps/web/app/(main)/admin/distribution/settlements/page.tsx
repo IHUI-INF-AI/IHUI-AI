@@ -18,7 +18,7 @@ import { DataTable, type Column } from '@/components/data'
 import { AdminPageContainer, Empty } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { ErrorState } from '@/components/common/ErrorState'
-import { Badge } from '@ihui/ui-react'
+import { StatusPill } from '@ihui/ui-react'
 
 interface Settlement {
   id: string
@@ -115,8 +115,7 @@ export default function AdminDistributionSettlementsPage() {
       key: 'status',
       title: t('colStatus'),
       render: (it) => (
-        <Badge
-          variant="outline"
+        <StatusPill
           className={cn(
             'h-auto border-transparent hover:bg-transparent',
             cn(
@@ -126,7 +125,7 @@ export default function AdminDistributionSettlementsPage() {
           )}
         >
           {statusLabels[it.status] ?? it.status}
-        </Badge>
+        </StatusPill>
       ),
     },
     {

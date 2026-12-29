@@ -8,7 +8,7 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import Link from 'next/link'
 import { Edit, GraduationCap } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { Badge, Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useTranslations } from 'next-intl'
@@ -53,8 +53,7 @@ export function StudentTable({
       title: t('colLevel'),
       render: (s) => (
         <>
-          <Badge
-            variant="outline"
+          <StatusPill
             className={cn(
               'h-auto border-transparent hover:bg-transparent',
               'inline-flex items-center rounded-md bg-sky-500/10 px-2 py-0.5 text-label font-medium text-sky-600 dark:text-sky-400',
@@ -64,7 +63,7 @@ export function StudentTable({
               const lv = LEVEL_MAP[s.level]
               return lv ? t(LEVEL_KEY[lv] ?? 'level.unknown') : `L${s.level}`
             })()}
-          </Badge>
+          </StatusPill>
         </>
       ),
     },
@@ -83,8 +82,7 @@ export function StudentTable({
       title: t('colStatus'),
       render: (s) => (
         <>
-          <Badge
-            variant="outline"
+          <StatusPill
             className={cn(
               'h-auto border-transparent hover:bg-transparent',
               cn(
@@ -98,7 +96,7 @@ export function StudentTable({
             )}
           >
             {t(STATUS_KEY[s.status] ?? 'statusDisabled')}
-          </Badge>
+          </StatusPill>
         </>
       ),
     },
