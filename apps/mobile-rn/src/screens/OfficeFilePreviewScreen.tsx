@@ -99,6 +99,7 @@ export function OfficeFilePreviewScreen() {
   const [linkFromId, setLinkFromId] = useState<string | null>(null)
   const [viewIndex, setViewIndex] = useState(0)
   const [selectedRecordIds, setSelectedRecordIds] = useState<string[]>([])
+  const [multiPicker, setMultiPicker] = useState<{ recordId: string; fieldId: string } | null>(null)
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saveHint, setSaveHint] = useState('')
@@ -114,6 +115,7 @@ export function OfficeFilePreviewScreen() {
     setLinkFromId(null)
     setViewIndex(0)
     setSelectedRecordIds([])
+    setMultiPicker(null)
     setDirty(false)
     setSaveHint('')
     setSaveError('')
@@ -211,6 +213,16 @@ export function OfficeFilePreviewScreen() {
   const visibleBitableRecords = activeTable
     ? queryBitableRecords(activeTable, activeView, '', bitable ?? undefined).slice(0, 100)
     : []
+  const multiPickerField = activeTable && multiPicker
+    ? (activeTable.fields.find((field) => field.id === multiPicker.fieldId) ?? null)
+    : null
+  const multiPickerRecord = activeTable && multiPicker
+    ? (activeTable.records.find((record) => record.id === multiPicker.recordId) ?? null)
+    : null
+  const multiPickerValues =
+    multiPickerField && multiPickerRecord && Array.isArray(multiPickerRecord.cells[multiPickerField.id])
+      ? (multiPickerRecord.cells[multiPickerField.id] as string[])
+      : []
 
   return (
     <View className="flex-1 bg-background">
@@ -950,32 +962,14 @@ export function OfficeFilePreviewScreen() {
                         }
                         if (field.type === 'multi_select') {
                           return (
-                            <TextInput
+                            <Text
                               key={field.id}
-                              className="w-28 rounded border border-border px-1 text-xs text-foreground"
-                              value={formatBitableCell(value)}
-                              placeholder="多选，用、分隔"
-                              onChangeText={(text) => {
-                                const next = text
-                                  .split(/[、,，]/)
-                                  .map((item) => item.trim())
-                                  .filter(Boolean)
-                                setDirty(true)
-                                setSaveHint('')
-                                setSaveError('')
-                                setBitable((current) =>
-                                  current
-                                    ? updateBitableCell(
-                                        current,
-                                        activeTable.id,
-                                        record.id,
-                                        field.id,
-                                        next,
-                                      )
-                                    : current,
-                                )
-                              }}
-                            />
+                              className="w-28 text-xs text-foreground"
+                              numberOfLines={1}
+                              onPress={() => setMultiPicker({ recordId: record.id, fieldId: field.id })}
+                            >
+                              {formatBitableCell(value) || '（点选）'}
+                            </Text>
                           )
                         }
                         if (Array.isArray(value)) {
@@ -1057,6 +1051,53 @@ export function OfficeFilePreviewScreen() {
               )}
             </View>
           </ScrollView>
+          {activeTable && multiPicker && multiPickerField ? (
+            <View className="mt-2 gap-1 rounded border border-border p-2">
+              <Text className="text-xs font-medium text-muted-foreground">
+                选择「{multiPickerField.name}」的选项
+              </Text>
+              <View className="flex-row flex-wrap gap-2">
+                {(multiPickerField.options ?? []).map((option) => {
+                  const selected = multiPickerValues.includes(option)
+                  return (
+                    <Text
+                      key={option}
+                      className={
+                        selected
+                          ? 'rounded bg-primary px-2 py-1 text-xs text-primary-foreground'
+                          : 'rounded border border-border px-2 py-1 text-xs text-muted-foreground'
+                      }
+                      onPress={() => {
+                        const next = selected
+                          ? multiPickerValues.filter((item) => item !== option)
+                          : [...multiPickerValues, option]
+                        setDirty(true)
+                        setSaveHint('')
+                        setSaveError('')
+                        setBitable((current) =>
+                          current
+                            ? updateBitableCell(
+                                current,
+                                activeTable.id,
+                                multiPicker.recordId,
+                                multiPicker.fieldId,
+                                next,
+                              )
+                            : current,
+                        )
+                      }}
+                    >
+                      {selected ? '☑ ' : '☐ '}
+                      {option}
+                    </Text>
+                  )
+                })}
+              </View>
+              <Text className="text-xs text-primary" onPress={() => setMultiPicker(null)}>
+                关闭选择
+              </Text>
+            </View>
+          ) : null}
           {activeTable ? (
             <View className="mt-3 flex-row gap-4">
               <Text
