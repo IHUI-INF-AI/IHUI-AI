@@ -3,12 +3,18 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useEffect, useState } from 'react'
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native'
+import { ActivityIndicator, ScrollView, Text, TextInput, View } from 'react-native'
+import * as FileSystem from 'expo-file-system/legacy'
 import { useRoute, type RouteProp } from '@react-navigation/native'
 import { getBaseUrl, getToken } from '@ihui/api-client'
 import {
+  addMindNoteChild,
   flattenMindNoteOutline,
   parseMindNote,
+  removeMindNoteNode,
+  serializeMindNote,
+  toggleMindNoteCollapsed,
+  updateMindNoteText,
   type MindNoteDoc,
 } from '@ihui/shared/utils/mindnote-model'
 import {
@@ -36,7 +42,7 @@ type OfficeFilePreviewParams = {
 }
 
 /**
- * 办公文件只读预览屏（RN 文件查看器基础设施第一屏，2026-12-29 新增）。
+ * 办公文件预览/编辑屏（RN 文件查看器基础设施，2026-12-29 新增；.imind 支持编辑写回新版本）。
  *
  * 取数：GET /api/workspace/files/:id（Bearer 令牌）→ 按扩展名判型 → 复用
  * @ihui/shared 的解析器只读渲染 `.imind`（大纲）与 `.iboard`（画板）。
@@ -49,6 +55,10 @@ export function OfficeFilePreviewScreen() {
   const [mindnote, setMindnote] = useState<MindNoteDoc | null>(null)
   const [board, setBoard] = useState<BoardDoc | null>(null)
   const [bitable, setBitable] = useState<BitableDoc | null>(null)
+  const [dirty, setDirty] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [saveHint, setSaveHint] = useState('')
+  const [saveError, setSaveError] = useState('')
 
   const load = useCallback(async () => {
     setStatus('loading')
@@ -56,6 +66,9 @@ export function OfficeFilePreviewScreen() {
     setMindnote(null)
     setBoard(null)
     setBitable(null)
+    setDirty(false)
+    setSaveHint('')
+    setSaveError('')
     try {
       const token = getToken()
       const response = await fetch(
@@ -84,6 +97,48 @@ export function OfficeFilePreviewScreen() {
     }
   }, [fileId, name])
 
+  const saveMindnote = useCallback(async () => {
+    if (!mindnote || saving) return
+    setSaving(true)
+    setSaveError('')
+    const dir = FileSystem.cacheDirectory
+    const uri = dir ? `${dir}office-${Date.now()}.imind` : ''
+    try {
+      if (!uri) throw new Error('无法访问临时目录')
+      await FileSystem.writeAsStringAsync(uri, serializeMindNote(mindnote), {
+        encoding: FileSystem.EncodingType.UTF8,
+      })
+      const form = new FormData()
+      form.append('changeLog', 'RN 编辑保存')
+      const uploadName = name.toLowerCase().endsWith('.imind') ? name : `${name}.imind`
+      form.append('file', { uri, name: uploadName, type: 'application/json' } as unknown as Blob)
+      const token = getToken()
+      const response = await fetch(
+        `${getBaseUrl()}/api/workspace/files/${encodeURIComponent(fileId)}/versions`,
+        {
+          method: 'POST',
+          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+          credentials: 'include',
+          body: form,
+        },
+      )
+      if (!response.ok) throw new Error(`保存失败（${response.status}）`)
+      setDirty(false)
+      setSaveHint('已保存为新版本')
+    } catch (e) {
+      setSaveError(e instanceof Error ? e.message : '保存失败')
+    } finally {
+      if (uri) {
+        try {
+          await FileSystem.deleteAsync(uri, { idempotent: true })
+        } catch {
+          // 临时文件清理失败不影响保存结果
+        }
+      }
+      setSaving(false)
+    }
+  }, [mindnote, saving, fileId, name])
+
   useEffect(() => {
     void load()
   }, [load])
@@ -106,17 +161,75 @@ export function OfficeFilePreviewScreen() {
           </Text>
         </View>
       ) : mindnote ? (
-        <ScrollView className="flex-1" contentContainerStyle={{ padding: 16, gap: 6 }}>
+        <ScrollView className="flex-1" contentContainerStyle={{ padding: 16, gap: 8 }}>
+          <View className="flex-row items-center justify-between">
+            <Text className="flex-1 text-xs text-muted-foreground">
+              {saveError || saveHint || (dirty ? '有未保存修改' : '思维笔记')}
+            </Text>
+            <Text
+              className={dirty && !saving ? 'text-sm font-medium text-primary' : 'text-sm text-muted-foreground'}
+              onPress={() => {
+                if (dirty && !saving) void saveMindnote()
+              }}
+            >
+              {saving ? '保存中…' : '保存'}
+            </Text>
+          </View>
           {flattenMindNoteOutline(mindnote).map(({ node, depth, hasChildren }) => (
             <View
               key={node.id}
               className="flex-row items-center gap-1"
               style={{ paddingLeft: depth * 16 }}
             >
-              <Text className="text-xs text-muted-foreground">
-                {depth === 0 ? '◆' : hasChildren ? '▾' : '•'}
+              <Text
+                className="text-xs text-muted-foreground"
+                onPress={() =>
+                  setMindnote((current) =>
+                    current ? toggleMindNoteCollapsed(current, node.id) : current,
+                  )
+                }
+              >
+                {depth === 0 ? '◆' : hasChildren ? (node.collapsed ? '▸' : '▾') : '•'}
               </Text>
-              <Text className="flex-1 text-sm text-foreground">{node.text || '（空）'}</Text>
+              <TextInput
+                className="flex-1 rounded border border-border px-1 py-0.5 text-sm text-foreground"
+                value={node.text}
+                placeholder="输入节点内容"
+                onChangeText={(text) => {
+                  setDirty(true)
+                  setSaveHint('')
+                  setSaveError('')
+                  setMindnote((current) =>
+                    current ? updateMindNoteText(current, node.id, text) : current,
+                  )
+                }}
+              />
+              <Text
+                className="text-xs text-primary"
+                onPress={() => {
+                  setDirty(true)
+                  setSaveHint('')
+                  setMindnote((current) =>
+                    current ? addMindNoteChild(current, node.id, '新节点') : current,
+                  )
+                }}
+              >
+                ＋
+              </Text>
+              {depth > 0 ? (
+                <Text
+                  className="text-xs text-red-500"
+                  onPress={() => {
+                    setDirty(true)
+                    setSaveHint('')
+                    setMindnote((current) =>
+                      current ? removeMindNoteNode(current, node.id) : current,
+                    )
+                  }}
+                >
+                  删
+                </Text>
+              ) : null}
             </View>
           ))}
         </ScrollView>
