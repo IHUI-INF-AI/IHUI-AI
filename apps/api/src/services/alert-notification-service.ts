@@ -102,6 +102,8 @@ interface AlertConfig {
   dingtalk: { webhook: string; secret: string }
   wechatWork: { webhook: string }
   feishu: { webhook: string }
+  /** 飞书自建应用私信：生产只配了应用凭据、没有任何 webhook/SMTP，这是唯一能把告警真正发到人的通道。 */
+  feishuApp: { appId: string; appSecret: string; to: string; ready: boolean }
   email: { host: string; port: number; user: string; from: string; password: string; to: string[] }
   pagerduty: { routingKey: string; apiUrl: string }
   slack: { webhook: string }
@@ -114,6 +116,10 @@ function loadConfig(): AlertConfig {
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean)
+  // 接收人：优先专用变量；没配就落到邮件收件人第一个（同一个老板，不重复维护两份名单）。
+  const feishuAppTo = (process.env.IHUI_ALERT_FEISHU_TO ?? '').trim() || emailTo[0] || ''
+  const feishuAppId = (process.env.FEISHU_APP_ID ?? '').trim()
+  const feishuAppSecret = (process.env.FEISHU_APP_SECRET ?? '').trim()
 
   return {
     dingtalk: {
@@ -122,6 +128,12 @@ function loadConfig(): AlertConfig {
     },
     wechatWork: { webhook: process.env.WECHAT_WORK_WEBHOOK ?? '' },
     feishu: { webhook: process.env.FEISHU_WEBHOOK ?? '' },
+    feishuApp: {
+      appId: feishuAppId,
+      appSecret: feishuAppSecret,
+      to: feishuAppTo,
+      ready: Boolean(feishuAppId && feishuAppSecret && feishuAppTo),
+    },
     email: {
       host: process.env.SMTP_HOST ?? '',
       port: Number.parseInt(process.env.SMTP_PORT ?? '465', 10) || 465,
@@ -265,6 +277,75 @@ async function pushFeishu(webhook: string, title: string, message: string): Prom
     // 兼容历史: {"code": 0, "msg": "ok"}
     return j?.StatusCode === 0 || j?.code === 0
   })
+}
+
+// ---------------------------------------------------------------------------
+// 飞书自建应用私信（tenant_access_token）
+// ---------------------------------------------------------------------------
+
+const FEISHU_TOKEN_URL = 'https://open.feishu.cn/open-apis/auth/v3/tenant_access_token/internal'
+const FEISHU_MSG_URL = 'https://open.feishu.cn/open-apis/im/v1/messages?receive_id_type=email'
+
+/**
+ * tenant_access_token 有效期 2 小时，换票接口有频率限制；进程内缓存，提前 1 分钟过期。
+ * 缓存键带上 appId，避免多应用共用进程时串票。
+ */
+let feishuTokenCache: { appId: string; token: string; expiresAt: number } | null = null
+
+async function getFeishuTenantToken(appId: string, appSecret: string): Promise<string | null> {
+  if (feishuTokenCache && feishuTokenCache.appId === appId && feishuTokenCache.expiresAt - 60_000 > Date.now()) {
+    return feishuTokenCache.token
+  }
+  try {
+    const resp = await fetch(FEISHU_TOKEN_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json; charset=utf-8' },
+      body: JSON.stringify({ app_id: appId, app_secret: appSecret }),
+      signal: AbortSignal.timeout(HTTP_TIMEOUT_MS),
+    })
+    const j = parseJsonSafe<{ code?: number; msg?: string; tenant_access_token?: string; expire?: number }>(
+      await resp.text(),
+    )
+    if (!j || j.code !== 0 || !j.tenant_access_token) {
+      logger.warn({ code: j?.code, msg: j?.msg }, '[alert] 飞书应用换票失败')
+      return null
+    }
+    feishuTokenCache = {
+      appId,
+      token: j.tenant_access_token,
+      expiresAt: Date.now() + (j.expire ?? 7200) * 1000,
+    }
+    return j.tenant_access_token
+  } catch (e) {
+    logger.warn({ err: errorMessage(e) }, '[alert] 飞书应用换票异常')
+    return null
+  }
+}
+
+/**
+ * 2026-12-29 立：生产 .env 只有 FEISHU_APP_ID/SECRET，没有 webhook、没有 SMTP，
+ * 于是掉线告警在服务端"跑了但发不出去"。这条通行证让服务器绕开 webhook，
+ * 直接用应用凭据给老板发私信——本机关机也能收到。
+ */
+async function pushFeishuApp(
+  cfg: AlertConfig['feishuApp'],
+  title: string,
+  message: string,
+): Promise<boolean> {
+  if (!cfg.ready) return false
+  const token = await getFeishuTenantToken(cfg.appId, cfg.appSecret)
+  if (!token) return false
+  const body = {
+    receive_id: cfg.to,
+    msg_type: 'text',
+    content: JSON.stringify({ text: `${title}\n${message}\n\n[IHUI Platform 告警]` }),
+  }
+  return postWithRetry(
+    FEISHU_MSG_URL,
+    body,
+    (_status, text) => parseJsonSafe<{ code?: number }>(text)?.code === 0,
+    { Authorization: `Bearer ${token}` },
+  )
 }
 
 // ---------------------------------------------------------------------------
@@ -651,8 +732,18 @@ export async function pushAlertWithResult(
   if (cfg.wechatWork.webhook) {
     tasks.push(['wechat', pushWeChatWork(cfg.wechatWork.webhook, title, message)])
   }
-  if (cfg.feishu.webhook) {
-    tasks.push(['feishu', pushFeishu(cfg.feishu.webhook, title, message)])
+  // 飞书两个形态（群机器人 webhook / 应用私信）共用一个结果位：任一送达即视为飞书渠道成功。
+  if (cfg.feishu.webhook || cfg.feishuApp.ready) {
+    tasks.push([
+      'feishu',
+      (async () => {
+        const settled = await Promise.allSettled([
+          cfg.feishu.webhook ? pushFeishu(cfg.feishu.webhook, title, message) : Promise.resolve(false),
+          cfg.feishuApp.ready ? pushFeishuApp(cfg.feishuApp, title, message) : Promise.resolve(false),
+        ])
+        return settled.some((s) => s.status === 'fulfilled' && s.value === true)
+      })(),
+    ])
   }
   if (cfg.email.to.length > 0) {
     tasks.push(['email', pushEmail(cfg.email, title, message, severity, source)])
