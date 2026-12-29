@@ -6,7 +6,7 @@
 
 import { useTranslations } from 'next-intl'
 import { Input, Textarea } from '@ihui/ui-react'
-import { Checkbox } from '@/components/form'
+import { Checkbox, Radio } from '@/components/form'
 import type { Question } from './types'
 
 interface Props {
@@ -22,23 +22,21 @@ export function AnswerInput({ question, value, onChange }: Props) {
     : []
   if (question.type === 'single_choice') {
     return (
-      <div className="space-y-1">
-        {opts.map((o) => (
-          <label key={o.key} className="flex cursor-pointer items-center gap-2 text-body">
-            <input
-              type="radio"
-              name={question.id}
-              checked={value === o.key}
-              onChange={() => onChange(o.key)}
-              className="h-4 w-4"
-            />
+      <Radio
+        className="gap-1"
+        options={opts.map((o) => ({
+          value: o.key,
+          className: 'flex',
+          label: (
             <span>
               <b className="mr-1">{o.key}.</b>
               {o.text}
             </span>
-          </label>
-        ))}
-      </div>
+          ),
+        }))}
+        value={typeof value === 'string' ? value : undefined}
+        onChange={onChange}
+      />
     )
   }
   if (question.type === 'multi_choice') {
@@ -66,28 +64,16 @@ export function AnswerInput({ question, value, onChange }: Props) {
   }
   if (question.type === 'judgment') {
     return (
-      <div className="flex gap-4">
-        <label className="flex cursor-pointer items-center gap-1 text-body">
-          <input
-            type="radio"
-            name={question.id}
-            checked={value === true}
-            onChange={() => onChange(true)}
-            className="h-4 w-4"
-          />
-          {t('correct')}
-        </label>
-        <label className="flex cursor-pointer items-center gap-1 text-body">
-          <input
-            type="radio"
-            name={question.id}
-            checked={value === false}
-            onChange={() => onChange(false)}
-            className="h-4 w-4"
-          />
-          {t('wrong')}
-        </label>
-      </div>
+      <Radio
+        inline
+        className="gap-4"
+        options={[
+          { value: 1, label: t('correct'), className: 'gap-1' },
+          { value: 0, label: t('wrong'), className: 'gap-1' },
+        ]}
+        value={value === true ? 1 : value === false ? 0 : undefined}
+        onChange={(v) => onChange(v === 1)}
+      />
     )
   }
   if (question.type === 'fill_blank') {

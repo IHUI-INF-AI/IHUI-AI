@@ -14,6 +14,7 @@ import { ClipboardCheck, AlertTriangle, Info, Hand, Check } from 'lucide-react'
 
 import { HasPermi } from '@/components/auth/HasPermi'
 import { Button, Textarea, NativeSelect } from '@ihui/ui-react'
+import { Radio } from '@/components/form'
 
 import { TODO_RESOURCE, IMPORT_PERM, severityTone } from './helpers'
 import { api } from './types'
@@ -280,24 +281,26 @@ export function TodosTab({ t }: { t: ReturnType<typeof useTranslations> }) {
               {/* 结清面板:必须填说明(与后端 TODO_NOTE_REQUIRED 对应) */}
               {resolving?.id === todo.id && (
                 <div className="mt-3 space-y-2 pt-3">
-                  <div className="flex gap-2 text-label">
-                    <label className="flex items-center gap-1">
-                      <input
-                        type="radio"
-                        checked={resolveAs === 'resolved'}
-                        onChange={() => setResolveAs('resolved')}
-                      />
-                      {t('todoStatusResolved')}
-                    </label>
-                    <label className="flex items-center gap-1">
-                      <input
-                        type="radio"
-                        checked={resolveAs === 'ignored'}
-                        onChange={() => setResolveAs('ignored')}
-                      />
-                      {t('todoStatusIgnored')}
-                    </label>
-                  </div>
+                  <Radio
+                    inline
+                    className="gap-2"
+                    options={[
+                      {
+                        value: 'resolved',
+                        label: t('todoStatusResolved'),
+                        className: 'gap-1',
+                        labelClassName: 'text-label',
+                      },
+                      {
+                        value: 'ignored',
+                        label: t('todoStatusIgnored'),
+                        className: 'gap-1',
+                        labelClassName: 'text-label',
+                      },
+                    ]}
+                    value={resolveAs}
+                    onChange={(v) => setResolveAs(v as 'resolved' | 'ignored')}
+                  />
                   <Textarea
                     className={`${inputCls} w-full`}
                     rows={2}

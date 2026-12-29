@@ -82,6 +82,7 @@ import {
 import { PageShell, AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { cn } from '@/lib/utils'
+import { Radio } from '@/components/form'
 import { AiAlert } from '@/components/ai/ai-assist'
 import {
   buildArtifactsApiUrl,
@@ -1009,26 +1010,14 @@ export default function ArtifactsPage() {
                 <DialogTitle>{copy('clearTitle')}</DialogTitle>
                 <DialogDescription>{copy('clearStorageHint')}</DialogDescription>
               </DialogHeader>
-              <div className="flex flex-col gap-2">
-                <label className="flex items-center gap-2 text-label">
-                  <input
-                    type="radio"
-                    name="clear-what"
-                    checked={clearWhat === 'db'}
-                    onChange={() => setClearWhat('db')}
-                  />
-                  {copy('clearDb')}
-                </label>
-                <label className="flex items-center gap-2 text-label">
-                  <input
-                    type="radio"
-                    name="clear-what"
-                    checked={clearWhat === 'assets'}
-                    onChange={() => setClearWhat('assets')}
-                  />
-                  {copy('clearAssets')}
-                </label>
-              </div>
+              <Radio
+                options={[
+                  { value: 'db', label: copy('clearDb'), labelClassName: 'text-label' },
+                  { value: 'assets', label: copy('clearAssets'), labelClassName: 'text-label' },
+                ]}
+                value={clearWhat}
+                onChange={(v) => setClearWhat(v as 'db' | 'assets')}
+              />
             </>
           )}
           {dialog?.type === 'new' && (

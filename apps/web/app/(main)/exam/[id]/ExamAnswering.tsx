@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl'
 import { Clock } from 'lucide-react'
 
 import { Loading, Button, Card, CardContent, CardHeader, CardTitle, Textarea } from '@ihui/ui-react'
-import { Checkbox } from '@/components/form'
+import { Checkbox, Radio } from '@/components/form'
 import { cn } from '@/lib/utils'
 
 import { mmss } from './helpers'
@@ -90,23 +90,16 @@ export function ExamAnswering({
                 className="flex w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-body shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
               />
             ) : (
-              (q.options ?? []).map((o) => (
-                <label
-                  key={o.key}
-                  className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 transition-colors hover:bg-accent"
-                >
-                  <input
-                    type="radio"
-                    name={q.id}
-                    checked={answers[q.id] === o.key}
-                    onChange={() => onAnswer(q.id, o.key)}
-                    className="h-4 w-4"
-                  />
-                  <span>
-                    {o.key}. {o.text}
-                  </span>
-                </label>
-              ))
+              <Radio
+                options={(q.options ?? []).map((o) => ({
+                  value: o.key,
+                  label: `${o.key}. ${o.text}`,
+                  className:
+                    'flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 transition-colors hover:bg-accent',
+                }))}
+                value={typeof answers[q.id] === 'string' ? (answers[q.id] as string) : undefined}
+                onChange={(v) => onAnswer(q.id, String(v))}
+              />
             )}
           </CardContent>
         </Card>

@@ -34,6 +34,7 @@ import {
 } from '@ihui/ui-react'
 
 import { createModelV2, modelToForm } from './helpers-v2'
+import { Radio } from '@/components/form'
 import type { UserLlmModel, UserLlmProvider } from './types-v2'
 
 interface Props {
@@ -160,25 +161,26 @@ export function CopyModelDialog({
                 {t('noTargets')}
               </p>
             ) : (
-              <div className="max-h-32 space-y-1 overflow-y-auto rounded-md border p-1.5">
-                {targetProviders.map((p) => (
-                  <label
-                    key={p.id}
-                    className={`flex cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-label hover:bg-accent ${
+              <div className="max-h-32 overflow-y-auto rounded-md border p-1.5">
+                <Radio
+                  className="gap-1"
+                  options={targetProviders.map((p) => ({
+                    value: p.id,
+                    indicatorClassName: 'h-3 w-3',
+                    className: `flex w-full items-center gap-2 rounded-md px-2 py-1 text-label hover:bg-accent ${
                       targetId === p.id ? 'bg-primary/10' : ''
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="targetProvider"
-                      checked={targetId === p.id}
-                      onChange={() => setTargetId(p.id)}
-                      className="h-3 w-3"
-                    />
-                    <span className="flex-1 truncate">{p.name}</span>
-                    <code className="text-size-badge text-muted-foreground">{p.providerCode}</code>
-                  </label>
-                ))}
+                    }`,
+                    labelClassName: 'flex flex-1 items-center gap-2 text-label',
+                    label: (
+                      <>
+                        <span className="flex-1 truncate">{p.name}</span>
+                        <code className="text-size-badge text-muted-foreground">{p.providerCode}</code>
+                      </>
+                    ),
+                  }))}
+                  value={targetId ?? undefined}
+                  onChange={(v) => setTargetId(Number(v))}
+                />
               </div>
             )}
           </div>

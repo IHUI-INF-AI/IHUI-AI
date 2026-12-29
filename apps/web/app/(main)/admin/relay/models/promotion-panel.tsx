@@ -31,6 +31,7 @@ import { fetchApi } from '@/lib/api'
 import { unwrapApiResult } from '@/lib/api-result'
 import { formatDateTimeLocalInput } from '@/lib/format'
 import { useConfirm } from '@/hooks/use-confirm'
+import { Radio } from '@/components/form'
 
 interface DiscountSchedule {
   id: string
@@ -348,26 +349,26 @@ export function PromotionPanel() {
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label>{t('scopeLabel')}</Label>
-                <div className="flex items-center gap-3 pt-1.5 text-label">
-                  <label className="inline-flex items-center gap-1.5">
-                    <input
-                      type="radio"
-                      name="promo-scope"
-                      checked={form.scope === 'all'}
-                      onChange={() => setForm((f) => ({ ...f, scope: 'all' }))}
-                    />
-                    {t('allModelsOption')}
-                  </label>
-                  <label className="inline-flex items-center gap-1.5">
-                    <input
-                      type="radio"
-                      name="promo-scope"
-                      checked={form.scope === 'model'}
-                      onChange={() => setForm((f) => ({ ...f, scope: 'model' }))}
-                    />
-                    {t('modelOption')}
-                  </label>
-                </div>
+                <Radio
+                  inline
+                  className="gap-3 pt-1.5"
+                  options={[
+                    {
+                      value: 'all',
+                      label: t('allModelsOption'),
+                      className: 'gap-1.5',
+                      labelClassName: 'text-label',
+                    },
+                    {
+                      value: 'model',
+                      label: t('modelOption'),
+                      className: 'gap-1.5',
+                      labelClassName: 'text-label',
+                    },
+                  ]}
+                  value={form.scope}
+                  onChange={(v) => setForm((f) => ({ ...f, scope: v as 'all' | 'model' }))}
+                />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="promo-fold">{t('foldLabel')}</Label>

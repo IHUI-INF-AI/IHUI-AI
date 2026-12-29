@@ -37,6 +37,7 @@ import { vipLevelLabel } from '@/lib/vip-level-label'
 import { translateBenefitLabel } from '@/lib/vip-benefit-labels'
 import { buildCatalogBenefitLines } from '@/lib/vip-catalog-benefits'
 import { ErrorState } from '@/components/common/ErrorState'
+import { Radio } from '@/components/form'
 
 interface VipLevel {
   id: string
@@ -508,31 +509,29 @@ function DetailsContent() {
               <CardTitle className="text-base">{t('choosePlan')}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
-              {METHODS.map((m) => (
-                <label
-                  key={m.id}
-                  className={cn(
-                    'flex cursor-pointer items-center gap-3 rounded-lg border border-line-container px-3 py-2.5 text-body transition-colors',
+              <Radio
+                options={METHODS.map((m) => ({
+                  value: m.id,
+                  className: cn(
+                    'flex w-full items-center gap-3 rounded-lg border border-line-container px-3 py-2.5 text-body transition-colors',
                     method === m.id ? 'border-line-selected bg-primary/5' : 'hover:bg-accent',
-                  )}
-                >
-                  <input
-                    type="radio"
-                    name="method"
-                    value={m.id}
-                    checked={method === m.id}
-                    onChange={() => setMethod(m.id)}
-                    className="h-4 w-4 accent-primary"
-                  />
-                  <span className="font-medium">{m.label}</span>
-                  <Check
-                    className={cn(
-                      'ml-auto h-4 w-4 transition-opacity',
-                      method === m.id ? 'opacity-100 text-primary' : 'opacity-0',
-                    )}
-                  />
-                </label>
-              ))}
+                  ),
+                  labelClassName: 'flex flex-1 items-center text-body',
+                  label: (
+                    <>
+                      <span className="font-medium">{m.label}</span>
+                      <Check
+                        className={cn(
+                          'ml-auto h-4 w-4 transition-opacity',
+                          method === m.id ? 'opacity-100 text-primary' : 'opacity-0',
+                        )}
+                      />
+                    </>
+                  ),
+                }))}
+                value={method}
+                onChange={(v) => setMethod(v as PaymentMethod)}
+              />
 
               {/* 应付金额：付款前一眼看清要付多少；选余额支付时同步给出现余额与是否够付 */}
               <div className="mt-3 rounded-lg bg-muted/40 p-3">
