@@ -93,4 +93,13 @@ describe('侧边栏快捷区:文字色单一真相源', () => {
       expect(classTokens, name).toContain('justify-start')
     }
   })
+
+  it('⑥ 图标尺寸与同列导航项一致:覆盖共享 Button 基座的 [&_svg]:size-4(2026-12-30 线上复发)', () => {
+    // 病象:<Button variant="bare"> 基座带 [&_svg]:size-4(16px),把调用点 h-5 w-5(20px)
+    // 压小;同列 Link 型导航项不受基座影响仍是 20px ⇒「新建任务 / AI总管」图标小一圈、
+    // 文字起点比下方入口左 4px。几何常量必须写 [&_svg]:size-5 覆盖(经 tailwind-merge 验证
+    // 后写的 size-5 会删掉基座 size-4)。
+    const classTokens = tokens(readConstSource('BTN_NEW_CONVERSATION_CLASS'))
+    expect(classTokens).toContain('[&_svg]:size-5')
+  })
 })
