@@ -224,6 +224,12 @@ class OwnBrowserSyncContext:
         self._scope_enabled = cookie_domains is not None
         self._cookie_domains = _normalize_domain_scope(cookie_domains)
         self._pages: list[Any] = []
+        # 2026-12-30:WebView2 通过 CDP Target.createTarget 新建的标签不在停靠区真实
+        # WebView2 宿主窗口中,页面加载后渲染进程会被系统按隐藏页降优先级冻结,
+        # 表现为 page.evaluate/locator 全部超时(Runtime.evaluate 无响应)。验证等任务
+        # 改为复用停靠区预暖标签(about:blank / 豆包聊天页),该标签真实可见、渲染进程
+        # 保持活跃;借用的标签只交由调用方使用,close() 不关闭它,留给停靠区继续用。
+        self._borrowed_pages: list[Any] = []
         self._routes: list[tuple[str, Any, dict[str, Any]]] = []
         self._init_scripts: list[tuple[str | None, str | None]] = []
 
@@ -232,7 +238,24 @@ class OwnBrowserSyncContext:
 
     @property
     def pages(self) -> list[Any]:
-        return list(self._pages)
+        return [*self._pages, *self._borrowed_pages]
+
+    def _pick_reusable_dock_page(self) -> Any | None:
+        """从共享内置浏览器里挑一个停靠区真实标签复用,避免 CDP 新建孤儿标签被冻结。"""
+        try:
+            candidates = list(getattr(self._shared, "pages", None) or [])
+        except Exception:  # noqa: BLE001
+            return None
+        for page in candidates:
+            try:
+                if page.is_closed():
+                    continue
+                url = str(page.url or "")
+                if url == "about:blank" or url.startswith("https://www.doubao.com/"):
+                    return page
+            except Exception:  # noqa: BLE001
+                continue
+        return None
 
     def _track_page(self, page: Any) -> None:
         """登记本任务打开的标签及其弹窗页(如微信 OAuth 弹窗),别把用户自己的标签算进来。"""
@@ -243,14 +266,18 @@ class OwnBrowserSyncContext:
         except Exception:  # noqa: BLE001 — 页面已关/不支持事件时仅少登记弹窗
             pass
 
-    def new_page(self) -> Any:
-        page = self._shared.new_page()
+    def new_page(self, *, reuse_existing: bool = False) -> Any:
+        page = self._pick_reusable_dock_page() if reuse_existing else None
+        if page is None:
+            page = self._shared.new_page()
+            self._track_page(page)
+        elif page not in self._borrowed_pages:
+            self._borrowed_pages.append(page)
         if self._viewport:
             try:
                 page.set_viewport_size(self._viewport)
             except Exception:
                 pass
-        self._track_page(page)
         for script, path in self._init_scripts:
             if path:
                 page.add_init_script(path=path)
@@ -352,6 +379,8 @@ class OwnBrowserSyncContext:
                 page.close()
             except Exception:
                 pass
+        # 借用的停靠区标签不关闭(关掉会损失桌面端预暖宿位),只解除本任务登记。
+        self._borrowed_pages = []
 
 
 async def connect_async(playwright_instance: Any, label: str = "") -> tuple[Any, OwnBrowserAsyncContext]:
@@ -414,15 +443,11 @@ class OwnBrowserSyncBrowser:
         )
 
     def close(self) -> None:
-        # 只断开自有浏览器 CDP 连接，不关闭桌面端内置浏览器。
-        cdp_browser = self._cdp_browser
+        # 绝不调用 cdp_browser.close():Playwright 对 connect_over_cdp 的 close 会发送
+        # Browser.close,实测会把智汇AI内置浏览器连同桌面端一起关掉。这里只丢弃句柄,
+        # 断开由调用方 playwright.stop() 终止驱动进程完成(驱动退出即断开 WebSocket)。
         self._shared = None
         self._cdp_browser = None
-        if cdp_browser is not None:
-            try:
-                cdp_browser.close()
-            except Exception:  # noqa: BLE001 — 停机清理失败不阻断关闭流程
-                pass
 
 
 class OwnBrowserAsyncBrowser:
@@ -447,14 +472,10 @@ class OwnBrowserAsyncBrowser:
         return OwnBrowserAsyncContext(self._shared, label="facade", viewport=viewport)
 
     async def close(self) -> None:
-        cdp_browser = self._cdp_browser
+        # 与同步门面同理:不能对 connect_over_cdp 的 Browser 调 close,否则会关掉
+        # 整个桌面端内置浏览器;由调用方 await playwright.stop() 断开连接。
         self._shared = None
         self._cdp_browser = None
-        if cdp_browser is not None:
-            try:
-                await cdp_browser.close()
-            except Exception:  # noqa: BLE001 — 停机清理失败不阻断关闭流程
-                pass
 
 
 __all__ = [

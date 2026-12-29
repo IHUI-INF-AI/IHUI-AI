@@ -103,6 +103,27 @@ _EXTRACT_IMAGES_JS = r"""
 }
 """
 
+_SEMANTIC_EXTRACT_JS = r"""
+() => {
+  const box = document.querySelector('#vc_captcha_box');
+  if (!box) return null;
+  const promptEl = box.querySelector('.captcha-bar.captcha-prompt-bar .tit');
+  const descEl = box.querySelector('.captcha-bar.captcha-prompt-bar .desc');
+  const containers = Array.from(box.querySelectorAll('.img-container .canvas-container[data-vc-id]'));
+  if (!promptEl || containers.length < 9) return null;
+  const toPng = (canvas) => {
+    try { return canvas ? canvas.toDataURL('image/png') : null; } catch (e) { return null; }
+  };
+  const first9 = containers.slice(0, 9);
+  return {
+    prompt: (promptEl.innerText || promptEl.textContent || '').replace(/\s+/g, ' ').trim(),
+    desc: descEl ? (descEl.innerText || descEl.textContent || '').replace(/\s+/g, ' ').trim() : '',
+    ids: first9.map((c) => c.getAttribute('data-vc-id') || ''),
+    images: first9.map((c) => toPng(c.querySelector('canvas'))),
+  };
+}
+"""
+
 _INSTALL_VERIFY_SDK_JS = r"""
 async () => {
   if (window.verifySDK && window.verifySDK.autoRender) return true;
@@ -389,12 +410,425 @@ def _captcha_text(frame: Any) -> str:
         return ""
 
 
+def parse_semantic_selection(text: str) -> list[int]:
+    """从视觉模型回复中提取九宫格编号(取最后一个合法数组,避免误抓解释里的示例)。"""
+    if not text:
+        return []
+    import re as _re
+
+    candidates = _re.findall(r"\[([^\[\]]{1,80})\]", str(text))
+    for raw in reversed(candidates):
+        # 只接受纯编号/逗号/空白/中文标点的数组,避免把说明文字里的范围误当答案
+        cleaned = raw.strip()
+        if not cleaned or not _re.fullmatch(r"[\d\s,，、;；]+", cleaned):
+            continue
+        nums: list[int] = []
+        for part in _re.findall(r"\d+", cleaned):
+            try:
+                n = int(part)
+            except ValueError:
+                continue
+            if 1 <= n <= 9 and n not in nums:
+                nums.append(n)
+        if nums:
+            return sorted(nums)
+    # 兜底:有些模型把答案写成 "答案: 1、2、5" 没有方括号
+    tail = "\n".join(str(text).strip().splitlines()[-2:])
+    m = _re.search(r"(?:答案|符合|编号)[^\d]{0,8}((?:\d[\s,，、;；]*){1,9})", tail)
+    if m:
+        nums = []
+        for part in _re.findall(r"\d+", m.group(1)):
+            n = int(part)
+            if 1 <= n <= 9 and n not in nums:
+                nums.append(n)
+        if nums:
+            return sorted(nums)
+    return []
+
+
+def build_semantic_sheet(tile_pngs: list[bytes], *, cell: int = 230) -> bytes:
+    """把 9 张单格图拼成带红底白字编号 1-9 的 3x3 九宫格,供视觉模型识别。"""
+    if len(tile_pngs) < 9:
+        raise ValueError(f"语义验证码需要 9 张图,实际 {len(tile_pngs)}")
+    from io import BytesIO
+
+    from PIL import ImageDraw, ImageFont
+
+    gap = 8
+    pad = 8
+    size = cell * 3 + gap * 2 + pad * 2
+    sheet = Image.new("RGB", (size, size), "white")
+    draw = ImageDraw.Draw(sheet)
+    font_path = r"C:\Windows\Fonts\arialbd.ttf"
+    try:
+        font = ImageFont.truetype(font_path, 30)
+    except Exception:  # noqa: BLE001
+        font = ImageFont.load_default()
+    for i, raw in enumerate(tile_pngs[:9]):
+        tile = Image.open(BytesIO(raw)).convert("RGB").resize(
+            (cell, cell), Image.Resampling.LANCZOS
+        )
+        r, c = divmod(i, 3)
+        x = pad + c * (cell + gap)
+        y = pad + r * (cell + gap)
+        sheet.paste(tile, (x, y))
+        label = str(i + 1)
+        draw.rectangle([x + 2, y + 2, x + 44, y + 42], fill=(220, 0, 0))
+        draw.text((x + 11, y + 4), label, font=font, fill="white")
+    buf = BytesIO()
+    sheet.save(buf, format="PNG")
+    return buf.getvalue()
+
+
+def _semantic_task_prompt(prompt: str) -> str:
+    return (
+        "图中是3x3九宫格，每格是一张独立图片，左上角红底白字编号1到9。"
+        f"题目：“{prompt}”。\n"
+        "请严格逐格查看，先输出1到9每格是什么物品，再判断是否属于题目描述，"
+        "最后单独一行给出所有符合的编号JSON数组。不要臆测，不确定的格子也要说明。"
+    )
+
+
+def _default_vision_ask(image_b64: str, task: str, timeout_s: float) -> dict[str, Any]:
+    """同步线程中的缺省视觉调用:复用项目既有 vision_analyze 与免费视觉模型。"""
+    from app.services.mcp_server import _tool_vision_analyze
+
+    async def _go() -> dict[str, Any]:
+        return await asyncio.wait_for(
+            _tool_vision_analyze({"image_base64": image_b64, "task": task}),
+            timeout=max(5.0, float(timeout_s)),
+        )
+
+    try:
+        return asyncio.run(_go())
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "error": f"{type(exc).__name__}: {exc}"[:240]}
+
+
+_SEMANTIC_STATE_JS = r"""
+() => {
+  const box = document.querySelector('#vc_captcha_box');
+  if (!box) return { gone: true, selected: [], msg: '' };
+  const sel = Array.from(box.querySelectorAll('.img-container .canvas-container.selected'))
+    .map((c) => c.getAttribute('data-vc-id') || '');
+  const badge = box.querySelector('#vc-drag-area .photo-badge .badge span');
+  const btn = box.querySelector('[data-vc-id="btn"]');
+  const msg = box.querySelector('.msg-info .msg');
+  return {
+    gone: false,
+    selected: sel,
+    badge: badge ? String(badge.innerText || badge.textContent || '').trim() : '',
+    btnClass: btn ? String(btn.className || '') : '',
+    btnDisabled: btn ? String(btn.className || '').indexOf('disable') >= 0 : true,
+    msg: msg ? String(msg.innerText || msg.textContent || '').trim() : '',
+  };
+}
+"""
+
+
+def _semantic_drag_one(
+    page: Any,
+    frame: Any,
+    vc_id: str,
+    area_box: dict[str, float],
+) -> bool:
+    """把一张九宫格图拖进 #vc-drag-area;返回是否在页面状态里看到该格被选中。"""
+    try:
+        tile = frame.locator(
+            f'.img-container .canvas-container[data-vc-id="{vc_id}"] canvas'
+        ).bounding_box(timeout=3000)
+    except Exception:  # noqa: BLE001
+        tile = None
+    if not tile or tile["width"] < 8 or tile["height"] < 8:
+        return False
+    # 起点取格子内偏中位置,终点落在拖拽区中部;每次带少量人类抖动
+    sx = tile["x"] + tile["width"] * random.uniform(0.35, 0.65)
+    sy = tile["y"] + tile["height"] * random.uniform(0.35, 0.65)
+    tx = area_box["x"] + area_box["width"] * random.uniform(0.38, 0.62)
+    ty = area_box["y"] + area_box["height"] * random.uniform(0.35, 0.65)
+    try:
+        page.mouse.move(sx - random.uniform(30, 80), sy + random.uniform(-20, 20))
+        page.wait_for_timeout(random.randint(70, 140))
+        page.mouse.move(sx, sy, steps=random.randint(4, 7))
+        page.wait_for_timeout(random.randint(60, 120))
+        page.mouse.down()
+        page.wait_for_timeout(random.randint(50, 100))
+        steps = 18
+        ctrl_x = (sx + tx) / 2 + random.uniform(-18, 18)
+        ctrl_y = min(sy, ty) - random.uniform(15, 40)
+        for i in range(1, steps + 1):
+            t = i / steps
+            # 二次贝塞尔曲线,避免纯直线机械感
+            x = (1 - t) ** 2 * sx + 2 * (1 - t) * t * ctrl_x + t ** 2 * tx
+            y = (1 - t) ** 2 * sy + 2 * (1 - t) * t * ctrl_y + t ** 2 * ty
+            page.mouse.move(x + random.uniform(-1.2, 1.2), y + random.uniform(-1.2, 1.2), steps=1)
+            page.wait_for_timeout(random.randint(12, 28))
+        page.mouse.move(tx, ty, steps=3)
+        page.wait_for_timeout(random.randint(120, 220))
+        page.mouse.up()
+        page.wait_for_timeout(random.randint(220, 380))
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("[doubao_captcha] 语义验证拖拽异常(%s): %s", vc_id, exc)
+        return False
+    try:
+        state = frame.evaluate(_SEMANTIC_STATE_JS)
+    except Exception:  # noqa: BLE001
+        return False
+    if isinstance(state, dict) and state.get("gone"):
+        return True
+    selected = state.get("selected") if isinstance(state, dict) else []
+    return isinstance(selected, list) and vc_id in selected
+
+
+def _solve_semantic_round(
+    page: Any,
+    frame: Any,
+    *,
+    prompt: str,
+    ids: list[str],
+    tile_pngs: list[bytes],
+    timeout_s: float,
+    vision_ask: Any = None,
+    attempt: int = 1,
+) -> dict[str, Any]:
+    """语义点选拖拽验证码的一轮求解:视觉识别 -> 逐张拖入 -> 提交 -> 等结果。"""
+    deadline = time.monotonic() + max(6.0, timeout_s)
+    ask = vision_ask or _default_vision_ask
+    try:
+        sheet_png = build_semantic_sheet(tile_pngs)
+    except Exception as exc:  # noqa: BLE001
+        return {
+            "ok": False,
+            "status": "semantic_error",
+            "detail": f"构造语义验证码九宫格失败: {type(exc).__name__}: {exc}"[:200],
+            "attempts": attempt,
+            "prompt": prompt,
+        }
+    try:
+        import tempfile
+        from pathlib import Path as _Path
+
+        ( _Path(tempfile.gettempdir()) / "doubao_captcha_sheet.png" ).write_bytes(sheet_png)
+    except Exception:  # noqa: BLE001
+        pass
+    remain = deadline - time.monotonic()
+    if remain < 6.0:
+        return {
+            "ok": False,
+            "status": "timeout",
+            "detail": "语义验证码求解时间不足",
+            "attempts": attempt,
+            "prompt": prompt,
+        }
+    vision_budget = min(22.0, max(6.0, remain - 8.0))
+    image_b64 = base64.b64encode(sheet_png).decode("ascii")
+    t0 = time.monotonic()
+    vr = ask(image_b64, _semantic_task_prompt(prompt), vision_budget)
+    elapsed = time.monotonic() - t0
+    used_model = vr.get("model") if isinstance(vr, dict) else ""
+    analysis = str(vr.get("analysis") or "") if isinstance(vr, dict) else ""
+    if not isinstance(vr, dict) or not vr.get("ok"):
+        err = vr.get("error") if isinstance(vr, dict) else "invalid vision result"
+        logger.warning(
+            "[doubao_captcha] 语义验证视觉识别失败 prompt=%s %.1fs err=%s",
+            prompt[:60],
+            elapsed,
+            str(err)[:200],
+        )
+        return {
+            "ok": False,
+            "status": "vision_failed",
+            "detail": f"语义验证码视觉识别失败: {str(err)[:180]}",
+            "attempts": attempt,
+            "prompt": prompt,
+            "vision_model": used_model,
+        }
+    selected = parse_semantic_selection(analysis)
+    logger.info(
+        "[doubao_captcha] 语义验证识别 prompt=%s selected=%s model=%s %.1fs analysis=%s",
+        prompt[:80],
+        selected,
+        used_model,
+        elapsed,
+        analysis.replace("\n", " / ")[:320],
+    )
+    if not selected:
+        return {
+            "ok": False,
+            "status": "parse_failed",
+            "detail": f"视觉模型未给出可用编号: {analysis[:160]}",
+            "attempts": attempt,
+            "prompt": prompt,
+            "vision_model": used_model,
+        }
+    try:
+        area_box = frame.locator("#vc-drag-area").bounding_box(timeout=2500)
+    except Exception:  # noqa: BLE001
+        area_box = None
+    if not area_box or area_box["width"] < 20 or area_box["height"] < 10:
+        return {
+            "ok": False,
+            "status": "no_drag_area",
+            "detail": "语义验证码未找到拖拽区域",
+            "attempts": attempt,
+            "prompt": prompt,
+            "selected": selected,
+        }
+    logger.info(
+        "[doubao_captcha] 语义验证拖拽区 box=%s 选中=%s",
+        {k: round(float(v), 1) for k, v in area_box.items()},
+        selected,
+    )
+    dragged: list[int] = []
+    for n in selected:
+        if time.monotonic() >= deadline - 4.0:
+            break
+        vc_id = ids[n - 1] if n - 1 < len(ids) and ids[n - 1] else f"imgs-{n - 1}"
+        ok = _semantic_drag_one(page, frame, vc_id, area_box)
+        if not ok:
+            # 失败再试一次,避免一次手抖导致漏选
+            ok = _semantic_drag_one(page, frame, vc_id, area_box)
+        if ok:
+            dragged.append(n)
+        else:
+            logger.warning("[doubao_captcha] 语义验证拖拽未生效 n=%d id=%s", n, vc_id)
+    if len(dragged) < len(selected):
+        return {
+            "ok": False,
+            "status": "drag_failed",
+            "detail": f"有图片未成功拖入拖拽区: 目标{selected} 成功{dragged}",
+            "attempts": attempt,
+            "prompt": prompt,
+            "selected": selected,
+            "dragged": dragged,
+        }
+    try:
+        state = frame.evaluate(_SEMANTIC_STATE_JS)
+    except Exception:  # noqa: BLE001
+        state = {}
+    logger.info(
+        "[doubao_captcha] 语义验证拖拽完成 selected=%s state=%s",
+        dragged,
+        json.dumps(state, ensure_ascii=False)[:500],
+    )
+    try:
+        import tempfile
+        from pathlib import Path as _Path
+
+        page.screenshot(
+            path=str(_Path(tempfile.gettempdir()) / "doubao_captcha_selected.png"),
+            timeout=6000,
+        )
+    except Exception:  # noqa: BLE001
+        pass
+    # 提交:优先按真实坐标点击;按钮隐藏/被遮挡时回退 DOM click
+    clicked = False
+    for sel in ('[data-vc-id="btn"]', '[data-vc-id="ntb"]'):
+        try:
+            loc = frame.locator(sel)
+            box = loc.bounding_box(timeout=1500)
+            if not box or box["width"] < 4 or box["height"] < 4:
+                continue
+            logger.info(
+                "[doubao_captcha] 语义验证提交按钮 %s box=%s",
+                sel,
+                {k: round(float(v), 1) for k, v in box.items()},
+            )
+            loc.click(timeout=2500)
+            clicked = True
+            break
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("[doubao_captcha] 点击提交按钮 %s 失败: %s", sel, str(exc)[:160])
+    if not clicked:
+        try:
+            clicked = bool(
+                frame.evaluate(
+                    """() => {
+                      const b = document.querySelector('[data-vc-id="btn"]') ||
+                                document.querySelector('[data-vc-id="ntb"]');
+                      if (!b) return false;
+                      b.click();
+                      return true;
+                    }"""
+                )
+            )
+        except Exception:  # noqa: BLE001
+            clicked = False
+    if not clicked:
+        return {
+            "ok": False,
+            "status": "submit_failed",
+            "detail": "语义验证码提交按钮无法点击",
+            "attempts": attempt,
+            "prompt": prompt,
+            "selected": selected,
+        }
+    # 等结果:成功文案/验证框关闭/失败文案;留出足够时间给服务端校验
+    result_deadline = min(deadline, time.monotonic() + 8.0)
+    outcome = "unknown"
+    last_text = ""
+    while time.monotonic() < result_deadline:
+        page.wait_for_timeout(250)
+        try:
+            last_text = _captcha_text(frame)
+        except Exception:  # noqa: BLE001
+            last_text = ""
+        if "验证成功" in last_text or "恭喜您验证成功" in last_text:
+            outcome = "success"
+            try:
+                import tempfile
+                from pathlib import Path as _Path
+
+                page.screenshot(
+                    path=str(_Path(tempfile.gettempdir()) / "doubao_captcha_success.png"),
+                    timeout=6000,
+                )
+            except Exception:  # noqa: BLE001
+                pass
+            break
+        if any(
+            k in last_text
+            for k in ("验证失败", "答案错误", "当前环境存在风险", "尝试次数过多", "验证超时", "请重试")
+        ):
+            outcome = "failed"
+            break
+        if not _frame_has_visible_captcha(frame):
+            outcome = "closed"
+            break
+    if outcome == "success" or outcome == "closed":
+        logger.info(
+            "[doubao_captcha] 语义验证成功 prompt=%s selected=%s outcome=%s",
+            prompt[:80],
+            selected,
+            outcome,
+        )
+        return {
+            "ok": True,
+            "status": "success",
+            "detail": "语义拖拽验证成功" if outcome == "success" else "语义验证框已关闭(按成功处理)",
+            "attempts": attempt,
+            "prompt": prompt,
+            "selected": selected,
+            "vision_model": used_model,
+        }
+    return {
+        "ok": False,
+        "status": "failed",
+        "detail": f"语义验证提交后未确认成功({outcome}) text={last_text[:100]}",
+        "attempts": attempt,
+        "prompt": prompt,
+        "selected": selected,
+        "vision_model": used_model,
+    }
+
+
 def solve_slider_captcha(
     page: Any,
     *,
     timeout_s: float = 30.0,
     max_attempts: int = 2,
     min_score: float = 0.16,
+    vision_ask: Any = None,
 ) -> dict[str, Any]:
     """对当前页面中已出现的字节滑块验证码自动求解(同步 Playwright 页面)。
 
@@ -424,6 +858,127 @@ def solve_slider_captcha(
                     break
                 page.wait_for_timeout(250)
             if not isinstance(data, dict):
+                # 豆包新版验证码:3x3 九宫格语义点选拖拽(非滑块),先走语义求解分支
+                sem = None
+                try:
+                    sem = frame.evaluate(_SEMANTIC_EXTRACT_JS)
+                except Exception as sem_exc:  # noqa: BLE001
+                    logger.warning("[doubao_captcha] 语义验证码提取异常: %s", sem_exc)
+                if isinstance(sem, dict) and str(sem.get("prompt") or "").strip():
+                    prompt_text = str(sem.get("prompt") or "").strip()
+                    ids = [
+                        str(x) if x else f"imgs-{i}"
+                        for i, x in enumerate((sem.get("ids") or [])[:9])
+                    ]
+                    while len(ids) < 9:
+                        ids.append(f"imgs-{len(ids)}")
+                    images = sem.get("images") or []
+                    tile_pngs: list[bytes] = []
+                    for i in range(9):
+                        png: bytes | None = None
+                        raw = images[i] if i < len(images) else None
+                        if isinstance(raw, str) and raw.startswith("data:"):
+                            try:
+                                png = _decode_image_bytes(raw)
+                            except Exception:  # noqa: BLE001
+                                png = None
+                        if not png:
+                            try:
+                                png = frame.locator(
+                                    ".img-container .canvas-container canvas"
+                                ).nth(i).screenshot(timeout=1800)
+                            except Exception:  # noqa: BLE001
+                                png = None
+                        if png:
+                            tile_pngs.append(png)
+                    if len(tile_pngs) == 9:
+                        remain_sem = max(8.0, deadline - time.monotonic())
+                        out = _solve_semantic_round(
+                            page,
+                            frame,
+                            prompt=prompt_text,
+                            ids=ids,
+                            tile_pngs=tile_pngs,
+                            timeout_s=min(remain_sem, 42.0),
+                            vision_ask=vision_ask,
+                            attempt=attempt,
+                        )
+                        if out.get("ok"):
+                            return out
+                        retryable = out.get("status") in {
+                            "failed",
+                            "vision_failed",
+                            "drag_failed",
+                        }
+                        if (
+                            retryable
+                            and attempt < max_attempts
+                            and deadline - time.monotonic() > 14.0
+                        ):
+                            last = out
+                            page.wait_for_timeout(random.randint(800, 1300))
+                            continue
+                        return out
+                    logger.warning(
+                        "[doubao_captcha] 语义验证码九宫格截图不完整 count=%d",
+                        len(tile_pngs),
+                    )
+                try:
+                    info = frame.evaluate(
+                        r"""
+                        () => {
+                          const pick = (s) => {
+                            const el = document.querySelector(s);
+                            if (!el) return null;
+                            const r = el.getBoundingClientRect();
+                            const cs = getComputedStyle(el);
+                            return { w: Math.round(r.width), h: Math.round(r.height), display: cs.display,
+                                     vis: cs.visibility, op: cs.opacity, tag: el.tagName,
+                                     html: (el.outerHTML || '').slice(0, 240) };
+                          };
+                          const imgs = Array.from(document.images || []).slice(0, 6).map(
+                            (i) => ({ id: i.id, w: i.naturalWidth, h: i.naturalHeight,
+                                      html: (i.outerHTML || '').slice(0, 160) })
+                          );
+                          return {
+                            url: location.href,
+                            text: ((document.body && document.body.innerText) || '').slice(0, 300),
+                            box: pick('#vc_captcha_box'),
+                            bg: pick('#captcha_verify_image'),
+                            piece: pick('#captcha-verify_img_slide'),
+                            btn: pick('.captcha-slider-btn'),
+                            imgs,
+                          };
+                        }
+                        """
+                    )
+                    info.pop("url", None)
+                    logger.warning(
+                        "[doubao_captcha] 非滑块取证 frame_url=%s info=%s",
+                        str(getattr(frame, "url", ""))[:100],
+                        json.dumps(info, ensure_ascii=False)[:2000],
+                    )
+                    import tempfile
+                    from pathlib import Path as _Path
+
+                    html = frame.content()
+                    html_path = _Path(tempfile.gettempdir()) / "doubao_captcha_frame.html"
+                    html_path.write_text(html, encoding="utf-8")
+                    logger.warning(
+                        "[doubao_captcha] 已保存验证iframe HTML: %s len=%s",
+                        html_path,
+                        len(html),
+                    )
+                except Exception as diag_exc:  # noqa: BLE001
+                    logger.warning("[doubao_captcha] 非滑块取证失败: %s", diag_exc)
+                try:
+                    import tempfile
+
+                    shot = str(__import__("pathlib").Path(tempfile.gettempdir()) / "doubao_captcha_debug.png")
+                    page.screenshot(path=shot)
+                    logger.warning("[doubao_captcha] 已保存页面截图: %s", shot)
+                except Exception:  # noqa: BLE001
+                    pass
                 return {
                     "ok": False,
                     "status": "unsupported",
@@ -593,35 +1148,32 @@ def solve_slider_captcha(
 def _trigger_chat_message(page: Any) -> bool:
     """无 verify_data 时,在豆包聊天页发一条探测消息触发风控弹窗。"""
     try:
-        page.wait_for_timeout(1200)
-        ok = page.evaluate(
-            r"""
-            () => {
-              const isVisible = (el) => {
-                const r = el.getBoundingClientRect();
-                return r.width > 20 && r.height > 10 && r.bottom > 0 && r.top < window.innerHeight;
-              };
-              const cands = Array.from(document.querySelectorAll('textarea, [contenteditable="true"], [data-testid*="input"]'));
-              const el = cands.find(isVisible);
-              if (!el) return false;
-              el.focus();
-              const text = '你好';
-              if (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') {
-                const proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
-                const setter = Object.getOwnPropertyDescriptor(proto, 'value').set;
-                setter.call(el, text);
-                el.dispatchEvent(new Event('input', {bubbles: true}));
-              } else {
-                document.execCommand('insertText', false, text);
-              }
-              return true;
-            }
-            """
+        page.wait_for_timeout(600)
+        sel = (
+            'textarea:visible, [contenteditable="true"]:visible, '
+            '[role="textbox"]:visible'
         )
-        if not ok:
+        loc = page.locator(sel)
+        count = loc.count()
+        if count <= 0:
+            logger.warning("[doubao_captcha] 触发聊天消息失败: 未找到可见输入框 url=%s", page.url)
             return False
-        page.wait_for_timeout(300)
+        el = loc.first
+        el.click(timeout=4_000)
+        page.keyboard.type("你好", delay=40)
+        page.wait_for_timeout(400)
         page.keyboard.press("Enter")
+        logger.warning("[doubao_captcha] 触发聊天消息输入框探查 ok=True count=%d url=%s", count, page.url)
+        page.wait_for_timeout(1800)
+        try:
+            import tempfile
+            from pathlib import Path as _Path
+
+            shot = str(_Path(tempfile.gettempdir()) / "doubao_trigger_debug.png")
+            page.screenshot(path=shot, timeout=8_000)
+            logger.warning("[doubao_captcha] 触发聊天消息后截图: %s", shot)
+        except Exception:  # noqa: BLE001
+            pass
         return True
     except Exception as exc:  # noqa: BLE001
         logger.warning("[doubao_captcha] 触发聊天消息失败: %s", exc)
@@ -734,12 +1286,14 @@ def _do_verify_on_browser(
     trigger_message: bool = False,
     timeout: float = 90.0,
     cookie_trace: dict[str, Any] | None = None,
+    vision_ask: Any = None,
 ) -> dict[str, Any]:
     """在已连上的项目自有浏览器上执行一次豆包验证码处理(由 BrowserHub 专用线程复用长连接)。"""
     from app.services.own_browser import OwnBrowserUnavailable
 
     deadline = time.monotonic() + max(15.0, timeout)
     ctx = None
+    page = None
     try:
         for attempt in range(2):
             try:
@@ -793,10 +1347,42 @@ def _do_verify_on_browser(
                 )
         if items:
             ctx.add_cookies(items)
-        page = ctx.new_page()
+        try:
+            page = ctx.new_page(reuse_existing=True)
+        except TypeError:
+            page = ctx.new_page()
+
+        def _on_page_close(_p: Any) -> None:
+            try:
+                url = page.url
+            except Exception:  # noqa: BLE001
+                url = "?"
+            logger.warning("[doubao_captcha] 验证页被关闭 url=%s", url)
+
+        page.on("close", _on_page_close)
         page.set_default_timeout(12_000)
         page.goto("https://www.doubao.com/chat/", wait_until="domcontentloaded", timeout=35_000)
-        page.wait_for_timeout(1500)
+        t_ready = time.monotonic()
+        ready_sel = (
+            'textarea:visible, [contenteditable]:not([contenteditable="false"]):visible, '
+            '[role="textbox"]:visible, [data-testid*="input"]:visible'
+        )
+        ready_ok = False
+        try:
+            page.wait_for_selector(
+                ready_sel, state="visible", timeout=max(3_000, min(20_000, int((deadline - time.monotonic()) * 1000)))
+            )
+            ready_ok = True
+        except Exception:  # noqa: BLE001
+            ready_ok = False
+        logger.warning(
+            "[doubao_captcha] 验证页打开完成 url=%s closed=%s ready=%.1fs input_ready=%s",
+            page.url,
+            page.is_closed(),
+            time.monotonic() - t_ready,
+            ready_ok,
+        )
+        page.wait_for_timeout(600)
 
         # 先看页面自己是否已经弹验证码
         frame = _find_captcha_frame(page, 1.5)
@@ -843,8 +1429,14 @@ def _do_verify_on_browser(
         # 页面自然弹窗兜底:调用方要求探测消息,或收到风控头但 SDK 参数渲染不出验证码时,
         # 发一条探测消息把真实风控弹窗引出来;例行巡检(无头参数且未要求触发)不打扰账号。
         if frame is None and (trigger_message or verify_data):
-            if _trigger_chat_message(page):
+            triggered = _trigger_chat_message(page)
+            logger.warning("[doubao_captcha] 触发聊天消息返回 triggered=%s", triggered)
+            if triggered:
                 frame = _find_captcha_frame(page, 15.0)
+                logger.warning(
+                    "[doubao_captcha] 触发后查找验证码 frame=%s",
+                    bool(frame),
+                )
             if frame is None:
                 return {
                     "ok": False,
@@ -862,7 +1454,11 @@ def _do_verify_on_browser(
                 "attempts": 0,
             }
         remain = max(5.0, deadline - time.monotonic())
-        out = solve_slider_captcha(page, timeout_s=min(max(remain, 8.0), 35.0))
+        out = solve_slider_captcha(
+            page,
+            timeout_s=min(max(remain, 8.0), 55.0),
+            vision_ask=vision_ask,
+        )
         if out.get("ok"):
             # 等 SDK 成功回调/服务端落状态
             page.wait_for_timeout(1000)
@@ -892,6 +1488,11 @@ def _do_verify_on_browser(
             "attempts": 0,
         }
     finally:
+        if page is not None:
+            try:
+                page.remove_listener("close", _on_page_close)
+            except Exception:  # noqa: BLE001
+                pass
         if ctx is not None:
             if cookie_trace is not None:
                 try:
@@ -917,6 +1518,25 @@ async def _run_verify_via_browser_hub(
 
     from app.services.browser_hub import hub
 
+    main_loop = asyncio.get_running_loop()
+
+    def _ask_vision(image_b64: str, task: str, timeout_s: float) -> dict[str, Any]:
+        """在服务主事件循环里复用既有 vision_analyze(免费视觉模型),避免占用浏览器专用线程事件循环。"""
+        from app.services.mcp_server import _tool_vision_analyze
+
+        async def _go() -> dict[str, Any]:
+            return await asyncio.wait_for(
+                _tool_vision_analyze({"image_base64": image_b64, "task": task}),
+                timeout=max(5.0, float(timeout_s)),
+            )
+
+        fut = asyncio.run_coroutine_threadsafe(_go(), main_loop)
+        try:
+            return fut.result(timeout=max(6.0, float(timeout_s)) + 4.0)
+        except Exception as exc:  # noqa: BLE001
+            fut.cancel()
+            return {"ok": False, "error": f"{type(exc).__name__}: {exc}"[:240]}
+
     return await hub.run_owned_browser(
         lambda browser: _do_verify_on_browser(
             browser,
@@ -925,6 +1545,7 @@ async def _run_verify_via_browser_hub(
             trigger_message=trigger_message,
             timeout=timeout,
             cookie_trace=cookie_trace,
+            vision_ask=_ask_vision,
         )
     )
 
