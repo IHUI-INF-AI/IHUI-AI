@@ -47,7 +47,9 @@ import {
   parseBitable,
   queryBitableRecords,
   removeBitableField,
+  renameBitableTable,
   removeBitableRecord,
+  removeBitableTable,
   removeBitableView,
   serializeBitable,
   updateBitableCell,
@@ -732,6 +734,40 @@ export function OfficeFilePreviewScreen() {
               ＋ 新建数据表
             </Text>
           </View>
+          {bitable && activeTable ? (
+            <View className="mb-2 flex-row items-center gap-2">
+              <TextInput
+                className="flex-1 rounded border border-border px-1 py-0.5 text-xs text-foreground"
+                value={activeTable.name}
+                placeholder="数据表名称"
+                onChangeText={(text) => {
+                  setDirty(true)
+                  setSaveHint('')
+                  setSaveError('')
+                  setBitable((current) =>
+                    current ? renameBitableTable(current, activeTable.id, text) : current,
+                  )
+                }}
+              />
+              {bitable.tables.length > 1 ? (
+                <Text
+                  className="text-xs text-red-500"
+                  onPress={() => {
+                    setDirty(true)
+                    setSaveHint('')
+                    setSaveError('')
+                    setBitable((current) =>
+                      current ? removeBitableTable(current, activeTable.id) : current,
+                    )
+                    setTableIndex(0)
+                    setViewIndex(0)
+                  }}
+                >
+                  删除数据表
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
           {activeTable ? (
             <View className="mb-2 flex-row flex-wrap items-center gap-2">
               {activeTable.views.map((view, index) => (
