@@ -986,7 +986,7 @@ export function InfiniteCanvasWorkbench() {
     <CanvasWorkbenchContext.Provider value={ctx}>
       <div
         ref={workbenchRef}
-        className="flex h-full min-h-0 flex-col gap-2 bg-muted-soft/40 p-2"
+        className="flex h-full min-h-0 flex-col gap-2 bg-shell-panel p-2"
         data-testid="ai-panel-infinite-canvas"
       >
         <CanvasToolbar
@@ -1043,7 +1043,7 @@ export function InfiniteCanvasWorkbench() {
               Math.round(doc.viewport.x),
               Math.round(doc.viewport.y),
             ].join(':')}
-            className="relative min-h-0 flex-1 overflow-hidden rounded-lg border border-line-container bg-card shadow-elevation-sm"
+            className="relative min-h-0 flex-1 overflow-hidden rounded-lg border border-line-container bg-shell-panel shadow-elevation-sm"
           >
             <ReactFlow
               nodes={rfNodes}

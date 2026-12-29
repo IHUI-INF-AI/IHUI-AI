@@ -17,6 +17,8 @@
  *   - 总览占位/骨架图一律用中性灰弱对比语义令牌: bg-muted / bg-muted-soft /
  *     bg-muted-foreground/15~55 / text-muted-foreground/... / border-line-divider;
  *   - 所有 Web 画布组件禁止 Tailwind 彩色名调色板, 改用全局语义 token 或全局 CSS 变量;
+ *   - 无限画布工作台外框与画布视口底色必须与工作区底卡同源, 唯一使用 bg-shell-panel,
+ *     禁止 bg-card / bg-background / bg-master-canvas / bg-muted-soft 或内联背景色覆盖;
  *   - RN 画布预览的 toneHex 必须传中性文字令牌 tk.text.tertiary, 不得传 tk.text.primary;
  *   - 预览占位文件禁止 Tailwind 彩色名调色板、任意色值类、硬编码 #hex / rgb()/hsl()。
  *
@@ -45,6 +47,12 @@ const WEB_CURSOR = `${WEB_CANVAS_DIR}/canvas-ai-cursor.tsx`
 const WEB_PREVIEW = `${WEB_CANVAS_DIR}/canvas-ai-panel-preview.tsx`
 const RN_PREVIEW = 'apps/mobile-rn/src/components/canvas/CanvasNodePreview.tsx'
 const RN_CARD = 'apps/mobile-rn/src/components/canvas/CanvasNodeCard.tsx'
+const WORKBENCH_FILE = `${WEB_CANVAS_DIR}/infinite-canvas-workbench.tsx`
+const WORKSPACE_BACKGROUND_CLASS = 'bg-shell-panel'
+const CANVAS_BACKGROUND_TARGETS = [
+  { testId: 'ai-panel-infinite-canvas', label: '无限画布工作台外框' },
+  { testId: 'infinite-canvas', label: '无限画布视口' },
+]
 const PREVIEW_FILES = new Set([WEB_PREVIEW, RN_PREVIEW])
 const SCOPED_FILES = new Set([WEB_PREVIEW, RN_PREVIEW, RN_CARD])
 
@@ -185,6 +193,120 @@ export function findViolationsInLine(line, file = '') {
   return violations
 }
 
+function findJsxOpeningTag(content, testId) {
+  const marker = `data-testid="${testId}"`
+  const markerIndex = content.indexOf(marker)
+  if (markerIndex < 0) return null
+  const start = content.lastIndexOf('<', markerIndex)
+  if (start < 0) return null
+  let braceDepth = 0
+  let quote = null
+  for (let i = start + 1; i < content.length; i += 1) {
+    const ch = content[i]
+    if (quote) {
+      if (ch === '\\') {
+        i += 1
+      } else if (ch === quote) {
+        quote = null
+      }
+      continue
+    }
+    if (ch === '"' || ch === "'" || ch === '`') {
+      quote = ch
+      continue
+    }
+    if (ch === '{') {
+      braceDepth += 1
+      continue
+    }
+    if (ch === '}') {
+      braceDepth = Math.max(0, braceDepth - 1)
+      continue
+    }
+    if (ch === '>' && braceDepth === 0) {
+      return { tag: content.slice(start, i + 1), start }
+    }
+  }
+  return null
+}
+
+function lineOfIndex(content, index) {
+  let line = 1
+  for (let i = 0; i < index && i < content.length; i += 1) {
+    if (content[i] === '\n') line += 1
+  }
+  return line
+}
+
+/**
+ * 无限画布工作台外框与画布视口底色必须与工作区底卡同源: 唯一 bg-shell-panel。
+ * 其它背景类(含透明度/变体/内联样式)一律判违规, 防止后续开发再自选第二套画布底色。
+ * @param {string} content 整个 infinite-canvas-workbench.tsx 源码
+ * @param {string} file 仓库相对路径
+ * @returns {{line:number,id:string,label:string,text:string}[]}
+ */
+export function findCanvasBackgroundViolations(content, file = WORKBENCH_FILE) {
+  if (file !== WORKBENCH_FILE) return []
+  const source = String(content ?? '')
+  const hits = []
+  for (const target of CANVAS_BACKGROUND_TARGETS) {
+    const marker = `data-testid="${target.testId}"`
+    const found = findJsxOpeningTag(source, target.testId)
+    if (!found) {
+      hits.push({
+        line: 1,
+        id: 'canvas-background-workspace-token',
+        label: `${target.label}缺少 ${marker},无法确认画布底色令牌`,
+        text: marker,
+      })
+      continue
+    }
+    const line = lineOfIndex(source, found.start)
+    const text = found.tag.replace(/\s+/g, ' ').trim().slice(0, 200)
+    const classMatch = found.tag.match(/\bclassName="([^"]*)"/)
+    if (!classMatch) {
+      hits.push({
+        line,
+        id: 'canvas-background-workspace-token',
+        label: `${target.label}必须用静态 className 声明唯一底色 ${WORKSPACE_BACKGROUND_CLASS}(工作区底卡同源 token)`,
+        text,
+      })
+      continue
+    }
+    const bgClasses = [
+      ...new Set(
+        classMatch[1]
+          .split(/\s+/)
+          .map((token) =>
+            token
+              .replace(/^!/, '')
+              .split(':')
+              .pop()
+              ?.replace(/!$/, ''),
+          )
+          .filter((token) => token && token.startsWith('bg-')),
+      ),
+    ]
+    if (bgClasses.length !== 1 || bgClasses[0] !== WORKSPACE_BACKGROUND_CLASS) {
+      hits.push({
+        line,
+        id: 'canvas-background-workspace-token',
+        label: `${target.label}底色必须唯一使用 ${WORKSPACE_BACKGROUND_CLASS}(与工作区底卡同 token),当前为 ${bgClasses.length ? bgClasses.join(', ') : '未设置'}`,
+        text,
+      })
+    }
+    if (/\b(?:background|backgroundColor|backgroundImage)\s*:/.test(found.tag)) {
+      hits.push({
+        line,
+        id: 'canvas-background-workspace-token',
+        label: `${target.label}禁止用内联样式覆盖底色,统一由 ${WORKSPACE_BACKGROUND_CLASS} 语义令牌控制`,
+        text,
+      })
+    }
+  }
+  return hits
+}
+
 function checkContent(content, file) {
   const hits = []
   const lines = String(content).split(/\r?\n/)
@@ -193,6 +315,9 @@ function checkContent(content, file) {
       hits.push({ file, line: index + 1, ...v, text: line.trim().slice(0, 200) })
     }
   })
+  if (file === WORKBENCH_FILE) {
+    hits.push(...findCanvasBackgroundViolations(content, file))
+  }
   return hits
 }
 
@@ -271,7 +396,84 @@ function runSelfTest() {
     console.error(`canvas-visual-language self-test 失败 ${failed}/${cases.length}`)
     return 1
   }
-  console.log(`canvas-visual-language self-test 通过 ${cases.length}/${cases.length}`)
+
+  const backgroundSnippet = ({
+    root = WORKSPACE_BACKGROUND_CLASS,
+    surface = WORKSPACE_BACKGROUND_CLASS,
+    rootStyle = '',
+    surfaceStyle = '',
+  } = {}) => `
+    <div
+      ref={workbenchRef}
+      className="flex h-full min-h-0 flex-col gap-2 ${root} p-2"
+      data-testid="ai-panel-infinite-canvas"
+      ${rootStyle}
+    >
+      <div
+        ref={containerRef}
+        data-testid="infinite-canvas"
+        ${surfaceStyle}
+        className="relative min-h-0 flex-1 overflow-hidden rounded-lg border border-line-container ${surface} shadow-elevation-sm"
+      >
+  `
+  const backgroundCases = [
+    [WORKBENCH_FILE, backgroundSnippet(), []],
+    [
+      WORKBENCH_FILE,
+      backgroundSnippet({ root: 'bg-muted-soft/40' }),
+      ['canvas-background-workspace-token'],
+    ],
+    [
+      WORKBENCH_FILE,
+      backgroundSnippet({ surface: 'bg-card' }),
+      ['canvas-background-workspace-token'],
+    ],
+    [
+      WORKBENCH_FILE,
+      backgroundSnippet({ surface: 'bg-background' }),
+      ['canvas-background-workspace-token'],
+    ],
+    [
+      WORKBENCH_FILE,
+      backgroundSnippet({ surface: 'bg-master-canvas' }),
+      ['canvas-background-workspace-token'],
+    ],
+    [
+      WORKBENCH_FILE,
+      backgroundSnippet({ root: 'bg-shell-panel/50' }),
+      ['canvas-background-workspace-token'],
+    ],
+    [
+      WORKBENCH_FILE,
+      backgroundSnippet({ rootStyle: "style={{ backgroundColor: 'var(--color-card)' }}" }),
+      ['canvas-background-workspace-token'],
+    ],
+    [
+      WORKBENCH_FILE,
+      '<div data-testid="ai-panel-infinite-canvas" /><div data-testid="infinite-canvas" />',
+      ['canvas-background-workspace-token', 'canvas-background-workspace-token'],
+    ],
+    [toolbar, backgroundSnippet(), []],
+  ]
+  let backgroundFailed = 0
+  for (const [file, source, expected] of backgroundCases) {
+    const actual = findCanvasBackgroundViolations(source, file).map((v) => v.id)
+    const ok = JSON.stringify(actual) === JSON.stringify(expected)
+    if (!ok) {
+      backgroundFailed += 1
+      console.error(
+        `FAIL 背景约束 ${file}\n  期望 ${JSON.stringify(expected)} 实际 ${JSON.stringify(actual)}`,
+      )
+    }
+  }
+  if (backgroundFailed) {
+    console.error(
+      `canvas-visual-language self-test 背景约束失败 ${backgroundFailed}/${backgroundCases.length}`,
+    )
+    return 1
+  }
+  const total = cases.length + backgroundCases.length
+  console.log(`canvas-visual-language self-test 通过 ${total}/${total}`)
   return 0
 }
 
@@ -393,6 +595,18 @@ export function checkCanvasRange({
           })
         }
       }
+      if (file === WORKBENCH_FILE) {
+        const text = runGit(['show', `${target}:${file}`], root, env)
+        for (const hit of findCanvasBackgroundViolations(text, file)) {
+          violations.push({
+            file,
+            line: hit.line,
+            rule: hit.id,
+            label: hit.label,
+            code: hit.text,
+          })
+        }
+      }
     }
     return { ok: violations.length === 0, violations, scanned: changed.length, error: null }
   } catch (e) {
@@ -431,7 +645,7 @@ function main(argv) {
         console.error(`     ${hit.code}`)
       }
       console.error(
-        '规范: docs/UI_GUIDELINES.md §14.1; foreground/primary 只用于正文/图标/交互态,所有画布组件一律使用全局语义 token 或全局 CSS 变量。',
+        '规范: docs/UI_GUIDELINES.md §14.1; foreground/primary 只用于正文/图标/交互态,所有画布组件一律使用全局语义 token 或全局 CSS 变量;无限画布工作台与画布视口底色必须唯一使用工作区底卡同源 token bg-shell-panel。',
       )
       return 1
     }
@@ -488,7 +702,7 @@ function main(argv) {
       console.error(`     ${hit.text}`)
     }
     console.error(
-      '规范: docs/UI_GUIDELINES.md §14.1; foreground/primary 只用于正文/图标/交互态,所有画布组件一律使用全局语义 token 或全局 CSS 变量。',
+      '规范: docs/UI_GUIDELINES.md §14.1; foreground/primary 只用于正文/图标/交互态,所有画布组件一律使用全局语义 token 或全局 CSS 变量;无限画布工作台与画布视口底色必须唯一使用工作区底卡同源 token bg-shell-panel。',
     )
     return 1
   }
@@ -498,3 +712,5 @@ function main(argv) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   process.exit(main(process.argv.slice(2)))
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

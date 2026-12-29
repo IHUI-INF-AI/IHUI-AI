@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { findCanvasBackgroundViolations } from '../check-canvas-visual-language.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
@@ -20,9 +21,27 @@ test('视觉规范文档已写入画布预览 token 红线与守门入口', () =
   assert.match(doc, /## 14\.1 无限画布 \/ AI 面板总览预览视觉语言/)
   assert.match(doc, /check-canvas-visual-language\.mjs/)
   assert.match(doc, /foreground.*primary.*只允许用于正文、主图标、主按钮、选中\/聚焦态/)
+  assert.match(doc, /bg-shell-panel.*工作区|工作区.*bg-shell-panel/)
   const agents = read('AGENTS.md')
   assert.match(agents, /6\.9 \*\*无限画布(?:预览)?视觉语言红线/)
   assert.match(agents, /Tailwind 彩色名调色板|check-canvas-visual-language\.mjs/)
+  assert.match(agents, /bg-shell-panel/)
+})
+
+test('无限画布工作台外框与视口底色和 MainShell 工作区底卡同 token(bg-shell-panel)', () => {
+  const shell = read('apps/web/src/components/layout/MainShell.tsx')
+  const workspaceClass = shell.match(/className="workspace-container[^"]*"/)?.[0] ?? ''
+  const workspaceBg = workspaceClass.match(/\bbg-[^\s"]+/g) ?? []
+  assert.deepEqual(workspaceBg, ['bg-shell-panel'], '工作区底卡必须使用唯一底色 bg-shell-panel')
+
+  const workbench = read('apps/web/src/components/canvas/infinite-canvas-workbench.tsx')
+  assert.deepEqual(
+    findCanvasBackgroundViolations(workbench),
+    [],
+    '无限画布工作台外框与视口必须与工作区底卡同底色 bg-shell-panel,不得自选第二套背景 token',
+  )
+  assert.match(workbench, /data-testid="ai-panel-infinite-canvas"/)
+  assert.match(workbench, /data-testid="infinite-canvas"/)
 })
 
 test('画布预览占位不再使用纯黑前景色填充或全浓度 muted-foreground', () => {
@@ -96,3 +115,5 @@ test('画布全部生产组件不使用 Tailwind 彩色名调色板,守门覆盖
     assert.equal(hit, undefined, `${path.relative(ROOT, file)} 仍使用 Tailwind 彩色名调色板: ${hit}`)
   }
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
