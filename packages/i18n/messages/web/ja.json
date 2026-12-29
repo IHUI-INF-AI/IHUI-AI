@@ -31600,6 +31600,12 @@
     "vipRefund": "返金について",
     "adminNavAgentTools": "Agent ツールチェーン",
     "adminNavRelayInsights": "ゲートウェイ診断"
+,
+    "desktopSkydiveOpen": "デスクトップ操作を開く"
+,
+    "desktopSkydiveHide": "デスクトップ操作を隠す"
+,
+    "desktopSkydiveLauncherStop": "デスクトップ操作を停止"
   },
   "news": {
     "allCategories": "All categories",

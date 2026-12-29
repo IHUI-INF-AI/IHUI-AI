@@ -31600,6 +31600,12 @@
     "vipRefund": "환불 안내",
     "adminNavAgentTools": "Agent 도구 체인",
     "adminNavRelayInsights": "게이트웨이 진단"
+,
+    "desktopSkydiveOpen": "데스크톱 제어 열기"
+,
+    "desktopSkydiveHide": "데스크톱 제어 숨기기"
+,
+    "desktopSkydiveLauncherStop": "데스크톱 제어 중지"
   },
   "news": {
     "allCategories": "All categories",

@@ -31595,6 +31595,12 @@
     "vipRefund": "Refund Policy",
     "adminNavAgentTools": "Agent toolchain",
     "adminNavRelayInsights": "Gateway diagnostics"
+,
+    "desktopSkydiveOpen": "Open desktop control"
+,
+    "desktopSkydiveHide": "Hide desktop control"
+,
+    "desktopSkydiveLauncherStop": "Stop desktop control"
   },
   "news": {
     "allCategories": "All Categories",

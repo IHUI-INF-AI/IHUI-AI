@@ -31610,6 +31610,12 @@
     "vipRefund": "退款說明",
     "adminNavAgentTools": "Agent 工具鏈",
     "adminNavRelayInsights": "網關診斷"
+,
+    "desktopSkydiveOpen": "開啟桌面操控"
+,
+    "desktopSkydiveHide": "收起桌面操控"
+,
+    "desktopSkydiveLauncherStop": "停止桌面操控"
   },
   "news": {
     "allCategories": "全部分類",
