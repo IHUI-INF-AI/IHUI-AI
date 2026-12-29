@@ -69,6 +69,17 @@ describe('总管请求体跨端同源', () => {
     expect(blank).not.toHaveProperty('custom_instructions')
   })
 
+  it('模型速度最快档才写入 model_speed，默认档不落 key', () => {
+    const fastest = buildMasterChatPayload({ message: '快一点', modelSpeed: 'fastest' })
+    expect(fastest).toEqual({ message: '快一点', model_speed: 'fastest' })
+    const fastestUpper = buildMasterChatPayload({ message: '快一点', modelSpeed: ' FASTEST ' })
+    expect(fastestUpper.model_speed).toBe('fastest')
+    const normal = buildMasterChatPayload({ message: '普通对话', modelSpeed: 'default' })
+    expect(normal).not.toHaveProperty('model_speed')
+    const blank = buildMasterChatPayload({ message: '普通对话', modelSpeed: '  ' })
+    expect(blank).not.toHaveProperty('model_speed')
+  })
+
   it('页面坐标省略空标题与空提示行', () => {
     expect(
       buildMasterPageContextLine({ pageName: '首页', pathname: '/', heading: '', alert: null }),

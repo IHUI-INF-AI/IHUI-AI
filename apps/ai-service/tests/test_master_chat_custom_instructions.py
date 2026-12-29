@@ -20,10 +20,43 @@ _DIRECTIVE = (
 def test_master_chat_request_accepts_optional_custom_instructions() -> None:
     plain = master_chat.MasterChatRequest(message="你好")
     assert plain.custom_instructions is None
+    assert plain.model_speed is None
     with_instructions = master_chat.MasterChatRequest(
         message="你好", custom_instructions=_DIRECTIVE
     )
     assert with_instructions.custom_instructions == _DIRECTIVE
+    fastest = master_chat.MasterChatRequest(message="你好", model_speed="fastest")
+    assert fastest.model_speed == "fastest"
+
+
+def test_master_model_speed_fastest_uses_fast_tier_but_explicit_model_wins(monkeypatch) -> None:
+    class _Persona:
+        model_tier = "strong"
+
+        def tier_models(self) -> dict[str, str]:
+            return {"fast": "tier-fast-model"}
+
+    async def _persona(_uid):  # noqa: ANN001
+        return _Persona()
+
+    calls: list[tuple[str, dict[str, object]]] = []
+
+    def _fake_resolve(tier, **kwargs):  # noqa: ANN001, ANN003
+        calls.append((tier, kwargs))
+        return str(kwargs.get("explicit") or f"resolved-{tier}")
+
+    monkeypatch.setattr(master_chat, "get_master_persona", _persona)
+    monkeypatch.setattr(master_chat, "resolve_master_model", _fake_resolve)
+
+    fastest = asyncio.run(master_chat._master_model_for("u1", None, "fastest"))
+    assert fastest == "resolved-fast"
+    assert calls[-1][0] == "fast"
+    assert calls[-1][1]["tier_models"] == {"fast": "tier-fast-model"}
+
+    picked = asyncio.run(master_chat._master_model_for("u1", "user-picked", "fastest"))
+    assert picked == "user-picked"
+    assert calls[-1][0] == "strong"
+    assert calls[-1][1]["explicit"] == "user-picked"
 
 
 def _stub_prompt_sections(monkeypatch) -> None:

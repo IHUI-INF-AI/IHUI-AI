@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest'
 import {
   buildDesktopCustomInstructionsDirective,
   DESKTOP_CUSTOM_INSTRUCTIONS_MAX_CHARS,
+  normalizeDesktopModelSpeed,
 } from '../desktop-custom-instructions'
 
 describe('desktop custom instructions directive', () => {
@@ -30,6 +31,24 @@ describe('desktop custom instructions directive', () => {
     const text = buildDesktopCustomInstructionsDirective('字'.repeat(1400))
     const body = text.split('<<<CUSTOM_INSTRUCTIONS\n')[1]?.split('\nCUSTOM_INSTRUCTIONS>>>')[0]
     expect(Array.from(body ?? '')).toHaveLength(DESKTOP_CUSTOM_INSTRUCTIONS_MAX_CHARS)
+  })
+
+  it('模型速度只有最快档生效，未知值回落默认档', () => {
+    expect(normalizeDesktopModelSpeed('fastest')).toBe('fastest')
+    expect(normalizeDesktopModelSpeed(' FASTEST ')).toBe('fastest')
+    expect(normalizeDesktopModelSpeed('default')).toBe('default')
+    expect(normalizeDesktopModelSpeed('pro500')).toBe('default')
+    expect(normalizeDesktopModelSpeed(null)).toBe('default')
+  })
+
+  it('总管文字对话读取桌面模型速度并随请求体传给服务端', () => {
+    const masterSend = readFileSync(
+      resolve(process.cwd(), 'src/components/master/use-master-chat-send.ts'),
+      'utf8',
+    )
+    expect(masterSend).toContain('loadDesktopModelSpeed')
+    expect(masterSend).toContain('modelSpeed,')
+    expect(masterSend).toContain('modelSpeed = await loadDesktopModelSpeed()')
   })
 
   it('写作助手与 IDE 行内改写都接入桌面自定义长期指令', () => {

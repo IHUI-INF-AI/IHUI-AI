@@ -18,6 +18,10 @@
  * 各端只保留自己的传输实现（Web 走 `runResumableSSEStream`，RN 走 XHR）与界面文案。
  */
 
+import { masterText, type MasterTextFn } from './i18n'
+
+const CHAT_CONTEXT_PREFIX = 'master.chatContext.'
+
 /** 总管当前所在页面的坐标（Web 常驻侧栏自动采集；RN 取进入总管前的来源页）。 */
 export interface MasterPageContext {
   pageName: string
@@ -26,11 +30,29 @@ export interface MasterPageContext {
   alert?: string | null
 }
 
-/** 拼成一段纯文本；空行整行省略，不写空壳字段。 */
-export function buildMasterPageContextLine(ctx: MasterPageContext): string {
-  const lines = [`当前页面：${ctx.pageName}（${ctx.pathname}）`]
-  if (ctx.heading) lines.push(`页面标题：${ctx.heading}`)
-  if (ctx.alert) lines.push(`页面提示：${ctx.alert}`)
+/** 拼成一段纯文本；空行整行省略，不写空壳字段。传翻译器则按当前语言输出，缺词条回落旧中文。 */
+export function buildMasterPageContextLine(
+  ctx: MasterPageContext,
+  t?: MasterTextFn | null,
+): string {
+  const lines = [
+    masterText(t, CHAT_CONTEXT_PREFIX, 'pageLine', '当前页面：{pageName}（{pathname}）', {
+      pageName: ctx.pageName,
+      pathname: ctx.pathname,
+    }),
+  ]
+  if (ctx.heading) {
+    lines.push(
+      masterText(t, CHAT_CONTEXT_PREFIX, 'headingLine', '页面标题：{heading}', {
+        heading: ctx.heading,
+      }),
+    )
+  }
+  if (ctx.alert) {
+    lines.push(
+      masterText(t, CHAT_CONTEXT_PREFIX, 'alertLine', '页面提示：{alert}', { alert: ctx.alert }),
+    )
+  }
   return lines.join('\n')
 }
 
@@ -41,6 +63,7 @@ export interface MasterChatPayloadInput {
   attachmentContext?: string
   pageContext?: MasterPageContext | null
   model?: string | null
+  modelSpeed?: string | null
   customInstructions?: string | null
 }
 
@@ -51,13 +74,23 @@ export interface MasterChatPayloadInput {
  * 这类占位送进后端。`attachment_context` 走独立字段而不是拼进 message：
  * message 上限 8000 字，一份 PDF 动辄数万字，拼进去只会被截掉。
  */
-export function buildMasterChatPayload(input: MasterChatPayloadInput): Record<string, unknown> {
+export function buildMasterChatPayload(
+  input: MasterChatPayloadInput,
+  t?: MasterTextFn | null,
+): Record<string, unknown> {
   const next: Record<string, unknown> = { message: input.message }
   if (input.sessionId) next.session_id = input.sessionId
   if (input.masterName) next.master_name = input.masterName
   if (input.attachmentContext) next.attachment_context = input.attachmentContext
-  if (input.pageContext) next.page_context = buildMasterPageContextLine(input.pageContext)
+  if (input.pageContext) next.page_context = buildMasterPageContextLine(input.pageContext, t)
   if (input.model && input.model !== 'auto') next.model = input.model
+  if (
+    String(input.modelSpeed ?? '')
+      .trim()
+      .toLowerCase() === 'fastest'
+  ) {
+    next.model_speed = 'fastest'
+  }
   if (input.customInstructions && input.customInstructions.trim()) {
     next.custom_instructions = input.customInstructions
   }
@@ -65,8 +98,11 @@ export function buildMasterChatPayload(input: MasterChatPayloadInput): Record<st
 }
 
 /** 与 `buildMasterChatPayload` 同源，序列化后再交给各端传输层。 */
-export function buildMasterChatBody(input: MasterChatPayloadInput): string {
-  return JSON.stringify(buildMasterChatPayload(input))
+export function buildMasterChatBody(
+  input: MasterChatPayloadInput,
+  t?: MasterTextFn | null,
+): string {
+  return JSON.stringify(buildMasterChatPayload(input, t))
 }
 
 export interface MasterMemoryDistilled {

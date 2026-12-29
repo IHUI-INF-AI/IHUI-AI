@@ -26,7 +26,10 @@ import {
 import { masterStageText } from '@ihui/shared'
 
 import type { ChatMessage } from '@/stores/chat'
-import { loadDesktopCustomInstructionsDirective } from '@/lib/desktop-custom-instructions'
+import {
+  loadDesktopCustomInstructionsDirective,
+  loadDesktopModelSpeed,
+} from '@/lib/desktop-custom-instructions'
 import { describeMasterError } from './master-error-text'
 import {
   MAX_ATTACHMENTS_PER_TURN,
@@ -72,6 +75,7 @@ export function useMasterChatSend({
   onMemoryDistilled,
 }: UseMasterChatSendOptions) {
   const t = useTranslations('masterChatSend')
+  const rootT = useTranslations()
   const chatFeedT = useTranslations('master.chatFeed')
   // 等待分段与文案取词走共享层同一份判据（@ihui/shared/master/chat），RN 端同一份；
   // 「已等 X」的文案在 shared 词库 master.chatFeed 下，Web 与手机端读到同一套。
@@ -154,7 +158,7 @@ export function useMasterChatSend({
         // 不拼进 message —— message 上限 8000 字，一份 PDF 动辄数万字，拼进去只会被截掉。
         let attachmentContext = ''
         if (files.length > 0) {
-          const block = await readAttachmentContext(files, t)
+          const block = await readAttachmentContext(files, t, rootT)
           attachmentContext = block.context
           if (block.failures.length > 0) {
             appendSystem(
@@ -166,21 +170,28 @@ export function useMasterChatSend({
         }
 
         let customInstructions = ''
+        let modelSpeed = 'default'
         try {
           customInstructions = await loadDesktopCustomInstructionsDirective()
+          modelSpeed = await loadDesktopModelSpeed()
         } catch {
           customInstructions = ''
+          modelSpeed = 'default'
         }
 
-        const requestBody = buildMasterChatBody({
-          message,
-          sessionId,
-          masterName,
-          attachmentContext,
-          pageContext,
-          model,
-          customInstructions,
-        })
+        const requestBody = buildMasterChatBody(
+          {
+            message,
+            sessionId,
+            masterName,
+            attachmentContext,
+            pageContext,
+            model,
+            modelSpeed,
+            customInstructions,
+          },
+          rootT,
+        )
 
         try {
           // 2026-12-03 流式打磨：优先走 SSE —— 文字边生成边出现，工具调用有阶段提示。
@@ -308,6 +319,7 @@ export function useMasterChatSend({
       onSessionIdChange,
       pageContext,
       queryClient,
+      rootT,
       sendingRef,
       sessionId,
       setMessages,
