@@ -172,122 +172,115 @@ def _sem() -> asyncio.Semaphore:
     return _SEM
 
 
-def _do_checkin(cookie_header: str, scene: str, proxy: str, timeout: float) -> dict[str, Any]:
-    """同步执行一次网页签到；由 async 外层用 to_thread 调。
-
-    总时长在函数内部按 deadline 收敛:页面异步请求结果写回
-    window.__doubaoLegState,这里短轮询取结果；超时当场关页返回失败,
-    不把卡住的同步线程遗留给服务进程(旧版 wait_for(to_thread) 超时后线程
-    仍在跑,会占着标签页把后续 CDP/页面操作一起拖死)。
-    """
+def _do_checkin_on_browser(
+    browser: Any,
+    cookie_header: str,
+    scene: str,
+    proxy: str,
+    timeout: float,
+) -> dict[str, Any]:
+    """同步执行一次网页签到(在 browser_hub 常驻连接/专用线程里跑,复用同一条 CDP 长连接)。"""
     import time
 
-    from playwright.sync_api import sync_playwright
-
-    from app.services.own_browser import OwnBrowserSyncBrowser, OwnBrowserUnavailable
+    from app.services.own_browser import OwnBrowserUnavailable
 
     deadline = time.monotonic() + max(15.0, float(timeout))
-    with sync_playwright() as p:
-        # 2026-12-24 李总定规:网页签到只在项目自有浏览器(智汇AI内置浏览器)里跑,
-        # 不再查找或启动系统 Chromium/Playwright 自带内核。
-        browser = OwnBrowserSyncBrowser(p)
-        try:
-            ctx = browser.new_context(locale="zh-CN", viewport={"width": 1440, "height": 900})
-        except OwnBrowserUnavailable as e:
-            return {"code": None, "message": str(e), "ok": False, "status": "fail", "action": "checkin"}
-        try:
-            # cookie 直接写进共享上下文(仅 .doubao.com 域),比逐条页面内 evaluate
-            # 少等几十秒页面主线程,且首跳就带登录态。
-            cookie_items: list[dict[str, Any]] = []
-            for part in cookie_header.split("; "):
-                if "=" not in part:
-                    continue
-                name, value = part.split("=", 1)
-                if not name.strip():
-                    continue
-                cookie_items.append({
-                    "name": name.strip(),
-                    "value": value.strip(),
-                    "domain": ".doubao.com",
-                    "path": "/",
-                })
-            if cookie_items:
-                ctx.add_cookies(cookie_items)
-            page = ctx.new_page()
-            page.set_default_timeout(_NAV_TIMEOUT_MS)
-            page.goto(
-                "https://www.doubao.com/pc/agent-explore",
-                wait_until="domcontentloaded",
-                timeout=min(int(timeout * 1000), _NAV_TIMEOUT_MS),
+    try:
+        ctx = browser.new_context(locale="zh-CN", viewport={"width": 1440, "height": 900})
+    except OwnBrowserUnavailable as e:
+        return {"code": None, "message": str(e), "ok": False, "status": "fail", "action": "checkin"}
+    try:
+        # cookie 直接写进共享上下文(仅 .doubao.com 域),比逐条页面内 evaluate
+        # 少等几十秒页面主线程,且首跳就带登录态。
+        cookie_items: list[dict[str, Any]] = []
+        for part in cookie_header.split("; "):
+            if "=" not in part:
+                continue
+            name, value = part.split("=", 1)
+            if not name.strip():
+                continue
+            cookie_items.append({
+                "name": name.strip(),
+                "value": value.strip(),
+                "domain": ".doubao.com",
+                "path": "/",
+            })
+        if cookie_items:
+            ctx.add_cookies(cookie_items)
+        page = ctx.new_page()
+        page.set_default_timeout(_NAV_TIMEOUT_MS)
+        page.goto(
+            "https://www.doubao.com/pc/agent-explore",
+            wait_until="domcontentloaded",
+            timeout=min(int(timeout * 1000), _NAV_TIMEOUT_MS),
+        )
+        remain_ms = int((deadline - time.monotonic()) * 1000)
+        page.wait_for_timeout(max(1000, min(6000, remain_ms // 4)))
+        # 2026-12-29 豆包风控自动处理:打开网页就被弹滑块/图片验证时自动完成,
+        # 避免签到请求在风控页上反复失败并继续累积风控。
+        from app.services.doubao_captcha import (
+            find_captcha_frame as _find_captcha_frame,
+            solve_slider_captcha as _solve_slider_captcha,
+        )
+        if _find_captcha_frame(page, 1.2) is not None:
+            cap = _solve_slider_captcha(
+                page, timeout_s=min(25.0, max(5.0, deadline - time.monotonic()))
             )
-            remain_ms = int((deadline - time.monotonic()) * 1000)
-            page.wait_for_timeout(max(1000, min(6000, remain_ms // 4)))
-            # 2026-12-29 豆包风控自动处理:打开网页就被弹滑块/图片验证时自动完成,
-            # 避免签到请求在风控页上反复失败并继续累积风控。
-            from app.services.doubao_captcha import (
-                find_captcha_frame as _find_captcha_frame,
-                solve_slider_captcha as _solve_slider_captcha,
+            logger.info("[doubao-web-leg] 页面滑块自动验证结果: %s", cap)
+        state = page.evaluate(_CALL_JS, {"scene": scene, "query": _WEB_QUERY})
+        # 懒加载 chunk 可能晚于首屏就绪:模块暂缺时短暂重试扫描,而不是一次判死。
+        ready_deadline = min(deadline, time.monotonic() + 25.0)
+        while (
+            isinstance(state, dict)
+            and state.get("phase") == "done"
+            and state.get("code") is None
+            and time.monotonic() < ready_deadline
+            and str(state.get("message") or "") in (
+                "no chunk global", "no require", "api module missing", "flow api options missing"
             )
-            if _find_captcha_frame(page, 1.2) is not None:
-                cap = _solve_slider_captcha(
-                    page, timeout_s=min(25.0, max(5.0, deadline - time.monotonic()))
-                )
-                logger.info("[doubao-web-leg] 页面滑块自动验证结果: %s", cap)
+        ):
+            page.wait_for_timeout(800)
             state = page.evaluate(_CALL_JS, {"scene": scene, "query": _WEB_QUERY})
-            # 懒加载 chunk 可能晚于首屏就绪:模块暂缺时短暂重试扫描,而不是一次判死。
-            ready_deadline = min(deadline, time.monotonic() + 25.0)
-            while (
-                isinstance(state, dict)
-                and state.get("phase") == "done"
-                and state.get("code") is None
-                and time.monotonic() < ready_deadline
-                and str(state.get("message") or "") in (
-                    "no chunk global", "no require", "api module missing", "flow api options missing"
+        while isinstance(state, dict) and state.get("phase") != "done" and time.monotonic() < deadline:
+            page.wait_for_timeout(400)
+            state = page.evaluate("() => window.__doubaoLegState || null")
+        if not isinstance(state, dict):
+            return {"code": None, "message": "页面未返回签到结果", "ok": False, "status": "fail", "action": "checkin"}
+        if state.get("phase") != "done":
+            return {
+                "code": None,
+                "message": f"网页签到请求超时({int(timeout)}s)",
+                "ok": False,
+                "status": "fail",
+                "action": "checkin",
+            }
+        # 请求返回风控人机验证码时:等验证码弹窗出现→自动完成→重放一次签到调用。
+        verifier_code = str(state.get("code") or "")
+        verifier_msg = str(state.get("message") or "")
+        if (
+            (verifier_code == "710022004" or "验证" in verifier_msg)
+            and state.get("code") != 0
+            and time.monotonic() + 8.0 < deadline
+        ):
+            if _find_captcha_frame(page, 2.5) is not None:
+                cap = _solve_slider_captcha(
+                    page, timeout_s=min(30.0, max(5.0, deadline - time.monotonic()))
                 )
-            ):
-                page.wait_for_timeout(800)
-                state = page.evaluate(_CALL_JS, {"scene": scene, "query": _WEB_QUERY})
-            while isinstance(state, dict) and state.get("phase") != "done" and time.monotonic() < deadline:
-                page.wait_for_timeout(400)
-                state = page.evaluate("() => window.__doubaoLegState || null")
-            if not isinstance(state, dict):
-                return {"code": None, "message": "页面未返回签到结果", "ok": False, "status": "fail", "action": "checkin"}
-            if state.get("phase") != "done":
-                return {
-                    "code": None,
-                    "message": f"网页签到请求超时({int(timeout)}s)",
-                    "ok": False,
-                    "status": "fail",
-                    "action": "checkin",
-                }
-            # 请求返回风控人机验证码时:等验证码弹窗出现→自动完成→重放一次签到调用。
-            verifier_code = str(state.get("code") or "")
-            verifier_msg = str(state.get("message") or "")
-            if (
-                (verifier_code == "710022004" or "验证" in verifier_msg)
-                and state.get("code") != 0
-                and time.monotonic() + 8.0 < deadline
-            ):
-                if _find_captcha_frame(page, 2.5) is not None:
-                    cap = _solve_slider_captcha(
-                        page, timeout_s=min(30.0, max(5.0, deadline - time.monotonic()))
-                    )
-                    logger.info("[doubao-web-leg] 风控后滑块自动验证结果: %s", cap)
-                    if cap.get("ok"):
-                        page.wait_for_timeout(1200)
-                        state = page.evaluate(_CALL_JS, {"scene": scene, "query": _WEB_QUERY})
-                        retry_until = min(deadline, time.monotonic() + 20.0)
-                        while (
-                            isinstance(state, dict)
-                            and state.get("phase") != "done"
-                            and time.monotonic() < retry_until
-                        ):
-                            page.wait_for_timeout(400)
-                            state = page.evaluate("() => window.__doubaoLegState || null")
-            return state
-        finally:
-            ctx.close()
-            browser.close()
+                logger.info("[doubao-web-leg] 风控后滑块自动验证结果: %s", cap)
+                if cap.get("ok"):
+                    page.wait_for_timeout(1200)
+                    state = page.evaluate(_CALL_JS, {"scene": scene, "query": _WEB_QUERY})
+                    retry_until = min(deadline, time.monotonic() + 20.0)
+                    while (
+                        isinstance(state, dict)
+                        and state.get("phase") != "done"
+                        and time.monotonic() < retry_until
+                    ):
+                        page.wait_for_timeout(400)
+                        state = page.evaluate("() => window.__doubaoLegState || null")
+        return state
+    finally:
+        ctx.close()
 
 
 async def client_checkin(
@@ -303,7 +296,16 @@ async def client_checkin(
         return {"code": None, "message": "cookie 为空", "ok": False, "status": "fail", "action": "checkin"}
     try:
         async with _sem():
-            data = await asyncio.wait_for(asyncio.to_thread(_do_checkin, cookie_header, scene, proxy, timeout), timeout=timeout + 5)
+            from app.services.browser_hub import hub
+
+            data = await asyncio.wait_for(
+                hub.run_owned_browser(
+                    lambda browser: _do_checkin_on_browser(
+                        browser, cookie_header, scene, proxy, timeout
+                    )
+                ),
+                timeout=timeout + 5,
+            )
     except TimeoutError:
         return {"code": None, "message": "网页内签到超时", "ok": False, "status": "fail", "action": "checkin"}
     except Exception as e:  # noqa: BLE001

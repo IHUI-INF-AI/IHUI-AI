@@ -39,6 +39,25 @@ CAPTCHA_BOX_SELECTOR = "#vc_captcha_box"
 BG_IMAGE_SELECTOR = "#captcha_verify_image"
 PIECE_IMAGE_SELECTOR = "#captcha-verify_img_slide"
 SLIDER_BTN_SELECTOR = ".captcha-slider-btn"
+# 只认「真正可见」的验证码元素:页面常预埋隐藏的 #vc_captcha_box 占位,
+# 不看可见性会让无验证码的正常页面被误判为 unsupported 甚至白等超时。
+_CAPTCHA_PRESENT_JS = r"""
+() => {
+  const visible = (el) => {
+    if (!el) return false;
+    const r = el.getBoundingClientRect();
+    if (r.width < 8 || r.height < 8) return false;
+    const s = window.getComputedStyle(el);
+    return s.display !== 'none' && s.visibility !== 'hidden' && Number(s.opacity || '1') > 0.05;
+  };
+  return !!(
+    visible(document.querySelector('#captcha_verify_image')) ||
+    visible(document.querySelector('#captcha-verify_img_slide')) ||
+    visible(document.querySelector('.captcha-slider-btn')) ||
+    visible(document.querySelector('#vc_captcha_box'))
+  );
+}
+"""
 VERIFY_CENTER_SCRIPT = (
     "https://lf-rc1.yhgfb-cn-static.com/obj/rc-verifycenter/verifycenter/@latest/index.js"
 )
@@ -277,19 +296,26 @@ def coerce_verify_data(raw: str | dict[str, Any] | None) -> str | None:
     return text
 
 
+def _frame_has_visible_captcha(frame: Any) -> bool:
+    """轻量判断某个 frame 是否出现可见验证码;不用 query_selector 以免吃满默认超时。"""
+    try:
+        return bool(frame.evaluate(_CAPTCHA_PRESENT_JS))
+    except Exception:  # noqa: BLE001 — frame 正在导航/已销毁时跳过
+        return False
+
+
 def _find_captcha_frame(page: Any, timeout_s: float) -> Any | None:
-    deadline = time.monotonic() + max(1.0, timeout_s)
-    while time.monotonic() < deadline:
-        for frame in page.frames:
-            try:
-                if frame.query_selector(CAPTCHA_BOX_SELECTOR) or frame.query_selector(
-                    BG_IMAGE_SELECTOR
-                ):
-                    return frame
-            except Exception:  # noqa: BLE001 — frame 正在导航时跳过
-                continue
-        page.wait_for_timeout(300)
-    return None
+    deadline = time.monotonic() + max(0.5, timeout_s)
+    while True:
+        for frame in list(page.frames):
+            if _frame_has_visible_captcha(frame):
+                return frame
+        if time.monotonic() >= deadline:
+            return None
+        try:
+            page.wait_for_timeout(250)
+        except Exception:  # noqa: BLE001 — 页面已关闭时尽快退出
+            return None
 
 
 def find_captcha_frame(page: Any, timeout_s: float) -> Any | None:
@@ -387,7 +413,9 @@ def solve_slider_captcha(
                     "attempts": attempt,
                     "score": score,
                 }
-            btn_box = frame.locator(SLIDER_BTN_SELECTOR).bounding_box()
+            btn_box = frame.locator(SLIDER_BTN_SELECTOR).bounding_box(
+                timeout=max(1000, min(4000, int((deadline - time.monotonic()) * 1000)))
+            )
             if not btn_box:
                 return {
                     "ok": False,
@@ -435,17 +463,8 @@ def solve_slider_captcha(
                         "distance": round(distance, 1),
                     }
                     break
-                # iframe 被移除且页面上没有 captcha 框,视为自动关闭成功
-                still = False
-                for fr in page.frames:
-                    try:
-                        if fr.query_selector(CAPTCHA_BOX_SELECTOR) or fr.query_selector(
-                            BG_IMAGE_SELECTOR
-                        ):
-                            still = True
-                            break
-                    except Exception:  # noqa: BLE001
-                        continue
+                # iframe 被移除且页面上没有可见 captcha 框,视为自动关闭成功
+                still = any(_frame_has_visible_captcha(fr) for fr in list(page.frames))
                 if not still:
                     outcome = "closed"
                     break
@@ -539,149 +558,300 @@ def _trigger_chat_message(page: Any) -> bool:
         return False
 
 
-def _do_verify_sync(
+def _is_doubao_cookie(c: dict[str, Any]) -> bool:
+    return "doubao.com" in str(c.get("domain") or c.get("host") or "").lower()
+
+
+def _merge_doubao_cookie_jar(
+    cookies_obj: list[Any],
+    browser_before: list[dict[str, Any]],
+    browser_after: list[dict[str, Any]],
+) -> tuple[list[Any], int, int]:
+    """把浏览器验证后轮换的新 cookie 合并回号池 cookie 列表(不引入其它任务/账号的 cookie)。"""
+    original = [dict(item) if isinstance(item, dict) else item for item in cookies_obj]
+    original_by_name = {
+        item.get("name"): item
+        for item in original
+        if isinstance(item, dict) and isinstance(item.get("name"), str)
+    }
+    before_names = {
+        c.get("name")
+        for c in browser_before
+        if isinstance(c, dict) and _is_doubao_cookie(c) and isinstance(c.get("name"), str)
+    }
+    after_by_name = {
+        c.get("name"): c
+        for c in browser_after
+        if isinstance(c, dict) and _is_doubao_cookie(c) and isinstance(c.get("name"), str)
+    }
+    changed = 0
+    added = 0
+    for item in original:
+        if not isinstance(item, dict):
+            continue
+        name = item.get("name")
+        cur = item.get("value")
+        new_cookie = after_by_name.get(name) if isinstance(name, str) else None
+        new_val = new_cookie.get("value") if isinstance(new_cookie, dict) else None
+        if isinstance(new_val, str) and new_val and new_val != cur:
+            item["value"] = new_val
+            changed += 1
+    for name, cookie in after_by_name.items():
+        if name in original_by_name or name in before_names:
+            continue
+        value = cookie.get("value")
+        if not isinstance(value, str) or not value:
+            continue
+        entry: dict[str, Any] = {"name": name, "value": value}
+        host = cookie.get("domain") or cookie.get("host")
+        if isinstance(host, str) and host:
+            entry["host"] = host
+        original.append(entry)
+        added += 1
+    return original, changed, added
+
+
+async def _persist_doubao_cookies(
+    pool_account_id: str,
+    cred_version: int,
+    cookies_obj: list[Any],
+) -> bool:
+    """CAS 回写豆包 cookie（带 cred_version 防止用旧浏览器快照覆盖并发登录/续期的新票）。"""
+    from app.services import checkin_store
+
+    try:
+        raw = json.dumps(cookies_obj, ensure_ascii=False, separators=(",", ":"))
+        encrypted = checkin_store._relay_encrypt(raw)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("[doubao_captcha] 加密新 cookie 失败: %s", exc)
+        return False
+    pool = await checkin_store.get_shared_pool()
+    async with pool.acquire() as conn:
+        applied = await conn.fetchval(
+            """
+            UPDATE ai_relay_account_pool
+               SET cookies_enc = $2,
+                   cred_version = cred_version + 1,
+                   updated_at = NOW()
+             WHERE id::text = $1
+               AND provider_code = 'doubao'
+               AND cred_version = $3
+         RETURNING cred_version
+            """,
+            str(pool_account_id),
+            encrypted,
+            int(cred_version),
+        )
+    if applied is None:
+        logger.info(
+            "[doubao_captcha] 豆包 cookie 未回写(版本已前进,避免覆盖新票) account=%s",
+            pool_account_id,
+        )
+        return False
+    logger.info(
+        "[doubao_captcha] 豆包 cookie 已回写 account=%s new_version=%s",
+        pool_account_id,
+        applied,
+    )
+    return True
+
+
+def _do_verify_on_browser(
+    browser: Any,
     cookie_header: str,
     *,
     verify_data: str | None = None,
     trigger_message: bool = False,
     timeout: float = 90.0,
+    cookie_trace: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """同步执行一次豆包验证码处理(由 async 外层 to_thread 调)。"""
-    from playwright.sync_api import sync_playwright
-
-    from app.services.own_browser import OwnBrowserSyncBrowser, OwnBrowserUnavailable
+    """在已连上的项目自有浏览器上执行一次豆包验证码处理(由 BrowserHub 专用线程复用长连接)。"""
+    from app.services.own_browser import OwnBrowserUnavailable
 
     deadline = time.monotonic() + max(15.0, timeout)
-    with sync_playwright() as p:
-        browser = OwnBrowserSyncBrowser(p)
-        try:
-            ctx = browser.new_context(locale="zh-CN", viewport={"width": 1440, "height": 900})
-        except OwnBrowserUnavailable as exc:
+    ctx = None
+    try:
+        for attempt in range(2):
+            try:
+                ctx = browser.new_context(locale="zh-CN", viewport={"width": 1440, "height": 900})
+                break
+            except OwnBrowserUnavailable as exc:
+                return {
+                    "ok": False,
+                    "status": "own_browser_unavailable",
+                    "detail": str(exc),
+                    "attempts": 0,
+                }
+            except Exception as exc:  # noqa: BLE001
+                logger.warning(
+                    "[doubao_captcha] 连接自有浏览器失败(第 %s 次): %s", attempt + 1, exc
+                )
+                if attempt == 0 and (deadline - time.monotonic()) > 50.0:
+                    time.sleep(2.0)
+                    continue
+                return {
+                    "ok": False,
+                    "status": "own_browser_unavailable",
+                    "detail": f"连接自有浏览器超时: {type(exc).__name__}: {exc}"[:240],
+                    "attempts": 0,
+                }
+        if ctx is None:
             return {
                 "ok": False,
                 "status": "own_browser_unavailable",
-                "detail": str(exc),
+                "detail": "连接自有浏览器失败",
                 "attempts": 0,
             }
-        try:
-            items: list[dict[str, Any]] = []
-            for part in cookie_header.split("; "):
-                if "=" not in part:
-                    continue
-                name, value = part.split("=", 1)
-                if name.strip():
-                    items.append(
-                        {
-                            "name": name.strip(),
-                            "value": value.strip(),
-                            "domain": ".doubao.com",
-                            "path": "/",
-                        }
-                    )
-            if items:
-                ctx.add_cookies(items)
-            page = ctx.new_page()
-            page.set_default_timeout(20_000)
-            page.goto("https://www.doubao.com/chat/", wait_until="domcontentloaded", timeout=35_000)
-            page.wait_for_timeout(1500)
-
-            # 先看页面自己是否已经弹验证码
-            frame = _find_captcha_frame(page, 1.5)
-            if frame is None and verify_data:
-                installed = page.evaluate(_INSTALL_VERIFY_SDK_JS)
-                if not installed:
-                    return {
-                        "ok": False,
-                        "status": "sdk_unavailable",
-                        "detail": "字节验证中心 SDK 未加载",
-                        "attempts": 0,
+        if cookie_trace is not None:
+            try:
+                cookie_trace["before"] = ctx.cookies()
+            except Exception:  # noqa: BLE001
+                cookie_trace["before"] = []
+        items: list[dict[str, Any]] = []
+        for part in cookie_header.split("; "):
+            if "=" not in part:
+                continue
+            name, value = part.split("=", 1)
+            if name.strip():
+                items.append(
+                    {
+                        "name": name.strip(),
+                        "value": value.strip(),
+                        "domain": ".doubao.com",
+                        "path": "/",
                     }
-                rendered = page.evaluate(
-                    r"""
-                    (vd) => {
-                      window.__doubaoVerifyResult = { status: 'pending' };
-                      try {
-                        const commonOptions = { aid: 497858, app_name: 'doubao', lang: 'zh', scene_level: 'p2' };
-                        if (window.verifySDK.initVerifyOptions) window.verifySDK.initVerifyOptions({ commonOptions, captchaOptions: {} });
-                        window.verifySDK.autoRender({
-                          verify_data: vd,
-                          commonOptions,
-                          captchaOptions: {
-                            successCb: (headers) => { window.__doubaoVerifyResult = { status: 'success', headers: headers || null }; },
-                            closeCb: () => { window.__doubaoVerifyResult = { status: 'closed' }; },
-                            errorCb: (e) => { window.__doubaoVerifyResult = { status: 'error', message: String((e && e.message) || e) }; }
-                          }
-                        });
-                        return true;
-                      } catch (e) {
-                        window.__doubaoVerifyResult = { status: 'error', message: String((e && e.message) || e) };
-                        return false;
-                      }
-                    }
-                    """,
-                    verify_data,
                 )
-                if not rendered:
-                    result = page.evaluate("() => window.__doubaoVerifyResult || null")
-                    return {
-                        "ok": False,
-                        "status": "render_error",
-                        "detail": f"验证码渲染失败: {result}",
-                        "attempts": 0,
-                    }
-                frame = _find_captcha_frame(page, 10.0)
-            if frame is None and (trigger_message or not verify_data):
-                # 无响应头验证参数时:发一条探测消息触发网站自身风控弹窗
-                if _trigger_chat_message(page):
-                    frame = _find_captcha_frame(page, 15.0)
-                if frame is None:
-                    return {
-                        "ok": False,
-                        "status": "no_captcha",
-                        "detail": "未出现滑块验证码(可能当前无需验证或页面未登录)",
-                        "attempts": 0,
-                    }
+        if items:
+            ctx.add_cookies(items)
+        page = ctx.new_page()
+        page.set_default_timeout(12_000)
+        page.goto("https://www.doubao.com/chat/", wait_until="domcontentloaded", timeout=35_000)
+        page.wait_for_timeout(1500)
+
+        # 先看页面自己是否已经弹验证码
+        frame = _find_captcha_frame(page, 1.5)
+        if frame is None and verify_data:
+            installed = page.evaluate(_INSTALL_VERIFY_SDK_JS)
+            if not installed:
+                return {
+                    "ok": False,
+                    "status": "sdk_unavailable",
+                    "detail": "字节验证中心 SDK 未加载",
+                    "attempts": 0,
+                }
+            rendered = page.evaluate(
+                r"""
+                (vd) => {
+                  window.__doubaoVerifyResult = { status: 'pending' };
+                  try {
+                    const commonOptions = { aid: 497858, app_name: 'doubao', lang: 'zh', scene_level: 'p2' };
+                    if (window.verifySDK.initVerifyOptions) window.verifySDK.initVerifyOptions({ commonOptions, captchaOptions: {} });
+                    window.verifySDK.autoRender({
+                      verify_data: vd,
+                      commonOptions,
+                      captchaOptions: {
+                        successCb: (headers) => { window.__doubaoVerifyResult = { status: 'success', headers: headers || null }; },
+                        closeCb: () => { window.__doubaoVerifyResult = { status: 'closed' }; },
+                        errorCb: (e) => { window.__doubaoVerifyResult = { status: 'error', message: String((e && e.message) || e) }; }
+                      }
+                    });
+                    return true;
+                  } catch (e) {
+                    window.__doubaoVerifyResult = { status: 'error', message: String((e && e.message) || e) };
+                    return false;
+                  }
+                }
+                """,
+                verify_data,
+            )
+            if not rendered:
+                result = page.evaluate("() => window.__doubaoVerifyResult || null")
+                return {
+                    "ok": False,
+                    "status": "render_error",
+                    "detail": f"验证码渲染失败: {result}",
+                    "attempts": 0,
+                }
+            frame = _find_captcha_frame(page, 10.0)
+        # 只有调用方明确要求探测消息时才发消息(无头参数但只是例行巡检时不能白打扰账号)
+        if frame is None and trigger_message:
+            if _trigger_chat_message(page):
+                frame = _find_captcha_frame(page, 15.0)
             if frame is None:
                 return {
                     "ok": False,
-                    "status": "not_found",
-                    "detail": "等待验证码弹窗超时",
+                    "status": "no_captcha",
+                    "detail": "未出现滑块验证码(可能当前无需验证或页面未登录)",
                     "attempts": 0,
                 }
-            remain = max(5.0, deadline - time.monotonic())
-            out = solve_slider_captcha(page, timeout_s=min(remain, 35.0))
-            if out.get("ok"):
-                # 等 SDK 成功回调/服务端落状态
-                page.wait_for_timeout(1000)
-                try:
-                    sdk_state = page.evaluate("() => window.__doubaoVerifyResult || null")
-                    if isinstance(sdk_state, dict) and sdk_state.get("status") in ("error", "closed"):
-                        out = {
-                            **out,
-                            "ok": sdk_state.get("status") == "success",
-                            "status": str(sdk_state.get("status")),
-                            "detail": str(sdk_state.get("message") or out.get("detail") or ""),
-                        }
-                except Exception:  # noqa: BLE001
-                    pass
-            return out
-        except Exception as exc:  # noqa: BLE001
-            logger.warning("[doubao_captcha] 处理异常: %s", exc)
+        if frame is None:
             return {
                 "ok": False,
-                "status": "error",
-                "detail": f"{type(exc).__name__}: {exc}"[:240],
+                "status": "not_found",
+                "detail": "等待验证码弹窗超时",
                 "attempts": 0,
             }
-        finally:
+        remain = max(5.0, deadline - time.monotonic())
+        out = solve_slider_captcha(page, timeout_s=min(max(remain, 8.0), 35.0))
+        if out.get("ok"):
+            # 等 SDK 成功回调/服务端落状态
+            page.wait_for_timeout(1000)
+            try:
+                sdk_state = page.evaluate("() => window.__doubaoVerifyResult || null")
+                if isinstance(sdk_state, dict) and sdk_state.get("status") in ("error", "closed"):
+                    out = {
+                        **out,
+                        "ok": sdk_state.get("status") == "success",
+                        "status": str(sdk_state.get("status")),
+                        "detail": str(sdk_state.get("message") or out.get("detail") or ""),
+                    }
+            except Exception:  # noqa: BLE001
+                pass
+        return out
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("[doubao_captcha] 处理异常: %s", exc)
+        return {
+            "ok": False,
+            "status": "error",
+            "detail": f"{type(exc).__name__}: {exc}"[:240],
+            "attempts": 0,
+        }
+    finally:
+        if ctx is not None:
+            if cookie_trace is not None:
+                try:
+                    cookie_trace["after"] = ctx.cookies()
+                except Exception:  # noqa: BLE001
+                    cookie_trace["after"] = []
             try:
                 ctx.close()
             except Exception:  # noqa: BLE001
                 pass
-            try:
-                browser.close()
-            except Exception:  # noqa: BLE001
-                pass
+
+
+async def _run_verify_via_browser_hub(
+    cookie_header: str,
+    *,
+    verify_data: str | None = None,
+    trigger_message: bool = False,
+    timeout: float = 90.0,
+    cookie_trace: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """经 browser_hub 的常驻 Playwright 连接与专用线程执行验证,避免反复 connect_over_cdp 卡死。"""
+    import asyncio
+
+    from app.services.browser_hub import hub
+
+    return await hub.run_owned_browser(
+        lambda browser: _do_verify_on_browser(
+            browser,
+            cookie_header,
+            verify_data=verify_data,
+            trigger_message=trigger_message,
+            timeout=timeout,
+            cookie_trace=cookie_trace,
+        )
+    )
 
 
 async def ensure_doubao_verified(
@@ -701,7 +871,7 @@ async def ensure_doubao_verified(
     async with pool.acquire() as conn:
         row = await conn.fetchrow(
             """
-            SELECT id, uid, provider_code, cookies_enc
+            SELECT id, uid, provider_code, cookies_enc, cred_version
             FROM ai_relay_account_pool
             WHERE id::text = $1 AND provider_code = 'doubao'
             """,
@@ -760,13 +930,32 @@ async def ensure_doubao_verified(
         bool(vd),
         bool(trigger_message),
     )
-    out = await asyncio.to_thread(
-        _do_verify_sync,
+    cookie_trace: dict[str, Any] = {}
+    out = await _run_verify_via_browser_hub(
         cookie_header,
         verify_data=vd,
         trigger_message=trigger_message,
         timeout=timeout,
+        cookie_trace=cookie_trace,
     )
+    if isinstance(cookies_obj, list):
+        merged, changed, added = _merge_doubao_cookie_jar(
+            cookies_obj,
+            cookie_trace.get("before") or [],
+            cookie_trace.get("after") or [],
+        )
+        if changed or added:
+            ok_persist = await _persist_doubao_cookies(
+                str(pool_account_id), int(row["cred_version"] or 0), merged
+            )
+            out = {
+                **out,
+                "cookieSync": {
+                    "changed": changed,
+                    "added": added,
+                    "persisted": ok_persist,
+                },
+            }
     logger.info(
         "[doubao_captcha] 自动验证结束 account=%s ok=%s status=%s detail=%s",
         pool_account_id,

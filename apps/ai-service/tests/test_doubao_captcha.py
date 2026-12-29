@@ -11,6 +11,7 @@ import numpy as np
 from PIL import Image
 
 from app.services.doubao_captcha import (
+    _merge_doubao_cookie_jar,
     build_drag_points,
     coerce_verify_data,
     compute_drag_distance,
@@ -113,3 +114,32 @@ def test_coerce_verify_data_base64_json():
     assert json.loads(out)["code"] == 10000
     assert coerce_verify_data("") is None
     assert coerce_verify_data(None) is None
+
+
+def test_merge_doubao_cookie_jar_updates_rotated_and_adds_new_only():
+    original = [
+        {"host": ".doubao.com", "name": "sessionid", "value": "old"},
+        {"host": ".doubao.com", "name": "ttwid", "value": "same"},
+    ]
+    before = [
+        {"name": "sessionid", "value": "other", "domain": ".doubao.com"},
+        {"name": "user_tab_cookie", "value": "keep", "domain": ".doubao.com"},
+    ]
+    after = [
+        {"name": "sessionid", "value": "new", "domain": ".doubao.com"},
+        {"name": "ttwid", "value": "same", "domain": ".doubao.com"},
+        {"name": "fresh_ticket", "value": "abc", "domain": ".doubao.com"},
+        {"name": "user_tab_cookie", "value": "tampered", "domain": ".doubao.com"},
+        {"name": "other_site", "value": "x", "domain": ".example.com"},
+    ]
+    merged, changed, added = _merge_doubao_cookie_jar(original, before, after)
+    by_name = {item["name"]: item for item in merged}
+    assert changed == 1 and added == 1
+    assert by_name["sessionid"]["value"] == "new"
+    assert by_name["fresh_ticket"] == {
+        "name": "fresh_ticket",
+        "value": "abc",
+        "host": ".doubao.com",
+    }
+    assert "user_tab_cookie" not in by_name
+    assert "other_site" not in by_name

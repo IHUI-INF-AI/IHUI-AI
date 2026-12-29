@@ -2701,6 +2701,22 @@ class BrowserHub:
             if self._snapshot_task is None or self._snapshot_task.done():
                 self._snapshot_task = asyncio.create_task(self._session_snapshot_loop())
 
+    async def run_owned_browser(self, func: Callable[[Any], _T]) -> _T:
+        """在浏览器中枢的常驻专用线程里执行自带上下文的任务(复用同一条 CDP 长连接)。
+
+        WebView2 的调试端口在 Playwright connect_over_cdp 断开后会卡死,之后新连接会
+        30 秒超时;豆包滑块验证/网页签到必须复用这条常驻连接,不能每次自行 sync_playwright。
+        """
+        await self.start()
+        loop = asyncio.get_running_loop()
+
+        def _work() -> _T:
+            if self._browser is None:
+                raise RuntimeError("浏览器中枢尚未就绪")
+            return func(self._browser)
+
+        return await loop.run_in_executor(self._executor, _work)
+
     async def stop(self) -> None:
         """关闭 Chromium 实例(应用关闭时调用)。"""
         if self._snapshot_task is not None:
