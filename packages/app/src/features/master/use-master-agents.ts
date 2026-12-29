@@ -42,6 +42,7 @@ import {
   patchDefinitionDraft,
   readDefinitionDraft,
   rollbackDefinitionVersion,
+  setDefinitionStatus,
 } from './master-agents-requests'
 
 export type {
@@ -63,6 +64,8 @@ export function useMasterAgents(options: UseMasterAgentsOptions): UseMasterAgent
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [definitionDeletingId, setDefinitionDeletingId] = useState<string | null>(null)
   const [definitionDeleteError, setDefinitionDeleteError] = useState('')
+  const [definitionToggling, setDefinitionToggling] = useState(false)
+  const [definitionToggleError, setDefinitionToggleError] = useState('')
   const [draftLoading, setDraftLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [draftError, setDraftError] = useState('')
@@ -196,6 +199,35 @@ export function useMasterAgents(options: UseMasterAgentsOptions): UseMasterAgent
     [request],
   )
 
+  /** 批量启停登记态智能体：逐条串行走带版本号的接口，成功项本地更新状态。 */
+  const toggleDefinitions = useCallback(
+    async (definitionIds: string[], action: 'enable' | 'disable'): Promise<boolean> => {
+      const ids = Array.from(new Set(definitionIds.filter(Boolean)))
+      if (ids.length === 0) return true
+      setDefinitionToggling(true)
+      setDefinitionToggleError('')
+      let failedMessage = ''
+      const okIds = new Set<string>()
+      for (const id of ids) {
+        const outcome = await setDefinitionStatus(request, id, action)
+        if (outcome.ok) okIds.add(id)
+        else if (!failedMessage) failedMessage = outcome.message
+      }
+      if (okIds.size > 0) {
+        const nextStatus = action === 'disable' ? 'disabled' : 'active'
+        setItems((prev) =>
+          prev.map((row) =>
+            row.source === 'registry' && okIds.has(row.id) ? { ...row, status: nextStatus } : row,
+          ),
+        )
+      }
+      if (failedMessage) setDefinitionToggleError(failedMessage)
+      setDefinitionToggling(false)
+      return !failedMessage
+    },
+    [request],
+  )
+
   return {
     items,
     loading,
@@ -206,6 +238,9 @@ export function useMasterAgents(options: UseMasterAgentsOptions): UseMasterAgent
     definitionDeletingId,
     definitionDeleteError,
     removeDefinition,
+    definitionToggling,
+    definitionToggleError,
+    toggleDefinitions,
     draftLoading,
     saving,
     draftError,

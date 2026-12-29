@@ -392,6 +392,9 @@ export default function MasterPage() {
         onDeleteDefinition={(id) => void agents.removeDefinition(id)}
         definitionDeleteBusyId={agents.definitionDeletingId}
         definitionDeleteError={agents.definitionDeleteError}
+        onToggleDefinitions={agents.toggleDefinitions}
+        definitionToggling={agents.definitionToggling}
+        definitionToggleError={agents.definitionToggleError}
         onOpenTasks={() => void Taro.navigateTo({ url: '/pkg-user/master-tasks/index' })}
         onOpenSchedule={() => void Taro.navigateTo({ url: '/pkg-mirror/master-schedule/index' })}
         onOpenApprovals={() => void Taro.navigateTo({ url: '/pkg-user/master-approvals/index' })}

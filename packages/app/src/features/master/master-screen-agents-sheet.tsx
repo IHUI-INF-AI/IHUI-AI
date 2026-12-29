@@ -5,6 +5,7 @@
 /**
  * 「AI 总管」的「我的智能体」抽屉（2026-12-10 O76 第三十二刀），从 master-screen-sheets 拆出。
  */
+import { useEffect, useMemo, useState } from 'react'
 import { FlatList, Text, View } from 'react-native'
 import { Plus } from 'lucide-react-native'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
@@ -28,12 +29,15 @@ export function MasterAgentsSheet({
   agentsLoading,
   agentDeleteError,
   definitionDeleteError,
+  definitionToggleError,
   canEditDefinition,
   agentDeleteBusyId,
   definitionDeleteBusyId,
+  definitionToggling = false,
   createAgentLabel,
   onCreate,
   onOpenAgent,
+  onToggleDefinitions,
   onOpenAgentChat,
   onDeleteAgent,
   onDeleteDefinition,
@@ -50,12 +54,18 @@ export function MasterAgentsSheet({
   agentsLoading: boolean
   agentDeleteError: string
   definitionDeleteError: string
+  definitionToggleError?: string
   canEditDefinition: boolean
   agentDeleteBusyId: string | null
   definitionDeleteBusyId: string | null
+  definitionToggling?: boolean
   createAgentLabel: string
   onCreate?: () => void
   onOpenAgent?: (agentId: string) => void
+  onToggleDefinitions?: (
+    definitionIds: string[],
+    action: 'enable' | 'disable',
+  ) => Promise<boolean> | void
   onOpenAgentChat?: (definitionId: string, name: string) => void
   onDeleteAgent?: (agentId: string) => void
   onDeleteDefinition?: (definitionId: string) => void
@@ -64,6 +74,51 @@ export function MasterAgentsSheet({
   onConfirmDefinition: (agentId: string) => void
 }) {
   const t = useMasterT()
+  const [selectionMode, setSelectionMode] = useState(false)
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+
+  useEffect(() => {
+    if (!open) {
+      setSelectionMode(false)
+      setSelectedIds(new Set())
+    }
+  }, [open])
+
+  const selectableIds = useMemo(() => {
+    const ids = new Set<string>()
+    if (!canEditDefinition) return ids
+    for (const agent of agents ?? []) {
+      if (agent.source === 'registry' && agent.id) ids.add(agent.id)
+    }
+    return ids
+  }, [agents, canEditDefinition])
+
+  const canBatch = !!onToggleDefinitions && selectableIds.size > 0
+  const selectedCount = Array.from(selectedIds).filter((id) => selectableIds.has(id)).length
+
+  const exitSelection = () => {
+    setSelectionMode(false)
+    setSelectedIds(new Set())
+  }
+
+  const toggleSelect = (agentId: string) => {
+    if (definitionToggling || !selectableIds.has(agentId)) return
+    setSelectedIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(agentId)) next.delete(agentId)
+      else next.add(agentId)
+      return next
+    })
+  }
+
+  const runBatch = async (action: 'enable' | 'disable') => {
+    if (!onToggleDefinitions || definitionToggling) return
+    const ids = Array.from(selectedIds).filter((id) => selectableIds.has(id))
+    if (ids.length === 0) return
+    const ok = await onToggleDefinitions(ids, action)
+    if (ok !== false) exitSelection()
+  }
+
   if (!open) return null
   return (
     <>
@@ -77,7 +132,29 @@ export function MasterAgentsSheet({
         <View style={styles.sheetHeader}>
           <Text style={styles.sheetTitle}>{t('master.agentsSheet.title')}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm }}>
-            {onCreate ? (
+            {canBatch ? (
+              <Button
+                variant="outline"
+                size="mini"
+                style={styles.headerAction}
+                onPress={() => {
+                  if (selectionMode) exitSelection()
+                  else setSelectionMode(true)
+                }}
+                accessibilityLabel={
+                  selectionMode
+                    ? t('master.agentsSheet.batchCancel')
+                    : t('master.agentsSheet.batch')
+                }
+              >
+                <Text style={styles.headerActionText}>
+                  {selectionMode
+                    ? t('master.agentsSheet.batchCancel')
+                    : t('master.agentsSheet.batch')}
+                </Text>
+              </Button>
+            ) : null}
+            {onCreate && !selectionMode ? (
               <Button
                 variant="outline"
                 size="mini"
@@ -92,8 +169,40 @@ export function MasterAgentsSheet({
             <CloseButton onPress={onClose} accessibilityLabel={t('common.close')} />
           </View>
         </View>
-        {agentDeleteError || definitionDeleteError ? (
-          <ErrorToast message={agentDeleteError || definitionDeleteError} />
+        {selectionMode ? (
+          <>
+            <View style={styles.sheetBatchBar}>
+              <Text style={styles.sheetBatchMeta}>
+                {t('master.agentsSheet.batchSelected', { count: selectedCount })}
+              </Text>
+              <View style={styles.sheetBatchActions}>
+                <Button
+                  variant="outline"
+                  size="mini"
+                  style={styles.headerAction}
+                  disabled={selectedCount === 0 || definitionToggling}
+                  onPress={() => void runBatch('disable')}
+                >
+                  <Text style={styles.headerActionText}>{t('master.agentsSheet.batchDisable')}</Text>
+                </Button>
+                <Button
+                  variant="outline"
+                  size="mini"
+                  style={styles.headerAction}
+                  disabled={selectedCount === 0 || definitionToggling}
+                  onPress={() => void runBatch('enable')}
+                >
+                  <Text style={styles.headerActionText}>{t('master.agentsSheet.batchEnable')}</Text>
+                </Button>
+              </View>
+            </View>
+            <Text style={styles.sheetHint}>{t('master.agentsSheet.batchHint')}</Text>
+          </>
+        ) : null}
+        {agentDeleteError || definitionDeleteError || definitionToggleError ? (
+          <ErrorToast
+            message={agentDeleteError || definitionDeleteError || definitionToggleError || ''}
+          />
         ) : null}
         {agentsLoading && (agents?.length ?? 0) === 0 ? (
           <Text style={styles.sheetHint}>{t('master.agentsSheet.loading')}</Text>
@@ -125,6 +234,10 @@ export function MasterAgentsSheet({
                 canEditDefinition={canEditDefinition}
                 agentDeleteBusyId={agentDeleteBusyId}
                 definitionDeleteBusyId={definitionDeleteBusyId}
+                selectionMode={selectionMode}
+                selected={selectedIds.has(item.id)}
+                selectable={selectableIds.has(item.id)}
+                onToggleSelect={toggleSelect}
                 onOpenAgent={onOpenAgent}
                 onOpenAgentChat={onOpenAgentChat}
                 onDeleteAgent={onDeleteAgent}

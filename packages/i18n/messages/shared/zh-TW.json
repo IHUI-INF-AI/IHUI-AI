@@ -7443,7 +7443,13 @@
       "closeA11y": "關閉智能體",
       "loading": "正在取得智能體…",
       "empty": "還沒有智能體。跟總管說一句就能建一個,建好會出現在這裡。",
-      "emptyPrompt": "我還沒有智能體,幫我看看怎麼讓總管給我建一個、它能做什麼"
+      "emptyPrompt": "我還沒有智能體,幫我看看怎麼讓總管給我建一個、它能做什麼",
+      "batch": "批次",
+      "batchCancel": "取消",
+      "batchSelected": "已選 {count} 個",
+      "batchDisable": "停用所選",
+      "batchEnable": "啟用所選",
+      "batchHint": "僅登記態智能體可批次停用或啟用；刪除仍需逐個確認。"
     },
     "historySheet": {
       "title": "歷史對話",
@@ -7936,6 +7942,8 @@
       "listNetwork": "網路不通,智能體清單沒取回來。",
       "deleteFailed": "刪除沒成功,稍後再試。",
       "deleteNetwork": "網路不通,刪除沒成功。",
+      "toggleFailed": "啟停沒成功，稍後再試。",
+      "toggleNetwork": "網路不通，啟停沒成功。",
       "definitionFailed": "這條定義的提示詞沒取回來，稍後再試。",
       "definitionNetwork": "網路不通，提示詞沒取回來。",
       "editSummary": "在總管裡編輯智能體",
@@ -8224,7 +8232,8 @@
       "detail": "看詳情",
       "editPromptA11y": "改提示詞:{name}",
       "editPrompt": "改提示詞",
-      "deleteAgentA11y": "刪除智能體:{name}"
+      "deleteAgentA11y": "刪除智能體:{name}",
+      "selectAgentA11y": "選擇智能體:{name}"
     },
     "today": {
       "active": "在跑",

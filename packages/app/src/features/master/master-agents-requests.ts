@@ -81,6 +81,43 @@ export async function deleteWorkspaceAgent(
   }
 }
 
+/** 启停一条登记态智能体定义：先读详情取乐观锁版本，再带 ifVersion 调启停端点。 */
+export async function setDefinitionStatus(
+  request: MasterRequest,
+  definitionId: string,
+  action: 'enable' | 'disable',
+): Promise<Outcome> {
+  try {
+    const detail = await request<DefinitionDetailResponse>(
+      `/api/agent-registry/definitions/${encodeURIComponent(definitionId)}`,
+      { method: 'GET' },
+    )
+    const version =
+      detail.success && detail.data && typeof detail.data.version === 'number'
+        ? detail.data.version
+        : 0
+    if (version <= 0) {
+      return {
+        ok: false,
+        message: resolveMasterT()('master.agentsRequests.toggleFailed'),
+      }
+    }
+    const res = await request(
+      `/api/agent-registry/definitions/${encodeURIComponent(definitionId)}/${action}`,
+      { method: 'POST', body: JSON.stringify({ ifVersion: version }) },
+    )
+    if (!res.success) {
+      return {
+        ok: false,
+        message: res.message || resolveMasterT()('master.agentsRequests.toggleFailed'),
+      }
+    }
+    return { ok: true, value: undefined }
+  } catch {
+    return { ok: false, message: resolveMasterT()('master.agentsRequests.toggleNetwork') }
+  }
+}
+
 /** 取一条定义，折成编辑抽屉的表单值与乐观锁版本。提示词不截断 —— 截了保存就写没。 */
 export async function readDefinitionDraft(
   request: MasterRequest,

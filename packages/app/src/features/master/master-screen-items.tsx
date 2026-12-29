@@ -265,6 +265,10 @@ export function MasterAgentRow({
   canEditDefinition,
   agentDeleteBusyId,
   definitionDeleteBusyId,
+  selectionMode = false,
+  selected = false,
+  selectable = true,
+  onToggleSelect,
   onOpenAgent,
   onOpenAgentChat,
   onDeleteAgent,
@@ -279,6 +283,10 @@ export function MasterAgentRow({
   canEditDefinition: boolean
   agentDeleteBusyId: string | null
   definitionDeleteBusyId: string | null
+  selectionMode?: boolean
+  selected?: boolean
+  selectable?: boolean
+  onToggleSelect?: (agentId: string) => void
   onOpenAgent?: (agentId: string) => void
   /** 单聊入口（2026-12-16）：有定义 id 的智能体才能开单独对话，与 Web 单聊抽屉同一条接口。 */
   onOpenAgentChat?: (definitionId: string, name: string) => void
@@ -294,21 +302,29 @@ export function MasterAgentRow({
   // - 子智能体角色：只活在服务进程的 Map 里，没有回收站，移动端不提供删除。
   // 上轮曾按 actions 一刀切，角色条目也会出垃圾桶、点了打到 /api/agents/<角色id>，这里修正。
   const t = useMasterT()
+  // 注册表条目的 id 本身就是定义 id（统一清单不另填 definitionId）；
+  // 不补这一步，手机端登记态智能体看不见「单聊/编辑提示词」，与 Web 不对等。
+  const definitionId = item.source === 'registry' ? item.id : item.definitionId
   const canDeleteWorkspace =
     item.actions.includes('delete') && item.source === 'workspace' && !!onDeleteAgent
   const canDeleteDefinition =
     item.actions.includes('delete') && item.source === 'registry' && !!onDeleteDefinition
   const canDelete = canDeleteWorkspace || canDeleteDefinition
-  const canEdit = canEditDefinition && !!item.definitionId
+  const canEdit = canEditDefinition && !!definitionId
   // 「看详情」只对工作台条目有意义：AgentDetail 路由打的是 /api/agents/:id（工作台智能体 id）。
   // 注册表条目的 id 是定义 id、角色条目的 id 是角色 id，传进去只会 404「找不到对应的资源」（2026-12-16 真机实测）。
   const canOpen = item.source === 'workspace' && !!onOpenAgent
-  const canChat = !!item.definitionId && !!onOpenAgentChat
+  const canChat = !!definitionId && !!onOpenAgentChat
   const busy = canDeleteWorkspace
     ? item.id === agentDeleteBusyId
     : item.id === definitionDeleteBusyId
-  return (
-    <View style={styles.agentRow}>
+  const body = (
+    <>
+      {selectionMode ? (
+        <View style={[styles.agentSelectBox, selected ? styles.agentSelectBoxOn : null]}>
+          {selected ? <Check size={ICON_SIZES.sm} color={tk.text.primary} /> : null}
+        </View>
+      ) : null}
       <MasterAgentAvatar
         tk={tk}
         name={item.name}
@@ -337,14 +353,14 @@ export function MasterAgentRow({
             {item.description}
           </Text>
         ) : null}
-        {canOpen || canEdit || canChat ? (
+        {!selectionMode && (canOpen || canEdit || canChat) ? (
           <View style={styles.agentActionRow}>
             {canChat ? (
               <Button
                 variant="secondary"
                 size="mini"
                 style={styles.agentActionButton}
-                onPress={() => onOpenAgentChat?.(item.definitionId ?? '', item.name)}
+                onPress={() => onOpenAgentChat?.(definitionId ?? '', item.name)}
                 accessibilityLabel={t('master.items.chatA11y', { name: item.name })}
               >
                 <MessageSquare size={ICON_SIZES.sm} color={tk.text.secondary} />
@@ -367,7 +383,7 @@ export function MasterAgentRow({
                 variant="secondary"
                 size="mini"
                 style={styles.agentActionButton}
-                onPress={() => onEditDefinition(item.definitionId ?? '')}
+                onPress={() => onEditDefinition(definitionId ?? '')}
                 accessibilityLabel={t('master.items.editPromptA11y', { name: item.name })}
               >
                 <Pencil size={ICON_SIZES.sm} color={tk.text.secondary} />
@@ -377,7 +393,7 @@ export function MasterAgentRow({
           </View>
         ) : null}
       </View>
-      {canDelete ? (
+      {!selectionMode && canDelete ? (
         <Button
           variant="icon-muted"
           size="icon-2xs"
@@ -395,8 +411,24 @@ export function MasterAgentRow({
           )}
         </Button>
       ) : null}
-    </View>
+    </>
   )
+  if (selectionMode) {
+    return (
+      <Tappable
+        style={[styles.agentRow, !selectable ? { opacity: 0.45 } : null]}
+        onPress={() => {
+          if (selectable) onToggleSelect?.(item.id)
+        }}
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: selected, disabled: !selectable }}
+        accessibilityLabel={t('master.items.selectAgentA11y', { name: item.name })}
+      >
+        {body}
+      </Tappable>
+    )
+  }
+  return <View style={styles.agentRow}>{body}</View>
 }
 
 const msgStyles = StyleSheet.create({

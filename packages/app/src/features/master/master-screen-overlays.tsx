@@ -66,6 +66,9 @@ export function MasterScreenOverlays({
     onDeleteDefinition,
     definitionDeleteBusyId = null,
     definitionDeleteError = '',
+    onToggleDefinitions,
+    definitionToggling = false,
+    definitionToggleError = '',
     onCreateAgent,
     agentCreating = false,
     agentCreateError = '',
@@ -341,12 +344,15 @@ export function MasterScreenOverlays({
         agentsLoading={agentsLoading}
         agentDeleteError={agentDeleteError}
         definitionDeleteError={definitionDeleteError}
+        definitionToggleError={definitionToggleError}
         canEditDefinition={canEditDefinition}
         agentDeleteBusyId={agentDeleteBusyId}
         definitionDeleteBusyId={definitionDeleteBusyId}
+        definitionToggling={definitionToggling}
         createAgentLabel={createAgentLabel}
         onCreate={onCreateAgent ? () => setCreateOpen(true) : undefined}
         onOpenAgent={onOpenAgent}
+        onToggleDefinitions={onToggleDefinitions}
         onOpenAgentChat={
           onOpenAgentChat
             ? (definitionId, name) => {

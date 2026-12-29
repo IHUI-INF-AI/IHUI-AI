@@ -7443,7 +7443,13 @@
       "closeA11y": "에이전트 닫기",
       "loading": "에이전트를 불러오는 중…",
       "empty": "아직 에이전트가 없습니다. 마스터에게 말하면 하나 만들 수 있으며, 만든 뒤 여기에 표시됩니다.",
-      "emptyPrompt": "아직 에이전트가 없습니다. 마스터에게 어떻게 만들어 달라고 하고 무엇을 할 수 있는지 알려주세요."
+      "emptyPrompt": "아직 에이전트가 없습니다. 마스터에게 어떻게 만들어 달라고 하고 무엇을 할 수 있는지 알려주세요.",
+      "batch": "일괄",
+      "batchCancel": "취소",
+      "batchSelected": "{count}개 선택됨",
+      "batchDisable": "선택 항목 중지",
+      "batchEnable": "선택 항목 활성화",
+      "batchHint": "등록 상태 에이전트만 일괄 중지하거나 활성화할 수 있습니다. 삭제는 계속 하나씩 확인해야 합니다."
     },
     "historySheet": {
       "title": "대화 기록",
@@ -7936,6 +7942,8 @@
       "listNetwork": "네트워크 오류로 에이전트 목록을 가져오지 못했습니다.",
       "deleteFailed": "삭제하지 못했습니다. 잠시 후 다시 시도하세요.",
       "deleteNetwork": "네트워크 오류로 삭제하지 못했습니다.",
+      "toggleFailed": "중지/활성화하지 못했습니다. 잠시 후 다시 시도하세요.",
+      "toggleNetwork": "네트워크 오류로 중지/활성화하지 못했습니다.",
       "definitionFailed": "이 정의의 프롬프트를 가져오지 못했습니다. 잠시 후 다시 시도하세요.",
       "definitionNetwork": "네트워크 오류로 프롬프트를 가져오지 못했습니다.",
       "editSummary": "총괄에서 에이전트 편집",
@@ -8224,7 +8232,8 @@
       "detail": "상세 보기",
       "editPromptA11y": "프롬프트 수정:{name}",
       "editPrompt": "프롬프트 수정",
-      "deleteAgentA11y": "에이전트 삭제:{name}"
+      "deleteAgentA11y": "에이전트 삭제:{name}",
+      "selectAgentA11y": "에이전트 선택:{name}"
     },
     "today": {
       "active": "실행 중",

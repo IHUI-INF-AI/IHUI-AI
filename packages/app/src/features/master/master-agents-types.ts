@@ -133,6 +133,10 @@ export interface UseMasterAgentsResult {
    * 删的是定义记录（进回收站 30 天可恢复），不是工作台智能体本身。
    */
   removeDefinition: (definitionId: string) => Promise<boolean>
+  /** 批量启停登记态智能体（仅停用/启用；删除仍逐个走审批）。 */
+  definitionToggling: boolean
+  definitionToggleError: string
+  toggleDefinitions: (definitionIds: string[], action: 'enable' | 'disable') => Promise<boolean>
   /** 编辑抽屉的取数/保存（走注册表定义接口，与 Web 编辑器同源） */
   draftLoading: boolean
   saving: boolean

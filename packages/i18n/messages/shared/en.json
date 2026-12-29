@@ -7443,7 +7443,13 @@
       "closeA11y": "Close agents",
       "loading": "Loading agents…",
       "empty": "No agents yet. Tell the Master what you need and it will create one; it will show up here.",
-      "emptyPrompt": "I do not have any agents yet. Show me how to ask the Master to create one and what it can do."
+      "emptyPrompt": "I do not have any agents yet. Show me how to ask the Master to create one and what it can do.",
+      "batch": "Batch",
+      "batchCancel": "Cancel",
+      "batchSelected": "{count} selected",
+      "batchDisable": "Disable selected",
+      "batchEnable": "Enable selected",
+      "batchHint": "Only registry agents can be batch-disabled or enabled. Deletion still requires one-by-one confirmation."
     },
     "historySheet": {
       "title": "Chat History",
@@ -7936,6 +7942,8 @@
       "listNetwork": "Network error; the agent list could not be loaded.",
       "deleteFailed": "Delete failed. Please try again later.",
       "deleteNetwork": "Network error; delete failed.",
+      "toggleFailed": "Status change failed. Please try again later.",
+      "toggleNetwork": "Network error; status was not changed.",
       "definitionFailed": "Could not load this definition’s prompt. Please try again later.",
       "definitionNetwork": "Network error; the prompt could not be loaded.",
       "editSummary": "Edited agent in Master",
@@ -8224,7 +8232,8 @@
       "detail": "View details",
       "editPromptA11y": "Edit prompt: {name}",
       "editPrompt": "Edit prompt",
-      "deleteAgentA11y": "Delete agent: {name}"
+      "deleteAgentA11y": "Delete agent: {name}",
+      "selectAgentA11y": "Select agent: {name}"
     },
     "today": {
       "active": "Running",

@@ -260,6 +260,15 @@ export interface SharedMasterScreenProps {
   definitionDeleteBusyId?: string | null
   /** 定义删除失败的回执（与工作台删除共用抽屉里的错误条） */
   definitionDeleteError?: string
+  /** 批量启停登记态智能体（仅停用/启用；删除仍逐个确认）。 */
+  onToggleDefinitions?: (
+    definitionIds: string[],
+    action: 'enable' | 'disable',
+  ) => Promise<boolean> | void
+  /** 批量启停进行中（按钮禁用，不重复发起）。 */
+  definitionToggling?: boolean
+  /** 批量启停失败的回执。 */
+  definitionToggleError?: string
   /**
    * 新建智能体（2026-12-09）：宿主注入 use-master-agents 的 createDefinition。
    * 不注入就不出「新建」入口 —— 窄屏宿主可以只保留看与删。
