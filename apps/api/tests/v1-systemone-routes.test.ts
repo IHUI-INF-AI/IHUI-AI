@@ -160,12 +160,12 @@ describe('System One 路由（真实 Fastify 注入）', () => {
     expect(res.headers['cache-control']).toBe('no-store')
     expect(res.json()).toEqual({ answers: { intent: '退款' } })
     expect(spies.call).toHaveBeenCalledTimes(2)
-    expect(spies.call.mock.calls[0][0]).toMatchObject({
+    expect(spies.call.mock.calls[0]![0]).toMatchObject({
       url: 'https://a.example/v1/systemone',
       apiKey: 'sk-a',
       body: { model: 'decision-model', state: { text: '我要退款' } },
     })
-    expect(spies.call.mock.calls[1][0]).toMatchObject({
+    expect(spies.call.mock.calls[1]![0]).toMatchObject({
       url: 'https://b.example/v1/decisions',
       apiKey: 'sk-b',
       body: { model: 'provider-b/decision-model' },
@@ -225,7 +225,7 @@ describe('System One 路由（真实 Fastify 注入）', () => {
       },
     })
     expect(res.statusCode).toBe(200)
-    expect(spies.call.mock.calls[0][0]).toMatchObject({
+    expect(spies.call.mock.calls[0]![0]).toMatchObject({
       url: 'https://dashscope.aliyuncs.com/compatible-mode/v1/systemone',
       body: {
         model: 'decision-model',
@@ -272,7 +272,7 @@ describe('System One 路由（真实 Fastify 注入）', () => {
       },
     })
     expect(ok.statusCode).toBe(200)
-    expect(spies.callDecisions.mock.calls[0][0]).toMatchObject({
+    expect(spies.callDecisions.mock.calls[0]![0]).toMatchObject({
       url: 'https://api.openai.com/v1/decisions',
       apiKey: 'sk-openai',
       body: { model: 'gpt-6-luna', input: 'hello' },
@@ -324,7 +324,7 @@ describe('System One 路由（真实 Fastify 注入）', () => {
     expect(ok.statusCode).toBe(200)
     expect(spies.firstDecision).toHaveBeenCalledWith('office')
     expect(spies.candidates).toHaveBeenCalledWith('office/decision-model', 'user-1', 'key-1', 3)
-    expect(spies.call.mock.calls[0][0].body.model).toBe('office/decision-model')
+    expect(spies.call.mock.calls[0]![0]!.body.model).toBe('office/decision-model')
 
     const held = await server.inject({
       method: 'POST',
@@ -359,7 +359,7 @@ describe('System One 路由（真实 Fastify 注入）', () => {
       },
     })
     expect(dec.statusCode).toBe(200)
-    expect(spies.call.mock.calls[1][0].body.model).toBe('office/decision-model')
+    expect(spies.call.mock.calls[1]![0]!.body.model).toBe('office/decision-model')
   })
 
   it('/v1/systemone 走仅 Decisions API 提供的模型：转换为 Decisions 请求并转回 System One 回答；远端 magpie 走兄弟 /decisions', async () => {
@@ -403,7 +403,7 @@ describe('System One 路由（真实 Fastify 注入）', () => {
       usage: { input_tokens: 5, output_tokens: 2 },
     })
     expect(spies.call).not.toHaveBeenCalled()
-    const call = spies.callDecisions.mock.calls[0][0]
+    const call = spies.callDecisions.mock.calls[0]![0]
     expect(call.url).toBe('https://api.openai.com/v1/decisions')
     expect(call.body).toEqual({
       model: 'gpt-6-luna',
@@ -440,7 +440,7 @@ describe('System One 路由（真实 Fastify 注入）', () => {
       },
     })
     expect(remote.statusCode).toBe(200)
-    expect(spies.callDecisions.mock.calls[1][0].url).toBe(
+    expect(spies.callDecisions.mock.calls[1]![0]!.url).toBe(
       'http://192.168.1.20:3425/v1/decisions',
     )
   })
@@ -500,12 +500,12 @@ describe('System One 路由（真实 Fastify 注入）', () => {
       ['office/decision-model-preview', 'user-1', 'key-1', Number.MAX_SAFE_INTEGER],
     ])
     expect(spies.call).toHaveBeenCalledTimes(2)
-    expect(spies.call.mock.calls[0][0]).toMatchObject({
+    expect(spies.call.mock.calls[0]![0]).toMatchObject({
       url: 'https://a.example/v1/systemone',
       apiKey: 'sk-a',
       body: { model: 'papercup/decision-model' },
     })
-    expect(spies.call.mock.calls[1][0]).toMatchObject({
+    expect(spies.call.mock.calls[1]![0]).toMatchObject({
       url: 'https://b.example/v1/systemone',
       apiKey: 'sk-b',
       body: { model: 'decision-model' },
@@ -516,7 +516,7 @@ describe('System One 路由（真实 Fastify 注入）', () => {
       ['k2', true, expect.any(Number)],
     ])
     // 每次尝试都进调用账本：失败零计费、成功按 usage 计 token。
-    expect(spies.recordCall.mock.calls[0][0]).toMatchObject({
+    expect(spies.recordCall.mock.calls[0]![0]).toMatchObject({
       apiKeyId: 'key-1',
       userId: 'user-1',
       model: 'papercup/decision-model',
@@ -537,7 +537,7 @@ describe('System One 路由（真实 Fastify 注入）', () => {
         error_code: 'systemone_upstream_failed',
       },
     })
-    expect(spies.recordCall.mock.calls[1][0]).toMatchObject({
+    expect(spies.recordCall.mock.calls[1]![0]).toMatchObject({
       model: 'decision-model',
       promptTokens: 4,
       completionTokens: 2,
@@ -590,7 +590,7 @@ describe('System One 路由（真实 Fastify 注入）', () => {
       decisions: [{ type: 'predicate', name: 'damaged', probability: 0.9 }],
     })
     expect(spies.decisionGroups).toHaveBeenLastCalledWith('智能分诊组')
-    expect(spies.recordCall.mock.calls[2][0]).toMatchObject({
+    expect(spies.recordCall.mock.calls[2]![0]).toMatchObject({
       model: 'office/decision-model',
       promptTokens: 3,
       completionTokens: 1,

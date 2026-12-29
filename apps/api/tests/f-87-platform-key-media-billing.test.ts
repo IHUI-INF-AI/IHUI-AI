@@ -126,7 +126,7 @@ beforeEach(() => {
 
 describe('F-87 平台 Key 媒体端点余额闸', () => {
   it('images 媒体闸拒绝 → 402 且不打上游、不扣费', async () => {
-    mediaMocks.ensureMediaPointsBalance.mockImplementation(async (_req, reply) => {
+    mediaMocks.ensureMediaPointsBalance.mockImplementation(async (_req: any, reply: any) => {
       ;(reply as ReplyMock).status(402).send({ code: 402 })
       return false
     })
@@ -143,7 +143,7 @@ describe('F-87 平台 Key 媒体端点余额闸', () => {
   })
 
   it('speech 媒体闸拒绝 → 402 且不打上游', async () => {
-    mediaMocks.ensureMediaPointsBalance.mockImplementation(async (_req, reply) => {
+    mediaMocks.ensureMediaPointsBalance.mockImplementation(async (_req: any, reply: any) => {
       ;(reply as ReplyMock).status(402).send({ code: 402 })
       return false
     })
@@ -160,7 +160,7 @@ describe('F-87 平台 Key 媒体端点余额闸', () => {
   })
 
   it('GET /openai/responses/:id 零余额 → 402 且不打上游', async () => {
-    guardMocks.ensurePointsAvailable.mockImplementation(async (_req, reply) => {
+    guardMocks.ensurePointsAvailable.mockImplementation(async (_req: any, reply: any) => {
       ;(reply as ReplyMock).status(402).send({ code: 402 })
       return false
     })
@@ -268,7 +268,7 @@ describe('F-87 transcriptions(直接 handler:multipart)', () => {
   })
 
   it('媒体闸拒绝 → 402 且不打上游', async () => {
-    mediaMocks.ensureMediaPointsBalance.mockImplementation(async (_req, reply) => {
+    mediaMocks.ensureMediaPointsBalance.mockImplementation(async (_req: any, reply: any) => {
       ;(reply as ReplyMock).status(402).send({ code: 402 })
       return false
     })

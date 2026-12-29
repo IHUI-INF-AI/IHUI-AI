@@ -308,7 +308,7 @@ describe('首帧耗时分段归因 openTiming(G-998168 票5,回传不落库 · �
     try {
       const { dataFrames } = await injectStream(server)
       // usage_estimate 是网关在 fetch 之前发出的计量帧,不是上游首帧;openTiming 仍只挂上游首帧
-      const chunkIndex = dataFrames.findIndex((frame) => frame.type === 'chunk')
+      const chunkIndex = dataFrames.findIndex((frame: any) => frame.type === 'chunk')
       expect(chunkIndex).toBeGreaterThanOrEqual(0)
       const first = dataFrames[chunkIndex]!
       expect(first.type).toBe('chunk')
@@ -326,7 +326,7 @@ describe('首帧耗时分段归因 openTiming(G-998168 票5,回传不落库 · �
       expect(ot!.coldStart).toBe(true)
       // 仅首帧携带:上游下一帧 / done 帧不重复注入
       expect(dataFrames[chunkIndex + 1]!.openTiming).toBeUndefined()
-      const doneFrame = dataFrames.find((frame) => frame.type === 'done')!
+      const doneFrame = dataFrames.find((frame: any) => frame.type === 'done')!
       expect(doneFrame.openTiming).toBeUndefined()
       // 计时走 elapsed-ms 出口:真实时钟 ⇒ 4 段全部可信,计数器同步增长
       const after = elapsedClockStats()
@@ -346,7 +346,7 @@ describe('首帧耗时分段归因 openTiming(G-998168 票5,回传不落库 · �
     const before = elapsedClockStats()
     try {
       const { dataFrames } = await injectStream(server)
-      const firstChunk = dataFrames.find((frame) => frame.type === 'chunk')!
+      const firstChunk = dataFrames.find((frame: any) => frame.type === 'chunk')!
       const ot = firstChunk.openTiming as Record<string, unknown> | undefined
       expect(ot).toBeDefined()
       expect(ot!.version).toBe(1)
@@ -376,7 +376,7 @@ describe('首帧耗时分段归因 openTiming(G-998168 票5,回传不落库 · �
     try {
       const { dataFrames } = await injectStream(server)
       // 上游帧序列:首帧 = 上游首帧 + openTiming(仅此一个新增 key);其余帧逐字节等同上游
-      const upstream = dataFrames.filter((frame) => frame.type === 'chunk' || frame.type === 'done')
+      const upstream = dataFrames.filter((frame: any) => frame.type === 'chunk' || frame.type === 'done')
       const first = upstream[0]!
       expect(Object.keys(first).sort()).toEqual(['content', 'openTiming', 'type'])
       expect(first.type).toBe(UPSTREAM_FIRST_FRAME.type)

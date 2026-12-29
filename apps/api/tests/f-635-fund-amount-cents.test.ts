@@ -93,9 +93,9 @@ describe('F-635 入口归一到分,本地订单/网关/风控同源', () => {
 
       expect(res.statusCode).toBe(200)
       expect(h.createOrder).toHaveBeenCalledTimes(1)
-      expect(h.createOrder.mock.calls[0][0].amount).toBe(2)
-      expect(h.evaluateRisk.mock.calls[0][0].amount).toBe(2)
-      expect(h.buildSignedUrl.mock.calls[0][0].total_amount).toBe('0.02')
+      expect(h.createOrder.mock.calls[0]![0]!.amount).toBe(2)
+      expect(h.evaluateRisk.mock.calls[0]![0]!.amount).toBe(2)
+      expect(h.buildSignedUrl.mock.calls[0]![0]!.total_amount).toBe('0.02')
     }
   })
 
@@ -107,8 +107,8 @@ describe('F-635 入口归一到分,本地订单/网关/风控同源', () => {
       const res = await createPay(url, 100.5)
 
       expect(res.statusCode).toBe(200)
-      expect(h.createOrder.mock.calls[0][0].amount).toBe(10050)
-      expect(h.buildSignedUrl.mock.calls[0][0].total_amount).toBe('100.50')
+      expect(h.createOrder.mock.calls[0]![0]!.amount).toBe(10050)
+      expect(h.buildSignedUrl.mock.calls[0]![0]!.total_amount).toBe('100.50')
     }
   })
 
@@ -138,8 +138,8 @@ describe('F-635 入口归一到分,本地订单/网关/风控同源', () => {
         expect(res.statusCode).toBe(200)
 
         seen.push({
-          cents: h.createOrder.mock.calls[0][0].amount,
-          gateway: h.buildSignedUrl.mock.calls[0][0].total_amount,
+          cents: h.createOrder.mock.calls[0]![0]!.amount,
+          gateway: h.buildSignedUrl.mock.calls[0]![0]!.total_amount,
         })
       }
       expect(seen[1]).toEqual(seen[0])

@@ -152,8 +152,8 @@ describe('F-200 Crew 全步骤失败不得谎报成功', () => {
   const runRoute = () =>
     app.inject({ method: 'POST', url: `/api/crew/sessions/${SESSION_ID}/runs` })
 
-  const sessionStates = () => sessionSpy.mock.calls.map((c) => c[1])
-  const taskStates = () => taskSpy.mock.calls.map((c) => c[1])
+  const sessionStates = () => sessionSpy.mock.calls.map((c: any) => c[1])
+  const taskStates = () => taskSpy.mock.calls.map((c: any) => c[1])
 
   it('① 全部失败:orchestrator 返回 success:false + stepStats 全失败', async () => {
     llmFailsFor(ALL_ROLES)
@@ -184,7 +184,7 @@ describe('F-200 Crew 全步骤失败不得谎报成功', () => {
     expect(sessionStates()).not.toContain('completed')
     // 任务级不得出现 completed 终态(起始 running 允许)
     expect(taskStates()).not.toContain('completed')
-    expect(taskStates().filter((s) => s === 'failed')).toHaveLength(5)
+    expect(taskStates().filter((s: any) => s === 'failed')).toHaveLength(5)
   })
 
   it('② 部分失败:保留 completed,响应带失败步骤统计', async () => {
@@ -216,7 +216,7 @@ describe('F-200 Crew 全步骤失败不得谎报成功', () => {
       failedRoles: ['planner', 'researcher'],
     })
     expect(sessionStates().at(-1)).toBe('completed')
-    expect(taskStates().filter((s) => s === 'failed')).toHaveLength(2)
+    expect(taskStates().filter((s: any) => s === 'failed')).toHaveLength(2)
   })
 
   it('③ 全部成功:成功路径响应形状不变,不出现 stepStats', async () => {
