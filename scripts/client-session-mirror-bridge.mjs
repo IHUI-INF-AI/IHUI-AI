@@ -69,29 +69,8 @@ const PULLS = {
     const out = await extract.extractQoderAccounts({ env: process.env })
     return out
   },
-  workbuddy: async () => {
-    const extract = await import(pathToFileURL(path.join(HERE, 'lib', 'workbuddy-auth-extract.mjs')).href)
-    const out = await extract.extractWorkbuddyAccount({ env: process.env })
-    const meta = out?.meta ?? {}
-    const account = Array.isArray(out?.accounts) ? out.accounts[0] ?? {} : {}
-    let mtimeIso = null
-    try {
-      if (meta.authFile) mtimeIso = new Date(fs.statSync(meta.authFile).mtimeMs).toISOString()
-    } catch {
-      /* 文件刚被替换导致 stat 失败 ⇒ mtime 留空,镜像仲裁不采纳 */
-    }
-    // 提取器出口是 {accounts:[…],meta:{uid}};镜像消费面统一要 {sessions:[{uid,accessToken,…}]}
-    return {
-      sessions: [
-        {
-          uid: String(meta.uid ?? ''),
-          accessToken: typeof account.token === 'string' ? account.token : '',
-          refreshToken: typeof account.refreshToken === 'string' ? account.refreshToken : '',
-          mtimeIso,
-        },
-      ],
-    }
-  },
+  // 2026-12-29 根治:WorkBuddy 已移出镜像桥 —— 号池票与本机客户端票彻底隔离,
+  // 禁止 pull 客户端票或 push 池票回客户端(同一枚轮换刷新票共用会被上游判冲突 401)。
 }
 
 async function main() {
@@ -104,6 +83,10 @@ async function main() {
     return
   }
   if (req?.op === 'push') {
+    // 2026-12-29 根治:WorkBuddy 凭据镜像永久禁用(即使有人绕过服务层直调桥也拒绝)。
+    if (req.provider === 'workbuddy') {
+      throw new Error('workbuddy 已禁用本机客户端凭据镜像:号池票与客户端票必须彻底隔离')
+    }
     const localLogin = await import(pathToFileURL(path.join(HERE, 'local-login.mjs')).href)
     const apply = localLogin.ADAPTERS[req.provider]
     if (!apply) throw new Error(`push 不支持平台: ${req.provider}`)

@@ -2362,6 +2362,14 @@ async function main(argv) {
     process.stderr.write(`❌ ${options.error}\n`)
     return 2
   }
+  // 2026-12-29 根治:WorkBuddy 号池与本机客户端必须彻底隔离,禁止把号池同一枚轮换刷新票
+  // 写回本机客户端(两端共用会被上游判冲突 401)。CLI 入口直接拒绝,低层 applyWorkbuddy 仅供单测。
+  if (options.provider === 'workbuddy') {
+    process.stderr.write(
+      '❌ [workbuddy-client-isolated] WorkBuddy 已禁用本机客户端凭据写回:号池走服务端独立会话续期,客户端请独立登录,禁止共用同一枚刷新票\n',
+    )
+    return 2
+  }
 
   let payloadText
   try {

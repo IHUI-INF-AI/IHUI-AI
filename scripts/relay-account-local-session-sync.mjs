@@ -5,9 +5,12 @@
  * 立因:本地与生产 API 服务都以 SYSTEM / LocalSystem 运行,结构上读不到交互用户的
  * APPDATA / DPAPI 与客户端进程,7 条 session-sync 回灌腿在服务进程里每 10 分钟必然失败。
  * 本脚本由登录用户态自有守护进程 scripts/pool-local-agent.mjs 在进程内每 10 分钟调度,
- * 不再依赖 Windows 计划任务。它顺序调用 8 个既有的 sync-*-client-session.mjs(含 WorkBuddy
- * 与豆包全 Profile,不重写任何提取/落库逻辑),把本机客户端最新凭据写回本地号池;随后自有
+ * 不再依赖 Windows 计划任务。它顺序调用 7 个既有的 sync-*-client-session.mjs(含豆包
+ * 全 Profile,不重写任何提取/落库逻辑),把本机客户端最新凭据写回本地号池;随后自有
  * 守护进程每 2 分钟复用 relay-account-pool-sync.mjs 把变化收敛到生产库。
+ *
+ * 2026-12-29 根治:WorkBuddy 已移出本腿 —— 号池票与本机客户端票必须彻底隔离,
+ * 同一枚轮换刷新票共用会被上游判冲突 401;WorkBuddy 号池只走服务端独立会话续期。
  *
  * 退出码:0 全部成功或未判定(exit 2 是「本机没装/没登录该客户端」的常态) / 1 存在失败。
  *
@@ -22,7 +25,7 @@ import { runProcess } from './relay-account-pool.mjs'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const LOG_FILE = path.join(ROOT, '.tmp', 'client-session-sync.log')
 
-/** 与 worker 的 session-sync 腿同源(7 条) + WorkBuddy 用户态回灌腿(8 条;服务身份读不到用户 auth,必须在登录用户态跑)。 */
+/** 与 worker 的 session-sync 腿同源(7 条;WorkBuddy 已于 2026-12-29 按「禁止客户端与号池共用凭据」移出)。 */
 const LEGS = [
   { name: 'trae', script: 'sync-trae-client-session.mjs', args: [] },
   { name: 'qoder', script: 'sync-qoder-client-session.mjs', args: [] },
@@ -30,8 +33,6 @@ const LEGS = [
   { name: 'loomy', script: 'sync-loomy-client-session.mjs', args: [] },
   { name: 'zcode', script: 'sync-zcode-client-session.mjs', args: [] },
   { name: 'raccoon', script: 'sync-raccoon-client-session.mjs', args: [] },
-  // WorkBuddy 5.13.2 登录态迁到 ~/.workbuddy/auth,客户端与号池共用轮换 RT,必须随客户端刷新回灌
-  { name: 'workbuddy', script: 'sync-workbuddy-client-session.mjs', args: [] },
   // 豆包桌面按多 Profile 并存,Default 常为空壳;必须全 Profile 扫描才能取到活会话
   { name: 'doubao', script: 'sync-doubao-client-session.mjs', args: ['--all-profiles'] },
 ]
@@ -80,7 +81,7 @@ async function main(argv) {
   if (options.help) {
     process.stdout.write(
       '用法: node scripts/relay-account-local-session-sync.mjs [--log] [--json]\n' +
-        '  由自有守护进程 scripts/pool-local-agent.mjs 每 10 分钟调度,顺序回灌 8 条客户端会话腿。\n',
+        '  由自有守护进程 scripts/pool-local-agent.mjs 每 10 分钟调度,顺序回灌 7 条客户端会话腿。\n',
     )
     return 0
   }
