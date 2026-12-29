@@ -431,6 +431,8 @@ namespace IHUIWallpaper
         // 页面顶栏「桌面」按钮触发的正常桌面模式：隐藏壁纸窗口、恢复资源管理器桌面图标层（带快捷方式图标的桌面），
         // 巡检不得把图标再藏回去；Ctrl+Alt+B / --toggle 回到大屏壁纸。
         private bool _desktopMode;
+        private Form _returnForm;
+        private Button _returnButton;
         private DateTime _lastAuthRecover = DateTime.MinValue;
         private DateTime _lastAutoReload = DateTime.Now;
         private DateTime _lastContentCheck = DateTime.Now;
@@ -683,6 +685,62 @@ namespace IHUIWallpaper
             Program.Log("toggle interactive=" + _interactive);
         }
 
+        // 正常桌面模式下在桌面右上角浮一个可见的「返回监控大屏」按钮，不靠记快捷键也能点回大屏
+        private void EnsureReturnButton()
+        {
+            if (_returnForm != null && !_returnForm.IsDisposed) return;
+            var f = new Form();
+            f.FormBorderStyle = FormBorderStyle.None;
+            f.ShowInTaskbar = false;
+            f.StartPosition = FormStartPosition.Manual;
+            f.TopMost = true;
+            f.Text = "返回监控大屏";
+            f.BackColor = Color.FromArgb(18, 18, 20);
+            f.Size = new Size(200, 52);
+            f.Padding = new Padding(2);
+            var btn = new Button();
+            btn.Text = "← 返回监控大屏";
+            btn.Dock = DockStyle.Fill;
+            btn.FlatStyle = FlatStyle.Flat;
+            btn.FlatAppearance.BorderSize = 1;
+            btn.FlatAppearance.BorderColor = Color.FromArgb(110, 110, 118);
+            btn.BackColor = Color.FromArgb(24, 24, 28);
+            btn.ForeColor = Color.White;
+            btn.Font = new Font("Microsoft YaHei UI", 11f, FontStyle.Bold);
+            btn.Cursor = Cursors.Hand;
+            btn.TabStop = false;
+            btn.Click += delegate
+            {
+                try { BeginInvoke(new MethodInvoker(ExitDesktopMode)); } catch (Exception) { }
+            };
+            f.Controls.Add(btn);
+            _returnForm = f;
+            _returnButton = btn;
+        }
+
+        private void ShowReturnButton()
+        {
+            try
+            {
+                EnsureReturnButton();
+                var wa = Screen.PrimaryScreen.WorkingArea;
+                _returnForm.Location = new Point(wa.Right - _returnForm.Width - 24, wa.Top + 24);
+                if (!_returnForm.Visible) _returnForm.Show();
+                _returnForm.TopMost = true;
+                _returnForm.BringToFront();
+            }
+            catch (Exception ex) { Program.Log("return button show error: " + ex.Message); }
+        }
+
+        private void HideReturnButton()
+        {
+            try
+            {
+                if (_returnForm != null && !_returnForm.IsDisposed && _returnForm.Visible) _returnForm.Hide();
+            }
+            catch (Exception) { }
+        }
+
         // 页面「桌面」按钮：切到带快捷方式图标的正常 Windows 桌面（壁纸窗口隐藏、桌面图标层恢复）
         internal void ShowDesktop()
         {
@@ -695,6 +753,7 @@ namespace IHUIWallpaper
                 if (Native.IsWindow(Handle)) Native.ShowWindow(Handle, Native.SW_HIDE);
                 if (Native.IsWindow(_iconList)) Native.ShowWindow(_iconList, Native.SW_SHOW);
                 _desktopMode = true;
+                ShowReturnButton();
                 Program.Log("show desktop -> icons visible");
             }
             catch (Exception ex) { Program.Log("show desktop error: " + ex.Message); }
@@ -704,6 +763,7 @@ namespace IHUIWallpaper
         {
             if (!_desktopMode) return;
             _desktopMode = false;
+            HideReturnButton();
             try
             {
                 if (Native.IsWindow(_iconList)) Native.ShowWindow(_iconList, (int)0);
@@ -745,6 +805,7 @@ namespace IHUIWallpaper
                 Native.FindDefView(out host, out dv);
                 IntPtr lv = dv != IntPtr.Zero ? Native.IconList(dv) : IntPtr.Zero;
                 if (Native.IsWindow(lv)) Native.ShowWindow(lv, Native.SW_SHOW);
+                if (_returnForm != null && !_returnForm.IsDisposed) { try { _returnForm.Close(); _returnForm.Dispose(); } catch (Exception) { } }
                 try { _webView.Dispose(); } catch (Exception) { }
                 Program.ClearModeMark();
                 Program.Log("stop -> restore desktop (mode=" + Cfg.ModeName + ")");
@@ -844,6 +905,7 @@ namespace IHUIWallpaper
                     if (Native.IsWindow(_iconList) && !Native.IsWindowVisible(_iconList))
                         Native.ShowWindow(_iconList, Native.SW_SHOW);
                     if (Native.IsWindowVisible(Handle)) Native.ShowWindow(Handle, Native.SW_HIDE);
+                    if (_returnForm == null || _returnForm.IsDisposed || !_returnForm.Visible) ShowReturnButton();
                     return;
                 }
                 // 长挂机保活：每 6 小时整页重载一次，清掉长期运行的渲染内存与脚本状态（重载后收起脚本会自动再执行）
