@@ -10,7 +10,7 @@
  * 登录态;此前靠 Windows 计划任务 IHUI-Pool-Client-Sync / IHUI-Pool-Sync /
  * IHUI-Pool-Local-Reextract 代跑。李总明令:这些都是我们程序自己的功能,不能依赖
  * Windows 计划任务。本进程以登录用户身份运行,自己在进程内维护调度与心跳:
- *   - 每 10 分钟:回灌 8 条客户端会话腿(复用 relay-account-local-session-sync.mjs);
+ *   - 每 10 分钟:回灌 7 条客户端会话腿(复用 relay-account-local-session-sync.mjs;WorkBuddy 不再本机回灌/换票,只由生产主控唯一续期);
  *   - 每 2 分钟:双向同步本地号池 → 生产(复用 relay-account-pool-sync.mjs);
  *   - 每 5 分钟:先从豆包内置浏览器采集已登录商店 Cookie 到本机种子，再回写云端托管(复用 store-session/sync-doubao-store-session.py 与 store-session-cloud-sync.mjs);
  *   - 每日 09:10:无刷新协议平台本机重新提取(复用 relay-account-local-reextract.mjs)。
@@ -697,7 +697,7 @@ const HELP = `号池本地用户态自有守护进程(不依赖 Windows 计划�
   node scripts/pool-local-agent.mjs --status      查看心跳与最近各腿结果
 
 调度(进程内自有,不用 Windows 计划任务):
-  · session-sync       每 10 分钟回灌 8 条客户端会话腿(含 WorkBuddy)
+  · session-sync       每 10 分钟回灌 7 条客户端会话腿(WorkBuddy 已移出,由生产主控唯一续期)
   · pool-sync          每 2 分钟双向同步本地号池 ⇄ 生产
   · store-session-sync 每 5 分钟把本机应用商店会话种子回写云端托管
   · local-reextract    每日 09:10 无刷新平台本机重新提取`
