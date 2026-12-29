@@ -249,8 +249,46 @@ def virtual_desktop() -> tuple[int, int, int, int]:
     return w, h, x, y
 
 
-def move_pointer(nx: float, ny: float) -> None:
-    """控制端给 0..1 归一化坐标，换算成屏幕物理像素并直接落点。
+_MONITOR_RECT_CACHE: dict[str, object] = {"at": 0.0, "list": []}
+
+
+def monitor_bounds(index: int = 0) -> tuple[int, int, int, int]:
+    """返回被控端当前推流显示器的 (left, top, width, height)。
+
+    2026-12-29 真机实报「虚拟鼠标点的地方不是大鼠标点的地方」：本机有两块屏
+    （3440×1440 主屏 + 2560×1440 副屏，虚拟桌面 6000×1440），旧实现把 0..1
+    归一化坐标乘到整块虚拟桌面上，点画面正中间会落到主屏 x=3000 而不是 1720，
+    整屏横向偏移近一倍。输入坐标必须按当前采集的那块显示器映射，而不是并集。
+    """
+    now = time.monotonic()
+    cached = _MONITOR_RECT_CACHE.get("list") or []
+    if not cached or now - float(_MONITOR_RECT_CACHE.get("at") or 0.0) > 2.0:
+        try:
+            cached = list_monitors()
+        except Exception:  # noqa: BLE001
+            cached = []
+        _MONITOR_RECT_CACHE["list"] = cached
+        _MONITOR_RECT_CACHE["at"] = now
+    idx = max(0, int(index))
+    if cached and idx < len(cached):
+        m = cached[idx]
+        return int(m.get("left", 0)), int(m.get("top", 0)), int(m["width"]), int(m["height"])
+    w, h, ox, oy = virtual_desktop()
+    return ox, oy, w, h
+
+
+def monitor_point(nx: float, ny: float, monitor: int = 0) -> tuple[int, int]:
+    """把控制端 0..1 归一化坐标换算成被控显示器的物理像素。"""
+    left, top, w, h = monitor_bounds(monitor)
+    if w <= 0 or h <= 0:
+        return left, top
+    x = int(round(left + max(0.0, min(1.0, nx)) * (w - 1)))
+    y = int(round(top + max(0.0, min(1.0, ny)) * (h - 1)))
+    return max(left, min(left + w - 1, x)), max(top, min(top + h - 1, y))
+
+
+def move_pointer(nx: float, ny: float, monitor: int = 0) -> None:
+    """控制端给 0..1 归一化坐标，换算成被控显示器物理像素并直接落点。
 
     为什么不用 SendInput 的 MOUSEEVENTF_ABSOLUTE（2026-12-05 真机实测）：
     本机 2560×1440 @225% 缩放下，ABSOLUTE 的 0..65535 归一化会被系统按一套
@@ -258,15 +296,16 @@ def move_pointer(nx: float, ny: float) -> None:
     都偏」。命中率优先，改用 SetCursorPos 直接给物理像素；进程已声明 DPI 感知，
     这里的坐标就是真实的屏幕像素。
     """
-    w, h, ox, oy = virtual_desktop()
+    left, top, w, h = monitor_bounds(monitor)
     if w <= 0 or h <= 0:
         return
-    x = int(round(ox + max(0.0, min(1.0, nx)) * w))
-    y = int(round(oy + max(0.0, min(1.0, ny)) * h))
-    x = max(ox, min(ox + w - 1, x))
-    y = max(oy, min(oy + h - 1, y))
+    x, y = monitor_point(nx, ny, monitor)
     if os.environ.get("IHUI_DEBUG_INPUT") == "1":
-        print(f"[dbg] move {nx:.3f},{ny:.3f} -> {x},{y} (屏幕 {w}x{h})", flush=True)
+        print(
+            f"[dbg] move {nx:.3f},{ny:.3f} -> {x},{y} "
+            f"(显示器 {monitor} {w}x{h} @{left},{top})",
+            flush=True,
+        )
     ok = user32.SetCursorPos(x, y)
     if os.environ.get("IHUI_DEBUG_INPUT") == "1":
         pt = wintypes.POINT()
@@ -311,12 +350,12 @@ BUTTON_FLAGS = {
 }
 
 
-def apply_input(event: dict) -> None:
+def apply_input(event: dict, monitor: int = 0) -> None:
     kind = event.get("type")
     if os.environ.get("IHUI_DEBUG_INPUT") == "1":
         print(f"[dbg] input {json.dumps(event, ensure_ascii=False)}", flush=True)
     if kind == "mouse_move":
-        move_pointer(float(event.get("x", 0)), float(event.get("y", 0)))
+        move_pointer(float(event.get("x", 0)), float(event.get("y", 0)), monitor)
     elif kind == "mouse_button":
         flags = BUTTON_FLAGS.get((str(event.get("button")), bool(event.get("down"))))
         if flags:
@@ -324,15 +363,15 @@ def apply_input(event: dict) -> None:
     elif kind == "mouse_rel":
         # 虚拟鼠标/Touchpad 的相对位移：落点用 SetCursorPos 的绝对坐标累加，
         # 不走 SendInput 的 MOUSEEVENTF_MOVE —— 后者会被 Windows「提高指针精确度」
-        # 的指针加速曲线非线性放大，实测 Y 轴只走应走路程的 1/4（2026-12-10 李总实报
-        # 「虚拟鼠标控制还是不对」）。这里先读真实光标位置，再叠加比例增量，位移严格线性。
-        _vw, _vh, _ox, _oy = virtual_desktop()
-        if _vw > 0 and _vh > 0:
+        # 的指针加速曲线非线性放大（2026-12-10 实报 Y 轴只走应走路程的 1/4）。
+        # 坐标按当前推流显示器（不是虚拟桌面并集）线性累加。
+        left, top, mw, mh = monitor_bounds(monitor)
+        if mw > 0 and mh > 0:
             pt = wintypes.POINT()
             user32.GetCursorPos(ctypes.byref(pt))
-            nx = (pt.x - _ox) / _vw + float(event.get("dx", 0))
-            ny = (pt.y - _oy) / _vh + float(event.get("dy", 0))
-            move_pointer(min(1.0, max(0.0, nx)), min(1.0, max(0.0, ny)))
+            nx = (pt.x - left) / max(1, mw - 1) + float(event.get("dx", 0))
+            ny = (pt.y - top) / max(1, mh - 1) + float(event.get("dy", 0))
+            move_pointer(min(1.0, max(0.0, nx)), min(1.0, max(0.0, ny)), monitor)
     elif kind == "mouse_wheel":
         # 控制端一格 = 1，Windows 一格 = 120
         _mouse(MOUSEEVENTF_WHEEL, data=int(event.get("delta", 0)) * 120)
@@ -1223,17 +1262,30 @@ class CursorOverlay:
         self._scaled_key = key
         return self._scaled
 
-    def draw(self, frame: np.ndarray, scale: float = 1.0, inplace: bool = False) -> np.ndarray:
+    def draw(
+        self,
+        frame: np.ndarray,
+        scale: float = 1.0,
+        inplace: bool = False,
+        monitor: int = 0,
+    ) -> np.ndarray:
         """把光标画到帧上。光标不可见时原样返回（零拷贝）。
 
         inplace=True 只在 frame 确定是自己的数组时用（例如 cv2.resize 的产物）；
         dxcam 的帧是复用缓存，必须让本函数复制一份再画，否则会留残影。
+        多显示器时 GetCursorPos 是虚拟桌面坐标，先减去当前采集显示器原点再缩放，
+        否则副屏帧上的光标会整体偏移一个主屏宽度。
         """
         ci = _CursorInfo()
         ci.cbSize = ctypes.sizeof(_CursorInfo)
         if not self.user32.GetCursorInfo(ctypes.byref(ci)):
             return frame
         if not (ci.flags & _CURSOR_SHOWING) or not ci.hCursor:
+            return frame
+        left, top, mw, mh = monitor_bounds(monitor)
+        local_x = ci.ptScreenPos.x - left
+        local_y = ci.ptScreenPos.y - top
+        if mw > 0 and mh > 0 and not (0 <= local_x < mw and 0 <= local_y < mh):
             return frame
         if ci.hCursor != self._h_cursor:
             parsed = self._extract(ci.hCursor)
@@ -1255,8 +1307,8 @@ class CursorOverlay:
         if cur is None:
             return frame
         h, w = cur.shape[:2]
-        px = int(round(ci.ptScreenPos.x * scale)) - self._scaled_hot[0]
-        py = int(round(ci.ptScreenPos.y * scale)) - self._scaled_hot[1]
+        px = int(round(local_x * scale)) - self._scaled_hot[0]
+        py = int(round(local_y * scale)) - self._scaled_hot[1]
         fh, fw = frame.shape[:2]
         x0, y0 = max(0, px), max(0, py)
         x1, y1 = min(fw, px + w), min(fh, py + h)
@@ -1281,7 +1333,12 @@ class CursorOverlay:
 _cursor_overlay = None
 
 
-def draw_cursor(frame: np.ndarray, scale: float = 1.0, inplace: bool = False) -> np.ndarray:
+def draw_cursor(
+    frame: np.ndarray,
+    scale: float = 1.0,
+    inplace: bool = False,
+    monitor: int = 0,
+) -> np.ndarray:
     """全局出口：懒建叠加器；任何异常都吞掉，画不出光标不能把推流搞挂。"""
     global _cursor_overlay
     if os.environ.get("IHUI_HIDE_CURSOR") == "1":
@@ -1289,7 +1346,7 @@ def draw_cursor(frame: np.ndarray, scale: float = 1.0, inplace: bool = False) ->
     try:
         if _cursor_overlay is None:
             _cursor_overlay = CursorOverlay()
-        return _cursor_overlay.draw(frame, scale, inplace)
+        return _cursor_overlay.draw(frame, scale, inplace, monitor)
     except Exception as exc:  # noqa: BLE001
         if os.environ.get("IHUI_CURSOR_DEBUG") == "1":
             print(f"[host] 光标叠加失败：{exc!r}", flush=True)
@@ -1465,10 +1522,20 @@ class GdiCapturer:
 class CapturePipeline:
     """采集线程：DXGI 抓屏（失败自动切 GDI）→ 编码 → 帧进队列，由 asyncio 主循环发出。"""
 
-    def __init__(self, fps: int, bitrate_mbps: float, encode_width: int | None = None, monitor: int = 0):
+    def __init__(
+        self,
+        fps: int,
+        bitrate_mbps: float,
+        encode_width: int | None = None,
+        monitor: int = 0,
+        client_cursor: bool = False,
+    ):
         self.fps = max(1, int(fps))
         self.bitrate_mbps = float(bitrate_mbps)
         self.monitor = max(0, int(monitor))
+        # 触控端自己在画面上叠一枚大光标；被控端再叠一层系统光标就会出现两个鼠标。
+        # 由控制端 start.clientCursor 显式声明后，采集线程跳过系统光标叠加。
+        self.client_cursor = bool(client_cursor)
         self.frames: queue.Queue = queue.Queue(maxsize=8)
         self.ready_info: queue.Queue = queue.Queue(maxsize=1)
         self.running = False
@@ -1679,19 +1746,22 @@ class CapturePipeline:
             if _has_cv2:
                 if need_scale:
                     small = cv2.resize(frame, (out_w, out_h), interpolation=cv2.INTER_AREA)
-                    small = draw_cursor(small, scale=scale, inplace=True)
+                    if not self.client_cursor:
+                        small = draw_cursor(small, scale=scale, inplace=True, monitor=self.monitor)
                     yuv = cv2.cvtColor(small, cv2.COLOR_RGB2YUV_I420)
                     vf = av.VideoFrame.from_ndarray(yuv, format="yuv420p")
                 else:
                     small = np.array(frame, copy=True)
-                    small = draw_cursor(small, inplace=True)
+                    if not self.client_cursor:
+                        small = draw_cursor(small, inplace=True, monitor=self.monitor)
                     yuv = cv2.cvtColor(small, cv2.COLOR_RGB2YUV_I420)
                     vf = av.VideoFrame.from_ndarray(yuv, format="yuv420p")
             else:
                 # dxcam 给的是复用缓存帧，先落一份新数组；光标在这份新数组上原地叠加，
                 # 省掉光标段每帧再整帧拷贝一份（约 11MB）的开销。
                 frame = np.array(frame, copy=True)
-                frame = draw_cursor(frame, inplace=True)
+                if not self.client_cursor:
+                    frame = draw_cursor(frame, inplace=True, monitor=self.monitor)
                 vf = av.VideoFrame.from_ndarray(frame, format="rgb24")
                 if need_scale:
                     # PyAV 走 sws_scale 直接缩放并转 yuv420p，比 numpy 切片再转更省
@@ -1978,10 +2048,18 @@ class Fmp4Pipeline:
     直接 append 播放。首块自带 ftyp+moov，SourceBuffer 一拿到就能解码。
     """
 
-    def __init__(self, fps: int, bitrate_mbps: float, encode_width: int | None = None, monitor: int = 0) -> None:
+    def __init__(
+        self,
+        fps: int,
+        bitrate_mbps: float,
+        encode_width: int | None = None,
+        monitor: int = 0,
+        client_cursor: bool = False,
+    ) -> None:
         self.fps = max(1, int(fps))
         self.bitrate_mbps = float(bitrate_mbps)
         self.monitor = max(0, int(monitor))
+        self.client_cursor = bool(client_cursor)
         self.frames: queue.Queue = queue.Queue(maxsize=240)
         self.ready_info: queue.Queue = queue.Queue(maxsize=1)
         self.splitter = Fmp4Splitter()
@@ -2045,13 +2123,16 @@ class Fmp4Pipeline:
             format="mp4",
             options={
                 "movflags": "frag_keyframe+empty_moov+default_base_moof",
-                "frag_duration": "33333",
+                "frag_duration": str(max(1000, int(1_000_000 // max(1, self.fps)))),
             },
         )
         encoder = None
         last_exc = None
+        # NVENC 的分片/关键帧周期跟随帧率：60fps 时每秒一个关键帧，断流/重连不用等 4 秒。
+        nvenc_opts = dict(NVENC_FMP4_OPTS)
+        nvenc_opts["g"] = str(max(1, self.fps))
         for name, options in (
-            ("h264_nvenc", dict(NVENC_FMP4_OPTS)),
+            ("h264_nvenc", nvenc_opts),
             ("libx264", {"preset": "ultrafast", "tune": "zerolatency", "bf": "0", "g": str(max(1, self.fps))}),
         ):
             try:
@@ -2071,7 +2152,7 @@ class Fmp4Pipeline:
                 stream.options = options
                 stream.max_b_frames = 0
                 encoder = stream
-                print(f"[host] fMP4 编码器 {name} {w}x{h}@{self.fps}", flush=True)
+                print(f"[host] fMP4 编码器 {name} {out_w}x{out_h}@{self.fps}", flush=True)
                 break
             except Exception as exc:  # noqa: BLE001 - 逐个尝试
                 last_exc = exc
@@ -2136,9 +2217,10 @@ class Fmp4Pipeline:
         pts = 0
         self._fps_tick = 0
         self._fps_since = time.time()
+        next_tick = time.perf_counter()
         try:
             while self.running:
-                tick = time.time()
+                tick = time.perf_counter()
                 frame = cam.grab(new_frame_only=False)
                 if frame is not None:
                     pts = self._encode_one(stream, container, sink, frame, pts)
@@ -2149,9 +2231,12 @@ class Fmp4Pipeline:
                         if span > 0:
                             print(f"[host] 实测编码 {60 / span:.1f} fps（{span:.2f}s / 60 帧）", flush=True)
                         self._fps_since = now
-                rest = interval - (time.time() - tick)
+                next_tick += interval
+                rest = next_tick - time.perf_counter()
                 if rest > 0:
                     time.sleep(rest)
+                elif time.perf_counter() - next_tick > interval * 2:
+                    next_tick = time.perf_counter()
         finally:
             self._close(container, stream)
             try:
@@ -2178,9 +2263,9 @@ class Fmp4Pipeline:
             pts = 0
             self._fps_tick = 0
             self._fps_since = time.time()
+            next_tick = time.perf_counter()
             try:
                 while self.running:
-                    tick = time.time()
                     raw = sct.grab(mon)
                     arr = np.frombuffer(raw.rgb, dtype=np.uint8).reshape((h, w, 3))
                     pts = self._encode_one(stream, container, sink, arr, pts)
@@ -2191,9 +2276,12 @@ class Fmp4Pipeline:
                         if span > 0:
                             print(f"[host] 实测编码 {60 / span:.1f} fps（{span:.2f}s / 60 帧）", flush=True)
                         self._fps_since = now
-                    rest = interval - (time.time() - tick)
+                    next_tick += interval
+                    rest = next_tick - time.perf_counter()
                     if rest > 0:
                         time.sleep(rest)
+                    elif time.perf_counter() - next_tick > interval * 2:
+                        next_tick = time.perf_counter()
             finally:
                 self._close(container, stream)
 
@@ -2207,8 +2295,10 @@ class Fmp4Pipeline:
             frame = cv2.resize(frame, (self._out_w, self._out_h), interpolation=cv2.INTER_AREA)
             scale = self._out_w / max(1, self.width)
             inplace = True  # resize 出来是新数组，可以直接画
-        # 光标是硬件叠加层，采集拿不到，必须画进画面，否则控制端看不见指针（机主实报）
-        frame = draw_cursor(frame, scale, inplace)
+        # 光标是硬件叠加层，采集拿不到，必须画进画面，否则控制端看不见指针（机主实报）。
+        # 触控端自带大光标时跳过系统光标，避免画面里同时出现两个鼠标。
+        if not self.client_cursor:
+            frame = draw_cursor(frame, scale, inplace, monitor=self.monitor)
         vf = av.VideoFrame.from_ndarray(frame, format=self.src_format)
         t1 = time.perf_counter()
         vf.pts = pts
@@ -2453,8 +2543,10 @@ _AIORTC = None
 
 
 def remote_p2p_enabled() -> bool:
-    """P2P 默认开启：同网段/可打洞时视频与输入走 UDP 直连（几十毫秒），
-    打洞失败或通道断开由控制端自动回落中继；显式设 IHUI_REMOTE_P2P=0 可关闭。"""
+    """P2P 默认开启：同网段/可打洞时视频与输入走 UDP 直连，显式设
+    IHUI_REMOTE_P2P=0 可关闭。2026-12-29 现场 60fps 连续 25 秒复测：
+    直连 59.9 单元/秒、RTT 2.2ms、帧延迟均值 2.2ms，没有掉到 0fps 或重建管线；
+    早前中继/旧 30fps 管线与日志阻塞问题已分别修复，不再用环境变量把直连关掉。"""
     return os.environ.get("IHUI_REMOTE_P2P", "1").strip() != "0"
 
 
@@ -2793,7 +2885,13 @@ async def run(
     last_input_at = 0.0
     # P2P 打洞会话：一条视频通道 + 一条控制通道；WS 永远是信令与兜底，
     # 打洞通了帧和输入都切到 UDP，断了 send_unit 自然失败、回到 WS 老路。
-    p2p = P2PSession(apply_input)
+    active_input_monitor = {"index": 0}
+
+    def handle_input_event(event: dict) -> None:
+        # 输入坐标按当前正在推流的那块显示器换算；切换显示器时同步更新。
+        apply_input(event, active_input_monitor["index"])
+
+    p2p = P2PSession(handle_input_event)
     print("[host] P2P 打洞：按需启用（首次协商时加载）", flush=True)
 
     # 多连接（2026-12-06）：一条 WS 经 Cloudflare 实测只有约 600kbps（带宽时延积
@@ -2864,7 +2962,6 @@ async def run(
             pair_code_holder["code"] = _new_pair_code()
             pair_state["last_rotate"] = time.monotonic()
             pair_state["last_viewer_at"] = 0.0
-            _record_pair_code(pair_code_holder["code"])
         try:
             async with send_locks[0]:
                 await main_ws.send(json.dumps({"type": "pair_code", "code": pair_code_holder["code"]}))
@@ -2892,27 +2989,33 @@ async def run(
             now = time.monotonic()
             if viewer_watching:
                 pair_state["last_viewer_at"] = now
-                if not await send_pair_code(False):
-                    return
-                continue
-            if pair_state["last_viewer_at"] > 0 and now - pair_state["last_viewer_at"] < PAIR_RECENT_KEEP_SEC:
-                # 控制端刚断开：保留同一枚码继续登记，等它自动重连回来
-                if not await send_pair_code(False):
-                    return
-                continue
+            recent = (
+                pair_state["last_viewer_at"] > 0
+                and now - pair_state["last_viewer_at"] < PAIR_RECENT_KEEP_SEC
+            )
             # 2026-12-29：刚重启沿用旧协助码时，给 30 分钟重连窗口再进入 4 分钟空闲轮换；
             # 否则机器无人值守重启后，用户还没看到新码旧链接就失效，远程端无法自连。
             idle_grace = (
                 PAIR_BOOT_SAVED_GRACE_SEC if pair_state.get("started_with_saved") else PAIR_IDLE_ROTATE_SEC
             )
-            if pair_state["last_viewer_at"] == 0 and now - pair_state["last_rotate"] < idle_grace:
+            boot_grace = (
+                pair_state["last_viewer_at"] == 0 and now - pair_state["last_rotate"] < idle_grace
+            )
+            if viewer_watching or recent or boot_grace:
+                # 服务端协助码 TTL 只有 5 分钟，且兑换后会被删除；同一枚码必须每 15 秒
+                # 续登记。发送失败不能 return（2026-12-29 生产实修：API 切流瞬间一次
+                # send 失败曾让本任务永久退出，此后所有新控制端都报“连接码无效或已过期”）。
+                if not await send_pair_code(False):
+                    await asyncio.sleep(2.0)
                 continue
-            if not await send_pair_code(True):
-                return
-            pair_state["started_with_saved"] = False
+            if await send_pair_code(True):
+                pair_state["started_with_saved"] = False
+            else:
+                # 轮换发送失败：归零 last_rotate，下一轮 15 秒后立即重试，不白等宽限期。
+                pair_state["last_rotate"] = 0.0
 
     await announce_pair_code()
-    asyncio.create_task(pair_code_loop())
+    pair_task = asyncio.create_task(pair_code_loop())
 
     send_queues: list[asyncio.Queue] = [asyncio.Queue(maxsize=8) for _ in conns]
     frame_id = 0
@@ -3168,9 +3271,21 @@ async def run(
                 req_width = int(req_width) if req_width is not None else None
                 req_monitor = max(0, int(spec.get("monitor") or 0))
                 newp = (
-                    Fmp4Pipeline(req_fps, req_bitrate, req_width, req_monitor)
+                    Fmp4Pipeline(
+                        req_fps,
+                        req_bitrate,
+                        req_width,
+                        req_monitor,
+                        client_cursor=bool(spec.get("client_cursor")),
+                    )
                     if bool(spec.get("want_fmp4"))
-                    else CapturePipeline(req_fps, req_bitrate, req_width, req_monitor)
+                    else CapturePipeline(
+                        req_fps,
+                        req_bitrate,
+                        req_width,
+                        req_monitor,
+                        client_cursor=bool(spec.get("client_cursor")),
+                    )
                 )
                 pipeline = newp
                 await asyncio.to_thread(newp.start, asyncio.get_running_loop(), asyncio.Event())
@@ -3766,6 +3881,9 @@ async def run(
                 req_width = event.get("width")
                 req_width = int(req_width) if req_width is not None else None
                 req_monitor = max(0, int(event.get("monitor") or 0))
+                active_input_monitor["index"] = req_monitor
+                want_client_cursor = bool(event.get("clientCursor"))
+                force_rebuild = bool(event.get("rebuild"))
                 width_effective = (
                     req_width if req_width is not None else int(os.environ.get("IHUI_ENCODE_WIDTH", "1920"))
                 )
@@ -3775,6 +3893,7 @@ async def run(
                     "width": req_width,
                     "monitor": req_monitor,
                     "want_fmp4": want_fmp4,
+                    "client_cursor": want_client_cursor,
                 }
                 # 2026-12-29 生产实修：只要现有管线还在正常推流且屏幕尺寸没变，就沿用
                 # 现有管线，不因 fps/bitrate/width/transport 请求值有差异而重建——
@@ -3789,6 +3908,11 @@ async def run(
                         and getattr(cur_pipe, "running", False)
                         and pipeline_screen_ok(cur_pipe, req_monitor)
                     ):
+                        # 触控端声明的光标模式可以原地切换，不需要停流重建。
+                        try:
+                            cur_pipe.client_cursor = want_client_cursor
+                        except Exception:  # noqa: BLE001
+                            pass
                         same_params = (
                             cur_pipe.fps == req_fps
                             and abs(cur_pipe.bitrate_mbps - req_bitrate) < 0.01
@@ -3798,16 +3922,23 @@ async def run(
                         )
                         if same_params:
                             print("[host] 已在推流，忽略重复 start", flush=True)
-                        else:
+                        elif not force_rebuild:
                             print(
                                 f"[host] 已在推流，忽略参数变化 start（保持 {cur_pipe.fps}fps/"
                                 f"{cur_pipe.bitrate_mbps}Mbps，画面连续优先）",
                                 flush=True,
                             )
-                        if last_ready_payload is not None:
-                            queue_control(json.dumps(last_ready_payload))
-                            print("[host] 补发解码参数给新控制端", flush=True)
-                        continue
+                        else:
+                            print(
+                                f"[host] 收到画质/帧率切换请求：{cur_pipe.fps}fps/"
+                                f"{cur_pipe.bitrate_mbps}Mbps → {req_fps}fps/{req_bitrate}Mbps，重建推流管线",
+                                flush=True,
+                            )
+                        if same_params or not force_rebuild:
+                            if last_ready_payload is not None:
+                                queue_control(json.dumps(last_ready_payload))
+                                print("[host] 补发解码参数给新控制端", flush=True)
+                            continue
                     if cur_pipe is not None:
                         # 同步先置停，避免 await 停线程期间仍被当成“正在推流”
                         cur_pipe.running = False
@@ -3827,9 +3958,11 @@ async def run(
                     restart_state["count"] = 0
                     last_ready_payload = None
                     new_pipe = (
-                        Fmp4Pipeline(req_fps, req_bitrate, req_width, req_monitor)
+                        Fmp4Pipeline(req_fps, req_bitrate, req_width, req_monitor, client_cursor=want_client_cursor)
                         if want_fmp4
-                        else CapturePipeline(req_fps, req_bitrate, req_width, req_monitor)
+                        else CapturePipeline(
+                            req_fps, req_bitrate, req_width, req_monitor, client_cursor=want_client_cursor
+                        )
                     )
                     pipeline = new_pipe
                     await asyncio.to_thread(new_pipe.start, asyncio.get_running_loop(), asyncio.Event())
@@ -3976,12 +4109,13 @@ async def run(
                 now = time.time()
                 last_input_at = now
                 try:
-                    apply_input(payload)
+                    handle_input_event(payload)
                 except Exception as exc:  # noqa: BLE001 - 单个事件失败不该断流
                     print(f"[host] 输入注入失败：{exc}", flush=True)
     finally:
         auth_close = getattr(main_ws, "close_code", None)
         pump.cancel()
+        pair_task.cancel()
         control_task.cancel()
         send_watchdog_task.cancel()
         stats_task.cancel()
@@ -4091,7 +4225,7 @@ def main() -> int:
         default="ws://127.0.0.1:8802",
         help="WS 地址；可用逗号分隔多个入口，与 --api 一一对应",
     )
-    parser.add_argument("--fps", type=int, default=30)
+    parser.add_argument("--fps", type=int, default=60)
     # 默认档位（2026-12-06 实测后下调）：原默认 60fps/20Mbps 是局域网理想值。
     # 线上单条 WS 经 Cloudflare 实测吞吐约 600kbps，60fps/20Mbps 只会让编码器和
     # 发送队列空转、每帧更大反而更慢；30fps/8Mbps 在本地直连能吃满（实测 23fps），

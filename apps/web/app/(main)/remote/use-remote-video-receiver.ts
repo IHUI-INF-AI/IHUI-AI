@@ -19,7 +19,7 @@ interface RemoteVideoReceiverContext {
   mseQueueRef: { current: ArrayBuffer[] }
   p2pRef: { current: RemoteP2PState | null }
   qualityRef: { current: RemoteQualityPreset }
-  sendStartRef: { current: (force?: boolean) => void }
+  sendStartRef: { current: (force?: boolean, rebuild?: boolean) => void }
   startSentAt: { current: number }
   transportRef: { current: 'avcc' | 'fmp4' }
   wsRef: { current: WebSocket | null }
