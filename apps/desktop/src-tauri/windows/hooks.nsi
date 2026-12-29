@@ -42,7 +42,7 @@
 !macro IHUI_ASSOC_EXT ext progId
   WriteRegStr HKCU "Software\Classes\IHUI.File${ext}" "" "${PRODUCTNAME} ${ext} 文件"
   WriteRegStr HKCU "Software\Classes\IHUI.File${ext}" "FriendlyTypeName" "${PRODUCTNAME} ${ext} 文件"
-  WriteRegStr HKCU "Software\Classes\IHUI.File${ext}\DefaultIcon" "" "$INSTDIR\file-icons${ext}.ico,0"
+  WriteRegStr HKCU "Software\Classes\IHUI.File${ext}\DefaultIcon" "" "$INSTDIR\file-icons\${ext}.ico,0"
   WriteRegStr HKCU "Software\Classes\IHUI.File${ext}\shell\open" "" "用${PRODUCTNAME} 打开"
   WriteRegStr HKCU "Software\Classes\IHUI.File${ext}\shell\open\command" "" '"$INSTDIR\${PRODUCTNAME}.exe" "%1"'
   WriteRegStr HKCU "Software\Classes\${ext}\OpenWithProgids" "IHUI.File${ext}" ""
