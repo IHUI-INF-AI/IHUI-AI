@@ -6,6 +6,8 @@ import { useTranslations } from 'next-intl'
 import { buildOnboardingDemoPrompt, buildOnboardingDemoTitle } from '@ihui/shared/master'
 import { QuickActionButton } from '@ihui/ui-react'
 
+import { MasterCapabilityMapCard } from './MasterCapabilityMapCard'
+
 /**
  * 总管对话的空态引导（2026-12-10 O76 第三十七刀），从 MasterChatPanel 原样抽出。
  *
@@ -70,6 +72,7 @@ export function MasterChatWelcome({ masterName, onPrompt }: MasterChatWelcomePro
           })}
         </div>
       </div>
+      <MasterCapabilityMapCard onPrompt={onPrompt} />
     </div>
   )
 }
