@@ -487,6 +487,7 @@ namespace IHUIWallpaper
         // 之后交互模式里手动重开面板不会被再藏住。只点一次。
         private const string WallpaperCollapseScript =
             "(function(){" +
+            "try{if(location.pathname!=='/admin/monitor/panels')return;}catch(e){}" +
             "try{if(!window.__ihuiWpViewHook){window.__ihuiWpViewHook=true;" +
             "var remember=function(ev){var t=ev.target;while(t&&t!==document){" +
             "if(t.tagName==='BUTTON'&&t.getAttribute&&t.getAttribute('role')==='tab'){" +
