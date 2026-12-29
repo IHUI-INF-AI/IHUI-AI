@@ -293,6 +293,22 @@ export function resolveStoreKeepaliveTarget(
       if (teamId) headers.agcTeamId = teamId
     }
   }
+  // 应用宝的 current_user_info 校验 Referer 必须带后台路径，根路径会被直接判"未登录"
+  // （HTTP 200 + 失效文案，最容易误判成探针写错）。这里与本机续期脚本 renewYyb 用同一套头：
+  // Referer=/p/home + Origin + XHR。只在快照没记录真实头时兜底，记录头优先。
+  if (platform.providerCode === 'yyb-store') {
+    const setHeader = (name: string, value: string) => {
+      const existing = Object.keys(headers).find((k) => k.toLowerCase() === name.toLowerCase())
+      if (existing) delete headers[existing]
+      headers[name] = value
+    }
+    const referer = headerValueOf(headers, 'referer')
+    if (!referer || /^https?:\/\/[^/]+\/?$/.test(referer)) {
+      setHeader('Referer', `${parsed.origin}/p/home`)
+    }
+    if (!headerValueOf(headers, 'origin')) setHeader('Origin', parsed.origin)
+    if (!headerValueOf(headers, 'x-requested-with')) setHeader('X-Requested-With', 'XMLHttpRequest')
+  }
   return {
     url: parsed.toString(),
     method: recordedMethod === 'HEAD' ? 'HEAD' : 'GET',

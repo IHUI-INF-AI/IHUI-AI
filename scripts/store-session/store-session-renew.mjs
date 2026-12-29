@@ -222,10 +222,11 @@ const HANDLERS = {
   'yyb-store': renewYyb,
 }
 
-// 续期归属云端（服务端 store-session-vault.ts 全权负责、并会把新 Cookie 落库）：
+// 续期归属云端（服务端 store-session-vault.ts 有对应实现、并会把新 Cookie 落库）：
 // 本机再刷一次就等于抢同一张一次性令牌，必须闭嘴。与 store-session-cloud-sync.mjs 的
 // CLOUD_AUTHORITATIVE 同一口径，改一处必须两处同步。
-const CLOUD_OWNED = new Set(['huawei-agc', 'oppo-store', 'honor-store', 'yyb-store'])
+// 应用宝不在内：云端还没落地它的续期分支，它的唯一归属方是本机（本机续 + 照常回推）。
+const CLOUD_OWNED = new Set(['huawei-agc', 'oppo-store', 'honor-store'])
 
 function writeSeed(seedPath, rootObj) {
   const stat = fs.statSync(seedPath)
