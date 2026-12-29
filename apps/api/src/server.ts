@@ -50,7 +50,11 @@ import {
   redactCredentialText,
   redactErrorForLog,
 } from './utils/redact-credential-text.js'
-import { adminImmutabilityMessage, causeChainText } from './utils/error-cause-chain.js'
+import {
+  adminImmutabilityMessage,
+  causeChainText,
+  invalidUuidParamMessage,
+} from './utils/error-cause-chain.js'
 import { llmVerifyKeyRoutes } from './routes/llm-verify-key.js'
 import { downloadsRoutes } from './routes/downloads.js'
 import { crashReportsRoutes } from './routes/crash-reports.js'
@@ -254,13 +258,17 @@ function errorHandler(error: FastifyError, _request: FastifyRequest, reply: Fast
   // 之前它在两处都表现成 500「服务器错误」:安全中心点「启用两步验证」、设置页改昵称。
   // 这里提前改判成 400 + 中文说明,别把「不允许」伪装成「坏了」。
   const adminImmutableMsg = adminImmutabilityMessage(error)
+  // 2026-12-29: 路径参数形状不对(非 UUID 进 uuid 列 → PG 22P02)是请求方问题,应 400 而非 500。
+  const invalidUuidMsg = invalidUuidParamMessage(error)
   const statusCode = adminImmutableMsg
     ? 400
-    : isZodErr
+    : invalidUuidMsg
       ? 400
-      : error.statusCode && error.statusCode >= 400 && error.statusCode < 600
-        ? error.statusCode
-        : 500
+      : isZodErr
+        ? 400
+        : error.statusCode && error.statusCode >= 400 && error.statusCode < 600
+          ? error.statusCode
+          : 500
 
   if (statusCode >= 500) {
     logger.error({ err: errorForLog(error) }, 'Unhandled error')
@@ -279,19 +287,21 @@ function errorHandler(error: FastifyError, _request: FastifyRequest, reply: Fast
   const rawErrMsg = error.message
   const message = adminImmutableMsg
     ? adminImmutableMsg
-    : isZodErr
-      ? isMostlyEnglish(zodMsg)
-        ? '参数错误'
-        : (zodMsg ?? '参数错误')
-      : statusCode >= 500
-        ? '服务器错误'
-        : isAppError(error)
-          ? isMostlyEnglish(rawAppMsg)
-            ? '操作失败,请稍后重试'
-            : (rawAppMsg ?? '操作失败,请稍后重试')
-          : isMostlyEnglish(rawErrMsg)
-            ? '操作失败,请稍后重试'
-            : rawErrMsg || '操作失败,请稍后重试'
+    : invalidUuidMsg
+      ? invalidUuidMsg
+      : isZodErr
+        ? isMostlyEnglish(zodMsg)
+          ? '参数错误'
+          : (zodMsg ?? '参数错误')
+        : statusCode >= 500
+          ? '服务器错误'
+          : isAppError(error)
+            ? isMostlyEnglish(rawAppMsg)
+              ? '操作失败,请稍后重试'
+              : (rawAppMsg ?? '操作失败,请稍后重试')
+            : isMostlyEnglish(rawErrMsg)
+              ? '操作失败,请稍后重试'
+              : rawErrMsg || '操作失败,请稍后重试'
 
   reply.status(statusCode).send({
     code: statusCode,

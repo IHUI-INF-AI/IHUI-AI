@@ -78,4 +78,35 @@ export function adminImmutabilityMessage(error: unknown, maxDepth = 4): string |
   }
   return null
 }
+
+/**
+ * Postgres `22P02 invalid input syntax for type uuid` → 面向用户的 400 文案(2026-12-29)。
+ *
+ * 立因(全站 API 参数 fuzz 实测):835 条带路径参数的 GET 用非 UUID 值(list)打进去,
+ * 61 条接口把参数直接送进 uuid 列比较 → PG 22P02 → 未兜住 → 500「服务器错误」。
+ * 这类「路径参数形状不对」属于请求方问题,应是 400 而不是服务端故障。
+ * 判据:沿 cause 链找 `code === '22P02'` 且 message 含 `invalid input syntax for type uuid`
+ * (drizzle 会把 PG 错误包一层,真实错误在 cause 上);命中返回固定文案,否则 null。
+ */
+export const INVALID_UUID_PARAM_MESSAGE = '参数格式不正确'
+
+export function invalidUuidParamMessage(error: unknown, maxDepth = 4): string | null {
+  let cur: unknown = error
+  let depth = 0
+  while (cur !== undefined && cur !== null && depth < maxDepth) {
+    if (cur instanceof Error) {
+      const code = (cur as { code?: unknown }).code
+      if (code === '22P02' && /invalid input syntax for type uuid/i.test(cur.message ?? '')) {
+        return INVALID_UUID_PARAM_MESSAGE
+      }
+      const next = (cur as { cause?: unknown }).cause
+      if (next === cur) break
+      cur = next
+    } else {
+      break
+    }
+    depth += 1
+  }
+  return null
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -16,8 +16,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   ADMIN_IMMUTABLE_MESSAGE,
+  INVALID_UUID_PARAM_MESSAGE,
   adminImmutabilityMessage,
   causeChainText,
+  invalidUuidParamMessage,
 } from '../src/utils/error-cause-chain.js'
 
 describe('causeChainText', () => {
@@ -98,6 +100,33 @@ describe('adminImmutabilityMessage', () => {
     expect(adminImmutabilityMessage(new Error('boom'))).toBeNull()
     expect(adminImmutabilityMessage(undefined)).toBeNull()
     expect(adminImmutabilityMessage('P0001 is immutable')).toBeNull()
+  })
+})
+
+/**
+ * 「非 UUID 路径参数 → PG 22P02」的改判(2026-12-29)。
+ * 全站 API fuzz：835 条带参 GET 打非 UUID 值，61 条把值直接送进 uuid 列 → 500。
+ * 应在错误处理器统一改判 400「参数格式不正确」，而不是服务端故障。
+ */
+describe('invalidUuidParamMessage', () => {
+  it('沿 cause 链认出 PG 22P02 + invalid input syntax for type uuid', () => {
+    const root = Object.assign(new Error('invalid input syntax for type uuid: "list"'), {
+      code: '22P02',
+    })
+    const wrapper = new Error('Failed query: select ...', { cause: root })
+    expect(invalidUuidParamMessage(wrapper)).toBe(INVALID_UUID_PARAM_MESSAGE)
+  })
+
+  it('直接抛出的 22P02 也认', () => {
+    const e = Object.assign(new Error('invalid input syntax for type uuid: "1"'), { code: '22P02' })
+    expect(invalidUuidParamMessage(e)).toBe(INVALID_UUID_PARAM_MESSAGE)
+  })
+
+  it('别的 22P02 / 普通错误不吞', () => {
+    const other = Object.assign(new Error('invalid input syntax for type integer: "x"'), { code: '22P02' })
+    expect(invalidUuidParamMessage(other)).toBeNull()
+    expect(invalidUuidParamMessage(new Error('boom'))).toBeNull()
+    expect(invalidUuidParamMessage(undefined)).toBeNull()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
