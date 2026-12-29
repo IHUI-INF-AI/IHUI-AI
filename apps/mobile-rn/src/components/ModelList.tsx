@@ -50,7 +50,6 @@ import {
   rnMotion,
   ICON_SIZES,
   FONT_WEIGHTS,
-  rnGeometry,
   rnSpacing,
   rnSpacingFor,
   rnType,
@@ -799,7 +798,7 @@ const styles = StyleSheet.create({
   },
   sectionCount: {
     minWidth: rnSpacing.xl,
-    paddingHorizontal: rnSpacing.sm,
+    paddingHorizontal: rnSpacing.xs,
     paddingVertical: rnSpacing['2xs'],
     borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.muted,
@@ -948,7 +947,7 @@ const styles = StyleSheet.create({
   pickerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: rnGeometry.touchTarget,
+    minHeight: rnSpacing['5xl'],
   },
   pickerMain: {
     flex: 1,
