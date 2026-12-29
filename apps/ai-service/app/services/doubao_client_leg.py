@@ -28,7 +28,8 @@ from app.core.logging import get_logger
 
 logger = get_logger(__name__)
 
-_RUN_TIMEOUT: Final = 170.0
+_RUN_TIMEOUT: Final = 90.0
+_NAV_TIMEOUT_MS: Final = 20000
 _CONCURRENCY: Final = max(1, int(os.environ.get("DOUBAO_WEB_LEG_CONCURRENCY", "1")))
 _SEM: asyncio.Semaphore | None = None
 
@@ -52,79 +53,114 @@ _WEB_QUERY = {
 }
 
 _CALL_JS = r"""
-async ({scene, query}) => {
+({scene, query}) => {
+  window.__doubaoLegState = {phase: 'starting'}
+  const restore = () => {
+    try {
+      if (window.__doubaoLegOpts) window.__doubaoLegOpts.getCommonParams = window.__doubaoLegOld
+    } catch (e) {}
+  }
   const key = Object.keys(window).find(k => /rspackChunk|webpackChunk/i.test(k))
-  if (!key) return {code: null, message: 'no chunk global'}
+  if (!key) {
+    window.__doubaoLegState = {phase: 'done', code: null, message: 'no chunk global'}
+    return window.__doubaoLegState
+  }
   let req = null
   window[key].push([['webleg' + Date.now()], {}, (r) => { req = r }])
-  if (!req) return {code: null, message: 'no require'}
+  if (!req) {
+    window.__doubaoLegState = {phase: 'done', code: null, message: 'no require'}
+    return window.__doubaoLegState
+  }
 
   const ids = Object.keys(req.m || {})
   let svc = null
   for (const id of ids) {
     try {
       const src = String(req.m[id])
-      if (!/initApiService\s*\)?\s*\(\s*['"]ugCampaign['"]/.test(src)) continue
+      if (!src.includes('initApiService') || !src.includes('ugCampaign')) continue
       const mod = req(id)
       const obj = mod && (mod.incentiveTaskUgCampaignApiService || mod.a || mod.default || mod)
       if (obj && typeof obj.DailyCheckIn === 'function') { svc = obj; break }
     } catch (e) {}
   }
-  if (!svc) return {code: null, message: 'api module missing', modules: ids.length}
+  if (!svc) {
+    window.__doubaoLegState = {phase: 'done', code: null, message: 'api module missing', modules: ids.length}
+    return window.__doubaoLegState
+  }
 
-  const F = req('85672').FlowApiOptionsClass
-  const opts = F.serviceConstructorOptions
+  // 2026-12-29:构建模块号会随豆包前端发版漂移(旧硬编码 85672 现已指向别的模块,
+  // req('85672') 直接抛 "Cannot read properties of undefined (reading 'call')")。
+  // 改为按源码特征动态定位 FlowApiOptionsClass,不再依赖构建哈希/模块号。
+  let flowClass = null
+  for (const id of ids) {
+    try {
+      const src = String(req.m[id])
+      if (!src.includes('FlowApiOptionsClass') || !src.includes('serviceConstructorOptions')) continue
+      const mod = req(id)
+      const direct = mod && mod.FlowApiOptionsClass
+      if (direct && direct.serviceConstructorOptions) { flowClass = direct; break }
+      if (mod) {
+        for (const k of Object.keys(mod)) {
+          const v = mod[k]
+          if (v && v.serviceConstructorOptions) { flowClass = v; break }
+        }
+      }
+      if (flowClass) break
+    } catch (e) {}
+  }
+  if (!flowClass) {
+    window.__doubaoLegState = {phase: 'done', code: null, message: 'flow api options missing', modules: ids.length}
+    return window.__doubaoLegState
+  }
+
+  const opts = flowClass.serviceConstructorOptions
   const old = opts.getCommonParams
   opts.getCommonParams = () => ({...query})
+  window.__doubaoLegOpts = opts
+  window.__doubaoLegOld = old
 
-  const out = {detail_code: null, checkin_code: null, checked: null, reward: null}
-  try {
-    const d = await svc.GetCampaignV3Detail({campaign_group_code: scene})
-    out.detail_code = d && d.code
-    const data = (d && d.data) || {}
-    const tasks = Array.isArray(data.tasks) ? data.tasks : []
-    const daily = data.daily_signin || data.daily_checkin ||
-      tasks.find(t => t && /daily|checkin|sign/i.test(String(t.task_kind || t.campaign_code || ''))) || null
-    if (daily) {
-      out.checked = daily.checked_in_today === true || daily.checked === true || daily.task_status === 3
-      out.reward = daily.reward_amount ?? daily.reward ?? null
-      out.continuous_days = daily.continuous_days ?? null
+  // 后台标签页的 setTimeout 会被浏览器节流,所以异步调用只负责把结果落到
+  // window.__doubaoLegState,由 Python 侧短轮询取结果并控总超时(绝不把页面卡死
+  // 拖成线程泄漏)。
+  ;(async () => {
+    try {
+      window.__doubaoLegState = {phase: 'detail'}
+      const d = await svc.GetCampaignV3Detail({campaign_group_code: scene})
+      const data = (d && d.data) || {}
+      const tasks = Array.isArray(data.tasks) ? data.tasks : []
+      const daily = data.daily_signin || data.daily_checkin ||
+        tasks.find(t => t && /daily|checkin|sign/i.test(String(t.task_kind || t.campaign_code || ''))) || null
+      const checked = daily ? (daily.checked_in_today === true || daily.checked === true || daily.task_status === 3) : null
+      const reward = daily ? (daily.reward_amount ?? daily.reward ?? null) : null
+      const days = daily ? (daily.continuous_days ?? null) : null
+      if ((d && d.code) !== 0) {
+        const msg = (d && (d.msg || d.message)) || ''
+        window.__doubaoLegState = {phase: 'done', code: d && d.code, message: ('detail not ok ' + msg).trim(), checked, reward, continuous_days: days}
+        return
+      }
+      if (checked === true) {
+        window.__doubaoLegState = {phase: 'done', code: 0, ok: true, message: '今日已签到', checked: true, reward, continuous_days: days}
+        return
+      }
+      window.__doubaoLegState = {phase: 'claiming', detail_code: 0, checked, reward, continuous_days: days}
+      const res = await svc.DailyCheckIn({scene})
+      window.__doubaoLegState = {
+        phase: 'done',
+        code: res && res.code,
+        message: (res && (res.msg || res.message)) || '',
+        checked: res && res.data ? !!res.data.checked_in : checked,
+        reward: res && res.data ? (res.data.reward_amount ?? res.data.reward ?? reward) : reward,
+        continuous_days: res && res.data ? (res.data.continuous_days ?? days) : days,
+      }
+    } catch (e) {
+      const msg = String((e && e.message) || e)
+      const m = /code=(\d+)/.exec(msg)
+      window.__doubaoLegState = {phase: 'done', code: m ? Number(m[1]) : null, message: msg.slice(0, 160)}
+    } finally {
+      restore()
     }
-  } catch (e) {
-    out.detail_error = String((e && e.message) || e).slice(0, 160)
-  }
-
-  if (out.detail_code !== 0) {
-    out.code = out.detail_code
-    out.message = 'detail not ok'
-    opts.getCommonParams = old
-    return out
-  }
-  if (out.checked === true) {
-    out.code = 0
-    out.ok = true
-    out.message = '今日已签到'
-    opts.getCommonParams = old
-    return out
-  }
-
-  try {
-    const res = await svc.DailyCheckIn({scene})
-    out.code = res && res.code
-    out.message = (res && (res.msg || res.message)) || ''
-    out.checked = res && res.data ? !!res.data.checked_in : out.checked
-    out.reward = res && res.data ? (res.data.reward_amount ?? res.data.reward ?? out.reward) : out.reward
-    out.continuous_days = res && res.data ? (res.data.continuous_days ?? out.continuous_days) : out.continuous_days
-  } catch (e) {
-    const msg = String((e && e.message) || e)
-    const m = /code=(\d+)/.exec(msg)
-    out.code = m ? Number(m[1]) : null
-    out.message = msg.slice(0, 160)
-  } finally {
-    opts.getCommonParams = old
-  }
-  out.ok = out.code === 0
-  return out
+  })()
+  return window.__doubaoLegState
 }
 """
 
@@ -137,11 +173,20 @@ def _sem() -> asyncio.Semaphore:
 
 
 def _do_checkin(cookie_header: str, scene: str, proxy: str, timeout: float) -> dict[str, Any]:
-    """同步执行一次网页签到；由 async 外层用 to_thread 调。"""
+    """同步执行一次网页签到；由 async 外层用 to_thread 调。
+
+    总时长在函数内部按 deadline 收敛:页面异步请求结果写回
+    window.__doubaoLegState,这里短轮询取结果；超时当场关页返回失败,
+    不把卡住的同步线程遗留给服务进程(旧版 wait_for(to_thread) 超时后线程
+    仍在跑,会占着标签页把后续 CDP/页面操作一起拖死)。
+    """
+    import time
+
     from playwright.sync_api import sync_playwright
 
     from app.services.own_browser import OwnBrowserSyncBrowser, OwnBrowserUnavailable
 
+    deadline = time.monotonic() + max(15.0, float(timeout))
     with sync_playwright() as p:
         # 2026-12-24 李总定规:网页签到只在项目自有浏览器(智汇AI内置浏览器)里跑,
         # 不再查找或启动系统 Chromium/Playwright 自带内核。
@@ -151,21 +196,60 @@ def _do_checkin(cookie_header: str, scene: str, proxy: str, timeout: float) -> d
         except OwnBrowserUnavailable as e:
             return {"code": None, "message": str(e), "ok": False, "status": "fail", "action": "checkin"}
         try:
-            page = ctx.new_page()
-            page.set_default_timeout(int(timeout * 1000))
-            page.goto("https://www.doubao.com/chat/", wait_until="domcontentloaded", timeout=int(timeout * 1000))
+            # cookie 直接写进共享上下文(仅 .doubao.com 域),比逐条页面内 evaluate
+            # 少等几十秒页面主线程,且首跳就带登录态。
+            cookie_items: list[dict[str, Any]] = []
             for part in cookie_header.split("; "):
                 if "=" not in part:
                     continue
                 name, value = part.split("=", 1)
-                page.evaluate(
-                    "(a) => { document.cookie = a.name + '=' + a.value + '; domain=.doubao.com; path=/; secure; SameSite=Lax' }",
-                    {"name": name, "value": value},
+                if not name.strip():
+                    continue
+                cookie_items.append({
+                    "name": name.strip(),
+                    "value": value.strip(),
+                    "domain": ".doubao.com",
+                    "path": "/",
+                })
+            if cookie_items:
+                ctx.add_cookies(cookie_items)
+            page = ctx.new_page()
+            page.set_default_timeout(_NAV_TIMEOUT_MS)
+            page.goto(
+                "https://www.doubao.com/pc/agent-explore",
+                wait_until="domcontentloaded",
+                timeout=min(int(timeout * 1000), _NAV_TIMEOUT_MS),
+            )
+            remain_ms = int((deadline - time.monotonic()) * 1000)
+            page.wait_for_timeout(max(1000, min(6000, remain_ms // 4)))
+            state = page.evaluate(_CALL_JS, {"scene": scene, "query": _WEB_QUERY})
+            # 懒加载 chunk 可能晚于首屏就绪:模块暂缺时短暂重试扫描,而不是一次判死。
+            ready_deadline = min(deadline, time.monotonic() + 25.0)
+            while (
+                isinstance(state, dict)
+                and state.get("phase") == "done"
+                and state.get("code") is None
+                and time.monotonic() < ready_deadline
+                and str(state.get("message") or "") in (
+                    "no chunk global", "no require", "api module missing", "flow api options missing"
                 )
-            page.goto("https://www.doubao.com/pc/agent-explore", wait_until="domcontentloaded", timeout=int(timeout * 1000))
-            page.wait_for_timeout(6000)
-            result = page.evaluate(_CALL_JS, {"scene": scene, "query": _WEB_QUERY})
-            return result if isinstance(result, dict) else {"code": None, "message": str(result), "ok": False}
+            ):
+                page.wait_for_timeout(800)
+                state = page.evaluate(_CALL_JS, {"scene": scene, "query": _WEB_QUERY})
+            while isinstance(state, dict) and state.get("phase") != "done" and time.monotonic() < deadline:
+                page.wait_for_timeout(400)
+                state = page.evaluate("() => window.__doubaoLegState || null")
+            if not isinstance(state, dict):
+                return {"code": None, "message": "页面未返回签到结果", "ok": False, "status": "fail", "action": "checkin"}
+            if state.get("phase") != "done":
+                return {
+                    "code": None,
+                    "message": f"网页签到请求超时({int(timeout)}s)",
+                    "ok": False,
+                    "status": "fail",
+                    "action": "checkin",
+                }
+            return state
         finally:
             ctx.close()
             browser.close()
