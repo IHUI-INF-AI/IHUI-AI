@@ -1,13 +1,11 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
 'use client'
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
-import { Layers, Plus, Sparkles, Workflow, X } from 'lucide-react'
+import { Boxes, ChevronDown, Layers, Plus, Sparkles, Workflow, X } from 'lucide-react'
 import { Button, TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import {
@@ -16,6 +14,7 @@ import {
   searchCanvasCapabilities,
   type CanvasProjectSummary,
 } from '@ihui/shared/canvas'
+import { CanvasNodeTypeIcon } from './canvas-node-icon'
 
 interface CanvasSidebarProps {
   projects: CanvasProjectSummary[]
@@ -30,9 +29,11 @@ interface CanvasSidebarProps {
   /** 从全域能力目录(功能界面/样式/功能动作/面板/物料)一键落节点 */
   onAddCapability?: (capabilityId: string) => void
   onClose: () => void
+  /** 宽屏停靠态:作为画布左侧固定栏,不再悬浮遮挡节点 */
+  docked?: boolean
 }
 
-/** 无限画布左侧浮动侧栏:我的画布 + 节点物料库(含全部 AI 面板组件与全域能力检索) */
+/** 无限画布左侧栏:我的画布 + 节点物料库(含全部 AI 面板组件与全域能力检索) */
 export function CanvasSidebar({
   projects,
   currentProjectId,
@@ -45,15 +46,17 @@ export function CanvasSidebar({
   onAddNode,
   onAddCapability,
   onClose,
+  docked = false,
 }: CanvasSidebarProps) {
   const t = useTranslations('canvasUi')
   const [query, setQuery] = React.useState('')
+  const [expandedGroups, setExpandedGroups] = React.useState<Record<string, boolean>>({})
+  const keyword = query.trim().toLowerCase()
   const capabilities = React.useMemo(() => {
     if (!query.trim()) return []
     return searchCanvasCapabilities(query, { limit: 24 })
   }, [query])
   const groups = React.useMemo(() => {
-    const keyword = query.trim().toLowerCase()
     if (!keyword) return groupCanvasNodeSpecs()
     return groupCanvasNodeSpecs()
       .map(({ group, specs }) => ({
@@ -66,17 +69,22 @@ export function CanvasSidebar({
         ),
       }))
       .filter(({ specs }) => specs.length > 0)
-  }, [query])
+  }, [keyword])
+
   return (
     <aside
       data-testid="canvas-sidebar"
-      className="absolute bottom-3 left-3 top-3 z-10 flex w-[min(268px,calc(100%-24px))] flex-col overflow-hidden rounded-xl border border-line-container bg-card shadow-elevation-lg"
+      className={`flex flex-col overflow-hidden bg-card ${
+        docked
+          ? 'relative h-full w-[248px] shrink-0 rounded-xl border border-line-container shadow-elevation-sm'
+          : 'absolute bottom-3 left-3 top-3 z-30 w-[min(248px,calc(100%-24px))] rounded-xl border border-line-container shadow-elevation-lg'
+      }`}
     >
-      <div className="flex shrink-0 items-center justify-between gap-2 px-3 pb-2 pt-3">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line-divider px-3 py-2.5">
         <span className="flex min-w-0 items-center gap-2 text-label font-semibold tracking-tight">
           <span
             aria-hidden="true"
-            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground"
+            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-muted-soft text-foreground"
           >
             <Layers className="h-3.5 w-3.5" />
           </span>
@@ -86,6 +94,7 @@ export function CanvasSidebar({
           type="button"
           size="icon-sm"
           variant="icon-muted"
+          className="h-7 w-7 shrink-0"
           aria-label={t('collapseSidebar')}
           onClick={onClose}
         >
@@ -93,36 +102,36 @@ export function CanvasSidebar({
         </Button>
       </div>
 
-      <div className="shrink-0 space-y-2 px-3 pb-3 pt-1">
+      <div className="shrink-0 space-y-2 border-b border-line-divider px-3 py-2.5">
+        <Button
+          type="button"
+          size="sm"
+          className="h-8 w-full justify-center gap-1.5 text-size-caption shadow-elevation-sm"
+          onClick={onCreateStarter}
+        >
+          <Plus className="h-3.5 w-3.5" />
+          <span>{t('newCanvas')}</span>
+        </Button>
         <div className="grid grid-cols-2 gap-1.5">
           <Button
             type="button"
             size="sm"
-            className="h-8 text-size-caption shadow-elevation-sm"
-            onClick={onCreateStarter}
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>{t('newCanvas')}</span>
-          </Button>
-          <Button
-            type="button"
-            size="sm"
             variant="outline"
-            className="h-8 bg-card text-size-caption hover:border-line-container-strong"
+            className="h-8 justify-center gap-1.5 bg-card px-2 text-size-caption hover:border-line-container-strong"
             onClick={onCreateWorkflow}
           >
-            <Workflow className="h-3.5 w-3.5" />
-            <span>{t('workflowCanvas')}</span>
+            <Workflow className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">{t('workflowCanvas')}</span>
           </Button>
           <Button
             type="button"
             size="sm"
             variant="outline"
-            className="col-span-2 h-8 bg-card text-size-caption hover:border-line-container-strong"
+            className="h-8 justify-center gap-1.5 bg-card px-2 text-size-caption hover:border-line-container-strong"
             onClick={onCreateAiBoard}
           >
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>{t('aiBoardCanvas')}</span>
+            <Sparkles className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">{t('aiBoardCanvas')}</span>
           </Button>
         </div>
         <SearchInput
@@ -135,16 +144,16 @@ export function CanvasSidebar({
       </div>
 
       {projects.length > 0 && (
-        <div className="shrink-0 px-3 pb-2.5">
+        <div className="shrink-0 px-3 pb-2.5 pt-2.5">
           <div className="mb-1.5 flex items-center justify-between px-1">
             <span className="text-size-caption font-medium text-muted-foreground">
               {t('myCanvases')}
             </span>
-            <span className="text-size-caption tabular-nums text-muted-foreground">
+            <span className="rounded-sm bg-muted-soft px-1.5 py-0.5 text-size-badge tabular-nums text-muted-foreground">
               {projects.length}
             </span>
           </div>
-          <div className="max-h-40 space-y-1 overflow-y-auto">
+          <div className="max-h-32 space-y-1 overflow-y-auto">
             {projects.map((project) => {
               const active = project.id === currentProjectId
               return (
@@ -153,7 +162,7 @@ export function CanvasSidebar({
                   className={`flex items-center gap-1 rounded-lg border p-0.5 transition-colors ${
                     active
                       ? 'border-line-focus bg-muted-soft'
-                      : 'border-line-container bg-card hover:border-line-container-strong hover:bg-accent'
+                      : 'border-transparent hover:border-line-container hover:bg-muted-soft/60'
                   }`}
                 >
                   <TapTarget
@@ -173,7 +182,7 @@ export function CanvasSidebar({
                         {project.title}
                       </span>
                     </div>
-                    <div className="mt-0.5 pl-3 text-size-caption text-muted-foreground">
+                    <div className="mt-0.5 pl-3 text-size-badge text-muted-foreground">
                       {t('projectMeta', { count: project.nodeCount, version: project.version })}
                     </div>
                   </TapTarget>
@@ -193,15 +202,15 @@ export function CanvasSidebar({
         </div>
       )}
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 pt-1">
+      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3 pt-2">
         {capabilities.length > 0 && (
           <div data-testid="canvas-capability-results" className="mb-3">
-            <div className="sticky top-0 z-10 -mx-1 mb-1.5 flex items-center justify-between bg-card px-1 py-1">
+            <div className="sticky top-0 z-10 -mx-1 mb-1 flex items-center justify-between bg-card px-2 py-1">
               <span className="text-size-caption font-medium text-muted-foreground">
                 {`全部能力 · ${capabilities.length}`}
               </span>
             </div>
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-0.5">
               {capabilities.map((capability) => (
                 <Button
                   key={capability.id}
@@ -211,12 +220,22 @@ export function CanvasSidebar({
                   data-testid={`canvas-add-capability-${capability.id}`}
                   aria-label={`${capability.label}：${capability.description}`}
                   onClick={() => onAddCapability?.(capability.id)}
-                  className="h-8 w-full justify-start gap-1.5 overflow-hidden border-line-container bg-card px-2 text-size-caption font-normal hover:border-line-container-strong"
+                  className="group/cap h-auto w-full flex-col items-start gap-0.5 overflow-hidden rounded-md border-transparent bg-transparent px-2 py-1.5 text-left font-normal hover:border-line-container hover:bg-muted-soft"
                 >
-                  <span className="shrink-0 rounded-xs bg-muted px-1 py-0.5 text-size-badge text-muted-foreground">
-                    {CANVAS_CAPABILITY_KIND_LABELS[capability.kind]}
+                  <span className="flex w-full items-center gap-1.5">
+                    <span className="shrink-0 rounded-xs bg-muted-soft px-1 py-0.5 text-size-badge text-muted-foreground">
+                      {CANVAS_CAPABILITY_KIND_LABELS[capability.kind]}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-size-caption font-medium text-foreground">
+                      {capability.label}
+                    </span>
+                    <Plus className="h-3 w-3 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover/cap:opacity-100" />
                   </span>
-                  <span className="truncate">{capability.label}</span>
+                  {capability.description ? (
+                    <span className="line-clamp-1 w-full pl-0.5 text-size-badge text-muted-foreground">
+                      {capability.description}
+                    </span>
+                  ) : null}
                 </Button>
               ))}
             </div>
@@ -224,49 +243,71 @@ export function CanvasSidebar({
         )}
         {groups.length === 0 ? (
           capabilities.length === 0 ? (
-            <p className="py-6 text-center text-size-caption text-muted-foreground">
-              {t('noMaterials')}
-            </p>
+            <div className="flex flex-col items-center gap-1.5 py-8 text-center text-muted-foreground">
+              <Boxes className="h-5 w-5 opacity-50" />
+              <p className="text-size-caption">{t('noMaterials')}</p>
+            </div>
           ) : null
         ) : (
-          groups.map(({ group, specs }) => (
-            <div key={group} className="mb-3 last:mb-0">
-              <div className="sticky top-0 z-10 -mx-1 mb-1.5 flex items-center justify-between gap-2 bg-card px-1 py-1">
-                <span className="text-size-caption font-medium text-muted-foreground">{group}</span>
-                {group === '对话' && (
-                  <Button
+          groups.map(({ group, specs }) => {
+            const expanded = Boolean(keyword) || Boolean(expandedGroups[group])
+            return (
+              <div key={group} className="mb-1.5 last:mb-0">
+                <div className="flex items-center gap-1 px-1">
+                  <button
                     type="button"
-                    size="2xs"
-                    variant="outline"
-                    className="h-6 bg-card px-2 text-size-badge hover:border-line-container-strong"
-                    onClick={onImportAiPanels}
+                    aria-expanded={expanded}
+                    onClick={() =>
+                      setExpandedGroups((current) => ({ ...current, [group]: !expanded }))
+                    }
+                    className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1 py-1.5 text-left text-size-caption font-medium text-muted-foreground transition-colors hover:bg-muted-soft hover:text-foreground"
                   >
-                    {t('importAll')}
-                  </Button>
+                    <ChevronDown
+                      aria-hidden="true"
+                      className={`h-3 w-3 shrink-0 transition-transform ${expanded ? '' : '-rotate-90'}`}
+                    />
+                    <span className="truncate">{group}</span>
+                    <span className="tabular-nums text-size-badge opacity-70">{specs.length}</span>
+                  </button>
+                  {group === '对话' && (
+                    <Button
+                      type="button"
+                      size="2xs"
+                      variant="outline"
+                      className="h-6 shrink-0 bg-card px-2 text-size-badge hover:border-line-container-strong"
+                      onClick={onImportAiPanels}
+                    >
+                      {t('importAll')}
+                    </Button>
+                  )}
+                </div>
+                {expanded && (
+                  <div className="mt-0.5 flex flex-col gap-0.5">
+                    {specs.map((spec) => (
+                      <Button
+                        key={spec.type}
+                        type="button"
+                        size="2xs"
+                        variant="outline"
+                        data-testid={`canvas-add-${spec.type}`}
+                        aria-label={`${spec.label}：${spec.description}`}
+                        onClick={() => onAddNode(spec.type)}
+                        className="group/tile h-8 w-full justify-start gap-2 overflow-hidden rounded-md border-transparent bg-transparent px-2 text-left text-size-caption font-normal hover:border-line-container hover:bg-muted-soft"
+                      >
+                        <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm bg-muted-soft text-muted-foreground">
+                          <CanvasNodeTypeIcon type={spec.type} className="h-3 w-3" />
+                        </span>
+                        <span className="min-w-0 flex-1 truncate">{spec.label}</span>
+                        <Plus className="h-3 w-3 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover/tile:opacity-100" />
+                      </Button>
+                    ))}
+                  </div>
                 )}
               </div>
-              <div className="grid grid-cols-2 gap-1.5">
-                {specs.map((spec) => (
-                  <Button
-                    key={spec.type}
-                    type="button"
-                    size="2xs"
-                    variant="outline"
-                    data-testid={`canvas-add-${spec.type}`}
-                    aria-label={`${spec.label}：${spec.description}`}
-                    onClick={() => onAddNode(spec.type)}
-                    className="group/tile h-8 w-full justify-between gap-1.5 overflow-hidden border-line-container bg-card px-2 text-size-caption font-normal hover:border-line-container-strong"
-                  >
-                    <span className="truncate">{spec.label}</span>
-                    <Plus className="h-3 w-3 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover/tile:opacity-100" />
-                  </Button>
-                ))}
-              </div>
-            </div>
-          ))
+            )
+          })
         )}
       </div>
     </aside>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
