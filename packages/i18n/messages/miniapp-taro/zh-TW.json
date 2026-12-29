@@ -7158,7 +7158,7 @@
     "tipOne": "盡量拍全整頁、光線均勻、字跡不反光",
     "tipTwo": "多頁作業按順序拍,AI 會自動合併同一題號",
     "uploadFailed": "圖片上傳失敗",
-    "chatQuickPrompt": "幫我批改這份作業",
+    "chatQuickPrompt": "批改",
     "chatQuickPromptHint": "上傳作業圖後點一下直接傳送，不用打字"
   },
   "functionCatalog": {
