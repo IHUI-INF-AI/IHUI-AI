@@ -421,3 +421,4 @@ export * from './paper-trading.js'
 export * from './health.js'
 // AI 路由组(2026-12-20):group/<slug> 多成员策略路由与成员表
 export * from './ai-relay-routing-groups.js'
+export * from './wiki.js'

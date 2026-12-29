@@ -1,0 +1,48 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { describe, expect, it } from 'vitest'
+import { buildWikiTree, collectWikiDescendantIds } from '../wiki-service'
+
+describe('知识库 Wiki 页面树', () => {
+  it('按 parentId 组树，同级按 sortOrder 排，父缺失/成环降级为根', () => {
+    const tree = buildWikiTree([
+      { id: 'a', parentId: null, title: '首页', sortOrder: 1 },
+      { id: 'b', parentId: null, title: 'B 根', sortOrder: 0 },
+      { id: 'a1', parentId: 'a', title: '子页 1', sortOrder: 2 },
+      { id: 'a2', parentId: 'a', title: '子页 2', sortOrder: 1 },
+      { id: 'x', parentId: 'missing', title: '孤儿页', sortOrder: 5 },
+      { id: 'c1', parentId: 'c2', title: '环 1', sortOrder: 9 },
+      { id: 'c2', parentId: 'c1', title: '环 2', sortOrder: 9 },
+    ])
+    expect(tree.map((n) => n.id)).toContain('b')
+    expect(tree.map((n) => n.id)).toContain('a')
+    // 孤儿和成环页面不能丢
+    const allIds: string[] = []
+    const walk = (nodes: typeof tree): void => {
+      for (const n of nodes) {
+        allIds.push(n.id)
+        walk(n.children)
+      }
+    }
+    walk(tree)
+    expect(new Set(allIds).size).toBe(7)
+    const a = tree.find((n) => n.id === 'a')
+    expect(a?.children.map((c) => c.id)).toEqual(['a2', 'a1'])
+  })
+
+  it('collectWikiDescendantIds 只收子孙，不含自身', () => {
+    const ids = collectWikiDescendantIds(
+      [
+        { id: 'root', parentId: null },
+        { id: 'c1', parentId: 'root' },
+        { id: 'c2', parentId: 'root' },
+        { id: 'c1a', parentId: 'c1' },
+        { id: 'other', parentId: null },
+      ],
+      'root',
+    )
+    expect(new Set(ids)).toEqual(new Set(['c1', 'c2', 'c1a']))
+  })
+})
