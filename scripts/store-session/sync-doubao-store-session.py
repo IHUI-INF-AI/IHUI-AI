@@ -253,8 +253,26 @@ def main():
         old_cookies = slot.get("cookies") if isinstance(slot.get("cookies"), list) else []
         # 浏览器内存态 Cookie 可能尚未落盘；采集到的是子集时保留旧库里同名缺失项，避免把仍有效的登录 Cookie 覆盖丢。
         kept = [c for c in old_cookies if isinstance(c, dict) and c.get("name") not in fresh_names]
-        slot["cookies"] = payload["cookies"] + kept
-        slot["savedAt"] = payload["savedAt"]
+        merged = payload["cookies"] + kept
+
+        def _sig(cookies):
+            return sorted(
+                (
+                    str(c.get("name", "")),
+                    str(c.get("domain", "")),
+                    str(c.get("path", "/")),
+                    str(c.get("value", "")),
+                    bool(c.get("secure")),
+                    bool(c.get("httpOnly")),
+                )
+                for c in cookies
+                if isinstance(c, dict)
+            )
+
+        # Cookie 未变化时不刷新 savedAt，避免每 5 分钟都把全部平台重复上云并触发无谓探活。
+        if not old_cookies or _sig(old_cookies) != _sig(merged) or not slot.get("savedAt"):
+            slot["cookies"] = merged
+            slot["savedAt"] = payload["savedAt"]
 
     was_readonly = out_path.exists() and not (out_path.stat().st_mode & stat.S_IWRITE)
     if was_readonly:
