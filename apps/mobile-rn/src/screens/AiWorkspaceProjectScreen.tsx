@@ -513,6 +513,13 @@ export function AiWorkspaceProjectScreen() {
       onUpload={onUpload}
       onRemove={onRemove}
       onConvert={onConvert}
+      onPreviewOfficeFile={(file) =>
+        (
+          navigation as unknown as {
+            navigate: (name: string, params: Record<string, unknown>) => void
+          }
+        ).navigate('OfficeFilePreview', { fileId: String(file.id), name: file.name })
+      }
       onCloseConvertResult={() => setConvertResult(null)}
       colorScheme={resolvedTheme}
     />

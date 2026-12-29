@@ -126,6 +126,8 @@ export interface AiWorkspaceProjectScreenProps {
   onRemove?: (file: AiWorkspaceFile) => void
   /** 转 Markdown（未接线则不渲染该键） */
   onConvert?: (file: AiWorkspaceFile) => void
+  /** 预览办公文件（.imind / .iboard；未接线则不渲染该键） */
+  onPreviewOfficeFile?: (file: AiWorkspaceFile) => void
   /** 关闭转换结果卡（未接线则不渲染关闭键） */
   onCloseConvertResult?: () => void
   colorScheme?: 'light' | 'dark'
