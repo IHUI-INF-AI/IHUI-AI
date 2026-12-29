@@ -1065,6 +1065,7 @@ fn annotation_summary(params: &Value) -> String {
     let verb = match kind.as_str() {
         "arrow" => "画箭头",
         "spotlight" => "高亮目标",
+        "ellipse" => "画椭圆标出目标",
         "label" => "加文字标注",
         "freehand" | "pen" => "画自由曲线标记",
         _ => "画框标出目标",
