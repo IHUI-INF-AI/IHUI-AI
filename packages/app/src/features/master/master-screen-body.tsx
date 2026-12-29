@@ -23,6 +23,8 @@ import {
 import { getTokens } from '../../theme/tokens'
 import type { createMasterStyles } from './master-styles'
 import type { MasterMemoryDistilled } from './master-chat-types'
+import type { MasterUndoChange } from '@ihui/shared/master/chat'
+import { MasterUndoBar } from './master-undo-bar'
 import {
   masterStatusLabel,
   type MasterPulseCounts,
@@ -136,6 +138,9 @@ export function MasterNoticeBars({
   memoryNotice,
   onDismissMemoryNotice,
   onUndoMemoryNotice,
+  undoChanges,
+  undoing,
+  onUndoLatest,
   voiceErrorText,
   voiceStatusText,
   morningBrief,
@@ -158,6 +163,9 @@ export function MasterNoticeBars({
   memoryNotice?: MasterMemoryDistilled | null
   onDismissMemoryNotice?: () => void
   onUndoMemoryNotice?: () => Promise<{ ok: boolean; undone: number; error?: string }>
+  undoChanges?: MasterUndoChange[]
+  undoing?: boolean
+  onUndoLatest?: (changeId?: string) => Promise<{ ok: boolean; message: string }>
   voiceErrorText: string
   voiceStatusText: string
   morningBrief?: { title: string; detail: string } | null
@@ -206,6 +214,7 @@ export function MasterNoticeBars({
     originLabel ||
     (onOpenArtifacts && artifactsCount > 0) ||
     (memoryNotice && total > 0) ||
+    (undoChanges && undoChanges.length > 0) ||
     voiceErrorText ||
     voiceStatusText
   )
@@ -213,6 +222,16 @@ export function MasterNoticeBars({
   return (
     <View style={styles.noticeStack}>
       <ErrorToast message={errorText} />
+
+      {/* 撤回条（2026-12-30）：最近一条可撤回改动，点一下还原。 */}
+      {undoChanges && undoChanges.length > 0 && onUndoLatest ? (
+        <MasterUndoBar
+          changes={undoChanges}
+          undoing={undoing === true}
+          onUndo={onUndoLatest}
+          tk={tk}
+        />
+      ) : null}
 
       {onDelegateToMaster ? (
         <Tappable
