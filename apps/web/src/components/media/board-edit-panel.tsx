@@ -7,10 +7,12 @@
 import * as React from 'react'
 import { Save, Trash2, X } from 'lucide-react'
 import { Button, Input, NativeSelect, StatusPill } from '@ihui/ui-react'
+import { downloadBlob } from '@/lib/download'
 import {
   addBoardConnector,
   addBoardElement,
   boardConnectorEndpoints,
+  boardToSvg,
   bringBoardElementToFront,
   createBoardElement,
   duplicateBoardElement,
@@ -148,6 +150,12 @@ export function BoardEditPanel({ file, name, onClose, onSaved }: BoardEditPanelP
     onSaved?.(blob, name)
   }
 
+  const exportSvg = (): void => {
+    if (!doc) return
+    const blob = new Blob([boardToSvg(doc)], { type: 'image/svg+xml;charset=utf-8' })
+    downloadBlob(blob, `${(doc.name || name || '画板').replace(/\.iboard$/i, '')}.svg`)
+  }
+
   if (error) {
     return (
       <div data-testid="board-edit-error" className="p-6 text-body text-muted-foreground">
@@ -175,11 +183,12 @@ export function BoardEditPanel({ file, name, onClose, onSaved }: BoardEditPanelP
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-body font-medium">{doc.name || name}</span>
         {dirty ? (
-          <StatusPill className="bg-secondary text-muted-foreground">
-            未保存
-          </StatusPill>
+          <StatusPill className="bg-secondary text-muted-foreground">未保存</StatusPill>
         ) : null}
         <div className="ml-auto flex items-center gap-2">
+          <Button variant="outline" size="sm" data-testid="board-export-svg" onClick={exportSvg}>
+            导出 SVG
+          </Button>
           <Button variant="ghost" size="sm" onClick={onClose}>
             <X className="mr-1 h-3.5 w-3.5" />
             取消

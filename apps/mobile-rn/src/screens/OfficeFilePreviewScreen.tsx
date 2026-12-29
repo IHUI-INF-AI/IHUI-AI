@@ -31,6 +31,7 @@ import {
   addBoardConnector,
   addBoardElement,
   boardConnectorEndpoints,
+  boardToSvg,
   bringBoardElementToFront,
   createBoardElement,
   duplicateBoardElement,
@@ -237,6 +238,18 @@ export function OfficeFilePreviewScreen() {
   const saveBoard = useCallback(() => {
     if (board) void saveSerialized(serializeBoard(board), '.iboard')
   }, [board, saveSerialized])
+
+  const exportBoardSvg = useCallback(async () => {
+    if (!board) return
+    try {
+      const svg = boardToSvg(board)
+      const fileName = `${(board.name || '画板').replace(/[\\/:*?"<>|]/g, '_')}.svg`
+      const outcome = await share({ title: fileName, text: svg }, { channel: 'system' })
+      if (outcome === 'failed') setSaveError('导出失败')
+    } catch (e) {
+      setSaveError(e instanceof Error ? e.message : '导出失败')
+    }
+  }, [board, share])
 
   const saveBitable = useCallback(() => {
     if (bitable) void saveSerialized(serializeBitable(bitable), '.ibase')
@@ -568,6 +581,9 @@ export function OfficeFilePreviewScreen() {
             <Text className="flex-1 text-xs text-muted-foreground">
               {saveError || saveHint || (dirty ? '有未保存修改' : '画板')}
             </Text>
+            <Button variant="bare" size="auto" onPress={() => void exportBoardSvg()}>
+              <Text className="text-sm text-primary">导出 SVG</Text>
+            </Button>
             <Button
               variant="bare"
               size="auto"

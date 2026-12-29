@@ -364,3 +364,77 @@ export function boardConnectorEndpoints(
     y2: to.y + to.h / 2,
   }
 }
+
+function escapeBoardSvgText(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;')
+}
+
+function svgCoord(value: number): string {
+  return String(Math.round(value * 100) / 100)
+}
+
+const BOARD_SVG_PADDING = 24
+const BOARD_SVG_LINE_HEIGHT = 18
+
+/**
+ * 导出画板为独立 SVG 文档：便签/文本/矩形 + 连线（带箭头）与连线标签，画布按内容自适应并留 24px 边距；
+ * 空画板返回 320×160 空白画布。文本按显式换行分行居中绘制（超过 12 行截断）。
+ */
+export function boardToSvg(doc: BoardDoc): string {
+  const elements = doc.elements
+  const empty = elements.length === 0
+  const minX = empty ? 0 : Math.min(...elements.map((element) => element.x))
+  const minY = empty ? 0 : Math.min(...elements.map((element) => element.y))
+  const maxX = empty ? 320 : Math.max(...elements.map((element) => element.x + element.w))
+  const maxY = empty ? 160 : Math.max(...elements.map((element) => element.y + element.h))
+  const pad = empty ? 0 : BOARD_SVG_PADDING
+  const viewX = minX - pad
+  const viewY = minY - pad
+  const width = maxX - minX + pad * 2
+  const height = maxY - minY + pad * 2
+
+  const connectorsXml = (doc.connectors ?? [])
+    .map((connector) => {
+      const points = boardConnectorEndpoints(doc, connector)
+      if (!points) return ''
+      const label = connector.label
+        ? `<text x="${svgCoord((points.x1 + points.x2) / 2)}" y="${svgCoord((points.y1 + points.y2) / 2 - 6)}" text-anchor="middle" font-size="12" fill="#6B7280">${escapeBoardSvgText(connector.label)}</text>`
+        : ''
+      return `<line x1="${svgCoord(points.x1)}" y1="${svgCoord(points.y1)}" x2="${svgCoord(points.x2)}" y2="${svgCoord(points.y2)}" stroke="#6B7280" stroke-width="2" marker-end="url(#board-arrow)"/>${label}`
+    })
+    .join('')
+
+  const elementsXml = elements
+    .map((element) => {
+      const fill = element.color
+        ? escapeBoardSvgText(element.color)
+        : element.type === 'note'
+          ? '#FEF3C7'
+          : '#FFFFFF'
+      const lines = element.text.replace(/\r\n/g, '\n').split('\n').slice(0, 12)
+      while (lines.length > 0 && lines[lines.length - 1]!.trim() === '') lines.pop()
+      const textXml =
+        lines.length > 0
+          ? `<text text-anchor="middle" font-size="14" fill="#111827">${lines
+              .map((line, index) => {
+                const y =
+                  element.y +
+                  element.h / 2 -
+                  ((lines.length - 1) * BOARD_SVG_LINE_HEIGHT) / 2 +
+                  index * BOARD_SVG_LINE_HEIGHT
+                return `<tspan x="${svgCoord(element.x + element.w / 2)}" y="${svgCoord(y + 5)}">${escapeBoardSvgText(line)}</tspan>`
+              })
+              .join('')}</text>`
+          : ''
+      return `<g><rect x="${svgCoord(element.x)}" y="${svgCoord(element.y)}" width="${svgCoord(element.w)}" height="${svgCoord(element.h)}" rx="6" fill="${fill}" stroke="#D1D5DB"/>${textXml}</g>`
+    })
+    .join('')
+
+  const title = escapeBoardSvgText(doc.name || '未命名画板')
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${viewX} ${viewY} ${width} ${height}" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif"><title>${title}</title><defs><marker id="board-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6B7280"/></marker></defs><rect x="${viewX}" y="${viewY}" width="${width}" height="${height}" fill="#FFFFFF"/>${connectorsXml}${elementsXml}</svg>`
+}

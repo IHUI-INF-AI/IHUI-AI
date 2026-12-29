@@ -8,6 +8,7 @@ import {
   sendBoardElementToBack,
   updateBoardConnectorLabel,
   boardConnectorEndpoints,
+  boardToSvg,
   bringBoardElementToFront,
   createBoardDoc,
   createBoardElement,
@@ -88,5 +89,38 @@ describe('画板模型', () => {
     expect(copy.x).toBe(a.x + 20)
     expect(copy.text).toBe(a.text)
     expect(duplicateBoardElement(copied, 'missing')).toBe(copied)
+  })
+
+  it('导出 SVG：画布按内容自适应、元素配色/文本转义/连线标签与箭头齐全', () => {
+    let doc = createBoardDoc('<产品&脑图>')
+    const note = createBoardElement('note', {
+      x: 10,
+      y: 20,
+      w: 100,
+      h: 60,
+      text: '需求 <A>\n第二行',
+    })
+    const rect = createBoardElement('rect', { x: 200, y: 100, w: 100, h: 40, color: '#FFE4E6' })
+    doc = addBoardElement(addBoardElement(doc, note), rect)
+    doc = addBoardConnector(doc, note.id, rect.id, '流向 & 依赖')
+    const svg = boardToSvg(doc)
+    expect(svg).toContain('<?xml version="1.0" encoding="UTF-8"?>')
+    expect(svg).toContain('viewBox="-14 -4 338 168"')
+    expect(svg).toContain('width="338" height="168"')
+    expect(svg).toContain('<title>&lt;产品&amp;脑图&gt;</title>')
+    expect(svg).toContain('fill="#FEF3C7"')
+    expect(svg).toContain('fill="#FFE4E6"')
+    expect(svg).toContain('需求 &lt;A&gt;')
+    expect(svg).toContain('第二行')
+    expect(svg).toContain('marker-end="url(#board-arrow)"')
+    expect(svg).toContain('流向 &amp; 依赖')
+    expect(svg).toContain('<line x1="60" y1="50" x2="250" y2="120"')
+  })
+
+  it('导出空画板返回 320×160 空白画布', () => {
+    const svg = boardToSvg(createBoardDoc('空'))
+    expect(svg).toContain('width="320" height="160"')
+    expect(svg).toContain('viewBox="0 0 320 160"')
+    expect(svg).not.toContain('<g>')
   })
 })
