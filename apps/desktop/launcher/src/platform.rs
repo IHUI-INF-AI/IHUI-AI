@@ -227,9 +227,18 @@ pub fn fast_handoff_running(root: &Path, args: &[String]) -> bool {
         payload: data.as_bytes(),
         delivered: false,
     };
+    crate::log::trace_mark(root, "url-handoff:find-window-begin");
     unsafe {
         EnumWindows(Some(try_handoff), &mut ctx as *mut _ as LPARAM);
     }
+    crate::log::trace_mark(
+        root,
+        if ctx.delivered {
+            "url-handoff:delivered"
+        } else {
+            "url-handoff:not-delivered"
+        },
+    );
     ctx.delivered
 }
 

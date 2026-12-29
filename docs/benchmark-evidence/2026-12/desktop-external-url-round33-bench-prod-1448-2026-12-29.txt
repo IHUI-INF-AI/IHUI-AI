@@ -1,0 +1,20 @@
+1.44.8 正式版连续 16 次外链测速（bench30slow.py，3 秒间隔，干净 localStorage）
+warmup hit=944.0
+h1 hit=41.4 exit=42.2
+h2 hit=39.5 exit=40.2
+h3 hit=40.9 exit=41.6
+h4 hit=46.7 exit=47.0
+h5 hit=40.3 exit=41.1
+h6 hit=71.5 exit=72.5
+h7 hit=38.3 exit=None
+h8 hit=43.5 exit=43.8
+h9 hit=125.1 exit=125.3
+h10 hit=94.2 exit=95.1
+h11 hit=62.6 exit=62.8
+h12 hit=57.4 exit=58.3
+h13 hit=53.3 exit=54.1
+h14 hit=55.5 exit=56.2
+h15 hit=57.7 exit=58.0
+h16 hit=115.4 exit=115.5
+SUMMARY n=16 median=54.4 min=38.3 p90=94.2 max=125.1 mean=61.5
+EXITS_MEDIAN=56.2

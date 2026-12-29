@@ -1,6 +1,7 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍‌​​‌​​‌​‌‍‍​​‌‌‌​‌‍‍‌​‌​​​​​‌‍‍​‌​‌​​​‌​‍‌​‌‌​‌‌‌‍‍‌‌​‌​‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍​​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍‌​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌​​‌‌‍‍​​‌​‌‌‌​‍​​‌‌‌​​​‍‍​‌‌​‌​​​‍​‌‌​‌‌‌‌‍‍​‌‌​​​​​‍‍‌​‌‌​‌‌‌‍‌​‌​​​​‍‍​‌​‌​​‌​‍‍‌​‌‌‌‌​‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‌​​​‌‌‌​‍‍‌​​​​​‌‍‍​‌​​‌‌‌​‍‍‌​‌​​‌​​‍‍​​‌​‌‌​‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 
 //! 桌面协作条 HUD —— 2026-12-23 立(Skydive 类实时电脑操作的产品界面层)。
 //!
@@ -17,10 +18,10 @@
 
 use std::{
     sync::{
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU64, Ordering},
         LazyLock, Mutex,
     },
-    time::{Duration, SystemTime, UNIX_EPOCH},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
 use serde_json::{json, Value};
@@ -100,6 +101,10 @@ static HUD_IDLE_REAPER_STARTED: AtomicBool = AtomicBool::new(false);
 /// HUD 建窗进行中标志:WebView2 建窗时的嵌套消息泵会再次泵到语音状态更新,若不拦住会
 /// 在窗口尚未注册前递归进入 `builder.build()` 并卡死主线程(语音面板一直停在"正在接通")。
 static HUD_CREATING: AtomicBool = AtomicBool::new(false);
+/// 拖动 HUD 时的 Moved 序号:单后台观察线程等停稳约 180ms 后吸附到最近的顶部锚点,
+/// 不每个 Windows 移动事件都新建线程,也不在拖动过程中跟系统抢位置。
+static HUD_MOVE_SEQ: AtomicU64 = AtomicU64::new(0);
+static HUD_SNAP_WORKER_STARTED: AtomicBool = AtomicBool::new(false);
 /// 当前真正注册在系统里的协作条全局快捷键(用于改键时安全注销旧键)。
 static HUD_SHORTCUT: LazyLock<Mutex<Option<String>>> = LazyLock::new(|| Mutex::new(None));
 /// Windows 等价官方 Mac 的 Cmd+D:语音会话进行中随时在语音/打字之间切换(固定键,不走改键存储)。
@@ -279,6 +284,33 @@ fn classify_hud_corner(win_center_x: i32, mon_center_x: i32, mon_w: i32) -> crat
     } else {
         HudCorner::Center
     }
+}
+
+/// 拖动停稳后的落点:按窗口中心归类到左/中/右锚点,并返回该锚点的顶部留边坐标。
+fn hud_snap_target(
+    mon_x: i32,
+    mon_y: i32,
+    mon_w: i32,
+    mon_h: i32,
+    scale: f64,
+    win_x: i32,
+    win_w_phys: i32,
+) -> (i32, i32, crate::desktop_skydive_settings::HudCorner) {
+    let mon_center_x = mon_x.saturating_add(mon_w / 2);
+    let win_center_x = win_x.saturating_add(win_w_phys / 2);
+    let corner = classify_hud_corner(win_center_x, mon_center_x, mon_w);
+    let (px, py, _, _) = hud_position_for_corner(
+        mon_x,
+        mon_y,
+        mon_w.max(0) as u32,
+        mon_h.max(0) as u32,
+        scale,
+        HUD_WIDTH,
+        HUD_HEIGHT,
+        HUD_TOP_MARGIN,
+        corner,
+    );
+    (px, py, corner)
 }
 
 fn hud_position_for(
@@ -639,6 +671,7 @@ fn ensure_hud_window(app: &AppHandle) {
                 let _ = crate::browser_pip_window::apply_pip_window_styles(&win);
                 let _ = crate::browser_pip_window::show_pip_window_without_activating(&win);
                 place_window_on_monitor(&build_app, &win);
+                install_hud_snap_on_move(&build_app, &win);
                 if let Err(error) = exclude_from_capture(&win) {
                     log::warn!("[desktop-hud] {error}");
                 }
@@ -709,6 +742,100 @@ fn remember_hud_corner(app: &AppHandle, win: &tauri::WebviewWindow) {
 
 #[cfg(not(target_os = "windows"))]
 fn remember_hud_corner(_app: &AppHandle, _win: &tauri::WebviewWindow) {}
+
+/// 拖动停稳后把 HUD 吸附到最近的顶部锚点(左/中/右),同时记住新角落。
+/// 已在目标位置 ±1px 内时不重复 `set_position`,避免程序性移动再触发 Moved 造成循环。
+fn snap_hud_to_nearest_corner(
+    app: &AppHandle,
+    win: &tauri::WebviewWindow,
+) -> Result<(), String> {
+    if !win.is_visible().unwrap_or(false) {
+        return Ok(());
+    }
+    let pos = win.outer_position().map_err(|e| format!("读取 HUD 位置失败: {e}"))?;
+    let size = win.outer_size().map_err(|e| format!("读取 HUD 尺寸失败: {e}"))?;
+    let monitor = win
+        .current_monitor()
+        .ok()
+        .flatten()
+        .or_else(|| app.primary_monitor().ok().flatten())
+        .ok_or_else(|| "读取 HUD 所在显示器失败".to_string())?;
+    let mon_pos = *monitor.position();
+    let mon_size = *monitor.size();
+    if mon_size.width == 0 || mon_size.height == 0 {
+        return Ok(());
+    }
+    let (px, py, corner) = hud_snap_target(
+        mon_pos.x,
+        mon_pos.y,
+        mon_size.width as i32,
+        mon_size.height as i32,
+        monitor.scale_factor(),
+        pos.x,
+        size.width as i32,
+    );
+    if crate::desktop_skydive_settings::hud_corner() != corner {
+        crate::desktop_skydive_settings::set_hud_corner(corner.as_str())?;
+    }
+    if (pos.x - px).abs() > 1 || (pos.y - py).abs() > 1 {
+        win.set_position(PhysicalPosition::new(px, py))
+            .map_err(|e| format!("吸附 HUD 到顶部角落失败: {e}"))?;
+    }
+    Ok(())
+}
+
+/// 单后台线程等待拖动停稳:每次 Moved 只递增序号,连续 180ms 无新位置才吸附一次。
+fn ensure_hud_snap_worker(app: &AppHandle) {
+    if HUD_SNAP_WORKER_STARTED.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let app = app.clone();
+    let spawned = std::thread::Builder::new()
+        .name("ihui-hud-snap".into())
+        .spawn(move || {
+            let mut last_seq = 0u64;
+            let mut snapped_seq = 0u64;
+            let mut stable_since = Instant::now();
+            loop {
+                std::thread::sleep(Duration::from_millis(40));
+                let seq = HUD_MOVE_SEQ.load(Ordering::SeqCst);
+                if seq == 0 || seq == snapped_seq {
+                    continue;
+                }
+                if seq != last_seq {
+                    last_seq = seq;
+                    stable_since = Instant::now();
+                    continue;
+                }
+                if stable_since.elapsed() < Duration::from_millis(180) {
+                    continue;
+                }
+                snapped_seq = seq;
+                let app_on_main = app.clone();
+                let _ = app.run_on_main_thread(move || {
+                    if let Some(win) = app_on_main.get_webview_window(HUD_WINDOW_LABEL) {
+                        if let Err(error) = snap_hud_to_nearest_corner(&app_on_main, &win) {
+                            log::warn!("[desktop-hud] {error}");
+                        }
+                    }
+                });
+            }
+        });
+    if spawned.is_err() {
+        HUD_SNAP_WORKER_STARTED.store(false, Ordering::SeqCst);
+        log::warn!("[desktop-hud] 启动拖动吸附观察线程失败");
+    }
+}
+
+fn install_hud_snap_on_move(app: &AppHandle, win: &tauri::WebviewWindow) {
+    let app = app.clone();
+    win.on_window_event(move |event| {
+        if matches!(event, tauri::WindowEvent::Moved(_)) {
+            HUD_MOVE_SEQ.fetch_add(1, Ordering::SeqCst);
+            ensure_hud_snap_worker(&app);
+        }
+    });
+}
 
 fn hide_hud_window(app: &AppHandle) {
     if let Ok(mut st) = HUD_STATE.lock() {
@@ -1797,6 +1924,21 @@ mod tests {
     }
 
     #[test]
+    fn hud_snap_target_snaps_dragged_window_to_nearest_top_anchor() {
+        use crate::desktop_skydive_settings::HudCorner;
+        // 1920 屏拖到左侧 → 左上角 14px 留边;拖到右侧 → 右上角;居中附近 → 顶部居中。
+        let (lx, ly, lc) = hud_snap_target(0, 0, 1920, 1080, 1.0, -150, 580);
+        assert_eq!((lx, ly, lc), (14, 14, HudCorner::Left));
+        let (rx, ry, rc) = hud_snap_target(0, 0, 1920, 1080, 1.0, 1200, 580);
+        assert_eq!((rx, ry, rc), (1920 - 580 - 14, 14, HudCorner::Right));
+        let (cx, cy, cc) = hud_snap_target(0, 0, 1920, 1080, 1.0, 700, 580);
+        assert_eq!((cx, cy, cc), ((1920 - 580) / 2, 14, HudCorner::Center));
+        // 负坐标副屏:拖到左侧仍落在该屏左上角并保持留边。
+        let (sx, sy, sc) = hud_snap_target(-1920, 0, 1920, 1080, 1.0, -1850, 580);
+        assert_eq!((sx, sy, sc), (-1920 + 14, 14, HudCorner::Left));
+    }
+
+    #[test]
     fn watch_frame_action_parses_auto_and_explicit_display() {
         let auto = watch_frame_params("watch-frame").expect("auto params");
         assert_eq!(auto["changedOnly"], true);
@@ -1809,3 +1951,4 @@ mod tests {
         assert!(watch_frame_params("show").is_none());
     }
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
