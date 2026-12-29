@@ -2698,6 +2698,47 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
     )
   }
 
+  const duplicateBlock = (block: UiTextBlock) => {
+    if (!active) return
+    const usedNames = new Set(active.blocks.map((item) => item.name))
+    let copyName = t('duplicateBlockName', { name: block.name })
+    let ordinal = 2
+    while (usedNames.has(copyName)) {
+      copyName = t('duplicateBlockNameOrdinal', { name: block.name, index: ordinal })
+      ordinal += 1
+    }
+    const sourceIndex = nextBlockSource.current++
+    const baseBox = boxDrafts[block.id] ?? displayBoxOf(block, active)
+    const shift = 0.03
+    const box: PptxTextBoxGeometry = {
+      x: Math.min(1 - baseBox.w, Math.max(0, Math.round((baseBox.x + shift) * 10000) / 10000)),
+      y: Math.min(1 - baseBox.h, Math.max(0, Math.round((baseBox.y + shift) * 10000) / 10000)),
+      w: baseBox.w,
+      h: baseBox.h,
+    }
+    const copy: UiTextBlock = {
+      id: `${active.key}:added:${sourceIndex}`,
+      slideIndex: activeNumber,
+      sourceIndex,
+      name: copyName,
+      text: drafts[block.id] ?? block.text,
+      paragraphCount: block.paragraphCount,
+      style: styleDrafts[block.id] ?? block.style,
+      box,
+      patchText: '',
+      patchStyle: BLANK_BODY_STYLE,
+      added: true,
+    }
+    const link = (blockLinkDrafts[block.id] ?? block.hyperlink ?? '').trim()
+    setSlides((prev) =>
+      prev.map((slide) =>
+        slide.key === active.key ? { ...slide, blocks: [...slide.blocks, copy] } : slide,
+      ),
+    )
+    setBoxDrafts((prev) => ({ ...prev, [copy.id]: box }))
+    if (link) setBlockLinkDrafts((prev) => ({ ...prev, [copy.id]: link }))
+  }
+
   const deleteBlock = (block: UiTextBlock) => {
     if (!active) return
     if (active.blank && !block.added) {
@@ -5706,6 +5747,18 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                     {t('pasteStyle')}
                                   </Button>
                                 </span>
+                              </Tooltip>
+                              <Tooltip content={t('duplicateBlockTitle')}>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => duplicateBlock(block)}
+                                  data-testid={`pptx-edit-duplicate-block-${activeNumber}-${block.sourceIndex}`}
+                                  className="gap-1"
+                                >
+                                  <Copy className="h-3.5 w-3.5" />
+                                  {t('duplicateBlock')}
+                                </Button>
                               </Tooltip>
                             </div>
                             {canAdjustBox ? (
