@@ -9,7 +9,7 @@
 目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
 边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
 
-## 零、落地总览（2026-12-29 共 46 轮，全部已入 origin/main）
+## 零、落地总览（2026-12-29 共 47 轮，全部已入 origin/main）
 
 | 轮次 | 主题 | 提交 |
 |---|---|---|
@@ -56,6 +56,7 @@
 | 44 | 画板第七刀：复制元素 | 见下方第四十四轮 |
 | 45 | 差距矩阵收口：逐行状态更新，剩余仅 RN 办公编辑覆盖（独立议题） | 见下方第四十五轮 |
 | 46 | 成员角色第四刀：「可管理成员」角色（manager）+ 成员管理权限收紧 | 见下方第四十六轮 |
+| 47 | 文档中心文件筛选接入思维笔记（.imind）与画板（.iboard）分类 | 见下方第四十七轮 |
 
 ### 剩余未做（需单独立项，属新模块级工程）
 
@@ -463,6 +464,12 @@
 - `file-queries.ts`：`canEditFile` 将 `manage` 视同可编辑（`inArray(permissions, ["edit","manage"])`）
 - `file-share-panel.tsx`：角色下拉新增「可管理成员」，成员列表角色标签同步显示
 - 检查：三文件 ESLint 0 error
+
+### 第四十七轮落地（2026-12-29 续）：文档中心文件筛选接入新类型
+
+- `project-files-filter.ts`：`ProjectFileKind` 新增 `mindnote` / `board`，`KIND_EXTENSIONS` 补 `imind` / `iboard`
+- `project-files-section.tsx`：`KIND_LABEL_KEYS` 补 `filterKindMindnote` / `filterKindBoard`
+- 检查：筛选单测 3/3 通过；两文件 ESLint 0 error
 
 ## 七、复现方式
 
