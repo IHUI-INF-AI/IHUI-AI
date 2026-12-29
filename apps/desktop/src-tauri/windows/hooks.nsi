@@ -1018,6 +1018,12 @@
 !macro NSIS_HOOK_POSTINSTALL
   !insertmacro IHUI_INST_DONE_THEME
 
+  ; 逐格式角标图标落到安装根：注册表 DefaultIcon 与运行时 install_root().join("file-icons")
+  ; 都指向 $INSTDIR\file-icons，而 Tauri 资源默认随 payload 落在 versions\<ver>\file-icons。
+  ; 不复制到根部就会出现「注册表写入了路径，但打开方式里仍是系统空白图标」。
+  CreateDirectory "$INSTDIR\file-icons"
+  CopyFiles /SILENT "$INSTDIR\versions\${VERSION}\file-icons\*.*" "$INSTDIR\file-icons"
+
   ; ===== 图标缓存刷新(2026-11-21 机主实报"图标变了") =====
   ; Windows 图标缓存按「exe 路径 + 文件时间戳」缓存,覆盖安装后 Explorer
   ; 常继续画旧图:0.1.81 曾把任务栏小图标改成透明底 ∞、0.1.82 当天回退成

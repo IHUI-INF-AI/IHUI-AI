@@ -570,6 +570,7 @@ test('逐扩展名独立 ProgID 与右下角格式角标图标(2026-12-29 李总
   const extMacro = macroBody(hooks, 'IHUI_ASSOC_EXT')
   assert.match(extMacro, /IHUI\.File\$\{ext\}/)
   assert.match(extMacro, /\$INSTDIR\\file-icons\$\{ext\}\.ico,0/)
+  assert.match(postInstall, /CopyFiles \/SILENT "\$INSTDIR\\versions\\\$\{VERSION\}\\file-icons\\\*\.\*" "\$INSTDIR\\file-icons"/)
   assert.match(postInstall, /IHUI_ASSOC_EXT\s+"\.js"\s+"IHUI\.Document"/)
   assert.match(lib, /format!\("IHUI\.File\{ext\}"\)/)
   assert.match(lib, /root\.join\("file-icons"\)/)
