@@ -105,11 +105,16 @@ export const BITABLE_PIVOT_AGGREGATIONS: readonly BitablePivotAggregation[] = [
   'max',
 ]
 
-export type BitableDashboardChart = 'kpi' | 'bar' | 'pie'
+export type BitableDashboardChart = 'kpi' | 'bar' | 'pie' | 'text'
 
-export const BITABLE_DASHBOARD_CHARTS: readonly BitableDashboardChart[] = ['kpi', 'bar', 'pie']
+export const BITABLE_DASHBOARD_CHARTS: readonly BitableDashboardChart[] = [
+  'kpi',
+  'bar',
+  'pie',
+  'text',
+]
 
-/** 仪表盘组件：指标卡沿用聚合结果，条形图/饼图按分组字段拆分统计。 */
+/** 仪表盘组件：指标卡沿用聚合结果，条形图/饼图按分组字段拆分统计，文本块仅展示说明文字。 */
 export interface BitableDashboardWidget {
   id: string
   title?: string
@@ -117,6 +122,8 @@ export interface BitableDashboardWidget {
   aggregation: BitablePivotAggregation
   valueFieldId?: string
   groupBy?: string
+  /** 仅文本块使用：展示在仪表盘上的说明文字（最多 2000 字）。 */
+  text?: string
 }
 
 export interface BitableDashboardSlice {
@@ -763,6 +770,9 @@ export function createBitableDashboardWidget(
   fields: readonly BitableField[],
   chart: BitableDashboardChart = 'kpi',
 ): BitableDashboardWidget {
+  if (chart === 'text') {
+    return { id: makeId('dsh'), chart: 'text', aggregation: 'count', text: '' }
+  }
   const groupField = defaultGroupableField(fields)
   const nextChart: BitableDashboardChart = chart !== 'kpi' && !groupField ? 'kpi' : chart
   return {
@@ -816,6 +826,23 @@ function sanitizeDashboardWidgets(
   for (const item of raw.slice(0, MAX_DASHBOARD_WIDGETS)) {
     if (!item || typeof item !== 'object') continue
     const source = item as Partial<BitableDashboardWidget>
+    const title =
+      typeof source.title === 'string' && source.title.trim()
+        ? source.title.trim().slice(0, 60)
+        : undefined
+    let id = typeof source.id === 'string' && source.id.trim() ? source.id.trim() : makeId('dsh')
+    while (usedIds.has(id)) id = makeId('dsh')
+    usedIds.add(id)
+    if (source.chart === 'text') {
+      widgets.push({
+        id,
+        ...(title ? { title } : {}),
+        chart: 'text',
+        aggregation: 'count',
+        text: typeof source.text === 'string' ? source.text.slice(0, 2000) : '',
+      })
+      continue
+    }
     let chart: BitableDashboardChart = isDashboardChart(source.chart) ? source.chart : 'kpi'
     const rawGroup =
       typeof source.groupBy === 'string' && fieldById.has(source.groupBy)
@@ -832,13 +859,6 @@ function sanitizeDashboardWidgets(
       ? source.aggregation
       : 'count'
     if (aggregation !== 'count' && !valueFieldId) aggregation = 'count'
-    const title =
-      typeof source.title === 'string' && source.title.trim()
-        ? source.title.trim().slice(0, 60)
-        : undefined
-    let id = typeof source.id === 'string' && source.id.trim() ? source.id.trim() : makeId('dsh')
-    while (usedIds.has(id)) id = makeId('dsh')
-    usedIds.add(id)
     widgets.push({
       id,
       ...(title ? { title } : {}),
@@ -4828,6 +4848,9 @@ export function buildBitableDashboard(
       ? defaultDashboardWidgets(table.fields)
       : sanitizeDashboardWidgets(view.dashboardWidgets, table.fields)
   return widgets.map((widget) => {
+    if (widget.chart === 'text') {
+      return { widget, value: 0, slices: [] }
+    }
     const valueField = widget.valueFieldId
       ? table.fields.find(
           (field) =>

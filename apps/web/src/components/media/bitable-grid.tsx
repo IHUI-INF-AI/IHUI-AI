@@ -923,7 +923,7 @@ export function BitableGrid({
   }
 
   const addDashboardWidget = (): void => {
-    if (dashboardAddChart !== 'kpi' && !canGroupDashboard) return
+    if (dashboardAddChart !== 'kpi' && dashboardAddChart !== 'text' && !canGroupDashboard) return
     const widget = createBitableDashboardWidget(table.fields, dashboardAddChart)
     commitDashboardWidgets([...(activeView.dashboardWidgets ?? []), widget])
   }
@@ -950,6 +950,7 @@ export function BitableGrid({
     if (widget.chart === 'kpi') {
       return valueField ? `${valueField.name} · ${aggregation}` : t('bitableDashboardRecords')
     }
+    if (widget.chart === 'text') return t('bitableDashboardTextBlock')
     const groupField = table.fields.find((field) => field.id === widget.groupBy)
     return groupField ? `${groupField.name} · ${aggregation}` : aggregation
   }
@@ -2620,12 +2621,16 @@ export function BitableGrid({
                   <option value="pie" disabled={!canGroupDashboard}>
                     {t('bitableDashboardChartPie')}
                   </option>
+                  <option value="text">{t('bitableDashboardChartText')}</option>
                 </NativeSelect>
                 <Button
                   variant="outline"
                   size="xs"
                   data-testid="bitable-dashboard-add"
-                  disabled={dashboardAddChart !== 'kpi' && !canGroupDashboard}
+                  disabled={
+                    (dashboardAddChart === 'bar' || dashboardAddChart === 'pie') &&
+                    !canGroupDashboard
+                  }
                   onClick={addDashboardWidget}
                 >
                   <Plus className="mr-1 h-3 w-3" />
@@ -4471,7 +4476,15 @@ export function BitableGrid({
                         </Button>
                       ) : null}
                     </div>
-                    {widget.chart !== 'kpi' ? (
+                    {widget.chart === 'text' ? (
+                      <div
+                        className="whitespace-pre-wrap break-words text-body text-foreground"
+                        data-testid="bitable-dashboard-text-block"
+                      >
+                        {widget.text?.trim() ? widget.text : t('bitableDashboardTextEmpty')}
+                      </div>
+                    ) : null}
+                    {widget.chart === 'bar' || widget.chart === 'pie' ? (
                       slices.length === 0 ? (
                         <div className="rounded border border-dashed border-line-container px-3 py-6 text-center text-label text-muted-foreground">
                           {t('bitableDashboardEmpty')}
@@ -4558,8 +4571,21 @@ export function BitableGrid({
                           }
                           className="h-7 text-label"
                         />
+                        {widget.chart === 'text' ? (
+                          <Textarea
+                            aria-label={t('bitableDashboardTextContent')}
+                            data-testid="bitable-dashboard-widget-text"
+                            value={widget.text ?? ''}
+                            placeholder={t('bitableDashboardTextPlaceholder')}
+                            rows={3}
+                            onChange={(event) =>
+                              updateDashboardWidget(widget.id, { text: event.target.value })
+                            }
+                            className="font-[weight:inherit] w-full resize-y rounded-md border border-border bg-background px-2 py-1 text-label"
+                          />
+                        ) : null}
                         <div className="flex flex-wrap gap-1.5">
-                          {widget.chart !== 'kpi' ? (
+                          {widget.chart === 'bar' || widget.chart === 'pie' ? (
                             <NativeSelect
                               aria-label={t('bitableDashboardGroupField')}
                               data-testid="bitable-dashboard-widget-group"
@@ -4578,42 +4604,46 @@ export function BitableGrid({
                               ))}
                             </NativeSelect>
                           ) : null}
-                          <NativeSelect
-                            aria-label={t('bitableDashboardValueField')}
-                            data-testid="bitable-dashboard-widget-value"
-                            value={widget.valueFieldId ?? ''}
-                            onChange={(event) =>
-                              updateDashboardWidget(widget.id, {
-                                valueFieldId: event.target.value || undefined,
-                              })
-                            }
-                            className="h-7 w-28 text-label"
-                          >
-                            <option value="">{t('bitableDashboardValueCount')}</option>
-                            {numberFields.map((field) => (
-                              <option key={field.id} value={field.id}>
-                                {field.name}
-                              </option>
-                            ))}
-                          </NativeSelect>
-                          <NativeSelect
-                            aria-label={t('bitableDashboardAggregation')}
-                            data-testid="bitable-dashboard-widget-agg"
-                            value={widget.aggregation}
-                            disabled={!widget.valueFieldId}
-                            onChange={(event) =>
-                              updateDashboardWidget(widget.id, {
-                                aggregation: event.target.value as BitablePivotAggregation,
-                              })
-                            }
-                            className="h-7 w-20 text-label"
-                          >
-                            {BITABLE_PIVOT_AGGREGATIONS.map((aggregation) => (
-                              <option key={aggregation} value={aggregation}>
-                                {pivotAggregationLabel(aggregation)}
-                              </option>
-                            ))}
-                          </NativeSelect>
+                          {widget.chart !== 'text' ? (
+                            <>
+                              <NativeSelect
+                                aria-label={t('bitableDashboardValueField')}
+                                data-testid="bitable-dashboard-widget-value"
+                                value={widget.valueFieldId ?? ''}
+                                onChange={(event) =>
+                                  updateDashboardWidget(widget.id, {
+                                    valueFieldId: event.target.value || undefined,
+                                  })
+                                }
+                                className="h-7 w-28 text-label"
+                              >
+                                <option value="">{t('bitableDashboardValueCount')}</option>
+                                {numberFields.map((field) => (
+                                  <option key={field.id} value={field.id}>
+                                    {field.name}
+                                  </option>
+                                ))}
+                              </NativeSelect>
+                              <NativeSelect
+                                aria-label={t('bitableDashboardAggregation')}
+                                data-testid="bitable-dashboard-widget-agg"
+                                value={widget.aggregation}
+                                disabled={!widget.valueFieldId}
+                                onChange={(event) =>
+                                  updateDashboardWidget(widget.id, {
+                                    aggregation: event.target.value as BitablePivotAggregation,
+                                  })
+                                }
+                                className="h-7 w-20 text-label"
+                              >
+                                {BITABLE_PIVOT_AGGREGATIONS.map((aggregation) => (
+                                  <option key={aggregation} value={aggregation}>
+                                    {pivotAggregationLabel(aggregation)}
+                                  </option>
+                                ))}
+                              </NativeSelect>
+                            </>
+                          ) : null}
                         </div>
                       </div>
                     ) : null}
