@@ -157,14 +157,6 @@ describe('F-311 裂变券自荐防护', () => {
         chain.set = vi.fn().mockImplementation((obj: any) => {
           if (obj && obj.costBalanceCents !== undefined) {
             creditUpdateCalled = true
-            // sql`... + ${N}` 产出对象,参数在 .values 数组里;兜底再试字符串匹配
-            const v = obj.costBalanceCents
-            const param = Array.isArray(v?.values)
-              ? v.values.find((x: unknown) => typeof x === 'number')
-              : undefined
-                        else {
-              const m = String(v).match(/\+\s*(\d+)/)
-                          }
           }
           return origSet(obj)
         })
