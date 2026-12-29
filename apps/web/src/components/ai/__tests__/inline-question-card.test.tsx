@@ -35,8 +35,23 @@ vi.mock('lucide-react', () => {
 })
 
 vi.mock('@ihui/ui-react', () => ({
+  Loading: () => <span data-testid="loading" />,
+  StatusPill: ({ children, ...props }: any) => <span {...props}>{children}</span>,
   Button: ({ children, ...props }: any) => <button {...props}>{children}</button>,
   Input: (props: any) => <input {...props} />,
+  Checkbox: ({ checked, disabled, onCheckedChange, onClick, ...props }: any) => (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={checked === 'indeterminate' ? 'mixed' : Boolean(checked)}
+      disabled={disabled}
+      onClick={(event) => {
+        onClick?.(event)
+        if (!disabled) onCheckedChange?.(!checked)
+      }}
+      {...props}
+    />
+  ),
 }))
 
 afterEach(() => cleanup())
@@ -55,10 +70,20 @@ function makeQuestion(overrides: Partial<PendingQuestion> = {}): PendingQuestion
   }
 }
 
-function optionInput(container: HTMLElement, id: string): HTMLInputElement {
-  const input = container.querySelector<HTMLInputElement>(`input[value="${id}"]`)
-  if (!input) throw new Error(`missing option input: ${id}`)
-  return input
+function optionControl(container: HTMLElement, id: string): HTMLElement {
+  const control = container.querySelector<HTMLElement>(
+    `[role="radio"][data-value="${id}"], [role="checkbox"][value="${id}"]`,
+  )
+  if (!control) throw new Error(`missing option control: ${id}`)
+  return control
+}
+
+function isOptionChecked(control: HTMLElement): boolean {
+  return control.getAttribute('aria-checked') === 'true'
+}
+
+function isOptionDisabled(control: HTMLElement): boolean {
+  return control.hasAttribute('disabled') || control.getAttribute('aria-disabled') === 'true'
 }
 
 function submitButton(container: HTMLElement): HTMLButtonElement {
@@ -80,7 +105,7 @@ describe('InlineQuestionCard / 单选与防重', () => {
       <InlineQuestionCard question={makeQuestion()} onSubmit={onSubmit} />,
     )
 
-    fireEvent.click(optionInput(container, 'a'))
+    fireEvent.click(optionControl(container, 'a'))
     const submit = submitButton(container)
     fireEvent.click(submit)
     fireEvent.click(submit)
@@ -100,8 +125,8 @@ describe('InlineQuestionCard / 单选与防重', () => {
       expect(container.querySelector('[data-question-phase="answered"]')).not.toBeNull()
     })
     // 终态只读:选项与提交都禁用,但仍展示选中的那一项
-    expect(optionInput(container, 'a').disabled).toBe(true)
-    expect(optionInput(container, 'a').checked).toBe(true)
+    expect(isOptionDisabled(optionControl(container, 'a'))).toBe(true)
+    expect(isOptionChecked(optionControl(container, 'a'))).toBe(true)
     expect(submitButton(container).disabled).toBe(true)
   })
 
@@ -110,8 +135,8 @@ describe('InlineQuestionCard / 单选与防重', () => {
     const { container } = render(
       <InlineQuestionCard question={makeQuestion()} onSubmit={onSubmit} />,
     )
-    fireEvent.click(optionInput(container, 'a'))
-    fireEvent.click(optionInput(container, 'b'))
+    fireEvent.click(optionControl(container, 'a'))
+    fireEvent.click(optionControl(container, 'b'))
     fireEvent.click(submitButton(container))
     const payload = onSubmit.mock.calls[0]![0] as QuestionAnswerPayload
     expect(payload.selectedOptionIds).toEqual(['b'])
@@ -127,8 +152,8 @@ describe('InlineQuestionCard / 多选与自由输入', () => {
         onSubmit={onSubmit}
       />,
     )
-    fireEvent.click(optionInput(container, 'b'))
-    fireEvent.click(optionInput(container, 'a'))
+    fireEvent.click(optionControl(container, 'b'))
+    fireEvent.click(optionControl(container, 'a'))
     const custom = container.querySelector<HTMLInputElement>('[data-question-custom-input]')
     if (!custom) throw new Error('missing custom input')
     fireEvent.change(custom, { target: { value: '  extra note  ' } })
@@ -180,7 +205,7 @@ describe('InlineQuestionCard / 推荐项', () => {
         onSubmit={onSubmit}
       />,
     )
-    expect(optionInput(container, 'b').checked).toBe(true)
+    expect(isOptionChecked(optionControl(container, 'b'))).toBe(true)
     expect(
       container.querySelector('[data-testid="question-recommended-badge"]')?.textContent,
     ).toContain('recommended')
@@ -202,10 +227,10 @@ describe('InlineQuestionCard / 推荐项', () => {
         onSubmit={onSubmit}
       />,
     )
-    const recommended = optionInput(container, 'b')
-    expect(recommended.checked).toBe(true)
+    const recommended = optionControl(container, 'b')
+    expect(isOptionChecked(recommended)).toBe(true)
     fireEvent.click(recommended)
-    expect(recommended.checked).toBe(false)
+    expect(isOptionChecked(recommended)).toBe(false)
     const custom = container.querySelector<HTMLInputElement>('[data-question-custom-input]')
     if (!custom) throw new Error('missing custom input')
     fireEvent.change(custom, { target: { value: '  自己填的  ' } })
@@ -229,8 +254,8 @@ describe('InlineQuestionCard / 推荐项', () => {
         onSubmit={onSubmit}
       />,
     )
-    expect(optionInput(container, 'a').checked).toBe(false)
-    expect(optionInput(container, 'b').checked).toBe(false)
+    expect(isOptionChecked(optionControl(container, 'a'))).toBe(false)
+    expect(isOptionChecked(optionControl(container, 'b'))).toBe(false)
     expect(container.querySelector('[data-testid="question-recommended-badge"]')).toBeNull()
     expect(container.textContent).not.toContain('不该显示')
   })
@@ -270,12 +295,12 @@ describe('InlineQuestionCard / 多题批', () => {
     ],
   })
 
-  function subInput(container: HTMLElement, subId: string, value: string): HTMLInputElement {
-    const input = container.querySelector<HTMLInputElement>(
-      `[data-question-sub-id="${subId}"] input[value="${value}"]`,
+  function subControl(container: HTMLElement, subId: string, value: string): HTMLElement {
+    const control = container.querySelector<HTMLElement>(
+      `[data-question-sub-id="${subId}"] [role="radio"][data-value="${value}"], [data-question-sub-id="${subId}"] [role="checkbox"][value="${value}"]`,
     )
-    if (!input) throw new Error(`missing ${subId}/${value} input`)
-    return input
+    if (!control) throw new Error(`missing ${subId}/${value} option control`)
+    return control
   }
 
   it('逐题渲染,每题推荐项独立预选;答案全部齐了才允许提交,answers[] 与 questions[] 同序', () => {
@@ -285,13 +310,13 @@ describe('InlineQuestionCard / 多题批', () => {
     )
 
     expect(container.querySelectorAll('[data-question-sub-id]')).toHaveLength(2)
-    expect(subInput(container, 'scope', 'b').checked).toBe(true)
-    expect(subInput(container, 'timeline', 'c').checked).toBe(false)
+    expect(isOptionChecked(subControl(container, 'scope', 'b'))).toBe(true)
+    expect(isOptionChecked(subControl(container, 'timeline', 'c'))).toBe(false)
     expect(submitButton(container).disabled).toBe(true)
 
-    fireEvent.click(subInput(container, 'timeline', 'c'))
+    fireEvent.click(subControl(container, 'timeline', 'c'))
     expect(submitButton(container).disabled).toBe(false)
-    fireEvent.click(subInput(container, 'timeline', 'd'))
+    fireEvent.click(subControl(container, 'timeline', 'd'))
     fireEvent.click(submitButton(container))
 
     expect(onSubmit).toHaveBeenCalledTimes(1)
@@ -324,8 +349,8 @@ describe('InlineQuestionCard / 收起与展开', () => {
     const { container } = render(
       <InlineQuestionCard question={makeQuestion()} onSubmit={vi.fn()} />,
     )
-    fireEvent.click(optionInput(container, 'a'))
-    expect(optionInput(container, 'a').checked).toBe(true)
+    fireEvent.click(optionControl(container, 'a'))
+    expect(isOptionChecked(optionControl(container, 'a'))).toBe(true)
 
     const collapse = container.querySelector<HTMLElement>('[data-question-collapse]')
     if (!collapse) throw new Error('missing collapse button')
@@ -339,7 +364,7 @@ describe('InlineQuestionCard / 收起与展开', () => {
     if (!expand) throw new Error('missing expand button')
     fireEvent.click(expand)
     expect(container.querySelector('[data-question-collapsed="true"]')).toBeNull()
-    expect(optionInput(container, 'a').checked).toBe(true)
+    expect(isOptionChecked(optionControl(container, 'a'))).toBe(true)
   })
 
   it('收起条摘要取题干而不是分类小标题', () => {
@@ -391,7 +416,7 @@ describe('InlineQuestionCard / 超时', () => {
       expect(container.querySelector('[data-question-phase="timeout"]')).not.toBeNull()
     })
     expect(submitButton(container).disabled).toBe(true)
-    expect(optionInput(container, 'a').disabled).toBe(true)
+    expect(isOptionDisabled(optionControl(container, 'a'))).toBe(true)
     fireEvent.click(submitButton(container))
     expect(onSubmit).not.toHaveBeenCalled()
   })
@@ -449,9 +474,9 @@ describe('InlineQuestionCard / 键盘可达', () => {
     const { container } = render(
       <InlineQuestionCard question={makeQuestion({ allowCustom: true })} onSubmit={onSubmit} />,
     )
-    const input = optionInput(container, 'a')
-    fireEvent.keyDown(input, { key: 'Enter' })
-    expect(input.checked).toBe(true)
+    const option = optionControl(container, 'a')
+    fireEvent.keyDown(option, { key: 'Enter' })
+    expect(isOptionChecked(option)).toBe(true)
 
     const custom = container.querySelector<HTMLInputElement>('[data-question-custom-input]')
     if (!custom) throw new Error('missing custom input')

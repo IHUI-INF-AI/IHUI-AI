@@ -29,6 +29,7 @@ interface RadioProps {
   name?: string
   className?: string
   ariaLabel?: string
+  ariaLabelledby?: string
 }
 
 interface RadioButtonProps {
@@ -39,6 +40,7 @@ interface RadioButtonProps {
   className?: string
   labelClassName?: string
   indicatorClassName?: string
+  optionValue?: string | number
   onKeyDown?: React.KeyboardEventHandler<HTMLSpanElement>
 }
 
@@ -50,6 +52,7 @@ function RadioButton({
   className,
   labelClassName,
   indicatorClassName,
+  optionValue,
   onKeyDown,
 }: RadioButtonProps) {
   const handleKeyDown =
@@ -73,6 +76,7 @@ function RadioButton({
     >
       <span
         role="radio"
+        data-value={optionValue === undefined ? undefined : String(optionValue)}
         aria-checked={checked}
         aria-disabled={disabled || undefined}
         tabIndex={disabled ? -1 : 0}
@@ -96,7 +100,15 @@ function RadioButton({
   )
 }
 
-export function Radio({ options, value, onChange, inline = false, className, ariaLabel }: RadioProps) {
+export function Radio({
+  options,
+  value,
+  onChange,
+  inline = false,
+  className,
+  ariaLabel,
+  ariaLabelledby,
+}: RadioProps) {
   const move = (index: number, direction: 1 | -1) => {
     for (let step = 1; step <= options.length; step += 1) {
       const candidate = options[(index + direction * step + options.length) % options.length]
@@ -127,6 +139,7 @@ export function Radio({ options, value, onChange, inline = false, className, ari
     <div
       role="radiogroup"
       aria-label={ariaLabel}
+      aria-labelledby={ariaLabelledby}
       className={cn(inline ? 'flex flex-wrap gap-4' : 'flex flex-col gap-2', className)}
     >
       {options.map((opt, index) => (
@@ -134,6 +147,7 @@ export function Radio({ options, value, onChange, inline = false, className, ari
           key={String(opt.value)}
           checked={value === opt.value}
           disabled={opt.disabled}
+          optionValue={opt.value}
           label={opt.label}
           className={opt.className}
           labelClassName={opt.labelClassName}
