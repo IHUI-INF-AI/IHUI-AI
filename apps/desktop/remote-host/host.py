@@ -1660,14 +1660,31 @@ class CapturePipeline:
         h, w = first.shape[:2]
         self.width, self.height = w, h
         out_w, out_h = w, h
-        if self.encode_width and w > self.encode_width:
-            out_w = self.encode_width
+        # 2026-12-29 真机实测：2560x1440 原画在宿主有构建负载时 cv2 色转 + NVENC 只能跑到
+        # 44fps 且排队丢帧；手机屏宽普遍 ≤1080p，30Mbps 还会打满家宽上行导致延迟飙升。
+        # 因此 AVCC 编码宽度默认封顶 1920（可用 IHUI_AVCC_MAX_WIDTH 调整，0=不封顶），
+        # 且缩放后的码率默认封顶 16Mbps，把余量留给 60fps 和低延迟。
+        max_width = int(os.environ.get("IHUI_AVCC_MAX_WIDTH", "1920") or "0")
+        target_width = self.encode_width if self.encode_width > 0 else max_width
+        if max_width > 0 and target_width > max_width:
+            target_width = max_width
+        if target_width > 0 and w > target_width:
+            out_w = target_width
             out_h = max(2, int(round(h * (out_w / w))) & ~1)
         need_scale = (out_w, out_h) != (w, h)
+        bitrate_mbps = self.bitrate_mbps
+        max_bitrate = float(os.environ.get("IHUI_AVCC_MAX_BITRATE_MBPS", "16") or "0")
+        if max_bitrate > 0 and bitrate_mbps > max_bitrate:
+            bitrate_mbps = max_bitrate
         if need_scale:
             print(f"[host] 编码缩放 {w}x{h} → {out_w}x{out_h}", flush=True)
+        if bitrate_mbps != self.bitrate_mbps:
+            print(
+                f"[host] 码率保护 {self.bitrate_mbps:.1f}Mbps → {bitrate_mbps:.1f}Mbps（保证 60fps 低延迟）",
+                flush=True,
+            )
         print(f"[host] 抓屏后端：DXGI {w}x{h}", flush=True)
-        ctx, _name = make_encoder(out_w, out_h, self.fps, self.bitrate_mbps)
+        ctx, _name = make_encoder(out_w, out_h, self.fps, bitrate_mbps)
         interval = 1.0 / self.fps
         pts = 0
         last_frame = first
@@ -3068,7 +3085,7 @@ async def serve_forever(
     就自动轮到下一个入口（Cloudflare 备用入口），连稳后不再频繁切换；秒断才切入口，
     避免正常的长连接被短暂抖动打断。
     """
-    backoff = [2, 3, 5, 8, 12]
+    backoff = [1, 2, 3, 5, 8]
     if not endpoints:
         endpoints = [(tokens.api_base, "")]
 
@@ -3096,9 +3113,13 @@ async def serve_forever(
 
     attempt = 0
     index = 0
-    # 连不上的入口冷却 120 秒不再反复试：避免一个失效的直连入口每次都浪费
+    # 连不上的入口冷却一段时间不再反复试：避免一个失效的直连入口每次都浪费
     # 4 秒握手超时、把真正可用的备用入口的重连节奏拖长；冷却到期会重新探测。
+    # 2026-12-29 实测加固：生产每次蓝绿发布都会主动断开被控端 WS，单次瞬断若立刻把
+    # fast 直连入口冷却 120 秒，会切到经系统 TUN 的 api 入口连续超时，重连从几秒拖到
+    # 三十多秒（手机端表现为长时间高延迟/低帧率）。改为连续失败 8 次才短暂冷却。
     skip_until: dict[int, float] = {}
+    short_failures: dict[int, int] = {}
     while True:
         # 2026-12-29 底层修复：断线重连/入口冷却等待期间也要续写心跳文件，
         # 否则外层退避超过 25 秒会被守护误判“主循环卡死”而强杀，制造不必要的重连抖动。
@@ -3123,25 +3144,30 @@ async def serve_forever(
             ticket = await asyncio.to_thread(tokens.ticket, api_base)
             urls = build_urls(ws_base, ticket)
             await run(urls, fps, bitrate_mbps, lanes, power_caps, power_network)
-            print("[host] 服务端正常关闭连接，2 秒后重连", flush=True)
+            print("[host] 服务端正常关闭连接，1 秒后重连", flush=True)
             attempt = 0
+            short_failures.pop(index, None)
             skip_until.pop(index, None)
-            await asyncio.sleep(2)
+            await asyncio.sleep(1)
         except HostTokenInvalid as exc:
             print(f"[host] 主机凭据被拒绝（{exc}），退出等待守护进程刷新凭据", flush=True)
             raise SystemExit(3)
         except asyncio.CancelledError:
             raise
         except Exception as exc:  # noqa: BLE001 - 任何异常都不该让被控端死掉
-            # 连接稳定跑过 15 秒后断开视为网络抖动：重置退避并留在原入口重试；
-            # 连不上/秒断才冷却该入口并轮到下一个可用入口。
+            # 连接稳定跑过 8 秒后断开视为网络抖动：重置退避并留在原入口重试；
+            # 连不上/秒断累计 8 次才短暂冷却该入口并轮到下一个可用入口。
             elapsed = time.monotonic() - started
-            stable = elapsed >= 15.0
+            stable = elapsed >= 8.0
             if stable:
                 attempt = 0
+                short_failures.pop(index, None)
                 skip_until.pop(index, None)
             elif len(endpoints) > 1:
-                skip_until[index] = time.monotonic() + 120.0
+                short_failures[index] = short_failures.get(index, 0) + 1
+                if short_failures[index] >= 8:
+                    skip_until[index] = time.monotonic() + 30.0
+                    short_failures[index] = 0
             wait = backoff[min(attempt, len(backoff) - 1)]
             attempt += 1
             print(
